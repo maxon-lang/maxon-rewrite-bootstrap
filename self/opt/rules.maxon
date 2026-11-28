@@ -45,17 +45,64 @@ export function turnsLowWord(k ir.Word, j ir.Word, mask ir.Word) returns bool
 end 'turnsLowWord'
 
 // fitsLowWord is whether the register r of f is below 2^32 wherever it is defined, as its definition shows: a constant
-// that is, an and with one, an or or an xor of two, a logical shift right by 32 or more, a byte, or a turn of 32 bits.
-// defs is where f defines each register. A block parameter, a read of memory and anything else may hold any word.
+// that is, an and with one, an or or an xor of two, a logical shift right by 32 or more, a byte, a turn of 32 bits, or a
+// block parameter that defs.lowWord says every edge in gives such a value. defs is where f defines each register. A read
+// of memory and anything else may hold any word.
 export function fitsLowWord(f ir.IrFunction, defs ir.Defs, r ir.Reg) returns bool
-	return fitsWithin(f, defs: defs, r: r, depth: maxFitDepth)
+	return fitsWithin(f, defs: defs, params: defs.lowWord, r: r, depth: maxFitDepth)
 end 'fitsLowWord'
 
-function fitsWithin(f ir.IrFunction, defs ir.Defs, r ir.Reg, depth Count) returns bool
+// findLowWordParams sets params, by register of f, to whether it is a block parameter that every edge into its block
+// gives a value below 2^32 (fitsWithin), edges being scratch for the terminators' edges. It is the greatest such set:
+// every parameter but the entry's starts in it, and one that an edge gives a value not shown to fit leaves it, until none
+// does. That is sound over loops: where each parameter of the set is given only values that fit while the parameters of
+// the set hold values that fit, the first value any of them gets fits, and so does each after it. A block no edge enters
+// keeps its parameters, which never hold a value.
+function findLowWordParams(f ir.IrFunction, defs ir.Defs, mutates params Array with bool, mutates edges ir.SuccessorVisitor)
+	ir.resetFlags(params, n: f.regs.count())
+	if f.blockParams.count() == 0 'none'
+		return
+	end 'none'
+	for b in 1 upto f.blocks.count() 'blocks'
+		for i in 0 upto f.blocks[b].paramCount 'params'
+			params[regIndex(f.blockParam(b, i: i))] = true
+		end 'params'
+	end 'blocks'
+	var changed = true
+	while changed 'settle'
+		changed = false
+		for b in 0 upto f.blocks.count() 'blocks'
+			edges.clear()
+			ir.visitTerm(edges, f: f, t: f.blocks[b].term)
+			for e in 0 upto edges.out.count() 'edges'
+				let target = ir.blockIndex(edges.out[e])
+				for i in 0 upto edges.argsCount[e] 'args'
+					let p = regIndex(f.blockParam(target, i: i))
+					if params[p] and not fitsWithin(f, defs: defs, params: params, r: f.args[sum(edges.argsStart[e], b: i)], depth: maxFitDepth) 'stops'
+						params[p] = false
+						changed = true
+					end 'stops'
+				end 'args'
+			end 'edges'
+		end 'blocks'
+	end 'settle'
+end 'findLowWordParams'
+
+// shiftsRight is whether x is a logical shift right: the one operation whose rules ask whether a word fits in 32 bits
+// (fitsLowWord), so a function or a loop with none needs no such fact of its parameters.
+function shiftsRight(x ir.Instr) returns bool
+	return x.op == ir.Opcode.opBin and ir.binOp(x) == ir.BinOp.binShr and ir.binUnsigned(x)
+end 'shiftsRight'
+
+// fitsWithin is fitsLowWord following at most depth definitions, with params the block parameters taken to fit.
+function fitsWithin(f ir.IrFunction, defs ir.Defs, params Array with bool, r ir.Reg, depth Count) returns bool
 	let i = regIndex(r)
-	if depth == 0 or not defs.defined[i] or defs.instr[i] == ir.noDef 'unknown'
+	if depth == 0 or not defs.defined[i] 'unknown'
 		return false
 	end 'unknown'
+	if defs.instr[i] == ir.noDef 'param'
+		return i < params.count() and params[i]
+	end 'param'
 	let at = defOf(defs, r: r)
 	let op = f.instrs[at].op
 	if op == ir.Opcode.opConst 'const'
@@ -72,10 +119,10 @@ function fitsWithin(f ir.IrFunction, defs ir.Defs, r ir.Reg, depth Count) return
 	let right = ir.binRight(f.instrs[at])
 	let below = depth - 1
 	return match ir.binOp(f.instrs[at]) 'op'
-		binAnd gives fitsWithin(f, defs: defs, r: left, depth: below) or fitsWithin(f, defs: defs, r: right, depth: below)
+		binAnd gives fitsWithin(f, defs: defs, params: params, r: left, depth: below) or fitsWithin(f, defs: defs, params: params, r: right, depth: below)
 		binOr or
-		binXor gives fitsWithin(f, defs: defs, r: left, depth: below) and fitsWithin(f, defs: defs, r: right, depth: below)
-		binShr gives ir.binUnsigned(f.instrs[at]) and (shiftsOutHigh(f, defs: defs, r: right) or fitsWithin(f, defs: defs, r: left, depth: below))
+		binXor gives fitsWithin(f, defs: defs, params: params, r: left, depth: below) and fitsWithin(f, defs: defs, params: params, r: right, depth: below)
+		binShr gives ir.binUnsigned(f.instrs[at]) and (shiftsOutHigh(f, defs: defs, r: right) or fitsWithin(f, defs: defs, params: params, r: left, depth: below))
 		binAdd or
 		binSub or
 		binMul or

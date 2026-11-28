@@ -13,22 +13,26 @@ export let noDef = -1 as Index
 
 // Defs is where each register of a function is defined. defined is whether it has a definition, seg the segment of its
 // first, and instr the index in instrs of that instruction, or noDef for a block parameter. againReg and againSeg are each
-// definition after a register's first, which IR that keeps the verifier's rules has none of.
+// definition after a register's first, which IR that keeps the verifier's rules has none of. lowWord is, of a block
+// parameter, whether every value it is given is below 2^32, where a pass found it so (opt.findLowWordParams); it is false
+// where none did.
 export type Defs
 	export var defined as Array with bool
 	export var seg as Array with Count
 	export var instr as Array with Index
 	export var againReg as RegList
 	export var againSeg as Array with Count
+	export var lowWord as Array with bool
 
 	export static function new() returns Defs
-		return Defs{defined: Array.create(0), seg: Array.create(0), instr: Array.create(0), againReg: RegList.create(0), againSeg: Array.create(0)}
+		return Defs{defined: Array.create(0), seg: Array.create(0), instr: Array.create(0), againReg: RegList.create(0), againSeg: Array.create(0), lowWord: Array.create(0)}
 	end 'new'
 
 	function reset(mutates self, regs Count)
 		resetFlags(defined, n: regs)
 		resetCounts(seg, n: regs)
 		resetIndexes(instr, n: regs)
+		resetFlags(lowWord, n: regs)
 		againReg.clear()
 		againSeg.clear()
 	end 'reset'

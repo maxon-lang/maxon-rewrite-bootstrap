@@ -23,6 +23,9 @@ let maxUnrolledTrips = 16 as Count
 // maxUnrolledInstrs is the most instructions the copies of one loop may add.
 let maxUnrolledInstrs = 256 as Count
 
+// maxPeeledInstrs is the most instructions a loop whose first iteration is copied before it (Unroller.peels) may have.
+let maxPeeledInstrs = 256 as Count
+
 // maxCounterDepth is how deep the operations that compute a loop's test from its counter are followed.
 let maxCounterDepth = 8 as Count
 
@@ -58,9 +61,11 @@ export type Unroller
 	var params as ir.RegList
 	var datums as Array with ir.Index
 	var tables as Array with ir.Index
+	// fits is, by register, whether it is a block parameter that every edge gives a value below 2^32 (findLowWordParams).
+	var fits as Array with bool
 
 	export static function new() returns Unroller
-		return Unroller{unrolled: 0, editor: Editor.new(), inLoop: Array.create(0), loopBlocks: Array.create(0), head: 0, latch: 0, entering: 0, backOnTrue: false, trips: 0, known: Array.create(0), values: ir.WordList.create(0), nextKnown: Array.create(0), nextValues: ir.WordList.create(0), definedIn: Array.create(0), slotOf: Array.create(0), outside: ir.RegList.create(0), reads: ir.RegList.create(0), names: ir.RegList.create(0), params: ir.RegList.create(0), datums: Array.create(0), tables: Array.create(0)}
+		return Unroller{unrolled: 0, editor: Editor.new(), inLoop: Array.create(0), loopBlocks: Array.create(0), head: 0, latch: 0, entering: 0, backOnTrue: false, trips: 0, known: Array.create(0), values: ir.WordList.create(0), nextKnown: Array.create(0), nextValues: ir.WordList.create(0), definedIn: Array.create(0), slotOf: Array.create(0), outside: ir.RegList.create(0), reads: ir.RegList.create(0), names: ir.RegList.create(0), params: ir.RegList.create(0), datums: Array.create(0), tables: Array.create(0), fits: Array.create(0)}
 	end 'new'
 
 	// unroll unrolls one loop of f that runs a constant number of times, if f has one, and gives whether it did. f is in SSA
@@ -79,11 +84,47 @@ export type Unroller
 		return false
 	end 'unroll'
 
-	// decide finds whether loop l may be unrolled, and how many times it runs.
+	// peel peels the first iteration of one loop of f, as unroll does for a loop it does not unroll (peels), if f has one,
+	// and gives whether it did: for the loops that a pass after unrolling leaves, such as the elements of an array kept in
+	// slots across a loop, whose words then enter it as parameters. What it leaves needs SSA construction and the fold.
+	export function peel(mutates self, mutates f ir.IrFunction, analysis Analysis, facts LoopFacts) returns bool
+		for l in 0 upto facts.loops.loopCount() 'loops'
+			var size as Count
+			if self.shape(f, l: l, analysis: analysis, facts: facts, size: size) and self.peels(f, size: size, defs: analysis.flow.defs) and self.findOutside(f, flow: analysis.flow) 'peels'
+				trips = 1
+				editor.begin(f)
+				self.rewrite(f, defs: analysis.flow.defs)
+				editor.finish(f)
+				unrolled = plusOne(unrolled)
+				return true
+			end 'peels'
+		end 'loops'
+		return false
+	end 'peel'
+
+	// decide finds whether loop l may be unrolled, and how many times it runs, or else whether its first iteration is
+	// peeled (peels), which is one copy.
 	function decide(mutates self, f ir.IrFunction, l Count, analysis Analysis, facts LoopFacts) returns bool
+		var size as Count
+		if not self.shape(f, l: l, analysis: analysis, facts: facts, size: size) 'shape'
+			return false
+		end 'shape'
+		if not self.count(f, defs: analysis.flow.defs) or (try size * trips otherwise maxUnrolledInstrs + 1) > maxUnrolledInstrs 'notUnrolled'
+			if not self.peels(f, size: size, defs: analysis.flow.defs) 'kept'
+				return false
+			end 'kept'
+			trips = 1
+		end 'notUnrolled'
+		return self.findOutside(f, flow: analysis.flow)
+	end 'decide'
+
+	// shape finds whether loop l is one that may be copied, and sets size to its instructions and the loop's blocks, header,
+	// latch, entering block and back edge: innermost, with no switch, one edge in, one block going back by a branch whose
+	// other edge leaves, and no failure to a block outside it.
+	function shape(mutates self, f ir.IrFunction, l Count, analysis Analysis, facts LoopFacts, sets size Count) returns bool
+		size = 0
 		ir.resetFlags(inLoop, n: f.blocks.count())
 		loopBlocks.clear()
-		var size = 0 as Count
 		for m in facts.memberStart[l] upto facts.memberStart[plusOne(l)] 'members'
 			let s = facts.member[m]
 			let inner = facts.headerOf[s]
@@ -120,9 +161,9 @@ export type Unroller
 				end 'in'
 			end 'reached'
 		end 'preds'
-		if entries != 1 or latches != 1 or f.blocks[latch].term.kind != ir.TermKind.termBranch 'shape'
+		if entries != 1 or latches != 1 or f.blocks[latch].term.kind != ir.TermKind.termBranch 'edges'
 			return false
-		end 'shape'
+		end 'edges'
 		let yes = ir.blockIndex(ir.branchIfTrue(f.blocks[latch].term))
 		let no = ir.blockIndex(ir.branchIfFalse(f.blocks[latch].term))
 		if yes == head and not inLoop[no] 'onTrue'
@@ -132,14 +173,54 @@ export type Unroller
 		end 'onFalse' else 'other'
 			return false
 		end 'other'
-		if not self.count(f, defs: analysis.flow.defs) 'unknown'
-			return false
-		end 'unknown'
-		if (try size * trips otherwise maxUnrolledInstrs + 1) > maxUnrolledInstrs 'large'
+		return true
+	end 'shape'
+
+	// peels is whether the loop's first iteration is worth a copy before it, the loop then running the rest: the loop has at
+	// most maxPeeledInstrs instructions and a logical shift right (shiftsRight), and a parameter of its header that the
+	// entry gives a value not shown below 2^32 (findLowWordParams) is given one on the way back while the header's
+	// parameters hold what they may hold on entry. After the copy the entry gives it the copy's value from the way back, so
+	// it fits on every edge.
+	function peels(mutates self, f ir.IrFunction, size Count, defs ir.Defs) returns bool
+		if size > maxPeeledInstrs 'large'
 			return false
 		end 'large'
-		return self.findOutside(f, flow: analysis.flow)
-	end 'decide'
+		var shifts = false
+		for j in 0 upto loopBlocks.count() 'blocks'
+			for k in f.blocks[loopBlocks[j]].first upto f.blocks[loopBlocks[j]].endAt 'instrs'
+				shifts = shifts or shiftsRight(f.instrs[k])
+			end 'instrs'
+		end 'blocks'
+		if not shifts 'noShift'
+			return false
+		end 'noShift'
+		findLowWordParams(f, defs: defs, params: fits, edges: editor.edges)
+		editor.loadEdges(f, b: entering)
+		var into = 0 as Count
+		var start = 0 as Count
+		for i in 0 upto editor.edges.out.count() 'edges'
+			if ir.blockIndex(editor.edges.out[i]) == head 'header'
+				into = plusOne(into)
+				start = editor.edges.argsStart[i]
+			end 'header'
+		end 'edges'
+		if into != 1 'twice'
+			return false
+		end 'twice'
+		let t = f.blocks[latch].term.clone()
+		var back = ir.branchFalseArgsStart(t)
+		if backOnTrue 'onTrue'
+			back = ir.branchTrueArgsStart(t)
+		end 'onTrue'
+		for i in 0 upto f.blocks[head].paramCount 'params'
+			let entry = f.args[sum(start, b: i)]
+			let again = f.args[sum(back, b: i)]
+			if not fitsWithin(f, defs: defs, params: fits, r: entry, depth: maxFitDepth) and fitsWithin(f, defs: defs, params: fits, r: again, depth: maxFitDepth) 'fits'
+				return true
+			end 'fits'
+		end 'params'
+		return false
+	end 'peels'
 
 	// failsOut is whether an instruction of the loop fails to a block outside it, which that failure must be the one way
 	// into, so the copies cannot share it.

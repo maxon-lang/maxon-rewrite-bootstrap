@@ -186,6 +186,12 @@ function refine(mutates o Optimizer, mutates f ir.IrFunction)
 		if o.elements.promote(f, analysis: o.analysis, facts: o.facts) 'kept'
 			o.ssa.construct(f)
 			threadAndFold(o, f: f, raises: true)
+			o.analysis.dominators(f)
+			o.facts.find(f, flow: o.analysis.flow)
+			if o.unroller.peel(f, analysis: o.analysis, facts: o.facts) 'peeled'
+				o.ssa.construct(f)
+				threadAndFold(o, f: f, raises: true)
+			end 'peeled'
 		end 'kept'
 		o.lap(OptPhase.elements)
 	end 'elements'
