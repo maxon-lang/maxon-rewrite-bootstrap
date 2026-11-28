@@ -25,6 +25,10 @@ let manualKey = "manual"
 // interpreter runs for longer than the gate may spend on one.
 let nativeKey = "native"
 
+// A test that the conversion's rows name as starting a slow tool has a `<!-- deadline: reason -->` line (skips.tsv, the deadline rows),
+// which gives its executable slowToolDeadlineMs on Windows, where the tool is Windows PowerShell.
+let deadlineKey = "deadline"
+
 let positionsKey = "positions"
 
 let positionsMoved = "moved"
@@ -215,6 +219,8 @@ type SpecTest
 	var manual as bool
 	// native is whether the test runs natively only (nativeKey).
 	var native as bool
+	// longDeadline is whether the test starts a tool that takes most of ten seconds to start on Windows (deadlineKey).
+	var longDeadline as bool
 	var hasSource as bool
 	var sourceStart as Count
 	var sourceFinish as Count
@@ -223,7 +229,7 @@ type SpecTest
 	var facilities as ast.StringList
 
 	static function make(consumes name String) returns SpecTest
-		return SpecTest{name: name, markerEnd: 0, skips: ast.StringList.create(0), directives: ast.StringList.create(0), positionsMoved: false, manual: false, native: false, hasSource: false, sourceStart: 0, sourceFinish: 0, fences: SpecFenceList.create(0), facilities: ast.StringList.create(0)}
+		return SpecTest{name: name, markerEnd: 0, skips: ast.StringList.create(0), directives: ast.StringList.create(0), positionsMoved: false, manual: false, native: false, longDeadline: false, hasSource: false, sourceStart: 0, sourceFinish: 0, fences: SpecFenceList.create(0), facilities: ast.StringList.create(0)}
 	end 'make'
 end 'SpecTest'
 
@@ -401,7 +407,9 @@ function addComment(mutates test SpecTest, line String)
 		test.manual = true
 	end 'manual' else if key == nativeKey 'native'
 		test.native = true
-	end 'native' else if key == positionsKey and value == positionsMoved 'positions'
+	end 'native' else if key == deadlineKey 'deadline'
+		test.longDeadline = true
+	end 'deadline' else if key == positionsKey and value == positionsMoved 'positions'
 		test.positionsMoved = true
 	end 'positions' else 'directive'
 		test.directives.push(text)
@@ -1000,13 +1008,16 @@ type SpecRun
 	var saved as ast.StringList
 	// slowest keeps the time of each test that passed, for the report of the slowest (slowestFlag).
 	var slowest as Slowest
+	// toolRuns are the key and the time of the run of each test that starts a slow tool (startsSlowTool) and passed, in the order of the
+	// tests: the first is the run that starts the tool cold, and finishSpecs prints them in one line.
+	var toolRuns as ast.StringList
 
 	static function make(consumes options SpecOptions, before ast.StringList, consumes listPath String, includesManual bool, slowest Count) returns SpecRun
 		var listed = TestSet.new()
 		for i in 0 upto before.count() 'keys'
 			listed.insert(before[i].clone(), value: setMember)
 		end 'keys'
-		return SpecRun{options: options, passed: 0, failed: 0, skipped: 0, reasons: ast.StringList.create(0), counts: CountList.create(0), indexes: ReasonIndex.new(), listed: listed, keptKeys: ast.StringList.create(0), lost: 0, includesManual: includesManual, byHand: ast.StringList.create(0), listPath: listPath, saved: ast.StringList.create(0), slowest: Slowest.make(slowest)}
+		return SpecRun{options: options, passed: 0, failed: 0, skipped: 0, reasons: ast.StringList.create(0), counts: CountList.create(0), indexes: ReasonIndex.new(), listed: listed, keptKeys: ast.StringList.create(0), lost: 0, includesManual: includesManual, byHand: ast.StringList.create(0), listPath: listPath, saved: ast.StringList.create(0), slowest: Slowest.make(slowest), toolRuns: ast.StringList.create(0)}
 	end 'make'
 
 	// countSkip counts a skipped test under its reason.
@@ -1100,6 +1111,9 @@ type SpecRun
 		end 'unsupported' else 'passed'
 			self.notePass(job.key)
 			slowest.note(job.key, result: result)
+			if startsSlowTool(job.test) and result.runs > 0 'tool'
+				toolRuns.push("{job.key} {millisText(result.runNanos / result.runs)} ms")
+			end 'tool'
 		end 'passed'
 	end 'take'
 end 'SpecRun'
@@ -1111,6 +1125,9 @@ function finishSpecs(tally SpecRun) returns ExitCode
 	removeTree(specRunDirectory(project.parentDir(tally.listPath)))
 	print("\n")
 	printSummary(tally)
+	if tally.toolRuns.count() > 0 'tools'
+		print("{toolRunsPrefix}{joinWith(tally.toolRuns, separator: "; ")}\n")
+	end 'tools'
 	tally.slowest.report()
 	if tally.options.record 'record'
 		writePassedList(tally.listPath, tally: tally)
@@ -1702,11 +1719,34 @@ function joinWith(texts ast.StringList, separator String) returns String
 	return String.from(out)
 end 'joinWith'
 
+// How long the executable of a spec test that starts a slow tool may run on Windows, in milliseconds, where any other test's has
+// testRunDeadlineMs. A start of Windows PowerShell on a machine whose cores are shared takes most of ten seconds (the test of
+// listing an unreadable directory ran 6 s of its 10 in it with four processes to a core), and a case that starts a tool gives it
+// thirty of its own.
+let slowToolDeadlineMs = 30000 as Count
+
+// toolRunsPrefix begins the line that finishSpecs prints of the runs of the tests that start a slow tool, in the order of the tests, the
+// first of them the one that starts it cold: cmd/gate repeats the line, which the log of a run of CI reads it from.
+let toolRunsPrefix = "PowerShell starts: "
+
+// startsSlowTool is whether the test is one whose tool is slow to start on this host.
+function startsSlowTool(test SpecTest) returns bool
+	return test.longDeadline and hostTarget().system == ast.TargetSystem.windows
+end 'startsSlowTool'
+
+// specRunDeadlineMs is how long the executable of the test may run.
+function specRunDeadlineMs(test SpecTest) returns Count
+	if startsSlowTool(test) 'slow'
+		return slowToolDeadlineMs
+	end 'slow'
+	return testRunDeadlineMs
+end 'specRunDeadlineMs'
+
 // checkSpecRun runs the compiled program in directory, the run's (specRunDirectory), with the environment its directives set
 // (environmentOf) through envRunner, and checks its exit code, when the test gives one, and its output, which must be what
 // the blocks say or else nothing.
 function checkSpecRun(test SpecTest, text String, exe String, directory String, envRunner String) returns TestResult
-	match consumes runExecutable(exe, runner: TargetRunner.native, directory: directory, environment: environmentOf(test), envRunner: envRunner, input: "") 'run'
+	match consumes runExecutable(exe, runner: TargetRunner.native, directory: directory, environment: environmentOf(test), envRunner: envRunner, input: "", deadlineMs: specRunDeadlineMs(test)) 'run'
 		ran(out) then return checkSpecOutput(test, text: text, out: out)
 		cannotStart(reason) then return TestResult.failed("cannot run the executable: {reason}")
 		timedOut then return TestResult.failed("timed out")

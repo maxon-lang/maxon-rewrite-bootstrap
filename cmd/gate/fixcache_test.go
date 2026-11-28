@@ -12,6 +12,7 @@ const sampleSkipTable = `function codeSkipTable() returns CodeSkips
 	skips.push(CodeSkip.naming("a.md", "a.one", line: "<!-- skip: b -->\n"))
 	skips.push(CodeSkip.nativeOnly("a.md", "*", line: "<!-- native: c -->\n"))
 	skips.push(CodeSkip.byHand("b.md", "b.one", line: "<!-- manual: d -->\n"))
+	skips.push(CodeSkip.slowTool("b.md", "*", line: "<!-- deadline: e -->\n"))
 end 'codeSkipTable'
 `
 
@@ -67,7 +68,7 @@ func TestEverySkipRowThatNamesAFileIsKeyedByIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	for line := range strings.SplitSeq(string(data), "\n") {
-		named := strings.Contains(line, "CodeSkip.naming(") || strings.Contains(line, "CodeSkip.byHand(") || strings.Contains(line, "CodeSkip.nativeOnly(")
+		named := strings.Contains(line, "CodeSkip.naming(") || strings.Contains(line, "CodeSkip.byHand(") || strings.Contains(line, "CodeSkip.nativeOnly(") || strings.Contains(line, "CodeSkip.slowTool(")
 		if named && !fileRow.MatchString(line) {
 			t.Errorf("a row that names a spec file is not read as one: %s", line)
 		}

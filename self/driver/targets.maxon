@@ -116,15 +116,15 @@ function commandArguments(words CommandNames, exe String) returns CommandNames
 	return arguments
 end 'commandArguments'
 
-// How much sooner than the runner's own deadline cmd/envrun ends the executable it started, so that it is ended and not left
+// How much sooner than the run's deadline cmd/envrun ends the executable it started, so that it is ended and not left
 // running when the runner ends envrun.
 let envRunnerGraceMs = 1000 as Count
 
 // envRunnerArguments are the arguments of a run through cmd/envrun of what started would start with arguments, with the
-// environment's assignments (NAME=VALUE) for it alone.
-function envRunnerArguments(environment CommandNames, consumes started Executable, arguments CommandNames) returns CommandNames
+// environment's assignments (NAME=VALUE) for it alone, which ends the executable endsAtMs milliseconds after it starts.
+function envRunnerArguments(environment CommandNames, consumes started Executable, arguments CommandNames, endsAtMs Count) returns CommandNames
 	var wrapped = CommandNames.create(0)
-	wrapped.push("--deadline={testRunDeadlineMs - envRunnerGraceMs}")
+	wrapped.push("--deadline={endsAtMs}")
 	for assignment in environment 'environment'
 		wrapped.push(assignment.clone())
 	end 'environment'

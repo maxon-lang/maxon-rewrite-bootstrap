@@ -629,6 +629,8 @@ var (
 	specNew     = regexp.MustCompile(`(?m)^NEW `)
 	specDropped = regexp.MustCompile(`(?m)^DROPPED `)
 	specLost    = regexp.MustCompile(`(?m)^(LOST [^\r\n]*|\d+ tests of [^\r\n]* did not pass)`)
+	// specTools is the line of the runs of the tests that start Windows PowerShell (toolRunsPrefix in self/driver/spec.maxon).
+	specTools = regexp.MustCompile(`(?m)^PowerShell starts: [^\r\n]*`)
 )
 
 // specsRequired runs every spec test (or replays the results of an earlier run of the same inputs, specRun), and fails when
@@ -644,6 +646,9 @@ func specsRequired(compiler string, record, interpret bool) error {
 	out, replayed, runErr := specRun(compiler, interpret, flags...)
 	if replayed != "" {
 		defer fmt.Println(replayed)
+	}
+	if tools := specTools.FindString(out); tools != "" {
+		fmt.Println(tools)
 	}
 	counts := specCounts.FindString(out)
 	if counts == "" {

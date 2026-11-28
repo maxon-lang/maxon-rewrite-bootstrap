@@ -1587,6 +1587,7 @@ first=500 second=200 body=remembered
 ### A throw whose 500 cannot be sent is reported as unanswered
 
 <!-- test: http-server.a-throw-whose-500-cannot-be-sent-is-reported-as-unanswered -->
+<!-- deadline: starts Windows PowerShell, whose start on a machine whose cores are shared takes most of the ten seconds a test's executable has -->
 <!-- skip: language difference: the HTTP server is minimaxon's own design, where a handler answers a linear HttpExchange and returns the HttpAnswered its answer gives, throws nothing and has no faulted, with no 500 answered in its place and no run-time stage check, and serve takes the frozen handler and gives an HttpServing, with no accept(), HttpServerLimits or HttpServeEnd (README, Where it differs from Maxon: the HTTP server) -->
 <!-- procs: 1 -->
 <!-- unsupported-targets: wasm32-wasi -->

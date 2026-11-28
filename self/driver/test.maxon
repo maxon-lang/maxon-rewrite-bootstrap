@@ -1132,7 +1132,8 @@ function exitCodeText(code ExitCode) returns String
 	return "{code}"
 end 'exitCodeText'
 
-// How long a test executable may run before it is ended, in milliseconds.
+// How long the executable of a test may run before it is ended, in milliseconds, and the interpreter's run of any program. A spec
+// test that starts a slow tool has the longer slowToolDeadlineMs on Windows (specRunDeadlineMs).
 let testRunDeadlineMs = 10000 as Count
 
 // How many schedules of its behaviours a program that schedules any is run under: the seeds from 0 up to this.
@@ -1151,15 +1152,16 @@ let inheritedDirectory = ""
 
 // runExecutable runs the executable at exe with no arguments and the input as its standard input, which then ends, through the
 // runner of its target, in directory, or in the runner's working directory for inheritedDirectory, for no longer than
-// testRunDeadlineMs. An environment of assignments (NAME=VALUE) is set for the executable alone by envRunner, cmd/envrun; with
+// deadlineMs. An environment of assignments (NAME=VALUE) is set for the executable alone by envRunner, cmd/envrun; with
 // none it inherits the runner's.
-function runExecutable(exe String, runner TargetRunner, directory String, environment CommandNames, envRunner String, input String) returns ExecutableRun
+function runExecutable(exe String, runner TargetRunner, directory String, environment CommandNames, envRunner String, input String, deadlineMs Count) returns ExecutableRun
 	let exePath = try FilePath.from(exe) otherwise return ExecutableRun.cannotStart("{exe} is not a path")
-	let deadline = WaitDeadline.within(testRunDeadlineMs)
+	let deadline = WaitDeadline.within(deadlineMs)
 	var started = runnerExecutable(runner, exe: exePath)
 	var arguments = runnerArguments(runner, exe: exe)
 	if environment.count() > 0 'environment'
-		arguments = envRunnerArguments(environment, started: started, arguments: arguments)
+		let endsAtMs = try deadlineMs - envRunnerGraceMs otherwise return ExecutableRun.cannotStart("the deadline of {deadlineMs} ms is no longer than the {envRunnerGraceMs} ms by which cmd/envrun ends the executable sooner")
+		arguments = envRunnerArguments(environment, started: started, arguments: arguments, endsAtMs: endsAtMs)
 		started = Executable.name(envRunner.clone())
 	end 'environment'
 	try 'run'
@@ -1201,7 +1203,7 @@ function runNative(exe String, expect Expectation, runner TargetRunner, workers 
 	if workers > 0 'counted'
 		environment.push("{workerCountVariable}={workers}")
 	end 'counted'
-	match consumes runExecutable(exe, runner: runner, directory: inheritedDirectory, environment: environment, envRunner: envRunner, input: expect.stdin) 'run'
+	match consumes runExecutable(exe, runner: runner, directory: inheritedDirectory, environment: environment, envRunner: envRunner, input: expect.stdin, deadlineMs: testRunDeadlineMs) 'run'
 		ran(out) then return checkNativeOutput(out, exe: exe, expect: expect)
 		cannotStart(reason) then return TestResult.failed("cannot run {exe}: {reason}")
 		timedOut then return TestResult.failed("timed out")

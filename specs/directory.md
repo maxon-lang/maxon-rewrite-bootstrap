@@ -264,6 +264,7 @@ Directory not found
 ```
 
 <!-- test: list-an-unreadable-directory-is-access-denied -->
+<!-- deadline: starts Windows PowerShell, whose start on a machine whose cores are shared takes most of the ten seconds a test's executable has -->
 <!-- unsupported-targets: wasm32-wasi -->
 A directory the process may not list is `accessDenied`, never `notFound`: a caller that cannot tell a missing directory from
 one it may not read cannot report the reason. The case denies itself the listing (a deny entry for Everyone on Windows,
@@ -899,6 +900,7 @@ end 'main'
 ```
 
 <!-- test: remove-tree-reports-what-it-cannot-remove -->
+<!-- deadline: starts Windows PowerShell, whose start on a machine whose cores are shared takes most of the ten seconds a test's executable has -->
 <!-- unsupported-targets: wasm32-wasi -->
 A directory the process may not list cannot be emptied. `removeTree` reports it, removes what it can around it,
 and leaves the directories above it standing. The case denies itself the listing (a deny entry for Everyone on
@@ -1036,6 +1038,7 @@ a denial that did not bind is a privileged token's true
 ```
 
 <!-- test: remove-tree-waiting-for-busy-reports-a-refusal-of-another-class-at-once -->
+<!-- deadline: starts Windows PowerShell, whose start on a machine whose cores are shared takes most of the ten seconds a test's executable has -->
 <!-- unsupported-targets: wasm32-wasi -->
 Only a file refused as busy is waited for. A directory the process may not list stays for another reason, so a call
 given a minute to wait reports it and returns without spending the minute: the case fails if the call takes half of
@@ -1184,6 +1187,7 @@ A file another process holds open without sharing its deletion is waited for unt
 passes; the two cases below hold one with a PowerShell child that opens it sharing reads only.
 
 <!-- test: remove-tree-waiting-for-busy-waits-for-a-file-held-without-delete-sharing -->
+<!-- deadline: starts Windows PowerShell, whose start on a machine whose cores are shared takes most of the ten seconds a test's executable has -->
 <!-- unsupported-targets: x64-linux, arm64-macos, arm64-linux, wasm32-wasi -->
 The child announces once it holds the file and lets go of it after a fixed hold. A one-pass call made at once
 reports exactly the held file, which shows the file is busy and that the one-pass call does not wait; the waiting
@@ -1282,6 +1286,7 @@ the holder ended cleanly true
 ```
 
 <!-- test: remove-tree-waiting-for-busy-answers-a-file-still-held-at-the-deadline -->
+<!-- deadline: starts Windows PowerShell, whose start on a machine whose cores are shared takes most of the ten seconds a test's executable has -->
 <!-- unsupported-targets: x64-linux, arm64-macos, arm64-linux, wasm32-wasi -->
 The child holds the file until its stdin closes, so the file is still busy when the deadline passes: the call
 answers the held file, having spent at least its deadline and not ten times it. The case then releases the child,

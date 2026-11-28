@@ -38,7 +38,7 @@ const (
 
 // fileRow is a row of the skip table that names the spec file it is for: the first argument of its constructor. A row that
 // is not one of these names no file and is for any.
-var fileRow = regexp.MustCompile(`^\s*skips\.push\(CodeSkip\.(?:naming|byHand|nativeOnly)\("((?:[^"\\]|\\.)*)"`)
+var fileRow = regexp.MustCompile(`^\s*skips\.push\(CodeSkip\.(?:naming|byHand|nativeOnly|slowTool)\("((?:[^"\\]|\\.)*)"`)
 
 // skipRows is the skip table as the compiler has it, apart by what a row is for.
 type skipRows struct {

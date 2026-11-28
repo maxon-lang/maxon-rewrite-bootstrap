@@ -97,6 +97,7 @@ end 'main'
 ```
 
 <!-- test: process-liveness.an-exited-child-still-held-is-not-alive -->
+<!-- deadline: starts Windows PowerShell, whose start on a machine whose cores are shared takes most of the ten seconds a test's executable has -->
 <!-- unsupported-targets: x64-linux, arm64-macos, arm64-linux, wasm32-wasi -->
 ```maxon
 function main() returns ExitCode

@@ -71,3 +71,13 @@ func TestTheArm64LinuxJobReachesWhatOnlyItRuns(t *testing.T) {
 		t.Errorf("an arm64 Linux host does not run the fault line of arm64-linux's program: %q, %v", why, err)
 	}
 }
+
+func TestSpecToolsFindsTheLineOfPowerShellStarts(t *testing.T) {
+	out := "12 passed, 0 failed, 3 skipped\nPowerShell starts: a.md: one 5230.0 ms; b.md: two 410.2 ms\n\nslowest tests\n"
+	if got, want := specTools.FindString(out), "PowerShell starts: a.md: one 5230.0 ms; b.md: two 410.2 ms"; got != want {
+		t.Errorf("found %q, want %q", got, want)
+	}
+	if got := specTools.FindString("12 passed, 0 failed, 3 skipped\n"); got != "" {
+		t.Errorf("found %q in a run that started no PowerShell", got)
+	}
+}
