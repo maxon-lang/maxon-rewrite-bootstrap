@@ -21,7 +21,7 @@ const (
 )
 
 const usageText = `usage:
-  convert [--specs [--advance-source]] [--write] [--check] [--out=DIR [--split=TABLE]] [--listing=FILE] [<path>...]
+  convert [--specs [--advance-source]] [--write] [--check] [--out=DIR [--split=TABLE]] [--listing=FILE] [--layout-cache=FILE --layout-key=KEY] [--layout-dir=DIR] [<path>...]
 
 Converts existing Maxon (.maxon) source files to minimaxon syntax and layout.
 Unsupported constructs are preserved with inline // TODO comments and warnings on stderr.
@@ -34,6 +34,11 @@ Flags:
   --listing=FILE   the library's listing (stdlib/files.txt): a declaration of a file of maxon's library that no
                    public or export marks becomes export when a file of another module of the listing, or one it does
                    not list, names it (visibility.go); without it the rule is off
+  --layout-cache=FILE
+                   with --layout-key=KEY: keep the layout of each snippet in FILE, and take it from there when KEY is the
+                   one the file was written for. KEY must name the formatter (the compiler's fmt): it is the one thing
+                   that says a layout may have changed
+  --layout-dir=DIR write the snippets that the compiler formats under DIR, not in the directory of temporary files
   --check          do not write; print each kind of warning with its count and the number of files it
                    appears in, most frequent first; exit 1 if any file would change or has warnings
   --specs          the inputs are maxon spec files (.md): each test's maxon block is converted and a test that
@@ -52,7 +57,7 @@ func main() {
 
 func runMain(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	var writeInPlace, checkOnly, specs, advance bool
-	var outDir, splitPath, listingPath string
+	var outDir, splitPath, listingPath, cachePath, cacheKey string
 	var paths []string
 
 	for i := 0; i < len(args); i++ {
@@ -80,6 +85,12 @@ func runMain(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 			outDir = strings.TrimPrefix(arg, "--out=")
 		case strings.HasPrefix(arg, "--split="):
 			splitPath = strings.TrimPrefix(arg, "--split=")
+		case strings.HasPrefix(arg, "--layout-cache="):
+			cachePath = strings.TrimPrefix(arg, "--layout-cache=")
+		case strings.HasPrefix(arg, "--layout-key="):
+			cacheKey = strings.TrimPrefix(arg, "--layout-key=")
+		case strings.HasPrefix(arg, "--layout-dir="):
+			layoutDir = strings.TrimPrefix(arg, "--layout-dir=")
 		case strings.HasPrefix(arg, "--listing="):
 			listingPath = strings.TrimPrefix(arg, "--listing=")
 		case strings.HasPrefix(arg, "-") && arg != "-":
@@ -113,6 +124,20 @@ func runMain(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if listingPath != "" {
 		var err error
 		if libraryListing, err = readLibraryListing(listingPath); err != nil {
+			fmt.Fprintf(stderr, "convert: %v\n", err)
+			return exitUsage
+		}
+	}
+	if (cachePath == "") != (cacheKey == "") {
+		fmt.Fprintln(stderr, "convert: --layout-cache and --layout-key go together")
+		return exitUsage
+	}
+	formatter.cache = nil
+	if cachePath != "" {
+		formatter.cache = openLayoutCache(cachePath, cacheKey)
+	}
+	if layoutDir != "" {
+		if err := os.MkdirAll(layoutDir, 0o755); err != nil {
 			fmt.Fprintf(stderr, "convert: %v\n", err)
 			return exitUsage
 		}

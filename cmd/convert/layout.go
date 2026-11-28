@@ -48,7 +48,14 @@ type layout struct {
 	// collecting is set while a conversion only gathers the texts it will format; its output is thrown away.
 	collecting bool
 	pending    []string
+	// cache keeps the layouts of the texts of earlier runs, when the run was given one (--layout-cache).
+	cache *layoutCache
 }
+
+// layoutDir is where the texts of a run of the compiler are written, the directory of temporary files when it is empty
+// (--layout-dir). A caller that converts often names a directory of its own, since some systems take far longer to read a
+// file that was just written in the directory of temporary files than in another.
+var layoutDir string
 
 // formatter is the layout of this run of convert.
 var formatter = &layout{results: map[string]laidOut{}}
@@ -75,6 +82,9 @@ func (l *layout) collect(convert func()) {
 	l.collecting = false
 	pending := l.pending
 	l.pending = nil
+	if l.cache != nil {
+		pending = l.takeCached(pending)
+	}
 	// fmt runs on one core, so the batches run at once, one for each processor, and no more than layoutBatch texts each.
 	size := min(layoutBatch, max(1, (len(pending)+runtime.NumCPU()-1)/runtime.NumCPU()))
 	var batches [][]string
@@ -96,8 +106,27 @@ func (l *layout) collect(convert func()) {
 	for i, batch := range batches {
 		for j, text := range batch {
 			l.results[text] = done[i][j]
+			if l.cache != nil {
+				l.cache.put(text, done[i][j])
+			}
 		}
 	}
+	if l.cache != nil {
+		l.cache.save()
+	}
+}
+
+// takeCached puts the cached layouts of the texts in the results and gives the texts that have none.
+func (l *layout) takeCached(texts []string) []string {
+	var missing []string
+	for _, text := range texts {
+		if cached, ok := l.cache.take(text); ok {
+			l.results[text] = cached
+		} else {
+			missing = append(missing, text)
+		}
+	}
+	return missing
 }
 
 // run formats texts in one run of the compiler and keeps what each became.
@@ -110,7 +139,7 @@ func (l *layout) run(texts []string) {
 // formatBatch formats texts in one run of the compiler, each as a file of its own in a scratch directory, and gives what
 // each became, in their order.
 func formatBatch(texts []string) []laidOut {
-	dir, err := os.MkdirTemp("", "convert-layout-")
+	dir, err := os.MkdirTemp(layoutDir, "convert-layout-")
 	if err != nil {
 		fail(err)
 	}

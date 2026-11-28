@@ -345,7 +345,11 @@ func convertSpecs(compiler, maxonSpecs string, advance bool) error {
 			}
 		}
 	}
-	args := []string{"run", "./cmd/convert", "--specs", "--out=specs"}
+	key, err := layoutKey()
+	if err != nil {
+		return err
+	}
+	args := []string{"run", "./cmd/convert", "--specs", "--out=specs", "--layout-cache=" + abs(layoutCachePath), "--layout-key=" + key, "--layout-dir=" + abs(layoutScratchDir)}
 	if advance {
 		args = append(args, specsource.AdvanceFlag)
 	}
