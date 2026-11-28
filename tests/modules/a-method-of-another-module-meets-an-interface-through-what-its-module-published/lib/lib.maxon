@@ -56,3 +56,18 @@ export type Quiet
 		return request
 	end 'handle'
 end 'Quiet'
+
+export typealias Step = function(Amount) returns Amount
+
+export type Stepper
+	var step as Step
+
+	export static function make(consumes step Step) returns Self
+		return Self{step: step}
+	end 'make'
+
+	// handle calls a function value, which the check cannot see into.
+	export function handle(request Amount) returns Amount
+		return self.step(request)
+	end 'handle'
+end 'Stepper'

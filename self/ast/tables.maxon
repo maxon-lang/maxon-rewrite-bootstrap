@@ -507,6 +507,14 @@ end 'Waiting'
 
 export typealias FuncWaitingMap = table.IntMap with Waiting
 
+// ParamIndexList are parameters of a function by their place among its parameters, the receiver not counted.
+export typealias ParamIndexList = Array with Count
+
+// FuncParamsMap is, by the function, the function-valued parameters that a call of it calls (check/waits.maxon).
+export typealias FuncParamsMap = table.IntMap with ParamIndexList
+
+export typealias FuncFlagMap = table.IntMap with bool
+
 // BoundCall is a call that a generic function makes through a bound of a type parameter, by its body or a call it makes: the
 // parameter, one of the function's generics, and the name of the requirement it calls. An instance of the function judges
 // it at its type argument, by the method of that type (check/waits.maxon).
@@ -602,6 +610,14 @@ export type Typing
 	// parameters that it makes, by its body and every call it makes, which waiting leaves out: the check of a module that
 	// calls an instance of it judges each at the instance's type arguments (check/waits.maxon), by the function.
 	export var boundCalls as FuncBoundCallsMap
+	// paramCalls are, for each function whose body the module checked that calls a function value it is given as a parameter,
+	// by its body or by passing it to a call that does, those parameters, which waiting leaves out: the check of a module that
+	// calls it judges each by the argument the call passes there (check/waits.maxon), by the function.
+	export var paramCalls as FuncParamsMap
+	// unseen are the functions whose waiting is a wait on another party because they call what the check cannot see, by
+	// their body or a call they make, rather than because they wait on a reply: a method that meets a requirement of an
+	// interface that requires service is refused for each in its own words (check/requirements.maxon).
+	export var unseen as FuncFlagMap
 	// unpoliced is, for each function whose body the module checked that sends a message kind whose declaration names no
 	// policy, by its body or a call it makes, the first such kind found, which the check of a module whose posted kind's
 	// handler calls it reads (check/policies.maxon), by the function. A function that sends none has no entry.
@@ -643,7 +659,7 @@ export type Typing
 		let sub = NodeBoolMap.new()
 		let wt = FuncWaitingMap.new()
 		let up = FuncKindMap.new()
-		return Typing{module: module, types: tm, arith: am, names: nm, members: mm, calls: cm, structLits: sm, patterns: pm, arms: ak, whens: wm, closures: clm, iterations: im, hooks: hk, jumps: jm, locals: ls, nodeLocals: nlm, indexes: ixm, drains: drm, expansions: exm, funcLocals: flm, funcUses: fum, fieldUses: fdum, consumed: con, slotTakes: st, lendsPlace: lp, lentTries: lt, boxes: bx, staticInstances: si, rawReads: rr, subscripts: sub, waiting: wt, boundCalls: FuncBoundCallsMap.new(), unpoliced: up, declared: false}
+		return Typing{module: module, types: tm, arith: am, names: nm, members: mm, calls: cm, structLits: sm, patterns: pm, arms: ak, whens: wm, closures: clm, iterations: im, hooks: hk, jumps: jm, locals: ls, nodeLocals: nlm, indexes: ixm, drains: drm, expansions: exm, funcLocals: flm, funcUses: fum, fieldUses: fdum, consumed: con, slotTakes: st, lendsPlace: lp, lentTries: lt, boxes: bx, staticInstances: si, rawReads: rr, subscripts: sub, waiting: wt, boundCalls: FuncBoundCallsMap.new(), paramCalls: FuncParamsMap.new(), unseen: FuncFlagMap.new(), unpoliced: up, declared: false}
 	end 'new'
 
 	export function allocLocal(mutates self, consumes entry LocalEntry) returns LocalID

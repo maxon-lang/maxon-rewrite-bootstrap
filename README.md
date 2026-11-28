@@ -5351,9 +5351,11 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   names it, as a case of the union (`Sup.Message.childStopped(id)`) or, for a value of any other form, every case of the
   union; a post of a kind of another module is refused at the post. Only the first hop needs a policy: a send in the
   handler of a first hop's kind is a second hop and needs none, and the posted kind itself names none (the runtime
-  coalesces its posts). `E3948` and `busy` apply to a first hop's policy as to any. A call through a function value or an
-  interface, whose target the check cannot see, is taken to send nothing, unless the interface requires service, whose
-  requirements are held to this rule where each is met (the next bullet).
+  coalesces its posts). `E3948` and `busy` apply to a first hop's policy as to any. A function value passed to a call is
+  judged where it is written, as for waits (the bullet "Holders never wait"): a closure's sends are the handler's own, and
+  a function named there is one the handler calls. A call through any other function value or an interface, whose target
+  the check cannot see, is taken to send nothing, unless the interface requires service, whose requirements are held to
+  this rule where each is met (the next bullet).
 - **An interface that requires service** (`interface Route requires service`, after the `extends` and `where` clauses;
   `verifyRequirements` in `self/check/requirements.maxon`): every method that meets one of its requirements meets the rules of
   a message of a service that a source outside the program feeds, so a message may call it through a value of the interface,
@@ -5362,7 +5364,8 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   spawns it. Only the methods that meet a requirement are held to the rules; the type's other methods are not, unless a
   requirement's method calls one. At each conformance, checked in the module that declares it once its bodies are checked,
   each such method (the type's own, or one that an extension adds; one of another module is judged at the conformance by
-  what its module published, `ast.Typing.waiting` and `unpoliced`):
+  what its module published, `ast.Typing.waiting`, `unseen`, which says a wait on another party is a call the check cannot
+  see into, so that the method is refused for that in the words of the rule it breaks, and `unpoliced`):
   - waits on no other party: it keeps no reply, starts no service whose factory throws, and calls no function that may
     (`E3210`, maxon's code for a requirement that waits, which maxon refuses of every requirement), though it may sleep and do
     I/O;
@@ -5570,7 +5573,14 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   interface that requires service excepted), or calls a function that may do one of these, is refused, so services never wait on each other in a cycle. A function of
   another module is judged by what its module's check published (`ast.Typing.waiting`), one that published nothing as one
   that may wait; a `service` is held to the rule at its declaration, in its own module, and a `type` of another module that this one
-  spawns here, at the spawn.
+  spawns here, at the spawn. **A function value passed as an argument is judged where it is written**, with no marker on
+  function types: the check of a function records which of its function-valued parameters it calls, by its body or by
+  passing them to a call that does, and publishes them (`ast.Typing.paramCalls`) beside its `waiting`, which leaves those
+  calls out. At a call of it, a closure written as the argument is checked as code of the caller, which it is, a function
+  named there is one the caller calls, a parameter of the caller is one the caller calls in turn, and a function value of
+  any other origin (a field, a variable, a call's result) is one the check cannot see, which may wait on another party. So
+  `sort`, `sortBy`, `map` and `filter` with a closure are a message's to call, and `sortBy(self.order)` is `E3221`. A
+  function judged on its own, as a message is, that calls a function value it is given calls what the check cannot see.
 - **In the IR** a spawn is `rt.service.new` (a cown whose value is the state, with the mailbox's gate after the cown's
   words) and, for a factory that cannot throw, a `when` on it whose body calls the factory and stores the state. A send
   reads the handle, lowers the arguments as a `consumes` call's, takes a place in the mailbox (`rt.service.reserve`, which
@@ -6252,7 +6262,8 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   behaviour's captures follow too, so `E3200`, `E3207` and `E3214` do not exist and a value that cannot cross is `E3217`
   at the spawn, or `E3140` for a reply. What `freeze` and `cown` are given follows the same rule (`E3171`, maxon's code
   for a value that cannot be shared), since a frozen value is read by every thread that holds it and a cown's value by
-  its behaviours. A message that calls through a function value or an interface is `E3221`, where
+  its behaviours. A message that calls through a function value or an interface is `E3221` (but for a function value
+  passed to a call where it is written, a closure or a named function, which is judged there: "Services"), where
   maxon's inference counts such a call as no wait: the check cannot see what it runs, so it cannot show that the holder
   never waits on another party (the spec tests that run one are skipped with that reason), unless the interface says
   `requires service`; and so a method that waits may meet a requirement, where maxon refuses it (`E3210`, a requirement
