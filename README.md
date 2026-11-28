@@ -46,6 +46,12 @@ executables they start inherit it; a lowered process still gets every idle core,
 `run` keeps the priority it was started with, and so does the program it starts. The gate does the same for its own process
 (below-normal class on Windows, nice 10 on Linux and macOS), so everything it starts runs at background priority.
 
+The runners, `test`, `selftest` and `fuzz`, also put the processes they start under their own end (`__Builtins.endChildrenWithProcess()`,
+"The OS"): on Windows the runner joins a job that kills what is in it when the runner dies however it dies, so a test program
+created suspended and not yet resumed, or one that is running, is not left behind by a gate stopped by hand, a stopped task or
+Ctrl-C. A detached child still leaves it. Linux and macOS have no such job, and a test program there runs to its own end or the
+run's deadline, which only a live runner enforces.
+
 ### Building on Linux
 
 On x64 Linux the compiler is built and gated from `seed/minimaxon-x64-linux`, with Go 1.27 and a POSIX shell and nothing

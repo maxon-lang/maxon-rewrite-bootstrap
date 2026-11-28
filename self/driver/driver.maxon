@@ -197,6 +197,9 @@ export function run(args Array with String) returns ExitCode
 	if runsAtBackgroundPriority(command) 'background'
 		_ = Process.enterBackgroundPriority()
 	end 'background'
+	if endsChildrenWithItself(command) 'held'
+		_ = __Builtins.endChildrenWithProcess()
+	end 'held'
 	if command == "test" 'test'
 		return testCommand(rest, given: options)
 	end 'test'
@@ -364,6 +367,14 @@ end 'isAbsentCommand'
 function runsAtBackgroundPriority(command String) returns bool
 	return command == "test" or command == "selftest" or command == "fuzz" or command == "build" or command == "check"
 end 'runsAtBackgroundPriority'
+
+// endsChildrenWithItself is whether a command is a runner, one that starts many programs and waits for them: it asks that every
+// process it starts, a test's program created suspended and not yet resumed among them, ends with it however it dies (a gate
+// stopped by hand, a task stopped, Ctrl-C), where otherwise those programs are left behind, running or suspended for ever. A
+// system that cannot hold them to it leaves the runner as it was, and the answer is not looked at.
+function endsChildrenWithItself(command String) returns bool
+	return command == "test" or command == "selftest" or command == "fuzz"
+end 'endsChildrenWithItself'
 
 // defaultOutput is the executable a build of path makes when no -o names one: the path without its extension and with the
 // executable's.
