@@ -1531,7 +1531,7 @@ seen=19 misplaced=0 m0 m1 m17 m18
 ```
 
 <!-- test: a-send-to-a-shut-down-service-hands-every-argument-back -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back, unless its message takes a value that cannot be dropped, whose send fails with an error of its own that holds them (README, Where it differs from Maxon: Services) -->
 ⭐ **A BACKLOG SENT AFTER `shutdown()`, EVERY MESSAGE CARRYING A HEAP `String`.** `shutdown()` closes the
 mailbox, so each of 100 `keep` sends is refused with `serviceStopped` and hands its `String` back, in send
 order: the handler never runs, no `kept` line prints, and `misplaced` counts any returned `String` that is not
@@ -1905,7 +1905,7 @@ acc=3
 ```
 
 <!-- test: a-let-sent-after-shutdown-is-handed-back-and-released -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back, unless its message takes a value that cannot be dropped, whose send fails with an error of its own that holds them (README, Where it differs from Maxon: Services) -->
 <!-- procs: 1 -->
 <!-- preempt: off -->
 ⭐⭐ **A `let` THE REFUSED SEND MOVED COMES BACK, AND IS RELEASED EXACTLY ONCE.** The second `keep` is sent
@@ -1957,7 +1957,7 @@ Every send throws at the send when the mailbox is full or the service has stoppe
 `<Svc>.<msg>.sendError`: `mailboxFull(…)` and `serviceStopped(…)`, each carrying the arguments the send was given.
 
 <!-- test: a-full-mailbox-refuses-a-send-and-hands-its-arguments-back -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back, unless its message takes a value that cannot be dropped, whose send fails with an error of its own that holds them (README, Where it differs from Maxon: Services) -->
 <!-- procs: 1 -->
 <!-- preempt: off -->
 At one processor with preemption off the service runs nothing until `main` returns, so the first two sends
@@ -2059,7 +2059,7 @@ store1 kept s2
 ```
 
 <!-- test: a-send-after-shutdown-fails-stopped-with-its-arguments -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back, unless its message takes a value that cannot be dropped, whose send fails with an error of its own that holds them (README, Where it differs from Maxon: Services) -->
 <!-- procs: 1 -->
 <!-- preempt: off -->
 A send after `shutdown()` is refused with `serviceStopped` and gets its `String` back; the message sent before the
@@ -2268,7 +2268,7 @@ error E3190: <fragment>:16:2: `Store.value` returns or throws, so a send of it d
 ```
 
 <!-- test: shutdown-of-a-full-mailbox-runs-what-is-queued -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back, unless its message takes a value that cannot be dropped, whose send fails with an error of its own that holds them (README, Where it differs from Maxon: Services) -->
 <!-- procs: 1 -->
 <!-- preempt: off -->
 `shutdown()` takes no slot, so it succeeds on a full mailbox: both queued messages still run, and the send
@@ -2312,7 +2312,7 @@ kept b2
 ```
 
 <!-- test: the-default-capacity-queues-1024-messages -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back, unless its message takes a value that cannot be dropped, whose send fails with an error of its own that holds them (README, Where it differs from Maxon: Services) -->
 <!-- procs: 1 -->
 <!-- preempt: off -->
 A bare `spawn` takes `DefaultMailboxCapacity`: 1024 sends queue before the service runs, the 1025th is
@@ -2554,7 +2554,7 @@ kept first1
 ```
 
 <!-- test: a-shared-value-that-cannot-be-cloned-is-handed-back-retained -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back, unless its message takes a value that cannot be dropped, whose send fails with an error of its own that holds them (README, Where it differs from Maxon: Services) -->
 <!-- procs: 1 -->
 <!-- preempt: off -->
 `Port` is a `Shape` that owns a listening socket, which cannot be duplicated, so no `Holder` — whose field is
@@ -2857,7 +2857,7 @@ sent 20 then 20, taken=40
 ```
 
 <!-- test: a-send-with-a-timeout-waits-for-room -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back, unless its message takes a value that cannot be dropped, whose send fails with an error of its own that holds them (README, Where it differs from Maxon: Services) -->
 <!-- procs: 1 -->
 <!-- preempt: off -->
 A send given `sendTimeout:` waits for room instead of failing at once. The first send fills a capacity of one
@@ -2905,7 +2905,7 @@ sent s1
 ```
 
 <!-- test: a-waiting-sender-of-a-capacity-one-mailbox-is-admitted-behind-what-was-queued -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back, unless its message takes a value that cannot be dropped, whose send fails with an error of its own that holds them (README, Where it differs from Maxon: Services) -->
 <!-- procs: 1 -->
 <!-- preempt: off -->
 ⭐ **A WAITING SENDER IS ADMITTED BEHIND WHAT WAS QUEUED WHEN THE SERVICE STARTS ITS FIRST MESSAGE.** The first send fills a
@@ -2966,7 +2966,7 @@ count=3
 ```
 
 <!-- test: a-waiting-sender-of-a-capacity-seventeen-mailbox-is-admitted-in-fifo-order -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back, unless its message takes a value that cannot be dropped, whose send fails with an error of its own that holds them (README, Where it differs from Maxon: Services) -->
 <!-- procs: 1 -->
 <!-- preempt: off -->
 ⭐ **A WAITING SENDER BEHIND A FULL QUEUE IS ADMITTED LAST.** A capacity of 17 takes 17 messages while the service has not
@@ -3025,7 +3025,7 @@ seen=18 misplaced=0
 ```
 
 <!-- test: shutdown-before-the-service-runs-fails-a-waiting-sender-and-still-runs-the-queued-message -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back, unless its message takes a value that cannot be dropped, whose send fails with an error of its own that holds them (README, Where it differs from Maxon: Services) -->
 <!-- procs: 1 -->
 <!-- preempt: off -->
 ⭐ **A WAITING SENDER BEHIND THE QUEUED MESSAGE OF A SERVICE THAT HAS NEVER RUN, AND A `shutdown()` BEFORE IT DOES.** The waiting
@@ -3208,7 +3208,7 @@ total=10
 ```
 
 <!-- test: an-awaited-send-with-a-timeout-waits-for-room -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back, unless its message takes a value that cannot be dropped, whose send fails with an error of its own that holds them (README, Where it differs from Maxon: Services) -->
 <!-- procs: 1 -->
 <!-- preempt: off -->
 `try await` takes `sendTimeout:` too. The send waits for the service to take `s0`, as in
@@ -3581,7 +3581,7 @@ kept s0
 ```
 
 <!-- test: a-zero-send-timeout-fails-at-once -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back, unless its message takes a value that cannot be dropped, whose send fails with an error of its own that holds them (README, Where it differs from Maxon: Services) -->
 <!-- procs: 1 -->
 <!-- preempt: off -->
 `sendTimeout: 0` is the default spelled out: a full mailbox fails `mailboxFull` at once, exactly as
@@ -3625,7 +3625,7 @@ kept s0
 ```
 
 <!-- test: the-largest-send-timeout-waits-for-room-instead-of-failing-at-once -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back, unless its message takes a value that cannot be dropped, whose send fails with an error of its own that holds them (README, Where it differs from Maxon: Services) -->
 <!-- procs: 1 -->
 <!-- preempt: off -->
 A `sendTimeout:` of `Milliseconds` maximum is a wait with no practical end, not an overflowed deadline that
@@ -14852,7 +14852,7 @@ error E2015: <fragment>:37:10: Unsupported: a type argument inferred from a fact
 ```
 
 <!-- test: services.an-interface-argument-sent-to-a-stopped-service-is-handed-back -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back, unless its message takes a value that cannot be dropped, whose send fails with an error of its own that holds them (README, Where it differs from Maxon: Services) -->
 A send to a service that has stopped fails with `serviceStopped` and hands the interface-typed argument back,
 still held at its interface type: the arm calls through its witness, and when the binding dies the conformer's
 heap `String` is released rather than leaked (exit 101). An awaited send to the same service fails the same way

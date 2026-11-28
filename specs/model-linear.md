@@ -140,7 +140,6 @@ end 'main'
 ```
 
 <!-- test: model-finding-ad-state-window-reply-union-state -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `state-window-reply-union-state` of redteamAD/t10.txt, in capmodel `reggio/REPORTRTAD.txt`.
 
 ```maxon
@@ -168,21 +167,21 @@ service S
 		return Self{k: k}
 	end 'create'
 
-	function go(r Rl)
+	function go(consumes r Rl)
 		useS(giveS(r))
 	end 'go'
 
-	export function bgo(r Rl)
+	export function bgo(consumes r Rl)
 		self.go(r)
 	end 'bgo'
 end 'S'
 
-function giveS(r Rl) returns Sn
+function giveS(consumes r Rl) returns Sn
 	return Sn.notSent(r)
 end 'giveS'
 
-function useS(s Sn)
-	match s 'x1'
+function useS(consumes s Sn)
+	match consumes s 'x1'
 		ok then break
 		notSent(r) then r.fin(1)
 	end 'x1'
@@ -191,7 +190,7 @@ end 'useS'
 function main() returns ExitCode
 	let s = spawn S.create(0)
 	try s.bgo(Rl.create(0)) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(q) then q.fin(1)
 		end 'x2'
 	end 'h1'
@@ -492,7 +491,6 @@ end 'main'
 ```
 
 <!-- test: model-finding-ad-oneopen-state-field-path -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `oneopen-state-field-path` of redteamAD/t7.txt, in capmodel `reggio/REPORTRTAD.txt`.
 
 ```maxon
@@ -529,17 +527,17 @@ service S
 		return Self{k: k, b: b}
 	end 'create'
 
-	export function go(r Rl)
+	export function go(consumes r Rl)
 		useS(giveS(r))
 	end 'go'
 end 'S'
 
-function giveS(r Rl) returns Sn
+function giveS(consumes r Rl) returns Sn
 	return Sn.notSent(r)
 end 'giveS'
 
-function useS(s Sn)
-	match s 'x1'
+function useS(consumes s Sn)
+	match consumes s 'x1'
 		ok then break
 		notSent(r) then r.fin(1)
 	end 'x1'
@@ -548,7 +546,7 @@ end 'useS'
 function main() returns ExitCode
 	let s = spawn S.create(0, b: Bx.create(0))
 	try s.go(Rl.create(0)) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(q) then q.fin(1)
 		end 'x2'
 	end 'h1'
@@ -1961,7 +1959,6 @@ error E3214: <fragment>:19:10: 'Rl' is unique and cannot be cloned
 ```
 
 <!-- test: model-hand-ab-t-send-arg-then-throw -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `t-send-arg-then-throw` of redteamAB.hand_ab1, in capmodel `reggio/REPORTRTAB.txt`.
 
 ```maxon
@@ -1988,11 +1985,11 @@ service Auth
 		return Self{n: n}
 	end 'create'
 
-	export function check(r Resp)
+	export function check(consumes r Resp)
 		r.fin(1)
 	end 'check'
 
-	export function bump()
+	export function bump(mutates self)
 		self.n = 1
 	end 'bump'
 end 'Auth'
@@ -2000,7 +1997,7 @@ end 'Auth'
 function main() returns ExitCode
 	let a = spawn Auth.create(0)
 	try a.check(Resp.create(0)) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(b) then b.fin(1)
 		end 'x2'
 	end 'h1'
@@ -2924,7 +2921,6 @@ end 'main'
 ```
 
 <!-- test: model-hand-ab-y-try-handler-var -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `y-try-handler-var` of redteamAB.hand_ab1, in capmodel `reggio/REPORTRTAB.txt`.
 
 ```maxon
@@ -2951,11 +2947,11 @@ service Auth
 		return Self{n: n}
 	end 'create'
 
-	export function check(r Resp)
+	export function check(consumes r Resp)
 		r.fin(1)
 	end 'check'
 
-	export function bump()
+	export function bump(mutates self)
 		self.n = 1
 	end 'bump'
 end 'Auth'
@@ -2964,7 +2960,7 @@ function main() returns ExitCode
 	let a = spawn Auth.create(0)
 	let r = Resp.create(0) as Resp
 	try a.check(r) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(r) then r.fin(2)
 		end 'x2'
 	end 'h1'
@@ -2976,7 +2972,6 @@ end 'main'
 ```
 
 <!-- test: model-hand-ab-y-try-handback-original-after -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `y-try-handback-original-after` of redteamAB.hand_ab1, in capmodel `reggio/REPORTRTAB.txt`.
 
@@ -3004,11 +2999,11 @@ service Auth
 		return Self{n: n}
 	end 'create'
 
-	export function check(r Resp)
+	export function check(consumes r Resp)
 		r.fin(1)
 	end 'check'
 
-	export function bump()
+	export function bump(mutates self)
 		self.n = 1
 	end 'bump'
 end 'Auth'
@@ -3017,7 +3012,7 @@ function main() returns ExitCode
 	let a = spawn Auth.create(0)
 	let r = Resp.create(0) as Resp
 	try a.check(r) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(b) then b.fin(3)
 		end 'x2'
 	end 'h1'
@@ -3030,7 +3025,6 @@ error E3102: <fragment>:46:2: use of moved value 'r': its ownership moved to ano
 ```
 
 <!-- test: model-hand-ab-y-try-handback-other-linear -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `y-try-handback-other-linear` of redteamAB.hand_ab1, in capmodel `reggio/REPORTRTAB.txt`.
 
 ```maxon
@@ -3057,11 +3051,11 @@ service Auth
 		return Self{n: n}
 	end 'create'
 
-	export function check(r Resp)
+	export function check(consumes r Resp)
 		r.fin(1)
 	end 'check'
 
-	export function bump()
+	export function bump(mutates self)
 		self.n = 1
 	end 'bump'
 end 'Auth'
@@ -3071,7 +3065,7 @@ function main() returns ExitCode
 	let o = Resp.create(5)
 	let r = Resp.create(0) as Resp
 	try a.check(r) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(b) then b.fin(3)
 		end 'x2'
 	end 'h1'
@@ -3084,7 +3078,6 @@ end 'main'
 ```
 
 <!-- test: model-hand-ab-y-try-handback-in-loop -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `y-try-handback-in-loop` of redteamAB.hand_ab1, in capmodel `reggio/REPORTRTAB.txt`.
 
 ```maxon
@@ -3111,11 +3104,11 @@ service Auth
 		return Self{n: n}
 	end 'create'
 
-	export function check(r Resp)
+	export function check(consumes r Resp)
 		r.fin(1)
 	end 'check'
 
-	export function bump()
+	export function bump(mutates self)
 		self.n = 1
 	end 'bump'
 end 'Auth'
@@ -3130,7 +3123,7 @@ function main() returns ExitCode
 	while i != 0 'w1'
 		let r = Resp.create(0) as Resp
 		try a.check(r) otherwise (sendFailure) 'h2'
-			match sendFailure 'x3'
+			match consumes sendFailure 'x3'
 				serviceStopped(b) then b.fin(3)
 			end 'x3'
 		end 'h2'
@@ -3144,7 +3137,6 @@ end 'main'
 ```
 
 <!-- test: model-hand-ab-y-try-handback-loop-carried -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `y-try-handback-loop-carried` of redteamAB.hand_ab1, in capmodel `reggio/REPORTRTAB.txt`.
 
@@ -3172,11 +3164,11 @@ service Auth
 		return Self{n: n}
 	end 'create'
 
-	export function check(r Resp)
+	export function check(consumes r Resp)
 		r.fin(1)
 	end 'check'
 
-	export function bump()
+	export function bump(mutates self)
 		self.n = 1
 	end 'bump'
 end 'Auth'
@@ -3191,7 +3183,7 @@ function main() returns ExitCode
 	var i = 3 as Num
 	while i != 0 'w1'
 		try a.check(r) otherwise (sendFailure) 'h2'
-			match sendFailure 'x3'
+			match consumes sendFailure 'x3'
 				serviceStopped(b) then b.fin(3)
 			end 'x3'
 		end 'h2'
@@ -4315,7 +4307,6 @@ error E3224: <fragment>:41:4: the case 'notSent' carries the linear value 'r', a
 ```
 
 <!-- test: model-hand-ab-s-handback-twice-one-full -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `s-handback-twice-one-full` of redteamAB.hand_ab5, in capmodel `reggio/REPORTRTAB.txt`.
 
 ```maxon
@@ -4346,35 +4337,35 @@ service Sv
 		return Resp.create(0)
 	end 'mk'
 
-	function eat(r Resp)
+	function eat(consumes r Resp)
 		r.fin(1)
 	end 'eat'
 
-	export function one(r Resp)
+	export function one(consumes r Resp)
 		r.fin(1)
 	end 'one'
 
-	export function mix(x Num, r Resp, y Num, s Resp)
+	export function mix(x Num, consumes r Resp, y Num, consumes s Resp)
 		r.fin(x)
 		s.fin(y)
 	end 'mix'
 
-	export function rx(r Resp, x Num)
+	export function rx(consumes r Resp, x Num)
 		r.fin(x)
 	end 'rx'
 
-	export function two(r Resp, q Resp)
+	export function two(consumes r Resp, consumes q Resp)
 		r.fin(1)
 		q.fin(2)
 	end 'two'
 
-	export function touch()
+	export function touch(mutates self)
 		self.n = 1
 	end 'touch'
 
 	export function viaSelf(me Sv.handle)
 		try me.one(Resp.create(0)) otherwise (sendFailure) 'h1'
-			match sendFailure 'x2'
+			match consumes sendFailure 'x2'
 				serviceStopped(b) then b.fin(9)
 			end 'x2'
 		end 'h1'
@@ -4389,7 +4380,7 @@ service Sv
 		r.fin(1)
 	end 'useState2'
 
-	export function touch2()
+	export function touch2(mutates self)
 		self.n = 2
 	end 'touch2'
 end 'Sv'
@@ -4399,12 +4390,12 @@ function main() returns ExitCode
 	let r = Resp.create(0) as Resp
 	let q = Resp.create(1) as Resp
 	try a.one(r) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(b) then b.fin(1)
 		end 'x2'
 	end 'h1'
 	try a.one(q) otherwise (sendFailure) 'h3'
-		match sendFailure 'x4'
+		match consumes sendFailure 'x4'
 			serviceStopped(b) then b.fin(2)
 		end 'x4'
 	end 'h3'
@@ -4416,7 +4407,6 @@ end 'main'
 ```
 
 <!-- test: model-hand-ab-s-handback-fresh-nested -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `s-handback-fresh-nested` of redteamAB.hand_ab5, in capmodel `reggio/REPORTRTAB.txt`.
 
 ```maxon
@@ -4447,35 +4437,35 @@ service Sv
 		return Resp.create(0)
 	end 'mk'
 
-	function eat(r Resp)
+	function eat(consumes r Resp)
 		r.fin(1)
 	end 'eat'
 
-	export function one(r Resp)
+	export function one(consumes r Resp)
 		r.fin(1)
 	end 'one'
 
-	export function mix(x Num, r Resp, y Num, s Resp)
+	export function mix(x Num, consumes r Resp, y Num, consumes s Resp)
 		r.fin(x)
 		s.fin(y)
 	end 'mix'
 
-	export function rx(r Resp, x Num)
+	export function rx(consumes r Resp, x Num)
 		r.fin(x)
 	end 'rx'
 
-	export function two(r Resp, q Resp)
+	export function two(consumes r Resp, consumes q Resp)
 		r.fin(1)
 		q.fin(2)
 	end 'two'
 
-	export function touch()
+	export function touch(mutates self)
 		self.n = 1
 	end 'touch'
 
 	export function viaSelf(me Sv.handle)
 		try me.one(Resp.create(0)) otherwise (sendFailure) 'h1'
-			match sendFailure 'x2'
+			match consumes sendFailure 'x2'
 				serviceStopped(b) then b.fin(9)
 			end 'x2'
 		end 'h1'
@@ -4490,7 +4480,7 @@ service Sv
 		r.fin(1)
 	end 'useState2'
 
-	export function touch2()
+	export function touch2(mutates self)
 		self.n = 2
 	end 'touch2'
 end 'Sv'
@@ -4502,7 +4492,7 @@ end 'mkR'
 function main() returns ExitCode
 	let a = spawn Sv.create(0)
 	try a.one(mkR()) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(b) then b.fin(1)
 		end 'x2'
 	end 'h1'
@@ -4514,7 +4504,6 @@ end 'main'
 ```
 
 <!-- test: model-hand-ab-s-handback-in-message-body -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `s-handback-in-message-body` of redteamAB.hand_ab5, in capmodel `reggio/REPORTRTAB.txt`.
 
 ```maxon
@@ -4545,35 +4534,35 @@ service Sv
 		return Resp.create(0)
 	end 'mk'
 
-	function eat(r Resp)
+	function eat(consumes r Resp)
 		r.fin(1)
 	end 'eat'
 
-	export function one(r Resp)
+	export function one(consumes r Resp)
 		r.fin(1)
 	end 'one'
 
-	export function mix(x Num, r Resp, y Num, s Resp)
+	export function mix(x Num, consumes r Resp, y Num, consumes s Resp)
 		r.fin(x)
 		s.fin(y)
 	end 'mix'
 
-	export function rx(r Resp, x Num)
+	export function rx(consumes r Resp, x Num)
 		r.fin(x)
 	end 'rx'
 
-	export function two(r Resp, q Resp)
+	export function two(consumes r Resp, consumes q Resp)
 		r.fin(1)
 		q.fin(2)
 	end 'two'
 
-	export function touch()
+	export function touch(mutates self)
 		self.n = 1
 	end 'touch'
 
 	export function viaSelf(me Sv.handle)
 		try me.one(Resp.create(0)) otherwise (sendFailure) 'h1'
-			match sendFailure 'x2'
+			match consumes sendFailure 'x2'
 				serviceStopped(b) then b.fin(9)
 			end 'x2'
 		end 'h1'
@@ -4588,7 +4577,7 @@ service Sv
 		r.fin(1)
 	end 'useState2'
 
-	export function touch2()
+	export function touch2(mutates self)
 		self.n = 2
 	end 'touch2'
 end 'Sv'
@@ -4608,7 +4597,6 @@ end 'main'
 ```
 
 <!-- test: model-hand-ab-s-handback-send-to-stopped -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `s-handback-send-to-stopped` of redteamAB.hand_ab5, in capmodel `reggio/REPORTRTAB.txt`.
 
 ```maxon
@@ -4639,35 +4627,35 @@ service Sv
 		return Resp.create(0)
 	end 'mk'
 
-	function eat(r Resp)
+	function eat(consumes r Resp)
 		r.fin(1)
 	end 'eat'
 
-	export function one(r Resp)
+	export function one(consumes r Resp)
 		r.fin(1)
 	end 'one'
 
-	export function mix(x Num, r Resp, y Num, s Resp)
+	export function mix(x Num, consumes r Resp, y Num, consumes s Resp)
 		r.fin(x)
 		s.fin(y)
 	end 'mix'
 
-	export function rx(r Resp, x Num)
+	export function rx(consumes r Resp, x Num)
 		r.fin(x)
 	end 'rx'
 
-	export function two(r Resp, q Resp)
+	export function two(consumes r Resp, consumes q Resp)
 		r.fin(1)
 		q.fin(2)
 	end 'two'
 
-	export function touch()
+	export function touch(mutates self)
 		self.n = 1
 	end 'touch'
 
 	export function viaSelf(me Sv.handle)
 		try me.one(Resp.create(0)) otherwise (sendFailure) 'h1'
-			match sendFailure 'x2'
+			match consumes sendFailure 'x2'
 				serviceStopped(b) then b.fin(9)
 			end 'x2'
 		end 'h1'
@@ -4682,7 +4670,7 @@ service Sv
 		r.fin(1)
 	end 'useState2'
 
-	export function touch2()
+	export function touch2(mutates self)
 		self.n = 2
 	end 'touch2'
 end 'Sv'
@@ -4693,7 +4681,7 @@ function main() returns ExitCode
 	try a.touch() otherwise ignore
 	try a.touch() otherwise ignore
 	try a.one(Resp.create(0)) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(b) then b.fin(1)
 		end 'x2'
 	end 'h1'
@@ -4705,7 +4693,6 @@ end 'main'
 ```
 
 <!-- test: model-hand-ab-s-state-method-eat -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `s-state-method-eat` of redteamAB.hand_ab5, in capmodel `reggio/REPORTRTAB.txt`.
 
 ```maxon
@@ -4736,35 +4723,35 @@ service Sv
 		return Resp.create(0)
 	end 'mk'
 
-	function eat(r Resp)
+	function eat(consumes r Resp)
 		r.fin(1)
 	end 'eat'
 
-	export function one(r Resp)
+	export function one(consumes r Resp)
 		r.fin(1)
 	end 'one'
 
-	export function mix(x Num, r Resp, y Num, s Resp)
+	export function mix(x Num, consumes r Resp, y Num, consumes s Resp)
 		r.fin(x)
 		s.fin(y)
 	end 'mix'
 
-	export function rx(r Resp, x Num)
+	export function rx(consumes r Resp, x Num)
 		r.fin(x)
 	end 'rx'
 
-	export function two(r Resp, q Resp)
+	export function two(consumes r Resp, consumes q Resp)
 		r.fin(1)
 		q.fin(2)
 	end 'two'
 
-	export function touch()
+	export function touch(mutates self)
 		self.n = 1
 	end 'touch'
 
 	export function viaSelf(me Sv.handle)
 		try me.one(Resp.create(0)) otherwise (sendFailure) 'h1'
-			match sendFailure 'x2'
+			match consumes sendFailure 'x2'
 				serviceStopped(b) then b.fin(9)
 			end 'x2'
 		end 'h1'
@@ -4779,7 +4766,7 @@ service Sv
 		r.fin(1)
 	end 'useState2'
 
-	export function touch2()
+	export function touch2(mutates self)
 		self.n = 2
 	end 'touch2'
 end 'Sv'
@@ -4795,7 +4782,6 @@ end 'main'
 ```
 
 <!-- test: model-hand-ab-s-state-method-mk -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `s-state-method-mk` of redteamAB.hand_ab5, in capmodel `reggio/REPORTRTAB.txt`.
 
 ```maxon
@@ -4826,35 +4812,35 @@ service Sv
 		return Resp.create(0)
 	end 'mk'
 
-	function eat(r Resp)
+	function eat(consumes r Resp)
 		r.fin(1)
 	end 'eat'
 
-	export function one(r Resp)
+	export function one(consumes r Resp)
 		r.fin(1)
 	end 'one'
 
-	export function mix(x Num, r Resp, y Num, s Resp)
+	export function mix(x Num, consumes r Resp, y Num, consumes s Resp)
 		r.fin(x)
 		s.fin(y)
 	end 'mix'
 
-	export function rx(r Resp, x Num)
+	export function rx(consumes r Resp, x Num)
 		r.fin(x)
 	end 'rx'
 
-	export function two(r Resp, q Resp)
+	export function two(consumes r Resp, consumes q Resp)
 		r.fin(1)
 		q.fin(2)
 	end 'two'
 
-	export function touch()
+	export function touch(mutates self)
 		self.n = 1
 	end 'touch'
 
 	export function viaSelf(me Sv.handle)
 		try me.one(Resp.create(0)) otherwise (sendFailure) 'h1'
-			match sendFailure 'x2'
+			match consumes sendFailure 'x2'
 				serviceStopped(b) then b.fin(9)
 			end 'x2'
 		end 'h1'
@@ -4869,7 +4855,7 @@ service Sv
 		r.fin(1)
 	end 'useState2'
 
-	export function touch2()
+	export function touch2(mutates self)
 		self.n = 2
 	end 'touch2'
 end 'Sv'
@@ -6733,7 +6719,6 @@ error E3223: <fragment>:20:10: this drops 't', a linear value that was never con
 ```
 
 <!-- test: model-hand-ac-fin-self-send -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `fin-self-send` of redteamAC.hand_ac1, in capmodel `reggio/REPORTRTAC.txt`.
 
 ```maxon
@@ -6748,7 +6733,7 @@ type Fz
 
 	function f(consumes self, a Hq.handle)
 		try a.take(self) otherwise (sendFailure) 'h1'
-			match sendFailure 'x2'
+			match consumes sendFailure 'x2'
 				serviceStopped(q) then q.g()
 			end 'x2'
 		end 'h1'
@@ -6764,7 +6749,7 @@ service Hq
 		return Self{n: n}
 	end 'create'
 
-	export function take(t Fz)
+	export function take(consumes t Fz)
 		t.g()
 	end 'take'
 end 'Hq'
@@ -7033,7 +7018,6 @@ error E3224: <fragment>:38:4: the case 'mailboxFull' carries the linear value 'b
 ```
 
 <!-- test: model-hand-ac-hb-nonlinear-first-one-name -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `hb-nonlinear-first-one-name` of redteamAC.hand_ac1, in capmodel `reggio/REPORTRTAC.txt`.
 
 ```maxon
@@ -7060,7 +7044,7 @@ service H2
 		return Self{n: n}
 	end 'create'
 
-	export function m(nV Num, a Resp)
+	export function m(nV Num, consumes a Resp)
 		a.fin(1)
 	end 'm'
 end 'H2'
@@ -7068,7 +7052,7 @@ end 'H2'
 function main() returns ExitCode
 	let s = spawn H2.create(0)
 	try s.m(1, a: Resp.create(0)) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(_, q) then q.fin(1)
 		end 'x2'
 	end 'h1'
@@ -7236,7 +7220,6 @@ error E3196: <fragment>:44:29: cannot store an isolated 'Resp' into 'r', which h
 ```
 
 <!-- test: model-hand-ac-hb-send-in-loop-fresh -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `hb-send-in-loop-fresh` of redteamAC.hand_ac1, in capmodel `reggio/REPORTRTAC.txt`.
 
 ```maxon
@@ -7263,7 +7246,7 @@ service Hq
 		return Self{n: n}
 	end 'create'
 
-	export function take(t Resp)
+	export function take(consumes t Resp)
 		t.fin(1)
 	end 'take'
 end 'Hq'
@@ -7277,7 +7260,7 @@ function main() returns ExitCode
 	var i = 3 as Num
 	while i != 0 'w1'
 		try a.take(Resp.create(0)) otherwise (sendFailure) 'h2'
-			match sendFailure 'x3'
+			match consumes sendFailure 'x3'
 				serviceStopped(q) then q.fin(1)
 			end 'x3'
 		end 'h2'
@@ -7399,7 +7382,6 @@ error E3224: <fragment>:36:4: the case 'mailboxFull' carries the linear value 't
 ```
 
 <!-- test: model-hand-ac-hb-union-arg -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `hb-union-arg` of redteamAC.hand_ac1, in capmodel `reggio/REPORTRTAC.txt`.
 
 ```maxon
@@ -7431,20 +7413,20 @@ service Hq
 		return Self{n: n}
 	end 'create'
 
-	export function takeS(s Sent)
-		match s 'x1'
+	export function takeS(consumes s Sent)
+		match consumes s 'x1'
 			ok then break
 			notSent(r) then r.fin(1)
 		end 'x1'
 	end 'takeS'
 end 'Hq'
 
-function giveS(r Resp) returns Sent
+function giveS(consumes r Resp) returns Sent
 	return Sent.notSent(r)
 end 'giveS'
 
-function useS(s Sent)
-	match s 'x1'
+function useS(consumes s Sent)
+	match consumes s 'x1'
 		ok then break
 		notSent(r) then r.fin(1)
 	end 'x1'
@@ -7453,7 +7435,7 @@ end 'useS'
 function main() returns ExitCode
 	let a = spawn Hq.create(0)
 	try a.takeS(giveS(Resp.create(0))) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(q) then useS(q)
 		end 'x2'
 	end 'h1'
@@ -7525,7 +7507,7 @@ error E3224: <fragment>:49:4: the case 'mailboxFull' carries the linear value 's
 ```
 
 <!-- test: model-hand-ac-hb-send-twice-same-var -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `hb-send-twice-same-var` of redteamAC.hand_ac1, in capmodel `reggio/REPORTRTAC.txt`.
 
@@ -7579,7 +7561,7 @@ error E3102: <fragment>:42:13: use of moved value 'r': its ownership moved to an
 ```
 
 <!-- test: model-hand-ac-hb-send-var-then-peek -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `hb-send-var-then-peek` of redteamAC.hand_ac1, in capmodel `reggio/REPORTRTAC.txt`.
 
@@ -7629,7 +7611,6 @@ error E3102: <fragment>:42:10: use of moved value 'r': its ownership moved to an
 ```
 
 <!-- test: model-hand-ac-hb-send-in-behaviour -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `hb-send-in-behaviour` of redteamAC.hand_ac1, in capmodel `reggio/REPORTRTAC.txt`.
 
 ```maxon
@@ -7656,7 +7637,7 @@ service Hq
 		return Self{n: n}
 	end 'create'
 
-	export function take(t Resp)
+	export function take(consumes t Resp)
 		t.fin(1)
 	end 'take'
 end 'Hq'
@@ -7670,7 +7651,7 @@ service Kq
 
 	export function go(a Hq.handle)
 		try a.take(Resp.create(0)) otherwise (sendFailure) 'h1'
-			match sendFailure 'x2'
+			match consumes sendFailure 'x2'
 				serviceStopped(q) then q.fin(1)
 			end 'x2'
 		end 'h1'
@@ -7689,7 +7670,6 @@ end 'main'
 ```
 
 <!-- test: model-hand-ac-hb-send-param-in-behaviour -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `hb-send-param-in-behaviour` of redteamAC.hand_ac1, in capmodel `reggio/REPORTRTAC.txt`.
 
 ```maxon
@@ -7716,7 +7696,7 @@ service Hq
 		return Self{n: n}
 	end 'create'
 
-	export function take(t Resp)
+	export function take(consumes t Resp)
 		t.fin(1)
 	end 'take'
 end 'Hq'
@@ -7728,9 +7708,9 @@ service Kq
 		return Self{n: n}
 	end 'create'
 
-	export function go(a Hq.handle, r Resp)
+	export function go(a Hq.handle, consumes r Resp)
 		try a.take(r) otherwise (sendFailure) 'h1'
-			match sendFailure 'x2'
+			match consumes sendFailure 'x2'
 				serviceStopped(q) then q.fin(1)
 			end 'x2'
 		end 'h1'
@@ -7741,7 +7721,7 @@ function main() returns ExitCode
 	let a = spawn Hq.create(0)
 	let k = spawn Kq.create(0)
 	try k.go(a.clone(), r: Resp.create(0)) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(_, q) then q.fin(1)
 		end 'x2'
 	end 'h1'
@@ -9195,7 +9175,6 @@ error E3214: <fragment>:39:10: 'Sent' is unique (its field 'r' holds a unique 'R
 ```
 
 <!-- test: model-hand-ac-ua-spawn-and-exit-with-pending-handback -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `ua-spawn-and-exit-with-pending-handback` of redteamAC.hand_ac18, in capmodel `reggio/REPORTRTAC.txt`.
 
 ```maxon
@@ -9222,7 +9201,7 @@ service Hq9
 		return Self{n: n}
 	end 'create'
 
-	export function take(t Resp)
+	export function take(consumes t Resp)
 		t.fin(1)
 	end 'take'
 end 'Hq9'
@@ -9230,7 +9209,7 @@ end 'Hq9'
 function main() returns ExitCode
 	let a = spawn Hq9.create(0)
 	try a.take(Resp.create(0)) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(q) then q.fin(1)
 		end 'x2'
 	end 'h1'
@@ -9777,7 +9756,6 @@ error E3102: <fragment>:40:8: use of moved value 's': its ownership moved to ano
 ```
 
 <!-- test: model-hand-ac-hb-iso-var -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `hb-iso-var` of redteamAC.hand_ac2, in capmodel `reggio/REPORTRTAC.txt`.
 
 ```maxon
@@ -9804,7 +9782,7 @@ service Hq
 		return Self{n: n}
 	end 'create'
 
-	export function take(t Resp)
+	export function take(consumes t Resp)
 		t.fin(1)
 	end 'take'
 end 'Hq'
@@ -9813,7 +9791,7 @@ function main() returns ExitCode
 	let a = spawn Hq.create(0)
 	let r = Resp.create(0) as Resp
 	try a.take(r) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(q) then q.fin(1)
 		end 'x2'
 	end 'h1'
@@ -9825,7 +9803,7 @@ end 'main'
 ```
 
 <!-- test: model-hand-ac-hb-iso-var-twice -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `hb-iso-var-twice` of redteamAC.hand_ac2, in capmodel `reggio/REPORTRTAC.txt`.
 
@@ -9879,7 +9857,7 @@ error E3102: <fragment>:42:13: use of moved value 'r': its ownership moved to an
 ```
 
 <!-- test: model-hand-ac-hb-iso-var-use-after -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `hb-iso-var-use-after` of redteamAC.hand_ac2, in capmodel `reggio/REPORTRTAC.txt`.
 
@@ -9929,7 +9907,7 @@ error E3102: <fragment>:42:10: use of moved value 'r': its ownership moved to an
 ```
 
 <!-- test: model-hand-ac-hb-iso-refill -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `hb-iso-refill` of redteamAC.hand_ac2, in capmodel `reggio/REPORTRTAC.txt`.
 
@@ -9979,7 +9957,7 @@ error E3102: <fragment>:42:2: use of moved value 'r': its ownership moved to ano
 ```
 
 <!-- test: model-hand-ac-hb-iso-refill-no-use -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 The model (`core-m3w-fa25`) refuses it by `R-LIN-DROP`; the compiler refuses it with E3223. Model program `hb-iso-refill-no-use` of redteamAC.hand_ac2, in capmodel `reggio/REPORTRTAC.txt`.
@@ -10029,7 +10007,7 @@ error E3223: <fragment>:36:2: this drops a linear value that was never consumed:
 ```
 
 <!-- test: model-hand-ac-hb-iso-loop-refill -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `hb-iso-loop-refill` of redteamAC.hand_ac2, in capmodel `reggio/REPORTRTAC.txt`.
 
@@ -10086,7 +10064,7 @@ error E3102: <fragment>:42:14: use of moved value 'r': it was moved in an earlie
 ```
 
 <!-- test: model-hand-ac-hb-iso-loop-refill-final -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `hb-iso-loop-refill-final` of redteamAC.hand_ac2, in capmodel `reggio/REPORTRTAC.txt`.
 
@@ -10144,7 +10122,7 @@ error E3102: <fragment>:42:14: use of moved value 'r': it was moved in an earlie
 ```
 
 <!-- test: model-hand-ac-hb-iso-handler-consume-then-sender-consume -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `hb-iso-handler-consume-then-sender-consume` of redteamAC.hand_ac2, in capmodel `reggio/REPORTRTAC.txt`.
 
@@ -10194,7 +10172,6 @@ error E3102: <fragment>:42:2: use of moved value 'r': its ownership moved to ano
 ```
 
 <!-- test: model-hand-ac-hb-iso-handler-names-shadow -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `hb-iso-handler-names-shadow` of redteamAC.hand_ac2, in capmodel `reggio/REPORTRTAC.txt`.
 
 ```maxon
@@ -10221,7 +10198,7 @@ service Hq
 		return Self{n: n}
 	end 'create'
 
-	export function take(t Resp)
+	export function take(consumes t Resp)
 		t.fin(1)
 	end 'take'
 end 'Hq'
@@ -10230,7 +10207,7 @@ function main() returns ExitCode
 	let a = spawn Hq.create(0)
 	let r = Resp.create(0) as Resp
 	try a.take(r) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(r) then r.fin(1)
 		end 'x2'
 	end 'h1'
@@ -10242,7 +10219,7 @@ end 'main'
 ```
 
 <!-- test: model-hand-ac-hb-iso-handler-shadow-then-use -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `hb-iso-handler-shadow-then-use` of redteamAC.hand_ac2, in capmodel `reggio/REPORTRTAC.txt`.
 
@@ -10373,7 +10350,6 @@ error E3102: <fragment>:32:2: use of moved value 'r': its ownership moved to ano
 ```
 
 <!-- test: model-hand-ac-min-h1-behaviour -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `min-h1-behaviour` of redteamAC.hand_ac20, in capmodel `reggio/REPORTRTAC.txt`.
 
@@ -10401,20 +10377,20 @@ service Kq
 		return Self{n: n}
 	end 'create'
 
-	export function go(r Resp)
+	export function go(consumes r Resp)
 		useR(r)
 		r.fin(1)
 	end 'go'
 end 'Kq'
 
-function useR(r Resp)
+function useR(consumes r Resp)
 	r.fin(1)
 end 'useR'
 
 function main() returns ExitCode
 	let k = spawn Kq.create(0)
 	try k.go(Resp.create(0)) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(q) then q.fin(1)
 		end 'x2'
 	end 'h1'
@@ -11178,7 +11154,7 @@ error E3102: <fragment>:27:7: use of moved value 'r': its ownership moved to ano
 ```
 
 <!-- test: model-hand-ac-ld-behaviour-param-twice -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `ld-behaviour-param-twice` of redteamAC.hand_ac3, in capmodel `reggio/REPORTRTAC.txt`.
 
@@ -11282,7 +11258,6 @@ error E3102: <fragment>:39:8: use of moved value 'r': it was moved in an earlier
 ```
 
 <!-- test: model-hand-ac-sm-behaviour-self-method -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `sm-behaviour-self-method` of redteamAC.hand_ac6, in capmodel `reggio/REPORTRTAC.txt`.
 
@@ -11310,33 +11285,33 @@ service Kb
 		return Self{n: n}
 	end 'create'
 
-	function eatM(r Resp)
+	function eatM(consumes r Resp)
 		r.fin(1)
 	end 'eatM'
 
-	export function go(r Resp)
+	export function go(consumes r Resp)
 		self.eatM(r)
 		r.fin(2)
 	end 'go'
 
-	export function go1(r Resp)
+	export function go1(consumes r Resp)
 		self.eatM(r)
 	end 'go1'
 
-	export function go2(r Resp)
+	export function go2(consumes r Resp)
 		useR(r)
 		_ = r.peek()
 	end 'go2'
 end 'Kb'
 
-function useR(r Resp)
+function useR(consumes r Resp)
 	r.fin(1)
 end 'useR'
 
 function main() returns ExitCode
 	let k = spawn Kb.create(0)
 	try k.go(Resp.create(0)) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(q) then q.fin(1)
 		end 'x2'
 	end 'h1'
@@ -11349,7 +11324,6 @@ error E3102: <fragment>:43:11: use of moved value 'r': its ownership moved to an
 ```
 
 <!-- test: model-hand-ac-sm-behaviour-self-method-once -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `sm-behaviour-self-method-once` of redteamAC.hand_ac6, in capmodel `reggio/REPORTRTAC.txt`.
 
@@ -11377,33 +11351,33 @@ service Kb
 		return Self{n: n}
 	end 'create'
 
-	function eatM(r Resp)
+	function eatM(consumes r Resp)
 		r.fin(1)
 	end 'eatM'
 
-	export function go(r Resp)
+	export function go(consumes r Resp)
 		self.eatM(r)
 		r.fin(2)
 	end 'go'
 
-	export function go1(r Resp)
+	export function go1(consumes r Resp)
 		self.eatM(r)
 	end 'go1'
 
-	export function go2(r Resp)
+	export function go2(consumes r Resp)
 		useR(r)
 		_ = r.peek()
 	end 'go2'
 end 'Kb'
 
-function useR(r Resp)
+function useR(consumes r Resp)
 	r.fin(1)
 end 'useR'
 
 function main() returns ExitCode
 	let k = spawn Kb.create(0)
 	try k.go1(Resp.create(0)) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(q) then q.fin(1)
 		end 'x2'
 	end 'h1'
@@ -11416,7 +11390,6 @@ error E3102: <fragment>:43:11: use of moved value 'r': its ownership moved to an
 ```
 
 <!-- test: model-hand-ac-sm-behaviour-use-then-peek -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `sm-behaviour-use-then-peek` of redteamAC.hand_ac6, in capmodel `reggio/REPORTRTAC.txt`.
 
@@ -11444,33 +11417,33 @@ service Kb
 		return Self{n: n}
 	end 'create'
 
-	function eatM(r Resp)
+	function eatM(consumes r Resp)
 		r.fin(1)
 	end 'eatM'
 
-	export function go(r Resp)
+	export function go(consumes r Resp)
 		self.eatM(r)
 		r.fin(2)
 	end 'go'
 
-	export function go1(r Resp)
+	export function go1(consumes r Resp)
 		self.eatM(r)
 	end 'go1'
 
-	export function go2(r Resp)
+	export function go2(consumes r Resp)
 		useR(r)
 		_ = r.peek()
 	end 'go2'
 end 'Kb'
 
-function useR(r Resp)
+function useR(consumes r Resp)
 	r.fin(1)
 end 'useR'
 
 function main() returns ExitCode
 	let k = spawn Kb.create(0)
 	try k.go2(Resp.create(0)) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(q) then q.fin(1)
 		end 'x2'
 	end 'h1'
@@ -11830,7 +11803,6 @@ error E3223: <fragment>:32:2: this drops a linear value that was never consumed:
 ```
 
 <!-- test: model-hand-ac-sh-handler-name-shadow -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `sh-handler-name-shadow` of redteamAC.hand_ac6, in capmodel `reggio/REPORTRTAC.txt`.
 
 ```maxon
@@ -11857,7 +11829,7 @@ service Hq2
 		return Self{n: n}
 	end 'create'
 
-	export function take(t Resp)
+	export function take(consumes t Resp)
 		t.fin(1)
 	end 'take'
 end 'Hq2'
@@ -11866,7 +11838,7 @@ function main() returns ExitCode
 	let a = spawn Hq2.create(0)
 	let r = Resp.create(0)
 	try a.take(Resp.create(1)) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(r) then r.fin(1)
 		end 'x2'
 	end 'h1'
@@ -11879,7 +11851,7 @@ end 'main'
 ```
 
 <!-- test: model-hand-ac-sh-handler-name-shadow-live-outer-dropped -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 The model (`core-m3w-fa25`) refuses it by `R-LIN-DROP`; the compiler refuses it with E3223. Model program `sh-handler-name-shadow-live-outer-dropped` of redteamAC.hand_ac6, in capmodel `reggio/REPORTRTAC.txt`.
@@ -12724,7 +12696,6 @@ error E3102: <fragment>:28:10: use of moved value 'r': its ownership moved to an
 ```
 
 <!-- test: model-hand-ac-ul-iso-handback-after-lend -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `ul-iso-handback-after-lend` of redteamAC.hand_ac7, in capmodel `reggio/REPORTRTAC.txt`.
 
@@ -12752,12 +12723,12 @@ service Hq3
 		return Self{n: n}
 	end 'create'
 
-	export function take(t Resp)
+	export function take(consumes t Resp)
 		t.fin(1)
 	end 'take'
 end 'Hq3'
 
-function useR(r Resp)
+function useR(consumes r Resp)
 	r.fin(1)
 end 'useR'
 
@@ -12766,7 +12737,7 @@ function main() returns ExitCode
 	let r = Resp.create(0) as Resp
 	useR(r)
 	try a.take(r) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(q) then q.fin(1)
 		end 'x2'
 	end 'h1'
@@ -13462,7 +13433,6 @@ end 'main'
 ```
 
 <!-- test: model-hand-ac-hq-fin-only -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `hq-fin-only` of redteamAC.hand_ac9, in capmodel `reggio/REPORTRTAC.txt`.
 
 ```maxon
@@ -13489,7 +13459,7 @@ service Hq4
 		return Self{n: n}
 	end 'create'
 
-	export function take(t Resp)
+	export function take(consumes t Resp)
 		t.fin(1)
 	end 'take'
 end 'Hq4'
@@ -13497,17 +13467,17 @@ end 'Hq4'
 function main() returns ExitCode
 	let a = spawn Hq4.create(0)
 	try a.take(Resp.create(0)) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(q) then q.fin(1)
 		end 'x2'
 	end 'h1'
 	try a.take(Resp.create(1)) otherwise (sendFailure) 'h3'
-		match sendFailure 'x4'
+		match consumes sendFailure 'x4'
 			serviceStopped(q) then q.fin(1)
 		end 'x4'
 	end 'h3'
 	try a.take(Resp.create(2)) otherwise (sendFailure) 'h5'
-		match sendFailure 'x6'
+		match consumes sendFailure 'x6'
 			serviceStopped(q) then q.fin(1)
 		end 'x6'
 	end 'h5'
@@ -13519,7 +13489,6 @@ end 'main'
 ```
 
 <!-- test: model-hand-ac-hq-use-only -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `hq-use-only` of redteamAC.hand_ac9, in capmodel `reggio/REPORTRTAC.txt`.
 
 ```maxon
@@ -13546,29 +13515,29 @@ service Hq4
 		return Self{n: n}
 	end 'create'
 
-	export function take(t Resp)
+	export function take(consumes t Resp)
 		t.fin(1)
 	end 'take'
 end 'Hq4'
 
-function useR(r Resp)
+function useR(consumes r Resp)
 	r.fin(1)
 end 'useR'
 
 function main() returns ExitCode
 	let a = spawn Hq4.create(0)
 	try a.take(Resp.create(0)) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(q) then useR(q)
 		end 'x2'
 	end 'h1'
 	try a.take(Resp.create(1)) otherwise (sendFailure) 'h3'
-		match sendFailure 'x4'
+		match consumes sendFailure 'x4'
 			serviceStopped(q) then useR(q)
 		end 'x4'
 	end 'h3'
 	try a.take(Resp.create(2)) otherwise (sendFailure) 'h5'
-		match sendFailure 'x6'
+		match consumes sendFailure 'x6'
 			serviceStopped(q) then useR(q)
 		end 'x6'
 	end 'h5'
@@ -13580,7 +13549,6 @@ end 'main'
 ```
 
 <!-- test: model-hand-ac-hq-union-sent -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `hq-union-sent` of redteamAC.hand_ac9, in capmodel `reggio/REPORTRTAC.txt`.
 
 ```maxon
@@ -13612,17 +13580,17 @@ service Hu
 		return Self{n: n}
 	end 'create'
 
-	export function takeS(s Sent)
+	export function takeS(consumes s Sent)
 		useS(s)
 	end 'takeS'
 end 'Hu'
 
-function giveS(r Resp) returns Sent
+function giveS(consumes r Resp) returns Sent
 	return Sent.notSent(r)
 end 'giveS'
 
-function useS(s Sent)
-	match s 'x1'
+function useS(consumes s Sent)
+	match consumes s 'x1'
 		ok then break
 		notSent(r) then r.fin(1)
 	end 'x1'
@@ -13631,17 +13599,17 @@ end 'useS'
 function main() returns ExitCode
 	let a = spawn Hu.create(0)
 	try a.takeS(giveS(Resp.create(0))) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(q) then useS(q)
 		end 'x2'
 	end 'h1'
 	try a.takeS(giveS(Resp.create(1))) otherwise (sendFailure) 'h3'
-		match sendFailure 'x4'
+		match consumes sendFailure 'x4'
 			serviceStopped(q) then useS(q)
 		end 'x4'
 	end 'h3'
 	try a.takeS(giveS(Resp.create(2))) otherwise (sendFailure) 'h5'
-		match sendFailure 'x6'
+		match consumes sendFailure 'x6'
 			serviceStopped(q) then useS(q)
 		end 'x6'
 	end 'h5'
@@ -15858,7 +15826,7 @@ error E3102: <fragment>:17:10: use of moved value 'self': its ownership moved to
 ```
 
 <!-- test: model-hand-ad-n-handler-shadows-outer -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 The model (`core-m3w-fa25`) refuses it by `R-LIN-DROP`; the compiler refuses it with E3223. Model program `n-handler-shadows-outer` of redteamAD.hand_ad4, in capmodel `reggio/REPORTRTAD.txt`.
@@ -15938,7 +15906,6 @@ error E3223: <fragment>:74:2: this drops 'r', a linear value that was never cons
 ```
 
 <!-- test: model-hand-ad-n-handler-shadows-outer-fin -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `n-handler-shadows-outer-fin` of redteamAD.hand_ad4, in capmodel `reggio/REPORTRTAD.txt`.
 
 ```maxon
@@ -15970,26 +15937,26 @@ service Hq
 		return Self{n: n}
 	end 'create'
 
-	export function take(r Resp)
+	export function take(consumes r Resp)
 		r.fin(1)
 	end 'take'
 
-	export function two(r Resp, s Resp)
+	export function two(consumes r Resp, consumes s Resp)
 		r.fin(1)
 		s.fin(1)
 	end 'two'
 
-	export function mix(x Num, r Resp, y Num)
+	export function mix(x Num, consumes r Resp, y Num)
 		r.fin(x)
 	end 'mix'
 
-	export function takeS(s Sent)
+	export function takeS(consumes s Sent)
 		useS(s)
 	end 'takeS'
 end 'Hq'
 
-function useS(s Sent)
-	match s 'x1'
+function useS(consumes s Sent)
+	match consumes s 'x1'
 		ok then break
 		notSent(r) then r.fin(1)
 	end 'x1'
@@ -15999,7 +15966,7 @@ function main() returns ExitCode
 	let r = Resp.create(0)
 	let a = spawn Hq.create(0)
 	try a.take(Resp.create(1)) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(r) then r.fin(1)
 		end 'x2'
 	end 'h1'
@@ -16012,7 +15979,6 @@ end 'main'
 ```
 
 <!-- test: model-hand-ad-n-handler-name-is-sent-var -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `n-handler-name-is-sent-var` of redteamAD.hand_ad4, in capmodel `reggio/REPORTRTAD.txt`.
 
 ```maxon
@@ -16044,26 +16010,26 @@ service Hq
 		return Self{n: n}
 	end 'create'
 
-	export function take(r Resp)
+	export function take(consumes r Resp)
 		r.fin(1)
 	end 'take'
 
-	export function two(r Resp, s Resp)
+	export function two(consumes r Resp, consumes s Resp)
 		r.fin(1)
 		s.fin(1)
 	end 'two'
 
-	export function mix(x Num, r Resp, y Num)
+	export function mix(x Num, consumes r Resp, y Num)
 		r.fin(x)
 	end 'mix'
 
-	export function takeS(s Sent)
+	export function takeS(consumes s Sent)
 		useS(s)
 	end 'takeS'
 end 'Hq'
 
-function useS(s Sent)
-	match s 'x1'
+function useS(consumes s Sent)
+	match consumes s 'x1'
 		ok then break
 		notSent(r) then r.fin(1)
 	end 'x1'
@@ -16073,7 +16039,7 @@ function main() returns ExitCode
 	let r = Resp.create(0)
 	let a = spawn Hq.create(0)
 	try a.take(r) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(r) then r.fin(1)
 		end 'x2'
 	end 'h1'
@@ -16085,7 +16051,7 @@ end 'main'
 ```
 
 <!-- test: model-hand-ad-n-handler-name-is-sent-var-use-after -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `n-handler-name-is-sent-var-use-after` of redteamAD.hand_ad4, in capmodel `reggio/REPORTRTAD.txt`.
 
@@ -16160,7 +16126,6 @@ error E3102: <fragment>:68:2: use of moved value 'r': its ownership moved to ano
 ```
 
 <!-- test: model-hand-ad-n-handler-name-int-mixed -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `n-handler-name-int-mixed` of redteamAD.hand_ad4, in capmodel `reggio/REPORTRTAD.txt`.
 
 ```maxon
@@ -16192,26 +16157,26 @@ service Hq
 		return Self{n: n}
 	end 'create'
 
-	export function take(r Resp)
+	export function take(consumes r Resp)
 		r.fin(1)
 	end 'take'
 
-	export function two(r Resp, s Resp)
+	export function two(consumes r Resp, consumes s Resp)
 		r.fin(1)
 		s.fin(1)
 	end 'two'
 
-	export function mix(x Num, r Resp, y Num)
+	export function mix(x Num, consumes r Resp, y Num)
 		r.fin(x)
 	end 'mix'
 
-	export function takeS(s Sent)
+	export function takeS(consumes s Sent)
 		useS(s)
 	end 'takeS'
 end 'Hq'
 
-function useS(s Sent)
-	match s 'x1'
+function useS(consumes s Sent)
+	match consumes s 'x1'
 		ok then break
 		notSent(r) then r.fin(1)
 	end 'x1'
@@ -16221,7 +16186,7 @@ function main() returns ExitCode
 	let r = Resp.create(0)
 	let a = spawn Hq.create(0)
 	try a.mix(1, r: r, y: 2) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(_, q, _) then q.fin(1)
 		end 'x2'
 	end 'h1'
@@ -16640,7 +16605,6 @@ error E3224: <fragment>:62:4: the case 'mailboxFull' carries the linear value 'r
 ```
 
 <!-- test: model-hand-ad-j-handler-in-loop-refill -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `j-handler-in-loop-refill` of redteamAD.hand_ad4, in capmodel `reggio/REPORTRTAD.txt`.
 
 ```maxon
@@ -16672,20 +16636,20 @@ service Hq
 		return Self{n: n}
 	end 'create'
 
-	export function take(r Resp)
+	export function take(consumes r Resp)
 		r.fin(1)
 	end 'take'
 
-	export function two(r Resp, s Resp)
+	export function two(consumes r Resp, consumes s Resp)
 		r.fin(1)
 		s.fin(1)
 	end 'two'
 
-	export function mix(x Num, r Resp, y Num)
+	export function mix(x Num, consumes r Resp, y Num)
 		r.fin(x)
 	end 'mix'
 
-	export function takeS(s Sent)
+	export function takeS(consumes s Sent)
 		useS(s)
 	end 'takeS'
 end 'Hq'
@@ -16694,8 +16658,8 @@ function lg(x Num) returns Num
 	return x
 end 'lg'
 
-function useS(s Sent)
-	match s 'x1'
+function useS(consumes s Sent)
+	match consumes s 'x1'
 		ok then break
 		notSent(r) then r.fin(1)
 	end 'x1'
@@ -16707,7 +16671,7 @@ function main() returns ExitCode
 	var i = 3 as Num
 	while i != 0 'w1'
 		try a.take(r) otherwise (sendFailure) 'h2'
-			match sendFailure 'x3'
+			match consumes sendFailure 'x3'
 				serviceStopped(q) then q.fin(1)
 			end 'x3'
 		end 'h2'
@@ -16723,7 +16687,7 @@ end 'main'
 ```
 
 <!-- test: model-hand-ad-j-handler-in-loop-no-refill -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `j-handler-in-loop-no-refill` of redteamAD.hand_ad4, in capmodel `reggio/REPORTRTAD.txt`.
 
@@ -16805,7 +16769,6 @@ error E3102: <fragment>:68:14: use of moved value 'r': it was moved in an earlie
 ```
 
 <!-- test: model-hand-ad-j-handler-in-loop-refill-both -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `j-handler-in-loop-refill-both` of redteamAD.hand_ad4, in capmodel `reggio/REPORTRTAD.txt`.
 
 ```maxon
@@ -16837,20 +16800,20 @@ service Hq
 		return Self{n: n}
 	end 'create'
 
-	export function take(r Resp)
+	export function take(consumes r Resp)
 		r.fin(1)
 	end 'take'
 
-	export function two(r Resp, s Resp)
+	export function two(consumes r Resp, consumes s Resp)
 		r.fin(1)
 		s.fin(1)
 	end 'two'
 
-	export function mix(x Num, r Resp, y Num)
+	export function mix(x Num, consumes r Resp, y Num)
 		r.fin(x)
 	end 'mix'
 
-	export function takeS(s Sent)
+	export function takeS(consumes s Sent)
 		useS(s)
 	end 'takeS'
 end 'Hq'
@@ -16859,8 +16822,8 @@ function lg(x Num) returns Num
 	return x
 end 'lg'
 
-function useS(s Sent)
-	match s 'x1'
+function useS(consumes s Sent)
+	match consumes s 'x1'
 		ok then break
 		notSent(r) then r.fin(1)
 	end 'x1'
@@ -16872,7 +16835,7 @@ function main() returns ExitCode
 	var i = 3 as Num
 	while i != 0 'w1'
 		try a.take(r) otherwise (sendFailure) 'h2'
-			match sendFailure 'x3'
+			match consumes sendFailure 'x3'
 				serviceStopped(q) then q.fin(1)
 			end 'x3'
 		end 'h2'
@@ -17894,7 +17857,6 @@ end 'main'
 ```
 
 <!-- test: model-hand-af-sh5-inner-let-send -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `sh5-inner-let-send` of redteamAF.hand_af16, in capmodel `reggio/REPORTRTAF.txt`.
 
 ```maxon
@@ -17918,7 +17880,7 @@ type Rl
 		return self.code
 	end 'peek'
 
-	function set(c Num)
+	function set(mutates self, c Num)
 		self.code = c
 	end 'set'
 
@@ -17938,7 +17900,7 @@ service S
 		return 5
 	end 'plain'
 
-	export function go(r Rl)
+	export function go(consumes r Rl)
 		r.fin(1)
 	end 'go'
 end 'S'
@@ -17953,7 +17915,7 @@ function main() returns ExitCode
 	if lg(1) != 0 'i1'
 		let q = Rl.create(3) as Rl
 		try k.go(q) otherwise (sendFailure) 'h2'
-			match sendFailure 'x3'
+			match consumes sendFailure 'x3'
 				serviceStopped(z) then z.fin(2)
 			end 'x3'
 		end 'h2'
@@ -21213,7 +21175,6 @@ end 'main'
 ```
 
 <!-- test: model-hand-ag-s1-beh-if-else-match-both -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `s1-beh-if-else-match-both` of redteamAG.hand_ag17, in capmodel `reggio/REPORTRTAG.txt`.
 
 ```maxon
@@ -21242,7 +21203,7 @@ type Rl
 		return self.code
 	end 'peek'
 
-	function set(c Num)
+	function set(mutates self, c Num)
 		self.code = c
 	end 'set'
 
@@ -21258,14 +21219,14 @@ service K
 		return Self{n: n}
 	end 'create'
 
-	export function eat(u Sh)
+	export function eat(consumes u Sh)
 		if lg(1) != 0 'i1'
-			match u 'x2'
+			match consumes u 'x2'
 				none then break
 				held(q) then q.fin(1)
 			end 'x2'
 		end 'i1' else 'e3'
-			match u 'x4'
+			match consumes u 'x4'
 				none then break
 				held(q) then q.fin(2)
 			end 'x4'
@@ -21277,8 +21238,8 @@ function lg(x Num) returns Num
 	return x
 end 'lg'
 
-function eatSh(p Sh)
-	match p 'x1'
+function eatSh(consumes p Sh)
+	match consumes p 'x1'
 		none then break
 		held(q) then q.fin(1)
 	end 'x1'
@@ -21287,7 +21248,7 @@ end 'eatSh'
 function main() returns ExitCode
 	let k = spawn K.create(0)
 	try k.eat(Sh.held(Rl.create(1))) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(z) then eatSh(z)
 		end 'x2'
 	end 'h1'
@@ -21299,7 +21260,6 @@ end 'main'
 ```
 
 <!-- test: model-hand-ag-s2-beh-if-match-else-call -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `s2-beh-if-match-else-call` of redteamAG.hand_ag17, in capmodel `reggio/REPORTRTAG.txt`.
 
 ```maxon
@@ -21328,7 +21288,7 @@ type Rl
 		return self.code
 	end 'peek'
 
-	function set(c Num)
+	function set(mutates self, c Num)
 		self.code = c
 	end 'set'
 
@@ -21344,9 +21304,9 @@ service K
 		return Self{n: n}
 	end 'create'
 
-	export function eat(u Sh)
+	export function eat(consumes u Sh)
 		if lg(1) != 0 'i1'
-			match u 'x2'
+			match consumes u 'x2'
 				none then break
 				held(q) then q.fin(1)
 			end 'x2'
@@ -21360,8 +21320,8 @@ function lg(x Num) returns Num
 	return x
 end 'lg'
 
-function eatSh(p Sh)
-	match p 'x1'
+function eatSh(consumes p Sh)
+	match consumes p 'x1'
 		none then break
 		held(q) then q.fin(1)
 	end 'x1'
@@ -21370,7 +21330,7 @@ end 'eatSh'
 function main() returns ExitCode
 	let k = spawn K.create(0)
 	try k.eat(Sh.held(Rl.create(1))) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(z) then eatSh(z)
 		end 'x2'
 	end 'h1'
@@ -21785,7 +21745,6 @@ end 'main'
 ```
 
 <!-- test: model-hand-ag-s13-w1-match-then-send-state-method -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `s13-w1-match-then-send-state-method` of redteamAG.hand_ag17, in capmodel `reggio/REPORTRTAG.txt`.
 
 ```maxon
@@ -21814,7 +21773,7 @@ type Rl
 		return self.code
 	end 'peek'
 
-	function set(c Num)
+	function set(mutates self, c Num)
 		self.code = c
 	end 'set'
 
@@ -21830,20 +21789,20 @@ service K
 		return Self{n: n}
 	end 'create'
 
-	function put(r Rl)
+	function put(consumes r Rl)
 		r.fin(1)
 	end 'put'
 
-	export function eat(u Sh)
-		match u 'x1'
+	export function eat(consumes u Sh)
+		match consumes u 'x1'
 			none then break
 			held(q) then self.put(q)
 		end 'x1'
 	end 'eat'
 end 'K'
 
-function eatSh(p Sh)
-	match p 'x1'
+function eatSh(consumes p Sh)
+	match consumes p 'x1'
 		none then break
 		held(q) then q.fin(1)
 	end 'x1'
@@ -21852,7 +21811,7 @@ end 'eatSh'
 function main() returns ExitCode
 	let k = spawn K.create(0)
 	try k.eat(Sh.held(Rl.create(1))) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(z) then eatSh(z)
 		end 'x2'
 	end 'h1'
@@ -21927,7 +21886,7 @@ end 'main'
 ```
 
 <!-- test: model-hand-ag-h8-handback-vacant-literal -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `h8-handback-vacant-literal` of redteamAG.hand_ag18, in capmodel `reggio/REPORTRTAG.txt`.
 
 ```maxon
@@ -22069,7 +22028,7 @@ end 'main'
 ```
 
 <!-- test: model-hand-ag-h9-handback-overwrite-vacant -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 The model (`core-m3w-fa25`) refuses it by `R-LIN-DROP`; the compiler refuses it with E3223. Model program `h9-handback-overwrite-vacant` of redteamAG.hand_ag18, in capmodel `reggio/REPORTRTAG.txt`.
@@ -24573,7 +24532,6 @@ end 'main'
 ```
 
 <!-- test: model-hand-ah-i1-handback-in-loop -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `i1-handback-in-loop` of redteamAH.hand_ah2, in capmodel `reggio/REPORTRTAH.txt`.
 
 ```maxon
@@ -24602,7 +24560,7 @@ type Rl
 		return self.code
 	end 'peek'
 
-	function set(c Num)
+	function set(mutates self, c Num)
 		self.code = c
 	end 'set'
 
@@ -24618,8 +24576,8 @@ service Kb
 		return Self{n: n}
 	end 'create'
 
-	export function eat(u Sh)
-		match u 'x1'
+	export function eat(consumes u Sh)
+		match consumes u 'x1'
 			none then break
 			held(q) then q.fin(1)
 		end 'x1'
@@ -24630,8 +24588,8 @@ function lg(x Num) returns Num
 	return x
 end 'lg'
 
-function eatSh(p Sh)
-	match p 'x1'
+function eatSh(consumes p Sh)
+	match consumes p 'x1'
 		none then break
 		held(q) then q.fin(1)
 	end 'x1'
@@ -24644,7 +24602,7 @@ function main() returns ExitCode
 	while i != 0 'w1'
 		let u = Sh.held(Rl.create(1))
 		try a.eat(u) otherwise (sendFailure) 'h2'
-			match sendFailure 'x3'
+			match consumes sendFailure 'x3'
 				serviceStopped(z) then eatSh(z)
 			end 'x3'
 		end 'h2'
@@ -25768,7 +25726,7 @@ error E3200: <fragment>:59:10: 'Mr.m1(b) as isolated Mr' is not isolated: only a
 ```
 
 <!-- test: model-hand-ah-hb-handle-read-after-try -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `hb-handle-read-after-try` of redteamAH.hand_ah9, in capmodel `reggio/REPORTRTAH.txt`.
 
 ```maxon
@@ -25882,7 +25840,7 @@ end 'main'
 ```
 
 <!-- test: model-hand-ah-hb-handle-not-read -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `hb-handle-not-read` of redteamAH.hand_ah9, in capmodel `reggio/REPORTRTAH.txt`.
 
 ```maxon
@@ -27783,7 +27741,7 @@ error E3200: <fragment>:73:13: 'u' crosses to the service it is sent to only as 
 ```
 
 <!-- test: model-hand-aj-handback-iso -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `handback-iso` of redteamAJ.hand_aj1, in capmodel `reggio/REPORTRTAJ.txt`.
 
 ```maxon
@@ -28373,7 +28331,6 @@ end 'main'
 ```
 
 <!-- test: model-hand-ap-g1-lin-with-closed-record-field -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `g1-lin-with-closed-record-field` of redteamAP.hand_ap1, in capmodel `reggio/REPORTRTAP.txt`.
 
 ```maxon
@@ -28390,7 +28347,7 @@ end 'Tk'
 type Rf
 	var t as Tk
 
-	static function create(t Tk) returns Self
+	static function create(consumes t Tk) returns Self
 		return Self{t: t}
 	end 'create'
 	function fin(destructs self)
@@ -28408,7 +28365,7 @@ service SRf
 		return Self{k: k}
 	end 'create'
 
-	export function take(x Rf)
+	export function take(consumes x Rf)
 		x.fin()
 	end 'take'
 end 'SRf'
@@ -28419,7 +28376,7 @@ function main() returns ExitCode
 	_ = r.peek()
 	let s = spawn SRf.create(0)
 	try s.take(r) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(q) then q.fin()
 		end 'x2'
 	end 'h1'
@@ -29136,7 +29093,6 @@ error E3223: <fragment>:49:2: this drops a linear value that was never consumed:
 ```
 
 <!-- test: model-hand-fa14-l-fn-param-send-twice -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `l-fn-param-send-twice` of redteamFA14.hand_fa14b, in capmodel `reggio/REPORTFA14.txt`.
 
@@ -29161,7 +29117,7 @@ type Rl
 		return self.code
 	end 'peek'
 
-	function set(c Num)
+	function set(mutates self, c Num)
 		self.code = c
 	end 'set'
 
@@ -29177,30 +29133,30 @@ service Zr
 		return Self{n: n}
 	end 'create'
 
-	export function take(r Rl)
+	export function take(consumes r Rl)
 		r.fin(1)
 	end 'take'
 
-	export function takeS(s Sn)
+	export function takeS(consumes s Sn)
 		useS(s)
 	end 'takeS'
 end 'Zr'
 
-function useS(s Sn)
-	match s 'x1'
+function useS(consumes s Sn)
+	match consumes s 'x1'
 		ok then break
 		notSent(r) then r.fin(1)
 	end 'x1'
 end 'useS'
 
-function sendIt(r Rl, a Zr.handle)
+function sendIt(consumes r Rl, a Zr.handle)
 	try a.take(r) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(q) then q.fin(1)
 		end 'x2'
 	end 'h1'
 	try a.take(r) otherwise (sendFailure) 'h3'
-		match sendFailure 'x4'
+		match consumes sendFailure 'x4'
 			serviceStopped(q) then q.fin(1)
 		end 'x4'
 	end 'h3'
@@ -29267,7 +29223,7 @@ error E3214: <fragment>:12:14: cannot hand 'self' to argument `t` of the message
 ```
 
 <!-- test: model-hand-fa14-l-self-then-self -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `l-self-then-self` of redteamFA14.hand_fa14b, in capmodel `reggio/REPORTFA14.txt`.
 
@@ -29411,7 +29367,6 @@ error E3223: <fragment>:34:10: this drops 'r', a linear value that was never con
 ```
 
 <!-- test: model-hand-fa14-own-consuming-self-send -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `own-consuming-self-send` of redteamFA14.hand_fa14c, in capmodel `reggio/REPORTFA14.txt`.
 
 ```maxon
@@ -29431,7 +29386,7 @@ type Fz
 
 	function f(consumes self, a Zr2.handle)
 		try a.take(self) otherwise (sendFailure) 'h1'
-			match sendFailure 'x2'
+			match consumes sendFailure 'x2'
 				serviceStopped(q) then q.g()
 			end 'x2'
 		end 'h1'
@@ -29455,7 +29410,7 @@ service Zr2
 		return Self{n: n}
 	end 'create'
 
-	export function take(t Fz)
+	export function take(consumes t Fz)
 		t.g()
 	end 'take'
 end 'Zr2'
@@ -29472,7 +29427,6 @@ end 'main'
 ```
 
 <!-- test: model-hand-fa14-own-consuming-self-send-in-loop -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `own-consuming-self-send-in-loop` of redteamFA14.hand_fa14c, in capmodel `reggio/REPORTFA14.txt`.
 
 ```maxon
@@ -29492,7 +29446,7 @@ type Fz
 
 	function f(consumes self, a Zr2.handle)
 		try a.take(self) otherwise (sendFailure) 'h1'
-			match sendFailure 'x2'
+			match consumes sendFailure 'x2'
 				serviceStopped(q) then q.g()
 			end 'x2'
 		end 'h1'
@@ -29516,7 +29470,7 @@ service Zr2
 		return Self{n: n}
 	end 'create'
 
-	export function take(t Fz)
+	export function take(consumes t Fz)
 		t.g()
 	end 'take'
 end 'Zr2'
@@ -29723,7 +29677,6 @@ end 'main'
 ```
 
 <!-- test: model-hand-fa14-own-fn-param-sent-in-loop -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `own-fn-param-sent-in-loop` of redteamFA14.hand_fa14c, in capmodel `reggio/REPORTFA14.txt`.
 
 ```maxon
@@ -29747,7 +29700,7 @@ type Rl
 		return self.code
 	end 'peek'
 
-	function set(c Num)
+	function set(mutates self, c Num)
 		self.code = c
 	end 'set'
 
@@ -29763,7 +29716,7 @@ service Zr
 		return Self{n: n}
 	end 'create'
 
-	export function take(r Rl)
+	export function take(consumes r Rl)
 		r.fin(1)
 	end 'take'
 end 'Zr'
@@ -29772,9 +29725,9 @@ function lg(x Num) returns Num
 	return x
 end 'lg'
 
-function sendIt(r Rl, a Zr.handle)
+function sendIt(consumes r Rl, a Zr.handle)
 	try a.take(r) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(q) then q.fin(1)
 		end 'x2'
 	end 'h1'
@@ -29853,7 +29806,7 @@ error E3102: <fragment>:45:9: use of moved value 'v': its ownership moved to ano
 ```
 
 <!-- test: model-hand-fa14-a-lp-sent-then-peeked -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `a-lp-sent-then-peeked` of redteamFA14.hand_fa14d, in capmodel `reggio/REPORTFA14.txt`.
 
@@ -29919,7 +29872,7 @@ error E3102: <fragment>:53:10: use of moved value 'r': its ownership moved to an
 ```
 
 <!-- test: model-hand-fa14-a-lp-union-param-sent-twice -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `a-lp-union-param-sent-twice` of redteamFA14.hand_fa14d, in capmodel `reggio/REPORTFA14.txt`.
 
@@ -30057,7 +30010,7 @@ error E3102: <fragment>:40:10: use of moved value 'r': its ownership moved to an
 ```
 
 <!-- test: model-hand-fa14-a-lp-param-assigned-then-sent -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 The model (`core-m3w-fa25`) refuses it by `R-LIN-DROP`; the compiler refuses it with E3223. Model program `a-lp-param-assigned-then-sent` of redteamFA14.hand_fa14d, in capmodel `reggio/REPORTFA14.txt`.
@@ -32326,7 +32279,7 @@ error E3200: <fragment>:51:11: 'm' is not isolated: only a clean call, a `swap` 
 ```
 
 <!-- test: model-hand-fa23-p3-ok-local-use -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `p3-ok-local-use` of redteamFA23.hand_fa23, in capmodel `reggio/REPORTFA23.txt`.
 
 ```maxon
@@ -32492,7 +32445,7 @@ end 'main'
 ```
 
 <!-- test: model-hand-fa23-p3-ok-marked -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `p3-ok-marked` of redteamFA23.hand_fa23, in capmodel `reggio/REPORTFA23.txt`.
 
 ```maxon
@@ -32579,7 +32532,6 @@ end 'main'
 ```
 
 <!-- test: model-hand-fa23-p3-ok-closed -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `p3-ok-closed` of redteamFA23.hand_fa23, in capmodel `reggio/REPORTFA23.txt`.
 
 ```maxon
@@ -32608,7 +32560,7 @@ type Rl
 		return self.code
 	end 'peek'
 
-	function set(c Num)
+	function set(mutates self, c Num)
 		self.code = c
 	end 'set'
 
@@ -32632,7 +32584,7 @@ service Sm3
 		return Self{n: n}
 	end 'create'
 
-	export function take(m Mx)
+	export function take(consumes m Mx)
 		let q = m as Mx
 		eatMx(q)
 	end 'take'
@@ -32641,17 +32593,17 @@ end 'Sm3'
 function takeB(consumes b Bx)
 end 'takeB'
 
-function eatMx(p Mx)
-	match p 'x1'
+function eatMx(consumes p Mx)
+	match consumes p 'x1'
 		m0(x) then x.fin(1)
-		m1(y) then takeB(y)
+		m1(y) then takeB(y.clone())
 	end 'x1'
 end 'eatMx'
 
 function main() returns ExitCode
 	let k = spawn Sm3.create(0)
 	try k.take(Mx.m1(Bx.create(1))) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(z) then eatMx(z)
 		end 'x2'
 	end 'h1'
@@ -32871,7 +32823,6 @@ end 'main'
 ```
 
 <!-- test: model-hand-fa23-p4-hb-closed -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `p4-hb-closed` of redteamFA23.hand_fa23, in capmodel `reggio/REPORTFA23.txt`.
 
 ```maxon
@@ -32895,7 +32846,7 @@ type Rl
 		return self.code
 	end 'peek'
 
-	function set(c Num)
+	function set(mutates self, c Num)
 		self.code = c
 	end 'set'
 
@@ -32911,7 +32862,7 @@ service Kx
 		return Self{n: n}
 	end 'create'
 
-	export function take(r Rl)
+	export function take(consumes r Rl)
 		r.fin(1)
 	end 'take'
 
@@ -32927,7 +32878,7 @@ end 'useI'
 function main() returns ExitCode
 	let k = spawn Kx.create(0)
 	try k.take(Rl.create(1)) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(q) then useI(q)
 		end 'x2'
 	end 'h1'
@@ -32939,7 +32890,6 @@ end 'main'
 ```
 
 <!-- test: model-hand-fa25-o-lin-r0-send -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `o-lin-r0-send` of redteamFA25.hand_fa25, in capmodel `reggio/REPORTFA25.txt`.
 
 ```maxon
@@ -32963,7 +32913,7 @@ type Rl
 		return self.code
 	end 'peek'
 
-	function set(c Num)
+	function set(mutates self, c Num)
 		self.code = c
 	end 'set'
 
@@ -32983,7 +32933,7 @@ service S
 		return 5
 	end 'plain'
 
-	export function go(r Rl)
+	export function go(consumes r Rl)
 		r.fin(1)
 	end 'go'
 end 'S'
@@ -32992,7 +32942,7 @@ function main() returns ExitCode
 	let r = Rl.create(1)
 	let s = spawn S.create(0)
 	try s.go(r) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(q) then q.fin(1)
 		end 'x2'
 	end 'h1'
@@ -33202,7 +33152,6 @@ end 'main'
 ```
 
 <!-- test: model-hand-fa25-o-lin-r1-send -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `o-lin-r1-send` of redteamFA25.hand_fa25, in capmodel `reggio/REPORTFA25.txt`.
 
 ```maxon
@@ -33226,7 +33175,7 @@ type Rl
 		return self.code
 	end 'peek'
 
-	function set(c Num)
+	function set(mutates self, c Num)
 		self.code = c
 	end 'set'
 
@@ -33246,7 +33195,7 @@ service S
 		return 5
 	end 'plain'
 
-	export function go(r Rl)
+	export function go(consumes r Rl)
 		r.fin(1)
 	end 'go'
 end 'S'
@@ -33256,7 +33205,7 @@ function main() returns ExitCode
 	_ = r.peek()
 	let s = spawn S.create(0)
 	try s.go(r) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(q) then q.fin(1)
 		end 'x2'
 	end 'h1'
@@ -33268,7 +33217,6 @@ end 'main'
 ```
 
 <!-- test: model-hand-fa25-o-lin-r2-send -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `o-lin-r2-send` of redteamFA25.hand_fa25, in capmodel `reggio/REPORTFA25.txt`.
 
 ```maxon
@@ -33292,7 +33240,7 @@ type Rl
 		return self.code
 	end 'peek'
 
-	function set(c Num)
+	function set(mutates self, c Num)
 		self.code = c
 	end 'set'
 
@@ -33312,7 +33260,7 @@ service S
 		return 5
 	end 'plain'
 
-	export function go(r Rl)
+	export function go(consumes r Rl)
 		r.fin(1)
 	end 'go'
 end 'S'
@@ -33323,7 +33271,7 @@ function main() returns ExitCode
 	_ = r.peek()
 	let s = spawn S.create(0)
 	try s.go(r) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(q) then q.fin(1)
 		end 'x2'
 	end 'h1'
@@ -33335,7 +33283,6 @@ end 'main'
 ```
 
 <!-- test: model-hand-fa25-o-lin-rl-send -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `o-lin-rl-send` of redteamFA25.hand_fa25, in capmodel `reggio/REPORTFA25.txt`.
 
 ```maxon
@@ -33359,7 +33306,7 @@ type Rl
 		return self.code
 	end 'peek'
 
-	function set(c Num)
+	function set(mutates self, c Num)
 		self.code = c
 	end 'set'
 
@@ -33379,7 +33326,7 @@ service S
 		return 5
 	end 'plain'
 
-	export function go(r Rl)
+	export function go(consumes r Rl)
 		r.fin(1)
 	end 'go'
 end 'S'
@@ -33397,7 +33344,7 @@ function main() returns ExitCode
 	end 'w1'
 	let s = spawn S.create(0)
 	try s.go(r) otherwise (sendFailure) 'h2'
-		match sendFailure 'x3'
+		match consumes sendFailure 'x3'
 			serviceStopped(q) then q.fin(1)
 		end 'x3'
 	end 'h2'
@@ -33969,7 +33916,7 @@ error E3223: <fragment>:40:24: this drops a linear value that was never consumed
 ```
 
 <!-- test: model-hand-fa25-a-cond-linear-temp-beside-nested-sent -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 The model (`core-m3w-fa25`) refuses it by `R-LIN-COND`; the compiler refuses it with E3223. Model program `a-cond-linear-temp-beside-nested-sent` of redteamFA25.hand_fa25, in capmodel `reggio/REPORTFA25.txt`.

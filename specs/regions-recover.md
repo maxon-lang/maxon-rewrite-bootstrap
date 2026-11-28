@@ -591,7 +591,6 @@ end 'main'
 ```
 
 <!-- test: a-behaviour-stores-the-plain-payload-of-its-message-in-an-isolated-slot -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The behaviour owns its `isolated` message parameter `p`, matches it, and stores the payload in the `isolated` field `item`.
 ```maxon
 typealias Count = int(0 to 1000)
@@ -621,8 +620,8 @@ union Parcel
 	box(b Box)
 end 'Parcel'
 
-function settle(p Parcel)
-	match p 'which'
+function settle(consumes p Parcel)
+	match consumes p 'which'
 		pad(x) then x.fin()
 		box then print("box\n")
 	end 'which'
@@ -635,10 +634,10 @@ service Shed
 		return Self{item: item}
 	end 'create'
 
-	export function store(consumes p Parcel)
-		match p 'unpack'
+	export function store(mutates self, consumes p Parcel)
+		match consumes p 'unpack'
 			pad(x) then x.fin()
-			box(b) then self.item = b
+			box(b) then self.item = b.clone()
 		end 'unpack'
 	end 'store'
 end 'Shed'
@@ -646,7 +645,7 @@ end 'Shed'
 function main() returns ExitCode
 	let shed = spawn Shed.create(Box.create(0))
 	try shed.store(Parcel.box(Box.create(1))) otherwise (failure) 'refused'
-		match failure 'why'
+		match consumes failure 'why'
 			serviceStopped(back) then settle(back)
 		end 'why'
 	end 'refused'
@@ -658,7 +657,6 @@ end 'main'
 ```
 
 <!-- test: a-handed-back-linear-argument-goes-to-an-isolated-parameter -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The failed send hands `back` over as an owned value, so the handler passes it to a function that takes an `isolated` union.
 ```maxon
 typealias Count = int(0 to 1000)
@@ -681,7 +679,7 @@ union Parcel
 end 'Parcel'
 
 function settle(consumes p Parcel)
-	match p 'which'
+	match consumes p 'which'
 		pad(x) then x.fin()
 		none then print("none\n")
 	end 'which'
@@ -694,9 +692,9 @@ service Counter
 		return Self{seen: 0}
 	end 'create'
 
-	export function take(p Parcel)
+	export function take(mutates self, consumes p Parcel)
 		self.seen = 1
-		match p 'which'
+		match consumes p 'which'
 			pad(x) then x.fin()
 			none then print("none\n")
 		end 'which'
@@ -706,7 +704,7 @@ end 'Counter'
 function main() returns ExitCode
 	let counter = spawn Counter.create()
 	try counter.take(Parcel.pad(Pad.create(2))) otherwise (failure) 'refused'
-		match failure 'why'
+		match consumes failure 'why'
 			serviceStopped(back) then settle(back)
 		end 'why'
 	end 'refused'
@@ -1548,7 +1546,6 @@ error E3200: <fragment>:45:28: 'b' is not isolated: only a clean call, a `swap` 
 ```
 
 <!-- test: a-linear-local-of-a-closed-type-crosses-in-a-message -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 `Rl` holds only a value, so the owned linear local `r` is the whole of its region and crosses.
 ```maxon
 typealias Num = int(i64.min to i64.max)
@@ -1572,7 +1569,7 @@ service RlTaker
 		return Self{k: k}
 	end 'create'
 
-	export function take(r Rl)
+	export function take(consumes r Rl)
 		r.fin()
 	end 'take'
 end 'RlTaker'
@@ -1582,7 +1579,7 @@ function main() returns ExitCode
 	let r = Rl.create(1)
 	print("peek {r.code}\n")
 	try s.take(r) otherwise (failure) 'refused'
-		match failure 'why'
+		match consumes failure 'why'
 			serviceStopped(back) then back.fin()
 		end 'why'
 	end 'refused'
@@ -1598,7 +1595,6 @@ fin 1
 ```
 
 <!-- test: a-linear-union-whose-payloads-are-values-or-isolated-crosses-in-a-message -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 Every payload of `Mq` is linear and closed or declared `isolated`, so `Mq` is closed.
 ```maxon
 typealias Num = int(i64.min to i64.max)
@@ -1628,8 +1624,8 @@ union Mq
 	q1(y Bx)
 end 'Mq'
 
-function drainQ(m Mq)
-	match m 'drained'
+function drainQ(consumes m Mq)
+	match consumes m 'drained'
 		q0(x) then x.fin()
 		q1 then print("drained\n")
 	end 'drained'
@@ -1642,8 +1638,8 @@ service QTaker
 		return Self{k: k}
 	end 'create'
 
-	export function take(m Mq)
-		match m 'taken'
+	export function take(mutates self, consumes m Mq)
+		match consumes m 'taken'
 			q0(x) then x.fin()
 			q1 then self.k = 1
 		end 'taken'
@@ -1655,7 +1651,7 @@ function main() returns ExitCode
 	let m = Mq.q1(Bx.create(1))
 	drainQ(Mq.q0(Rl.create(2)))
 	try s.take(m) otherwise (failure) 'refused'
-		match failure 'why'
+		match consumes failure 'why'
 			serviceStopped(back) then drainQ(back)
 		end 'why'
 	end 'refused'
@@ -1670,7 +1666,7 @@ fin 2
 ```
 
 <!-- test: a-linear-union-declared-isolated-crosses-though-its-type-is-not-closed -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
 `m` is declared `isolated`, so it is the whole of its region whatever `Mp` holds.
 ```maxon
 typealias Num = int(i64.min to i64.max)

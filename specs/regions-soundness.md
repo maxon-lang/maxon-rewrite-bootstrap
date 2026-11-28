@@ -3067,7 +3067,7 @@ error E3200: <fragment>:13:22: 'a' is not isolated: only a clean call, a `swap` 
 ```
 
 <!-- test: error.a-send-error-union-matched-twice-cannot-give-its-isolated-payload-two-owners -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back, unless its message takes a value that cannot be dropped, whose send fails with an error of its own that holds them (README, Where it differs from Maxon: Services) -->
 <!-- positions: moved -->
 A refused send hands its `isolated` argument back as the payload of the send error, and the first `match e` moves that payload into `adopt`. The union still names it, so a second `match e` that reads the payload would give one region two owners and is refused as a use of a moved value.
 
@@ -3187,7 +3187,7 @@ kept 1
 ```
 
 <!-- test: error.a-local-alias-of-a-send-error-union-cannot-give-its-isolated-payload-a-second-owner -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back, unless its message takes a value that cannot be dropped, whose send fails with an error of its own that holds them (README, Where it differs from Maxon: Services) -->
 <!-- positions: moved -->
 A `let` bound from the send error `e` takes the union and the `isolated` payload it owns, as a `let` bound from any owned local union does. A later `match e` that moves the payload into `adopt` would leave `other` naming the same payload for a second `adopt`, so the read of `e` is refused as a use of a moved value.
 

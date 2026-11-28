@@ -214,7 +214,6 @@ fin 2
 ```
 
 <!-- test: operands-bound-before-the-try-let-a-send-hand-the-value-back -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The throwing operand is bound before the `Resp` exists and before the `try`, so no linear value is live at a throw point.
 ```maxon
 typealias Code = int(0 to 999)
@@ -253,7 +252,7 @@ service Sink
 		return Self{n: 0}
 	end 'create'
 
-	export function take(r Resp, extra Code)
+	export function take(mutates self, consumes r Resp, extra Code)
 		self.n = extra
 		r.fin()
 	end 'take'
@@ -263,7 +262,7 @@ function send(s Sink.handle) throws Oops
 	let extra = try thrv(1)
 	let r = Resp.create(extra)
 	try s.take(r, extra: extra) otherwise (e) 'refused'
-		match e 'why'
+		match consumes e 'why'
 			serviceStopped(back, _) then back.fin()
 		end 'why'
 	end 'refused'
@@ -283,7 +282,6 @@ fin 1
 ```
 
 <!-- test: a-failed-send-hands-a-linear-argument-back-to-the-handler -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The send queues `r`, which the service consumes. A failed send would carry it back in `mailboxFull` or `serviceStopped`, and each arm of the handler consumes it.
 ```maxon
 typealias Code = int(0 to 999)
@@ -311,8 +309,8 @@ service Sink
 		return Self{n: 0}
 	end 'create'
 
-	export function take(r Resp)
-		self.n = self.n + 1
+	export function take(mutates self, consumes r Resp)
+		self.n = try self.n + 1 otherwise panic("out of range")
 		r.fin()
 	end 'take'
 end 'Sink'
@@ -321,7 +319,7 @@ function main() returns ExitCode
 	let s = spawn Sink.create()
 	let r = Resp.create(1)
 	try s.take(r) otherwise (e) 'refused'
-		match e 'why'
+		match consumes e 'why'
 			serviceStopped(back) then back.fin()
 		end 'why'
 	end 'refused'
@@ -4449,7 +4447,6 @@ error E3223: <fragment>:20:11: this drops 'self', a linear value that was never 
 ```
 
 <!-- test: a-linear-message-queued-when-the-service-shuts-down-is-consumed-by-the-service -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 <!-- procs: 1 -->
 One processor and no yield in `main` keep the service from running while two sends queue behind its start. `shutdown()` closes the mailbox once it has drained, so both queued messages still reach `take`, which consumes each, and a send after the shutdown hands its value back in `serviceStopped`. The refused send is consumed first because the service has not run yet.
 ```maxon
@@ -4478,8 +4475,8 @@ service Sink
 		return Self{n: 0}
 	end 'create'
 
-	export function take(r Resp)
-		self.n = self.n + 1
+	export function take(mutates self, consumes r Resp)
+		self.n = try self.n + 1 otherwise panic("out of range")
 		r.fin()
 	end 'take'
 end 'Sink'
@@ -4487,7 +4484,7 @@ end 'Sink'
 function sendOne(s Sink.handle, code Code)
 	let r = Resp.create(code)
 	try s.take(r) otherwise (e) 'refused'
-		match e 'why'
+		match consumes e 'why'
 			serviceStopped(back) then back.fin()
 		end 'why'
 	end 'refused'
@@ -6843,7 +6840,6 @@ fin 4
 ```
 
 <!-- test: a-behaviour-matches-its-own-linear-union-parameter-in-both-branches -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 The message parameter `m` is owned by the behaviour, which consumes it on whichever branch runs.
 ```maxon
 typealias Code = int(0 to 999)
@@ -6865,8 +6861,8 @@ union Maybe
 	some(r Resp)
 end 'Maybe'
 
-function settle(m Maybe)
-	match m 'which'
+function settle(consumes m Maybe)
+	match consumes m 'which'
 		nothing then break
 		some(r) then r.fin()
 	end 'which'
@@ -6879,10 +6875,10 @@ service Desk
 		return Self{served: 0}
 	end 'create'
 
-	export function serve(m Maybe, direct bool)
+	export function serve(mutates self, consumes m Maybe, direct bool)
 		self.served = 1
 		if direct 'pick'
-			match m 'inline'
+			match consumes m 'inline'
 				nothing then break
 				some(r) then r.fin()
 			end 'inline'
@@ -6895,7 +6891,7 @@ end 'Desk'
 function main() returns ExitCode
 	let desk = spawn Desk.create()
 	try desk.serve(Maybe.some(Resp.create(5)), direct: true) otherwise (failure) 'refused'
-		match failure 'why'
+		match consumes failure 'why'
 			serviceStopped(back, _) then settle(back)
 		end 'why'
 	end 'refused'
@@ -7795,7 +7791,7 @@ end 'main'
 ```
 
 <!-- test: a-vacant-linear-union-is-copied-into-a-callee-that-sends-it -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
 `s` holds the payload-free case on every path, so it owes nothing: each call takes a copy, and `relay` sends its parameter, whose type is closed.
 ```maxon
 typealias Num = int(i64.min to i64.max)
@@ -7859,7 +7855,7 @@ end 'main'
 ```
 
 <!-- test: a-vacant-linear-union-local-is-passed-twice-to-a-callee-that-sends-it -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
 The same with an unmarked `let`.
 ```maxon
 typealias Num = int(i64.min to i64.max)
@@ -7923,7 +7919,6 @@ end 'main'
 ```
 
 <!-- test: a-failed-sends-hand-back-goes-to-an-isolated-parameter-whatever-its-closure -->
-<!-- skip: language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back -->
 `Reply` holds a plain `Box`, so its type is not closed, yet the binding a failed send hands back is an `isolated` one (ruling 45) and goes to an `isolated` parameter.
 ```maxon
 typealias Count = int(0 to 1000)
@@ -7941,7 +7936,7 @@ type Reply
 	var code as Count
 
 	static function create(box Box, code Count) returns Self
-		return Self{box: box, code: code}
+		return Self{box: box.clone(), code: code}
 	end 'create'
 	function finish(destructs self)
 	end 'finish'
@@ -7954,7 +7949,7 @@ service Taker
 		return Self{n: n}
 	end 'create'
 
-	export function take(r Reply)
+	export function take(consumes r Reply)
 		r.finish()
 	end 'take'
 end 'Taker'
@@ -7966,7 +7961,7 @@ end 'settle'
 function main() returns ExitCode
 	let t = spawn Taker.create(0)
 	try t.take(Reply.create(Box.create(1), code: 1)) otherwise (sendFailure) 'failed'
-		match sendFailure 'why'
+		match consumes sendFailure 'why'
 			serviceStopped(r) then settle(r)
 		end 'why'
 	end 'failed'

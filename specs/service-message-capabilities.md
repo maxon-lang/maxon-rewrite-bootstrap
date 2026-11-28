@@ -810,7 +810,7 @@ service Gatehouse
 		return Self{visits: 0}
 	end 'create'
 
-	export function portOf(door Door) returns NetworkPort
+	export function portOf(consumes door Door) returns NetworkPort
 		return door.port()
 	end 'portOf'
 end 'Gatehouse'
@@ -853,8 +853,8 @@ service Watcher
 		return Self{total: 0}
 	end 'create'
 
-	export function watch(mutates self, listener TcpListener, point Point)
-		self.total = try self.total + point.x + (listener.port() as Integer) otherwise panic("out of range")
+	export function watch(listener TcpListener, point Point)
+		self.total = self.total + point.x + (listener.port() as Integer)
 	end 'watch'
 end 'Watcher'
 
