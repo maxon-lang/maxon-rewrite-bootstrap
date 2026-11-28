@@ -180,9 +180,11 @@ export service Conn implements services.Ends
 		self.stop()
 	end 'closeNow'
 
-	// readRequest takes what has come, until a read finds nothing more, which arms the socket again where `arming` (the socket
-	// is armed already otherwise): an arm posts only on bytes that come after it, so bytes left unread would never be told of.
-	// The bytes are read into those the connection keeps of the request, so a read allocates nothing of its own.
+	// readRequest takes what has come, until a read comes back short or finds nothing, which arms the socket again where
+	// `arming` (the socket is armed already otherwise): an arm posts only on bytes that come after it, so bytes left unread
+	// would never be told of, and a read that comes back short has taken all there were (the arm is edge-triggered, and an edge
+	// that came before the arm posts at once), so only a read that fills its chunk is followed by another. The bytes are read
+	// into those the connection keeps of the request, so a read allocates nothing of its own.
 	function readRequest(mutates self, arming bool, mutates me OwnHandle)
 		while self.phase != ConnPhase.closed and self.phase != ConnPhase.deferred 'reading'
 			var blocked = false
@@ -191,7 +193,7 @@ export service Conn implements services.Ends
 			let got = try wire.client.readAvailableInto(self.arrived, most: ReadChunkBytes) otherwise net.ReadInto.ended
 			self.putWire(wire)
 			match got 'read'
-				read then break
+				read(count) then blocked = count < ReadChunkBytes
 				wouldBlock then blocked = true
 				ended then ended = true
 			end 'read'

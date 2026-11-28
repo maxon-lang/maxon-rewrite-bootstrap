@@ -6713,7 +6713,9 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   socket's readiness and one `Timer`, made at its first arm and moved by `reset` from phase to phase, so a phase makes no
   timer and no message, only an arm after a fire does (`rearm`); the timer runs on through the handler's call, which no
   deadline interrupts, and the fire that comes meanwhile is dropped by the arm of the phase after the answer, or found stale in
-  the deferred phase. A connection that has sent no byte of a head when its head deadline passes is closed with no 408, as an
+  the deferred phase. A readable message reads once where the read comes back short, which took all there was, since an arm
+  posts on bytes that come after it and at once where some came before it; only a read that fills its 16 KiB chunk is followed
+  by another, so a kept request costs one read system call. A connection that has sent no byte of a head when its head deadline passes is closed with no 408, as an
   idle one is. Around the handler, whose call through the frozen box is one indirect call, a kept request does roughly 20 to 30
   atomic operations, none of them contended at 4 processors and together under 1% of the samples (bench/README.md, "Requests
   a second"): the count of the service's handle that each message takes and drops, each posted record's hold on the service,
