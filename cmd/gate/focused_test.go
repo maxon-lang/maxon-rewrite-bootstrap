@@ -58,6 +58,17 @@ func TestFocusedChoosesGoStepsForGoChanges(t *testing.T) {
 	}
 }
 
+// The Go tests read self/, runtime/ and stdlib/ (internal/entryreads holds the stage rule of self/'s entries), so a change
+// of them alone runs the Go tests, and vet does not run for it.
+func TestFocusedChoosesTheGoTestsForTheSourcesTheyRead(t *testing.T) {
+	for _, path := range []string{"self/check/policies.maxon", "runtime/socket.maxon", "stdlib/bytes/bytes.maxon"} {
+		got := chosenNames(t, path)
+		if !slices.Contains(got, "Go tests") || slices.Contains(got, "vet") {
+			t.Errorf("%s chose %v, want the Go tests and no vet", path, got)
+		}
+	}
+}
+
 func TestFocusedChoosesBehavioursForTheRuntimeAndTheBackEnd(t *testing.T) {
 	for _, path := range []string{"runtime/sched.maxon", "self/backend/x64.maxon", "self/ir/ir.maxon", "self/interp/os.maxon"} {
 		if got := chosenNames(t, path); !slices.Contains(got, "behaviours") {

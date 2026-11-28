@@ -86,6 +86,9 @@ var schedulerTest = trigger{about: "a program of tests/ that uses the scheduler"
 }}
 
 var (
+	// goTestsChange is what a Go test reads: Go, and the sources that internal/entryreads, cmd/convert's and internal/abigen's
+	// tests read from self/, runtime/ and stdlib/ (a stage rule of self/ is a Go test).
+	goTestsChange    = either(goChange, under("self/", "runtime/", "stdlib/"))
 	goChange         = either(under("internal/", "cmd/"), suffixed("any .go file", ".go"), trigger{about: "go.mod, go.sum", matches: func(p string) bool { return p == "go.mod" || p == "go.sum" }})
 	schedulerChange  = either(under("runtime/", "self/backend/", "self/ir/", "self/interp/"), schedulerTest)
 	conversionChange = except(under("cmd/convert/", "self/driver/skips", "stdlib/", "specs/"), libraryOnlyWhy, libraryOnlyTables)
@@ -131,7 +134,7 @@ var focusedRules = map[string]focusRule{
 	"go fix":                     when(goChange),
 	"vet":                        when(goChange),
 	"generators":                 when(generatorChange),
-	"Go tests":                   when(goChange),
+	"Go tests":                   when(goTestsChange),
 	"compiler from the seed":     always,
 	"envrun":                     always,
 	"layout":                     always,

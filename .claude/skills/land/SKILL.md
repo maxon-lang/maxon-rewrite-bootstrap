@@ -51,7 +51,8 @@ Always, on the rebased tip: build from the seed, `fmt --check self runtime tests
 as the gate runs it, the spec step (`test specs --require-passed`) and the chain (C2 identical to C3).
 
 By the paths changed: Go (`internal/`, `cmd/`, any `.go` file) adds gofmt, `go fix`, `go vet ./...` for windows, linux
-and darwin and `go test ./...`; `internal/`, a generator's input (`codes.tsv`, `messages.tsv`, `skips.tsv`, `Maxon.g4`,
+and darwin and `go test ./...`, which `self/`, `runtime/` or `stdlib/` adds alone too (Go tests read them: the stage rule of
+`internal/entryreads`); `internal/`, a generator's input (`codes.tsv`, `messages.tsv`, `skips.tsv`, `Maxon.g4`,
 `runtime/hashfold.maxon`, `runtime/textops.maxon`) or a `*_gen.*` file adds the generators, which fail on a stale generated file; `runtime/`, `self/backend/`, `self/ir/`, `self/interp/` or a test program that uses the scheduler adds the
 behaviours (`--worker-counts=1,2,4`); `cmd/convert/`, `self/driver/skips*`, `stdlib/` or `specs/` adds the regeneration of
 `specs/` (`gate specs`); `specs/`, `stdlib/`, `cmd/convert/`, `self/interp/` or `self/driver/` puts `--interpret` on the spec

@@ -357,7 +357,8 @@ lists a rule by its name, and a test holds every rule to a step that exists. Alw
 `check self --tests --verify-reads`, `check runtime` and `check stdlib` for the host's target, `selftest`, the host corpus, the spec step
 (`test specs --require-passed`) and the proof that the compiler reproduces itself (C2 and C3 are the same bytes). By the paths changed since `--since` (the
 merge base with `origin/main` unless given) and in the working tree: Go (`internal/`, `cmd/`, any `.go` file) adds gofmt, `go fix`, `go vet ./...` for
-windows, linux and darwin and `go test ./...`; `internal/`, a generator's input outside it (`self/diag/codes.tsv`, `messages.tsv`,
+windows, linux and darwin and `go test ./...`, which `self/`, `runtime/` or `stdlib/` adds alone too, since Go tests read them
+(the stage rule of `internal/entryreads`); `internal/`, a generator's input outside it (`self/diag/codes.tsv`, `messages.tsv`,
 `self/driver/skips.tsv`, `self/syntax/Maxon.g4`, `runtime/hashfold.maxon`, `runtime/textops.maxon`) or a `*_gen.*` file adds the generators,
 which fail on a stale generated file; `runtime/`, `self/backend/`, `self/ir/`, `self/interp/` or a test program that uses the scheduler adds the behaviours under
 1, 2 and 4 workers; `cmd/convert/`, `self/driver/skips*`, `stdlib/` or `specs/` adds the regeneration of `specs/` (`gate specs`, from maxon's specs

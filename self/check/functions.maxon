@@ -517,6 +517,26 @@ function declareMessageErrors(mutates c Checker, p ast.Project, mutates ms ast.M
 	end 'decls'
 end 'declareMessageErrors'
 
+// declareSendError makes the error of the send of the message fid, a kind that takes a value that cannot be dropped: a union
+// named as maxon names a message's, `Sink.take.sendError`, whose case serviceStopped holds the arguments the send was given,
+// moved there where the send fails, so that its sender, which owns the error, ends them. It is made in the declare stage, with
+// the other errors of the module's messages, since its entry is one that a sender in another module reads.
+function declareSendError(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, nt ast.TypeID, fid ast.FuncID)
+	let f = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).clone()
+	var e = ast.TypeEntry.make(ast.TypeKind.unionTy, name: "{ast.typeName(ms.types, reads: p.types, t: nt)}.{f.name}.{ast.sendErrorSuffix}")
+	var payload = ast.CaseFieldList.create(0)
+	for param in f.params 'params'
+		payload.push(ast.CaseFieldInfo.make(param.name.clone(), ty: param.ty))
+	end 'params'
+	e.cases.push(ast.CaseInfo.make(ast.serviceStoppedCaseName.clone(), payload: payload, hasRaw: false, rawValue: ast.I128.zero()))
+	e.conforms.push(p.builtins.errorTy)
+	// Its code is named in the module of its service, as the error of the message the service declares.
+	e.hasDecl = true
+	e.decl = ast.typeEntry(ms.types, reads: p.types, t: nt).decl.clone()
+	let made = ast.allocType(ms.types, module: c.modID, e: e)
+	ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].sendErrTy = made
+end 'declareSendError'
+
 // declareAwaitError makes the error of the await of the message fid's reply, which its handler's error, an enum, begins.
 function declareAwaitError(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, nt ast.TypeID, fid ast.FuncID, busy bool, stops bool, mutates errs diag.ErrorList)
 	let f = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).clone()
