@@ -75,9 +75,17 @@ end 'checkMethodBodies'
 function checkIfDeclared(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, f ast.FuncDecl, isDeclared BoolIntMap, mutates errs diag.ErrorList)
 	match consumes ast.nodeFunc(p, ms: ms, module: c.modID, node: f.id) 'entry'
 		some(fid) then checkWhenDeclared(c, p: p, ms: ms, f: f, fid: fid, isDeclared: isDeclared, errs: errs)
-		none then panic("the function '{f.name}' of module {c.modID} has no entry")
+		none then refusedBefore(c, what: "the function '{f.name}' of module {c.modID} has no entry")
 	end 'entry'
 end 'checkIfDeclared'
+
+// refusedBefore stops at what an earlier stage of the check refused, which it reported, and panics with what where nothing
+// was refused.
+function refusedBefore(c Checker, what String)
+	if not c.failedBefore 'clean'
+		panic("{what}")
+	end 'clean'
+end 'refusedBefore'
 
 function checkWhenDeclared(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, f ast.FuncDecl, fid ast.FuncID, isDeclared BoolIntMap, mutates errs diag.ErrorList)
 	if isDeclared.has(fid as Count) 'declared'
@@ -202,7 +210,19 @@ function checkFunction(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		return
 	end 'badParams'
 	c.functionBody = f.body
+	markPending(c)
 	checkBlock(c, p: p, ms: ms, body: f.body, errs: errs)
+	if failedSince(errs, mark: mark) 'failed'
+		// The verify checks a body that the check found sound: what it left for the verify of one with an error would be
+		// judged against what the error refused.
+		dropPendingSince(c)
+		// Nor is what it may wait for known: it is taken to wait for nothing, as a function whose body the check never saw.
+		startWaits(c)
+	end 'failed'
+	if c.halted 'halted'
+		finishFunction(c, node: f.id)
+		return
+	end 'halted'
 	if not failedSince(errs, mark: mark) and lendsInSelf(c, p: p, ms: ms, f: f, fid: fid) 'lendsPlace'
 		c.typing.lendsPlace.insert(f.id as Count, value: true)
 	end 'lendsPlace'

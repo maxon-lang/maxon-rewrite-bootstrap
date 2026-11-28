@@ -504,6 +504,7 @@ function verifyCall(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	let ordered = bindArgs(c, p: p, ms: ms, call: pending.callNode, callee: pending.calleeName, specs: pending.params, receivers: 0, argsChecked: true, payload: false, errs: errs)
 	c.hasOmitted = false
 	if failedSince(errs, mark: mark) 'failed'
+		callsRefused(c, p: p, ms: ms, call: pending.callNode, target: pending.fnID, mark: mark, errs: errs)
 		return
 	end 'failed'
 	setCallOrdered(c, call: pending.callNode, ordered: ordered)

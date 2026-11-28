@@ -2152,6 +2152,7 @@ error E3005: <fragment>:20:10: field type mismatch for 'Holder.t': type 'Plain' 
 ```
 
 <!-- test: error.float-stored-directly-in-an-interface-field -->
+<!-- skip: language difference: an interface whose requirement names Self, or is static, is a bound and nothing else, refused where it is the type of a value (E3905, README, Which interfaces), where maxon refuses what is done with the value -->
 A `float` conforms and still has no way into the fat pointer's value half, so a direct store is refused with
 the argument position's reason.
 ```maxon
@@ -2463,6 +2464,7 @@ end 'main'
 ```
 
 <!-- test: error.float-cannot-be-held-at-an-interface -->
+<!-- skip: language difference: an interface whose requirement names Self, or is static, is a bound and nothing else, refused where it is the type of a value (E3905, README, Which interfaces), where maxon refuses what is done with the value -->
 ⭐⭐ **A `float` HAS NO WAY INTO AN EXISTENTIAL, AND IT CONFORMS — WHICH IS WHY THE REFUSAL IS ITS OWN
 RULE.** `float` declares the intrinsic `Comparable`/`Equatable`/`Hashable` conformances, so every
 type-system question about this program answers YES. What stops it is REPRESENTATION: a value held at
@@ -2500,6 +2502,7 @@ error E3121: specs/interface-dispatch/error.float-cannot-be-held-at-an-interface
 ```
 
 <!-- test: error.existentials-cannot-be-compared -->
+<!-- skip: language difference: an interface whose requirement names Self, or is static, is a bound and nothing else, refused where it is the type of a value (E3905, README, Which interfaces), where maxon refuses what is done with the value -->
 ⭐⭐ **COMPARING TWO VALUES HELD AT ONE INTERFACE WOULD ANSWER WITH THEIR HEAP ADDRESSES, SILENTLY, ON
 EVERY TARGET.** `typeClassOf` gives `interfaceRef` its own class, so a pair of existentials passes the
 agreement gate; neither is a float, so the domain test passes them too — and without the rule the

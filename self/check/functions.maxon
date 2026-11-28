@@ -7,6 +7,7 @@ function enterContext(mutates c Checker, p ast.Project, ms ast.ModuleState, f as
 		c.boundedFn = f
 	end 'bounded'
 	c.whens = 0 as Count
+	c.halted = false
 	c.inBehaviour = false
 	c.inClosure = false
 	c.outers = Array.create(0)
@@ -96,7 +97,18 @@ function declareGenerics(mutates c Checker, p ast.Project, mutates ms ast.Module
 end 'declareGenerics'
 
 // addFunction declares the signature of a function or of a method of the type nt, which is none for a function.
+// addFunction declares the signature of f, whose entry is fid, and marks the entry refused where an error ended the signature
+// before it was declared.
 function addFunction(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, f ast.FuncDecl, fid ast.FuncID, nt ast.TypeID, mutates declared ast.FuncIDList, mutates errs diag.ErrorList)
+	let mark = errs.count()
+	let before = declared.count()
+	declareFunctionSignature(c, p: p, ms: ms, f: f, fid: fid, nt: nt, declared: declared, errs: errs)
+	if errs.count() != mark and declared.count() == before 'refused'
+		ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].refused = true
+	end 'refused'
+end 'addFunction'
+
+function declareFunctionSignature(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, f ast.FuncDecl, fid ast.FuncID, nt ast.TypeID, mutates declared ast.FuncIDList, mutates errs diag.ErrorList)
 	let off = offsetOf(c, p: p, ms: ms, node: f.id)
 	if nt == ast.noType and f.isStatic 'staticFree'
 		checkFail(c.modID, off: off, code: diag.errUnsupportedFeature, msg: "a static function belongs in a 'type'", errs: errs)
@@ -172,7 +184,7 @@ function addFunction(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 		placePolicy(c, p: p, ms: ms, f: f, fid: fid, nt: nt, errs: errs)
 	end 'policy'
 	declared.push(fid)
-end 'addFunction'
+end 'declareFunctionSignature'
 
 // conformanceRequires is whether an interface that the type nt implements, where the module from sees it, requires a
 // method of the name.

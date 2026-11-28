@@ -897,6 +897,7 @@ function callFunction(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 		let mark = errs.count()
 		info.ordered = bindArgs(c, p: p, ms: ms, call: call, callee: callee, specs: specs, receivers: receiverCount(p, ms: ms, f: target), argsChecked: false, payload: false, errs: errs)
 		if failedSince(errs, mark: mark) 'failed'
+			callsRefused(c, p: p, ms: ms, call: call, target: target, mark: mark, errs: errs)
 			return ast.noType
 		end 'failed'
 		c.typing.calls.insert(call as Count, value: info)
@@ -909,6 +910,19 @@ function callFunction(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 	queuePending(c, call: call, callee: callee, fn: target, specs: specs)
 	return ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).retTy
 end 'callFunction'
+
+// callsRefused makes the errors that a call of target met since mark a consequence, where target's signature was refused
+// (ast.FuncEntry.refused): its entry may lack what its declaration writes, so the call is judged against what is unknown,
+// and the error that refused the signature is the one reported. The body halts at the call.
+function callsRefused(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, target ast.FuncID, mark Count, mutates errs diag.ErrorList)
+	if not ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).refused 'sound'
+		return
+	end 'sound'
+	let code = errs[mark].code.clone()
+	let message = errs[mark].message.clone()
+	errs.truncate(mark)
+	diag.pushConsequence(errs, code: code, message: message, module: c.modID, offset: offsetOf(c, p: p, ms: ms, node: call))
+end 'callsRefused'
 
 // typeArgumentsOfOtherModule types the arguments of a call that is verified later, each with the type of the parameter it
 // stands for as its expected type, as a call in the module does, so an argument means the same whichever module the

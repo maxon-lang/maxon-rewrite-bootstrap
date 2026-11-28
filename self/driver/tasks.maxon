@@ -244,21 +244,25 @@ type Outcome
 	var known as Known
 	var failed as bool
 	var failedPhase as Count
+	// failedModule is the module whose task failed, where failedAcross is false: every failure is that one module's own. A
+	// failure of more than one module, or of a stage of the project, is across.
+	var failedModule as Count
+	var failedAcross as bool
 	var skipped as bool
 
 	// start is what the start of a compile gives the tasks that wait on nothing: what the modules held, and the errors found
 	// before, which count as the parse's.
 	static function start(consumes known Known, failed bool) returns Outcome
-		return Outcome{known: known, failed: failed, failedPhase: phaseOf(Stage.parse), skipped: false}
+		return Outcome{known: known, failed: failed, failedPhase: phaseOf(Stage.parse), failedModule: 0, failedAcross: true, skipped: false}
 	end 'start'
 
 	// none is the outcome of no task, which merges into any as nothing.
 	static function none() returns Outcome
-		return Outcome{known: Known.create(0), failed: false, failedPhase: 0, skipped: false}
+		return Outcome{known: Known.create(0), failed: false, failedPhase: 0, failedModule: 0, failedAcross: false, skipped: false}
 	end 'none'
 
 	function copy() returns Outcome
-		return Outcome{known: known.clone(), failed: failed, failedPhase: failedPhase, skipped: skipped}
+		return Outcome{known: known.clone(), failed: failed, failedPhase: failedPhase, failedModule: failedModule, failedAcross: failedAcross, skipped: skipped}
 	end 'copy'
 
 	// merge takes in what another input of the same task gives: of each module the product of a later stage, a failure in an
@@ -273,23 +277,34 @@ type Outcome
 				end 'longer'
 			end 'modules'
 		end 'later'
-		noteFailure(other.failed, phase: other.failedPhase)
+		if other.failed 'failed'
+			noteFailure(other.failedPhase, module: other.failedModule, across: other.failedAcross)
+		end 'failed'
 		skipped = skipped or other.skipped
 	end 'merge'
 
-	// noteFailure records a failure in phase, where has says there is one.
-	function noteFailure(mutates self, has bool, phase Count)
-		if has and (not failed or phase < failedPhase) 'earlier'
-			failed = true
+	// noteFailure records a failure in phase of the task of module, or of the stage of the project or the modules where across
+	// says so.
+	function noteFailure(mutates self, phase Count, module Count, across bool)
+		if not failed 'first'
+			failedModule = module
+			failedAcross = across
+		end 'first' else 'more'
+			failedAcross = failedAcross or across or module != failedModule
+		end 'more'
+		if not failed or phase < failedPhase 'earlier'
 			failedPhase = phase
 		end 'earlier'
+		failed = true
 	end 'noteFailure'
 
 	// mustSkip is whether a task of stage that its inputs gave this does not run: one of them was skipped, or failed, directly
-	// or through the tasks it waited on, in an earlier phase than stage's, so that a module whose dependency failed stops and
-	// no task runs whose errors would not be reported.
-	function mustSkip(stage Stage) returns bool
-		return skipped or (failed and failedPhase < phaseOf(stage))
+	// or through the tasks it waited on, in an earlier phase than stage's, so that no task runs whose errors would not be
+	// reported. A stage of the check of module runs past a failure of the check of the module itself (checksPastFailure),
+	// where runsPast; one that a module it names failed stops it. A compile for the fixes does not run past (Options.reportsAll):
+	// the first error of what it reports is the one it fixes first.
+	function mustSkip(stage Stage, module Count, runsPast bool) returns bool
+		return skipped or (failed and failedPhase < phaseOf(stage) and not (runsPast and checksPastFailure(stage, failedPhase: failedPhase) and not failedAcross and failedModule == module))
 	end 'mustSkip'
 end 'Outcome'
 
@@ -361,7 +376,7 @@ end 'testsOf'
 // moduleTask runs the task of stage of module m on the module's work, which knows known of the other modules, and gives the
 // product of the module's stages up to it, which the tasks that wait on it read. memory holds the files that the parse reads
 // from memory rather than disk.
-function moduleTask(c Compile, mutates work ModuleWork, stage Stage, m Count, known Known, memory project.SourceFiles, mutates timing TaskTiming, mutates errs diag.ErrorList) returns frozen with Product
+function moduleTask(c Compile, mutates work ModuleWork, stage Stage, m Count, known Known, failedBefore bool, memory project.SourceFiles, mutates timing TaskTiming, mutates errs diag.ErrorList) returns frozen with Product
 	if not runs(work.reach, stage: stage) 'beyond'
 		if work.reach == Reach.loaded and stage == Stage.bodies 'ends'
 			return endLoadedCheck(c, work: work, known: known)
@@ -379,13 +394,13 @@ function moduleTask(c Compile, mutates work ModuleWork, stage Stage, m Count, kn
 		parsed then panic("driver: parsed is a stage of the project")
 		resolve then return resolveTask(c, work: work, known: known, inputs: inputs, errs: errs)
 		order then panic("driver: order is a stage of the project")
-		aliases then return checkTask(c, work: work, stage: stage, known: known, inputs: inputs, timing: timing, errs: errs)
-		declare then return checkTask(c, work: work, stage: stage, known: known, inputs: inputs, timing: timing, errs: errs)
+		aliases then return checkTask(c, work: work, stage: stage, known: known, failedBefore: failedBefore, inputs: inputs, timing: timing, errs: errs)
+		declare then return checkTask(c, work: work, stage: stage, known: known, failedBefore: failedBefore, inputs: inputs, timing: timing, errs: errs)
 		entry then panic("driver: entry is a stage of the project")
-		constantOrder then return checkTask(c, work: work, stage: stage, known: known, inputs: inputs, timing: timing, errs: errs)
-		constants then return checkTask(c, work: work, stage: stage, known: known, inputs: inputs, timing: timing, errs: errs)
-		bodies then return checkTask(c, work: work, stage: stage, known: known, inputs: inputs, timing: timing, errs: errs)
-		verify then return checkTask(c, work: work, stage: stage, known: known, inputs: inputs, timing: timing, errs: errs)
+		constantOrder then return checkTask(c, work: work, stage: stage, known: known, failedBefore: failedBefore, inputs: inputs, timing: timing, errs: errs)
+		constants then return checkTask(c, work: work, stage: stage, known: known, failedBefore: failedBefore, inputs: inputs, timing: timing, errs: errs)
+		bodies then return checkTask(c, work: work, stage: stage, known: known, failedBefore: failedBefore, inputs: inputs, timing: timing, errs: errs)
+		verify then return checkTask(c, work: work, stage: stage, known: known, failedBefore: failedBefore, inputs: inputs, timing: timing, errs: errs)
 		endCheck then panic("driver: endCheck is a stage of the project")
 		lower then return lowerModule(c, work: work, known: known, inputs: inputs, timing: timing, errs: errs)
 		inline then return inlineTask(c, work: work, m: m, known: known, inputs: inputs, timing: timing)
@@ -674,11 +689,13 @@ end 'giveTask'
 // checkTask runs a stage of the check of the module: the module's state, to which the module's home lends what the stage
 // writes, is what the stage writes, and the task's view of the project is what it reads of the modules it waited on. The
 // verify ends the module's check.
-function checkTask(c Compile, mutates work ModuleWork, stage Stage, known Known, inputs ast.Inputs, mutates timing TaskTiming, mutates errs diag.ErrorList) returns frozen with Product
+function checkTask(c Compile, mutates work ModuleWork, stage Stage, known Known, failedBefore bool, inputs ast.Inputs, mutates timing TaskTiming, mutates errs diag.ErrorList) returns frozen with Product
 	let module = work.home.module
 	var view as ast.Project
 	let unit = lendTask(c, work: work, stage: stage, lent: ast.Lent.tree, known: known, inputs: inputs, view: view)
 	work.checkState.unit = unit
+	work.checkState.checker.failedBefore = failedBefore
+	work.checkState.checker.reportsAll = c.options.reportsAll
 	match stage 's'
 		scan then panic("driver: the scan is no stage of the check")
 		parse then panic("driver: the parse is no stage of the check")
@@ -691,7 +708,7 @@ function checkTask(c Compile, mutates work ModuleWork, stage Stage, known Known,
 		constantOrder then check.moduleConstantOrder(work.checkState, p: view, errs: errs)
 		constants then check.moduleConstants(work.checkState, p: view, errs: errs)
 		bodies then check.moduleBodies(work.checkState, p: view, errs: errs)
-		verify then check.moduleVerify(work.checkState, p: view, clock: timing.ranges, errs: errs)
+		verify then check.moduleVerify(work.checkState, p: view, failedBefore: failedBefore, clock: timing.ranges, errs: errs)
 		endCheck then panic("driver: endCheck is a stage of the project")
 		lower then panic("driver: the lower is no stage of the check")
 		inline then panic("driver: the inline is no stage of the check")
@@ -1152,7 +1169,7 @@ typealias TaskStates = Array with TaskState
 // tasks of the earliest phase that has any, by the state and the errors of each task; of a phase that reports the first
 // module only, those of the first module in module order that has any. A loop that the register allocator refuses in a
 // generic is refused once, however many modules' instances meet it.
-function keepEarliestErrors(graph TaskGraph, states TaskStates, errors ErrorLists, earlier Count, mutates errs diag.ErrorList)
+function keepEarliestErrors(mods ast.ModuleList, graph TaskGraph, states TaskStates, errors ErrorLists, earlier Count, mutates errs diag.ErrorList)
 	var failed = earlier > 0
 	var failedPhase = phaseOf(Stage.parse)
 	for t in 0 upto states.count() 'phases'
@@ -1167,10 +1184,19 @@ function keepEarliestErrors(graph TaskGraph, states TaskStates, errors ErrorList
 	if not failed 'clean'
 		return
 	end 'clean'
+	var pastFailure = Placed.create(0)
+	for t in 0 upto states.count() 'past'
+		if states[t] == TaskState.failed and isModuleStage(graph.tasks[t].stage) and phaseOf(graph.tasks[t].stage) == failedPhase 'own'
+			while pastFailure.count() <= graph.tasks[t].module 'room'
+				pastFailure.push(false)
+			end 'room'
+			pastFailure[graph.tasks[t].module] = true
+		end 'own'
+	end 'past'
 	var hasReported = false
 	var reported = 0 as Count
 	for t in 0 upto states.count() 'first'
-		if isReported(graph, states: states, task: t, phase: failedPhase) and reportsFirstModule(graph.tasks[t].stage) 'candidate'
+		if isReported(graph, states: states, task: t, phase: failedPhase, pastFailure: pastFailure) and reportsFirstModule(graph.tasks[t].stage) 'candidate'
 			if not hasReported or graph.tasks[t].module < graph.tasks[reported].module 'earlier'
 				hasReported = true
 				reported = t
@@ -1182,13 +1208,18 @@ function keepEarliestErrors(graph TaskGraph, states TaskStates, errors ErrorList
 		kept.push(errs[i].clone())
 	end 'earlier'
 	for t in 0 upto states.count() 'tasks'
-		if not isReported(graph, states: states, task: t, phase: failedPhase) 'other'
+		if not isReported(graph, states: states, task: t, phase: failedPhase, pastFailure: pastFailure) 'other'
 			continue 'tasks'
 		end 'other'
 		if reportsFirstModule(graph.tasks[t].stage) and t != reported 'notFirst'
 			continue 'tasks'
 		end 'notFirst'
+		let past = phaseOf(graph.tasks[t].stage) > failedPhase
 		for i in 0 upto errors[t].count() 'errors'
+			if past and errors[t][i].unqualified != "" and ast.namedElsewhere(mods, e: errors[t][i]) 'unfound'
+				// A bare name of another module's declaration, met past the module's failure, is reported once that is fixed.
+				continue 'errors'
+			end 'unfound'
 			if not refusedAlready(kept, e: errors[t][i]) 'new'
 				kept.push(errors[t][i].clone())
 			end 'new'
@@ -1210,7 +1241,16 @@ function refusedAlready(kept diag.ErrorList, e diag.CompileError) returns bool
 	return false
 end 'refusedAlready'
 
-// isReported is whether a task failed in phase, the earliest that any did.
-function isReported(graph TaskGraph, states TaskStates, task Count, phase Count) returns bool
-	return states[task] == TaskState.failed and phaseOf(graph.tasks[task].stage) == phase
+// isReported is whether a task failed in phase, the earliest that any did, or in a later stage of the check that ran past
+// a failure of its own module in it (checksPastFailure), which pastFailure says of each module.
+function isReported(graph TaskGraph, states TaskStates, task Count, phase Count, pastFailure Placed) returns bool
+	if states[task] != TaskState.failed 'clean'
+		return false
+	end 'clean'
+	let stage = graph.tasks[task].stage
+	if phaseOf(stage) == phase 'earliest'
+		return true
+	end 'earliest'
+	let m = graph.tasks[task].module
+	return phaseOf(stage) > phase and checksPastFailure(stage, failedPhase: phase) and m < pastFailure.count() and pastFailure[m]
 end 'isReported'

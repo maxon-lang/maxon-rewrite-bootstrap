@@ -78,7 +78,7 @@ function checkLiteralField(mutates c Checker, p ast.Project, mutates ms ast.Modu
 	let value = ast.structFieldValue(ms.tree(), id: sf)
 	let typeName = nameOfType(p, ms: ms, t: rt)
 	if not ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: rt)).findField(name).isSome() 'unknown'
-		failAt(c, p: p, ms: ms, node: sf, code: diag.errUnknownField, msg: diag.unknownField(typeName, fieldName: name), errs: errs)
+		failUnknownMember(c, p: p, ms: ms, node: sf, t: rt, msg: diag.unknownField(typeName, fieldName: name), errs: errs)
 		return false
 	end 'unknown'
 	let index = fieldIndexNamed(p, ms: ms, rt: rt, name: name)
@@ -567,9 +567,19 @@ function checkValueMember(mutates c Checker, p ast.Project, mutates ms ast.Modul
 		failAt(c, p: p, ms: ms, node: e, code: diag.errUnsupported, msg: "a method value is not supported by minimaxon; call the method", errs: errs)
 		return ast.noType
 	end 'method'
-	failAt(c, p: p, ms: ms, node: e, code: diag.errUnknownField, msg: diag.unknownField(nameOfType(p, ms: ms, t: t), fieldName: member), errs: errs)
+	failUnknownMember(c, p: p, ms: ms, node: e, t: t, msg: diag.unknownField(nameOfType(p, ms: ms, t: t), fieldName: member), errs: errs)
 	return ast.noType
 end 'checkValueMember'
+
+// failUnknownMember refuses a member that the type t lacks, or, where an error refused a member of t's declaration
+// (ast.TypeEntry.refused), makes the use a consequence of that error, which halts the body.
+function failUnknownMember(c Checker, p ast.Project, ms ast.ModuleState, node ast.NodeID, t ast.TypeID, consumes msg String, mutates errs diag.ErrorList)
+	if ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: t)).refused 'refused'
+		diag.pushConsequence(errs, code: diag.errUnknownField, message: msg, module: c.modID, offset: offsetOf(c, p: p, ms: ms, node: node))
+		return
+	end 'refused'
+	failAt(c, p: p, ms: ms, node: node, code: diag.errUnknownField, msg: msg, errs: errs)
+end 'failUnknownMember'
 
 // selfHandle is the member `self.handle` reads in a message of a type that declares no field of the name: the handle of the
 // service whose message runs (README, "Stops").

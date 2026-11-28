@@ -525,7 +525,10 @@ function declareFieldDefaults(mutates c Checker, p ast.Project, mutates ms ast.M
 			let mark = errs.count()
 			let defaultExpr = ast.typeEntry(ms.types, reads: p.types, t: tid).fields[i].defaultExpr
 			let t = defaultType(c, p: p, ms: ms, e: defaultExpr, selfTy: selfTy, errs: errs)
-			if not failedSince(errs, mark: mark) 'typed'
+			if failedSince(errs, mark: mark) 'refused'
+				// The field has no type: its uses are judged against none, as any expression's that an error refused.
+				ms.types.lists[ast.typeList(ms.types, t: tid)][ast.typeIndex(ms.types, t: tid)].fields[i].ty = ast.noType
+			end 'refused' else 'typed'
 				ms.types.lists[ast.typeList(ms.types, t: tid)][ast.typeIndex(ms.types, t: tid)].fields[i].ty = t
 			end 'typed'
 		end 'hasDefault'
@@ -572,25 +575,38 @@ function declareFunction(mutates c Checker, p ast.Project, mutates ms ast.Module
 end 'declareFunction'
 
 function declareTypeDecl(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, td ast.TypeDecl, tid ast.TypeID, paramsOk bool, mutates declared ast.FuncIDList, mutates errs diag.ErrorList)
+	let mark = errs.count()
 	if paramsOk 'members'
 		declareRecordMembers(c, p: p, ms: ms, td: td, tid: tid, errs: errs)
 	end 'members'
+	refuseMembersSince(ms, tid: tid, paramsOk: paramsOk, errs: errs, mark: mark)
 	addMethods(c, p: p, ms: ms, methods: td.methods, nt: tid, declared: declared, errs: errs)
 	declareFieldDefaults(c, p: p, ms: ms, tid: tid, errs: errs)
 end 'declareTypeDecl'
 
 function declareEnumDecl(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, ed ast.EnumDecl, tid ast.TypeID, mutates declared ast.FuncIDList, mutates errs diag.ErrorList)
+	let mark = errs.count()
 	declareEnumMembers(c, p: p, ms: ms, ed: ed, tid: tid, errs: errs)
+	refuseMembersSince(ms, tid: tid, paramsOk: true, errs: errs, mark: mark)
 	addMethods(c, p: p, ms: ms, methods: ed.methods, nt: tid, declared: declared, errs: errs)
 	giveEnumKeys(c, p: p, ms: ms, ed: ed, tid: tid)
 end 'declareEnumDecl'
 
 function declareUnionDecl(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, ud ast.UnionDecl, tid ast.TypeID, paramsOk bool, mutates declared ast.FuncIDList, mutates errs diag.ErrorList)
+	let mark = errs.count()
 	if paramsOk 'members'
 		declareUnionMembers(c, p: p, ms: ms, ud: ud, tid: tid, errs: errs)
 	end 'members'
+	refuseMembersSince(ms, tid: tid, paramsOk: paramsOk, errs: errs, mark: mark)
 	addMethods(c, p: p, ms: ms, methods: ud.methods, nt: tid, declared: declared, errs: errs)
 end 'declareUnionDecl'
+
+// refuseMembersSince marks the type tid refused where its type parameters or the members declared since mark met an error.
+function refuseMembersSince(mutates ms ast.ModuleState, tid ast.TypeID, paramsOk bool, errs diag.ErrorList, mark Count)
+	if not paramsOk or errs.count() != mark 'refused'
+		ms.types.lists[ast.typeList(ms.types, t: tid)][ast.typeIndex(ms.types, t: tid)].refused = true
+	end 'refused'
+end 'refuseMembersSince'
 
 // declareTypeParamBounds declares the bounds of the type parameters of every type and union of the module, and gives for each
 // declaration whether it was declared without an error. It runs before the module's typealiases and members: an instance of

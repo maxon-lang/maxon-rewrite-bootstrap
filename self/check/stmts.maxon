@@ -159,12 +159,20 @@ function checkBlock(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	popScope(c)
 end 'checkBlock'
 
-// checkStmts types the statements of a block. Each stops at its first error and the ones after it are typed all the same.
+// checkStmts types the statements of a block. Each stops at its first error and the ones after it are typed all the same,
+// until an error halts the body (haltsBody).
 function checkStmts(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, body diag.U32, mutates errs diag.ErrorList)
 	let live = liveCount(ms.tree(), body: body)
 	let outer = c.dead
 	let count = ms.tree().listLen(body)
+	var seen = errs.count()
 	for i in 0 upto count 'each'
+		if errs.count() != seen 'failed'
+			if haltsBody(c, errs: errs, mark: seen) 'halts'
+				break 'each'
+			end 'halts'
+			seen = errs.count()
+		end 'failed'
 		if (i + 1) < count 'followed'
 			failUnreachable(c, tree: ms.tree(), body: body, index: i, errs: errs)
 		end 'followed'
@@ -172,8 +180,20 @@ function checkStmts(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 		c.soleStatement = count == 1 and body != c.functionBody
 		checkStmt(c, p: p, ms: ms, s: ms.tree().listAt(body, index: i) as ast.NodeID, errs: errs)
 	end 'each'
+	if errs.count() != seen 'failedLast'
+		_ = haltsBody(c, errs: errs, mark: seen)
+	end 'failedLast'
 	c.dead = outer
 end 'checkStmts'
+
+// haltsBody is whether the errors after mark, or one met earlier in the body, end the check of the body being checked: the
+// checker has no sound state to go on from (diag.haltsSince).
+function haltsBody(mutates c Checker, errs diag.ErrorList, mark Count) returns bool
+	if not c.halted and not c.reportsAll and diag.haltsSince(errs, mark: mark) 'now'
+		c.halted = true
+	end 'now'
+	return c.halted
+end 'haltsBody'
 
 // checkDiscard types a discard '_ = e', whose value must be made by doing something: a call, a send, an await, an async
 // call, a spawn or a panic in it, outside the body of a closure. A value that already exists, a name, a field, an element,

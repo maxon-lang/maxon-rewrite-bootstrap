@@ -4293,6 +4293,7 @@ end 'main'
 ```
 
 <!-- test: where-clauses.error.a-spawned-method-reading-an-opaque-arrays-elements-has-no-receiver -->
+<!-- skip: language difference: a generic body that copies a value of its type parameter needs the bound `where T implements Copyable` (README, Capabilities and destructors), which the test does not write, so the body is refused too -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 A method of a generic type that reads an element of an `Array with T` takes the instance as its receiver, and a spawn

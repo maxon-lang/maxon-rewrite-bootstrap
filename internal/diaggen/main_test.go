@@ -61,17 +61,18 @@ func TestGeneratedFilesAreCurrent(t *testing.T) {
 
 func TestParseTableRefusesBadRows(t *testing.T) {
 	for name, tc := range map[string]struct{ src, want string }{
-		"columns":    {"ErrA\tE2001\t-\n", "4 tab-separated columns"},
-		"constant":   {"A\tE2001\t-\tm\n", "not a constant name"},
-		"code":       {"ErrA\t2001\t-\tm\n", "not a code"},
-		"maxon":      {"ErrA\tE2001\tNo\tm\n", "neither a case name"},
-		"meaning":    {"ErrA\tE2001\t-\t\n", "no meaning"},
-		"duplicate":  {"ErrA\tE2001\t-\tm\nErrA\tE2002\t-\tm\n", "declared twice"},
-		"order":      {"ErrA\tE2002\t-\tm\nErrB\tE2001\t-\tm\n", "ascending order"},
-		"same code":  {"ErrA\tE2001\t-\tm\nErrB\tE2001\t-\tm\n", "ascending order"},
+		"columns":    {"ErrA\tE2001\t-\tm\n", "5 tab-separated columns"},
+		"halts":      {"ErrA\tE2001\t-\tmaybe\tm\n", "neither halts nor goes-on"},
+		"constant":   {"A\tE2001\t-\thalts\tm\n", "not a constant name"},
+		"code":       {"ErrA\t2001\t-\thalts\tm\n", "not a code"},
+		"maxon":      {"ErrA\tE2001\tNo\thalts\tm\n", "neither a case name"},
+		"meaning":    {"ErrA\tE2001\t-\thalts\t\n", "no meaning"},
+		"duplicate":  {"ErrA\tE2001\t-\thalts\tm\nErrA\tE2002\t-\thalts\tm\n", "declared twice"},
+		"order":      {"ErrA\tE2002\t-\thalts\tm\nErrB\tE2001\t-\thalts\tm\n", "ascending order"},
+		"same code":  {"ErrA\tE2001\t-\thalts\tm\nErrB\tE2001\t-\thalts\tm\n", "ascending order"},
 		"empty":      {"# only a comment\n", "no rows"},
-		"crlf":       {"ErrA\tE2001\t-\tm\r\nErrB\tE2002\t-\tm\r\n", ""},
-		"commentary": {"# note\n\nErrA\tE2001\t-\tm\n", ""},
+		"crlf":       {"ErrA\tE2001\t-\thalts\tm\r\nErrB\tE2002\t-\thalts\tm\r\n", ""},
+		"commentary": {"# note\n\nErrA\tE2001\t-\thalts\tm\n", ""},
 	} {
 		_, err := parseTable(tc.src)
 		switch {
@@ -84,7 +85,7 @@ func TestParseTableRefusesBadRows(t *testing.T) {
 }
 
 func TestParseMessagesRefusesBadRows(t *testing.T) {
-	codes := []row{{"ErrA", "E2001", noMaxonName, "m"}}
+	codes := []row{{"ErrA", "E2001", noMaxonName, true, "m"}}
 	for name, tc := range map[string]struct{ src, want string }{
 		"columns":     {"f\tErrA\n", "3 tab-separated columns"},
 		"name":        {"F\tErrA\tt\n", "not a function name"},
@@ -108,7 +109,7 @@ func TestParseMessagesRefusesBadRows(t *testing.T) {
 }
 
 func TestMessageFunctions(t *testing.T) {
-	messages, err := parseMessages("f\tErrA\tgot '{a}' for {b}, not {a}\ng\tErrA\tnone\n", []row{{"ErrA", "E2001", noMaxonName, "m"}})
+	messages, err := parseMessages("f\tErrA\tgot '{a}' for {b}, not {a}\ng\tErrA\tnone\n", []row{{"ErrA", "E2001", noMaxonName, true, "m"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -134,10 +135,10 @@ func TestCheckRegistry(t *testing.T) {
 		rows []row
 		want string
 	}{
-		"agrees":         {[]row{{"ErrA", "E2001", "parserUnexpectedToken", "m"}, {"ErrB", "E3900", noMaxonName, "m"}}, ""},
-		"wrong number":   {[]row{{"ErrA", "E2002", "parserUnexpectedToken", "m"}}, "is E2001, not E2002"},
-		"unknown name":   {[]row{{"ErrA", "E2001", "parserNothing", "m"}}, "maxon has no parserNothing"},
-		"number is used": {[]row{{"ErrA", "E1002", noMaxonName, "m"}}, "is maxon's lexerUnterminatedString"},
+		"agrees":         {[]row{{"ErrA", "E2001", "parserUnexpectedToken", true, "m"}, {"ErrB", "E3900", noMaxonName, true, "m"}}, ""},
+		"wrong number":   {[]row{{"ErrA", "E2002", "parserUnexpectedToken", true, "m"}}, "is E2001, not E2002"},
+		"unknown name":   {[]row{{"ErrA", "E2001", "parserNothing", true, "m"}}, "maxon has no parserNothing"},
+		"number is used": {[]row{{"ErrA", "E1002", noMaxonName, true, "m"}}, "is maxon's lexerUnterminatedString"},
 	} {
 		err := checkRegistry(tc.rows, registry)
 		switch {
@@ -153,7 +154,7 @@ func TestCheckRegistry(t *testing.T) {
 }
 
 func TestParseSkipsRefusesBadRows(t *testing.T) {
-	codes := []row{{"ErrA", "E2001", noMaxonName, "m"}, {"ErrB", "E2002", noMaxonName, "m"}}
+	codes := []row{{"ErrA", "E2001", noMaxonName, true, "m"}, {"ErrB", "E2002", noMaxonName, true, "m"}}
 	const declared = "code\tE3223\tmeaning\n"
 	for name, tc := range map[string]struct{ src, want string }{
 		"kind":              {"other\tErrA\tErrB\tr\n", "want a code row"},
@@ -199,7 +200,7 @@ func TestParseSkipsRefusesBadRows(t *testing.T) {
 }
 
 func TestSkipTablePairsEveryExpectedWithEveryReported(t *testing.T) {
-	codes := []row{{"ErrA", "E2001", noMaxonName, "m"}, {"ErrB", "E2002", noMaxonName, "m"}}
+	codes := []row{{"ErrA", "E2001", noMaxonName, true, "m"}, {"ErrB", "E2002", noMaxonName, true, "m"}}
 	skips, err := parseSkips("code\tE3223\tm\nskip\tErrA,E3223\tErrA,ErrB\twhy\nexpect\tE3223\tso\nrun\tErrB\tthus\ntest\ta.md\tone-test\tsince\nmanual\tb.md\tslow\tlong\nnative\tc.md\t*\theavy\n", codes)
 	if err != nil {
 		t.Fatal(err)

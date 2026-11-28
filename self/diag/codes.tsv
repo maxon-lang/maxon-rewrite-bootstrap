@@ -4,197 +4,200 @@
 #   code       the code in the rows' ascending order; the stage digit is 1 lexer, 2 parser, 3 semantic, 4 IR, 5 back end, 9 internal
 #   maxon      the case of ErrorCode in maxon-bin/Compiler/ErrorCodeRegistry.maxon that has this number, or - for a code
 #              of minimaxon's own; `diaggen --maxon <maxon repository>` checks both against the registry
+#   halts      halts when an error of the code ends the check of the function body (or, in a signature or a type, the
+#              declaration) it is in, as one that leaves the checker no sound state to go on from does; goes-on when
+#              the check goes on past it in the same body, as it can after an error that refuses nothing the rest reads
 #   meaning    what the compiler refuses
 # A code of minimaxon's own takes a number from E1900 (lexer), E3900 (semantic), E5900 (back end) or E9900 (internal), which maxon does not use.
-ErrUnterminatedString	E1002	lexerUnterminatedString	A string literal, or an interpolation in one, is not closed before its line or the source ends.
-ErrInvalidEscape	E1004	lexerInvalidEscape	An escape in a literal is malformed, a byte string holds a character that is no byte, or the source is not well-formed UTF-8.
-ErrUnescapedBrace	E1006	lexerUnescapedBrace	An interpolation is not closed on its line and a quote follows its brace, so the brace was meant as text and is written escaped.
-ErrUnterminatedBlockComment	E1007	lexerUnterminatedBlockComment	A block comment is not closed before the source ends.
-ErrUnknownDirective	E1009	lexerUnknownDirective	A '#' starts no directive the language has, as a shebang line anywhere but at the start of the file.
-ErrUnexpectedCharacter	E1010	lexerUnexpectedCharacter	A character that starts no token of maxon's is outside a comment and a string literal: one of ?;|&$%~^ and the backtick, or a non-ASCII one, since a name is ASCII.
-ErrControlCharacter	E1900	-	The source holds a control character other than a tab, a newline and a carriage return before a newline.
-ErrLineSeparator	E1901	-	The source holds a Unicode line terminator other than the newline: NEL (U+0085), LS (U+2028) or PS (U+2029).
-ErrBidiControl	E1902	-	The source holds a bidirectional control character (U+202A to U+202E, U+2066 to U+2069), which can make code read otherwise than it compiles.
-ErrByteOrderMark	E1903	-	A file starts with a byte order mark.
-ErrUnexpectedToken	E2001	parserUnexpectedToken	The parser met a token that cannot appear at this point.
-ErrExpectedType	E2003	parserExpectedType	A type is needed of a kind the name does not have: a typealias implements a ranged typealias.
-ErrExpressionError	E2004	parserExpressionError	An expression is not well formed or not usable where it stands.
-ErrUnexpectedEnd	E2007	parserUnexpectedEof	The parser reached the end of the file with a construct still open.
-ErrMismatchedEndLabel	E2008	parserMismatchedEndLabel	A block's 'end' label does not match the label its header opened.
-ErrExpectedToken	E2010	parserExpectedToken	A specific token was required here.
-ErrIntegerLiteralRange	E2011	parserLiteralOverflow	An integer literal is outside every type it could have.
-ErrDependsOnItself	E2012	parserCircularDependency	Something is defined in terms of itself: modules, constants or typealiases in a cycle.
-ErrAssignToImmutable	E2013	assignToImmutable	An assignment targets something that cannot be reassigned.
-ErrUnsupportedFeature	E2015	parserUnsupportedFeature	The source uses a construct this compiler does not implement, such as a static function outside a type.
-ErrInvalidCharacterLiteral	E2016	parserInvalidCharacterLiteral	A character literal is malformed: empty, holding more than one character, or with an escape it does not know.
-ErrMatchFallthroughWithReturn	E2025	matchFallthroughWithReturn	A match arm that returns also says 'and fallthrough'.
-ErrMatchNotExhaustive	E2026	matchNotExhaustive	A match covers neither every case of its subject nor a default.
-ErrMatchTypeMismatch	E2028	matchTypeMismatch	A match arm or a ternary branch has a type that the others do not, or a pattern does not match its subject.
-ErrMatchDefaultNotLast	E2029	matchDefaultNotLast	A match has an arm after its 'default' arm.
-ErrNonConstantInitializer	E2045	parserNonConstantInitializer	A constant's initializer is not known at compile time.
-ErrMatchDefaultEnumMustThrow	E2046	matchDefaultEnumMustThrow	The default arm of a match over an enum or union does not panic.
-ErrMatchBlockStatement	E2049	matchBlockStatement	A match arm's action is a block statement.
-ErrReservedIdentifier	E2051	reservedIdentifier	A declaration outside the library tier takes a name that starts with __, which the compiler and the library tier keep for their own.
-ErrCallFirstArgNamed	E2052	callFirstArgNamed	A call labels its first argument.
-ErrCallArgMissingLabel	E2053	callArgMissingLabel	A call leaves a later argument without its label.
-ErrShiftCountNegative	E2054	shiftCountNegative	A shift's count is a negative constant.
-ErrBaseNotGeneric	E2055	genericBaseNotGeneric	A 'Base with Args' names a base that has no type parameters: a type that is not generic, or no type at all.
-ErrTypeArgumentCount	E2056	genericArityMismatch	A generic instance names the wrong number of type arguments.
-ErrTestOutsideTestFile	E2058	parserTestOutsideTestFile	A 'test' declaration is in a file whose name does not end in '.maxtest'.
-ErrTestEmptyName	E2059	parserTestEmptyName	A 'test' declaration has an empty name.
-ErrBareTypeArgument	E2061	genericBarePrimitiveArg	A type argument is a bare int or float, which names no range; a ranged typealias does.
-ErrDirectiveUnbalanced	E2063	directiveUnbalanced	A '#if' has no '#endif', or an '#else' or '#endif' has no '#if'.
-ErrDirectiveUnknownPredicate	E2064	directiveUnknownPredicate	A '#if' condition calls a function that is not 'os', 'arch', 'testing', 'rcSanitize', 'leakReport' or 'debugstream'.
-ErrDirectiveMalformedCondition	E2065	directiveMalformedCondition	A '#if' condition is not a combination of predicate calls, or text follows it on its line.
-ErrBuiltinArgNamed	E2067	builtinArgNamed	A call labels an argument of a built-in function whose arguments are positional.
-ErrFixedArrayCount	E2069	fixedArraySizeMalformed	The count of a fixed array is not an integer literal from 1 to 4294967295.
-ErrUnknownStaticMember	E2073	unknownStaticMember	A qualified name names a member its base does not declare.
-ErrNestedProjectFile	E2074	nestedProjectFile	A project file lies below another project's directory, and projects do not nest.
-ErrMethodAsFunctionValue	E2078	methodAsFunctionValue	A method or a requirement is named where a function value is needed.
-ErrCastOperandIsACast	E2079	castOperandIsACast	A cast's operand is itself a cast, written with or without parentheses.
-ErrReturnInInitializer	E2080	returnInInitializer	A return stands in the initializer of a module-level or static let, which is in no function to leave.
-ErrBlockLabelReused	E2081	blockLabelReused	A block is labelled with the label of a block that encloses it, or with the name of the function, method or type that holds it.
-ErrNoMainFunction	E3001	noMainFunction	The program declares no 'main' function.
-ErrMainWrongReturnType	E3002	mainWrongReturnType	'main' returns a type other than ExitCode.
-ErrUnknownFunction	E3004	callUnknownFunction	A call names a function or method that does not exist.
-ErrTypeMismatch	E3005	typeMismatch	A value's type is not the type required where it stands.
-ErrDuplicateDefinition	E3006	duplicateDefinition	A name is declared twice where only one declaration is allowed.
-ErrNotExported	E3008	symbolNotExported	A declaration is named from a module its visibility does not reach.
-ErrUnsafeCast	E3009	semanticUnsafeCast	A cast or a conversion between number types that loses what the value is: a float to an integer.
-ErrUnknownType	E3011	unknownType	A named type resolves to no declared type.
-ErrMissingReturn	E3013	missingReturn	A function that returns a value can reach its end without returning one.
-ErrFieldNotExported	E3014	unexportedFieldAccess	A field is read or written from a module its visibility does not reach.
-ErrConformance	E3016	semanticPartialInterfaceImpl	A type says it implements an interface but lacks or mismatches a member.
-ErrBoundNotMet	E3017	semanticWhereConstraintViolation	A type argument does not meet the bound its type parameter declares.
-ErrUnknownField	E3018	semanticUnknownField	A field access names a field the type does not have.
-ErrEnumDuplicateCase	E3030	enumDuplicateCase	An enum declares a case name twice.
-ErrEnumDuplicateRawValue	E3031	enumDuplicateRawValue	Two cases of an enum have the same raw value.
-ErrEnumRawValueTypeMismatch	E3032	enumRawValueTypeMismatch	The raw values of an enum or a union are not all of one kind: integers, floats, strings or values of one type.
-ErrEnumUnknownCase	E3034	enumUnknownCase	A name is not a case of its enum or union, or a constant argument of fromRawValue is no raw value of any case.
-ErrEnumWrongBindingCount	E3035	enumWrongBindingCount	A match pattern binds a different number of values than its case carries.
-ErrCallArgCountMismatch	E3036	callArgCountMismatch	A call passes a different number of arguments than the callee takes.
-ErrCallUnknownArgLabel	E3037	callUnknownArgLabel	A call's label names no parameter of the callee.
-ErrCallDuplicateArg	E3038	callDuplicateArg	Two arguments of one call are for the same parameter.
-ErrMainCannotThrow	E3054	mainCannotThrow	'main' is declared 'throws', with no caller to handle the error.
-ErrUncheckedFailure	E3057	throwingFunctionRequiresTry	A call that can fail is made without 'try' where nothing catches the failure.
-ErrErrorTypeMismatch	E3059	errorTypeMismatch	An error goes where nothing takes an error of its type: a 'try' or 'throw' with no caller to pass it to, or one that throws another.
-ErrDuplicateTypeAlias	E3061	semanticDuplicateTypeAlias	A typealias is declared twice for one type, in its body or in the extensions of one module, or in its body and an extension.
-ErrEnumNotComparable	E3066	semanticEnumNotComparable	A union is compared with '==' or '!='.
-ErrDiscardOfExistingValue	E3067	semanticSelfAssignment	A discard '_ = e' whose value already exists, a name, a field, an element or a value made of them, with no call, send, await or panic in it: it does nothing, and it ends no owned value, which lives on until its scope ends. maxon's self-assignment half of the code is not checked.
-ErrUnreachableCode	E3071	semanticUnreachableCode	A statement follows a 'return', 'throw', 'break', 'continue' or 'panic' in its block, so it never runs.
-ErrAsyncNonYielding	E3073	asyncNonYielding	An async call starts a function that never waits, so there is nothing for the coroutine to overlap.
-ErrMatchQualifiedCaseName	E3075	matchQualifiedCaseName	A match arm names a case of an enum or union with its type's name, which the subject already gives.
-ErrConstructorRestriction	E3076	semanticConstructorRestriction	A struct literal is written outside the methods of its type.
-ErrEmptyBlock	E3082	semanticEmptyBlock	A block other than a function body holds no statement.
-ErrTryBlockBindingNotMatched	E3084	tryBlockBindingNotMatched	The handler of a try block names the error but never matches on it.
-ErrFieldNotInitialized	E3086	semanticFieldNotInitialized	A struct literal omits a field that has no default.
-ErrResolutionCycle	E3091	semanticTypeResolutionCycle	A typealias refers back to itself through the aliases it implements, or an interface through the interfaces it extends.
-ErrPromiseStorageMismatch	E3098	promiseStorageMismatch	A promise is stored, passed or returned where a promise of another result or error is expected.
-ErrPromiseAlreadyAwaited	E3100	promiseAlreadyAwaited	A promise started outside a loop is awaited inside it, which would await it again on the next iteration.
-ErrFunctionValueThrows	E3101	throwingFunctionAsValue	A function that throws is used as a value, which no function type can hold.
-ErrUseAfterMove	E3102	useAfterMove	A name is read after its value was moved out of it.
-ErrDivisionByZero	E3103	semanticDivisionByZero	A division or 'mod' has a constant zero divisor.
-ErrTargetUnsupported	E3104	targetUnsupportedConstruct	A module outside the library names a type of the library that the target's system does not have yet: TcpClient, TcpListener or __ManagedSocket on x64-windows.
-ErrZeroOutsideElement	E3106	semanticArrayResizeManagedElement	An array is created with zeroed elements of a type that has no zero value.
-ErrDuplicateTestName	E3107	semanticDuplicateTestName	Two tests of a module have names that compile to one symbol.
-ErrThrowsNotAnErrorEnum	E3113	throwsTypeNotAnErrorEnum	A 'throws' clause names something other than an enum or a union.
-ErrAmbiguousBound	E3114	semanticAmbiguousWitnessDispatch	A method call on a type parameter names a method that more than one of its bounds declares.
-ErrStaticRequirementNotDispatchable	E3116	semanticStaticRequirementNotDispatchable	A static requirement of an interface is called through a type parameter, which has no receiver to dispatch on.
-ErrUnclaimedAssociatedType	E3120	associatedTypeReturnNotMachineWord	A call through a value of a bare interface runs a requirement whose signature names an associated type that the value does not say the type of.
-ErrIfTryDiscardsResult	E3124	ifTryDiscardsResult	An 'if try' with no binding tests a call that returns a value, which it discards.
-ErrHeldBindingNotConforming	E3126	heldAssociatedTypeBindingNotConforming	A value is widened to an interface instance that holds an associated type at an interface which the type its conformance binds there does not implement.
-ErrMatchArmPayloadBindingConflict	E3129	matchArmPayloadBindingConflict	An arm that binds a payload covers more than one case, so on another case's path the arm would read a value no pattern bound.
-ErrCastTargetIsAContainer	E3131	castTargetIsAContainer	A cast to an instance of a generic that the value's type does not retag to: the elements have a layout of their own.
-ErrBoundBindingDisagrees	E3133	semanticWhereConstraintBindingDisagreement	A type argument implements its bound's interface, but binds an associated type to another type than the bound names.
-ErrSpawnTarget	E3134	semanticServiceNotASpawnTarget	A spawn names no static factory of a type that returns the type, or of a type that is not a service.
-ErrNotAMessage	E3136	semanticServiceNotAMessage	A call through a service handle names no export instance method of the service's type.
-ErrReplyNotCarriable	E3140	semanticServiceReplyNotCarriable	A message replies with what cannot cross back to the sender.
-ErrPromiseBorrowed	E3141	semanticPromiseCannotBeBorrowed	A promise is lent where it would have to be taken: an async call or an await that only borrows it.
-ErrPromiseConsumed	E3142	semanticPromiseAlreadyConsumed	A promise is used after an await consumed it.
-ErrIllegalBitWidth	E3148	semanticIllegalBitWidth	A bits(n) typealias has a width the language does not have.
-ErrRawIntrinsicOutsideRuntime	E3152	rawIntrinsicOutsideRuntimeTier	A source file outside the runtime calls a __Raw intrinsic.
-ErrBareGenericSubjectUnbound	E3162	bareGenericSubjectUnbound	A static function is called through the bare name of its generic type, and neither its arguments nor where its result goes fix the type's parameters.
-ErrExposesHiddenType	E3167	semanticSignatureTypeLessVisibleThanDeclaration	A declaration's signature names a type less visible than the declaration.
-ErrValueNotShareable	E3171	registryValueNotShareable	A value that more than one thread reaches, a frozen value or a cown's, holds what cannot cross between threads.
-ErrHandleImplementerDisagrees	E3177	interfaceHandleImplementersDisagree	A service's handle becomes an interface handle while one of its messages takes, gives or fails with other than what the interface's requirement declares.
-ErrAliasRangeDoesNotFit	E3178	aliasImplementsRangeDoesNotFit	A typealias implements one whose range does not hold its own, or that is over another primitive or signedness.
-ErrCannotInfer	E3179	genericTypeParameterNotInferable	A type parameter of a generic function is fixed by no argument.
-ErrBadModuleName	E3182	namespaceDirectoryNotNameable	A directory of the program cannot be spelled as a module name.
-ErrGenericGrowsWithoutBound	E3184	genericTypeGrowsWithoutBound	A field of a generic type holds that type again over a type built from its own parameters, so its instances never end.
-ErrRawSurfaceOutsideLibrary	E3185	rawSurfaceOutsideLibraryTier	A source file outside the library tiers names a part of the raw surface or of the library tiers' machinery: a __Builtins call, a .managed read, a __ManagedMemory type or a method of one, a cown or a when.
-ErrExclusivity	E3186	argumentOverlapsWrittenParameter	An argument handed to a written parameter overlaps another operand of the call.
-ErrComparisonMethodWrites	E3187	comparisonMethodWritesItsParameter	A method that the comparison operators call (equals, compare) writes its operand or its receiver, which the operators pass by value.
-ErrReplyDropped	E3190	semanticServiceReplyDropped	A message that replies is sent as a statement, so its reply is neither awaited, kept nor dropped on purpose.
-ErrInstanceMethodWithoutReceiver	E3193	semanticInstanceMethodCalledWithoutReceiver	An instance method is called by its type's name or, in a static method, by its bare name, with no value to call it on.
-ErrFixedArrayCreateForm	E3194	fixedArrayCreateLengthForm	A fixed array's create takes a length its type does not need, or lacks one it does.
-ErrFrozenChange	E3197	semanticWriteThroughReadOnly	A write or a consuming call goes through the contents of a frozen value.
-ErrCapabilityConversion	E3210	semanticCapabilityConversionRefused	A function value writes what it captured, which its function type does not allow.
-ErrTiedPromise	E3212	semanticTiedPromiseRefused	The promise of an async call that was lent the caller's data is used for more than an await in its scope, or an exit leaves it unawaited.
-ErrPromiseDropped	E3213	semanticPromiseDropped	A promise is dropped without being awaited.
-ErrServiceStatePromise	E3216	semanticServiceStateHoldsAPromise	The state of a service holds a promise.
-ErrNotSendable	E3217	semanticMessageNeedsACapability	A message, a reply or a factory takes or gives what cannot cross into a service.
-ErrUnsignedNegation	E3218	semanticUnsignedNegation	An unsigned value is negated.
-ErrModuleLetCallsFunction	E3220	semanticModuleLetCallsAFunction	The initializer of a constant calls a function.
-ErrHolderMayWait	E3221	semanticHolderMayWait	A message or a factory may wait on another party while it holds its service.
-ErrReplyDeferralRefused	E3222	semanticReplyDeferralRefused	`reply.later()` is written where a message cannot defer its reply, a deferring message returns a value, throws or is called directly, or a Reply would leave the service code that holds it: through a function's result, an async call, a closure or an interface value.
-ErrEntryTakesParameters	E3225	entryFunctionTakesParameters	'main' declares parameters.
-ErrMoveOutOfBorrow	E3900	-	A borrowed value is moved somewhere that would own it.
-ErrMoveOutOfField	E3901	-	A part of a value is moved out of a value that stays in use.
-ErrUseBeforeInit	E3902	-	A name is read before it has a value.
-ErrSetNotInitialized	E3903	-	A 'sets' parameter is unnamed or is not given a value on every path.
-ErrSetArgument	E3904	-	An argument for a 'sets' parameter already has a value.
-ErrInterfaceAsType	E3905	-	An interface that cannot be the type of a value, since a requirement names Self or is static, names one.
-ErrInstantiationTooDeep	E3906	-	A generic function instantiates itself with a type argument that grows without end.
-ErrGenericDeclaration	E3907	-	A type parameter, bound or 'implements' clause is declared where it is not allowed.
-ErrBehaviourBorrow	E3909	-	A behaviour keeps a borrowed value, which it outlives.
-ErrFreezeScalar	E3910	-	'freeze' is applied to a plain value that is copied freely.
-ErrShareTarget	E3911	-	'share' or 'thaw' is given a value of the wrong kind: not a frozen value, or not a cown reference.
-ErrWhenCowns	E3912	-	A 'when' names something that is not a cown, or names and binds a different number of them.
-ErrWhenSameCown	E3913	-	A 'when' names one cown twice.
-ErrCownCycle	E3914	-	A cown can reach itself, so a cycle of references would exist.
-ErrCownAccess	E3915	-	The value of a cown is used outside a behaviour that holds the cown.
-ErrUnknownTypeParam	E3916	-	A constraint names a type parameter its declaration does not have.
-ErrAliasTarget	E3917	-	A typealias names something other than an integer range or a generic instance.
-ErrNotCopyable	E3918	-	A value of a type that is not Copyable is copied.
-ErrNotDroppable	E3919	-	A value of a type that is not Droppable is dropped without a destructor.
-ErrDestructorMisuse	E3920	-	A destructor is declared on a type that has nothing to end, or is passed 'self' where only another destructor may take it.
-ErrCapabilityMisuse	E3921	-	An argument naming a type's capability is wrong for the type it is given.
-ErrTakeApartDestructible	E3922	-	A value of a type with destructors is taken apart outside them.
-ErrThrows	E3924	-	A function that takes a 'sets' parameter declares 'throws'.
-ErrClosureBorrow	E3925	-	A function value that holds a borrow escapes it: it is stored, returned, consumed, copied or captured by something that may outlive the borrow.
-ErrBorrowedReturn	E3926	-	A function that returns a borrowed place returns something that is not a place rooted in one of its 'let' or 'mutates' parameters or 'self'.
-ErrBorrowEscapes	E3927	-	A value that holds a borrow, a buffer's cursor or a value of a type that holds one, escapes what it borrows: it is returned past it, stored where it may outlive it, captured, boxed, or given to a type parameter that stands only for types that hold none.
-ErrLibraryRootFile	E3928	-	A source file lies in the standard library's root directory, which holds modules only.
-ErrRawValueNotLiteral	E3940	-	A raw value is a string with an interpolated value, which a case cannot hold.
-ErrAmbiguousConformance	E3941	-	Two declarations that a module sees say one type implements one interface.
-ErrAmbiguousExtension	E3942	-	A call names a method, or a type names a typealias, that two extensions the module sees add to the type.
-ErrLentToCoroutine	E3943	-	A place that an async call lent its coroutine to read is changed or moved before the promise is awaited (README, "Where it differs from Maxon").
-ErrNeedlessTry	E3944	-	A 'try', a 'try' block or an 'if try' covers nothing that can fail: an operation the range analysis proves cannot, an access it proves inside its collection, or a call of a function that does not throw (README, "Where it differs from Maxon").
-ErrLoopInvariant	E3945	-	A while loop's invariant, after 'requires', is not a conjunction of comparisons of integer places, counts and constants, or the range analysis cannot prove it where the loop is entered, at the end of its body or at a 'continue' (README, "Where it differs from Maxon").
-ErrPolicyMisplaced	E3946	-	An '@policy' annotation stands before a function that is no export instance method of a service, the only function a send runs.
-ErrPolicyNotAPolicy	E3947	-	The type an '@policy' annotation names does not implement OverloadPolicy.
-ErrPolicyWithReply	E3948	-	A message that has a reply names a policy that throws messages away unanswered or replaces them: Latest, DropNewest or another CoalescingPolicy.
-ErrPolicyStateNotHeld	E3949	-	An '@policy' annotation names a SheddingPolicy type that has fields: the state its shed changes is a field of the service, named by '@policy(self.field)'.
-ErrPolicyReadsOtherMessages	E3950	-	The policy an '@policy' annotation names reads the message union of another type than the one whose message it names: a policy is lent the messages of its own service.
-ErrPolicyCoalescesAndSheds	E3951	-	The policy an '@policy' annotation names is both a CoalescingPolicy and a SheddingPolicy: a message of a coalescing kind waits in its kind's pending word, which a later send replaces, so a view cannot lend it to shed.
-ErrStopNowUndeclared	E3952	-	A stopNow() stops a service whose type does not implement StopsNow, whose senders' awaits are not told they may fail with serviceStopped.
-ErrSelfHandleOffMessage	E3953	-	'self.handle', a handler's handle to its own service, is written outside a message of a type: off a message no service runs.
-ErrPostedMessageOfOtherType	E3954	-	The message h.post(m) makes for a service is not a value of that service's own message union, or names a service with none.
-ErrPostedKindReplies	E3955	-	The kind of a message the runtime posts returns or throws, and nobody awaits a posted message.
-ErrServiceStateNotEnded	E3956	-	The state of a service holds a value that cannot be dropped, and its type does not implement Ends, whose finish would end it when the service stops.
-ErrPolicyFedFromOutside	E3957	-	A message kind that the handler of a kind the runtime posts sends, by its body or a function it calls, names no overload policy: a source that cannot be slowed feeds it.
-ErrParallelSource	E3960	-	A parallel for walks what it cannot split among processors: anything but a range of integers, an Array, or an Array's enumerated() (README, "Where it differs from Maxon").
-ErrParallelJump	E3961	-	A break, continue or return in a parallel for's body leaves the loop or a loop around it, which has no meaning when its iterations run at once on several processors.
-ErrParallelWrite	E3962	-	A parallel for's body changes or moves what it did not declare, or names the array whose elements it lends to its iterations: an iteration writes only its own element and what it declares.
-ErrParallelCapture	E3963	-	A parallel for's body reads a variable whose value cannot be read from several threads at once: a promise, or a value that holds one.
-ErrAmbiguousQualifier	E3964	-	A type written after a module's name, `url.URL.parse(s)`, is also a member of the type of a local or a parameter of the module's name, so the name could mean either.
-ErrVectorOutsideLocal	E3965	-	The runtime's 128-bit vector is a parameter, a result, a field, a union's payload, an element or a type argument, which no convention passes and no layout holds: a vector lives only in a local.
-ErrLinearParamLent	E3966	-	A parameter of a message or a factory takes a value that cannot be dropped as a let, which lends it, where a message's values move into the service and a lent one could not be ended by it: it is declared consumes.
-ErrLinearKindPolicy	E3967	-	A message kind with a parameter that cannot be dropped names an overload policy that drops a message: only Keep, or none, hands the value to its handler.
-ErrLinearPosted	E3968	-	The kind of a message the runtime posts takes a value that cannot be dropped: a posted message that is cancelled, or fires after its service has ended, is dropped unhandled.
-ErrLinearStopsNow	E3969	-	A service that implements StopsNow has a message kind with a parameter that cannot be dropped: stopNow drops the queued messages unhandled, and with them the value.
-ErrInvalidFieldAccess	E4006	invalidFieldAccess	A member is used that its type does not have: allCases on a union, or a method of a conditional extension on a value whose type arguments do not meet its 'where'.
-ErrTypeCycle	E4014	irTypeCycle	A type contains itself.
-ErrRegisterPressure	E5001	registerPressure	A loop holds more values at once than the target has registers of their class, so a load or store would land in the loop.
-ErrVectorAcrossCall	E5900	-	A vector of the runtime's source is held across a call, which keeps no vector: the switch of a green thread keeps half of each vector register on arm64.
-ErrUnsupported	E9000	-	A construct the compiler does not support yet.
+ErrUnterminatedString	E1002	lexerUnterminatedString	halts	A string literal, or an interpolation in one, is not closed before its line or the source ends.
+ErrInvalidEscape	E1004	lexerInvalidEscape	halts	An escape in a literal is malformed, a byte string holds a character that is no byte, or the source is not well-formed UTF-8.
+ErrUnescapedBrace	E1006	lexerUnescapedBrace	halts	An interpolation is not closed on its line and a quote follows its brace, so the brace was meant as text and is written escaped.
+ErrUnterminatedBlockComment	E1007	lexerUnterminatedBlockComment	halts	A block comment is not closed before the source ends.
+ErrUnknownDirective	E1009	lexerUnknownDirective	halts	A '#' starts no directive the language has, as a shebang line anywhere but at the start of the file.
+ErrUnexpectedCharacter	E1010	lexerUnexpectedCharacter	halts	A character that starts no token of maxon's is outside a comment and a string literal: one of ?;|&$%~^ and the backtick, or a non-ASCII one, since a name is ASCII.
+ErrControlCharacter	E1900	-	halts	The source holds a control character other than a tab, a newline and a carriage return before a newline.
+ErrLineSeparator	E1901	-	halts	The source holds a Unicode line terminator other than the newline: NEL (U+0085), LS (U+2028) or PS (U+2029).
+ErrBidiControl	E1902	-	halts	The source holds a bidirectional control character (U+202A to U+202E, U+2066 to U+2069), which can make code read otherwise than it compiles.
+ErrByteOrderMark	E1903	-	halts	A file starts with a byte order mark.
+ErrUnexpectedToken	E2001	parserUnexpectedToken	goes-on	The parser met a token that cannot appear at this point.
+ErrExpectedType	E2003	parserExpectedType	halts	A type is needed of a kind the name does not have: a typealias implements a ranged typealias.
+ErrExpressionError	E2004	parserExpressionError	halts	An expression is not well formed or not usable where it stands.
+ErrUnexpectedEnd	E2007	parserUnexpectedEof	halts	The parser reached the end of the file with a construct still open.
+ErrMismatchedEndLabel	E2008	parserMismatchedEndLabel	halts	A block's 'end' label does not match the label its header opened.
+ErrExpectedToken	E2010	parserExpectedToken	halts	A specific token was required here.
+ErrIntegerLiteralRange	E2011	parserLiteralOverflow	goes-on	An integer literal is outside every type it could have.
+ErrDependsOnItself	E2012	parserCircularDependency	halts	Something is defined in terms of itself: modules, constants or typealiases in a cycle.
+ErrAssignToImmutable	E2013	assignToImmutable	goes-on	An assignment targets something that cannot be reassigned.
+ErrUnsupportedFeature	E2015	parserUnsupportedFeature	halts	The source uses a construct this compiler does not implement, such as a static function outside a type.
+ErrInvalidCharacterLiteral	E2016	parserInvalidCharacterLiteral	halts	A character literal is malformed: empty, holding more than one character, or with an escape it does not know.
+ErrMatchFallthroughWithReturn	E2025	matchFallthroughWithReturn	halts	A match arm that returns also says 'and fallthrough'.
+ErrMatchNotExhaustive	E2026	matchNotExhaustive	halts	A match covers neither every case of its subject nor a default.
+ErrMatchTypeMismatch	E2028	matchTypeMismatch	halts	A match arm or a ternary branch has a type that the others do not, or a pattern does not match its subject.
+ErrMatchDefaultNotLast	E2029	matchDefaultNotLast	halts	A match has an arm after its 'default' arm.
+ErrNonConstantInitializer	E2045	parserNonConstantInitializer	halts	A constant's initializer is not known at compile time.
+ErrMatchDefaultEnumMustThrow	E2046	matchDefaultEnumMustThrow	halts	The default arm of a match over an enum or union does not panic.
+ErrMatchBlockStatement	E2049	matchBlockStatement	halts	A match arm's action is a block statement.
+ErrReservedIdentifier	E2051	reservedIdentifier	halts	A declaration outside the library tier takes a name that starts with __, which the compiler and the library tier keep for their own.
+ErrCallFirstArgNamed	E2052	callFirstArgNamed	halts	A call labels its first argument.
+ErrCallArgMissingLabel	E2053	callArgMissingLabel	halts	A call leaves a later argument without its label.
+ErrShiftCountNegative	E2054	shiftCountNegative	halts	A shift's count is a negative constant.
+ErrBaseNotGeneric	E2055	genericBaseNotGeneric	halts	A 'Base with Args' names a base that has no type parameters: a type that is not generic, or no type at all.
+ErrTypeArgumentCount	E2056	genericArityMismatch	goes-on	A generic instance names the wrong number of type arguments.
+ErrTestOutsideTestFile	E2058	parserTestOutsideTestFile	halts	A 'test' declaration is in a file whose name does not end in '.maxtest'.
+ErrTestEmptyName	E2059	parserTestEmptyName	halts	A 'test' declaration has an empty name.
+ErrBareTypeArgument	E2061	genericBarePrimitiveArg	halts	A type argument is a bare int or float, which names no range; a ranged typealias does.
+ErrDirectiveUnbalanced	E2063	directiveUnbalanced	halts	A '#if' has no '#endif', or an '#else' or '#endif' has no '#if'.
+ErrDirectiveUnknownPredicate	E2064	directiveUnknownPredicate	halts	A '#if' condition calls a function that is not 'os', 'arch', 'testing', 'rcSanitize', 'leakReport' or 'debugstream'.
+ErrDirectiveMalformedCondition	E2065	directiveMalformedCondition	halts	A '#if' condition is not a combination of predicate calls, or text follows it on its line.
+ErrBuiltinArgNamed	E2067	builtinArgNamed	halts	A call labels an argument of a built-in function whose arguments are positional.
+ErrFixedArrayCount	E2069	fixedArraySizeMalformed	halts	The count of a fixed array is not an integer literal from 1 to 4294967295.
+ErrUnknownStaticMember	E2073	unknownStaticMember	goes-on	A qualified name names a member its base does not declare.
+ErrNestedProjectFile	E2074	nestedProjectFile	halts	A project file lies below another project's directory, and projects do not nest.
+ErrMethodAsFunctionValue	E2078	methodAsFunctionValue	halts	A method or a requirement is named where a function value is needed.
+ErrCastOperandIsACast	E2079	castOperandIsACast	halts	A cast's operand is itself a cast, written with or without parentheses.
+ErrReturnInInitializer	E2080	returnInInitializer	halts	A return stands in the initializer of a module-level or static let, which is in no function to leave.
+ErrBlockLabelReused	E2081	blockLabelReused	goes-on	A block is labelled with the label of a block that encloses it, or with the name of the function, method or type that holds it.
+ErrNoMainFunction	E3001	noMainFunction	halts	The program declares no 'main' function.
+ErrMainWrongReturnType	E3002	mainWrongReturnType	goes-on	'main' returns a type other than ExitCode.
+ErrUnknownFunction	E3004	callUnknownFunction	goes-on	A call names a function or method that does not exist.
+ErrTypeMismatch	E3005	typeMismatch	goes-on	A value's type is not the type required where it stands.
+ErrDuplicateDefinition	E3006	duplicateDefinition	halts	A name is declared twice where only one declaration is allowed.
+ErrNotExported	E3008	symbolNotExported	goes-on	A declaration is named from a module its visibility does not reach.
+ErrUnsafeCast	E3009	semanticUnsafeCast	goes-on	A cast or a conversion between number types that loses what the value is: a float to an integer.
+ErrUnknownType	E3011	unknownType	goes-on	A named type resolves to no declared type.
+ErrMissingReturn	E3013	missingReturn	halts	A function that returns a value can reach its end without returning one.
+ErrFieldNotExported	E3014	unexportedFieldAccess	halts	A field is read or written from a module its visibility does not reach.
+ErrConformance	E3016	semanticPartialInterfaceImpl	goes-on	A type says it implements an interface but lacks or mismatches a member.
+ErrBoundNotMet	E3017	semanticWhereConstraintViolation	goes-on	A type argument does not meet the bound its type parameter declares.
+ErrUnknownField	E3018	semanticUnknownField	halts	A field access names a field the type does not have.
+ErrEnumDuplicateCase	E3030	enumDuplicateCase	halts	An enum declares a case name twice.
+ErrEnumDuplicateRawValue	E3031	enumDuplicateRawValue	halts	Two cases of an enum have the same raw value.
+ErrEnumRawValueTypeMismatch	E3032	enumRawValueTypeMismatch	halts	The raw values of an enum or a union are not all of one kind: integers, floats, strings or values of one type.
+ErrEnumUnknownCase	E3034	enumUnknownCase	halts	A name is not a case of its enum or union, or a constant argument of fromRawValue is no raw value of any case.
+ErrEnumWrongBindingCount	E3035	enumWrongBindingCount	halts	A match pattern binds a different number of values than its case carries.
+ErrCallArgCountMismatch	E3036	callArgCountMismatch	goes-on	A call passes a different number of arguments than the callee takes.
+ErrCallUnknownArgLabel	E3037	callUnknownArgLabel	goes-on	A call's label names no parameter of the callee.
+ErrCallDuplicateArg	E3038	callDuplicateArg	goes-on	Two arguments of one call are for the same parameter.
+ErrMainCannotThrow	E3054	mainCannotThrow	goes-on	'main' is declared 'throws', with no caller to handle the error.
+ErrUncheckedFailure	E3057	throwingFunctionRequiresTry	goes-on	A call that can fail is made without 'try' where nothing catches the failure.
+ErrErrorTypeMismatch	E3059	errorTypeMismatch	halts	An error goes where nothing takes an error of its type: a 'try' or 'throw' with no caller to pass it to, or one that throws another.
+ErrDuplicateTypeAlias	E3061	semanticDuplicateTypeAlias	halts	A typealias is declared twice for one type, in its body or in the extensions of one module, or in its body and an extension.
+ErrEnumNotComparable	E3066	semanticEnumNotComparable	halts	A union is compared with '==' or '!='.
+ErrDiscardOfExistingValue	E3067	semanticSelfAssignment	goes-on	A discard '_ = e' whose value already exists, a name, a field, an element or a value made of them, with no call, send, await or panic in it: it does nothing, and it ends no owned value, which lives on until its scope ends. maxon's self-assignment half of the code is not checked.
+ErrUnreachableCode	E3071	semanticUnreachableCode	halts	A statement follows a 'return', 'throw', 'break', 'continue' or 'panic' in its block, so it never runs.
+ErrAsyncNonYielding	E3073	asyncNonYielding	goes-on	An async call starts a function that never waits, so there is nothing for the coroutine to overlap.
+ErrMatchQualifiedCaseName	E3075	matchQualifiedCaseName	halts	A match arm names a case of an enum or union with its type's name, which the subject already gives.
+ErrConstructorRestriction	E3076	semanticConstructorRestriction	halts	A struct literal is written outside the methods of its type.
+ErrEmptyBlock	E3082	semanticEmptyBlock	halts	A block other than a function body holds no statement.
+ErrTryBlockBindingNotMatched	E3084	tryBlockBindingNotMatched	halts	The handler of a try block names the error but never matches on it.
+ErrFieldNotInitialized	E3086	semanticFieldNotInitialized	halts	A struct literal omits a field that has no default.
+ErrResolutionCycle	E3091	semanticTypeResolutionCycle	halts	A typealias refers back to itself through the aliases it implements, or an interface through the interfaces it extends.
+ErrPromiseStorageMismatch	E3098	promiseStorageMismatch	goes-on	A promise is stored, passed or returned where a promise of another result or error is expected.
+ErrPromiseAlreadyAwaited	E3100	promiseAlreadyAwaited	goes-on	A promise started outside a loop is awaited inside it, which would await it again on the next iteration.
+ErrFunctionValueThrows	E3101	throwingFunctionAsValue	halts	A function that throws is used as a value, which no function type can hold.
+ErrUseAfterMove	E3102	useAfterMove	goes-on	A name is read after its value was moved out of it.
+ErrDivisionByZero	E3103	semanticDivisionByZero	halts	A division or 'mod' has a constant zero divisor.
+ErrTargetUnsupported	E3104	targetUnsupportedConstruct	goes-on	A module outside the library names a type of the library that the target's system does not have yet: TcpClient, TcpListener or __ManagedSocket on x64-windows.
+ErrZeroOutsideElement	E3106	semanticArrayResizeManagedElement	halts	An array is created with zeroed elements of a type that has no zero value.
+ErrDuplicateTestName	E3107	semanticDuplicateTestName	halts	Two tests of a module have names that compile to one symbol.
+ErrThrowsNotAnErrorEnum	E3113	throwsTypeNotAnErrorEnum	goes-on	A 'throws' clause names something other than an enum or a union.
+ErrAmbiguousBound	E3114	semanticAmbiguousWitnessDispatch	halts	A method call on a type parameter names a method that more than one of its bounds declares.
+ErrStaticRequirementNotDispatchable	E3116	semanticStaticRequirementNotDispatchable	halts	A static requirement of an interface is called through a type parameter, which has no receiver to dispatch on.
+ErrUnclaimedAssociatedType	E3120	associatedTypeReturnNotMachineWord	halts	A call through a value of a bare interface runs a requirement whose signature names an associated type that the value does not say the type of.
+ErrIfTryDiscardsResult	E3124	ifTryDiscardsResult	halts	An 'if try' with no binding tests a call that returns a value, which it discards.
+ErrHeldBindingNotConforming	E3126	heldAssociatedTypeBindingNotConforming	halts	A value is widened to an interface instance that holds an associated type at an interface which the type its conformance binds there does not implement.
+ErrMatchArmPayloadBindingConflict	E3129	matchArmPayloadBindingConflict	halts	An arm that binds a payload covers more than one case, so on another case's path the arm would read a value no pattern bound.
+ErrCastTargetIsAContainer	E3131	castTargetIsAContainer	halts	A cast to an instance of a generic that the value's type does not retag to: the elements have a layout of their own.
+ErrBoundBindingDisagrees	E3133	semanticWhereConstraintBindingDisagreement	goes-on	A type argument implements its bound's interface, but binds an associated type to another type than the bound names.
+ErrSpawnTarget	E3134	semanticServiceNotASpawnTarget	halts	A spawn names no static factory of a type that returns the type, or of a type that is not a service.
+ErrNotAMessage	E3136	semanticServiceNotAMessage	halts	A call through a service handle names no export instance method of the service's type.
+ErrReplyNotCarriable	E3140	semanticServiceReplyNotCarriable	halts	A message replies with what cannot cross back to the sender.
+ErrPromiseBorrowed	E3141	semanticPromiseCannotBeBorrowed	halts	A promise is lent where it would have to be taken: an async call or an await that only borrows it.
+ErrPromiseConsumed	E3142	semanticPromiseAlreadyConsumed	halts	A promise is used after an await consumed it.
+ErrIllegalBitWidth	E3148	semanticIllegalBitWidth	halts	A bits(n) typealias has a width the language does not have.
+ErrRawIntrinsicOutsideRuntime	E3152	rawIntrinsicOutsideRuntimeTier	goes-on	A source file outside the runtime calls a __Raw intrinsic.
+ErrBareGenericSubjectUnbound	E3162	bareGenericSubjectUnbound	halts	A static function is called through the bare name of its generic type, and neither its arguments nor where its result goes fix the type's parameters.
+ErrExposesHiddenType	E3167	semanticSignatureTypeLessVisibleThanDeclaration	goes-on	A declaration's signature names a type less visible than the declaration.
+ErrValueNotShareable	E3171	registryValueNotShareable	goes-on	A value that more than one thread reaches, a frozen value or a cown's, holds what cannot cross between threads.
+ErrHandleImplementerDisagrees	E3177	interfaceHandleImplementersDisagree	halts	A service's handle becomes an interface handle while one of its messages takes, gives or fails with other than what the interface's requirement declares.
+ErrAliasRangeDoesNotFit	E3178	aliasImplementsRangeDoesNotFit	halts	A typealias implements one whose range does not hold its own, or that is over another primitive or signedness.
+ErrCannotInfer	E3179	genericTypeParameterNotInferable	halts	A type parameter of a generic function is fixed by no argument.
+ErrBadModuleName	E3182	namespaceDirectoryNotNameable	halts	A directory of the program cannot be spelled as a module name.
+ErrGenericGrowsWithoutBound	E3184	genericTypeGrowsWithoutBound	halts	A field of a generic type holds that type again over a type built from its own parameters, so its instances never end.
+ErrRawSurfaceOutsideLibrary	E3185	rawSurfaceOutsideLibraryTier	goes-on	A source file outside the library tiers names a part of the raw surface or of the library tiers' machinery: a __Builtins call, a .managed read, a __ManagedMemory type or a method of one, a cown or a when.
+ErrExclusivity	E3186	argumentOverlapsWrittenParameter	goes-on	An argument handed to a written parameter overlaps another operand of the call.
+ErrComparisonMethodWrites	E3187	comparisonMethodWritesItsParameter	goes-on	A method that the comparison operators call (equals, compare) writes its operand or its receiver, which the operators pass by value.
+ErrReplyDropped	E3190	semanticServiceReplyDropped	halts	A message that replies is sent as a statement, so its reply is neither awaited, kept nor dropped on purpose.
+ErrInstanceMethodWithoutReceiver	E3193	semanticInstanceMethodCalledWithoutReceiver	halts	An instance method is called by its type's name or, in a static method, by its bare name, with no value to call it on.
+ErrFixedArrayCreateForm	E3194	fixedArrayCreateLengthForm	goes-on	A fixed array's create takes a length its type does not need, or lacks one it does.
+ErrFrozenChange	E3197	semanticWriteThroughReadOnly	goes-on	A write or a consuming call goes through the contents of a frozen value.
+ErrCapabilityConversion	E3210	semanticCapabilityConversionRefused	goes-on	A function value writes what it captured, which its function type does not allow.
+ErrTiedPromise	E3212	semanticTiedPromiseRefused	goes-on	The promise of an async call that was lent the caller's data is used for more than an await in its scope, or an exit leaves it unawaited.
+ErrPromiseDropped	E3213	semanticPromiseDropped	goes-on	A promise is dropped without being awaited.
+ErrServiceStatePromise	E3216	semanticServiceStateHoldsAPromise	halts	The state of a service holds a promise.
+ErrNotSendable	E3217	semanticMessageNeedsACapability	halts	A message, a reply or a factory takes or gives what cannot cross into a service.
+ErrUnsignedNegation	E3218	semanticUnsignedNegation	halts	An unsigned value is negated.
+ErrModuleLetCallsFunction	E3220	semanticModuleLetCallsAFunction	halts	The initializer of a constant calls a function.
+ErrHolderMayWait	E3221	semanticHolderMayWait	halts	A message or a factory may wait on another party while it holds its service.
+ErrReplyDeferralRefused	E3222	semanticReplyDeferralRefused	goes-on	`reply.later()` is written where a message cannot defer its reply, a deferring message returns a value, throws or is called directly, or a Reply would leave the service code that holds it: through a function's result, an async call, a closure or an interface value.
+ErrEntryTakesParameters	E3225	entryFunctionTakesParameters	goes-on	'main' declares parameters.
+ErrMoveOutOfBorrow	E3900	-	halts	A borrowed value is moved somewhere that would own it.
+ErrMoveOutOfField	E3901	-	halts	A part of a value is moved out of a value that stays in use.
+ErrUseBeforeInit	E3902	-	halts	A name is read before it has a value.
+ErrSetNotInitialized	E3903	-	halts	A 'sets' parameter is unnamed or is not given a value on every path.
+ErrSetArgument	E3904	-	halts	An argument for a 'sets' parameter already has a value.
+ErrInterfaceAsType	E3905	-	halts	An interface that cannot be the type of a value, since a requirement names Self or is static, names one.
+ErrInstantiationTooDeep	E3906	-	halts	A generic function instantiates itself with a type argument that grows without end.
+ErrGenericDeclaration	E3907	-	halts	A type parameter, bound or 'implements' clause is declared where it is not allowed.
+ErrBehaviourBorrow	E3909	-	halts	A behaviour keeps a borrowed value, which it outlives.
+ErrFreezeScalar	E3910	-	halts	'freeze' is applied to a plain value that is copied freely.
+ErrShareTarget	E3911	-	halts	'share' or 'thaw' is given a value of the wrong kind: not a frozen value, or not a cown reference.
+ErrWhenCowns	E3912	-	halts	A 'when' names something that is not a cown, or names and binds a different number of them.
+ErrWhenSameCown	E3913	-	halts	A 'when' names one cown twice.
+ErrCownCycle	E3914	-	halts	A cown can reach itself, so a cycle of references would exist.
+ErrCownAccess	E3915	-	halts	The value of a cown is used outside a behaviour that holds the cown.
+ErrUnknownTypeParam	E3916	-	halts	A constraint names a type parameter its declaration does not have.
+ErrAliasTarget	E3917	-	halts	A typealias names something other than an integer range or a generic instance.
+ErrNotCopyable	E3918	-	halts	A value of a type that is not Copyable is copied.
+ErrNotDroppable	E3919	-	halts	A value of a type that is not Droppable is dropped without a destructor.
+ErrDestructorMisuse	E3920	-	halts	A destructor is declared on a type that has nothing to end, or is passed 'self' where only another destructor may take it.
+ErrCapabilityMisuse	E3921	-	halts	An argument naming a type's capability is wrong for the type it is given.
+ErrTakeApartDestructible	E3922	-	halts	A value of a type with destructors is taken apart outside them.
+ErrThrows	E3924	-	halts	A function that takes a 'sets' parameter declares 'throws'.
+ErrClosureBorrow	E3925	-	halts	A function value that holds a borrow escapes it: it is stored, returned, consumed, copied or captured by something that may outlive the borrow.
+ErrBorrowedReturn	E3926	-	halts	A function that returns a borrowed place returns something that is not a place rooted in one of its 'let' or 'mutates' parameters or 'self'.
+ErrBorrowEscapes	E3927	-	halts	A value that holds a borrow, a buffer's cursor or a value of a type that holds one, escapes what it borrows: it is returned past it, stored where it may outlive it, captured, boxed, or given to a type parameter that stands only for types that hold none.
+ErrLibraryRootFile	E3928	-	halts	A source file lies in the standard library's root directory, which holds modules only.
+ErrRawValueNotLiteral	E3940	-	halts	A raw value is a string with an interpolated value, which a case cannot hold.
+ErrAmbiguousConformance	E3941	-	halts	Two declarations that a module sees say one type implements one interface.
+ErrAmbiguousExtension	E3942	-	halts	A call names a method, or a type names a typealias, that two extensions the module sees add to the type.
+ErrLentToCoroutine	E3943	-	halts	A place that an async call lent its coroutine to read is changed or moved before the promise is awaited (README, "Where it differs from Maxon").
+ErrNeedlessTry	E3944	-	halts	A 'try', a 'try' block or an 'if try' covers nothing that can fail: an operation the range analysis proves cannot, an access it proves inside its collection, or a call of a function that does not throw (README, "Where it differs from Maxon").
+ErrLoopInvariant	E3945	-	halts	A while loop's invariant, after 'requires', is not a conjunction of comparisons of integer places, counts and constants, or the range analysis cannot prove it where the loop is entered, at the end of its body or at a 'continue' (README, "Where it differs from Maxon").
+ErrPolicyMisplaced	E3946	-	halts	An '@policy' annotation stands before a function that is no export instance method of a service, the only function a send runs.
+ErrPolicyNotAPolicy	E3947	-	halts	The type an '@policy' annotation names does not implement OverloadPolicy.
+ErrPolicyWithReply	E3948	-	halts	A message that has a reply names a policy that throws messages away unanswered or replaces them: Latest, DropNewest or another CoalescingPolicy.
+ErrPolicyStateNotHeld	E3949	-	halts	An '@policy' annotation names a SheddingPolicy type that has fields: the state its shed changes is a field of the service, named by '@policy(self.field)'.
+ErrPolicyReadsOtherMessages	E3950	-	halts	The policy an '@policy' annotation names reads the message union of another type than the one whose message it names: a policy is lent the messages of its own service.
+ErrPolicyCoalescesAndSheds	E3951	-	halts	The policy an '@policy' annotation names is both a CoalescingPolicy and a SheddingPolicy: a message of a coalescing kind waits in its kind's pending word, which a later send replaces, so a view cannot lend it to shed.
+ErrStopNowUndeclared	E3952	-	halts	A stopNow() stops a service whose type does not implement StopsNow, whose senders' awaits are not told they may fail with serviceStopped.
+ErrSelfHandleOffMessage	E3953	-	halts	'self.handle', a handler's handle to its own service, is written outside a message of a type: off a message no service runs.
+ErrPostedMessageOfOtherType	E3954	-	halts	The message h.post(m) makes for a service is not a value of that service's own message union, or names a service with none.
+ErrPostedKindReplies	E3955	-	halts	The kind of a message the runtime posts returns or throws, and nobody awaits a posted message.
+ErrServiceStateNotEnded	E3956	-	halts	The state of a service holds a value that cannot be dropped, and its type does not implement Ends, whose finish would end it when the service stops.
+ErrPolicyFedFromOutside	E3957	-	halts	A message kind that the handler of a kind the runtime posts sends, by its body or a function it calls, names no overload policy: a source that cannot be slowed feeds it.
+ErrParallelSource	E3960	-	goes-on	A parallel for walks what it cannot split among processors: anything but a range of integers, an Array, or an Array's enumerated() (README, "Where it differs from Maxon").
+ErrParallelJump	E3961	-	goes-on	A break, continue or return in a parallel for's body leaves the loop or a loop around it, which has no meaning when its iterations run at once on several processors.
+ErrParallelWrite	E3962	-	halts	A parallel for's body changes or moves what it did not declare, or names the array whose elements it lends to its iterations: an iteration writes only its own element and what it declares.
+ErrParallelCapture	E3963	-	halts	A parallel for's body reads a variable whose value cannot be read from several threads at once: a promise, or a value that holds one.
+ErrAmbiguousQualifier	E3964	-	halts	A type written after a module's name, `url.URL.parse(s)`, is also a member of the type of a local or a parameter of the module's name, so the name could mean either.
+ErrVectorOutsideLocal	E3965	-	halts	The runtime's 128-bit vector is a parameter, a result, a field, a union's payload, an element or a type argument, which no convention passes and no layout holds: a vector lives only in a local.
+ErrLinearParamLent	E3966	-	halts	A parameter of a message or a factory takes a value that cannot be dropped as a let, which lends it, where a message's values move into the service and a lent one could not be ended by it: it is declared consumes.
+ErrLinearKindPolicy	E3967	-	halts	A message kind with a parameter that cannot be dropped names an overload policy that drops a message: only Keep, or none, hands the value to its handler.
+ErrLinearPosted	E3968	-	halts	The kind of a message the runtime posts takes a value that cannot be dropped: a posted message that is cancelled, or fires after its service has ended, is dropped unhandled.
+ErrLinearStopsNow	E3969	-	halts	A service that implements StopsNow has a message kind with a parameter that cannot be dropped: stopNow drops the queued messages unhandled, and with them the value.
+ErrInvalidFieldAccess	E4006	invalidFieldAccess	halts	A member is used that its type does not have: allCases on a union, or a method of a conditional extension on a value whose type arguments do not meet its 'where'.
+ErrTypeCycle	E4014	irTypeCycle	halts	A type contains itself.
+ErrRegisterPressure	E5001	registerPressure	halts	A loop holds more values at once than the target has registers of their class, so a load or store would land in the loop.
+ErrVectorAcrossCall	E5900	-	halts	A vector of the runtime's source is held across a call, which keeps no vector: the switch of a green thread keeps half of each vector register on arm64.
+ErrUnsupported	E9000	-	halts	A construct the compiler does not support yet.

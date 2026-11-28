@@ -1430,16 +1430,16 @@ function x509Attribute(member ByteArray) returns X509Attribute throws X509Error
 	if x509Tag(member) != x509TagSequence 'notSequence'
 		throw X509Error.invalidEncoding
 	end 'notSequence'
-	var x509Reader2 = X509Reader.over(member)
-	let parts = try x509Reader2.sequenceElements()
+	var x509Reader = X509Reader.over(member)
+	let parts = try x509Reader.sequenceElements()
 	let attributeType = try parts.get(0) otherwise throw X509Error.invalidEncoding
 	if parts.count() != x509AttributeParts or x509Tag(attributeType) != x509TagObjectIdentifier 'shape'
 		throw X509Error.invalidEncoding
 	end 'shape'
-	var x509Reader3 = X509Reader.over(attributeType)
-	let oid = try x509Reader3.readObjectIdentifier()
-	var x509Reader = X509Reader.over(parts.get(1))
-	let value = try x509Reader.readString()
+	var x509Reader2 = X509Reader.over(attributeType)
+	let oid = try x509Reader2.readObjectIdentifier()
+	var x509Reader3 = X509Reader.over(parts.get(1))
+	let value = try x509Reader3.readString()
 	return X509Attribute.create(oid, value: value)
 end 'x509Attribute'
 
@@ -1798,16 +1798,16 @@ function x509AppendSubtree(subtree ByteArray, mutates constraints X509NameConstr
 	if x509Tag(subtree) != x509TagSequence 'notSequence'
 		throw X509Error.invalidEncoding
 	end 'notSequence'
-	var x509Reader3 = X509Reader.over(subtree)
-	let parts = try x509Reader3.sequenceElements()
+	var x509Reader = X509Reader.over(subtree)
+	let parts = try x509Reader.sequenceElements()
 	let base = try parts.get(0) otherwise throw X509Error.invalidEncoding
 	if parts.count() != 1 'bounds'
 		throw X509Error.invalidEncoding
 	end 'bounds'
 	let number = try x509GeneralName(base)
 	if number == x509DnsNameTag 'dnsName'
-		var x509Reader = X509Reader.over(base)
-		let name = try x509Ascii(try x509Reader.readImplicit(number))
+		var x509Reader2 = X509Reader.over(base)
+		let name = try x509Ascii(try x509Reader2.readImplicit(number))
 		if not x509IsSubtreeName(name) 'syntax'
 			throw X509Error.invalidEncoding
 		end 'syntax'
@@ -1815,8 +1815,8 @@ function x509AppendSubtree(subtree ByteArray, mutates constraints X509NameConstr
 		return true
 	end 'dnsName'
 	if number == x509IpAddressTag 'ipAddress'
-		var x509Reader2 = X509Reader.over(base)
-		let range = try x509Reader2.readImplicit(number)
+		var x509Reader3 = X509Reader.over(base)
+		let range = try x509Reader3.readImplicit(number)
 		if (range.count() != x509Ipv4RangeBytes and range.count() != x509Ipv6RangeBytes) or not x509IsMask(range) 'range'
 			throw X509Error.invalidEncoding
 		end 'range'

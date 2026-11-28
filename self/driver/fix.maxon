@@ -416,6 +416,7 @@ function fixOptions(prog FixProgram, target ast.Target) returns Options
 	var options = Options.new()
 	options.target = target.clone()
 	options.stagesInLibrary = prog.inLibrary
+	options.reportsAll = true
 	return options
 end 'fixOptions'
 

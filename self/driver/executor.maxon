@@ -280,17 +280,17 @@ function runModule(ctx frozen with Context, mutates station Station, task Count)
 	var nanos = 0 as Count
 	var started = 0 as Count
 	var state = TaskState.skipped
-	if outcome.mustSkip(stage) 'skip'
+	if outcome.mustSkip(stage, module: m, runsPast: not ctx.compile.options.reportsAll) 'skip'
 		outcome.skipped = true
 	end 'skip' else 'run'
 		started = clockIf(ctx.compile.options.timesTasks())
 		let slot = ctx.compile.slotOf(m)
-		outcome.known[slot] = moduleTask(ctx.compile, work: station.work, stage: stage, m: m, known: outcome.known, memory: ctx.memory, timing: timing, errs: found)
+		outcome.known[slot] = moduleTask(ctx.compile, work: station.work, stage: stage, m: m, known: outcome.known, failedBefore: outcome.failed, memory: ctx.memory, timing: timing, errs: found)
 		nanos = elapsedIf(ctx.compile.options.timesTasks(), started: started)
 		state = TaskState.done
 		if found.count() > 0 'failed'
 			state = TaskState.failed
-			outcome.noteFailure(true, phase: phaseOf(stage))
+			outcome.noteFailure(phaseOf(stage), module: m, across: false)
 		end 'failed'
 	end 'run'
 	reportTask(ctx, task: task, state: state, found: found, started: started, nanos: nanos, timing: timing)
@@ -351,7 +351,7 @@ function runProject(ctx frozen with Context, mutates station ProjectStation, tas
 	var starts as Array with CheckStart
 	starts = Array.create(0)
 	var started = 0 as Count
-	if outcome.mustSkip(stage) 'skip'
+	if outcome.mustSkip(stage, module: 0, runsPast: not ctx.compile.options.reportsAll) 'skip'
 		outcome.skipped = true
 	end 'skip' else 'run'
 		started = clockIf(ctx.compile.options.timesTasks())
@@ -364,7 +364,7 @@ function runProject(ctx frozen with Context, mutates station ProjectStation, tas
 		state = TaskState.done
 		if found.count() > 0 'failed'
 			state = TaskState.failed
-			outcome.noteFailure(true, phase: phaseOf(stage))
+			outcome.noteFailure(phaseOf(stage), module: 0, across: true)
 		end 'failed'
 	end 'run'
 	station.record(task, state: state, found: found, stage: stage, module: 0, started: started, nanos: nanos, timing: timing)
@@ -466,7 +466,7 @@ function finishCompile(ctx frozen with Context, mutates station ProjectStation, 
 	end 'products' else if station.homes != ctx.compile.modules 'some'
 		panic("driver: the compile ends with {station.homes} of the modules' homes")
 	end 'some'
-	keepEarliestErrors(ctx.graph, states: station.states, errors: station.errors, earlier: station.earlier, errs: station.errs)
+	keepEarliestErrors(station.p.modules, graph: ctx.graph, states: station.states, errors: station.errors, earlier: station.earlier, errs: station.errs)
 	if station.timings.enabled 'report'
 		reportTimings(station.timings, p: station.p, goal: ctx.compile.goal, first: ctx.compile.first)
 	end 'report'

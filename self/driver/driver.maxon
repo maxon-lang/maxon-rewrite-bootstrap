@@ -124,9 +124,12 @@ type Options
 	// the runtime, instead of adding the library's modules to the program; the options that SharedRuntime.prepare is given
 	// ask it to compile the library, with its IR as lowered where keepsLowered.
 	var sharesLibrary as bool
+	// reportsAll makes the check report, as `fix` needs, every error of the earliest stage that has one: past the errors that
+	// halt a body (diag.codeHalts), and with no stage run past it, whose errors would come before the one to fix first.
+	var reportsAll as bool
 
 	static function new() returns Options
-		return Options{emitIr: false, keepsIrText: false, verifyIr: false, emitMap: false, countAllocations: false, debugInfo: false, keepsLowered: false, timings: false, trace: "", reversesModules: false, verifiesReads: false, runsTests: false, testsUnder: "", includesManual: false, compilesTestsOnly: false, checksTests: false, cacheDir: "", compiler: table.Digest.none(), verifiesCache: false, speculates: false, target: hostTarget(), stagesInLibrary: false, sharesLibrary: false}
+		return Options{emitIr: false, keepsIrText: false, verifyIr: false, emitMap: false, countAllocations: false, debugInfo: false, keepsLowered: false, timings: false, trace: "", reversesModules: false, verifiesReads: false, runsTests: false, testsUnder: "", includesManual: false, compilesTestsOnly: false, checksTests: false, cacheDir: "", compiler: table.Digest.none(), verifiesCache: false, speculates: false, target: hostTarget(), stagesInLibrary: false, sharesLibrary: false, reportsAll: false}
 	end 'new'
 
 	// timesTasks is whether a compile reads the clock around each task, for --timings or --trace.

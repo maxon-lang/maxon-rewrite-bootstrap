@@ -235,6 +235,12 @@ function qualifyFix(mods ModuleList, e diag.CompileError) returns diag.Fix
 	return diag.Fix.make(fixKindQualify, edits: edits)
 end 'qualifyFix'
 
+// namedElsewhere is whether the bare name that the error e did not find is declared by another module, which names it with
+// its module.
+export function namedElsewhere(mods ModuleList, e diag.CompileError) returns bool
+	return qualifyHint(mods, e: e) != ""
+end 'namedElsewhere'
+
 // qualifyHint is how to name the declarations of the bare name that an error did not find that other modules declare, or
 // "" if none does: another module's declarations are always qualified.
 function qualifyHint(mods ModuleList, e diag.CompileError) returns String

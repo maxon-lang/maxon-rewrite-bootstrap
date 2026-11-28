@@ -546,6 +546,10 @@ function requireLinearsConsumedOf(mutates c Checker, p ast.Project, mutates ms a
 	end 'other'
 	let what = "the factory '{entry.name}'" if factory else "the message '{entry.name}'"
 	let moves = "a factory's arguments" if factory else "a message's arguments"
+	if decl.params.count() > entry.params.count() 'refused'
+		refusedBefore(c, what: "check: the declaration of '{entry.name}' has a parameter its entry lacks")
+		return
+	end 'refused'
 	for (i, written) in decl.params.enumerated() 'params'
 		let spec = try entry.params.get(i) otherwise panic("check: the declaration of '{entry.name}' has a parameter its entry lacks")
 		if spec.conv != ast.Convention.convLet or not holdsDestructor(c, p: p, ms: ms, t: spec.ty) 'fine'
@@ -701,9 +705,25 @@ function requireCrossingParams(mutates c Checker, p ast.Project, mutates ms ast.
 	end 'params'
 end 'requireCrossingParams'
 
+// crossingRefused is whether a parameter of fn cannot cross into a service, which requireCrossingParams refuses where the
+// service is spawned: what fn does with it follows from that error.
+function crossingRefused(p ast.Project, mutates ms ast.ModuleState, fn ast.FuncID) returns bool
+	for i in 0 upto ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).params.count() 'params'
+		let param = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).params[i].clone()
+		if (param.conv != ast.Convention.convLet and param.conv != ast.Convention.convConsumes) or unsendable(p, ms: ms, t: param.ty) != "" 'refused'
+			return true
+		end 'refused'
+	end 'params'
+	return false
+end 'crossingRefused'
+
 // unsendable is why a value of type t cannot cross into or out of a service, or "" when it can: the rule of what crosses
 // between threads, ast.unsendableToService.
 export function unsendable(p ast.Project, mutates ms ast.ModuleState, t ast.TypeID) returns String
+	if t == ast.noType 'untyped'
+		// The type's declaration failed, and was refused there.
+		return ""
+	end 'untyped'
 	return ast.unsendableToService(ms.types, reads: p.types, t: t)
 end 'unsendable'
 
@@ -749,7 +769,7 @@ end 'holdsPromise'
 // module may wait for is what its module published; a call through a function value or an interface, whose target the check
 // cannot see, is taken to wait on another party. A service is refused at the message in its own module, whether or not any
 // module spawns it.
-function verifyHolders(mutates c Checker, p ast.Project, ms ast.ModuleState, mutates errs diag.ErrorList)
+function verifyHolders(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, mutates errs diag.ErrorList)
 	for i in 0 upto c.services.count() 'declared'
 		let state = c.services[i]
 		verifyHoldersOf(c, p: p, ms: ms, state: state, errs: errs)
@@ -757,7 +777,7 @@ function verifyHolders(mutates c Checker, p ast.Project, ms ast.ModuleState, mut
 end 'verifyHolders'
 
 // verifyHoldersOf is E3221 for the messages and the factories of the service state, each at its own declaration.
-function verifyHoldersOf(mutates c Checker, p ast.Project, ms ast.ModuleState, state ast.TypeID, mutates errs diag.ErrorList)
+function verifyHoldersOf(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, state ast.TypeID, mutates errs diag.ErrorList)
 	let orig = ast.originOf(ms.types, reads: p.types, t: state)
 	for j in 0 upto ast.typeEntry(ms.types, reads: p.types, t: orig).methods.count() 'methods'
 		let method = ast.typeEntry(ms.types, reads: p.types, t: orig).methods[j].func
@@ -767,7 +787,7 @@ function verifyHoldersOf(mutates c Checker, p ast.Project, ms ast.ModuleState, s
 			continue 'methods'
 		end 'other'
 		var visited = BoolIntMap.new()
-		if not mayWaitOnParty(c, p: p, ms: ms, f: method, visited: visited) 'never'
+		if not mayWaitOnParty(c, p: p, ms: ms, f: method, visited: visited) or (refusedEarlier(c, errs: errs) and crossingRefused(p, ms: ms, fn: method)) 'never'
 			continue 'methods'
 		end 'never'
 		let kind = "factory" if factory and not isMessage(p, ms: ms, method: method) else "message"

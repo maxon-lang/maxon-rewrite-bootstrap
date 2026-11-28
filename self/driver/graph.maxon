@@ -288,6 +288,14 @@ function phaseOf(stage Stage) returns Count
 	return stage.ordinal
 end 'phaseOf'
 
+// checksPastFailure is whether a stage of the check of a module runs although a stage of the check before it, of the module
+// or of one it names, failed in failedPhase, as maxon goes on checking past an error: an error that leaves the checker no
+// sound state ends the check of its function or declaration (diag.codeHalts), and a use of what an error refused ends the
+// check of the body that makes it, silently, so nothing is reported only because of an error already reported.
+function checksPastFailure(stage Stage, failedPhase Count) returns bool
+	return failedPhase >= phaseOf(Stage.aliases) and stage.ordinal >= Stage.aliases.ordinal and stage.ordinal <= Stage.verify.ordinal
+end 'checksPastFailure'
+
 // reportsFirstModule is whether only the first module, in module order, that failed a stage has its errors reported: an
 // instance whose type arguments nest without end fails every module that reaches it.
 function reportsFirstModule(stage Stage) returns bool
@@ -507,7 +515,7 @@ function runStages(mutates p ast.Project, from Stage, memory project.SourceFiles
 	if run.timings.enabled 'report'
 		reportTimings(run.timings, p: p, goal: goal, first: first)
 	end 'report'
-	keepEarliestErrors(run.graph, states: run.states, errors: run.errors, earlier: run.earlierErrors, errs: errs)
+	keepEarliestErrors(p.modules, graph: run.graph, states: run.states, errors: run.errors, earlier: run.earlierErrors, errs: errs)
 	endUnchecked(run, p: p)
 	endCheck(run)
 	return run
@@ -567,7 +575,7 @@ function execute(mutates run Run, mutates p ast.Project, memory project.SourceFi
 		let stage = run.graph.tasks[t].stage
 		var taskErrors = diag.ErrorList.create(0)
 		var state = TaskState.skipped
-		if outcome.mustSkip(stage) 'skip'
+		if outcome.mustSkip(stage, module: run.graph.tasks[t].module, runsPast: not run.compile.options.reportsAll) 'skip'
 			outcome.skipped = true
 		end 'skip' else 'run'
 			var timing = TaskTiming.of(run.timings.enabled)
@@ -579,7 +587,7 @@ function execute(mutates run Run, mutates p ast.Project, memory project.SourceFi
 			state = TaskState.done
 			if taskErrors.count() > 0 'failed'
 				state = TaskState.failed
-				outcome.noteFailure(true, phase: phaseOf(stage))
+				outcome.noteFailure(phaseOf(stage), module: run.graph.tasks[t].module, across: not isModuleStage(stage))
 			end 'failed'
 		end 'run'
 		run.states.push(state)
@@ -612,7 +620,7 @@ function runTask(mutates run Run, mutates p ast.Project, task Count, mutates out
 	let m = run.graph.tasks[task].module
 	if isModuleStage(stage) 'ofModule'
 		let slot = run.compile.slotOf(m)
-		outcome.known[slot] = moduleTask(run.compile, work: run.work[slot], stage: stage, m: m, known: outcome.known, memory: memory, timing: timing, errs: errs)
+		outcome.known[slot] = moduleTask(run.compile, work: run.work[slot], stage: stage, m: m, known: outcome.known, failedBefore: outcome.failed, memory: memory, timing: timing, errs: errs)
 		return
 	end 'ofModule'
 	match stage 's'

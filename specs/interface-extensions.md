@@ -529,6 +529,7 @@ error E3011: <fragment>:14:14: Unknown type 'Element'
 ```
 
 <!-- test: error.an-unconformed-extension-leak-is-not-a-compiler-panic -->
+<!-- skip: language difference: a literal of a generic type inside its own declaration is written Self(...) (README, Generics: a literal of it is Self(...)), so the method that writes Box(...) is refused too -->
 <!-- positions: moved -->
 The deeper half of the case above: `f` returns a GENERIC INSTANCE, which is what routes its call through
 `SemanticCheck.checkTypeParameterArgs` — the pass that asks `opaqueTypeParamPosition` for an opaque

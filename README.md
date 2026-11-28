@@ -1088,7 +1088,19 @@ runs the stages that can report an error.
 
 **Errors.** Each task's errors are kept with its stage, and the compile reports those of the earliest stage that has any, from
 every module; a task one of whose inputs failed in an earlier stage, directly or through the tasks it waited on, or was
-skipped, is not started (`Outcome.mustSkip`), since its errors would not be reported. Which tasks run is decided by their
+skipped, is not started (`Outcome.mustSkip`), since its errors would not be reported. The one exception is the check: a
+stage of the check of a module (aliases to verify) runs past a failure of an earlier stage of the check of that same module,
+and its errors are reported beside the earliest (a module that another module's failure stopped still stops). Within a
+body the check goes on past an error, statement by statement, until an error halts the body: a code whose column `halts`
+in `self/diag/codes.tsv` says so (`diag.codeHalts`, the default for a code not judged otherwise) leaves the check no sound
+state to go on from, as maxon abandons a body at a refusal it throws, and ends the check of the function body it is in
+(or, in a signature, of the declaration); a code that goes on refuses nothing the rest of the body reads, as maxon goes on
+past what it records. The use of what an earlier error refused (a call of a function whose signature was refused, a
+member of a type whose members were, a type whose declaration was) is a consequence of that error (`diag.pushConsequence`):
+never shown, and it halts the body. The verify checks only bodies the check found no error in, so what a body with an error
+left for it is dropped. A clean body pays one compare of the error count per statement. A compile for `fix`
+(`Options.reportsAll`) halts nothing and runs no stage past a failure, so the first error it reports is the one to fix
+first. Lower and emit still run only on a program with no error. Which tasks run is decided by their
 inputs alone, never by what else has run, so it is the same for every executor and number of workers. Within a stage every
 module is visited, so one run reports the errors of all modules. Of the lower, only the first module in module
 order that failed is reported, since an instance whose type arguments nest without end fails every module that reaches it. An error raised at a node is a `diag.Site` (module handle, offset); when the compile ends

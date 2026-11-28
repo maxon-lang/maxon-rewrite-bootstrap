@@ -371,7 +371,7 @@ function checkNameExpr(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		c.typing.names.insert(e as Count, value: ast.NameInfo.localName(local))
 		let declared = c.typing.locals[local as Count].ty
 		if declared == ast.noType 'refused'
-			diag.pushConsequence(errs, code: diag.errExpressionError, message: "'{name}' was declared with a type that was refused", module: c.modID, offset: off)
+			diag.pushQuietConsequence(errs, code: diag.errExpressionError, message: "'{name}' was declared with a type that was refused", module: c.modID, offset: off)
 		end 'refused'
 		return declared
 	end 'local'
@@ -406,9 +406,22 @@ function selfFieldType(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	return ast.fieldType(ms.types, reads: p.types, owner: rt, index: index)
 end 'selfFieldType'
 
+// declaresNoType is whether the type declaration ref names was refused, so that it gives no type.
+function declaresNoType(p ast.Project, ms ast.ModuleState, ref ast.DeclRef) returns bool
+	match ast.declType(p, ms: ms, ref: ref) 'dt'
+		some(t) then return t == ast.noType
+		none then return true
+	end 'dt'
+end 'declaresNoType'
+
 function checkDeclaredName(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, consumes ref ast.DeclRef, name String, mutates errs diag.ErrorList) returns ast.TypeID
 	let off = offsetOf(c, p: p, ms: ms, node: e)
 	if ast.declIsType(p, ref: ref) 'type'
+		if declaresNoType(p, ms: ms, ref: ref) 'refused'
+			// The type's declaration was refused, which its own error reported, and the name was meant as the type.
+			diag.pushConsequence(errs, code: diag.errExpressionError, message: "'{name}' is a type, not a value", module: c.modID, offset: off)
+			return ast.noType
+		end 'refused'
 		checkFail(c.modID, off: off, code: diag.errExpressionError, msg: "'{name}' is a type, not a value", errs: errs)
 		return ast.noType
 	end 'type'
@@ -417,7 +430,8 @@ function checkDeclaredName(mutates c Checker, p ast.Project, mutates ms ast.Modu
 		none then break
 	end 'const'
 	if ast.declIsConst(p, ref: ref) 'unvalued'
-		checkFail(c.modID, off: off, code: diag.errExpressionError, msg: "constant '{name}' has no value", errs: errs)
+		// The constant's declaration was refused, which its own error reported.
+		diag.pushConsequence(errs, code: diag.errExpressionError, message: "constant '{name}' has no value", module: c.modID, offset: off)
 		return ast.noType
 	end 'unvalued'
 	return functionValue(c, p: p, ms: ms, e: e, ref: ref, name: name, errs: errs)
