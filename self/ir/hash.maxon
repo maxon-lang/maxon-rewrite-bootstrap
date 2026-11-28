@@ -68,11 +68,12 @@ function lowerAppendLittleEndian(mutates l Lowerer, p ast.Project, ms ast.Module
 end 'lowerAppendLittleEndian'
 
 // readOrderedWord reads the width bytes at an index of an array as a word, which fails with indexOutOfBounds when they are
-// not all inside it. A little-endian word of a constant width of 1, 2, 4 or 8 bytes is read whole where its bytes are inside
-// the array, which every target reads little-endian and unaligned, and the entry reads every other and fails.
+// not all inside it. A word of a constant width of 1, 2, 4 or 8 bytes is read whole where its bytes are inside the array,
+// which every target reads little-endian and unaligned, a big-endian one with its bytes then reversed (orderedBytes), and
+// the entry reads every other and fails.
 function readOrderedWord(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, args RegList, bigEndian bool) returns Reg
 	let bytes = constantWordBytes(p, ms: ms, module: l.module, e: c.ordered[2])
-	if bigEndian or bytes == 0 'entry'
+	if bytes == 0 'entry'
 		return readOrderedWordByEntry(l, p: p, ms: ms, c: c, args: args, bigEndian: bigEndian)
 	end 'entry'
 	let src = args[0]
@@ -93,7 +94,8 @@ function readOrderedWord(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c
 	l.cur = whole
 	let word = newReg(l, kind: IrKind.kindScalar)
 	emit(l, i: newLoadWord(word, src: src, index: index, width: rawWidthOfBytes(bytes)))
-	emit(l, i: newStoreSlot(result, src: word, borrow: false))
+	let ordered = orderedBytes(l, word: word, bytes: bytes, bigEndian: bigEndian)
+	emit(l, i: newStoreSlot(result, src: ordered, borrow: false))
 	goTo(l, target: join)
 	l.cur = byEntry
 	let read = readOrderedWordByEntry(l, p: p, ms: ms, c: c, args: args, bigEndian: bigEndian)
@@ -101,6 +103,21 @@ function readOrderedWord(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c
 	goTo(l, target: join)
 	return fetch(l, slot: result)
 end 'readOrderedWord'
+
+// orderedBytes is word, the bytes low bytes of a little-endian read, in the order the read names: as it is, or reversed
+// where bigEndian, by the swap of all eight and the shift of the bytes read down to the bottom.
+function orderedBytes(mutates l Lowerer, word Reg, bytes Count, bigEndian bool) returns Reg
+	if not bigEndian or bytes == 1 'asRead'
+		return word
+	end 'asRead'
+	let swapped = newReg(l, kind: IrKind.kindScalar)
+	emit(l, i: newByteSwap(swapped, src: word))
+	if bytes == wordBytes 'whole'
+		return swapped
+	end 'whole'
+	let down = konst(l, value: try ((wordBytes - bytes) * 8) as Word otherwise panic("lower: a width of a word past a word"))
+	return wrappingBin(l, op: BinOp.binShr, a: swapped, b: down, kind: IrKind.kindScalar)
+end 'orderedBytes'
 
 function readOrderedWordByEntry(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, args RegList, bigEndian bool) returns Reg
 	let dst = newReg(l, kind: IrKind.kindScalar)

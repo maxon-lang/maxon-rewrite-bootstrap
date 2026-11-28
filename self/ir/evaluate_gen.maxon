@@ -204,6 +204,11 @@ export function evalTrailingZeros(a Word) returns Word
 	return trailingZeros(a)
 end 'evalTrailingZeros'
 
+// evalByteSwap is what the operation ByteSwap computes, by byteSwap.
+export function evalByteSwap(a Word) returns Word
+	return byteSwap(a)
+end 'evalByteSwap'
+
 // evalGuard is what the operation Guard computes: the case of its Kind says how.
 export function evalGuard(kind GuardKind, a Word, bound Word) returns bool
 	return match kind 'kind'

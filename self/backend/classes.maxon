@@ -204,6 +204,7 @@ export type ClassChoice
 			opNeg or
 			opNot or
 			opTrailingZeros or
+			opByteSwap or
 			opGuard or
 			opLength or
 			opBounds or

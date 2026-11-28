@@ -1,0 +1,10 @@
+// A big-endian read of a constant width of 2, 4 or 8 bytes is one load and a byte swap where its bytes are inside the
+// array, as a little-endian one is one load, and not the runtime's entry, which reads the bytes one at a time: SHA-256 reads
+// its words that way.
+// expect-ir: readBigEndianInOneAccess has 3 bswap
+
+function main() returns ExitCode
+	let digest = sha256(ByteArray.create(100))
+	print("{digest.count()} {digest[0]}\n")
+	return 0
+end 'main'

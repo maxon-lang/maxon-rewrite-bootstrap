@@ -130,6 +130,9 @@ export function rewriteInstr(mutates fn ir.IrFunction, at Count, defs ir.Defs, m
 	if op == ir.Opcode.opTrailingZeros 'opcodeTrailingZeros'
 		return false
 	end 'opcodeTrailingZeros'
+	if op == ir.Opcode.opByteSwap 'opcodeByteSwap'
+		return false
+	end 'opcodeByteSwap'
 	if op == ir.Opcode.opGuard 'opcodeGuard'
 		return false
 	end 'opcodeGuard'

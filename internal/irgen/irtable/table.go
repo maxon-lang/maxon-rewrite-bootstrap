@@ -351,6 +351,8 @@ var ops = []op{
 		Operands: []operand{reg("Src", fA)}, Text: "not {Src}"},
 	{Name: "TrailingZeros", Eval: call("trailingZeros"), Doc: "TrailingZeros is the number of 0 bits below the lowest 1 bit of Src, and 64 when Src is 0.",
 		Result: valueResult, Operands: []operand{reg("Src", fA)}, Text: "ctz {Src}"},
+	{Name: "ByteSwap", Eval: call("byteSwap"), Doc: "ByteSwap is Src with its eight bytes in the reverse order: a big-endian word that a little-endian load read.",
+		Result: valueResult, Operands: []operand{reg("Src", fA)}, Text: "bswap {Src}"},
 	{Name: "Guard", Eval: byCase("Kind", overWords), Doc: "Guard goes to Fail unless Src is in the range Kind of Bound.",
 		Operands: []operand{reg("Src", fA), {Name: "Kind", Kind: kEnum, Field: fSub, Enum: "GuardKind"},
 			{Name: "Bound", Kind: kWord, Field: fImm}, {Name: "Fail", Kind: kFail, Field: fC}},

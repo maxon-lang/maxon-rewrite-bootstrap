@@ -402,6 +402,9 @@ var literal = []struct {
 	// The one-operand signed multiply, which gives the high word of a product in rdx.
 	{"ImulReg", []int64{1}, []byte{0x48, 0xF7, 0xE9}},
 	{"ImulReg", []int64{11}, []byte{0x49, 0xF7, 0xEB}},
+	// A byte swap, whose register is in the opcode's last byte.
+	{"BswapReg", []int64{0}, []byte{0x48, 0x0F, 0xC8}},
+	{"BswapReg", []int64{12}, []byte{0x49, 0x0F, 0xCC}},
 	// The count of trailing zeros, whose mandatory prefix comes before REX.
 	{"TzcntRegReg", []int64{0, 1}, []byte{0xF3, 0x48, 0x0F, 0xBC, 0xC1}},
 	{"TzcntRegReg", []int64{9, 12}, []byte{0xF3, 0x4D, 0x0F, 0xBC, 0xCC}},

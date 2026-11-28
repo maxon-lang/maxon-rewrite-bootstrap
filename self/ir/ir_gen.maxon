@@ -69,6 +69,7 @@ export enum Opcode
 	opNeg
 	opNot
 	opTrailingZeros
+	opByteSwap
 	opGuard
 	opLength
 	opBounds
@@ -1076,6 +1077,9 @@ export function opEffects(op Opcode) returns Count
 	if op == Opcode.opTrailingZeros 'opTrailingZeros'
 		return 0
 	end 'opTrailingZeros'
+	if op == Opcode.opByteSwap 'opByteSwap'
+		return 0
+	end 'opByteSwap'
 	if op == Opcode.opGuard 'opGuard'
 		return 64
 	end 'opGuard'
@@ -1690,6 +1694,14 @@ export function newTrailingZeros(dst Reg, src Reg) returns Instr
 	r.a = src
 	return r
 end 'newTrailingZeros'
+
+// ByteSwap is Src with its eight bytes in the reverse order: a big-endian word that a little-endian load read.
+export function newByteSwap(dst Reg, src Reg) returns Instr
+	var r = Instr.make(Opcode.opByteSwap)
+	r.dst = dst
+	r.a = src
+	return r
+end 'newByteSwap'
 
 // Guard goes to Fail unless Src is in the range Kind of Bound.
 export function newGuard(src Reg, kind GuardKind, bound Word, fail BlockID) returns Instr
@@ -2422,6 +2434,9 @@ export function opcodeName(op Opcode) returns String
 	if op == Opcode.opTrailingZeros 'opTrailingZeros'
 		return "TrailingZeros"
 	end 'opTrailingZeros'
+	if op == Opcode.opByteSwap 'opByteSwap'
+		return "ByteSwap"
+	end 'opByteSwap'
 	if op == Opcode.opGuard 'opGuard'
 		return "Guard"
 	end 'opGuard'
@@ -3166,6 +3181,13 @@ export function trailingZerosSrc(x Instr) returns Reg
 	end 'op'
 	return x.a
 end 'trailingZerosSrc'
+
+export function byteSwapSrc(x Instr) returns Reg
+	if x.op != Opcode.opByteSwap 'op'
+		wrongInstr("byteSwapSrc", found: x.op)
+	end 'op'
+	return x.a
+end 'byteSwapSrc'
 
 export function guardSrc(x Instr) returns Reg
 	if x.op != Opcode.opGuard 'op'
@@ -4346,6 +4368,9 @@ export function instrDef(x Instr) returns table.Option with Reg
 	if x.op == Opcode.opTrailingZeros 'opTrailingZeros'
 		return table.Option.some(x.dst)
 	end 'opTrailingZeros'
+	if x.op == Opcode.opByteSwap 'opByteSwap'
+		return table.Option.some(x.dst)
+	end 'opByteSwap'
 	if x.op == Opcode.opGuard 'opGuard'
 		return table.Option.none
 	end 'opGuard'
@@ -4645,6 +4670,9 @@ export function instrFail(x Instr) returns table.Option with BlockID
 	if x.op == Opcode.opTrailingZeros 'opTrailingZeros'
 		return table.Option.none
 	end 'opTrailingZeros'
+	if x.op == Opcode.opByteSwap 'opByteSwap'
+		return table.Option.none
+	end 'opByteSwap'
 	if x.op == Opcode.opGuard 'opGuard'
 		return table.Option.some(guardFail(x))
 	end 'opGuard'
@@ -4847,6 +4875,7 @@ export function instrCanFail(x Instr) returns bool
 		opNeg gives negHasFail(x)
 		opNot gives false
 		opTrailingZeros gives false
+		opByteSwap gives false
 		opGuard gives true
 		opLength gives false
 		opBounds gives true
@@ -5069,6 +5098,10 @@ export function instrReads(f IrFunction, x Instr, mutates out RegList)
 		out.push(trailingZerosSrc(x))
 		return
 	end 'opTrailingZeros'
+	if x.op == Opcode.opByteSwap 'opByteSwap'
+		out.push(byteSwapSrc(x))
+		return
+	end 'opByteSwap'
 	if x.op == Opcode.opGuard 'opGuard'
 		out.push(guardSrc(x))
 		return
@@ -5485,6 +5518,10 @@ export function instrWrites(x Instr, mutates out RegList)
 		out.push(x.dst)
 		return
 	end 'opTrailingZeros'
+	if x.op == Opcode.opByteSwap 'opByteSwap'
+		out.push(x.dst)
+		return
+	end 'opByteSwap'
 	if x.op == Opcode.opGuard 'opGuard'
 		return
 	end 'opGuard'
@@ -5870,6 +5907,10 @@ export function renameInstrReads(mutates x Instr, mutates args RegList, names Re
 		x.a = renamedReg(names, r: x.a)
 		return
 	end 'opTrailingZeros'
+	if x.op == Opcode.opByteSwap 'opByteSwap'
+		x.a = renamedReg(names, r: x.a)
+		return
+	end 'opByteSwap'
 	if x.op == Opcode.opGuard 'opGuard'
 		x.a = renamedReg(names, r: x.a)
 		return
@@ -6366,6 +6407,11 @@ export function relocateInstr(mutates x Instr, at Relocation)
 		x.a = renamedReg(at.names, r: x.a)
 		return
 	end 'opTrailingZeros'
+	if x.op == Opcode.opByteSwap 'opByteSwap'
+		x.dst = renamedReg(at.names, r: x.dst)
+		x.a = renamedReg(at.names, r: x.a)
+		return
+	end 'opByteSwap'
 	if x.op == Opcode.opGuard 'opGuard'
 		x.a = renamedReg(at.names, r: x.a)
 		x.c = relocatedBlock(at.blocks, b: x.c as BlockID) as Index
@@ -6748,6 +6794,7 @@ export interface InstrVisitor
 	function visitNeg(mutates self, f IrFunction, x Instr)
 	function visitNot(mutates self, f IrFunction, x Instr)
 	function visitTrailingZeros(mutates self, f IrFunction, x Instr)
+	function visitByteSwap(mutates self, f IrFunction, x Instr)
 	function visitGuard(mutates self, f IrFunction, x Instr)
 	function visitLength(mutates self, f IrFunction, x Instr)
 	function visitBounds(mutates self, f IrFunction, x Instr)
@@ -6971,6 +7018,10 @@ export function visitInstr(mutates visitor V, f IrFunction, x Instr) uses V wher
 		visitor.visitTrailingZeros(f, x: x)
 		return
 	end 'opTrailingZeros'
+	if x.op == Opcode.opByteSwap 'opByteSwap'
+		visitor.visitByteSwap(f, x: x)
+		return
+	end 'opByteSwap'
 	if x.op == Opcode.opGuard 'opGuard'
 		visitor.visitGuard(f, x: x)
 		return
@@ -7383,6 +7434,9 @@ export function instrText(p ast.Project, tt ast.TypeSlot, reads ast.TypeTable, f
 	if x.op == Opcode.opTrailingZeros 'opTrailingZeros'
 		return "{resultText(x.dst)}ctz %{trailingZerosSrc(x)}"
 	end 'opTrailingZeros'
+	if x.op == Opcode.opByteSwap 'opByteSwap'
+		return "{resultText(x.dst)}bswap %{byteSwapSrc(x)}"
+	end 'opByteSwap'
 	if x.op == Opcode.opGuard 'opGuard'
 		return "guard %{guardSrc(x)} {guardKindText(guardKind(x))} {guardBound(x)} else b{guardFail(x)}"
 	end 'opGuard'
@@ -7633,6 +7687,7 @@ export function printedOpNames() returns ast.StringList
 	names.push("bounds")
 	names.push("box")
 	names.push("branch")
+	names.push("bswap")
 	names.push("buffer")
 	names.push("byte")
 	names.push("byte.array")

@@ -245,6 +245,17 @@ function trailingZeros(a Word) returns Word
 	return count
 end 'trailingZeros'
 
+// byteSwap is a with its eight bytes in the reverse order.
+function byteSwap(a Word) returns Word
+	var bits = bitsOfWord(a)
+	var swapped = 0 as Count
+	for _ in 0 upto 8 'bytes'
+		swapped = (try swapped shl 8 otherwise panic("ir: a byte swap past the word")) or (bits and 0xFF)
+		bits = bits shr 8
+	end 'bytes'
+	return wordOfBits(swapped)
+end 'byteSwap'
+
 // roundNearest is the double x rounded to an integer, ties to even.
 function roundNearest(x Count) returns Count
 	return ast.floatRound(x, mode: ast.FloatRounding.nearest)

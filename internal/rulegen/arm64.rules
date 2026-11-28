@@ -210,6 +210,7 @@ r:(bin.mul.unsigned.checked x y [f]) => (MulRegReg r x y) (UmulhRegReg h x y) (C
 (not x) => (MvnRegReg r x)
 // clz of 0 is 64, as the count of trailing zeros of 0 is.
 (trailingZeros x) => (RbitRegReg t x) (ClzRegReg r t)
+(byteSwap x) => (RevRegReg r x)
 
 // The vectors of the runtime's source, in q registers. A write of a d register clears the rest of its q register, so a
 // vector of zeros is fmov from the zero register, and a byte shift is ext against such a vector.
