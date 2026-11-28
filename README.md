@@ -6788,7 +6788,9 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   `parseRequestHead`, giving a `RequestHead`): its fields are ranges of one copy of the head, their names matched without regard
   to case against the bytes, and a target or a value becomes a String when it is asked for. Framing is strict: a bare CR or LF,
   an obs-fold, whitespace before a colon, a control byte in a value, two Content-Lengths, Content-Length beside
-  Transfer-Encoding, and an HTTP/1.1 request with no Host or two are each a 400; an unknown method and any transfer coding,
+  Transfer-Encoding, an HTTP/1.1 request with no Host, any request with two, a Host that is not a host and an optional port
+  (userinfo, a path, a list, whitespace or an empty value: RFC 9112 §3.2), and a method longer than 34 bytes, which is
+  answered as soon as its bytes have come, are each a 400; an unknown method and any transfer coding,
   chunked included, are a 501, a version other than 1 a 505, an expectation other than 100-continue a 417, a head past its caps
   a 431 and a body past its cap a 413, answered from the head. `Expect: 100-continue` is answered `100 Continue` before the body
   is read, and the answer to a HEAD carries its head alone. A connection is kept alive after an answer (RFC 9112 §9.3), idle

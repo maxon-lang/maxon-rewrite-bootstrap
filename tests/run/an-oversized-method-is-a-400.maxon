@@ -1,0 +1,84 @@
+// A request whose method runs past the longest a request may name is a 400 as soon as those bytes have come, and closes the
+// connection: it is malformed, not a head too large, so not a 431, which is for header fields (RFC 9112 §3, RFC 9110 §9.1).
+// The 100,000-byte method is Http11Probe's (MAL-LONG-METHOD); the connection lingers and drops what is left of it. A method of
+// the longest length is read, and is a 501 as any method the server does not serve.
+// native-only
+//> 100,000 bytes: HTTP/1.1 400 Bad Request\r\nContent-Type: text/plain\r\nContent-Length: 0\r\nConnection: close\r\n\r\n
+//> 34 bytes: HTTP/1.1 501 Not Implemented\r\nContent-Type: text/plain\r\nContent-Length: 0\r\nConnection: close\r\n\r\n
+//> stopped
+function shown(text String) returns String
+	return text.replace("\r\n", with: "\\r\\n")
+end 'shown'
+
+// readToEnd reads what the server sends until it closes the connection.
+function readToEnd(mutates client TcpClient) returns String
+	var all = ByteArray.create(0)
+	while true 'reading'
+		let chunk = try client.readSome(4096) otherwise return "{shown(String.from(all))} [the read failed]"
+		if chunk.isEmpty() 'closed'
+			break 'reading'
+		end 'closed'
+		all.append(chunk)
+	end 'reading'
+	return shown(String.from(all))
+end 'readToEnd'
+
+function answerTo(port NetworkPort, request String) returns String
+	var client = try TcpClient.connect("127.0.0.1", port: port) otherwise return "no connection"
+	try client.setReadDeadline(5000) otherwise ignore
+	_ = try client.send(request) otherwise 0
+	let answer = readToEnd(client)
+	try client.close() otherwise ignore
+	return answer
+end 'answerTo'
+
+// Echo answers each request with its request line, and with how many bytes its body had where it had one.
+type Echo implements HttpHandler
+	// The content type of the answers, made once: maxon's text/plain, with no charset.
+	let plainText as HttpFieldValue
+
+	static function create() returns Self
+		return Self{plainText: try HttpFieldValue.of("text/plain") otherwise panic("text/plain is a field's value")}
+	end 'create'
+
+	function handle(consumes exchange HttpExchange) returns HttpAnswered
+		let line = "{methodName(exchange.request.method)} {exchange.request.target()} HTTP/1.{exchange.request.minorVersion}"
+		let count = exchange.requestBody.count()
+		return exchange.respondWith(StatusCode.ok, body: "{line} with {count} bytes" if count > 0 else line, contentType: self.plainText)
+	end 'handle'
+end 'Echo'
+
+function methodName(method HttpMethod) returns String
+	return match method 'method'
+		get gives "GET"
+		post gives "POST"
+		put gives "PUT"
+		delete gives "DELETE"
+		head gives "HEAD"
+		patch gives "PATCH"
+		options gives "OPTIONS"
+	end 'method'
+end 'methodName'
+
+// longMethod is a method of `bytes` bytes, each an A.
+function longMethod(bytes Count) returns String
+	var method = ""
+	for _ in 0 upto bytes 'each'
+		method = "{method}A"
+	end 'each'
+	return method
+end 'longMethod'
+
+function main() returns ExitCode
+	let server = try HttpServer.bind("127.0.0.1", port: 0) otherwise panic("a server on the loopback")
+	let port = server.port()
+	var config = ServerConfig.create()
+	let serving = server.serve(freeze(Echo.create()), config: config)
+	let longest = "{longMethod(100000)} / HTTP/1.1\r\nHost: 127.0.0.1:18083\r\n\r\n"
+	let longestRead = "{longMethod(34)} / HTTP/1.1\r\nHost: a\r\n\r\n"
+	print("100,000 bytes: {answerTo(port, request: longest)}\n")
+	print("34 bytes: {answerTo(port, request: longestRead)}\n")
+	serving.stop(1000)
+	print("stopped\n")
+	return 0
+end 'main'

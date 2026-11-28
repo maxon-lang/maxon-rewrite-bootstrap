@@ -1,0 +1,86 @@
+// A request whose Host is not a host and an optional port is a 400 and closes the connection (RFC 9112 §3.2, RFC 3986
+// §3.2.2): one with userinfo, with a path, a list of two, whitespace, or an empty value, since the authority-form, the one
+// target whose Host may be empty, is not served. A request with two Hosts is a 400 whatever its version (RFC 9112 §3.2). A
+// host and a port, an IP literal among them, are served. The bytes are those Http11Probe (COMP-HOST-WITH-USERINFO,
+// COMP-HOST-WITH-PATH, SMUG-MULTIPLE-HOST-COMMA, COMP-HOST-EMPTY-VALUE) and h1spec (invalid Host value) sent.
+// native-only
+//> userinfo: HTTP/1.1 400 Bad Request\r\nContent-Type: text/plain\r\nContent-Length: 0\r\nConnection: close\r\n\r\n
+//> a path: HTTP/1.1 400 Bad Request\r\nContent-Type: text/plain\r\nContent-Length: 0\r\nConnection: close\r\n\r\n
+//> a list: HTTP/1.1 400 Bad Request\r\nContent-Type: text/plain\r\nContent-Length: 0\r\nConnection: close\r\n\r\n
+//> empty: HTTP/1.1 400 Bad Request\r\nContent-Type: text/plain\r\nContent-Length: 0\r\nConnection: close\r\n\r\n
+//> whitespace: HTTP/1.1 400 Bad Request\r\nContent-Type: text/plain\r\nContent-Length: 0\r\nConnection: close\r\n\r\n
+//> two in HTTP/1.0: HTTP/1.1 400 Bad Request\r\nContent-Type: text/plain\r\nContent-Length: 0\r\nConnection: close\r\n\r\n
+//> a host and a port: HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 15\r\nConnection: close\r\n\r\nGET /a HTTP/1.1
+//> an IP literal: HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 15\r\nConnection: close\r\n\r\nGET /b HTTP/1.1
+//> stopped
+function shown(text String) returns String
+	return text.replace("\r\n", with: "\\r\\n")
+end 'shown'
+
+// readToEnd reads what the server sends until it closes the connection.
+function readToEnd(mutates client TcpClient) returns String
+	var all = ByteArray.create(0)
+	while true 'reading'
+		let chunk = try client.readSome(4096) otherwise return "{shown(String.from(all))} [the read failed]"
+		if chunk.isEmpty() 'closed'
+			break 'reading'
+		end 'closed'
+		all.append(chunk)
+	end 'reading'
+	return shown(String.from(all))
+end 'readToEnd'
+
+function answerTo(port NetworkPort, request String) returns String
+	var client = try TcpClient.connect("127.0.0.1", port: port) otherwise return "no connection"
+	try client.setReadDeadline(5000) otherwise ignore
+	_ = try client.send(request) otherwise 0
+	let answer = readToEnd(client)
+	try client.close() otherwise ignore
+	return answer
+end 'answerTo'
+
+// Echo answers each request with its request line, and with how many bytes its body had where it had one.
+type Echo implements HttpHandler
+	// The content type of the answers, made once: maxon's text/plain, with no charset.
+	let plainText as HttpFieldValue
+
+	static function create() returns Self
+		return Self{plainText: try HttpFieldValue.of("text/plain") otherwise panic("text/plain is a field's value")}
+	end 'create'
+
+	function handle(consumes exchange HttpExchange) returns HttpAnswered
+		let line = "{methodName(exchange.request.method)} {exchange.request.target()} HTTP/1.{exchange.request.minorVersion}"
+		let count = exchange.requestBody.count()
+		return exchange.respondWith(StatusCode.ok, body: "{line} with {count} bytes" if count > 0 else line, contentType: self.plainText)
+	end 'handle'
+end 'Echo'
+
+function methodName(method HttpMethod) returns String
+	return match method 'method'
+		get gives "GET"
+		post gives "POST"
+		put gives "PUT"
+		delete gives "DELETE"
+		head gives "HEAD"
+		patch gives "PATCH"
+		options gives "OPTIONS"
+	end 'method'
+end 'methodName'
+
+function main() returns ExitCode
+	let server = try HttpServer.bind("127.0.0.1", port: 0) otherwise panic("a server on the loopback")
+	let port = server.port()
+	var config = ServerConfig.create()
+	let serving = server.serve(freeze(Echo.create()), config: config)
+	print("userinfo: {answerTo(port, request: "GET / HTTP/1.1\r\nHost: user@127.0.0.1:18083\r\n\r\n")}\n")
+	print("a path: {answerTo(port, request: "GET / HTTP/1.1\r\nHost: 127.0.0.1:18083/path\r\n\r\n")}\n")
+	print("a list: {answerTo(port, request: "GET / HTTP/1.1\r\nHost: 127.0.0.1:18083, other.example.com\r\n\r\n")}\n")
+	print("empty: {answerTo(port, request: "GET / HTTP/1.1\r\nHost: \r\n\r\n")}\n")
+	print("whitespace: {answerTo(port, request: "GET / HTTP/1.1\r\nHost: bad host\r\n\r\n")}\n")
+	print("two in HTTP/1.0: {answerTo(port, request: "GET / HTTP/1.0\r\nHost: a\r\nHost: b\r\n\r\n")}\n")
+	print("a host and a port: {answerTo(port, request: "GET /a HTTP/1.1\r\nHost: 127.0.0.1:18083\r\nConnection: close\r\n\r\n")}\n")
+	print("an IP literal: {answerTo(port, request: "GET /b HTTP/1.1\r\nHost: [::1]:8080\r\nConnection: close\r\n\r\n")}\n")
+	serving.stop(1000)
+	print("stopped\n")
+	return 0
+end 'main'

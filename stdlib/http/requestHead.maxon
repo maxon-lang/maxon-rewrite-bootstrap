@@ -7,7 +7,8 @@
 // It is strict where looseness lets two parsers read one message two ways (RFC 9112 §6.3, §11.2): a line ends with CRLF, and a
 // bare CR or LF is a 400; a field line that starts with whitespace (obs-fold) is a 400; a name holds token bytes only and runs
 // up to its colon; a value holds no control byte but a tab; two Content-Lengths, or one beside a Transfer-Encoding, are a 400;
-// an HTTP/1.1 request has exactly one Host. Up to MostLeadingEmptyLines empty lines before the request line are skipped
+// an HTTP/1.1 request has exactly one Host, any request at most one, and its value is a host and a port alone; a method
+// past MostMethodBytes is a 400. Up to MostLeadingEmptyLines empty lines before the request line are skipped
 // (RFC 9112 §2.2).
 
 let CarriageReturn = 13 as Byte
@@ -44,6 +45,12 @@ let FieldWords = 4 as Count
 
 // The most digits a Content-Length is read to: more than any body cap.
 let MostLengthDigits = 15 as Count
+
+// The longest method a request may name, twice the longest registered (UPDATEREDIRECTREF): a longer one is a 400 as soon as
+// its bytes have come, never a 431, since it is no head that the caps are for (RFC 9112 §3).
+let MostMethodBytes = 34 as Count
+
+let Percent = 37 as Byte
 
 // A head's fields, FieldWords words each.
 typealias FieldRanges = Array with Count
@@ -132,6 +139,7 @@ type FieldFacts
 	var length as Count
 	var transferEncodings as Count
 	var hosts as Count
+	var badHost as bool
 	var closes as bool
 	var keepsAlive as bool
 	var expectsContinue as bool
@@ -139,7 +147,7 @@ type FieldFacts
 	var malformed as bool
 
 	static function none() returns FieldFacts
-		return FieldFacts{contentLengths: 0, length: 0, transferEncodings: 0, hosts: 0, closes: false, keepsAlive: false, expectsContinue: false, unknownExpectation: false, malformed: false}
+		return FieldFacts{contentLengths: 0, length: 0, transferEncodings: 0, hosts: 0, badHost: false, closes: false, keepsAlive: false, expectsContinue: false, unknownExpectation: false, malformed: false}
 	end 'none'
 end 'FieldFacts'
 
@@ -155,6 +163,9 @@ public function parseRequestHead(bytes ByteArray, from Count, maxHead Count, max
 		skipped = skipped + 1
 	end 'leading'
 	let lineEnd = lineEndFrom(bytes, at: start)
+	if methodLength(bytes, start: start, upTo: lineEnd) > MostMethodBytes 'longMethod'
+		return HeadParse.refused(StatusCode.badRequest)
+	end 'longMethod'
 	if lineEnd == count 'noLine'
 		return HeadParse.refused(StatusCode.headerFieldsTooLarge) if (try count - start otherwise panic("out of range")) > maxLine else HeadParse.needsMore
 	end 'noLine'
@@ -260,7 +271,7 @@ public function parseRequestHead(bytes ByteArray, from Count, maxHead Count, max
 	if facts.transferEncodings > 0 'coded'
 		return HeadParse.refused(StatusCode.notImplemented)
 	end 'coded'
-	if minor > 0 and facts.hosts != 1 'host'
+	if facts.badHost or facts.hosts > 1 or (minor > 0 and facts.hosts == 0) 'host'
 		return HeadParse.refused(StatusCode.badRequest)
 	end 'host'
 	if facts.unknownExpectation 'expectation'
@@ -373,12 +384,28 @@ function noteField(mutates facts FieldFacts, bytes ByteArray, known KnownField, 
 	match known 'known'
 		contentLength then noteLength(facts, bytes: bytes, start: valueStart, upTo: valueEnd)
 		transferEncoding then facts.transferEncodings = try facts.transferEncodings + 1 otherwise panic("out of range")
-		host then facts.hosts = try facts.hosts + 1 otherwise panic("out of range")
+		host then noteHost(facts, bytes: bytes, start: valueStart, upTo: valueEnd)
 		connection then noteConnection(facts, bytes: bytes, start: valueStart, upTo: valueEnd)
 		expect then noteExpectation(facts, bytes: bytes, start: valueStart, upTo: valueEnd)
 		other then return
 	end 'known'
 end 'noteField'
+
+// noteHost reads a Host: a uri-host and an optional port (RFC 9112 §3.2, RFC 3986 §3.2.2), so no userinfo, path, list or
+// whitespace, and not empty, since an authority-form target, whose Host alone may be empty, is not served.
+function noteHost(mutates facts FieldFacts, bytes ByteArray, start Count, upTo Count)
+	facts.hosts = try facts.hosts + 1 otherwise panic("out of range")
+	if upTo == start 'empty'
+		facts.badHost = true
+		return
+	end 'empty'
+	for i in start upto upTo 'each'
+		if not isHostByte(bytes[i]) 'other'
+			facts.badHost = true
+			return
+		end 'other'
+	end 'each'
+end 'noteHost'
 
 // noteLength reads a Content-Length: one or more digits and nothing else (RFC 9110 §8.6); a list of lengths is malformed.
 function noteLength(mutates facts FieldFacts, bytes ByteArray, start Count, upTo Count)
@@ -491,6 +518,25 @@ function isTokenByte(b Byte) returns bool
 	end 'alnum'
 	return b == 33 or (b >= 35 and b <= 39) or b == 42 or b == 43 or b == 45 or b == 46 or b == 94 or b == 95 or b == 96 or b == 124 or b == 126
 end 'isTokenByte'
+
+// isHostByte is whether a byte may be in a Host's value: an unreserved byte, a percent of an escape, a sub-delimiter but the
+// comma, which would make it a list, the colon of a port, and the brackets of an IP literal (RFC 3986 §3.2.2). An at sign
+// (userinfo), a slash (a path) and whitespace are not.
+function isHostByte(b Byte) returns bool
+	if (b >= 97 and b <= 122) or (b >= 65 and b <= 90) or isDigit(b) 'alnum'
+		return true
+	end 'alnum'
+	return b == 45 or b == Dot or b == 95 or b == 126 or b == Percent or b == 33 or b == 36 or (b >= 38 and b <= 43) or b == 59 or b == 61 or b == Colon or b == 91 or b == 93
+end 'isHostByte'
+
+// methodLength is how many token bytes start a request line, its method's, up to its end or the bytes that have come.
+function methodLength(bytes ByteArray, start Count, upTo Count) returns Count
+	var at = start
+	while at < upTo and isTokenByte(bytes[at]) 'method'
+		at = at + 1
+	end 'method'
+	return try at - start otherwise panic("out of range")
+end 'methodLength'
 
 // isTargetByte is whether a byte may be in a request target: a visible ASCII byte.
 function isTargetByte(b Byte) returns bool
