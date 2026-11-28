@@ -1,0 +1,250 @@
+// Elements kept in slots across a loop: an innermost loop that writes memory only by storing words to elements of one
+// array at constant indices, and reads that array only at constant indices, reads each such element once before it from
+// memory into a slot, works on the slot, and writes the element back on each way out; SSA construction (ssa.maxon) then
+// makes the slots registers, so a fixed set of words that a loop works on, a cipher's state, stays in registers.
+//
+// It runs after loop-invariant code motion and common subexpression elimination, which leave the loop one register for
+// the array's buffer, defined outside it, and the address of each element written. What it rests on:
+//
+// - Nothing else in the loop can see the element: no call of any kind, no other store, no read of an element that is
+//   not one of these, so no other register naming the same buffer reads or writes it there.
+// - The read before the loop is safe: the loop holds nothing that can fail, and each element is read or written in a
+//   segment that runs on every iteration before any way out, so the first iteration reads or writes it at that address
+//   anyway.
+// - A way out that is a failure would end the program, and the loop has none, so every way out writes the elements back.
+
+// maxPromotedElements is the most elements one loop keeps in slots: a loop over more keeps them in memory, where its
+// accesses cost no more than the spills of so many registers.
+let maxPromotedElements = 32 as Count
+
+export type ElementSlots
+	// promoted is how many elements the pass kept in slots, over every function it was given.
+	export var promoted as Count
+	var editor as Editor
+	// The elements of the loop being decided, in the order first seen: the constant index of each and its slot.
+	var index as Array with ir.Word
+	var slot as Array with Count
+	var written as Array with bool
+	var mustRun as Array with bool
+	// The buffer and the shift of the loop's elements.
+	var data as ir.Reg
+	var shift as Count
+	// By instruction of the loop: the element plus 1 it reads (an ElemAt) or writes (a StoreAt), or 0.
+	var accessOf as Array with Count
+	var accesses as Array with Count
+	var params as ir.RegList
+	// noMoves marks no segment: no guard moved out of a loop here (mustRunSeg).
+	var noMoves as Array with Count
+
+	export static function new() returns ElementSlots
+		return ElementSlots{promoted: 0, editor: Editor.new(), index: Array.create(0), slot: Array.create(0), written: Array.create(0), mustRun: Array.create(0), data: ir.noReg, shift: 0, accessOf: Array.create(0), accesses: Array.create(0), params: ir.RegList.create(0), noMoves: Array.create(0)}
+	end 'new'
+
+	// promote keeps the elements of the loops of f in slots where it may, and gives whether it did. f is in SSA form and
+	// keeps the verifier's rules; analysis and facts describe it, and it has a loop.
+	export function promote(mutates self, mutates f ir.IrFunction, analysis Analysis, facts LoopFacts) returns bool
+		ir.resetCounts(accessOf, n: f.instrs.count())
+		var any = false
+		editor.begin(f)
+		for l in 0 upto facts.loops.loopCount() 'loops'
+			if self.decide(f, l: l, analysis: analysis, facts: facts) 'kept'
+				self.rewrite(f, l: l, analysis: analysis, facts: facts)
+				any = true
+			end 'kept'
+		end 'loops'
+		if any 'edited'
+			editor.finish(f)
+		end 'edited'
+		return any
+	end 'promote'
+
+	// decide finds the elements of loop l and whether they may be kept in slots.
+	function decide(mutates self, f ir.IrFunction, l Count, analysis Analysis, facts LoopFacts) returns bool
+		index.clear()
+		slot.clear()
+		written.clear()
+		mustRun.clear()
+		accesses.clear()
+		data = ir.noReg
+		shift = 0
+		if preheaderOf(f, l: l, analysis: analysis, facts: facts) == noPreheader 'entered'
+			return false
+		end 'entered'
+		ir.resetCounts(noMoves, n: analysis.flow.segCount())
+		let must = mustRunSeg(l, analysis: analysis, facts: facts, movedLoop: noMoves, movedFail: noMoves)
+		for m in facts.memberStart[l] upto facts.memberStart[plusOne(l)] 'members'
+			let s = facts.member[m]
+			let inner = facts.headerOf[s]
+			if inner != ir.noLoop and loopIndex(inner) != l 'inner'
+				return false
+			end 'inner'
+			let runs = analysis.flow.dominates(s, b: must)
+			for k in analysis.flow.segFirst[s] upto analysis.flow.segEnd[s] 'instrs'
+				if ir.failTarget(f.instrs[k]) != ir.noBlock 'fails'
+					return false
+				end 'fails'
+				let op = f.instrs[k].op
+				if op == ir.Opcode.opElemAt 'read'
+					if not self.access(f, k: k, at: ir.elemAtData(f.instrs[k]), i: ir.elemAtIndex(f.instrs[k]), sh: ir.elemAtShift(f.instrs[k]), value: f.instrs[k].dst, store: false, runs: runs, l: l, analysis: analysis, facts: facts) 'other'
+						return false
+					end 'other'
+					continue 'instrs'
+				end 'read'
+				if op == ir.Opcode.opStoreAt and definingOp(f, defs: analysis.flow.defs, r: ir.storeAtAddr(f.instrs[k])) == ir.Opcode.opElemAddrAt 'write'
+					let a = try analysis.flow.defs.instr[regIndex(ir.storeAtAddr(f.instrs[k]))] as Count otherwise panic("opt: an address with no definition")
+					if not self.access(f, k: k, at: ir.elemAddrAtData(f.instrs[a]), i: ir.elemAddrAtIndex(f.instrs[a]), sh: ir.elemAddrAtShift(f.instrs[a]), value: ir.storeAtSrc(f.instrs[k]), store: true, runs: runs, l: l, analysis: analysis, facts: facts) 'other'
+						return false
+					end 'other'
+					continue 'instrs'
+				end 'write'
+				let fits = match motionOf(f.instrs[k]) 'motion'
+					constant or
+					pure gives true
+					read gives readsBeyondElements(f, defs: analysis.flow.defs, x: f.instrs[k])
+					divides or
+					check or
+					sharedRead or
+					quiet or
+					clobber gives false
+				end 'motion'
+				if not fits 'seen'
+					return false
+				end 'seen'
+			end 'instrs'
+		end 'members'
+		var stores = false
+		for i in 0 upto index.count() 'elements'
+			if not mustRun[i] 'mayNotRun'
+				return false
+			end 'mayNotRun'
+			stores = stores or written[i]
+		end 'elements'
+		return stores
+	end 'decide'
+
+	// access records instruction k of loop l, which reads into or writes from value the element at index i of the buffer
+	// at, of 1 shl sh bytes, and says whether the loop may still keep its elements in slots.
+	function access(mutates self, f ir.IrFunction, k Count, at ir.Reg, i ir.Reg, sh Count, value ir.Reg, store bool, runs bool, l Count, analysis Analysis, facts LoopFacts) returns bool
+		if facts.loops.holds(l, node: analysis.flow.defs.seg[regIndex(at)]) or definingOp(f, defs: analysis.flow.defs, r: i) != ir.Opcode.opConst or f.regs[regIndex(value)] != ir.IrKind.kindScalar 'odd'
+			return false
+		end 'odd'
+		if data == ir.noReg 'first'
+			data = at
+			shift = sh
+		end 'first' else if data != at or shift != sh 'another'
+			return false
+		end 'another'
+		let def = try analysis.flow.defs.instr[regIndex(i)] as Count otherwise panic("opt: a constant with no definition")
+		let n = ir.constValue(f.instrs[def])
+		var e = index.count()
+		for j in 0 upto index.count() 'known'
+			if index[j] == n 'same'
+				e = j
+				break 'known'
+			end 'same'
+		end 'known'
+		if e == index.count() 'new'
+			if index.count() == maxPromotedElements 'many'
+				return false
+			end 'many'
+			index.push(n)
+			slot.push(0)
+			written.push(false)
+			mustRun.push(false)
+		end 'new'
+		written[e] = written[e] or store
+		mustRun[e] = mustRun[e] or runs
+		accesses.push(k)
+		accessOf[k] = plusOne(e)
+		return true
+	end 'access'
+
+	// preheaderOf is the block plus 1 that enters loop l of f, when one block alone does and only by a jump to its header,
+	// or noPreheader.
+	function preheaderOf(f ir.IrFunction, l Count, analysis Analysis, facts LoopFacts) returns Count
+		let head = facts.loops.header[l]
+		var found = noPreheader
+		for e in analysis.flow.predStart[head] upto analysis.flow.predStart[plusOne(head)] 'preds'
+			let p = analysis.flow.pred[e]
+			if analysis.flow.reached[p] and not facts.loops.holds(l, node: p) 'entering'
+				if found != noPreheader 'second'
+					return noPreheader
+				end 'second'
+				if f.blocks[analysis.flow.segBlock[p]].term.kind != ir.TermKind.termJump 'branches'
+					return noPreheader
+				end 'branches'
+				found = plusOne(analysis.flow.segBlock[p])
+			end 'entering'
+		end 'preds'
+		return found
+	end 'preheaderOf'
+
+	// rewrite keeps the elements decide found for loop l in slots: each read from memory at the end of the preheader, the
+	// loop's reads and writes of it those of its slot, and each one the loop writes stored back on every way out.
+	function rewrite(mutates self, mutates f ir.IrFunction, l Count, analysis Analysis, facts LoopFacts)
+		let found = preheaderOf(f, l: l, analysis: analysis, facts: facts)
+		let ph = try found - 1 otherwise panic("opt: a loop kept in slots with no preheader")
+		for i in 0 upto index.count() 'slots'
+			slot[i] = f.newSlot(ir.IrKind.kindScalar)
+			let at = f.newReg(ir.IrKind.kindScalar)
+			editor.append(ph, x: ir.newConst(at, value: index[i]), span: ir.noSpan)
+			let v = f.newReg(ir.IrKind.kindScalar)
+			editor.append(ph, x: ir.newElemAt(v, data: data, index: at, shift: shift), span: ir.noSpan)
+			editor.append(ph, x: ir.newStoreSlot(slot[i], src: v, borrow: false), span: ir.noSpan)
+		end 'slots'
+		for a in 0 upto accesses.count() 'accesses'
+			let k = accesses[a]
+			let e = try accessOf[k] - 1 otherwise panic("opt: an access of no element")
+			let x = f.instrs[k].clone()
+			if x.op == ir.Opcode.opElemAt 'read'
+				editor.replace(k, x: ir.newLoadSlot(x.dst, slot: slot[e]))
+			end 'read' else 'write'
+				editor.replace(k, x: ir.newStoreSlot(slot[e], src: ir.storeAtSrc(x), borrow: false))
+			end 'write'
+		end 'accesses'
+		for m in facts.memberStart[l] upto facts.memberStart[plusOne(l)] 'members'
+			let s = facts.member[m]
+			let b = analysis.flow.segBlock[s]
+			if s != try analysis.flow.segBase[plusOne(b)] - 1 otherwise panic("opt: a block with no segment") 'notLast'
+				continue 'members'
+			end 'notLast'
+			self.writeBackOnExits(f, b: b, l: l, analysis: analysis, facts: facts)
+		end 'members'
+		promoted = sum(promoted, b: index.count())
+	end 'rewrite'
+
+	// writeBackOnExits sends each edge of block b's terminator that leaves loop l through a block of its own that stores
+	// every element the loop writes from its slot.
+	function writeBackOnExits(mutates self, mutates f ir.IrFunction, b Count, l Count, analysis Analysis, facts LoopFacts)
+		editor.loadEdges(f, b: b)
+		var any = false
+		for i in 0 upto editor.edges.out.count() 'edges'
+			let t = ir.blockIndex(editor.edges.out[i])
+			if facts.loops.holds(l, node: analysis.flow.segBase[t]) 'inside'
+				continue 'edges'
+			end 'inside'
+			params.clear()
+			let out = editor.addBlock(f, before: t, params: params, start: 0, count: 0, t: ir.newJumpWith(editor.edges.out[i], argsStart: ir.indexOf(editor.edges.argsStart[i]), argsCount: ir.indexOf(editor.edges.argsCount[i])))
+			for e in 0 upto index.count() 'elements'
+				if written[e] 'written'
+					let at = f.newReg(ir.IrKind.kindScalar)
+					editor.append(out, x: ir.newConst(at, value: index[e]), span: ir.noSpan)
+					let addr = f.newReg(ir.IrKind.kindScalar)
+					editor.append(out, x: ir.newElemAddrAt(addr, data: data, index: at, shift: shift), span: ir.noSpan)
+					let v = f.newReg(ir.IrKind.kindScalar)
+					editor.append(out, x: ir.newLoadSlot(v, slot: slot[e]), span: ir.noSpan)
+					editor.append(out, x: ir.newStoreAt(addr, src: v), span: ir.noSpan)
+				end 'written'
+			end 'elements'
+			editor.edges.out[i] = ir.blockOf(out)
+			editor.edges.argsCount[i] = 0
+			any = true
+		end 'edges'
+		if any 'exits'
+			editor.storeEdges(f, b: b)
+		end 'exits'
+	end 'writeBackOnExits'
+end 'ElementSlots'
+
+// noPreheader is what preheaderOf gives for a loop that no one block enters by a jump.
+let noPreheader = 0 as Count

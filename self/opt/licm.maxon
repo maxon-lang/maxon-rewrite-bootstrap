@@ -16,12 +16,18 @@
 //   split it off each element access) may also move when the length of the same array has moved to the preheader
 //   before it: that read proved the box there, and nothing frees a box that the loop still names, so reading another
 //   word of its header cannot fault. The access at the index stays.
-// - A check or a division, only from the prefix of the header: the header's instructions up to the first one that
-//   stays. The header runs whenever the preheader has run, so such an instruction ran first in the iteration after
-//   nothing but what moved with it, which has no effect a program sees: it fails or faults in the preheader exactly when
-//   it would have at the start of the first iteration, after the same effects, with the same message. A check also needs
-//   its failure block outside the loop, and everything that block dominates (at most maxFailPathSegments segments) to
-//   read only values defined outside the loop, since it is then entered from the preheader.
+// - A check or a division, only from the prefix: the instructions from the header on, up to the first one that stays
+//   and has an effect or can fail, through the blocks that a jump or a guard (below) goes on to. The prefix runs
+//   whenever the preheader has run, so such an instruction ran first in the iteration after nothing a program sees but
+//   stores of elements: it fails or faults in the preheader exactly when it would have at the start of the first
+//   iteration, with the same message. A check also needs its failure block outside the loop, and everything that block
+//   dominates (at most maxFailPathSegments segments) to read only values defined outside the loop, since it is then
+//   entered from the preheader; after a store of an element, its failure must also only fail (onlyFails), since a store
+//   is seen by no read once the program has stopped.
+// - A guard, a branch in the prefix on a condition the loop does not change whose other edge only fails, as the check of
+//   an index of `try a.get(i) otherwise panic(...)` with i a constant: it moves to the end of a block of the preheader
+//   chain, and the loop goes on by a jump. What moved before it in the prefix goes to the block before it, and what moved
+//   after it, or from anywhere else in the loop, to the blocks after it, since a read there may depend on it.
 //
 // A constant is never moved: a reader that leaves takes a copy of the constant along, and the one in the loop stays for
 // its other readers. A loop entered from one block whose only edge is to the header has that block as its preheader;
@@ -60,6 +66,30 @@ export type Licm
 	// By loop: whether anything left it, and the preheader it goes to.
 	var anyLeft as Array with bool
 	var preheader as Array with Count
+	// By block: the loop plus 1 whose prefix the walk found it in. By segment: the loop plus 1 whose guard ending it moved,
+	// and that guard's failure block, whose edge then no longer leaves the loop.
+	var walked as Array with Count
+	var guardSegLoop as Array with Count
+	var guardSegFail as Array with Count
+	// The guards that moved, each loop's together from guardFirst[l], guardCount[l] of them, in the order they run: the
+	// block of each, its condition, its failure block, and the edge it goes on by, which the loop keeps as a jump.
+	var guardFirst as Array with Count
+	var guardCount as Array with Count
+	var guardBlock as Array with Count
+	var guardCond as ir.RegList
+	var guardFail as ir.BlockIDList
+	var guardCont as ir.BlockIDList
+	var guardContTrue as Array with bool
+	var guardArgsStart as Array with Count
+	var guardArgsCount as Array with Count
+	// By instruction that moved: how many guards of the loop it last left moved before it, which is the block of that
+	// loop's preheader chain it goes to; chain is that count for the loop being decided.
+	var chainOf as Array with Count
+	var chain as Count
+	// The preheader chain of each loop: chainBlock[chainStart[l]] on, one block more than its guards, the first the
+	// preheader and each next one the block its guard goes on to.
+	var chainStart as Array with Count
+	var chainBlock as Array with Count
 	var mustSeg as Count
 	var regs as ir.RegList
 	var names as ir.RegList
@@ -67,7 +97,7 @@ export type Licm
 	var stack as Array with Count
 
 	export static function new() returns Licm
-		return Licm{hoisted: 0, editor: Editor.new(), home: Array.create(0), witness: Array.create(0), runsAt: Array.create(0), target: Array.create(0), lastAt: Array.create(0), order: Array.create(0), leftFirst: Array.create(0), leftLast: Array.create(0), leftNext: Array.create(0), anyLeft: Array.create(0), preheader: Array.create(0), mustSeg: 0, regs: ir.RegList.create(0), names: ir.RegList.create(0), params: ir.RegList.create(0), stack: Array.create(0)}
+		return Licm{hoisted: 0, editor: Editor.new(), home: Array.create(0), witness: Array.create(0), runsAt: Array.create(0), target: Array.create(0), lastAt: Array.create(0), order: Array.create(0), leftFirst: Array.create(0), leftLast: Array.create(0), leftNext: Array.create(0), anyLeft: Array.create(0), preheader: Array.create(0), walked: Array.create(0), guardSegLoop: Array.create(0), guardSegFail: Array.create(0), guardFirst: Array.create(0), guardCount: Array.create(0), guardBlock: Array.create(0), guardCond: ir.RegList.create(0), guardFail: ir.BlockIDList.create(0), guardCont: ir.BlockIDList.create(0), guardContTrue: Array.create(0), guardArgsStart: Array.create(0), guardArgsCount: Array.create(0), chainOf: Array.create(0), chain: 0, chainStart: Array.create(0), chainBlock: Array.create(0), mustSeg: 0, regs: ir.RegList.create(0), names: ir.RegList.create(0), params: ir.RegList.create(0), stack: Array.create(0)}
 	end 'new'
 
 	// hoist moves what is invariant out of the loops of f and says whether anything moved. f is in SSA form and keeps the
@@ -79,7 +109,7 @@ export type Licm
 			l = l - 1
 			self.fromLoop(f, l: l, analysis: analysis, facts: facts)
 		end 'loops'
-		if order.count() == 0 'none'
+		if order.count() == 0 and guardBlock.count() == 0 'none'
 			return false
 		end 'none'
 		self.place(f, analysis: analysis, facts: facts)
@@ -109,37 +139,79 @@ export type Licm
 		ir.resetCounts(leftLast, n: facts.loops.loopCount())
 		ir.resetFlags(anyLeft, n: facts.loops.loopCount())
 		ir.resetCounts(preheader, n: facts.loops.loopCount())
+		ir.resetCounts(walked, n: f.blocks.count())
+		ir.resetCounts(guardSegLoop, n: analysis.flow.segCount())
+		ir.resetCounts(guardSegFail, n: analysis.flow.segCount())
+		ir.resetCounts(guardFirst, n: facts.loops.loopCount())
+		ir.resetCounts(guardCount, n: facts.loops.loopCount())
+		guardBlock.clear()
+		guardCond.clear()
+		guardFail.clear()
+		guardCont.clear()
+		guardContTrue.clear()
+		guardArgsStart.clear()
+		guardArgsCount.clear()
+		ir.resetCounts(chainOf, n: f.instrs.count())
+		chain = 0
 	end 'start'
 
 	// fromLoop decides what leaves loop l, whose inner loops are decided already.
 	function fromLoop(mutates self, f ir.IrFunction, l Count, analysis Analysis, facts LoopFacts)
 		let head = facts.loops.header[l]
+		let mark = plusOne(l)
 		self.findMustSeg(l, analysis: analysis, facts: facts)
-		// The header's block first, which is where the prefix is.
-		let hb = analysis.flow.segBlock[head]
+		guardFirst[l] = guardBlock.count()
+		chain = 0
+		// The prefix first, from the header's block on.
+		var b = analysis.flow.segBlock[head]
 		var prefix = true
-		for s in analysis.flow.segBase[hb] upto analysis.flow.segBase[plusOne(hb)] 'prefix'
-			if not facts.loops.holds(l, node: s) 'outside'
-				break 'prefix'
-			end 'outside'
-			for k in analysis.flow.segFirst[s] upto analysis.flow.segEnd[s] 'instrs'
-				if not self.consider(f, x: f.instrs[k], k: k, l: l, inPrefix: prefix, analysis: analysis, facts: facts) 'stays'
+		var stored = false
+		var walking = true
+		while walking 'walk'
+			walked[b] = mark
+			for s in analysis.flow.segBase[b] upto analysis.flow.segBase[plusOne(b)] 'segs'
+				if not facts.loops.holds(l, node: s) 'outside'
 					prefix = false
-				end 'stays'
-			end 'instrs'
-		end 'prefix'
+					break 'segs'
+				end 'outside'
+				for k in analysis.flow.segFirst[s] upto analysis.flow.segEnd[s] 'instrs'
+					if not self.consider(f, x: f.instrs[k], k: k, l: l, inPrefix: prefix, stored: stored, analysis: analysis, facts: facts) and prefix 'stays'
+						let m = motionOf(f.instrs[k])
+						if m == Motion.clobber and storesElement(f, defs: analysis.flow.defs, x: f.instrs[k]) 'element'
+							stored = true
+						end 'element' else if m != Motion.constant and m != Motion.pure and m != Motion.read 'seen'
+							prefix = false
+						end 'seen'
+					end 'stays'
+				end 'instrs'
+			end 'segs'
+			if not prefix 'ended'
+				break 'walk'
+			end 'ended'
+			let next = self.prefixNext(f, b: b, l: l, analysis: analysis, facts: facts)
+			if next == ir.noBlock 'last'
+				walking = false
+			end 'last' else 'on'
+				b = ir.blockIndex(next)
+			end 'on'
+		end 'walk'
+		guardCount[l] = try guardBlock.count() - guardFirst[l] otherwise panic("opt: guards out of order")
+		if guardCount[l] > 0 'guarded'
+			anyLeft[l] = true
+			self.findMustSeg(l, analysis: analysis, facts: facts)
+		end 'guarded'
 		for m in facts.memberStart[l] upto facts.memberStart[plusOne(l)] 'members'
 			let s = facts.member[m]
-			if analysis.flow.segBlock[s] == hb 'header'
+			if walked[analysis.flow.segBlock[s]] == mark 'walked'
 				continue 'members'
-			end 'header'
+			end 'walked'
 			let inner = facts.headerOf[s]
 			if inner != ir.noLoop and loopIndex(inner) != l 'innerHeader'
 				self.fromInner(f, inner: loopIndex(inner), l: l, analysis: analysis, facts: facts)
 			end 'innerHeader'
 			for k in analysis.flow.segFirst[s] upto analysis.flow.segEnd[s] 'instrs'
 				if target[k] == noTarget 'inPlace'
-					_ = self.consider(f, x: f.instrs[k], k: k, l: l, inPrefix: false, analysis: analysis, facts: facts)
+					_ = self.consider(f, x: f.instrs[k], k: k, l: l, inPrefix: false, stored: false, analysis: analysis, facts: facts)
 				end 'inPlace'
 			end 'instrs'
 		end 'members'
@@ -154,42 +226,119 @@ export type Licm
 			link = leftNext[i]
 			let k = order[i]
 			if target[k] == mark and lastAt[k] == plusOne(i) 'there'
-				_ = self.consider(f, x: f.instrs[k], k: k, l: l, inPrefix: false, analysis: analysis, facts: facts)
+				_ = self.consider(f, x: f.instrs[k], k: k, l: l, inPrefix: false, stored: false, analysis: analysis, facts: facts)
 			end 'there'
 		end 'moved'
 	end 'fromInner'
 
-	// findMustSeg finds the nearest segment that dominates every segment of loop l with an edge out of it or back to its
-	// header: a segment that dominates it runs on every iteration that goes on or leaves.
+	// prefixNext is the block the prefix of loop l goes on to from block b, whose instructions it holds: the target of a
+	// jump, or the edge a guard goes on by, the guard then moving to the preheader; ir.noBlock where the prefix ends. A
+	// guard is a branch on a condition the loop does not change whose other edge goes, with no arguments, to a block that
+	// only fails (onlyFails). The prefix runs on every iteration, so the guard is asked on each with the same answer, and
+	// the first time after nothing but what has no effect a failure lets a program see (fromLoop): asked once before the
+	// loop, it fails exactly when the first iteration would have, with the same message.
+	function prefixNext(mutates self, f ir.IrFunction, b Count, l Count, analysis Analysis, facts LoopFacts) returns ir.BlockID
+		let t = f.blocks[b].term.clone()
+		if t.kind == ir.TermKind.termJump 'jump'
+			let to = ir.jumpTarget(t)
+			if self.prefixGoesTo(to, l: l, analysis: analysis, facts: facts) 'on'
+				return to
+			end 'on'
+			return ir.noBlock
+		end 'jump'
+		if t.kind != ir.TermKind.termBranch 'other'
+			return ir.noBlock
+		end 'other'
+		let c = ir.branchCond(t)
+		if facts.loops.holds(l, node: home[regIndex(c)]) 'varies'
+			return ir.noBlock
+		end 'varies'
+		let ifTrue = ir.branchIfTrue(t)
+		let ifFalse = ir.branchIfFalse(t)
+		var contTrue = true
+		if ir.branchFalseArgsCount(t) == 0 and self.prefixGoesTo(ifTrue, l: l, analysis: analysis, facts: facts) and self.onlyFails(f, b: ifFalse, l: l, analysis: analysis, facts: facts) 'onTrue'
+			contTrue = true
+		end 'onTrue' else if ir.branchTrueArgsCount(t) == 0 and self.prefixGoesTo(ifFalse, l: l, analysis: analysis, facts: facts) and self.onlyFails(f, b: ifTrue, l: l, analysis: analysis, facts: facts) 'onFalse'
+			contTrue = false
+		end 'onFalse' else 'notGuard'
+			return ir.noBlock
+		end 'notGuard'
+		let cont = ifTrue if contTrue else ifFalse
+		let fail = ifFalse if contTrue else ifTrue
+		let last = try analysis.flow.segBase[plusOne(b)] - 1 otherwise panic("opt: a block with no segment")
+		guardSegLoop[last] = plusOne(l)
+		guardSegFail[last] = analysis.flow.segBase[ir.blockIndex(fail)]
+		guardBlock.push(b)
+		guardCond.push(c)
+		guardFail.push(fail)
+		guardCont.push(cont)
+		guardContTrue.push(contTrue)
+		guardArgsStart.push(ir.branchTrueArgsStart(t) if contTrue else ir.branchFalseArgsStart(t))
+		guardArgsCount.push(ir.branchTrueArgsCount(t) if contTrue else ir.branchFalseArgsCount(t))
+		hoisted = plusOne(hoisted)
+		chain = plusOne(chain)
+		return cont
+	end 'prefixNext'
+
+	// prefixGoesTo is whether the prefix of loop l may go on into block b: one of the loop's that the walk has not been in
+	// and that heads no loop.
+	function prefixGoesTo(b ir.BlockID, l Count, analysis Analysis, facts LoopFacts) returns bool
+		let at = ir.blockIndex(b)
+		let s = analysis.flow.segBase[at]
+		return facts.loops.holds(l, node: s) and walked[at] != plusOne(l) and facts.headerOf[s] == ir.noLoop
+	end 'prefixGoesTo'
+
+	// onlyFails is whether block b is outside loop l and only fails: it and the blocks it jumps on to, at most
+	// maxFailPathSegments of them, hold no instruction that can fail and end in a trap, and read only values defined outside
+	// l, since the preheader then goes to it. A store the loop made before is seen by no read once the program has stopped.
+	function onlyFails(mutates self, f ir.IrFunction, b ir.BlockID, l Count, analysis Analysis, facts LoopFacts) returns bool
+		var at = ir.blockIndex(b)
+		for _ in 0 upto maxFailPathSegments 'path'
+			if facts.loops.holds(l, node: analysis.flow.segBase[at]) 'inside'
+				return false
+			end 'inside'
+			for k in f.blocks[at].first upto f.blocks[at].endAt 'instrs'
+				if ir.failTarget(f.instrs[k]) != ir.noBlock 'fails'
+					return false
+				end 'fails'
+				regs.clear()
+				ir.instrReads(f, x: f.instrs[k], out: regs)
+				if not self.readsOutside(l, analysis: analysis, facts: facts) 'reads'
+					return false
+				end 'reads'
+			end 'instrs'
+			let t = f.blocks[at].term.clone()
+			if t.kind == ir.TermKind.termTrap 'trap'
+				return true
+			end 'trap'
+			if t.kind != ir.TermKind.termJump 'other'
+				return false
+			end 'other'
+			regs.clear()
+			ir.termReads(f, t: t, out: regs)
+			if not self.readsOutside(l, analysis: analysis, facts: facts) 'args'
+				return false
+			end 'args'
+			at = ir.blockIndex(ir.jumpTarget(t))
+		end 'path'
+		return false
+	end 'onlyFails'
+
+	// findMustSeg finds mustSeg for loop l (mustRunSeg), where the edge of a guard that moved to the preheader is never
+	// taken in the loop, so it is no way out.
 	function findMustSeg(mutates self, l Count, analysis Analysis, facts LoopFacts)
-		let head = facts.loops.header[l]
-		var found = false
-		var at = head
-		for m in facts.memberStart[l] upto facts.memberStart[plusOne(l)] 'members'
-			let s = facts.member[m]
-			for e in analysis.flow.succStart[s] upto analysis.flow.succStart[plusOne(s)] 'succs'
-				let t = analysis.flow.succ[e]
-				if t == head or not facts.loops.holds(l, node: t) 'way'
-					if not found 'first'
-						at = s
-						found = true
-					end 'first' else 'meet'
-						at = analysis.flow.commonDominatorOf(at, other: s)
-					end 'meet'
-				end 'way'
-			end 'succs'
-		end 'members'
-		mustSeg = at
+		mustSeg = mustRunSeg(l, analysis: analysis, facts: facts, movedLoop: guardSegLoop, movedFail: guardSegFail)
 	end 'findMustSeg'
 
-	// consider moves x, instruction k, out of loop l if it may go, and says whether it did.
-	function consider(mutates self, f ir.IrFunction, x ir.Instr, k Count, l Count, inPrefix bool, analysis Analysis, facts LoopFacts) returns bool
+	// consider moves x, instruction k, out of loop l if it may go, and says whether it did. stored is whether a store of
+	// an element that stays came before it in the prefix.
+	function consider(mutates self, f ir.IrFunction, x ir.Instr, k Count, l Count, inPrefix bool, stored bool, analysis Analysis, facts LoopFacts) returns bool
 		let m = motionOf(x)
 		let movable = match m 'motion'
 			constant gives false
 			pure gives true
 			divides gives inPrefix
-			check gives inPrefix and self.failStaysOut(f, x: x, l: l, analysis: analysis, facts: facts)
+			check gives inPrefix and self.failStaysOut(f, x: x, l: l, analysis: analysis, facts: facts) and (not stored or self.onlyFails(f, b: ir.failTarget(x), l: l, analysis: analysis, facts: facts))
 			read gives not facts.clobbersFor(l, f: f, defs: analysis.flow.defs, x: x) and (inPrefix or analysis.flow.dominates(runsAt[k], b: mustSeg) or self.witnessed(x, l: l) or x.op == ir.Opcode.opLoadSlot)
 			sharedRead or
 			quiet or
@@ -200,6 +349,7 @@ export type Licm
 		end 'stays'
 		let mark = plusOne(l)
 		target[k] = mark
+		chainOf[k] = chain
 		runsAt[k] = facts.loops.header[l]
 		order.push(k)
 		leftNext.push(noChain)
@@ -307,10 +457,13 @@ export type Licm
 	// left that loop, with a copy of each constant it reads from inside that loop.
 	function place(mutates self, mutates f ir.IrFunction, analysis Analysis, facts LoopFacts)
 		editor.begin(f)
+		ir.resetCounts(chainStart, n: facts.loops.loopCount())
+		chainBlock.clear()
 		for l in 0 upto facts.loops.loopCount() 'loops'
 			if anyLeft[l] 'some'
 				let ph = self.preheaderOf(f, l: l, analysis: analysis, facts: facts)
 				preheader[l] = ph
+				self.chainGuards(f, l: l, ph: ph, analysis: analysis, facts: facts)
 			end 'some'
 		end 'loops'
 		names.clear()
@@ -327,6 +480,26 @@ export type Licm
 		editor.finish(f)
 	end 'place'
 
+	// chainGuards makes the preheader chain of loop l from its preheader ph: each guard that moved ends the block before
+	// it, going on to a new block laid out before the header that ends as ph did, and the loop's own branch of it becomes
+	// a jump on.
+	function chainGuards(mutates self, mutates f ir.IrFunction, l Count, ph Count, analysis Analysis, facts LoopFacts)
+		let hb = analysis.flow.segBlock[facts.loops.header[l]]
+		chainStart[l] = chainBlock.count()
+		chainBlock.push(ph)
+		var last = ph
+		params.clear()
+		for g in guardFirst[l] upto sum(guardFirst[l], b: guardCount[l]) 'guards'
+			let next = editor.addBlock(f, before: hb, params: params, start: 0, count: 0, t: f.blocks[last].term.clone())
+			let on = ir.blockOf(next)
+			let branch = ir.newBranch(guardCond[g], ifTrue: on, ifFalse: guardFail[g]) if guardContTrue[g] else ir.newBranch(guardCond[g], ifTrue: guardFail[g], ifFalse: on)
+			editor.retarget(f, b: last, t: branch)
+			editor.retarget(f, b: guardBlock[g], t: ir.newJumpWith(guardCont[g], argsStart: ir.indexOf(guardArgsStart[g]), argsCount: ir.indexOf(guardArgsCount[g])))
+			chainBlock.push(next)
+			last = next
+		end 'guards'
+	end 'chainGuards'
+
 	// move moves instruction k to the preheader of loop l, whose values then live across the loop.
 	function move(mutates self, mutates f ir.IrFunction, k Count, l Count, analysis Analysis, facts LoopFacts)
 		regs.clear()
@@ -336,15 +509,16 @@ export type Licm
 				f.lengthen(regs[i])
 			end 'named'
 		end 'writes'
-		self.appendToPreheader(f, x: f.instrs[k].clone(), span: ir.spanAt(f, k: k), l: l, analysis: analysis, facts: facts)
+		let into = chainBlock[sum(chainStart[l], b: chainOf[k])]
+		self.appendToPreheader(f, x: f.instrs[k].clone(), span: ir.spanAt(f, k: k), l: l, into: into, analysis: analysis, facts: facts)
 		editor.remove(k)
 	end 'move'
 
-	// appendToPreheader writes x, which leaves loop l, in its preheader, after a copy of each constant it reads from inside
+	// appendToPreheader writes x, which leaves loop l, in the block into of its preheader chain, after a copy of each constant it reads from inside
 	// l: invariant lets such a read leave, and the constant's own definition stays where it is. Each keeps the span of what
 	// it moves or copies: x's is span.
-	function appendToPreheader(mutates self, mutates f ir.IrFunction, consumes x ir.Instr, span ir.Word, l Count, analysis Analysis, facts LoopFacts)
-		let ph = preheader[l]
+	function appendToPreheader(mutates self, mutates f ir.IrFunction, consumes x ir.Instr, span ir.Word, l Count, into Count, analysis Analysis, facts LoopFacts)
+		let ph = into
 		regs.clear()
 		ir.instrReads(f, x: x, out: regs)
 		params.clear()

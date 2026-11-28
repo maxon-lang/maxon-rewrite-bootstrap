@@ -110,3 +110,29 @@ function markLoops(loops ir.GraphLoops, s Count, mutates marks Array with bool)
 		l = loops.parent[at]
 	end 'up'
 end 'markLoops'
+
+// mustRunSeg is the nearest segment that dominates every segment of loop l with an edge out of it or back to its header:
+// a segment that dominates it runs on every iteration that goes on or leaves. An edge from a segment s that movedLoop
+// marks with l plus 1 to the segment movedFail[s] is a guard's that moved out of the loop, never taken in it.
+function mustRunSeg(l Count, analysis Analysis, facts LoopFacts, movedLoop Array with Count, movedFail Array with Count) returns Count
+	let head = facts.loops.header[l]
+	let mark = plusOne(l)
+	var found = false
+	var at = head
+	for m in facts.memberStart[l] upto facts.memberStart[plusOne(l)] 'members'
+		let s = facts.member[m]
+		for e in analysis.flow.succStart[s] upto analysis.flow.succStart[plusOne(s)] 'succs'
+			let t = analysis.flow.succ[e]
+			let moved = movedLoop[s] == mark and movedFail[s] == t
+			if not moved and (t == head or not facts.loops.holds(l, node: t)) 'way'
+				if not found 'first'
+					at = s
+					found = true
+				end 'first' else 'meet'
+					at = analysis.flow.commonDominatorOf(at, other: s)
+				end 'meet'
+			end 'way'
+		end 'succs'
+	end 'members'
+	return at
+end 'mustRunSeg'
