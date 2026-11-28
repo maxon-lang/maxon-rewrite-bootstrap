@@ -1,7 +1,8 @@
 // The 128-bit vectors of the runtime's source: each __Raw vector intrinsic against the words it must give, a load at an
 // unaligned address and a store back, and a function that holds more vectors live than the target has registers, so that
 // its vectors are spilled and reloaded whole. A vector is no parameter and is held across no call (E5900), so each result is
-// taken apart into its two words before the checks are written.
+// taken apart into its two words before the checks are written. The spill test's vectors stay vectors in the IR:
+// expect-ir: testSpilled has some vecxor
 //> load ok
 //> store ok
 //> xor ok
