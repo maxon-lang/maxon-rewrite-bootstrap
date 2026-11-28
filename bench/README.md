@@ -276,6 +276,22 @@ path (a GET has no body), so neither a reused posted record for readiness nor a 
 here, while a pool of read buffers (or a reserve that does not zero) and one timer moved by `reset` in place of a new one
 for each phase would each take a quarter of the user time.
 
+The three costs the profile found, fixed one commit each (b668ceb9, 4fb28c21, 82f59f2f), the same kept-connection lanes
+after each, minimaxon's requests a second and its user µs an answer (Go's stayed at 48 000-49 600, 154 000-158 900 and
+210 000-213 800 a second, 5.6-7.3 µs, through the runs):
+
+| kept connections | as measured above | one timer, moved by reset | no zeroing of a buffer's room | one read per readiness |
+|---|---|---|---|---|
+| 1 | 66682 / 3.15 | 66714 / 2.40 | 69271 / 1.65 | 73422 / 1.40 |
+| 8 | 180838 / 3.62 | 215575 / 1.67 | 241211 / 1.06 | 239439 / 0.96 |
+| 64 | 216429 / 4.03 | 221586 / 2.24 | 234821 / 1.35 | 245633 / 1.14 |
+| 256 | 217604 / 3.71 | 217594 / 2.87 | 220202 / 1.98 | 223197 / 1.58 |
+
+The timer fix took the system time an answer down too (at 8 connections from 9.1 to 3.0 µs): the cancelled timers' records,
+queued as messages, woke idle processors. After the three, at 64 connections the server uses 152% of its four processors
+(from 350%), 1.14 µs of user time and 5.0 µs of system time an answer, and the lanes from 64 connections are the load
+generator's.
+
 ## slice: copying a span of an array
 
 What `Array.slice` costs a byte, against Go's `make` and `copy` of the same.
