@@ -50,6 +50,8 @@ export type Optimizer
 	export var fold as Fold
 	export var expander as Expander
 	export var inliner as Inliner
+	// plan is what the inliner copies at each call of the function it is given (inline.maxon).
+	var plan as InlinePlan
 	export var rotator as Rotator
 	export var licm as Licm
 	export var cse as Cse
@@ -65,7 +67,7 @@ export type Optimizer
 
 	// new is the passes of a build.
 	export static function new() returns Optimizer
-		return Optimizer{ssa: Ssa.new(), fold: Fold.new(), expander: Expander.new(), inliner: Inliner.new(), rotator: Rotator.new(), licm: Licm.new(), cse: Cse.new(), copies: Copies.new(), threader: Threader.new(), buffers: BufferSplit.new(), converter: Converter.new(), analysis: Analysis.new(), facts: LoopFacts.new(), clock: table.PhaseClock.off()}
+		return Optimizer{ssa: Ssa.new(), fold: Fold.new(), expander: Expander.new(), inliner: Inliner.new(), plan: InlinePlan.new(), rotator: Rotator.new(), licm: Licm.new(), cse: Cse.new(), copies: Copies.new(), threader: Threader.new(), buffers: BufferSplit.new(), converter: Converter.new(), analysis: Analysis.new(), facts: LoopFacts.new(), clock: table.PhaseClock.off()}
 	end 'new'
 
 	// lap charges the time since the clock's last lap to phase.

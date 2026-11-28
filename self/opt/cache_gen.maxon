@@ -37,12 +37,16 @@ end 'loadArrayOfCount'
 export function storeLeaves(mutates w table.CacheWriter, v Leaves)
 	w.word64(v.slot as table.Word64)
 	storeArrayOfArrayOfCount(w, v: v.places)
+	storeArrayOfArrayOfCount(w, v: v.bodies)
+	storeArrayOfArrayOfCount(w, v: v.calling)
 end 'storeLeaves'
 
 extension Leaves
 	export static function cacheLoad(mutates r table.CacheReader) returns Leaves
 		let theSlot = r.word64() as Count
 		let thePlaces = loadArrayOfArrayOfCount(r)
-		return Leaves{slot: theSlot, places: thePlaces}
+		let theBodies = loadArrayOfArrayOfCount(r)
+		let theCalling = loadArrayOfArrayOfCount(r)
+		return Leaves{slot: theSlot, places: thePlaces, bodies: theBodies, calling: theCalling}
 	end 'cacheLoad'
 end 'Leaves'

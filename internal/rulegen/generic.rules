@@ -77,3 +77,8 @@
 (cmp.gt.unsigned (const [0]) x) => (const [0])
 (cmp.le.unsigned x (const [-1])) => (const [1])
 (cmp.gt.unsigned x (const [-1])) => (const [0])
+
+// An address in the frame is never 0, so the test of a lent area that a copy of a function returning one in place makes
+// is decided where the caller lends its frame's.
+(cmp.ne (frameArea) (const [0])) => (const [1])
+(cmp.eq (frameArea) (const [0])) => (const [0])

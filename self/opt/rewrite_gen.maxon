@@ -499,6 +499,18 @@ function rewriteCmp(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates ou
 	if rule79(fn, at: at, defs: defs, out: out) 'rule79'
 		return true
 	end 'rule79'
+	if rule83(fn, at: at, defs: defs, out: out) 'rule83'
+		return true
+	end 'rule83'
+	if rule83v2(fn, at: at, defs: defs, out: out) 'rule83v2'
+		return true
+	end 'rule83v2'
+	if rule84(fn, at: at, defs: defs, out: out) 'rule84'
+		return true
+	end 'rule84'
+	if rule84v2(fn, at: at, defs: defs, out: out) 'rule84v2'
+		return true
+	end 'rule84v2'
 	return false
 end 'rewriteCmp'
 
@@ -1698,6 +1710,108 @@ function rule79(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Re
 	out.kind = RewriteKind.rewriteToInstr
 	return true
 end 'rule79'
+
+// generic.rules:83: (cmp.ne (frameArea) (const [0])) => (const [1])
+function rule83(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+	if ir.cmpOp(fn.instrs[at]) != ir.CmpOp.cmpNe 'm1'
+		return false
+	end 'm1'
+	let reg1 = ir.cmpLeft(fn.instrs[at])
+	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opFrameArea) 'm2'
+		return false
+	end 'm2'
+	let def2 = defOf(defs, r: reg1)
+	let reg3 = ir.cmpRight(fn.instrs[at])
+	if not definedBy(fn, defs: defs, r: reg3, op: ir.Opcode.opConst) 'm3'
+		return false
+	end 'm3'
+	let def4 = defOf(defs, r: reg3)
+	if ir.constValue(fn.instrs[def4]) != 0 'm4'
+		return false
+	end 'm4'
+	out.pre.clear()
+	let dst = fn.instrs[at].dst
+	out.instr = ir.newConst(dst, value: 1)
+	out.kind = RewriteKind.rewriteToInstr
+	return true
+end 'rule83'
+
+// generic.rules:83: (cmp.ne (frameArea) (const [0])) => (const [1])
+// with the operands swapped: (cmp.ne (const [0]) (frameArea))
+function rule83v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+	if ir.cmpOp(fn.instrs[at]) != ir.CmpOp.cmpNe 'm1'
+		return false
+	end 'm1'
+	let reg1 = ir.cmpLeft(fn.instrs[at])
+	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) 'm2'
+		return false
+	end 'm2'
+	let def2 = defOf(defs, r: reg1)
+	if ir.constValue(fn.instrs[def2]) != 0 'm3'
+		return false
+	end 'm3'
+	let reg3 = ir.cmpRight(fn.instrs[at])
+	if not definedBy(fn, defs: defs, r: reg3, op: ir.Opcode.opFrameArea) 'm4'
+		return false
+	end 'm4'
+	let def4 = defOf(defs, r: reg3)
+	out.pre.clear()
+	let dst = fn.instrs[at].dst
+	out.instr = ir.newConst(dst, value: 1)
+	out.kind = RewriteKind.rewriteToInstr
+	return true
+end 'rule83v2'
+
+// generic.rules:84: (cmp.eq (frameArea) (const [0])) => (const [0])
+function rule84(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+	if ir.cmpOp(fn.instrs[at]) != ir.CmpOp.cmpEq 'm1'
+		return false
+	end 'm1'
+	let reg1 = ir.cmpLeft(fn.instrs[at])
+	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opFrameArea) 'm2'
+		return false
+	end 'm2'
+	let def2 = defOf(defs, r: reg1)
+	let reg3 = ir.cmpRight(fn.instrs[at])
+	if not definedBy(fn, defs: defs, r: reg3, op: ir.Opcode.opConst) 'm3'
+		return false
+	end 'm3'
+	let def4 = defOf(defs, r: reg3)
+	if ir.constValue(fn.instrs[def4]) != 0 'm4'
+		return false
+	end 'm4'
+	out.pre.clear()
+	let dst = fn.instrs[at].dst
+	out.instr = ir.newConst(dst, value: 0)
+	out.kind = RewriteKind.rewriteToInstr
+	return true
+end 'rule84'
+
+// generic.rules:84: (cmp.eq (frameArea) (const [0])) => (const [0])
+// with the operands swapped: (cmp.eq (const [0]) (frameArea))
+function rule84v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+	if ir.cmpOp(fn.instrs[at]) != ir.CmpOp.cmpEq 'm1'
+		return false
+	end 'm1'
+	let reg1 = ir.cmpLeft(fn.instrs[at])
+	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) 'm2'
+		return false
+	end 'm2'
+	let def2 = defOf(defs, r: reg1)
+	if ir.constValue(fn.instrs[def2]) != 0 'm3'
+		return false
+	end 'm3'
+	let reg3 = ir.cmpRight(fn.instrs[at])
+	if not definedBy(fn, defs: defs, r: reg3, op: ir.Opcode.opFrameArea) 'm4'
+		return false
+	end 'm4'
+	let def4 = defOf(defs, r: reg3)
+	out.pre.clear()
+	let dst = fn.instrs[at].dst
+	out.instr = ir.newConst(dst, value: 0)
+	out.kind = RewriteKind.rewriteToInstr
+	return true
+end 'rule84v2'
 
 // pressure.rules:18: (bin.div.!unsigned x (const [c])) && signedPowerOfTwo(c) and c > 0 => (bin.shr (bin.add x (bin.shr.unsigned (bin.shr x (const [signPlace()])) (const [roundingShift(c)]))) (const [magnitudeLog2(c)]))
 function raisingRule18(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool

@@ -332,12 +332,12 @@ function usesTypeParameters(text String, at Count, lineEnd Count) returns bool
 	return false
 end 'usesTypeParameters'
 
-// leafDigest is the digest of the IR of the leaves among fns, a module's functions as its lower ended, which a module that
+// leafDigest is the digest of the IR of the leaves and the bodies among fns, a module's functions as its lower ended, which a module that
 // names it copies into its own code: the IR's text names functions and types by their link names, never by a handle.
 function leafDigest(p ast.Project, ms ast.ModuleState, fns ir.IrFunctionList, leaves opt.Leaves) returns table.Digest
 	var h = table.Hasher.new()
 	for i in 0 upto fns.count() 'functions'
-		if leaves.holds(fns[i].decl) 'leaf'
+		if leaves.holds(fns[i].decl) or leaves.holdsBody(fns[i].decl) 'leaf'
 			h.addText(ir.irText(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, f: fns[i]))
 		end 'leaf'
 	end 'functions'
