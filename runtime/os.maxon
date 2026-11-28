@@ -580,12 +580,18 @@ let nanosPerFileTimeStep = 100 as Count
 
 	// osUnixNanos is the nanoseconds since 1970-01-01 UTC, from the calendar's FILETIME, the 100 ns steps since 1601.
 	function osUnixNanos() returns Count
-		var fileTime = 0 as Count
 		enterBlocking()
-		_ = __Raw.callImport1("GetSystemTimePreciseAsFileTime", arg1: __Raw.addressOf(fileTime))
+		let nanos = wallNanos()
 		exitBlocking()
-		return try (__Raw.wrappingSub(fileTime, right: fileTimeAtUnixEpoch)) * nanosPerFileTimeStep otherwise panic("the calendar is past a word of nanoseconds")
+		return nanos
 	end 'osUnixNanos'
+
+	// wallNanos is the calendar in nanoseconds since 1970 as the runtime's own code reads it, outside any bracket.
+	function wallNanos() returns Count
+		var fileTime = 0 as Count
+		_ = __Raw.callImport1("GetSystemTimePreciseAsFileTime", arg1: __Raw.addressOf(fileTime))
+		return try (__Raw.wrappingSub(fileTime, right: fileTimeAtUnixEpoch)) * nanosPerFileTimeStep otherwise panic("the calendar is past a word of nanoseconds")
+	end 'wallNanos'
 
 	// osProcessId is the id of the running process, which Windows answers as a DWORD.
 	function osProcessId() returns Count

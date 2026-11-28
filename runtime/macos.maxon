@@ -746,6 +746,11 @@
 		return clockNanosOf(macosClockUptimeRaw)
 	end 'monotonicNanos'
 
+	// wallNanos is the calendar in nanoseconds since 1970 as the runtime's own code reads it, outside any bracket.
+	function wallNanos() returns Count
+		return clockNanosOf(macosClockRealtime)
+	end 'wallNanos'
+
 	// clockNanosOf is the clock that the system numbers clock, in nanoseconds.
 	function clockNanosOf(clock Count) returns Count
 		return __Raw.callImport1("clock_gettime_nsec_np", arg1: clock)

@@ -299,8 +299,11 @@ function connectionField(keeps bool, minorVersion Count) returns String
 	return KeptAliveField if minorVersion == 0 else ""
 end 'connectionField'
 
+// statusLine is an answer's status line and its Date field, which every answer of a server with a clock carries (RFC 9110
+// §6.6.1): the second it is made in, as an IMF-fixdate, which the running processor formats once a second and keeps
+// (runtime/httpdate.maxon), so an answer reads the clock and copies the field, and no timer refreshes it.
 function statusLine(code StatusCode, reason String) returns String
-	return "{HttpSentVersion} {code.number()} {reason}{HttpLineBreak}"
+	return "{HttpSentVersion} {code.number()} {reason}{HttpLineBreak}Date: {__Builtins.httpDate()}{HttpLineBreak}"
 end 'statusLine'
 
 // answerHead is the head of an answer of `code` whose body has `length` bytes of `contentType`, with the Connection field

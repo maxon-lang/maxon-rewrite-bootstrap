@@ -532,6 +532,12 @@ var layouts = []layoutConst{
 		"where a processor holds 1 while the monitor's ask to stop the slice it runs is not answered: left by the green thread that switched back with it, for the next green thread that inherits the slice to take as its own ask."},
 	{"procInheritOffset", 277, false, toRuntime,
 		"where a processor holds 1 while the entry its thread's search for work took last came from its runnext, which then runs on the slice of the green thread that readied it (Go's inheritTime)."},
+	// The processor's Date field (runtime/httpdate.maxon), an owner's words: only the thread that holds the processor reads
+	// and writes them, in runtime code, which the monitor never stops.
+	{"procDateSecondOffset", 278, false, toRuntime,
+		"where a processor holds the second since 1970 of the Date field it keeps, plus 1, or 0 before it has made one."},
+	{"procDateOffset", 279, false, toRuntime,
+		"where a processor's Date field begins: that second as an IMF-fixdate (RFC 9110 §5.6.7), httpDateBytes bytes in four words."},
 	// The processor's timers (Go's p.timers, runtime/timers.maxon), on a line of their own past the owner's words, since
 	// other processors take the lock to steal what is due or to cancel or reset a timer on the heap, and the thread that
 	// waits in the event queue and the monitor read the earliest.

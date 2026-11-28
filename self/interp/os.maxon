@@ -223,6 +223,12 @@ function entryOsUnixNanos(mutates vm Vm, f ir.IrFunction, x ir.Instr)
 	giveNum(vm, x: x, n: try interpretedEpochSeconds * nanosPerSecond + since otherwise panic("interp: the calendar is past a word"))
 end 'entryOsUnixNanos'
 
+// entryOsHttpDate is the Date field of a server's answer, which only a program that serves HTTP asks for, over sockets the
+// interpreter does not have.
+function entryOsHttpDate(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	throw unmodelled(vm, what: "__Builtins.httpDate is not run by the interpreter, which serves no HTTP: mark the program native-only")
+end 'entryOsHttpDate'
+
 function entryOsUnixSeconds(mutates vm Vm, f ir.IrFunction, x ir.Instr)
 	let since = stepClock(vm)
 	giveNum(vm, x: x, n: interpretedEpochSeconds + since / nanosPerSecond)

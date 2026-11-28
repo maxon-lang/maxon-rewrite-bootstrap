@@ -6,23 +6,46 @@
 // bytes are those Http11Probe sent (COMP-CHUNKED-BODY, -MULTI, -EMPTY, -EXTENSION, -HEX-UPPERCASE, -TRAILER-VALID,
 // SMUG-TRAILER-CL, -TE, -HOST, -AUTH, -CONTENT-TYPE), each followed by a GET that closes.
 // native-only
-//> one chunk: HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 26\r\n\r\nPOST / HTTP/1.1 with helloHTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 17\r\nConnection: close\r\n\r\nGET /end HTTP/1.1
-//> two chunks: HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 32\r\n\r\nPOST / HTTP/1.1 with hello worldHTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 17\r\nConnection: close\r\n\r\nGET /end HTTP/1.1
-//> none: HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 15\r\n\r\nPOST / HTTP/1.1HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 17\r\nConnection: close\r\n\r\nGET /end HTTP/1.1
-//> an extension: HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 26\r\n\r\nPOST / HTTP/1.1 with helloHTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 17\r\nConnection: close\r\n\r\nGET /end HTTP/1.1
-//> quoted extensions: HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 26\r\n\r\nPOST / HTTP/1.1 with helloHTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 17\r\nConnection: close\r\n\r\nGET /end HTTP/1.1
-//> upper-case hex: HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 31\r\n\r\nPOST / HTTP/1.1 with helloworldHTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 17\r\nConnection: close\r\n\r\nGET /end HTTP/1.1
-//> a trailer: HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 26\r\n\r\nPOST / HTTP/1.1 with helloHTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 17\r\nConnection: close\r\n\r\nGET /end HTTP/1.1
-//> a Content-Length trailer: HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 26\r\n\r\nPOST / HTTP/1.1 with helloHTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 17\r\nConnection: close\r\n\r\nGET /end HTTP/1.1
-//> a Transfer-Encoding trailer: HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 26\r\n\r\nPOST / HTTP/1.1 with helloHTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 17\r\nConnection: close\r\n\r\nGET /end HTTP/1.1
-//> a Host trailer: HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 26\r\n\r\nPOST / HTTP/1.1 with helloHTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 17\r\nConnection: close\r\n\r\nGET /end HTTP/1.1
-//> an Authorization trailer: HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 26\r\n\r\nPOST / HTTP/1.1 with helloHTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 17\r\nConnection: close\r\n\r\nGET /end HTTP/1.1
-//> a Content-Type trailer: HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 26\r\n\r\nPOST / HTTP/1.1 with helloHTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 17\r\nConnection: close\r\n\r\nGET /end HTTP/1.1
-//> in pieces: HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 45\r\nConnection: close\r\n\r\nPOST /pieces HTTP/1.1 with hello world, again
+//> one chunk: HTTP/1.1 200 OK\r\nDate: <date>\r\nContent-Type: text/plain\r\nContent-Length: 26\r\n\r\nPOST / HTTP/1.1 with helloHTTP/1.1 200 OK\r\nDate: <date>\r\nContent-Type: text/plain\r\nContent-Length: 17\r\nConnection: close\r\n\r\nGET /end HTTP/1.1
+//> two chunks: HTTP/1.1 200 OK\r\nDate: <date>\r\nContent-Type: text/plain\r\nContent-Length: 32\r\n\r\nPOST / HTTP/1.1 with hello worldHTTP/1.1 200 OK\r\nDate: <date>\r\nContent-Type: text/plain\r\nContent-Length: 17\r\nConnection: close\r\n\r\nGET /end HTTP/1.1
+//> none: HTTP/1.1 200 OK\r\nDate: <date>\r\nContent-Type: text/plain\r\nContent-Length: 15\r\n\r\nPOST / HTTP/1.1HTTP/1.1 200 OK\r\nDate: <date>\r\nContent-Type: text/plain\r\nContent-Length: 17\r\nConnection: close\r\n\r\nGET /end HTTP/1.1
+//> an extension: HTTP/1.1 200 OK\r\nDate: <date>\r\nContent-Type: text/plain\r\nContent-Length: 26\r\n\r\nPOST / HTTP/1.1 with helloHTTP/1.1 200 OK\r\nDate: <date>\r\nContent-Type: text/plain\r\nContent-Length: 17\r\nConnection: close\r\n\r\nGET /end HTTP/1.1
+//> quoted extensions: HTTP/1.1 200 OK\r\nDate: <date>\r\nContent-Type: text/plain\r\nContent-Length: 26\r\n\r\nPOST / HTTP/1.1 with helloHTTP/1.1 200 OK\r\nDate: <date>\r\nContent-Type: text/plain\r\nContent-Length: 17\r\nConnection: close\r\n\r\nGET /end HTTP/1.1
+//> upper-case hex: HTTP/1.1 200 OK\r\nDate: <date>\r\nContent-Type: text/plain\r\nContent-Length: 31\r\n\r\nPOST / HTTP/1.1 with helloworldHTTP/1.1 200 OK\r\nDate: <date>\r\nContent-Type: text/plain\r\nContent-Length: 17\r\nConnection: close\r\n\r\nGET /end HTTP/1.1
+//> a trailer: HTTP/1.1 200 OK\r\nDate: <date>\r\nContent-Type: text/plain\r\nContent-Length: 26\r\n\r\nPOST / HTTP/1.1 with helloHTTP/1.1 200 OK\r\nDate: <date>\r\nContent-Type: text/plain\r\nContent-Length: 17\r\nConnection: close\r\n\r\nGET /end HTTP/1.1
+//> a Content-Length trailer: HTTP/1.1 200 OK\r\nDate: <date>\r\nContent-Type: text/plain\r\nContent-Length: 26\r\n\r\nPOST / HTTP/1.1 with helloHTTP/1.1 200 OK\r\nDate: <date>\r\nContent-Type: text/plain\r\nContent-Length: 17\r\nConnection: close\r\n\r\nGET /end HTTP/1.1
+//> a Transfer-Encoding trailer: HTTP/1.1 200 OK\r\nDate: <date>\r\nContent-Type: text/plain\r\nContent-Length: 26\r\n\r\nPOST / HTTP/1.1 with helloHTTP/1.1 200 OK\r\nDate: <date>\r\nContent-Type: text/plain\r\nContent-Length: 17\r\nConnection: close\r\n\r\nGET /end HTTP/1.1
+//> a Host trailer: HTTP/1.1 200 OK\r\nDate: <date>\r\nContent-Type: text/plain\r\nContent-Length: 26\r\n\r\nPOST / HTTP/1.1 with helloHTTP/1.1 200 OK\r\nDate: <date>\r\nContent-Type: text/plain\r\nContent-Length: 17\r\nConnection: close\r\n\r\nGET /end HTTP/1.1
+//> an Authorization trailer: HTTP/1.1 200 OK\r\nDate: <date>\r\nContent-Type: text/plain\r\nContent-Length: 26\r\n\r\nPOST / HTTP/1.1 with helloHTTP/1.1 200 OK\r\nDate: <date>\r\nContent-Type: text/plain\r\nContent-Length: 17\r\nConnection: close\r\n\r\nGET /end HTTP/1.1
+//> a Content-Type trailer: HTTP/1.1 200 OK\r\nDate: <date>\r\nContent-Type: text/plain\r\nContent-Length: 26\r\n\r\nPOST / HTTP/1.1 with helloHTTP/1.1 200 OK\r\nDate: <date>\r\nContent-Type: text/plain\r\nContent-Length: 17\r\nConnection: close\r\n\r\nGET /end HTTP/1.1
+//> in pieces: HTTP/1.1 200 OK\r\nDate: <date>\r\nContent-Type: text/plain\r\nContent-Length: 45\r\nConnection: close\r\n\r\nPOST /pieces HTTP/1.1 with hello world, again
 //> stopped
 function shown(text String) returns String
-	return text.replace("\r\n", with: "\\r\\n")
+	return undated(text).replace("\r\n", with: "\\r\\n")
 end 'shown'
+
+// undated is text with the value of each Date field that is an IMF-fixdate, the second its answer was made in, as <date>.
+function undated(text String) returns String
+	let count = text.byteLength()
+	var kept = ""
+	var done = 0 as Count
+	var at = 0 as Count
+	while (try at + 35 otherwise count) <= count 'scan'
+		if text.sliceBytes(at, endPos: try at + 6 otherwise count) == "Date: " and isFixdate(text.sliceBytes(try at + 6 otherwise count, endPos: try at + 35 otherwise count)) 'date'
+			kept = "{kept}{text.sliceBytes(done, endPos: try at + 6 otherwise count)}<date>"
+			at = try at + 35 otherwise count
+			done = at
+		end 'date' else 'other'
+			at = try at + 1 otherwise count
+		end 'other'
+	end 'scan'
+	return "{kept}{text.sliceBytes(done, endPos: count)}"
+end 'undated'
+
+// isFixdate is whether a value has an IMF-fixdate's shape, `Sun, 06 Nov 1994 08:49:37 GMT`.
+function isFixdate(value String) returns bool
+	return value.byteLength() == 29 and value.byteAt(3) == 44 and value.byteAt(19) == 58 and value.byteAt(22) == 58 and value.sliceBytes(25, endPos: 29) == " GMT"
+end 'isFixdate'
 
 // readToEnd reads what the server sends until it closes the connection.
 function readToEnd(mutates client TcpClient) returns String

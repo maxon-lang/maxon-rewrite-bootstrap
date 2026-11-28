@@ -479,6 +479,7 @@ export enum Intrinsic
 	intrClockThreadCpuTicks
 	intrClockUnixSeconds
 	intrClockUnixNanos
+	intrClockHttpDate
 	intrReadStdin
 	intrOsEnvironmentEntry
 	intrSubprocessSpawn
@@ -1151,6 +1152,7 @@ export function intrinsicRequires(op Intrinsic) returns Precondition
 		intrClockThreadCpuTicks or
 		intrClockUnixSeconds or
 		intrClockUnixNanos or
+		intrClockHttpDate or
 		intrReadStdin or
 		intrOsEnvironmentEntry or
 		intrSubprocessSpawn or
@@ -1547,6 +1549,7 @@ export function intrinsicCountEffect(op Intrinsic) returns CountEffect
 		intrClockThreadCpuTicks or
 		intrClockUnixSeconds or
 		intrClockUnixNanos or
+		intrClockHttpDate or
 		intrReadStdin or
 		intrOsEnvironmentEntry or
 		intrSubprocessSpawn or
@@ -1991,6 +1994,7 @@ export function intrinsicMeasure(op Intrinsic) returns MeasureKind
 		intrClockThreadCpuTicks or
 		intrClockUnixSeconds or
 		intrClockUnixNanos or
+		intrClockHttpDate or
 		intrReadStdin or
 		intrOsEnvironmentEntry or
 		intrSubprocessSpawn or
@@ -2345,6 +2349,9 @@ export function rawCallInstead(b Builtins, owner TypeID, name String) returns ta
 		if name == "currentUnixTimeNanos" 'currentUnixTimeNanos'
 			return table.Option.some("WallClock.nowUnixNanos()")
 		end 'currentUnixTimeNanos'
+		if name == "httpDate" 'httpDate'
+			return table.Option.some("the Date field HttpServer states")
+		end 'httpDate'
 		if name == "readStdin" 'readStdin'
 			return table.Option.some("Console.stdin().readBytes(n)")
 		end 'readStdin'
@@ -4184,6 +4191,7 @@ function declareBuiltinsMethods(mutates tt TypeSlot, reads TypeTable, mutates ft
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrClockThreadCpuTicks, name: "threadCpuTicks", isStatic: true, selfConv: Convention.convLet, ret: b.threadCpuTicksTy, params: ParamSpecList.create(0), listed: true)
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrClockUnixSeconds, name: "currentUnixTimeSeconds", isStatic: true, selfConv: Convention.convLet, ret: b.unixSecondsTy, params: ParamSpecList.create(0), listed: true)
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrClockUnixNanos, name: "currentUnixTimeNanos", isStatic: true, selfConv: Convention.convLet, ret: b.unixNanosTy, params: ParamSpecList.create(0), listed: true)
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrClockHttpDate, name: "httpDate", isStatic: true, selfConv: Convention.convLet, ret: b.stringTy, params: ParamSpecList.create(0), listed: true)
 	let ty4 = instantiateType(tt, reads: reads, origin: b.managedMemoryOrigin, args: oneArgList(b.byteTy))
 	var ps5 = ParamSpecList.create(0)
 	ps5.push(ParamSpec.make("_", ty: b.anonU64Ty, conv: Convention.convLet))

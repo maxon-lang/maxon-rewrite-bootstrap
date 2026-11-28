@@ -558,6 +558,12 @@ let procSliceAskedOffset = 2208 as Count
 // procInheritOffset is where a processor holds 1 while the entry its thread's search for work took last came from its runnext, which then runs on the slice of the green thread that readied it (Go's inheritTime).
 let procInheritOffset = 2216 as Count
 
+// procDateSecondOffset is where a processor holds the second since 1970 of the Date field it keeps, plus 1, or 0 before it has made one.
+let procDateSecondOffset = 2224 as Count
+
+// procDateOffset is where a processor's Date field begins: that second as an IMF-fixdate (RFC 9110 §5.6.7), httpDateBytes bytes in four words.
+let procDateOffset = 2232 as Count
+
 // procTimersLockOffset is where a processor holds its timers' lock (Go's timers.mu): 1 while a thread holds it. It guards the processor's heap and the index of each entry on it, and, with the entry's own lock, the processor word of each entry on it (a timer's in its timerHoldsOffset, greenTimerHeapOffset) and the when its slot says. It comes after a service's armedLock and before an entry's own lock (a timer's, a green thread's timer lock: Go's timers < timer) and the page heap's lock; no thread holds two processors' timers' locks at once, takes one while it holds an entry's lock, takes the scheduler's lock while it holds one, or takes one while it holds the scheduler's.
 let procTimersLockOffset = 2304 as Count
 

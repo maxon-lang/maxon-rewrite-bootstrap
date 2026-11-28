@@ -3,13 +3,36 @@
 // than a chunk, is read whole and answered; a head sent in two writes apart is answered once its second part comes; and the
 // connection is kept for the next request after each.
 // native-only
-//> long: HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 36\r\n\r\nPOST /long HTTP/1.1 with 50000 bytes
-//> in two parts: HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 19\r\n\r\nGET /parts HTTP/1.1
-//> after: HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 19\r\n\r\nGET /after HTTP/1.1
+//> long: HTTP/1.1 200 OK\r\nDate: <date>\r\nContent-Type: text/plain\r\nContent-Length: 36\r\n\r\nPOST /long HTTP/1.1 with 50000 bytes
+//> in two parts: HTTP/1.1 200 OK\r\nDate: <date>\r\nContent-Type: text/plain\r\nContent-Length: 19\r\n\r\nGET /parts HTTP/1.1
+//> after: HTTP/1.1 200 OK\r\nDate: <date>\r\nContent-Type: text/plain\r\nContent-Length: 19\r\n\r\nGET /after HTTP/1.1
 //> stopped
 function shown(text String) returns String
-	return text.replace("\r\n", with: "\\r\\n")
+	return undated(text).replace("\r\n", with: "\\r\\n")
 end 'shown'
+
+// undated is text with the value of each Date field that is an IMF-fixdate, the second its answer was made in, as <date>.
+function undated(text String) returns String
+	let count = text.byteLength()
+	var kept = ""
+	var done = 0 as Count
+	var at = 0 as Count
+	while (try at + 35 otherwise count) <= count 'scan'
+		if text.sliceBytes(at, endPos: try at + 6 otherwise count) == "Date: " and isFixdate(text.sliceBytes(try at + 6 otherwise count, endPos: try at + 35 otherwise count)) 'date'
+			kept = "{kept}{text.sliceBytes(done, endPos: try at + 6 otherwise count)}<date>"
+			at = try at + 35 otherwise count
+			done = at
+		end 'date' else 'other'
+			at = try at + 1 otherwise count
+		end 'other'
+	end 'scan'
+	return "{kept}{text.sliceBytes(done, endPos: count)}"
+end 'undated'
+
+// isFixdate is whether a value has an IMF-fixdate's shape, `Sun, 06 Nov 1994 08:49:37 GMT`.
+function isFixdate(value String) returns bool
+	return value.byteLength() == 29 and value.byteAt(3) == 44 and value.byteAt(19) == 58 and value.byteAt(22) == 58 and value.sliceBytes(25, endPos: 29) == " GMT"
+end 'isFixdate'
 
 // readToEnd reads what the server sends until it closes the connection.
 function readToEnd(mutates client TcpClient) returns String

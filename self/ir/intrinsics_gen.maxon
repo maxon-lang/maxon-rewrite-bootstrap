@@ -629,6 +629,9 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrClockUnixNanos 'intrClockUnixNanos'
 		return lowerClockUnixNanos(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrClockUnixNanos'
+	if op == ast.Intrinsic.intrClockHttpDate 'intrClockHttpDate'
+		return lowerClockHttpDate(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrClockHttpDate'
 	if op == ast.Intrinsic.intrReadStdin 'intrReadStdin'
 		return lowerReadStdin(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrReadStdin'
@@ -1834,6 +1837,9 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrClockUnixNanos 'intrClockUnixNanos'
 		return false
 	end 'intrClockUnixNanos'
+	if op == ast.Intrinsic.intrClockHttpDate 'intrClockHttpDate'
+		return false
+	end 'intrClockHttpDate'
 	if op == ast.Intrinsic.intrReadStdin 'intrReadStdin'
 		return false
 	end 'intrReadStdin'

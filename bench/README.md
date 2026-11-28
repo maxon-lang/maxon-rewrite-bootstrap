@@ -211,7 +211,7 @@ request a `GET /` and every answer a 200 of `text/plain; charset=utf-8` with the
 - `bench/http/hello.maxon <port>` is the minimaxon server: a handler that answers `exchange.respondWith(StatusCode.ok,
   body: "Hello, world!", contentType: HttpFieldValue.plainText)`, served by `server.serve(freeze(Hello.create()))` with the
   default `ServerConfig`. `gobench serve <port>` is net/http's `http.Server` with a handler that sets the content type and
-  writes the body (Go adds a `Date` field). `bench/http/maxon/hello.maxon` is maxon's, built by maxon's compiler as
+  writes the body. Both add a `Date` field, minimaxon's since the Date commit below. `bench/http/maxon/hello.maxon` is maxon's, built by maxon's compiler as
   `run.sh` builds its codec program.
 - `gobench load` (bench/http/gobench/load.go) is the load generator: it holds `-c` connections, each sending a request and
   reading its answer before it sends the next (no pipelining), runs a warmup (1 s), then counts for `-d` (5 s) the answers
@@ -291,6 +291,23 @@ The timer fix took the system time an answer down too (at 8 connections from 9.1
 queued as messages, woke idle processors. After the three, at 64 connections the server uses 152% of its four processors
 (from 350%), 1.14 µs of user time and 5.0 µs of system time an answer, and the lanes from 64 connections are the load
 generator's.
+
+A `Date` field on every answer (RFC 9110 §6.6.1; `runtime/httpdate.maxon`: each processor formats the IMF-fixdate once a
+second and keeps it, an answer reads the clock and copies it), the kept-connection lanes before (7390d0c5) and after, two
+sets of two interleaved rounds each, minimaxon's requests a second and user µs an answer, each set's median (Go's stayed at
+42 700-49 600, 150 000-158 100, 208 700-211 200 and 209 700-213 000 a second, 5.6-7.3 µs, through the runs):
+
+| kept connections | before | after |
+|---|---|---|
+| 1 | 71299 / 1.47, 71111 / 1.50 | 69274 / 1.62, 66441 / 1.64 |
+| 8 | 230992 / 1.04, 186802 / 1.05 | 238615 / 1.06, 228771 / 1.08 |
+| 64 | 239151 / 1.23, 229687 / 1.24 | 238519 / 1.27, 238919 / 1.27 |
+| 256 | 219555 / 1.72, 219534 / 1.70 | 218894 / 1.78, 222626 / 1.75 |
+
+From 8 connections it is 0.02-0.06 µs an answer, within the spread of the runs, and the requests a second do not move. At one
+connection it is 0.15 µs: three rounds each of variants of `osHttpDate` put 0.05-0.08 of it on the field itself (the 37 bytes
+more in the head, returned as a literal, 1.55 µs), about 0.04 on the copy into a String of its own (no clock read, 1.57-1.66)
+and about 0.04 on the clock read (as committed, 1.61-1.64); the processors' formatting, once a second each, does not show.
 
 ## slice: copying a span of an array
 
