@@ -958,13 +958,15 @@ end 'CodeMismatch'
 typealias SharedRuntimes = Array with SharedRuntime
 
 // prepareSharedRuntimes prepares the runtime of each of the compiler's targets that needed says a test compiles for, and none
-// for the others.
+// for the others, with the standard library compiled once for each, as a run of many tests does (SharedRuntime.prepare): the
+// compile that asks which code a test that expects an error gets (codeMismatchOf) takes the library from there, where it
+// had compiled the library again for every test, which was half of what fix took.
 function prepareSharedRuntimes(needed Flags) returns SharedRuntimes
 	let known = ast.knownTargets()
 	var shared = SharedRuntimes.create(0)
 	for i in 0 upto known.count() 'targets'
 		if needed[i] 'needed'
-			shared.push(prepareSharedRuntime(known[i]))
+			shared.push(prepareCachedRuntime(known[i], cacheDir: "", sharesLibrary: true, keepsLowered: false))
 		end 'needed' else 'unneeded'
 			shared.push(SharedRuntime.none())
 		end 'unneeded'
