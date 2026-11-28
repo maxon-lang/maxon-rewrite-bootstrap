@@ -191,6 +191,9 @@ r:(bin.mul.unsigned.checked x y [f]) => (MulRegReg r x y) (UmulhRegReg h x y) (C
 // The high word of a product, which a division by a constant is made of.
 (bin.mulhi.unsigned x y) => (UmulhRegReg r x y)
 (bin.mulhi x y) => (SmulhRegReg r x y)
+// A mask of the low 32 bits of a sum that only it reads is the sum's 32-bit add, whose low bits no operand's high bits
+// reach.
+(bin.and a:(bin.add.!checked x y) (const [c])) && c == lowWordMask and sel.fuses(fn, r: a) => (AddWRegReg r x y)
 (bin.and x (const [c])) && arm64IsLogicalImmediate(c as FullRangeInt) => (AndRegMask r x [c])
 (bin.and x y) => (AndRegReg r x y)
 (bin.or x (const [c])) && arm64IsLogicalImmediate(c as FullRangeInt) => (OrrRegMask r x [c])

@@ -507,6 +507,8 @@ var forms = buildForms()
 func buildForms() []form {
 	fs := []form{
 		threeReg("AddRegReg", "add", 0x8B000000, noEffects),
+		// The 32-bit add, which clears the upper half of its destination: the low 32 bits of a sum.
+		threeReg("AddWRegReg", "add", 0x0B000000, noEffects),
 		// An add of a register shifted left by a constant (an index scaled to the offset of its element, or a multiply by
 		// one more than a power of two) or right, as a division by a constant halves a difference, and a subtraction of a
 		// register shifted left.

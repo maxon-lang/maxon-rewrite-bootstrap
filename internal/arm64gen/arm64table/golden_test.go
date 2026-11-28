@@ -23,7 +23,7 @@ const captureVariable = "ARM64_CAPTURE_GOLDEN"
 // R<n>, RSP or ZR, or F<n> (V<n> with :v), an immediate $<n>, and a condition its name. The Go assembler writes the
 // destination last.
 var goSyntax = map[string]string{
-	"AddRegReg": "ADD {right}, {left}, {dest}", "SubRegReg": "SUB {right}, {left}, {dest}",
+	"AddRegReg": "ADD {right}, {left}, {dest}", "AddWRegReg": "ADDW {right}, {left}, {dest}", "SubRegReg": "SUB {right}, {left}, {dest}",
 	"AddRegRegLsl": "ADD {right}<<{shift:count}, {left}, {dest}", "AddRegRegLsr": "ADD {right}>>{shift:count}, {left}, {dest}",
 	"SubRegRegLsl": "SUB {right}<<{shift:count}, {left}, {dest}", "FmovDImm": "FMOVD {imm:double}, {dest}",
 	"AddsRegReg": "ADDS {right}, {left}, {dest}", "SubsRegReg": "SUBS {right}, {left}, {dest}",

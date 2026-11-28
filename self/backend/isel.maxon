@@ -226,15 +226,26 @@ export type Selector
 	end 'countRead'
 
 	// fuses is whether the instruction or terminator being selected may make the value of the register r itself, in place
-	// of reading it: it is the only reader, and the instruction that defines r comes right before it in its block, so
-	// nothing between writes the flags or memory and no operand of the definition lives longer. The definition is still
-	// selected at its place; the dead code removal leaves it out.
+	// of reading it: it is the only reader, and the instruction that defines r comes right before it in its block, or with
+	// only constants between, which read nothing and whose flags, where they write any, are dead, so nothing between
+	// writes the flags or memory and no operand of the definition lives longer. The definition is still selected at its
+	// place; the dead code removal leaves it out.
 	function fuses(f ir.IrFunction, r ir.Reg) returns bool
 		let d = defs[regIndex(r)]
-		if d == noDefAt or readCount[regIndex(r)] != 1 or irAt == f.blocks[irBlock].first 'apart'
+		if d == noDefAt or readCount[regIndex(r)] != 1 'apart'
 			return false
 		end 'apart'
-		return (d as Count) == prevCount(irAt)
+		var k = irAt
+		while k > f.blocks[irBlock].first 'back'
+			k = prevCount(k)
+			if k == (d as Count) 'found'
+				return true
+			end 'found'
+			if f.instrs[k].op != ir.Opcode.opConst 'between'
+				return false
+			end 'between'
+		end 'back'
+		return false
 	end 'fuses'
 
 	// knownLength is whether the IR register index holds the length of the array in the IR register box at the instruction

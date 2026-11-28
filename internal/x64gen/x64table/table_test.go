@@ -412,6 +412,9 @@ var literal = []struct {
 	{"RolRegImm8", []int64{12, 7}, []byte{0x49, 0xC1, 0xC4, 0x07}},
 	{"Rol32RegImm8", []int64{0, 16}, []byte{0xC1, 0xC0, 0x10}},
 	{"Rol32RegImm8", []int64{12, 7}, []byte{0x41, 0xC1, 0xC4, 0x07}},
+	// add eax, ecx; add r12d, r9d.
+	{"Add32RegReg", []int64{0, 1}, []byte{0x01, 0xC8}},
+	{"Add32RegReg", []int64{12, 9}, []byte{0x45, 0x01, 0xCC}},
 	// The count of trailing zeros, whose mandatory prefix comes before REX.
 	{"TzcntRegReg", []int64{0, 1}, []byte{0xF3, 0x48, 0x0F, 0xBC, 0xC1}},
 	{"TzcntRegReg", []int64{9, 12}, []byte{0xF3, 0x4D, 0x0F, 0xBC, 0xCC}},

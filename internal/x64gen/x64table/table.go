@@ -530,6 +530,12 @@ func buildForms() []form {
 			name: "Rol32RegImm8", mnemonic: "rol", operands: []operand{reg("reg", fieldRM, readWrite), imm8()},
 			opcode: []byte{0xC1}, modrm: modDigit, digit: 0, effects: flags,
 		},
+		// A 32-bit add clears the upper half of its destination: the low 32 bits of a sum, whose high bits no operand's
+		// reach.
+		commutative(form{
+			name: "Add32RegReg", mnemonic: "add", operands: []operand{reg("dest", fieldRM, readWrite), reg("src", fieldReg, read)},
+			opcode: []byte{0x01}, modrm: modOperands, effects: flags,
+		}),
 		// A comparison of a register with a word in memory, which need not be loaded into a register first.
 		form{
 			name: "CmpRegBaseDisp", mnemonic: "cmp", operands: []operand{reg("left", fieldReg, read), mem()},

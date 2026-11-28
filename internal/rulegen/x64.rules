@@ -177,7 +177,9 @@
 // their operand into rdx:rax.
 (bin.mulhi.unsigned x y) => (Copy rax x) (MulReg y) (Copy r rdx)
 (bin.mulhi x y) => (Copy rax x) (ImulReg y) (Copy r rdx)
-// A mask of the low 32 bits, which no immediate of and holds, is a 32-bit move.
+// A mask of the low 32 bits, which no immediate of and holds, is a 32-bit move, and of a sum that only it reads, the sum's
+// 32-bit add, whose low bits no operand's high bits reach.
+(bin.and a:(bin.add.!checked x y) (const [c])) && c == lowWordMask and sel.fuses(fn, r: a) => (Add32RegReg x y)
 (bin.and x (const [c])) && c == lowWordMask => (MovReg32Reg r x)
 (bin.and x (const [c])) && fitsImm32(c) => (AndRegImm x [c])
 (bin.and x y) => (AndRegReg x y)
