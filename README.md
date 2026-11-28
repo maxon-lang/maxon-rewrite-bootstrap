@@ -6839,6 +6839,11 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   - A chunked body's trailer fields are dropped, never merged into the head (RFC 9112 §7.1.2, MAY; SMUG-TRAILER-CL, -TE,
     -HOST, -AUTH, -CONTENT-TYPE). `Expect: 100-continue` sends no 100 where the body came with the head (SMUG-EXPECT-100-CL).
   - The Date field is sent on every final answer, a 5xx included (RFC 9110 §6.6.1: MAY there), and not on a 100 Continue.
+  - A bare LF is never a line end (RFC 9112 §2.2: a recipient MAY recognize one), not before the request line either, and a
+    request target or a chunk extension holds only what its grammar allows (a non-ASCII byte in a target, `5;a=`, `5;=b`
+    are a 400); an HTTP/1.0 request with a Transfer-Encoding is a 400 and closes, as §6.1's faulty framing; `HTTP/0.9` is a
+    505; an HTTP/1.0 request that asks to be kept alive is (http-garden found most of gunicorn, waitress, nginx, hyper and
+    Go's net/http accepting, or answering otherwise, each of these).
   - What an answer says beyond its framing is the handler's: OPTIONS's Allow (COMP-OPTIONS-ALLOW), two Content-Types
     (COMP-DUPLICATE-CT), Accept (COMP-ACCEPT-NONSENSE), conditional requests (the CAP- cases), Range (MAL-RANGE-OVERLAPPING)
     and cookies (the COOK- cases, which ask an application to echo them). No upgrade is served, so an Upgrade is never a 101
