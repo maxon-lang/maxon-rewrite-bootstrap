@@ -3837,6 +3837,8 @@ http-client.md: http-client.a-caller-set-connection-header-is-sent
 http-client.md: http-client.a-chunked-response-is-decoded
 http-client.md: http-client.a-kept-alive-response-ends-at-its-declared-length
 http-client.md: http-client.a-response-header-name-is-a-token-and-host-is-a-request-rule
+http-client.md: http-client.a-switching-protocols-response-is-refused
+http-client.md: http-client.an-endless-response-head-is-refused-at-its-cap
 http-client.md: http-client.an-ftp-url-is-refused-before-connecting
 http-client.md: http-client.an-interim-response-is-skipped
 http-client.md: http-client.an-ipv6-loopback-server-is-reached-by-its-bracketed-url
@@ -3847,6 +3849,7 @@ http-client.md: http-client.conflicting-repeated-singleton-headers-are-refused
 http-client.md: http-client.every-named-status-round-trips-through-its-number
 http-client.md: http-client.invalid-url
 http-client.md: http-client.repeated-response-headers-are-combined
+http-client.md: http-client.the-client-deadline-covers-the-whole-exchange
 http-client.md: http-client.the-default-port-follows-the-scheme
 if-statements.md: else-if-chain-every-arm
 if-statements.md: error.mismatched-else-end-label
@@ -5821,6 +5824,8 @@ nested-typed-array-literal.md: nested-typed-array-literal.error.an-element-of-an
 netpoll-idle.md: netpoll-idle.a-close-under-a-parked-accept-from-another-owner-is-refused
 netpoll-socket.md: netpoll-socket.a-connection-reset-before-it-is-accepted-leaves-the-listener-serving
 netpoll-socket.md: netpoll-socket.a-listener-lent-to-a-parked-accept-cannot-be-closed-under-it
+netpoll-socket.md: netpoll-socket.a-listener-serves-two-connections-in-turn
+netpoll-socket.md: netpoll-socket.a-loopback-echo-service-accepts-and-answers
 netpoll-socket.md: netpoll-socket.a-second-accept-cannot-be-started-on-a-listener-lent-to-the-first
 netpoll-socket.md: netpoll-socket.a-second-bind-of-a-live-port-is-refused
 netpoll-socket.md: netpoll-socket.a-second-reader-cannot-be-started-on-a-socket-lent-to-the-first

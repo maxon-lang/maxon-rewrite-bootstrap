@@ -473,7 +473,6 @@ end 'main'
 ```
 
 <!-- test: http-client.the-client-deadline-covers-the-whole-exchange -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
 <!-- procs: 1 -->
 **`HttpClientLimits.timeoutMs` BOUNDS THE WHOLE EXCHANGE, SO A PEER THAT NEVER ANSWERS ENDS IT WITH
 `timedOut`.** The peer accepts and then answers nothing, with no deadline of its own, so only the client's
@@ -493,12 +492,14 @@ let ClientLimitMs = 200
 let RequestBytes = 4096
 
 function staySilent(mutates listener TcpListener) returns String
-	let conn = try listener.accept() otherwise return "unaccepted"
+	var conn = try listener.accept() otherwise return "unaccepted"
 	while true 'held'
 		let chunk = try conn.readSome(RequestBytes) otherwise (e) 'left'
+			try conn.close() otherwise ignore
 			return e.name
 		end 'left'
 		if chunk.isEmpty() 'clientLeft'
+			try conn.close() otherwise ignore
 			return "connectionClosed"
 		end 'clientLeft'
 	end 'held'
@@ -518,7 +519,7 @@ function exchangeOver(mutates listener TcpListener) returns ExitCode
 		peer.cancel()
 		return 2
 	end 'cancelled23'
-	let limits = HttpClientLimits.create()
+	var limits = HttpClientLimits.create()
 	limits.timeoutMs = ClientLimitMs
 	let outcome = clientOutcome(request, limits: limits)
 	let ended = await peer
@@ -527,8 +528,10 @@ function exchangeOver(mutates listener TcpListener) returns ExitCode
 end 'exchangeOver'
 
 function main() returns ExitCode
-	let listener = try TcpListener.bind("127.0.0.1", port: 0) otherwise return 1
-	return exchangeOver(listener)
+	var listener = try TcpListener.bind("127.0.0.1", port: 0) otherwise return 1
+	let listenerResult = exchangeOver(listener)
+	try listener.close() otherwise ignore
+	return listenerResult
 end 'main'
 ```
 ```stdout
@@ -751,7 +754,6 @@ nine=invalidResponse peer=answered
 ```
 
 <!-- test: http-client.a-switching-protocols-response-is-refused -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
 <!-- procs: 1 -->
 **A `101 Switching Protocols` IS NOT AN INTERIM RESPONSE TO THIS CLIENT, AND IT IS REFUSED.** After a 101 the
 connection speaks another protocol, which this client does not, so reading on for a final HTTP response would
@@ -762,14 +764,22 @@ on would wait for a peer that waits for it, until its own deadline ended the exc
 let RequestBytes = 4096
 
 function switchAndHold(mutates listener TcpListener) returns String
-	let conn = try listener.accept() otherwise return "accept-failed"
-	_ = try conn.readSome(RequestBytes) otherwise return "recv-failed"
-	_ = try conn.send("HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n") otherwise return "send-failed"
+	var conn = try listener.accept() otherwise return "accept-failed"
+	_ = try conn.readSome(RequestBytes) otherwise 'connEnded'
+		try conn.close() otherwise ignore
+		return "recv-failed"
+	end 'connEnded'
+	_ = try conn.send("HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n") otherwise 'connEnded'
+		try conn.close() otherwise ignore
+		return "send-failed"
+	end 'connEnded'
 	while true 'held'
 		let chunk = try conn.readSome(RequestBytes) otherwise (e) 'left'
+			try conn.close() otherwise ignore
 			return e.name
 		end 'left'
 		if chunk.isEmpty() 'clientLeft'
+			try conn.close() otherwise ignore
 			return "connectionClosed"
 		end 'clientLeft'
 	end 'held'
@@ -778,7 +788,7 @@ end 'switchAndHold'
 function exchangeOver(mutates listener TcpListener) returns ExitCode
 	let boundPort = listener.port()
 	let peer = async switchAndHold(listener)
-	let request = try HttpRequest.create(HttpMethod.get, url: "http://127.0.0.1:{boundPort}/") otherwise 'cancelled16'
+	var request = try HttpRequest.create(HttpMethod.get, url: "http://127.0.0.1:{boundPort}/") otherwise 'cancelled16'
 		peer.cancel()
 		return 2
 	end 'cancelled16'
@@ -793,8 +803,10 @@ function exchangeOver(mutates listener TcpListener) returns ExitCode
 end 'exchangeOver'
 
 function main() returns ExitCode
-	let listener = try TcpListener.bind("127.0.0.1", port: 0) otherwise return 1
-	return exchangeOver(listener)
+	var listener = try TcpListener.bind("127.0.0.1", port: 0) otherwise return 1
+	let listenerResult = exchangeOver(listener)
+	try listener.close() otherwise ignore
+	return listenerResult
 end 'main'
 ```
 ```stdout
@@ -805,7 +817,6 @@ client=invalidResponse peer=connectionClosed
 ```
 
 <!-- test: http-client.an-endless-response-head-is-refused-at-its-cap -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
 <!-- procs: 1 -->
 **A RESPONSE HEAD THAT NEVER ENDS IS REFUSED, NOT BUFFERED.** The peer streams header fields with no blank line
 after them. The client stops at its head cap and answers `invalidResponse`, and the peer's sends fail when the
@@ -816,9 +827,15 @@ let RequestBytes = 4096
 let MostLines = 65536
 
 function streamAHead(mutates listener TcpListener) returns String
-	let conn = try listener.accept() otherwise return "accept-failed"
-	_ = try conn.readSome(RequestBytes) otherwise return "recv-failed"
-	_ = try conn.send("HTTP/1.1 200 OK\r\n") otherwise return "send-failed"
+	var conn = try listener.accept() otherwise return "accept-failed"
+	_ = try conn.readSome(RequestBytes) otherwise 'connEnded'
+		try conn.close() otherwise ignore
+		return "recv-failed"
+	end 'connEnded'
+	_ = try conn.send("HTTP/1.1 200 OK\r\n") otherwise 'connEnded'
+		try conn.close() otherwise ignore
+		return "send-failed"
+	end 'connEnded'
 	var line = ""
 	line = "{line}X-Padding: "
 	for _ in 0 upto 100 'pad'
@@ -847,8 +864,10 @@ function exchangeOver(mutates listener TcpListener) returns ExitCode
 end 'exchangeOver'
 
 function main() returns ExitCode
-	let listener = try TcpListener.bind("127.0.0.1", port: 0) otherwise return 1
-	return exchangeOver(listener)
+	var listener = try TcpListener.bind("127.0.0.1", port: 0) otherwise return 1
+	let listenerResult = exchangeOver(listener)
+	try listener.close() otherwise ignore
+	return listenerResult
 end 'main'
 ```
 ```stdout

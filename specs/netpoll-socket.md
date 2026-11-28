@@ -895,7 +895,6 @@ heard=late
 ```
 
 <!-- test: netpoll-socket.a-loopback-echo-service-accepts-and-answers -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
 <!-- procs: 1 -->
 **A LISTENER IN THIS PROCESS IS A PEER LIKE ANY OTHER: BIND, ACCEPT, ANSWER.** The service side of the poller
 has to compose with the client side end to end — a bound listener, an `accept` that yields a socket of its
@@ -909,19 +908,33 @@ a collision into a failure that looks like a defect.
 typealias Served = int(0 to 1)
 
 function serveOne(mutates listener TcpListener) returns Served
-	let conn = try listener.accept() otherwise return 0
-	let socketValue1 = try conn.readSome(1024) otherwise return 0
+	var conn = try listener.accept() otherwise return 0
+	let socketValue1 = try conn.readSome(1024) otherwise 'connEnded'
+		try conn.close() otherwise ignore
+		return 0
+	end 'connEnded'
 	let heard = String.from(socketValue1)
-	_ = try conn.send(heard) otherwise return 0
+	_ = try conn.send(heard) otherwise 'connEnded'
+		try conn.close() otherwise ignore
+		return 0
+	end 'connEnded'
+	try conn.close() otherwise ignore
 	return 1
 end 'serveOne'
 
 function roundTrip(port NetworkPort) returns bool
 	let payload = "maxon loopback\n"
-	let client = try TcpClient.connect("127.0.0.1", port: port) otherwise return false
-	_ = try client.send(payload) otherwise return false
-	let socketValue2 = try client.readSome(1024) otherwise return false
+	var client = try TcpClient.connect("127.0.0.1", port: port) otherwise return false
+	_ = try client.send(payload) otherwise 'clientEnded'
+		try client.close() otherwise ignore
+		return false
+	end 'clientEnded'
+	let socketValue2 = try client.readSome(1024) otherwise 'clientEnded'
+		try client.close() otherwise ignore
+		return false
+	end 'clientEnded'
 	let answer = String.from(socketValue2)
+	try client.close() otherwise ignore
 	return answer == payload
 end 'roundTrip'
 
@@ -935,8 +948,10 @@ function exchangeOver(mutates listener TcpListener) returns ExitCode
 end 'exchangeOver'
 
 function main() returns ExitCode
-	let listener = try TcpListener.bind("127.0.0.1", port: 0) otherwise return 1
-	return exchangeOver(listener)
+	var listener = try TcpListener.bind("127.0.0.1", port: 0) otherwise return 1
+	let listenerResult = exchangeOver(listener)
+	try listener.close() otherwise ignore
+	return listenerResult
 end 'main'
 ```
 ```stdout
@@ -1014,7 +1029,6 @@ served=1 dialled=true
 ```
 
 <!-- test: netpoll-socket.a-listener-serves-two-connections-in-turn -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
 <!-- procs: 1 -->
 **EACH ACCEPTED SOCKET OWNS ITS OWN DESCRIPTOR, AND THE ANSWER COMES BACK ON THE ONE THE QUESTION ARRIVED ON.**
 Both connections are accepted BEFORE either is answered, so the peer holds two live sockets at once — an
@@ -1027,25 +1041,53 @@ so the verdict is per-connection identity and not an ordering the scheduler happ
 typealias Served = int(0 to 2)
 
 function serveBoth(mutates listener TcpListener) returns Served
-	let earlier = try listener.accept() otherwise return 0
-	let later = try listener.accept() otherwise return 0
+	var earlier = try listener.accept() otherwise return 0
+	var later = try listener.accept() otherwise 'earlierEnded'
+		try earlier.close() otherwise ignore
+		return 0
+	end 'earlierEnded'
 	var served = 0 as Served
-	let socketValue1 = try earlier.readSome(1024) otherwise return served
+	let socketValue1 = try earlier.readSome(1024) otherwise 'earlierEnded'
+		try earlier.close() otherwise ignore
+		try later.close() otherwise ignore
+		return served
+	end 'earlierEnded'
 	let fromEarlier = String.from(socketValue1)
-	_ = try earlier.send(fromEarlier) otherwise return served
+	_ = try earlier.send(fromEarlier) otherwise 'earlierEnded'
+		try earlier.close() otherwise ignore
+		try later.close() otherwise ignore
+		return served
+	end 'earlierEnded'
 	served = served + 1
-	let socketValue2 = try later.readSome(1024) otherwise return served
+	let socketValue2 = try later.readSome(1024) otherwise 'earlierEnded'
+		try earlier.close() otherwise ignore
+		try later.close() otherwise ignore
+		return served
+	end 'earlierEnded'
 	let fromLater = String.from(socketValue2)
-	_ = try later.send(fromLater) otherwise return served
+	_ = try later.send(fromLater) otherwise 'earlierEnded'
+		try earlier.close() otherwise ignore
+		try later.close() otherwise ignore
+		return served
+	end 'earlierEnded'
 	served = served + 1
+	try earlier.close() otherwise ignore
+	try later.close() otherwise ignore
 	return served
 end 'serveBoth'
 
 function roundTrip(port NetworkPort, payload String) returns bool
-	let client = try TcpClient.connect("127.0.0.1", port: port) otherwise return false
-	_ = try client.send(payload) otherwise return false
-	let socketValue3 = try client.readSome(1024) otherwise return false
+	var client = try TcpClient.connect("127.0.0.1", port: port) otherwise return false
+	_ = try client.send(payload) otherwise 'clientEnded'
+		try client.close() otherwise ignore
+		return false
+	end 'clientEnded'
+	let socketValue3 = try client.readSome(1024) otherwise 'clientEnded'
+		try client.close() otherwise ignore
+		return false
+	end 'clientEnded'
 	let answer = String.from(socketValue3)
+	try client.close() otherwise ignore
 	return answer == payload
 end 'roundTrip'
 
@@ -1062,8 +1104,10 @@ function exchangeOver(mutates listener TcpListener) returns ExitCode
 end 'exchangeOver'
 
 function main() returns ExitCode
-	let listener = try TcpListener.bind("127.0.0.1", port: 0) otherwise return 1
-	return exchangeOver(listener)
+	var listener = try TcpListener.bind("127.0.0.1", port: 0) otherwise return 1
+	let listenerResult = exchangeOver(listener)
+	try listener.close() otherwise ignore
+	return listenerResult
 end 'main'
 ```
 ```stdout

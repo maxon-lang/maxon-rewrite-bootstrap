@@ -4317,7 +4317,11 @@ can say where it comes from and how to get it back. Every copy decision goes thr
   the exit, where its type has one way to end it that takes nothing: its one destructor without parameters, or, for a
   record without destructors, that of its one part that cannot be dropped (`h.file.close()`), a destructor that throws
   called `try ... otherwise ignore`. The exit's own line takes the call before it, and the handler of a `try` on one line
-  (`otherwise return 1`) becomes a block that ends the value and then leaves. A function whose locals all have
+  (`otherwise return 1`) becomes a block that ends the value and then leaves. A return whose own value reads the local
+  (`return exchange(listener)`) takes the value into a local first (`let listenerResult = exchange(listener)`), ends the
+  value and returns the local, where the return's line holds nothing but that return and the function does not lend
+  its result; any other exit that reads the local has no fix, since the call would end the value that the exit then
+  uses. A function whose locals all have
   `Droppable` does no more than one length check per scope and per join.
 - `match consumes x` moves an owned `x` into the match and each arm owns the payload it binds, where a plain `match`
   borrows the payload from `x`. Lowering moves each payload out of the box with `moveat` and drops the box alone.

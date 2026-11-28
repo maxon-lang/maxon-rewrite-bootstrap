@@ -677,7 +677,9 @@ function returnStmtOwn(mutates o Ownership, p ast.Project, mutates ms ast.Module
 	end 'value'
 	let site = offsetOfOwn(o, p: p, ms: ms, node: st)
 	requireSetsInitialised(o, p: p, s: out, site: site)
+	o.exitValue = value
 	requireEnded(o, p: p, ms: ms, from: 0 as Count, s: out, site: site, kind: OwnDropKind.dropReturn)
+	o.exitValue = 0 as ast.NodeID
 	return OwnState.unreachable()
 end 'returnStmtOwn'
 

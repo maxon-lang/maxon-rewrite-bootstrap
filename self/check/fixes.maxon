@@ -673,8 +673,10 @@ end 'toStringFix'
 // endingFix ends a value that the exit at the offset at would drop, with call, the call that ends it, written before the exit:
 // on a line of its own where the exit starts its line, and, where the exit is the handler of a try on the line
 // (`otherwise return 1`), by making the handler a block named label that ends the value and then leaves. An exit inside
-// parentheses, which a block cannot be, has no fix.
-export function endingFix(t ast.Tree, at diag.U32, call String, label String) returns diag.Fix
+// parentheses, which a block cannot be, has no fix. A return whose own line names the value (name), as `return f(conn)`
+// does, would use it after the call has ended it, so the return's value (value) is first taken into a local that a return
+// then gives (returnedAfterFix); an exit that is not such a return has no fix.
+export function endingFix(t ast.Tree, at diag.U32, name String, call String, label String, value ast.NodeID, locals ast.LocalEntryList, ids ast.LocalIDList) returns diag.Fix
 	let start = at as Count
 	var lineStart = start
 	while lineStart > 0 'back'
@@ -690,6 +692,12 @@ export function endingFix(t ast.Tree, at diag.U32, call String, label String) re
 	end 'indent'
 	let indent = t.text.sliceBytes(lineStart, endPos: indentEnd).clone()
 	var edits = diag.FixEdits.create(0)
+	if mentionsWord(t.text, from: start, until: ast.lineAfter(t.text, at: start), word: name) 'used'
+		if indentEnd != start 'inside'
+			return diag.Fix.none()
+		end 'inside'
+		return returnedAfterFix(t, at: at, value: value, indent: indent, call: call, result: unusedName(locals, ids: ids, base: "{name}Result", skip: 0))
+	end 'used'
 	if indentEnd == start 'ownLine'
 		edits.push(diag.FixEdit.insert(t.module, at: at, text: "{call}\n{indent}"))
 		return fixOf(fixKindEnding, edits: edits)
@@ -716,6 +724,43 @@ export function endingFix(t ast.Tree, at diag.U32, call String, label String) re
 	edits.push(diag.FixEdit.insert(t.module, at: at32(lineEnd), text: "\n{indent}end '{label}'"))
 	return fixOf(fixKindEnding, edits: edits)
 end 'endingFix'
+
+// returnedAfterFix ends a value that the value of the return at at reads: the value is bound to the local result, which the
+// call that ends the value follows and a return then gives, where the line of the return holds nothing but that return.
+function returnedAfterFix(t ast.Tree, at diag.U32, value ast.NodeID, indent String, call String, result String) returns diag.Fix
+	if value == 0 'none'
+		return diag.Fix.none()
+	end 'none'
+	let found = ast.exprExtent(t, e: value)
+	if not found.isSome() 'unknown'
+		return diag.Fix.none()
+	end 'unknown'
+	let extent = found.unwrap()
+	if table.blankTrimmed(t.text.sliceBytes(extent.until as Count, endPos: ast.lineAfter(t.text, at: at as Count)), fromStart: true, fromEnd: true) != "" 'more'
+		return diag.Fix.none()
+	end 'more'
+	var edits = diag.FixEdits.create(0)
+	edits.push(diag.FixEdit.make(t.module, begin: at, until: extent.begin, text: "let {result} = "))
+	edits.push(diag.FixEdit.insert(t.module, at: extent.until, text: "\n{indent}{call}\n{indent}return {result}"))
+	return fixOf(fixKindEnding, edits: edits)
+end 'returnedAfterFix'
+
+// mentionsWord is whether the text from from until until holds word as a word of its own.
+function mentionsWord(text String, from Count, until Count, word String) returns bool
+	var at = from
+	while at < until 'words'
+		let past = ast.wordEnd(text, at: at)
+		if past == at 'punctuation'
+			at = nextOf(at)
+			continue 'words'
+		end 'punctuation'
+		if text.sliceBytes(at, endPos: past) == word 'found'
+			return true
+		end 'found'
+		at = past
+	end 'words'
+	return false
+end 'mentionsWord'
 
 function nextOf(at Count) returns Count
 	return try at + 1 otherwise panic("fixes: an offset past a module")
