@@ -6768,6 +6768,12 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   runs no timer (a deadline on the deferred work is the answering service's), so a request pipelined behind the deferred one
   is answered after it, in order; a stop lets it wait for the answer, and its deadline closes it. The connection's own handle
   is taken once per message, and an exchange lends it to `respondLater`, so only a deferred answer costs a count of it.
+  A responder may be sent to a service in a message, under the rules of a kind that carries a value that cannot be dropped:
+  the kind takes it `consumes` (`E3966`), names no policy or `@policy(Keep)` (`E3967`), is not posted (`E3968`), and is
+  sent through the service's own handle, not an interface's (`E3177`). The service does not implement StopsNow (`E3969`).
+  So a service that receives responders is a Keep service that is never stopped at once. A send to it that fails gives
+  the responder back to the sender in the message's own error (`Auth.check.sendError`, case `serviceStopped`), which
+  must answer it, for example with `fail(StatusCode.serviceUnavailable)`.
 - **There is no TEST-NET-1 short-circuit.** minimaxon has no TEST-NET-1 short-circuit; a connect dials as Go's does and the OS's timeout applies, where maxon's runtime refuses `192.0.2.0/24` without dialling (its two spec tests that connect there with no deadline are skipped with this reason).
 - **A file's close throws.** maxon's `close()` throws nothing and its drop discards what the system's close reports. Here,
   as Go's `Close` does, `close()` throws it, `__ManagedFileError.writeFailed`, which `FileWriter.close` throws as

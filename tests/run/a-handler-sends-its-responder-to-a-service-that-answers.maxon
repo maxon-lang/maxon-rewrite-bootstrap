@@ -1,0 +1,88 @@
+// A handler that must consult a service defers its answer and sends the responder to the service in a message. A message
+// that carries a value that cannot be dropped takes it `consumes`, names Keep (or no policy), and goes to a service that does
+// not implement StopsNow, so it is never dropped: the service answers through it, and the answer reaches the client from the
+// service, on a connection that is kept. Once the service has stopped, the send fails with the message's own error, whose
+// case serviceStopped gives the responder back to the handler, which answers 503 with it.
+// native-only
+//> HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: 9\r\n\r\nwelcome 1HTTP/1.1 403 Forbidden\r\nContent-Type: text/plain\r\nContent-Length: 0\r\nConnection: close\r\n\r\n
+//> checked: 2
+//> HTTP/1.1 503 Service Unavailable\r\nContent-Type: text/plain\r\nContent-Length: 0\r\nConnection: close\r\n\r\n
+function shown(text String) returns String
+	return text.replace("\r\n", with: "\\r\\n")
+end 'shown'
+
+typealias Checks = int(0 to 1000000)
+
+service Auth
+	var checked as Checks
+
+	static function create() returns Self
+		return Self{checked: 0}
+	end 'create'
+
+	@policy(Keep) export function check(mutates self, token String, consumes responder HttpResponder)
+		self.checked = try self.checked + 1 otherwise 0
+		if token == "good" 'good'
+			responder.respondWith(StatusCode.ok, body: "welcome {self.checked}", contentType: HttpFieldValue.plainText)
+			return
+		end 'good'
+		responder.fail(StatusCode.forbidden)
+	end 'check'
+
+	export function count() returns Checks
+		return self.checked
+	end 'count'
+end 'Auth'
+
+type Gate implements HttpHandler
+	let auth as Auth.handle
+
+	static function create(auth Auth.handle) returns Self
+		return Self{auth: auth.clone()}
+	end 'create'
+
+	function handle(consumes exchange HttpExchange) returns HttpAnswered
+		let token = match exchange.request.field("x-token") 'token'
+			found(value) gives value.clone()
+			absent gives ""
+		end 'token'
+		let (responder, answered) = exchange.respondLater()
+		try self.auth.check(token, responder: responder) otherwise (e) 'refused'
+			match consumes e 'why'
+				serviceStopped(_, responder) then responder.fail(StatusCode.serviceUnavailable)
+			end 'why'
+		end 'refused'
+		return answered
+	end 'handle'
+end 'Gate'
+
+function exchanged(port NetworkPort, request String) returns String
+	var client = try TcpClient.connect("127.0.0.1", port: port) otherwise panic("a connection to the server")
+	try client.setReadDeadline(5000) otherwise ignore
+	_ = try client.send(request) otherwise 0
+	var all = ByteArray.create(0)
+	while true 'reading'
+		let chunk = try client.readSome(4096) otherwise break 'reading'
+		if chunk.isEmpty() 'closed'
+			break 'reading'
+		end 'closed'
+		all.append(chunk)
+	end 'reading'
+	try client.close() otherwise ignore
+	return shown(String.from(all))
+end 'exchanged'
+
+function main() returns ExitCode
+	let auth = spawn Auth.create()
+	let stopped = auth.stopped()
+	let server = try HttpServer.bind("127.0.0.1", port: 0) otherwise panic("a server on the loopback")
+	let port = server.port()
+	let serving = server.serve(freeze(Gate.create(auth)))
+	print("{exchanged(port, request: "GET / HTTP/1.1\r\nHost: a\r\nX-Token: good\r\n\r\nGET / HTTP/1.1\r\nHost: a\r\nX-Token: bad\r\nConnection: close\r\n\r\n")}\n")
+	print("checked: {try await auth.count() otherwise 0}\n")
+	auth.shutdown()
+	await stopped
+	print("{exchanged(port, request: "GET / HTTP/1.1\r\nHost: a\r\nX-Token: good\r\nConnection: close\r\n\r\n")}\n")
+	serving.stop(1000)
+	return 0
+end 'main'
