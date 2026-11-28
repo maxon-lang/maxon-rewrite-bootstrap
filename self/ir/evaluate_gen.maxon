@@ -209,6 +209,16 @@ export function evalByteSwap(a Word) returns Word
 	return byteSwap(a)
 end 'evalByteSwap'
 
+// evalRotateLeft is what the operation RotateLeft computes, by rotateLeft.
+export function evalRotateLeft(a Word, amount Word) returns Word
+	return rotateLeft(a, amount: amount)
+end 'evalRotateLeft'
+
+// evalRotateLeft32 is what the operation RotateLeft32 computes, by rotateLeft32.
+export function evalRotateLeft32(a Word, amount Word) returns Word
+	return rotateLeft32(a, amount: amount)
+end 'evalRotateLeft32'
+
 // evalGuard is what the operation Guard computes: the case of its Kind says how.
 export function evalGuard(kind GuardKind, a Word, bound Word) returns bool
 	return match kind 'kind'

@@ -24,3 +24,73 @@ export function log2(c ir.Word) returns ir.Word
 	end 'halve'
 	return n
 end 'log2'
+
+// lowWordBits is the mask of the low 32 bits of a word.
+let lowWordBits = 0xFFFFFFFF as ir.Word
+
+// lowWordWidth is how many bits lowWordBits holds.
+let lowWordWidth = 32 as ir.Word
+
+// maxFitDepth is how many definitions fitsLowWord follows down from the register it is asked of.
+let maxFitDepth = 4 as Count
+
+// turnsWord is whether a shift left by k and a logical shift right by j make a rotation of a word: k + j is its width.
+export function turnsWord(k ir.Word, j ir.Word) returns bool
+	return k > 0 and k < wordWidth and j == wordWidth - k
+end 'turnsWord'
+
+// turnsLowWord is whether a shift left by k and a logical shift right by j, masked by mask, make a rotation of 32 bits.
+export function turnsLowWord(k ir.Word, j ir.Word, mask ir.Word) returns bool
+	return mask == lowWordBits and k > 0 and k < lowWordWidth and j == lowWordWidth - k
+end 'turnsLowWord'
+
+// fitsLowWord is whether the register r of f is below 2^32 wherever it is defined, as its definition shows: a constant
+// that is, an and with one, an or or an xor of two, a logical shift right by 32 or more, a byte, or a turn of 32 bits.
+// defs is where f defines each register. A block parameter, a read of memory and anything else may hold any word.
+export function fitsLowWord(f ir.IrFunction, defs ir.Defs, r ir.Reg) returns bool
+	return fitsWithin(f, defs: defs, r: r, depth: maxFitDepth)
+end 'fitsLowWord'
+
+function fitsWithin(f ir.IrFunction, defs ir.Defs, r ir.Reg, depth Count) returns bool
+	let i = regIndex(r)
+	if depth == 0 or not defs.defined[i] or defs.instr[i] == ir.noDef 'unknown'
+		return false
+	end 'unknown'
+	let at = defOf(defs, r: r)
+	let op = f.instrs[at].op
+	if op == ir.Opcode.opConst 'const'
+		let c = ir.constValue(f.instrs[at])
+		return c >= 0 and c <= lowWordBits
+	end 'const'
+	if op == ir.Opcode.opRotateLeft32 or op == ir.Opcode.opByteAt or op == ir.Opcode.opLoadByte or op == ir.Opcode.opLoadByteAt 'byte'
+		return true
+	end 'byte'
+	if op != ir.Opcode.opBin or ir.instrCanFail(f.instrs[at]) 'other'
+		return false
+	end 'other'
+	let left = ir.binLeft(f.instrs[at])
+	let right = ir.binRight(f.instrs[at])
+	let below = depth - 1
+	return match ir.binOp(f.instrs[at]) 'op'
+		binAnd gives fitsWithin(f, defs: defs, r: left, depth: below) or fitsWithin(f, defs: defs, r: right, depth: below)
+		binOr or
+		binXor gives fitsWithin(f, defs: defs, r: left, depth: below) and fitsWithin(f, defs: defs, r: right, depth: below)
+		binShr gives ir.binUnsigned(f.instrs[at]) and (shiftsOutHigh(f, defs: defs, r: right) or fitsWithin(f, defs: defs, r: left, depth: below))
+		binAdd or
+		binSub or
+		binMul or
+		binMulHi or
+		binDiv or
+		binMod or
+		binShl gives false
+	end 'op'
+end 'fitsWithin'
+
+// shiftsOutHigh is whether r of f is a constant count of a shift right of at least 32.
+function shiftsOutHigh(f ir.IrFunction, defs ir.Defs, r ir.Reg) returns bool
+	if not definedBy(f, defs: defs, r: r, op: ir.Opcode.opConst) 'notConst'
+		return false
+	end 'notConst'
+	let c = ir.constValue(f.instrs[defOf(defs, r: r)])
+	return c >= lowWordWidth and c < wordWidth
+end 'shiftsOutHigh'

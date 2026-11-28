@@ -200,6 +200,8 @@
 (trailingZeros x) => (TzcntRegReg r x)
 // bswap reverses the bytes of its register in place.
 (byteSwap x) => (BswapReg x)
+(rotateLeft x [k]) => (RolRegImm8 x [k])
+(rotateLeft32 x [k]) => (Rol32RegImm8 x [k])
 
 // The vectors of the runtime's source, in xmm registers: unaligned 16-byte moves, the integer forms of SSE2 and the
 // lane moves of SSE4.1. A vector of zeros is the zero extension that movq gives its upper lane.

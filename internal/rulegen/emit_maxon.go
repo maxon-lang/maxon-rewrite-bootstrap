@@ -272,6 +272,10 @@ func (e *ruleEmitter) matchReg(a *term, expr string) {
 	switch a.kind {
 	case termWild:
 	case termVar:
+		if e.bound[a.name] && !e.tg.selects() {
+			e.reject(fmt.Sprintf("not sameValue(fn, defs: defs, a: %s, b: %s)", expr, local(a.name)))
+			return
+		}
 		e.bindOrCompare(a.name, expr)
 	case termOp:
 		reg := e.temp("reg")

@@ -64,6 +64,16 @@
 (bin.div.unsigned x (const [c])) && isPowerOfTwo(c) => (bin.shr.unsigned x (const [log2(c)]))
 (bin.mod.unsigned x (const [c])) && isPowerOfTwo(c) => (bin.and x (const [lowBits(c)]))
 
+// Rotations, maxon's FuseRotates: (x shl k) or (x shr (64 - k)) is x turned left by k, and so is the xor of the two,
+// whose bits do not meet. Masked to 32 bits, (x shl k) or (x shr (32 - k)) is the low 32 bits of x turned left by k
+// only where the bits of x above them are 0 (fitsLowWord), since x shr (32 - k) brings those down.
+(bin.or (bin.shl.!checked x (const [k])) (bin.shr.unsigned x (const [j]))) && turnsWord(k, j: j) => (rotateLeft x [k])
+(bin.xor (bin.shl.!checked x (const [k])) (bin.shr.unsigned x (const [j]))) && turnsWord(k, j: j) => (rotateLeft x [k])
+(bin.and (bin.or (bin.shl.!checked x (const [k])) (bin.shr.unsigned x (const [j]))) (const [m]))
+	&& turnsLowWord(k, j: j, mask: m) and fitsLowWord(fn, defs: defs, r: x) => (rotateLeft32 x [k])
+(bin.and (bin.xor (bin.shl.!checked x (const [k])) (bin.shr.unsigned x (const [j]))) (const [m]))
+	&& turnsLowWord(k, j: j, mask: m) and fitsLowWord(fn, defs: defs, r: x) => (rotateLeft32 x [k])
+
 // Comparisons of a register with itself, and unsigned ones with 0 and with the largest word, -1.
 (cmp.eq x x) => (const [1])
 (cmp.ne x x) => (const [0])

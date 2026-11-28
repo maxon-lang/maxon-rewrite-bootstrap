@@ -403,6 +403,10 @@ func checkResult(r *rule, t *term, vars map[string]*binding, made map[string]int
 // its variables: the selector, the IR function and the instruction being selected.
 var machineContext = []string{"sel", "fn", "ins"}
 
+// genericContext are the names that the conditions and expressions of a generic rule may name besides its variables: the
+// function and where it defines each register, which a helper reads to know more of an operand than its definition.
+var genericContext = []string{"fn", "defs"}
+
 // copyForm is the copy of the machine IR, which a rule names as it names a form, (Copy dst src): it is how a value is
 // put in a fixed register and taken out of one.
 const copyForm = "Copy"
@@ -738,7 +742,7 @@ func rewriteExpr(r *rule, expr string, vars map[string]*binding, locals func(str
 			rest := strings.TrimLeft(expr[j:], " ")
 			qualified := i > 0 && expr[i-1] == '.' || strings.HasPrefix(rest, ".") || strings.HasPrefix(rest, "(") || strings.HasPrefix(rest, ":")
 			switch {
-			case qualified || slices.Contains(keywords, name):
+			case qualified || slices.Contains(keywords, name) || slices.Contains(genericContext, name):
 				b.WriteString(name)
 			case vars[name] != nil:
 				if locals != nil {

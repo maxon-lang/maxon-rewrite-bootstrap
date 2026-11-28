@@ -521,6 +521,15 @@ func buildForms() []form {
 			name: "ShrRegImm8", mnemonic: "shr", operands: []operand{reg("reg", fieldRM, readWrite), imm8()},
 			rexW: true, opcode: []byte{0xC1}, modrm: modDigit, digit: 5, effects: flags,
 		},
+		// A rotation left by a count below the bits it turns; of 32 bits, it clears the upper half of the register.
+		form{
+			name: "RolRegImm8", mnemonic: "rol", operands: []operand{reg("reg", fieldRM, readWrite), imm8()},
+			rexW: true, opcode: []byte{0xC1}, modrm: modDigit, digit: 0, effects: flags,
+		},
+		form{
+			name: "Rol32RegImm8", mnemonic: "rol", operands: []operand{reg("reg", fieldRM, readWrite), imm8()},
+			opcode: []byte{0xC1}, modrm: modDigit, digit: 0, effects: flags,
+		},
 		// A comparison of a register with a word in memory, which need not be loaded into a register first.
 		form{
 			name: "CmpRegBaseDisp", mnemonic: "cmp", operands: []operand{reg("left", fieldReg, read), mem()},

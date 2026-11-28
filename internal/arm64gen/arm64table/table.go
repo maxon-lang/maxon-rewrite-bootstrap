@@ -46,9 +46,11 @@ const (
 	fpImmAt   = 13
 	fpImmBits = 8
 	// immrAt and immsAt are a bitfield's rotation and its top bit.
-	immrAt    = 16
-	immsAt    = 10
-	sixBits   = 6
+	immrAt  = 16
+	immsAt  = 10
+	sixBits = 6
+	// fiveBits is the lsb of a 32-bit extr, below 32.
+	fiveBits  = 5
 	logicalAt = 10
 	// imm19At and imm26At are a branch's distance in words: a conditional one's, and b's and bl's.
 	imm19At   = 5
@@ -532,6 +534,11 @@ func buildForms() []form {
 		threeReg("LsrvRegReg", "lsrv", 0x9AC02400, noEffects),
 		threeReg("AsrvRegReg", "asrv", 0x9AC02800, noEffects),
 		threeReg("RorvRegReg", "rorv", 0x9AC02C00, noEffects),
+		// extr of a register with itself is a rotation right by its lsb, of 32 bits clearing the upper half.
+		{name: "ExtrRegReg", mnemonic: "extr", opcode: 0x93C00000, operands: []operand{
+			reg("dest", rdAt, write), reg("left", rnAt, read), reg("right", rmAt, read), imm("lsb", immsAt, sixBits)}},
+		{name: "ExtrWRegReg", mnemonic: "extr", opcode: 0x13800000, operands: []operand{
+			reg("dest", rdAt, write), reg("left", rnAt, read), reg("right", rmAt, read), imm("lsb", immsAt, fiveBits)}},
 		// arm64 counts only leading zeros, so the count of trailing zeros is clz of the bits reversed.
 		twoReg("RbitRegReg", "rbit", 0xDAC00000, reg("dest", rdAt, write), reg("src", rnAt, read)),
 		twoReg("RevRegReg", "rev", 0xDAC00C00, reg("dest", rdAt, write), reg("src", rnAt, read)),

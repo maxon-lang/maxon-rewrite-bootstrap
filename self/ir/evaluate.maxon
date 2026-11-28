@@ -256,6 +256,23 @@ function byteSwap(a Word) returns Word
 	return wordOfBits(swapped)
 end 'byteSwap'
 
+// rotateLeft is a turned left by amount bits, 1 to 63.
+function rotateLeft(a Word, amount Word) returns Word
+	return wordOfBits(turned(bitsOfWord(a), amount: amount, width: 64, mask: allBits))
+end 'rotateLeft'
+
+// rotateLeft32 is the low 32 bits of a turned left by amount bits, 1 to 31, with the bits above them 0.
+function rotateLeft32(a Word, amount Word) returns Word
+	return wordOfBits(turned(bitsOfWord(a) and lowHalf, amount: amount, width: halfBits, mask: lowHalf))
+end 'rotateLeft32'
+
+// turned is the bits of width bits, mask, turned left by amount.
+function turned(bits Count, amount Word, width Count, mask Count) returns Count
+	let k = try amount as Count otherwise panic("ir: a rotation by a negative amount")
+	let high = try (bits and (mask shr k)) shl k otherwise panic("ir: a rotation past the word")
+	return high or (bits shr (try width - k otherwise panic("ir: a rotation past its width")))
+end 'turned'
+
 // roundNearest is the double x rounded to an integer, ties to even.
 function roundNearest(x Count) returns Count
 	return ast.floatRound(x, mode: ast.FloatRounding.nearest)

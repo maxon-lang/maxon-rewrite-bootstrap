@@ -84,6 +84,8 @@ export function motionOf(x ir.Instr) returns Motion
 		opElemAddrAt or
 		opTrailingZeros or
 		opByteSwap or
+		opRotateLeft or
+		opRotateLeft32 or
 		opVecZero or
 		opVecFromWords or
 		opVecConst or
