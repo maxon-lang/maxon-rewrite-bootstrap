@@ -6891,19 +6891,19 @@ The instance is inferred from the declaration of the static the call names, so t
 type Holder uses T where T implements Equatable
 	var v as T
 
-	static function create(v T) returns Self
-		return Self{v: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{v: v.clone()}
 	end 'create'
 
-	static function pick(a T, b T) returns T
+	static function pick(a T, b T) returns T where T implements Copyable
 		if a == b 'same'
-			return b
+			return b.clone()
 		end 'same'
-		return a
+		return a.clone()
 	end 'pick'
 
-	static function pickOne(a T) returns T
-		return a
+	static function pickOne(a T) returns T where T implements Copyable
+		return a.clone()
 	end 'pickOne'
 end 'Holder'
 
@@ -6965,15 +6965,15 @@ x 42 value long enough for a heap record
 type Holder uses T where T implements Equatable
 	var v as T
 
-	static function create(v T) returns Self
-		return Self{v: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{v: v.clone()}
 	end 'create'
 
-	static function pick(a T, b T) returns T
+	static function pick(a T, b T) returns T where T implements Copyable
 		if a == b 'same'
-			return b
+			return b.clone()
 		end 'same'
-		return a
+		return a.clone()
 	end 'pick'
 end 'Holder'
 

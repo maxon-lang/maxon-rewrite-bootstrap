@@ -4064,9 +4064,11 @@ end 'wrap'
   alias, so it infers nothing from where it meets another type. A type parameter that only bare literal arguments could
   fix, and that where the result goes leaves open, is the range they span (`pick(2, b: 1)` gives `T` = `int(1 to 2)`),
   and `FullRangeFloat` where they are float literals; a `let` of a bare number is the literal it holds (`let n = 100`
-  passed as an argument is `100`). Literals of no common word (`-1` beside `u64.max`), integers beside floats, and a
-  parameter that any other argument whose type names no alias reaches (a closure's parameter over a literal array, an
-  argument that is itself such a call, arithmetic), fix nothing. With nothing else to go by the call is `E3179` (`E3162`
+  passed as an argument is `100`). An argument whose integer type is a range that names no alias, arithmetic or a call
+  that literals fixed, joins the span (`pick(n, b: 1)` over an `n` of `int(1 to 2)` gives `int(1 to 2)`, and
+  `larger(larger(3, b: 9), b: 5)` gives `int(3 to 9)`); a named alias still fixes `T` itself. Literals of no common word
+  (`-1` beside `u64.max`), integers beside floats, and a parameter that another argument reaches inside its type (a
+  closure's parameter over a literal array), fix nothing. With nothing else to go by the call is `E3179` (`E3162`
   for a static called through a generic type's bare name).
 - **Checked once.** A generic body is typed and checked for ownership once, where it is declared, whether or not
   anything instantiates it, and its errors are reported there and only there. Inside it a value of a type parameter
@@ -6523,7 +6525,8 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   maxon; a generic function that its call does not fix is `E3179`.
 - **A type parameter that only bare literals fix is the range they span** (see "Generics", "Calls infer"): `pick(2, b: 1)`
   gives `T` = `int(1 to 2)` and `Box.create(5, extra: -1)` a `Box with int(5 to 5)`, where maxon gives the full-range
-  integer, and float literals give `FullRangeFloat`. Where the result goes fixes the parameter first, so the literal is
+  integer, and float literals give `FullRangeFloat`; an argument of a range that names no alias joins the span the same
+  way. Where the result goes fixes the parameter first, so the literal is
   then fitted to that type at compile time (`show(Picker.pop(a, fallback: 100))` over a `show(s Small)` refuses 100 as a
   `Small`, `E3005`, where maxon's full-range value reaches `show` and fails its range check at run time), and a literal
   above `i64.max` fits the parameter (`id(0xFFFFFFFFFFFFFFFF)`, where maxon refuses the literal, `E2011`). The spec tests

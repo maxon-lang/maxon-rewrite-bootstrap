@@ -373,9 +373,10 @@ function literalSpans(c Checker, p ast.Project, mutates ms ast.ModuleState, para
 end 'literalSpans'
 
 // literalSpan is the type a type parameter takes where only bare literal arguments could fix it (README, "Where it differs
-// from Maxon"): the range that its integer literals span, or FullRangeFloat, the float type, for float literals. A let of a bare number is the
-// literal it holds. It is none where an argument that is no bare literal reaches the parameter, or none does, and where the
-// literals mix integers and floats, or span more than one word holds.
+// from Maxon"): the range that its integer literals span, joined with the range of each argument of an unnamed range given
+// it (arithmetic, or a call that literals fixed), or FullRangeFloat, the float type, for float literals. A let of a bare
+// number is the literal it holds. It is none where an argument of a named type reaches the parameter, or none does, and
+// where the literals mix integers and floats, or span more than one word holds.
 function literalSpan(c Checker, p ast.Project, mutates ms ast.ModuleState, param ast.TypeID, specs ast.ParamSpecList, ordered ast.NodeIDList) returns ast.TypeID
 	var integers = 0 as Count
 	var floats = 0 as Count
@@ -395,15 +396,17 @@ function literalSpan(c Checker, p ast.Project, mutates ms ast.ModuleState, param
 			floats = floats + 1
 			continue 'args'
 		end 'float'
-		if not isConstInt(p, ms: ms, t: given) 'notALiteral'
+		if not isConstInt(p, ms: ms, t: given) and not typeIsAnonInt(ms.types, reads: p.types, t: given) 'notALiteral'
 			return ast.noType
 		end 'notALiteral'
-		let value = rangeLo(ms.types, reads: p.types, t: given)
-		if integers == 0 or value.lt(low) 'lower'
-			low = value.clone()
+		// A literal is its value, and a value of an unnamed range, arithmetic or a call that literals fixed, its range.
+		let least = rangeLo(ms.types, reads: p.types, t: given)
+		let most = rangeHi(ms.types, reads: p.types, t: given)
+		if integers == 0 or least.lt(low) 'lower'
+			low = least.clone()
 		end 'lower'
-		if integers == 0 or value.gt(high) 'higher'
-			high = value.clone()
+		if integers == 0 or most.gt(high) 'higher'
+			high = most.clone()
 		end 'higher'
 		integers = integers + 1
 	end 'args'

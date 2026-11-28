@@ -535,11 +535,11 @@ end 'main'
 
 <!-- test: a-generic-call-feeds-another -->
 ```maxon
-function larger(a T, b T) uses T returns T where T implements Comparable
+function larger(a T, b T) uses T returns T where T implements Comparable and Copyable
 	if a > b 'first'
-		return a
+		return a.clone()
 	end 'first'
-	return b
+	return b.clone()
 end 'larger'
 
 function main() returns ExitCode
@@ -1017,11 +1017,11 @@ main 2
 An unmarked declaration coexists with anything, so two `util.maxon` files each call their own `larger`; `b/`'s returns the smaller argument so the binding shows.
 ```maxon
 // --- file: a/util.maxon
-function larger(a T, b T) uses T returns T where T implements Comparable
+function larger(a T, b T) uses T returns T where T implements Comparable and Copyable
 	if a > b 'first'
-		return a
+		return a.clone()
 	end 'first'
-	return b
+	return b.clone()
 end 'larger'
 
 export function runA()
@@ -1029,11 +1029,11 @@ export function runA()
 end 'runA'
 
 // --- file: b/util.maxon
-function larger(a T, b T) uses T returns T where T implements Comparable
+function larger(a T, b T) uses T returns T where T implements Comparable and Copyable
 	if a > b 'first'
-		return b
+		return b.clone()
 	end 'first'
-	return a
+	return a.clone()
 end 'larger'
 
 export function runB()
@@ -1107,11 +1107,11 @@ The same pair with the generic declared in a sibling file of its caller: one fil
 generic of one name, one line and column.
 ```maxon
 // --- file: a/util.maxon
-function larger(a T, b T) uses T returns T where T implements Comparable
+function larger(a T, b T) uses T returns T where T implements Comparable and Copyable
 	if a > b 'first'
-		return a
+		return a.clone()
 	end 'first'
-	return b
+	return b.clone()
 end 'larger'
 
 // --- file: a/run.maxon
@@ -1120,11 +1120,11 @@ export function runA()
 end 'runA'
 
 // --- file: b/util.maxon
-function larger(a T, b T) uses T returns T where T implements Comparable
+function larger(a T, b T) uses T returns T where T implements Comparable and Copyable
 	if a > b 'first'
-		return a
+		return a.clone()
 	end 'first'
-	return b
+	return b.clone()
 end 'larger'
 
 // --- file: b/run.maxon

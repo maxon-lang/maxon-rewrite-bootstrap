@@ -146,12 +146,12 @@ name. Returns 7.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
-function abs(x T) uses T returns T
-	return x
+function abs(x T) uses T returns T where T implements Copyable
+	return x.clone()
 end 'abs'
 
 function main() returns ExitCode
-	return (abs(0 - 3 as Integer) + 10) as ExitCode
+	return try (abs(0 - 3 as Integer) + 10) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

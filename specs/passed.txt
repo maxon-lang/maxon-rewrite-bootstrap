@@ -1,3 +1,4 @@
+abs.md: abs.a-generic-function-named-abs-is-the-one-called
 abs.md: abs.error-arg-named
 abs.md: abs.float
 abs.md: abs.negative-int-as-float
@@ -3272,6 +3273,7 @@ functions.md: zero-arg-call
 generic-born-array-stride.md: a-map-over-a-narrow-key-stores-its-keys-at-the-keys-width
 generic-functions.md: a-bare-generic-call-in-each-declaring-directory-reaches-that-directorys-own
 generic-functions.md: a-comparable-record-is-ordered-by-less-than
+generic-functions.md: a-generic-call-feeds-another
 generic-functions.md: a-private-generic-is-bound-past-another-directorys-exported-generic-of-one-name
 generic-functions.md: a-record-argument-is-its-callers-own-type
 generic-functions.md: a-root-generic-owns-the-bare-name-beside-a-subdirectorys-exported-generic-of-one-name
@@ -3292,6 +3294,8 @@ generic-functions.md: error.two-files-of-one-directory-each-declare-a-private-ge
 generic-functions.md: infers-element-index-from-count-and-a-literal
 generic-functions.md: infers-from-plain-ints
 generic-functions.md: two-directories-each-export-a-generic-of-one-name-and-each-qualifier-reaches-its-own
+generic-functions.md: two-same-named-files-in-two-directories-each-bind-their-own-directorys-generic
+generic-functions.md: two-same-named-files-in-two-directories-each-bind-their-own-private-generic
 generic-hash-table-regalloc.md: generic-hash-table-regalloc.witness-dispatch-inside-a-pressured-loop
 generic-instance-clone.md: a-struct-owning-a-set-instance-clones
 generic-instance-clone.md: a-trivial-instantiation-of-the-same-nested-shape-still-clones
@@ -3377,7 +3381,9 @@ generic-opaque-element-loop-store.md: the-filled-value-is-still-readable-after-t
 generic-opaque-owned-return.md: borrowed-opaque-return-hands-back-one-reference
 generic-opaque-owned-return.md: iterable-map-over-an-array-of-strings
 generic-opaque-owned-return.md: opaque-array-element-moved-out-and-returned
+generic-opaque-value-store.md: a-bare-generic-static-call-in-a-closure-infers-its-instance-from-the-arguments
 generic-opaque-value-store.md: a-bare-generic-static-called-inside-its-own-type-is-typed-by-the-enclosing-instance
+generic-opaque-value-store.md: a-bare-static-infers-its-instance-from-its-declaration
 generic-opaque-value-store.md: a-closure-between-the-feed-and-the-store-still-stores-correctly
 generic-opaque-value-store.md: a-closure-in-main-returns-the-parameter-a-generic-static-picks-over-a-string-instance
 generic-opaque-value-store.md: a-closure-parameter-named-like-a-local-is-its-own-value
