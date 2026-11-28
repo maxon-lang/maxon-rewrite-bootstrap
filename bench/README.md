@@ -313,6 +313,22 @@ connection it is 0.15 µs: three rounds each of variants of `osHttpDate` put 0.0
 more in the head, returned as a literal, 1.55 µs), about 0.04 on the copy into a String of its own (no clock read, 1.57-1.66)
 and about 0.04 on the clock read (as committed, 1.61-1.64); the processors' formatting, once a second each, does not show.
 
+On Linux the Date's clock read allocated a timespec and freed it on every answer (`clockNanosOf`); it now reads into the
+thread's own block (`blockClockNanos`), still a raw `clock_gettime` with no vDSO (README, "The HTTP server": not yet). Measured
+natively on Linux: a linux-arm64 build of `hello.maxon` and the load generator in one arm64 container of OrbStack's docker on
+the M3 (virtualised, not emulated; 8 processors, the server given 4, the load 4), four interleaved rounds of 5 s, user µs an
+answer, each lane's median (requests a second about 195 000, 247 000, 263 000 and 291 000 for both):
+
+| kept connections | before | after |
+|---|---|---|
+| 1 | 1.36 (1.32-2.15) | 1.38 (1.31-1.40) |
+| 8 | 1.12 (1.10-1.15) | 1.14 (1.11-1.18) |
+| 64 | 1.08 (1.07-1.10) | 1.11 (1.08-1.14) |
+| 256 | 1.10 (1.08-1.11) | 1.10 (1.07-1.12) |
+
+The change is inside the spread of the runs (ps's ticks are 10 ms): a small box's alloc and free is tens of nanoseconds,
+and the system call it surrounds, with the system time of 1.4-1.8 µs an answer, is what the vDSO would take away.
+
 The chunked-POST lane (`-chunked`: a 1 KiB body in four chunks of 256 bytes, on kept connections), from a full `rps.sh` run
 at the Date commit and the lane's, the median of three interleaved rounds of 5 s; requests a second, latency in µs, and the
 server's CPU in µs an answer (user + system), with the GET lanes of the same run:

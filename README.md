@@ -6827,13 +6827,16 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   are read as a head's are and dropped, under the head's caps (431). Every answer carries a Date field after its status line (RFC 9110
   §6.6.1), the second it was made in as an IMF-fixdate: `__Builtins.httpDate()`, the runtime's `osHttpDate`
   (`runtime/httpdate.maxon`), copies it out of the running processor's own Date field, which that processor formats again only
-  on its first answer of a new second, from the clock read the answer makes; no timer refreshes it and no connection holds
-  one for it. A connection that closes after an answer lingers first (RFC 9112 §9.6): it shuts its sending and reads and
+  on its first answer of a new second, from the clock read the answer makes (on Linux a raw `clock_gettime` into the thread's
+  own timespec, which allocates nothing); no timer refreshes it and no connection holds one for it. A connection that closes after an answer lingers first (RFC 9112 §9.6): it shuts its sending and reads and
   drops what its client still sends, for at most `lingerMs` and `lingerBytes`, so the close does not reset the answer before
   the client reads it. There is no drain of an unread body after an answer kept alive, and so no setting for one: every body
   is read whole before the handler is called and a refusal from the head closes, so no answer leaves a body unread; the drain
   comes with bodies streamed to the handler. maxon's `accept()`, `HttpServerLimits` and `HttpServeEnd` are not provided; the spec tests of maxon's server
   and responder (`http-server.md`, `http-responder.md`), which are written to its handler, are skipped with this reason.
+  Not yet: the Linux clock read through the vDSO's `clock_gettime` (`__kernel_clock_gettime` on arm64, `__vdso_clock_gettime`
+  on x64), found from the auxiliary vector's AT_SYSINFO_EHDR as Go's `runtime/vdso_linux.go` does and called on a stack large
+  enough for it, which would take the system call out of each answer's Date.
 - **Where RFC 9110 and RFC 9112 say SHOULD or MAY, the server's choices** (the cases Http11Probe and h1spec raised; every
   MUST they test is met and has its test in `tests/run`):
   - A transfer coding other than chunked is a 400, where §6.1 says SHOULD 501 (decided: it is malformed framing first).

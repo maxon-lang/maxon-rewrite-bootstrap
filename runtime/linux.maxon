@@ -295,16 +295,21 @@
 	end 'osTickMillis'
 
 	// threadCpuTime is the CPU time the running thread has used, in nanoseconds, as the runtime's own code reads it, outside
-	// any bracket, on the thread whose context is context: through the timespec of the thread's block, so that it allocates
-	// nothing in a bracket or a switch, or through one of its own on the one thread of a program without the scheduler, which
-	// has no block and no bracket.
+	// any bracket, on the thread whose context is context, allocating nothing in a bracket or a switch (blockClockNanos).
 	function threadCpuTime(context Count) returns Count
+		return blockClockNanos(context, clock: linuxClockThreadCpu)
+	end 'threadCpuTime'
+
+	// blockClockNanos is a clock in nanoseconds, read on the thread whose context is context through the timespec of the
+	// thread's block, so that it allocates nothing, or through one of its own on the one thread of a program without the
+	// scheduler, which has no block and no bracket.
+	function blockClockNanos(context Count, clock Count) returns Count
 		let block = threadBlockSwitch(context)
 		if block == noThreadBlock 'alone'
-			return clockNanosOf(linuxClockThreadCpu)
+			return clockNanosOf(clock)
 		end 'alone'
-		return clockNanosFrom(linuxClockThreadCpu, time: __Raw.wrappingAdd(block, right: threadBlockClockOffset))
-	end 'threadCpuTime'
+		return clockNanosFrom(clock, time: __Raw.wrappingAdd(block, right: threadBlockClockOffset))
+	end 'blockClockNanos'
 
 	// osUnixNanos is the nanoseconds since 1970-01-01 UTC.
 	function osUnixNanos() returns Count
@@ -332,9 +337,12 @@
 		return clockNanosOf(linuxClockMonotonic)
 	end 'monotonicNanos'
 
-	// wallNanos is the calendar in nanoseconds since 1970 as the runtime's own code reads it, outside any bracket.
+	// wallNanos is the calendar in nanoseconds since 1970 as the runtime's own code reads it, outside any bracket, allocating
+	// nothing on a thread of the scheduler (blockClockNanos), since every answer's Date field reads it (httpdate.maxon). It is
+	// a raw clock_gettime: Go reads the clock through the vDSO's (runtime/vdso_linux.go), which makes no system call, and the
+	// runtime has no vDSO path yet (README, "The HTTP server").
 	function wallNanos() returns Count
-		return clockNanosOf(linuxClockRealtime)
+		return blockClockNanos(__Raw.threadContext(), clock: linuxClockRealtime)
 	end 'wallNanos'
 
 	// clockNanosOf is the clock that the system numbers clock, in nanoseconds.
