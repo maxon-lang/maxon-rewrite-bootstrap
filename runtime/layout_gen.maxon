@@ -942,6 +942,9 @@ let linuxSockCloexec = 524288 as Count
 // linuxSolSocket is SOL_SOCKET: the level of a socket's own options.
 let linuxSolSocket = 1 as Count
 
+// linuxSoReuseaddr is SO_REUSEADDR: a listener may bind a port that a connection of an earlier one still holds in TIME_WAIT, as Go sets it on every listener.
+let linuxSoReuseaddr = 2 as Count
+
 // linuxSoError is SO_ERROR: the error a socket has pending, which reading clears: a non-blocking connect's outcome.
 let linuxSoError = 4 as Count
 
@@ -1451,6 +1454,9 @@ let macosSockStream = 1 as Count
 
 // macosSolSocket is SOL_SOCKET: the level of a socket's own options.
 let macosSolSocket = 65535 as Count
+
+// macosSoReuseaddr is SO_REUSEADDR: a listener may bind a port that a connection of an earlier one still holds in TIME_WAIT, as Go sets it on every listener.
+let macosSoReuseaddr = 4 as Count
 
 // macosSoError is SO_ERROR: the error a socket has pending, which reading clears: a non-blocking connect's outcome.
 let macosSoError = 4103 as Count

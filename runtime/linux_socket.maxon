@@ -11,6 +11,8 @@
 
 	let soError = linuxSoError
 
+	let soReuseaddr = linuxSoReuseaddr
+
 	let ipprotoTcp = linuxIpprotoTcp
 
 	let tcpNodelay = linuxTcpNodelay
@@ -69,6 +71,13 @@
 	function socketBind(fd Count, name Count, length Count) returns Count
 		return __Raw.syscall3(linuxSysBind, arg1: fd, arg2: name, arg3: length)
 	end 'socketBind'
+
+	// listenerOptions sets what a socket that will listen takes before its bind, as Go's setDefaultListenerSockopts does on
+	// this system, and gives 0 or -errno: SO_REUSEADDR, so that a listener binds a port that a connection of one before it
+	// still holds in TIME_WAIT.
+	function listenerOptions(fd Count) returns Count
+		return intOption(fd, level: solSocket, option: soReuseaddr, value: 1)
+	end 'listenerOptions'
 
 	function socketListenCall(fd Count, backlog Count) returns Count
 		return __Raw.syscall2(linuxSysListen, arg1: fd, arg2: backlog)

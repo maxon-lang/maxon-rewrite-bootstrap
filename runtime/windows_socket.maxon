@@ -361,6 +361,13 @@
 		return intResult(__Raw.callHost3(winsockFunction(bindSlot), arg1: fd, arg2: name, arg3: length))
 	end 'socketBind'
 
+	// listenerOptions sets nothing, as Go's setDefaultListenerSockopts sets nothing on Windows, and gives 0: Windows binds a
+	// port that a connection still holds in TIME_WAIT by itself, and its SO_REUSEADDR would let a socket bind a port that
+	// another is listening on, so that which of them takes a connection is not known.
+	function listenerOptions(fd Count) returns Count
+		return 0
+	end 'listenerOptions'
+
 	function socketListenCall(fd Count, backlog Count) returns Count
 		return intResult(__Raw.callHost2(winsockFunction(listenSlot), arg1: fd, arg2: backlog))
 	end 'socketListenCall'

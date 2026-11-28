@@ -6765,7 +6765,11 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   `KeepAlivePeriodMs` of 0 to 32767000) sets the idle time, rounded up to a second, as Go's `TCPConn.SetKeepAlivePeriod` does, and
   0 turns keepalive off, as a negative `Dialer.KeepAlive` does in Go. **A listener on `::` is dual-stack, as Go's wildcard
   listen is**: it clears IPV6_V6ONLY before the bind, so it takes IPv4 connections too, whatever the system's default; a
-  listener of any other IPv6 address keeps the system's.
+  listener of any other IPv6 address keeps the system's. **A listener binds a port that a connection still holds in
+  TIME_WAIT, as Go's does**, where maxon's sets nothing (`runtime/socket.maxon`, listenerOptions, Go's
+  setDefaultListenerSockopts): SO_REUSEADDR before the bind on Linux and macOS, and nothing on Windows, which binds so by
+  itself and whose SO_REUSEADDR would let a socket take a port another is listening on; so a server restarted at once gets
+  its port back.
   Not yet: a service whose state holds a socket (who closes it when the service ends is undecided), and the 1M-connection benchmark.
 - **TLS is not brought over yet.** maxon's TLS sessions (`TlsClient`, `TlsListener`, `TlsStream`) are not in the library:
   `stdlib/tls` declares only what maxon's HTTP library names (`TlsError` and the types of its cases, `TlsClientOptions`,

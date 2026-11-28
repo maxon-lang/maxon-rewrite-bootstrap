@@ -97,6 +97,7 @@ var linuxABI = []layoutConst{
 	{"linuxSockNonblock", 0x800, true, toRuntime, "SOCK_NONBLOCK: a socket, or an accepted one, whose calls that would wait fail with EAGAIN."},
 	{"linuxSockCloexec", 0x80000, true, toRuntime, "SOCK_CLOEXEC: a socket, or an accepted one, that an execve closes."},
 	{"linuxSolSocket", 1, true, toRuntime, "SOL_SOCKET: the level of a socket's own options."},
+	{"linuxSoReuseaddr", 2, true, toRuntime, "SO_REUSEADDR: a listener may bind a port that a connection of an earlier one still holds in TIME_WAIT, as Go sets it on every listener."},
 	{"linuxSoError", 4, true, toRuntime, "SO_ERROR: the error a socket has pending, which reading clears: a non-blocking connect's outcome."},
 	{"linuxIpprotoTcp", 6, true, toRuntime, "IPPROTO_TCP: the level of TCP's options."},
 	{"linuxTcpNodelay", 1, true, toRuntime, "TCP_NODELAY: a send goes out at once, not held back to join the next (Nagle's algorithm off), as Go sets it."},

@@ -14,8 +14,9 @@
 // event queue may come before the connect has ended. The socket is registered after its connect is started, and a listener
 // after its listen, as Go's are.
 //
-// A listener has a backlog of 128 and no SO_REUSEADDR, as maxon's has, and one of IPv6's wildcard, ::, takes IPv4 too (IPV6_V6ONLY
-// cleared before the bind), as Go's dual-stack wildcard listen does; a connected or accepted socket sends at once (TCP_NODELAY,
+// A listener has a backlog of 128, as maxon's has, binds a port that a connection still holds in TIME_WAIT, as Go's does
+// (listenerOptions: SO_REUSEADDR on Linux and macOS, nothing on Windows, which binds so by itself), and one of IPv6's wildcard,
+// ::, takes IPv4 too (IPV6_V6ONLY cleared before the bind), as Go's dual-stack wildcard listen does; a connected or accepted socket sends at once (TCP_NODELAY,
 // as Go sets it), probes a peer that has been idle as Go's does (keepalive: after 15 s, every 15 s, ended after 9 unanswered;
 // socketSetKeepAlive changes the first, or turns it off) and raises no SIGPIPE when its peer has gone (MSG_NOSIGNAL on Linux,
 // SO_NOSIGPIPE on macOS). An accept passes over a connection that ended before it was taken (ECONNABORTED), as Go's does, fails
@@ -159,6 +160,11 @@ function socketListen(address Count, port Count, errorAddress Count) returns Cou
 		failWith(errorAddress, errorCase: listenerBindFailed)
 		return 0
 	end 'unopened'
+	if failed(listenerOptions(fd)) 'unset'
+		closeFd(fd)
+		failWith(errorAddress, errorCase: listenerBindFailed)
+		return 0
+	end 'unset'
 	if isIpv6Wildcard(address) 'dualStack'
 		_ = intOption(fd, level: ipprotoIpv6, option: ipv6V6only, value: 0)
 	end 'dualStack'

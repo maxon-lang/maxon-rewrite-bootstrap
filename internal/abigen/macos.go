@@ -82,6 +82,7 @@ var macosABI = []layoutConst{
 	{"macosAfInet6", 30, true, toRuntime, "AF_INET6, the family of a struct sockaddr_in6."},
 	{"macosSockStream", 1, true, toRuntime, "SOCK_STREAM: a TCP socket of the family."},
 	{"macosSolSocket", 0xFFFF, true, toRuntime, "SOL_SOCKET: the level of a socket's own options."},
+	{"macosSoReuseaddr", 4, true, toRuntime, "SO_REUSEADDR: a listener may bind a port that a connection of an earlier one still holds in TIME_WAIT, as Go sets it on every listener."},
 	{"macosSoError", 0x1007, true, toRuntime, "SO_ERROR: the error a socket has pending, which reading clears: a non-blocking connect's outcome."},
 	{"macosSoNosigpipe", 0x1022, true, toRuntime, "SO_NOSIGPIPE: a write to a socket whose peer has gone fails with EPIPE and sends no SIGPIPE."},
 	{"macosIpprotoTcp", 6, true, toRuntime, "IPPROTO_TCP: the level of TCP's options."},
