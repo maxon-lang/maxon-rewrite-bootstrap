@@ -1607,6 +1607,7 @@ hi
 ```
 
 <!-- test: a-narrow-byte-refuses-a-raw-byte-write-through-the-buffer-surface -->
+<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
 <!-- positions: moved -->
 <!-- tier: stdlib -->
 ### `setByte` is a raw-byte write, so a narrow `Byte` refuses it too
@@ -1710,6 +1711,7 @@ end 'main'
 ```
 
 <!-- test: raw-byte-reads-survive-a-narrow-byte -->
+<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
 <!-- tier: stdlib -->
 ### `byteAt` yields a plain `int`, never the element, so a narrow `Byte` does not touch it
 ```maxon
@@ -1944,6 +1946,7 @@ module writes `__ManagedMemory.create(size + extraBytes, 1)` and is parsed by ev
 `wide-byte-program-still-round-trips-a-file` below is what holds that shut.
 
 <!-- test: error.a-byte-packed-buffer-is-refused-when-byte-is-wider-than-one-byte -->
+<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
 <!-- positions: moved -->
 <!-- tier: stdlib -->
 ### `__ManagedMemory.create(n, 1)` is refused where the `b"…"` literal is
@@ -1968,6 +1971,7 @@ error E2015: <fragment>:10:38: Unsupported: `__ManagedMemory.create(count, eleme
 ```
 
 <!-- test: a-byte-packed-buffer-is-accepted-at-the-canonical-byte -->
+<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
 <!-- tier: stdlib -->
 ### The canonical `Byte` keeps the two producers agreeing, so the buffer is built and read normally
 The acceptance half: the refusal is about the DISAGREEMENT and not about `elementSize: 1`.
@@ -1992,6 +1996,7 @@ end 'main'
 ```
 
 <!-- test: a-word-buffer-is-untouched-by-a-wide-byte -->
+<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
 <!-- tier: stdlib -->
 ### A MACHINE-WORD buffer in the same wide-`Byte` program is untouched
 Only the byte arm can disagree: `create(n, 8)` takes the bare-`int` instance, whose stride is the machine
@@ -2258,6 +2263,7 @@ end 'main'
 ```
 
 <!-- test: a-byte-packed-buffer-under-the-canonical-byte-still-takes-a-raw-byte-write -->
+<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
 <!-- tier: stdlib -->
 ### The two rules COMPOSED: a byte-packed `create` buffer under the canonical `Byte`, written raw
 ⭐ **THE ONE CASE THAT CROSSES BOTH RULES.** `a-wide-byte-still-writes-raw-bytes-through-the-buffer-surface`

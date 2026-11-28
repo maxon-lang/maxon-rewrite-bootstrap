@@ -481,6 +481,7 @@ end 'main'
 ```
 
 <!-- test: fill-refuses-a-window-past-the-live-length -->
+<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
 <!-- tier: stdlib -->
 ### the buffer fill refuses a window past the live length
 The window is `[start, start + count)` and the bound is the LIVE LENGTH, not the capacity: a fill writes
@@ -502,6 +503,7 @@ end 'main'
 ```
 
 <!-- test: fill-refuses-a-negative-start -->
+<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
 <!-- tier: stdlib -->
 ### the buffer fill refuses a negative start
 `StdCmpPred` is signed, so `start + count > length` is FALSE for a negative `start` and reads as in range —
@@ -522,6 +524,7 @@ end 'main'
 ```
 
 <!-- test: fill-refuses-a-negative-count -->
+<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
 <!-- tier: stdlib -->
 ### the buffer fill refuses a negative count
 The other half of the same signed-compare hazard, and the one whose silent answer would be a LIE rather
@@ -543,6 +546,7 @@ end 'main'
 ```
 
 <!-- test: fill-refuses-a-window-whose-end-overflows -->
+<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
 <!-- tier: stdlib -->
 ### the buffer fill refuses a window whose end overflows
 The THIRD way a signed compare can read a wrong answer, and the one no negative ARGUMENT can produce:
@@ -568,6 +572,7 @@ end 'main'
 ```
 
 <!-- test: fill-writes-only-its-own-window -->
+<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
 <!-- tier: stdlib -->
 ### the buffer fill writes only its own window
 `growFilled` reaches the primitive with a non-zero `start`, so the window's LOW end has to bind as well as
@@ -596,6 +601,7 @@ end 'main'
 ```
 
 <!-- test: fill-writes-only-its-own-window-at-a-byte-stride -->
+<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
 <!-- tier: stdlib -->
 ### the buffer fill writes ONE BYTE per entry at a one-byte stride
 The stride is dispatched ONCE above the fill's loop and each width runs a loop of its own, so a BYTE

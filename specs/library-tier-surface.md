@@ -302,6 +302,7 @@ error E3185: <fragment>:3:19: '__ManagedMemory' named outside the library tiers:
 ```
 
 <!-- test: a-managed-memory-static-compiles-in-the-library-tier -->
+<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
 <!-- tier: stdlib -->
 The same program in the library tier.
 ```maxon

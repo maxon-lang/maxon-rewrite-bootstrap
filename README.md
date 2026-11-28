@@ -6454,7 +6454,8 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   buffer: `.managed` is a second counted reference that a program may keep, a slice is a view of its parent, a write to a
   shared buffer detaches it, and `Array.init(buffer)` adopts a buffer that other names still hold. A spec test whose subject is
   one of these is skipped, by the cause `rawSurface`, which is an error that names `__Managed...` something that is not
-  provided; a test that uses a mapped operation as a tool runs.
+  provided (a `__ManagedMemory.create` that neither its call nor where its result goes types, `E3162`, is maxon's buffer of
+  no element type); a test that uses a mapped operation as a tool runs.
 - **A shift past the width overflows.** `shl` whose result is past the range of its type fails with `overflow`, as `+`
   does (see "Checked arithmetic"), so `7 shl 65` is a failure a `try` handles, where maxon's gives 0. The spec tests that
   shift past the width are skipped with that reason.

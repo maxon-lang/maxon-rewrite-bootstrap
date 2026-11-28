@@ -983,9 +983,16 @@ function callGeneric(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 		let result = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).retTy
 		// A static of a generic type called through the type's bare name names no instance of it, which maxon refuses under a
 		// code of its own; a generic function that its call does not fix is the inference's refusal.
-		let ofType = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).ownerTy != ast.noType
+		let owner = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).ownerTy
+		let ofType = owner != ast.noType
 		let code = diag.errBareGenericSubjectUnbound if ofType else diag.errCannotInfer
-		args = infer(c, p: p, ms: ms, node: call, callee: callee, params: generics, specs: declared, ordered: ordered, result: result, code: code, errs: errs)
+		// A raw buffer has an element type here, where maxon's has none: a create that nothing types asks for maxon's buffer of no
+		// element type, which minimaxon does not provide (README, "Where it differs from Maxon").
+		var cause = diag.ErrorCause.none
+		if ofType 'owned'
+			cause = diag.rawSurfaceCause(ast.typeEntry(ms.types, reads: p.types, t: owner).name)
+		end 'owned'
+		args = infer(c, p: p, ms: ms, node: call, callee: callee, params: generics, specs: declared, ordered: ordered, result: result, code: code, cause: cause, errs: errs)
 		if failedSince(errs, mark: mark) 'cannotInfer'
 			return ast.noType
 		end 'cannotInfer'
@@ -1049,7 +1056,7 @@ function unionConstructor(mutates c Checker, p ast.Project, mutates ms ast.Modul
 		end 'badArgs'
 		let params = ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: ut).typeParams)
 		let own = ast.selfType(ms.types, reads: p.types, declTy: ut)
-		let args = infer(c, p: p, ms: ms, node: call, callee: unionName, params: params, specs: specs, ordered: ordered, result: own, code: diag.errCannotInfer, errs: errs)
+		let args = infer(c, p: p, ms: ms, node: call, callee: unionName, params: params, specs: specs, ordered: ordered, result: own, code: diag.errCannotInfer, cause: diag.ErrorCause.none, errs: errs)
 		if failedSince(errs, mark: mark) 'cannotInfer'
 			return ast.noType
 		end 'cannotInfer'
