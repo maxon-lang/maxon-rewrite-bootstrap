@@ -1732,6 +1732,12 @@ what a later pass such as reference counting or an optimization changes.
   the leaves (`Leaves.bodies`), and a module's summary covers their IR. An address in the frame is never 0
   (`generic.rules`), so a copy of a function that returns a tuple in place, whose caller lends it its frame's area, loses
   the path that boxes the tuple.
+- **Frame areas made slots** (`self/opt/frameareas.maxon`): after the copies into a function, each frame area (the
+  words a caller lends a function that returns a tuple in place) that nothing but reads and writes of its words names,
+  whose words are each of one kind and no vector, and whose frame boxes no other area, string bytes or interface value
+  share, becomes a slot for each word, and SSA construction runs again and makes them registers; so the elements of a
+  tuple that a copy returns are registers, not a store and a load each. ChaCha20's block loop, whose quarter round returns
+  four words, goes from 9.8 to 5.9 ns/B at 64 KiB.
 - **The passes after inlining** run on each function of a module once every call of a leaf in it is replaced, in this
   order. What each may do with an operation is decided in one place, `opt.motionOf` (`self/opt/motion.maxon`), which names
   every operation: a constant, a pure operation, a division (pure but faulting on 0), a check, a read of memory that only

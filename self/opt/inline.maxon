@@ -1122,6 +1122,13 @@ function inlineInto(mutates o Optimizer, mutates f ir.IrFunction, own Leaves, ow
 	if changed and not folded 'bodiesOnly'
 		threadAndFold(o, f: f, raises: true)
 	end 'bodiesOnly'
+	// The copies of functions that return a tuple in place leave the areas they filled to f alone.
+	if changed and o.areas.promote(f) 'areas'
+		o.lap(OptPhase.inlining)
+		o.ssa.construct(f)
+		o.lap(OptPhase.ssa)
+		threadAndFold(o, f: f, raises: true)
+	end 'areas'
 	return changed
 end 'inlineInto'
 
