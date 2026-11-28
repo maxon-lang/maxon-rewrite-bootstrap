@@ -43,6 +43,8 @@ type LinkUnit
 	var liveData as BoolList
 	// readOnly says which pieces go in the image's read-only data (DataSection.readOnly) rather than its data.
 	var readOnly as BoolList
+	// wide says which pieces start on a vectorAlignment boundary (DataSection.wide).
+	var wide as BoolList
 	// codeAt and dataAt are where each live section and piece go, counted from codeBase, and from dataBase or constBase by
 	// the piece's part of the image, where the layout puts the unit; codeSize, dataSize and constSize are how much the
 	// unit's live parts take.
@@ -64,8 +66,8 @@ type LinkUnit
 	var targets as CountList
 	var dataPieces as CountList
 
-	static function make(consumes sections CodeSectionList, consumes sectionStarts CountList, consumes pieces CountList, consumes liveCode BoolList, consumes liveData BoolList, consumes readOnly BoolList, consumes codeAt CountList, consumes dataAt CountList, consumes targets CountList, consumes dataPieces CountList) returns LinkUnit
-		return LinkUnit{sections: sections, sectionStarts: sectionStarts, pieces: pieces, liveCode: liveCode, liveData: liveData, readOnly: readOnly, codeAt: codeAt, dataAt: dataAt, codeBase: 0 as Count, dataBase: 0 as Count, constBase: 0 as Count, codeSize: 0 as Count, dataSize: 0 as Count, constSize: 0 as Count, hasCode: false, hasData: false, hasConst: false, firstID: 0 as Count, targets: targets, dataPieces: dataPieces}
+	static function make(consumes sections CodeSectionList, consumes sectionStarts CountList, consumes pieces CountList, consumes liveCode BoolList, consumes liveData BoolList, consumes readOnly BoolList, consumes wide BoolList, consumes codeAt CountList, consumes dataAt CountList, consumes targets CountList, consumes dataPieces CountList) returns LinkUnit
+		return LinkUnit{sections: sections, sectionStarts: sectionStarts, pieces: pieces, liveCode: liveCode, liveData: liveData, readOnly: readOnly, wide: wide, codeAt: codeAt, dataAt: dataAt, codeBase: 0 as Count, dataBase: 0 as Count, constBase: 0 as Count, codeSize: 0 as Count, dataSize: 0 as Count, constSize: 0 as Count, hasCode: false, hasData: false, hasConst: false, firstID: 0 as Count, targets: targets, dataPieces: dataPieces}
 	end 'make'
 end 'LinkUnit'
 
@@ -126,19 +128,22 @@ function newLinkUnit(u CodeUnit) returns LinkUnit
 	end 'starts'
 	var pieces = CountList.create(0)
 	var readOnly = BoolList.create(0)
+	var wide = BoolList.create(0)
 	if u.data.pieces.count() == 0 'none'
 		pieces.push(0)
 		readOnly.push(false)
+		wide.push(false)
 	end 'none' else 'some'
 		for i in 0 upto u.data.pieces.count() 'copy'
 			pieces.push(u.data.pieces[i])
 			readOnly.push(u.data.readOnly[i])
+			wide.push(u.data.wide[i])
 		end 'copy'
 	end 'some'
 	pieces.push(u.data.bytes.count())
 	let sectionCount = try sections.count() - 1 otherwise panic("link: no sections")
 	let pieceCount = try pieces.count() - 1 otherwise panic("link: no pieces")
-	return LinkUnit.make(sections, sectionStarts: sectionStarts, pieces: pieces, liveCode: falses(sectionCount), liveData: falses(pieceCount), readOnly: readOnly, codeAt: zeros(sectionCount), dataAt: zeros(pieceCount), targets: zeros(u.asm.symbolFixups.count()), dataPieces: zeros(u.asm.dataFixups.count()))
+	return LinkUnit.make(sections, sectionStarts: sectionStarts, pieces: pieces, liveCode: falses(sectionCount), liveData: falses(pieceCount), readOnly: readOnly, wide: wide, codeAt: zeros(sectionCount), dataAt: zeros(pieceCount), targets: zeros(u.asm.symbolFixups.count()), dataPieces: zeros(u.asm.dataFixups.count()))
 end 'newLinkUnit'
 
 // Linked is the executable of a link, the map of its code's symbols and the lines of its code when the link was asked for
@@ -595,7 +600,7 @@ function layOut(mutates links LinkUnitList, arch ast.TargetArch) returns LinkSiz
 		links[i].dataBase = dataSize
 		dataSize = try dataSize + links[i].dataSize otherwise panic("link: data past memory")
 		if links[i].hasConst 'constant'
-			constSize = alignUp(constSize, alignment: linkDataAlignment)
+			constSize = alignUp(constSize, alignment: vectorAlignment)
 		end 'constant'
 		links[i].constBase = constSize
 		constSize = try constSize + links[i].constSize otherwise panic("link: data past memory")
@@ -626,7 +631,7 @@ function place(mutates l LinkUnit, boundary Count)
 		let length = try l.pieces[p + 1] - l.pieces[p] otherwise panic("link: a piece that ends before it starts")
 		if l.readOnly[p] 'constant'
 			l.hasConst = true
-			l.constSize = alignUp(l.constSize, alignment: linkDataAlignment)
+			l.constSize = alignUp(l.constSize, alignment: vectorAlignment if l.wide[p] else linkDataAlignment)
 			l.dataAt[p] = l.constSize
 			l.constSize = try l.constSize + length otherwise panic("link: data past memory")
 		end 'constant' else 'data'
@@ -737,7 +742,8 @@ function linkPatch(mutates code ByteArray, kind FixupKind, pos Count, textRva Co
 		branch19 then arm64PatchBranch(code, kind: kind, at: pos, distance: linkDistance(pos, textRva: textRva, target: target))
 		page21 then arm64PatchPages(code, at: pos, place: try textRva + pos otherwise panic("link: an address past the image"), target: target)
 		pageOffset12 or
-		pageOffset12Word then arm64PatchPageOffset(code, kind: kind, at: pos, target: target)
+		pageOffset12Word or
+		pageOffset12Vector then arm64PatchPageOffset(code, kind: kind, at: pos, target: target)
 	end 'kind'
 end 'linkPatch'
 

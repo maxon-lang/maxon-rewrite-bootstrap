@@ -81,6 +81,7 @@ export enum Opcode
 	opVecStore
 	opVecZero
 	opVecFromWords
+	opVecConst
 	opVecWord
 	opVecBin
 	opVecShift
@@ -1113,6 +1114,9 @@ export function opEffects(op Opcode) returns Count
 	if op == Opcode.opVecFromWords 'opVecFromWords'
 		return 0
 	end 'opVecFromWords'
+	if op == Opcode.opVecConst 'opVecConst'
+		return 0
+	end 'opVecConst'
 	if op == Opcode.opVecWord 'opVecWord'
 		return 0
 	end 'opVecWord'
@@ -1810,6 +1814,17 @@ export function newVecFromWords(dst Reg, low Reg, high Reg) returns Instr
 	return r
 end 'newVecFromWords'
 
+// VecConst gives the vector whose low 64-bit lane is the constant that Low holds and whose high lane the one High
+// holds: 16 bytes of the unit's read-only data, which one aligned load reads (the fold makes it of a VecFromWords of two
+// constants).
+export function newVecConst(dst Reg, low Reg, high Reg) returns Instr
+	var r = Instr.make(Opcode.opVecConst)
+	r.dst = dst
+	r.a = low
+	r.b = high
+	return r
+end 'newVecConst'
+
 // VecWord gives the 64-bit lane Lane (0, the low one, or 1) of the vector Src.
 export function newVecWord(dst Reg, src Reg, lane Count) returns Instr
 	var r = Instr.make(Opcode.opVecWord)
@@ -2470,6 +2485,9 @@ export function opcodeName(op Opcode) returns String
 	if op == Opcode.opVecFromWords 'opVecFromWords'
 		return "VecFromWords"
 	end 'opVecFromWords'
+	if op == Opcode.opVecConst 'opVecConst'
+		return "VecConst"
+	end 'opVecConst'
 	if op == Opcode.opVecWord 'opVecWord'
 		return "VecWord"
 	end 'opVecWord'
@@ -3377,6 +3395,20 @@ export function vecFromWordsHigh(x Instr) returns Reg
 	end 'op'
 	return x.b
 end 'vecFromWordsHigh'
+
+export function vecConstLow(x Instr) returns Reg
+	if x.op != Opcode.opVecConst 'op'
+		wrongInstr("vecConstLow", found: x.op)
+	end 'op'
+	return x.a
+end 'vecConstLow'
+
+export function vecConstHigh(x Instr) returns Reg
+	if x.op != Opcode.opVecConst 'op'
+		wrongInstr("vecConstHigh", found: x.op)
+	end 'op'
+	return x.b
+end 'vecConstHigh'
 
 export function vecWordSrc(x Instr) returns Reg
 	if x.op != Opcode.opVecWord 'op'
@@ -4404,6 +4436,9 @@ export function instrDef(x Instr) returns table.Option with Reg
 	if x.op == Opcode.opVecFromWords 'opVecFromWords'
 		return table.Option.some(x.dst)
 	end 'opVecFromWords'
+	if x.op == Opcode.opVecConst 'opVecConst'
+		return table.Option.some(x.dst)
+	end 'opVecConst'
 	if x.op == Opcode.opVecWord 'opVecWord'
 		return table.Option.some(x.dst)
 	end 'opVecWord'
@@ -4706,6 +4741,9 @@ export function instrFail(x Instr) returns table.Option with BlockID
 	if x.op == Opcode.opVecFromWords 'opVecFromWords'
 		return table.Option.none
 	end 'opVecFromWords'
+	if x.op == Opcode.opVecConst 'opVecConst'
+		return table.Option.none
+	end 'opVecConst'
 	if x.op == Opcode.opVecWord 'opVecWord'
 		return table.Option.none
 	end 'opVecWord'
@@ -4887,6 +4925,7 @@ export function instrCanFail(x Instr) returns bool
 		opVecStore gives false
 		opVecZero gives false
 		opVecFromWords gives false
+		opVecConst gives false
 		opVecWord gives false
 		opVecBin gives false
 		opVecShift gives false
@@ -5152,6 +5191,11 @@ export function instrReads(f IrFunction, x Instr, mutates out RegList)
 		out.push(vecFromWordsHigh(x))
 		return
 	end 'opVecFromWords'
+	if x.op == Opcode.opVecConst 'opVecConst'
+		out.push(vecConstLow(x))
+		out.push(vecConstHigh(x))
+		return
+	end 'opVecConst'
 	if x.op == Opcode.opVecWord 'opVecWord'
 		out.push(vecWordSrc(x))
 		return
@@ -5563,6 +5607,10 @@ export function instrWrites(x Instr, mutates out RegList)
 		out.push(x.dst)
 		return
 	end 'opVecFromWords'
+	if x.op == Opcode.opVecConst 'opVecConst'
+		out.push(x.dst)
+		return
+	end 'opVecConst'
 	if x.op == Opcode.opVecWord 'opVecWord'
 		out.push(x.dst)
 		return
@@ -5961,6 +6009,11 @@ export function renameInstrReads(mutates x Instr, mutates args RegList, names Re
 		x.b = renamedReg(names, r: x.b)
 		return
 	end 'opVecFromWords'
+	if x.op == Opcode.opVecConst 'opVecConst'
+		x.a = renamedReg(names, r: x.a)
+		x.b = renamedReg(names, r: x.b)
+		return
+	end 'opVecConst'
 	if x.op == Opcode.opVecWord 'opVecWord'
 		x.a = renamedReg(names, r: x.a)
 		return
@@ -6472,6 +6525,12 @@ export function relocateInstr(mutates x Instr, at Relocation)
 		x.b = renamedReg(at.names, r: x.b)
 		return
 	end 'opVecFromWords'
+	if x.op == Opcode.opVecConst 'opVecConst'
+		x.dst = renamedReg(at.names, r: x.dst)
+		x.a = renamedReg(at.names, r: x.a)
+		x.b = renamedReg(at.names, r: x.b)
+		return
+	end 'opVecConst'
 	if x.op == Opcode.opVecWord 'opVecWord'
 		x.dst = renamedReg(at.names, r: x.dst)
 		x.a = renamedReg(at.names, r: x.a)
@@ -6806,6 +6865,7 @@ export interface InstrVisitor
 	function visitVecStore(mutates self, f IrFunction, x Instr)
 	function visitVecZero(mutates self, f IrFunction, x Instr)
 	function visitVecFromWords(mutates self, f IrFunction, x Instr)
+	function visitVecConst(mutates self, f IrFunction, x Instr)
 	function visitVecWord(mutates self, f IrFunction, x Instr)
 	function visitVecBin(mutates self, f IrFunction, x Instr)
 	function visitVecShift(mutates self, f IrFunction, x Instr)
@@ -7066,6 +7126,10 @@ export function visitInstr(mutates visitor V, f IrFunction, x Instr) uses V wher
 		visitor.visitVecFromWords(f, x: x)
 		return
 	end 'opVecFromWords'
+	if x.op == Opcode.opVecConst 'opVecConst'
+		visitor.visitVecConst(f, x: x)
+		return
+	end 'opVecConst'
 	if x.op == Opcode.opVecWord 'opVecWord'
 		visitor.visitVecWord(f, x: x)
 		return
@@ -7474,6 +7538,9 @@ export function instrText(p ast.Project, tt ast.TypeSlot, reads ast.TypeTable, f
 	if x.op == Opcode.opVecFromWords 'opVecFromWords'
 		return "{resultText(x.dst)}vecwords %{vecFromWordsLow(x)}, %{vecFromWordsHigh(x)}"
 	end 'opVecFromWords'
+	if x.op == Opcode.opVecConst 'opVecConst'
+		return "{resultText(x.dst)}vecconst %{vecConstLow(x)}, %{vecConstHigh(x)}"
+	end 'opVecConst'
 	if x.op == Opcode.opVecWord 'opVecWord'
 		return "{resultText(x.dst)}vecword %{vecWordSrc(x)}, {vecWordLane(x)}"
 	end 'opVecWord'
@@ -7831,6 +7898,7 @@ export function printedOpNames() returns ast.StringList
 	names.push("vecbytesdown")
 	names.push("vecbytesup")
 	names.push("vecclmul")
+	names.push("vecconst")
 	names.push("veclanesleft")
 	names.push("veclanesright")
 	names.push("vecload")

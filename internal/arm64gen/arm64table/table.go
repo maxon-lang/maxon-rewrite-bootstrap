@@ -592,6 +592,7 @@ func buildForms() []form {
 		load("Ldr64PageOff", "ldr", 0xF9400000, reg("dest", rdAt, write), base(), pageOffset(8)),
 		store("Str64PageOff", "str", 0xF9000000, reg("src", rdAt, read), base(), pageOffset(8)),
 		load("LdrDPageOff", "ldr", 0xFD400000, vec("dest", rdAt, write), base(), pageOffset(8)),
+		load("LdrQPageOff", "ldr", 0x3DC00000, vec("dest", rdAt, write), base(), pageOffset(vectorBytes)),
 		form{name: "B", mnemonic: "b", opcode: 0x14000000, operands: []operand{rel(imm26At, imm26Bits)}},
 		form{name: "Bl", mnemonic: "bl", opcode: 0x94000000, effects: writes, call: true,
 			operands: []operand{rel(imm26At, imm26Bits)}},

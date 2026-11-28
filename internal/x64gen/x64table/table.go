@@ -704,6 +704,7 @@ func sseForms() []form {
 		sse("MovsdBaseIndex8DispReg", "movsd", []byte{scalarDoublePrefix}, 0x11, []operand{memIndex(wordScale), xmm("src", fieldReg, read)}, writes),
 		sse("MovsdRegRip", "movsd", []byte{scalarDoublePrefix}, 0x10, []operand{xmm("dest", fieldReg, write), rip()}, reads),
 		sse("MovupsRegBaseDisp", "movups", nil, 0x10, []operand{xmm("dest", fieldReg, write), mem()}, reads),
+		sse("MovapsRegRip", "movaps", nil, 0x28, []operand{xmm("dest", fieldReg, write), rip()}, reads),
 		sse("MovupsBaseDispReg", "movups", nil, 0x11, []operand{mem(), xmm("src", fieldReg, read)}, writes),
 		// The integer forms of SSE2, SSSE3 and SSE4.1 on a whole 128-bit vector (the IR's VecBin and VecShift).
 		commutative(packed("PxorRegReg", "pxor", 0xEF)),

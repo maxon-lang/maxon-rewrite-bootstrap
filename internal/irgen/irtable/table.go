@@ -383,6 +383,8 @@ var ops = []op{
 	{Name: "VecZero", Eval: noEval, Doc: "VecZero gives the vector of 16 zero bytes.", Result: valueResult, Text: "veczero"},
 	{Name: "VecFromWords", Eval: noEval, Doc: "VecFromWords gives the vector whose low 64-bit lane is Low and whose high lane is High.",
 		Result: valueResult, Operands: []operand{reg("Low", fA), reg("High", fB)}, Text: "vecwords {Low}, {High}"},
+	{Name: "VecConst", Eval: noEval, Doc: "VecConst gives the vector whose low 64-bit lane is the constant that Low holds and whose high lane the one High\n// holds: 16 bytes of the unit's read-only data, which one aligned load reads (the fold makes it of a VecFromWords of two\n// constants).",
+		Result: valueResult, Operands: []operand{reg("Low", fA), reg("High", fB)}, Text: "vecconst {Low}, {High}"},
 	{Name: "VecWord", Eval: noEval, Doc: "VecWord gives the 64-bit lane Lane (0, the low one, or 1) of the vector Src.", Result: valueResult,
 		Operands: []operand{reg("Src", fA), num("Lane")}, Text: "vecword {Src}, {Lane}"},
 	{Name: "VecBin", Eval: noEval, Doc: "VecBin is Left Op Right on two vectors.", Result: valueResult,

@@ -290,7 +290,7 @@ function arm64OperandRegister(x MInstr, index Count, count Count) returns Arm64R
 end 'arm64OperandRegister'
 
 // arm64FixupKindOf is the kind of the fixup of a form's patched field: the distance of a branch, an adrp's pages, or the
-// low bits of an address after one, in words for the load and the store of a word.
+// low bits of an address after one, in words for the load and the store of a word and in 16 bytes for the load of a vector.
 function arm64FixupKindOf(x MInstr) returns FixupKind
 	if isArm64Form(x, form: Arm64Form.b) or isArm64Form(x, form: Arm64Form.bl) 'far'
 		return FixupKind.branch26
@@ -307,6 +307,9 @@ function arm64FixupKindOf(x MInstr) returns FixupKind
 	if isArm64Form(x, form: Arm64Form.ldr64PageOff) or isArm64Form(x, form: Arm64Form.str64PageOff) or isArm64Form(x, form: Arm64Form.ldrDPageOff) 'words'
 		return FixupKind.pageOffset12Word
 	end 'words'
+	if isArm64Form(x, form: Arm64Form.ldrQPageOff) 'vectors'
+		return FixupKind.pageOffset12Vector
+	end 'vectors'
 	panic("backend: an arm64 form with a field a reference patches of no fixup kind")
 end 'arm64FixupKindOf'
 

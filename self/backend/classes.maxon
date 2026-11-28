@@ -163,6 +163,7 @@ export type ClassChoice
 			opVecLoad then self.wantsGpr(ir.vecLoadAddr(x))
 			opVecStore then self.wantsGpr(ir.vecStoreAddr(x))
 			opVecFromWords then self.wantsGprBoth(ir.vecFromWordsLow(x), b: ir.vecFromWordsHigh(x))
+			opVecConst then self.wantsGprBoth(ir.vecConstLow(x), b: ir.vecConstHigh(x))
 			opVecWord then self.wantsGpr(x.dst)
 			opVecZero or
 			opVecBin or

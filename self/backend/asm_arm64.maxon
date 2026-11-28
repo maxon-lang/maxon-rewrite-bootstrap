@@ -39,7 +39,8 @@ function arm64BranchBits(kind FixupKind) returns Count
 		rel32 or
 		page21 or
 		pageOffset12 or
-		pageOffset12Word gives panic("backend: a fixup of kind {kind.name} is no branch")
+		pageOffset12Word or
+		pageOffset12Vector gives panic("backend: a fixup of kind {kind.name} is no branch")
 	end 'kind'
 end 'arm64BranchBits'
 
@@ -50,7 +51,8 @@ function arm64BranchFieldAt(kind FixupKind) returns Count
 		rel32 or
 		page21 or
 		pageOffset12 or
-		pageOffset12Word gives panic("backend: a fixup of kind {kind.name} is no branch")
+		pageOffset12Word or
+		pageOffset12Vector gives panic("backend: a fixup of kind {kind.name} is no branch")
 	end 'kind'
 end 'arm64BranchFieldAt'
 
@@ -85,14 +87,16 @@ function arm64PatchPages(mutates code ByteArray, at Count, place Count, target C
 	arm64SetField(code, at: at, mask: arm64AddressMask, field: arm64AddressField(try pages as Imm32 otherwise panic("link: a page past the reach of adrp")))
 end 'arm64PatchPages'
 
-// arm64PatchPageOffset puts the low 12 bits of target into the add, or in words into the load or the store of a word, at
-// an offset of the code.
+// arm64PatchPageOffset puts the low 12 bits of target into the add, or in words into the load or the store of a word, or in
+// 16 bytes into the load of a vector, at an offset of the code.
 function arm64PatchPageOffset(mutates code ByteArray, kind FixupKind, at Count, target Count)
 	let low = (target and arm64Imm12Max) as FullRangeInt
 	var scale = 1 as FullRangeInt
 	if kind == FixupKind.pageOffset12Word 'word'
 		scale = wordBytes as FullRangeInt
-	end 'word' else if kind != FixupKind.pageOffset12 'other'
+	end 'word' else if kind == FixupKind.pageOffset12Vector 'vector'
+		scale = vectorAlignment as FullRangeInt
+	end 'vector' else if kind != FixupKind.pageOffset12 'other'
 		panic("backend: a fixup of kind {kind.name} is no page offset")
 	end 'other'
 	let high = (arm64Imm12Max as FullRangeInt) / scale

@@ -72,7 +72,7 @@ var goSyntax = map[string]string{
 	"StpDPost": "FSTPD.P ({first}, {second}), {disp}({base})", "LdpD": "FLDPD {disp}({base}), ({first}, {second})",
 	"LdpDPre": "FLDPD.W {disp}({base}), ({first}, {second})", "LdpDPost": "FLDPD.P {disp}({base}), ({first}, {second})",
 	"AddPageOff": "ADD {offset}, {src}, {dest}", "Ldr64PageOff": "MOVD ({base}), {dest}",
-	"Str64PageOff": "MOVD {src}, ({base})", "LdrDPageOff": "FMOVD ({base}), {dest}",
+	"Str64PageOff": "MOVD {src}, ({base})", "LdrDPageOff": "FMOVD ({base}), {dest}", "LdrQPageOff": "FMOVQ ({base}), {dest}",
 	"B": "B {rel}", "Bl": "BL {rel}", "BCond": "B{cond} {rel}", "Cbz": "CBZ {src}, {rel}", "Cbnz": "CBNZ {src}, {rel}",
 	"Br": "B ({target})", "Blr": "BL ({target})", "Ret": "RET",
 	"Fadd": "FADDD {right}, {left}, {dest}", "Fsub": "FSUBD {right}, {left}, {dest}",

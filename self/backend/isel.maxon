@@ -316,6 +316,12 @@ export type Selector
 		return Referent.make(MRef.data, aux: imm32Of(u.data.wordOffset(ir.bitsOfWord(bits))))
 	end 'floatRef'
 
+	// vectorRef is the 16 bytes of the unit's data that hold a vector constant of the low and high words given, which a
+	// form reads into an xmm or q register with one aligned load.
+	function vectorRef(mutates self, low ir.Word, high ir.Word) returns Referent
+		return Referent.make(MRef.data, aux: imm32Of(u.data.vectorOffset(ir.bitsOfWord(low), high: ir.bitsOfWord(high))))
+	end 'vectorRef'
+
 	// resultOf is the register an instruction's result is defined in: its register's, or a new one for a result that the
 	// IR does not keep.
 	function resultOf(mutates self, r ir.Reg) returns MReg

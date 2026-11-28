@@ -90,3 +90,38 @@ test 'rewrite'
 		panic("x xor x: it is not rewritten to const 0")
 	end 'zero'
 end 'rewrite'
+
+// A vector of two constant words folds to a vector constant, which the back ends read as one load of read-only data, and a
+// vector of words that are not both constants stays one.
+test 'a vector of two constant words folds to a vector constant'
+	var p = ir.irProject()
+	var b = ir.BpFn.new(p)
+	let entry = b.block()
+	let low = b.konst(entry, value: 0x0123456789ABCDEF)
+	let high = b.konst(entry, value: 7)
+	let held = b.b.f.newReg(ir.IrKind.kindVector)
+	b.b.emit(entry, i: ir.newVecFromWords(held, low: low, high: high))
+	let lane = b.b.f.newReg(ir.IrKind.kindScalar)
+	b.b.emit(entry, i: ir.newVecWord(lane, src: held, lane: 1))
+	let mixed = b.b.f.newReg(ir.IrKind.kindVector)
+	b.b.emit(entry, i: ir.newVecFromWords(mixed, low: lane, high: high))
+	let other = b.b.f.newReg(ir.IrKind.kindScalar)
+	b.b.emit(entry, i: ir.newVecWord(other, src: mixed, lane: 0))
+	b.b.terminate(entry, t: ir.newRet(other))
+	var f = b.b.finish()
+	var fold = Fold.new()
+	fold.foldFunction(f, raises: true)
+	var constants = 0 as Count
+	var words = 0 as Count
+	for k in 0 upto f.instrs.count() 'instrs'
+		if f.instrs[k].op == ir.Opcode.opVecConst 'constant'
+			constants = constants + 1
+		end 'constant'
+		if f.instrs[k].op == ir.Opcode.opVecFromWords 'words'
+			words = words + 1
+		end 'words'
+	end 'instrs'
+	if constants != 1 or words != 1 'differs'
+		panic("{constants} vector constants and {words} vectors of words, not one of each")
+	end 'differs'
+end 'a vector of two constant words folds to a vector constant'

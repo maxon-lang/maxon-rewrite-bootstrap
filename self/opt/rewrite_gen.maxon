@@ -166,6 +166,9 @@ export function rewriteInstr(mutates fn ir.IrFunction, at Count, defs ir.Defs, m
 	if op == ir.Opcode.opVecFromWords 'opcodeVecFromWords'
 		return false
 	end 'opcodeVecFromWords'
+	if op == ir.Opcode.opVecConst 'opcodeVecConst'
+		return false
+	end 'opcodeVecConst'
 	if op == ir.Opcode.opVecWord 'opcodeVecWord'
 		return false
 	end 'opcodeVecWord'

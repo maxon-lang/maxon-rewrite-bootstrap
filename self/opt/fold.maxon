@@ -592,6 +592,14 @@ export type Fold
 			end 'unknown'
 			return self.fold(f, k: k, v: ir.evalIntToFloat(self.valueOf(src), unsigned: ir.intToFloatUnsigned(f.instrs[k])))
 		end 'itof'
+		if op == ir.Opcode.opVecFromWords 'vector'
+			// A vector of two constants is 16 bytes of the unit's read-only data, read by one load.
+			if self.isKnown(ir.vecFromWordsLow(f.instrs[k])) and self.isKnown(ir.vecFromWordsHigh(f.instrs[k])) 'constant'
+				f.instrs[k] = ir.newVecConst(f.instrs[k].dst, low: ir.vecFromWordsLow(f.instrs[k]), high: ir.vecFromWordsHigh(f.instrs[k]))
+				return true
+			end 'constant'
+			return false
+		end 'vector'
 		if op == ir.Opcode.opFloatToInt 'ftoi'
 			let src = ir.floatToIntSrc(f.instrs[k])
 			if not self.isKnown(src) 'unknown'

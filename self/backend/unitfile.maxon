@@ -31,6 +31,7 @@ export function writeUnit(u CodeUnit, mutates w table.ByteWriter)
 	for i in 0 upto u.data.pieces.count() 'pieces'
 		w.count(u.data.pieces[i])
 		w.flag(u.data.readOnly[i])
+		w.flag(u.data.wide[i])
 	end 'pieces'
 	w.count(u.data.pointers.count())
 	for i in 0 upto u.data.pointers.count() 'pointers'
@@ -89,6 +90,7 @@ export function readUnit(mutates r table.ByteReader) returns CodeUnit
 	for _ in 0 upto r.items() 'pieces'
 		u.data.pieces.push(r.count())
 		u.data.readOnly.push(r.flag())
+		u.data.wide.push(r.flag())
 	end 'pieces'
 	for _ in 0 upto r.items() 'pointers'
 		let pos = r.count()
