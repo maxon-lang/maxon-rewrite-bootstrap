@@ -205,7 +205,7 @@ function addToColumn(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 		return true
 	end 'first'
 	if ast.isIntType(ms.types, reads: p.types, t: col.ty) and ast.isIntType(ms.types, reads: p.types, t: t) 'integers'
-		if not requireCommonWord(c, p: p, ms: ms, off: off, a: col.ty, b: t, errs: errs) 'mixed'
+		if not requireCommonWord(c, p: p, ms: ms, off: exprOffset(c, p: p, ms: ms, node: node), a: col.ty, b: t, errs: errs) 'mixed'
 			return false
 		end 'mixed'
 		col.ty = joinTypes(c, p: p, ms: ms, off: off, clash: Clash.other, a: col.ty, b: t, errs: errs)

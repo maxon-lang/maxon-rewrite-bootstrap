@@ -4546,7 +4546,8 @@ A fixed array is an array's box with its count of elements: the instance states 
 element, the integer constant (`ast.countedType`, `ast.statedCount`), spelled before the element in a type's name and its link
 name (`FixedArray with 3 Int`), and a count the type states is a constant wherever the lowering reads it.
 
-**`sizeof(T)` and `countof(T)`.** Both take a type. `countof` of a fixed array that states its count is that count, an integer
+**`sizeof(T)` and `countof(T)`.** Both take a type; `sizeof` admits the bare `int` and `float` as maxon's does, since it asks
+about a representation and not a range (`sizeof(int)` is 8). `countof` of a fixed array that states its count is that count, an integer
 constant, and of any other type `E2015`. `sizeof` is the bytes of a value as minimaxon lays it out: 1 for a `bool`, a word (8)
 for an integer, a float, an enum, a slot key and a function, a word to each field for a record or a tuple (its box), and a word for
 any other value, which a place holds as the address of its box. Of a concrete type it is an integer constant; of a type that a
