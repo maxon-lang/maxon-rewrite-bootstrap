@@ -1160,22 +1160,107 @@ end 'specCacheDirectory'
 
 let specCacheName = ".build-cache"
 
-// removeTree deletes the directory at path and everything in it, when it is there.
+// removeTree deletes the directory at path and everything in it, when it is there. An entry the system refuses to list or delete
+// is given its access back (restoreAccess) and tried again, and one that stays is named on standard error with why, in one line,
+// and left: a test that its deadline ended, or that failed, may leave a directory it denied itself, as the test of listing an
+// unreadable directory does between its denial and its restore, and a cleanup that stopped the run for it would end the run
+// before it printed its counts.
 function removeTree(path String)
 	let at = try FilePath.from(path) otherwise return
-	if not Directory.isDirectory(at) 'none'
-		return
-	end 'none'
-	let entries = try Directory.list(at) otherwise panic("test: cannot list {path} to remove it")
-	for i in 0 upto entries.count() 'entries'
-		if Directory.isDirectory(entries[i]) 'directory'
-			removeTree(entries[i].toString())
-		end 'directory' else 'file'
-			try File.delete(entries[i]) otherwise panic("test: cannot delete {entries[i].toString()}")
-		end 'file'
-	end 'entries'
-	try Directory.delete(at) otherwise panic("test: cannot remove {path}")
+	_ = removeEntry(at, restored: false)
 end 'removeTree'
+
+// removeEntry is whether nothing is left at entry once it has been deleted, or emptied and removed when it is a directory. A
+// link is deleted as one entry and never entered, so what it points at stays. restored is whether the entry has been given its
+// access back already, so that it is given it once.
+function removeEntry(entry FilePath, restored bool) returns bool
+	try File.delete(entry) otherwise (notAFile) 'notDeletedAsAFile'
+		match notAFile 'why'
+			notFound then return true
+			accessDenied or
+			busy or
+			failed then return removeDirectory(entry, restored: restored)
+		end 'why'
+	end 'notDeletedAsAFile'
+	return true
+end 'removeEntry'
+
+function removeDirectory(directory FilePath, restored bool) returns bool
+	try Directory.delete(directory) otherwise (refusal) 'notDeletedAsADirectory'
+		match refusal 'why'
+			notFound then return true
+			notEmpty then return removeFilledDirectory(directory, restored: restored)
+			deleteFailed then return removeAfterRestoring(directory, restored: restored, action: "remove", why: refusal.name)
+		end 'why'
+	end 'notDeletedAsADirectory'
+	return true
+end 'removeDirectory'
+
+function removeFilledDirectory(directory FilePath, restored bool) returns bool
+	let entries = try Directory.list(directory) otherwise (refusal) 'unlistable'
+		match refusal 'why'
+			notFound then return true
+			accessDenied or
+			listFailed then return removeAfterRestoring(directory, restored: restored, action: "list", why: refusal.name)
+		end 'why'
+	end 'unlistable'
+	var emptied = true
+	for entry in entries 'eachEntry'
+		if not removeEntry(entry, restored: false) 'stays'
+			emptied = false
+		end 'stays'
+	end 'eachEntry'
+	if not emptied 'somethingInsideStays'
+		return false
+	end 'somethingInsideStays'
+	try Directory.delete(directory) otherwise (refusal) 'stays'
+		match refusal 'why'
+			notFound then return true
+			notEmpty then return stays(directory, action: "remove", why: refusal.name)
+			deleteFailed then return removeAfterRestoring(directory, restored: restored, action: "remove", why: refusal.name)
+		end 'why'
+	end 'stays'
+	return true
+end 'removeFilledDirectory'
+
+// removeAfterRestoring is removeEntry of an entry that the system refused (action, why), after its access is given back, or
+// stays when it was given back already or cannot be.
+function removeAfterRestoring(entry FilePath, restored bool, action String, why String) returns bool
+	if restored 'tried'
+		return stays(entry, action: action, why: why)
+	end 'tried'
+	if not restoreAccess(entry) 'unrestored'
+		return stays(entry, action: action, why: "{why}, and its access could not be given back")
+	end 'unrestored'
+	return removeEntry(entry, restored: true)
+end 'removeAfterRestoring'
+
+// stays says on standard error that the entry at path was not removed, as the cleanup of a run goes on, and is false.
+function stays(path FilePath, action String, why String) returns bool
+	printError("test: cannot {action} {path.toString()} to remove it: {why}\n")
+	return false
+end 'stays'
+
+// restoreAccess is whether the tool that gives the entry at path its access back ran and succeeded: icacls resets the entry's
+// access control list to the one it inherits, which takes the denial of a test away, and elsewhere chmod gives the owner every
+// right, as the test of listing an unreadable directory restores what it denied (specs/directory.md).
+function restoreAccess(path FilePath) returns bool
+	var arguments = CommandNames.create(0)
+	var tool = "chmod"
+	if hostTarget().system == ast.TargetSystem.windows 'windows'
+		tool = "icacls"
+		arguments.push(path.toString())
+		arguments.push("/reset")
+	end 'windows' else 'elsewhere'
+		arguments.push("u+rwx")
+		arguments.push(path.toString())
+	end 'elsewhere'
+	let out = try Subprocess.runWithDeadline(Executable.name(tool), arguments: arguments, deadline: WaitDeadline.within(restoreAccessDeadlineMs)) otherwise return false
+	return out.exitCode() == 0
+end 'restoreAccess'
+
+// How long the tool that restores access may run, in milliseconds.
+let restoreAccessDeadlineMs = 30000 as Count
 
 // passedKeysOf is the tests that the text of a list names, one for each line.
 function passedKeysOf(text String) returns ast.StringList
