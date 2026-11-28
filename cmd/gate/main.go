@@ -38,7 +38,7 @@ const usage = `usage:
                                      the gate: Go checks, generators, a compiler from the seed and the suites on it; with
                                      --record-specs it first converts the specs from maxon's and its spec step also writes
                                      specs/passed.txt; --host-only runs only the lanes of the host's own target and names each
-                                     step it leaves out (CI's Windows runner has no WSL, qemu or Mac), and on Windows then also
+                                     step it leaves out (CI's Windows runner has no WSL or Mac), and on Windows then also
                                      checks that the compiler reproduces itself
   gate check --focused [--since=<rev>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]
                                      the landing gate: the steps of the gate that the paths changed since the revision (default: the
@@ -218,7 +218,7 @@ type host struct {
 }
 
 // hostOnlyFlag has a host run only the lanes of its own target, which is the gate of a host with no way to run the others'
-// code: GitHub's Windows runner has no WSL for x64-linux's corpus, no qemu for arm64-linux's and no Mac. A Windows machine
+// code: GitHub's Windows runner has no WSL for x64-linux's corpus and no Mac. A Windows machine
 // without WSL fails those lanes instead (runsTarget), so leaving them out is asked for, and each step left out is named in
 // the output. The compiles for the other targets, which run nothing, stay.
 const hostOnlyFlag = "--host-only"
@@ -226,9 +226,9 @@ const hostOnlyFlag = "--host-only"
 // hostOnlyWhy is what a run says of each step it leaves out.
 const hostOnlyWhy = hostOnlyFlag + ": the other targets' executables run on other hosts, and only their compiles run here"
 
-// ownLanes are the lanes of the host's own target: the compiler's suites, the specs and the corpus and the behaviours reruns
-// that run natively. A lane for another target is left out of a host-only run.
-var ownLanes = []string{"checks", "builds", "specs", "native", "native-behaviours"}
+// ownLanes are the lanes of the host's own target: the compiler's suites, the debug info, the specs and the corpus and the
+// behaviours reruns that run natively. A lane for another target is left out of a host-only run.
+var ownLanes = []string{"checks", "builds", debugInfoLane, "specs", "native", "native-behaviours"}
 
 // ownTargetOnly is the host as a host-only run has it.
 func (h host) ownTargetOnly() host {
@@ -241,9 +241,10 @@ func (h host) ownTargetOnly() host {
 }
 
 // armLinuxLanes are the lanes that arm64 Linux runs natively on a compiler that x64 Linux cross-built (gate suites): the
-// compiler's own suites, and the corpus and the reruns of the programs that schedule behaviours for arm64-linux, which an
-// x64 host runs only the corpus of, under qemu, and never the behaviours (behavioursRunTarget).
-var armLinuxLanes = []string{"checks", "native", "native-behaviours"}
+// compiler's own suites, the debug info (whose fault line of an arm64-linux program only this host runs), and the corpus and
+// the reruns of the programs that schedule behaviours for arm64-linux. No other host runs arm64-linux's executables: the gate
+// uses no emulator.
+var armLinuxLanes = []string{"checks", debugInfoLane, "native", "native-behaviours"}
 
 func currentHost() (host, error) {
 	name, err := hosts.Target()

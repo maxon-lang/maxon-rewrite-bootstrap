@@ -65,10 +65,9 @@ is the gate (`go run ./cmd/gate check`), ending `all checks passed`, and `go run
 `go run ./cmd/gate specs <maxon's specs directory>` regenerates `specs/` and writes the same files as on Windows: the
 conversion's fixes are made on every target's branches of a test (see "Tests"). `go run ./cmd/gate stdlib <maxon's stdlib
 directory>` regenerates `stdlib/` the same way. The gate runs every step there that a
-Linux host can: the corpus natively for `x64-linux` and, when a `qemu-aarch64` is registered with binfmt_misc
-(`qemu-user-binfmt` or `qemu-user-static`), for `arm64-linux`, which the test runner then starts as it starts the host's
-own executables; and it says of each step it skips that it skips it and why: the `x64-windows` corpus, the debugger's batch
-session and the fault line of an x64 Windows program (Windows only), the `arm64-linux` lanes without qemu, and the Mac lane,
+Linux host can: the corpus natively for `x64-linux`, and for `arm64-linux` only what is compiled (no emulator is ever used,
+so arm64-linux's executables run on CI's native arm64 job alone); and it says of each step it skips that it skips it and why: the `x64-windows` corpus, the debugger's batch
+session and the fault line of an x64 Windows program (Windows only), the fault line of an arm64-linux program, and the Mac lane,
 which reaches the Mac through a share only the Windows machine mounts. The compiler reads the directory of temporary files
 from `TMPDIR`, and uses `/tmp` when that is unset or empty, as maxon does (the gate's step "TMPDIR unset" holds it to that);
 the build cache is under `MINIMAXON_CACHE` when that names a directory, and off otherwise. A Linux host never renews
@@ -112,12 +111,12 @@ jobs. `linux-x64` (`ubuntu-latest`) runs `./check.sh`, the whole x64 Linux gate,
 (`bin/minimaxon`) build itself for `arm64-linux` and keeps that executable as an artifact. `linux-arm64` (`ubuntu-24.04-arm`,
 GitHub's native arm64 Linux runner) starts when it has ended, and runs that compiler natively with
 `go run ./cmd/gate suites bin/minimaxon-arm64-linux`: arm64 Linux has no seed, so `gate check`, `build` and `compiler` refuse there,
-and `suites` runs the lanes in `armLinuxLanes` (`checks`, `native` and `native-behaviours`: the compiler's own suites, and the corpus and the
-behaviours reruns for `arm64-linux` with `--verify-ir`), each step the same as on every other host, instead of under qemu. The
+and `suites` runs the lanes in `armLinuxLanes` (`checks`, `debug-info`, `native` and `native-behaviours`: the compiler's own suites, the debug info, and the corpus and the
+behaviours reruns for `arm64-linux` with `--verify-ir`), each step the same as on every other host, and the `debug-info` lane, the one that runs the fault line of an `arm64-linux` program. No host uses an emulator. The
 compiler finds `runtime/` and `stdlib/` by walking up from its executable, which sits in `bin/` of that job's checkout. `macos-arm64`
 (`macos-latest`) runs `./check.sh`, the arm64 macOS gate. `windows-x64` (`windows-latest`, two cores and a runner whose WSL has no distribution) runs `go run ./cmd/gate check --host-only`: the
 Windows gate on the lanes of x64 Windows alone. `--host-only` is a flag of the gate, not a second list of steps: the lanes of the other
-targets' executables (`x64-linux`'s corpus and behaviours under WSL, `arm64-linux`'s under qemu and `arm64-macos`'s on the Mac) are left out, and the run
+targets' executables (`x64-linux`'s corpus and behaviours under WSL, `arm64-macos`'s on the Mac) are left out, and the run
 names every step it leaves out, as `corpus on x64-linux: skipped on this host, --host-only: ...`, where a Windows machine without WSL
 fails those steps. The compiles for the other targets (`compiles for x64-linux` and the like) still run, and the job ends with the one check that
 only a seed renewal makes otherwise: the compiler builds itself, and that build builds a third that is the same bytes. The runner's Defender has real-time
@@ -260,8 +259,8 @@ architectures: the arm64 kernel's numbers and layouts that differ are `layout_ge
 the few calls that arm64's kernel lacks (`mkdir`, `unlink`, `rename`, `epoll_wait`) are made by the one relative to a
 directory or with a signal mask in an `#if arch(arm64)` at their place. `minimaxon test --target=x64-linux` on Windows
 compiles each test for Linux and runs its executable through WSL (`wsl.exe --exec` and the executable's path under `/mnt/`,
-in the default distribution), as maxon's `targets.tsv` names a runner for each target, and `--target=arm64-linux` the same,
-its static executables run by the `qemu-aarch64` that WSL has registered with binfmt_misc; the executables' count of workers
+in the default distribution), as maxon's `targets.tsv` names a runner for each target, and `--target=arm64-linux` on a host that is not arm64 Linux refuses, as a target with no runner does
+(its executables run only on an arm64 Linux host); the executables' count of workers
 reaches WSL through `WSLENV=MAXON_MAX_PROCS`, which the caller sets, and `--verify-ir` has `test` compile every program with
 it. A program that the target cannot run says so with `// unsupported-targets: x64-linux` (maxon's directive of a spec
 test), and a run for that target prints it as `SKIP` and counts it as not supported; `os-io`, `subprocess`,
@@ -342,12 +341,11 @@ suites on it (`go run ./cmd/gate suites`), which run the Go tests of the generat
 input), the programs that schedule behaviours again under one, two and four workers (`test --behaviours --worker-counts=`, one compile for the
 counts; `behaviourWorkers` in `cmd/gate` names them), the same corpus and the same reruns for the `x64-linux` target (`test --target=x64-linux`, the
 executables run under WSL, to which `MAXON_MAX_PROCS` is passed by `WSLENV`; a machine with no WSL or no distribution fails these
-steps with what it lacks, and never skips them), and again for the `arm64-linux` target (`test --target=arm64-linux --verify-ir`,
-every program compiled with arm64's selection and allocation held to their invariants, and its static executable run under WSL by
-the `qemu-aarch64` that WSL has registered with binfmt_misc), every program of `tests/bench/` compiled, and none run, with `--verify-ir` for each of the four targets (`test testsench --target=<target> --verify-ir --compile-only`), the compiler's own source
-built, and not run, for `arm64-linux` and `arm64-macos` (`build self --target=<target> --verify-ir` with `MINIMAXON_CACHE=off`), the corpus compiled, and none run, for each target whose executables the host does not run (on the Mac `x64-windows`, `x64-linux` and `arm64-linux`; `test --compile-only --target=<target>`, with `--verify-ir` for arm64: a compiler panic fails it), the compiler's own tests built for each of those targets with `--verify-ir`, and none run (`selftest --compile-only --target=<target> --verify-ir`, about two seconds a target on the Mac: the host's `selftest` compiles them for the host alone, and x64's allocator once panicked on a file of tests that arm64 compiled), and every spec test compiled, and none run, for the one foreign target that `specsCompiledFor` in `cmd/gate` names for the host, the one no other lane runs them for (`x64-windows` on the Mac, none on Windows or Linux, since the Mac's gate and CI run `arm64-macos`'s spec tests natively on every push; `test specs --compile-only --target=<target>`: a spec test must compile as its blocks say wherever the host's compile of it does), the build cache (a project whose main inlines a leaf of the module it names, built cold, warm and after
+steps with what it lacks, and never skips them), and, on an arm64 Linux host alone, the corpus of `arm64-linux` (`test --verify-ir`, every program compiled with arm64's selection and allocation
+held to their invariants, the same as CI's native job runs; an x64 host only compiles it), every program of `tests/bench/` compiled, and none run, with `--verify-ir` for each of the four targets (`test testsench --target=<target> --verify-ir --compile-only`), the compiler's own source
+built, and not run, for `arm64-linux` and `arm64-macos` (`build self --target=<target> --verify-ir` with `MINIMAXON_CACHE=off`), the corpus compiled, and none run, for each target whose executables the host does not run (`arm64-linux` and `arm64-macos` on Windows and x64 Linux, `x64-windows` on x64 Linux and the Mac, `x64-linux` on the Mac; `test --compile-only --target=<target>`, with `--verify-ir` for arm64: a compiler panic fails it), the compiler's own tests built for each of those targets with `--verify-ir`, and none run (`selftest --compile-only --target=<target> --verify-ir`, about two seconds a target on the Mac: the host's `selftest` compiles them for the host alone, and x64's allocator once panicked on a file of tests that arm64 compiled), and every spec test compiled, and none run, for the one foreign target that `specsCompiledFor` in `cmd/gate` names for the host, the one no other lane runs them for (`x64-windows` on the Mac, none on Windows or Linux, since the Mac's gate and CI run `arm64-macos`'s spec tests natively on every push; `test specs --compile-only --target=<target>`: a spec test must compile as its blocks say wherever the host's compile of it does), the build cache (a project whose main inlines a leaf of the module it names, built cold, warm and after
 an edit of the leaf that the order mispredicts, on every worker and on one, each executable held to the uncached build of the same
-source, and `--verify-cache`), the debug info (programs built for each target and `self` for x64 Windows with and without `--debug-info`, each executable the same and every span verified, and a stack overflow's `rip=` symbolized to its line on x64 Windows, x64 Linux and arm64 Linux; see "Debug info"), every spec test (`test specs --interpret --require-passed`, which fails when a test that `specs/passed.txt` lists does not pass,
+source, and `--verify-cache`), the debug info (programs built for each target and `self` for x64 Windows with and without `--debug-info`, each executable the same and every span verified, and a stack overflow's `rip=` symbolized to its line on x64 Windows, x64 Linux and, on CI's native arm64 job, arm64 Linux; see "Debug info"), every spec test (`test specs --interpret --require-passed`, which fails when a test that `specs/passed.txt` lists does not pass,
 counts the new passes, and runs each test that passes under the interpreter too, for a proven access out of range alone), `fuzz` (300 generated programs, each one the checker accepts run clean under the interpreter), and `fuzz --proofs --native` (180 programs that aim at the range analysis's proofs, run under the interpreter and as executables), `fuzz --services --count=200` (200 send graphs of up to four services under the oracles of backpressure). It stops at the
 first step that fails. That the compiler reproduces itself (the seed builds C1, C1 builds C2, C2 builds C3, and C3 is
 byte-identical to C2) is checked where the seeds are renewed, `.\seed.ps1`, which then runs the same suites on C2 and
@@ -380,16 +378,13 @@ other targets' lanes and compiles, fuzz, debug info and the cache: CI runs them)
 does not stop a landing), and exits 1 at the first step that fails.
 
 The suites (`cmd/gate`) group their steps in lanes that share nothing but the compiler and the checkout: `checks` (the Go tests, `selftest`, `check runtime`
-and `check stdlib`, `check self`, the layout and `fuzz`), `builds` (the benchmarks and `self` for arm64, the cache, the debug info), `specs`, the
-corpus of `native`, `x64-linux`, `arm64-linux` and `mac` (each Linux lane first runs `selftest` with the compiler built for
-its target, since the host's `selftest` runs the code of the host's target alone: Windows runs the `x64-linux` compiler's
-under WSL, and the `arm64-linux` compiler's runs only on an arm64 host, CI's arm64 runner or the Mac's Linux VM, never
-under qemu-user, where it ran 43 minutes without ending; the `mac` lane skips when the Mac's share does not answer within a
-few seconds), and the reruns of the programs that schedule behaviours of the first three
-(`*-behaviours`). Those reruns never run under qemu-user either: their programs claim timings (a ticker's grid, a
-backpressured sender's deadline) that the emulator's slowdown breaks, which lost a test in three seed renewals in a row where
-600 runs of each on arm64 passed, and a qemu lane is a cheap check only. So `arm64-linux-behaviours` runs where arm64 is
-native, CI's arm64 runner and the Mac's Linux VM, and an x64 host keeps only `arm64-linux`'s corpus under qemu. The gate runs them one after another. `--concurrent` on `gate suites`, or `MINIMAXON_GATE_CONCURRENT=1` for the gate, runs
+and `check stdlib`, `check self`, the layout and `fuzz`), `builds` (the benchmarks and `self` for arm64, the cache), `debug-info` (the debug info), `specs`, the
+corpus of `native`, `x64-linux` and `mac` (the `x64-linux` lane first runs `selftest` with the compiler built for
+its target, since the host's `selftest` runs the code of the host's target alone, under WSL on Windows; the `mac` lane skips when the Mac's share does not answer within a
+few seconds), and the reruns of the programs that schedule behaviours of the first two
+(`*-behaviours`). `arm64-linux` has no lane of its own on an x64 host: its `selftest`, corpus and reruns run where arm64 is
+native, as the `native` and `native-behaviours` lanes of CI's arm64 job, and no host runs them under an emulator. The reruns
+claim timings (a ticker's grid, a backpressured sender's deadline) that only the native clock holds: 600 runs of each on arm64 passed. The gate runs them one after another. `--concurrent` on `gate suites`, or `MINIMAXON_GATE_CONCURRENT=1` for the gate, runs
 each lane as a process of its own, all at once (the behaviours lanes in a second phase, with two executables at a time each), so that the gate
 takes as long as its longest lane of each phase (about 70 s here against about 190 s one after another) and a lane that fails ends the others. It
 is not the default because a test with a deadline failed in it now and then when other work shared the machine: a program of timers run on one

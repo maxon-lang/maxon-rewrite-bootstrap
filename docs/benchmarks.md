@@ -17,7 +17,7 @@ go run ./cmd/bench run --target=x64-linux --rounds=11       # the same through W
 go run ./cmd/bench report bench-x64-windows.txt bench-x64-linux.txt bench-arm64-linux.txt > report.md
 ```
 
-`bench run` refuses an arm64 target on a machine that is not arm64: under WSL's qemu the timings are the emulator's. For
+`bench run` refuses an arm64 target on a machine that is not arm64: an emulator's timings are the emulator's. For
 those, and for any machine the repository is not on, build a batch and run it there:
 
 ```powershell

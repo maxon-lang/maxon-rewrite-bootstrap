@@ -181,8 +181,7 @@
 	// below the run's stack pointer. Every signal is blocked from before the clone, so that no handler runs on the shared
 	// memory: the child gives the preemption signal, the one signal with a handler, its default action, in its own table of
 	// actions, which clone without CLONE_SIGHAND copies, and gives itself the run's mask back just before the execve, which
-	// keeps the mask, as a forked child had it. qemu-user, which runs arm64-linux under WSL, makes such a clone a fork, in
-	// which the same steps are as safe as they were.
+	// keeps the mask, as a forked child had it.
 	function execChild(run Count, path Count, vector Count, directory Count, envp Count, writers Count)
 		closeWriters(writers)
 		failChildUnless(run, result: __Raw.syscall4(linuxSysRtSigaction, arg1: linuxSigurg, arg2: fieldAt(run, offset: runDefaultActionOffset), arg3: 0, arg4: linuxSignalMaskBytes))

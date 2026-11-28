@@ -19,10 +19,10 @@ type runOptions struct {
 }
 
 // runLocal builds the batch of a target into a temporary directory, runs it on this machine and writes the results file. A
-// target this machine can run only under an emulator is refused: an emulator's timings say nothing about the hardware.
+// target that is not this machine's is refused: timings under an emulator say nothing about the hardware, and none is used.
 func runLocal(o runOptions) error {
-	if o.build.target.emulatedHere {
-		return fmt.Errorf("%s runs here only under an emulator (WSL's qemu), whose timings mean nothing: build the batch with `bench build --target=%s --out=<dir>`, "+
+	if o.build.target.foreignHere {
+		return fmt.Errorf("%s does not run on this machine, and no emulator is used, whose timings mean nothing: build the batch with `bench build --target=%s --out=<dir>`, "+
 			"run its run.sh on %s hardware and give the results file to `bench report`", o.build.target.name, o.build.target.name, o.build.target.name)
 	}
 	dir, err := os.MkdirTemp("", "minimaxon-bench-")

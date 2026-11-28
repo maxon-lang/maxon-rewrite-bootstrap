@@ -1,6 +1,6 @@
 # The gate on the hosts GitHub runs: x64 Linux and arm64 macOS run `./check.sh`, arm64 Linux, which has no seed, runs natively
 # the lanes of a compiler that the x64 Linux job cross-built, and x64 Windows runs the lanes of its own target
-# (`gate check --host-only`: the runner has no WSL distribution, qemu or Mac, and the run names each step it leaves out)
+# (`gate check --host-only`: the runner has no WSL distribution or Mac, and the run names each step it leaves out)
 # (README, "Continuous integration").
 name: ci
 
@@ -62,7 +62,7 @@ jobs:
       # An artifact keeps no file mode.
       - name: Make the compiler executable
         run: chmod +x bin/minimaxon-arm64-linux
-      # The compiler's own suites, and the corpus and the behaviours reruns for arm64-linux, run natively (cmd/gate, armLinuxLanes).
+      # The compiler's own suites, the debug info (with the fault line of an arm64-linux program), and the corpus and the behaviours reruns for arm64-linux run natively (cmd/gate, armLinuxLanes); no gate lane uses an emulator.
       - name: Lanes
         run: go run ./cmd/gate suites bin/minimaxon-arm64-linux
 
@@ -93,7 +93,7 @@ jobs:
         with:
           go-version-file: go.mod
           cache-dependency-path: go.mod
-      # The runner has no WSL, qemu or Mac, so the gate runs only the lanes of x64 Windows, names each step it leaves out and
+      # The runner has no WSL or Mac, so the gate runs only the lanes of x64 Windows, names each step it leaves out and
       # still compiles for the other targets (cmd/gate, ownLanes).
       - name: Gate
         run: go run ./cmd/gate check --host-only

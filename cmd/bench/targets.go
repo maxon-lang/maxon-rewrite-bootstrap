@@ -12,16 +12,16 @@ type target struct {
 	goarch string
 	// exeSuffix ends the name of an executable of the system.
 	exeSuffix string
-	// emulatedHere is set where this repository's development machine can run the target only under an emulator, whose
-	// timings say nothing about the target's hardware.
-	emulatedHere bool
+	// foreignHere is set where this repository's development machine does not run the target's hardware, and an emulator's
+	// timings say nothing about it.
+	foreignHere bool
 }
 
 var targets = []target{
 	{name: "x64-windows", goos: "windows", goarch: "amd64", exeSuffix: ".exe"},
 	{name: "x64-linux", goos: "linux", goarch: "amd64"},
-	{name: "arm64-linux", goos: "linux", goarch: "arm64", emulatedHere: true},
-	{name: "arm64-macos", goos: "darwin", goarch: "arm64", emulatedHere: true},
+	{name: "arm64-linux", goos: "linux", goarch: "arm64", foreignHere: true},
+	{name: "arm64-macos", goos: "darwin", goarch: "arm64", foreignHere: true},
 }
 
 func findTarget(name string) (target, error) {

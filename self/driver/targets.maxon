@@ -34,9 +34,9 @@ end 'hostTarget'
 
 // TargetRunner is how the test runner starts an executable of a target on the system the compiler runs on, as maxon's
 // targets.tsv names a runner for each target: itself when the target is the host's, and a Linux executable on Windows
-// through WSL, in its default distribution, which sees the Windows drives under wslMountRoot: an x64 one natively, and an
-// arm64 one through the qemu-aarch64 that the distribution registers with binfmt_misc. An executable that WSL runs gets
-// the variables of the runner's environment that WSLENV names. --runner names a command that starts each executable in
+// through WSL, in its default distribution, which sees the Windows drives under wslMountRoot (an x64 one: no target of
+// another architecture has a runner, since no host starts an executable through an emulator). An executable that WSL runs
+// gets the variables of the runner's environment that WSLENV names. --runner names a command that starts each executable in
 // their place, its words and then the executable's path, as cmd/batchrun does for a batch run on another machine.
 union TargetRunner
 	native
@@ -65,29 +65,27 @@ function runnerFor(target ast.Target) returns table.Option with TargetRunner
 	end 'native'
 	return match host.system 'host'
 		windows gives runnerOnWindows(target)
-		linux gives runnerOnLinux(target)
+		linux or
 		macos gives table.Option.none
 	end 'host'
 end 'runnerFor'
 
-// runnerOnWindows is the runner on Windows of the executables of another target: WSL runs Linux's of every architecture.
+// runnerOnWindows is the runner on Windows of the executables of another target: WSL runs x64 Linux's, and no target of
+// another architecture has a runner on Windows (an arm64 executable would need an emulator).
 function runnerOnWindows(target ast.Target) returns table.Option with TargetRunner
 	return match target.system 'system'
-		linux gives table.Option.some(TargetRunner.wsl)
+		linux gives runnerOnWsl(target)
 		windows or
 		macos gives table.Option.none
 	end 'system'
 end 'runnerOnWindows'
 
-// runnerOnLinux is the runner on Linux of the executables of another target: Linux's of another architecture run
-// themselves, through the emulator the system registers with binfmt_misc for their machine, as WSL runs them on Windows.
-function runnerOnLinux(target ast.Target) returns table.Option with TargetRunner
-	return match target.system 'system'
-		linux gives table.Option.some(TargetRunner.native)
-		windows or
-		macos gives table.Option.none
-	end 'system'
-end 'runnerOnLinux'
+function runnerOnWsl(target ast.Target) returns table.Option with TargetRunner
+	if target.arch == ast.TargetArch.x64 'x64'
+		return table.Option.some(TargetRunner.wsl)
+	end 'x64'
+	return table.Option.none
+end 'runnerOnWsl'
 
 // runnerExecutable is what a run of the executable at exe starts: the executable, or its runner.
 function runnerExecutable(runner TargetRunner, exe FilePath) returns Executable

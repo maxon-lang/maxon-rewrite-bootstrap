@@ -291,7 +291,8 @@ func batchEvents(compiler, session, commands string, expectedEvents []*regexp.Re
 
 // faultRunner is the command that runs the overflowing program built for a target on the host, or why the host cannot run
 // it. On Windows the loader keeps an image whose header asks for no move at its image base, where the sidecar places its
-// code, so a copy of the executable without the flag is run, and Linux's run under WSL.
+// code, so a copy of the executable without the flag is run, and x64 Linux's runs under WSL. arm64-linux's runs on an arm64
+// Linux host alone (runsTarget), so it is held to its fault line there, in the debug-info lane of armLinuxLanes.
 func faultRunner(h host, t, exe string) (*exec.Cmd, string, error) {
 	switch {
 	case h.windows() && t == "x64-windows":
@@ -300,7 +301,7 @@ func faultRunner(h host, t, exe string) (*exec.Cmd, string, error) {
 			return nil, "", err
 		}
 		return exec.Command(fixed), "", nil
-	case h.windows() && !h.hostOnly:
+	case h.windows() && t == "x64-linux" && !h.hostOnly:
 		if err := assertWsl(); err != nil {
 			return nil, "", err
 		}

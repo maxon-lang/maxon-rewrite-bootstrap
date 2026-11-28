@@ -323,5 +323,5 @@ var linuxArm64Extra = []layoutConst{
 	{"linuxSysUnlinkat", 35, true, toRuntime, "unlinkat(directory fd, path, flags), which with no flags refuses a directory."},
 	{"linuxSysRenameat2", 276, true, toRuntime, "renameat2(old directory fd, old, new directory fd, new, flags), which with no flags replaces what is at new."},
 	{"linuxSysEpollPwait", 22, true, toRuntime, "epoll_pwait(epoll fd, events, most events, timeout in milliseconds, signal mask, size of the mask)."},
-	{"linuxCloneThreadFlags", 0xD0F00, true, toSelfBack, "the worker's flags with CLONE_SYSVSEM, glibc's flags of a thread: the thread shares the undo list of System V semaphores, which no thread of the runtime has, and without the flag qemu-user, which runs arm64-linux under WSL, refuses to make a thread."},
+	{"linuxCloneThreadFlags", 0xD0F00, true, toSelfBack, "the worker's flags with CLONE_SYSVSEM, glibc's flags of a thread: the thread shares the undo list of System V semaphores, which no thread of the runtime has."},
 }

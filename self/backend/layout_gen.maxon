@@ -411,5 +411,5 @@ export let arm64LinuxUcontextSpOffset = 432
 // arm64LinuxUcontextPcOffset is where a ucontext_t holds the address of the stopped code, its program counter, on arm64.
 export let arm64LinuxUcontextPcOffset = 440
 
-// arm64LinuxCloneThreadFlags is the worker's flags with CLONE_SYSVSEM, glibc's flags of a thread: the thread shares the undo list of System V semaphores, which no thread of the runtime has, and without the flag qemu-user, which runs arm64-linux under WSL, refuses to make a thread.
+// arm64LinuxCloneThreadFlags is the worker's flags with CLONE_SYSVSEM, glibc's flags of a thread: the thread shares the undo list of System V semaphores, which no thread of the runtime has.
 export let arm64LinuxCloneThreadFlags = 855808

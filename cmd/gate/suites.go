@@ -89,6 +89,10 @@ type suiteRun struct {
 	plainSpecs bool
 }
 
+// debugInfoLane is the lane of the debug info step, which runs a program of the host's own target (the fault line that it
+// symbolizes) and so is a lane of an arm64 Linux host too (armLinuxLanes), the one host that runs arm64-linux's executables.
+const debugInfoLane = "debug-info"
+
 // laneStep is a step and the lane it runs in.
 type laneStep struct {
 	step
@@ -101,14 +105,15 @@ type laneStep struct {
 // lane (how the lanes are started), `--concurrent` to run the lanes at once, and then the arguments for `minimaxon test`.
 //
 // The steps are in lanes that share nothing but the compiler and the checkout: `prelude` is what the others need and runs
-// first, `checks` the compiler's own suites and the generated programs, `builds` what is compiled and not run here, `specs`
-// the spec tests, and a lane for each target whose corpus is run. Within a lane the order is the order here. The lanes are
+// first, `checks` the compiler's own suites and the generated programs, `builds` what is compiled and not run here,
+// `debug-info` the debug info, which runs the host's own program that overflows its stack, `specs` the spec tests, and a
+// lane for each other target whose executables the host runs. Within a lane the order is the order here. The lanes are
 // in two phases, the second beginning when the first has ended: the reruns of the programs that schedule behaviours under
 // one worker are the one thing here that a loaded machine fails (a timer that fires late reorders what such a program
 // prints), so they run when the other lanes are done. By default every step runs in this process, lane by lane, and the
 // first that fails stops the run; run at once, each lane is a process of its own, and the first to fail ends the others. That
-// is not the default because tests with deadlines (the arm64 corpus under qemu, a program of timers on one worker) failed
-// now and then when the lanes and other work shared the machine.
+// is not the default because tests with deadlines (a program of timers on one worker) failed now and then when the lanes
+// and other work shared the machine.
 func suites(h host, compilerPath string, args []string) error {
 	run := suiteRun{h: h, compiler: abs(compilerPath)}
 	concurrent := os.Getenv(concurrentVariable) != ""
@@ -190,7 +195,7 @@ func (r suiteRun) steps() ([]laneStep, [][]string) {
 		{step{"benchmarks compile", func() error { return benchmarksCompile(r.compiler, r.testArgs) }}, "builds"},
 		{step{"self compiles for arm64", func() error { return selfCompilesForArm64(r.compiler) }}, "builds"},
 		{step{"cache", func() error { return cacheTest(r.h, r.compiler) }}, "builds"},
-		{step{"debug info", func() error { return debugInfo(r.h, r.compiler) }}, "builds"},
+		{step{"debug info", func() error { return debugInfo(r.h, r.compiler) }}, debugInfoLane},
 		{step{"specs", func() error { return specsRequired(r.compiler, r.recordSpecs != "", !r.plainSpecs) }}, "specs"},
 		// Test programs inherit stdin, so one that reads it would wait until the runner's deadline ends it: run gives none.
 		{step{"corpus", func() error {
@@ -209,10 +214,12 @@ func (r suiteRun) steps() ([]laneStep, [][]string) {
 	if r.recordSpecs != "" {
 		steps = append(steps, laneStep{step{"specs conversion", func() error { return convertSpecsIfStale(r.compiler, r.recordSpecs, false) }}, "prelude"})
 	}
-	first := []string{"checks", "builds", "specs", "native"}
+	first := []string{"checks", "builds", debugInfoLane, "specs", "native"}
 	second := []string{"native-behaviours"}
 	for _, t := range targets {
-		if t == r.h.target || t == "arm64-macos" {
+		// arm64-linux's executables run only on an arm64 Linux host, whose native lanes they are (armLinuxLanes), and the
+		// Mac's lane is the one that runs arm64-macos's.
+		if t == r.h.target || t == "arm64-macos" || t == "arm64-linux" {
 			continue
 		}
 		steps = append(steps,
@@ -396,34 +403,31 @@ func wslVariables(have, name string) string {
 	return have + ":" + name
 }
 
-// runsTarget is why the host cannot run the executables of a target, or "" when it can: Windows runs Linux's under WSL,
-// in its default distribution, an x64 one natively and an arm64 one through the qemu-aarch64 that the distribution
-// registers with binfmt_misc; x64 Linux runs an arm64 one through the qemu-aarch64 it registers itself, and arm64 Linux an
-// x64 one not at all; macOS runs only its own.
+// runsTarget is why the host cannot run the executables of a target, or "" when it can: Windows runs x64 Linux's under WSL,
+// in its default distribution; x64 Linux and macOS run only their own; arm64 Linux runs only its own, and no host runs
+// arm64-linux's but an arm64 Linux one (CI's linux-arm64 job): the gate never runs an executable through an emulator.
 // A Windows machine without WSL or a distribution fails the step instead: the Windows gate has always run Linux's code, and
 // does not skip it.
 func runsTarget(h host, t string) (string, error) {
 	switch {
 	case h.hostOnly:
 		return hostOnlyWhy, nil
-	case h.windows() && strings.HasSuffix(t, "-linux"):
+	case t == "arm64-linux" && !h.armLinux():
+		return armLinuxOnlyWhy, nil
+	case h.windows() && t == "x64-linux":
 		return "", assertWsl()
 	case !h.windows() && t == "x64-windows":
 		return "Windows executables run only on Windows", nil
 	case h.armLinux() && t == "x64-linux":
 		return "an arm64 Linux host has no emulator for x64 executables, and x64 Linux's gate runs that corpus natively", nil
-	case h.macos() && strings.HasSuffix(t, "-linux"):
+	case h.macos() && t == "x64-linux":
 		return "Linux executables run on Linux or under WSL, and macOS has no way to run them", nil
-	case h.linux() && t == "arm64-linux":
-		if !isFile(qemuAarch64) {
-			return "no qemu-aarch64 is registered with binfmt_misc (" + qemuAarch64 + "): install qemu-user-static, or qemu-user and binfmt-support, to run arm64-linux", nil
-		}
-		return "", nil
 	}
 	return "", fmt.Errorf("gate: %s has no way to run %s executables", h.target, t)
 }
 
-const qemuAarch64 = "/proc/sys/fs/binfmt_misc/qemu-aarch64"
+// armLinuxOnlyWhy is what a run says of each step of arm64-linux's executables that its host leaves out.
+const armLinuxOnlyWhy = "arm64-linux's executables run only on an arm64 Linux host (CI's linux-arm64 job, armLinuxLanes), and never under an emulator"
 
 func assertWsl() error {
 	if _, err := exec.LookPath("wsl.exe"); err != nil {
@@ -463,11 +467,9 @@ func (r suiteRun) otherCorpus(t string) error {
 // otherSelftest runs the compiler's own tests with the compiler built for another target that the host runs. Its tests
 // build programs for the target the compiler runs on and run them, so the host's selftest holds only the host's target to
 // them: codegen.maxtest's raw write once called arm64 Linux's kernel by x64's number for write, and no lane ran it there.
-// The compiler goes under bin/, which WSL reaches from the repository's root as wslCommand runs it. An arm64 compiler's
-// tests are not run under qemu-user, as the arm64 corpus is: there they ran 43 minutes without ending, so they run only on
-// an arm64 host.
+// The compiler goes under bin/, which WSL reaches from the repository's root as wslCommand runs it.
 func (r suiteRun) otherSelftest(t string) error {
-	why, err := selftestRunsTarget(r.h, t)
+	why, err := runsTarget(r.h, t)
 	if err != nil || why != "" {
 		if why != "" {
 			skip("selftest on "+t, why)
@@ -488,28 +490,8 @@ func (r suiteRun) otherSelftest(t string) error {
 	return quiet(nil, abs(compiler), "selftest")
 }
 
-// selftestRunsTarget is why the host cannot run the compiler built for a target, or "" when it can: as runsTarget, but
-// never through an emulator.
-func selftestRunsTarget(h host, t string) (string, error) {
-	if strings.HasPrefix(t, "arm64-") && !strings.HasPrefix(h.target, "arm64-") {
-		return t + "'s selftest runs only on an arm64 host (CI's arm64 runner, the Mac's Linux VM): under qemu-user the compiler's own tests ran 43 minutes without ending", nil
-	}
-	return runsTarget(h, t)
-}
-
-// behavioursRunTarget is why the host does not rerun the programs that schedule behaviours for a target, or "" when it
-// does: as runsTarget, but never through an emulator. Those programs claim timings (a ticker's grid, a backpressured
-// sender's deadline) that qemu-user's slowdown breaks, and a qemu lane is a cheap check only; arm64's behaviours run where
-// arm64 is native (CI's arm64 runner, the Mac).
-func behavioursRunTarget(h host, t string) (string, error) {
-	if strings.HasPrefix(t, "arm64-") && !strings.HasPrefix(h.target, "arm64-") {
-		return t + "'s behaviours run only on an arm64 host (CI's arm64 runner, the Mac): under qemu-user their timing claims fail, where 600 runs on arm64 passed", nil
-	}
-	return runsTarget(h, t)
-}
-
 func (r suiteRun) otherBehaviours(t string) error {
-	why, err := behavioursRunTarget(r.h, t)
+	why, err := runsTarget(r.h, t)
 	if err != nil || why != "" {
 		if why != "" {
 			skip("behaviours on "+t, why)
@@ -586,7 +568,7 @@ func benchmarksCompile(compiler string, testArgs []string) error {
 
 // selfCompilesForArm64 compiles the compiler's own source, the largest program there is, for arm64 as well, uncached, with
 // the IR and the allocation of every function verified, since only the host's build of it runs in the gate. Running that
-// build is left to an arm64 machine: under qemu a self-build takes about fifteen seconds.
+// build is left to an arm64 machine (CI's linux-arm64 job runs the compiler it cross-built, for its own suites and corpus).
 func selfCompilesForArm64(compiler string) error {
 	dir, err := scratchDir("minimaxon-self-arm64-")
 	if err != nil {

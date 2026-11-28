@@ -2,13 +2,11 @@
 // interleave: an open file holds no fork lock between its calls, so a child that another service starts may be made while
 // the file is open for writing and get a copy of its fd, which it would hold until its own execve. On Linux the file is on
 // the writers' list from its open to its close, whose fds the child closes before its execve, and its close waits for a clone
-// in flight, so that the run of the file does not fail busy (ETXTBSY) (runtime/README.md, linux.maxon). It is not run on
-// arm64-linux, whose lane on an x64 host runs under qemu-user, whose fork lets the child close its copies after the clone has
-// returned, which is not covered: there a run failed busy under the corpus's load. Each service writes and runs its own files
+// in flight, so that the run of the file does not fail busy (ETXTBSY) (runtime/README.md, linux.maxon). Each service writes and runs its own files
 // one after another in one message, and the services' messages run at once, so that with more than one worker the writes of
 // some overlap the starts of others; the many rounds test that interleaving. On macOS, which runs a file open for writing, it
 // checks that the writes, the closes and the runs interleave.
-// unsupported-targets: x64-windows, arm64-linux
+// unsupported-targets: x64-windows
 // native-only
 //> every run ran
 typealias Arguments = Array with String
