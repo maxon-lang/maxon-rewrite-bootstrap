@@ -90,6 +90,11 @@ func readStepTimes(path string) {
 // pathsDigest is the SHA-256 of the files at paths (a directory stands for every file below it) in the order of their full
 // names, each with its name and length so that a moved or split file changes it. Files named in exclude are left out.
 func pathsDigest(paths []string, exclude []string) (string, error) {
+	return pathsDigestExcept(paths, func(file string) bool { return slices.Contains(exclude, file) })
+}
+
+// pathsDigestExcept is pathsDigest without the files that omit says to leave out, by their full names.
+func pathsDigestExcept(paths []string, omit func(file string) bool) (string, error) {
 	var files []string
 	for _, path := range paths {
 		full := abs(path)
@@ -105,7 +110,7 @@ func pathsDigest(paths []string, exclude []string) (string, error) {
 			if err != nil {
 				return err
 			}
-			if !d.IsDir() && !slices.Contains(exclude, p) {
+			if !d.IsDir() && !omit(p) {
 				files = append(files, p)
 			}
 			return nil

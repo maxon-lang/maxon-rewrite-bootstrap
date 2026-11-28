@@ -356,5 +356,5 @@ func convertSpecs(compiler, maxonSpecs string, advance bool) error {
 	if err := run(env, "go", append(args, maxonSpecs)...); err != nil {
 		return err
 	}
-	return run(env, compiler, "fix", "specs")
+	return fixSpecs(env, compiler, "specs")
 }
