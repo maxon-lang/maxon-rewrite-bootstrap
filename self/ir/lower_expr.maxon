@@ -506,8 +506,8 @@ function visitNameExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 end 'visitNameExpr'
 
 // refitLiteral is the use e of a let bound to a literal of bare numbers, a constant, that needs a collection or a tuple of
-// other integer types: the literal built again as the type of e, a new value (check/refits.maxon). A map is built by the call of
-// the init that the check recorded at e.
+// other integer types, or that a closure captures: the literal built again as the type of e, a new value
+// (check/refits.maxon). A map of another type is built by the call of the init that the check recorded at e.
 function refitLiteral(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, literal ast.NodeID) returns Reg
 	let ty = exprType(p, module: l.module, node: e)
 	if ast.isTupleType(ms.types, reads: p.types, t: ty) 'tuple'
@@ -518,7 +518,7 @@ function refitLiteral(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 		end 'each'
 		return record(l, p: p, ms: ms, t: ty, tag: noTag, values: values)
 	end 'tuple'
-	if ast.typeKind(ms.types, reads: p.types, t: ty) != ast.TypeKind.builtinArray 'map'
+	if ast.typeKind(ms.types, reads: p.types, t: ty) != ast.TypeKind.builtinArray and ty != exprType(p, module: l.module, node: literal) 'map'
 		return lowerMapLiteralAs(l, p: p, ms: ms, e: literal, info: callInfoAt(p, module: l.module, node: e), ty: ty)
 	end 'map'
 	return lowerCollectionLit(l, p: p, ms: ms, e: literal, ty: ty)

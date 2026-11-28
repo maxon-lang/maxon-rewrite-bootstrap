@@ -62,6 +62,7 @@ function captureLocal(mutates c Checker, p ast.Project, ms ast.ModuleState, beha
 	var conv = ast.Convention.convConsumes
 	var inner = ast.LocalEntry.make(source.name.clone(), ty: source.ty, isVar: false, isParam: true, conv: conv, definedAt: use)
 	if c.bFrames[behaviour].isClosure 'closure'
+		carryConstant(c, p: p, ms: ms, ref: ref, outer: outer)
 		inner.conv = ast.Convention.convLet
 		inner.isCapture = true
 		inner.paramIndex = c.bFrames[behaviour].captures.count()

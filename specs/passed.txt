@@ -8958,6 +8958,7 @@ tuples.md: a-tuple-of-two-records-in-reverse-position-survives-destructuring
 tuples.md: a-tuple-of-two-records-of-one-type-survives-destructuring
 tuples.md: a-tuple-of-two-records-survives-destructuring
 tuples.md: a-tuple-of-two-records-whose-types-are-declared-in-the-other-order-survives-destructuring
+tuples.md: an-eight-deep-nesting-is-one-type-however-it-is-spelled
 tuples.md: an-iterator-pair-keeps-the-elements-unsigned-alias
 tuples.md: array-of-managed-element-tuples-clone-balances-both-copies
 tuples.md: array-of-managed-element-tuples-clones-each

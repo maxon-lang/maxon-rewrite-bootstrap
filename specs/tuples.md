@@ -774,12 +774,12 @@ typealias L6 = (L5, int)
 typealias L7 = (L6, int)
 
 function readDeep(t L7) returns Integer
-	return t.0.0.0.0.0.0.0.0 + t.1
+	return try t.0.0.0.0.0.0.0.0 + t.1 otherwise panic("out of range")
 end 'readDeep'
 
 function main() returns ExitCode
 	let t = ((((((((1, 2), 3), 4), 5), 6), 7), 8), 9)
-	return (readDeep(t) + t.0.0.0.0.0.0.0.1) as ExitCode
+	return try (readDeep(t) + t.0.0.0.0.0.0.0.1) as ExitCode otherwise panic("out of range")
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)

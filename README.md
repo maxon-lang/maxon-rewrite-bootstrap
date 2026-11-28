@@ -4579,8 +4579,11 @@ each column checked at compile time there: `let xs = [1, 2]` passes to a paramet
 (int(0 to 100))", naming the bound of the column that does not fit. Where nothing constrains a use it reads the `let`,
 of the range its numbers span, so the range analysis knows its elements as before. Two such `let`s that meet where
 nothing else names the type, the sides of `==` or `!=`, a method that reads its receiver given the other (`a.equals(b)`),
-or the elements of an array literal (`[p, q]` of two tuples), fit their joined range. A `let` is never written, so every
-use sees the literal; a `var` is no constant and is unchanged. A `var` bound to arithmetic over an operand of an alias
+or the elements of an array literal (`[p, q]` of two tuples), fit their joined range. A literal nested in the constant
+is fitted to the inner type the use needs (`let t = ((1, 2), 3)` passes as a `((Count, Count), Count)`, and a number
+there that the inner type does not hold is refused the same way). A closure's capture of such a `let` carries the
+constant: the closure gets the literal built again, the `let` stays where it is, and a use inside the closure fits as
+any other. A `let` is never written, so every use sees the literal; a `var` is no constant and is unchanged. A `var` bound to arithmetic over an operand of an alias
 is of that alias where the range the arithmetic computes is inside it, as maxon's arithmetic keeps its operands' alias:
 `var w = i mod 7` over a `Count` `i` is a `Count`; arithmetic over bare numbers alone, or whose range leaves the alias
 (`var v = b * 2` over a `Byte` `b`), is still `E2004`. `Items{}` over an alias of an array is maxon's
@@ -6454,8 +6457,9 @@ the checker reports where Maxon's parser does, as it needs the type of the value
 - Array and map literals (see "Primitives") are the maxon literals without a literal spread over several
   lines or constant image data: a `let` literal is a fresh `Array` or library `Map` like any other value, not an immutable image shared by its
   uses, and a use that fits its bare numbers to another type builds a new one of that type (see "Primitives", a `let` of bare
-  numbers). Only the name of such a `let` is fitted: a literal nested in it keeps the whole word, a part of it (`xs.managed`)
-  keeps the `let`'s type, and so does the name captured by a closure, so those uses are `E3005` where maxon fits them.
+  numbers). Only the name of such a `let` is fitted, not a part of it (`xs.managed` keeps the `let`'s type), and a literal
+  nested in it is built as it is written, a word to a number, so it is not fitted to an inner array that packs its
+  elements in bytes nor to an inner map: those uses are `E3005` where maxon fits them.
 - `Array` and `List` have the names, the signatures and the errors of maxon's stdlib, but they are built-in
   types rather than stdlib code, and keep these differences: a subscript is a place (`a[i].f = x`, `mutates a[i]`) that
   traps on a miss, where only `get` and `set` throw, as maxon's do; `SlotKey` and the list's slot key API (`prepend`
