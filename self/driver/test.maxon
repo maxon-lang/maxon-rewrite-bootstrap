@@ -99,6 +99,12 @@ let fixedExtension = ".fixed"
 // as it does the library itself (check.libraryNamingFix).
 let libraryCaseLine = "// tier: library\n"
 
+// specCasePrefix starts the first line of a project fix case that is the program of a spec test, which expects the compile error
+// whose code the line ends with: the program is fixed as the fix of a spec test fixes it (fixSpecTest), which halts at that
+// error and writes the module before the names of another directory's declarations (FixProgram.qualifies), and the case is
+// what fix leaves, which is a program with that error first.
+let specCasePrefix = "// spec test expects: "
+
 // fixCaseRounds is the most rounds of fixes a fix case may take: a round makes every fix that the diagnostics name and that
 // can be made together, and the check names every missing try of a function at once, so only a fix that another one's
 // makes needed takes a second round. A case that takes more fixes one thing a round, as a check that stops at the first
@@ -1269,19 +1275,37 @@ function runFixTest(file String, expected String) returns TestResult
 				none then return TestResult.failed("a fix case of the library needs the library's directory beside the compiler")
 			end 'found'
 		end 'library'
-		let built = fixProgram(FixProgram.make(root.clone(), name: file.clone(), single: false, files: sectionFilesIn(root, sections: sections), candidates: ast.knownTargets()), libraries: noFixLibraries(), expected: table.Option.none, watches: ast.StringList.create(0), only: table.Option.none)
+		var prog = FixProgram.make(root.clone(), name: file.clone(), single: false, files: sectionFilesIn(root, sections: sections), candidates: ast.knownTargets())
+		let code = specCaseCode(text)
+		prog.qualifies = code.isSome() and spansDirectories(prog.files)
+		let leaving = match code 'leaving'
+			some(wanted) gives wanted.clone()
+			none gives ""
+		end 'leaving'
+		let built = fixProgram(prog, libraries: noFixLibraries(), expected: code, watches: ast.StringList.create(0), only: table.Option.none)
 		print(built.said)
-		return fixedResult(built, expected: expected, wanted: withoutFinalNewline(wanted), actual: withoutFinalNewline(fixedBlock(text, sections: sections, outcome: built)))
+		return fixedResult(built, expected: expected, leaves: leaving, wanted: withoutFinalNewline(wanted), actual: withoutFinalNewline(fixedBlock(text, sections: sections, outcome: built)))
 	end 'project'
 	let outcome = fixSource(file, text: text)
 	print(outcome.said)
-	return fixedResult(outcome, expected: expected, wanted: wanted, actual: outcome.files[0].text)
+	return fixedResult(outcome, expected: expected, leaves: "", wanted: wanted, actual: outcome.files[0].text)
 end 'runFixTest'
 
-// fixedResult is whether the fixed program checks clean, in at most fixCaseRounds rounds, and its text is the wanted text of
-// the file named expected.
-function fixedResult(outcome FixOutcome, expected String, wanted String, actual String) returns TestResult
-	if outcome.left != "" 'left'
+// specCaseCode is the code that a fix case of a spec test's program expects, or nothing for any other case.
+function specCaseCode(text String) returns table.Option with String
+	if not hasPrefix(text, prefix: specCasePrefix) 'plain'
+		return table.Option.none
+	end 'plain'
+	for line in splitLines(text) 'first'
+		return table.Option.some(line.sliceBytes(specCasePrefix.byteLength(), endPos: line.byteLength()).clone())
+	end 'first'
+	return table.Option.none
+end 'specCaseCode'
+
+// fixedResult is whether the fixed program checks clean, or has the error that leaves names first, in at most fixCaseRounds
+// rounds, and its text is the wanted text of the file named expected.
+function fixedResult(outcome FixOutcome, expected String, leaves String, wanted String, actual String) returns TestResult
+	if outcome.left != leaves 'left'
 		return TestResult.failed("fixed, it still has an error {outcome.left}")
 	end 'left'
 	if outcome.rounds > fixCaseRounds 'slow'

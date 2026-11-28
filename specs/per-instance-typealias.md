@@ -2629,7 +2629,7 @@ function main() returns ExitCode
 	let a = HolderA.create(1)
 	let b = b.HolderB.create("y")
 	if a.v == 1 and b.w.count() == 1 'constructed'
-		return (fromA() + fromB()) as ExitCode
+		return (fromA() + b.fromB()) as ExitCode
 	end 'constructed'
 	return 1
 end 'main'

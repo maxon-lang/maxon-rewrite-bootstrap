@@ -259,10 +259,13 @@ type FixProgram
 	var targets as ast.TargetList
 	// kept is the errors that a test expects, which fix leaves alone (Kept).
 	var kept as Kept
+	// qualifies is whether the program's names of another module's declarations are written with their module before its first
+	// check (qualifyFirst).
+	var qualifies as bool
 
 	static function make(consumes root String, consumes name String, single bool, consumes files project.SourceFiles, candidates ast.TargetList) returns FixProgram
 		let targets = fixTargets(candidates, files: files)
-		return FixProgram{root: root, name: name, single: single, files: files, inLibrary: false, targets: targets, kept: Kept.none()}
+		return FixProgram{root: root, name: name, single: single, files: files, inLibrary: false, targets: targets, kept: Kept.none(), qualifies: false}
 	end 'make'
 
 	function fileIndex(path String) returns table.Option with Count
@@ -399,26 +402,91 @@ end 'holdsError'
 // for the target when there is one and the program gets the library.
 function checkFixingFor(prog FixProgram, libraries FixLibraries, target ast.Target) returns diag.ErrorList
 	var errs = diag.ErrorList.create(0)
+	let options = fixOptions(prog, target: target)
+	var p = fixProject(prog, libraries: libraries, options: options)
+	let first = p.modules.count()
+	loadFixing(p, prog: prog, errs: errs)
+	compileLoaded(p, first: first, ready: noReadyUnits(), output: "", options: options, errs: errs)
+	diag.sortErrors(errs)
+	return errs
+end 'checkFixingFor'
+
+// fixOptions are the options that the program is checked under for a target.
+function fixOptions(prog FixProgram, target ast.Target) returns Options
 	var options = Options.new()
 	options.target = target.clone()
 	options.stagesInLibrary = prog.inLibrary
+	return options
+end 'fixOptions'
+
+// fixProject is the project that the program is loaded into: the library the run shares for the target when there is one and
+// the program gets the library, and otherwise an empty one.
+function fixProject(prog FixProgram, libraries FixLibraries, options Options) returns ast.Project
 	var p = projectFor(options)
 	if libraries.count() > 0 and project.getsLibrary(prog.root) 'shared'
-		match libraries[knownTargetIndex(target)] 'library'
+		match libraries[knownTargetIndex(options.target)] 'library'
 			some(library) then p = library.projectForProgram()
 			none then break
 		end 'library'
 	end 'shared'
-	let first = p.modules.count()
+	return p
+end 'fixProject'
+
+// loadFixing loads the program's files into p, as one file or as a project's directory.
+function loadFixing(mutates p ast.Project, prog FixProgram, mutates errs diag.ErrorList)
 	if prog.single 'single'
 		project.loadSourceInto(p, path: prog.files[0].path, text: prog.files[0].text, errs: errs)
 	end 'single' else 'project'
 		project.loadFilesInto(p, rootPath: prog.root, files: prog.files, errs: errs)
 	end 'project'
-	compileLoaded(p, first: first, ready: noReadyUnits(), output: "", options: options, errs: errs)
-	diag.sortErrors(errs)
-	return errs
-end 'checkFixingFor'
+end 'loadFixing'
+
+// qualifyFirst is the edits that write, before the program is checked, the module of each declaration of another module that
+// the program names bare, which loadedQualifications finds as the `qualify` command does, for the first target the program is
+// checked for.
+// Where a fix of the check writes them one round at a time and stops at the diagnostic a test expects, leaving the names after
+// it bare, this writes every one of them at once, so that what a test expects is what it is about.
+function qualifyFirst(prog FixProgram, libraries FixLibraries) returns Choice
+	var choice = Choice.new()
+	var errs = diag.ErrorList.create(0)
+	let target = try prog.targets.get(0) otherwise panic("fix: a program with no target")
+	let options = fixOptions(prog, target: target)
+	var p = fixProject(prog, libraries: libraries, options: options)
+	let first = p.modules.count()
+	loadFixing(p, prog: prog, errs: errs)
+	if errs.count() > 0 'unloaded'
+		return choice
+	end 'unloaded'
+	if options.stagesInLibrary 'staged'
+		stageInLibrary(p, first: first)
+	end 'staged'
+	let found = loadedQualifications(p, first: first)
+	for file in found.files 'files'
+		for q in orderedByOffset(found.ofFile(file)) 'names'
+			var edit = diag.FixEdit.make(0 as diag.ModuleID, begin: 0 as diag.U32, until: 0 as diag.U32, text: "{q.qualifier}.")
+			edit.file = file.clone()
+			edit.fileBegin = q.offset
+			edit.fileUntil = q.offset
+			if not holdsEdit(choice.edits, edit: edit) 'new'
+				choice.edits.push(edit)
+			end 'new'
+		end 'names'
+	end 'files'
+	if choice.edits.count() > 0 'any'
+		addKind(choice.kinds, kind: ast.fixKindQualify)
+	end 'any'
+	return choice
+end 'qualifyFirst'
+
+// holdsEdit is whether the edits have one that is the same change as edit.
+function holdsEdit(edits diag.FixEdits, edit diag.FixEdit) returns bool
+	for held in edits 'edits'
+		if sameEdit(held, b: edit) 'same'
+			return true
+		end 'same'
+	end 'edits'
+	return false
+end 'holdsEdit'
 
 // editsMeet is whether two edits of one file cannot both be made: they replace text in common, or one inserts inside the
 // text the other replaces, or both insert at one place, which leaves their order open.
@@ -481,6 +549,13 @@ type Choice
 		addKind(kinds, kind: fix.kind)
 	end 'add'
 end 'Choice'
+
+// addKinds adds each of the kinds of a choice, each once.
+function addKinds(mutates kinds ast.StringList, of added ast.StringList)
+	for kind in added 'each'
+		addKind(kinds, kind: kind)
+	end 'each'
+end 'addKinds'
 
 function addKind(mutates kinds ast.StringList, kind String)
 	for i in 0 upto kinds.count() 'known'
@@ -614,6 +689,19 @@ function fixProgram(consumes prog FixProgram, libraries FixLibraries, expected t
 	var watched = table.Option.none as table.Option with String
 	let rounds = maxFixRounds
 	var applied = 0 as Count
+	if current.qualifies 'qualifies'
+		let choice = qualifyFirst(current, libraries: libraries)
+		if choice.edits.count() > 0 'names'
+			var qualified = changed.clone()
+			if applyChoice(current, choice: choice, changed: qualified, said: said) 'applied'
+				changed = qualified
+				applied = increment(applied)
+				addKinds(kinds, of: choice.kinds)
+			end 'applied' else 'undone'
+				return FixOutcome.make(original, changed: unchanged, kinds: ast.StringList.create(0), left: left, leftCause: leftCause, broken: true, said: said, watched: watched, rounds: applied)
+			end 'undone'
+		end 'names'
+	end 'qualifies'
 	for round in 0 upto increment(rounds) 'rounds'
 		let errs = checkFixing(current, libraries: libraries)
 		if errs.count() == 0 'clean'
@@ -647,9 +735,7 @@ function fixProgram(consumes prog FixProgram, libraries FixLibraries, expected t
 		end 'undone'
 		changed = roundChanged
 		applied = increment(applied)
-		for k in 0 upto choice.kinds.count() 'kinds'
-			addKind(kinds, kind: choice.kinds[k])
-		end 'kinds'
+		addKinds(kinds, of: choice.kinds)
 	end 'rounds'
 	return FixOutcome.make(current.files, changed: changed, kinds: kinds, left: left, leftCause: leftCause, broken: broken, said: said, watched: watched, rounds: applied)
 end 'fixProgram'
@@ -1107,7 +1193,8 @@ function skipSpecTest(mutates result FixResult, test SpecTest, line String)
 	result.edits.push(syntax.Edit.make(test.markerEnd, until: test.markerEnd, replacement: line.clone()))
 end 'skipSpecTest'
 
-// specProgram is the program of a spec test's source: the fragment, or the files of its sections.
+// specProgram is the program of a spec test's source: the fragment, or the files of its sections, whose modules' names of one
+// another's declarations are written with their module before the first check when they are in several directories.
 function specProgram(test SpecTest, display String, source String, sections SourceSections) returns FixProgram
 	if sections.count() == 0 'single'
 		var files = project.SourceFiles.create(0)
@@ -1118,8 +1205,26 @@ function specProgram(test SpecTest, display String, source String, sections Sour
 	end 'single'
 	var prog = FixProgram.make(projectRoot, name: "{display}: {test.name}", single: false, files: sectionFiles(sections), candidates: runTargets(test))
 	prog.inLibrary = stagedInLibrary(test)
+	prog.qualifies = spansDirectories(prog.files)
 	return prog
 end 'specProgram'
+
+// spansDirectories is whether the files are in more than one directory, which makes each directory a module that names the
+// others' declarations with its module.
+function spansDirectories(files project.SourceFiles) returns bool
+	var first = ""
+	var seen = false
+	for file in files 'files'
+		let dir = project.parentDir(file.path)
+		if not seen 'start'
+			first = dir.clone()
+			seen = true
+		end 'start' else if first != dir 'other'
+			return true
+		end 'other'
+	end 'files'
+	return false
+end 'spansDirectories'
 
 // fixSpecTest adds to edits what fixing one test comes to. A test that expects a compile error is changed only when its fixes
 // make the first error the expected one or leave the program clean, and then its positions are marked as moved, which the

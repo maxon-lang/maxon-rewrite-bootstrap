@@ -930,7 +930,7 @@ at=4 first=48 over=999
 ```
 
 <!-- test: error.a-managed-memory-parameter-mismatch-names-managed-memory -->
-<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project -->
 <!-- positions: moved -->
 <!-- tier: stdlib -->
 A bare `__ManagedMemory` parameter holds the library's `Byte`. A buffer over a `Byte` the program declares

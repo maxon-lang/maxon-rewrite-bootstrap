@@ -159,7 +159,7 @@ end 'f'
 
 // --- file: app/main.maxon
 function main() returns ExitCode
-	let n = try f(false) otherwise 0
+	let n = try api.f(false) otherwise 0
 	print("{n}")
 	return 0
 end 'main'
@@ -340,7 +340,7 @@ end 'Box'
 
 // --- file: app/main.maxon
 function main() returns ExitCode
-	let b = Box.create()
+	let b = api.Box.create()
 	return 7 if b.get(7) else 0
 end 'main'
 ```
@@ -367,7 +367,7 @@ end 'Holder'
 
 // --- file: app/main.maxon
 function main() returns ExitCode
-	let h = Holder.create()
+	let h = api.Holder.create()
 	return 7 if h.unionCasesFor(7) else 0
 end 'main'
 ```
@@ -854,7 +854,7 @@ end 'Wrapper'
 
 // --- file: app/main.maxon
 function main() returns ExitCode
-	return Wrapper.make().at(7)
+	return api.Wrapper.make().at(7)
 end 'main'
 ```
 ```maxoncstderr
@@ -1193,7 +1193,7 @@ end 'first'
 
 // --- file: app/main.maxon
 function main() returns ExitCode
-	return first((7, 1))
+	return api.first((7, 1))
 end 'main'
 ```
 ```maxoncstderr
@@ -1354,7 +1354,7 @@ export let BIG = Status.big
 
 // --- file: app/main.maxon
 function main() returns ExitCode
-	return 7 if BIG == BIG else 0
+	return 7 if api.BIG == api.BIG else 0
 end 'main'
 ```
 ```maxoncstderr
@@ -1424,7 +1424,7 @@ end 'Holder'
 
 // --- file: app/main.maxon
 function main() returns ExitCode
-	return 7 if Holder.DEFAULT == Holder.DEFAULT else 0
+	return 7 if api.Holder.DEFAULT == api.Holder.DEFAULT else 0
 end 'main'
 ```
 ```maxoncstderr
@@ -1441,7 +1441,7 @@ export let CAP = 50 as Small
 
 // --- file: app/main.maxon
 function main() returns ExitCode
-	return CAP as ExitCode
+	return api.CAP as ExitCode
 end 'main'
 ```
 ```maxoncstderr
@@ -1713,7 +1713,7 @@ end 'Holder'
 
 // --- file: app/main.maxon
 function main() returns ExitCode
-	return Holder.create().code()
+	return api.Holder.create().code()
 end 'main'
 ```
 ```maxoncstderr
@@ -1794,7 +1794,7 @@ function tally(scores Scores) returns ExitCode
 end 'tally'
 
 function main() returns ExitCode
-	return tally(Scores.create(0)) + Holder.create().scores.count() as ExitCode
+	return tally(Scores.create(0)) + api.Holder.create().scores.count() as ExitCode
 end 'main'
 ```
 ```maxoncstderr
@@ -1991,7 +1991,7 @@ end 'sample'
 
 // --- file: app/main.maxon
 function main() returns ExitCode
-	return match sample() 'which'
+	return match api.sample() 'which'
 		ok(v) gives 7 if v == v else 0
 		failed gives 1
 	end 'which'
@@ -2203,7 +2203,7 @@ end 'Holder'
 
 // --- file: app/main.maxon
 function main() returns ExitCode
-	return Holder.create().code()
+	return api.Holder.create().code()
 end 'main'
 ```
 ```maxoncstderr
@@ -2242,7 +2242,7 @@ end 'Holder'
 
 // --- file: app/main.maxon
 function main() returns ExitCode
-	return Holder.create().code()
+	return api.Holder.create().code()
 end 'main'
 ```
 ```maxoncstderr
@@ -2267,7 +2267,7 @@ end 'Mode'
 
 // --- file: app/main.maxon
 function main() returns ExitCode
-	return Mode.fast.code()
+	return api.Mode.fast.code()
 end 'main'
 ```
 ```maxoncstderr

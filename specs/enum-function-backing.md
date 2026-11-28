@@ -402,8 +402,8 @@ end 'Op'
 
 // --- file: app/main.maxon
 function main() returns ExitCode
-	let f = Op.doubleOp.rawValue
-	return (f(10) + viaAlpha()) as ExitCode
+	let f = api.Op.doubleOp.rawValue
+	return (f(10) + alpha.viaAlpha()) as ExitCode
 end 'main'
 ```
 ```maxoncstderr

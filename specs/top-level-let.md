@@ -1084,7 +1084,7 @@ end 'useSecret'
 let COPY = SECRET * 2
 
 function main() returns ExitCode
-	return COPY + useSecret()
+	return COPY + api.useSecret()
 end 'main'
 ```
 ```maxoncstderr
@@ -1103,7 +1103,7 @@ end 'useSecret'
 // --- file: app/main.maxon
 function main() returns ExitCode
 	let copy = SECRET * 2
-	return copy + useSecret()
+	return copy + api.useSecret()
 end 'main'
 ```
 ```maxoncstderr
@@ -1545,7 +1545,7 @@ type Registry
 end 'Registry'
 
 function main() returns ExitCode
-	return (Registry.value() + hiddenSeed()) as ExitCode
+	return (Registry.value() + hidden.hiddenSeed()) as ExitCode
 end 'main'
 ```
 ```maxoncstderr
@@ -1563,7 +1563,7 @@ public typealias Real = float(0.0 to 10.0)
 let R = sqrt(4.0)
 
 function main() returns ExitCode
-	if R > useSqrt() 'big'
+	if R > a.useSqrt() 'big'
 		return 1
 	end 'big'
 	return 0

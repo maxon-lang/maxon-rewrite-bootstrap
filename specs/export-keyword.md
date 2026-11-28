@@ -431,7 +431,7 @@ function total(p InternalPoint) returns ExitCode
 end 'total'
 
 function main() returns ExitCode
-	return helper()
+	return lib.helper()
 end 'main'
 ```
 ```maxoncstderr
@@ -461,7 +461,7 @@ function total(b StrBox) returns ExitCode
 end 'total'
 
 function main() returns ExitCode
-	return helper()
+	return lib.helper()
 end 'main'
 ```
 ```maxoncstderr
@@ -1721,7 +1721,7 @@ let G = Smalls.create(0)
 
 function main() returns ExitCode
 	print("{G.count()}")
-	return emptySmalls()
+	return lib.emptySmalls()
 end 'main'
 ```
 ```maxoncstderr
@@ -1746,7 +1746,7 @@ let S = Counts from [3, 4]
 
 function main() returns ExitCode
 	print("{S.count()}")
-	return probeCounts()
+	return lib.probeCounts()
 end 'main'
 ```
 ```maxoncstderr

@@ -504,7 +504,7 @@ typealias Item = int(0 to 200)
 
 function main() returns ExitCode
 	let floor = 0 as Item
-	var b = Box.create()
+	var b = a.Box.create()
 	b.item = 250
 	if floor == 0 'stored'
 		return b.item

@@ -3006,7 +3006,6 @@ end 'main'
 
 
 <!-- test: error.crossfile-ranged-alias-beside-a-float-backed-enum-is-not-a-float -->
-<!-- skip: language difference: another module's names are always qualified by its path, so a bare name never finds two -->
 <!-- positions: moved -->
 ⭐ **A NAME HELD BY A RANGED ALIAS IN ONE FILE AND A FLOAT-BACKED ENUM IN ANOTHER IS AN INTEGER IN THE FIRST.**
 `b.maxon`'s unmarked `enum W` is float-backed and `a.maxon`'s `W` is `int(0 to 5)`, so `3 as W` in
@@ -3035,14 +3034,14 @@ enum W
 end 'W'
 
 export function fromB() returns ExitCode
-	print("{takesFloat(W.heavy)}\n")
+	print("{a.takesFloat(W.heavy)}\n")
 	return 0
 end 'fromB'
 
 // --- file: main.maxon
 function main() returns ExitCode
-	_ = goA()
-	_ = fromB()
+	_ = a.goA()
+	_ = b.fromB()
 	return 0
 end 'main'
 ```
@@ -3588,7 +3587,7 @@ end 'Calc'
 
 // --- file: main.maxon
 function main() returns ExitCode
-	let h = spawn Calc.create()
+	let h = spawn calc.Calc.create()
 	let v = try await h.divide(10, by: 2) otherwise return 70
 	return v as ExitCode
 end 'main'
@@ -3627,7 +3626,7 @@ end 'Calc'
 
 // --- file: main.maxon
 function main() returns ExitCode
-	let h = spawn Calc.create()
+	let h = spawn calc.Calc.create()
 	let v = try await h.divide(10, by: 2) otherwise return 70
 	return v as ExitCode
 end 'main'

@@ -137,7 +137,6 @@ error E3005: <fragment>:5:14: Value 500 is outside the range of 'Milliseconds' (
 
 
 <!-- test: narrow-file-cast-still-rejected -->
-<!-- skip: language difference: another module's names are always qualified by its path, so a bare name never finds two -->
 `a.maxon`'s unmarked `Limit` is `int(0 to 200)` and `b.maxon`'s unmarked one is `int(0 to 2000)`, so each
 file sees only its own. The cast in `a.maxon` is checked against `a.maxon`'s range and rejected. This is
 the direction where the WIDER alias would erase a guard the author wrote.
@@ -170,7 +169,7 @@ end 'checkB'
 
 // --- file: main.maxon
 function main() returns ExitCode
-	return checkA() + checkB()
+	return a.checkA() + b.checkB()
 end 'main'
 ```
 ```maxoncstderr
@@ -704,7 +703,7 @@ function main() returns ExitCode
 	let v = 500 as Byte
 	b.push(v)
 	let r = (try b.get(0) otherwise 0) / 100
-	return (r as ExitCode) + narrowByte()
+	return (r as ExitCode) + narrow.narrowByte()
 end 'main'
 ```
 ```maxoncstderr
@@ -865,7 +864,7 @@ typealias B = Array with High
 
 function main() returns ExitCode
 	var b = B.create(0)
-	return fromA() + (b.count() as ExitCode)
+	return a.fromA() + (b.count() as ExitCode)
 end 'main'
 ```
 ```maxoncstderr
@@ -2517,7 +2516,7 @@ typealias Items = Array with Measure
 function main() returns ExitCode
 	var local = Items.create(0)
 	local.push(1)
-	var b = Bag.create()
+	var b = lib.Bag.create()
 	b.items = [400, 500]
 	let one = try local.get(0) otherwise 0
 	return b.second() + (one as ExitCode)
@@ -2770,7 +2769,6 @@ error E2028: <fragment>:18:18: ternary expression type mismatch: true branch is 
 ```
 
 <!-- test: error.two-same-range-declarations-do-not-join-in-a-match -->
-<!-- skip: language difference: another module's names are always qualified by its path, so a bare name never finds two -->
 ```maxon
 // --- file: alpha/a.maxon
 export typealias Integer = int(0 to 1000)
@@ -2794,8 +2792,8 @@ end 'Side'
 
 function pick(s Side) returns ExitCode
 	let v = match s 's'
-		left gives pickA()
-		right gives pickB()
+		left gives alpha.pickA()
+		right gives beta.pickB()
 	end 's'
 	print("{v}\n")
 	return 0

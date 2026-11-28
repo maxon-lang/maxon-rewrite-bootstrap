@@ -17,15 +17,15 @@ typealias Qualifications = Array with Qualification
 
 typealias QualificationLists = Array with Qualifications
 
-// ProjectQualifications are the qualifications of a project's files, by file, and how many names it could not place.
+// ProjectQualifications are the qualifications of a project's files, by file, and the places of the names it could not place.
 type ProjectQualifications
 	var files as ast.StringList
 	var found as QualificationLists
 	var index as table.StringMap with Count
-	var missed as Count
+	var unplaced as ast.StringList
 
 	static function new() returns ProjectQualifications
-		return ProjectQualifications{files: ast.StringList.create(0), found: QualificationLists.create(0), index: table.StringMap.new(), missed: 0 as Count}
+		return ProjectQualifications{files: ast.StringList.create(0), found: QualificationLists.create(0), index: table.StringMap.new(), unplaced: ast.StringList.create(0)}
 	end 'new'
 
 	function add(mutates self, file String, offset Count, qualifier String)
@@ -42,25 +42,39 @@ type ProjectQualifications
 		end 'fresh'
 		found[at].push(Qualification.make(offset, qualifier: qualifier.clone()))
 	end 'add'
+
+	// ofFile is the qualifications of the file, none when it has none.
+	function ofFile(file String) returns Qualifications
+		return match consumes index.get(file) 'slot'
+			some(slot) gives try found.get(slot) otherwise panic("qualify: a slot past the files")
+			none gives Qualifications.create(0)
+		end 'slot'
+	end 'ofFile'
 end 'ProjectQualifications'
 
 // projectQualifications finds the qualifications of the project's files, by file. It leaves the errors that kept it from
 // finding them in errs.
 function projectQualifications(dir String, mutates errs diag.ErrorList) returns ProjectQualifications
-	var result = ProjectQualifications.new()
 	var p = ast.Project.new("")
 	if not project.loadProjectInto(p, rootPath: dir, errs: errs) 'loaded'
 		ast.locateAllErrors(p.modules, errs: errs)
-		return result
+		return ProjectQualifications.new()
 	end 'loaded'
 	if errs.count() > 0 'broken'
 		ast.locateAllErrors(p.modules, errs: errs)
-		return result
+		return ProjectQualifications.new()
 	end 'broken'
+	return loadedQualifications(p, first: 0)
+end 'projectQualifications'
+
+// loadedQualifications finds the qualifications of the files of the modules of p from the one at index first on, which are
+// loaded and parsed. A name it cannot place is in unplaced, with its place, and is left alone.
+function loadedQualifications(mutates p ast.Project, first Count) returns ProjectQualifications
+	var result = ProjectQualifications.new()
 	var ignored = diag.ErrorList.create(0)
-	resolve.resolveFrom(p, first: 0, errs: ignored)
+	resolve.resolveFrom(p, first: first, errs: ignored)
 	let ofLibrary = p.modules[ast.modIndex(p.rootModule)].isLibrary
-	for m in 0 upto p.modules.count() 'modules'
+	for m in first upto p.modules.count() 'modules'
 		if p.modules[m].isLibrary and not ofLibrary 'library'
 			continue 'modules'
 		end 'library'
@@ -73,8 +87,7 @@ function projectQualifications(dir String, mutates errs diag.ErrorList) returns 
 			end 'ours'
 			if owner.qualifier == "" 'ambiguous'
 				let place = ast.locateModuleOffset(p.modules[m], offset: offset)
-				print("unplaced {place.file}:{place.line}:{place.col}: '{name}' is declared by more than one module\n")
-				result.missed = increment(result.missed)
+				result.unplaced.push("{place.file}:{place.line}:{place.col}: '{name}' is declared by more than one module")
 				continue 'names'
 			end 'ambiguous'
 			let file = ast.findFileIndex(p.modules[m].files, offset: offset)
@@ -83,7 +96,7 @@ function projectQualifications(dir String, mutates errs diag.ErrorList) returns 
 		end 'names'
 	end 'modules'
 	return result
-end 'projectQualifications'
+end 'loadedQualifications'
 
 // orderedByOffset is the qualifications in the order of their offsets, which keeps the order of those at one offset.
 function orderedByOffset(items Qualifications) returns Qualifications
@@ -142,7 +155,10 @@ function qualifyCommand(rest CommandNames) returns ExitCode
 			print("skipped  {rest[d]}: {errs[0].format()}\n")
 			continue 'projects'
 		end 'skipped'
-		unplaced = try unplaced + found.missed otherwise panic("qualify: more names than memory")
+		for place in found.unplaced 'places'
+			print("unplaced {place}\n")
+		end 'places'
+		unplaced = try unplaced + found.unplaced.count() otherwise panic("qualify: more names than memory")
 		var names = found.files.clone()
 		project.sortStrings(names)
 		for f in 0 upto names.count() 'files'

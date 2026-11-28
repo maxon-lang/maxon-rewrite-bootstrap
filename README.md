@@ -177,7 +177,7 @@ the rest, with line endings made LF. A test whose conversion warned, or whose so
 `<!-- skip: kind -->` line per kind of warning after its test marker; the runner skips and counts it, and every other test
 runs. `--check` over the specs, and the summary at the end of a conversion, give the tests converted cleanly and skipped and
 the kinds by tests blocked, most blocking first. Then `fix specs` applies the fixes that minimaxon's language differences
-name (a `try`, a cast, `.clone()`, `consumes`, `match consumes`, `mutates`, `mutates self`, `var`, `borrowed` on a result that a requirement lends, the bound `where T implements Copyable` or `Droppable` that a generic body needs, written in the function's header, the module written before a bare name that means one declaration of another module, as `qualify` writes it) to every test that runs a program; a test
+name (a `try`, a cast, `.clone()`, `consumes`, `match consumes`, `mutates`, `mutates self`, `var`, `borrowed` on a result that a requirement lends, the bound `where T implements Copyable` or `Droppable` that a generic body needs, written in the function's header, the module written before a bare name that means one declaration of another module, as `qualify` writes it, for every such name of a test of several directories before its first check, whatever error the test expects) to every test that runs a program; a test
 that expects maxon's run-time trap where the fix adds a `try` gets a `<!-- skip: language difference: ... -->` line
 instead, and so does a test that expects a compile error which minimaxon reports first under another code for a known reason
 (the pairs of `self/driver/skips.tsv`, generated into `codeSkipTable`: ownership refused by another rule, the syntax error, operand
@@ -482,7 +482,10 @@ so it may go through the doors of maxon's raw surface (see "Modules"), the buffe
 it is run as any other program is, natively and under the interpreter.
 
 A `.fix` file under `tests/fix/` is a case of `minimaxon fix`: the program, fixed, must check clean in at most two rounds and be the text
-of the `.fixed` file beside it. A file of `// --- file: <path>` sections is a project; when its first line is `// tier: library`, its files
+of the `.fixed` file beside it. A file of `// --- file: <path>` sections is a project; when its first line is `// spec test expects: <code>`
+it is the program of a spec test that expects that compile error, fixed as `fix specs` fixes one (the names of another directory's
+declarations written with their module first, the fixes halting at the expected error), and it must be left with that error first
+instead of clean; when its first line is `// tier: library`, its files
 are the standard library's instead, each at its path below the library's directory, so that the first directories are modules of the library
 and the fixes only a library module gets apply (the function `<module>Anchor` that names another module, which a module needs to call a member of that module's extension, is added once,
 to the module's first file, whichever of its files call: `library-anchor-once`).
@@ -7036,7 +7039,10 @@ differs from Maxon" in the same change. A change to the syntax touches many prog
   to mean what Maxon's bare lookup finds, the root's declaration, else the one exported declaration of that name; a
   name that two modules export is listed and left alone. It is the step after converting a Maxon project, whose names
   may be bare. `minimaxon fix` writes the same qualifiers (kind `qualify`) at the errors that report such a name, so a
-  project or a spec test is qualified together with its other fixes.
+  project or a spec test is qualified together with its other fixes. A spec test whose files are in several directories
+  has them written first, all at once, by the same resolution (`qualifyFirst`, over the test's files in memory), before its
+  first check: its fixes stop at the error the test expects, which comes first when it is in a file that sorts before the
+  one that names another directory's declaration, and the names after it would stay bare and be an error of their own.
 - **`minimaxon rename <rule>... <program>...`** changes the programs that use a built-in when the table renames it or
   changes its signature, while the old one still compiles: it checks each program and rewrites each type name and each
   call by the declaration the checker resolved, so `append` on an `Array` becomes `push` and `append` on a `List` stays.

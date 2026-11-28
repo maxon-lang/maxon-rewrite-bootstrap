@@ -313,7 +313,7 @@ function half(v Num) returns Num
 end 'half'
 
 function main() returns ExitCode
-	return Gate.twice(21).n
+	return gate.Gate.twice(21).n
 end 'main'
 ```
 ```maxoncstderr

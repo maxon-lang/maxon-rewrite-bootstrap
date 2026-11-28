@@ -332,7 +332,7 @@ end 'f'
 
 // --- file: app/main.maxon
 function main() returns ExitCode
-	return f(7)
+	return api.f(7)
 end 'main'
 ```
 ```maxoncstderr

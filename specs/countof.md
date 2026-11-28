@@ -1001,7 +1001,7 @@ end 'hiddenCount'
 
 // --- file: main.maxon
 function main() returns ExitCode
-	return (countof(Hidden) + hiddenCount()) as ExitCode
+	return (countof(Hidden) + lib.hiddenCount()) as ExitCode
 end 'main'
 ```
 ```maxoncstderr
@@ -1025,7 +1025,7 @@ end 'hiddenCount'
 let n = countof(Hidden)
 
 function main() returns ExitCode
-	return (n + hiddenCount()) as ExitCode
+	return (n + lib.hiddenCount()) as ExitCode
 end 'main'
 ```
 ```maxoncstderr

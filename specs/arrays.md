@@ -3383,7 +3383,6 @@ end 'main'
 ```
 
 <!-- test: error.an-array-from-head-another-file-keeps-private-is-refused -->
-<!-- skip: language difference: another module's names are always qualified by its path, so a bare name never finds two -->
 The head of `<alias> from […]` names a type, so an unmarked alias declared in another directory is refused there
 as it is in every other type position.
 ```maxon
@@ -3400,7 +3399,7 @@ end 'probeSmalls'
 function main() returns ExitCode
 	let xs = Smalls from [1, 2]
 	print("{xs.count()}")
-	return probeSmalls()
+	return probe.probeSmalls()
 end 'main'
 ```
 ```maxoncstderr

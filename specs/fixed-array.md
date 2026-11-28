@@ -3853,7 +3853,6 @@ reply false true
 ```
 
 <!-- test: error.a-fixed-array-from-head-another-file-keeps-private-is-refused -->
-<!-- skip: language difference: another module's names are always qualified by its path, so a bare name never finds two -->
 A `FixedArray` instance alias at the head of `from […]` is a type name, and another directory's unexported one is
 refused.
 ```maxon
@@ -3870,7 +3869,7 @@ end 'probePair'
 function main() returns ExitCode
 	let v = Pair from [3, 4]
 	print("{v.count()}")
-	return probePair()
+	return probe.probePair()
 end 'main'
 ```
 ```maxoncstderr

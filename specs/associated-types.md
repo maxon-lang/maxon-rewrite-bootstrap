@@ -2808,13 +2808,13 @@ export typealias LevelCursor = Cursor with Level
 // --- file: z.maxon
 typealias Level = int(0 to 3)
 
-function isHalf(c LevelCursor) returns bool
+function isHalf(c a.LevelCursor) returns bool
 	return c.current() == 50
 end 'isHalf'
 
 function main() returns ExitCode
 	let small = 2 as Level
-	if isHalf(Tick.create()) and small == 2 'half'
+	if isHalf(a.Tick.create()) and small == 2 'half'
 		return 7
 	end 'half'
 	return 1
