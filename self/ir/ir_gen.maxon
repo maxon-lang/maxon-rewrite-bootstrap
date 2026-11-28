@@ -6535,6 +6535,67 @@ export function instrPool(x Instr, sets start Count, sets count Count) returns b
 	return false
 end 'instrPool'
 
+// movePool makes x, which reads registers from args (instrPool), read them from the range by places further on.
+export function movePool(mutates x Instr, by Count)
+	if x.op == Opcode.opCallImport 'opCallImport'
+		x.a = shiftedReg(x.a, by: by)
+		return
+	end 'opCallImport'
+	if x.op == Opcode.opSyscall 'opSyscall'
+		x.a = shiftedReg(x.a, by: by)
+		return
+	end 'opSyscall'
+	if x.op == Opcode.opCompareExchange 'opCompareExchange'
+		x.a = shiftedReg(x.a, by: by)
+		return
+	end 'opCompareExchange'
+	if x.op == Opcode.opCallCode 'opCallCode'
+		x.a = shiftedReg(x.a, by: by)
+		return
+	end 'opCallCode'
+	if x.op == Opcode.opCallHost 'opCallHost'
+		x.a = shiftedReg(x.a, by: by)
+		return
+	end 'opCallHost'
+	if x.op == Opcode.opCarry 'opCarry'
+		x.a = shiftedReg(x.a, by: by)
+		return
+	end 'opCarry'
+	if x.op == Opcode.opVecSha 'opVecSha'
+		x.a = shiftedReg(x.a, by: by)
+		return
+	end 'opVecSha'
+	if x.op == Opcode.opCall 'opCall'
+		x.a = shiftedReg(x.a, by: by)
+		return
+	end 'opCall'
+	if x.op == Opcode.opCallRuntime 'opCallRuntime'
+		x.a = shiftedReg(x.a, by: by)
+		return
+	end 'opCallRuntime'
+	if x.op == Opcode.opWhen 'opWhen'
+		x.a = shiftedReg(x.a, by: by)
+		return
+	end 'opWhen'
+	if x.op == Opcode.opAsync 'opAsync'
+		x.a = shiftedReg(x.a, by: by)
+		return
+	end 'opAsync'
+	if x.op == Opcode.opClosure 'opClosure'
+		x.a = shiftedReg(x.a, by: by)
+		return
+	end 'opClosure'
+	if x.op == Opcode.opCallValue 'opCallValue'
+		x.a = shiftedReg(x.a, by: by)
+		return
+	end 'opCallValue'
+	if x.op == Opcode.opCallWitness 'opCallWitness'
+		x.a = shiftedReg(x.a, by: by)
+		return
+	end 'opCallWitness'
+	panic("ir: an instruction that reads no args is given others")
+end 'movePool'
+
 // relocateInstr makes an instruction of one function one of another, as at says: the registers it reads and writes
 // renamed, the block it fails to renumbered, and each index into a pool moved to where the other's pools hold the first's.
 export function relocateInstr(mutates x Instr, at Relocation)

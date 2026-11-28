@@ -845,6 +845,32 @@ func emitMaxonPools(w *writer) {
 		w.p("\tif x.op == %s '%s'\n\t\tstart = %sStart(x)\n\t\tcount = %s\n\t\treturn true\n\tend '%s'\n", maxonConst(o), maxonCase(o), first, count, maxonCase(o))
 	}
 	w.p("\treturn false\nend 'instrPool'\n\n")
+	emitMaxonPoolMoves(w)
+}
+
+// emitMaxonPoolMoves writes movePool, which points an instruction's fields at a copy of its range of args placed by
+// places further on: a copy of an instruction in its own function reads a range of its own, so renaming the copy's reads
+// leaves the original's alone.
+func emitMaxonPoolMoves(w *writer) {
+	w.p("// movePool makes x, which reads registers from args (instrPool), read them from the range by places further on.\nexport function movePool(mutates x Instr, by Count)\n")
+	for _, o := range instrOps() {
+		var fields []operand
+		for _, x := range o.Operands {
+			if x.Kind == kRegs || x.Kind == kEdgeArgs {
+				fields = append(fields, x)
+			}
+		}
+		if len(fields) == 0 {
+			continue
+		}
+		w.p("\tif x.op == %s '%s'\n", maxonConst(o), maxonCase(o))
+		for _, x := range fields {
+			fld := "x." + string(x.Field)
+			w.p("\t\t%s = %s(%s, by: by)\n", fld, shiftOf[maxonFieldType[x.Field]], fld)
+		}
+		w.p("\t\treturn\n\tend '%s'\n", maxonCase(o))
+	}
+	w.p("\tpanic(\"ir: an instruction that reads no args is given others\")\nend 'movePool'\n\n")
 }
 
 // emitMaxonRenames writes what a pass that renames registers or slots asks of each operation: every register it reads

@@ -436,8 +436,7 @@ export type Rotator
 		end 'defs'
 		regs.clear()
 		for k in f.blocks[hb].first upto f.blocks[hb].endAt 'copy'
-			var x = f.instrs[k].clone()
-			ir.renameInstrReads(x, args: f.args, names: names)
+			var x = ir.renamedCopy(f, x: f.instrs[k].clone(), names: names)
 			if x.dst != ir.noReg 'value'
 				x.dst = names[regIndex(x.dst)]
 			end 'value'

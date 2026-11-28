@@ -95,6 +95,26 @@ function namedCases(f IrFunction) returns Array with bool
 	return named
 end 'namedCases'
 
+// renamedCopy gives x, an instruction of f, as a copy that reads each register as names says. Where x reads from args
+// (instrPool) the copy reads a range of its own, since renaming in place a range that x and its copy shared would change
+// what x reads too.
+export function renamedCopy(mutates f IrFunction, consumes x Instr, names RegList) returns Instr
+	var y = x
+	var start as Count
+	var count as Count
+	if instrPool(y, start: start, count: count) 'pooled'
+		let at = f.args.count()
+		for i in 0 upto count 'args'
+			let r = f.args[try start + i otherwise panic("ir: a range of args past memory")]
+			f.args.push(r)
+		end 'args'
+		f.keepFloats(at, mask: f.floatsAt(start))
+		movePool(y, by: try at - start otherwise panic("ir: a range of args past the pool"))
+	end 'pooled'
+	renameInstrReads(y, args: f.args, names: names)
+	return y
+end 'renamedCopy'
+
 export function shiftedReg(v Reg, by Count) returns Reg
 	let start = try v as Count otherwise panic("ir: a register list starts out of range")
 	let moved = try start + by otherwise panic("ir: a register list is moved past memory")
