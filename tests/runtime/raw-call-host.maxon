@@ -34,7 +34,7 @@ function main() returns ExitCode
 		return 1
 	end 'unfound'
 	let target = alloc(testBytes)
-	zeroRange(target, from: 0, to: testBytes)
+	zeroRange(target, from: 0, count: testBytes as ZeroedBytes)
 	let hello = cStringOf("hello")
 	_ = __Raw.callHost3(copy, arg1: target, arg2: hello, arg3: 5)
 	free(hello)
@@ -42,7 +42,7 @@ function main() returns ExitCode
 	free(target)
 	let wide = wideOf("hi")
 	let narrow = alloc(testBytes)
-	zeroRange(narrow, from: 0, to: testBytes)
+	zeroRange(narrow, from: 0, count: testBytes as ZeroedBytes)
 	let count = __Raw.callHost8(convert, arg1: testUtf8, arg2: 0, arg3: wide, arg4: 0xFFFFFFFF, arg5: narrow, arg6: testBytes, arg7: 0, arg8: 0) and 0xFFFFFFFF
 	print("WideCharToMultiByte gave {count} bytes: {stringOfBytes(narrow, length: 2)}\n")
 	free(wide)

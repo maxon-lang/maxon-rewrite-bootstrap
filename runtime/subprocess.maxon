@@ -247,7 +247,7 @@ let readMostBytes = 0x100000
 
 // waitNew makes a run's wait with no entries, so that a run whose pipes are not all made holds only what it has.
 function waitNew(wait Count)
-	zeroRange(wait, from: 0, to: waitBytes)
+	zeroRange(wait, from: 0, count: waitBytes as ZeroedBytes)
 end 'waitNew'
 
 // endOf is the handle of the read end or the write end of the pipe that eventChildPipe made into ends.
@@ -935,7 +935,7 @@ end 'osRunInput'
 	// inheritableSecurity is a new SECURITY_ATTRIBUTES whose handle a child inherits, which the caller frees.
 	function inheritableSecurity() returns Count
 		let security = alloc(securityBytes)
-		zeroRange(security, from: 0, to: securityBytes)
+		zeroRange(security, from: 0, count: securityBytes as ZeroedBytes)
 		__Raw.storeWord32(security, offset: securityLengthOffset, value: securityBytes)
 		__Raw.storeWord32(security, offset: securityInheritOffset, value: 1)
 		return security
@@ -1005,7 +1005,7 @@ end 'osRunInput'
 	// job's limits say which it was.
 	function jobForbidsBreakaway() returns bool
 		let record = alloc(jobRecordBytes)
-		zeroRange(record, from: 0, to: jobRecordBytes)
+		zeroRange(record, from: 0, count: jobRecordBytes as ZeroedBytes)
 		let known = dword(__Raw.callImport5("QueryInformationJobObject", arg1: 0, arg2: jobExtendedLimitInformation, arg3: record, arg4: jobRecordBytes, arg5: noReturnSize)) != 0
 		let limits = __Raw.loadWord32(record, offset: jobLimitFlagsOffset)
 		free(record)

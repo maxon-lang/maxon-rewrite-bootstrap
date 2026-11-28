@@ -583,7 +583,7 @@ end 'isDetached'
 // newRequest is a new request with every word 0.
 function newRequest() returns Count
 	let request = alloc(requestBytes)
-	zeroRange(request, from: 0, to: requestBytes)
+	zeroRange(request, from: 0, count: requestBytes as ZeroedBytes)
 	return request
 end 'newRequest'
 
@@ -693,7 +693,7 @@ function spawnAnswer(request Count, held Count, mode Count) returns Count
 	let wait = waitOf(run)
 	__Raw.storeWord(wait, offset: waitStartedOffset, value: osClockNanos())
 	let child = alloc(childBytes)
-	zeroRange(child, from: 0, to: childBytes)
+	zeroRange(child, from: 0, count: childBytes as ZeroedBytes)
 	__Raw.storeWord(child, offset: childKindOffset, value: childKind)
 	__Raw.storeWord(child, offset: childStateOffset, value: childIdle)
 	__Raw.storeWord(child, offset: childRunOffset, value: run)

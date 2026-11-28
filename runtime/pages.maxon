@@ -108,7 +108,9 @@ function pageAlloc(pages Count, count Count, zeroFrom Count, zeroTo Count) retur
 	takeRun(pages, arena: arena, first: first, count: count)
 	unlockPages(pages)
 	let run = pageAddress(arena, page: first)
-	zeroRange(run, from: zeroStart, to: zeroEnd)
+	if zeroEnd > zeroStart 'written'
+		zeroRange(run, from: zeroStart, count: zeroedSpan(zeroStart, to: zeroEnd))
+	end 'written'
 	return run
 end 'pageAlloc'
 
@@ -130,9 +132,9 @@ function pageFree(pages Count, run Count, count Count)
 	unlockPages(pages)
 end 'pageFree'
 
-// pageExtend grows a run of count pages by more pages in place, when the pages after it are free, zeroing the bytes of the
-// added pages from zeroFrom to zeroTo, offsets in the run, that were written; it says whether it grew the run.
-function pageExtend(pages Count, run Count, count Count, more Count, zeroFrom Count, zeroTo Count) returns bool
+// pageExtend grows a run of count pages by more pages in place, when the pages after it are free, and says whether it grew
+// the run. It zeroes nothing: its one caller, growInPlace, grows a buffer whose room past its length is not zeroed (grownBox).
+function pageExtend(pages Count, run Count, count Count, more Count) returns bool
 	lockPages(pages)
 	let arena = arenaOf(pages, address: run)
 	let at = __Raw.wrappingAdd(pageIndex(arena, address: run), right: count)
@@ -141,16 +143,8 @@ function pageExtend(pages Count, run Count, count Count, more Count, zeroFrom Co
 		unlockPages(pages)
 		return false
 	end 'taken'
-	let first = pageIndex(arena, address: run)
-	var from = runBytes(count)
-	if zeroFrom > from 'later'
-		from = zeroFrom
-	end 'later'
-	let zeroStart = dirtyStart(arena, first: first, from: from, to: zeroTo)
-	let zeroEnd = dirtyEnd(arena, first: first, from: from, to: zeroTo)
 	takeRun(pages, arena: arena, first: at, count: more)
 	unlockPages(pages)
-	zeroRange(run, from: zeroStart, to: zeroEnd)
 	return true
 end 'pageExtend'
 
@@ -413,9 +407,25 @@ function dirtyEnd(arena Count, first Count, from Count, to Count) returns Count
 	return from
 end 'dirtyEnd'
 
-// zeroRange zeroes the bytes of a block from an offset up to another: the bytes up to a word, the words, then the bytes
-// left.
-function zeroRange(block Count, from Count, to Count)
+// ZeroedBytes is how many bytes zeroRange zeroes: at least one. A call with nothing to zero is its caller's logic error, so a
+// caller that may have nothing decides before it calls, and a count that may be 0 is refused where it is passed.
+typealias ZeroedBytes = int(1 to 18446744073709551615)
+
+// zeroedNothing is the fatal error of a caller that asked zeroedSpan for the bytes of an empty span.
+let zeroedNothing = "the runtime asked to zero no bytes: a caller of zeroRange found a span to zero that is empty"
+
+// zeroedSpan is the count of the bytes from an offset up to another, for zeroRange, where the caller has found there are some;
+// none ends the program, since it is the caller's logic error.
+function zeroedSpan(from Count, to Count) returns ZeroedBytes
+	if to <= from 'none'
+		runtimeFatal(zeroedNothing)
+	end 'none'
+	return try __Raw.wrappingSub(to, right: from) as ZeroedBytes otherwise panic("runtime: a span to zero that is empty")
+end 'zeroedSpan'
+
+// zeroRange zeroes count bytes of a block from an offset: the bytes up to a word, the words, then the bytes left.
+function zeroRange(block Count, from Count, count ZeroedBytes)
+	let to = __Raw.wrappingAdd(from, right: count as Count)
 	var at = from
 	while at < to and (at and (wordBytes - 1)) != 0 'head'
 		__Raw.storeByte(block, offset: at, value: 0)

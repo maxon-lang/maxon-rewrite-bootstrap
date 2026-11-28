@@ -97,7 +97,7 @@ let pipeEndBytes = 16 as Count
 		let result = __Raw.syscall3(linuxSysWrite, arg1: fd, arg2: buffer, arg3: length)
 		if failed(result) and errnoOf(result) == linuxEpipe 'raised'
 			let now = alloc(linuxTimespecBytes)
-			zeroRange(now, from: 0, to: linuxTimespecBytes)
+			zeroRange(now, from: 0, count: linuxTimespecBytes as ZeroedBytes)
 			_ = __Raw.syscall4(linuxSysRtSigtimedwait, arg1: __Raw.addressOf(pipeSignal), arg2: 0, arg3: now, arg4: linuxSignalMaskBytes)
 			free(now)
 		end 'raised'
@@ -280,7 +280,7 @@ let pipeEndBytes = 16 as Count
 	// the pipe where childWrites is set.
 	function eventChildPipe(ends Count, childWrites bool) returns bool
 		let security = alloc(securityBytes)
-		zeroRange(security, from: 0, to: securityBytes)
+		zeroRange(security, from: 0, count: securityBytes as ZeroedBytes)
 		__Raw.storeWord32(security, offset: securityLengthOffset, value: securityBytes)
 		__Raw.storeWord32(security, offset: securityInheritOffset, value: 1)
 		let made = namedPipe(ends, serverReads: childWrites, clientFlags: 0, clientSecurity: security)

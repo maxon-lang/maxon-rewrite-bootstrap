@@ -245,7 +245,7 @@
 		__Raw.storeWord(table, offset: ntAssociateWaitPacketSlot, value: libraryFunction(native, name: "NtAssociateWaitCompletionPacket"))
 		__Raw.storeWord(table, offset: ntCancelWaitPacketSlot, value: libraryFunction(native, name: "NtCancelWaitCompletionPacket"))
 		let data = alloc(winsockDataBytes)
-		zeroRange(data, from: 0, to: winsockDataBytes)
+		zeroRange(data, from: 0, count: winsockDataBytes as ZeroedBytes)
 		let started = dword(__Raw.callHost2(__Raw.loadWord(table, offset: wsaStartupSlot), arg1: winsockVersion, arg2: data))
 		free(data)
 		if started != 0 'unstarted'
@@ -618,7 +618,7 @@
 		end 'unpacketed'
 		let entry = eventUserNew()
 		let overlapped = alloc(overlappedBytes)
-		zeroRange(overlapped, from: 0, to: overlappedBytes)
+		zeroRange(overlapped, from: 0, count: overlappedBytes as ZeroedBytes)
 		__Raw.storeWord(overlapped, offset: overlappedOffsetOffset, value: from)
 		__Raw.storeWord(overlapped, offset: overlappedEventOffset, value: event)
 		let port = __Raw.loadWord(schedulerOf(__Raw.threadContext()), offset: schedEventQueueOffset)

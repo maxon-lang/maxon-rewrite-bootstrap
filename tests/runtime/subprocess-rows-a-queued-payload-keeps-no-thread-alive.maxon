@@ -58,7 +58,7 @@ function main() returns ExitCode
 	end 'unstarted'
 	let size = queuedMegabytes * megabyte
 	let room = __Raw.stringRoom(size)
-	zeroRange(room, from: 0, to: size)
+	zeroRange(room, from: 0, count: zeroedSpan(0, to: size))
 	let text = stringOfRoom(room, length: size)
 	let before = queueLiveThreads()
 	let queued = subprocessQueueStdin(child, data: text, length: size)

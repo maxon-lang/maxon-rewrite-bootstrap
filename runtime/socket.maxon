@@ -187,7 +187,7 @@ end 'socketListen'
 // socketBoundPort is the port a socket is bound to, or 0 with the error word set to addressFailed.
 function socketBoundPort(socket Count, errorAddress Count) returns Count
 	let name = alloc(sockaddrRoomBytes)
-	zeroRange(name, from: 0, to: sockaddrRoomBytes)
+	zeroRange(name, from: 0, count: sockaddrRoomBytes as ZeroedBytes)
 	var length = sockaddrRoomBytes
 	let result = socketName(__Raw.loadWord(socket, offset: socketFdOffset), name: name, lengthAddress: __Raw.addressOf(length))
 	let port = portOf(name)
@@ -465,7 +465,7 @@ function socketSendPair(socket Count, first Count, at Count, second Count, error
 	end 'nothing'
 	let room = __Raw.wrappingAdd(vectorCallRoom, right: __Raw.wrappingAdd(iovecBytes, right: iovecBytes))
 	let area = alloc(room)
-	zeroRange(area, from: 0, to: room)
+	zeroRange(area, from: 0, count: zeroedSpan(0, to: room))
 	let vector = __Raw.wrappingAdd(area, right: vectorCallRoom)
 	__Raw.storeWord(vector, offset: 0, value: __Raw.wrappingAdd(collectionData(first), right: at))
 	__Raw.storeWord(vector, offset: iovecLengthOffset, value: firstCount)
@@ -569,7 +569,7 @@ end 'socketOf'
 function sockaddrOf(address Count, length Count, port Count) returns Count
 	let bytes = sockaddrBytes(length)
 	let name = alloc(bytes)
-	zeroRange(name, from: 0, to: bytes)
+	zeroRange(name, from: 0, count: zeroedSpan(0, to: bytes))
 	sockaddrFamily(name, length: length)
 	__Raw.storeByte(name, offset: sockaddrPortOffset, value: ((port shr portHighShift) and byteMask) as Byte)
 	__Raw.storeByte(name, offset: __Raw.wrappingAdd(sockaddrPortOffset, right: 1), value: (port and byteMask) as Byte)
@@ -894,7 +894,7 @@ end 'armedWordOf'
 	function socketResolve(host Count, errorAddress Count) returns Count
 		let name = cStringOfBytes(collectionData(host), length: collectionLength(host))
 		let hints = alloc(addrinfoBytes)
-		zeroRange(hints, from: 0, to: addrinfoBytes)
+		zeroRange(hints, from: 0, count: addrinfoBytes as ZeroedBytes)
 		__Raw.storeWord32(hints, offset: addrinfoFamilyOffset, value: afInet)
 		__Raw.storeWord32(hints, offset: addrinfoSocktypeOffset, value: sockStream)
 		var found = 0 as Count

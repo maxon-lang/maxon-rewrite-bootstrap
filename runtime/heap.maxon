@@ -122,7 +122,7 @@ function alloc(bytes Count) returns Count
 	var key = __Raw.wrappingAdd(bytes, right: classStepBytes - 1) and wordRoundMask
 	if bytes > linearLimitBytes 'above'
 		if bytes > largestSmallBytes 'large'
-			return allocLarge(heap, bytes: bytes, zeroFrom: 0)
+			return allocLarge(heap, bytes: largeBytesOf(bytes), zeroed: true)
 		end 'large'
 		key = doublingKey(bytes)
 	end 'above'
@@ -156,7 +156,7 @@ function allocUnzeroed(bytes Count) returns Count
 	var key = __Raw.wrappingAdd(bytes, right: classStepBytes - 1) and wordRoundMask
 	if bytes > linearLimitBytes 'above'
 		if bytes > largestSmallBytes 'large'
-			return allocLarge(heap, bytes: bytes, zeroFrom: bytes)
+			return allocLarge(heap, bytes: largeBytesOf(bytes), zeroed: false)
 		end 'large'
 		key = doublingKey(bytes)
 	end 'above'
@@ -190,35 +190,31 @@ function grownBox(box Count, held Count, kept Count, bytes Count) returns Count
 	if bytes <= largestSmallBytes 'small'
 		moved = allocUnzeroed(bytes)
 	end 'small' else 'large'
-		if held > largestSmallBytes and growInPlace(box, zeroFrom: bytes, bytes: bytes) 'grew'
+		if held > largestSmallBytes and growInPlace(box, bytes: bytes) 'grew'
 			return box
 		end 'grew'
 		let heap = heapMade(__Raw.loadWord(__Raw.threadContext(), offset: contextHeapOffset))
 		countAlloc(heap, bytes: bytes)
-		moved = allocLarge(heap, bytes: bytes, zeroFrom: bytes)
+		moved = allocLarge(heap, bytes: largeBytesOf(bytes), zeroed: false)
 	end 'large'
 	copyBytes(box, target: moved, count: kept)
 	return moved
 end 'grownBox'
 
 // growInPlace makes a large box hold a number of bytes where it is, and says whether it did: when its run holds them, or
-// the page heap extends its run with the free pages after it. The box's bytes from zeroFrom on are then zero: zeroFrom is
-// where the bytes the caller keeps or writes end, and a caller that reads nothing past them passes bytes. The box stays
-// where it was, so what points into it stays good.
-function growInPlace(box Count, zeroFrom Count, bytes Count) returns bool
+// the page heap extends its run with the free pages after it. It zeroes nothing, since a buffer's room past its length is
+// not zeroed (grownBox). The box stays where it was, so what points into it stays good.
+function growInPlace(box Count, bytes Count) returns bool
 	let block = __Raw.wrappingSub(box, right: largeBoxPadBytes)
 	let length = __Raw.loadWord(block, offset: largeBoxLengthOffset)
 	let held = __Raw.wrappingSub(length, right: largeBoxPadBytes)
 	if bytes > held 'extend'
 		let wanted = largeBlockBytes(bytes)
-		if not pageExtend(runningPages(), run: block, count: length shr pageShift, more: __Raw.wrappingSub(wanted, right: length) shr pageShift, zeroFrom: __Raw.wrappingAdd(largeBoxPadBytes, right: zeroFrom), zeroTo: __Raw.wrappingAdd(largeBoxPadBytes, right: bytes)) 'taken'
+		if not pageExtend(runningPages(), run: block, count: length shr pageShift, more: __Raw.wrappingSub(wanted, right: length) shr pageShift) 'taken'
 			return false
 		end 'taken'
 		__Raw.storeWord(block, offset: largeBoxLengthOffset, value: wanted)
-		zeroRange(box, from: zeroFrom, to: held)
-		return true
 	end 'extend'
-	zeroRange(box, from: zeroFrom, to: bytes)
 	return true
 end 'growInPlace'
 
@@ -612,23 +608,35 @@ function boxCapacity(box Count) returns Count
 	return __Raw.loadWord(header and heapRecordMask, offset: __Raw.wrappingAdd(key, right: heapBoxBytesOffset))
 end 'boxCapacity'
 
-// allocLarge is a box of more than largestSmallBytes whose bytes from zeroFrom on are zero: a run that heap kept, or else a
-// new run of the page heap, which zeroes only the pages that were written, with the header before the box. The run's first
-// word holds its length, which boxCapacity reads and giving it back takes.
-function allocLarge(heap Count, bytes Count, zeroFrom Count) returns Count
+// allocLarge is a box of more than largestSmallBytes, zeroed where zeroed says (alloc) and else as its memory held it
+// (allocUnzeroed, grownBox): a run that heap kept, zeroed whole, or else a new run of the page heap, which zeroes only the
+// pages that were written, with the header before the box. The run's first word holds its length, which boxCapacity reads
+// and giving it back takes.
+function allocLarge(heap Count, bytes LargeBoxBytes, zeroed bool) returns Count
 	countOut(heap, change: 1)
-	let length = largeBlockBytes(bytes)
+	let length = largeBlockBytes(bytes as Count)
 	var block = takeKept(heap, length: length)
 	if block != noBox 'kept'
-		zeroRange(block, from: __Raw.wrappingAdd(largeBoxPadBytes, right: zeroFrom), to: __Raw.wrappingAdd(largeBoxPadBytes, right: bytes))
+		if zeroed 'zeroed'
+			zeroRange(block, from: largeBoxPadBytes, count: bytes as ZeroedBytes)
+		end 'zeroed'
 	end 'kept' else 'new'
-		block = pageAlloc(heapPages(heap), count: length shr pageShift, zeroFrom: __Raw.wrappingAdd(largeBoxPadBytes, right: zeroFrom), zeroTo: __Raw.wrappingAdd(largeBoxPadBytes, right: bytes))
+		let zeroTo = __Raw.wrappingAdd(largeBoxPadBytes, right: bytes as Count) if zeroed else largeBoxPadBytes
+		block = pageAlloc(heapPages(heap), count: length shr pageShift, zeroFrom: largeBoxPadBytes, zeroTo: zeroTo)
 		__Raw.storeWord(block, offset: largeBoxLengthOffset, value: length)
 	end 'new'
 	let box = __Raw.wrappingAdd(block, right: largeBoxPadBytes)
 	__Raw.storeWord(__Raw.wrappingSub(box, right: boxHeaderBytes), offset: 0, value: __Raw.wrappingAdd(heap, right: heapLargeKey))
 	return box
 end 'allocLarge'
+
+// LargeBoxBytes is the size of a large box, past largestSmallBytes, which a zeroing of it never finds empty.
+typealias LargeBoxBytes = int(8193 to 18446744073709551615)
+
+// largeBytesOf is the size of a box its caller found past largestSmallBytes.
+function largeBytesOf(bytes Count) returns LargeBoxBytes
+	return try bytes as LargeBoxBytes otherwise panic("runtime: a large box of no more than largestSmallBytes")
+end 'largeBytesOf'
 
 // largeBlockBytes is the length of the run of a large box of a number of bytes: the box and its pad in whole pages, which
 // the run holds all of, so that a kept run serves any box its pages hold.

@@ -73,7 +73,7 @@ end 'detachIsChild'
 	// detachJobAllowing makes this process a member of a job of its own whose limits are the flags, and gives the job.
 	function detachJobWith(job Count, flags Count)
 		let record = alloc(jobRecordBytes)
-		zeroRange(record, from: 0, to: jobRecordBytes)
+		zeroRange(record, from: 0, count: jobRecordBytes as ZeroedBytes)
 		__Raw.storeWord32(record, offset: jobLimitFlagsOffset, value: flags)
 		if dword(__Raw.callImport4("SetInformationJobObject", arg1: job, arg2: jobExtendedLimitInformation, arg3: record, arg4: jobRecordBytes)) == 0 'refused'
 			panic("the job's limits were refused")
