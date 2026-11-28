@@ -18,7 +18,7 @@ let Head = "HTTP/1.1 200 OK\r\nContent-Length: 3145728\r\n\r\n"
 #if os(Windows)
 	function tempRoot() returns String
 		let temp = try Process.environmentVariable("TEMP") otherwise panic("TEMP is not set")
-		return "{temp}\\minimaxon_send_waiting_test"
+		return "{temp}\\minimaxon_send_waiting_test_{Process.id()}"
 	end 'tempRoot'
 
 	let separator = "\\"

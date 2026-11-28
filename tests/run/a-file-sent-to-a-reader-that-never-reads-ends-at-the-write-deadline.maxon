@@ -8,7 +8,7 @@
 #if os(Windows)
 	function tempRoot() returns String
 		let temp = try Process.environmentVariable("TEMP") otherwise panic("TEMP is not set")
-		return "{temp}\\minimaxon_send_deadline_test"
+		return "{temp}\\minimaxon_send_deadline_test_{Process.id()}"
 	end 'tempRoot'
 
 	let separator = "\\"
