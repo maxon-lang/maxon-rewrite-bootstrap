@@ -65,10 +65,11 @@ enum KnownField
 	other
 end 'KnownField'
 
-/// How a request's body is framed: none, or a length.
+/// How a request's body is framed: none, a length, or chunks (RFC 9112 §7.1), whose length is known once the last has come.
 public union BodyFraming
 	none
 	length(bytes Count)
+	chunked
 end 'BodyFraming'
 
 /// What looking a field up found: its value, the values of its lines joined by ", " where it has several, or nothing.
@@ -138,6 +139,8 @@ type FieldFacts
 	var contentLengths as Count
 	var length as Count
 	var transferEncodings as Count
+	var chunkedCodings as Count
+	var otherCodings as Count
 	var hosts as Count
 	var badHost as bool
 	var closes as bool
@@ -147,7 +150,7 @@ type FieldFacts
 	var malformed as bool
 
 	static function none() returns FieldFacts
-		return FieldFacts{contentLengths: 0, length: 0, transferEncodings: 0, hosts: 0, badHost: false, closes: false, keepsAlive: false, expectsContinue: false, unknownExpectation: false, malformed: false}
+		return FieldFacts{contentLengths: 0, length: 0, transferEncodings: 0, chunkedCodings: 0, otherCodings: 0, hosts: 0, badHost: false, closes: false, keepsAlive: false, expectsContinue: false, unknownExpectation: false, malformed: false}
 	end 'none'
 end 'FieldFacts'
 
@@ -169,7 +172,7 @@ public function parseRequestHead(bytes ByteArray, from Count, maxHead Count, max
 	if lineEnd == count 'noLine'
 		return HeadParse.refused(StatusCode.headerFieldsTooLarge) if (try count - start otherwise panic("out of range")) > maxLine else HeadParse.needsMore
 	end 'noLine'
-	if lineEnd == start or bytes[try lineEnd - 1 otherwise panic("out of range")] != CarriageReturn 'bareLineFeed'
+	if not endsInCrlf(bytes, line: start, lineEnd: lineEnd) 'bareLineFeed'
 		return HeadParse.refused(StatusCode.badRequest)
 	end 'bareLineFeed'
 	let lineStop = try lineEnd - 1 otherwise panic("out of range")
@@ -224,7 +227,7 @@ public function parseRequestHead(bytes ByteArray, from Count, maxHead Count, max
 		if fieldEnd == count 'more'
 			return HeadParse.refused(StatusCode.headerFieldsTooLarge) if (try count - start otherwise panic("out of range")) > maxHead else HeadParse.needsMore
 		end 'more'
-		if fieldEnd == line or bytes[try fieldEnd - 1 otherwise panic("out of range")] != CarriageReturn 'bare'
+		if not endsInCrlf(bytes, line: line, lineEnd: fieldEnd) 'bare'
 			return HeadParse.refused(StatusCode.badRequest)
 		end 'bare'
 		if (try fieldEnd - start otherwise panic("out of range")) > maxHead 'longHead'
@@ -233,32 +236,10 @@ public function parseRequestHead(bytes ByteArray, from Count, maxHead Count, max
 		if fields.count() / FieldWords >= maxFields 'manyFields'
 			return HeadParse.refused(StatusCode.headerFieldsTooLarge)
 		end 'manyFields'
-		let stop = try fieldEnd - 1 otherwise panic("out of range")
-		var nameEnd = line
-		while nameEnd < stop and isTokenByte(bytes[nameEnd]) 'name'
-			nameEnd = nameEnd + 1
-		end 'name'
-		if nameEnd == line or nameEnd == stop or bytes[nameEnd] != Colon 'badName'
-			return HeadParse.refused(StatusCode.badRequest)
-		end 'badName'
-		var valueStart = try (nameEnd + 1) as Count otherwise panic("out of range")
-		while valueStart < stop and isWhitespace(bytes[valueStart]) 'leadingSpace'
-			valueStart = valueStart + 1
-		end 'leadingSpace'
-		var valueEnd = stop as Count
-		while valueEnd > valueStart and isWhitespace(bytes[valueEnd - 1]) 'trailingSpace'
-			valueEnd = valueEnd - 1
-		end 'trailingSpace'
-		for v in valueStart upto valueEnd 'value'
-			if not isFieldByte(bytes[v]) 'control'
-				return HeadParse.refused(StatusCode.badRequest)
-			end 'control'
-		end 'value'
-		fields.push(line)
-		fields.push(nameEnd)
-		fields.push(valueStart)
-		fields.push(valueEnd)
-		noteField(facts, bytes: bytes, known: knownFieldOf(bytes, start: line, upTo: nameEnd), valueStart: valueStart, valueEnd: valueEnd)
+		match fieldLineOf(bytes, line: line, lineEnd: fieldEnd) 'read'
+			field(nameEnd, valueStart, valueEnd) then keepField(fields, facts: facts, bytes: bytes, line: line, nameEnd: nameEnd, valueStart: valueStart, valueEnd: valueEnd)
+			malformed then return HeadParse.refused(StatusCode.badRequest)
+		end 'read'
 		line = try fieldEnd + 1 otherwise panic("out of range")
 	end 'fields'
 	let through = try line + 2 otherwise panic("out of range")
@@ -268,8 +249,11 @@ public function parseRequestHead(bytes ByteArray, from Count, maxHead Count, max
 	if facts.malformed or facts.contentLengths > 1 or (facts.contentLengths > 0 and facts.transferEncodings > 0) 'framing'
 		return HeadParse.refused(StatusCode.badRequest)
 	end 'framing'
-	if facts.transferEncodings > 0 'coded'
-		return HeadParse.refused(StatusCode.notImplemented)
+	// A request's one transfer coding is chunked, which is its last (RFC 9112 §6.1): another coding, chunked twice and chunked
+	// in HTTP/1.0, which has none, are each a 400.
+	let chunked = facts.transferEncodings > 0
+	if chunked and (facts.otherCodings > 0 or facts.chunkedCodings != 1 or minor == 0) 'coded'
+		return HeadParse.refused(StatusCode.badRequest)
 	end 'coded'
 	if facts.badHost or facts.hosts > 1 or (minor > 0 and facts.hosts == 0) 'host'
 		return HeadParse.refused(StatusCode.badRequest)
@@ -277,7 +261,10 @@ public function parseRequestHead(bytes ByteArray, from Count, maxHead Count, max
 	if facts.unknownExpectation 'expectation'
 		return HeadParse.refused(StatusCode.other(ExpectationFailedStatus))
 	end 'expectation'
-	let framing = BodyFraming.length(facts.length) if facts.contentLengths > 0 and facts.length > 0 else BodyFraming.none
+	var framing = BodyFraming.length(facts.length) if facts.contentLengths > 0 and facts.length > 0 else BodyFraming.none
+	if chunked 'chunks'
+		framing = BodyFraming.chunked
+	end 'chunks'
 	let closes = facts.closes or (minor == 0 and not facts.keepsAlive)
 	let kept = try bytes.slice(from as ElementIndex, endIndex: through as ElementIndex) otherwise panic("parseRequestHead: the head lies in what has come")
 	// The head keeps its own bytes, so its ranges are taken from where it starts.
@@ -291,6 +278,56 @@ public function parseRequestHead(bytes ByteArray, from Count, maxHead Count, max
 	let head = RequestHead.over(kept, method: method, minorVersion: 1 if minor > 0 else 0, framing: framing, closes: closes, expectsContinue: facts.expectsContinue and minor > 0, targetStart: shiftedStart, targetEnd: shiftedEnd, fields: fields)
 	return HeadParse.parsed(head, through: through)
 end 'parseRequestHead'
+
+// keepField keeps a field line's ranges and notes what it says, where it is one the connection acts on.
+function keepField(mutates fields FieldRanges, mutates facts FieldFacts, bytes ByteArray, line Count, nameEnd Count, valueStart Count, valueEnd Count)
+	fields.push(line)
+	fields.push(nameEnd)
+	fields.push(valueStart)
+	fields.push(valueEnd)
+	noteField(facts, bytes: bytes, known: knownFieldOf(bytes, start: line, upTo: nameEnd), valueStart: valueStart, valueEnd: valueEnd)
+end 'keepField'
+
+// endsInCrlf is whether the line from `line` to its line feed at `lineEnd` ends with a carriage return before it: a bare LF
+// is a 400 (RFC 9112 §2.2).
+function endsInCrlf(bytes ByteArray, line Count, lineEnd Count) returns bool
+	return lineEnd > line and bytes[lineEnd - 1] == CarriageReturn
+end 'endsInCrlf'
+
+// A field line read in place: where its name ends and its value starts and ends, its whitespace left out, or that it is
+// malformed.
+union FieldLine
+	field(nameEnd Count, valueStart Count, valueEnd Count)
+	malformed
+end 'FieldLine'
+
+// fieldLineOf reads the field line from `line` to the CRLF that ends at `lineEnd`, a head's or a chunked body's trailer's
+// (RFC 9112 §5, §7.1.2): a name of token bytes up to its colon, so no obs-fold and no whitespace before the colon, and a value
+// of a field's bytes alone.
+function fieldLineOf(bytes ByteArray, line Count, lineEnd Count) returns FieldLine
+	let stop = try lineEnd - 1 otherwise panic("out of range")
+	var nameEnd = line
+	while nameEnd < stop and isTokenByte(bytes[nameEnd]) 'name'
+		nameEnd = nameEnd + 1
+	end 'name'
+	if nameEnd == line or nameEnd == stop or bytes[nameEnd] != Colon 'badName'
+		return FieldLine.malformed
+	end 'badName'
+	var valueStart = try (nameEnd + 1) as Count otherwise panic("out of range")
+	while valueStart < stop and isWhitespace(bytes[valueStart]) 'leadingSpace'
+		valueStart = valueStart + 1
+	end 'leadingSpace'
+	var valueEnd = stop as Count
+	while valueEnd > valueStart and isWhitespace(bytes[valueEnd - 1]) 'trailingSpace'
+		valueEnd = valueEnd - 1
+	end 'trailingSpace'
+	for v in valueStart upto valueEnd 'value'
+		if not isFieldByte(bytes[v]) 'control'
+			return FieldLine.malformed
+		end 'control'
+	end 'value'
+	return FieldLine.field(nameEnd, valueStart: valueStart, valueEnd: valueEnd)
+end 'fieldLineOf'
 
 // lineEndFrom is the index of the first line feed at or after at, or the count where there is none.
 function lineEndFrom(bytes ByteArray, at Count) returns Count
@@ -383,13 +420,42 @@ end 'knownFieldOf'
 function noteField(mutates facts FieldFacts, bytes ByteArray, known KnownField, valueStart Count, valueEnd Count)
 	match known 'known'
 		contentLength then noteLength(facts, bytes: bytes, start: valueStart, upTo: valueEnd)
-		transferEncoding then facts.transferEncodings = try facts.transferEncodings + 1 otherwise panic("out of range")
+		transferEncoding then noteCodings(facts, bytes: bytes, start: valueStart, upTo: valueEnd)
 		host then noteHost(facts, bytes: bytes, start: valueStart, upTo: valueEnd)
 		connection then noteConnection(facts, bytes: bytes, start: valueStart, upTo: valueEnd)
 		expect then noteExpectation(facts, bytes: bytes, start: valueStart, upTo: valueEnd)
 		other then return
 	end 'known'
 end 'noteField'
+
+// noteCodings reads a Transfer-Encoding, a comma-separated list of codings, and counts chunked and the others: an empty
+// member, or a coding with parameters, counts as another.
+function noteCodings(mutates facts FieldFacts, bytes ByteArray, start Count, upTo Count)
+	facts.transferEncodings = try facts.transferEncodings + 1 otherwise panic("out of range")
+	var at = start
+	while true 'codings'
+		while at < upTo and isWhitespace(bytes[at]) 'leading'
+			at = at + 1
+		end 'leading'
+		let codingStart = at
+		while at < upTo and bytes[at] != Comma 'coding'
+			at = at + 1
+		end 'coding'
+		var codingEnd = at
+		while codingEnd > codingStart and isWhitespace(bytes[codingEnd - 1]) 'trailing'
+			codingEnd = codingEnd - 1
+		end 'trailing'
+		if lowerBytesAre(bytes, start: codingStart, upTo: codingEnd, text: "chunked") 'chunked'
+			facts.chunkedCodings = try facts.chunkedCodings + 1 otherwise panic("out of range")
+		end 'chunked' else 'other'
+			facts.otherCodings = try facts.otherCodings + 1 otherwise panic("out of range")
+		end 'other'
+		if at == upTo 'last'
+			return
+		end 'last'
+		at = try at + 1 otherwise panic("out of range")
+	end 'codings'
+end 'noteCodings'
 
 // noteHost reads a Host: a uri-host and an optional port (RFC 9112 §3.2, RFC 3986 §3.2.2), so no userinfo, path, list or
 // whitespace, and not empty, since an authority-form target, whose Host alone may be empty, is not served.

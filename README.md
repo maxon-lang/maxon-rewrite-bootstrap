@@ -6790,8 +6790,9 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   an obs-fold, whitespace before a colon, a control byte in a value, two Content-Lengths, Content-Length beside
   Transfer-Encoding, an HTTP/1.1 request with no Host, any request with two, a Host that is not a host and an optional port
   (userinfo, a path, a list, whitespace or an empty value: RFC 9112 §3.2), and a method longer than 34 bytes, which is
-  answered as soon as its bytes have come, are each a 400; an unknown method and any transfer coding,
-  chunked included, are a 501, a version other than 1 a 505, an expectation other than 100-continue a 417, a head past its caps
+  answered as soon as its bytes have come, are each a 400, and so are a transfer coding other than one chunked (another
+  coding before or after it, chunked twice) and chunked in HTTP/1.0 (RFC 9112 §6.1); an unknown method is a 501, a version
+  other than 1 a 505, an expectation other than 100-continue a 417, a head past its caps
   a 431 and a body past its cap a 413, answered from the head. `Expect: 100-continue` is answered `100 Continue` before the body
   is read, and the answer to a HEAD carries its head alone. A connection is kept alive after an answer (RFC 9112 §9.3), idle
   under `ServerConfig.idleTimeoutMs`, whose next request's head deadline runs from its first byte; it closes after the answer
@@ -6800,7 +6801,14 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   requests are answered in order: the bytes past a request are parsed as the next one in the same message, before the socket
   is armed again, where they lie (`parseRequestHead(bytes, from:)`), so no request's bytes are copied for those before it;
   the bytes of answered requests are dropped once, when a read leaves a request unfinished behind them or the last is
-  answered. A request's body is copied once out of the bytes that have come, as a `ByteArray`. A connection that closes after an answer lingers first (RFC 9112 §9.6): it shuts its sending and reads and
+  answered. A request's body is copied once out of the bytes that have come, as a `ByteArray`. A chunked body (RFC 9112 §7.1,
+  `chunked.maxon`) is decoded in place as it comes: each chunk's data is moved down over the framing before it, and what is
+  left of the framing is dropped after each read, so nothing is allocated per chunk and the bytes kept are the body's and at
+  most one line not yet whole; the handler is given it whole, as a body of a Content-Length, under the same cap (413, at the
+  size line that would pass it) and body deadline (408). It is strict: a size is at most 16 hex digits alone, an extension a
+  token name and an optional token or quoted value, ignored, with whitespace only around its semicolon and `=`, a size line at
+  most 4096 bytes, every line ended by CRLF, a chunk's data followed by CRLF, and each is a 400 otherwise; the trailer fields
+  are read as a head's are and dropped, under the head's caps (431). A connection that closes after an answer lingers first (RFC 9112 §9.6): it shuts its sending and reads and
   drops what its client still sends, for at most `lingerMs` and `lingerBytes`, so the close does not reset the answer before
   the client reads it. There is no drain of an unread body after an answer kept alive, and so no setting for one: every body
   is read whole before the handler is called and a refusal from the head closes, so no answer leaves a body unread; the drain

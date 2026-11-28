@@ -5,6 +5,8 @@
 //> a long head: HTTP/1.1 431 Request Header Fields Too Large\r\nContent-Type: text/plain\r\nContent-Length: 0\r\nConnection: close\r\n\r\n
 //> a long request line: HTTP/1.1 431 Request Header Fields Too Large\r\nContent-Type: text/plain\r\nContent-Length: 0\r\nConnection: close\r\n\r\n
 //> too many fields: HTTP/1.1 431 Request Header Fields Too Large\r\nContent-Type: text/plain\r\nContent-Length: 0\r\nConnection: close\r\n\r\n
+//> trailers past the field cap: HTTP/1.1 431 Request Header Fields Too Large\r\nContent-Type: text/plain\r\nContent-Length: 0\r\nConnection: close\r\n\r\n
+//> trailers past the head cap: HTTP/1.1 431 Request Header Fields Too Large\r\nContent-Type: text/plain\r\nContent-Length: 0\r\nConnection: close\r\n\r\n
 //> stopped
 function shown(text String) returns String
 	return text.replace("\r\n", with: "\\r\\n")
@@ -72,6 +74,8 @@ function main() returns ExitCode
 	print("a long head: {answerTo(port, request: "GET / HTTP/1.1\r\nHost: a\r\nX-Long: 0123456789012345678901234567890123456789012345678901234567890123456789\r\n\r\n")}\n")
 	print("a long request line: {answerTo(port, request: "GET /0123456789012345678901234567890123456789 HTTP/1.1\r\nHost: a\r\n\r\n")}\n")
 	print("too many fields: {answerTo(port, request: "GET / HTTP/1.1\r\nHost: a\r\nX-A: 1\r\nX-B: 2\r\nX-C: 3\r\n\r\n")}\n")
+	print("trailers past the field cap: {answerTo(port, request: "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n0\r\nX-A: 1\r\nX-B: 2\r\nX-C: 3\r\nX-D: 4\r\n\r\n")}\n")
+	print("trailers past the head cap: {answerTo(port, request: "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n0\r\nX-Long: 0123456789012345678901234567890123456789012345678901234567890123456789012345\r\n\r\n")}\n")
 	serving.stop(1000)
 	print("stopped\n")
 	return 0

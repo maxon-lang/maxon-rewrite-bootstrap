@@ -1,8 +1,11 @@
 // A request whose Content-Length is past ServerConfig.maxBodyBytes is a 413, answered from its head before any of the body
-// is read, and the connection closes (RFC 9110 §15.5.14). One at the cap is read and answered.
+// is read, and the connection closes (RFC 9110 §15.5.14). One at the cap is read and answered. A chunked body is held to the
+// same cap (RFC 9112 §7.1): the size line that would take it past is a 413, before that chunk's data is read.
 // native-only
 //> at the cap: HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 30\r\nConnection: close\r\n\r\nPOST /up HTTP/1.1 with 8 bytes
 //> past the cap: HTTP/1.1 413 Payload Too Large\r\nContent-Type: text/plain\r\nContent-Length: 0\r\nConnection: close\r\n\r\n
+//> chunks at the cap: HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 30\r\nConnection: close\r\n\r\nPOST /up HTTP/1.1 with 8 bytes
+//> chunks past the cap: HTTP/1.1 413 Payload Too Large\r\nContent-Type: text/plain\r\nContent-Length: 0\r\nConnection: close\r\n\r\n
 //> stopped
 function shown(text String) returns String
 	return text.replace("\r\n", with: "\\r\\n")
@@ -66,6 +69,8 @@ function main() returns ExitCode
 	let serving = server.serve(freeze(Echo.create()), config: config)
 	print("at the cap: {answerTo(port, request: "POST /up HTTP/1.1\r\nHost: a\r\nConnection: close\r\nContent-Length: 8\r\n\r\n01234567")}\n")
 	print("past the cap: {answerTo(port, request: "POST /up HTTP/1.1\r\nHost: a\r\nContent-Length: 9\r\n\r\n")}\n")
+	print("chunks at the cap: {answerTo(port, request: "POST /up HTTP/1.1\r\nHost: a\r\nConnection: close\r\nTransfer-Encoding: chunked\r\n\r\n5\r\n01234\r\n3\r\n567\r\n0\r\n\r\n")}\n")
+	print("chunks past the cap: {answerTo(port, request: "POST /up HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n5\r\n01234\r\n4\r\n")}\n")
 	serving.stop(1000)
 	print("stopped\n")
 	return 0

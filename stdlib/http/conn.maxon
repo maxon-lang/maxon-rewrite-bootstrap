@@ -54,13 +54,15 @@ end 'ConnPhase'
 
 // How the answer deferred is to be written, and where its request's bytes end in those that have come.
 union Waiting
-	answer(answering Answering, bodyEnd Count)
+	answer(answering Answering, requestEnd Count)
 	none
 end 'Waiting'
 
-// The head of the request whose body is being read, and where its body starts and ends in the bytes that have come.
+// The head of the request whose body is being read, and where its body starts and ends in the bytes that have come, or the
+// chunked body being decoded in them.
 union PendingHead
 	reading(head RequestHead, bodyStart Count, bodyEnd Count)
+	chunked(head RequestHead, body ChunkedBody)
 	none
 end 'PendingHead'
 
@@ -148,7 +150,7 @@ export service Conn implements services.Ends
 		let taken = exchange(self.waiting, value: Waiting.none)
 		var me = OwnHandle.held(self.handle)
 		match consumes taken 'waiting'
-			answer(answering, bodyEnd) then self.writeDeferred(answer, answering: answering, bodyEnd: bodyEnd, me: me)
+			answer(answering, requestEnd) then self.writeDeferred(answer, answering: answering, requestEnd: requestEnd, me: me)
 			none then panic("Conn.deliver: a deferred connection waits for an answer")
 		end 'waiting'
 		if self.phase != ConnPhase.closed 'reading'
@@ -160,7 +162,7 @@ export service Conn implements services.Ends
 	end 'deliver'
 
 	// writeDeferred writes an answer deferred, which is kept only where its request said so and the server is not stopping.
-	function writeDeferred(mutates self, answer Deferred, answering Answering, bodyEnd Count, mutates me OwnHandle)
+	function writeDeferred(mutates self, answer Deferred, answering Answering, requestEnd Count, mutates me OwnHandle)
 		let writing = Answering.of(answering.keeps and not self.stopping, minorVersion: answering.minorVersion, headOnly: answering.headOnly, writeDeadlineMs: answering.writeDeadlineMs)
 		var wire = self.takeWire()
 		match answer 'answer'
@@ -171,7 +173,7 @@ export service Conn implements services.Ends
 		end 'answer'
 		let outcome = wire.outcome
 		self.putWire(wire)
-		self.after(outcome, answering: writing, bodyEnd: bodyEnd, me: me)
+		self.after(outcome, answering: writing, requestEnd: requestEnd, me: me)
 	end 'writeDeferred'
 
 	/// The server's stop deadline has passed: close now.
@@ -265,7 +267,7 @@ export service Conn implements services.Ends
 
 	// parseHead reads the head out of what has come, once it is whole: a request with a body goes on to read it, under the body
 	// deadline, told to send it first where it asked to be (Expect: 100-continue), which it is only once its head passed the
-	// limits; one past the body's cap is a 413.
+	// limits; one whose length is past the body's cap is a 413, and a chunked one is decoded as it comes.
 	function parseHead(mutates self, mutates me OwnHandle)
 		match consumes parseRequestHead(self.arrived, from: self.consumed, maxHead: self.config.maxHeadBytes as Count, maxLine: self.config.maxRequestLineBytes as Count, maxFields: self.config.maxHeaderCount) 'parse'
 			parsed(head, through) then self.headParsed(head, through: through, me: me)
@@ -275,26 +277,36 @@ export service Conn implements services.Ends
 	end 'parseHead'
 
 	function headParsed(mutates self, consumes head RequestHead, through Count, mutates me OwnHandle)
+		let chunked = match head.framing 'chunked'
+			chunked gives true
+			none gives false
+			length(_) gives false
+		end 'chunked'
 		let length = match head.framing 'framing'
 			length(bytes) gives bytes
 			none gives 0 as Count
+			chunked gives 0 as Count
 		end 'framing'
 		if length > (self.config.maxBodyBytes as Count) 'tooLarge'
 			self.refuse(StatusCode.payloadTooLarge, me: me)
 			return
 		end 'tooLarge'
-		if length > 0 and head.expectsContinue and self.arrived.count() == through 'toldToSend'
+		if (length > 0 or chunked) and head.expectsContinue and self.arrived.count() == through 'toldToSend'
 			if not self.sendHead(Informational.toContinue.line(), body: "") 'gone'
 				self.close()
 				return
 			end 'gone'
 		end 'toldToSend'
-		let bodyEnd = try through + length otherwise panic("Conn.headParsed: a body past the largest position")
-		self.pending = PendingHead.reading(head, bodyStart: through, bodyEnd: bodyEnd)
 		self.phase = ConnPhase.readingBody
-		if length > 0 'body'
+		if length > 0 or chunked 'body'
 			self.arm(self.config.bodyDeadlineMs.clone(), me: me)
 		end 'body'
+		if chunked 'chunks'
+			self.pending = PendingHead.chunked(head, body: ChunkedBody.from(through))
+			return
+		end 'chunks'
+		let bodyEnd = try through + length otherwise panic("Conn.headParsed: a body past the largest position")
+		self.pending = PendingHead.reading(head, bodyStart: through, bodyEnd: bodyEnd)
 	end 'headParsed'
 
 	// compact keeps only the bytes of the request being read, once a read has left it unfinished behind requests already
@@ -308,10 +320,11 @@ export service Conn implements services.Ends
 		self.consumed = 0
 	end 'compact'
 
-	// bodyIfWhole answers the request once its body has come.
+	// bodyIfWhole answers the request once its body has come, decoding a chunked one as far as it has.
 	function bodyIfWhole(mutates self, mutates me OwnHandle)
 		let whole = match self.pending 'pending'
 			reading(_, _, bodyEnd) gives self.arrived.count() >= bodyEnd
+			chunked(_, _) gives true
 			none gives false
 		end 'pending'
 		if not whole 'more'
@@ -319,14 +332,27 @@ export service Conn implements services.Ends
 		end 'more'
 		let taken = exchange(self.pending, value: PendingHead.none)
 		match consumes taken 'pending'
-			reading(head, bodyStart, bodyEnd) then self.answer(head, bodyStart: bodyStart, bodyEnd: bodyEnd, me: me)
+			reading(head, bodyStart, bodyEnd) then self.answer(head, bodyStart: bodyStart, bodyEnd: bodyEnd, requestEnd: bodyEnd, me: me)
+			chunked(head, body) then self.decode(head, body: body, me: me)
 			none then return
 		end 'pending'
 	end 'bodyIfWhole'
 
-	// answer has the handler answer a request, with the Wire lent to its exchange, and then keeps the connection for the next
-	// request, or lingers and closes it, or closes it at once, as the answer's outcome says.
-	function answer(mutates self, consumes head RequestHead, bodyStart Count, bodyEnd Count, mutates me OwnHandle)
+	// decode decodes what has come of a chunked body: it answers the request once the body is whole, refuses one that is
+	// malformed or past a cap, and waits for more otherwise.
+	function decode(mutates self, consumes head RequestHead, consumes body ChunkedBody, mutates me OwnHandle)
+		var decoding = body
+		match decodeChunks(self.arrived, body: decoding, maxBody: self.config.maxBodyBytes as Count, maxHead: self.config.maxHeadBytes as Count, maxFields: self.config.maxHeaderCount) 'step'
+			whole(through) then self.answer(head, bodyStart: decoding.decodedStart, bodyEnd: decoding.decodedEnd, requestEnd: through, me: me)
+			needsMore then self.pending = PendingHead.chunked(head, body: decoding)
+			refused(status) then self.refuse(status, me: me)
+		end 'step'
+	end 'decode'
+
+	// answer has the handler answer a request whose body lies from bodyStart to bodyEnd and whose bytes end at requestEnd, with
+	// the Wire lent to its exchange, and then keeps the connection for the next request, or lingers and closes it, or closes it
+	// at once, as the answer's outcome says.
+	function answer(mutates self, consumes head RequestHead, bodyStart Count, bodyEnd Count, requestEnd Count, mutates me OwnHandle)
 		let answering = Answering.of(not head.closes and not self.stopping, minorVersion: head.minorVersion, headOnly: head.method == HttpMethod.head, writeDeadlineMs: self.config.writeDeadlineMs)
 		// The body is copied once, out of the bytes that have come, as the handler is given it.
 		var requestBody = ByteArray.create(0)
@@ -340,33 +366,33 @@ export service Conn implements services.Ends
 		me = own
 		let outcome = wire.outcome
 		self.putWire(wire)
-		self.after(outcome, answering: answering, bodyEnd: bodyEnd, me: me)
+		self.after(outcome, answering: answering, requestEnd: requestEnd, me: me)
 	end 'answer'
 
 	// after goes on as an answer's outcome says: it keeps the connection for the next request, lingers and closes it, closes it
 	// at once, or waits for the answer deferred, reading nothing and running no timer until it comes.
-	function after(mutates self, outcome Outcome, answering Answering, bodyEnd Count, mutates me OwnHandle)
+	function after(mutates self, outcome Outcome, answering Answering, requestEnd Count, mutates me OwnHandle)
 		match outcome 'outcome'
-			kept then self.keep(bodyEnd, me: me)
+			kept then self.keep(requestEnd, me: me)
 			closing then self.linger(me)
 			broken then self.close()
-			deferred then self.waitFor(answering, bodyEnd: bodyEnd)
+			deferred then self.waitFor(answering, requestEnd: requestEnd)
 		end 'outcome'
 	end 'after'
 
-	function waitFor(mutates self, answering Answering, bodyEnd Count)
+	function waitFor(mutates self, answering Answering, requestEnd Count)
 		self.phase = ConnPhase.deferred
-		self.waiting = Waiting.answer(answering.clone(), bodyEnd: bodyEnd)
+		self.waiting = Waiting.answer(answering.clone(), requestEnd: requestEnd)
 	end 'waitFor'
 
 	// keep keeps the connection after an answer: it reads the next request where its bytes have come past the last one, and
 	// waits idle for it otherwise.
-	function keep(mutates self, bodyEnd Count, mutates me OwnHandle)
+	function keep(mutates self, requestEnd Count, mutates me OwnHandle)
 		let count = self.arrived.count()
-		if bodyEnd < count 'pipelined'
+		if requestEnd < count 'pipelined'
 			// The bytes past the request are the next one's, which has begun: it is read where it lies, and its head deadline
 			// runs from now.
-			self.consumed = bodyEnd
+			self.consumed = requestEnd
 			self.phase = ConnPhase.readingHead
 			self.arm(self.config.headDeadlineMs.clone(), me: me)
 			return

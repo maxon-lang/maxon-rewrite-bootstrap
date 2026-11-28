@@ -45,6 +45,7 @@ function parsed(raw ByteArray, withBody bool) returns Count
 		let length = match request.framing 'framing'
 			length(bytes) gives bytes
 			none gives 0 as Count
+			chunked panic("bench: the request has a length")
 		end 'framing'
 		let bodyEnd = try through + length otherwise panic("bench: the body lies in the request")
 		// The body is copied once, as a connection gives it: bytes, as Go's io.ReadAll gives them.
