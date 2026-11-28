@@ -305,6 +305,7 @@ error E2015: specs/bytearray-element-size/byte-string-literal-refused-when-byte-
 ```
 
 <!-- test: byte-string-global-refused-when-byte-is-wider-than-one-byte -->
+<!-- skip: language difference: maxon refuses the program for one of its implementation limits (E2015), which this compiler's layout does not share: its argument slots, type arguments, byte strings, struct backings, try blocks and generic dispatch have no such bound (README, Where it differs from Maxon) -->
 <!-- positions: moved -->
 ### The refusal reaches a top-level byte-string global, which no function body ever parses
 A `let`/`var` at file scope is folded to bytes by the initializer sweep and its record is built by
@@ -320,7 +321,7 @@ let BUFFER = b"hi"
 function main() returns ExitCode
 	var made = Bytes.create(0)
 	made.push(1)
-	return try made.count() + BUFFER.count() otherwise panic("out of range")
+	return made.count() + BUFFER.count()
 end 'main'
 ```
 ```maxoncstderr
@@ -328,6 +329,7 @@ error E2015: specs/bytearray-element-size/byte-string-global-refused-when-byte-i
 ```
 
 <!-- test: byte-string-key-of-a-top-level-map-is-refused-when-byte-is-wider-than-one-byte -->
+<!-- skip: language difference: maxon refuses the program for one of its implementation limits (E2015), which this compiler's layout does not share: its argument slots, type arguments, byte strings, struct backings, try blocks and generic dispatch have no such bound (README, Where it differs from Maxon) -->
 <!-- positions: moved -->
 ### The refusal reaches a byte-string KEY of a top-level map literal, which is a THIRD doorway
 A top-level `[b"…": v]` is neither a function body's expression nor a bare `let G = b"…"`: the map
@@ -345,7 +347,7 @@ let KEYWORDS = [b"hi": 1]
 function main() returns ExitCode
 	var made = Bytes.create(0)
 	made.push(1)
-	return try made.count() + KEYWORDS.count() otherwise panic("out of range")
+	return made.count() + KEYWORDS.count()
 end 'main'
 ```
 ```maxoncstderr
@@ -989,7 +991,7 @@ error E2015: <fragment>:12:10: Unsupported: a `b"…"` byte-string literal in a 
 ```
 
 <!-- test: the-wide-files-own-byte-literal-is-still-refused -->
-<!-- positions: moved -->
+<!-- skip: language difference: maxon refuses the program for one of its implementation limits (E2015), which this compiler's layout does not share: its argument slots, type arguments, byte strings, struct backings, try blocks and generic dispatch have no such bound (README, Where it differs from Maxon) -->
 ### …and the WIDE file's own `b"…"` is still refused, in the same program
 The other half, and the half that proves the case above is not simply a lost refusal: the identical
 literal moved into `wide.maxon` meets the wall its own declaration builds. One program, two files,
@@ -1007,7 +1009,7 @@ end 'widen'
 export typealias Integer = int(i64.min to i64.max)
 // --- file: main.maxon
 function main() returns ExitCode
-	return try widen() as ExitCode otherwise panic("out of range")
+	return widen() as ExitCode
 end 'main'
 ```
 ```maxoncstderr

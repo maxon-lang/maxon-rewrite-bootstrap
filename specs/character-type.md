@@ -777,6 +777,7 @@ end 'main'
 ```
 
 <!-- test: error.declare-character-error-enum -->
+<!-- skip: language difference: a program's module is its own namespace, so it may declare a type under a name that the compiler or the library declares (README, Where it differs from Maxon) -->
 ### `CharacterError` is a declaration the compiler owns
 The two cases above rest on `asciiValue()` throwing `CharacterError.notAscii`, and the ordinal that reaches
 the failure edge is the COMPILER's: `Runtime/GraphemeRuntime.buildCharAscii` returns `notAscii`'s position as

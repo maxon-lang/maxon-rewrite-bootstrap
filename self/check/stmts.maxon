@@ -1135,6 +1135,8 @@ function checkAssign(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 		return
 	end 'other'
 	if target == ast.noType 'badTarget'
+		// The value's own mistakes are reported beside the target's, as maxon reports them.
+		_ = checkExpr(c, p: p, ms: ms, e: valueNode, errs: errs)
 		return
 	end 'badTarget'
 	ast.setNodeType(c.typing, node: targetNode, ty: target)

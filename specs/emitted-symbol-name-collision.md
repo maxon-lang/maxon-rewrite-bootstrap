@@ -77,6 +77,7 @@ exactly one thing: the NAME.
 ## Tests
 
 <!-- test: runtime-chunk-name -->
+<!-- skip: language difference: a declaration's link name starts with its module (README, Link names), so no name a program declares is a symbol the compiler emits -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 wasm32-wasi lays no chunk under this name (its `run` entry has no name key and it has no hand-assembled chunks), so there is no collision to refuse and the program compiles.
@@ -102,7 +103,7 @@ end 'Hooks'
 
 function main() returns ExitCode
 	let hooks = Hooks.create()
-	return try hooks.emitted() as ExitCode otherwise panic("out of range")
+	return hooks.emitted() as ExitCode
 end 'main'
 ```
 ```maxoncstderr
@@ -110,6 +111,7 @@ error E4015: <fragment>:5:10: declaration of 'mrt_runtime_init' collides with a 
 ```
 
 <!-- test: entry-stub-name -->
+<!-- skip: language difference: a declaration's link name starts with its module (README, Link names), so no name a program declares is a symbol the compiler emits -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 wasm32-wasi lays no chunk under this name (its `run` entry has no name key and it has no hand-assembled chunks), so there is no collision to refuse and the program compiles.
@@ -142,7 +144,7 @@ end 'Hooks'
 
 function main() returns ExitCode
 	let hooks = Hooks.create()
-	return try hooks.emitted() as ExitCode otherwise panic("out of range")
+	return hooks.emitted() as ExitCode
 end 'main'
 ```
 ```maxoncstderr
@@ -150,6 +152,7 @@ error E4015: <fragment>:5:10: declaration of 'mrt_start' collides with a symbol 
 ```
 
 <!-- test: a-service-program-refuses-the-entry-stub-name-taken-as-a-value -->
+<!-- skip: language difference: a declaration's link name starts with its module (README, Link names), so no name a program declares is a symbol the compiler emits -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 wasm32-wasi lays no chunk under this name and answers E3104 for the `spawn` before any name is laid.
@@ -187,7 +190,7 @@ function main() returns ExitCode
 	let hooks = Hooks.create()
 	let h = spawn Calc.create()
 	let t = try await h.total() otherwise 0
-	return try (hooks.emitted() + t) as ExitCode otherwise panic("out of range")
+	return (hooks.emitted() + t) as ExitCode
 end 'main'
 ```
 ```maxoncstderr
@@ -195,6 +198,7 @@ error E4015: <fragment>:17:10: declaration of 'mrt_start' collides with a symbol
 ```
 
 <!-- test: a-service-program-refuses-the-entry-stub-name-called-directly -->
+<!-- skip: language difference: a declaration's link name starts with its module (README, Link names), so no name a program declares is a symbol the compiler emits -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 wasm32-wasi lays no chunk under this name and answers E3104 for the `spawn` before any name is laid.
@@ -218,7 +222,7 @@ function mrt_start(n Tally) returns Tally
 	if n == 0 'done'
 		return 0
 	end 'done'
-	return try 1 + mrt_start(n - 1) otherwise panic("out of range")
+	return 1 + mrt_start(n - 1)
 end 'mrt_start'
 
 function main() returns ExitCode
@@ -233,6 +237,7 @@ error E4015: <fragment>:16:10: declaration of 'mrt_start' collides with a symbol
 ```
 
 <!-- test: a-service-program-refuses-the-preempt-handler-name-off-windows -->
+<!-- skip: language difference: a declaration's link name starts with its module (README, Link names), so no name a program declares is a symbol the compiler emits -->
 <!-- positions: moved -->
 <!-- unsupported-targets: x64-windows, wasm32-wasi -->
 x64-windows lays no chunk of this name, and wasm32-wasi answers E3104 for the `spawn`.
@@ -270,7 +275,7 @@ function main() returns ExitCode
 	let hooks = Hooks.create()
 	let h = spawn Calc.create()
 	let t = try await h.total() otherwise 0
-	return try (hooks.emitted() + t) as ExitCode otherwise panic("out of range")
+	return (hooks.emitted() + t) as ExitCode
 end 'main'
 ```
 ```maxoncstderr
@@ -322,6 +327,7 @@ end 'main'
 ```
 
 <!-- test: a-service-program-refuses-the-fault-handler-name-off-windows -->
+<!-- skip: language difference: a declaration's link name starts with its module (README, Link names), so no name a program declares is a symbol the compiler emits -->
 <!-- positions: moved -->
 <!-- unsupported-targets: x64-windows, wasm32-wasi -->
 x64-windows lays no chunk of this name, and wasm32-wasi answers E3104 for the `spawn`.
@@ -359,7 +365,7 @@ function main() returns ExitCode
 	let hooks = Hooks.create()
 	let h = spawn Calc.create()
 	let t = try await h.total() otherwise 0
-	return try (hooks.emitted() + t) as ExitCode otherwise panic("out of range")
+	return (hooks.emitted() + t) as ExitCode
 end 'main'
 ```
 ```maxoncstderr
@@ -500,6 +506,7 @@ end 'main'
 ```
 
 <!-- test: a-service-program-refuses-the-sigreturn-name-on-x64-linux -->
+<!-- skip: language difference: a declaration's link name starts with its module (README, Link names), so no name a program declares is a symbol the compiler emits -->
 <!-- positions: moved -->
 <!-- unsupported-targets: x64-windows, arm64-macos, arm64-linux, wasm32-wasi -->
 Only x64-linux lays a chunk named `mrt_rt_sigreturn`; wasm32-wasi answers E3104 for the `spawn`.
@@ -537,7 +544,7 @@ function main() returns ExitCode
 	let hooks = Hooks.create()
 	let h = spawn Calc.create()
 	let t = try await h.total() otherwise 0
-	return try (hooks.emitted() + t) as ExitCode otherwise panic("out of range")
+	return (hooks.emitted() + t) as ExitCode
 end 'main'
 ```
 ```maxoncstderr

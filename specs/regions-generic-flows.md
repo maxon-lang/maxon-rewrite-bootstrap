@@ -1369,6 +1369,7 @@ error E3005: <fragment>:21:10: argument type mismatch for 'pair': expected '((Bo
 ```
 
 <!-- test: an-isolated-tuple-item-type-refused -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
 <!-- positions: moved -->
 An item is `immutable` or unmarked; an `isolated` value cannot be a tuple element.
 

@@ -529,6 +529,7 @@ end 'main'
 ```
 
 <!-- test: error.declare-array-error-enum -->
+<!-- skip: language difference: a program's module is its own namespace, so it may declare a type under a name that the compiler or the library declares (README, Where it differs from Maxon) -->
 ### `ArrayError` is a declaration the compiler owns
 The two cases above discriminate `ArrayError`, which means the compiler must SEED that enum — and it seeds
 it under the BARE name, because user source spells `throws ArrayError`.

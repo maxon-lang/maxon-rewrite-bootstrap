@@ -1780,6 +1780,7 @@ end 'main'
 ```
 
 <!-- test: error.freeze-door-of-ever-deeper-instances-whose-fields-hold-the-growing-parameter -->
+<!-- skip: language difference: maxon refuses the program for one of its implementation limits (E2015), which this compiler's layout does not share: its argument slots, type arguments, byte strings, struct backings, try blocks and generic dispatch have no such bound (README, Where it differs from Maxon) -->
 <!-- positions: moved -->
 `Box` freezes a `Box with (Cell with T)` whose field holds the growing argument, so the instances a share door must judge are an unbounded chain.
 
@@ -1789,8 +1790,8 @@ typealias Tally = int(0 to u64.max)
 type Cell uses T
 	export let item as T
 
-	static function create(item T) returns Self where T implements Copyable
-		return Self{item: item.clone()}
+	static function create(item T) returns Self
+		return Self{item: item}
 	end 'create'
 end 'Cell'
 
@@ -1800,12 +1801,12 @@ type Box uses T
 	export let held as T
 	export let seen as Tally
 
-	static function create(held T, seen Tally) returns Self where T implements Copyable
-		return Self{held: held.clone(), seen: seen}
+	static function create(held T, seen Tally) returns Self
+		return Self{held: held, seen: seen}
 	end 'create'
 
-	function deeper() returns frozen with Deeper where T implements Copyable
-		return freeze(Deeper.create(TCell.create(self.held), seen: try self.seen + 1 otherwise panic("out of range")).clone())
+	function deeper() returns frozen with Deeper
+		return freeze(Deeper.create(TCell.create(self.held), seen: self.seen + 1).clone())
 	end 'deeper'
 end 'Box'
 

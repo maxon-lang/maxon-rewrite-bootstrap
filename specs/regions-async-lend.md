@@ -356,6 +356,7 @@ end 'main'
 ```
 
 <!-- test: a-read-in-the-statement-that-starts-the-coroutine-is-refused -->
+<!-- skip: language difference: an operand is evaluated to a value before a later operand's `mutates` access begins, left to right, where maxon refuses a read of the place that a hold cannot protect -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 Every read in the statement that starts the coroutine counts: the coroutine's write is not ordered against them.
@@ -365,7 +366,7 @@ typealias Tally = int(0 to u64.max)
 
 function bump(mutates n Tally, k Tally) returns Tally
 	sleep(1)
-	n = try n + 1 otherwise panic("out of range")
+	n = n + 1
 	return k
 end 'bump'
 
@@ -698,6 +699,7 @@ end 'main'
 ```
 
 <!-- test: a-unique-parameter-read-before-the-await-is-refused -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
 <!-- positions: moved -->
 A `unique` parameter handed to `async` is lent to the coroutine like a local is: `over` may not read `token` between the `async` and the await.
 
@@ -718,14 +720,14 @@ end 'Token'
 
 function inspect(token Token) returns Tally
 	sleep(1)
-	return try token.peek() + 1 otherwise panic("out of range")
+	return token.peek() + 1
 end 'inspect'
 
 function over(token Token) returns Tally
 	let promise = async inspect(token)
 	let before = token.peek()
 	let answer = await promise
-	return try answer + before otherwise panic("out of range")
+	return answer + before
 end 'over'
 
 function main() returns ExitCode

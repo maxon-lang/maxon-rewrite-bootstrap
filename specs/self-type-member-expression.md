@@ -437,6 +437,7 @@ error E2015: <fragment>:3:10: Unsupported: 'Self' outside a type declaration (`S
 ```
 
 <!-- test: error.Self-static-call-as-a-statement -->
+<!-- skip: language difference: maxon refuses the program for one of its implementation limits (E2015), which this compiler's layout does not share: its argument slots, type arguments, byte strings, struct backings, try blocks and generic dispatch have no such bound (README, Where it differs from Maxon) -->
 ### A static call through `Self` on a line of its own is refused
 The `Self` base is not a statement shape at all — the parser's static-call door reads a plain identifier
 base, so the chain falls to the member-expression refusal. The type-named spelling below differs: it IS

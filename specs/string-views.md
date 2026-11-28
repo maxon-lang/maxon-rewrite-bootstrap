@@ -283,6 +283,7 @@ error E2073: <fragment>:3:17: 'String' has no static method named 'create' — t
 ```
 
 <!-- test: error.codepoint-is-a-compiler-owned-type-name -->
+<!-- skip: language difference: a program's module is its own namespace, so it may declare a type under a name that the compiler or the library declares (README, Where it differs from Maxon) -->
 <!-- positions: moved -->
 ### A declaration may not bind `Codepoint` to a nominal identity
 `Codepoint` is the stdlib's ranged alias (`stdlib/Character.maxon`), and the compiler retypes integerized

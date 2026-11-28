@@ -576,6 +576,7 @@ true
 ```
 
 <!-- test: error.a-declaration-may-not-bind-the-name-String -->
+<!-- skip: language difference: a program's module is its own namespace, so it may declare a type under a name that the compiler or the library declares (README, Where it differs from Maxon) -->
 ### A declaration may not bind `String` to a nominal identity
 ⚠ **This refusal is what makes the `String.hash` / `String.equals` SYMBOLS the compiler's.** A user
 `type String` is otherwise inert — `parseTypeReference` settles the name syntactically, so it can never be
@@ -603,6 +604,7 @@ error E2015: <fragment>:2:6: Unsupported: a declaration of the type name 'String
 ```
 
 <!-- test: error.a-declaration-may-not-bind-the-name-Character -->
+<!-- skip: language difference: a program's module is its own namespace, so it may declare a type under a name that the compiler or the library declares (README, Where it differs from Maxon) -->
 ### `Character` is reserved on the same footing, and for the same symbols
 `Character.hash` and `Character.equals` are synthesized from the very builders `String`'s are
 (`BuiltinConformanceRuntime` — a Character IS the fused byte record), under Character's own symbols. So a
@@ -623,6 +625,7 @@ error E2015: <fragment>:2:6: Unsupported: a declaration of the type name 'Charac
 ```
 
 <!-- test: error.a-declaration-may-not-bind-the-name-BuiltinStringLiteral -->
+<!-- skip: language difference: a program's module is its own namespace, so it may declare a type under a name that the compiler or the library declares (README, Where it differs from Maxon) -->
 ### The literal marker interfaces are reserved too
 `String`'s record is the fused byte record because `String` implements `BuiltinStringLiteral`, and the
 compiler recognises that marker by its name. A user interface of the same name would be read as an author
@@ -642,6 +645,7 @@ error E2015: <fragment>:2:11: Unsupported: a declaration of the type name 'Built
 ```
 
 <!-- test: error.a-declaration-may-not-bind-the-name-BuiltinCharLiteral -->
+<!-- skip: language difference: a program's module is its own namespace, so it may declare a type under a name that the compiler or the library declares (README, Where it differs from Maxon) -->
 ### `BuiltinCharLiteral` is reserved for `Character`'s record
 ```maxon
 interface BuiltinCharLiteral
@@ -658,6 +662,7 @@ error E2015: <fragment>:2:11: Unsupported: a declaration of the type name 'Built
 ```
 
 <!-- test: error.a-declaration-may-not-bind-the-name-BuiltinArrayLiteral -->
+<!-- skip: language difference: a program's module is its own namespace, so it may declare a type under a name that the compiler or the library declares (README, Where it differs from Maxon) -->
 ### `BuiltinArrayLiteral` is reserved for the array literal's record
 ```maxon
 interface BuiltinArrayLiteral

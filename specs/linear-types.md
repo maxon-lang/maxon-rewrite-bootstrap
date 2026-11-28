@@ -1003,6 +1003,7 @@ error E3102: <fragment>:24:2: use of moved value 'first': its ownership moved to
 ```
 
 <!-- test: a-linear-argument-always-moves-so-the-caller-cannot-read-it-again -->
+<!-- skip: language difference: a linear value is a value with a destructor, which cannot be copied or dropped, so the rules of ownership and the Droppable bound refuse what maxon's linear rules refuse -->
 <!-- positions: moved -->
 
 ```maxon

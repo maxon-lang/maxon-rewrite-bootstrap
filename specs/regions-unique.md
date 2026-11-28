@@ -2365,6 +2365,7 @@ end 'main'
 ```
 
 <!-- test: a-unique-parameter-read-after-its-discard-is-refused -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
 <!-- positions: moved -->
 The discard ends the function's use of the parameter.
 ```maxon

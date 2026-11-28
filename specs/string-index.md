@@ -529,6 +529,7 @@ end 'main'
 ```
 
 <!-- test: error.a-user-may-not-declare-the-string-index-type -->
+<!-- skip: language difference: a program's module is its own namespace, so it may declare a type under a name that the compiler or the library declares (README, Where it differs from Maxon) -->
 <!-- positions: moved -->
 ### `StringIndex` is a name the compiler owns
 ⭐ **THE RESERVATION IS WHAT KEEPS A USER'S LAYOUT OUT OF `slice`.** A user's `type StringIndex` in the

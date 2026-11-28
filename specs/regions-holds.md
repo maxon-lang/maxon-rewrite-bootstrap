@@ -366,6 +366,7 @@ end 'main'
 ```
 
 <!-- test: a-ternary-condition-reads-the-local-before-the-reference-cell-arm-writes-it -->
+<!-- skip: language difference: an operand is evaluated to a value before a later operand's `mutates` access begins, left to right, where maxon refuses a read of the place that a hold cannot protect -->
 <!-- positions: moved -->
 The condition of `a if c else b` is evaluated before `a`, so `label` is read for `c` and then passed by reference in `a`, which a hold could not protect.
 
@@ -644,6 +645,7 @@ error E2013: <fragment>:38:39: 'g' is a let and cannot be passed to the `mutable
 ```
 
 <!-- test: a-ternary-condition-wrapping-a-group-that-holds-the-call-reads-the-local-first -->
+<!-- skip: language difference: an operand is evaluated to a value before a later operand's `mutates` access begins, left to right, where maxon refuses a read of the place that a hold cannot protect -->
 <!-- positions: moved -->
 `sum(put(label), b: 1) if label.byteLength() > 3 else 0` evaluates the condition first, so `label` is read before `put` writes it, whatever group the call sits in.
 
@@ -656,7 +658,7 @@ function put(mutates text String) returns Tally
 end 'put'
 
 function sum(a Tally, b Tally) returns Tally
-	return try a + b otherwise panic("out of range")
+	return a + b
 end 'sum'
 
 function main() returns ExitCode
@@ -671,6 +673,7 @@ error E3186: <fragment>:16:23: argument 'label' is read by another operand of th
 ```
 
 <!-- test: a-ternary-condition-wrapping-two-groups-that-hold-the-call-reads-the-local-first -->
+<!-- skip: language difference: an operand is evaluated to a value before a later operand's `mutates` access begins, left to right, where maxon refuses a read of the place that a hold cannot protect -->
 <!-- positions: moved -->
 The ternary wraps the outer `sum`, two groups above `put(label)`, and its condition still reads `label` before the write.
 
@@ -683,7 +686,7 @@ function put(mutates text String) returns Tally
 end 'put'
 
 function sum(a Tally, b Tally) returns Tally
-	return try a + b otherwise panic("out of range")
+	return a + b
 end 'sum'
 
 function main() returns ExitCode
@@ -698,6 +701,7 @@ error E3186: <fragment>:16:33: argument 'label' is read by another operand of th
 ```
 
 <!-- test: a-ternary-condition-wrapping-an-array-literal-that-holds-the-call-reads-the-local-first -->
+<!-- skip: language difference: an operand is evaluated to a value before a later operand's `mutates` access begins, left to right, where maxon refuses a read of the place that a hold cannot protect -->
 <!-- positions: moved -->
 The ternary wraps the array literal that holds `put(label)`, and its condition reads `label` before the write.
 
@@ -710,7 +714,7 @@ function put(mutates text String) returns Tally
 end 'put'
 
 function sum(a Tally, b Tally) returns Tally
-	return try a + b otherwise panic("out of range")
+	return a + b
 end 'sum'
 
 function main() returns ExitCode

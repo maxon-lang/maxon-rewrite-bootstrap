@@ -441,6 +441,7 @@ error E3005: specs/readonly-element-types/error.a-plain-array-is-not-an-immutabl
 ```
 
 <!-- test: error.immutable-on-a-map-key-is-refused -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
 <!-- positions: moved -->
 A `Map` key is read-only once stored already, so it takes no qualifier.
 
@@ -450,7 +451,7 @@ typealias Index = Map with String, String
 function main() returns ExitCode
 	var index = Index.create()
 	index.upsert("a", value: "b")
-	return try index.count() as ExitCode otherwise panic("out of range")
+	return index.count() as ExitCode
 end 'main'
 ```
 ```maxoncstderr
@@ -458,6 +459,7 @@ error E2010: <fragment>:2:28: Expected 'a type' but got 'immutable'
 ```
 
 <!-- test: error.immutable-on-a-set-element-is-refused -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
 <!-- positions: moved -->
 A `Set` element is read-only once stored already, so it takes no qualifier.
 
@@ -467,7 +469,7 @@ typealias Names = Set with String
 function main() returns ExitCode
 	var names = Names.create()
 	names.insert("a")
-	return try names.count() as ExitCode otherwise panic("out of range")
+	return names.count() as ExitCode
 end 'main'
 ```
 ```maxoncstderr

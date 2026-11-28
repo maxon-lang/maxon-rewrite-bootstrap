@@ -581,10 +581,38 @@ function callMember(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	end 'type'
 	let receiver = checkExpr(c, p: p, ms: ms, e: obj, errs: errs)
 	if receiver == ast.noType 'badReceiver'
+		checkArgsAlone(c, p: p, ms: ms, call: call, errs: errs)
 		return ast.noType
 	end 'badReceiver'
 	return callOnValue(c, p: p, ms: ms, call: call, receiver: receiver, name: name, errs: errs)
 end 'callMember'
+
+// checkArgsAlone types each argument of a call whose receiver was refused, which names no method to bind them to: an
+// argument's own mistakes are reported beside the receiver's, as maxon reports them. A closure that leaves a parameter's
+// type to the method is not typed, since no method gives it.
+function checkArgsAlone(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, mutates errs diag.ErrorList)
+	let argsRef = ast.callExprArgsRef(ms.tree(), id: call)
+	for ai in 0 upto ms.tree().listLen(argsRef) 'args'
+		let value = ast.argValue(ms.tree(), id: ms.tree().listAt(argsRef, index: ai) as ast.NodeID)
+		if not leavesParamTypes(ms.tree(), e: value) 'typed'
+			_ = checkExpr(c, p: p, ms: ms, e: value, errs: errs)
+		end 'typed'
+	end 'args'
+end 'checkArgsAlone'
+
+// leavesParamTypes is whether e is a closure with a parameter written without a type.
+function leavesParamTypes(t ast.Tree, e ast.NodeID) returns bool
+	if t.kindOf(e) != ast.NodeKind.closureExpr 'other'
+		return false
+	end 'other'
+	let paramsRef = ast.closureExprParamsRef(t, id: e)
+	for i in 0 upto t.listLen(paramsRef) 'params'
+		if ast.closureParamType(t, id: t.listAt(paramsRef, index: i) as ast.NodeID) == 0 'untyped'
+			return true
+		end 'untyped'
+	end 'params'
+	return false
+end 'leavesParamTypes'
 
 // callPrimitiveStatic types a call of a static function on the qualifier t: a primitive's name, a typealias of an integer, a
 // float or bool, or the `Self` of a static function of an extension of a primitive family. A static function of a family

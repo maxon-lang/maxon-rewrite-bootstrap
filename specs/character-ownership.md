@@ -716,6 +716,7 @@ error E3005: specs/character-ownership/panic-takes-a-string-not-a-character.maxo
 ```
 
 <!-- test: an-array-literal-element-is-not-a-character -->
+<!-- skip: language difference: maxon refuses the program for one of its implementation limits (E2015), which this compiler's layout does not share: its argument slots, type arguments, byte strings, struct backings, try blocks and generic dispatch have no such bound (README, Where it differs from Maxon) -->
 ### An array literal infers no element type from a Character
 
 A type-side site of `tagIsText`, and the one whose wrong answer is SILENT: with
@@ -955,6 +956,7 @@ error E3005: specs/character-ownership/a-cluster-has-no-integer-reading.maxon:4:
 ```
 
 <!-- test: an-ascii-array-literal-is-a-character-array-too -->
+<!-- skip: language difference: maxon refuses the program for one of its implementation limits (E2015), which this compiler's layout does not share: its argument slots, type arguments, byte strings, struct backings, try blocks and generic dispatch have no such bound (README, Where it differs from Maxon) -->
 ### `['a', 'b']` infers the same element type `['é', 'ö']` does
 
 The two literals are one kind of array, and the compiler refuses a `Character` array in both — a one-byte

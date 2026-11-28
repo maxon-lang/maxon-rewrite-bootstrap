@@ -552,6 +552,7 @@ end 'main'
 ```
 
 <!-- test: error.a-payload-free-union-takes-no-word -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
 <!-- positions: moved -->
 A union whose cases carry nothing is a number to the checker, so it has no region for `isolated` to qualify.
 
@@ -570,8 +571,8 @@ service Relay
 		return Self{seen: 0}
 	end 'create'
 
-	export function tell(mutates self, consumes signal Signal)
-		self.seen = try self.seen + 1 otherwise panic("out of range")
+	export function tell(consumes signal Signal)
+		self.seen = self.seen + 1
 	end 'tell'
 end 'Relay'
 

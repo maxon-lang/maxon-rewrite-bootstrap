@@ -17479,7 +17479,7 @@ end 'main'
 ```maxon
 // --- file: main.maxon
 function main() returns ExitCode
-	let h = spawn box.Box.create(9 as Whole)
+	let h = spawn box.Box.create(9 as box.Whole)
 	return try await h.peek() otherwise 0 as ExitCode
 end 'main'
 

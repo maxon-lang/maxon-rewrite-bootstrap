@@ -1611,6 +1611,7 @@ error E3102: <fragment>:29:16: cannot lend 's' to parameter 's' of 'clear', whic
 ```
 
 <!-- test: error.a-bare-match-on-an-isolated-variable-moves-it-at-the-head -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
 <!-- positions: moved -->
 The `match` consumes the `isolated` variable as it begins, whether or not an arm binds, so the arm that binds nothing cannot read it (ruling 45).
 ```maxon
@@ -2158,6 +2159,7 @@ error E3197: <fragment>:34:14: cannot write 'n' through 'h', which is read-only 
 ```
 
 <!-- test: error.a-match-read-again-on-the-next-lap-is-a-read-of-a-moved-value -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
 <!-- positions: moved -->
 The `match` is the last mention of `s` in the text, so the bind moves its payload out; the loop reads `s` again on the next lap, and that read is refused rather than reaching an emptied slot.
 ```maxon
@@ -2182,7 +2184,7 @@ function main() returns ExitCode
 	for _ in 0 upto 2 'lap'
 		match s 'which'
 			empty then break
-			held(b) then total = try total + b.n otherwise panic("out of range")
+			held(b) then total = total + b.n
 		end 'which'
 	end 'lap'
 	print("{total}\n")

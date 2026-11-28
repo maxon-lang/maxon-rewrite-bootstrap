@@ -6886,6 +6886,15 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   A connect to the loopback (127/8 or `::1`) first sets `SIO_TCP_INITIAL_RTO` to no SYN retransmission, as Go's `net/fd_windows.go` does, so
   that a connect to a closed port fails at once: Windows sends the SYN again twice after the RST and the connect waits 2 s for it
   (a loopback loses no packet; before Windows 10 version 1709 the system refuses the call and the connect keeps its 2 s).
+- **Maxon's implementation limits are not refused.** Maxon refuses with `E2015` ("Unsupported: ...") programs that its own
+  layout cannot carry: more than 64 argument slots or type arguments, a byte-string literal of a `Byte` wider than one byte, a
+  struct-backed enum's `rawValue` read whole, a closure that calls a static dispatching through `where` constraints, a
+  block `try` that moves an outer value between two throwing calls, an interface type as a container's element, a payload
+  or a function type's parameter, and the like. This compiler has none of those bounds, so it compiles them, and the spec
+  tests that pin them are skipped (`self/driver/skips.tsv`). So is maxon's refusal of a program's declaration of a type
+  name the compiler owns (`String`, `Ordering`, `CharacterSet`, ...): a program's module is its own namespace, so its
+  declaration is its own and never contests the library's. Maxon's `E4015`, a program's declaration named as a symbol the
+  compiler emits (`mrt_start`), does not arise either: every link name starts with its module (see "Link names").
 
 ## Changing the language
 

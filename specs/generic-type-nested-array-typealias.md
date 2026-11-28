@@ -839,6 +839,7 @@ supplies the owned fallback that the following `get` merges. (The concrete-eleme
 Item.create(…)` is unaffected — its element type is known, so the incref-on-get already resolves it.)
 
 <!-- test: opaque-accessor-value-otherwise-rejected -->
+<!-- skip: language difference: maxon refuses the program for one of its implementation limits (E2015), which this compiler's layout does not share: its argument slots, type arguments, byte strings, struct backings, try blocks and generic dispatch have no such bound (README, Where it differs from Maxon) -->
 <!-- positions: moved -->
 ```maxon
 typealias ExitCode = int(0 to 125)
@@ -851,11 +852,11 @@ type Container uses Element
 		return Self{items: ElementArray.create(0)}
 	end 'create'
 
-	function push(mutates self, item Element) where Element implements Copyable
-		self.items.push(item.clone())
+	function push(item Element)
+		self.items.push(item)
 	end 'push'
 
-	function firstOrPopped(mutates self) where Element implements Copyable
+	function firstOrPopped()
 		let owned = try self.items.pop() otherwise return
 		let x = try self.items.get(0) otherwise owned
 	end 'firstOrPopped'

@@ -791,6 +791,7 @@ Stack trace:
 ```
 
 <!-- test: error.a-mixed-expression-no-operand-of-which-fits-the-field -->
+<!-- skip: language difference: an operation takes its type from where its result goes, so arithmetic over values of an alias gives no alias of its own (README, Integers) -->
 <!-- positions: moved -->
 ```maxon
 typealias Small = int(0 to 10)
@@ -803,7 +804,7 @@ type Holder
 	export var block as BlockId
 
 	static function create(v VarId, w VarId) returns Self
-		return Self{block: try v + w otherwise panic("out of range")}
+		return Self{block: v + w}
 	end 'create'
 end 'Holder'
 
@@ -1145,6 +1146,7 @@ end 'main'
 ```
 
 <!-- test: error.an-expression-no-operand-of-which-satisfies-the-target -->
+<!-- skip: language difference: an operation takes its type from where its result goes, so arithmetic over values of an alias gives no alias of its own (README, Integers) -->
 <!-- positions: moved -->
 ```maxon
 typealias BlockId = int(0 to u64.max) implements ElementIndex
@@ -1168,6 +1170,7 @@ error E3005: <fragment>:12:10: argument type mismatch for 'b': expected 'BlockId
 ```
 
 <!-- test: error.a-bound-mixed-expression-is-the-common-ancestor -->
+<!-- skip: language difference: an operation takes its type from where its result goes, so arithmetic over values of an alias gives no alias of its own (README, Integers) -->
 <!-- positions: moved -->
 With no target where it lands, `block + varId` takes the nearest common ancestor of its operands, so
 `x` is an `ElementIndex` and no longer satisfies `BlockId`.
@@ -2050,6 +2053,7 @@ error E3005: <fragment>:13:10: argument type mismatch for 't': expected 'Tally',
 ```
 
 <!-- test: error.arithmetic-result-carries-the-alias -->
+<!-- skip: language difference: an operation takes its type from where its result goes, so arithmetic over values of an alias gives no alias of its own (README, Integers) -->
 <!-- positions: moved -->
 `a + a2` over `Age` IS an `Age`, so it is refused at a `Year` parameter exactly as `a` alone would be.
 ```maxon
@@ -2074,6 +2078,7 @@ error E3005: <fragment>:12:10: argument type mismatch for 'y': expected 'Year', 
 ```
 
 <!-- test: error.an-adopted-literal-operand-carries-the-alias -->
+<!-- skip: language difference: an operation takes its type from where its result goes, so arithmetic over values of an alias gives no alias of its own (README, Integers) -->
 <!-- positions: moved -->
 An unnamed operand ADOPTS the named one, so `a + 1` is an `Age` too — not a bare int that would decay
 into any slot.
@@ -2123,6 +2128,7 @@ error E3005: <fragment>:12:10: argument type mismatch for 'w': expected 'Wide', 
 ```
 
 <!-- test: error.negation-carries-a-signed-alias -->
+<!-- skip: language difference: an operation takes its type from where its result goes, so arithmetic over values of an alias gives no alias of its own (README, Integers) -->
 <!-- positions: moved -->
 `-d` over a SIGNED alias is that alias.
 ```maxon
@@ -2136,7 +2142,7 @@ end 'takesWide'
 
 function main() returns ExitCode
 	let d = 5 as Delta
-	let r = takesWide(try -d otherwise panic("out of range"))
+	let r = takesWide(-d)
 	print("{r}")
 	return 0
 end 'main'
