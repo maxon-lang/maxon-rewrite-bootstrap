@@ -6818,6 +6818,31 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   is read whole before the handler is called and a refusal from the head closes, so no answer leaves a body unread; the drain
   comes with bodies streamed to the handler. maxon's `accept()`, `HttpServerLimits` and `HttpServeEnd` are not provided; the spec tests of maxon's server
   and responder (`http-server.md`, `http-responder.md`), which are written to its handler, are skipped with this reason.
+- **Where RFC 9110 and RFC 9112 say SHOULD or MAY, the server's choices** (the cases Http11Probe and h1spec raised; every
+  MUST they test is met and has its test in `tests/run`):
+  - A transfer coding other than chunked is a 400, where §6.1 says SHOULD 501 (decided: it is malformed framing first).
+  - An unknown method is a 501 (RFC 9110 §9.1, SHOULD), but a method past 34 bytes a 400 (MAL-LONG-METHOD).
+  - Up to four empty lines before a request line are skipped (RFC 9112 §2.2: SHOULD ignore at least one; COMP-LEADING-CRLF).
+  - A target is handed to the handler as it was sent: a fragment, a backslash and a percent-escape of NUL or CRLF are not
+    refused, and no escape is decoded (RFC9112-3.2-FRAGMENT-IN-TARGET, MAL-URL-BACKSLASH, MAL-URL-PERCENT-NULL, -CRLF). An
+    absolute-form target and the Host are each handed as sent (RFC 9112 §3.2.2 has the target's authority win; the handler
+    reads both; SMUG-ABSOLUTE-URI-HOST-MISMATCH).
+  - A Content-Length with leading zeros is its decimal value (RFC 9110 §8.6 is `1*DIGIT`), and whitespace around any field
+    value is not part of it (RFC 9110 §5.5) (SMUG-CL-LEADING-ZEROS, -DOUBLE-ZERO, -LEADING-ZEROS-OCTAL, -TRAILING-SPACE,
+    -EXTRA-LEADING-SP, MAL-CL-TAB-BEFORE-VALUE). A field named `Transfer_Encoding` is not Transfer-Encoding, so a request with it
+    and a Content-Length is framed by the length (SMUG-TRANSFER_ENCODING).
+  - A body on GET, HEAD or OPTIONS is read by its framing and given to the handler (RFC 9110 §9.3.1, MAY;
+    COMP-GET-WITH-CL-BODY, SMUG-HEAD-CL-BODY, SMUG-OPTIONS-CL-BODY). The bytes after a body are the next request's, so a byte
+    past a `Content-Length: 0` begins it (SMUG-CL0-BODY-POISON: `XGET` is a 501).
+  - An HTTP/1.0 request with no Host is served (RFC 9112 §3.2 asks it of HTTP/1.1; COMP-HTTP10-NO-HOST), and HTTP/1.2 is
+    served as HTTP/1.1 (RFC 9110 §2.5; COMP-HTTP12-VERSION).
+  - A chunked body's trailer fields are dropped, never merged into the head (RFC 9112 §7.1.2, MAY; SMUG-TRAILER-CL, -TE,
+    -HOST, -AUTH, -CONTENT-TYPE). `Expect: 100-continue` sends no 100 where the body came with the head (SMUG-EXPECT-100-CL).
+  - The Date field is sent on every final answer, a 5xx included (RFC 9110 §6.6.1: MAY there), and not on a 100 Continue.
+  - What an answer says beyond its framing is the handler's: OPTIONS's Allow (COMP-OPTIONS-ALLOW), two Content-Types
+    (COMP-DUPLICATE-CT), Accept (COMP-ACCEPT-NONSENSE), conditional requests (the CAP- cases), Range (MAL-RANGE-OVERLAPPING)
+    and cookies (the COOK- cases, which ask an application to echo them). No upgrade is served, so an Upgrade is never a 101
+    (WS-UPGRADE-INVALID-VER).
 - **A handler answers through a linear exchange and returns the token the answer gives** (`stdlib/http/exchange.maxon`).
   `HttpHandler`'s one requirement is `handle(consumes exchange HttpExchange) returns HttpAnswered`, and it throws nothing,
   where maxon's is `handle(exchange mutable HttpExchange) throws HttpServerError` beside `faulted(fault)`, which is gone: a
