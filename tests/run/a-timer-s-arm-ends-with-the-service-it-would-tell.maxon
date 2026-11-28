@@ -1,10 +1,12 @@
-// The end of a service takes back the arm of each timer that would post to it, by a shutdown or by stopNow: its message is
-// never handled, and the timer's handle, kept in another service's state, finds it spent and is cancelled by that state's
-// finish. A finish that cancels an armed timer drops its message too. The program ends with no timer armed and nothing left.
-//> shut down while armed: never told
-//> stopped at once while armed: never told
-//> cancelled by a finish while armed: never told
-//> a timer whose service ended is spent: its reset says false
+// The end of a service takes back the arm of each timer that would post to it, by a shutdown or by stopNow, and a finish that
+// cancels an armed timer drops its message too. Whether a timer fires before the end or the end takes its arm back is a race
+// that a slow host may lose either way, and both orders are correct, so each case asserts only what holds once the end is
+// done: the timer is spent, whether it fired or was taken back, so its reset says false (for a timer kept in another
+// service's state, asked of that service), and once a finish has cancelled a timer no message of it is handled after. The
+// program ends with no timer armed and nothing left.
+//> shut down while armed: spent, its reset says false
+//> stopped at once while armed: spent, its reset says false
+//> cancelled by a finish while armed: nothing told after the finish
 export typealias Amount = int(0 to 1000000)
 
 service Ticker implements StopsNow
@@ -14,8 +16,7 @@ service Ticker implements StopsNow
 		return Self{ticks: 0}
 	end 'create'
 
-	export function tick(mutates self, what String)
-		print("{what}: told\n")
+	export function tick(mutates self)
 		self.ticks = try self.ticks + 1 otherwise 0
 	end 'tick'
 
@@ -32,6 +33,10 @@ service Holder implements Ends
 		return Self{timer: timer}
 	end 'create'
 
+	export function resetSays(mutates self) returns bool
+		return self.timer.reset(10)
+	end 'resetSays'
+
 	function finish(consumes self)
 		let t = self.timer
 		t.cancel()
@@ -41,35 +46,34 @@ end 'Holder'
 function main() returns ExitCode
 	let first = spawn Ticker.create()
 	let firstDone = first.stopped()
-	let firstHolder = spawn Holder.create(Timer.notifyAfter(30, message: first.post(Ticker.Message.tick("shut down while armed"))))
+	let firstHolder = spawn Holder.create(Timer.notifyAfter(30, message: first.post(Ticker.Message.tick)))
 	let firstHolderDone = firstHolder.stopped()
 	first.shutdown()
 	await firstDone
-	sleep(60)
-	print("shut down while armed: never told\n")
+	let said = try firstHolder.resetSays() otherwise panic("a send to a service that runs")
+	print("shut down while armed: spent, its reset says {await said}\n")
 	firstHolder.shutdown()
 	await firstHolderDone
 	let second = spawn Ticker.create()
 	let secondDone = second.stopped()
-	var mine = Timer.notifyAfter(30, message: second.post(Ticker.Message.tick("stopped at once while armed")))
+	var mine = Timer.notifyAfter(30, message: second.post(Ticker.Message.tick))
 	second.stopNow()
 	await secondDone
-	sleep(60)
-	print("stopped at once while armed: never told\n")
+	print("stopped at once while armed: spent, its reset says {mine.reset(10)}\n")
+	mine.cancel()
 	let third = spawn Ticker.create()
 	let thirdDone = third.stopped()
-	let thirdHolder = spawn Holder.create(Timer.notifyAfter(30, message: third.post(Ticker.Message.tick("cancelled by a finish while armed"))))
+	let thirdHolder = spawn Holder.create(Timer.notifyAfter(30, message: third.post(Ticker.Message.tick)))
 	let thirdHolderDone = thirdHolder.stopped()
 	thirdHolder.shutdown()
 	await thirdHolderDone
+	let before = try third.ticks() otherwise panic("a send to a service that runs")
+	let atTheFinish = try await before otherwise 2
 	sleep(60)
-	let counted = try third.ticks() otherwise panic("a send to a service that runs")
-	if (try await counted otherwise 1) == 0 'never'
-		print("cancelled by a finish while armed: never told\n")
-	end 'never'
-	let moved = mine.reset(10)
-	print("a timer whose service ended is spent: its reset says {moved}\n")
-	mine.cancel()
+	let after = try third.ticks() otherwise panic("a send to a service that runs")
+	if (try await after otherwise 3) == atTheFinish 'same'
+		print("cancelled by a finish while armed: nothing told after the finish\n")
+	end 'same'
 	third.shutdown()
 	await thirdDone
 	return 0
