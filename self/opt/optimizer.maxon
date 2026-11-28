@@ -12,13 +12,16 @@
 // folds again each function that got a copy; the boxes a function makes only to read and drop made slots (boxes.maxon);
 // then on each function the if-conversion of conditional updates
 // (select.maxon), the split of its element accesses into the read of the array's buffer and the access at the index
-// (buffers.maxon), loop rotation (rotate.maxon), loop-invariant code motion (licm.maxon), which finds a preheader on the
+// (buffers.maxon), loop rotation (rotate.maxon), the unrolling of loops that run a constant number of times (unroll.maxon), loop-invariant code motion (licm.maxon), which finds a preheader on the
 // guard that rotation leaves, common subexpression elimination
 // (cse.maxon), which merges what moved out of a loop with what was computed before it, the elements of arrays kept in slots
 // across loops (elements.maxon), which needs the one buffer and the addresses that the two before leave, and copy elision (copies.maxon),
 // which needs the reads of one place merged to see that a copy of it is a move. Code motion and elimination record each
 // value they make live where the program did not hold it (ir.IrFunction.lengthened), which register allocation reloads
 // in a loop that has no room for it.
+
+// maxUnrollRounds is the most loops of one function that are unrolled.
+let maxUnrollRounds = 4 as Count
 
 // OptPhase is a part of the lower stage that --timings times on its own.
 export enum OptPhase
@@ -39,6 +42,9 @@ export enum OptPhase
 	// analyses is the flow, the dominators and the loops' facts that the passes after inlining share.
 	analyses
 	rotation
+	// unrolling is the loops that run a constant number of times copied (unroll.maxon), with the SSA construction and the
+	// fold it calls for.
+	unrolling
 	licm
 	cse
 	// elements is the elements of arrays kept in slots across loops (elements.maxon), with the SSA construction and the fold
@@ -62,6 +68,7 @@ export type Optimizer
 	// boxes makes slots of the boxes that a function makes only to read and drop (boxes.maxon).
 	var boxes as BoxSlots
 	export var rotator as Rotator
+	export var unroller as Unroller
 	export var licm as Licm
 	export var cse as Cse
 	export var elements as ElementSlots
@@ -77,7 +84,7 @@ export type Optimizer
 
 	// new is the passes of a build.
 	export static function new() returns Optimizer
-		return Optimizer{ssa: Ssa.new(), fold: Fold.new(), expander: Expander.new(), inliner: Inliner.new(), plan: InlinePlan.new(), areas: FrameAreas.new(), boxes: BoxSlots.new(), rotator: Rotator.new(), licm: Licm.new(), cse: Cse.new(), elements: ElementSlots.new(), copies: Copies.new(), threader: Threader.new(), buffers: BufferSplit.new(), converter: Converter.new(), analysis: Analysis.new(), facts: LoopFacts.new(), clock: table.PhaseClock.off()}
+		return Optimizer{ssa: Ssa.new(), fold: Fold.new(), expander: Expander.new(), inliner: Inliner.new(), plan: InlinePlan.new(), areas: FrameAreas.new(), boxes: BoxSlots.new(), rotator: Rotator.new(), unroller: Unroller.new(), licm: Licm.new(), cse: Cse.new(), elements: ElementSlots.new(), copies: Copies.new(), threader: Threader.new(), buffers: BufferSplit.new(), converter: Converter.new(), analysis: Analysis.new(), facts: LoopFacts.new(), clock: table.PhaseClock.off()}
 	end 'new'
 
 	// lap charges the time since the clock's last lap to phase.
@@ -151,6 +158,17 @@ function refine(mutates o Optimizer, mutates f ir.IrFunction)
 			o.facts.find(f, flow: o.analysis.flow)
 			o.lap(OptPhase.analyses)
 		end 'rotated'
+		var rounds = 0 as Count
+		while rounds < maxUnrollRounds and o.unroller.unroll(f, analysis: o.analysis, facts: o.facts) 'unrolled'
+			o.ssa.construct(f)
+			threadAndFold(o, f: f, raises: true)
+			o.lap(OptPhase.unrolling)
+			o.analysis.dominators(f)
+			o.facts.find(f, flow: o.analysis.flow)
+			o.lap(OptPhase.analyses)
+			rounds = rounds + 1
+		end 'unrolled'
+		o.lap(OptPhase.unrolling)
 		let hoisted = o.licm.hoist(f, analysis: o.analysis, facts: o.facts)
 		o.lap(OptPhase.licm)
 		if hoisted 'hoisted'

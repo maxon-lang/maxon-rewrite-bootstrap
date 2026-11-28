@@ -1785,6 +1785,15 @@ what a later pass such as reference counting or an optimization changes.
     most `maxRotationCopies` (16) operations; the header's parameters become parameters of the block it entered the loop by
     and, where the code after the loop reads them, of the exit, each read renamed by the region of the dominator tree it
     is in, and a loop with a read anywhere else is left as it is. `for` loops are lowered rotated already.
+  - **Loop unrolling** (`self/opt/unroll.maxon`) copies an innermost loop that runs a constant number of times, at most
+    `maxUnrolledTrips` (16), once for each time before the loop, each copy's way back going on to the next and the last
+    one's to the loop; SSA construction and the fold then know each copy's counter and decide its test, so nothing
+    reaches the loop: `for i in 0 upto 4` that pushes the bytes of a word keeps no counter and shifts by constants. The
+    count is found by running the test of the one block that goes back on the header's parameters that enter as constants;
+    a copy whose test the fold cannot decide goes on, and the loop runs what is left, so nothing rests on the count but
+    the growth, at most `maxUnrolledInstrs` (256) operations a loop. A value the code after the loop reads goes through a
+    slot from each copy's definition; a loop whose such value is a parameter or not a word, that holds a switch or a loop,
+    or that may fail to a block outside it (a failure is the one way into its block), is left as it is. Up to `maxUnrollRounds` (4) loops of a function are unrolled.
   - **Loop-invariant code motion** (`self/opt/licm.maxon`, maxon's `LoopInvariantCodeMotion`) moves to a loop's preheader
     (the block that enters it, or one made on the edges that enter its header) a pure operation whose operands do not
     change in the loop; a read, when the loop holds no clobber, or holds only stores of elements and the read reads no
