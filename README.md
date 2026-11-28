@@ -5195,7 +5195,7 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   is preempted still holds the service. A send fails, with `SendError`, only as `serviceStopped`, after `h.shutdown()`,
   which closes the mailbox and lets the queued messages run, or another stop (see "Stops"), and the arguments it was given are dropped with it,
   unless its kind takes a value that cannot be dropped, whose send gives them back (the next bullet). A send without `try` where nothing catches is `E3057`.
-- **A linear kind** (`linearParam` and `declareSendError` in `self/check/policies.maxon`, `stoppedFailure` in `self/ir/services.maxon`) is a message
+- **A linear kind** (`linearParam` in `self/check/policies.maxon`, `declareSendErrors` in `self/check/functions.maxon`, `stoppedFailure` in `self/ir/services.maxon`) is a message
   kind with a parameter whose type cannot be dropped, one with a destructor or that holds one (a `File`, a `FileWriter`, a `TcpClient`,
   an `HttpExchange`, a `Timer`), and the service is the only owner that may end it. A message is lost by any of these: a policy that
   drops it while its service is behind; a send to a service that has stopped; `stopNow()`, which drops the queued messages; and a posted
@@ -5216,9 +5216,25 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   `match consumes e` with an arm that ends each value, or moves it on; a `try` that drops it unnamed (`otherwise ignore`, a value,
   `if try` with no name) or a handler that leaves it holding them is `E3919`, as any such value is. A kind with a reply fails
   its send with the same error, and its await with the handler's own. The senders of other kinds are as before, `SendError`, with
-  no arguments. Not yet: the error cannot be named in a type, so a function that sends such a kind handles the failure itself
-  and does not declare `throws`; a library author who passes an `HttpExchange` to a connection's message writes the parameter
-  `consumes`, the kind with no policy or `@policy(Keep)`, and a handler at each send.
+  no arguments.
+
+  **The error is named in a type**, as maxon names it: `Sink.take.sendError`, or `lib.Sink.take.sendError` from another module, in a
+  `throws` clause, a parameter or a result. A function that sends the kind declares `throws Sink.take.sendError` and
+  propagates the error with a `try`, and its caller ends the arguments it holds by the same rule (`E3919`). A name that no error
+  answers to is `E3011`, with the reason: the service declares no such message, the function is no message, or the kind takes
+  nothing that cannot be dropped and fails with `SendError` (where maxon makes an error for every kind). The service's own module
+  makes the error once its headers are all declared, since only then is a kind known to take such a value, so a header may name it
+  before: where a name of a service of the module is resolved, `allocSendError` makes the union empty (`PendingSendError`), a
+  shell of the declare stage's segment like the types of the declarations, and `declareSendErrors`, which runs at the end of the
+  declare stage's headers, gives it its case (kinds that take the error of another are found by a second pass) or refuses the
+  name, and forgets what the module learnt of which types can be dropped meanwhile. A module that names the service reads the
+  message's entry (`sendErrTy`), which its declare stage wrote, so the error is made only in the declare stage of its module, in a
+  declare-stage file, and a typealias of another module's error is `E2015`, since the typealiases come before that module's declare;
+  a typealias of the module's own is fine. The name is no text of its own: the error is made from the message's declaration, so
+  the build cache's module summary and key already hold it, in the shown text that names the message and the types of its
+  parameters, and in the summaries of the modules that declare those types. A library author who passes an `HttpExchange` to a
+  connection's message writes the parameter `consumes`, the kind with no policy or `@policy(Keep)`, and a handler at each send, or a
+  function that throws the error.
 - **Backpressure** is the runtime's, Pony's (`runtime/service.maxon`), and no program chooses a number. A service is
   behind while a send finds a turn's worth (64, the runtime's turn) of its messages queued, counting its own; once a turn
   of its messages ends at 64 with more queued, until a turn empties its queue; and while it is muted. The count and the
@@ -5384,7 +5400,7 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   extends it holds the requirements it declares itself to it only by saying so. A generic type's conformance is judged once,
   at its declaration, where the methods of its type parameters are not seen: a requirement's method that calls one is
   `E3221`, and one that calls none is accepted for every instance.
-- **Stops** (`stdlib/services/Stop.maxon`, `declareAwaitErrors` in `self/check/policies.maxon`, `startStopping` and
+- **Stops** (`stdlib/services/Stop.maxon`, `declareMessageErrors` in `self/check/functions.maxon`, `startStopping` and
   `dropUnhandled` in `self/ir/services.maxon`, "Stops" in `runtime/service.maxon`): a service stops in one of two ways, chosen
   at the stop. `h.shutdown()` by the owner of its handle, or `self.stop()` in one of its messages, closes its mailbox and lets
   the queued messages run, as maxon's shutdown does, so a reply always comes. `self.stopNow()`, or `h.stopNow()`, ends it at
@@ -6273,7 +6289,8 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   A send's error is, for a kind that takes a value that cannot be dropped, maxon's `<Service>.<message>.sendError`, a union whose
   case `serviceStopped` carries the arguments (see "Services", "A linear kind"), and for every other kind the built-in `SendError`
   (`serviceStopped`), which gives the arguments no way back: they are dropped, and a spec test whose handler binds them of such a
-  kind is skipped with that reason. A message that takes a value that cannot be dropped must take it `consumes`, names no policy
+  kind is skipped with that reason; where maxon names `<Service>.<message>.sendError` for every kind, here it names the error of a
+  kind that gives its arguments back alone, and the name of any other is `E3011` ("Services", "A linear kind"). A message that takes a value that cannot be dropped must take it `consumes`, names no policy
   but `Keep`, is not posted and is not in a service that implements `StopsNow`, where maxon, which drops a value of any type,
   has none of these rules. A `Reply with T` is built in, the cell its sender awaits, where maxon's library declares a record that holds
   it, and the state of a service whose state can hold a Reply is dropped once a stop's queued messages have run, where any

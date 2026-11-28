@@ -321,6 +321,11 @@ function errorOf(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, s
 	if not ast.typeRefIsTuple(ms.tree(), id: throwsRef) 'named'
 		t = resolveNamedTypeRef(c, p: p, ms: ms, tr: throwsRef, selfTy: ast.noType, errs: unresolved)
 	end 'named'
+	if t == ast.noType and namesSendError(p, ms: ms, tr: throwsRef) 'sendError'
+		// The name of the error of a send says itself why it names none.
+		errs.append(unresolved)
+		return ast.noType
+	end 'sendError'
 	if t == ast.noType 'unresolved'
 		// A name that another module declares is written with its module, as any other type name is, which the error's fix does.
 		for missed in unresolved 'bare'
@@ -613,6 +618,7 @@ export function declareModule(mutates c Checker, p ast.Project, mutates ms ast.M
 		let ord = try i as ast.DeclOrdinal otherwise panic("too many declarations")
 		declareDecl(c, p: p, ms: ms, ord: ord, paramsOk: paramsOk[i] == 1, declared: declared, errs: errs)
 	end 'decls'
+	declareSendErrors(c, p: p, ms: ms, errs: errs)
 	declarePolicies(c, p: p, ms: ms, errs: errs)
 	declareMessageErrors(c, p: p, ms: ms, errs: errs)
 	return declared

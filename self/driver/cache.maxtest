@@ -74,3 +74,15 @@ test 'the clause of an interface that requires service is part of the public tex
 		panic("the summary of a module changes with the body of a method that no other module copies")
 	end 'bodies'
 end 'the clause of an interface that requires service is part of the public text of its module'
+
+test 'the parameters of a message are part of the public text of its module, which makes the error of its send'
+	let linear = "service Sink\n\texport function take(consumes token Token)\n\t\ttoken.end()\n\tend 'take'\nend 'Sink'\n"
+	let droppable = "service Sink\n\texport function take(consumes token Count)\n\t\ttoken.end()\n\tend 'take'\nend 'Sink'\n"
+	if publicOf(linear).equals(publicOf(droppable)) 'same'
+		panic("the summary of a module is the same whether its message takes a value that cannot be dropped or not")
+	end 'same'
+	let other = "service Sink\n\texport function take(consumes token Token)\n\t\ttoken.close()\n\tend 'take'\nend 'Sink'\n"
+	if not publicOf(linear).equals(publicOf(other)) 'bodies'
+		panic("the summary of a module changes with the body of a message that no other module copies")
+	end 'bodies'
+end 'the parameters of a message are part of the public text of its module, which makes the error of its send'

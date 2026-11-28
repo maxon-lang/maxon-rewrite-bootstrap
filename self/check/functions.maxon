@@ -485,30 +485,83 @@ function numberShedPolicy(p ast.Project, mutates ms ast.ModuleState, fid ast.Fun
 	ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].shedPolicy = number
 end 'numberShedPolicy'
 
-// declareMessageErrors makes, once the module's policies are declared, the errors of the messages of its types that the
-// compiler makes: for a kind that takes a value that cannot be dropped, the error of its send, which gives its arguments back
-// (README, "Services"), and for a message whose reply may fail at its sender's await with more than its handler throws, the
-// error of that await (README, "Stops"): the handler's cases, then busy where the message's policy sheds it, then
-// serviceStopped where its type implements StopsNow, so the cases a sender matched before keep their words. A case of the
-// handler's of either name is the one the stop or the shed gives. A sender in another module reads them with the message, and
-// a message with neither failure keeps the handler's error.
+// PendingSendError is the error of the send of a message that a type reference named, `Sink.take.sendError`, before the module's
+// headers were all declared, when no one knows yet whether the message's kind takes a value that cannot be dropped: its type is
+// made empty where it is named, so that the header resolves, and declareSendErrors gives it its case, or refuses the name.
+export type PendingSendError
+	var ty as ast.TypeID
+	var nt as ast.TypeID
+	var message as String
+	var off as diag.U32
+
+	static function make(ty ast.TypeID, nt ast.TypeID, consumes message String, off diag.U32) returns Self
+		return Self{ty: ty, nt: nt, message: message, off: off}
+	end 'make'
+end 'PendingSendError'
+
+export typealias PendingSendErrorList = Array with PendingSendError
+
+// serviceTypeOfDecl is the type of the declaration at index of the module when it is a service that takes no type parameters,
+// whose messages are the kinds the compiler makes errors for, and noType for any other declaration.
+function serviceTypeOfDecl(c Checker, p ast.Project, ms ast.ModuleState, index Count) returns ast.TypeID
+	let ref = ast.DeclRef.make(c.modID, ordinal: try index as ast.DeclOrdinal otherwise panic("too many declarations"))
+	let nt = match consumes ast.declType(p, ms: ms, ref: ref) 'declared'
+		some(t) gives t
+		none gives ast.noType
+	end 'declared'
+	if nt == ast.noType or ast.typeKind(ms.types, reads: p.types, t: nt) != ast.TypeKind.record or ast.typeEntry(ms.types, reads: p.types, t: nt).typeParams.count() > 0 'notService'
+		return ast.noType
+	end 'notService'
+	return nt
+end 'serviceTypeOfDecl'
+
+// declareSendErrors makes the errors of the sends of the module's messages whose kind takes a value that cannot be dropped, which
+// give the arguments back (README, "Services"), once every header of the module is declared, since the kind of a message is
+// known to take such a value only then. A header names such an error as `Sink.take.sendError`, a type that exists from where it
+// is named (sendErrorNamed); the one that no message of the module makes is refused here. It is made with the module's other
+// declarations, so that a sender in another module reads it with the message.
+function declareSendErrors(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, mutates errs diag.ErrorList)
+	var made = true
+	while made 'passes'
+		made = false
+		for i in 0 upto p.modules[c.modIdx].decls.count() 'decls'
+			let nt = serviceTypeOfDecl(c, p: p, ms: ms, index: i)
+			if nt == ast.noType 'other'
+				continue 'decls'
+			end 'other'
+			for m in ast.typeEntry(ms.types, reads: p.types, t: nt).methods.clone() 'methods'
+				if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m.func).sendErrTy == ast.noType and isMessage(p, ms: ms, method: m.func) and linearParam(c, p: p, ms: ms, f: m.func).isSome() 'gives'
+					declareSendError(c, p: p, ms: ms, nt: nt, fid: m.func)
+					made = true
+				end 'gives'
+			end 'methods'
+		end 'decls'
+		// A kind may take the error of another kind that the module names, which an earlier kind of the pass did not yet hold.
+		made = made and c.pendingSendErrors.count() > 0
+	end 'passes'
+	c.sendErrorsMade = true
+	for pending in exchange(c.pendingSendErrors, value: PendingSendErrorList.create(0)) 'pending'
+		if ast.typeEntry(ms.types, reads: p.types, t: pending.ty).cases.count() == 0 'unmade'
+			checkFail(c.modID, off: pending.off, code: diag.errUnknownType, msg: unknownSendError(p, ms: ms, nt: pending.nt, message: pending.message), errs: errs)
+		end 'unmade'
+	end 'pending'
+end 'declareSendErrors'
+
+// declareMessageErrors makes, once the module's policies are declared, the errors of the awaits of the messages of its types
+// whose reply may fail at its sender's await with more than its handler throws (README, "Stops"): the handler's cases, then busy
+// where the message's policy sheds it, then serviceStopped where its type implements StopsNow, so the cases a sender matched
+// before keep their words. A case of the handler's of either name is the one the stop or the shed gives. A sender in another
+// module reads them with the message, and a message with neither failure keeps the handler's error.
 function declareMessageErrors(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, mutates errs diag.ErrorList)
 	for i in 0 upto p.modules[c.modIdx].decls.count() 'decls'
-		let ref = ast.DeclRef.make(c.modID, ordinal: try i as ast.DeclOrdinal otherwise panic("too many declarations"))
-		let nt = match consumes ast.declType(p, ms: ms, ref: ref) 'declared'
-			some(t) gives t
-			none gives ast.noType
-		end 'declared'
-		if nt == ast.noType or ast.typeKind(ms.types, reads: p.types, t: nt) != ast.TypeKind.record or ast.typeEntry(ms.types, reads: p.types, t: nt).typeParams.count() > 0 'notService'
+		let nt = serviceTypeOfDecl(c, p: p, ms: ms, index: i)
+		if nt == ast.noType 'notService'
 			continue 'decls'
 		end 'notService'
 		let stops = ast.stopsNow(p, tt: ms.types, reads: p.types, nt: nt)
 		for m in ast.typeEntry(ms.types, reads: p.types, t: nt).methods.clone() 'methods'
 			let f = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m.func).clone()
 			let busy = f.shedPolicy != ast.noShedPolicy
-			if isMessage(p, ms: ms, method: m.func) and linearParam(c, p: p, ms: ms, f: m.func).isSome() 'gives'
-				declareSendError(c, p: p, ms: ms, nt: nt, fid: m.func)
-			end 'gives'
 			if f.isStatic or ast.visibilityOf(f.visibility) == ast.Visibility.unexported or not ast.hasReply(f, voidTy: p.builtins.voidTy) or not (busy or stops) 'plain'
 				continue 'methods'
 			end 'plain'
@@ -517,24 +570,133 @@ function declareMessageErrors(mutates c Checker, p ast.Project, mutates ms ast.M
 	end 'decls'
 end 'declareMessageErrors'
 
-// declareSendError makes the error of the send of the message fid, a kind that takes a value that cannot be dropped: a union
-// named as maxon names a message's, `Sink.take.sendError`, whose case serviceStopped holds the arguments the send was given,
-// moved there where the send fails, so that its sender, which owns the error, ends them. It is made in the declare stage, with
-// the other errors of the module's messages, since its entry is one that a sender in another module reads.
-function declareSendError(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, nt ast.TypeID, fid ast.FuncID)
-	let f = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).clone()
-	var e = ast.TypeEntry.make(ast.TypeKind.unionTy, name: "{ast.typeName(ms.types, reads: p.types, t: nt)}.{f.name}.{ast.sendErrorSuffix}")
-	var payload = ast.CaseFieldList.create(0)
-	for param in f.params 'params'
-		payload.push(ast.CaseFieldInfo.make(param.name.clone(), ty: param.ty))
-	end 'params'
-	e.cases.push(ast.CaseInfo.make(ast.serviceStoppedCaseName.clone(), payload: payload, hasRaw: false, rawValue: ast.I128.zero()))
+// sendErrorNamed is the error of the send of the message that the type `Owner.message.sendError` names, which the module's
+// headers, signatures and bodies may name where the message's kind gives its arguments back (README, "Services"): the one the
+// service's module made, or, for a service of this module whose messages are not all declared yet, a type made empty here for
+// declareSendErrors to give its case. A name that no error answers to is refused, with the reason.
+function sendErrorNamed(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, ref ast.MemberRef, off diag.U32, mutates errs diag.ErrorList) returns ast.TypeID
+	var nt = ast.noType
+	if ast.declKindOf(p, ref: ref.owner) == ast.DeclKind.typeDecl 'type'
+		match consumes ast.declType(p, ms: ms, ref: ref.owner) 'declared'
+			some(t) then nt = t
+			none then break
+		end 'declared'
+	end 'type'
+	let owner = ast.declName(p, ref: ref.owner)
+	if nt == ast.noType or not ast.typeEntry(ms.types, reads: p.types, t: nt).isService 'notService'
+		checkFail(c.modID, off: off, code: diag.errUnknownType, msg: "Unknown type '{owner}.{ref.member}.{ast.sendErrorSuffix}': '{owner}' is no service, so it has no messages", errs: errs)
+		return ast.noType
+	end 'notService'
+	if ref.owner.module != c.modID and not c.typing.declared 'unmade'
+		checkFail(c.modID, off: off, code: diag.errUnsupportedFeature, msg: "Unsupported: a typealias names '{owner}.{ref.member}.{ast.sendErrorSuffix}', which the module that declares '{owner}' makes after the module's typealiases: name it where it is used, in a signature or a body", errs: errs)
+		return ast.noType
+	end 'unmade'
+	let made = madeSendError(p, ms: ms, nt: nt, message: ref.member)
+	if made != ast.noType 'made'
+		return made
+	end 'made'
+	if ref.owner.module == c.modID and not c.sendErrorsMade 'early'
+		return pendingSendError(c, p: p, ms: ms, nt: nt, message: ref.member, off: off)
+	end 'early'
+	checkFail(c.modID, off: off, code: diag.errUnknownType, msg: unknownSendError(p, ms: ms, nt: nt, message: ref.member), errs: errs)
+	return ast.noType
+end 'sendErrorNamed'
+
+// namesSendError is whether the type reference tr is written `Owner.message.sendError`.
+function namesSendError(p ast.Project, ms ast.ModuleState, tr ast.NodeID) returns bool
+	for ref in ast.resolutionOf(p, ms: ms).sendErrorRefs 'refs'
+		if ref.node == tr 'named'
+			return true
+		end 'named'
+	end 'refs'
+	return false
+end 'namesSendError'
+
+// sendErrorTypeOf is the error of a send that the type reference tr names, `Owner.message.sendError`, when it is one.
+function sendErrorTypeOf(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, tr ast.NodeID, mutates errs diag.ErrorList) returns table.Option with ast.TypeID
+	for ref in ast.resolutionOf(p, ms: ms).sendErrorRefs.clone() 'refs'
+		if ref.node == tr 'named'
+			return table.Option.some(sendErrorNamed(c, p: p, ms: ms, ref: ref, off: ms.tree().startOf(tr), errs: errs))
+		end 'named'
+	end 'refs'
+	return table.Option.none
+end 'sendErrorTypeOf'
+
+// madeSendError is the error that the message of the service nt has made for its send, or noType where it has made none.
+function madeSendError(p ast.Project, ms ast.ModuleState, nt ast.TypeID, message String) returns ast.TypeID
+	let fid = methodNamed(p, ms: ms, t: nt, name: message)
+	if fid == ast.noFunc 'none'
+		return ast.noType
+	end 'none'
+	return ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).sendErrTy
+end 'madeSendError'
+
+// unknownSendError says why the message of the service nt has no error of its send to name: it is no message, or its kind takes
+// nothing that cannot be dropped, so its send fails with the built-in SendError.
+function unknownSendError(p ast.Project, ms ast.ModuleState, nt ast.TypeID, message String) returns String
+	let owner = ast.typeName(ms.types, reads: p.types, t: nt)
+	let named = "{owner}.{message}.{ast.sendErrorSuffix}"
+	let fid = methodNamed(p, ms: ms, t: nt, name: message)
+	if fid == ast.noFunc 'absent'
+		return "Unknown type '{named}': '{owner}' declares no message '{message}'"
+	end 'absent'
+	if not isMessage(p, ms: ms, method: fid) 'notMessage'
+		return "Unknown type '{named}': '{owner}.{message}' is no message, which is an 'export' instance function of a service"
+	end 'notMessage'
+	return "Unknown type '{named}': the kind '{owner}.{message}' takes no value that cannot be dropped, so its send fails with 'SendError', which gives its arguments no way back; the compiler makes an error of its own only for a kind that takes one (a 'File', a 'Timer', an 'HttpExchange'): write 'throws SendError'"
+end 'unknownSendError'
+
+// pendingSendError is the type of the error of the send of the message of the service nt, made empty at the first reference
+// to it, which declareSendErrors completes.
+function pendingSendError(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, nt ast.TypeID, message String, off diag.U32) returns ast.TypeID
+	match consumes findPendingSendError(c, nt: nt, message: message) 'named'
+		some(t) then return t
+		none then break
+	end 'named'
+	let made = allocSendError(c, p: p, ms: ms, nt: nt, message: message)
+	c.pendingSendErrors.push(PendingSendError.make(made, nt: nt, message: message.clone(), off: off))
+	return made
+end 'pendingSendError'
+
+function findPendingSendError(c Checker, nt ast.TypeID, message String) returns table.Option with ast.TypeID
+	for pending in c.pendingSendErrors 'pending'
+		if pending.nt == nt and pending.message == message 'same'
+			return table.Option.some(pending.ty)
+		end 'same'
+	end 'pending'
+	return table.Option.none
+end 'findPendingSendError'
+
+// allocSendError makes the type of the error of the send of the message of the service nt, a union named as maxon names a
+// message's, `Sink.take.sendError`, which conforms to Error and has no case yet. It is of the declare stage's segment wherever
+// it is made, as the declarations' types are, since the declare stage completes it.
+function allocSendError(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, nt ast.TypeID, message String) returns ast.TypeID
+	var e = ast.TypeEntry.make(ast.TypeKind.unionTy, name: "{ast.typeName(ms.types, reads: p.types, t: nt)}.{message}.{ast.sendErrorSuffix}")
 	e.conforms.push(p.builtins.errorTy)
 	// Its code is named in the module of its service, as the error of the message the service declares.
 	e.hasDecl = true
 	e.decl = ast.typeEntry(ms.types, reads: p.types, t: nt).decl.clone()
-	let made = ast.allocType(ms.types, module: c.modID, e: e)
+	return ast.allocShell(ms.types, module: c.modID, e: e, completer: ast.Phase.declare)
+end 'allocSendError'
+
+// declareSendError makes the error of the send of the message fid, a kind that takes a value that cannot be dropped: a union
+// whose case serviceStopped holds the arguments the send was given, moved there where the send fails, so that its sender, which
+// owns the error, ends them. A name that a header gave it before is the type that gets the case, and what the module learnt of
+// which types can be dropped, which may have taken that type for one that can, is forgotten.
+function declareSendError(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, nt ast.TypeID, fid ast.FuncID)
+	let f = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).clone()
+	var made = ast.noType
+	match consumes findPendingSendError(c, nt: nt, message: f.name) 'named'
+		some(t) then made = t
+		none then made = allocSendError(c, p: p, ms: ms, nt: nt, message: f.name)
+	end 'named'
+	var payload = ast.CaseFieldList.create(0)
+	for param in f.params 'params'
+		payload.push(ast.CaseFieldInfo.make(param.name.clone(), ty: param.ty))
+	end 'params'
+	ms.types.lists[ast.typeList(ms.types, t: made)][ast.typeIndex(ms.types, t: made)].cases.push(ast.CaseInfo.make(ast.serviceStoppedCaseName.clone(), payload: payload, hasRaw: false, rawValue: ast.I128.zero()))
 	ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].sendErrTy = made
+	c.capKnown = LackMap.new()
 end 'declareSendError'
 
 // declareAwaitError makes the error of the await of the message fid's reply, which its handler's error, an enum, begins.

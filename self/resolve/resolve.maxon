@@ -496,6 +496,10 @@ function resolveTypeRef(mutates r Resolver, p ast.Project, tr ast.NodeID, mutate
 	end 'unqual'
 	let firstQual = r.tree.nameAt(r.tree.listAt(qualRef, index: 0 as Count)).clone()
 	if not isModuleRoot(p, module: r.modID, name: firstQual) 'noMod'
+		if tName == ast.sendErrorSuffix and qualCount == 2 'sendError'
+			resolveOwnSendError(r, p: p, tr: tr, owner: firstQual, message: r.tree.nameAt(r.tree.listAt(qualRef, index: 1)).clone(), off: off, errs: errs)
+			return
+		end 'sendError'
 		resolveOwnTypeMember(r, p: p, tr: tr, owner: firstQual, member: tName, qualCount: qualCount, off: off, errs: errs)
 		return
 	end 'noMod'
@@ -512,10 +516,22 @@ function resolveTypeRef(mutates r Resolver, p ast.Project, tr ast.NodeID, mutate
 		return
 	end 'failed'
 	match consumes qualifiedDeclRef(p, module: r.modID, head: firstQual, rest: path) 'hit'
-		some(decl) then checkAndBindTypeDecl(r, p: p, tr: tr, decl: decl, used: used, pathLen: path.count(), qualRef: qualRef, tName: tName, off: off, errs: errs)
+		some(decl) then checkAndBindTypeDecl(r, p: p, tr: tr, decl: decl, used: used, path: path, qualRef: qualRef, tName: tName, off: off, errs: errs)
 		none then break
 	end 'hit'
 end 'resolveTypeRef'
+
+// resolveOwnSendError notes a type written Owner.message.sendError, the error of a send of a message of the service Owner, which
+// the module or the standard library declares: the check finds the error where the service's messages are known.
+function resolveOwnSendError(mutates r Resolver, p ast.Project, tr ast.NodeID, owner String, message String, off diag.U32, mutates errs diag.ErrorList)
+	let lr = bareLookup(r, p: p, name: owner)
+	if not lr.found or not isRefType(p, ref: lr.decl) 'noOwner'
+		pushErr(errs, modID: r.modID, off: off, code: diag.errUnknownType, msg: "no module '{owner}'")
+		return
+	end 'noOwner'
+	noteDependency(r, ref: lr.decl, off: off)
+	r.res.sendErrorRefs.push(ast.MemberRef.make(tr, owner: lr.decl.clone(), member: message.clone()))
+end 'resolveOwnSendError'
 
 // resolveOwnTypeMember notes a type written Owner.member, where Owner is a declaration of the module or of the standard
 // library and not a module: the member is a typealias that Owner's declaration, or an extension of it, declares.
@@ -555,11 +571,20 @@ function isRefType(p ast.Project, ref ast.DeclRef) returns bool
 	return p.modules[ast.modIndex(ref.module)].decls[ref.ordinal as Count].isType()
 end 'isRefType'
 
-function checkAndBindTypeDecl(mutates r Resolver, p ast.Project, tr ast.NodeID, consumes decl ast.DeclRef, used Count, pathLen Count, qualRef diag.U32, tName String, off diag.U32, mutates errs diag.ErrorList)
+function checkAndBindTypeDecl(mutates r Resolver, p ast.Project, tr ast.NodeID, consumes decl ast.DeclRef, used Count, path ast.StringList, qualRef diag.U32, tName String, off diag.U32, mutates errs diag.ErrorList)
+	let pathLen = path.count()
 	if (try used + 1 otherwise used) == pathLen and isRefType(p, ref: decl) 'member'
 		r.res.memberRefs.push(ast.MemberRef.make(tr, owner: decl, member: tName.clone()))
 		return
 	end 'member'
+	if tName == ast.sendErrorSuffix and (try used + 2 otherwise used) == pathLen and isRefType(p, ref: decl) 'sendError'
+		for (i, segment) in path.enumerated() 'segments'
+			if i == used 'message'
+				r.res.sendErrorRefs.push(ast.MemberRef.make(tr, owner: decl.clone(), member: segment.clone()))
+			end 'message'
+		end 'segments'
+		return
+	end 'sendError'
 	if used != pathLen or not isRefType(p, ref: decl) 'notTy'
 		var qBuf = ByteArray.create(0)
 		let qLen = r.tree.listLen(qualRef)
