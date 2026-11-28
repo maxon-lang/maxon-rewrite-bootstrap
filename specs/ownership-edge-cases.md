@@ -2000,16 +2000,16 @@ end 'main'
 Array.append must not leak. Appending one array to another must properly manage the element storage and not leak the source array's data.
 ```maxon
 function main() returns ExitCode
-	let a = FullRangeIntArray from [1, 2, 3]
+	var a = FullRangeIntArray from [1, 2, 3]
 	let b = [4, 5, 6]
 	a.append(b)
 	var sum = 0 as FullRangeInt
 	var i = 0 as Count
 	while i < a.count() 'loop'
-		sum = sum + (try a.get(i) otherwise 0)
+		sum = try sum + (a.get(i)) otherwise panic("out of range")
 		i = i + 1
 	end 'loop'
-	return sum
+	return try sum as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

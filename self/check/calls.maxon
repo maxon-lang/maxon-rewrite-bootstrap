@@ -579,7 +579,8 @@ function callMember(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	if named != ast.noType 'type'
 		return callOnType(c, p: p, ms: ms, call: call, nt: named, name: name, errs: errs)
 	end 'type'
-	let receiver = checkExpr(c, p: p, ms: ms, e: obj, errs: errs)
+	let checked = checkExpr(c, p: p, ms: ms, e: obj, errs: errs)
+	let receiver = joinedReceiver(c, p: p, ms: ms, call: call, obj: obj, receiver: checked, name: name, errs: errs) if checked != ast.noType else ast.noType
 	if receiver == ast.noType 'badReceiver'
 		checkArgsAlone(c, p: p, ms: ms, call: call, errs: errs)
 		return ast.noType

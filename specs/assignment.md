@@ -576,18 +576,18 @@ type Counter
 		return Self{total: 0}
 	end 'create'
 
-	function addAll(values IntArray) returns Integer
+	function addAll(mutates self, values IntArray) returns Integer
 		for v in values 'each'
-			self.total = self.total + v
+			self.total = try self.total + v otherwise panic("out of range")
 		end 'each'
 		return self.total
 	end 'addAll'
 end 'Counter'
 
 function main() returns ExitCode
-	let c = Counter.create()
+	var c = Counter.create()
 	let nums = [1, 2, 3]
-	return c.addAll(nums) as ExitCode
+	return try c.addAll(nums) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

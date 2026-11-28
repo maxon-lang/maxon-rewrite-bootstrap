@@ -2762,8 +2762,8 @@ export function isStorage(tree Tree, typing Typing, node NodeID) returns bool
 	let e = through(tree, e: node)
 	let k = tree.kindOf(e)
 	if k == NodeKind.nameExpr 'name'
-		let kind = typing.names.expect(e as Count, what: "name").kind
-		return kind == NameKind.nameLocal or kind == NameKind.nameSelfField
+		let name = typing.names.expect(e as Count, what: "name")
+		return (name.kind == NameKind.nameLocal and name.refit == 0) or name.kind == NameKind.nameSelfField
 	end 'name'
 	if k == NodeKind.selfExpr or k == NodeKind.indexExpr 'place'
 		return true

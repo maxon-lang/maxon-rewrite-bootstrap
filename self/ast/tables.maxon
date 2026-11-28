@@ -109,22 +109,26 @@ export type NameInfo
 	export var fieldIndex as Count
 	// func is the function that a name used as a value stands for.
 	export var func as FuncID
+	// refit is, for a name of a let bound to a literal of bare numbers, a constant, where the use needs a collection of
+	// other integer types, the literal, which the use builds again as its own type: a new value rather than the let's
+	// storage (check/refits.maxon). It is 0 for every other name.
+	export var refit as NodeID
 
 	export static function localName(local LocalID) returns NameInfo
-		return NameInfo{kind: NameKind.nameLocal, local: local, hasDecl: false, decl: DeclRef.make(0 as diag.ModuleID, ordinal: 0 as DeclOrdinal), fieldName: "", fieldIndex: 0 as Count, func: noFunc}
+		return NameInfo{kind: NameKind.nameLocal, local: local, hasDecl: false, decl: DeclRef.make(0 as diag.ModuleID, ordinal: 0 as DeclOrdinal), fieldName: "", fieldIndex: 0 as Count, func: noFunc, refit: 0 as NodeID}
 	end 'localName'
 
 	export static function constName(consumes decl DeclRef) returns NameInfo
-		return NameInfo{kind: NameKind.nameConst, local: noLocal, hasDecl: true, decl: decl, fieldName: "", fieldIndex: 0 as Count, func: noFunc}
+		return NameInfo{kind: NameKind.nameConst, local: noLocal, hasDecl: true, decl: decl, fieldName: "", fieldIndex: 0 as Count, func: noFunc, refit: 0 as NodeID}
 	end 'constName'
 
 	export static function selfFieldName(consumes fieldName String, fieldIndex Count) returns NameInfo
-		return NameInfo{kind: NameKind.nameSelfField, local: noLocal, hasDecl: false, decl: DeclRef.make(0 as diag.ModuleID, ordinal: 0 as DeclOrdinal), fieldName: fieldName, fieldIndex: fieldIndex, func: noFunc}
+		return NameInfo{kind: NameKind.nameSelfField, local: noLocal, hasDecl: false, decl: DeclRef.make(0 as diag.ModuleID, ordinal: 0 as DeclOrdinal), fieldName: fieldName, fieldIndex: fieldIndex, func: noFunc, refit: 0 as NodeID}
 	end 'selfFieldName'
 
 	// funcName is a function named as a value, which it is not called where it is named.
 	export static function funcName(consumes decl DeclRef, func FuncID) returns NameInfo
-		return NameInfo{kind: NameKind.nameFunc, local: noLocal, hasDecl: true, decl: decl, fieldName: "", fieldIndex: 0 as Count, func: func}
+		return NameInfo{kind: NameKind.nameFunc, local: noLocal, hasDecl: true, decl: decl, fieldName: "", fieldIndex: 0 as Count, func: func, refit: 0 as NodeID}
 	end 'funcName'
 end 'NameInfo'
 

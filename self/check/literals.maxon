@@ -4,18 +4,22 @@
 
 // Column is the type of one column of a literal: its elements, or its keys, or its values. A stated one is the type the
 // context expects, and each element must fit it; an open one is taken from the elements, which are joined as the
-// branches of a conditional are.
+// branches of a conditional are. Constant lets of bare numbers (check/refits.maxon) join their ranges in an open column:
+// constants is whether every element so far is one, and joined whether two of different ranges met, so that each is fitted
+// to the column's type once every element is in.
 type Column
 	var fixed as bool
 	var ty as ast.TypeID
 	var label as String
+	var constants as bool
+	var joined as bool
 
 	static function fixedTo(ty ast.TypeID, consumes label String) returns Column
-		return Column{fixed: true, ty: ty, label: label}
+		return Column{fixed: true, ty: ty, label: label, constants: false, joined: false}
 	end 'fixedTo'
 
 	static function open(consumes label String) returns Column
-		return Column{fixed: false, ty: ast.noType, label: label}
+		return Column{fixed: false, ty: ast.noType, label: label, constants: false, joined: false}
 	end 'open'
 end 'Column'
 
@@ -61,6 +65,9 @@ function checkArrayLit(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 			return ast.noType
 		end 'bad'
 	end 'each'
+	if not fitJoinedColumn(c, p: p, ms: ms, col: elems, ref: elemsRef, errs: errs) 'unjoined'
+		return ast.noType
+	end 'unjoined'
 	var args = ast.TypeIDList.create(0)
 	args.push(columnType(p, ms: ms, col: elems, wide: wide))
 	let origin = p.builtins.arrayOrigin
@@ -108,6 +115,9 @@ function checkMapLit(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 			return ast.noType
 		end 'badValue'
 	end 'each'
+	if not fitJoinedColumn(c, p: p, ms: ms, col: keys, ref: keysRef, errs: errs) or not fitJoinedColumn(c, p: p, ms: ms, col: values, ref: valuesRef, errs: errs) 'unjoined'
+		return ast.noType
+	end 'unjoined'
 	var args = ast.TypeIDList.create(0)
 	args.push(columnType(p, ms: ms, col: keys, wide: wide))
 	args.push(columnType(p, ms: ms, col: values, wide: wide))
@@ -191,6 +201,7 @@ function addToColumn(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	end 'stated'
 	if col.ty == ast.noType 'first'
 		col.ty = bareRange(p, ms: ms, t: t)
+		col.constants = constantLiteral(c, p: p, ms: ms, node: node) != 0
 		return true
 	end 'first'
 	if ast.isIntType(ms.types, reads: p.types, t: col.ty) and ast.isIntType(ms.types, reads: p.types, t: t) 'integers'
@@ -200,8 +211,32 @@ function addToColumn(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 		col.ty = joinTypes(c, p: p, ms: ms, off: off, clash: Clash.other, a: col.ty, b: t, errs: errs)
 		return col.ty != ast.noType
 	end 'integers'
+	col.constants = col.constants and constantLiteral(c, p: p, ms: ms, node: node) != 0
+	if col.constants 'constants'
+		let joined = joinedConstants(c, p: p, ms: ms, off: off, ta: col.ty, tb: t, errs: errs)
+		if joined != ast.noType 'joined'
+			col.ty = joined
+			col.joined = true
+			return true
+		end 'joined'
+	end 'constants'
 	return coerce(c, p: p, ms: ms, node: node, at: exprOffset(c, p: p, ms: ms, node: node), src: t, target: col.ty, wrong: Mismatch.argument(col.label.clone()), errs: errs)
 end 'addToColumn'
+
+// fitJoinedColumn fits each element of the column, the list ref, to the column's type where constants of different ranges
+// joined there, and gives whether every one fits.
+function fitJoinedColumn(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, col Column, ref diag.U32, mutates errs diag.ErrorList) returns bool
+	if not col.joined 'plain'
+		return true
+	end 'plain'
+	for i in 0 upto ms.tree().listLen(ref) 'each'
+		let node = ms.tree().listAt(ref, index: i) as ast.NodeID
+		if not coerce(c, p: p, ms: ms, node: node, at: exprOffset(c, p: p, ms: ms, node: node), src: ast.nodeType(c.typing, node: node), target: col.ty, wrong: Mismatch.argument(col.label.clone()), errs: errs) 'unfit'
+			return false
+		end 'unfit'
+	end 'each'
+	return true
+end 'fitJoinedColumn'
 
 // requireCommonWord refuses two integer types that no 64-bit word holds together: one may be negative while the other
 // goes past i64.max.

@@ -940,16 +940,16 @@ Stack trace:
 <!-- test: append-basic -->
 ```maxon
 function main() returns ExitCode
-	let a = FullRangeIntArray from [1, 2, 3]
+	var a = FullRangeIntArray from [1, 2, 3]
 	let b = [4, 5, 6]
 	a.append(b)
 	var sum = 0 as FullRangeInt
 	var i = 0 as Count
 	while i < a.count() 'loop'
-		sum = sum + (try a.get(i) otherwise 0)
+		sum = try sum + (a.get(i)) otherwise panic("out of range")
 		i = i + 1
 	end 'loop'
-	return sum
+	return try sum as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -980,12 +980,12 @@ typealias Integer = int(i64.min to i64.max)
 typealias IntArray = Array with Integer
 
 function main() returns ExitCode
-	let a = IntArray.create(0)
+	var a = IntArray.create(0)
 	let b = [10, 20]
 	a.append(b)
 	let first = try a.get(0) otherwise 0
 	let second = try a.get(1) otherwise 0
-	return first + second
+	return try first + second otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -995,7 +995,7 @@ end 'main'
 <!-- test: append-preserves-originals -->
 ```maxon
 function main() returns ExitCode
-	let a = FullRangeIntArray from [1, 2]
+	var a = FullRangeIntArray from [1, 2]
 	let b = [3, 4]
 	a.append(b)
 	// b should still have its original elements

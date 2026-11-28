@@ -222,8 +222,13 @@ end 'visitCollectionLitExpr'
 // lowerMapLiteral builds the map of a literal as maxon's does: the keys and the values each in an array of its own, in the
 // order they are written, which the init that the check chose reads into a new map of type ty; the arrays are dropped then.
 function lowerMapLiteral(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, ty ast.TypeID) returns Reg
+	return lowerMapLiteralAs(l, p: p, ms: ms, e: e, info: callInfoAt(p, module: l.module, node: e), ty: ty)
+end 'lowerMapLiteral'
+
+// lowerMapLiteralAs is lowerMapLiteral by the call of the init that info records, which the check chose for the literal
+// itself or for a use of a constant that builds it again as another type.
+function lowerMapLiteralAs(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, info ast.CallInfo, ty ast.TypeID) returns Reg
 	let site = siteOf(l, p: p, node: e)
-	let info = callInfoAt(p, module: l.module, node: e)
 	let target = callee(l, p: p, ms: ms, node: e, info: info, receiver: 0 as ast.NodeID)
 	let applied = applyType(l, p: p, ms: ms, t: ty)
 	let columns = ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: applied).typeArgs)
@@ -240,7 +245,7 @@ function lowerMapLiteral(mutates l Lowerer, p ast.Project, mutates ms ast.Module
 	let valuesDrop = dropType(l, p: p, ms: ms, t: valuesTy)
 	emitDropReg(l, src: values, ty: valuesDrop)
 	return made
-end 'lowerMapLiteral'
+end 'lowerMapLiteralAs'
 
 // visitRangeExpr makes the library's Range or OpenRange of a range value by the call of its create that the check chose, as
 // maxon's does, with the two bounds converted to its parameters.

@@ -1957,6 +1957,7 @@ function storeNameInfo(mutates w table.CacheWriter, v NameInfo)
 	w.text(v.fieldName)
 	w.word64(v.fieldIndex as table.Word64)
 	w.word64(v.func as table.Word64)
+	w.word32(v.refit as table.Word64)
 end 'storeNameInfo'
 
 extension NameInfo
@@ -1968,7 +1969,8 @@ extension NameInfo
 		let theFieldName = r.text()
 		let theFieldIndex = r.word64() as Count
 		let theFunc = try (r.word64() as FuncID) otherwise panic("cache: a stored FuncID is out of its range")
-		return NameInfo{kind: theKind, local: theLocal, hasDecl: theHasDecl, decl: theDecl, fieldName: theFieldName, fieldIndex: theFieldIndex, func: theFunc}
+		let theRefit = try (r.word32() as NodeID) otherwise panic("cache: a stored NodeID is out of its range")
+		return NameInfo{kind: theKind, local: theLocal, hasDecl: theHasDecl, decl: theDecl, fieldName: theFieldName, fieldIndex: theFieldIndex, func: theFunc, refit: theRefit}
 	end 'cacheLoad'
 end 'NameInfo'
 

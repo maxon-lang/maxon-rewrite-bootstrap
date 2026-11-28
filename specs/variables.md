@@ -203,7 +203,7 @@ typealias Counts = Array with Count
 function total(xs Counts) returns Count
 	var sum = 0 as Count
 	for x in xs 'each'
-		sum = sum + x
+		sum = try sum + x otherwise panic("out of range")
 	end 'each'
 	return sum
 end 'total'

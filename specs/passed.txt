@@ -167,7 +167,10 @@ array-hashable.md: a-set-keyed-by-arrays-of-a-signed-narrow-alias-finds-equal-ke
 array-hashable.md: a-user-byte-declared-as-a-float-compares-element-wise
 array-hashable.md: an-enum-array-chains-the-enum-s-own-hash
 array-hashable.md: an-int-array-hashed-only-through-a-witness-table-links
+array-hashable.md: array-eq-operator-different-content
 array-hashable.md: array-eq-operator-same-content
+array-hashable.md: array-equals-different
+array-hashable.md: array-equals-different-length
 array-hashable.md: array-equals-same
 array-hashable.md: array-hash-basic
 array-hashable.md: array-keys-of-two-element-types-in-one-program
@@ -295,9 +298,12 @@ arrays.md: an-array-local-returned-as-another-alias-is-released-once
 arrays.md: an-enum-whose-raw-values-exclude-zero-is-filled-with-a-case
 arrays.md: append-a-slice-of-self
 arrays.md: append-across-two-brands-of-one-instance-through-as
+arrays.md: append-basic
 arrays.md: append-empty-to-nonempty
 arrays.md: append-gives-the-receiver-its-own-copy-of-each-record
+arrays.md: append-nonempty-to-empty
 arrays.md: append-of-a-string-array-leaves-both-arrays-whole-and-leaks-nothing
+arrays.md: append-preserves-originals
 arrays.md: append-same-alias-arrays
 arrays.md: appendMemory-gives-the-receiver-its-own-copy-of-each-record
 arrays.md: appendMemory-keeps-an-element-read-before-it
@@ -452,6 +458,7 @@ arrays.md: two-slices-then-write-parent
 assignment.md: assign-constants-enum-to-backing
 assignment.md: assign-enum-to-same-enum
 assignment.md: assign-ranged-typealias
+assignment.md: assign-self-field-and-iterator
 assignment.md: assign-struct-to-same-struct
 assignment.md: assign-to-let-error
 assignment.md: assign-widening-byte-to-int
@@ -4719,6 +4726,7 @@ map.md: error.a-let-map-for-in-key-outside-a-narrower-alias
 map.md: error.a-let-map-read-after-a-reading-call-outside-a-narrower-alias
 map.md: error.a-let-map-value-read-outside-a-narrower-alias
 map.md: error.a-top-level-let-map-read-outside-a-narrower-alias
+map.md: for-in.nested
 map.md: function-valued.dispatch
 map.md: get.existing
 map.md: high-bits.keys-differing-above-bit-32-hash-apart
@@ -5987,6 +5995,7 @@ ownership-edge-cases.md: rc-alias-incref
 ownership-edge-cases.md: rc-alias-survives-inner-scope
 ownership-edge-cases.md: rc-alias-survives-reassign
 ownership-edge-cases.md: rc-append-a-clone-of-self
+ownership-edge-cases.md: rc-array-append-no-leak
 ownership-edge-cases.md: rc-array-of-structs-get-no-leak
 ownership-edge-cases.md: rc-array-of-structs-literal-no-leak
 ownership-edge-cases.md: rc-borrow-field-from-param
@@ -8918,6 +8927,7 @@ tuples.md: array-of-managed-element-tuples-clones-each
 tuples.md: array-of-managed-element-tuples-drops-each
 tuples.md: array-of-substituted-entry-tuples-clones-each
 tuples.md: array-of-substituted-entry-tuples-with-a-struct-element-clones-each
+tuples.md: array-of-tuples-from-a-literal
 tuples.md: basic-tuple
 tuples.md: destructure-match-result-then-compare
 tuples.md: duplicate-owned-element-co-owns
@@ -9487,6 +9497,7 @@ var-should-be-let.md: var-from-immutable-value-field-ok
 var-should-be-let.md: var-from-mutable-ok
 var-should-be-let.md: var-reassigned
 var-should-be-let.md: var-reassigned-in-if
+variables.md: a-let-array-constant-acts-like-a-literal
 variables.md: a-let-constant-acts-like-a-literal
 variables.md: a-local-var-map-of-typed-numbers-is-accepted
 variables.md: a-local-var-tuple-of-typed-numbers-is-accepted

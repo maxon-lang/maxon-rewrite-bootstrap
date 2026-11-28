@@ -593,7 +593,7 @@ typealias IntMap = Map with (Integer, Integer)
 function innerSum(m IntMap) returns Integer
 	var total = 0 as Integer
 	for (_, v) in m 'inner'
-		total = total + v
+		total = try total + v otherwise panic("out of range")
 	end 'inner'
 	return total
 end 'innerSum'
@@ -602,7 +602,7 @@ function main() returns ExitCode
 	let m = [1: 1, 2: 2, 3: 3]
 	var outerTotal = 0 as Integer
 	for (_, v) in m 'outer'
-		outerTotal = outerTotal + v + innerSum(m)
+		outerTotal = try outerTotal + v + innerSum(m) otherwise panic("out of range")
 	end 'outer'
 	// Each outer iteration: v + innerSum = v + 6
 	// (1+6) + (2+6) + (3+6) = 7+8+9 = 24

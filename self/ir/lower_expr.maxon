@@ -140,7 +140,7 @@ function readsDatum(mutates l Lowerer, p ast.Project, ms ast.ModuleState, e ast.
 	let k = p.modules[l.mi].tree.kindOf(through)
 	if k == ast.NodeKind.nameExpr 'name'
 		let name = nameInfoAt(p, module: l.module, node: through)
-		return name.kind == ast.NameKind.nameConst and constantDatum(p, ms: ms, name: name).isSome()
+		return name.kind == ast.NameKind.nameConst and name.refit == 0 and constantDatum(p, ms: ms, name: name).isSome()
 	end 'name'
 	if k != ast.NodeKind.memberExpr 'notMember'
 		return false
@@ -456,6 +456,9 @@ end 'visitPanicExpr'
 
 function visitNameExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns Reg
 	let name = nameInfoAt(p, module: l.module, node: e)
+	if name.refit != 0 'refit'
+		return refitLiteral(l, p: p, ms: ms, e: e, literal: name.refit)
+	end 'refit'
 	if name.kind == ast.NameKind.nameLocal 'local'
 		let loc = localEntry(p, module: l.fnModule, id: name.local)
 		if not loc.isParam 'variable'
@@ -501,6 +504,25 @@ function visitNameExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 	end 'function'
 	panic("lower: unresolved name '{ast.nameExprName(p.modules[l.mi].tree, id: e)}'")
 end 'visitNameExpr'
+
+// refitLiteral is the use e of a let bound to a literal of bare numbers, a constant, that needs a collection or a tuple of
+// other integer types: the literal built again as the type of e, a new value (check/refits.maxon). A map is built by the call of
+// the init that the check recorded at e.
+function refitLiteral(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, literal ast.NodeID) returns Reg
+	let ty = exprType(p, module: l.module, node: e)
+	if ast.isTupleType(ms.types, reads: p.types, t: ty) 'tuple'
+		let lit = structLitInfoAt(p, module: l.module, node: literal)
+		var values = ExprRefList.create(0)
+		for node in lit.ordered 'each'
+			values.push(ExprRef.make(l.module, node: node))
+		end 'each'
+		return record(l, p: p, ms: ms, t: ty, tag: noTag, values: values)
+	end 'tuple'
+	if ast.typeKind(ms.types, reads: p.types, t: ty) != ast.TypeKind.builtinArray 'map'
+		return lowerMapLiteralAs(l, p: p, ms: ms, e: literal, info: callInfoAt(p, module: l.module, node: e), ty: ty)
+	end 'map'
+	return lowerCollectionLit(l, p: p, ms: ms, e: literal, ty: ty)
+end 'refitLiteral'
 
 // loadField is the value of a field of a record: a move out of it when the ownership pass found the expression consuming
 // it, which leaves 0 in the field for the drop of the record to skip, and a borrow otherwise. A field whose words are the

@@ -614,6 +614,10 @@ export function coerce(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	if assignable(p, ms: ms, src: src, dst: target) 'ok'
 		return true
 	end 'ok'
+	match consumes refitConstant(c, p: p, ms: ms, node: node, at: at, src: src, target: target, errs: errs) 'constant'
+		some(fits) then return fits
+		none then break
+	end 'constant'
 	if sk == ast.TypeKind.enumTy and dk == ast.TypeKind.intRange 'rawCase'
 		let raw = rawCaseConstant(c, p: p, ms: ms, e: node)
 		if raw != ast.noType 'written'

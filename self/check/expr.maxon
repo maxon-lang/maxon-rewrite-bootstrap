@@ -906,6 +906,18 @@ function checkComparison(mutates c Checker, p ast.Project, mutates ms ast.Module
 		setOperand(c, node: e, operand: l)
 		return methodOperatorCall(c, p: p, ms: ms, e: e, op: op, t: l, errs: errs)
 	end 'method'
+	let left = ast.binaryExprL(ms.tree(), id: e)
+	let right = ast.binaryExprR(ms.tree(), id: e)
+	// Tuples have no comparison, so two constant tuples are refused as they are.
+	let constants = not ast.isTupleType(ms.types, reads: p.types, t: l) and constantLiteral(c, p: p, ms: ms, node: left) != 0 and constantLiteral(c, p: p, ms: ms, node: right) != 0
+	let joined = joinedConstants(c, p: p, ms: ms, off: off, ta: l, tb: r, errs: errs) if constants else ast.noType
+	if joined != ast.noType 'constants'
+		if not fitJoined(c, p: p, ms: ms, off: off, a: left, ta: l, b: right, tb: r, joined: joined, errs: errs) 'unfit'
+			return ast.noType
+		end 'unfit'
+		setOperand(c, node: e, operand: joined)
+		return methodOperatorCall(c, p: p, ms: ms, e: e, op: op, t: joined, errs: errs)
+	end 'constants'
 	checkFail(c.modID, off: off, code: diag.errTypeMismatch, msg: diag.comparisonTypeMismatch(gotName(p, ms: ms, t: l), right: gotName(p, ms: ms, t: r)), errs: errs)
 	return ast.noType
 end 'checkComparison'

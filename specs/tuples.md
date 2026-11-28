@@ -614,14 +614,14 @@ typealias IntMap = Map with (Integer, Integer)
 function sum(m IntMap) returns Integer
 	var total = 0 as Integer
 	for (_, v) in m 'loop'
-		total = total + v
+		total = try total + v otherwise panic("out of range")
 	end 'loop'
 	return total
 end 'sum'
 
 function main() returns ExitCode
 	let m = [1: 10, 2: 20, 3: 30]
-	return sum(m)
+	return try sum(m) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -918,7 +918,7 @@ typealias Pair = (Num, Num)
 typealias PairArray = Array with Pair
 
 function count(xs PairArray) returns Num
-	return xs.count()
+	return try xs.count() as Num otherwise panic("out of range")
 end 'count'
 
 function main() returns ExitCode
@@ -926,7 +926,7 @@ function main() returns ExitCode
 	let q = (3, 40)
 	let xs = [p, q]
 	let r = try xs.get(1) otherwise panic("pushed")
-	return r.0 + r.1 + xs.count()
+	return try r.0 + r.1 + xs.count() otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
