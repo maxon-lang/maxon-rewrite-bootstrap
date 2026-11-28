@@ -106,11 +106,6 @@ export type Ssa
 			ir.slotNames(f, names: names)
 		end 'names'
 		if f.blocks.count() == 0 or not self.classify(f) 'nothing'
-			if f.keepsSpans 'framed'
-				for v in 0 upto names.count() 'slots'
-					ir.keepInFrame(f, binding: names[v], kept: v)
-				end 'slots'
-			end 'framed'
 			return
 		end 'nothing'
 		analysis.dominance(f)
@@ -144,11 +139,7 @@ export type Ssa
 		for k in 0 upto paramReg.count() 'params'
 			ir.holdIn(f, binding: names[paramSlot[k]], r: paramReg[k])
 		end 'params'
-		for v in 0 upto names.count() 'slots'
-			if not promotable[v] 'stays'
-				ir.keepInFrame(f, binding: names[v], kept: newSlot[v])
-			end 'stays'
-		end 'slots'
+		ir.reslot(f, promoted: promotable, kept: newSlot)
 	end 'nameValues'
 
 	// classify finds the slots that are promoted, numbers the others from 0, and says whether any is promoted.

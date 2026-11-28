@@ -12,7 +12,9 @@ import (
 // Shape), and a parameter taken by mutates or sets is found at the address it holds; a field holds a word, two words, a
 // box or the words of a record held in place, to two levels (Shape's edge's from); an element of an array's buffer is a
 // word, two words, the address of a box, the words of a record held in place, or a byte (Color); a payload (Found's hit)
-// is a box; a closure's capture is not described by the debug info, which names no capture.
+// is a box; a closure's capture is not described by the debug info, which names no capture. main lends boxed and d to the
+// recursive lent so that they stay boxes: a box that is only read and dropped becomes a slot for each field, which the debug
+// info does not describe.
 const holdingsSource = `type Point
 	export var x as Count
 	export var y as Count
@@ -147,9 +149,17 @@ function main() returns ExitCode
 	labelled(text)
 	let c = taken(Point.make(40, y: 41))
 	let d = made(21)
+	_ = lent(boxed, point: d, depth: 2)
 	print("{hit} {a} {b} {c} {d.x} {local.x} {moved.x} {shape.tag} {shape.edge.to.y} {boxed.count} {count} {text} {points.count()} {counts.count()} {names.count()} {colors.count()} {boxes.count()}\n")
 	return 0
 end 'main'
+
+function lent(named Named, point Point, depth Count) returns Count
+	if depth == 0 'last'
+		return try named.count + point.y otherwise 0
+	end 'last'
+	return try lent(named, point: point, depth: depth - 1) + 1 otherwise 0
+end 'lent'
 `
 
 // holdingsExpected is what the dump of the holdings program must show on every target: where a record is held in place the

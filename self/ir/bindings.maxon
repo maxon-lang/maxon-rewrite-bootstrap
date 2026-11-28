@@ -1,7 +1,8 @@
 // The debug list of a function, which a build that writes debug info keeps (README, "Debug info"): its inline sites and the
 // names of its source. A site is a call that leaf inlining replaced by a copy of its callee (spans.maxon). A name is a local
 // or parameter the function declares, by name and type, with what holds it as the passes go: the registers a local's values
-// are in, once SSA construction has made registers of its slot, or the slot that stays in the frame. It is one list beside
+// are in, once SSA construction has made registers of its slot, or the slot that stays in the frame, which each construction
+// renumbers with the slots it keeps. It is one list beside
 // the instructions (IrFunction.debug), never in one, so a build without debug info keeps nothing in it, makes no more of it
 // than the one empty list a function has, and no pass reads it; a pass that reads a register as another one (fold, CSE,
 // copy elision) renames what is here with its instructions (renameBound).
@@ -10,19 +11,17 @@
 export let noBinding = 4294967295 as Count
 
 // DebugKind is what an entry of a function's debug list says: an inline site (numbered by its place among the sites), a local
-// or parameter of the source (a binding, numbered by its place in the list), a register that holds one of its values, or a
-// slot of the frame that holds it.
+// or parameter of the source (a binding, numbered by its place in the list), or a register that holds one of its values.
 export enum DebugKind
 	debugSite
 	debugLocal
 	debugValue
-	debugFramed
 end 'DebugKind'
 
 // DebugEntry is an entry of the list: for debugSite, the callee and the span of the call, whose site field is the site the
 // call itself is in; for debugLocal, the name, the type, the place of the parameter it is (or noBinding) and the slot
-// lowering gave it (or noBinding) and whether the caller's place holds it (a parameter taken by mutates or sets, byRef); for debugValue, the binding and the register; for debugFramed, the binding and the slot,
-// numbered as the slots that stay in the frame are.
+// that holds it (or noBinding once its values are registers) and whether the caller's place holds it (a parameter taken by
+// mutates or sets, byRef); for debugValue, the binding and the register.
 export type DebugEntry
 	export var kind as DebugKind
 	export var callee as ast.FuncID
@@ -46,10 +45,6 @@ export type DebugEntry
 	export static function value(binding Count, reg Reg) returns DebugEntry
 		return DebugEntry{kind: DebugKind.debugValue, callee: ast.noFunc, call: noSpan, name: "", ty: ast.noType, binding: binding, param: noBinding, slot: noBinding, reg: reg, byRef: false}
 	end 'value'
-
-	export static function framed(binding Count, slot Count) returns DebugEntry
-		return DebugEntry{kind: DebugKind.debugFramed, callee: ast.noFunc, call: noSpan, name: "", ty: ast.noType, binding: binding, param: noBinding, slot: slot, reg: noReg, byRef: false}
-	end 'framed'
 end 'DebugEntry'
 
 export typealias DebugList = Array with DebugEntry
@@ -89,12 +84,20 @@ export function holdIn(mutates f IrFunction, binding Count, r Reg)
 	end 'named'
 end 'holdIn'
 
-// keepInFrame says that binding stays in the frame, in the slot numbered kept.
-export function keepInFrame(mutates f IrFunction, binding Count, kept Count)
-	if binding != noBinding 'named'
-		f.debug.push(DebugEntry.framed(binding, slot: kept))
-	end 'named'
-end 'keepInFrame'
+// reslot gives each binding that SSA construction found in a slot the number kept gives that slot among those that stay in
+// the frame, or noBinding when promoted says its values became registers.
+export function reslot(mutates f IrFunction, promoted Array with bool, kept Array with Count)
+	for i in 0 upto f.debug.count() 'entries'
+		let slot = f.debug[i].slot
+		if f.debug[i].kind == DebugKind.debugLocal and slot != noBinding and slot < promoted.count() 'slotted'
+			if promoted[slot] 'promoted'
+				f.debug[i].slot = noBinding
+			end 'promoted' else 'stays'
+				f.debug[i].slot = kept[slot]
+			end 'stays'
+		end 'slotted'
+	end 'entries'
+end 'reslot'
 
 // renameBound makes each register that holds a binding's value the register that repl says it is read as.
 export function renameBound(mutates f IrFunction, repl RegList)

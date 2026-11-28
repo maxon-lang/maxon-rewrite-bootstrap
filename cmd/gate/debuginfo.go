@@ -29,8 +29,10 @@ var debugInfoPrograms = []string{
 
 const overflowLine = "overflow.maxon:3:2  (in export::down)"
 
+// localsSource's below is recursive so that named, which lends it the record, is no leaf: a leaf is copied into its callers
+// and has no locals, breakpoint or frame of its own in the debug sidecar.
 const localsSource = `// The program whose locals the debug info step reads: across holds more values over a call than the callee-saved
-// registers, so some are in registers and some in frame slots; named holds a record and a String of two words.
+// registers, so some are in registers and some in frame slots; named holds a record, lent to below, and a String.
 type Pair
 	export var left as Count
 	export var name as String
@@ -61,7 +63,7 @@ end 'across'
 
 function named(text String, count Count) returns String
 	let pair = Pair.make(count, name: text.clone())
-	let greeting = "{pair.name}:{pair.left}"
+	let greeting = "{pair.name}:{pair.left}:{below(pair, depth: 2)}"
 	return greeting
 end 'named'
 
@@ -69,6 +71,13 @@ function main() returns ExitCode
 	print("{across(5)} {named("x", count: 4)}\n")
 	return 0
 end 'main'
+
+function below(pair Pair, depth Count) returns Count
+	if depth == 0 'last'
+		return pair.left
+	end 'last'
+	return try below(pair, depth: depth - 1) + 1 otherwise 0
+end 'below'
 `
 
 // localsExpected is what the dump of the locals program must show: a local of across in a register and one in a frame slot,

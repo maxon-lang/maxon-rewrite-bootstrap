@@ -1531,7 +1531,8 @@ where each local is, `debug --symbolize` and `--dump-info`, which read it, and t
   in the one debug list that holds its inline sites too (`IrFunction.debug`, `self/ir/bindings.maxon`), so a build without
   it makes nothing more per function: each one's name and type as the instance has it, and what holds it as the
   passes go. Lowering names the slot of each local and the place of each parameter; SSA construction names each register a
-  store to a promoted slot gives it and each block parameter it places for one, and a slot that stays in the frame; the
+  store to a promoted slot gives it and each block parameter it places for one, and renumbers the slot of each that stays in the
+  frame (each run of it, as later passes make slots and run it again); the
   fold, CSE and copy elision rename those registers with the instructions that read them. A register of a value that a
   pass removes names nothing. Selection makes the registers the virtual registers (a String's two, a parameter's the copy
   its prologue takes or its place on the stack), and the dead code removal follows the copies it propagates.
@@ -1637,7 +1638,9 @@ where each local is, `debug --symbolize` and `--dump-info`, which read it, and t
   parameter taken by value, `mutates`, `sets` and `consumes` and a result hold. The values are asserted, so a change of how a
   holder keeps a value that the debug info does not follow fails the step. The debugger drives x64 Windows alone; the sidecar
   of the other three targets is held by the dump alone. The sidecar is the only debug info any target writes (no PDB or
-  CodeView, no DWARF); a closure's capture, and the locals and parameters of an inlined callee, are not described.
+  CodeView, no DWARF); a closure's capture, and the locals and parameters of an inlined callee, are not described. Not yet:
+  the locals of a function copied into its caller, at the copy (a function every call of which was copied has no locals of
+  its own in the sidecar), and a record whose box became a slot per field, which is optimized out.
 ## The IR
 
 The checker works on the AST, which mirrors what the author wrote. Everything after it works on the IR in `self/ir`, which is

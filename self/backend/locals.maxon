@@ -85,9 +85,8 @@ function namedValues(sel Selector, f ir.IrFunction) returns MNamedList
 	for i in 0 upto f.debug.count() 'entries'
 		match f.debug[i].kind 'kind'
 			debugSite then break
-			debugLocal then nameParam(named, sel: sel, f: f, binding: i, place: f.debug[i].param)
+			debugLocal then nameLocal(named, sel: sel, f: f, binding: i)
 			debugValue then nameRegister(named, sel: sel, f: f, binding: f.debug[i].binding, r: f.debug[i].reg)
-			debugFramed then nameSlot(named, sel: sel, f: f, binding: f.debug[i].binding, slot: f.debug[i].slot)
 		end 'kind'
 	end 'entries'
 	return named
@@ -109,6 +108,15 @@ function nameSlot(mutates named MNamedList, sel Selector, f ir.IrFunction, bindi
 		named.push(MNamed.inFrame(binding, disp: secondWordDisp(disp) as FullRangeInt, word: secondWord))
 	end 'string'
 end 'nameSlot'
+
+// nameLocal names the words of the binding where the function holds them for its whole body: the parameter it is and the
+// slot of the frame it stays in.
+function nameLocal(mutates named MNamedList, sel Selector, f ir.IrFunction, binding Count)
+	nameParam(named, sel: sel, f: f, binding: binding, place: f.debug[binding].param)
+	if f.debug[binding].slot != ir.noBinding 'framed'
+		nameSlot(named, sel: sel, f: f, binding: binding, slot: f.debug[binding].slot)
+	end 'framed'
+end 'nameLocal'
 
 // nameParam names the words of the parameter at place, when the binding is one: the register the prologue copied each into,
 // or where it is on the stack.
