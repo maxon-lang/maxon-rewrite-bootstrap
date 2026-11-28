@@ -71,7 +71,7 @@ export extension Array
 				end 'keepLeft'
 				i = i + 1
 			end 'splitGe'
-			var out = try (lo + lessCount) as ElementIndex otherwise panic("out of range")
+			var out = try lo + lessCount otherwise panic("out of range")
 			var s = 0 as ElementIndex
 			while s < geCount 'writeGe'
 				try self.managed.set(out, value: try scratch.get(s) otherwise panic("stablePartition: scratch.get OOB (ge)")) otherwise panic("stablePartition: set OOB at out (ge)")
@@ -102,7 +102,7 @@ export extension Array
 			end 'splitLess'
 			// Shift the in-place `>=` block [lo, lo+geCount) right by lessCount,
 			// copying from the high end down so we never overwrite an unread slot.
-			var src = try (lo + geCount) as ElementIndex otherwise panic("out of range")
+			var src = try lo + geCount otherwise panic("out of range")
 			while src > lo 'shiftGe'
 				try self.managed.set(src - 1 + lessCount, value: try self.managed.get(src - 1) otherwise panic("stablePartition: get OOB during shift")) otherwise panic("stablePartition: set OOB during shift")
 				src = src - 1

@@ -99,8 +99,8 @@ export extension Array
 		// After this `lo` holds the pivot value for the rest of the pass.
 		self.swap(lo, j: pivotIndex)
 		var leftAllStrictlyLess = true
-		var i = try (lo + 1) as ElementIndex otherwise panic("out of range")
-		var j = try (hi - 1) as ElementIndex otherwise panic("out of range")
+		var i = try lo + 1 otherwise panic("out of range")
+		var j = try hi - 1 otherwise panic("out of range")
 		while i <= j 'sweep'
 			// Read on every trip rather than held across the swap below, which writes `managed`.
 			let pv = try self.managed.get(lo) otherwise panic("partition: get OOB at pivot")
@@ -149,7 +149,7 @@ export extension Array
 	function siftDown(mutates self, lo ElementIndex, start ElementIndex, count ElementIndex, cmp SortComparator) where T implements Copyable
 		var root = start
 		while true 'sift'
-			var child = try (2 * root + 1) as ElementIndex otherwise panic("out of range")
+			var child = try 2 * root + 1 otherwise panic("out of range")
 			if child >= count 'leaf'
 				return
 			end 'leaf'
@@ -180,14 +180,14 @@ export extension Array
 			return
 		end 'trivial'
 		// Build the max-heap: sift-down from the last non-leaf node.
-		var start = (n / 2) as ElementIndex
+		var start = n / 2
 		while start > 0 'buildHeap'
 			start = start - 1
 			self.siftDown(lo, start: start, count: n, cmp: cmp)
 		end 'buildHeap'
 		// Extract elements one by one: swap root to end, shrink, sift the
 		// new root down.
-		var heapEnd = n as ElementIndex
+		var heapEnd = n
 		while heapEnd > 1 'extract'
 			heapEnd = heapEnd - 1
 			self.swap(lo, j: try lo + heapEnd otherwise panic("out of range"))

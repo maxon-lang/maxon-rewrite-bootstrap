@@ -21,7 +21,7 @@ export extension Array
 		if hi <= (try lo + 1 otherwise panic("out of range")) 'trivial'
 			return
 		end 'trivial'
-		var i = try (lo + 1) as ElementIndex otherwise panic("out of range")
+		var i = try lo + 1 otherwise panic("out of range")
 		while i < hi 'outer'
 			var j = i
 			while j > lo 'inner'

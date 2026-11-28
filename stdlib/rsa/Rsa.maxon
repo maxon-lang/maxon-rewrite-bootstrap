@@ -291,7 +291,7 @@ end 'rsaMultiply'
 
 export function rsaBitLength(bytes ByteArray) returns Count
 	let first = try bytes.get(0) otherwise panic("an INTEGER has at least one octet")
-	var bits = try ((bytes.count() - 1) * rsaBitsPerByte) as Count otherwise panic("out of range")
+	var bits = try (bytes.count() - 1) * rsaBitsPerByte otherwise panic("out of range")
 	var top = first
 	while top != 0 'eachBit'
 		bits = try bits + 1 otherwise panic("out of range")
