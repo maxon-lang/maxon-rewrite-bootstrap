@@ -1,14 +1,15 @@
 package main
 
 // The requests/s lanes (bench/README.md, "http"): `gobench serve <port>` is the Go baseline server, net/http answering every
-// request with 200, text/plain and "Hello, world!", and `gobench load ...` is the load generator that drives any of the
-// servers over the loopback.
+// request with 200, text/plain and "Hello, world!" once it has read the request's body, and `gobench load ...` is the load
+// generator that drives any of the servers over the loopback.
 
 import (
 	"bufio"
 	"bytes"
 	"flag"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"os"
@@ -23,7 +24,28 @@ import (
 
 const greeting = "Hello, world!"
 
-// serve is the Go server of the requests/s lanes: net/http's, with a handler that writes the greeting.
+// The chunked lane's body: chunkCount chunks of chunkBytes bytes each, 1 KiB in all.
+const (
+	chunkCount = 4
+	chunkBytes = 256
+)
+
+// chunkedRequest is a POST of the chunked lane's body in its chunks, each its hex size, CRLF, its bytes and CRLF, then the
+// last chunk and the empty trailers (RFC 9112 §7.1).
+func chunkedRequest() []byte {
+	var b bytes.Buffer
+	b.WriteString("POST / HTTP/1.1\r\nHost: 127.0.0.1\r\nTransfer-Encoding: chunked\r\n\r\n")
+	for i := range chunkCount {
+		fmt.Fprintf(&b, "%x\r\n", chunkBytes)
+		b.Write(bytes.Repeat([]byte{byte('a' + i)}, chunkBytes))
+		b.WriteString("\r\n")
+	}
+	b.WriteString("0\r\n\r\n")
+	return b.Bytes()
+}
+
+// serve is the Go server of the requests/s lanes: net/http's, with a handler that reads the request's body whole, as the
+// minimaxon server does before it calls its handler, and writes the greeting.
 func serve(args []string) {
 	port := "0"
 	if len(args) > 0 {
@@ -36,6 +58,10 @@ func serve(args []string) {
 	fmt.Printf("listening %d\n", ln.Addr().(*net.TCPAddr).Port)
 	body := []byte(greeting)
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if _, err := io.Copy(io.Discard, r.Body); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		w.Write(body)
 	})
@@ -50,7 +76,8 @@ func serve(args []string) {
 // where p50 and p99 are each answer's latency from its request's write to its answer's last byte. With -pid it adds the
 // server's CPU over the window: its share of one processor, and its user and system µs an answer (ps's, to 10 ms). With -close each request
 // opens its own connection and asks `Connection: close` (for a server that closes after every answer), and its latency
-// counts the connect.
+// counts the connect. With -chunked each request is a POST of a 1 KiB body in four chunks of 256 bytes
+// (Transfer-Encoding: chunked) on a kept connection.
 func load(args []string) {
 	flags := flag.NewFlagSet("load", flag.ExitOnError)
 	addr := flags.String("addr", "127.0.0.1:8080", "the server's address")
@@ -58,6 +85,7 @@ func load(args []string) {
 	duration := flags.Duration("d", 5*time.Second, "how long to count")
 	warmup := flags.Duration("warmup", time.Second, "how long to run before counting")
 	closing := flags.Bool("close", false, "one request a connection, with Connection: close")
+	chunked := flags.Bool("chunked", false, "POST a 1 KiB body in four chunks on each request")
 	label := flags.String("label", "server", "the lane's name in the result line")
 	pid := flags.Int("pid", 0, "the server's process, whose CPU over the window is reported")
 	flags.Parse(args)
@@ -65,6 +93,9 @@ func load(args []string) {
 	request := []byte("GET / HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
 	if *closing {
 		request = []byte("GET / HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n")
+	}
+	if *chunked {
+		request = chunkedRequest()
 	}
 	var from, until atomic.Int64 // the window counted, in ns since start
 	from.Store(1 << 62)

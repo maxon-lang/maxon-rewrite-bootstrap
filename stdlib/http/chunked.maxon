@@ -119,8 +119,12 @@ function decodeChunks(mutates bytes ByteArray, mutates body ChunkedBody, maxBody
 end 'decodeChunks'
 
 // sizeTaken goes on past a size line, whose chunk's data starts at dataStart, to that data, or to the trailers after the last
-// chunk, whose size is 0; it gives the size.
+// chunk, whose size is 0; it gives the size. The body starts where its first chunk's data does, so that chunk is never moved.
 function sizeTaken(mutates body ChunkedBody, size Count, dataStart Count) returns Count
+	if body.decodedEnd == body.decodedStart 'first'
+		body.decodedStart = dataStart
+		body.decodedEnd = dataStart
+	end 'first'
 	body.next = dataStart
 	body.left = size
 	body.part = ChunkPart.trailers if size == 0 else ChunkPart.data

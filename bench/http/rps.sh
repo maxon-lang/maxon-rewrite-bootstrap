@@ -6,13 +6,14 @@
 #   bench/http/rps.sh
 #   ROUNDS=3 WORKERS=4 CONNS="1 8 64 256" DURATION=5s bench/http/rps.sh
 #
-# Each round starts each server and runs the load at each count of kept connections (CONNS), then the one-request-a-
-# connection lanes (CLOSE_CONNS, -close), which maxon's server, closing after every answer, runs alone of the kept ones.
+# Each round starts each server and runs the load at each count of kept connections (CONNS), then the chunked-POST lanes on
+# kept connections (CHUNKED_CONNS, -chunked: a 1 KiB body in four chunks), then the one-request-a-connection lanes
+# (CLOSE_CONNS, -close), which maxon's server, closing after every answer, runs alone of the kept ones.
 # Every server is given WORKERS processors (MAXON_MAX_PROCS, GOMAXPROCS), and the load generator CLIENT_PROCS. The
 # rounds are interleaved, and the last lines are each lane's medians.
 set -e
 cd "$(dirname "$0")/../.."
-: "${ROUNDS:=3}" "${WORKERS:=4}" "${CLIENT_PROCS:=4}" "${CONNS:=1 8 64 256}" "${CLOSE_CONNS:=1 8 64}"
+: "${ROUNDS:=3}" "${WORKERS:=4}" "${CLIENT_PROCS:=4}" "${CONNS:=1 8 64 256}" "${CHUNKED_CONNS:=1 8 64 256}" "${CLOSE_CONNS:=1 8 64}"
 : "${DURATION:=5s}" "${WARMUP:=1s}" "${COMPILER:=bin/minimaxon}" "${MAXON:=$HOME/Dev/maxon/maxon-bin/.maxon/maxon}"
 "$COMPILER" build bench/http/hello.maxon -o bin/http-hello < /dev/null
 go build -o bin/http-gobench ./bench/http/gobench
@@ -48,6 +49,9 @@ for round in $(seq "$ROUNDS"); do
 		if [ "$server" != maxon ]; then
 			for c in $CONNS; do
 				GOMAXPROCS=$CLIENT_PROCS bin/http-gobench load -addr "127.0.0.1:$port" -c "$c" -d "$DURATION" -warmup "$WARMUP" -pid "$pid" -label "$server" < /dev/null | tee -a "$work/results"
+			done
+			for c in $CHUNKED_CONNS; do
+				GOMAXPROCS=$CLIENT_PROCS bin/http-gobench load -chunked -addr "127.0.0.1:$port" -c "$c" -d "$DURATION" -warmup "$WARMUP" -pid "$pid" -label "$server-chunked" < /dev/null | tee -a "$work/results"
 			done
 		fi
 		for c in $CLOSE_CONNS; do

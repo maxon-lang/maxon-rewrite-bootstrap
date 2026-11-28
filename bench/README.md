@@ -218,12 +218,16 @@ request a `GET /` and every answer a 200 of `text/plain; charset=utf-8` with the
   that end in the window, and prints the answers a second and the p50 and p99 of each answer's latency, from its request's
   write to its answer's last byte. With `-pid` it adds the server's CPU over the window (ps's user and system time: its share
   of one processor, and µs an answer). With `-close` each request opens a connection of its own and asks `Connection: close`,
-  and its latency counts the connect; the client closes with a reset, so the lane leaves no port in TIME_WAIT.
+  and its latency counts the connect; the client closes with a reset, so the lane leaves no port in TIME_WAIT. With
+  `-chunked` each request is a `POST /` of a 1 KiB body in four chunks of 256 bytes (`Transfer-Encoding: chunked`) on a kept
+  connection; Go's handler reads the body whole (`io.Copy` to `io.Discard`, which a GET's empty body costs nothing), as
+  minimaxon's server reads it before it calls its handler.
 - maxon's server answers one request a connection and closes it (its `HttpServer.maxon`: "One connection carries one
   request", every answer carries `Connection: close`), so it has no kept-connection lane; the `-close` lanes compare all
   three on a connection a request, where the kernel's connect and close dominate.
 - `bench/http/rps.sh` builds the servers and the load generator, and runs `ROUNDS` (3) interleaved rounds, each starting each
-  server and loading it at 1, 8, 64 and 256 kept connections (`CONNS`) and then at 1, 8 and 64 with `-close` (`CLOSE_CONNS`);
+  server and loading it at 1, 8, 64 and 256 kept connections (`CONNS`), then with `-chunked` at the same counts
+  (`CHUNKED_CONNS`), and then at 1, 8 and 64 with `-close` (`CLOSE_CONNS`);
   it ends with each lane's medians. Every server is given `WORKERS` (4) processors, `MAXON_MAX_PROCS=4` for minimaxon and
   maxon and `GOMAXPROCS=4` for Go, and the load generator `CLIENT_PROCS` (4, `GOMAXPROCS`), so the two halves share the M3's
   eight cores (4 performance, 4 efficiency) half and half.
@@ -308,6 +312,24 @@ From 8 connections it is 0.02-0.06 µs an answer, within the spread of the runs,
 connection it is 0.15 µs: three rounds each of variants of `osHttpDate` put 0.05-0.08 of it on the field itself (the 37 bytes
 more in the head, returned as a literal, 1.55 µs), about 0.04 on the copy into a String of its own (no clock read, 1.57-1.66)
 and about 0.04 on the clock read (as committed, 1.61-1.64); the processors' formatting, once a second each, does not show.
+
+The chunked-POST lane (`-chunked`: a 1 KiB body in four chunks of 256 bytes, on kept connections), from a full `rps.sh` run
+at the Date commit and the lane's, the median of three interleaved rounds of 5 s; requests a second, latency in µs, and the
+server's CPU in µs an answer (user + system), with the GET lanes of the same run:
+
+| kept connections | minimaxon chunked req/s | p50 | p99 | CPU µs | Go chunked req/s | p50 | p99 | CPU µs | minimaxon GET | Go GET |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 60777 | 16.5 | 21.0 | 2.91 + 4.61 | 46683 | 20.9 | 35.0 | 7.88 + 13.81 | 69802 / 1.63 | 48474 / 7.14 |
+| 8 | 204458 | 38.7 | 75.5 | 2.08 + 2.82 | 154846 | 49.4 | 108.1 | 7.00 + 10.13 | 237728 / 1.06 | 157665 / 6.29 |
+| 64 | 218753 | 284.0 | 592.4 | 2.57 + 6.45 | 210692 | 266.6 | 902.8 | 6.25 + 10.86 | 242148 / 1.26 | 212501 / 5.59 |
+| 256 | 218677 | 1153.9 | 2034.9 | 3.25 + 10.26 | 213667 | 1132.8 | 2877.1 | 6.19 + 10.89 | 220454 / 1.77 | 214077 / 5.60 |
+
+(The GET columns are requests a second / user µs.) No lane had an error. A chunked body costs minimaxon 1.0-1.5 µs of user
+time more than a GET, the decoding (`stdlib/http/chunked.maxon`): its size lines read byte by byte and three of the four
+chunks moved down over the framing before them, a byte at a time, the first left where it lies; Go's costs it 0.6-1.0 µs
+more. At one connection minimaxon answers 1.30 times Go's a second and at eight 1.32 times; from 64 the machine's plateau
+holds both. Leaving the first chunk in place took 0.04-0.27 µs off (2.88-2.89 against 2.93-2.97 at one connection, 2.53-2.56
+against 2.73-2.83 at 64, in two rounds each before the lane's commit).
 
 ## slice: copying a span of an array
 
