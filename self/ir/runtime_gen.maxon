@@ -234,7 +234,7 @@ export enum Rt
 	rtOsClockMillis
 	rtOsTickMillis
 	rtOsThreadCpuTicks
-	rtOsHttpDate
+	rtOsHttpDateInto
 	rtOsUnixNanos
 	rtOsUnixSeconds
 	rtOsMachineCpuCount
@@ -1023,9 +1023,9 @@ export function rtSymbol(r Rt) returns String
 	if r == Rt.rtOsThreadCpuTicks 'rtOsThreadCpuTicks'
 		return "runtime::osThreadCpuTicks"
 	end 'rtOsThreadCpuTicks'
-	if r == Rt.rtOsHttpDate 'rtOsHttpDate'
-		return "runtime::osHttpDate"
-	end 'rtOsHttpDate'
+	if r == Rt.rtOsHttpDateInto 'rtOsHttpDateInto'
+		return "runtime::osHttpDateInto"
+	end 'rtOsHttpDateInto'
 	if r == Rt.rtOsUnixNanos 'rtOsUnixNanos'
 		return "runtime::osUnixNanos"
 	end 'rtOsUnixNanos'
@@ -1997,9 +1997,9 @@ export function rtText(r Rt) returns String
 	if r == Rt.rtOsThreadCpuTicks 'rtOsThreadCpuTicks'
 		return "rt.os.threadCpuTicks"
 	end 'rtOsThreadCpuTicks'
-	if r == Rt.rtOsHttpDate 'rtOsHttpDate'
-		return "rt.os.httpDate"
-	end 'rtOsHttpDate'
+	if r == Rt.rtOsHttpDateInto 'rtOsHttpDateInto'
+		return "rt.os.httpDateInto"
+	end 'rtOsHttpDateInto'
 	if r == Rt.rtOsUnixNanos 'rtOsUnixNanos'
 		return "rt.os.unixNanos"
 	end 'rtOsUnixNanos'
@@ -2510,7 +2510,7 @@ export function rtTexts() returns ast.StringList
 	texts.push("rt.os.clockMillis")
 	texts.push("rt.os.tickMillis")
 	texts.push("rt.os.threadCpuTicks")
-	texts.push("rt.os.httpDate")
+	texts.push("rt.os.httpDateInto")
 	texts.push("rt.os.unixNanos")
 	texts.push("rt.os.unixSeconds")
 	texts.push("rt.os.machineCpuCount")
@@ -3300,9 +3300,9 @@ export function rtCode(r Rt) returns Count
 	if r == Rt.rtOsThreadCpuTicks 'rtOsThreadCpuTicks'
 		return 231
 	end 'rtOsThreadCpuTicks'
-	if r == Rt.rtOsHttpDate 'rtOsHttpDate'
+	if r == Rt.rtOsHttpDateInto 'rtOsHttpDateInto'
 		return 232
-	end 'rtOsHttpDate'
+	end 'rtOsHttpDateInto'
 	if r == Rt.rtOsUnixNanos 'rtOsUnixNanos'
 		return 233
 	end 'rtOsUnixNanos'
@@ -3813,7 +3813,7 @@ export function rtOf(code Count) returns Rt
 		229 gives Rt.rtOsClockMillis
 		230 gives Rt.rtOsTickMillis
 		231 gives Rt.rtOsThreadCpuTicks
-		232 gives Rt.rtOsHttpDate
+		232 gives Rt.rtOsHttpDateInto
 		233 gives Rt.rtOsUnixNanos
 		234 gives Rt.rtOsUnixSeconds
 		235 gives Rt.rtOsMachineCpuCount
@@ -4615,9 +4615,9 @@ export function rtUnit(r Rt) returns RtUnit
 	if r == Rt.rtOsThreadCpuTicks 'rtOsThreadCpuTicks'
 		return RtUnit.rtUnitOs
 	end 'rtOsThreadCpuTicks'
-	if r == Rt.rtOsHttpDate 'rtOsHttpDate'
+	if r == Rt.rtOsHttpDateInto 'rtOsHttpDateInto'
 		return RtUnit.rtUnitOs
-	end 'rtOsHttpDate'
+	end 'rtOsHttpDateInto'
 	if r == Rt.rtOsUnixNanos 'rtOsUnixNanos'
 		return RtUnit.rtUnitOs
 	end 'rtOsUnixNanos'
@@ -5676,8 +5676,10 @@ export function rtFunctions(b ast.Builtins) returns RtFunctionList
 	fns.push(RtFunction.make(Rt.rtOsTickMillis, name: "osTickMillis", params: params207, result: b.countTy))
 	let params208 = RtParamList.create(0)
 	fns.push(RtFunction.make(Rt.rtOsThreadCpuTicks, name: "osThreadCpuTicks", params: params208, result: b.countTy))
-	let params209 = RtParamList.create(0)
-	fns.push(RtFunction.make(Rt.rtOsHttpDate, name: "osHttpDate", params: params209, result: b.stringTy))
+	var params209 = RtParamList.create(0)
+	params209.push(RtParam.make(ast.Convention.convLet, name: "buffer", ty: b.countTy))
+	params209.push(RtParam.make(ast.Convention.convLet, name: "at", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtOsHttpDateInto, name: "osHttpDateInto", params: params209, result: b.voidTy))
 	let params210 = RtParamList.create(0)
 	fns.push(RtFunction.make(Rt.rtOsUnixNanos, name: "osUnixNanos", params: params210, result: b.countTy))
 	let params211 = RtParamList.create(0)
@@ -6108,7 +6110,6 @@ export function rtGivesString(r Rt) returns bool
 		rtOsEnvironmentVariable or
 		rtOsExecutablePath or
 		rtOsCurrentPath or
-		rtOsHttpDate or
 		rtOsPathFrom or
 		rtOsReadText gives true
 		rtNone or
@@ -6317,6 +6318,7 @@ export function rtGivesString(r Rt) returns bool
 		rtOsClockMillis or
 		rtOsTickMillis or
 		rtOsThreadCpuTicks or
+		rtOsHttpDateInto or
 		rtOsUnixNanos or
 		rtOsUnixSeconds or
 		rtOsMachineCpuCount or

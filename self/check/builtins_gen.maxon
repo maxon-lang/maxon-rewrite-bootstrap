@@ -226,7 +226,7 @@ function checkIntrinsicArgs(mutates c Checker, p ast.Project, mutates ms ast.Mod
 	if op == ast.Intrinsic.intrClockTickMillis or op == ast.Intrinsic.intrClockThreadCpuTicks or op == ast.Intrinsic.intrClockUnixSeconds or op == ast.Intrinsic.intrClockUnixNanos 'signature48'
 		return
 	end 'signature48'
-	if op == ast.Intrinsic.intrClockHttpDate or op == ast.Intrinsic.intrReadStdin or op == ast.Intrinsic.intrOsEnvironmentEntry or op == ast.Intrinsic.intrSubprocessSpawn 'signature49'
+	if op == ast.Intrinsic.intrClockHttpDateInto or op == ast.Intrinsic.intrReadStdin or op == ast.Intrinsic.intrOsEnvironmentEntry or op == ast.Intrinsic.intrSubprocessSpawn 'signature49'
 		return
 	end 'signature49'
 	if op == ast.Intrinsic.intrSubprocessGetPid or op == ast.Intrinsic.intrSubprocessWaitCollect or op == ast.Intrinsic.intrSubprocessResultStatusKind or op == ast.Intrinsic.intrSubprocessResultStatusCode 'signature50'

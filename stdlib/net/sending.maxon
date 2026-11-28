@@ -39,7 +39,12 @@ public extension TcpClient
 	/// Send all of `head` and then all of `body`, in one vectored send where the socket takes them, parking while it takes
 	/// none, as `send` does; `timedOut` once the write deadline passes, `connectionClosed` where the peer is gone.
 	public function sendPair(mutates self, head String, body String) returns BytePos throws NetworkError
-		let first = head.addressableBytes()
+		return try self.sendPairFrom(head.addressableBytes(), body: body)
+	end 'sendPair'
+
+	// sendPairFrom is sendPair of a head already in a buffer of its own, which the HTTP server writes its Date field into
+	// before the send (stdlib/http, exchange.maxon).
+	export function sendPairFrom(mutates self, first __ManagedMemory with Byte, body String) returns BytePos throws NetworkError
 		let second = body.addressableBytes()
 		let firstLength = first.length() as BytePos
 		var sentOfFirst = 0 as BytePos
@@ -67,7 +72,7 @@ public extension TcpClient
 			sentOfSecond = try sentOfSecond + sent otherwise panic("sendPair: more of the body sent than it holds")
 		end 'rest'
 		return try firstLength + secondLength otherwise panic("sendPair: a response longer than a position")
-	end 'sendPair'
+	end 'sendPairFrom'
 
 	/// Send the rest of an open file, what its reader holds unread and then the file from where it is, and close it, whether or
 	/// not the send succeeds, since an open file is ended by its one owner: by the system's sendfile, a slice at a time, each

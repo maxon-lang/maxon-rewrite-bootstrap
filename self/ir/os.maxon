@@ -218,10 +218,12 @@ function lowerClockUnixSeconds(mutates l Lowerer, p ast.Project, ms ast.ModuleSt
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsUnixSeconds, kind: IrKind.kindScalar, args: RegList.create(0))
 end 'lowerClockUnixSeconds'
 
-// lowerClockHttpDate is the runtime's Date field of a server's answer, which __Builtins.httpDate gives.
-function lowerClockHttpDate(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsHttpDate, kind: IrKind.kindString, args: RegList.create(0))
-end 'lowerClockHttpDate'
+// lowerClockHttpDateInto writes the runtime's Date field of a server's answer into a buffer at an index, which
+// __Builtins.httpDateInto asks for.
+function lowerClockHttpDateInto(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	entryVoid(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsHttpDateInto, args: args)
+	return konst(l, value: 0 as Word)
+end 'lowerClockHttpDateInto'
 
 function lowerClockUnixNanos(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsUnixNanos, kind: IrKind.kindScalar, args: RegList.create(0))

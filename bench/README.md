@@ -329,6 +329,13 @@ answer, each lane's median (requests a second about 195 000, 247 000, 263 000 an
 The change is inside the spread of the runs (ps's ticks are 10 ms): a small box's alloc and free is tens of nanoseconds,
 and the system call it surrounds, with the system time of 1.4-1.8 µs an answer, is what the vDSO would take away.
 
+The Date field is then written into the buffer the head is sent from (`__Builtins.httpDateInto`, over a placeholder in the
+head), where it was a String of its own joined into the head: a process-wide count of allocations over 1000 and 2000 kept
+answers of `hello.maxon`'s handler, the client's included, gives 45 an answer before and 44 after, in three runs each. At one
+kept connection, six interleaved rounds of 5 s on macOS, user µs an answer is 1.44-1.63 (median 1.58) before and 1.50-1.64
+(1.60) after; five in the Linux container put both at 1.19-1.30 in the rounds the kernel placed well (the lane there is
+bimodal by where the two threads land). The String's 29 bytes were about 0.04 µs (above), inside the spread.
+
 The chunked-POST lane (`-chunked`: a 1 KiB body in four chunks of 256 bytes, on kept connections), from a full `rps.sh` run
 at the Date commit and the lane's, the median of three interleaved rounds of 5 s; requests a second, latency in µs, and the
 server's CPU in µs an answer (user + system), with the GET lanes of the same run:

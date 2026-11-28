@@ -779,10 +779,10 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		entryOsThreadCpuTicks(vm, f: f, x: x)
 		return
 	end 'rtOsThreadCpuTicks'
-	if symbol == ir.Rt.rtOsHttpDate 'rtOsHttpDate'
-		try entryOsHttpDate(vm, f: f, x: x)
+	if symbol == ir.Rt.rtOsHttpDateInto 'rtOsHttpDateInto'
+		try entryOsHttpDateInto(vm, f: f, x: x)
 		return
-	end 'rtOsHttpDate'
+	end 'rtOsHttpDateInto'
 	if symbol == ir.Rt.rtOsUnixNanos 'rtOsUnixNanos'
 		entryOsUnixNanos(vm, f: f, x: x)
 		return

@@ -292,7 +292,7 @@ export service Conn implements services.Ends
 			return
 		end 'tooLarge'
 		if (length > 0 or chunked) and head.expectsContinue and self.arrived.count() == through 'toldToSend'
-			if not self.sendHead(Informational.toContinue.line(), body: "") 'gone'
+			if not self.sendHead(Informational.toContinue.line(), body: "", dateAt: NoDateField) 'gone'
 				self.close()
 				return
 			end 'gone'
@@ -433,15 +433,15 @@ export service Conn implements services.Ends
 	end 'linger'
 
 	function answerStatus(mutates self, code StatusCode) returns bool
-		return self.sendHead(answerHead(code, contentType: PlainText, length: 0, carries: true, field: ClosingField), body: "")
+		return self.sendHead(answerHead(code, contentType: PlainText, length: 0, carries: true, field: ClosingField), body: "", dateAt: dateAt(code))
 	end 'answerStatus'
 
 	// sendHead sends `head` and then `body` in one vectored send, so the body is never copied behind the head, under the write
 	// deadline, which is per send. It says whether the send was whole: one that fails ends the connection, which the caller
 	// closes.
-	function sendHead(mutates self, head String, body String) returns bool
+	function sendHead(mutates self, head String, body String, dateAt Count) returns bool
 		var wire = self.takeWire()
-		wire.send(head, body: body, keeps: true, writeDeadlineMs: self.config.writeDeadlineMs)
+		wire.send(head, body: body, keeps: true, writeDeadlineMs: self.config.writeDeadlineMs, dateAt: dateAt)
 		let sent = wire.outcome != Outcome.broken
 		self.putWire(wire)
 		return sent

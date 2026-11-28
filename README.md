@@ -6837,10 +6837,11 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   token name and an optional token or quoted value, ignored, with whitespace only around its semicolon and `=`, a size line at
   most 4096 bytes, every line ended by CRLF, a chunk's data followed by CRLF, and each is a 400 otherwise; the trailer fields
   are read as a head's are and dropped, under the head's caps (431). Every answer carries a Date field after its status line (RFC 9110
-  §6.6.1), the second it was made in as an IMF-fixdate: `__Builtins.httpDate()`, the runtime's `osHttpDate`
-  (`runtime/httpdate.maxon`), copies it out of the running processor's own Date field, which that processor formats again only
-  on its first answer of a new second, from the clock read the answer makes (on Linux a raw `clock_gettime` into the thread's
-  own timespec, which allocates nothing); no timer refreshes it and no connection holds one for it. A connection that closes after an answer lingers first (RFC 9112 §9.6): it shuts its sending and reads and
+  §6.6.1), the second it was sent in as an IMF-fixdate. The head holds a placeholder of its 29 bytes, and the send writes the field
+  over it in the buffer the head is sent from (`__Builtins.httpDateInto(buffer, at)`, the runtime's `osHttpDateInto`,
+  `runtime/httpdate.maxon`), copied out of the running processor's own Date field, which that processor formats again only on
+  its first answer of a new second, from the clock read the answer makes (on Linux a raw `clock_gettime` into the thread's own
+  timespec): no String and no allocation for it, no timer refreshes it and no connection holds one for it. A connection that closes after an answer lingers first (RFC 9112 §9.6): it shuts its sending and reads and
   drops what its client still sends, for at most `lingerMs` and `lingerBytes`, so the close does not reset the answer before
   the client reads it. There is no drain of an unread body after an answer kept alive, and so no setting for one: every body
   is read whole before the handler is called and a refusal from the head closes, so no answer leaves a body unread; the drain

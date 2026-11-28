@@ -1258,7 +1258,7 @@ var tableFunctions = []function{
 	{Owner: "Builtins", Name: "currentUnixTimeNanos", Static: true, Result: "UnixNanos", Intrinsic: "ClockUnixNanos", Instead: "WallClock.nowUnixNanos()"},
 	// The Date field of a server's answer (RFC 9110 §6.6.1): the wall clock's second as an IMF-fixdate, which each processor
 	// formats once a second and keeps, so an answer copies it.
-	{Owner: "Builtins", Name: "httpDate", Static: true, Result: "String", Intrinsic: "ClockHttpDate", Instead: "the Date field HttpServer states"},
+	{Owner: "Builtins", Name: "httpDateInto", Static: true, Params: []string{"mutates _ ManagedMemory with Byte", "_ Count"}, Intrinsic: "ClockHttpDateInto", Instead: "the Date field HttpServer states"},
 	// readStdin is maxon's: up to the count of bytes of standard input, of any integer type that is not negative, in a fresh buffer, empty only at the end.
 	// stdoutWantsAnsiColor is whether standard output is a character device, NO_COLOR is unset and TERM is not dumb, as maxon's
 	// runtime asks. runWithInput is Subprocess.runWithDeadline with the child's standard input a pipe that holds the input and
@@ -1738,7 +1738,7 @@ var entries = []entry{
 	{"OsClockMillis", "rt.os.clockMillis", "Os", roleCall, "() -> Count: the monotonic clock in whole milliseconds, which is OsClockNanos divided by a million"},
 	{"OsTickMillis", "rt.os.tickMillis", "Os", roleCall, "() -> Count: the milliseconds since the machine booted, from GetTickCount64 and the POSIX boot clock"},
 	{"OsThreadCpuTicks", "rt.os.threadCpuTicks", "Os", roleCall, "() -> Count: the CPU time the calling green thread has used, on whichever threads it ran, in the cycles QueryThreadCycleTime counts on Windows and in nanoseconds under POSIX"},
-	{"OsHttpDate", "rt.os.httpDate", "Os", roleCall, "() -> String: the wall clock's second as an IMF-fixdate, Sun, 06 Nov 1994 08:49:37 GMT (RFC 9110 §5.6.7), copied out of the running processor's Date field, which is formatted again only when the second has changed since its last; with no processor, formatted for the call"},
+	{"OsHttpDateInto", "rt.os.httpDateInto", "Os", roleCall, "(buffer ByteArray, at): writes the wall clock's second as an IMF-fixdate, Sun, 06 Nov 1994 08:49:37 GMT (RFC 9110 §5.6.7), over the 29 bytes of the buffer from the index, which must lie in its length, copied out of the running processor's Date field, which is formatted again only when the second has changed since its last; with no processor, formatted there"},
 	{"OsUnixNanos", "rt.os.unixNanos", "Os", roleCall, "() -> Count: the nanoseconds since 1970-01-01 UTC, in steps of the host calendar's own tick, the word of a signed 64-bit count"},
 	{"OsUnixSeconds", "rt.os.unixSeconds", "Os", roleCall, "() -> Count: the whole seconds since 1970-01-01 UTC, which is OsUnixNanos divided by a billion, the word of a signed 64-bit count"},
 	{"OsMachineCpuCount", "rt.os.machineCpuCount", "Os", roleCall, "() -> Count: the machine's logical processors, at least 1, whatever MAXON_MAX_PROCS asks"},
@@ -2058,7 +2058,7 @@ var runtimeFunctions = []runtimeFunction{
 	{"OsTickMillis", "osTickMillis() Count"},
 	{"OsThreadCpuTicks", "osThreadCpuTicks() Count"},
 	{"OsUnixNanos", "osUnixNanos() Count"},
-	{"OsHttpDate", "osHttpDate() String"},
+	{"OsHttpDateInto", "osHttpDateInto(buffer Count, at Count)"},
 	{"OsUnixSeconds", "osUnixSeconds() Count"},
 	{"OsMachineCpuCount", "machineCpuCount() Count"},
 	{"OsProcessorCount", "osProcessorCount() Count"},

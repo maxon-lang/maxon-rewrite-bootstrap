@@ -1,8 +1,14 @@
 // The Date field of a server's answer (RFC 9110 §6.6.1): the wall clock's second as an IMF-fixdate (§5.6.7), kept by each
-// processor in its own words (procDateOffset), so an answer reads the clock and copies the field, and the field is formatted
-// again only on the first answer of a new second on that processor. No timer refreshes it, and no word is shared between
-// processors: only the thread that holds a processor reads and writes them, here, in runtime code the monitor never stops, so
-// no other thread runs on the processor between the read of the second and the copy.
+// processor in its own words (procDateOffset), so an answer reads the clock and copies the field over the 29 bytes its head
+// holds for it, in the buffer the head is sent from (osHttpDateInto), with no String and no allocation; the field is
+// formatted again only on the first answer of a new second on that processor, and no timer refreshes it.
+//
+// No copy is torn, with no sequence word: a processor's field is written only by the thread that holds the processor, and
+// only here, and the copy is made by that same thread, in runtime code, which the monitor never stops (its preemption
+// signal is taken only in a program's own code or as a bracketed system call returns, and the clock read here is a call
+// outside any bracket: a raw clock_gettime on Linux, clock_gettime_nsec_np on macOS, GetSystemTimePreciseAsFileTime on
+// Windows). So from the read of the processor to the end of the copy the thread keeps the processor, no other thread runs
+// on it, and no writer can be between the bytes of a copy; a field that another processor rewrites is never read here.
 
 // httpDateBytes is the length of an IMF-fixdate, `Sun, 06 Nov 1994 08:49:37 GMT`.
 let httpDateBytes = 29 as Count
@@ -50,15 +56,23 @@ let asciiM = 77 as Byte
 
 let asciiT = 84 as Byte
 
-// osHttpDate is the wall clock's second as an IMF-fixdate, copied out of the running processor's Date field, formatted again
-// first where the second has changed since the field was made; with no processor, formatted for the call alone.
-function osHttpDate() returns String
+// osHttpDateInto writes the wall clock's second as an IMF-fixdate over the httpDateBytes bytes of a byte array from an index,
+// which must lie in its length: copied out of the running processor's Date field, formatted again first where the second
+// has changed since the field was made; with no processor, formatted there alone.
+function osHttpDateInto(buffer Count, at Count)
+	let length = collectionLength(buffer)
+	if at > length 'past'
+		panic("httpDateInto: the Date field lies past the end of the buffer")
+	end 'past'
+	if length - at < httpDateBytes 'short'
+		panic("httpDateInto: the Date field's 29 bytes run past the end of the buffer")
+	end 'short'
+	let target = __Raw.wrappingAdd(collectionData(buffer), right: at)
 	let second = wallNanos() / nanosPerSecond
 	let proc = __Raw.loadWord(__Raw.threadContext(), offset: contextProcOffset)
-	let room = __Raw.stringRoom(httpDateBytes)
 	if proc == 0 'noProcessor'
-		writeHttpDate(room, second: second)
-		return ownedString(room, length: httpDateBytes, ascii: true)
+		writeHttpDate(target, second: second)
+		return
 	end 'noProcessor'
 	let field = __Raw.wrappingAdd(proc, right: procDateOffset)
 	let stamp = __Raw.wrappingAdd(second, right: 1)
@@ -66,9 +80,8 @@ function osHttpDate() returns String
 		writeHttpDate(field, second: second)
 		__Raw.storeWord(proc, offset: procDateSecondOffset, value: stamp)
 	end 'stale'
-	copyBytes(field, target: room, count: httpDateBytes)
-	return ownedString(room, length: httpDateBytes, ascii: true)
-end 'osHttpDate'
+	copyBytes(field, target: target, count: httpDateBytes)
+end 'osHttpDateInto'
 
 // writeHttpDate writes the IMF-fixdate of a second since 1970 at an address, httpDateBytes bytes.
 function writeHttpDate(at Count, second Count)
