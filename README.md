@@ -6272,10 +6272,11 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   one `try await h.m()` over a message that throws, and services in the interpreter. Not yet either: `@abandon`, the form that
   a later loosening of the rules of a linear kind would take ("Services", "A linear kind"): a one-line mark on a destructor of the
   type that can be given up without being ended, `@abandon function cancel(destructs self)`, which takes nothing, returns nothing and
-  never throws, and which the drop of a holder of the value calls, under the rule by which the drop of a holder cancels a promise it
-  holds ("Promises in containers and fields"). A type with one would be Droppable to its holders, so a message that takes one could
-  be posted, name any policy and live in a service that implements `StopsNow`, where the service would call it on the value of a
-  message it loses; today none of those is allowed of a type with a destructor. Not yet either, until the design of
+  never throws, and which waits on no other party (the rule of a holder's code, E3221), since it runs on whatever thread drops the
+  message. Only the places that lose a message would call it: a dropping policy, a cancelled or late posted message, stopNow's queue
+  and a failed send. The type would stay one that cannot be dropped everywhere else, with no implicit drop and nothing for a type
+  that merely holds one, and the mark would count only for a message's own parameter. A message that takes one could then be posted,
+  name any policy and live in a service that implements `StopsNow`; today none of those is allowed of a type with a destructor. Not yet either, until the design of
   logging is decided: maxon's `Log`, which sits on `SharedValue` there (see "Where it differs from Maxon": there is no
   `SharedValue`); the spec tests that name it are skipped with that reason.
 - `stdlib/stream/Stream.maxon` and `stdlib/console/Console.maxon` (`Console.stdin()`, a `StreamReader` over a `StdinSource`) are minimaxon's own,
