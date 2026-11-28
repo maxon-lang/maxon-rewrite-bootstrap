@@ -390,7 +390,8 @@ end 'bytesReadWord'
 
 // bytesAppendWord appends the width low bytes of a word to a byte array, the most significant first where bigEndian.
 function bytesAppendWord(array Count, word Count, width Count, bigEndian bool)
+	let at = collectionExtend(array, count: width, elementBytes: byteBytes)
 	for i in 0 upto width 'bytes'
-		bytesInsert(array, index: collectionLength(array), value: orderedWordByte(word as HashWord, index: i, width: width, bigEndian: bigEndian))
+		__Raw.storeByte(at, offset: i, value: orderedWordByte(word as HashWord, index: i, width: width, bigEndian: bigEndian))
 	end 'bytes'
 end 'bytesAppendWord'
