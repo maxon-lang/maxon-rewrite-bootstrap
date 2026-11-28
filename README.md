@@ -365,7 +365,8 @@ windows, linux and darwin and `go test ./...`, which `self/`, `runtime/` or `std
 (the stage rule of `internal/entryreads`); `internal/`, a generator's input outside it (`self/diag/codes.tsv`, `messages.tsv`,
 `self/driver/skips.tsv`, `self/syntax/Maxon.g4`, `runtime/hashfold.maxon`, `runtime/textops.maxon`) or a `*_gen.*` file adds the generators,
 which fail on a stale generated file; `runtime/`, `self/backend/`, `self/ir/`, `self/interp/` or a test program that uses the scheduler adds the behaviours under
-1, 2 and 4 workers; `cmd/convert/`, `self/driver/skips*`, `stdlib/` or `specs/` adds the regeneration of `specs/` (`gate specs`, from maxon's specs
+1, 2 and 4 workers; `cmd/convert/`, `self/driver/skips*`, `stdlib/`, `specs/`, or what `fix` writes them by (`self/driver/fix*.maxon`,
+`qualify.maxon`, `self/check/`, and `self/diag/codes.tsv` and `messages.tsv`, since a fix is chosen by its code) adds the regeneration of `specs/` (`gate specs`, from maxon's specs
 directory, which `--maxon-specs` or `MAXON_SPECS` names), except that `cmd/convert/builtins_gen.go`, which builtingen rewrites for any row of
 the table of built-ins (a runtime-only `__Raw` one too), counts for neither it nor `--interpret`: the converter consults its three maps only
 for a source file of maxon's library, never for a spec test (`TestSpecConversionNeverReadsTheBuiltinTables` holds it to that), and the plan

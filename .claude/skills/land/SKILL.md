@@ -54,7 +54,8 @@ By the paths changed: Go (`internal/`, `cmd/`, any `.go` file) adds gofmt, `go f
 and darwin and `go test ./...`, which `self/`, `runtime/` or `stdlib/` adds alone too (Go tests read them: the stage rule of
 `internal/entryreads`); `internal/`, a generator's input (`codes.tsv`, `messages.tsv`, `skips.tsv`, `Maxon.g4`,
 `runtime/hashfold.maxon`, `runtime/textops.maxon`) or a `*_gen.*` file adds the generators, which fail on a stale generated file; `runtime/`, `self/backend/`, `self/ir/`, `self/interp/` or a test program that uses the scheduler adds the
-behaviours (`--worker-counts=1,2,4`); `cmd/convert/`, `self/driver/skips*`, `stdlib/` or `specs/` adds the regeneration of
+behaviours (`--worker-counts=1,2,4`); `cmd/convert/`, `self/driver/skips*`, `stdlib/`, `specs/`, `self/driver/fix*.maxon`,
+`qualify.maxon`, `self/check/` or `self/diag/codes.tsv`/`messages.tsv` (what `fix` writes them by) adds the regeneration of
 `specs/` (`gate specs`); `specs/`, `stdlib/`, `cmd/convert/`, `self/interp/` or `self/driver/` puts `--interpret` on the spec
 step; `cmd/convert/builtins_gen.go` alone counts for neither (the converter reads its tables only for the library's files,
 never for a spec, whichever row builtingen changed: `TestSpecConversionNeverReadsTheBuiltinTables`), and the plan's line says

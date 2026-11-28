@@ -119,8 +119,19 @@ func TestFocusedChoosesTheRegenerationForTheConversionsInputs(t *testing.T) {
 			t.Errorf("%s chose %v, want the regeneration of the specs", path, got)
 		}
 	}
+	// fix writes specs/: its driver files, the checker whose diagnostics it applies and the codes a fix is chosen by.
+	for _, path := range []string{"self/driver/fix.maxon", "self/driver/fixrun.maxon", "self/driver/qualify.maxon", "self/check/literals.maxon", "self/diag/codes.tsv"} {
+		if got := chosenNames(t, path); !slices.Contains(got, specsRegenerates) {
+			t.Errorf("a change of %s chose %v, want the regeneration of the specs", path, got)
+		}
+	}
+	for _, path := range []string{"self/resolve/resolve.maxon", "self/ast/types.maxon", "self/syntax/parser.maxon"} {
+		if got := chosenNames(t, path); slices.Contains(got, specsRegenerates) {
+			t.Errorf("a change of %s chose %v, want no regeneration of the specs", path, got)
+		}
+	}
 	if got := chosenNames(t, "self/driver/test.maxon"); slices.Contains(got, specsRegenerates) {
-		t.Errorf("a change of the driver chose %v: only its skip table is read by the conversion", got)
+		t.Errorf("a change of the driver chose %v: only its skip table and fix are read by the conversion", got)
 	}
 	got := chosenNames(t, "stdlib/bytes/bytes.maxon")
 	if !slices.Contains(got, "library regenerates") {
