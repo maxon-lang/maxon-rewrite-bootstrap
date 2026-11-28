@@ -39,8 +39,9 @@
 // arguments decide something in it and fold it within Go's inlining budget of siteOps (chooseBody, prunedCost). The copies
 // may hold calls, of bodies whose arguments are now constants or which are now in a loop, so a function is planned again
 // after its copies are folded, up to maxInlineRounds times, and copies at most maxCopiedOps in all. A body that calls code
-// of the program is copied by its own module alone. Every decision is the program's: the bodies, the arguments and the
-// loops.
+// of the program is copied by another module only where each function it names has the handle in every compile that its
+// module's summary gives it (stableCallee), so that the IR of the body that the build cache restores names the functions
+// it named (driver, cache.maxon). Every decision is the program's: the bodies, the arguments and the loops.
 // maxLeafOps is the most instructions and terminators the hot path of a leaf with no cold block has: maxon's measured
 // budget, which admits accessors and small helpers and keeps the code a copy adds small.
 let maxLeafOps = 24 as Count
@@ -81,21 +82,20 @@ typealias PlaceLists = Array with PlaceList
 
 // Leaves are the leaves of one module's lowered functions: by the list of the slot of the function table that holds the
 // module's entries and the index of a function's entry in that list (two functions of different lists share an index), its
-// place in the module's list plus 1, or noPlace; and its bodies the same way, and in calling those that call code of the
-// program, which only the module's own code copies: another module's copy names only the runtime's entries, as a leaf's
-// does.
+// place in the module's list plus 1, or noPlace; and its bodies the same way, and in unshared those that only the module's
+// own code copies: those that name a function whose handle another compile may give another function (stableCallee).
 export type Leaves
 	var slot as Count
 	var places as PlaceLists
 	var bodies as PlaceLists
-	var calling as PlaceLists
+	var unshared as PlaceLists
 
 	export static function empty() returns Leaves
-		return Leaves{slot: 0, places: PlaceLists.create(0), bodies: PlaceLists.create(0), calling: PlaceLists.create(0)}
+		return Leaves{slot: 0, places: PlaceLists.create(0), bodies: PlaceLists.create(0), unshared: PlaceLists.create(0)}
 	end 'empty'
 
 	static function of(slot Count) returns Leaves
-		return Leaves{slot: slot, places: PlaceLists.create(0), bodies: PlaceLists.create(0), calling: PlaceLists.create(0)}
+		return Leaves{slot: slot, places: PlaceLists.create(0), bodies: PlaceLists.create(0), unshared: PlaceLists.create(0)}
 	end 'of'
 
 	// holds is whether the function f is one of the leaves.
@@ -110,7 +110,7 @@ export type Leaves
 
 	// holdsSharedBody is whether the function f is one of the bodies that another module may copy.
 	export function holdsSharedBody(f ast.FuncID) returns bool
-		return self.holdsBody(f) and placeIn(calling, f: f) == noPlace
+		return self.holdsBody(f) and placeIn(unshared, f: f) == noPlace
 	end 'holdsSharedBody'
 
 	// placeOf is the place of the leaf f in its module's list.
@@ -135,11 +135,11 @@ export type Leaves
 		putPlace(bodies, f: f, value: noPlace)
 	end 'add'
 
-	// addBody makes the function f, at place in its module's list, one of the bodies, which calls code of the program where
-	// calls says so.
-	function addBody(mutates self, f ast.FuncID, place Count, calls bool)
+	// addBody makes the function f, at place in its module's list, one of the bodies, which another module may copy where
+	// shared says so.
+	function addBody(mutates self, f ast.FuncID, place Count, shared bool)
 		putPlace(bodies, f: f, value: plusOne(place))
-		putPlace(calling, f: f, value: plusOne(noPlace) if calls else noPlace)
+		putPlace(unshared, f: f, value: noPlace if shared else plusOne(noPlace))
 	end 'addBody'
 
 	// dropBody makes the function f no body.
@@ -157,7 +157,7 @@ export type Leaves
 		end 'neither' else if isLeafSize(hot, cold: cold, calls: calls) 'leaf'
 			self.add(f.decl, place: place)
 		end 'leaf' else 'body'
-			self.addBody(f.decl, place: place, calls: calls)
+			self.addBody(f.decl, place: place, shared: namesStableCallees(f))
 		end 'body'
 	end 'classify'
 end 'Leaves'
@@ -358,6 +358,34 @@ function measure(f ir.IrFunction, sets hot Count, sets cold Count, sets calls bo
 	end 'blocks'
 	return true
 end 'measure'
+
+// namesStableCallees is whether every function that f names, by a call, a value or a witness table, is a stableCallee.
+function namesStableCallees(f ir.IrFunction) returns bool
+	for i in 0 upto f.callees.count() 'callees'
+		if not stableCallee(f.callees[i]) 'unstable'
+			return false
+		end 'unstable'
+	end 'callees'
+	for t in 0 upto f.tables.count() 'tables'
+		for i in 0 upto f.tables[t].methods.count() 'methods'
+			if not stableCallee(f.tables[t].methods[i]) 'unstable'
+				return false
+			end 'unstable'
+		end 'methods'
+	end 'tables'
+	return true
+end 'namesStableCallees'
+
+// stableCallee is whether the function g has its handle in every compile whose modules have the summaries of this one: a
+// built-in or one of the standard library's, made before any task, or a function that the stages of a module up to its
+// constants made, from its declarations, which its summary covers. A function that its bodies, its lower or a task of the
+// project made, such as an instance or a closure, is numbered by what those made before it, which no summary covers.
+function stableCallee(g ast.FuncID) returns bool
+	if not ast.isModuleSlot(ast.funcSlotOf(g)) 'shared'
+		return ast.funcListOf(g) < ast.Phase.project.ordinal
+	end 'shared'
+	return ast.funcListOf(g) < ast.Phase.bodies.ordinal
+end 'stableCallee'
 
 // isColdBlock is whether block b of f ends in a trap: the end of a panic or of a failed check, which a call of a leaf runs
 // only once.

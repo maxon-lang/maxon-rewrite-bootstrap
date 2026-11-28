@@ -1712,9 +1712,11 @@ what a later pass such as reference counting or an optimization changes.
 - **Inlining of bodies** goes beyond the leaves, in the same pass, where the call makes the copy cheap. A *body* is a
   function of a leaf's shape (no slot, closure, behaviour body or refusal, and no `CalleeStackDepth`, whose meaning is its
   own frame) over a leaf's size or with calls of its own, with at most `maxBodyOps` (300) on its hot path, a call of code
-  of the program counted `callOps` (4) more, and `maxBodyColdOps` (128) in its cold blocks; a body that calls code of the
-  program is copied only by its own module's code, and another module's copy names only the runtime's entries, as a
-  leaf's does. A call of a body is copied where a loop holds it and the copies *flatten* the loop: every call that the
+  of the program counted `callOps` (4) more, and `maxBodyColdOps` (128) in its cold blocks; another module copies a body
+  only where every function it names has the same handle in every compile its module's summary gives (a built-in, one of
+  the library's, or one that the module's stages up to its constants made from its declarations), so that the build cache
+  keeps the IR of the leaves and those bodies and restores them naming the functions they named; any other body is copied
+  by its own module's code alone. A call of a body is copied where a loop holds it and the copies *flatten* the loop: every call that the
   loop's own blocks make outside a cold block is of a leaf or of a body whose calls are in turn, down to the rounds that are
   left, the copies add at most `maxLoopOps` (1600), and nothing in it calls a runtime entry or drops (an allocation, which
   a copy whose caller lends its frame's area folds away, aside), so the loop calls nothing and its values stay in

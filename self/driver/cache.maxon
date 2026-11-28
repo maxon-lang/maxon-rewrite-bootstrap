@@ -332,12 +332,12 @@ function usesTypeParameters(text String, at Count, lineEnd Count) returns bool
 	return false
 end 'usesTypeParameters'
 
-// leafDigest is the digest of the IR of the leaves and the bodies among fns, a module's functions as its lower ended, which a module that
+// leafDigest is the digest of the IR of the leaves and the bodies another module may copy among fns, a module's functions as its lower ended, which a module that
 // names it copies into its own code: the IR's text names functions and types by their link names, never by a handle.
 function leafDigest(p ast.Project, ms ast.ModuleState, fns ir.IrFunctionList, leaves opt.Leaves) returns table.Digest
 	var h = table.Hasher.new()
 	for i in 0 upto fns.count() 'functions'
-		if leaves.holds(fns[i].decl) or leaves.holdsBody(fns[i].decl) 'leaf'
+		if leaves.holds(fns[i].decl) or leaves.holdsSharedBody(fns[i].decl) 'leaf'
 			h.addText(ir.irText(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, f: fns[i]))
 		end 'leaf'
 	end 'functions'
@@ -977,8 +977,8 @@ function writeChecked(dir String, key table.Digest, payload ByteArray)
 end 'writeChecked'
 
 // checkedState is what the stages of the module of work after its constants made, as its lower left them: its home's parts,
-// what its check ended with, and its leaves with their code; a function of its code that is no leaf is kept as the place it
-// holds, since what reads the code of a module it names reads its leaves alone.
+// what its check ended with, and its leaves and the bodies another module may copy with their code; any other function of
+// its code is kept as the place it holds, since what reads the code of a module it names reads those alone.
 function checkedState(work ModuleWork) returns ByteArray
 	var w = table.CacheWriter.new()
 	work.home.storeChecked(w)
@@ -986,7 +986,7 @@ function checkedState(work ModuleWork) returns ByteArray
 	opt.storeLeaves(w, v: work.leaves)
 	w.word64(work.code.count() as table.Word64)
 	for i in 0 upto work.code.count() 'functions'
-		if work.leaves.holds(work.code[i].decl) 'leaf'
+		if work.leaves.holds(work.code[i].decl) or work.leaves.holdsSharedBody(work.code[i].decl) 'leaf'
 			w.flag(true)
 			ir.storeIrFunction(w, v: work.code[i])
 		end 'leaf' else 'other'

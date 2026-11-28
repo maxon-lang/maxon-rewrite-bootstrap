@@ -29,3 +29,28 @@ end 'checked'
 export function lengthOf(consumes s String) returns Count
 	return s.byteLength()
 end 'lengthOf'
+
+// weighted is a body, over a leaf's size, and scaled a body that calls it twice, so that a loop that calls scaled is flattened
+// by copies of both: the copy of scaled names weighted by its handle, which a compile that restores this module from the
+// build cache must find as this compile made it.
+export function weighted(i Count) returns Count
+	var w = (i mod 7) as Count
+	if w > 3 'high'
+		w = w * 5 + i mod 11
+	end 'high' else 'low'
+		w = w * 3 + i mod 13 + 2
+	end 'low'
+	if w > 40 'big'
+		w = try w - i mod 17 otherwise panic("a weight passes a word")
+	end 'big'
+	return w + i mod 5
+end 'weighted'
+
+export function scaled(i Count) returns Count
+	let a = weighted(i)
+	let b = weighted(try i + 1 otherwise panic("a weight passes a word"))
+	if a > b 'first'
+		return try a * 2 + b otherwise panic("a weight passes a word")
+	end 'first'
+	return try b * 2 + a otherwise panic("a weight passes a word")
+end 'scaled'

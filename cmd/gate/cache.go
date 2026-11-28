@@ -118,7 +118,7 @@ func cacheRun(h host, compiler, testCase, procs string) error {
 	if err != nil {
 		return err
 	}
-	if strings.TrimSpace(printed) == "5920" {
+	if strings.TrimSpace(printed) == "7909" {
 		return errors.New("the edited leaf did not change what the program prints")
 	}
 	// Two edits of main's body: the first checks the module main names again and keeps its checked state, the second loads
