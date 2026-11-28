@@ -751,3 +751,7 @@ end 'lowerDebuggeeTerminate'
 function lowerProcessEnterBackgroundPriority(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsEnterBackgroundPriority, kind: IrKind.kindScalar, args: RegList.create(0))
 end 'lowerProcessEnterBackgroundPriority'
+
+function lowerEndChildrenWithProcess(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsEndChildrenWithProcess, kind: IrKind.kindScalar, args: RegList.create(0))
+end 'lowerEndChildrenWithProcess'

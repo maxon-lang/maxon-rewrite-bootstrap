@@ -510,6 +510,7 @@ export enum Intrinsic
 	intrSubprocessResolveOnPath
 	intrSubprocessRunWithInput
 	intrStdoutWantsColor
+	intrEndChildrenWithProcess
 	intrFloatToBits
 	intrRandomFill
 	intrBitsToFloat
@@ -1181,6 +1182,7 @@ export function intrinsicRequires(op Intrinsic) returns Precondition
 		intrSubprocessResolveOnPath or
 		intrSubprocessRunWithInput or
 		intrStdoutWantsColor or
+		intrEndChildrenWithProcess or
 		intrFloatToBits or
 		intrRandomFill or
 		intrBitsToFloat or
@@ -1576,6 +1578,7 @@ export function intrinsicCountEffect(op Intrinsic) returns CountEffect
 		intrSubprocessResolveOnPath or
 		intrSubprocessRunWithInput or
 		intrStdoutWantsColor or
+		intrEndChildrenWithProcess or
 		intrFloatToBits or
 		intrRandomFill or
 		intrBitsToFloat or
@@ -2019,6 +2022,7 @@ export function intrinsicMeasure(op Intrinsic) returns MeasureKind
 		intrSubprocessResolveOnPath or
 		intrSubprocessRunWithInput or
 		intrStdoutWantsColor or
+		intrEndChildrenWithProcess or
 		intrFloatToBits or
 		intrRandomFill or
 		intrBitsToFloat or
@@ -2437,6 +2441,9 @@ export function rawCallInstead(b Builtins, owner TypeID, name String) returns ta
 		if name == "stdoutWantsAnsiColor" 'stdoutWantsAnsiColor'
 			return table.Option.some("Console.stdoutWantsColor()")
 		end 'stdoutWantsAnsiColor'
+		if name == "endChildrenWithProcess" 'endChildrenWithProcess'
+			return table.Option.some("a deadline on the child's Subprocess.run")
+		end 'endChildrenWithProcess'
 		if name == "floatToBits" 'floatToBits'
 			return table.Option.some("the float's own operations")
 		end 'floatToBits'
@@ -4328,6 +4335,7 @@ function declareBuiltinsMethods(mutates tt TypeSlot, reads TypeTable, mutates ft
 	let f47 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrSubprocessRunWithInput, name: "runWithInput", isStatic: true, selfConv: Convention.convLet, ret: b.collectedOutputTy, params: ps46, listed: true)
 	ft.lists[funcList(ft, f: f47)][funcIndex(ft, f: f47)].errTy = b.subprocessErrorTy
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrStdoutWantsColor, name: "stdoutWantsAnsiColor", isStatic: true, selfConv: Convention.convLet, ret: b.boolTy, params: ParamSpecList.create(0), listed: true)
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrEndChildrenWithProcess, name: "endChildrenWithProcess", isStatic: true, selfConv: Convention.convLet, ret: b.boolTy, params: ParamSpecList.create(0), listed: true)
 	var ps48 = ParamSpecList.create(0)
 	ps48.push(ParamSpec.make("_", ty: b.anonFloatTy, conv: Convention.convLet))
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrFloatToBits, name: "floatToBits", isStatic: true, selfConv: Convention.convLet, ret: b.fullRangeIntTy, params: ps48, listed: true)

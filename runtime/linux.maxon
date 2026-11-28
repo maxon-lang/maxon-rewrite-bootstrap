@@ -377,6 +377,12 @@
 		return __Raw.wrappingSub(niceBias, right: __Raw.syscall2(linuxSysGetpriority, arg1: linuxPrioProcess, arg2: 0))
 	end 'osEnterBackgroundPriority'
 
+	// osEndChildrenWithProcess is false: no job holds a process's children to its end here. A child whose parent dies runs on,
+	// reparented, until it ends of its own accord or its run's deadline, which only a live runner enforces.
+	function osEndChildrenWithProcess() returns bool
+		return false
+	end 'osEndChildrenWithProcess'
+
 	// osPathFrom is a path with the native separator in place of the other one; a Linux path may hold any other byte.
 	function osPathFrom(path String, errorAddress Count) returns String
 		let length = __Raw.stringLength(path)

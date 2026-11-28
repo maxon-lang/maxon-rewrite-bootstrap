@@ -722,6 +722,9 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrStdoutWantsColor 'intrStdoutWantsColor'
 		return lowerStdoutWantsColor(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrStdoutWantsColor'
+	if op == ast.Intrinsic.intrEndChildrenWithProcess 'intrEndChildrenWithProcess'
+		return lowerEndChildrenWithProcess(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrEndChildrenWithProcess'
 	if op == ast.Intrinsic.intrFloatToBits 'intrFloatToBits'
 		return lowerFloatToBits(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrFloatToBits'
@@ -1924,6 +1927,9 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrStdoutWantsColor 'intrStdoutWantsColor'
 		return false
 	end 'intrStdoutWantsColor'
+	if op == ast.Intrinsic.intrEndChildrenWithProcess 'intrEndChildrenWithProcess'
+		return false
+	end 'intrEndChildrenWithProcess'
 	if op == ast.Intrinsic.intrFloatToBits 'intrFloatToBits'
 		return false
 	end 'intrFloatToBits'

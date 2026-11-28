@@ -1304,6 +1304,12 @@ var tableFunctions = []function{
 	{Owner: "Builtins", Name: "subprocessResolveOnPath", Static: true, Params: []string{"_ CString"}, Result: "ManagedMemory with Byte", Intrinsic: "SubprocessResolveOnPath", Instead: "Subprocess.run or a Configuration's run()"},
 	{Owner: "Builtins", Name: "runWithInput", Static: true, Params: []string{"executable Executable", "arguments Array with String", "input String", "deadline WaitDeadline"}, Result: "CollectedOutput", Throws: "SubprocessError", Intrinsic: "SubprocessRunWithInput", Instead: "a Configuration whose standardInput is InputSource.bytes(text)"},
 	{Owner: "Builtins", Name: "stdoutWantsAnsiColor", Static: true, Result: "Bool", Intrinsic: "StdoutWantsColor", Instead: "Console.stdoutWantsColor()"},
+	// endChildrenWithProcess is minimaxon's, for a runner that starts many programs: every process this one starts that does not leave
+	// it (a detached child does) ends when this process does, however it dies, so that a runner killed between the start of a child
+	// and the end of its wait leaves nothing behind. It answers whether the system holds them to that: Windows does, by a job that
+	// kills what it holds when its handle closes (a refusal, as where this process is in a job that cannot nest, leaves it as it was);
+	// Linux and macOS have no such hold and answer false.
+	{Owner: "Builtins", Name: "endChildrenWithProcess", Static: true, Result: "Bool", Intrinsic: "EndChildrenWithProcess", Instead: "a deadline on the child's Subprocess.run"},
 	// floatToBits is the 64 bits of a double read as an integer, as maxon's is: a reinterpretation, which the library's
 	// float hash folds.
 	{Owner: "Builtins", Name: "floatToBits", Static: true, Params: []string{"_ Float"}, Result: "FullRangeInt", Intrinsic: "FloatToBits", Instead: "the float's own operations"},
@@ -1724,6 +1730,7 @@ var entries = []entry{
 	{"OsExitAtOnce", "rt.os.exitAtOnce", "Os", roleCall, "(code): ends the process with the code at once, freeing nothing"},
 	{"OsEnvironmentEntry", "rt.os.environmentEntry", "Os", roleCall, "(index) -> ByteArray: the NAME=VALUE entry of the process's environment at the index, in the order the system reports them; empty past the last entry, and one NUL byte where the system handed over no environment"},
 	{"OsEnterBackgroundPriority", "rt.os.enterBackgroundPriority", "Os", roleCall, "() -> Count: puts the process at background priority (Windows' below-normal class, a POSIX nice of 10) and answers the priority the system reports afterwards"},
+	{"OsEndChildrenWithProcess", "rt.os.endChildrenWithProcess", "Os", roleCall, "() -> bool: puts the process in a job that ends every process in it when the process ends, on Windows, and says whether it took; false elsewhere"},
 	{"OsClockNanos", "rt.os.clockNanos", "Os", roleCall, "() -> Count: the monotonic clock in nanoseconds, from QueryPerformanceCounter"},
 	{"OsClockMillis", "rt.os.clockMillis", "Os", roleCall, "() -> Count: the monotonic clock in whole milliseconds, which is OsClockNanos divided by a million"},
 	{"OsTickMillis", "rt.os.tickMillis", "Os", roleCall, "() -> Count: the milliseconds since the machine booted, from GetTickCount64 and the POSIX boot clock"},
@@ -2041,6 +2048,7 @@ var runtimeFunctions = []runtimeFunction{
 	{"OsExitAtOnce", "osExitAtOnce(code Count)"},
 	{"OsEnvironmentEntry", "osEnvironmentEntry(index Count) Count"},
 	{"OsEnterBackgroundPriority", "osEnterBackgroundPriority() Count"},
+	{"OsEndChildrenWithProcess", "osEndChildrenWithProcess() Bool"},
 	{"OsClockNanos", "osClockNanos() Count"},
 	{"OsClockMillis", "osClockMillis() Count"},
 	{"OsTickMillis", "osTickMillis() Count"},

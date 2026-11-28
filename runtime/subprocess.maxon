@@ -993,6 +993,13 @@ end 'osRunInput'
 	// outside it.
 	let jobSilentBreakawayOk = 0x1000
 
+	// jobKillOnClose is JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE: when the last handle of the job closes, which the system does for the
+	// handles of a process that dies however it dies, every process still in the job is ended.
+	let jobKillOnClose = 0x2000
+
+	// thisProcessHandle is the pseudo handle of this process, which a job takes.
+	let thisProcessHandle = 0xFFFFFFFFFFFFFFFF as Count
+
 	// jobForbidsBreakaway is whether this process runs in a job that lets no process of it start one outside it, which is what makes
 	// the creation of a detached child fail with access denied: a directory or a file that is not a program fails with it too, so the
 	// job's limits say which it was.
@@ -1004,6 +1011,28 @@ end 'osRunInput'
 		free(record)
 		return known and (limits and (jobBreakawayOk or jobSilentBreakawayOk)) == 0
 	end 'jobForbidsBreakaway'
+
+	// osEndChildrenWithProcess puts this process in a job that ends every process in it when this one ends, however it ends (the
+	// job's one handle is this process's, and is never closed), so that the children it starts, the one created suspended and not
+	// yet resumed among them, do not outlive it. The job lets a process of it start one that leaves it (the detach), unless the job
+	// this process is in already forbids that, which the new job then forbids too, so that a refused detach is still known for one.
+	// A job that a refusal leaves unmade or unassigned (this process is in one that the system cannot nest this in) leaves the
+	// process as it was, and the answer false.
+	function osEndChildrenWithProcess() returns bool
+		let job = __Raw.callImport2("CreateJobObjectW", arg1: noSecurity, arg2: noName)
+		if job == 0 'unmade'
+			return false
+		end 'unmade'
+		var flags = jobKillOnClose as Count
+		if not jobForbidsBreakaway() 'leaves'
+			flags = flags or jobBreakawayOk
+		end 'leaves'
+		if jobLimitsSet(job, flags: flags) and dword(__Raw.callImport2("AssignProcessToJobObject", arg1: job, arg2: thisProcessHandle)) != 0 'held'
+			return true
+		end 'held'
+		closeHandle(job)
+		return false
+	end 'osEndChildrenWithProcess'
 
 	// The handles that a start opens for the standard streams, a word each in the run's frame: the null device, which a stream
 	// that is none or discarded is, and the file of each stream whose kind is a file. invalidHandle for one that is not open.
