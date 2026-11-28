@@ -31,6 +31,11 @@ public type HttpFieldName
 		return HttpFieldName{text: name.clone()}
 	end 'of'
 
+	// read is a name the request parser read, whose bytes it found to be token bytes.
+	static function read(consumes text String) returns HttpFieldName
+		return HttpFieldName{text: text}
+	end 'read'
+
 	/// The name as it is sent.
 	public function name() returns String
 		return self.text.clone()
@@ -60,6 +65,11 @@ public type HttpFieldValue
 		end 'eachByte'
 		return HttpFieldValue{text: value.clone()}
 	end 'of'
+
+	// read is a value the request parser read, which it found to hold no CR, LF or NUL.
+	static function read(consumes text String) returns HttpFieldValue
+		return HttpFieldValue{text: text}
+	end 'read'
 
 	/// The value as it is sent.
 	public function value() returns String

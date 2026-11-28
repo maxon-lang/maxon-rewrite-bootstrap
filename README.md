@@ -6811,7 +6811,10 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   at each arm, the queue's link of each message, and the timer's lock at each reset. `ServerConfig` holds the limits and deadlines, sized for clients that misbehave by
   bug, not for attackers. A request's head is parsed in place over the bytes that have come (`requestHead.maxon`,
   `parseRequestHead`, giving a `RequestHead`): its fields are ranges of one copy of the head, their names matched without regard
-  to case against the bytes, and a target or a value becomes a String when it is asked for. Framing is strict: a bare CR or LF,
+  to case against the bytes, and a target or a value becomes a String when it is asked for. A handler lists the fields in the order they
+  came by index, `fieldCount()`, `fieldName(i)` and `fieldValue(i)`, each name and value an `HttpFieldName` and an
+  `HttpFieldValue`, as an answer's fields are, made when it is asked for, so the walk allocates nothing and a request whose
+  fields are never listed pays nothing for it (an iterator would be a record, a box of its own). Framing is strict: a bare CR or LF,
   an obs-fold, whitespace before a colon, a control byte in a value, two Content-Lengths, Content-Length beside
   Transfer-Encoding, an HTTP/1.1 request with no Host, any request with two, a Host that is not a host and an optional port
   (userinfo, a path, a list, whitespace or an empty value: RFC 9112 §3.2), and a method longer than 34 bytes, which is

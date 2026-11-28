@@ -108,6 +108,35 @@ public type RequestHead
 		return self.fields.count() / FieldWords
 	end 'fieldCount'
 
+	/// The name of the field line at `at`, the lines counted from 0 in the order they came, as it was sent: walk them with
+	/// `for i in 0 upto head.fieldCount()`, which allocates nothing, and each name is made when it is asked for.
+	public function fieldName(at Count) returns HttpFieldName
+		let start = self.fieldWord(at, word: 0) as ElementIndex
+		let stop = self.fieldWord(at, word: 1) as ElementIndex
+		// The parser let only token bytes into a name, so it is a field name as HttpFieldName.of would make it.
+		let sent = try self.bytes.slice(start, endIndex: stop) otherwise panic("RequestHead.fieldName: a name lies in the head")
+		return HttpFieldName.read(String.from(sent))
+	end 'fieldName'
+
+	/// The value of the field line at `at`, counted as `fieldName` counts, without the whitespace around it (RFC 9110 §5.5),
+	/// made when it is asked for. A field of several lines gives each line's value at its own index, in order.
+	public function fieldValue(at Count) returns HttpFieldValue
+		let start = self.fieldWord(at, word: 2) as ElementIndex
+		let stop = self.fieldWord(at, word: 3) as ElementIndex
+		// The parser let no CR, LF or NUL into a value, so it is a field value as HttpFieldValue.of would make it.
+		let sent = try self.bytes.slice(start, endIndex: stop) otherwise panic("RequestHead.fieldValue: a value lies in the head")
+		return HttpFieldValue.read(String.from(sent))
+	end 'fieldValue'
+
+	// fieldWord is a word of the field line at an index: where its name starts (0) and ends (1), where its value starts (2)
+	// and ends (3); an index past the last line panics.
+	function fieldWord(at Count, word Count) returns Count
+		if at >= self.fieldCount() 'past'
+			panic("RequestHead: there is no field line at {at}; the head has {self.fieldCount()}")
+		end 'past'
+		return self.fields[try at * FieldWords + word otherwise panic("RequestHead: a field line's word")]
+	end 'fieldWord'
+
 	/// The value of the field named `name`, matched as names are, without regard to case: the values of its lines joined by
 	/// ", " where it has several (RFC 9110 §5.3).
 	public function field(name String) returns FieldLookup
