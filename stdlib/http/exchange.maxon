@@ -23,40 +23,50 @@ enum Outcome
 	deferred
 end 'Outcome'
 
-// A connection's socket and the outcome of the answer it carries. It moves out of the connection's state into the exchange
-// for the handler's call and comes back in the HttpAnswered.
+// A connection's socket, the outcome of the answer it carries and the buffer its answers are written into. It moves out of
+// the connection's state into the exchange for the handler's call and comes back in the HttpAnswered.
 type Wire
 	var client as net.TcpClient
 	var outcome as Outcome
+	// The answer being sent: its head, and its body where that is at most MostCopiedBodyBytes. It is kept from one answer
+	// to the next, so writing an answer allocates nothing, and given back with the connection's read buffer once the
+	// connection has been idle IdleBufferGraceMs (conn.maxon).
+	var out as ByteArray
 
 	static function over(consumes client net.TcpClient) returns Wire
-		return Wire{client: client, outcome: Outcome.kept}
+		return Wire{client: client, outcome: Outcome.kept, out: ByteArray.create(0)}
 	end 'over'
 
-	// send sends an answer's head and body in one vectored send, under the write deadline, and notes in the outcome whether
-	// the connection is kept, closes after it, or failed.
-	// The head's Date field, at dateAt (NoDateField for none), is written into the buffer the head is sent from, the second
-	// of the send, as the runtime's processor keeps it (__Builtins.httpDateInto): no String and no allocation of its own.
-	function send(mutates self, head String, body String, keeps bool, writeDeadlineMs net.SocketDeadlineMs, dateAt Count)
+	// send sends the answer written in out, and then `body`, in one vectored send where there is a body, under the write
+	// deadline, and notes in the outcome whether the connection is kept, closes after it, or failed.
+	// The head's Date field, at dateAt (NoDateField for none), is written into out, the second of the send, as the runtime's
+	// processor keeps it (__Builtins.httpDateInto): no String and no allocation of its own.
+	function send(mutates self, body String, keeps bool, writeDeadlineMs net.SocketDeadlineMs, dateAt Count)
 		self.outcome = Outcome.kept if keeps else Outcome.closing
 		try self.client.setWriteDeadline(writeDeadlineMs) otherwise 'gone'
 			self.outcome = Outcome.broken
 			return
 		end 'gone'
-		var first = head.addressableBytes()
 		if dateAt != NoDateField 'dated'
-			__Builtins.httpDateInto(first, dateAt)
+			__Builtins.httpDateInto(self.out.managed, dateAt)
 		end 'dated'
-		_ = try self.client.sendPairFrom(first, body: body) otherwise 'unsent'
+		if body.isEmpty() 'alone'
+			_ = try self.client.sendAll(self.out) otherwise 'unsent'
+				self.outcome = Outcome.broken
+				return
+			end 'unsent'
+			return
+		end 'alone'
+		_ = try self.client.sendPairFrom(self.out.managed, body: body) otherwise 'unsent'
 			self.outcome = Outcome.broken
 			return
 		end 'unsent'
 	end 'send'
 
-	// sendFile sends an answer's head and then the rest of an open file by the system's file send, each slice under the write
-	// deadline, and closes the file whether or not the send succeeds.
-	function sendFile(mutates self, head String, consumes opened file.FileStreamReader, keeps bool, writeDeadlineMs net.SocketDeadlineMs, dateAt Count)
-		self.send(head, body: "", keeps: keeps, writeDeadlineMs: writeDeadlineMs, dateAt: dateAt)
+	// sendFile sends the answer's head written in out and then the rest of an open file by the system's file send, each
+	// slice under the write deadline, and closes the file whether or not the send succeeds.
+	function sendFile(mutates self, consumes opened file.FileStreamReader, keeps bool, writeDeadlineMs net.SocketDeadlineMs, dateAt Count)
+		self.send("", keeps: keeps, writeDeadlineMs: writeDeadlineMs, dateAt: dateAt)
 		if self.outcome == Outcome.broken 'gone'
 			closeFile(opened)
 			return
@@ -101,34 +111,47 @@ type Answering
 	// sent (RFC 9110 §6.4.1, §9.3.2).
 	function answer(mutates wire Wire, answer HttpAnswer)
 		let carries = httpStatusAllowsContent(answer.status)
-		var lines = statusLine(answer.status, reason: reasonOf(answer.status))
+		wire.out.truncate(0)
+		let dateAt = writeStatusLine(wire.out, code: answer.status)
 		if carries 'length'
-			appendHeaderLine(lines, name: SentContentLengthName, value: "{answer.body.byteLength()}")
+			writeText(wire.out, text: SentContentLengthName)
+			writeText(wire.out, text: HeaderNameValueSeparator)
+			writeText(wire.out, text: "{answer.body.byteLength()}")
+			writeText(wire.out, text: HttpLineBreak)
 		end 'length'
-		lines = "{lines}{self.field()}{answer.fields.lines()}{HttpLineBreak}"
-		self.sendBody(wire, head: lines, body: answer.body, carries: carries, dateAt: dateAt(answer.status))
+		writeText(wire.out, text: self.field())
+		answer.fields.writeLines(wire.out)
+		writeText(wire.out, text: HttpLineBreak)
+		self.sendBody(wire, body: answer.body, carries: carries, dateAt: dateAt)
 	end 'answer'
 
 	// bodied writes `code`, its reason phrase, and `body` of the type `contentType`, the body left out where the status has
 	// none (204, 304) or the request is a HEAD.
 	function bodied(mutates wire Wire, code StatusCode, body String, contentType HttpFieldValue)
 		let carries = httpStatusAllowsContent(code)
-		let lines = answerHead(code, contentType: contentType.text, length: body.byteLength() as Count, carries: carries, field: self.field())
-		self.sendBody(wire, head: lines, body: body, carries: carries, dateAt: dateAt(code))
+		let dateAt = writeAnswerHead(wire.out, code: code, contentType: contentType.text, length: body.byteLength() as Count, carries: carries, field: self.field())
+		self.sendBody(wire, body: body, carries: carries, dateAt: dateAt)
 	end 'bodied'
 
-	function sendBody(mutates wire Wire, head String, body String, carries bool, dateAt Count)
+	// sendBody sends the head written in the wire's out and then `body`, which is copied behind the head where it is short,
+	// so the answer leaves in one buffer, and is sent from its own bytes otherwise.
+	function sendBody(mutates wire Wire, body String, carries bool, dateAt Count)
 		if self.headOnly or not carries 'headOnly'
-			wire.send(head, body: "", keeps: self.keeps, writeDeadlineMs: self.writeDeadlineMs, dateAt: dateAt)
+			wire.send("", keeps: self.keeps, writeDeadlineMs: self.writeDeadlineMs, dateAt: dateAt)
 			return
 		end 'headOnly'
-		wire.send(head, body: body, keeps: self.keeps, writeDeadlineMs: self.writeDeadlineMs, dateAt: dateAt)
+		if body.byteLength() <= MostCopiedBodyBytes 'short'
+			writeText(wire.out, text: body)
+			wire.send("", keeps: self.keeps, writeDeadlineMs: self.writeDeadlineMs, dateAt: dateAt)
+			return
+		end 'short'
+		wire.send(body, keeps: self.keeps, writeDeadlineMs: self.writeDeadlineMs, dateAt: dateAt)
 	end 'sendBody'
 
 	// failure writes `code` and its reason phrase, and no body.
 	function failure(mutates wire Wire, code StatusCode)
-		let lines = answerHead(code, contentType: PlainText, length: 0, carries: httpStatusAllowsContent(code), field: self.field())
-		wire.send(lines, body: "", keeps: self.keeps, writeDeadlineMs: self.writeDeadlineMs, dateAt: dateAt(code))
+		let dateAt = writeAnswerHead(wire.out, code: code, contentType: PlainText, length: 0, carries: httpStatusAllowsContent(code), field: self.field())
+		wire.send("", keeps: self.keeps, writeDeadlineMs: self.writeDeadlineMs, dateAt: dateAt)
 	end 'failure'
 
 	// file writes 200 and the rest of an open file of the type `contentType`, its length stated, and closes the file.
@@ -138,13 +161,13 @@ type Answering
 			wire.outcome = Outcome.broken
 			return
 		end 'unsized'
-		let lines = answerHead(StatusCode.ok, contentType: contentType.text, length: length, carries: true, field: self.field())
+		let dateAt = writeAnswerHead(wire.out, code: StatusCode.ok, contentType: contentType.text, length: length, carries: true, field: self.field())
 		if self.headOnly 'headOnly'
 			closeFile(opened)
-			wire.send(lines, body: "", keeps: self.keeps, writeDeadlineMs: self.writeDeadlineMs, dateAt: dateAt(StatusCode.ok))
+			wire.send("", keeps: self.keeps, writeDeadlineMs: self.writeDeadlineMs, dateAt: dateAt)
 			return
 		end 'headOnly'
-		wire.sendFile(lines, opened: opened, keeps: self.keeps, writeDeadlineMs: self.writeDeadlineMs, dateAt: dateAt(StatusCode.ok))
+		wire.sendFile(opened, keeps: self.keeps, writeDeadlineMs: self.writeDeadlineMs, dateAt: dateAt)
 	end 'file'
 
 	function field() returns String
@@ -305,13 +328,35 @@ function connectionField(keeps bool, minorVersion Count) returns String
 	return KeptAliveField if minorVersion == 0 else ""
 end 'connectionField'
 
-// statusLine is an answer's status line and its Date field, which every answer of a server with a clock carries (RFC 9110
-// §6.6.1): the second it is sent in, as an IMF-fixdate, which the running processor formats once a second and keeps
-// (runtime/httpdate.maxon). The line holds DatePlaceholder, and the send writes the field over it in the buffer the head is
-// sent from (Wire.send, at dateAt), so no String is made for it and no timer refreshes it.
-function statusLine(code StatusCode, reason String) returns String
-	return "{HttpSentVersion} {code.number()} {reason}{HttpLineBreak}{DateFieldStart}{DatePlaceholder}{HttpLineBreak}"
-end 'statusLine'
+// MostCopiedBodyBytes is the longest body an answer copies behind its head into the wire's buffer, so the answer leaves in
+// one send from one buffer; a longer body is sent from its own bytes, behind the head, in one vectored send.
+let MostCopiedBodyBytes = 16384
+
+// writeText writes the bytes of `text` at the end of `out`, which grows where it must: from one answer to the next, it does not.
+function writeText(mutates out ByteArray, text String)
+	for b in text.bytes() 'each'
+		out.push(b)
+	end 'each'
+end 'writeText'
+
+// writeStatusLine writes an answer's status line and its Date field at the end of `out`, and gives where the field's value
+// begins in it. Every answer of a server with a clock carries the field (RFC 9110 §6.6.1): the second it is sent in, as an
+// IMF-fixdate, which the running processor formats once a second and keeps (runtime/httpdate.maxon). The line holds
+// DatePlaceholder, and the send writes the field over it in the buffer the head is sent from (Wire.send, at the place this
+// gives), so no String is made for it and no timer refreshes it.
+function writeStatusLine(mutates out ByteArray, code StatusCode) returns Count
+	writeText(out, text: HttpSentVersion)
+	writeText(out, text: " ")
+	writeText(out, text: "{code.number()}")
+	writeText(out, text: " ")
+	writeText(out, text: reasonOf(code))
+	writeText(out, text: HttpLineBreak)
+	writeText(out, text: DateFieldStart)
+	let dateAt = out.count()
+	writeText(out, text: DatePlaceholder)
+	writeText(out, text: HttpLineBreak)
+	return dateAt
+end 'writeStatusLine'
 
 let DateFieldStart = "Date: "
 
@@ -321,18 +366,20 @@ let DatePlaceholder = "Thu, 01 Jan 1970 00:00:00 GMT"
 // NoDateField is the dateAt of a head that carries no Date field: a 100 Continue.
 let NoDateField = 0 as Count
 
-// dateAt is where the Date field's value begins in the head of an answer of `code`: past its status line and "Date: ".
-function dateAt(code StatusCode) returns Count
-	let line = try HttpSentVersion.byteLength() + 1 + StatusCodeDigits + 1 + reasonOf(code).byteLength() + HttpLineBreak.byteLength() otherwise panic("dateAt: a status line longer than a position")
-	return try line + DateFieldStart.byteLength() otherwise panic("dateAt: a status line longer than a position")
-end 'dateAt'
-
-// answerHead is the head of an answer of `code` whose body has `length` bytes of `contentType`, with the Connection field
-// `field`: a status that has no body (1xx, 204, 304) states no length and no type (RFC 9110 §8.6).
-function answerHead(code StatusCode, contentType String, length Count, carries bool, field String) returns String
-	let line = statusLine(code, reason: reasonOf(code))
-	if not carries 'bodiless'
-		return "{line}{field}{HttpLineBreak}"
-	end 'bodiless'
-	return "{line}Content-Type: {contentType}\r\nContent-Length: {length}\r\n{field}{HttpLineBreak}"
-end 'answerHead'
+// writeAnswerHead writes over `out` the head of an answer of `code` whose body has `length` bytes of `contentType`, with
+// the Connection field `field`, and gives where its Date field's value begins: a status that has no body (1xx, 204, 304)
+// states no length and no type (RFC 9110 §8.6).
+function writeAnswerHead(mutates out ByteArray, code StatusCode, contentType String, length Count, carries bool, field String) returns Count
+	out.truncate(0)
+	let dateAt = writeStatusLine(out, code: code)
+	if carries 'typed'
+		writeText(out, text: "Content-Type: ")
+		writeText(out, text: contentType)
+		writeText(out, text: "\r\nContent-Length: ")
+		writeText(out, text: "{length}")
+		writeText(out, text: HttpLineBreak)
+	end 'typed'
+	writeText(out, text: field)
+	writeText(out, text: HttpLineBreak)
+	return dateAt
+end 'writeAnswerHead'

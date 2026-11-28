@@ -16,10 +16,10 @@
 // The most bytes one read takes from the socket.
 let ReadChunkBytes = 16384
 
-// How long a kept connection waits idle before it gives back the buffer its requests were read into, which it keeps from
-// one answer to the next request meanwhile, so a client that sends its next request within it is read with no allocation:
-// a connection idle past it holds no buffer for the rest of its idle wait (ServerConfig.idleTimeoutMs, of which it is a
-// part, and which it never lengthens).
+// How long a kept connection waits idle before it gives back the buffer its requests were read into and the one its answers
+// are written into (Wire.out), which it keeps from one answer to the next request meanwhile, so a client that sends its next
+// request within it is read and answered with no allocation: a connection idle past it holds no buffer for the rest of its
+// idle wait (ServerConfig.idleTimeoutMs, of which it is a part, and which it never lengthens).
 let IdleBufferGraceMs = 1000
 
 // An informational status (1xx, RFC 9110 §15.2), which only the connection sends, ahead of the answer: StatusCode, an
@@ -122,6 +122,9 @@ export service Conn implements services.Ends
 		if self.phase == ConnPhase.idle and self.idleRestMs > 0 'grace'
 			self.arrived = ByteArray.create(0)
 			self.consumed = 0
+			var wire = self.takeWire()
+			wire.out = ByteArray.create(0)
+			self.putWire(wire)
 			var me = OwnHandle.held(self.handle)
 			let rest = self.idleRestMs
 			self.idleRestMs = 0
@@ -311,7 +314,7 @@ export service Conn implements services.Ends
 			return
 		end 'tooLarge'
 		if (length > 0 or chunked) and head.expectsContinue and self.arrived.count() == through 'toldToSend'
-			if not self.sendHead(Informational.toContinue.line(), body: "", dateAt: NoDateField) 'gone'
+			if not self.sendContinue() 'gone'
 				self.close()
 				return
 			end 'gone'
@@ -459,20 +462,29 @@ export service Conn implements services.Ends
 		self.arm(self.config.lingerMs.clone(), me: me)
 	end 'linger'
 
+	// answerStatus sends the head of a refusal of `code`, and sendContinue a 100 Continue, each written in the wire's buffer,
+	// under the write deadline, which is per send. Each says whether the send was whole: one that fails ends the connection,
+	// which the caller closes.
 	function answerStatus(mutates self, code StatusCode) returns bool
-		return self.sendHead(answerHead(code, contentType: PlainText, length: 0, carries: true, field: ClosingField), body: "", dateAt: dateAt(code))
+		var wire = self.takeWire()
+		let dateAt = writeAnswerHead(wire.out, code: code, contentType: PlainText, length: 0, carries: true, field: ClosingField)
+		return self.sendWritten(wire, dateAt: dateAt)
 	end 'answerStatus'
 
-	// sendHead sends `head` and then `body` in one vectored send, so the body is never copied behind the head, under the write
-	// deadline, which is per send. It says whether the send was whole: one that fails ends the connection, which the caller
-	// closes.
-	function sendHead(mutates self, head String, body String, dateAt Count) returns bool
+	function sendContinue(mutates self) returns bool
 		var wire = self.takeWire()
-		wire.send(head, body: body, keeps: true, writeDeadlineMs: self.config.writeDeadlineMs, dateAt: dateAt)
-		let sent = wire.outcome != Outcome.broken
-		self.putWire(wire)
+		wire.out.truncate(0)
+		writeText(wire.out, text: Informational.toContinue.line())
+		return self.sendWritten(wire, dateAt: NoDateField)
+	end 'sendContinue'
+
+	function sendWritten(mutates self, consumes wire Wire, dateAt Count) returns bool
+		var sending = wire
+		sending.send("", keeps: true, writeDeadlineMs: self.config.writeDeadlineMs, dateAt: dateAt)
+		let sent = sending.outcome != Outcome.broken
+		self.putWire(sending)
 		return sent
-	end 'sendHead'
+	end 'sendWritten'
 
 	function armReadable(mutates self, mutates me OwnHandle)
 		var wire = self.takeWire()

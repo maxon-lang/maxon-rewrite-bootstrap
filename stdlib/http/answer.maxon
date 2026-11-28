@@ -108,14 +108,15 @@ public type HttpFields
 		self.fields.push(HttpField.of(name, value: value))
 	end 'add'
 
-	// lines are the fields as the lines of a head.
-	function lines() returns String
-		var all = ""
+	// writeLines writes the fields as the lines of a head at the end of `out`.
+	function writeLines(mutates out ByteArray)
 		for field in self.fields 'each'
-			all = "{all}{field.name.text}{HeaderNameValueSeparator}{field.value.text}{HttpLineBreak}"
+			writeText(out, text: field.name.text)
+			writeText(out, text: HeaderNameValueSeparator)
+			writeText(out, text: field.value.text)
+			writeText(out, text: HttpLineBreak)
 		end 'each'
-		return all
-	end 'lines'
+	end 'writeLines'
 end 'HttpFields'
 
 /// A server's answer to a request: a final status, its fields and its body. Its reason is the status's own

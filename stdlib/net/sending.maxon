@@ -102,8 +102,9 @@ public extension TcpClient
 		return try held + rest otherwise panic("sendFile: a file longer than a position")
 	end 'sendFileFrom'
 
-	// sendAll sends every byte of `bytes`, parking while the socket takes none.
-	function sendAll(mutates self, bytes ByteArray) returns BytePos throws NetworkError
+	// sendAll sends every byte of `bytes`, parking while the socket takes none: the HTTP server's answer written in the buffer
+	// it keeps (stdlib/http, exchange.maxon).
+	export function sendAll(mutates self, bytes ByteArray) returns BytePos throws NetworkError
 		var at = 0 as BytePos
 		let length = bytes.count() as BytePos
 		while at < length 'sending'

@@ -6904,8 +6904,9 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   under `ServerConfig.idleTimeoutMs`, whose next request's head deadline runs from its first byte. It keeps the buffer its
   requests are read into from an answer to the next request, so a kept request reads with no allocation, until it has been
   idle for real: `IdleBufferGraceMs` (1 s) into its idle wait, the first stretch of the wait the one timer runs, it gives the
-  buffer back and runs the rest of the wait, so a connection idle past the grace holds no buffer (a million of them hold
-  none; a million that each answered within the last second hold at most 16 KiB each). It closes after the answer
+  buffer back, and the one its answers are written into, and runs the rest of the wait, so a connection idle past the grace
+  holds no buffer (a million of them hold none; a million that each answered within the last second hold at most the 16 KiB
+  of a read and their last answer, its head and a body of at most 16 KiB, each). It closes after the answer
   only where the request said `Connection: close`, was HTTP/1.0 without `keep-alive` (an HTTP/1.0 one kept is answered
   `Connection: keep-alive`), was refused, or the server is stopping, and a stop closes an idle connection at once. Pipelined
   requests are answered in order: the bytes past a request are parsed as the next one in the same message, before the socket
@@ -6923,7 +6924,11 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   over it in the buffer the head is sent from (`__Builtins.httpDateInto(buffer, at)`, the runtime's `osHttpDateInto`,
   `runtime/httpdate.maxon`), copied out of the running processor's own Date field, which that processor formats again only on
   its first answer of a new second, from the clock read the answer makes (on Linux a raw `clock_gettime` into the thread's own
-  timespec): no String and no allocation for it, no timer refreshes it and no connection holds one for it. A connection that closes after an answer lingers first (RFC 9112 §9.6): it shuts its sending and reads and
+  timespec): no String and no allocation for it, no timer refreshes it and no connection holds one for it. An answer is
+  written into the buffer the connection's `Wire` keeps (`exchange.maxon`, `writeAnswerHead`): its head, of literals, the
+  code's digits and the reason, and its body behind it where that is at most 16 KiB (`MostCopiedBodyBytes`), so it leaves in
+  one send from one buffer and writing it makes no String; a longer body is sent from its own bytes behind the head, in one
+  vectored send. A connection that closes after an answer lingers first (RFC 9112 §9.6): it shuts its sending and reads and
   drops what its client still sends, for at most `lingerMs` and `lingerBytes`, so the close does not reset the answer before
   the client reads it. There is no drain of an unread body after an answer kept alive, and so no setting for one: every body
   is read whole before the handler is called and a refusal from the head closes, so no answer leaves a body unread; the drain
