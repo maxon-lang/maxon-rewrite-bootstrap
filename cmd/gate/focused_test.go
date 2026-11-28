@@ -69,6 +69,19 @@ func TestFocusedChoosesTheGoTestsForTheSourcesTheyRead(t *testing.T) {
 	}
 }
 
+// An optimization that moves a value changes the locals that the debug info names (c375ef8a went red so), so the focused
+// gate runs the debug info step for the optimizer, the IR and the back end, and not for the checker.
+func TestFocusedChoosesTheDebugInfoForTheOptimizerAndTheBackEnd(t *testing.T) {
+	for _, path := range []string{"self/opt/scalar.maxon", "self/ir/ir.maxon", "self/backend/x64.maxon", "cmd/gate/debuginfo.go"} {
+		if got := chosenNames(t, path); !slices.Contains(got, "debug info") {
+			t.Errorf("%s chose %v, want debug info", path, got)
+		}
+	}
+	if got := chosenNames(t, "self/check/access.maxon"); slices.Contains(got, "debug info") {
+		t.Errorf("a change of the checker chose %v, want no debug info", got)
+	}
+}
+
 func TestFocusedChoosesBehavioursForTheRuntimeAndTheBackEnd(t *testing.T) {
 	for _, path := range []string{"runtime/sched.maxon", "self/backend/x64.maxon", "self/ir/ir.maxon", "self/interp/os.maxon"} {
 		if got := chosenNames(t, path); !slices.Contains(got, "behaviours") {
@@ -182,7 +195,7 @@ func TestFocusedRegeneratesBeforeTheSpecStep(t *testing.T) {
 
 func TestFocusedLeavesOutWhatCIRuns(t *testing.T) {
 	_, _, left := plan(testCandidates(false), []string{"README.md"}, focusedOptions{})
-	for _, name := range []string{"fuzz", "debug info", "cache", "corpus on x64-linux", "compiles for arm64-macos", "self compiles for arm64"} {
+	for _, name := range []string{"fuzz", "cache", "corpus on x64-linux", "compiles for arm64-macos", "self compiles for arm64"} {
 		if !slices.Contains(left, name) {
 			t.Errorf("%q is not left out: %v", name, left)
 		}

@@ -93,6 +93,10 @@ var (
 	schedulerChange  = either(under("runtime/", "self/backend/", "self/ir/", "self/interp/"), schedulerTest)
 	conversionChange = except(under("cmd/convert/", "self/driver/skips", "stdlib/", "specs/"), libraryOnlyWhy, libraryOnlyTables)
 	interpretChange  = except(under("specs/", "stdlib/", "cmd/convert/", "self/interp/", "self/driver/"), libraryOnlyWhy, libraryOnlyTables)
+	// debugInfoChange is what the debug info step proves: the code and the frames the back end gives the locals of a program,
+	// which an optimization that moves a value (a box made slots, a value made a register) changes, and the reader of the
+	// sidecar and the step itself.
+	debugInfoChange = under("self/opt/", "self/ir/", "self/backend/", "self/mxdbg/", "self/debugger/", "cmd/gate/debuginfo.go")
 	// libraryChange is what the library's conversion reads: stdlib/ and the converter, builtins_gen.go's tables among it,
 	// which the library's conversion alone reads (libraryOnlyWhy).
 	libraryChange = under("stdlib/", "cmd/convert/")
@@ -146,6 +150,7 @@ var focusedRules = map[string]focusRule{
 	"specs":                      always,
 	"compiler reproduces itself": always,
 	"behaviours":                 when(schedulerChange),
+	"debug info":                 when(debugInfoChange),
 	specsRegenerates:             when(conversionChange),
 	"library regenerates":        when(libraryChange),
 }
