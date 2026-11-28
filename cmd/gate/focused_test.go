@@ -129,6 +129,15 @@ func TestFocusedChoosesTheRegenerationForTheConversionsInputs(t *testing.T) {
 	if got := chosenNames(t, "specs/ints.md"); slices.Contains(got, "library regenerates") {
 		t.Errorf("a change of specs/ chose %v, want no check of stdlib/", got)
 	}
+	// The conversion's fix applies the front end's diagnostics to the library, so a change of the checker can change it.
+	for _, path := range []string{"self/check/literals.maxon", "self/resolve/resolve.maxon", "self/driver/fix.maxon"} {
+		if got := chosenNames(t, path); !slices.Contains(got, "library regenerates") {
+			t.Errorf("a change of %s chose %v, want the check that stdlib/ regenerates", path, got)
+		}
+	}
+	if got := chosenNames(t, "self/backend/x64.maxon"); slices.Contains(got, "library regenerates") {
+		t.Errorf("a change of the back end chose %v, which the conversion's fix does not run", got)
+	}
 }
 
 // builtins_gen.go is rewritten by builtingen for any row of the table of built-ins, a runtime-only __Raw one included, and the
