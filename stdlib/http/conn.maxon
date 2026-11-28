@@ -331,8 +331,8 @@ export service Conn implements services.Ends
 		if bodyEnd > bodyStart 'body'
 			requestBody = try self.arrived.slice(bodyStart as ElementIndex, endIndex: bodyEnd as ElementIndex) otherwise panic("Conn.answer: the body lies in what has come")
 		end 'body'
-		// A handler is not interrupted: no deadline runs while it answers.
-		self.disarm()
+		// A handler is not interrupted: the phase's timer stays armed while it answers, and a fire that comes meanwhile is
+		// dropped by the arm of the phase after the answer, or found stale by timedOut in the deferred phase.
 		let request = HttpExchange.over(self.takeWire(), own: exchange(me, value: OwnHandle.spent), head: head, body: requestBody, answering: answering)
 		let (wire, own) = self.handler.handle(request).apart()
 		me = own
@@ -445,16 +445,21 @@ export service Conn implements services.Ends
 		end 'slot'
 	end 'putWire'
 
+	// arm moves the connection's one timer to `ms` from now for the phase it enters (README, "A timer posts a message"): a reset
+	// of a fire still pending, which makes no message; a timer whose fire was handled, or queued and is dropped by the reset, is
+	// armed again with a new one, as is the first arm, which makes the timer.
 	function arm(mutates self, ms net.SocketDeadlineMs, mutates me OwnHandle)
-		let fresh = match me 'me'
-			held(conn) gives services.Timer.notifyAfter(timerMsOf(ms), message: conn.post(Conn.Message.timedOut))
-			spent gives panic("Conn: an arm posts by the handle of the connection, which a responder takes only once the connection waits, arming nothing")
-		end 'me'
-		let old = exchange(self.timer, value: ConnTimer.armed(fresh))
-		match consumes old 'old'
-			armed(t) then t.cancel()
+		let after = timerMsOf(ms)
+		let held = exchange(self.timer, value: ConnTimer.none)
+		let next = match consumes held 'held'
+			armed(running) gives ConnTimer.armed(moved(running, ms: after, me: me))
+			none gives ConnTimer.armed(services.Timer.notifyAfter(after, message: timedOutPost(me)))
+		end 'held'
+		let emptied = exchange(self.timer, value: next)
+		match consumes emptied 'emptied'
+			armed(other) then other.cancel()
 			none then return
-		end 'old'
+		end 'emptied'
 	end 'arm'
 
 	function disarm(mutates self)
@@ -484,6 +489,23 @@ export service Conn implements services.Ends
 		end 'wire'
 	end 'finish'
 end 'Conn'
+
+// moved is the timer reset to `ms` from now, or armed anew with the connection's timedOut where it is spent.
+function moved(consumes timer services.Timer, ms clock.DurationMs, mutates me OwnHandle) returns services.Timer
+	var moving = timer
+	if not moving.reset(ms) 'spent'
+		moving.rearm(ms, message: timedOutPost(me))
+	end 'spent'
+	return moving
+end 'moved'
+
+// timedOutPost is the message the connection's timer posts.
+function timedOutPost(mutates me OwnHandle) returns services.PostedMessage
+	match me 'me'
+		held(conn) then return conn.post(Conn.Message.timedOut)
+		spent then panic("Conn: an arm posts by the handle of the connection, which a responder takes only once the connection waits, arming nothing")
+	end 'me'
+end 'timedOutPost'
 
 // ExpectationFailedStatus is 417, which StatusCode, maxon's, has no case for.
 let ExpectationFailedStatus = 417

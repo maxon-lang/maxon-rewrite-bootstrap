@@ -6707,8 +6707,15 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   is a service on the listener's readiness (`acceptor.maxon`), which keeps each connection's handle in a slot table and
   learns of its end by `conn.notifyStopped(...)`; at `ServerConfig.maxConnections` it leaves the listener unarmed until a
   connection ends, so the kernel's backlog holds the rest. Each connection is a service of its own (`conn.maxon`) on its
-  socket's readiness and one `Timer`; a connection that has sent no byte of a head when its head deadline passes is closed with
-  no 408, as an idle one is. `ServerConfig` holds the limits and deadlines, sized for clients that misbehave by
+  socket's readiness and one `Timer`, made at its first arm and moved by `reset` from phase to phase, so a phase makes no
+  timer and no message, only an arm after a fire does (`rearm`); the timer runs on through the handler's call, which no
+  deadline interrupts, and the fire that comes meanwhile is dropped by the arm of the phase after the answer, or found stale in
+  the deferred phase. A connection that has sent no byte of a head when its head deadline passes is closed with no 408, as an
+  idle one is. Around the handler, whose call through the frozen box is one indirect call, a kept request does roughly 20 to 30
+  atomic operations, none of them contended at 4 processors and together under 1% of the samples (bench/README.md, "Requests
+  a second"): the count of the service's handle that each message takes and drops, each posted record's hold on the service,
+  the lock of the service's list of armed records, the event entry's compare-exchange and the scheduler's count of waiters
+  at each arm, the queue's link of each message, and the timer's lock at each reset. `ServerConfig` holds the limits and deadlines, sized for clients that misbehave by
   bug, not for attackers. A request's head is parsed in place over the bytes that have come (`requestHead.maxon`,
   `parseRequestHead`, giving a `RequestHead`): its fields are ranges of one copy of the head, their names matched without regard
   to case against the bytes, and a target or a value becomes a String when it is asked for. Framing is strict: a bare CR or LF,
