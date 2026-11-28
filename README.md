@@ -1799,7 +1799,9 @@ what a later pass such as reference counting or an optimization changes.
     change in the loop; a read, when the loop holds no clobber, or holds only stores of elements and the read reads no
     element (a length, a buffer, a slot, a word of a box: `opt.readsBeyondElements`), and the first iteration runs it anyway (its segment
     dominates every exit and every edge back), when a read of the same array's box moved before it, or when it reads one
-    of the function's slots, which is always there to read; and a check or a
+    of the function's slots or the place a parameter lends, which are always there to read; the read of a place moves too
+    from a loop whose only writes are pushes, inserts and reservations of room to the array that place holds
+    (`opt.boxWritePlace`): they write the array's box and buffer, never the place, since a box never holds itself; and a check or a
     division only from the prefix, the operations from the header on before the first that stays and has an effect or can
     fail, through the blocks a jump or a guard goes on to, so it fails in the preheader exactly when it would have at the
     start of the first iteration, and only when its failure path reads nothing the loop defines (and, after a store of an

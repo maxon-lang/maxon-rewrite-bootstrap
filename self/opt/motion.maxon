@@ -31,6 +31,13 @@
 // reached only through the place's own owner. So in `a[i] = a[i] + x` the array's box, length and buffer are read once,
 // and a loop that writes only elements keeps the reads of its arrays' boxes, lengths and buffers out of it.
 //
+// One call is narrower too: a push, an insert or a reservation of room (boxWritePlace) writes the box of the array it is
+// given and that box's buffer, and nothing else. When that box was read from a place, the word at the place is not among
+// what it writes: the place holds the box, and a box never holds itself, since it owns what it holds. So a loop whose only
+// writes are pushes to the array that one place holds keeps the read of the place out of it, as a mutates parameter's
+// array is read once for a loop that pushes to it. A parameter's place is there for the whole call, so reading it cannot
+// fault wherever it is read (readsLentPlace).
+//
 // Faults. An operation that goes to a failure block (a guard, a bounds check, checked arithmetic) or that the hardware
 // stops on (an unchecked division or remainder, which a guard before it makes safe) runs only where it ran: it is merged
 // with an earlier identical one, which already passed, and moved only to a point where it ran first anyway.
@@ -237,3 +244,31 @@ end 'definingOp'
 export function keyed(m Motion) returns bool
 	return m == Motion.pure or m == Motion.divides or m == Motion.check or m == Motion.read
 end 'keyed'
+
+// boxWritePlace is, for x, a clobber of f, that writes only the box of the array it is given and its buffer (a push, an
+// insert, a reservation of room), the place that box was read from; or noReg, for any other x or a box that was not read
+// from a place. defs is where f defines each register.
+export function boxWritePlace(f ir.IrFunction, defs ir.Defs, x ir.Instr) returns ir.Reg
+	if x.op != ir.Opcode.opCallRuntime 'other'
+		return ir.noReg
+	end 'other'
+	let symbol = ir.callRuntimeSymbol(x)
+	if symbol != ir.Rt.rtBytesInsert and symbol != ir.Rt.rtBytesAppendWord and symbol != ir.Rt.rtBytesReserve and symbol != ir.Rt.rtArrayInsert and symbol != ir.Rt.rtArrayReserve 'entry'
+		return ir.noReg
+	end 'entry'
+	let box = f.args[ir.callRuntimeArgsStart(x)]
+	let at = defs.instr[regIndex(box)]
+	if at == ir.noDef 'param'
+		return ir.noReg
+	end 'param'
+	let read = at as Count
+	if f.instrs[read].op != ir.Opcode.opLoadAt 'computed'
+		return ir.noReg
+	end 'computed'
+	return ir.loadAtAddr(f.instrs[read])
+end 'boxWritePlace'
+
+// readsLentPlace is whether x, a read of f, reads the place that a parameter lends, which is there for the whole call.
+export function readsLentPlace(f ir.IrFunction, defs ir.Defs, x ir.Instr) returns bool
+	return x.op == ir.Opcode.opLoadAt and definingOp(f, defs: defs, r: ir.loadAtAddr(x)) == ir.Opcode.opLoadParam
+end 'readsLentPlace'
