@@ -676,7 +676,7 @@ func specsRequired(compiler string, record, interpret bool) error {
 		fmt.Printf("specs: %s; %d added to and %d dropped from specs/passed.txt\n", counts, news, len(specDropped.FindAllString(out, -1)))
 		return nil
 	}
-	fmt.Printf("specs: %s; %d new, to add to specs/passed.txt with: %s test specs --record-passed\n", counts, news, filepath.Join("bin", "minimaxon"))
+	fmt.Printf("specs: %s; %d new, to add to specs/passed.txt with: %s\n", counts, news, recordCommand)
 	return nil
 }
 

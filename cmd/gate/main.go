@@ -10,6 +10,7 @@
 //	go run ./cmd/gate suites [--host-only] <compiler> [test args...]
 //	go run ./cmd/gate seed [--staged]
 //	go run ./cmd/gate specs [--advance-source] <maxon specs dir>
+//	go run ./cmd/gate specs --record
 //	go run ./cmd/gate stdlib [--check] <maxon stdlib dir>
 //	go run ./cmd/gate build
 //	go run ./cmd/gate compiler
@@ -48,6 +49,8 @@ const usage = `usage:
   gate specs [--advance-source] <maxon specs dir>
                                      regenerate specs/ from maxon's spec tests and write specs/passed.txt again; specs/SOURCE
                                      pins the content they are converted from, and the flag moves the pin on purpose
+  gate specs --record                write specs/passed.txt again from a run of the specs as they are, under the gate's pins of the
+                                     hash's seed and tier and with the interpreter: the one way to record a spec test that passes
   gate stdlib [--check] <maxon stdlib dir>
                                      regenerate stdlib/ from maxon's library; --check fails when that differs from what is committed
   gate build                         build bin/minimaxon, the day-to-day compiler: the seed builds C1, C1 builds self/
@@ -122,6 +125,10 @@ func gate() {
 		err = renewSeeds(h, staged)
 		printStepTable()
 	case "specs":
+		if len(args) == 1 && args[0] == recordFlag {
+			err = recordSpecs(h)
+			break
+		}
 		advance := len(args) > 0 && args[0] == specsource.AdvanceFlag
 		if advance {
 			args = args[1:]

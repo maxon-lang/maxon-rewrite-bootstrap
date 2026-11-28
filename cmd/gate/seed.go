@@ -254,6 +254,35 @@ func regeneratedSpecs(h host, maxonSpecs string, advance bool) (string, string, 
 	return specRun(compiler, true, "--record-passed")
 }
 
+// recordSpecs writes specs/passed.txt again from a run of every spec test as specs/ are, with no conversion (`gate specs
+// --record`): the run of the regeneration, under the same pins of the hash's seed and tier (pinHashSeed) and with the
+// interpreter, so that what it records is what the gate's spec step requires. A run of `minimaxon test specs --record-passed`
+// by hand has none of the pins, and records what passes under the processor's own hash tier.
+func recordSpecs(h host) error {
+	pinHashSeed()
+	compiler, err := currentCompiler(h)
+	if err != nil {
+		return err
+	}
+	out, replayed, err := specRun(compiler, true, "--record-passed")
+	if replayed != "" {
+		fmt.Println(replayed)
+	}
+	if err != nil {
+		fmt.Print(out)
+		return err
+	}
+	counts := specCounts.FindString(out)
+	fmt.Printf("specs: %s; %d added to and %d dropped from specs/passed.txt\n", counts, len(specNew.FindAllString(out, -1)), len(specDropped.FindAllString(out, -1)))
+	return nil
+}
+
+// recordFlag is `gate specs --record`, recordSpecs.
+const recordFlag = "--record"
+
+// recordCommand is the command that records the spec tests that pass, which the spec step's hint names.
+const recordCommand = "go run ./cmd/gate specs " + recordFlag
+
 // convertSpecsIfStale converts maxon's spec tests and fixes them with the compiler (convertSpecs).
 //
 // The conversion and the fix are skipped when what they read and what they wrote are as they were when they last ended:
