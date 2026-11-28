@@ -292,6 +292,15 @@ function execNot(mutates vm Vm, x ir.Instr)
 	vm.setNum(x.dst, n: ir.evalNot(vm.num(x.a)))
 end 'execNot'
 
+// execCarry is a carry instruction of its three words, by ir.evalCarry.
+function execCarry(mutates vm Vm, f ir.IrFunction, x ir.Instr)
+	let start = ir.carryArgsStart(x)
+	let left = vm.num(f.args[start])
+	let right = vm.num(f.args[try start + 1 otherwise panic("interp: a carry past its arguments")])
+	let carryIn = vm.num(f.args[try start + 2 otherwise panic("interp: a carry past its arguments")])
+	vm.setNum(x.dst, n: ir.evalCarry(ir.carryOp(x), left: left, right: right, carryIn: carryIn))
+end 'execCarry'
+
 function execTrailingZeros(mutates vm Vm, x ir.Instr)
 	vm.setNum(x.dst, n: ir.evalTrailingZeros(vm.num(x.a)))
 end 'execTrailingZeros'

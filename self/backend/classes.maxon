@@ -208,6 +208,7 @@ export type ClassChoice
 			opByteSwap or
 			opRotateLeft or
 			opRotateLeft32 or
+			opCarry or
 			opGuard or
 			opLength or
 			opBounds or

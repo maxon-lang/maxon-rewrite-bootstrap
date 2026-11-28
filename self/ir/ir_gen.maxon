@@ -71,6 +71,7 @@ export enum Opcode
 	opTrailingZeros
 	opByteSwap
 	opRotateLeft
+	opCarry
 	opRotateLeft32
 	opGuard
 	opLength
@@ -830,6 +831,60 @@ export function vecAesArmOpOf(code Byte) returns VecAesArmOp
 	end 'code'
 end 'vecAesArmOpOf'
 
+// CarryOp is what a Carry gives of Left + Right + Carry in, or of Left - Right - Borrow in: the word of the sum or
+// of the difference, or the carry or the borrow out of it, 0 or 1.
+export enum CarryOp
+	carrySum
+	carryCarryOut
+	carryDifference
+	carryBorrowOut
+end 'CarryOp'
+
+// carryOpText is how the printer writes a CarryOp.
+export function carryOpText(v CarryOp) returns String
+	if v == CarryOp.carrySum 'carrySum'
+		return "sum"
+	end 'carrySum'
+	if v == CarryOp.carryCarryOut 'carryCarryOut'
+		return "carry"
+	end 'carryCarryOut'
+	if v == CarryOp.carryDifference 'carryDifference'
+		return "difference"
+	end 'carryDifference'
+	if v == CarryOp.carryBorrowOut 'carryBorrowOut'
+		return "borrow"
+	end 'carryBorrowOut'
+	panic("ir: a CarryOp with no text")
+end 'carryOpText'
+
+// carryOpCode is the number an instruction holds a CarryOp as, the one Go's CarryOp has.
+export function carryOpCode(v CarryOp) returns Byte
+	if v == CarryOp.carrySum 'carrySum'
+		return 0 as Byte
+	end 'carrySum'
+	if v == CarryOp.carryCarryOut 'carryCarryOut'
+		return 1 as Byte
+	end 'carryCarryOut'
+	if v == CarryOp.carryDifference 'carryDifference'
+		return 2 as Byte
+	end 'carryDifference'
+	if v == CarryOp.carryBorrowOut 'carryBorrowOut'
+		return 3 as Byte
+	end 'carryBorrowOut'
+	panic("ir: a CarryOp with no number")
+end 'carryOpCode'
+
+// carryOpOf is the CarryOp an instruction holds as a number.
+export function carryOpOf(code Byte) returns CarryOp
+	return match code 'code'
+		0 gives CarryOp.carrySum
+		1 gives CarryOp.carryCarryOut
+		2 gives CarryOp.carryDifference
+		3 gives CarryOp.carryBorrowOut
+		default panic("ir: a number that is no CarryOp")
+	end 'code'
+end 'carryOpOf'
+
 // VecShaOp is the SHA-256 instruction of a VecSha: x64's Rnds2, Msg1 and Msg2, and arm64's H, H2, Su0 and Su1, each
 // of which only its own back end selects, since the two instruction sets split the rounds and the schedule differently.
 export enum VecShaOp
@@ -1086,6 +1141,9 @@ export function opEffects(op Opcode) returns Count
 	if op == Opcode.opRotateLeft 'opRotateLeft'
 		return 0
 	end 'opRotateLeft'
+	if op == Opcode.opCarry 'opCarry'
+		return 0
+	end 'opCarry'
 	if op == Opcode.opRotateLeft32 'opRotateLeft32'
 		return 0
 	end 'opRotateLeft32'
@@ -1724,6 +1782,18 @@ export function newRotateLeft(dst Reg, src Reg, amount Word) returns Instr
 	r.imm = amount
 	return r
 end 'newRotateLeft'
+
+// Carry is the word or the carry Op of the three words in Args, Left, Right and a carry or borrow in of 0 or 1,
+// __Builtins.addWithCarry's and the others': a sum and its carry of the same Args after it in a block are one add on
+// x64 and arm64, and a chain of them, each carry in the carry out just before it, one add and then adds with carry.
+export function newCarry(dst Reg, op CarryOp, argsStart Reg, argsCount Reg) returns Instr
+	var r = Instr.make(Opcode.opCarry)
+	r.dst = dst
+	r.sub = carryOpCode(op)
+	r.a = argsStart
+	r.b = argsCount
+	return r
+end 'newCarry'
 
 // RotateLeft32 is the low 32 bits of Src turned left by Amount bits, 1 to 31, with the bits above them 0:
 // ((x shl k) or (x shr (32 - k))) and 0xFFFFFFFF of an x below 2^32.
@@ -2483,6 +2553,9 @@ export function opcodeName(op Opcode) returns String
 	if op == Opcode.opRotateLeft 'opRotateLeft'
 		return "RotateLeft"
 	end 'opRotateLeft'
+	if op == Opcode.opCarry 'opCarry'
+		return "Carry"
+	end 'opCarry'
 	if op == Opcode.opRotateLeft32 'opRotateLeft32'
 		return "RotateLeft32"
 	end 'opRotateLeft32'
@@ -3254,6 +3327,29 @@ export function rotateLeftAmount(x Instr) returns Word
 	end 'op'
 	return x.imm
 end 'rotateLeftAmount'
+
+export function carryOp(x Instr) returns CarryOp
+	if x.op != Opcode.opCarry 'op'
+		wrongInstr("carryOp", found: x.op)
+	end 'op'
+	return carryOpOf(x.sub)
+end 'carryOp'
+
+// carryArgsStart is where the args of a Carry start in their pool.
+export function carryArgsStart(x Instr) returns Count
+	if x.op != Opcode.opCarry 'op'
+		wrongInstr("carryArgsStart", found: x.op)
+	end 'op'
+	return try x.a as Count otherwise panic("ir: carry args is out of range")
+end 'carryArgsStart'
+
+// carryArgsCount is how many args a Carry has.
+export function carryArgsCount(x Instr) returns Count
+	if x.op != Opcode.opCarry 'op'
+		wrongInstr("carryArgsCount", found: x.op)
+	end 'op'
+	return try x.b as Count otherwise panic("ir: carry args is out of range")
+end 'carryArgsCount'
 
 export function rotateLeft32Src(x Instr) returns Reg
 	if x.op != Opcode.opRotateLeft32 'op'
@@ -4468,6 +4564,9 @@ export function instrDef(x Instr) returns table.Option with Reg
 	if x.op == Opcode.opRotateLeft 'opRotateLeft'
 		return table.Option.some(x.dst)
 	end 'opRotateLeft'
+	if x.op == Opcode.opCarry 'opCarry'
+		return table.Option.some(x.dst)
+	end 'opCarry'
 	if x.op == Opcode.opRotateLeft32 'opRotateLeft32'
 		return table.Option.some(x.dst)
 	end 'opRotateLeft32'
@@ -4779,6 +4878,9 @@ export function instrFail(x Instr) returns table.Option with BlockID
 	if x.op == Opcode.opRotateLeft 'opRotateLeft'
 		return table.Option.none
 	end 'opRotateLeft'
+	if x.op == Opcode.opCarry 'opCarry'
+		return table.Option.none
+	end 'opCarry'
 	if x.op == Opcode.opRotateLeft32 'opRotateLeft32'
 		return table.Option.none
 	end 'opRotateLeft32'
@@ -4989,6 +5091,7 @@ export function instrCanFail(x Instr) returns bool
 		opTrailingZeros gives false
 		opByteSwap gives false
 		opRotateLeft gives false
+		opCarry gives false
 		opRotateLeft32 gives false
 		opGuard gives true
 		opLength gives false
@@ -5221,6 +5324,10 @@ export function instrReads(f IrFunction, x Instr, mutates out RegList)
 		out.push(rotateLeftSrc(x))
 		return
 	end 'opRotateLeft'
+	if x.op == Opcode.opCarry 'opCarry'
+		f.regsInto(carryArgsStart(x), count: carryArgsCount(x), out: out)
+		return
+	end 'opCarry'
 	if x.op == Opcode.opRotateLeft32 'opRotateLeft32'
 		out.push(rotateLeft32Src(x))
 		return
@@ -5654,6 +5761,10 @@ export function instrWrites(x Instr, mutates out RegList)
 		out.push(x.dst)
 		return
 	end 'opRotateLeft'
+	if x.op == Opcode.opCarry 'opCarry'
+		out.push(x.dst)
+		return
+	end 'opCarry'
 	if x.op == Opcode.opRotateLeft32 'opRotateLeft32'
 		out.push(x.dst)
 		return
@@ -6055,6 +6166,10 @@ export function renameInstrReads(mutates x Instr, mutates args RegList, names Re
 		x.a = renamedReg(names, r: x.a)
 		return
 	end 'opRotateLeft'
+	if x.op == Opcode.opCarry 'opCarry'
+		renameRegs(args, start: carryArgsStart(x), count: carryArgsCount(x), names: names)
+		return
+	end 'opCarry'
 	if x.op == Opcode.opRotateLeft32 'opRotateLeft32'
 		x.a = renamedReg(names, r: x.a)
 		return
@@ -6342,6 +6457,84 @@ export function setInstrSlot(mutates x Instr, slot Count)
 	panic("ir: an instruction that names no slot is given one")
 end 'setInstrSlot'
 
+// instrPool sets start and count to the range of args that x reads registers from, and gives whether it reads any
+// there. An operation's ranges follow one another in args, so they are one range.
+export function instrPool(x Instr, sets start Count, sets count Count) returns bool
+	start = 0
+	count = 0
+	if x.op == Opcode.opCallImport 'opCallImport'
+		start = callImportArgsStart(x)
+		count = callImportArgsCount(x)
+		return true
+	end 'opCallImport'
+	if x.op == Opcode.opSyscall 'opSyscall'
+		start = syscallArgsStart(x)
+		count = syscallArgsCount(x)
+		return true
+	end 'opSyscall'
+	if x.op == Opcode.opCompareExchange 'opCompareExchange'
+		start = compareExchangeArgsStart(x)
+		count = compareExchangeArgsCount(x)
+		return true
+	end 'opCompareExchange'
+	if x.op == Opcode.opCallCode 'opCallCode'
+		start = callCodeArgsStart(x)
+		count = callCodeArgsCount(x)
+		return true
+	end 'opCallCode'
+	if x.op == Opcode.opCallHost 'opCallHost'
+		start = callHostArgsStart(x)
+		count = callHostArgsCount(x)
+		return true
+	end 'opCallHost'
+	if x.op == Opcode.opCarry 'opCarry'
+		start = carryArgsStart(x)
+		count = carryArgsCount(x)
+		return true
+	end 'opCarry'
+	if x.op == Opcode.opVecSha 'opVecSha'
+		start = vecShaArgsStart(x)
+		count = vecShaArgsCount(x)
+		return true
+	end 'opVecSha'
+	if x.op == Opcode.opCall 'opCall'
+		start = callArgsStart(x)
+		count = callArgsCount(x)
+		return true
+	end 'opCall'
+	if x.op == Opcode.opCallRuntime 'opCallRuntime'
+		start = callRuntimeArgsStart(x)
+		count = callRuntimeArgsCount(x)
+		return true
+	end 'opCallRuntime'
+	if x.op == Opcode.opWhen 'opWhen'
+		start = whenCownsStart(x)
+		count = try whenCapturesStart(x) + whenCapturesCount(x) - start otherwise panic("ir: a range of args past memory")
+		return true
+	end 'opWhen'
+	if x.op == Opcode.opAsync 'opAsync'
+		start = asyncArgsStart(x)
+		count = asyncArgsCount(x)
+		return true
+	end 'opAsync'
+	if x.op == Opcode.opClosure 'opClosure'
+		start = closureCapturesStart(x)
+		count = closureCapturesCount(x)
+		return true
+	end 'opClosure'
+	if x.op == Opcode.opCallValue 'opCallValue'
+		start = callValueArgsStart(x)
+		count = callValueArgsCount(x)
+		return true
+	end 'opCallValue'
+	if x.op == Opcode.opCallWitness 'opCallWitness'
+		start = callWitnessArgsStart(x)
+		count = callWitnessArgsCount(x)
+		return true
+	end 'opCallWitness'
+	return false
+end 'instrPool'
+
 // relocateInstr makes an instruction of one function one of another, as at says: the registers it reads and writes
 // renamed, the block it fails to renumbered, and each index into a pool moved to where the other's pools hold the first's.
 export function relocateInstr(mutates x Instr, at Relocation)
@@ -6570,6 +6763,11 @@ export function relocateInstr(mutates x Instr, at Relocation)
 		x.a = renamedReg(at.names, r: x.a)
 		return
 	end 'opRotateLeft'
+	if x.op == Opcode.opCarry 'opCarry'
+		x.dst = renamedReg(at.names, r: x.dst)
+		x.a = shiftedReg(x.a, by: at.args)
+		return
+	end 'opCarry'
 	if x.op == Opcode.opRotateLeft32 'opRotateLeft32'
 		x.dst = renamedReg(at.names, r: x.dst)
 		x.a = renamedReg(at.names, r: x.a)
@@ -6965,6 +7163,7 @@ export interface InstrVisitor
 	function visitTrailingZeros(mutates self, f IrFunction, x Instr)
 	function visitByteSwap(mutates self, f IrFunction, x Instr)
 	function visitRotateLeft(mutates self, f IrFunction, x Instr)
+	function visitCarry(mutates self, f IrFunction, x Instr)
 	function visitRotateLeft32(mutates self, f IrFunction, x Instr)
 	function visitGuard(mutates self, f IrFunction, x Instr)
 	function visitLength(mutates self, f IrFunction, x Instr)
@@ -7198,6 +7397,10 @@ export function visitInstr(mutates visitor V, f IrFunction, x Instr) uses V wher
 		visitor.visitRotateLeft(f, x: x)
 		return
 	end 'opRotateLeft'
+	if x.op == Opcode.opCarry 'opCarry'
+		visitor.visitCarry(f, x: x)
+		return
+	end 'opCarry'
 	if x.op == Opcode.opRotateLeft32 'opRotateLeft32'
 		visitor.visitRotateLeft32(f, x: x)
 		return
@@ -7624,6 +7827,9 @@ export function instrText(p ast.Project, tt ast.TypeSlot, reads ast.TypeTable, f
 	if x.op == Opcode.opRotateLeft 'opRotateLeft'
 		return "{resultText(x.dst)}rotl %{rotateLeftSrc(x)}, {rotateLeftAmount(x)}"
 	end 'opRotateLeft'
+	if x.op == Opcode.opCarry 'opCarry'
+		return "{resultText(x.dst)}carry.{carryOpText(carryOp(x))}({f.regsText(carryArgsStart(x), count: carryArgsCount(x))})"
+	end 'opCarry'
 	if x.op == Opcode.opRotateLeft32 'opRotateLeft32'
 		return "{resultText(x.dst)}rotl32 %{rotateLeft32Src(x)}, {rotateLeft32Amount(x)}"
 	end 'opRotateLeft32'
@@ -7894,6 +8100,11 @@ export function printedOpNames() returns ast.StringList
 	names.push("callwitness")
 	names.push("callwitness.lent")
 	names.push("callwitness.moved")
+	names.push("carry")
+	names.push("carry.borrow")
+	names.push("carry.carry")
+	names.push("carry.difference")
+	names.push("carry.sum")
 	names.push("closure")
 	names.push("cmp")
 	names.push("cmp.eq")

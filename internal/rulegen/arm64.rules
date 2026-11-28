@@ -350,3 +350,6 @@ r:(bin.mul.unsigned.checked x y [f]) => (MulRegReg r x y) (UmulhRegReg h x y) (C
 (ret) => (emitRet)
 (throw) => (emitThrow)
 (trap) => (Brk [0])
+
+// A sum or a difference of words with a carry or a borrow in, and the carry or the borrow out of it (emitArm64Carry).
+(carry) => (emitArm64Carry)

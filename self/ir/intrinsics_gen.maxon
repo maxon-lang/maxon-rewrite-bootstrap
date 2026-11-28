@@ -743,6 +743,18 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrMulHigh 'intrMulHigh'
 		return lowerMulHigh(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrMulHigh'
+	if op == ast.Intrinsic.intrAddWithCarry 'intrAddWithCarry'
+		return lowerAddWithCarry(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrAddWithCarry'
+	if op == ast.Intrinsic.intrAddCarryOut 'intrAddCarryOut'
+		return lowerAddCarryOut(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrAddCarryOut'
+	if op == ast.Intrinsic.intrSubtractWithBorrow 'intrSubtractWithBorrow'
+		return lowerSubtractWithBorrow(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrSubtractWithBorrow'
+	if op == ast.Intrinsic.intrSubtractBorrowOut 'intrSubtractBorrowOut'
+		return lowerSubtractBorrowOut(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrSubtractBorrowOut'
 	if op == ast.Intrinsic.intrCpuHasAes 'intrCpuHasAes'
 		return lowerCpuHasAes(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrCpuHasAes'
@@ -1951,6 +1963,18 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrMulHigh 'intrMulHigh'
 		return false
 	end 'intrMulHigh'
+	if op == ast.Intrinsic.intrAddWithCarry 'intrAddWithCarry'
+		return false
+	end 'intrAddWithCarry'
+	if op == ast.Intrinsic.intrAddCarryOut 'intrAddCarryOut'
+		return false
+	end 'intrAddCarryOut'
+	if op == ast.Intrinsic.intrSubtractWithBorrow 'intrSubtractWithBorrow'
+		return false
+	end 'intrSubtractWithBorrow'
+	if op == ast.Intrinsic.intrSubtractBorrowOut 'intrSubtractBorrowOut'
+		return false
+	end 'intrSubtractBorrowOut'
 	if op == ast.Intrinsic.intrCpuHasAes 'intrCpuHasAes'
 		return false
 	end 'intrCpuHasAes'

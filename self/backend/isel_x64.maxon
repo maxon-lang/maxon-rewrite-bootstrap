@@ -344,6 +344,44 @@ function emitMulPair(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	sel.copy(vregOf(high), src: x64PhysReg(rdx))
 end 'emitMulPair'
 
+// emitCarry is a sum or a difference of words with a carry or a borrow in, or the carry or the borrow out of one. The
+// word's add or subtract leaves the carry or the borrow out in the carry flag, which gives the word of the out of the
+// same words after it in the block as well (carryPartner), which then selects nothing; one alone runs the add or the
+// subtract for its flag.
+function emitCarry(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
+	if not carryGivesWord(ir.carryOp(ins)) 'out'
+		if not sel.carryPaired(fn) 'alone'
+			_ = x64CarryFlag(sel, fn: fn, ins: ins, chained: false)
+			sel.x64FlagInto(ins.dst, cond: MCond.below)
+		end 'alone'
+		return
+	end 'out'
+	let chained = sel.carryChained(fn)
+	let word = x64CarryFlag(sel, fn: fn, ins: ins, chained: chained)
+	let result = sel.resultOf(ins.dst)
+	sel.copy(result, src: word)
+	if sel.carryPairs(fn) 'paired'
+		let partner = sel.carryPartnerReg(fn)
+		sel.x64FlagInto(partner, cond: MCond.below)
+	end 'paired'
+end 'emitCarry'
+
+// x64CarryFlag is the word of the sum or the difference of the carry instruction's words, with the carry or the borrow
+// out in the carry flag: add or sub for an in of 0, adc or sbb of the flag a chained in left there (carryChained), and
+// else adc or sbb after the negation of a copy of the in has set the flag where the in is not 0.
+function x64CarryFlag(mutates sel Selector, fn ir.IrFunction, ins ir.Instr, chained bool) returns MReg
+	let left = vregOf(fn.args[carryArgAt(ins, index: carryLeftArg)])
+	let right = vregOf(fn.args[carryArgAt(ins, index: carryRightArg)])
+	let adds = carryAdds(ir.carryOp(ins))
+	if sel.carryInZero(fn, x: ins) 'zero'
+		return sel.define(X64Form.addRegReg if adds else X64Form.subRegReg, b: left, c: right, aux: 0, imm: 0)
+	end 'zero'
+	if not chained 'set'
+		_ = sel.define(X64Form.negReg, b: vregOf(fn.args[carryArgAt(ins, index: carryInArg)]), c: noMReg, aux: 0, imm: 0)
+	end 'set'
+	return sel.define(X64Form.adcRegReg if adds else X64Form.sbbRegReg, b: left, c: right, aux: 0, imm: 0)
+end 'x64CarryFlag'
+
 // emitPairedHigh is the high half of a pair whose low half's multiply gave its word (emitMulPair).
 function emitPairedHigh(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 end 'emitPairedHigh'

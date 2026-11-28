@@ -180,6 +180,20 @@ function shiftWord(left bool, unsigned bool, x Word, count Word) returns Word
 end 'shiftWord'
 
 // addFitsUnsigned is whether the sum of a and b, read as unsigned numbers, is no more than the 64 bits hold.
+// evalCarry is what the carry instruction op gives of left, right and a carry or borrow in, which counts as 1 where it is
+// not 0, as the machines' do: the word of the sum or the difference, or the carry or the borrow out of it.
+export function evalCarry(op CarryOp, left Word, right Word, carryIn Word) returns Word
+	let a = bitsOfWord(left)
+	let b = bitsOfWord(right)
+	let c = 0 as Count if carryIn == 0 else 1 as Count
+	return match op 'op'
+		carrySum gives wordOfBits(wrapAdd(wrapAdd(a, b: b), b: c))
+		carryCarryOut gives 1 if a > allBits - b or (c == 1 and a == allBits - b) else 0
+		carryDifference gives wordOfBits(wrapSub(wrapSub(a, b: b), b: c))
+		carryBorrowOut gives 1 if a < b or (c == 1 and a == b) else 0
+	end 'op'
+end 'evalCarry'
+
 function addFitsUnsigned(a Word, b Word, result Word) returns bool
 	return bitsOfWord(a) <= allBits - bitsOfWord(b)
 end 'addFitsUnsigned'

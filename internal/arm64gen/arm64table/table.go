@@ -247,6 +247,7 @@ var (
 	reads     = effects{readsMemory: true}
 	writes    = effects{writesMemory: true}
 	readsFlag = effects{readsFlags: true}
+	carries   = effects{setsFlags: true, readsFlags: true}
 	memory    = effects{readsMemory: true, writesMemory: true}
 )
 
@@ -518,6 +519,10 @@ func buildForms() []form {
 		threeReg("SubRegReg", "sub", 0xCB000000, noEffects),
 		threeReg("AddsRegReg", "adds", 0xAB000000, flags),
 		threeReg("SubsRegReg", "subs", 0xEB000000, flags),
+		// adcs and sbcs add the carry flag, or subtract its complement, the borrow, as well: a word of a sum or a difference
+		// of several words.
+		threeReg("AdcsRegReg", "adcs", 0xBA000000, carries),
+		threeReg("SbcsRegReg", "sbcs", 0xFA000000, carries),
 		compareReg("CmpRegReg", "cmp", 0xEB00001F),
 		twoReg("NegReg", "neg", 0xCB0003E0, reg("dest", rdAt, write), reg("src", rmAt, read)),
 		threeReg("AndRegReg", "and", 0x8A000000, noEffects),

@@ -53,10 +53,10 @@ public type Poly1305
 				m0 = poly1305ReadHalf(message, off: blockStart, limit: limit)
 				m1 = poly1305ReadHalf(message, off: try blockStart + poly1305HalfBlockBytes otherwise panic("out of range"), limit: limit)
 			end 'short'
-			let a0 = h0 + m0
-			let c0 = poly1305CarryOut(h0, right: m0, sum: a0)
-			let a1 = h1 + m1 + c0
-			let c1 = poly1305CarryOut(h1, right: m1, sum: a1)
+			let a0 = poly1305Add(h0, right: m0, carry: poly1305ZeroWord)
+			let c0 = poly1305Carry(h0, right: m0, carry: poly1305ZeroWord)
+			let a1 = poly1305Add(h1, right: m1, carry: c0)
+			let c1 = poly1305Carry(h1, right: m1, carry: c0)
 			let a2 = h2 + c1 + highBit
 			// h·r, r1 a multiple of 4 and both below 2^60, so no sum of two products passes 128 bits.
 			let t0 = a0 * r0
@@ -65,45 +65,46 @@ public type Poly1305
 			let q1High = __Builtins.mulHigh(a1 as Count, r0 as Count) as Poly1305Word
 			let q2 = a0 * r1
 			let q2High = __Builtins.mulHigh(a0 as Count, r1 as Count) as Poly1305Word
-			let m1Low = q1 + q2
-			let m1High = q1High + q2High + poly1305CarryOut(q1, right: q2, sum: m1Low)
-			let t1 = m1Low + p0
-			let k1 = poly1305CarryOut(m1Low, right: p0, sum: t1)
+			let m1Low = poly1305Add(q1, right: q2, carry: poly1305ZeroWord)
+			let m1High = q1High + q2High + poly1305Carry(q1, right: q2, carry: poly1305ZeroWord)
+			let t1 = poly1305Add(m1Low, right: p0, carry: poly1305ZeroWord)
+			let k1 = poly1305Carry(m1Low, right: p0, carry: poly1305ZeroWord)
 			let q3 = a1 * r1
 			let q3High = __Builtins.mulHigh(a1 as Count, r1 as Count) as Poly1305Word
 			let q4 = a2 * r0
-			let m2Low = q3 + q4
-			let m2High = q3High + poly1305CarryOut(q3, right: q4, sum: m2Low)
-			let t2 = m2Low + m1High + k1
-			let k2 = poly1305CarryOut(m2Low, right: m1High, sum: t2)
+			let m2Low = poly1305Add(q3, right: q4, carry: poly1305ZeroWord)
+			let m2High = q3High + poly1305Carry(q3, right: q4, carry: poly1305ZeroWord)
+			let t2 = poly1305Add(m2Low, right: m1High, carry: k1)
+			let k2 = poly1305Carry(m2Low, right: m1High, carry: k1)
 			let t3 = a2 * r1 + m2High + k2
 			// 2^130 ≡ 5: what is past bit 130, c = (t2 & ~3, t3), comes back as c + c/4.
 			let c2 = t2 and (poly1305TopMask xor poly1305AllOnes)
-			let b0 = t0 + c2
-			let d0 = poly1305CarryOut(t0, right: c2, sum: b0)
-			let b1 = t1 + t3 + d0
-			let d1 = poly1305CarryOut(t1, right: t3, sum: b1)
+			let b0 = poly1305Add(t0, right: c2, carry: poly1305ZeroWord)
+			let d0 = poly1305Carry(t0, right: c2, carry: poly1305ZeroWord)
+			let b1 = poly1305Add(t1, right: t3, carry: d0)
+			let d1 = poly1305Carry(t1, right: t3, carry: d0)
 			let b2 = (t2 and poly1305TopMask) + d1
 			let e0 = (c2 shr poly1305TopShift) or (t3 shl poly1305CarryInShift)
 			let e1 = t3 shr poly1305TopShift
-			h0 = b0 + e0
-			let f0 = poly1305CarryOut(b0, right: e0, sum: h0)
-			h1 = b1 + e1 + f0
-			h2 = b2 + poly1305CarryOut(b1, right: e1, sum: h1)
+			h0 = poly1305Add(b0, right: e0, carry: poly1305ZeroWord)
+			let f0 = poly1305Carry(b0, right: e0, carry: poly1305ZeroWord)
+			h1 = poly1305Add(b1, right: e1, carry: f0)
+			h2 = b2 + poly1305Carry(b1, right: e1, carry: f0)
 			blockStart = try blockStart + poly1305BlockBytes otherwise panic("out of range")
 		end 'eachBlock'
 		// h + 5 carries past 2^130 exactly when h ≥ p = 2^130 − 5, and then its low 128 bits are those of h − p. The
 		// result is selected by mask, never by branch, so the time does not depend on h.
-		let g0 = h0 + poly1305ReductionAddend
-		let g1 = h1 + poly1305CarryOut(h0, right: poly1305ReductionAddend, sum: g0)
-		let g2 = h2 + poly1305CarryOut(h1, right: poly1305ZeroWord, sum: g1)
+		let g0 = poly1305Add(h0, right: poly1305ReductionAddend, carry: poly1305ZeroWord)
+		let g0Carry = poly1305Carry(h0, right: poly1305ReductionAddend, carry: poly1305ZeroWord)
+		let g1 = poly1305Add(h1, right: poly1305ZeroWord, carry: g0Carry)
+		let g2 = h2 + poly1305Carry(h1, right: poly1305ZeroWord, carry: g0Carry)
 		let mask = (g2 shr poly1305TopShift) * poly1305AllOnes
 		let low = poly1305Select(h0, replacement: g0, mask: mask)
 		let high = poly1305Select(h1, replacement: g1, mask: mask)
 		let s0 = poly1305ReadHalf(key, off: poly1305BlockBytes, limit: poly1305KeyBytes)
 		let s1 = poly1305ReadHalf(key, off: poly1305BlockBytes + poly1305HalfBlockBytes, limit: poly1305KeyBytes)
-		let tag0 = low + s0
-		let tag1 = high + s1 + poly1305CarryOut(low, right: s0, sum: tag0)
+		let tag0 = poly1305Add(low, right: s0, carry: poly1305ZeroWord)
+		let tag1 = high + s1 + poly1305Carry(low, right: s0, carry: poly1305ZeroWord)
 		var tag = ByteArray.create(poly1305BlockBytes, zeroed: false)
 		_helpers.appendOrderedWord(tag, word: tag0 as OrderedWord, width: poly1305HalfBlockBytes, order: _helpers.ByteOrder.littleEndian)
 		_helpers.appendOrderedWord(tag, word: tag1 as OrderedWord, width: poly1305HalfBlockBytes, order: _helpers.ByteOrder.littleEndian)
@@ -113,7 +114,8 @@ end 'Poly1305'
 
 // The accumulator and the multiplier are in limbs of 64 bits, h = h0 + h1·2^64 + h2·2^128 with h2 a few bits, where maxon's
 // are five of 26 bits: the five-limb loop holds 16 words at once, more than x64's registers, and three limbs with a 128-bit
-// product of two words (__Builtins.mulHigh) hold about half as many, as Go's sum_generic.go does.
+// product of two words (__Builtins.mulHigh) hold about half as many, as Go's sum_generic.go does. The sums of limbs and their
+// carries are __Builtins.addWithCarry's and addCarryOut's: one add, and of a chain one add and adds with carry.
 let poly1305HalfBlockBytes = 8
 
 let poly1305LowClamp = 0x0FFFFFFC0FFFFFFF as Poly1305Word
@@ -124,18 +126,20 @@ let poly1305TopMask = 3 as Poly1305Word
 
 let poly1305TopShift = 2
 
-let poly1305CarryShift = 63
-
 let poly1305CarryInShift = 62
 
 let poly1305ReductionAddend = 5 as Poly1305Word
 
 let poly1305OneWord = 1 as Poly1305Word
 
-// poly1305CarryOut is the carry out of `left + right + carry in = sum` for words of 64 bits, by bits, never by branch.
-function poly1305CarryOut(left Poly1305Word, right Poly1305Word, sum Poly1305Word) returns Poly1305Word
-	return ((left and right) or ((left or right) and (sum xor poly1305AllOnes))) shr poly1305CarryShift
-end 'poly1305CarryOut'
+// poly1305Add is the word of `left + right + carry` for a carry of 0 or 1, and poly1305Carry the carry out of it.
+function poly1305Add(left Poly1305Word, right Poly1305Word, carry Poly1305Word) returns Poly1305Word
+	return __Builtins.addWithCarry(left as Count, right as Count, carry as Count) as Poly1305Word
+end 'poly1305Add'
+
+function poly1305Carry(left Poly1305Word, right Poly1305Word, carry Poly1305Word) returns Poly1305Word
+	return __Builtins.addCarryOut(left as Count, right as Count, carry as Count) as Poly1305Word
+end 'poly1305Carry'
 
 // poly1305ReadHalf is the 8 bytes at `off` as a little-endian word, a byte at or past `limit` zero and the
 // `poly1305PadByte` at `limit` when it falls in them: the 1 a short last block is read with.

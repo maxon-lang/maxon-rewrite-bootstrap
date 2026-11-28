@@ -978,3 +978,49 @@ end 'emitArm64ShaTwo'
 function emitX64Operation(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	panic("backend: {ir.opcodeName(ins.op)} is an x64 instruction, which arm64 has no form of: the runtime's source has it only under #if arch(x64)")
 end 'emitX64Operation'
+
+// emitCarry is a sum or a difference of words with a carry or a borrow in, or the carry or the borrow out of one, as x64's
+// is: the word's adds or subs leaves the out in the carry flag (set for a carry, clear for a borrow), which gives the word
+// of the out of the same words after it in the block as well (carryPartner).
+function emitArm64Carry(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
+	let adds = carryAdds(ir.carryOp(ins))
+	let outCond = MCond.aboveEqual if adds else MCond.below
+	if not carryGivesWord(ir.carryOp(ins)) 'out'
+		if not sel.carryPaired(fn) 'alone'
+			_ = arm64CarryFlag(sel, fn: fn, ins: ins, chained: false)
+			sel.arm64FlagInto(ins.dst, cond: outCond)
+		end 'alone'
+		return
+	end 'out'
+	let chained = sel.carryChained(fn)
+	let word = arm64CarryFlag(sel, fn: fn, ins: ins, chained: chained)
+	let result = sel.resultOf(ins.dst)
+	sel.copy(result, src: word)
+	if sel.carryPairs(fn) 'paired'
+		let partner = sel.carryPartnerReg(fn)
+		sel.arm64FlagInto(partner, cond: outCond)
+	end 'paired'
+end 'emitArm64Carry'
+
+// arm64CarryFlag is the word of the sum or the difference of the carry instruction's words, with the out in the carry
+// flag: adds or subs for an in of 0, adcs or sbcs of the flag a chained in left there (carryChained), and else adcs or
+// sbcs after a compare has put the in in the flag: a carry in that is not 0 is at least 1, and the flag of a borrow,
+// its complement, is set where the in is 0.
+function arm64CarryFlag(mutates sel Selector, fn ir.IrFunction, ins ir.Instr, chained bool) returns MReg
+	let left = vregOf(fn.args[carryArgAt(ins, index: carryLeftArg)])
+	let right = vregOf(fn.args[carryArgAt(ins, index: carryRightArg)])
+	let adds = carryAdds(ir.carryOp(ins))
+	if sel.carryInZero(fn, x: ins) 'zero'
+		return sel.arm64Define(Arm64Form.addsRegReg if adds else Arm64Form.subsRegReg, b: left, c: right, aux: 0, imm: 0)
+	end 'zero'
+	if not chained 'set'
+		var carryIn = vregOf(fn.args[carryArgAt(ins, index: carryInArg)])
+		if not adds 'borrow'
+			sel.arm64Instr(Arm64Form.cmpRegImm, a: carryIn, b: noMReg, c: noMReg, aux: 0, imm: 0)
+			carryIn = sel.newTemp()
+			sel.emit(newArm64Conditional(Arm64Form.csetReg, cond: MCond.equal, a: carryIn, ref: MRef.none, aux: 0))
+		end 'borrow'
+		sel.arm64Instr(Arm64Form.cmpRegImm, a: carryIn, b: noMReg, c: noMReg, aux: 0, imm: 1)
+	end 'set'
+	return sel.arm64Define(Arm64Form.adcsRegReg if adds else Arm64Form.sbcsRegReg, b: left, c: right, aux: 0, imm: 0)
+end 'arm64CarryFlag'

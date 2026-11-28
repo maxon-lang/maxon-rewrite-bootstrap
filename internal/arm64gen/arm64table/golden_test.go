@@ -27,6 +27,7 @@ var goSyntax = map[string]string{
 	"AddRegRegLsl": "ADD {right}<<{shift:count}, {left}, {dest}", "AddRegRegLsr": "ADD {right}>>{shift:count}, {left}, {dest}",
 	"SubRegRegLsl": "SUB {right}<<{shift:count}, {left}, {dest}", "FmovDImm": "FMOVD {imm:double}, {dest}",
 	"AddsRegReg": "ADDS {right}, {left}, {dest}", "SubsRegReg": "SUBS {right}, {left}, {dest}",
+	"AdcsRegReg": "ADCS {right}, {left}, {dest}", "SbcsRegReg": "SBCS {right}, {left}, {dest}",
 	"CmpRegReg": "CMP {right}, {left}", "NegReg": "NEG {src}, {dest}",
 	"AndRegReg": "AND {right}, {left}, {dest}", "OrrRegReg": "ORR {right}, {left}, {dest}",
 	"EorRegReg": "EOR {right}, {left}, {dest}", "AndsRegReg": "ANDS {right}, {left}, {dest}",

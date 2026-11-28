@@ -1329,7 +1329,14 @@ var tableFunctions = []function{
 	{Owner: "Builtins", Name: "trailingZeros", Static: true, Params: []string{"_ Count"}, Result: "Count", Intrinsic: "TrailingZeros", Instead: "a loop over the word's bits"},
 	// mulHigh is the high word of the 128-bit product of two words of no sign, one instruction on every target, of which
 	// the library's Poly1305 makes its products of 64-bit limbs.
-	{Owner: "Builtins", Name: "mulHigh", Static: true, Params: []string{"_ Count", "_ Count"}, Result: "Count", Intrinsic: "MulHigh", Instead: "a product of the words' 32-bit halves"},
+	{Owner: "Builtins", Name: "mulHigh", Static: true, Params: []string{"_ Count", "_ Count"}, Result: "Count", Intrinsic: "MulHigh", Instead: "a product of the words' 32-bit halves"}, // addWithCarry is the word of left + right + carry for a carry of 0 or 1, and addCarryOut the carry out of it, 0 or 1;
+	// subtractWithBorrow and subtractBorrowOut the same of left - right - borrow: the library's arithmetic of numbers of
+	// several words. A sum and its carry of the same operands are one add, and a chain of them one add and adds with carry.
+	{Owner: "Builtins", Name: "addWithCarry", Static: true, Params: []string{"_ Count", "_ Count", "_ Count"}, Result: "Count", Intrinsic: "AddWithCarry", Instead: "a sum of the words and its carry by the bits of the operands"},
+	{Owner: "Builtins", Name: "addCarryOut", Static: true, Params: []string{"_ Count", "_ Count", "_ Count"}, Result: "Count", Intrinsic: "AddCarryOut", Instead: "the carry of a sum by the bits of the operands"},
+	{Owner: "Builtins", Name: "subtractWithBorrow", Static: true, Params: []string{"_ Count", "_ Count", "_ Count"}, Result: "Count", Intrinsic: "SubtractWithBorrow", Instead: "a difference of the words and its borrow by the bits of the operands"},
+	{Owner: "Builtins", Name: "subtractBorrowOut", Static: true, Params: []string{"_ Count", "_ Count", "_ Count"}, Result: "Count", Intrinsic: "SubtractBorrowOut", Instead: "the borrow of a difference by the bits of the operands"},
+
 	// The AES block cipher and AES-GCM on the processor's instructions (AES-NI and PCLMULQDQ on x64, the cryptographic
 	// extension on arm64), maxon's eight library-tier calls over buffers of bytes, runtime/aes.maxon: whether the processor has
 	// them, the schedule of a key (the encryption round keys, then the decryption ones), a block each way, a group of 1, 2, 4

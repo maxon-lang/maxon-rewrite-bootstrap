@@ -324,3 +324,6 @@
 (ret) => (emitRet)
 (throw) => (emitThrow)
 (trap) => (Ud2)
+
+// A sum or a difference of words with a carry or a borrow in, and the carry or the borrow out of it (emitCarry).
+(carry) => (emitCarry)

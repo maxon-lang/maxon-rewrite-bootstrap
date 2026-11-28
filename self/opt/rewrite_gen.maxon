@@ -136,6 +136,9 @@ export function rewriteInstr(mutates fn ir.IrFunction, at Count, defs ir.Defs, m
 	if op == ir.Opcode.opRotateLeft 'opcodeRotateLeft'
 		return false
 	end 'opcodeRotateLeft'
+	if op == ir.Opcode.opCarry 'opcodeCarry'
+		return false
+	end 'opcodeCarry'
 	if op == ir.Opcode.opRotateLeft32 'opcodeRotateLeft32'
 		return false
 	end 'opcodeRotateLeft32'

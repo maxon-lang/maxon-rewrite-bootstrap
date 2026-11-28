@@ -195,6 +195,9 @@ var enums = []enum{
 	{Name: "VecAesArmOp", Prefix: "VecAesArm", Doc: "VecAesArmOp is the round of a VecAesArm, as arm64's aese and aesd do it: the key's exclusive or first, and then\n// ShiftRows and SubBytes, or their inverses, with no MixColumns.", Cases: []enumCase{
 		{"Encrypt", "aese", noCase}, {"Decrypt", "aesd", noCase},
 	}},
+	{Name: "CarryOp", Prefix: "Carry", Doc: "CarryOp is what a Carry gives of Left + Right + Carry in, or of Left - Right - Borrow in: the word of the sum or\n// of the difference, or the carry or the borrow out of it, 0 or 1.", Cases: []enumCase{
+		{"Sum", "sum", noCase}, {"CarryOut", "carry", noCase}, {"Difference", "difference", noCase}, {"BorrowOut", "borrow", noCase},
+	}},
 	{Name: "VecShaOp", Prefix: "VecSha", Doc: "VecShaOp is the SHA-256 instruction of a VecSha: x64's Rnds2, Msg1 and Msg2, and arm64's H, H2, Su0 and Su1, each\n// of which only its own back end selects, since the two instruction sets split the rounds and the schedule differently.", Cases: []enumCase{
 		{"Rnds2", "sha256rnds2", noCase}, {"Msg1", "sha256msg1", noCase}, {"Msg2", "sha256msg2", noCase},
 		{"H", "sha256h", noCase}, {"H2", "sha256h2", noCase}, {"Su0", "sha256su0", noCase}, {"Su1", "sha256su1", noCase},
@@ -355,6 +358,8 @@ var ops = []op{
 		Result: valueResult, Operands: []operand{reg("Src", fA)}, Text: "bswap {Src}"},
 	{Name: "RotateLeft", Eval: call("rotateLeft"), Doc: "RotateLeft is Src turned left by Amount bits, 1 to 63, the bits that leave the top coming in at the bottom:\n// (x shl k) or (x shr (64 - k)).",
 		Result: valueResult, Operands: []operand{reg("Src", fA), {Name: "Amount", Kind: kWord, Field: fImm}}, Text: "rotl {Src}, {Amount}"},
+	{Name: "Carry", Eval: noEval, Doc: "Carry is the word or the carry Op of the three words in Args, Left, Right and a carry or borrow in of 0 or 1,\n// __Builtins.addWithCarry's and the others': a sum and its carry of the same Args after it in a block are one add on\n// x64 and arm64, and a chain of them, each carry in the carry out just before it, one add and then adds with carry.",
+		Result: valueResult, Operands: []operand{{Name: "Op", Kind: kEnum, Field: fSub, Enum: "CarryOp"}, argsOp}, Text: "carry.{Op}({Args})"},
 	{Name: "RotateLeft32", Eval: call("rotateLeft32"), Doc: "RotateLeft32 is the low 32 bits of Src turned left by Amount bits, 1 to 31, with the bits above them 0:\n// ((x shl k) or (x shr (32 - k))) and 0xFFFFFFFF of an x below 2^32.",
 		Result: valueResult, Operands: []operand{reg("Src", fA), {Name: "Amount", Kind: kWord, Field: fImm}}, Text: "rotl32 {Src}, {Amount}"},
 	{Name: "Guard", Eval: byCase("Kind", overWords), Doc: "Guard goes to Fail unless Src is in the range Kind of Bound.",

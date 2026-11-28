@@ -300,6 +300,7 @@ var (
 	reads      = effects{readsMemory: true}
 	writes     = effects{writesMemory: true}
 	readsFlag  = effects{readsFlags: true}
+	carries    = effects{setsFlags: true, readsFlags: true}
 )
 
 // aluRegReg are the instructions of the shape op r/m64, r64: the destination is the r/m operand.
@@ -364,6 +365,10 @@ func buildForms() []form {
 		aluRegReg("MovRegReg", "mov", 0x89, "dest", "src", write, noEffects),
 		commutative(aluRegReg("AddRegReg", "add", 0x01, "dest", "src", readWrite, flags)),
 		aluRegReg("SubRegReg", "sub", 0x29, "dest", "src", readWrite, flags),
+		// adc and sbb add or subtract the carry flag as well: a word of a sum or a difference of several words.
+		commutative(aluRegReg("AdcRegReg", "adc", 0x11, "dest", "src", readWrite, carries)),
+		aluRegReg("SbbRegReg", "sbb", 0x19, "dest", "src", readWrite, carries),
+
 		commutative(aluRegReg("AndRegReg", "and", 0x21, "dest", "src", readWrite, flags)),
 		commutative(aluRegReg("OrRegReg", "or", 0x09, "dest", "src", readWrite, flags)),
 		commutative(aluRegReg("XorRegReg", "xor", 0x31, "dest", "src", readWrite, flags)),

@@ -97,6 +97,30 @@ function lowerMulHigh(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c Ca
 	return lowerRawMulHigh(l, p: p, ms: ms, c: c, recv: recv, args: args)
 end 'lowerMulHigh'
 
+// lowerCarry is one of the carry built-ins, __Builtins.addWithCarry and the others: op of its three words.
+function lowerCarry(mutates l Lowerer, op CarryOp, args RegList) returns Reg
+	let d = newReg(l, kind: IrKind.kindScalar)
+	let instr = l.b.carry(d, op: op, args: args)
+	emit(l, i: instr)
+	return d
+end 'lowerCarry'
+
+function lowerAddWithCarry(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return lowerCarry(l, op: CarryOp.carrySum, args: args)
+end 'lowerAddWithCarry'
+
+function lowerAddCarryOut(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return lowerCarry(l, op: CarryOp.carryCarryOut, args: args)
+end 'lowerAddCarryOut'
+
+function lowerSubtractWithBorrow(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return lowerCarry(l, op: CarryOp.carryDifference, args: args)
+end 'lowerSubtractWithBorrow'
+
+function lowerSubtractBorrowOut(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return lowerCarry(l, op: CarryOp.carryBorrowOut, args: args)
+end 'lowerSubtractBorrowOut'
+
 // lowerRawAddressOf is the address of the local that the call is given as its place. The call evaluates its operand
 // itself, since the value of the place is not what it is given.
 function lowerRawAddressOf(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg

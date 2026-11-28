@@ -176,20 +176,49 @@ export type Cse
 
 	// sameComputation is whether two keyed instructions compute the same thing: the same operation on the same operands and
 	// immediates. The failure block of a check is not part of what it computes.
-	function sameComputation(a ir.Instr, b ir.Instr) returns bool
-		return a.op == b.op and a.sub == b.sub and a.flags == b.flags and self.sameOperand(a.a, b: b.a) and self.sameOperand(a.b, b: b.b) and a.imm == b.imm
+	// An operation that reads its operands from args (ir.instrPool) holds in its fields only where they are, so its
+	// operands are compared there.
+	function sameComputation(f ir.IrFunction, a ir.Instr, b ir.Instr) returns bool
+		if a.op != b.op or a.sub != b.sub or a.flags != b.flags or a.imm != b.imm 'differ'
+			return false
+		end 'differ'
+		var aStart as Count
+		var aCount as Count
+		if not ir.instrPool(a, start: aStart, count: aCount) 'fields'
+			return self.sameOperand(a.a, b: b.a) and self.sameOperand(a.b, b: b.b)
+		end 'fields'
+		var bStart as Count
+		var bCount as Count
+		_ = ir.instrPool(b, start: bStart, count: bCount)
+		if aCount != bCount 'lengths'
+			return false
+		end 'lengths'
+		for i in 0 upto aCount 'pooled'
+			if not self.sameOperand(f.args[sum(aStart, b: i)], b: f.args[sum(bStart, b: i)]) 'other'
+				return false
+			end 'other'
+		end 'pooled'
+		return true
 	end 'sameComputation'
 
 	// hashOf is the slot a keyed instruction that sees memory at version v starts its probe at, before the mask: 32-bit
 	// FNV-1a over its parts, each cut to 32 bits so that no product overflows.
-	function hashOf(x ir.Instr, v Count) returns Count
+	function hashOf(f ir.IrFunction, x ir.Instr, v Count) returns Count
 		let bits = ir.bitsOfWord(x.imm)
 		var h = cseFnvOffset
 		h = mixHash(h, part: x.op.ordinal)
 		h = mixHash(h, part: x.sub as Count)
 		h = mixHash(h, part: x.flags as Count)
-		h = mixHash(h, part: self.operandPart(x.a))
-		h = mixHash(h, part: self.operandPart(x.b))
+		var start as Count
+		var count as Count
+		if ir.instrPool(x, start: start, count: count) 'pooled'
+			for i in 0 upto count 'args'
+				h = mixHash(h, part: self.operandPart(f.args[sum(start, b: i)]))
+			end 'args'
+		end 'pooled' else 'fields'
+			h = mixHash(h, part: self.operandPart(x.a))
+			h = mixHash(h, part: self.operandPart(x.b))
+		end 'fields'
 		h = mixHash(h, part: bits and cseLow32Mask)
 		h = mixHash(h, part: bits shr cseHalfShift)
 		return mixHash(h, part: v and cseLow32Mask)
@@ -586,10 +615,10 @@ export type Cse
 	// lookup is the instruction plus 1 in the table that computes what instruction k does with memory at version v, or
 	// noEntry.
 	function lookup(f ir.IrFunction, k Count, v Count) returns Count
-		var slot = self.hashOf(f.instrs[k], v: v) and mask
+		var slot = self.hashOf(f, x: f.instrs[k], v: v) and mask
 		while slotStamp[slot] == stamp 'probe'
 			let other = slotInstr[slot]
-			if slotVersion[slot] == v and self.sameComputation(f.instrs[linkIndex(other)], b: f.instrs[k]) 'hit'
+			if slotVersion[slot] == v and self.sameComputation(f, a: f.instrs[linkIndex(other)], b: f.instrs[k]) 'hit'
 				return other
 			end 'hit'
 			slot = (try slot + 1 otherwise panic("opt: a slot past memory")) and mask
@@ -598,7 +627,7 @@ export type Cse
 	end 'lookup'
 
 	function record(mutates self, f ir.IrFunction, k Count, v Count)
-		var slot = self.hashOf(f.instrs[k], v: v) and mask
+		var slot = self.hashOf(f, x: f.instrs[k], v: v) and mask
 		while slotStamp[slot] == stamp 'probe'
 			slot = (try slot + 1 otherwise panic("opt: a slot past memory")) and mask
 		end 'probe'

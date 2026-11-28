@@ -200,6 +200,12 @@ export type Builder
 		return newCompareExchange(dst, argsStart: start, argsCount: regOf(args.count()))
 	end 'compareExchange'
 
+	// carry is the word or the carry op of args: left, right and a carry or borrow in.
+	export function carry(mutates self, dst Reg, op CarryOp, args RegList) returns Instr
+		let start = self.arguments(args)
+		return newCarry(dst, op: op, argsStart: start, argsCount: regOf(args.count()))
+	end 'carry'
+
 	// vecSha is a SHA-256 instruction of the vectors args.
 	export function vecSha(mutates self, dst Reg, op VecShaOp, args RegList) returns Instr
 		let start = self.arguments(args)

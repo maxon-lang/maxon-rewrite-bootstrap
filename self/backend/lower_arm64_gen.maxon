@@ -180,6 +180,10 @@ export function arm64SelectInstr(mutates sel Selector, fn ir.IrFunction, ins ir.
 		arm64SelectRotateLeft(sel, fn: fn, ins: ins)
 		return
 	end 'opcodeRotateLeft'
+	if op == ir.Opcode.opCarry 'opcodeCarry'
+		arm64SelectCarry(sel, fn: fn, ins: ins)
+		return
+	end 'opcodeCarry'
 	if op == ir.Opcode.opRotateLeft32 'opcodeRotateLeft32'
 		arm64SelectRotateLeft32(sel, fn: fn, ins: ins)
 		return
@@ -1173,6 +1177,14 @@ function arm64SelectRotateLeft(mutates sel Selector, fn ir.IrFunction, ins ir.In
 	end 'arm64Rule217'
 	panic("backend: no rule of arm64.rules selects this rotateLeft")
 end 'arm64SelectRotateLeft'
+
+// arm64SelectCarry writes the machine instructions of carry by the first of its rules that matches.
+function arm64SelectCarry(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
+	if arm64Rule355(sel, fn: fn, ins: ins) 'arm64Rule355'
+		return
+	end 'arm64Rule355'
+	panic("backend: no rule of arm64.rules selects this carry")
+end 'arm64SelectCarry'
 
 // arm64SelectRotateLeft32 writes the machine instructions of rotateLeft32 by the first of its rules that matches.
 function arm64SelectRotateLeft32(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
@@ -6775,3 +6787,9 @@ function arm64Rule352(mutates sel Selector, fn ir.IrFunction, ins ir.Term) retur
 	sel.emit(mi2)
 	return true
 end 'arm64Rule352'
+
+// arm64.rules:355: (carry) => (emitArm64Carry)
+function arm64Rule355(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns bool
+	emitArm64Carry(sel, fn: fn, ins: ins)
+	return true
+end 'arm64Rule355'

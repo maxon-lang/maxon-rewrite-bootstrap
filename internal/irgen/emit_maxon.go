@@ -732,6 +732,7 @@ func emitMaxonRegisters(w *writer) {
 	}
 	w.p("\tpanic(\"ir: an instruction has no opcode\")\nend 'instrWrites'\n\n")
 	emitMaxonRenames(w)
+	emitMaxonPools(w)
 	emitMaxonRelocations(w)
 }
 
@@ -815,6 +816,35 @@ func emitMaxonRelocations(w *writer) {
 		}
 		w.p("\tpanic(\"ir: %s\")\nend '%s'\n\n", what, fn)
 	}
+}
+
+// emitMaxonPools writes instrPool, the range of args an instruction reads its registers from, which a pass that compares
+// two instructions by their operands compares too, since their fields hold only where the range starts and how long it is.
+func emitMaxonPools(w *writer) {
+	w.p("// instrPool sets start and count to the range of args that x reads registers from, and gives whether it reads any\n// there. An operation's ranges follow one another in args, so they are one range.\nexport function instrPool(x Instr, sets start Count, sets count Count) returns bool\n\tstart = 0\n\tcount = 0\n")
+	for _, o := range instrOps() {
+		first, last := "", ""
+		for _, x := range o.Operands {
+			switch x.Kind {
+			case kRegs, kEdgeArgs, kMoreRegs, kMoreEdgeArgs:
+				if first == "" {
+					first = maxonGetter(o, x)
+				}
+				last = maxonGetter(o, x)
+			case kCases:
+				fail("operand %s of %s is cases, which instrPool does not give", x.Name, o.Name)
+			}
+		}
+		if first == "" {
+			continue
+		}
+		count := fmt.Sprintf("%sCount(x)", first)
+		if last != first {
+			count = fmt.Sprintf("try %sStart(x) + %sCount(x) - start otherwise panic(\"ir: a range of args past memory\")", last, last)
+		}
+		w.p("\tif x.op == %s '%s'\n\t\tstart = %sStart(x)\n\t\tcount = %s\n\t\treturn true\n\tend '%s'\n", maxonConst(o), maxonCase(o), first, count, maxonCase(o))
+	}
+	w.p("\treturn false\nend 'instrPool'\n\n")
 }
 
 // emitMaxonRenames writes what a pass that renames registers or slots asks of each operation: every register it reads

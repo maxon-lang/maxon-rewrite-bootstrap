@@ -285,6 +285,65 @@ export type Selector
 		return false
 	end 'pairedLow'
 
+	// carryPairs is whether the instruction being selected, a sum or a difference of words, is the first half of a pair:
+	// the carry or the borrow out of the same three words follows it in its block (carryPartner), which the one add or
+	// subtract gives as well.
+	function carryPairs(f ir.IrFunction) returns bool
+		return carryPartner(f, defs: defs, block: irBlock, at: irAt).isSome()
+	end 'carryPairs'
+
+	// carryPartnerReg is the register of the carry or the borrow of the pair whose sum or difference is being selected.
+	function carryPartnerReg(f ir.IrFunction) returns ir.Reg
+		return f.instrs[carryPartner(f, defs: defs, block: irBlock, at: irAt).unwrap()].dst
+	end 'carryPartnerReg'
+
+	// carryPaired is whether the instruction being selected, a carry or a borrow out, is the second half of a pair whose
+	// first half was selected before it and gave its word.
+	function carryPaired(f ir.IrFunction) returns bool
+		for k in f.blocks[irBlock].first upto irAt 'before'
+			if carryPairsWith(f, defs: defs, block: irBlock, word: k, out: irAt) 'paired'
+				return true
+			end 'paired'
+		end 'before'
+		return false
+	end 'carryPaired'
+
+	// carryChained is whether the instruction being selected, a sum or a difference, takes for its carry or borrow in the
+	// one out of the pair right before it: with only constants between, which leave the flags alone where they are live,
+	// the instruction before it defines that word and pairs with the one before that, so the flags still hold it.
+	function carryChained(f ir.IrFunction) returns bool
+		let out = self.beforeConstants(f, at: irAt)
+		if out == noInstrBefore 'start'
+			return false
+		end 'start'
+		let carryIn = f.args[carryArgAt(f.instrs[irAt], index: carryInArg)]
+		let d = defs[regIndex(carryIn)]
+		if d == noDefAt or (d as Count) != out 'apart'
+			return false
+		end 'apart'
+		let word = self.beforeConstants(f, at: out)
+		return word != noInstrBefore and carryPairsWith(f, defs: defs, block: irBlock, word: word, out: out)
+	end 'carryChained'
+
+	// beforeConstants is the instruction of the block being selected before at with only constants between, or
+	// noInstrBefore where none is.
+	function beforeConstants(f ir.IrFunction, at Count) returns Count
+		var k = at
+		while k > f.blocks[irBlock].first 'back'
+			k = prevCount(k)
+			if f.instrs[k].op != ir.Opcode.opConst 'found'
+				return k
+			end 'found'
+		end 'back'
+		return noInstrBefore
+	end 'beforeConstants'
+
+	// carryInZero is whether the carry or the borrow in of the carry instruction x is the constant 0.
+	function carryInZero(f ir.IrFunction, x ir.Instr) returns bool
+		let carryIn = f.args[carryArgAt(x, index: carryInArg)]
+		return self.definedBy(f, r: carryIn, op: ir.Opcode.opConst) and ir.constValue(f.instrs[self.defOf(carryIn)]) == 0
+	end 'carryInZero'
+
 	// pairedHigh is the register of the high half of the pair whose low half is being selected.
 	function pairedHigh(f ir.IrFunction) returns ir.Reg
 		let high = highPartner(f, block: irBlock, low: irAt).unwrap()
@@ -878,6 +937,95 @@ function pairsWith(f ir.IrFunction, block Count, low Count, high Count) returns 
 		none gives false
 	end 'partner'
 end 'pairsWith'
+
+// The places of a carry instruction's words in its arguments: left, right and the carry or borrow in.
+let carryLeftArg = 0
+
+let carryRightArg = 1
+
+let carryInArg = 2
+
+// carryArgAt is the place in the function's arguments of the word index of the carry instruction x.
+function carryArgAt(x ir.Instr, index Count) returns Count
+	return try ir.carryArgsStart(x) + index otherwise panic("backend: an argument past the pool")
+end 'carryArgAt'
+
+// carryAdds is whether a carry instruction of op adds, and not subtracts.
+function carryAdds(op ir.CarryOp) returns bool
+	return match op 'op'
+		carrySum or
+		carryCarryOut gives true
+		carryDifference or
+		carryBorrowOut gives false
+	end 'op'
+end 'carryAdds'
+
+// carryGivesWord is whether a carry instruction of op gives the word of its sum or difference, and not the carry or
+// borrow out of it.
+function carryGivesWord(op ir.CarryOp) returns bool
+	return match op 'op'
+		carrySum or
+		carryDifference gives true
+		carryCarryOut or
+		carryBorrowOut gives false
+	end 'op'
+end 'carryGivesWord'
+
+// carryPartner is, where instruction at of block b is a sum or a difference of words, the first carry or borrow out of
+// the same three words after it in the block: the two results of one add or subtract.
+function carryPartner(f ir.IrFunction, defs DefAtList, block Count, at Count) returns PartnerAt
+	if f.instrs[at].op != ir.Opcode.opCarry 'other'
+		return PartnerAt.none
+	end 'other'
+	let op = ir.carryOp(f.instrs[at])
+	if not carryGivesWord(op) 'out'
+		return PartnerAt.none
+	end 'out'
+	for k in nextCount(at) upto f.blocks[block].endAt 'after'
+		if f.instrs[k].op == ir.Opcode.opCarry and not carryGivesWord(ir.carryOp(f.instrs[k])) and carryAdds(ir.carryOp(f.instrs[k])) == carryAdds(op) and sameCarryWords(f, defs: defs, x: f.instrs[at], y: f.instrs[k]) 'same'
+			return PartnerAt.some(k)
+		end 'same'
+	end 'after'
+	return PartnerAt.none
+end 'carryPartner'
+
+// carryPairsWith is whether instruction out of block b is the carry or borrow of the pair of instruction word
+// (carryPartner).
+function carryPairsWith(f ir.IrFunction, defs DefAtList, block Count, word Count, out Count) returns bool
+	return match carryPartner(f, defs: defs, block: block, at: word) 'partner'
+		some(k) gives k == out
+		none gives false
+	end 'partner'
+end 'carryPairsWith'
+
+// sameCarryWords is whether the carry instructions x and y read the same three words in the same places: the same
+// registers, or constants of one value, which lowering makes one of at each use.
+function sameCarryWords(f ir.IrFunction, defs DefAtList, x ir.Instr, y ir.Instr) returns bool
+	for i in 0 upto carryInArg + 1 'words'
+		if not sameWord(f, defs: defs, a: f.args[carryArgAt(x, index: i)], b: f.args[carryArgAt(y, index: i)]) 'differ'
+			return false
+		end 'differ'
+	end 'words'
+	return true
+end 'sameCarryWords'
+
+// sameWord is whether the registers a and b hold one word: they are one register, or two constants of one value.
+function sameWord(f ir.IrFunction, defs DefAtList, a ir.Reg, b ir.Reg) returns bool
+	if a == b 'same'
+		return true
+	end 'same'
+	let da = defs[regIndex(a)]
+	let db = defs[regIndex(b)]
+	if da == noDefAt or db == noDefAt 'parameter'
+		return false
+	end 'parameter'
+	let x = da as Count
+	let y = db as Count
+	return f.instrs[x].op == ir.Opcode.opConst and f.instrs[y].op == ir.Opcode.opConst and ir.constValue(f.instrs[x]) == ir.constValue(f.instrs[y])
+end 'sameWord'
+
+// noInstrBefore is an instruction that no instruction of the block comes before with only constants between.
+let noInstrBefore = 4294967295 as Count
 
 // isUnsignedProduct is whether x is the operation op, a product's, of two words of no sign.
 function isUnsignedProduct(x ir.Instr, op ir.BinOp) returns bool
