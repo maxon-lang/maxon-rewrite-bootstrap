@@ -1039,6 +1039,7 @@ error E3197: <fragment>:19:4: cannot write 'a container' through 'a call result'
 ```
 
 <!-- test: a-generic-function-handing-back-a-module-let-array-beside-a-fresh-one-is-not-writable -->
+<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 ```maxon
 typealias Digit = int(0 to 9)

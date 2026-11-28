@@ -265,12 +265,12 @@ function argumentLabel(name String) returns String
 	return "'{name}'"
 end 'argumentLabel'
 
-// nameable is whether a type can be written as a type argument, so inference may choose it: an integer constant or the
-// range of an expression names no alias.
+// nameable is whether a type can be written as a type argument, so inference may choose it: an integer or float constant or
+// the range of an expression names no alias.
 function nameable(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
-	if isConstInt(p, ms: ms, t: t) or typeIsAnonInt(ms.types, reads: p.types, t: t) 'integer'
+	if isConstInt(p, ms: ms, t: t) or isConstFloat(p, ms: ms, t: t) or typeIsAnonInt(ms.types, reads: p.types, t: t) 'constant'
 		return false
-	end 'integer'
+	end 'constant'
 	return t != p.builtins.voidTy and t != p.builtins.neverTy
 end 'nameable'
 
@@ -359,22 +359,83 @@ function infer(c Checker, p ast.Project, mutates ms ast.ModuleState, node ast.No
 		unifyType(p, ms: ms, param: specs[i].ty, arg: ast.nodeType(c.typing, node: ordered[i]), params: params, args: args)
 	end 'each'
 	unifyBounds(p, ms: ms, params: params, args: args)
-	return inferRest(c, p: p, ms: ms, node: node, callee: callee, params: params, args: args, result: result, code: code, cause: cause, errs: errs)
+	let spans = literalSpans(c, p: p, ms: ms, params: params, specs: specs, ordered: ordered)
+	return inferRest(c, p: p, ms: ms, node: node, callee: callee, params: params, args: args, spans: spans, result: result, code: code, cause: cause, errs: errs)
 end 'infer'
 
-// inferRest fills the type arguments that are still open from the type the context expects of result.
-function inferRest(c Checker, p ast.Project, ms ast.ModuleState, node ast.NodeID, callee String, params ast.TypeIDList, args ast.TypeIDList, result ast.TypeID, code String, cause diag.ErrorCause, mutates errs diag.ErrorList) returns ast.TypeIDList
+// literalSpans is, for each type parameter, the type that the bare literals given it span (literalSpan).
+function literalSpans(c Checker, p ast.Project, mutates ms ast.ModuleState, params ast.TypeIDList, specs ast.ParamSpecList, ordered ast.NodeIDList) returns ast.TypeIDList
+	var spans = ast.TypeIDList.create(0)
+	for param in params 'each'
+		spans.push(literalSpan(c, p: p, ms: ms, param: param, specs: specs, ordered: ordered))
+	end 'each'
+	return spans
+end 'literalSpans'
+
+// literalSpan is the type a type parameter takes where only bare literal arguments could fix it (README, "Where it differs
+// from Maxon"): the range that its integer literals span, or FullRangeFloat, the float type, for float literals. A let of a bare number is the
+// literal it holds. It is none where an argument that is no bare literal reaches the parameter, or none does, and where the
+// literals mix integers and floats, or span more than one word holds.
+function literalSpan(c Checker, p ast.Project, mutates ms ast.ModuleState, param ast.TypeID, specs ast.ParamSpecList, ordered ast.NodeIDList) returns ast.TypeID
+	var integers = 0 as Count
+	var floats = 0 as Count
+	var low = ast.I128.zero()
+	var high = ast.I128.zero()
+	for k in 0 upto specs.count() 'args'
+		let node = try ordered.get(k) otherwise panic("check.literalSpan: an argument for each parameter")
+		let declared = specs.get(k).ty
+		if node == 0 or declared == ast.noType or not ast.mentionsType(ms.types, reads: p.types, t: declared, target: param) 'unrelated'
+			continue 'args'
+		end 'unrelated'
+		let given = ast.nodeType(c.typing, node: node)
+		if declared != param 'inside'
+			return ast.noType
+		end 'inside'
+		if isConstFloat(p, ms: ms, t: given) 'float'
+			floats = floats + 1
+			continue 'args'
+		end 'float'
+		if not isConstInt(p, ms: ms, t: given) 'notALiteral'
+			return ast.noType
+		end 'notALiteral'
+		let value = rangeLo(ms.types, reads: p.types, t: given)
+		if integers == 0 or value.lt(low) 'lower'
+			low = value.clone()
+		end 'lower'
+		if integers == 0 or value.gt(high) 'higher'
+			high = value.clone()
+		end 'higher'
+		integers = integers + 1
+	end 'args'
+	if floats > 0 'floats'
+		return p.builtins.fullRangeFloatTy if integers == 0 else ast.noType
+	end 'floats'
+	if integers == 0 or (low.isNeg() and high.gt(ast.I128.i64Max())) 'noRange'
+		return ast.noType
+	end 'noRange'
+	return ast.internIntRange(ms.types, reads: p.types, aliasName: "", minVal: low, maxVal: high, inferred: true)
+end 'literalSpan'
+
+// inferRest fills the type arguments that are still open from the type the context expects of result, and those it leaves
+// open from the bare literals given them, spans (literalSpan).
+function inferRest(c Checker, p ast.Project, ms ast.ModuleState, node ast.NodeID, callee String, params ast.TypeIDList, args ast.TypeIDList, spans ast.TypeIDList, result ast.TypeID, code String, cause diag.ErrorCause, mutates errs diag.ErrorList) returns ast.TypeIDList
 	var filled = args.clone()
 	if c.expect != ast.noType 'expected'
 		unifyType(p, ms: ms, param: result, arg: c.expect, params: params, args: filled)
 	end 'expected'
+	var chosen = ast.TypeIDList.create(0)
 	for i in 0 upto filled.count() 'each'
-		if filled[i] == ast.noType 'open'
+		var arg = filled.get(i)
+		if arg == ast.noType 'literals'
+			arg = try spans.get(i) otherwise ast.noType
+		end 'literals'
+		if arg == ast.noType 'open'
 			checkFailCaused(c.modID, off: offsetOf(c, p: p, ms: ms, node: node), code: code.clone(), msg: "the type argument '{ast.typeEntry(ms.types, reads: p.types, t: params[i]).name}' of '{callee}' is fixed neither by the arguments nor by where the result goes: pass an argument whose type names it, use the result where its type is declared (a return, an argument, an assignment), or call it through a typealias of the instance", cause: cause, errs: errs)
 			return filled
 		end 'open'
+		chosen.push(arg)
 	end 'each'
-	return filled
+	return chosen
 end 'inferRest'
 
 // applySpecs is the parameters with the type parameters replaced by the arguments.

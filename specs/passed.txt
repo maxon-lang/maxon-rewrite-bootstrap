@@ -3264,13 +3264,18 @@ functions.md: unknown-label
 functions.md: value-live-across-call
 functions.md: zero-arg-call
 generic-born-array-stride.md: a-map-over-a-narrow-key-stores-its-keys-at-the-keys-width
+generic-functions.md: a-bare-generic-call-in-each-declaring-directory-reaches-that-directorys-own
 generic-functions.md: a-comparable-record-is-ordered-by-less-than
+generic-functions.md: a-private-generic-is-bound-past-another-directorys-exported-generic-of-one-name
 generic-functions.md: a-record-argument-is-its-callers-own-type
+generic-functions.md: a-root-generic-owns-the-bare-name-beside-a-subdirectorys-exported-generic-of-one-name
 generic-functions.md: an-enum-argument-is-its-callers-own-type
 generic-functions.md: an-exported-generic-and-another-directorys-exported-non-generic-of-one-name-both-stand
 generic-functions.md: an-exported-generic-function-is-called-from-another-file
+generic-functions.md: an-exported-generic-no-other-directory-declares-is-called-through-its-directory
 generic-functions.md: an-exported-non-generic-and-another-directorys-exported-generic-of-one-name-both-stand
 generic-functions.md: an-exported-requirement-reached-only-through-an-instance-is-used
+generic-functions.md: error.a-private-generic-is-not-callable-from-another-file
 generic-functions.md: error.a-record-that-is-not-equatable
 generic-functions.md: error.a-template-refusing-in-every-instance-names-the-same-instance-in-any-declaration-order
 generic-functions.md: error.an-argument-from-an-undefined-call-is-the-only-report-of-a-generic-call
@@ -3279,6 +3284,8 @@ generic-functions.md: error.an-undeclared-argument-is-reported-once
 generic-functions.md: error.two-files-of-one-directory-declare-a-generic-beside-another-directorys-generic-of-one-name
 generic-functions.md: error.two-files-of-one-directory-each-declare-a-private-generic-of-one-name
 generic-functions.md: infers-element-index-from-count-and-a-literal
+generic-functions.md: infers-from-plain-ints
+generic-functions.md: two-directories-each-export-a-generic-of-one-name-and-each-qualifier-reaches-its-own
 generic-hash-table-regalloc.md: generic-hash-table-regalloc.witness-dispatch-inside-a-pressured-loop
 generic-instance-clone.md: a-struct-owning-a-set-instance-clones
 generic-instance-clone.md: a-trivial-instantiation-of-the-same-nested-shape-still-clones
@@ -3628,6 +3635,7 @@ generic-types.md: a-three-hop-chain-through-an-instance-survives-both-substituti
 generic-types.md: a-throwing-generic-factory-releases-a-consumed-managed-argument
 generic-types.md: a-throwing-generic-factory-releases-an-argument-it-already-handed-to-a-local
 generic-types.md: a-throwing-generic-factory-releases-what-it-stored-before-it-throws
+generic-types.md: a-throwing-generic-factory-with-a-scalar-argument-is-unchanged
 generic-types.md: alias-named-type-argument-agrees
 generic-types.md: alias-named-type-argument-cross-file-types-first
 generic-types.md: alias-named-type-argument-cross-file-use-first
@@ -7006,6 +7014,7 @@ regions-generic-flows.md: a-declared-generic-over-a-tuple-of-its-parameter-takes
 regions-generic-flows.md: a-declared-generic-with-an-immutable-argument-runs-beside-a-mutable-one
 regions-generic-flows.md: a-field-assignment-into-an-immutable-instance-takes-a-frozen-value-and-runs
 regions-generic-flows.md: a-frozen-field-of-a-parameter-held-by-a-let-into-an-immutable-list-runs
+regions-generic-flows.md: a-generic-function-declared-to-return-isolated-hands-back-an-isolated-value
 regions-generic-flows.md: a-loop-variable-over-an-immutable-array-is-blamed-as-immutable
 regions-generic-flows.md: a-nested-tuple-with-another-item-capability-is-another-type
 regions-generic-flows.md: a-receiverless-generic-call-with-a-mutable-argument-runs
@@ -7191,6 +7200,7 @@ regions-syntax.md: capability-word-on-a-payload-union-parameter-and-result-runs
 regions-syntax.md: capability-words-as-names-and-operands-compile-and-run
 regions-syntax.md: region-operator-word-before-a-spaced-parenthesis-is-the-operator
 regions-syntax.md: self-parameter-not-first-refused
+regions-tied.md: a-generic-callee-given-to-async-ties-its-promise
 regions-tied.md: a-local-whose-last-use-is-the-async-argument-is-still-tied
 regions-tied.md: a-mutable-isolated-method-parameter-relayed-to-the-same-method-is-accepted
 regions-tied.md: a-mutable-isolated-parameter-relayed-to-a-mutable-isolated-parameter-is-accepted
@@ -8920,6 +8930,7 @@ tuples.md: a-tuple-literal-of-two-record-locals-owns-both
 tuples.md: a-tuple-of-a-built-record-and-an-echoed-parameter-survives-destructuring
 tuples.md: a-tuple-of-a-record-and-an-integer-survives-destructuring
 tuples.md: a-tuple-of-a-type-parameter-instantiated-only-by-inference-body-first
+tuples.md: a-tuple-of-a-type-parameter-instantiated-only-by-inference-use-first
 tuples.md: a-tuple-of-matching-brands-is-accepted-and-reads-back-its-brand
 tuples.md: a-tuple-of-two-fresh-records-survives-destructuring
 tuples.md: a-tuple-of-two-records-called-once-survives-destructuring
@@ -8988,6 +8999,7 @@ tuples.md: tuple-element-from-method-call
 tuples.md: tuple-element-names-join-injectively
 tuples.md: tuple-field-write
 tuples.md: tuple-of-a-managed-type-parameter
+tuples.md: tuple-of-a-type-parameter
 tuples.md: tuple-var-field-write-with-string-element
 tuples.md: tuple-with-string
 tuples.md: value-tuple-escaping-into-array-stays-heap
@@ -9122,6 +9134,7 @@ type-name-collision.md: error.duplicate-alias-same-file-while-another-file-decla
 type-name-collision.md: error.duplicate-function-alias-same-file
 type-name-collision.md: error.duplicate-type-same-file
 type-name-collision.md: error.duplicate-union-same-file
+type-name-collision.md: error.int-does-not-meet-an-authors-comparable
 type-name-collision.md: error.interface-and-type
 type-name-collision.md: error.type-and-enum
 type-name-collision.md: error.type-then-typealias

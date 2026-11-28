@@ -1116,19 +1116,19 @@ is a failure of this case rather than a note.
 type Box uses T
 	export let v as T
 
-	static function create(v T) returns Self
-		return Self{v: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{v: v.clone()}
 	end 'create'
 
-	function pack() returns Integer
-		let t = (self.v, 1)
+	function pack() returns Integer where T implements Copyable
+		let t = (self.v.clone(), 1)
 		return t.1
 	end 'pack'
 end 'Box'
 
 function main() returns ExitCode
 	let b = Box.create(5)
-	return b.pack()
+	return try b.pack() as ExitCode otherwise panic("out of range")
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)
@@ -1180,18 +1180,18 @@ typealias Integer = int(i64.min to i64.max)
 ```maxon
 function main() returns ExitCode
 	let b = Box.create(5)
-	return b.pack()
+	return try b.pack() as ExitCode otherwise panic("out of range")
 end 'main'
 
 type Box uses T
 	export let v as T
 
-	static function create(v T) returns Self
-		return Self{v: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{v: v.clone()}
 	end 'create'
 
-	function pack() returns Integer
-		let t = (self.v, 1)
+	function pack() returns Integer where T implements Copyable
+		let t = (self.v.clone(), 1)
 		return t.1
 	end 'pack'
 end 'Box'

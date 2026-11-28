@@ -2688,11 +2688,11 @@ type Box uses T
 	var item as T
 	var extra as Whole
 
-	static function create(item T, extra Whole) returns Self throws StartError
+	static function create(item T, extra Whole) returns Self throws StartError where T implements Copyable
 		if extra < 0 'negative'
 			throw StartError.refused
 		end 'negative'
-		return Self{item: item, extra: extra}
+		return Self{item: item.clone(), extra: extra}
 	end 'create'
 end 'Box'
 

@@ -57,11 +57,11 @@ A generic function and a non-generic one of the same name in one directory are t
 
 <!-- test: infers-from-plain-ints -->
 ```maxon
-function larger(a T, b T) uses T returns T where T implements Comparable
+function larger(a T, b T) uses T returns T where T implements Comparable and Copyable
 	if a > b 'first'
-		return a
+		return a.clone()
 	end 'first'
-	return b
+	return b.clone()
 end 'larger'
 
 function main() returns ExitCode
@@ -954,6 +954,7 @@ error E3006: <fragment>:12:10: duplicate definition of 'pick' — already declar
 ```
 
 <!-- test: error.a-private-generic-is-not-callable-from-another-file -->
+<!-- positions: moved -->
 ```maxon
 // --- file: a/a.maxon
 function pick(a T) uses T returns T
@@ -966,7 +967,7 @@ end 'fromA'
 
 // --- file: main.maxon
 function main() returns ExitCode
-	print("{fromA()} {pick(2)}\n")
+	print("{a.fromA()} {pick(2)}\n")
 	return 0
 end 'main'
 ```
@@ -978,11 +979,11 @@ error E3008: <fragment>:13:20: function 'pick' is not exported
 `a/` calls its own unmarked `larger`; the root sees only `b/`'s exported one, which returns the smaller argument so the binding shows.
 ```maxon
 // --- file: a/a.maxon
-function larger(a T, b T) uses T returns T where T implements Comparable
+function larger(a T, b T) uses T returns T where T implements Comparable and Copyable
 	if a > b 'first'
-		return a
+		return a.clone()
 	end 'first'
-	return b
+	return b.clone()
 end 'larger'
 
 export function runA()
@@ -990,11 +991,11 @@ export function runA()
 end 'runA'
 
 // --- file: b/b.maxon
-export function larger(a T, b T) uses T returns T where T implements Comparable
+export function larger(a T, b T) uses T returns T where T implements Comparable and Copyable
 	if a > b 'first'
-		return b
+		return b.clone()
 	end 'first'
-	return a
+	return a.clone()
 end 'larger'
 
 // --- file: main.maxon
@@ -1151,19 +1152,19 @@ b 9
 Free functions are scoped by directory, so two directories may each export a generic `larger`. `alpha/`'s returns the greater argument and `beta/`'s the lesser, so a qualifier that reached the other directory's function shows in the output.
 ```maxon
 // --- file: alpha/a.maxon
-export function larger(a T, b T) uses T returns T where T implements Comparable
+export function larger(a T, b T) uses T returns T where T implements Comparable and Copyable
 	if a > b 'first'
-		return a
+		return a.clone()
 	end 'first'
-	return b
+	return b.clone()
 end 'larger'
 
 // --- file: beta/b.maxon
-export function larger(a T, b T) uses T returns T where T implements Comparable
+export function larger(a T, b T) uses T returns T where T implements Comparable and Copyable
 	if a > b 'first'
-		return b
+		return b.clone()
 	end 'first'
-	return a
+	return a.clone()
 end 'larger'
 
 // --- file: main.maxon
@@ -1216,11 +1217,11 @@ error E3095: <fragment>:22:10: Ambiguous bare-name call to 'larger': more than o
 Two directories each declare a `public` generic `larger` and each calls it bare, so each call means its own directory's function.
 ```maxon
 // --- file: alpha/a.maxon
-public function larger(a T, b T) uses T returns T where T implements Comparable
+public function larger(a T, b T) uses T returns T where T implements Comparable and Copyable
 	if a > b 'first'
-		return a
+		return a.clone()
 	end 'first'
-	return b
+	return b.clone()
 end 'larger'
 
 export function runA()
@@ -1228,11 +1229,11 @@ export function runA()
 end 'runA'
 
 // --- file: beta/b.maxon
-public function larger(a T, b T) uses T returns T where T implements Comparable
+public function larger(a T, b T) uses T returns T where T implements Comparable and Copyable
 	if a > b 'first'
-		return b
+		return b.clone()
 	end 'first'
-	return a
+	return a.clone()
 end 'larger'
 
 export function runB()
@@ -1317,19 +1318,19 @@ end 'main'
 A root generic `larger` keeps the bare name, so the bare call reaches it, and the subdirectory's is reached through its qualifier.
 ```maxon
 // --- file: sub/s.maxon
-export function larger(a T, b T) uses T returns T where T implements Comparable
+export function larger(a T, b T) uses T returns T where T implements Comparable and Copyable
 	if a > b 'first'
-		return b
+		return b.clone()
 	end 'first'
-	return a
+	return a.clone()
 end 'larger'
 
 // --- file: main.maxon
-function larger(a T, b T) uses T returns T where T implements Comparable
+function larger(a T, b T) uses T returns T where T implements Comparable and Copyable
 	if a > b 'first'
-		return a
+		return a.clone()
 	end 'first'
-	return b
+	return b.clone()
 end 'larger'
 
 function main() returns ExitCode
@@ -1348,11 +1349,11 @@ end 'main'
 <!-- test: an-exported-generic-no-other-directory-declares-is-called-through-its-directory -->
 ```maxon
 // --- file: lib/l.maxon
-export function larger(a T, b T) uses T returns T where T implements Comparable
+export function larger(a T, b T) uses T returns T where T implements Comparable and Copyable
 	if a > b 'first'
-		return a
+		return a.clone()
 	end 'first'
-	return b
+	return b.clone()
 end 'larger'
 
 // --- file: main.maxon

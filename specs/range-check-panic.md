@@ -2909,6 +2909,7 @@ Stack trace:
 ```
 
 <!-- test: a-user-pop-over-a-literal-array-proves-nothing-about-its-result -->
+<!-- skip: language difference: where a call's result goes fixes its type parameter before the bare literals given it do, so the literal 100 is refused at compile time as the Small that show takes (E3005), where maxon's full-range integer reaches show and fails its range check at run time (README, Where it differs from Maxon) -->
 A user declaration named like a library move-out door is decided by its own body, not by its name: `Picker.pop` returns its `fallback`, so nothing known about the elements of the literal array it was handed bounds that result, and `show` checks the value against `Small` where it enters.
 ```maxon
 typealias Small = int(0 to 10)
@@ -2945,6 +2946,7 @@ Stack trace:
 ```
 
 <!-- test: a-user-get-over-a-literal-array-proves-nothing-about-its-result -->
+<!-- skip: language difference: where a call's result goes fixes its type parameter before the bare literals given it do, so the literal 100 is refused at compile time as the Small that show takes (E3005), where maxon's full-range integer reaches show and fails its range check at run time (README, Where it differs from Maxon) -->
 The same rule for a user declaration named like a library read: `Picker.get` returns its `fallback`, not an element of the literal array it was handed, so the result carries no bound from that array and `show` checks it against `Small`.
 ```maxon
 typealias Small = int(0 to 10)

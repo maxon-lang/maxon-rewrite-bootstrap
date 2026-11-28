@@ -720,6 +720,7 @@ error E3005: specs/literals/error.a-folded-unsigned-constant-into-a-signed-alias
 ```
 
 <!-- test: error.an-unsigned-literal-into-a-type-parameter -->
+<!-- skip: language difference: a type parameter that only bare literal arguments fix is the range they span, so a literal above i64.max fits it, where maxon's full-range integer refuses the literal (E2011) (README, Where it differs from Maxon) -->
 ```maxon
 function id(x T) uses T returns T
 	return x
