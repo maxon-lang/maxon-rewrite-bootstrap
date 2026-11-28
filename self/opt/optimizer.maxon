@@ -9,7 +9,8 @@
 // After it, on the module (inline.maxon): the expansion of the primitives (expand.maxon), whose operations hold no call
 // that values were in memory across; the fold again with the rules of pressure.rules, on each function that holds an
 // instruction they rewrite (a division by a constant, whose multiply holds x beside the high word); leaf inlining, which
-// folds again each function that got a copy; then on each function the if-conversion of conditional updates
+// folds again each function that got a copy; the boxes a function makes only to read and drop made slots (boxes.maxon);
+// then on each function the if-conversion of conditional updates
 // (select.maxon), the split of its element accesses into the read of the array's buffer and the access at the index
 // (buffers.maxon), loop rotation (rotate.maxon), loop-invariant code motion (licm.maxon), which finds a preheader on the
 // guard that rotation leaves, common subexpression elimination
@@ -58,6 +59,8 @@ export type Optimizer
 	var plan as InlinePlan
 	// areas makes slots of the frame areas that the copies leave to the function alone (frameareas.maxon).
 	var areas as FrameAreas
+	// boxes makes slots of the boxes that a function makes only to read and drop (boxes.maxon).
+	var boxes as BoxSlots
 	export var rotator as Rotator
 	export var licm as Licm
 	export var cse as Cse
@@ -74,7 +77,7 @@ export type Optimizer
 
 	// new is the passes of a build.
 	export static function new() returns Optimizer
-		return Optimizer{ssa: Ssa.new(), fold: Fold.new(), expander: Expander.new(), inliner: Inliner.new(), plan: InlinePlan.new(), areas: FrameAreas.new(), rotator: Rotator.new(), licm: Licm.new(), cse: Cse.new(), elements: ElementSlots.new(), copies: Copies.new(), threader: Threader.new(), buffers: BufferSplit.new(), converter: Converter.new(), analysis: Analysis.new(), facts: LoopFacts.new(), clock: table.PhaseClock.off()}
+		return Optimizer{ssa: Ssa.new(), fold: Fold.new(), expander: Expander.new(), inliner: Inliner.new(), plan: InlinePlan.new(), areas: FrameAreas.new(), boxes: BoxSlots.new(), rotator: Rotator.new(), licm: Licm.new(), cse: Cse.new(), elements: ElementSlots.new(), copies: Copies.new(), threader: Threader.new(), buffers: BufferSplit.new(), converter: Converter.new(), analysis: Analysis.new(), facts: LoopFacts.new(), clock: table.PhaseClock.off()}
 	end 'new'
 
 	// lap charges the time since the clock's last lap to phase.

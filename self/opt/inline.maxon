@@ -3,8 +3,8 @@
 // frame, the values spilled across it).
 //
 // A leaf calls no code of the program on its hot path, its blocks that do not end in a trap: no call of a function, a
-// closure or a witness, allocation, box or copy, but for a call of a runtime entry, which stays one call in the copy, and a
-// drop, which a body that is given a value ends with and which stays a call in the copy. Its size is its instructions and terminators, a parameter's
+// closure or a witness, allocation or box, but for a call of a runtime entry, which stays one call in the copy, and a drop or
+// a copy of a value, which stays a call of its routine in the copy. Its size is its instructions and terminators, a parameter's
 // read aside since it becomes the call's argument: at most maxLeafOps on the hot path, or maxColdArmLeafOps when it has
 // blocks that end in a trap, whose own are at most maxLeafColdOps. It keeps no slot after SSA construction (a frame zeroes
 // its slots once, so a copy in a loop would see what the last pass left), holds no closure or behaviour body, and has
@@ -394,14 +394,15 @@ function isColdBlock(f ir.IrFunction, b Count) returns bool
 end 'isColdBlock'
 
 // callsOut is whether an instruction calls code of the program, which a copy would call from each caller: a call of the
-// runtime stays one call in the copy, as it was one in the leaf.
+// runtime stays one call in the copy, as it was one in the leaf, and so does the drop or the copy of a value. An
+// allocation does not: a factory is copied only where its caller makes slots of its box (unboxesResult).
 function callsOut(x ir.Instr) returns bool
 	if (ir.opEffects(x.op) and ir.effectCalls) == 0 'noCall'
 		return false
 	end 'noCall'
-	if x.op == ir.Opcode.opDrop or x.op == ir.Opcode.opDropAt 'drop'
+	if x.op == ir.Opcode.opDrop or x.op == ir.Opcode.opDropAt or x.op == ir.Opcode.opCopy 'runtime'
 		return false
-	end 'drop'
+	end 'runtime'
 	return x.op != ir.Opcode.opCallRuntime
 end 'callsOut'
 
@@ -732,11 +733,19 @@ export type InlinePlan
 	var values as ir.WordList
 	var reached as Marks
 	var work as Array with Count
+	// scratch holds the registers an instruction reads, for unboxesResult.
+	var scratch as ir.RegList
 	// copiesCalls is whether a body the plan copies holds a call, which the next round may copy in turn.
 	var copiesCalls as bool
+	// unboxesNext is whether a call's box would be made slots but for a call of a leaf that reads it, which the round copies,
+	// so the next round may copy the call (unboxesResult).
+	var unboxesNext as bool
+	// readState is how f reads each register (findResultReads), found once a plan asks, as readsFound says.
+	var readState as Array with Count
+	var readsFound as bool
 
 	export static function new() returns InlinePlan
-		return InlinePlan{copies: Marks.create(0), loopOf: Array.create(0), flattens: Marks.create(0), loopOps: Array.create(0), constAt: Array.create(0), known: Marks.create(0), values: ir.WordList.create(0), reached: Marks.create(0), work: Array.create(0), copiesCalls: false}
+		return InlinePlan{copies: Marks.create(0), loopOf: Array.create(0), flattens: Marks.create(0), loopOps: Array.create(0), constAt: Array.create(0), known: Marks.create(0), values: ir.WordList.create(0), reached: Marks.create(0), work: Array.create(0), scratch: ir.RegList.create(0), copiesCalls: false, unboxesNext: false, readState: Array.create(0), readsFound: false}
 	end 'new'
 end 'InlinePlan'
 
@@ -749,6 +758,8 @@ function planInlining(mutates o Optimizer, f ir.IrFunction, own Leaves, ownFns i
 		o.plan.copies.push(false)
 	end 'none'
 	o.plan.copiesCalls = false
+	o.plan.unboxesNext = false
+	o.plan.readsFound = false
 	var any = false
 	var bodyCalls = false
 	for b in 0 upto f.blocks.count() 'leaves'
@@ -798,7 +809,8 @@ end 'planInlining'
 // chooseBody plans the copy of callee, a body, at the call k of f where the call makes it cheap, adds what the copy adds to
 // copied, and gives whether it does: where the loop the call is in is flattened; and where a loop holds the call (looped),
 // the call's constant arguments decide something in callee (passesConstant), so they decide on every iteration, and the
-// hot path they leave (prunedCost) is within siteOps and a leaf's size or a quarter smaller than the body. The bodies are
+// hot path they leave (prunedCost) is within siteOps and a leaf's size or a quarter smaller than the body; and where the
+// callee returns a box of its own that f only reads and drops (unboxesResult), within siteOps. The bodies are
 // found before the expansion of the primitives, which may grow one past a body's size.
 function chooseBody(mutates o Optimizer, f ir.IrFunction, k Count, callee ir.IrFunction, looped bool, flattened bool, mutates copied Count) returns bool
 	var full as Count
@@ -816,6 +828,16 @@ function chooseBody(mutates o Optimizer, f ir.IrFunction, k Count, callee ir.IrF
 		o.plan.copiesCalls = o.plan.copiesCalls or calls
 		return true
 	end 'flattened'
+	if unboxesResult(o.plan, f: f, k: k, callee: callee) 'unboxes'
+		let cost = prunedCost(o.plan, f: f, call: f.instrs[k], callee: callee)
+		if cost > siteOps or sum(copied, b: cost) > maxCopiedOps 'dear'
+			return false
+		end 'dear'
+		copied = sum(copied, b: cost)
+		o.plan.copies[k] = true
+		o.plan.copiesCalls = o.plan.copiesCalls or calls
+		return true
+	end 'unboxes'
 	if not looped or not passesConstant(o.plan, f: f, call: f.instrs[k], callee: callee) 'once'
 		return false
 	end 'once'
@@ -829,6 +851,87 @@ function chooseBody(mutates o Optimizer, f ir.IrFunction, k Count, callee ir.IrF
 	o.plan.copiesCalls = o.plan.copiesCalls or calls
 	return true
 end 'chooseBody'
+
+// unboxesResult is whether the call k of f is of a callee that returns only boxes it allocates, of which f only reads the
+// fields and drops the box: once the callee is copied, the box is made slots (boxes.maxon), and the call's allocation goes.
+function unboxesResult(mutates plan InlinePlan, f ir.IrFunction, k Count, callee ir.IrFunction) returns bool
+	let result = f.instrs[k].dst
+	if result == ir.noReg 'none'
+		return false
+	end 'none'
+	var returned = false
+	for b in 0 upto callee.blocks.count() 'rets'
+		if callee.blocks[b].term.kind == ir.TermKind.termRet 'ret'
+			if not allocates(callee, r: ir.retValue(callee.blocks[b].term)) 'notOwn'
+				return false
+			end 'notOwn'
+			returned = true
+		end 'ret'
+	end 'rets'
+	if not returned 'never'
+		return false
+	end 'never'
+	if not plan.readsFound 'find'
+		findResultReads(plan, f: f)
+	end 'find'
+	let state = plan.readState[regIndex(result)]
+	if state == readByCopy 'next'
+		plan.unboxesNext = true
+	end 'next'
+	if state != readAsBox 'escapes'
+		return false
+	end 'escapes'
+	return true
+end 'unboxesResult'
+
+// The states of a register in InlinePlan.readState: f reads it only as a box whose fields it reads or that it drops; also as
+// an argument of a call that the round copies, which may read it as a box once copied; or as anything else.
+let readAsBox = 0 as Count
+
+let readByCopy = 1 as Count
+
+let readOtherwise = 2 as Count
+
+// findResultReads finds the readState of each register of f, by what the instructions and terminators of f read it as.
+function findResultReads(mutates plan InlinePlan, f ir.IrFunction)
+	plan.readsFound = true
+	plan.readState.clear()
+	for _ in 0 upto f.regs.count() 'regs'
+		plan.readState.push(readAsBox)
+	end 'regs'
+	for j in 0 upto f.instrs.count() 'instrs'
+		let x = f.instrs[j].clone()
+		if x.op == ir.Opcode.opLoadField or x.op == ir.Opcode.opDrop 'box'
+			continue 'instrs'
+		end 'box'
+		plan.scratch.clear()
+		ir.instrReads(f, x: x, out: plan.scratch)
+		let how = readByCopy if plan.copies[j] else readOtherwise
+		for i in 0 upto plan.scratch.count() 'reads'
+			let r = regIndex(plan.scratch[i])
+			if plan.readState[r] < how 'worse'
+				plan.readState[r] = how
+			end 'worse'
+		end 'reads'
+	end 'instrs'
+	for b in 0 upto f.blocks.count() 'terms'
+		plan.scratch.clear()
+		ir.termReads(f, t: f.blocks[b].term, out: plan.scratch)
+		for i in 0 upto plan.scratch.count() 'reads'
+			plan.readState[regIndex(plan.scratch[i])] = readOtherwise
+		end 'reads'
+	end 'terms'
+end 'findResultReads'
+
+// allocates is whether the register r of f is the box of an allocation of f.
+function allocates(f ir.IrFunction, r ir.Reg) returns bool
+	for k in 0 upto f.instrs.count() 'instrs'
+		if f.instrs[k].dst == r 'def'
+			return f.instrs[k].op == ir.Opcode.opAlloc
+		end 'def'
+	end 'instrs'
+	return false
+end 'allocates'
 
 // prunedCost is the size of callee's hot path (measure) with what the constants that call passes decide taken: the blocks
 // that a branch on a comparison of constants, or a switch on a constant, leaves are not reached, and the caller's fold
@@ -1115,7 +1218,7 @@ function inlineInto(mutates o Optimizer, mutates f ir.IrFunction, own Leaves, ow
 		changed = true
 		threadAndFold(o, f: f, raises: true)
 		folded = true
-		if not o.plan.copiesCalls 'settled'
+		if not o.plan.copiesCalls and not o.plan.unboxesNext 'settled'
 			break 'rounds'
 		end 'settled'
 	end 'rounds'
@@ -1157,8 +1260,9 @@ end 'inlineLeavesInto'
 // same body. own are the module's leaves, and ownPreemptible those that a function preemptible marks may copy;
 // lowered and leaves are the
 // functions and leaves of the modules this compile lowers, by their index from first, of which the module may read those
-// reads marks: the ones it names, whose lower its own waited for. The module's own entry in lowered is not read.
-export function inlineModule(mutates o Optimizer, mutates fns ir.IrFunctionList, mutates own Leaves, mutates ownPreemptible Leaves, preemptible Preemptible, lowered LoweredLists, leaves LeavesList, reads Array with bool, first Count)
+// reads marks: the ones it names, whose lower its own waited for. The module's own entry in lowered is not read. The types
+// the functions name are read through tt and types, the module's view of the type table.
+export function inlineModule(mutates o Optimizer, mutates fns ir.IrFunctionList, mutates own Leaves, mutates ownPreemptible Leaves, preemptible Preemptible, lowered LoweredLists, leaves LeavesList, reads Array with bool, first Count, tt ast.TypeSlot, types ast.TypeTable, b ast.Builtins)
 	for i in 0 upto fns.count() 'expand'
 		_ = o.expander.expandFunction(fns[i])
 		o.lap(OptPhase.expansion)
@@ -1179,6 +1283,13 @@ export function inlineModule(mutates o Optimizer, mutates fns ir.IrFunctionList,
 			changed = inlineInto(o, f: f, own: ownPreemptible, ownFns: fns, lowered: lowered, leaves: leaves, reads: reads, first: first)
 		end 'preemptibleOnly'
 		o.lap(OptPhase.inlining)
+		if f.refusals.count() == 0 and o.boxes.promote(f, tt: tt, reads: types, b: b) 'boxes'
+			o.lap(OptPhase.inlining)
+			o.ssa.construct(f)
+			o.lap(OptPhase.ssa)
+			threadAndFold(o, f: f, raises: true)
+			changed = true
+		end 'boxes'
 		if changed and ast.funcSlotOf(f.decl) == own.slot 'changed'
 			own.classify(f, place: i)
 			if not preemptible.all() and preemptible.holds(i) 'preemptible'

@@ -516,6 +516,45 @@ function payloadWordsBefore(tt ast.TypeSlot, reads ast.TypeTable, owner ast.Type
 	return words
 end 'payloadWordsBefore'
 
+// recordDrops is whether the drop of a box of the type t is what the backend's drop routine of a record does and nothing
+// more: the drop of each field that holds something to drop, then the box given back, with no destructor to run and no
+// promise to cancel first. It adds to offsets and types where each such field sits and its type.
+export function recordDrops(tt ast.TypeSlot, reads ast.TypeTable, b ast.Builtins, t ast.TypeID, mutates offsets Array with Count, mutates types ast.TypeIDList) returns bool
+	if ast.typeKind(tt, reads: reads, t: t) != ast.TypeKind.record or heldInPlace(tt, reads: reads, t: t) 'record'
+		return false
+	end 'record'
+	if ast.typeEntry(tt, reads: reads, t: ast.originOf(tt, reads: reads, t: t)).dropFunc != ast.noFunc 'destructor'
+		return false
+	end 'destructor'
+	let origin = ast.originOf(tt, reads: reads, t: t)
+	let generic = ast.typeEntry(tt, reads: reads, t: origin).typeParams.count() > 0
+	for i in 0 upto fieldsOf(tt, reads: reads, owner: t) 'fields'
+		let declared = ast.typeEntry(tt, reads: reads, t: origin).fields[i].ty
+		// An instance the field declares over the record's parameters (Array with T) is the instance's own type only once
+		// its arguments are applied, which makes a type: the drop routine does it.
+		if generic and ast.typeKind(tt, reads: reads, t: declared) != ast.TypeKind.typeParam and ast.typeEntry(tt, reads: reads, t: declared).typeArgs.count() > 0 'instance'
+			return false
+		end 'instance'
+		let fieldTy = boundType(tt, reads: reads, owner: t, declared: declared)
+		if ast.isPromiseType(tt, reads: reads, t: fieldTy) 'promise'
+			return false
+		end 'promise'
+		let managed = match holding(tt, reads: reads, b: b, t: fieldTy, holder: Holder.inField(t, index: i)) 'holding'
+			heldInline(_) gives false
+			heldWord gives false
+			heldString gives true
+			heldBox gives true
+			heldAddress(_) gives panic("ir: a field held as the address of words elsewhere or a byte of a buffer")
+			heldPacked gives panic("ir: a field held as the address of words elsewhere or a byte of a buffer")
+		end 'holding'
+		if managed 'managed'
+			offsets.push(fieldOffset(fieldWordsBefore(tt, reads: reads, owner: t, index: i), tagged: false))
+			types.push(fieldTy)
+		end 'managed'
+	end 'fields'
+	return true
+end 'recordDrops'
+
 // recordBoxBytes is the size of the box of the record owner, an instance's with its arguments applied.
 export function recordBoxBytes(mutates tt ast.TypeSlot, reads ast.TypeTable, owner ast.TypeID) returns Count
 	return boxBytes(fieldWordsBefore(tt, reads: reads, owner: owner, index: fieldsOf(tt, reads: reads, owner: owner)), tagged: false)
