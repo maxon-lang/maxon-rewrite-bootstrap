@@ -98,7 +98,7 @@ run	ErrExclusivity	language difference: a place passed mutates, consumes or sets
 run	ErrNotSendable	language difference: what crosses into a service is moved or frozen, never lent
 run	ErrCapabilityConversion	language difference: a closure writes what it captured only where its function type mutates captures
 cause	loopHoldsCollection	language difference: a loop holds the collection it walks
-cause	payloadOfBuiltinError	language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back
+cause	payloadOfBuiltinError	language difference: SendError and SubprocessError are built-in enums whose cases carry no payload, so a failed send gives its arguments no way back, unless its message takes a value that cannot be dropped, whose send fails with an error of its own that holds them (README, Where it differs from Maxon: Services)
 cause	rawSurface	language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced
 cause	growsTypeParameter	language difference: no tier grows an array of a type parameter with resize, since a grown slot holds no element and an array has no empty slot below its count, where maxon's library may
 first	ErrUncheckedFailure	language difference: arithmetic that can fail needs a proof or a try, which minimaxon asks for before what maxon reports

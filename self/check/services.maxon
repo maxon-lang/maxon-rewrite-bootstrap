@@ -384,6 +384,12 @@ function checkPostedMessage(mutates c Checker, p ast.Project, mutates ms ast.Mod
 			return false
 		end 'replies'
 		if handler != ast.noFunc 'handled'
+			let linear = linearParam(c, p: p, ms: ms, f: handler)
+			if linear.isSome() 'linear'
+				let which = "'{stateName}.{kind}'" if named != noWrittenCase else "'{stateName}.{kind}', a kind the message may be,"
+				failAt(c, p: p, ms: ms, node: e, code: diag.errLinearPosted, msg: "{which} takes {linearText(p, ms: ms, param: linear.unwrap())}, which cannot be dropped, and a posted message is dropped, unhandled, when it is cancelled or when its service has ended before it fires: post a kind whose parameters can be dropped, and send the value to the service as a message of its own, whose send gives it back when the service has stopped", errs: errs)
+				return false
+			end 'linear'
 			posted.push(PostedKind.make(e, kind: declaredFunc(p, ms: ms, f: handler)))
 		end 'handled'
 	end 'cases'
@@ -515,7 +521,66 @@ export function checkServiceDecl(mutates c Checker, p ast.Project, mutates ms as
 	c.services.push(tid)
 	requireServiceState(c, p: p, ms: ms, td: td, state: tid, errs: errs)
 	requireMessages(c, p: p, ms: ms, state: tid, errs: errs)
+	requireLinearsConsumed(c, p: p, ms: ms, td: td, state: tid, errs: errs)
+	requireNoStopNowOfLinears(c, p: p, ms: ms, td: td, state: tid, errs: errs)
 end 'checkServiceDecl'
+
+// requireLinearsConsumed is E3966 for each parameter of a message or a factory of the service td that takes a value that cannot
+// be dropped as a let, at the parameter: what is sent to a service, and what its factory is given, moves into it, and it ends
+// the value, which a let that only lends it could not let it do. The fix writes consumes before the parameter.
+function requireLinearsConsumed(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, td ast.TypeDecl, state ast.TypeID, mutates errs diag.ErrorList)
+	for decl in td.methods 'methods'
+		match consumes ast.nodeFunc(p, ms: ms, module: c.modID, node: decl.id) 'declared'
+			some(fid) then requireLinearsConsumedOf(c, p: p, ms: ms, decl: decl, fid: fid, state: state, errs: errs)
+			none then break
+		end 'declared'
+	end 'methods'
+end 'requireLinearsConsumed'
+
+// requireLinearsConsumedOf is requireLinearsConsumed for the function fid, declared as decl, where it is a message or a factory.
+function requireLinearsConsumedOf(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, decl ast.FuncDecl, fid ast.FuncID, state ast.TypeID, mutates errs diag.ErrorList)
+	let entry = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).clone()
+	let factory = entry.isStatic and entry.retTy == state
+	if not isMessage(p, ms: ms, method: fid) and not factory 'other'
+		return
+	end 'other'
+	let what = "the factory '{entry.name}'" if factory else "the message '{entry.name}'"
+	let moves = "a factory's arguments" if factory else "a message's arguments"
+	for (i, written) in decl.params.enumerated() 'params'
+		let spec = try entry.params.get(i) otherwise panic("check: the declaration of '{entry.name}' has a parameter its entry lacks")
+		if spec.conv != ast.Convention.convLet or not holdsDestructor(c, p: p, ms: ms, t: spec.ty) 'fine'
+			continue 'params'
+		end 'fine'
+		let typeName = nameOfType(p, ms: ms, t: spec.ty)
+		var fix = diag.Fix.none()
+		if written.convention == "" 'unwritten'
+			fix = conventionFix(ms.tree(), param: written.id, keyword: fixKindConsumes)
+		end 'unwritten'
+		let msg = "the parameter '{spec.name}' of {what} takes a '{typeName}', which cannot be dropped, as a let, which only lends it, and {moves} move into its service, which must end them: declare it 'consumes {spec.name} {typeName}'"
+		checkFailFixed(c.modID, off: offsetOf(c, p: p, ms: ms, node: written.id), code: diag.errLinearParamLent, msg: msg, fix: fix, errs: errs)
+	end 'params'
+end 'requireLinearsConsumedOf'
+
+// requireNoStopNowOfLinears is E3969 for a service that implements StopsNow and has a message kind that takes a value that cannot
+// be dropped, at the service's declaration td: stopNow drops the messages queued unhandled, and a message that never runs never
+// ends its value, where an ordinary end, shutdown() or self.stop(), runs them all.
+function requireNoStopNowOfLinears(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, td ast.TypeDecl, state ast.TypeID, mutates errs diag.ErrorList)
+	if not ast.stopsNow(p, tt: ms.types, reads: p.types, nt: state) 'ordinary'
+		return
+	end 'ordinary'
+	let orig = ast.originOf(ms.types, reads: p.types, t: state)
+	for method in ast.typeEntry(ms.types, reads: p.types, t: orig).methods.clone() 'methods'
+		if not isMessage(p, ms: ms, method: method.func) 'other'
+			continue 'methods'
+		end 'other'
+		let linear = linearParam(c, p: p, ms: ms, f: method.func)
+		if linear.isSome() 'linear'
+			let stateName = nameOfType(p, ms: ms, t: state)
+			checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: td.id), code: diag.errLinearStopsNow, msg: "'{stateName}' implements StopsNow, so stopNow() drops the messages queued on it unhandled, and its message '{method.name}' takes {linearText(p, ms: ms, param: linear.unwrap())}, which cannot be dropped: a message that never runs never ends it. An ordinary end, shutdown() or self.stop(), runs every message queued, so end the service with one of them, and remove 'implements StopsNow'", errs: errs)
+			return
+		end 'linear'
+	end 'methods'
+end 'requireNoStopNowOfLinears'
 
 // requireServiceState refuses a service whose state holds a promise (E3216), cannot be dropped and does not implement Ends
 // (E3956), or reaches a handle to its own service (E4014), at its declaration td.

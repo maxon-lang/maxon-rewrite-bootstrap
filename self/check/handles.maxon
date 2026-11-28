@@ -108,9 +108,13 @@ end 'requireHandleMessages'
 // messageDisagreement says how the send of the message method may fail beyond what the requirement it meets declares, which a
 // send through an interface handle passes and awaits, and is empty where it may not: the conformance holds its parameters,
 // reply and error to the requirement's, and its send and the await of its reply fail with more where its policy may refuse or
-// shed it (busy) or its type implements StopsNow (serviceStopped).
+// shed it (busy) or its type implements StopsNow (serviceStopped), and its send fails with its arguments where it takes a
+// value that cannot be dropped.
 function messageDisagreement(p ast.Project, ms ast.ModuleState, method ast.FuncID) returns String
 	let handler = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).clone()
+	if handler.sendErrTy != ast.noType 'linear'
+		return "takes a value that cannot be dropped, so its send fails with its arguments handed back in an error of its own, which a send through the interface handle cannot give back yet"
+	end 'linear'
 	if ast.answersBusy(handler, voidTy: p.builtins.voidTy) 'refused'
 		return "replies and names a policy that may refuse it while its service is behind, so its send may fail with busy, which a send through the interface handle cannot"
 	end 'refused'

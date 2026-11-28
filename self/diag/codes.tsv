@@ -189,6 +189,10 @@ ErrParallelWrite	E3962	-	A parallel for's body changes or moves what it did not 
 ErrParallelCapture	E3963	-	A parallel for's body reads a variable whose value cannot be read from several threads at once: a promise, or a value that holds one.
 ErrAmbiguousQualifier	E3964	-	A type written after a module's name, `url.URL.parse(s)`, is also a member of the type of a local or a parameter of the module's name, so the name could mean either.
 ErrVectorOutsideLocal	E3965	-	The runtime's 128-bit vector is a parameter, a result, a field, a union's payload, an element or a type argument, which no convention passes and no layout holds: a vector lives only in a local.
+ErrLinearParamLent	E3966	-	A parameter of a message or a factory takes a value that cannot be dropped as a let, which lends it, where a message's values move into the service and a lent one could not be ended by it: it is declared consumes.
+ErrLinearKindPolicy	E3967	-	A message kind with a parameter that cannot be dropped names an overload policy that drops a message: only Keep, or none, hands the value to its handler.
+ErrLinearPosted	E3968	-	The kind of a message the runtime posts takes a value that cannot be dropped: a posted message that is cancelled, or fires after its service has ended, is dropped unhandled.
+ErrLinearStopsNow	E3969	-	A service that implements StopsNow has a message kind with a parameter that cannot be dropped: stopNow drops the queued messages unhandled, and with them the value.
 ErrInvalidFieldAccess	E4006	invalidFieldAccess	A member is used that its type does not have: allCases on a union, or a method of a conditional extension on a value whose type arguments do not meet its 'where'.
 ErrTypeCycle	E4014	irTypeCycle	A type contains itself.
 ErrRegisterPressure	E5001	registerPressure	A loop holds more values at once than the target has registers of their class, so a load or store would land in the loop.

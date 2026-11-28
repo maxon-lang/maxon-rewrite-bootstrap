@@ -1303,6 +1303,9 @@ function checkTry(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 		return ast.noType
 	end 'failed'
 	let handler = ast.tryExprHandler(ms.tree(), id: e)
+	if not propagates and (handler == 0 or ast.tryBinding(ms.tree(), e: e) == "") and not ast.panicsOnFailure(ms.tree(), e: e) 'unnamed'
+		requireErrorsEnded(c, p: p, ms: ms, node: e, errors: errors, errs: errs)
+	end 'unnamed'
 	if handler != 0 'handler'
 		return checkTryHandler(c, p: p, ms: ms, e: e, result: result, errors: errors, alone: alone, errs: errs)
 	end 'handler'

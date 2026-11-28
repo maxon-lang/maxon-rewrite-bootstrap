@@ -86,6 +86,25 @@ function dropPending(mutates l Lowerer, first Count, past Count)
 	end 'back'
 end 'dropPending'
 
+// takePending takes the values in flight past the first n out of the list, newest first, for a failure that hands them on
+// instead of dropping them.
+function takePending(mutates l Lowerer, first Count) returns PendingList
+	var taken = PendingList.create(0)
+	while l.pending.count() > first 'take'
+		taken.push(l.pending.pop())
+	end 'take'
+	return taken
+end 'takePending'
+
+// restorePending puts back in flight the values that takePending took, oldest first as they were.
+function restorePending(mutates l Lowerer, consumes taken PendingList)
+	var rest = taken
+	while rest.count() > 0 'restore'
+		l.pending.push(rest.pop())
+	end 'restore'
+	rest.dropEmpty()
+end 'restorePending'
+
 // unwindTo drops what the scopes from depth inwards hold, and what the scope below them took on after it held mark drops.
 function unwindTo(mutates l Lowerer, p ast.Project, ms ast.ModuleState, depth Count, mark Count)
 	unwind(l, p: p, ms: ms, depth: depth)

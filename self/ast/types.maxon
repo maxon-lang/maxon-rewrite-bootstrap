@@ -501,6 +501,10 @@ export type FuncEntry
 	// the compiler made for the await (README, "Stops"): the handler's cases, then busy where its policy sheds, then
 	// serviceStopped where its type implements StopsNow. It is noType where the await fails with errTy alone.
 	export var awaitErrTy as TypeID
+	// sendErrTy is, for a message with a parameter that cannot be dropped, the error of its send, which the compiler made (README,
+	// "Services"): a union with the case serviceStopped, whose payload is the message's arguments, given back to the sender that
+	// must end them. It is noType where the send fails with the built-in SendError.
+	export var sendErrTy as TypeID
 	// deferredTy is, for a message that defers its reply with `reply.later()` (README, "Deferred replies"), the reply type its
 	// header declares, and deferredErrTy the error it declares, ReplyStopped: its senders await those, while the function
 	// itself returns nothing and throws nothing, and takes the cell of its reply after its parameters. deferredTy is noType
@@ -529,7 +533,7 @@ export type FuncEntry
 	export var widenedFrom as TypeID
 
 	export static function make(consumes name String, consumes visibility String, module diag.ModuleID, nodeID NodeID) returns FuncEntry
-		return FuncEntry{id: noFunc, name: name, visibility: visibility, hasDecl: false, decl: DeclRef.make(module, ordinal: 0 as DeclOrdinal), module: module, nodeID: nodeID, isStatic: false, isDestructor: false, hasReceiver: false, isClosure: false, ownerTy: noType, selfConv: Convention.convLet, generics: TypeIDList.create(0), bounds: ParamBoundList.create(0), params: ParamSpecList.create(0), paramTypes: TypeIDList.create(0), retTy: noType, result: ResultConv.resultOwned, lendsPlace: false, errTy: noType, policy: noType, policyWritten: false, pendingSlot: noPendingSlot, policyField: noPolicyField, shedPolicy: noShedPolicy, awaitErrTy: noType, deferredTy: noType, deferredErrTy: noType, genericOrigin: noFunc, typeArgs: TypeIDList.create(0), witnesses: WitnessList.create(0), intrinsic: Intrinsic.intrNone, linkName: "", bodyRef: 0 as diag.U32, isTest: false, extendedIface: noType, conditionalBounds: 0 as Count, sendsTo: noFunc, widens: noFunc, widenedFrom: noType}
+		return FuncEntry{id: noFunc, name: name, visibility: visibility, hasDecl: false, decl: DeclRef.make(module, ordinal: 0 as DeclOrdinal), module: module, nodeID: nodeID, isStatic: false, isDestructor: false, hasReceiver: false, isClosure: false, ownerTy: noType, selfConv: Convention.convLet, generics: TypeIDList.create(0), bounds: ParamBoundList.create(0), params: ParamSpecList.create(0), paramTypes: TypeIDList.create(0), retTy: noType, result: ResultConv.resultOwned, lendsPlace: false, errTy: noType, policy: noType, policyWritten: false, pendingSlot: noPendingSlot, policyField: noPolicyField, shedPolicy: noShedPolicy, awaitErrTy: noType, sendErrTy: noType, deferredTy: noType, deferredErrTy: noType, genericOrigin: noFunc, typeArgs: TypeIDList.create(0), witnesses: WitnessList.create(0), intrinsic: Intrinsic.intrNone, linkName: "", bodyRef: 0 as diag.U32, isTest: false, extendedIface: noType, conditionalBounds: 0 as Count, sendsTo: noFunc, widens: noFunc, widenedFrom: noType}
 	end 'make'
 end 'FuncEntry'
 

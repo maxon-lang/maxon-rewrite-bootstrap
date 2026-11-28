@@ -405,6 +405,11 @@ function declarePolicy(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	if ast.isLibraryServiceType(p, tt: ms.types, reads: p.types, t: policy, name: ast.keepPolicyName) 'keep'
 		return
 	end 'keep'
+	let linear = linearParam(c, p: p, ms: ms, f: fid)
+	if linear.isSome() 'linear'
+		checkFail(c.modID, off: at, code: diag.errLinearKindPolicy, msg: "'{policyName}' may throw away a message of '{name}' while '{serviceName}' is behind, and its parameter {linearText(p, ms: ms, param: linear.unwrap())} cannot be dropped, so a message thrown away would never end it: name '@policy(Keep)', the one policy that hands every message to its handler, or none", errs: errs)
+		return
+	end 'linear'
 	let coalescing = ast.reachesLibraryInterface(p, tt: ms.types, reads: p.types, have: policy, name: ast.coalescingPolicyName)
 	let shedding = ast.reachesLibraryInterface(p, tt: ms.types, reads: p.types, have: policy, name: ast.sheddingPolicyName)
 	if ast.hasReply(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid), voidTy: p.builtins.voidTy) 'reply'
@@ -480,12 +485,14 @@ function numberShedPolicy(p ast.Project, mutates ms ast.ModuleState, fid ast.Fun
 	ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].shedPolicy = number
 end 'numberShedPolicy'
 
-// declareAwaitErrors makes, once the module's policies are declared, the error of the await of the reply of each message of
-// its types that may fail with more than its handler throws (README, "Stops"): the handler's cases, then busy where the
-// message's policy sheds it, then serviceStopped where its type implements StopsNow, so the cases a sender matched before keep
-// their words. A case of the handler's of either name is the one the stop or the shed gives. A sender in another module reads
-// it with the message, and a message with no such failure keeps the handler's error.
-function declareAwaitErrors(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, mutates errs diag.ErrorList)
+// declareMessageErrors makes, once the module's policies are declared, the errors of the messages of its types that the
+// compiler makes: for a kind that takes a value that cannot be dropped, the error of its send, which gives its arguments back
+// (README, "Services"), and for a message whose reply may fail at its sender's await with more than its handler throws, the
+// error of that await (README, "Stops"): the handler's cases, then busy where the message's policy sheds it, then
+// serviceStopped where its type implements StopsNow, so the cases a sender matched before keep their words. A case of the
+// handler's of either name is the one the stop or the shed gives. A sender in another module reads them with the message, and
+// a message with neither failure keeps the handler's error.
+function declareMessageErrors(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, mutates errs diag.ErrorList)
 	for i in 0 upto p.modules[c.modIdx].decls.count() 'decls'
 		let ref = ast.DeclRef.make(c.modID, ordinal: try i as ast.DeclOrdinal otherwise panic("too many declarations"))
 		let nt = match consumes ast.declType(p, ms: ms, ref: ref) 'declared'
@@ -499,13 +506,16 @@ function declareAwaitErrors(mutates c Checker, p ast.Project, mutates ms ast.Mod
 		for m in ast.typeEntry(ms.types, reads: p.types, t: nt).methods.clone() 'methods'
 			let f = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m.func).clone()
 			let busy = f.shedPolicy != ast.noShedPolicy
+			if isMessage(p, ms: ms, method: m.func) and linearParam(c, p: p, ms: ms, f: m.func).isSome() 'gives'
+				declareSendError(c, p: p, ms: ms, nt: nt, fid: m.func)
+			end 'gives'
 			if f.isStatic or ast.visibilityOf(f.visibility) == ast.Visibility.unexported or not ast.hasReply(f, voidTy: p.builtins.voidTy) or not (busy or stops) 'plain'
 				continue 'methods'
 			end 'plain'
 			declareAwaitError(c, p: p, ms: ms, nt: nt, fid: m.func, busy: busy, stops: stops, errs: errs)
 		end 'methods'
 	end 'decls'
-end 'declareAwaitErrors'
+end 'declareMessageErrors'
 
 // declareAwaitError makes the error of the await of the message fid's reply, which its handler's error, an enum, begins.
 function declareAwaitError(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, nt ast.TypeID, fid ast.FuncID, busy bool, stops bool, mutates errs diag.ErrorList)

@@ -549,6 +549,18 @@ export let errAmbiguousQualifier = "E3964"
 // The runtime's 128-bit vector is a parameter, a result, a field, a union's payload, an element or a type argument, which no convention passes and no layout holds: a vector lives only in a local.
 export let errVectorOutsideLocal = "E3965"
 
+// A parameter of a message or a factory takes a value that cannot be dropped as a let, which lends it, where a message's values move into the service and a lent one could not be ended by it: it is declared consumes.
+export let errLinearParamLent = "E3966"
+
+// A message kind with a parameter that cannot be dropped names an overload policy that drops a message: only Keep, or none, hands the value to its handler.
+export let errLinearKindPolicy = "E3967"
+
+// The kind of a message the runtime posts takes a value that cannot be dropped: a posted message that is cancelled, or fires after its service has ended, is dropped unhandled.
+export let errLinearPosted = "E3968"
+
+// A service that implements StopsNow has a message kind with a parameter that cannot be dropped: stopNow drops the queued messages unhandled, and with them the value.
+export let errLinearStopsNow = "E3969"
+
 // A member is used that its type does not have: allCases on a union, or a method of a conditional extension on a value whose type arguments do not meet its 'where'.
 export let errInvalidFieldAccess = "E4006"
 

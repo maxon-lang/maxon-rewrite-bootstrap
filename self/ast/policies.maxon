@@ -212,6 +212,9 @@ export let busyCaseName = "busy"
 
 export let serviceStoppedCaseName = "serviceStopped"
 
+// sendErrorSuffix ends the name of the error of the send of a message that gives its arguments back, `Sink.take.sendError`, maxon's.
+export let sendErrorSuffix = "sendError"
+
 // stopsNow is whether the service type nt implements StopsNow, so stopNow() may end it with messages queued.
 export function stopsNow(p Project, tt TypeSlot, reads TypeTable, nt TypeID) returns bool
 	return reachesLibraryInterface(p, tt: tt, reads: reads, have: nt, name: stopsNowName)

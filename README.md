@@ -5173,7 +5173,9 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   whether or not any module spawns it, and the rules of a service are checked once, at its declaration, in the module that
   declares it (`self/check/services.maxon`, `checkServiceDecl`): its state holds no promise (`E3216`) and reaches no handle to
   its own service (`E4014`), and implements `Ends` where it holds a value that cannot be dropped (`E3956`, with the fix at the
-  declaration); each message takes and gives only what crosses (`E3217`, `E3140`) at the message; no message or factory may wait
+  declaration); each message takes and gives only what crosses (`E3217`, `E3140`) at the message; a message or a factory takes a value
+  that cannot be dropped only as `consumes` (`E3966`), a message that does names no policy but `Keep` (`E3967`), and a service that
+  implements `StopsNow` has no such message (`E3969`; "A linear kind" below); no message or factory may wait
   on another party (`E3221`, "Coroutines: async and await"); and the policies of its messages (`E3946` to `E3951`, `E3957`, see "Overload
   policies") are read from the declaration whoever spawns it. A `spawn` of a `service` of another module checks nothing of it
   again: it only holds the factory it calls to what crosses (`E3217`, `E3140`). A service takes no type parameters yet
@@ -5187,7 +5189,32 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
 - A call through the handle of an export instance method of `T` is a **message** (`E3136` for any other method): the
   service runs it on its own green thread, one at a time, in the order the sends were made, so a handler that sleeps or
   is preempted still holds the service. A send fails, with `SendError`, only as `serviceStopped`, after `h.shutdown()`,
-  which closes the mailbox and lets the queued messages run, or another stop (see "Stops"). A send without `try` where nothing catches is `E3057`.
+  which closes the mailbox and lets the queued messages run, or another stop (see "Stops"), and the arguments it was given are dropped with it,
+  unless its kind takes a value that cannot be dropped, whose send gives them back (the next bullet). A send without `try` where nothing catches is `E3057`.
+- **A linear kind** (`linearParam` and `declareSendError` in `self/check/policies.maxon`, `stoppedFailure` in `self/ir/services.maxon`) is a message
+  kind with a parameter whose type cannot be dropped, one with a destructor or that holds one (a `File`, a `FileWriter`, a `TcpClient`,
+  an `HttpResponder`, a `Timer`), and the service is the only owner that may end it. A message is lost by any of these: a policy that
+  drops it while its service is behind; a send to a service that has stopped; `stopNow()`, which drops the queued messages; and a posted
+  message that is cancelled or fires after its service has ended. An ordinary end (`shutdown()`, `self.stop()`, the last handle) and the
+  return of `main` run every message queued, and a factory is always run, so none of those loses one. A linear kind therefore has these
+  rules, which Droppable parameters do not share, and each is refused at its declaration:
+  - every parameter that cannot be dropped is `consumes`, a message's and a factory's (`E3966`, with the fix that writes it);
+  - it names no policy but `(Keep)` (`E3967`, at the annotation, naming the parameter and its type; `Refuse`, `DropNewest`,
+    `DropOldest`, `Latest`, `PerClientFair` and a program's own all may drop a message), and its service does not implement `StopsNow`
+    (`E3969`, naming the kind: an ordinary end drains the queue);
+  - no posted message names it (`E3968`, beside `E3955`, at the post: a source of posted messages cancels or outlives them);
+  - a send of it through an `I.handle` is not yet supported, so the service's handle does not become the interface's (`E3177`).
+
+  Its send is not dropped when it fails but handed back: **the send's error** is a union the compiler makes for the kind, named as
+  maxon's is, `Sink.take.sendError`, with one case `serviceStopped(token, label)` whose payload is every argument the send was given,
+  in the order of the parameters, moved into it where the send fails (`rt.service.reserve`, while they are still in flight), so
+  the error owns them. It is an owned value that cannot be dropped: a `try` that names the error, `otherwise (e)`, ends it by
+  `match consumes e` with an arm that ends each value, or moves it on; a `try` that drops it unnamed (`otherwise ignore`, a value,
+  `if try` with no name) or a handler that leaves it holding them is `E3919`, as any such value is. A kind with a reply fails
+  its send with the same error, and its await with the handler's own. The senders of other kinds are as before, `SendError`, with
+  no arguments. Not yet: the error cannot be named in a type, so a function that sends such a kind handles the failure itself
+  and does not declare `throws`; a library author who passes an `HttpResponder` to a connection's message writes the parameter
+  `consumes`, the kind with no policy or `(Keep)`, and a handler at each send.
 - **Backpressure** is the runtime's, Pony's (`runtime/service.maxon`), and no program chooses a number. A service is
   behind while a send finds a turn's worth (64, the runtime's turn) of its messages queued, counting its own; once a turn
   of its messages ends at 64 with more queued, until a turn empties its queue; and while it is muted. The count and the
@@ -5253,7 +5280,8 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   with a policy takes its place by `rt.service.tryReserve`, which is `rt.service.reserve` while the service is not
   behind, so it costs what any send does then: a plain send's IR is unchanged. `@policy` on a function that is no export
   instance method of a service's body is `E3946`, a type that implements no `OverloadPolicy` `E3947`, one that reads another
-  type's message union `E3950`, and `Latest`, `DropNewest` or another
+  type's message union `E3950`, any policy but `Keep` on a kind that takes a value that cannot be dropped `E3967` ("A linear kind" under
+  "Services"), and `Latest`, `DropNewest` or another
   coalescing policy on a kind with a reply `E3948`, since the reply would never come; a shedding policy on such a kind is
   answered `busy` at the sender's await (see "Stops"). A send of a kind with a reply and a
   policy other than `Keep` fails with `SendBusyError`, `serviceStopped` or `busy`, which its sender handles; every other
@@ -5357,7 +5385,9 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   for any other type): the message that runs as it stops ends as it would, and every message queued is not handled, but drops
   what it holds, the box of a pending word among it, and fails the await of its reply with `serviceStopped`. Its slowed senders
   are let go at once and it slows none again, and its shedding horizon is never read again. A type that declares a method
-  named `stop` or `stopNow` keeps the name, and `self.stop()` off a message stops nothing.
+  named `stop` or `stopNow` keeps the name, and `self.stop()` off a message stops nothing. A service with a message kind that takes a
+  value that cannot be dropped does not implement `StopsNow`, since a message dropped unhandled never ends it (`E3969`, at the
+  declaration, naming the kind; an ordinary end runs every message queued: "A linear kind" under "Services").
   **A state that ends with its service** is one whose type implements the library's `Ends` (`stdlib/services/Ends.maxon`),
   `function finish(consumes self)`, which is no message: the service gives it the state once it has stopped, after the
   messages queued before the stop have run (the behaviour a stop queues, `endState` in `self/ir/services.maxon`), and, where
@@ -5384,7 +5414,8 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   nothing for it, and the end of a service reads the list's one word to find nobody watches.
   **A posted message** is a message the runtime posts to a service, which no sender awaits: `h.post(m)` makes one, the
   library's `PostedMessage` (`stdlib/services/Posted.maxon`), of `m`, a value of the service's own message union that may carry
-  a key (`E3954`), of a kind whose handler returns and throws nothing, since nobody awaits it (`E3955`): a value written as a
+  a key (`E3954`), of a kind whose handler returns and throws nothing, since nobody awaits it (`E3955`), and takes nothing that cannot be dropped, since
+  a posted message that is cancelled or fires after its service has ended is dropped unhandled (`E3968`): a value written as a
   case is that case's, and any other value may be any case, so every one must be. It is linear: a source of posted messages
   takes it, and its `cancel()` drops it unhandled. It is a behaviour of the service that no send queued (`postedRecord` and
   `lowerPostedBody` in `self/ir/services.maxon`, "Posted messages" in `runtime/service.maxon`): its record is made with no
@@ -5495,7 +5526,8 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   send may reach. A kind without a reply keeps its policy, and its send through the interface handle runs its type's admit.
   `stopped()`, `mostQueued()`, `notifyStopped(m)`, `clone()` and `shutdown()` are every handle's; `stopNow()` is `E3952`, since no
   requirement fails with `serviceStopped`, and `post(m)` is `E3954`, since a posted message is a value of the message union of
-  the service's own type. A posted kind's handler that sends through an `I.handle` is `E3957`: the handle does not name the
+  the service's own type. A message that takes a value that cannot be dropped is not met by a service whose handle becomes an `I.handle` (`E3177`, not yet: its
+  send fails with an error of its own that holds the arguments, which no requirement declares). A posted kind's handler that sends through an `I.handle` is `E3957`: the handle does not name the
   policy of each service behind it. An interface handle is an interface value (see "Interface values in the IR"): one word, the
   box of the table of the type's handle as `I.handle` and the type's handle, made where the handle becomes one (in the frame,
   where only lent), so a send allocates nothing. The table's drop and copy entries are the handle's, and its methods are send
@@ -6223,9 +6255,12 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   never waits; the spec tests that expect that are skipped with that reason), unless the requirement's interface says
   `requires service`. A
   factory that throws runs on the spawner's green thread, where maxon's runs on the service's while the spawner waits.
-  A send's error is the built-in `SendError` (`serviceStopped`) and gives the arguments no way back,
-  where maxon's `<Service>.<message>.sendError` carries them (the spec tests whose handler binds them are skipped with
-  that reason). A `Reply with T` is built in, the cell its sender awaits, where maxon's library declares a record that holds
+  A send's error is, for a kind that takes a value that cannot be dropped, maxon's `<Service>.<message>.sendError`, a union whose
+  case `serviceStopped` carries the arguments (see "Services", "A linear kind"), and for every other kind the built-in `SendError`
+  (`serviceStopped`), which gives the arguments no way back: they are dropped, and a spec test whose handler binds them of such a
+  kind is skipped with that reason. A message that takes a value that cannot be dropped must take it `consumes`, names no policy
+  but `Keep`, is not posted and is not in a service that implements `StopsNow`, where maxon, which drops a value of any type,
+  has none of these rules (the spec tests that break one are skipped with that reason). A `Reply with T` is built in, the cell its sender awaits, where maxon's library declares a record that holds
   it, and the state of a service whose state can hold a Reply is dropped once a stop's queued messages have run, where any
   other's is dropped with its last handle (see "Deferred replies"). maxon has no hook that ends a service's state: a state
   that cannot be dropped implements minimaxon's `Ends`, whose `finish` the service calls as it ends (`E3956`; see "Stops"),
@@ -6234,7 +6269,13 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   at each send through the interface handle, for the program's services behind it and refuses one that declares the
   requirement another way ("Interface handles"; the spec tests that pin maxon's place for it are skipped with that reason).
   Not yet: `T.request`, a generic service, a message with type parameters,
-  one `try await h.m()` over a message that throws, and services in the interpreter. Not yet either, until the design of
+  one `try await h.m()` over a message that throws, and services in the interpreter. Not yet either: `@abandon`, the form that
+  a later loosening of the rules of a linear kind would take ("Services", "A linear kind"): a one-line mark on a destructor of the
+  type that can be given up without being ended, `@abandon function cancel(destructs self)`, which takes nothing, returns nothing and
+  never throws, and which the drop of a holder of the value calls, under the rule by which the drop of a holder cancels a promise it
+  holds ("Promises in containers and fields"). A type with one would be Droppable to its holders, so a message that takes one could
+  be posted, name any policy and live in a service that implements `StopsNow`, where the service would call it on the value of a
+  message it loses; today none of those is allowed of a type with a destructor. Not yet either, until the design of
   logging is decided: maxon's `Log`, which sits on `SharedValue` there (see "Where it differs from Maxon": there is no
   `SharedValue`); the spec tests that name it are skipped with that reason.
 - `stdlib/stream/Stream.maxon` and `stdlib/console/Console.maxon` (`Console.stdin()`, a `StreamReader` over a `StdinSource`) are minimaxon's own,

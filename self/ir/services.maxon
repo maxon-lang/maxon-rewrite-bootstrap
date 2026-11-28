@@ -84,8 +84,7 @@ function sendMessage(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleStat
 	let ok = l.b.newBlock()
 	let zero = konst(l, value: 0 as Word)
 	let failed = compare(l, op: CmpOp.cmpNe, a: status, b: zero, unsigned: false)
-	// The arguments are still in flight, so the failure drops them.
-	let stub = failure(l, p: p, ms: ms, errorCase: 0 as Count, err: status, errDrop: ast.noType)
+	let stub = stoppedFailure(l, p: p, ms: ms, c: c, status: status, captures: captures, mark: mark)
 	l.b.terminate(l.cur, t: newBranch(failed, ifTrue: stub, ifFalse: ok))
 	l.cur = ok
 	var reply = noReg
@@ -101,6 +100,43 @@ function sendMessage(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleStat
 	end 'none'
 	return reply
 end 'sendMessage'
+
+// stoppedFailure is the block a send of the message c goes to when its service has stopped. The arguments are still in flight,
+// so the failure drops them, unless the kind takes a value that cannot be dropped (README, "Services"), whose send fails with
+// the error the compiler made for it, which holds the arguments, moved into it here, for the sender to end.
+function stoppedFailure(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, status Reg, captures RegList, mark Count) returns BlockID
+	let errTy = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.info.fn).sendErrTy
+	if errTy == ast.noType 'dropped'
+		return failure(l, p: p, ms: ms, errorCase: 0 as Count, err: status, errDrop: ast.noType)
+	end 'dropped'
+	let build = l.b.newBlock()
+	let resume = l.cur
+	l.cur = build
+	let error = stoppedError(l, p: p, ms: ms, errTy: errTy, captures: captures)
+	// The arguments are the error's now, so the failure drops what else is in flight, and not them.
+	let moved = takePending(l, first: mark)
+	let errDrop = errorDropType(l, p: p, ms: ms, t: errTy)
+	let stub = failure(l, p: p, ms: ms, errorCase: 0 as Count, err: error, errDrop: errDrop)
+	restorePending(l, taken: moved)
+	l.b.terminate(l.cur, t: newJump(stub))
+	l.cur = resume
+	return build
+end 'stoppedFailure'
+
+// stoppedError is the error of a send that gives its arguments back: a box of the case serviceStopped of the union errTy, which
+// takes over the arguments captures, each held as a message holds it.
+function stoppedError(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, errTy ast.TypeID, captures RegList) returns Reg
+	let applied = applyType(l, p: p, ms: ms, t: errTy)
+	let box = newReg(l, kind: IrKind.kindManaged)
+	emit(l, i: newAlloc(box, bytes: caseBoxBytes(ms.types, reads: p.types, owner: applied, caseIndex: 0 as Count)))
+	let tag = konst(l, value: 0 as Word)
+	emit(l, i: newStoreField(box, offset: tagOffset, src: tag, borrow: false))
+	for (i, argument) in captures.enumerated() 'arguments'
+		let offset = payloadOffset(ms.types, reads: p.types, owner: applied, caseIndex: 0 as Count, index: i as Count)
+		emit(l, i: newStoreField(box, offset: offset, src: argument, borrow: false))
+	end 'arguments'
+	return box
+end 'stoppedError'
 
 // The words rt.service.tryReserve gives besides a SendError's (runtime/service.maxon): the service is behind, so the policy
 // is asked; and the cases of the library's Admission that the send tells apart.

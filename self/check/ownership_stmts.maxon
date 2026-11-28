@@ -448,6 +448,20 @@ function runNested(mutates o Ownership, p ast.Project, mutates ms ast.ModuleStat
 	o.c = exchange(inner.c, value: Checker.make(modID, typing: ast.Typing.new(modID)))
 end 'runNested'
 
+// walkHandler walks the handler of a try, from the state its failures reach. A handler that names the error owns it, as a local
+// is owned, so an error that cannot be dropped, the error of a send that gives its arguments back among them, is ended there:
+// matched away, with each arm ending what it holds, or moved on.
+function walkHandler(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, node ast.NodeID, body diag.U32, consumes entry OwnState) returns OwnState
+	if not o.c.typing.nodeLocals.has(node as Count) 'anonymous'
+		return walk(o, p: p, ms: ms, body: body, s: entry)
+	end 'anonymous'
+	let scope = o.obliged.count()
+	let error = ownLocalOf(o, node: node)
+	oblige(o, p: p, ms: ms, l: error, site: offsetOfOwn(o, p: p, ms: ms, node: node))
+	let walked = walk(o, p: p, ms: ms, body: body, s: without(entry, l: error))
+	return endScope(o, p: p, ms: ms, mark: scope, s: walked)
+end 'walkHandler'
+
 // tryStmtOwn checks the body of a try block with its failures going to the handler, which starts from the join of the
 // states where they happen.
 function tryStmtOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, st ast.NodeID, consumes s OwnState) returns OwnState
@@ -461,7 +475,7 @@ function tryStmtOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleSta
 	if not handles 'noHandler'
 		return after
 	end 'noHandler'
-	let handler = walk(o, p: p, ms: ms, body: ast.tryStmtHandlerRef(ms.tree(), id: st), s: c.entry)
+	let handler = walkHandler(o, p: p, ms: ms, node: st, body: ast.tryStmtHandlerRef(ms.tree(), id: st), entry: c.entry)
 	return join(o, p: p, ms: ms, a: after, b: handler)
 end 'tryStmtOwn'
 
@@ -494,7 +508,7 @@ function ifTryStmtOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleS
 	if not ast.ifTryStmtHasElse(ms.tree(), id: st) 'noElse'
 		return join(o, p: p, ms: ms, a: succeeded, b: entry)
 	end 'noElse'
-	let failed = walk(o, p: p, ms: ms, body: ast.ifTryStmtElseRef(ms.tree(), id: st), s: entry)
+	let failed = walkHandler(o, p: p, ms: ms, node: call, body: ast.ifTryStmtElseRef(ms.tree(), id: st), entry: entry)
 	return join(o, p: p, ms: ms, a: succeeded, b: failed)
 end 'ifTryStmtOwn'
 
@@ -578,7 +592,7 @@ function handled(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState,
 	let thr = ast.tryExprThr(ms.tree(), id: e)
 	let handler = ast.tryExprHandler(ms.tree(), id: e)
 	if handler != 0 'handler'
-		_ = walk(o, p: p, ms: ms, body: ast.handlerBlockBodyRef(ms.tree(), id: handler), s: entry)
+		_ = walkHandler(o, p: p, ms: ms, node: e, body: ast.handlerBlockBodyRef(ms.tree(), id: handler), entry: entry)
 	end 'handler' else if ret != 0 'return'
 		_ = returnStmtOwn(o, p: p, ms: ms, st: ret, s: entry)
 	end 'return' else if brk != 0 'break'
@@ -624,7 +638,7 @@ function tryExprOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleSta
 		// The handler runs where the expression failed, so nothing the expression computed is in flight there; it is again
 		// where the expression gave its value.
 		let computed = takeInFlight(o, mark: mark)
-		let ended = walk(o, p: p, ms: ms, body: ast.handlerBlockBodyRef(ms.tree(), id: handler), s: entry)
+		let ended = walkHandler(o, p: p, ms: ms, node: e, body: ast.handlerBlockBodyRef(ms.tree(), id: handler), entry: entry)
 		land(o, mark: mark)
 		giveInFlight(o, taken: computed)
 		return join(o, p: p, ms: ms, a: after, b: ended)

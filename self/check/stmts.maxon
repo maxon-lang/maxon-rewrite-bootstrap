@@ -377,10 +377,13 @@ function checkIfTryStmt(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 	end 'bind'
 	checkStmts(c, p: p, ms: ms, body: ast.ifTryStmtThenRef(ms.tree(), id: s), errs: errs)
 	popScope(c)
+	let failed = ast.ifTryStmtErrName(ms.tree(), id: s).clone()
+	if failed == "" 'unnamed'
+		requireErrorsEnded(c, p: p, ms: ms, node: call, errors: errors, errs: errs)
+	end 'unnamed'
 	if not ast.ifTryStmtHasElse(ms.tree(), id: s) 'noElse'
 		return
 	end 'noElse'
-	let failed = ast.ifTryStmtErrName(ms.tree(), id: s).clone()
 	let handler = ast.ifTryStmtElseRef(ms.tree(), id: s)
 	pushScope(c)
 	if failed == "" 'anonymous'
@@ -1360,6 +1363,20 @@ function recordFailure(mutates c Checker, e ast.TypeID)
 	c.tries[last].errors.push(e)
 end 'recordFailure'
 
+// requireErrorsEnded is E3919 for a try that does not name the error it catches where that error cannot be dropped: the error of a
+// send of a message that takes a value that cannot be dropped holds the arguments the send gave back (README, "Services"), so
+// the handler names the error, `otherwise (e)`, and ends what it holds.
+function requireErrorsEnded(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, node ast.NodeID, errors ast.TypeIDList, mutates errs diag.ErrorList)
+	for error in errors 'errors'
+		let lacking = lacksCap(c, p: p, ms: ms, wantCopy: false, t: error)
+		if lacking.missing 'cannotDrop'
+			let why = lackWhyText(ms.types, reads: p.types, info: lacking, capName: "Droppable")
+			failAt(c, p: p, ms: ms, node: node, code: diag.errNotDroppable, msg: "this try drops the error it catches without naming it, but '{nameOfType(p, ms: ms, t: error)}' cannot be dropped ({why}): name it, 'otherwise (e)', and end what it holds, as 'match consumes e' with an arm that ends the value", errs: errs)
+			return
+		end 'cannotDrop'
+	end 'errors'
+end 'requireErrorsEnded'
+
 // checkTryStmt types the body of a try block and its handler, which may name the error that failed.
 function checkTryStmt(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID, mutates errs diag.ErrorList)
 	let body = ast.tryStmtBodyRef(ms.tree(), id: s)
@@ -1374,6 +1391,7 @@ function checkTryStmt(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 	let binding = ast.tryStmtBinding(ms.tree(), id: s).clone()
 	pushScope(c)
 	if binding == "" 'anonymous'
+		requireErrorsEnded(c, p: p, ms: ms, node: s, errors: errors, errs: errs)
 		checkStmts(c, p: p, ms: ms, body: handler, errs: errs)
 		popScope(c)
 		return
