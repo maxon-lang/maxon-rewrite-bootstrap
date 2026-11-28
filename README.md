@@ -2310,8 +2310,11 @@ nothing.
   thread stops for want of work), and the shortest kept run that holds a large box and is at most a quarter longer serves it;
   so a program that grows and drops buffers takes no lock for each. A large box that grows (an array's, a byte array's or a
   String's buffer, by the one growth policy) takes the free pages after its run where there are some (`growInPlace`), so it is
-  neither copied nor faulted in again; else it moves to a buffer that zeroes only what the copy does not write, as Go's
-  growslice clears only the tail.
+  neither copied nor faulted in again; else it moves to a new buffer. A buffer that grows, small or large, zeroes none of its
+  room past the length (`grownBox`, `allocUnzeroed`): whatever lengthens an array writes each element it adds (a push, an
+  insert, an opened room, a fill, `create(n)`, `resize` and `setLength` by zeros, a read from a socket or a file by what came),
+  and a shrink or a pop leaves old bytes there anyway, as Go's growslice leaves the capacity of a slice of plain data
+  uncleared; a reserve before a read (`readAvailableInto`'s 16 KiB) so costs the take of a box and nothing more.
 - **The page heap** is `runtime/pages.maxon`, Go's mheap without its spans, the same code on every system over three calls of
   the system's (reserve, commit, release: `VirtualAlloc` and `VirtualFree` on Windows, `mmap` and `madvise` on Linux, `mmap`
   on macOS): the one place memory comes from and goes back to, shared by the threads under a lock that only their slow paths

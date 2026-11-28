@@ -162,13 +162,13 @@ end 'stringJoinDigits'
 // a String is read, so none of the room is zeroed.
 function extendedRoom(bytes Count, length Count, owned bool, needed Count, fit Count) returns Count
 	if not owned 'literal'
-		return grownBox(bytes, held: 0, kept: length, bytes: grownCapacity(length, required: withSlack(needed)), zeroed: false)
+		return grownBox(bytes, held: 0, kept: length, bytes: grownCapacity(length, required: withSlack(needed)))
 	end 'literal'
 	let capacity = boxCapacity(bytes)
 	if fit <= capacity 'room'
 		return bytes
 	end 'room'
-	return grownBox(bytes, held: capacity, kept: length, bytes: grownCapacity(capacity, required: withSlack(needed)), zeroed: false)
+	return grownBox(bytes, held: capacity, kept: length, bytes: grownCapacity(capacity, required: withSlack(needed)))
 end 'extendedRoom'
 
 // stringExtend is text's bytes with room for extra more after them and the slack past those, the old buffer left for

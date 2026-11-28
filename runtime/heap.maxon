@@ -144,6 +144,31 @@ function alloc(bytes Count) returns Count
 	return box
 end 'alloc'
 
+// allocUnzeroed is a new box of a number of bytes whose bytes are whatever its slot held, for a caller that writes each byte
+// before it reads it: a buffer's room past its length (grownBox). A fresh slot of a chunk and new pages still read zero.
+function allocUnzeroed(bytes Count) returns Count
+	let heap = __Raw.loadWord(__Raw.threadContext(), offset: contextHeapOffset)
+	if heap == noHeap 'first'
+		return allocFirst(bytes)
+	end 'first'
+	__Raw.storeWord(heap, offset: heapAllocsOffset, value: __Raw.wrappingAdd(__Raw.loadWord(heap, offset: heapAllocsOffset), right: 1))
+	__Raw.storeWord(heap, offset: heapAllocBytesOffset, value: __Raw.wrappingAdd(__Raw.loadWord(heap, offset: heapAllocBytesOffset), right: bytes))
+	var key = __Raw.wrappingAdd(bytes, right: classStepBytes - 1) and wordRoundMask
+	if bytes > linearLimitBytes 'above'
+		if bytes > largestSmallBytes 'large'
+			return allocLarge(heap, bytes: bytes, zeroFrom: bytes)
+		end 'large'
+		key = doublingKey(bytes)
+	end 'above'
+	let top = __Raw.loadWord(heap, offset: key)
+	let box = __Raw.loadWord(top, offset: 0)
+	if box == noBox 'fresh'
+		return allocFresh(heap, key: key, bytes: bytes)
+	end 'fresh'
+	__Raw.storeWord(heap, offset: key, value: __Raw.wrappingSub(top, right: wordBytes))
+	return box
+end 'allocUnzeroed'
+
 // allocFirst is the first alloc of a thread, which makes its heap.
 function allocFirst(bytes Count) returns Count
 	_ = newHeapRecord()
@@ -152,35 +177,25 @@ end 'allocFirst'
 
 // grownBox is a buffer of bytes that holds the first kept bytes of box, a buffer of held bytes or noBox: box itself where
 // its run grows in place (growInPlace), and else a new box with them copied in, the old one the caller's to free, since
-// what is written next may be read from it. With zeroed, its bytes past kept read zero, as a new box's do, box's from kept
-// to held having been zero already; without, for a caller that reads nothing past what it writes, nothing is zeroed. A
-// large box zeroes no more than that, as Go's growslice clears only what its copy does not write; a slot of a class is
-// zeroed whole, which costs little. A box of more than largestSmallBytes is a large one, so held alone says which. Where
-// nothing is kept, as when an empty array first grows, it is a new box, with nothing to grow in place or copy.
-function grownBox(box Count, held Count, kept Count, bytes Count, zeroed bool) returns Count
+// what is written next may be read from it. Its bytes past kept are not zeroed: a buffer's room past its length is written
+// before it is read (an append, a fill, a read into it, or an element opened, each writes what it adds to the length; a
+// shrink or a pop leaves old bytes there already), as Go's growslice leaves the capacity of a slice of plain data. A box of more than largestSmallBytes is a
+// large one, so held alone says which. Where nothing is kept, as when an empty array first grows, it is a new box, with
+// nothing to grow in place or copy.
+function grownBox(box Count, held Count, kept Count, bytes Count) returns Count
 	if kept == 0 'nothing'
-		return alloc(bytes)
+		return allocUnzeroed(bytes)
 	end 'nothing'
 	var moved = noBox
 	if bytes <= largestSmallBytes 'small'
-		moved = alloc(bytes)
+		moved = allocUnzeroed(bytes)
 	end 'small' else 'large'
-		if held > largestSmallBytes 'inPlace'
-			var heldZeroFrom = bytes
-			if zeroed 'zeroed'
-				heldZeroFrom = held
-			end 'zeroed'
-			if growInPlace(box, zeroFrom: heldZeroFrom, bytes: bytes) 'grew'
-				return box
-			end 'grew'
-		end 'inPlace'
-		var zeroFrom = bytes
-		if zeroed 'zeroed'
-			zeroFrom = kept
-		end 'zeroed'
+		if held > largestSmallBytes and growInPlace(box, zeroFrom: bytes, bytes: bytes) 'grew'
+			return box
+		end 'grew'
 		let heap = heapMade(__Raw.loadWord(__Raw.threadContext(), offset: contextHeapOffset))
 		countAlloc(heap, bytes: bytes)
-		moved = allocLarge(heap, bytes: bytes, zeroFrom: zeroFrom)
+		moved = allocLarge(heap, bytes: bytes, zeroFrom: bytes)
 	end 'large'
 	copyBytes(box, target: moved, count: kept)
 	return moved
