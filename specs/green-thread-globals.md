@@ -90,7 +90,6 @@ count=7
 ```
 
 <!-- test: a-handler-may-sort-its-own-field -->
-<!-- skip: language difference: a message that calls through a function value or an interface, whose target the check cannot see, may wait on another party while it holds its service -->
 **THE STANDARD LIBRARY'S LARGEST ALGORITHM RUNS ON A MESSAGE.** `Array.sort` reaches no module storage, so
 sorting a field of `self` is the cure this rule prescribes rather than something it refuses. All four entries
 run — both `Comparable` forms, which pass a comparator closure through the extension's witness slot, and
@@ -107,18 +106,18 @@ service Sorter
 		return Self{items: IntArray.create(0)}
 	end 'create'
 
-	export function add(n Integer)
+	export function add(mutates self, n Integer)
 		self.items.push(n)
 	end 'add'
 
-	export function arrange() returns Integer
+	export function arrange(mutates self) returns Integer
 		self.items.sortUnstable()
 		self.items.sort()
 		self.items.sortUnstableBy(function(a, b) gives b.compare(a))
 		self.items.sortBy(function(a, b) gives a.compare(b))
 		let low = try self.items.get(0) otherwise 0
 		let high = try self.items.get(39) otherwise 0
-		return low + high
+		return try low + high otherwise panic("out of range")
 	end 'arrange'
 end 'Sorter'
 
@@ -131,7 +130,7 @@ function main() returns ExitCode
 	end 'fill'
 	let span = try await h.arrange() otherwise 0
 	print("span={span}\n")
-	return span as ExitCode
+	return try span as ExitCode otherwise panic("out of range")
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)

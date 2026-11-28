@@ -44,9 +44,12 @@ export type WaitFact
 	// calls that are not written there, which each call of it, and each of those calls, judges by what it is given.
 	export var params as ast.ParamIndexList
 	export var passes as PassedValues
+	// named are the functions it names as values, whose calls of their own function-valued parameters are given values the
+	// check cannot see.
+	export var named as ast.FuncIDList
 
 	export static function make(waits bool, consumes calls ast.FuncIDList, consumes callArgs ast.TypeIDLists, consumes bounds ast.BoundCallList) returns WaitFact
-		return WaitFact{waits: waits, calls: calls, callArgs: callArgs, bounds: bounds, partyWaits: false, blind: false, sends: UnpolicedSends.create(0), params: ast.ParamIndexList.create(0), passes: PassedValues.create(0)}
+		return WaitFact{waits: waits, calls: calls, callArgs: callArgs, bounds: bounds, partyWaits: false, blind: false, sends: UnpolicedSends.create(0), params: ast.ParamIndexList.create(0), passes: PassedValues.create(0), named: ast.FuncIDList.create(0)}
 	end 'make'
 end 'WaitFact'
 
@@ -125,6 +128,7 @@ function startWaits(mutates c Checker)
 	c.waitSends = UnpolicedSends.create(0)
 	c.waitParams = ast.ParamIndexList.create(0)
 	c.waitPasses = PassedValues.create(0)
+	c.waitNamed = ast.FuncIDList.create(0)
 end 'startWaits'
 
 // finishWaits keeps the facts of the function whose body was checked.
@@ -138,6 +142,7 @@ function finishWaits(mutates c Checker)
 	fact.sends = exchange(c.waitSends, value: UnpolicedSends.create(0))
 	fact.params = exchange(c.waitParams, value: ast.ParamIndexList.create(0))
 	fact.passes = exchange(c.waitPasses, value: PassedValues.create(0))
+	fact.named = exchange(c.waitNamed, value: ast.FuncIDList.create(0))
 	c.waits.insert(c.rootFn as Count, value: fact)
 end 'finishWaits'
 
@@ -205,6 +210,7 @@ function notePassedValues(mutates c Checker, p ast.Project, ms ast.ModuleState, 
 		if named != ast.noFunc 'named'
 			noteForeignSends(c, p: p, ms: ms, call: value, callee: named)
 			noteCallee(c, p: p, ms: ms, callee: named, args: ast.TypeIDList.create(0))
+			c.waitNamed.push(named)
 			continue 'args'
 		end 'named'
 		if isOwnParam(c, ms: ms, value: value) 'param'
@@ -332,8 +338,14 @@ function callsParams(mutates c Checker, p ast.Project, ms ast.ModuleState, f ast
 	return paramsCalledBy(c, p: p, ms: ms, f: f).count() > 0
 end 'callsParams'
 
-// passesUnseen is whether f passes a value whose origin the check cannot see to a parameter its callee calls.
+// passesUnseen is whether f passes a value whose origin the check cannot see to a parameter its callee calls, or passes a
+// function that calls a function value it is given, which whoever calls it gives.
 function passesUnseen(mutates c Checker, p ast.Project, ms ast.ModuleState, fact WaitFact) returns bool
+	for named in fact.named 'named'
+		if callsParams(c, p: p, ms: ms, f: named) 'calls'
+			return true
+		end 'calls'
+	end 'named'
 	for passed in fact.passes 'passes'
 		var onPath = BoolIntMap.new()
 		var cyclic = false

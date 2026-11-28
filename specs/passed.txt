@@ -3763,6 +3763,7 @@ grapheme-clusters.md: single-byte-grapheme-flag-declines-a-cr
 grapheme-clusters.md: single-byte-grapheme-flag-still-shortcuts-plain-ascii
 grapheme-clusters.md: single-byte-grapheme-flag-survives-concatenation
 green-thread-globals.md: a-handler-may-read-an-immutable-global
+green-thread-globals.md: a-handler-may-sort-its-own-field
 green-thread-globals.md: a-handler-may-write-its-own-field
 green-thread-globals.md: a-handler-reads-a-module-let-during-the-exit-drain
 green-thread-globals.md: a-handler-reads-a-static-let-during-the-exit-drain
