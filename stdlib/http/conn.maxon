@@ -16,6 +16,12 @@
 // The most bytes one read takes from the socket.
 let ReadChunkBytes = 16384
 
+// How long a kept connection waits idle before it gives back the buffer its requests were read into, which it keeps from
+// one answer to the next request meanwhile, so a client that sends its next request within it is read with no allocation:
+// a connection idle past it holds no buffer for the rest of its idle wait (ServerConfig.idleTimeoutMs, of which it is a
+// part, and which it never lengthens).
+let IdleBufferGraceMs = 1000
+
 // An informational status (1xx, RFC 9110 §15.2), which only the connection sends, ahead of the answer: StatusCode, an
 // answer's status, holds final statuses alone. Its one case is the 100 Continue sent where a request asked to be told to send
 // its body (RFC 9110 §10.1.1).
@@ -79,9 +85,12 @@ export service Conn implements services.Ends
 	var stopping as bool
 	var lingered as Count
 	var waiting as Waiting
+	// What is left of the idle wait once IdleBufferGraceMs has passed, which the timer runs after the buffer is given back,
+	// or 0 where the timer runs the whole wait.
+	var idleRestMs as net.SocketDeadlineMs
 
 	export static function create(consumes client net.TcpClient, handler frozen with HttpHandler, config frozen with ServerConfig) returns Self
-		return Self{socket: WireSlot.held(Wire.over(client)), handler: handler.clone(), config: config.clone(), arrived: ByteArray.create(0), consumed: 0, phase: ConnPhase.readingHead, pending: PendingHead.none, timer: ConnTimer.none, stopping: false, lingered: 0, waiting: Waiting.none}
+		return Self{socket: WireSlot.held(Wire.over(client)), handler: handler.clone(), config: config.clone(), arrived: ByteArray.create(0), consumed: 0, phase: ConnPhase.readingHead, pending: PendingHead.none, timer: ConnTimer.none, stopping: false, lingered: 0, waiting: Waiting.none, idleRestMs: 0}
 	end 'create'
 
 	/// Arm the socket for the first request, and its head deadline.
@@ -109,6 +118,16 @@ export service Conn implements services.Ends
 		if self.phase == ConnPhase.deferred 'deferred'
 			return
 		end 'deferred'
+		// An idle wait past its grace gives the buffer back and goes on for the rest of the wait.
+		if self.phase == ConnPhase.idle and self.idleRestMs > 0 'grace'
+			self.arrived = ByteArray.create(0)
+			self.consumed = 0
+			var me = OwnHandle.held(self.handle)
+			let rest = self.idleRestMs
+			self.idleRestMs = 0
+			self.arm(rest, me: me)
+			return
+		end 'grace'
 		let begun = (self.phase == ConnPhase.readingHead and self.arrived.count() > self.consumed) or self.phase == ConnPhase.readingBody
 		if not begun 'quiet'
 			self.close()
@@ -397,11 +416,19 @@ export service Conn implements services.Ends
 			self.arm(self.config.headDeadlineMs.clone(), me: me)
 			return
 		end 'pipelined'
-		// An idle connection keeps no buffer.
-		self.arrived = ByteArray.create(0)
+		// The buffer is kept for the next request, emptied, until the wait has lasted IdleBufferGraceMs: a connection idle
+		// past it keeps no buffer.
+		self.arrived.truncate(0)
 		self.consumed = 0
 		self.phase = ConnPhase.idle
-		self.arm(self.config.idleTimeoutMs.clone(), me: me)
+		let idle = self.config.idleTimeoutMs.clone()
+		if idle > IdleBufferGraceMs 'grace'
+			self.idleRestMs = idle - IdleBufferGraceMs
+			self.arm(IdleBufferGraceMs, me: me)
+			return
+		end 'grace'
+		self.idleRestMs = 0
+		self.arm(idle, me: me)
 	end 'keep'
 
 	// refuse answers a request the connection will not serve, and lingers and closes.

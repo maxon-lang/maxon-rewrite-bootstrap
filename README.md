@@ -6820,8 +6820,8 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   socket may be ready, and the arm is spent; the handler reads with `readAvailable(most)` (`bytes`, `wouldBlock` or `ended`),
   sends with `trySend(data)` (the count taken, 0 where none) and accepts with `tryAccept()` (`accepted` or `wouldBlock`), none of
   which waits, and arms the socket again. `readAvailableInto(buffer, most:)` reads into a buffer the caller lends, after its
-  bytes (`read(count)`, `wouldBlock` or `ended`), so a read allocates nothing of its own and a connection holds no buffer between
-  requests; a buffer it grows comes from the thread's heap, whose size classes and kept runs are the pool.
+  bytes (`read(count)`, `wouldBlock` or `ended`), so a read allocates nothing of its own; a buffer it grows comes from the
+  thread's heap, whose size classes and kept runs are the pool.
   **A server's sends** (`stdlib/net/sending.maxon`, `socketSendPair` and `socketSendFile` in `runtime/socket.maxon`):
   `sendPair(head, body:)` sends two buffers in one vectored send, `sendmsg` on Linux, `writev` on macOS and `WSASend` on Windows, so a response's
   head and body leave together with neither copied behind the other, and the rest as the socket takes it (on Windows a send of either
@@ -6901,7 +6901,11 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   other than 1 a 505, an expectation other than 100-continue a 417, a head past its caps
   a 431 and a body past its cap a 413, answered from the head. `Expect: 100-continue` is answered `100 Continue` before the body
   is read, and the answer to a HEAD carries its head alone. A connection is kept alive after an answer (RFC 9112 §9.3), idle
-  under `ServerConfig.idleTimeoutMs`, whose next request's head deadline runs from its first byte; it closes after the answer
+  under `ServerConfig.idleTimeoutMs`, whose next request's head deadline runs from its first byte. It keeps the buffer its
+  requests are read into from an answer to the next request, so a kept request reads with no allocation, until it has been
+  idle for real: `IdleBufferGraceMs` (1 s) into its idle wait, the first stretch of the wait the one timer runs, it gives the
+  buffer back and runs the rest of the wait, so a connection idle past the grace holds no buffer (a million of them hold
+  none; a million that each answered within the last second hold at most 16 KiB each). It closes after the answer
   only where the request said `Connection: close`, was HTTP/1.0 without `keep-alive` (an HTTP/1.0 one kept is answered
   `Connection: keep-alive`), was refused, or the server is stopping, and a stop closes an idle connection at once. Pipelined
   requests are answered in order: the bytes past a request are parsed as the next one in the same message, before the socket

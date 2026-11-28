@@ -1,7 +1,7 @@
 // The calls a server makes for speed: a read into a buffer the caller lends, so a read allocates nothing of its own and a
-// connection keeps no buffer between requests; a send of two buffers in one vectored call, so a response's head and body
-// leave together with neither copied behind the other; and a send of an open file by the system's sendfile, so the file never
-// passes through the process.
+// connection reads each request into the buffer it keeps; a send of two buffers in one vectored call, so a response's head
+// and body leave together with neither copied behind the other; and a send of an open file by the system's sendfile, so the
+// file never passes through the process.
 
 // The most bytes of a file one sendfile is asked for: the system sends what the socket takes of it.
 let SendFileSliceBytes = 1048576 as Count
