@@ -353,10 +353,10 @@ function bump(x Integer) returns Integer
 end 'bump'
 
 function fourAcross(p Integer) returns Integer
-	var a1 = try (p + 1) as Integer otherwise panic("out of range")
-	var a2 = try (p + 2) as Integer otherwise panic("out of range")
-	var a3 = try (p + 3) as Integer otherwise panic("out of range")
-	var a4 = try (p + 4) as Integer otherwise panic("out of range")
+	var a1 = try p + 1 otherwise panic("out of range")
+	var a2 = try p + 2 otherwise panic("out of range")
+	var a3 = try p + 3 otherwise panic("out of range")
+	var a4 = try p + 4 otherwise panic("out of range")
 	var i = 0 as Integer
 	while i < 3 'loop'
 		let d = bump(i)
@@ -398,13 +398,13 @@ function bump(x Integer) returns Integer
 end 'bump'
 
 function sevenAcross(p Integer) returns Integer
-	var a1 = try (p + 1) as Integer otherwise panic("out of range")
-	var a2 = try (p + 2) as Integer otherwise panic("out of range")
-	var a3 = try (p + 3) as Integer otherwise panic("out of range")
-	var a4 = try (p + 4) as Integer otherwise panic("out of range")
-	var a5 = try (p + 5) as Integer otherwise panic("out of range")
-	var a6 = try (p + 6) as Integer otherwise panic("out of range")
-	var a7 = try (p + 7) as Integer otherwise panic("out of range")
+	var a1 = try p + 1 otherwise panic("out of range")
+	var a2 = try p + 2 otherwise panic("out of range")
+	var a3 = try p + 3 otherwise panic("out of range")
+	var a4 = try p + 4 otherwise panic("out of range")
+	var a5 = try p + 5 otherwise panic("out of range")
+	var a6 = try p + 6 otherwise panic("out of range")
+	var a7 = try p + 7 otherwise panic("out of range")
 	var i = 0 as Integer
 	while i < 3 'loop'
 		let d = bump(i)

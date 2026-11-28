@@ -67,8 +67,8 @@ Three iterations (an ODD count, so the swap is observable — an even count woul
 the original and prove nothing): `(1,2)` → `(2,1)` → `(1,2)` → `(2,1)`, so `a*10 + b = 21`.
 ```maxon
 function swapLoop(p Integer) returns Integer
-	var a = try (p + 1) as Integer otherwise panic("out of range")
-	var b = try (p + 2) as Integer otherwise panic("out of range")
+	var a = try p + 1 otherwise panic("out of range")
+	var b = try p + 2 otherwise panic("out of range")
 	var i = 0 as Integer
 	while i < 3 'loop'
 		let t = a
@@ -103,9 +103,9 @@ observable): `(1,2,3)` → `(2,3,1)` → `(3,1,2)` → `(1,2,3)` → `(2,3,1)`, 
 `a*100 + b*10 + c = 231`.
 ```maxon
 function rotate3(p Integer) returns Integer
-	var a = try (p + 1) as Integer otherwise panic("out of range")
-	var b = try (p + 2) as Integer otherwise panic("out of range")
-	var c = try (p + 3) as Integer otherwise panic("out of range")
+	var a = try p + 1 otherwise panic("out of range")
+	var b = try p + 2 otherwise panic("out of range")
+	var c = try p + 3 otherwise panic("out of range")
 	var i = 0 as Integer
 	while i < 4 'loop'
 		let t = a
@@ -141,11 +141,11 @@ index after `removeMoveAt` shifts the columns) survives a 2-cycle and dies here.
 `4*10000 + 5*1000 + 1*100 + 2*10 + 3 = 45123`.
 ```maxon
 function rotate5(p Integer) returns Integer
-	var a = try (p + 1) as Integer otherwise panic("out of range")
-	var b = try (p + 2) as Integer otherwise panic("out of range")
-	var c = try (p + 3) as Integer otherwise panic("out of range")
-	var d = try (p + 4) as Integer otherwise panic("out of range")
-	var e = try (p + 5) as Integer otherwise panic("out of range")
+	var a = try p + 1 otherwise panic("out of range")
+	var b = try p + 2 otherwise panic("out of range")
+	var c = try p + 3 otherwise panic("out of range")
+	var d = try p + 4 otherwise panic("out of range")
+	var e = try p + 5 otherwise panic("out of range")
 	var i = 0 as Integer
 	while i < 3 'loop'
 		let t = a
@@ -186,9 +186,9 @@ Four iterations from `(1,2,3)` with `d` trailing `a`: `d` takes 1, 2, 3, 1 while
 so `a*1000 + b*100 + c*10 + d = 2311`.
 ```maxon
 function cycleAndLeaf(p Integer) returns Integer
-	var a = try (p + 1) as Integer otherwise panic("out of range")
-	var b = try (p + 2) as Integer otherwise panic("out of range")
-	var c = try (p + 3) as Integer otherwise panic("out of range")
+	var a = try p + 1 otherwise panic("out of range")
+	var b = try p + 2 otherwise panic("out of range")
+	var c = try p + 3 otherwise panic("out of range")
 	var d = p
 	var i = 0 as Integer
 	while i < 4 'loop'
@@ -229,9 +229,9 @@ swap.
 → `(3,2,1)`; `i=3` odd, swap b/c → `(3,1,2)`. So `a*100 + b*10 + c = 312`.
 ```maxon
 function twoPerms(p Integer) returns Integer
-	var a = try (p + 1) as Integer otherwise panic("out of range")
-	var b = try (p + 2) as Integer otherwise panic("out of range")
-	var c = try (p + 3) as Integer otherwise panic("out of range")
+	var a = try p + 1 otherwise panic("out of range")
+	var b = try p + 2 otherwise panic("out of range")
+	var c = try p + 3 otherwise panic("out of range")
 	var i = 0 as Integer
 	while i < 4 'loop'
 		if i mod 2 == 0 'even'
@@ -286,8 +286,8 @@ function permutePressure(p Integer) returns Integer
 	let k10 = try p + 10 otherwise panic("out of range")
 	let k11 = try p + 11 otherwise panic("out of range")
 	let k12 = try p + 12 otherwise panic("out of range")
-	var a = try (p + 1) as Integer otherwise panic("out of range")
-	var b = try (p + 2) as Integer otherwise panic("out of range")
+	var a = try p + 1 otherwise panic("out of range")
+	var b = try p + 2 otherwise panic("out of range")
 	var i = 0 as Integer
 	while i < 3 'loop'
 		let t = a
@@ -327,8 +327,8 @@ function sink(x Integer) returns Integer
 end 'sink'
 
 function swapAcrossCall(p Integer) returns Integer
-	var a = try (p + 1) as Integer otherwise panic("out of range")
-	var b = try (p + 2) as Integer otherwise panic("out of range")
+	var a = try p + 1 otherwise panic("out of range")
+	var b = try p + 2 otherwise panic("out of range")
 	var i = 0 as Integer
 	while i < 3 'loop'
 		let t = a

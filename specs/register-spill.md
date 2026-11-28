@@ -697,12 +697,12 @@ end 'leaf'
 
 function loopDivisor(p Integer) returns Integer
 	let c = 7
-	var a1 = try (p + 1) as Integer otherwise panic("out of range")
-	var a2 = try (p + 2) as Integer otherwise panic("out of range")
-	var a3 = try (p + 3) as Integer otherwise panic("out of range")
-	var a4 = try (p + 4) as Integer otherwise panic("out of range")
-	var a5 = try (p + 5) as Integer otherwise panic("out of range")
-	var a6 = try (p + 6) as Integer otherwise panic("out of range")
+	var a1 = try p + 1 otherwise panic("out of range")
+	var a2 = try p + 2 otherwise panic("out of range")
+	var a3 = try p + 3 otherwise panic("out of range")
+	var a4 = try p + 4 otherwise panic("out of range")
+	var a5 = try p + 5 otherwise panic("out of range")
+	var a6 = try p + 6 otherwise panic("out of range")
 	var i = 0 as Integer
 	while i mod c < 3 'loop'
 		a1 = try a1 + leaf(i) otherwise panic("out of range")

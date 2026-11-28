@@ -4556,7 +4556,10 @@ each column checked at compile time there: `let xs = [1, 2]` passes to a paramet
 of the range its numbers span, so the range analysis knows its elements as before. Two such `let`s that meet where
 nothing else names the type, the sides of `==` or `!=`, a method that reads its receiver given the other (`a.equals(b)`),
 or the elements of an array literal (`[p, q]` of two tuples), fit their joined range. A `let` is never written, so every
-use sees the literal; a `var` is no constant and is unchanged. `Items{}` over an alias of an array is maxon's
+use sees the literal; a `var` is no constant and is unchanged. A `var` bound to arithmetic over an operand of an alias
+is of that alias where the range the arithmetic computes is inside it, as maxon's arithmetic keeps its operands' alias:
+`var w = i mod 7` over a `Count` `i` is a `Count`; arithmetic over bare numbers alone, or whose range leaves the alias
+(`var v = b * 2` over a `Byte` `b`), is still `E2004`. `Items{}` over an alias of an array is maxon's
 literal of an `Array` with every field at its default: a new empty array of the alias's element, as `Items.create(0)` is,
 written anywhere (a field it names is `E3011`).
 

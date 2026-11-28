@@ -99,7 +99,7 @@ function main() returns ExitCode
 	index.upsert("a", value: thaw(freeze(Counter.create(7))))
 	let seen = try index.get("a") otherwise return 1
 	let gone = index.remove("b")
-	var total = try (seen.n + shared.n) as Integer otherwise panic("out of range")
+	var total = try seen.n + shared.n otherwise panic("out of range")
 	if gone 'removed'
 		total = try total + 1 otherwise panic("out of range")
 	end 'removed'

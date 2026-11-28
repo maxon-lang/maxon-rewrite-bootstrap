@@ -218,18 +218,18 @@ type Mixer uses T where T implements Hashable and Equatable
 	end 'create'
 
 	function mix(key T) returns Integer
-		var a1 = try (base + 1) as Integer otherwise panic("out of range")
-		var a2 = try (base + 2) as Integer otherwise panic("out of range")
-		var a3 = try (base + 3) as Integer otherwise panic("out of range")
-		var a4 = try (base + 4) as Integer otherwise panic("out of range")
-		var a5 = try (base + 5) as Integer otherwise panic("out of range")
-		var a6 = try (base + 6) as Integer otherwise panic("out of range")
-		var a7 = try (base + 7) as Integer otherwise panic("out of range")
-		var a8 = try (base + 8) as Integer otherwise panic("out of range")
-		var a9 = try (base + 9) as Integer otherwise panic("out of range")
-		var a10 = try (base + 10) as Integer otherwise panic("out of range")
-		var a11 = try (base + 11) as Integer otherwise panic("out of range")
-		var a12 = try (base + 12) as Integer otherwise panic("out of range")
+		var a1 = try base + 1 otherwise panic("out of range")
+		var a2 = try base + 2 otherwise panic("out of range")
+		var a3 = try base + 3 otherwise panic("out of range")
+		var a4 = try base + 4 otherwise panic("out of range")
+		var a5 = try base + 5 otherwise panic("out of range")
+		var a6 = try base + 6 otherwise panic("out of range")
+		var a7 = try base + 7 otherwise panic("out of range")
+		var a8 = try base + 8 otherwise panic("out of range")
+		var a9 = try base + 9 otherwise panic("out of range")
+		var a10 = try base + 10 otherwise panic("out of range")
+		var a11 = try base + 11 otherwise panic("out of range")
+		var a12 = try base + 12 otherwise panic("out of range")
 		var i = 0 as Integer
 		while i < 3 'loop'
 			let d = bump(i)

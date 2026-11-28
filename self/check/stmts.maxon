@@ -1010,11 +1010,12 @@ function checkLet(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 		bindLet(c, p: p, ms: ms, s: s, name: name, t: declared, isVar: isVar, off: off, errs: errs)
 		return
 	end 'declaredOnly'
-	let t = checkExpr(c, p: p, ms: ms, e: initNode, errs: errs)
-	if t == ast.noType 'badInit'
+	let checked = checkExpr(c, p: p, ms: ms, e: initNode, errs: errs)
+	if checked == ast.noType 'badInit'
 		bindLet(c, p: p, ms: ms, s: s, name: name, t: ast.noType, isVar: isVar, off: off, errs: errs)
 		return
 	end 'badInit'
+	let t = varAlias(c, p: p, ms: ms, isVar: isVar, initNode: initNode, t: checked, errs: errs)
 	let initOff = offsetOf(c, p: p, ms: ms, node: initNode)
 	if not requireSigned64(c, off: initOff, t: t, p: p, ms: ms, errs: errs) 'wide'
 		bindLet(c, p: p, ms: ms, s: s, name: name, t: ast.noType, isVar: isVar, off: off, errs: errs)
@@ -1046,6 +1047,23 @@ function checkLet(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 		c.typing.locals[local as Count].projected = true
 	end 'lent'
 end 'checkLet'
+
+// varAlias is the type of a var bound to the value of initNode, of type t: a value of arithmetic over an operand of an
+// integer alias is of that alias, as in maxon, where the range the arithmetic computes is inside it ('var w = i mod 7' over
+// a Count i is a Count). Any other value keeps its type.
+function varAlias(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, isVar bool, initNode ast.NodeID, t ast.TypeID, mutates errs diag.ErrorList) returns ast.TypeID
+	if not isVar or not typeIsAnonInt(ms.types, reads: p.types, t: t) 'other'
+		return t
+	end 'other'
+	let alias = operandAlias(c, p: p, ms: ms, e: initNode)
+	if alias == ast.noType or not intRangeCovers(ms.types, reads: p.types, dst: alias, src: t) 'outside'
+		return t
+	end 'outside'
+	if not coerce(c, p: p, ms: ms, node: initNode, at: offsetOf(c, p: p, ms: ms, node: initNode), src: t, target: alias, wrong: Mismatch.expectedGot, errs: errs) 'unfit'
+		return t
+	end 'unfit'
+	return alias
+end 'varAlias'
 
 // operandAlias is the integer alias of the first operand of the arithmetic e that has one, which maxon gives the result of
 // the arithmetic, or none: the type a var bound to it is cast to by the fix of starting from an anonymous range. A name is the

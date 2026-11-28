@@ -296,7 +296,7 @@ function loopReuse(p Integer) returns Integer
 	let k10 = try p + 10 otherwise panic("out of range")
 	let k11 = try p + 11 otherwise panic("out of range")
 	let a = try p + 20 otherwise panic("out of range")
-	var b = try (p + 5) as Integer otherwise panic("out of range")
+	var b = try p + 5 otherwise panic("out of range")
 	var i = 0 as Integer
 	while i < 3 'loop'
 		b = try a - b otherwise panic("out of range")

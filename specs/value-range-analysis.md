@@ -137,7 +137,7 @@ typealias WordArray = Array with Word
 
 function reverseMiddle(mutates a WordArray, first Word)
 	var low = 1 as Word
-	var high = try (first - 1) as Word otherwise panic("out of range")
+	var high = try first - 1 otherwise panic("out of range")
 	while low < high 'swap'
 		let atLow = try a.get(low as ElementIndex) otherwise panic("reverseMiddle: low < high < first <= a.count()")
 		let atHigh = try a.get(high as ElementIndex) otherwise panic("reverseMiddle: high < first <= a.count()")

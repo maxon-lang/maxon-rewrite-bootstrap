@@ -1187,7 +1187,7 @@ function main() returns ExitCode
 	var ops = OpArray.create(0)
 	ops.push(f)
 	let h = Held.one(f)
-	var total = try (p.first(1) + p.second(2)) as Integer otherwise panic("out of range")
+	var total = try p.first(1) + p.second(2) otherwise panic("out of range")
 	for op in ops 'each'
 		total = try total + op(3) otherwise panic("out of range")
 	end 'each'
