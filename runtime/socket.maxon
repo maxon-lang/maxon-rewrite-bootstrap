@@ -21,7 +21,8 @@
 // SO_NOSIGPIPE on macOS). An accept passes over a connection that ended before it was taken (ECONNABORTED), as Go's does, fails
 // for good where the listener cannot accept (ENOTSOCK, EBADF, EINVAL, EFAULT: acceptFailed) and otherwise refuses the one
 // connection (acceptRetriable), after which the listener takes the next, as maxon's does. A read or a send moves at most
-// socketMostBytes in one call, as Go's does.
+// socketMostBytes in one call, as Go's does, and a send on Windows at most sendMostBytes, since Windows takes a send that does
+// not wait whole however large it is, and a peer that stopped reading would never park the sender (windows_socket.maxon).
 //
 // One owner holds a socket (the library's __ManagedSocket is linear), and each operation takes it mutates, so no two calls are
 // ever on one socket in one mode and no wait is in progress when it is closed: socketClose gives the entry back (eventRelease)

@@ -6658,7 +6658,9 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   requests; a buffer it grows comes from the thread's heap, whose size classes and kept runs are the pool.
   **A server's sends** (`stdlib/net/sending.maxon`, `socketSendPair` and `socketSendFile` in `runtime/socket.maxon`):
   `sendPair(head, body:)` sends two buffers in one vectored send, `sendmsg` on Linux, `writev` on macOS and `WSASend` on Windows, so a response's
-  head and body leave together with neither copied behind the other, and the rest as the socket takes it; `sendFile(reader, deadlineMs:)` sends
+  head and body leave together with neither copied behind the other, and the rest as the socket takes it (on Windows a send of either
+  kind asks for at most 512 KB, since Windows takes a send that does not wait whole however large it is, so that a peer that stops reading
+  would never park the sender and its write deadline would never apply); `sendFile(reader, deadlineMs:)` sends
   what a `File.openRead` reader holds unread and then the file from its position by `sendfile` on Linux and macOS and `TransmitFile` on
   Windows, a slice at a time, each under its own write deadline, and closes the file. macOS's `sendfile` sends from an offset and does not
   move the file's position, so the runtime reads the position (`lseek`) and moves it on by what was sent, which on a socket that does not

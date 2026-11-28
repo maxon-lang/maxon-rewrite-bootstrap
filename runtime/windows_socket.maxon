@@ -431,10 +431,20 @@
 		return intResult(__Raw.callHost2(winsockFunction(shutdownSlot), arg1: fd, arg2: shutdownSend))
 	end 'shutdownWriteCall'
 
-	// socketCall is one read (recv) or send of a connected socket, its count or -error.
+	// sendMostBytes is the most one send of a socket is asked to take. A send that does not wait is accepted whole, whatever its
+	// size, once the socket holds little enough unread (a peer that read nothing was sent 32 MB and then 128 MB in one call
+	// each, whatever SO_SNDBUF said), so a peer that stops reading is never told WSAEWOULDBLOCK, the socket never parks, its
+	// write deadline never applies, and the system holds the whole answer for it. Calls of a slice are accepted only until about
+	// two slices are unread, so what a peer that stops reading holds is those and the socket's buffers, and the deadline ends the
+	// wait that socketTransferBy makes for room. For a peer that reads, 512 KB sends as fast as one call of 64 MB does, where
+	// 256 KB and less were slower.
+	let sendMostBytes = 524288 as Count
+
+	// socketCall is one read (recv) or send of a connected socket, its count or -error: a send of up to sendMostBytes.
 	function socketCall(fd Count, mode Count, buffer Count, length Count) returns Count
 		if mode == eventWrite 'send'
-			return intResult(__Raw.callHost4(winsockFunction(sendSlot), arg1: fd, arg2: buffer, arg3: length, arg4: 0))
+			let slice = length if length < sendMostBytes else sendMostBytes
+			return intResult(__Raw.callHost4(winsockFunction(sendSlot), arg1: fd, arg2: buffer, arg3: slice, arg4: 0))
 		end 'send'
 		return intResult(__Raw.callHost4(winsockFunction(recvSlot), arg1: fd, arg2: buffer, arg3: length, arg4: 0))
 	end 'socketCall'
@@ -491,14 +501,19 @@
 
 	// sendVectorCall is one WSASend, in the form of send (no OVERLAPPED, so a socket that does not wait gives WSAEWOULDBLOCK
 	// where it takes nothing, and none that it takes only part of), of up to pairBuffers buffers of an io vector: the count it
-	// took of them all, which may be fewer, or -error. The caller zeroed the room before the vector.
+	// took of them all, which may be fewer, or -error. The buffers are sent as far as sendMostBytes reaches, the one it ends in
+	// cut short. The caller zeroed the room before the vector.
 	function sendVectorCall(fd Count, vector Count, count Count) returns Count
 		let buffers = count if count < pairBuffers else pairBuffers
 		let wsabufs = __Raw.wrappingSub(vector, right: vectorCallRoom)
+		var room = sendMostBytes
 		for i in 0 upto buffers 'each'
 			let iovec = __Raw.wrappingAdd(vector, right: i * iovecBytes)
 			let wsabuf = __Raw.wrappingAdd(wsabufs, right: i * wsabufBytes)
-			__Raw.storeWord32(wsabuf, offset: 0, value: __Raw.loadWord(iovec, offset: iovecLengthOffset))
+			let length = __Raw.loadWord(iovec, offset: iovecLengthOffset)
+			let slice = length if length < room else room
+			room = __Raw.wrappingSub(room, right: slice)
+			__Raw.storeWord32(wsabuf, offset: 0, value: slice)
 			__Raw.storeWord(wsabuf, offset: wsabufAddressOffset, value: __Raw.loadWord(iovec, offset: 0))
 		end 'each'
 		var sent = 0 as Count
