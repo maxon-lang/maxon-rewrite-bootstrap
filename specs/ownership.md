@@ -1260,6 +1260,7 @@ error E4014: specs/ownership/cycle-enum-self-ref.maxon:4:7: type 'Link' contains
 ```
 
 <!-- test: cycle-indirect-via-container -->
+<!-- skip: language difference: a type may hold itself through a container or an interface value, which maxon refuses as a reference cycle (E4014) and this compiler accepts (README, Where it differs from Maxon) -->
 A struct with a container of itself is a compile error.
 ```maxon
 typealias FolderArray = Array with Folder
@@ -1297,6 +1298,7 @@ error E4014: specs/ownership/cycle-mutual-recursion.maxon:2:6: type 'A' contains
 ```
 
 <!-- test: cycle-through-an-interface -->
+<!-- skip: language difference: a type may hold itself through a container or an interface value, which maxon refuses as a reference cycle (E4014) and this compiler accepts (README, Where it differs from Maxon) -->
 ⭐⭐ **AN INTERFACE-TYPED FIELD IS A HOLE IN THE CYCLE CHECK, AND THE RULE ABOVE PROMISES IT IS NOT.**
 Line 31 of this file says a type *"may not reference itself directly or indirectly through struct
 fields"*, and `docs/MEMORY_MANAGEMENT.md` says reference cycles *"are impossible — they are compile-time

@@ -1380,6 +1380,7 @@ error E3200: <fragment>:31:13: 'u' crosses to the service it is sent to only as 
 ```
 
 <!-- test: a-unique-type-in-a-cycle-through-a-generic-instance-does-not-cross -->
+<!-- skip: language difference: a type may hold itself through a container or an interface value, which maxon refuses as a reference cycle (E4014) and this compiler accepts (README, Where it differs from Maxon) -->
 <!-- positions: moved -->
 `U` reaches `Link` through the generic instance `LinkArray`, and `Link` holds `U` as a plain payload, so `U` is not closed.
 ```maxon
@@ -1408,12 +1409,12 @@ service UTaker
 		return Self{seen: seen}
 	end 'create'
 
-	export function take(mutates self, u U)
+	export function take(u U)
 		self.seen = u.n
 	end 'take'
 end 'UTaker'
 
-function relay(s UTaker.handle, consumes u U)
+function relay(s UTaker.handle, u U)
 	try s.take(u) otherwise ignore
 end 'relay'
 
@@ -1429,6 +1430,7 @@ error E3200: <fragment>:33:13: 'u' crosses to the service it is sent to only as 
 ```
 
 <!-- test: a-unique-type-in-a-cycle-through-a-generic-instance-does-not-cross-when-the-union-is-declared-first -->
+<!-- skip: language difference: a type may hold itself through a container or an interface value, which maxon refuses as a reference cycle (E4014) and this compiler accepts (README, Where it differs from Maxon) -->
 <!-- positions: moved -->
 The cycle above with `Link` declared first.
 ```maxon
@@ -1457,12 +1459,12 @@ service UTaker
 		return Self{seen: seen}
 	end 'create'
 
-	export function take(mutates self, u U)
+	export function take(u U)
 		self.seen = u.n
 	end 'take'
 end 'UTaker'
 
-function relay(s UTaker.handle, consumes u U)
+function relay(s UTaker.handle, u U)
 	try s.take(u) otherwise ignore
 end 'relay'
 

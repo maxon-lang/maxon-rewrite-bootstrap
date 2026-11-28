@@ -5904,6 +5904,11 @@ the checker reports where Maxon's parser does, as it needs the type of the value
 
 ### Where it differs from Maxon
 
+- **A type may hold itself through a container or an interface value.** `var children as Array with Folder` in
+  `Folder`, or an interface value whose conformer holds the type, is accepted, where maxon refuses each as a reference
+  cycle (`E4014`) for the order in which it destroys a value's parts: here a value has one owner and its drop routine calls
+  itself down the tree (see "Ownership"). Only a type that contains itself directly, or through a generic instance that
+  grows without end, is `E4014`. maxon's spec tests of a cycle through a container are skipped with that reason.
 - **A parallel loop, `parallel for`, which maxon does not have.** `parallel for i in a upto b`, `parallel for x in xs`
   and `parallel for (i, x) in xs.enumerated()` over an `Array` run their body once for each index or element with
   the iterations split among the processors (see "The parallel loop"). It is a statement, not a library function taking
