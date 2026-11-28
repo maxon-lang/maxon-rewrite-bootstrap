@@ -1,0 +1,40 @@
+// The requests/s server (bench/README.md, "http"): the library's HttpServer on the loopback, answering every request with
+// 200, text/plain and "Hello, world!", for the load generator (bench/http/gobench load) to drive over kept connections.
+//
+//	hello <port>
+//
+// It binds 127.0.0.1:<port> (0 for any), prints `listening <port>` and serves until it is killed.
+let Greeting = "Hello, world!"
+
+function digits(text String) returns Count
+	var value = 0 as Count
+	for i in 0 upto text.byteLength() 'each'
+		let digit = try (text.byteAt(i) as Count) - 48 otherwise return 0
+		if digit > 9 'other'
+			return 0
+		end 'other'
+		value = try value * 10 + digit otherwise return 0
+	end 'each'
+	return value
+end 'digits'
+
+// Hello answers every request with the same 13 bytes.
+type Hello implements HttpHandler
+	static function create() returns Self
+		return Self{}
+	end 'create'
+
+	function handle(consumes exchange HttpExchange) returns HttpAnswered
+		return exchange.respondWith(StatusCode.ok, body: Greeting, contentType: HttpFieldValue.plainText)
+	end 'handle'
+end 'Hello'
+
+function main() returns ExitCode
+	let args = CommandLine.args()
+	let port = try digits(args[1].clone() if args.count() > 1 else "0") as NetworkPort otherwise 0
+	let server = try HttpServer.bind("127.0.0.1", port: port) otherwise panic("hello: a server on the loopback")
+	print("listening {server.port()}\n")
+	let serving = server.serve(freeze(Hello.create()))
+	serving.wait()
+	return 0
+end 'main'

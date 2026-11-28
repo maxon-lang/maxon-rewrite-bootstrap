@@ -148,7 +148,7 @@ fast as it drains, so its queue never empties. With one service of n 1 ms one-sh
 an ordinary message after 200 ms returns in 2 ms at n = 16384 and never at n = 24576 or 32768, at 1 or 4 processors; a
 `sleep` in main still returns on time.
 
-## http: the HTTP codec and pipelining
+## http: the HTTP codec, pipelining and requests a second
 
 What the library's server parser (stdlib/http, `requestHead.maxon`) costs to read a request, what its HTTP codec converted
 from maxon's (`helpers/http/httpHelpers.maxon`) costs to write a response, and what a connection of the server costs a
@@ -202,6 +202,79 @@ One request is a round trip on the loopback, two wakes; with many in a write the
 each. From 100 to 1000 a request costs 4% more read in place, against 11% more when the bytes left after each answer were
 copied to the front of the buffer, which copied each request's bytes once for every request before it in the same read (a
 read takes at most 16 KiB, which bounded it).
+
+### Requests a second
+
+What the library's server answers a second over kept connections, against Go's net/http and maxon's HttpServer: every
+request a `GET /` and every answer a 200 of `text/plain; charset=utf-8` with the 13 bytes `Hello, world!`.
+
+- `bench/http/hello.maxon <port>` is the minimaxon server: a handler that answers `exchange.respondWith(StatusCode.ok,
+  body: "Hello, world!", contentType: HttpFieldValue.plainText)`, served by `server.serve(freeze(Hello.create()))` with the
+  default `ServerConfig`. `gobench serve <port>` is net/http's `http.Server` with a handler that sets the content type and
+  writes the body (Go adds a `Date` field). `bench/http/maxon/hello.maxon` is maxon's, built by maxon's compiler as
+  `run.sh` builds its codec program.
+- `gobench load` (bench/http/gobench/load.go) is the load generator: it holds `-c` connections, each sending a request and
+  reading its answer before it sends the next (no pipelining), runs a warmup (1 s), then counts for `-d` (5 s) the answers
+  that end in the window, and prints the answers a second and the p50 and p99 of each answer's latency, from its request's
+  write to its answer's last byte. With `-pid` it adds the server's CPU over the window (ps's user and system time: its share
+  of one processor, and µs an answer). With `-close` each request opens a connection of its own and asks `Connection: close`,
+  and its latency counts the connect; the client closes with a reset, so the lane leaves no port in TIME_WAIT.
+- maxon's server answers one request a connection and closes it (its `HttpServer.maxon`: "One connection carries one
+  request", every answer carries `Connection: close`), so it has no kept-connection lane; the `-close` lanes compare all
+  three on a connection a request, where the kernel's connect and close dominate.
+- `bench/http/rps.sh` builds the servers and the load generator, and runs `ROUNDS` (3) interleaved rounds, each starting each
+  server and loading it at 1, 8, 64 and 256 kept connections (`CONNS`) and then at 1, 8 and 64 with `-close` (`CLOSE_CONNS`);
+  it ends with each lane's medians. Every server is given `WORKERS` (4) processors, `MAXON_MAX_PROCS=4` for minimaxon and
+  maxon and `GOMAXPROCS=4` for Go, and the load generator `CLIENT_PROCS` (4, `GOMAXPROCS`), so the two halves share the M3's
+  eight cores (4 performance, 4 efficiency) half and half.
+
+Measured on an Apple M3 (arm64 macOS), maxon's compiler `maxon dev (e1209d7b3 2026-11-17)`, the median of three interleaved
+rounds of 5 s each; requests a second, latency in µs, and the server's CPU in µs an answer (user + system):
+
+| kept connections | minimaxon req/s | p50 | p99 | CPU µs | Go req/s | p50 | p99 | CPU µs |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 66682 | 14.2 | 26.5 | 3.2 + 11.2 | 49562 | 19.6 | 33.0 | 6.7 + 13.1 |
+| 8 | 180838 | 41.9 | 93.9 | 3.6 + 9.1 | 158162 | 48.2 | 102.8 | 6.2 + 10.2 |
+| 64 | 216429 | 273.9 | 711.9 | 4.0 + 12.1 | 211956 | 270.7 | 832.0 | 5.6 + 11.5 |
+| 256 | 217604 | 1139.4 | 2105.9 | 3.7 + 12.5 | 213765 | 1137.8 | 2839.8 | 5.6 + 11.5 |
+
+| a connection a request | minimaxon req/s | p50 | p99 | Go req/s | p50 | p99 | maxon req/s | p50 | p99 |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 18369 | 47.7 | 66.0 | 17852 | 48.8 | 64.7 | 15188 | 59.0 | 76.0 |
+| 8 | 41448 | 165.9 | 270.9 | 42407 | 160.1 | 271.5 | 40860 | 170.1 | 288.5 |
+| 64 | 42148 | 1342.5 | 1753.9 | 44064 | 1294.1 | 1754.1 | 41603 | 1322.5 | 1815.0 |
+
+No lane had an error. From 64 connections both kept-connection servers sit at about 215 000 a second with their four
+processors 350-365% busy, and the load generator's four take the rest of the machine, so the plateau is the machine's, not
+either server's alone; below it minimaxon answers 1.35 times Go's a second on one connection and 1.14 times on eight. Its
+user time is 3.2-4.0 µs an answer against Go's 5.6-6.7; the system time, the read, writev and kevent calls, is 9-12.5 µs
+for both and is most of the cost. Without a connection kept, the connect and close cost about 25 µs of system time an
+answer whichever the server, and all three level at about 42 000 a second; maxon's spends 17-26 µs of user time an answer,
+against minimaxon's 9-11 and Go's 14-16. As a cross-check, `ab -k -c 64 -n 400000` (one client thread) measured minimaxon
+at 242 305-244 692 and Go at 214 121-215 452 a second (three runs each).
+
+Where the time goes: macOS `sample <pid> 10` of the minimaxon server at 64 kept connections (207 399 a second under the
+sampler), its frames named by the build's `--emit-map`. Of the 30 268 samples on a processor (those parked in
+`__psynch_cvwait` and the monitor's `nanosleep` left out):
+
+| what | samples | share |
+|---|---|---|
+| `read` (two an answer: the request's and the one that finds nothing, before the arm) | 10 094 | 33.3% |
+| `writev`, the answer's head and body in one send | 9 476 | 31.3% |
+| `kevent`, the event queue's poll, its waits among them | 4 120 | 13.6% |
+| user space, all of it | 6 578 | 21.7% |
+| of which: the read buffer's 16 KiB reserved a request (`bytesReserve`), 1 536 of it zeroing it (`zeroRange`) | 1 633 | 5.4% |
+| the connection's timers: a new `Timer` for each arm, the old one cancelled, its record queued and run cancelled, the heaps' upkeep | about 1 750 | 5.8% |
+| parsing the head (`Conn.parseHead`) | 711 | 2.3% |
+| the readable message's posted record: made, listed, run, dropped | about 250 | 0.8% |
+| building the answer's head (`answerHead`) and the rest of `respondWith` outside the send | about 400 | 1.3% |
+| the clock (`nanotime`, the deadlines) | 306 | 1.0% |
+
+So an answer costs about 11.5 µs in the system and 3.2 µs in user space, of which the read buffer's reserve is about 0.8 µs
+and the timers about 0.85 µs; the readable message's own record is about 0.12 µs, and no String is made of bytes on this
+path (a GET has no body), so neither a reused posted record for readiness nor a String adopting a ByteArray's buffer shows
+here, while a pool of read buffers (or a reserve that does not zero) and one timer moved by `reset` in place of a new one
+for each phase would each take a quarter of the user time.
 
 ## slice: copying a span of an array
 

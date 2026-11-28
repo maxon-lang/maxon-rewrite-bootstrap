@@ -1,6 +1,7 @@
 // Command gobench is the Go baseline of bench/http's codec lanes: net/http's request parser (http.ReadRequest on a
 // bufio.Reader over the request's bytes, the body read whole by io.ReadAll for the POST) and its response writer
 // (http.Response.Write into a buffer), on the same requests and responses as bench/http/codec.maxon, in ns a request.
+// `gobench pipeline` is the pipelining baseline, and `gobench serve` and `gobench load` the requests/s lanes (load.go).
 package main
 
 import (
@@ -127,6 +128,14 @@ func pipeline(args []string) {
 func main() {
 	if len(os.Args) > 2 && os.Args[1] == "pipeline" {
 		pipeline(os.Args[2:])
+		return
+	}
+	if len(os.Args) > 1 && os.Args[1] == "serve" {
+		serve(os.Args[2:])
+		return
+	}
+	if len(os.Args) > 1 && os.Args[1] == "load" {
+		load(os.Args[2:])
 		return
 	}
 	rounds := 100000
