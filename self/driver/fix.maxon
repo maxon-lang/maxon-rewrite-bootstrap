@@ -551,7 +551,7 @@ type Choice
 end 'Choice'
 
 // addKinds adds each of the kinds of a choice, each once.
-function addKinds(mutates kinds ast.StringList, of added ast.StringList)
+function addKinds(mutates kinds ast.StringList, added ast.StringList)
 	for kind in added 'each'
 		addKind(kinds, kind: kind)
 	end 'each'
@@ -696,7 +696,7 @@ function fixProgram(consumes prog FixProgram, libraries FixLibraries, expected t
 			if applyChoice(current, choice: choice, changed: qualified, said: said) 'applied'
 				changed = qualified
 				applied = increment(applied)
-				addKinds(kinds, of: choice.kinds)
+				addKinds(kinds, added: choice.kinds)
 			end 'applied' else 'undone'
 				return FixOutcome.make(original, changed: unchanged, kinds: ast.StringList.create(0), left: left, leftCause: leftCause, broken: true, said: said, watched: watched, rounds: applied)
 			end 'undone'
@@ -735,7 +735,7 @@ function fixProgram(consumes prog FixProgram, libraries FixLibraries, expected t
 		end 'undone'
 		changed = roundChanged
 		applied = increment(applied)
-		addKinds(kinds, of: choice.kinds)
+		addKinds(kinds, added: choice.kinds)
 	end 'rounds'
 	return FixOutcome.make(current.files, changed: changed, kinds: kinds, left: left, leftCause: leftCause, broken: broken, said: said, watched: watched, rounds: applied)
 end 'fixProgram'
