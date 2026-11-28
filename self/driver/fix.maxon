@@ -585,20 +585,14 @@ function applyChoice(mutates prog FixProgram, choice Choice, mutates changed Fla
 	return true
 end 'applyChoice'
 
-// fixRoundsOf bounds the rounds of fixing a program: a round for each byte of its files. Each round applies at least one fix,
-// and each fix covers a failure of its own, at least a byte of the program, so fixing that has not ended in that many rounds
-// is going round in a circle. Most programs take a round or two, since the check reports every missing try of a function at
-// once; the bound is what holds whatever the diagnostics of a round leave for the next.
-function fixRoundsOf(prog FixProgram) returns Count
-	var bytes = 0 as Count
-	for file in prog.files 'files'
-		bytes = offsetBy(bytes, by: file.text.byteLength())
-	end 'files'
-	return bytes
-end 'fixRoundsOf'
+// maxFixRounds bounds the rounds of fixing a program. Most programs take a round or two, since the check reports every missing
+// try of a function at once, and the most that a spec test of maxon takes is 9. A program that is not clean after this many
+// rounds does not converge: a fix that makes the next round's failure again grows the program by each round, and its checks
+// cost more with each, so a bound by the program's size (a round for each byte) took a minute for six tests alone.
+let maxFixRounds = 64 as Count
 
 // fixProgram applies the fixes of the program's diagnostics, round by round, until it checks clean, no diagnostic left has
-// a fix that can be made, or the rounds run out (fixRoundsOf), when the fixing goes round in a circle and the program is left
+// a fix that can be made, or the rounds run out (maxFixRounds), when the fixing goes round in a circle and the program is left
 // as it was, which the outcome says: a half-made fix is no fixpoint. A round that leaves a file unparsable is undone, and the
 // outcome says so. For
 // a test that expects a compile error it stops as soon as the first diagnostic has the expected code, or has no fix, and leaves the
@@ -618,7 +612,7 @@ function fixProgram(consumes prog FixProgram, libraries FixLibraries, expected t
 	var broken = false
 	var said = ""
 	var watched = table.Option.none as table.Option with String
-	let rounds = fixRoundsOf(current)
+	let rounds = maxFixRounds
 	var applied = 0 as Count
 	for round in 0 upto increment(rounds) 'rounds'
 		let errs = checkFixing(current, libraries: libraries)
@@ -639,7 +633,7 @@ function fixProgram(consumes prog FixProgram, libraries FixLibraries, expected t
 			break 'rounds'
 		end 'unfixable'
 		if round == rounds 'last'
-			said = "{said}unended  fixing {current.name} did not end in {rounds} rounds, so it is left as it was\n"
+			said = "{said}unended  fixing {current.name}: did not converge after {rounds} rounds, so it is left as it was\n"
 			return FixOutcome.make(original, changed: unchanged, kinds: ast.StringList.create(0), left: left, leftCause: leftCause, broken: broken, said: said, watched: watched, rounds: applied)
 		end 'last'
 		let choice = chooseFixes(current, errs: errs, expected: expected, only: only)
