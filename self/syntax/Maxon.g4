@@ -147,9 +147,10 @@ funcDecl
 	Locals []*Local
 }
 
+// `let` is no name of a parameter, a payload included: it starts a binding, and an operand cannot be named by it either.
 /** a parameter */
 param
-    : convention=('mutates' | 'consumes' | 'sets')? name=(Name | '_' | Keyword){declares} type=typeRef? ('=' default=expr)?
+    : convention=('mutates' | 'consumes' | 'sets')? name=(Name | '_' | Keyword | ~'let'){declares} type=typeRef? ('=' default=expr)?
     ;
 
 constDecl
@@ -249,10 +250,13 @@ bound
 	Real I128
 }
 
+// A type takes no capability word before it: `mutable Box` is refused at `mutable`, where `mutable` alone and `mutable.Box`
+// name a type.
 /** a type */
 typeRef
-    : (qualifier+=(Name | 'export') '.')* name=(Name | 'Self' | 'int') ('with' count=typeCount? typeArgs=typeArgs)?
-    | isTuple='(' elems+=typeRef (',' elems+=typeRef)+ ')'
+    : ( {atTypeName}? (qualifier+=(Name | 'export') '.')* name=(Name | 'Self' | 'int') ('with' count=typeCount? typeArgs=typeArgs)?
+      | isTuple='(' elems+=typeRef (',' elems+=typeRef)+ ')'
+      )
     ;
 
 // The count of a fixed-size type, `FixedArray with 3 Int`: an integer literal, which the checker holds to; a negative one

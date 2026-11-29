@@ -436,6 +436,15 @@ function nameOffset(offs ast.U32List, place Count, headOff diag.U32) returns dia
 	return try offs.get(place) otherwise headOff
 end 'nameOffset'
 
+// declaredOffset is where a qualified name is reported when it reaches the declaration ref that is refused: a type at the start
+// of the qualified name, and any other declaration at its own name, as maxon places them.
+function declaredOffset(p ast.Project, ref ast.DeclRef, offs ast.U32List, place Count, headOff diag.U32) returns diag.U32
+	if isRefType(p, ref: ref) 'type'
+		return headOff
+	end 'type'
+	return nameOffset(offs, place: place, headOff: headOff)
+end 'declaredOffset'
+
 function qualifiedLookup(mutates r Resolver, p ast.Project, head String, headOff diag.U32, rest ast.StringList, offs ast.U32List, applied bool, mutates errs diag.ErrorList) returns Count
 	match qualifiedStart(p, module: r.modID, head: head, rest: rest) 'start'
 		module(first) then return qualifiedLookupFrom(r, p: p, first: first, head: head, headOff: headOff, rest: rest, offs: offs, applied: applied, errs: errs)
@@ -457,7 +466,7 @@ end 'refuseAmbiguousLeaf'
 function qualifiedLookupFrom(mutates r Resolver, p ast.Project, first diag.ModuleID, head String, headOff diag.U32, rest ast.StringList, offs ast.U32List, applied bool, mutates errs diag.ErrorList) returns Count
 	match walkQualified(p, start: first, rest: rest) 'end'
 		modules then return refuseModuleAsValue(r, head: head, headOff: headOff, rest: rest, errs: errs)
-		declares(ref, passed) then return finishQualified(r, p: p, ref: ref.clone(), off: nameOffset(offs, place: passed, headOff: headOff), used: try passed + 1 otherwise 0 as Count, errs: errs)
+		declares(ref, passed) then return finishQualified(r, p: p, ref: ref.clone(), off: declaredOffset(p, ref: ref, offs: offs, place: passed, headOff: headOff), used: try passed + 1 otherwise 0 as Count, errs: errs)
 		undeclared(module, name, passed) then return refuseUndeclared(r, p: p, module: module, name: name, off: nameOffset(offs, place: passed, headOff: headOff), written: written(head, rest: rest), applied: applied, errs: errs)
 	end 'end'
 end 'qualifiedLookupFrom'
@@ -1170,7 +1179,7 @@ function resolveMemberExpr(mutates r Resolver, p ast.Project, ms ast.ModuleState
 	var offs = ast.U32List.create(0)
 	for i in 0 upto segs.count() 'cp'
 		names.push(segs[i].name.clone())
-		offs.push(r.tree.startOf(segs[i].node))
+		offs.push(r.tree.memberNameStart(segs[i].node))
 	end 'cp'
 	let headOff = r.tree.startOf(cur)
 	let used = qualifiedLookup(r, p: p, head: headName, headOff: headOff, rest: names, offs: offs, applied: false, errs: errs)
@@ -1434,6 +1443,15 @@ function methodSurface(r Resolver, owner String, m ast.FuncDecl) returns Surface
 	return Surface.make(ast.visibilityOf(m.visibility), noun: "function", name: "{owner}.{m.name}", at: r.tree.reportStartOf(m.id))
 end 'methodSurface'
 
+// fieldTypeAt is where a field's type that is less visible than the field is reported: at the type the field is of, and at the
+// name of the declaration that holds the field when that type is a tuple, as maxon places it.
+function fieldTypeAt(r Resolver, tRef ast.NodeID, declAt diag.U32) returns diag.U32
+	if ast.typeRefIsTuple(r.tree, id: tRef) 'tuple'
+		return declAt
+	end 'tuple'
+	return r.tree.startOf(tRef)
+end 'fieldTypeAt'
+
 function narrower(a ast.Visibility, b ast.Visibility) returns ast.Visibility
 	if a.ordinal < b.ordinal 'a'
 		return a
@@ -1656,7 +1674,7 @@ function resolveTypeDecl(mutates r Resolver, p ast.Project, ms ast.ModuleState, 
 		let tRef = td.fields[i].typeRef
 		if tRef != 0 'ht'
 			let fTier = narrower(s.tier, b: ast.visibilityOf(td.fields[i].visibility))
-			let fs = Surface.make(fTier, noun: "field", name: "{td.name}.{td.fields[i].name}", at: r.tree.startOf(tRef))
+			let fs = Surface.make(fTier, noun: "field", name: "{td.name}.{td.fields[i].name}", at: fieldTypeAt(r, tRef: tRef, declAt: s.at))
 			signatureType(r, p: p, s: fs, position: "in its type", tr: tRef, errs: errs)
 		end 'ht'
 		let dExpr = td.fields[i].defaultRef
@@ -1965,7 +1983,7 @@ end 'resolveAliasDecl'
 function resolveInterfaceDecl(mutates r Resolver, p ast.Project, ms ast.ModuleState, ifd ast.InterfaceDecl, mutates errs diag.ErrorList)
 	checkEnd(r, label: ifd.name, endNode: ifd.endRef, errs: errs)
 	let tier = ast.visibilityOf(ifd.visibility)
-	let ifs = Surface.make(tier, noun: "interface", name: ifd.name.clone(), at: r.tree.startOf(ifd.id))
+	let ifs = Surface.make(tier, noun: "interface", name: ifd.name.clone(), at: r.tree.reportStartOf(ifd.id))
 	let outer = enterTypeParams(r, p: p, owner: ifd.name, s: ifs, params: ifd.typeParams, constraints: ifd.whereList, errs: errs)
 	resolveNestedAliases(r, p: p, ms: ms, owner: ifd.name, aliases: ifd.aliases, statics: ast.ConstDeclList.create(0), s: ifs, errs: errs)
 	resolveInterfaceList(r, p: p, s: ifs, interfaces: ifd.parents, position: "in its extends clause", errs: errs)

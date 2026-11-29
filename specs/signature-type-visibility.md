@@ -1737,7 +1737,7 @@ end 'Holder'
 
 // --- file: app/main.maxon
 function main() returns ExitCode
-	return Holder.create().pair.1
+	return api.Holder.create().pair.1
 end 'main'
 ```
 ```maxoncstderr
@@ -1766,7 +1766,7 @@ function tally(scores Scores) returns ExitCode
 end 'tally'
 
 function main() returns ExitCode
-	return tally(Scores.create(0)) + Holder.create().pair.1
+	return tally(Scores.create(0)) + api.Holder.create().pair.1
 end 'main'
 ```
 ```maxoncstderr

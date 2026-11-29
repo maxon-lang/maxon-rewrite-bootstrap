@@ -2275,6 +2275,7 @@ end 'main'
 ```
 
 <!-- test: error.associated-return-bound-to-a-managed-type -->
+<!-- skip: language difference: a call through a value of a bare interface of a requirement that names one of its associated types is refused (E3120) at the call, where maxon refuses the conformer's binding, since an agreed binding would be a search over conformers, whose answer would change when a module is added (README, Where it differs from Maxon: Associated types held at an interface) -->
 ⭐⭐ **"MACHINE WORD" IS THE WRONG PREDICATE FOR E3120, AND WHAT IT LETS THROUGH LEAKS.** A `String`
 binding IS a machine word — a pointer — so a machine-word rule admits it. The parser types
 `m.make()` off the requirement, whose return is the associated type `Element`, as `int`, so nothing takes
@@ -2826,6 +2827,7 @@ error E3167: a/<fragment>:21:18: exported typealias 'a.LevelCursor' names unexpo
 ```
 
 <!-- test: error.associated-return-bound-to-a-generic-instance -->
+<!-- skip: language difference: a call through a value of a bare interface of a requirement that names one of its associated types is refused (E3120) at the call, where maxon refuses the conformer's binding, since an agreed binding would be a search over conformers, whose answer would change when a module is added (README, Where it differs from Maxon: Associated types held at an interface) -->
 ⭐⭐ **E3120 MUST NOT ADMIT A GENERIC INSTANCE, OR THE PROGRAM LEAKS.** A `Box with Integer` IS a machine
 word — a pointer — and it is managed. A generic-instance binding is asked about by the compiler's own
 CANONICAL name (`Box_Integer`), while `genericAliases` is keyed by the ALIAS (`IntBox`) — so
@@ -2882,6 +2884,7 @@ error E3120: specs/associated-types/error.associated-return-bound-to-a-generic-i
 ```
 
 <!-- test: error.associated-type-bound-to-an-interface -->
+<!-- skip: language difference: a call through a value of a bare interface of a requirement that names one of its associated types is refused (E3120) at the call, where maxon refuses the conformer's binding, since an agreed binding would be a search over conformers, whose answer would change when a module is added (README, Where it differs from Maxon: Associated types held at an interface) -->
 ⭐⭐ **AN ASSOCIATED TYPE BOUND TO AN INTERFACE NAME SEGFAULTS.** A value held at an interface is a
 two-word fat pointer `(value, witness)`, and a witness call carries ONE machine word per argument — so
 the second word is dropped and the impl reads a witness that was never passed: exit 139 on x64-windows,
@@ -4854,6 +4857,7 @@ end 'main'
 ```
 
 <!-- test: error.an-unclaimed-dispatch-of-a-float-bound-associated-result-is-refused -->
+<!-- skip: language difference: a call through a value of a bare interface of a requirement that names one of its associated types is refused (E3120) at the call, where maxon refuses the conformer's binding, since an agreed binding would be a search over conformers, whose answer would change when a module is added (README, Where it differs from Maxon: Associated types held at an interface) -->
 Dispatching an associated-type result through a receiver that does not say which binding it holds types the result before any conformer is known, so it cannot be the float a conformer bound.
 ```maxon
 typealias Integer = int(i64.min to i64.max)

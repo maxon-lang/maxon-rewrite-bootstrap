@@ -72,7 +72,7 @@ error E3207: <fragment>:35:10: 'keep' writes 'p' (line 29: a result read from it
 ```
 
 <!-- test: a-returns-mutable-clause-refuses-a-call-result-sourced-from-a-parameter -->
-<!-- skip: minimaxon does not parse the converted source: Expected the end of the line but got 'Box' -->
+<!-- skip: minimaxon does not parse the converted source: Expected 'Self', 'export', 'int', '(' or a name but got 'mutable' -->
 <!-- positions: moved -->
 `relay` declares a mutable result but returns what `pick` may hand back from its parameter, so the return is refused.
 

@@ -6807,7 +6807,9 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   variable's type, the target of a cast or a typealias and a function type's parts, since an element here has the one
   owner its container gives it, so nothing else changes a key that a map holds. A receiver's `immutable self` and a
   region bound of a `where` are not types, and the converter still marks them unsupported. A function's own parameter
-  and result are not nested, and the next item maps their words.
+  and result are not nested, and the next item maps their words. Written by hand, `mutable`, `immutable` or `isolated`
+  before a type is `E2010` at the word (they are names where no type follows), and `let` is no name of a parameter or a
+  payload: it is refused where it stands.
 - Services (see "Services") cross by ownership, not by capability word: a message's, a reply's and a factory's values
   move in, or are a `frozen with T` that both sides share, and nothing borrowed crosses. `cmd/convert` turns maxon's
   parameter `x isolated T` into `consumes x T` and `x immutable T` into `x frozen with T`, and `returns isolated T` and

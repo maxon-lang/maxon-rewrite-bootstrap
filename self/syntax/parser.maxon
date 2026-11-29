@@ -109,6 +109,14 @@ let testFileExtension = ".maxtest"
 // capturesWord is the word after `mutates` that ends a function type which mutates its captures.
 let capturesWord = "captures"
 
+// The words that maxon puts before a type to qualify it, which no type takes here: before a type they are refused where they
+// stand, and anywhere else they are names.
+let mutableWord = "mutable"
+
+let immutableWord = "immutable"
+
+let isolatedWord = "isolated"
+
 // expressionWanted is what Maxon.g4 says its expression rule is, which a syntax error names where one is missing.
 let expressionWanted = "an expression"
 
@@ -471,8 +479,23 @@ type Parser
 		if not self.at(TokenKind.name) or self.text(self.cur()) != ast.borrowedWord 'notWord'
 			return false
 		end 'notWord'
-		return self.peekIs(TokenKind.name) or self.peekIs(TokenKind.kw_export) or self.peekIs(TokenKind.kw_Self) or self.peekIs(TokenKind.kw_int) or self.peekIs(TokenKind.lParen)
+		return self.peekStartsType()
 	end 'atBorrowedResult'
+
+	// atTypeName is whether the type that starts here is a name and not a capability word before another type: the word is
+	// then the place of the error that the type is refused at, where it is a name when no type follows it.
+	function atTypeName() returns bool
+		if not self.at(TokenKind.name) 'notName'
+			return true
+		end 'notName'
+		let word = self.text(self.cur())
+		return not ((word == mutableWord or word == immutableWord or word == isolatedWord) and self.peekStartsType())
+	end 'atTypeName'
+
+	// peekStartsType is whether the token after the current one starts a type.
+	function peekStartsType() returns bool
+		return self.peekIs(TokenKind.name) or self.peekIs(TokenKind.kw_export) or self.peekIs(TokenKind.kw_Self) or self.peekIs(TokenKind.kw_int) or self.peekIs(TokenKind.lParen)
+	end 'peekStartsType'
 
 	function atEndOfInput() returns bool
 		return self.at(TokenKind.fileEnd) or self.at(TokenKind.eof)
