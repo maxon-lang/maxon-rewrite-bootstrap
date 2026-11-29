@@ -237,12 +237,6 @@ function aesRequireSpan(array Count, at Count, bytes Count)
 	end 'outside'
 end 'aesRequireSpan'
 
-// aesSwap32 is a 32-bit word with its bytes in the other order.
-function aesSwap32(word Count) returns Count
-	let w = word as AesBits
-	return (((w and 0xFF) shl 24) or ((w and 0xFF00) shl 8) or ((w shr 8) and 0xFF00) or ((w shr 24) and 0xFF)) as Count
-end 'aesSwap32'
-
 // aesBlocksBytes is the bytes of a count of blocks, aesWordsBytes of 32-bit words, and aesBitsOf the bits of a count of bytes: counts of what lies in
 // memory, so neither wraps.
 function aesBlocksBytes(blocks Count) returns Count
@@ -462,7 +456,7 @@ function aesCtrXor(buffer Count, bufferAt Count, schedule Count, counterBlock Co
 	let counterData = collectionData(counterBlock)
 	let nonceLow = __Raw.loadWord(counterData, offset: 0)
 	let tail = __Raw.loadWord(counterData, offset: aesHalfBlockBytes)
-	let counter = __Raw.wrappingAdd(aesSwap32(tail shr 32), right: counterOffset) and aesWordMask
+	let counter = __Raw.wrappingAdd(swapBytes32(tail shr 32), right: counterOffset) and aesWordMask
 	let at = collectionPlace(buffer, index: bufferAt, elementBytes: byteBytes)
 	let keys = collectionData(schedule)
 	if blocks == aesCtrGroups 'octet'
@@ -481,7 +475,7 @@ function aesCtrBytes(keys Count, rounds AesRounds, nonceLow Count, nonceHigh Cou
 	var next = counter
 	while done < bytes 'blocks'
 		var low = nonceLow
-		var high = nonceHigh or (((aesSwap32(next) as AesBits) shl 32) as Count)
+		var high = nonceHigh or (((swapBytes32(next) as AesBits) shl 32) as Count)
 		aesEncryptWords(keys, rounds: rounds, low: low, high: high)
 		next = __Raw.wrappingAdd(next, right: 1) and aesWordMask
 		let from = __Raw.wrappingAdd(source, right: done)

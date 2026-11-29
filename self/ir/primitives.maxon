@@ -272,6 +272,7 @@ function columnArray(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleStat
 	let t = arrayTypeOf(ms, p: p, element: element)
 	let box = arrayOf(l, p: p, ms: ms, site: site, t: t)
 	let arr = arrayNew(l, p: p, ms: ms, box: box)
+	reserveLiteral(l, p: p, ms: ms, box: box, arr: arr, count: p.modules[l.mi].tree.listLen(ref))
 	let mark = l.pending.count()
 	let flight = dropType(l, p: p, ms: ms, t: t)
 	l.pending.push(PendingDrop.ofReg(arr, ty: flight))
@@ -285,6 +286,14 @@ function columnArray(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleStat
 	return arr
 end 'columnArray'
 
+// reserveLiteral makes a new array hold the count elements of a literal before they are pushed, so that no push grows it.
+function reserveLiteral(mutates l Lowerer, p ast.Project, ms ast.ModuleState, box ArrayBox, arr Reg, count Count)
+	if count > 0 'elements'
+		let n = konst(l, value: try count as Word otherwise panic("ir: a literal of more elements than a word counts"))
+		arrayReserve(l, p: p, ms: ms, box: box, arr: arr, count: n)
+	end 'elements'
+end 'reserveLiteral'
+
 // lowerCollectionLit builds the collection of type ty from the literal at e.
 function lowerCollectionLit(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, ty ast.TypeID) returns Reg
 	let site = siteOf(l, p: p, node: e)
@@ -295,6 +304,7 @@ function lowerCollectionLit(mutates l Lowerer, p ast.Project, mutates ms ast.Mod
 	end 'map'
 	let box = arrayOf(l, p: p, ms: ms, site: site, t: ty)
 	let collection = arrayNew(l, p: p, ms: ms, box: box)
+	reserveLiteral(l, p: p, ms: ms, box: box, arr: collection, count: p.modules[l.mi].tree.listLen(elemsRef))
 	let mark = l.pending.count()
 	let flight = dropType(l, p: p, ms: ms, t: ty)
 	l.pending.push(PendingDrop.ofReg(collection, ty: flight))

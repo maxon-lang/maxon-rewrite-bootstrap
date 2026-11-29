@@ -388,9 +388,29 @@ function bytesReadWord(array Count, at Count, width Count, bigEndian bool, error
 	return word as Count
 end 'bytesReadWord'
 
-// bytesAppendWord appends the width low bytes of a word to a byte array, the most significant first where bigEndian.
+// swapBytes32 is a 32-bit word with its bytes in the other order.
+function swapBytes32(word Count) returns Count
+	let w = word as HashWord
+	return (((w and 0xFF) shl 24) or ((w and 0xFF00) shl 8) or ((w shr 8) and 0xFF00) or ((w shr 24) and 0xFF)) as Count
+end 'swapBytes32'
+
+// bytesAppendWord appends the width low bytes of a word to a byte array, the most significant first where bigEndian: a
+// word or a half of one in one store.
 function bytesAppendWord(array Count, word Count, width Count, bigEndian bool)
 	let at = collectionExtend(array, count: width, elementBytes: byteBytes)
+	if width == wordBytes 'word'
+		if bigEndian 'swapped'
+			let high = ((swapBytes32(word and lowHalfMask) as HashWord) shl 32) as Count
+			__Raw.storeWord(at, offset: 0, value: high or swapBytes32(word shr 32))
+			return
+		end 'swapped'
+		__Raw.storeWord(at, offset: 0, value: word)
+		return
+	end 'word'
+	if width == halfWordBytes 'half'
+		__Raw.storeWord32(at, offset: 0, value: swapBytes32(word and lowHalfMask) if bigEndian else word and lowHalfMask)
+		return
+	end 'half'
 	for i in 0 upto width 'bytes'
 		__Raw.storeByte(at, offset: i, value: orderedWordByte(word as HashWord, index: i, width: width, bigEndian: bigEndian))
 	end 'bytes'
