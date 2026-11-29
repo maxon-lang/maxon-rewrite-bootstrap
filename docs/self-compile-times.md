@@ -160,6 +160,7 @@ taken on `eric-pc` and whose cell was corrected.
 | 2026-11-29 | b205238a | The runtime drops the entries the old seed's table forced it to keep: serviceUnplace, servicePostedNew, the four stop entries that delegated to shutdownCloses and the other Closes functions, and osWriteText and osWriteBinary | 193498 | 2003 | 1945 | 1929 | 7237943 | 684.6 | 713.7 | desky x64-windows |  |
 | 2026-11-29 | 457c9d77 | A wait that took a completion reports it ready, so a cancel after the completion no longer waits for one that is not owed | 193498 | 2658 | 2573 | 2544 | 7238327 | 662.2 | 687.9 | eric-pc x64-windows |  |
 | 2026-11-29 | 2cd8b340 | AES-GCM on the processor's instructions reaches maxon's speed at 16 KiB and two thirds of it at 64 bytes | 193498 | 1483 | 1381 | 1380 | 6900840 | 669.9 | — | joyces-macbook-pro.local arm64-macos |  |
+| 2026-11-29 | 8ab6b7a2 | The pending marks of an event entry are bits of the word a process's entry keeps its pid in, so an entry is 128 bytes again | 193498 | 2645 | 2577 | 2552 | 7238327 | 667.4 | 695.9 | eric-pc x64-windows |  |
 
 ## Self-build A/B and the run-time checks in the compiler
 
