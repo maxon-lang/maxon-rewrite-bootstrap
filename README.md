@@ -7128,32 +7128,35 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   (`Equatable`; `==` of union values is `E3066`, as in maxon) and a name hashes (`Hashable`), a custom name without regard
   to case. `name()` and `value()` give a common case's literal, which allocates nothing, or the custom text; the head
   writer writes those bytes. A module-level `let` holds a common case (`let Kind = HttpFieldName.contentType`) or a part written
-  from a literal, which maxon's `from` allows there whatever `init` runs; a handler makes its other parts once, in its
-  factory, and keeps them in fields. `HttpFields` keeps its fields in the order they were added and refuses, by the case, Content-Length,
+  from a literal (`let MadeBy = HttpFieldName from "X-Made-By"`), which maxon's `from` allows there whatever `init` runs, so
+  a handler names its parts as constants of its module. `HttpFields` keeps its fields in the order they were added and refuses, by the case, Content-Length,
   Connection, Transfer-Encoding and Date at `add` (`statedByTheConnection`), which the connection states; there is no
   custom reason, an answer's reason being its status's (`reasonPhraseOf`); `respondWith`'s and `respondFile`'s
   `contentType` is an `HttpFieldValue`; and a body given with a status that has none (204, 304) is left out, the head sent
   and the connection kept. A handler in this style:
 
   ```maxon
+  let MadeBy = HttpFieldName from "X-Made-By"
+
+  let TheHandler = HttpFieldValue from "the handler"
+
+  let RequestField = HttpFieldName from "X-Request"
+
   type Site implements HttpHandler
-  	let madeBy as HttpFieldName
-  	let theHandler as HttpFieldValue
-  	let request as HttpFieldName
   	let tally as Tally.handle
 
   	static function create(tally Tally.handle) returns Self
-  		return Self{madeBy: HttpFieldName from "X-Made-By", theHandler: HttpFieldValue from "the handler", request: HttpFieldName from "X-Request", tally: tally.clone()}
+  		return Self{tally: tally.clone()}
   	end 'create'
 
   	function handle(consumes exchange HttpExchange) returns HttpAnswered
   		_ = try self.tally.record() otherwise return exchange.fail(StatusCode.serviceUnavailable)
-  		let by = match exchange.request.field(self.request) 'by'
+  		let by = match exchange.request.field(RequestField) 'by'
   			found(value) gives value.clone()
   			absent gives "nobody"
   		end 'by'
   		var fields = HttpFields.create()
-  		try fields.add(self.madeBy, value: self.theHandler) otherwise return exchange.fail(StatusCode.internalServerError)
+  		try fields.add(MadeBy, value: TheHandler) otherwise return exchange.fail(StatusCode.internalServerError)
   		try fields.add(HttpFieldName.cacheControl, value: HttpFieldValue.noStore) otherwise return exchange.fail(StatusCode.internalServerError)
   		return exchange.respond(HttpAnswer.create(StatusCode.ok, fields: fields, body: "made for {by}"))
   	end 'handle'

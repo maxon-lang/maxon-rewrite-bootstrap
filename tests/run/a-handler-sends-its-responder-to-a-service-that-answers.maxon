@@ -57,16 +57,17 @@ service Auth
 	end 'count'
 end 'Auth'
 
+let TokenField = HttpFieldName from "X-Token"
+
 type Gate implements HttpHandler
 	let auth as Auth.handle
-	let tokenName as HttpFieldName
 
 	static function create(auth Auth.handle) returns Self
-		return Self{auth: auth.clone(), tokenName: HttpFieldName from "X-Token"}
+		return Self{auth: auth.clone()}
 	end 'create'
 
 	function handle(consumes exchange HttpExchange) returns HttpAnswered
-		let token = match exchange.request.field(self.tokenName) 'token'
+		let token = match exchange.request.field(TokenField) 'token'
 			found(value) gives value.clone()
 			absent gives ""
 		end 'token'

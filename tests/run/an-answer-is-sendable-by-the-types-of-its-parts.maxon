@@ -70,12 +70,11 @@ function refusalOfAdding(name String) returns String
 	return "added"
 end 'refusalOfAdding'
 
-type Bodiless implements HttpHandler
-	let etag as HttpFieldName
-	let version as HttpFieldValue
+let Version = HttpFieldValue from "\"a\""
 
+type Bodiless implements HttpHandler
 	static function create() returns Self
-		return Self{etag: HttpFieldName.etag, version: HttpFieldValue from "\"a\""}
+		return Self{}
 	end 'create'
 
 	function handle(consumes exchange HttpExchange) returns HttpAnswered
@@ -85,7 +84,7 @@ type Bodiless implements HttpHandler
 		end 'none'
 		if target == "/same" 'same'
 			var fields = HttpFields.create()
-			try fields.add(self.etag, value: self.version) otherwise return exchange.fail(StatusCode.internalServerError)
+			try fields.add(HttpFieldName.etag, value: Version) otherwise return exchange.fail(StatusCode.internalServerError)
 			return exchange.respond(HttpAnswer.create(StatusCode.notModified, fields: fields, body: "dropped too"))
 		end 'same'
 		return exchange.respondWith(StatusCode.ok, body: "ok", contentType: HttpFieldValue.plainText)

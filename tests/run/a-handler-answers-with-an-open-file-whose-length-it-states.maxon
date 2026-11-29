@@ -31,13 +31,14 @@ function isFixdate(value String) returns bool
 	return value.byteLength() == 29 and value.byteAt(3) == 44 and value.byteAt(19) == 58 and value.byteAt(22) == 58 and value.sliceBytes(25, endPos: 29) == " GMT"
 end 'isFixdate'
 
+// The content type of the answers: maxon's text/plain, with no charset.
+let PlainText = HttpFieldValue from "text/plain"
+
 type Files implements HttpHandler
-	// The content type of the answers, made once: maxon's text/plain, with no charset.
-	let plainText as HttpFieldValue
 	let path as String
 
 	static function create(path String) returns Self
-		return Self{plainText: HttpFieldValue from "text/plain", path: path.clone()}
+		return Self{path: path.clone()}
 	end 'create'
 
 	function handle(consumes exchange HttpExchange) returns HttpAnswered
@@ -48,7 +49,7 @@ type Files implements HttpHandler
 		if target == "/partial" 'partial'
 			_ = try opened.readBytes(4) otherwise ByteArray.create(0)
 		end 'partial'
-		return exchange.respondFile(opened, contentType: self.plainText)
+		return exchange.respondFile(opened, contentType: PlainText)
 	end 'handle'
 end 'Files'
 

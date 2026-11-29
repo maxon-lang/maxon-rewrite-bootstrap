@@ -128,12 +128,13 @@ function connected(port NetworkPort) returns Answers
 	return Answers.over(client)
 end 'connected'
 
+// The content type of the answers: maxon's text/plain, with no charset.
+let PlainText = HttpFieldValue from "text/plain"
+
 // Slow answers each request with its request line, after a wait longer than the head deadline where its target is /slow.
 type Slow implements HttpHandler
-	let plainText as HttpFieldValue
-
 	static function create() returns Self
-		return Self{plainText: HttpFieldValue from "text/plain"}
+		return Self{}
 	end 'create'
 
 	function handle(consumes exchange HttpExchange) returns HttpAnswered
@@ -142,7 +143,7 @@ type Slow implements HttpHandler
 			sleep(300)
 		end 'slow'
 		let line = "GET {target} HTTP/1.{exchange.request.minorVersion}"
-		return exchange.respondWith(StatusCode.ok, body: line, contentType: self.plainText)
+		return exchange.respondWith(StatusCode.ok, body: line, contentType: PlainText)
 	end 'handle'
 end 'Slow'
 

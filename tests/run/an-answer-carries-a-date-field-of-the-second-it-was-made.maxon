@@ -59,13 +59,13 @@ function answerTo(port NetworkPort, request String) returns String
 	return answer
 end 'answerTo'
 
+// The content type of the answers: maxon's text/plain, with no charset.
+let PlainText = HttpFieldValue from "text/plain"
+
 // Echo answers each request with its request line, and a request for /missing with a 404, by fail.
 type Echo implements HttpHandler
-	// The content type of the answers, made once: maxon's text/plain, with no charset.
-	let plainText as HttpFieldValue
-
 	static function create() returns Self
-		return Self{plainText: HttpFieldValue from "text/plain"}
+		return Self{}
 	end 'create'
 
 	function handle(consumes exchange HttpExchange) returns HttpAnswered
@@ -73,7 +73,7 @@ type Echo implements HttpHandler
 			return exchange.fail(StatusCode.notFound)
 		end 'missing'
 		let line = "{methodName(exchange.request.method)} {exchange.request.target()} HTTP/1.{exchange.request.minorVersion}"
-		return exchange.respondWith(StatusCode.ok, body: line, contentType: self.plainText)
+		return exchange.respondWith(StatusCode.ok, body: line, contentType: PlainText)
 	end 'handle'
 end 'Echo'
 

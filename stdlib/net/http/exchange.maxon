@@ -209,7 +209,7 @@ public type HttpExchange
 	end 'respond'
 
 	/// Answer with `code`, its reason phrase, and `body` of the type `contentType` (a common one, `HttpFieldValue.plainText`,
-	/// or one made once in the handler's factory, `HttpFieldValue from "text/plain"`). A body on a status that has none (204,
+	/// or a constant of the module, `let PlainText = HttpFieldValue from "text/plain"`). A body on a status that has none (204,
 	/// 304) is left out.
 	public function respondWith(consumes self, code StatusCode, body String, contentType HttpFieldValue) returns HttpAnswered
 		var wire = self.held

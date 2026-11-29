@@ -80,16 +80,20 @@ service Tally
 	end 'count'
 end 'Tally'
 
+// The field the handler adds to an answer, its name and its value, and the field it reads, each a constant of the module
+// written from a literal.
+let MadeBy = HttpFieldName from "X-Made-By"
+
+let TheHandler = HttpFieldValue from "the handler"
+
+let RequestField = HttpFieldName from "X-Request"
+
 type Site implements HttpHandler
 	let greeting as String
 	let tally as Tally.handle
-	// The field the handler adds to an answer, its name and its value, and the field it reads, each made once from a literal.
-	let madeBy as HttpFieldName
-	let theHandler as HttpFieldValue
-	let request as HttpFieldName
 
 	static function create(greeting String, tally Tally.handle) returns Self
-		return Self{greeting: greeting.clone(), tally: tally.clone(), madeBy: HttpFieldName from "X-Made-By", theHandler: HttpFieldValue from "the handler", request: HttpFieldName from "X-Request"}
+		return Self{greeting: greeting.clone(), tally: tally.clone()}
 	end 'create'
 
 	function handle(consumes exchange HttpExchange) returns HttpAnswered
@@ -100,8 +104,8 @@ type Site implements HttpHandler
 		end 'hello'
 		if target == "/fields" 'fields'
 			var fields = HttpFields.create()
-			try fields.add(self.madeBy, value: self.theHandler) otherwise return exchange.fail(StatusCode.internalServerError)
-			let by = match exchange.request.field(self.request) 'by'
+			try fields.add(MadeBy, value: TheHandler) otherwise return exchange.fail(StatusCode.internalServerError)
+			let by = match exchange.request.field(RequestField) 'by'
 				found(value) gives value.clone()
 				absent gives "nobody"
 			end 'by'

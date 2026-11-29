@@ -36,23 +36,23 @@ end 'isFixdate'
 // The answer to /big: 2^BigDoublings bytes.
 let BigDoublings = 25
 
-type Big implements HttpHandler
-	// The content type of the answers, made once: maxon's text/plain, with no charset.
-	let plainText as HttpFieldValue
+// The content type of the answers: maxon's text/plain, with no charset.
+let PlainText = HttpFieldValue from "text/plain"
 
+type Big implements HttpHandler
 	static function create() returns Self
-		return Self{plainText: HttpFieldValue from "text/plain"}
+		return Self{}
 	end 'create'
 
 	function handle(consumes exchange HttpExchange) returns HttpAnswered
 		if exchange.request.target() != "/big" 'small'
-			return exchange.respondWith(StatusCode.ok, body: "small", contentType: self.plainText)
+			return exchange.respondWith(StatusCode.ok, body: "small", contentType: PlainText)
 		end 'small'
 		var body = "x"
 		for i in 0 upto BigDoublings 'double'
 			body = "{body}{body}"
 		end 'double'
-		return exchange.respondWith(StatusCode.ok, body: body, contentType: self.plainText)
+		return exchange.respondWith(StatusCode.ok, body: body, contentType: PlainText)
 	end 'handle'
 end 'Big'
 
