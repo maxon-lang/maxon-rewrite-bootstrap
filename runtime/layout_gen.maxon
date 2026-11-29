@@ -1200,6 +1200,12 @@ let linuxFcntlSetDescriptorFlags = 2 as Count
 // linuxFcntlGetFlags is F_GETFL.
 let linuxFcntlGetFlags = 3 as Count
 
+// linuxRenameNoReplace is RENAME_NOREPLACE: a renameat2 that fails with EEXIST where new is there.
+let linuxRenameNoReplace = 1 as Count
+
+// linuxOpenPath is O_PATH | O_CLOEXEC: an fd that names a file without opening it for reading or writing, as a path is resolved through.
+let linuxOpenPath = 2621440 as Count
+
 // linuxFcntlSetFlags is F_SETFL.
 let linuxFcntlSetFlags = 4 as Count
 
@@ -1451,6 +1457,9 @@ let macosFcntlSetNoSigpipe = 73 as Count
 
 // macosFcntlFullFsync is F_FULLFSYNC: the file's data written to the device and the device's own cache flushed, which fsync does not promise on macOS.
 let macosFcntlFullFsync = 51 as Count
+
+// macosFcntlGetPath is F_GETPATH: the path an fd names, written into a buffer of MAXPATHLEN bytes.
+let macosFcntlGetPath = 50 as Count
 
 // macosDirentNameOffset is where a struct dirent that readdir gives holds its name, zero-terminated, after d_ino, d_seekoff, d_reclen, d_namlen and d_type.
 let macosDirentNameOffset = 21 as Count
@@ -1813,6 +1822,15 @@ let macosSpawnSetSid = 1024 as Count
 	// linuxSysFsync is fsync(fd): the file's data and metadata written to its device.
 	let linuxSysFsync = 82 as Count
 
+	// linuxSysFtruncate is ftruncate(fd, length): the file cut or grown to length, as a shared segment is sized.
+	let linuxSysFtruncate = 46 as Count
+
+	// linuxSysLinkat is linkat(old directory fd, old, new directory fd, new, flags): a second name for a file, which fails when new is there.
+	let linuxSysLinkat = 37 as Count
+
+	// linuxSysRenameat2 is renameat2(old directory fd, old, new directory fd, new, flags), which with no flags replaces what is at new and with RENAME_NOREPLACE fails when new is there.
+	let linuxSysRenameat2 = 276 as Count
+
 	// linuxSysLseek is lseek(fd, offset, whence): an lseek of 0 from SEEK_CUR reads the file's position.
 	let linuxSysLseek = 62 as Count
 
@@ -1911,9 +1929,6 @@ let macosSpawnSetSid = 1024 as Count
 
 	// linuxSysUnlinkat is unlinkat(directory fd, path, flags), which with no flags refuses a directory.
 	let linuxSysUnlinkat = 35 as Count
-
-	// linuxSysRenameat2 is renameat2(old directory fd, old, new directory fd, new, flags), which with no flags replaces what is at new.
-	let linuxSysRenameat2 = 276 as Count
 
 	// linuxSysEpollPwait is epoll_pwait(epoll fd, events, most events, timeout in milliseconds, signal mask, size of the mask).
 	let linuxSysEpollPwait = 22 as Count
@@ -2037,6 +2052,15 @@ let macosSpawnSetSid = 1024 as Count
 
 	// linuxSysFsync is fsync(fd): the file's data and metadata written to its device.
 	let linuxSysFsync = 74 as Count
+
+	// linuxSysFtruncate is ftruncate(fd, length): the file cut or grown to length, as a shared segment is sized.
+	let linuxSysFtruncate = 77 as Count
+
+	// linuxSysLinkat is linkat(old directory fd, old, new directory fd, new, flags): a second name for a file, which fails when new is there.
+	let linuxSysLinkat = 265 as Count
+
+	// linuxSysRenameat2 is renameat2(old directory fd, old, new directory fd, new, flags), which with no flags replaces what is at new and with RENAME_NOREPLACE fails when new is there.
+	let linuxSysRenameat2 = 316 as Count
 
 	// linuxSysLseek is lseek(fd, offset, whence): an lseek of 0 from SEEK_CUR reads the file's position.
 	let linuxSysLseek = 8 as Count

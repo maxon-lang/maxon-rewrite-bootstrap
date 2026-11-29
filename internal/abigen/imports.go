@@ -112,6 +112,10 @@ var macosImports = []libSystemFunction{
 	{name: "getrlimit"},
 	{name: "setrlimit"},
 	{name: "sysctlbyname"},
+	{name: "shm_open", variadic: true, fixed: 2},
+	{name: "shm_unlink"},
+	{name: "ftruncate"},
+	{name: "link"},
 }
 
 // importsMaxon is self/backend/imports_gen.maxon: the library a PE imports from, and the libSystem functions a macOS

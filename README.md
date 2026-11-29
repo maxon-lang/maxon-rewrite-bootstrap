@@ -7141,7 +7141,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   handshake: no TLS failure is reported for a handshake that never happened. `HttpServer.bindTls` takes options no program
   can make. The `tlsFailed` cases of `HttpError` and `HttpServerError` are kept, for when TLS comes. A converted file of the
   library leaves out what runs a session (`cmd/convert`, tls.go).
-- **The HTTP server is minimaxon's own design, not maxon's** (being built; `stdlib/net/http`). `HttpServer.bind(host, port:)`
+- **The HTTP server is minimaxon's own design, not maxon's** (`stdlib/net/http`). `HttpServer.bind(host, port:)`
   gives a linear server that `close()` or `serve(handler, config:)` ends, `config` a `ServerConfig.create()` where it is left
   out; `serve` gives an `HttpServing`, whose `stop(deadlineMs)`
   closes the listener, closes each connection that holds no request at once, lets one whose request has begun to arrive
