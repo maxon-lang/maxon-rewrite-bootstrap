@@ -775,6 +775,16 @@ export function uninferrableClosureParam(name String) returns String
 	return "Cannot infer type for closure parameter '{name}'. Add an explicit type annotation."
 end 'uninferrableClosureParam'
 
+// The text of errUnsupportedFeature for: Unsupported: field '{field}' of the `{structName}` backing, which case '{caseName}' of `{kindWord} {typeName}` writes no value for — a struct backing supplies one constant PER CASE for every field, defaults included, because reading one field selects it from every case
+export function backingFieldUnwritten(field String, structName String, caseName String, kindWord String, typeName String) returns String
+	return "Unsupported: field '{field}' of the `{structName}` backing, which case '{caseName}' of `{kindWord} {typeName}` writes no value for — a struct backing supplies one constant PER CASE for every field, defaults included, because reading one field selects it from every case"
+end 'backingFieldUnwritten'
+
+// The text of errUnsupportedFeature for: Unsupported: the constant written for field '{field}' of the `{structName}` backing, which is declared `{fieldType}` — a backing field takes an INT literal for an integer field, a `true`/`false` for a `bool` field, an int or float literal for a float field, `<ThatEnum>.<case>` of THAT enum for a field of a declared enum, and a nested constant of THAT type (a literal or a factory call) for a field of a declared `type`
+export function backingConstantMistyped(field String, structName String, fieldType String) returns String
+	return "Unsupported: the constant written for field '{field}' of the `{structName}` backing, which is declared `{fieldType}` — a backing field takes an INT literal for an integer field, a `true`/`false` for a `bool` field, an int or float literal for a float field, `<ThatEnum>.<case>` of THAT enum for a field of a declared enum, and a nested constant of THAT type (a literal or a factory call) for a field of a declared `type`"
+end 'backingConstantMistyped'
+
 // The text of errUnknownStaticMember for: type '{typeName}' has no static member named '{member}'
 export function noStaticMember(typeName String, member String) returns String
 	return "type '{typeName}' has no static member named '{member}'"

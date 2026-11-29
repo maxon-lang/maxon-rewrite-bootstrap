@@ -161,6 +161,8 @@ tupleAssignArity	ErrTypeMismatch	Tuple has {elements} elements but destructuring
 writesCaptures	ErrCapabilityConversion	function value for '{alias}' writes data it captured, but '{alias}' does not declare `mutates captures`
 emptyBlock	ErrEmptyBlock	empty block: '{label}'
 uninferrableClosureParam	ErrExpectedType	Cannot infer type for closure parameter '{name}'. Add an explicit type annotation.
+backingFieldUnwritten	ErrUnsupportedFeature	Unsupported: field '{field}' of the `{structName}` backing, which case '{caseName}' of `{kindWord} {typeName}` writes no value for — a struct backing supplies one constant PER CASE for every field, defaults included, because reading one field selects it from every case
+backingConstantMistyped	ErrUnsupportedFeature	Unsupported: the constant written for field '{field}' of the `{structName}` backing, which is declared `{fieldType}` — a backing field takes an INT literal for an integer field, a `true`/`false` for a `bool` field, an int or float literal for a float field, `<ThatEnum>.<case>` of THAT enum for a field of a declared enum, and a nested constant of THAT type (a literal or a factory call) for a field of a declared `type`
 noStaticMember	ErrUnknownStaticMember	type '{typeName}' has no static member named '{member}'
 memberThroughNoValue	ErrUnknownStaticMember	'{base}' is {noun}, so '{base}.{member}' names no value: a static member is read through a concrete type
 instanceRequirementThroughTypeParameter	ErrUnknownStaticMember	'{typeName}' is a type parameter and '{member}' is an instance requirement of '{interfaceName}', so '{written}' names no static: call it on a value of type '{typeName}'

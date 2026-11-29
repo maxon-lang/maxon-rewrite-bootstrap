@@ -37,6 +37,7 @@ function checkTypeRawValues(mutates c Checker, p ast.Project, mutates ms ast.Mod
 	let mark = errs.count()
 	var settled = ast.noType
 	var settledNoun = ""
+	var hasSettled = false
 	for i in 0 upto cases.raws.count() 'each'
 		var noun = ""
 		var t = ast.noType
@@ -49,9 +50,10 @@ function checkTypeRawValues(mutates c Checker, p ast.Project, mutates ms ast.Mod
 			end 'failed'
 			noun = nameOfType(p, ms: ms, t: t)
 		end 'value'
-		if i == 0 'first'
+		if not hasSettled 'first'
 			settled = t
 			settledNoun = noun.clone()
+			hasSettled = true
 		end 'first' else if t != settled or noun != settledNoun 'mismatch'
 			checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: cases.nodes[i]), code: diag.errEnumRawValueTypeMismatch, msg: diag.rawValueTypeMismatch(settledNoun.clone(), got: noun), errs: errs)
 		end 'mismatch'
@@ -69,15 +71,34 @@ function checkRawValue(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	enterContext(c, p: p, ms: ms, f: ast.noFunc, owner: ast.noType, calls: false)
 	c.constName = name.clone()
 	c.inRawValue = true
+	c.rawCase = node
+	c.rawOwner = tid
 	startUses(c, node: raw, inField: true)
 	let t = checkExpr(c, p: p, ms: ms, e: raw, errs: errs)
 	c.hasUses = false
 	c.inRawValue = false
+	c.rawCase = 0 as ast.NodeID
+	c.rawOwner = ast.noType
 	if t == ast.noType or not checkConstantType(c, p: p, ms: ms, name: name, node: node, value: raw, t: t, errs: errs) 'failed'
 		return ast.noType
 	end 'failed'
 	return t
 end 'checkRawValue'
+
+// refuseBackingField refuses, as maxon does, a field of a record that a case's value builds, whose constant the case leaves
+// out or writes of another type: a struct backing gives every field a constant of the field's type in every case.
+function refuseBackingField(mutates c Checker, p ast.Project, ms ast.ModuleState, rt ast.TypeID, field String, fieldTy ast.TypeID, given bool, mutates errs diag.ErrorList)
+	let structName = declaredNameOfType(p, ms: ms, t: rt)
+	let owner = ast.typeEntry(ms.types, reads: p.types, t: c.rawOwner).name.clone()
+	let off = offsetOf(c, p: p, ms: ms, node: c.rawCase)
+	if given 'mistyped'
+		checkFail(c.modID, off: off, code: diag.errUnsupportedFeature, msg: diag.backingConstantMistyped(field, structName: structName, fieldType: nameOfType(p, ms: ms, t: fieldTy)), errs: errs)
+		return
+	end 'mistyped'
+	let kindWord = "union" if kindOfType(p, ms: ms, t: c.rawOwner) == ast.TypeKind.unionTy else "enum"
+	let caseName = c.constName.sliceBytes(try owner.byteLength() + 1 otherwise panic("a case name past the end of its constant"), endPos: c.constName.byteLength()).clone()
+	checkFail(c.modID, off: off, code: diag.errUnsupportedFeature, msg: diag.backingFieldUnwritten(field, structName: structName, caseName: caseName, kindWord: kindWord, typeName: owner), errs: errs)
+end 'refuseBackingField'
 
 // rawValuesUntyped is whether t is an enum or a union whose raw values are values that have no type, since typing them failed.
 function rawValuesUntyped(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool

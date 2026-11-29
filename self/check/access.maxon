@@ -65,6 +65,10 @@ function checkLiteralFields(mutates c Checker, p ast.Project, mutates ms ast.Mod
 	end 'given'
 	for fi in 0 upto fieldCount 'defaults'
 		if ordered[fi] == 0 'left'
+			if not ast.typeEntry(ms.types, reads: p.types, t: orig).fields[fi].hasDefault and c.inRawValue 'backing'
+				refuseBackingField(c, p: p, ms: ms, rt: rt, field: ast.typeEntry(ms.types, reads: p.types, t: orig).fields[fi].name.clone(), fieldTy: ast.noType, given: false, errs: errs)
+				return ast.noType
+			end 'backing'
 			if not ast.typeEntry(ms.types, reads: p.types, t: orig).fields[fi].hasDefault 'required'
 				checkFail(c.modID, off: braceOffset(c, p: p, ms: ms, literal: e), code: diag.errFieldNotInitialized, msg: diag.fieldNotInitialized(ast.typeEntry(ms.types, reads: p.types, t: orig).fields[fi].name, typeName: nameOfType(p, ms: ms, t: rt)), errs: errs)
 				return ast.noType
@@ -95,7 +99,13 @@ function checkLiteralField(mutates c Checker, p ast.Project, mutates ms ast.Modu
 	if t == ast.noType 'badValue'
 		return false
 	end 'badValue'
-	if not coerce(c, p: p, ms: ms, node: value, at: offsetOf(c, p: p, ms: ms, node: sf), src: t, target: fieldTy, wrong: Mismatch.assignment("field '{name}' of '{declaredNameOfType(p, ms: ms, t: rt)}'", bare: "field '{name}'"), errs: errs) 'badType'
+	if c.inRawValue 'backing'
+		var probe = diag.ErrorList.create(0)
+		if not coerce(c, p: p, ms: ms, node: value, at: offsetOf(c, p: p, ms: ms, node: sf), src: t, target: fieldTy, wrong: Mismatch.assignment("field '{name}'", bare: "field '{name}'"), errs: probe) 'mistyped'
+			refuseBackingField(c, p: p, ms: ms, rt: rt, field: name, fieldTy: fieldTy, given: true, errs: errs)
+			return false
+		end 'mistyped'
+	end 'backing' else if not coerce(c, p: p, ms: ms, node: value, at: offsetOf(c, p: p, ms: ms, node: sf), src: t, target: fieldTy, wrong: Mismatch.assignment("field '{name}' of '{declaredNameOfType(p, ms: ms, t: rt)}'", bare: "field '{name}'"), errs: errs) 'badType'
 		return false
 	end 'badType'
 	ordered[index] = value
