@@ -291,6 +291,13 @@ function declareSupertype(mutates c Checker, p ast.Project, mutates ms ast.Modul
 	let off = ms.tree().startOf(a.parent)
 	let parentName = ast.typeRefName(ms.tree(), id: a.parent).clone()
 	var parent = ast.noType
+	if not ast.nodeDecl(p, ms: ms, node: a.parent as Count).isSome() 'unbound'
+		// A qualified name the resolve did not bind was reported there; a bare one names nothing this module sees.
+		if ms.tree().listLen(ast.typeRefQualifierRef(ms.tree(), id: a.parent)) == 0 'bare'
+			failUnknownType(c, p: p, ms: ms, tr: a.parent, errs: errs)
+		end 'bare'
+		return
+	end 'unbound'
 	match ast.nodeDecl(p, ms: ms, node: a.parent as Count) 'named'
 		some(pref) then parent = declTypeOrNone(p, ms: ms, ref: pref)
 		none then return

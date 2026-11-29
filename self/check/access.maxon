@@ -391,6 +391,9 @@ function checkTypeMember(mutates c Checker, p ast.Project, mutates ms ast.Module
 	if failedSince(errs, mark: mark) 'ambiguous'
 		return ast.noType
 	end 'ambiguous'
+	if method != ast.noFunc and not requireVisible(c, p: p, ms: ms, node: e, target: method, errs: errs) 'hiddenMethod'
+		return ast.noType
+	end 'hiddenMethod'
 	if method != ast.noFunc 'method'
 		failMethodRead(c, p: p, ms: ms, e: e, obj: obj, method: method, errs: errs)
 		return ast.noType
