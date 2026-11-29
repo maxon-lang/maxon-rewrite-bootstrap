@@ -5780,7 +5780,11 @@ namespace-qualified-resolution.md: a-global-named-like-a-qualified-type-segment-
 namespace-qualified-resolution.md: a-let-initializer-call-named-by-its-directory-resolves
 namespace-qualified-resolution.md: a-let-initializer-call-resolves-past-an-invisible-competitor
 namespace-qualified-resolution.md: a-let-initializer-call-resolves-to-its-one-visible-contested-declaration
+namespace-qualified-resolution.md: a-local-array-named-like-a-qualified-type-segment-leaves-a-managed-static
 namespace-qualified-resolution.md: a-local-binding-named-like-a-directory-keeps-its-member-access
+namespace-qualified-resolution.md: a-local-named-like-a-qualified-type-segment-leaves-a-static-call-expression
+namespace-qualified-resolution.md: a-local-named-like-a-qualified-type-segment-leaves-a-static-call-statement
+namespace-qualified-resolution.md: a-local-named-like-a-qualified-type-segment-leaves-an-async-static
 namespace-qualified-resolution.md: a-qualified-enum-keeps-its-identity-where-the-files-own-alias-takes-its-name
 namespace-qualified-resolution.md: a-qualified-type-reaches-its-declaration-past-the-readers-own-alias
 namespace-qualified-resolution.md: a-throwing-static-of-a-directory-type-is-called-under-try

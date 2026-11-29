@@ -3215,7 +3215,7 @@ end 'Calc'
 // --- file: main.maxon
 function main() returns ExitCode
 	let Calc = [1, 2]
-	return (sub.Calc.managed.count() + Calc.count()) as ExitCode
+	return try (sub.Calc.managed.count() + Calc.count()) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
