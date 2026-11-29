@@ -189,10 +189,21 @@ function refuseWidening(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 	let declName = nameOfType(p, ms: ms, t: ast.originOf(ms.types, reads: p.types, t: box.iface))
 	match consumes ast.wideningRefusal(p, ms: ms, from: c.modID, t: box.src, iface: box.iface) 'why'
 		unrelated then checkFail(c.modID, off: box.off, code: box.code.clone(), msg: box.refusal.clone(), errs: errs)
+		disagrees(name, binding, claimed) then refuseDisagreement(c, p: p, ms: ms, box: box, typeName: typeName, declName: declName, name: name, binding: binding, claimed: claimed, errs: errs)
 		unconforming(name, binding, heldAt) then checkFail(c.modID, off: box.off, code: diag.errHeldBindingNotConforming, msg: "'{typeName}' binds '{declName}'s associated type '{name}' to '{nameOfType(p, ms: ms, t: binding)}', and the '{ifaceName}' it is put in here holds '{name}' at the interface type '{nameOfType(p, ms: ms, t: heldAt)}' — a value widened to it has each value of a held associated type put in a value of that interface, so the binding must implement it, and '{nameOfType(p, ms: ms, t: binding)}' does not implement '{nameOfType(p, ms: ms, t: heldAt)}'. Declare the conformance, or hold '{name}' at an interface that '{nameOfType(p, ms: ms, t: binding)}' implements", errs: errs)
 		notAResult(name, binding, heldAt, requirement) then checkFail(c.modID, off: box.off, code: diag.errUnsupportedFeature, msg: "Unsupported: '{typeName}' binds '{declName}'s associated type '{name}' to '{nameOfType(p, ms: ms, t: binding)}', and the '{ifaceName}' it is put in here holds '{name}' at the interface type '{nameOfType(p, ms: ms, t: heldAt)}', which the requirement '{requirement}' names otherwise than as its whole result — a value of the interface passed in may hold any type that implements it, and a value inside another one or lent cannot be put in a box of its own where the table gives it. Hold '{name}' at an interface only where every requirement that names it returns it, or bind it to '{nameOfType(p, ms: ms, t: binding)}'", errs: errs)
 	end 'why'
 end 'refuseWidening'
+
+// refuseDisagreement refuses a value put in an interface instance whose associated type name is claimed where the
+// conformance of its type binds binding there, in maxon's words (E3127), and a cast to the type in the cast's own.
+function refuseDisagreement(mutates c Checker, p ast.Project, ms ast.ModuleState, box PendingBox, typeName String, declName String, name String, binding ast.TypeID, claimed ast.TypeID, mutates errs diag.ErrorList)
+	if box.code != diag.errTypeMismatch 'cast'
+		checkFail(c.modID, off: box.off, code: box.code.clone(), msg: box.refusal.clone(), errs: errs)
+		return
+	end 'cast'
+	checkFail(c.modID, off: box.off, code: diag.errWideningBindingDisagrees, msg: "cannot widen '{typeName}' to the existential type '{declName}' with its associated type '{name}' bound to '{nameOfType(p, ms: ms, t: claimed)}' — '{typeName}' binds '{name}' to '{nameOfType(p, ms: ms, t: binding)}'. A dispatch through this value is emitted against the binding the site claims and would reach an impl written for the other one. Write the binding the conformer declares, or widen a conformer that binds '{name}' to '{nameOfType(p, ms: ms, t: claimed)}'", errs: errs)
+end 'refuseDisagreement'
 
 function requireHoldable(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, at diag.U32, widening ast.Widening, mutates errs diag.ErrorList)
 	for i in 0 upto widening.from.count() 'each'

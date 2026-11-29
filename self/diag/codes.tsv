@@ -106,6 +106,7 @@ ErrStaticRequirementNotDispatchable	E3116	semanticStaticRequirementNotDispatchab
 ErrUnclaimedAssociatedType	E3120	associatedTypeReturnNotMachineWord	halts	A call through a value of a bare interface runs a requirement whose signature names an associated type that the value does not say the type of.
 ErrIfTryDiscardsResult	E3124	ifTryDiscardsResult	halts	An 'if try' with no binding tests a call that returns a value, which it discards.
 ErrHeldBindingNotConforming	E3126	heldAssociatedTypeBindingNotConforming	halts	A value is widened to an interface instance that holds an associated type at an interface which the type its conformance binds there does not implement.
+ErrWideningBindingDisagrees	E3127	existentialWideningBindingDisagreement	halts	A value is put in an interface instance whose associated type is bound otherwise than the conformance of its type binds it.
 ErrMatchArmPayloadBindingConflict	E3129	matchArmPayloadBindingConflict	halts	An arm that binds a payload covers more than one case, so on another case's path the arm would read a value no pattern bound.
 ErrCastTargetIsAContainer	E3131	castTargetIsAContainer	halts	A cast to an instance of a generic that the value's type does not retag to: the elements have a layout of their own.
 ErrBoundBindingDisagrees	E3133	semanticWhereConstraintBindingDisagreement	goes-on	A type argument implements its bound's interface, but binds an associated type to another type than the bound names.

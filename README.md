@@ -3990,7 +3990,8 @@ shape (`Handler` and `Callback`, each `function(Count) returns Count`) do not ta
 both), at any depth (a parameter of type `Handler` in a function type is not one of type `Callback`). A closure and a named
 function carry no brand and fit every alias of their shape, and so does a function typealias in the body of a generic type, which
 spells the signature that its instances share. `h as Callback` re-brands a value of the same shape (another shape is `E3005`), and so does
-a `return` without a cast. A conditional of a branded value and an unbranded one of its shape is of the brand; of two
+a `return` without a cast. A `mutates` or `sets` parameter of a brand takes a variable of its shape that holds no other
+brand, since a value it writes there fits the variable. A conditional of a branded value and an unbranded one of its shape is of the brand; of two
 brands it is `E2028`. A message names a function type by its brand where only the brands differ, and by its shape
 (`fn(Count) returns Count`) where more does, as Maxon's do.
 
@@ -4311,7 +4312,8 @@ end 'main'
   the conformance binds is boxed with the conformance's own table, with no stub (`tests/ir`). A position that a
   parameter names, a result that names it inside another type, and a result that is lent are not widened, since the
   box of such a value would have to come from the caller or be made of a value that already exists; a value whose type
-  is not widened to the instance is `E3005`, or `E3126` where a type the conformance binds does not implement the
+  is not widened to the instance is `E3005`, `E3127` where the conformance binds an associated type to another type than
+  the instance claims there and it is not held at an interface (maxon's words), or `E3126` where a type the conformance binds does not implement the
   interface the instance holds it at, and `E2015` where a requirement names a held position otherwise than as its whole
   result (see "Where it differs from Maxon"). A generic's bound is never met by a widening: an instance calls the
   conformer's method directly, which gives the value unboxed.

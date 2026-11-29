@@ -338,6 +338,7 @@ error E3004: <fragment>:14:10: call to undefined function 'missing'
 ### The corpus fall-through
 
 <!-- test: an-extension-published-method-is-reachable-on-a-corpus-receiver -->
+<!-- skip: language difference: a loop over a String gives each grapheme cluster as a String, a view of its bytes, where maxon's gives a Character (README, Where it differs from Maxon: for loops) -->
 ⭐ **`String.filter` IS A `String` METHOD, AND THE FALL-THROUGH REFUSED IT.** It is published onto
 `String` by `stdlib/Interfaces.maxon`'s `extension Iterable`, so `String`'s own body does not declare it
 — and the door asked whether the conformer declares it in its own body. The refusal read

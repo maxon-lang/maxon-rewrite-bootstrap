@@ -291,6 +291,9 @@ export let errIfTryDiscardsResult = "E3124"
 // A value is widened to an interface instance that holds an associated type at an interface which the type its conformance binds there does not implement.
 export let errHeldBindingNotConforming = "E3126"
 
+// A value is put in an interface instance whose associated type is bound otherwise than the conformance of its type binds it.
+export let errWideningBindingDisagrees = "E3127"
+
 // An arm that binds a payload covers more than one case, so on another case's path the arm would read a value no pattern bound.
 export let errMatchArmPayloadBindingConflict = "E3129"
 

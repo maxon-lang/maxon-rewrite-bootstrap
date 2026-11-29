@@ -536,8 +536,14 @@ associated-types.md: conformance-argument-unparenthesized-at-arity-one
 associated-types.md: conformance-arguments-in-parentheses-at-arity-two
 associated-types.md: conformance-requirement-typed-by-a-generic-instance
 associated-types.md: conformers-binding-an-associated-type-differently-are-each-dispatched-through-a-receiver-claiming-theirs
+associated-types.md: error.a-generic-conformers-resolved-binding-still-has-to-match
 associated-types.md: error.a-where-clause-after-a-conformance-argument-is-not-part-of-its-spelling
 associated-types.md: error.an-exported-conformance-with-a-file-private-alias-is-refused
+associated-types.md: error.an-extension-declared-binding-is-checked-against-the-receivers-claim
+associated-types.md: error.existential-field-at-an-opaque-claim-cannot-be-filled-inside-the-shared-body
+associated-types.md: error.existential-field-store-through-a-concrete-instance-disagrees-with-the-claim
+associated-types.md: error.existential-parameter-claim-disagrees-with-the-widened-conformer
+associated-types.md: error.existential-return-claim-cannot-be-resolved-in-the-declaration-view
 associated-types.md: error.extends.a-clause-binding-one-inherited-name-two-ways-is-refused
 associated-types.md: error.extends.no-sibling-conformance-leaves-the-inherited-name-unbound
 associated-types.md: error.extends.wrong-signature-under-an-inherited-binding-names-the-substituted-type

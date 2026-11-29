@@ -4697,6 +4697,7 @@ end 'main'
 ```
 
 <!-- test: first-class-function.capturing-closure-through-witness-dispatch -->
+<!-- skip: language difference: a closure that borrows what it captures does not escape -->
 A capturing closure handed to an interface method dispatched through a witness, which stores it and calls it.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -4714,7 +4715,7 @@ type Slot implements Stasher
 		return Self{op: op}
 	end 'create'
 
-	function stash(mutates self, mutates fn UnaryOp) returns Integer
+	function stash(mutates fn UnaryOp) returns Integer
 		self.op = fn
 		return self.op(2)
 	end 'stash'

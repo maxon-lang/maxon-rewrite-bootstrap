@@ -508,6 +508,9 @@ export union WideningRefusal
 	unrelated
 	unconforming(name String, binding TypeID, heldAt TypeID)
 	notAResult(name String, binding TypeID, heldAt TypeID, requirement String)
+	// disagrees is a declaration of the type that binds the associated type name to binding where the instance claims
+	// another type, claimed, that it is not put in: maxon's E3127.
+	disagrees(name String, binding TypeID, claimed TypeID)
 end 'WideningRefusal'
 
 // wideningRefusal says why a value of t is not widened to iface where a declaration of t that code in the module from sees
@@ -519,6 +522,10 @@ export function wideningRefusal(p Project, mutates ms ModuleState, from diag.Mod
 	let wantOrig = originOf(ms.types, reads: p.types, t: iface)
 	let wanted = typeArgsOf(ms.types, reads: p.types, t: iface)
 	let names = cloneTypeArgs(typeEntry(ms.types, reads: p.types, t: wantOrig).typeParams)
+	var disagreed = false
+	var disName = ""
+	var disBinding = noType
+	var disClaimed = noType
 	for each in seenInterfaces(p, ms: ms, from: from, t: t) 'each'
 		let have = conformanceAt(p, ms: ms, written: each, t: t)
 		let bound = conformerBindings(ms.types, reads: p.types, have: have, want: wantOrig)
@@ -530,6 +537,17 @@ export function wideningRefusal(p Project, mutates ms ModuleState, from diag.Mod
 			continue 'each'
 		end 'count'
 		if not heldOnly(ms.types, reads: p.types, bindings: bindings, wanted: wanted) 'otherwise'
+			if not disagreed 'firstDisagreement'
+				for i in 0 upto wanted.count() 'differs'
+					if bindings.get(i) != wanted.get(i) 'differing'
+						disagreed = true
+						disName = typeName(ms.types, reads: p.types, t: names.get(i))
+						disBinding = bindings.get(i)
+						disClaimed = wanted.get(i)
+						break 'differs'
+					end 'differing'
+				end 'differs'
+			end 'firstDisagreement'
 			continue 'each'
 		end 'otherwise'
 		var held = false
@@ -560,6 +578,9 @@ export function wideningRefusal(p Project, mutates ms ModuleState, from diag.Mod
 			refused(requirement) then return WideningRefusal.notAResult(heldName.clone(), binding: heldBinding, heldAt: heldIface, requirement: requirement)
 		end 'results'
 	end 'each'
+	if disagreed 'disagreement'
+		return WideningRefusal.disagrees(disName.clone(), binding: disBinding, claimed: disClaimed)
+	end 'disagreement'
 	return WideningRefusal.unrelated
 end 'wideningRefusal'
 

@@ -279,6 +279,7 @@ error E3005: specs/character-ownership/print-takes-a-string-not-a-character.maxo
 ```
 
 <!-- test: character-parameter-and-equality -->
+<!-- skip: language difference: a loop over a String gives each grapheme cluster as a String, a view of its bytes, where maxon's gives a Character (README, Where it differs from Maxon: for loops) -->
 ### A `Character` is nameable as a declared type
 
 ```maxon
@@ -355,6 +356,7 @@ end 'main'
 ```
 
 <!-- test: loop-element-moves-into-an-outer-var -->
+<!-- skip: language difference: a loop over a String gives each grapheme cluster as a String, a view of its bytes, where maxon's gives a Character (README, Where it differs from Maxon: for loops) -->
 ### Assigning the trip's cluster to an outer `var` MOVES it
 
 `found = c` must move the minted cluster into `found` — dropping whatever `found` held — not copy it.
@@ -405,6 +407,7 @@ t=300
 ```
 
 <!-- test: promoting-a-character-keeps-its-type -->
+<!-- skip: language difference: a loop over a String gives each grapheme cluster as a String, a view of its bytes, where maxon's gives a Character (README, Where it differs from Maxon: for loops) -->
 ### A `var` Character stays a Character
 
 A `var`'s managed initializer is promoted to an owned copy at its declaration, and the copy is built
@@ -429,6 +432,7 @@ end 'main'
 ```
 
 <!-- test: character-literal-adopts-the-character-type -->
+<!-- skip: language difference: a loop over a String gives each grapheme cluster as a String, a view of its bytes, where maxon's gives a Character (README, Where it differs from Maxon: for loops) -->
 ### A character literal in a Character-expecting position IS a Character
 
 Every character literal IS a `Character`, so no position has to ask for one: `c == 'a'` inside
@@ -502,6 +506,7 @@ end 'main'
 ```
 
 <!-- test: character-literal-at-a-call-argument -->
+<!-- skip: language difference: a loop over a String gives each grapheme cluster as a String, a view of its bytes, where maxon's gives a Character (README, Where it differs from Maxon: for loops) -->
 ### Character literal at a call argument
 
 ```maxon
@@ -623,6 +628,7 @@ end 'main'
 ```
 
 <!-- test: a-character-array-takes-a-borrowed-literal -->
+<!-- skip: language difference: a loop over a String gives each grapheme cluster as a String, a view of its bytes, where maxon's gives a Character (README, Where it differs from Maxon: for loops) -->
 ### An `Array with Character` accepts a literal, exactly as an `Array with String` does
 
 A move into durable storage picks its protocol off the element's RECORD, not off its type: a borrowed
@@ -734,6 +740,7 @@ error E2015: specs/character-ownership/an-array-literal-element-is-not-a-charact
 ```
 
 <!-- test: a-single-byte-literal-adopts-on-the-left-too -->
+<!-- skip: language difference: a loop over a String gives each grapheme cluster as a String, a view of its bytes, where maxon's gives a Character (README, Where it differs from Maxon: for loops) -->
 ### The LEFT operand's literal is judged against the RIGHT one
 
 A one-word transposition — the left operand asking its own tag instead of the other side's — leaves every

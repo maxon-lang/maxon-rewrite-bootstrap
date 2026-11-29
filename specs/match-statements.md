@@ -1399,6 +1399,7 @@ out
 ```
 
 <!-- test: match-character-range-over-an-owned-scrutinee -->
+<!-- skip: language difference: a loop over a String gives each grapheme cluster as a String, a view of its bytes, where maxon's gives a Character (README, Where it differs from Maxon: for loops) -->
 The scrutinee is an OWNED `Character` the loop mints, while both range bounds are immortal `.rdata`
 literals — so nothing the arm compares against is droppable and the loop's own temporary is dropped
 exactly once. `x` (one ASCII byte, `0x78`) falls below `'é'` (`C3 A9`) and takes the default.

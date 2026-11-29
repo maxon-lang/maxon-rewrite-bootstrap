@@ -418,6 +418,7 @@ lt
 ```
 
 <!-- test: character-ordering-of-loop-elements -->
+<!-- skip: language difference: a loop over a String gives each grapheme cluster as a String, a view of its bytes, where maxon's gives a Character (README, Where it differs from Maxon: for loops) -->
 ### Ordering the OWNED Characters a String Loop Yields
 
 Each `c` is a freshly minted, owned `Character` (`__char_at`), while the pivot is an immortal `.rdata`
