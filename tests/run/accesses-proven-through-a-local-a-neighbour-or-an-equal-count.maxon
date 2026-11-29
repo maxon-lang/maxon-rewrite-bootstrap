@@ -24,25 +24,19 @@ end 'neighbours'
 function ahead(xs Counts) returns Count
 	var total = 0 as Count
 	for i in 0 upto xs.count() 'each'
-		if i + 1 < xs.count() 'inside'
-			total = try total + xs.get(i + 1) otherwise panic("total overflowed")
-		end 'inside'
+		if i + 1 < xs.count() then total = try total + xs.get(i + 1) otherwise panic("total overflowed")
 	end 'each'
 	return total
 end 'ahead'
 
 function last(xs Counts) returns Count
-	if xs.isEmpty() 'empty'
-		return 0
-	end 'empty'
+	if xs.isEmpty() then return 0
 	let n = xs.count()
 	return xs.get(n - 1)
 end 'last'
 
 function dot(a Counts, b Counts) returns Count
-	if a.count() != b.count() 'apart'
-		return 0
-	end 'apart'
+	if a.count() != b.count() then return 0
 	var total = 0 as Count
 	for i in 0 upto a.count() 'each'
 		total = try total + a.get(i) * b.get(i) otherwise panic("total overflowed")
@@ -51,9 +45,7 @@ function dot(a Counts, b Counts) returns Count
 end 'dot'
 
 function chained(a Counts, b Counts) returns Count
-	if a.count() < b.count() 'shorter'
-		return 0
-	end 'shorter'
+	if a.count() < b.count() then return 0
 	let n = b.count()
 	var total = 0 as Count
 	for i in 0 upto n 'each'

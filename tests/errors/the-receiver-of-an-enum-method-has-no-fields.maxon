@@ -9,9 +9,7 @@ end 'Outcome'
 
 function main() returns ExitCode
 	let o = Outcome.fail("late")
-	if o.hasReason() 'r'
-		return 1
-	end 'r'
+	if o.hasReason() then return 1
 	return 0
 end 'main'
 

@@ -1,9 +1,7 @@
 // A function small enough to inline that throws joins its caller's failure handling where the call did: a throw reaches
 // the caller's otherwise or its own throw, and a return gives its value.
 function checked(i Count, bound Count) returns Count throws ArrayError
-	if i >= bound 'out'
-		throw ArrayError.indexOutOfBounds
-	end 'out'
+	if i >= bound then throw ArrayError.indexOutOfBounds
 	return i
 end 'checked'
 

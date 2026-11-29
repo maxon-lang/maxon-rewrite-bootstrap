@@ -3,16 +3,12 @@
 typealias Score = int(i64.min to i64.max)
 
 function report(n Score)
-	if n > 0 'positive'
-		return
-	end 'positive'
+	if n > 0 then return
 	panic("not positive")
 end 'report'
 
 function pick(n Score) returns Score
-	if n > 1 'big'
-		return n
-	end 'big'
+	if n > 1 then return n
 	report(n)
 end 'pick'
 

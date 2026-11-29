@@ -67,9 +67,7 @@ function testFreeBytes(bytes Count)
 end 'testFreeBytes'
 
 function testCheck(error Count, what String)
-	if error != 0 'failed'
-		panic("{what} failed")
-	end 'failed'
+	if error != 0 then panic("{what} failed")
 end 'testCheck'
 
 function testWrite(text String)

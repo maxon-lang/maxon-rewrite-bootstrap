@@ -15,9 +15,7 @@ end 'show'
 
 function main() returns ExitCode
 	for (i, c) in "héllo".enumerated() 'clusters'
-		if i == 3 'skip'
-			continue 'clusters'
-		end 'skip'
+		if i == 3 then continue 'clusters'
 		print("[{i}{c}]")
 	end 'clusters'
 	print("\n")

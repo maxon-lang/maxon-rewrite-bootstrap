@@ -16,9 +16,7 @@ end 'touch'
 
 function f(c Count) returns bool
 	for i in 0 to 9 'each'
-		if c > i 'past'
-			return true
-		end 'past'
+		if c > i then return true
 	end 'each'
 	return false
 end 'f'

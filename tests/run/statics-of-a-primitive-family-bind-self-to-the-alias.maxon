@@ -18,9 +18,7 @@ extension int
 		var value = 0 as Count
 		for i in 0 upto input.byteLength() 'digits'
 			let digit = try (input.byteAt(i) as Count) - 48 otherwise throw ParseError.invalid
-			if digit > 9 'notDigit'
-				throw ParseError.invalid
-			end 'notDigit'
+			if digit > 9 then throw ParseError.invalid
 			value = try value * 10 + digit otherwise throw ParseError.outOfRange
 		end 'digits'
 		return try value as Self otherwise throw ParseError.outOfRange

@@ -20,9 +20,7 @@ service Api
 
 	@policy(self.fair) export function handle(mutates self, client Count, n Amount)
 		self.handled = try self.handled + 1 otherwise 0
-		if client == quiet 'quiet'
-			self.quietHandled = try self.quietHandled + 1 otherwise 0
-		end 'quiet'
+		if client == quiet then self.quietHandled = try self.quietHandled + 1 otherwise 0
 	end 'handle'
 
 	export function total() returns (Amount, Amount)

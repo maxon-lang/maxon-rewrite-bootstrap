@@ -24,12 +24,8 @@ function main() returns ExitCode
 	end 'empty'
 	var kept = Strings.create(0)
 	for c in "x-y-z" 'keep'
-		if c == "-" 'dash'
-			continue 'keep'
-		end 'dash'
-		if c == "z" 'last'
-			break 'keep'
-		end 'last'
+		if c == "-" then continue 'keep'
+		if c == "z" then break 'keep'
 		kept.push(c.clone())
 	end 'keep'
 	print("{kept.count()} {kept[0]}{kept[1]}\n")

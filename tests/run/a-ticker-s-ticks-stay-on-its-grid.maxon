@@ -49,9 +49,7 @@ service Pacer implements Ends
 		let at = Clock.elapsedMs(self.start)
 		self.ticks = try self.ticks + 1 otherwise self.ticks
 		let due = try self.period * (self.ticks as DurationMs) otherwise 0
-		if at < due 'early'
-			self.early = try self.early + 1 otherwise self.early
-		end 'early'
+		if at < due then self.early = try self.early + 1 otherwise self.early
 		if self.ticks > 1 and at < gridBound(self.calledAt, made: self.made, period: self.period) 'off'
 			self.offGrid = try self.offGrid + 1 otherwise self.offGrid
 		end 'off'
@@ -60,9 +58,7 @@ service Pacer implements Ends
 			t.cancel()
 			return
 		end 'last'
-		if self.work > 0 'work'
-			sleep(self.work as Milliseconds)
-		end 'work'
+		if self.work > 0 then sleep(self.work as Milliseconds)
 		self.calledAt = Clock.elapsedMs(self.start)
 		t.next(self.handle.post(Pacer.Message.tick))
 		self.tickers.push(t)
@@ -93,9 +89,7 @@ end 'Pacer'
 function awaitDone(p Pacer.handle)
 	while true 'wait'
 		let pending = try p.isDone() otherwise panic("a send to a service that runs")
-		if await pending 'done'
-			return
-		end 'done'
+		if await pending then return
 		sleep(5)
 	end 'wait'
 end 'awaitDone'
@@ -114,13 +108,9 @@ end 'offGridOf'
 // readings 0 and made: c itself when some such origin puts a point at c (c mod period within made), and else the next point
 // of the grid that starts at 0, c rounded up to a multiple of the period. With made 0 it is c rounded up.
 function gridBound(c DurationMs, made DurationMs, period DurationMs) returns DurationMs
-	if period == 0 'once'
-		return c
-	end 'once'
+	if period == 0 then return c
 	let past = c mod period
-	if past <= made 'reachable'
-		return c
-	end 'reachable'
+	if past <= made then return c
 	return try c + period - past otherwise c
 end 'gridBound'
 

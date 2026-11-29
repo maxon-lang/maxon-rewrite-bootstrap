@@ -35,9 +35,7 @@ function work() returns ExitCode
 			sum = try sum + a[i] otherwise panic("sum overflowed")
 		end 'sum'
 		for at in 0 upto text.byteLength() 'scan'
-			if text.byteAt(at) > 52 'high'
-				high = try high + 1 otherwise panic("count overflowed")
-			end 'high'
+			if text.byteAt(at) > 52 then high = try high + 1 otherwise panic("count overflowed")
 		end 'scan'
 	end 'rounds'
 	started = lap("rounds", since: started)

@@ -49,9 +49,7 @@ function testDown(n Count) returns Count
 	while spins < testSpinsPerFrame 'spin'
 		spins = __Raw.wrappingAdd(spins, right: 1)
 	end 'spin'
-	if n == 0 'bottom'
-		return 0
-	end 'bottom'
+	if n == 0 then return 0
 	return __Raw.wrappingAdd(testDown(__Raw.wrappingSub(n, right: 1)), right: 1)
 end 'testDown'
 

@@ -8,9 +8,7 @@ type Txn
 	end 'begin'
 
 	function commit(destructs self) throws Refusal
-		if id == 0 'empty'
-			throw Refusal.refused
-		end 'empty'
+		if id == 0 then throw Refusal.refused
 	end 'commit'
 end 'Txn'
 
@@ -19,9 +17,7 @@ enum Refusal implements Error
 end 'Refusal'
 
 function open(id Count) returns Txn throws Refusal
-	if id == 0 'none'
-		throw Refusal.refused
-	end 'none'
+	if id == 0 then throw Refusal.refused
 	return Txn.begin(id)
 end 'open'
 

@@ -4,16 +4,12 @@ typealias Wide = int(i64.min to i64.max)
 typealias Percent = int(0 to 100)
 
 function percent(n Wide) returns Percent
-	if n >= 0 and n <= 100 'fits'
-		return n
-	end 'fits'
+	if n >= 0 and n <= 100 then return n
 	return 0
 end 'percent'
 
 function status(count Count) returns ExitCode
-	if count <= 255 'fits'
-		return count
-	end 'fits'
+	if count <= 255 then return count
 	return 1
 end 'status'
 

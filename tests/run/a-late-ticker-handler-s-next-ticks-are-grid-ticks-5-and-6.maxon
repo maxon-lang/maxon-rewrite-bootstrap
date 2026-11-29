@@ -41,13 +41,9 @@ service Pacer implements Ends
 		var t = try self.tickers.pop() otherwise panic("a tick with no ticker")
 		if self.ticks == 1 'late'
 			let until = period + lateBy
-			if at < until 'sleep'
-				sleep((until - at) as Milliseconds)
-			end 'sleep'
+			if at < until then sleep((until - at) as Milliseconds)
 		end 'late'
-		if self.ticks == 2 'second'
-			self.second = at
-		end 'second'
+		if self.ticks == 2 then self.second = at
 		if self.ticks == 3 'third'
 			self.third = at
 			t.cancel()
@@ -92,9 +88,7 @@ function main() returns ExitCode
 	_ = await begun
 	while true 'wait'
 		let pending = try p.isDone() otherwise panic("a send to a service that runs")
-		if await pending 'done'
-			break
-		end 'done'
+		if await pending then break
 		sleep(5)
 	end 'wait'
 	let second = atOf(p, which: 2)

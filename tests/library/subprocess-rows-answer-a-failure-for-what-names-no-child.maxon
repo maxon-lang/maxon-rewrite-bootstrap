@@ -97,9 +97,7 @@ end 'child'
 
 function main() returns ExitCode
 	let args = CommandLine.args()
-	if args.count() > 1 'child'
-		return child(try args.get(2) otherwise "")
-	end 'child'
+	if args.count() > 1 then return child(try args.get(2) otherwise "")
 	print("clean={message().byteLength() == 0 and __Builtins.subprocessLastErrorCode() == 0}\n")
 	print("getPid={__Builtins.subprocessGetPid(-1)} waitCollect={__Builtins.subprocessWaitCollect(3, 0)} reader={__Builtins.subprocessResultStatusCode(64)} text={String.init(__Builtins.subprocessResultStdout(9999)).byteLength()} {String.init(__Builtins.subprocessResultStderr(-1)).byteLength()}")
 	__Builtins.subprocessReleaseHandle(-1)

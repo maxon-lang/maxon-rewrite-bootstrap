@@ -5,9 +5,7 @@ typealias Score = int(i64.min to i64.max)
 typealias Digit = int(0 to 9)
 
 function ratio(a Count, b Count) returns Count
-	if b != 0 'checked'
-		return a / b
-	end 'checked'
+	if b != 0 then return a / b
 	return 0
 end 'ratio'
 
@@ -20,23 +18,17 @@ function signedRatio(a Score, b Score) returns Score
 end 'signedRatio'
 
 function remainder(a Count, b Count) returns Count
-	if b == 0 'none'
-		return 0
-	end 'none'
+	if b == 0 then return 0
 	return a mod b
 end 'remainder'
 
 function both(a Count, b Count) returns Count
-	if a < 1000 and b < 1000 'small'
-		return a * b
-	end 'small'
+	if a < 1000 and b < 1000 then return a * b
 	return 0
 end 'both'
 
 function either(a Count, b Count) returns Count
-	if a >= 1000 or b >= 1000 'large'
-		return 0
-	end 'large'
+	if a >= 1000 or b >= 1000 then return 0
 	return a + b
 end 'either'
 
@@ -45,9 +37,7 @@ function sum(n Count) returns Count
 	var i = 0 as Count
 	while i < n 'count'
 		i = i + 1
-		if total < 1000000 'room'
-			total = total + 1
-		end 'room'
+		if total < 1000000 then total = total + 1
 	end 'count'
 	return total
 end 'sum'
@@ -56,9 +46,7 @@ function squares(limit Digit) returns Count
 	var total = 0 as Count
 	for i in 0 to limit 'each'
 		let square = (i as Count) * (i as Count)
-		if total <= 1000 'room'
-			total = total + square
-		end 'room'
+		if total <= 1000 then total = total + square
 	end 'each'
 	return total
 end 'squares'

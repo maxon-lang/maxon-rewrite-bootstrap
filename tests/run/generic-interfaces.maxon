@@ -76,9 +76,7 @@ function describe(mutates item T) uses T returns String throws ArithmeticError w
 end 'describe'
 
 function pick(flag bool, a T, b T) uses T returns Option with T where T implements Copyable
-	if flag 'f'
-		return Option.some(a.clone())
-	end 'f'
+	if flag then return Option.some(a.clone())
 	return Option.none
 end 'pick'
 

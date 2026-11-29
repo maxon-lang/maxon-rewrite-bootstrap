@@ -3,18 +3,12 @@ typealias Integer = int(i64.min to i64.max)
 function main() returns ExitCode
 	var n = 0 as Integer
 	for i in 0 upto 4 'count-up'
-		if i == 2 'skip-two'
-			continue 'count-up'
-		end 'skip-two'
+		if i == 2 then continue 'count-up'
 		while n < 10 'bump--twice'
 			n = n + 1
-			if n mod 2 == 0 'even-'
-				break 'bump--twice'
-			end 'even-'
+			if n mod 2 == 0 then break 'bump--twice'
 		end 'bump--twice'
 	end 'count-up'
-	if n != 6 '-wrong'
-		return 1
-	end '-wrong'
+	if n != 6 then return 1
 	return 0
 end 'main'

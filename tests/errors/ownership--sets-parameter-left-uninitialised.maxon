@@ -38,9 +38,7 @@ end 'make'
 
 // expect-error: E3903 at 40:10
 function f(sets n Score, flag bool)
-	if flag 'x'
-		n = 1
-	end 'x'
+	if flag then n = 1
 end 'f'
 
 function main() returns ExitCode

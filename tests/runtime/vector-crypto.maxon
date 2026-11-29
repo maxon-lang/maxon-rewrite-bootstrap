@@ -172,9 +172,7 @@ function testExpand128(key Count, schedule Count)
 		k = __Raw.vectorXor(__Raw.vectorXor(k, right: spread), right: t)
 		__Raw.vectorStore(schedule, offset: round * vectorBytes, value: k)
 		rcon = (rcon and 0xFF) shl 1
-		if rcon > 0xFF 'reduced'
-			rcon = rcon xor 0x11B
-		end 'reduced'
+		if rcon > 0xFF then rcon = rcon xor 0x11B
 	end 'rounds'
 end 'testExpand128'
 
@@ -196,9 +194,7 @@ function testExpand256(key Count, schedule Count)
 			let word = rcon or ((rcon and 0xFF) shl 32)
 			t = __Raw.vectorXor(t, right: __Raw.vectorOfWords(word, high: word))
 			rcon = (rcon and 0xFF) shl 1
-			if rcon > 0xFF 'reduced'
-				rcon = rcon xor 0x11B
-			end 'reduced'
+			if rcon > 0xFF then rcon = rcon xor 0x11B
 		end 'even'
 		var k = previous
 		var spread = __Raw.vectorShiftBytesUp(k, bytes: 4)
@@ -248,9 +244,7 @@ end 'testDecrypt'
 		var s = __Raw.vectorLoad(block, offset: 0)
 		for round in 0 upto rounds 'rounds'
 			s = __Raw.vectorAese(s, key: __Raw.vectorLoad(__Raw.wrappingAdd(schedule, right: try round * vectorBytes otherwise panic("a round past memory")), offset: 0))
-			if round + 1 < rounds 'mix'
-				s = __Raw.vectorAesmc(s)
-			end 'mix'
+			if round + 1 < rounds then s = __Raw.vectorAesmc(s)
 		end 'rounds'
 		s = __Raw.vectorXor(s, right: __Raw.vectorLoad(__Raw.wrappingAdd(schedule, right: try rounds * vectorBytes otherwise panic("a round past memory")), offset: 0))
 		if __Raw.vectorWord(s, lane: 0) != low or __Raw.vectorWord(s, lane: 1) != high 'encrypted'

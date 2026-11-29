@@ -8,12 +8,8 @@ typealias Edge = int(-100 to 100)
 function withBreak(n Tiny) returns Count
 	var total = 0 as Count
 	for i in 0 to n 'each'
-		if i == 4 'stop'
-			break
-		end 'stop'
-		if i == 2 'skip'
-			continue
-		end 'skip'
+		if i == 4 then break
+		if i == 2 then continue
 		total = total + (i as Count)
 	end 'each'
 	return total

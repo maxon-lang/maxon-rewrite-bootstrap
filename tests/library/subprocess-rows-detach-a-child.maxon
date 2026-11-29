@@ -81,9 +81,7 @@ function waitForFile(path String, mutates budget Count) returns String
 end 'waitForFile'
 
 function removed(path String)
-	if File.exists(pathOf(path)) 'present'
-		try File.delete(pathOf(path)) otherwise return
-	end 'present'
+	if File.exists(pathOf(path)) then try File.delete(pathOf(path)) otherwise return
 end 'removed'
 
 // removedWithPartial removes a file of a child and the file that it writes first, which a child that did not finish leaves.
@@ -100,9 +98,7 @@ function main() returns ExitCode
 		try File.rename(pathOf("{file}.partial"), to: pathOf(file)) otherwise return 4
 		return 0
 	end 'child'
-	if args.count() > 1 'quiet'
-		return 0
-	end 'quiet'
+	if args.count() > 1 then return 0
 	let executable = try Process.executablePath() otherwise return 5
 	var budget = waitBudgetMs as Count
 	let file = "rows-detach-{Process.id()}.tmp"
@@ -135,15 +131,11 @@ function main() returns ExitCode
 		many.push(executable.path.clone())
 		many.push("write")
 		many.push(each)
-		if detach(many) > 0 'counted'
-			answered = try answered + 1 otherwise 0
-		end 'counted'
+		if detach(many) > 0 then answered = try answered + 1 otherwise 0
 	end 'many'
 	for i in 0 upto 100 'each'
 		let each = "rows-detach-{Process.id()}-{i}.tmp"
-		if waitForFile(each, budget: budget).byteLength() > 0 'done'
-			finished = try finished + 1 otherwise 0
-		end 'done'
+		if waitForFile(each, budget: budget).byteLength() > 0 then finished = try finished + 1 otherwise 0
 		removedWithPartial(each)
 	end 'each'
 	sleep(settleMs)

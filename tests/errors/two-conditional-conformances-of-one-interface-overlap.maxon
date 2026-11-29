@@ -21,9 +21,7 @@ end 'Pair'
 typealias Counts = Pair with Count
 
 function main() returns ExitCode
-	if Counts.make(1) == Counts.make(1) 'same'
-		return 1
-	end 'same'
+	if Counts.make(1) == Counts.make(1) then return 1
 	return 0
 end 'main'
 

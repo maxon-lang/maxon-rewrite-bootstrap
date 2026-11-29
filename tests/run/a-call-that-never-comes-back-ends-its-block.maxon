@@ -17,23 +17,17 @@ function fail() throws Failure
 end 'fail'
 
 function pick(b bool) returns Score
-	if b 'yes'
-		return 6
-	end 'yes'
+	if b then return 6
 	fatal(9)
 end 'pick'
 
 function rethrow(b bool) returns Score throws Failure
-	if b 'yes'
-		return 7
-	end 'yes'
+	if b then return 7
 	try fail()
 end 'rethrow'
 
 function parse(ok bool) returns Score throws Failure
-	if not ok 'bad'
-		throw Failure.broken
-	end 'bad'
+	if not ok then throw Failure.broken
 	return 1
 end 'parse'
 

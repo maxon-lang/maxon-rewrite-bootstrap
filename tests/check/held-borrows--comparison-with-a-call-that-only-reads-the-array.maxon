@@ -102,11 +102,7 @@ end 'bump'
 function main() returns ExitCode
 	var a = Names.create(0)
 	a.push(label(1))
-	if a[0] == other(a) 'eq'
-		print("eq\n")
-	end 'eq'
-	if a[0] != label(a.count()) 'ne'
-		print("ne\n")
-	end 'ne'
+	if a[0] == other(a) then print("eq\n")
+	if a[0] != label(a.count()) then print("ne\n")
 	return 0
 end 'main'

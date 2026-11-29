@@ -44,9 +44,7 @@ service Writer
 			try File.writeText(file, content: script, mode: FilePermission.executable) otherwise panic("cannot write {name}")
 			let ended = outcome(file)
 			if ended != "ran {exitCode}" 'failed'
-				if self.failureCount == 0 'first'
-					self.firstSeen = ended.clone()
-				end 'first'
+				if self.failureCount == 0 then self.firstSeen = ended.clone()
 				self.failureCount = try self.failureCount + 1 otherwise panic("too many failures")
 			end 'failed'
 			try File.delete(file) otherwise panic("cannot delete {name}")
@@ -89,9 +87,7 @@ end 'outcome'
 
 // earlier is the first of two failures that is one, or "" when neither is.
 function earlier(first String, later String) returns String
-	if first != "" 'first'
-		return first.clone()
-	end 'first'
+	if first != "" then return first.clone()
 	return later.clone()
 end 'earlier'
 

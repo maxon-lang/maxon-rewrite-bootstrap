@@ -17,8 +17,6 @@ export function firstOf(s Shelf) returns borrowed String
 end 'firstOf'
 
 export function either(a T, b T, left bool) uses T returns borrowed T
-	if left 'left'
-		return a
-	end 'left'
+	if left then return a
 	return b
 end 'either'

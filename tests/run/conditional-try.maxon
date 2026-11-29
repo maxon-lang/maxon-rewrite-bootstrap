@@ -6,19 +6,13 @@ enum ParseError implements Error
 end 'ParseError'
 
 function parseDigit(s String) returns Amount throws ParseError
-	if s == "" 'empty'
-		throw ParseError.empty
-	end 'empty'
-	if s == "7" 'seven'
-		return 7
-	end 'seven'
+	if s == "" then throw ParseError.empty
+	if s == "7" then return 7
 	throw ParseError.invalidSyntax
 end 'parseDigit'
 
 function check(s String) throws ParseError
-	if s == "" 'empty'
-		throw ParseError.empty
-	end 'empty'
+	if s == "" then throw ParseError.empty
 end 'check'
 
 function describe(text String)

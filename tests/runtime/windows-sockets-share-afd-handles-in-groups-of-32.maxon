@@ -60,13 +60,9 @@ function testOpen(count Count) returns Count
 	let run = alloc(testWord(count))
 	for i in 0 upto count 'open'
 		let fd = socketOpen(ipv4AddressBytes)
-		if failed(fd) 'refused'
-			panic("a socket cannot be made")
-		end 'refused'
+		if failed(fd) then panic("a socket cannot be made")
 		let entry = eventRegisterSocket(fd)
-		if entry == noEntry 'unregistered'
-			panic("a socket cannot be registered")
-		end 'unregistered'
+		if entry == noEntry then panic("a socket cannot be registered")
 		__Raw.storeWord(run, offset: testWord(i), value: entry)
 	end 'open'
 	return run
@@ -99,9 +95,7 @@ function testReport(what String, sockets Count, from Count, to Count, more Count
 	for i in 0 upto distinct 'groups'
 		let held = __Raw.loadWord(__Raw.loadWord(groups, offset: testWord(i)), offset: groupCountOffset)
 		total = __Raw.wrappingAdd(total, right: held)
-		if held > most 'larger'
-			most = held
-		end 'larger'
+		if held > most then most = held
 	end 'groups'
 	free(groups)
 	if total == open 'adds'
@@ -118,9 +112,7 @@ end 'testGroupOf'
 // testNote adds a group to those of a run that are not in it yet, and gives how many there are.
 function testNote(groups Count, distinct Count, group Count) returns Count
 	for i in 0 upto distinct 'known'
-		if __Raw.loadWord(groups, offset: testWord(i)) == group 'same'
-			return distinct
-		end 'same'
+		if __Raw.loadWord(groups, offset: testWord(i)) == group then return distinct
 	end 'known'
 	__Raw.storeWord(groups, offset: testWord(distinct), value: group)
 	return __Raw.wrappingAdd(distinct, right: 1)

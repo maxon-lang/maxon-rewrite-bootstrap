@@ -11,14 +11,10 @@ function main() returns ExitCode
 		names.upsert("key{i}", value: "value{i}")
 	end 'fill'
 	for i in 0 upto entries 'drop'
-		if i mod 3 == 0 'third'
-			_ = names.remove("key{i}")
-		end 'third'
+		if i mod 3 == 0 then _ = names.remove("key{i}")
 	end 'drop'
 	for i in 0 upto entries 'refill'
-		if i mod 6 == 0 'sixth'
-			names.upsert("key{i}", value: "again{i}")
-		end 'sixth'
+		if i mod 6 == 0 then names.upsert("key{i}", value: "again{i}")
 	end 'refill'
 	let copy = names.clone()
 	var walked = 0 as Count

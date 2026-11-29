@@ -15,9 +15,7 @@ function main() returns ExitCode
 	let sequence = cown(Sequence.make())
 	for i in 0 upto behaviours 'schedule'
 		when sequence as s 'step'
-			if s.next != i 'late'
-				s.outOfOrder = try s.outOfOrder + 1 otherwise return
-			end 'late'
+			if s.next != i then s.outOfOrder = try s.outOfOrder + 1 otherwise return
 			s.next = try i + 1 otherwise return
 		end 'step'
 	end 'schedule'

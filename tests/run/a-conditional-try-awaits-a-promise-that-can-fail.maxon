@@ -4,17 +4,13 @@ end 'Refusal'
 
 function half(n Integer) returns Integer throws Refusal
 	Scheduler.yield()
-	if n > 10 'big'
-		throw Refusal.tooBig
-	end 'big'
+	if n > 10 then throw Refusal.tooBig
 	return n / 2
 end 'half'
 
 function note(n Integer) throws Refusal
 	Scheduler.yield()
-	if n > 10 'big'
-		throw Refusal.tooBig
-	end 'big'
+	if n > 10 then throw Refusal.tooBig
 end 'note'
 
 function main() returns ExitCode

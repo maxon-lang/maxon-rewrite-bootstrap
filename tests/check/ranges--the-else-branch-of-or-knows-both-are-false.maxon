@@ -15,9 +15,7 @@ function touch(mutates c Cell)
 end 'touch'
 
 function f(a Count, b Count) returns Count
-	if a >= 1000 or b >= 1000 'large'
-		return 0
-	end 'large'
+	if a >= 1000 or b >= 1000 then return 0
 	return a * b
 end 'f'
 

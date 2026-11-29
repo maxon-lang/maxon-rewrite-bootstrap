@@ -34,12 +34,8 @@ end 'squares'
 function mark(mutates marks Nums) throws Stop
 	parallel for (i, m) in marks.enumerated() 'marks'
 		m = 1
-		if i == failsAt 'early'
-			throw Stop.early
-		end 'early'
-		if i >= loopCount / 2 'late'
-			throw Stop.late
-		end 'late'
+		if i == failsAt then throw Stop.early
+		if i >= loopCount / 2 then throw Stop.late
 	end 'marks'
 end 'mark'
 
@@ -55,9 +51,7 @@ function main() returns ExitCode
 	end 'failed'
 	var ran = 0 as Count
 	for m in marks 'count'
-		if m == 1 'ran'
-			ran = try ran + 1 otherwise 0
-		end 'ran'
+		if m == 1 then ran = try ran + 1 otherwise 0
 	end 'count'
 	let firstThree = marks[0] == 1 and marks[1] == 1 and marks[2] == 1
 	print("early: {early}, the first three ran: {firstThree}, fewer ran: {ran < loopCount}\n")

@@ -34,9 +34,7 @@ type Counter implements Cursor with Score
 	end 'current'
 
 	function advance(mutates self) throws IterationError
-		if at >= last 'done'
-			throw IterationError.exhausted
-		end 'done'
+		if at >= last then throw IterationError.exhausted
 		at = at + 1
 	end 'advance'
 end 'Counter'
@@ -49,9 +47,7 @@ type Upto implements Sequence with (Score, Counter)
 	end 'of'
 
 	function createIterator() returns Counter throws IterationError
-		if n == 0 'empty'
-			throw IterationError.exhausted
-		end 'empty'
+		if n == 0 then throw IterationError.exhausted
 		return Counter.from(0, last: n - 1)
 	end 'createIterator'
 end 'Upto'

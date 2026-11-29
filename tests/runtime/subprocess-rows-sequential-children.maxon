@@ -101,9 +101,7 @@ function rowsCoordinator(g Count) returns Count
 	#endif
 	rowsWrite("{rowsSequential} children through the rows left the descriptors as they were\n")
 	let handle = rowsSpawn(0, input: "")
-	if handle == rowsNoHandle 'refused'
-		panic("a spawn after the runs failed")
-	end 'refused'
+	if handle == rowsNoHandle then panic("a spawn after the runs failed")
 	let result = subprocessWaitCollect(handle, ms: 0)
 	subprocessResultRelease(result)
 	subprocessReleaseHandle(handle)
@@ -132,9 +130,7 @@ function rowsSpawnProgram(program String, tokens Count, index Count, inputKind C
 	end 'own'
 	let handle = subprocessSpawn(blob, argc: tokens, cwd: "", env: block, envInherit: envKind, stdinKind: inputKind, stdinData: input, stdoutKind: outputKind, stdoutData: output, stdoutLimit: 0, stderrKind: errorKind, stderrData: "", stderrLimit: 0, flags: 0, stdinLength: __Raw.stringLength(input))
 	rowsFreeBlob(blob)
-	if block != 0 'freeBlock'
-		rowsFreeBlob(block)
-	end 'freeBlock'
+	if block != 0 then rowsFreeBlob(block)
 	return handle
 end 'rowsSpawnProgram'
 
@@ -142,20 +138,14 @@ end 'rowsSpawnProgram'
 // child ended by the kill, with no output.
 function rowsEndOne()
 	let handle = rowsSpawnProgram(rowsSleeper, tokens: rowsSleeperTokens, index: rowsNoBlock, inputKind: spawnStdinNone, input: "", outputKind: spawnOutputCollect, output: "", errorKind: spawnOutputDiscard)
-	if handle == rowsNoHandle 'failed'
-		panic("a spawn of a child that runs long failed")
-	end 'failed'
-	if subprocessEndTree(handle) != 0 'unended'
-		panic("the end of a child's tree was not confirmed")
-	end 'unended'
+	if handle == rowsNoHandle then panic("a spawn of a child that runs long failed")
+	if subprocessEndTree(handle) != 0 then panic("the end of a child's tree was not confirmed")
 	let result = subprocessWaitCollect(handle, ms: 0)
 	if result == rowsNoHandle or subprocessResultStatusKind(result) != rowsEndedKind or subprocessResultStatusCode(result) != rowsEndedCode 'ended'
 		panic("a child whose tree was ended did not say it was ended by the kill")
 	end 'ended'
 	subprocessResultRelease(result)
-	if subprocessEndTree(handle) != rowsNoHandle 'again'
-		panic("the end of a tree after its wait was not -1")
-	end 'again'
+	if subprocessEndTree(handle) != rowsNoHandle then panic("the end of a tree after its wait was not -1")
 	subprocessReleaseHandle(handle)
 end 'rowsEndOne'
 
@@ -163,9 +153,7 @@ end 'rowsEndOne'
 // its tree and says timedOut.
 function rowsLateOne()
 	let handle = rowsSpawnProgram(rowsSleeper, tokens: rowsSleeperTokens, index: rowsNoBlock, inputKind: spawnStdinNone, input: "", outputKind: spawnOutputCollect, output: "", errorKind: spawnOutputDiscard)
-	if handle == rowsNoHandle 'failed'
-		panic("a spawn of a child that runs long failed")
-	end 'failed'
+	if handle == rowsNoHandle then panic("a spawn of a child that runs long failed")
 	let result = subprocessWaitCollect(handle, ms: rowsDeadlineMs)
 	if result == rowsNoHandle or subprocessResultStatusKind(result) != rowsTimedOut 'late'
 		panic("a child that a deadline ended did not say timedOut")
@@ -179,9 +167,7 @@ end 'rowsLateOne'
 function rowsSpawn(index Count, input String) returns Count
 	var inputKind = spawnStdinNone
 	var inputPath = input.clone()
-	if index mod 2 == 1 'bytes'
-		inputKind = spawnStdinBytes
-	end 'bytes'
+	if index mod 2 == 1 then inputKind = spawnStdinBytes
 	var outputKind = spawnOutputCollect
 	var outputPath = ""
 	if index mod rowsFileEvery == 2 'files'
@@ -191,9 +177,7 @@ function rowsSpawn(index Count, input String) returns Count
 		outputPath = rowsNullDevice.clone()
 	end 'files'
 	var errorKind = spawnOutputCollect
-	if index mod 3 == 0 'discard'
-		errorKind = spawnOutputDiscard
-	end 'discard'
+	if index mod 3 == 0 then errorKind = spawnOutputDiscard
 	return rowsSpawnProgram(rowsProgram, tokens: rowsTokens, index: index, inputKind: inputKind, input: inputPath, outputKind: outputKind, output: outputPath, errorKind: errorKind)
 end 'rowsSpawn'
 
@@ -213,9 +197,7 @@ function rowsRunOne(index Count)
 		return
 	end 'late'
 	let handle = rowsSpawn(index, input: "input the child never reads\n")
-	if handle == rowsNoHandle 'failed'
-		panic("a spawn of a child that exits at once failed")
-	end 'failed'
+	if handle == rowsNoHandle then panic("a spawn of a child that exits at once failed")
 	if subprocessGetPid(handle) == 0 or subprocessGetPid(handle) == rowsNoHandle 'pid'
 		panic("a spawned child has no process id")
 	end 'pid'
@@ -225,9 +207,7 @@ function rowsRunOne(index Count)
 	end 'ended'
 	let out = subprocessResultStdout(result)
 	let err = subprocessResultStderr(result)
-	if collectionLength(out) != 0 or collectionLength(err) != 0 'wrote'
-		panic("a child that writes nothing wrote")
-	end 'wrote'
+	if collectionLength(out) != 0 or collectionLength(err) != 0 then panic("a child that writes nothing wrote")
 	rowsFreeBlob(out)
 	rowsFreeBlob(err)
 	subprocessResultRelease(result)
@@ -245,9 +225,7 @@ function rowsDescriptors() returns Count
 		return dword(count)
 	#else
 		for fd in 0 upto rowsMostFd 'fds'
-			if rowsFdOpen(fd) 'open'
-				count = __Raw.wrappingAdd(count, right: 1)
-			end 'open'
+			if rowsFdOpen(fd) then count = __Raw.wrappingAdd(count, right: 1)
 		end 'fds'
 		return count
 	#endif

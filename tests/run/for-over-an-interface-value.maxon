@@ -22,9 +22,7 @@ type Upto implements Seq
 	end 'current'
 
 	function advance(mutates self) throws IterationError
-		if self.pos >= self.limit 'atTheLast'
-			throw IterationError.exhausted
-		end 'atTheLast'
+		if self.pos >= self.limit then throw IterationError.exhausted
 		self.pos = self.pos + 1
 	end 'advance'
 end 'Upto'
@@ -42,9 +40,7 @@ type Numbered
 	end 'current'
 
 	function advance(mutates self) throws IterationError
-		if self.pos >= self.limit 'atTheLast'
-			throw IterationError.exhausted
-		end 'atTheLast'
+		if self.pos >= self.limit then throw IterationError.exhausted
 		self.pos = self.pos + 1
 	end 'advance'
 end 'Numbered'
@@ -57,9 +53,7 @@ type Page implements Lines
 	end 'create'
 
 	function createIterator() returns Numbered throws IterationError
-		if self.lines == 0 'empty'
-			throw IterationError.exhausted
-		end 'empty'
+		if self.lines == 0 then throw IterationError.exhausted
 		return Numbered.create(self.lines)
 	end 'createIterator'
 end 'Page'

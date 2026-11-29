@@ -17,9 +17,7 @@ extension Walkable
 	function countWhere(keep ItemTest) returns Count where Item implements Droppable, Walk implements Droppable
 		var n = 0 as Count
 		for item in self 'each'
-			if keep(item) 'kept'
-				n = try n + 1 otherwise panic("overflow")
-			end 'kept'
+			if keep(item) then n = try n + 1 otherwise panic("overflow")
 		end 'each'
 		return n
 	end 'countWhere'

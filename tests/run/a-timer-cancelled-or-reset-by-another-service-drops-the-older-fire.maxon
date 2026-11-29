@@ -78,34 +78,26 @@ service Sink
 	end 'create'
 
 	function violated(mutates self, what String, at Amount)
-		if self.violations < 5 'say'
-			print("timer {at}: {what}\n")
-		end 'say'
+		if self.violations < 5 then print("timer {at}: {what}\n")
 		self.violations = try self.violations + 1 otherwise self.violations
 	end 'violated'
 
 	export function fired(mutates self, at Amount, replaced bool)
 		let now = Clock.nowMs()
 		if replaced 'replaced'
-			if bump(self.replacedHandled, at: at) > 1 'twice'
-				self.violated("an arm's fire was handled twice", at: at)
-			end 'twice'
+			if bump(self.replacedHandled, at: at) > 1 then self.violated("an arm's fire was handled twice", at: at)
 			if isSet(self.rearmed, at: at) 'afterRearm'
 				self.violated("the fire of a replaced arm was handled after the rearm", at: at)
 			end 'afterRearm'
 		end 'replaced' else 'final'
-			if bump(self.handled, at: at) > 1 'twice'
-				self.violated("a fire was handled twice", at: at)
-			end 'twice'
+			if bump(self.handled, at: at) > 1 then self.violated("a fire was handled twice", at: at)
 			try self.firedAt.set(at as ElementIndex, value: now) otherwise ignore
 			let until = try self.movedUntil.get(at as ElementIndex) otherwise 0
 			if until != 0 and now < until 'early'
 				self.violated("a fire came before the deadline its reset moved it to", at: at)
 			end 'early'
 		end 'final'
-		if isSet(self.cancelled, at: at) 'afterCancel'
-			self.violated("a fire was handled after its timer's cancel", at: at)
-		end 'afterCancel'
+		if isSet(self.cancelled, at: at) then self.violated("a fire was handled after its timer's cancel", at: at)
 		if isSet(self.spent, at: at) 'afterSpent'
 			self.violated("a fire was handled after a reset said the timer was spent", at: at)
 		end 'afterSpent'
@@ -131,9 +123,7 @@ service Sink
 		try self.movedUntil.set(at as ElementIndex, value: until) otherwise ignore
 		if isSet(self.handled, at: at) 'handled'
 			let handledAt = try self.firedAt.get(at as ElementIndex) otherwise 0
-			if handledAt < until 'early'
-				self.violated("a fire came before the deadline its reset moved it to", at: at)
-			end 'early'
+			if handledAt < until then self.violated("a fire came before the deadline its reset moved it to", at: at)
 		end 'handled'
 	end 'wasMoved'
 
@@ -169,9 +159,7 @@ service Holder implements Ends
 			timer.rearm(1, message: self.sink.post(Sink.Message.fired(at, replaced: false)))
 			try self.sink.wasRearmed(at) otherwise ignore
 		end 'rearm' else if kind == earlierKind 'earlier'
-			if timer.reset(1) 'hastened'
-				try self.sink.wasHastened(at) otherwise ignore
-			end 'hastened'
+			if timer.reset(1) then try self.sink.wasHastened(at) otherwise ignore
 		end 'earlier' else 'later'
 			let before = Clock.nowMs()
 			if timer.reset(20) 'moved'
@@ -221,9 +209,7 @@ service Armer
 			let t = Timer.notifyAfter(ms, message: sink.post(Sink.Message.fired(at, replaced: kind == replacedKind)))
 			let to = try holders.get((i mod armers) as ElementIndex) otherwise panic("a holder")
 			try to.take(t, at: at) otherwise panic("a send to a service that runs")
-			if i mod 64 == 0 'yield'
-				Scheduler.yield()
-			end 'yield'
+			if i mod 64 == 0 then Scheduler.yield()
 			at = try at + 1 otherwise at
 		end 'arm'
 		return perArmer

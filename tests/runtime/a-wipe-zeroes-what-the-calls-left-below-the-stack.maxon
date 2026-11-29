@@ -24,9 +24,7 @@ end 'testLeft'
 function testWiped(above Count) returns Count
 	let at = testScratch(testSecret)
 	var floor = 0 as Count
-	if above > 0 'floored'
-		floor = __Raw.wrappingAdd(at, right: above)
-	end 'floored'
+	if above > 0 then floor = __Raw.wrappingAdd(at, right: above)
 	__Raw.wipeStack(__Raw.calleeStackDepth(), floor: floor)
 	return __Raw.loadWord(at, offset: 0)
 end 'testWiped'

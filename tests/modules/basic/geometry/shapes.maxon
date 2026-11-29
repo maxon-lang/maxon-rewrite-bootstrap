@@ -15,9 +15,7 @@ function double(n Span) returns Count
 end 'double'
 
 export function grow(mutates n Length)
-	if n < 1000 'room'
-		n = n + 1
-	end 'room'
+	if n < 1000 then n = n + 1
 end 'grow'
 
 export enum Corner

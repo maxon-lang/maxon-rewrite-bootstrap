@@ -61,9 +61,7 @@ function readCount(mutates client TcpClient) returns Count
 	var got = 0 as Count
 	while true 'reading'
 		let chunk = try client.readSome(65536) otherwise return got
-		if chunk.isEmpty() 'closed'
-			return got
-		end 'closed'
+		if chunk.isEmpty() then return got
 		got = try got + chunk.count() otherwise return got
 	end 'reading'
 	return got
@@ -88,9 +86,7 @@ function main() returns ExitCode
 	var all = ByteArray.create(0)
 	while true 'reading'
 		let chunk = try quick.readSome(4096) otherwise break 'reading'
-		if chunk.isEmpty() 'closed'
-			break 'reading'
-		end 'closed'
+		if chunk.isEmpty() then break 'reading'
 		all.append(chunk)
 	end 'reading'
 	try quick.close() otherwise ignore

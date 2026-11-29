@@ -34,16 +34,12 @@ end 'Fail'
 typealias Apply = function(Doubler) returns Integer
 
 function pick(ok bool) returns Doubler throws Fail
-	if not ok 'no'
-		throw Fail.no
-	end 'no'
+	if not ok then throw Fail.no
 	return 21
 end 'pick'
 
 function seven(ok bool) returns Integer throws Fail
-	if not ok 'no'
-		throw Fail.no
-	end 'no'
+	if not ok then throw Fail.no
 	return 7
 end 'seven'
 

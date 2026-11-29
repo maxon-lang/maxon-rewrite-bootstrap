@@ -24,9 +24,7 @@ end 'testAppend'
 
 function testCopy(address Count, length Count) returns String
 	let room = __Raw.stringRoom(length)
-	if length != 0 'some'
-		copyBytes(address, target: room, count: length)
-	end 'some'
+	if length != 0 then copyBytes(address, target: room, count: length)
 	return stringOfRoom(room, length: length)
 end 'testCopy'
 
@@ -48,9 +46,7 @@ function testShell(blob Count, tokens Count) returns String
 	let handle = subprocessSpawn(blob, argc: tokens, cwd: "", env: 0, envInherit: spawnEnvironmentParent, stdinKind: spawnStdinNone, stdinData: "", stdoutKind: spawnOutputCollect, stdoutData: "", stdoutLimit: 0, stderrKind: spawnOutputInherit, stderrData: "", stderrLimit: 0, flags: 0, stdinLength: 0)
 	free(collectionData(blob))
 	free(blob)
-	if handle == testNoHandle 'failed'
-		panic("the shell did not start")
-	end 'failed'
+	if handle == testNoHandle then panic("the shell did not start")
 	let result = subprocessWaitCollect(handle, ms: 0)
 	let out = subprocessResultStdout(result)
 	let printed = testCopy(collectionData(out), length: collectionLength(out))
@@ -65,9 +61,7 @@ end 'testShell'
 function testChild() returns ExitCode
 	let scheduler = schedulerOf(__Raw.threadContext())
 	let limit = alloc(fileLimitBytes)
-	if failed(readFileLimit(limit)) 'unread'
-		panic("the open-file limit cannot be read")
-	end 'unread'
+	if failed(readFileLimit(limit)) then panic("the open-file limit cannot be read")
 	let soft = __Raw.loadWord(limit, offset: 0)
 	free(limit)
 	testWrite("the program's soft limit is raised above the 256 it started with: {soft > testStartingLimit}\n")
@@ -91,14 +85,10 @@ function main() returns ExitCode
 	let own = osArgs()
 	let count = collectionLength(own)
 	testDropArgs(own)
-	if count > 1 'child'
-		return testChild()
-	end 'child'
+	if count > 1 then return testChild()
 	var unset = 0 as Count
 	let executable = osExecutablePath(__Raw.addressOf(unset))
-	if unset != 0 'unknown'
-		panic("the program's own path is unknown")
-	end 'unknown'
+	if unset != 0 then panic("the program's own path is unknown")
 	let blob = bytesNew()
 	testAppend(blob, text: "/bin/sh")
 	testAppend(blob, text: "-c")

@@ -1,9 +1,7 @@
 // The library's TestFailure is the error an assertion throws: a function outside a test declares it and throws its case,
 // and a caller catches it with a try, as a test body does for every failure without one.
 function assertTrue(ok bool) throws TestFailure
-	if not ok 'bad'
-		throw TestFailure.assertion
-	end 'bad'
+	if not ok then throw TestFailure.assertion
 end 'assertTrue'
 
 function main() returns ExitCode

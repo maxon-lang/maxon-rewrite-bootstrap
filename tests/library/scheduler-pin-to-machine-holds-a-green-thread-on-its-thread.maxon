@@ -62,9 +62,7 @@ function main() returns ExitCode
 	print("unpinned\n")
 	print("depth {Scheduler.pinDepth()}\n")
 	let worker = async pinnedWorker()
-	if await worker 'held'
-		print("a coroutine pinned and finished\n")
-	end 'held'
+	if await worker then print("a coroutine pinned and finished\n")
 	report(tally)
 	return 0
 end 'main'

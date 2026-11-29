@@ -80,20 +80,14 @@ function main() returns ExitCode
 	var same = true
 	for n in 1 upto 16 'short'
 		var rest = 0 as Count
-		if n > wordBytes 'rest'
-			rest = __Raw.loadWord(bytes, offset: wordBytes) and testMask(n - wordBytes)
-		end 'rest'
+		if n > wordBytes then rest = __Raw.loadWord(bytes, offset: wordBytes) and testMask(n - wordBytes)
 		var first = __Raw.loadWord(bytes, offset: 0)
-		if n < wordBytes 'part'
-			first = first and testMask(n)
-		end 'part'
+		if n < wordBytes then first = first and testMask(n)
 		if aesHashShort(first, rest: rest, count: n, seed: testSeed) != aesHashSpan(bytes, count: n, seed: testSeed) 'differs'
 			same = false
 		end 'differs'
 	end 'short'
-	if same 'same'
-		print("short strings fold as their spans\n")
-	end 'same'
+	if same then print("short strings fold as their spans\n")
 	free(bytes)
 	return 0
 end 'main'

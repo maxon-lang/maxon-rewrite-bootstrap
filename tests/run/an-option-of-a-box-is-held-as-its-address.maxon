@@ -44,9 +44,7 @@ function show(m Maybe with Point) returns String
 end 'show'
 
 function find(at Small) returns Maybe with Point
-	if at > 5 'far'
-		return Maybe.none
-	end 'far'
+	if at > 5 then return Maybe.none
 	return Maybe.some(Point.make(at, name: "p{at}"))
 end 'find'
 

@@ -25,9 +25,7 @@ type Digits implements Source
 	end 'over'
 
 	function next(mutates self) returns Amount throws ParseError
-		if self.at >= self.text.byteLength() 'done'
-			throw ParseError.empty
-		end 'done'
+		if self.at >= self.text.byteLength() then throw ParseError.empty
 		let d = try strict(self.text.sliceBytes(self.at, endPos: self.at + 1)) otherwise throw ParseError.invalidSyntax
 		self.at = self.at + 1
 		return d
@@ -35,9 +33,7 @@ type Digits implements Source
 end 'Digits'
 
 function parseDigit(s String) returns Amount throws ParseError
-	if s.byteLength() == 0 'empty'
-		throw ParseError.empty
-	end 'empty'
+	if s.byteLength() == 0 then throw ParseError.empty
 	return match s 'digit'
 		"0" gives 0
 		"1" gives 1
@@ -49,9 +45,7 @@ end 'parseDigit'
 
 function strict(s String) returns Amount throws ParseError
 	let d = try parseDigit(s)
-	if d < 0 'bad'
-		throw ParseError.invalidSyntax
-	end 'bad'
+	if d < 0 then throw ParseError.invalidSyntax
 	return d
 end 'strict'
 
@@ -112,9 +106,7 @@ end 'report'
 function ratio(s String, n Amount) returns Amount
 	try 'both'
 		let d = strict(s)
-		if d == 3 'three'
-			throw ParseError.invalidSyntax
-		end 'three'
+		if d == 3 then throw ParseError.invalidSyntax
 		return d / n
 	end 'both' otherwise 'failed'
 		return -1

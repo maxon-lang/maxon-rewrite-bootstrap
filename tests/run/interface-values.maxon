@@ -87,9 +87,7 @@ end 'describe'
 
 // A result of an interface type is a value of either type, boxed where it is returned.
 function make(big bool) returns Shape
-	if big 'big'
-		return Square.create(10)
-	end 'big'
+	if big then return Square.create(10)
 	return Strip.create(3)
 end 'make'
 

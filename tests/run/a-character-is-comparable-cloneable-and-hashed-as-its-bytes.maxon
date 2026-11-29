@@ -3,9 +3,7 @@
 typealias Letters = Set with Character
 
 function larger(a T, b T) uses T returns T where T implements Comparable and Copyable
-	if a.compare(b) == Ordering.greaterThan 'first'
-		return a.clone()
-	end 'first'
+	if a.compare(b) == Ordering.greaterThan then return a.clone()
 	return b.clone()
 end 'larger'
 

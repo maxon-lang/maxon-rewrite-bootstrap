@@ -20,12 +20,8 @@ type Graph
 	end 'make'
 
 	function get(mutates self, key Integer) returns borrowed Node throws ArrayError
-		if key == 0 'a'
-			return a
-		end 'a'
-		if key == 1 'b'
-			return b
-		end 'b'
+		if key == 0 then return a
+		if key == 1 then return b
 		throw ArrayError.emptySlot
 	end 'get'
 end 'Graph'

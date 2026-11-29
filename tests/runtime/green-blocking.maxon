@@ -39,9 +39,7 @@ function testSleeper(g Count) returns Count
 	__Raw.storeWord(shared, offset: testInCallOffset, value: 1)
 	testBlock()
 	exitBlocking()
-	if __Raw.loadWord(shared, offset: testRanOffset) != 1 'kept'
-		panic("the blocking call kept its processor")
-	end 'kept'
+	if __Raw.loadWord(shared, offset: testRanOffset) != 1 then panic("the blocking call kept its processor")
 	return 0
 end 'testSleeper'
 

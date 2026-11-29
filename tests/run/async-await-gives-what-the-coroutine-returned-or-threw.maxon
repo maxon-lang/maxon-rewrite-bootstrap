@@ -17,9 +17,7 @@ end 'FetchError'
 
 function lookup(key String) returns String throws FetchError
 	sleep(5)
-	if key == "missing" 'absent'
-		throw FetchError.notFound
-	end 'absent'
+	if key == "missing" then throw FetchError.notFound
 	return "value-of-{key}"
 end 'lookup'
 

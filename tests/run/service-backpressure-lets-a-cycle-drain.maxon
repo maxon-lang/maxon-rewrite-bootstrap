@@ -20,9 +20,7 @@ service Peer
 
 	export function ping(mutates self, left Amount, me Peer.handle, other Peer.handle)
 		self.handled = try self.handled + 1 otherwise 0
-		if left > 0 'on'
-			try other.ping(left - 1, me: other.clone(), other: me.clone()) otherwise ignore
-		end 'on'
+		if left > 0 then try other.ping(left - 1, me: other.clone(), other: me.clone()) otherwise ignore
 	end 'ping'
 
 	export function count() returns Amount

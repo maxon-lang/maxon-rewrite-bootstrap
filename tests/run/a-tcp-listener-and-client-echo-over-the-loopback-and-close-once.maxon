@@ -39,9 +39,7 @@ function serve(mutates listener TcpListener) returns String
 	_ = try connection.send(heard) otherwise 0
 	let last = try connection.readSome(PieceBytes) otherwise ByteArray.create(1)
 	try connection.close() otherwise return "close-failed"
-	if last.isEmpty() 'ended'
-		return "{heard}\nthe server read the end"
-	end 'ended'
+	if last.isEmpty() then return "{heard}\nthe server read the end"
 	return "{heard}\nthe server read more"
 end 'serve'
 

@@ -67,13 +67,9 @@ function readAll(mutates client TcpClient) returns ByteArray
 	var all = ByteArray.create(0)
 	var reads = 0 as Count
 	while true 'reading'
-		if reads < 2 'slow'
-			sleep(200)
-		end 'slow'
+		if reads < 2 then sleep(200)
 		let chunk = try client.readSome(65536) otherwise return all
-		if chunk.isEmpty() 'closed'
-			return all
-		end 'closed'
+		if chunk.isEmpty() then return all
 		all.append(chunk)
 		reads = try reads + 1 otherwise reads
 	end 'reading'
@@ -85,9 +81,7 @@ end 'readAll'
 function segmentIs(got ByteArray, from Count, length Count) returns bool
 	for i in 0 upto length 'each'
 		let at = try from + i otherwise return false
-		if (try got.get(at as ElementIndex) otherwise return false) != letterAt(i) 'differs'
-			return false
-		end 'differs'
+		if (try got.get(at as ElementIndex) otherwise return false) != letterAt(i) then return false
 	end 'each'
 	return true
 end 'segmentIs'

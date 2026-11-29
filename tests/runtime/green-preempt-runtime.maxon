@@ -129,9 +129,7 @@ function testSpinner(g Count) returns Count
 			_ = osClockNanos()
 		end 'clock'
 		spins = __Raw.wrappingAdd(spins, right: 1)
-		if spins != testSpinsPerCheck 'more'
-			continue 'spin'
-		end 'more'
+		if spins != testSpinsPerCheck then continue 'spin'
 		spins = 0
 		let base = __Raw.loadWord(shared, offset: testRunsOffset)
 		if base != testNotCounting and __Raw.wrappingSub(testRuns(scheduler), right: base) > testRunsMost(scheduler) 'starved'
@@ -152,9 +150,7 @@ function testTicker(g Count) returns Count
 	__Raw.storeWord(shared, offset: testRunsOffset, value: testRuns(scheduler))
 	for i in 0 upto testTicks 'ticks'
 		greenSleep(testTickNanos)
-		if __Raw.loadWord(shared, offset: testFlagOffset) != 0 'ended'
-			break 'ticks'
-		end 'ended'
+		if __Raw.loadWord(shared, offset: testFlagOffset) != 0 then break 'ticks'
 		__Raw.storeWord(shared, offset: testTicksOffset, value: __Raw.wrappingAdd(__Raw.loadWord(shared, offset: testTicksOffset), right: 1))
 	end 'ticks'
 	__Raw.storeWord(shared, offset: testFlagOffset, value: 1)

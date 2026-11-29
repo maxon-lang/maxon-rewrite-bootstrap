@@ -79,9 +79,7 @@ end 'removed'
 
 function main() returns ExitCode
 	let args = CommandLine.args()
-	if args.count() > 1 'child'
-		return child()
-	end 'child'
+	if args.count() > 1 then return child()
 	let own = try Process.executablePath() otherwise return 1
 	let executable = MxExecutable.path(own)
 	try 'prepare'

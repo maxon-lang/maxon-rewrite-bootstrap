@@ -5,9 +5,7 @@ enum ParentComponentRule implements Error
 end 'ParentComponentRule'
 
 function check(n ExitCode) returns ExitCode throws ParentComponentRule
-	if n > 3 'big'
-		throw ParentComponentRule.refused
-	end 'big'
+	if n > 3 then throw ParentComponentRule.refused
 	return n
 end 'check'
 

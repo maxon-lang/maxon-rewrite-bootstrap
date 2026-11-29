@@ -13,9 +13,7 @@ function main() returns ExitCode
 			line(text) then print("{n}: [{text}]\n")
 			ended then reading = false
 		end 'read'
-		if reading 'counted'
-			n = try n + 1 otherwise n
-		end 'counted'
+		if reading then n = try n + 1 otherwise n
 	end 'lines'
 	print("{n} lines\n")
 	return 0

@@ -5,9 +5,7 @@ typealias Bytes = __ManagedMemory with Byte
 function continued(path Bytes) throws __ManagedFileError
 	for i in 0 upto 3 'each'
 		let file = try __ManagedFile.openRead(path)
-		if i == 1 'next'
-			continue 'each'
-		end 'next'
+		if i == 1 then continue 'each'
 		try file.close()
 	end 'each'
 end 'continued'

@@ -75,15 +75,11 @@ function main() returns ExitCode
 	let args = CommandLine.args()
 	if args.count() > 1 'child'
 		let mode = args.get(1)
-		if mode == "sleeper" 'sleeper'
-			sleep(sleeperLifeMs)
-		end 'sleeper'
+		if mode == "sleeper" then sleep(sleeperLifeMs)
 		return 0
 	end 'child'
 	let h = spawnSelf("sleeper")
-	if h == -1 'unstarted'
-		return 3
-	end 'unstarted'
+	if h == -1 then return 3
 	let reader = async parkedRead(h)
 	let waiter = async parkedWait(h)
 	let text = payload()
@@ -104,9 +100,7 @@ function main() returns ExitCode
 	var started = 0 as Count
 	for _ in 0 upto 100 'many'
 		let each = spawnSelf("quiet")
-		if each != -1 and __Builtins.subprocessGetPid(each) > 0 'counted'
-			started = try started + 1 otherwise 0
-		end 'counted'
+		if each != -1 and __Builtins.subprocessGetPid(each) > 0 then started = try started + 1 otherwise 0
 		__Builtins.subprocessReleaseHandle(each)
 	end 'many'
 	print("a hundred streaming children each started, read and released: {started}\n")

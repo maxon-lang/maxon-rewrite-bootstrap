@@ -27,18 +27,14 @@ end 'filled'
 
 function firstLong(mutates names Names) returns String
 	for name in names.drain() 'each'
-		if name.byteLength() > 5 'long'
-			return name
-		end 'long'
+		if name.byteLength() > 5 then return name
 	end 'each'
 	return ""
 end 'firstLong'
 
 function failing(mutates names Names) throws ArrayError
 	for name in names.drain() 'each'
-		if name == "name 1" 'stop'
-			throw ArrayError.emptySlot
-		end 'stop'
+		if name == "name 1" then throw ArrayError.emptySlot
 	end 'each'
 end 'failing'
 
@@ -53,12 +49,8 @@ function main() returns ExitCode
 	print("{names.count()} {names.get(0)}\n")
 	names = filled(5)
 	for name in names.drain() 'each'
-		if name == "name 1" 'skip'
-			continue 'each'
-		end 'skip'
-		if name == "name 3" 'stop'
-			break 'each'
-		end 'stop'
+		if name == "name 1" then continue 'each'
+		if name == "name 3" then break 'each'
 		print("{name}\n")
 	end 'each'
 	print("{names.count()}\n")

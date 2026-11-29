@@ -29,16 +29,12 @@ type Walker implements BiCursor with Pos
 	end 'current'
 
 	function advance(mutates self) throws IterationError
-		if pos >= 10 'end'
-			throw IterationError.exhausted
-		end 'end'
+		if pos >= 10 then throw IterationError.exhausted
 		pos = pos + 1
 	end 'advance'
 
 	function retreat(mutates self) throws IterationError
-		if pos == 0 'start'
-			throw IterationError.atStart
-		end 'start'
+		if pos == 0 then throw IterationError.atStart
 		pos = pos - 1
 	end 'retreat'
 end 'Walker'
@@ -77,9 +73,7 @@ type Labels implements Pair with (Pos, String)
 	end 'current'
 
 	function advance(mutates self) throws IterationError
-		if (at as Count) + 1 >= names.count() 'end'
-			throw IterationError.exhausted
-		end 'end'
+		if (at as Count) + 1 >= names.count() then throw IterationError.exhausted
 		at = try at + 1 otherwise 0
 	end 'advance'
 

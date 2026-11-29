@@ -13,9 +13,7 @@ extension String implements Joiner
 	end 'join'
 
 	function weigh(x Real, y Real, word Count) returns Count
-		if x < y 'less'
-			return try self.byteLength() + word otherwise 0
-		end 'less'
+		if x < y then return try self.byteLength() + word otherwise 0
 		return word
 	end 'weigh'
 end 'String'

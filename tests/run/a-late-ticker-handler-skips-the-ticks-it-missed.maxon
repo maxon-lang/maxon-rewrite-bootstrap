@@ -41,13 +41,9 @@ service Pacer implements Ends
 		var t = try self.tickers.pop() otherwise panic("a tick with no ticker")
 		if self.ticks == 1 'late'
 			let until = period + lateBy
-			if at < until 'sleep'
-				sleep((until - at) as Milliseconds)
-			end 'sleep'
+			if at < until then sleep((until - at) as Milliseconds)
 		end 'late'
-		if self.ticks == 2 'second'
-			self.second = at
-		end 'second'
+		if self.ticks == 2 then self.second = at
 		if self.ticks == 3 'third'
 			self.third = at
 			t.cancel()
@@ -70,12 +66,8 @@ service Pacer implements Ends
 	// at is when the second or third tick came (which 2 or 3), or when the first or second tick's next(m) was called (which
 	// 1 or 4).
 	export function at(which Amount) returns DurationMs
-		if which == 1 'first'
-			return self.firstCall
-		end 'first'
-		if which == 2 'second'
-			return self.second
-		end 'second'
+		if which == 1 then return self.firstCall
+		if which == 2 then return self.second
 		return self.third if which == 3 else self.secondCall
 	end 'at'
 
@@ -107,9 +99,7 @@ function main() returns ExitCode
 	_ = await begun
 	while true 'wait'
 		let pending = try p.isDone() otherwise panic("a send to a service that runs")
-		if await pending 'done'
-			break
-		end 'done'
+		if await pending then break
 		sleep(5)
 	end 'wait'
 	let firstCall = atOf(p, which: 1)

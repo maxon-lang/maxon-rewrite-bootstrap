@@ -69,9 +69,7 @@ function testSeal(output Count, keyBlock Count, nonce Count, additional Count, t
 	var at = __Raw.wrappingSub(top, right: depth)
 	let limit = __Raw.wrappingSub(top, right: testSlackBytes)
 	while at < limit 'scan'
-		if __Raw.loadWord(at, offset: 0) != 0 'nonzero'
-			nonzero = __Raw.wrappingAdd(nonzero, right: 1)
-		end 'nonzero'
+		if __Raw.loadWord(at, offset: 0) != 0 then nonzero = __Raw.wrappingAdd(nonzero, right: 1)
 		at = __Raw.wrappingAdd(at, right: wordBytes)
 	end 'scan'
 	return nonzero
@@ -99,9 +97,7 @@ function testBox(bytes Count, seed Count) returns Count
 	__Raw.storeWord(box, offset: arrayDataOffset, value: data)
 	for i in 0 upto bytes 'bytes'
 		var value = 0 as Count
-		if seed != 0 'counting'
-			value = __Raw.wrappingAdd(seed, right: i) and 0xFF
-		end 'counting'
+		if seed != 0 then value = __Raw.wrappingAdd(seed, right: i) and 0xFF
 		__Raw.storeByte(data, offset: i, value: value as Byte)
 	end 'bytes'
 	return box

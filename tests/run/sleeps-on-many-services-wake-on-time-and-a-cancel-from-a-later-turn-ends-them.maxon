@@ -24,9 +24,7 @@ function short(ms Amount) returns Amount
 	let start = Clock.nowMs()
 	sleep(ms as Milliseconds)
 	let now = Clock.nowMs()
-	if now < (try start + (ms as InstantMs) otherwise start) 'early'
-		return 0
-	end 'early'
+	if now < (try start + (ms as InstantMs) otherwise start) then return 0
 	return 1
 end 'short'
 
@@ -75,9 +73,7 @@ service Spinner
 		let until = try Clock.nowMs() + (ms as InstantMs) otherwise 0
 		while Clock.nowMs() < until 'busy'
 			self.spins = (self.spins + 1) mod 1000
-			if self.spins == 0 'yield'
-				Scheduler.yield()
-			end 'yield'
+			if self.spins == 0 then Scheduler.yield()
 		end 'busy'
 		return self.spins
 	end 'spin'

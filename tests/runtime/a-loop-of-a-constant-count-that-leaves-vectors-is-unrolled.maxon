@@ -14,9 +14,7 @@ function main() returns ExitCode
 	for _ in 0 upto 2 'adds'
 		acc = __Raw.vectorAddLanes32(acc, right: step)
 		other = __Raw.vectorAddLanes32(other, right: acc)
-		if counting 'counting'
-			counted = __Raw.vectorAddLanes32(counted, right: count)
-		end 'counting'
+		if counting then counted = __Raw.vectorAddLanes32(counted, right: count)
 	end 'adds'
 	let sums = __Raw.vectorWord(acc, lane: 0) == 0x0000000400000002 and __Raw.vectorWord(acc, lane: 1) == 0x0000000800000006 and __Raw.vectorWord(other, lane: 0) == 0x0000000600000003 and __Raw.vectorWord(other, lane: 1) == 0x0000000C00000009
 	let counts = __Raw.vectorWord(counted, lane: 0) == 0x0000002000000020 and __Raw.vectorWord(counted, lane: 1) == 0x0000002000000020

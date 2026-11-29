@@ -160,9 +160,7 @@ function staleAfterPop() returns Count
 	let n = xs.count()
 	let i = two()
 	try xs.pop() otherwise panic("empty")
-	if i < n 'guarded'
-		return try xs.get(i) otherwise 100
-	end 'guarded'
+	if i < n then return try xs.get(i) otherwise 100
 	return 0
 end 'staleAfterPop'
 
@@ -171,9 +169,7 @@ function staleAfterClear() returns Count
 	let n = xs.count()
 	let i = two()
 	xs.clear()
-	if i < n 'guarded'
-		return try xs.get(i) otherwise 100
-	end 'guarded'
+	if i < n then return try xs.get(i) otherwise 100
 	return 0
 end 'staleAfterClear'
 
@@ -182,9 +178,7 @@ function staleAfterAssign() returns Count
 	let n = xs.count()
 	let i = two()
 	xs = Counts.filled(1, value: 3)
-	if i < n 'guarded'
-		return try xs.get(i) otherwise 100
-	end 'guarded'
+	if i < n then return try xs.get(i) otherwise 100
 	return 0
 end 'staleAfterAssign'
 
@@ -193,9 +187,7 @@ function staleAfterCall() returns Count
 	let n = xs.count()
 	let i = two()
 	shrink(xs)
-	if i < n 'guarded'
-		return try xs.get(i) otherwise 100
-	end 'guarded'
+	if i < n then return try xs.get(i) otherwise 100
 	return 0
 end 'staleAfterCall'
 
@@ -204,9 +196,7 @@ function staleAfterClosure() returns Count
 	let n = xs.count()
 	let i = two()
 	_ = apply(function() gives cutOnce(xs))
-	if i < n 'guarded'
-		return try xs.get(i) otherwise 100
-	end 'guarded'
+	if i < n then return try xs.get(i) otherwise 100
 	return 0
 end 'staleAfterClosure'
 
@@ -216,9 +206,7 @@ function staleBound() returns Count
 	var n = xs.count()
 	let i = two()
 	n = 9
-	if i < n 'guarded'
-		return try xs.get(i + 1) otherwise 100
-	end 'guarded'
+	if i < n then return try xs.get(i + 1) otherwise 100
 	return 0
 end 'staleBound'
 
@@ -226,9 +214,7 @@ end 'staleBound'
 function nextOfGuarded() returns Count
 	let xs = threes()
 	let i = two()
-	if i < xs.count() 'guarded'
-		return try xs.get(i + 1) otherwise 100
-	end 'guarded'
+	if i < xs.count() then return try xs.get(i + 1) otherwise 100
 	return 0
 end 'nextOfGuarded'
 
@@ -259,9 +245,7 @@ function poppedInCondition() returns Count
 	var xs = threes()
 	let i = two()
 	if xs.count() == 3 'known'
-		if i < xs.count() and xs.pop() >= 0 'guarded'
-			return try xs.get(i) otherwise 100
-		end 'guarded'
+		if i < xs.count() and xs.pop() >= 0 then return try xs.get(i) otherwise 100
 	end 'known'
 	return 0
 end 'poppedInCondition'
@@ -425,9 +409,7 @@ function thrownOut() returns Count
 		try 'loop'
 			for k in 0 upto 3 'each'
 				try xs.pop() otherwise panic("empty")
-				if k == 0 'first'
-					throw ArrayError.indexOutOfBounds
-				end 'first'
+				if k == 0 then throw ArrayError.indexOutOfBounds
 			end 'each'
 		end 'loop' otherwise 'caught'
 			missed = try xs.get(i) otherwise 100

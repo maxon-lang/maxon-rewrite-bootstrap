@@ -21,9 +21,7 @@ end 'floatsFirst'
 
 // kept is x, by depth calls of itself, which no function that calls it is inlined past.
 function kept(x T, depth Integer) uses T returns T where T implements Copyable
-	if depth == 0 'done'
-		return x.clone()
-	end 'done'
+	if depth == 0 then return x.clone()
 	return kept(x, depth: try depth - 1 otherwise 0)
 end 'kept'
 
@@ -77,9 +75,7 @@ function step(s Source with Real, by Real) returns Real
 end 'step'
 
 function pick(first bool, a T, b T) uses T returns T where T implements Copyable
-	if first 'first'
-		return kept(a, depth: 1)
-	end 'first'
+	if first then return kept(a, depth: 1)
 	return kept(b, depth: 1)
 end 'pick'
 
@@ -102,17 +98,13 @@ enum Fault
 end 'Fault'
 
 function root(x Real) returns Real throws Fault
-	if x < 0.0 'negative'
-		throw Fault.negative
-	end 'negative'
+	if x < 0.0 then throw Fault.negative
 	return sqrt(kept(x, depth: 1))
 end 'root'
 
 // fall keeps a and b live across the call it makes of itself.
 function fall(n Integer, a Real, b Real) returns Real
-	if n == 0 'done'
-		return a + b
-	end 'done'
+	if n == 0 then return a + b
 	let next = fall(try n - 1 otherwise 0, a: b * 0.5, b: a + 1.0)
 	return next * 0.5 + a - b
 end 'fall'

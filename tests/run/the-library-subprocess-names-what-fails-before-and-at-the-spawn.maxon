@@ -85,9 +85,7 @@ end 'child'
 
 function main() returns ExitCode
 	let args = CommandLine.args()
-	if args.count() > 1 'child'
-		return child(try args.get(2) otherwise "")
-	end 'child'
+	if args.count() > 1 then return child(try args.get(2) otherwise "")
 	let own = try Process.executablePath() otherwise return 1
 	let executable = MxExecutable.path(own.clone())
 	print("a name on no PATH: {whatFailed(Configuration.create(MxExecutable.name(missingName)))}\n")

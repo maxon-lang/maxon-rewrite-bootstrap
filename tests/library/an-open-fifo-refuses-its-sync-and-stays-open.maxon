@@ -73,12 +73,8 @@ end 'syncFifo'
 
 function main() returns ExitCode
 	let fifo = "/tmp/minimaxon_fifo_sync_{Process.id()}"
-	if not shell("mkfifo '{fifo}'") 'unmade'
-		return 1
-	end 'unmade'
-	if not detached("cat '{fifo}' > /dev/null") 'reader'
-		return 2
-	end 'reader'
+	if not shell("mkfifo '{fifo}'") then return 1
+	if not detached("cat '{fifo}' > /dev/null") then return 2
 	let text = try syncFifo(fifo) otherwise (e) 'unsynced'
 		print("fifo: {failureName(e)}\n")
 		return 3

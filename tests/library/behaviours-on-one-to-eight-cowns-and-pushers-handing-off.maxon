@@ -61,9 +61,7 @@ end 'Sum'
 function enter(mutates c Cell, k Count)
 	c.entries = try c.entries + 1 otherwise 0
 	c.sum = try c.sum + k otherwise 0
-	if k <= c.last 'misordered'
-		c.misordered = try c.misordered + 1 otherwise 0
-	end 'misordered'
+	if k <= c.last then c.misordered = try c.misordered + 1 otherwise 0
 	c.last = k
 end 'enter'
 
@@ -151,9 +149,7 @@ function send(counter cown with Cell, pusher Count, round Count)
 	when counter as c 'message'
 		c.entries = try c.entries + 1 otherwise 0
 		c.sum = try c.sum + round otherwise 0
-		if c.next[pusher] != round 'misordered'
-			c.misordered = try c.misordered + 1 otherwise 0
-		end 'misordered'
+		if c.next[pusher] != round then c.misordered = try c.misordered + 1 otherwise 0
 		c.next[pusher] = try round + 1 otherwise 0
 	end 'message'
 end 'send'

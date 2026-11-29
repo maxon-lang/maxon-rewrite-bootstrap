@@ -54,9 +54,7 @@ end 'maybes'
 function drainUntil(mutates xs Names, stop String) returns String
 	var out = ""
 	for x in xs.drain() 'each'
-		if x == stop 'stop'
-			break 'each'
-		end 'stop'
+		if x == stop then break 'each'
 		out = "{out}{x}"
 	end 'each'
 	return out

@@ -50,9 +50,7 @@ end 'testKeepAlive'
 // testKeepAliveOf is what getsockopt reads of a socket's keepalive: off, or on with its idle time, its interval and its count.
 function testKeepAliveOf(socket Count) returns String
 	let fd = __Raw.loadWord(socket, offset: socketFdOffset)
-	if testOption(fd, level: solSocket, option: soKeepalive) == 0 'off'
-		return "keepalive off"
-	end 'off'
+	if testOption(fd, level: solSocket, option: soKeepalive) == 0 then return "keepalive off"
 	let idle = testOption(fd, level: ipprotoTcp, option: tcpKeepIdle)
 	let interval = testOption(fd, level: ipprotoTcp, option: tcpKeepInterval)
 	let probes = testOption(fd, level: ipprotoTcp, option: tcpKeepCount)
@@ -70,9 +68,7 @@ function testOption(fd Count, level Count, option Count) returns Count
 end 'testOption'
 
 function testCheck(error Count, what String)
-	if error != 0 'failed'
-		panic("{what} failed")
-	end 'failed'
+	if error != 0 then panic("{what} failed")
 end 'testCheck'
 
 function testWrite(text String)

@@ -34,9 +34,7 @@ function testSignaller(g Count) returns Count
 end 'testSignaller'
 
 function testReady(status Count)
-	if status != eventReady 'other'
-		panic("a wait on a signalled entry ended otherwise")
-	end 'other'
+	if status != eventReady then panic("a wait on a signalled entry ended otherwise")
 end 'testReady'
 
 function testWrite(text String)

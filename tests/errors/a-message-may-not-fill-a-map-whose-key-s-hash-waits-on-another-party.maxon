@@ -7,9 +7,7 @@ end 'Refusal'
 
 service Picky
 	static function create(ok bool) returns Self throws Refusal
-		if not ok 'refused'
-			throw Refusal.refused
-		end 'refused'
+		if not ok then throw Refusal.refused
 		return Self{}
 	end 'create'
 end 'Picky'

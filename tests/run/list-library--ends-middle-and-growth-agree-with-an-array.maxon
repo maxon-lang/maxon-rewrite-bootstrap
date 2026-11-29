@@ -11,14 +11,10 @@ function next(seed Count) returns Count
 end 'next'
 
 function agree(l Counts, model CountArray) returns bool
-	if l.count() != model.count() 'count'
-		return false
-	end 'count'
+	if l.count() != model.count() then return false
 	var i = 0 as Count
 	for n in l 'walk'
-		if n != (try model.get(i) otherwise 0) or (try l.get(i) otherwise 0) != n 'differs'
-			return false
-		end 'differs'
+		if n != (try model.get(i) otherwise 0) or (try l.get(i) otherwise 0) != n then return false
 		i = try i + 1 otherwise panic("a count past a word")
 	end 'walk'
 	return i == model.count()

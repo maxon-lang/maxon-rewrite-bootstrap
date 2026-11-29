@@ -44,9 +44,7 @@ function readToEnd(mutates client TcpClient) returns String
 	var all = ByteArray.create(0)
 	while true 'reading'
 		let chunk = try client.readSome(4096) otherwise return "{shown(String.from(all))} [the read failed]"
-		if chunk.isEmpty() 'closed'
-			break 'reading'
-		end 'closed'
+		if chunk.isEmpty() then break 'reading'
 		all.append(chunk)
 	end 'reading'
 	return shown(String.from(all))
@@ -115,9 +113,7 @@ type Site implements HttpHandler
 			let body = String.from(exchange.requestBody)
 			return exchange.respondWith(StatusCode.ok, body: body, contentType: HttpFieldValue.octetStream)
 		end 'echo'
-		if target == "/drop" 'drop'
-			return exchange.abandon()
-		end 'drop'
+		if target == "/drop" then return exchange.abandon()
 		return exchange.fail(StatusCode.notFound)
 	end 'handle'
 end 'Site'

@@ -124,9 +124,7 @@ function testTable()
 end 'testTable'
 
 function testYesNo(yes bool) returns String
-	if yes 'yes'
-		return "yes"
-	end 'yes'
+	if yes then return "yes"
 	return "no"
 end 'testYesNo'
 
@@ -137,9 +135,7 @@ function testPreemptible(table Count, address Count) returns bool
 	let ranges = __Raw.loadWord(table, offset: 0)
 	for i in 0 upto ranges 'ranges'
 		let slot = __Raw.wrappingAdd(table, right: try (i + i + 1) * wordBytes otherwise panic("the table is past memory"))
-		if below <= __Raw.loadWord(slot, offset: 0) and below > __Raw.loadWord(slot, offset: wordBytes) 'inside'
-			return true
-		end 'inside'
+		if below <= __Raw.loadWord(slot, offset: 0) and below > __Raw.loadWord(slot, offset: wordBytes) then return true
 	end 'ranges'
 	return false
 end 'testPreemptible'
@@ -160,9 +156,7 @@ function testStopping()
 	startThread(spinner)
 	testAwait(stop, offset: testSpinningOffset)
 	let target = __Raw.loadWord(stop, offset: testTargetOffset)
-	if target == 0 'unseen'
-		panic("the spinning thread's handle or id is not seen after it says it spins")
-	end 'unseen'
+	if target == 0 then panic("the spinning thread's handle or id is not seen after it says it spins")
 	#if os(Windows)
 		if dword(__Raw.callImport1("SuspendThread", arg1: target)) == testSuspendFailed 'suspend'
 			panic("cannot suspend the spinning thread")

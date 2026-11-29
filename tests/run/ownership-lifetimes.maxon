@@ -58,17 +58,13 @@ function early(n Count) returns String
 			let c = "c{i}"
 			return "{a}{b}{c}"
 		end 'hit'
-		if i == 1 'skip'
-			continue
-		end 'skip'
+		if i == 1 then continue
 	end 'l'
 	return a
 end 'early'
 
 function choose(consumes first String, consumes second String, pickFirst bool) returns String
-	if pickFirst 'f'
-		return first
-	end 'f'
+	if pickFirst then return first
 	return second
 end 'choose'
 

@@ -75,9 +75,7 @@ end 'keep'
 function largest(ps Pairs) returns Pair
 	var best = Pair.make(0, b: 0)
 	for p in ps 'each'
-		if p.sum() > best.sum() 'more'
-			best = p.clone()
-		end 'more'
+		if p.sum() > best.sum() then best = p.clone()
 	end 'each'
 	return best
 end 'largest'

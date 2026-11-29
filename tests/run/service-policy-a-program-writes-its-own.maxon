@@ -7,9 +7,7 @@ export typealias Amount = int(0 to 1000000)
 
 type TwoTurns implements OverloadPolicy with Worker.Message
 	static function admit(arrival Arrival, message Worker.Message) returns Admission
-		if arrival.count < (try 2 * arrival.turnSize otherwise arrival.count) 'room'
-			return Admission.queue
-		end 'room'
+		if arrival.count < (try 2 * arrival.turnSize otherwise arrival.count) then return Admission.queue
 		return Admission.refuse
 	end 'admit'
 end 'TwoTurns'
@@ -23,9 +21,7 @@ service Worker
 	end 'create'
 
 	@policy(TwoTurns) export function work(mutates self, n Amount) returns Amount
-		if underLoad() 'load'
-			self.cheap = try self.cheap + 1 otherwise 0
-		end 'load'
+		if underLoad() then self.cheap = try self.cheap + 1 otherwise 0
 		self.done = try self.done + 1 otherwise 0
 		return n
 	end 'work'

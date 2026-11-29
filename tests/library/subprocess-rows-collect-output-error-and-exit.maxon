@@ -104,16 +104,12 @@ function child(mode String) returns ExitCode
 			if got.length() == 0 'end'
 				reading = false
 			end 'end' else 'more'
-				if total == 0 and got.length() > 2 'second'
-					nul = (try got.byteAt(2) otherwise 1) == 0
-				end 'second'
+				if total == 0 and got.length() > 2 then nul = (try got.byteAt(2) otherwise 1) == 0
 				total = try total + got.length() otherwise total
 			end 'more'
 		end 'reads'
 		print("read={total}")
-		if nul 'holdsNul'
-			print(" nul=true")
-		end 'holdsNul'
+		if nul then print(" nul=true")
 		return 0
 	end 'echo'
 	if mode == "inherited" 'inherited'
@@ -154,9 +150,7 @@ function abnormal() returns bool
 	env.push(terminator)
 	let empty = ""
 	let handle = __Builtins.subprocessSpawn(argv.managed, 3, empty.cstr(), env.managed, parentEnvironment, stdinNone, empty.cstr(), outputCollect, empty.cstr(), unlimited, outputCollect, empty.cstr(), unlimited, noFlags, 0)
-	if handle == -1 'failed'
-		return false
-	end 'failed'
+	if handle == -1 then return false
 	let result = __Builtins.subprocessWaitCollect(handle, 0)
 	let kind = __Builtins.subprocessResultStatusKind(result)
 	let code = __Builtins.subprocessResultStatusCode(result)
@@ -171,9 +165,7 @@ end 'abnormal'
 
 function main() returns ExitCode
 	let args = CommandLine.args()
-	if args.count() > 1 'child'
-		return child(try args.get(2) otherwise "")
-	end 'child'
+	if args.count() > 1 then return child(try args.get(2) otherwise "")
 	let handle = spawnSelf("plain", stdinKind: stdinNone, input: "", stdoutKind: outputCollect, stdoutLimit: unlimited, stderrKind: outputCollect)
 	if handle == -1 'failed'
 		print("spawn failed: {String.init(__Builtins.subprocessLastErrorMessage())}\n")

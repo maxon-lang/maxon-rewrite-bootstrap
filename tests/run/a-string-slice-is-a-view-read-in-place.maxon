@@ -27,9 +27,7 @@ function main() returns ExitCode
 	let key = trimmed.sliceBytes(0, endPos: n)
 	let value = trimmed.sliceBytes(try n + 3 otherwise panic("past the line"), endPos: trimmed.byteLength())
 	print("[{trimmed}] [{key}] [{value}]\n")
-	if key == "key1" and value.startsWith("v") 'same'
-		print("same\n")
-	end 'same'
+	if key == "key1" and value.startsWith("v") then print("same\n")
 	let entry = Entry.make(key.clone())
 	let kept = value.sliceBytes(1, endPos: value.byteLength()).clone()
 	print("{entry.key} {kept} {kept.count()}\n")

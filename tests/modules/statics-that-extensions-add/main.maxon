@@ -6,9 +6,7 @@ function describe(s shapes.Shape) returns Count
 end 'describe'
 
 function main() returns ExitCode
-	if not more.ready() 'unready'
-		return 1
-	end 'unready'
+	if not more.ready() then return 1
 	print("{shapes.Meter.unit} {shapes.Meter.twoUnits} {shapes.Meter.ofUnits(3).n}\n")
 	print("{shapes.Color.count} {shapes.Color.best() == shapes.Color.green}\n")
 	print("{shapes.Shape.corners} {describe(shapes.Shape.unitSquare())}\n")

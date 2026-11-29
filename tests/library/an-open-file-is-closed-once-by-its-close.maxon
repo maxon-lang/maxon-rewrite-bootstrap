@@ -127,12 +127,8 @@ function verdict(before HeapCount, path String) returns String
 	try reopened.close() otherwise (e) 'unclosed'
 		return "the file does not close: {failureName(e)}"
 	end 'unclosed'
-	if after == before 'same'
-		return "closed once"
-	end 'same'
-	if after > before 'more'
-		return "{after - before} left live"
-	end 'more'
+	if after == before then return "closed once"
+	if after > before then return "{after - before} left live"
 	return "{before - after} freed twice"
 end 'verdict'
 
@@ -158,9 +154,7 @@ function main() returns ExitCode
 	report("record field", before: before, path: path)
 	before = HeapStats.allocationsLive()
 	let allClosed = try inArray(path) otherwise return 5
-	if not allClosed 'unclosed'
-		return 5
-	end 'unclosed'
+	if not allClosed then return 5
 	report("array element", before: before, path: path)
 	before = HeapStats.allocationsLive()
 	try inUnion(path) otherwise return 6

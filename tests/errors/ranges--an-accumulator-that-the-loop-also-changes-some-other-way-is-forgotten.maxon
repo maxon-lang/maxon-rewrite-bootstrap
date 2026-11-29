@@ -19,9 +19,7 @@ function f(n Digit) returns Count
 	var total = 0 as Count
 	for i in 0 upto n 'each'
 		total = total + 1
-		if i == 3 'half'
-			total = total / 2
-		end 'half'
+		if i == 3 then total = total / 2
 	end 'each'
 	return total
 end 'f'

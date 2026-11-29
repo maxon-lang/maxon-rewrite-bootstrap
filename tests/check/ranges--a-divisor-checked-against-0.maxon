@@ -15,9 +15,7 @@ function touch(mutates c Cell)
 end 'touch'
 
 function f(a Count, b Count) returns Count
-	if b != 0 'checked'
-		return a / b
-	end 'checked'
+	if b != 0 then return a / b
 	return 0
 end 'f'
 

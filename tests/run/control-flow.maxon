@@ -23,16 +23,10 @@ function main() returns ExitCode
 	var i = 0 as Score
 	while i < 10 'outer'
 		i = i + 1
-		if i == 2 'skip'
-			continue
-		end 'skip'
+		if i == 2 then continue
 		for j in 0 upto 10 'inner'
-			if j == 3 'stop'
-				break
-			end 'stop'
-			if i == 4 'done'
-				break 'outer'
-			end 'done'
+			if j == 3 then break
+			if i == 4 then break 'outer'
 			print("{i}.{j};")
 		end 'inner'
 	end 'outer'

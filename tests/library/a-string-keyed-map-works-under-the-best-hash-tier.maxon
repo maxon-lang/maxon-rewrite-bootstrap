@@ -31,14 +31,10 @@ function child() returns ExitCode
 	end 'fill'
 	var found = 0 as Count
 	for i in 0 upto keyCount 'find'
-		if (try map.get(keys[i]) otherwise keyCount) == i 'hit'
-			found = try found + 1 otherwise found
-		end 'hit'
+		if (try map.get(keys[i]) otherwise keyCount) == i then found = try found + 1 otherwise found
 	end 'find'
 	for i in 0 upto keyCount 'remove'
-		if i mod 2 == 0 'even'
-			_ = map.remove(keys[i])
-		end 'even'
+		if i mod 2 == 0 then _ = map.remove(keys[i])
 	end 'remove'
 	var left = 0 as Count
 	var strays = 0 as Count
@@ -56,9 +52,7 @@ function child() returns ExitCode
 end 'child'
 
 function main() returns ExitCode
-	if CommandLine.args().count() > 1 'child'
-		return child()
-	end 'child'
+	if CommandLine.args().count() > 1 then return child()
 	let own = try Process.executablePath() otherwise return 1
 	var vars = EnvMap.create()
 	try vars.insert("MAXON_HASH_TIER", value: "") otherwise ignore

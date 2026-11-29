@@ -35,15 +35,11 @@ end 'shrink'
 function main() returns ExitCode
 	var a = Names.create(0)
 	a.push("n{1}")
-	if a[0].clone() == wipe(a) 'copy'
-		print("same\n")
-	end 'copy'
+	if a[0].clone() == wipe(a) then print("same\n")
 	a.push("n{2}")
 	a.push("n{3}")
 	let w = wipe(a)
-	if a[0] != w 'later'
-		print("{a[0]} differs from {w}\n")
-	end 'later'
+	if a[0] != w then print("{a[0]} differs from {w}\n")
 	var p = Person.make("p{1}")
 	let name = p.name.clone()
 	print("{name}{take(p)}\n")

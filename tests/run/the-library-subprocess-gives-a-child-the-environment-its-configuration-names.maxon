@@ -38,9 +38,7 @@ end 'seen'
 
 // kindOf is what the child says of the witness: that it is unset, that it is the replacement, or that it is some value.
 function kindOf(value String) returns String
-	if value == unset or value == replaced 'known'
-		return value.clone()
-	end 'known'
+	if value == unset or value == replaced then return value.clone()
 	return "set"
 end 'kindOf'
 
@@ -99,9 +97,7 @@ end 'entriesOf'
 
 function main() returns ExitCode
 	let args = CommandLine.args()
-	if args.count() > 1 'child'
-		return child()
-	end 'child'
+	if args.count() > 1 then return child()
 	let own = try Process.executablePath() otherwise return 1
 	let executable = MxExecutable.path(own)
 	let both = entriesOf(probe, second: "seen", third: other, fourth: "two")

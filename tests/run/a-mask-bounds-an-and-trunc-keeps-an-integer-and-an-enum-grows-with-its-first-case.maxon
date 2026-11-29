@@ -28,9 +28,7 @@ function main() returns ExitCode
 	states.resize(4)
 	var empties = 0 as Count
 	for s in states 'count'
-		if s == State.empty 'e'
-			empties = try empties + 1 otherwise 0
-		end 'e'
+		if s == State.empty then empties = try empties + 1 otherwise 0
 	end 'count'
 	print("{limit} {stored >= limit} {step(15, mask: 15)} {step(3, mask: 15)} {empties} {trunc(-2.7)}\n")
 	return 0

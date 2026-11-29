@@ -67,9 +67,7 @@ function twice(x T) uses T returns Pair with (T, T) where T implements Copyable
 end 'twice'
 
 function find(flag bool, x T) uses T returns Option with T where T implements Copyable
-	if flag 'f'
-		return Option.some(x.clone())
-	end 'f'
+	if flag then return Option.some(x.clone())
 	return Option.none
 end 'find'
 

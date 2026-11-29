@@ -14,9 +14,7 @@ extension Holder
 	end 'twice'
 
 	function level(keep Pick, of Element) returns Count
-		if keep(of) 'kept'
-			return 3
-		end 'kept'
+		if keep(of) then return 3
 		return 0
 	end 'level'
 end 'Holder'

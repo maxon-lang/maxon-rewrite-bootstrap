@@ -34,9 +34,7 @@ type Desk implements Source with (String, Note)
 	end 'create'
 
 	function open(tag String) returns Note throws Refusal
-		if self.shut 'closed'
-			throw Refusal.closed
-		end 'closed'
+		if self.shut then throw Refusal.closed
 		return Note.create(tag.clone())
 	end 'open'
 end 'Desk'

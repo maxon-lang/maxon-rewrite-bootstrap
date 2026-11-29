@@ -102,8 +102,6 @@ end 'bump'
 function main() returns ExitCode
 	var a = Names.create(0)
 	a.push(label(1))
-	if wipe(a) == label(1) 'eq'
-		print("eq\n")
-	end 'eq'
+	if wipe(a) == label(1) then print("eq\n")
 	return 0
 end 'main'

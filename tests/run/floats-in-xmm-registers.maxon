@@ -84,18 +84,10 @@ function main() returns ExitCode
 	end 'sum'
 	let nan = sqrt(-1.0)
 	var taken = 0 as Count
-	if nan < 1.0 'lt'
-		taken = taken + 1
-	end 'lt'
-	if nan >= 1.0 'ge'
-		taken = taken + 10
-	end 'ge'
-	if nan != nan 'ne'
-		taken = taken + 100
-	end 'ne'
-	if sum > 1.0 'gt'
-		taken = taken + 1000
-	end 'gt'
+	if nan < 1.0 then taken = taken + 1
+	if nan >= 1.0 then taken = taken + 10
+	if nan != nan then taken = taken + 100
+	if sum > 1.0 then taken = taken + 1000
 	let big = 18446744073709551615 as Count
 	print("{sum} {-sum} {abs(-sum)} {taken} {big as Real} {min(sum, -sum)} {max(nan, 1.0)} {trunc(sum * 1000.0)}\n")
 	return 0

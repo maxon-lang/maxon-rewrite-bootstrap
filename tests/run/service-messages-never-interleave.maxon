@@ -34,9 +34,7 @@ service Tally
 	end 'slowAdd'
 
 	export function read(mutates self, page frozen with Page)
-		if page.title != "" 'titled'
-			self.titles = try self.titles + 1 otherwise 0
-		end 'titled'
+		if page.title != "" then self.titles = try self.titles + 1 otherwise 0
 	end 'read'
 
 	export function total() returns Amount

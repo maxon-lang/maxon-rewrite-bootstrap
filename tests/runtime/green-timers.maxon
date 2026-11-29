@@ -31,9 +31,7 @@ function testCoordinator(g Count) returns Count
 	let scheduler = __Raw.loadWord(__Raw.threadContext(), offset: contextSchedulerOffset)
 	let allocs = processHeapCount(heapAllocsOffset)
 	sendBreak(scheduler)
-	if processHeapCount(heapAllocsOffset) != allocs 'allocated'
-		panic("a break of the event queue's wait allocated")
-	end 'allocated'
+	if processHeapCount(heapAllocsOffset) != allocs then panic("a break of the event queue's wait allocated")
 	testWrite("{testSleepers} sleepers woke, none early, a break allocated nothing\n")
 	return 0
 end 'testCoordinator'
@@ -42,9 +40,7 @@ function testSleeper(g Count) returns Count
 	let nanos = try greenArgument(g, index: 0) * testStepNanos otherwise panic("a sleep past a word")
 	let start = osClockNanos()
 	greenSleep(nanos)
-	if __Raw.wrappingSub(osClockNanos(), right: start) < nanos 'early'
-		panic("a sleeper woke early")
-	end 'early'
+	if __Raw.wrappingSub(osClockNanos(), right: start) < nanos then panic("a sleeper woke early")
 	return 0
 end 'testSleeper'
 

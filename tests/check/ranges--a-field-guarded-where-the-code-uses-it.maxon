@@ -15,9 +15,7 @@ function touch(mutates c Cell)
 end 'touch'
 
 function f(mutates c Cell)
-	if c.n < 100 'room'
-		c.n = c.n + 1
-	end 'room'
+	if c.n < 100 then c.n = c.n + 1
 end 'f'
 
 function main() returns ExitCode

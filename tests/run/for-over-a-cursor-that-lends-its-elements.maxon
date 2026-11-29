@@ -36,9 +36,7 @@ type NameWalker implements Walker with String
 	var at as Count
 
 	static function over(names Names) returns Self throws IterationError
-		if names.count() == 0 'empty'
-			throw IterationError.exhausted
-		end 'empty'
+		if names.count() == 0 then throw IterationError.exhausted
 		return Self{names: names.clone(), at: 0}
 	end 'over'
 
@@ -48,9 +46,7 @@ type NameWalker implements Walker with String
 
 	function advance(mutates self) throws IterationError
 		let next = try at + 1 otherwise throw IterationError.exhausted
-		if next >= names.count() 'end'
-			throw IterationError.exhausted
-		end 'end'
+		if next >= names.count() then throw IterationError.exhausted
 		at = next
 	end 'advance'
 end 'NameWalker'

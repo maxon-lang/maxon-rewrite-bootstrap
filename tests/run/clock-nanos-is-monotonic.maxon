@@ -11,8 +11,6 @@ function main() returns ExitCode
 	let after = Clock.nowNanos()
 	let elapsed = try after - before otherwise panic("the clock went backwards")
 	print("monotonic\n")
-	if elapsed < 10000000000 and sum > 0 'short'
-		print("short\n")
-	end 'short'
+	if elapsed < 10000000000 and sum > 0 then print("short\n")
 	return 0
 end 'main'

@@ -12,8 +12,6 @@ end 'Outcome'
 
 function main() returns ExitCode
 	let o = Outcome.fail("late")
-	if o.hasReason() 'r'
-		return 0
-	end 'r'
+	if o.hasReason() then return 0
 	return 1
 end 'main'

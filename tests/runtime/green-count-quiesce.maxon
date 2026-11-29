@@ -43,9 +43,7 @@ function testHolder(context Count) returns Count
 		yieldThread()
 	end 'hold'
 	free(box)
-	if stopThread(context) 'handed'
-		scheduleLoop(context)
-	end 'handed'
+	if stopThread(context) then scheduleLoop(context)
 	panic("the holder was woken after the drain")
 end 'testHolder'
 

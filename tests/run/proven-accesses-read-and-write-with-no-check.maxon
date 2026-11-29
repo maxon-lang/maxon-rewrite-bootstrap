@@ -50,16 +50,12 @@ function doubled(mutates xs Counts)
 end 'doubled'
 
 function firstOr(xs Counts, fallback Count) returns Count
-	if not xs.isEmpty() 'some'
-		return xs.get(0)
-	end 'some'
+	if not xs.isEmpty() then return xs.get(0)
 	return fallback
 end 'firstOr'
 
 function lastOf(xs Counts, at Count) returns Count
-	if at < xs.count() 'inside'
-		return xs.get(at)
-	end 'inside'
+	if at < xs.count() then return xs.get(at)
 	return 0
 end 'lastOf'
 

@@ -40,9 +40,7 @@ function f(mutates l L, at Count, form Count)
 	end 'y' else 'z'
 		work(l, n: 4)
 	end 'z'
-	if takes 'p'
-		pop(l)
-	end 'p'
+	if takes then pop(l)
 end 'f'
 
 function main() returns ExitCode

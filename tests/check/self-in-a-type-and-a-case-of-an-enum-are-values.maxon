@@ -20,8 +20,6 @@ typealias Name = Box with String
 function main() returns ExitCode
 	let t = Toggle.make()
 	let b = Name.create("x")
-	if t.ordinal == 0 and b.value.byteLength() == 1 'both'
-		return 0
-	end 'both'
+	if t.ordinal == 0 and b.value.byteLength() == 1 then return 0
 	return 1
 end 'main'

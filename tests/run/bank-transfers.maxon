@@ -10,12 +10,8 @@ service Bank
 	end 'open'
 
 	function balance(which Count) returns Count
-		if which == 0 'first'
-			return self.a
-		end 'first'
-		if which == 1 'second'
-			return self.b
-		end 'second'
+		if which == 0 then return self.a
+		if which == 1 then return self.b
 		return self.c
 	end 'balance'
 

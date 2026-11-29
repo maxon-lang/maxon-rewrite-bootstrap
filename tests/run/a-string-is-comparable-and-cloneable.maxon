@@ -6,9 +6,7 @@ typealias Texts = Array with String
 typealias Counts = Map with (String, Count)
 
 function smaller(a T, b T) uses T returns T where T implements Comparable and Copyable
-	if a <= b 'first'
-		return a.clone()
-	end 'first'
+	if a <= b then return a.clone()
 	return b.clone()
 end 'smaller'
 

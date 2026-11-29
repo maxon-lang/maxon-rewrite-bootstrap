@@ -21,9 +21,7 @@ function main() returns ExitCode
 	let boxes = ["p": Box.make("p {n.count()}")]
 	let found = names()
 	var seen = "none"
-	if found.contains(1) 'has'
-		seen = "one"
-	end 'has'
+	if found.contains(1) then seen = "one"
 	print("{m.count()} {n.count()} {seen}\n")
 	print("{boxes.count()} {n.count()} {found.count()}\n")
 	return 0

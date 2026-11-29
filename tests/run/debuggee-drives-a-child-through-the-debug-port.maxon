@@ -92,9 +92,7 @@ type Session
 
 	function threadOf(id Count) returns Count
 		for i in 0 upto threadIds.count() 'threads'
-			if threadIds[i] == id 'found'
-				return threads[i]
-			end 'found'
+			if threadIds[i] == id then return threads[i]
 		end 'threads'
 		panic("an event of a thread the driver was not told of")
 	end 'threadOf'
@@ -134,9 +132,7 @@ end 'created'
 
 function excepted(mutates s Session, event Array with Byte) returns DebugDisposition
 	let code = word(event, at: exceptionCodeAt, width: 4)
-	if code != breakpointException 'other'
-		return DebugDisposition.unhandled
-	end 'other'
+	if code != breakpointException then return DebugDisposition.unhandled
 	if not s.loaderSeen 'loader'
 		s.loaderSeen = true
 		print("loader breakpoint\n")
@@ -147,9 +143,7 @@ function excepted(mutates s Session, event Array with Byte) returns DebugDisposi
 		try Debuggee.writeCode(s.process, address: s.entry, content: trap) otherwise panic("the breakpoint cannot be written")
 		return DebugDisposition.handled
 	end 'loader'
-	if word(event, at: exceptionAddressAt, width: 8) != s.entry 'elsewhere'
-		return DebugDisposition.unhandled
-	end 'elsewhere'
+	if word(event, at: exceptionAddressAt, width: 8) != s.entry then return DebugDisposition.unhandled
 	print("entry breakpoint\n")
 	var original = ByteArray.create(0)
 	original.push(s.entryByte)
@@ -164,9 +158,7 @@ function excepted(mutates s Session, event Array with Byte) returns DebugDisposi
 end 'excepted'
 
 function drive() returns ExitCode
-	if not Scheduler.pinToMachine() 'unpinned'
-		panic("no machine to pin to")
-	end 'unpinned'
+	if not Scheduler.pinToMachine() then panic("no machine to pin to")
 	let me = try Process.executablePath() otherwise panic("no path of the program")
 	var arguments = Arguments.create(0)
 	arguments.push("child")
@@ -177,9 +169,7 @@ function drive() returns ExitCode
 		try spinner.spin() otherwise ignore
 		sleep(1)
 		let event = Debuggee.waitEvent(waitMs)
-		if event.count() == 0 'none'
-			panic("no debug event came")
-		end 'none'
+		if event.count() == 0 then panic("no debug event came")
 		let code = word(event, at: eventCodeAt, width: 4)
 		var disposition = DebugDisposition.handled
 		if code == createProcessEvent 'process'
@@ -207,8 +197,6 @@ end 'drive'
 
 function main() returns ExitCode
 	let args = CommandLine.args()
-	if args.count() > 1 and args[1] == "child" 'child'
-		return childExitCode
-	end 'child'
+	if args.count() > 1 and args[1] == "child" then return childExitCode
 	return drive()
 end 'main'

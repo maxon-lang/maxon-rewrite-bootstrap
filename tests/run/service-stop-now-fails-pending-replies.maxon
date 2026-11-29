@@ -18,9 +18,7 @@ service Worker implements StopsNow
 	end 'create'
 
 	export function work(mutates self, n Amount, consumes note String) returns Amount throws WorkError
-		if n == 0 'zero'
-			throw WorkError.zero
-		end 'zero'
+		if n == 0 then throw WorkError.zero
 		self.done = try self.done + 1 otherwise 0
 		return n
 	end 'work'

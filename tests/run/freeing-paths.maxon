@@ -40,13 +40,9 @@ function loops(limit Count) returns Count
 	var kept = 0 as Count
 	for i in 0 upto limit 'each'
 		let a = Note.make(label(i))
-		if i == 2 'skip'
-			continue
-		end 'skip'
+		if i == 2 then continue
 		let b = Note.make("kept {i}")
-		if i == 7 'stop'
-			break
-		end 'stop'
+		if i == 7 then break
 		kept = kept + 1
 	end 'each'
 	return kept

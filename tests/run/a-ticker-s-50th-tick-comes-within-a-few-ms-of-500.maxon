@@ -45,18 +45,14 @@ service Pacer implements Ends
 		let at = Clock.elapsedMs(self.start)
 		self.ticks = try self.ticks + 1 otherwise self.ticks
 		let due = try self.period * (self.ticks as DurationMs) otherwise 0
-		if at < due 'early'
-			self.early = try self.early + 1 otherwise self.early
-		end 'early'
+		if at < due then self.early = try self.early + 1 otherwise self.early
 		self.lastAt = at
 		var t = try self.tickers.pop() otherwise panic("a tick with no ticker")
 		if self.ticks == self.most 'last'
 			t.cancel()
 			return
 		end 'last'
-		if self.work > 0 'work'
-			sleep(self.work as Milliseconds)
-		end 'work'
+		if self.work > 0 then sleep(self.work as Milliseconds)
 		t.next(self.handle.post(Pacer.Message.tick))
 		self.tickers.push(t)
 	end 'tick'
@@ -86,9 +82,7 @@ end 'Pacer'
 function awaitDone(p Pacer.handle)
 	while true 'wait'
 		let pending = try p.isDone() otherwise panic("a send to a service that runs")
-		if await pending 'done'
-			return
-		end 'done'
+		if await pending then return
 		sleep(5)
 	end 'wait'
 end 'awaitDone'

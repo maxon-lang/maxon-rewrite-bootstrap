@@ -34,9 +34,7 @@ end 'roundTripAppend'
 // roundTripCopy is a new string of the bytes of a span.
 function roundTripCopy(address Count, length Count) returns String
 	let room = __Raw.stringRoom(length)
-	if length != 0 'some'
-		copyBytes(address, target: room, count: length)
-	end 'some'
+	if length != 0 then copyBytes(address, target: room, count: length)
 	return stringOfRoom(room, length: length)
 end 'roundTripCopy'
 
@@ -71,9 +69,7 @@ end 'roundTripChild'
 function roundTripOutput(argument String) returns String
 	var unset = 0 as Count
 	let executable = osExecutablePath(__Raw.addressOf(unset))
-	if unset != 0 'unknown'
-		panic("the program's own path is unknown")
-	end 'unknown'
+	if unset != 0 then panic("the program's own path is unknown")
 	let blob = bytesNew()
 	roundTripAppend(blob, text: executable)
 	roundTripAppend(blob, text: roundTripMarker)
@@ -81,9 +77,7 @@ function roundTripOutput(argument String) returns String
 	let handle = subprocessSpawn(blob, argc: roundTripTokens, cwd: "", env: 0, envInherit: spawnEnvironmentParent, stdinKind: spawnStdinNone, stdinData: "", stdoutKind: spawnOutputCollect, stdoutData: "", stdoutLimit: 0, stderrKind: spawnOutputDiscard, stderrData: "", stderrLimit: 0, flags: roundTripNoFlags, stdinLength: 0)
 	free(collectionData(blob))
 	free(blob)
-	if handle == roundTripNoHandle 'failed'
-		panic("the child did not start")
-	end 'failed'
+	if handle == roundTripNoHandle then panic("the child did not start")
 	let result = subprocessWaitCollect(handle, ms: 0)
 	let out = subprocessResultStdout(result)
 	let printed = roundTripCopy(collectionData(out), length: collectionLength(out))
@@ -108,9 +102,7 @@ end 'roundTripCase'
 
 function main() returns ExitCode
 	let own = osArgs()
-	if collectionLength(own) > 1 'child'
-		return roundTripChild(own)
-	end 'child'
+	if collectionLength(own) > 1 then return roundTripChild(own)
 	roundTripDrop(own)
 	var all = roundTripCase("C:\\my dir\\")
 	all = roundTripCase("C:\\my dir\\\\") and all
@@ -118,9 +110,7 @@ function main() returns ExitCode
 	all = roundTripCase("x\\\\\"y z") and all
 	all = roundTripCase("\\\\\"") and all
 	all = roundTripCase("") and all
-	if not all 'failed'
-		return 1
-	end 'failed'
+	if not all then return 1
 	roundTripWrite("every argument round-tripped\n")
 	return 0
 end 'main'

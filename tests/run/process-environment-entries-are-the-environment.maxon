@@ -11,23 +11,17 @@
 function entryNamed(entries StringArray, name String) returns String
 	let wanted = Process.envNameKey(name)
 	for entry in entries 'each'
-		if Process.envNameKey(Process.envEntryName(entry)) == wanted 'found'
-			return entry.clone()
-		end 'found'
+		if Process.envNameKey(Process.envEntryName(entry)) == wanted then return entry.clone()
 	end 'each'
 	return ""
 end 'entryNamed'
 
 function sameEntries(first StringArray, second StringArray) returns bool
-	if first.count() != second.count() 'counts'
-		return false
-	end 'counts'
+	if first.count() != second.count() then return false
 	for i in 0 upto first.count() 'each'
 		let a = first.get(i)
 		let b = second.get(i)
-		if a != b 'differs'
-			return false
-		end 'differs'
+		if a != b then return false
 	end 'each'
 	return true
 end 'sameEntries'
@@ -37,9 +31,7 @@ function main() returns ExitCode
 	print("some={entries.count() > 0}\n")
 	var named = true
 	for entry in entries 'each'
-		if Process.envEntryName(entry).byteLength() == 0 'nameless'
-			named = false
-		end 'nameless'
+		if Process.envEntryName(entry).byteLength() == 0 then named = false
 	end 'each'
 	print("named={named}\n")
 	let path = entryNamed(entries, name: "PATH")

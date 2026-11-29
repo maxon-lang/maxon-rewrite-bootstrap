@@ -5,9 +5,7 @@ enum ParseError implements Error
 end 'ParseError'
 
 function parse(n Count) returns Count throws ParseError
-	if n == 0 'zero'
-		throw ParseError.empty
-	end 'zero'
+	if n == 0 then throw ParseError.empty
 	return n
 end 'parse'
 

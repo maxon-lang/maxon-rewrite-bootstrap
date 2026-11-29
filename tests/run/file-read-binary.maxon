@@ -63,9 +63,7 @@ function main() returns ExitCode
 	var position = 0 as Count
 	for b in back 'compare'
 		let expected = (position mod 256) as Byte
-		if b != expected 'differs'
-			same = false
-		end 'differs'
+		if b != expected then same = false
 		position = try position + 1 otherwise 0
 	end 'compare'
 	print("every byte={same} {back.count()}\n")

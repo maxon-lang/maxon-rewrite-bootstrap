@@ -22,9 +22,7 @@ function main() returns ExitCode
 		__Raw.storeWord(failure, offset: 0, value: 0)
 		let arguments = stringArrayNew()
 		let code = osRun("true", arguments: arguments, deadlineMs: 0, stdout: out, stderr: err, errorAddress: failure)
-		if __Raw.loadWord(failure, offset: 0) == 0 and code == 0 'exited'
-			ran = ran + 1
-		end 'exited'
+		if __Raw.loadWord(failure, offset: 0) == 0 and code == 0 then ran = ran + 1
 		free(failure)
 		dropRunString(out)
 		dropRunString(err)
@@ -42,8 +40,6 @@ end 'main'
 
 // dropRunString frees a string that a run stored at an address, and the address.
 function dropRunString(slot Count)
-	if __Raw.loadWord(slot, offset: wordBytes) < signBit 'owned'
-		__Raw.freeStringRoom(__Raw.stringBytesAt(slot, offset: 0))
-	end 'owned'
+	if __Raw.loadWord(slot, offset: wordBytes) < signBit then __Raw.freeStringRoom(__Raw.stringBytesAt(slot, offset: 0))
 	free(slot)
 end 'dropRunString'

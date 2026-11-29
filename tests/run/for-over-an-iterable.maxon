@@ -22,9 +22,7 @@ type IntCursor
 	var pos as Count
 
 	static function create(items IntArray) returns Self throws IterationError
-		if items.count() == 0 'empty'
-			throw IterationError.exhausted
-		end 'empty'
+		if items.count() == 0 then throw IterationError.exhausted
 		return Self{items: items.clone(), pos: 0}
 	end 'create'
 
@@ -34,9 +32,7 @@ type IntCursor
 
 	function advance(mutates self) throws IterationError
 		let next = try self.pos + 1 otherwise panic("overflow")
-		if next >= self.items.count() 'atEnd'
-			throw IterationError.exhausted
-		end 'atEnd'
+		if next >= self.items.count() then throw IterationError.exhausted
 		self.pos = next
 	end 'advance'
 end 'IntCursor'
@@ -61,9 +57,7 @@ type Words
 	end 'current'
 
 	function advance(mutates self) throws IterationError
-		if self.n >= 3 'done'
-			throw IterationError.exhausted
-		end 'done'
+		if self.n >= 3 then throw IterationError.exhausted
 		self.n = self.n + 1
 	end 'advance'
 
@@ -80,9 +74,7 @@ type Box uses T where T implements Copyable
 	end 'make'
 
 	function createIterator() returns BoxCursor with T throws IterationError
-		if self.items.count() == 0 'empty'
-			throw IterationError.exhausted
-		end 'empty'
+		if self.items.count() == 0 then throw IterationError.exhausted
 		return BoxCursor.make(self.items.clone())
 	end 'createIterator'
 end 'Box'
@@ -101,9 +93,7 @@ type BoxCursor uses T where T implements Copyable
 
 	function advance(mutates self) throws IterationError
 		let next = try self.at + 1 otherwise panic("overflow")
-		if next >= self.items.count() 'end'
-			throw IterationError.exhausted
-		end 'end'
+		if next >= self.items.count() then throw IterationError.exhausted
 		self.at = next
 	end 'advance'
 end 'BoxCursor'
@@ -125,9 +115,7 @@ function main() returns ExitCode
 	print("filled={total(IntSeq.create(b))}\n")
 	var w = Words.make()
 	for word in w 'words'
-		if word == "w2" 'stop'
-			break 'words'
-		end 'stop'
+		if word == "w2" then break 'words'
 		print("{word}\n")
 	end 'words'
 	for word in w 'rest'

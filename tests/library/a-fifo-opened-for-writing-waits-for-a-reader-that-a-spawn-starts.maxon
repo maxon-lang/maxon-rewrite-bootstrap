@@ -80,9 +80,7 @@ function main() returns ExitCode
 	let base = "/tmp/minimaxon_fifo_spawn_{Process.id()}"
 	let fifo = "{base}_fifo"
 	let copy = "{base}_copy"
-	if not shell("mkfifo '{fifo}'") 'unmade'
-		return finish("no FIFO", code: 2)
-	end 'unmade'
+	if not shell("mkfifo '{fifo}'") then return finish("no FIFO", code: 2)
 	let dog = spawn Watchdog.create()
 	try dog.watch() otherwise 'dogEnded'
 		let result = finish("no watchdog", code: 3)

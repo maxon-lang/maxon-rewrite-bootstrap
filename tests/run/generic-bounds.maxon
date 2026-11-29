@@ -57,16 +57,12 @@ function showTwin(item T) uses T returns String where T implements Describe and 
 end 'showTwin'
 
 function depth(x T, n Score) uses T returns Score throws ArithmeticError where T implements Copyable
-	if n == 0 'done'
-		return 0
-	end 'done'
+	if n == 0 then return 0
 	return try 1 + depth(x.clone(), n: n - 1)
 end 'depth'
 
 function ping(x T, n Score) uses T returns Score throws ArithmeticError where T implements Copyable
-	if n == 0 'done'
-		return 0
-	end 'done'
+	if n == 0 then return 0
 	return try pong(x.clone(), n: n - 1)
 end 'ping'
 

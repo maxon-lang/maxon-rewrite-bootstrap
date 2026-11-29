@@ -35,9 +35,7 @@ service Keeper
 
 	export function take(mutates self, consumes owned String, literal String, consumes nothing String)
 		self.kept = try self.kept + 1 otherwise panic("the count passes a word")
-		if nothing.byteLength() == 0 'empty'
-			self.empty = try self.empty + 1 otherwise panic("the count passes a word")
-		end 'empty'
+		if nothing.byteLength() == 0 then self.empty = try self.empty + 1 otherwise panic("the count passes a word")
 		self.byteCount = try self.byteCount + owned.byteLength() + literal.byteLength() otherwise panic("the count passes a word")
 		self.held.push(nothing)
 		self.last = owned

@@ -68,9 +68,7 @@ function testCopyOnce(source Count, from Count, target Count, to Count, count Co
 		if i >= at and i < __Raw.wrappingAdd(at, right: count) 'inside'
 			want = __Raw.loadByte(source, offset: __Raw.wrappingAdd(from, right: __Raw.wrappingSub(i, right: at)))
 		end 'inside'
-		if __Raw.loadByte(target, offset: i) != want 'differs'
-			return false
-		end 'differs'
+		if __Raw.loadByte(target, offset: i) != want then return false
 	end 'check'
 	return true
 end 'testCopyOnce'

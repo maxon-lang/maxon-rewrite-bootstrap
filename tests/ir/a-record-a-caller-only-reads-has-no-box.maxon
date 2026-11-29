@@ -14,9 +14,7 @@ type Label
 	end 'make'
 
 	static function checked(text String) returns Label throws LabelError
-		if text.isEmpty() 'empty'
-			throw LabelError.empty
-		end 'empty'
+		if text.isEmpty() then throw LabelError.empty
 		return Label{text: text.clone(), weight: 3}
 	end 'checked'
 

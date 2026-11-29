@@ -17,9 +17,7 @@ enum Refusal
 end 'Refusal'
 
 function check(ok bool) throws Refusal
-	if not ok 'no'
-		throw Refusal.refused
-	end 'no'
+	if not ok then throw Refusal.refused
 end 'check'
 
 function run(early bool) returns ExitCode

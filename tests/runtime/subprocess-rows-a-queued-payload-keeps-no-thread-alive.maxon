@@ -53,9 +53,7 @@ end 'queueLiveThreads'
 
 function main() returns ExitCode
 	let child = queueSpawn()
-	if child == noHandle 'unstarted'
-		panic("the child did not start")
-	end 'unstarted'
+	if child == noHandle then panic("the child did not start")
 	let size = queuedMegabytes * megabyte
 	let room = __Raw.stringRoom(size)
 	zeroRange(room, from: 0, count: zeroedSpan(0, to: size))

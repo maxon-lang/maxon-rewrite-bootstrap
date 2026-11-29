@@ -59,19 +59,13 @@ function main() returns ExitCode
 	awaitFires(w, n: 1)
 	once.cancel()
 	var t = Timer.notifyAfter(30, message: w.post(Watcher.Message.moved(Clock.nowMs(), least: 80)))
-	if not t.reset(80) 'notMoved'
-		print("the reset of an armed timer did not move it\n")
-	end 'notMoved'
+	if not t.reset(80) then print("the reset of an armed timer did not move it\n")
 	awaitFires(w, n: 2)
-	if not t.reset(10) 'spent'
-		print("a spent timer's reset says false\n")
-	end 'spent'
+	if not t.reset(10) then print("a spent timer's reset says false\n")
 	t.rearm(10, message: w.post(Watcher.Message.fired(Clock.nowMs(), least: 10, what: "rearmed: fired again")))
 	awaitFires(w, n: 3)
 	var early = Timer.notifyAfter(100000000, message: w.post(Watcher.Message.fired(Clock.nowMs(), least: 10, what: "a reset to earlier fired")))
-	if not early.reset(10) 'notMoved'
-		print("the reset of an armed timer to earlier did not move it\n")
-	end 'notMoved'
+	if not early.reset(10) then print("the reset of an armed timer to earlier did not move it\n")
 	awaitFires(w, n: 4)
 	let dropped = Timer.notifyAfter(10, message: w.post(Watcher.Message.fired(Clock.nowMs(), least: 10, what: "a cancelled timer fired")))
 	dropped.cancel()

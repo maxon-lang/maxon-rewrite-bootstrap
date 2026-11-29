@@ -76,9 +76,7 @@ function inArray(n Word, remainder bool) returns Word
 	for i in 0 upto n 'each'
 		for k in 0 upto 10 'chain'
 			var other = i
-			if k > 0 'previous'
-				other = a[k - 1]
-			end 'previous'
+			if k > 0 then other = a[k - 1]
 			if k mod 2 == 0 'sum'
 				a[k] = try a[k] + other otherwise panic("out of range")
 			end 'sum' else 'mix'
@@ -87,9 +85,7 @@ function inArray(n Word, remainder bool) returns Word
 		end 'chain'
 		var e = 0 as Word
 		e = try t / a[10] otherwise 0
-		if remainder 'remainder'
-			e = try i mod a[10] otherwise 0
-		end 'remainder'
+		if remainder then e = try i mod a[10] otherwise 0
 		t = try t + e otherwise panic("out of range")
 		for k in 0 upto 10 'add'
 			t = try t + a[k] otherwise panic("out of range")
@@ -99,11 +95,7 @@ function inArray(n Word, remainder bool) returns Word
 end 'inArray'
 
 function main() returns ExitCode
-	if quotients(12) != inArray(12, remainder: false) 'quotient'
-		return 1
-	end 'quotient'
-	if remainders(12) != inArray(12, remainder: true) 'remainder'
-		return 2
-	end 'remainder'
+	if quotients(12) != inArray(12, remainder: false) then return 1
+	if remainders(12) != inArray(12, remainder: true) then return 2
 	return 0
 end 'main'

@@ -82,18 +82,14 @@ end 'text'
 
 // removed deletes a file, and says whether it could.
 function removed(path String) returns bool
-	if not File.exists(pathOf(path)) 'absent'
-		return false
-	end 'absent'
+	if not File.exists(pathOf(path)) then return false
 	try File.delete(pathOf(path)) otherwise return false
 	return not File.exists(pathOf(path))
 end 'removed'
 
 function main() returns ExitCode
 	let args = CommandLine.args()
-	if args.count() > 1 'child'
-		return child()
-	end 'child'
+	if args.count() > 1 then return child()
 	let stem = "rows-streams-{Process.id()}"
 	let input = "{stem}-in.tmp"
 	let output = "{stem}-out.tmp"

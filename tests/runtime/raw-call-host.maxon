@@ -30,9 +30,7 @@ function main() returns ExitCode
 	let copy = testFunction("lstrcpynA")
 	let convert = testFunction("WideCharToMultiByte")
 	let open = testFunction("CreateFileW")
-	if copy == 0 or convert == 0 or open == 0 'unfound'
-		return 1
-	end 'unfound'
+	if copy == 0 or convert == 0 or open == 0 then return 1
 	let target = alloc(testBytes)
 	zeroRange(target, from: 0, count: testBytes as ZeroedBytes)
 	let hello = cStringOf("hello")
@@ -50,9 +48,7 @@ function main() returns ExitCode
 	let path = wideOf("C:\\no-such-directory\\no-such-file")
 	let handle = __Raw.callHost7(open, arg1: path, arg2: 0x80000000, arg3: 0, arg4: 0, arg5: testOpenExisting, arg6: 0, arg7: 0)
 	free(path)
-	if handle != testInvalidHandle 'opened'
-		return 2
-	end 'opened'
+	if handle != testInvalidHandle then return 2
 	print("CreateFileW refused the missing file with {__Raw.callImport0("GetLastError") and 0xFFFFFFFF}\n")
 	return 0
 end 'main'

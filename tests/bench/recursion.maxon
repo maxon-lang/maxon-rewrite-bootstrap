@@ -4,9 +4,7 @@ typealias Word = int(0 to u64.max)
 let argument = 38 as Word
 
 function fib(n Word) returns Word
-	if n < 2 'base'
-		return n
-	end 'base'
+	if n < 2 then return n
 	return try fib(n - 1) + fib(n - 2) otherwise panic("fib overflowed")
 end 'fib'
 

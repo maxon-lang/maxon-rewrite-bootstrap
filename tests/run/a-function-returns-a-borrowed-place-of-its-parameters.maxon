@@ -25,17 +25,13 @@ type View
 	end 'make'
 
 	function entry(slot Count, index Count) returns borrowed Entry
-		if slot == own 'mine'
-			return mine[index]
-		end 'mine'
+		if slot == own then return mine[index]
 		return read[slot][index]
 	end 'entry'
 end 'View'
 
 function typeEntry(v View, slot Count, index Count) returns borrowed Entry
-	if slot == v.own 'mine'
-		return v.mine[index]
-	end 'mine'
+	if slot == v.own then return v.mine[index]
 	return v.read[slot][index]
 end 'typeEntry'
 
@@ -52,9 +48,7 @@ function countOf(e Entry) returns borrowed Count
 end 'countOf'
 
 function pick(a T, b T, left bool) uses T returns borrowed T
-	if left 'left'
-		return a
-	end 'left'
+	if left then return a
 	return b
 end 'pick'
 
@@ -69,9 +63,7 @@ function main() returns ExitCode
 	let v = View.make(0, mine: mine, read: read)
 	let n = typeEntry(v, slot: 0, index: 0).fields.count()
 	print("{n}\n")
-	if typeEntry(v, slot: 1, index: 0).name == "Other" 'c'
-		print("other\n")
-	end 'c'
+	if typeEntry(v, slot: 1, index: 0).name == "Other" then print("other\n")
 	print("{v.entry(0, index: 0).name} {nameOf(v, slot: 1, index: 0)}\n")
 	print("{first(typeEntry(v, slot: 0, index: 0))} {countOf(v.mine[0])}\n")
 	let s = pick(v.mine[0].name, b: v.read[1][0].name, left: false).clone()

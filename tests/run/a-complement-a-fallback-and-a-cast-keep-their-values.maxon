@@ -20,9 +20,7 @@ function complementHalf(b Small) returns Num
 end 'complementHalf'
 
 function fetch(b Small) returns Small throws ArrayError
-	if b < 200 'always'
-		throw ArrayError.indexOutOfBounds
-	end 'always'
+	if b < 200 then throw ArrayError.indexOutOfBounds
 	return b
 end 'fetch'
 
@@ -32,17 +30,11 @@ function fallbackHalf(b Small) returns Num
 end 'fallbackHalf'
 
 function main() returns ExitCode
-	if complementHalf(7) != -4 'complement'
-		return 1
-	end 'complement'
-	if fallbackHalf(5) != -2 'fallback'
-		return 2
-	end 'fallback'
+	if complementHalf(7) != -4 then return 1
+	if fallbackHalf(5) != -2 then return 2
 	let g = Gauge.create(7) as Gauge
 	let ms = [11, 12] as Measures
 	let again = ms as Measures
-	if g.level != 7 or (try again.get(1) otherwise 0) != 12 'cast'
-		return 3
-	end 'cast'
+	if g.level != 7 or (try again.get(1) otherwise 0) != 12 then return 3
 	return 0
 end 'main'

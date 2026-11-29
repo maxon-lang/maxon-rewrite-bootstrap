@@ -84,12 +84,8 @@ function testExit()
 	// The ticker stops once the word after its count is set.
 	__Raw.storeWord(ticks, offset: wordBytes, value: 1)
 	_ = greenAwait(ticker)
-	if __Raw.loadWord(failure, offset: 0) != 0 'failed'
-		panic("a run of a child failed")
-	end 'failed'
-	if code != 3 'code'
-		panic("a child's exit code was not 3")
-	end 'code'
+	if __Raw.loadWord(failure, offset: 0) != 0 then panic("a run of a child failed")
+	if code != 3 then panic("a child's exit code was not 3")
 	if not testSlotIs(out, text: "out{testLineEnd}") or not testSlotIs(err, text: "err{testLineEnd}") 'text'
 		panic("a child's output or error was not what it wrote")
 	end 'text'
@@ -129,12 +125,8 @@ function testDeadline()
 	if __Raw.loadWord(failure, offset: 0) != testTimedOutWord 'notTimedOut'
 		panic("a child that outlived the deadline did not fail the run with the timeout case")
 	end 'notTimedOut'
-	if elapsed < testDeadlineMillis * nanosPerMilli 'early'
-		panic("a run ended before its deadline")
-	end 'early'
-	if elapsed > testDeadlineMostNanos 'late'
-		panic("a child that outlived the deadline was waited out, not ended")
-	end 'late'
+	if elapsed < testDeadlineMillis * nanosPerMilli then panic("a run ended before its deadline")
+	if elapsed > testDeadlineMostNanos then panic("a child that outlived the deadline was waited out, not ended")
 	free(failure)
 	testDrop(out)
 	testDrop(err)
@@ -223,15 +215,11 @@ end 'testPush'
 // testSlotIs is whether the string at an address holds the text.
 function testSlotIs(slot Count, text String) returns bool
 	let length = __Raw.stringLengthAt(slot, offset: 0)
-	if length != __Raw.stringLength(text) 'length'
-		return false
-	end 'length'
+	if length != __Raw.stringLength(text) then return false
 	let bytes = __Raw.stringBytesAt(slot, offset: 0)
 	let wanted = __Raw.stringBytes(text)
 	for i in 0 upto length 'bytes'
-		if __Raw.loadByte(bytes, offset: i) != __Raw.loadByte(wanted, offset: i) 'differs'
-			return false
-		end 'differs'
+		if __Raw.loadByte(bytes, offset: i) != __Raw.loadByte(wanted, offset: i) then return false
 	end 'bytes'
 	return true
 end 'testSlotIs'
@@ -242,9 +230,7 @@ end 'testWrite'
 
 // testDropString frees the room of the string at an address, which a string too long to hold its bytes in its words owns.
 function testDropString(slot Count)
-	if __Raw.loadWord(slot, offset: wordBytes) < signBit 'owned'
-		__Raw.freeStringRoom(__Raw.stringBytesAt(slot, offset: 0))
-	end 'owned'
+	if __Raw.loadWord(slot, offset: wordBytes) < signBit then __Raw.freeStringRoom(__Raw.stringBytesAt(slot, offset: 0))
 end 'testDropString'
 
 // testDrop frees a string that a run stored at an address, and the address.

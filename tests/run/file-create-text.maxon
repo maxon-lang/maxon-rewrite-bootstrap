@@ -43,9 +43,7 @@ end 'createError'
 function main() returns ExitCode
 	let root = tempRoot()
 	let file = path("{root}.txt")
-	if File.exists(file) 'stale'
-		try File.delete(file) otherwise panic("cannot delete")
-	end 'stale'
+	if File.exists(file) then try File.delete(file) otherwise panic("cannot delete")
 	print("made={createError(file, content: "hello")}\n")
 	print("read={try File.readText(file) otherwise panic("cannot read")}\n")
 	print("again={createError(file, content: "other")}\n")

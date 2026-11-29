@@ -5,9 +5,7 @@
 
 function fill(mutates out ByteArray, n Count)
 	for i in 0 upto n 'each'
-		if i > 500 'stop'
-			return
-		end 'stop'
+		if i > 500 then return
 		out.push((i and 0xFF) as Byte)
 		out.push((i and 0x7F) as Byte)
 	end 'each'

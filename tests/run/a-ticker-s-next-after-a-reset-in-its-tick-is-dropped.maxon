@@ -34,9 +34,7 @@ service Pacer implements Ends
 	end 'create'
 
 	function violated(mutates self, what String)
-		if self.violations < 5 'say'
-			print("round {self.round}: {what}\n")
-		end 'say'
+		if self.violations < 5 then print("round {self.round}: {what}\n")
 		self.violations = try self.violations + 1 otherwise self.violations
 	end 'violated'
 
@@ -61,9 +59,7 @@ service Pacer implements Ends
 			return
 		end 'reset'
 		if self.round > 0 'after'
-			if not self.seenReset 'missed'
-				self.violated("a tick of the grid came before the reset's tick")
-			end 'missed'
+			if not self.seenReset then self.violated("a tick of the grid came before the reset's tick")
 			if Clock.elapsedMs(self.resetAt) < twoPeriods 'earlyAfter'
 				self.violated("the tick after the reset's came before two periods after the reset")
 			end 'earlyAfter'
@@ -107,9 +103,7 @@ function main() returns ExitCode
 	_ = await begun
 	while true 'wait'
 		let pending = try p.isDone() otherwise panic("a send to a service that runs")
-		if await pending 'done'
-			break
-		end 'done'
+		if await pending then break
 		sleep(5)
 	end 'wait'
 	sleep(30)

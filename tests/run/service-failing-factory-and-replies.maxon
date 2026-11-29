@@ -25,16 +25,12 @@ service Slow
 	end 'create'
 
 	static function checked(start Amount, negative bool) returns Self throws StartError
-		if negative 'refuse'
-			throw StartError.negative
-		end 'refuse'
+		if negative then throw StartError.negative
 		return Self{seen: start}
 	end 'checked'
 
 	export function note(mutates self, text String)
-		if text != "" 'some'
-			self.seen = try self.seen + 1 otherwise 0
-		end 'some'
+		if text != "" then self.seen = try self.seen + 1 otherwise 0
 	end 'note'
 
 	export function count() returns Amount
@@ -42,9 +38,7 @@ service Slow
 	end 'count'
 
 	export function risky(n Amount) returns Amount throws RiskError
-		if n > 10 'big'
-			throw RiskError.tooBig
-		end 'big'
+		if n > 10 then throw RiskError.tooBig
 		return n
 	end 'risky'
 end 'Slow'
@@ -57,9 +51,7 @@ service Log
 	end 'create'
 
 	export function add(mutates self, text String)
-		if text != "" 'some'
-			self.lines = try self.lines + 1 otherwise 0
-		end 'some'
+		if text != "" then self.lines = try self.lines + 1 otherwise 0
 	end 'add'
 
 	export function count() returns Amount
@@ -100,16 +92,12 @@ function main() returns ExitCode
 			end 'why'
 		end 'refused'
 	end 'fill'
-	if startsChecked(true) 'started'
-		print("unexpected service\n")
-	end 'started'
+	if startsChecked(true) then print("unexpected service\n")
 	_ = try slow.count() otherwise panic("the service runs")
 	print("slow={try await slow.count() otherwise 0}\n")
 	let bad = try slow.risky(50) otherwise panic("the service runs")
 	let r = try await bad otherwise 0
-	if r == 0 'failed'
-		print("risky failed\n")
-	end 'failed'
+	if r == 0 then print("risky failed\n")
 	let good = try slow.risky(5) otherwise panic("the service runs")
 	print("risky={try await good otherwise 0}\n")
 	let log = spawn Log.create()

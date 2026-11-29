@@ -23,9 +23,7 @@ type Shelf
 	function heaviest() returns Count
 		var most = 0 as Count
 		for item in items 'each'
-			if item.weight > most 'more'
-				most = item.weight
-			end 'more'
+			if item.weight > most then most = item.weight
 		end 'each'
 		return most
 	end 'heaviest'

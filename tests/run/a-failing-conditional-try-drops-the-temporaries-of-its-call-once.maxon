@@ -13,9 +13,7 @@ function bytesOf(text String) returns ByteArray
 end 'bytesOf'
 
 function encode(label String, data ByteArray) returns String throws Failure
-	if label.count() > 3 'long'
-		throw Failure.tooLong
-	end 'long'
+	if label.count() > 3 then throw Failure.tooLong
 	return String.from(data)
 end 'encode'
 

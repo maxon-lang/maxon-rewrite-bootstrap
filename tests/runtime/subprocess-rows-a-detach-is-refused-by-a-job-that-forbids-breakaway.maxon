@@ -33,9 +33,7 @@ end 'detachAppend'
 function detachSelf() returns Count
 	var unset = 0 as Count
 	let executable = osExecutablePath(__Raw.addressOf(unset))
-	if unset != 0 'unknown'
-		panic("the program's own path is unknown")
-	end 'unknown'
+	if unset != 0 then panic("the program's own path is unknown")
 	let blob = bytesNew()
 	detachAppend(blob, text: executable)
 	detachAppend(blob, text: detachMode)
@@ -83,9 +81,7 @@ end 'detachIsChild'
 
 	function detachEnterJob() returns Count
 		let job = __Raw.callImport2("CreateJobObjectW", arg1: noSecurity, arg2: noName)
-		if job == 0 'none'
-			panic("no job was made")
-		end 'none'
+		if job == 0 then panic("no job was made")
 		detachJobWith(job, flags: 0)
 		if dword(__Raw.callImport2("AssignProcessToJobObject", arg1: job, arg2: currentProcess)) == 0 'unassigned'
 			panic("this process was not put in the job")
@@ -106,9 +102,7 @@ end 'detachIsChild'
 #endif
 
 function main() returns ExitCode
-	if detachIsChild() 'child'
-		return 0
-	end 'child'
+	if detachIsChild() then return 0
 	let job = detachEnterJob()
 	let forbidden = detachSelf()
 	#if os(Windows)

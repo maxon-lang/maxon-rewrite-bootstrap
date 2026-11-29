@@ -30,9 +30,7 @@ service Pacer implements Ends
 
 	export function tick(mutates self)
 		self.ticks = try self.ticks + 1 otherwise self.ticks
-		if self.ticks == first 'first'
-			self.from = HeapStats.process().allocations
-		end 'first'
+		if self.ticks == first then self.from = HeapStats.process().allocations
 		var t = try self.tickers.pop() otherwise panic("a tick with no ticker")
 		if self.ticks == most 'last'
 			self.to = HeapStats.process().allocations
@@ -45,9 +43,7 @@ service Pacer implements Ends
 
 	// perTick is the boxes a tick allocated plus 1 once the ticks are done, and 0 until then.
 	export function perTick() returns Amount
-		if self.ticks != most 'running'
-			return 0
-		end 'running'
+		if self.ticks != most then return 0
 		return try ((try self.to - self.from otherwise 0) / (most - first) + 1) as Amount otherwise 0
 	end 'perTick'
 

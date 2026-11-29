@@ -23,9 +23,7 @@ type Oldest implements SheddingPolicy with Feed.Message
 	end 'admit'
 
 	function shed(mutates self, pending PendingView with Feed.Message)
-		if pending.count > 0 'some'
-			try pending.shed(0) otherwise return
-		end 'some'
+		if pending.count > 0 then try pending.shed(0) otherwise return
 	end 'shed'
 end 'Oldest'
 

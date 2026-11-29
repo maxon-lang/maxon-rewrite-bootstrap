@@ -117,9 +117,7 @@ end 'writeFifo'
 function copied(out FilePath) returns String
 	for _ in 0 upto tries 'wait'
 		let text = try File.readText(out) otherwise ""
-		if text == "pong" 'whole'
-			return text
-		end 'whole'
+		if text == "pong" then return text
 		sleep(50)
 	end 'wait'
 	return "nothing"

@@ -32,8 +32,6 @@ end 'nothing'
 
 function main() returns ExitCode
 	nothing()
-	if Shade.light.flipped() == Shade.dark 'flips'
-		return Box.make(0).twice()
-	end 'flips'
+	if Shade.light.flipped() == Shade.dark then return Box.make(0).twice()
 	return 1
 end 'main'

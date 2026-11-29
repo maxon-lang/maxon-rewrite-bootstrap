@@ -75,12 +75,8 @@ function testWorker(g Count) returns Count
 		n = __Raw.wrappingAdd(n, right: 1)
 		__Raw.spinPause()
 	end 'run'
-	if n == 0 'idle'
-		panic("a worker never ran")
-	end 'idle'
-	if a != unit * n or b != a + a or c != a * 3.0 or d != 0.0 - a 'floats'
-		panic("a worker's floats changed under it")
-	end 'floats'
+	if n == 0 then panic("a worker never ran")
+	if a != unit * n or b != a + a or c != a * 3.0 or d != 0.0 - a then panic("a worker's floats changed under it")
 	if i != (try k * n otherwise 0) or j != __Raw.wrappingAdd(i, right: i) 'integers'
 		panic("a worker's integers changed under it")
 	end 'integers'

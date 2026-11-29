@@ -36,9 +36,7 @@ function join(kids Array with Node) returns String
 end 'join'
 
 function tree(depth Count) returns Node
-	if depth == 0 'base'
-		return Node.leaf(7, note: "!")
-	end 'base'
+	if depth == 0 then return Node.leaf(7, note: "!")
 	var kids = NodeArray.create(0)
 	kids.push(tree(depth - 1))
 	kids.push(Node.leaf(depth, note: "{depth}?"))

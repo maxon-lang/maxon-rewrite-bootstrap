@@ -56,9 +56,7 @@ function child(spinMs Count, untilRan bool) returns ExitCode
 	while Clock.nowNanos() < until 'spin'
 		if HeapStats.allocationsLive() as Count >= seen 'seen'
 			ran = true
-			if untilRan 'done'
-				break 'spin'
-			end 'done'
+			if untilRan then break 'spin'
 		end 'seen'
 	end 'spin'
 	print("ran during the spin {ran}\n")
@@ -83,9 +81,7 @@ function main() returns ExitCode
 	let args = CommandLine.args()
 	if args.count() > 1 'child'
 		let kind = args.get(1)
-		if kind == "child-on" 'on'
-			return child(onLimitMs, untilRan: true)
-		end 'on'
+		if kind == "child-on" then return child(onLimitMs, untilRan: true)
 		return child(offSpinMs, untilRan: false)
 	end 'child'
 	runChild("off")

@@ -7,15 +7,9 @@ union MyError implements Error
 end 'MyError'
 
 function mayFail(n Integer) returns Integer throws MyError
-	if n == 1 'one'
-		throw MyError.notFound(42)
-	end 'one'
-	if n == 2 'two'
-		throw MyError.named("two")
-	end 'two'
-	if n == 3 'three'
-		throw MyError.failed
-	end 'three'
+	if n == 1 then throw MyError.notFound(42)
+	if n == 2 then throw MyError.named("two")
+	if n == 3 then throw MyError.failed
 	return n
 end 'mayFail'
 

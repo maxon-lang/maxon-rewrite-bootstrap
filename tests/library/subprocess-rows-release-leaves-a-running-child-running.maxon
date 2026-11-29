@@ -70,9 +70,7 @@ function waitForFile(path String) returns String
 	while waited < waitLimitMs 'poll'
 		if File.exists(pathOf(path)) 'present'
 			text = try File.readText(pathOf(path)) otherwise ""
-			if text.byteLength() > 0 'written'
-				return text
-			end 'written'
+			if text.byteLength() > 0 then return text
 		end 'present'
 		sleep(waitMs)
 		waited = waited + waitMs
@@ -91,9 +89,7 @@ end 'stateOf'
 function zombieGone(pid FullRangeInt) returns bool
 	var waited = 0 as Count
 	while waited < waitLimitMs 'poll'
-		if not stateOf(pid).startsWith("Z") 'gone'
-			return true
-		end 'gone'
+		if not stateOf(pid).startsWith("Z") then return true
 		sleep(waitMs)
 		waited = waited + waitMs
 	end 'poll'
@@ -101,9 +97,7 @@ function zombieGone(pid FullRangeInt) returns bool
 end 'zombieGone'
 
 function removed(path String)
-	if File.exists(pathOf(path)) 'present'
-		try File.delete(pathOf(path)) otherwise return
-	end 'present'
+	if File.exists(pathOf(path)) then try File.delete(pathOf(path)) otherwise return
 end 'removed'
 
 function main() returns ExitCode
@@ -129,9 +123,7 @@ function main() returns ExitCode
 	print("the file was not there at the release, a streaming child wrote it after it: {absentAtRelease and waitForFile(streamed) == "late"}\n")
 	print("the file was not there at the release, an attached child wrote it after it: {absentAtRelease and waitForFile(attached) == "late"}\n")
 	var reaped = true
-	if File.exists(pathOf("/bin/sh")) 'zombies'
-		reaped = zombieGone(streamingPid) and zombieGone(attachedPid)
-	end 'zombies'
+	if File.exists(pathOf("/bin/sh")) then reaped = zombieGone(streamingPid) and zombieGone(attachedPid)
 	print("neither child is a zombie once it has ended, with no wait and no later spawn: {reaped}\n")
 	removed(streamed)
 	removed(attached)

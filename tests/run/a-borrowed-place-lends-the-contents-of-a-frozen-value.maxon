@@ -22,9 +22,7 @@ type Holder
 	end 'ofShared'
 
 	function tree() returns borrowed Tree
-		if isShared 'shared'
-			return shared
-		end 'shared'
+		if isShared then return shared
 		return owned
 	end 'tree'
 end 'Holder'

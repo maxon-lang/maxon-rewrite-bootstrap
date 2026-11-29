@@ -4,9 +4,7 @@ typealias Bytes = __ManagedMemory with Byte
 
 function early(path Bytes, stop bool) returns Count throws __ManagedFileError
 	let file = try __ManagedFile.openRead(path)
-	if stop 'stop'
-		return 1
-	end 'stop'
+	if stop then return 1
 	try file.close()
 	return 2
 end 'early'

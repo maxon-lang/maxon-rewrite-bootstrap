@@ -47,9 +47,7 @@ function main() returns ExitCode
 	others.push(Cell.create(2))
 	parallel for (i, c) in others.enumerated() 'others'
 		replace(c)
-		if c.value == 7 'read'
-			c.label = "seven"
-		end 'read'
+		if c.value == 7 then c.label = "seven"
 	end 'others'
 	let relabelled = others[0].label == "seven" and others[1].label == "seven"
 	print("{xs[0]} {xs[3]} {cells[0].label} {cells[2].label} {others[1].value} {relabelled}\n")

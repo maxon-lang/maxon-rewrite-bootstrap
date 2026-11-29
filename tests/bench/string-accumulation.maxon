@@ -38,9 +38,7 @@ end 'byInterpolation'
 // run times one way at one size with one piece, and prints the time as a phase that cmd/bench reads.
 function run(way String, size String, text String) returns Word
 	var piece = asciiPiece
-	if text == "other" 'other'
-		piece = otherPiece
-	end 'other'
+	if text == "other" then piece = otherPiece
 	let started = Clock.nowNanos()
 	var total = 0 as Word
 	if size == "small" 'small'

@@ -77,9 +77,7 @@ end 'triple'
 function finished(tally cown with Tally)
 	when tally as k 'count'
 		k.left = try k.left - 1 otherwise return
-		if k.left == 0 'last'
-			total(k.cells)
-		end 'last'
+		if k.left == 0 then total(k.cells)
 	end 'count'
 end 'finished'
 

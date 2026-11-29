@@ -101,9 +101,7 @@ function countAt(path String) returns String
 	var attempts = 0 as Count
 	while attempts < readAttempts 'attempts'
 		let text = try File.readText(file) otherwise ""
-		if text.byteLength() != 0 'read'
-			return text
-		end 'read'
+		if text.byteLength() != 0 then return text
 		sleep(readRetryMilliseconds)
 		attempts = attempts + 1
 	end 'attempts'
@@ -145,21 +143,15 @@ end 'beat'
 // tree is the child: it starts the grandchild, waits until the grandchild has written its first count, says so and goes on.
 function tree(path String) returns ExitCode
 	let grandchild = spawnSelf("beat", path: path, stdoutKind: outputDiscard)
-	if grandchild == -1 or not appears(path) 'unstarted'
-		return 3
-	end 'unstarted'
+	if grandchild == -1 or not appears(path) then return 3
 	print("started")
 	sleep(60000)
 	return 0
 end 'tree'
 
 function child(mode String, path String) returns ExitCode
-	if mode == "beat" 'beat'
-		return beat(path)
-	end 'beat'
-	if mode == "tree" 'tree'
-		return tree(path)
-	end 'tree'
+	if mode == "beat" then return beat(path)
+	if mode == "tree" then return tree(path)
 	return 9
 end 'child'
 
@@ -173,9 +165,7 @@ end 'standsStill'
 // remove deletes the file at a path, if there is one.
 function remove(path String)
 	let file = try FilePath.from(path) otherwise return
-	if File.exists(file) 'present'
-		try File.delete(file) otherwise return
-	end 'present'
+	if File.exists(file) then try File.delete(file) otherwise return
 end 'remove'
 
 // forget deletes the file of the counts and the one it is staged in.
@@ -186,9 +176,7 @@ end 'forget'
 
 function main() returns ExitCode
 	let args = CommandLine.args()
-	if args.count() > 1 'child'
-		return child(try args.get(2) otherwise "", path: try args.get(3) otherwise "")
-	end 'child'
+	if args.count() > 1 then return child(try args.get(2) otherwise "", path: try args.get(3) otherwise "")
 	let path = "rows-tree-counts-{Process.id()}.tmp"
 	forget(path)
 	let handle = spawnTree(path, stdoutKind: outputCollect)

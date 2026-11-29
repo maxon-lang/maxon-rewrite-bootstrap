@@ -47,9 +47,7 @@ function client(port NetworkPort, n Count)
 		var got = 0 as Count
 		while got < answerBytes 'answer'
 			let piece = try c.readSome(4096) otherwise panic("the answer is read")
-			if piece.count() == 0 'closed'
-				panic("the server closed a kept connection")
-			end 'closed'
+			if piece.count() == 0 then panic("the server closed a kept connection")
 			got = try got + piece.count() otherwise panic("a count")
 		end 'answer'
 	end 'each'
@@ -71,9 +69,7 @@ function served(me FilePath, port NetworkPort, n Count) returns Count
 	let before = HeapStats.processAllocations()
 	let result = try config.run() otherwise panic("the client runs")
 	let after = HeapStats.processAllocations()
-	if result.exitCode() != 0 'failed'
-		panic("the client failed with {result.exitCode()}")
-	end 'failed'
+	if result.exitCode() != 0 then panic("the client failed with {result.exitCode()}")
 	return try after - before otherwise 0
 end 'served'
 

@@ -51,9 +51,7 @@ function testCoordinator(g Count) returns Count
 		let pair = __Raw.loadWord(pairs, offset: i * wordBytes)
 		for side in 0 upto 2 'players'
 			let played = greenAwait(__Raw.loadWord(pair, offset: testPlayerOffset(side)))
-			if played != testRounds 'short'
-				panic("a player played another number of rounds")
-			end 'short'
+			if played != testRounds then panic("a player played another number of rounds")
 		end 'players'
 		if __Raw.loadWord(pair, offset: testTurnsOffset) != testRounds * 2 'count'
 			panic("a pair counted another number of turns")

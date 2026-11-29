@@ -18,9 +18,7 @@ function f(d Digit) returns Count
 	var total = 0 as Count
 	for i in 0 to d 'each'
 		let square = (i as Count) * (i as Count)
-		if total <= 100 'room'
-			total = total + square
-		end 'room'
+		if total <= 100 then total = total + square
 	end 'each'
 	return total
 end 'f'

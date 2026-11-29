@@ -84,9 +84,7 @@ function main() returns ExitCode
 	_ = await begun
 	while true 'wait'
 		let pending = try p.isDone() otherwise panic("a send to a service that runs")
-		if await pending 'done'
-			break
-		end 'done'
+		if await pending then break
 		sleep(2)
 	end 'wait'
 	sleep(20)

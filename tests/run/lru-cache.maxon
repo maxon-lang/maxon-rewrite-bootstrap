@@ -94,9 +94,7 @@ type Cache
 	end 'evict'
 
 	function get(mutates self, key Count) returns Option with String
-		if not index.contains(key) 'miss'
-			return StringOption.none
-		end 'miss'
+		if not index.contains(key) then return StringOption.none
 		let k = try index.get(key) otherwise panic("no such key")
 		try self.touch(k) otherwise panic("the index names a node of the cache")
 		return Option.some((try nodes.get(k) otherwise panic("the index names a node of the cache")).value.clone())
@@ -108,9 +106,7 @@ type Cache
 			try self.replace(k, value: value) otherwise panic("the index names a node of the cache")
 			return
 		end 'hit'
-		if index.count() == capacity 'full'
-			try self.evict() otherwise panic("a full cache has an oldest node")
-		end 'full'
+		if index.count() == capacity then try self.evict() otherwise panic("a full cache has an oldest node")
 		let k = nodes.insert(Node.make(key, value: value))
 		try self.pushFront(k) otherwise panic("a node just inserted")
 		index.upsert(key, value: k)

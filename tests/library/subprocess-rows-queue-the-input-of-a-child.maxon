@@ -47,9 +47,7 @@ end 'readAllInput'
 // child counts its input and says so on its output; as the filler it writes a megabyte of output first, which nothing reads until
 // its parent chooses, and says what it counted on its error.
 function child(mode String) returns ExitCode
-	if mode == "touch" 'touch'
-		return touchFile()
-	end 'touch'
+	if mode == "touch" then return touchFile()
 	if mode == "fill" 'fill'
 		let line = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 		var written = 0 as Count
@@ -69,9 +67,7 @@ function touchFile() returns ExitCode
 	let args = CommandLine.args()
 	let file = try args.get(2) otherwise return 2
 	let got = __Builtins.readStdin(1)
-	if got.length() == 0 'nothing'
-		return 3
-	end 'nothing'
+	if got.length() == 0 then return 3
 	try File.writeText(pathOf("{file}.partial"), content: "read") otherwise return 4
 	try File.rename(pathOf("{file}.partial"), to: pathOf(file)) otherwise return 5
 	return 0
@@ -149,9 +145,7 @@ function pushToEnd(handle FullRangeInt) returns bool
 		_ = __Builtins.subprocessAwaitStdinWritable(handle, passes)
 		passes = (passes + 1) if passes < 5 else 5
 		let now = __Builtins.subprocessPushStdin(handle)
-		if now > last 'grew'
-			onlyDown = false
-		end 'grew'
+		if now > last then onlyDown = false
 		last = now
 	end 'pushing'
 	return onlyDown
@@ -197,8 +191,6 @@ function main() returns ExitCode
 	print("after the push the child read it and wrote its file: {File.exists(pathOf(marker))}\n")
 	_ = __Builtins.subprocessWaitExit(toucher, 0)
 	__Builtins.subprocessReleaseHandle(toucher)
-	if File.exists(pathOf(marker)) 'present'
-		try File.delete(pathOf(marker)) otherwise return 6
-	end 'present'
+	if File.exists(pathOf(marker)) then try File.delete(pathOf(marker)) otherwise return 6
 	return 0
 end 'main'

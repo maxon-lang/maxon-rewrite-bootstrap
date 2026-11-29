@@ -45,9 +45,7 @@ function main() returns ExitCode
 	var noted = 0 as Count
 	for tries in 0 upto 500 'wait'
 		noted = try await registry.count() otherwise 0
-		if noted > 0 'seen'
-			break 'wait'
-		end 'seen'
+		if noted > 0 then break 'wait'
 		sleep(2)
 	end 'wait'
 	print("noted: {noted}\n")

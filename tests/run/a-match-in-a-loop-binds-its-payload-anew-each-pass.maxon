@@ -5,9 +5,7 @@ union Maybe
 end 'Maybe'
 
 function pick(i Count) returns Maybe
-	if i == 1 'one'
-		return Maybe.none
-	end 'one'
+	if i == 1 then return Maybe.none
 	return Maybe.some("x{i}")
 end 'pick'
 

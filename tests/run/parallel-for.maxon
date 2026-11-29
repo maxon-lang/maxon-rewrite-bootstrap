@@ -25,12 +25,8 @@ enum CheckError implements Error
 end 'CheckError'
 
 function checked(n Num) returns Num throws CheckError
-	if n < 0 'negative'
-		throw CheckError.negative
-	end 'negative'
-	if n > 100 'big'
-		throw CheckError.tooBig
-	end 'big'
+	if n < 0 then throw CheckError.negative
+	if n > 100 then throw CheckError.tooBig
 	return n * 2
 end 'checked'
 
@@ -61,9 +57,7 @@ function main() returns ExitCode
 	let base = 3 as Num
 	var squares = Nums.filled(6, value: 0)
 	parallel for (i, sq) in squares.enumerated() 'squares'
-		if i == 4 'skip'
-			continue 'squares'
-		end 'skip'
+		if i == 4 then continue 'squares'
 		sq = try (i as Num) * (i as Num) + base otherwise 0
 	end 'squares'
 	print("squares{show(squares)}\n")

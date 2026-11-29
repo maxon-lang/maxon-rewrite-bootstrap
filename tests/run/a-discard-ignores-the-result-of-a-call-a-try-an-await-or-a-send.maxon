@@ -21,9 +21,7 @@ enum Failure implements Error
 end 'Failure'
 
 function half(n Count) returns Count throws Failure
-	if n mod 2 == 1 'odd'
-		throw Failure.odd
-	end 'odd'
+	if n mod 2 == 1 then throw Failure.odd
 	return n / 2
 end 'half'
 

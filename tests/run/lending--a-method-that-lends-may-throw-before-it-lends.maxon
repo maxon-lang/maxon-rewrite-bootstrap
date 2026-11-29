@@ -23,29 +23,19 @@ type Pair
 	end 'make'
 
 	function pick(mutates self, which Integer) returns borrowed Cell throws ArrayError
-		if which == 0 'left'
-			return left
-		end 'left'
-		if which == 1 'right'
-			return right
-		end 'right'
+		if which == 0 then return left
+		if which == 1 then return right
 		throw ArrayError.indexOutOfBounds
 	end 'pick'
 
 	function look(which Integer) returns borrowed Cell throws ArrayError
-		if which == 0 'left'
-			return left
-		end 'left'
-		if which != 1 'none'
-			throw ArrayError.emptySlot
-		end 'none'
+		if which == 0 then return left
+		if which != 1 then throw ArrayError.emptySlot
 		return right
 	end 'look'
 
 	function counter(mutates self, open bool) returns borrowed Integer throws ArrayError
-		if not open 'closed'
-			throw ArrayError.emptySlot
-		end 'closed'
+		if not open then throw ArrayError.emptySlot
 		return count
 	end 'counter'
 end 'Pair'

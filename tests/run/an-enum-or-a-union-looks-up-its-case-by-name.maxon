@@ -20,15 +20,9 @@ union Shape
 end 'Shape'
 
 function nameOf(i Pick) returns String
-	if i == 0 'first'
-		return "east"
-	end 'first'
-	if i == 1 'second'
-		return "unknown"
-	end 'second'
-	if i == 2 'third'
-		return "circle"
-	end 'third'
+	if i == 0 then return "east"
+	if i == 1 then return "unknown"
+	if i == 2 then return "circle"
 	return "west"
 end 'nameOf'
 

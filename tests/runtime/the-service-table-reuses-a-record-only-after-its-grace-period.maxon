@@ -55,9 +55,7 @@ function main() returns ExitCode
 	tableRelease(first)
 	var early = false
 	for i in 0 upto 4 'early'
-		if others and tableTake() == first 'taken'
-			early = true
-		end 'taken'
+		if others and tableTake() == first then early = true
 	end 'early'
 	print("a freed record is reused while another processor has not picked: {early}\n")
 	if others 'stop'
@@ -82,9 +80,7 @@ function main() returns ExitCode
 	var takenAgain = false
 	for i in 0 upto 16 'later'
 		greenYield()
-		if tableTake() == last 'taken'
-			takenAgain = true
-		end 'taken'
+		if tableTake() == last then takenAgain = true
 	end 'later'
 	print("a retired record: retired {__Raw.wrappingSub(tableRetired(), right: retiredBefore)}, taken again: {takenAgain}\n")
 	free(flags)
@@ -110,8 +106,6 @@ function startRecord(record Count)
 end 'startRecord'
 
 function sendWord(status Count) returns String
-	if status == sendStopped 'stopped'
-		return "stopped"
-	end 'stopped'
+	if status == sendStopped then return "stopped"
 	return "accepted"
 end 'sendWord'

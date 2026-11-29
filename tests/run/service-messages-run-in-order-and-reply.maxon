@@ -39,9 +39,7 @@ service Calc
 	export function joined() returns String
 		var out = ""
 		for i in 0 upto self.labels.count() 'each'
-			if i > 0 'comma'
-				out = "{out},"
-			end 'comma'
+			if i > 0 then out = "{out},"
 			out = "{out}{self.labels[i]}"
 		end 'each'
 		return out

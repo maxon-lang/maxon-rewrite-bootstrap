@@ -18,9 +18,7 @@ type Box
 end 'Box'
 
 function make(sets b Box, flag bool)
-	if flag 'init'
-		b = Box.create(1, name: "a")
-	end 'init'
+	if flag then b = Box.create(1, name: "a")
 end 'make'
 
 function main() returns ExitCode

@@ -34,9 +34,7 @@ function shown(path FilePath) returns String
 	let text = try File.readText(path) otherwise return "unread"
 	var lines = ""
 	for line in text.split("\n") 'lines'
-		if line != "" 'line'
-			lines = "{lines}|{line}" if lines != "" else line.clone()
-		end 'line'
+		if line != "" then lines = "{lines}|{line}" if lines != "" else line.clone()
 	end 'lines'
 	return lines
 end 'shown'

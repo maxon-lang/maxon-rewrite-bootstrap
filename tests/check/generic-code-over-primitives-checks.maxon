@@ -28,9 +28,7 @@ typealias CountPool = SlotMap with Count
 typealias StringCountMap = Map with String, Count
 
 function moveFirst(mutates source Array with T, mutates target Array with T) uses T
-	if not source.isEmpty() 'some'
-		target.push(source.remove(0))
-	end 'some'
+	if not source.isEmpty() then target.push(source.remove(0))
 end 'moveFirst'
 
 function store(mutates m Map with (String, V), consumes value V) uses V where V implements Droppable and Copyable

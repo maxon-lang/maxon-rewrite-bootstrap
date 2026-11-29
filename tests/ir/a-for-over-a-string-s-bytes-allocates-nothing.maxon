@@ -6,9 +6,7 @@
 function count(text String) returns Count
 	var n = 0 as Count
 	for b in text.bytes() 'each'
-		if b == 0x61 'a'
-			n = try n + 1 otherwise 0
-		end 'a'
+		if b == 0x61 then n = try n + 1 otherwise 0
 	end 'each'
 	return n
 end 'count'

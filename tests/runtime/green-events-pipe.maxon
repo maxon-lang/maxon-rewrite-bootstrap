@@ -40,9 +40,7 @@ function testCoordinator(g Count) returns Count
 	greenSetArgument(sender, index: 0, value: writer)
 	greenReady(sender)
 	let got = eventTransfer(reader, mode: eventRead, buffer: buffer, length: testChunkBytes, deadline: eventNoDeadline)
-	if got != 5 'short'
-		panic("a read after a write of 5 bytes moved {got}")
-	end 'short'
+	if got != 5 then panic("a read after a write of 5 bytes moved {got}")
 	testWrite("a read parked until a write: ")
 	write(__Raw.loadWord(__Raw.stdoutAddress(), offset: 0), text: "hello\n")
 	_ = greenAwait(sender)
@@ -60,9 +58,7 @@ function testCoordinator(g Count) returns Count
 	greenSetArgument(second, index: 0, value: writer)
 	greenReady(second)
 	let far = eventTransfer(reader, mode: eventRead, buffer: buffer, length: testChunkBytes, deadline: eventDeadline(testFarNanos))
-	if far != 5 'missed'
-		panic("a read with a far deadline moved {far}, not its 5 bytes")
-	end 'missed'
+	if far != 5 then panic("a read with a far deadline moved {far}, not its 5 bytes")
 	_ = greenAwait(second)
 	greenSleep(testPastFarNanos)
 	testWrite("a read whose data came first left no timer\n")
@@ -72,9 +68,7 @@ function testCoordinator(g Count) returns Count
 	asyncStart(coroutine)
 	greenSleep(testSleepNanos)
 	asyncCancel(coroutine)
-	if asyncAwait(coroutine) != transferCancelled 'notCancelled'
-		panic("a cancel did not end a coroutine's parked read")
-	end 'notCancelled'
+	if asyncAwait(coroutine) != transferCancelled then panic("a cancel did not end a coroutine's parked read")
 	testWrite("a cancel ended a coroutine's parked read\n")
 	// An eviction ends a parked read, and a read after it at once.
 	let evictor = greenSpawn(__Raw.codeAddress("testEvictor"))
@@ -104,12 +98,8 @@ function testCoordinator(g Count) returns Count
 	var total = 0 as Count
 	while true 'drain'
 		let read = eventTransfer(drained, mode: eventRead, buffer: room, length: testChunkBytes, deadline: eventNoDeadline)
-		if read == 0 'end'
-			break 'drain'
-		end 'end'
-		if read > testChunkBytes 'failed'
-			panic("a read of a filled pipe failed")
-		end 'failed'
+		if read == 0 then break 'drain'
+		if read > testChunkBytes then panic("a read of a filled pipe failed")
 		for i in 0 upto read 'bytes'
 			if __Raw.loadByte(room, offset: i) != __Raw.wrappingAdd(total, right: i) mod 251 'wrong'
 				panic("a byte through the pipe changed")
@@ -169,9 +159,7 @@ function testFiller(g Count) returns Count
 		var done = 0 as Count
 		while done < testChunkBytes 'rest'
 			let wrote = eventTransfer(entry, mode: eventWrite, buffer: __Raw.wrappingAdd(chunk, right: done), length: __Raw.wrappingSub(testChunkBytes, right: done), deadline: eventNoDeadline)
-			if wrote > testChunkBytes 'failed'
-				panic("a write to a filled pipe failed")
-			end 'failed'
+			if wrote > testChunkBytes then panic("a write to a filled pipe failed")
 			done = __Raw.wrappingAdd(done, right: wrote)
 		end 'rest'
 		sent = __Raw.wrappingAdd(sent, right: testChunkBytes)
@@ -183,16 +171,12 @@ function testFiller(g Count) returns Count
 end 'testFiller'
 
 function testOpenPipe(ends Count)
-	if not eventPipe(ends) 'refused'
-		panic("cannot make a pipe")
-	end 'refused'
+	if not eventPipe(ends) then panic("cannot make a pipe")
 end 'testOpenPipe'
 
 function testOpen(handle Count) returns Count
 	let entry = eventRegister(handle)
-	if entry == noEntry 'refused'
-		panic("the event queue refused a pipe's end")
-	end 'refused'
+	if entry == noEntry then panic("the event queue refused a pipe's end")
 	return entry
 end 'testOpen'
 

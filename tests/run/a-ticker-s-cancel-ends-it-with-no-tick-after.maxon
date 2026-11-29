@@ -72,9 +72,7 @@ service Pacer implements Ends
 			left = try left + 1 otherwise left
 		end 'cancel'
 		ts.dropEmpty()
-		if left == 1 'one'
-			print("a ticker left armed is cancelled by the finish\n")
-		end 'one'
+		if left == 1 then print("a ticker left armed is cancelled by the finish\n")
 	end 'finish'
 end 'Pacer'
 

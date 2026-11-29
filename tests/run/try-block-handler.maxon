@@ -8,15 +8,9 @@ enum ParseError implements Error
 end 'ParseError'
 
 function parseDigit(s String) returns Amount throws ParseError
-	if s == "" 'empty'
-		throw ParseError.empty
-	end 'empty'
-	if s == "0" 'zero'
-		return 0
-	end 'zero'
-	if s == "1" 'one'
-		return 1
-	end 'one'
+	if s == "" then throw ParseError.empty
+	if s == "0" then return 0
+	if s == "1" then return 1
 	throw ParseError.invalidSyntax
 end 'parseDigit'
 
@@ -57,9 +51,7 @@ function sumDigits(parts StringArray) returns Amount
 	var total = 0 as Amount
 	for i in 0 upto parts.count() 'each'
 		let d = try parseDigit(parts[i]) otherwise (e) 'bad'
-			if e == ParseError.empty 'skip'
-				continue
-			end 'skip'
+			if e == ParseError.empty then continue
 			break
 		end 'bad'
 		total = try total + d otherwise break

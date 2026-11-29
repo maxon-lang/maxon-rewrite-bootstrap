@@ -60,9 +60,7 @@ end 'reuse'
 
 function later(a T, b T, flag bool) uses T returns T where T implements Copyable
 	var chosen = a.clone()
-	if flag 'f'
-		chosen = b.clone()
-	end 'f'
+	if flag then chosen = b.clone()
 	return chosen
 end 'later'
 

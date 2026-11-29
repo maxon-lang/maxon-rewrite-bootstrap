@@ -55,9 +55,7 @@ type People
 
 	function advance(mutates self) throws IterationError
 		let next = try at + 1 otherwise throw IterationError.exhausted
-		if next >= names.count() 'last'
-			throw IterationError.exhausted
-		end 'last'
+		if next >= names.count() then throw IterationError.exhausted
 		at = next
 	end 'advance'
 end 'People'

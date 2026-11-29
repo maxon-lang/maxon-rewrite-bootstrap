@@ -25,9 +25,7 @@ service Relay
 
 	export function take(mutates self, sent Amount)
 		self.next = try self.next + 1 otherwise 0
-		if sent != self.next 'order'
-			print("message {sent} came as {self.next}\n")
-		end 'order'
+		if sent != self.next then print("message {sent} came as {self.next}\n")
 	end 'take'
 
 	export function count() returns Amount

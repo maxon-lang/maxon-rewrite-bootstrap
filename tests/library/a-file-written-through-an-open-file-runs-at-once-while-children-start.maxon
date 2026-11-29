@@ -65,9 +65,7 @@ service Writer
 		for round in 0 upto rounds 'rounds'
 			let name = "{dir}/child-{label}-{round}"
 			var ended = written(name, head: head, padding: padding)
-			if ended == "" 'run'
-				ended = outcome(path(name))
-			end 'run'
+			if ended == "" then ended = outcome(path(name))
 			if ended != "ran {exitCode}" and not self.failed 'failed'
 				self.failed = true
 				self.firstSeen = "{name}: {ended}"
@@ -122,9 +120,7 @@ function main() returns ExitCode
 	var first = ""
 	for w in pool 'report'
 		let theirs = try await w.first() otherwise panic("the service runs")
-		if first == "" 'earliest'
-			first = theirs
-		end 'earliest'
+		if first == "" then first = theirs
 	end 'report'
 	if first == "" 'clean'
 		print("every run ran\n")

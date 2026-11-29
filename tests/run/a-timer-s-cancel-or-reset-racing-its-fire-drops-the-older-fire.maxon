@@ -62,34 +62,26 @@ service Racer
 	end 'create'
 
 	function violated(mutates self, what String, at Amount)
-		if self.violations < 5 'say'
-			print("timer {at}: {what}\n")
-		end 'say'
+		if self.violations < 5 then print("timer {at}: {what}\n")
 		self.violations = try self.violations + 1 otherwise self.violations
 	end 'violated'
 
 	export function fired(mutates self, at Amount, replaced bool)
 		let now = Clock.nowMs()
 		if replaced 'replaced'
-			if bump(self.replacedHandled, at: at) > 1 'twice'
-				self.violated("an arm's fire was handled twice", at: at)
-			end 'twice'
+			if bump(self.replacedHandled, at: at) > 1 then self.violated("an arm's fire was handled twice", at: at)
 			if isSet(self.rearmed, at: at) 'afterRearm'
 				self.violated("the fire of a replaced arm was handled after the rearm", at: at)
 			end 'afterRearm'
 		end 'replaced' else 'final'
-			if bump(self.handled, at: at) > 1 'twice'
-				self.violated("a fire was handled twice", at: at)
-			end 'twice'
+			if bump(self.handled, at: at) > 1 then self.violated("a fire was handled twice", at: at)
 			try self.firedAt.set(at as ElementIndex, value: now) otherwise ignore
 			let until = try self.movedUntil.get(at as ElementIndex) otherwise 0
 			if until != 0 and now < until 'early'
 				self.violated("a fire came before the deadline its reset moved it to", at: at)
 			end 'early'
 		end 'final'
-		if isSet(self.cancelled, at: at) 'afterCancel'
-			self.violated("a fire was handled after its timer's cancel", at: at)
-		end 'afterCancel'
+		if isSet(self.cancelled, at: at) then self.violated("a fire was handled after its timer's cancel", at: at)
 		if isSet(self.spent, at: at) 'afterSpent'
 			self.violated("a fire was handled after a reset said the timer was spent", at: at)
 		end 'afterSpent'
@@ -115,9 +107,7 @@ service Racer
 		try self.movedUntil.set(at as ElementIndex, value: until) otherwise ignore
 		if isSet(self.handled, at: at) 'handled'
 			let handledAt = try self.firedAt.get(at as ElementIndex) otherwise 0
-			if handledAt < until 'early'
-				self.violated("a fire came before the deadline its reset moved it to", at: at)
-			end 'early'
+			if handledAt < until then self.violated("a fire came before the deadline its reset moved it to", at: at)
 		end 'handled'
 	end 'moved'
 
@@ -144,9 +134,7 @@ service Racer
 			return
 		end 'made'
 		var t = Timer.notifyAfter(at mod 2, message: to.post(Racer.Message.fired(at, replaced: at mod 4 == replacedKind)))
-		if at mod 3 == 0 'yield'
-			Scheduler.yield()
-		end 'yield'
+		if at mod 3 == 0 then Scheduler.yield()
 		let kind = at mod 4
 		var next = at
 		next = try next + 1 otherwise n

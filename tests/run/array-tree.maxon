@@ -24,9 +24,7 @@ type Tree
 		var deepest = 0 as Count
 		for i in 0 upto kids.count() 'each'
 			let d = try kids[i].depth()
-			if d > deepest 'deeper'
-				deepest = d
-			end 'deeper'
+			if d > deepest then deepest = d
 		end 'each'
 		return try deepest + 1
 	end 'depth'

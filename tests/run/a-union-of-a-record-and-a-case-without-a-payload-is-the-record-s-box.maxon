@@ -46,9 +46,7 @@ type Owner
 end 'Owner'
 
 function failing(held bool) throws Slot
-	if held 'held'
-		throw Slot.held(Thing.create())
-	end 'held'
+	if held then throw Slot.held(Thing.create())
 	throw Slot.lent
 end 'failing'
 

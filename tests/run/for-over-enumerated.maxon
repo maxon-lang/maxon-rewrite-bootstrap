@@ -25,21 +25,15 @@ function main() returns ExitCode
 	end 'indexes'
 	print("{sum}\n")
 	for (i, n) in numbers.enumerated() 'skip'
-		if i == 0 'first'
-			continue 'skip'
-		end 'first'
-		if n > 30 'last'
-			break 'skip'
-		end 'last'
+		if i == 0 then continue 'skip'
+		if n > 30 then break 'skip'
 		print("{i}: {n}\n")
 	end 'skip'
 	var v = Vec3.create()
 	v.set(1, value: 7)
 	for (i, x) in v.enumerated() 'fixed'
 		for (j, word) in words.enumerated() 'inner'
-			if i == j and x > 0 'match'
-				print("{word} {x}\n")
-			end 'match'
+			if i == j and x > 0 then print("{word} {x}\n")
 		end 'inner'
 	end 'fixed'
 	return 0

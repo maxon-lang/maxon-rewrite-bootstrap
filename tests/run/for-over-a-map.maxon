@@ -32,9 +32,7 @@ function main() returns ExitCode
 	var visited = 0 as Count
 	for (_, age) in ages 'first'
 		visited = try visited + 1 otherwise panic("overflow")
-		if age > 0 'any'
-			break 'first'
-		end 'any'
+		if age > 0 then break 'first'
 	end 'first'
 	print("{visited}\n")
 	let none = Ages.create()

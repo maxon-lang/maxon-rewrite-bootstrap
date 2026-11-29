@@ -28,12 +28,8 @@ end 'scopes'
 function loops(n Count)
 	for i in 0 upto n 'l'
 		let s = text(i)
-		if i == 1 'c'
-			continue
-		end 'c'
-		if i == 2 'b'
-			break
-		end 'b'
+		if i == 1 then continue
+		if i == 2 then break
 	end 'l'
 end 'loops'
 

@@ -15,9 +15,7 @@ service Gauge
 	end 'create'
 
 	@policy(Latest) export function set(mutates self, value Amount, consumes name String)
-		if value < self.last 'order'
-			print("older value {value} after {self.last}\n")
-		end 'order'
+		if value < self.last then print("older value {value} after {self.last}\n")
 		self.last = value
 		self.label = name
 		self.handled = try self.handled + 1 otherwise 0

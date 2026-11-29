@@ -11,12 +11,8 @@ union Outer implements Error
 end 'Outer'
 
 function risky(n Integer) returns Integer throws Inner
-	if n == 1 'bad'
-		throw Inner.bad("bad one")
-	end 'bad'
-	if n == 2 'worse'
-		throw Inner.worse(7)
-	end 'worse'
+	if n == 1 then throw Inner.bad("bad one")
+	if n == 2 then throw Inner.worse(7)
 	return n
 end 'risky'
 

@@ -41,9 +41,7 @@ function consume(consumes a T) uses T returns Score
 end 'consume'
 
 function sometimes(sets out T, from T, flag bool) uses T where T implements Copyable
-	if flag 'f'
-		out = from.clone()
-	end 'f'
+	if flag then out = from.clone()
 end 'sometimes'
 
 function main() returns ExitCode

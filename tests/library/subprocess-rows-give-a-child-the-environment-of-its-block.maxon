@@ -57,9 +57,7 @@ end 'valueOf'
 
 // presence says whether a variable is set, which the report does not give the value of.
 function presence(name String) returns String
-	if valueOf(name) == "unset" 'unset'
-		return "unset"
-	end 'unset'
+	if valueOf(name) == "unset" then return "unset"
 	return "set"
 end 'presence'
 
@@ -76,25 +74,19 @@ function report(block Blob, envInherit Count) returns String
 	appendToken(argv, token: "child")
 	let empty = ""
 	let handle = __Builtins.subprocessSpawn(argv.managed, 2, empty.cstr(), block.managed, envInherit, stdinNone, empty.cstr(), outputCollect, empty.cstr(), 0, outputCollect, empty.cstr(), 0, noFlags, 0)
-	if handle == -1 'failed'
-		return "spawn failed: {String.init(__Builtins.subprocessLastErrorMessage())}"
-	end 'failed'
+	if handle == -1 then return "spawn failed: {String.init(__Builtins.subprocessLastErrorMessage())}"
 	let result = __Builtins.subprocessWaitCollect(handle, 0)
 	let text = String.init(__Builtins.subprocessResultStdout(result))
 	let exited = __Builtins.subprocessResultStatusKind(result) == 0 and __Builtins.subprocessResultStatusCode(result) == 0
 	__Builtins.subprocessResultRelease(result)
 	__Builtins.subprocessReleaseHandle(handle)
-	if not exited 'ended'
-		return "the child did not exit"
-	end 'ended'
+	if not exited then return "the child did not exit"
 	return text
 end 'report'
 
 function main() returns ExitCode
 	let args = CommandLine.args()
-	if args.count() > 1 'child'
-		return child()
-	end 'child'
+	if args.count() > 1 then return child()
 	var entries = Entries.create(0)
 	entries.push("MAXON_ROW_PROBE=seen")
 	entries.push("MAXON_ROW_OTHER=two")

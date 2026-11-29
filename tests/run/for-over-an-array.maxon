@@ -34,9 +34,7 @@ typealias Items = Array with Item
 function evens(limit Count) returns Counts
 	var out = Counts.create(0)
 	for i in 0 upto limit 'each'
-		if i mod 2 == 0 'even'
-			out.push(i)
-		end 'even'
+		if i mod 2 == 0 then out.push(i)
 	end 'each'
 	return out
 end 'evens'
@@ -68,15 +66,11 @@ function main() returns ExitCode
 	items.push(Item.make("a", n: 1))
 	items.push(Item.make("b", n: 2))
 	for it in items 'each'
-		if it.n == 2 'two'
-			break 'each'
-		end 'two'
+		if it.n == 2 then break 'each'
 		print("{it.name} {it.n}\n")
 	end 'each'
 	for e in evens(10) 'each'
-		if e == 4 'skip'
-			continue 'each'
-		end 'skip'
+		if e == 4 then continue 'each'
 		print("{e}\n")
 	end 'each'
 	let bytes = "hey".toByteArray()

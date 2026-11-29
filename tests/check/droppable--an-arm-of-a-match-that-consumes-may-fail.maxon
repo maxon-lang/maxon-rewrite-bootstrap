@@ -8,9 +8,7 @@ type Txn
 	end 'begin'
 
 	function commit(destructs self) throws Refusal
-		if id == 0 'empty'
-			throw Refusal.refused
-		end 'empty'
+		if id == 0 then throw Refusal.refused
 	end 'commit'
 end 'Txn'
 

@@ -36,9 +36,7 @@ service Churner implements Ends
 
 	export function tick(mutates self, i Count)
 		self.fires = try self.fires + 1 otherwise self.fires
-		if self.churning 'again'
-			self.timers[i].rearm(1, message: self.handle.post(Churner.Message.tick(i)))
-		end 'again'
+		if self.churning then self.timers[i].rearm(1, message: self.handle.post(Churner.Message.tick(i)))
 	end 'tick'
 
 	// count is the fires so far, and whether the service is behind as it answers.
@@ -66,9 +64,7 @@ function firesOf(answer String) returns Count
 	var value = 0 as Count
 	for i in 0 upto answer.byteLength() 'each'
 		let digit = try (answer.byteAt(i) as Count) - 48 otherwise return value
-		if digit > 9 'other'
-			return value
-		end 'other'
+		if digit > 9 then return value
 		value = try value * 10 + digit otherwise return value
 	end 'each'
 	return value
@@ -93,9 +89,7 @@ function main() returns ExitCode
 	end 'ask'
 	let stopped = try c.stop() otherwise panic("a send to a service that runs")
 	let done = await stopped
-	if done 'stopped'
-		print("stopped\n")
-	end 'stopped'
+	if done then print("stopped\n")
 	c.handle.shutdown()
 	c.wait()
 	return 0

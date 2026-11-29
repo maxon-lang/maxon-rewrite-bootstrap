@@ -18,9 +18,7 @@ service Store
 	end 'create'
 
 	@policy(DropOldest) export function put(mutates self, value Amount) returns Amount throws StoreError
-		if value == 0 'zero'
-			throw StoreError.zero
-		end 'zero'
+		if value == 0 then throw StoreError.zero
 		self.last = value
 		return value
 	end 'put'

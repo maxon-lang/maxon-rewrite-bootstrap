@@ -18,9 +18,7 @@ function main() returns ExitCode
 		end 'terms'
 		if column >= top 'high'
 			let over = column - top
-			if left + over > left 'past'
-				big = try big + 1 otherwise 0
-			end 'past'
+			if left + over > left then big = try big + 1 otherwise 0
 		end 'high'
 	end 'columns'
 	print("{total} {big}\n")

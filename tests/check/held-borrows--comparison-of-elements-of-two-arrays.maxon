@@ -104,8 +104,6 @@ function main() returns ExitCode
 	var b = Names.create(0)
 	a.push(label(1))
 	b.push(label(1))
-	if a[0] == b[0] 'eq'
-		print("eq\n")
-	end 'eq'
+	if a[0] == b[0] then print("eq\n")
 	return 0
 end 'main'

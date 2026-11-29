@@ -48,19 +48,13 @@ end 'printLine'
 let noneConst = Maybe.none as Maybe with Small
 
 function find(at Small) returns Lookup
-	if at > 5 'far'
-		return Lookup.missing
-	end 'far'
+	if at > 5 then return Lookup.missing
 	return Lookup.found(at)
 end 'find'
 
 function risky(n Small) throws Fail
-	if n == 0 'zero'
-		throw Fail.gone
-	end 'zero'
-	if n > 3 'big'
-		throw Fail.code(n)
-	end 'big'
+	if n == 0 then throw Fail.gone
+	if n > 3 then throw Fail.code(n)
 end 'risky'
 
 function show(m Maybe with Small) returns String

@@ -35,9 +35,7 @@ function grow(node cown with Node, tally cown with Tally)
 			k.nodes = try k.nodes + 1 otherwise 0
 			k.paths = try k.paths + path otherwise 0
 			k.left = try k.left - 1 otherwise 0
-			if k.left == 0 'last'
-				print("{k.nodes} nodes, paths {k.paths}\n")
-			end 'last'
+			if k.left == 0 then print("{k.nodes} nodes, paths {k.paths}\n")
 		end 'report'
 		if level < depth 'children'
 			for i in 0 upto fanOut 'childrenBlock'

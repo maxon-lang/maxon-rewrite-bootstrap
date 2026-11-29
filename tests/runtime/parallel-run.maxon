@@ -66,9 +66,7 @@ end 'testEnv'
 function testFreeEnv(env Count)
 	free(__Raw.loadWord(env, offset: envOutOffset))
 	let fails = __Raw.loadWord(env, offset: envFailsOffset)
-	if fails != 0 'fails'
-		free(fails)
-	end 'fails'
+	if fails != 0 then free(fails)
 	free(env)
 end 'testFreeEnv'
 
@@ -91,9 +89,7 @@ function testSquares()
 		if testRun(__Raw.codeAddress("squareChunk"), env: env, count: testCount, drop: noDrop) != noError 'failed'
 			panic("a loop of squares failed")
 		end 'failed'
-		if testSum(env, count: testCount) != 333328333350000 'sum'
-			panic("a loop of squares lost a chunk")
-		end 'sum'
+		if testSum(env, count: testCount) != 333328333350000 then panic("a loop of squares lost a chunk")
 	end 'loops'
 	testWrite("squares: {testLoops} loops of {testCount}, sum {testSum(env, count: testCount)}\n")
 	testFreeEnv(env)

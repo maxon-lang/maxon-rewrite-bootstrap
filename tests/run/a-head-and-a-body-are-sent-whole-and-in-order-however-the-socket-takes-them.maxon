@@ -28,13 +28,9 @@ function readAll(mutates client TcpClient, slowly bool) returns ByteArray
 	var all = ByteArray.create(0)
 	var reads = 0 as Count
 	while true 'reading'
-		if slowly and reads < 3 'slow'
-			sleep(20)
-		end 'slow'
+		if slowly and reads < 3 then sleep(20)
 		let chunk = try client.readSome(65536) otherwise return all
-		if chunk.isEmpty() 'closed'
-			return all
-		end 'closed'
+		if chunk.isEmpty() then return all
 		all.append(chunk)
 		reads = try reads + 1 otherwise reads
 	end 'reading'
@@ -43,12 +39,8 @@ end 'readAll'
 
 function inOrder(got ByteArray, head String) returns bool
 	let headLength = head.byteLength()
-	if got.count() != (try headLength + BodyBytes otherwise 0) 'length'
-		return false
-	end 'length'
-	if String.from(try got.slice(0, endIndex: headLength) otherwise return false) != head 'head'
-		return false
-	end 'head'
+	if got.count() != (try headLength + BodyBytes otherwise 0) then return false
+	if String.from(try got.slice(0, endIndex: headLength) otherwise return false) != head then return false
 	for i in 0 upto BodyBytes 'body'
 		if (try got.get((try headLength + i otherwise 0) as ElementIndex) otherwise return false) != (97 + i mod 26) as Byte 'differs'
 			return false

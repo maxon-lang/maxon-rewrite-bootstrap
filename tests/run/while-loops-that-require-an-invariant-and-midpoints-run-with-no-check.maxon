@@ -6,9 +6,7 @@
 typealias Counts = Array with Count
 
 function reverse(mutates ys Counts)
-	if ys.count() < 2 'short'
-		return
-	end 'short'
+	if ys.count() < 2 then return
 	var lo = 0 as Count
 	var hi = ys.count()
 	hi = hi - 1
@@ -48,17 +46,13 @@ function search(xs Counts, wanted Count) returns Count
 end 'search'
 
 function sumsTo(xs Counts, target Count) returns bool
-	if xs.count() == 0 'empty'
-		return false
-	end 'empty'
+	if xs.count() == 0 then return false
 	var lo = 0 as Count
 	var hi = xs.count()
 	hi = hi - 1
 	while lo < hi requires hi < xs.count() 'pointers'
 		let sum = try xs.get(lo) + xs.get(hi) otherwise panic("sum overflowed")
-		if sum == target 'found'
-			return true
-		end 'found'
+		if sum == target then return true
 		if sum < target 'small'
 			lo = lo + 1
 		end 'small' else 'large'
@@ -72,15 +66,11 @@ function oddsBelow(xs Counts, n Count) returns Count
 	var total = 0 as Count
 	var i = 0 as Count
 	var stop = n
-	if stop > xs.count() 'clamp'
-		stop = xs.count()
-	end 'clamp'
+	if stop > xs.count() then stop = xs.count()
 	while i < stop requires stop <= xs.count() 'walk'
 		let x = xs.get(i)
 		i = i + 1
-		if x mod 2 == 0 'even'
-			continue 'walk'
-		end 'even'
+		if x mod 2 == 0 then continue 'walk'
 		total = try total + x otherwise panic("total overflowed")
 	end 'walk'
 	return total

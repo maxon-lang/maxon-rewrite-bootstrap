@@ -42,9 +42,7 @@ function readToEnd(mutates client TcpClient) returns String
 	var all = ByteArray.create(0)
 	while true 'reading'
 		let chunk = try client.readSome(4096) otherwise return "{String.from(all)} [the read failed]"
-		if chunk.isEmpty() 'closed'
-			break 'reading'
-		end 'closed'
+		if chunk.isEmpty() then break 'reading'
 		all.append(chunk)
 	end 'reading'
 	return String.from(all)
@@ -69,9 +67,7 @@ type Echo implements HttpHandler
 	end 'create'
 
 	function handle(consumes exchange HttpExchange) returns HttpAnswered
-		if exchange.request.target() == "/missing" 'missing'
-			return exchange.fail(StatusCode.notFound)
-		end 'missing'
+		if exchange.request.target() == "/missing" then return exchange.fail(StatusCode.notFound)
 		let line = "{methodName(exchange.request.method)} {exchange.request.target()} HTTP/1.{exchange.request.minorVersion}"
 		return exchange.respondWith(StatusCode.ok, body: line, contentType: PlainText)
 	end 'handle'
@@ -114,13 +110,9 @@ function datesIn(answer String, before Count, after Count) returns String
 			let value = answer.sliceBytes(try at + 6 otherwise count, endPos: try at + 35 otherwise count)
 			var made = false
 			for second in before upto (try after + 1 otherwise after) 'seconds'
-				if fixdate(second) == value 'that'
-					made = true
-				end 'that'
+				if fixdate(second) == value then made = true
 			end 'seconds'
-			if not made 'other'
-				return "{value}, not a second from {fixdate(before)} to {fixdate(after)}"
-			end 'other'
+			if not made then return "{value}, not a second from {fixdate(before)} to {fixdate(after)}"
 			seen = try seen + 1 otherwise seen
 		end 'date'
 		at = try at + 1 otherwise count

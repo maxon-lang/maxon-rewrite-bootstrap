@@ -5,9 +5,7 @@ enum Fault implements Error
 end 'Fault'
 
 function value(fail bool) returns Count throws Fault
-	if fail 'failing'
-		throw Fault.bad
-	end 'failing'
+	if fail then throw Fault.bad
 	return 4
 end 'value'
 

@@ -38,9 +38,7 @@ function readToEnd(mutates client TcpClient) returns String
 	var all = ByteArray.create(0)
 	while true 'reading'
 		let chunk = try client.readSome(4096) otherwise return "{shown(String.from(all))} [the read failed]"
-		if chunk.isEmpty() 'closed'
-			break 'reading'
-		end 'closed'
+		if chunk.isEmpty() then break 'reading'
 		all.append(chunk)
 	end 'reading'
 	return shown(String.from(all))
@@ -65,9 +63,7 @@ type Later implements HttpHandler
 
 	function handle(consumes exchange HttpExchange) returns HttpAnswered
 		let target = exchange.request.target()
-		if target == "/now" 'now'
-			return exchange.respondWith(StatusCode.ok, body: "now", contentType: PlainText)
-		end 'now'
+		if target == "/now" then return exchange.respondWith(StatusCode.ok, body: "now", contentType: PlainText)
 		let (responder, answered) = exchange.respondLater()
 		if target == "/busy" 'busy'
 			responder.fail(StatusCode.serviceUnavailable)

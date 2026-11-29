@@ -76,9 +76,7 @@ function echoProgram(byPath bool) returns Executable
 		end 'path'
 		return Executable.name(shellName)
 	#else
-		if byPath 'path'
-			return Executable.path(try FilePath.from("/bin/echo") otherwise panic("not a path"))
-		end 'path'
+		if byPath then return Executable.path(try FilePath.from("/bin/echo") otherwise panic("not a path"))
 		return Executable.name("echo")
 	#endif
 end 'echoProgram'

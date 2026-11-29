@@ -8,9 +8,7 @@ end 'take'
 function main() returns ExitCode
 	var total = 0 as Count
 	for i in 0 upto 200 'each'
-		if i < 100 'inRange'
-			total = total + (take(i as Small) as Count)
-		end 'inRange'
+		if i < 100 then total = total + (take(i as Small) as Count)
 	end 'each'
 	print("{total}\n")
 	return 0

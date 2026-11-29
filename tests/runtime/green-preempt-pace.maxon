@@ -150,9 +150,7 @@ function testSpinner(g Count) returns Count
 		__Raw.spinPause()
 		spins = __Raw.wrappingAdd(spins, right: 1)
 		if spins == testSpinsPerClock 'look'
-			if osClockNanos() >= giveUp 'late'
-				break 'spin'
-			end 'late'
+			if osClockNanos() >= giveUp then break 'spin'
 			spins = 0
 		end 'look'
 	end 'spin'
@@ -169,9 +167,7 @@ function testTicker(g Count) returns Count
 	end 'started'
 	for i in 0 upto testTicks 'ticks'
 		greenSleep(testTickNanos)
-		if osClockNanos() >= giveUp 'late'
-			break 'ticks'
-		end 'late'
+		if osClockNanos() >= giveUp then break 'ticks'
 		__Raw.storeWord(shared, offset: testTicksOffset, value: __Raw.wrappingAdd(__Raw.loadWord(shared, offset: testTicksOffset), right: 1))
 	end 'ticks'
 	__Raw.storeWord(shared, offset: testFlagOffset, value: 1)

@@ -32,9 +32,7 @@ type Resource
 			l.useCount = try l.useCount + n otherwise 0
 			l.closed = try l.closed + 1 otherwise 0
 			l.left = try l.left - 1 otherwise 0
-			if l.left == 0 'last'
-				print("closed {l.closed} resources after {l.useCount} uses\n")
-			end 'last'
+			if l.left == 0 then print("closed {l.closed} resources after {l.useCount} uses\n")
 		end 'report'
 	end 'close'
 end 'Resource'

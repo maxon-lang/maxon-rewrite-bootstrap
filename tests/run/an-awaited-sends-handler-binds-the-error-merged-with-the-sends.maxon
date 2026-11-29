@@ -14,9 +14,7 @@ service Calc
 	end 'create'
 
 	export function divide(n Integer, by Integer) returns Integer throws MathError
-		if by == 0 'zero'
-			throw MathError.divideByZero
-		end 'zero'
+		if by == 0 then throw MathError.divideByZero
 		return try (n / by) otherwise 0
 	end 'divide'
 end 'Calc'

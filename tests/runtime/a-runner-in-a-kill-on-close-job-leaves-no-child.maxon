@@ -41,9 +41,7 @@ end 'appendToken'
 function spawnSelf(mode String, output Count) returns Count
 	var unset = 0 as Count
 	let executable = osExecutablePath(__Raw.addressOf(unset))
-	if unset != 0 'unknown'
-		panic("the program's own path is unknown")
-	end 'unknown'
+	if unset != 0 then panic("the program's own path is unknown")
 	let blob = bytesNew()
 	appendToken(blob, text: executable)
 	appendToken(blob, text: mode)
@@ -55,16 +53,12 @@ end 'spawnSelf'
 
 // modeOf is the mode that this program was started with, the text of its first argument, or empty for none.
 function modeOf(args Count) returns String
-	if collectionLength(args) < 2 'none'
-		return ""
-	end 'none'
+	if collectionLength(args) < 2 then return ""
 	let offset = collectionBytes(1, elementBytes: __Raw.stringSize())
 	let data = __Raw.loadWord(args, offset: osArrayDataOffset)
 	let length = __Raw.stringLengthAt(data, offset: offset)
 	let room = __Raw.stringRoom(length)
-	if length != 0 'some'
-		copyBytes(__Raw.stringBytesAt(data, offset: offset), target: room, count: length)
-	end 'some'
+	if length != 0 then copyBytes(__Raw.stringBytesAt(data, offset: offset), target: room, count: length)
 	return stringOfRoom(room, length: length)
 end 'modeOf'
 
@@ -84,13 +78,9 @@ end 'dropArguments'
 // pidOf is the number after pidPrefix at the start of the bytes of the runner's output, or 0 where there is none.
 function pidOf(bytes Count, length Count) returns Count
 	let prefix = __Raw.stringLength(pidPrefix)
-	if length <= prefix 'short'
-		return 0
-	end 'short'
+	if length <= prefix then return 0
 	for i in 0 upto prefix 'prefix'
-		if __Raw.loadByte(bytes, offset: i) != __Raw.loadByte(__Raw.stringBytes(pidPrefix), offset: i) 'differs'
-			return 0
-		end 'differs'
+		if __Raw.loadByte(bytes, offset: i) != __Raw.loadByte(__Raw.stringBytes(pidPrefix), offset: i) then return 0
 	end 'prefix'
 	var pid = 0 as Count
 	var at = prefix
@@ -111,9 +101,7 @@ end 'pidOf'
 
 	function isAlive(pid Count) returns bool
 		let handle = __Raw.callImport3("OpenProcess", arg1: synchronize, arg2: 0, arg3: pid)
-		if handle == 0 'gone'
-			return false
-		end 'gone'
+		if handle == 0 then return false
 		let state = dword(__Raw.callImport2("WaitForSingleObject", arg1: handle, arg2: 0))
 		closeHandle(handle)
 		return state != waitSignalled
@@ -132,13 +120,9 @@ end 'pidOf'
 	// runner takes the job, starts the child that would sleep, says its process id and ends at once, with nothing freed and no
 	// exit that waits for the child.
 	function runner() returns ExitCode
-		if not osEndChildrenWithProcess() 'refused'
-			return runnerNoHold
-		end 'refused'
+		if not osEndChildrenWithProcess() then return runnerNoHold
 		let child = spawnSelf(sleeperMode, output: spawnOutputDiscard)
-		if child == noHandle 'unstarted'
-			return 3
-		end 'unstarted'
+		if child == noHandle then return 3
 		say("{pidPrefix}{itoa(subprocessGetPid(child), unsigned: true)}\n")
 		osExitAtOnce(0)
 		return 0
@@ -147,9 +131,7 @@ end 'pidOf'
 	// harness starts the runner and says what became of its child.
 	function harness() returns ExitCode
 		let handle = spawnSelf(runnerMode, output: spawnOutputCollect)
-		if handle == noHandle 'unstarted'
-			panic("the runner did not start")
-		end 'unstarted'
+		if handle == noHandle then panic("the runner did not start")
 		let result = subprocessWaitCollect(handle, ms: runnerDeadlineMs)
 		let out = subprocessResultStdout(result)
 		let pid = pidOf(collectionData(out), length: collectionLength(out))
@@ -185,8 +167,6 @@ function main() returns ExitCode
 		sleepMs(sleeperMs)
 		return 0
 	end 'sleeper'
-	if streq(mode, right: runnerMode) 'runner'
-		return runner()
-	end 'runner'
+	if streq(mode, right: runnerMode) then return runner()
 	return harness()
 end 'main'

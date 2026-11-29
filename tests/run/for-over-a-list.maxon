@@ -23,14 +23,10 @@ function main() returns ExitCode
 	var total = 0 as Count
 	for item in l 'outer'
 		for other in l 'inner'
-			if other.weight == item.weight 'self'
-				continue 'inner'
-			end 'self'
+			if other.weight == item.weight then continue 'inner'
 			total = try total + other.weight otherwise panic("overflow")
 		end 'inner'
-		if item.name == "b" 'stop'
-			break 'outer'
-		end 'stop'
+		if item.name == "b" then break 'outer'
 	end 'outer'
 	print("{total}\n")
 	let empty = Counts.create()

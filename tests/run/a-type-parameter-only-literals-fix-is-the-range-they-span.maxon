@@ -13,9 +13,7 @@ type Holder uses T where T implements Equatable and Copyable
 	var v as T
 
 	static function pick(a T, b T) returns T
-		if a == b 'same'
-			return b.clone()
-		end 'same'
+		if a == b then return b.clone()
 		return a.clone()
 	end 'pick'
 end 'Holder'

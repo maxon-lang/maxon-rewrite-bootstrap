@@ -40,9 +40,7 @@ function readToEnd(mutates client TcpClient) returns String
 	var all = ByteArray.create(0)
 	while true 'reading'
 		let chunk = try client.readSome(4096) otherwise return "{shown(String.from(all))} [the read failed]"
-		if chunk.isEmpty() 'closed'
-			break 'reading'
-		end 'closed'
+		if chunk.isEmpty() then break 'reading'
 		all.append(chunk)
 	end 'reading'
 	return shown(String.from(all))
@@ -54,9 +52,7 @@ function headEnd(bytes ByteArray) returns Count
 	var last = 0 as Count
 	for j in 0 upto bytes.count() 'seek'
 		last = try (last * 256 + bytes[j] as Count) mod 4294967296 otherwise 0
-		if last == 218762506 'found'
-			return j + 1
-		end 'found'
+		if last == 218762506 then return j + 1
 	end 'seek'
 	return 0
 end 'headEnd'
@@ -99,9 +95,7 @@ type Answers
 				end 'whole'
 			end 'head'
 			let chunk = try self.client.readSome(4096) otherwise return "{shown(String.from(self.held))} [the read failed]"
-			if chunk.isEmpty() 'closed'
-				return "{shown(String.from(self.held))}[closed]"
-			end 'closed'
+			if chunk.isEmpty() then return "{shown(String.from(self.held))}[closed]"
 			self.held.append(chunk)
 		end 'reading'
 		return ""

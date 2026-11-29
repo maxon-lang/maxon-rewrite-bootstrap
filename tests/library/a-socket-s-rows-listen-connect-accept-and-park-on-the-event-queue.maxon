@@ -119,14 +119,10 @@ function serve(listener Count) returns ExitCode
 	let first = readText(connection)
 	print("the server read {first}\n")
 	let echoed = sendAll(connection, text: first)
-	if not echoed.isEmpty() 'unechoed'
-		print("{echoed}\n")
-	end 'unechoed'
+	if not echoed.isEmpty() then print("{echoed}\n")
 	sleep(300)
 	let more = sendAll(connection, text: "more")
-	if not more.isEmpty() 'unsent'
-		print("{more}\n")
-	end 'unsent'
+	if not more.isEmpty() then print("{more}\n")
 	var buffer = try Bytes.create(pieceBytes, elementSize: 1) otherwise return 4
 	let last = try __Builtins.socketReadAppending(connection, buffer, pieceBytes) otherwise (e) 'unread'
 		print("the last read failed: {socketFailure(e)}\n")
@@ -149,16 +145,12 @@ function main() returns ExitCode
 		print("the port is unknown: {listenerFailure(e)}\n")
 		return 2
 	end 'unported'
-	if port != 0 'ported'
-		print("listened on a port of the system's\n")
-	end 'ported'
+	if port != 0 then print("listened on a port of the system's\n")
 	let talk = async client(port)
 	let served = serve(listener)
 	print(await talk)
 	try __Builtins.socketClose(listener) otherwise return 7
-	if served != 0 'unserved'
-		return served
-	end 'unserved'
+	if served != 0 then return served
 	let closed = try __Builtins.socketListen(loopback().managed, 0) otherwise return 8
 	let closedPort = try __Builtins.socketBoundPort(closed) otherwise return 9
 	try __Builtins.socketClose(closed) otherwise return 10

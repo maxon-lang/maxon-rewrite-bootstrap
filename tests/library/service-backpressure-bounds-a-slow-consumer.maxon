@@ -89,9 +89,7 @@ function main() returns ExitCode
 	let direct = drained(consumer)
 	let directMost = consumer.mostQueued()
 	print("direct: handled={direct}, {within(directMost, bound: turn + 1)} its bound\n")
-	if directMost > turn + 1 'directPast'
-		print("most queued: {directMost}\n")
-	end 'directPast'
+	if directMost > turn + 1 then print("most queued: {directMost}\n")
 	let relayed = spawn Consumer.create()
 	let relay = spawn Relay.create(relayed.handle)
 	for i in 0 upto messages 'relayed'
@@ -104,9 +102,7 @@ function main() returns ExitCode
 	let consumerBound = turn + turn + 4
 	let both = "within" if relayMost <= relayBound and consumerMost <= consumerBound else "past"
 	print("relayed: handled={handled}, the relay and the consumer {both} their bounds\n")
-	if both == "past" 'relayedPast'
-		print("most queued: relay {relayMost}, consumer {consumerMost}\n")
-	end 'relayedPast'
+	if both == "past" then print("most queued: relay {relayMost}, consumer {consumerMost}\n")
 	relay.handle.shutdown()
 	relay.wait()
 	relayed.handle.shutdown()
