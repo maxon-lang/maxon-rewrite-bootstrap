@@ -205,6 +205,57 @@ func TestFocusedRegeneratesWhenTheTablesChangeWithAnInputOfTheConversion(t *test
 	}
 }
 
+// A change of the front end that stops a program compiling for another target showed only on CI (63c15921: the benchmark
+// service-messages-to-many-services, and three programs that Windows does not run), so a change of the checker, the tree, the
+// syntax or the names compiles the benchmarks and the programs the host does not run, which the focused gate runs on no target
+// but its own.
+func TestFocusedCompilesWhatItDoesNotRunForAChangeOfTheFrontEnd(t *testing.T) {
+	for _, path := range []string{"self/check/owners.maxon", "self/ast/types.maxon", "self/syntax/parser.maxon", "self/resolve/resolve.maxon"} {
+		got := chosenNames(t, path)
+		for _, name := range []string{"benchmarks compile", hostSkippedStep} {
+			if !slices.Contains(got, name) {
+				t.Errorf("a change of %s chose %v, want %q", path, got, name)
+			}
+		}
+		if slices.Index(got, "benchmarks compile") > slices.Index(got, hostSkippedStep) {
+			t.Errorf("chose %v, want the benchmarks before %q", got, hostSkippedStep)
+		}
+	}
+	for _, path := range []string{"README.md", "self/driver/test.maxon", "self/opt/scalar.maxon", "runtime/sched.maxon", "tests/run/arithmetic.maxon"} {
+		got := chosenNames(t, path)
+		for _, name := range []string{"benchmarks compile", hostSkippedStep} {
+			if slices.Contains(got, name) {
+				t.Errorf("a change of %s chose %v, want no %q", path, got, name)
+			}
+		}
+	}
+}
+
+// A benchmark that changes is compiled; so is a program that lists targets it does not run on, whichever they are, and not one
+// that lists none.
+func TestFocusedCompilesAChangedBenchmarkAndAChangedProgramOfOneTarget(t *testing.T) {
+	t.Chdir(t.TempDir())
+	write := func(path, text string) {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("tests/run/os-io.maxon", "// unsupported-targets: x64-linux, arm64-macos\nfunction main()\nend 'main'\n")
+	write("tests/run/adds.maxon", "function main()\nend 'main'\n")
+	if got := chosenNames(t, "tests/bench/timers.maxon"); !slices.Contains(got, "benchmarks compile") || slices.Contains(got, hostSkippedStep) {
+		t.Errorf("a change of a benchmark chose %v, want its compile and not that of the programs the host skips", got)
+	}
+	if got := chosenNames(t, "tests/run/os-io.maxon"); !slices.Contains(got, hostSkippedStep) || slices.Contains(got, "benchmarks compile") {
+		t.Errorf("a change of a program that lists targets chose %v, want the compile of the programs the host skips", got)
+	}
+	if got := chosenNames(t, "tests/run/adds.maxon", "tests/run/removed.maxon"); slices.Contains(got, hostSkippedStep) {
+		t.Errorf("a change of a program that lists none, and a removed one, chose %v, want no %q", got, hostSkippedStep)
+	}
+}
+
 // The regeneration runs before the spec step that replays its results.
 func TestFocusedRegeneratesBeforeTheSpecStep(t *testing.T) {
 	got := chosenNames(t, "specs/ints.md")

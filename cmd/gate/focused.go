@@ -26,6 +26,9 @@ const (
 	maxonStdlibFlag  = "--maxon-stdlib="
 	maxonSpecsEnv    = "MAXON_SPECS"
 	specsRegenerates = "specs regeneration"
+	// hostSkippedStep is the focused gate's own step after "benchmarks compile": the full gate runs those programs on the
+	// targets that run them, or compiles them for the targets it does not run (hostskipped.go).
+	hostSkippedStep = "programs the host skips compile"
 )
 
 // A trigger is a set of paths, the repository's from its root with slashes, that a step reads.
@@ -85,7 +88,24 @@ var schedulerTest = trigger{about: "a program of tests/ that uses the scheduler"
 	return err == nil && slices.ContainsFunc(schedulerWords, func(w string) bool { return strings.Contains(string(text), w) })
 }}
 
+// hostSkippedTest is a program or a project file of the corpus (tests/) that lists targets it does not run on, one of which may
+// be the host's: such a program is run by no step of a focused gate, so a change of one is compiled for the other targets.
+var hostSkippedTest = trigger{about: "a program of tests/ that lists targets it does not run on", matches: func(path string) bool {
+	if !strings.HasPrefix(path, corpusDir+"/") || !strings.HasSuffix(path, programExtension) {
+		return false
+	}
+	text, err := os.ReadFile(path)
+	return err == nil && strings.Contains(string(text), unsupportedTargetsDirective)
+}}
+
 var (
+	// frontEndChange is a change to the stages that every program passes before it has a target: a check, a name or a node
+	// that a program stops compiling for turns up on the targets that run it only, where the host runs the others'.
+	frontEndChange = under("self/check/", "self/ast/", "self/syntax/", "self/resolve/")
+	// benchmarksChange is what the compile of the benchmarks reads beside the front end: the benchmarks.
+	benchmarksChange = either(frontEndChange, under("tests/"+corpusBenchDir+"/"))
+	// hostSkippedChange is what the compile of the programs that the host does not run reads: the front end and those programs.
+	hostSkippedChange = either(frontEndChange, hostSkippedTest)
 	// goTestsChange is what a Go test reads: Go, and the sources that internal/entryreads, cmd/convert's and internal/abigen's
 	// tests read from self/, runtime/ and stdlib/ (a stage rule of self/ is a Go test).
 	goTestsChange = either(goChange, under("self/", "runtime/", "stdlib/"))
@@ -160,6 +180,8 @@ var focusedRules = map[string]focusRule{
 	"stdlib":                     always,
 	"selftest":                   always,
 	"corpus":                     always,
+	"benchmarks compile":         when(benchmarksChange),
+	hostSkippedStep:              when(hostSkippedChange),
 	"specs":                      always,
 	"compiler reproduces itself": always,
 	"behaviours":                 when(schedulerChange),
@@ -204,6 +226,9 @@ func focusedCandidates(h host, o focusedOptions) []candidate {
 			steps = append(steps, step{specsRegenerates, func() error { return regenerateSpecsReporting(h, o.maxonSpecs) }})
 		}
 		steps = append(steps, s.step)
+		if s.name == "benchmarks compile" {
+			steps = append(steps, step{hostSkippedStep, func() error { return hostSkippedProgramsCompile(h, compiler, run.testArgs) }})
+		}
 	}
 	steps = append(steps, chainStep(h))
 	var all []candidate

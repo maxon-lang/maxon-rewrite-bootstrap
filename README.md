@@ -378,7 +378,12 @@ says so on the step's line; after a regeneration the spec step replays the regen
 instead of running every test again (a listed test that stopped passing is `LOST` there, which the regeneration's record mode does not fail); `specs/`,
 `stdlib/`, `cmd/convert/` (but not `builtins_gen.go`), `self/interp/` or `self/driver/` puts `--interpret` on the spec step; `stdlib/`, `cmd/convert/` (whose tables only the library's conversion reads) or the front end whose diagnostics the conversion's fix applies (`self/check/`, `resolve/`, `ast/`, `syntax/`, `diag/`, `project/`, `driver/`) adds the check that the library regenerates from maxon's
 (`--maxon-stdlib` or `MAXON_STDLIB`); `self/opt/`, `self/ir/`, `self/backend/`, `self/mxdbg/` or `self/debugger/` adds the debug info step, whose
-locals an optimization that moves a value changes. The run prints the steps it chose and the paths that called for each, names the steps it leaves out in one line (the
+locals an optimization that moves a value changes; `self/check/`, `ast/`, `syntax/` or `resolve/` adds `benchmarks compile` (every program of `tests/bench/`
+compiled for each of the four targets with `--verify-ir`, about 3 s; a change of `tests/bench/` adds it too) and `programs the host skips compile`
+(about 6 s: the programs of `tests/` that list the host's target in `// unsupported-targets:`, the ones no step of the focused gate runs, staged in
+a directory of their own and compiled for each other target with `--compile-only`, as the corpus's compiles for the targets the host does not run are, the runner leaving
+out of a target's compile the programs that list it; a change of such a program adds it too), since a front end change that stops a program compiling
+for Linux or macOS would otherwise show on CI only. The run prints the steps it chose and the paths that called for each, names the steps it leaves out in one line (the
 other targets' lanes and compiles, fuzz and the cache: CI runs them), prints each step's time, ends with
 `gate time: total X min; slowest: ...` and the time of every step, prints main's last finished CI run as a NOTE when it is red (a red main with a known owner
 does not stop a landing), and exits 1 at the first step that fails.
