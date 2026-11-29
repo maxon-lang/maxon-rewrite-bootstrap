@@ -156,6 +156,7 @@ the PROGRAM can assert catches it.
 ## Tests
 
 <!-- test: slab-census.dropping-a-population-moves-bytes-from-live-to-free -->
+<!-- skip: language difference: minimaxon's heap is Go's page heap with per-thread size classes, so maxon's slab, census and raw-allocation figures have no counterpart -->
 <!-- preempt: off -->
 **THE IDENTITY CASE.** A population is built, measured, dropped and measured again. Dropping it must
 LOWER `live`, RAISE `free`, and may not RAISE `live + free` — a dropped slot moves from one column to the
@@ -668,6 +669,7 @@ end 'main'
 ```
 
 <!-- test: slab-census.the-tally-totals-the-live-heap-on-several-processors -->
+<!-- skip: language difference: minimaxon's heap is Go's page heap with per-thread size classes, so maxon's slab, census and raw-allocation figures have no counterpart -->
 **THE SAME EQUALITY, ON A HEAP SEVERAL PROCESSORS BUILT.** `the-tally-totals-the-live-heap` above asks it
 of a heap one thread cut. This asks it of one where green threads on other Ps own spans, hold mcache rows,
 and carry remote-free chains the main thread pushed onto them — the three states a single-threaded program
@@ -1348,6 +1350,7 @@ end 'main'
 ```
 
 <!-- test: slab-census.dropping-the-population-returns-the-bucket -->
+<!-- skip: language difference: minimaxon's heap is Go's page heap with per-thread size classes, so maxon's slab, census and raw-allocation figures have no counterpart -->
 <!-- preempt: off -->
 **THE IDENTITY CASE, ASKED OF ONE BUCKET.** `dropping-a-population-moves-bytes-from-live-to-free` says a
 drop moves bytes from `live` to `free` and may not raise their sum; this says WHICH bucket the slots
@@ -1550,6 +1553,7 @@ error E3005: <fragment>:4:16: Value 2048 is outside the range of 'HeapBucketInde
 ```
 
 <!-- test: slab-census.a-census-read-while-classes-churn-returns-and-one-after-the-join-is-exact -->
+<!-- skip: language difference: minimaxon's heap is Go's page heap with per-thread size classes, so maxon's slab, census and raw-allocation figures have no counterpart -->
 <!-- procs: 4 -->
 **THE CENSUS UNDER CONCURRENT REFILLS, AND THE EQUALITY ONCE THEY HAVE STOPPED.** Every census read takes the
 allocator's structures while the allocator is also refilling, relisting and returning spans for them.

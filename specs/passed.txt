@@ -107,9 +107,9 @@ array-clone-managed-elements.md: clone-of-an-array-of-managed-element-lists
 array-clone-managed-elements.md: clone-of-an-array-of-string-arrays-is-deep
 array-clone-managed-elements.md: slice-of-an-array-of-string-arrays-is-deep
 array-conditional-conformance-withheld.md: an-array-of-arrays-decides-the-inner-conformance-first
-array-conditional-conformance-withheld.md: error.a-key-type-nothing-conforms-for-still-reads-as-a-later-slice @x64-windows,x64-linux
-array-conditional-conformance-withheld.md: error.a-map-key-array-is-refused-for-its-element @x64-windows,x64-linux
-array-conditional-conformance-withheld.md: error.a-set-key-array-spelled-inline-is-refused-the-same-way @x64-windows,x64-linux
+array-conditional-conformance-withheld.md: error.a-key-type-nothing-conforms-for-still-reads-as-a-later-slice
+array-conditional-conformance-withheld.md: error.a-map-key-array-is-refused-for-its-element
+array-conditional-conformance-withheld.md: error.a-set-key-array-spelled-inline-is-refused-the-same-way
 array-conditional-conformance-withheld.md: error.an-array-of-non-conforming-arrays-names-the-inner-array
 array-conditional-conformance-withheld.md: error.equality-operator-is-withheld-for-a-non-conforming-element
 array-conditional-conformance-withheld.md: error.hash-is-withheld-for-a-non-conforming-element
@@ -644,8 +644,8 @@ async-await.md: async-await.error.double-await-in-loop
 async-await.md: async-await.error.non-promise
 async-await.md: async-await.error.qualified-spawn-compiler-owned-static-outside-the-library-tiers
 async-await.md: async-await.error.qualified-spawn-container-alias-static
-async-await.md: async-await.error.qualified-spawn-instance-receiver @x64-windows,x64-linux
-async-await.md: async-await.error.qualified-spawn-union-case @x64-windows,x64-linux
+async-await.md: async-await.error.qualified-spawn-instance-receiver
+async-await.md: async-await.error.qualified-spawn-union-case
 async-await.md: async-await.error.storage-erases-error-type
 async-await.md: async-await.error.storage-names-wrong-error-type
 async-await.md: async-await.linear.await-aliased-loop-element
@@ -1103,8 +1103,8 @@ builtins-byte-order.md: builtins-byte-order.read-one-byte-past-the-end-fails-the
 builtins-byte-order.md: builtins-byte-order.read-whose-last-byte-is-the-last-byte-of-the-array
 builtins-byte-order.md: builtins-byte-order.read-with-an-index-near-u64-max-does-not-wrap
 builtins-byte-order.md: builtins-byte-order.source-must-be-a-byte-array
-builtins-byte-order.md: builtins-byte-order.width-must-be-a-constant @x64-windows,x64-linux
-builtins-byte-order.md: builtins-byte-order.width-three-is-refused @x64-windows,x64-linux
+builtins-byte-order.md: builtins-byte-order.width-must-be-a-constant
+builtins-byte-order.md: builtins-byte-order.width-three-is-refused
 builtins-clock.md: builtins-clock.arity-checked
 builtins-clock.md: builtins-clock.ms-resolves-sub-tick
 builtins-clock.md: builtins-clock.ms-tracks-nanos
@@ -1157,7 +1157,7 @@ builtins-type.md: builtins-type.bits-to-float-round-trip
 builtins-type.md: builtins-type.directory-exists
 builtins-type.md: builtins-type.error.bits-to-float-bool-arg
 builtins-type.md: builtins-type.error.bits-to-float-managed-arg
-builtins-type.md: builtins-type.error.float-to-bits-int-arg @x64-windows,x64-linux
+builtins-type.md: builtins-type.error.float-to-bits-int-arg
 builtins-type.md: builtins-type.float-to-bits
 builtins-type.md: builtins-type.print-via-stdlib
 byref-param-widening-and-guard.md: full-range-byref-param-needs-no-guard
@@ -1317,8 +1317,8 @@ character-set.md: characterset-at-a-generic-instance-field
 character-set.md: characterset-at-a-struct-field
 character-set.md: characterset-at-a-union-payload
 character-set.md: characterset-from-in-a-body
-character-set.md: malformed-escape-full-window @x64-windows,x64-linux
-character-set.md: malformed-unicode-escape-in-a-string @x64-windows,x64-linux
+character-set.md: malformed-escape-full-window
+character-set.md: malformed-unicode-escape-in-a-string
 character-set.md: member-set-co-owned-by-from
 character-set.md: member-set-dropped-unused
 character-set.md: one-member-set-fills-two-character-sets
@@ -1451,11 +1451,11 @@ closure-param-type-inference.md: a-comparator-whose-element-is-a-generic-alias-t
 closure-param-type-inference.md: a-conformers-own-map-types-its-closure-from-its-own-parameter
 closure-param-type-inference.md: a-generic-alias-fixes-the-type-parameter-a-static-call-offers
 closure-param-type-inference.md: a-user-functions-function-typed-parameter-types-its-closure
-closure-param-type-inference.md: error-a-fully-typed-transform-of-the-wrong-arity-is-still-refused @x64-windows,x64-linux
+closure-param-type-inference.md: error-a-fully-typed-transform-of-the-wrong-arity-is-still-refused
 closure-param-type-inference.md: error-a-named-function-of-the-wrong-arity-is-refused-at-the-argument
 closure-param-type-inference.md: error-a-position-that-offers-nothing-still-names-the-one-that-does
 closure-param-type-inference.md: error-a-second-untyped-closure-parameter-is-uninferrable
-closure-param-type-inference.md: error-a-transform-that-declares-no-parameter-is-refused-too @x64-windows,x64-linux
+closure-param-type-inference.md: error-a-transform-that-declares-no-parameter-is-refused-too
 closure-param-type-inference.md: error-the-offer-is-spent-even-when-the-first-parameter-declined-it
 closure-param-type-inference.md: the-comparator-parameters-take-a-generic-alias-element
 closure-param-type-inference.md: the-comparator-parameters-take-the-container-element
@@ -2004,7 +2004,7 @@ diagnostic-type-names.md: error.a-function-value-into-a-ranged-alias-variable-na
 diagnostic-type-names.md: error.a-generic-instance-operand-of-an-operator-names-its-alias
 diagnostic-type-names.md: error.a-generic-method-with-a-ranged-parameter
 diagnostic-type-names.md: error.a-generic-type-parameter-instantiated-with-an-alias
-diagnostic-type-names.md: error.a-named-function-value-called-indirectly @x64-windows,x64-linux
+diagnostic-type-names.md: error.a-named-function-value-called-indirectly
 diagnostic-type-names.md: error.a-payload-free-union-case-added-to-an-int-names-the-union
 diagnostic-type-names.md: error.a-ranged-alias-and-a-bool-on-an-operator-names-the-alias
 diagnostic-type-names.md: error.a-ranged-alias-as-a-condition-names-the-alias
@@ -2350,7 +2350,7 @@ enum-hashable.md: enum-equals-direct
 enum-hashable.md: enum-hash-direct
 enum-hashable.md: enum-map-for-in-insert
 enum-hashable.md: enum-map-remove
-enum-hashable.md: error.associated-value-enum-not-hashable @x64-windows,x64-linux
+enum-hashable.md: error.associated-value-enum-not-hashable
 enum-hashable.md: global-enum-map
 enum-hashable.md: int-backed-enum-as-map-key
 enum-hashable.md: simple-enum-as-map-key
@@ -2364,7 +2364,7 @@ enum-interface-conformance.md: an-enum-conformer-writing-a-let-argument-is-writt
 enum-interface-conformance.md: an-enum-conformer-writing-a-var-argument-is-allowed
 enum-interface-conformance.md: an-enum-declaring-a-granted-protocol-is-satisfied-by-the-grant
 enum-interface-conformance.md: error.an-enum-conformer-missing-a-requirement
-enum-interface-conformance.md: error.an-enum-implements-an-unknown-interface @x64-windows,x64-linux
+enum-interface-conformance.md: error.an-enum-implements-an-unknown-interface
 enum-match-exhaustive.md: cross-file-range-no-false-overlap
 enum-match-exhaustive.md: cross-file-shadowed-union
 enum-match-exhaustive.md: cross-file-shadowed-union-range
@@ -2533,7 +2533,7 @@ error-handling.md: error.default-throws-arm-with-no-enclosing-throws
 error-handling.md: error.discard-managed-result
 error-handling.md: error.enum-int-backed-error
 error-handling.md: error.enum-simple-error
-error-handling.md: error.main-cannot-throw @x64-windows,x64-linux
+error-handling.md: error.main-cannot-throw
 error-handling.md: error.mismatched-otherwise-end-label
 error-handling.md: error.otherwise-block
 error-handling.md: error.otherwise-block-fallthrough-in-assignment
@@ -2567,8 +2567,8 @@ error-handling.md: error.throw-and-return-success
 error-handling.md: error.throw-payload-expr-temp-decref
 error-handling.md: error.throw-with-no-enclosing-throws
 error-handling.md: error.throwing-float-return
-error-handling.md: error.throwing-function-requires-try @x64-windows,x64-linux
-error-handling.md: error.throwing-method-requires-try @x64-windows,x64-linux
+error-handling.md: error.throwing-function-requires-try
+error-handling.md: error.throwing-method-requires-try
 error-handling.md: error.throws-a-struct-type
 error-handling.md: error.throws-interface-on-a-method
 error-handling.md: error.throws-interface-on-a-plain-function
@@ -2725,13 +2725,13 @@ field-declared-unknown-type.md: tuple-alias-element-unknown-type
 field-declared-unknown-type.md: tuple-element-unknown-type
 field-declared-unknown-type.md: tuple-element-unknown-type-in-a-field-and-a-parameter
 field-defaults.md: a-field-default-above-i64-max
-field-defaults.md: error.a-field-default-above-i64-max-into-a-signed-alias @x64-windows,x64-linux
+field-defaults.md: error.a-field-default-above-i64-max-into-a-signed-alias
 field-defaults.md: field-defaults.cast-constant-default
 field-defaults.md: field-defaults.cast-literal-default
 field-defaults.md: field-defaults.descriptor-forwards-from-a-self-literal-local
 field-defaults.md: field-defaults.error.annotation-with-default
 field-defaults.md: field-defaults.error.bare-global-default
-field-defaults.md: field-defaults.error.cast-not-outermost @x64-windows,x64-linux
+field-defaults.md: field-defaults.error.cast-not-outermost
 field-defaults.md: field-defaults.error.inferred-head-mismatch
 field-defaults.md: field-defaults.error.trailing-tokens
 field-defaults.md: field-defaults.error.uncast-float-default
@@ -2755,11 +2755,11 @@ field-initialization.md: abandoned-factory-body-reports-only-its-own-error
 field-initialization.md: all-defaults
 field-initialization.md: all-in-literal
 field-initialization.md: empty-literal-no-defaults-errors
-field-initialization.md: factory-multiple-returns @x64-windows,x64-linux
-field-initialization.md: factory-self-assign-both-branches @x64-windows,x64-linux
-field-initialization.md: factory-self-assign-loop-only-errors @x64-windows,x64-linux
-field-initialization.md: factory-self-assign-one-branch-errors @x64-windows,x64-linux
-field-initialization.md: factory-self-assign-straight-line @x64-windows,x64-linux
+field-initialization.md: factory-multiple-returns
+field-initialization.md: factory-self-assign-both-branches
+field-initialization.md: factory-self-assign-loop-only-errors
+field-initialization.md: factory-self-assign-one-branch-errors
+field-initialization.md: factory-self-assign-straight-line
 field-initialization.md: literal-field-init-with-try-otherwise
 field-initialization.md: literal-overrides-default
 field-initialization.md: missing-field-errors
@@ -2996,7 +2996,7 @@ first-class-functions.md: first-class-function.closure-into-alias-typed-param-ac
 first-class-functions.md: first-class-function.error.cast-param-type-mismatch
 first-class-functions.md: first-class-function.error.cast-return-type-mismatch
 first-class-functions.md: first-class-function.error.different-enum-param-into-function-param
-first-class-functions.md: first-class-function.error.different-enum-param-into-union-payload @x64-windows,x64-linux
+first-class-functions.md: first-class-function.error.different-enum-param-into-union-payload
 first-class-functions.md: first-class-function.error.different-enum-return-into-function-param
 first-class-functions.md: first-class-function.error.generic-instance-returned-through-alias-refuses-a-different-instance
 first-class-functions.md: first-class-function.error.generic-instance-returned-through-alias-refuses-a-different-instance-either-order
@@ -3662,12 +3662,12 @@ generic-opaque-value-store.md: an-opaque-field-of-a-self-typed-parameters-nested
 generic-opaque-value-store.md: an-opaque-field-of-an-instance-over-the-second-of-two-parameters-is-assigned-a-borrowed-value
 generic-opaque-value-store.md: an-opaque-field-two-nested-instances-deep-is-assigned-a-borrowed-value
 generic-opaque-value-store.md: an-owned-parameter-value-is-released-in-a-method-reached-through-a-call-on-a-result
-generic-opaque-value-store.md: an-unqualified-sibling-static-called-in-a-closure-of-a-static-stores-through-the-call-sites-descriptor @x64-windows,x64-linux
+generic-opaque-value-store.md: an-unqualified-sibling-static-called-in-a-closure-of-a-static-stores-through-the-call-sites-descriptor
 generic-opaque-value-store.md: an-unqualified-sibling-static-fed-a-borrowed-parameter-stores-it-through-the-call-sites-descriptor
 generic-opaque-value-store.md: an-unqualified-sibling-static-fed-a-borrowed-record-stores-it-through-the-call-sites-descriptor
 generic-opaque-value-store.md: error.a-bare-generic-static-whose-arguments-fix-no-type-parameter-of-its-result-is-refused
 generic-opaque-value-store.md: error.a-bare-generic-static-whose-arguments-fix-no-type-parameter-of-its-result-is-refused-without-an-otherwise
-generic-opaque-value-store.md: error.a-generic-alias-over-itself-is-reported-as-a-cycle-and-its-parameter-defers-nothing @x64-windows,x64-linux
+generic-opaque-value-store.md: error.a-generic-alias-over-itself-is-reported-as-a-cycle-and-its-parameter-defers-nothing
 generic-opaque-value-store.md: error.a-private-concrete-function-and-the-next-files-private-generic-one-of-one-name-collide
 generic-opaque-value-store.md: error.a-private-generic-function-and-a-later-files-private-concrete-one-of-one-directory-and-name-collide
 generic-opaque-value-store.md: error.a-private-generic-function-and-the-next-files-private-concrete-one-of-one-name-collide
@@ -4036,8 +4036,8 @@ heap-field-assignment.md: scalar-field-assign-ok
 hex-escape.md: hex-escape.byte-string-basic
 hex-escape.md: hex-escape.byte-string-ff
 hex-escape.md: hex-escape.character-literal
-hex-escape.md: hex-escape.invalid-short @x64-windows,x64-linux
-hex-escape.md: hex-escape.invalid-truncated @x64-windows,x64-linux
+hex-escape.md: hex-escape.invalid-short
+hex-escape.md: hex-escape.invalid-truncated
 hex-escape.md: hex-escape.lowercase-digits
 hex-escape.md: hex-escape.mixed-content
 hex-escape.md: hex-escape.string-literal
@@ -4184,7 +4184,7 @@ implicit-self-methods.md: method-wins-over-free-function
 implicit-self-methods.md: recursion
 implicit-self-methods.md: sibling-instance-method
 implicit-type-conversion.md: expression-to-float-param
-implicit-type-conversion.md: float-to-int-alias-field-default-rejected @x64-windows,x64-linux
+implicit-type-conversion.md: float-to-int-alias-field-default-rejected
 implicit-type-conversion.md: float-to-int-field-default-rejected
 implicit-type-conversion.md: float-to-int-field-literal-rejected
 implicit-type-conversion.md: float-to-int-field-write-rejected
@@ -4289,7 +4289,7 @@ inner-alias-construction.md: nongeneric-inner-array-alias
 inner-alias-construction.md: self-literal-beside-an-inner-alias
 inner-alias-construction.md: top-level-alias-is-still-restricted
 inner-alias-construction.md: user-generic-inner-alias-create-is-the-cure
-inner-alias-construction.md: user-generic-inner-alias-keeps-e3076 @x64-windows,x64-linux
+inner-alias-construction.md: user-generic-inner-alias-keeps-e3076
 interface-conformance.md: a-type-implements-an-interface-named-through-its-directory
 interface-conformance.md: an-impl-spelling-the-requirements-alias-qualified-meets-it
 interface-conformance.md: an-interface-extends-an-interface-named-through-its-directory
@@ -4304,7 +4304,7 @@ interface-conformance.md: conformance-wrong-return-type
 interface-conformance.md: error.a-conformance-mismatch-over-a-contested-byte-array-names-it-in-source-form
 interface-conformance.md: error.an-impl-over-another-files-same-named-alias-of-another-range-does-not-conform
 interface-conformance.md: error.conformance-alias-crossing
-interface-conformance.md: error.implements-unknown-interface @x64-windows,x64-linux
+interface-conformance.md: error.implements-unknown-interface
 interface-conformance.md: error.instance-requirement-supplied-as-static-method
 interface-conformance.md: error.partial-builtin-interface
 interface-conformance.md: error.static-requirement-not-supplied
@@ -4344,7 +4344,7 @@ interface-dispatch.md: error.a-witness-argument-of-another-instance-is-refused
 interface-dispatch.md: error.a-witness-argument-to-a-character-formal-is-refused
 interface-dispatch.md: error.interface-return-of-a-nonconformer
 interface-dispatch.md: error.interface-return-of-a-nonconformer-at-two-returns-beside-an-owned-local
-interface-dispatch.md: error.non-conformer-stored-directly-in-an-interface-field @x64-windows,x64-linux
+interface-dispatch.md: error.non-conformer-stored-directly-in-an-interface-field
 interface-dispatch.md: interface-dispatch.function-values-over-concrete-types-still-compile
 interface-dispatch.md: interface-dispatch.interface-parameter-on-a-plain-function-still-compiles
 interface-dispatch.md: interface-dispatch.narrow-formal-through-existential
@@ -4402,7 +4402,7 @@ interface-extensions.md: extension-returns-struct
 interface-extensions.md: extension-with-internal-closure
 interface-extensions.md: extension-with-params
 interface-extensions.md: extension-with-self
-interface-extensions.md: extension-with-substitution-dependent-closure @x64-windows,x64-linux
+interface-extensions.md: extension-with-substitution-dependent-closure
 interface-extensions.md: interface-extensions.a-conformers-own-declaration-still-shadows-an-extensions
 interface-extensions.md: interface-extensions.a-payload-free-enum-keeps-the-hash-and-equals-the-compiler-grants
 interface-extensions.md: stdlib-map-on-array
@@ -4456,7 +4456,7 @@ keyword-parameter-names.md: enum-as-parameter-name-crossfile
 keyword-parameter-names.md: interface-as-parameter-name-crossfile
 keyword-parameter-names.md: type-as-parameter-name-crossfile
 keyword-parameter-names.md: union-as-parameter-name-crossfile
-lazy-static-observable.md: a-cycle-between-static-initializers-is-refused @x64-windows,x64-linux
+lazy-static-observable.md: a-cycle-between-static-initializers-is-refused
 lazy-static-observable.md: a-global-built-through-a-constraint-reads-a-global-declared-later
 lazy-static-observable.md: a-library-static-the-program-reads-is-built-before-main
 lazy-static-observable.md: a-managed-static-is-released-after-main
@@ -4466,7 +4466,7 @@ lazy-static-observable.md: an-unaccessed-managed-static-is-built-and-dropped
 lazy-static-observable.md: many-accesses-answer-with-one-value
 lazy-static-observable.md: never-accessed-module-level-let-is-built-and-released
 lazy-static-observable.md: never-accessed-static-is-built-and-released
-lazy-static.md: error.struct-literal-initializer-at-file-scope @x64-windows,x64-linux
+lazy-static.md: error.struct-literal-initializer-at-file-scope
 lazy-static.md: error.struct-literal-initializer-nested-other-type
 lazy-static.md: error.struct-literal-initializer-positional-fields
 lazy-static.md: lazy-static.array-literal
@@ -4621,9 +4621,9 @@ lexer-edge-cases.md: unterminated-block-comment
 lexer-edge-cases.md: unterminated-dquote-eof
 lexer-edge-cases.md: unterminated-escape-eof
 lexer-edge-cases.md: unterminated-squote-eof
-lexer-edge-cases.md: whitespace-only @x64-windows,x64-linux
+lexer-edge-cases.md: whitespace-only
 lexer-parser-robustness.md: bad-hex-escape-char
-lexer-parser-robustness.md: bad-hex-escape-string @x64-windows,x64-linux
+lexer-parser-robustness.md: bad-hex-escape-string
 lexer-parser-robustness.md: comment-with-many-asterisks
 lexer-parser-robustness.md: interpolation-nesting-deep
 lexer-parser-robustness.md: keyword-prefix-ident
@@ -4631,7 +4631,7 @@ lexer-parser-robustness.md: keyword-prefix-ident-returns
 lexer-parser-robustness.md: keyword-suffix-ident
 lexer-parser-robustness.md: long-binop-chain
 lexer-parser-robustness.md: long-call-chain
-lexer-parser-robustness.md: non-hex-unicode-escape @x64-windows,x64-linux
+lexer-parser-robustness.md: non-hex-unicode-escape
 lexer-parser-robustness.md: random-backslash-in-source-1
 lexer-parser-robustness.md: random-backslash-in-source-2
 lexer-parser-robustness.md: random-backslash-in-source-bell
@@ -4643,7 +4643,7 @@ lexer-parser-robustness.md: random-operator-soup-3
 lexer-parser-robustness.md: random-printable-garbage-1
 lexer-parser-robustness.md: random-printable-garbage-3
 lexer-parser-robustness.md: repeated-keyword
-lexer-parser-robustness.md: short-unicode-escape @x64-windows,x64-linux
+lexer-parser-robustness.md: short-unicode-escape
 lexer-parser-robustness.md: truncated-after-binary-op
 lexer-parser-robustness.md: truncated-after-close-paren
 lexer-parser-robustness.md: truncated-after-dot
@@ -4657,7 +4657,7 @@ lexer-parser-robustness.md: truncated-after-param-colon
 lexer-parser-robustness.md: truncated-after-return-type
 lexer-parser-robustness.md: truncated-after-returns
 lexer-parser-robustness.md: truncated-after-while
-lexer-parser-robustness.md: truncated-empty-file @x64-windows,x64-linux
+lexer-parser-robustness.md: truncated-empty-file
 lexer-parser-robustness.md: unterminated-block-comment-with-newlines
 lexer-parser-robustness.md: unterminated-interp
 lexer-parser-robustness.md: unterminated-string-followed-by-code
@@ -4669,7 +4669,7 @@ library-tier-surface.md: a-cursor-member-compiles-in-the-library-tier
 library-tier-surface.md: a-managed-socket-static-compiles-in-the-library-tier
 library-tier-surface.md: a-scalar-builtins-member-compiles-in-the-library-tier
 library-tier-surface.md: an-array-extension-that-uses-only-the-public-methods-compiles
-library-tier-surface.md: an-async-builtins-call-in-the-library-tier-is-not-a-spawnable-function @x64-windows,x64-linux
+library-tier-surface.md: an-async-builtins-call-in-the-library-tier-is-not-a-spawnable-function
 library-tier-surface.md: error.a-builtins-call-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.a-cstring-type-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.a-managed-file-static-is-refused-outside-the-library-tiers
@@ -4791,17 +4791,17 @@ literals.md: boolean
 literals.md: error.a-folded-unsigned-constant-into-a-signed-alias
 literals.md: error.a-top-level-cast-gives-the-global-its-alias
 literals.md: error.a-top-level-float-cast-gives-the-global-its-alias
-literals.md: error.binary-overflow @x64-windows,x64-linux
+literals.md: error.binary-overflow
 literals.md: error.float-overflow
-literals.md: error.hex-overflow @x64-windows,x64-linux
-literals.md: error.int-overflow @x64-windows,x64-linux
-literals.md: error.octal-overflow @x64-windows,x64-linux
+literals.md: error.hex-overflow
+literals.md: error.int-overflow
+literals.md: error.octal-overflow
 literals.md: error.u64-max-into-a-signed-alias
 literals.md: error.u64-max-into-a-signed-alias-at-top-level
 literals.md: error.unsigned-binary-literal-with-no-alias
 literals.md: error.unsigned-hex-literal-into-a-signed-alias
 literals.md: error.unsigned-hex-literal-with-no-alias
-literals.md: error.unsigned-literal-in-arithmetic-with-no-alias @x64-windows,x64-linux
+literals.md: error.unsigned-literal-in-arithmetic-with-no-alias
 literals.md: error.unsigned-literal-interpolated-with-no-alias
 literals.md: error.unsigned-literal-into-a-signed-alias
 literals.md: error.unsigned-literal-into-a-signed-field-of-a-local
@@ -4883,8 +4883,8 @@ managed-field-store-order.md: field-store-aliasing-through-two-parameters
 managed-field-store-order.md: self-field-store-aliasing-its-own-receiver
 managed-field-store-order.md: string-field-store-aliasing-through-two-parameters
 managed-file.md: managed-file.open-read-not-found-variant
-managed-file.md: managed-file.open-read-without-try @x64-windows,x64-linux
-managed-file.md: managed-file.open-write-executable-without-try @x64-windows,x64-linux
+managed-file.md: managed-file.open-read-without-try
+managed-file.md: managed-file.open-write-executable-without-try
 managed-list-opaque-element.md: an-opaque-element-removed-from-one-chain-and-moved-into-another
 managed-list-opaque-element.md: removing-an-opaque-element-from-a-chain-releases-it
 managed-memory-builtin.md: a-typed-managed-memory-buffer-binds-to-a-var
@@ -4999,7 +4999,7 @@ map.md: error.a-map-literal-mixing-a-negative-and-a-value-above-i64-max-in-its-k
 map.md: error.a-map-literal-mixing-a-negative-and-a-value-above-i64-max-in-its-values-is-refused
 map.md: error.a-top-level-let-map-read-outside-a-narrower-alias
 map.md: error.body-literal-mixed-value-column
-map.md: error.literal-key-conforming-to-neither @x64-windows,x64-linux
+map.md: error.literal-key-conforming-to-neither
 map.md: error.top-level-literal-mixed-value-column
 map.md: for-in.nested
 map.md: function-valued.dispatch
@@ -5158,7 +5158,7 @@ match-simple.md: match-statements.or-patterns-second
 match-simple.md: match-statements.simple
 match-statements.md: error.match-block-statement
 match-statements.md: error.match-block-statement-abandons-only-its-own-function
-match-statements.md: error.match-character-pattern-on-int-scrutinee @x64-windows,x64-linux
+match-statements.md: error.match-character-pattern-on-int-scrutinee
 match-statements.md: error.match-default-not-last
 match-statements.md: error.match-enum-default
 match-statements.md: error.match-enum-not-exhaustive
@@ -6059,7 +6059,7 @@ namespace-qualified-resolution.md: error.a-typealias-over-a-hidden-generic-type-
 namespace-qualified-resolution.md: error.a-written-hidden-typealias-explains-the-member-reads-of-the-type-it-denotes
 namespace-qualified-resolution.md: error.an-undeclared-let-initializer-call-is-refused-as-a-body-call-is
 namespace-qualified-resolution.md: error.an-unmarked-alias-is-not-nameable-outside-its-subtree
-namespace-qualified-resolution.md: error.contested-free-function-default-is-not-inherited @x64-windows,x64-linux
+namespace-qualified-resolution.md: error.contested-free-function-default-is-not-inherited
 namespace-qualified-resolution.md: error.flat-root-level-free-function-pair-still-collides
 namespace-qualified-resolution.md: error.free-function-pair-in-one-directory-beside-another-directorys-declaration-still-collides
 namespace-qualified-resolution.md: error.free-function-pair-in-one-directory-still-collides
@@ -6469,7 +6469,7 @@ param-default-list-walks.md: error.a-destructured-discard-names-nothing-to-read
 param-default-list-walks.md: generic-feed-without-default-control
 param-default-refusals.md: error-default-on-a-duplicate-in-a-directory-a-second-directory-contests
 param-default-refusals.md: error-default-on-a-name-declared-twice
-param-default-refusals.md: error-default-on-interface-requirement @x64-windows,x64-linux
+param-default-refusals.md: error-default-on-interface-requirement
 param-default-refusals.md: error-param-default-exponent-without-point
 param-default-refusals.md: error-param-default-trailing-tokens
 param-default-refusals.md: two-files-agreeing-on-their-defaults-report-ONE-duplicate
@@ -6589,7 +6589,7 @@ parentheses.md: nested-parentheses
 parentheses.md: override-precedence
 parsable-interface.md: error.int-from-string-is-a-full-range-int
 parsable-interface.md: error.minted-callee-arity-names-the-source-spelling
-parsable-interface.md: error.minted-callee-missing-try-names-the-source-spelling @x64-windows,x64-linux
+parsable-interface.md: error.minted-callee-missing-try-names-the-source-spelling
 parsable-interface.md: error.missing-throws
 parsable-interface.md: error.throws-non-error-type
 parsable-interface.md: error.unknown-primitive-static
@@ -6817,7 +6817,7 @@ process-descendants.md: process-descendants.an-ended-detached-child-is-not-liste
 process-descendants.md: process-descendants.an-orphaned-detached-grandchild-is-found @x64-windows,x64-linux
 process-descendants.md: process-descendants.the-children-of-an-armed-case-do-not-arm @x64-windows,x64-linux
 process-environment-variable.md: process-environment-variable.finds-a-variable-every-host-has
-process-environment-variable.md: process-environment-variable.the-environment-walk-is-a-throwing-call @x64-windows,x64-linux
+process-environment-variable.md: process-environment-variable.the-environment-walk-is-a-throwing-call
 process-environment-variable.md: process-environment-variable.unset-name-throws
 process-environment-variable.md: process-environment-variable.value-keeps-everything-past-the-first-separator
 process-executable-path.md: process-executable-path.builtin-answers-a-non-empty-buffer
@@ -6848,7 +6848,7 @@ process-namespace.md: process-namespace.arity-checked
 process-namespace.md: process-namespace.is-named
 process-namespace.md: process-namespace.is-stable-across-calls
 process-namespace.md: process-namespace.names-the-host-specific-identity
-promise-must-use.md: a-discarded-promise-is-refused @x64-windows,x64-linux
+promise-must-use.md: a-discarded-promise-is-refused
 promise-must-use.md: a-promise-awaited-on-every-path-is-accepted
 promise-must-use.md: a-promise-awaited-on-one-path-only-is-refused
 promise-must-use.md: a-promise-cancelled-is-accepted
@@ -6906,7 +6906,7 @@ range-check-panic.md: range-check-panic.a-counted-divisor-is-a-bare-divide
 range-check-panic.md: range-check-panic.a-counted-limit-proves-the-floor
 range-check-panic.md: range-check-panic.a-counted-loop-counter-proves-a-callees-parameter
 range-check-panic.md: range-check-panic.a-counted-loop-counter-proves-a-cast
-range-check-panic.md: range-check-panic.a-counted-loop-one-past-the-alias-is-refused @x64-windows,x64-linux
+range-check-panic.md: range-check-panic.a-counted-loop-one-past-the-alias-is-refused
 range-check-panic.md: range-check-panic.a-counted-loop-past-a-callees-parameter-is-refused
 range-check-panic.md: range-check-panic.a-counted-loops-bounded-sum-is-not-a-panic-site
 range-check-panic.md: range-check-panic.a-counter-cast-to-a-nonzero-alias-is-a-bare-divide
@@ -6928,7 +6928,7 @@ range-check-panic.md: range-check-panic.a-value-computed-inside-a-ternary-arm-is
 range-check-panic.md: range-check-panic.an-empty-counted-loop-proves-nothing
 range-check-panic.md: range-check-panic.an-identical-range-return-emits-no-guard
 range-check-panic.md: range-check-panic.an-inclusive-counted-loop-at-its-top-bound-is-proven
-range-check-panic.md: range-check-panic.an-inclusive-counted-loop-one-past-its-top-bound-is-refused @x64-windows,x64-linux
+range-check-panic.md: range-check-panic.an-inclusive-counted-loop-one-past-its-top-bound-is-refused
 range-check-panic.md: range-check-panic.an-inclusive-counted-loop-to-i64-max-keeps-its-guard
 range-check-panic.md: range-check-panic.an-inclusive-runtime-limit-proves-no-floor
 range-check-panic.md: range-check-panic.an-unsigned-runtime-limit-proves-no-floor
@@ -6976,14 +6976,14 @@ ranged-typealias.md: error.bare-int-parameter
 ranged-typealias.md: error.bare-int-struct-field
 ranged-typealias.md: error.cast-to-bare-int
 ranged-typealias.md: error.crossfile-call-argument-uses-callee-range
-ranged-typealias.md: error.field-default-out-of-range @x64-windows,x64-linux
+ranged-typealias.md: error.field-default-out-of-range
 ranged-typealias.md: error.field-store-out-of-range
 ranged-typealias.md: error.float-call-argument-out-of-range
 ranged-typealias.md: error.float-cast-out-of-range
 ranged-typealias.md: error.float-negative-bound-out-of-range
 ranged-typealias.md: error.float-straddling-zero-out-of-range
 ranged-typealias.md: error.literal-out-of-range
-ranged-typealias.md: error.mismatched-type-bounds @x64-windows,x64-linux
+ranged-typealias.md: error.mismatched-type-bounds
 ranged-typealias.md: error.negative-bound-renders-signed
 ranged-typealias.md: error.negative-low-u64-max
 ranged-typealias.md: error.negative-out-of-range
@@ -7118,7 +7118,7 @@ raw-bit-patterns.md: an-unsigned-difference-without-a-borrow-is-admitted-folded-
 raw-bit-patterns.md: an-unsigned-quantity-parameter-admits-an-unsigned-bit-63-value
 raw-bit-patterns.md: an-unsigned-subtraction-without-a-borrow-reaches-every-unsigned-quantity-door
 raw-bit-patterns.md: bytes-assembled-in-a-loop-fill-an-unsigned-quantity-word
-raw-bit-patterns.md: error.a-top-bit-literal-in-arithmetic-needs-an-alias @x64-windows,x64-linux
+raw-bit-patterns.md: error.a-top-bit-literal-in-arithmetic-needs-an-alias
 raw-bit-patterns.md: error.a-width-past-the-machine-word-is-refused
 raw-bit-patterns.md: error.a-written-negative-into-a-pattern-is-refused
 raw-bit-patterns.md: error.a-zero-width-is-refused
@@ -7778,11 +7778,11 @@ reserved-double-underscore.md: type-field
 reserved-double-underscore.md: typealias-declaration
 reserved-double-underscore.md: union-name
 reserved-double-underscore.md: user-file-cannot-call-a-reserved-name
-reserved-double-underscore.md: user-file-cannot-name-a-reserved-entry-as-a-value @x64-windows,x64-linux
+reserved-double-underscore.md: user-file-cannot-name-a-reserved-entry-as-a-value
 reserved-double-underscore.md: user-file-named-builtins-cannot-async-call-a-reserved-name
 reserved-double-underscore.md: user-file-named-builtins-cannot-call-a-reserved-name
 reserved-double-underscore.md: user-file-named-builtins-cannot-call-a-runtime-entry-point
-reserved-double-underscore.md: user-file-named-builtins-cannot-name-a-reserved-entry-as-a-value @x64-windows,x64-linux
+reserved-double-underscore.md: user-file-named-builtins-cannot-name-a-reserved-entry-as-a-value
 reserved-double-underscore.md: user-file-named-builtins-is-not-exempt
 reserved-double-underscore.md: var-declaration
 reserved-self.md: for-in-named-self
@@ -8431,7 +8431,7 @@ static-variables.md: error.a-top-level-string-literal-init-still-needs-the-confo
 static-variables.md: error.an-array-literal-may-not-mix-two-enums
 static-variables.md: error.an-unmarked-static-read-from-another-directory
 static-variables.md: error.map-into-array-field-in-a-function-body
-static-variables.md: error.static-binding-in-an-extension @x64-windows,x64-linux
+static-variables.md: error.static-binding-in-an-extension
 static-variables.md: error.static-bound-name-on-a-struct-base
 static-variables.md: error.static-let-reassign
 static-variables.md: error.static-member-undeclared
@@ -8630,7 +8630,7 @@ string-index.md: an-index-inside-a-type-method
 string-index.md: ascii-index-and-byte-position-coincide
 string-index.md: char-at-and-index-after-walk-the-clusters
 string-index.md: error.a-string-index-has-two-methods
-string-index.md: error.find-first-without-try @x64-windows,x64-linux
+string-index.md: error.find-first-without-try
 string-index.md: error.slice-needs-an-index-not-an-integer
 string-index.md: error.slice-rejects-an-unknown-argument-label
 string-index.md: find-first-empty-needle-does-not-throw
@@ -8899,7 +8899,7 @@ struct-array-get-refcount.md: struct-array-get-multiple-reads
 struct-array-get-refcount.md: struct-array-get-survives-scope
 struct-array-get-refcount.md: try-otherwise-error-fallback-outlives-read
 struct-construction-restriction.md: construct-inside-factory
-struct-construction-restriction.md: error.external-construction @x64-windows,x64-linux
+struct-construction-restriction.md: error.external-construction
 struct-enum-array-grow.md: array-of-struct-with-enum-field
 struct-enum-array-grow.md: array-of-struct-with-string-enum
 struct-enum-array-grow.md: deeply-nested-struct-many-arrays
@@ -8987,24 +8987,24 @@ subprocess.md: subprocess-an-empty-working-directory-is-spawn-failed-and-names-t
 subprocess.md: subprocess-an-environment-entry-holding-a-nul-is-refused-before-the-spawn
 subprocess.md: subprocess-an-exit-poll-says-whether-the-child-is-known-gone
 subprocess.md: subprocess-bare-name-is-never-found-in-the-working-directory
-subprocess.md: subprocess-collect-exceeds-pipe-buffer @x64-windows,x64-linux
+subprocess.md: subprocess-collect-exceeds-pipe-buffer
 subprocess.md: subprocess-collected-output-keeps-an-embedded-nul
-subprocess.md: subprocess-cwd @x64-windows,x64-linux
+subprocess.md: subprocess-cwd
 subprocess.md: subprocess-endtree-ends-the-grandchild-the-child-started
 subprocess.md: subprocess-environment-names-fold-case-on-windows
 subprocess.md: subprocess-error-detach-refused-names-its-cause
 subprocess.md: subprocess-error-tree-not-ended-names-its-cause
-subprocess.md: subprocess-exit-code @x64-windows,x64-linux
+subprocess.md: subprocess-exit-code
 subprocess.md: subprocess-not-found
 subprocess.md: subprocess-pathext-shim-a-name-with-no-extension-is-tried-only-with-pathext
 subprocess.md: subprocess-process-execute
 subprocess.md: subprocess-run-bare-name-found-on-path
-subprocess.md: subprocess-run-collect @x64-windows,x64-linux
-subprocess.md: subprocess-run-path @x64-windows,x64-linux
-subprocess.md: subprocess-stderr-collect @x64-windows,x64-linux
+subprocess.md: subprocess-run-collect
+subprocess.md: subprocess-run-path
+subprocess.md: subprocess-stderr-collect
 subprocess.md: subprocess-stderr-reader-read-line-after-the-child-is-released-is-refused
 subprocess.md: subprocess-stderr-reader-read-line-yields-each-line-then-ends-the-stream
-subprocess.md: subprocess-stdin-bytes @x64-windows,x64-linux
+subprocess.md: subprocess-stdin-bytes
 subprocess.md: subprocess-stdout-reader-read-bytes-after-the-child-is-released-is-refused
 subprocess.md: subprocess-stdout-reader-read-bytes-and-read-line-share-one-stream
 subprocess.md: subprocess-stdout-reader-read-bytes-at-end-of-stream-answers-what-remained
@@ -9019,8 +9019,8 @@ subprocess.md: subprocess-streaming-an-empty-queued-payload-still-refuses-a-dire
 subprocess.md: subprocess-streaming-every-write-to-a-child-that-has-exited-is-refused
 subprocess.md: subprocess-streaming-poll-termination-reports-how-the-child-ended
 subprocess.md: subprocess-streaming-readers-keep-an-embedded-nul
-subprocess.md: subprocess-streaming-roundtrip @x64-windows,x64-linux
-subprocess.md: subprocess-streaming-spawn-from-green-thread @x64-windows,x64-linux
+subprocess.md: subprocess-streaming-roundtrip
+subprocess.md: subprocess-streaming-spawn-from-green-thread
 subprocess.md: subprocess-take-stderr-moves-the-stderr-side-out-of-the-child
 subprocess.md: subprocess-take-stdout-moves-the-stdout-side-out-of-the-child
 subprocess.md: subprocess-the-stdout-and-stderr-readers-are-out-independently
@@ -9134,7 +9134,7 @@ test-declaration.md: namespace-qualified-name
 test-declaration.md: test-stays-an-ordinary-identifier
 test-uncaught-throw.md: bare-try-on-a-boxed-foreign-error-compiles
 test-uncaught-throw.md: bare-try-on-a-foreign-error-compiles
-test-uncaught-throw.md: error.function-does-not-relax @x64-windows,x64-linux
+test-uncaught-throw.md: error.function-does-not-relax
 test-uncaught-throw.md: error.implied-try-closure-still-needs-try
 test-uncaught-throw.md: implied-try-await
 test-uncaught-throw.md: implied-try-boxed-foreign-error
@@ -9263,7 +9263,7 @@ top-level-let.md: error.an-undeclared-base-inside-a-top-level-array-is-an-undefi
 top-level-let.md: error.an-undefined-call-as-the-result-of-a-function-stored-into-a-frozen-array-reports-only-the-undefined-call
 top-level-let.md: error.an-unknown-type-name-no-declaration-reported-stays-reported-beside-one-that-was
 top-level-let.md: error.an-unneeded-cast-beside-an-independent-error-in-another-function-reports-only-the-error
-top-level-let.md: error.circular-dependency-cross-file @x64-windows,x64-linux
+top-level-let.md: error.circular-dependency-cross-file
 top-level-let.md: error.file-private-constant-cross-file
 top-level-let.md: error.file-private-constant-read-in-a-body-cross-file
 top-level-let.md: error.the-uses-of-a-refused-local-binding-report-only-the-refusal
@@ -9528,7 +9528,7 @@ type-casting.md: error.a-full-range-cast-names-its-value
 type-casting.md: error.a-generic-instance-is-not-a-cast-target
 type-casting.md: error.a-parenthesized-cast-of-a-cast-is-refused
 type-casting.md: error.a-top-level-cast-of-a-cast-is-refused
-type-casting.md: error.a-top-level-negated-constant-is-range-checked-after-the-negation @x64-windows,x64-linux
+type-casting.md: error.a-top-level-negated-constant-is-range-checked-after-the-negation
 type-casting.md: error.a-top-level-parenthesized-cast-of-a-cast-is-refused
 type-casting.md: error.an-int-alias-does-not-reach-a-float-alias-parameter
 type-casting.md: error.bool-to-byte
@@ -9549,7 +9549,7 @@ type-casting.md: widening-byte-to-integer-is-a-real-cast
 type-casting.md: widening-int-to-float-is-a-real-cast
 type-checking.md: array-of-different-element-types
 type-checking.md: error.circular-typealias-mutual
-type-checking.md: error.circular-typealias-self-reference @x64-windows,x64-linux
+type-checking.md: error.circular-typealias-self-reference
 type-checking.md: function-call-primitive-where-struct-expected
 type-checking.md: function-call-string-where-int-expected
 type-checking.md: function-call-wrong-struct-type
@@ -9748,12 +9748,12 @@ unicode-category.md: unicode-whitespace
 unicode-escape.md: unicode-escape.char-basic
 unicode-escape.md: unicode-escape.char-multibyte
 unicode-escape.md: unicode-escape.invalid-too-few-digits
-unicode-escape.md: unicode-escape.invalid-too-few-digits-byte-string @x64-windows,x64-linux
-unicode-escape.md: unicode-escape.nonfirst-escape-column @x64-windows,x64-linux
+unicode-escape.md: unicode-escape.invalid-too-few-digits-byte-string
+unicode-escape.md: unicode-escape.nonfirst-escape-column
 unicode-escape.md: unicode-escape.string-basic
 unicode-escape.md: unicode-escape.string-interp
 unicode-escape.md: unicode-escape.whitespace-chars
-unicode-scalar-values.md: error.surrogate-escape-in-a-character-literal @x64-windows,x64-linux
+unicode-scalar-values.md: error.surrogate-escape-in-a-character-literal
 unicode-scalar-values.md: error.surrogate-escape-in-a-string-literal
 unicode-scalar-values.md: error.surrogate-escape-in-an-interpolated-string
 union-cases.md: error.mismatched-union-end-label
@@ -10081,7 +10081,7 @@ void-call-result.md: error.user-method-void-try-in-value-position
 void-call-result.md: error.user-void-try-in-value-position
 void-call-result.md: value-call-result-may-still-be-discarded
 void-call-result.md: void-call-statement-is-legal
-void-call-result.md: void-result-in-arithmetic @x64-windows,x64-linux
+void-call-result.md: void-result-in-arithmetic
 where-clause-associated-binding.md: associated-binding.a-conformance-reading-its-layout-through-a-blind-edge-is-served-per-instance
 where-clause-associated-binding.md: associated-binding.a-constraint-argument-written-as-a-typealias-gets-its-own-table
 where-clause-associated-binding.md: associated-binding.a-generic-conformer-reaches-its-own-witness
@@ -10126,7 +10126,7 @@ where-clauses.md: where-clauses.concrete-static-beside-witness-dispatch
 where-clauses.md: where-clauses.constraint-interface-declared-below
 where-clauses.md: where-clauses.constraint-interface-generic-alias-formal
 where-clauses.md: where-clauses.constraint-interface-in-a-later-file
-where-clauses.md: where-clauses.constraint-violation @x64-windows,x64-linux
+where-clauses.md: where-clauses.constraint-violation
 where-clauses.md: where-clauses.custom-hashable-key
 where-clauses.md: where-clauses.diamond-inherited-requirement
 where-clauses.md: where-clauses.eq-requires-equatable
