@@ -1,14 +1,14 @@
 Unicode.maxon text/unicode graduated
-Interfaces.maxon core
-helpers/hash/Hash.maxon core
+Interfaces.maxon core graduated
+helpers/hash/Hash.maxon core graduated
 helpers/hashtable/slotScan.maxon _helpers graduated
-helpers/crypto/ByteOrder.maxon _helpers
-Hasher.maxon core
-PrimitiveExtensions.maxon core
-helpers/string/hash.maxon core StringHash.maxon
+helpers/crypto/ByteOrder.maxon _helpers graduated
+Hasher.maxon core graduated
+PrimitiveExtensions.maxon core graduated
+helpers/string/hash.maxon core StringHash.maxon graduated
 String.maxon text/string graduated
 Array.maxon collections/array graduated
-Math.maxon math
+Math.maxon math graduated
 Range.maxon collections/range graduated
 helpers/sort/insertionSort.maxon collections/array graduated
 helpers/sort/smallSort.maxon collections/array graduated

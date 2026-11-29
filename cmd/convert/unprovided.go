@@ -11,16 +11,13 @@ import "slices"
 func dropUnprovidedMembers(lines []sourceLine) {
 	named := map[string]bool{}
 	droppedMembers := map[string]bool{}
-	inInterface := false
 	owner := ""
 	for i := range lines {
 		l := &lines[i]
 		if !l.removed && l.indent == "" && len(l.code) > 0 {
-			declIdx := skipModifiers(l.code)
-			inInterface = declIdx < len(l.code) && l.code[declIdx].text == "interface"
 			owner = declaredName(l.code)
 		}
-		if inInterface || l.removed || len(l.code) == 0 || l.indent != "	" && l.indent != "" {
+		if l.removed || len(l.code) == 0 || l.indent != "	" && l.indent != "" {
 			continue
 		}
 		declIdx := skipModifiers(l.code)
@@ -43,7 +40,6 @@ func dropUnprovidedMembers(lines []sourceLine) {
 func dropReachedOnlyByDropped(lines []sourceLine, named, droppedMembers map[string]bool, keepPublic bool) {
 	for dropped := true; dropped; {
 		dropped = false
-		inInterface := false
 		owner := ""
 		for i := range lines {
 			l := &lines[i]
@@ -51,12 +47,7 @@ func dropReachedOnlyByDropped(lines []sourceLine, named, droppedMembers map[stri
 				continue
 			}
 			if l.indent == "" {
-				declIdx := skipModifiers(l.code)
-				inInterface = declIdx < len(l.code) && l.code[declIdx].text == "interface"
 				owner = declaredName(l.code)
-			}
-			if inInterface {
-				continue
 			}
 			if l.indent == "	" && callsDroppedMember(lines, i, droppedMembers) {
 				dropMember(lines, i, memberEnd(lines, i), owner, named, droppedMembers)

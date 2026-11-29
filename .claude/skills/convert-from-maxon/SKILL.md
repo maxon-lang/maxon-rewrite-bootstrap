@@ -34,7 +34,9 @@ compared. Never convert a graduated file again: to bring in what maxon changed, 
 one. To find the rules that a graduation leaves without a user, build `cmd/convert` with `go build -cover`, run it with
 `GOCOVERDIR` over the files that stay converted and over the spec conversion, and again over the files that graduate: what
 only the second run covered is dead once they have graduated. The groups `crypto/`, `text/` and `collections/` have
-graduated.
+graduated, and so have the files at the library's root (the `core`'s `Interfaces.maxon`, `Hash.maxon`, `Hasher.maxon`,
+`PrimitiveExtensions.maxon` and `StringHash.maxon`, `_helpers/ByteOrder.maxon` and `math/Math.maxon`): what is still
+converted is `system/` and `net/` (16 files, with `core/FilePath.maxon`, the core's half of `FilePath.maxon`).
 
 ## Running the tool
 

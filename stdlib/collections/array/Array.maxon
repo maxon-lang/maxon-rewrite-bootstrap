@@ -7,11 +7,11 @@ extension Array
 
 	/// Append all elements out of a raw `__ManagedMemory`, without wrapping it in an `Array` first.
 	///
-	/// This is the whole of `append` — the array half of `other` is never read. An `Array` IS its
-	/// `__ManagedMemory`, so `Array.init(mem)` is not free: it must allocate a fresh record to view
-	/// `mem` through. Without this entry point a caller that already holds the memory and only wants
-	/// its elements copied out pays a record per call for nothing — `StringBuilder.appendBytes` one
-	/// PER APPEND.
+	/// This is the whole of `append` — the array half of `other` is never read. It is here because
+	/// maxon's specs and library name it (maxon's reference lists it among the members the compiler
+	/// provides): the entry point for a caller that holds raw memory and only wants its elements
+	/// copied out. It saves nothing here, as `append` of a wrapped array compiles to the same code:
+	/// `Array.init(mem)` adopts the memory as the array's box, and a box that is only read is removed.
 	public function appendMemory(mutates self, source ElementMemory) where Element implements Copyable
 		self.managed.append(source)
 	end 'appendMemory'

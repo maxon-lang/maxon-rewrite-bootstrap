@@ -93,7 +93,6 @@ func convertProgram(file, src string, kind inputKind, names programNames) Result
 		rewriteBuiltinRecords(lines)
 		rewriteBuiltinParamTypes(lines)
 		dropBuiltinDeclarations(lines)
-		dropPrimitiveToStrings(lines)
 		if libraryRoot(file) != "" && !isLibraryHelper(file) {
 			dropUnprovidedMembers(lines)
 		}
@@ -104,10 +103,6 @@ func convertProgram(file, src string, kind inputKind, names programNames) Result
 			dropLibraryMerges(lines)
 			closeOpenRanges(lines)
 		}
-		addInterfaceWheres(lines)
-		lendRequirements(lines)
-		dropReplacedMembers(lines)
-		dropSelfClones(lines)
 		if root := libraryRoot(file); root != "" {
 			exportDeclarationsNamedElsewhere(lines, namedByOtherModules(root, file))
 		}
@@ -763,6 +758,16 @@ func topLevelEnd(lines []sourceLine, start int) int {
 		}
 	}
 	panic(fmt.Sprintf("line %d: the declaration has no end", lines[start].origLine))
+}
+
+// memberEnd is the line of the `end` that closes the member that line start opens, at its indentation.
+func memberEnd(lines []sourceLine, start int) int {
+	for k := start + 1; k < len(lines); k++ {
+		if len(lines[k].code) > 0 && lines[k].indent == lines[start].indent && lines[k].code[0].text == "end" {
+			return k
+		}
+	}
+	panic(fmt.Sprintf("line %d: the member has no end", lines[start].origLine))
 }
 
 // joinEndOtherwise joins old Maxon's `end 'label'\notherwise ...` onto one line as minimaxon requires.
@@ -1465,57 +1470,33 @@ func dropLiteralMarkers(lines []sourceLine) {
 }
 
 // exportMembersNamingHelpers makes export each public declaration of a file of the library whose parameters, or whose
-// target if it is a typealias, name a type that is less visible than public: a helper's, or a typealias that this rule
-// made export. A signature may not name a less visible type there (E3167), while its result may (README, "Modules").
-// A typealias declared in a type is named bare only in that type, so it counts there alone.
+// target if it is a typealias, name a type that is less visible than public: a helper's. A signature may not name a less
+// visible type there (E3167), while its result may (README, "Modules").
 func exportMembersNamingHelpers(lines []sourceLine, helpers map[string]bool) {
-	topLevel := map[string]bool{}
-	for name := range helpers {
-		topLevel[name] = true
-	}
-	for {
-		changed := false
-		var members map[string]bool
-		for i := range lines {
-			l := &lines[i]
-			if l.removed || len(l.code) == 0 {
-				continue
+	for i := range lines {
+		l := &lines[i]
+		if l.removed || len(l.code) == 0 {
+			continue
+		}
+		declIdx := skipModifiers(l.code)
+		if declIdx >= len(l.code) || !slices.ContainsFunc(l.code[:declIdx], func(t token) bool { return t.text == "public" }) {
+			continue
+		}
+		var named []token
+		switch l.code[declIdx].text {
+		case "typealias":
+			if eq := findToken(l.code, declIdx+1, "="); eq >= 0 {
+				named = l.code[eq+1:]
 			}
-			if l.indent == "" {
-				members = map[string]bool{}
-			}
-			hidden := func(name string) bool { return topLevel[name] || members[name] }
-			declIdx := skipModifiers(l.code)
-			if declIdx >= len(l.code) || !slices.ContainsFunc(l.code[:declIdx], func(t token) bool { return t.text == "public" }) {
-				continue
-			}
-			var named []token
-			switch l.code[declIdx].text {
-			case "typealias":
-				if eq := findToken(l.code, declIdx+1, "="); eq >= 0 {
-					named = l.code[eq+1:]
-				}
-			case "function":
-				if lp := findToken(l.code, declIdx+1, "("); lp >= 0 {
-					if rp := findMatchingParen(l.code, lp); rp >= 0 {
-						named = l.code[lp+1 : rp]
-					}
-				}
-			}
-			if !slices.ContainsFunc(named, func(t token) bool { return t.kind == tokIdent && hidden(t.text) }) || !makeExport(l) {
-				continue
-			}
-			changed = true
-			if l.code[declIdx].text == "typealias" && declIdx+1 < len(l.code) {
-				if l.indent == "" {
-					topLevel[l.code[declIdx+1].text] = true
-				} else {
-					members[l.code[declIdx+1].text] = true
+		case "function":
+			if lp := findToken(l.code, declIdx+1, "("); lp >= 0 {
+				if rp := findMatchingParen(l.code, lp); rp >= 0 {
+					named = l.code[lp+1 : rp]
 				}
 			}
 		}
-		if !changed {
-			return
+		if slices.ContainsFunc(named, func(t token) bool { return t.kind == tokIdent && helpers[t.text] }) {
+			makeExport(l)
 		}
 	}
 }

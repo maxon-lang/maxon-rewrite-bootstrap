@@ -502,16 +502,6 @@ end 'f'
 			want: "public enum Ordering\n\tlessThan\nend 'Ordering'\n",
 		},
 		{
-			name: "Iterable gets the where that relates its iterator to its element, and its extension loses withIterator",
-			in:   "public interface Iterable uses Element, Iter\n\tfunction createIterator() returns Iter throws IterationError\nend 'Iterable'\n\npublic extension Iterable\n\tpublic typealias WithIterSelf = WithIterIterator with Iter, Element\n\n\tpublic function count() returns Count\n\t\treturn 0\n\tend 'count'\n\n\tpublic function withIterator() returns WithIterSelf throws IterationError\n\t\tlet iter = try self.createIterator()\n\t\treturn WithIterSelf.create(iter)\n\tend 'withIterator'\nend 'Iterable'\n",
-			want: "public interface Iterable uses Element, Iter where Iter implements Iterator with Element\n\tfunction createIterator() returns Iter throws IterationError\nend 'Iterable'\n\npublic extension Iterable\n\tpublic function count() returns Count\n\t\treturn 0\n\tend 'count'\nend 'Iterable'\n",
-		},
-		{
-			name: "Iterator's current() lends its element",
-			in:   "public interface Iterator uses Element\n\tfunction current() returns Element\n\tfunction advance(mutable self) throws IterationError\nend 'Iterator'\n",
-			want: "public interface Iterator uses Element\n\tfunction current() returns borrowed Element\n\tfunction advance(mutates self) throws IterationError\nend 'Iterator'\n",
-		},
-		{
 			name: "a capability word before a type is left out",
 			in:   "typealias Keys = Array with immutable Key\n\ntype Table uses Key, Value\n\ttypealias Entry = (immutable Key, Value)\n\tvar slots as Map with (immutable Key, Array with isolated Value)\n\n\tfunction put(key immutable Key, _ isolated Key) returns immutable Key\n\t\treturn key as isolated Key\n\tend 'put'\nend 'Table'\n",
 			want: "typealias Keys = Array with Key\n\ntype Table uses Key, Value\n\ttypealias Entry = (Key, Value)\n\tvar slots as Map with (Key, Array with Value)\n\n\tfunction put(key Key, consumes _ Key) returns Key\n\t\treturn key as Key\n\tend 'put'\nend 'Table'\n",
@@ -680,10 +670,10 @@ func TestConvertLibraryRules(t *testing.T) {
 	write("helpers/table/slots.maxon", "public enum Bay\n\tempty\nend 'Bay'\n")
 	cases := []struct{ name, file, in, want string }{
 		{
-			name: "a member naming a helper's type is export, and so is one naming that member",
+			name: "a member naming a helper's type is export",
 			file: "Table.maxon",
-			in:   "public type Table implements BuiltinDictionaryLiteral, Hashable\n\tpublic typealias Slots = Array with Bay\n\n\tpublic static function make(slots Slots) returns Count\n\t\treturn 0\n\tend 'make'\n\n\tpublic function slot() returns Bay\n\t\treturn Bay.empty\n\tend 'slot'\nend 'Table'\n",
-			want: "public type Table implements Hashable\n\texport typealias Slots = Array with Bay\n\n\texport static function make(slots Slots) returns Count\n\t\treturn 0\n\tend 'make'\n\n\tpublic function slot() returns Bay\n\t\treturn Bay.empty\n\tend 'slot'\nend 'Table'\n",
+			in:   "public type Table implements BuiltinDictionaryLiteral, Hashable\n\tpublic typealias Slots = Array with Bay\n\n\tpublic static function make(slots Bay) returns Count\n\t\treturn 0\n\tend 'make'\n\n\tpublic function slot() returns Bay\n\t\treturn Bay.empty\n\tend 'slot'\nend 'Table'\n",
+			want: "public type Table implements Hashable\n\texport typealias Slots = Array with Bay\n\n\texport static function make(slots Bay) returns Count\n\t\treturn 0\n\tend 'make'\n\n\tpublic function slot() returns Bay\n\t\treturn Bay.empty\n\tend 'slot'\nend 'Table'\n",
 		},
 		{
 			name: "a region that declares a built-in name for each system goes with it",
