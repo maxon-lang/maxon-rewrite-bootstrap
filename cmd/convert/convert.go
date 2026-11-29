@@ -2362,6 +2362,10 @@ const (
 // equivalent: the loop binds the index and nothing else.
 const iteratorUseMessage = "a use of withIterator()'s iterator other than its index() is not supported in minimaxon: enumerated() binds the index alone"
 
+// iteratorValueMessage is the warning for a withIterator() that is not the sequence of a `for (iter, x)` loop, which would
+// hand out the iterator itself.
+const iteratorValueMessage = "not yet: the iterator object (advance/current) outside a for head"
+
 // rewriteWithIterator turns each `for (iter, x) in xs.withIterator()` into `for (iter, x) in xs.enumerated()` and each
 // `iter.index()` in its body into `iter`, the index that the loop now binds under the iterator's name. Any other use of the
 // iterator is left as it is and warned of. A loop's body is the lines indented deeper than its `for`.
@@ -2386,6 +2390,9 @@ func rewriteWithIterator(lines []sourceLine, warn func(*sourceLine, string)) {
 		}
 		call := withIteratorCall(line.code)
 		if call < 0 {
+			if callsWithIterator(line.code) {
+				warn(line, iteratorValueMessage)
+			}
 			continue
 		}
 		line.code[call].text = enumeratedMethod
@@ -2407,6 +2414,16 @@ func withIteratorCall(toks []token) int {
 		return -1
 	}
 	return call
+}
+
+// callsWithIterator is whether the line calls a `withIterator()`.
+func callsWithIterator(toks []token) bool {
+	for i := 1; i+2 < len(toks); i++ {
+		if toks[i-1].text == "." && toks[i].text == withIteratorMethod && toks[i+1].text == "(" && toks[i+2].text == ")" {
+			return true
+		}
+	}
+	return false
 }
 
 // rewriteIteratorUses is the line with each `iterator.index()` made `iterator`, warning of any other use of the name. The
