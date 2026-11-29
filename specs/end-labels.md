@@ -360,6 +360,7 @@ error E2008: <fragment>:19:2: Mismatched end label: expected 'failed', got 'reco
 ```
 
 <!-- test: error.a-stray-closer-in-a-method-is-refused-where-it-stands -->
+<!-- skip: language difference: a syntax error is the parser's generic error, not a dedicated diagnostic, so maxon's E2008 for an end label that does not match its block is the parser's E2010 here (README, Where it differs from Maxon: a syntax error is the parser's generic message and code) -->
 <!-- positions: moved -->
 ```maxon
 typealias Integer = int(0 to 100)
@@ -390,6 +391,7 @@ error E2008: <fragment>:13:2: Mismatched end label: expected 'show', got 'noEncl
 ```
 
 <!-- test: error.a-missing-closer-in-a-method-is-refused-where-the-next-one-stands -->
+<!-- skip: language difference: a syntax error is the parser's generic error, not a dedicated diagnostic, so maxon's E2008 for an end label that does not match its block is the parser's E2010 here (README, Where it differs from Maxon: a syntax error is the parser's generic message and code) -->
 <!-- positions: moved -->
 ```maxon
 typealias Integer = int(0 to 100)

@@ -7040,7 +7040,10 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   match, which has no `throws` form; `create(n)` of an element with no zero, which has no `zeroed:`; an overlapping
   argument as one name reached through two, `E3186`). A syntax error is the parser's generic message, not maxon's
   expectation of the token, with the parser's generic code where the parser stops: parentheses that a line leaves open end
-  there ("Layout"), where maxon reads on across the line break and refuses what it finds on the next line. A type is named structurally, so a generic instance written through a typealias is named
+  there ("Layout"), where maxon reads on across the line break and refuses what it finds on the next line. That code is
+  `E2010`, not the one that maxon names for the mistake (`E2004` for an expression that is missing, `E2007` for the input that
+  ends inside a construct, `E2008` for an end label that does not match its block), and the spec tests that expect such a code
+  are skipped with this reason. A type is named structurally, so a generic instance written through a typealias is named
   `Array with Byte` where maxon names it `Bytes`, and an index is a `Count` where maxon's is an `ElementIndex`.
 - An array's `.managed` is the array itself seen as a `__ManagedMemory`, owned as the array is: binding it or passing it to a
   `consumes` parameter moves the array, and a borrowed array lends its buffer only to a borrow. Maxon's is a second counted

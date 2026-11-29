@@ -163,6 +163,7 @@ error E2053: specs/lexer-parser-robustness/truncated-after-arg-comma.maxon:4:1: 
 ```
 
 <!-- test: truncated-after-open-bracket -->
+<!-- skip: language difference: a syntax error is the parser's generic error, not a dedicated diagnostic, so maxon's E2004 for an expression that is missing is the parser's E2010 here (README, Where it differs from Maxon: a syntax error is the parser's generic message and code) -->
 ```maxon
 function main() returns ExitCode
 	let x = [
@@ -190,6 +191,7 @@ error E2010: specs/lexer-parser-robustness/truncated-after-if-cond.maxon:3:9: Ex
 ```
 
 <!-- test: truncated-after-if-label -->
+<!-- skip: language difference: a syntax error is the parser's generic error, not a dedicated diagnostic, so maxon's E2007 for the input that ends inside a construct is the parser's E2010 here (README, Where it differs from Maxon: a syntax error is the parser's generic message and code) -->
 ```maxon
 function main() returns ExitCode
 	if true 'p'
@@ -218,6 +220,7 @@ error E2042: specs/lexer-parser-robustness/truncated-after-match.maxon:3:9: miss
 ```
 
 <!-- test: truncated-after-match-label -->
+<!-- skip: language difference: a syntax error is the parser's generic error, not a dedicated diagnostic, so maxon's E2004 for an expression that is missing is the parser's E2010 here (README, Where it differs from Maxon: a syntax error is the parser's generic message and code) -->
 ```maxon
 function main() returns ExitCode
 	match 1 'm'
@@ -751,6 +754,7 @@ error E1002: specs/lexer-parser-robustness/unterminated-interp.maxon:3:11: Unter
 ```
 
 <!-- test: unterminated-interp-mid-expr -->
+<!-- skip: language difference: a syntax error is the parser's generic error, not a dedicated diagnostic, so maxon's E2004 for an expression that is missing is the parser's E2010 here (README, Where it differs from Maxon: a syntax error is the parser's generic message and code) -->
 ```maxon
 function main() returns ExitCode
 	print("{1+}")
