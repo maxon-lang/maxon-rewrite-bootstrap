@@ -1147,6 +1147,13 @@ function resolveMemberExpr(mutates r Resolver, p ast.Project, ms ast.ModuleState
 		r.res.shadowingLocals.insert(segs[0].node as Count, value: headName.clone())
 	end 'shadowed'
 	let bare = bareLookup(r, p: p, name: headName)
+	if bare.hasErr and not shadowed and r.extended == "" and not isModuleRoot(p, module: r.modID, name: headName) 'refused'
+		// The head names a declaration of the library the module cannot see, a type short of public: the refusal is the one a
+		// value of that name gets (bareLookup, E3008). In an extension the refusal of a typealias of the program another file
+		// declares is the signature's alone, as maxon reports it once.
+		_ = takeLookup(r, p: p, lr: bare, off: r.tree.startOf(cur), errs: errs)
+		return
+	end 'refused'
 	if bare.found and not shadowed 'hasBare'
 		let isConst = ast.declNodeID(p, ref: bare.decl) != 0 and ast.declIsConst(p, ref: bare.decl)
 		let isTy = isRefType(p, ref: bare.decl)
