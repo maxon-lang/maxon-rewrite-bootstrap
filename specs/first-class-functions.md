@@ -5937,6 +5937,7 @@ alias=4000000000
 ```
 
 <!-- test: first-class-function.exitcode-through-alias-computes-at-machine-width -->
+<!-- skip: language difference: a shift whose result is past the range of its type fails with overflow, where maxon's gives 0 -->
 <!-- unsupported-targets: x64-linux, arm64-macos, arm64-linux, wasm32-wasi -->
 ⚠ **A WINDOWS-LANE READING, WHICH IS A REAL LOSS ON WASM.**
 `return 4000000000` is E3005 on every other target — `ExitCode` is `int(0 to 255)` there — so those lanes
@@ -5978,9 +5979,9 @@ function viaAlias(t Thunk, s Thunk) returns ExitCode
 	let v = t()
 	let d = s()
 	print("literalMul={v * 2}\n")
-	print("valueMul={try v * d otherwise panic("out of range")}\n")
+	print("valueMul={v * d}\n")
 	print("bitNot={not v}\n")
-	print("shl={try v shl 1 otherwise panic("out of range")}\n")
+	print("shl={v shl 1}\n")
 	print("literalCmp={1 if v > 100 else 0}\n")
 	print("valueCmp={1 if v > d else 0}\n")
 	return 0

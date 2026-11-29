@@ -6861,7 +6861,9 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   shift past the width are skipped with that reason.
 - **Signed arithmetic does not wrap.** `+`, `-`, `*` and unary `-` whose result is past the range of its type fail with
   `overflow` at the full word too, so `try a + b otherwise` of `int(i64.min to i64.max)` values handles `i64.max + 1`, where
-  maxon's wraps it to `i64.min` as the instruction does. The spec tests that rely on the wrap are skipped with that reason.
+  maxon's wraps it to `i64.min` as the instruction does. So is a cast between a signed and an unsigned integer type: `as`
+  checks the value and fails with `overflow` outside the target (`u64.max as Integer`), where maxon's reinterprets the bits.
+  The spec tests that rely on the wrap or the reinterpretation are skipped with that reason.
 - **No `toString` on a built-in type.** `int` and its ranged and sized aliases, `float`, `bool` and `Character` have no `toString`, and
   so are not `Stringable`: the interpolation `"{x}"`, with its format specifiers, is the one way to make the String of a
   value, and the compiler writes each built-in type itself, from the value's own type (an unsigned 64-bit value as its

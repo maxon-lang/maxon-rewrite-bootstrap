@@ -497,6 +497,7 @@ z=111
 ```
 
 <!-- test: an-unsigned-remainder-at-u64-max-is-not-the-overflow-case -->
+<!-- skip: language difference: a cast between a signed and an unsigned integer type is checked and fails with overflow where the value is outside the target, where maxon's reinterprets the bits -->
 ⭐⭐ **THE `-1` OVERFLOW GUARD MUST NOT FIRE ON AN UNSIGNED `mod`, AND IT ANSWERS `0` IF IT DOES.** `mod`
 has a guard because `idiv` raises `#DE` on `i64.min mod -1`, and the guard's answer at that
 divisor is `0` — correct, because `a mod -1` is `0` for every signed `a`. Read UNSIGNED the same bit
@@ -516,7 +517,7 @@ function ident(v Any64) returns Any64
 end 'ident'
 
 function main() returns ExitCode
-	let big = try ident(-1) as NonZeroWord otherwise panic("out of range")
+	let big = ident(-1) as NonZeroWord
 	print("r={5 mod big}\n")
 	print("q={5 / big}\n")
 	return 0

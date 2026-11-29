@@ -69,6 +69,7 @@ end 'main'
 ```
 
 <!-- test: an-unsigned-quantity-cast-to-a-signed-alias-reinterprets -->
+<!-- skip: language difference: a cast between a signed and an unsigned integer type is checked and fails with overflow where the value is outside the target, where maxon's reinterprets the bits -->
 ### `int(0 to u64.max) as Integer` reinterprets too
 Unsigned → signed crosses no guard in either spelling: the target admits every pattern, so there is
 nothing a check could refuse.
@@ -83,8 +84,8 @@ end 'opaque'
 
 function main() returns ExitCode
 	let c = u64.max as Count
-	let minusOne = try opaque(0) - 1 otherwise panic("out of range")
-	return 7 if (try c as Integer otherwise panic("out of range")) == minusOne else 1
+	let minusOne = opaque(0) - 1
+	return 7 if (c as Integer) == minusOne else 1
 end 'main'
 ```
 ```exitcode
