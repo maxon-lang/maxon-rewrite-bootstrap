@@ -1666,7 +1666,7 @@ source — otherwise the statement drops it once and the array's element walk dr
 live record.
 
 <!-- test: push-a-popped-opaque-element -->
-<!-- skip: language difference: a place passed mutates, consumes or sets overlaps nothing else the call or the statement holds, where maxon shares the place by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
 ```maxon
 typealias ExitCode = int(0 to 125)
 

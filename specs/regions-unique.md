@@ -3622,7 +3622,6 @@ end 'main'
 ```
 
 <!-- test: a-unique-parameter-passed-beside-a-cond-of-it-is-refused -->
-<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 A `cond` of two unique parameters may be `t` itself, so passing `t` beside it hands the callee two names for one unique value.
 ```maxon
@@ -3636,12 +3635,12 @@ type Tk is noncopyable
 	end 'create'
 end 'Tk'
 
-function total(a Tk, b Tk) returns Num
-	b.n = b.n + 1
-	return a.n + b.n
+function total(a Tk, mutates b Tk) returns Num
+	b.n = try b.n + 1 otherwise panic("out of range")
+	return try a.n + b.n otherwise panic("out of range")
 end 'total'
 
-function g(t Tk, t2 Tk, c bool) returns Num
+function g(consumes t Tk, consumes t2 Tk, c bool) returns Num
 	return total(t, b: t if c else t2)
 end 'g'
 
@@ -4051,7 +4050,6 @@ error E3214: <fragment>:19:13: cannot join a unique value read out of a field or
 ```
 
 <!-- test: a-unique-operand-a-later-operand-moves-is-refused -->
-<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 A later argument that moves a unique value an earlier one already passed — through a nested tuple, a call that keeps it, a closure that captures it, or a `cond` — would hand the callee two names for one unique value.
 ```maxon
@@ -4067,14 +4065,14 @@ type Tk is noncopyable
 	end 'create'
 
 	function plus(o One) returns Num
-		return self.n + o.x.n
+		return try self.n + o.x.n otherwise panic("out of range")
 	end 'plus'
 end 'Tk'
 
 type One
 	var x as Tk
 
-	static function of(x Tk) returns Self
+	static function of(consumes x Tk) returns Self
 		return Self{x: x}
 	end 'of'
 end 'One'
@@ -4084,15 +4082,15 @@ function chosen(n Num) returns bool
 end 'chosen'
 
 function total(a Tk, b (Tk, Num)) returns Num
-	return a.n + b.0.n + b.1
+	return try a.n + b.0.n + b.1 otherwise panic("out of range")
 end 'total'
 
 function sum(a Tk, b One) returns Num
-	return a.n + b.x.n
+	return try a.n + b.x.n otherwise panic("out of range")
 end 'sum'
 
 function run(t Tk, f Reader) returns Num
-	return t.n + f()
+	return try t.n + f() otherwise panic("out of range")
 end 'run'
 
 function tupleArgument() returns Num
@@ -4128,7 +4126,7 @@ function receiver() returns Num
 	return q.plus(One.of(q))
 end 'receiver'
 
-function parameterTuple(p Tk, p2 Tk) returns Num
+function parameterTuple(consumes p Tk, consumes p2 Tk) returns Num
 	return total(p, b: (p if chosen(1) else p2, 1))
 end 'parameterTuple'
 
@@ -4137,7 +4135,7 @@ function parameterKept(p Tk) returns Num
 end 'parameterKept'
 
 function main() returns ExitCode
-	let z = tupleArgument() + keptArgument() + keptCond() + condBesideKept() + captured() + receiver() + parameterTuple(Tk.create(1), p2: Tk.create(2)) + parameterKept(Tk.create(1))
+	let z = try tupleArgument() + keptArgument() + keptCond() + condBesideKept() + captured() + receiver() + parameterTuple(Tk.create(1), p2: Tk.create(2)) + parameterKept(Tk.create(1)) otherwise panic("out of range")
 	print("{z}\n")
 	return 0
 end 'main'

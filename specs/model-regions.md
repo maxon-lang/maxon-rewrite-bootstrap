@@ -4226,7 +4226,6 @@ error E3102: <fragment>:28:34: 'h' is passed at two arguments of this call, and 
 ```
 
 <!-- test: model-hand-ao-o6c-two-opens-same-slot-control -->
-<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `C-ONECALL`; the compiler refuses it with E3102. The model reports the first rule that fails and the compiler every independent error, so the codes differ. Model program `o6c-two-opens-same-slot-control` of redteamAO/hand_ao2.txt, in capmodel `reggio/REPORTRTAO.txt`.
 
@@ -4244,18 +4243,18 @@ end 'Tk'
 type Ht is noncopyable
 	var t as Tk
 
-	static function create(t Tk) returns Self
+	static function create(consumes t Tk) returns Self
 		return Self{t: t}
 	end 'create'
 end 'Ht'
 
-function two(a Tk, b Tk)
+function two(mutates a Tk, mutates b Tk)
 	a.n = 3
 	b.n = 4
 end 'two'
 
 function main() returns ExitCode
-	let h = Ht.create(Tk.create(1))
+	var h = Ht.create(Tk.create(1))
 	_ = Ht.create(Tk.create(2))
 	two(h.t, b: h.t)
 	return 0
