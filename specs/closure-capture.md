@@ -584,13 +584,13 @@ type Counter
 	end 'create'
 
 	function via() returns Integer
-		return apply(function(k Integer) gives k + n, x: 1)
+		return apply(function(k Integer) gives try k + n otherwise panic("out of range"), x: 1)
 	end 'via'
 end 'Counter'
 
 function main() returns ExitCode
 	let c = Counter.create()
-	return c.via() as ExitCode
+	return try c.via() as ExitCode otherwise panic("out of range")
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)

@@ -97,7 +97,7 @@ function shapeFits(p ast.Project, ms ast.ModuleState, src ast.TypeID, dst ast.Ty
 			if not sameType(ms.types, reads: p.types, a: have, b: need) 'differs'
 				return false
 			end 'differs'
-		end 'exact' else if not assignable(p, ms: ms, src: need, dst: have) 'narrower'
+		end 'exact' else if not positionFits(p, ms: ms, src: need, dst: have) 'narrower'
 			return false
 		end 'narrower'
 	end 'params'
@@ -106,8 +106,19 @@ function shapeFits(p ast.Project, ms ast.ModuleState, src ast.TypeID, dst ast.Ty
 	if wanted == p.builtins.voidTy or result == p.builtins.voidTy 'void'
 		return result == wanted
 	end 'void'
-	return assignable(p, ms: ms, src: result, dst: wanted)
+	return positionFits(p, ms: ms, src: result, dst: wanted)
 end 'shapeFits'
+
+// positionFits is whether every value of src that goes through a parameter or a result of a function type is one of dst:
+// for two integer ranges, whatever their aliases, when the range of dst holds the range of src, as maxon
+// has it (a function over a wider parameter, or with a narrower result, stands for another); otherwise when src goes where
+// dst is expected.
+function positionFits(p ast.Project, ms ast.ModuleState, src ast.TypeID, dst ast.TypeID) returns bool
+	if typeHasKind(p, ms: ms, t: src, kind: ast.TypeKind.intRange) and typeHasKind(p, ms: ms, t: dst, kind: ast.TypeKind.intRange) and not ast.isWordPattern(ms.types, reads: p.types, t: src) and not ast.isWordPattern(ms.types, reads: p.types, t: dst) 'ranges'
+		return not rangeLo(ms.types, reads: p.types, t: src).lt(rangeLo(ms.types, reads: p.types, t: dst)) and not rangeHi(ms.types, reads: p.types, t: dst).lt(rangeHi(ms.types, reads: p.types, t: src))
+	end 'ranges'
+	return assignable(p, ms: ms, src: src, dst: dst)
+end 'positionFits'
 
 // checkClosure types a closure. A parameter written without a type takes the type of the function type the closure is
 // written for, and so does the result when the closure does not say it; otherwise the result is what the body gives.

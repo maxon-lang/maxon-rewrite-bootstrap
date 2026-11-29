@@ -3964,7 +3964,10 @@ function named without a call (`apply(double, x: 4)`), or a closure, an anonymou
 `function(n Score) gives n + offset`. A function type has no `throws`, so a function that throws is not a value (`E3101`),
 and neither is a generic or built-in function or a method: pass a closure that calls it. A value fits a function type with
 the same conventions whose parameters it takes at least as wide (exactly, for one passed by address), whose result
-takes what it returns, and that mutates its captures only if the type allows it (`E3005`). A closure written where a
+takes what it returns, and that mutates its captures only if the type allows it (`E3005`). For integers the ranges decide,
+whatever the aliases, as in maxon: a function over an `Integer` stands where `function(int(1 to 5))` is expected and one
+returning a `Byte` where `function() returns Integer` is, and a function over an `int(1 to 5)` is refused where
+`function(Integer)` is expected. A closure written where a
 function type is expected (an argument, a `return`, the value of a typed place, a cast) may leave out its parameters'
 types and its result, which it takes from that type; anywhere else a parameter without a type is `E2015`, and a closure
 with no result takes the type its body gives, where arithmetic keeps the alias of its operands, as maxon's does:

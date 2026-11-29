@@ -4087,11 +4087,11 @@ typealias IntOp = function(int) returns int
 typealias Pair = (int, int)
 
 function dbl(n Whole) returns Whole
-	return n + n
+	return try n + n otherwise panic("out of range")
 end 'dbl'
 
 function apply(f IntOp, p Pair, flag bool) returns Small
-	return f(p.0) + p.1 if flag else 0
+	return (try f(p.0) + p.1 otherwise panic("out of range")) if flag else 0
 end 'apply'
 
 function main() returns ExitCode

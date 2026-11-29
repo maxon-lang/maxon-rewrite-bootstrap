@@ -1372,6 +1372,7 @@ closure-capture.md: closure-capture.a-returned-closure-runs-after-its-frame-died
 closure-capture.md: closure-capture.a-var-bound-and-reassigned-from-an-immutable-closure-in-a-loop
 closure-capture.md: closure-capture.a-var-from-an-immutable-closure-takes-a-reference
 closure-capture.md: closure-capture.assigning-an-immutable-closure-to-a-var-takes-a-reference
+closure-capture.md: closure-capture.bare-self-field-captured
 closure-capture.md: closure-capture.basic
 closure-capture.md: closure-capture.block-local-function-arg
 closure-capture.md: closure-capture.block-local-method-receiver
@@ -2764,6 +2765,7 @@ first-class-functions.md: a-directory-lets-are-read-in-a-body-through-a-director
 first-class-functions.md: a-directory-lets-are-read-in-a-body-through-an-ordinary-directory
 first-class-functions.md: a-factory-through-a-generic-instance-alias-is-called
 first-class-functions.md: a-function-of-the-declared-shape-is-accepted-by-every-store-into-a-function-typed-slot
+first-class-functions.md: a-function-over-a-wider-parameter-and-a-narrower-return-is-accepted
 first-class-functions.md: a-module-binding-named-like-a-primitive-calls-the-binding
 first-class-functions.md: a-primitive-keyword-static-call-in-a-function-body-is-called
 first-class-functions.md: a-statement-call-through-a-directory-beside-a-type-of-its-name-reaches-the-directory
@@ -2793,6 +2795,7 @@ first-class-functions.md: error.a-function-of-the-wrong-shape-written-into-a-fun
 first-class-functions.md: error.a-function-of-the-wrong-shape-written-into-a-tuple-element-is-refused
 first-class-functions.md: error.a-function-over-a-narrower-parameter-is-refused-at-a-function-typed-argument
 first-class-functions.md: error.a-function-over-a-narrower-parameter-is-refused-at-a-wider-function-type
+first-class-functions.md: error.a-function-over-a-wider-return-is-refused-at-a-narrower-function-type
 first-class-functions.md: error.a-function-typed-parameter-is-judged-at-its-declared-type-at-an-argument-door
 first-class-functions.md: error.a-function-value-called-with-three-hundred-arguments-is-an-arity-error
 first-class-functions.md: error.a-primitive-keyword-static-call-at-module-scope-is-refused
@@ -5078,6 +5081,7 @@ memory-safety.md: assignment-creates-alias
 memory-safety.md: clone-of-a-clone-is-independent-of-both
 memory-safety.md: clone-of-nested-array-copies-the-inner-array
 memory-safety.md: clone-of-string-array-copies-its-strings
+memory-safety.md: eq-requires-equatable
 memory-safety.md: mutated-payload-bound-inside-the-arm-frees-its-record
 memory-safety.md: shared-record-not-written-through-a-union-payload
 method-call-on-parameter.md: method-call-chain-same-type
@@ -6804,6 +6808,7 @@ ranged-typealias.md: same-type-arithmetic
 ranged-typealias.md: signed-range-admits-a-written-negative
 ranged-typealias.md: sizeof-admits-the-keyword
 ranged-typealias.md: struct-field
+ranged-typealias.md: the-typealias-rhs-admits-the-keyword
 ranged-typealias.md: top-level-cast-in-range
 ranged-typealias.md: top-level-float-cast-in-range
 ranged-typealias.md: type-parameter-argument-in-range

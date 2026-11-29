@@ -7459,7 +7459,7 @@ function small() returns Byte
 end 'small'
 
 function twice(x Integer) returns Integer
-	return x * 2
+	return try x * 2 otherwise panic("out of range")
 end 'twice'
 
 function through(g Wide) returns Integer
