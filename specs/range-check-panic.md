@@ -2197,6 +2197,7 @@ Stack trace:
 
 
 <!-- test: range-check-panic.an-inclusive-counted-loop-past-the-unsigned-top-still-panics -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
 ⚠⚠ **THE DISCRIMINATING CASE FOR THE TOP BOUND.** A `to` loop runs the
 body AT its bound, steps past it and tests again — so at the top of the domain the test READS, the step wraps
 to that domain's bottom and the loop never leaves. There are two tops, because `emitCompare` picks a

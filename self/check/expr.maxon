@@ -1254,6 +1254,9 @@ function checkCast(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 	end 'fromFloat'
 	if isConstInt(p, ms: ms, t: src) 'constant'
 		let value = ast.typeEntry(ms.types, reads: p.types, t: src).minVal.clone()
+		if reinterpretsFoldedWord(p, ms: ms, operand: ast.castExprE(ms.tree(), id: e), value: value, target: target) 'pattern'
+			return target
+		end 'pattern'
 		if not intRangeHolds(ms.types, reads: p.types, dst: target, v: value) 'doesNotFit'
 			refuseCastRange(c, p: p, ms: ms, e: e, msg: valueOutOfRange(p, ms: ms, value: value.toString(), target: target), errs: errs)
 			return ast.noType
@@ -1266,6 +1269,19 @@ function checkCast(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 	failCast(c, p: p, ms: ms, off: off, src: src, target: target, errs: errs)
 	return ast.noType
 end 'checkCast'
+
+// reinterpretsFoldedWord is whether a cast to a bits(64) pattern of a signed word that arithmetic folded to is its 64 bits
+// read again, as a cast of the same value at run time is, where maxon refuses at its range only a literal written there.
+function reinterpretsFoldedWord(p ast.Project, ms ast.ModuleState, operand ast.NodeID, value ast.I128, target ast.TypeID) returns bool
+	if not ast.isWordPattern(ms.types, reads: p.types, t: target) or value.lt(ast.I128.i64Min()) or value.gt(ast.I128.i64Max()) 'notAWord'
+		return false
+	end 'notAWord'
+	var written = operand
+	if ms.tree().kindOf(written) == ast.NodeKind.unaryExpr 'negated'
+		written = ast.unaryExprE(ms.tree(), id: written)
+	end 'negated'
+	return ms.tree().kindOf(written) != ast.NodeKind.intLit
+end 'reinterpretsFoldedWord'
 
 // refuseCastRange refuses the cast e of a value that the range of its type does not hold, at the cast. The default of a field
 // is made where a record literal leaves the field to it, and maxon refuses it there, so the refusal waits for that literal.

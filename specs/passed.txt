@@ -4118,9 +4118,9 @@ if-try.md: if-try-binding-with-else-success
 if-try.md: if-try-boolean-failure
 if-try.md: if-try-boolean-success
 if-try.md: if-try-else-block
-if-try.md: if-try-else-if-let @x64-linux
-if-try.md: if-try-else-if-let-three-way @x64-linux
-if-try.md: if-try-else-if-plain-after-binding @x64-linux
+if-try.md: if-try-else-if-let @x64-windows,x64-linux
+if-try.md: if-try-else-if-let-three-way @x64-windows,x64-linux
+if-try.md: if-try-else-if-plain-after-binding @x64-windows,x64-linux
 if-try.md: if-try-else-success
 if-try.md: if-try-else-with-error-binding
 if-try.md: if-try-elseif-scope-cleanup
@@ -4811,7 +4811,7 @@ list.md: remove-first
 list.md: remove-last
 list.md: remove.at-index
 list.md: strings
-literals.md: a-negative-value-through-a-function-value-is-refused-at-the-call @x64-linux
+literals.md: a-negative-value-through-a-function-value-is-refused-at-the-call @x64-windows,x64-linux
 literals.md: an-unsigned-literal-as-an-otherwise-fallback
 literals.md: an-unsigned-literal-in-a-ternary-arm-beside-an-unsigned-value
 literals.md: an-unsigned-literal-reassigned-to-an-unsigned-local
@@ -7254,8 +7254,8 @@ regions-byref-order.md: cure-rewrite-of-a-receiver-compiles
 regions-byref-order.md: cure-rewrite-of-a-sibling-field-compiles
 regions-byref-order.md: cure-rewrite-of-two-cells-of-one-root-compiles
 regions-byref-order.md: cure-rewrite-of-two-cells-of-one-string-compiles
-regions-byref-order.md: else-if-try-after-a-plain-condition @x64-linux
-regions-byref-order.md: else-if-try-after-the-first-condition @x64-linux
+regions-byref-order.md: else-if-try-after-a-plain-condition @x64-windows,x64-linux
+regions-byref-order.md: else-if-try-after-the-first-condition @x64-windows,x64-linux
 regions-byref-order.md: error.let-alias-of-a-var-rebound-on-one-path-is-moved-after-the-branch
 regions-byref-order.md: field-cell-after
 regions-byref-order.md: field-cell-before
