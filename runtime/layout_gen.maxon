@@ -876,8 +876,14 @@ let entryWriteOverlappedOffset = 88 as Count
 // entryOrphanOffset is where a process's event entry holds the pid of the child whose exit it is watched for by no green thread (0 for none): the take of its event reaps the child and gives the entry back, and whoever exchanges the word to 0 first owns that.
 let entryOrphanOffset = 120 as Count
 
+// entryReadPendingOffset is where an event entry holds 1 while an operation to read its handle is in flight, on Windows: started pending, its completion not yet taken by a wait.
+let entryReadPendingOffset = 128 as Count
+
+// entryWritePendingOffset is where an event entry holds 1 while an operation to write its handle is in flight, on Windows, as entryReadPendingOffset's.
+let entryWritePendingOffset = 136 as Count
+
 // eventEntryBytes is the size of an event entry.
-let eventEntryBytes = 128 as Count
+let eventEntryBytes = 144 as Count
 
 // windowsEntryKeyOffset is where an OVERLAPPED_ENTRY holds the completion key.
 let windowsEntryKeyOffset = 0 as Count

@@ -253,6 +253,7 @@ let pipeEndBytes = 16 as Count
 				end 'end'
 				return transferFailed
 			end 'refused'
+			operationStarted(entry, mode: mode)
 			let status = eventWait(entry, mode: mode, deadline: deadline)
 			if status != eventReady 'ended'
 				return transferOf(status)

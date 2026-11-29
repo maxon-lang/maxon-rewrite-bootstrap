@@ -259,9 +259,12 @@ let stepFailed = 2 as Count
 				__Raw.storeWord(input, offset: inputBlockedOffset, value: set)
 				return stepBlocked
 			end 'pending'
-			// The completion that was posted is this turn's to take: a wait for the input would otherwise find it kept.
+			// The completion that was posted is this turn's to take: a wait for the input would otherwise find it kept. A wait
+			// for the input that follows has no write to wait for, so the input is not blocked on one.
 			_ = __Raw.compareExchange(entry, offset: eventWrite, expected: eventQueued, desired: eventNobody)
+			completionTaken(entry, mode: eventWrite)
 			__Raw.storeWord(input, offset: inputInflightOffset, value: 0)
+			__Raw.storeWord(input, offset: inputBlockedOffset, value: 0)
 			if status != statusSuccess 'failed'
 				return stepFailed
 			end 'failed'
@@ -276,6 +279,7 @@ let stepFailed = 2 as Count
 			if dword(win32Error()) != errorIoPending 'refused'
 				return stepFailed
 			end 'refused'
+			operationStarted(entry, mode: eventWrite)
 			__Raw.storeWord(input, offset: inputInflightOffset, value: asked)
 			__Raw.storeWord(input, offset: inputBlockedOffset, value: set)
 			return stepBlocked
