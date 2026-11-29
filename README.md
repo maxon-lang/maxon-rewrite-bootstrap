@@ -5590,7 +5590,12 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   `lowerPostedBody` in `self/ir/services.maxon`, "Posted messages" in `runtime/service.maxon`): its record is made with no
   acquire (a `when` that gives its record) and holds a hold on the service, its body dispatches on the union's case to the
   case's handler, and its start (`rt.service.postedStart`) takes no place in the gate, so it is never slowed, and drops what
-  it holds where it was cancelled or its service was stopped at once. Since no source of posted messages can be slowed, a
+  it holds where it was cancelled or its service was stopped at once. Once its delivery has finished, run or dropped, its
+  thunk parks the record on the service in place of its free (`rt.service.postedPark`), and the service's next post takes it
+  in place of a new box (`rt.service.postedTake`, "The reused posted record" in `runtime/service.maxon`): a service keeps one
+  such record at most, holding nothing and no hold on the service, until a post takes it or the service is freed, so a
+  handler that re-arms the notification it was delivered, as a kept connection re-arms its socket's readable, allocates no
+  record. A record still queued, armed or running is never reused. Since no source of posted messages can be slowed, a
   kind that the handler of a posted kind sends names a policy (`E3957`, "Fed from outside" under "Overload policies").
   **A service watches a stop** with `child.notifyStopped(self.handle.post(Sup.Message.childStopped(id)))`: the runtime posts
   the message to its service once the service of `child` has ended, as it would complete a watch, and at once where it has

@@ -1263,14 +1263,17 @@ end 'parameterWords'
 // thread; and frees the record. The scheduler counts the behaviour finished when the thunk returns. A behaviour that the
 // runtime mutes keeps its cowns, its holds and its record: the thunk returns at once, and the runtime runs the thunk's
 // finish (emitBehaviourFinish) with the record once the behaviour is unmuted.
-export function emitBehaviourThunk(mutates u CodeUnit, p ast.Project, mutates ms ast.ModuleState, symbol String, body ir.IrFunction, bodySymbol String, instance bool)
+//
+// The thunk of a posted message's behaviour (posted) parks the record on its service in place of the free, for the service's
+// next post to take (runtime/service.maxon, "The reused posted record").
+export function emitBehaviourThunk(mutates u CodeUnit, p ast.Project, mutates ms ast.ModuleState, symbol String, body ir.IrFunction, bodySymbol String, instance bool, posted bool)
 	let a = p.target.arch
 	let cowns = body.cownTypes.count()
 	let start = behaviourWordsOffset(cowns)
-	emitBehaviourFinish(u, p: p, ms: ms, symbol: finishSymbol(symbol), body: body, instance: instance)
+	emitBehaviourFinish(u, p: p, ms: ms, symbol: finishSymbol(symbol), body: body, instance: instance, posted: posted)
 	u.beginSection()
 	u.defineFunction(symbol, instance: instance)
-	routinePrologue(u, a: a, locals: 0)
+	routinePrologue(u, a: a, locals: 1 as Count if posted else 0 as Count)
 	let words = parameterWords(body.paramCount, strings: body.stringParams)
 	let inRegisters = rInternalArgsInRegisters(a, count: words)
 	requireThunkScratch(a, count: words)
@@ -1294,7 +1297,7 @@ export function emitBehaviourThunk(mutates u CodeUnit, p ast.Project, mutates ms
 	rCallSymbol(u, a: a, symbol: ir.rtSymbol(ir.Rt.rtBehaviourRelease))
 	rTest(u, a: a, left: rResult, right: rResult)
 	rBranch(u, a: a, cond: MCond.notEqual, label: kept)
-	dropHoldsAndRecord(u, a: a, p: p, ms: ms, body: body, start: start)
+	endHoldsAndRecord(u, a: a, p: p, ms: ms, body: body, start: start, posted: posted)
 	u.asm.bind(kept)
 	routineEpilogue(u, a: a)
 end 'emitBehaviourThunk'
@@ -1302,16 +1305,50 @@ end 'emitBehaviourThunk'
 // emitBehaviourFinish writes the finish of a behaviour's thunk, which the runtime runs with the record of a behaviour it
 // muted once the behaviour is unmuted: the runtime hands each cown the behaviour kept to the behaviour queued after it,
 // and the finish drops the holds and frees the record, as the thunk does for a behaviour that was not muted.
-function emitBehaviourFinish(mutates u CodeUnit, p ast.Project, mutates ms ast.ModuleState, symbol String, body ir.IrFunction, instance bool)
+function emitBehaviourFinish(mutates u CodeUnit, p ast.Project, mutates ms ast.ModuleState, symbol String, body ir.IrFunction, instance bool, posted bool)
 	let a = p.target.arch
 	u.beginSection()
 	u.defineFunction(symbol, instance: instance)
-	routinePrologue(u, a: a, locals: 0)
+	routinePrologue(u, a: a, locals: 1 as Count if posted else 0 as Count)
 	rLoad(u, a: a, dst: rWork, base: rFrame, disp: routineArg)
 	callRuntimeWithWork(u, a: a, entry: ir.Rt.rtBehaviourResumed)
-	dropHoldsAndRecord(u, a: a, p: p, ms: ms, body: body, start: behaviourWordsOffset(body.cownTypes.count()))
+	endHoldsAndRecord(u, a: a, p: p, ms: ms, body: body, start: behaviourWordsOffset(body.cownTypes.count()), posted: posted)
 	routineEpilogue(u, a: a)
 end 'emitBehaviourFinish'
+
+// endHoldsAndRecord ends a behaviour that has run, in a routine whose argument is its record: dropHoldsAndRecord, or for a
+// posted message's, whose one cown is its service, parkHoldAndRecord.
+function endHoldsAndRecord(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates ms ast.ModuleState, body ir.IrFunction, start Count, posted bool)
+	if posted 'posted'
+		parkHoldAndRecord(u, a: a, p: p, ms: ms, body: body, start: start)
+		return
+	end 'posted'
+	dropHoldsAndRecord(u, a: a, p: p, ms: ms, body: body, start: start)
+end 'endHoldsAndRecord'
+
+// parkHoldAndRecord ends a posted message's behaviour, in a routine with a word of its own: the service is read out of the
+// record into it, the runtime parks the record on the service (rt.service.postedPark) while the record's hold keeps the
+// service, and the hold is dropped last, which may free the service and the record it kept.
+function parkHoldAndRecord(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates ms ast.ModuleState, body ir.IrFunction, start Count)
+	if body.cownTypes.count() != 1 'one'
+		panic("routines: a posted message's behaviour names other cowns than its service")
+	end 'one'
+	let serviceTy = body.cownTypes.first()
+	rLoad(u, a: a, dst: rSecond, base: rFrame, disp: routineArg)
+	rLoad(u, a: a, dst: rWork, base: rSecond, disp: imm32Of(start))
+	rStore(u, a: a, base: rFrame, disp: routineLocal0, src: rWork)
+	rLoad(u, a: a, dst: rArg, base: rFrame, disp: routineArg)
+	rMovImm(u, a: a, dst: rArgWord, imm: try postedRecordBytes(body) as FullRangeInt otherwise panic("routines: a behaviour past memory"))
+	rCallSymbol(u, a: a, symbol: ir.rtSymbol(ir.Rt.rtServicePostedPark))
+	rLoad(u, a: a, dst: rWork, base: rFrame, disp: routineLocal0)
+	routineCall(u, a: a, p: p, ms: ms, kind: RoutineKind.dropRoutine, ty: serviceTy)
+end 'parkHoldAndRecord'
+
+// postedRecordBytes is the size of the record of a behaviour of the body: its header and request slots, and a word for each
+// word the body takes, a String's two, as its thunk loads them and as the `when` that makes it sizes it.
+function postedRecordBytes(body ir.IrFunction) returns Count
+	return try behaviourWordsOffset(body.cownTypes.count()) + parameterWords(body.paramCount, strings: body.stringParams) * wordBytes otherwise panic("routines: a behaviour past memory")
+end 'postedRecordBytes'
 
 // finishSymbol is the link name of the finish of the thunk of a link name.
 function finishSymbol(thunk String) returns String

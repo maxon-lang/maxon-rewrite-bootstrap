@@ -1427,17 +1427,30 @@ function emitWhen(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	let start = behaviourWordsOffset(cowns)
 	let first = ir.whenCownsStart(ins)
 	var slots = 0 as Count
+	var firstCown = ir.noReg
 	for i in 0 upto words 'width'
-		slots = try slots + valueWordsOf(fn, r: fn.args[try first + i otherwise panic("backend: an argument past the pool")]) otherwise panic("backend: a behaviour past memory")
+		let r = fn.args[try first + i otherwise panic("backend: an argument past the pool")]
+		slots = try slots + valueWordsOf(fn, r: r) otherwise panic("backend: a behaviour past memory")
+		if i == 0 'cown'
+			firstCown = r
+		end 'cown'
 	end 'width'
+	let bytes = try start + slots * wordBytes otherwise panic("backend: a behaviour past memory")
 	let posted = ins.dst != ir.noReg
 	var record as MReg
 	if posted 'given'
 		record = vregOf(ins.dst)
+		// The room of a posted message's record is the service's to give: the record of its last delivery that has finished,
+		// which the thunk parked (rt.service.postedPark) with the size postedRecordBytes gives it, or a new box.
+		sel.addArg(vregOf(firstCown), float: false)
+		let size = sel.constant(try bytes as FullRangeInt otherwise panic("backend: a box past memory"))
+		sel.addArg(size, float: false)
+		sel.callSymbol(ir.rtSymbol(ir.Rt.rtServicePostedTake))
+		sel.copy(record, src: physOfNumber(internalResultOf(sel.arch)))
 	end 'given' else 'temp'
 		record = sel.newTemp()
+		sel.allocInto(record, bytes: bytes)
 	end 'temp'
-	sel.allocInto(record, bytes: try start + slots * wordBytes otherwise panic("backend: a behaviour past memory"))
 	let thunk = sel.address(thunkSymbol(bodySymbol(sel.fnSymbol, index: index)))
 	sel.store(record, disp: imm32Of(behaviourRunOffset), src: thunk)
 	sel.storeImm(record, disp: imm32Of(behaviourCownCountOffset), value: try cowns as Imm32 otherwise panic("backend: a behaviour past memory"))
@@ -1855,6 +1868,17 @@ export function behaviourWordsOffset(cowns Count) returns Count
 	return try behaviourSlotsOffset + cowns * requestSlotBytes otherwise panic("backend: a behaviour past memory")
 end 'behaviourWordsOffset'
 
+// isPostedBody is whether the body of f of an index is the behaviour of a posted message: a `when` that makes a record for
+// the runtime to queue later names it, and its record is the runtime's to keep for its service's next post.
+function isPostedBody(f ir.IrFunction, index Count) returns bool
+	for x in f.instrs 'instrs'
+		if x.op == ir.Opcode.opWhen and x.dst != ir.noReg and ir.whenBody(f, x: x) == index 'posted'
+			return true
+		end 'posted'
+	end 'instrs'
+	return false
+end 'isPostedBody'
+
 // isBehaviourBody is whether a body is a behaviour's, which a `when` names at least one cown of, rather than a closure's.
 function isBehaviourBody(body ir.IrFunction) returns bool
 	return body.cownTypes.count() > 0
@@ -1891,7 +1915,7 @@ function selectFunctionTree(mutates sel Selector, p ast.Project, mutates ms ast.
 		selectFunctionTree(sel, p: p, ms: ms, fns: fns, at: at, f: f.bodies[i], path: path, source: source, forms: forms, symbol: body, instance: instance, closure: not isBehaviourBody(f.bodies[i]), errs: errs)
 		try path.pop() otherwise panic("backend: the path of a body ran out")
 		if isBehaviourBody(f.bodies[i]) 'behaviour'
-			emitBehaviourThunk(sel.u, p: p, ms: ms, symbol: thunkSymbol(body), body: f.bodies[i], bodySymbol: body, instance: instance)
+			emitBehaviourThunk(sel.u, p: p, ms: ms, symbol: thunkSymbol(body), body: f.bodies[i], bodySymbol: body, instance: instance, posted: isPostedBody(f, index: i))
 		end 'behaviour' else if ownsCaptures(f.bodies[i]) 'owns'
 			emitCaptureDrop(sel.u, p: p, ms: ms, symbol: captureDropSymbol(body), body: f.bodies[i], instance: instance)
 		end 'owns'

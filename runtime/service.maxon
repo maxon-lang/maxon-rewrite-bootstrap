@@ -188,6 +188,7 @@ function serviceCreate(state Count) returns Count
 	__Raw.storeWord(svc, offset: servicePostedOffset, value: 0)
 	__Raw.storeWord(svc, offset: serviceMarkOffset, value: 0)
 	__Raw.storeWord(svc, offset: serviceOnOffset, value: noService)
+	__Raw.storeWord(svc, offset: serviceSpareOffset, value: noSpare)
 	return svc
 end 'serviceCreate'
 
@@ -262,6 +263,7 @@ function serviceCreatePending(state Count, words Count) returns Count
 	__Raw.storeWord(svc, offset: servicePostedOffset, value: 0)
 	__Raw.storeWord(svc, offset: serviceMarkOffset, value: 0)
 	__Raw.storeWord(svc, offset: serviceOnOffset, value: noService)
+	__Raw.storeWord(svc, offset: serviceSpareOffset, value: noSpare)
 	var i = 0 as Count
 	while i < words 'words'
 		__Raw.storeWord(svc, offset: pendingOffset(i), value: 0)
@@ -1068,9 +1070,11 @@ function endedIfClosed(handle Count)
 	end 'ended'
 end 'endedIfClosed'
 
-// serviceFreed is what the drop of a service's last handle calls before it frees the service: it has ended.
+// serviceFreed is what the drop of a service's last handle calls before it frees the service: it has ended, and the posted
+// record it kept for its next post (servicePostedPark), which no post can take now, is freed.
 function serviceFreed(handle Count)
 	serviceEnded(handle)
+	free(__Raw.atomicExchange(handle, offset: serviceSpareOffset, value: noSpare))
 end 'serviceFreed'
 
 // serviceEnded takes the watches of a service that has ended off the list, and gives each its cell, once it has taken back
@@ -1701,3 +1705,58 @@ function replyDropString(reply Count)
 	__Raw.storeWord(box, offset: 8, value: 0)
 	replyGive(reply, value: box, error: replyStoppedError)
 end 'replyDropString'
+
+// The reused posted record (in/http-server-design.md §5.3): a posted message's record is freed by the thunk of its behaviour
+// once its delivery has finished, run or dropped: its body has run or dropped what the record held, its release has handed the
+// service on, and nothing else names it any more, as the start of the record took it off its service's armed list, its event
+// entry's arm was spent as the event queued it and its timer let it go (servicePostedStart). The thunk parks it on the service
+// in place of the free (servicePostedPark), and the service's next post takes it in place of a new box (servicePostedTake),
+// so a service that re-arms a notification from the handler of its last delivery, as a kept connection re-arms its socket's
+// readable, allocates no record once its first has been delivered: the two records of the delivery that runs and the arm it
+// makes alternate. The service keeps one record at most, in serviceSpareOffset; a park that finds one there frees its own.
+// A kept record is no posted message: it holds no hold on the service, nothing of a message's, and no runtime list names
+// it; its first word holds how many bytes it is. Where its ownership ends: a post takes it, for the compiled code
+// to fill as a new record (it is zeroed as alloc zeroes a box); or the service's free frees it (serviceFreed), which the
+// drop of the service's last handle calls, after every record that held a hold on the service, the parked ones' last
+// among them, has dropped it. A cancel, a stop and the end of the service change none of this: a record cancelled, dropped
+// by a stop or taken back by the end (disarmArmed) is queued all the same, and its thunk parks it as it parks one that ran;
+// a park on a service that has ended keeps the record until the service's free. Whatever thread runs a post or a thunk,
+// the word is taken by one exchange and filled by one compare-exchange from 0, so a record is never both kept and taken,
+// and a post or a park can race neither the free, since each holds a hold on the service through it. It is the same memory
+// that the free and a new alloc would have given, the heap's slots being reused last in first out, with the alloc's count
+// left out: what HeapStats counts.
+let noSpare = 0 as Count
+
+// servicePostedTake is the room of a posted message's record to a service, of a number of bytes, zeroed: the record the
+// service kept, where it kept one of the class of those bytes, and else a new box.
+function servicePostedTake(handle Count, bytes Count) returns Count
+	if __Raw.loadAcquire(handle, offset: serviceSpareOffset) == noSpare 'none'
+		return alloc(bytes)
+	end 'none'
+	let kept = __Raw.atomicExchange(handle, offset: serviceSpareOffset, value: noSpare)
+	if kept == noSpare 'raced'
+		return alloc(bytes)
+	end 'raced'
+	if __Raw.loadWord(kept, offset: 0) != bytes 'other'
+		free(kept)
+		return alloc(bytes)
+	end 'other'
+	var at = 0 as Count
+	while at < bytes 'zero'
+		__Raw.storeWord(kept, offset: at, value: 0)
+		at = __Raw.wrappingAdd(at, right: wordBytes)
+	end 'zero'
+	return kept
+end 'servicePostedTake'
+
+// servicePostedPark is what the thunk of a posted message's behaviour calls in place of the free of its record, before it
+// drops the record's hold on its service, so that the service, which the hold keeps, is not freed meanwhile: the service keeps
+// the record of a number of bytes for its next post, its first word those bytes, or the record is freed where the service
+// keeps one already.
+function servicePostedPark(record Count, bytes Count)
+	let handle = __Raw.loadWord(record, offset: cownOffset(1, index: 0))
+	__Raw.storeWord(record, offset: 0, value: bytes)
+	if __Raw.compareExchange(handle, offset: serviceSpareOffset, expected: noSpare, desired: record) != noSpare 'kept'
+		free(record)
+	end 'kept'
+end 'servicePostedPark'

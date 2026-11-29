@@ -99,8 +99,11 @@ let serviceMarkOffset = 112 as Count
 // serviceOnOffset is where a service listed on another holds that receiver while it is listed, written under the receiver's lock.
 let serviceOnOffset = 120 as Count
 
+// serviceSpareOffset is where a service keeps the record of a posted message to it whose delivery has finished, for its next post to take in place of a new one (rt.service.postedTake), or 0: it holds nothing and no hold on the service, and the service's free frees it.
+let serviceSpareOffset = 128 as Count
+
 // serviceBytes is the size of a service.
-let serviceBytes = 128 as Count
+let serviceBytes = 136 as Count
 
 // behaviourPendingOffset is where a behaviour's record holds how many cowns it still waits for, plus one while it is being queued, stepped atomically: it runs when that reaches 0.
 let behaviourPendingOffset = 0 as Count

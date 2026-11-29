@@ -165,7 +165,9 @@ var layouts = []layoutConst{
 		"where a service listed on another holds its mark there: the count of the receiver's messages that must start before it is let go."},
 	{"serviceOnOffset", 15, false, toRuntime,
 		"where a service listed on another holds that receiver while it is listed, written under the receiver's lock."},
-	{"serviceBytes", 16, false, toRuntime,
+	{"serviceSpareOffset", 16, false, toRuntime,
+		"where a service keeps the record of a posted message to it whose delivery has finished, for its next post to take in place of a new one (rt.service.postedTake), or 0: it holds nothing and no hold on the service, and the service's free frees it."},
+	{"serviceBytes", 17, false, toRuntime,
 		"the size of a service."},
 
 	// A behaviour's record: its header, its request slots in the order of their cowns' addresses, its cowns in the order
