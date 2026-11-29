@@ -4737,7 +4737,7 @@ type Box uses T
 	var v as T
 	typealias Index = Map with String, Self
 
-	static function index(k String, v T) returns Index where T implements Droppable and Copyable
+	static function index(k String, v T) returns Index where T implements Copyable
 		var m = Index.create()
 		m.upsert(k.clone(), value: Self{v: v.clone()})
 		return m

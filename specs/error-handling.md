@@ -677,7 +677,7 @@ end 'mayFail'
 
 function main() returns ExitCode
 	let val = mayFail()
-	return val
+	return try val as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -698,7 +698,7 @@ end 'mayFail'
 
 function main() returns ExitCode
 	let val = mayFail()
-	return val
+	return try val as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr

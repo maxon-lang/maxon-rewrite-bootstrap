@@ -701,7 +701,7 @@ routine at the same site — so the two doors cannot diverge on the noun either.
 ```maxon
 function main() returns ExitCode
 	let n = int.fromString("42")
-	return n
+	return try n as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr

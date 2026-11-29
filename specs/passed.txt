@@ -107,6 +107,9 @@ array-clone-managed-elements.md: clone-of-an-array-of-managed-element-lists
 array-clone-managed-elements.md: clone-of-an-array-of-string-arrays-is-deep
 array-clone-managed-elements.md: slice-of-an-array-of-string-arrays-is-deep
 array-conditional-conformance-withheld.md: an-array-of-arrays-decides-the-inner-conformance-first
+array-conditional-conformance-withheld.md: error.a-key-type-nothing-conforms-for-still-reads-as-a-later-slice @x64-windows,x64-linux
+array-conditional-conformance-withheld.md: error.a-map-key-array-is-refused-for-its-element @x64-windows,x64-linux
+array-conditional-conformance-withheld.md: error.a-set-key-array-spelled-inline-is-refused-the-same-way @x64-windows,x64-linux
 array-conditional-conformance-withheld.md: error.an-array-of-non-conforming-arrays-names-the-inner-array
 array-conditional-conformance-withheld.md: error.equality-operator-is-withheld-for-a-non-conforming-element
 array-conditional-conformance-withheld.md: error.hash-is-withheld-for-a-non-conforming-element
@@ -641,6 +644,8 @@ async-await.md: async-await.error.double-await-in-loop
 async-await.md: async-await.error.non-promise
 async-await.md: async-await.error.qualified-spawn-compiler-owned-static-outside-the-library-tiers
 async-await.md: async-await.error.qualified-spawn-container-alias-static
+async-await.md: async-await.error.qualified-spawn-instance-receiver @x64-windows,x64-linux
+async-await.md: async-await.error.qualified-spawn-union-case @x64-windows,x64-linux
 async-await.md: async-await.error.storage-erases-error-type
 async-await.md: async-await.error.storage-names-wrong-error-type
 async-await.md: async-await.linear.await-aliased-loop-element
@@ -2337,6 +2342,7 @@ enum-hashable.md: enum-equals-direct
 enum-hashable.md: enum-hash-direct
 enum-hashable.md: enum-map-for-in-insert
 enum-hashable.md: enum-map-remove
+enum-hashable.md: error.associated-value-enum-not-hashable @x64-windows,x64-linux
 enum-hashable.md: global-enum-map
 enum-hashable.md: int-backed-enum-as-map-key
 enum-hashable.md: simple-enum-as-map-key
@@ -2551,6 +2557,8 @@ error-handling.md: error.throw-and-return-success
 error-handling.md: error.throw-payload-expr-temp-decref
 error-handling.md: error.throw-with-no-enclosing-throws
 error-handling.md: error.throwing-float-return
+error-handling.md: error.throwing-function-requires-try @x64-windows,x64-linux
+error-handling.md: error.throwing-method-requires-try @x64-windows,x64-linux
 error-handling.md: error.throws-a-struct-type
 error-handling.md: error.throws-interface-on-a-method
 error-handling.md: error.throws-interface-on-a-plain-function
@@ -2707,6 +2715,7 @@ field-declared-unknown-type.md: tuple-alias-element-unknown-type
 field-declared-unknown-type.md: tuple-element-unknown-type
 field-declared-unknown-type.md: tuple-element-unknown-type-in-a-field-and-a-parameter
 field-defaults.md: a-field-default-above-i64-max
+field-defaults.md: error.a-field-default-above-i64-max-into-a-signed-alias @x64-windows,x64-linux
 field-defaults.md: field-defaults.cast-constant-default
 field-defaults.md: field-defaults.cast-literal-default
 field-defaults.md: field-defaults.descriptor-forwards-from-a-self-literal-local
@@ -4154,6 +4163,7 @@ implicit-self-methods.md: method-wins-over-free-function
 implicit-self-methods.md: recursion
 implicit-self-methods.md: sibling-instance-method
 implicit-type-conversion.md: expression-to-float-param
+implicit-type-conversion.md: float-to-int-alias-field-default-rejected @x64-windows,x64-linux
 implicit-type-conversion.md: float-to-int-field-default-rejected
 implicit-type-conversion.md: float-to-int-field-literal-rejected
 implicit-type-conversion.md: float-to-int-field-write-rejected
@@ -4258,6 +4268,7 @@ inner-alias-construction.md: nongeneric-inner-array-alias
 inner-alias-construction.md: self-literal-beside-an-inner-alias
 inner-alias-construction.md: top-level-alias-is-still-restricted
 inner-alias-construction.md: user-generic-inner-alias-create-is-the-cure
+inner-alias-construction.md: user-generic-inner-alias-keeps-e3076 @x64-windows,x64-linux
 interface-conformance.md: a-type-implements-an-interface-named-through-its-directory
 interface-conformance.md: an-impl-spelling-the-requirements-alias-qualified-meets-it
 interface-conformance.md: an-interface-extends-an-interface-named-through-its-directory
@@ -4430,6 +4441,7 @@ lazy-static-observable.md: an-unaccessed-managed-static-is-built-and-dropped
 lazy-static-observable.md: many-accesses-answer-with-one-value
 lazy-static-observable.md: never-accessed-module-level-let-is-built-and-released
 lazy-static-observable.md: never-accessed-static-is-built-and-released
+lazy-static.md: error.struct-literal-initializer-at-file-scope @x64-windows,x64-linux
 lazy-static.md: error.struct-literal-initializer-nested-other-type
 lazy-static.md: error.struct-literal-initializer-positional-fields
 lazy-static.md: lazy-static.array-literal
@@ -4627,6 +4639,7 @@ library-tier-surface.md: a-cursor-member-compiles-in-the-library-tier
 library-tier-surface.md: a-managed-socket-static-compiles-in-the-library-tier
 library-tier-surface.md: a-scalar-builtins-member-compiles-in-the-library-tier
 library-tier-surface.md: an-array-extension-that-uses-only-the-public-methods-compiles
+library-tier-surface.md: an-async-builtins-call-in-the-library-tier-is-not-a-spawnable-function @x64-windows,x64-linux
 library-tier-surface.md: error.a-builtins-call-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.a-cstring-type-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.a-managed-file-static-is-refused-outside-the-library-tiers
@@ -4835,6 +4848,8 @@ managed-field-store-order.md: field-store-aliasing-through-two-parameters
 managed-field-store-order.md: self-field-store-aliasing-its-own-receiver
 managed-field-store-order.md: string-field-store-aliasing-through-two-parameters
 managed-file.md: managed-file.open-read-not-found-variant
+managed-file.md: managed-file.open-read-without-try @x64-windows,x64-linux
+managed-file.md: managed-file.open-write-executable-without-try @x64-windows,x64-linux
 managed-list-opaque-element.md: an-opaque-element-removed-from-one-chain-and-moved-into-another
 managed-list-opaque-element.md: removing-an-opaque-element-from-a-chain-releases-it
 managed-memory-builtin.md: a-typed-managed-memory-buffer-binds-to-a-var
@@ -6535,6 +6550,7 @@ parentheses.md: nested-parentheses
 parentheses.md: override-precedence
 parsable-interface.md: error.int-from-string-is-a-full-range-int
 parsable-interface.md: error.minted-callee-arity-names-the-source-spelling
+parsable-interface.md: error.minted-callee-missing-try-names-the-source-spelling @x64-windows,x64-linux
 parsable-interface.md: error.missing-throws
 parsable-interface.md: error.throws-non-error-type
 parsable-interface.md: error.unknown-primitive-static
@@ -6762,6 +6778,7 @@ process-descendants.md: process-descendants.an-ended-detached-child-is-not-liste
 process-descendants.md: process-descendants.an-orphaned-detached-grandchild-is-found @x64-windows,x64-linux
 process-descendants.md: process-descendants.the-children-of-an-armed-case-do-not-arm @x64-windows,x64-linux
 process-environment-variable.md: process-environment-variable.finds-a-variable-every-host-has
+process-environment-variable.md: process-environment-variable.the-environment-walk-is-a-throwing-call @x64-windows,x64-linux
 process-environment-variable.md: process-environment-variable.unset-name-throws
 process-environment-variable.md: process-environment-variable.value-keeps-everything-past-the-first-separator
 process-executable-path.md: process-executable-path.builtin-answers-a-non-empty-buffer
@@ -6917,6 +6934,7 @@ ranged-typealias.md: error.bare-int-parameter
 ranged-typealias.md: error.bare-int-struct-field
 ranged-typealias.md: error.cast-to-bare-int
 ranged-typealias.md: error.crossfile-call-argument-uses-callee-range
+ranged-typealias.md: error.field-default-out-of-range @x64-windows,x64-linux
 ranged-typealias.md: error.field-store-out-of-range
 ranged-typealias.md: error.float-call-argument-out-of-range
 ranged-typealias.md: error.float-cast-out-of-range
@@ -8565,6 +8583,7 @@ string-index.md: an-index-inside-a-type-method
 string-index.md: ascii-index-and-byte-position-coincide
 string-index.md: char-at-and-index-after-walk-the-clusters
 string-index.md: error.a-string-index-has-two-methods
+string-index.md: error.find-first-without-try @x64-windows,x64-linux
 string-index.md: error.slice-needs-an-index-not-an-integer
 string-index.md: error.slice-rejects-an-unknown-argument-label
 string-index.md: find-first-empty-needle-does-not-throw
@@ -8833,6 +8852,7 @@ struct-array-get-refcount.md: struct-array-get-multiple-reads
 struct-array-get-refcount.md: struct-array-get-survives-scope
 struct-array-get-refcount.md: try-otherwise-error-fallback-outlives-read
 struct-construction-restriction.md: construct-inside-factory
+struct-construction-restriction.md: error.external-construction @x64-windows,x64-linux
 struct-enum-array-grow.md: array-of-struct-with-enum-field
 struct-enum-array-grow.md: array-of-struct-with-string-enum
 struct-enum-array-grow.md: deeply-nested-struct-many-arrays
@@ -10042,6 +10062,7 @@ where-clauses.md: where-clauses.concrete-static-beside-witness-dispatch
 where-clauses.md: where-clauses.constraint-interface-declared-below
 where-clauses.md: where-clauses.constraint-interface-generic-alias-formal
 where-clauses.md: where-clauses.constraint-interface-in-a-later-file
+where-clauses.md: where-clauses.constraint-violation @x64-windows,x64-linux
 where-clauses.md: where-clauses.custom-hashable-key
 where-clauses.md: where-clauses.diamond-inherited-requirement
 where-clauses.md: where-clauses.eq-requires-equatable
