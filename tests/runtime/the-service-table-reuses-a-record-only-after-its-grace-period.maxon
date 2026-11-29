@@ -13,6 +13,9 @@
 //> after it has: true, with the next generation: true
 //> a retired record: retired 1, taken again: false
 
+// graceWaitMs bounds the wait for the record's reuse once every other processor may pick again.
+let graceWaitMs = 5000 as Count
+
 // The spinner's flags: set once it spins, and set to stop it.
 let spinningOffset = 0 as Count
 
@@ -60,11 +63,12 @@ function main() returns ExitCode
 		_ = greenAwait(spinner)
 	end 'stop'
 	var again = tableTake()
-	var picks = 0 as Count
-	while again != first and picks < 64 'after'
+	// Whoever ran the spinner reaches its next scheduling point only once the system runs its thread again, which on a
+	// loaded machine can be long after the spinner's await returns here: the wait is bounded by time, not by picks.
+	let deadline = __Raw.wrappingAdd(monotonicNanos(), right: graceWaitMs * nanosPerMilli)
+	while again != first and monotonicNanos() < deadline 'after'
 		greenYield()
 		again = tableTake()
-		picks = __Raw.wrappingAdd(picks, right: 1)
 	end 'after'
 	print("after it has: {again == first}, with the next generation: {handleOf(again) == __Raw.wrappingAdd(handle, right: serviceGenerationUnit)}\n")
 	let last = tableTake()
