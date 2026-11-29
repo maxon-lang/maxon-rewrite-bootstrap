@@ -414,11 +414,12 @@ function signatureText(p ast.Project, ms ast.ModuleState, name String, isStatic 
 end 'signatureText'
 
 // verifyBounds checks the type arguments that the module's instances and inferred calls give against their parameters'
-// bounds. All the bounds of one argument stop at the first it fails.
+// bounds. Each bound an argument fails is reported, as maxon reports each clause; the bounds of a conditional extension's method
+// stop at the first the argument fails, since each says only that the value has no such method.
 export function verifyBounds(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, bounds PendingBoundList, mutates errs diag.ErrorList)
 	var failedSame = false
 	for i in 0 upto bounds.count() 'each'
-		if i > 0 and failedSame and sameArgument(bounds[i], b: bounds[(i - 1)]) 'skipped'
+		if i > 0 and failedSame and bounds[i].receiverTy != ast.noType and sameArgument(bounds[i], b: bounds[(i - 1)]) 'skipped'
 			continue 'each'
 		end 'skipped'
 		let mark = errs.count()
