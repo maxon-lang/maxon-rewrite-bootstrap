@@ -377,7 +377,7 @@ end 'Counter'
 
 function main() returns ExitCode
 	let c = Counter.make(41)
-	return c.value + c.version
+	return try c.value + c.version otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -404,7 +404,7 @@ end 'Branched'
 
 function main() returns ExitCode
 	let b = Branched.make(true)
-	return b.value
+	return try b.value as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -412,6 +412,7 @@ end 'main'
 ```
 
 <!-- test: factory-self-assign-one-branch-errors -->
+<!-- positions: moved -->
 ```maxon
 
 typealias Integer = int(i64.min to i64.max)
@@ -429,7 +430,7 @@ end 'Broken'
 
 function main() returns ExitCode
 	let b = Broken.make(true)
-	return b.value
+	return try b.value as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -437,6 +438,7 @@ error E3086: specs/field-initialization/factory-self-assign-one-branch-errors.ma
 ```
 
 <!-- test: factory-self-assign-loop-only-errors -->
+<!-- positions: moved -->
 ```maxon
 
 typealias Integer = int(i64.min to i64.max)
@@ -456,7 +458,7 @@ end 'LoopOnly'
 
 function main() returns ExitCode
 	let l = LoopOnly.make(1)
-	return l.value
+	return try l.value as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -484,7 +486,7 @@ end 'TwoReturns'
 
 function main() returns ExitCode
 	let t = TwoReturns.make(true)
-	return t.value
+	return try t.value as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

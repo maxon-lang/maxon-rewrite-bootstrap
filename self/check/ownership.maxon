@@ -814,10 +814,26 @@ function run(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, fid
 			end 'named'
 		end 'consumes'
 	end 'params'
+	s = withDeferredFields(o, p: p, ms: ms, s: s)
 	s = walkScope(o, p: p, ms: ms, body: body, s: s, mark: 0 as Count)
 	requireSetsInitialised(o, p: p, s: s, site: fnSite)
 	dropFindingsBesideErrors(o)
 end 'run'
+
+// withDeferredFields is the state at the start of a static factory, where each field that it gives with `self.field = value`
+// holds nothing: a literal that takes the field must follow an assignment on every path (structLitOwn).
+function withDeferredFields(o Ownership, p ast.Project, ms ast.ModuleState, consumes s OwnState) returns OwnState
+	if not isDeferringFactory(p, ms: ms, fid: o.fn) 'plain'
+		return s
+	end 'plain'
+	var out = s
+	for l in functionLocalIDs(o, p: p, ms: ms) 'locals'
+		if isDeferredLocal(o.c, local: l) 'deferred'
+			out = withFact(out, fact: OwnFact.make(l, site: funcSite(o, p: p, ms: ms), kind: OwnFactKind.factUninitialised, dest: OwnDest.of(OwnDestKind.destVariable)))
+		end 'deferred'
+	end 'locals'
+	return out
+end 'withDeferredFields'
 
 // funcSite is where the function being checked is declared.
 function funcSite(o Ownership, p ast.Project, ms ast.ModuleState) returns diag.U32

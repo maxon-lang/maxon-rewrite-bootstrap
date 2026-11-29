@@ -1428,15 +1428,58 @@ function structLitOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleS
 		none panic("ownership: the struct literal at node {e} was not recorded by the bodies check")
 	end 'hit'
 	let orig = ast.originOf(ms.types, reads: p.types, t: lit.ty)
+	let factory = o.fn != ast.noFunc and isDeferringFactory(p, ms: ms, fid: o.fn)
 	var out = s
+	var unassigned = Unassigned.none()
 	for i in 0 upto lit.ordered.count() 'fields'
 		if lit.ordered[i] != 0 'given'
 			let name = ast.typeEntry(ms.types, reads: p.types, t: orig).fields[i].name.clone()
+			if factory 'deferrable'
+				let hidden = deferredLocalAt(o, node: lit.ordered[i])
+				if hidden != ast.noLocal and out.has(hidden) 'unassigned'
+					unassigned = unassigned.with(name.clone())
+					out = without(out, l: hidden)
+				end 'unassigned'
+			end 'deferrable'
 			out = consume(o, p: p, ms: ms, e: lit.ordered[i], dest: OwnDest.make(OwnDestKind.destField, name: name), s: out)
 		end 'given'
 	end 'fields'
+	if unassigned.count > 0 'refused'
+		fail(o, p: p, site: braceOffset(o.c, p: p, ms: ms, literal: e), code: diag.errFieldNotInitialized, msg: diag.fieldsNotDefinitelyAssigned("s" if unassigned.count > 1 else "", fields: unassigned.names, typeName: declaredNameOfType(p, ms: ms, t: lit.ty), verb: "are" if unassigned.count > 1 else "is", firstField: unassigned.first, literal: "Self\{...\}"))
+	end 'refused'
 	return out
 end 'structLitOwn'
+
+// Unassigned are the fields of a literal that a factory gives with `self.field = value`, and that an assignment does not
+// reach on every path to the literal: their names as a message lists them, and the first.
+type Unassigned
+	var count as Count
+	var names as String
+	var first as String
+
+	static function none() returns Unassigned
+		return Unassigned{count: 0 as Count, names: "", first: ""}
+	end 'none'
+
+	function with(consumes name String) returns Unassigned
+		if count == 0 'initial'
+			return Unassigned{count: 1 as Count, names: "'{name}'", first: name}
+		end 'initial'
+		return Unassigned{count: try count + 1 otherwise count, names: "{names}, '{name}'", first: first.clone()}
+	end 'with'
+end 'Unassigned'
+
+// deferredLocalAt is the variable of a deferred field that the node reads, or none where it reads anything else.
+function deferredLocalAt(o Ownership, node ast.NodeID) returns ast.LocalID
+	if not o.c.typing.names.has(node as Count) 'unnamed'
+		return ast.noLocal
+	end 'unnamed'
+	let info = nameInfoOf(o.c.typing, node: node)
+	if info.kind == ast.NameKind.nameLocal and isDeferredLocal(o.c, local: info.local) 'deferred'
+		return info.local
+	end 'deferred'
+	return ast.noLocal
+end 'deferredLocalAt'
 
 // collectionLitOwn moves each element, or each key and its value, into the collection in the order they are written.
 function collectionLitOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, consumes s OwnState) returns OwnState

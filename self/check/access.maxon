@@ -107,6 +107,11 @@ function checkLiteralFields(mutates c Checker, p ast.Project, mutates ms ast.Mod
 				refuseBackingField(c, p: p, ms: ms, rt: rt, field: ast.typeEntry(ms.types, reads: p.types, t: orig).fields[fi].name.clone(), fieldTy: ast.noType, given: false, errs: errs)
 				return ast.noType
 			end 'backing'
+			let deferred = deferredValueFor(c, rt: rt, field: fi)
+			if not ast.typeEntry(ms.types, reads: p.types, t: orig).fields[fi].hasDefault and deferred != 0 'deferred'
+				try ordered.set(fi, value: deferred) otherwise panic("check: a record has no field {fi}")
+				continue 'defaults'
+			end 'deferred'
 			if not ast.typeEntry(ms.types, reads: p.types, t: orig).fields[fi].hasDefault 'required'
 				checkFail(c.modID, off: braceOffset(c, p: p, ms: ms, literal: e), code: diag.errFieldNotInitialized, msg: diag.fieldNotInitialized(ast.typeEntry(ms.types, reads: p.types, t: orig).fields[fi].name, typeName: nameOfType(p, ms: ms, t: rt)), errs: errs)
 				return ast.noType

@@ -566,7 +566,9 @@ export type LocalEntry
 	export var paramIndex as Count
 	export var conv as Convention
 	export var definedAt as NodeID
-	export var isUninitialized as bool
+	// deferredField is whether the local is the hidden slot of a field that a static factory gives with `self.field = value`
+	// before the `Self{}` that takes it: it holds nothing until assigned, and has no declaration of its own.
+	export var deferredField as bool
 	export var isCapture as bool
 	// captureConv is, for a capture, how the closure holds it: as its value, which the body only reads (let), as the
 	// address of the variable that a mutating closure changes (mutates), or as a value the closure owns and a mutating
@@ -577,7 +579,7 @@ export type LocalEntry
 	export var slot as SlotIndex
 
 	export static function make(consumes name String, ty TypeID, isVar bool, isParam bool, conv Convention, definedAt NodeID) returns LocalEntry
-		return LocalEntry{id: noLocal, name: name, ty: ty, isVar: isVar, isParam: isParam, isSelf: false, projected: false, paramIndex: 0 as Count, conv: conv, definedAt: definedAt, isUninitialized: false, isCapture: false, captureConv: Convention.convLet, slot: noSlot}
+		return LocalEntry{id: noLocal, name: name, ty: ty, isVar: isVar, isParam: isParam, isSelf: false, projected: false, paramIndex: 0 as Count, conv: conv, definedAt: definedAt, deferredField: false, isCapture: false, captureConv: Convention.convLet, slot: noSlot}
 	end 'make'
 
 	// isView is whether the local is a var bound to a borrowed result, such as a view of a String's bytes: it owns nothing,

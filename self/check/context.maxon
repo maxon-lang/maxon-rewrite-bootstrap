@@ -64,6 +64,21 @@ end 'PendingDefault'
 
 export typealias PendingDefaultList = Array with PendingDefault
 
+// DeferredField is a field that the static factory being checked gives with `self.field = value` before the `Self{}` that
+// takes it: the hidden local that holds it, and the first assignment's target, which every `Self{}` that takes the field
+// reads it through.
+export type DeferredField
+	export var field as Count
+	export var local as ast.LocalID
+	export var node as ast.NodeID
+
+	export static function make(field Count, local ast.LocalID, node ast.NodeID) returns DeferredField
+		return DeferredField{field: field, local: local, node: node}
+	end 'make'
+end 'DeferredField'
+
+export typealias DeferredFieldList = Array with DeferredField
+
 export type BlockFrame
 	export var label as String
 	export var isLoop as bool
@@ -349,6 +364,8 @@ export type Checker
 	export var recorded as ast.NodeIDList
 	// fnLocals are the locals of the function being checked, in the order they were declared.
 	export var fnLocals as ast.LocalIDList
+	// deferred are the fields that the static factory being checked gives with `self.field = value`.
+	export var deferred as DeferredFieldList
 	// waitNow is whether the function being checked may wait, and waitCalls the functions of the module it calls, whose
 	// facts say whether it may; waits holds each checked function's (waits.maxon).
 	export var waitNow as bool
@@ -410,7 +427,7 @@ export type Checker
 	export static function make(modID diag.ModuleID, consumes typing ast.Typing) returns Checker
 		let mIdx = ast.modIndex(modID)
 		let csMap = BoolIntMap.new()
-		return Checker{modID: modID, modIdx: mIdx, failedBefore: false, halted: false, reportsAll: false, reportsOwners: false, ownersLinear: false, bodyMarks: PendingMarks.new(), typing: typing, pendingCalls: PendingCallList.create(0), pendingBounds: PendingBoundList.create(0), pendingBorrowFree: PendingBorrowFreeList.create(0), pendingBoxes: PendingBoxList.create(0), pendingHandles: PendingHandleList.create(0), pendingValueTypes: PendingValueTypeList.create(0), callers: ast.FuncIDList.create(0), callersSeen: csMap, fn: ast.noFunc, rootFn: ast.noFunc, boundedFn: ast.noFunc, owner: ast.noType, allowCalls: false, constName: "", constNamesParams: false, deferredNames: ast.NodeIDList.create(0), deferredHeads: ast.NodeIDList.create(0), inRawValue: false, rawCase: 0 as ast.NodeID, rawOwner: ast.noType, dead: false, expect: ast.noType, literalWide: false, scopes: ScopeList.create(0), blocks: BlockFrameList.create(0), nextSlot: 0 as Count, whens: 0 as Count, outers: Array.create(0), bFrames: Array.create(0), inBehaviour: false, bareNumbers: false, declaringAlias: false, aliasAt: 0 as diag.U32, inClosure: false, activeBehIdx: 0 as Count, defaultNode: 0 as ast.NodeID, defaultAt: 0 as diag.U32, defaultOwner: ast.noType, defaultField: 0 as Count, pendingDefaults: PendingDefaultList.create(0), argNode: 0 as ast.NodeID, argCall: 0 as ast.NodeID, hasOmitted: false, omittedCall: 0 as ast.NodeID, omittedArgIdx: 0 as Count, capKnown: LackMap.new(), capVisiting: VisitMap.new(), tries: Array.create(0), bindings: Array.create(0), statement: 0 as ast.NodeID, assigned: 0 as ast.NodeID, usesNode: 0 as ast.NodeID, usesField: false, hasUses: false, recorded: ast.NodeIDList.create(0), fnLocals: ast.LocalIDList.create(0), waitNow: false, waitCalls: ast.FuncIDList.create(0), waitCallArgs: ast.TypeIDLists.create(0), waitBounds: ast.BoundCallList.create(0), waitParams: ast.ParamIndexList.create(0), waitPasses: PassedValues.create(0), waitNamed: ast.FuncIDList.create(0), paramsCalled: ast.FuncParamsMap.new(), instanceWaits: InstanceWaits.new(), waits: WaitFacts.new(), waitSends: UnpolicedSends.create(0), sendsUnpoliced: false, posted: PostedKindList.create(0), pendingPolicies: PendingPolicyList.create(0), pendingSendErrors: PendingSendErrorList.create(0), sendErrorsMade: false, partyWaitNow: false, blindNow: false, partyWhy: PartyWhy.none(), pendingRequirements: PendingRequirementList.create(0), services: ast.TypeIDList.create(0), discardedSend: 0 as ast.NodeID, acts: 0 as Count, functionBody: 0 as diag.U32, soleStatement: false, armAction: 0 as ast.NodeID, cycled: BoolIntMap.new()}
+		return Checker{modID: modID, modIdx: mIdx, failedBefore: false, halted: false, reportsAll: false, reportsOwners: false, ownersLinear: false, bodyMarks: PendingMarks.new(), typing: typing, pendingCalls: PendingCallList.create(0), pendingBounds: PendingBoundList.create(0), pendingBorrowFree: PendingBorrowFreeList.create(0), pendingBoxes: PendingBoxList.create(0), pendingHandles: PendingHandleList.create(0), pendingValueTypes: PendingValueTypeList.create(0), callers: ast.FuncIDList.create(0), callersSeen: csMap, fn: ast.noFunc, rootFn: ast.noFunc, boundedFn: ast.noFunc, owner: ast.noType, allowCalls: false, constName: "", constNamesParams: false, deferredNames: ast.NodeIDList.create(0), deferredHeads: ast.NodeIDList.create(0), inRawValue: false, rawCase: 0 as ast.NodeID, rawOwner: ast.noType, dead: false, expect: ast.noType, literalWide: false, scopes: ScopeList.create(0), blocks: BlockFrameList.create(0), nextSlot: 0 as Count, whens: 0 as Count, outers: Array.create(0), bFrames: Array.create(0), inBehaviour: false, bareNumbers: false, declaringAlias: false, aliasAt: 0 as diag.U32, inClosure: false, activeBehIdx: 0 as Count, defaultNode: 0 as ast.NodeID, defaultAt: 0 as diag.U32, defaultOwner: ast.noType, defaultField: 0 as Count, pendingDefaults: PendingDefaultList.create(0), argNode: 0 as ast.NodeID, argCall: 0 as ast.NodeID, hasOmitted: false, omittedCall: 0 as ast.NodeID, omittedArgIdx: 0 as Count, capKnown: LackMap.new(), capVisiting: VisitMap.new(), tries: Array.create(0), bindings: Array.create(0), statement: 0 as ast.NodeID, assigned: 0 as ast.NodeID, usesNode: 0 as ast.NodeID, usesField: false, hasUses: false, recorded: ast.NodeIDList.create(0), fnLocals: ast.LocalIDList.create(0), deferred: DeferredFieldList.create(0), waitNow: false, waitCalls: ast.FuncIDList.create(0), waitCallArgs: ast.TypeIDLists.create(0), waitBounds: ast.BoundCallList.create(0), waitParams: ast.ParamIndexList.create(0), waitPasses: PassedValues.create(0), waitNamed: ast.FuncIDList.create(0), paramsCalled: ast.FuncParamsMap.new(), instanceWaits: InstanceWaits.new(), waits: WaitFacts.new(), waitSends: UnpolicedSends.create(0), sendsUnpoliced: false, posted: PostedKindList.create(0), pendingPolicies: PendingPolicyList.create(0), pendingSendErrors: PendingSendErrorList.create(0), sendErrorsMade: false, partyWaitNow: false, blindNow: false, partyWhy: PartyWhy.none(), pendingRequirements: PendingRequirementList.create(0), services: ast.TypeIDList.create(0), discardedSend: 0 as ast.NodeID, acts: 0 as Count, functionBody: 0 as diag.U32, soleStatement: false, armAction: 0 as ast.NodeID, cycled: BoolIntMap.new()}
 	end 'make'
 end 'Checker'
 

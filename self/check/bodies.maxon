@@ -236,6 +236,7 @@ function checkFunction(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	startWaits(c)
 	let mark = errs.count()
 	declareReceiverAndParams(c, p: p, ms: ms, f: f, fid: fid, errs: errs)
+	declareDeferredFields(c, p: p, ms: ms, f: f, fid: fid, errs: errs)
 	if failedSince(errs, mark: mark) 'badParams'
 		finishFunction(c, node: f.id)
 		return

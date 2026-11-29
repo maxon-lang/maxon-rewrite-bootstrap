@@ -1876,7 +1876,7 @@ function storeLocalEntry(mutates w table.CacheWriter, v LocalEntry)
 	w.word64(v.paramIndex as table.Word64)
 	w.word8(v.conv.ordinal as table.Word64)
 	w.word32(v.definedAt as table.Word64)
-	w.flag(v.isUninitialized)
+	w.flag(v.deferredField)
 	w.flag(v.isCapture)
 	w.word8(v.captureConv.ordinal as table.Word64)
 	w.word64(v.slot as table.Word64)
@@ -1894,11 +1894,11 @@ extension LocalEntry
 		let theParamIndex = r.word64() as Count
 		let theConv = Convention.allCases[r.word8() as Count]
 		let theDefinedAt = try (r.word32() as NodeID) otherwise panic("cache: a stored NodeID is out of its range")
-		let theIsUninitialized = r.flag()
+		let theDeferredField = r.flag()
 		let theIsCapture = r.flag()
 		let theCaptureConv = Convention.allCases[r.word8() as Count]
 		let theSlot = try (r.int64() as SlotIndex) otherwise panic("cache: a stored SlotIndex is out of its range")
-		return LocalEntry{id: theId, name: theName, ty: theTy, isVar: theIsVar, isParam: theIsParam, isSelf: theIsSelf, projected: theProjected, paramIndex: theParamIndex, conv: theConv, definedAt: theDefinedAt, isUninitialized: theIsUninitialized, isCapture: theIsCapture, captureConv: theCaptureConv, slot: theSlot}
+		return LocalEntry{id: theId, name: theName, ty: theTy, isVar: theIsVar, isParam: theIsParam, isSelf: theIsSelf, projected: theProjected, paramIndex: theParamIndex, conv: theConv, definedAt: theDefinedAt, deferredField: theDeferredField, isCapture: theIsCapture, captureConv: theCaptureConv, slot: theSlot}
 	end 'cacheLoad'
 end 'LocalEntry'
 

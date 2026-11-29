@@ -1172,9 +1172,14 @@ function checkAssign(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	let k = ms.tree().kindOf(targetNode)
 	var target = ast.noType
 	var wrong = Mismatch.expectedGot
+	let deferredField = k == ast.NodeKind.nameExpr and isDeferredTarget(c, node: targetNode)
 	if k == ast.NodeKind.tryExpr 'try'
 		target = checkTryTarget(c, p: p, ms: ms, s: s, targetNode: targetNode, errs: errs)
-	end 'try' else if k == ast.NodeKind.nameExpr 'name'
+	end 'try' else if deferredField 'deferredField'
+		let fieldName = ast.nameExprName(ms.tree(), id: targetNode).clone()
+		target = ast.nodeType(c.typing, node: targetNode)
+		wrong = Mismatch.assignment("field '{fieldName}' of '{declaredNameOfType(p, ms: ms, t: c.owner)}'", bare: "field '{fieldName}'")
+	end 'deferredField' else if k == ast.NodeKind.nameExpr 'name'
 		target = checkNameExpr(c, p: p, ms: ms, e: targetNode, errs: errs)
 		if target != ast.noType and nameInfoOf(c.typing, node: targetNode).kind == ast.NameKind.nameConst 'constant'
 			let constant = ast.declName(p, ref: nameInfoOf(c.typing, node: targetNode).decl)
@@ -1216,7 +1221,8 @@ function checkAssign(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	if k == ast.NodeKind.nameExpr and not namesAssignable(c, node: targetNode) 'refused'
 		return
 	end 'refused'
-	_ = coerce(c, p: p, ms: ms, node: valueNode, at: placeOffset(c, p: p, ms: ms, place: targetNode), src: value, target: target, wrong: wrong, errs: errs)
+	let at = ms.tree().nameExprStart(targetNode) if deferredField else placeOffset(c, p: p, ms: ms, place: targetNode)
+	_ = coerce(c, p: p, ms: ms, node: valueNode, at: at, src: value, target: target, wrong: wrong, errs: errs)
 end 'checkAssign'
 
 // checkTryTarget types the target of `try p.get(k).n = v`: a field or an element of what a throwing call lends, which the try

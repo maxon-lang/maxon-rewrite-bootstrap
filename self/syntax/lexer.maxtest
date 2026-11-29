@@ -150,6 +150,22 @@ test 'parser'
 	end 'ir'
 end 'parser'
 
+function declarationsOf(text String) returns Count
+	return match consumes parseSource(0 as diag.ModuleID, path: "blanks.maxon", src: text.clone()) 'pr'
+		ok(m) gives m.decls.count()
+		err(e) panic("a file of blanks was refused: {e[0].format()}")
+		recovered(_, e) panic("a file of blanks recovered: {e[0].format()}")
+	end 'pr'
+end 'declarationsOf'
+
+test 'a file of blanks declares nothing'
+	for text in ["", "\n", "\n\n\n", "   \n", "\t \n\n", "// Test: x\n   \n\n"] 'each'
+		if declarationsOf(text) != 0 'declared'
+			panic("a file of blanks declared something")
+		end 'declared'
+	end 'each'
+end 'a file of blanks declares nothing'
+
 function checkInterpAst(m ast.ParsedModule)
 	if m.decls.count() != 1 'cnt'
 		panic("expected 1 decl in interp test")

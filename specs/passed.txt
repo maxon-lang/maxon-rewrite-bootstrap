@@ -2752,6 +2752,11 @@ field-initialization.md: abandoned-factory-body-reports-only-its-own-error
 field-initialization.md: all-defaults
 field-initialization.md: all-in-literal
 field-initialization.md: empty-literal-no-defaults-errors
+field-initialization.md: factory-multiple-returns @x64-windows,x64-linux
+field-initialization.md: factory-self-assign-both-branches @x64-windows,x64-linux
+field-initialization.md: factory-self-assign-loop-only-errors @x64-windows,x64-linux
+field-initialization.md: factory-self-assign-one-branch-errors @x64-windows,x64-linux
+field-initialization.md: factory-self-assign-straight-line @x64-windows,x64-linux
 field-initialization.md: literal-field-init-with-try-otherwise
 field-initialization.md: literal-overrides-default
 field-initialization.md: missing-field-errors
@@ -4608,6 +4613,7 @@ lexer-edge-cases.md: unterminated-block-comment
 lexer-edge-cases.md: unterminated-dquote-eof
 lexer-edge-cases.md: unterminated-escape-eof
 lexer-edge-cases.md: unterminated-squote-eof
+lexer-edge-cases.md: whitespace-only @x64-windows,x64-linux
 lexer-parser-robustness.md: bad-hex-escape-char
 lexer-parser-robustness.md: comment-with-many-asterisks
 lexer-parser-robustness.md: interpolation-nesting-deep
@@ -4640,6 +4646,7 @@ lexer-parser-robustness.md: truncated-after-param-colon
 lexer-parser-robustness.md: truncated-after-return-type
 lexer-parser-robustness.md: truncated-after-returns
 lexer-parser-robustness.md: truncated-after-while
+lexer-parser-robustness.md: truncated-empty-file @x64-windows,x64-linux
 lexer-parser-robustness.md: unterminated-block-comment-with-newlines
 lexer-parser-robustness.md: unterminated-interp
 lexer-parser-robustness.md: unterminated-string-followed-by-code

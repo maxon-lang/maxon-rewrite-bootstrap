@@ -28,6 +28,7 @@ function enterContext(mutates c Checker, p ast.Project, ms ast.ModuleState, f as
 	c.hasUses = false
 	c.recorded = ast.NodeIDList.create(0)
 	c.fnLocals = ast.LocalIDList.create(0)
+	c.deferred = DeferredFieldList.create(0)
 end 'enterContext'
 
 // newFuncEntry makes the entry of a function or a method and registers it under its node, and a function of the

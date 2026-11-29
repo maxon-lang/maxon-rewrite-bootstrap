@@ -575,6 +575,16 @@ export function fieldNotInitialized(field String, typeName String) returns Strin
 	return "Field '{field}' of type '{typeName}' is not initialized (provide in literal, add a default value on the declaration, or assign via self.field in a static factory)"
 end 'fieldNotInitialized'
 
+// The text of errFieldNotInitialized for: field{plural} {fields} of type '{typeName}' {verb} not definitely assigned: the 'self.{firstField} = ...' assignment does not reach this {literal} literal on all control-flow paths
+export function fieldsNotDefinitelyAssigned(plural String, fields String, typeName String, verb String, firstField String, literal String) returns String
+	return "field{plural} {fields} of type '{typeName}' {verb} not definitely assigned: the 'self.{firstField} = ...' assignment does not reach this {literal} literal on all control-flow paths"
+end 'fieldsNotDefinitelyAssigned'
+
+// The text of errUnsupportedFeature for: Unsupported: deferring field '{field}' of `type {typeName}` to a `self.{field} = …` assignment — the field's type owns heap, and a deferred slot holds its value across control flow with no place to release it on a path that assigns and then leaves without building the `{literal}`. Give the field in the literal instead
+export function deferredFieldOwnsHeap(field String, typeName String, literal String) returns String
+	return "Unsupported: deferring field '{field}' of `type {typeName}` to a `self.{field} = …` assignment — the field's type owns heap, and a deferred slot holds its value across control flow with no place to release it on a path that assigns and then leaves without building the `{literal}`. Give the field in the literal instead"
+end 'deferredFieldOwnsHeap'
+
 // The text of errUseAfterMove for: use of moved value '{name}': its ownership moved to {into}
 export function useOfValueMovedInto(name String, into String) returns String
 	return "use of moved value '{name}': its ownership moved to {into}"

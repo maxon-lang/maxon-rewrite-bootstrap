@@ -4704,7 +4704,11 @@ Inside a type's methods, and in an extension's, a bare call `helper(...)` names 
 a bare field name names a field: an instance method is called on `self`, a static one on the type, and either outranks a
 function of the same name. A static method has no `self`, so a bare call of an instance method in it, and a call of one
 by its type's name with no argument (`Counter.bump()`), is `E3193`; with arguments, the first is the value it is called on,
-of that type, and the rest are the method's (`Counter.bump(c, by: 1)` is `c.bump(1)`), as in maxon. A local variable of that name comes first, and a closure or a behaviour inside the
+of that type, and the rest are the method's (`Counter.bump(c, by: 1)` is `c.bump(1)`), as in maxon. A static function of a record that returns the record
+may give a field that has no default with `self.field = value`, as in maxon, and leave it out of the `Self{}` it returns: the field is a variable of the
+function that no statement declares, which every such assignment writes and each `Self{}` of the function that omits the field reads, and the ownership
+pass holds it as a variable declared with no value, so a literal that an assignment does not reach on every path is `E3086`. A field that owns heap is
+refused (`E2015`), as maxon refuses it. A local variable of that name comes first, and a closure or a behaviour inside the
 method does not see the method. A bare field name in a closure inside an instance method is `self.field`, as in maxon: the
 closure captures the receiver as it does for `self.field` written out, and the name reads the field of what it captured
 (`NameInfo.selfFieldName` with the closure's local as its holder).
@@ -6130,7 +6134,9 @@ character that breaks the rule.
   it is the first line of the body; a comment above the function goes after the blank line. An interface lists its
   functions, one signature per line, with no blank lines between them. There are no other blank lines: none between
   fields or cases, none inside a function, none at the start or end of a file. A file ends with one newline, and has no
-  byte order mark (`E1903`, see "Source text").
+  byte order mark (`E1903`, see "Source text"). A file of nothing but blank lines and comments declares nothing and has
+  no blank-line layout to keep (a line of spaces is a blank line there), as in maxon, so a program of it is judged on what it lacks (`E3001`),
+  and `fmt` still writes such a file in the layout.
 
 The lexer checks what does not depend on the grammar (`E2001`). The grammar says where `Indent` and `Dedent` go
 and which tokens join (`-> noSpaceBefore` on a token, `^'('` at a call), and the parser checks each gap and the

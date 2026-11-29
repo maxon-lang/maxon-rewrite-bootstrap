@@ -121,6 +121,8 @@ callReturnsNoValue	ErrErrorTypeMismatch	type mismatch: ''{callee}' does not retu
 ifTryDiscardsResult	ErrIfTryDiscardsResult	'if try' discards the result of '{callee}': only a call that returns nothing may be tested bare — bind the result with 'if let'
 tryBlockBindingNotMatched	ErrTryBlockBindingNotMatched	otherwise block must contain a match on the error binding '{bindingName}'
 fieldNotInitialized	ErrFieldNotInitialized	Field '{field}' of type '{typeName}' is not initialized (provide in literal, add a default value on the declaration, or assign via self.field in a static factory)
+fieldsNotDefinitelyAssigned	ErrFieldNotInitialized	field{plural} {fields} of type '{typeName}' {verb} not definitely assigned: the 'self.{firstField} = ...' assignment does not reach this {literal} literal on all control-flow paths
+deferredFieldOwnsHeap	ErrUnsupportedFeature	Unsupported: deferring field '{field}' of `type {typeName}` to a `self.{field} = …` assignment — the field's type owns heap, and a deferred slot holds its value across control flow with no place to release it on a path that assigns and then leaves without building the `{literal}`. Give the field in the literal instead
 useOfValueMovedInto	ErrUseAfterMove	use of moved value '{name}': its ownership moved to {into}
 divisionByProvableZero	ErrDivisionByZero	division by zero: the divisor of '{op}' is always 0
 exposesLessVisibleType	ErrExposesHiddenType	{tier} {noun} '{name}' names {typeTier} {typeNoun} '{typeName}' {position}

@@ -1385,7 +1385,7 @@ function parseProgram(mutates p Parser) returns ast.DeclList
 	var failed = false
 	while not p.at(TokenKind.eof) 'decls'
 		if p.at(TokenKind.fileEnd) 'fileEnd'
-			if not failed 'check'
+			if not failed and not (count == 0 and not p.formatting) 'check'
 				p.blanks = blanksBefore(count)
 				try 'layout'
 					p.checkLayout()
