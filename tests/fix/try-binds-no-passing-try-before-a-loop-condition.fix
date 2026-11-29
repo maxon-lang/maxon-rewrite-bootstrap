@@ -3,6 +3,7 @@
 // where the condition runs it on every turn, nor can the try after 'and', which runs only on some runs of its line: the fix
 // that would cover the operation leaves them as they are, with the diagnostic, rather than make its otherwise stand for
 // their failure.
+// --- file: main.maxon
 enum Failure implements Error
 	refused
 end 'Failure'

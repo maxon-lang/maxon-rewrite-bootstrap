@@ -9226,6 +9226,8 @@ throw-transfers-ownership.md: propagate-throw-through-local-struct
 tls-handshake-codec.md: tls-handshake-codec.a-field-longer-than-its-length-prefix-is-refused-when-encoding @arm64-macos
 tls-handshake-codec.md: tls-handshake-codec.a-server-hello-with-the-retry-random-is-a-hello-retry-request @arm64-macos
 tls-handshake-codec.md: tls-handshake-codec.alerts @arm64-macos
+tls-handshake-codec.md: tls-handshake-codec.decode-errors-1 @arm64-macos
+tls-handshake-codec.md: tls-handshake-codec.decode-errors-2 @arm64-macos
 tls-handshake-codec.md: tls-handshake-codec.decode-openssl-and-generated @arm64-macos
 tls-handshake-codec.md: tls-handshake-codec.decode-rfc8448 @arm64-macos
 tls-handshake-codec.md: tls-handshake-codec.encode @arm64-macos
