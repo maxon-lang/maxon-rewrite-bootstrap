@@ -7135,8 +7135,10 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   Not yet: a traced child (`StreamingSubprocess.spawnTraceable` with `traced` set, whose spawn fails as the rows refuse the flag:
   the debugger's launch is the built-in `Debuggee`); a status that went to another process (`statusLost`, `reapedElsewhere`: no
   row answers them, since only this program waits for its children); maxon's pumps over a streaming child
-  (`helpers/stream/childPump.maxon`, `stdinFeed.maxon`), which are not in `stdlib/files.txt`; and maxon's own `subprocessKill` and
-  `subprocessSendSignal`, which its library does not call either.
+  (`helpers/stream/childPump.maxon`, `stdinFeed.maxon`), which are not in `stdlib/files.txt`; maxon's own `subprocessKill` and
+  `subprocessSendSignal`, which its library does not call either; and a tree end that walks the session of each member of the
+  child's group by parent, as maxon's does, so a member's own child that leads a group of its own is ended too (`endTree`
+  ends the child's group alone; `subprocess.md`'s `...-ends-the-group-members-own-group-children` is skipped until it does).
 - **An open file is a linear value, and nothing closes it but its close.** maxon closes a `__ManagedFile` in its destructor
   when the value dies, which a close before makes a no-op (maxon's `close()` is idempotent). Here the language runs nothing
   when a value dies (there is no `deinit`): `__ManagedFile` is a record of the library whose one destructor is `close`, so
