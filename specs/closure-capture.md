@@ -1761,7 +1761,6 @@ load 1 4 true
 ```
 
 <!-- test: closure-capture.a-captured-union-value-calls-its-method -->
-<!-- skip: language difference: a closure that borrows what it captures does not escape -->
 A captured union value answers its own methods inside the closure, and the closure releases the payload.
 ```maxon
 typealias Message = function() returns String
@@ -1779,6 +1778,7 @@ union Shape
 end 'Shape'
 
 function describer(shape Shape) returns Message
+	let shape = shape.clone()
 	return function() gives shape.describe()
 end 'describer'
 
@@ -1847,7 +1847,6 @@ true false
 ```
 
 <!-- test: closure-capture.a-captured-union-answers-its-payload-on-every-call -->
-<!-- skip: language difference: a closure that borrows what it captures does not escape -->
 A captured union's method hands back its managed payload each time the closure runs, and nothing leaks.
 ```maxon
 typealias Message = function() returns String
@@ -1858,13 +1857,14 @@ union Shape
 
 	function text() returns String
 		return match self 'shape'
-			circle(label) gives label
-			square(side) gives side
+			circle(label) gives label.clone()
+			square(side) gives side.clone()
 		end 'shape'
 	end 'text'
 end 'Shape'
 
 function reader(shape Shape) returns Message
+	let shape = shape.clone()
 	return function() gives shape.text()
 end 'reader'
 
@@ -2324,7 +2324,6 @@ end 'main'
 ### Module-level function values
 
 <!-- test: closure-capture.module-level-function-values -->
-<!-- skip: language difference: a closure that borrows what it captures does not escape -->
 A module-level `let` and `var` hold function values: a plain function, and a capturing closure the `var` is
 rebound to and releases at exit.
 ```maxon
@@ -2333,17 +2332,19 @@ typealias Integer = int(i64.min to i64.max)
 typealias Op = function(Integer) returns Integer
 
 function twice(n Integer) returns Integer
-	return n * 2
+	return try n * 2 otherwise panic("out of range")
 end 'twice'
 
 function adder(text String) returns Op
-	return function(n Integer) gives n + (text.byteLength() as Integer)
+	let text = text.clone()
+	return function(n Integer) gives try n + (text.byteLength() as Integer) otherwise panic("out of range")
 end 'adder'
 
 let doubler = twice
 
 function install(text String) returns Op
-	return function(n Integer) gives n * (text.byteLength() as Integer)
+	let text = text.clone()
+	return function(n Integer) gives try n * (text.byteLength() as Integer) otherwise panic("out of range")
 end 'install'
 
 function main() returns ExitCode
@@ -3862,7 +3863,6 @@ end 'main'
 ```
 
 <!-- test: closure-capture.a-call-through-a-function-value-lands-only-on-bodies-of-its-arity -->
-<!-- skip: language difference: a closure that borrows what it captures does not escape -->
 A call through a function value lands only on a body taking exactly its arguments, so a function of another arity that stores a closure is not consulted.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -3882,18 +3882,19 @@ type Counter
 	end 'create'
 end 'Counter'
 
-function wire(target Counter, source Counter)
+function wire(mutates target Counter, source Counter)
+	let source = source.clone()
 	target.read = function() gives source.n
 end 'wire'
 
 function readTwice(c Counter) returns Integer
-	let reader = function(t Counter) gives t.n + c.n
+	let reader = function(t Counter) gives try t.n + c.n otherwise panic("out of range")
 	return reader(c)
 end 'readTwice'
 
 function main() returns ExitCode
 	let wiring = wire
-	let a = Counter.create(1)
+	var a = Counter.create(1)
 	let b = Counter.create(2)
 	wiring(a, b)
 	print("{a.read()} {readTwice(b)}\n")
@@ -4207,7 +4208,7 @@ end 'main'
 ```
 
 <!-- test: closure-capture.an-escaping-closure-that-writes-a-captured-parameter-keeps-it -->
-<!-- skip: language difference: a closure that borrows what it captures does not escape -->
+<!-- skip: language difference: a closure that borrows what it captures does not escape, so the fix captures a clone of the parameter, and the test, which reads what the closure shares with its caller, runs to another answer (README, Where it differs from Maxon: Function values) -->
 `arm` returns a closure that captures `b` and writes it, so the parameter outlives the call; handing `arm` a `let` is accepted, and `main` reads the write.
 
 ```maxon
@@ -4248,7 +4249,6 @@ end 'main'
 ```
 
 <!-- test: closure-capture.an-escaping-closure-that-only-reads-a-captured-parameter-keeps-it -->
-<!-- skip: language difference: a closure that borrows what it captures does not escape -->
 The closure stored in the slot outlives `arm`, so it keeps every record it captures, though its body only reads `b`; handing it the `let` is accepted.
 
 ```maxon
@@ -4273,11 +4273,12 @@ type Slot
 end 'Slot'
 
 function arm(b Box, mutates slot Slot)
+	let b = b.clone()
 	slot.show = function() gives b.n
 end 'arm'
 
 function main() returns ExitCode
-	let slot = Slot.create()
+	var slot = Slot.create()
 	let b = Box.create(1)
 	arm(b, slot: slot)
 	print("{slot.show()} {b.n}\n")
@@ -4292,7 +4293,7 @@ end 'main'
 ```
 
 <!-- test: closure-capture.a-let-captured-by-an-escaping-closure-that-returns-it-is-accepted -->
-<!-- skip: language difference: a closure that borrows what it captures does not escape -->
+<!-- skip: language difference: a closure that borrows what it captures does not escape, so the fix captures a clone of the parameter, and the test, which reads what the closure shares with its caller, runs to another answer (README, Where it differs from Maxon: Function values) -->
 The closure stored in the slot hands back the record it captured, so `main` writes it through `x`; the escaping closure keeps `b`, and handing it the `let` is accepted.
 
 ```maxon
@@ -4338,7 +4339,7 @@ end 'main'
 ```
 
 <!-- test: closure-capture.a-let-captured-by-an-escaping-closure-read-through-another-function-is-accepted -->
-<!-- skip: language difference: a closure that borrows what it captures does not escape -->
+<!-- skip: language difference: a closure that borrows what it captures does not escape, so the fix captures a clone of the parameter, and the test, which reads what the closure shares with its caller, runs to another answer (README, Where it differs from Maxon: Function values) -->
 The same closure called from `fetch`, so nothing in `main`'s body links `x` to `b`; handing it the `let` is accepted.
 
 ```maxon
@@ -4477,7 +4478,6 @@ end 'main'
 ```
 
 <!-- test: closure-capture.a-writing-closure-in-a-returned-array-literal-takes-a-let-argument -->
-<!-- skip: language difference: a closure that borrows what it captures does not escape -->
 The returned literal carries a closure that writes `b`; handing `arm` the `let` is accepted.
 
 ```maxon
@@ -4495,12 +4495,13 @@ type Box
 	end 'create'
 end 'Box'
 
-function zero(b Box) returns Count
+function zero(mutates b Box) returns Count
 	b.n = 9
 	return 0
 end 'zero'
 
 function arm(b Box) returns Bumps
+	let b = b.clone()
 	return [function() gives zero(b)]
 end 'arm'
 
@@ -4519,7 +4520,6 @@ end 'main'
 ```
 
 <!-- test: closure-capture.a-reading-closure-in-a-returned-array-literal-takes-a-let-argument -->
-<!-- skip: language difference: a closure that borrows what it captures does not escape -->
 A closure in the returned literal keeps `b` as a closure returned bare does, whether it reads or writes it; handing `arm` the `let` is accepted.
 
 ```maxon
@@ -4538,6 +4538,7 @@ type Box
 end 'Box'
 
 function arm(b Box) returns Reads
+	let b = b.clone()
 	return [function() gives b.n]
 end 'arm'
 
@@ -5473,7 +5474,6 @@ end 'main'
 ```
 
 <!-- test: a-closure-cast-to-another-function-alias-outlives-its-var-being-reassigned -->
-<!-- skip: language difference: a closure that borrows what it captures does not escape -->
 ```maxon
 typealias Small = int(0 to 100)
 
@@ -5482,7 +5482,8 @@ typealias Callback = function() returns Small
 typealias Other = function() returns Small
 
 function make(label String) returns Callback
-	return function() gives label.count() as Small
+	let label = label.clone()
+	return function() gives try label.count() as Small otherwise panic("out of range")
 end 'make'
 
 function main() returns ExitCode

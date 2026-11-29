@@ -249,11 +249,12 @@ service Echo
 		return Self{count: 0, notify: quiet}
 	end 'create'
 
-	export function bump(by Tally)
-		self.count = self.count + by
+	export function bump(mutates self, by Tally)
+		self.count = try self.count + by otherwise panic("out of range")
 	end 'bump'
 
-	export function attach(me Echo.handle)
+	export function attach(mutates self, me Echo.handle)
+		let me = me.clone()
 		self.notify = function(by Tally) gives forward(me, by: by)
 	end 'attach'
 end 'Echo'

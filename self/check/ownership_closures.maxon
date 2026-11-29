@@ -21,7 +21,7 @@ function borrowsOf(o Ownership, p ast.Project, ms ast.ModuleState, e ast.NodeID)
 	end 'cond'
 	if k == ast.NodeKind.closureExpr 'closure'
 		match consumes o.c.typing.closures.get(e as Count) 'info'
-			some(info) then closureBorrows(o, info: info, out: out)
+			some(info) then closureBorrows(o, info: info, closure: e, out: out)
 			none then break
 		end 'info'
 		return out
@@ -39,7 +39,7 @@ end 'borrowsOf'
 
 // closureBorrows adds what a closure borrows: each capture it borrows or changes, and what a function value it took
 // over borrows.
-function closureBorrows(o Ownership, info ast.ClosureInfo, mutates out OwnBorrows)
+function closureBorrows(o Ownership, info ast.ClosureInfo, closure ast.NodeID, mutates out OwnBorrows)
 	for i in 0 upto info.captures.count() 'captures'
 		let conv = info.captures[i].conv
 		if conv == ast.Convention.convConsumes 'moved'
@@ -48,6 +48,9 @@ function closureBorrows(o Ownership, info ast.ClosureInfo, mutates out OwnBorrow
 				none then break
 			end 'holder'
 		end 'moved' else 'borrowed'
+			if conv != ast.Convention.convMutates and out.name == "" 'first'
+				out.closure = closure
+			end 'first'
 			out.add(info.captures[i].name, root: info.captures[i].outerLocal, changes: conv == ast.Convention.convMutates)
 		end 'borrowed'
 	end 'captures'
@@ -141,8 +144,12 @@ function failBorrows(mutates o Ownership, p ast.Project, mutates ms ast.ModuleSt
 		fail(o, p: p, site: site, code: diag.errClosureBorrow, msg: "'{b.name}' is a function value this closure captured, which it only borrows, so it cannot be {what}")
 		return
 	end 'capture'
-	let advice = copyAdvice(o, p: p, ms: ms, t: borrowedType(o, b: b), ifCopyable: "clone the value into a local first ('let copy = {b.name}.clone()') and capture that", fallback: "pass the value to the function value's call as an argument instead")
-	fail(o, p: p, site: site, code: diag.errClosureBorrow, msg: "this function value borrows '{b.name}', which it captured, so it cannot be {what}: it could outlive the borrow; {advice}")
+	let root = borrowedRoot(o, b: b)
+	let rootType = o.c.typing.locals[root as Count].ty
+	let advice = copyAdvice(o, p: p, ms: ms, t: rootType, ifCopyable: "clone the value into a local first ('let copy = {b.name}.clone()') and capture that", fallback: "pass the value to the function value's call as an argument instead")
+	let message = "this function value borrows '{b.name}', which it captured, so it cannot be {what}: it could outlive the borrow; {advice}"
+	let fix = capturedCloneFix(o, p: p, ms: ms, b: b, root: root)
+	failFixed(o, p: p, site: site, code: diag.errClosureBorrow, msg: message, fix: fix)
 end 'failBorrows'
 
 // borrowsVariable is whether the variable a function value borrows to change, which a message names, is a local 'var',
@@ -156,15 +163,29 @@ function borrowsVariable(o Ownership, b OwnBorrows) returns bool
 	panic("ownership: a function value changes '{b.mutableName}', which it did not capture")
 end 'borrowsVariable'
 
-// borrowedType is the type of the borrow a message names.
-function borrowedType(o Ownership, b OwnBorrows) returns ast.TypeID
+// borrowedRoot is the variable the borrow a message names (b.name) is of.
+function borrowedRoot(o Ownership, b OwnBorrows) returns ast.LocalID
 	for i in 0 upto b.roots.count() 'roots'
 		if not b.mutable[i] and o.c.typing.locals[b.roots[i] as Count].name == b.name 'named'
-			return o.c.typing.locals[b.roots[i] as Count].ty
+			return b.roots[i]
 		end 'named'
 	end 'roots'
 	panic("ownership: a function value borrows '{b.name}', which it did not capture")
-end 'borrowedType'
+end 'borrowedRoot'
+
+// capturedCloneFix shadows a borrowed parameter that a closure captured with a clone of it on the line before the closure's
+// statement, so that the closure captures a value it owns. A receiver, a parameter that is not borrowed, a closure inside
+// a closure and a type that cannot be copied have none.
+function capturedCloneFix(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, b OwnBorrows, root ast.LocalID) returns diag.Fix
+	let entry = o.c.typing.locals[root as Count].clone()
+	if b.closure == 0 or not entry.isParam or entry.isSelf or entry.isCapture or entry.conv != ast.Convention.convLet 'notParameter'
+		return diag.Fix.none()
+	end 'notParameter'
+	if lacksCap(o.c, p: p, ms: ms, wantCopy: true, t: entry.ty).missing 'uncopyable'
+		return diag.Fix.none()
+	end 'uncopyable'
+	return shadowCloneFix(ms.tree(), e: b.closure, name: entry.name)
+end 'capturedCloneFix'
 
 // bindHolder records that a local declared here is bound to a function value that borrows, and holds what it borrows for
 // as long as the local's scope lasts.

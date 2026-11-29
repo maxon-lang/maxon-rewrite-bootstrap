@@ -4074,7 +4074,9 @@ returning it, assigning it to a variable declared before it, passing it to `cons
 capturing it in a behaviour (`when`), and passing it where a type parameter stands (a parameter whose declared type is a
 type parameter of the callee, whatever its convention: the generic code, checked once, may store, clone or return what it
 is given there) are `E3925` at the place it escapes, naming the captured borrow and the fix: clone the
-value into a local first (`let copy = value.clone()`) and capture that. A parameter of a function type that mentions a
+value into a local first (`let copy = value.clone()`) and capture that. `minimaxon fix` writes it for a borrowed parameter of
+a type that can be copied, as `let name = name.clone()` on the line before the closure's statement, which the closure then
+owns; where the block reads the name again after the closure, which the clone moved into it, it writes nothing. A parameter of a function type that mentions a
 type parameter (`map`, `filter`, `sortBy`, `function(T) returns U`) only lends the value, so a closure that borrows may be
 passed there. For a borrowed parameter of a function type the fix
 is to declare it `consumes`, which `minimaxon fix` writes: a `consumes` parameter receives only values that own what they

@@ -386,6 +386,8 @@ export type OwnBorrows
 	export var mutableName as String
 	export var param as ast.LocalID
 	export var capture as ast.LocalID
+	// closure is the closure expression that captured name, or 0 where name is not a capture of a closure written here.
+	export var closure as ast.NodeID
 	export var roots as ast.LocalIDList
 	export var mutable as Array with bool
 	// inherits are, for a value whose type holds a borrow, the parameters and bindings whose values it carries what they
@@ -394,7 +396,7 @@ export type OwnBorrows
 	export var untracked as bool
 
 	export static function new() returns OwnBorrows
-		return OwnBorrows{name: "", mutableName: "", param: ast.noLocal, capture: ast.noLocal, roots: ast.LocalIDList.create(0), mutable: Array.create(0), inherits: ast.LocalIDList.create(0), untracked: false}
+		return OwnBorrows{name: "", mutableName: "", param: ast.noLocal, capture: ast.noLocal, closure: 0 as ast.NodeID, roots: ast.LocalIDList.create(0), mutable: Array.create(0), inherits: ast.LocalIDList.create(0), untracked: false}
 	end 'new'
 
 	export function any() returns bool
@@ -417,6 +419,7 @@ export type OwnBorrows
 			self.name = other.name.clone()
 			self.param = other.param
 			self.capture = other.capture
+			self.closure = other.closure
 		end 'first'
 		if self.mutableName == "" 'firstMutable'
 			self.mutableName = other.mutableName.clone()

@@ -472,6 +472,78 @@ export function bindFix(t ast.Tree, e ast.NodeID, base String, locals ast.LocalE
 	return fixOf(fixKindBind, edits: edits)
 end 'bindFix'
 
+// shadowCloneFix writes `let name = name.clone()` on the line before the statement that holds the closure e, which stays in
+// scope for the rest of the block, so that e captures a clone. The clone moves into the closure, so a statement that reads
+// name after e in the same block (nameReadAfter), a line that is no statement of its own (hoistWord) and a closure whose start
+// is unknown have none.
+export function shadowCloneFix(t ast.Tree, e ast.NodeID, name String) returns diag.Fix
+	let begin = ast.exprStart(t, e: e)
+	var start = ast.lineBegin(t.text, at: begin)
+	while start < begin and t.text.byteAt(start) == tabByte 'indent'
+		start = start + 1
+	end 'indent'
+	if hoistWords(t, from: start, until: begin, before: true) == HoistWord.misplaced 'misplaced'
+		return diag.Fix.none()
+	end 'misplaced'
+	let lineStart = ast.lineBegin(t.text, at: begin)
+	let indent = t.text.sliceBytes(lineStart, endPos: start)
+	if nameReadAfter(t, name: name, at: begin, tabs: indent.byteLength()) 'read'
+		return diag.Fix.none()
+	end 'read'
+	var edits = diag.FixEdits.create(0)
+	edits.push(diag.FixEdit.insert(t.module, at: at32(start), text: "{letKeyword} {name} = {name}.clone()\n{indent}"))
+	return fixOf(fixKindClone, edits: edits)
+end 'shadowCloneFix'
+
+// nameReadAfter is whether the word name is written after the closure that starts at the byte at, in the block of the statement
+// that holds it, which is indented by tabs: the rest of the line is the closure, and so are the lines that follow it more
+// deeply indented, and the block ends at the first line indented less.
+function nameReadAfter(t ast.Tree, name String, at Count, tabs Count) returns bool
+	var line = ast.lineAfter(t.text, at: at)
+	var inClosure = true
+	while line < t.text.byteLength() 'lines'
+		let next = ast.lineAfter(t.text, at: line)
+		var body = line
+		while body < next and t.text.byteAt(body) == tabByte 'indent'
+			body = body + 1
+		end 'indent'
+		if body >= next or t.text.byteAt(body) == newlineByte or t.text.byteAt(body) == carriageReturnByte 'blank'
+			line = next
+			continue 'lines'
+		end 'blank'
+		let depth = try body - line otherwise panic("fixes: a line starts after its indent")
+		if depth < tabs 'ended'
+			return false
+		end 'ended'
+		if depth == tabs 'statement'
+			inClosure = false
+		end 'statement'
+		if not inClosure and holdsNameWord(t.text, begin: body, until: next, word: name) 'read'
+			return true
+		end 'read'
+		line = next
+	end 'lines'
+	return false
+end 'nameReadAfter'
+
+// holdsNameWord is whether the text from begin until until has the word as a whole name.
+function holdsNameWord(text String, begin Count, until Count, word String) returns bool
+	let width = word.byteLength()
+	if until < begin or width > (until - begin) 'short'
+		return false
+	end 'short'
+	let last = try until - width otherwise panic("fixes: a word is longer than the text")
+	var i = begin
+	while i <= last 'positions'
+		let past = try i + width otherwise panic("fixes: an offset past a module")
+		if text.sliceBytes(i, endPos: past) == word and (i == begin or not isNameByte(text.byteAt(try i - 1 otherwise panic("fixes: an offset before a module")))) and (past == until or not isNameByte(text.byteAt(past))) 'found'
+			return true
+		end 'found'
+		i = try i + 1 otherwise panic("fixes: an offset past a module")
+	end 'positions'
+	return false
+end 'holdsNameWord'
+
 // hoistWords is the strongest of what the words of the text from from until until say (hoistWord), before the temporary
 // or after it.
 function hoistWords(t ast.Tree, from Count, until Count, before bool) returns HoistWord

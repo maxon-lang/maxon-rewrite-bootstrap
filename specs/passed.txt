@@ -1353,9 +1353,11 @@ clock.md: clock.now-unix-nanos-has-sub-second-resolution
 clock.md: clock.rfc3339-formats-fixed-instants
 clock.md: clock.wall-clock-advances
 clock.md: clock.wall-clock-is-a-calendar-time
+closure-capture.md: a-closure-cast-to-another-function-alias-outlives-its-var-being-reassigned
 closure-capture.md: closure-body-restores-the-enclosing-functions-parse-context
 closure-capture.md: closure-capture.a-bare-struct-backed-enum-field-reads-its-record
 closure-capture.md: closure-capture.a-bare-union-field-answers-its-name-and-ordinal
+closure-capture.md: closure-capture.a-call-through-a-function-value-lands-only-on-bodies-of-its-arity
 closure-capture.md: closure-capture.a-capture-two-frames-out
 closure-capture.md: closure-capture.a-captured-enum-self-answers-its-members
 closure-capture.md: closure-capture.a-captured-enum-value-answers-its-granted-equals
@@ -1365,6 +1367,8 @@ closure-capture.md: closure-capture.a-captured-enum-value-calls-its-method
 closure-capture.md: closure-capture.a-captured-function-value-is-called-by-name
 closure-capture.md: closure-capture.a-captured-function-value-stays-callable
 closure-capture.md: closure-capture.a-captured-scalar-is-a-copy
+closure-capture.md: closure-capture.a-captured-union-answers-its-payload-on-every-call
+closure-capture.md: closure-capture.a-captured-union-value-calls-its-method
 closure-capture.md: closure-capture.a-captured-var-enum-and-a-capture-of-a-capture-call-methods
 closure-capture.md: closure-capture.a-cell-resident-scalar-is-copied
 closure-capture.md: closure-capture.a-cell-resident-var-hands-its-occupant-to-the-closure
@@ -1379,9 +1383,12 @@ closure-capture.md: closure-capture.a-closure-in-a-union-payload-is-dropped
 closure-capture.md: closure-capture.a-closure-only-reading-a-captured-parameter-leaves-it-unwritten
 closure-capture.md: closure-capture.a-closure-overwritten-in-an-array-releases-its-captures
 closure-capture.md: closure-capture.a-module-let-function-value-its-function-calls-back
+closure-capture.md: closure-capture.a-reading-closure-in-a-returned-array-literal-takes-a-let-argument
 closure-capture.md: closure-capture.a-returned-closure-runs-after-its-frame-died
 closure-capture.md: closure-capture.a-var-bound-and-reassigned-from-an-immutable-closure-in-a-loop
 closure-capture.md: closure-capture.a-var-from-an-immutable-closure-takes-a-reference
+closure-capture.md: closure-capture.a-writing-closure-in-a-returned-array-literal-takes-a-let-argument
+closure-capture.md: closure-capture.an-escaping-closure-that-only-reads-a-captured-parameter-keeps-it
 closure-capture.md: closure-capture.assigning-an-immutable-closure-to-a-var-takes-a-reference
 closure-capture.md: closure-capture.bare-self-field-captured
 closure-capture.md: closure-capture.basic
@@ -1404,6 +1411,7 @@ closure-capture.md: closure-capture.field-declared-after-a-closure-bearing-metho
 closure-capture.md: closure-capture.ignore-param
 closure-capture.md: closure-capture.interface-method-with-captured-field
 closure-capture.md: closure-capture.map-with-capture
+closure-capture.md: closure-capture.module-level-function-values
 closure-capture.md: closure-capture.multiple-captures
 closure-capture.md: closure-capture.no-capture-regression
 closure-capture.md: closure-capture.one-closure-in-two-fields-an-array-and-a-union
