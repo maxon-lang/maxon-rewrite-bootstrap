@@ -2096,6 +2096,7 @@ type Generator
 			actUninit then return self.actUninit(depth)
 			actMethod then return self.actMethod(depth)
 			actGeneric then return self.actGeneric(depth)
+			actFunctionValue then return self.actFunctionValue(depth)
 			actFieldAssign then return self.actFieldAssign(depth)
 			actFreeze then return self.actFreeze(depth)
 			actShare then return self.actShare(depth)
@@ -3090,6 +3091,48 @@ type Generator
 		end 'pass2'
 		return false
 	end 'actGeneric'
+
+	// actFunctionValue passes function values to generic code. A closure that owns what it captures, a String moved into it
+	// or a Count it copied, stands for a type parameter (dup, keep), and one that borrows a variable is lent to a parameter
+	// of a function type beside a value at a type parameter (runLent).
+	function actFunctionValue(mutates self, depth Depth) returns bool
+		let name = self.fresh("v")
+		let n = self.pick(3)
+		if n == 0 'owning'
+			let text = self.fresh("s")
+			let value = self.owned(tString, depth: lower(depth))
+			self.line("{kwLet} {text} = {value}")
+			let f = self.fresh("f")
+			let generic = "dup" if self.chance(50) else "keep"
+			self.line("{kwLet} {f} = {generic}({kwFunction}() {kwGives} {text}.byteLength() {kwAs} Count)")
+			self.line("{kwLet} {name} = {f}()")
+		end 'owning' else if n == 1 'scalar'
+			let k = self.fresh("k")
+			let count = self.countExpr(lower(depth))
+			self.line("{kwLet} {k} = {count}")
+			let f = self.fresh("f")
+			self.line("{kwLet} {f} = dup({kwFunction}() {kwGives} {k})")
+			self.line("{kwLet} {name} = {f}()")
+		end 'scalar' else 'lent'
+			var borrowed = CountList.create(0)
+			let seen = self.visible()
+			for i in 0 upto seen.count() 'each'
+				let v = seen[i]
+				if not vars[v].owned and not vars[v].moved and vars[v].frozen == 0 and vars[v].t == tString 'borrowed'
+					borrowed.push(v)
+				end 'borrowed'
+			end 'each'
+			if borrowed.count() == 0 'none'
+				return false
+			end 'none'
+			let chosen = borrowed[self.pick(borrowed.count())]
+			let b = vars[chosen].name.clone()
+			let x = self.countExpr(lower(depth))
+			self.line("{kwLet} {name} = runLent({x}, f: {kwFunction}() {kwGives} {b}.byteLength() {kwAs} Count)")
+		end 'lent'
+		_ = self.declare(name, t: tCount, owned: true, mutable: false)
+		return true
+	end 'actFunctionValue'
 
 	// Functions and the program
 	function writeFunction(mutates self, index Count)

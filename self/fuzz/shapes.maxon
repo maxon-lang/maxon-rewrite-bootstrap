@@ -282,6 +282,7 @@ enum Action
 	actUninit
 	actMethod
 	actGeneric
+	actFunctionValue
 	actFieldAssign
 	actFreeze
 	actShare
@@ -343,6 +344,7 @@ function actionTable() returns WeightedList
 	t.push(Weighted.make(2, action: Action.actUninit))
 	t.push(Weighted.make(3, action: Action.actMethod))
 	t.push(Weighted.make(3, action: Action.actGeneric))
+	t.push(Weighted.make(2, action: Action.actFunctionValue))
 	t.push(Weighted.make(2, action: Action.actFieldAssign))
 	t.push(Weighted.make(3, action: Action.actFreeze))
 	t.push(Weighted.make(3, action: Action.actShare))

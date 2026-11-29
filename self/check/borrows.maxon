@@ -4,7 +4,8 @@
 // that holds a borrow lives in a local of the scope that made it and is lent to the functions it is passed to; it is not
 // returned past what it borrows, stored where it may outlive it, captured, boxed or frozen, and what it borrows is held
 // while it lives. A type parameter stands only for a type that holds no borrow, except where its code is checked as code
-// over one: the 'Self' of an extension of an interface and an associated type that the interface's 'where' bounds.
+// over one: the 'Self' of an extension of an interface and an associated type that the interface's 'where' bounds. It
+// never stands for a function value that holds a borrow (mayStandAt).
 
 // holdsBorrow is whether a value of the type t holds a borrow (ast.holdsBorrow).
 export function holdsBorrow(p ast.Project, mutates ms ast.ModuleState, t ast.TypeID) returns bool
@@ -32,11 +33,23 @@ export function queueBorrowFree(mutates c Checker, p ast.Project, ms ast.ModuleS
 		if i >= args.count() 'short'
 			return
 		end 'short'
-		if not ast.typeEntry(ms.types, reads: p.types, t: params[i]).mayBorrow and mayHoldBorrow(p, ms: ms, t: args[i]) 'queue'
+		if not mayStandAt(p, ms: ms, param: params[i], typeBorrows: mayHoldBorrow(p, ms: ms, t: args[i]), valueBorrows: false) 'queue'
 			c.pendingBorrowFree.push(PendingBorrowFree.make(off, param: params[i], arg: args[i]))
 		end 'queue'
 	end 'each'
 end 'queueBorrowFree'
+
+// mayStandAt is whether a value may stand for the type parameter param, whose code, checked once, may store, clone,
+// return or box it: typeBorrows is whether the value's type holds a borrow, valueBorrows whether the value is a function
+// value that holds one. A type that holds a borrow may stand only for a parameter whose code is checked as code over one
+// (mayBorrow). A function value that holds a borrow never may: what it borrows is followed by value, and what the code
+// over param gives back is not followed as borrowing it.
+function mayStandAt(p ast.Project, ms ast.ModuleState, param ast.TypeID, typeBorrows bool, valueBorrows bool) returns bool
+	if valueBorrows 'function'
+		return false
+	end 'function'
+	return not typeBorrows or ast.typeEntry(ms.types, reads: p.types, t: param).mayBorrow
+end 'mayStandAt'
 
 // mayHoldBorrow is whether a value of the type t could hold a borrow once every type is declared.
 function mayHoldBorrow(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
@@ -51,7 +64,8 @@ end 'mayHoldBorrow'
 // none: the code over the parameter, checked once, may store, return or box its values.
 export function verifyBorrowFree(c Checker, p ast.Project, mutates ms ast.ModuleState, pending PendingBorrowFreeList, mutates errs diag.ErrorList)
 	for i in 0 upto pending.count() 'each'
-		if not holdsBorrow(p, ms: ms, t: pending[i].arg) 'free'
+		let holds = holdsBorrow(p, ms: ms, t: pending[i].arg)
+		if mayStandAt(p, ms: ms, param: pending[i].param, typeBorrows: holds, valueBorrows: false) 'free'
 			continue 'each'
 		end 'free'
 		let argName = nameOfType(p, ms: ms, t: pending[i].arg)

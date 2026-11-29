@@ -1037,6 +1037,7 @@ function passArguments(mutates o Ownership, p ast.Project, mutates ms ast.Module
 		if conv == ast.Convention.convMutates 'mutates'
 			requireNotReceiver(o, p: p, ms: ms, arg: arg, param: name)
 		end 'mutates'
+		requireStandsAt(o, p: p, ms: ms, call: call, i: i, arg: arg)
 		out = argument(o, p: p, ms: ms, e: arg, conv: conv, dest: OwnDest.make(OwnDestKind.destParameter, name: name), s: out)
 		let next = i + 1
 		if next < n 'more'

@@ -4055,9 +4055,13 @@ parameter of a function type, or a function value a closure captured. One that i
 an element, a call's result) holds none. A value that holds a borrow may be called, bound to a local with `let` or `var`
 (which ends with its scope, inside the scope of what it borrows), given on by a conditional or a cast, captured by a
 closure that does the same, and passed to a parameter that borrows it. Storing it in a field, an element or a payload,
-returning it, assigning it to a variable declared before it, passing it to `consumes`, copying it with `clone()` and
-capturing it in a behaviour (`when`) are `E3925` at the place it escapes, naming the captured borrow and the fix: clone the
-value into a local first (`let copy = value.clone()`) and capture that. For a borrowed parameter of a function type the fix
+returning it, assigning it to a variable declared before it, passing it to `consumes`, copying it with `clone()`,
+capturing it in a behaviour (`when`), and passing it where a type parameter stands (a parameter whose declared type is a
+type parameter of the callee, whatever its convention: the generic code, checked once, may store, clone or return what it
+is given there) are `E3925` at the place it escapes, naming the captured borrow and the fix: clone the
+value into a local first (`let copy = value.clone()`) and capture that. A parameter of a function type that mentions a
+type parameter (`map`, `filter`, `sortBy`, `function(T) returns U`) only lends the value, so a closure that borrows may be
+passed there. For a borrowed parameter of a function type the fix
 is to declare it `consumes`, which `minimaxon fix` writes: a `consumes` parameter receives only values that own what they
 hold, which may be stored and shared.
 
@@ -6720,6 +6724,11 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   of the field, as `take(h.s)` moves a `String` out of a `let h`, so no place is written and a `let` field is no
   refusal (maxon's `E2013`, which empties the slot). The spec tests that use a value after it moved are skipped with
   that reason.
+- **A function value that borrows does not stand for a type parameter.** maxon's closures hold counted references
+  to what they capture, so a generic function may keep any function value; here a closure borrows what it reads
+  (see "What a closure captures"), and generic code, checked once, may store, clone or return what it is given at a type
+  parameter, so a function value that holds a borrow passed where a type parameter stands is `E3925`, with the fix of
+  capturing an owned clone. Passing it to a parameter of a function type (`map`, `filter`, `sortBy`) is fine.
 - **A `mutates` parameter may be replaced, whatever its type.** `r = other` on a `mutates r Record`, and on a `mutates
   slot T` of a generic body, writes the caller's place, as an assignment through any `mutates` parameter does, where maxon
   refuses a record parameter (and so a type parameter, which may be a record) as never replaced through a parameter

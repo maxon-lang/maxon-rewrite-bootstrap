@@ -96,6 +96,15 @@ function growTwice(mutates x T) uses T where T implements Growable
 	x.grow(2)
 end 'growTwice'
 
+// Thunk is the function type of the closures that actFunctionValue passes.
+typealias Thunk = function() returns Count
+
+// runLent calls a function value it is lent, beside a value at a type parameter.
+function runLent(x T, f Thunk) uses T returns Count where T implements Copyable
+	let again = x.clone()
+	return f()
+end 'runLent'
+
 function keep(consumes x T) uses T returns T
 	return x
 end 'keep'
