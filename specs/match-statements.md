@@ -700,6 +700,7 @@ error E2001: specs/match-statements/error.match-expression-fallthrough.maxon:5:1
 ```
 
 <!-- test: error.match-fallthrough-with-return -->
+<!-- skip: language difference: E2025 is reported at the arm's statement and not at the `and` that follows it, where maxon reports it at the `and` (README, Default parameter values, static fields, default throws and fallthrough) -->
 ```maxon
 function main() returns ExitCode
 	let x = 1

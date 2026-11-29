@@ -1446,9 +1446,11 @@ closure-param-type-inference.md: a-comparator-whose-element-is-a-generic-alias-t
 closure-param-type-inference.md: a-conformers-own-map-types-its-closure-from-its-own-parameter
 closure-param-type-inference.md: a-generic-alias-fixes-the-type-parameter-a-static-call-offers
 closure-param-type-inference.md: a-user-functions-function-typed-parameter-types-its-closure
+closure-param-type-inference.md: error-a-fully-typed-transform-of-the-wrong-arity-is-still-refused @x64-windows,x64-linux
 closure-param-type-inference.md: error-a-named-function-of-the-wrong-arity-is-refused-at-the-argument
 closure-param-type-inference.md: error-a-position-that-offers-nothing-still-names-the-one-that-does
 closure-param-type-inference.md: error-a-second-untyped-closure-parameter-is-uninferrable
+closure-param-type-inference.md: error-a-transform-that-declares-no-parameter-is-refused-too @x64-windows,x64-linux
 closure-param-type-inference.md: error-the-offer-is-spent-even-when-the-first-parameter-declined-it
 closure-param-type-inference.md: the-comparator-parameters-take-a-generic-alias-element
 closure-param-type-inference.md: the-comparator-parameters-take-the-container-element
@@ -1997,6 +1999,7 @@ diagnostic-type-names.md: error.a-function-value-into-a-ranged-alias-variable-na
 diagnostic-type-names.md: error.a-generic-instance-operand-of-an-operator-names-its-alias
 diagnostic-type-names.md: error.a-generic-method-with-a-ranged-parameter
 diagnostic-type-names.md: error.a-generic-type-parameter-instantiated-with-an-alias
+diagnostic-type-names.md: error.a-named-function-value-called-indirectly @x64-windows,x64-linux
 diagnostic-type-names.md: error.a-payload-free-union-case-added-to-an-int-names-the-union
 diagnostic-type-names.md: error.a-ranged-alias-and-a-bool-on-an-operator-names-the-alias
 diagnostic-type-names.md: error.a-ranged-alias-as-a-condition-names-the-alias
@@ -2524,6 +2527,7 @@ error-handling.md: error.default-throws-arm-with-no-enclosing-throws
 error-handling.md: error.discard-managed-result
 error-handling.md: error.enum-int-backed-error
 error-handling.md: error.enum-simple-error
+error-handling.md: error.main-cannot-throw @x64-windows,x64-linux
 error-handling.md: error.mismatched-otherwise-end-label
 error-handling.md: error.otherwise-block
 error-handling.md: error.otherwise-block-fallthrough-in-assignment
@@ -2721,6 +2725,7 @@ field-defaults.md: field-defaults.cast-literal-default
 field-defaults.md: field-defaults.descriptor-forwards-from-a-self-literal-local
 field-defaults.md: field-defaults.error.annotation-with-default
 field-defaults.md: field-defaults.error.bare-global-default
+field-defaults.md: field-defaults.error.cast-not-outermost @x64-windows,x64-linux
 field-defaults.md: field-defaults.error.inferred-head-mismatch
 field-defaults.md: field-defaults.error.trailing-tokens
 field-defaults.md: field-defaults.error.uncast-float-default
@@ -2980,6 +2985,7 @@ first-class-functions.md: first-class-function.closure-into-alias-typed-param-ac
 first-class-functions.md: first-class-function.error.cast-param-type-mismatch
 first-class-functions.md: first-class-function.error.cast-return-type-mismatch
 first-class-functions.md: first-class-function.error.different-enum-param-into-function-param
+first-class-functions.md: first-class-function.error.different-enum-param-into-union-payload @x64-windows,x64-linux
 first-class-functions.md: first-class-function.error.different-enum-return-into-function-param
 first-class-functions.md: first-class-function.error.generic-instance-returned-through-alias-refuses-a-different-instance
 first-class-functions.md: first-class-function.error.generic-instance-returned-through-alias-refuses-a-different-instance-either-order
@@ -3649,6 +3655,7 @@ generic-opaque-value-store.md: an-unqualified-sibling-static-fed-a-borrowed-para
 generic-opaque-value-store.md: an-unqualified-sibling-static-fed-a-borrowed-record-stores-it-through-the-call-sites-descriptor
 generic-opaque-value-store.md: error.a-bare-generic-static-whose-arguments-fix-no-type-parameter-of-its-result-is-refused
 generic-opaque-value-store.md: error.a-bare-generic-static-whose-arguments-fix-no-type-parameter-of-its-result-is-refused-without-an-otherwise
+generic-opaque-value-store.md: error.a-generic-alias-over-itself-is-reported-as-a-cycle-and-its-parameter-defers-nothing @x64-windows,x64-linux
 generic-opaque-value-store.md: error.a-private-concrete-function-and-the-next-files-private-generic-one-of-one-name-collide
 generic-opaque-value-store.md: error.a-private-generic-function-and-a-later-files-private-concrete-one-of-one-directory-and-name-collide
 generic-opaque-value-store.md: error.a-private-generic-function-and-the-next-files-private-concrete-one-of-one-name-collide
@@ -4322,6 +4329,7 @@ interface-dispatch.md: error.a-witness-argument-of-another-instance-is-refused
 interface-dispatch.md: error.a-witness-argument-to-a-character-formal-is-refused
 interface-dispatch.md: error.interface-return-of-a-nonconformer
 interface-dispatch.md: error.interface-return-of-a-nonconformer-at-two-returns-beside-an-owned-local
+interface-dispatch.md: error.non-conformer-stored-directly-in-an-interface-field @x64-windows,x64-linux
 interface-dispatch.md: interface-dispatch.function-values-over-concrete-types-still-compile
 interface-dispatch.md: interface-dispatch.interface-parameter-on-a-plain-function-still-compiles
 interface-dispatch.md: interface-dispatch.narrow-formal-through-existential
@@ -4432,6 +4440,7 @@ keyword-parameter-names.md: enum-as-parameter-name-crossfile
 keyword-parameter-names.md: interface-as-parameter-name-crossfile
 keyword-parameter-names.md: type-as-parameter-name-crossfile
 keyword-parameter-names.md: union-as-parameter-name-crossfile
+lazy-static-observable.md: a-cycle-between-static-initializers-is-refused @x64-windows,x64-linux
 lazy-static-observable.md: a-global-built-through-a-constraint-reads-a-global-declared-later
 lazy-static-observable.md: a-library-static-the-program-reads-is-built-before-main
 lazy-static-observable.md: a-managed-static-is-released-after-main
@@ -4767,6 +4776,7 @@ literals.md: error.u64-max-into-a-signed-alias-at-top-level
 literals.md: error.unsigned-binary-literal-with-no-alias
 literals.md: error.unsigned-hex-literal-into-a-signed-alias
 literals.md: error.unsigned-hex-literal-with-no-alias
+literals.md: error.unsigned-literal-in-arithmetic-with-no-alias @x64-windows,x64-linux
 literals.md: error.unsigned-literal-interpolated-with-no-alias
 literals.md: error.unsigned-literal-into-a-signed-alias
 literals.md: error.unsigned-literal-into-a-signed-field-of-a-local
@@ -4964,6 +4974,7 @@ map.md: error.a-map-literal-mixing-a-negative-and-a-value-above-i64-max-in-its-k
 map.md: error.a-map-literal-mixing-a-negative-and-a-value-above-i64-max-in-its-values-is-refused
 map.md: error.a-top-level-let-map-read-outside-a-narrower-alias
 map.md: error.body-literal-mixed-value-column
+map.md: error.literal-key-conforming-to-neither @x64-windows,x64-linux
 map.md: error.top-level-literal-mixed-value-column
 map.md: for-in.nested
 map.md: function-valued.dispatch
@@ -5122,6 +5133,7 @@ match-simple.md: match-statements.or-patterns-second
 match-simple.md: match-statements.simple
 match-statements.md: error.match-block-statement
 match-statements.md: error.match-block-statement-abandons-only-its-own-function
+match-statements.md: error.match-character-pattern-on-int-scrutinee @x64-windows,x64-linux
 match-statements.md: error.match-default-not-last
 match-statements.md: error.match-enum-default
 match-statements.md: error.match-enum-not-exhaustive
@@ -6022,6 +6034,7 @@ namespace-qualified-resolution.md: error.a-typealias-over-a-hidden-generic-type-
 namespace-qualified-resolution.md: error.a-written-hidden-typealias-explains-the-member-reads-of-the-type-it-denotes
 namespace-qualified-resolution.md: error.an-undeclared-let-initializer-call-is-refused-as-a-body-call-is
 namespace-qualified-resolution.md: error.an-unmarked-alias-is-not-nameable-outside-its-subtree
+namespace-qualified-resolution.md: error.contested-free-function-default-is-not-inherited @x64-windows,x64-linux
 namespace-qualified-resolution.md: error.flat-root-level-free-function-pair-still-collides
 namespace-qualified-resolution.md: error.free-function-pair-in-one-directory-beside-another-directorys-declaration-still-collides
 namespace-qualified-resolution.md: error.free-function-pair-in-one-directory-still-collides
@@ -6431,6 +6444,7 @@ param-default-list-walks.md: error.a-destructured-discard-names-nothing-to-read
 param-default-list-walks.md: generic-feed-without-default-control
 param-default-refusals.md: error-default-on-a-duplicate-in-a-directory-a-second-directory-contests
 param-default-refusals.md: error-default-on-a-name-declared-twice
+param-default-refusals.md: error-default-on-interface-requirement @x64-windows,x64-linux
 param-default-refusals.md: error-param-default-exponent-without-point
 param-default-refusals.md: error-param-default-trailing-tokens
 param-default-refusals.md: two-files-agreeing-on-their-defaults-report-ONE-duplicate
@@ -6809,6 +6823,7 @@ process-namespace.md: process-namespace.arity-checked
 process-namespace.md: process-namespace.is-named
 process-namespace.md: process-namespace.is-stable-across-calls
 process-namespace.md: process-namespace.names-the-host-specific-identity
+promise-must-use.md: a-discarded-promise-is-refused @x64-windows,x64-linux
 promise-must-use.md: a-promise-awaited-on-every-path-is-accepted
 promise-must-use.md: a-promise-awaited-on-one-path-only-is-refused
 promise-must-use.md: a-promise-cancelled-is-accepted
@@ -8385,6 +8400,7 @@ static-variables.md: error.a-top-level-string-literal-init-still-needs-the-confo
 static-variables.md: error.an-array-literal-may-not-mix-two-enums
 static-variables.md: error.an-unmarked-static-read-from-another-directory
 static-variables.md: error.map-into-array-field-in-a-function-body
+static-variables.md: error.static-binding-in-an-extension @x64-windows,x64-linux
 static-variables.md: error.static-bound-name-on-a-struct-base
 static-variables.md: error.static-let-reassign
 static-variables.md: error.static-member-undeclared
@@ -9078,6 +9094,7 @@ test-declaration.md: namespace-qualified-name
 test-declaration.md: test-stays-an-ordinary-identifier
 test-uncaught-throw.md: bare-try-on-a-boxed-foreign-error-compiles
 test-uncaught-throw.md: bare-try-on-a-foreign-error-compiles
+test-uncaught-throw.md: error.function-does-not-relax @x64-windows,x64-linux
 test-uncaught-throw.md: error.implied-try-closure-still-needs-try
 test-uncaught-throw.md: implied-try-await
 test-uncaught-throw.md: implied-try-boxed-foreign-error
@@ -9206,6 +9223,7 @@ top-level-let.md: error.an-undeclared-base-inside-a-top-level-array-is-an-undefi
 top-level-let.md: error.an-undefined-call-as-the-result-of-a-function-stored-into-a-frozen-array-reports-only-the-undefined-call
 top-level-let.md: error.an-unknown-type-name-no-declaration-reported-stays-reported-beside-one-that-was
 top-level-let.md: error.an-unneeded-cast-beside-an-independent-error-in-another-function-reports-only-the-error
+top-level-let.md: error.circular-dependency-cross-file @x64-windows,x64-linux
 top-level-let.md: error.file-private-constant-cross-file
 top-level-let.md: error.file-private-constant-read-in-a-body-cross-file
 top-level-let.md: error.the-uses-of-a-refused-local-binding-report-only-the-refusal
@@ -9490,6 +9508,7 @@ type-casting.md: widening-byte-to-integer-is-a-real-cast
 type-casting.md: widening-int-to-float-is-a-real-cast
 type-checking.md: array-of-different-element-types
 type-checking.md: error.circular-typealias-mutual
+type-checking.md: error.circular-typealias-self-reference @x64-windows,x64-linux
 type-checking.md: function-call-primitive-where-struct-expected
 type-checking.md: function-call-string-where-int-expected
 type-checking.md: function-call-wrong-struct-type
@@ -9691,6 +9710,7 @@ unicode-escape.md: unicode-escape.invalid-too-few-digits
 unicode-escape.md: unicode-escape.string-basic
 unicode-escape.md: unicode-escape.string-interp
 unicode-escape.md: unicode-escape.whitespace-chars
+unicode-scalar-values.md: error.surrogate-escape-in-a-character-literal @x64-windows,x64-linux
 unicode-scalar-values.md: error.surrogate-escape-in-a-string-literal
 unicode-scalar-values.md: error.surrogate-escape-in-an-interpolated-string
 union-cases.md: error.mismatched-union-end-label
@@ -10018,6 +10038,7 @@ void-call-result.md: error.user-method-void-try-in-value-position
 void-call-result.md: error.user-void-try-in-value-position
 void-call-result.md: value-call-result-may-still-be-discarded
 void-call-result.md: void-call-statement-is-legal
+void-call-result.md: void-result-in-arithmetic @x64-windows,x64-linux
 where-clause-associated-binding.md: associated-binding.a-conformance-reading-its-layout-through-a-blind-edge-is-served-per-instance
 where-clause-associated-binding.md: associated-binding.a-constraint-argument-written-as-a-typealias-gets-its-own-table
 where-clause-associated-binding.md: associated-binding.a-generic-conformer-reaches-its-own-witness
