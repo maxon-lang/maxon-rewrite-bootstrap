@@ -4008,6 +4008,12 @@ grapheme-clusters.md: grapheme-boundary-odd-ri
 grapheme-clusters.md: grapheme-boundary-skin-tone
 grapheme-clusters.md: grapheme-boundary-zwj-family
 grapheme-clusters.md: grapheme-boundary-zwj-profession
+grapheme-clusters.md: grapheme-break-property-ascii @arm64-macos
+grapheme-clusters.md: grapheme-break-property-cr @arm64-macos
+grapheme-clusters.md: grapheme-break-property-lf @arm64-macos
+grapheme-clusters.md: grapheme-break-property-regional @arm64-macos
+grapheme-clusters.md: grapheme-break-property-zwj @arm64-macos
+grapheme-clusters.md: is-extended-pictographic @arm64-macos
 grapheme-clusters.md: single-byte-grapheme-flag-declines-a-cr
 grapheme-clusters.md: single-byte-grapheme-flag-still-shortcuts-plain-ascii
 grapheme-clusters.md: single-byte-grapheme-flag-survives-concatenation
@@ -4118,9 +4124,9 @@ if-try.md: if-try-binding-with-else-success
 if-try.md: if-try-boolean-failure
 if-try.md: if-try-boolean-success
 if-try.md: if-try-else-block
-if-try.md: if-try-else-if-let @x64-windows,x64-linux
-if-try.md: if-try-else-if-let-three-way @x64-windows,x64-linux
-if-try.md: if-try-else-if-plain-after-binding @x64-windows,x64-linux
+if-try.md: if-try-else-if-let
+if-try.md: if-try-else-if-let-three-way
+if-try.md: if-try-else-if-plain-after-binding
 if-try.md: if-try-else-success
 if-try.md: if-try-else-with-error-binding
 if-try.md: if-try-elseif-scope-cleanup
@@ -4811,7 +4817,7 @@ list.md: remove-first
 list.md: remove-last
 list.md: remove.at-index
 list.md: strings
-literals.md: a-negative-value-through-a-function-value-is-refused-at-the-call @x64-windows,x64-linux
+literals.md: a-negative-value-through-a-function-value-is-refused-at-the-call
 literals.md: an-unsigned-literal-as-an-otherwise-fallback
 literals.md: an-unsigned-literal-in-a-ternary-arm-beside-an-unsigned-value
 literals.md: an-unsigned-literal-reassigned-to-an-unsigned-local
@@ -6053,6 +6059,7 @@ namespace-qualified-resolution.md: a-void-static-of-a-directory-type-is-called-a
 namespace-qualified-resolution.md: an-argument-label-named-like-a-directory-does-not-shadow-it
 namespace-qualified-resolution.md: an-authors-alias-reached-bare-and-qualified-beside-another-directorys-is-one-type
 namespace-qualified-resolution.md: an-authors-enum-beside-the-librarys-element-index-leaves-the-alias-one-type
+namespace-qualified-resolution.md: an-authors-type-beside-the-librarys-byte-pos-leaves-the-alias-one-type @arm64-macos
 namespace-qualified-resolution.md: an-enum-returned-into-a-file-whose-own-alias-takes-its-name-stays-the-enum
 namespace-qualified-resolution.md: contested-bare-call-inside-a-borrow-parses-on-a-worker
 namespace-qualified-resolution.md: contested-bare-call-resolves-past-a-file-private-competitor-declared-first
@@ -7254,8 +7261,8 @@ regions-byref-order.md: cure-rewrite-of-a-receiver-compiles
 regions-byref-order.md: cure-rewrite-of-a-sibling-field-compiles
 regions-byref-order.md: cure-rewrite-of-two-cells-of-one-root-compiles
 regions-byref-order.md: cure-rewrite-of-two-cells-of-one-string-compiles
-regions-byref-order.md: else-if-try-after-a-plain-condition @x64-windows,x64-linux
-regions-byref-order.md: else-if-try-after-the-first-condition @x64-windows,x64-linux
+regions-byref-order.md: else-if-try-after-a-plain-condition
+regions-byref-order.md: else-if-try-after-the-first-condition
 regions-byref-order.md: error.let-alias-of-a-var-rebound-on-one-path-is-moved-after-the-branch
 regions-byref-order.md: field-cell-after
 regions-byref-order.md: field-cell-before
@@ -8560,6 +8567,7 @@ stdlib-loading.md: stdlib-loading.a-value-returning-user-free-function-outranks-
 stdlib-loading.md: stdlib-loading.ascii-classifiers-from-stdlib
 stdlib-loading.md: stdlib-loading.both-print-modules-from-stdlib
 stdlib-loading.md: stdlib-loading.clock-from-stdlib
+stdlib-loading.md: stdlib-loading.declining-the-single-byte-shortcut-agrees-with-taking-it @arm64-macos
 stdlib-loading.md: stdlib-loading.elapsed-through-a-sibling
 stdlib-loading.md: stdlib-loading.error.print-arity-comes-from-the-stdlib-declaration
 stdlib-loading.md: stdlib-loading.json-has-child-answers-for-an-object-member-only
@@ -8578,6 +8586,7 @@ stdlib-user-shadows.md: stdlib-user-shadows.a-field-of-a-value-of-the-moved-decl
 stdlib-user-shadows.md: stdlib-user-shadows.a-generic-function-binds-the-librarys-byte-in-a-file-declaring-its-own
 stdlib-user-shadows.md: stdlib-user-shadows.a-library-file-is-unaffected-by-an-authors-same-named-export
 stdlib-user-shadows.md: stdlib-user-shadows.a-library-file-is-unaffected-by-an-authors-same-named-type
+stdlib-user-shadows.md: stdlib-user-shadows.a-library-method-calls-the-librarys-function-past-an-authors-extension-method-of-that-name @arm64-macos
 stdlib-user-shadows.md: stdlib-user-shadows.a-library-method-keeps-the-librarys-answer-past-an-authors-extension-method-of-the-same-signature
 stdlib-user-shadows.md: stdlib-user-shadows.a-library-method-keeps-the-librarys-answer-past-an-authors-static-extension-method-of-the-same-signature
 stdlib-user-shadows.md: stdlib-user-shadows.a-librarys-count-and-the-programs-own-count-do-not-mix
@@ -9168,8 +9177,8 @@ test-declaration.md: error.duplicate-sanitized-name
 test-declaration.md: error.empty-name
 test-declaration.md: error.mismatched-end-label
 test-declaration.md: error.outside-test-file
-test-declaration.md: implied-throws-accepts-bare-try @x64-windows,x64-linux
-test-declaration.md: implied-try-bare-assertion-compiles @x64-windows,x64-linux
+test-declaration.md: implied-throws-accepts-bare-try
+test-declaration.md: implied-try-bare-assertion-compiles
 test-declaration.md: multi-word-name-round-trip
 test-declaration.md: namespace-qualified-name
 test-declaration.md: test-stays-an-ordinary-identifier
@@ -9178,9 +9187,9 @@ test-uncaught-throw.md: bare-try-on-a-foreign-error-compiles
 test-uncaught-throw.md: error.function-does-not-relax
 test-uncaught-throw.md: error.implied-try-closure-still-needs-try
 test-uncaught-throw.md: implied-try-await
-test-uncaught-throw.md: implied-try-await-receiver-of-an-explicit-try @x64-windows,x64-linux
+test-uncaught-throw.md: implied-try-await-receiver-of-an-explicit-try
 test-uncaught-throw.md: implied-try-boxed-foreign-error
-test-uncaught-throw.md: implied-try-chain-receiver @x64-windows,x64-linux
+test-uncaught-throw.md: implied-try-chain-receiver
 test-uncaught-throw.md: implied-try-foreign-error
 test-uncaught-throw.md: implied-try-managed-temporary
 test-uncaught-throw.md: implied-try-runtime-callee

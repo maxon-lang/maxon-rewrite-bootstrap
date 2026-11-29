@@ -3437,7 +3437,7 @@ function main() returns ExitCode
 	let start = origin()
 	let stop = findGraphemeEnd(s, startPos: start)
 	let back = findGraphemeStart(s, beforePos: stop)
-	return (stop + back) as ExitCode + BytePos.make(4).v
+	return try (stop + back) as ExitCode + BytePos.make(4).v otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
