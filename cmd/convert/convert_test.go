@@ -665,8 +665,7 @@ func TestConvertHelperPublicIsExport(t *testing.T) {
 }
 
 // TestConvertLibraryRules covers what a file of the library becomes by what the rest of the library declares: a member
-// whose parameters or typealias target name a helper's type is export, a type minimaxon builds in keeps its conformances
-// alone, and a literal marker leaves the implements clause.
+// whose parameters or typealias target name a helper's type is export, and a literal marker leaves the implements clause.
 func TestConvertLibraryRules(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "stdlib")
 	write := func(rel, text string) {
@@ -678,20 +677,13 @@ func TestConvertLibraryRules(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	write("helpers/table/slots.maxon", "public enum Slot\n\tempty\nend 'Slot'\n")
-	write("Interfaces.maxon", "public interface Hashable\n\tfunction hash() returns HashValue\nend 'Hashable'\n\npublic interface Cloneable\n\tfunction clone() returns Self\nend 'Cloneable'\n\npublic interface BuiltinStringLiteral\n\tstatic function init(value Count) returns Self\nend 'BuiltinStringLiteral'\n\npublic interface Iterable uses Element, Iter\n\tfunction createIterator() returns Iter throws IterationError\nend 'Iterable'\n")
+	write("helpers/table/slots.maxon", "public enum Bay\n\tempty\nend 'Bay'\n")
 	cases := []struct{ name, file, in, want string }{
 		{
 			name: "a member naming a helper's type is export, and so is one naming that member",
 			file: "Table.maxon",
-			in:   "public type Table implements BuiltinDictionaryLiteral, Hashable\n\tpublic typealias Slots = Array with Slot\n\n\tpublic static function make(slots Slots) returns Count\n\t\treturn 0\n\tend 'make'\n\n\tpublic function slot() returns Slot\n\t\treturn Slot.empty\n\tend 'slot'\nend 'Table'\n",
-			want: "public type Table implements Hashable\n\texport typealias Slots = Array with Slot\n\n\texport static function make(slots Slots) returns Count\n\t\treturn 0\n\tend 'make'\n\n\tpublic function slot() returns Slot\n\t\treturn Slot.empty\n\tend 'slot'\nend 'Table'\n",
-		},
-		{
-			name: "an extension of a built-in generic type keeps its parameter, keeps its conditional conformance and asks for the storage hash as minimaxon does",
-			file: "Array.maxon",
-			in:   "public type Array uses Element implements Iterable with (Element, ArrayIter)\n\tpublic typealias ArrayIter = ArrayIterator with Element\n\tpublic typealias ElementMemory = __ManagedMemory with Element\n\n\tpublic function count() returns Count\n\t\treturn 0\n\tend 'count'\n\n\tpublic function appendMemory(source ElementMemory)\n\t\tmanaged.append(source)\n\tend 'appendMemory'\n\n\tpublic function createIterator() returns ArrayIter throws IterationError\n\t\treturn try ArrayIter.create(managed)\n\tend 'createIterator'\n\n\tpublic function cursor() returns ArrayIter throws IterationError\n\t\treturn try ArrayIter.create(managed)\n\tend 'cursor'\nend 'Array'\n\npublic extension Array implements Hashable where Element implements Hashable\n\tpublic function hash() returns HashValue\n\t\tif __Builtins.elementsHashAsStorage() 'storage'\n\t\t\treturn __Builtins.hashArrayStorage(self)\n\t\tend 'storage'\n\t\treturn managed.length() as HashValue\n\tend 'hash'\n\n\tpublic function count() returns Count\n\t\treturn 0\n\tend 'count'\nend 'Array'\n",
-			want: "extension Array implements Iterable with (Element, ArrayIter)\n\tpublic typealias ArrayIter = ArrayIterator with Element\n\tpublic typealias ElementMemory = __ManagedMemory with Element\n\n\tpublic function appendMemory(source ElementMemory)\n\t\tself.managed.append(source)\n\tend 'appendMemory'\n\n\tpublic function createIterator() returns ArrayIter throws IterationError\n\t\treturn try ArrayIter.create(self.managed)\n\tend 'createIterator'\n\n\tpublic function cursor() returns ArrayIter throws IterationError\n\t\treturn try ArrayIter.create(self.managed)\n\tend 'cursor'\nend 'Array'\n\npublic extension Array implements Hashable where Element implements Hashable\n\tpublic function hash() returns HashValue\n\t\tif self.hashesAsStorage() 'storage'\n\t\t\treturn hashValueOfDigest(self.storageHash(processFoldStart()))\n\t\tend 'storage'\n\t\treturn self.managed.length() as HashValue\n\tend 'hash'\nend 'Array'\n",
+			in:   "public type Table implements BuiltinDictionaryLiteral, Hashable\n\tpublic typealias Slots = Array with Bay\n\n\tpublic static function make(slots Slots) returns Count\n\t\treturn 0\n\tend 'make'\n\n\tpublic function slot() returns Bay\n\t\treturn Bay.empty\n\tend 'slot'\nend 'Table'\n",
+			want: "public type Table implements Hashable\n\texport typealias Slots = Array with Bay\n\n\texport static function make(slots Slots) returns Count\n\t\treturn 0\n\tend 'make'\n\n\tpublic function slot() returns Bay\n\t\treturn Bay.empty\n\tend 'slot'\nend 'Table'\n",
 		},
 		{
 			name: "a region that declares a built-in name for each system goes with it",
@@ -914,14 +906,10 @@ func TestCLIModes(t *testing.T) {
 	}
 }
 
-// TestConvertRenamesMaxonsSlotAsCell: maxon's library type Slot is Cell here, in its own file (with its comments and
-// messages), in the library and in a program that names it, while a program's own Slot, in any of its files, is kept.
+// TestConvertRenamesMaxonsSlotAsCell: maxon's library type Slot is Cell here, in a file and in a program that names it,
+// while a program's own Slot, in any of its files, is kept.
 func TestConvertRenamesMaxonsSlotAsCell(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "stdlib")
-	own := Convert(filepath.Join(root, "Slot.maxon"), "/// An empty slot.\npublic type Slot uses T\n\tlet name as String\n\n\tpublic function fail()\n\t\tpanic(\"Slot '{self.name}' is full\")\n\tend 'fail'\nend 'Slot'\n", sourceFile)
-	if want := "/// An empty cell.\npublic type Cell uses T\n\tlet name as String\n\n\tpublic function fail()\n\t\tpanic(\"Cell '{self.name}' is full\")\n\tend 'fail'\nend 'Cell'\n"; own.Text != want {
-		t.Errorf("the type's own file:\ngot:\n%q\nwant:\n%q", own.Text, want)
-	}
 	user := Convert(filepath.Join(root, "Server.maxon"), "typealias Pending = Slot with int\n", sourceFile)
 	if want := "typealias Pending = Cell with int\n"; user.Text != want {
 		t.Errorf("a library file that names it:\ngot %q\nwant %q", user.Text, want)
@@ -937,16 +925,6 @@ func TestConvertRenamesMaxonsSlotAsCell(t *testing.T) {
 		"<!-- test: own-parameter -->\n```maxon\ntype Box uses Slot\n\tlet item as Slot\nend 'Box'\n```\n"
 	if got := ConvertSpec("demo.md", spec).Text; got != want {
 		t.Errorf("spec tests:\ngot:\n%q\nwant:\n%q", got, want)
-	}
-}
-
-// TestConvertMergeScratchGrowsByPush covers driftsort's merge scratch: its resize becomes a reserve, and a function that
-// stores to a scratch it is given by index from 0 empties it first and pushes each element instead.
-func TestConvertMergeScratchGrowsByPush(t *testing.T) {
-	in := "function sort(n Count)\n\tlet scratch = MergeScratchArray.create(0)\n\tlet other = Words.create(0)\n\tscratch.resize(n)\n\tother.resize(n)\nend 'sort'\n\nfunction fill(n Count, scratch MergeScratchArray, pivotHold MergeScratchArray)\n\t// copy\n\tvar i = 0\n\twhile i < n 'copy'\n\t\ttry scratch.set(i, value: try managed.get(i) otherwise panic(\"get\")) otherwise panic(\"set\")\n\t\ti = i + 1\n\tend 'copy'\n\tpivotHold.clear()\nend 'fill'\n"
-	want := "function sort(n Count)\n\tlet scratch = MergeScratchArray.create(0)\n\tlet other = Words.create(0)\n\tscratch.reserve(n)\n\tother.resize(n)\nend 'sort'\n\nfunction fill(n Count, scratch MergeScratchArray, pivotHold MergeScratchArray)\n\tscratch.truncate(0)\n\t// copy\n\tvar i = 0\n\twhile i < n 'copy'\n\t\tscratch.push(try managed.get(i) otherwise panic(\"get\"))\n\t\ti = i + 1\n\tend 'copy'\n\tpivotHold.clear()\nend 'fill'\n"
-	if got := Convert("maxon/stdlib/helpers/sort/mergeSort.maxon", in, sourceFile).Text; got != want {
-		t.Fatalf("got:\n%q\nwant:\n%q", got, want)
 	}
 }
 

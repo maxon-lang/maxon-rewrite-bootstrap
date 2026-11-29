@@ -6,68 +6,6 @@ import (
 	"strings"
 )
 
-// builtinGenericTargets are the generic types minimaxon builds in whose library declaration maxon writes as a type of its own.
-var builtinGenericTargets = []string{"Array"}
-
-// storageHashCalls are the calls of maxon's library that ask the compiler about an array's native storage hashing, and what
-// minimaxon writes for each: the library's own members of the built-in Array that answer them (internal/builtingen),
-// whether the array hashes as the bytes of its storage, and their fold under the process's seed.
-var storageHashCalls = []struct{ maxon, here []token }{
-	{
-		maxon: []token{{kind: tokIdent, text: "__Builtins"}, {kind: tokPunct, text: "."}, {kind: tokIdent, text: "elementsHashAsStorage"}, {kind: tokPunct, text: "("}, {kind: tokPunct, text: ")"}},
-		here:  []token{{kind: tokIdent, text: "self"}, {kind: tokPunct, text: "."}, {kind: tokIdent, text: "hashesAsStorage"}, {kind: tokPunct, text: "("}, {kind: tokPunct, text: ")"}},
-	},
-	{
-		maxon: []token{{kind: tokIdent, text: "__Builtins"}, {kind: tokPunct, text: "."}, {kind: tokIdent, text: "hashArrayStorage"}, {kind: tokPunct, text: "("}, {kind: tokIdent, text: "self"}, {kind: tokPunct, text: ")"}},
-		here: []token{
-			{kind: tokIdent, text: "hashValueOfDigest"}, {kind: tokPunct, text: "("}, {kind: tokIdent, text: "self"}, {kind: tokPunct, text: "."}, {kind: tokIdent, text: "storageHash"}, {kind: tokPunct, text: "("},
-			{kind: tokIdent, text: "processFoldStart"}, {kind: tokPunct, text: "("}, {kind: tokPunct, text: ")"}, {kind: tokPunct, text: ")"}, {kind: tokPunct, text: ")"},
-		},
-	},
-}
-
-// rewriteBuiltinExtensions writes each extension of a type that minimaxon builds in (Array) as minimaxon has it:
-// the receiver's own storage as `self.managed`, the members the
-// built-in declares left out (the table has them natively), and the calls that ask for the native storage hash as the
-// members that answer them here.
-func rewriteBuiltinExtensions(lines []sourceLine) {
-	for i := 0; i < len(lines); i++ {
-		l := &lines[i]
-		if l.removed || len(l.code) == 0 || l.indent != "" {
-			continue
-		}
-		declIdx := skipModifiers(l.code)
-		if declIdx+1 >= len(l.code) || l.code[declIdx].text != "extension" {
-			continue
-		}
-		target := l.code[declIdx+1].text
-		if !slices.Contains(builtinGenericTargets, target) {
-			continue
-		}
-		last := topLevelEnd(lines, i)
-		for k := i; k <= last; k++ {
-			qualifyManaged(&lines[k])
-		}
-		dropNativeMembers(lines, i, last, target)
-		for k := i; k <= last; k++ {
-			rewriteStorageHashCalls(&lines[k])
-		}
-		i = last
-	}
-}
-
-// qualifyManaged writes the field `managed` of maxon's library array as `self.managed`.
-func qualifyManaged(l *sourceLine) {
-	var out []token
-	for k, t := range l.code {
-		if t.kind == tokIdent && t.text == "managed" && (k == 0 || l.code[k-1].text != ".") {
-			out = append(out, token{kind: tokIdent, text: "self"}, token{kind: tokPunct, text: "."})
-		}
-		out = append(out, t)
-	}
-	l.code = out
-}
-
 // extendedBuiltinRecords are the record types minimaxon builds in whose library declaration has members that the built-in
 // lacks (Clock's `nowMs`, Directory's `removeTree`, Process's `currentEnvironmentEntries`): the declaration is kept as an
 // extension of the built-in, which a program reaches as it reaches the type.
@@ -230,19 +168,6 @@ func dropNativeMembers(lines []sourceLine, header, last int, target string) {
 	}
 }
 
-// rewriteStorageHashCalls writes each of storageHashCalls in the line as minimaxon has it.
-func rewriteStorageHashCalls(l *sourceLine) {
-	for _, call := range storageHashCalls {
-		for k := 0; k+len(call.maxon) <= len(l.code); k++ {
-			if !slices.EqualFunc(l.code[k:k+len(call.maxon)], call.maxon, func(a, b token) bool { return a.kind == b.kind && a.text == b.text }) {
-				continue
-			}
-			l.code = slices.Concat(l.code[:k], call.here, l.code[k+len(call.maxon):])
-			k += len(call.here) - 1
-		}
-	}
-}
-
 // typeNamesHere are the types of maxon's that minimaxon types as another: the payload of WaitDeadline.within is a Count here,
 // where maxon's is its own alias of that range.
 var typeNamesHere = map[string]string{"WaitDeadlineMs": "Count"}
@@ -364,40 +289,26 @@ func renameProgramBesideBuiltins(lines []sourceLine, own []string) {
 }
 
 // libraryTypeNamesHere are the types of maxon's library that minimaxon names otherwise (README, "Where it differs from
-// Maxon"): maxon's Slot, one value or none, is Cell here. stdlib/files.txt names the module and file it goes to.
+// Maxon"): maxon's Slot, one value or none, is Cell here. stdlib/files.txt names the module and file it went to, which has
+// graduated since.
 var libraryTypeNamesHere = []struct{ maxon, here string }{{"Slot", "Cell"}}
 
-// renameLibraryTypes writes each type of libraryTypeNamesHere that the text names as minimaxon's. A program or a helper of
-// the library that declares a type of that name, or takes a type parameter of it, names its own and keeps it, as does a
-// file of a program whose other files declare it (ownTypes); a file of the library's root that declares it is the type's
-// own, whose comments and messages say its new name too.
-func renameLibraryTypes(file string, lines []sourceLine, kind inputKind, ownTypes []string) {
-	root := ""
-	if kind == sourceFile && !isLibraryHelper(file) {
-		root = libraryRoot(file)
-	}
+// renameLibraryTypes writes each type of libraryTypeNamesHere that the text names as minimaxon's, in a spec test's program
+// and in any file that names it: Cell is the library's own file now (stdlib/collections/cell/Cell.maxon, graduated), so no
+// file the conversion reads declares the type. A program that declares a type of that name, or takes a type parameter of
+// it, names its own and keeps it, as does a file of a program whose other files declare it (ownTypes).
+func renameLibraryTypes(lines []sourceLine, ownTypes []string) {
 	for _, name := range libraryTypeNamesHere {
 		old, here := name.maxon, name.here
-		own := declaresType(lines, old)
-		if (own || slices.Contains(ownTypes, old)) && root == "" || root != "" && helperTypes(root)[old] {
+		if declaresType(lines, old) || slices.Contains(ownTypes, old) {
 			continue
 		}
-		label := "'" + old + "'"
 		for i := range lines {
 			l := &lines[i]
 			for k, t := range l.code {
-				switch {
-				case t.kind == tokIdent && t.text == old && (k == 0 || l.code[k-1].text != "."):
+				if t.kind == tokIdent && t.text == old && (k == 0 || l.code[k-1].text != ".") {
 					l.code[k].text = here
-				case t.kind == tokLabel && t.text == label:
-					l.code[k].text = "'" + here + "'"
-				case own && t.kind == tokString:
-					l.code[k].text = renameWord(t.text, old, here)
 				}
-			}
-			if own {
-				l.comment = renameWord(l.comment, old, here)
-				l.trailing = renameWord(l.trailing, old, here)
 			}
 		}
 	}
@@ -494,12 +405,6 @@ func declaresType(lines []sourceLine, name string) bool {
 		}
 	}
 	return false
-}
-
-// renameWord writes each whole word old in text, and the word with its first letter lower case, as here likewise.
-func renameWord(text, old, here string) string {
-	lowerOld, lowerHere := strings.ToLower(old[:1])+old[1:], strings.ToLower(here[:1])+here[1:]
-	return replaceWords(text, [][2]string{{old, here}, {lowerOld, lowerHere}})
 }
 
 // replaceWholeWord writes each whole word old in text as here.

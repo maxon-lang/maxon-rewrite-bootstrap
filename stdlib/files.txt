@@ -1,21 +1,21 @@
 Unicode.maxon text/unicode graduated
 Interfaces.maxon core
 helpers/hash/Hash.maxon core
-helpers/hashtable/slotScan.maxon _helpers
+helpers/hashtable/slotScan.maxon _helpers graduated
 helpers/crypto/ByteOrder.maxon _helpers
 Hasher.maxon core
 PrimitiveExtensions.maxon core
 helpers/string/hash.maxon core StringHash.maxon
 String.maxon text/string graduated
-Array.maxon collections/array
+Array.maxon collections/array graduated
 Math.maxon math
-Range.maxon collections/range
-helpers/sort/insertionSort.maxon collections/array
-helpers/sort/smallSort.maxon collections/array
-helpers/sort/mergeSort.maxon collections/array
-helpers/sort/driftQuicksort.maxon collections/array
-helpers/sort/driftsort.maxon collections/array
-helpers/sort/pdqsort.maxon collections/array
+Range.maxon collections/range graduated
+helpers/sort/insertionSort.maxon collections/array graduated
+helpers/sort/smallSort.maxon collections/array graduated
+helpers/sort/mergeSort.maxon collections/array graduated
+helpers/sort/driftQuicksort.maxon collections/array graduated
+helpers/sort/driftsort.maxon collections/array graduated
+helpers/sort/pdqsort.maxon collections/array graduated
 Random.maxon crypto/random graduated
 Pem.maxon crypto/pem graduated
 Base64.maxon text/base64 graduated
@@ -39,7 +39,7 @@ helpers/crypto/CombCache.maxon crypto/curves graduated
 Curve25519.maxon crypto/curves graduated
 NistCurves.maxon crypto/curves graduated
 X509.maxon crypto/x509 graduated
-Slot.maxon collections/cell Cell.maxon
+Slot.maxon collections/cell Cell.maxon graduated
 Clock.maxon system/clock
 Sleep.maxon system/sleep
 Process.maxon system/process

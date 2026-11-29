@@ -23,13 +23,18 @@ deletes each conversion rule keyed to a type or function name whose last convert
 and the docs that describe it (README "The standard library", AGENTS.md); prove the library's IR is unchanged (`build
 <program> --emit-ir` before and after, on a program that reaches every module of the group) and that `gate specs` loses no
 test. A file that was split by `stdlib/split.txt` graduates with its other half (`String.maxon`: `text/string/String.maxon`
-and `core/String.maxon`; the route stays in the table as the record of the layout, and no run applies it any more), and a
-side file that only existed to survive the regeneration is folded into the file of the type it extends (`String`'s
-`Comparable` and iterator in `core/String.maxon`, `split` in `text/string/String.maxon`, `trim` by a `CharacterSet` in
-`text/characterset/CharacterSet.maxon`), with every declaration and comment. A generated file of a graduated group
-(`crypto/curves/CombTables.maxon`, `text/characterset/unicodeCategory_gen.maxon`) stays generated and compared. Never
-convert a graduated file again: to bring in what maxon changed, read maxon's file and edit the graduated one. The groups
-`crypto/` and `text/` have graduated.
+and `core/String.maxon`; `Array.maxon`: `collections/array/Array.maxon` and `core/Array.maxon`; the routes stay in the table
+as the record of the layout, and no run applies them any more), and a side file that only existed to survive the
+regeneration is folded into the file of the type it extends (`String`'s `Comparable` and iterator in `core/String.maxon`,
+`split` in `text/string/String.maxon`, `trim` by a `CharacterSet` in `text/characterset/CharacterSet.maxon`, `Array`'s
+`Cloneable` and element-wise `equals` in `core/Array.maxon`), with every declaration and comment. A helper file that only
+the graduated group's modules use graduates with it (`_helpers/slotScan.maxon`, used by `map` and `set`). A generated file
+of a graduated group (`crypto/curves/CombTables.maxon`, `text/characterset/unicodeCategory_gen.maxon`) stays generated and
+compared. Never convert a graduated file again: to bring in what maxon changed, read maxon's file and edit the graduated
+one. To find the rules that a graduation leaves without a user, build `cmd/convert` with `go build -cover`, run it with
+`GOCOVERDIR` over the files that stay converted and over the spec conversion, and again over the files that graduate: what
+only the second run covered is dead once they have graduated. The groups `crypto/`, `text/` and `collections/` have
+graduated.
 
 ## Running the tool
 
@@ -38,7 +43,7 @@ Go may not be on `PATH`; it is at `C:\Program Files\Go\bin`. The tool lays out w
 from `c:\Users\Eric\Dev\minimaxon`:
 
 ```powershell
-go run ./cmd/convert --out=C:\temp\conv C:\Users\Eric\Dev\maxon\stdlib\Array.maxon   # one file, to a scratch dir
+go run ./cmd/convert --out=C:\temp\conv C:\Users\Eric\Dev\maxon\stdlib\Math.maxon   # one file, to a scratch dir
 go run ./cmd/convert --check C:\Users\Eric\Dev\maxon\stdlib                          # each warning kind, its count and files
 ```
 

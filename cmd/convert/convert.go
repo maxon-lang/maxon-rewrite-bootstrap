@@ -84,18 +84,15 @@ func convertProgram(file, src string, kind inputKind, names programNames) Result
 
 	if kind == sourceFile {
 		renameBesideBuiltins(lines)
-		lines = hoistRangedTypealiases(lines)
 		if isLibraryHelper(file) {
 			exportPublicModifiers(lines)
 		} else if root := libraryRoot(file); root != "" {
 			exportMembersNamingHelpers(lines, helperTypes(root))
-			keepBuiltinConformances(lines, libraryInterfaces(root))
 			dropLiteralMarkers(lines)
 		}
 		rewriteBuiltinRecords(lines)
 		rewriteBuiltinParamTypes(lines)
 		dropBuiltinDeclarations(lines)
-		rewriteBuiltinExtensions(lines)
 		dropPrimitiveToStrings(lines)
 		if libraryRoot(file) != "" && !isLibraryHelper(file) {
 			dropUnprovidedMembers(lines)
@@ -120,14 +117,13 @@ func convertProgram(file, src string, kind inputKind, names programNames) Result
 		renameNamesHidingModules(lines)
 		renameLocalsHidingModules(lines)
 	}
-	renameLibraryTypes(file, lines, kind, names.own)
+	renameLibraryTypes(lines, names.own)
 	if kind == specProgram && names.usesLibrarySubprocess {
 		renameProgramBesideBuiltins(lines, names.own)
 	}
 	joinEndOtherwise(lines)
 	rewriteDestructors(lines, addWarn)
 	rewriteStringBuilders(lines)
-	lines = rewriteMergeScratch(lines)
 	lines = rewriteFilledPrefix(lines)
 	rewriteWithIterator(lines, addWarn)
 	dropMailboxCapacity(lines, addWarn)
@@ -1305,13 +1301,12 @@ func isLibraryHelper(file string) bool {
 	return false
 }
 
-// publicHelperNames are the names that a helper's file declares and that a program calls, as `Array.swap(i, j: j)`, or that a
-// public member of the library's root names in its signature (`Array.sortBy(cmp)`'s `SortComparator`): they stay public, where a
-// helper's other names become export, since a public function may not name a less visible type (E3167). A type of them keeps
-// its public members too: a program writes to a file through maxon's FileWriter (`FileWriter.open(path)`), and the HTTP
-// codec's parsers and what they give, which maxon's HTTP spec tests and bench/http call.
+// publicHelperNames are the names that a helper's file declares and that a program calls: they stay public, where a helper's
+// other names become export, since a public function may not name a less visible type (E3167). A type of them keeps its public
+// members too: a program writes to a file through maxon's FileWriter (`FileWriter.open(path)`), and the HTTP codec's parsers
+// and what they give, which maxon's HTTP spec tests and bench/http call.
 var publicHelperNames = []string{
-	"SortComparator", "swap", "FileWriter",
+	"FileWriter",
 	"HttpUrlScheme", "HttpConnectTarget", "HttpRequestHead", "HttpResponseStatus", "httpConnectTargetOf", "httpBuildRequest",
 	"httpResponseStatusOf", "httpParseRequestHead", "httpDeclaredBodyLength", "httpBuildResponseHead",
 }
@@ -1391,197 +1386,6 @@ func helperTypes(root string) map[string]bool {
 	return names
 }
 
-// interfaceDeclaration and requirementDeclaration are a public interface of the library's root and one of its requirements.
-var (
-	interfaceDeclaration   = regexp.MustCompile(`^public\s+interface\s+(\w+)`)
-	requirementDeclaration = regexp.MustCompile(`^\s+(static\s+)?function\s+(\w+)\s*\(`)
-)
-
-// libraryInterfacesByRoot holds, for each library root read so far, the requirements of the interfaces it declares.
-var libraryInterfacesByRoot = map[string]map[string][]string{}
-
-// libraryInterfaces are the public interfaces that the files at the root of the library at root declare, each with the
-// names of its requirements, a static one's after "static ".
-func libraryInterfaces(root string) map[string][]string {
-	if found, ok := libraryInterfacesByRoot[root]; ok {
-		return found
-	}
-	found := map[string][]string{}
-	files, _ := filepath.Glob(filepath.Join(root, "*.maxon"))
-	slices.Sort(files)
-	for _, path := range files {
-		data, err := os.ReadFile(path)
-		if err != nil {
-			continue
-		}
-		current := ""
-		for line := range strings.SplitSeq(strings.ReplaceAll(string(data), "\r\n", "\n"), "\n") {
-			if m := interfaceDeclaration.FindStringSubmatch(line); m != nil {
-				current = m[1]
-				found[current] = nil
-				continue
-			}
-			if current == "" {
-				continue
-			}
-			if strings.HasPrefix(line, "end ") {
-				current = ""
-				continue
-			}
-			if m := requirementDeclaration.FindStringSubmatch(line); m != nil && !strings.HasPrefix(line, "\t\t") {
-				found[current] = append(found[current], strings.TrimSpace(m[1]+m[2]))
-			}
-		}
-	}
-	libraryInterfacesByRoot[root] = found
-	return found
-}
-
-// cloneRequirement is the requirement that the copy every Copyable value has meets here (x.clone()): no type declares a
-// method of that name, so a generic built-in type, which is Copyable only where its type arguments are, cannot declare a
-// conformance that requires it.
-const cloneRequirement = "clone"
-
-// staticRequirement starts the name of a requirement that is a static function (libraryInterfaces).
-const staticRequirement = "static "
-
-// keptBuiltinMembers are the members of a type that the compiler builds in whose library declaration minimaxon keeps as an
-// extension of the built-in type, besides the members that the interfaces it keeps require: the methods maxon declares in
-// the type's body and the built-in lacks.
-var keptBuiltinMembers = map[string][]string{
-	"Array": {"cursor", "appendMemory"},
-}
-
-// keepBuiltinConformances converts a file of the library that declares a type of keptBuiltinMembers (Array), which
-// minimaxon builds in and whose methods the compiler declares, into that type's conformances alone: an extension of the
-// type that implements the interfaces of its header that the library declares, with each method they require that the
-// built-in type lacks, as the file writes it, the members that keptBuiltinMembers names and the typealiases of its body
-// that they name. The rest of the type is the built-in's own implementation, which minimaxon has natively. A conformance whose requirements neither the built-in nor
-// the file meets, that requires clone, or that requires a static function, which makes a value of the type where the
-// compiler makes the built-in's, is left out.
-func keepBuiltinConformances(lines []sourceLine, interfaces map[string][]string) {
-	header := -1
-	name := ""
-	for i := range lines {
-		l := &lines[i]
-		if l.removed || len(l.code) == 0 || l.indent != "" {
-			continue
-		}
-		declIdx := skipModifiers(l.code)
-		if declIdx+1 >= len(l.code) || l.code[declIdx].text != "type" {
-			continue
-		}
-		candidate := l.code[declIdx+1].text
-		if _, ok := builtinMethods[candidate]; ok && keptBuiltinMembers[candidate] != nil {
-			header, name = i, candidate
-			break
-		}
-	}
-	if header < 0 {
-		return
-	}
-	last := topLevelEnd(lines, header)
-	declared := memberMethods(lines, header, last)
-	var kept [][]token
-	needed := slices.Clone(keptBuiltinMembers[name])
-	for _, item := range implementedInterfaces(lines[header].code) {
-		reqs, ok := interfaces[item.name]
-		if !ok || slices.Contains(reqs, cloneRequirement) || slices.ContainsFunc(reqs, func(r string) bool { return strings.HasPrefix(r, staticRequirement) }) {
-			continue
-		}
-		var mine []string
-		met := true
-		for _, req := range reqs {
-			if slices.Contains(builtinMethods[name], req) {
-				continue
-			}
-			if _, ok := declared[req]; !ok {
-				met = false
-				break
-			}
-			mine = append(mine, req)
-		}
-		if !met {
-			continue
-		}
-		kept = append(kept, item.tokens)
-		for _, m := range mine {
-			if !slices.Contains(needed, m) {
-				needed = append(needed, m)
-			}
-		}
-	}
-	keep := make([]bool, len(lines))
-	keep[header], keep[last] = true, true
-	for _, m := range needed {
-		span, ok := declared[m]
-		if !ok {
-			panic(fmt.Sprintf("%s declares no member %s, which keptBuiltinMembers keeps", name, m))
-		}
-		for k := span.first; k <= span.last; k++ {
-			keep[k] = true
-		}
-	}
-	code := []token{{kind: tokIdent, text: "extension"}, {kind: tokIdent, text: name}}
-	for i, iface := range kept {
-		if i == 0 {
-			code = append(code, token{kind: tokIdent, text: "implements"})
-		} else {
-			code = append(code, token{kind: tokPunct, text: ","})
-		}
-		code = append(code, iface...)
-	}
-	lines[header].code = code
-	keepBodyTypealiases(lines, keep, header, last)
-	for k := header; k <= last; k++ {
-		lines[k].removed = !keep[k]
-	}
-}
-
-// keepBodyTypealiases keeps each typealias that the body of the type from header to last declares and that a kept line names,
-// and those that they name in turn.
-func keepBodyTypealiases(lines []sourceLine, keep []bool, header, last int) {
-	for changed := true; changed; {
-		changed = false
-		for k := header + 1; k < last; k++ {
-			l := &lines[k]
-			if keep[k] || l.removed || len(l.code) == 0 || l.indent != "	" {
-				continue
-			}
-			declIdx := skipModifiers(l.code)
-			if declIdx+1 >= len(l.code) || l.code[declIdx].text != "typealias" || !namedByKept(lines, keep, l.code[declIdx+1].text) {
-				continue
-			}
-			for j := commentsAbove(lines, k); j <= k; j++ {
-				keep[j] = true
-			}
-			changed = true
-		}
-	}
-}
-
-// lineSpan is the lines of a declaration, the comments above it first.
-type lineSpan struct{ first, last int }
-
-// memberMethods are the methods that the body of the type declared from header to last declares, by name.
-func memberMethods(lines []sourceLine, header, last int) map[string]lineSpan {
-	methods := map[string]lineSpan{}
-	for k := header + 1; k < last; k++ {
-		l := &lines[k]
-		if l.removed || len(l.code) == 0 || l.indent != "\t" {
-			continue
-		}
-		declIdx := skipModifiers(l.code)
-		if declIdx+1 >= len(l.code) || l.code[declIdx].text != "function" {
-			continue
-		}
-		end := blockEnd(lines, k, l.indent)
-		methods[l.code[declIdx+1].text] = lineSpan{first: commentsAbove(lines, k), last: end}
-		k = end
-	}
-	return methods
-}
-
 // blockEnd is the line of the `end` at the indentation indent that closes the block that line start opens.
 func blockEnd(lines []sourceLine, start int, indent string) int {
 	for k := start + 1; k < len(lines); k++ {
@@ -1599,16 +1403,6 @@ func commentsAbove(lines []sourceLine, at int) int {
 		first--
 	}
 	return first
-}
-
-// namedByKept is whether a kept line names name.
-func namedByKept(lines []sourceLine, keep []bool, name string) bool {
-	for k := range lines {
-		if keep[k] && slices.ContainsFunc(lines[k].code, func(t token) bool { return t.kind == tokIdent && t.text == name }) {
-			return true
-		}
-	}
-	return false
 }
 
 // literalMarker names the marker interfaces by which maxon's compiler finds the type a literal makes (BuiltinStringLiteral,
@@ -1668,47 +1462,6 @@ func dropLiteralMarkers(lines []sourceLine) {
 		}
 		l.code = append(out, l.code[end:]...)
 	}
-}
-
-// implementedInterface is an interface that a type's header implements.
-type implementedInterface struct {
-	name string
-	// tokens are the item as written, its type arguments included.
-	tokens []token
-}
-
-// implementedInterfaces are the interfaces of the implements clause of a type's header.
-func implementedInterfaces(code []token) []implementedInterface {
-	at := findToken(code, 0, "implements")
-	if at < 0 {
-		return nil
-	}
-	var items []implementedInterface
-	depth := 0
-	start := true
-	for i := at + 1; i < len(code); i++ {
-		t := code[i]
-		switch {
-		case t.text == "(":
-			depth++
-		case t.text == ")":
-			depth--
-		case depth == 0 && t.text == ",":
-			start = true
-			continue
-		case depth == 0 && t.kind == tokIdent && (t.text == "where" || t.text == "uses"):
-			return items
-		}
-		if start && t.kind == tokIdent {
-			items = append(items, implementedInterface{name: t.text, tokens: []token{t}})
-			start = false
-			continue
-		}
-		if len(items) > 0 {
-			items[len(items)-1].tokens = append(items[len(items)-1].tokens, t)
-		}
-	}
-	return items
 }
 
 // exportMembersNamingHelpers makes export each public declaration of a file of the library whose parameters, or whose

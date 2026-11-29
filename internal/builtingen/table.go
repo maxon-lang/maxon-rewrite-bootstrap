@@ -890,8 +890,8 @@ var tableFunctions = []function{
 	{Owner: "Array", Name: "growFilled", Self: "mutates", Params: []string{"newLength ElementIndex", "value Element"}, Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayGrowFilled"},
 	{Owner: "Array", Name: "refill", Self: "mutates", Params: []string{"newLength ElementIndex", "value Element"}, Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayRefill"},
 	// hashesAsStorage and storageHash are maxon's __Builtins.elementsHashAsStorage() and __Builtins.hashArrayStorage(self),
-	// which cmd/convert writes as them: whether the array hashes as the fold of the bytes of its storage (ast.storageHashes),
-	// and that fold under a seed, the library's alone.
+	// which cmd/convert wrote as them while Array.maxon was converted, and which stdlib/core/Array.maxon calls now: whether the
+	// array hashes as the fold of the bytes of its storage (ast.storageHashes), and that fold under a seed, the library's alone.
 	{Owner: "Array", Name: "hashesAsStorage", Result: "Bool", Intrinsic: "ArrayHashesAsStorage", Raw: &rawSurface{What: "an array is asked whether it hashes as its storage", Instead: "use 'hash()'"}},
 	{Owner: "Array", Name: "storageHash", Params: []string{"seed HashDigest"}, Result: "HashDigest", Intrinsic: "ArrayStorageHash", Raw: &rawSurface{What: "the storage of an array is hashed", Instead: "use 'hash()'"}},
 	// contains, containsSequence and equals are maxon's for an element that is Equatable; the checker holds them to the
