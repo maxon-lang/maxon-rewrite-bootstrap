@@ -117,6 +117,9 @@ let aesGcmTableBytes = 256 as Count
 
 let aesGcmSubkeyAt = 224 as Count
 
+// The shift of an entry of the table: a power and its Karatsuba half, 32 bytes.
+let aesTableEntryShift = 5 as Count
+
 let aesGcmNonceBytes = 12 as Count
 
 let aesGcmTagBytes = 16 as Count
@@ -496,6 +499,148 @@ function aesCtrBytes(keys Count, rounds AesRounds, nonceLow Count, nonceHigh Cou
 	end 'blocks'
 end 'aesCtrBytes'
 
+// aesCtrShort is aesCtrBytes of fewer than 128 bytes, what is left after the octets: the key stream of an octet's eight
+// counter blocks, made side by side as aesCtrOctets makes it, of which the blocks the bytes reach are XORed in, the last of
+// fewer than 16 bytes read and written as exactly those bytes. Eight blocks side by side take the time of about one.
+function aesCtrShort(keys Count, rounds AesRounds, nonceLow Count, nonceHigh Count, counter Count, source Count, target Count, bytes Count)
+	let reverse = __Raw.vectorOfWords(aesReverseLow, high: aesReverseHigh)
+	let one = __Raw.vectorOfWords(1, high: 0)
+	var running = __Raw.vectorAddLanes32(__Raw.vectorShuffleBytes(__Raw.vectorOfWords(nonceLow, high: nonceHigh), picks: reverse), right: __Raw.vectorOfWords(counter, high: 0))
+	var s0 = __Raw.vectorShuffleBytes(running, picks: reverse)
+	running = __Raw.vectorAddLanes32(running, right: one)
+	var s1 = __Raw.vectorShuffleBytes(running, picks: reverse)
+	running = __Raw.vectorAddLanes32(running, right: one)
+	var s2 = __Raw.vectorShuffleBytes(running, picks: reverse)
+	running = __Raw.vectorAddLanes32(running, right: one)
+	var s3 = __Raw.vectorShuffleBytes(running, picks: reverse)
+	running = __Raw.vectorAddLanes32(running, right: one)
+	var s4 = __Raw.vectorShuffleBytes(running, picks: reverse)
+	running = __Raw.vectorAddLanes32(running, right: one)
+	var s5 = __Raw.vectorShuffleBytes(running, picks: reverse)
+	running = __Raw.vectorAddLanes32(running, right: one)
+	var s6 = __Raw.vectorShuffleBytes(running, picks: reverse)
+	running = __Raw.vectorAddLanes32(running, right: one)
+	var s7 = __Raw.vectorShuffleBytes(running, picks: reverse)
+	#if arch(x64)
+		let whitening = __Raw.vectorLoad(keys, offset: 0)
+		s0 = __Raw.vectorXor(s0, right: whitening)
+		s1 = __Raw.vectorXor(s1, right: whitening)
+		s2 = __Raw.vectorXor(s2, right: whitening)
+		s3 = __Raw.vectorXor(s3, right: whitening)
+		s4 = __Raw.vectorXor(s4, right: whitening)
+		s5 = __Raw.vectorXor(s5, right: whitening)
+		s6 = __Raw.vectorXor(s6, right: whitening)
+		s7 = __Raw.vectorXor(s7, right: whitening)
+		var round = 1 as Count
+		while round < (rounds as Count) 'rounds'
+			let key = __Raw.vectorLoad(keys, offset: aesBlocksBytes(round))
+			s0 = __Raw.vectorAesEncrypt(s0, key: key)
+			s1 = __Raw.vectorAesEncrypt(s1, key: key)
+			s2 = __Raw.vectorAesEncrypt(s2, key: key)
+			s3 = __Raw.vectorAesEncrypt(s3, key: key)
+			s4 = __Raw.vectorAesEncrypt(s4, key: key)
+			s5 = __Raw.vectorAesEncrypt(s5, key: key)
+			s6 = __Raw.vectorAesEncrypt(s6, key: key)
+			s7 = __Raw.vectorAesEncrypt(s7, key: key)
+			round = round + 1
+		end 'rounds'
+		let last = __Raw.vectorLoad(keys, offset: (rounds as Count) * aesBlockBytes)
+		s0 = __Raw.vectorAesEncryptLast(s0, key: last)
+		s1 = __Raw.vectorAesEncryptLast(s1, key: last)
+		s2 = __Raw.vectorAesEncryptLast(s2, key: last)
+		s3 = __Raw.vectorAesEncryptLast(s3, key: last)
+		s4 = __Raw.vectorAesEncryptLast(s4, key: last)
+		s5 = __Raw.vectorAesEncryptLast(s5, key: last)
+		s6 = __Raw.vectorAesEncryptLast(s6, key: last)
+		s7 = __Raw.vectorAesEncryptLast(s7, key: last)
+	#else
+		var round = 0 as Count
+		while round < (rounds as Count) - 1 'rounds'
+			let key = __Raw.vectorLoad(keys, offset: aesBlocksBytes(round))
+			s0 = __Raw.vectorAesmc(__Raw.vectorAese(s0, key: key))
+			s1 = __Raw.vectorAesmc(__Raw.vectorAese(s1, key: key))
+			s2 = __Raw.vectorAesmc(__Raw.vectorAese(s2, key: key))
+			s3 = __Raw.vectorAesmc(__Raw.vectorAese(s3, key: key))
+			s4 = __Raw.vectorAesmc(__Raw.vectorAese(s4, key: key))
+			s5 = __Raw.vectorAesmc(__Raw.vectorAese(s5, key: key))
+			s6 = __Raw.vectorAesmc(__Raw.vectorAese(s6, key: key))
+			s7 = __Raw.vectorAesmc(__Raw.vectorAese(s7, key: key))
+			round = round + 1
+		end 'rounds'
+		let key = __Raw.vectorLoad(keys, offset: (rounds - 1) * aesBlockBytes)
+		let last = __Raw.vectorLoad(keys, offset: (rounds as Count) * aesBlockBytes)
+		s0 = __Raw.vectorXor(__Raw.vectorAese(s0, key: key), right: last)
+		s1 = __Raw.vectorXor(__Raw.vectorAese(s1, key: key), right: last)
+		s2 = __Raw.vectorXor(__Raw.vectorAese(s2, key: key), right: last)
+		s3 = __Raw.vectorXor(__Raw.vectorAese(s3, key: key), right: last)
+		s4 = __Raw.vectorXor(__Raw.vectorAese(s4, key: key), right: last)
+		s5 = __Raw.vectorXor(__Raw.vectorAese(s5, key: key), right: last)
+		s6 = __Raw.vectorXor(__Raw.vectorAese(s6, key: key), right: last)
+		s7 = __Raw.vectorXor(__Raw.vectorAese(s7, key: key), right: last)
+	#endif
+	let whole = bytes shr aesBlockShift
+	if whole > 0 'whole0'
+		__Raw.vectorStore(target, offset: 0, value: __Raw.vectorXor(s0, right: __Raw.vectorLoad(source, offset: 0)))
+	end 'whole0'
+	if whole > 1 'whole1'
+		__Raw.vectorStore(target, offset: 16, value: __Raw.vectorXor(s1, right: __Raw.vectorLoad(source, offset: 16)))
+	end 'whole1'
+	if whole > 2 'whole2'
+		__Raw.vectorStore(target, offset: 32, value: __Raw.vectorXor(s2, right: __Raw.vectorLoad(source, offset: 32)))
+	end 'whole2'
+	if whole > 3 'whole3'
+		__Raw.vectorStore(target, offset: 48, value: __Raw.vectorXor(s3, right: __Raw.vectorLoad(source, offset: 48)))
+	end 'whole3'
+	if whole > 4 'whole4'
+		__Raw.vectorStore(target, offset: 64, value: __Raw.vectorXor(s4, right: __Raw.vectorLoad(source, offset: 64)))
+	end 'whole4'
+	if whole > 5 'whole5'
+		__Raw.vectorStore(target, offset: 80, value: __Raw.vectorXor(s5, right: __Raw.vectorLoad(source, offset: 80)))
+	end 'whole5'
+	if whole > 6 'whole6'
+		__Raw.vectorStore(target, offset: 96, value: __Raw.vectorXor(s6, right: __Raw.vectorLoad(source, offset: 96)))
+	end 'whole6'
+	if whole > 7 'whole7'
+		__Raw.vectorStore(target, offset: 112, value: __Raw.vectorXor(s7, right: __Raw.vectorLoad(source, offset: 112)))
+	end 'whole7'
+	let tail = bytes and aesBlockMask
+	if tail == 0 'exact'
+		return
+	end 'exact'
+	var low = 0 as Count
+	var high = 0 as Count
+	if whole == 0 'lane0'
+		low = __Raw.vectorWord(s0, lane: 0)
+		high = __Raw.vectorWord(s0, lane: 1)
+	end 'lane0' else if whole == 1 'lane1'
+		low = __Raw.vectorWord(s1, lane: 0)
+		high = __Raw.vectorWord(s1, lane: 1)
+	end 'lane1' else if whole == 2 'lane2'
+		low = __Raw.vectorWord(s2, lane: 0)
+		high = __Raw.vectorWord(s2, lane: 1)
+	end 'lane2' else if whole == 3 'lane3'
+		low = __Raw.vectorWord(s3, lane: 0)
+		high = __Raw.vectorWord(s3, lane: 1)
+	end 'lane3' else if whole == 4 'lane4'
+		low = __Raw.vectorWord(s4, lane: 0)
+		high = __Raw.vectorWord(s4, lane: 1)
+	end 'lane4' else if whole == 5 'lane5'
+		low = __Raw.vectorWord(s5, lane: 0)
+		high = __Raw.vectorWord(s5, lane: 1)
+	end 'lane5' else if whole == 6 'lane6'
+		low = __Raw.vectorWord(s6, lane: 0)
+		high = __Raw.vectorWord(s6, lane: 1)
+	end 'lane6' else if whole == 7 'lane7'
+		low = __Raw.vectorWord(s7, lane: 0)
+		high = __Raw.vectorWord(s7, lane: 1)
+	end 'lane7'
+	let at = aesBlocksBytes(whole)
+	var first = 0 as Count
+	var second = 0 as Count
+	aesLoadTail(__Raw.wrappingAdd(source, right: at), bytes: tail, low: first, high: second)
+	aesStoreTail(__Raw.wrappingAdd(target, right: at), bytes: tail, low: first xor low, high: second xor high)
+end 'aesCtrShort'
+
 // aesCtrOctets is the counter mode over octets of 8 blocks, the AES rounds of each octet's blocks side by side, with the
 // GHASH of an octet's cipher text, by the eight powers of the table, between the rounds (maxon's
 // buildAesGcmEncryptChunk): sealing folds the octet written before, opening the octet read, before it is written over. The
@@ -667,8 +812,6 @@ function aesGhash(table Count, data Count, bytes Count, mutates accLow Count, mu
 	end 'tail'
 	let reverse = __Raw.vectorOfWords(aesReverseLow, high: aesReverseHigh)
 	let fold = __Raw.vectorOfWords(ghashPolynomialHigh, high: 0)
-	let power = __Raw.vectorLoad(table, offset: aesGcmSubkeyAt)
-	let half = __Raw.vectorLoad(table, offset: aesGcmSubkeyAt + aesBlockBytes)
 	var acc = __Raw.vectorOfWords(accLow, high: accHigh)
 	// Each octet of whole blocks is multiplied by the eight powers, H^8 for its first block to H for its last, the
 	// accumulator folded into the first, and the sum of the products reduced once, as aesCtrOctets hashes.
@@ -696,22 +839,35 @@ function aesGhash(table Count, data Count, bytes Count, mutates accLow Count, mu
 		acc = __Raw.vectorXor(low, right: high)
 		at = __Raw.wrappingAdd(at, right: aesOctetBytes)
 	end 'octets'
-	for i in octets * aesOctetBlocks upto blocks 'blocks'
-		var block = __Raw.vectorOfWords(tailLow, high: tailHigh)
-		if i < whole 'whole'
-			block = __Raw.vectorLoad(data, offset: aesBlocksBytes(i))
-		end 'whole'
-		block = __Raw.vectorXor(__Raw.vectorShuffleBytes(block, picks: reverse), right: acc)
-		var low = __Raw.vectorClmul(block, right: power, select: 0x00)
-		var high = __Raw.vectorClmul(block, right: power, select: 0x11)
-		var middle = __Raw.vectorClmul(__Raw.vectorXor(block, right: __Raw.vectorShuffleDwords(block, order: 0x4E)), right: half, select: 0x00)
+	// The blocks after the octets, at most eight with a tail, are multiplied by the powers as an octet's are, H^n for the
+	// first of n down to H for the last, and reduced once.
+	let first = octets * aesOctetBlocks
+	if first < blocks 'rest'
+		let count = __Raw.wrappingSub(blocks, right: first)
+		var low = __Raw.vectorZero()
+		var high = __Raw.vectorZero()
+		var middle = __Raw.vectorZero()
+		for i in first upto blocks 'blocks'
+			var block = __Raw.vectorOfWords(tailLow, high: tailHigh)
+			if i < whole 'whole'
+				block = __Raw.vectorLoad(data, offset: aesBlocksBytes(i))
+			end 'whole'
+			block = __Raw.vectorShuffleBytes(block, picks: reverse)
+			if i == first 'folds'
+				block = __Raw.vectorXor(block, right: acc)
+			end 'folds'
+			let entry = ((__Raw.wrappingAdd(__Raw.wrappingSub(aesOctetBlocks, right: count), right: __Raw.wrappingSub(i, right: first)) as AesBits) shl aesTableEntryShift) as Count
+			low = __Raw.vectorXor(low, right: __Raw.vectorClmul(block, right: __Raw.vectorLoad(table, offset: entry), select: 0x00))
+			high = __Raw.vectorXor(high, right: __Raw.vectorClmul(block, right: __Raw.vectorLoad(table, offset: entry), select: 0x11))
+			middle = __Raw.vectorXor(middle, right: __Raw.vectorClmul(__Raw.vectorXor(block, right: __Raw.vectorShuffleDwords(block, order: 0x4E)), right: __Raw.vectorLoad(table, offset: __Raw.wrappingAdd(entry, right: aesBlockBytes)), select: 0x00))
+		end 'blocks'
 		middle = __Raw.vectorXor(middle, right: __Raw.vectorXor(low, right: high))
 		low = __Raw.vectorXor(low, right: __Raw.vectorShiftBytesUp(middle, bytes: 8))
 		high = __Raw.vectorXor(high, right: __Raw.vectorShiftBytesDown(middle, bytes: 8))
 		low = __Raw.vectorXor(__Raw.vectorShuffleDwords(low, order: 0x4E), right: __Raw.vectorClmul(fold, right: low, select: 0x00))
 		low = __Raw.vectorXor(__Raw.vectorShuffleDwords(low, order: 0x4E), right: __Raw.vectorClmul(fold, right: low, select: 0x00))
 		acc = __Raw.vectorXor(low, right: high)
-	end 'blocks'
+	end 'rest'
 	accLow = __Raw.vectorWord(acc, lane: 0)
 	accHigh = __Raw.vectorWord(acc, lane: 1)
 end 'aesGhash'
@@ -872,11 +1028,11 @@ function aesGcmPass(output Count, outputAt Count, keyBlock Count, nonce Count, a
 	if opening 'opening'
 		if rest > 0 'rest'
 			aesGhash(table, data: __Raw.wrappingAdd(sourceData, right: done), bytes: rest, accLow: accLow, accHigh: accHigh)
-			aesCtrBytes(keys, rounds: rounds, nonceLow: nonceLow, nonceHigh: nonceHigh, counter: restCounter, source: __Raw.wrappingAdd(sourceData, right: done), target: __Raw.wrappingAdd(region, right: done), bytes: rest)
+			aesCtrShort(keys, rounds: rounds, nonceLow: nonceLow, nonceHigh: nonceHigh, counter: restCounter, source: __Raw.wrappingAdd(sourceData, right: done), target: __Raw.wrappingAdd(region, right: done), bytes: rest)
 		end 'rest'
 	end 'opening' else 'sealing'
 		if rest > 0 'restSealed'
-			aesCtrBytes(keys, rounds: rounds, nonceLow: nonceLow, nonceHigh: nonceHigh, counter: restCounter, source: __Raw.wrappingAdd(sourceData, right: done), target: __Raw.wrappingAdd(region, right: done), bytes: rest)
+			aesCtrShort(keys, rounds: rounds, nonceLow: nonceLow, nonceHigh: nonceHigh, counter: restCounter, source: __Raw.wrappingAdd(sourceData, right: done), target: __Raw.wrappingAdd(region, right: done), bytes: rest)
 		end 'restSealed'
 		if octets > 0 'lastOctet'
 			aesGhash(table, data: __Raw.wrappingAdd(region, right: __Raw.wrappingSub(done, right: aesOctetBytes)), bytes: aesOctetBytes + rest, accLow: accLow, accHigh: accHigh)

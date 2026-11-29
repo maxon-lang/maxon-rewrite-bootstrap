@@ -6,6 +6,8 @@
 
 	let aesGcmHardwareTagBytes = 16
 
+	let aesGcmHardwareTagRoom = ByteArray from [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
 	let aesGcmHardwareScheduleHalfShift = 1
 
 	export typealias AesGcmKeyBlock = FixedArray with Byte
@@ -17,15 +19,18 @@
 	end 'aesGcmHardwareKeys'
 
 	export function aesGcmHardwareSealInto(mutates output ByteArray, at ElementIndex, keys AesGcmKeyBlock, nonce ByteArray, plaintext ByteArray, additionalData ByteArray)
-		let sealedEnd = try at + plaintext.count() + aesGcmHardwareTagBytes otherwise panic("out of range")
-		if output.count() != sealedEnd 'resizes'
-			output.resize(sealedEnd)
-		end 'resizes'
+		// The sealed bytes are made room for by a copy of the plaintext and of the tag's room, which the routine overwrites:
+		// a resize grows a byte array a byte at a time.
+		output.resize(at)
+		output.append(plaintext)
+		output.append(aesGcmHardwareTagRoom)
 		__Builtins.aesGcmSeal(output, at, keys, nonce, additionalData, plaintext)
 	end 'aesGcmHardwareSealInto'
 
 	export function aesGcmHardwareOpen(keys AesGcmKeyBlock, nonce ByteArray, sealed ByteArray, additionalData ByteArray, ciphertextBytes Count) returns ByteArray throws aead.AeadError
-		var plaintext = ByteArray.create(ciphertextBytes)
+		// The plaintext is made of a copy of the ciphertext, which the routine overwrites: a new byte array of zeros is made a
+		// byte at a time.
+		var plaintext = try sealed.slice(0, endIndex: ciphertextBytes) otherwise panic("aesGcmHardwareOpen: the ciphertext lies in the sealed bytes")
 		if not __Builtins.aesGcmOpen(plaintext, aesHardwareFirstByte, keys, nonce, additionalData, sealed) 'forged'
 			throw aead.AeadError.authenticationFailed
 		end 'forged'
