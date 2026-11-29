@@ -6235,6 +6235,16 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   (`chacha`, `crypto.chacha`), and a last name that two modules have is `E3970` where it is written. maxon has no group
   directories, no such names and no such error, and its `String.maxon`, which a spec lists as `../stdlib`, is listed here as
   `../stdlib/text/string` (the conversion of `specs/`).
+- **A member a type lacks is refused in maxon's codes and words, and its roster is maxon's list.** A method called on a
+  `String`, `StringIndex`, `Array`, `__ManagedMemory` or `__ManagedMemoryCursor`, or on a number or a `bool`, that the type
+  lacks is `E2015` (maxon's parser refuses it), and on a value of any type that is declared, a library's included, `E4006`.
+  The `E2015` for a type that the compiler provides members on names the roster of maxon's compiler (`hash/equals/compare` for
+  a `String`, `managed/get/set/first/count/push/resize/append/appendMemory` for an `Array`), which is maxon's text: it is
+  not the list of what this library gives the type, which is longer. A static that such a type, or a number or a `bool`
+  written by its keyword, lacks is `E2073`, as is a member read after an interface or an alias of an instance of one, and an
+  instance requirement called through a type parameter; a static that a declared type lacks, and one that a typealias of a
+  number lacks, stays `E3004`. `E2015` and `E4006` end the check of the body they are in, as their codes' `halts` says, so a
+  body has one such refusal.
 - **A type may hold itself through a container or an interface value.** `var children as Array with Folder` in
   `Folder`, or an interface value whose conformer holds the type, is accepted, where maxon refuses each as a reference
   cycle (`E4014`) for the order in which it destroys a value's parts: here a value has one owner and its drop routine calls

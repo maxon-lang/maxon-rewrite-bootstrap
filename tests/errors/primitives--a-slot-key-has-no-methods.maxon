@@ -86,7 +86,7 @@ function total(x T) uses T returns Count where T implements Shape
 	return x.area()
 end 'total'
 
-// expect-error: E3004 at 95:12
+// expect-error: E4006 at 95:12
 typealias CellPool = SlotMap with Cell
 
 function main() returns ExitCode

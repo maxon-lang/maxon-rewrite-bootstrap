@@ -281,6 +281,9 @@ function checkMember(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	if ms.tree().kindOf(obj) == ast.NodeKind.selfExpr and ast.memberExprName(ms.tree(), id: e) == selfHandleMember and not c.inClosure and not c.inBehaviour and c.fn != ast.noFunc and not ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.fn).hasReceiver 'staticHandle'
 		return checkFactoryHandle(c, p: p, ms: ms, e: e, errs: errs)
 	end 'staticHandle'
+	if refuseStaticOfInterface(c, p: p, ms: ms, e: e, obj: obj, errs: errs) 'interface'
+		return ast.noType
+	end 'interface'
 	let typed = checkExpr(c, p: p, ms: ms, e: obj, errs: errs)
 	if typed == ast.noType 'badObj'
 		return ast.noType
@@ -354,7 +357,9 @@ function refusePrimitiveMember(mutates c Checker, p ast.Project, ms ast.ModuleSt
 		return ast.noType
 	end 'ambiguous'
 	if method == ast.noFunc 'absent'
-		checkFail(c.modID, off: off, code: diag.errUnknownStaticMember, msg: diag.noStaticMember(nameOfType(p, ms: ms, t: primitive), member: member), errs: errs)
+		if not refuseMissingStatic(c, p: p, ms: ms, off: off, t: primitive, spelled: writtenType(c, p: p, ms: ms, obj: obj), member: member, called: false, errs: errs) 'owned'
+			checkFail(c.modID, off: off, code: diag.errUnknownStaticMember, msg: diag.noStaticMember(nameOfType(p, ms: ms, t: primitive), member: member), errs: errs)
+		end 'owned'
 		return ast.noType
 	end 'absent'
 	failMethodRead(c, p: p, ms: ms, e: e, obj: obj, method: method, errs: errs)
@@ -452,6 +457,9 @@ function checkTypeMember(mutates c Checker, p ast.Project, mutates ms ast.Module
 		diag.pushConsequence(errs, code: diag.errUnknownStaticMember, message: diag.noStaticMember(nameOfType(p, ms: ms, t: named), member: member), module: c.modID, offset: off)
 		return ast.noType
 	end 'refused'
+	if refuseMissingStatic(c, p: p, ms: ms, off: off, t: named, spelled: writtenType(c, p: p, ms: ms, obj: obj), member: member, called: false, errs: errs) 'owned'
+		return ast.noType
+	end 'owned'
 	checkFail(c.modID, off: off, code: diag.errUnknownStaticMember, msg: diag.noStaticMember(nameOfType(p, ms: ms, t: named), member: member), errs: errs)
 	return ast.noType
 end 'checkTypeMember'

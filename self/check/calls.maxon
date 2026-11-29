@@ -722,6 +722,9 @@ function callPrimitiveStatic(mutates c Checker, p ast.Project, mutates ms ast.Mo
 		end 'ofFamily'
 		return callFunction(c, p: p, ms: ms, call: call, kind: ast.CallKind.callStatic, target: sf, hasGiven: given.count() > 0, given: given, errs: errs)
 	end 'static'
+	if refuseStaticOfNamedType(c, p: p, ms: ms, call: call, t: t, name: name, errs: errs) 'owned'
+		return ast.noType
+	end 'owned'
 	return unknownFunction(c, p: p, ms: ms, call: call, name: "{nameOfType(p, ms: ms, t: t)}.{name}", qualifiers: 1 as Count, fix: libraryNamingFix(c, p: p, name: name), errs: errs)
 end 'callPrimitiveStatic'
 
@@ -851,6 +854,9 @@ function callOnType(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 		return callFunction(c, p: p, ms: ms, call: call, kind: ast.CallKind.callStatic, target: target, hasGiven: ast.typeEntry(ms.types, reads: p.types, t: nt).typeArgs.count() > 0, given: ast.typeEntry(ms.types, reads: p.types, t: nt).typeArgs.clone(), errs: errs)
 	end 'static'
 	if sm != ast.noFunc 'instance'
+		if surfaceOf(p, ms: ms, t: nt) == Surface.buffer and refuseStaticOfNamedType(c, p: p, ms: ms, call: call, t: nt, name: name, errs: errs) 'buffer'
+			return ast.noType
+		end 'buffer'
 		if ms.tree().listLen(ast.callExprArgsRef(ms.tree(), id: call)) > 0 'receiverFirst'
 			return callStaticSpelling(c, p: p, ms: ms, call: call, nt: nt, method: sm, errs: errs)
 		end 'receiverFirst'
@@ -882,6 +888,9 @@ function unknownTypeFunction(c Checker, p ast.Project, ms ast.ModuleState, call 
 	if lacksForRefusal(c, p: p, ms: ms, call: call, t: nt, written: written, errs: errs) 'refused'
 		return ast.noType
 	end 'refused'
+	if refuseStaticOfNamedType(c, p: p, ms: ms, call: call, t: nt, name: name, errs: errs) 'owned'
+		return ast.noType
+	end 'owned'
 	let callee = ast.callExprCallee(ms.tree(), id: call)
 	if ms.tree().kindOf(callee) == ast.NodeKind.memberExpr 'member'
 		let head = ast.memberExprObj(ms.tree(), id: callee)

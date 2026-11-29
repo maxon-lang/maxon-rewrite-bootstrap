@@ -1150,6 +1150,11 @@ export function uniquePassedTwice(name String) returns String
 	return "'{name}' is passed at two arguments of this call, and a unique value has one name; pass it once"
 end 'uniquePassedTwice'
 
+// The text of errInvalidFieldAccess for: Type '{typeName}' has no method named '{method}'
+export function noMethodNamed(typeName String, method String) returns String
+	return "Type '{typeName}' has no method named '{method}'"
+end 'noMethodNamed'
+
 // The text of errUnsupportedFeature for: Unsupported: `{typeName}` member '{member}' — the compiler provides {roster}; that list IS the surface, so nothing else is served here
 export function memberOffSurface(typeName String, member String, roster String) returns String
 	return "Unsupported: `{typeName}` member '{member}' — the compiler provides {roster}; that list IS the surface, so nothing else is served here"
@@ -1159,3 +1164,33 @@ end 'memberOffSurface'
 export function primitiveReceiverNoMethod(typeName String, method String) returns String
 	return "Unsupported: '{typeName}' has no method named '{method}' — a builtin-typed receiver supplies `hash`, `equals`, `compare`, `toString`, `clone`"
 end 'primitiveReceiverNoMethod'
+
+// The text of errUnknownStaticMember for: '{typeName}' has no static method named '{member}' — the compiler owns that type name, so a static of its own can only come from the module that declares it or from an `extension` of it, and no declaration of that name exists
+export function noOwnedStatic(typeName String, member String) returns String
+	return "'{typeName}' has no static method named '{member}' — the compiler owns that type name, so a static of its own can only come from the module that declares it or from an `extension` of it, and no declaration of that name exists"
+end 'noOwnedStatic'
+
+// The text of errUnknownStaticMember for: '{typeName}' has no static method named '{member}' — a primitive type's statics are the free functions `stdlib/Builtins.maxon` declares, and it declares none of that name
+export function noPrimitiveStatic(typeName String, member String) returns String
+	return "'{typeName}' has no static method named '{member}' — a primitive type's statics are the free functions `stdlib/Builtins.maxon` declares, and it declares none of that name"
+end 'noPrimitiveStatic'
+
+// The text of errUnknownStaticMember for: `Array` static method '{member}' — the compiler provides two: `create()` and `init(managed)`
+export function noArrayStatic(member String) returns String
+	return "`Array` static method '{member}' — the compiler provides two: `create()` and `init(managed)`"
+end 'noArrayStatic'
+
+// The text of errUnknownStaticMember for: `__ManagedMemory` static '{member}' — the statics are `create(count, elementSize)` and `fromCString(cstr)`; `createCursor` is an INSTANCE method, so write it on a receiver
+export function noBufferStatic(member String) returns String
+	return "`__ManagedMemory` static '{member}' — the statics are `create(count, elementSize)` and `fromCString(cstr)`; `createCursor` is an INSTANCE method, so write it on a receiver"
+end 'noBufferStatic'
+
+// The text of errUnknownStaticMember for: `__ManagedMemoryCursor` static method '{member}' — a cursor has no static surface at all, not even `create()`: one exists only because a `__ManagedMemory` handed it out, and `createCursor()` is what mints one
+export function noCursorStatic(member String) returns String
+	return "`__ManagedMemoryCursor` static method '{member}' — a cursor has no static surface at all, not even `create()`: one exists only because a `__ManagedMemory` handed it out, and `createCursor()` is what mints one"
+end 'noCursorStatic'
+
+// The text of errUnknownStaticMember for: '{base}' is {noun}, so '{base}.{member}' names no value: a static member is read through a concrete type
+export function interfaceHasNoStaticValue(base String, noun String, member String) returns String
+	return "'{base}' is {noun}, so '{base}.{member}' names no value: a static member is read through a concrete type"
+end 'interfaceHasNoStaticValue'
