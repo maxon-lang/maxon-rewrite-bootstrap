@@ -35,7 +35,7 @@
 // event is the completion of an operation, so that the operation's result is the caller's; on Linux and macOS, where the event
 // is an edge that says a call may succeed, a cancelled wait that took one puts it back for the next wait. On Windows a wait
 // that ends otherwise than by the completion cancels its operation and waits on for the completion, which is still owed it
-// (entryReadPendingOffset: a wait that has taken a completion never waits for it again), so no operation of an entry is
+// (the marks of entryPendingOffset: a wait that has taken a completion never waits for it again), so no operation of an entry is
 // pending once its wait has returned; one that completed before the
 // cancel took hold makes the wait's status eventReady. A close waits until no wait is in progress, then takes the handle
 // off the event queue and gives the entry back: an entry is never given back to the system, so an event the event queue
@@ -493,8 +493,6 @@ function entryTake(scheduler Count, kind Count, handle Count) returns Count
 	__Raw.storeWord(entry, offset: entryWaitingOffset, value: 0)
 	__Raw.storeWord(entry, offset: entryLinkOffset, value: noEntry)
 	__Raw.storeWord(entry, offset: entryOrphanOffset, value: 0)
-	__Raw.storeWord(entry, offset: entryReadPendingOffset, value: unset)
-	__Raw.storeWord(entry, offset: entryWritePendingOffset, value: unset)
 	__Raw.storeRelease(entry, offset: entryKindOffset, value: kind)
 	return entry
 end 'entryTake'
@@ -841,19 +839,43 @@ end 'tookBreak'
 		return __Raw.wrappingAdd(entry, right: entryReadOverlappedOffset)
 	end 'overlappedOf'
 
-	// pendingOffsetOf is where an entry holds whether an operation of a mode is in flight.
-	function pendingOffsetOf(mode Count) returns Count
+	// A handle's entry keeps in the word that a process's keeps its child's pid in (the kinds of an entry use it for what they
+	// hold, as a socket's holds its base handle) a mark for each mode, set while an operation of the mode is in flight: started
+	// pending, its completion not yet taken by a wait. The word is the entry's alone: the poller that takes completions only
+	// signals the state words and reads the OVERLAPPED, never this word, and the marks are changed by the green threads that start
+	// an operation or take its completion, which of the two modes may do at once, so each change is one compare-exchange that
+	// keeps the other mark. entryTake clears the word, as it does for every kind.
+	let entryPendingOffset = entryOrphanOffset
+
+	let readPendingMark = 1 as Count
+
+	let writePendingMark = 2 as Count
+
+	// pendingMarkOf is the mark of a mode.
+	function pendingMarkOf(mode Count) returns Count
 		if mode == eventWrite 'write'
-			return entryWritePendingOffset
+			return writePendingMark
 		end 'write'
-		return entryReadPendingOffset
-	end 'pendingOffsetOf'
+		return readPendingMark
+	end 'pendingMarkOf'
+
+	// pendingMarked sets or clears the mark of a mode, as one step that leaves the other mode's.
+	function pendingMarked(entry Count, mode Count, marked bool)
+		let mark = pendingMarkOf(mode)
+		while true 'change'
+			let old = __Raw.loadAcquire(entry, offset: entryPendingOffset)
+			let next = (old or mark) if marked else __Raw.wrappingSub(old or mark, right: mark)
+			if __Raw.compareExchange(entry, offset: entryPendingOffset, expected: old, desired: next) == old 'changed'
+				return
+			end 'changed'
+		end 'change'
+	end 'pendingMarked'
 
 	// operationStarted records that an operation of a mode of a handle's entry was started and is pending, whose completion a wait
 	// will take: the caller starts it with the OVERLAPPED that eventOverlapped gave, and says so before it waits or leaves it to
 	// another turn.
 	function operationStarted(entry Count, mode Count)
-		__Raw.storeWord(entry, offset: pendingOffsetOf(mode), value: set)
+		pendingMarked(entry, mode: mode, marked: true)
 	end 'operationStarted'
 
 	// completionTaken records that a wait took the completion of an operation of a handle's entry, which is no more in flight. An
@@ -866,7 +888,7 @@ end 'tookBreak'
 		if dword(__Raw.loadWord(overlappedOf(entry, mode: mode), offset: 0)) == overlappedPending 'stale'
 			return
 		end 'stale'
-		__Raw.storeWord(entry, offset: pendingOffsetOf(mode), value: unset)
+		pendingMarked(entry, mode: mode, marked: false)
 	end 'completionTaken'
 
 	// cancelPending is what a wait on a handle's operation that ended otherwise than by its completion does: it cancels
@@ -875,7 +897,7 @@ end 'tookBreak'
 	// it ended eventReady (eventTaken) and no wait of the operation follows it, so one that finds the operation's completion
 	// taken already would wait for no completion that can come.
 	function cancelPending(scheduler Count, g Count, entry Count, mode Count, status Count) returns Count
-		if __Raw.loadWord(entry, offset: pendingOffsetOf(mode)) == unset 'taken'
+		if (__Raw.loadAcquire(entry, offset: entryPendingOffset) and pendingMarkOf(mode)) == 0 'taken'
 			panic("runtime: a wait on an event entry cancels an operation whose completion was taken already, and would wait for a completion that is not owed")
 		end 'taken'
 		let overlapped = overlappedOf(entry, mode: mode)

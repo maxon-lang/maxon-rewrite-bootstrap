@@ -789,12 +789,8 @@ var layouts = []layoutConst{
 	{"entryWriteOverlappedOffset", 11, false, toRuntime,
 		"where an event entry holds the OVERLAPPED of a write of its handle, on Windows, four words, whose completion readies the wait to write."},
 	{"entryOrphanOffset", 15, false, toRuntime,
-		"where a process's event entry holds the pid of the child whose exit it is watched for by no green thread (0 for none): the take of its event reaps the child and gives the entry back, and whoever exchanges the word to 0 first owns that."},
-	{"entryReadPendingOffset", 16, false, toRuntime,
-		"where an event entry holds 1 while an operation to read its handle is in flight, on Windows: started pending, its completion not yet taken by a wait."},
-	{"entryWritePendingOffset", 17, false, toRuntime,
-		"where an event entry holds 1 while an operation to write its handle is in flight, on Windows, as entryReadPendingOffset's."},
-	{"eventEntryBytes", 18, false, toRuntime,
+		"where a process's event entry holds the pid of the child whose exit it is watched for by no green thread (0 for none): the take of its event reaps the child and gives the entry back, and whoever exchanges the word to 0 first owns that. Other kinds of entry use the word for what they hold: on Windows a handle's entry says in it which of its modes has an operation in flight, and a socket's entry holds its base handle."},
+	{"eventEntryBytes", 16, false, toRuntime,
 		"the size of an event entry."},
 
 	// A Windows OVERLAPPED_ENTRY, which GetQueuedCompletionStatusEx fills one of for each completion.
