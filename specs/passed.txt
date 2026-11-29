@@ -2167,6 +2167,7 @@ duplicate-block-identifiers.md: duplicate-block-identifiers.multiple-nested
 duplicate-block-identifiers.md: duplicate-block-identifiers.nested-same-id
 duplicate-block-identifiers.md: duplicate-block-identifiers.sibling-same-id
 duplicate-functions.md: a-function-and-a-method-of-one-name-in-mutually-exclusive-if-branches-is-one-declaration
+duplicate-functions.md: error.a-field-and-a-method-of-one-name
 duplicate-functions.md: error.a-static-and-an-instance-method-of-one-name
 duplicate-functions.md: error.an-extension-method-of-a-name-the-type-already-declares
 duplicate-functions.md: error.multi-file-duplicate-main
