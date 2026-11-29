@@ -4492,7 +4492,7 @@ type Cat implements Speaker
 	end 'create'
 
 	function speak() returns ExitCode
-		return self.volume + 1
+		return try self.volume + 1 otherwise panic("out of range")
 	end 'speak'
 end 'Cat'
 
@@ -4511,7 +4511,7 @@ end 'adopt'
 function main() returns ExitCode
 	let first = adopt(Kind.dog, volume: 10)
 	let second = adopt(Kind.cat, volume: 20)
-	return first.speak() + second.speak()
+	return try first.speak() + second.speak() otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

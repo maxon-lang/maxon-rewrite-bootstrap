@@ -112,9 +112,11 @@ function main() returns ExitCode
 	end 'work' otherwise (e) 'handle'
 		match e 'kind'
 			divisionByZero then result = 42
+			overflow or
+			negativeShift then panic("out of range")
 		end 'kind'
 	end 'handle'
-	return result as ExitCode
+	return try result as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -156,16 +158,10 @@ end 'opaque'
 function main() returns ExitCode
 	let zero = opaque(0.0)
 	var result = 0 as FullRangeInt
-	try 'work'
-		let q = 100.0 / zero
-		// Unreachable: the divide throws before this runs. `q > 0.0` keeps the value used so the
-		// divide is not elided, without casting a float to the ExitCode.
-		result = 1 if q > 0.0 else 2
-	end 'work' otherwise (e) 'handle'
-		match e 'kind'
-			divisionByZero then result = 42
-		end 'kind'
-	end 'handle'
+	let q = 100.0 / zero
+	// Unreachable: the divide throws before this runs. `q > 0.0` keeps the value used so the
+	// divide is not elided, without casting a float to the ExitCode.
+	result = 1 if q > 0.0 else 2
 	return result as ExitCode
 end 'main'
 ```
@@ -198,6 +194,8 @@ function main() returns ExitCode
 	try (100 / zero) otherwise (e) 'handle'
 		match e 'kind'
 			divisionByZero then result = 42
+			overflow or
+			negativeShift then panic("out of range")
 		end 'kind'
 	end 'handle'
 	return result as ExitCode
@@ -219,11 +217,7 @@ end 'opaque'
 function main() returns ExitCode
 	let zero = opaque(0.0)
 	var result = 0 as FullRangeInt
-	try (100.0 / zero) otherwise (e) 'handle'
-		match e 'kind'
-			divisionByZero then result = 42
-		end 'kind'
-	end 'handle'
+	(100.0 / zero)
 	return result as ExitCode
 end 'main'
 ```
@@ -262,11 +256,7 @@ end 'opaque'
 function main() returns ExitCode
 	let negZero = opaque(-0.0)
 	var result = 0 as FullRangeInt
-	try (1.0 / negZero) otherwise (e) 'handle'
-		match e 'kind'
-			divisionByZero then result = 42
-		end 'kind'
-	end 'handle'
+	(1.0 / negZero)
 	return result as ExitCode
 end 'main'
 ```

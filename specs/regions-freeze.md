@@ -3317,7 +3317,7 @@ end 'Plain'
 type Stepper implements Shape
 	export let step as Step
 
-	static function create(step Step) returns Self
+	static function create(consumes step Step) returns Self
 		return Self{step: step}
 	end 'create'
 
@@ -3334,7 +3334,7 @@ end 'Which'
 type Holder
 	export let shape as Shape
 
-	static function create(shape Shape) returns Self
+	static function create(consumes shape Shape) returns Self
 		return Self{shape: shape}
 	end 'create'
 end 'Holder'
@@ -3346,15 +3346,15 @@ service Door
 		return Self{seen: 0}
 	end 'create'
 
-	export function look(n Tally)
-		self.seen = self.seen + n
+	export function look(mutates self, n Tally)
+		self.seen = try self.seen + n otherwise panic("out of range")
 	end 'look'
 end 'Door'
 
 function pick(plain Plain, stepper Stepper, which Which) returns Shape
 	return match which 'pickOne'
-		first gives plain
-		second gives stepper
+		first gives plain.clone()
+		second gives stepper.clone()
 	end 'pickOne'
 end 'pick'
 

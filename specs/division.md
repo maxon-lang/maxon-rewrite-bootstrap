@@ -338,6 +338,8 @@ function main() returns ExitCode
 	try (100 / z) otherwise (e) 'handle'
 		match e 'kind'
 			divisionByZero then label = "caught divisionByZero\n"
+			overflow or
+			negativeShift then panic("out of range")
 		end 'kind'
 	end 'handle'
 	print(label)

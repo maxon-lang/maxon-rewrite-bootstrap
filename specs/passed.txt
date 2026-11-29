@@ -2076,6 +2076,7 @@ diverging-function.md: error.a-one-path-panic-in-a-handler-tail-is-still-refused
 division.md: an-unsigned-divide-survives-the-throwing-desugar
 division.md: bits64-divides-by-a-divisor-above-i64-max
 division.md: bits64-divides-by-a-divisor-whose-upper-is-below-u64-max
+division.md: checked-divide-error-edge-reassigns-a-managed-var
 division.md: checked-divide-in-a-loop
 division.md: checked-divide-keeps-the-idiv
 division.md: checked-divide-with-a-managed-value-live-across-the-fork
@@ -4209,6 +4210,7 @@ interface-dispatch.md: literal-conformer-dispatched-and-dropped
 interface-dispatch.md: literal-conformer-stored-directly-in-an-interface-field
 interface-dispatch.md: literal-conformer-stored-in-a-holder-field
 interface-dispatch.md: literal-conformer-widened-to-an-owning-existential
+interface-dispatch.md: match-expression-returning-two-conformers-through-the-declared-interface
 interface-dispatch.md: scalar-conformer-stored-directly-in-an-interface-field
 interface-dispatch.md: witness-conformer-with-a-managed-field-reaching-no-stdlib
 interface-dispatch.md: witness-impl-of-an-enum-named-only-by-a-global-initializer
@@ -7562,6 +7564,8 @@ rsa.md: rsa.verify-pss
 rsa.md: rsa.verify-refusals
 runtime-park-waits.md: runtime-park-waits.a-messages-with-aliased-signatures-register-and-answer
 runtime-park-waits.md: runtime-park-waits.error.a-message-returning-an-inline-function-type-is-refused
+safety.md: divide-by-zero
+safety.md: divide-by-zero-expression-form
 safety.md: error.divide-by-a-folded-mod-of-minus-one
 safety.md: error.divide-by-constant-zero
 safety.md: error.divide-by-let-bound-zero

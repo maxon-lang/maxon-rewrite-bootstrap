@@ -363,7 +363,8 @@ end 'blockStatementKeyword'
 
 // joinArm types the value an arm gives and joins its type with the types of the arms before it.
 function joinArm(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, value ast.NodeID, expect ast.TypeID, mutates state MatchState, mutates errs diag.ErrorList)
-	let t = checkExpecting(c, p: p, ms: ms, e: value, want: expect, errs: errs)
+	let given = checkExpecting(c, p: p, ms: ms, e: value, want: expect, errs: errs)
+	let t = expectedInterface(c, p: p, ms: ms, node: value, t: given, expect: expect, errs: errs)
 	if t == ast.noType 'failed'
 		return
 	end 'failed'
@@ -379,6 +380,19 @@ function joinArm(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, v
 	end 'joined'
 	state.clashed = true
 end 'joinArm'
+
+// expectedInterface is the type of the value node, of type t, that an arm or a branch gives where the interface expect is
+// needed: the value is put in a box of the interface there, so that arms giving different conformers join, as maxon's do,
+// and noType where it cannot be. Anywhere else it is t.
+function expectedInterface(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, node ast.NodeID, t ast.TypeID, expect ast.TypeID, mutates errs diag.ErrorList) returns ast.TypeID
+	if t == ast.noType or expect == ast.noType or t == expect or ast.typeKind(ms.types, reads: p.types, t: expect) != ast.TypeKind.interfaceTy or ast.typeKind(ms.types, reads: p.types, t: t) == ast.TypeKind.interfaceTy 'other'
+		return t
+	end 'other'
+	if not coerce(c, p: p, ms: ms, node: node, at: offsetOf(c, p: p, ms: ms, node: node), src: t, target: expect, wrong: Mismatch.expectedGot, errs: errs) 'refused'
+		return ast.noType
+	end 'refused'
+	return expect
+end 'expectedInterface'
 
 // matchEndOffset is where maxon reports a match that does not cover its subject: the 'end' that closes it.
 function matchEndOffset(c Checker, p ast.Project, ms ast.ModuleState, core ast.NodeID) returns diag.U32
@@ -402,7 +416,8 @@ function checkExhaustive(c Checker, p ast.Project, ms ast.ModuleState, core ast.
 			if kindOfType(p, ms: ms, t: st) == ast.TypeKind.enumTy 'enumWord'
 				word = enumWord
 			end 'enumWord'
-			checkFail(c.modID, off: off, code: diag.errMatchNotExhaustive, msg: diag.enumMatchNotExhaustive(word, typeName: ast.typeEntry(ms.types, reads: p.types, t: orig).name, missing: missingCases(p, ms: ms, orig: orig, state: state)), errs: errs)
+			let missing = missingCases(p, ms: ms, orig: orig, state: state, separator: ", ")
+			checkFailFixed(c.modID, off: off, code: diag.errMatchNotExhaustive, msg: diag.enumMatchNotExhaustive(word, typeName: ast.typeEntry(ms.types, reads: p.types, t: orig).name, missing: missing), fix: trappedCasesFix(p, ms: ms, core: core, orig: orig, state: state, isExpr: isExpr), errs: errs)
 		end 'missing'
 		return
 	end 'cases'
@@ -416,14 +431,14 @@ function checkExhaustive(c Checker, p ast.Project, ms ast.ModuleState, core ast.
 	end 'values'
 end 'checkExhaustive'
 
-// missingCases lists the cases of a declaration that no arm matches.
-function missingCases(p ast.Project, ms ast.ModuleState, orig ast.TypeID, state MatchState) returns String
+// missingCases lists the cases of a declaration that no arm matches, each after the one before and separator.
+function missingCases(p ast.Project, ms ast.ModuleState, orig ast.TypeID, state MatchState, separator String) returns String
 	var buf = ByteArray.create(0)
 	var first = true
 	for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: orig).cases.count() 'each'
 		if not state.seen.has(i) 'unmatched'
 			if not first 'sep'
-				buf.append(", ".toByteArray())
+				buf.append(separator.toByteArray())
 			end 'sep'
 			buf.append(ast.typeEntry(ms.types, reads: p.types, t: orig).cases[i].name.toByteArray())
 			first = false
@@ -431,6 +446,25 @@ function missingCases(p ast.Project, ms ast.ModuleState, orig ast.TypeID, state 
 	end 'each'
 	return String.from(buf)
 end 'missingCases'
+
+// trappedCasesFix is the change for a match on an ArithmeticError that leaves out only the cases that maxon traps on rather
+// than throws, an overflow and a negative shift (its error is a division by zero alone): an arm of them that panics, as
+// maxon's trap ends the program.
+function trappedCasesFix(p ast.Project, ms ast.ModuleState, core ast.NodeID, orig ast.TypeID, state MatchState, isExpr bool) returns diag.Fix
+	if orig != ast.originOf(ms.types, reads: p.types, t: p.builtins.arithmeticErrorTy) 'other'
+		return diag.Fix.none()
+	end 'other'
+	if not state.seen.has(ast.errorDivisionByZero) 'divides'
+		return diag.Fix.none()
+	end 'divides'
+	var names = ast.StringList.create(0)
+	for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: orig).cases.count() 'each'
+		if not state.seen.has(i) 'unmatched'
+			names.push(ast.typeEntry(ms.types, reads: p.types, t: orig).cases[i].name.clone())
+		end 'unmatched'
+	end 'each'
+	return panicArmFix(ms.tree(), core: core, cases: names, isExpr: isExpr)
+end 'trappedCasesFix'
 
 function checkPattern(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, pattern ast.NodeID, st ast.TypeID, owned bool, altCount Count, mutates state MatchState, mutates errs diag.ErrorList)
 	let form = ast.patternForm(ms.tree(), id: pattern)

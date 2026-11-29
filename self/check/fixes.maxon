@@ -47,6 +47,8 @@ let fixKindThaw = "thaw"
 
 let fixKindFreeze = "freeze"
 
+let fixKindArm = "arm"
+
 // fixPanicText is what the panic of a try that a fix writes says: the failure it stands for, which the program never
 // expected.
 let fixPanicText = "out of range"
@@ -313,6 +315,33 @@ export function castFix(t ast.Tree, e ast.NodeID, target String) returns diag.Fi
 	end 'operator'
 	return wrapFix(t, kind: fixKindCast, e: e, before: "", after: " as {target}")
 end 'castFix'
+
+// panicArmFix adds an arm of the cases that panics to the match whose core is core, before the 'end' that closes it and one
+// tab further in, a case on each line as the layout writes an 'or'. A match whose 'end' shares its line with other code has
+// no fix.
+export function panicArmFix(t ast.Tree, core ast.NodeID, cases ast.StringList, isExpr bool) returns diag.Fix
+	let endNode = ast.matchCoreEnd(t, id: core)
+	if endNode == 0 'unlabelled'
+		return diag.Fix.none()
+	end 'unlabelled'
+	let endAt = t.endKeywordStart(endNode) as Count
+	let begin = ast.lineBegin(t.text, at: endAt)
+	if not ast.isIndent(t.text, begin: begin, until: endAt) 'shared'
+		return diag.Fix.none()
+	end 'shared'
+	let indent = t.text.sliceBytes(begin, endPos: endAt)
+	let action = "" if isExpr else " then"
+	var arm = ""
+	for name in cases 'cases'
+		if arm != "" 'joined'
+			arm = "{arm} or\n"
+		end 'joined'
+		arm = "{arm}{indent}\t{name}"
+	end 'cases'
+	var edits = diag.FixEdits.create(0)
+	edits.push(diag.FixEdit.insert(t.module, at: at32(begin), text: "{arm}{action} panic(\"{fixPanicText}\")\n"))
+	return fixOf(fixKindArm, edits: edits)
+end 'panicArmFix'
 
 // cloneFix copies the value of the place e instead of moving it.
 export function cloneFix(t ast.Tree, e ast.NodeID) returns diag.Fix

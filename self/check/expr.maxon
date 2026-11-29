@@ -1045,7 +1045,10 @@ function checkCond(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 	if elseTy == ast.noType 'badElse'
 		return ast.noType
 	end 'badElse'
-	return joinTypes(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: e), clash: Clash.branches, a: thenTy, b: elseTy, errs: errs)
+	let off = offsetOf(c, p: p, ms: ms, node: e)
+	let thenGiven = expectedInterface(c, p: p, ms: ms, node: thenNode, t: thenTy, expect: expected, errs: errs)
+	let elseGiven = expectedInterface(c, p: p, ms: ms, node: elseNode, t: elseTy, expect: expected, errs: errs)
+	return joinTypes(c, p: p, ms: ms, off: off, clash: Clash.branches, a: thenGiven, b: elseGiven, errs: errs)
 end 'checkCond'
 
 function checkCast(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, mutates errs diag.ErrorList) returns ast.TypeID
