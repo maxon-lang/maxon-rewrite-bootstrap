@@ -304,8 +304,15 @@ type Outcome
 	// where runsPast; one that a module it names failed stops it. A compile for the fixes does not run past (Options.reportsAll):
 	// the first error of what it reports is the one it fixes first.
 	function mustSkip(stage Stage, module Count, runsPast bool) returns bool
-		return skipped or (failed and failedPhase < phaseOf(stage) and not (runsPast and checksPastFailure(stage, failedPhase: failedPhase) and not failedAcross and failedModule == module))
+		return skipped or (failedEarlier(stage) and not (runsPast and checksPastFailure(stage, failedPhase: failedPhase) and not failedAcross and failedModule == module))
 	end 'mustSkip'
+
+	// failedEarlier is whether a task of stage follows a failure in an earlier phase than stage's. A failure of the same stage
+	// of a module it waited on refused nothing that stage reads: counting it would hold back the passes that follow values
+	// of every module above one that failed, and a fix would reach them one module a round.
+	function failedEarlier(stage Stage) returns bool
+		return failed and failedPhase < phaseOf(stage)
+	end 'failedEarlier'
 end 'Outcome'
 
 // TaskTiming is what a task times besides its wall time, which --timings reports: the phases of a lower and of an emit,

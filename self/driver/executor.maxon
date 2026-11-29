@@ -285,7 +285,7 @@ function runModule(ctx frozen with Context, mutates station Station, task Count)
 	end 'skip' else 'run'
 		started = clockIf(ctx.compile.options.timesTasks())
 		let slot = ctx.compile.slotOf(m)
-		outcome.known[slot] = moduleTask(ctx.compile, work: station.work, stage: stage, m: m, known: outcome.known, failedBefore: outcome.failed, memory: ctx.memory, timing: timing, errs: found)
+		outcome.known[slot] = moduleTask(ctx.compile, work: station.work, stage: stage, m: m, known: outcome.known, failedBefore: outcome.failedEarlier(stage), memory: ctx.memory, timing: timing, errs: found)
 		nanos = elapsedIf(ctx.compile.options.timesTasks(), started: started)
 		state = TaskState.done
 		if found.count() > 0 'failed'
