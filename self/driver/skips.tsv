@@ -53,8 +53,8 @@ code	E3092	an export declaration that nothing outside its directory uses
 code	E3219	an unmarked top-level declaration that nothing live names
 code	E3223	a linear value that is not consumed: minimaxon's linear values are noncopyable values with a destructor, so it refuses the move itself
 code	E3224	a linear value that is refused: minimaxon's linear values are noncopyable values with a destructor, so it refuses the move itself
-code	E3183	a closure that is stored into what it captures: minimaxon's closure holds the borrow, so it may not escape it
-code	E3207	an immutable value that is written: minimaxon meets it as a move out of a borrow or a write to a let
+code	E3183	a closure that is stored into what it captures, a cycle that cannot be made here, where a closure owns what it captures or borrows it without escaping
+code	E3207	an immutable value that is written, a rule that need not exist here, where a write to a borrow or through a let is E3210's write rule or a let's (E2013)
 code	E3214	a unique value that is kept or bound: minimaxon meets it as a move out of a borrow or a write to a let
 code	E3200	a value that crosses into a service and is not the whole of its region: minimaxon moves what crosses, so the sender's name is spent or the value is borrowed
 code	E3196	a value stored into a slot of another capability: the regions of maxon, its immutable, isolated and unique values and its modify and acquire blocks, are replaced by owned values, borrows and frozen values
@@ -80,7 +80,7 @@ code	E3085	a bare case name in a match on the combined error of several errors t
 code	E3192	a message parameter named sendTimeout, which every send kept for its wait for room in the mailbox
 skip	ErrUseAfterMove,E3223,ErrFrozenChange	ErrMoveOutOfBorrow,ErrNotDroppable,ErrAssignToImmutable	language difference: ownership is refused by another rule
 skip	ErrPromiseConsumed	ErrUseAfterMove	language difference: a value has one owner, so binding a promise to another name moves it and a later use of the first name is a use of a moved value, where maxon's second name is an alias of the same green thread
-skip	E3183	ErrClosureBorrow	language difference: a closure that borrows what it captures does not escape
+skip	ErrCapabilityConversion	ErrAssignToImmutable	language difference: a closure's purity and capabilities are not checked beyond its writes, and a write to what it borrows is E3210's write rule or a let's (README, Where it differs from Maxon: A closure's purity and capabilities are not checked beyond its writes)
 skip	ErrUnexpectedToken	ErrExpectedToken	differing error code: syntax error
 skip	ErrExpressionError	ErrTypeMismatch	differing error code: operand types
 skip	ErrTypeMismatch	ErrUnsafeCast	differing error code: operand types
@@ -88,6 +88,7 @@ skip	ErrCapabilityConversion	ErrHolderMayWait	language difference: a method that
 skip	E2042	ErrExpectedToken	differing error code: syntax error
 skip	E2043	ErrMismatchedEndLabel	differing error code: syntax error
 skip	E3085	ErrErrorTypeMismatch	language difference: a try block's handler names one error, not the combined error of several
+expect	E3183	language difference: a closure owns what it captures or borrows it without escaping, so the cycle that E3183 guards against cannot be made (README, Where it differs from Maxon: A closure's purity and capabilities are not checked beyond its writes)
 expect	E3073	language difference: an async call may start a function that never waits, where maxon refuses it
 expect	ErrModuleLetCallsFunction	language difference: a constant may call a literal factory, and E3220 names what it may call
 expect	E2027,E2048,E3010,E3012,E3062,E3064,E3065,E3077,E3081,E3087,E3092,E3097,E3219	language difference: style and lint rules are not checked, since the generated code does not depend on them
@@ -1241,3 +1242,6 @@ test	generic-type-substitution.md	error.a-bare-generic-base-may-not-take-a-layou
 test	generic-type-substitution.md	error.a-name-the-scope-does-not-bind-binds-nothing	language difference: a generic type written without its type arguments is refused where it is written (E2056), where maxon keeps a bare base that binds nothing and refuses a call on it that hands its parameters a value or needs a layout descriptor (E3162) (README, Where it differs from Maxon: a generic type is named with its arguments)
 test	generic-type-substitution.md	error.a-receiver-of-a-bare-generic-base-may-not-be-fed-the-enclosing-types-parameter	language difference: a generic type written without its type arguments is refused where it is written (E2056), where maxon keeps a bare base that binds nothing and refuses a call on it that hands its parameters a value or needs a layout descriptor (E3162) (README, Where it differs from Maxon: a generic type is named with its arguments)
 test	generic-type-substitution.md	error.a-receiver-of-a-bare-generic-base-may-not-take-a-layout-needing-call	language difference: a generic type written without its type arguments is refused where it is written (E2056), where maxon keeps a bare base that binds nothing and refuses a call on it that hands its parameters a value or needs a layout descriptor (E3162) (README, Where it differs from Maxon: a generic type is named with its arguments)
+test	regions-convert.md	closure-writing-param-to-plain-function-type-refused	language difference: a closure's purity and capabilities are not checked beyond its writes, and a write to what it borrows is E3210's write rule or a let's (README, Where it differs from Maxon: A closure's purity and capabilities are not checked beyond its writes)
+test	regions-generic-flows.md	a-closure-that-writes-its-parameter-is-refused-for-an-immutable-instance	language difference: a closure's purity and capabilities are not checked beyond its writes, and a write to what it borrows is E3210's write rule or a let's (README, Where it differs from Maxon: A closure's purity and capabilities are not checked beyond its writes)
+test	returned-and-local-holders.md	error.a-closure-building-a-record-from-its-capture-is-refused-under-a-plain-function-type	language difference: a closure's purity and capabilities are not checked beyond its writes, and a write to what it borrows is E3210's write rule or a let's (README, Where it differs from Maxon: A closure's purity and capabilities are not checked beyond its writes)

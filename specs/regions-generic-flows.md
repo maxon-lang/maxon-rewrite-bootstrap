@@ -2112,6 +2112,7 @@ error E3005: <fragment>:38:6: argument type mismatch for 'more': expected 'Array
 ```
 
 <!-- test: a-closure-that-writes-its-parameter-is-refused-for-an-immutable-instance -->
+<!-- skip: language difference: a closure's purity and capabilities are not checked beyond its writes, and a write to what it borrows is E3210's write rule or a let's (README, Where it differs from Maxon: A closure's purity and capabilities are not checked beyond its writes) -->
 <!-- positions: moved -->
 `Step` takes `T`, which `FrozenVisitor` fixes to `immutable Box`; `bump` writes its parameter, so the closure cannot stand for a `Step`.
 

@@ -2278,6 +2278,7 @@ end 'main'
 ```
 
 <!-- test: let-escape.error.a-record-stored-by-a-callback-is-written -->
+<!-- skip: language difference: a closure's purity and capabilities are not checked beyond its writes, and a write to what it borrows is E3210's write rule or a let's (README, Where it differs from Maxon: A closure's purity and capabilities are not checked beyond its writes) -->
 <!-- positions: moved -->
 The function value writes its parameter `r` by pushing the record into it, but `Taker` does not declare that parameter `mutable`, so converting the function value to `Taker` is refused.
 

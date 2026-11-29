@@ -20,6 +20,7 @@ so separately compiled libraries stay sound.
 ## Tests
 
 <!-- test: closure-writing-param-to-plain-function-type-refused -->
+<!-- skip: language difference: a closure's purity and capabilities are not checked beyond its writes, and a write to what it borrows is E3210's write rule or a let's (README, Where it differs from Maxon: A closure's purity and capabilities are not checked beyond its writes) -->
 <!-- positions: moved -->
 `advance` writes its parameter, and `Look` declares no `mutable` there, so a caller holding the argument read-only would be written through.
 

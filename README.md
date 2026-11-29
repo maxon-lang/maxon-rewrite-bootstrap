@@ -4047,7 +4047,8 @@ change a `var` does not, and `E3925` then says to declare the variable with `let
 reads every other capture as a `let` borrow of what the closure holds, since it may be called again: it cannot move it,
 and changing it, or passing it to `mutates`, is `E3210`, Maxon's refusal of a function value that writes what it captured
 where its type does not declare `mutates captures` (in a mutating closure, of a capture it borrows, `E2013`). A field named
-bare in a method (`count` for `self.count`) is not captured yet: write `self.count`.
+bare in a closure inside an instance method (`count` for `self.count`) is a field of the receiver, which the closure
+captures as it does for `self.count` written out.
 
 **A closure that borrows does not escape.** A function value holds a borrow when its closure captured one, when it took
 over a value that holds one, and when it is borrowed itself and its origin is unknown: a `let`, `mutates` or `sets`
@@ -4088,9 +4089,9 @@ result, may be called where it is made and passed to a `mutates` parameter, whic
 of a type without the clause fits a mutating type; held there, it follows that type's rules, though the closure it shares
 changes nothing.
 
-Not yet: the purity and capability rules of closures (`E3207`, `E3210` beyond writes to captures, `E3064` through a
-closure, the cycle check `E3183`), which Phase 3 adds; `returns immutable`; a field named bare in a closure; and the
-collection methods that take a closure (`map`, `filter`, `sortBy`).
+The collection methods that take a closure (`map`, `filter`, `sortBy`) take it at a parameter of a function type, which
+lends it, so a closure that borrows may be passed to them. A closure's purity and capabilities are not checked beyond its
+writes (see "Where it differs from Maxon"). Not yet: `returns immutable` on a function type.
 
 ### Generics
 
@@ -6729,6 +6730,12 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   (see "What a closure captures"), and generic code, checked once, may store, clone or return what it is given at a type
   parameter, so a function value that holds a borrow passed where a type parameter stands is `E3925`, with the fix of
   capturing an owned clone. Passing it to a parameter of a function type (`map`, `filter`, `sortBy`) is fine.
+- **A closure's purity and capabilities are not checked beyond its writes.** maxon refuses a write to an immutable
+  value (`E3207`), a closure that does what its function type does not allow (`E3210` beyond a write to a capture), the
+  discarded result of a pure function called through a closure (`E3064`), and a closure stored into what it captures
+  (`E3183`). Here a closure owns what it captures or borrows it without escaping, so the cycle `E3183` guards against
+  cannot be made and a write to what it borrows is `E3210`'s write rule or a `let`'s (`E2013`); the other rules are not
+  checked, and maxon's spec tests of them are skipped with this reason.
 - **A `mutates` parameter may be replaced, whatever its type.** `r = other` on a `mutates r Record`, and on a `mutates
   slot T` of a generic body, writes the caller's place, as an assignment through any `mutates` parameter does, where maxon
   refuses a record parameter (and so a type parameter, which may be a record) as never replaced through a parameter

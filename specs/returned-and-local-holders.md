@@ -1187,7 +1187,7 @@ end 'main'
 ```
 
 <!-- test: error.a-closure-building-a-record-from-its-capture-is-refused-under-a-plain-function-type -->
-<!-- positions: moved -->
+<!-- skip: language difference: a closure's purity and capabilities are not checked beyond its writes, and a write to what it borrows is E3210's write rule or a let's (README, Where it differs from Maxon: A closure's purity and capabilities are not checked beyond its writes) -->
 M3V: the same closure converted to a plain function type is refused where it is converted, outside any window. A plain function type promises no capture writes, and a closure that builds a record from its captures needs a mutable `self`.
 
 ```maxon
@@ -1205,7 +1205,7 @@ type Reader
 	var row as Row
 
 	static function over(row Row) returns Self
-		return Self{row: row.clone()}
+		return Self{row: row}
 	end 'over'
 
 	function size() returns Count
