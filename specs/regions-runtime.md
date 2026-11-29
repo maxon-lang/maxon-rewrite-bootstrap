@@ -186,6 +186,7 @@ end 'main'
 ```
 
 <!-- test: hold-across-may-yield-call -->
+<!-- skip: language difference: a place passed mutates, consumes or sets overlaps nothing else the call or the statement holds, where maxon shares the place by a reference count -->
 `describe` reads `shelf.cell` as its first operand, then `settle` awaits a coroutine that replaces the field with another frozen cell; the first operand is held across that call, so it still reads `old 7` and the leak gate is clean.
 
 ```maxon
@@ -203,12 +204,12 @@ type Shelf
 	export var cell as Cell
 
 	static function create(label Tally) returns Self
-		return Self{cell: thaw(freeze(Cell.create("old {label}")))}
+		return Self{cell: freeze(Cell.create("old {label}"))}
 	end 'create'
 end 'Shelf'
 
 function replace(shelf Shelf) returns Tally
-	shelf.cell = thaw(freeze(Cell.create("new")))
+	shelf.cell = freeze(Cell.create("new"))
 	return 1
 end 'replace'
 

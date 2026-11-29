@@ -120,22 +120,22 @@ function survivor(idx Integer) returns String
 end 'survivor'
 
 function main() returns ExitCode
-	let churns = IntPromiseArray.create(0)
+	var churns = IntPromiseArray.create(0)
 	for i in 0 upto 40 'spawnChurn'
 		churns.push(async churn(i))
 	end 'spawnChurn'
-	let kept = PromiseArray.create(0)
+	var kept = PromiseArray.create(0)
 	for k in 0 upto 24 'spawnKeep'
 		kept.push(async survivor(k))
 	end 'spawnKeep'
 	var total = 0 as Integer
 	for c in churns 'awaitChurn'
-		total = total + await c
+		total = try total + await c otherwise panic("out of range")
 	end 'awaitChurn'
 	if total != 2400 'churnLost'
 		return 1
 	end 'churnLost'
-	let strings = StringArray.create(0)
+	var strings = StringArray.create(0)
 	for p in kept 'awaitKeep'
 		strings.push(await p)
 	end 'awaitKeep'
@@ -180,7 +180,7 @@ typealias Seed = int(0 to 65536)
 typealias Integer = int(i64.min to i64.max)
 
 function build(seed Seed) returns ByteArray
-	let b = ByteArray.create(0)
+	var b = ByteArray.create(0)
 	b.reserve(48)
 	for i in 0 upto 48 'fill'
 		b.push(((seed + i) mod 251) as Byte)
@@ -216,12 +216,12 @@ function main() returns ExitCode
 	for (iter, b) in early.enumerated() 'check'
 		let seed = iter
 		if b.count() != 48 'length'
-			bad = bad + 1
+			bad = try bad + 1 otherwise panic("out of range")
 		end 'length'
 		for i in 0 upto 48 'bytes'
 			let got = try b.get(i) otherwise return 2
-			if (got as ElementIndex) != ((seed + i) mod 251) 'value'
-				bad = bad + 1
+			if (got as ElementIndex) != (try (seed + i) mod 251 otherwise panic("out of range")) 'value'
+				bad = try bad + 1 otherwise panic("out of range")
 			end 'value'
 		end 'bytes'
 	end 'check'
@@ -265,7 +265,7 @@ typealias Bufs = Array with ByteArray
 typealias Seed = int(0 to 65536)
 
 function build(seed Seed) returns ByteArray
-	let b = ByteArray.create(0)
+	var b = ByteArray.create(0)
 	b.reserve(80)
 	for i in 0 upto 80 'fill'
 		b.push(((seed + i) mod 251) as Byte)
@@ -278,9 +278,9 @@ function cycle(rounds Seed) returns Seed
 	for r in 0 upto rounds 'round'
 		var wave = Bufs.create(0)
 		for k in 0 upto 4000 'alloc'
-			wave.push(build(((r * 4000) + k) as Seed))
+			wave.push(build(try ((r * 4000) + k) as Seed otherwise panic("out of range")))
 		end 'alloc'
-		seen = (seen + (wave.count() as Seed)) as Seed
+		seen = try (seen + (wave.count() as Seed)) as Seed otherwise panic("out of range")
 		// Dropping the whole wave empties every span of this class: each one parks on mcentral with
 		// its owner cleared, and the next round's allocations must take them back and re-own them.
 		wave = Bufs.create(0)
@@ -296,20 +296,20 @@ function main() returns ExitCode
 		return 1
 	end 'lostBuffers'
 	// The survivors are cut from spans that have each been parked and re-owned several times over.
-	let keep = Bufs.create(0)
+	var keep = Bufs.create(0)
 	for k in 0 upto 200 'survivors'
 		keep.push(build((k + 900) as Seed))
 	end 'survivors'
 	var bad = 0 as FullRangeInt
 	for (iter, b) in keep.enumerated() 'check'
-		let seed = iter + 900
+		let seed = try iter + 900 otherwise panic("out of range")
 		if b.count() != 80 'length'
-			bad = bad + 1
+			bad = try bad + 1 otherwise panic("out of range")
 		end 'length'
 		for i in 0 upto 80 'bytes'
 			let got = try b.get(i) otherwise return 2
-			if (got as ElementIndex) != ((seed + i) mod 251) 'value'
-				bad = bad + 1
+			if (got as ElementIndex) != (try (seed + i) mod 251 otherwise panic("out of range")) 'value'
+				bad = try bad + 1 otherwise panic("out of range")
 			end 'value'
 		end 'bytes'
 	end 'check'
@@ -349,7 +349,7 @@ typealias Integer = int(i64.min to i64.max)
 function fill() returns Integer
 	var bufs = Bufs.create(0)
 	for k in 0 upto 16000 'alloc'
-		let b = ByteArray.create(0)
+		var b = ByteArray.create(0)
 		b.reserve(96)
 		for i in 0 upto 96 'bytes'
 			b.push(((k + i) mod 251) as Byte)
@@ -358,7 +358,7 @@ function fill() returns Integer
 	end 'alloc'
 	let n = bufs.count()
 	bufs = Bufs.create(0)
-	return n as Integer
+	return try n as Integer otherwise panic("out of range")
 end 'fill'
 
 function main() returns ExitCode

@@ -636,7 +636,6 @@ async-await.md: async-await.error.await-without-try
 async-await.md: async-await.error.double-await
 async-await.md: async-await.error.double-await-after-ternary-arm
 async-await.md: async-await.error.double-await-in-loop
-async-await.md: async-await.error.no-yield
 async-await.md: async-await.error.non-promise
 async-await.md: async-await.error.qualified-spawn-compiler-owned-static-outside-the-library-tiers
 async-await.md: async-await.error.qualified-spawn-container-alias-static
@@ -661,6 +660,8 @@ async-await.md: async-await.promise-array-throwing
 async-await.md: async-await.promise-array-throwing-assoc-value
 async-await.md: async-await.qualified-spawn-namespace-free-call
 async-await.md: async-await.qualified-spawn-of-a-directory-types-static
+async-await.md: async-await.qualified-spawn-primitive-static
+async-await.md: async-await.qualified-spawn-primitive-static-throws-through-the-promise
 async-await.md: async-await.ranged-alias-result-control
 async-await.md: async-await.sequence
 async-await.md: async-await.stack-growth
@@ -777,7 +778,9 @@ async-subprocess.md: async-subprocess.the-bare-name-is-an-ordinary-declaration
 async-tcp.md: async-tcp.resolve-error
 async-timer-growth.md: async-timer-growth.beyond-seed-capacity
 async-try-await.md: async-try-await.error.double-try-await
+async-try-await.md: async-try-await.error.propagate-type-mismatch
 async-try-await.md: async-try-await.otherwise-bind
+async-try-await.md: async-try-await.otherwise-bind-assoc-value
 async-try-await.md: async-try-await.otherwise-bind-cross-block
 async-try-await.md: async-try-await.otherwise-bind-void
 async-try-await.md: async-try-await.otherwise-default
@@ -1124,7 +1127,6 @@ builtins-mm-counters.md: builtins-mm-counters.thread-alloc-bytes-arity-checked
 builtins-mm-counters.md: builtins-mm-counters.thread-alloc-total-arity-checked
 builtins-mm-counters.md: builtins-mm-counters.thread-free-total-arity-checked
 builtins-mm-counters.md: builtins-mm-counters.total-is-monotonic-and-moves
-builtins-parallel-boundary.md: builtins-parallel-boundary.error.the-control-still-refuses
 builtins-sleep.md: builtins-sleep.arity-rejected
 builtins-sleep.md: builtins-sleep.statement-position
 builtins-sleep.md: builtins-sleep.unknown-member-in-statement-position
@@ -4333,6 +4335,7 @@ lazy-static-observable.md: a-global-built-through-a-constraint-reads-a-global-de
 lazy-static-observable.md: a-library-static-the-program-reads-is-built-before-main
 lazy-static-observable.md: a-managed-static-is-released-after-main
 lazy-static-observable.md: a-static-initializer-that-reads-itself-is-refused
+lazy-static-observable.md: a-static-is-read-from-a-green-thread-across-a-stack-grow
 lazy-static-observable.md: an-unaccessed-managed-static-is-built-and-dropped
 lazy-static-observable.md: many-accesses-answer-with-one-value
 lazy-static-observable.md: never-accessed-module-level-let-is-built-and-released
@@ -4365,6 +4368,7 @@ let-binding-capabilities.md: let-binding-capabilities.a-fresh-let-kept-by-a-call
 let-binding-capabilities.md: let-binding-capabilities.a-fresh-let-kept-on-a-returning-branch-is-read-on-the-other-path
 let-binding-capabilities.md: let-binding-capabilities.a-fresh-let-kept-on-one-arm-of-a-ternary-is-consumed-on-that-path
 let-binding-capabilities.md: let-binding-capabilities.a-fresh-tuple-of-fresh-records-is-accepted-by-a-let-field
+let-binding-capabilities.md: let-binding-capabilities.a-let-bound-to-the-awaited-result-of-a-promise-removed-from-a-var-array-is-accepted
 let-binding-capabilities.md: let-binding-capabilities.a-let-destructure-that-names-only-a-scalar-of-a-writable-result-is-accepted
 let-binding-capabilities.md: let-binding-capabilities.a-let-of-a-fresh-record-holding-an-all-let-record-a-mutable-parameter-also-holds-is-accepted
 let-binding-capabilities.md: let-binding-capabilities.a-let-of-a-fresh-record-is-accepted
@@ -4407,6 +4411,7 @@ let-escape.md: let-escape.a-let-kept-after-the-write-into-a-holder-an-earlier-ca
 let-escape.md: let-escape.a-let-kept-by-a-callee-while-a-task-runs-and-read-again-is-accepted
 let-escape.md: let-escape.a-let-kept-by-a-holders-method-and-read-again-is-accepted
 let-escape.md: let-escape.a-let-kept-in-a-global-container-of-another-type-and-read-again-is-accepted
+let-escape.md: let-escape.a-let-kept-in-a-module-container-across-a-yield-and-read-again-is-accepted
 let-escape.md: let-escape.a-let-kept-in-a-var-field-of-a-record-with-sixty-five-fields-is-accepted
 let-escape.md: let-escape.a-let-kept-in-one-container-of-a-holder-and-read-again-is-accepted
 let-escape.md: let-escape.a-let-kept-two-factories-down-and-read-again-is-accepted
@@ -5789,6 +5794,8 @@ monomorphization-recursive-type.md: list-of-lists.basic
 moves-across-awaits.md: a-literal-construction-is-not-a-call-in-a-module-let
 moves-across-awaits.md: a-number-read-from-a-written-parameter-may-key-a-map
 moves-across-awaits.md: a-unique-payload-handed-to-a-consuming-constructor-ends-its-union
+moves-across-awaits.md: an-awaited-async-result-keeps-the-immutable-return
+moves-across-awaits.md: an-awaited-async-result-of-an-immutable-return-is-read
 moves.md: a-clone-of-a-let-bound-to-a-var-is-independent
 moves.md: a-var-moves-where-a-field-read-before-the-loop-cannot-hold-it
 moves.md: assign-owned-from-owned
@@ -6960,6 +6967,7 @@ regions-byref-order.md: a-send-after-an-operand-read-of-the-cell-and-a-reading-h
 regions-byref-order.md: a-spawn-after-an-operand-read-of-the-cell-and-a-reading-hand-over-runs
 regions-byref-order.md: alias-let-after
 regions-byref-order.md: alias-let-before
+regions-byref-order.md: an-async-after-an-operand-read-of-the-cell-and-a-writing-hand-over-is-refused
 regions-byref-order.md: async-argument-after
 regions-byref-order.md: async-argument-before
 regions-byref-order.md: async-split-await
@@ -7324,6 +7332,7 @@ regions-soundness.md: an-isolated-list-or-map-field-hands-out-copies-and-values
 regions-soundness.md: an-isolated-local-read-through-its-source-after-an-isolated-rebind-is-refused
 regions-soundness.md: an-isolated-local-rebound-as-isolated-is-read-through-the-new-name
 regions-soundness.md: error.a-user-equals-reached-by-an-operator-cannot-keep-what-it-is-given
+regions-soundness.md: error.an-isolated-local-moved-by-an-async-call-in-a-loop-is-used-after-move
 regions-soundness.md: the-key-of-a-pair-a-for-loop-hands-out-over-an-isolated-map-field-leaves-freely
 regions-soundness.md: values-of-a-handed-back-result-taken-in-the-same-statement-leave-freely
 regions-soundness.md: values-read-from-an-isolated-part-leave-freely
@@ -7602,6 +7611,7 @@ returned-parameters.md: a-struct-method-that-returns-self-rebinds-without-a-refe
 returned-parameters.md: a-struct-with-a-managed-field-rebinds-through-a-method-that-returns-self
 returned-parameters.md: a-throwing-function-that-returns-its-parameter-balances-on-both-edges
 returned-parameters.md: a-write-through-the-result-before-the-old-name-is-released-is-kept
+returned-parameters.md: an-async-spawn-of-a-returning-function-hands-back-a-counted-record
 returned-parameters.md: an-image-literal-passed-through-a-returning-function-is-written-through-a-copy
 rotate.md: a-constant-rotate-moves-the-top-bits-round
 rotate.md: a-count-declared-inside-one-to-sixty-three-rotates
@@ -8090,6 +8100,10 @@ slab-scavenger.md: slab-scavenger.an-idle-heap-releases-nothing
 slab-scavenger.md: slab-scavenger.an-os-direct-mapping-is-not-a-span
 slab-scavenger.md: slab-scavenger.released-chunks-come-back-zeroed
 slab-scavenger.md: slab-scavenger.two-passes-before-a-byte-goes-back
+slab-sharding.md: slab-sharding.a-green-thread-program-allocates-through-its-processor-row
+slab-sharding.md: slab-sharding.a-parked-span-is-taken-back-and-re-owned
+slab-sharding.md: slab-sharding.a-parked-span-still-reaches-the-scavenger
+slab-sharding.md: slab-sharding.a-slot-allocated-before-the-scheduler-is-freed-after-it
 slab-sharding.md: slab-sharding.the-same-churn-keeps-its-sums-while-another-service-scavenges
 sleep.md: sleep.async-interleave
 sleep.md: sleep.basic

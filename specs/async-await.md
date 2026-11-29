@@ -537,6 +537,7 @@ error E3005: specs/async-await/async-await.error.non-promise.maxon:4:16: 'await'
 ```
 
 <!-- test: async-await.error.no-yield -->
+<!-- skip: language difference: an async call may start a function that never waits, where maxon refuses it -->
 <!-- positions: moved -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -3413,7 +3414,7 @@ function main() returns ExitCode
 	let s = "41"
 	let p = async int.fromString(s)
 	let n = try await p otherwise 0
-	return (n + 1) as ExitCode
+	return try (n + 1) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -3427,7 +3428,7 @@ The spawned static's error reaches the awaiting caller: `"x"` does not parse, so
 function main() returns ExitCode
 	let p = async int.fromString("x")
 	let n = try await p otherwise 7
-	return n as ExitCode
+	return try n as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

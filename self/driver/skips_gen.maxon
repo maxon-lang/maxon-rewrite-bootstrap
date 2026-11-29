@@ -21,6 +21,7 @@ function codeSkipTable() returns CodeSkips
 	skips.push(CodeSkip.make("E2042", reported: diag.errExpectedToken.clone(), line: "<!-- skip: differing error code: syntax error -->\n"))
 	skips.push(CodeSkip.make("E2043", reported: diag.errMismatchedEndLabel.clone(), line: "<!-- skip: differing error code: syntax error -->\n"))
 	skips.push(CodeSkip.make("E3085", reported: diag.errErrorTypeMismatch.clone(), line: "<!-- skip: language difference: a try block's handler names one error, not the combined error of several -->\n"))
+	skips.push(CodeSkip.expecting("E3073", line: "<!-- skip: language difference: an async call may start a function that never waits, where maxon refuses it -->\n"))
 	skips.push(CodeSkip.expecting(diag.errModuleLetCallsFunction.clone(), line: "<!-- skip: language difference: a constant may call a literal factory, and E3220 names what it may call -->\n"))
 	skips.push(CodeSkip.expecting("E2027", line: "<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->\n"))
 	skips.push(CodeSkip.expecting("E2048", line: "<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->\n"))

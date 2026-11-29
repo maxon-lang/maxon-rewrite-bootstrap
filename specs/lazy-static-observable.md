@@ -428,9 +428,9 @@ function deepThenRead(n Integer) returns Integer
 	if n == 0 'base'
 		let v = Cache.get()
 		print("read ")
-		return v
+		return try v as Integer otherwise panic("out of range")
 	end 'base'
-	return deepThenRead(n - 1)
+	return deepThenRead(try n - 1 otherwise panic("out of range"))
 end 'deepThenRead'
 
 function main() returns ExitCode

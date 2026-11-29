@@ -187,13 +187,12 @@ export type PendingMarks
 	export var pendingBoxes as Count
 	export var pendingHandles as Count
 	export var pendingValueTypes as Count
-	export var pendingAsyncs as Count
 	export var pendingPolicies as Count
 	export var pendingSendErrors as Count
 	export var pendingRequirements as Count
 
 	export static function new() returns PendingMarks
-		return PendingMarks{pendingCalls: 0, pendingBounds: 0, pendingBorrowFree: 0, pendingBoxes: 0, pendingHandles: 0, pendingValueTypes: 0, pendingAsyncs: 0, pendingPolicies: 0, pendingSendErrors: 0, pendingRequirements: 0}
+		return PendingMarks{pendingCalls: 0, pendingBounds: 0, pendingBorrowFree: 0, pendingBoxes: 0, pendingHandles: 0, pendingValueTypes: 0, pendingPolicies: 0, pendingSendErrors: 0, pendingRequirements: 0}
 	end 'new'
 end 'PendingMarks'
 
@@ -206,7 +205,6 @@ function markPending(mutates c Checker)
 	c.bodyMarks.pendingBoxes = c.pendingBoxes.count()
 	c.bodyMarks.pendingHandles = c.pendingHandles.count()
 	c.bodyMarks.pendingValueTypes = c.pendingValueTypes.count()
-	c.bodyMarks.pendingAsyncs = c.pendingAsyncs.count()
 	c.bodyMarks.pendingPolicies = c.pendingPolicies.count()
 	c.bodyMarks.pendingSendErrors = c.pendingSendErrors.count()
 	c.bodyMarks.pendingRequirements = c.pendingRequirements.count()
@@ -223,7 +221,6 @@ function dropPendingSince(mutates c Checker)
 	c.pendingBoxes.truncate(c.bodyMarks.pendingBoxes)
 	c.pendingHandles.truncate(c.bodyMarks.pendingHandles)
 	c.pendingValueTypes.truncate(c.bodyMarks.pendingValueTypes)
-	c.pendingAsyncs.truncate(c.bodyMarks.pendingAsyncs)
 	c.pendingPolicies.truncate(c.bodyMarks.pendingPolicies)
 	c.pendingSendErrors.truncate(c.bodyMarks.pendingSendErrors)
 	c.pendingRequirements.truncate(c.bodyMarks.pendingRequirements)
@@ -309,8 +306,7 @@ export type Checker
 	// fnLocals are the locals of the function being checked, in the order they were declared.
 	export var fnLocals as ast.LocalIDList
 	// waitNow is whether the function being checked may wait, and waitCalls the functions of the module it calls, whose
-	// facts say whether it may; waits holds each checked function's, and pendingAsyncs the async calls that E3073 asks
-	// them of once every body is checked (waits.maxon).
+	// facts say whether it may; waits holds each checked function's (waits.maxon).
 	export var waitNow as bool
 	export var waitCalls as ast.FuncIDList
 	// waitCallArgs are the type arguments of each of waitCalls, as the function being checked writes them, empty where the
@@ -335,7 +331,6 @@ export type Checker
 	export var waitSends as UnpolicedSends
 	export var sendsUnpoliced as bool
 	export var posted as PostedKindList
-	export var pendingAsyncs as PendingAsyncList
 	// pendingPolicies are the messages of the module whose '@policy' is declared once every type of the module is (policies.maxon).
 	export var pendingPolicies as PendingPolicyList
 	// pendingSendErrors are the errors of a send that the module has named before its message's kind is known to need one (functions.maxon).
@@ -371,7 +366,7 @@ export type Checker
 	export static function make(modID diag.ModuleID, consumes typing ast.Typing) returns Checker
 		let mIdx = ast.modIndex(modID)
 		let csMap = BoolIntMap.new()
-		return Checker{modID: modID, modIdx: mIdx, failedBefore: false, halted: false, reportsAll: false, bodyMarks: PendingMarks.new(), typing: typing, pendingCalls: PendingCallList.create(0), pendingBounds: PendingBoundList.create(0), pendingBorrowFree: PendingBorrowFreeList.create(0), pendingBoxes: PendingBoxList.create(0), pendingHandles: PendingHandleList.create(0), pendingValueTypes: PendingValueTypeList.create(0), callers: ast.FuncIDList.create(0), callersSeen: csMap, fn: ast.noFunc, rootFn: ast.noFunc, boundedFn: ast.noFunc, owner: ast.noType, allowCalls: false, constName: "", constNamesParams: false, deferredNames: ast.NodeIDList.create(0), deferredHeads: ast.NodeIDList.create(0), inRawValue: false, dead: false, expect: ast.noType, literalWide: false, scopes: ScopeList.create(0), blocks: BlockFrameList.create(0), nextSlot: 0 as Count, whens: 0 as Count, outers: Array.create(0), bFrames: Array.create(0), inBehaviour: false, bareNumbers: false, inClosure: false, activeBehIdx: 0 as Count, isFieldDefault: false, defaultFieldKey: 0 as Count, hasOmitted: false, omittedCall: 0 as ast.NodeID, omittedArgIdx: 0 as Count, capKnown: LackMap.new(), capVisiting: VisitMap.new(), tries: Array.create(0), bindings: Array.create(0), statement: 0 as ast.NodeID, usesNode: 0 as ast.NodeID, usesField: false, hasUses: false, recorded: ast.NodeIDList.create(0), fnLocals: ast.LocalIDList.create(0), waitNow: false, waitCalls: ast.FuncIDList.create(0), waitCallArgs: ast.TypeIDLists.create(0), waitBounds: ast.BoundCallList.create(0), waitParams: ast.ParamIndexList.create(0), waitPasses: PassedValues.create(0), waitNamed: ast.FuncIDList.create(0), paramsCalled: ast.FuncParamsMap.new(), instanceWaits: InstanceWaits.new(), waits: WaitFacts.new(), waitSends: UnpolicedSends.create(0), sendsUnpoliced: false, posted: PostedKindList.create(0), pendingAsyncs: PendingAsyncList.create(0), pendingPolicies: PendingPolicyList.create(0), pendingSendErrors: PendingSendErrorList.create(0), sendErrorsMade: false, partyWaitNow: false, blindNow: false, partyWhy: PartyWhy.none(), pendingRequirements: PendingRequirementList.create(0), services: ast.TypeIDList.create(0), discardedSend: 0 as ast.NodeID, acts: 0 as Count, functionBody: 0 as diag.U32, soleStatement: false, armAction: 0 as ast.NodeID, cycled: BoolIntMap.new()}
+		return Checker{modID: modID, modIdx: mIdx, failedBefore: false, halted: false, reportsAll: false, bodyMarks: PendingMarks.new(), typing: typing, pendingCalls: PendingCallList.create(0), pendingBounds: PendingBoundList.create(0), pendingBorrowFree: PendingBorrowFreeList.create(0), pendingBoxes: PendingBoxList.create(0), pendingHandles: PendingHandleList.create(0), pendingValueTypes: PendingValueTypeList.create(0), callers: ast.FuncIDList.create(0), callersSeen: csMap, fn: ast.noFunc, rootFn: ast.noFunc, boundedFn: ast.noFunc, owner: ast.noType, allowCalls: false, constName: "", constNamesParams: false, deferredNames: ast.NodeIDList.create(0), deferredHeads: ast.NodeIDList.create(0), inRawValue: false, dead: false, expect: ast.noType, literalWide: false, scopes: ScopeList.create(0), blocks: BlockFrameList.create(0), nextSlot: 0 as Count, whens: 0 as Count, outers: Array.create(0), bFrames: Array.create(0), inBehaviour: false, bareNumbers: false, inClosure: false, activeBehIdx: 0 as Count, isFieldDefault: false, defaultFieldKey: 0 as Count, hasOmitted: false, omittedCall: 0 as ast.NodeID, omittedArgIdx: 0 as Count, capKnown: LackMap.new(), capVisiting: VisitMap.new(), tries: Array.create(0), bindings: Array.create(0), statement: 0 as ast.NodeID, usesNode: 0 as ast.NodeID, usesField: false, hasUses: false, recorded: ast.NodeIDList.create(0), fnLocals: ast.LocalIDList.create(0), waitNow: false, waitCalls: ast.FuncIDList.create(0), waitCallArgs: ast.TypeIDLists.create(0), waitBounds: ast.BoundCallList.create(0), waitParams: ast.ParamIndexList.create(0), waitPasses: PassedValues.create(0), waitNamed: ast.FuncIDList.create(0), paramsCalled: ast.FuncParamsMap.new(), instanceWaits: InstanceWaits.new(), waits: WaitFacts.new(), waitSends: UnpolicedSends.create(0), sendsUnpoliced: false, posted: PostedKindList.create(0), pendingPolicies: PendingPolicyList.create(0), pendingSendErrors: PendingSendErrorList.create(0), sendErrorsMade: false, partyWaitNow: false, blindNow: false, partyWhy: PartyWhy.none(), pendingRequirements: PendingRequirementList.create(0), services: ast.TypeIDList.create(0), discardedSend: 0 as ast.NodeID, acts: 0 as Count, functionBody: 0 as diag.U32, soleStatement: false, armAction: 0 as ast.NodeID, cycled: BoolIntMap.new()}
 	end 'make'
 end 'Checker'
 

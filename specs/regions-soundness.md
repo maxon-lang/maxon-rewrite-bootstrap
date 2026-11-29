@@ -4662,7 +4662,7 @@ function inLoop(rounds Count) returns Count
 	var total = 0 as Count
 	var lap = 0 as Count
 	while lap < rounds 'each'
-		total = total + await async weigh(mine)
+		total = try total + await async weigh(mine) otherwise panic("out of range")
 		lap = lap + 1
 	end 'each'
 	return total
@@ -4671,7 +4671,7 @@ end 'inLoop'
 function afterCall() returns Count
 	let mine = ByteArray.create(2) as ByteArray
 	let total = await async weigh(mine)
-	return total + mine.count()
+	return try total + mine.count() otherwise panic("out of range")
 end 'afterCall'
 
 function main() returns ExitCode

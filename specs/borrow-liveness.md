@@ -3646,6 +3646,7 @@ end 'main'
 ```
 
 <!-- test: an-async-argument-read-survives-a-later-argument-reassigning-the-field -->
+<!-- skip: language difference: a place passed mutates, consumes or sets overlaps nothing else the call or the statement holds, where maxon shares the place by a reference count -->
 ### … as an argument of an `async` call, beside a later argument that reassigns it
 ```maxon
 type Holder

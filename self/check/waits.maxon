@@ -3,9 +3,8 @@
 // when it keeps a reply of a service, starts a service whose factory throws, calls through a function value or an
 // interface, or calls or starts a function that may. A function of another module is judged by what the check of its
 // module published (ast.Typing.waiting), which the verify of a module reads of the modules it names; one whose module
-// published nothing is an unknown, which may wait on another party. E3073 refuses an async call of a function that never
-// waits, and E3221 a holder of a service that may wait on another party: an unknown never makes the first refuse a correct
-// program, and makes the second refuse what it cannot show sound. A call of a requirement of an interface that requires service
+// published nothing is an unknown, which may wait on another party. E3221 refuses a holder of a service that may wait on
+// another party, and an unknown makes it refuse what it cannot show sound. A call of a requirement of an interface that requires service
 // is none of the unknowns: it may wait but not on another party, since each method that meets such a requirement is held to a
 // message's rules where it meets it (requirements.maxon).
 //
@@ -103,19 +102,6 @@ end 'PartyWhy'
 export typealias WaitFacts = table.IntMap with WaitFact
 
 export typealias InstanceWaits = table.StringMap with ast.Waiting
-
-// PendingAsync is an async call that E3073 asks about once every body of the module is checked: the call, and the
-// function it starts.
-export type PendingAsync
-	export var node as ast.NodeID
-	export var callee as ast.FuncID
-
-	export static function make(node ast.NodeID, callee ast.FuncID) returns PendingAsync
-		return PendingAsync{node: node, callee: callee}
-	end 'make'
-end 'PendingAsync'
-
-export typealias PendingAsyncList = Array with PendingAsync
 
 // startWaits begins the facts of a function whose body is checked.
 function startWaits(mutates c Checker)
@@ -390,7 +376,7 @@ function calleeArgs(p ast.Project, ms ast.ModuleState, info ast.CallInfo) return
 end 'calleeArgs'
 
 // noteCallee notes a call or an async start of a function: a wait point among the built-ins, or an edge to the function,
-// which verifyAsyncs and verifyHolders follow.
+// which verifyHolders follows.
 function noteCallee(mutates c Checker, p ast.Project, ms ast.ModuleState, callee ast.FuncID, consumes args ast.TypeIDList)
 	let intrinsic = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: callee).intrinsic
 	if intrinsic != ast.Intrinsic.intrNone 'intrinsic'
@@ -433,27 +419,6 @@ end 'waitingSocketRow'
 function waitingSubprocessRow(op ast.Intrinsic) returns bool
 	return op == ast.Intrinsic.intrSubprocessWaitCollect or op == ast.Intrinsic.intrSubprocessWaitExit or op == ast.Intrinsic.intrSubprocessReadAvailable or op == ast.Intrinsic.intrSubprocessWriteStdinAll or op == ast.Intrinsic.intrSubprocessWriteStdinBytes or op == ast.Intrinsic.intrSubprocessAwaitStdinWritable
 end 'waitingSubprocessRow'
-
-// verifyAsyncs is E3073 for each async call of the module whose function never waits.
-function verifyAsyncs(mutates c Checker, p ast.Project, ms ast.ModuleState, mutates errs diag.ErrorList)
-	for i in 0 upto c.pendingAsyncs.count() 'asyncs'
-		var visited = BoolIntMap.new()
-		let callee = c.pendingAsyncs[i].callee
-		if not mayWait(c, p: p, ms: ms, f: callee, visited: visited) 'never'
-			let e = c.pendingAsyncs[i].node
-			checkFail(c.modID, off: ms.tree().reportStartOf(e), code: diag.errAsyncNonYielding, msg: diag.asyncNeverYields(exprText(ms.tree(), e: e)), errs: errs)
-		end 'never'
-	end 'asyncs'
-end 'verifyAsyncs'
-
-// mayWait is whether a function may wait, by its facts and those of the functions it calls.
-function mayWait(mutates c Checker, p ast.Project, ms ast.ModuleState, f ast.FuncID, mutates visited BoolIntMap) returns bool
-	if callsParams(c, p: p, ms: ms, f: f) 'given'
-		return true
-	end 'given'
-	var unresolved = ast.BoundCallList.create(0)
-	return waitingOf(c, p: p, ms: ms, f: f, args: ast.TypeIDList.create(0), roots: ast.TypeIDList.create(0), unresolved: unresolved, visited: visited) != ast.Waiting.waitsNever
-end 'mayWait'
 
 // mayWaitOnParty is whether a function may wait on another party, by its facts and those of the functions it calls.
 function mayWaitOnParty(mutates c Checker, p ast.Project, ms ast.ModuleState, f ast.FuncID, mutates visited BoolIntMap) returns bool

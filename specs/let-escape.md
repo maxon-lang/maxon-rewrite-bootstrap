@@ -903,18 +903,18 @@ type Other
 end 'Other'
 
 function register(b Box, mutates registry Boxes)
-	registry.push(b)
+	registry.push(b.clone())
 end 'register'
 
 function wipeFirst(mutates others OtherBoxes) returns Count
-	let w = try others.get(0) otherwise return 1
+	var w = try others.get(0) otherwise return 1
 	w.m = 0
 	return 0
 end 'wipeFirst'
 
 function main() returns ExitCode
-	let others = OtherBoxes.create(0)
-	let registry = Boxes.create(0)
+	var others = OtherBoxes.create(0)
+	var registry = Boxes.create(0)
 	others.push(Other.create(1))
 	let task = async wipeFirst(others)
 	let b = Box.create(2)

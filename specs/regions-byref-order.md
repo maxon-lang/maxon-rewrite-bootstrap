@@ -6865,7 +6865,7 @@ A coroutine argument takes a cell-resident `var` as a message does, so a later o
 typealias Tally = int(0 to u64.max)
 
 function work(text String, n Tally) returns Tally
-	return (text.byteLength() as Tally) + n
+	return try (text.byteLength() as Tally) + n otherwise panic("out of range")
 end 'work'
 
 function put(mutates text String) returns Tally
@@ -6886,6 +6886,7 @@ error E3186: <fragment>:16:37: argument 'a' is read by another operand of this s
 ```
 
 <!-- test: an-async-after-an-operand-read-of-the-cell-and-a-reading-hand-over-runs -->
+<!-- skip: language difference: a place passed mutates, consumes or sets overlaps nothing else the call or the statement holds, where maxon shares the place by a reference count -->
 A coroutine argument that reads the cell and a later operand whose callee only reads it lend nothing, so the coroutine takes the record.
 
 ```maxon

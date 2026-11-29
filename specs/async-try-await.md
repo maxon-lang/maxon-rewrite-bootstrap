@@ -214,11 +214,11 @@ function main() returns ExitCode
 	let p = async work(true)
 	let r = try await p otherwise (e) 'failed'
 		match e 'which'
-			refused(code) then return code as ExitCode
+			refused(code) then return try code as ExitCode otherwise panic("out of range")
 		end 'which'
 		return 0
 	end 'failed'
-	return r as ExitCode
+	return try r as ExitCode otherwise panic("out of range")
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)
@@ -325,7 +325,7 @@ end 'caller'
 
 function main() returns ExitCode
 	let v = try caller() otherwise 0
-	return v as ExitCode
+	return try v as ExitCode otherwise panic("out of range")
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)

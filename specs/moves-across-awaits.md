@@ -34,7 +34,7 @@ type Box
 end 'Box'
 
 function fetch(frozen frozen with Box) returns frozen with Box
-	return frozen
+	return frozen.clone()
 end 'fetch'
 
 function main() returns ExitCode
@@ -64,7 +64,7 @@ type Box
 end 'Box'
 
 function fetch(frozen frozen with Box) returns frozen with Box
-	return frozen
+	return frozen.clone()
 end 'fetch'
 
 function main() returns ExitCode

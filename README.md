@@ -5336,10 +5336,8 @@ maxon's surface, on the green threads of the runtime (see "Green threads"):
   have to drop).
   A float argument is written into the coroutine as its bits, and the coroutine's thunk passes it in the xmm register the
   function takes it in; a float that an instance of generic code gives back comes back as its bits, the same way.
-  `await` of what is not a promise is `E3005`. A function the async call starts must be able to wait (`E3073`, maxon's
-  inference, `self/check/waits.maxon`): it awaits, sleeps, yields, does file or process I/O, cancels a promise, calls
-  through a function value or an interface, or calls or starts a function that may, one of another module by what its
-  module's check published (`ast.Typing.waiting`, which the verify of a module reads of the modules it names).
+  `await` of what is not a promise is `E3005`. An async call may start any function, one that never waits too (see
+  "Where it differs from Maxon").
 - **What the coroutine takes of its caller** (`self/check/ownership_async.maxon`), where maxon shares by counts:
   - a scalar is copied, and a value passed to a `consumes` parameter moves in;
   - a place passed to a `let` parameter is lent to be read until the promise is awaited: the caller may read it, but
@@ -6272,10 +6270,13 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   never stopped), so a loop that only spawns is preempted only where timing stops it elsewhere; and a timer's ready wakes a
   processor whose spinner, as Go's does, wakes another, so an idle sleep at more than one processor wakes machines that maxon's
   leaves asleep. The spec tests that count either (`sched-preempt`, `netpoll-idle`) pass only by chance and are skipped.
+- **`async` may start a function that never waits.** maxon refuses it (`E3073`: `async` is for work that waits); here a green
+  thread is preempted anyway, so the coroutine of such a function simply runs, and the spec tests that expect `E3073` are
+  skipped with that reason.
 - **There is no `parallelBoundary` and no `currentStackBytes`.** maxon's `Scheduler.parallelBoundary()`
   (`__Builtins.parallelBoundary` in the library) marks a function that only computes as one that `async` may start, and
   `Scheduler.currentStackBytes()` (`__Builtins.gtStackBytes`) reads the size of a green thread's growing stack. minimaxon
-  has neither: `async` starts only a function that may wait (`E3073`), and CPU work is spread over the processors by a
+  has neither: `async` may start any function, and CPU work is spread over the processors by a
   parallel loop or a service; and a green thread's stack is fixed and never moves, so it has no size to read. The spec
   tests that call either are skipped with that reason.
 - **An async call lends its coroutine what it passes, instead of sharing it** (see "Coroutines: async and await"): a place

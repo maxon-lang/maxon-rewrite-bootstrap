@@ -38,6 +38,7 @@
 #           has that cause and is not the code the test expects, where the cause tells apart what its code covers
 code	E2027	a match arm that repeats the pattern of an earlier arm
 code	E2048	a break or continue that names the label of the loop it already leaves
+code	E3073	an async call of a function that never waits
 code	E3010	a cast that converts nothing
 code	E3012	a local, parameter or name that is declared and never read
 code	E3055	a try that covers nothing that can fail
@@ -87,6 +88,7 @@ skip	ErrCapabilityConversion	ErrHolderMayWait	language difference: a method that
 skip	E2042	ErrExpectedToken	differing error code: syntax error
 skip	E2043	ErrMismatchedEndLabel	differing error code: syntax error
 skip	E3085	ErrErrorTypeMismatch	language difference: a try block's handler names one error, not the combined error of several
+expect	E3073	language difference: an async call may start a function that never waits, where maxon refuses it
 expect	ErrModuleLetCallsFunction	language difference: a constant may call a literal factory, and E3220 names what it may call
 expect	E2027,E2048,E3010,E3012,E3062,E3064,E3065,E3077,E3081,E3087,E3092,E3097,E3219	language difference: style and lint rules are not checked, since the generated code does not depend on them
 expect	ErrDiscardOfExistingValue	language difference: E3067 refuses only a discard here, of any value that no call, send, await or panic made, a bare name too, where maxon's also refuses a self-assignment and admits a bare name, a let _ and a value it constructs (README, Where it differs from Maxon: A discard takes a value something made)

@@ -617,15 +617,16 @@ typealias Tally = int(0 to u64.max)
 
 typealias TallyArray = Array with Tally
 
-function touch(cells TallyArray) returns TallyArray
+function touch(mutates cells TallyArray) returns TallyArray
 	cells.push(1)
-	return cells
+	return cells.clone()
 end 'touch'
 
 function main() returns ExitCode
 	var last = TallyArray.create(0)
 	for _ in 0 upto 3 'each'
-		let pending = async touch(last.clone())
+		var array = last.clone()
+		let pending = async touch(array)
 		last = await pending
 	end 'each'
 	print("{last.count()}\n")

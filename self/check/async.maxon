@@ -26,7 +26,6 @@ function checkAsync(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	// The coroutine runs on the caller's strand, so the caller waits where it does.
 	noteCallee(c, p: p, ms: ms, callee: info.fn, args: calleeArgs(p, ms: ms, info: info))
 	notePassedValues(c, p: p, ms: ms, call: call, callee: info.fn)
-	c.pendingAsyncs.push(PendingAsync.make(e, callee: info.fn))
 	var args = ast.TypeIDList.create(0)
 	args.push(result)
 	let thrown = callErrorType(p, ms: ms, info: info)

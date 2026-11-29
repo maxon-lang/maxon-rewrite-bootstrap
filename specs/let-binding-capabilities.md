@@ -2076,12 +2076,12 @@ function answer(n Count) returns Reply
 	return Reply.create(n)
 end 'answer'
 
-function dispatch(n Count, replies ReplyPromises)
+function dispatch(n Count, mutates replies ReplyPromises)
 	replies.push(async answer(n))
 end 'dispatch'
 
 function drain() returns Count
-	let replies = ReplyPromises.create(0)
+	var replies = ReplyPromises.create(0)
 	var total = 0 as Count
 	for n in 1 to 3 'each'
 		dispatch(n as Count, replies: replies)
@@ -2090,7 +2090,7 @@ function drain() returns Count
 		let ready = replies.awaitAny()
 		let reply = try replies.remove(ready) otherwise panic("awaitAny answered a slot of this very array")
 		let result = await reply
-		total = total + result.n
+		total = try total + result.n otherwise panic("out of range")
 	end 'serveWhoeverFinishedFirst'
 	return total
 end 'drain'
