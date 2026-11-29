@@ -1152,7 +1152,10 @@ never shown, and it halts the body. The verify checks only bodies the check foun
 left for it is dropped. The ownership pass of the verify ends what it reports of a function at the first halting
 error in it, as the check ends a body; a halting error in an arm of a `match` leaves what the arms cover unknown, so the
 match is not judged exhaustive or not, and a destructuring whose value an error that goes on refused declares its names
-with no type, as a `let` does. A clean body pays one compare of the error count per statement. A compile for `fix`
+with no type, as a `let` does. An error at a site where maxon throws although it records the code's other refusals halts its body even
+though its code goes on (`CompileError.halts`): an assignment of a value of another type. A refused member typealias
+refuses the type that declares it, as a refused field does, and a cycle of types (`E4014`) is reported once, at the first
+of its types. A clean body pays one compare of the error count per statement. A compile for `fix`
 (`Options.reportsAll`) halts nothing and runs no stage past a failure, so the first error it reports is the one to fix
 first. Lower and emit still run only on a program with no error. Which tasks run is decided by their
 inputs alone, never by what else has run, so it is the same for every executor and number of workers. Within a stage every

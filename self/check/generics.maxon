@@ -8,9 +8,16 @@ function checkCycle(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	var path = ast.StringList.create(0)
 	var visited = BoolIntMap.new()
 	var growing = false
-	if not reaches(p, ms: ms, from: own, target: own, path: path, visited: visited, growing: growing) 'finite'
+	var members = ast.TypeIDList.create(0)
+	if not reaches(p, ms: ms, from: own, target: own, path: path, members: members, visited: visited, growing: growing) 'finite'
 		return
 	end 'finite'
+	if c.cycled.has(own as Count) 'reported'
+		return
+	end 'reported'
+	for m in members 'members'
+		c.cycled.insert(m as Count, value: true)
+	end 'members'
 	let name = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: t)).name.clone()
 	if growing 'growing'
 		failAt(c, p: p, ms: ms, node: site, code: diag.errTypeCycle, msg: "type '{name}' has no finite size: via {path[0]} it contains itself with a larger type argument each time", errs: errs)
@@ -21,14 +28,14 @@ end 'checkCycle'
 
 // reaches is whether a value of type from contains one of type target. A type that contains itself with a larger type
 // argument each time never repeats, so it is found by how deeply its instances nest, and sets growing.
-function reaches(p ast.Project, mutates ms ast.ModuleState, from ast.TypeID, target ast.TypeID, mutates path ast.StringList, mutates visited BoolIntMap, mutates growing bool) returns bool
+function reaches(p ast.Project, mutates ms ast.ModuleState, from ast.TypeID, target ast.TypeID, mutates path ast.StringList, mutates members ast.TypeIDList, mutates visited BoolIntMap, mutates growing bool) returns bool
 	let kind = ast.typeKind(ms.types, reads: p.types, t: from)
 	let orig = ast.originOf(ms.types, reads: p.types, t: from)
 	if kind == ast.TypeKind.record 'record'
 		for fi in 0 upto ast.typeEntry(ms.types, reads: p.types, t: orig).fields.count() 'fields'
 			let held = ast.fieldType(ms.types, reads: p.types, owner: from, index: fi)
 			let edge = "{ast.typeEntry(ms.types, reads: p.types, t: orig).fields[fi].name}: {ast.typeName(ms.types, reads: p.types, t: held)}"
-			if followEdge(p, ms: ms, edge: edge, held: held, target: target, path: path, visited: visited, growing: growing) 'found'
+			if followEdge(p, ms: ms, edge: edge, held: held, target: target, path: path, members: members, visited: visited, growing: growing) 'found'
 				return true
 			end 'found'
 		end 'fields'
@@ -37,7 +44,7 @@ function reaches(p ast.Project, mutates ms ast.ModuleState, from ast.TypeID, tar
 			for pi in 0 upto ast.typeEntry(ms.types, reads: p.types, t: orig).cases[ci].payload.count() 'payload'
 				let held = ast.payloadType(ms.types, reads: p.types, owner: from, caseIndex: ci, index: pi)
 				let edge = "{ast.typeEntry(ms.types, reads: p.types, t: orig).cases[ci].name}.{ast.typeEntry(ms.types, reads: p.types, t: orig).cases[ci].payload[pi].name}: {ast.typeName(ms.types, reads: p.types, t: held)}"
-				if followEdge(p, ms: ms, edge: edge, held: held, target: target, path: path, visited: visited, growing: growing) 'found'
+				if followEdge(p, ms: ms, edge: edge, held: held, target: target, path: path, members: members, visited: visited, growing: growing) 'found'
 					return true
 				end 'found'
 			end 'payload'
@@ -47,8 +54,9 @@ function reaches(p ast.Project, mutates ms ast.ModuleState, from ast.TypeID, tar
 end 'reaches'
 
 // followEdge follows one edge of the search for target: a field or a payload that holds the type held.
-function followEdge(p ast.Project, mutates ms ast.ModuleState, edge String, held ast.TypeID, target ast.TypeID, mutates path ast.StringList, mutates visited BoolIntMap, mutates growing bool) returns bool
+function followEdge(p ast.Project, mutates ms ast.ModuleState, edge String, held ast.TypeID, target ast.TypeID, mutates path ast.StringList, mutates members ast.TypeIDList, mutates visited BoolIntMap, mutates growing bool) returns bool
 	path.push(edge.clone())
+	members.push(held)
 	if held == target 'found'
 		return true
 	end 'found'
@@ -58,11 +66,12 @@ function followEdge(p ast.Project, mutates ms ast.ModuleState, edge String, held
 	end 'deep'
 	if not visited.has(held as Count) 'unseen'
 		visited.insert(held as Count, value: true)
-		if reaches(p, ms: ms, from: held, target: target, path: path, visited: visited, growing: growing) 'inside'
+		if reaches(p, ms: ms, from: held, target: target, path: path, members: members, visited: visited, growing: growing) 'inside'
 			return true
 		end 'inside'
 	end 'unseen'
 	_ = try path.pop() otherwise panic("an edge left that was never followed")
+	_ = try members.pop() otherwise panic("a member left that was never followed")
 	return false
 end 'followEdge'
 

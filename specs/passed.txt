@@ -6176,6 +6176,7 @@ ownership.md: container-remove-frees
 ownership.md: continue-cleanup
 ownership.md: cycle-direct-self-ref
 ownership.md: cycle-enum-self-ref
+ownership.md: cycle-mutual-recursion
 ownership.md: for-loop-elem-borrow
 ownership.md: if-else-both-assign
 ownership.md: if-then-block-cleanup
@@ -8853,6 +8854,7 @@ top-level-let.md: error.a-program-that-folds-twice-with-an-explained-consequence
 top-level-let.md: error.a-refused-call-inside-a-record-literal-in-a-function-body-reports-the-call-alone
 top-level-let.md: error.a-refused-global-keeps-a-wrong-arity-call-to-a-same-named-method
 top-level-let.md: error.a-refused-global-keeps-an-undefined-method-of-the-same-member-name
+top-level-let.md: error.a-refused-member-typealias-after-a-method-refuses-the-whole-type
 top-level-let.md: error.a-result-of-a-function-returning-an-unknown-type-reports-only-the-unknown-type
 top-level-let.md: error.a-return-in-a-handler-block-of-a-top-level-let-names-the-initializer
 top-level-let.md: error.a-return-in-a-handler-block-of-a-top-level-record-let-names-the-initializer

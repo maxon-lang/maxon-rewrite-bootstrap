@@ -185,7 +185,14 @@ function declareAliasType(mutates c Checker, p ast.Project, mutates ms ast.Modul
 	let t = resolveTypeRef(c, p: p, ms: ms, tr: a.instance, selfTy: selfTy, errs: errs)
 	if t != ast.noType 'named'
 		ast.setDeclType(ms, ref: ref, t: t)
+		return
 	end 'named'
+	// A member typealias that is refused refuses the type that declares it, as a refused field does, so a use of the
+	// type's members is a consequence of the refusal.
+	if selfTy != ast.noType and not ast.isExtensionAlias(ms.tables, ordinal: ref.ordinal) 'member'
+		let owner = ast.originOf(ms.types, reads: p.types, t: selfTy)
+		ms.types.lists[ast.typeList(ms.types, t: owner)][ast.typeIndex(ms.types, t: owner)].refused = true
+	end 'member'
 end 'declareAliasType'
 
 // visitAlias declares the typealias at ord after the typealiases it names, and refuses one that names itself through
