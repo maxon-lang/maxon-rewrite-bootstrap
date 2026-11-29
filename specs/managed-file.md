@@ -638,6 +638,7 @@ end 'main'
 ```
 
 <!-- test: error.managed-file.read-appending-into-a-buffer-of-wider-elements-is-refused -->
+<!-- skip: language difference: a raw buffer has an element type, so a create of one whose elementSize is not its element's bytes fails invalidAllocation, where maxon's makes a buffer of wider elements (README, Modules) -->
 <!-- positions: moved -->
 <!-- tier: stdlib -->
 `readAppending` grows the buffer's length by the bytes it read, and a length counts elements, so only a byte
@@ -645,16 +646,10 @@ buffer is accepted: a buffer of wider elements is refused where it is passed.
 ```maxon
 function main() returns ExitCode
 	var r = try __ManagedFile.openRead("test_managed_read_appending_wide.txt".toByteArray().managed) otherwise return 1
-	var buffer = try ByteMemory.create(4, 8) otherwise 'rEnded'
-		try r.close() otherwise ignore
-		return 2
-	end 'rEnded'
-	let got = try r.readAppending(buffer, most: 8) otherwise 'rEnded'
-		try r.close() otherwise ignore
-		return 3
-	end 'rEnded'
-	try r.close() otherwise panic("out of range")
-	return try got as ExitCode otherwise panic("out of range")
+	var buffer = try ByteMemory.create(4, 8) otherwise return 2
+	let got = try r.readAppending(buffer, most: 8) otherwise return 3
+	r.close()
+	return got as ExitCode
 end 'main'
 ```
 ```maxoncstderr

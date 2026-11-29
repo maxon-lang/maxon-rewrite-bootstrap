@@ -1846,7 +1846,7 @@ typealias Small = int(0 to 100)
 
 let K = 5 as Small
 
-let M = try -K as Small otherwise panic("out of range")
+let M = -K as Small
 
 function main() returns ExitCode
 	return (K + M) as ExitCode

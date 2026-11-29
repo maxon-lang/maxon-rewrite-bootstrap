@@ -275,6 +275,11 @@ export function emptyIntegerRange(low String, high String) returns String
 	return "Integer range 'int({low} to {high})' is empty: its upper bound is below its lower bound"
 end 'emptyIntegerRange'
 
+// The text of errTypeMismatch for: Mismatched type bounds: '{low}' and '{high}' must reference the same type
+export function mismatchedRangeBoundTypes(low String, high String) returns String
+	return "Mismatched type bounds: '{low}' and '{high}' must reference the same type"
+end 'mismatchedRangeBoundTypes'
+
 // The text of errTypeMismatch for: Integer range cannot span both negative values and above i64.max: 'int({low} to {high})' is not representable in 64 bits; use 'i64.min to i64.max' or '0 to u64.max' instead
 export function unrepresentableIntegerRange(low String, high String) returns String
 	return "Integer range cannot span both negative values and above i64.max: 'int({low} to {high})' is not representable in 64 bits; use 'i64.min to i64.max' or '0 to u64.max' instead"

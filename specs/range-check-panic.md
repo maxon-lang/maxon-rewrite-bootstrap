@@ -1667,7 +1667,7 @@ typealias RegNum = int(0 to 63)
 function main() returns ExitCode
 	var total = 0 as Integer
 	for r in 0 upto 65 'scan'
-		let g = try r as RegNum otherwise panic("out of range")
+		let g = r as RegNum
 		total = total + (g as Integer)
 	end 'scan'
 	print("total={total}\n")
@@ -1714,7 +1714,7 @@ typealias RegNum = int(0 to 63)
 function main() returns ExitCode
 	var total = 0 as Integer
 	for r in 0 to 64 'scan'
-		let g = try r as RegNum otherwise panic("out of range")
+		let g = r as RegNum
 		total = total + (g as Integer)
 	end 'scan'
 	print("total={total}\n")

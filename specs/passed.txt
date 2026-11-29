@@ -6884,6 +6884,7 @@ range-check-panic.md: range-check-panic.a-counted-divisor-is-a-bare-divide
 range-check-panic.md: range-check-panic.a-counted-limit-proves-the-floor
 range-check-panic.md: range-check-panic.a-counted-loop-counter-proves-a-callees-parameter
 range-check-panic.md: range-check-panic.a-counted-loop-counter-proves-a-cast
+range-check-panic.md: range-check-panic.a-counted-loop-one-past-the-alias-is-refused @x64-linux
 range-check-panic.md: range-check-panic.a-counted-loop-past-a-callees-parameter-is-refused
 range-check-panic.md: range-check-panic.a-counted-loops-bounded-sum-is-not-a-panic-site
 range-check-panic.md: range-check-panic.a-counter-cast-to-a-nonzero-alias-is-a-bare-divide
@@ -6905,6 +6906,7 @@ range-check-panic.md: range-check-panic.a-value-computed-inside-a-ternary-arm-is
 range-check-panic.md: range-check-panic.an-empty-counted-loop-proves-nothing
 range-check-panic.md: range-check-panic.an-identical-range-return-emits-no-guard
 range-check-panic.md: range-check-panic.an-inclusive-counted-loop-at-its-top-bound-is-proven
+range-check-panic.md: range-check-panic.an-inclusive-counted-loop-one-past-its-top-bound-is-refused @x64-linux
 range-check-panic.md: range-check-panic.an-inclusive-counted-loop-to-i64-max-keeps-its-guard
 range-check-panic.md: range-check-panic.an-inclusive-runtime-limit-proves-no-floor
 range-check-panic.md: range-check-panic.an-unsigned-runtime-limit-proves-no-floor
@@ -6959,6 +6961,7 @@ ranged-typealias.md: error.float-cast-out-of-range
 ranged-typealias.md: error.float-negative-bound-out-of-range
 ranged-typealias.md: error.float-straddling-zero-out-of-range
 ranged-typealias.md: error.literal-out-of-range
+ranged-typealias.md: error.mismatched-type-bounds @x64-linux
 ranged-typealias.md: error.negative-bound-renders-signed
 ranged-typealias.md: error.negative-low-u64-max
 ranged-typealias.md: error.negative-out-of-range
@@ -7093,6 +7096,7 @@ raw-bit-patterns.md: an-unsigned-difference-without-a-borrow-is-admitted-folded-
 raw-bit-patterns.md: an-unsigned-quantity-parameter-admits-an-unsigned-bit-63-value
 raw-bit-patterns.md: an-unsigned-subtraction-without-a-borrow-reaches-every-unsigned-quantity-door
 raw-bit-patterns.md: bytes-assembled-in-a-loop-fill-an-unsigned-quantity-word
+raw-bit-patterns.md: error.a-top-bit-literal-in-arithmetic-needs-an-alias @x64-linux
 raw-bit-patterns.md: error.a-width-past-the-machine-word-is-refused
 raw-bit-patterns.md: error.a-written-negative-into-a-pattern-is-refused
 raw-bit-patterns.md: error.a-zero-width-is-refused
@@ -8959,17 +8963,24 @@ subprocess.md: subprocess-an-empty-working-directory-is-spawn-failed-and-names-t
 subprocess.md: subprocess-an-environment-entry-holding-a-nul-is-refused-before-the-spawn
 subprocess.md: subprocess-an-exit-poll-says-whether-the-child-is-known-gone
 subprocess.md: subprocess-bare-name-is-never-found-in-the-working-directory
+subprocess.md: subprocess-collect-exceeds-pipe-buffer @x64-linux
 subprocess.md: subprocess-collected-output-keeps-an-embedded-nul
+subprocess.md: subprocess-cwd @x64-linux
 subprocess.md: subprocess-endtree-ends-the-grandchild-the-child-started
 subprocess.md: subprocess-environment-names-fold-case-on-windows
 subprocess.md: subprocess-error-detach-refused-names-its-cause
 subprocess.md: subprocess-error-tree-not-ended-names-its-cause
+subprocess.md: subprocess-exit-code @x64-linux
 subprocess.md: subprocess-not-found
 subprocess.md: subprocess-pathext-shim-a-name-with-no-extension-is-tried-only-with-pathext
 subprocess.md: subprocess-process-execute
 subprocess.md: subprocess-run-bare-name-found-on-path
+subprocess.md: subprocess-run-collect @x64-linux
+subprocess.md: subprocess-run-path @x64-linux
+subprocess.md: subprocess-stderr-collect @x64-linux
 subprocess.md: subprocess-stderr-reader-read-line-after-the-child-is-released-is-refused
 subprocess.md: subprocess-stderr-reader-read-line-yields-each-line-then-ends-the-stream
+subprocess.md: subprocess-stdin-bytes @x64-linux
 subprocess.md: subprocess-stdout-reader-read-bytes-after-the-child-is-released-is-refused
 subprocess.md: subprocess-stdout-reader-read-bytes-and-read-line-share-one-stream
 subprocess.md: subprocess-stdout-reader-read-bytes-at-end-of-stream-answers-what-remained
@@ -8984,6 +8995,8 @@ subprocess.md: subprocess-streaming-an-empty-queued-payload-still-refuses-a-dire
 subprocess.md: subprocess-streaming-every-write-to-a-child-that-has-exited-is-refused
 subprocess.md: subprocess-streaming-poll-termination-reports-how-the-child-ended
 subprocess.md: subprocess-streaming-readers-keep-an-embedded-nul
+subprocess.md: subprocess-streaming-roundtrip @x64-linux
+subprocess.md: subprocess-streaming-spawn-from-green-thread @x64-linux
 subprocess.md: subprocess-take-stderr-moves-the-stderr-side-out-of-the-child
 subprocess.md: subprocess-take-stdout-moves-the-stdout-side-out-of-the-child
 subprocess.md: subprocess-the-stdout-and-stderr-readers-are-out-independently
@@ -9491,6 +9504,7 @@ type-casting.md: error.a-full-range-cast-names-its-value
 type-casting.md: error.a-generic-instance-is-not-a-cast-target
 type-casting.md: error.a-parenthesized-cast-of-a-cast-is-refused
 type-casting.md: error.a-top-level-cast-of-a-cast-is-refused
+type-casting.md: error.a-top-level-negated-constant-is-range-checked-after-the-negation @x64-linux
 type-casting.md: error.a-top-level-parenthesized-cast-of-a-cast-is-refused
 type-casting.md: error.an-int-alias-does-not-reach-a-float-alias-parameter
 type-casting.md: error.bool-to-byte

@@ -1516,8 +1516,90 @@ function rangeCastExpr(mutates r Ranges, p ast.Project, ms ast.ModuleState, e as
 	if ast.castRebrands(ms.types, reads: p.types, src: src, target: ty) 'rebrand'
 		return noSpan()
 	end 'rebrand'
+	if refusesKnownCast(r, p: p, ms: ms, e: e, v: v, src: src, ty: ty) or refusesCounterCast(r, p: p, ms: ms, operand: operand, v: v, ty: ty) 'refused'
+		return typeSpan(ms.types, reads: p.types, t: ty)
+	end 'refused'
 	return rangeConverted(r, p: p, ms: ms, e: e, v: v, src: typeOf(r, e: operand), ty: ty, why: Unchecked.cast(ty))
 end 'rangeCastExpr'
+
+// refusesKnownCast refuses a cast to an integer type of a value that constants fold to, one value that the type does not
+// hold, where no try covers it, and says whether it did: it can only fail, which maxon refuses as it does a literal outside
+// the type (E3005), at file scope as in a body. A value the analysis follows through a variable is a run-time failure, as
+// maxon's is.
+function refusesKnownCast(mutates r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID, v Span, src ast.TypeID, ty ast.TypeID) returns bool
+	if not foldsFromConstants(r, tree: ms.tree(), e: ast.castExprE(ms.tree(), id: e)) or r.handlers.count() > 0 or r.probing or isDead(r, s: r.st) or not isOneValue(v) or not typeHasKind(p, ms: ms, t: ty, kind: ast.TypeKind.intRange) or ast.isWordPattern(ms.types, reads: p.types, t: ty) or ast.isWordPattern(ms.types, reads: p.types, t: src) 'unknown'
+		return false
+	end 'unknown'
+	if typeSpan(ms.types, reads: p.types, t: ty).has(v.lo) 'holds'
+		return false
+	end 'holds'
+	rangeRaise(r, p: p, ms: ms, node: e, code: diag.errTypeMismatch, msg: valueOutOfRange(p, ms: ms, value: v.lo.toString(), target: ty))
+	return true
+end 'refusesKnownCast'
+
+// foldsFromConstants is whether the expression e is made of integer literals and constants of the module alone, the
+// values maxon folds before the program runs.
+function foldsFromConstants(r Ranges, tree ast.Tree, e ast.NodeID) returns bool
+	let k = tree.kindOf(e)
+	if k == ast.NodeKind.intLit 'literal'
+		return true
+	end 'literal'
+	if k == ast.NodeKind.nameExpr 'name'
+		return nameInfoOf(r.typing, node: e).kind == ast.NameKind.nameConst
+	end 'name'
+	if k == ast.NodeKind.unaryExpr 'unary'
+		return foldsFromConstants(r, tree: tree, e: ast.unaryExprE(tree, id: e))
+	end 'unary'
+	if k == ast.NodeKind.binaryExpr 'binary'
+		return foldsFromConstants(r, tree: tree, e: ast.binaryExprL(tree, id: e)) and foldsFromConstants(r, tree: tree, e: ast.binaryExprR(tree, id: e))
+	end 'binary'
+	return false
+end 'foldsFromConstants'
+
+// refusesCounterCast refuses a cast to an integer type of the counter of a counted loop whose bounds are both constants,
+// where the counter may hold a value there that the type does not, at the first such value, and says whether it did, as
+// maxon does: the counter takes every value of its interval, so the cast can only fail on some trip. The span is the one
+// the counter has at the cast, which a condition around it narrows; a loop with a bound not known, one that runs no trip
+// and one that counts to i64.max, whose step wraps, state no interval.
+function refusesCounterCast(mutates r Ranges, p ast.Project, ms ast.ModuleState, operand ast.NodeID, v Span, ty ast.TypeID) returns bool
+	if r.handlers.count() > 0 or r.probing or isDead(r, s: r.st) or v.isEmpty() or not typeHasKind(p, ms: ms, t: ty, kind: ast.TypeKind.intRange) or not countsByConstants(r, p: p, ms: ms, e: operand) 'notACounter'
+		return false
+	end 'notACounter'
+	let t = typeSpan(ms.types, reads: p.types, t: ty)
+	if v.within(t) 'holds'
+		return false
+	end 'holds'
+	let outside = v.lo.clone() if not t.has(v.lo) else v.hi.clone()
+	rangeRaise(r, p: p, ms: ms, node: operand, code: diag.errTypeMismatch, msg: valueOutOfRange(p, ms: ms, value: outside.toString(), target: ty))
+	return true
+end 'refusesCounterCast'
+
+// countsByConstants is whether e names the counter of a counted loop whose two bounds are constants and that runs a trip
+// without wrapping.
+function countsByConstants(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns bool
+	if ms.tree().kindOf(e) != ast.NodeKind.nameExpr or not typeIsAnonInt(ms.types, reads: p.types, t: typeOf(r, e: e)) 'notAnUnnamedName'
+		return false
+	end 'notAnUnnamedName'
+	let name = nameInfoOf(r.typing, node: e)
+	if name.kind != ast.NameKind.nameLocal or name.local == ast.noLocal 'notALocal'
+		return false
+	end 'notALocal'
+	let loop = r.typing.locals[name.local as Count].definedAt
+	if loop == (0 as ast.NodeID) or ms.tree().kindOf(loop) != ast.NodeKind.forStmt or not ast.forStmtIsRange(ms.tree(), id: loop) 'notACounter'
+		return false
+	end 'notACounter'
+	let lowTy = typeOf(r, e: ast.forStmtFrom(ms.tree(), id: loop))
+	let highTy = typeOf(r, e: ast.forStmtTo(ms.tree(), id: loop))
+	if not isConstInt(p, ms: ms, t: lowTy) or not isConstInt(p, ms: ms, t: highTy) 'unknownBounds'
+		return false
+	end 'unknownBounds'
+	let low = ast.typeEntry(ms.types, reads: p.types, t: lowTy).minVal.clone()
+	var top = ast.typeEntry(ms.types, reads: p.types, t: highTy).minVal.clone()
+	if not ast.forStmtInclusive(ms.tree(), id: loop) 'exclusive'
+		top = top.sub(ast.I128.one())
+	end 'exclusive'
+	return not low.gt(top) and not top.eq(ast.I128.i64Max())
+end 'countsByConstants'
 
 // reinterpreted is the span of a value of the span v and the type src once it is converted to ty, before ty's range is
 // applied. A bits(64) pattern and an integer type that holds every signed word are two readings of the same 64 bits, so

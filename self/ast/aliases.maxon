@@ -57,6 +57,14 @@ function boundValue(modID diag.ModuleID, tree Tree, b Bound, mutates errs diag.E
 	return table.Option.some(v)
 end 'boundValue'
 
+// boundSpelling is a bound that names a sized integer's limit as the source writes it.
+function boundSpelling(b Bound) returns String
+	if b.negative 'neg'
+		return "-{b.sized}.{b.limit}"
+	end 'neg'
+	return "{b.sized}.{b.limit}"
+end 'boundSpelling'
+
 // aliasNamesInstance is whether a typealias names an instance of a generic type or a function type, as against an integer
 // range: a type made of the types it names.
 export function aliasNamesInstance(ad AliasDecl) returns bool
@@ -123,6 +131,12 @@ export function declareRangeAlias(mutates ms ModuleState, p Project, ref DeclRef
 		diag.pushSiteError(errs, code: diag.errUnknownType, message: "'{ad.number}' is no number type to take a range of; write int(low to high) or float(low to high)", module: ref.module, offset: rangeOff)
 		return
 	end 'otherNumber'
+	// Two bounds that each name a sized integer's limit name two types where they disagree, which maxon refuses before it asks
+	// whether the range fits: a literal bound names none.
+	if ad.low.sized != "" and ad.high.sized != "" and ad.low.sized != ad.high.sized 'mismatched'
+		diag.pushSiteError(errs, code: diag.errTypeMismatch, message: diag.mismatchedRangeBoundTypes(boundSpelling(ad.low), high: boundSpelling(ad.high)), module: ref.module, offset: rangeOff)
+		return
+	end 'mismatched'
 	var lo as I128
 	match consumes boundValue(ref.module, tree: ms.parsed.tree, b: ad.low, errs: errs) 'low'
 		some(v) then lo = v
