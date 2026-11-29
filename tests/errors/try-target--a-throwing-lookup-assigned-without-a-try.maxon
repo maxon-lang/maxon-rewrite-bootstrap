@@ -1,4 +1,4 @@
-// expect-error: E3057 at 42:7
+// expect-error: E3057 at 42:4
 // A field of what a throwing method lends is assigned with a try before the target: without one it is E3057.
 typealias Integer = int(i64.min to i64.max)
 
