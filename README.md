@@ -6912,7 +6912,8 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   `let` passed to a `mutates` parameter and an assignment to a parameter say `mutates`; `default panic(...)` of an enum
   match, which has no `throws` form; `create(n)` of an element with no zero, which has no `zeroed:`; an overlapping
   argument as one name reached through two, `E3186`). A syntax error is the parser's generic message, not maxon's
-  expectation of the token. A type is named structurally, so a generic instance written through a typealias is named
+  expectation of the token, with the parser's generic code where the parser stops: parentheses that a line leaves open end
+  there ("Layout"), where maxon reads on across the line break and refuses what it finds on the next line. A type is named structurally, so a generic instance written through a typealias is named
   `Array with Byte` where maxon names it `Bytes`, and an index is a `Count` where maxon's is an `ElementIndex`.
 - An array's `.managed` is the array itself seen as a `__ManagedMemory`, owned as the array is: binding it or passing it to a
   `consumes` parameter moves the array, and a borrowed array lends its buffer only to a borrow. Maxon's is a second counted
