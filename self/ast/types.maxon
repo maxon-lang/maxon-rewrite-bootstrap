@@ -252,13 +252,13 @@ export type ParamSpec
 		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, labelled: true, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: false}
 	end 'labelledFirst'
 
-	export static function byteBuffer(consumes name String, ty TypeID, conv Convention) returns ParamSpec
+	export static function ofByteBuffer(consumes name String, ty TypeID, conv Convention) returns ParamSpec
 		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: true}
-	end 'byteBuffer'
+	end 'ofByteBuffer'
 
-	export static function mayOmitLabel(consumes name String, ty TypeID, conv Convention) returns ParamSpec
+	export static function omittingLabel(consumes name String, ty TypeID, conv Convention) returns ParamSpec
 		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, labelled: false, mayOmitLabel: true, hasCaseDefault: false, defaultCase: 0, byteBuffer: false}
-	end 'mayOmitLabel'
+	end 'omittingLabel'
 
 	// hasDefault is whether a call may leave the argument out.
 	export function hasDefault() returns bool

@@ -593,7 +593,7 @@ export type Colourer
 			pick = room
 		end 'any'
 		moveValue.push(w)
-		self.moveTo(w, r: lowestRegister(pick))
+		self.moveInto(w, r: lowestRegister(pick))
 		self.emitMoves(b, k: k, through: busy or keep)
 	end 'evict'
 
@@ -917,12 +917,12 @@ export type Colourer
 				if pick == 0 'any'
 					pick = room
 				end 'any'
-				self.moveTo(w, r: lowestRegister(pick))
+				self.moveInto(w, r: lowestRegister(pick))
 				continue 'moves'
 			end 'free'
 			let borrowed = allocatable(arch, class: fn.classes[w]) and not busy and not keep
 			if borrowed != 0 'lent'
-				self.moveTo(w, r: lowestRegister(borrowed))
+				self.moveInto(w, r: lowestRegister(borrowed))
 				continue 'moves'
 			end 'lent'
 			self.takeFromDying(fn, w: w, k: k, keep: keep, lent: lent)
@@ -931,14 +931,14 @@ export type Colourer
 		self.emitMoves(b, k: k, through: through)
 	end 'relocate'
 
-	// moveTo moves w into the free register r, noting the copy.
-	function moveTo(mutates self, w Count, r Count)
+	// moveInto moves w into the free register r, noting the copy.
+	function moveInto(mutates self, w Count, r Count)
 		moveDsts.push(r)
 		moveSrcs.push(loc[w])
 		let from = loc[w]
 		self.vacate(from)
 		self.occupy(w, r: r)
-	end 'moveTo'
+	end 'moveInto'
 
 	// takeFromDying gives w, which must leave its register before the instruction at k and finds none free that suits it,
 	// the register of a value that dies at k and may be anywhere k does not fix before it: that value moves to a free
@@ -954,8 +954,8 @@ export type Colourer
 					let spare = allocatable(arch, class: fn.classes[d]) and not busy and not physBefore[k] and not self.bracketMask(d, k: k)
 					if spare != 0 'spare'
 						moveValue.push(d)
-						self.moveTo(d, r: lowestRegister(spare))
-						self.moveTo(w, r: r)
+						self.moveInto(d, r: lowestRegister(spare))
+						self.moveInto(w, r: r)
 						return
 					end 'spare'
 					let mine = loc[w]
@@ -1021,7 +1021,7 @@ export type Colourer
 					panic("backend: virtual register {vregAt(x)} has nowhere to go out of a home before the branch at instruction {k}, which spilling rules out")
 				end 'none'
 				moveValue.push(x)
-				self.moveTo(x, r: lowestRegister(room))
+				self.moveInto(x, r: lowestRegister(room))
 			end 'taken'
 			self.occupy(w, r: h)
 		end 'home'
