@@ -62,7 +62,8 @@ func parsePassedRow(line string) (passedRow, error) {
 	return passedRow{key: key, scope: names}, nil
 }
 
-// parsePassedRows reads a list, with a line number on the error of the first row that is malformed.
+// parsePassedRows reads a list, with a line number on the error of the first row that is malformed, and with one row to each
+// test (withOneRowToATest).
 func parsePassedRows(text string) ([]passedRow, error) {
 	var rows []passedRow
 	for n, line := range splitRows(text) {
@@ -75,7 +76,26 @@ func parsePassedRows(text string) ([]passedRow, error) {
 		}
 		rows = append(rows, row)
 	}
-	return rows, nil
+	return withOneRowToATest(rows), nil
+}
+
+// withOneRowToATest is the rows with one row for each test, in the order of each test's first row, and the scope of each the
+// united scope of all its rows (mergeScopes). A list that holds a test twice is one that git merged line by line, where each side
+// gave the test's row other hosts and the two lines did not meet: no host is then taken out of a scope by the row that is read
+// last, and a row that every target holds stays so. The spec runner reads the list the same way (self/driver/passedlist.maxon).
+func withOneRowToATest(rows []passedRow) []passedRow {
+	at := make(map[string]int, len(rows))
+	united := make([]passedRow, 0, len(rows))
+	for _, r := range rows {
+		i, seen := at[r.key]
+		if !seen {
+			at[r.key] = len(united)
+			united = append(united, r)
+			continue
+		}
+		united[i].scope = mergeScopes(united[i].scope, r.scope)
+	}
+	return united
 }
 
 // mergeScopes is the scope of a row that two lists both hold: every target that either names, in the order of recordingHosts, and
@@ -111,30 +131,22 @@ func unionPassedRows(base, ours, theirs string) (string, error) {
 		return "", fmt.Errorf("the landing: %w", err)
 	}
 	inBase, inOurs, inTheirs := keySet(baseRows), keySet(ourRows), keySet(theirRows)
-	scopes := map[string][]string{}
 	var kept []passedRow
-	add := func(r passedRow) {
-		if held, ok := scopes[r.key]; ok {
-			scopes[r.key] = mergeScopes(held, r.scope)
-			return
-		}
-		scopes[r.key] = r.scope
-		kept = append(kept, r)
-	}
 	for _, r := range ourRows {
 		if !inBase[r.key] || inTheirs[r.key] {
-			add(r)
+			kept = append(kept, r)
 		}
 	}
 	for _, r := range theirRows {
 		if !inBase[r.key] || inOurs[r.key] {
-			add(r)
+			kept = append(kept, r)
 		}
 	}
-	rows := make([]string, 0, len(kept))
-	slices.SortFunc(kept, func(a, b passedRow) int { return strings.Compare(a.key, b.key) })
-	for _, r := range kept {
-		rows = append(rows, passedRow{key: r.key, scope: scopes[r.key]}.String())
+	united := withOneRowToATest(kept)
+	slices.SortFunc(united, func(a, b passedRow) int { return strings.Compare(a.key, b.key) })
+	rows := make([]string, 0, len(united))
+	for _, r := range united {
+		rows = append(rows, r.String())
 	}
 	return joinRows(rows), nil
 }
@@ -176,16 +188,25 @@ func listedScopedCount() (string, error) {
 	return count, err
 }
 
-// scopedReport is the count of scoped rows in the list at path that the spec step's line ends with, and the lines that name each
-// of them. A list with a malformed row is refused.
-func scopedReport(path string) (string, []string, error) {
+// readPassedList reads the list of the tests that pass at path.
+func readPassedList(path string) ([]passedRow, error) {
 	text, err := os.ReadFile(path)
 	if err != nil {
-		return "", nil, err
+		return nil, err
 	}
 	rows, err := parsePassedRows(string(text))
 	if err != nil {
-		return "", nil, fmt.Errorf("%s: %w", path, err)
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	return rows, nil
+}
+
+// scopedReport is the count of scoped rows in the list at path that the spec step's line ends with, and the lines that name each
+// of them. A list with a malformed row is refused.
+func scopedReport(path string) (string, []string, error) {
+	rows, err := readPassedList(path)
+	if err != nil {
+		return "", nil, err
 	}
 	return scopedCount(rows), scopedNames(rows), nil
 }

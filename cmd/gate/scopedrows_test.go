@@ -51,6 +51,50 @@ func TestParsePassedRowRefusesWhatIsMalformed(t *testing.T) {
 	}
 }
 
+// A list that holds a test twice, as a line-by-line merge by git can leave it with no conflict, reads as one row to the test.
+func TestADuplicateKeyUnitesTheScopesOfItsRows(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		list string
+		want string
+	}{
+		{"the scopes are united in the order of the hosts",
+			"a.md: one @x64-windows,arm64-macos\nb.md: two\na.md: one @x64-windows,x64-linux\n", "a.md: one @x64-windows,x64-linux,arm64-macos\nb.md: two\n"},
+		{"three rows of a test", "a.md: one @arm64-macos\na.md: one @x64-windows\na.md: one @x64-linux\n", "a.md: one @x64-windows,x64-linux,arm64-macos\n"},
+		{"the same scope twice is itself", "a.md: one @x64-linux\na.md: one @x64-linux\n", "a.md: one @x64-linux\n"},
+		{"an unscoped row wins when it is last", "a.md: one @x64-windows\na.md: one\n", "a.md: one\n"},
+		{"an unscoped row wins when it is first", "a.md: one\na.md: one @x64-windows\n", "a.md: one\n"},
+		{"an unscoped row wins between two scoped ones", "a.md: one @x64-windows\na.md: one\na.md: one @arm64-macos\n", "a.md: one\n"},
+	} {
+		rows, err := parsePassedRows(c.list)
+		if err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		var got []string
+		for _, r := range rows {
+			got = append(got, r.String())
+		}
+		if text := joinRows(got); text != c.want {
+			t.Errorf("%s: the rows are %q, want %q", c.name, text, c.want)
+		}
+	}
+}
+
+// The count and the names of the scoped rows are of the tests, not of the lines.
+func TestScopedReportCountsATestOnceWhateverItsLines(t *testing.T) {
+	path := filepath.Join(t.TempDir(), specsPassedFile)
+	if err := os.WriteFile(path, []byte("a: t @x64-windows,arm64-macos\nb: u\na: t @x64-windows,x64-linux\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	count, names, err := scopedReport(path)
+	if err != nil || count != "1 of the 2 listed rows are scoped" {
+		t.Errorf("the count is %q, %v", count, err)
+	}
+	if want := []string{"  a: t @x64-windows,x64-linux,arm64-macos"}; !slices.Equal(names, want) {
+		t.Errorf("the names are %q, want %q", names, want)
+	}
+}
+
 // The list as it is committed is one that the parser accepts.
 func TestTheCommittedListParses(t *testing.T) {
 	text, err := os.ReadFile(filepath.Join("..", "..", specsDir, specsPassedFile))
@@ -92,6 +136,41 @@ func TestScopeGrammarIsTheRunners(t *testing.T) {
 	}
 }
 
+// The step that records x64-linux under WSL asks the runner for the rows that a scope leaves x64-linux out of, by the runner's flag.
+func TestTheLinuxStepUsesTheRunnersFlag(t *testing.T) {
+	source, err := os.ReadFile(filepath.Join("..", "..", "self", "driver", "spec.maxon"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "let onlyScopedElsewhereFlag = \"" + onlyScopedElsewhereFlag + "\"\n"; !strings.Contains(string(source), want) {
+		t.Errorf("spec.maxon does not define %s", want)
+	}
+	if !slices.Contains(recordingHosts, linuxTarget) || !slices.Contains(targets, linuxTarget) {
+		t.Errorf("%s is no recording host of the list", linuxTarget)
+	}
+}
+
+func TestRowsScopedWithoutATargetAndTheOnesThatGainedIt(t *testing.T) {
+	before, err := parsePassedRows("a: every\nb: one @x64-windows,arm64-macos\nc: two @x64-windows,x64-linux\nd: three @arm64-macos\ne: four @x64-windows\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var lacking []string
+	for _, r := range scopedWithout(before, linuxTarget) {
+		lacking = append(lacking, r.key)
+	}
+	if want := []string{"b: one", "d: three", "e: four"}; !slices.Equal(lacking, want) {
+		t.Errorf("the rows scoped without %s are %q, want %q: the unscoped and the ones that name it are held already", linuxTarget, lacking, want)
+	}
+	after, err := parsePassedRows("a: every\nb: one\nc: two @x64-windows,x64-linux\nd: three @arm64-macos\ne: four @x64-windows,x64-linux\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := gainedTarget(before, after, linuxTarget), []string{"b: one", "e: four"}; !slices.Equal(got, want) {
+		t.Errorf("the rows that gained %s are %q, want %q: one that every target holds now and one that names it", linuxTarget, got, want)
+	}
+}
+
 func TestUnionOfScopedRows(t *testing.T) {
 	for _, c := range []struct {
 		name               string
@@ -108,6 +187,8 @@ func TestUnionOfScopedRows(t *testing.T) {
 			"a: t @x64-windows\n", "a: t @x64-linux\n", "a: t\n", "a: t\n"},
 		{"two new rows of one test are united",
 			"", "a: t @x64-linux\n", "a: t @arm64-macos\n", "a: t @x64-linux,arm64-macos\n"},
+		{"a side that holds a test twice gives it one row",
+			"", "a: t @x64-linux\nb: u\na: t @arm64-macos\n", "b: u\n", "a: t @x64-linux,arm64-macos\nb: u\n"},
 		{"the rows come out sorted by test with their scopes",
 			"b: t\n", "b: t\na: new @x64-windows\n", "b: t\nc: new @arm64-macos\n", "a: new @x64-windows\nb: t\nc: new @arm64-macos\n"},
 		{"a row that main deleted stays deleted, whatever the landing did to its scope",

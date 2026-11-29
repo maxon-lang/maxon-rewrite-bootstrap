@@ -191,7 +191,7 @@ func TestLandGitDoesWhatTheFakeAssumes(t *testing.T) {
 		}
 	})
 
-	// Each of the two subtests below is one small repository, so that each costs well under two seconds.
+	// Each of the subtests below is one small repository, so that each costs well under two seconds.
 	t.Run("the rows", func(t *testing.T) {
 		t.Parallel()
 		const header = "# header\n"
@@ -219,6 +219,49 @@ func TestLandGitDoesWhatTheFakeAssumes(t *testing.T) {
 		// The second commit was replayed over the resolved first (its pass is in the list), and nothing is left to commit.
 		if changed, err := repo.trackedChanges(testCtx); err != nil || changed != "" {
 			t.Errorf("the rebase left %q (%v)", changed, err)
+		}
+	})
+
+	// A row that main scoped to one more host and the landing to another is one row with both, whether git conflicts on its line or
+	// merges two lines of one test with no conflict (the readers then unite them, scopedrows.go).
+	t.Run("a row that both sides scoped", func(t *testing.T) {
+		t.Parallel()
+		repo, resolved := conflictingRepo(t, map[string]string{specsPassedPath: "a.md: t1 @x64-windows\n"},
+			[]map[string]string{{specsPassedPath: "a.md: t1 @x64-windows,x64-linux\n"}},
+			map[string]string{specsPassedPath: "a.md: t1 @x64-windows,arm64-macos\n"})
+		if want := []string{specsPassedPath}; !slices.Equal(resolved, want) {
+			t.Errorf("the resolved files are %v, want %v: the two scopes of one row conflict", resolved, want)
+		}
+		if got, err := os.ReadFile(filepath.Join(repo.dir, specsPassedPath)); err != nil || string(got) != "a.md: t1 @x64-windows,x64-linux,arm64-macos\n" {
+			t.Errorf("the list is %q (%v) after the rebase, want one row with the scopes of both sides", got, err)
+		}
+	})
+
+	t.Run("a test that both sides listed in other places", func(t *testing.T) {
+		t.Parallel()
+		const rows = "a.md: t1\nb.md: t2\nc.md: t3\nd.md: t4\ne.md: t5\nf.md: t6\ng.md: t7\nh.md: t8\n"
+		repo, resolved := conflictingRepo(t, map[string]string{specsPassedPath: rows},
+			[]map[string]string{{specsPassedPath: rows + "z.md: dup @x64-linux\n"}},
+			map[string]string{specsPassedPath: "z.md: dup @arm64-macos\n" + rows})
+		if len(resolved) != 0 {
+			t.Errorf("the rebase resolved %v, want a merge with no conflict", resolved)
+		}
+		text, err := os.ReadFile(filepath.Join(repo.dir, specsPassedPath))
+		if err != nil || strings.Count(string(text), "z.md: dup") != 2 {
+			t.Fatalf("the list is %q (%v) after the rebase, want git to have merged both lines of the test", text, err)
+		}
+		listed, err := parsePassedRows(string(text))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var dup []string
+		for _, r := range listed {
+			if strings.HasPrefix(r.key, "z.md") {
+				dup = append(dup, r.String())
+			}
+		}
+		if want := []string{"z.md: dup @x64-linux,arm64-macos"}; !slices.Equal(dup, want) {
+			t.Errorf("the test reads as %q, want one row with both scopes %q", dup, want)
 		}
 	})
 
