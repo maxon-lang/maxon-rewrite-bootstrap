@@ -156,6 +156,7 @@ taken on `eric-pc` and whose cell was corrected.
 | 2026-11-29 | c4b5298e | README: E3167's exemption of the library covers all of its signatures, broader than maxon's, and why | 193249 | 1437 | 1383 | 1384 | 6893288 | 669.5 | — | joyces-macbook-pro.local arm64-macos |  |
 | 2026-11-29 | 08d24c3b | A parallel loop's caller always takes its last helper's ready, so the ready never wakes the await after the loop | 193117 | 2169 | 1994 | 1943 | 7222583 | 668.8 | 698.5 | desky x64-windows |  |
 | 2026-11-29 | bc3ad4bd | A constant of arithmetic over operands of agreeing integer aliases is of their alias where its value fits, as maxon folds it | 193357 | 2076 | 2116 | 2065 | 7233783 | 673.9 | 704.6 | desky x64-windows |  |
+| 2026-11-29 | c3f076cf | specs/ regenerated for the two compiler fixes: 17 more handshake tests pass on arm64-macos | 193498 | 1447 | 1410 | 1382 | 6900712 | 677.0 | — | joyces-macbook-pro.local arm64-macos |  |
 
 ## Self-build A/B and the run-time checks in the compiler
 
