@@ -13,14 +13,22 @@ type Column
 	var label as String
 	var constants as bool
 	var joined as bool
+	var mapNoun as String
 
 	static function fixedTo(ty ast.TypeID, consumes label String) returns Column
-		return Column{fixed: true, ty: ty, label: label, constants: false, joined: false}
+		return Column{fixed: true, ty: ty, label: label, constants: false, joined: false, mapNoun: ""}
 	end 'fixedTo'
 
 	static function open(consumes label String) returns Column
-		return Column{fixed: false, ty: ast.noType, label: label, constants: false, joined: false}
+		return Column{fixed: false, ty: ast.noType, label: label, constants: false, joined: false, mapNoun: ""}
 	end 'open'
+
+	// ofMap is an open column of a map literal, whose noun is 'key' or 'value'.
+	static function ofMap(consumes noun String) returns Column
+		var col = Column.open("'{noun}'")
+		col.mapNoun = noun
+		return col
+	end 'ofMap'
 end 'Column'
 
 // expectedArgs are the type arguments of the type that the context expects when it is an instance of the built-in
@@ -101,8 +109,8 @@ function checkMapLit(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	if want != ast.noType and ast.originOf(ms.types, reads: p.types, t: want) == origin 'expected'
 		given = ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: want).typeArgs)
 	end 'expected'
-	var keys = Column.open("'key'")
-	var values = Column.open("'value'")
+	var keys = Column.ofMap("key")
+	var values = Column.ofMap("value")
 	if given.count() == 2 and given[0] != ast.noType and given[1] != ast.noType 'stated'
 		keys = Column.fixedTo(given[0], label: "'key'")
 		values = Column.fixedTo(given[1], label: "'value'")
@@ -220,8 +228,21 @@ function addToColumn(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 			return true
 		end 'joined'
 	end 'constants'
+	let had = castKindWord(p, ms: ms, t: col.ty)
+	let got = castKindWord(p, ms: ms, t: t)
+	if col.mapNoun != "" and had != got 'otherKind'
+		// The first pair of a map literal fixes its columns, and a later one of another kind is refused where it is written.
+		checkFail(c.modID, off: exprOffset(c, p: p, ms: ms, node: node), code: diag.errUnsupportedFeature, msg: diag.mapColumnOtherKind(col.mapNoun, column: articled(had), got: got), errs: errs)
+		return false
+	end 'otherKind'
 	return coerce(c, p: p, ms: ms, node: node, at: exprOffset(c, p: p, ms: ms, node: node), src: t, target: col.ty, wrong: Mismatch.argument(col.label.clone(), element: true), errs: errs)
 end 'addToColumn'
+
+// articled is a type's word with its indefinite article, as maxon's messages write it: `an` before `int`, `a` before any
+// other, since nothing can know how a declared name is spoken.
+function articled(word String) returns String
+	return "an {word}" if word == "int" else "a {word}"
+end 'articled'
 
 // fitJoinedColumn fits each element of the column, the list ref, to the column's type where constants of different ranges
 // joined there, and gives whether every one fits.

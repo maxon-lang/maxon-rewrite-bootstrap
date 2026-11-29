@@ -1084,3 +1084,8 @@ end 'literalOfCaseType'
 export function noBoundRequirement(method String, param String) returns String
 	return "Unsupported: no requirement named '{method}' is provided by the constraints on type parameter '{param}' — a method call on a value whose type is an interface, or on a constrained type parameter, dispatches through a witness table, so the method has to be one that interface declares"
 end 'noBoundRequirement'
+
+// The text of errUnsupportedFeature for: Unsupported: this `Map`'s {noun} is {column} — got a '{got}' value
+export function mapColumnOtherKind(noun String, column String, got String) returns String
+	return "Unsupported: this `Map`'s {noun} is {column} — got a '{got}' value"
+end 'mapColumnOtherKind'
