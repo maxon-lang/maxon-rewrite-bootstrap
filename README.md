@@ -5527,7 +5527,12 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   which reuses it only once every processor that was running when it was freed has picked a green thread or a behaviour
   since (`procProgressOffset`), so a sender between its compare of the generation and its compare-exchange of the gate,
   which is runtime code that nothing stops, never lands in another service; the record of a generation's last is retired.
-  The table keeps the records of ended services for reuse: its memory is that of the most services alive at once.
+  The table keeps the records of ended services for reuse: its memory is that of the most services alive at once, 160
+  bytes each (about 160 MB after a peak of a million). A send decodes its handle once: `rt.service.reserve` gives the
+  record where it took a place, which the message's behaviour names, and else the case of `SendError` plus 1, every one
+  below the least record (`sendRecordFloor` in `self/ir/services.maxon`). Not yet: free lists per processor; every take and
+  free of a record takes the table's one lock (`svcTableLockOffset`), and the retired records are not counted against the
+  table's 64M.
 - A call through the handle of an export instance method of `T` is a **message** (`E3136` for any other method): the
   service runs it on its own green thread, one at a time, in the order the sends were made, so a handler that sleeps or
   is preempted still holds the service. A send fails, with `SendError`, only as `serviceStopped`, after `h.shutdown()`,

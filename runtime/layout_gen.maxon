@@ -556,13 +556,13 @@ let schedRecycledOffset = 2528 as Count
 let schedParkWakesOffset = 2536 as Count
 
 // schedServiceTableOffset is where the scheduler's record holds the service table (servicetable.maxon): its lock, its free lists and how many records it has carved, made with the scheduler.
-let schedServiceTableOffset = 2544 as Count
+let schedServiceTableOffset = 2568 as Count
 
 // schedServiceDirectoryOffset is where the scheduler's record holds the service table's directory, the address of each of its segments by its number, a word each, 0 until it is carved: a handle's index is found by one load of it and an offset in the segment.
-let schedServiceDirectoryOffset = 2552 as Count
+let schedServiceDirectoryOffset = 2560 as Count
 
 // schedProcessorsOffset is where the scheduler's record holds the address of each processor (Go's allp), a word each, by its id, 0 until it is made.
-let schedProcessorsOffset = 2560 as Count
+let schedProcessorsOffset = 2576 as Count
 
 // procIdOffset is where a processor holds its index among the processors.
 let procIdOffset = 0 as Count
@@ -679,10 +679,10 @@ let procTimerZombiesOffset = 2344 as Count
 let procTimerModifiedOffset = 2352 as Count
 
 // procProgressOffset is where a processor holds how many scheduling points it has passed: each search for a green thread to run (findRunnable) and each start of one (execute), stepped by its owner alone and read by the service table, which reuses a freed record only once every processor that was running has passed one since it was freed (servicetable.maxon, "The grace period").
-let procProgressOffset = 2360 as Count
+let procProgressOffset = 2432 as Count
 
 // procBytes is the size of a processor.
-let procBytes = 2432 as Count
+let procBytes = 2560 as Count
 
 // greenStatusOffset is where a green thread holds its status (greenIdle, greenRunnable, ...), changed with compare-exchanges where a reader of another thread may race.
 let greenStatusOffset = 0 as Count

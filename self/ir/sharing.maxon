@@ -35,7 +35,15 @@ function visitWhenStmt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 	let body = lowerBehaviour(l, p: p, ms: ms, info: info, cownTypes: cownTypes)
 	var cowns = RegList.create(0)
 	for i in 0 upto p.modules[l.mi].tree.listLen(cownsRef) 'cowns'
-		cowns.push(lowerExpr(l, p: p, ms: ms, e: p.modules[l.mi].tree.listAt(cownsRef, index: i) as ast.NodeID))
+		let e = p.modules[l.mi].tree.listAt(cownsRef, index: i) as ast.NodeID
+		let cown = lowerExpr(l, p: p, ms: ms, e: e)
+		let cownTy = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: e))
+		if ast.typeKind(ms.types, reads: p.types, t: cownTy) == ast.TypeKind.builtinService 'service'
+			// A service's handle names its record in the service table, which the behaviour waits on as a cown.
+			cowns.push(recordOf(l, p: p, site: siteOf(l, p: p, node: e), handle: cown))
+		end 'service' else 'cown'
+			cowns.push(cown)
+		end 'cown'
 	end 'cowns'
 	var captures = RegList.create(0)
 	var strings = 0 as FloatMask

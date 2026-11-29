@@ -215,6 +215,10 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryStrUtf16Count(vm, f: f, x: x)
 		return
 	end 'rtStrUtf16Count'
+	if symbol == ir.Rt.rtServiceRecord 'rtServiceRecord'
+		try entryServiceRecord(vm, f: f, x: x)
+		return
+	end 'rtServiceRecord'
 	if symbol == ir.Rt.rtAsyncAwait 'rtAsyncAwait'
 		try entryAsyncAwait(vm, f: f, x: x)
 		return
@@ -1175,10 +1179,10 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	if symbol == ir.Rt.rtExitClaim or symbol == ir.Rt.rtCownAcquire or symbol == ir.Rt.rtBehaviourRelease or symbol == ir.Rt.rtServicePostedTake 'internal7'
 		panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
 	end 'internal7'
-	if symbol == ir.Rt.rtServiceRecord or symbol == ir.Rt.rtServicePostedPark or symbol == ir.Rt.rtBehaviourResumed or symbol == ir.Rt.rtPinUnheld 'internal8'
+	if symbol == ir.Rt.rtServicePostedPark or symbol == ir.Rt.rtBehaviourResumed or symbol == ir.Rt.rtPinUnheld or symbol == ir.Rt.rtMainRun 'internal8'
 		panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
 	end 'internal8'
-	if symbol == ir.Rt.rtMainRun or symbol == ir.Rt.rtMainGreen or symbol == ir.Rt.rtAsyncNew or symbol == ir.Rt.rtAsyncStart 'internal9'
+	if symbol == ir.Rt.rtMainGreen or symbol == ir.Rt.rtAsyncNew or symbol == ir.Rt.rtAsyncStart 'internal9'
 		panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
 	end 'internal9'
 	panic("interp: a call of no runtime entry")

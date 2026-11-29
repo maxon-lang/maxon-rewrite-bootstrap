@@ -1427,24 +1427,13 @@ function emitWhen(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	let start = behaviourWordsOffset(cowns)
 	let first = ir.whenCownsStart(ins)
 	var slots = 0 as Count
-	// A service's handle names its record in the service table, which the behaviour waits on as a cown (rt.service.record).
-	let services = fn.bodies[index].serviceCowns
+	// A cown of a service is the record of the service table that its handle names, which the IR gave (rt.service.record).
 	var records = MRegList.create(0)
-	var bit = 1 as Count
 	for i in 0 upto words 'width'
 		let r = fn.args[try first + i otherwise panic("backend: an argument past the pool")]
 		slots = try slots + valueWordsOf(fn, r: r) otherwise panic("backend: a behaviour past memory")
 		if i < cowns 'cown'
-			if (services and bit) != 0 'service'
-				sel.addArg(vregOf(r), float: false)
-				sel.callSymbol(ir.rtSymbol(ir.Rt.rtServiceRecord))
-				let record = sel.newTemp()
-				sel.copy(record, src: physOfNumber(internalResultOf(sel.arch)))
-				records.push(record)
-			end 'service' else 'plain'
-				records.push(vregOf(r))
-			end 'plain'
-			bit = try bit * 2 otherwise 0 as Count
+			records.push(vregOf(r))
 		end 'cown'
 	end 'width'
 	let bytes = try start + slots * wordBytes otherwise panic("backend: a behaviour past memory")

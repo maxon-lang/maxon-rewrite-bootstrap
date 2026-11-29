@@ -557,6 +557,15 @@ type Vm
 		regR[at] = 0
 	end 'setNum'
 
+	// setRecord gives a register a service's record, as rt.service.record and a reserve give it (strands.maxon): the object
+	// of the service as its ref, which a when names as its cown, and recordWord as its number, which a reserve's caller
+	// compares with the least record.
+	function setRecord(mutates self, r ir.Reg, o Count)
+		let at = self.regAt(r)
+		regN[at] = recordWord
+		regR[at] = try o as ir.Word otherwise panic("interp: a handle past a word")
+	end 'setRecord'
+
 	function setRef(mutates self, r ir.Reg, o Count)
 		let at = self.regAt(r)
 		regN[at] = 0

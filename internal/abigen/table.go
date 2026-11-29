@@ -516,11 +516,14 @@ var layouts = []layoutConst{
 		"where the scheduler's record holds how many green threads' records its free list served, stepped under the lock; what a processor's own list served counts in procRecycledOffset."},
 	{"schedParkWakesOffset", 317, false, toRuntime,
 		"where the scheduler's record holds how many times a thread's wait has returned: stopped on its event (waitStopped) or in the event queue's wait, stepped atomically."},
-	{"schedServiceTableOffset", 318, false, toRuntime,
+	{"schedServiceTableOffset", 321, false, toRuntime,
 		"where the scheduler's record holds the service table (servicetable.maxon): its lock, its free lists and how many records it has carved, made with the scheduler."},
-	{"schedServiceDirectoryOffset", 319, false, toRuntime,
+	// The service table's two words start a line of the record's own (words 318 and 319 are left empty), which only the
+	// processors' addresses after them share: every handle's decode reads the directory, and the counters before it are
+	// stepped by every thread.
+	{"schedServiceDirectoryOffset", 320, false, toRuntime,
 		"where the scheduler's record holds the service table's directory, the address of each of its segments by its number, a word each, 0 until it is carved: a handle's index is found by one load of it and an offset in the segment."},
-	{"schedProcessorsOffset", 320, false, toRuntime,
+	{"schedProcessorsOffset", 322, false, toRuntime,
 		"where the scheduler's record holds the address of each processor (Go's allp), a word each, by its id, 0 until it is made."},
 
 	// A processor (Go's P): what a thread must hold to run green threads, its local run queue (a ring that its owner puts
@@ -624,9 +627,11 @@ var layouts = []layoutConst{
 		"where a processor holds how many entries of its heap are dead (Go's ts.zombies): cancelled or cleared where they are, for its owner to take off; changed atomically under the entry's lock, by any processor."},
 	{"procTimerModifiedOffset", 294, false, toRuntime,
 		"where a processor holds a lower bound of the whens of the entries of its heap moved to earlier than their slots say, 0 for none (Go's minWhenModified): lowered with a compare-exchange under the entry's lock, by any processor, and exchanged for 0 by the scan that puts them in their places (timersAdjust)."},
-	{"procProgressOffset", 295, false, toRuntime,
+	// The progress starts a line of its own past the timers' (words 295 to 303 are left empty): its owner steps it at every
+	// scheduling point, and the timers' line is read by every processor that steals timers.
+	{"procProgressOffset", 304, false, toRuntime,
 		"where a processor holds how many scheduling points it has passed: each search for a green thread to run (findRunnable) and each start of one (execute), stepped by its owner alone and read by the service table, which reuses a freed record only once every processor that was running has passed one since it was freed (servicetable.maxon, \"The grace period\")."},
-	{"procBytes", 304, false, toRuntime,
+	{"procBytes", 320, false, toRuntime,
 		"the size of a processor."},
 
 	// A green thread (Go's g): its state, the code it runs and the word it runs it with, the arguments the code reads, the

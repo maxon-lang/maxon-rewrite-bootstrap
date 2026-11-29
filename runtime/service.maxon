@@ -139,8 +139,9 @@ let serviceSlowing = 0x78000000ffffffff as Count
 // noMark is a service's serviceReleaseAtOffset while no sender is slowed on it: no count of starts reaches it.
 let noMark = 0xffffffffffffffff as Count
 
-// The words rt.service.reserve gives: a place taken, or the case of SendError plus 1 (sendServiceStopped of the
-// built-ins).
+// The words rt.service.reserve gives: the service's record where it took a place, an address of the service table, which
+// is above the first page (sendRecordFloor in self/ir/services.maxon), or the case of SendError plus 1 (sendServiceStopped
+// of the built-ins). rt.service.tryReserve and rt.service.place give sendAccepted for a place taken.
 let sendAccepted = 0 as Count
 
 let sendStopped = 1 as Count
@@ -235,11 +236,11 @@ function serviceReserve(given Count) returns Count
 				noteQueued(handle, queued: __Raw.wrappingAdd(gate and serviceQueued, right: 1))
 				senderSlowed(handle, parks: parks)
 			end 'behind'
-			return sendAccepted
+			return handle
 		end 'taken'
 		gate = seen
 	end 'gate'
-	return sendAccepted
+	return handle
 end 'serviceReserve'
 
 // Overload policies (README, "Overload policies"). A send of a kind whose type names a policy other than Keep takes its

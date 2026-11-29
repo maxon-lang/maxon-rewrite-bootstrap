@@ -498,7 +498,8 @@ function entryServiceNew(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 end 'entryServiceNew'
 
 // entryServiceReserve takes a place in a service's mailbox for a message, unless the service is shut down, which it gives as
-// the case of SendError plus 1, and slows the sender of a service that is behind or muted (senderSlowed).
+// the case of SendError plus 1, and else gives the service's record (Vm.setRecord), and slows the sender of a service that is
+// behind or muted (senderSlowed).
 function entryServiceReserve(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let svc = try shared(vm, o: argRef(vm, f: f, x: x, i: 0), kind: kindCown, what: "a send")
 	let at = vm.h.oData[svc]
@@ -509,7 +510,7 @@ function entryServiceReserve(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws 
 	end 'closed'
 	let queued = gate + 1
 	vm.h.shareds[at].gate = queued
-	giveNum(vm, x: x, n: 0)
+	vm.setRecord(result(x), o: svc)
 	noteReserved(vm, receiver: svc)
 	if slowsSenders(vm, at: at, queued: gate) 'slowing'
 		if queued > vm.h.shareds[at].most 'most'
@@ -525,6 +526,16 @@ end 'entryServiceReserve'
 function stale(vm Vm, at Count) returns bool
 	return vm.h.shareds[at].generation != 1
 end 'stale'
+
+// recordWord is the number a register holds where it holds a service's record (Vm.setRecord): the least word the native
+// reserve gives for a place taken (sendRecordFloor, self/ir/services.maxon), which the interpreter's records stand for.
+let recordWord = 4096 as ir.Word
+
+// entryServiceRecord gives the record of a service's handle, which the interpreter's handle is itself.
+function entryServiceRecord(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	let svc = try shared(vm, o: argRef(vm, f: f, x: x, i: 0), kind: kindCown, what: "a service's record")
+	vm.setRecord(result(x), o: svc)
+end 'entryServiceRecord'
 
 // entryServiceMostQueued gives the most messages a slowed send to a service found queued with its own.
 function entryServiceMostQueued(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
