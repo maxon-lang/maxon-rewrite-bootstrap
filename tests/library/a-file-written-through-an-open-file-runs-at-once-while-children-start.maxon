@@ -53,10 +53,10 @@ end 'written'
 // A Writer writes and runs files and counts the runs that did not end as the file says, keeping how the first one ended.
 service Writer
 	var failed as bool
-	var first as String
+	var firstSeen as String
 
 	static function create() returns Self
-		return Self{failed: false, first: ""}
+		return Self{failed: false, firstSeen: ""}
 	end 'create'
 
 	export function writeAndRun(mutates self, label Count, dir String)
@@ -70,14 +70,14 @@ service Writer
 			end 'run'
 			if ended != "ran {exitCode}" and not self.failed 'failed'
 				self.failed = true
-				self.first = "{name}: {ended}"
+				self.firstSeen = "{name}: {ended}"
 			end 'failed'
 			try File.delete(path(name)) otherwise panic("cannot delete {name}")
 		end 'rounds'
 	end 'writeAndRun'
 
 	export function first() returns String
-		return self.first.clone()
+		return self.firstSeen.clone()
 	end 'first'
 end 'Writer'
 

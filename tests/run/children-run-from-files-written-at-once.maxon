@@ -29,11 +29,11 @@ typealias Writers = Array with Writer.handle
 
 // A Writer writes and runs files and counts the runs that did not end as the file says, keeping how the first one ended.
 service Writer
-	var failures as Count
-	var first as String
+	var failureCount as Count
+	var firstSeen as String
 
 	static function create() returns Self
-		return Self{failures: 0, first: ""}
+		return Self{failureCount: 0, firstSeen: ""}
 	end 'create'
 
 	export function writeAndRun(mutates self, label Count, dir String)
@@ -44,21 +44,21 @@ service Writer
 			try File.writeText(file, content: script, mode: FilePermission.executable) otherwise panic("cannot write {name}")
 			let ended = outcome(file)
 			if ended != "ran {exitCode}" 'failed'
-				if self.failures == 0 'first'
-					self.first = ended.clone()
+				if self.failureCount == 0 'first'
+					self.firstSeen = ended.clone()
 				end 'first'
-				self.failures = try self.failures + 1 otherwise panic("too many failures")
+				self.failureCount = try self.failureCount + 1 otherwise panic("too many failures")
 			end 'failed'
 			try File.delete(file) otherwise panic("cannot delete {name}")
 		end 'rounds'
 	end 'writeAndRun'
 
 	export function failures() returns Count
-		return self.failures
+		return self.failureCount
 	end 'failures'
 
 	export function first() returns String
-		return self.first.clone()
+		return self.firstSeen.clone()
 	end 'first'
 end 'Writer'
 
