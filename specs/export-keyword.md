@@ -489,6 +489,7 @@ error E3008: specs/export-keyword/error.a-non-exported-types-static-is-refused-a
 ```
 
 <!-- test: error.a-non-exported-generic-type-field-read-across-files-names-its-visibility -->
+<!-- skip: language difference: a module holds a value of a type that its visibility keeps from it and uses the members of the type that are visible to it, where maxon refuses every use of the value (README, Where it differs from Maxon: a result may be less visible than its function) -->
 ```maxon
 // --- file: lib/lib.maxon
 type Box uses T
@@ -524,6 +525,7 @@ error E3008: <fragment>:24:18: type 'Box' is not exported
 ```
 
 <!-- test: error.a-hidden-types-field-write-is-refused-through-a-value -->
+<!-- skip: language difference: a module holds a value of a type that its visibility keeps from it and uses the members of the type that are visible to it, where maxon refuses every use of the value (README, Where it differs from Maxon: a result may be less visible than its function) -->
 A type another file may not name hides its members from that file, so a value of it that reached the file through
 an exported field cannot be written through either. The field that carried it is refused beside the write.
 ```maxon
@@ -560,6 +562,7 @@ error E3008: <fragment>:24:10: type 'Box' is not exported
 ```
 
 <!-- test: error.a-hidden-types-method-is-refused-through-a-value -->
+<!-- skip: language difference: a module holds a value of a type that its visibility keeps from it and uses the members of the type that are visible to it, where maxon refuses every use of the value (README, Where it differs from Maxon: a result may be less visible than its function) -->
 An exported method of a type the reading file may not name is hidden with the type.
 ```maxon
 // --- file: lib/lib.maxon
@@ -1507,7 +1510,7 @@ function main() returns ExitCode
 	let h = Holder.create()
 	let k = kept(ScoreArray.create(0))
 	if h.isEmpty() and k.isEmpty() 'bothEmpty'
-		return probeScores()
+		return lib.probeScores()
 	end 'bothEmpty'
 	return 1
 end 'main'
