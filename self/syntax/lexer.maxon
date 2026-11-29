@@ -1056,9 +1056,11 @@ type StringReader
 		end 'nul' else if e == byteBackslash or e == byteQuote or e == byteApostrophe or ((e == byteLBrace or e == byteRBrace) and not bytes) 'itself'
 			ch = e as Count
 		end 'itself' else if e == byteLowerX 'byte'
-			ch = try self.readHex(src, errs: errs, digits: 2 as Count)
+			try self.requireDigits(src, errs: errs, marker: e, digits: 2 as Count)
+			ch = self.readHex(src, digits: 2 as Count)
 		end 'byte' else if e == byteLowerU 'unicode'
-			ch = try self.readHex(src, errs: errs, digits: 4 as Count)
+			try self.requireDigits(src, errs: errs, marker: e, digits: 4 as Count)
+			ch = self.readHex(src, digits: 4 as Count)
 			if bytes 'narrow'
 				try self.requireByte(src, errs: errs, codepoint: ch)
 			end 'narrow' else 'text'
@@ -1118,12 +1120,45 @@ type StringReader
 		end 'chars'
 	end 'readCharacter'
 
-	function readHex(mutates self, src Source, mutates errs diag.ErrorList, digits Count) returns Count throws SyntaxError
+	// requireDigits refuses a digit escape of a string or a byte string, whose marker pos is just past, with fewer hex digits
+	// than it takes: E1004, quoting the escape as far as the literal goes, at the literal's start advanced by the escape's
+	// offset in its text, as maxon reports it.
+	function requireDigits(mutates self, src Source, mutates errs diag.ErrorList, marker Byte, digits Count) throws SyntaxError
+		var at = pos
+		var found = 0 as Count
+		while at < limit and found < digits and isAsciiHexDigit(src.text.byteAt(at)) 'hex'
+			at = after(at)
+			found = after(found)
+		end 'hex'
+		if found == digits 'whole'
+			return
+		end 'whole'
+		let backslash = before(before(pos))
+		var shownEnd = pos
+		var shown = 0 as Count
+		while shownEnd < limit and shown < digits and src.text.byteAt(shownEnd) != byteQuote and src.text.byteAt(shownEnd) != byteNewline 'text'
+			shownEnd = after(shownEnd)
+			shown = after(shown)
+		end 'text'
+		var textStart = after(open)
+		var token = open
+		if bytes 'bytes'
+			textStart = after(textStart)
+		end 'bytes' else if run != textStart 'fragment'
+			textStart = run
+			token = run
+		end 'fragment'
+		let column = try token + (backslash - textStart) otherwise panic("an escape starts before its literal's text")
+		let form = "hex" if marker == byteLowerX else "unicode"
+		let literal = "byte string literal" if bytes else "string interpolation"
+		errs.push(src.errorAt(diag.errInvalidEscape, message: diag.invalidDigitEscape(form, text: src.text.sliceBytes(backslash, endPos: shownEnd).clone(), digits: "{digits}", literal: literal), file: file, offset: column))
+		throw SyntaxError.refused
+	end 'requireDigits'
+
+	// readHex reads the digits of an escape that requireDigits found whole.
+	function readHex(mutates self, src Source, digits Count) returns Count
 		var v = 0 as Count
 		for _ in 0 upto digits 'digits'
-			if pos >= limit or not isAsciiHexDigit(src.text.byteAt(pos)) 'malformed'
-				throw self.fail(src, errs: errs, message: "malformed hex escape", at: open)
-			end 'malformed'
 			v = try v * hexRadix + hexDigit(src.text.byteAt(pos)) otherwise panic("a hex escape overflows")
 			pos = after(pos)
 		end 'digits'

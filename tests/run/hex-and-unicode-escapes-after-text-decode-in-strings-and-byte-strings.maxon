@@ -1,0 +1,9 @@
+// A digit escape after other text decodes in a string and in a byte string, as at the start of one.
+function main() returns ExitCode
+	let s = "ab\x41é!"
+	let b = b"AB\x43D"
+	print("{s} {s.byteLength()} {b.count()} {b[2]} {b[3]}\n")
+	return 0
+end 'main'
+
+//> abAé! 6 4 67 68

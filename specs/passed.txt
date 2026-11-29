@@ -1317,6 +1317,8 @@ character-set.md: characterset-at-a-generic-instance-field
 character-set.md: characterset-at-a-struct-field
 character-set.md: characterset-at-a-union-payload
 character-set.md: characterset-from-in-a-body
+character-set.md: malformed-escape-full-window @x64-windows,x64-linux
+character-set.md: malformed-unicode-escape-in-a-string @x64-windows,x64-linux
 character-set.md: member-set-co-owned-by-from
 character-set.md: member-set-dropped-unused
 character-set.md: one-member-set-fills-two-character-sets
@@ -3659,7 +3661,7 @@ generic-opaque-value-store.md: an-opaque-field-of-a-self-typed-parameters-nested
 generic-opaque-value-store.md: an-opaque-field-of-an-instance-over-the-second-of-two-parameters-is-assigned-a-borrowed-value
 generic-opaque-value-store.md: an-opaque-field-two-nested-instances-deep-is-assigned-a-borrowed-value
 generic-opaque-value-store.md: an-owned-parameter-value-is-released-in-a-method-reached-through-a-call-on-a-result
-generic-opaque-value-store.md: an-unqualified-sibling-static-called-in-a-closure-of-a-static-stores-through-the-call-sites-descriptor @x64-linux
+generic-opaque-value-store.md: an-unqualified-sibling-static-called-in-a-closure-of-a-static-stores-through-the-call-sites-descriptor @x64-windows,x64-linux
 generic-opaque-value-store.md: an-unqualified-sibling-static-fed-a-borrowed-parameter-stores-it-through-the-call-sites-descriptor
 generic-opaque-value-store.md: an-unqualified-sibling-static-fed-a-borrowed-record-stores-it-through-the-call-sites-descriptor
 generic-opaque-value-store.md: error.a-bare-generic-static-whose-arguments-fix-no-type-parameter-of-its-result-is-refused
@@ -4033,6 +4035,8 @@ heap-field-assignment.md: scalar-field-assign-ok
 hex-escape.md: hex-escape.byte-string-basic
 hex-escape.md: hex-escape.byte-string-ff
 hex-escape.md: hex-escape.character-literal
+hex-escape.md: hex-escape.invalid-short @x64-windows,x64-linux
+hex-escape.md: hex-escape.invalid-truncated @x64-windows,x64-linux
 hex-escape.md: hex-escape.lowercase-digits
 hex-escape.md: hex-escape.mixed-content
 hex-escape.md: hex-escape.string-literal
@@ -4396,7 +4400,7 @@ interface-extensions.md: extension-returns-struct
 interface-extensions.md: extension-with-internal-closure
 interface-extensions.md: extension-with-params
 interface-extensions.md: extension-with-self
-interface-extensions.md: extension-with-substitution-dependent-closure @x64-linux
+interface-extensions.md: extension-with-substitution-dependent-closure @x64-windows,x64-linux
 interface-extensions.md: interface-extensions.a-conformers-own-declaration-still-shadows-an-extensions
 interface-extensions.md: interface-extensions.a-payload-free-enum-keeps-the-hash-and-equals-the-compiler-grants
 interface-extensions.md: stdlib-map-on-array
@@ -4617,6 +4621,7 @@ lexer-edge-cases.md: unterminated-escape-eof
 lexer-edge-cases.md: unterminated-squote-eof
 lexer-edge-cases.md: whitespace-only @x64-windows,x64-linux
 lexer-parser-robustness.md: bad-hex-escape-char
+lexer-parser-robustness.md: bad-hex-escape-string @x64-windows,x64-linux
 lexer-parser-robustness.md: comment-with-many-asterisks
 lexer-parser-robustness.md: interpolation-nesting-deep
 lexer-parser-robustness.md: keyword-prefix-ident
@@ -4624,6 +4629,7 @@ lexer-parser-robustness.md: keyword-prefix-ident-returns
 lexer-parser-robustness.md: keyword-suffix-ident
 lexer-parser-robustness.md: long-binop-chain
 lexer-parser-robustness.md: long-call-chain
+lexer-parser-robustness.md: non-hex-unicode-escape @x64-windows,x64-linux
 lexer-parser-robustness.md: random-backslash-in-source-1
 lexer-parser-robustness.md: random-backslash-in-source-2
 lexer-parser-robustness.md: random-backslash-in-source-bell
@@ -4635,6 +4641,7 @@ lexer-parser-robustness.md: random-operator-soup-3
 lexer-parser-robustness.md: random-printable-garbage-1
 lexer-parser-robustness.md: random-printable-garbage-3
 lexer-parser-robustness.md: repeated-keyword
+lexer-parser-robustness.md: short-unicode-escape @x64-windows,x64-linux
 lexer-parser-robustness.md: truncated-after-binary-op
 lexer-parser-robustness.md: truncated-after-close-paren
 lexer-parser-robustness.md: truncated-after-dot
@@ -9733,6 +9740,8 @@ unicode-category.md: unicode-whitespace
 unicode-escape.md: unicode-escape.char-basic
 unicode-escape.md: unicode-escape.char-multibyte
 unicode-escape.md: unicode-escape.invalid-too-few-digits
+unicode-escape.md: unicode-escape.invalid-too-few-digits-byte-string @x64-windows,x64-linux
+unicode-escape.md: unicode-escape.nonfirst-escape-column @x64-windows,x64-linux
 unicode-escape.md: unicode-escape.string-basic
 unicode-escape.md: unicode-escape.string-interp
 unicode-escape.md: unicode-escape.whitespace-chars
