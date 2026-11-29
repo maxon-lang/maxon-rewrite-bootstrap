@@ -186,11 +186,28 @@ function checkDestruct(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	let namesRef = ast.destructStmtNamesRef(ms.tree(), id: s)
 	let count = ms.tree().listLen(namesRef)
 	var syn = ast.NodeIDList.create(0)
+	let mark = errs.count()
 	match consumes tupleSource(c, p: p, ms: ms, s: s, value: ast.destructStmtInit(ms.tree(), id: s), names: count, assignment: false, syn: syn, errs: errs) 'source'
 		some(source) then bindElements(c, p: p, ms: ms, s: s, source: source, namesRef: namesRef, syn: syn, errs: errs)
 		none then break
 	end 'source'
+	// A value refused by an error the check goes on past still declares the names, with no type, so their uses are silent.
+	if failedSince(errs, mark: mark) and not diag.haltsSince(errs, mark: mark) 'refused'
+		bindRefusedElements(c, p: p, ms: ms, s: s, namesRef: namesRef, errs: errs)
+	end 'refused'
 end 'checkDestruct'
+
+// bindRefusedElements declares each name of the destructuring s with no type.
+function bindRefusedElements(mutates c Checker, p ast.Project, ms ast.ModuleState, s ast.NodeID, namesRef diag.U32, mutates errs diag.ErrorList)
+	let isVar = ast.destructStmtIsVar(ms.tree(), id: s)
+	for i in 0 upto ms.tree().listLen(namesRef) 'each'
+		let at = ms.tree().listAt(namesRef, index: i) as ast.NodeID
+		let name = ms.tree().nameAt(ast.bindNameNameRef(ms.tree(), id: at))
+		if name != "_" 'named'
+			bindLet(c, p: p, ms: ms, s: at, name: name, t: ast.noType, isVar: isVar, off: offsetOf(c, p: p, ms: ms, node: at), errs: errs)
+		end 'named'
+	end 'each'
+end 'bindRefusedElements'
 
 function bindElements(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID, source TupleSource, namesRef diag.U32, consumes syn ast.NodeIDList, mutates errs diag.ErrorList)
 	let isVar = ast.destructStmtIsVar(ms.tree(), id: s)

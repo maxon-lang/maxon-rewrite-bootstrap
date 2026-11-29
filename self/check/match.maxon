@@ -152,12 +152,17 @@ function checkMatch(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	pushBlock(c, label: ast.matchCoreLabel(ms.tree(), id: core).clone(), isLoop: false, node: core)
 	let armsRef = ast.matchCoreArmsRef(ms.tree(), id: core)
 	let owned = ast.matchCoreConsumes(ms.tree(), id: core)
+	let armsMark = errs.count()
 	for i in 0 upto ms.tree().listLen(armsRef) 'arms'
 		let arm = ms.tree().listAt(armsRef, index: i) as ast.NodeID
 		checkArmScoped(c, p: p, ms: ms, arm: arm, st: st, owned: owned, isExpr: isExpr, expect: expect, state: state, errs: errs)
 		checkFallthrough(c, p: p, ms: ms, armsRef: armsRef, index: i, st: st, errs: errs)
 	end 'arms'
 	popBlock(c)
+	// An arm that halted may have left its cases or its default unrecorded, so what the arms cover is not known.
+	if not c.reportsAll and diag.haltsSince(errs, mark: armsMark) 'armHalted'
+		return ast.noType
+	end 'armHalted'
 	let mark = errs.count()
 	checkExhaustive(c, p: p, ms: ms, core: core, st: st, isExpr: isExpr, state: state, errs: errs)
 	if failedSince(errs, mark: mark) 'inexhaustive'

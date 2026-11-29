@@ -716,6 +716,7 @@ async-promise-drop.md: async-promise-drop.await-rearmed-loop-var
 async-promise-drop.md: async-promise-drop.await-rearmed-var
 async-promise-drop.md: async-promise-drop.branch-await-one-drop-other
 async-promise-drop.md: async-promise-drop.completed-sibling-drop-no-leak
+async-promise-drop.md: async-promise-drop.error.a-coroutine-that-reads-a-promise-can-outlive-the-frame-that-owns-it
 async-promise-drop.md: async-promise-drop.error.a-promise-given-away-in-every-iteration-of-a-loop-is-used-after-its-move
 async-promise-drop.md: async-promise-drop.error.a-promise-given-away-inside-a-loop-that-may-not-run-is-refused
 async-promise-drop.md: async-promise-drop.error.a-promise-handed-to-an-awaiting-callee-is-consumed
@@ -2226,6 +2227,8 @@ enum-full.md: error.duplicate-raw-value
 enum-full.md: error.enum-method-non-exported-cross-file
 enum-full.md: error.fromRawValue-argument-is-an-undefined-call
 enum-full.md: error.fromRawValue-associated-values
+enum-full.md: error.match-enum-unknown-case
+enum-full.md: error.match-enum-wrong-binding-count
 enum-full.md: error.mixed-backing-types
 enum-full.md: error.raw-value-type-mismatch
 enum-full.md: error.unknown-enum-case
@@ -2288,6 +2291,7 @@ enum-match-exhaustive.md: enum-exhaustive.multiple-ranges
 enum-match-exhaustive.md: enum-exhaustive.single-range
 enum-match-exhaustive.md: enum-exhaustive.trailing-fallthrough
 enum-match-exhaustive.md: enum-exhaustive.upto-range
+enum-match-exhaustive.md: error.enum-default-without-throws
 enum-match-exhaustive.md: error.enum-gap-in-ranges
 enum-match-exhaustive.md: error.enum-not-exhaustive
 enum-match-exhaustive.md: error.enum-not-exhaustive-lists-every-missing-case
@@ -2303,6 +2307,7 @@ enum-match-only.md: error.callarg-int-cast-to-union
 enum-match-only.md: error.callarg-int-to-union
 enum-match-only.md: error.callarg-wrong-union-borrowed
 enum-match-only.md: error.callarg-wrong-union-consumed
+enum-match-only.md: error.default-without-throws
 enum-match-only.md: error.enum-eq
 enum-match-only.md: error.enum-eq-associated
 enum-match-only.md: error.enum-eq-library-tier
@@ -3230,6 +3235,7 @@ functions.md: unknown-function-result-captured-by-a-closure
 functions.md: unknown-function-result-chained-method-call-argument-calls-an-undefined-function
 functions.md: unknown-function-result-compared-with-a-literal
 functions.md: unknown-function-result-destructured
+functions.md: unknown-function-result-destructured-by-let
 functions.md: unknown-function-result-element-method-call-under-try
 functions.md: unknown-function-result-element-used-in-the-body
 functions.md: unknown-function-result-field-access
@@ -4848,6 +4854,7 @@ match-exhaustive-default-panic.md: default-panic.enum-statement
 match-exhaustive-default-panic.md: default-panic.expression
 match-exhaustive-default-panic.md: default-panic.statement
 match-exhaustive-default-panic.md: default-panic.statement-hit
+match-exhaustive-default-panic.md: error.enum-default-plain
 match-exhaustive-default-panic.md: error.no-default-expression
 match-exhaustive-default-panic.md: error.no-default-statement
 match-expr-all-arms-diverge.md: the-statement-form-the-diagnostic-names-compiles
@@ -4892,6 +4899,7 @@ match-payload-discard-bindings.md: partial-discard-is-legal
 match-range-single-value.md: ok.int-multi-value-range
 match-range-single-value.md: ok.int-upto-two-apart
 match-simple.md: error.match-default-not-last
+match-simple.md: error.match-enum-default
 match-simple.md: error.match-enum-not-exhaustive
 match-simple.md: error.match-not-exhaustive
 match-simple.md: match-arm-field-assignment
@@ -4918,6 +4926,7 @@ match-simple.md: match-statements.simple
 match-statements.md: error.match-block-statement
 match-statements.md: error.match-block-statement-abandons-only-its-own-function
 match-statements.md: error.match-default-not-last
+match-statements.md: error.match-enum-default
 match-statements.md: error.match-enum-not-exhaustive
 match-statements.md: error.match-not-exhaustive
 match-statements.md: error.match-otherwise-block-form
@@ -7431,6 +7440,7 @@ register-volatility-preference.md: unconstrained-floats-leave-the-callee-saved-h
 register-volatility-preference.md: unconstrained-ints-leave-the-callee-saved-half-free
 repro-array-union-field-reassign.md: for-in-shadowing-self-field-rejected
 repro-array-union-field-reassign.md: let-shadowing-self-field-rejected
+repro-array-union-field-reassign.md: match-binding-shadowing-self-field-rejected
 repro-array-union-field-reassign.md: param-shadowing-self-field-rejected
 reserved-double-underscore.md: closure-parameter
 reserved-double-underscore.md: enum-case
@@ -7751,6 +7761,7 @@ services.md: error.spawn-factory-argument-record-holding-a-promise-not-transfera
 services.md: error.spawn-of-a-bare-function-refused
 services.md: error.spawn-of-a-static-that-returns-something-else-refused
 services.md: error.two-services-that-await-each-other-are-refused
+services.md: error.use-after-await-of-a-reply
 services.md: fire-and-forget-cycle-is-legal
 services.md: handles-in-an-array
 services.md: messages-are-serialized-in-fifo-order
@@ -9000,6 +9011,7 @@ tuples.md: basic-tuple
 tuples.md: destructure-match-result-then-compare
 tuples.md: duplicate-owned-element-co-owns
 tuples.md: error.a-bound-tuple-literal-holding-a-call-nothing-declares-is-undefined-at-that-call
+tuples.md: error.a-destructuring-declaration-of-a-tuple-literal-holding-a-call-nothing-declares-is-undefined-at-that-call
 tuples.md: error.a-let-tuple-field-outside-a-narrower-alias
 tuples.md: error.a-let-tuple-field-write-is-refused
 tuples.md: error.a-returned-tuple-literal-holding-a-call-nothing-declares-is-undefined-at-that-call

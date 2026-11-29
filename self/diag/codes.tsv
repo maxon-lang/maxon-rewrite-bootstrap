@@ -141,7 +141,7 @@ ErrModuleLetCallsFunction	E3220	semanticModuleLetCallsAFunction	halts	The initia
 ErrHolderMayWait	E3221	semanticHolderMayWait	halts	A message or a factory may wait on another party while it holds its service.
 ErrReplyDeferralRefused	E3222	semanticReplyDeferralRefused	goes-on	`reply.later()` is written where a message cannot defer its reply, a deferring message returns a value, throws or is called directly, or a Reply would leave the service code that holds it: through a function's result, an async call, a closure or an interface value.
 ErrEntryTakesParameters	E3225	entryFunctionTakesParameters	goes-on	'main' declares parameters.
-ErrMoveOutOfBorrow	E3900	-	halts	A borrowed value is moved somewhere that would own it.
+ErrMoveOutOfBorrow	E3900	-	goes-on	A borrowed value is moved somewhere that would own it.
 ErrMoveOutOfField	E3901	-	halts	A part of a value is moved out of a value that stays in use.
 ErrUseBeforeInit	E3902	-	halts	A name is read before it has a value.
 ErrSetNotInitialized	E3903	-	halts	A 'sets' parameter is unnamed or is not given a value on every path.
@@ -159,7 +159,7 @@ ErrCownAccess	E3915	-	halts	The value of a cown is used outside a behaviour that
 ErrUnknownTypeParam	E3916	-	halts	A constraint names a type parameter its declaration does not have.
 ErrAliasTarget	E3917	-	halts	A typealias names something other than an integer range or a generic instance.
 ErrNotCopyable	E3918	-	halts	A value of a type that is not Copyable is copied.
-ErrNotDroppable	E3919	-	halts	A value of a type that is not Droppable is dropped without a destructor.
+ErrNotDroppable	E3919	-	goes-on	A value of a type that is not Droppable is dropped without a destructor.
 ErrDestructorMisuse	E3920	-	halts	A destructor is declared on a type that has nothing to end, or is passed 'self' where only another destructor may take it.
 ErrCapabilityMisuse	E3921	-	halts	An argument naming a type's capability is wrong for the type it is given.
 ErrTakeApartDestructible	E3922	-	halts	A value of a type with destructors is taken apart outside them.
@@ -188,7 +188,7 @@ ErrServiceStateNotEnded	E3956	-	halts	The state of a service holds a value that 
 ErrPolicyFedFromOutside	E3957	-	halts	A message kind that the handler of a kind the runtime posts sends, by its body or a function it calls, names no overload policy: a source that cannot be slowed feeds it.
 ErrParallelSource	E3960	-	goes-on	A parallel for walks what it cannot split among processors: anything but a range of integers, an Array, or an Array's enumerated() (README, "Where it differs from Maxon").
 ErrParallelJump	E3961	-	goes-on	A break, continue or return in a parallel for's body leaves the loop or a loop around it, which has no meaning when its iterations run at once on several processors.
-ErrParallelWrite	E3962	-	halts	A parallel for's body changes or moves what it did not declare, or names the array whose elements it lends to its iterations: an iteration writes only its own element and what it declares.
+ErrParallelWrite	E3962	-	goes-on	A parallel for's body changes or moves what it did not declare, or names the array whose elements it lends to its iterations: an iteration writes only its own element and what it declares.
 ErrParallelCapture	E3963	-	halts	A parallel for's body reads a variable whose value cannot be read from several threads at once: a promise, or a value that holds one.
 ErrAmbiguousQualifier	E3964	-	halts	A type written after a module's name, `url.URL.parse(s)`, is also a member of the type of a local or a parameter of the module's name, so the name could mean either.
 ErrVectorOutsideLocal	E3965	-	halts	The runtime's 128-bit vector is a parameter, a result, a field, a union's payload, an element or a type argument, which no convention passes and no layout holds: a vector lives only in a local.

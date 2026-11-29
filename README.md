@@ -1112,7 +1112,10 @@ state to go on from, as maxon abandons a body at a refusal it throws, and ends t
 past what it records. The use of what an earlier error refused (a call of a function whose signature was refused, a
 member of a type whose members were, a type whose declaration was) is a consequence of that error (`diag.pushConsequence`):
 never shown, and it halts the body. The verify checks only bodies the check found no error in, so what a body with an error
-left for it is dropped. A clean body pays one compare of the error count per statement. A compile for `fix`
+left for it is dropped. The ownership pass of the verify ends what it reports of a function at the first halting
+error in it, as the check ends a body; a halting error in an arm of a `match` leaves what the arms cover unknown, so the
+match is not judged exhaustive or not, and a destructuring whose value an error that goes on refused declares its names
+with no type, as a `let` does. A clean body pays one compare of the error count per statement. A compile for `fix`
 (`Options.reportsAll`) halts nothing and runs no stage past a failure, so the first error it reports is the one to fix
 first. Lower and emit still run only on a program with no error. Which tasks run is decided by their
 inputs alone, never by what else has run, so it is the same for every executor and number of workers. Within a stage every
