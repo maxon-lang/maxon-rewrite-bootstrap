@@ -1099,6 +1099,7 @@ error E3197: <fragment>:21:4: cannot write 'a container' through 'a call result'
 ```
 
 <!-- test: a-method-forwarding-a-mixed-getter-is-not-writable-for-its-caller -->
+<!-- skip: language difference: frozen and fresh data are different types, so a result that joins them is refused as a type error (E3005), where maxon gives the joined value the read-only side and refuses a write through it (E3197) (README, Where it differs from Maxon: Frozen and fresh data are different types) -->
 <!-- positions: moved -->
 ```maxon
 typealias Digit = int(0 to 9)
@@ -1598,6 +1599,7 @@ error E3197: <fragment>:32:4: cannot write through a read-only value, as it join
 ```
 
 <!-- test: a-method-relaying-a-mixed-getter-with-fixed-arguments-is-not-writable-for-its-caller -->
+<!-- skip: language difference: frozen and fresh data are different types, so a result that joins them is refused as a type error (E3005), where maxon gives the joined value the read-only side and refuses a write through it (E3197) (README, Where it differs from Maxon: Frozen and fresh data are different types) -->
 <!-- positions: moved -->
 `relay` names no flag of its own, so nothing about its call tells the caller that `pick` may hand back the frozen `shared` array.
 
@@ -1638,6 +1640,7 @@ error E3197: <fragment>:29:4: cannot write 'a container' through 'a call result'
 ```
 
 <!-- test: a-mixed-getter-called-on-a-fresh-receiver-is-not-writable-for-its-caller -->
+<!-- skip: language difference: frozen and fresh data are different types, so a result that joins them is refused as a type error (E3005), where maxon gives the joined value the read-only side and refuses a write through it (E3197) (README, Where it differs from Maxon: Frozen and fresh data are different types) -->
 <!-- positions: moved -->
 `Holder.create()` is a clean call, so nothing it was handed is read-only, and the result of `pick` is read-only because `pick` itself may return the frozen `shared` array.
 

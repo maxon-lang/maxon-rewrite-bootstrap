@@ -4757,6 +4757,7 @@ error E3197: <fragment>:26:2: cannot write 'n' through 'q', which is immutable
 ```
 
 <!-- test: an-array-extension-element-of-read-only-elements-into-a-var-then-written-is-refused -->
+<!-- skip: language difference: a frozen value is a type, frozen with T, and thaw gives a fresh one, where maxon recovers immutability from facts about a value's history, so a value that went through freeze and thaw is not read-only here (README, Where it differs from Maxon: region capabilities) -->
 <!-- positions: moved -->
 `head` hands back the array's stored element, and the array's elements are read-only, so the binding
 that takes it may not write it, whoever declared the member.
@@ -4793,6 +4794,7 @@ error E3197: <fragment>:24:2: cannot write 'n' through 'q', which is immutable
 ```
 
 <!-- test: an-array-extension-forwarding-a-stored-element-of-read-only-elements-is-not-written-through -->
+<!-- skip: language difference: a frozen value is a type, frozen with T, and thaw gives a fresh one, where maxon recovers immutability from facts about a value's history, so a value that went through freeze and thaw is not read-only here (README, Where it differs from Maxon: region capabilities) -->
 <!-- positions: moved -->
 `front` returns what `head` returns, an element of the array whose elements are read-only, so no binding that takes it may write it.
 ```maxon
