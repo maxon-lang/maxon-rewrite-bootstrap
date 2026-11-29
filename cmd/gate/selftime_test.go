@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"debug/elf"
 	"encoding/binary"
 	"errors"
 	"fmt"
@@ -580,24 +581,91 @@ func TestCodeSizeOfAnExecutable(t *testing.T) {
 	}
 }
 
-func TestElfCodeSizeIsTheFirstSegmentAfterTheHeaders(t *testing.T) {
+// elfSegment is an entry of the program headers of a fake ELF file.
+type elfSegment struct {
+	kind, flags    uint32
+	offset, filesz uint64
+}
+
+// elfOf is the bytes of an ELF file of 64 bits, little endian, that has the segments and nothing else.
+func elfOf(segments ...elfSegment) []byte {
 	const (
-		programHeaders = 0x40
-		entrySize      = 56
-		entries        = 2
-		segment        = 0x5000
+		entrySize   = 56
+		versionAt   = 0x14
+		identClass  = 4
+		identData   = 5
+		identVer    = 6
+		kindAt      = 0
+		flagsAt     = 4
+		offsetAt    = 8
+		fileSizeAt  = 32
+		class64     = 2
+		littleEnd   = 1
+		currentVers = 1
 	)
-	data := make([]byte, programHeaders+entries*entrySize)
+	data := make([]byte, elfHeaderBytes+len(segments)*entrySize)
 	copy(data, elfMagic)
-	binary.LittleEndian.PutUint64(data[elfProgramHeadersAt:], programHeaders)
+	data[identClass], data[identData], data[identVer] = class64, littleEnd, currentVers
+	binary.LittleEndian.PutUint32(data[versionAt:], currentVers)
+	binary.LittleEndian.PutUint64(data[elfProgramHeadersAt:], elfHeaderBytes)
 	binary.LittleEndian.PutUint16(data[elfProgramHeaderSizeAt:], entrySize)
-	binary.LittleEndian.PutUint16(data[elfProgramHeaderCountAt:], entries)
-	binary.LittleEndian.PutUint64(data[programHeaders+elfSegmentFileSizeAt:], segment)
-	if got, err := elfCodeSize(data); err != nil || got != segment-(programHeaders+entries*entrySize) {
+	binary.LittleEndian.PutUint16(data[elfProgramHeaderCountAt:], uint16(len(segments)))
+	for i, s := range segments {
+		entry := data[elfHeaderBytes+i*entrySize:]
+		binary.LittleEndian.PutUint32(entry[kindAt:], s.kind)
+		binary.LittleEndian.PutUint32(entry[flagsAt:], s.flags)
+		binary.LittleEndian.PutUint64(entry[offsetAt:], s.offset)
+		binary.LittleEndian.PutUint64(entry[fileSizeAt:], s.filesz)
+	}
+	return data
+}
+
+func TestElfCodeSizeIsTheFirstExecutableSegmentAfterTheHeaders(t *testing.T) {
+	const (
+		entrySize = 56
+		segment   = 0x5000
+	)
+	load := elfSegment{kind: uint32(elf.PT_LOAD), flags: uint32(elf.PF_R | elf.PF_X), filesz: segment}
+	data := elfOf(load, elfSegment{kind: uint32(elf.PT_LOAD), flags: uint32(elf.PF_R), offset: segment, filesz: 0x100})
+	if got, err := elfCodeSize(data); err != nil || got != segment-(elfHeaderBytes+2*entrySize) {
 		t.Errorf("the code is %d bytes (%v)", got, err)
 	}
 	if _, err := elfCodeSize(data[:elfHeaderBytes-1]); err == nil {
 		t.Error("a truncated header was read")
+	}
+	short := load
+	short.filesz = elfHeaderBytes
+	if _, err := elfCodeSize(elfOf(short)); err == nil {
+		t.Error("a segment that ends inside the headers was read")
+	}
+	if _, err := elfCodeSize(elfOf(elfSegment{kind: uint32(elf.PT_LOAD), flags: uint32(elf.PF_R), filesz: segment})); err == nil {
+		t.Error("an executable with no executable segment has code")
+	}
+}
+
+// Go's linker, which builds the tests' executable, writes a PT_PHDR before the segment of the code; the first entry is not it.
+func TestElfCodeSizeSkipsTheEntriesBeforeTheCode(t *testing.T) {
+	const (
+		entrySize = 56
+		entries   = 3
+		segment   = 0x5000
+	)
+	data := elfOf(
+		elfSegment{kind: uint32(elf.PT_PHDR), flags: uint32(elf.PF_R), offset: elfHeaderBytes, filesz: entries * entrySize},
+		elfSegment{kind: uint32(elf.PT_NOTE), flags: uint32(elf.PF_R), offset: 0xf78, filesz: 0x64},
+		elfSegment{kind: uint32(elf.PT_LOAD), flags: uint32(elf.PF_R | elf.PF_X), filesz: segment},
+	)
+	if got, err := elfCodeSize(data); err != nil || got != segment-(elfHeaderBytes+entries*entrySize) {
+		t.Errorf("the code is %d bytes (%v)", got, err)
+	}
+}
+
+// A segment of code that starts after the file's headers has no headers in it to take off.
+func TestElfCodeSizeOfASegmentPastTheHeadersIsItsWholeSize(t *testing.T) {
+	const segment = 0x5000
+	data := elfOf(elfSegment{kind: uint32(elf.PT_LOAD), flags: uint32(elf.PF_R | elf.PF_X), offset: 0x1000, filesz: segment})
+	if got, err := elfCodeSize(data); err != nil || got != segment {
+		t.Errorf("the code is %d bytes (%v)", got, err)
 	}
 }
 

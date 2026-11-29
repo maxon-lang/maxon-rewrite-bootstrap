@@ -324,9 +324,11 @@ func (l *landing) inRounds(ctx context.Context, subject string) error {
 		case err != nil:
 			return err
 		case result == roundLanded:
+			// The commits are on main: whatever fails from here on is said on the Landed line, which a landing that is pushed always
+			// prints, and never ends the command before it, as a caller would take the landing for one that did not happen.
 			sha, _, err := l.git.tip(ctx)
 			if err != nil {
-				return err
+				sha = "an unknown commit (" + firstLine(err) + ")"
 			}
 			l.say("Landing time: %s from start to push; the lock was held %s over %d rounds and waited for %s",
 				l.now().Sub(l.started).Round(elapsedResolution), l.held.Round(elapsedResolution), n, l.waited.Round(elapsedResolution))

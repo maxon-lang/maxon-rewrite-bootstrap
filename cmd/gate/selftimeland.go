@@ -35,7 +35,10 @@ func (l *landing) timeSelfBuild(ctx context.Context, subject string) string {
 	if l.selfTime == nil || !callsForSelfTime(l.landed) {
 		return ""
 	}
-	record, err := l.selfTime.measure(ctx)
+	// The timing waits for the machine's lock of the heavy commands and builds five times, which is minutes after the push; a reader
+	// of the output that stops at the push is told that the line it wants follows.
+	l.say("Timing the build of self/ on the pushed commit: the Landed line follows, with the row or why there is none")
+	record, err := l.measure(ctx)
 	if err != nil {
 		return "; self compile time NOT recorded: " + firstLine(err)
 	}
@@ -55,6 +58,35 @@ func (l *landing) timeSelfBuild(ctx context.Context, subject string) string {
 		return words + "; its row is committed here and NOT on main: " + firstLine(err)
 	}
 	return words + "; its row is on main"
+}
+
+// measure is the timer's measurement, which ends when the landing is interrupted and when it panics, so that the Landed line is
+// printed with the reason. Waiting for the machine's lock does not stop for an interrupt (a Windows mutex has no wait that does),
+// and a measurement that was given up on is left to the end of the command.
+func (l *landing) measure(ctx context.Context) (selfTimeRecord, error) {
+	if err := ctx.Err(); err != nil {
+		return selfTimeRecord{}, fmt.Errorf("the landing was interrupted before the timing started: %w", err)
+	}
+	type measured struct {
+		record selfTimeRecord
+		err    error
+	}
+	done := make(chan measured, 1)
+	go func() {
+		defer func() {
+			if p := recover(); p != nil {
+				done <- measured{err: fmt.Errorf("the timing panicked: %v", p)}
+			}
+		}()
+		record, err := l.selfTime.measure(ctx)
+		done <- measured{record, err}
+	}()
+	select {
+	case m := <-done:
+		return m.record, m.err
+	case <-ctx.Done():
+		return selfTimeRecord{}, fmt.Errorf("the landing was interrupted during the timing: %w", ctx.Err())
+	}
 }
 
 // firstLine is the first line of an error, which is what a line of a landing can say of one that holds a compiler's output.

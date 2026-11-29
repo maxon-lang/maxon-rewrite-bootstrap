@@ -28,6 +28,9 @@ type selfTimeLanding struct {
 	during func()
 	// failure is what the measurement fails with, nil for none.
 	failure error
+	// panics is what the measurement panics with, nil for none, and block holds it until the channel is closed.
+	panics any
+	block  chan struct{}
 }
 
 // newSelfTimeLanding is a landing of a branch with one commit that changes the files, and a table of the rows.
@@ -51,6 +54,12 @@ func newSelfTimeLanding(t *testing.T, record selfTimeRecord, history []selfTimeR
 			s.lockDuring = repo.lockText()
 			if s.during != nil {
 				s.during()
+			}
+			if s.block != nil {
+				<-s.block
+			}
+			if s.panics != nil {
+				panic(s.panics)
 			}
 			return record, s.failure
 		},
@@ -229,6 +238,88 @@ func TestARowThatCannotBeRecordedDoesNotFailTheLanding(t *testing.T) {
 	}
 	if msg := s.repo.lockText(); msg != "" {
 		t.Errorf("the lock is still held: %q", msg)
+	}
+}
+
+// A landing that is pushed prints its Landed line whatever the timing does after the push: it fails, panics, or is interrupted while
+// it waits for the machine's lock, which only the process's end ends. The line says that no row is recorded, and why.
+func TestTheLandedLineIsPrintedWhenTheTimingPanics(t *testing.T) {
+	s := newSelfTimeLanding(t, selfTimeRecord{}, nil, "self/ir/a.maxon")
+	s.panics = "the table of rows is gone"
+	if err := s.run(testCtx); err != nil {
+		t.Fatalf("a timing that panicked failed a landing that was pushed: %v\n%s", err, s.out)
+	}
+	if line := landedLine(s.out); !strings.Contains(line, "self compile time NOT recorded: the timing panicked: the table of rows is gone") {
+		t.Errorf("the Landed line is %q:\n%s", line, s.out)
+	}
+	if subjects := s.repo.mainSubjects(); len(subjects) != 2 || subjects[0] != featureSubject {
+		t.Errorf("main is %v", subjects)
+	}
+}
+
+func TestTheLandedLineIsPrintedWhenTheLandingIsInterruptedDuringTheTiming(t *testing.T) {
+	s := newSelfTimeLanding(t, at("aaaaaaaa", 2000*time.Millisecond), nil, "self/ir/a.maxon")
+	ctx, interrupt := context.WithCancel(testCtx)
+	defer interrupt()
+	// The measurement waits for a lock that nothing wakes it from.
+	s.block = make(chan struct{})
+	defer close(s.block)
+	s.during = interrupt
+	if err := s.run(ctx); err != nil {
+		t.Fatalf("an interrupted timing failed a landing that was pushed: %v\n%s", err, s.out)
+	}
+	if line := landedLine(s.out); !strings.Contains(line, "self compile time NOT recorded: the landing was interrupted during the timing: context canceled") {
+		t.Errorf("the Landed line is %q:\n%s", line, s.out)
+	}
+}
+
+func TestTheLandedLineIsPrintedForALandingInterruptedBeforeTheTiming(t *testing.T) {
+	s := newSelfTimeLanding(t, at("aaaaaaaa", 2000*time.Millisecond), nil, "self/ir/a.maxon")
+	ctx, interrupt := context.WithCancel(testCtx)
+	s.repo.onPushMain = func(int) { interrupt() }
+	if err := s.run(ctx); err != nil {
+		t.Fatalf("an interrupt after the push failed a landing that was pushed: %v\n%s", err, s.out)
+	}
+	if line := landedLine(s.out); !strings.Contains(line, "self compile time NOT recorded: the landing was interrupted before the timing started") || s.measured != 0 {
+		t.Errorf("the Landed line is %q after %d measurements:\n%s", line, s.measured, s.out)
+	}
+}
+
+// The timing is announced before it starts, so that the output that ends at the push says that the Landed line follows.
+func TestTheTimingIsAnnouncedBeforeTheLandedLine(t *testing.T) {
+	s := newSelfTimeLanding(t, at("aaaaaaaa", 2000*time.Millisecond), nil, "self/ir/a.maxon")
+	if err := s.run(testCtx); err != nil {
+		t.Fatalf("%v\n%s", err, s.out)
+	}
+	out := s.out.String()
+	announced, landed := strings.Index(out, "Timing the build of self/"), strings.Index(out, "Landed: ")
+	if announced < 0 || landed < announced || strings.Index(out, "Landing time: ") > announced {
+		t.Errorf("the output is not the landing's time, the announcement and the Landed line, in that order:\n%s", out)
+	}
+}
+
+// tipFailsAfterAPush is a repository whose tip cannot be read once a push went through, as it cannot when the command is interrupted.
+type tipFailsAfterAPush struct{ *fakeRepo }
+
+func (r tipFailsAfterAPush) tip(ctx context.Context) (string, string, error) {
+	if r.pushes.Load() > 0 {
+		return "", "", errors.New("git rev-parse: signal: interrupt\nits output")
+	}
+	return r.fakeRepo.tip(ctx)
+}
+
+func TestTheLandedLineIsPrintedWhenTheTipCannotBeReadAfterThePush(t *testing.T) {
+	repo := newFeatureRepo()
+	l, out := newTestLanding(repo, landOptions{gated: true})
+	l.git = tipFailsAfterAPush{repo}
+	if err := l.run(testCtx); err != nil {
+		t.Fatalf("a tip that cannot be read after the push failed a landing that was pushed: %v\n%s", err, out)
+	}
+	if line := landedLine(out); !strings.Contains(line, "Landed: "+featureSubject+" at an unknown commit (git rev-parse: signal: interrupt)") {
+		t.Errorf("the Landed line is %q:\n%s", line, out)
+	}
+	if subjects := repo.mainSubjects(); subjects[0] != featureSubject {
+		t.Errorf("main is %v: the landing is not pushed", subjects)
 	}
 }
 

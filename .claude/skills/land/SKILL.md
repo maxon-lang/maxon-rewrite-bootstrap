@@ -95,7 +95,9 @@ session:
 Landed: <subject> at <sha> (gate <total>, slowest <two steps>; tier <x>; self compile C2 <ms> ms on <machine> <target> (<ms> ms per 1000 lines of self/); its row is on main)
 ```
 
-(`tier <x>` is the highest tier of any round.)
+(`tier <x>` is the highest tier of any round.) The push is made when `Landing time:` is printed; the `Landed:` line follows the timing
+of the build (`Timing the build of self/ ...`), which can wait for the machine's lock, so wait for the command to end and do not report
+the landing from the lines before it.
 
 **The self compile time is recorded by the landing, not by you.** A landing whose commits change `self/` or `runtime/` (not
 the skip table alone, specs, `stdlib/`, `cmd/` or documents) builds `self/` on the commit it has pushed with `gate selftime`
