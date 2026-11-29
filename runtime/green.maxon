@@ -458,6 +458,7 @@ end 'switchStacks'
 function execute(context Count, entry Count, inherit bool)
 	let g = greenOf(context, entry: entry)
 	let proc = __Raw.loadWord(context, offset: contextProcOffset)
+	stepProgress(proc)
 	var asked = unset
 	if inherit 'inherit'
 		asked = __Raw.loadWord(proc, offset: procSliceAskedOffset)

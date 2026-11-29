@@ -170,13 +170,19 @@ let releaseHandedOn = 0 as Count
 let releaseHeld = 1 as Count
 
 // serviceCreate is a service of one owner with no message queued, holding state: the state the factory gave when it ran on
-// the spawner, or 0 until the behaviour that runs the factory on the service stores it.
+// the spawner, or 0 until the behaviour that runs the factory on the service stores it. It gives the service's handle.
 function serviceCreate(state Count) returns Count
-	let svc = alloc(serviceBytes)
+	return handleOf(newServiceRecord(state, pending: 0))
+end 'serviceCreate'
+
+// newServiceRecord is a record of the service table for a new service, with the box of its pending words or 0.
+function newServiceRecord(state Count, pending Count) returns Count
+	let svc = tableTake()
 	__Raw.storeWord(svc, offset: cownCountOffset, value: firstOwner)
 	__Raw.storeWord(svc, offset: cownTailOffset, value: notQueued)
 	__Raw.storeWord(svc, offset: cownEndingOffset, value: 0)
 	__Raw.storeWord(svc, offset: cownValueOffset, value: state)
+	__Raw.storeWord(svc, offset: __Raw.wrappingAdd(cownValueOffset, right: wordBytes), value: 0)
 	__Raw.storeWord(svc, offset: serviceGateOffset, value: 0)
 	__Raw.storeWord(svc, offset: serviceHandledOffset, value: 0)
 	__Raw.storeWord(svc, offset: serviceReleaseAtOffset, value: noMark)
@@ -189,8 +195,10 @@ function serviceCreate(state Count) returns Count
 	__Raw.storeWord(svc, offset: serviceMarkOffset, value: 0)
 	__Raw.storeWord(svc, offset: serviceOnOffset, value: noService)
 	__Raw.storeWord(svc, offset: serviceSpareOffset, value: noSpare)
+	__Raw.storeWord(svc, offset: servicePendingOffset, value: pending)
+	__Raw.storeRelease(svc, offset: serviceChildrenOffset, value: serviceOwnEnd)
 	return svc
-end 'serviceCreate'
+end 'newServiceRecord'
 
 // serviceReserve takes a place in the mailbox for a message, by a compare-exchange of the gate, unless the service is shut
 // down. The gate is read once, as an acquire, and then by each compare-exchange that fails, so a send takes one locked
@@ -198,7 +206,11 @@ end 'serviceCreate'
 // count are turnBehaviours or more: a flag below serviceClosed, or that many messages queued before this one. A slowed
 // task, which parks with its place taken and its message not queued, adds a serviceParkedUnit in the same exchange, so
 // that whoever reads the gate sees the place and that it is not queued at once (slowedMark).
-function serviceReserve(handle Count) returns Count
+function serviceReserve(given Count) returns Count
+	let handle = serviceRecord(given)
+	if not serviceLive(handle, given: given) 'stale'
+		return sendStopped
+	end 'stale'
 	var gate = __Raw.loadAcquire(handle, offset: serviceGateOffset)
 	var parks = false
 	var asked = false
@@ -242,42 +254,31 @@ end 'serviceReserve'
 // box was sent before it and its behaviour is queued ahead: a sender's messages of the kind run in the order it sent them.
 let sendBehind = 3 as Count
 
-function servicePendingHeld(handle Count, slot Count) returns bool
-	return __Raw.loadAcquire(handle, offset: pendingOffset(slot)) != 0
+function servicePendingHeld(given Count, slot Count) returns bool
+	let handle = serviceRecord(given)
+	return __Raw.loadAcquire(pendingBox(handle), offset: pendingOffset(slot)) != 0
 end 'servicePendingHeld'
 
 function serviceCreatePending(state Count, words Count) returns Count
-	let svc = alloc(pendingOffset(words))
-	__Raw.storeWord(svc, offset: cownCountOffset, value: firstOwner)
-	__Raw.storeWord(svc, offset: cownTailOffset, value: notQueued)
-	__Raw.storeWord(svc, offset: cownEndingOffset, value: 0)
-	__Raw.storeWord(svc, offset: cownValueOffset, value: state)
-	__Raw.storeWord(svc, offset: serviceGateOffset, value: 0)
-	__Raw.storeWord(svc, offset: serviceHandledOffset, value: 0)
-	__Raw.storeWord(svc, offset: serviceReleaseAtOffset, value: noMark)
-	__Raw.storeWord(svc, offset: serviceMutedOffset, value: noSender)
-	__Raw.storeWord(svc, offset: serviceMostOffset, value: 0)
-	__Raw.storeWord(svc, offset: serviceLinkOffset, value: noSender)
-	__Raw.storeWord(svc, offset: serviceWaitOffset, value: waitNone)
-	__Raw.storeWord(svc, offset: serviceArmedOffset, value: 0)
-	__Raw.storeWord(svc, offset: servicePostedOffset, value: 0)
-	__Raw.storeWord(svc, offset: serviceMarkOffset, value: 0)
-	__Raw.storeWord(svc, offset: serviceOnOffset, value: noService)
-	__Raw.storeWord(svc, offset: serviceSpareOffset, value: noSpare)
-	var i = 0 as Count
-	while i < words 'words'
-		__Raw.storeWord(svc, offset: pendingOffset(i), value: 0)
-		i = __Raw.wrappingAdd(i, right: 1)
-	end 'words'
-	return svc
+	return handleOf(newServiceRecord(state, pending: alloc(pendingOffset(words))))
 end 'serviceCreatePending'
 
+// pendingOffset is where a pending word is in the box of a service's pending words (servicePendingOffset).
 function pendingOffset(slot Count) returns Count
-	return try serviceBytes + slot * wordBytes otherwise panic("a pending word past memory")
+	return try slot * wordBytes otherwise panic("a pending word past memory")
 end 'pendingOffset'
 
+// pendingBox is the box of a service's pending words, 0 for a service whose type has none.
+function pendingBox(svc Count) returns Count
+	return __Raw.loadWord(svc, offset: servicePendingOffset)
+end 'pendingBox'
+
 // serviceTryReserve is serviceReserve while the service is not behind; while it is, it takes no place and gives sendBehind.
-function serviceTryReserve(handle Count) returns Count
+function serviceTryReserve(given Count) returns Count
+	let handle = serviceRecord(given)
+	if not serviceLive(handle, given: given) 'stale'
+		return sendStopped
+	end 'stale'
 	var gate = __Raw.loadAcquire(handle, offset: serviceGateOffset)
 	while true 'gate'
 		if gate >= serviceClosed 'closed'
@@ -295,7 +296,8 @@ function serviceTryReserve(handle Count) returns Count
 	return sendAccepted
 end 'serviceTryReserve'
 
-function serviceQueuedCount(handle Count) returns Count
+function serviceQueuedCount(given Count) returns Count
+	let handle = serviceRecord(given)
 	return __Raw.loadAcquire(handle, offset: serviceGateOffset) and serviceQueued
 end 'serviceQueuedCount'
 
@@ -305,7 +307,11 @@ end 'serviceTurn'
 
 // servicePlace takes a place for the message of a pending word, unless the service is shut down, and never slows the
 // sender: the message replaces any other of its kind that waits.
-function servicePlace(handle Count) returns Count
+function servicePlace(given Count) returns Count
+	let handle = serviceRecord(given)
+	if not serviceLive(handle, given: given) 'stale'
+		return sendStopped
+	end 'stale'
 	var gate = __Raw.loadAcquire(handle, offset: serviceGateOffset)
 	while true 'gate'
 		if gate >= serviceClosed 'closed'
@@ -320,17 +326,19 @@ function servicePlace(handle Count) returns Count
 	return sendAccepted
 end 'servicePlace'
 
-function serviceUnplace(handle Count)
+function serviceUnplace(given Count)
+	let handle = serviceRecord(given)
 	_ = __Raw.atomicAdd(handle, offset: serviceGateOffset, value: stepDown)
 end 'serviceUnplace'
 
-function servicePutPending(handle Count, slot Count, box Count) returns Count
-	return __Raw.atomicExchange(handle, offset: pendingOffset(slot), value: box)
+function servicePutPending(given Count, slot Count, box Count) returns Count
+	let handle = serviceRecord(given)
+	return __Raw.atomicExchange(pendingBox(handle), offset: pendingOffset(slot), value: box)
 end 'servicePutPending'
 
 function serviceTakePending(state Count, slot Count) returns Count
 	let handle = __Raw.wrappingSub(state, right: cownValueOffset)
-	let box = __Raw.atomicExchange(handle, offset: pendingOffset(slot), value: 0)
+	let box = __Raw.atomicExchange(pendingBox(handle), offset: pendingOffset(slot), value: 0)
 	if box == 0 'empty'
 		panic("a pending message's behaviour found its word empty")
 	end 'empty'
@@ -407,9 +415,9 @@ function serviceShedStart(state Count, slot Count) returns Count
 		return shedStopped
 	end 'stopped'
 	let record = runningRecord()
-	let horizon = __Raw.loadWord(handle, offset: pendingOffset(slot))
+	let horizon = __Raw.loadWord(pendingBox(handle), offset: pendingOffset(slot))
 	if horizon == record 'last'
-		__Raw.storeWord(handle, offset: pendingOffset(slot), value: noHorizon)
+		__Raw.storeWord(pendingBox(handle), offset: pendingOffset(slot), value: noHorizon)
 		return markedShed(record)
 	end 'last'
 	if horizon != noHorizon 'seen'
@@ -433,10 +441,10 @@ end 'serviceShedMarked'
 function serviceViewOpen(state Count, slot Count, policy Count) returns Count
 	let handle = __Raw.wrappingSub(state, right: cownValueOffset)
 	let first = runningRecord()
-	var last = __Raw.loadWord(handle, offset: pendingOffset(slot))
+	var last = __Raw.loadWord(pendingBox(handle), offset: pendingOffset(slot))
 	if last == noHorizon 'tail'
 		last = __Raw.loadWord(__Raw.loadAcquire(handle, offset: cownTailOffset), offset: requestOwnerOffset)
-		__Raw.storeWord(handle, offset: pendingOffset(slot), value: last)
+		__Raw.storeWord(pendingBox(handle), offset: pendingOffset(slot), value: last)
 	end 'tail'
 	var n = 0 as Count
 	var record = first
@@ -535,7 +543,8 @@ function noteQueued(handle Count, queued Count)
 	end 'raise'
 end 'noteQueued'
 
-function serviceMostQueued(handle Count) returns Count
+function serviceMostQueued(given Count) returns Count
+	let handle = serviceRecord(given)
 	return __Raw.loadAcquire(handle, offset: serviceMostOffset)
 end 'serviceMostQueued'
 
@@ -584,7 +593,12 @@ function cownRelease(record Count)
 end 'cownRelease'
 
 // serviceShutdown closes the mailbox once: the bit stays set, and the messages queued before it still run.
-function serviceShutdown(handle Count)
+function serviceShutdown(given Count)
+	shutdownRecord(serviceRecord(given))
+end 'serviceShutdown'
+
+// shutdownRecord is serviceShutdown of the record.
+function shutdownRecord(handle Count)
 	while true 'gate'
 		let gate = __Raw.atomicAdd(handle, offset: serviceGateOffset, value: 0)
 		if gate >= serviceClosed 'closed'
@@ -595,7 +609,7 @@ function serviceShutdown(handle Count)
 			return
 		end 'done'
 	end 'gate'
-end 'serviceShutdown'
+end 'shutdownRecord'
 
 // Stops (README, "Stops"). A service whose type implements StopsNow may be ended at once (serviceStopNow): its mailbox closes
 // as at a shutdown and serviceStoppedNow is set with it, and each of its messages starts by serviceStopStart, or
@@ -610,7 +624,12 @@ let stopStopped = 1 as Count
 
 let shedStopped = 3 as Count
 
-function serviceStopNow(handle Count)
+function serviceStopNow(given Count)
+	stopNowRecord(serviceRecord(given))
+end 'serviceStopNow'
+
+// stopNowRecord is serviceStopNow of the record.
+function stopNowRecord(handle Count)
 	var gate = __Raw.loadAcquire(handle, offset: serviceGateOffset)
 	while (gate and serviceStoppedNow) == 0 'gate'
 		var desired = __Raw.wrappingAdd(gate, right: serviceStoppedNow)
@@ -625,7 +644,7 @@ function serviceStopNow(handle Count)
 		end 'done'
 		gate = seen
 	end 'gate'
-end 'serviceStopNow'
+end 'stopNowRecord'
 
 // letSendersGo lets go the senders a service that was stopped at once slows: it is no longer behind, and those listed on it
 // are unmuted, as at a catching up. slowsSenders is false of it from then on, so none is listed again.
@@ -672,27 +691,32 @@ end 'serviceStateEnds'
 
 // serviceCurrent is the service whose message runs, on which its stop queues the behaviour that drops its state.
 function serviceCurrent() returns Count
-	return runningService()
+	let svc = runningService()
+	if svc == noService 'off'
+		return noService
+	end 'off'
+	return handleOf(svc)
 end 'serviceCurrent'
 
 // serviceEnding gives a service whose state type implements Ends the address of its finish, which the drop of its last
 // owner calls with the state in place of the state's drop, as a cown's dropWith: destructor ends its value, where no stop's
 // behaviour took the state first.
-function serviceEnding(handle Count, ending Count)
+function serviceEnding(given Count, ending Count)
+	let handle = serviceRecord(given)
 	__Raw.storeWord(handle, offset: cownEndingOffset, value: ending)
 end 'serviceEnding'
 
 function serviceStopSelf()
 	let svc = runningService()
 	if svc != noService 'message'
-		serviceShutdown(svc)
+		shutdownRecord(svc)
 	end 'message'
 end 'serviceStopSelf'
 
 function serviceStopNowSelf()
 	let svc = runningService()
 	if svc != noService 'message'
-		serviceStopNow(svc)
+		stopNowRecord(svc)
 	end 'message'
 end 'serviceStopNowSelf'
 
@@ -703,7 +727,8 @@ function serviceSelfHandle() returns Count
 	if svc == noService 'off'
 		panic("self.handle off a message of its service")
 	end 'off'
-	return share(svc)
+	_ = share(svc)
+	return handleOf(svc)
 end 'serviceSelfHandle'
 
 // Watching a stop (README, "Stops"): `h.stopped()` is a promise of no value that the end of the service completes: once its
@@ -725,10 +750,16 @@ let watchBytes = 24 as Count
 
 let noWatch = 0 as Count
 
-function serviceStopped(handle Count) returns Count
+function serviceStopped(given Count) returns Count
+	let handle = serviceRecord(given)
 	let context = __Raw.threadContext()
 	let cell = newGreen(context, code: 0, kind: greenAwaited)
 	__Raw.storeWord(cell, offset: greenServiceOffset, value: handle)
+	if not serviceLive(handle, given: given) 'stale'
+		// The service has ended, and its record may be another's: the watch is given at once, as an end gives it.
+		replyGive(cell, value: 0, error: 0)
+		return cell
+	end 'stale'
 	let scheduler = __Raw.loadWord(context, offset: contextSchedulerOffset)
 	let watch = alloc(watchBytes)
 	__Raw.storeWord(watch, offset: watchServiceOffset, value: handle)
@@ -862,8 +893,8 @@ function servicePostedStart(state Count, horizon Count) returns Count
 	if (postedMark(record) and postedExcessLive) != 0 'excess'
 		stepLive(context, change: stepDown)
 	end 'excess'
-	if horizon != 0 and __Raw.loadWord(handle, offset: pendingOffset(__Raw.wrappingSub(horizon, right: 1))) == record 'horizon'
-		__Raw.storeWord(handle, offset: pendingOffset(__Raw.wrappingSub(horizon, right: 1)), value: noHorizon)
+	if horizon != 0 and __Raw.loadWord(pendingBox(handle), offset: pendingOffset(__Raw.wrappingSub(horizon, right: 1))) == record 'horizon'
+		__Raw.storeWord(pendingBox(handle), offset: pendingOffset(__Raw.wrappingSub(horizon, right: 1)), value: noHorizon)
 	end 'horizon'
 	if closed or (postedMark(record) and postedCancelled) != 0 or stoppedNow(handle) or armedHasEnded(handle) or not serviceStateHeld(state) 'dropped'
 		return postedDropped
@@ -873,8 +904,14 @@ end 'servicePostedStart'
 
 // serviceNotifyStopped registers a posted record to be queued once a service has ended, as serviceStopped registers a watch's
 // cell: the entry's cell is the record tagged. A watch is not live: the watched service keeps the program alive, not the watch.
-function serviceNotifyStopped(handle Count, record Count)
+function serviceNotifyStopped(given Count, record Count)
+	let handle = serviceRecord(given)
 	let scheduler = schedulerOf(__Raw.threadContext())
+	if not serviceLive(handle, given: given) 'stale'
+		// The service has ended, and its record may be another's: the record is queued at once, as an end queues it.
+		postedQueue(record)
+		return
+	end 'stale'
 	let watch = alloc(watchBytes)
 	__Raw.storeWord(watch, offset: watchServiceOffset, value: handle)
 	__Raw.storeWord(watch, offset: watchCellOffset, value: __Raw.wrappingAdd(record, right: postedTag))
@@ -1075,11 +1112,14 @@ end 'endedIfClosed'
 function serviceFreed(handle Count)
 	serviceEnded(handle)
 	free(__Raw.atomicExchange(handle, offset: serviceSpareOffset, value: noSpare))
+	free(__Raw.atomicExchange(handle, offset: servicePendingOffset, value: 0))
+	tableRelease(handle)
 end 'serviceFreed'
 
 // serviceEnded takes the watches of a service that has ended off the list, and gives each its cell, once it has taken back
 // the arms of the event entries that would post to it.
 function serviceEnded(handle Count)
+	_ = serviceOwnEnded(handle)
 	disarmArmed(handle)
 	let scheduler = __Raw.loadWord(__Raw.threadContext(), offset: contextSchedulerOffset)
 	if scheduler == 0 or __Raw.loadAcquire(scheduler, offset: schedWatchersOffset) == noWatch 'unwatched'

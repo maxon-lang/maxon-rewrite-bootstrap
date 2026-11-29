@@ -436,7 +436,11 @@ function emitCopy(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates m
 		copyShared(u, a: a, countOffset: frozenCountOffset)
 		return
 	end 'frozen'
-	if kind == ast.TypeKind.builtinCown or kind == ast.TypeKind.builtinService 'cown'
+	if kind == ast.TypeKind.builtinService 'service'
+		copyHandle(u, a: a)
+		return
+	end 'service'
+	if kind == ast.TypeKind.builtinCown 'cown'
 		copyShared(u, a: a, countOffset: cownCountOffset)
 		return
 	end 'cown'
@@ -904,16 +908,24 @@ function dropCown(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates m
 	let dropped = u.asm.newLabel()
 	routinePrologue(u, a: a, locals: 3)
 	returnIfEmpty(u, a: a, done: done)
+	let isService = ast.typeKind(ms.types, reads: p.types, t: ty) == ast.TypeKind.builtinService
+	if isService 'record'
+		// A service's handle names its record in the service table, which the rest of the drop lets go of as a cown.
+		callRuntimeWithWork(u, a: a, entry: ir.Rt.rtServiceRecord)
+		rStore(u, a: a, base: rFrame, disp: routineArg, src: rWork)
+	end 'record'
 	leaveUnlessLast(u, a: a, countOffset: cownCountOffset, done: done)
 	keepHeld(u, a: a, offset: cownValueOffset)
 	rLoad(u, a: a, dst: rWork, base: rSecond, disp: imm32Of(cownEndingOffset))
 	rStore(u, a: a, base: rFrame, disp: routineLocal2, src: rWork)
-	if ast.typeKind(ms.types, reads: p.types, t: ty) == ast.TypeKind.builtinService 'service'
-		// A service that is freed has ended: the watches of its stop are given before its address can be taken again.
+	if isService 'service'
+		// A service that is freed has ended: the watches of its stop are given, and its record goes back to the service
+		// table, which reuses it only after its grace period.
 		rLoad(u, a: a, dst: rWork, base: rFrame, disp: routineArg)
 		callRuntimeWithWork(u, a: a, entry: ir.Rt.rtServiceFreed)
-	end 'service'
-	freeArgument(u, a: a)
+	end 'service' else 'cown'
+		freeArgument(u, a: a)
+	end 'cown'
 	rLoad(u, a: a, dst: rWork, base: rFrame, disp: routineLocal2)
 	rTest(u, a: a, left: rWork, right: rWork)
 	rBranch(u, a: a, cond: MCond.equal, label: dropped)
@@ -1229,6 +1241,18 @@ function copyShared(mutates u CodeUnit, a ast.TargetArch, countOffset Count)
 	routineReturn(u, a: a)
 end 'copyShared'
 
+// copyHandle is another owner of a service: the same handle, with the count of the record of the service table it names
+// raised by 1, as a cown's is (rt.service.record finds the record).
+function copyHandle(mutates u CodeUnit, a ast.TargetArch)
+	routinePrologue(u, a: a, locals: 0)
+	rLoad(u, a: a, dst: rWork, base: rFrame, disp: routineArg)
+	callRuntimeWithWork(u, a: a, entry: ir.Rt.rtServiceRecord)
+	rMovImm(u, a: a, dst: rSecond, imm: ownerJoins)
+	rLockAdd(u, a: a, base: rWork, disp: imm32Of(cownCountOffset), src: rSecond)
+	rLoad(u, a: a, dst: rWork, base: rFrame, disp: routineArg)
+	routineReturn(u, a: a)
+end 'copyHandle'
+
 // emitCaptureDrop writes the routine that drops what a closure of the body owns, which the last function value that shares
 // the closure calls before it frees the box.
 export function emitCaptureDrop(mutates u CodeUnit, p ast.Project, mutates ms ast.ModuleState, symbol String, body ir.IrFunction, instance bool)
@@ -1341,6 +1365,8 @@ function parkHoldAndRecord(mutates u CodeUnit, a ast.TargetArch, p ast.Project, 
 	rMovImm(u, a: a, dst: rArgWord, imm: try postedRecordBytes(body) as FullRangeInt otherwise panic("routines: a behaviour past memory"))
 	rCallSymbol(u, a: a, symbol: ir.rtSymbol(ir.Rt.rtServicePostedPark))
 	rLoad(u, a: a, dst: rWork, base: rFrame, disp: routineLocal0)
+	// The record holds the service's record: its hold is dropped as a handle of it.
+	rLoad(u, a: a, dst: rWork, base: rWork, disp: imm32Of(serviceHandleOffset))
 	routineCall(u, a: a, p: p, ms: ms, kind: RoutineKind.dropRoutine, ty: serviceTy)
 end 'parkHoldAndRecord'
 
@@ -1358,10 +1384,16 @@ end 'finishSymbol'
 // dropHoldsAndRecord drops a behaviour's hold on each cown, in source order as the interpreter does, which may end a cown
 // and run its destructor on this thread, and frees the record, which is the routine's argument.
 function dropHoldsAndRecord(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates ms ast.ModuleState, body ir.IrFunction, start Count)
+	var bit = 1 as Count
 	for i in 0 upto body.cownTypes.count() 'holds'
 		rLoad(u, a: a, dst: rSecond, base: rFrame, disp: routineArg)
 		rLoad(u, a: a, dst: rWork, base: rSecond, disp: imm32Of(try start + i * wordBytes otherwise panic("routines: a behaviour past memory")))
+		if (body.serviceCowns and bit) != 0 'service'
+			// The behaviour holds the service's record: its hold is dropped as a handle of it.
+			rLoad(u, a: a, dst: rWork, base: rWork, disp: imm32Of(serviceHandleOffset))
+		end 'service'
 		routineCall(u, a: a, p: p, ms: ms, kind: RoutineKind.dropRoutine, ty: body.cownTypes[i])
+		bit = try bit * 2 otherwise 0 as Count
 	end 'holds'
 	freeArgument(u, a: a)
 end 'dropHoldsAndRecord'

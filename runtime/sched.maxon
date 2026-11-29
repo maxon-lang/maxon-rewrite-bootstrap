@@ -1159,6 +1159,7 @@ function makeScheduler(mainContext Count) returns Count
 	__Raw.storeWord(scheduler, offset: schedLastTakeOffset, value: 1)
 	__Raw.storeWord(scheduler, offset: schedIdleProcCountOffset, value: __Raw.wrappingSub(procs, right: 1))
 	__Raw.storeWord(scheduler, offset: schedPreemptOffOffset, value: set if preemptSwitchedOff() else unset)
+	newServiceTable(scheduler)
 	let main = makeProc(scheduler)
 	initThread(scheduler, context: mainContext)
 	setThreadIdentity(mainContext)

@@ -69,41 +69,50 @@ let cownBytes = 40 as Count
 // serviceGateOffset is where a service holds its mailbox's gate, stepped atomically: how many messages are queued and not yet started, how many of those are the places of slowed tasks not yet queued (serviceParked), and its flags: serviceClosed once it is shut down, serviceBehind and serviceMuted.
 let serviceGateOffset = 40 as Count
 
+// serviceHandleOffset is where a service holds its handle, its index in the service table and its generation above it (servicetable.maxon), beside the gate on its line: a send through a handle that is not this word fails as a send to a stopped service, and the service's end adds a generation.
+let serviceHandleOffset = 48 as Count
+
 // serviceHandledOffset is where a service holds how many of its messages, sent and posted, have started, which only the holder of its cown writes, before the start gives its place back: a slowed sender is let go once it passes the sender's mark. It lies beside the gate, which each start steps already.
-let serviceHandledOffset = 48 as Count
+let serviceHandledOffset = 56 as Count
 
 // serviceReleaseAtOffset is where a service holds the mark of the oldest sender slowed on it, written under the lock of its list, or noMark for none: a start that brings serviceHandledOffset to it lets the senders go whose marks it has passed.
-let serviceReleaseAtOffset = 56 as Count
+let serviceReleaseAtOffset = 64 as Count
 
 // serviceMutedOffset is where a service holds the senders slowed on it, a ring of entries named by its newest, whose link names the oldest, 0 for none, with mutedLock added while one holds it.
-let serviceMutedOffset = 64 as Count
+let serviceMutedOffset = 72 as Count
 
 // serviceMostOffset is where a service holds the most messages a slowed send found queued with its own, which only a slowed send writes: every count past turnBehaviours is one.
-let serviceMostOffset = 72 as Count
+let serviceMostOffset = 80 as Count
 
 // serviceLinkOffset is where a service listed on another holds its link in that one's ring, and once its unmute queues its kept message, the rest of the ring that message unmutes when it runs.
-let serviceLinkOffset = 80 as Count
+let serviceLinkOffset = 88 as Count
 
 // serviceWaitOffset is where a service holds 0, waitListed while it is listed on another that slows it, or the record of its message whose release is kept while it is muted.
-let serviceWaitOffset = 88 as Count
+let serviceWaitOffset = 96 as Count
 
 // serviceArmedOffset is where a service holds the posted records armed on event entries that would post to it, linked through their prev and next words, 0 for none, with armedLock added while one holds it.
-let serviceArmedOffset = 96 as Count
+let serviceArmedOffset = 104 as Count
 
 // servicePostedOffset is where a service holds how many posted messages are queued on it and have not started, stepped atomically: what a slowed sender's mark counts of them, as the gate counts sent ones.
-let servicePostedOffset = 104 as Count
+let servicePostedOffset = 112 as Count
 
 // serviceMarkOffset is where a service listed on another holds its mark there: the count of the receiver's messages that must start before it is let go.
-let serviceMarkOffset = 112 as Count
+let serviceMarkOffset = 120 as Count
 
 // serviceOnOffset is where a service listed on another holds that receiver while it is listed, written under the receiver's lock.
-let serviceOnOffset = 120 as Count
+let serviceOnOffset = 128 as Count
 
 // serviceSpareOffset is where a service keeps the record of a posted message to it whose delivery has finished, for its next post to take in place of a new one (rt.service.postedTake), or 0: it holds nothing and no hold on the service, and the service's free frees it.
-let serviceSpareOffset = 128 as Count
+let serviceSpareOffset = 136 as Count
+
+// serviceChildrenOffset is where a service holds the count of the services it ended as their owner that have not ended yet, plus serviceOwnEnd while it has not ended itself (servicetable.maxon), stepped atomically: the end that takes it to 0 is the one its watches see, and bumps its generation.
+let serviceChildrenOffset = 144 as Count
+
+// servicePendingOffset is where a service whose type has kinds of a coalescing policy holds the box of their pending words, a word each, 0 for none; a free record of the service table holds the next one free here.
+let servicePendingOffset = 152 as Count
 
 // serviceBytes is the size of a service.
-let serviceBytes = 136 as Count
+let serviceBytes = 160 as Count
 
 // behaviourPendingOffset is where a behaviour's record holds how many cowns it still waits for, plus one while it is being queued, stepped atomically: it runs when that reaches 0.
 let behaviourPendingOffset = 0 as Count
@@ -546,8 +555,14 @@ let schedRecycledOffset = 2528 as Count
 // schedParkWakesOffset is where the scheduler's record holds how many times a thread's wait has returned: stopped on its event (waitStopped) or in the event queue's wait, stepped atomically.
 let schedParkWakesOffset = 2536 as Count
 
+// schedServiceTableOffset is where the scheduler's record holds the service table (servicetable.maxon): its lock, its free lists and how many records it has carved, made with the scheduler.
+let schedServiceTableOffset = 2544 as Count
+
+// schedServiceDirectoryOffset is where the scheduler's record holds the service table's directory, the address of each of its segments by its number, a word each, 0 until it is carved: a handle's index is found by one load of it and an offset in the segment.
+let schedServiceDirectoryOffset = 2552 as Count
+
 // schedProcessorsOffset is where the scheduler's record holds the address of each processor (Go's allp), a word each, by its id, 0 until it is made.
-let schedProcessorsOffset = 2544 as Count
+let schedProcessorsOffset = 2560 as Count
 
 // procIdOffset is where a processor holds its index among the processors.
 let procIdOffset = 0 as Count
@@ -662,6 +677,9 @@ let procTimerZombiesOffset = 2344 as Count
 
 // procTimerModifiedOffset is where a processor holds a lower bound of the whens of the entries of its heap moved to earlier than their slots say, 0 for none (Go's minWhenModified): lowered with a compare-exchange under the entry's lock, by any processor, and exchanged for 0 by the scan that puts them in their places (timersAdjust).
 let procTimerModifiedOffset = 2352 as Count
+
+// procProgressOffset is where a processor holds how many green threads and behaviours it has picked to run, stepped at each by its owner alone and read by the service table, which reuses a freed record only once every processor that was running has picked again since it was freed (servicetable.maxon, "The grace period").
+let procProgressOffset = 2360 as Count
 
 // procBytes is the size of a processor.
 let procBytes = 2432 as Count

@@ -472,6 +472,7 @@ export function storeIrFunction(mutates w table.CacheWriter, v IrFunction)
 	storeArrayOfAstTypeID(w, v: v.captureTypes)
 	storeArrayOfBool(w, v: v.captureOwned)
 	storeArrayOfAstTypeID(w, v: v.cownTypes)
+	w.word64(v.serviceCowns as table.Word64)
 	w.flag(v.lendsResult)
 	w.word64(v.floatParams as table.Word64)
 	w.flag(v.floatResult)
@@ -511,6 +512,7 @@ extension IrFunction
 		let theCaptureTypes = loadArrayOfAstTypeID(r)
 		let theCaptureOwned = loadArrayOfBool(r)
 		let theCownTypes = loadArrayOfAstTypeID(r)
+		let theServiceCowns = r.word64() as Count
 		let theLendsResult = r.flag()
 		let theFloatParams = r.word64() as FloatMask
 		let theFloatResult = r.flag()
@@ -522,7 +524,7 @@ extension IrFunction
 		let theSpans = loadArrayOfWord(r)
 		let theDebug = loadArrayOfDebugEntry(r)
 		let theLengthened = loadArrayOfBool(r)
-		return IrFunction{decl: theDecl, name: theName, paramCount: theParamCount, slots: theSlots, regs: theRegs, frameBoxes: theFrameBoxes, instrs: theInstrs, blocks: theBlocks, args: theArgs, blockParams: theBlockParams, types: theTypes, callees: theCallees, strings: theStrings, cases: theCases, tables: theTables, datums: theDatums, refusals: theRefusals, usesArrays: theUsesArrays, usesBytes: theUsesBytes, usesOs: theUsesOs, bodies: theBodies, captureTypes: theCaptureTypes, captureOwned: theCaptureOwned, cownTypes: theCownTypes, lendsResult: theLendsResult, floatParams: theFloatParams, floatResult: theFloatResult, stringParams: theStringParams, stringResult: theStringResult, floatStarts: theFloatStarts, floatMasks: theFloatMasks, keepsSpans: theKeepsSpans, spans: theSpans, debug: theDebug, lengthened: theLengthened}
+		return IrFunction{decl: theDecl, name: theName, paramCount: theParamCount, slots: theSlots, regs: theRegs, frameBoxes: theFrameBoxes, instrs: theInstrs, blocks: theBlocks, args: theArgs, blockParams: theBlockParams, types: theTypes, callees: theCallees, strings: theStrings, cases: theCases, tables: theTables, datums: theDatums, refusals: theRefusals, usesArrays: theUsesArrays, usesBytes: theUsesBytes, usesOs: theUsesOs, bodies: theBodies, captureTypes: theCaptureTypes, captureOwned: theCaptureOwned, cownTypes: theCownTypes, serviceCowns: theServiceCowns, lendsResult: theLendsResult, floatParams: theFloatParams, floatResult: theFloatResult, stringParams: theStringParams, stringResult: theStringResult, floatStarts: theFloatStarts, floatMasks: theFloatMasks, keepsSpans: theKeepsSpans, spans: theSpans, debug: theDebug, lengthened: theLengthened}
 	end 'cacheLoad'
 end 'IrFunction'
 

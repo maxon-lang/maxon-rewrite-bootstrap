@@ -1,0 +1,236 @@
+// The service table (out/dev/ownership plan, O1; design-v1.md §3, H2b): every service's record comes from it, and a handle
+// is one word, the record's index in the table below and its generation above (serviceHandleOffset), never its address.
+// The table is type-stable: its records are carved from segments that never go back to the heap, so a record's address
+// is a service's record for the life of the process, whichever service it is, and a handle whose generation is not the
+// record's is a handle of a service that has ended, which a send through it finds as it finds a closed gate.
+//
+// - The directory (schedServiceDirectoryOffset) is a fixed array of the addresses of the segments, by number, made with
+//   the scheduler, so a handle's record is one load of the directory and an offset in the segment (serviceRecord).
+// - A record carved is the next of the segment being carved; a segment is carved from the page heap (keep) when the last
+//   is full. The directory holds svcSegments segments of svcSegmentRecords records each.
+// - A freed record is reused only after a grace period (below), from the table's free lists, under the table's lock.
+// - A record's generation starts at firstServiceGeneration and steps at the service's end (serviceOwnEnded); a record whose
+//   generation would pass the largest is retired, never reused, so a generation never comes round to one a handle holds.
+//
+// Handles are still counted (copy and drop step the record's cownCountOffset, as a cown's), so a record is freed only once
+// no handle, message or posted record holds it, as before; its generation steps at its end, which may come before.
+//
+// The grace period (Erlang's thread progress, Linux's QSBR). A sender reads a handle's record and compares the generation
+// before it compare-exchanges the gate (serviceReserve), and both are runtime code, which is never stopped by the monitor
+// or a signal (README, "Green threads": a preemption only asks, and runtime code never answers), with no park between
+// them: so a processor that has picked a green thread or a behaviour again since a record was freed (procProgressOffset,
+// stepped by execute) is not inside such a stretch begun before the free. A freed record waits on the pending list; the
+// first take that finds no record ready seals the pending list with a snapshot of each made processor's progress, and a
+// sealed list is ready once every processor of the snapshot is not running (idle, or its thread in a blocking call, which
+// runs no send) or has stepped its progress. A processor whose thread the system has descheduled mid-send holds its
+// progress back, which only delays reuse.
+//
+// In this task no handle outlives the count it holds, so no send can reach a freed record: the generation's compare and
+// the grace period are what owner semantics (O4) will rely on, and here they are only exercised by tests/runtime.
+//
+// The children count (serviceChildrenOffset): serviceOwnEnd while the service has not ended, plus the services it ended as
+// their owner that have not ended (none is recorded yet, so it is serviceOwnEnd or 0). The service's end takes its own off
+// once, however many ends find it ended; the end that brings the count to 0 is the one its watches see and its
+// generation's step.
+
+let svcSegmentShift = 12 as Count
+
+let svcSegmentRecords = 4096 as Count
+
+let svcSegmentMask = 4095 as Count
+
+let svcSegments = 16384 as Count
+
+// The handle's two halves.
+let serviceIndexMask = 0x00000000ffffffff as Count
+
+let serviceGenerationUnit = 0x0000000100000000 as Count
+
+let firstServiceGeneration = 0x0000000100000000 as Count
+
+let lastServiceGeneration = 0xffffffff00000000 as Count
+
+// serviceOwnEnd is a service's own part of its children count, which its end takes off.
+let serviceOwnEnd = 0x4000000000000000 as Count
+
+// The table's record: its lock, how many records it has carved, its lists of free records (linked through their
+// servicePendingOffset) ready to take, freed since the last seal, and sealed with a snapshot, the processors made at the
+// seal, the snapshot (a word for each processor, its progress then), and how many records it has retired.
+let svcTableLockOffset = 0 as Count
+
+let svcTableCarvedOffset = 8 as Count
+
+let svcTableReadyOffset = 16 as Count
+
+let svcTablePendingOffset = 24 as Count
+
+let svcTableSealedOffset = 32 as Count
+
+let svcTableSealedProcsOffset = 40 as Count
+
+let svcTableSnapshotOffset = 48 as Count
+
+let svcTableRetiredOffset = 56 as Count
+
+let svcTableBytes = 64 as Count
+
+let noServiceRecord = 0 as Count
+
+// newServiceTable makes the scheduler's table and its directory, whose pages the page heap commits only as segments are
+// written in.
+function newServiceTable(scheduler Count)
+	let table = keep(svcTableBytes)
+	__Raw.storeWord(table, offset: svcTableSnapshotOffset, value: keep(try procCount(scheduler) * wordBytes otherwise panic("too many processors for memory")))
+	__Raw.storeWord(scheduler, offset: schedServiceTableOffset, value: table)
+	__Raw.storeWord(scheduler, offset: schedServiceDirectoryOffset, value: keep(svcSegments * wordBytes))
+end 'newServiceTable'
+
+// serviceRecord is the record of a handle, whatever its generation: what the compiled code of a when on a service and of a
+// handle's copy and drop call (rt.service.record), and every entry that is given a handle.
+function serviceRecord(handle Count) returns Count
+	let scheduler = __Raw.loadWord(__Raw.threadContext(), offset: contextSchedulerOffset)
+	let index = handle and serviceIndexMask
+	let segment = __Raw.loadWord(__Raw.loadWord(scheduler, offset: schedServiceDirectoryOffset), offset: (index shr svcSegmentShift) * wordBytes)
+	return __Raw.wrappingAdd(segment, right: (index and svcSegmentMask) * serviceBytes)
+end 'serviceRecord'
+
+// serviceLive is whether a handle is the one its record holds: the service has not ended.
+function serviceLive(record Count, given Count) returns bool
+	return __Raw.loadAcquire(record, offset: serviceHandleOffset) == given
+end 'serviceLive'
+
+// handleOf is the handle a record holds now, which names the record whatever it was given by.
+function handleOf(record Count) returns Count
+	return __Raw.loadAcquire(record, offset: serviceHandleOffset)
+end 'handleOf'
+
+// tableTake is a record for a new service, its handle word set and every other word for serviceCreate to write: one ready
+// for reuse, else a new one carved.
+function tableTake() returns Count
+	let scheduler = schedulerOf(__Raw.threadContext())
+	let table = __Raw.loadWord(scheduler, offset: schedServiceTableOffset)
+	spinLock(table, offset: svcTableLockOffset)
+	var record = __Raw.loadWord(table, offset: svcTableReadyOffset)
+	if record == noServiceRecord 'advance'
+		advanceGrace(table, scheduler: scheduler)
+		record = __Raw.loadWord(table, offset: svcTableReadyOffset)
+	end 'advance'
+	if record != noServiceRecord 'reuse'
+		__Raw.storeWord(table, offset: svcTableReadyOffset, value: __Raw.loadWord(record, offset: servicePendingOffset))
+		spinUnlock(table, offset: svcTableLockOffset)
+		return record
+	end 'reuse'
+	let index = __Raw.loadWord(table, offset: svcTableCarvedOffset)
+	if index >= svcSegments * svcSegmentRecords 'full'
+		spinUnlock(table, offset: svcTableLockOffset)
+		panic("more services live at once than the service table holds")
+	end 'full'
+	__Raw.storeWord(table, offset: svcTableCarvedOffset, value: __Raw.wrappingAdd(index, right: 1))
+	let directory = __Raw.loadWord(scheduler, offset: schedServiceDirectoryOffset)
+	let at = try (index shr svcSegmentShift) * wordBytes otherwise panic("a service table past memory")
+	var segment = __Raw.loadWord(directory, offset: at)
+	if segment == 0 'carve'
+		segment = keep(svcSegmentRecords * serviceBytes)
+		__Raw.storeRelease(directory, offset: at, value: segment)
+	end 'carve'
+	spinUnlock(table, offset: svcTableLockOffset)
+	let made = __Raw.wrappingAdd(segment, right: (index and svcSegmentMask) * serviceBytes)
+	__Raw.storeRelease(made, offset: serviceHandleOffset, value: __Raw.wrappingAdd(index, right: firstServiceGeneration))
+	return made
+end 'tableTake'
+
+// tableRelease gives back the record of a service that has ended and that nothing holds, to wait out the grace period on
+// the pending list, unless its generation is the last, which retires it.
+function tableRelease(record Count)
+	let table = __Raw.loadWord(__Raw.loadWord(__Raw.threadContext(), offset: contextSchedulerOffset), offset: schedServiceTableOffset)
+	let handle = __Raw.loadAcquire(record, offset: serviceHandleOffset)
+	spinLock(table, offset: svcTableLockOffset)
+	if handle < serviceGenerationUnit 'retired'
+		__Raw.storeWord(table, offset: svcTableRetiredOffset, value: __Raw.wrappingAdd(__Raw.loadWord(table, offset: svcTableRetiredOffset), right: 1))
+		spinUnlock(table, offset: svcTableLockOffset)
+		return
+	end 'retired'
+	__Raw.storeWord(record, offset: servicePendingOffset, value: __Raw.loadWord(table, offset: svcTablePendingOffset))
+	__Raw.storeWord(table, offset: svcTablePendingOffset, value: record)
+	spinUnlock(table, offset: svcTableLockOffset)
+end 'tableRelease'
+
+// advanceGrace moves the sealed list to the ready one once its grace period has passed, and seals the pending list where
+// nothing is sealed, under the table's lock. The ready list is empty when it is called.
+function advanceGrace(table Count, scheduler Count)
+	let sealed = __Raw.loadWord(table, offset: svcTableSealedOffset)
+	if sealed != noServiceRecord 'sealed'
+		if not gracePassed(table, scheduler: scheduler) 'waits'
+			return
+		end 'waits'
+		__Raw.storeWord(table, offset: svcTableReadyOffset, value: sealed)
+		__Raw.storeWord(table, offset: svcTableSealedOffset, value: noServiceRecord)
+	end 'sealed'
+	let pending = __Raw.loadWord(table, offset: svcTablePendingOffset)
+	if pending == noServiceRecord 'none'
+		return
+	end 'none'
+	__Raw.storeWord(table, offset: svcTablePendingOffset, value: noServiceRecord)
+	__Raw.storeWord(table, offset: svcTableSealedOffset, value: pending)
+	let made = madeProcs(scheduler)
+	__Raw.storeWord(table, offset: svcTableSealedProcsOffset, value: made)
+	let snapshot = __Raw.loadWord(table, offset: svcTableSnapshotOffset)
+	for i in 0 upto made 'procs'
+		__Raw.storeWord(snapshot, offset: try i * wordBytes otherwise panic("a processor past memory"), value: __Raw.loadAcquire(procAt(scheduler, index: i), offset: procProgressOffset))
+	end 'procs'
+end 'advanceGrace'
+
+// gracePassed is whether every processor of the sealed list's snapshot has passed a scheduling point since: it is not
+// running, or its progress has stepped.
+function gracePassed(table Count, scheduler Count) returns bool
+	let snapshot = __Raw.loadWord(table, offset: svcTableSnapshotOffset)
+	for i in 0 upto __Raw.loadWord(table, offset: svcTableSealedProcsOffset) 'procs'
+		let proc = procAt(scheduler, index: i)
+		if __Raw.loadAcquire(proc, offset: procStatusOffset) == procRunning and __Raw.loadAcquire(proc, offset: procProgressOffset) == __Raw.loadWord(snapshot, offset: try i * wordBytes otherwise panic("a processor past memory")) 'running'
+			return false
+		end 'running'
+	end 'procs'
+	return true
+end 'gracePassed'
+
+// stepProgress is what execute does as its processor picks a green thread or a behaviour to run.
+function stepProgress(proc Count)
+	__Raw.storeRelease(proc, offset: procProgressOffset, value: __Raw.wrappingAdd(__Raw.loadWord(proc, offset: procProgressOffset), right: 1))
+end 'stepProgress'
+
+// serviceOwnEnded takes a service's own part off its children count, once: the end that does, and so brings the count to
+// 0 (no child is recorded yet), steps the record's generation, so that every handle of it is stale, and answers true. The
+// generation after the last retires the record: its word keeps the index with no generation, which no handle holds.
+function serviceOwnEnded(svc Count) returns bool
+	var count = __Raw.loadAcquire(svc, offset: serviceChildrenOffset)
+	while true 'own'
+		if (count and serviceOwnEnd) == 0 'ended'
+			return false
+		end 'ended'
+		let left = __Raw.wrappingSub(count, right: serviceOwnEnd)
+		let seen = __Raw.compareExchange(svc, offset: serviceChildrenOffset, expected: count, desired: left)
+		if seen == count 'taken'
+			if left != 0 'children'
+				return false
+			end 'children'
+			let handle = __Raw.loadWord(svc, offset: serviceHandleOffset)
+			if handle >= lastServiceGeneration 'last'
+				__Raw.storeRelease(svc, offset: serviceHandleOffset, value: handle and serviceIndexMask)
+			end 'last' else 'step'
+				__Raw.storeRelease(svc, offset: serviceHandleOffset, value: __Raw.wrappingAdd(handle, right: serviceGenerationUnit))
+			end 'step'
+			return true
+		end 'taken'
+		count = seen
+	end 'own'
+	return false
+end 'serviceOwnEnded'
+
+// tableCarved and tableRetired are what tests/runtime/service-table.maxon reads of the table.
+function tableCarved() returns Count
+	return __Raw.loadWord(__Raw.loadWord(schedulerOf(__Raw.threadContext()), offset: schedServiceTableOffset), offset: svcTableCarvedOffset)
+end 'tableCarved'
+
+function tableRetired() returns Count
+	return __Raw.loadWord(__Raw.loadWord(schedulerOf(__Raw.threadContext()), offset: schedServiceTableOffset), offset: svcTableRetiredOffset)
+end 'tableRetired'

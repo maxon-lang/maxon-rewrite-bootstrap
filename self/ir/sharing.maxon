@@ -62,7 +62,16 @@ end 'behaviourBodyName'
 function lowerBehaviour(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, info ast.WhenInfo, consumes cownTypes ast.TypeIDList) returns Count
 	let name = behaviourBodyName(irSymbol(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, f: l.b.f), index: l.b.f.bodies.count())
 	var body = lowerNested(l, p: p, ms: ms, fn: info.fn, name: name)
+	var services = 0 as Count
+	var bit = 1 as Count
+	for i in 0 upto cownTypes.count() 'services'
+		if ast.typeKind(ms.types, reads: p.types, t: cownTypes[i]) == ast.TypeKind.builtinService 'service'
+			services = services or bit
+		end 'service'
+		bit = try bit * 2 otherwise 0 as Count
+	end 'services'
 	body.cownTypes = cownTypes
+	body.serviceCowns = services
 	return l.b.body(body)
 end 'lowerBehaviour'
 

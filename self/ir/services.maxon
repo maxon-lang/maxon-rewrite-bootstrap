@@ -553,6 +553,7 @@ function lowerServiceBody(mutates l Lowerer, p ast.Project, mutates ms ast.Modul
 	var cowns = ast.TypeIDList.create(0)
 	cowns.push(handleTy)
 	body.cownTypes = cowns
+	body.serviceCowns = 1
 	l.b.f.usesArrays = l.b.f.usesArrays or body.usesArrays
 	l.b.f.usesBytes = l.b.f.usesBytes or body.usesBytes
 	l.b.f.usesOs = l.b.f.usesOs or body.usesOs
@@ -711,6 +712,7 @@ function endState(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, 
 	var cowns = ast.TypeIDList.create(0)
 	cowns.push(handleTy)
 	body.cownTypes = cowns
+	body.serviceCowns = 1
 	l.b.f.usesArrays = l.b.f.usesArrays or body.usesArrays
 	l.b.f.usesBytes = l.b.f.usesBytes or body.usesBytes
 	l.b.f.usesOs = l.b.f.usesOs or body.usesOs
@@ -1157,6 +1159,7 @@ function lowerPostedBody(mutates l Lowerer, p ast.Project, mutates ms ast.Module
 	var cowns = ast.TypeIDList.create(0)
 	cowns.push(applyType(l, p: p, ms: ms, t: watcherTy))
 	made.cownTypes = cowns
+	made.serviceCowns = 1
 	l.b.f.usesArrays = l.b.f.usesArrays or made.usesArrays
 	l.b.f.usesBytes = l.b.f.usesBytes or made.usesBytes
 	l.b.f.usesOs = l.b.f.usesOs or made.usesOs

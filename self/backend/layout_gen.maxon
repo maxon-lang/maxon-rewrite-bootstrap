@@ -120,6 +120,9 @@ export let cownValueOffset = 24
 // cownBytes is the size of a cown.
 export let cownBytes = 40
 
+// serviceHandleOffset is where a service holds its handle, its index in the service table and its generation above it (servicetable.maxon), beside the gate on its line: a send through a handle that is not this word fails as a send to a stopped service, and the service's end adds a generation.
+export let serviceHandleOffset = 48
+
 // behaviourPendingOffset is where a behaviour's record holds how many cowns it still waits for, plus one while it is being queued, stepped atomically: it runs when that reaches 0.
 export let behaviourPendingOffset = 0
 
