@@ -153,6 +153,7 @@ taken on `eric-pc` and whose cell was corrected.
 | 2026-11-29 | 52f6dfc5 | The corpus's block ifs that the single-line form says the same are written in it | 192979 | 2560 | 2314 | 2045 | 7215543 | 665.9 | 693.8 | desky x64-windows |  |
 | 2026-11-29 | f00b5895 | specs/ regenerated for the fix that binds a passing try first: tls-handshake-codec's decode-errors-1 and -2 pass on arm64-macos | 193117 | 1426 | 1397 | 1390 | 6886248 | 672.5 | — | joyces-macbook-pro.local arm64-macos |  |
 | 2026-11-29 | 3a0fc906 | The three tests of process-descendants that the orphans of the started children decide pass on arm64-macos too, so their rows are no longer scoped | 193117 | 1467 | 1404 | 1390 | 6887016 | 675.3 | — | joyces-macbook-pro.local arm64-macos |  |
+| 2026-11-29 | c4b5298e | README: E3167's exemption of the library covers all of its signatures, broader than maxon's, and why | 193249 | 1437 | 1383 | 1384 | 6893288 | 669.5 | — | joyces-macbook-pro.local arm64-macos |  |
 
 ## Self-build A/B and the run-time checks in the compiler
 
