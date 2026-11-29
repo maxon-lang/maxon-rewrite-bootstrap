@@ -839,6 +839,10 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryOsRename(vm, f: f, x: x)
 		return
 	end 'rtOsRename'
+	if symbol == ir.Rt.rtOsRenameNew 'rtOsRenameNew'
+		try entryOsRenameNew(vm, f: f, x: x)
+		return
+	end 'rtOsRenameNew'
 	if symbol == ir.Rt.rtOsDelete 'rtOsDelete'
 		try entryOsDelete(vm, f: f, x: x)
 		return
@@ -883,6 +887,10 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryFileOpenCreateNew(vm, f: f, x: x)
 		return
 	end 'rtFileOpenCreateNew'
+	if symbol == ir.Rt.rtDirectoryResolve 'rtDirectoryResolve'
+		try entryDirectoryResolve(vm, f: f, x: x)
+		return
+	end 'rtDirectoryResolve'
 	if symbol == ir.Rt.rtFileReadAppending 'rtFileReadAppending'
 		try entryFileReadAppending(vm, f: f, x: x)
 		return

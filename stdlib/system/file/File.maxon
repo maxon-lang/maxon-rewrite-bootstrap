@@ -189,6 +189,16 @@ function deleteFailureOf(cause __ManagedFileError) returns FileDeleteError
 	end 'failure'
 end 'deleteFailureOf'
 
+function renameFailureOf(cause __ManagedFileError) returns FileRenameError
+	return match fileFailureOf(cause) 'failure'
+		notFound gives FileRenameError.notFound
+		accessDenied gives FileRenameError.accessDenied
+		busy gives FileRenameError.busy
+		alreadyExists gives FileRenameError.alreadyExists
+		failed gives FileRenameError.failed
+	end 'failure'
+end 'renameFailureOf'
+
 function infoFailureOf(cause __ManagedFileError) returns FileInfoError
 	return match fileFailureOf(cause) 'failure'
 		notFound gives FileInfoError.notFound

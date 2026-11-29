@@ -81,6 +81,12 @@ function entryFileOpenCreateNew(mutates vm Vm, f ir.IrFunction, x ir.Instr) thro
 	end 'made'
 end 'entryFileOpenCreateNew'
 
+// entryDirectoryResolve is the resolve of a path to its physical spelling, which asks an open handle of the system for the path
+// it names: the interpreter's file layer has no handle and no way to follow a link, so it stops at the operation.
+function entryDirectoryResolve(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	throw unmodelled(vm, what: "__Builtins.directoryResolve is not run by the interpreter, which follows no link to the path it names: mark the program native-only")
+end 'entryDirectoryResolve'
+
 function entryFileReadAppending(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	throw haltHandleRow(vm, row: "__Builtins.fileReadAppending")
 end 'entryFileReadAppending'

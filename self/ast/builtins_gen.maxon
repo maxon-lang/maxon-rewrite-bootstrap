@@ -190,6 +190,28 @@ export let errorListenerClosed = 4 as Count
 
 export let errorListenerAcceptRetriable = 5 as Count
 
+export let errorManagedDirectoryNotFound = 0 as Count
+
+export let errorManagedDirectoryAccessDenied = 1 as Count
+
+export let errorManagedDirectoryOpenSearchFailed = 2 as Count
+
+export let errorManagedDirectoryNextFailed = 3 as Count
+
+export let errorManagedDirectoryIteratorInvalid = 4 as Count
+
+export let errorManagedDirectoryCreateFailed = 5 as Count
+
+export let errorManagedDirectoryCurrentPathFailed = 6 as Count
+
+export let errorManagedDirectoryClosed = 7 as Count
+
+export let errorManagedDirectoryDeleteFailed = 8 as Count
+
+export let errorManagedDirectoryDeleteNotEmpty = 9 as Count
+
+export let errorManagedDirectoryResolveFailed = 10 as Count
+
 export let filePermissionNormal = 0 as Count
 
 export let filePermissionExecutable = 1 as Count
@@ -478,6 +500,7 @@ export enum Intrinsic
 	intrFileWriteText
 	intrFileWriteBinary
 	intrFileRename
+	intrFileRenameNew
 	intrFileDelete
 	intrFileExists
 	intrFileInfo
@@ -601,6 +624,7 @@ export enum Intrinsic
 	intrManagedFileSize
 	intrManagedFilePosition
 	intrManagedFileClose
+	intrManagedDirectoryResolve
 	intrManagedSocketListen
 	intrManagedSocketBoundPort
 	intrManagedSocketAccept
@@ -1165,6 +1189,7 @@ export function intrinsicRequires(op Intrinsic) returns Precondition
 		intrFileWriteText or
 		intrFileWriteBinary or
 		intrFileRename or
+		intrFileRenameNew or
 		intrFileDelete or
 		intrFileExists or
 		intrFileInfo or
@@ -1288,6 +1313,7 @@ export function intrinsicRequires(op Intrinsic) returns Precondition
 		intrManagedFileSize or
 		intrManagedFilePosition or
 		intrManagedFileClose or
+		intrManagedDirectoryResolve or
 		intrManagedSocketListen or
 		intrManagedSocketBoundPort or
 		intrManagedSocketAccept or
@@ -1573,6 +1599,7 @@ export function intrinsicCountEffect(op Intrinsic) returns CountEffect
 		intrFileWriteText or
 		intrFileWriteBinary or
 		intrFileRename or
+		intrFileRenameNew or
 		intrFileDelete or
 		intrFileExists or
 		intrFileInfo or
@@ -1696,6 +1723,7 @@ export function intrinsicCountEffect(op Intrinsic) returns CountEffect
 		intrManagedFileSize or
 		intrManagedFilePosition or
 		intrManagedFileClose or
+		intrManagedDirectoryResolve or
 		intrManagedSocketListen or
 		intrManagedSocketBoundPort or
 		intrManagedSocketAccept or
@@ -2035,6 +2063,7 @@ export function intrinsicMeasure(op Intrinsic) returns MeasureKind
 		intrFileWriteText or
 		intrFileWriteBinary or
 		intrFileRename or
+		intrFileRenameNew or
 		intrFileDelete or
 		intrFileExists or
 		intrFileInfo or
@@ -2158,6 +2187,7 @@ export function intrinsicMeasure(op Intrinsic) returns MeasureKind
 		intrManagedFileSize or
 		intrManagedFilePosition or
 		intrManagedFileClose or
+		intrManagedDirectoryResolve or
 		intrManagedSocketListen or
 		intrManagedSocketBoundPort or
 		intrManagedSocketAccept or
@@ -2391,6 +2421,9 @@ export function rawLibraryTypeSurface(name String) returns table.Option with Raw
 	if name == "__ManagedSocket" 'rawManagedSocket'
 		return table.Option.some(RawSurface.make("the raw OS socket type is nameable", instead: "use 'TcpClient' or 'TcpListener'"))
 	end 'rawManagedSocket'
+	if name == "__ManagedDirectory" 'rawManagedDirectory'
+		return table.Option.some(RawSurface.make("the raw OS directory type is nameable", instead: "use 'Directory' or 'FilePath'"))
+	end 'rawManagedDirectory'
 	return table.Option.none
 end 'rawLibraryTypeSurface'
 
@@ -2710,6 +2743,9 @@ export function rawCallInstead(b Builtins, owner TypeID, name String) returns ta
 		if name == "fileClose" 'fileClose'
 			return table.Option.some("File")
 		end 'fileClose'
+		if name == "directoryResolve" 'directoryResolve'
+			return table.Option.some("FilePath")
+		end 'directoryResolve'
 		if name == "socketListen" 'socketListen'
 			return table.Option.some("TcpListener.bind(host, port)")
 		end 'socketListen'
@@ -3100,114 +3136,127 @@ function declareBuiltinTypes(mutates tt TypeSlot, reads TypeTable, mutates std P
 	names27.push("acceptRetriable")
 	b.managedListenerErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "__ManagedListenerError", cases: names27)
 	var names28 = StringList.create(0)
-	names28.push("normal")
-	names28.push("executable")
-	b.filePermissionTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "FilePermission", cases: names28)
+	names28.push("notFound")
+	names28.push("accessDenied")
+	names28.push("openSearchFailed")
+	names28.push("nextFailed")
+	names28.push("iteratorInvalid")
+	names28.push("createFailed")
+	names28.push("currentPathFailed")
+	names28.push("closed")
+	names28.push("deleteFailed")
+	names28.push("deleteNotEmpty")
+	names28.push("resolveFailed")
+	b.managedDirectoryErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "__ManagedDirectoryError", cases: names28)
 	var names29 = StringList.create(0)
-	names29.push("serviceStopped")
-	b.sendErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "SendError", cases: names29)
+	names29.push("normal")
+	names29.push("executable")
+	b.filePermissionTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "FilePermission", cases: names29)
 	var names30 = StringList.create(0)
 	names30.push("serviceStopped")
-	names30.push("busy")
-	b.sendBusyErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "SendBusyError", cases: names30)
+	b.sendErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "SendError", cases: names30)
 	var names31 = StringList.create(0)
-	names31.push("notFound")
-	names31.push("accessDenied")
+	names31.push("serviceStopped")
 	names31.push("busy")
-	names31.push("failed")
-	b.fileDeleteErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "FileDeleteError", cases: names31)
+	b.sendBusyErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "SendBusyError", cases: names31)
 	var names32 = StringList.create(0)
-	names32.push("failed")
 	names32.push("notFound")
 	names32.push("accessDenied")
 	names32.push("busy")
-	names32.push("alreadyExists")
-	b.fileRenameErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "FileRenameError", cases: names32)
+	names32.push("failed")
+	b.fileDeleteErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "FileDeleteError", cases: names32)
 	var names33 = StringList.create(0)
+	names33.push("failed")
 	names33.push("notFound")
 	names33.push("accessDenied")
 	names33.push("busy")
-	names33.push("failed")
-	b.fileInfoErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "FileInfoError", cases: names33)
+	names33.push("alreadyExists")
+	b.fileRenameErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "FileRenameError", cases: names33)
 	var names34 = StringList.create(0)
 	names34.push("notFound")
 	names34.push("accessDenied")
-	names34.push("listFailed")
-	b.directoryListErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "DirectoryListError", cases: names34)
+	names34.push("busy")
+	names34.push("failed")
+	b.fileInfoErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "FileInfoError", cases: names34)
 	var names35 = StringList.create(0)
 	names35.push("notFound")
-	names35.push("notEmpty")
-	names35.push("deleteFailed")
-	b.directoryDeleteErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "DirectoryDeleteError", cases: names35)
+	names35.push("accessDenied")
+	names35.push("listFailed")
+	b.directoryListErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "DirectoryListError", cases: names35)
 	var names36 = StringList.create(0)
-	names36.push("pathUnavailable")
-	names36.push("variableUnset")
-	names36.push("environmentUnreadable")
-	b.processIntrospectionErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "ProcessIntrospectionError", cases: names36)
+	names36.push("notFound")
+	names36.push("notEmpty")
+	names36.push("deleteFailed")
+	b.directoryDeleteErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "DirectoryDeleteError", cases: names36)
 	var names37 = StringList.create(0)
-	names37.push("executableNotFound")
-	names37.push("spawnFailed")
-	names37.push("busy")
-	names37.push("ioFailed")
-	names37.push("timeout")
-	names37.push("treeNotEnded")
-	names37.push("detachRefused")
-	names37.push("inputTooLarge")
-	names37.push("statusLost")
-	b.subprocessErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "SubprocessError", cases: names37)
+	names37.push("pathUnavailable")
+	names37.push("variableUnset")
+	names37.push("environmentUnreadable")
+	b.processIntrospectionErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "ProcessIntrospectionError", cases: names37)
 	var names38 = StringList.create(0)
+	names38.push("executableNotFound")
 	names38.push("spawnFailed")
+	names38.push("busy")
+	names38.push("ioFailed")
+	names38.push("timeout")
+	names38.push("treeNotEnded")
+	names38.push("detachRefused")
+	names38.push("inputTooLarge")
 	names38.push("statusLost")
-	b.runProcessErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "RunProcessError", cases: names38)
+	b.subprocessErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "SubprocessError", cases: names38)
 	var names39 = StringList.create(0)
-	names39.push("open")
-	names39.push("atEof")
-	names39.push("readFailed")
-	names39.push("noSuchChild")
-	b.subprocessStreamStateTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "__SubprocessStreamState", cases: names39)
+	names39.push("spawnFailed")
+	names39.push("statusLost")
+	b.runProcessErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "RunProcessError", cases: names39)
 	var names40 = StringList.create(0)
-	names40.push("unreadable")
-	names40.push("unwritable")
-	names40.push("outOfBounds")
-	b.debuggeeErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "DebuggeeError", cases: names40)
+	names40.push("open")
+	names40.push("atEof")
+	names40.push("readFailed")
+	names40.push("noSuchChild")
+	b.subprocessStreamStateTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "__SubprocessStreamState", cases: names40)
 	var names41 = StringList.create(0)
-	names41.push("handled")
-	names41.push("unhandled")
-	b.debugDispositionTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "DebugDisposition", cases: names41)
+	names41.push("unreadable")
+	names41.push("unwritable")
+	names41.push("outOfBounds")
+	b.debuggeeErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "DebuggeeError", cases: names41)
 	var names42 = StringList.create(0)
-	names42.push("notAscii")
-	b.characterErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "CharacterError", cases: names42)
+	names42.push("handled")
+	names42.push("unhandled")
+	b.debugDispositionTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "DebugDisposition", cases: names42)
 	var names43 = StringList.create(0)
-	names43.push("notFound")
-	names43.push("invalidIndex")
-	b.stringErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "StringError", cases: names43)
+	names43.push("notAscii")
+	b.characterErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "CharacterError", cases: names43)
 	var names44 = StringList.create(0)
-	names44.push("exhausted")
-	names44.push("atStart")
-	b.iterationErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "IterationError", cases: names44)
+	names44.push("notFound")
+	names44.push("invalidIndex")
+	b.stringErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "StringError", cases: names44)
 	var names45 = StringList.create(0)
-	names45.push("otherType")
-	b.castErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "CastError", cases: names45)
+	names45.push("exhausted")
+	names45.push("atStart")
+	b.iterationErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "IterationError", cases: names45)
 	var names46 = StringList.create(0)
-	names46.push("noSuchRawValue")
-	names46.push("noSuchCaseName")
-	b.enumLookupErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "__EnumLookupError", cases: names46)
+	names46.push("otherType")
+	b.castErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "CastError", cases: names46)
+	var names47 = StringList.create(0)
+	names47.push("noSuchRawValue")
+	names47.push("noSuchCaseName")
+	b.enumLookupErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "__EnumLookupError", cases: names47)
 	b.copyableTy = registerInterfaceType(tt, reads: reads, std: std, typeMap: typeMap, name: "Copyable")
 	b.droppableTy = registerInterfaceType(tt, reads: reads, std: std, typeMap: typeMap, name: "Droppable")
 	b.errorTy = registerInterfaceType(tt, reads: reads, std: std, typeMap: typeMap, name: "Error")
 	b.initableFromStringLiteralTy = registerInterfaceType(tt, reads: reads, std: std, typeMap: typeMap, name: "InitableFromStringLiteral")
 	tt.lists[typeList(tt, t: b.filePathTy)][typeIndex(tt, t: b.filePathTy)].conforms.push(b.initableFromStringLiteralTy)
-	let ty47 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.byteTy))
-	registerStdInstanceAlias(std, typeMap: typeMap, name: "ByteArray", ty: ty47)
 	let ty48 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.byteTy))
-	let ty49 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(ty48))
-	registerStdInstanceAlias(std, typeMap: typeMap, name: "ByteArrays", ty: ty49)
-	let ty50 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.stringTy))
-	registerStdInstanceAlias(std, typeMap: typeMap, name: "StringArray", ty: ty50)
-	let ty51 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.fullRangeIntTy))
-	registerStdInstanceAlias(std, typeMap: typeMap, name: "FullRangeIntArray", ty: ty51)
-	let ty52 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.filePathTy))
-	registerStdInstanceAlias(std, typeMap: typeMap, name: "FilePathArray", ty: ty52)
+	registerStdInstanceAlias(std, typeMap: typeMap, name: "ByteArray", ty: ty48)
+	let ty49 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.byteTy))
+	let ty50 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(ty49))
+	registerStdInstanceAlias(std, typeMap: typeMap, name: "ByteArrays", ty: ty50)
+	let ty51 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.stringTy))
+	registerStdInstanceAlias(std, typeMap: typeMap, name: "StringArray", ty: ty51)
+	let ty52 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.fullRangeIntTy))
+	registerStdInstanceAlias(std, typeMap: typeMap, name: "FullRangeIntArray", ty: ty52)
+	let ty53 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.filePathTy))
+	registerStdInstanceAlias(std, typeMap: typeMap, name: "FilePathArray", ty: ty53)
 end 'declareBuiltinTypes'
 
 function declareArrayMethods(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)
@@ -4190,16 +4239,21 @@ function declareFileMethods(mutates tt TypeSlot, reads TypeTable, mutates ft Fun
 	let f12 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.fileTy, op: Intrinsic.intrFileRename, name: "rename", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps11, listed: true)
 	ft.lists[funcList(ft, f: f12)][funcIndex(ft, f: f12)].errTy = b.fileRenameErrorTy
 	var ps13 = ParamSpecList.create(0)
-	ps13.push(ParamSpec.make("path", ty: b.filePathTy, conv: Convention.convLet))
-	let f14 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.fileTy, op: Intrinsic.intrFileDelete, name: "delete", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps13, listed: true)
-	ft.lists[funcList(ft, f: f14)][funcIndex(ft, f: f14)].errTy = b.fileDeleteErrorTy
+	ps13.push(ParamSpec.make("from", ty: b.filePathTy, conv: Convention.convLet))
+	ps13.push(ParamSpec.make("to", ty: b.filePathTy, conv: Convention.convLet))
+	let f14 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.fileTy, op: Intrinsic.intrFileRenameNew, name: "renameNew", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps13, listed: true)
+	ft.lists[funcList(ft, f: f14)][funcIndex(ft, f: f14)].errTy = b.fileRenameErrorTy
 	var ps15 = ParamSpecList.create(0)
 	ps15.push(ParamSpec.make("path", ty: b.filePathTy, conv: Convention.convLet))
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.fileTy, op: Intrinsic.intrFileExists, name: "exists", isStatic: true, selfConv: Convention.convLet, ret: b.boolTy, params: ps15, listed: true)
-	var ps16 = ParamSpecList.create(0)
-	ps16.push(ParamSpec.make("path", ty: b.filePathTy, conv: Convention.convLet))
-	let f17 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.fileTy, op: Intrinsic.intrFileInfo, name: "info", isStatic: true, selfConv: Convention.convLet, ret: b.fileInfoTy, params: ps16, listed: true)
-	ft.lists[funcList(ft, f: f17)][funcIndex(ft, f: f17)].errTy = b.fileInfoErrorTy
+	let f16 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.fileTy, op: Intrinsic.intrFileDelete, name: "delete", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps15, listed: true)
+	ft.lists[funcList(ft, f: f16)][funcIndex(ft, f: f16)].errTy = b.fileDeleteErrorTy
+	var ps17 = ParamSpecList.create(0)
+	ps17.push(ParamSpec.make("path", ty: b.filePathTy, conv: Convention.convLet))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.fileTy, op: Intrinsic.intrFileExists, name: "exists", isStatic: true, selfConv: Convention.convLet, ret: b.boolTy, params: ps17, listed: true)
+	var ps18 = ParamSpecList.create(0)
+	ps18.push(ParamSpec.make("path", ty: b.filePathTy, conv: Convention.convLet))
+	let f19 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.fileTy, op: Intrinsic.intrFileInfo, name: "info", isStatic: true, selfConv: Convention.convLet, ret: b.fileInfoTy, params: ps18, listed: true)
+	ft.lists[funcList(ft, f: f19)][funcIndex(ft, f: f19)].errTy = b.fileInfoErrorTy
 end 'declareFileMethods'
 
 function declareDirectoryMethods(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)
@@ -4745,134 +4799,140 @@ function declareBuiltinsMethods(mutates tt TypeSlot, reads TypeTable, mutates ft
 	let f143 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedFileClose, name: "fileClose", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps142, listed: true)
 	ft.lists[funcList(ft, f: f143)][funcIndex(ft, f: f143)].errTy = b.managedFileErrorTy
 	let ty144 = instantiateType(tt, reads: reads, origin: b.managedMemoryOrigin, args: oneArgList(b.byteTy))
-	var ps145 = ParamSpecList.create(0)
-	ps145.push(ParamSpec.make("_", ty: ty144, conv: Convention.convLet))
-	ps145.push(ParamSpec.make("_", ty: b.networkPortTy, conv: Convention.convLet))
-	let f146 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketListen, name: "socketListen", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps145, listed: true)
-	ft.lists[funcList(ft, f: f146)][funcIndex(ft, f: f146)].errTy = b.managedListenerErrorTy
-	var ps147 = ParamSpecList.create(0)
-	ps147.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	let f148 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketBoundPort, name: "socketBoundPort", isStatic: true, selfConv: Convention.convLet, ret: b.networkPortTy, params: ps147, listed: true)
-	ft.lists[funcList(ft, f: f148)][funcIndex(ft, f: f148)].errTy = b.managedListenerErrorTy
+	let ty145 = instantiateType(tt, reads: reads, origin: b.managedMemoryOrigin, args: oneArgList(b.byteTy))
+	var ps146 = ParamSpecList.create(0)
+	ps146.push(ParamSpec.make("_", ty: ty145, conv: Convention.convLet))
+	let f147 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedDirectoryResolve, name: "directoryResolve", isStatic: true, selfConv: Convention.convLet, ret: ty144, params: ps146, listed: true)
+	ft.lists[funcList(ft, f: f147)][funcIndex(ft, f: f147)].errTy = b.managedDirectoryErrorTy
+	let ty148 = instantiateType(tt, reads: reads, origin: b.managedMemoryOrigin, args: oneArgList(b.byteTy))
 	var ps149 = ParamSpecList.create(0)
-	ps149.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	let f150 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketAccept, name: "socketAccept", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps149, listed: true)
+	ps149.push(ParamSpec.make("_", ty: ty148, conv: Convention.convLet))
+	ps149.push(ParamSpec.make("_", ty: b.networkPortTy, conv: Convention.convLet))
+	let f150 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketListen, name: "socketListen", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps149, listed: true)
 	ft.lists[funcList(ft, f: f150)][funcIndex(ft, f: f150)].errTy = b.managedListenerErrorTy
-	let ty151 = instantiateType(tt, reads: reads, origin: b.managedMemoryOrigin, args: oneArgList(b.byteTy))
-	var ps152 = ParamSpecList.create(0)
-	ps152.push(ParamSpec.make("_", ty: ty151, conv: Convention.convLet))
-	ps152.push(ParamSpec.make("_", ty: b.networkPortTy, conv: Convention.convLet))
-	ps152.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	let f153 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketConnect, name: "socketConnect", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps152, listed: true)
-	ft.lists[funcList(ft, f: f153)][funcIndex(ft, f: f153)].errTy = b.managedSocketErrorTy
-	let ty154 = instantiateType(tt, reads: reads, origin: b.managedMemoryOrigin, args: oneArgList(b.byteTy))
-	var ps155 = ParamSpecList.create(0)
-	ps155.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	ps155.push(ParamSpec.make("_", ty: ty154, conv: Convention.convMutates))
-	ps155.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	let f156 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketReadAppending, name: "socketReadAppending", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps155, listed: true)
-	ft.lists[funcList(ft, f: f156)][funcIndex(ft, f: f156)].errTy = b.managedSocketErrorTy
-	let ty157 = instantiateType(tt, reads: reads, origin: b.managedMemoryOrigin, args: oneArgList(b.byteTy))
-	var ps158 = ParamSpecList.create(0)
-	ps158.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	ps158.push(ParamSpec.make("_", ty: ty157, conv: Convention.convLet))
-	ps158.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	ps158.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	let f159 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketSendFrom, name: "socketSendFrom", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps158, listed: true)
-	ft.lists[funcList(ft, f: f159)][funcIndex(ft, f: f159)].errTy = b.managedSocketErrorTy
-	let ty160 = instantiateType(tt, reads: reads, origin: b.managedMemoryOrigin, args: oneArgList(b.byteTy))
+	var ps151 = ParamSpecList.create(0)
+	ps151.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
+	let f152 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketBoundPort, name: "socketBoundPort", isStatic: true, selfConv: Convention.convLet, ret: b.networkPortTy, params: ps151, listed: true)
+	ft.lists[funcList(ft, f: f152)][funcIndex(ft, f: f152)].errTy = b.managedListenerErrorTy
+	var ps153 = ParamSpecList.create(0)
+	ps153.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
+	let f154 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketAccept, name: "socketAccept", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps153, listed: true)
+	ft.lists[funcList(ft, f: f154)][funcIndex(ft, f: f154)].errTy = b.managedListenerErrorTy
+	let ty155 = instantiateType(tt, reads: reads, origin: b.managedMemoryOrigin, args: oneArgList(b.byteTy))
+	var ps156 = ParamSpecList.create(0)
+	ps156.push(ParamSpec.make("_", ty: ty155, conv: Convention.convLet))
+	ps156.push(ParamSpec.make("_", ty: b.networkPortTy, conv: Convention.convLet))
+	ps156.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
+	let f157 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketConnect, name: "socketConnect", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps156, listed: true)
+	ft.lists[funcList(ft, f: f157)][funcIndex(ft, f: f157)].errTy = b.managedSocketErrorTy
+	let ty158 = instantiateType(tt, reads: reads, origin: b.managedMemoryOrigin, args: oneArgList(b.byteTy))
+	var ps159 = ParamSpecList.create(0)
+	ps159.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
+	ps159.push(ParamSpec.make("_", ty: ty158, conv: Convention.convMutates))
+	ps159.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
+	let f160 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketReadAppending, name: "socketReadAppending", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps159, listed: true)
+	ft.lists[funcList(ft, f: f160)][funcIndex(ft, f: f160)].errTy = b.managedSocketErrorTy
 	let ty161 = instantiateType(tt, reads: reads, origin: b.managedMemoryOrigin, args: oneArgList(b.byteTy))
 	var ps162 = ParamSpecList.create(0)
 	ps162.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	ps162.push(ParamSpec.make("_", ty: ty160, conv: Convention.convLet))
-	ps162.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
 	ps162.push(ParamSpec.make("_", ty: ty161, conv: Convention.convLet))
-	let f163 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketSendPair, name: "socketSendPair", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps162, listed: true)
+	ps162.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
+	ps162.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
+	let f163 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketSendFrom, name: "socketSendFrom", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps162, listed: true)
 	ft.lists[funcList(ft, f: f163)][funcIndex(ft, f: f163)].errTy = b.managedSocketErrorTy
-	var ps164 = ParamSpecList.create(0)
-	ps164.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	ps164.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	ps164.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	let f165 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketSendFile, name: "socketSendFile", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps164, listed: true)
-	ft.lists[funcList(ft, f: f165)][funcIndex(ft, f: f165)].errTy = b.managedSocketErrorTy
+	let ty164 = instantiateType(tt, reads: reads, origin: b.managedMemoryOrigin, args: oneArgList(b.byteTy))
+	let ty165 = instantiateType(tt, reads: reads, origin: b.managedMemoryOrigin, args: oneArgList(b.byteTy))
 	var ps166 = ParamSpecList.create(0)
 	ps166.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
+	ps166.push(ParamSpec.make("_", ty: ty164, conv: Convention.convLet))
 	ps166.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketSetReadDeadline, name: "socketSetReadDeadline", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps166, listed: true)
-	var ps167 = ParamSpecList.create(0)
-	ps167.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	ps167.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketSetWriteDeadline, name: "socketSetWriteDeadline", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps167, listed: true)
+	ps166.push(ParamSpec.make("_", ty: ty165, conv: Convention.convLet))
+	let f167 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketSendPair, name: "socketSendPair", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps166, listed: true)
+	ft.lists[funcList(ft, f: f167)][funcIndex(ft, f: f167)].errTy = b.managedSocketErrorTy
 	var ps168 = ParamSpecList.create(0)
 	ps168.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
 	ps168.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	let f169 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketSetKeepAlive, name: "socketSetKeepAlive", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps168, listed: true)
+	ps168.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
+	let f169 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketSendFile, name: "socketSendFile", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps168, listed: true)
 	ft.lists[funcList(ft, f: f169)][funcIndex(ft, f: f169)].errTy = b.managedSocketErrorTy
 	var ps170 = ParamSpecList.create(0)
 	ps170.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketTimedOut, name: "socketTimedOut", isStatic: true, selfConv: Convention.convLet, ret: b.boolTy, params: ps170, listed: true)
+	ps170.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketSetReadDeadline, name: "socketSetReadDeadline", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps170, listed: true)
 	var ps171 = ParamSpecList.create(0)
 	ps171.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	let f172 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketShutdownWrite, name: "socketShutdownWrite", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps171, listed: true)
-	ft.lists[funcList(ft, f: f172)][funcIndex(ft, f: f172)].errTy = b.managedSocketErrorTy
-	var ps173 = ParamSpecList.create(0)
-	ps173.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	let f174 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketClose, name: "socketClose", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps173, listed: true)
-	ft.lists[funcList(ft, f: f174)][funcIndex(ft, f: f174)].errTy = b.managedSocketErrorTy
+	ps171.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketSetWriteDeadline, name: "socketSetWriteDeadline", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps171, listed: true)
+	var ps172 = ParamSpecList.create(0)
+	ps172.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
+	ps172.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
+	let f173 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketSetKeepAlive, name: "socketSetKeepAlive", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps172, listed: true)
+	ft.lists[funcList(ft, f: f173)][funcIndex(ft, f: f173)].errTy = b.managedSocketErrorTy
+	var ps174 = ParamSpecList.create(0)
+	ps174.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketTimedOut, name: "socketTimedOut", isStatic: true, selfConv: Convention.convLet, ret: b.boolTy, params: ps174, listed: true)
 	var ps175 = ParamSpecList.create(0)
 	ps175.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrServicePostedCancel, name: "postedCancel", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps175, listed: true)
-	var ps176 = ParamSpecList.create(0)
-	ps176.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	ps176.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	ps176.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrServiceTimerNew, name: "timerNew", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps176, listed: true)
+	let f176 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketShutdownWrite, name: "socketShutdownWrite", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps175, listed: true)
+	ft.lists[funcList(ft, f: f176)][funcIndex(ft, f: f176)].errTy = b.managedSocketErrorTy
 	var ps177 = ParamSpecList.create(0)
 	ps177.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	ps177.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	ps177.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	ps177.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrServiceTimerRearm, name: "timerRearm", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps177, listed: true)
-	var ps178 = ParamSpecList.create(0)
-	ps178.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	ps178.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrServiceTimerNext, name: "timerNext", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps178, listed: true)
+	let f178 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketClose, name: "socketClose", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps177, listed: true)
+	ft.lists[funcList(ft, f: f178)][funcIndex(ft, f: f178)].errTy = b.managedSocketErrorTy
 	var ps179 = ParamSpecList.create(0)
 	ps179.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	ps179.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrServiceTimerReset, name: "timerReset", isStatic: true, selfConv: Convention.convLet, ret: b.boolTy, params: ps179, listed: true)
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrServicePostedCancel, name: "postedCancel", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps179, listed: true)
 	var ps180 = ParamSpecList.create(0)
 	ps180.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrServiceTimerCancel, name: "timerCancel", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps180, listed: true)
+	ps180.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
+	ps180.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrServiceTimerNew, name: "timerNew", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps180, listed: true)
 	var ps181 = ParamSpecList.create(0)
 	ps181.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
 	ps181.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
 	ps181.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketNotify, name: "socketNotify", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps181, listed: true)
-	let ty182 = instantiateType(tt, reads: reads, origin: b.managedMemoryOrigin, args: oneArgList(b.byteTy))
+	ps181.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrServiceTimerRearm, name: "timerRearm", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps181, listed: true)
+	var ps182 = ParamSpecList.create(0)
+	ps182.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
+	ps182.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrServiceTimerNext, name: "timerNext", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps182, listed: true)
 	var ps183 = ParamSpecList.create(0)
 	ps183.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	ps183.push(ParamSpec.make("_", ty: ty182, conv: Convention.convMutates))
 	ps183.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	let f184 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketTryRead, name: "socketTryRead", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps183, listed: true)
-	ft.lists[funcList(ft, f: f184)][funcIndex(ft, f: f184)].errTy = b.managedSocketErrorTy
-	let ty185 = instantiateType(tt, reads: reads, origin: b.managedMemoryOrigin, args: oneArgList(b.byteTy))
-	var ps186 = ParamSpecList.create(0)
-	ps186.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	ps186.push(ParamSpec.make("_", ty: ty185, conv: Convention.convLet))
-	ps186.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	ps186.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	let f187 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketTrySend, name: "socketTrySend", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps186, listed: true)
-	ft.lists[funcList(ft, f: f187)][funcIndex(ft, f: f187)].errTy = b.managedSocketErrorTy
-	var ps188 = ParamSpecList.create(0)
-	ps188.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	let f189 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketTryAccept, name: "socketTryAccept", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps188, listed: true)
-	ft.lists[funcList(ft, f: f189)][funcIndex(ft, f: f189)].errTy = b.managedListenerErrorTy
-	let ty190 = instantiateType(tt, reads: reads, origin: b.managedMemoryOrigin, args: oneArgList(b.byteTy))
-	var ps191 = ParamSpecList.create(0)
-	ps191.push(ParamSpec.make("_", ty: ty190, conv: Convention.convLet))
-	let f192 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketResolve, name: "socketResolve", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps191, listed: true)
-	ft.lists[funcList(ft, f: f192)][funcIndex(ft, f: f192)].errTy = b.managedSocketErrorTy
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrServiceTimerReset, name: "timerReset", isStatic: true, selfConv: Convention.convLet, ret: b.boolTy, params: ps183, listed: true)
+	var ps184 = ParamSpecList.create(0)
+	ps184.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrServiceTimerCancel, name: "timerCancel", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps184, listed: true)
+	var ps185 = ParamSpecList.create(0)
+	ps185.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
+	ps185.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
+	ps185.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketNotify, name: "socketNotify", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps185, listed: true)
+	let ty186 = instantiateType(tt, reads: reads, origin: b.managedMemoryOrigin, args: oneArgList(b.byteTy))
+	var ps187 = ParamSpecList.create(0)
+	ps187.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
+	ps187.push(ParamSpec.make("_", ty: ty186, conv: Convention.convMutates))
+	ps187.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
+	let f188 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketTryRead, name: "socketTryRead", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps187, listed: true)
+	ft.lists[funcList(ft, f: f188)][funcIndex(ft, f: f188)].errTy = b.managedSocketErrorTy
+	let ty189 = instantiateType(tt, reads: reads, origin: b.managedMemoryOrigin, args: oneArgList(b.byteTy))
+	var ps190 = ParamSpecList.create(0)
+	ps190.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
+	ps190.push(ParamSpec.make("_", ty: ty189, conv: Convention.convLet))
+	ps190.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
+	ps190.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
+	let f191 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketTrySend, name: "socketTrySend", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps190, listed: true)
+	ft.lists[funcList(ft, f: f191)][funcIndex(ft, f: f191)].errTy = b.managedSocketErrorTy
+	var ps192 = ParamSpecList.create(0)
+	ps192.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
+	let f193 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketTryAccept, name: "socketTryAccept", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps192, listed: true)
+	ft.lists[funcList(ft, f: f193)][funcIndex(ft, f: f193)].errTy = b.managedListenerErrorTy
+	let ty194 = instantiateType(tt, reads: reads, origin: b.managedMemoryOrigin, args: oneArgList(b.byteTy))
+	var ps195 = ParamSpecList.create(0)
+	ps195.push(ParamSpec.make("_", ty: ty194, conv: Convention.convLet))
+	let f196 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketResolve, name: "socketResolve", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps195, listed: true)
+	ft.lists[funcList(ft, f: f196)][funcIndex(ft, f: f196)].errTy = b.managedSocketErrorTy
 end 'declareBuiltinsMethods'
 
 function declareRawMethods(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)

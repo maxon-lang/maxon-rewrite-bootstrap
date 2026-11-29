@@ -790,6 +790,60 @@
 		endWithError(errorAddress, osError: osErrorOf(result), table: renameFailures())
 	end 'osRename'
 
+	// osRenameNew moves a file to a destination that must not be there, the check and the move one step: a link of the source
+	// at the destination, which fails EEXIST where it is there, then the unlink of the source, and, where that fails, the
+	// unlink of the link again, so a failure leaves the source where it was. It is the fallback of maxon's runtime, whose first
+	// call is renamex_np with RENAME_EXCL, which the seed does not bind; a link refuses a directory (EPERM), which renamex_np
+	// would move.
+	function osRenameNew(source String, destination String, errorAddress Count)
+		let oldPath = cPathOf(source)
+		let newPath = cPathOf(destination)
+		enterBlocking()
+		var result = checkedInt(__Raw.callImport2("link", arg1: oldPath, arg2: newPath))
+		if not failed(result) 'linked'
+			result = checkedInt(__Raw.callImport1("unlink", arg1: oldPath))
+			if failed(result) 'unmoved'
+				_ = __Raw.callImport1("unlink", arg1: newPath)
+			end 'unmoved'
+		end 'linked'
+		exitBlocking()
+		free(oldPath)
+		free(newPath)
+		endWithError(errorAddress, osError: osErrorOf(result), table: renameFailures())
+	end 'osRenameNew'
+
+	// directoryResolve is the physical path of the file that the bytes of a byte array name, as a new byte array: the file
+	// opened with O_EVTONLY, which asks no access to read it and opens a directory as it opens a file, every link along the
+	// path followed, and its fd asked for its path by F_GETPATH, as maxon's runtime asks, which writes up to MAXPATHLEN bytes
+	// and a terminator. It sets the error word with a __ManagedDirectoryError's case and gives 0 where the open is refused or
+	// the fd names no path.
+	function directoryResolve(path Count, errorAddress Count) returns Count
+		let cPath = cPathOfBytes(__Raw.loadWord(path, offset: osBytesDataOffset), length: __Raw.loadWord(path, offset: osBytesLengthOffset))
+		enterBlocking()
+		let fd = checkedInt(__Raw.callImport3("open", arg1: cPath, arg2: macosOpenEventOnly, arg3: 0))
+		exitBlocking()
+		free(cPath)
+		if failed(fd) 'refused'
+			endWithError(errorAddress, osError: errnoOf(fd), table: resolveFailures())
+			return 0
+		end 'refused'
+		let buffer = alloc(macosPathBytes)
+		enterBlocking()
+		let result = checkedInt(__Raw.callImport3("fcntl", arg1: fd, arg2: macosFcntlGetPath, arg3: buffer))
+		closeFd(fd)
+		exitBlocking()
+		if failed(result) 'unnamed'
+			free(buffer)
+			failWith(errorAddress, errorCase: managedDirectoryResolveFailed)
+			return 0
+		end 'unnamed'
+		let bytes = bytesNew()
+		appendBytesOf(bytes, address: buffer, length: cLength(buffer))
+		free(buffer)
+		succeed(errorAddress)
+		return bytes
+	end 'directoryResolve'
+
 	// osDelete deletes a file, which a directory is not: unlink refuses it.
 	function osDelete(path String, errorAddress Count)
 		let cPath = cPathOf(path)

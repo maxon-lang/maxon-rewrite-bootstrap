@@ -530,6 +530,9 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrFileRename 'intrFileRename'
 		return lowerFileRename(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrFileRename'
+	if op == ast.Intrinsic.intrFileRenameNew 'intrFileRenameNew'
+		return lowerFileRenameNew(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrFileRenameNew'
 	if op == ast.Intrinsic.intrFileDelete 'intrFileDelete'
 		return lowerFileDelete(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrFileDelete'
@@ -899,6 +902,9 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrManagedFileClose 'intrManagedFileClose'
 		return lowerManagedFileClose(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrManagedFileClose'
+	if op == ast.Intrinsic.intrManagedDirectoryResolve 'intrManagedDirectoryResolve'
+		return lowerManagedDirectoryResolve(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrManagedDirectoryResolve'
 	if op == ast.Intrinsic.intrManagedSocketListen 'intrManagedSocketListen'
 		return lowerManagedSocketListen(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrManagedSocketListen'
@@ -1780,6 +1786,9 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrFileRename 'intrFileRename'
 		return false
 	end 'intrFileRename'
+	if op == ast.Intrinsic.intrFileRenameNew 'intrFileRenameNew'
+		return false
+	end 'intrFileRenameNew'
 	if op == ast.Intrinsic.intrFileDelete 'intrFileDelete'
 		return false
 	end 'intrFileDelete'
@@ -2149,6 +2158,9 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrManagedFileClose 'intrManagedFileClose'
 		return false
 	end 'intrManagedFileClose'
+	if op == ast.Intrinsic.intrManagedDirectoryResolve 'intrManagedDirectoryResolve'
+		return false
+	end 'intrManagedDirectoryResolve'
 	if op == ast.Intrinsic.intrManagedSocketListen 'intrManagedSocketListen'
 		return false
 	end 'intrManagedSocketListen'

@@ -45,6 +45,21 @@ let osBytesDataOffset = 16 as Count
 
 	let moveFileReplaceExisting = 1
 
+	// moveFileWriteThrough is MOVEFILE_WRITE_THROUGH: MoveFileExW returns once the move is on the disk, as maxon's renameNew asks.
+	let moveFileWriteThrough = 8
+
+	// fileShareAll is FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE: a handle that keeps no other one from the file.
+	let fileShareAll = 7
+
+	// noAccess asks CreateFileW for no access to the file, which opens one the process may not read for naming it alone.
+	let noAccess = 0
+
+	// fileFlagBackupSemantics is FILE_FLAG_BACKUP_SEMANTICS, without which CreateFileW opens no directory.
+	let fileFlagBackupSemantics = 0x02000000
+
+	// finalPathNormalized is FILE_NAME_NORMALIZED | VOLUME_NAME_DOS, GetFinalPathNameByHandleW's path with a drive letter.
+	let finalPathNormalized = 0
+
 	let dwordMask = 0xFFFFFFFF
 
 	// dwordBits is the width of a DWORD, which the high half of a 64-bit quantity that Windows gives in two is shifted by.
@@ -70,6 +85,10 @@ let osBytesDataOffset = 16 as Count
 	let win32FileExists = 80
 
 	let win32DirNotEmpty = 145
+
+	// win32AlreadyExists is ERROR_ALREADY_EXISTS, which MoveFileExW without MOVEFILE_REPLACE_EXISTING fails with where the
+	// destination is there.
+	let win32AlreadyExists = 183
 #endif
 
 let failureNotFound = 0
@@ -154,6 +173,13 @@ let directoryDeleteNotFound = 0
 let directoryDeleteNotEmpty = 1
 
 let directoryDeleteFailed = 2
+
+// The cases of __ManagedDirectoryError that a resolve of a path fails with, by their position in the enum.
+let managedDirectoryNotFound = 0
+
+let managedDirectoryAccessDenied = 1
+
+let managedDirectoryResolveFailed = 10
 
 // The bits of the attributes word that osFileInfo gives, which lowering reads FileInfo's flags from.
 let infoDirectoryFlag = 1
@@ -257,7 +283,7 @@ typealias FailureCase = int(0 to 255)
 		if win32 == win32SharingViolation 'busy'
 			return failureBusy
 		end 'busy'
-		if win32 == win32FileExists or win32 == win32DirNotEmpty 'exists'
+		if win32 == win32FileExists or win32 == win32DirNotEmpty or win32 == win32AlreadyExists 'exists'
 			return failureAlreadyExists
 		end 'exists'
 		return failureOther
@@ -281,6 +307,12 @@ end 'writeFailures'
 function renameFailures() returns Count
 	return failureCases(renameNotFound, accessDenied: renameAccessDenied, busy: renameBusy, alreadyExists: renameAlreadyExists, other: renameFailed)
 end 'renameFailures'
+
+// resolveFailures is the table of a resolve of a path, whose error is a __ManagedDirectoryError: what names nothing, what the
+// process may not look up, and every other refusal.
+function resolveFailures() returns Count
+	return failureCases(managedDirectoryNotFound, accessDenied: managedDirectoryAccessDenied, busy: managedDirectoryResolveFailed, alreadyExists: managedDirectoryResolveFailed, other: managedDirectoryResolveFailed)
+end 'resolveFailures'
 
 function deleteFailures() returns Count
 	return failureCases(deleteNotFound, accessDenied: deleteAccessDenied, busy: deleteBusy, alreadyExists: deleteFailed, other: deleteFailed)
@@ -1123,6 +1155,56 @@ end 'osReadBinary'
 		free(wideDestination)
 		endWithError(errorAddress, osError: win32, table: renameFailures())
 	end 'osRename'
+
+	// osRenameNew moves a file or a directory to a destination that must not be there, the check and the move one step:
+	// MoveFileExW without MOVEFILE_REPLACE_EXISTING, which fails ERROR_ALREADY_EXISTS where it is there, written through, as
+	// maxon's runtime asks.
+	function osRenameNew(source String, destination String, errorAddress Count)
+		let wideSource = widePathOf(source)
+		let wideDestination = widePathOf(destination)
+		var win32 = 0 as Count
+		enterBlocking()
+		if dword(__Raw.callImport3("MoveFileExW", arg1: wideSource, arg2: wideDestination, arg3: moveFileWriteThrough)) == 0 'failed'
+			win32 = win32Error()
+		end 'failed'
+		exitBlocking()
+		free(wideSource)
+		free(wideDestination)
+		endWithError(errorAddress, osError: win32, table: renameFailures())
+	end 'osRenameNew'
+
+	// directoryResolve is the physical path of the file that the bytes of a byte array name, as a new byte array of its UTF-8:
+	// the file opened for naming alone (no access asked, a directory opened as a file is) and its handle asked for its final
+	// path, every link and junction followed, by GetFinalPathNameByHandleW, which spells it \\?\ and a drive letter or
+	// \\?\UNC\ and a share (FilePath.dosSpellingOf drops the prefix). It sets the error word with a __ManagedDirectoryError's case
+	// and gives 0 where the open is refused or the path does not fit.
+	function directoryResolve(path Count, errorAddress Count) returns Count
+		let wide = widePathOfBytes(__Raw.loadWord(path, offset: osBytesDataOffset), length: __Raw.loadWord(path, offset: osBytesLengthOffset))
+		var win32 = 0 as Count
+		let handle = openWide(wide, access: noAccess, share: fileShareAll, disposition: openExisting, flags: fileFlagBackupSemantics, win32Address: __Raw.addressOf(win32))
+		if handle == invalidHandle 'refused'
+			endWithError(errorAddress, osError: win32, table: resolveFailures())
+			return 0
+		end 'refused'
+		let buffer = alloc(longPathUnits * wideUnitBytes)
+		enterBlocking()
+		let units = dword(__Raw.callImport4("GetFinalPathNameByHandleW", arg1: handle, arg2: buffer, arg3: longPathUnits, arg4: finalPathNormalized))
+		exitBlocking()
+		closeHandle(handle)
+		if units == 0 or units >= longPathUnits 'unnamed'
+			free(buffer)
+			failWith(errorAddress, errorCase: managedDirectoryResolveFailed)
+			return 0
+		end 'unnamed'
+		let room = alloc(units * maxUtf8BytesPerUnit)
+		let length = utf8FromUtf16(buffer, units: units, dst: room)
+		free(buffer)
+		let bytes = bytesNew()
+		appendBytesOf(bytes, address: room, length: length)
+		free(room)
+		succeed(errorAddress)
+		return bytes
+	end 'directoryResolve'
 
 	// osDelete deletes a file, which a directory is not: DeleteFileW refuses it.
 	function osDelete(path String, errorAddress Count)

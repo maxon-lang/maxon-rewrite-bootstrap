@@ -402,6 +402,34 @@ function entryOsRename(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	try errorWord(vm, f: f, x: x, word: word)
 end 'entryOsRename'
 
+// entryOsRenameNew moves a file onto a destination that is not there, in the interpreter's own file layer, as one step, as
+// createEmpty makes a file: the interpreter runs one function of the program at a time, so nothing of the program runs between
+// the check that nothing is at the destination and the rename. (A process outside the program that makes the destination between
+// the two is not excluded, as it is by the compiled entry.)
+function entryOsRenameNew(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	let fromAt = try textIndex(vm, o: argRef(vm, f: f, x: x, i: 0), what: "a path")
+	let source = programPath(vm, text: try vm.h.texts.get(fromAt) otherwise panic("interp: a text that textIndex gave"))
+	let toAt = try textIndex(vm, o: argRef(vm, f: f, x: x, i: 1), what: "a path")
+	let dest = programPath(vm, text: try vm.h.texts.get(toAt) otherwise panic("interp: a text that textIndex gave"))
+	var word = 0 as ir.Word
+	if File.exists(dest) 'taken'
+		word = caseWord(ast.errorRenameAlreadyExists)
+	end 'taken' else 'free'
+		try 'rename'
+			File.rename(source, to: dest)
+		end 'rename' otherwise (e) 'failed'
+			match e 'kind'
+				failed then word = caseWord(ast.errorRenameFailed)
+				notFound then word = caseWord(ast.errorRenameNotFound)
+				accessDenied then word = caseWord(ast.errorRenameAccessDenied)
+				busy then word = caseWord(ast.errorRenameBusy)
+				alreadyExists then word = caseWord(ast.errorRenameAlreadyExists)
+			end 'kind'
+		end 'failed'
+	end 'free'
+	try errorWord(vm, f: f, x: x, word: word)
+end 'entryOsRenameNew'
+
 function entryOsDelete(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let at = try textIndex(vm, o: argRef(vm, f: f, x: x, i: 0), what: "a path")
 	let path = programPath(vm, text: vm.h.texts[at].clone())

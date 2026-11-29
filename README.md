@@ -861,8 +861,8 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   `HttpClient.maxon`) was never converted.
   Every other file of the listing, 4 files in the `system/` and `net/` modules, is still converted, and so are the rules of
   `cmd/convert` that act on them:
-  `file/File.maxon` (no `renameNew` yet), `filepath/FilePath.maxon` with `core/FilePath.maxon`, its
-  core's half (no `resolvedPhysically` yet, and the built-in record goes with it), `heap/HeapStats.maxon`
+  `file/File.maxon` (its `renameNew` is the built-in row, as `rename` is), `filepath/FilePath.maxon` with `core/FilePath.maxon`, its
+  core's half (the built-in record goes with it; `resolvedPhysically` calls the library's `__ManagedDirectory`, `filepath/managedDirectory.maxon`), `heap/HeapStats.maxon`
   and `http/HttpClient.maxon` (TLS is
   not brought over, so `secureTransportOver`, `clientHandshakeFault` and the TLS options are absent, and its `send` is written by
   hand beside it in `http/clientSend.maxon`, which folds into it when it graduates). Of the rules, `extendedBuiltinRecords` keeps `File`, `FileInfo` and `FilePath` as extensions of
@@ -5309,6 +5309,8 @@ records that have no fields (`internal/builtingen/table.go`), so a program calls
 | `File.openRead(path)` | `FileStreamReader`, maxon's `stream.StreamReader with FileSource` (`stdlib/system/file`): lines, exact counts of bytes and the rest of the file, read as the file's reads are (see "An open file", below); it is ended with `reader.source.close()` | `FileReadError` |
 | `FileWriter.open(path)`, with an optional `mode: FilePermission`, and `FileWriter.openNew(path)` (a file that must not be there, `alreadyExists`) | `FileWriter`, maxon's (`stdlib/system/file/fileWriter.maxon`): `write(bytes)` writes all of them; `close()` ends it; `writeAll(bytes)` and `writeAllText(s)` write and then close, and end it too | `FileWriteError` |
 | `File.rename(from, to: dest)` | — (what is at `dest` is replaced) | `FileRenameError` |
+| `File.renameNew(from, to: dest)` | — (maxon's: `dest` must not be there, the check and the move one step, so of two renames onto one path exactly one wins: `renameat2` with `RENAME_NOREPLACE` on Linux, which a file system without the flag (`EINVAL`) or a kernel without the call (`ENOSYS`) does as `linkat` and an `unlink` of the source; `link` and `unlink` on macOS (see "Where it differs from Maxon"); `MoveFileExW` without `MOVEFILE_REPLACE_EXISTING`, written through, on Windows; the interpreter checks that nothing is at `dest` and renames, as it makes a file that must not be there) | `FileRenameError`, `alreadyExists` where `dest` is there |
+| `path.resolvedPhysically()` | `FilePath`, maxon's (`stdlib/system/filepath/FilePath.maxon`, over the library's `__ManagedDirectory.resolve` and `__Builtins.directoryResolve`): the path the file system names the file by, every link followed, every `..` taken against the directory reached and a relative path against the working directory. The path is opened for naming alone and its handle asked: `open` with `O_EVTONLY` and `fcntl(F_GETPATH)` on macOS, `O_PATH` and the link `/proc/self/fd/<fd>` on Linux, `CreateFileW` with no access and `GetFinalPathNameByHandleW` on Windows, whose `\\?\` is dropped (a share comes back `\\server\share\...`, a volume with no drive letter throws `failed`); the interpreter runs none, so a program that calls it is `// native-only` | `PathResolveError`: `notFound` for a path that names nothing (or runs through a file), `accessDenied`, `failed` |
 | `File.delete(path)` | — (a directory is refused, `accessDenied`) | `FileDeleteError` |
 | `Directory.delete(path)` | — (removes an empty directory: one that still holds an entry is refused, `notEmpty`, a file or a link there is `deleteFailed`, and a path through a file `notFound`; `RemoveDirectoryW`, `rmdir`, and `unlinkat` with `AT_REMOVEDIR` on arm64 Linux, which has no `rmdir`; the interpreter runs no `Directory.delete`, so a program that calls it is `// native-only`) | `DirectoryDeleteError` |
 | `File.info(path)` | `FileInfo`: `size` (maxon's `FileSize`), `modifiedTime` and `accessedTime` (maxon's `Timestamp`: Unix seconds on the file system's clock), `createdTime` (a `FileCreatedTime`, a built-in union of `time(value Timestamp)` and `notReported`, since not every system records when a file was made), `isDirectory`, `isReadOnly`; `createdTime` is `time` of the file's creation time on Windows (`FindFirstFileW`) and of `st_birthtime` on macOS, and on Linux of `stx_btime` from `statx` with `STATX_BTIME`, or `notReported` when `stx_mask` lacks the bit (a file system that records none, such as procfs, sysfs and WSL's `/mnt/c` and the like) or the kernel has no `statx`: the inode change time (`st_ctime`) is never given in its place, and the rest of the `FileInfo` is read from `newfstatat` as before, and the interpreter gives what the host does; `FileSize` and `Timestamp` are built-in aliases of `int(0 to u64.max)`, as `Count` is, but types of their own (a `Count` is cast to one with `as`), and the library's `stdlib/system/file` gives `FileInfo` maxon's `FileInfo.create(size, modifiedTime:, createdTime:, accessedTime:, isDirectory:, isReadOnly:)`, whose `createdTime` is a `FileCreatedTime`; read from the directory's record of the file (`FindFirstFileW`), so a file another process holds open is no failure | `FileInfoError` |
@@ -5355,7 +5357,7 @@ records that have no fields (`internal/builtingen/table.go`), so a program calls
   is made with `FilePath.from`, or from a string literal with `FilePath from "text"`, which panics where `from` would throw.
   The rest of maxon's `FilePath` (`join`, `parent`, `filename`, `fileExtension`, `stem`, `normalize`, `resolve`,
   `relativeTo`, `isInside`, `startsWith`, `equals`, `hash`...) is maxon's, converted as an extension of the built-in record
-  (`stdlib/system/filepath/FilePath.maxon`), less `resolvedPhysically`, which needs a raw directory call there is not.
+  (`stdlib/system/filepath/FilePath.maxon`), `resolvedPhysically` among them, over the library's `__ManagedDirectory.resolve`.
   The built-in record goes once a seed compiles the library's type: then its `from`, `init` and `toString` rows go, the
   conversion writes the type rather than an extension, the OS rows (`File`, `Directory`, `Process.executablePath`,
   `Subprocess.runInDirectory`, `FilePathArray`) find the library's `FilePath` by its name at the root, as a map literal finds
@@ -6986,7 +6988,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   elements; maxon sizes a narrower integer's elements by their range too. `String.from(bytes)` copies the bytes where maxon's shares the
   array's buffer, and a `String` here is its bytes, so neither direction scans them.
 - The OS functions (see "The OS") have maxon's names, signatures and errors, but are a subset, built in rather than
-  stdlib code: `FilePath`'s built-in `from` does not resolve a `file://` URL (one is taken as a path); `File` has no `renameNew` or `openRead`,
+  stdlib code: `FilePath`'s built-in `from` does not resolve a `file://` URL (one is taken as a path); `File` has no `openRead`,
   `Directory.exists`, `removeTree` and `removeContents` are maxon's (`stdlib/system/directory` extends the built-in with the last two), and
   `Directory.list` lists in the order the system gives; `Process` has `environmentVariable`, `executablePath`, `id`, `setExitCode`, `exit` and `enterBackgroundPriority` built in, and the library's environment functions (see "The OS"); `Subprocess.run`
   takes no `workingDirectory:` or `deadline:` (`runWithDeadline` takes the deadline), and `CollectedOutput` has no `status`, `pid` or `durationMs`;
@@ -6994,6 +6996,10 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   the `A` Win32 calls, so a path or an argument is bytes in the system's code page rather than UTF-8 turned into
   UTF-16, and `CommandLine.args()` splits only a token quoted whole, not by every `CommandLineToArgvW` rule; the port
   of the runtime to `self/` does what maxon does.
+- **`File.renameNew` on macOS is a `link` and an `unlink`** (`runtime/macos.maxon`, `osRenameNew`), the fallback of maxon's
+  runtime, without its first call, `renamex_np` with `RENAME_EXCL`, which the seed does not bind. The destination is still
+  never replaced and one of two renames onto a path wins, but a directory, which `link` refuses (`EPERM`), is not moved:
+  it throws `accessDenied`, where maxon's moves it. Linux and Windows move one as maxon does.
 - The runtime's source (see "The runtime") is written on a `__Raw` of minimaxon's own: maxon's `loadByte`, `loadWord`,
   `storeByte` and `storeWord` with the 2- and 4-byte widths beside them, unchecked arithmetic, the addresses of the
   stub's globals and a call of any DLL function by name, where maxon has a row for each OS operation, a scratch area and

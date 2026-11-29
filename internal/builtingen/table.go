@@ -77,6 +77,8 @@ var rawLibraryTypes = []struct {
 	{"__ManagedFile", "stdlib/system/file/managedFile.maxon", []string{"openRead", "openWrite", "openWriteExecutable", "openCreateNew", "readAppending", "write", "sync", "size", "position", "sendOn", "close"}, rawSurface{What: "the raw OS file handle type is nameable", Instead: "use 'File'"}},
 	// __ManagedSocket is maxon's owned TCP socket, which TcpClient and TcpListener hold.
 	{"__ManagedSocket", "stdlib/net/net/managedSocket.maxon", []string{"tcpConnect", "bindListener", "boundPort", "accept", "sendFrom", "recv", "timedOut", "setReadDeadline", "setWriteDeadline", "shutdownWrite", "ofAccepted", "close"}, rawSurface{What: "the raw OS socket type is nameable", Instead: "use 'TcpClient' or 'TcpListener'"}},
+	// __ManagedDirectory is maxon's directory surface, of which the library declares the one call FilePath.resolvedPhysically makes.
+	{"__ManagedDirectory", "stdlib/system/filepath/managedDirectory.maxon", []string{"resolve"}, rawSurface{What: "the raw OS directory type is nameable", Instead: "use 'Directory' or 'FilePath'"}},
 }
 
 // stdAlias is a built-in ranged alias of maxon's stdlib (`Count`, `ExitCode`...), which the rows of the table name and
@@ -455,6 +457,21 @@ var enumTypes = []enumType{
 		{"addressFailed", "ErrorListenerAddressFailed"},
 		{"closed", "ErrorListenerClosed"},
 		{"acceptRetriable", "ErrorListenerAcceptRetriable"},
+	}},
+	// ManagedDirectoryError is what maxon's __ManagedDirectory rows throw, its cases maxon's (stdlib/Builtins.maxon), of which the
+	// resolve of a path throws notFound, accessDenied and resolveFailed.
+	{Key: "ManagedDirectoryError", Name: "__ManagedDirectoryError", Cases: []enumCase{
+		{"notFound", "ErrorManagedDirectoryNotFound"},
+		{"accessDenied", "ErrorManagedDirectoryAccessDenied"},
+		{"openSearchFailed", "ErrorManagedDirectoryOpenSearchFailed"},
+		{"nextFailed", "ErrorManagedDirectoryNextFailed"},
+		{"iteratorInvalid", "ErrorManagedDirectoryIteratorInvalid"},
+		{"createFailed", "ErrorManagedDirectoryCreateFailed"},
+		{"currentPathFailed", "ErrorManagedDirectoryCurrentPathFailed"},
+		{"closed", "ErrorManagedDirectoryClosed"},
+		{"deleteFailed", "ErrorManagedDirectoryDeleteFailed"},
+		{"deleteNotEmpty", "ErrorManagedDirectoryDeleteNotEmpty"},
+		{"resolveFailed", "ErrorManagedDirectoryResolveFailed"},
 	}},
 	// FilePermission is maxon's: the mode of a file that a write creates, 0666 or 0755 on a system that has modes.
 	{Key: "FilePermission", Name: "FilePermission", Cases: []enumCase{
@@ -1215,6 +1232,9 @@ var tableFunctions = []function{
 	{Owner: "File", Name: "writeText", Static: true, Params: []string{"path FilePath", "content String", "mode FilePermission = normal"}, Throws: "FileWriteError", Intrinsic: "FileWriteText"},
 	{Owner: "File", Name: "writeBinary", Static: true, Params: []string{"path FilePath", "content Array with Byte", "mode FilePermission = normal"}, Throws: "FileWriteError", Intrinsic: "FileWriteBinary"},
 	{Owner: "File", Name: "rename", Static: true, Params: []string{"from FilePath", "to FilePath"}, Throws: "FileRenameError", Intrinsic: "FileRename"},
+	// renameNew is maxon's: a rename onto a destination that must not be there, the check and the move one step, so that of two
+	// renames onto one path exactly one wins and the other throws alreadyExists.
+	{Owner: "File", Name: "renameNew", Static: true, Params: []string{"from FilePath", "to FilePath"}, Throws: "FileRenameError", Intrinsic: "FileRenameNew"},
 	{Owner: "File", Name: "delete", Static: true, Params: []string{"path FilePath"}, Throws: "FileDeleteError", Intrinsic: "FileDelete"},
 	// exists is maxon's File.exists: whether a file or a directory is at the path.
 	{Owner: "File", Name: "exists", Static: true, Params: []string{"path FilePath"}, Result: "Bool", Intrinsic: "FileExists"},
@@ -1446,6 +1466,9 @@ var tableFunctions = []function{
 	{Owner: "Builtins", Name: "fileSize", Static: true, Params: []string{"_ Count"}, Result: "Count", Throws: "ManagedFileError", Intrinsic: "ManagedFileSize", Instead: "File"},
 	{Owner: "Builtins", Name: "filePosition", Static: true, Params: []string{"_ Count"}, Result: "Count", Throws: "ManagedFileError", Intrinsic: "ManagedFilePosition", Instead: "File"},
 	{Owner: "Builtins", Name: "fileClose", Static: true, Params: []string{"_ Count"}, Throws: "ManagedFileError", Intrinsic: "ManagedFileClose", Instead: "File"},
+	// The row under the library's __ManagedDirectory (stdlib/system/filepath/managedDirectory.maxon): the physical path of the bytes
+	// of a path, every link followed, as the bytes of a new buffer, which FilePath.resolvedPhysically makes a String of.
+	{Owner: "Builtins", Name: "directoryResolve", Static: true, Params: []string{"_ ManagedMemory with Byte"}, Result: "ManagedMemory with Byte", Throws: "ManagedDirectoryError", Intrinsic: "ManagedDirectoryResolve", Instead: "FilePath"},
 	// The rows of a TCP socket under the library's __ManagedSocket, whose word they give and take (runtime/socket.maxon): a socket
 	// of the runtime's, an fd that does not wait, registered with the event queue for good, whose calls are made first and park
 	// the green thread only while they would wait (EAGAIN), as Go's internal/poll does. An address is the 4 bytes of an IPv4
@@ -1806,6 +1829,7 @@ var entries = []entry{
 	{"OsWriteTextMode", "rt.os.writeTextMode", "Os", roleCall, "(path String, content String, executable, error): executable is whether a file that the write creates gets the executable mode"},
 	{"OsWriteBinaryMode", "rt.os.writeBinaryMode", "Os", roleCall, "(path String, content ByteArray, executable, error): executable is whether a file that the write creates gets the executable mode"},
 	{"OsRename", "rt.os.rename", "Os", roleCall, "(from String, to String, error): replaces what is at to"},
+	{"OsRenameNew", "rt.os.renameNew", "Os", roleCall, "(from String, to String, error): fails alreadyExists where something is at to, the check and the move one step"},
 	{"OsDelete", "rt.os.delete", "Os", roleCall, "(path String, error)"},
 	{"OsFileInfo", "rt.os.fileInfo", "Os", roleCall, "(path String, size, created, accessed, attributes, error) -> modified: the times in Unix seconds, and the attributes as a word whose bit 0 is whether the path is a directory, bit 1 whether it is read-only and bit 2 whether the system does not report when the file was made, which leaves `created` 0"},
 	{"OsIsDirectory", "rt.os.isDirectory", "Os", roleCall, "(path String) -> bool"},
@@ -1819,6 +1843,7 @@ var entries = []entry{
 	{"FileOpenWrite", "rt.file.openWrite", "Os", roleCall, "(path ByteArray, error) -> handle: the file opened to write, made where it is not there and emptied where it is"},
 	{"FileOpenWriteExecutable", "rt.file.openWriteExecutable", "Os", roleCall, "(path ByteArray, error) -> handle: rt.file.openWrite, a file it makes getting the executable mode where the system has modes"},
 	{"FileOpenCreateNew", "rt.file.openCreateNew", "Os", roleCall, "(path ByteArray, error) -> handle: a file that must not be there (alreadyExists), made and opened to write in one step"},
+	{"DirectoryResolve", "rt.directory.resolve", "Os", roleCall, "(path ByteArray, error) -> ByteArray: the physical path of the file the bytes of the path name, every link followed and taken against the working directory, opened for naming alone and asked of its handle (macOS F_GETPATH, Linux /proc/self/fd, Windows GetFinalPathNameByHandleW, in its extended spelling); the error word a __ManagedDirectoryError's case"},
 	{"FileReadAppending", "rt.file.readAppending", "Os", roleCall, "(handle, buffer ByteArray, most, error) -> count: reads up to most bytes after the buffer's length, which grows by them, within its capacity; 0 at the end of the file"},
 	{"FileWrite", "rt.file.write", "Os", roleCall, "(handle, buffer ByteArray, error) -> count: writes the whole buffer"},
 	{"FileSync", "rt.file.sync", "Os", roleCall, "(handle, error): forces the handle's data to its device in one bracketed call into the kernel, as Go's File.Sync does (macOS F_FULLFSYNC, fsync where the file system has none; Linux fsync; Windows FlushFileBuffers); what the system reports sets the error word with writeFailed, the handle open all the same"},
@@ -2136,6 +2161,7 @@ var runtimeFunctions = []runtimeFunction{
 	{"OsWriteTextMode", "osWriteTextMode(path String, content String, executable Bool, errorAddress Count)"},
 	{"OsWriteBinaryMode", "osWriteBinaryMode(path String, content Count, executable Bool, errorAddress Count)"},
 	{"OsRename", "osRename(source String, destination String, errorAddress Count)"},
+	{"OsRenameNew", "osRenameNew(source String, destination String, errorAddress Count)"},
 	{"OsDelete", "osDelete(path String, errorAddress Count)"},
 	{"OsFileInfo", "osFileInfo(path String, size Count, created Count, accessed Count, attributes Count, errorAddress Count) Count"},
 	{"OsIsDirectory", "osIsDirectory(path String) Bool"},
@@ -2147,6 +2173,7 @@ var runtimeFunctions = []runtimeFunction{
 	{"FileOpenWrite", "fileOpenWrite(path Count, errorAddress Count) Count"},
 	{"FileOpenWriteExecutable", "fileOpenWriteExecutable(path Count, errorAddress Count) Count"},
 	{"FileOpenCreateNew", "fileOpenCreateNew(path Count, errorAddress Count) Count"},
+	{"DirectoryResolve", "directoryResolve(path Count, errorAddress Count) Count"},
 	{"FileReadAppending", "fileReadAppending(handle Count, buffer Count, most Count, errorAddress Count) Count"},
 	{"FileWrite", "fileWrite(handle Count, buffer Count, errorAddress Count) Count"},
 	{"FileSync", "fileSync(handle Count, errorAddress Count)"},

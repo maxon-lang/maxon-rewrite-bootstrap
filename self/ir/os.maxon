@@ -379,6 +379,14 @@ function lowerManagedFileOpenCreateNew(mutates l Lowerer, p ast.Project, ms ast.
 	return openHandle(l, p: p, ms: ms, c: c, args: args, symbol: Rt.rtFileOpenCreateNew)
 end 'lowerManagedFileOpenCreateNew'
 
+// lowerManagedDirectoryResolve is the physical path of the bytes of the call's one argument, by the runtime's entry, as a new
+// byte array, which the library's __ManagedDirectory.resolve gives; the error word is a __ManagedDirectoryError's.
+function lowerManagedDirectoryResolve(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let dst = newReg(l, kind: IrKind.kindManaged)
+	let path = try args.get(0) otherwise panic("a resolve of a path takes the path's bytes, which the checker has seen")
+	return failing(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), dst: dst, symbol: Rt.rtDirectoryResolve, args: argsOf1(path))
+end 'lowerManagedDirectoryResolve'
+
 // openHandle is an open of the file whose path is the bytes of the call's one argument, by the runtime's entry, which gives the
 // handle's word, which the library's __ManagedFile holds until its close, and whose error word is a __ManagedFileError's.
 function openHandle(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, args RegList, symbol Rt) returns Reg
@@ -460,6 +468,15 @@ function lowerFileRename(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c
 	_ = failing(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), dst: noReg, symbol: Rt.rtOsRename, args: argsOf2(from, b: target))
 	return konst(l, value: 0 as Word)
 end 'lowerFileRename'
+
+// lowerFileRenameNew is a rename onto a destination that must not be there, by the runtime's entry, which fails alreadyExists
+// where it is there.
+function lowerFileRenameNew(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let from = pathText(l, path: try args.get(0) otherwise panic("a rename takes the path it moves, which the checker has seen"))
+	let target = pathText(l, path: try args.get(1) otherwise panic("a rename takes the path it moves to, which the checker has seen"))
+	_ = failing(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), dst: noReg, symbol: Rt.rtOsRenameNew, args: argsOf2(from, b: target))
+	return konst(l, value: 0 as Word)
+end 'lowerFileRenameNew'
 
 function lowerFileDelete(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let path = pathText(l, path: args[0])

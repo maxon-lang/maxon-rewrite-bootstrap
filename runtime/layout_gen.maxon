@@ -1398,6 +1398,9 @@ let macosMapFixed = 16 as Count
 // macosOpenReadOnly is O_RDONLY | O_CLOEXEC.
 let macosOpenReadOnly = 16777216 as Count
 
+// macosOpenEventOnly is O_EVTONLY | O_CLOEXEC: an fd that names a file for its events alone, asking no access to read it, as a path is resolved through.
+let macosOpenEventOnly = 16809984 as Count
+
 // macosOpenReadWrite is O_RDWR, without O_CLOEXEC: an fd that an exec keeps, as a standard stream is.
 let macosOpenReadWrite = 2 as Count
 
