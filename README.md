@@ -7334,11 +7334,13 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   library leaves out what runs a session (`cmd/convert`, tls.go).
 - **The HTTP server is minimaxon's own design, not maxon's** (`stdlib/net/http`). `HttpServer.bind(host, port:)`
   gives a linear server that `close()` or `serve(handler, config:)` ends, `config` a `ServerConfig.create()` where it is left
-  out; `serve` gives an `HttpServing`, whose `stop(deadlineMs)`
+  out; `serve` gives an `HttpServing`, which holds the owner of the accept loop, so it cannot be dropped: a program ends it
+  by `wait()`, which waits for the accept loop's end, or by `stop(deadlineMs)`, which
   closes the listener, closes each connection that holds no request at once, lets one whose request has begun to arrive
   finish its answer, closes those still open at the deadline, and returns once every connection has ended. The accept loop
-  is a service on the listener's readiness (`acceptor.maxon`), which keeps each connection's handle in a slot table and
-  learns of its end by `conn.notifyStopped(...)`; at `ServerConfig.maxConnections` it leaves the listener unarmed until a
+  is a service on the listener's readiness (`acceptor.maxon`), which keeps each connection's owner in a slot table (a union
+  with an empty case, emptied and filled by an exchange), learns of its end by `conn.notifyStopped(...)` and then shuts the
+  owner down, and shuts down in its `finish` every connection left in the table; at `ServerConfig.maxConnections` it leaves the listener unarmed until a
   connection ends, so the kernel's backlog holds the rest. Each connection is a service of its own (`conn.maxon`), whose factory arms its socket and its head deadline under
   `self.handle`, so no message starts it, as the acceptor's factory starts accepting; it runs on its
   socket's readiness and one `Timer`, made at its first arm and moved by `reset` from phase to phase, so a phase makes no
