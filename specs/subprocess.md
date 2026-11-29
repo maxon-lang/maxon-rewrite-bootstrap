@@ -4386,6 +4386,7 @@ feed settled, child exit 7
 ```
 
 <!-- test: subprocess-streaming-a-megabyte-stdin-feed-to-a-child-that-has-exited-settles -->
+<!-- native: it builds its megabyte feed a byte at a time before it starts the child, which the interpreter runs past the 10 s run deadline where the executable takes a fraction of a second -->
 <!-- unsupported-targets: wasm32-wasi -->
 The same feed with a line larger than a pipe holds: the first push meets the broken pipe and the feed is spent.
 ```maxon

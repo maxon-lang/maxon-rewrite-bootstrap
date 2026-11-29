@@ -9067,6 +9067,7 @@ subprocess.md: subprocess-stdout-reader-read-bytes-at-end-of-stream-answers-what
 subprocess.md: subprocess-stdout-reader-read-bytes-yields-the-written-bytes-in-chunks
 subprocess.md: subprocess-streaming-a-blank-line-is-not-the-end-of-the-stream
 subprocess.md: subprocess-streaming-a-direct-write-is-refused-while-a-payload-is-queued
+subprocess.md: subprocess-streaming-a-megabyte-stdin-feed-to-a-child-that-has-exited-settles @arm64-macos
 subprocess.md: subprocess-streaming-a-megabyte-written-to-a-child-that-has-exited-is-refused-as-ioFailed
 subprocess.md: subprocess-streaming-a-second-queued-payload-is-refused-while-the-first-is-pending
 subprocess.md: subprocess-streaming-a-stdin-feed-to-a-child-that-has-exited-settles @arm64-macos
