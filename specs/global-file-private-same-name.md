@@ -507,7 +507,7 @@ export function viaLoop() returns ExitCode
 end 'viaLoop'
 
 export function viaClosure() returns ExitCode
-	let add = function(counter ExitCode) gives counter + 10
+	let add = function(counter ExitCode) gives try counter + 10 otherwise panic("out of range")
 	return try add(5) + counter otherwise panic("out of range")
 end 'viaClosure'
 

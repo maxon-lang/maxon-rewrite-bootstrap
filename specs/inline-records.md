@@ -383,7 +383,7 @@ end 'Pair'
 
 function main() returns ExitCode
 	let p = Pair.create(3, hi: 4)
-	let sum = function() gives p.lo + p.hi
+	let sum = function() gives try p.lo + p.hi otherwise panic("out of range")
 	let before = HeapStats.allocationsLive()
 	let first = sum()
 	let second = sum()

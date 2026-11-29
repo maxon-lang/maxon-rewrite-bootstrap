@@ -234,7 +234,7 @@ end 'main'
 typealias Integer = int(i64.min to i64.max)
 
 function double(x Integer) returns Integer
-	return x * 2
+	return try x * 2 otherwise panic("out of range")
 end 'double'
 
 function main() returns ExitCode
@@ -351,7 +351,7 @@ end 'main'
 typealias Integer = int(i64.min to i64.max)
 
 function negate(x Integer) returns Integer
-	return -x
+	return try -x otherwise panic("out of range")
 end 'negate'
 
 function main() returns ExitCode

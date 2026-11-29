@@ -159,7 +159,7 @@ end 'step'
 
 function run(k Code) returns ExitCode
 	try 'work'
-		let double = function(n Code) gives n + n
+		let double = function(n Code) gives try n + n otherwise panic("out of range")
 		print("closure={double(3)}\n")
 		let v = step(k)
 		print("v={v}\n")

@@ -294,7 +294,7 @@ end 'main'
 function main() returns ExitCode
 	let list = List from [10, 20, 30]
 	let v = (try list.get(5) otherwise 99) as FullRangeInt
-	return v as ExitCode
+	return try v as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -304,7 +304,7 @@ end 'main'
 <!-- test: insert.at-beginning -->
 ```maxon
 function main() returns ExitCode
-	let list = List from [20, 30]
+	var list = List from [20, 30]
 	try list.insert(0, value: 10) otherwise 'err'
 		return 1
 	end 'err'
@@ -354,7 +354,7 @@ end 'main'
 <!-- test: insert.at-end -->
 ```maxon
 function main() returns ExitCode
-	let list = List from [10, 20]
+	var list = List from [10, 20]
 	try list.insert(2, value: 30) otherwise 'err'
 		return 1
 	end 'err'
@@ -384,7 +384,7 @@ unchanged, rather than clamp the index to the tail and grow the list.
 
 ```maxon
 function main() returns ExitCode
-	let list = List from [10]
+	var list = List from [10]
 	try list.insert(5, value: 99) otherwise 'oob'
 		print("threw\n")
 		print("{list.count()}\n")

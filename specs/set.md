@@ -180,7 +180,7 @@ function main() returns ExitCode
 		end 'missing'
 		i = i + 1
 	end 'check'
-	return allPresent
+	return try allPresent as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

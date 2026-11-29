@@ -68,9 +68,20 @@ function checkFromCollection(mutates c Checker, p ast.Project, mutates ms ast.Mo
 		return ty
 	end 'given'
 	var args = ast.TypeIDList.create(0)
-	args.push(ast.typeArgAt(ms.types, reads: p.types, t: literal, index: 0))
+	let element = ast.typeArgAt(ms.types, reads: p.types, t: literal, index: 0)
+	args.push(element if ast.originOf(ms.types, reads: p.types, t: ty) == p.builtins.arrayOrigin else growableElement(p, ms: ms, element: element))
 	return instantiateGeneric(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: e), orig: ty, args: args, errs: errs)
 end 'checkFromCollection'
+
+// growableElement is the element of a collection that can grow, written from a literal that names no element: bare numbers
+// take the full-range integer, as maxon's do, since the collection may later hold any number ("full range if growable").
+// Any other element is its own. A fixed array, and an Array written from a literal, keep the range their numbers span.
+function growableElement(p ast.Project, ms ast.ModuleState, element ast.TypeID) returns ast.TypeID
+	if not typeIsAnonInt(ms.types, reads: p.types, t: element) or rangeHi(ms.types, reads: p.types, t: element).gt(ast.I128.i64Max()) 'kept'
+		return element
+	end 'kept'
+	return p.builtins.fullRangeIntTy
+end 'growableElement'
 
 // checkFromFixedArray types a fixed array written from an array literal: an array of the element its head states, or of
 // the one the elements give, whose count is the literal's. A head that states a count takes a literal of as many elements.
@@ -158,7 +169,7 @@ function checkFromArrayLiteral(mutates c Checker, p ast.Project, mutates ms ast.
 			return ast.noType
 		end 'badLiteral'
 		args = openArgs(generics.count())
-		let element = ast.typeArgAt(ms.types, reads: p.types, t: ast.nodeType(c.typing, node: value), index: 0)
+		let element = growableElement(p, ms: ms, element: ast.typeArgAt(ms.types, reads: p.types, t: ast.nodeType(c.typing, node: value), index: 0))
 		match consumes indexOfType(generics, t: ast.typeArgAt(ms.types, reads: p.types, t: declared, index: 0)) 'elementParam'
 			some(i) then args[i] = element
 			none then break

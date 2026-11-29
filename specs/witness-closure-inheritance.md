@@ -419,8 +419,8 @@ type Box uses T where T implements Digest and Tagged
 	end 'create'
 
 	function both() returns Code
-		let f = function(v T) gives v.tag() * 1000 + v.digest()
-		return try f(self.item) as Code otherwise panic("out of range")
+		let f = function(v T) gives try v.tag() * 1000 + v.digest() otherwise panic("out of range")
+		return f(self.item)
 	end 'both'
 end 'Box'
 
@@ -478,8 +478,8 @@ type Box uses T where T implements Digest and Tagged
 	end 'create'
 
 	function both(bias Code) returns Code
-		let f = function(v T) gives v.tag() * 1000 + v.digest() + bias
-		return try f(self.item) as Code otherwise panic("out of range")
+		let f = function(v T) gives try v.tag() * 1000 + v.digest() + bias otherwise panic("out of range")
+		return f(self.item)
 	end 'both'
 end 'Box'
 
@@ -529,8 +529,8 @@ type Pair uses T where T implements Digest
 	end 'create'
 
 	function sum() returns Code
-		let f = function(p T, q T) gives p.digest() + q.digest()
-		return try f(self.a, self.b) as Code otherwise panic("out of range")
+		let f = function(p T, q T) gives try p.digest() + q.digest() otherwise panic("out of range")
+		return f(self.a, self.b)
 	end 'sum'
 end 'Pair'
 

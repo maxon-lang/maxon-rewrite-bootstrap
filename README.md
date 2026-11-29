@@ -3885,7 +3885,10 @@ and neither is a generic or built-in function or a method: pass a closure that c
 the same conventions whose parameters it takes at least as wide (exactly, for one passed by address), whose result
 takes what it returns, and that mutates its captures only if the type allows it (`E3005`). A closure written where a
 function type is expected (an argument, a `return`, the value of a typed place, a cast) may leave out its parameters'
-types and its result, which it takes from that type; anywhere else a parameter without a type is `E2015`.
+types and its result, which it takes from that type; anywhere else a parameter without a type is `E2015`, and a closure
+with no result takes the type its body gives, where arithmetic keeps the alias of its operands, as maxon's does:
+`function(n Tally) gives n + 7` returns a `Tally` and fits `function(Tally) returns Tally`, its arithmetic held to the
+alias as any value given where one is declared (`E3057` where it may leave it, without a `try`).
 
 **Brands.** A typealias of a function type at the top of a module is a type of its own, a brand, as in Maxon: two of one
 shape (`Handler` and `Callback`, each `function(Count) returns Count`) do not take each other's values (`E3005`, naming
@@ -4615,7 +4618,10 @@ or the elements of an array literal (`[p, q]` of two tuples), fit their joined r
 is fitted to the inner type the use needs (`let t = ((1, 2), 3)` passes as a `((Count, Count), Count)`, and a number
 there that the inner type does not hold is refused the same way). A closure's capture of such a `let` carries the
 constant: the closure gets the literal built again, the `let` stays where it is, and a use inside the closure fits as
-any other. A `let` is never written, so every use sees the literal; a `var` is no constant and is unchanged. A `var` bound to arithmetic over an operand of an alias
+any other. A function given to a method of the constant is a use too: the type written for its first parameter, a
+closure's (`arr.map(function(x Integer) gives x)`) or a named function's (`arr.map(double)` over `double(x Integer)`),
+fits the constant as an array of that alias, checked at compile time. A `let` is never written, so every use sees the
+literal; a `var` is no constant and is unchanged. A `var` bound to arithmetic over an operand of an alias
 is of that alias where the range the arithmetic computes is inside it, as maxon's arithmetic keeps its operands' alias:
 `var w = i mod 7` over a `Count` `i` is a `Count`; arithmetic over bare numbers alone, or whose range leaves the alias
 (`var v = b * 2` over a `Byte` `b`), is still `E2004`. `Items{}` over an alias of an array is maxon's
@@ -4625,14 +4631,16 @@ written anywhere (a field it names is `E3011`).
 **`Type from value`.** `Alias from [a, b]` is the array literal written as the alias's array: its element type is the alias's
 (`Ages from [1, 2]` over `typealias Ages = Array with Age`), so each element must fit it, a `var` may hold it, and the
 elements are checked as an argument is. Over a `List` alias (or the bare `List`) it is the list that the literal builds, with
-each element appended in order; the bare `Array from [...]` and `List from [...]` take the element type from the elements, as
-a bare literal does. Any other type is written from an array literal or a string literal. `Type from [a, b]` is `Type.init([a, b])`:
+each element appended in order; the bare `Array from [...]` takes the element type from the elements, as a bare literal does,
+and the bare `List from [...]` too, except that bare numbers there take the full-range integer, `FullRangeInt`, as maxon's
+do: a collection that can grow may later hold any number ("full range if growable"), so `List from [20, 30]` takes an
+`insert` of 10. Any other type is written from an array literal or a string literal. `Type from [a, b]` is `Type.init([a, b])`:
 the type says `implements InitableFromArrayLiteral with Element` (`E3005`, "Type 'T' does not conform to InitableFromArrayLiteral", at
 the type's name, when it does not) and its static `init` takes the array of that element (`E3005` at the type's name when it
 takes another). The elements are moved into the array `init` takes, `Set` and a user's type alike, so none is copied. The element
 type comes from the head where it states the type's arguments (`Codes from [5, 6]` over `typealias Codes = Set with Code`),
 and over the bare name of a generic type from the literal's elements, through the type argument that `with Element` names
-(`Set from ["a", "b"]` is a `Set with String`; bare numbers keep their range as they do in a bare array literal), so a type
+(`Set from ["a", "b"]` is a `Set with String`; bare numbers take `FullRangeInt`, as in a bare `List from`), so a type
 whose other arguments the literal leaves open is `E3179`. The empty literal gives no element, here as for an array
 (`E2015`). A type is written from a string literal, `Type from "text"`, which is `Type.init("text")`:
 the type says `implements InitableFromStringLiteral` (`E3005`, "Type 'T' does not conform to InitableFromStringLiteral",

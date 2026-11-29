@@ -86,12 +86,12 @@ enclosing binding as a CAPTURE. `4 + 1 + 3 = 9`.
 ```maxon
 function main() returns ExitCode
 	let i = 5 as FullRangeInt
-	let f = function() gives i + 1
+	let f = function() gives try i + 1 otherwise panic("out of range")
 	var total = f()
 	for i in 0 upto 3 'a'
-		total = total + 1
+		total = try total + 1 otherwise panic("out of range")
 	end 'a'
-	return total
+	return try total as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

@@ -497,7 +497,7 @@ function main() returns ExitCode
 	var h = Holder.create(Box.create(1))
 	h.box.n = 3
 	let n = h.box.n
-	let g = function() gives n + 1
+	let g = function() gives try n + 1 otherwise panic("out of range")
 	print("{g()}\n")
 	return 0
 end 'main'

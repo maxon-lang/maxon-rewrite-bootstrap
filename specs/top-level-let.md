@@ -2861,7 +2861,7 @@ typealias Tally = int(0 to 1000000)
 
 typealias Step = function(Tally) returns Tally
 
-let addSeven = function(n Tally) gives n + 7
+let addSeven = function(n Tally) gives try n + 7 otherwise panic("out of range")
 
 function run(step Step, n Tally) returns Tally
 	return step(n)
@@ -2947,11 +2947,11 @@ typealias Describe = function(Tally) returns String
 
 typealias Weigh = function(Tally, Tally) returns Tally
 
-let addSeven = function(n Tally) gives n + 7
+let addSeven = function(n Tally) gives try n + 7 otherwise panic("out of range")
 
 let describe = function(n Tally) gives "n={n}"
 
-let weigh = function(a Tally, b Tally) gives a * 10 + b
+let weigh = function(a Tally, b Tally) gives try a * 10 + b otherwise panic("out of range")
 
 function runStep(step Step, n Tally) returns Tally
 	return step(n)
@@ -2994,7 +2994,7 @@ export typealias Tally = int(0 to 1000000)
 
 export typealias Step = function(Tally) returns Tally
 
-export let triple = function(n Tally) gives n * 3
+export let triple = function(n Tally) gives try n * 3 otherwise panic("out of range")
 
 export function apply(step Step, n Tally) returns Tally
 	return step(n)

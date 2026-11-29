@@ -1068,6 +1068,41 @@ function checkLet(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 	end 'lent'
 end 'checkLet'
 
+// arithmeticAlias is the type of the value of e, of type t, where arithmetic keeps the alias of its operands, as maxon's
+// does: arithmetic of an unnamed range over an operand of an alias is of that alias (`t + 7` over a Tally t is a Tally,
+// held to its range as a value given where a Tally is declared), and so is a try over it whose fallback the alias holds,
+// recorded at e. Any other value keeps its type.
+function arithmeticAlias(mutates c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID, t ast.TypeID) returns ast.TypeID
+	if not typeIsAnonInt(ms.types, reads: p.types, t: t) 'other'
+		return t
+	end 'other'
+	let node = ast.through(ms.tree(), e: e)
+	var arithmetic = node
+	if ms.tree().kindOf(node) == ast.NodeKind.tryExpr 'try'
+		arithmetic = ast.through(ms.tree(), e: ast.tryExprE(ms.tree(), id: node))
+	end 'try'
+	if ms.tree().kindOf(arithmetic) != ast.NodeKind.binaryExpr or not isArithmeticOp(ast.binaryExprOp(ms.tree(), id: arithmetic)) 'notArithmetic'
+		return t
+	end 'notArithmetic'
+	let alias = operandAlias(c, p: p, ms: ms, e: arithmetic)
+	if alias == ast.noType 'unnamed'
+		return t
+	end 'unnamed'
+	if arithmetic != node 'fallback'
+		let value = ast.tryExprValue(ms.tree(), id: node)
+		let given = ast.nodeType(c.typing, node: value) if value != 0 else ast.noType
+		if value != 0 and given != p.builtins.neverTy and not (isConstInt(p, ms: ms, t: given) and intRangeHolds(ms.types, reads: p.types, dst: alias, v: rangeLo(ms.types, reads: p.types, t: given))) 'outside'
+			return t
+		end 'outside'
+		recordType(c, e: arithmetic, t: alias)
+	end 'fallback'
+	recordType(c, e: node, t: alias)
+	if node != e 'parenthesized'
+		recordType(c, e: e, t: alias)
+	end 'parenthesized'
+	return alias
+end 'arithmeticAlias'
+
 // varAlias is the type of a var bound to the value of initNode, of type t: a value of arithmetic over an operand of an
 // integer alias is of that alias, as in maxon, where the range the arithmetic computes is inside it ('var w = i mod 7' over
 // a Count i is a Count). Any other value keeps its type.
@@ -1269,7 +1304,8 @@ function checkReturn(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	if ret == ast.noType 'inferred'
 		let given = checkExpr(c, p: p, ms: ms, e: value, errs: errs)
 		if given != ast.noType 'typed'
-			_ = inferResult(c, p: p, ms: ms, t: given)
+			let result = arithmeticAlias(c, p: p, ms: ms, e: value, t: given)
+			_ = inferResult(c, p: p, ms: ms, t: result)
 		end 'typed'
 		return
 	end 'inferred'

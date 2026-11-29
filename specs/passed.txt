@@ -1381,6 +1381,7 @@ closure-capture.md: closure-capture.error.a-closure-in-a-loop-cannot-capture-an-
 closure-capture.md: closure-capture.field-declared-after-a-closure-bearing-method
 closure-capture.md: closure-capture.ignore-param
 closure-capture.md: closure-capture.interface-method-with-captured-field
+closure-capture.md: closure-capture.map-with-capture
 closure-capture.md: closure-capture.multiple-captures
 closure-capture.md: closure-capture.no-capture-regression
 closure-capture.md: closure-capture.one-closure-in-two-fields-an-array-and-a-union
@@ -1470,9 +1471,15 @@ collection.md: error-map-transform-param-enum-mismatch
 collection.md: error-map-transform-param-type-mismatch
 collection.md: get-out-of-bounds
 collection.md: get-valid
+collection.md: map-basic-transform
+collection.md: map-closure-multiply
+collection.md: map-closure-square
 collection.md: map-declared-ranged-alias-element
 collection.md: map-enum-element-preserved
+collection.md: map-identity-function
+collection.md: map-negate
 collection.md: map-set-with-declared-ranged-alias
+collection.md: map-single-element
 collection.md: map-struct-element-preserved
 collection.md: set-basic
 command-line-args.md: args-length-no-extra
@@ -4204,6 +4211,7 @@ interface-extensions.md: extension-with-params
 interface-extensions.md: extension-with-self
 interface-extensions.md: interface-extensions.a-conformers-own-declaration-still-shadows-an-extensions
 interface-extensions.md: interface-extensions.a-payload-free-enum-keeps-the-hash-and-equals-the-compiler-grants
+interface-extensions.md: stdlib-map-on-array
 interface-extensions.md: stdlib-map-on-map
 interface-extensions.md: stdlib-map-on-map-with-function
 interfaces.md: a-struct-literal-stores-a-conformer-into-an-interface-typed-field
@@ -4541,7 +4549,10 @@ list.md: clear
 list.md: error.a-list-from-head-another-file-keeps-private-is-refused
 list.md: get.out-of-bounds
 list.md: get.valid
+list.md: insert.at-beginning
+list.md: insert.at-end
 list.md: insert.at-middle
+list.md: insert.out-of-bounds
 list.md: iteration.for-in
 list.md: iteration.large-list
 list.md: iteration.two-loops
@@ -7803,6 +7814,7 @@ set.md: empty.single-element
 set.md: error.a-set-from-head-another-file-keeps-private-is-refused
 set.md: error.an-alias-head-literal-member-of-another-type
 set.md: grow.insert-loop
+set.md: grow.preserves-elements
 set.md: insert.alias-typed-key
 set.md: insert.duplicate
 set.md: insert.self-field-set
@@ -8752,6 +8764,8 @@ top-level-factory-globals.md: factory-returning-a-boxed-union-in-a-function-body
 top-level-factory-globals.md: factory-returning-a-generic-alias-in-a-function-body
 top-level-factory-globals.md: user-generic-instance-create-returning-a-scalar-in-a-function-body
 top-level-factory-globals.md: user-generic-instance-factory-in-a-function
+top-level-let.md: a-closure-bound-by-a-top-level-let-is-called-and-passed-as-a-function-value
+top-level-let.md: a-closure-bound-by-an-exported-top-level-let-is-used-from-another-file
 top-level-let.md: a-match-expression-in-a-parenthesised-group-ends-a-top-level-let-at-its-own-line
 top-level-let.md: a-parenthesised-tuple-element-of-a-typed-array-literal
 top-level-let.md: a-static-method-body-calling-a-sibling-static-bare-calls-it
@@ -8831,6 +8845,7 @@ top-level-let.md: from-literal-initializer
 top-level-let.md: function-call-in-constant-error
 top-level-let.md: logical-operations
 top-level-let.md: multiple-constants
+top-level-let.md: top-level-closures-of-different-shapes-keep-their-own-shapes
 top-level-let.md: unary-minus-in-constant
 top-level-name-scope.md: a-bare-alias-name-means-the-readers-own-directorys-declaration
 top-level-name-scope.md: a-bare-enum-and-union-name-mean-the-readers-own-directorys-declaration
@@ -9450,6 +9465,7 @@ unused-file-private-declaration.md: used.through-a-chain-of-file-private-declara
 unused-parameters.md: all-used-ok
 unused-parameters.md: none-unused
 unused-parameters.md: void-function-unused
+unused-variable-name-scope.md: a-closure-capture-of-that-name-excuses-a-loop-binding
 unused-variable-name-scope.md: a-later-loop-of-the-same-name-excuses-an-earlier-one
 unused-variables.md: discard-closure-param
 unused-variables.md: discard-for-in-variable
