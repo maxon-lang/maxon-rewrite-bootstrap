@@ -1398,6 +1398,7 @@ closure-capture.md: closure-capture.enum-declared-after-a-closure
 closure-capture.md: closure-capture.error.a-captured-local-is-moved-into-the-closure
 closure-capture.md: closure-capture.error.a-captured-promise-is-not-awaited-inside-the-closure
 closure-capture.md: closure-capture.error.a-closure-in-a-loop-cannot-capture-an-outer-local
+closure-capture.md: closure-capture.error.self-in-a-struct-backed-union-still-reads-no-payload
 closure-capture.md: closure-capture.field-declared-after-a-closure-bearing-method
 closure-capture.md: closure-capture.ignore-param
 closure-capture.md: closure-capture.interface-method-with-captured-field
@@ -1982,6 +1983,7 @@ diagnostic-type-names.md: error.a-struct-and-an-int-on-an-operator-name-the-stru
 diagnostic-type-names.md: error.a-struct-on-a-word-operator-names-the-struct
 diagnostic-type-names.md: error.a-union-and-an-int-on-an-operator-names-the-union
 diagnostic-type-names.md: error.a-union-as-a-condition-names-the-union
+diagnostic-type-names.md: error.a-union-as-a-range-bound-names-the-union
 diagnostic-type-names.md: error.a-union-as-an-array-index-names-the-union
 diagnostic-type-names.md: error.a-union-cast-to-a-ranged-alias-is-refused
 diagnostic-type-names.md: error.a-union-constructor-and-an-int-on-an-operator-names-the-union
@@ -2412,6 +2414,8 @@ enum-struct-field-match.md: enum-struct-field-match-extract
 enum-struct-field-match.md: enum-struct-field-match-let
 enum-union-method-receiver.md: a-case-declared-after-a-method
 enum-union-method-receiver.md: a-method-that-binds-its-payload-and-recurses
+enum-union-method-receiver.md: error.field-read-through-an-enum-receiver
+enum-union-method-receiver.md: error.field-write-through-an-enum-receiver
 enum-union-method-receiver.md: managed-payload-bound-out-of-an-RVALUE-receiver
 enum-union-method-receiver.md: managed-payload-escapes-through-the-receiver
 enum-union-method-receiver.md: managed-payload-receiver-bind-leak-free
@@ -2616,6 +2620,7 @@ extension-over-enum.md: an-enum-extension-method-reads-the-case-name-and-ordinal
 extension-over-enum.md: an-enum-extension-names-the-enum-and-its-cases-through-self-type
 extension-over-enum.md: an-extension-adds-a-method-to-a-union
 extension-over-enum.md: an-extension-adds-a-method-to-an-enum
+extension-over-enum.md: error.a-field-read-through-self-in-an-enum-extension
 extension-over-enum.md: error.a-nested-typealias-in-an-enum-extension-is-refused
 extension-over-enum.md: error.an-enum-conformer-through-an-extension-writing-an-unmarked-parameter-is-refused
 extension-over-enum.md: error.an-enum-extension-method-repeats-a-method-of-an-enum-in-another-file
@@ -2630,6 +2635,7 @@ extension-over-primitive.md: a-declared-conformance-supplies-a-protocol-the-prim
 extension-over-primitive.md: an-extension-adds-a-method-to-bool
 extension-over-primitive.md: an-extension-adds-a-method-to-float
 extension-over-primitive.md: an-extension-adds-a-method-to-int
+extension-over-primitive.md: error.self-in-a-primitive-extension-has-no-fields
 extension-over-primitive.md: self-in-parameter-position-on-a-primitive-extension
 extension-over-primitive.md: self-in-return-position-on-a-primitive-extension
 extension-publication.md: a-bare-call-inside-a-type-extension-reaches-a-conformer-declared-static
@@ -4929,6 +4935,9 @@ match-exhaustive-default-panic.md: default-panic.statement-hit
 match-exhaustive-default-panic.md: error.enum-default-plain
 match-exhaustive-default-panic.md: error.no-default-expression
 match-exhaustive-default-panic.md: error.no-default-statement
+match-expr-all-arms-diverge.md: error.default-panic-is-the-only-arm
+match-expr-all-arms-diverge.md: error.every-arm-throws
+match-expr-all-arms-diverge.md: error.every-pattern-arm-panics
 match-expr-all-arms-diverge.md: the-statement-form-the-diagnostic-names-compiles
 match-expr-arm-divergent.md: arm-panic.enum-exhaustive
 match-expr-arm-divergent.md: arm-panic.expression-hit
@@ -6534,6 +6543,7 @@ per-instance-typealias.md: two-types-each-declare-a-member-of-one-name
 per-instance-typealias.md: two-types-each-get-an-extension-member-of-one-name
 poly1305.md: poly1305.mac
 poly1305.md: poly1305.refuses-invalid-key-length
+postfix-member-walk.md: error.member-on-a-value-with-no-members
 postfix-member-walk.md: error.unknown-field-on-a-call-result
 postfix-member-walk.md: managed-field-read-off-a-binding-is-unaffected
 postfix-member-walk.md: managed-field-read-out-of-a-temporary
@@ -6859,6 +6869,7 @@ ranges.md: error.a-loop-counter-is-immutable
 ranges.md: error.mismatched-for-end-label
 ranges.md: ranges.basic-exclusive
 ranges.md: ranges.basic-inclusive
+ranges.md: ranges.bool-bounds-refused
 ranges.md: ranges.break-in-range
 ranges.md: ranges.character-range
 ranges.md: ranges.character-range-encodes-every-utf8-width
@@ -6870,9 +6881,11 @@ ranges.md: ranges.empty-exclusive
 ranges.md: ranges.empty-inclusive
 ranges.md: ranges.empty-inclusive-create-iterator-throws
 ranges.md: ranges.expression-bounds
+ranges.md: ranges.float-bounds-refused
 ranges.md: ranges.inclusive-create-iterator
 ranges.md: ranges.large-range
 ranges.md: ranges.let-binding
+ranges.md: ranges.mixed-bounds-blames-the-float-half
 ranges.md: ranges.negative-bounds
 ranges.md: ranges.nested-ranges
 ranges.md: ranges.ranged-alias-parameter-bound-stays-legal
@@ -7719,6 +7732,7 @@ self-field-method-chain.md: self-nested-field-method
 self-field-struct-typed.md: a-let-field-base-is-written-through
 self-field-struct-typed.md: constructible-field-read
 self-field-struct-typed.md: constructible-field-write
+self-field-struct-typed.md: error.scalar-field-base-is-not-a-struct
 self-field-struct-typed.md: managed-field-write-through-the-base
 self-keyword.md: self-explicit-access
 self-keyword.md: self-implicit-access
@@ -8677,6 +8691,7 @@ struct-enum-array-grow.md: shared-nested-struct-in-literal
 struct-enum-array-grow.md: struct-enum-field-array-push
 struct-enum-array-grow.md: struct-enum-field-nested-array-push
 struct-field-assign-precedence.md: a-let-field-is-refused-through-a-let-instance
+struct-field-assign-precedence.md: error.not-a-struct-outranks-immutable-instance
 struct-field-load-not-hoisted.md: loop-writes-a-field-it-reads
 struct-managed-field.md: boxed-union-field-construct-match
 struct-managed-field.md: boxed-union-field-drop-scope-exit
@@ -8975,6 +8990,7 @@ top-level-let.md: error.a-function-whose-head-failed-to-parse-used-as-a-function
 top-level-let.md: error.a-generic-alias-written-only-in-a-file-that-fails-outright-reports-only-that-failure
 top-level-let.md: error.a-generic-alias-written-only-inside-an-abandoned-body-of-another-file-reports-only-the-syntax-error
 top-level-let.md: error.a-non-constant-initializer-beside-an-undefined-call-in-another-function-reports-both
+top-level-let.md: error.a-parameter-sharing-a-refused-globals-name-keeps-its-bodys-member-access
 top-level-let.md: error.a-parse-error-in-a-declaration-head-beside-an-undefined-call-in-another-function-reports-both
 top-level-let.md: error.a-parse-error-in-a-function-body-beside-a-missing-main-reports-both
 top-level-let.md: error.a-parse-error-in-a-method-body-beside-an-undefined-call-in-a-function-reports-both
@@ -8986,6 +9002,7 @@ top-level-let.md: error.a-program-that-folds-twice-with-an-explained-consequence
 top-level-let.md: error.a-refused-call-inside-a-record-literal-in-a-function-body-reports-the-call-alone
 top-level-let.md: error.a-refused-global-keeps-a-wrong-arity-call-to-a-same-named-method
 top-level-let.md: error.a-refused-global-keeps-an-undefined-method-of-the-same-member-name
+top-level-let.md: error.a-refused-global-named-like-the-member-keeps-the-member-access
 top-level-let.md: error.a-refused-member-typealias-after-a-method-refuses-the-whole-type
 top-level-let.md: error.a-result-of-a-function-returning-an-unknown-type-reports-only-the-unknown-type
 top-level-let.md: error.a-result-of-a-function-with-an-abandoned-body-stored-into-a-frozen-array-reports-only-the-syntax-error
@@ -9200,6 +9217,7 @@ tuples.md: error.a-tuple-of-one-alias-does-not-pass-as-another
 tuples.md: error.a-tuple-operand-of-an-arithmetic-operator-names-the-tuple-type
 tuples.md: error.a-tuple-over-a-contested-alias-is-named-in-source-form
 tuples.md: error.a-tuple-pushed-into-an-array-of-words-names-the-tuple-type
+tuples.md: error.a-tuple-range-bound-names-the-tuple-type
 tuples.md: error.a-tuple-returned-as-a-scalar-names-the-tuple-type
 tuples.md: error.a-tuple-ternary-condition-names-the-tuple-type
 tuples.md: error.an-interpolated-tuple-names-the-tuple-type

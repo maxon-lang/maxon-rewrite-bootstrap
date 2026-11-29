@@ -2769,6 +2769,7 @@ error E2028: <fragment>:18:18: ternary expression type mismatch: true branch is 
 ```
 
 <!-- test: error.two-same-range-declarations-do-not-join-in-a-match -->
+<!-- positions: moved -->
 ```maxon
 // --- file: alpha/a.maxon
 export typealias Integer = int(0 to 1000)
