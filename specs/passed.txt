@@ -9247,6 +9247,10 @@ tls-handshake-codec.md: tls-handshake-codec.decode-errors-2
 tls-handshake-codec.md: tls-handshake-codec.decode-openssl-and-generated
 tls-handshake-codec.md: tls-handshake-codec.decode-rfc8448
 tls-handshake-codec.md: tls-handshake-codec.encode
+tls-handshake-server.md: tls-handshake-server.hello-retry-request-errors @arm64-macos
+tls-handshake-server.md: tls-handshake-server.no-record-inside-a-handshake-message @arm64-macos
+tls-handshake-server.md: tls-handshake-server.reference-useless-records @arm64-macos
+tls-handshake-server.md: tls-handshake-server.useless-records @arm64-macos
 tls-record.md: tls-record.a-tls13-suite-is-refused-by-tls12
 tls-record.md: tls-record.open-tls12
 tls-record.md: tls-record.open-tls13-1
@@ -9255,6 +9259,7 @@ tls-record.md: tls-record.seal-tls12
 tls-record.md: tls-record.seal-tls13
 tls-record.md: tls-record.tls12-sequence-numbers
 tls-record.md: tls-record.tls13-sequence-numbers
+tls12-handshake-server.md: tls12-handshake-server.no-record-inside-a-handshake-message @arm64-macos
 tls12-prf.md: tls12-prf.a-tls13-suite-is-refused
 tls12-prf.md: tls12-prf.extended-master-secret
 tls12-prf.md: tls12-prf.finished-verify-data
