@@ -722,9 +722,20 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   `helpers/hash/Hash.maxon`), `Hasher.maxon`, `PrimitiveExtensions.maxon` and `StringHash.maxon` (maxon's
   `helpers/string/hash.maxon`), `_helpers/ByteOrder.maxon` (which `Hasher` and the crypto use) and `math/Math.maxon`: 7
   files, with `_helpers/slotScan.maxon`, the whole of `_helpers/`. What the root holds besides (`core/Character.maxon`,
-  `core/InitableFromArrayLiteral.maxon`, `services/`) was never converted. Every other file of the listing, 16 files in the
-  `system/` and `net/` modules (`core/FilePath.maxon` is the core's half of `FilePath.maxon`, which graduates with it), is
-  still converted, and so are the rules of `cmd/convert` that act on them. `Aes` and `AesGcm` take maxon's hardware backing (`AesHardware.maxon`,
+  `core/InitableFromArrayLiteral.maxon`, `services/`) was never converted. The group `system/` has graduated for the files
+  that are complete (`clock/Clock.maxon`, `sleep/Sleep.maxon`, `directory/Directory.maxon`, `file/fileWriter.maxon`, which
+  is maxon's `helpers/file/fileWriter.maxon`, and `subprocess/osErrorCodes.maxon`, which is maxon's
+  `helpers/file/osErrorCodes.maxon`: 5 files); what it holds besides (`console`, `stream`, `file/managedFile.maxon`,
+  `file/fileStreamReader.maxon`, `subprocess/childOutputReader.maxon`) was never converted. `FileWriter`'s `close` that
+  throws and its `sync` are in the file as the conversion left them. Every other file of the listing, 11 files in the
+  `system/` and `net/` modules, is still converted, and so are the rules of `cmd/convert` that act on them:
+  `process/Process.maxon` (it waits for `isAlive`, `namespace` and `endDescendants`, which another change brings in, and
+  graduates when they are), `file/File.maxon` (no `renameNew` yet), `filepath/FilePath.maxon` with `core/FilePath.maxon`, its
+  core's half (no `resolvedPhysically` yet, and the built-in record goes with it), `heap/HeapStats.maxon`,
+  `subprocess/Subprocess.maxon` (its `run` has no `workingDirectory:` or `deadline:` yet) and the files of `net/` (`url`,
+  `net`, `http`). Of the rules, `extendedBuiltinRecords` keeps `File`, `FileInfo`, `FilePath` and `Process` as extensions of
+  the built-in, and `fileEndings` the `close` of `FileSource`, `TcpClient` and `TcpListener` as a destructor that throws.
+  `Aes` and `AesGcm` take maxon's hardware backing (`AesHardware.maxon`,
   `AesGcmHardware.maxon`, on runtime/aes.maxon) where `__Builtins.cpuHasAes()` says the processor has the instructions, and
   `AesBitsliced` otherwise and in the interpreter; `Sha2`'s SHA-256 compresses its blocks by `__Builtins.sha256Blocks`
   (runtime/sha.maxon) where `__Builtins.cpuHasSha()` says so, and by its software rounds otherwise. The graduated crypto files are written for values that have one owner: AEAD's `aeadSharesOutput` is the constant `false`
@@ -6320,7 +6331,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   (`stdlib/text/string/String.maxon`), is not. A ranged typealias of a generic type or of an extension of one is `E2015`
   (see "Extensions"), which the conversion of maxon's `Array.NodePower` avoided by writing it as a top-level declaration and
   does so no more, since no file that is converted has one; a helper's name that a program calls stays `public` (`publicHelperNames`:
-  `FileWriter` and the HTTP codec's).
+  the HTTP codec's).
 - An iterator lends its element: `stdlib/core/Interfaces.maxon` writes `returns borrowed` on the requirements of maxon's
   library interfaces that hand one out (`Iterator.current()`), so a loop over an iterator, and the code of an extension of
   `Iterable` that walks one, borrow each element where maxon shares it by a reference count. Moving it on is `E3900`, and

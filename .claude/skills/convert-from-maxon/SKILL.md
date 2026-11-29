@@ -33,10 +33,16 @@ of a graduated group (`crypto/curves/CombTables.maxon`, `text/characterset/unico
 compared. Never convert a graduated file again: to bring in what maxon changed, read maxon's file and edit the graduated
 one. To find the rules that a graduation leaves without a user, build `cmd/convert` with `go build -cover`, run it with
 `GOCOVERDIR` over the files that stay converted and over the spec conversion, and again over the files that graduate: what
-only the second run covered is dead once they have graduated. The groups `crypto/`, `text/` and `collections/` have
-graduated, and so have the files at the library's root (the `core`'s `Interfaces.maxon`, `Hash.maxon`, `Hasher.maxon`,
-`PrimitiveExtensions.maxon` and `StringHash.maxon`, `_helpers/ByteOrder.maxon` and `math/Math.maxon`): what is still
-converted is `system/` and `net/` (16 files, with `core/FilePath.maxon`, the core's half of `FilePath.maxon`).
+only the second run covered is dead once they have graduated. Coverage sees code, not the entries of a table (a name in
+`extendedBuiltinRecords`, `publicHelperNames`, `fileEndings`): search `cmd/convert` for each name the graduating files
+declare, delete the entries, and prove that converting what stays (each file of `files.txt` that has not graduated, with
+`--split` and `--listing`) and the spec conversion (`--specs`) write the same bytes before and after, (an entry the spec conversion needs stays:
+`CivilDate` of `unsupportedExtensionTargets`, `typeNamesHere`). The groups `crypto/`, `text/` and
+`collections/` have graduated, and so have the files at the library's root (the `core`'s `Interfaces.maxon`, `Hash.maxon`,
+`Hasher.maxon`, `PrimitiveExtensions.maxon` and `StringHash.maxon`, `_helpers/ByteOrder.maxon` and `math/Math.maxon`), and
+the complete files of `system/` (`Clock.maxon`, `Sleep.maxon`, `Directory.maxon`, `osErrorCodes.maxon`, `fileWriter.maxon`):
+what is still converted is `Process.maxon`, `File.maxon`, `FilePath.maxon` (with `core/FilePath.maxon`, the core's half),
+`HeapStats.maxon` and `Subprocess.maxon` of `system/`, and the files of `net/` (11 files).
 
 ## Running the tool
 

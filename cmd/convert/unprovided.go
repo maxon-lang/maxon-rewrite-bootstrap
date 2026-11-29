@@ -148,7 +148,7 @@ func reachedOnlyByDropped(lines []sourceLine, i int, named map[string]bool) (fir
 // rawPrefix starts the name of a type of maxon's raw surface, which the built-in table declares without it.
 const rawPrefix = "__"
 
-// callsUnprovidedBuiltin reports whether the lines call a static of a raw type (__Builtins, __ManagedDirectory) that neither
+// callsUnprovidedBuiltin reports whether the lines call a static of a raw type (__Builtins, __ManagedFile) that neither
 // the built-in table nor the library declares, or name a raw type that neither declares.
 func callsUnprovidedBuiltin(lines []sourceLine) bool {
 	for _, l := range lines {

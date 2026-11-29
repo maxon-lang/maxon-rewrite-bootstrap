@@ -129,7 +129,6 @@ func convertProgram(file, src string, kind inputKind, names programNames) Result
 	transformLines(lines, addWarn)
 	lines = rewriteFileEndings(lines)
 	if kind == sourceFile {
-		lines = addFileSyncs(lines)
 		narrowStatusNumbers(lines)
 	}
 	if kind == specProgram {
@@ -1308,10 +1307,8 @@ func isLibraryHelper(file string) bool {
 
 // publicHelperNames are the names that a helper's file declares and that a program calls: they stay public, where a helper's
 // other names become export, since a public function may not name a less visible type (E3167). A type of them keeps its public
-// members too: a program writes to a file through maxon's FileWriter (`FileWriter.open(path)`), and the HTTP codec's parsers
-// and what they give, which maxon's HTTP spec tests and bench/http call.
+// members too: the HTTP codec's parsers and what they give, which maxon's HTTP spec tests and bench/http call.
 var publicHelperNames = []string{
-	"FileWriter",
 	"HttpUrlScheme", "HttpConnectTarget", "HttpRequestHead", "HttpResponseStatus", "httpConnectTargetOf", "httpBuildRequest",
 	"httpResponseStatusOf", "httpParseRequestHead", "httpDeclaredBodyLength", "httpBuildResponseHead",
 }

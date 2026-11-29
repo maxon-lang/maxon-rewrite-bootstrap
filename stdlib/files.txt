@@ -40,10 +40,10 @@ Curve25519.maxon crypto/curves graduated
 NistCurves.maxon crypto/curves graduated
 X509.maxon crypto/x509 graduated
 Slot.maxon collections/cell Cell.maxon graduated
-Clock.maxon system/clock
-Sleep.maxon system/sleep
+Clock.maxon system/clock graduated
+Sleep.maxon system/sleep graduated
 Process.maxon system/process
-Directory.maxon system/directory
+Directory.maxon system/directory graduated
 Ascii.maxon text/ascii graduated
 HeapStats.maxon system/heap
 helpers/url/urlHelpers.maxon net/url
@@ -53,9 +53,9 @@ CharacterSet.maxon text/characterset graduated
 helpers/string/utf8.maxon text/json graduated
 helpers/string/utf16.maxon text/json graduated
 Json.maxon text/json graduated
-helpers/file/osErrorCodes.maxon system/subprocess
+helpers/file/osErrorCodes.maxon system/subprocess graduated
 Subprocess.maxon system/subprocess
-helpers/file/fileWriter.maxon system/file
+helpers/file/fileWriter.maxon system/file graduated
 File.maxon system/file
 TcpClient.maxon net/net
 TcpListener.maxon net/net

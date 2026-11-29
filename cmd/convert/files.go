@@ -5,10 +5,10 @@ import (
 	"strings"
 )
 
-// The rules of maxon's file streams, File.maxon's FileSource and helpers/file/fileWriter.maxon's FileWriter, over the library's
-// __ManagedFile (stdlib/system/file/managedFile.maxon), and of its sockets, TcpClient.maxon's TcpClient and TcpListener.maxon's
-// TcpListener, over the library's __ManagedSocket (stdlib/net/net/managedSocket.maxon): a file or a socket is a linear value here,
-// which no drop closes, and its close throws.
+// The rules of maxon's file stream, File.maxon's FileSource, over the library's __ManagedFile
+// (stdlib/system/file/managedFile.maxon), and of its sockets, TcpClient.maxon's TcpClient and TcpListener.maxon's TcpListener,
+// over the library's __ManagedSocket (stdlib/net/net/managedSocket.maxon): a file or a socket is a linear value here, which no
+// drop closes, and its close throws.
 
 // fileEnding is a method of maxon's that ends the value of a type over an open file. Here a file is a linear value, ended
 // once by one of its destructors, so the method takes `destructs self`. A close throws what the system's close reports, as
@@ -22,10 +22,6 @@ type fileEnding struct {
 }
 
 var fileEndings = []fileEnding{
-	{"FileWriter", "close", "FileWriteError", "writeFailureOf", ""},
-	{"FileWriter", "writeAll", "", "", ""},
-	{"FileWriter", "writeAllText", "", "", ""},
-	{"FileWriter", "writeAllManaged", "", "", ""},
 	{"FileSource", "close", "FileReadError", "readFailureOf", ""},
 	// A socket's close that fails is NetworkError.sendFailed: what was sent may not have reached the peer.
 	{"TcpClient", "close", "NetworkError", "closeFailureOf", "socket"},
@@ -57,9 +53,6 @@ func rewriteFileEndings(lines []sourceLine) []sourceLine {
 		}
 		l.code = endingSignature(l.code, ending)
 		out = append(out, l)
-		if ending.mapper == "" {
-			continue
-		}
 		for i+1 < len(lines) && !(lines[i+1].indent == l.indent && len(lines[i+1].code) > 0 && lines[i+1].code[0].text == "end") {
 			i++
 			if isFileClose(lines[i], ending.closedField()) {
@@ -109,9 +102,6 @@ func fileEndingOf(owner string, l sourceLine) (fileEnding, bool) {
 func endingSignature(code []token, ending fileEnding) []token {
 	lp := findToken(code, funcKeywordIndex(code)+1, "(")
 	receiver := []token{{kind: tokIdent, text: "destructs"}, {kind: tokIdent, text: "self"}}
-	if lp+1 < len(code) && code[lp+1].text != ")" {
-		receiver = append(receiver, token{kind: tokPunct, text: ","})
-	}
 	out := slices.Concat(code[:lp+1], receiver, code[lp+1:])
 	if ending.throws != "" && !slices.ContainsFunc(out, func(t token) bool { return t.kind == tokIdent && t.text == "throws" }) {
 		out = append(out, token{kind: tokIdent, text: "throws"}, token{kind: tokIdent, text: ending.throws})
@@ -221,58 +211,4 @@ func bytesBuffers(code []token) []token {
 		out = append(out, t, token{kind: tokIdent, text: "with"}, token{kind: tokIdent, text: "Byte"})
 	}
 	return out
-}
-
-// fileSync is a sync that a type over an open file gains, which maxon's type has not: the library's own member, which forces the
-// type's file to its device. Its failure throws the type's error that mapper makes of it, as the type's close does.
-type fileSync struct {
-	owner, throws, mapper string
-}
-
-var fileSyncs = []fileSync{
-	{"FileWriter", "FileWriteError", "writeFailureOf"},
-}
-
-// fileSyncLabel is the label of the handler that a sync writes around the sync of the type's file.
-const fileSyncLabel = "'unsynced'"
-
-// addFileSyncs gives each type of fileSyncs that holds an open file a sync, the last member of the type.
-func addFileSyncs(lines []sourceLine) []sourceLine {
-	var out []sourceLine
-	owner := ""
-	holdsFile := false
-	for _, l := range lines {
-		if l.removed || len(l.code) == 0 {
-			out = append(out, l)
-			continue
-		}
-		if l.indent == "" {
-			if l.code[0].text == "end" {
-				if at := slices.IndexFunc(fileSyncs, func(s fileSync) bool { return s.owner == owner }); at >= 0 && holdsFile {
-					out = append(out, syncMember(fileSyncs[at])...)
-				}
-				owner = ""
-			} else if name := declaredTypeName(l.code); name != "" {
-				owner = name
-				holdsFile = false
-			}
-		}
-		holdsFile = holdsFile || slices.ContainsFunc(l.code, func(t token) bool { return t.kind == tokIdent && t.text == "__ManagedFile" })
-		out = append(out, l)
-	}
-	return out
-}
-
-// syncMember is the lines of a type's sync, after a blank line.
-func syncMember(s fileSync) []sourceLine {
-	text := strings.Join([]string{
-		"",
-		"\t/// Force the file's data to its device and throw `" + s.throws + ".failed` where the system refuses or fails it, as Go's `File.Sync` does.",
-		"\tpublic function sync(mutates self) throws " + s.throws,
-		"\t\ttry file.sync() otherwise (e) " + fileSyncLabel,
-		"\t\t\tthrow " + s.mapper + "(e)",
-		"\t\tend " + fileSyncLabel,
-		"\tend 'sync'",
-	}, "\n") + "\n"
-	return splitLines(text)
 }
