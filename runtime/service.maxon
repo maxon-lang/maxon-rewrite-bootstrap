@@ -141,7 +141,7 @@ let noMark = 0xffffffffffffffff as Count
 
 // The words rt.service.reserve gives: the service's record where it took a place, an address of the service table, which
 // is above the first page (sendRecordFloor in self/ir/services.maxon), or the case of SendError plus 1 (sendServiceStopped
-// of the built-ins). rt.service.tryReserve and rt.service.place give sendAccepted for a place taken.
+// of the built-ins). rt.service.tryReserve and servicePlace give sendAccepted for a place taken.
 let sendAccepted = 0 as Count
 
 let sendStopped = 1 as Count
@@ -247,10 +247,10 @@ end 'serviceReserve'
 // place by serviceTryReserve, which is serviceReserve while the service is not behind, so such a send costs what any other
 // does then. While it is behind, the send takes no place and asks the policy's admit, which the compiler calls directly,
 // and does what it answers: queue (serviceReserve, which slows the sender), refuse or discard (nothing is taken), or, for a
-// kind of a CoalescingPolicy, replace the pending one (servicePlace, servicePutPending). A service whose type has such kinds
+// kind of a CoalescingPolicy, replace the pending one (servicePutPending). A service whose type has such kinds
 // holds a pending word for each after its own words (serviceCreatePending): the box of the arguments of the one message of
 // the kind sent while it was behind that has not run, or 0. Each word that goes from 0 to a box has one behaviour queued for
-// it, which takes the box (serviceTakePending), so a send that finds a box there replaces it and gives its place back. A
+// it, which takes the box (serviceTakePending), so a send that finds a box there replaces it and takes no place. A
 // send of the kind that finds a box there replaces it whether the service is behind or not (servicePendingHeld), since the
 // box was sent before it and its behaviour is queued ahead: a sender's messages of the kind run in the order it sent them.
 let sendBehind = 3 as Count
@@ -306,7 +306,7 @@ function serviceTurn() returns Count
 	return turnBehaviours
 end 'serviceTurn'
 
-// servicePlace takes a place for the message of a pending word, unless the service is shut down, and never slows the
+// servicePlace takes a place for the behaviour of a pending word, unless the service is shut down, and never slows the
 // sender: the message replaces any other of its kind that waits.
 function servicePlace(given Count) returns Count
 	let handle = serviceRecord(given)
@@ -327,14 +327,57 @@ function servicePlace(given Count) returns Count
 	return sendAccepted
 end 'servicePlace'
 
+// serviceUnplace is an entry of the seed's table, which holds the runtime it compiles to every entry it names (E3004), though
+// no compiler since calls it; it goes with the next seed.
 function serviceUnplace(given Count)
 	let handle = serviceRecord(given)
 	_ = __Raw.atomicAdd(handle, offset: serviceGateOffset, value: stepDown)
 end 'serviceUnplace'
 
+// pendingPlacing is a pending word claimed by a send that found it empty, while it takes the place of the behaviour it
+// queues: it never holds a box then, and no behaviour reads it.
+let pendingPlacing = 1 as Count
+
+// servicePutPending puts a message's box in its kind's pending word and gives the box its sender drops: the one the word held,
+// which it replaced, or its own where the service is shut down; or 0 where the word was empty, which now holds the box with a
+// place taken for the behaviour the sender queues. Only that send takes a place, since every place must be started: a mark
+// counts it (slowedMark) and the end waits for it (hasEnded), so a place given back with no start would leave a slowed sender
+// waiting for a start that never comes and an ended service unended. The word is claimed before the place and holds the box
+// only once the place is taken, so a box a send finds there has its behaviour's place, and the send that replaces it is
+// handled by that behaviour, even where the service shuts down before it runs; the send that claimed the word gives it back
+// empty where the place is refused. A send that finds the word claimed waits for the claimer's one exchange of the gate.
 function servicePutPending(given Count, slot Count, box Count) returns Count
 	let handle = serviceRecord(given)
-	return __Raw.atomicExchange(pendingBox(handle), offset: pendingOffset(slot), value: box)
+	if not serviceLive(handle, given: given) 'stale'
+		return box
+	end 'stale'
+	let words = pendingBox(handle)
+	let offset = pendingOffset(slot)
+	while true 'word'
+		let held = __Raw.loadAcquire(words, offset: offset)
+		if held == pendingPlacing 'claimed'
+			__Raw.spinPause()
+		end 'claimed' else 'open'
+			if held == 0 'empty'
+				if __Raw.compareExchange(words, offset: offset, expected: 0, desired: pendingPlacing) == 0 'claim'
+					if servicePlace(given) != sendAccepted 'refused'
+						__Raw.storeRelease(words, offset: offset, value: 0)
+						return box
+					end 'refused'
+					__Raw.storeRelease(words, offset: offset, value: box)
+					return 0
+				end 'claim'
+			end 'empty' else 'held'
+				if __Raw.loadAcquire(handle, offset: serviceGateOffset) >= serviceClosed 'closed'
+					return box
+				end 'closed'
+				if __Raw.compareExchange(words, offset: offset, expected: held, desired: box) == held 'replaced'
+					return held
+				end 'replaced'
+			end 'held'
+		end 'open'
+	end 'word'
+	return box
 end 'servicePutPending'
 
 function serviceTakePending(state Count, slot Count) returns Count

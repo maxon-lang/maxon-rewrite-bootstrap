@@ -588,35 +588,25 @@ function entryServiceTurn(mutates vm Vm, f ir.IrFunction, x ir.Instr)
 	giveNum(vm, x: x, n: ir.wordOfBits(vm.turnLimit))
 end 'entryServiceTurn'
 
-// entryServicePlace takes a place for the message of a pending word, which never slows its sender.
-function entryServicePlace(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
-	let svc = try shared(vm, o: argRef(vm, f: f, x: x, i: 0), kind: kindCown, what: "a send")
-	let at = vm.h.oData[svc]
-	let gate = vm.h.shareds[at].gate
-	if gate >= serviceClosed or stale(vm, at: at) 'closed'
-		giveNum(vm, x: x, n: caseWord(ast.sendServiceStopped))
-		return
-	end 'closed'
-	vm.h.shareds[at].gate = gate + 1
-	giveNum(vm, x: x, n: 0)
-	noteReserved(vm, receiver: svc)
-end 'entryServicePlace'
-
-// entryServiceUnplace gives back the place of a message that replaced a pending one, which no behaviour is scheduled for.
-function entryServiceUnplace(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
-	let svc = try shared(vm, o: argRef(vm, f: f, x: x, i: 0), kind: kindCown, what: "a send")
-	let at = vm.h.oData[svc]
-	vm.h.shareds[at].gate = try vm.h.shareds[at].gate - 1 otherwise panic("interp: a place given back that no send took")
-	vm.threads[vm.cur].sendTo = 0
-end 'entryServiceUnplace'
-
-// entryServicePutPending puts a message's box in a pending word and gives the box it held, or 0.
+// entryServicePutPending puts a message's box in a pending word, as the runtime's servicePutPending does in one step, and
+// gives the box its sender drops: the one the word held, or its own where the service is shut down; or 0 where the word was
+// empty, which takes a place for the behaviour the sender queues, never slowing it. Only that send takes a place, since a
+// mark counts every place and the end waits for it.
 function entryServicePutPending(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let svc = try shared(vm, o: argRef(vm, f: f, x: x, i: 0), kind: kindCown, what: "a send")
 	let slot = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
+	let box = argRef(vm, f: f, x: x, i: 2)
 	let at = vm.h.oData[svc]
-	let old = vm.h.shareds[at].pending[slot]
-	vm.h.shareds[at].pending[slot] = argRef(vm, f: f, x: x, i: 2)
+	let gate = vm.h.shareds[at].gate
+	if gate >= serviceClosed or stale(vm, at: at) 'closed'
+		giveRef(vm, x: x, o: box)
+		return
+	end 'closed'
+	let old = exchange(vm.h.shareds[at].pending[slot], value: box)
+	if old == 0 'first'
+		vm.h.shareds[at].gate = gate + 1
+		noteReserved(vm, receiver: svc)
+	end 'first'
 	giveRef(vm, x: x, o: old)
 end 'entryServicePutPending'
 

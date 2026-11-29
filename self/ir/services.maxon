@@ -388,19 +388,17 @@ function pendingType(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleStat
 	return ast.tupleType(ms.types, reads: p.types, elems: elems)
 end 'pendingType'
 
-// replacePending puts the message in its kind's pending word, with a place in the mailbox that never slows its sender: a
-// message that waited there is dropped and its place given back, and an empty word gets a behaviour that takes what the
-// word holds when it runs.
+// sendStoppedWord is the word of SendError.serviceStopped, its case plus 1, that a send to a service shut down fails with.
+let sendStoppedWord = 1 as Word
+
+// replacePending puts the message in its kind's pending word, which never slows its sender (rt.service.putPending): a message
+// that waited there is dropped, and an empty word gets a place and a behaviour that takes what the word holds when it runs.
+// The message is boxed first, so that the runtime decides in one step which of the three it is, and the send that finds the
+// service shut down drops its own box.
 function replacePending(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, handle Reg, handleTy ast.TypeID, captures RegList, mark Count, done BlockID)
 	let site = siteOf(l, p: p, node: c.node)
 	let slot = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.info.fn).pendingSlot
-	let placed = entry(l, p: p, site: site, symbol: Rt.rtServicePlace, kind: IrKind.kindScalar, args: argsOf1(handle))
-	let put = l.b.newBlock()
 	let zero = konst(l, value: 0 as Word)
-	let stopped = failure(l, p: p, ms: ms, errorCase: 0 as Count, err: placed, errDrop: ast.noType)
-	let refusedPlace = compare(l, op: CmpOp.cmpNe, a: placed, b: zero, unsigned: false)
-	l.b.terminate(l.cur, t: newBranch(refusedPlace, ifTrue: stopped, ifFalse: put))
-	l.cur = put
 	let boxTy = pendingType(l, p: p, ms: ms, handler: c.info.fn)
 	var values = RegList.create(0)
 	values.push(zero)
@@ -409,17 +407,19 @@ function replacePending(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleS
 	end 'args'
 	let box = builtinRecord(l, p: p, ms: ms, t: boxTy, values: values)
 	popPending(l, n: mark)
+	let status = konst(l, value: sendStoppedWord)
+	let stopped = failure(l, p: p, ms: ms, errorCase: 0 as Count, err: status, errDrop: ast.noType)
 	let word = konst(l, value: try (slot - 1) as Word otherwise panic("ir: a pending word past a word"))
-	let old = entry(l, p: p, site: site, symbol: Rt.rtServicePutPending, kind: IrKind.kindManaged, args: argsOf3(handle, b: word, c: box))
+	let left = entry(l, p: p, site: site, symbol: Rt.rtServicePutPending, kind: IrKind.kindManaged, args: argsOf3(handle, b: word, c: box))
+	let refused = compare(l, op: CmpOp.cmpEq, a: left, b: box, unsigned: false)
 	let replaced = l.b.newBlock()
 	let first = l.b.newBlock()
-	let empty = compare(l, op: CmpOp.cmpEq, a: old, b: zero, unsigned: false)
+	let empty = compare(l, op: CmpOp.cmpEq, a: left, b: zero, unsigned: false)
 	l.b.terminate(l.cur, t: newBranch(empty, ifTrue: first, ifFalse: replaced))
 	l.cur = replaced
 	let drop = dropType(l, p: p, ms: ms, t: boxTy)
-	emitDropReg(l, src: old, ty: drop)
-	entryVoid(l, p: p, site: site, symbol: Rt.rtServiceUnplace, args: argsOf1(handle))
-	l.b.terminate(l.cur, t: newJump(done))
+	emitDropReg(l, src: left, ty: drop)
+	l.b.terminate(l.cur, t: newBranch(refused, ifTrue: stopped, ifFalse: done))
 	l.cur = first
 	let body = lowerServiceBody(l, p: p, ms: ms, c: c, handleTy: handleTy, factory: false, cell: false, pendingSlot: slot)
 	var marked = RegList.create(0)
