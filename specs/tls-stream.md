@@ -140,10 +140,12 @@ function serveEcho(mutates listener TlsListener) returns String
 		return "accept: {describe(error)}"
 	end 'refused'
 	let heardBytes = try stream.readSome(1024) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let heard = String.from(heardBytes)
 	_ = try stream.send("echo:{heard}") otherwise (error) 'unsent'
+		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	let peers = (try stream.peerCertificates() otherwise return "peerCertificates: unavailable").count()
@@ -157,16 +159,24 @@ function clientTurn(options TlsClientOptions, port NetworkPort) returns String
 		return "connect: {describe(error)}"
 	end 'refused'
 	_ = try stream.send("ping") otherwise (error) 'unsent'
+		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	let replyBytes = try stream.readSome(1024) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let reply = String.from(replyBytes)
 	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	let socketValue1 = try stream.cipherSuite() otherwise return "cipherSuite: unavailable"
+	let socketValue1 = try stream.cipherSuite() otherwise 'streamEnded'
+		stream.close()
+		return "cipherSuite: unavailable"
+	end 'streamEnded'
 	let suite = suiteName(socketValue1)
-	let socketValue2 = try stream.applicationProtocol() otherwise return "applicationProtocol: unavailable"
+	let socketValue2 = try stream.applicationProtocol() otherwise 'streamEnded'
+		stream.close()
+		return "applicationProtocol: unavailable"
+	end 'streamEnded'
 	let alpn = alpnName(socketValue2)
 	try stream.close() otherwise ignore
 	return "{reply} {version} {suite} alpn={alpn}"
@@ -302,10 +312,12 @@ function serveEcho(mutates listener TlsListener) returns String
 		return "accept: {describe(error)}"
 	end 'refused'
 	let heardBytes = try stream.readSome(1024) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let heard = String.from(heardBytes)
 	_ = try stream.send("echo:{heard}") otherwise (error) 'unsent'
+		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	let peers = (try stream.peerCertificates() otherwise return "peerCertificates: unavailable").count()
@@ -319,16 +331,24 @@ function clientTurn(options TlsClientOptions, port NetworkPort) returns String
 		return "connect: {describe(error)}"
 	end 'refused'
 	_ = try stream.send("ping") otherwise (error) 'unsent'
+		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	let replyBytes = try stream.readSome(1024) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let reply = String.from(replyBytes)
 	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	let socketValue1 = try stream.cipherSuite() otherwise return "cipherSuite: unavailable"
+	let socketValue1 = try stream.cipherSuite() otherwise 'streamEnded'
+		stream.close()
+		return "cipherSuite: unavailable"
+	end 'streamEnded'
 	let suite = suiteName(socketValue1)
-	let socketValue2 = try stream.applicationProtocol() otherwise return "applicationProtocol: unavailable"
+	let socketValue2 = try stream.applicationProtocol() otherwise 'streamEnded'
+		stream.close()
+		return "applicationProtocol: unavailable"
+	end 'streamEnded'
 	let alpn = alpnName(socketValue2)
 	try stream.close() otherwise ignore
 	return "{reply} {version} {suite} alpn={alpn}"
@@ -466,10 +486,12 @@ function serveEcho(mutates listener TlsListener) returns String
 		return "accept: {describe(error)}"
 	end 'refused'
 	let heardBytes = try stream.readSome(1024) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let heard = String.from(heardBytes)
 	_ = try stream.send("echo:{heard}") otherwise (error) 'unsent'
+		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	let peers = (try stream.peerCertificates() otherwise return "peerCertificates: unavailable").count()
@@ -483,16 +505,24 @@ function clientTurn(options TlsClientOptions, port NetworkPort) returns String
 		return "connect: {describe(error)}"
 	end 'refused'
 	_ = try stream.send("ping") otherwise (error) 'unsent'
+		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	let replyBytes = try stream.readSome(1024) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let reply = String.from(replyBytes)
 	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	let socketValue1 = try stream.cipherSuite() otherwise return "cipherSuite: unavailable"
+	let socketValue1 = try stream.cipherSuite() otherwise 'streamEnded'
+		stream.close()
+		return "cipherSuite: unavailable"
+	end 'streamEnded'
 	let suite = suiteName(socketValue1)
-	let socketValue2 = try stream.applicationProtocol() otherwise return "applicationProtocol: unavailable"
+	let socketValue2 = try stream.applicationProtocol() otherwise 'streamEnded'
+		stream.close()
+		return "applicationProtocol: unavailable"
+	end 'streamEnded'
 	let alpn = alpnName(socketValue2)
 	try stream.close() otherwise ignore
 	return "{reply} {version} {suite} alpn={alpn}"
@@ -637,10 +667,12 @@ function serveEcho(mutates listener TlsListener) returns String
 		return "accept: {describe(error)}"
 	end 'refused'
 	let heardBytes = try stream.readSome(1024) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let heard = String.from(heardBytes)
 	_ = try stream.send("echo:{heard}") otherwise (error) 'unsent'
+		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	let peers = (try stream.peerCertificates() otherwise return "peerCertificates: unavailable").count()
@@ -654,16 +686,24 @@ function clientTurn(options TlsClientOptions, port NetworkPort) returns String
 		return "connect: {describe(error)}"
 	end 'refused'
 	_ = try stream.send("ping") otherwise (error) 'unsent'
+		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	let replyBytes = try stream.readSome(1024) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let reply = String.from(replyBytes)
 	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	let socketValue1 = try stream.cipherSuite() otherwise return "cipherSuite: unavailable"
+	let socketValue1 = try stream.cipherSuite() otherwise 'streamEnded'
+		stream.close()
+		return "cipherSuite: unavailable"
+	end 'streamEnded'
 	let suite = suiteName(socketValue1)
-	let socketValue2 = try stream.applicationProtocol() otherwise return "applicationProtocol: unavailable"
+	let socketValue2 = try stream.applicationProtocol() otherwise 'streamEnded'
+		stream.close()
+		return "applicationProtocol: unavailable"
+	end 'streamEnded'
 	let alpn = alpnName(socketValue2)
 	try stream.close() otherwise ignore
 	return "{reply} {version} {suite} alpn={alpn}"
@@ -820,10 +860,12 @@ function serveEcho(mutates listener TlsListener) returns String
 		return "accept: {describe(error)}"
 	end 'refused'
 	let heardBytes = try stream.readSome(1024) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let heard = String.from(heardBytes)
 	_ = try stream.send("echo:{heard}") otherwise (error) 'unsent'
+		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	let peers = (try stream.peerCertificates() otherwise return "peerCertificates: unavailable").count()
@@ -837,16 +879,24 @@ function clientTurn(options TlsClientOptions, port NetworkPort) returns String
 		return "connect: {describe(error)}"
 	end 'refused'
 	_ = try stream.send("ping") otherwise (error) 'unsent'
+		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	let replyBytes = try stream.readSome(1024) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let reply = String.from(replyBytes)
 	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	let socketValue1 = try stream.cipherSuite() otherwise return "cipherSuite: unavailable"
+	let socketValue1 = try stream.cipherSuite() otherwise 'streamEnded'
+		stream.close()
+		return "cipherSuite: unavailable"
+	end 'streamEnded'
 	let suite = suiteName(socketValue1)
-	let socketValue2 = try stream.applicationProtocol() otherwise return "applicationProtocol: unavailable"
+	let socketValue2 = try stream.applicationProtocol() otherwise 'streamEnded'
+		stream.close()
+		return "applicationProtocol: unavailable"
+	end 'streamEnded'
 	let alpn = alpnName(socketValue2)
 	try stream.close() otherwise ignore
 	return "{reply} {version} {suite} alpn={alpn}"
@@ -999,10 +1049,12 @@ function serveEcho(mutates listener TlsListener) returns String
 		return "accept: {describe(error)}"
 	end 'refused'
 	let heardBytes = try stream.readSome(1024) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let heard = String.from(heardBytes)
 	_ = try stream.send("echo:{heard}") otherwise (error) 'unsent'
+		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	let peers = (try stream.peerCertificates() otherwise return "peerCertificates: unavailable").count()
@@ -1016,16 +1068,24 @@ function clientTurn(options TlsClientOptions, port NetworkPort) returns String
 		return "connect: {describe(error)}"
 	end 'refused'
 	_ = try stream.send("ping") otherwise (error) 'unsent'
+		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	let replyBytes = try stream.readSome(1024) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let reply = String.from(replyBytes)
 	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	let socketValue1 = try stream.cipherSuite() otherwise return "cipherSuite: unavailable"
+	let socketValue1 = try stream.cipherSuite() otherwise 'streamEnded'
+		stream.close()
+		return "cipherSuite: unavailable"
+	end 'streamEnded'
 	let suite = suiteName(socketValue1)
-	let socketValue2 = try stream.applicationProtocol() otherwise return "applicationProtocol: unavailable"
+	let socketValue2 = try stream.applicationProtocol() otherwise 'streamEnded'
+		stream.close()
+		return "applicationProtocol: unavailable"
+	end 'streamEnded'
 	let alpn = alpnName(socketValue2)
 	try stream.close() otherwise ignore
 	return "{reply} {version} {suite} alpn={alpn}"
@@ -1179,10 +1239,12 @@ function serveEcho(mutates listener TlsListener) returns String
 		return "accept: {describe(error)}"
 	end 'refused'
 	let heardBytes = try stream.readSome(1024) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let heard = String.from(heardBytes)
 	_ = try stream.send("echo:{heard}") otherwise (error) 'unsent'
+		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	let peers = (try stream.peerCertificates() otherwise return "peerCertificates: unavailable").count()
@@ -1196,16 +1258,24 @@ function clientTurn(options TlsClientOptions, port NetworkPort) returns String
 		return "connect: {describe(error)}"
 	end 'refused'
 	_ = try stream.send("ping") otherwise (error) 'unsent'
+		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	let replyBytes = try stream.readSome(1024) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let reply = String.from(replyBytes)
 	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	let socketValue1 = try stream.cipherSuite() otherwise return "cipherSuite: unavailable"
+	let socketValue1 = try stream.cipherSuite() otherwise 'streamEnded'
+		stream.close()
+		return "cipherSuite: unavailable"
+	end 'streamEnded'
 	let suite = suiteName(socketValue1)
-	let socketValue2 = try stream.applicationProtocol() otherwise return "applicationProtocol: unavailable"
+	let socketValue2 = try stream.applicationProtocol() otherwise 'streamEnded'
+		stream.close()
+		return "applicationProtocol: unavailable"
+	end 'streamEnded'
 	let alpn = alpnName(socketValue2)
 	try stream.close() otherwise ignore
 	return "{reply} {version} {suite} alpn={alpn}"
@@ -1216,9 +1286,11 @@ function clientListens(options TlsClientOptions, port NetworkPort) returns Strin
 		return "connect: {describe(error)}"
 	end 'refused'
 	let replyBytes = try stream.readSome(1024) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let reply = String.from(replyBytes)
+	stream.close()
 	return "heard {reply}"
 end 'clientListens'
 
@@ -1377,10 +1449,12 @@ function serveEcho(mutates listener TlsListener) returns String
 		return "accept: {describe(error)}"
 	end 'refused'
 	let heardBytes = try stream.readSome(1024) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let heard = String.from(heardBytes)
 	_ = try stream.send("echo:{heard}") otherwise (error) 'unsent'
+		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	let peers = (try stream.peerCertificates() otherwise return "peerCertificates: unavailable").count()
@@ -1394,16 +1468,24 @@ function clientTurn(options TlsClientOptions, port NetworkPort) returns String
 		return "connect: {describe(error)}"
 	end 'refused'
 	_ = try stream.send("ping") otherwise (error) 'unsent'
+		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	let replyBytes = try stream.readSome(1024) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let reply = String.from(replyBytes)
 	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	let socketValue1 = try stream.cipherSuite() otherwise return "cipherSuite: unavailable"
+	let socketValue1 = try stream.cipherSuite() otherwise 'streamEnded'
+		stream.close()
+		return "cipherSuite: unavailable"
+	end 'streamEnded'
 	let suite = suiteName(socketValue1)
-	let socketValue2 = try stream.applicationProtocol() otherwise return "applicationProtocol: unavailable"
+	let socketValue2 = try stream.applicationProtocol() otherwise 'streamEnded'
+		stream.close()
+		return "applicationProtocol: unavailable"
+	end 'streamEnded'
 	let alpn = alpnName(socketValue2)
 	try stream.close() otherwise ignore
 	return "{reply} {version} {suite} alpn={alpn}"
@@ -1414,9 +1496,11 @@ function clientListens(options TlsClientOptions, port NetworkPort) returns Strin
 		return "connect: {describe(error)}"
 	end 'refused'
 	let replyBytes = try stream.readSome(1024) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let reply = String.from(replyBytes)
+	stream.close()
 	return "heard {reply}"
 end 'clientListens'
 
@@ -1573,10 +1657,12 @@ function serveEcho(mutates listener TlsListener) returns String
 		return "accept: {describe(error)}"
 	end 'refused'
 	let heardBytes = try stream.readSome(1024) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let heard = String.from(heardBytes)
 	_ = try stream.send("echo:{heard}") otherwise (error) 'unsent'
+		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	let peers = (try stream.peerCertificates() otherwise return "peerCertificates: unavailable").count()
@@ -1590,16 +1676,24 @@ function clientTurn(options TlsClientOptions, port NetworkPort) returns String
 		return "connect: {describe(error)}"
 	end 'refused'
 	_ = try stream.send("ping") otherwise (error) 'unsent'
+		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	let replyBytes = try stream.readSome(1024) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let reply = String.from(replyBytes)
 	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	let socketValue1 = try stream.cipherSuite() otherwise return "cipherSuite: unavailable"
+	let socketValue1 = try stream.cipherSuite() otherwise 'streamEnded'
+		stream.close()
+		return "cipherSuite: unavailable"
+	end 'streamEnded'
 	let suite = suiteName(socketValue1)
-	let socketValue2 = try stream.applicationProtocol() otherwise return "applicationProtocol: unavailable"
+	let socketValue2 = try stream.applicationProtocol() otherwise 'streamEnded'
+		stream.close()
+		return "applicationProtocol: unavailable"
+	end 'streamEnded'
 	let alpn = alpnName(socketValue2)
 	try stream.close() otherwise ignore
 	return "{reply} {version} {suite} alpn={alpn}"
@@ -1751,10 +1845,12 @@ function serveEcho(mutates listener TlsListener) returns String
 		return "accept: {describe(error)}"
 	end 'refused'
 	let heardBytes = try stream.readSome(1024) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let heard = String.from(heardBytes)
 	_ = try stream.send("echo:{heard}") otherwise (error) 'unsent'
+		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	let peers = (try stream.peerCertificates() otherwise return "peerCertificates: unavailable").count()
@@ -1768,16 +1864,24 @@ function clientTurn(options TlsClientOptions, port NetworkPort) returns String
 		return "connect: {describe(error)}"
 	end 'refused'
 	_ = try stream.send("ping") otherwise (error) 'unsent'
+		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	let replyBytes = try stream.readSome(1024) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let reply = String.from(replyBytes)
 	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	let socketValue1 = try stream.cipherSuite() otherwise return "cipherSuite: unavailable"
+	let socketValue1 = try stream.cipherSuite() otherwise 'streamEnded'
+		stream.close()
+		return "cipherSuite: unavailable"
+	end 'streamEnded'
 	let suite = suiteName(socketValue1)
-	let socketValue2 = try stream.applicationProtocol() otherwise return "applicationProtocol: unavailable"
+	let socketValue2 = try stream.applicationProtocol() otherwise 'streamEnded'
+		stream.close()
+		return "applicationProtocol: unavailable"
+	end 'streamEnded'
 	let alpn = alpnName(socketValue2)
 	try stream.close() otherwise ignore
 	return "{reply} {version} {suite} alpn={alpn}"
@@ -1971,24 +2075,25 @@ server saw 0 client certificate(s)
 ```
 
 <!-- test: tls-stream.close-notify-is-observed-by-the-peer -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
 `close` sends close_notify: the peer reads everything sent before it, then an empty `readSome`, the end of the stream. A client that drops its stream without closing leaves the TCP connection ending with no close_notify, which the peer's read throws as `StreamError.secure(truncated)`.
 ```maxon
 function digit(symbol Byte) returns Byte
 	if symbol >= 0x61 'letter'
 		return symbol - 0x57
 	end 'letter'
-	return try symbol - 0x30 otherwise panic("out of range")
+	return symbol - 0x30
 end 'digit'
 
 function fromHex(hex String) returns ByteArray
-	var bytes = ByteArray.create(0)
+	let bytes = ByteArray.create(0)
 	var high = 0 as Byte
 	var isHigh = true
 	for symbol in hex.bytes() 'eachSymbol'
 		if isHigh 'first'
 			high = digit(symbol)
 		end 'first' else 'second'
-			bytes.push(try high * 16 + digit(symbol) otherwise panic("out of range"))
+			bytes.push(high * 16 + digit(symbol))
 		end 'second'
 		isHigh = not isHigh
 	end 'eachSymbol'
@@ -2037,7 +2142,7 @@ function identityOf(chainHex String, keyHex String) returns TlsIdentity
 end 'identityOf'
 
 function trustedClient(rootHex String) returns TlsClientOptions
-	var options = TlsClientOptions.create()
+	let options = TlsClientOptions.create()
 	try options.setTrustedRoots(RootCertificates from [fromHex(rootHex)]) otherwise panic("the case's root was refused")
 	try options.setServerName("example.com") otherwise panic("the case's server name was refused")
 	options.setVerificationTime(1767225600)
@@ -2045,7 +2150,7 @@ function trustedClient(rootHex String) returns TlsClientOptions
 end 'trustedClient'
 
 function trustedServer(identity TlsIdentity) returns TlsServerOptions
-	var options = TlsServerOptions.create(identity)
+	let options = TlsServerOptions.create(identity)
 	options.setVerificationTime(1767225600)
 	return options
 end 'trustedServer'
@@ -2057,7 +2162,7 @@ let leafP256Hex = "3082015930820100a00302010202010a300a06082a8648ce3d040302300f3
 let keyP256Hex = "3041020100301306072a8648ce3d020106082a8648ce3d0301070427302502010104200f9999d9198528f9f986f8315fe0c7aaf7b2aef840198d77b859dc4f4a8c4a2b"
 
 function readToEnd(mutates listener TlsListener) returns String
-	var stream = try listener.accept() otherwise (error) 'refused'
+	let stream = try listener.accept() otherwise (error) 'refused'
 		return "accept: {describe(error)}"
 	end 'refused'
 	var heard = ""
@@ -2068,13 +2173,13 @@ function readToEnd(mutates listener TlsListener) returns String
 		if chunk.isEmpty() 'ended'
 			return "heard [{heard}] then ended"
 		end 'ended'
-		heard = "{heard}{String.from(chunk)}"
+		heard.append(String.from(chunk))
 	end 'reading'
 	panic("readToEnd: the loop returns when the stream ends")
 end 'readToEnd'
 
 function closes(options TlsClientOptions, port NetworkPort) returns String
-	var stream = try TlsClient.connect("127.0.0.1", port: port, options: options) otherwise (error) 'refused'
+	let stream = try TlsClient.connect("127.0.0.1", port: port, options: options) otherwise (error) 'refused'
 		return "connect: {describe(error)}"
 	end 'refused'
 	_ = try stream.send("goodbye") otherwise (error) 'unsent'
@@ -2085,7 +2190,7 @@ function closes(options TlsClientOptions, port NetworkPort) returns String
 end 'closes'
 
 function drops(options TlsClientOptions, port NetworkPort) returns String
-	var stream = try TlsClient.connect("127.0.0.1", port: port, options: options) otherwise (error) 'refused'
+	let stream = try TlsClient.connect("127.0.0.1", port: port, options: options) otherwise (error) 'refused'
 		return "connect: {describe(error)}"
 	end 'refused'
 	_ = try stream.send("vanished") otherwise (error) 'unsent'
@@ -2109,11 +2214,8 @@ end 'exchangeOver'
 function main() returns ExitCode
 	for protocol in TlsProtocol.allCases 'eachProtocol'
 		let listener = try TlsListener.bind("127.0.0.1", port: 0, options: trustedServer(identityOf(leafP256Hex, keyHex: keyP256Hex))) otherwise return 1
-		var client = trustedClient(rootHex)
-		try client.setProtocols(TlsProtocolArray from [protocol]) otherwise 'listenerEnded'
-			listener.close()
-			return 2
-		end 'listenerEnded'
+		let client = trustedClient(rootHex)
+		try client.setProtocols(TlsProtocolArray from [protocol]) otherwise return 2
 		exchangeOver(listener, client: client, protocol: protocol)
 		try listener.close() otherwise ignore
 	end 'eachProtocol'
@@ -2131,24 +2233,25 @@ tls12 dropped: server heard [vanished] then secure(truncated)
 ```
 
 <!-- test: tls-stream.shutdown-write-half-closes -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
 `shutdownWrite` sends close_notify and half-closes the transport: the peer reads the request and the end of the stream, and still answers on its own half.
 ```maxon
 function digit(symbol Byte) returns Byte
 	if symbol >= 0x61 'letter'
 		return symbol - 0x57
 	end 'letter'
-	return try symbol - 0x30 otherwise panic("out of range")
+	return symbol - 0x30
 end 'digit'
 
 function fromHex(hex String) returns ByteArray
-	var bytes = ByteArray.create(0)
+	let bytes = ByteArray.create(0)
 	var high = 0 as Byte
 	var isHigh = true
 	for symbol in hex.bytes() 'eachSymbol'
 		if isHigh 'first'
 			high = digit(symbol)
 		end 'first' else 'second'
-			bytes.push(try high * 16 + digit(symbol) otherwise panic("out of range"))
+			bytes.push(high * 16 + digit(symbol))
 		end 'second'
 		isHigh = not isHigh
 	end 'eachSymbol'
@@ -2197,7 +2300,7 @@ function identityOf(chainHex String, keyHex String) returns TlsIdentity
 end 'identityOf'
 
 function trustedClient(rootHex String) returns TlsClientOptions
-	var options = TlsClientOptions.create()
+	let options = TlsClientOptions.create()
 	try options.setTrustedRoots(RootCertificates from [fromHex(rootHex)]) otherwise panic("the case's root was refused")
 	try options.setServerName("example.com") otherwise panic("the case's server name was refused")
 	options.setVerificationTime(1767225600)
@@ -2205,7 +2308,7 @@ function trustedClient(rootHex String) returns TlsClientOptions
 end 'trustedClient'
 
 function trustedServer(identity TlsIdentity) returns TlsServerOptions
-	var options = TlsServerOptions.create(identity)
+	let options = TlsServerOptions.create(identity)
 	options.setVerificationTime(1767225600)
 	return options
 end 'trustedServer'
@@ -2217,7 +2320,7 @@ let leafP256Hex = "3082015930820100a00302010202010a300a06082a8648ce3d040302300f3
 let keyP256Hex = "3041020100301306072a8648ce3d020106082a8648ce3d0301070427302502010104200f9999d9198528f9f986f8315fe0c7aaf7b2aef840198d77b859dc4f4a8c4a2b"
 
 function answerAfterEnd(mutates listener TlsListener) returns String
-	var stream = try listener.accept() otherwise (error) 'refused'
+	let stream = try listener.accept() otherwise (error) 'refused'
 		return "accept: {describe(error)}"
 	end 'refused'
 	var request = ""
@@ -2230,7 +2333,7 @@ function answerAfterEnd(mutates listener TlsListener) returns String
 			try stream.close() otherwise ignore
 			return "answered"
 		end 'ended'
-		request = "{request}{String.from(chunk)}"
+		request.append(String.from(chunk))
 	end 'reading'
 	panic("answerAfterEnd: the loop returns when the stream ends")
 end 'answerAfterEnd'
@@ -2239,30 +2342,25 @@ function exchangeOver(consumes listener TlsListener, options TlsClientOptions, p
 	var listener = listener
 	let boundPort = listener.port()
 	let server = async answerAfterEnd(listener)
-	var stream = try TlsClient.connect("127.0.0.1", port: boundPort, options: options) otherwise 'refused3x132'
+	let stream = try TlsClient.connect("127.0.0.1", port: boundPort, options: options) otherwise 'refused3x132'
 		server.cancel()
-		listener.close()
 		return false
 	end 'refused3x132'
 	_ = try stream.send("request") otherwise 'refused4x134'
 		server.cancel()
-		listener.close()
 		return false
 	end 'refused4x134'
 	try stream.shutdownWrite() otherwise 'refused5x135'
 		server.cancel()
-		listener.close()
 		return false
 	end 'refused5x135'
 	let answer = try stream.readSome(1024) otherwise 'refused6x137'
 		server.cancel()
-		listener.close()
 		return false
 	end 'refused6x137'
 	let served = await server
 	let after = try stream.readSome(1024) otherwise (error) 'failed'
 		print("{protocol.name} client heard [{String.from(answer)}] then {failure(error)}; server {served}\n")
-		listener.close()
 		return false
 	end 'failed'
 	if after.isEmpty() 'ended'
@@ -2271,18 +2369,14 @@ function exchangeOver(consumes listener TlsListener, options TlsClientOptions, p
 		return true
 	end 'ended'
 	print("unexpected data [{String.from(after)}]\n")
-	listener.close()
 	return false
 end 'exchangeOver'
 
 function main() returns ExitCode
 	for protocol in TlsProtocol.allCases 'eachProtocol'
 		let listener = try TlsListener.bind("127.0.0.1", port: 0, options: trustedServer(identityOf(leafP256Hex, keyHex: keyP256Hex))) otherwise return 1
-		var options = trustedClient(rootHex)
-		try options.setProtocols(TlsProtocolArray from [protocol]) otherwise 'listenerEnded'
-			listener.close()
-			return 2
-		end 'listenerEnded'
+		let options = trustedClient(rootHex)
+		try options.setProtocols(TlsProtocolArray from [protocol]) otherwise return 2
 		if not exchangeOver(listener, options: options, protocol: protocol) 'failed'
 			return 3
 		end 'failed'
@@ -2404,10 +2498,12 @@ function serveEcho(mutates listener TlsListener) returns String
 		return "accept: {describe(error)}"
 	end 'refused'
 	let heardBytes = try stream.readSome(1024) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let heard = String.from(heardBytes)
 	_ = try stream.send("echo:{heard}") otherwise (error) 'unsent'
+		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	let peers = (try stream.peerCertificates() otherwise return "peerCertificates: unavailable").count()
@@ -2421,16 +2517,24 @@ function clientTurn(options TlsClientOptions, port NetworkPort) returns String
 		return "connect: {describe(error)}"
 	end 'refused'
 	_ = try stream.send("ping") otherwise (error) 'unsent'
+		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	let replyBytes = try stream.readSome(1024) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let reply = String.from(replyBytes)
 	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	let socketValue1 = try stream.cipherSuite() otherwise return "cipherSuite: unavailable"
+	let socketValue1 = try stream.cipherSuite() otherwise 'streamEnded'
+		stream.close()
+		return "cipherSuite: unavailable"
+	end 'streamEnded'
 	let suite = suiteName(socketValue1)
-	let socketValue2 = try stream.applicationProtocol() otherwise return "applicationProtocol: unavailable"
+	let socketValue2 = try stream.applicationProtocol() otherwise 'streamEnded'
+		stream.close()
+		return "applicationProtocol: unavailable"
+	end 'streamEnded'
 	let alpn = alpnName(socketValue2)
 	try stream.close() otherwise ignore
 	return "{reply} {version} {suite} alpn={alpn}"
@@ -2581,10 +2685,12 @@ function serveEcho(mutates listener TlsListener) returns String
 		return "accept: {describe(error)}"
 	end 'refused'
 	let heardBytes = try stream.readSome(1024) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let heard = String.from(heardBytes)
 	_ = try stream.send("echo:{heard}") otherwise (error) 'unsent'
+		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	let peers = (try stream.peerCertificates() otherwise return "peerCertificates: unavailable").count()
@@ -2598,16 +2704,24 @@ function clientTurn(options TlsClientOptions, port NetworkPort) returns String
 		return "connect: {describe(error)}"
 	end 'refused'
 	_ = try stream.send("ping") otherwise (error) 'unsent'
+		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	let replyBytes = try stream.readSome(1024) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let reply = String.from(replyBytes)
 	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	let socketValue1 = try stream.cipherSuite() otherwise return "cipherSuite: unavailable"
+	let socketValue1 = try stream.cipherSuite() otherwise 'streamEnded'
+		stream.close()
+		return "cipherSuite: unavailable"
+	end 'streamEnded'
 	let suite = suiteName(socketValue1)
-	let socketValue2 = try stream.applicationProtocol() otherwise return "applicationProtocol: unavailable"
+	let socketValue2 = try stream.applicationProtocol() otherwise 'streamEnded'
+		stream.close()
+		return "applicationProtocol: unavailable"
+	end 'streamEnded'
 	let alpn = alpnName(socketValue2)
 	try stream.close() otherwise ignore
 	return "{reply} {version} {suite} alpn={alpn}"
@@ -2747,10 +2861,12 @@ function serveEcho(mutates listener TlsListener) returns String
 		return "accept: {describe(error)}"
 	end 'refused'
 	let heardBytes = try stream.readSome(1024) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let heard = String.from(heardBytes)
 	_ = try stream.send("echo:{heard}") otherwise (error) 'unsent'
+		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	let peers = (try stream.peerCertificates() otherwise return "peerCertificates: unavailable").count()
@@ -2764,16 +2880,24 @@ function clientTurn(options TlsClientOptions, port NetworkPort) returns String
 		return "connect: {describe(error)}"
 	end 'refused'
 	_ = try stream.send("ping") otherwise (error) 'unsent'
+		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	let replyBytes = try stream.readSome(1024) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let reply = String.from(replyBytes)
 	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	let socketValue1 = try stream.cipherSuite() otherwise return "cipherSuite: unavailable"
+	let socketValue1 = try stream.cipherSuite() otherwise 'streamEnded'
+		stream.close()
+		return "cipherSuite: unavailable"
+	end 'streamEnded'
 	let suite = suiteName(socketValue1)
-	let socketValue2 = try stream.applicationProtocol() otherwise return "applicationProtocol: unavailable"
+	let socketValue2 = try stream.applicationProtocol() otherwise 'streamEnded'
+		stream.close()
+		return "applicationProtocol: unavailable"
+	end 'streamEnded'
 	let alpn = alpnName(socketValue2)
 	try stream.close() otherwise ignore
 	return "{reply} {version} {suite} alpn={alpn}"
@@ -3624,10 +3748,12 @@ function serveEcho(mutates listener TlsListener) returns String
 		return "accept: {describe(error)}"
 	end 'refused'
 	let heardBytes = try stream.readSome(1024) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let heard = String.from(heardBytes)
 	_ = try stream.send("echo:{heard}") otherwise (error) 'unsent'
+		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	let peers = (try stream.peerCertificates() otherwise return "peerCertificates: unavailable").count()
@@ -3641,16 +3767,24 @@ function clientTurn(options TlsClientOptions, port NetworkPort) returns String
 		return "connect: {describe(error)}"
 	end 'refused'
 	_ = try stream.send("ping") otherwise (error) 'unsent'
+		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	let replyBytes = try stream.readSome(1024) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let reply = String.from(replyBytes)
 	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	let socketValue1 = try stream.cipherSuite() otherwise return "cipherSuite: unavailable"
+	let socketValue1 = try stream.cipherSuite() otherwise 'streamEnded'
+		stream.close()
+		return "cipherSuite: unavailable"
+	end 'streamEnded'
 	let suite = suiteName(socketValue1)
-	let socketValue2 = try stream.applicationProtocol() otherwise return "applicationProtocol: unavailable"
+	let socketValue2 = try stream.applicationProtocol() otherwise 'streamEnded'
+		stream.close()
+		return "applicationProtocol: unavailable"
+	end 'streamEnded'
 	let alpn = alpnName(socketValue2)
 	try stream.close() otherwise ignore
 	return "{reply} {version} {suite} alpn={alpn}"
@@ -4074,10 +4208,11 @@ function refuseThree(mutates listener TlsListener) returns String
 		end 'refused'
 		try stream.handshake() otherwise (error) 'unshaken'
 			report = "{report}[{attempt}: {describe(error)}]"
+			stream.close()
 			continue
 		end 'unshaken'
 		report = "{report}[{attempt}: accepted]"
-		try stream.close() otherwise ignore
+		stream.close()
 	end 'eachAttempt'
 	return report
 end 'refuseThree'
@@ -4119,24 +4254,25 @@ server: [1: protocolError(unexpectedMessage)][2: protocolError(protocolVersion)]
 ```
 
 <!-- test: tls-stream.a-closed-stream-refuses-further-use -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
 After `close`, `send`, `readSome`, `shutdownWrite` and the two deadline setters throw `closed`, and `close` again does nothing.
 ```maxon
 function digit(symbol Byte) returns Byte
 	if symbol >= 0x61 'letter'
 		return symbol - 0x57
 	end 'letter'
-	return try symbol - 0x30 otherwise panic("out of range")
+	return symbol - 0x30
 end 'digit'
 
 function fromHex(hex String) returns ByteArray
-	var bytes = ByteArray.create(0)
+	let bytes = ByteArray.create(0)
 	var high = 0 as Byte
 	var isHigh = true
 	for symbol in hex.bytes() 'eachSymbol'
 		if isHigh 'first'
 			high = digit(symbol)
 		end 'first' else 'second'
-			bytes.push(try high * 16 + digit(symbol) otherwise panic("out of range"))
+			bytes.push(high * 16 + digit(symbol))
 		end 'second'
 		isHigh = not isHigh
 	end 'eachSymbol'
@@ -4185,7 +4321,7 @@ function identityOf(chainHex String, keyHex String) returns TlsIdentity
 end 'identityOf'
 
 function trustedClient(rootHex String) returns TlsClientOptions
-	var options = TlsClientOptions.create()
+	let options = TlsClientOptions.create()
 	try options.setTrustedRoots(RootCertificates from [fromHex(rootHex)]) otherwise panic("the case's root was refused")
 	try options.setServerName("example.com") otherwise panic("the case's server name was refused")
 	options.setVerificationTime(1767225600)
@@ -4193,7 +4329,7 @@ function trustedClient(rootHex String) returns TlsClientOptions
 end 'trustedClient'
 
 function trustedServer(identity TlsIdentity) returns TlsServerOptions
-	var options = TlsServerOptions.create(identity)
+	let options = TlsServerOptions.create(identity)
 	options.setVerificationTime(1767225600)
 	return options
 end 'trustedServer'
@@ -4240,7 +4376,7 @@ function writeDeadlineOutcome(mutates stream TlsStream) returns String
 end 'writeDeadlineOutcome'
 
 function serveAndClose(mutates listener TlsListener) returns String
-	var stream = try listener.accept() otherwise (error) 'refused'
+	let stream = try listener.accept() otherwise (error) 'refused'
 		return "accept: {describe(error)}"
 	end 'refused'
 	let heardBytes = try stream.readSome(1024) otherwise (error) 'unheard'
@@ -4252,17 +4388,15 @@ function serveAndClose(mutates listener TlsListener) returns String
 end 'serveAndClose'
 
 function main() returns ExitCode
-	var listener = try TlsListener.bind("127.0.0.1", port: 0, options: trustedServer(identityOf(leafP256Hex, keyHex: keyP256Hex))) otherwise return 1
+	let listener = try TlsListener.bind("127.0.0.1", port: 0, options: trustedServer(identityOf(leafP256Hex, keyHex: keyP256Hex))) otherwise return 1
 	let listenerPort = listener.port()
 	let peer = async serveAndClose(listener)
-	var stream = try TlsClient.connect("127.0.0.1", port: listenerPort, options: trustedClient(rootHex)) otherwise 'refused2x243'
+	let stream = try TlsClient.connect("127.0.0.1", port: listenerPort, options: trustedClient(rootHex)) otherwise 'refused2x243'
 		peer.cancel()
-		listener.close()
 		return 2
 	end 'refused2x243'
 	_ = try stream.send("last words") otherwise 'refused3x245'
 		peer.cancel()
-		listener.close()
 		return 3
 	end 'refused3x245'
 	try stream.close() otherwise ignore
@@ -4273,7 +4407,6 @@ function main() returns ExitCode
 	print("setReadDeadline: {readDeadlineOutcome(stream)}\n")
 	print("setWriteDeadline: {writeDeadlineOutcome(stream)}\n")
 	print("server: {await peer}\n")
-	listener.close()
 	return 0
 end 'main'
 ```
@@ -4835,15 +4968,20 @@ function main() returns ExitCode
 	end 'refused2x247'
 	var server = try await accepted otherwise 'listenerEnded'
 		listener.close()
+		client.close()
 		return 3
 	end 'listenerEnded'
 	try client.setWriteDeadline(StalledWriteMs) otherwise 'listenerEnded'
 		listener.close()
+		client.close()
+		server.close()
 		return 4
 	end 'listenerEnded'
 	print("first send: {sendUntilStalled(client)}\n")
 	try client.setWriteDeadline(0) otherwise 'listenerEnded'
 		listener.close()
+		client.close()
+		server.close()
 		return 5
 	end 'listenerEnded'
 	let draining = async drain(server)
@@ -4853,6 +4991,7 @@ function main() returns ExitCode
 	try client.close() otherwise ignore
 	print("peer read: {await draining}\n")
 	listener.close()
+	server.close()
 	return 0
 end 'main'
 ```
@@ -4958,10 +5097,12 @@ function serveEcho(mutates listener TlsListener) returns String
 		return "accept: {describe(error)}"
 	end 'refused'
 	let heardBytes = try stream.readSome(1024) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let heard = String.from(heardBytes)
 	_ = try stream.send("echo:{heard}") otherwise (error) 'unsent'
+		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	let peers = (try stream.peerCertificates() otherwise return "peerCertificates: unavailable").count()
@@ -5028,6 +5169,7 @@ function main() returns ExitCode
 	print("setWriteDeadline: {writeDeadlineOutcome(stream)}\n")
 	print("server: {await peer}\n")
 	listener.close()
+	stream.close()
 	return 0
 end 'main'
 ```

@@ -1562,33 +1562,43 @@ function serveOnce(mutates listener TlsListener) returns String
 		return "accept: {describe(error)}"
 	end 'refused'
 	try stream.setReadDeadline(probeTimeoutMs) otherwise (error) 'unbounded'
+		stream.close()
 		return "deadline: {describe(error)}"
 	end 'unbounded'
 	let line = try readLine(stream) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	_ = try stream.send("echo:{line}") otherwise (error) 'unsent'
+		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	let protocol = try stream.protocol() otherwise (error) 'unestablished'
+		stream.close()
 		return "protocol: {describe(error)}"
 	end 'unestablished'
 	let suite = try stream.cipherSuite() otherwise (error) 'unnegotiated'
+		stream.close()
 		return "suite: {describe(error)}"
 	end 'unnegotiated'
 	let chain = try stream.peerCertificates() otherwise (error) 'unpresented'
+		stream.close()
 		return "peers: {describe(error)}"
 	end 'unpresented'
 	let summary = "heard={line.trim()} protocol={protocol.name} suite={suiteName(suite)} peers={chain.count()}"
 	try stream.shutdownWrite() otherwise (error) 'unshut'
+		stream.close()
 		return "{summary} shutdownWrite: {describe(error)}"
 	end 'unshut'
 	let after = try stream.readSome(16) otherwise (error) 'failed'
+		stream.close()
 		return "{summary} then {readFault(error)}"
 	end 'failed'
 	if after.isEmpty() 'ended'
+		stream.close()
 		return "{summary} then ended"
 	end 'ended'
+	stream.close()
 	return "{summary} then data [{String.from(after)}]"
 end 'serveOnce'
 
@@ -1842,33 +1852,43 @@ function serveOnce(mutates listener TlsListener) returns String
 		return "accept: {describe(error)}"
 	end 'refused'
 	try stream.setReadDeadline(probeTimeoutMs) otherwise (error) 'unbounded'
+		stream.close()
 		return "deadline: {describe(error)}"
 	end 'unbounded'
 	let line = try readLine(stream) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	_ = try stream.send("echo:{line}") otherwise (error) 'unsent'
+		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	let protocol = try stream.protocol() otherwise (error) 'unestablished'
+		stream.close()
 		return "protocol: {describe(error)}"
 	end 'unestablished'
 	let suite = try stream.cipherSuite() otherwise (error) 'unnegotiated'
+		stream.close()
 		return "suite: {describe(error)}"
 	end 'unnegotiated'
 	let chain = try stream.peerCertificates() otherwise (error) 'unpresented'
+		stream.close()
 		return "peers: {describe(error)}"
 	end 'unpresented'
 	let summary = "heard={line.trim()} protocol={protocol.name} suite={suiteName(suite)} peers={chain.count()}"
 	try stream.shutdownWrite() otherwise (error) 'unshut'
+		stream.close()
 		return "{summary} shutdownWrite: {describe(error)}"
 	end 'unshut'
 	let after = try stream.readSome(16) otherwise (error) 'failed'
+		stream.close()
 		return "{summary} then {readFault(error)}"
 	end 'failed'
 	if after.isEmpty() 'ended'
+		stream.close()
 		return "{summary} then ended"
 	end 'ended'
+	stream.close()
 	return "{summary} then data [{String.from(after)}]"
 end 'serveOnce'
 
@@ -2135,33 +2155,43 @@ function serveOnce(mutates listener TlsListener) returns String
 		return "accept: {describe(error)}"
 	end 'refused'
 	try stream.setReadDeadline(probeTimeoutMs) otherwise (error) 'unbounded'
+		stream.close()
 		return "deadline: {describe(error)}"
 	end 'unbounded'
 	let line = try readLine(stream) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	_ = try stream.send("echo:{line}") otherwise (error) 'unsent'
+		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	let protocol = try stream.protocol() otherwise (error) 'unestablished'
+		stream.close()
 		return "protocol: {describe(error)}"
 	end 'unestablished'
 	let suite = try stream.cipherSuite() otherwise (error) 'unnegotiated'
+		stream.close()
 		return "suite: {describe(error)}"
 	end 'unnegotiated'
 	let chain = try stream.peerCertificates() otherwise (error) 'unpresented'
+		stream.close()
 		return "peers: {describe(error)}"
 	end 'unpresented'
 	let summary = "heard={line.trim()} protocol={protocol.name} suite={suiteName(suite)} peers={chain.count()}"
 	try stream.shutdownWrite() otherwise (error) 'unshut'
+		stream.close()
 		return "{summary} shutdownWrite: {describe(error)}"
 	end 'unshut'
 	let after = try stream.readSome(16) otherwise (error) 'failed'
+		stream.close()
 		return "{summary} then {readFault(error)}"
 	end 'failed'
 	if after.isEmpty() 'ended'
+		stream.close()
 		return "{summary} then ended"
 	end 'ended'
+	stream.close()
 	return "{summary} then data [{String.from(after)}]"
 end 'serveOnce'
 

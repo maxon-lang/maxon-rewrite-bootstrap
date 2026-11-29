@@ -868,12 +868,14 @@ function sendsTwoLines(mutates listener TlsListener, closes bool) returns String
 		return "accept: {describe(error)}"
 	end 'refused'
 	_ = try stream.send("first line\nsecond line\n") otherwise (error) 'unsent'
+		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	if closes 'closing'
 		try stream.close() otherwise ignore
 		return "closed"
 	end 'closing'
+	stream.close()
 	return "dropped"
 end 'sendsTwoLines'
 
@@ -885,6 +887,7 @@ function readsLines(options TlsClientOptions, port NetworkPort) returns String
 	var heard = ""
 	while true 'reading'
 		let read = try reader.readLine() otherwise (error) 'failed'
+			reader.source.close()
 			return "heard [{heard}] then {failure(error)}"
 		end 'failed'
 		match read 'read'
