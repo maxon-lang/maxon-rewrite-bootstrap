@@ -10,9 +10,9 @@
 // the loop runs what is left. The count bounds the growth: the copies of a loop add at most maxUnrolledInstrs
 // instructions.
 //
-// A value the loop defines that code after it reads is kept in a slot, stored after each of its definitions and loaded
-// before each such read, so SSA construction joins the values of the copies that may leave. A loop whose parameter code
-// after it reads, or whose such value is not a word, is not unrolled, nor one with a switch or a loop inside it.
+// A value the loop defines that code after it reads is kept in a slot, stored after each of its definitions (at the top of
+// its block, for a block parameter) and loaded before each such read, so SSA construction joins the values of the copies
+// that may leave. A loop whose such value owns what it holds is not unrolled, nor one with a switch or a loop inside it.
 //
 // It runs after loop rotation, which leaves a loop's test in the block that goes back, and before loop-invariant code
 // motion and common subexpression elimination, which then see the copies.
@@ -21,7 +21,7 @@
 let maxUnrolledTrips = 16 as Count
 
 // maxUnrolledInstrs is the most instructions the copies of one loop may add.
-let maxUnrolledInstrs = 256 as Count
+let maxUnrolledInstrs = 384 as Count
 
 // maxPeeledInstrs is the most instructions a loop whose first iteration is copied before it (Unroller.peels) may have.
 let maxPeeledInstrs = 256 as Count
@@ -59,13 +59,15 @@ export type Unroller
 	var reads as ir.RegList
 	var names as ir.RegList
 	var params as ir.RegList
+	// opened is the instructions of the loop that carryOutside put back after stores of their block's parameters.
+	var opened as Array with Count
 	var datums as Array with ir.Index
 	var tables as Array with ir.Index
 	// fits is, by register, whether it is a block parameter that every edge gives a value below 2^32 (findLowWordParams).
 	var fits as Array with bool
 
 	export static function new() returns Unroller
-		return Unroller{unrolled: 0, editor: Editor.new(), inLoop: Array.create(0), loopBlocks: Array.create(0), head: 0, latch: 0, entering: 0, backOnTrue: false, trips: 0, known: Array.create(0), values: ir.WordList.create(0), nextKnown: Array.create(0), nextValues: ir.WordList.create(0), definedIn: Array.create(0), slotOf: Array.create(0), outside: ir.RegList.create(0), reads: ir.RegList.create(0), names: ir.RegList.create(0), params: ir.RegList.create(0), datums: Array.create(0), tables: Array.create(0), fits: Array.create(0)}
+		return Unroller{unrolled: 0, editor: Editor.new(), inLoop: Array.create(0), loopBlocks: Array.create(0), head: 0, latch: 0, entering: 0, backOnTrue: false, trips: 0, known: Array.create(0), values: ir.WordList.create(0), nextKnown: Array.create(0), nextValues: ir.WordList.create(0), definedIn: Array.create(0), slotOf: Array.create(0), outside: ir.RegList.create(0), reads: ir.RegList.create(0), names: ir.RegList.create(0), params: ir.RegList.create(0), opened: Array.create(0), datums: Array.create(0), tables: Array.create(0), fits: Array.create(0)}
 	end 'new'
 
 	// unroll unrolls one loop of f that runs a constant number of times, if f has one, and gives whether it did. f is in SSA
@@ -360,8 +362,8 @@ export type Unroller
 		return false
 	end 'evaluate'
 
-	// findOutside finds the registers the loop defines that code outside it reads, and gives whether each is a word an
-	// instruction defines, which a slot may carry.
+	// findOutside finds the registers the loop defines that code outside it reads, and gives whether each is a value that
+	// owns nothing, a word or a vector, that an instruction defines, which a slot may carry.
 	function findOutside(mutates self, f ir.IrFunction, flow ir.Flow) returns bool
 		let regs = f.regs.count()
 		ir.resetFlags(definedIn, n: regs)
@@ -396,7 +398,7 @@ export type Unroller
 		for i in 0 upto reads.count() 'reads'
 			let r = regIndex(reads[i])
 			if definedIn[r] and slotOf[r] == noUnrollSlot 'defined'
-				if defs.instr[r] == ir.noDef or f.regs[r] != ir.IrKind.kindScalar 'carried'
+				if ir.owning(f.regs[r]) 'carried'
 					return false
 				end 'carried'
 				outside.push(reads[i])
@@ -412,7 +414,8 @@ export type Unroller
 		let regs = f.regs.count()
 		for i in 0 upto outside.count() 'slots'
 			let r = regIndex(outside[i])
-			slotOf[r] = plusOne(f.newSlot(ir.IrKind.kindScalar))
+			let kind = f.regs[r]
+			slotOf[r] = plusOne(f.newSlot(kind))
 		end 'slots'
 		datums.clear()
 		for i in 0 upto f.datums.count() 'datums'
@@ -501,6 +504,12 @@ export type Unroller
 			params.push(ir.renamedReg(at.names, r: f.blockParam(b, i: i)))
 		end 'params'
 		let nb = editor.addBlock(f, before: head, params: params, start: 0, count: params.count(), t: ir.newTrap())
+		for i in 0 upto f.blocks[b].paramCount 'paramStores'
+			let r = f.blockParam(b, i: i)
+			if slotOf[regIndex(r)] != noUnrollSlot 'carried'
+				editor.append(nb, x: ir.newStoreSlot(slotIn(slotOf, r: r), src: ir.renamedReg(at.names, r: r), borrow: false), span: ir.noSpan)
+			end 'carried'
+		end 'paramStores'
 		for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
 			var x = f.instrs[k].clone()
 			ir.relocateInstr(x, at: at)
@@ -523,10 +532,35 @@ export type Unroller
 		if outside.count() == 0 'none'
 			return
 		end 'none'
+		opened.clear()
+		for j in 0 upto loopBlocks.count() 'blocks'
+			let b = loopBlocks[j]
+			for i in 0 upto f.blocks[b].paramCount 'params'
+				let r = f.blockParam(b, i: i)
+				if slotOf[regIndex(r)] != noUnrollSlot 'carried'
+					let store = ir.newStoreSlot(slotIn(slotOf, r: r), src: r, borrow: false)
+					if f.blocks[b].first == f.blocks[b].endAt 'empty'
+						editor.append(b, x: store, span: ir.noSpan)
+					end 'empty' else 'before'
+						editor.replace(f.blocks[b].first, x: store)
+						if not opened.contains(f.blocks[b].first) 'new'
+							opened.push(f.blocks[b].first)
+						end 'new'
+					end 'before'
+				end 'carried'
+			end 'params'
+		end 'blocks'
+		for i in 0 upto opened.count() 'reopened'
+			let k = opened[i]
+			editor.replace(k, x: f.instrs[k].clone())
+		end 'reopened'
 		for i in 0 upto outside.count() 'defs'
 			let r = outside[i]
+			if defs.instr[regIndex(r)] == ir.noDef 'parameter'
+				continue 'defs'
+			end 'parameter'
 			let k = try defs.instr[regIndex(r)] as Count otherwise panic("opt: a carried value with no definition")
-			var first = true
+			var first = not opened.contains(k)
 			for j in 0 upto i 'earlier'
 				if defs.instr[regIndex(outside[j])] == defs.instr[regIndex(r)] 'same'
 					first = false
@@ -576,7 +610,8 @@ export type Unroller
 		for i in 0 upto reads.count() 'reads'
 			let r = regIndex(reads[i])
 			if r < slotOf.count() and slotOf[r] != noUnrollSlot and names[r] == reads[i] 'carried'
-				let v = f.newReg(ir.IrKind.kindScalar)
+				let kind = f.regs[r]
+				let v = f.newReg(kind)
 				let load = ir.newLoadSlot(v, slot: slotIn(slotOf, r: reads[i]))
 				if k == noInstr 'term'
 					editor.append(b, x: load, span: ir.noSpan)

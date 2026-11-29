@@ -1803,15 +1803,15 @@ what a later pass such as reference counting or an optimization changes.
     reaches the loop: `for i in 0 upto 4` that pushes the bytes of a word keeps no counter and shifts by constants. The
     count is found by running the test of the one block that goes back on the header's parameters that enter as constants;
     a copy whose test the fold cannot decide goes on, and the loop runs what is left, so nothing rests on the count but
-    the growth, at most `maxUnrolledInstrs` (256) operations a loop. A value the code after the loop reads goes through a
-    slot from each copy's definition; a loop whose such value is a parameter or not a word, that holds a switch or a loop,
+    the growth, at most `maxUnrolledInstrs` (384) operations a loop. A value the code after the loop reads goes through a
+    slot from each copy's definition, a block parameter's from the top of its block; a loop whose such value owns what it holds (a word or a vector does not), that holds a switch or a loop,
     or that may fail to a block outside it (a failure is the one way into its block), is left as it is. Up to `maxUnrollRounds` (4) loops of a function are unrolled.
     A loop it does not unroll, of at most `maxPeeledInstrs` (256) operations and with a logical shift right, has its first iteration peeled (one copy)
     where a parameter of its header that enters with a word not known to fit in 32 bits gets one that fits on the way back:
     after the copy it fits on every edge, which a rule asks of a turn of 32 bits (`fitsLowWord`). That fact of a block
     parameter is the greatest set of parameters that every edge in gives a fitting value (`findLowWordParams`), sound over
     loops as an invariant: the first value of each fits, and each next one fits while the others do.
-  - **Loop-invariant code motion** (`self/opt/licm.maxon`, maxon's `LoopInvariantCodeMotion`) moves to a loop's preheader
+  - **Loop-invariant code motion** (`self/opt/licm.maxon`, maxon's `LoopInvariantCodeMotion`) leaves in place a sum of a register and a constant that only the access right after it reads as its address, which selection makes the access's displacement, and moves to a loop's preheader
     (the block that enters it, or one made on the edges that enter its header) a pure operation whose operands do not
     change in the loop; a read, when the loop holds no clobber, or holds only stores of elements and the read reads no
     element (a length, a buffer, a slot, a word of a box: `opt.readsBeyondElements`), and the first iteration runs it anyway (its segment

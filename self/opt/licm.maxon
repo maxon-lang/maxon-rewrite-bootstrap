@@ -92,13 +92,15 @@ export type Licm
 	var chainStart as Array with Count
 	var chainBlock as Array with Count
 	var mustSeg as Count
+	// By register: how many times the instructions and terminators read it.
+	var readCount as Array with Count
 	var regs as ir.RegList
 	var names as ir.RegList
 	var params as ir.RegList
 	var stack as Array with Count
 
 	export static function new() returns Licm
-		return Licm{hoisted: 0, editor: Editor.new(), home: Array.create(0), witness: Array.create(0), runsAt: Array.create(0), target: Array.create(0), lastAt: Array.create(0), order: Array.create(0), leftFirst: Array.create(0), leftLast: Array.create(0), leftNext: Array.create(0), anyLeft: Array.create(0), preheader: Array.create(0), walked: Array.create(0), guardSegLoop: Array.create(0), guardSegFail: Array.create(0), guardFirst: Array.create(0), guardCount: Array.create(0), guardBlock: Array.create(0), guardCond: ir.RegList.create(0), guardFail: ir.BlockIDList.create(0), guardCont: ir.BlockIDList.create(0), guardContTrue: Array.create(0), guardArgsStart: Array.create(0), guardArgsCount: Array.create(0), chainOf: Array.create(0), chain: 0, chainStart: Array.create(0), chainBlock: Array.create(0), mustSeg: 0, regs: ir.RegList.create(0), names: ir.RegList.create(0), params: ir.RegList.create(0), stack: Array.create(0)}
+		return Licm{hoisted: 0, editor: Editor.new(), home: Array.create(0), witness: Array.create(0), runsAt: Array.create(0), target: Array.create(0), lastAt: Array.create(0), order: Array.create(0), leftFirst: Array.create(0), leftLast: Array.create(0), leftNext: Array.create(0), anyLeft: Array.create(0), preheader: Array.create(0), walked: Array.create(0), guardSegLoop: Array.create(0), guardSegFail: Array.create(0), guardFirst: Array.create(0), guardCount: Array.create(0), guardBlock: Array.create(0), guardCond: ir.RegList.create(0), guardFail: ir.BlockIDList.create(0), guardCont: ir.BlockIDList.create(0), guardContTrue: Array.create(0), guardArgsStart: Array.create(0), guardArgsCount: Array.create(0), chainOf: Array.create(0), chain: 0, chainStart: Array.create(0), chainBlock: Array.create(0), mustSeg: 0, readCount: Array.create(0), regs: ir.RegList.create(0), names: ir.RegList.create(0), params: ir.RegList.create(0), stack: Array.create(0)}
 	end 'new'
 
 	// hoist moves what is invariant out of the loops of f and says whether anything moved. f is in SSA form and keeps the
@@ -154,7 +156,25 @@ export type Licm
 		guardArgsCount.clear()
 		ir.resetCounts(chainOf, n: f.instrs.count())
 		chain = 0
+		ir.resetCounts(readCount, n: n)
+		for b in 0 upto f.blocks.count() 'blocks'
+			for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
+				regs.clear()
+				ir.instrReads(f, x: f.instrs[k], out: regs)
+				self.countReads()
+			end 'instrs'
+			regs.clear()
+			ir.termReads(f, t: f.blocks[b].term, out: regs)
+			self.countReads()
+		end 'blocks'
 	end 'start'
+
+	function countReads(mutates self)
+		for i in 0 upto regs.count() 'reads'
+			let r = regIndex(regs[i])
+			readCount[r] = plusOne(readCount[r])
+		end 'reads'
+	end 'countReads'
 
 	// fromLoop decides what leaves loop l, whose inner loops are decided already.
 	function fromLoop(mutates self, f ir.IrFunction, l Count, analysis Analysis, facts LoopFacts)
@@ -345,7 +365,7 @@ export type Licm
 			quiet or
 			clobber gives false
 		end 'motion'
-		if not movable or not self.invariant(f, x: x, l: l, analysis: analysis, facts: facts) 'stays'
+		if not movable or self.foldsIntoAccess(f, x: x, k: k, analysis: analysis, facts: facts) or not self.invariant(f, x: x, l: l, analysis: analysis, facts: facts) 'stays'
 			return false
 		end 'stays'
 		let mark = plusOne(l)
@@ -383,6 +403,36 @@ export type Licm
 	function witnessed(x ir.Instr, l Count) returns bool
 		return x.op == ir.Opcode.opBuffer and witness[regIndex(ir.bufferSrc(x))] == plusOne(l)
 	end 'witnessed'
+
+	// foldsIntoAccess is whether x, at k, is a sum of a register and a constant that only the access right after it reads,
+	// as its address: instruction selection makes such a sum the access's own displacement (isel.maxon, Selector.fuses), so
+	// in the loop it costs nothing, and moved out of it it would hold a register through the whole loop.
+	function foldsIntoAccess(f ir.IrFunction, x ir.Instr, k Count, analysis Analysis, facts LoopFacts) returns bool
+		if x.op != ir.Opcode.opBin or ir.binOp(x) != ir.BinOp.binAdd or ir.binHasFail(x) 'other'
+			return false
+		end 'other'
+		if not self.isConstant(f, r: ir.binRight(x), analysis: analysis, facts: facts) and not self.isConstant(f, r: ir.binLeft(x), analysis: analysis, facts: facts) 'variable'
+			return false
+		end 'variable'
+		let next = plusOne(k)
+		if next >= f.instrs.count() or readCount[regIndex(x.dst)] != 1 or not analysis.flow.defs.defined[regIndex(x.dst)] or next >= analysis.flow.segEnd[analysis.flow.defs.seg[regIndex(x.dst)]] 'apart'
+			return false
+		end 'apart'
+		let op = f.instrs[next].op
+		if op == ir.Opcode.opVecLoad 'vecLoad'
+			return ir.vecLoadAddr(f.instrs[next]) == x.dst
+		end 'vecLoad'
+		if op == ir.Opcode.opVecStore 'vecStore'
+			return ir.vecStoreAddr(f.instrs[next]) == x.dst
+		end 'vecStore'
+		if op == ir.Opcode.opLoadAt 'loadAt'
+			return ir.loadAtAddr(f.instrs[next]) == x.dst
+		end 'loadAt'
+		if op == ir.Opcode.opStoreAt 'storeAt'
+			return ir.storeAtAddr(f.instrs[next]) == x.dst
+		end 'storeAt'
+		return false
+	end 'foldsIntoAccess'
 
 	// invariant is whether every operand of x is defined outside loop l, or is a constant, which a copy serves.
 	function invariant(mutates self, f ir.IrFunction, x ir.Instr, l Count, analysis Analysis, facts LoopFacts) returns bool
