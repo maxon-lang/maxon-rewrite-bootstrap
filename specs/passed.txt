@@ -393,6 +393,7 @@ arrays.md: error.create-with-capacity-zeroed-cannot-hold-a-word-union
 arrays.md: error.create-with-capacity-zeroed-cannot-hold-an-alias-that-excludes-zero
 arrays.md: error.create-with-capacity-zeroed-cannot-hold-an-enum-whose-raw-values-exclude-zero
 arrays.md: error.create-with-capacity-zeroed-cannot-hold-an-unknown-type
+arrays.md: error.create-zeroed-must-be-a-literal
 arrays.md: error.get-negative-index-is-refused
 arrays.md: error.insert-float-into-int-array
 arrays.md: error.insert-int-into-string-array
@@ -3383,6 +3384,7 @@ generic-functions.md: an-exported-generic-function-is-called-from-another-file
 generic-functions.md: an-exported-generic-no-other-directory-declares-is-called-through-its-directory
 generic-functions.md: an-exported-non-generic-and-another-directorys-exported-generic-of-one-name-both-stand
 generic-functions.md: an-exported-requirement-reached-only-through-an-instance-is-used
+generic-functions.md: error.a-method-of-a-generic-type-declares-its-own-type-parameter
 generic-functions.md: error.a-private-generic-is-not-callable-from-another-file
 generic-functions.md: error.a-record-that-is-not-equatable
 generic-functions.md: error.a-template-refusing-in-every-instance-names-the-same-instance-in-any-declaration-order
@@ -3405,6 +3407,7 @@ generic-instance-clone.md: clone-of-an-instance-over-the-enclosing-type-paramete
 generic-instance-clone.md: element-payload-through-a-concretely-instantiated-box
 generic-instance-clone.md: element-payload-through-a-shared-body-field-read
 generic-instance-clone.md: element-payload-through-a-shared-body-return-over-the-enclosing-parameter
+generic-instance-clone.md: error.member-call-on-an-unsubstituted-element-payload-is-diagnosed
 generic-instance-conformance.md: error.a-generic-that-implements-nothing-is-still-refused
 generic-instance-conformance.md: instance-alias-satisfies-through-its-base
 generic-instance-conformance.md: nested-instance-spelling-satisfies-too
@@ -4865,6 +4868,8 @@ map.md: error.a-let-map-value-read-outside-a-narrower-alias
 map.md: error.a-map-literal-mixing-a-negative-and-a-value-above-i64-max-in-its-keys-is-refused
 map.md: error.a-map-literal-mixing-a-negative-and-a-value-above-i64-max-in-its-values-is-refused
 map.md: error.a-top-level-let-map-read-outside-a-narrower-alias
+map.md: error.body-literal-mixed-value-column
+map.md: error.top-level-literal-mixed-value-column
 map.md: for-in.nested
 map.md: function-valued.dispatch
 map.md: get.existing
@@ -9897,6 +9902,7 @@ where-clauses.md: where-clauses.error.ambiguous-inherited-requirement
 where-clauses.md: where-clauses.error.ambiguous-operator-witness
 where-clauses.md: where-clauses.error.an-unconstrained-type-parameter-array-is-not-hashable
 where-clauses.md: where-clauses.error.instantiate-nonconforming
+where-clauses.md: where-clauses.error.no-constraint-declares-method
 where-clauses.md: where-clauses.error.operator-witness-wrong-arity
 where-clauses.md: where-clauses.error.operator-witness-wrong-formal-type
 where-clauses.md: where-clauses.error.operator-witness-wrong-formal-type-comparable
