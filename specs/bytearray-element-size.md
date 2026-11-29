@@ -286,6 +286,7 @@ and the same one a widening `__managed_append` across differing strides would ne
 does not have, so the literal is refused at its own position.
 
 <!-- test: byte-string-literal-refused-when-byte-is-wider-than-one-byte -->
+<!-- skip: language difference: maxon refuses the program for one of its implementation limits (E2015), which this compiler's layout does not share: its argument slots, type arguments, byte strings, struct backings, try blocks and generic dispatch have no such bound (README, Where it differs from Maxon) -->
 <!-- positions: moved -->
 ### A `b"…"` literal is refused when this program's `Byte` does not fit one byte
 ```maxon
@@ -966,6 +967,7 @@ that would go quiet if `Parser.requireByteStringBlobFitsItsElement` ever stopped
 exposure and its own pair — `readers-own-byte-decides-which-literal-bytes-fit` and its twin, above.
 
 <!-- test: error.a-byte-string-literal-takes-the-sibling-files-wide-byte-it-names-bare -->
+<!-- skip: language difference: maxon refuses the program for one of its implementation limits (E2015), which this compiler's layout does not share: its argument slots, type arguments, byte strings, struct backings, try blocks and generic dispatch have no such bound (README, Where it differs from Maxon) -->
 ### A `b"…"` in a file with no `Byte` of its own takes the `Byte` its bare name reaches
 `main.maxon` declares no `Byte`, and the one author declaration it sees is `wide.maxon`'s exported
 `int(0 to 1000)`. That is what its bare `Byte` means, so it is its literal's element too, and a 2-byte

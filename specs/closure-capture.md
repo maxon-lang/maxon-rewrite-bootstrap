@@ -2607,6 +2607,7 @@ error E3141: <fragment>:12:26: a promise cannot be borrowed through 'await': it 
 ```
 
 <!-- test: closure-capture.error.a-captured-promise-read-after-the-literal -->
+<!-- skip: language difference: a closure does not capture a promise (E3141), since its body may run any number of times and a promise is awaited once (README, Where it differs from Maxon: a closure does not capture a promise) -->
 <!-- positions: moved -->
 The capture consumed the promise, so awaiting it in the frame afterwards is a use after move.
 ```maxon

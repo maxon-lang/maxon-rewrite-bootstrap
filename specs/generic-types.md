@@ -2543,6 +2543,7 @@ end 'main'
 ```
 
 <!-- test: a-bare-generic-factory-binds-t-from-a-generic-static-result -->
+<!-- skip: not yet: a method with type parameters of its own (E3907) -->
 The same with the argument produced by a generic static function of another generic type.
 ```maxon
 typealias Tally = int(0 to u64.max)

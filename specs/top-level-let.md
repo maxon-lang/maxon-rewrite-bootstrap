@@ -4770,6 +4770,7 @@ error E3004: <fragment>:19:10: call to undefined function 'nothere'
 ```
 
 <!-- test: error.a-closure-handed-to-a-refused-function-type-alias-reports-only-the-refusal -->
+<!-- skip: language difference: maxon refuses the program for one of its implementation limits (E2015), a value held at an interface type as a container's element, a tuple element, a payload, a function type's parameter or an inferred type argument, which this compiler's one-word interface value does not share (README, Where it differs from Maxon: Maxon's implementation limits are not refused) -->
 `NamedFn` is refused because a function type may not take an interface-typed parameter, so the closure given to
 `apply` has no known parameter type: its `item.label()` is not a member access on an `int`. `other` stays reported.
 ```maxon

@@ -1217,6 +1217,7 @@ error E3016: <fragment>:8:6: Partial interface implementation: type 'Point' has 
 ```
 
 <!-- test: throws-narrower-than-abstract-requirement -->
+<!-- skip: language difference: a throws names an enum or a union, and a throws of an interface is E3113, so a requirement that throws Error cannot be written (README, Where it differs from Maxon, Floats: Parsable's fromString throws ParseError) -->
 ⭐⭐ **AN IMPLEMENTATION MAY THROW A NARROWER ERROR TYPE THAN THE REQUIREMENT DECLARES, WHEN THE
 REQUIREMENT IS ABSTRACT.** `Digest.digest` declares `throws Error` — the marker interface, which
 declares no case — so the `try` at the witness dispatch has nothing to decode and binds an opaque scalar.
