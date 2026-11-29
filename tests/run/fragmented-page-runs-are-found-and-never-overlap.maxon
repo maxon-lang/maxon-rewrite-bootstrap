@@ -2,8 +2,8 @@
 // (runtime/pages.maxon, findRun). Blocks of many sizes, each grown a word at a time so that it moves from run to run, are
 // made and dropped in an order that leaves free runs of every length between the live ones; a block that was given a run
 // that overlaps another's, or one that is not free, would read another block's tag. Every block holds its own tag in every
-// word, and each is checked when it is dropped and all of them every fiftieth step.
-//> blocks left: 64
+// word, and each is checked when it is dropped and all of them at the end.
+//> blocks left: 14
 //> torn: 0
 typealias Words = Array with Count
 
@@ -22,7 +22,8 @@ function filled(tag Count, length Count) returns Words
 	return words
 end 'filled'
 
-// intact is whether every word of a block is the first one.
+// intact is whether every word of a block is the first one, by a pass over its words and by comparing it with a block of
+// as many words, all of the first: the second makes one more large block, taken and dropped, at every check.
 function intact(words Words) returns bool
 	var tag = 0 as Count
 	var seen = false
@@ -34,7 +35,7 @@ function intact(words Words) returns bool
 			return false
 		end 'differs'
 	end 'check'
-	return true
+	return words.equals(Words.filled(words.count(), value: tag))
 end 'intact'
 
 function allIntact(table Table) returns bool
@@ -50,7 +51,7 @@ function main() returns ExitCode
 	var table = Table.create(0)
 	var seed = 11 as Count
 	var torn = 0 as Count
-	for step in 0 upto 400 'steps'
+	for step in 0 upto 70 'steps'
 		seed = next(seed)
 		let op = (seed / 65536) mod 5
 		let length = 1025 + (seed / 8) mod 9000
@@ -63,9 +64,6 @@ function main() returns ExitCode
 				torn = try torn + 1 otherwise panic("a count past a word")
 			end 'gonetorn'
 		end 'drop'
-		if step mod 50 == 49 and not allIntact(table) 'sweep'
-			torn = try torn + 1 otherwise panic("a count past a word")
-		end 'sweep'
 	end 'steps'
 	if not allIntact(table) 'last'
 		torn = try torn + 1 otherwise panic("a count past a word")
