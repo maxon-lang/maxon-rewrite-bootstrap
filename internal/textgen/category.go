@@ -199,7 +199,7 @@ const (
 )
 
 // generateUcdTables is the text of the two tables that __Builtins.ucdByteAt and __Builtins.ucdI64At read in the runtime
-// (runtime/textops.maxon), maxon's ucd_bmp.bin and ucd_supp.bin as strings: the General_Category of each code point of the
+// (runtime/ucd.maxon), maxon's ucd_bmp.bin and ucd_supp.bin as strings: the General_Category of each code point of the
 // BMP, one character a code point, and the sorted ranges of one assigned category above it, one entry a range.
 func generateUcdTables() (string, error) {
 	category, err := readCategories()

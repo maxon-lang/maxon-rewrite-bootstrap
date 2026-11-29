@@ -32,6 +32,13 @@ var outputs = []string{
 	"../../self/syntax/unicode_gen.maxon",
 }
 
+// ucdOutputs are the files of the tables of __Builtins.ucdByteAt and __Builtins.ucdI64At: the runtime's and the
+// interpreter's, which run them; the parser reads none, so its copy of the grapheme table goes without them.
+var ucdOutputs = []string{
+	"../../runtime/ucdtables_gen.maxon",
+	"../../self/interp/ucdtables_gen.maxon",
+}
+
 const (
 	codePointCount  = 0x110000
 	pictographic    = "Extended_Pictographic"
@@ -73,6 +80,17 @@ func main() {
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "textgen:", err)
 		os.Exit(1)
+	}
+	ucd, err := generateUcdTables()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "textgen:", err)
+		os.Exit(1)
+	}
+	for _, path := range ucdOutputs {
+		if err := os.WriteFile(path, []byte("// "+header+"\n"+ucd), 0o644); err != nil {
+			fmt.Fprintln(os.Stderr, "textgen:", err)
+			os.Exit(1)
+		}
 	}
 	category, err := generateCategory()
 	if err != nil {
@@ -225,10 +243,5 @@ func generate() (string, error) {
 	fmt.Fprintf(&b, "let strTableEntryCount = %d as Count\n\n", entries)
 	b.WriteString("// strGraphemeTable is the table of the classes: one entry for each run of code points of one class.\n")
 	fmt.Fprintf(&b, "let strGraphemeTable = \"%s\"\n", table.String())
-	ucd, err := generateUcdTables()
-	if err != nil {
-		return "", err
-	}
-	b.WriteString(ucd)
 	return b.String(), nil
 }
