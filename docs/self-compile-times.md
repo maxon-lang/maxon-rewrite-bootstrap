@@ -149,6 +149,7 @@ taken on `eric-pc` and whose cell was corrected.
 | 2026-11-29 | 4763d9b2 | specs/ regenerated for the decode's widening: the corpus segmenter's test passes and is recorded | 192678 | 1657 | 1440 | 1428 | 6862056 | 673.0 | — | joyces-macbook-pro.local arm64-macos |  |
 | 2026-11-29 | 5b420699 | specs/ regenerated for the native row: the megabyte stdin feed's test says native, passes natively and is recorded | 192679 | 1638 | 1421 | 1436 | 6862056 | 667.8 | — | joyces-macbook-pro.local arm64-macos |  |
 | 2026-11-29 | 3f36bd93 | specs/ regenerated for the SharedSegment rows: fifteen tests carry the not-yet skip line | 192694 | 1665 | 1460 | 1435 | 6863336 | 666.4 | — | joyces-macbook-pro.local arm64-macos |  |
+| 2026-11-29 | 3551ae76 | The page heap's search for a free run walks the bitmap a run of equal bits at a time with trailingZeros, not a page at a time: a build of self/ made 76,000 searches and 101 million page steps (87 million of them in the 61,000 that found nothing in an arena), now 13 million; the self-build is 3.6% faster | 192694 | 3022 | 2564 | 2535 | 7195767 | 667.1 | 694.9 | eric-pc x64-windows |  |
 
 ## Self-build A/B and the run-time checks in the compiler
 
