@@ -200,6 +200,7 @@ ErrLinearStopsNow	E3969	-	halts	A service that implements StopsNow has a message
 ErrAmbiguousLibraryModule	E3970	-	goes-on	A qualified name in the standard library starts with the last name of a module path (`chacha` for `crypto.chacha`) that two modules of the library have: the whole path says which is meant (README, "Modules").
 ErrFromInterpolated	E3971	-	halts	A string literal that a type is written from (`Type from` a literal) interpolates a value: the literal door takes text the source states, which init assumes valid.
 ErrServiceFactoryCalled	E3972	-	halts	A static factory of a service, a static function of a `service` that returns it, is called other than as the target of a spawn: a factory makes the state of the service the spawn starts, whose handle it may name as self.handle.
+ErrServiceReservedName	E3973	-	goes-on	A service declares a method named wait, shutdown or stopNow, the names of the ends of its owner, which its own method would hide.
 ErrInvalidFieldAccess	E4006	invalidFieldAccess	halts	A member is used that its type does not have: allCases on a union, or a method of a conditional extension on a value whose type arguments do not meet its 'where'.
 ErrTypeCycle	E4014	irTypeCycle	halts	A type contains itself.
 ErrRegisterPressure	E5001	registerPressure	halts	A loop holds more values at once than the target has registers of their class, so a load or store would land in the loop.

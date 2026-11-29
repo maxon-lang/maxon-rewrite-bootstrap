@@ -81,18 +81,11 @@ function inServiceCode(o Ownership, p ast.Project, ms ast.ModuleState) returns b
 end 'inServiceCode'
 
 // ownerEnds adds to calls the statements that end the owner in the local l: in a task `x.handle.shutdown()` then `x.wait()`,
-// so that the task goes on once the service has ended, and in a service's code `x.shutdown()`. A state that declares a
-// method of the end's name keeps the name for its own: a task whose service declares `wait` ends the owner by `x.shutdown()`
-// alone, and an owner whose ends are all taken so gets none.
+// so that the task goes on once the service has ended, and in a service's code `x.shutdown()`.
 function ownerEnds(o Ownership, p ast.Project, ms ast.ModuleState, l ast.LocalID, mutates calls ast.StringList)
 	let name = o.c.typing.locals[l as Count].name.clone()
-	let state = ast.serviceState(ms.types, reads: p.types, t: o.c.typing.locals[l as Count].ty)
-	let ownShutdown = methodNamed(p, ms: ms, t: state, name: ownerShutdownMember) != ast.noFunc
-	let ownWait = methodNamed(p, ms: ms, t: state, name: ownerWaitMember) != ast.noFunc
-	if inServiceCode(o, p: p, ms: ms) or ownWait 'shutsDown'
-		if not ownShutdown 'free'
-			calls.push("{name}.{ownerShutdownMember}()")
-		end 'free'
+	if inServiceCode(o, p: p, ms: ms) 'shutsDown'
+		calls.push("{name}.{ownerShutdownMember}()")
 		return
 	end 'shutsDown'
 	calls.push("{name}.{ast.serviceHandleMember}.{ownerShutdownMember}()")

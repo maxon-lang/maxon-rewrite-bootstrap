@@ -15,11 +15,11 @@ service Parker
 		return Self{parked: Parked.create(0)}
 	end 'create'
 
-	export function wait(mutates self) returns Count throws ReplyStopped
+	export function park(mutates self) returns Count throws ReplyStopped
 		let pending = reply.later()
 		self.parked.push(pending)
 		return
-	end 'wait'
+	end 'park'
 
 	export function poke() returns Count
 		return 1
@@ -34,7 +34,7 @@ let stopped = 999 as Count
 
 function main() returns ExitCode
 	let parker = spawn Parker.create()
-	let parked = try parker.wait() otherwise panic("send")
+	let parked = try parker.park() otherwise panic("send")
 	for i in 0 upto pokes 'pokes'
 		_ = try parker.poke() otherwise panic("poke")
 	end 'pokes'

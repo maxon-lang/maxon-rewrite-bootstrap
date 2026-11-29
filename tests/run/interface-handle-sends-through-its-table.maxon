@@ -22,7 +22,7 @@ interface Sink
 end 'Sink'
 
 interface Waiter
-	function wait(mutates self) returns Count throws ReplyStopped
+	function park(mutates self) returns Count throws ReplyStopped
 end 'Waiter'
 
 service Adder implements Sink
@@ -64,11 +64,11 @@ service Parker implements Waiter
 		return Self{parked: Parked.create(0)}
 	end 'create'
 
-	export function wait(mutates self) returns Count throws ReplyStopped
+	export function park(mutates self) returns Count throws ReplyStopped
 		let pending = reply.later()
 		self.parked.push(pending)
 		return
-	end 'wait'
+	end 'park'
 end 'Parker'
 
 typealias Sinks = Array with Sink.handle
@@ -91,7 +91,7 @@ function main() returns ExitCode
 	let doubled = fill(second, by: 2)
 	let parker = spawn Parker.create()
 	let waiter = parker.handle as Waiter.handle
-	let parked = try waiter.wait() otherwise panic("a running service takes the send")
+	let parked = try waiter.park() otherwise panic("a running service takes the send")
 	waiter.shutdown()
 	var stopped = "answered"
 	try await parked otherwise (e) 'failed'

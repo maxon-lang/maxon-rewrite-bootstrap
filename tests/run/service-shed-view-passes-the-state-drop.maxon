@@ -28,11 +28,11 @@ service Sampler
 		end 'spin'
 	end 'busy'
 
-	export function wait(mutates self) returns Count throws ReplyStopped
+	export function park(mutates self) returns Count throws ReplyStopped
 		let pending = reply.later()
 		self.parked.push(pending)
 		return
-	end 'wait'
+	end 'park'
 end 'Sampler'
 
 // stopped is what main takes for the reply of the parked message, which the drop of the state fails.
@@ -41,7 +41,7 @@ let stopped = 999 as Count
 function main() returns ExitCode
 	let sampler = spawn Sampler.create()
 	try sampler.busy(1000) otherwise panic("send")
-	let parked = try sampler.wait() otherwise panic("send")
+	let parked = try sampler.park() otherwise panic("send")
 	for i in 0 upto 8 'samples'
 		try sampler.sample(i) otherwise ignore
 	end 'samples'

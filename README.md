@@ -6265,6 +6265,9 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   `E3919`, fixed by binding the owner first, and `_ = spawn W.f()` is the one-shot. The conversion of maxon's spec tests declares
   a `T.handle` that a spawn of `T` is bound to `T.owner` and stops an owner it uses again through `x.handle`, and `fix specs`
   writes `.handle` for a clone of one and binds a spawn written where a handle is expected.
+- **A service may not declare `wait`, `shutdown` or `stopNow`.** In maxon a type's own `shutdown` message wins over the
+  handle's; here the three names are the ends of the owner, which nothing else ends, so a method of one of those names is
+  `E3973` at its declaration and is renamed.
 - **A service's factory is called by a spawn alone.** A static function of a `service` that returns it is its factory, and
   any call of it but the spawn's is `E3972`, where maxon calls it as a function too (a factory delegating to another
   among them): it makes the state of the service its spawn starts, so a factory that throws nothing names that service's
@@ -7598,8 +7601,7 @@ differs from Maxon" in the same change. A change to the syntax touches many prog
   order of binding, `x.handle.shutdown()` and `x.wait()` in a task, or `x.shutdown()` in a service's own code (a message, a
   factory, a finish or a method of the service), before the exit; a return that computes its value takes it into a local
   first. A bare `spawn` statement becomes `_ = spawn ...` in a service's code and a binding in a task, and so does a
-  one-shot `_ = spawn ...` in a task, whose end would not wait for it; the next round ends the binding. A service whose
-  type declares a message `wait` is ended by `x.shutdown()` alone, and one that declares `shutdown` gets no end. An owner
+  one-shot `_ = spawn ...` in a task, whose end would not wait for it; the next round ends the binding. An owner
   returned, moved or ended on its own is left alone, and so is one whose handle the scope hands on to be kept (into a
   field, an element, a return, or a built-in such as a collection's `push`): it is meant to live as long as that holder,
   and like an owner held by a field of an owned value or by a service's state (`E3956` without `Ends`) it is listed and not

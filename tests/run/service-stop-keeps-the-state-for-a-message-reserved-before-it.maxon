@@ -16,11 +16,11 @@ service Parker
 		return Self{parked: Parked.create(0), pokes: 0}
 	end 'create'
 
-	export function wait(mutates self) returns Count throws ReplyStopped
+	export function park(mutates self) returns Count throws ReplyStopped
 		let pending = reply.later()
 		self.parked.push(pending)
 		return
-	end 'wait'
+	end 'park'
 
 	export function poke(mutates self)
 		self.pokes = try self.pokes + 1 otherwise 0
@@ -51,7 +51,7 @@ function main() returns ExitCode
 	let b = spawn Poker.create()
 	let c = spawn Poker.create()
 	let d = spawn Poker.create()
-	let parked = try parker.wait() otherwise panic("send")
+	let parked = try parker.park() otherwise panic("send")
 	try a.pokeAll(parker.handle) otherwise panic("send")
 	try b.pokeAll(parker.handle) otherwise panic("send")
 	try c.pokeAll(parker.handle) otherwise panic("send")

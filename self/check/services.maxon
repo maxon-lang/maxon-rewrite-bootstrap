@@ -172,20 +172,16 @@ function callSend(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 end 'callSend'
 
 // callOwner types a call through the owner of a service: one of its ends, wait, shutdown and stopNow, each of which consumes
-// it, or else a call through it as through a handle, a message or a handle's own call. A type that declares a method of the
-// name of an end keeps the name for its own, as it does for its stops (callSelfStop), and its owner is ended through a
-// handle then. wait waits on the service, another party, until it has ended, so a message, a factory or a finish may not
+// it, or else a call through it as through a handle, a message or a handle's own call (a service may not declare a method of
+// the name of an end, E3973). wait waits on the service, another party, until it has ended, so a message, a factory or a finish may not
 // (E3221): it ends an owner by shutdown or stopNow.
 function callOwner(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, owner ast.TypeID, name String, mutates errs diag.ErrorList) returns ast.TypeID
 	let state = ast.serviceState(ms.types, reads: p.types, t: owner)
-	var own = ast.noFunc
-	if methodNamed(p, ms: ms, t: state, name: name) == ast.noFunc 'ends'
-		let mark = errs.count()
-		own = methodOf(c, p: p, ms: ms, t: owner, name: name, node: call, errs: errs)
-		if failedSince(errs, mark: mark) 'ambiguous'
-			return ast.noType
-		end 'ambiguous'
-	end 'ends'
+	let mark = errs.count()
+	let own = methodOf(c, p: p, ms: ms, t: owner, name: name, node: call, errs: errs)
+	if failedSince(errs, mark: mark) 'ambiguous'
+		return ast.noType
+	end 'ambiguous'
 	if own == ast.noFunc 'throughHandle'
 		let handle = serviceHandleType(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: call), state: state, errs: errs)
 		return callSend(c, p: p, ms: ms, call: call, handle: handle, name: name, errs: errs)
@@ -565,7 +561,23 @@ export function checkServiceDecl(mutates c Checker, p ast.Project, mutates ms as
 	requireMessages(c, p: p, ms: ms, state: tid, errs: errs)
 	requireLinearsConsumed(c, p: p, ms: ms, td: td, state: tid, errs: errs)
 	requireNoStopNowOfLinears(c, p: p, ms: ms, td: td, state: tid, errs: errs)
+	requireUnreservedNames(c, p: p, ms: ms, td: td, errs: errs)
 end 'checkServiceDecl'
+
+// ownerEndNames are the ends of the owner of a service, `o.wait()`, `o.shutdown()` and `o.stopNow()`, which a method of the
+// service may not take for its own: it would hide the end, and nothing else ends the owner.
+let ownerEndNames = ["wait", "shutdown", "stopNow"]
+
+// requireUnreservedNames is E3973 for each method of the service td named as an end of its owner, at the method.
+function requireUnreservedNames(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, td ast.TypeDecl, mutates errs diag.ErrorList)
+	for decl in td.methods 'methods'
+		for reserved in ownerEndNames 'names'
+			if decl.name == reserved 'taken'
+				checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: decl.id), code: diag.errServiceReservedName, msg: "the service '{td.name}' declares '{reserved}', the name of an end of its owner ('o.{reserved}()'), which the method would hide, and nothing else ends the owner: rename the method", errs: errs)
+			end 'taken'
+		end 'names'
+	end 'methods'
+end 'requireUnreservedNames'
 
 // requireLinearsConsumed is E3966 for each parameter of a message or a factory of the service td that takes a value that cannot
 // be dropped as a let, at the parameter: what is sent to a service, and what its factory is given, moves into it, and it ends

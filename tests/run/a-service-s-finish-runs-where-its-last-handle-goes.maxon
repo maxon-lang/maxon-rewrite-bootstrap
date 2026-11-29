@@ -13,11 +13,11 @@ service Witness
 		return Self{waiting: Waiting.create(0)}
 	end 'create'
 
-	export function wait(mutates self) returns Count throws ReplyStopped
+	export function park(mutates self) returns Count throws ReplyStopped
 		let pending = reply.later()
 		self.waiting.push(pending)
 		return
-	end 'wait'
+	end 'park'
 
 	export function told(mutates self, n Count)
 		while self.waiting.count() > 0 'each'
@@ -55,7 +55,7 @@ end 'count'
 
 function main() returns ExitCode
 	let witness = spawn Witness.create()
-	let told = try witness.wait() otherwise panic("a running service takes the send")
+	let told = try witness.park() otherwise panic("a running service takes the send")
 	count(witness)
 	let n = try await told otherwise 0
 	print("told: {n}\n")
