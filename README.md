@@ -6789,6 +6789,9 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   (`E3183`). Here a closure owns what it captures or borrows it without escaping, so the cycle `E3183` guards against
   cannot be made and a write to what it borrows is `E3210`'s write rule or a `let`'s (`E2013`); the other rules are not
   checked, and maxon's spec tests of them are skipped with this reason.
+- **A closure does not capture a promise.** A closure's body may run any number of times and a promise is awaited
+  once, so a closure that captures one is `E3141` (see "Coroutines: async and await"), where maxon moves the promise into the closure and refuses
+  a later use of it in the function (`E3102`). The spec test that expects that use refused is skipped with this reason.
 - **A `mutates` parameter may be replaced, whatever its type.** `r = other` on a `mutates r Record`, and on a `mutates
   slot T` of a generic body, writes the caller's place, as an assignment through any `mutates` parameter does, where maxon
   refuses a record parameter (and so a type parameter, which may be a record) as never replaced through a parameter
