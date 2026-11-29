@@ -31,7 +31,7 @@ let farMs = 3600000 as DurationMs
 // churnClockEvery is how many fires a churning service handles between its readings of the clock.
 let churnClockEvery = 256 as Count
 
-type Worker implements Ends
+service Worker implements Ends
 	var timers as Timers
 	var seed as Seed
 	var fires as Count
@@ -377,7 +377,7 @@ function run(args Array with String) returns ExitCode
 	return 0
 end 'run'
 
-type Sink
+service Sink
 	var fires as Count
 
 	static function create() returns Self

@@ -10,7 +10,7 @@ export typealias Amount = int(0 to 10000000)
 // ackEvery is how many accepts the server answers with one `a`: the peer's ackEvery (bench/idle/peer).
 let ackEvery = 64 as Amount
 
-type Conn implements Ends
+service Conn implements Ends
 	var client as TcpClient
 	var wakes as Amount
 
