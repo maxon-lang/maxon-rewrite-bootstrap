@@ -152,6 +152,7 @@ taken on `eric-pc` and whose cell was corrected.
 | 2026-11-29 | 3551ae76 | The page heap's search for a free run walks the bitmap a run of equal bits at a time with trailingZeros, not a page at a time: a build of self/ made 76,000 searches and 101 million page steps (87 million of them in the 61,000 that found nothing in an arena), now 13 million; the self-build is 3.6% faster | 192694 | 3022 | 2564 | 2535 | 7195767 | 667.1 | 694.9 | eric-pc x64-windows |  |
 | 2026-11-29 | 52f6dfc5 | The corpus's block ifs that the single-line form says the same are written in it | 192979 | 2560 | 2314 | 2045 | 7215543 | 665.9 | 693.8 | desky x64-windows |  |
 | 2026-11-29 | f00b5895 | specs/ regenerated for the fix that binds a passing try first: tls-handshake-codec's decode-errors-1 and -2 pass on arm64-macos | 193117 | 1426 | 1397 | 1390 | 6886248 | 672.5 | — | joyces-macbook-pro.local arm64-macos |  |
+| 2026-11-29 | 3a0fc906 | The three tests of process-descendants that the orphans of the started children decide pass on arm64-macos too, so their rows are no longer scoped | 193117 | 1467 | 1404 | 1390 | 6887016 | 675.3 | — | joyces-macbook-pro.local arm64-macos |  |
 
 ## Self-build A/B and the run-time checks in the compiler
 
