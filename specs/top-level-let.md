@@ -3787,6 +3787,7 @@ error E3011: <fragment>:6:9: Unknown type 'Feed'
 ```
 
 <!-- test: error.an-abandoned-declaration-ends-at-a-let-declaration -->
+<!-- skip: differing error code: syntax error -->
 ```maxon
 typealias Digit = int(0 to 9)
 

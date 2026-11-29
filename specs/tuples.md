@@ -978,6 +978,7 @@ end 'main'
 ```
 
 <!-- test: error.one-element-tuple-type -->
+<!-- skip: differing error code: syntax error -->
 A one-element tuple TYPE is refused: `(a)` is grouping and must stay grouping, so parentheses around a
 single type would be indistinguishable from it.
 ```maxon

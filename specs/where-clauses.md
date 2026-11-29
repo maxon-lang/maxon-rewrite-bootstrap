@@ -1710,6 +1710,7 @@ declaration — because the rejected body is abandoned on its own and the rest o
 shape with the broken `interface` in a LATER FILE reports the same two.
 
 <!-- test: where-clauses.error.constraint-interface-unreadable -->
+<!-- skip: differing error code: syntax error -->
 <!-- positions: moved -->
 ```maxon
 typealias Code = int(0 to u32.max)

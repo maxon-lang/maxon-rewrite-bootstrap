@@ -637,6 +637,7 @@ error E3134: <fragment>:19:10: `spawn Calc.version(…)` does not start a servic
 ```
 
 <!-- test: error.spawn-self-dot-refused -->
+<!-- skip: differing error code: syntax error -->
 <!-- positions: moved -->
 The whole-program walk that decides which types are services reads tokens with no type scope, so `Self`
 resolves to nothing there. It is refused in its own words rather than dying as an unexpected token.

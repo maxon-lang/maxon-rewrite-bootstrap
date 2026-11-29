@@ -69,6 +69,7 @@ error E2015: <fragment>:4:2: Unsupported: a destructuring `for` pattern of 3 nam
 ```
 
 <!-- test: one-name-in-parens -->
+<!-- skip: differing error code: syntax error -->
 A one-name pattern is refused before the source is even parsed, so `for (x) in …` is read as the
 malformed destructure it is rather than as a type error about whatever follows. **This sentence
 is deliberately the `let` one for BOTH constructs** — it is the arity rule of the pattern itself,

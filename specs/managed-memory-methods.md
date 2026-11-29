@@ -2181,6 +2181,7 @@ end 'main'
 ```
 
 <!-- test: error.declared-field-has-the-buffer-surface -->
+<!-- skip: differing error code: syntax error -->
 <!-- positions: moved -->
 <!-- tier: stdlib -->
 

@@ -1864,6 +1864,7 @@ typealias Real = float(f64.min to f64.max)
 ```
 
 <!-- test: error.two-conformers-binding-one-associated-type-differently -->
+<!-- skip: language difference: a call through a value of a bare interface of a requirement that names one of its associated types is refused (E3120) at the call, where maxon refuses the conformer's binding, since an agreed binding would be a search over conformers, whose answer would change when a module is added (README, Where it differs from Maxon: Associated types held at an interface) -->
 <!-- positions: moved -->
 ⭐⭐ **ONE ABI CLASS IS NOT AGREEMENT.** `Integer` and `Score` are different ranged aliases and the same
 machine word, so a rule comparing the ABI CLASS would hold the two conformers to agree. They do not:
@@ -2108,6 +2109,7 @@ typealias Real = float(f64.min to f64.max)
 ```
 
 <!-- test: error.dispatched-associated-type-bound-to-a-string-beside-an-int -->
+<!-- skip: language difference: a call through a value of a bare interface of a requirement that names one of its associated types is refused (E3120) at the call, where maxon refuses the conformer's binding, since an agreed binding would be a search over conformers, whose answer would change when a module is added (README, Where it differs from Maxon: Associated types held at an interface) -->
 ⭐⭐ **E3119's STRING-BESIDE-INT FAILURE, PINNED BY A CASE RATHER THAN BY ITS OWN HEADER.** `String`
 beside `Integer` is the pair the entry calls the worst of the three: both are one ABI class and one machine
 word, so no width rule and no register-file rule can separate them, and the shared body compiled against

@@ -1038,7 +1038,6 @@ end 'main'
 ```
 
 <!-- test: error.a-managed-pages-static-is-refused-outside-the-library-tiers -->
-<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
 ```maxon
 function main() returns ExitCode
 	let pages = __ManagedPages.reserve(0x1000)
@@ -1051,7 +1050,6 @@ error E3185: <fragment>:3:14: '__ManagedPages' named outside the library tiers: 
 ```
 
 <!-- test: a-managed-pages-static-compiles-in-the-library-tier -->
-<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
 <!-- tier: stdlib -->
 The same program in the library tier.
 ```maxon
@@ -1106,7 +1104,6 @@ declared
 ```
 
 <!-- test: error.a-managed-handle-static-is-refused-outside-the-library-tiers -->
-<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
 ```maxon
 function main() returns ExitCode
 	let timer = __ManagedHandle.timer()
@@ -1156,7 +1153,6 @@ declared
 ```
 
 <!-- test: a-managed-handle-static-compiles-in-the-library-tier -->
-<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
 <!-- tier: stdlib -->
 <!-- unsupported-targets: x64-linux, arm64-macos, arm64-linux -->
 The same program in the library tier.

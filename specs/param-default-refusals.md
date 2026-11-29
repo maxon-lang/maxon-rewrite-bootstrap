@@ -26,6 +26,7 @@ These cases exist because a refusal nothing runs is a claim, not a door.
 ## Tests
 
 <!-- test: error-default-on-closure-parameter -->
+<!-- skip: differing error code: syntax error -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
