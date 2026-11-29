@@ -5956,7 +5956,6 @@ nested-typed-array-literal.md: nested-typed-array-literal-three-levels
 nested-typed-array-literal.md: nested-typed-array-literal.error.an-element-of-another-instance
 netpoll-idle.md: netpoll-idle.a-close-under-a-parked-accept-from-another-owner-is-refused
 netpoll-idle.md: netpoll-idle.an-earlier-timer-interrupts-a-later-wait
-netpoll-idle.md: netpoll-idle.an-idle-sleep-wakes-no-machine
 netpoll-idle.md: netpoll-idle.an-idle-sleep-wakes-no-machine-at-one-processor
 netpoll-socket.md: netpoll-socket.a-connection-reset-before-it-is-accepted-leaves-the-listener-serving
 netpoll-socket.md: netpoll-socket.a-listener-lent-to-a-parked-accept-cannot-be-closed-under-it
