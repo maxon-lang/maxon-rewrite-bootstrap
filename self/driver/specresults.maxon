@@ -1,5 +1,6 @@
-// The results of a run over spec files, kept in a file so that a later run over the same inputs replays them instead of
-// compiling and running every test again. A run that saves writes one line for each test in the order of the run, between a
+// The results of a run over spec files, kept in a file so that a later run over the same inputs replays the tests that passed
+// instead of compiling and running them again: a test of the list of the tests that pass that did not pass in the kept run, for
+// whatever reason, runs again (replayedResult), so a failure that was by chance never fails a retry. A run that saves writes one line for each test in the order of the run, between a
 // header and a trailer that counts the lines, so that a file that a run was interrupted in is never read as a whole one.
 
 let resultsHeader = "minimaxon-spec-results 1"
@@ -29,14 +30,6 @@ let resultFieldCount = 3
 // How many lines of a file of results are not a test's: the header, the trailer and the empty line after it.
 let resultsFrameLines = 3
 
-// What a run over spec files does with the results of its tests: keeps them, takes them from a file instead of running the
-// tests, or neither.
-enum ResultsMode
-	resultsOff
-	resultsSave
-	resultsReplay
-end 'ResultsMode'
-
 // The results of a run as a file kept them: the key of each test and what became of it.
 typealias ResultList = Array with TestResult
 
@@ -53,6 +46,43 @@ union ReplayedRead
 	read(value ReplayedResults)
 	unreadable(reason String)
 end 'ReplayedRead'
+
+// replayedResult is the result that the kept results give the test with this key, the at-th of the run, to take in place of
+// running it: its pass when the file has that test there and it passed. A result that is not a pass is given only for a test
+// that nothing makes the run's verdict depend on (reruns is false: the run reads the list of the tests that pass and the test is
+// not on it), and then it is what an earlier run saw, as the run's counts say; for a test on the list, the only kind that fails a
+// run, a failure or a loss is never replayed, since one that was by chance would otherwise be the verdict of every retry of the
+// same inputs. A test that is run by hand has no result to give.
+function replayedResult(kept ReplayedResults, at Count, key String, reruns bool) returns ResultSlot
+	let keptKey = try kept.keys.get(at) otherwise return table.Option.none
+	if keptKey != key 'other'
+		return table.Option.none
+	end 'other'
+	let result = try kept.results.get(at) otherwise return table.Option.none
+	if result.outcome == TestOutcome.testManual 'byHand'
+		return table.Option.none
+	end 'byHand'
+	if result.outcome != TestOutcome.testPassed and reruns 'again'
+		return table.Option.none
+	end 'again'
+	return table.Option.some(result.clone())
+end 'replayedResult'
+
+// replayRefusal is why the kept results are not of the run's tests, which they must be, in the run's order, for the run to take
+// the passes from them, and nothing when they are.
+function replayRefusal(jobs Jobs, kept ReplayedResults) returns table.Option with String
+	if kept.keys.count() != jobs.count() 'count'
+		return table.Option.some("the results are of {kept.keys.count()} tests and the run has {jobs.count()}")
+	end 'count'
+	for i in 0 upto jobs.count() 'each'
+		let key = specJobKey(jobs.get(i))
+		let keptKey = kept.keys.get(i)
+		if keptKey != key 'key'
+			return table.Option.some("the results hold {keptKey} where the run has {key}")
+		end 'key'
+	end 'each'
+	return table.Option.none
+end 'replayRefusal'
 
 // resultTag is the tag of a line for the outcome of a test. A test that the run left out has no result to keep.
 function resultTag(outcome TestOutcome) returns String

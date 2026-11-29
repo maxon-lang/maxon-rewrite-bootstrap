@@ -151,21 +151,38 @@ typealias TestSet = table.StringMap with Count
 
 // SpecOptions are the flags of a run over spec files: whether it renews the list of the tests that pass, whether it
 // leaves out the tests that the list has, and whether it fails when one of them does not pass. A run that does none of them
-// is a full run that reads and writes nothing. A run may also keep the result of each test in the file at resultsPath, or
-// take the results from it in place of running the tests: the results are of every test, so it leaves none out.
+// is a full run that reads and writes nothing. A run may also keep the result of each test in the file at savePath, and take
+// the passes from the kept results in the file at replayPath in place of running those tests (the other tests run): both
+// files are of every test, so such a run leaves none out, and the two may be the same file, which the run reads before it
+// writes it. A path that is empty is no file.
 type SpecOptions
 	var verbose as bool
 	var record as bool
 	var skipPassed as bool
 	var requirePassed as bool
-	var results as ResultsMode
-	var resultsPath as String
+	var savePath as String
+	var replayPath as String
 	var recordOnly as ast.StringList
 
 	// new is a run that does what a bare `test specs` does.
 	static function new() returns SpecOptions
-		return SpecOptions{verbose: false, record: false, skipPassed: false, requirePassed: false, results: ResultsMode.resultsOff, resultsPath: "", recordOnly: ast.StringList.create(0)}
+		return SpecOptions{verbose: false, record: false, skipPassed: false, requirePassed: false, savePath: "", replayPath: "", recordOnly: ast.StringList.create(0)}
 	end 'new'
+
+	// saves is whether the run keeps the result of each test.
+	function saves() returns bool
+		return savePath != ""
+	end 'saves'
+
+	// replays is whether the run takes the passes of the tests from kept results.
+	function replays() returns bool
+		return replayPath != ""
+	end 'replays'
+
+	// keepsResults is whether the run reads or writes a file of results, which is of every test.
+	function keepsResults() returns bool
+		return savePath != "" or replayPath != ""
+	end 'keepsResults'
 
 	// needsList is whether the run reads the list of the tests that passed.
 	function needsList() returns bool
@@ -1040,6 +1057,12 @@ type SpecRun
 		return test.manual and not includesManual
 	end 'leavesOut'
 
+	// rerunsUnlessPassed is whether the test with this key runs again when the kept results say it did not pass: it is on the list
+	// of the tests that pass, which a failure of it fails the run, or the run reads no list and so holds every test to pass.
+	function rerunsUnlessPassed(key String) returns bool
+		return listed.has(key) or not options.needsList()
+	end 'rerunsUnlessPassed'
+
 	// skipsPassed is whether the test with this key is left out because it passed before.
 	function skipsPassed(key String) returns bool
 		return options.skipPassed and listed.has(key)
@@ -1068,7 +1091,7 @@ type SpecRun
 	// take counts the result of the test of job and prints what the run says of it. A test of the list stays in it unless
 	// the conversion now skips it, which is a change of the language or of the conversion, never a regression.
 	function take(mutates self, job SpecJob, result TestResult)
-		if options.results == ResultsMode.resultsSave 'save'
+		if options.saves() 'save'
 			saved.push(resultLine(job.key, result: result))
 		end 'save'
 		let inList = listed.has(job.key)
@@ -1132,8 +1155,8 @@ function finishSpecs(tally SpecRun) returns ExitCode
 	if tally.options.record 'record'
 		writePassedList(tally.listPath, tally: tally)
 	end 'record'
-	if tally.options.results == ResultsMode.resultsSave 'save'
-		writeResults(tally.options.resultsPath, lines: tally.saved)
+	if tally.options.saves() 'save'
+		writeResults(tally.options.savePath, lines: tally.saved)
 	end 'save'
 	if tally.options.requirePassed 'required'
 		if tally.lost > 0 'lost'
@@ -1419,15 +1442,28 @@ function runSpecs(path String, options SpecOptions, compiling CorpusOptions, wid
 		end 'missing'
 	end 'list'
 	let tally = SpecRun.make(options.clone(), before: before, listPath: listPath, includesManual: compiling.includesManual or compiling.compilesOnly, slowest: compiling.slowest)
+	var kept = ReplayedResults.make(ast.StringList.create(0), results: ResultList.create(0))
+	if options.replays() 'replay'
+		match consumes readReplayedResults(options.replayPath) 'read'
+			unreadable(reason) then return refusedReplay(reason)
+			read(value) then kept = value
+		end 'read'
+	end 'replay'
 	var files = SpecFiles.create(0)
 	var jobs = Jobs.create(0)
 	let paths = specFiles(root)
 	for f in 0 upto paths.count() 'files'
-		addSpecJobs(paths[f], file: f, tally: tally, jobs: jobs, files: files)
+		addSpecJobs(paths[f], file: f, tally: tally, kept: kept, jobs: jobs, files: files)
 	end 'files'
-	if options.results == ResultsMode.resultsReplay 'replay'
-		return replaySpecs(tally, jobs: jobs, path: options.resultsPath)
-	end 'replay'
+	if options.replays() 'replayed'
+		let refusal = replayRefusal(jobs, kept: kept)
+		if refusal.isSome() 'refused'
+			return refusedReplay(refusal.unwrap())
+		end 'refused'
+		if leavesNoneToRun(jobs) 'replayedAll'
+			return takenWithoutRun(tally, jobs: jobs)
+		end 'replayedAll'
+	end 'replayed'
 	let directory = specRunDirectory(root)
 	let made = try FilePath.from(directory) otherwise panic("test: the run's directory {directory} is not a path")
 	removeTree(directory)
@@ -1453,35 +1489,34 @@ end 'runSpecs'
 // of the run's time, so a run of fewer tests than this is done sooner when each compiles what it names.
 let sharedLibraryFromTests = 100
 
-// replaySpecs takes the result of each test from the file of results at path, in place of running the tests, and counts and
-// prints them as a run of the tests does. The file must be of these very tests, in this order: it says so by their keys, and
-// when it does not the run is refused, so that nothing is replayed that was not run.
-function replaySpecs(consumes tally SpecRun, jobs Jobs, path String) returns ExitCode
-	return match consumes readReplayedResults(path) 'read'
-		unreadable(reason) gives refusedReplay(reason)
-		read(kept) gives replayedSpecs(tally, jobs: jobs, kept: kept)
-	end 'read'
-end 'replaySpecs'
-
+// A run that takes the passes from kept results (replayPath) is refused unless the file is of these very tests, in this order: it
+// says so by their keys, so that nothing is replayed that was not run. A test that passed in the kept run is given that pass
+// (SpecJob.replayed), and a test of the list of the tests that pass that did not is run, whatever became of it, so a failure that
+// was by chance never fails a retry; a test that is not on the list, whose failure fails nothing, is given what the kept run saw
+// (replayedResult), so that the failures of the tests that are not supported yet are not compiled again by every gate.
 function refusedReplay(reason String) returns ExitCode
 	printError("test: {replayResultsFlag}: {reason}\n")
 	return replayRefusedExitCode
 end 'refusedReplay'
 
-function replayedSpecs(consumes tally SpecRun, jobs Jobs, kept ReplayedResults) returns ExitCode
+// leavesNoneToRun is whether the run gives every test its result without compiling it.
+function leavesNoneToRun(jobs Jobs) returns bool
+	for job in jobs 'each'
+		if not isLeftOut(job) 'runs'
+			return false
+		end 'runs'
+	end 'each'
+	return true
+end 'leavesNoneToRun'
+
+// takenWithoutRun takes in the result of each test of a run that has none to run, as a run of the tests does, and ends it.
+function takenWithoutRun(consumes tally SpecRun, jobs Jobs) returns ExitCode
 	var held = tally
-	if kept.keys.count() != jobs.count() 'count'
-		return refusedReplay("the results are of {kept.keys.count()} tests and the run has {jobs.count()}")
-	end 'count'
-	for i in 0 upto jobs.count() 'each'
-		let key = specJobKey(jobs[i])
-		if kept.keys[i] != key 'key'
-			return refusedReplay("the results hold {kept.keys[i]} where the run has {key}")
-		end 'key'
-		held = takenBySpecs(held, job: jobs[i], result: kept.results[i].clone())
+	for job in jobs 'each'
+		held = takenBySpecs(held, job: job, result: leftOutResult(job))
 	end 'each'
 	return finishSpecs(held)
-end 'replayedSpecs'
+end 'takenWithoutRun'
 
 // specJobKey is the key of a test of the spec files.
 function specJobKey(job Job) returns String
@@ -1491,15 +1526,17 @@ function specJobKey(job Job) returns String
 	end 'job'
 end 'specJobKey'
 
-// addSpecJobs reads the spec file at path, which is the run's file numbered file, and adds it to files and its tests to jobs.
-function addSpecJobs(path String, file Count, tally SpecRun, mutates jobs Jobs, mutates files SpecFiles)
+// addSpecJobs reads the spec file at path, which is the run's file numbered file, and adds it to files and its tests to jobs. A
+// run that takes the passes from kept results gives each test its result from them (replayedResult).
+function addSpecJobs(path String, file Count, tally SpecRun, kept ReplayedResults, mutates jobs Jobs, mutates files SpecFiles)
 	let text = readText(path)
 	let display = project.lastComponent(path)
 	let tests = parseSpec(text)
 	for i in 0 upto tests.count() 'tests'
 		let key = "{display}: {tests[i].name}"
 		let listed = tally.skipsPassed(key)
-		jobs.push(Job.spec(SpecJob.make(file, key: key, test: tests[i].clone(), listed: listed, byHand: tally.leavesOut(tests[i]))))
+		let replayed = replayedResult(kept, at: jobs.count(), key: key, reruns: tally.rerunsUnlessPassed(key))
+		jobs.push(Job.spec(SpecJob.make(file, key: key, test: tests[i].clone(), listed: listed, byHand: tally.leavesOut(tests[i]), replayed: replayed)))
 	end 'tests'
 	files.push(SpecFile.make(text, stem: fileStem(path)))
 end 'addSpecJobs'

@@ -677,9 +677,10 @@ func specsRequired(compiler string, record, interpret bool) error {
 // A full spec run (--require-passed or --record-passed, and nothing else) keeps the result of every test in specResults
 // beside specStamp, the stamp of everything those results depend on, which is written only when the run ended and nothing
 // it depends on changed while it ran. A later full run whose stamp is the same takes the results from the file instead of
-// compiling and running every test again (`test specs --replay-results=`), and still counts them against the current
-// specs/passed.txt, which is why that list is not in the stamp. Whatever is in doubt (no stamp, a different input, a run that
-// did not end, a file that is not of these tests) runs every test.
+// compiling and running every test again (`test specs --replay-results=`), but for the tests of the current specs/passed.txt
+// that did not pass, which run again, and counts them against that list, which is why it is not in the stamp. A failure or a loss
+// that was by chance must not be the next run's, and only a test of the list can fail a run. Whatever is in doubt (no stamp, a different input, a run that did not
+// end, a file that is not of these tests) runs every test.
 var (
 	specResults = filepath.Join(binDirName, "spec-results.txt")
 	specStamp   = filepath.Join(binDirName, "spec-results.stamp")
@@ -688,6 +689,13 @@ var (
 // specInterpretFlag has every spec test that passes run under the interpreter too, which fails it for a proven access out of
 // range: a read the checker proved in range, lowered with no check, that is out of range shows there and nowhere else.
 const specInterpretFlag = "--interpret"
+
+// specSaveFlag and specReplayFlag are the runner's flags that keep the result of every test in a file and take the tests that
+// passed from one (saveResultsFlag and replayResultsFlag in self/driver/spec.maxon).
+const (
+	specSaveFlag   = "--save-results="
+	specReplayFlag = "--replay-results="
+)
 
 // replayRefusedCode is the runner's code when it refuses results that are not those of its tests (replayRefusedExitCode in
 // self/driver).
@@ -716,12 +724,49 @@ func specStampOf(compiler string, flags []string) (string, error) {
 	return fmt.Sprintf("compiler %s\ninputs %s\nflags %s\nenvironment %s", compilerSum, inputs, strings.Join(flags, " "), strings.Join(env, " ")), nil
 }
 
-// specRun runs every spec test, under the interpreter too when interpret, with the flags that say what the run makes of the
-// results (--require-passed, --record-passed or both), replaying the kept results when their stamp is the current one, and gives what the runner wrote, the
-// line that says it replayed, and whether it ended as required. cmd/envrun sets the environment a test's directives ask for
-// (procs, preempt) for its program alone.
+// specProcesses are the two things a spec run starts, which a test of the run's bookkeeping replaces: the build of cmd/envrun and
+// the compiler's runner of the spec tests, run in dir.
+type specProcesses struct {
+	buildEnvRunner func() error
+	run            func(dir, compiler string, args ...string) (string, error)
+}
+
+var gateSpecProcesses = specProcesses{
+	buildEnvRunner: buildEnvRunner,
+	run:            func(dir, compiler string, args ...string) (string, error) { return output(nil, dir, compiler, args...) },
+}
+
+// exitCoder is what an error of a command that ran and exited with a code is (*exec.ExitError).
+type exitCoder interface{ ExitCode() int }
+
+// exitCodeOf is the code that the command the error is of exited with: 0 for no error, and none for an error of a command that
+// did not run to its exit.
+func exitCodeOf(err error) (int, bool) {
+	if err == nil {
+		return 0, true
+	}
+	var exit exitCoder
+	if !errors.As(err, &exit) {
+		return 0, false
+	}
+	return exit.ExitCode(), true
+}
+
+// specRun runs the spec tests, under the interpreter too when interpret, with the flags that say what the run makes of the
+// results (--require-passed, --record-passed or both), and gives what the runner wrote, the line that says it replayed, and
+// whether it ended as required. When the kept results are of the current stamp the run takes the tests that passed from them and
+// runs again every test of specs/passed.txt that did not (--replay-results=), whatever became of it before: a loss is never
+// replayed, so a failure by chance (a test of a deadline that a loaded machine ended) is not the next run's, and the verdict on
+// every test that can fail the run is a fresh one. A test that is not on the list is replayed as it was, which fails nothing
+// (the tests that are not supported yet are over a tenth of the run, and would otherwise be compiled again by every gate). The run
+// keeps the results of every test again (--save-results=). cmd/envrun sets the environment a test's directives ask for (procs,
+// preempt) for its program alone.
 func specRun(compiler string, interpret bool, classifying ...string) (string, string, error) {
-	if err := buildEnvRunner(); err != nil {
+	return specRunWith(gateSpecProcesses, compiler, interpret, classifying...)
+}
+
+func specRunWith(tools specProcesses, compiler string, interpret bool, classifying ...string) (string, string, error) {
+	if err := tools.buildEnvRunner(); err != nil {
 		return "", "", err
 	}
 	var runFlags []string
@@ -741,12 +786,14 @@ func specRun(compiler string, interpret bool, classifying ...string) (string, st
 	defer os.RemoveAll(dir)
 	// The spec tests write beside the compiler that runs them, which is in bin/.
 	defer removeStepOutputsMatching(binDirName, specTestOutputs)
-	specs := abs("specs")
+	args := slices.Concat([]string{"test", abs("specs")}, runFlags, []string{specSaveFlag + abs(specResults)}, classifying)
 	if isFile(specResults) && stampHolds(specStamp, stamp) {
-		out, err := output(nil, dir, compiler, slices.Concat([]string{"test", specs, "--replay-results=" + abs(specResults)}, classifying)...)
-		var exit *exec.ExitError
-		if !errors.As(err, &exit) || exit.ExitCode() != replayRefusedCode {
-			return out, fmt.Sprintf("replayed: the results of the run that stamp %s was written for, kept in %s", stampID(stamp), specResults), err
+		// The stamp goes while the run rewrites the results, so that a run that is killed leaves nothing to replay.
+		os.Remove(specStamp)
+		out, err := tools.run(dir, compiler, slices.Concat(args, []string{specReplayFlag + abs(specResults)})...)
+		if code, ran := exitCodeOf(err); !ran || code != replayRefusedCode {
+			replayed := fmt.Sprintf("replayed: the results of the run that stamp %s was written for, kept in %s, but for the tests of specs/passed.txt that did not pass, which ran again", stampID(stamp), specResults)
+			return out, replayed, keepSpecResults(compiler, runFlags, stamp, err)
 		}
 		fmt.Println("the kept results are not of these tests, so every test runs")
 	}
@@ -755,17 +802,24 @@ func specRun(compiler string, interpret bool, classifying ...string) (string, st
 	if err := os.MkdirAll(binDirName, 0o755); err != nil {
 		return "", "", err
 	}
-	out, runErr := output(nil, dir, compiler, slices.Concat([]string{"test", specs}, runFlags, []string{"--save-results=" + abs(specResults)}, classifying)...)
-	// A run ends with the runner's code 0 (all as required) or 1 (a test did not pass); another code is a crash or a refusal.
-	var exit *exec.ExitError
-	ended := runErr == nil || errors.As(runErr, &exit) && exit.ExitCode() == 1
+	out, runErr := tools.run(dir, compiler, args...)
+	return out, "", keepSpecResults(compiler, runFlags, stamp, runErr)
+}
+
+// keepSpecResults keeps the results that a run of the spec tests wrote under the stamp it began with, when it ended and
+// nothing it depends on changed while it ran, and gives runErr, or the error of keeping them. A run ends with the runner's code
+// 0 (all as required) or 1 (a test did not pass); another code is a crash or a refusal. The results of a run that ended hold
+// the tests that failed, and the next run runs them again (specRun).
+func keepSpecResults(compiler string, runFlags []string, stamp string, runErr error) error {
+	code, ran := exitCodeOf(runErr)
+	ended := ran && (code == 0 || code == 1)
 	if after, err := specStampOf(compiler, runFlags); ended && err == nil && after == stamp && isFile(specResults) {
 		if err := os.WriteFile(specStamp, []byte(stamp), 0o644); err != nil {
-			return out, "", err
+			return err
 		}
-	} else {
-		os.Remove(specStamp)
-		os.Remove(specResults)
+		return runErr
 	}
-	return out, "", runErr
+	os.Remove(specStamp)
+	os.Remove(specResults)
+	return runErr
 }

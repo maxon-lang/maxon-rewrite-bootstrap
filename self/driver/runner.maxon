@@ -114,17 +114,37 @@ end 'Copies'
 
 // SpecJob is a test of a spec file: the file, by its place among the run's, the test's key in the output and in the list of
 // the tests that passed, the test, whether that list has it, which leaves the test out of a run that skips them, and whether
-// the test is run by hand and the run leaves it out (byHand), which the summary names.
+// the test is run by hand and the run leaves it out (byHand), which the summary names, and the result that a run which takes
+// the results of an earlier run from its kept results gives the test instead of running it (replayed, replayedResult): a pass,
+// or what a test that nothing requires to pass did.
 type SpecJob
 	var file as Count
 	var key as String
 	var test as SpecTest
 	var listed as bool
 	var byHand as bool
+	var replayed as ResultSlot
 
-	static function make(file Count, consumes key String, consumes test SpecTest, listed bool, byHand bool) returns SpecJob
-		return SpecJob{file: file, key: key, test: test, listed: listed, byHand: byHand}
+	static function make(file Count, consumes key String, consumes test SpecTest, listed bool, byHand bool, consumes replayed ResultSlot) returns SpecJob
+		return SpecJob{file: file, key: key, test: test, listed: listed, byHand: byHand, replayed: replayed}
 	end 'make'
+
+	// isLeftOut is whether the run gives the test a result without compiling it.
+	function isLeftOut() returns bool
+		return listed or byHand or replayed.isSome()
+	end 'isLeftOut'
+
+	// leftOutResult is the result of a test that the run leaves out: one that is run by hand is counted and named, one whose result
+	// is replayed has it, and any other is not counted.
+	function leftOutResult() returns TestResult
+		if byHand and not listed 'manual'
+			return TestResult.manual()
+		end 'manual'
+		return match replayed 'replayed'
+			some(result) gives result.clone()
+			none gives TestResult.leftOut()
+		end 'replayed'
+	end 'leftOutResult'
 end 'SpecJob'
 
 // SpecFile is a spec file whose tests a run runs: its text, which the tests are ranges of, and its name without its
@@ -743,19 +763,20 @@ function copiesOf(bench frozen with Bench, index Count) returns Copies
 	end 'job'
 end 'copiesOf'
 
-// isLeftOut is whether the run leaves the test out without compiling it.
+// isLeftOut is whether the run gives the test its result without compiling it.
 function isLeftOut(job Job) returns bool
 	return match job 'job'
 		corpus(value) gives value.leftOut or value.byHand
-		spec(value) gives value.listed or value.byHand
+		spec(value) gives value.isLeftOut()
 	end 'job'
 end 'isLeftOut'
 
-// leftOutResult is the result of a test that the run leaves out: one that is run by hand is counted and named, and any other is not.
+// leftOutResult is the result of a test that the run leaves out: one that is run by hand is counted and named, one whose pass is
+// replayed has it, and any other is not counted.
 function leftOutResult(job Job) returns TestResult
 	return match job 'job'
 		corpus(value) gives TestResult.manual() if value.byHand and not value.leftOut else TestResult.leftOut()
-		spec(value) gives TestResult.manual() if value.byHand and not value.listed else TestResult.leftOut()
+		spec(value) gives value.leftOutResult()
 	end 'job'
 end 'leftOutResult'
 

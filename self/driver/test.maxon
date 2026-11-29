@@ -565,14 +565,16 @@ end 'CorpusOptions'
 // a keyword. --behaviours runs only the programs that schedule behaviours, natively, and --repeat makes N jobs of each program, which
 // share its one compile and run its executable side by side. --executables lets at most N test executables run at once. The last three flags are for the spec
 // files: one leaves out the tests that the list of the tests that pass has, one fails the run when one of them does not
-// pass, and one writes the list. The last two keep the result of every test in a file and take them from it instead of running the
-// tests (self/driver/specresults.maxon). --interpret, also for the spec files, runs each test that passes under the interpreter
+// pass, and one writes the list. The last two keep the result of every test in a file, and take the tests that passed from such a
+// file instead of running them, while every other test runs (self/driver/specresults.maxon): both may name the same file. --interpret, also for the spec files, runs each test that passes under the interpreter
 // as well, and fails it for an access left unchecked whose check fails: a proven access out of range, which the checker
 // proved in range and is not, or a read of an empty slot of an array, which has none.
 function testCommand(rest CommandNames, given Options) returns ExitCode
 	var options = SpecOptions.new()
 	var corpus = CorpusOptions.new()
 	var corpusFlags = false
+	var resultsFlagged = false
+	var resultsPathless = false
 	var executables = 0 as Count
 	var commandRunner as table.Option with TargetRunner
 	commandRunner = table.Option.none
@@ -654,17 +656,19 @@ function testCommand(rest CommandNames, given Options) returns ExitCode
 		end 'skip' else if rest[i] == requirePassedFlag 'require'
 			options.requirePassed = true
 		end 'require' else if hasPrefix(rest[i], prefix: saveResultsFlag) 'save'
-			options.results = ResultsMode.resultsSave
-			options.resultsPath = afterPrefix(rest[i], prefix: saveResultsFlag).clone()
+			options.savePath = afterPrefix(rest[i], prefix: saveResultsFlag).clone()
+			resultsFlagged = true
+			resultsPathless = resultsPathless or options.savePath == ""
 		end 'save' else if hasPrefix(rest[i], prefix: replayResultsFlag) 'replay'
-			options.results = ResultsMode.resultsReplay
-			options.resultsPath = afterPrefix(rest[i], prefix: replayResultsFlag).clone()
+			options.replayPath = afterPrefix(rest[i], prefix: replayResultsFlag).clone()
+			resultsFlagged = true
+			resultsPathless = resultsPathless or options.replayPath == ""
 		end 'replay' else if not hasPath 'path'
 			path = rest[i].clone()
 			hasPath = true
 		end 'path'
 	end 'arguments'
-	if (options.needsList() or options.results != ResultsMode.resultsOff) and not (hasPath and isSpecPath(path)) 'listFlags'
+	if (options.needsList() or resultsFlagged) and not (hasPath and isSpecPath(path)) 'listFlags'
 		printError("test: {recordPassedFlag}, {skipPassedFlag}, {requirePassedFlag}, {saveResultsFlag} and {replayResultsFlag} are for the spec files: name the specs directory\n")
 		return usageExitCode
 	end 'listFlags'
@@ -672,7 +676,7 @@ function testCommand(rest CommandNames, given Options) returns ExitCode
 		printError("test: {recordOnlyFlag} narrows what {recordPassedFlag} adds: give {recordPassedFlag} too\n")
 		return usageExitCode
 	end 'recordOnly'
-	if options.results != ResultsMode.resultsOff and (options.skipPassed or options.resultsPath == "") 'results'
+	if resultsFlagged and (options.skipPassed or resultsPathless) 'results'
 		printError("test: {saveResultsFlag} and {replayResultsFlag} take the file of the results of every test: give it a path, and not {skipPassedFlag}\n")
 		return usageExitCode
 	end 'results'
@@ -685,7 +689,7 @@ function testCommand(rest CommandNames, given Options) returns ExitCode
 			printError("test: {behavioursFlag}, {repeatFlag}N and {workerCountsFlag} are for the corpus, not the spec files\n")
 			return usageExitCode
 		end 'corpusFlags'
-		if corpus.compilesOnly and (options.needsList() or options.results != ResultsMode.resultsOff) 'compileOnlyList'
+		if corpus.compilesOnly and (options.needsList() or resultsFlagged) 'compileOnlyList'
 			printError("test: {compileOnlyFlag} holds each spec test to the host's compile of it, not to {passedListName} or kept results\n")
 			return usageExitCode
 		end 'compileOnlyList'
