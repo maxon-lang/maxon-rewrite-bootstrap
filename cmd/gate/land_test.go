@@ -60,7 +60,7 @@ func buildTemplate(root string) error {
 	if _, err := g.run(testCtx, "init", "--quiet", "--bare", "--template=", "--initial-branch=main", origin); err != nil {
 		return err
 	}
-	if err := fastImport(origin, "The base", "base.txt", "base\n", ""); err != nil {
+	if err := fastImport(origin, "main", "The base", "base.txt", "base\n", ""); err != nil {
 		return err
 	}
 	for _, clone := range []string{a, b} {
@@ -74,9 +74,9 @@ func buildTemplate(root string) error {
 	return nil
 }
 
-// fastImport commits a file to main of the repository in one command, on the commit that parent names ("" for none).
-func fastImport(repo, message, name, text, parent string) error {
-	stream := fmt.Sprintf("commit refs/heads/main\ncommitter tester <tester@example.invalid> %d +0000\ndata %d\n%s\n", time.Now().Unix(), len(message), message)
+// fastImport commits a file to a branch of the repository in one command, on the commit that parent names ("" for none).
+func fastImport(repo, branch, message, name, text, parent string) error {
+	stream := fmt.Sprintf("commit refs/heads/%s\ncommitter tester <tester@example.invalid> %d +0000\ndata %d\n%s\n", branch, time.Now().Unix(), len(message), message)
 	if parent != "" {
 		stream += "from " + parent + "\n"
 	}
@@ -129,7 +129,7 @@ func (fx *landFixture) commit(dir, name, text, message string) {
 // moveMain lands a commit on main of origin, as an agent that holds no lock does.
 func (fx *landFixture) moveMain(name, text string) {
 	fx.t.Helper()
-	if err := fastImport(fx.origin, "Main gains "+name, name, text, "refs/heads/main^0"); err != nil {
+	if err := fastImport(fx.origin, "main", "Main gains "+name, name, text, "refs/heads/main^0"); err != nil {
 		fx.t.Fatal(err)
 	}
 }
@@ -137,8 +137,10 @@ func (fx *landFixture) moveMain(name, text string) {
 // branch starts a branch in the first clone with a commit.
 func (fx *landFixture) branch(name, file, text string) {
 	fx.t.Helper()
-	fx.git(fx.a, "switch", "--quiet", "--create", name)
-	fx.commit(fx.a, file, text, "The landing adds "+file)
+	if err := fastImport(fx.a, name, "The landing adds "+file, file, text, "refs/heads/main^0"); err != nil {
+		fx.t.Fatal(err)
+	}
+	fx.git(fx.a, "switch", "--quiet", name)
 }
 
 // lockMessage is the message of the lock on origin, "" when there is none.
@@ -287,26 +289,6 @@ func TestLandLockIsRefreshedWhileHeld(t *testing.T) {
 	}
 }
 
-func TestLandingPushesFastForwardAndReleases(t *testing.T) {
-	fx := newLandFixture(t)
-	fx.branch("feature", "feature.txt", "feature\n")
-	l, out := fx.landing(fx.a, landOptions{})
-	if err := l.run(testCtx); err != nil {
-		t.Fatalf("%v\n%s", err, out)
-	}
-	if log := fx.mainLog(); log[0] != "The landing adds feature.txt" {
-		t.Errorf("main is %v, want the landing's commit on top", log)
-	}
-	if msg := fx.lockMessage(); msg != "" {
-		t.Errorf("the lock is still held: %q", msg)
-	}
-	for _, want := range []string{"Landing: The landing adds feature.txt (feature) holds " + landLockRef, "Landed: The landing adds feature.txt at ", "(gate 0.0 min, slowest none; tier none)"} {
-		if !strings.Contains(out.String(), want) {
-			t.Errorf("the output lacks %q:\n%s", want, out)
-		}
-	}
-}
-
 func TestLandingDryRunPushesNothingAndReleases(t *testing.T) {
 	fx := newLandFixture(t)
 	fx.branch("feature", "feature.txt", "feature\n")
@@ -343,6 +325,14 @@ func TestLandingSquashesToOneCommitWithTheFilesMessage(t *testing.T) {
 	}
 	if files := fx.git(fx.origin, "show", "--name-only", "--format=", "main"); !slices.Equal(strings.Fields(files), []string{"one.txt", "two.txt"}) {
 		t.Errorf("the squashed commit has %q", files)
+	}
+	if msg := fx.lockMessage(); msg != "" {
+		t.Errorf("the lock is still held: %q", msg)
+	}
+	for _, want := range []string{"Landing: One commit for both (feature) holds " + landLockRef, "Landed: One commit for both at ", "(gate 0.0 min, slowest none; tier none)"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("the output lacks %q:\n%s", want, out)
+		}
 	}
 }
 
@@ -417,30 +407,48 @@ func TestLandingTakesNoLockWhenTheGateOnTheBranchFails(t *testing.T) {
 	}
 }
 
+// noLock is the lock of a landing under test that has no other landing to wait for, for the tests of what a landing does once
+// it holds the lock; the lock has tests of its own.
+type noLock struct{}
+
+func (noLock) acquire(context.Context) error   { return nil }
+func (noLock) stillHeld(context.Context) error { return nil }
+func (noLock) release(context.Context) error   { return nil }
+
+// movingPush is the push of a landing that origin refuses because another session pushed to main since the landing's
+// fetch, for the first refusals times: it makes that push (commit by fast-import, which costs git one command) and gives
+// the refusal that git gives. The refusal is told from another by the fetch and the ancestry of the landing's own, which are
+// git's. Then it pushes for real.
+func movingPush(fx *landFixture, l *landing, refusals int32, pushes *atomic.Int32) func(context.Context) error {
+	return func(ctx context.Context) error {
+		if n := pushes.Add(1); n <= refusals {
+			fx.moveMain("pushed-meanwhile-"+string(rune('a'+n))+".txt", "x\n")
+			return errors.New("! [rejected] HEAD -> main (fetch first)")
+		}
+		_, err := l.git.run(ctx, "push", "--quiet", landRemote, "HEAD:main")
+		return err
+	}
+}
+
 // A session without the lock (the cloud agent) can push while a landing runs its checks: the refused push goes through the
 // rebase and the checks once more, and a second refusal ends the landing.
 func TestLandingRetriesThePushOnceWhenMainMoved(t *testing.T) {
 	fx := newLandFixture(t)
 	fx.branch("feature", "feature.txt", "feature\n")
-	fx.moveMain("first.txt", "1\n")
 	l, out := fx.landing(fx.a, landOptions{})
-	var calls atomic.Int32
-	l.tiered = func(landTier) error {
-		if calls.Add(1) == 1 {
-			fx.moveMain("second.txt", "2\n")
-		}
-		return nil
-	}
-	if err := l.run(testCtx); err != nil {
+	var pushes, checks atomic.Int32
+	l.pushTip = movingPush(fx, l, 1, &pushes)
+	l.tiered = func(landTier) error { checks.Add(1); return nil }
+	if err := l.rebaseAndPush(testCtx, noLock{}, "The landing adds feature.txt"); err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
-	if calls.Load() != 2 {
-		t.Errorf("the checks ran %d times, want the first and the one after the retry's rebase", calls.Load())
+	if pushes.Load() != 2 || checks.Load() != 1 {
+		t.Errorf("%d pushes and %d runs of the checks, want the refused push, the rebase over what main gained, its checks and the second push", pushes.Load(), checks.Load())
 	}
-	if log := fx.mainLog(); !slices.Equal(log, []string{"The landing adds feature.txt", "Main gains second.txt", "Main gains first.txt", "The base"}) {
+	if log := fx.mainLog(); !slices.Equal(log, []string{"The landing adds feature.txt", "Main gains pushed-meanwhile-b.txt", "The base"}) {
 		t.Errorf("main is %v", log)
 	}
-	if !strings.Contains(out.String(), "Main moved before the push") {
+	if !strings.Contains(out.String(), "Main moved before the push") || !strings.Contains(out.String(), "; tier i)") {
 		t.Errorf("the retry is not said:\n%s", out)
 	}
 }
@@ -448,22 +456,30 @@ func TestLandingRetriesThePushOnceWhenMainMoved(t *testing.T) {
 func TestLandingStopsWhenMainMovesAgainAfterTheRetry(t *testing.T) {
 	fx := newLandFixture(t)
 	fx.branch("feature", "feature.txt", "feature\n")
-	fx.moveMain("first.txt", "1\n")
 	l, out := fx.landing(fx.a, landOptions{})
-	var calls atomic.Int32
-	l.tiered = func(landTier) error {
-		fx.moveMain("again"+string(rune('a'+calls.Add(1)))+".txt", "x\n")
-		return nil
-	}
-	err := l.run(testCtx)
+	var pushes atomic.Int32
+	l.pushTip = movingPush(fx, l, 2, &pushes)
+	err := l.rebaseAndPush(testCtx, noLock{}, "The landing adds feature.txt")
 	if err == nil || !strings.Contains(err.Error(), "main moved again after the retry") {
 		t.Fatalf("a second refusal did not end the landing: %v\n%s", err, out)
 	}
-	if calls.Load() != 2 || slices.Contains(fx.mainLog(), "The landing adds feature.txt") {
-		t.Errorf("%d runs of the checks, and main %v", calls.Load(), fx.mainLog())
+	if pushes.Load() != 2 || slices.Contains(fx.mainLog(), "The landing adds feature.txt") {
+		t.Errorf("%d pushes, and main %v", pushes.Load(), fx.mainLog())
 	}
-	if msg := fx.lockMessage(); msg != "" {
-		t.Errorf("the lock is still held: %q", msg)
+}
+
+// A refusal that is not for main having moved (a hook, a permission) is no reason to rebase again.
+func TestLandingDoesNotRetryARefusalThatIsNotForMainMoving(t *testing.T) {
+	fx := newLandFixture(t)
+	fx.branch("feature", "feature.txt", "feature\n")
+	l, out := fx.landing(fx.a, landOptions{})
+	var pushes atomic.Int32
+	l.pushTip = func(context.Context) error { pushes.Add(1); return errors.New("remote: protected branch") }
+	if err := l.rebaseAndPush(testCtx, noLock{}, "The landing adds feature.txt"); err == nil || !strings.Contains(err.Error(), "protected branch") || strings.Contains(err.Error(), "moved") {
+		t.Fatalf("the refusal was taken for main having moved, or lost: %v\n%s", err, out)
+	}
+	if pushes.Load() != 1 {
+		t.Errorf("%d pushes, want the one that was refused", pushes.Load())
 	}
 }
 
@@ -474,12 +490,10 @@ func TestLandingTierIsChosenByWhatMainGained(t *testing.T) {
 	l, out := fx.landing(fx.a, landOptions{})
 	var tiers []landTier
 	l.tiered = func(t landTier) error { tiers = append(tiers, t); return nil }
-	var gated int
-	l.focused = func() error { gated++; return nil }
-	if err := l.run(testCtx); err != nil {
+	if err := l.rebaseAndPush(testCtx, noLock{}, "The landing adds feature.txt"); err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
-	if gated != 1 || !slices.Equal(tiers, []landTier{tierLibrary}) || !strings.Contains(out.String(), "tier i:") || !strings.Contains(out.String(), "; tier i)") {
+	if !slices.Equal(tiers, []landTier{tierLibrary}) || !strings.Contains(out.String(), "tier i:") || !strings.Contains(out.String(), "; tier i)") {
 		t.Errorf("tiers %v, output:\n%s", tiers, out)
 	}
 }

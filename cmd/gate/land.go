@@ -107,6 +107,13 @@ func parseLand(args []string) (landOptions, error) {
 	return o, nil
 }
 
+// landLocker is the lock as a landing uses it.
+type landLocker interface {
+	acquire(ctx context.Context) error
+	stillHeld(ctx context.Context) error
+	release(ctx context.Context) error
+}
+
 // landing is one landing, with the steps of the gate it runs given by the caller so that a test runs no compiler.
 type landing struct {
 	git  landGit
@@ -120,6 +127,9 @@ type landing struct {
 	tiered  func(landTier) error
 	// gateTimes says how long the steps run so far took, for the line that reports the landing.
 	gateTimes func() string
+	// pushTip is nil for a landing, which pushes to origin; a test gives the push that origin refuses because main moved, to
+	// try the retry without a second session.
+	pushTip func(ctx context.Context) error
 
 	branch string
 	// tier is the highest tier that a rebase called for.
@@ -258,6 +268,12 @@ func (l *landing) run(ctx context.Context) error {
 			l.say("%v", err)
 		}
 	}()
+	return l.rebaseAndPush(ctx, k, subject)
+}
+
+// rebaseAndPush is the part of a landing that holds the lock: the rebase onto main, the checks that what main gained calls for,
+// and the push, once more when main moved.
+func (l *landing) rebaseAndPush(ctx context.Context, k landLocker, subject string) error {
 	// The push that main refuses fetches it, which the next round does not do again.
 	fetched := false
 	for attempt := 1; ; attempt++ {
@@ -409,7 +425,11 @@ func (l *landing) rebase(ctx context.Context) error {
 
 // pushMain pushes the tip to main, which only a fast-forward can change. It tells whether a refusal is for main having moved.
 func (l *landing) pushMain(ctx context.Context) (moved bool, err error) {
-	_, err = l.git.run(ctx, "push", "--quiet", landRemote, "HEAD:main")
+	if l.pushTip != nil {
+		err = l.pushTip(ctx)
+	} else {
+		_, err = l.git.run(ctx, "push", "--quiet", landRemote, "HEAD:main")
+	}
 	if err == nil {
 		return false, nil
 	}
