@@ -5237,6 +5237,9 @@ model-linear.md: model-hand-ac-sh-loop-body-fresh-each-iter
 model-linear.md: model-hand-ac-sh-match-payload-shadow
 model-linear.md: model-hand-ac-sh-param-shadow-inner
 model-linear.md: model-hand-ac-sh-var-assign-inner-shadow
+model-linear.md: model-hand-ac-sm-behaviour-self-method
+model-linear.md: model-hand-ac-sm-behaviour-self-method-once
+model-linear.md: model-hand-ac-sm-behaviour-use-then-peek
 model-linear.md: model-hand-ac-sm-main-var-iso-fn-result
 model-linear.md: model-hand-ac-ua-spawn-and-exit-with-pending-handback
 model-linear.md: model-hand-ac-ub-return-union-temp-ok
@@ -5331,6 +5334,8 @@ model-linear.md: model-hand-ah-m-call-keep
 model-linear.md: model-hand-aj-iso-field-own
 model-linear.md: model-hand-ap-g1-lin-with-closed-record-field
 model-linear.md: model-hand-ap-m1-both-arms-call-moves
+model-linear.md: model-hand-fa14-a-lp-param-then-isolated-decl-then-use
+model-linear.md: model-hand-fa14-a-lp-sent-then-peeked
 model-linear.md: model-hand-fa14-l-fn-param-send-twice
 model-linear.md: model-hand-fa14-own-consuming-self-send
 model-linear.md: model-hand-fa14-own-consuming-self-send-in-loop

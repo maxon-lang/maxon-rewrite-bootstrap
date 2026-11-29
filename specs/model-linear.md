@@ -29809,7 +29809,6 @@ error E3102: <fragment>:45:9: use of moved value 'v': its ownership moved to ano
 ```
 
 <!-- test: model-hand-fa14-a-lp-sent-then-peeked -->
-<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `a-lp-sent-then-peeked` of redteamFA14.hand_fa14d, in capmodel `reggio/REPORTFA14.txt`.
 
@@ -29834,7 +29833,7 @@ type Rl
 		return self.code
 	end 'peek'
 
-	function set(c Num)
+	function set(mutates self, c Num)
 		self.code = c
 	end 'set'
 
@@ -29850,14 +29849,14 @@ service Zr
 		return Self{n: n}
 	end 'create'
 
-	export function take(r Rl)
+	export function take(consumes r Rl)
 		r.fin(1)
 	end 'take'
 end 'Zr'
 
-function g(r Rl, a Zr.handle)
+function g(consumes r Rl, a Zr.handle)
 	try a.take(r) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(q) then q.fin(1)
 		end 'x2'
 	end 'h1'
@@ -29959,7 +29958,6 @@ error E3102: <fragment>:67:14: use of moved value 's': its ownership moved to an
 ```
 
 <!-- test: model-hand-fa14-a-lp-param-then-isolated-decl-then-use -->
-<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `a-lp-param-then-isolated-decl-then-use` of redteamFA14.hand_fa14d, in capmodel `reggio/REPORTFA14.txt`.
 
@@ -29984,7 +29982,7 @@ type Rl
 		return self.code
 	end 'peek'
 
-	function set(c Num)
+	function set(mutates self, c Num)
 		self.code = c
 	end 'set'
 
@@ -29997,7 +29995,7 @@ function useI(consumes r Rl)
 	r.fin(1)
 end 'useI'
 
-function g(r Rl)
+function g(consumes r Rl)
 	let u = r as Rl
 	_ = r.peek()
 	useI(u)

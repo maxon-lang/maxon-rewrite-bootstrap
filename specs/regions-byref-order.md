@@ -6937,6 +6937,7 @@ true ab
 ```
 
 <!-- test: write-based-generic-template-forwarding-to-a-writer-is-refused -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 <!-- positions: moved -->
 A template that forwards its `mutable T` parameter to a by-reference parameter its callee reassigns writes the caller's local.
 
@@ -6984,6 +6985,7 @@ true ab
 ```
 
 <!-- test: write-based-generic-template-second-position-written-through-a-forward-is-refused -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 <!-- positions: moved -->
 The second position forwarded to a writer is refused at the second position and not the first.
 
