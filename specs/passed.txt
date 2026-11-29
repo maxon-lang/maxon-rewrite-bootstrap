@@ -2696,6 +2696,8 @@ field-initialization.md: missing-field-errors
 field-initialization.md: missing-non-exported-errors
 field-initialization.md: mixed-default-and-literal
 field-initialization.md: string-literal-field-default
+field-initialization.md: type-parameter-field-expression-default-errors
+field-initialization.md: type-parameter-field-literal-default-errors
 field-visibility-is-directory-scoped.md: an-extension-in-a-sibling-file-reaches-an-unmarked-field-by-self-and-by-its-bare-name
 field-visibility-is-directory-scoped.md: an-extension-in-the-types-own-file-reaches-its-unmarked-field
 field-visibility-is-directory-scoped.md: another-type-in-the-same-file-reads-an-unmarked-field
@@ -7747,6 +7749,10 @@ self-type-member-expression.md: Self-static-called-from-an-instance-method-of-a-
 self-type-member-expression.md: Self-static-result-as-a-call-argument
 self-type-member-expression.md: a-local-named-after-the-enclosing-type-does-not-capture-Self
 self-type-member-expression.md: enum-case-name-through-Self
+self-type-member-expression.md: error.Self-member-at-file-scope
+self-type-member-expression.md: error.struct-literal-naming-the-enclosing-enum-by-name
+self-type-member-expression.md: error.struct-literal-naming-the-enclosing-enum-through-Self
+self-type-member-expression.md: error.struct-literal-naming-the-enclosing-union
 self-type-member-expression.md: error.unknown-case-through-Self-on-an-enum
 self-type-member-expression.md: error.unknown-member-through-Self
 self-type-member-expression.md: error.unknown-static-through-Self
