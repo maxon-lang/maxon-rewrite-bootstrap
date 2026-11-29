@@ -105,14 +105,14 @@ function checkArrayResizeArgs(mutates c Checker, p ast.Project, ms ast.ModuleSta
 	end 'zero'
 	let name = nameOfType(p, ms: ms, t: elem)
 	if typeHasKind(p, ms: ms, t: elem, kind: ast.TypeKind.typeParam) 'parameter'
-		checkFailCaused(c.modID, off: offsetOf(c, p: p, ms: ms, node: call), code: diag.errZeroOutsideElement, msg: "'resize' cannot grow an array of a type parameter: '{name}' is instantiated with a type that has no zero value (a managed type, an enum or union whose raw values include no 0, or a ranged alias that excludes 0), so the grown slots are zero and zero is not a value of it. Append with 'push(value)' or 'growFilled(n, value:)'", cause: diag.ErrorCause.growsTypeParameter, errs: errs)
+		checkFailCaused(c.modID, off: offsetOf(c, p: p, ms: ms, node: call), code: diag.errZeroOutsideElement, msg: "'resize' cannot grow an array of a type parameter: '{name}' is instantiated with a type that has no zero value (a managed type, an enum or union whose raw values include no 0, or a ranged alias that excludes 0), so the grown slots are zero and zero is not a value of it. Append with 'push(value)' or 'growFilled(n, value:)'", cause: diag.ErrorCause.growsWithoutZero, errs: errs)
 		return
 	end 'parameter'
 	if ast.isManagedType(ms.types, reads: p.types, t: elem) 'managed'
-		failAt(c, p: p, ms: ms, node: call, code: diag.errZeroOutsideElement, msg: "'resize' cannot grow an array of '{name}': a grown slot holds NO element — Maxon has no default constructor — so 'count()' would not agree with 'get()'. Append with 'push(value)'", errs: errs)
+		checkFailCaused(c.modID, off: offsetOf(c, p: p, ms: ms, node: call), code: diag.errZeroOutsideElement, msg: "'resize' cannot grow an array of '{name}': a grown slot holds NO element — Maxon has no default constructor — so 'count()' would not agree with 'get()'. Append with 'push(value)'", cause: diag.ErrorCause.growsWithoutZero, errs: errs)
 		return
 	end 'managed'
-	failAt(c, p: p, ms: ms, node: call, code: diag.errZeroOutsideElement, msg: "'resize' cannot grow an array of '{name}': the grown slots are zero and zero is not a value of '{name}'. Append with 'push(value)' or 'growFilled(n, value:)'", errs: errs)
+	checkFailCaused(c.modID, off: offsetOf(c, p: p, ms: ms, node: call), code: diag.errZeroOutsideElement, msg: "'resize' cannot grow an array of '{name}': the grown slots are zero and zero is not a value of '{name}'. Append with 'push(value)' or 'growFilled(n, value:)'", cause: diag.ErrorCause.growsWithoutZero, errs: errs)
 end 'checkArrayResizeArgs'
 
 // checkManagedByteAtArgs refuses byteAt on a buffer whose elements are not bytes: maxon's reads the bytes of any element that

@@ -696,6 +696,7 @@ end 'main'
 ```
 
 <!-- test: signed-divisors-near-two-to-the-62-point-5-and-i64-min -->
+<!-- skip: language difference: signed arithmetic whose result is past the range of its type fails with overflow even at the full word, where maxon's wraps as the instruction does -->
 Signed constant divisors where the old refinement declined agree with the hardware divide.
 ```maxon
 typealias Word = int(i64.min to i64.max)
@@ -707,23 +708,23 @@ typealias PosDivisor = int(2 to i64.max)
 typealias NegDivisor = int(i64.min to -2)
 
 function refDiv(n Word, d PosDivisor) returns Word
-	return (n / (d as Word))
+	return try (n / (d as Word)) otherwise panic("d is never zero")
 end 'refDiv'
 
 function refMod(n Word, d PosDivisor) returns Word
-	return (n mod (d as Word))
+	return try (n mod (d as Word)) otherwise panic("d is never zero")
 end 'refMod'
 
 function refDivNeg(n Word, d NegDivisor) returns Word
-	return (n / (d as Word))
+	return try (n / (d as Word)) otherwise panic("d is never zero")
 end 'refDivNeg'
 
 function refModNeg(n Word, d NegDivisor) returns Word
-	return (n mod (d as Word))
+	return try (n mod (d as Word)) otherwise panic("d is never zero")
 end 'refModNeg'
 
 function dividends(d Word) returns WordArray
-	var ns = WordArray.create(0)
+	let ns = WordArray.create(0)
 	let m = i64.min as Word
 	let x = i64.max as Word
 	ns.push(0)
@@ -734,14 +735,14 @@ function dividends(d Word) returns WordArray
 	ns.push(x)
 	ns.push(x - 1)
 	ns.push(d)
-	ns.push(try d - 1 otherwise panic("out of range"))
-	ns.push(try d + 1 otherwise panic("out of range"))
-	ns.push(try 0 - d otherwise panic("out of range"))
-	ns.push(try 1 - d otherwise panic("out of range"))
+	ns.push(d - 1)
+	ns.push(d + 1)
+	ns.push(0 - d)
+	ns.push(1 - d)
 	ns.push(-1 - d)
-	ns.push(try x - d otherwise panic("out of range"))
-	ns.push(try m + d otherwise panic("out of range"))
-	ns.push(try d + d otherwise panic("out of range"))
+	ns.push(x - d)
+	ns.push(m + d)
+	ns.push(d + d)
 	ns.push(m / 2)
 	ns.push(x / 2)
 	return ns

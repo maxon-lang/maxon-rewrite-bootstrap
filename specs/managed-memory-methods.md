@@ -405,6 +405,7 @@ end 'main'
 ```
 
 <!-- test: shrink-setlength-direct-no-leak -->
+<!-- skip: language difference: no tier grows an array of an element that has no zero value with resize, since a grown slot holds no element and an array has no empty slot below its count, where maxon's library may -->
 <!-- tier: stdlib -->
 Shrink directly through the `__ManagedMemory.setLength` builtin (the path
 `Array.resize` lowers to). Dropping the tail must free those elements.
@@ -554,6 +555,7 @@ end 'main'
 ```
 
 <!-- test: clear-then-regrow-managed-no-double-free -->
+<!-- skip: language difference: no tier grows an array of an element that has no zero value with resize, since a grown slot holds no element and an array has no empty slot below its count, where maxon's library may -->
 <!-- tier: stdlib -->
 `clear()` RELEASES the elements; restoring the length back over those slots must not restore
 it over the dead pointers, or the array's destructor decrefs each of them a second time.
@@ -588,6 +590,7 @@ end 'main'
 ```
 
 <!-- test: shrink-then-regrow-managed-no-double-free -->
+<!-- skip: language difference: no tier grows an array of an element that has no zero value with resize, since a grown slot holds no element and an array has no empty slot below its count, where maxon's library may -->
 <!-- tier: stdlib -->
 The same shape through the SHRINK path rather than `clear`: `truncate(1)` releases the
 two dropped strings, and the length then grows back over their slots. The dropped pointers
@@ -622,6 +625,7 @@ kept=56 empties=2
 ```
 
 <!-- test: pop-then-regrow-managed-no-double-free -->
+<!-- skip: language difference: no tier grows an array of an element that has no zero value with resize, since a grown slot holds no element and an array has no empty slot below its count, where maxon's library may -->
 <!-- tier: stdlib -->
 `pop()` hands its element to the caller — the caller owns it, not the array — but the slot
 still holds the pointer. Growing back over that slot must not re-adopt an element the

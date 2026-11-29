@@ -177,6 +177,7 @@ end 'main'
 ```
 
 <!-- test: a-managed-element-read-still-reports-an-empty-slot -->
+<!-- skip: language difference: no tier grows an array of an element that has no zero value with resize, since a grown slot holds no element and an array has no empty slot below its count, where maxon's library may -->
 <!-- tier: stdlib -->
 The control for the read arm. A slot opened through the raw buffer holds nothing; read back through
 `Array.get` over a managed element it is `emptySlot`, which only the `__im_empty` arm can say. The

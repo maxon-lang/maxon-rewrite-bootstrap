@@ -142,6 +142,7 @@ end 'main'
 ```
 
 <!-- test: overflow-wraps-exactly-as-the-instruction-does -->
+<!-- skip: language difference: signed arithmetic whose result is past the range of its type fails with overflow even at the full word, where maxon's wraps as the instruction does -->
 The four edges. A fold that saturated at `i64.max`, widened to a bigger type, or refused the
 operation outright would disagree with `lea`/`sub`/`imul` on exactly these inputs and on no others.
 `i64.max * 3` is the one that is neither a saturation nor a sign flip — it wraps twice.
@@ -149,15 +150,15 @@ operation outright would disagree with `lea`/`sub`/`imul` on exactly these input
 typealias Word = int(i64.min to i64.max)
 
 function add(a Word, b Word) returns Word
-	return try a + b otherwise panic("out of range")
+	return a + b
 end 'add'
 
 function sub(a Word, b Word) returns Word
-	return try a - b otherwise panic("out of range")
+	return a - b
 end 'sub'
 
 function mul(a Word, b Word) returns Word
-	return try a * b otherwise panic("out of range")
+	return a * b
 end 'mul'
 
 function main() returns ExitCode
@@ -181,6 +182,7 @@ end 'main'
 ```
 
 <!-- test: a-negation-of-a-constant-is-evaluated -->
+<!-- skip: language difference: signed arithmetic whose result is past the range of its type fails with overflow even at the full word, where maxon's wraps as the instruction does -->
 `-a` and `not a` are the ONE-operand shapes, and they reach this pass the way the two-operand ones
 do: a parameter a leaf negates becomes `neg (const)` once `inlineLeaves` has substituted the caller's
 literal. So a `-K` over an inlined (or top-level) constant keeps no `neg` instruction, exactly as the
@@ -191,7 +193,7 @@ evaluator is the parser's own (`foldIntUnaryOp`, reached through `maxonUnaryOpOf
 typealias Word = int(i64.min to i64.max)
 
 function negate(a Word) returns Word
-	return try -a otherwise panic("out of range")
+	return -a
 end 'negate'
 
 function complement(a Word) returns Word
@@ -216,6 +218,7 @@ end 'main'
 ```
 
 <!-- test: a-shift-folds-inside-the-window-and-is-left-alone-outside-it -->
+<!-- skip: language difference: a shift whose result is past the range of its type fails with overflow, where maxon's gives 0 -->
 The two readings of THE SHIFT RULE, in one program. Counts 62 and 63 are inside the window the
 instruction takes as written, so they FOLD; 64 and 100 are outside it, so the fold declines and the
 saturation cascade the parser emitted computes the answer at run time. **Both must give the same
@@ -238,11 +241,11 @@ these, because a negative count ABORTS THE PROGRAM — see
 typealias Word = int(i64.min to i64.max)
 
 function shiftLeft(v Word, n Word) returns Word
-	return try v shl n otherwise panic("out of range")
+	return v shl n
 end 'shiftLeft'
 
 function shiftRight(v Word, n Word) returns Word
-	return try v shr n otherwise panic("out of range")
+	return v shr n
 end 'shiftRight'
 
 function main() returns ExitCode

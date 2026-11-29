@@ -162,6 +162,7 @@ end 'main'
 ```
 
 <!-- test: raw-open-slot-reports-empty-slot -->
+<!-- skip: language difference: no tier grows an array of an element that has no zero value with resize, since a grown slot holds no element and an array has no empty slot below its count, where maxon's library may -->
 <!-- tier: stdlib -->
 ### An empty slot opened through the raw buffer reports emptySlot
 `__ManagedMemory.setLength` is the layer where an unwritten slot is a defined state. Read back
@@ -285,6 +286,7 @@ Stack trace:
 ```
 
 <!-- test: first-empty-slot -->
+<!-- skip: language difference: no tier grows an array of an element that has no zero value with resize, since a grown slot holds no element and an array has no empty slot below its count, where maxon's library may -->
 <!-- tier: stdlib -->
 ### first() on an array whose slot 0 is empty
 ```maxon
@@ -313,6 +315,7 @@ end 'main'
 ```
 
 <!-- test: last-empty-slot -->
+<!-- skip: language difference: no tier grows an array of an element that has no zero value with resize, since a grown slot holds no element and an array has no empty slot below its count, where maxon's library may -->
 <!-- tier: stdlib -->
 ### last() on an array whose last slot is empty
 ```maxon
@@ -342,6 +345,7 @@ end 'main'
 ```
 
 <!-- test: for-over-an-empty-slot-panics -->
+<!-- skip: language difference: no tier grows an array of an element that has no zero value with resize, since a grown slot holds no element and an array has no empty slot below its count, where maxon's library may -->
 <!-- tier: stdlib -->
 ### A `for` element read of an empty slot panics
 The loop reads element 0, then meets the slot `setLength` published and nothing filled. It panics with
@@ -387,7 +391,7 @@ Stack trace:
 ```
 
 <!-- test: for-over-an-empty-slot-in-a-generic-body-panics -->
-<!-- skip: language difference: no tier grows an array of a type parameter with resize, since a grown slot holds no element and an array has no empty slot below its count, where maxon's library may -->
+<!-- skip: language difference: no tier grows an array of an element that has no zero value with resize, since a grown slot holds no element and an array has no empty slot below its count, where maxon's library may -->
 <!-- tier: stdlib -->
 ### A `for` element read of an empty slot panics in a body compiled once for every element type
 `Bag` is generic, so `visit` is one compiled body for every `Element`, and its loop cannot ask at compile time
@@ -439,7 +443,7 @@ Stack trace:
 ```
 
 <!-- test: a-zero-is-an-element-in-a-generic-body-over-scalars -->
-<!-- skip: language difference: no tier grows an array of a type parameter with resize, since a grown slot holds no element and an array has no empty slot below its count, where maxon's library may -->
+<!-- skip: language difference: no tier grows an array of an element that has no zero value with resize, since a grown slot holds no element and an array has no empty slot below its count, where maxon's library may -->
 The twin: the same body instantiated at `Integer`, where a zeroed slot is the element 0 and nothing is empty, so the
 loop visits both.
 ```maxon

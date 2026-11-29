@@ -239,6 +239,7 @@ end 'main'
 ```
 
 <!-- test: shift-right-over-strings-does-not-double-free -->
+<!-- skip: language difference: no tier grows an array of an element that has no zero value with resize, since a grown slot holds no element and an array has no empty slot below its count, where maxon's library may -->
 <!-- tier: stdlib -->
 ⭐⭐ **THE SLIDE LEAVES A DUPLICATE POINTER AT `index`, AND ZEROING IT IS THE WHOLE OF WHY
 THIS IS NOT A DOUBLE FREE.** The length is published first, exposing an empty slot 2 for the

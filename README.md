@@ -6432,10 +6432,10 @@ the checker reports where Maxon's parser does, as it needs the type of the value
 - Grapheme clusters follow UAX #29 from the Unicode 16.0.0 tables (without GB9c), where maxon's own rules join only the
   marks in a few ranges; a string of other Extend, SpacingMark or Prepend code points counts fewer clusters here. The views
   of a string (`bytes()`, `codepoints()`, `utf16()`) and their iterators hold a copy of the string rather than viewing it.
-- `resize` of an array of a type parameter that may have no zero value is `E3106` in every tier, the library's too, where
-  maxon's library grows its slot tables so: a plain `Array` has no empty slot below its count, and a library slot table is
-  a `__SlotArray`. Maxon's spec tests whose library program grows one so are skipped with that reason (the cause
-  `growsTypeParameter`).
+- `resize` of an array whose element may have no zero value (a type parameter, a String, a managed record) is `E3106` in
+  every tier, the library's too, where maxon's library grows its slot tables and its arrays of empty slots so: a plain
+  `Array` has no empty slot below its count, and a library slot table is a `__SlotArray`. Maxon's spec tests whose library
+  program grows one so are skipped with that reason (the cause `growsWithoutZero`).
 - An `Array` has none of maxon's slot operations, `clearSlot`, `fillSlot`, `takeSlot` and `lendSlot`, in any tier: they
   are a `__SlotArray`'s, which has no `.managed`, so no array or buffer is made of empty slots, and a slot array is walked
   by its own cursor, `__SlotArrayCursor`.
@@ -6847,6 +6847,9 @@ the checker reports where Maxon's parser does, as it needs the type of the value
 - **A shift past the width overflows.** `shl` whose result is past the range of its type fails with `overflow`, as `+`
   does (see "Checked arithmetic"), so `7 shl 65` is a failure a `try` handles, where maxon's gives 0. The spec tests that
   shift past the width are skipped with that reason.
+- **Signed arithmetic does not wrap.** `+`, `-`, `*` and unary `-` whose result is past the range of its type fail with
+  `overflow` at the full word too, so `try a + b otherwise` of `int(i64.min to i64.max)` values handles `i64.max + 1`, where
+  maxon's wraps it to `i64.min` as the instruction does. The spec tests that rely on the wrap are skipped with that reason.
 - **No `toString` on a built-in type.** `int` and its ranged and sized aliases, `float`, `bool` and `Character` have no `toString`, and
   so are not `Stringable`: the interpolation `"{x}"`, with its format specifiers, is the one way to make the String of a
   value, and the compiler writes each built-in type itself, from the value's own type (an unsigned 64-bit value as its

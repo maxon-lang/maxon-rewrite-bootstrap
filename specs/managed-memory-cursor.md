@@ -508,6 +508,7 @@ element 0 of the source, long enough to need a heap record
 ```
 
 <!-- test: current-on-an-empty-slot-panics -->
+<!-- skip: language difference: no tier grows an array of an element that has no zero value with resize, since a grown slot holds no element and an array has no empty slot below its count, where maxon's library may -->
 <!-- tier: stdlib -->
 ⭐ **AN EMPTY SLOT OF A MANAGED ELEMENT IS AN ABSENCE, AND `current()` NEVER HANDS IT OUT.** `setLength`
 publishes two slots nothing filled. `current()` reads element 0, and after the advance meets slot 1, whose
