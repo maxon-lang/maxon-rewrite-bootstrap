@@ -5036,7 +5036,8 @@ Extended_Pictographic values of Unicode 16.0.0, which `internal/textgen` writes 
 directory to `runtime/unicode_gen.maxon` and `self/interp/unicode_gen.maxon`: a string of the first code point of each run
 of one class and its class, searched by halves, with the Hangul syllables computed from their place in the block. Maxon
 joins only the marks in a few ranges; here every Extend, SpacingMark and Prepend code point joins. The Indic conjunct rule
-GB9c is not implemented. `StringIndex` has no `equals` or `compare`; `String` has no `split` yet.
+GB9c is not implemented. `StringIndex` is `Equatable` and `Comparable` by its grapheme index alone
+(`stdlib/core/String.maxon`), and `String` has `split` (`stdlib/text/string`), as in maxon.
 
 A `Character` is one grapheme cluster, written `'A'`, `'é'`, `'🎉'`, `'\''` or with a string's escapes but for `\{` and `\}`; a literal
 that is not one cluster, or has an escape it does not know, is `E2016`, and a malformed or surrogate escape is `E1004`. The

@@ -1,0 +1,19 @@
+function main() returns ExitCode
+	let s = "abcdefghijklm"
+	let start = s.startIndex()
+	let g = try s.findFirst("ghij") otherwise s.endIndex()
+	if start < g 'ordered'
+		print("lt\n")
+	end 'ordered'
+	if start == s.startIndex() 'same'
+		print("eq\n")
+	end 'same'
+	if g != start 'right'
+		print("ne\n")
+	end 'right'
+	return 0
+end 'main'
+
+//> lt
+//> eq
+//> ne

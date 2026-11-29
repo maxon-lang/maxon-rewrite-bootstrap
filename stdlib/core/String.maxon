@@ -63,3 +63,20 @@ public type StringIterator implements Iterator with String
 		try raw.advance() otherwise throw IterationError.exhausted
 	end 'advance'
 end 'StringIterator'
+
+// maxon's StringIndex is Equatable and Comparable over its grapheme index alone, which charIndex() gives.
+extension StringIndex implements Equatable, Comparable
+	public function equals(other StringIndex) returns bool
+		return charIndex() == other.charIndex()
+	end 'equals'
+
+	public function compare(other StringIndex) returns Ordering
+		if charIndex() < other.charIndex() 'less'
+			return Ordering.lessThan
+		end 'less'
+		if charIndex() > other.charIndex() 'greater'
+			return Ordering.greaterThan
+		end 'greater'
+		return Ordering.equalTo
+	end 'compare'
+end 'StringIndex'

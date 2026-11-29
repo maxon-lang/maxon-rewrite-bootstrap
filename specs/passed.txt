@@ -8341,6 +8341,7 @@ string-from-cstring.md: it-stops-at-an-embedded-nul
 string-from-cstring.md: round-trips-a-literal
 string-from-cstring.md: round-trips-a-packed-receiver
 string-from-cstring.md: the-result-is-independent-of-its-source
+string-index.md: a-missed-search-takes-the-otherwise-value
 string-index.md: a-slice-is-an-owned-copy
 string-index.md: an-index-inside-a-type-method
 string-index.md: ascii-index-and-byte-position-coincide
@@ -8352,6 +8353,7 @@ string-index.md: find-first-whole-string
 string-index.md: find-last-empty-needle-is-the-end
 string-index.md: find-last-on-non-ascii-text
 string-index.md: grapheme-index-is-not-a-byte-index
+string-index.md: index-equality-and-ordering-read-the-grapheme-index
 string-index.md: indices-and-slices-in-a-loop-do-not-leak
 string-index.md: search-in-an-empty-string
 string-index.md: slice-by-length-clamps-past-the-end
@@ -8559,6 +8561,7 @@ string-type.md: count-method
 string-type.md: empty-string
 string-type.md: endsWith
 string-type.md: equality-with-logical-and
+string-type.md: find
 string-type.md: find-last-at-end
 string-type.md: find-last-at-start
 string-type.md: find-last-basic
