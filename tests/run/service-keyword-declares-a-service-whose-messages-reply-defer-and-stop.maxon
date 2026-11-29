@@ -64,7 +64,7 @@ function main() returns ExitCode
 	let asked = try ledger.ask() otherwise panic("a send to a service that runs")
 	try ledger.deposit(2) otherwise panic("a send to a service that runs")
 	try ledger.settle() otherwise panic("a send to a service that runs")
-	try auditor.begin(ledger.clone()) otherwise panic("a send to a service that runs")
+	try auditor.begin(ledger.handle) otherwise panic("a send to a service that runs")
 	let answer = try await asked otherwise 0
 	await done
 	print("deferred answer {answer}\n")

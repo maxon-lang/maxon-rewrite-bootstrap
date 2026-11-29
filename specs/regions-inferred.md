@@ -587,7 +587,8 @@ service Relay
 end 'Relay'
 
 function start() returns Relay.handle
-	return spawn Relay.create()
+	let relay = spawn Relay.create()
+	return relay.handle
 end 'start'
 
 function main() returns ExitCode

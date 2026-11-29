@@ -4495,7 +4495,7 @@ function main() returns ExitCode
 	let s = spawn Sink.create()
 	sendOne(s, code: 1)
 	sendOne(s, code: 2)
-	s.shutdown()
+	s.handle.shutdown()
 	sendOne(s, code: 3)
 	return 0
 end 'main'

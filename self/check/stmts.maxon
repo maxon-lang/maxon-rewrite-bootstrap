@@ -113,7 +113,8 @@ function haltsBody(mutates c Checker, errs diag.ErrorList, mark Count) returns b
 end 'haltsBody'
 
 // checkDiscard types a discard '_ = e', whose value must be made by doing something: a call, a send, an await, an async
-// call, a spawn or a panic in it, outside the body of a closure. A value that already exists, a name, a field, an element,
+// call, a spawn or a panic in it, outside the body of a closure. A value that is or holds the owner of a service is never
+// dropped (E3919), but for a spawn discarded itself, the one-shot: its owner ends the service it starts. A value that already exists, a name, a field, an element,
 // a literal or a value made of them by operators, casts, constructions and branches, is E3067: the discard does nothing,
 // and ends no owned value, which lives on until its scope ends.
 function checkDiscard(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID, mutates errs diag.ErrorList)
@@ -126,6 +127,10 @@ function checkDiscard(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 	let acts = c.acts
 	let t = checkExpr(c, p: p, ms: ms, e: value, errs: errs)
 	c.discardedSend = outer
+	if t != ast.noType and not failedSince(errs, mark: mark) and ms.tree().kindOf(value) != ast.NodeKind.spawnExpr and not ast.isStorage(ms.tree(), typing: c.typing, node: value) and ast.holdsOwner(ms.types, reads: p.types, t: t) 'owner'
+		checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: s), code: diag.errNotDroppable, msg: "'_ =' would drop this '{nameOfType(p, ms: ms, t: t)}', which is or holds the owner of a service, and an owner ends its service and is never dropped; only a spawn discarded itself, '_ = spawn W.f()', is ended so, by a shutdown once it has run what it was sent: bind the value and end the owner with 'wait()', 'shutdown()' or 'stopNow()'", errs: errs)
+		return
+	end 'owner'
 	if c.acts != acts or t == ast.noType or failedSince(errs, mark: mark) 'acted'
 		return
 	end 'acted'
@@ -972,6 +977,7 @@ function scalarTag(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns Stri
 		builtinPromise gives ""
 		builtinReply gives ""
 		builtinService gives ""
+		builtinOwner gives ""
 		typeParam gives ""
 		interfaceTy gives ""
 	end 'k'

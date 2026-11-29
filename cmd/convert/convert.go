@@ -132,6 +132,9 @@ func convertProgram(file, src string, kind inputKind, names programNames) Result
 	}
 	rewriteFileBuffers(lines)
 	warnIdentityOperators(lines, addWarn)
+	if kind == specProgram {
+		lines = writeOwners(lines)
+	}
 	writeSpawnedTypesAsServices(lines, names.spawned)
 
 	candidate := renderFallbackLayout(lines)

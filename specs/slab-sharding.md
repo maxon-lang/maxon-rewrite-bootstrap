@@ -534,7 +534,8 @@ function main() returns ExitCode
 	let sinks = SinkHandleArray.create(0)
 	var i = 0 as Integer
 	while i < sinkCount 'spawnEach'
-		sinks.push(spawn Sink.create())
+		let sink = spawn Sink.create()
+		sinks.push(sink.handle)
 		i = i + 1
 	end 'spawnEach'
 	var delivered = 0 as Integer
@@ -784,7 +785,8 @@ function main() returns ExitCode
 		if not landsIn(fill, length: pad, sizeClass: sizeClass as HeapBucketIndex) 'misplaced'
 			return 4
 		end 'misplaced'
-		handles.push(spawn Churn.create(fill, fillByte: (FirstFillByte + i) as Tally, padLength: pad, population: population))
+		let churn = spawn Churn.create(fill, fillByte: (FirstFillByte + i) as Tally, padLength: pad, population: population)
+		handles.push(churn.handle)
 	end 'spawnEach'
 	var roundBytes = 0 as Tally
 	for _ in 0 upto Rounds 'eachRound'
@@ -973,7 +975,8 @@ function main() returns ExitCode
 		let fill = try fills.get(i) otherwise panic("churn: fills.get OOB at {i}")
 		let pad = try pads.get(i) otherwise panic("churn: pads.get OOB at {i}")
 		let population = try populations.get(i) otherwise panic("churn: populations.get OOB at {i}")
-		handles.push(spawn Churn.create(fill, fillByte: (FirstFillByte + i) as Tally, padLength: pad, population: population))
+		let churn = spawn Churn.create(fill, fillByte: (FirstFillByte + i) as Tally, padLength: pad, population: population)
+		handles.push(churn.handle)
 	end 'spawnEach'
 	var roundBytes = 0 as Tally
 	var sweeps = 0 as Tally
@@ -1165,7 +1168,8 @@ function main() returns ExitCode
 		if not landsIn(fill, length: pad, sizeClass: SharedClass) 'misplaced'
 			return 4
 		end 'misplaced'
-		handles.push(spawn Churn.create(fill, fillByte: (FirstFillByte + i) as Tally, padLength: pad, population: population))
+		let churn = spawn Churn.create(fill, fillByte: (FirstFillByte + i) as Tally, padLength: pad, population: population)
+		handles.push(churn.handle)
 	end 'spawnEach'
 	var roundBytes = 0 as Tally
 	for _ in 0 upto Rounds 'eachRound'
@@ -1383,7 +1387,8 @@ function main() returns ExitCode
 		if not landsIn(fill, length: pad, sizeClass: SharedClass) 'misplaced'
 			return 4
 		end 'misplaced'
-		handles.push(spawn Churn.create(fill, fillByte: (FirstFillByte + i) as Tally, padLength: pad, population: population))
+		let churn = spawn Churn.create(fill, fillByte: (FirstFillByte + i) as Tally, padLength: pad, population: population)
+		handles.push(churn.handle)
 	end 'spawnEach'
 	let scavenger = spawn Scavenger.create()
 	var roundBytes = 0 as Tally

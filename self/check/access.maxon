@@ -651,6 +651,11 @@ function checkValueMember(mutates c Checker, p ast.Project, mutates ms ast.Modul
 	if member == selfHandleMember and ms.tree().kindOf(ast.memberExprObj(ms.tree(), id: e)) == ast.NodeKind.selfExpr 'selfHandle'
 		return checkSelfHandle(c, p: p, ms: ms, e: e, content: content, errs: errs)
 	end 'selfHandle'
+	if member == ast.serviceHandleMember and ast.isOwnerType(ms.types, reads: p.types, t: content) 'ownerHandle'
+		// `o.handle` is a new handle of the service an owner ends, which the owner lends: the owner stays where it is.
+		c.typing.members.insert(e as Count, value: ast.MemberInfo.make(ast.MemberKind.memberOwnerHandle, ownerTy: content))
+		return serviceHandleType(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: e), state: ast.serviceState(ms.types, reads: p.types, t: content), errs: errs)
+	end 'ownerHandle'
 	match consumes ast.builtinView(p.builtins, owner: ast.originOf(ms.types, reads: p.types, t: content), name: member) 'view'
 		some(view) then return checkViewMember(c, p: p, ms: ms, e: e, t: content, member: member, view: view, errs: errs)
 		none then break

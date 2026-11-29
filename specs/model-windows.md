@@ -8259,7 +8259,7 @@ end 'eatMi'
 function main() returns ExitCode
 	let sk = spawn Sk.create(0)
 	let k = spawn Bm.create(0)
-	try k.eat(Mi.m1(Bx.create(1)), sk: sk.clone()) otherwise (sendFailure) 'h1'
+	try k.eat(Mi.m1(Bx.create(1)), sk: sk.handle) otherwise (sendFailure) 'h1'
 		match sendFailure 'x2'
 			serviceStopped(z, _) then eatMi(z)
 		end 'x2'
@@ -13550,7 +13550,7 @@ end 'eatMp'
 function main() returns ExitCode
 	let k = spawn HldW.create(0, plain: Bx.create(0), item: Bx.create(1), w: Wo.create(Bx.create(0), item: Bx.create(1)))
 	let sk = spawn Sk.create(0)
-	try k.go(Mp.m1(Bx.create(1)), k2: sk.clone()) otherwise (sendFailure) 'h1'
+	try k.go(Mp.m1(Bx.create(1)), k2: sk.handle) otherwise (sendFailure) 'h1'
 		match sendFailure 'x2'
 			serviceStopped(z, _) then eatMp(z)
 		end 'x2'
@@ -13671,7 +13671,7 @@ end 'eatMp'
 function main() returns ExitCode
 	let k = spawn HldW.create(0, plain: Bx.create(0), item: Bx.create(1), w: Wo.create(Bx.create(0), item: Bx.create(1)))
 	let sk = spawn Sk.create(0)
-	try k.go(Mp.m1(Bx.create(1)), k2: sk.clone()) otherwise (sendFailure) 'h1'
+	try k.go(Mp.m1(Bx.create(1)), k2: sk.handle) otherwise (sendFailure) 'h1'
 		match sendFailure 'x2'
 			serviceStopped(z, _) then eatMp(z)
 		end 'x2'
@@ -15178,7 +15178,7 @@ end 'eatMp'
 function main() returns ExitCode
 	let b = spawn Bw.create(0, w: Wo.create(Bx.create(0), item: Bx.create(1)))
 	let sk = spawn Sk.create(0)
-	try b.go(Mp.m1(Bx.create(1)), k: sk.clone()) otherwise (sendFailure) 'h1'
+	try b.go(Mp.m1(Bx.create(1)), k: sk.handle) otherwise (sendFailure) 'h1'
 		match sendFailure 'x2'
 			serviceStopped(z, _) then eatMp(z)
 		end 'x2'
@@ -15294,7 +15294,7 @@ end 'takeBx'
 function main() returns ExitCode
 	let b = spawn Bw.create(0, w: Wo.create(Bx.create(0), item: Bx.create(1)))
 	let sk = spawn Sk.create(0)
-	try b.go(Mp.m1(Bx.create(1)), k: sk.clone()) otherwise (sendFailure) 'h1'
+	try b.go(Mp.m1(Bx.create(1)), k: sk.handle) otherwise (sendFailure) 'h1'
 		match sendFailure 'x2'
 			serviceStopped(z, _) then eatMp(z)
 		end 'x2'
@@ -24688,7 +24688,8 @@ end 'mkB'
 
 function main() returns ExitCode
 	let s = spawn Sbq.create(0)
-	let t = Th.create(1, h: spawn Sh.create(Bx.create(1)))
+	let sh = spawn Sh.create(Bx.create(1))
+	let t = Th.create(1, h: sh.handle)
 	let k = mkB(t) as Bx
 	try s.takeB(k) otherwise ignore
 	t.n = 3

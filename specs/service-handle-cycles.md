@@ -54,7 +54,8 @@ service Echo
 end 'Echo'
 
 function launch(peer Echo.handle) returns Echo.handle
-	return spawn Echo.create(peer)
+	let echo = spawn Echo.create(peer)
+	return echo.handle
 end 'launch'
 
 function main() returns ExitCode
@@ -373,7 +374,8 @@ service Echo
 end 'Echo'
 
 function launch(peer Echo.handle) returns Echo.handle
-	return spawn Echo.create(peer)
+	let echo = spawn Echo.create(peer)
+	return echo.handle
 end 'launch'
 
 function main() returns ExitCode
@@ -490,8 +492,8 @@ end 'Front'
 
 function main() returns ExitCode
 	let back = spawn Back.create()
-	let middle = spawn Middle.create(back.clone())
-	let front = spawn Front.create(middle.clone())
+	let middle = spawn Middle.create(back.handle)
+	let front = spawn Front.create(middle.handle)
 	try front.poke(3) otherwise return 1
 	front.shutdown()
 	middle.shutdown()
@@ -550,7 +552,7 @@ end 'Asker'
 function main() returns ExitCode
 	let oracle = spawn Oracle.create()
 	let asker = spawn Asker.create()
-	try asker.start(oracle, me: asker.clone()) otherwise return 1
+	try asker.start(oracle, me: asker.handle) otherwise return 1
 	var got = 0 as Tally
 	while got == 0 'untilAnswered'
 		Scheduler.yield()
@@ -621,7 +623,7 @@ end 'Echo'
 
 function main() returns ExitCode
 	let echo = spawn Echo.create()
-	try echo.put(echo.clone()) otherwise return 1
+	try echo.put(echo.handle) otherwise return 1
 	echo.shutdown()
 	return 0
 end 'main'

@@ -4587,7 +4587,7 @@ end 'Sv'
 
 function main() returns ExitCode
 	let a = spawn Sv.create(0)
-	try a.viaSelf(a.clone()) otherwise (sendFailure) 'h1'
+	try a.viaSelf(a.handle) otherwise (sendFailure) 'h1'
 		match sendFailure 'x2'
 			serviceStopped then break
 		end 'x2'
@@ -7665,7 +7665,7 @@ end 'Kq'
 function main() returns ExitCode
 	let a = spawn Hq.create(0)
 	let k = spawn Kq.create(0)
-	try k.go(a.clone()) otherwise ignore
+	try k.go(a.handle) otherwise ignore
 	return 0
 end 'main'
 ```
@@ -7724,7 +7724,7 @@ end 'Kq'
 function main() returns ExitCode
 	let a = spawn Hq.create(0)
 	let k = spawn Kq.create(0)
-	try k.go(a.clone(), r: Resp.create(0)) otherwise (sendFailure) 'h1'
+	try k.go(a.handle, r: Resp.create(0)) otherwise (sendFailure) 'h1'
 		match consumes sendFailure 'x2'
 			serviceStopped(_, q) then q.fin(1)
 		end 'x2'
@@ -7789,7 +7789,7 @@ end 'Kq'
 function main() returns ExitCode
 	let a = spawn Hq.create(0)
 	let k = spawn Kq.create(0)
-	try k.go(a.clone(), r: Resp.create(0)) otherwise (sendFailure) 'h1'
+	try k.go(a.handle, r: Resp.create(0)) otherwise (sendFailure) 'h1'
 		match sendFailure 'x2'
 			serviceStopped(_, q) then q.fin(1)
 		end 'x2'
@@ -25839,7 +25839,7 @@ function main() returns ExitCode
 	let bm = spawn Bm.create(0)
 	let k = spawn Sk.create(0)
 	let u = Mp.m1(Bx.create(1)) as Mp
-	try bm.eat(u, k: k.clone()) otherwise (sendFailure) 'h1'
+	try bm.eat(u, k: k.handle) otherwise (sendFailure) 'h1'
 		match sendFailure 'x2'
 			serviceStopped(z, _) then eatMp(z)
 		end 'x2'
@@ -25953,7 +25953,7 @@ function main() returns ExitCode
 	let bm = spawn Bm.create(0)
 	let k = spawn Sk.create(0)
 	let u = Mp.m1(Bx.create(1)) as Mp
-	try bm.eat(u, k: k.clone()) otherwise (sendFailure) 'h1'
+	try bm.eat(u, k: k.handle) otherwise (sendFailure) 'h1'
 		match sendFailure 'x2'
 			serviceStopped(z, _) then eatMp(z)
 		end 'x2'
@@ -28070,7 +28070,8 @@ function f(m Ls)
 end 'f'
 
 function main() returns ExitCode
-	let m = Ls.s1(spawn Sm.create(0))
+	let sm = spawn Sm.create(0)
+	let m = Ls.s1(sm.handle)
 	f(m)
 	return 0
 end 'main'
@@ -31800,7 +31801,7 @@ end 'eatMp'
 
 function main() returns ExitCode
 	let s = spawn Sm2.create(0, keep: Bx.create(0))
-	let kV = spawn Sm3.create(0, k: s.clone())
+	let kV = spawn Sm3.create(0, k: s.handle)
 	try kV.take(Mp.m1(Bx.create(1))) otherwise (sendFailure) 'h1'
 		match sendFailure 'x2'
 			serviceStopped(z) then eatMp(z)

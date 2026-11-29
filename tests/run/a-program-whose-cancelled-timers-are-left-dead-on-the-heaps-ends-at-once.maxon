@@ -65,7 +65,8 @@ function main() returns ExitCode
 	let k = 8 as Amount
 	var ws = Workers.create(0)
 	for w in 0 upto k 'spawn'
-		ws.push(spawn Worker.create())
+		let worker = spawn Worker.create()
+		ws.push(worker.handle)
 	end 'spawn'
 	var runs = Runs.create(0)
 	for w in 0 upto k 'arm'

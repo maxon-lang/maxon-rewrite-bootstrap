@@ -163,19 +163,50 @@ function lowerBoxed(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState
 	if owning(regKind(l, v: v)) 'settle'
 		value = settle(l, p: p, ms: ms, e: e, v: v, ty: ty, consumed: consumed)
 	end 'settle'
-	let box = newReg(l, kind: IrKind.kindManaged)
 	if consumed 'inFlight'
-		let held = boxed(l, p: p, ms: ms, v: value, t: ty)
-		let instr = l.b.box(box, t: table, src: held)
-		emit(l, i: instr)
-		let dropTy = dropType(l, p: p, ms: ms, t: iface)
-		l.pending.push(PendingDrop.ofReg(box, ty: dropTy))
-	end 'inFlight' else 'lent'
-		let instr = l.b.frameBox(box, t: table, src: value)
-		emit(l, i: instr)
-	end 'lent'
+		return boxInFlight(l, p: p, ms: ms, table: table, value: value, ty: ty, iface: iface)
+	end 'inFlight'
+	let box = newReg(l, kind: IrKind.kindManaged)
+	let instr = l.b.frameBox(box, t: table, src: value)
+	emit(l, i: instr)
 	return box
 end 'lowerBoxed'
+
+// boxInFlight puts value, of the type ty, which the box takes, in a new interface value of iface, which is in flight until
+// what takes it runs.
+function boxInFlight(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, consumes table WitnessTable, value Reg, ty ast.TypeID, iface ast.TypeID) returns Reg
+	let box = newReg(l, kind: IrKind.kindManaged)
+	let held = boxed(l, p: p, ms: ms, v: value, t: ty)
+	let instr = l.b.box(box, t: table, src: held)
+	emit(l, i: instr)
+	let dropTy = dropType(l, p: p, ms: ms, t: iface)
+	l.pending.push(PendingDrop.ofReg(box, ty: dropTy))
+	return box
+end 'boxInFlight'
+
+// lentHandle is the handle that the owner of a service in a place lends where a handle of the service is expected, of the type
+// handle, or an interface handle iface: the owner's own word where the handle is only borrowed, and else a new handle, which
+// is in flight until what takes it runs.
+function lentHandle(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, owner Reg, handle ast.TypeID, iface ast.TypeID) returns Reg
+	if not isConsumed(p, module: l.module, node: e) 'lent'
+		if iface == ast.noType 'plain'
+			return owner
+		end 'plain'
+		let box = newReg(l, kind: IrKind.kindManaged)
+		let lentTable = tableOfBox(l, p: p, ms: ms, e: e, src: handle, iface: iface)
+		let instr = l.b.frameBox(box, t: lentTable, src: owner)
+		emit(l, i: instr)
+		return box
+	end 'lent'
+	let v = copyValue(l, p: p, ms: ms, site: siteOf(l, p: p, node: e), v: owner, t: handle)
+	if iface == ast.noType 'own'
+		let dropTy = dropType(l, p: p, ms: ms, t: handle)
+		l.pending.push(PendingDrop.ofReg(v, ty: dropTy))
+		return v
+	end 'own'
+	let table = tableOfBox(l, p: p, ms: ms, e: e, src: handle, iface: iface)
+	return boxInFlight(l, p: p, ms: ms, table: table, value: v, ty: handle, iface: iface)
+end 'lentHandle'
 
 // isRecoveryCast is whether the cast e takes a value of a type out of an interface value.
 function isRecoveryCast(l Lowerer, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns bool

@@ -1314,6 +1314,7 @@ function castTargetIsRefused(p ast.Project, ms ast.ModuleState, target ast.TypeI
 		builtinPromise gives false
 		builtinReply gives false
 		builtinService gives false
+		builtinOwner gives false
 		typeParam gives false
 		interfaceTy gives false
 	end 'k'
@@ -1347,6 +1348,7 @@ function castKindWord(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns S
 		builtinPromise gives name
 		builtinReply gives name
 		builtinService gives name
+		builtinOwner gives name
 		typeParam gives name
 		interfaceTy gives name
 		funcTy gives "function"
@@ -1381,6 +1383,7 @@ function castTargetWord(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns
 		builtinPromise gives nameOfType(p, ms: ms, t: t)
 		builtinReply gives nameOfType(p, ms: ms, t: t)
 		builtinService gives nameOfType(p, ms: ms, t: t)
+		builtinOwner gives nameOfType(p, ms: ms, t: t)
 		typeParam gives nameOfType(p, ms: ms, t: t)
 		interfaceTy gives nameOfType(p, ms: ms, t: t)
 	end 'k'

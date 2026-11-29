@@ -62,7 +62,8 @@ service Counter implements Tally
 end 'Counter'
 
 function main() returns ExitCode
-	let h = (spawn Counter.create()) as Tally.handle
+	let counter = spawn Counter.create()
+	let h = (counter.handle) as Tally.handle
 	try h.add(4) otherwise panic("send add 4")
 	try h.add(5) otherwise panic("send add 5")
 	let total = try await h.total() otherwise 0
@@ -124,21 +125,26 @@ function viaArgument(source Source.handle) returns Integer
 end 'viaArgument'
 
 function viaReturn() returns Source.handle
-	return spawn Fixed.create(2)
+	let fixed = spawn Fixed.create(2)
+	return fixed.handle
 end 'viaReturn'
 
 function main() returns ExitCode
-	let fromArgument = viaArgument(spawn Fixed.create(1))
+	let fixed2 = spawn Fixed.create(1)
+	let fromArgument = viaArgument(fixed2.handle)
 	let returned = viaReturn()
 	let fromReturn = try await returned.value() otherwise 0
-	let holder = Holder.create(spawn Fixed.create(4))
+	let fixed3 = spawn Fixed.create(4)
+	let holder = Holder.create(fixed3.handle)
 	let fromField = try await holder.source.value() otherwise 0
 	var sources = SourceArray.create(0)
-	sources.push(spawn Fixed.create(8))
+	let fixed4 = spawn Fixed.create(8)
+	sources.push(fixed4.handle)
 	let element = sources.get(0)
 	let fromElement = try await element.value() otherwise 0
 	let relay = spawn Relay.create()
-	let kept = try await relay.ask(spawn Fixed.create(16)) otherwise panic("the relay answers")
+	let fixed5 = spawn Fixed.create(16)
+	let kept = try await relay.ask(fixed5.handle) otherwise panic("the relay answers")
 	let fromMessage = try await kept.value() otherwise 0
 	return try (fromArgument + fromReturn + fromField + fromElement + fromMessage) as ExitCode otherwise panic("out of range")
 end 'main'
@@ -182,7 +188,8 @@ function drive(b Bumper.handle) returns Integer
 end 'drive'
 
 function main() returns ExitCode
-	return try drive(spawn Counter.create()) as ExitCode otherwise panic("out of range")
+	let counter = spawn Counter.create()
+	return try drive(counter.handle) as ExitCode otherwise panic("out of range")
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)
@@ -353,7 +360,8 @@ service Installer
 	end 'create'
 
 	export function install() returns Integer
-		Greeter.register(spawn Rude.create())
+		let rude = spawn Rude.create()
+		Greeter.register(rude.handle)
 		self.installs = self.installs + 1
 		return self.installs
 	end 'install'
@@ -410,7 +418,8 @@ default Greeter = spawn Polite.create()
 
 function main() returns ExitCode
 	let first = try await Greeter.current().greet() otherwise 0
-	Greeter.register(spawn Rude.create())
+	let rude = spawn Rude.create()
+	Greeter.register(rude.handle)
 	let second = try await Greeter.current().greet() otherwise 0
 	return (first * 10 + second) as ExitCode
 end 'main'
@@ -461,7 +470,8 @@ default Greeter = spawn Polite.create()
 
 function main() returns ExitCode
 	let old = Greeter.current()
-	Greeter.register(spawn Rude.create())
+	let rude = spawn Rude.create()
+	Greeter.register(rude.handle)
 	let fromOld = try await old.greet() otherwise 0
 	let fromNew = try await Greeter.current().greet() otherwise 0
 	return (fromOld * 10 + fromNew) as ExitCode
@@ -805,8 +815,10 @@ type Route
 	end 'create'
 end 'Route'
 
+let polite = spawn Polite.create()
+
 // TODO: language difference: maxon's program-wide registry (a top-level default declaration) is dropped: a program passes its services' handles explicitly (README, Where it differs from Maxon: there is no program-wide registry)
-default Route = Route.create(spawn Polite.create())
+default Route = Route.create(polite.handle)
 
 function main() returns ExitCode
 	let answer = try await Route.current().greeter.greet() otherwise 0
@@ -1172,7 +1184,8 @@ function probeNumber(n Integer) returns Integer
 end 'probeNumber'
 
 function main() returns ExitCode
-	let fromHandle = probe(spawn Counter.create())
+	let counter = spawn Counter.create()
+	let fromHandle = probe(counter.handle)
 	let fromInteger = probeNumber(1)
 	return try (fromHandle + fromInteger) as ExitCode otherwise panic("out of range")
 end 'main'
@@ -1233,8 +1246,10 @@ function drive(t Tally.handle, by Integer) returns Integer
 end 'drive'
 
 function main() returns ExitCode
-	let fromCounter = drive(spawn Counter.create(), by: 3)
-	let fromLedger = drive(spawn Ledger.create(), by: 4)
+	let counter = spawn Counter.create()
+	let fromCounter = drive(counter.handle, by: 3)
+	let ledger = spawn Ledger.create()
+	let fromLedger = drive(ledger.handle, by: 4)
 	return try (fromCounter + fromLedger) as ExitCode otherwise panic("out of range")
 end 'main'
 
@@ -1279,7 +1294,8 @@ service Relay implements Echo
 
 	export function echo() returns Integer
 		self.calls = self.calls + 1
-		return try await spawnBouncer().back(spawn Innocent.create()) otherwise 0
+		let innocent = spawn Innocent.create()
+		return try await spawnBouncer().back(innocent.handle) otherwise 0
 	end 'echo'
 end 'Relay'
 
@@ -1297,7 +1313,8 @@ service Bouncer
 end 'Bouncer'
 
 function spawnBouncer() returns Bouncer.handle
-	return spawn Bouncer.create()
+	let bouncer = spawn Bouncer.create()
+	return bouncer.handle
 end 'spawnBouncer'
 
 function main() returns ExitCode
@@ -1506,7 +1523,9 @@ function ask(w Worker.handle) returns Integer
 end 'ask'
 
 function main() returns ExitCode
-	return (ask(spawn Left.create()) + ask(spawn Right.create())) as ExitCode
+	let left = spawn Left.create()
+	let right = spawn Right.create()
+	return (ask(left.handle) + ask(right.handle)) as ExitCode
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)
@@ -1589,7 +1608,8 @@ end 'Fixed'
 
 function main() returns ExitCode
 	let f = function(s Source.handle) gives (try await s.value() otherwise 0)
-	return try f(spawn Fixed.create(3)) as ExitCode otherwise panic("out of range")
+	let fixed = spawn Fixed.create(3)
+	return try f(fixed.handle) as ExitCode otherwise panic("out of range")
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)
@@ -1693,7 +1713,8 @@ service B implements Pinger
 end 'B'
 
 function main() returns ExitCode
-	let h = (spawn A.create()) as Pinger.handle
+	let a = spawn A.create()
+	let h = (a.handle) as Pinger.handle
 	let b = spawn B.create()
 	print("{try await h.ping() otherwise 0}\n")
 	print("{try await b.value() otherwise 0}\n")
@@ -1741,7 +1762,8 @@ end 'B'
 
 function main() returns ExitCode
 	let b = spawn B.create()
-	let h = (spawn A.create()) as Pinger.handle
+	let a = spawn A.create()
+	let h = (a.handle) as Pinger.handle
 	print("{try await h.ping() otherwise 0}\n")
 	print("{try await b.value() otherwise 0}\n")
 	return 0
@@ -1788,7 +1810,8 @@ end 'A'
 
 function main() returns ExitCode
 	let a = spawn A.create()
-	let h = (spawn B.create()) as Pinger.handle
+	let b = spawn B.create()
+	let h = (b.handle) as Pinger.handle
 	print("{try await h.ping() otherwise 0}\n")
 	print("{try await a.ping() otherwise 0}\n")
 	return 0
@@ -1823,7 +1846,8 @@ service B implements Pinger
 end 'B'
 
 function main() returns ExitCode
-	let h = (spawn B.create()) as Pinger.handle
+	let b = spawn B.create()
+	let h = (b.handle) as Pinger.handle
 	let v = try await h.ping() otherwise 0
 	print("{v}\n")
 	return 0
@@ -1871,7 +1895,8 @@ service B implements Pinger
 end 'B'
 
 function main() returns ExitCode
-	let h = (spawn A.create()) as Pinger.handle
+	let a = spawn A.create()
+	let h = (a.handle) as Pinger.handle
 	let b = spawn B.create()
 	let v = try await h.ping() otherwise 0
 	let w = try await b.ping() otherwise 0
@@ -1920,7 +1945,8 @@ typealias PingerHandles = Array with Pinger.handle
 
 function main() returns ExitCode
 	let handles = PingerHandles.create(0)
-	handles.push((spawn A.create()) as Pinger.handle)
+	let a = spawn A.create()
+	handles.push((a.handle) as Pinger.handle)
 	let b = spawn B.create()
 	let w = try await b.ping() otherwise 0
 	print("{handles.count()} {w}\n")
@@ -1970,7 +1996,8 @@ typealias PingerHandles = Array with Pinger.handle
 
 function main() returns ExitCode
 	var handles = PingerHandles.create(0)
-	handles.push((spawn A.create()) as Pinger.handle)
+	let a = spawn A.create()
+	handles.push((a.handle) as Pinger.handle)
 	let b = spawn B.create()
 	let w = try await b.ping() otherwise 0
 	print("{handles.count()} {w}\n")
@@ -2018,7 +2045,8 @@ service B implements Pinger
 end 'B'
 
 function main() returns ExitCode
-	let h = (spawn A.create()) as Pinger.handle
+	let a = spawn A.create()
+	let h = (a.handle) as Pinger.handle
 	let b = spawn B.create()
 	let v = try await h.ping() otherwise 0
 	let w = try await b.ping() otherwise 0
@@ -2070,7 +2098,8 @@ end 'B'
 
 function main() returns ExitCode
 	let b = spawn B.create()
-	let h = (spawn A.create()) as Pinger.handle
+	let a = spawn A.create()
+	let h = (a.handle) as Pinger.handle
 	let v = try await h.ping() otherwise 0
 	let w = try await b.ping() otherwise 0
 	print("{v} {w}\n")
@@ -2118,7 +2147,8 @@ service Soft implements Tone
 end 'Soft'
 
 function main() returns ExitCode
-	let h = (spawn Loud.create()) as Tone.handle
+	let loud = spawn Loud.create()
+	let h = (loud.handle) as Tone.handle
 	let pitch = try await h.pitch() otherwise 0
 	return pitch
 end 'main'
@@ -2171,7 +2201,8 @@ end 'Soft'
 default Tone = spawn Soft.create()
 
 function main() returns ExitCode
-	let h = (spawn Loud.create()) as Tone.handle
+	let loud = spawn Loud.create()
+	let h = (loud.handle) as Tone.handle
 	let pitch = try await h.pitch() otherwise 0
 	return pitch
 end 'main'
@@ -2223,7 +2254,8 @@ end 'B'
 
 function main() returns ExitCode
 	let b = spawn B.create()
-	let h = (spawn A.create()) as Pinger.handle
+	let a = spawn A.create()
+	let h = (a.handle) as Pinger.handle
 	let v = try await h.ping() otherwise 0
 	let w = try await b.ping() otherwise 0
 	print("{v} {w}\n")

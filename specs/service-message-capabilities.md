@@ -667,7 +667,7 @@ function main() returns ExitCode
 	let letter = try await echo.letter('q') otherwise panic("main: echo answers letter")
 	try echo.bump(cell.clone()) otherwise panic("main: echo takes bump")
 	let calls = try await echo.read() otherwise panic("main: echo answers read")
-	let again = try await relay.note(echo.clone()) otherwise panic("main: relay answers note")
+	let again = try await relay.note(echo.handle) otherwise panic("main: relay answers note")
 	let doubledAgain = try await again.twice(4) otherwise panic("main: the handed-back handle still reaches echo")
 	relay.shutdown()
 	echo.shutdown()

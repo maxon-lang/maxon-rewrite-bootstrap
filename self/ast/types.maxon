@@ -48,6 +48,8 @@ export enum TypeKind
 	builtinPromise
 	builtinReply
 	builtinService
+	// builtinOwner is the owner of a service, `T.owner`, which spawn gives: underneath a handle, which it is laid out as.
+	builtinOwner
 	typeParam
 	interfaceTy
 	funcTy
@@ -64,6 +66,7 @@ export enum TypeKind
 			builtinPromise gives true
 			builtinReply gives true
 			builtinService gives true
+			builtinOwner gives true
 			invalid gives false
 			primBool gives false
 			primString gives false
@@ -1675,6 +1678,7 @@ export function byteSize(tt TypeSlot, reads TypeTable, t TypeID) returns Count
 		builtinPromise gives sizeofWord
 		builtinReply gives sizeofWord
 		builtinService gives sizeofWord
+		builtinOwner gives sizeofWord
 		funcTy gives sizeofWord
 	end 'k'
 end 'byteSize'
@@ -2159,6 +2163,7 @@ export function isManagedType(tt TypeSlot, reads TypeTable, t TypeID) returns bo
 		builtinPromise gives true
 		builtinReply gives true
 		builtinService gives true
+		builtinOwner gives true
 		typeParam gives true
 		funcTy gives true
 		invalid gives false
@@ -2235,6 +2240,9 @@ export function typeName(tt TypeSlot, reads TypeTable, t TypeID) returns String
 	if k == TypeKind.builtinService and typeEntry(tt, reads: reads, t: t).typeArgs.count() == 1 'service'
 		return "{typeName(tt, reads: reads, t: typeEntry(tt, reads: reads, t: t).typeArgs[0])}.{serviceHandleMember}"
 	end 'service'
+	if k == TypeKind.builtinOwner and typeEntry(tt, reads: reads, t: t).typeArgs.count() == 1 'owner'
+		return "{typeName(tt, reads: reads, t: typeEntry(tt, reads: reads, t: t).typeArgs[0])}.{serviceOwnerMember}"
+	end 'owner'
 	if k == TypeKind.intRange 'rng'
 		if typeEntry(tt, reads: reads, t: t).name != "" 'named'
 			return typeEntry(tt, reads: reads, t: t).name.clone()
@@ -2909,6 +2917,15 @@ export let serviceHandleMember = "handle"
 export function isServiceType(tt TypeSlot, reads TypeTable, t TypeID) returns bool
 	return t != noType and typeKind(tt, reads: reads, t: t) == TypeKind.builtinService
 end 'isServiceType'
+
+// serviceOwnerMember is the member that names the type of a service's owner after the service's type, `Calc.owner`, and the
+// member of an owner that gives a handle of its service, `o.handle` being serviceHandleMember.
+export let serviceOwnerMember = "owner"
+
+// isOwnerType is whether a type is the owner of a service, `T.owner`, which `spawn` gives.
+export function isOwnerType(tt TypeSlot, reads TypeTable, t TypeID) returns bool
+	return t != noType and typeKind(tt, reads: reads, t: t) == TypeKind.builtinOwner
+end 'isOwnerType'
 
 // serviceState is the type of the state of the service a handle reaches: the type the service was spawned from.
 export function serviceState(tt TypeSlot, reads TypeTable, t TypeID) returns TypeID

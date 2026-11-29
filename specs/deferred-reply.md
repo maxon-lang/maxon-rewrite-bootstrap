@@ -119,7 +119,7 @@ end 'Desk'
 
 function main() returns ExitCode
 	let clerk = spawn Clerk.create()
-	let desk = spawn Desk.create(clerk.clone())
+	let desk = spawn Desk.create(clerk.handle)
 	let total = try await desk.ask() otherwise panic("the clerk answered")
 	print("{total}\n")
 	return 0
@@ -166,7 +166,7 @@ end 'Desk'
 
 function main() returns ExitCode
 	let clerk = spawn Clerk.create()
-	let desk = spawn Desk.create(clerk.clone())
+	let desk = spawn Desk.create(clerk.handle)
 	let first = try await desk.ask(true) otherwise panic("the clerk answered")
 	let second = try await desk.ask(false) otherwise panic("the clerk answered")
 	print("{first} {second}\n")
@@ -216,7 +216,7 @@ end 'Desk'
 
 function main() returns ExitCode
 	let clerk = spawn Clerk.create()
-	let desk = spawn Desk.create(clerk.clone())
+	let desk = spawn Desk.create(clerk.handle)
 	let hit = try await desk.ask(10) otherwise panic("the clerk answered")
 	let ran = try await desk.ask(2) otherwise panic("the clerk answered")
 	print("{hit} {ran}\n")

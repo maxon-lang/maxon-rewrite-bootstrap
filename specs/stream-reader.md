@@ -646,7 +646,7 @@ function main() returns ExitCode
 	let out = spawn LineService.create(outReader)
 	let err = spawn LineService.create(errReader)
 	let arrivals = Arrivals.create(0)
-	arrivals.push(async nextLine("out", service: out.clone()))
+	arrivals.push(async nextLine("out", service: out.handle))
 	arrivals.push(async nextLine("err", service: err))
 	arrivals.push(async timerAfter(200))
 	let first = firstOf(arrivals)

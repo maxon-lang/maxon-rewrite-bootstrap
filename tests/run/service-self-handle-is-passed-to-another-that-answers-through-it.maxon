@@ -47,7 +47,7 @@ function main() returns ExitCode
 	let echo = spawn Echo.create()
 	let asker = spawn Asker.create()
 	let done = asker.stopped()
-	try asker.start(echo.clone()) otherwise panic("a send to a service that runs")
+	try asker.start(echo.handle) otherwise panic("a send to a service that runs")
 	await done
 	return 0
 end 'main'

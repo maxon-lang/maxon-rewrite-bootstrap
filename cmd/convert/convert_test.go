@@ -555,6 +555,24 @@ func TestConvertEarlyDestructIsWarned(t *testing.T) {
 	}
 }
 
+// TestConvertWritesOwners covers the owner a spawn gives: a binding declared with the handle of the type it spawns is declared
+// with its owner, and a stop of a spawn's local that the block names again after it goes through a handle of the owner,
+// where a last stop ends the owner itself; a spawn passed where a handle is expected is bound first, inner ones first, and a
+// clone of a spawn's local is its handle.
+func TestConvertWritesOwners(t *testing.T) {
+	in := "function main() returns ExitCode\n\tlet a as Store.handle = spawn Store.create()\n\tlet b = spawn Store.create()\n\ta.shutdown()\n\tawait a.stopped()\n\tb.shutdown()\n\treturn 0\nend 'main'\n"
+	want := "function main() returns ExitCode\n\tlet a as Store.owner = spawn Store.create()\n\tlet b = spawn Store.create()\n\ta.handle.shutdown()\n\tawait a.stopped()\n\tb.shutdown()\n\treturn 0\nend 'main'\n"
+	res := Convert("test.maxon", in, specProgram)
+	if len(res.Warnings) != 0 || res.Text != want {
+		t.Fatalf("warnings %v, got:\n%q\nwant:\n%q", res.Warnings, res.Text, want)
+	}
+	bound := Convert("test.maxon", "function main() returns ExitCode\n\tlet b = spawn Store.create()\n\tkeep(spawn Sink.create(spawn Store.create()), other: b.clone())\n\treturn 0\nend 'main'\n", specProgram)
+	wantBound := "function main() returns ExitCode\n\tlet b = spawn Store.create()\n\tlet store = spawn Store.create()\n\tlet sink = spawn Sink.create(store.handle)\n\tkeep(sink.handle, other: b.handle)\n\treturn 0\nend 'main'\n"
+	if len(bound.Warnings) != 0 || bound.Text != wantBound {
+		t.Fatalf("warnings %v, got:\n%q\nwant:\n%q", bound.Warnings, bound.Text, wantBound)
+	}
+}
+
 // TestConvertDropsMailboxCapacity covers the mailbox that has no capacity: a spawn's capacity, a send's sendTimeout and a
 // mailboxFull arm go, and any other use of the case is warned.
 func TestConvertDropsMailboxCapacity(t *testing.T) {

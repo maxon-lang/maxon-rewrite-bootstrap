@@ -5533,7 +5533,7 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   (`E2015`). `service` is a reserved word (see "Where it differs from Maxon"). A `type` has no messages: `self.handle`, `self.stop()`,
   `reply.later()` and `@policy` are valid in a service alone (`E3222`, `E3946`).
 - `spawn T.f(args)` starts the `service` `T`, whose static factory
-  `f` returns `T`, and gives its handle, a `T.handle` (`E3134` for any other target, a type declared with `type` among them,
+  `f` returns `T`, and gives its owner, a `T.owner` (the next bullet; `E3134` for any other target, a type declared with `type` among them,
   whose fix declares it `service` where a file of the program holds the declaration). A mailbox has no capacity. A factory
   that cannot throw runs as the service's first message; one that throws runs where the spawn is, and the spawn fails
   with its error (`try spawn ...`). A static factory of a service (a static function of it that returns it) is called by a
@@ -5541,6 +5541,22 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   factory that throws nothing has the handle of that service as `self.handle` (below), and can arm what posts to it or send
   the handle on before the service's first message runs; one that throws runs before its service exists and has none
   (`E3953`).
+- **The owner of a service** (`TypeKind.builtinOwner`; `callOwner` in `self/check/services.maxon`, `ownerIntoHandle` in
+  `self/check/handles.maxon`) is what a spawn gives, `T.owner`: it sends as a handle does, and `o.handle` gives a new `T.handle`
+  of its service. It is never copied: a `clone()` of it, or of a value that holds one, is `E3918`, whose fix writes `o.handle`.
+  It does not cross between threads: a message's or a factory's parameter or reply, a frozen value or an interface value that
+  holds one is `E3217`, `E3140`, `E3171` or `E3919`, and a closure does not capture one (`E3141`, as a promise); the body of a
+  `parallel for` may send through one. Where a `T.handle` or an `I.handle` is expected, an owner in a place lends a new handle
+  there and stays where it is (`ast.Typing.ownerHandles`), as `T.handle` becomes `I.handle`; an owner that no place holds, a
+  spawn's or a call's, would be dropped there, so it is `E3919`, whose fix binds it with `let` on the line before and passes
+  `x.handle` (`register(spawn Logger.create())`). Its ends consume it: `o.shutdown()` and `o.stopNow()` are a handle's, and
+  `o.wait()` waits until the service has ended however it ends, so `x.handle.shutdown()` then `x.wait()` drains it; `wait()` is
+  `E3221` in a message, a factory or a `finish`, which end an owner with `shutdown()` or `stopNow()`. A type that declares a
+  method of the name of an end keeps the name for its own, and its owner is ended through `o.handle`. `_ = spawn W.f()` is the
+  one-shot; `_ =` of any other value that is or holds an owner, not a place, is `E3919`. An owner may be held by a local, a
+  field of an owned value, an element, a union's payload and a service's state, and returned. Not yet: the owner is not
+  linear, and underneath it is a handle, counted as one, so a forgotten owner ends its service at its last handle as before,
+  and one that lends a handle keeps its own count, so its service runs on until the owner is gone too.
 - **A handle is an index and a generation** (`runtime/servicetable.maxon`): every service's record (its cown, its gate and
   the words of its backpressure, 160 bytes) comes from the service table, whose segments are carved from the page heap
   and never go back to it, and a `T.handle` is one word, the record's index in the table and the record's generation above
@@ -6182,6 +6198,13 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   cycle (`E4014`) for the order in which it destroys a value's parts: here a value has one owner and its drop routine calls
   itself down the tree (see "Ownership"). Only a type that contains itself directly, or through a generic instance that
   grows without end, is `E4014`. maxon's spec tests of a cycle through a container are skipped with that reason.
+- **A spawn gives the owner of its service.** maxon's `spawn` gives a counted handle, which a program copies with `clone()`
+  and passes anywhere; here it gives a `T.owner` (see "Services"), which is never copied (`clone()` is `E3918`, naming
+  `o.handle`), never crosses to another thread, is never captured by a closure or put in an interface value, and gives handles
+  by `o.handle`; its ends, `wait()`, `shutdown()` and `stopNow()`, consume it. A spawn written where a handle is expected is
+  `E3919`, fixed by binding the owner first, and `_ = spawn W.f()` is the one-shot. The conversion of maxon's spec tests declares
+  a `T.handle` that a spawn of `T` is bound to `T.owner` and stops an owner it uses again through `x.handle`, and `fix specs`
+  writes `.handle` for a clone of one and binds a spawn written where a handle is expected.
 - **A service's factory is called by a spawn alone.** A static function of a `service` that returns it is its factory, and
   any call of it but the spawn's is `E3972`, where maxon calls it as a function too (a factory delegating to another
   among them): it makes the state of the service its spawn starts, so a factory that throws nothing names that service's

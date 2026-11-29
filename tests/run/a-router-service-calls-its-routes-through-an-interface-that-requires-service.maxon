@@ -95,7 +95,8 @@ service Router
 		var routes as Array with Route
 		routes = Array.create(0)
 		routes.push(Doubler.make() as Route)
-		routes.push(Slow.make(7, log: spawn Log.create()) as Route)
+		let log = spawn Log.create()
+		routes.push(Slow.make(7, log: log.handle) as Route)
 		routes.push(Chain.make(Doubler.make() as Route) as Route)
 		routes.push(Tagged.make("x") as Route)
 		return Self{routes: routes, served: 0}
@@ -126,7 +127,8 @@ function main() returns ExitCode
 	router.shutdown()
 	let log = spawn Log.create()
 	try log.note(3) otherwise ignore
-	print("{Slow.make(1, log: spawn Log.create()).audit(log)}\n")
+	let log2 = spawn Log.create()
+	print("{Slow.make(1, log: log2.handle).audit(log)}\n")
 	log.shutdown()
 	return 0
 end 'main'

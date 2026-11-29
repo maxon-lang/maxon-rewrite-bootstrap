@@ -62,7 +62,7 @@ function main() returns ExitCode
 	print("{await pending}\n")
 	let labels = try await h.joined() otherwise "none"
 	print("labels={labels}\n")
-	h.shutdown()
+	h.handle.shutdown()
 	let after = try await h.total() otherwise (e) 'refused'
 		match e 'why'
 			serviceStopped then print("stopped\n")

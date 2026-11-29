@@ -59,6 +59,10 @@ function lowerExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState,
 	if p.typings[l.mi].rawReads.has(e as Count) 'raw'
 		return rawValueOf(l, p: p, ms: ms, t: applied, index: v)
 	end 'raw'
+	let ownerHandle = p.typings[l.mi].ownerHandles.getOr(e as Count, fallback: ast.noType)
+	if ownerHandle != ast.noType 'ownerHandle'
+		return lentHandle(l, p: p, ms: ms, e: e, owner: v, handle: ownerHandle, iface: iface)
+	end 'ownerHandle'
 	if boxes 'boxed'
 		return lowerBoxed(l, p: p, ms: ms, e: e, v: v, ty: ty, iface: iface)
 	end 'boxed'
@@ -1357,6 +1361,10 @@ function visitMemberExpr(mutates l Lowerer, p ast.Project, mutates ms ast.Module
 	if kind == ast.MemberKind.memberSelfHandle 'selfHandle'
 		return entry(l, p: p, site: siteOf(l, p: p, node: e), symbol: Rt.rtServiceSelfHandle, kind: IrKind.kindManaged, args: RegList.create(0))
 	end 'selfHandle'
+	if kind == ast.MemberKind.memberOwnerHandle 'ownerHandle'
+		let owner = lowerRead(l, p: p, ms: ms, e: obj)
+		return copyValue(l, p: p, ms: ms, site: siteOf(l, p: p, node: e), v: owner, t: exprType(p, module: l.module, node: e))
+	end 'ownerHandle'
 	if kind == ast.MemberKind.memberEnumCase 'enumCase'
 		return konst(l, value: try member.enumCase as Word otherwise panic("ir: a case index is out of range"))
 	end 'enumCase'

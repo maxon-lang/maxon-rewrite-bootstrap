@@ -577,7 +577,8 @@ end 'Echo'
 function main() returns ExitCode
 	var echoes = EchoHandleArray.create(0)
 	for _ in 0 upto services 'spawnEach'
-		echoes.push(spawn Echo.create())
+		let echo2 = spawn Echo.create()
+		echoes.push(echo2.handle)
 	end 'spawnEach'
 	var sum = 0 as Integer
 	var completedPicks = 0 as Integer
@@ -642,7 +643,8 @@ end 'Echo'
 function main() returns ExitCode
 	var echoes = EchoHandleArray.create(0)
 	for _ in 0 upto services 'spawnEach'
-		echoes.push(spawn Echo.create())
+		let echo2 = spawn Echo.create()
+		echoes.push(echo2.handle)
 	end 'spawnEach'
 	var sum = 0 as Integer
 	var completedPicks = 0 as Integer
@@ -725,7 +727,8 @@ end 'Echo'
 function main() returns ExitCode
 	var echoes = EchoHandleArray.create(0)
 	for _ in 0 upto services 'spawnEach'
-		echoes.push(spawn Echo.create())
+		let echo2 = spawn Echo.create()
+		echoes.push(echo2.handle)
 	end 'spawnEach'
 	var sum = 0 as Integer
 	var completedPicks = 0 as Integer
@@ -799,7 +802,8 @@ end 'Echo'
 function main() returns ExitCode
 	var echoes = EchoHandleArray.create(0)
 	for _ in 0 upto services 'spawnEach'
-		echoes.push(spawn Echo.create())
+		let echo2 = spawn Echo.create()
+		echoes.push(echo2.handle)
 	end 'spawnEach'
 	var sum = 0 as Integer
 	var completedPicks = 0 as Integer

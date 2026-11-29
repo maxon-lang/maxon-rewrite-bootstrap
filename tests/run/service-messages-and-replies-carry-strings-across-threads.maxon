@@ -100,7 +100,8 @@ end 'feed'
 function main() returns ExitCode
 	var keepers = Keepers.create(0)
 	for s in 0 upto services 'spawn'
-		keepers.push(spawn Keeper.create())
+		let keeper = spawn Keeper.create()
+		keepers.push(keeper.handle)
 	end 'spawn'
 	var fed = Feeds.create(0)
 	for s in 0 upto services 'feed'

@@ -40,8 +40,8 @@ function main() returns ExitCode
 	let a = spawn Peer.create()
 	let b = spawn Peer.create()
 	for i in 0 upto starts 'start'
-		try a.ping(hops, me: a.clone(), other: b.clone()) otherwise ignore
-		try b.ping(hops, me: b.clone(), other: a.clone()) otherwise ignore
+		try a.ping(hops, me: a.handle, other: b.handle) otherwise ignore
+		try b.ping(hops, me: b.handle, other: a.handle) otherwise ignore
 	end 'start'
 	while handledBy(a, b: b) < handledInAll 'drain'
 		sleep(1)

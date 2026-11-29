@@ -22,6 +22,7 @@ export function extensionKey(p Project, ms ModuleState, t TypeID) returns table.
 		builtinPromise gives table.Option.some(originOf(ms.types, reads: p.types, t: t))
 		builtinReply gives table.Option.some(originOf(ms.types, reads: p.types, t: t))
 		builtinService gives table.Option.some(originOf(ms.types, reads: p.types, t: t))
+		builtinOwner gives table.Option.some(originOf(ms.types, reads: p.types, t: t))
 		primBool gives table.Option.some(p.builtins.boolTy)
 		primString gives table.Option.some(p.builtins.stringTy)
 		primCharacter gives table.Option.some(p.builtins.characterTy)

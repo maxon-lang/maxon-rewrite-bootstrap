@@ -188,6 +188,7 @@ type DebugTypes
 			builtinPromise or
 			builtinReply or
 			builtinService or
+			builtinOwner or
 			typeParam or
 			interfaceTy then self.begin(p, ms: ms, ref: ref, name: name, kind: mxdbg.MxdbgTypeKindManagedRecord, size: wordSize, align: wordSize, flag: 0)
 			funcTy then self.begin(p, ms: ms, ref: ref, name: name, kind: mxdbg.MxdbgTypeKindFunction, size: wordSize, align: wordSize, flag: 0)

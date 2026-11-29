@@ -62,6 +62,9 @@ export enum MemberKind
 	// memberSelfHandle is `self.handle` in a message: another owner of the handle of the service whose message runs, a fresh
 	// value of the type's handle, for a type that declares no field of the name.
 	memberSelfHandle
+	// memberOwnerHandle is `o.handle` of an owner of a service: a new handle of the service, a fresh value, which the owner
+	// only lends.
+	memberOwnerHandle
 end 'MemberKind'
 
 // memberOfType is whether a member is read from a type that the expression names, never from a value, so there is no
@@ -604,6 +607,9 @@ export type Typing
 	// staticInstances are the reads of a static let that is one for each instance of its generic type, each with the
 	// instance it is read through: lowering binds the type's parameters to that instance's arguments in the value.
 	export var staticInstances as NodeTypeMap
+	// ownerHandles are the expressions of an owner of a service that go where a handle of the service is expected, each with
+	// the handle's type: the owner lends a new handle there, a fresh value, and stays where it is.
+	export var ownerHandles as NodeTypeMap
 	// rawReads are the expressions of a value of an enum whose cases write integers that go where an integer is expected,
 	// which read the raw value of the case the value holds, maxon's constants enum.
 	export var rawReads as NodeBoolMap
@@ -670,7 +676,7 @@ export type Typing
 		let sub = NodeBoolMap.new()
 		let wt = FuncWaitingMap.new()
 		let up = FuncKindMap.new()
-		return Typing{module: module, types: tm, arith: am, names: nm, members: mm, calls: cm, structLits: sm, patterns: pm, arms: ak, whens: wm, closures: clm, iterations: im, hooks: hk, jumps: jm, locals: ls, nodeLocals: nlm, indexes: ixm, drains: drm, expansions: exm, funcLocals: flm, funcUses: fum, fieldUses: fdum, consumed: con, slotTakes: st, lendsPlace: lp, lentTries: lt, boxes: bx, staticInstances: si, rawReads: rr, subscripts: sub, mergedStops: NodeSlotMap.new(), waiting: wt, boundCalls: FuncBoundCallsMap.new(), paramCalls: FuncParamsMap.new(), unseen: FuncFlagMap.new(), unpoliced: up, declared: false}
+		return Typing{module: module, types: tm, arith: am, names: nm, members: mm, calls: cm, structLits: sm, patterns: pm, arms: ak, whens: wm, closures: clm, iterations: im, hooks: hk, jumps: jm, locals: ls, nodeLocals: nlm, indexes: ixm, drains: drm, expansions: exm, funcLocals: flm, funcUses: fum, fieldUses: fdum, consumed: con, slotTakes: st, lendsPlace: lp, lentTries: lt, boxes: bx, staticInstances: si, ownerHandles: NodeTypeMap.new(), rawReads: rr, subscripts: sub, mergedStops: NodeSlotMap.new(), waiting: wt, boundCalls: FuncBoundCallsMap.new(), paramCalls: FuncParamsMap.new(), unseen: FuncFlagMap.new(), unpoliced: up, declared: false}
 	end 'new'
 
 	export function allocLocal(mutates self, consumes entry LocalEntry) returns LocalID

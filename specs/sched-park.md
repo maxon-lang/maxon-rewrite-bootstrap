@@ -64,7 +64,7 @@ end 'askW'
 
 function main() returns ExitCode
 	let z = spawn Z.create()
-	let chain = async askW(z.clone())
+	let chain = async askW(z.handle)
 	let direct = try await z.get() otherwise 0
 	let viaChain = await chain
 	return try (direct + viaChain) as ExitCode otherwise panic("out of range")
@@ -108,7 +108,7 @@ end 'askW'
 
 function main() returns ExitCode
 	let z = spawn Z.create()
-	let chain = async askW(z.clone())
+	let chain = async askW(z.handle)
 	let direct = try await z.get() otherwise 0
 	let viaChain = await chain
 	return try (direct + viaChain) as ExitCode otherwise panic("out of range")
@@ -148,7 +148,7 @@ end 'waitFor'
 function main() returns ExitCode
 	try File.delete(FilePath from "sched-park-flag-one.txt") otherwise ignore
 	let w = spawn Waiter.create()
-	let r = async waitFor(w.clone())
+	let r = async waitFor(w.handle)
 	sleep(5)
 	print("main woke\n")
 	try File.writeText(FilePath from "sched-park-flag-one.txt", content: "x") otherwise ignore
@@ -194,7 +194,7 @@ end 'waitFor'
 function main() returns ExitCode
 	try File.delete(FilePath from "sched-park-flag-four.txt") otherwise ignore
 	let w = spawn Waiter.create()
-	let r = async waitFor(w.clone())
+	let r = async waitFor(w.handle)
 	sleep(5)
 	print("main woke\n")
 	try File.writeText(FilePath from "sched-park-flag-four.txt", content: "x") otherwise ignore
@@ -247,7 +247,7 @@ end 'askSlow'
 function main() returns ExitCode
 	let released = ReleaseCell.create(false)
 	let s = spawn Slow.create(released.clone())
-	let r = async askSlow(s.clone())
+	let r = async askSlow(s.handle)
 	sleep(10)
 	print("woke\n")
 	released.publish(true)
@@ -342,7 +342,7 @@ end 'S'
 
 function startAndStopAService()
 	let s = spawn S.create()
-	let t = s.clone()
+	let t = s.handle
 end 'startAndStopAService'
 
 function main() returns ExitCode

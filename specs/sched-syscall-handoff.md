@@ -175,7 +175,8 @@ function main() returns ExitCode
 	let readers = ReaderHandleArray.create(0)
 	var i = 0 as Integer
 	while i < readerCount 'spawnEach'
-		readers.push(spawn Reader.create(i))
+		let reader = spawn Reader.create(i)
+		readers.push(reader.handle)
 		i = i + 1
 	end 'spawnEach'
 	let last = spawn Sentinel.create()
@@ -274,7 +275,8 @@ function main() returns ExitCode
 	let runners = RunnerHandleArray.create(0)
 	var i = 0 as Integer
 	while i < runnerCount 'spawnEach'
-		runners.push(spawn Runner.create(i))
+		let runner = spawn Runner.create(i)
+		runners.push(runner.handle)
 		i = i + 1
 	end 'spawnEach'
 	let last = spawn Sentinel.create()

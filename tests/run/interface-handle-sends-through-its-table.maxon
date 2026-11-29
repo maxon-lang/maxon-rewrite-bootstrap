@@ -81,13 +81,16 @@ end 'fill'
 
 function main() returns ExitCode
 	var sinks = Sinks.create(0)
-	sinks.push(spawn Adder.create())
-	sinks.push(spawn Doubler.create())
+	let adder = spawn Adder.create()
+	sinks.push(adder.handle)
+	let doubler = spawn Doubler.create()
+	sinks.push(doubler.handle)
 	let first = fill(sinks[0], by: 5)
 	let second = sinks.get(1)
 	try second.put(1) otherwise panic("a running service takes the send")
 	let doubled = fill(second, by: 2)
-	let waiter = (spawn Parker.create()) as Waiter.handle
+	let parker = spawn Parker.create()
+	let waiter = parker.handle as Waiter.handle
 	let parked = try waiter.wait() otherwise panic("a running service takes the send")
 	waiter.shutdown()
 	var stopped = "answered"

@@ -182,7 +182,8 @@ function main() returns ExitCode
 	var hs = AdderHandleArray.create(0)
 	var i = 0 as Integer
 	while i < serviceCount 'spawnEach'
-		hs.push(spawn Adder.create())
+		let adder = spawn Adder.create()
+		hs.push(adder.handle)
 		i = i + 1
 	end 'spawnEach'
 	var k = 0 as Integer
@@ -261,7 +262,8 @@ function main() returns ExitCode
 	var hs = AdderHandleArray.create(0)
 	var i = 0 as Integer
 	while i < serviceCount 'spawnEach'
-		hs.push(spawn Adder.create())
+		let adder = spawn Adder.create()
+		hs.push(adder.handle)
 		i = i + 1
 	end 'spawnEach'
 	var k = 0 as Integer
@@ -338,7 +340,8 @@ function main() returns ExitCode
 	var hs = AdderHandleArray.create(0)
 	var i = 0 as Integer
 	while i < serviceCount 'spawnEach'
-		hs.push(spawn Adder.create())
+		let adder = spawn Adder.create()
+		hs.push(adder.handle)
 		i = i + 1
 	end 'spawnEach'
 	var k = 0 as Integer
@@ -409,7 +412,8 @@ function main() returns ExitCode
 	var hs = AdderHandleArray.create(0)
 	var i = 0 as Integer
 	while i < serviceCount 'spawnEach'
-		hs.push(spawn Adder.create())
+		let adder = spawn Adder.create()
+		hs.push(adder.handle)
 		i = i + 1
 	end 'spawnEach'
 	var k = 0 as Integer

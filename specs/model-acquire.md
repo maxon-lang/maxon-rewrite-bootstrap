@@ -7095,7 +7095,7 @@ end 'Mw'
 function main() returns ExitCode
 	let q = spawn Q.create(0)
 	let m = spawn Mw.create(0)
-	let r = try m.go(q.clone()) otherwise panic("send failed")
+	let r = try m.go(q.handle) otherwise panic("send failed")
 	_ = await r
 	return 0
 end 'main'
@@ -9287,7 +9287,7 @@ end 'eatMr'
 function main() returns ExitCode
 	let t = spawn Ab.create(0, item: Wo.create(Bx.create(0), item: Bx.create(1)), plain: Bx.create(2), hq: Hq.create(Bx.create(3), q: Bx.create(4)))
 	let k = spawn Bn.create(0)
-	try k.eat(Mr.m1(Hq.create(Bx.create(1), q: Bx.create(2))), t: t.clone()) otherwise (sendFailure) 'h1'
+	try k.eat(Mr.m1(Hq.create(Bx.create(1), q: Bx.create(2))), t: t.handle) otherwise (sendFailure) 'h1'
 		match sendFailure 'x2'
 			serviceStopped(z, _) then eatMr(z)
 		end 'x2'

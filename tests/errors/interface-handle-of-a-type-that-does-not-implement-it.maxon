@@ -1,5 +1,5 @@
 // A service's handle becomes the handle of an interface its type implements, and of no other.
-// expect-error: E3005 at 20:36
+// expect-error: E3005 at 21:26
 export typealias Count = int(0 to 1000)
 
 interface Pinger
@@ -17,6 +17,7 @@ service Stranger
 end 'Stranger'
 
 function main() returns ExitCode
-	let h = (spawn Stranger.create()) as Pinger.handle
+	let stranger = spawn Stranger.create()
+	let h = stranger.handle as Pinger.handle
 	return (try await h.ping(1) otherwise 0) as ExitCode
 end 'main'

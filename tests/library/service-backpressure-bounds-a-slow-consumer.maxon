@@ -93,7 +93,7 @@ function main() returns ExitCode
 		print("most queued: {directMost}\n")
 	end 'directPast'
 	let relayed = spawn Consumer.create()
-	let relay = spawn Relay.create(relayed.clone())
+	let relay = spawn Relay.create(relayed.handle)
 	for i in 0 upto messages 'relayed'
 		try relay.pass() otherwise ignore
 	end 'relayed'

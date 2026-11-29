@@ -114,8 +114,8 @@ function main() returns ExitCode
 	print("risky={try await good otherwise 0}\n")
 	let log = spawn Log.create()
 	let worker = spawn Worker.create()
-	try worker.work(log.clone()) otherwise ignore
-	try worker.work(log.clone()) otherwise ignore
+	try worker.work(log.handle) otherwise ignore
+	try worker.work(log.handle) otherwise ignore
 	worker.shutdown()
 	while (try await log.count() otherwise 0) < 2 'logging'
 		sleep(1)

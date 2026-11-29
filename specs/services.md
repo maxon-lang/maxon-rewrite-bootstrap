@@ -1286,7 +1286,7 @@ end 'poke'
 
 function main() returns ExitCode
 	let h = spawn Store.create()
-	h.shutdown()
+	h.handle.shutdown()
 	try poke(h) otherwise (e) 'failed'
 		match e 'why'
 			serviceStopped then return 7
@@ -1572,7 +1572,7 @@ end 'countMisplaced'
 
 function main() returns ExitCode
 	let h = spawn Backlog.create()
-	h.shutdown()
+	h.handle.shutdown()
 	var refused = 0 as Tally
 	var misplaced = 0 as Tally
 	var valueRefused = 0 as Tally
@@ -1931,7 +1931,7 @@ function main() returns ExitCode
 	let h = spawn Store.create()
 	let first = "a{1}"
 	try h.keep(first) otherwise panic("an open mailbox with room takes the send")
-	h.shutdown()
+	h.handle.shutdown()
 	let second = "b{2}"
 	try h.keep(second) otherwise (e) 'refused'
 		match e 'why'
@@ -2082,7 +2082,7 @@ end 'Store'
 function main() returns ExitCode
 	let h = spawn Store.create()
 	try h.keep("a{1}") otherwise panic("an open mailbox with room takes the send")
-	h.shutdown()
+	h.handle.shutdown()
 	try h.keep("b{2}") otherwise (e) 'refused'
 		match e 'why'
 			serviceStopped(s) then print("stopped {s}\n")
@@ -2292,7 +2292,7 @@ function main() returns ExitCode
 	let h = spawn Store.create()
 	try h.keep("a{1}") otherwise panic("a capacity of two takes the first send")
 	try h.keep("b{2}") otherwise panic("a capacity of two takes the second send")
-	h.shutdown()
+	h.handle.shutdown()
 	try h.keep("c{3}") otherwise (e) 'refused'
 		match e 'why'
 			serviceStopped(s) then print("stopped {s}\n")
@@ -2628,7 +2628,7 @@ end 'offer'
 function main() returns ExitCode
 	_ = sizeof(Port)
 	let h = spawn Door.create()
-	h.shutdown()
+	h.handle.shutdown()
 	let holder = freeze(Holder.create(Plain.create()))
 	offer(h, held: holder)
 	print("the original measures {holder.measure()}\n")
@@ -3066,7 +3066,7 @@ function main() returns ExitCode
 	let h = spawn Store.create()
 	let closer = spawn Closer.create()
 	try h.keep("s{0}") otherwise panic("the service has never run, so its one slot is free")
-	try closer.close(h.clone()) otherwise panic("an open mailbox with room takes the send")
+	try closer.close(h.handle) otherwise panic("an open mailbox with room takes the send")
 	try h.keep("s{1}") otherwise (e) 'refused'
 		match e 'why'
 			serviceStopped(s) then print("stopped {s}\n")
@@ -3387,7 +3387,7 @@ function main() returns ExitCode
 	try h.hold() otherwise panic("an empty mailbox takes the first send")
 	Scheduler.yield()
 	try h.keep("s{0}") otherwise panic("the service took hold, so its one slot is free")
-	try closer.close(h.clone()) otherwise panic("an open mailbox with room takes the send")
+	try closer.close(h.handle) otherwise panic("an open mailbox with room takes the send")
 	try h.keep("s{1}") otherwise (e) 'refused'
 		match e 'why'
 			serviceStopped(s) then print("stopped {s}\n")
@@ -3470,7 +3470,7 @@ function main() returns ExitCode
 	Scheduler.yield()
 	try h.keep("s0") otherwise panic("the service took hold, so its one slot is free")
 	if true 'scope'
-		let waiting = async begForRoom(h.clone(), gaveUp: gaveUp.clone())
+		let waiting = async begForRoom(h.handle, gaveUp: gaveUp.clone())
 		Scheduler.yield()
 		print("waiting: {not waiting.isComplete()}\n")
 		waiting.cancel()
@@ -3555,7 +3555,7 @@ function main() returns ExitCode
 	Scheduler.yield()
 	try h.keep("s0") otherwise panic("the service took hold, so its one slot is free")
 	if true 'scope'
-		let napping = async napThenBeg(h.clone(), gaveUp: gaveUp.clone())
+		let napping = async napThenBeg(h.handle, gaveUp: gaveUp.clone())
 		Scheduler.yield()
 		print("napping: {not napping.isComplete()}\n")
 		napping.cancel()
@@ -3780,7 +3780,7 @@ end 'Store'
 
 function main() returns ExitCode
 	let h = spawn Store.create()
-	try h.stall(h.clone()) otherwise panic("an empty mailbox takes the first send")
+	try h.stall(h.handle) otherwise panic("an empty mailbox takes the first send")
 	return 0
 end 'main'
 
@@ -3824,7 +3824,7 @@ end 'Pusher'
 function main() returns ExitCode
 	let store = spawn Store.create()
 	let pusher = spawn Pusher.create()
-	try pusher.push(store.clone()) otherwise panic("an open mailbox with room takes the send")
+	try pusher.push(store.handle) otherwise panic("an open mailbox with room takes the send")
 	return 0
 end 'main'
 
@@ -3908,7 +3908,7 @@ end 'Probe'
 function main() returns ExitCode
 	let probe = spawn Probe.create()
 	let peer = spawn Peer.create()
-	try probe.post(peer.clone(), ms: 0) otherwise panic("an open mailbox with room takes the send")
+	try probe.post(peer.handle, ms: 0) otherwise panic("an open mailbox with room takes the send")
 	return 0
 end 'main'
 
@@ -4011,7 +4011,7 @@ end 'Relay'
 function main() returns ExitCode
 	let counter = spawn Counter.create()
 	let relay = spawn Relay.create()
-	let refused = try await relay.forward(counter.clone(), times: 3) otherwise 99
+	let refused = try await relay.forward(counter.handle, times: 3) otherwise 99
 	let total = try await counter.total() otherwise 0
 	print("refused={refused} total={total}\n")
 	return 0
@@ -4066,7 +4066,7 @@ end 'Asker'
 function main() returns ExitCode
 	let oracle = spawn Oracle.create()
 	let asker = spawn Asker.create()
-	try asker.start(oracle, me: asker.clone()) otherwise panic("an open mailbox with room takes the send")
+	try asker.start(oracle, me: asker.handle) otherwise panic("an open mailbox with room takes the send")
 	var answer = 0 as Integer
 	while answer == 0 'untilAnswered'
 		Scheduler.yield()
@@ -4202,7 +4202,7 @@ end 'Counter'
 
 function main() returns ExitCode
 	let a = spawn Counter.create()
-	let b = a.clone()
+	let b = a.handle
 	try a.tick() otherwise panic("an open mailbox with room takes the send")
 	try b.tick() otherwise panic("an open mailbox with room takes the send")
 	try b.report() otherwise panic("an open mailbox with room takes the send")
@@ -4557,8 +4557,10 @@ typealias CounterHandleArray = Array with Counter.handle
 
 function main() returns ExitCode
 	var hs = CounterHandleArray.create(0)
-	hs.push(spawn Counter.create())
-	hs.push(spawn Counter.create())
+	let counter = spawn Counter.create()
+	hs.push(counter.handle)
+	let counter2 = spawn Counter.create()
+	hs.push(counter2.handle)
 	return try hs.count() as ExitCode otherwise panic("out of range")
 end 'main'
 
@@ -4602,7 +4604,8 @@ typealias BumpReplyArray = Array with Promise with Integer
 
 function main() returns ExitCode
 	var hs = CounterHandleArray.create(0)
-	hs.push(spawn Counter.create())
+	let counter = spawn Counter.create()
+	hs.push(counter.handle)
 	var replies = BumpReplyArray.create(0)
 	for step in 1 to 3 'eachSend'
 		let h = hs.get(0)
@@ -4672,7 +4675,7 @@ end 'Worker'
 function main() returns ExitCode
 	let logger = spawn Logger.create()
 	let worker = spawn Worker.create()
-	try worker.run(logger.clone()) otherwise panic("an open mailbox with room takes the send")
+	try worker.run(logger.handle) otherwise panic("an open mailbox with room takes the send")
 	return 0
 end 'main'
 
@@ -4936,7 +4939,7 @@ end 'B'
 function main() returns ExitCode
 	let a = spawn A.create()
 	let b = spawn B.create()
-	let v = try await a.kick(b.clone(), mine: a.clone()) otherwise 0
+	let v = try await a.kick(b.handle, mine: a.handle) otherwise 0
 	while (try await b.replies() otherwise 0) < 1 'untilAcked'
 		Scheduler.yield()
 	end 'untilAcked'
@@ -6116,7 +6119,8 @@ typealias ReaderHandles = Array with Reader.handle
 function main() returns ExitCode
 	var readers = ReaderHandles.create(0)
 	for _ in 1 to serviceCount 'spawnEach'
-		readers.push(spawn Reader.create())
+		let reader = spawn Reader.create()
+		readers.push(reader.handle)
 	end 'spawnEach'
 	var kept = 0 as Count
 	for i in 1 to rounds 'round'
@@ -6177,7 +6181,8 @@ typealias ReaderHandles = Array with Reader.handle
 function main() returns ExitCode
 	var readers = ReaderHandles.create(0)
 	for _ in 1 to serviceCount 'spawnEach'
-		readers.push(spawn Reader.create())
+		let reader = spawn Reader.create()
+		readers.push(reader.handle)
 	end 'spawnEach'
 	var kept = 0 as Count
 	for i in 1 to rounds 'round'
@@ -8828,7 +8833,7 @@ end 'Relay'
 function main() returns ExitCode
 	let counter = spawn Counter.create()
 	let relay = spawn Relay.create()
-	try relay.adopt(counter.clone()) otherwise panic("an open mailbox with room takes the send")
+	try relay.adopt(counter.handle) otherwise panic("an open mailbox with room takes the send")
 	let viaRelay = try await relay.forward(5) otherwise 0
 	print("relay sent {viaRelay}\n")
 	let direct = try await counter.bump(2) otherwise 0
@@ -10037,7 +10042,7 @@ end 'Calc'
 
 function main() returns ExitCode
 	let h = spawn Calc.create()
-	h.shutdown()
+	h.handle.shutdown()
 	let v = try await h.total() otherwise (e) 'gone'
 		match e 'why'
 			serviceStopped then return 9
@@ -10327,7 +10332,8 @@ service B
 end 'B'
 
 function spawnA() returns A.handle
-	return spawn A.create()
+	let a2 = spawn A.create()
+	return a2.handle
 end 'spawnA'
 
 function main() returns ExitCode
@@ -10532,7 +10538,7 @@ function main() returns ExitCode
 	var stops = 0 as Integer
 	let h = spawn Slow.create()
 	let queued = try h.value() otherwise panic("a running service with room takes the send")
-	h.shutdown()
+	h.handle.shutdown()
 	let answer = await queued
 	try await h.value() otherwise (e) 'second'
 		match e 'w2'
@@ -10895,7 +10901,7 @@ end 'Worker'
 
 function main() returns ExitCode
 	let w = spawn Worker.create()
-	_ = try w.ask(w.clone()) otherwise panic("a running service with room takes the send")
+	_ = try w.ask(w.handle) otherwise panic("a running service with room takes the send")
 	return 0
 end 'main'
 
@@ -10956,7 +10962,8 @@ service C
 end 'C'
 
 function spawnA() returns A.handle
-	return spawn A.create()
+	let a2 = spawn A.create()
+	return a2.handle
 end 'spawnA'
 
 function main() returns ExitCode
@@ -11016,7 +11023,7 @@ end 'B'
 function main() returns ExitCode
 	let a = spawn A.create()
 	let b = spawn B.create()
-	let v = try await a.kick(b.clone(), mine: a.clone()) otherwise 0
+	let v = try await a.kick(b.handle, mine: a.handle) otherwise 0
 	return v as ExitCode
 end 'main'
 ```
@@ -11149,7 +11156,7 @@ function main() returns ExitCode
 	let c = spawn C.create()
 	let b = spawn B.create()
 	let a = spawn A.create()
-	try a.value(b, last: c, sink: sink.clone()) otherwise panic("an open mailbox with room takes the send")
+	try a.value(b, last: c, sink: sink.handle) otherwise panic("an open mailbox with room takes the send")
 	while (try await sink.arrived() otherwise 0) < 3 'untilAllArrived'
 		Scheduler.yield()
 	end 'untilAllArrived'
@@ -11380,7 +11387,7 @@ end 'Slow'
 function main() returns ExitCode
 	var stops = 0 as Integer
 	let h = spawn Slow.create()
-	h.shutdown()
+	h.handle.shutdown()
 	var ps = ReplyPromiseArray.create(0)
 	if let reply = try h.value() 'sent'
 		ps.push(reply)
@@ -11735,7 +11742,8 @@ type Holder
 end 'Holder'
 
 function main() returns ExitCode
-	let holder = Holder.create(spawn Box.create(5 as Small))
+	let box = spawn Box.create(5 as Small)
+	let holder = Holder.create(box.handle)
 	return holder.ask() as ExitCode
 end 'main'
 
@@ -11770,7 +11778,8 @@ typealias HandleArray = Array with SmallBoxHandle
 
 function main() returns ExitCode
 	let hs = HandleArray.create(0)
-	hs.push(spawn Box.create(6 as Small))
+	let box = spawn Box.create(6 as Small)
+	hs.push(box.handle)
 	let h = try hs.get(0) otherwise return 1
 	let s = try await h.peek() otherwise 0
 	return s as ExitCode
@@ -11856,7 +11865,8 @@ end 'Cell'
 typealias HandleCell = Cell with SmallBoxHandle
 
 function main() returns ExitCode
-	let c = HandleCell.create(spawn Box.create(3 as Small))
+	let box = spawn Box.create(3 as Small)
+	let c = HandleCell.create(box.handle)
 	let first = c.grab()
 	let a = try await first.peek() otherwise 0
 	let second = c.grab()
@@ -11903,7 +11913,8 @@ type Holder
 end 'Holder'
 
 function main() returns ExitCode
-	let holder = Holder.create(spawn Calc.create())
+	let calc = spawn Calc.create()
+	let holder = Holder.create(calc.handle)
 	let a = holder.ask()
 	let b = holder.ask()
 	return try (a + b) as ExitCode otherwise panic("out of range")
@@ -13038,11 +13049,11 @@ function main() returns ExitCode
 	let begun = FlagCell.create(false)
 	let released = FlagCell.create(false)
 	let s = spawn Slow.create(begun.clone(), released: released.clone())
-	let r1 = async askSlow(s.clone())
+	let r1 = async askSlow(s.handle)
 	while not begun.current() 'untilSlowBegins'
 		sleep(pollMs)
 	end 'untilSlowBegins'
-	let r2 = async askSlow(s.clone())
+	let r2 = async askSlow(s.handle)
 	released.publish(true)
 	let a = await r1
 	let b = await r2
@@ -14907,7 +14918,7 @@ function main() returns ExitCode
 	let factory = spawn Factory.create()
 	var stops = 0 as Tally
 	var area = 0 as Tally
-	factory.shutdown()
+	factory.handle.shutdown()
 	try factory.inspect(labelOf(5)) otherwise (e) 'refused'
 		match e 'why'
 			serviceStopped(back) then area = back.area()
@@ -15665,7 +15676,8 @@ function measureWith(surveyor Surveyor.handle, extra Holder) returns Tally
 end 'measureWith'
 
 function main() returns ExitCode
-	let total = measureWith(spawn Surveyor.create(Holder.create(Settings.create(true)).settings.clone()), extra: Holder.create(Holder.create(Settings.create(false)).settings))
+	let surveyor2 = spawn Surveyor.create(Holder.create(Settings.create(true)).settings.clone())
+	let total = measureWith(surveyor2.handle, extra: Holder.create(Holder.create(Settings.create(false)).settings))
 	print("{total}\n")
 	return 0
 end 'main'
@@ -16399,7 +16411,8 @@ end 'Worker'
 function main() returns ExitCode
 	let workers = WorkerHandleArray.create(0)
 	for _ in 1 to 4 'spawnThem'
-		workers.push(spawn Worker.create())
+		let worker = spawn Worker.create()
+		workers.push(worker.handle)
 	end 'spawnThem'
 	var sum = 0 as Integer
 	for (_, w) in try workers.withIterator() otherwise panic("an array always yields an iterator") 'walk'
@@ -18775,7 +18788,8 @@ service Gate
 end 'Gate'
 
 function start(ok bool) returns Gate.handle throws StartError
-	return try spawn Gate.create(ok)
+	let gate = try spawn Gate.create(ok)
+	return gate.handle
 end 'start'
 
 function main() returns ExitCode
@@ -19091,7 +19105,8 @@ service Manager
 
 	export function launch(mutates self, id Whole) returns Worker.handle
 		self.launched = try self.launched + 1 otherwise panic("out of range")
-		return spawn Worker.create(id)
+		let worker = spawn Worker.create(id)
+		return worker.handle
 	end 'launch'
 end 'Manager'
 

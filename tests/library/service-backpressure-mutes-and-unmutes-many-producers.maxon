@@ -94,11 +94,13 @@ end 'handledBy'
 function main() returns ExitCode
 	var consumers = Consumers.create(0)
 	for i in 0 upto consumerCount 'consumers'
-		consumers.push(spawn Consumer.create())
+		let consumer = spawn Consumer.create()
+		consumers.push(consumer.handle)
 	end 'consumers'
 	var producers = Producers.create(0)
 	for i in 0 upto producerCount 'producers'
-		producers.push(spawn Producer.create(consumers[i mod consumerCount].clone()))
+		let producer = spawn Producer.create(consumers[i mod consumerCount].clone())
+		producers.push(producer.handle)
 	end 'producers'
 	for r in 0 upto rounds 'rounds'
 		for p in producers 'each'

@@ -85,7 +85,7 @@ function main() returns ExitCode
 	end 'pages'
 	let relay = spawn Relay.create()
 	for i in 0 upto 3 'relays'
-		try relay.pass(t.clone()) otherwise ignore
+		try relay.pass(t.handle) otherwise ignore
 	end 'relays'
 	print("relayed={try await relay.count() otherwise 0}\n")
 	sleep(100)

@@ -16,8 +16,8 @@ service Counter
 	end 'bump'
 end 'Counter'
 
-// release takes the last handle of a counter and drops it.
-function release(consumes counter Counter.handle)
+// release takes the owner of a counter, its last handle, and drops it.
+function release(consumes counter Counter.owner)
 	try counter.bump() otherwise panic("send")
 end 'release'
 

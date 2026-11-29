@@ -89,7 +89,8 @@ function main() returns ExitCode
 	var handles = ChurnHandleArray.create(0)
 	var index = 0 as ElementIndex
 	while index < ServiceCount 'spawnEach'
-		handles.push(spawn Churn.create())
+		let churn = spawn Churn.create()
+		handles.push(churn.handle)
 		index = index + 1
 	end 'spawnEach'
 	index = 0

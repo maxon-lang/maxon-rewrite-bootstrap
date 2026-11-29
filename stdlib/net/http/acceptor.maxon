@@ -193,7 +193,7 @@ export service Acceptor implements services.Ends
 
 	function admit(mutates self, consumes client net.TcpClient, me Acceptor.handle)
 		let conn = spawn Conn.create(client, handler: share(self.handler), config: share(self.config))
-		let slot = self.takeSlot(conn.clone())
+		let slot = self.takeSlot(conn.handle)
 		conn.notifyStopped(me.post(Acceptor.Message.ended(slot)))
 		self.openCount = try self.openCount + 1 otherwise panic("Acceptor.admit: more connections than a count holds")
 	end 'admit'

@@ -27,9 +27,10 @@ service Sink implements Taker
 end 'Sink'
 
 function main() returns ExitCode
-	let h = (spawn Sink.create()) as Taker.handle
+	let sink = spawn Sink.create()
+	let h = sink.handle as Taker.handle
 	h.shutdown()
 	return 0
 end 'main'
 
-// expect-error: E3177 at 30:32
+// expect-error: E3177 at 31:22

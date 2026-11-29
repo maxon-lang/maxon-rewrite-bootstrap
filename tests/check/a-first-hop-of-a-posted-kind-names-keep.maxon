@@ -51,7 +51,10 @@ service Sup
 end 'Sup'
 
 function main() returns ExitCode
-	let sup = spawn Sup.create(spawn Log.create(spawn Store.create()))
-	try sup.watch(spawn Child.create(1)) otherwise ignore
+	let store = spawn Store.create()
+	let log = spawn Log.create(store.handle)
+	let sup = spawn Sup.create(log.handle)
+	let child = spawn Child.create(1)
+	try sup.watch(child.handle) otherwise ignore
 	return 0
 end 'main'

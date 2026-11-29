@@ -25,13 +25,13 @@ end 'Counter'
 
 function main() returns ExitCode
 	let counter = spawn Counter.create()
-	let copy = counter.clone()
+	let copy = counter.handle
 	for i in 0 upto 3 'adds'
 		try counter.add() otherwise panic("the service runs")
 	end 'adds'
 	let counted = try await counter.count() otherwise panic("the service runs")
 	print("counted {counted}\n")
-	counter.shutdown()
+	counter.handle.shutdown()
 	await counter.stopped()
 	try counter.add() otherwise (e) 'stale'
 		print("a send after the end: {e}\n")

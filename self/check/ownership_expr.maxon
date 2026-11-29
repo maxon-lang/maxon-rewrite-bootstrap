@@ -107,7 +107,7 @@ function consume(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState,
 	if holdsBorrowOf(o, p: p, ms: ms, t: t) 'borrows'
 		requireBorrowsStay(o, p: p, ms: ms, e: e, dest: dest)
 	end 'borrows'
-	if copiedOnConsume(p, ms: ms, t: t) 'scalar'
+	if copiedAt(o, p: p, ms: ms, e: e) 'scalar'
 		return out
 	end 'scalar'
 	let projection = projectionOf(o, ms: ms, e: e)
@@ -194,6 +194,12 @@ end 'consume'
 function copiedOnConsume(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
 	return not isManagedOwn(p, ms: ms, t: t) or ast.sharesOnCopy(ms.types, reads: p.types, t: t)
 end 'copiedOnConsume'
+
+// copiedAt is whether consuming the value of e copies it, leaving the place it was read from as it was: a value of a type
+// that is copied on consume, or an owner of a service where a handle is expected, which lends a new handle there.
+function copiedAt(o Ownership, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns bool
+	return copiedOnConsume(p, ms: ms, t: ownType(o, node: e)) or o.c.typing.ownerHandles.has(e as Count)
+end 'copiedAt'
 
 // takesFromSlot is whether consuming a promise at path takes it out of the slot that holds it, which is left empty, as
 // maxon's read of a promise out of storage names its slot: an element of a collection, or a field of a value the function
@@ -1304,7 +1310,7 @@ function requireExclusive(mutates o Ownership, p ast.Project, mutates ms ast.Mod
 		if call.ordered[i] != 0 'given'
 			requireApartFromClosure(o, p: p, ms: ms, e: call.ordered[i])
 			var conv = call.paramSpecs[i].conv
-			if conv == ast.Convention.convConsumes and copiedOnConsume(p, ms: ms, t: ownType(o, node: call.ordered[i])) 'copied'
+			if conv == ast.Convention.convConsumes and copiedAt(o, p: p, ms: ms, e: call.ordered[i]) 'copied'
 				// The callee gets a copy and reaches the place through no name: the argument only reads it, as a let does.
 				conv = ast.Convention.convLet
 			end 'copied'

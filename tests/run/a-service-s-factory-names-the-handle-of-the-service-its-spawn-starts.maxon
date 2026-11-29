@@ -41,7 +41,7 @@ end 'Counter'
 
 function main() returns ExitCode
 	let registry = spawn Registry.create()
-	let counter = spawn Counter.create(registry.clone())
+	let counter = spawn Counter.create(registry.handle)
 	var noted = 0 as Count
 	for tries in 0 upto 500 'wait'
 		noted = try await registry.count() otherwise 0

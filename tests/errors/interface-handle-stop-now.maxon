@@ -1,6 +1,6 @@
 // No interface implements StopsNow, so an interface handle is never stopped at once: its services' senders await their
 // replies as if the queued messages always ran.
-// expect-error: E3952 at 22:4
+// expect-error: E3952 at 23:4
 export typealias Count = int(0 to 1000)
 
 interface Pinger
@@ -18,7 +18,8 @@ service Echo implements Pinger
 end 'Echo'
 
 function main() returns ExitCode
-	let h = (spawn Echo.create()) as Pinger.handle
+	let echo = spawn Echo.create()
+	let h = echo.handle as Pinger.handle
 	h.stopNow()
 	return 0
 end 'main'

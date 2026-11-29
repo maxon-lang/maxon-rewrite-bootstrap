@@ -369,7 +369,7 @@ function emitDrop(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates m
 		dropFrozen(u, a: a, p: p, ms: ms, ty: ty)
 		return
 	end 'frozen'
-	if kind == ast.TypeKind.builtinCown or kind == ast.TypeKind.builtinService 'cown'
+	if kind == ast.TypeKind.builtinCown or kind == ast.TypeKind.builtinService or kind == ast.TypeKind.builtinOwner 'cown'
 		dropCown(u, a: a, p: p, ms: ms, ty: ty)
 		return
 	end 'cown'
@@ -436,7 +436,7 @@ function emitCopy(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates m
 		copyShared(u, a: a, countOffset: frozenCountOffset)
 		return
 	end 'frozen'
-	if kind == ast.TypeKind.builtinService 'service'
+	if kind == ast.TypeKind.builtinService or kind == ast.TypeKind.builtinOwner 'service'
 		copyHandle(u, a: a)
 		return
 	end 'service'
@@ -908,7 +908,8 @@ function dropCown(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates m
 	let dropped = u.asm.newLabel()
 	routinePrologue(u, a: a, locals: 3)
 	returnIfEmpty(u, a: a, done: done)
-	let isService = ast.typeKind(ms.types, reads: p.types, t: ty) == ast.TypeKind.builtinService
+	// An owner of a service is a handle underneath, counted as one.
+	let isService = ast.typeKind(ms.types, reads: p.types, t: ty) == ast.TypeKind.builtinService or ast.typeKind(ms.types, reads: p.types, t: ty) == ast.TypeKind.builtinOwner
 	if isService 'record'
 		// A service's handle names its record in the service table, which the rest of the drop lets go of as a cown.
 		callRuntimeWithWork(u, a: a, entry: ir.Rt.rtServiceRecord)

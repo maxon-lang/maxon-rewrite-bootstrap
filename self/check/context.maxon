@@ -136,6 +136,8 @@ export enum LackReason
 	// lackReply is a deferred reply, which one service answers once: it is dropped, which fails its sender's await, but never
 	// copied.
 	lackReply
+	// lackOwner is the owner of a service, which ends it: it is never copied, and gives handles instead.
+	lackOwner
 end 'LackReason'
 
 export type LackStep
@@ -733,6 +735,9 @@ export function coerce(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	if dk == ast.TypeKind.interfaceTy and sk != ast.TypeKind.interfaceTy 'interface'
 		return boxInto(c, p: p, ms: ms, node: node, at: at, src: src, iface: target, wrong: wrong, errs: errs)
 	end 'interface'
+	if takesOwnerAsHandle(p, ms: ms, src: src, target: target) 'owner'
+		return ownerIntoHandle(c, p: p, ms: ms, node: node, at: at, src: src, target: target, wrong: wrong, errs: errs)
+	end 'owner'
 	if ast.isInterfaceHandle(ms.types, reads: p.types, t: target) and ast.isServiceType(ms.types, reads: p.types, t: src) and not ast.isInterfaceHandle(ms.types, reads: p.types, t: src) 'handle'
 		return boxHandleInto(c, p: p, ms: ms, node: node, at: at, src: src, target: target, wrong: wrong, errs: errs)
 	end 'handle'
@@ -1048,6 +1053,7 @@ export function typeIsNominal(tt ast.TypeSlot, reads ast.TypeTable, t ast.TypeID
 		builtinPromise gives true
 		builtinReply gives true
 		builtinService gives true
+		builtinOwner gives true
 		invalid gives false
 		primBool gives false
 		primString gives false
@@ -1133,6 +1139,12 @@ export function lacksCap(mutates c Checker, p ast.Project, mutates ms ast.Module
 		end 'copied'
 		return LackInfo.ok()
 	end 'reply'
+	if k == ast.TypeKind.builtinOwner 'owner'
+		if wantCopy 'copied'
+			return LackInfo.fail(LackStep.root(t, reason: LackReason.lackOwner))
+		end 'copied'
+		return LackInfo.ok()
+	end 'owner'
 	if k == ast.TypeKind.interfaceTy 'interface'
 		if wantCopy and not ast.reachesInterface(ms.types, reads: p.types, have: t, want: p.builtins.copyableTy) 'notCopyable'
 			return LackInfo.fail(LackStep.root(t, reason: LackReason.lackInterface))
@@ -1249,7 +1261,9 @@ export function lackWhyText(tt ast.TypeSlot, reads ast.TypeTable, info LackInfo,
 			buf.append("'{oName}' owns a coroutine, which exactly one owner awaits".toByteArray())
 		end 'promise' else if r == LackReason.lackReply 'reply'
 			buf.append("'{oName}' is a reply that one service answers once".toByteArray())
-		end 'reply' else 'unb'
+		end 'reply' else if r == LackReason.lackOwner 'owner'
+			buf.append("'{oName}' is the owner of a service, the one value that ends it".toByteArray())
+		end 'owner' else 'unb'
 			buf.append("the type parameter '{oName}' is not known to be {capName}".toByteArray())
 		end 'unb'
 	end 'each'
@@ -1281,6 +1295,9 @@ export function lackFixText(tt ast.TypeSlot, reads ast.TypeTable, info LackInfo,
 	if r == LackReason.lackReply 'reply'
 		return "answer the reply once, where it is held, with 'answer(value)'"
 	end 'reply'
+	if r == LackReason.lackOwner 'owner'
+		return "take a handle of the service with '.{ast.serviceHandleMember}' of the owner, which a handle sends to as the owner does"
+	end 'owner'
 	return ""
 end 'lackFixText'
 
@@ -1652,7 +1669,7 @@ function resolveNamedTypeRef(mutates c Checker, p ast.Project, mutates ms ast.Mo
 			return ast.noType
 		end 'bareFloat'
 	end 'unqual'
-	if qualCount > 0 and tName == ast.serviceHandleMember 'handle'
+	if qualCount > 0 and (tName == ast.serviceHandleMember or tName == ast.serviceOwnerMember) 'handle'
 		match consumes handleTypeOf(c, p: p, ms: ms, tr: tr, errs: errs) 'service'
 			some(t) then return t
 			none then break

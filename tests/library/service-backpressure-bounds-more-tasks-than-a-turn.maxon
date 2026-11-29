@@ -50,7 +50,7 @@ function main() returns ExitCode
 	let tally = spawn Tally.create()
 	var dones = Dones.create(0)
 	for k in 0 upto tasks 'tasks'
-		dones.push(async pump(tally.clone()))
+		dones.push(async pump(tally.handle))
 	end 'tasks'
 	var at = 0 as Count
 	while at < dones.count() 'wait'

@@ -4026,7 +4026,8 @@ end 'Pool'
 typealias CounterPool = Pool with Counter.handle
 
 function main() returns ExitCode
-	let pool = CounterPool.create(spawn Counter.create())
+	let counter = spawn Counter.create()
+	let pool = CounterPool.create(counter.handle)
 	let seen = try await pool.item.bump() otherwise 0
 	print("{seen}\n")
 	return 0
@@ -4140,7 +4141,8 @@ end 'Pool'
 typealias StepperPool = Pool with Stepper.handle
 
 function main() returns ExitCode
-	let pool = StepperPool.create(spawn Stepper.create())
+	let stepper = spawn Stepper.create()
+	let pool = StepperPool.create(stepper.handle)
 	let seen = try await pool.item.apply(4) otherwise 0
 	print("{seen}\n")
 	return 0
@@ -4187,7 +4189,8 @@ end 'Pool'
 typealias KeeperPool = Pool with Keeper.handle with String
 
 function main() returns ExitCode
-	let pool = KeeperPool.create(spawn Keeper.create("text"))
+	let keeper = spawn Keeper.create("text")
+	let pool = KeeperPool.create(keeper.handle)
 	let seen = try await pool.item.bump() otherwise 0
 	print("{seen}\n")
 	return 0

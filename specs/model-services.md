@@ -75,7 +75,7 @@ end 'c'
 
 function main() returns ExitCode
 	let rV = spawn Sv.create(0)
-	let s = spawn Sw.create(0, r: rV.clone())
+	let s = spawn Sw.create(0, r: rV.handle)
 	try s.m() otherwise ignore
 	return 0
 end 'main'
@@ -142,7 +142,7 @@ end 'b'
 
 function main() returns ExitCode
 	let rV = spawn Sv.create(0)
-	let s = spawn Sw.create(0, r: rV.clone())
+	let s = spawn Sw.create(0, r: rV.handle)
 	try s.m() otherwise ignore
 	return 0
 end 'main'
@@ -220,7 +220,7 @@ end 'Sw'
 
 function main() returns ExitCode
 	let rV = spawn Sv.create(0)
-	let s = spawn Sw.create(0, r: rV.clone())
+	let s = spawn Sw.create(0, r: rV.handle)
 	try s.m() otherwise ignore
 	return 0
 end 'main'
@@ -678,7 +678,7 @@ end 'Sf'
 
 function main() returns ExitCode
 	let s = spawn Sf.create(0)
-	try s.go(s.clone()) otherwise ignore
+	try s.go(s.handle) otherwise ignore
 	return 0
 end 'main'
 ```
@@ -848,7 +848,8 @@ service A
 	var b as B.handle
 
 	static function create(x Num) returns Self
-		return Self{k: x, b: spawn B.create(x)}
+		let b2 = spawn B.create(x)
+		return Self{k: x, b: b2.handle}
 	end 'create'
 end 'A'
 
@@ -896,13 +897,14 @@ service Rr
 	var q as Qq.handle
 
 	static function create(p Pl.handle) returns Self
-		return Self{q: spawn Qq.create(p.clone()), n: 2}
+		let qq = spawn Qq.create(p.clone())
+		return Self{q: qq.handle, n: 2}
 	end 'create'
 end 'Rr'
 
 function main() returns ExitCode
 	let p = spawn Pl.create(0)
-	_ = spawn Rr.create(p.clone())
+	_ = spawn Rr.create(p.handle)
 	return 0
 end 'main'
 ```
@@ -942,7 +944,7 @@ end 'Fw'
 
 function main() returns ExitCode
 	let q = spawn Q.create(0)
-	_ = spawn Fw.create(q.clone())
+	_ = spawn Fw.create(q.handle)
 	return 0
 end 'main'
 ```
@@ -990,7 +992,7 @@ end 'Mw'
 function main() returns ExitCode
 	let q = spawn Q.create(0)
 	let m = spawn Mw.create(0)
-	let r = try m.go(q.clone()) otherwise panic("send failed")
+	let r = try m.go(q.handle) otherwise panic("send failed")
 	_ = await r
 	return 0
 end 'main'
@@ -1034,7 +1036,7 @@ end 'D'
 function main() returns ExitCode
 	let s = spawn S2.create(0)
 	let d = spawn D.create(0)
-	try d.go(s.clone()) otherwise ignore
+	try d.go(s.handle) otherwise ignore
 	return 0
 end 'main'
 ```
@@ -1082,7 +1084,7 @@ end 'Fx'
 
 function main() returns ExitCode
 	let f = spawn Fx.create(0, h: Hx.create(0))
-	try f.put(f.clone()) otherwise ignore
+	try f.put(f.handle) otherwise ignore
 	return 0
 end 'main'
 ```
@@ -3388,7 +3390,7 @@ function main() returns ExitCode
 			serviceStopped then break
 		end 'x4'
 	end 'h3'
-	try k.takeH(s.clone()) otherwise (sendFailure) 'h5'
+	try k.takeH(s.handle) otherwise (sendFailure) 'h5'
 		match sendFailure 'x6'
 			serviceStopped then try s.poke() otherwise ignore
 		end 'x6'
@@ -20748,7 +20750,7 @@ end 'wrQ'
 function main() returns ExitCode
 	let s = spawn Sac.create(Bx.create(0), n: 0)
 	let v = spawn Sv.create(UQ.have(Tq.create(1, b: Bx.create(2))), k: 0)
-	let r = try v.go(s.clone()) otherwise panic("send failed")
+	let r = try v.go(s.handle) otherwise panic("send failed")
 	_ = await r
 	return 0
 end 'main'
@@ -21457,7 +21459,7 @@ function main() returns ExitCode
 	let s = spawn Sac.create(Bx.create(0), n: 0)
 	let v = spawn Sv.create(TqArray.create(0), k: 0)
 	try v.add() otherwise ignore
-	let r = try v.go(s.clone()) otherwise panic("send failed")
+	let r = try v.go(s.handle) otherwise panic("send failed")
 	_ = await r
 	return 0
 end 'main'
@@ -21543,7 +21545,7 @@ function main() returns ExitCode
 	let s = spawn Sac.create(Bx.create(0), n: 0)
 	let v = spawn Sv.create(TqArray.create(0), k: 0)
 	try v.add() otherwise ignore
-	let r = try v.go(s.clone()) otherwise panic("send failed")
+	let r = try v.go(s.handle) otherwise panic("send failed")
 	_ = await r
 	return 0
 end 'main'
@@ -21625,7 +21627,7 @@ function main() returns ExitCode
 	let s = spawn Sac.create(Bx.create(0), n: 0)
 	let v = spawn Sv.create(TqArray.create(0), k: 0)
 	try v.add() otherwise ignore
-	let r = try v.go(s.clone()) otherwise panic("send failed")
+	let r = try v.go(s.handle) otherwise panic("send failed")
 	_ = await r
 	return 0
 end 'main'

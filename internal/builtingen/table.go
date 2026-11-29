@@ -238,6 +238,12 @@ var builtinTypes = []builtinType{
 	{Key: "Service", Name: "__ServiceHandle", Params: []string{"T"}, Managed: true, Shared: true, Raw: &rawType{
 		Named: rawSurface{What: "the handle type of a service is nameable by its built-in name", Instead: "write 'T.handle'"},
 	}},
+	// ServiceOwner is the owner of a service of the type T, which `spawn` gives and a program writes `T.owner`: the one value
+	// that ends the service, by wait, shutdown or stopNow. It is never copied and never crosses to another thread; `o.handle`
+	// gives handles. Underneath it is a handle, counted as one.
+	{Key: "ServiceOwner", Name: "__ServiceOwner", Params: []string{"T"}, Kind: "Owner", Managed: true, Raw: &rawType{
+		Named: rawSurface{What: "the owner type of a service is nameable by its built-in name", Instead: "write 'T.owner'"},
+	}},
 }
 
 // typeAlias is a built-in typealias of an instance: the name and the type it is, one type and not two.
@@ -1176,6 +1182,11 @@ var tableFunctions = []function{
 	// mostQueued is the most messages the service has had queued at once, as its slowed sends counted them: exact once that
 	// passed a turn's worth, so a test holds backpressure to its bound without timing it.
 	{Owner: "Service", Name: "mostQueued", Result: "Count", Intrinsic: "ServiceMostQueued", Raw: &rawSurface{What: "a service's queue length is read", Instead: "let the runtime's backpressure bound it"}},
+	// wait, shutdown and stopNow end an owner, which each consumes: wait waits until the service has ended, however it ends,
+	// shutdown closes its mailbox as a handle's does, so the messages queued still run, and stopNow ends it at once.
+	{Owner: "ServiceOwner", Name: "wait", Self: "consumes", Intrinsic: "ServiceOwnerWait"},
+	{Owner: "ServiceOwner", Name: "shutdown", Self: "consumes", Intrinsic: "ServiceOwnerShutdown"},
+	{Owner: "ServiceOwner", Name: "stopNow", Self: "consumes", Intrinsic: "ServiceOwnerStopNow"},
 	// cancel is maxon's: it consumes the promise; a coroutine that has not started never runs, and one that has runs on with
 	// each sleep it is in or makes ending at once, and the cancel waits for it to finish and drops what it gave.
 	{Owner: "Promise", Name: "cancel", Self: "consumes", Intrinsic: "PromiseCancel"},

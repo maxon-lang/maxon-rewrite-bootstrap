@@ -210,7 +210,8 @@ function spawnWorkers(n Count) returns Workers
 	var ws = Workers.create(0)
 	for i in 0 upto n 'spawn'
 		let seed = try (i * 7919 + 17) as Seed otherwise 1
-		ws.push(spawn Worker.create(seed))
+		let worker = spawn Worker.create(seed)
+		ws.push(worker.handle)
 	end 'spawn'
 	return ws
 end 'spawnWorkers'

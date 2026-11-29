@@ -206,8 +206,8 @@ function main() returns ExitCode
 	let armsDone = arms.stopped()
 	let own = spawn Racer.create(n)
 	let ownDone = own.stopped()
-	let across = try arms.run(n, peer: target.clone(), toSelf: false) otherwise panic("a send to a service that runs")
-	let itself = try own.run(n, peer: target.clone(), toSelf: true) otherwise panic("a send to a service that runs")
+	let across = try arms.run(n, peer: target.handle, toSelf: false) otherwise panic("a send to a service that runs")
+	let itself = try own.run(n, peer: target.handle, toSelf: true) otherwise panic("a send to a service that runs")
 	_ = await across
 	_ = await itself
 	let fromTarget = try target.report() otherwise panic("a send to a service that runs")

@@ -40,6 +40,10 @@ service Sup
 	end 'childStopped'
 end 'Sup'
 
+// release takes the owner of a child, its last handle, and drops it.
+function release(consumes child Child.owner)
+end 'release'
+
 function main() returns ExitCode
 	let c1 = spawn Child.create(1)
 	let c2 = spawn Child.create(2)
@@ -47,19 +51,20 @@ function main() returns ExitCode
 	let c4 = spawn Child.create(4)
 	let gone = c4.stopped()
 	try c4.work() otherwise panic("a send to a service that runs")
-	c4.shutdown()
+	c4.handle.shutdown()
 	await gone
 	let sup = spawn Sup.create(4)
 	let done = sup.stopped()
 	let unposted = sup.post(Sup.Message.childStopped(100))
 	unposted.cancel()
-	try sup.watch(c4.clone(), id: 4) otherwise panic("a send to a service that runs")
-	try sup.watch(c1.clone(), id: 1) otherwise panic("a send to a service that runs")
-	try sup.watch(c2.clone(), id: 2) otherwise panic("a send to a service that runs")
-	try sup.watch(c3, id: 3) otherwise panic("a send to a service that runs")
+	try sup.watch(c4.handle, id: 4) otherwise panic("a send to a service that runs")
+	try sup.watch(c1.handle, id: 1) otherwise panic("a send to a service that runs")
+	try sup.watch(c2.handle, id: 2) otherwise panic("a send to a service that runs")
+	try sup.watch(c3.handle, id: 3) otherwise panic("a send to a service that runs")
+	release(c3)
 	let early = spawn Sup.create(1)
 	let earlyDone = early.stopped()
-	try early.watch(c1.clone(), id: 9) otherwise panic("a send to a service that runs")
+	try early.watch(c1.handle, id: 9) otherwise panic("a send to a service that runs")
 	early.shutdown()
 	await earlyDone
 	try c1.work() otherwise panic("a send to a service that runs")

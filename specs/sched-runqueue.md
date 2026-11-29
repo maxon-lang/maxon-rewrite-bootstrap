@@ -420,8 +420,8 @@ function main() returns ExitCode
 	let ping = spawn Ping.create()
 	let idle = spawn Bystander.create()
 	let pong = spawn Pong.create()
-	try ping.hit(pong.clone(), me: ping.clone(), n: totalBounces) otherwise panic("an open mailbox with room takes the send")
-	try idle.poke(ping.clone()) otherwise panic("an open mailbox with room takes the send")
+	try ping.hit(pong.handle, me: ping.handle, n: totalBounces) otherwise panic("an open mailbox with room takes the send")
+	try idle.poke(ping.handle) otherwise panic("an open mailbox with room takes the send")
 	return 42
 end 'main'
 ```
@@ -1041,7 +1041,8 @@ function main() returns ExitCode
 	var sinks = SinkHandleArray.create(0)
 	var i = 0 as Integer
 	while i < 300 'spawnEach'
-		sinks.push(spawn Sink.create())
+		let sink2 = spawn Sink.create()
+		sinks.push(sink2.handle)
 		i = i + 1
 	end 'spawnEach'
 	// Sink #1 is the thread the 257th push moved to the global queue. Nothing has been sent yet, so this
@@ -1253,7 +1254,8 @@ function main() returns ExitCode
 	var leaves = LeafHandleArray.create(0)
 	var i = 0 as Integer
 	while i < leafCount 'spawnEach'
-		leaves.push(spawn Leaf.create(i + 1))
+		let leaf2 = spawn Leaf.create(i + 1)
+		leaves.push(leaf2.handle)
 		i = i + 1
 	end 'spawnEach'
 	let tally = spawn Tally.create()
@@ -1269,7 +1271,7 @@ function main() returns ExitCode
 	while k < leafCount 'sendEach'
 		let leaf = try leaves.get(k as ElementIndex) otherwise panic("leaves.get OOB at {k} — the loop is bounded by the count the pushes above filled")
 		// A temporary argument moves, so each leaf gets its own reference to the collector.
-		try leaf.go(tally.clone()) otherwise panic("an open mailbox with room takes the send")
+		try leaf.go(tally.handle) otherwise panic("an open mailbox with room takes the send")
 		k = k + 1
 	end 'sendEach'
 	let burstPushes = try Scheduler.counters().globalPushes - pushedBefore otherwise panic("out of range")
@@ -1412,8 +1414,8 @@ function main() returns ExitCode
 	let y = spawn Yielder.create()
 	let s = spawn Spawner.create()
 	let tally = spawn Tally.create()
-	try y.go(tally.clone()) otherwise panic("an open mailbox with room takes the send")
-	try s.go(tally.clone()) otherwise panic("an open mailbox with room takes the send")
+	try y.go(tally.handle) otherwise panic("an open mailbox with room takes the send")
+	try s.go(tally.handle) otherwise panic("an open mailbox with room takes the send")
 	var order = 0 as Integer
 	while order < 2 'drain'
 		sleep(drainPollMs)
@@ -1487,7 +1489,8 @@ function main() returns ExitCode
 	var workers = WorkHandleArray.create(0)
 	var i = 0 as Integer
 	while i < 12 'spawnEach'
-		workers.push(spawn Work.create())
+		let work = spawn Work.create()
+		workers.push(work.handle)
 		i = i + 1
 	end 'spawnEach'
 	var r = 0 as Integer

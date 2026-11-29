@@ -5478,7 +5478,8 @@ typealias Plain = (WideBoxHandle, Wide)
 typealias Frozen = (WideBoxHandle, Wide)
 
 function plainOf(n Wide) returns Plain
-	return (spawn Box.create(n), n)
+	let box = spawn Box.create(n)
+	return (box.handle, n)
 end 'plainOf'
 
 function main() returns ExitCode

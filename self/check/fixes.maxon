@@ -24,6 +24,9 @@ export let fixKindBound = "bound"
 
 let fixKindBind = "bind"
 
+// fixKindHandle takes a handle of a service from its owner.
+let fixKindHandle = "handle"
+
 export let fixKindInterpolation = "interpolation"
 
 export let fixKindMatchConsumes = "match consumes"
@@ -444,6 +447,64 @@ end 'hoistWord'
 // `var x509Reader = X509Reader.over(b)` and `x509Reader.sequenceElements()`. A statement is one line; a temporary that the
 // line computes only on some of its runs is bound only where it is a factory's value (factory).
 export function bindFix(t ast.Tree, e ast.NodeID, base String, locals ast.LocalEntryList, ids ast.LocalIDList, factory bool, skip Count) returns diag.Fix
+	return bindAs(t, e: e, base: base, locals: locals, ids: ids, factory: factory, skip: skip, keyword: varKeyword, use: "")
+end 'bindFix'
+
+// ownerCloneFix writes `o.handle` for `o.clone()` of the owner of a service, which is never copied: a handle sends to the
+// service as the owner does.
+export function ownerCloneFix(t ast.Tree, call ast.NodeID) returns diag.Fix
+	let whole = ast.exprExtent(t, e: call)
+	if not whole.isSome() 'unknown'
+		return diag.Fix.none()
+	end 'unknown'
+	let until = whole.unwrap().until as Count
+	let written = ".{cloneMethod}()"
+	if until < written.byteLength() 'short'
+		return diag.Fix.none()
+	end 'short'
+	let begin = try until - written.byteLength() otherwise panic("fixes: a clone is longer than its call")
+	if t.text.sliceBytes(begin, endPos: until) != written 'spelled'
+		return diag.Fix.none()
+	end 'spelled'
+	var edits = diag.FixEdits.create(0)
+	edits.push(diag.FixEdit.make(t.module, begin: at32(begin), until: at32(until), text: ".{ast.serviceHandleMember}"))
+	return fixOf(fixKindHandle, edits: edits)
+end 'ownerCloneFix'
+
+// ownerBindFix binds the owner of a service that the spawn or the call e gives to a new let on the line before its statement,
+// named after the service, and passes the owner's handle where e was: `register(spawn Logger.create())` becomes
+// `let logger = spawn Logger.create()` and `register(logger.handle)`. The name is one the module's text does not write, the
+// skip-th such, so that the bindings of one round of fixes, which are checked apart, are named apart.
+export function ownerBindFix(t ast.Tree, e ast.NodeID, base String, locals ast.LocalEntryList, ids ast.LocalIDList, skip Count) returns diag.Fix
+	var left = skip
+	var n = 1 as Count
+	while true 'candidates'
+		let name = base.clone() if n == 1 else "{base}{n}"
+		if not isLocalName(locals, ids: ids, name: name) and not holdsNameWord(t.text, begin: 0, until: t.text.byteLength(), word: name) 'unused'
+			if left == 0 'chosen'
+				return bindAs(t, e: e, base: name, locals: locals, ids: ids, factory: false, skip: 0, keyword: letKeyword, use: ".{ast.serviceHandleMember}")
+			end 'chosen'
+			left = left - 1
+		end 'unused'
+		n = try n + 1 otherwise panic("fixes: more names than a module holds")
+	end 'candidates'
+	panic("fixes: no unused name")
+end 'ownerBindFix'
+
+// bindsMade is how many of the errors carry a fix that binds a value to a new local.
+export function bindsMade(errs diag.ErrorList) returns Count
+	var n = 0 as Count
+	for i in 0 upto errs.count() 'each'
+		if errs[i].fix.kind == fixKindBind 'bind'
+			n = n + 1
+		end 'bind'
+	end 'each'
+	return n
+end 'bindsMade'
+
+// bindAs binds the temporary e to a new local declared with keyword on the line before its statement (bindFix), and writes
+// the local's name followed by use where e was.
+function bindAs(t ast.Tree, e ast.NodeID, base String, locals ast.LocalEntryList, ids ast.LocalIDList, factory bool, skip Count, keyword String, use String) returns diag.Fix
 	let found = ast.exprExtent(t, e: e)
 	if not found.isSome() 'unknown'
 		return diag.Fix.none()
@@ -464,13 +525,13 @@ export function bindFix(t ast.Tree, e ast.NodeID, base String, locals ast.LocalE
 	let value = t.text.sliceBytes(begin, endPos: extent.until as Count)
 	var edits = diag.FixEdits.create(0)
 	if begin == start 'statement'
-		edits.push(diag.FixEdit.make(t.module, begin: extent.begin, until: extent.until, text: "{varKeyword} {name} = {value}\n{indent}{name}"))
+		edits.push(diag.FixEdit.make(t.module, begin: extent.begin, until: extent.until, text: "{keyword} {name} = {value}\n{indent}{name}{use}"))
 	end 'statement' else 'operand'
-		edits.push(diag.FixEdit.insert(t.module, at: at32(start), text: "{varKeyword} {name} = {value}\n{indent}"))
-		edits.push(diag.FixEdit.make(t.module, begin: extent.begin, until: extent.until, text: name))
+		edits.push(diag.FixEdit.insert(t.module, at: at32(start), text: "{keyword} {name} = {value}\n{indent}"))
+		edits.push(diag.FixEdit.make(t.module, begin: extent.begin, until: extent.until, text: "{name}{use}"))
 	end 'operand'
 	return fixOf(fixKindBind, edits: edits)
-end 'bindFix'
+end 'bindAs'
 
 // shadowCloneFix writes `let name = name.clone()` on the line before the statement that holds the closure e, which stays in
 // scope for the rest of the block, so that e captures a clone. The clone moves into the closure, so a statement that reads

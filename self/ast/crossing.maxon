@@ -31,6 +31,7 @@ function holdsBorrowWithin(mutates tt TypeSlot, reads TypeTable, t TypeID, mutat
 		builtinPromise gives false
 		builtinReply gives false
 		builtinService gives false
+		builtinOwner gives false
 		invalid gives false
 		primBool gives false
 		primString gives false
@@ -90,22 +91,34 @@ end 'nominalHoldsBorrow'
 // cown hold another service's state, which is that service's, and a type parameter holds one only at an instance.
 export function holdsReply(mutates tt TypeSlot, reads TypeTable, t TypeID) returns bool
 	var visiting = TypeIDList.create(0)
-	return holdsReplyWithin(tt, reads: reads, t: t, visiting: visiting)
+	return holdsKindWithin(tt, reads: reads, t: t, kind: TypeKind.builtinReply, visiting: visiting)
 end 'holdsReply'
 
-function holdsReplyWithin(mutates tt TypeSlot, reads TypeTable, t TypeID, mutates visiting TypeIDList) returns bool
+// holdsOwner is whether a value of the type t is or holds the owner of a service, by the parts holdsReply looks through.
+export function holdsOwner(mutates tt TypeSlot, reads TypeTable, t TypeID) returns bool
+	var visiting = TypeIDList.create(0)
+	return holdsKindWithin(tt, reads: reads, t: t, kind: TypeKind.builtinOwner, visiting: visiting)
+end 'holdsOwner'
+
+// holdsKindWithin is whether a value of the type t is or holds a value of the built-in kind, a Reply or an owner.
+function holdsKindWithin(mutates tt TypeSlot, reads TypeTable, t TypeID, kind TypeKind, mutates visiting TypeIDList) returns bool
 	if t == noType or holdsTypeID(visiting, t: t) 'none'
 		return false
 	end 'none'
 	visiting.push(t)
-	return match typeKind(tt, reads: reads, t: t) 'k'
-		builtinReply gives true
-		record gives partsHoldReply(tt, reads: reads, t: t, visiting: visiting)
-		unionTy gives partsHoldReply(tt, reads: reads, t: t, visiting: visiting)
-		builtinArray gives argsHoldReply(tt, reads: reads, t: t, visiting: visiting)
-		builtinGroups gives argsHoldReply(tt, reads: reads, t: t, visiting: visiting)
-		builtinFrozen gives argsHoldReply(tt, reads: reads, t: t, visiting: visiting)
-		builtinPromise gives argsHoldReply(tt, reads: reads, t: t, visiting: visiting)
+	let k = typeKind(tt, reads: reads, t: t)
+	if k == kind 'found'
+		return true
+	end 'found'
+	return match k 'k'
+		builtinReply gives false
+		builtinOwner gives false
+		record gives partsHoldKind(tt, reads: reads, t: t, kind: kind, visiting: visiting)
+		unionTy gives partsHoldKind(tt, reads: reads, t: t, kind: kind, visiting: visiting)
+		builtinArray gives argsHoldKind(tt, reads: reads, t: t, kind: kind, visiting: visiting)
+		builtinGroups gives argsHoldKind(tt, reads: reads, t: t, kind: kind, visiting: visiting)
+		builtinFrozen gives argsHoldKind(tt, reads: reads, t: t, kind: kind, visiting: visiting)
+		builtinPromise gives argsHoldKind(tt, reads: reads, t: t, kind: kind, visiting: visiting)
 		builtinCown gives false
 		builtinService gives false
 		builtinCursor gives false
@@ -127,36 +140,36 @@ function holdsReplyWithin(mutates tt TypeSlot, reads TypeTable, t TypeID, mutate
 		interfaceTy gives false
 		funcTy gives false
 	end 'k'
-end 'holdsReplyWithin'
+end 'holdsKindWithin'
 
-function argsHoldReply(mutates tt TypeSlot, reads TypeTable, t TypeID, mutates visiting TypeIDList) returns bool
+function argsHoldKind(mutates tt TypeSlot, reads TypeTable, t TypeID, kind TypeKind, mutates visiting TypeIDList) returns bool
 	let args = typeArgsOf(tt, reads: reads, t: t)
 	for i in 0 upto args.count() 'each'
-		if holdsReplyWithin(tt, reads: reads, t: args[i], visiting: visiting) 'holds'
+		if holdsKindWithin(tt, reads: reads, t: args[i], kind: kind, visiting: visiting) 'holds'
 			return true
 		end 'holds'
 	end 'each'
 	return false
-end 'argsHoldReply'
+end 'argsHoldKind'
 
-function partsHoldReply(mutates tt TypeSlot, reads TypeTable, t TypeID, mutates visiting TypeIDList) returns bool
+function partsHoldKind(mutates tt TypeSlot, reads TypeTable, t TypeID, kind TypeKind, mutates visiting TypeIDList) returns bool
 	let orig = originOf(tt, reads: reads, t: t)
 	for fi in 0 upto typeEntry(tt, reads: reads, t: orig).fields.count() 'fields'
 		let field = fieldType(tt, reads: reads, owner: t, index: fi)
-		if holdsReplyWithin(tt, reads: reads, t: field, visiting: visiting) 'field'
+		if holdsKindWithin(tt, reads: reads, t: field, kind: kind, visiting: visiting) 'field'
 			return true
 		end 'field'
 	end 'fields'
 	for ci in 0 upto typeEntry(tt, reads: reads, t: orig).cases.count() 'cases'
 		for pi in 0 upto typeEntry(tt, reads: reads, t: orig).cases[ci].payload.count() 'payload'
 			let payload = payloadType(tt, reads: reads, owner: t, caseIndex: ci, index: pi)
-			if holdsReplyWithin(tt, reads: reads, t: payload, visiting: visiting) 'held'
+			if holdsKindWithin(tt, reads: reads, t: payload, kind: kind, visiting: visiting) 'held'
 				return true
 			end 'held'
 		end 'payload'
 	end 'cases'
 	return false
-end 'partsHoldReply'
+end 'partsHoldKind'
 
 function holdsTypeID(ts TypeIDList, t TypeID) returns bool
 	for i in 0 upto ts.count() 'each'
@@ -181,7 +194,7 @@ end 'unsendable'
 
 // unsharable is why a value of type t cannot be read from several threads at once, as the iterations of a parallel for
 // read what is around it, or "" when it can: what crosses (unsendable), and borrows too, since the loop ends before what
-// they borrow from does.
+// they borrow from does, and the owner of a service, which the loop only sends through, as through a handle.
 export function unsharable(mutates tt TypeSlot, reads TypeTable, t TypeID) returns String
 	var visiting = TypeIDList.create(0)
 	return unsendableWithin(tt, reads: reads, t: t, functions: true, borrows: true, visiting: visiting)
@@ -220,6 +233,7 @@ function unsendableWithin(mutates tt TypeSlot, reads TypeTable, t TypeID, functi
 		builtinVector128 gives ""
 		builtinCown gives ""
 		builtinService gives ""
+		builtinOwner gives "" if borrows else "'{name}' is the owner of a service, which stays with the scope that holds it and gives a '.handle' to send instead"
 		builtinReply gives ""
 		builtinCursor gives "" if borrows else "'{name}' borrows the buffer it walks"
 		builtinPromise gives "'{name}' is a promise, whose coroutine belongs to the strand that started it"

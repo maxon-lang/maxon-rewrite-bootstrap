@@ -361,7 +361,8 @@ function main() returns ExitCode
 	let hs = ShareHandleArray.create(0)
 	var i = 0 as Integer
 	while i < shares 'spawnEach'
-		hs.push(spawn Share.create(i + 1))
+		let share = spawn Share.create(i + 1)
+		hs.push(share.handle)
 		i = i + 1
 	end 'spawnEach'
 	let replies = ReplyPromiseArray.create(0)

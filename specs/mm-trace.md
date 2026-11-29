@@ -452,7 +452,7 @@ call is short an argument.**
 ```maxon
 function main() returns ExitCode
 	let a = spawn Counter.create()
-	let b = a.clone()
+	let b = a.handle
 	try b.tick() otherwise panic("send tick")
 	return 0
 end 'main'

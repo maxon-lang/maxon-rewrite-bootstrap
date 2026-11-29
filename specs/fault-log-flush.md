@@ -40,8 +40,9 @@ function descend(depth Depth) returns Depth
 end 'descend'
 
 function main() returns ExitCode
+	let textLogHandler = spawn TextLogHandler.create(LogHandlerOptions.create(LogStream.standardError, addTime: false, addSource: false))
 	// TODO: not yet: Log is not designed yet (README, Services: not yet)
-	Log.setDefault(LogSink.create(spawn TextLogHandler.create(LogHandlerOptions.create(LogStream.standardError, addTime: false, addSource: false)), levels: LogLevelVar.create(LogLevels.minimum(LogLevel.info))))
+	Log.setDefault(LogSink.create(textLogHandler.handle, levels: LogLevelVar.create(LogLevels.minimum(LogLevel.info))))
 	// TODO: not yet: Log is not designed yet (README, Services: not yet)
 	Log.error("boom")
 	let reached = descend(0)
@@ -181,8 +182,9 @@ function descend(depth Integer) returns Integer
 end 'descend'
 
 function main() returns ExitCode
+	let textLogHandler = spawn TextLogHandler.create(LogHandlerOptions.create(LogStream.standardError, addTime: false, addSource: false))
 	// TODO: not yet: Log is not designed yet (README, Services: not yet)
-	Log.setDefault(LogSink.create(spawn TextLogHandler.create(LogHandlerOptions.create(LogStream.standardError, addTime: false, addSource: false)), levels: LogLevelVar.create(LogLevels.minimum(LogLevel.info))))
+	Log.setDefault(LogSink.create(textLogHandler.handle, levels: LogLevelVar.create(LogLevels.minimum(LogLevel.info))))
 	// TODO: not yet: Log is not designed yet (README, Services: not yet)
 	Log.error("boom")
 	if descend(1000) != 1000 'grownWrongly'

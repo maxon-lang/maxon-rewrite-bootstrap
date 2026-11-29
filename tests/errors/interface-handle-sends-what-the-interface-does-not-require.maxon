@@ -1,5 +1,5 @@
 // A send through an interface handle reaches only the interface's requirements, whatever else its service declares.
-// expect-error: E3136 at 25:8
+// expect-error: E3136 at 26:8
 export typealias Count = int(0 to 1000)
 
 interface Pinger
@@ -21,7 +21,8 @@ service Echo implements Pinger
 end 'Echo'
 
 function main() returns ExitCode
-	let h = (spawn Echo.create()) as Pinger.handle
+	let echo = spawn Echo.create()
+	let h = echo.handle as Pinger.handle
 	try h.reset() otherwise ignore
 	return 0
 end 'main'

@@ -233,13 +233,14 @@ function main() returns ExitCode
 	let sinkDone = sink.stopped()
 	var holders = Holders.create(0)
 	for h in 0 upto armers 'holders'
-		holders.push(spawn Holder.create(sink.clone()))
+		let holder = spawn Holder.create(sink.handle)
+		holders.push(holder.handle)
 	end 'holders'
 	var runs = Runs.create(0)
 	var armerList = Armers.create(0)
 	for a in 0 upto armers 'armers'
 		let armer = spawn Armer.create(a * perArmer)
-		runs.push(try armer.run(sink.clone(), holders: holders.clone()) otherwise panic("a send to a service that runs"))
+		runs.push(try armer.run(sink.handle, holders: holders.clone()) otherwise panic("a send to a service that runs"))
 		armerList.push(armer)
 	end 'armers'
 	while not runs.isEmpty() 'runs'

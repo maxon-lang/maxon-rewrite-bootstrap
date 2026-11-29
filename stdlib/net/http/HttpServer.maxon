@@ -121,7 +121,8 @@ public type HttpServer
 	/// connection calls `handler`, which they share frozen, for each request it reads (`server.serve(freeze(Hello.create()))`).
 	public function serve(destructs self, consumes handler frozen with HttpHandler, config ServerConfig = ServerConfig.create()) returns HttpServing
 		let frozenConfig = freeze(config.clone())
-		return HttpServing.over(spawn Acceptor.create(listener, handler: handler, config: frozenConfig))
+		let acceptor = spawn Acceptor.create(listener, handler: handler, config: frozenConfig)
+		return HttpServing.over(acceptor.handle)
 	end 'serve'
 
 	/// Stop listening and release the port, serving nothing.

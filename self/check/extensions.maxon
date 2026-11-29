@@ -415,20 +415,25 @@ function bindMemberRef(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 end 'bindMemberRef'
 
 // isHandleRef is whether Owner.member names the handle of a service of the type Owner, `Calc.handle`, or of a service
-// known by an interface Owner, `Logger.handle`, which is no typealias: the type reference is the handle's type
-// (handleTypeOf).
+// known by an interface Owner, `Logger.handle`, or the owner of a service of the type Owner, `Calc.owner`, which is no
+// typealias: the type reference is the handle's or the owner's type (handleTypeOf). A spawn gives the owner of a service of
+// a type, so an interface names no owner.
 function isHandleRef(p ast.Project, ref ast.MemberRef) returns bool
 	let kind = ast.declKindOf(p, ref: ref.owner)
+	if ref.member == ast.serviceOwnerMember 'owner'
+		return kind == ast.DeclKind.typeDecl
+	end 'owner'
 	return ref.member == ast.serviceHandleMember and (kind == ast.DeclKind.typeDecl or kind == ast.DeclKind.interfaceDecl)
 end 'isHandleRef'
 
-// handleTypeOf is the handle type that the type reference tr names, `Owner.handle`, when it is one.
+// handleTypeOf is the handle or the owner type that the type reference tr names, `Owner.handle` or `Owner.owner`, when it
+// is one.
 function handleTypeOf(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, tr ast.NodeID, mutates errs diag.ErrorList) returns table.Option with ast.TypeID
 	for i in 0 upto ast.resolutionOf(p, ms: ms).memberRefs.count() 'each'
 		if ast.resolutionOf(p, ms: ms).memberRefs[i].node == tr and isHandleRef(p, ref: ast.resolutionOf(p, ms: ms).memberRefs[i]) 'hit'
 			let owner = ast.resolutionOf(p, ms: ms).memberRefs[i].owner.clone()
 			match consumes typeOfDecl(p, ms: ms, ref: owner) 'state'
-				some(state) then return table.Option.some(serviceHandleType(c, p: p, ms: ms, off: ms.tree().startOf(tr), state: state, errs: errs))
+				some(state) then return table.Option.some(serviceOwnerType(c, p: p, ms: ms, off: ms.tree().startOf(tr), state: state, errs: errs) if ast.resolutionOf(p, ms: ms).memberRefs[i].member == ast.serviceOwnerMember else serviceHandleType(c, p: p, ms: ms, off: ms.tree().startOf(tr), state: state, errs: errs))
 				none then return table.Option.none
 			end 'state'
 		end 'hit'

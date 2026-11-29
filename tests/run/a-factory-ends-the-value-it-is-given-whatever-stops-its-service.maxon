@@ -44,8 +44,8 @@ service Keeper implements Ends
 	end 'finish'
 end 'Keeper'
 
-// release takes the last handle of an opener and drops it.
-function release(consumes opener Opener.handle)
+// release takes the owner of an opener, its last handle, and drops it.
+function release(consumes opener Opener.owner)
 end 'release'
 
 function main() returns ExitCode

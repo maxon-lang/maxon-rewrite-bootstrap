@@ -95,7 +95,7 @@ end 'serving'
 function exchangeOver(server HttpServer) returns ExitCode
 	let port = server.port()
 	let auth = spawn Auth.create()
-	let peer = async serving(server, auth: auth.clone())
+	let peer = async serving(server, auth: auth.handle)
 	let allowed = try HttpClient.get("http://127.0.0.1:{port}/secret") otherwise 'cancelled1'
 		peer.cancel()
 		return 2
@@ -188,8 +188,8 @@ end 'serving'
 function exchangeOver(server HttpServer) returns ExitCode
 	let port = server.port()
 	let auth = spawn Auth.create()
-	auth.shutdown()
-	let peer = async serving(server, auth: auth.clone())
+	auth.handle.shutdown()
+	let peer = async serving(server, auth: auth.handle)
 	let busy = try HttpClient.get("http://127.0.0.1:{port}/anything") otherwise 'cancelled'
 		peer.cancel()
 		return 2
@@ -293,8 +293,8 @@ end 'serving'
 function exchangeOver(server HttpServer) returns ExitCode
 	let port = server.port()
 	let directory = spawn Directory.create()
-	let auth = spawn Auth.create(directory.clone())
-	let peer = async serving(server, auth: auth.clone())
+	let auth = spawn Auth.create(directory.handle)
+	let peer = async serving(server, auth: auth.handle)
 	let first = try HttpClient.get("http://127.0.0.1:{port}/alice") otherwise 'cancelled1'
 		peer.cancel()
 		return 2
@@ -633,7 +633,7 @@ end 'serving'
 function exchangeOver(server HttpServer) returns ExitCode
 	let port = server.port()
 	let auth = spawn Auth.create()
-	let peer = async serving(server, auth: auth.clone())
+	let peer = async serving(server, auth: auth.handle)
 	let answer = try HttpClient.get("http://127.0.0.1:{port}/anything") otherwise 'cancelled'
 		peer.cancel()
 		return 2

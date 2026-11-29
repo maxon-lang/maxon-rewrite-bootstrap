@@ -1832,7 +1832,8 @@ end 'Drawer'
 function main() returns ExitCode
 	var handles = DrawerHandleArray.create(0)
 	for _ in 0 upto drawers 'spawnEach'
-		handles.push(spawn Drawer.create())
+		let drawer = spawn Drawer.create()
+		handles.push(drawer.handle)
 	end 'spawnEach'
 	var replies = DrawsPromiseArray.create(0)
 	for handle in handles 'sendEach'

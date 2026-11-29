@@ -570,7 +570,7 @@ function reachesThroughCown(p ast.Project, mutates ms ast.ModuleState, from ast.
 	if kind.isBuiltin() and kind != ast.TypeKind.builtinSlotKey 'builtin'
 		for ai in 0 upto ast.typeEntry(ms.types, reads: p.types, t: from).typeArgs.count() 'args'
 			let held = ast.typeEntry(ms.types, reads: p.types, t: from).typeArgs[ai]
-			if followHolding(p, ms: ms, label: holder, held: held, isCown: kind == ast.TypeKind.builtinCown or (services and kind == ast.TypeKind.builtinService), target: target, via: via, services: services, path: path, visited: visited) 'found'
+			if followHolding(p, ms: ms, label: holder, held: held, isCown: kind == ast.TypeKind.builtinCown or (services and (kind == ast.TypeKind.builtinService or kind == ast.TypeKind.builtinOwner)), target: target, via: via, services: services, path: path, visited: visited) 'found'
 				return true
 			end 'found'
 		end 'args'

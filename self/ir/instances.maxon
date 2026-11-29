@@ -298,9 +298,9 @@ function visitSites(p ast.Project, mutates ms ast.ModuleState, module diag.Modul
 			continue 'each'
 		end 'behaviour'
 		let boxed = ast.boxedTo(p.typings[ast.modIndex(module)], node: site)
-		let boxedTy = ast.substituteType(ms.types, reads: p.types, t: exprType(p, module: module, node: site), params: bindParams, args: bindArgs)
+		let boxedTy = ast.substituteType(ms.types, reads: p.types, t: boxedSource(p, module: module, node: site), params: bindParams, args: bindArgs)
 		if boxed != ast.noType and not standsForInterface(p, ms: ms, t: boxedTy) 'box'
-			requireBoxCrossing(p, ms: ms, module: module, site: site, iface: boxed, written: exprType(p, module: module, node: site), t: boxedTy, errs: errs)
+			requireBoxCrossing(p, ms: ms, module: module, site: site, iface: boxed, written: boxedSource(p, module: module, node: site), t: boxedTy, errs: errs)
 			if not noteTable(p, ms: ms, module: module, site: site, iface: boxed, bindParams: bindParams, bindArgs: bindArgs, bindWitnesses: bindWitnesses, found: found, errs: errs) 'deepTable'
 				return false
 			end 'deepTable'
@@ -460,7 +460,7 @@ end 'runsFunction'
 
 // noteTable notes the instances that the methods of the table of a value boxed at site run.
 function noteTable(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, iface ast.TypeID, bindParams ast.TypeIDList, bindArgs ast.TypeIDList, bindWitnesses ast.WitnessList, mutates found InstanceSet, mutates errs diag.ErrorList) returns bool
-	let src = exprType(p, module: module, node: site)
+	let src = boxedSource(p, module: module, node: site)
 	var methods = ast.FuncIDList.create(0)
 	match consumes witnessTable(p, ms: ms, module: module, site: site, src: src, iface: iface, bindParams: bindParams, bindArgs: bindArgs, bindWitnesses: bindWitnesses, errs: errs) 'table'
 		some(t) then methods = t.methods

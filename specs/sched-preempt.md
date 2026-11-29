@@ -250,7 +250,8 @@ function main() returns ExitCode
 	let spinners = SpinnerHandleArray.create(0)
 	var i = 0 as Count
 	while i < Scheduler.processorCount() 'spawnEach'
-		spinners.push(spawn Spinner.create(released.clone()))
+		let spinner = spawn Spinner.create(released.clone())
+		spinners.push(spinner.handle)
 		i = i + 1
 	end 'spawnEach'
 	let b = spawn Bystander.create()
@@ -616,7 +617,8 @@ function main() returns ExitCode
 	let spinners = SpinnerHandleArray.create(0)
 	var i = 0 as Count
 	while i < Scheduler.processorCount() 'spawnEach'
-		spinners.push(spawn Spinner.create(released.clone()))
+		let spinner = spawn Spinner.create(released.clone())
+		spinners.push(spinner.handle)
 		i = i + 1
 	end 'spawnEach'
 	let b = spawn Bystander.create()

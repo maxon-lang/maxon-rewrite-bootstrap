@@ -2507,7 +2507,7 @@ function exchangeOver(server HttpServer) returns ExitCode
 	let port = server.port()
 	let gate = spawn Gate.create()
 	let released = ReleaseCell.create(false)
-	let peer = async serving(server, gate: gate.clone(), released: released.clone())
+	let peer = async serving(server, gate: gate.handle, released: released.clone())
 	let slow = async answered(port, path: "/spin")
 	var inside = false
 	while not inside 'untilInside'
@@ -2587,7 +2587,7 @@ end 'main'
 function exchangeOver(server HttpServer) returns ExitCode
 	let port = server.port()
 	let tally = spawn Tally.create()
-	let peer = async serving(server, tally: tally.clone())
+	let peer = async serving(server, tally: tally.handle)
 	for _ in 0 upto 3 'eachRequest'
 		_ = try HttpClient.get("http://127.0.0.1:{port}/count") otherwise 'cancelled48'
 			peer.cancel()

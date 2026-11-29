@@ -681,6 +681,38 @@ function lowerServiceStopNow(mutates l Lowerer, p ast.Project, mutates ms ast.Mo
 	return konst(l, value: 0 as Word)
 end 'lowerServiceStopNow'
 
+// The ends of an owner of a service, each of which consumes it: underneath the owner is a handle, counted as one, which each
+// lets go of once it has done what it says.
+
+// lowerServiceOwnerWait waits until the service has ended: it watches the service's stop, lets go of the owner, and awaits
+// the watch.
+function lowerServiceOwnerWait(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let site = siteOf(l, p: p, node: c.node)
+	let watch = entry(l, p: p, site: site, symbol: Rt.rtServiceStopped, kind: IrKind.kindManaged, args: argsOf1(recv))
+	dropOwner(l, p: p, ms: ms, c: c, recv: recv)
+	emitEntry(l, p: p, site: site, dst: noReg, symbol: Rt.rtAsyncAwait, args: argsOf1(watch), routine: ast.noFunc)
+	return konst(l, value: 0 as Word)
+end 'lowerServiceOwnerWait'
+
+function lowerServiceOwnerShutdown(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	_ = lowerServiceShutdown(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	dropOwner(l, p: p, ms: ms, c: c, recv: recv)
+	return konst(l, value: 0 as Word)
+end 'lowerServiceOwnerShutdown'
+
+function lowerServiceOwnerStopNow(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	_ = lowerServiceStopNow(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	dropOwner(l, p: p, ms: ms, c: c, recv: recv)
+	return konst(l, value: 0 as Word)
+end 'lowerServiceOwnerStopNow'
+
+// dropOwner lets go of the owner that an end of it consumed.
+function dropOwner(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg)
+	let ownerTy = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: c.receiver))
+	let drop = dropType(l, p: p, ms: ms, t: ownerTy)
+	emitDropReg(l, src: recv, ty: drop)
+end 'dropOwner'
+
 // stateFinish is the finish of the service state type stateTy where it implements Ends, and noFunc where it does not.
 function stateFinish(p ast.Project, mutates ms ast.ModuleState, stateTy ast.TypeID) returns ast.FuncID
 	if not ast.ends(p, tt: ms.types, reads: p.types, nt: stateTy) 'plain'
