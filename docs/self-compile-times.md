@@ -94,6 +94,7 @@ taken on `eric-pc` and whose cell was corrected.
 | 2026-11-29 | d6bc4580 | A digit escape of a string or a byte string with too few hex digits is E1004 in maxon's words and place | 191501 | 2278 | 2401 | 2305 | 7164983 | 665.8 | 695.9 | x64-windows | C2 +39.5% |
 | 2026-11-29 | 134702cd | first row of `gate selftime`, on origin/main (the third of three runs: 3005, 3137, 3108 ms); the first row since 2026-11-24 | 191430 | 3101 | 3125 | 3108 | 7161783 | 657.4 | 686.2 | eric-pc x64-windows |  |
 | 2026-11-29 | 27e6f939 | An integer literal past u64.max is E2011 in maxon's words, not the generic E2004 | 191505 | 2582 | 2882 | 2539 | 7165239 | 665.6 | 695.0 | desky x64-windows |  |
+| 2026-11-29 | dc1cd7b5 | A reserved name used as a value is E3155, and an implements clause naming no interface E3015, in maxon's words | 191558 | 2395 | 2335 | 2302 | 7167479 | 665.8 | 694.2 | desky x64-windows |  |
 
 ## Self-build A/B and the run-time checks in the compiler
 
