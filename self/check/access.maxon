@@ -212,9 +212,6 @@ function checkTupleElement(mutates c Checker, p ast.Project, mutates ms ast.Modu
 		checkFail(c.modID, off: off, code: diag.errTypeMismatch, msg: "an element of a tuple is an expression with no value", errs: errs)
 		return ast.noType
 	end 'noValue'
-	if not requireSigned64(c, off: off, t: t, p: p, ms: ms, errs: errs) 'wide'
-		return ast.noType
-	end 'wide'
 	if wanted != ast.noType 'stated'
 		let elementPlace = "element {index} of tuple {nameOfType(p, ms: ms, t: want)}"
 		if not coerce(c, p: p, ms: ms, node: node, at: exprOffset(c, p: p, ms: ms, node: node), src: t, target: wanted, wrong: Mismatch.assignment(elementPlace.clone(), bare: elementPlace), errs: errs) 'badType'

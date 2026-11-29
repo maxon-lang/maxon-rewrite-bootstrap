@@ -229,8 +229,9 @@ function unionWordOf(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns St
 	return unionWord
 end 'unionWordOf'
 
-// checkSubject refuses a subject that cannot be matched on.
-function checkSubject(mutates c Checker, p ast.Project, ms ast.ModuleState, core ast.NodeID, subject ast.NodeID, subjectTy ast.TypeID, st ast.TypeID, mutates errs diag.ErrorList) returns bool
+// checkSubject refuses a subject that cannot be matched on: at the first arm's pattern where that is a literal, whose type is
+// not the subject's (E2028), as maxon refuses it, and otherwise at the subject.
+function checkSubject(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, core ast.NodeID, subject ast.NodeID, subjectTy ast.TypeID, st ast.TypeID, mutates errs diag.ErrorList) returns bool
 	let off = offsetOf(c, p: p, ms: ms, node: subject)
 	if ast.matchCoreConsumes(ms.tree(), id: core) and isFrozenType(p, ms: ms, t: subjectTy) 'frozen'
 		checkFail(c.modID, off: off, code: diag.errMoveOutOfField, msg: "the contents of a frozen value are shared with its other owners, so 'match consumes' cannot take them apart; match without 'consumes', or use 'thaw(...)' for an owned copy", errs: errs)
@@ -246,6 +247,21 @@ function checkSubject(mutates c Checker, p ast.Project, ms ast.ModuleState, core
 	if ast.isIntType(ms.types, reads: p.types, t: st) or st == p.builtins.stringTy or st == p.builtins.characterTy or st == p.builtins.boolTy or k == ast.TypeKind.enumTy or k == ast.TypeKind.unionTy 'matchable'
 		return true
 	end 'matchable'
+	let armsRef = ast.matchCoreArmsRef(ms.tree(), id: core)
+	if ms.tree().listLen(armsRef) > 0 'arms'
+		let patternsRef = ast.matchArmPatternsRef(ms.tree(), id: ms.tree().listAt(armsRef, index: 0) as ast.NodeID)
+		if ms.tree().listLen(patternsRef) > 0 'patterns'
+			let first = ms.tree().listAt(patternsRef, index: 0) as ast.NodeID
+			let mark = errs.count()
+			if ast.patternForm(ms.tree(), id: first) == ast.PatternKind.patLiteral 'literal'
+				var state = MatchState.make(off)
+				checkLiteralPattern(c, p: p, ms: ms, pattern: first, st: st, state: state, errs: errs)
+			end 'literal'
+			if failedSince(errs, mark: mark) 'refused'
+				return false
+			end 'refused'
+		end 'patterns'
+	end 'arms'
 	checkFail(c.modID, off: off, code: diag.errTypeMismatch, msg: "cannot match on a value of {nameOfType(p, ms: ms, t: st)}", errs: errs)
 	return false
 end 'checkSubject'

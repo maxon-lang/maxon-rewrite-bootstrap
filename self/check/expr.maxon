@@ -402,6 +402,9 @@ function checkNameExpr(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		checkFail(c.modID, off: off, code: diag.errExpressionError, msg: "'Self' is a type, not a value", errs: errs)
 		return ast.noType
 	end 'selfName'
+	if c.chainCall != 0 as ast.NodeID and chainNamesNothing(c, p: p, ms: ms, head: e, errs: errs) 'chain'
+		return ast.noType
+	end 'chain'
 	if isReservedFunctionName(name) 'reserved'
 		checkFail(c.modID, off: off, code: diag.errReservedFunctionValue, msg: diag.reservedFunctionValue(name), errs: errs)
 		return ast.noType

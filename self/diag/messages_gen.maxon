@@ -170,6 +170,11 @@ export function undefinedFunction(name String) returns String
 	return "call to undefined function '{name}'"
 end 'undefinedFunction'
 
+// The text of errUnknownFunction for: call to undefined function '{name}': nothing declares a binding, directory or type `{qualifier}`
+export function undefinedQualifiedFunction(name String, qualifier String) returns String
+	return "call to undefined function '{name}': nothing declares a binding, directory or type `{qualifier}`"
+end 'undefinedQualifiedFunction'
+
 // The text of errTypeMismatch for: type mismatch: 'expected {expected}, got {got}'
 export function expectedGot(expected String, got String) returns String
 	return "type mismatch: 'expected {expected}, got {got}'"
@@ -525,6 +530,11 @@ export function bareTypeArgument(name String) returns String
 	return "Cannot use bare type '{name}' as a type argument; use a ranged typealias instead (e.g. typealias MyType = {name}(...))"
 end 'bareTypeArgument'
 
+// The text of errFloatTypeArgument for: Cannot use bare type 'float' as a type argument; use a ranged typealias instead (e.g. typealias MyType = float(...))
+export function bareFloatTypeArgument() returns String
+	return "Cannot use bare type 'float' as a type argument; use a ranged typealias instead (e.g. typealias MyType = float(...))"
+end 'bareFloatTypeArgument'
+
 // The text of errBaseNotGeneric for: Type '{name}' has no associated types
 export function baseNotGeneric(name String) returns String
 	return "Type '{name}' has no associated types"
@@ -734,6 +744,11 @@ end 'letToMutatesParam'
 export function literalToWrittenParam(param String) returns String
 	return "cannot pass a literal to a function that writes parameter '{param}'; pass a `var`"
 end 'literalToWrittenParam'
+
+// The text of errAssignToImmutable for: cannot pass '{name}' to a function that writes parameter '{param}' in a closure: the closure holds its own copy of '{name}', so a write through '{param}' cannot reach the original; pass a clone()
+export function capturedLetToWrittenParam(name String, param String) returns String
+	return "cannot pass '{name}' to a function that writes parameter '{param}' in a closure: the closure holds its own copy of '{name}', so a write through '{param}' cannot reach the original; pass a clone()"
+end 'capturedLetToWrittenParam'
 
 // The text of errAssignToImmutable for: cannot pass an expression to a function that writes parameter '{param}'; pass a `var`
 export function expressionToWrittenParam(param String) returns String

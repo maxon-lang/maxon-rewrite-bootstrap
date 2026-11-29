@@ -45,7 +45,8 @@ ErrBaseNotGeneric	E2055	genericBaseNotGeneric	halts	A 'Base with Args' names a b
 ErrTypeArgumentCount	E2056	genericArityMismatch	goes-on	A generic instance names the wrong number of type arguments.
 ErrTestOutsideTestFile	E2058	parserTestOutsideTestFile	halts	A 'test' declaration is in a file whose name does not end in '.maxtest'.
 ErrTestEmptyName	E2059	parserTestEmptyName	halts	A 'test' declaration has an empty name.
-ErrBareTypeArgument	E2061	genericBarePrimitiveArg	halts	A type argument is a bare int or float, which names no range; a ranged typealias does.
+ErrBareTypeArgument	E2061	genericBarePrimitiveArg	halts	A type argument is a bare int, which names no range; a ranged typealias does.
+ErrFloatTypeArgument	E2062	genericFloatTypeArg	halts	A type argument is a bare float, which names no range; a ranged float typealias does.
 ErrDirectiveUnbalanced	E2063	directiveUnbalanced	halts	A '#if' has no '#endif', or an '#else' or '#endif' has no '#if'.
 ErrDirectiveUnknownPredicate	E2064	directiveUnknownPredicate	halts	A '#if' condition calls a function that is not 'os', 'arch', 'testing', 'rcSanitize', 'leakReport' or 'debugstream'.
 ErrDirectiveMalformedCondition	E2065	directiveMalformedCondition	halts	A '#if' condition is not a combination of predicate calls, or text follows it on its line.

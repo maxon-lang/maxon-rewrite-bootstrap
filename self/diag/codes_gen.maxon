@@ -108,8 +108,11 @@ export let errTestOutsideTestFile = "E2058"
 // A 'test' declaration has an empty name.
 export let errTestEmptyName = "E2059"
 
-// A type argument is a bare int or float, which names no range; a ranged typealias does.
+// A type argument is a bare int, which names no range; a ranged typealias does.
 export let errBareTypeArgument = "E2061"
+
+// A type argument is a bare float, which names no range; a ranged float typealias does.
+export let errFloatTypeArgument = "E2062"
 
 // A '#if' has no '#endif', or an '#else' or '#endif' has no '#if'.
 export let errDirectiveUnbalanced = "E2063"

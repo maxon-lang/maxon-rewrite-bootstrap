@@ -680,7 +680,10 @@ function callMember(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	if named != ast.noType 'type'
 		return callOnType(c, p: p, ms: ms, call: call, nt: named, name: name, errs: errs)
 	end 'type'
+	let outerChain = c.chainCall
+	c.chainCall = call if chainHead(ms.tree(), e: obj) != 0 as ast.NodeID else 0 as ast.NodeID
 	let checked = checkExpr(c, p: p, ms: ms, e: obj, errs: errs)
+	c.chainCall = outerChain
 	let joined = joinedReceiver(c, p: p, ms: ms, call: call, obj: obj, receiver: checked, name: name, errs: errs) if checked != ast.noType else ast.noType
 	let receiver = writtenReceiver(c, p: p, ms: ms, call: call, obj: obj, receiver: joined, name: name, errs: errs) if joined != ast.noType else ast.noType
 	if receiver == ast.noType 'badReceiver'
@@ -699,6 +702,49 @@ function callMember(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	end 'fieldValue'
 	return callOnValue(c, p: p, ms: ms, call: call, receiver: receiver, name: name, errs: errs)
 end 'callMember'
+
+// chainHead is the name a receiver that is a chain of members on a name starts with (`a` of `a.b`), or none.
+function chainHead(t ast.Tree, e ast.NodeID) returns ast.NodeID
+	var at = e
+	while t.kindOf(at) == ast.NodeKind.memberExpr 'members'
+		at = ast.memberExprObj(t, id: at)
+	end 'members'
+	return at if t.kindOf(at) == ast.NodeKind.nameExpr else 0 as ast.NodeID
+end 'chainHead'
+
+// chainNamesNothing refuses the call c.chainCall, whose receiver's chain starts with head, a name that stands for nothing, and
+// is whether it did, as maxon refuses it: a chain on an intrinsic's prefix is a call of no intrinsic, and one of two members
+// or more (`a.b.c()`) a call of a function nothing declares, at the name of the function. A name of one member is a variable
+// nothing declares (checkNameExpr).
+function chainNamesNothing(c Checker, p ast.Project, ms ast.ModuleState, head ast.NodeID, mutates errs diag.ErrorList) returns bool
+	let call = c.chainCall
+	let callee = ast.callExprCallee(ms.tree(), id: call)
+	let obj = ast.memberExprObj(ms.tree(), id: callee)
+	if chainHead(ms.tree(), e: obj) != head 'notThisChain'
+		return false
+	end 'notThisChain'
+	let name = ast.nameExprName(ms.tree(), id: head)
+	let qualifier = chainSpelling(ms.tree(), e: obj)
+	let written = "{qualifier}.{ast.memberExprName(ms.tree(), id: callee)}"
+	let off = offsetOf(c, p: p, ms: ms, node: call)
+	if isReservedName(name) 'reserved'
+		checkFail(c.modID, off: off, code: diag.errUnknownFunction, msg: diag.undefinedReservedFunction(written), errs: errs)
+		return true
+	end 'reserved'
+	if ms.tree().kindOf(obj) != ast.NodeKind.memberExpr 'oneMember'
+		return false
+	end 'oneMember'
+	diag.pushUnqualifiedErrorAt(errs, code: diag.errUnknownFunction, message: diag.undefinedQualifiedFunction(written, qualifier: qualifier), module: c.modID, offset: off, name: name.clone(), at: offsetOf(c, p: p, ms: ms, node: head))
+	return true
+end 'chainNamesNothing'
+
+// chainSpelling is a chain of members on a name as it is written, `a.b`.
+function chainSpelling(t ast.Tree, e ast.NodeID) returns String
+	if t.kindOf(e) == ast.NodeKind.memberExpr 'member'
+		return "{chainSpelling(t, e: ast.memberExprObj(t, id: e))}.{ast.memberExprName(t, id: e)}"
+	end 'member'
+	return ast.nameExprName(t, id: e).clone()
+end 'chainSpelling'
 
 // checkArgsAlone types each argument of a call whose receiver was refused, which names no method to bind them to: an
 // argument's own mistakes are reported beside the receiver's, as maxon reports them. A closure that leaves a parameter's

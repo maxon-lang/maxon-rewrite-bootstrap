@@ -239,7 +239,7 @@ end 'takesElement'
 
 // refusesUnwritable reports an argument of a type other than its 'mutates' parameter's that is no place the callee could
 // write at all, which maxon reports before the mismatch (E2013), and is whether it did: a literal, a let local, which fix
-// declares a var, or arithmetic. A call's result is left to the mismatch, since a conversion to an interface may make a
+// declares a var, a closure's capture of one, or arithmetic. A call's result is left to the mismatch, since a conversion to an interface may make a
 // place of it.
 function refusesUnwritable(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, value ast.NodeID, param String, mutates errs diag.ErrorList) returns bool
 	let k = ms.tree().kindOf(value)
@@ -258,7 +258,18 @@ function refusesUnwritable(c Checker, p ast.Project, ms ast.ModuleState, call as
 		some(info) gives info.local if info.kind == ast.NameKind.nameLocal else ast.noLocal
 		none gives ast.noLocal
 	end 'info'
-	if local == ast.noLocal or c.typing.locals[local as Count].isVar or c.typing.locals[local as Count].isParam or c.typing.locals[local as Count].isCapture 'notLet'
+	if local != ast.noLocal and c.typing.locals[local as Count].isCapture 'capture'
+		var outer = capturedFrom(c, inner: local)
+		while outer != ast.noLocal and c.typing.locals[outer as Count].isCapture 'through'
+			outer = capturedFrom(c, inner: outer)
+		end 'through'
+		if outer == ast.noLocal or c.typing.locals[outer as Count].isVar or c.typing.locals[outer as Count].isParam 'notLet'
+			return false
+		end 'notLet'
+		failAt(c, p: p, ms: ms, node: call, code: diag.errAssignToImmutable, msg: diag.capturedLetToWrittenParam(c.typing.locals[local as Count].name.clone(), param: param), errs: errs)
+		return true
+	end 'capture'
+	if local == ast.noLocal or c.typing.locals[local as Count].isVar or c.typing.locals[local as Count].isParam 'notLet'
 		return false
 	end 'notLet'
 	checkFailFixed(c.modID, off: offsetOf(c, p: p, ms: ms, node: call), code: diag.errAssignToImmutable, msg: diag.letToMutatesParam(c.typing.locals[local as Count].name.clone(), param: param), fix: varFix(ms.tree(), stmt: c.typing.locals[local as Count].definedAt), errs: errs)

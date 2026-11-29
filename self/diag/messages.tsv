@@ -40,6 +40,7 @@ entryWrongReturnType	ErrMainWrongReturnType	Function '{name}' must return ExitCo
 entryTakesParameters	ErrEntryTakesParameters	Function '{name}' must take no parameters
 entryCannotThrow	ErrMainCannotThrow	{name} cannot throw: '{name}'
 undefinedFunction	ErrUnknownFunction	call to undefined function '{name}'
+undefinedQualifiedFunction	ErrUnknownFunction	call to undefined function '{name}': nothing declares a binding, directory or type `{qualifier}`
 expectedGot	ErrTypeMismatch	type mismatch: 'expected {expected}, got {got}'
 expectedGotCast	ErrTypeMismatch	type mismatch: 'expected {expected}, got {got}' — cast the value with 'as {expected}'
 assignMismatch	ErrTypeMismatch	cannot assign a value of type '{got}' to {place}, which holds '{expected}'
@@ -111,6 +112,7 @@ constructorRestricted	ErrConstructorRestriction	type '{typeName}' can only be co
 byteStringCodepointRange	ErrInvalidEscape	Codepoint {codepoint} exceeds the byte range 0-255 in byte string literal; use a {escape} hex escape to embed a raw byte
 returnInInitializer	ErrReturnInInitializer	`return` has no function to leave in the initializer of '{binding}' — end a handler there with `panic(…)`, or give the `try` a fallback value with `otherwise <expr>`
 bareTypeArgument	ErrBareTypeArgument	Cannot use bare type '{name}' as a type argument; use a ranged typealias instead (e.g. typealias MyType = {name}(...))
+bareFloatTypeArgument	ErrFloatTypeArgument	Cannot use bare type 'float' as a type argument; use a ranged typealias instead (e.g. typealias MyType = float(...))
 baseNotGeneric	ErrBaseNotGeneric	Type '{name}' has no associated types
 promiseStorageMismatch	ErrPromiseStorageMismatch	a promise of {held} cannot be stored in '{slot}', which holds {claim}
 comparisonWritesParameter	ErrComparisonMethodWrites	'{method}' writes its parameter '{param}', but a method behind the comparison operators may not modify its operand — `==`, `!=`, `<`, `<=`, `>` and `>=` pass it by value
@@ -153,6 +155,7 @@ duplicateDefinition	ErrDuplicateDefinition	duplicate definition of '{name}' — 
 letFieldReassigned	ErrAssignToImmutable	'{name}' is a let field and cannot be reassigned
 letToMutatesParam	ErrAssignToImmutable	'{name}' is a let and cannot be passed to the `mutates` parameter '{param}'; bind it to a `var`
 literalToWrittenParam	ErrAssignToImmutable	cannot pass a literal to a function that writes parameter '{param}'; pass a `var`
+capturedLetToWrittenParam	ErrAssignToImmutable	cannot pass '{name}' to a function that writes parameter '{param}' in a closure: the closure holds its own copy of '{name}', so a write through '{param}' cannot reach the original; pass a clone()
 expressionToWrittenParam	ErrAssignToImmutable	cannot pass an expression to a function that writes parameter '{param}'; pass a `var`
 missingMethods	ErrConformance	Partial interface implementation: type '{typeName}' is missing {count} method(s):
 wrongSignatureMethods	ErrConformance	Partial interface implementation: type '{typeName}' has {count} method(s) with wrong signature:
