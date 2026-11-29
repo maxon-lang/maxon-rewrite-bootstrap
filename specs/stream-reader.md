@@ -784,18 +784,18 @@ function digit(symbol Byte) returns Byte
 	if symbol >= 0x61 'letter'
 		return symbol - 0x57
 	end 'letter'
-	return symbol - 0x30
+	return try symbol - 0x30 otherwise panic("out of range")
 end 'digit'
 
 function fromHex(hex String) returns ByteArray
-	let bytes = ByteArray.create(0)
+	var bytes = ByteArray.create(0)
 	var high = 0 as Byte
 	var isHigh = true
 	for symbol in hex.bytes() 'eachSymbol'
 		if isHigh 'first'
 			high = digit(symbol)
 		end 'first' else 'second'
-			bytes.push(high * 16 + digit(symbol))
+			bytes.push(try high * 16 + digit(symbol) otherwise panic("out of range"))
 		end 'second'
 		isHigh = not isHigh
 	end 'eachSymbol'
@@ -844,7 +844,7 @@ function identityOf(chainHex String, keyHex String) returns TlsIdentity
 end 'identityOf'
 
 function trustedClient(rootHex String) returns TlsClientOptions
-	let options = TlsClientOptions.create()
+	var options = TlsClientOptions.create()
 	try options.setTrustedRoots(RootCertificates from [fromHex(rootHex)]) otherwise panic("the case's root was refused")
 	try options.setServerName("example.com") otherwise panic("the case's server name was refused")
 	options.setVerificationTime(1767225600)
@@ -852,7 +852,7 @@ function trustedClient(rootHex String) returns TlsClientOptions
 end 'trustedClient'
 
 function trustedServer(identity TlsIdentity) returns TlsServerOptions
-	let options = TlsServerOptions.create(identity)
+	var options = TlsServerOptions.create(identity)
 	options.setVerificationTime(1767225600)
 	return options
 end 'trustedServer'
@@ -863,15 +863,15 @@ let leafP256Hex = "3082015930820100a00302010202010a300a06082a8648ce3d040302300f3
 
 let keyP256Hex = "3041020100301306072a8648ce3d020106082a8648ce3d0301070427302502010104200f9999d9198528f9f986f8315fe0c7aaf7b2aef840198d77b859dc4f4a8c4a2b"
 
-function sendsTwoLines(listener TlsListener, closes bool) returns String
-	let stream = try listener.accept() otherwise (error) 'refused'
+function sendsTwoLines(mutates listener TlsListener, closes bool) returns String
+	var stream = try listener.accept() otherwise (error) 'refused'
 		return "accept: {describe(error)}"
 	end 'refused'
 	_ = try stream.send("first line\nsecond line\n") otherwise (error) 'unsent'
 		return "send: {describe(error)}"
 	end 'unsent'
 	if closes 'closing'
-		stream.close()
+		try stream.close() otherwise ignore
 		return "closed"
 	end 'closing'
 	return "dropped"
@@ -881,14 +881,14 @@ function readsLines(options TlsClientOptions, port NetworkPort) returns String
 	let stream = try TlsClient.connect("127.0.0.1", port: port, options: options) otherwise (error) 'refused'
 		return "connect: {describe(error)}"
 	end 'refused'
-	let reader = StreamReader.over(stream)
+	var reader = StreamReader.over(stream)
 	var heard = ""
 	while true 'reading'
 		let read = try reader.readLine() otherwise (error) 'failed'
 			return "heard [{heard}] then {failure(error)}"
 		end 'failed'
 		match read 'read'
-			line(text) then heard.append("{text};")
+			line(text) then heard = "{heard}{text};"
 			ended then return "heard [{heard}] then ended"
 		end 'read'
 	end 'reading'
@@ -896,7 +896,7 @@ function readsLines(options TlsClientOptions, port NetworkPort) returns String
 end 'readsLines'
 
 function main() returns ExitCode
-	let listener = try TlsListener.bind("127.0.0.1", port: 0, options: trustedServer(identityOf(leafP256Hex, keyHex: keyP256Hex))) otherwise return 1
+	var listener = try TlsListener.bind("127.0.0.1", port: 0, options: trustedServer(identityOf(leafP256Hex, keyHex: keyP256Hex))) otherwise return 1
 	let client = trustedClient(rootHex)
 	let boundPort = listener.port()
 	let first = async sendsTwoLines(listener, closes: true)
@@ -905,7 +905,7 @@ function main() returns ExitCode
 	let second = async sendsTwoLines(listener, closes: false)
 	let dropping = readsLines(client, port: boundPort)
 	print("{await second}: client {dropping}\n")
-	listener.close()
+	try listener.close() otherwise ignore
 	return 0
 end 'main'
 ```

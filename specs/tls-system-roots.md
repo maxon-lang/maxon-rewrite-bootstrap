@@ -111,7 +111,7 @@ type CountingTrust implements TrustSource
 	end 'read'
 end 'CountingTrust'
 
-function serveTwice(listener TlsListener) returns String
+function serveTwice(mutates listener TlsListener) returns String
 	var report = ""
 	for attempt in 1 to 2 'eachAttempt'
 		let stream = try listener.accept() otherwise (error) 'refused'
@@ -124,7 +124,7 @@ function serveTwice(listener TlsListener) returns String
 		end 'unheard'
 		let heard = String.from(heardBytes)
 		report.append("[served {attempt}: {heard}]")
-		stream.close()
+		try stream.close() otherwise ignore
 	end 'eachAttempt'
 	return report
 end 'serveTwice'
@@ -139,7 +139,7 @@ function dial(port NetworkPort) returns String
 	_ = try stream.send("hello") otherwise (error) 'unsent'
 		return "send: {describe(error)}"
 	end 'unsent'
-	stream.close()
+	try stream.close() otherwise ignore
 	return "connected"
 end 'dial'
 
@@ -266,7 +266,7 @@ type SlowTrust implements TrustSource
 	end 'read'
 end 'SlowTrust'
 
-function serveOne(listener TlsListener) returns String
+function serveOne(mutates listener TlsListener) returns String
 	let stream = try listener.accept() otherwise (error) 'refused'
 		return "[accept: {describe(error)}]"
 	end 'refused'
@@ -274,7 +274,7 @@ function serveOne(listener TlsListener) returns String
 		return "[recv: {readFault(error)}]"
 	end 'unheard'
 	let heard = String.from(heardBytes)
-	stream.close()
+	try stream.close() otherwise ignore
 	return "[served {heard}]"
 end 'serveOne'
 
@@ -288,7 +288,7 @@ function dial(port NetworkPort) returns String
 	_ = try stream.send("hello") otherwise (error) 'unsent'
 		return "send: {describe(error)}"
 	end 'unsent'
-	stream.close()
+	try stream.close() otherwise ignore
 	return "connected"
 end 'dial'
 
@@ -417,7 +417,8 @@ function dial(port NetworkPort) returns String
 	let options = TlsClientOptions.create()
 	try options.setServerName("example.com") otherwise panic("the case's server name was refused")
 	options.setVerificationTime(1767225600)
-	_ = try TlsClient.connect("127.0.0.1", port: port, options: options) otherwise (error) 'refused'
+	var discardedSocket = try TlsClient.connect("127.0.0.1", port: port, options: options) otherwise (error) 'refused'
+	try discardedSocket.close() otherwise ignore
 		return "connect: {describe(error)}"
 	end 'refused'
 	return "connected"
@@ -430,7 +431,7 @@ function main() returns ExitCode
 	print("first: {dial(listener.port())}\n")
 	print("second: {dial(listener.port())}\n")
 	print("reads: {reads.current()}\n")
-	listener.close()
+	try listener.close() otherwise ignore
 	return 0
 end 'main'
 ```

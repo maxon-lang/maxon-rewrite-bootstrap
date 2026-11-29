@@ -9341,6 +9341,8 @@ tls-record.md: tls-record.seal-tls12
 tls-record.md: tls-record.seal-tls13
 tls-record.md: tls-record.tls12-sequence-numbers
 tls-record.md: tls-record.tls13-sequence-numbers
+tls-stream.md: tls-stream.identities-accept-der-and-pem @arm64-macos
+tls-stream.md: tls-stream.identities-refuse-damaged-and-foreign-keys @arm64-macos
 tls12-handshake-server.md: tls12-handshake-server.client-authentication
 tls12-handshake-server.md: tls12-handshake-server.client-authentication-errors
 tls12-handshake-server.md: tls12-handshake-server.client-flight-errors

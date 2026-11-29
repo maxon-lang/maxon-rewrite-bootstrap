@@ -288,7 +288,7 @@ function finish(server OpensslServer) returns String
 	return "exit={code} protocol={valueAfter(lines, prefix: "Protocol version: ")} suite={valueAfter(lines, prefix: "Ciphersuite: ")} peer={valueAfter(lines, prefix: "Peer certificate: ").replace(" ", with: "")} closeNotify={closeNotify} errors={faults}"
 end 'finish'
 
-function readLine(stream TlsStream) returns String throws StreamError
+function readLine(mutates stream TlsStream) returns String throws StreamError
 	var text = ""
 	while not text.endsWith("\n") 'reading'
 		let chunk = try stream.readSome(1024)
@@ -308,7 +308,7 @@ function peerEnd(error StreamError) returns String
 	return text
 end 'peerEnd'
 
-function bound(stream TlsStream) throws TlsError
+function bound(mutates stream TlsStream) throws TlsError
 	try stream.setReadDeadline(probeTimeoutMs)
 	try stream.setWriteDeadline(probeTimeoutMs)
 end 'bound'
@@ -615,7 +615,7 @@ function finish(server OpensslServer) returns String
 	return "exit={code} protocol={valueAfter(lines, prefix: "Protocol version: ")} suite={valueAfter(lines, prefix: "Ciphersuite: ")} peer={valueAfter(lines, prefix: "Peer certificate: ").replace(" ", with: "")} closeNotify={closeNotify} errors={faults}"
 end 'finish'
 
-function readLine(stream TlsStream) returns String throws StreamError
+function readLine(mutates stream TlsStream) returns String throws StreamError
 	var text = ""
 	while not text.endsWith("\n") 'reading'
 		let chunk = try stream.readSome(1024)
@@ -635,7 +635,7 @@ function peerEnd(error StreamError) returns String
 	return text
 end 'peerEnd'
 
-function bound(stream TlsStream) throws TlsError
+function bound(mutates stream TlsStream) throws TlsError
 	try stream.setReadDeadline(probeTimeoutMs)
 	try stream.setWriteDeadline(probeTimeoutMs)
 end 'bound'
@@ -961,7 +961,7 @@ function finish(server OpensslServer) returns String
 	return "exit={code} protocol={valueAfter(lines, prefix: "Protocol version: ")} suite={valueAfter(lines, prefix: "Ciphersuite: ")} peer={valueAfter(lines, prefix: "Peer certificate: ").replace(" ", with: "")} closeNotify={closeNotify} errors={faults}"
 end 'finish'
 
-function readLine(stream TlsStream) returns String throws StreamError
+function readLine(mutates stream TlsStream) returns String throws StreamError
 	var text = ""
 	while not text.endsWith("\n") 'reading'
 		let chunk = try stream.readSome(1024)
@@ -981,7 +981,7 @@ function peerEnd(error StreamError) returns String
 	return text
 end 'peerEnd'
 
-function bound(stream TlsStream) throws TlsError
+function bound(mutates stream TlsStream) throws TlsError
 	try stream.setReadDeadline(probeTimeoutMs)
 	try stream.setWriteDeadline(probeTimeoutMs)
 end 'bound'
@@ -1288,7 +1288,7 @@ function finish(server OpensslServer) returns String
 	return "exit={code} protocol={valueAfter(lines, prefix: "Protocol version: ")} suite={valueAfter(lines, prefix: "Ciphersuite: ")} peer={valueAfter(lines, prefix: "Peer certificate: ").replace(" ", with: "")} closeNotify={closeNotify} errors={faults}"
 end 'finish'
 
-function readLine(stream TlsStream) returns String throws StreamError
+function readLine(mutates stream TlsStream) returns String throws StreamError
 	var text = ""
 	while not text.endsWith("\n") 'reading'
 		let chunk = try stream.readSome(1024)
@@ -1308,7 +1308,7 @@ function peerEnd(error StreamError) returns String
 	return text
 end 'peerEnd'
 
-function bound(stream TlsStream) throws TlsError
+function bound(mutates stream TlsStream) throws TlsError
 	try stream.setReadDeadline(probeTimeoutMs)
 	try stream.setWriteDeadline(probeTimeoutMs)
 end 'bound'
@@ -1390,18 +1390,18 @@ function digit(symbol Byte) returns Byte
 	if symbol >= 0x61 'letter'
 		return symbol - 0x57
 	end 'letter'
-	return symbol - 0x30
+	return try symbol - 0x30 otherwise panic("out of range")
 end 'digit'
 
 function fromHex(hex String) returns ByteArray
-	let bytes = ByteArray.create(0)
+	var bytes = ByteArray.create(0)
 	var high = 0 as Byte
 	var isHigh = true
 	for symbol in hex.bytes() 'eachSymbol'
 		if isHigh 'first'
 			high = digit(symbol)
 		end 'first' else 'second'
-			bytes.push(high * 16 + digit(symbol))
+			bytes.push(try high * 16 + digit(symbol) otherwise panic("out of range"))
 		end 'second'
 		isHigh = not isHigh
 	end 'eachSymbol'
@@ -1411,7 +1411,7 @@ end 'fromHex'
 function toHex(bytes ByteArray) returns String
 	var text = ""
 	for byte in bytes 'eachByte'
-		text.append("{byte:02x}")
+		text = "{text}{byte:02x}"
 	end 'eachByte'
 	return text
 end 'toHex'
@@ -1465,7 +1465,7 @@ function identityOf(chainHex String, keyHex String) returns TlsIdentity
 end 'identityOf'
 
 function trustedServer(identity TlsIdentity) returns TlsServerOptions
-	let options = TlsServerOptions.create(identity)
+	var options = TlsServerOptions.create(identity)
 	options.setVerificationTime(1767225600)
 	return options
 end 'trustedServer'
@@ -1545,20 +1545,20 @@ function valueAfter(lines StringArray, prefix String) returns String
 	return "-"
 end 'valueAfter'
 
-function readLine(stream TlsStream) returns String throws StreamError
+function readLine(mutates stream TlsStream) returns String throws StreamError
 	var text = ""
 	while not text.endsWith("\n") 'reading'
 		let chunk = try stream.readSome(1024)
 		if chunk.isEmpty() 'ended'
 			return text
 		end 'ended'
-		text.append(String.from(chunk))
+		text = "{text}{String.from(chunk)}"
 	end 'reading'
 	return text
 end 'readLine'
 
-function serveOnce(listener TlsListener) returns String
-	let stream = try listener.accept() otherwise (error) 'refused'
+function serveOnce(mutates listener TlsListener) returns String
+	var stream = try listener.accept() otherwise (error) 'refused'
 		return "accept: {describe(error)}"
 	end 'refused'
 	try stream.setReadDeadline(probeTimeoutMs) otherwise (error) 'unbounded'
@@ -1598,20 +1598,20 @@ union ClientOutcome
 end 'ClientOutcome'
 
 function attemptClient(directory String, port NetworkPort, options StringArray) returns ClientOutcome
-	let arguments = ["s_client", "-connect", "127.0.0.1:{port}", "-servername", "example.com", "-CAfile", "{directory}/root.pem", "-verify_return_error", "-verify_hostname", "example.com", "-attime", "{verificationTime}", "-ign_eof"]
+	var arguments = ["s_client", "-connect", "127.0.0.1:{port}", "-servername", "example.com", "-CAfile", "{directory}/root.pem", "-verify_return_error", "-verify_hostname", "example.com", "-attime", "{verificationTime}", "-ign_eof"]
 	for option in options 'eachOption'
-		arguments.push(option)
+		arguments.push(option.clone())
 	end 'eachOption'
-	let configuration = Configuration.create(opensslExecutable())
+	var configuration = Configuration.create(opensslExecutable())
 	configuration.arguments = arguments
 	configuration.standardInput = InputSource.bytes("ping\n")
 	configuration.deadline = MxWaitDeadline.within(probeTimeoutMs)
 	let result = try configuration.run() otherwise (error) 'failed'
 		return ClientOutcome.observed("s_client: {error.displayReason()}")
 	end 'failed'
-	let lines = StringArray.create(0)
+	var lines = StringArray.create(0)
 	for line in result.stdout.split("\n") 'eachLine'
-		lines.push(line.trim())
+		lines.push(line.trim().clone())
 	end 'eachLine'
 	let replied = lines.contains("echo:ping")
 	if not replied and result.stderr.contains(abandonedInputMarker) 'abandoned'
@@ -1622,10 +1622,11 @@ end 'attemptClient'
 
 function exchange(label String, directory String, serverOptions TlsServerOptions, clientOptions StringArray) returns String
 	for _ in 0 upto maxClientAttempts 'attempts'
-		let listener = try TlsListener.bind("127.0.0.1", port: 0, options: serverOptions) otherwise (error) 'refused'
+		var listener = try TlsListener.bind("127.0.0.1", port: 0, options: serverOptions) otherwise (error) 'refused'
 			return "{label}: bind: {describe(error)}"
 		end 'refused'
 		try listener.setAcceptDeadline(probeTimeoutMs) otherwise (error) 'unbounded'
+			listener.close()
 			return "{label}: deadline: {describe(error)}"
 		end 'unbounded'
 		let listenerPort = listener.port()
@@ -1636,6 +1637,7 @@ function exchange(label String, directory String, serverOptions TlsServerOptions
 			observed(client) then return "{label}: server[{server}] s_client[{client}]"
 			abandoned then continue
 		end 'outcome'
+		try listener.close() otherwise ignore
 	end 'attempts'
 	return "{label}: s_client abandoned its own input in all {maxClientAttempts} attempts"
 end 'exchange'
@@ -1643,9 +1645,9 @@ end 'exchange'
 function main() returns ExitCode
 	let directory = workspace()
 	for suite in ["TLS_AES_128_GCM_SHA256", "TLS_AES_256_GCM_SHA384", "TLS_CHACHA20_POLY1305_SHA256"] 'eachSuite'
-		let server = trustedServer(identityOf(leafP256Hex, keyHex: keyP256Hex))
+		var server = trustedServer(identityOf(leafP256Hex, keyHex: keyP256Hex))
 		try server.setProtocols(TlsProtocolArray from [TlsProtocol.tls13]) otherwise return 1
-		print("{exchange(suite, directory: directory, serverOptions: server, clientOptions: ["-tls1_3", "-ciphersuites", suite])}\n")
+		print("{exchange(suite, directory: directory, serverOptions: server, clientOptions: ["-tls1_3", "-ciphersuites", suite.clone()])}\n")
 	end 'eachSuite'
 	unstage(directory)
 	return 0
@@ -1668,18 +1670,18 @@ function digit(symbol Byte) returns Byte
 	if symbol >= 0x61 'letter'
 		return symbol - 0x57
 	end 'letter'
-	return symbol - 0x30
+	return try symbol - 0x30 otherwise panic("out of range")
 end 'digit'
 
 function fromHex(hex String) returns ByteArray
-	let bytes = ByteArray.create(0)
+	var bytes = ByteArray.create(0)
 	var high = 0 as Byte
 	var isHigh = true
 	for symbol in hex.bytes() 'eachSymbol'
 		if isHigh 'first'
 			high = digit(symbol)
 		end 'first' else 'second'
-			bytes.push(high * 16 + digit(symbol))
+			bytes.push(try high * 16 + digit(symbol) otherwise panic("out of range"))
 		end 'second'
 		isHigh = not isHigh
 	end 'eachSymbol'
@@ -1689,7 +1691,7 @@ end 'fromHex'
 function toHex(bytes ByteArray) returns String
 	var text = ""
 	for byte in bytes 'eachByte'
-		text.append("{byte:02x}")
+		text = "{text}{byte:02x}"
 	end 'eachByte'
 	return text
 end 'toHex'
@@ -1743,7 +1745,7 @@ function identityOf(chainHex String, keyHex String) returns TlsIdentity
 end 'identityOf'
 
 function trustedServer(identity TlsIdentity) returns TlsServerOptions
-	let options = TlsServerOptions.create(identity)
+	var options = TlsServerOptions.create(identity)
 	options.setVerificationTime(1767225600)
 	return options
 end 'trustedServer'
@@ -1823,20 +1825,20 @@ function valueAfter(lines StringArray, prefix String) returns String
 	return "-"
 end 'valueAfter'
 
-function readLine(stream TlsStream) returns String throws StreamError
+function readLine(mutates stream TlsStream) returns String throws StreamError
 	var text = ""
 	while not text.endsWith("\n") 'reading'
 		let chunk = try stream.readSome(1024)
 		if chunk.isEmpty() 'ended'
 			return text
 		end 'ended'
-		text.append(String.from(chunk))
+		text = "{text}{String.from(chunk)}"
 	end 'reading'
 	return text
 end 'readLine'
 
-function serveOnce(listener TlsListener) returns String
-	let stream = try listener.accept() otherwise (error) 'refused'
+function serveOnce(mutates listener TlsListener) returns String
+	var stream = try listener.accept() otherwise (error) 'refused'
 		return "accept: {describe(error)}"
 	end 'refused'
 	try stream.setReadDeadline(probeTimeoutMs) otherwise (error) 'unbounded'
@@ -1876,20 +1878,20 @@ union ClientOutcome
 end 'ClientOutcome'
 
 function attemptClient(directory String, port NetworkPort, options StringArray) returns ClientOutcome
-	let arguments = ["s_client", "-connect", "127.0.0.1:{port}", "-servername", "example.com", "-CAfile", "{directory}/root.pem", "-verify_return_error", "-verify_hostname", "example.com", "-attime", "{verificationTime}", "-ign_eof"]
+	var arguments = ["s_client", "-connect", "127.0.0.1:{port}", "-servername", "example.com", "-CAfile", "{directory}/root.pem", "-verify_return_error", "-verify_hostname", "example.com", "-attime", "{verificationTime}", "-ign_eof"]
 	for option in options 'eachOption'
-		arguments.push(option)
+		arguments.push(option.clone())
 	end 'eachOption'
-	let configuration = Configuration.create(opensslExecutable())
+	var configuration = Configuration.create(opensslExecutable())
 	configuration.arguments = arguments
 	configuration.standardInput = InputSource.bytes("ping\n")
 	configuration.deadline = MxWaitDeadline.within(probeTimeoutMs)
 	let result = try configuration.run() otherwise (error) 'failed'
 		return ClientOutcome.observed("s_client: {error.displayReason()}")
 	end 'failed'
-	let lines = StringArray.create(0)
+	var lines = StringArray.create(0)
 	for line in result.stdout.split("\n") 'eachLine'
-		lines.push(line.trim())
+		lines.push(line.trim().clone())
 	end 'eachLine'
 	let replied = lines.contains("echo:ping")
 	if not replied and result.stderr.contains(abandonedInputMarker) 'abandoned'
@@ -1900,10 +1902,11 @@ end 'attemptClient'
 
 function exchange(label String, directory String, serverOptions TlsServerOptions, clientOptions StringArray) returns String
 	for _ in 0 upto maxClientAttempts 'attempts'
-		let listener = try TlsListener.bind("127.0.0.1", port: 0, options: serverOptions) otherwise (error) 'refused'
+		var listener = try TlsListener.bind("127.0.0.1", port: 0, options: serverOptions) otherwise (error) 'refused'
 			return "{label}: bind: {describe(error)}"
 		end 'refused'
 		try listener.setAcceptDeadline(probeTimeoutMs) otherwise (error) 'unbounded'
+			listener.close()
 			return "{label}: deadline: {describe(error)}"
 		end 'unbounded'
 		let listenerPort = listener.port()
@@ -1914,6 +1917,7 @@ function exchange(label String, directory String, serverOptions TlsServerOptions
 			observed(client) then return "{label}: server[{server}] s_client[{client}]"
 			abandoned then continue
 		end 'outcome'
+		try listener.close() otherwise ignore
 	end 'attempts'
 	return "{label}: s_client abandoned its own input in all {maxClientAttempts} attempts"
 end 'exchange'
@@ -1924,7 +1928,7 @@ function line(directory String, name String, rsa bool) returns String
 		server = trustedServer(identityOf(leafRsaHex, keyHex: keyRsaHex))
 	end 'rsaCertificate'
 	try server.setProtocols(TlsProtocolArray from [TlsProtocol.tls12]) otherwise return "protocols refused"
-	return exchange(name, directory: directory, serverOptions: server, clientOptions: ["-tls1_2", "-cipher", name])
+	return exchange(name, directory: directory, serverOptions: server, clientOptions: ["-tls1_2", "-cipher", name.clone()])
 end 'line'
 
 function main() returns ExitCode
@@ -1959,18 +1963,18 @@ function digit(symbol Byte) returns Byte
 	if symbol >= 0x61 'letter'
 		return symbol - 0x57
 	end 'letter'
-	return symbol - 0x30
+	return try symbol - 0x30 otherwise panic("out of range")
 end 'digit'
 
 function fromHex(hex String) returns ByteArray
-	let bytes = ByteArray.create(0)
+	var bytes = ByteArray.create(0)
 	var high = 0 as Byte
 	var isHigh = true
 	for symbol in hex.bytes() 'eachSymbol'
 		if isHigh 'first'
 			high = digit(symbol)
 		end 'first' else 'second'
-			bytes.push(high * 16 + digit(symbol))
+			bytes.push(try high * 16 + digit(symbol) otherwise panic("out of range"))
 		end 'second'
 		isHigh = not isHigh
 	end 'eachSymbol'
@@ -1980,7 +1984,7 @@ end 'fromHex'
 function toHex(bytes ByteArray) returns String
 	var text = ""
 	for byte in bytes 'eachByte'
-		text.append("{byte:02x}")
+		text = "{text}{byte:02x}"
 	end 'eachByte'
 	return text
 end 'toHex'
@@ -2034,7 +2038,7 @@ function identityOf(chainHex String, keyHex String) returns TlsIdentity
 end 'identityOf'
 
 function trustedServer(identity TlsIdentity) returns TlsServerOptions
-	let options = TlsServerOptions.create(identity)
+	var options = TlsServerOptions.create(identity)
 	options.setVerificationTime(1767225600)
 	return options
 end 'trustedServer'
@@ -2114,20 +2118,20 @@ function valueAfter(lines StringArray, prefix String) returns String
 	return "-"
 end 'valueAfter'
 
-function readLine(stream TlsStream) returns String throws StreamError
+function readLine(mutates stream TlsStream) returns String throws StreamError
 	var text = ""
 	while not text.endsWith("\n") 'reading'
 		let chunk = try stream.readSome(1024)
 		if chunk.isEmpty() 'ended'
 			return text
 		end 'ended'
-		text.append(String.from(chunk))
+		text = "{text}{String.from(chunk)}"
 	end 'reading'
 	return text
 end 'readLine'
 
-function serveOnce(listener TlsListener) returns String
-	let stream = try listener.accept() otherwise (error) 'refused'
+function serveOnce(mutates listener TlsListener) returns String
+	var stream = try listener.accept() otherwise (error) 'refused'
 		return "accept: {describe(error)}"
 	end 'refused'
 	try stream.setReadDeadline(probeTimeoutMs) otherwise (error) 'unbounded'
@@ -2167,20 +2171,20 @@ union ClientOutcome
 end 'ClientOutcome'
 
 function attemptClient(directory String, port NetworkPort, options StringArray) returns ClientOutcome
-	let arguments = ["s_client", "-connect", "127.0.0.1:{port}", "-servername", "example.com", "-CAfile", "{directory}/root.pem", "-verify_return_error", "-verify_hostname", "example.com", "-attime", "{verificationTime}", "-ign_eof"]
+	var arguments = ["s_client", "-connect", "127.0.0.1:{port}", "-servername", "example.com", "-CAfile", "{directory}/root.pem", "-verify_return_error", "-verify_hostname", "example.com", "-attime", "{verificationTime}", "-ign_eof"]
 	for option in options 'eachOption'
-		arguments.push(option)
+		arguments.push(option.clone())
 	end 'eachOption'
-	let configuration = Configuration.create(opensslExecutable())
+	var configuration = Configuration.create(opensslExecutable())
 	configuration.arguments = arguments
 	configuration.standardInput = InputSource.bytes("ping\n")
 	configuration.deadline = MxWaitDeadline.within(probeTimeoutMs)
 	let result = try configuration.run() otherwise (error) 'failed'
 		return ClientOutcome.observed("s_client: {error.displayReason()}")
 	end 'failed'
-	let lines = StringArray.create(0)
+	var lines = StringArray.create(0)
 	for line in result.stdout.split("\n") 'eachLine'
-		lines.push(line.trim())
+		lines.push(line.trim().clone())
 	end 'eachLine'
 	let replied = lines.contains("echo:ping")
 	if not replied and result.stderr.contains(abandonedInputMarker) 'abandoned'
@@ -2191,10 +2195,11 @@ end 'attemptClient'
 
 function exchange(label String, directory String, serverOptions TlsServerOptions, clientOptions StringArray) returns String
 	for _ in 0 upto maxClientAttempts 'attempts'
-		let listener = try TlsListener.bind("127.0.0.1", port: 0, options: serverOptions) otherwise (error) 'refused'
+		var listener = try TlsListener.bind("127.0.0.1", port: 0, options: serverOptions) otherwise (error) 'refused'
 			return "{label}: bind: {describe(error)}"
 		end 'refused'
 		try listener.setAcceptDeadline(probeTimeoutMs) otherwise (error) 'unbounded'
+			listener.close()
 			return "{label}: deadline: {describe(error)}"
 		end 'unbounded'
 		let listenerPort = listener.port()
@@ -2205,6 +2210,7 @@ function exchange(label String, directory String, serverOptions TlsServerOptions
 			observed(client) then return "{label}: server[{server}] s_client[{client}]"
 			abandoned then continue
 		end 'outcome'
+		try listener.close() otherwise ignore
 	end 'attempts'
 	return "{label}: s_client abandoned its own input in all {maxClientAttempts} attempts"
 end 'exchange'
@@ -2212,11 +2218,11 @@ end 'exchange'
 function main() returns ExitCode
 	let directory = workspace()
 	for protocol in TlsProtocol.allCases 'eachProtocol'
-		let server = trustedServer(identityOf(leafP256Hex, keyHex: keyP256Hex))
+		var server = trustedServer(identityOf(leafP256Hex, keyHex: keyP256Hex))
 		try server.requireClientCertificates(RootCertificates from [fromHex(clientRootHex)]) otherwise return 1
 		try server.setProtocols(TlsProtocolArray from [protocol]) otherwise return 2
 		let version = ["-tls1_3"] if protocol == TlsProtocol.tls13 else ["-tls1_2"]
-		let options = version.clone()
+		var options = version.clone()
 		options.push("-cert")
 		options.push("{directory}/client.pem")
 		options.push("-key")
