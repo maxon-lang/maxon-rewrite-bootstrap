@@ -108,10 +108,10 @@ func (m *maxonBody) params(f fn, generic string) string {
 			maker = "labelledFirst"
 		}
 		if p.mayOmitLabel {
-			maker = "omittingLabel"
+			maker = "mayOmitLabel"
 		}
 		if p.byteBuffer {
-			maker = "ofByteBuffer"
+			maker = "byteBuffer"
 		}
 		m.line("%s.push(ParamSpec.%s(%q, ty: %s, conv: %s))", v, maker, p.name, types[i], maxonConv(p.conv))
 	}
