@@ -187,7 +187,7 @@ array-hashable.md: string-array-hash-follows-element-content
 array-hashable.md: string-array-map-key
 array-hashable.md: string-array-operator-equality-compares-element-content
 array-init.md: error.a-non-buffer-argument
-array-init.md: error.an-unknown-array-static @x64-windows
+array-init.md: error.an-unknown-array-static @x64-windows,arm64-macos
 array-literal-element-size.md: array-literal-nonconstant-byte-stride
 array-managed-elements.md: array-of-structs-cleanup-order
 array-managed-elements.md: array-of-structs-with-string
@@ -1066,7 +1066,7 @@ break.md: break.labeled-continue-outer
 break.md: break.labeled-continue-triple-nested
 break.md: break.multiple-conditions
 break.md: break.with-if
-builtin-member-rosters.md: error.unknown-character-method-gets-the-roster @x64-windows
+builtin-member-rosters.md: error.unknown-character-method-gets-the-roster @x64-windows,arm64-macos
 builtin-type-checking.md: builtin-type-checking.error-managed-file-open-read-int
 builtin-type-checking.md: builtin-type-checking.error-managed-file-write-int
 builtin-type-checking.md: builtin-type-checking.error-subprocess-get-pid-cstring
@@ -2686,7 +2686,7 @@ extension-publication.md: an-extension-conformance-joins-the-conformers-own-rath
 extension-publication.md: an-extension-conformance-written-before-the-type-joins-it-too
 extension-publication.md: an-extension-of-a-type-named-through-its-directory-publishes-onto-it
 extension-publication.md: error.a-bare-call-to-a-name-no-declaration-carries-is-still-refused
-extension-publication.md: error.a-corpus-receiver-member-no-declaration-carries-still-meets-the-roster @x64-windows
+extension-publication.md: error.a-corpus-receiver-member-no-declaration-carries-still-meets-the-roster @x64-windows,arm64-macos
 field-declared-unknown-type.md: field-unknown-type-read
 field-declared-unknown-type.md: field-unknown-type-unread
 field-declared-unknown-type.md: nested-tuple-element-unknown-type
@@ -2882,7 +2882,7 @@ first-class-functions.md: error.a-static-requirement-called-as-a-statement-throu
 first-class-functions.md: error.a-static-requirement-through-its-interface-is-not-a-function-value
 first-class-functions.md: error.a-type-call-through-a-type-parameter-reaches-the-static-requirement
 first-class-functions.md: error.a-type-parameter-outranks-a-container-alias-of-its-name
-first-class-functions.md: error.an-async-spawn-of-a-static-a-container-alias-lacks-is-refused-for-what-it-lacks @x64-windows
+first-class-functions.md: error.an-async-spawn-of-a-static-a-container-alias-lacks-is-refused-for-what-it-lacks @x64-windows,arm64-macos
 first-class-functions.md: error.an-instance-method-of-a-compiler-owned-type-read-through-its-type-is-an-instance-method
 first-class-functions.md: error.an-instance-method-read-through-its-type-is-an-instance-method
 first-class-functions.md: error.an-instance-method-read-through-its-type-is-not-a-function-value
@@ -3147,16 +3147,16 @@ fixed-array.md: error.a-zero-excluding-alias-instantiation-refuses-a-fixed-array
 fixed-array.md: error.a-zero-excluding-element-under-create-n
 fixed-array.md: error.an-enum-element-whose-raw-values-exclude-zero-under-create-n
 fixed-array.md: error.an-enum-instantiation-whose-raw-values-exclude-zero-refuses-a-fixed-array-field
-fixed-array.md: error.clear-is-refused-off-the-declaration @x64-windows
+fixed-array.md: error.clear-is-refused-off-the-declaration @x64-windows,arm64-macos
 fixed-array.md: error.fixed-array-with-a-negative-count
 fixed-array.md: error.get-at-a-constant-index-past-the-size-is-refused
-fixed-array.md: error.insert-is-refused-off-the-declaration @x64-windows
+fixed-array.md: error.insert-is-refused-off-the-declaration @x64-windows,arm64-macos
 fixed-array.md: error.one-managed-instantiation-refuses-the-shared-body
 fixed-array.md: error.one-zero-excluding-instantiation-refuses-the-shared-body
-fixed-array.md: error.push-is-refused-off-the-declaration @x64-windows
-fixed-array.md: error.push-is-refused-on-a-runtime-sized-fixed-array @x64-windows
-fixed-array.md: error.remove-is-refused-off-the-declaration @x64-windows
-fixed-array.md: error.resize-is-refused-off-the-declaration @x64-windows
+fixed-array.md: error.push-is-refused-off-the-declaration @x64-windows,arm64-macos
+fixed-array.md: error.push-is-refused-on-a-runtime-sized-fixed-array @x64-windows,arm64-macos
+fixed-array.md: error.remove-is-refused-off-the-declaration @x64-windows,arm64-macos
+fixed-array.md: error.resize-is-refused-off-the-declaration @x64-windows,arm64-macos
 fixed-array.md: error.set-at-a-constant-index-past-the-size-is-refused
 fixed-array.md: error.wrong-size-fixed-array-argument
 fixed-array.md: fixed-array.a-record-holding-fixed-arrays-crosses-to-a-service-and-back
@@ -4836,11 +4836,11 @@ managed-memory-cursor.md: cursor-advances-across-the-whole-buffer
 managed-memory-cursor.md: cursor-index-reports-the-position
 managed-memory-cursor.md: cursor-reads-the-first-element
 managed-memory-cursor.md: cursor-retreats
-managed-memory-cursor.md: error.a-cursor-alias-cannot-be-created @x64-windows
+managed-memory-cursor.md: error.a-cursor-alias-cannot-be-created @x64-windows,arm64-macos
 managed-memory-cursor.md: error.a-cursor-alias-create-is-refused-as-a-store
 managed-memory-cursor.md: error.a-cursor-alias-create-is-refused-as-a-value
-managed-memory-cursor.md: error.a-cursor-alias-has-no-other-static-either @x64-windows
-managed-memory-cursor.md: error.the-cursor-roster-is-the-surface @x64-windows
+managed-memory-cursor.md: error.a-cursor-alias-has-no-other-static-either @x64-windows,arm64-macos
+managed-memory-cursor.md: error.the-cursor-roster-is-the-surface @x64-windows,arm64-macos
 managed-memory-cursor.md: peeking-past-the-end-throws
 managed-memory-cursor.md: retreating-from-the-first-element-throws
 managed-memory-cursor.md: seeking-out-of-range-throws
@@ -4869,27 +4869,27 @@ managed-memory-methods.md: bounds-set-oob
 managed-memory-methods.md: bounds-slice-oob
 managed-memory-methods.md: bounds-valid-operations
 managed-memory-methods.md: buffer-append-deep-clones-a-managed-element
-managed-memory-methods.md: buffer-surface-does-not-leak-onto-a-byte-array @x64-windows
+managed-memory-methods.md: buffer-surface-does-not-leak-onto-a-byte-array @x64-windows,arm64-macos
 managed-memory-methods.md: clear-then-resize-bool-reads-false
 managed-memory-methods.md: clear-then-resize-scalar-reads-zeros
 managed-memory-methods.md: empty-bstring-push
 managed-memory-methods.md: empty-string-bytes-push
-managed-memory-methods.md: error.a-byte-array-payload-keeps-the-array-surface @x64-windows
-managed-memory-methods.md: error.a-generic-arguments-array-spelling-keeps-the-array-surface @x64-windows
+managed-memory-methods.md: error.a-byte-array-payload-keeps-the-array-surface @x64-windows,arm64-macos
+managed-memory-methods.md: error.a-generic-arguments-array-spelling-keeps-the-array-surface @x64-windows,arm64-macos
 managed-memory-methods.md: error.a-negative-index-into-a-managed-array-is-refused
-managed-memory-methods.md: error.a-nested-tuple-of-byte-arrays-keeps-the-array-surface @x64-windows
-managed-memory-methods.md: error.a-tuple-of-byte-arrays-keeps-the-array-surface @x64-windows
-managed-memory-methods.md: error.a-tuple-slot-of-byte-arrays-keeps-the-array-surface @x64-windows
-managed-memory-methods.md: error.an-array-alias-at-a-declared-return-keeps-the-array-surface @x64-windows
-managed-memory-methods.md: error.an-array-alias-at-a-struct-field-keeps-the-array-surface @x64-windows
-managed-memory-methods.md: error.an-array-of-byte-arrays-keeps-the-array-surface @x64-windows
-managed-memory-methods.md: error.an-inner-alias-return-over-a-byte-array-keeps-the-array-surface @x64-windows
-managed-memory-methods.md: error.array-roster-names-managed-and-not-create @x64-windows
+managed-memory-methods.md: error.a-nested-tuple-of-byte-arrays-keeps-the-array-surface @x64-windows,arm64-macos
+managed-memory-methods.md: error.a-tuple-of-byte-arrays-keeps-the-array-surface @x64-windows,arm64-macos
+managed-memory-methods.md: error.a-tuple-slot-of-byte-arrays-keeps-the-array-surface @x64-windows,arm64-macos
+managed-memory-methods.md: error.an-array-alias-at-a-declared-return-keeps-the-array-surface @x64-windows,arm64-macos
+managed-memory-methods.md: error.an-array-alias-at-a-struct-field-keeps-the-array-surface @x64-windows,arm64-macos
+managed-memory-methods.md: error.an-array-of-byte-arrays-keeps-the-array-surface @x64-windows,arm64-macos
+managed-memory-methods.md: error.an-inner-alias-return-over-a-byte-array-keeps-the-array-surface @x64-windows,arm64-macos
+managed-memory-methods.md: error.array-roster-names-managed-and-not-create @x64-windows,arm64-macos
 managed-memory-methods.md: error.buffer-makeCharFromBytes-is-library-tier
 managed-memory-methods.md: error.buffer-toCString-is-library-tier
-managed-memory-methods.md: error.managed-field-as-a-value-does-not-mark-the-array @x64-windows
-managed-memory-methods.md: error.managed-field-chain-does-not-mark-the-array @x64-windows
-managed-memory-methods.md: error.managed-memory-mutator-is-not-an-array-method @x64-windows
+managed-memory-methods.md: error.managed-field-as-a-value-does-not-mark-the-array @x64-windows,arm64-macos
+managed-memory-methods.md: error.managed-field-chain-does-not-mark-the-array @x64-windows,arm64-macos
+managed-memory-methods.md: error.managed-memory-mutator-is-not-an-array-method @x64-windows,arm64-macos
 managed-memory-methods.md: managed-field-chained-serves-the-buffer-roster
 managed-memory-methods.md: managed-field-on-a-value-receiver-binds-and-serves-the-roster
 managed-memory-methods.md: remove-then-resize-scalar-reads-zero
@@ -5208,10 +5208,10 @@ method-call-on-parameter.md: method-with-args-on-same-type-parameter
 method-call-on-parameter.md: sibling-method-call-still-works
 method-calls.md: error-instance-method-too-many-args
 method-calls.md: error-method-unnamed-args
-method-calls.md: error-no-such-method-on-stdlib-generic @x64-windows
-method-calls.md: error-no-such-method-on-user-type @x64-windows
+method-calls.md: error-no-such-method-on-stdlib-generic @x64-windows,arm64-macos
+method-calls.md: error-no-such-method-on-user-type @x64-windows,arm64-macos
 method-calls.md: error-static-method-unnamed-args
-method-calls.md: error.an-unknown-method-assigned-in-one-arm-of-a-join-reports-only-the-unknown-method @x64-windows
+method-calls.md: error.an-unknown-method-assigned-in-one-arm-of-a-join-reports-only-the-unknown-method @x64-windows,arm64-macos
 method-calls.md: method-call-on-field-access
 method-calls.md: method-call-void
 method-calls.md: method-call-with-args
@@ -5990,8 +5990,8 @@ namespace-qualified-resolution.md: error.a-keyword-named-directory-cannot-be-a-n
 namespace-qualified-resolution.md: error.a-method-call-through-a-parameter-of-a-hidden-qualified-type-is-refused-once
 namespace-qualified-resolution.md: error.a-qualified-alias-beside-a-same-named-type-takes-its-own-declarations-range
 namespace-qualified-resolution.md: error.a-root-contestant-does-not-inherit-a-subdirectorys-default
-namespace-qualified-resolution.md: error.a-top-level-binding-named-like-a-directory-claims-a-call-in-an-expression @x64-windows
-namespace-qualified-resolution.md: error.a-top-level-binding-named-like-a-directory-claims-a-call-statement @x64-windows
+namespace-qualified-resolution.md: error.a-top-level-binding-named-like-a-directory-claims-a-call-in-an-expression @x64-windows,arm64-macos
+namespace-qualified-resolution.md: error.a-top-level-binding-named-like-a-directory-claims-a-call-statement @x64-windows,arm64-macos
 namespace-qualified-resolution.md: error.a-typealias-over-a-hidden-generic-type-is-refused-once
 namespace-qualified-resolution.md: error.a-written-hidden-typealias-explains-the-member-reads-of-the-type-it-denotes
 namespace-qualified-resolution.md: error.an-undeclared-let-initializer-call-is-refused-as-a-body-call-is
@@ -6524,7 +6524,7 @@ parsable-interface.md: error.int-from-string-is-a-full-range-int
 parsable-interface.md: error.minted-callee-arity-names-the-source-spelling
 parsable-interface.md: error.missing-throws
 parsable-interface.md: error.throws-non-error-type
-parsable-interface.md: error.unknown-primitive-static @x64-windows
+parsable-interface.md: error.unknown-primitive-static @x64-windows,arm64-macos
 parsable-interface.md: error.unknown-static-of-a-user-type-named-byte-is-an-ordinary-undefined-function
 parsable-interface.md: parsable.bool-fromstring-false
 parsable-interface.md: parsable.bool-fromstring-true
@@ -8454,8 +8454,8 @@ stdlib-loading.md: stdlib-loading.range-is-constructible-from-to-in-expression-p
 stdlib-loading.md: stdlib-loading.range-iterates-through-its-iterable-conformance
 stdlib-loading.md: stdlib-loading.unicode-is-whitespace-from-stdlib
 stdlib-loading.md: stdlib-loading.unreached-host-sibling-still-compiles-on-wasm
-stdlib-only-string-methods.md: error.unknown-string-method-names-the-stdlib-only-pair @x64-windows
-stdlib-only-string-methods.md: unknown-string-method-still-gets-the-roster @x64-windows
+stdlib-only-string-methods.md: error.unknown-string-method-names-the-stdlib-only-pair @x64-windows,arm64-macos
+stdlib-only-string-methods.md: unknown-string-method-still-gets-the-roster @x64-windows,arm64-macos
 stdlib-user-shadows.md: stdlib-user-shadows.a-cast-of-a-library-float-alias-to-the-programs-own-alias-of-that-name-is-not-unneeded
 stdlib-user-shadows.md: stdlib-user-shadows.a-field-of-a-value-of-the-moved-declaration
 stdlib-user-shadows.md: stdlib-user-shadows.a-generic-function-binds-the-librarys-byte-in-a-file-declaring-its-own
@@ -8474,7 +8474,7 @@ stdlib-user-shadows.md: stdlib-user-shadows.an-authors-array-beside-an-extension
 stdlib-user-shadows.md: stdlib-user-shadows.another-files-private-function-leaves-the-library-one-visible
 stdlib-user-shadows.md: stdlib-user-shadows.arithmetic-between-the-librarys-real-and-the-programs-own-real-is-refused
 stdlib-user-shadows.md: stdlib-user-shadows.both-declarations-serve-one-member-name-at-once
-stdlib-user-shadows.md: stdlib-user-shadows.error.a-missing-method-on-a-shadowed-library-type-is-named-as-written @x64-windows
+stdlib-user-shadows.md: stdlib-user-shadows.error.a-missing-method-on-a-shadowed-library-type-is-named-as-written @x64-windows,arm64-macos
 stdlib-user-shadows.md: stdlib-user-shadows.error.a-result-declared-as-the-librarys-count-does-not-land-in-the-programs-own-count
 stdlib-user-shadows.md: stdlib-user-shadows.error.a-type-the-library-keeps-private-is-hidden-bare-and-qualified
 stdlib-user-shadows.md: stdlib-user-shadows.error.a-user-reserved-declaration-beside-a-shadow
@@ -8541,7 +8541,7 @@ string-conformance.md: string-conformance.hashable-and-equatable
 string-cstr.md: terminates-a-packed-receiver-without-leaking
 string-cstr.md: terminates-an-exactly-full-receiver-without-leaking
 string-from-cstring.md: an-empty-source-round-trips-to-an-empty-string
-string-from-cstring.md: error-unknown-managed-memory-static @x64-windows
+string-from-cstring.md: error-unknown-managed-memory-static @x64-windows,arm64-macos
 string-from-cstring.md: it-stops-at-an-embedded-nul
 string-from-cstring.md: round-trips-a-literal
 string-from-cstring.md: round-trips-a-packed-receiver
@@ -8551,7 +8551,7 @@ string-index.md: a-slice-is-an-owned-copy
 string-index.md: an-index-inside-a-type-method
 string-index.md: ascii-index-and-byte-position-coincide
 string-index.md: char-at-and-index-after-walk-the-clusters
-string-index.md: error.a-string-index-has-two-methods @x64-windows
+string-index.md: error.a-string-index-has-two-methods @x64-windows,arm64-macos
 string-index.md: error.slice-needs-an-index-not-an-integer
 string-index.md: error.slice-rejects-an-unknown-argument-label
 string-index.md: find-first-empty-needle-does-not-throw
@@ -8806,7 +8806,7 @@ string-views.md: empty-string-views-are-empty
 string-views.md: error.from-refuses-a-user-ranged-byte-alias
 string-views.md: error.from-rejects-a-non-byte-array
 string-views.md: error.from-rejects-a-string
-string-views.md: error.string-unknown-static-is-named-where-it-is-written @x64-windows
+string-views.md: error.string-unknown-static-is-named-where-it-is-written @x64-windows,arm64-macos
 string-views.md: from-admits-a-byte-array-by-both-routes
 string-views.md: from-round-trips-non-ascii-bytes
 string-views.md: from-takes-a-bare-literal
@@ -9975,9 +9975,9 @@ view-binding.md: view-binding.error.a-view-in-an-extension-body-is-refused
 view-binding.md: view-binding.error.reassigning-a-let-is-refused
 view-binding.md: view-binding.view-is-an-ordinary-name-elsewhere
 void-call-result.md: error.array-set-in-value-position
-void-call-result.md: error.buffer-only-method-on-an-array-in-value-position @x64-windows
-void-call-result.md: error.unknown-array-method-in-value-position @x64-windows
-void-call-result.md: error.unknown-set-method-in-value-position @x64-windows
+void-call-result.md: error.buffer-only-method-on-an-array-in-value-position @x64-windows,arm64-macos
+void-call-result.md: error.unknown-array-method-in-value-position @x64-windows,arm64-macos
+void-call-result.md: error.unknown-set-method-in-value-position @x64-windows,arm64-macos
 void-call-result.md: error.user-method-void-try-in-value-position
 void-call-result.md: error.user-void-try-in-value-position
 void-call-result.md: value-call-result-may-still-be-discarded
