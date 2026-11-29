@@ -8,7 +8,7 @@
 //
 //	go run ./cmd/gate check [--host-only] [--record-specs=<maxon specs dir>] [test args...]
 //	go run ./cmd/gate check --focused [--since=<rev>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]
-//	go run ./cmd/gate land [--squash --message-file=<path>] [--gated] [--dry-run] [--who=<name>] [--wait=<duration>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]
+//	go run ./cmd/gate land [--squash --message-file=<path>] [--gated] [--dry-run] [--who=<name>] [--wait=<duration>] [--rounds=<n>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]
 //	go run ./cmd/gate suites [--host-only] <compiler> [test args...]
 //	go run ./cmd/gate seed [--staged]
 //	go run ./cmd/gate specs [--advance-source] <maxon specs dir>
@@ -45,9 +45,10 @@ const usage = `usage:
   gate check --focused [--since=<rev>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]
                                      the landing gate: the steps of the gate that the paths changed since the revision (default: the
                                      merge base with origin/main) and the working tree call for, each timed (README, "Tests")
-  gate land [--squash --message-file=<path>] [--gated] [--dry-run] [--who=<name>] [--wait=<duration>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]
-                                     land the branch on main: the focused gate on it, the landing lock on origin, a rebase onto
-                                     origin/main, as much of the gate again as what main gained calls for, and a fast-forward push;
+  gate land [--squash --message-file=<path>] [--gated] [--dry-run] [--who=<name>] [--wait=<duration>] [--rounds=<n>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]
+                                     land the branch on main: the focused gate on it, then rounds of a rebase onto origin/main and
+                                     as much of the gate again as what main gained calls for, without the landing lock on origin,
+                                     and a fast-forward push under it (the last round holds the lock through its checks);
                                      --squash makes the branch's commits one with the message of the file, --gated skips the first
                                      focused gate (it has just run on this tip), --dry-run does all but the push to main (README, "Tests")
   gate suites [--host-only] <compiler> [args...]

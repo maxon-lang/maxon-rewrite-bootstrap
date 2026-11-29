@@ -332,6 +332,20 @@ func convertSpecsIfStale(compiler, maxonSpecs string, advance bool) error {
 	return nil
 }
 
+const (
+	specsDir = "specs"
+	// specsPassedFile is the list of the tests that pass, which a run that records writes again.
+	specsPassedFile = "passed.txt"
+	specsReadmeFile = "README.md"
+	specFileSuffix  = ".md"
+)
+
+// convertedSpec tells whether a file of specs/, by its name, is one that the conversion writes and deletes: every spec file
+// but the README that describes the directory.
+func convertedSpec(name string) bool {
+	return strings.HasSuffix(name, specFileSuffix) && !strings.EqualFold(name, specsReadmeFile)
+}
+
 // convertSpecs writes specs/ again: maxon's spec files converted, then fixed. A source of other content than specs/SOURCE
 // pins is refused before anything is deleted, unless advance moves the pin (internal/specsource).
 func convertSpecs(compiler, maxonSpecs string, advance bool) error {
@@ -345,7 +359,7 @@ func convertSpecs(compiler, maxonSpecs string, advance bool) error {
 		return err
 	}
 	for _, f := range old {
-		if !strings.EqualFold(filepath.Base(f), "README.md") {
+		if convertedSpec(filepath.Base(f)) {
 			if err := os.Remove(f); err != nil {
 				return err
 			}

@@ -39,33 +39,49 @@ exact error.
 ## The landing queue
 
 ```
-go run ./cmd/gate land [--squash --message-file=<path>] [--gated] [--dry-run] [--who=<name>] [--wait=<duration>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]
+go run ./cmd/gate land [--squash --message-file=<path>] [--gated] [--dry-run] [--who=<name>] [--wait=<duration>] [--rounds=<n>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]
 ```
 
 Run it in the worktree of the branch to land, with the work committed (a changed tracked file stops it). It runs, in order:
 
 1. the focused gate on the branch as it is, **without** the lock (`--gated` skips this when you have just run it on this
    tip; `--maxon-specs` and `--maxon-stdlib` go to it);
-2. takes the **landing lock**, the branch `land-lock` of origin, whose commit says `<machine> <branch> <UTC time>`. A lock
-   held by another is waited for (the holder is printed every 15 s, for at most `--wait`, 20 minutes, then it exits 1); one
-   older than 15 minutes is stale and is broken, saying whose it was. If origin refuses to create the branch (the cloud
-   agent may push only its own), it says so and lands without the lock;
-3. fetches and rebases onto `origin/main`. A conflict aborts the rebase, releases the lock and exits 1, naming the files.
-   If main moved since the gate, it chooses what to repeat by the files of your commits and of the commits you were
-   rebased over, and prints the **tier** and why: **i**, no common file and neither side touches `stdlib/`, `cmd/convert/`
-   or `cmd/gate/`: `library regenerates` (with `--maxon-stdlib`) and the Go tests; **ii**, both sides touch `self/` or
-   `runtime/`: tier i plus the compiler built and the corpus; **iii**, a common file (not just `README.md` or
-   `self/driver/skips.tsv`, which merge line by line) or either side touches `stdlib/`, `cmd/convert/` or `cmd/gate/`: the
-   full focused gate, under the lock;
-4. `git push origin HEAD:main`, fast-forward only. If main moved meanwhile (a session without the lock), it goes through
-   step 3 once more and pushes once more; a second refusal exits 1.
+2. at most `--rounds` rounds (default 2). A round:
+   1. fetches and rebases onto `origin/main`, **without the lock**. A conflict in a file that no tool merges aborts the
+      rebase and exits 1, naming the files. If main moved since the tip was checked, it chooses what to repeat by the files
+      of your commits and of the commits you were rebased over, prints the **tier** and why, and repeats it: **i**, no
+      common file and neither side touches `stdlib/`, `cmd/convert/` or `cmd/gate/`: `library regenerates` (with
+      `--maxon-stdlib`) and the Go tests; **ii**, both sides touch `self/` or `runtime/`: tier i plus the compiler built and
+      the corpus; **ii+regenerated**, the only files in common are ones that a generator or the regeneration of `specs/`
+      writes (`*_gen.*`, `specs/passed.txt`, `specs/*.md` but the README, `self/driver/skips.tsv`): tier ii with them
+      written again from the merged inputs (`go generate`, then the regeneration of `specs/` when it is called for, needing
+      `--maxon-specs`) and the spec step with the listed passes required, and what the regeneration changed goes into your
+      commit; **iii**, a common hand-written file (`README.md` merged cleanly does not count) or either side touches
+      `stdlib/`, `cmd/convert/` or `cmd/gate/`: the full focused gate. A rebase conflict in those written-again files is
+      resolved by tool (`specs/passed.txt` and `skips.tsv`: the union of the rows, none that a side deleted; the others:
+      regenerated) and the landing regenerates;
+   2. takes the **landing lock**, the branch `land-lock` of origin, whose commit says `<machine> <branch> <UTC time>`. A lock
+      held by another is waited for (the holder is printed every 15 s, for at most `--wait`, 20 minutes, then it exits 1);
+      one older than 15 minutes is stale and is broken, saying whose it was. If origin refuses to create the branch (the
+      cloud agent may push only its own), it says so and lands without the lock;
+   3. fetches. If main is where 2.1 rebased onto, `git push origin HEAD:main`, fast-forward only. If main moved again, the
+      new commits alone are classified: a change that calls for no more than tier i is rebased over, checked under the lock
+      and pushed; a bigger one, or a push that main refuses, lets the lock go and starts the next round;
+3. **the last round takes the lock first** and holds it through its rebase, checks and push (a refused push is tried once
+   more, a second refusal exits 1), so a landing always finishes. `--rounds=1` is the last round alone, the whole recheck
+   under the lock. The lock is therefore held for a fetch, a short check and the push in the common case, and a whole
+   recheck only when main moved twice by more than tier i.
 
-A failing step never pushes: the lock is released (on Ctrl-C too) and the command exits 1 naming the step. It prints a
-`Landing:` line when it takes the lock, and at the end one line to paste to the coordinating session:
+Each round prints a line, `Round <n> of <rounds>: tier <x>; recheck <t> without the lock and <t> under it; lock held <t>;
+<how it ended>`. A failing step in any round never pushes: the lock is released (on Ctrl-C too) and the command exits 1
+naming the step. It prints a `Landing:` line when it takes the lock, and at the end one line to paste to the coordinating
+session:
 
 ```
 Landed: <subject> at <sha> (gate <total>, slowest <two steps>; tier <x>)
 ```
+
+(`tier <x>` is the highest tier of any round.)
 
 The lock replaces the old "landing in 1 minute" message: it is what tells another agent to wait.
 

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	pathpkg "path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -85,6 +86,20 @@ func chainStep(h host) step {
 // generatedRoots are where the generated files are, each named *_gen.*.
 var generatedRoots = []string{"self", "runtime", "cmd"}
 
+// generatedMarker is what a generator's output has in its name.
+const generatedMarker = "_gen."
+
+// isGeneratedFile tells whether a path, with slashes, is a file that a generator writes: the one rule that the check of the
+// generators, the focused gate's choice of them and a landing's choice of what to write again go by.
+func isGeneratedFile(path string) bool {
+	return strings.Contains(pathpkg.Base(path), generatedMarker)
+}
+
+// regenerateGenerated runs the generators, which write the generated files again from their inputs.
+func regenerateGenerated() error {
+	return quiet(nil, "go", "generate", "./internal/...")
+}
+
 // checkGenerated runs the generators and fails when a generated file changed, hashing them before and after so that a stale
 // one fails the check even where there is no git to show it.
 func checkGenerated() error {
@@ -92,7 +107,7 @@ func checkGenerated() error {
 	if err != nil {
 		return err
 	}
-	if err := quiet(nil, "go", "generate", "./internal/..."); err != nil {
+	if err := regenerateGenerated(); err != nil {
 		return err
 	}
 	after, err := generatedHashes()
@@ -171,7 +186,7 @@ func generatedHashes() (map[string][32]byte, error) {
 			if err != nil {
 				return err
 			}
-			if d.IsDir() || !strings.Contains(d.Name(), "_gen.") {
+			if d.IsDir() || !isGeneratedFile(d.Name()) {
 				return nil
 			}
 			data, err := os.ReadFile(path)

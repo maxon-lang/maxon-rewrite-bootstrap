@@ -39,11 +39,15 @@ func newTestLock(repo *fakeRepo, who string, clock *fakeClock, out *bytes.Buffer
 func newTestLanding(repo *fakeRepo, o landOptions) (*landing, *bytes.Buffer) {
 	out := &bytes.Buffer{}
 	o.who, o.wait = "agent-a", 100*time.Millisecond
+	if o.rounds == 0 {
+		o.rounds = landRounds
+	}
 	return &landing{
 		git: repo, out: out, opts: o, now: newClock(0).now, timing: testTiming,
-		focused:   func() error { return nil },
-		tiered:    func(landTier) error { return nil },
-		gateTimes: func() string { return "0.0 min, slowest none" },
+		focused:    func() error { return nil },
+		tiered:     func(landCheck) error { return nil },
+		regenerate: func() error { return nil },
+		gateTimes:  func() string { return "0.0 min, slowest none" },
 	}, out
 }
 
@@ -274,7 +278,7 @@ func TestLandingReleasesTheLockWhenAStepOfTheTierFails(t *testing.T) {
 	repo := newFeatureRepo()
 	repo.advanceMain("Main gains other.txt", "other.txt")
 	l, out := newTestLanding(repo, landOptions{})
-	l.tiered = func(landTier) error { return errors.New("selftest failed") }
+	l.tiered = func(landCheck) error { return errors.New("selftest failed") }
 	err := l.run(testCtx)
 	if err == nil || !strings.Contains(err.Error(), "tier i checks") || !strings.Contains(err.Error(), "selftest failed") {
 		t.Fatalf("the failing step was not named: %v\n%s", err, out)
@@ -341,13 +345,16 @@ func (lostLock) stillHeld(context.Context) error { return errors.New("the lock w
 func (lostLock) release(context.Context) error   { return nil }
 
 func TestLandingDoesNotPushWithALostLock(t *testing.T) {
-	repo := newFeatureRepo()
-	l, _ := newTestLanding(repo, landOptions{})
-	if err := l.rebaseAndPush(testCtx, lostLock{}, featureSubject); err == nil || !strings.Contains(err.Error(), "before the push") {
-		t.Fatalf("a lost lock did not stop the landing: %v", err)
-	}
-	if repo.pushes.Load() != 0 {
-		t.Error("a landing pushed without its lock")
+	for _, rounds := range []int{1, landRounds} {
+		repo := newFeatureRepo()
+		l, _ := newTestLanding(repo, landOptions{rounds: rounds})
+		l.newLock = func() landLocker { return lostLock{} }
+		if err := l.run(testCtx); err == nil || !strings.Contains(err.Error(), "before the push") {
+			t.Fatalf("%d rounds: a lost lock did not stop the landing: %v", rounds, err)
+		}
+		if repo.pushes.Load() != 0 {
+			t.Errorf("%d rounds: a landing pushed without its lock", rounds)
+		}
 	}
 }
 
@@ -361,18 +368,19 @@ func movesMainOnPushes(repo *fakeRepo, refusals int) {
 	}
 }
 
-// The refused push goes through the rebase and the checks once more, and a second refusal ends the landing.
-func TestLandingRetriesThePushOnceWhenMainMoved(t *testing.T) {
+// The push that main refuses ends the round, and the next one goes through the rebase and the checks once more, with the lock
+// held; the last round's refusal is tried once more, and a second one ends the landing.
+func TestLandingRetriesThePushWhenMainMoved(t *testing.T) {
 	repo := newFeatureRepo()
 	movesMainOnPushes(repo, 1)
 	l, out := newTestLanding(repo, landOptions{})
 	var checks int
-	l.tiered = func(landTier) error { checks++; return nil }
+	l.tiered = func(landCheck) error { checks++; return nil }
 	if err := l.run(testCtx); err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
 	if repo.pushes.Load() != 2 || checks != 1 {
-		t.Errorf("%d pushes and %d runs of the checks, want the refused push, the rebase over what main gained, its checks and the second push", repo.pushes.Load(), checks)
+		t.Errorf("%d pushes and %d runs of the checks, want the refused push, the next round's rebase over what main gained, its checks and the second push", repo.pushes.Load(), checks)
 	}
 	if log := repo.mainSubjects(); !slices.Equal(log, []string{featureSubject, "Main gains pushed-meanwhile-b.txt", "The base"}) {
 		t.Errorf("main is %v", log)
@@ -387,13 +395,14 @@ func TestLandingRetriesThePushOnceWhenMainMoved(t *testing.T) {
 
 func TestLandingStopsWhenMainMovesAgainAfterTheRetry(t *testing.T) {
 	repo := newFeatureRepo()
-	movesMainOnPushes(repo, 2)
+	// The refusal of the first round, and the two of the last.
+	movesMainOnPushes(repo, 3)
 	l, out := newTestLanding(repo, landOptions{})
 	err := l.run(testCtx)
 	if err == nil || !strings.Contains(err.Error(), "main moved again after the retry") {
 		t.Fatalf("a second refusal did not end the landing: %v\n%s", err, out)
 	}
-	if repo.pushes.Load() != 2 || slices.Contains(repo.mainSubjects(), featureSubject) {
+	if repo.pushes.Load() != 3 || slices.Contains(repo.mainSubjects(), featureSubject) {
 		t.Errorf("%d pushes, and main %v", repo.pushes.Load(), repo.mainSubjects())
 	}
 	if msg := repo.lockText(); msg != "" {
@@ -419,7 +428,7 @@ func TestLandingTierIsChosenByWhatMainGained(t *testing.T) {
 	repo.advanceMain("Main gains self_x.txt", "self_x.txt")
 	l, out := newTestLanding(repo, landOptions{})
 	var tiers []landTier
-	l.tiered = func(t landTier) error { tiers = append(tiers, t); return nil }
+	l.tiered = func(c landCheck) error { tiers = append(tiers, c.tier); return nil }
 	if err := l.run(testCtx); err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
@@ -446,10 +455,17 @@ func TestClassifyLanding(t *testing.T) {
 		{"the converter", []string{"cmd/convert/main.go"}, []string{"docs/b.md"}, tierFull},
 		{"the gate", []string{"docs/b.md"}, []string{"cmd/gate/main.go"}, tierFull},
 		{"the README alone in common", []string{"README.md", "docs/a.md"}, []string{"README.md"}, tierLibrary},
-		{"the skip table alone in common", []string{"self/driver/skips.tsv"}, []string{"self/driver/skips.tsv"}, tierCompiler},
-		{"the skip table and its generated file", []string{"self/driver/skips.tsv", "self/driver/skips_gen.maxon"}, []string{"self/driver/skips.tsv", "self/driver/skips_gen.maxon", "docs/b.md"}, tierCompiler},
-		{"a generated file of another table is a common file", []string{"self/diag/codes_gen.maxon"}, []string{"self/diag/codes_gen.maxon"}, tierFull},
+		{"the skip table alone in common", []string{"self/driver/skips.tsv"}, []string{"self/driver/skips.tsv"}, tierRegenerated},
+		{"the skip table and its generated file", []string{"self/driver/skips.tsv", "self/driver/skips_gen.maxon"}, []string{"self/driver/skips.tsv", "self/driver/skips_gen.maxon", "docs/b.md"}, tierRegenerated},
+		{"a generated file of another table", []string{"self/diag/codes_gen.maxon"}, []string{"self/diag/codes_gen.maxon"}, tierRegenerated},
+		{"the list of passes and the spec files", []string{"specs/passed.txt", "specs/abs.md", "docs/a.md"}, []string{"specs/passed.txt", "specs/abs.md"}, tierRegenerated},
+		{"a generated file on one side only", []string{"self/driver/skips_gen.maxon"}, []string{"docs/b.md"}, tierLibrary},
+		{"the specs' README is written by hand", []string{"specs/README.md"}, []string{"specs/README.md"}, tierFull},
+		{"the pin of the specs is written by hand", []string{"specs/SOURCE"}, []string{"specs/SOURCE"}, tierFull},
+		{"a generator's input is written by hand", []string{"self/diag/codes.tsv", "self/diag/codes_gen.maxon"}, []string{"self/diag/codes.tsv", "self/diag/codes_gen.maxon"}, tierFull},
 		{"the skip table with another common file", []string{"self/driver/skips.tsv", "self/check/a.maxon"}, []string{"self/driver/skips.tsv", "self/check/a.maxon"}, tierFull},
+		{"generated files in common and the library on main's side", []string{"specs/passed.txt"}, []string{"specs/passed.txt", "stdlib/text/a.maxon"}, tierFull},
+		{"generated files in common and the converter on the landing's side", []string{"specs/passed.txt", "cmd/convert/convert.go"}, []string{"specs/passed.txt"}, tierFull},
 	} {
 		if got, why := classifyLanding(c.own, c.over); got != c.want || why == "" {
 			t.Errorf("%s: tier %s (%q), want %s", c.name, got, why, c.want)
@@ -459,14 +475,39 @@ func TestClassifyLanding(t *testing.T) {
 
 // Every name of a tier's steps is a step of the gate's lists, so that a renamed step cannot leave a tier running less.
 func TestTierStepsNameStepsOfTheLists(t *testing.T) {
-	for _, tier := range []landTier{tierLibrary, tierCompiler} {
-		steps, err := tierSteps(testCandidates(false), tier)
+	for _, tier := range []landTier{tierLibrary, tierCompiler, tierRegenerated} {
+		steps, err := tierSteps(testCandidates(false), landCheck{tier: tier, changed: []string{specsPassedPath}})
 		if err != nil || len(steps) != len(tierStepNames[tier]) {
 			t.Errorf("tier %s: %d steps, %v", tier, len(steps), err)
 		}
 	}
-	if _, err := tierSteps(testCandidates(false), tierFull); err == nil {
+	if _, err := tierSteps(testCandidates(false), landCheck{tier: tierFull}); err == nil {
 		t.Error("the full gate has no steps of a tier of its own")
+	}
+}
+
+// The regeneration of specs/ is a step of the regenerating tier when what changed calls for it, run just before the spec step
+// that requires the listed passes, which is a step of it always.
+func TestRegeneratingTierRegeneratesSpecsWhenTheirInputsChanged(t *testing.T) {
+	names := func(changed ...string) []string {
+		steps, err := tierSteps(testCandidates(false), landCheck{tier: tierRegenerated, changed: changed})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		for _, s := range steps {
+			got = append(got, s.name)
+		}
+		return got
+	}
+	for _, changed := range [][]string{{"specs/passed.txt"}, {"self/driver/skips.tsv"}, {"specs/abs.md", "docs/a.md"}} {
+		got := names(changed...)
+		if at := slices.Index(got, specsRegenerates); at < 0 || at+1 >= len(got) || got[at+1] != "specs" {
+			t.Errorf("a change of %v chose %v, want the regeneration of specs/ and then the spec step", changed, got)
+		}
+	}
+	if got := names("self/diag/codes_gen.maxon"); slices.Contains(got, specsRegenerates) || !slices.Contains(got, "specs") {
+		t.Errorf("a generated table alone chose %v, want the spec step and no regeneration of specs/", got)
 	}
 }
 
@@ -484,8 +525,16 @@ func TestParseLand(t *testing.T) {
 		t.Error("a wait that is no duration was accepted")
 	}
 	stdlib := t.TempDir()
-	o, err := parseLand([]string{"--who=cloud", "--wait=3m", "--gated", "--dry-run", "--maxon-stdlib=" + stdlib})
-	if err != nil || o.who != "cloud" || o.wait != 3*time.Minute || !o.gated || !o.dryRun || o.maxonStdlib != stdlib {
+	o, err := parseLand([]string{"--who=cloud", "--wait=3m", "--gated", "--dry-run", "--rounds=3", "--maxon-stdlib=" + stdlib})
+	if err != nil || o.who != "cloud" || o.wait != 3*time.Minute || !o.gated || !o.dryRun || o.rounds != 3 || o.maxonStdlib != stdlib {
 		t.Errorf("%+v, %v", o, err)
+	}
+	if o, err := parseLand(nil); err != nil || o.rounds != landRounds {
+		t.Errorf("the default rounds are %d (%v), want %d", o.rounds, err, landRounds)
+	}
+	for _, bad := range []string{"--rounds=0", "--rounds=many", "--rounds=-1"} {
+		if _, err := parseLand([]string{bad}); err == nil {
+			t.Errorf("%s was accepted: a landing has a last round at least", bad)
+		}
 	}
 }

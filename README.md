@@ -383,43 +383,62 @@ other targets' lanes and compiles, fuzz and the cache: CI runs them), prints eac
 `gate time: total X min; slowest: ...` and the time of every step, prints main's last finished CI run as a NOTE when it is red (a red main with a known owner
 does not stop a landing), and exits 1 at the first step that fails.
 
-`land` (`go run ./cmd/gate land [--squash --message-file=<path>] [--gated] [--dry-run] [--who=<name>] [--wait=<duration>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]`)
+`land` (`go run ./cmd/gate land [--squash --message-file=<path>] [--gated] [--dry-run] [--who=<name>] [--wait=<duration>] [--rounds=<n>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]`)
 lands the checked-out branch on `main` for agents on several machines (and the cloud agent) that all push there, so that a tip is never pushed on a main it
 was not checked against. In order: **(a)** the focused gate on the branch as it is, without the lock, through the code of `check --focused` (the two maxon flags
-go to it; `--gated` skips it when the caller has just run it on this tip); **(b)** the landing lock; **(c)** a fetch and a rebase onto `origin/main`, and when main
-moved since the gated tip the part of the gate that what main gained calls for; **(d)** `git push origin HEAD:main`, never forced, so only a fast-forward.
-A failing step releases the lock, pushes nothing and ends the command with the step named (exit 1), and the rebase is aborted when it conflicts, naming the
-files. On success it prints `Landed: <subject> at <sha> (gate <total>, slowest <two steps>; tier <x>)`, a line to paste to the coordinator; taking the lock
-prints a `Landing:` line. `--squash` makes the branch's commits since its merge base with `origin/main` one commit with the message of `--message-file`
-(the two go together) before (a); `--dry-run` does everything but the push to main, the lock included, once. A relative path of the arguments is relative to
-the directory the command was started in. The machine's lock of the heavy commands (`internal/heavylock`) is held only while a step runs, never while the
-command waits for the landing lock.
+go to it; `--gated` skips it when the caller has just run it on this tip); then at most `--rounds` rounds (default 2), each of which does **(b)** a fetch and a
+rebase onto `origin/main`, and when main moved since the tip was last checked the part of the gate that what main gained calls for, **without the lock**; **(c)** takes
+the landing lock; **(d)** fetches, and when main is where (b) rebased onto, `git push origin HEAD:main`, never forced, so only a fast-forward. When main moved again
+meanwhile, the new commits alone are classified (the merge base is where (b) rebased onto): a change that calls for no more than tier i is rebased over, checked
+under the lock and pushed, and a bigger one lets the lock go and starts the next round at (b), as does a push that main refuses. **The last round takes the lock
+first and holds it through its rebase, its checks and the push** (a refused push is tried once more there, and a second refusal ends the landing), so a landing
+always finishes; `--rounds=1` is that round alone, the landing as it was before rounds. So the lock is held for a fetch, a short check and the push in the common
+case, and for a whole recheck only when main moved twice by more than tier i. Each round prints a line, `Round <n> of <rounds>: tier <x>; recheck <t> without the
+lock and <t> under it; lock held <t>; <how it ended>`. A failing step in any round releases the lock, pushes nothing and ends the command with the step named
+(exit 1), and the rebase is aborted when it conflicts in a file that no tool merges (below), naming the files. On success it prints `Landed: <subject> at <sha>
+(gate <total>, slowest <two steps>; tier <x>)`, a line to paste to the coordinator, with the highest tier of any round; taking the lock prints a `Landing:` line.
+`--squash` makes the branch's commits since its merge base with `origin/main` one commit with the message of `--message-file` (the two go together) before (a);
+`--dry-run` does everything but the push to main, the lock included, once. A relative path of the arguments is relative to the directory the command was started
+in. The machine's lock of the heavy commands (`internal/heavylock`) is held only while a step runs, never while the command waits for the landing lock.
 
 - **The lock** is the branch `land-lock` of origin (`landLockRef` in `cmd/gate/landlock.go`; no CI run starts for it), pointing at a commit made with
   `git commit-tree` on main's tree, so the checkout does not change, with the message `<machine> <branch> <UTC time>` (the hostname, or `--who`). It is taken
   with `git push --force-with-lease=refs/heads/land-lock: origin <sha>:refs/heads/land-lock`, whose empty lease means only if the branch is absent, which the
   server decides, so two landings never both hold it. A landing that finds it held prints the holder every 15 s (`landLockPoll`) and waits at most `--wait` (default
   20 minutes), then exits 1. A lock whose time is older than 15 minutes (`landLockStale`) is stale and anyone may break it, by deleting it with a lease on the
-  commit they saw, saying whose it was; a landing that holds the lock gives it a new time every 5 minutes (`landLockRefresh`), so one whose gate runs longer is
-  not broken, and a crash is covered by the staleness. The lock is released with a lease on the landing's own commit, always: when the command ends, fails
-  or is interrupted (Ctrl-C). Before the push the landing asks origin if the lock is still its own when it was stopped for longer than the staleness. Where
-  origin refuses to create the branch (an agent that may push only its own branches), the landing says so and goes on without the lock; a push that main refuses
-  is then rebased and tried once more.
-- **The tier** is how much of the gate (c) repeats under the lock, from the files of the landing's own commits and of the commits it was rebased over
-  (`classifyLanding` in `cmd/gate/landtier.go`), and the landing prints the tier and why. None: main has not moved since the gate, so there is no rebase and no
+  commit they saw, saying whose it was; a landing that holds the lock gives it a new time every 5 minutes (`landLockRefresh`), so the last round, whose checks
+  run longer, is not broken, and a crash is covered by the staleness. A landing takes the lock once in each round, and releases it with a lease on its own commit,
+  always: when the round ends, the command fails or is interrupted (Ctrl-C). Before the push the landing asks origin if the lock is still its own when it was
+  stopped for longer than the staleness. Where origin refuses to create the branch (an agent that may push only its own branches), the landing says so and goes
+  on without the lock; a push that main refuses is then rebased over and tried again in the next round.
+- **The tier** is how much of the gate (b) repeats, from the files of the landing's own commits and of the commits it was rebased over
+  (`classifyLanding` in `cmd/gate/landtier.go`), and the landing prints the tier and why. None: main has not moved since the tip was checked, so there is no rebase and no
   check. **i**: the two sides share no file and neither touches `stdlib/`, `cmd/convert/` or `cmd/gate/`: the library regenerates (`--maxon-stdlib`, skipped with a
   printed line when none is named) and the Go tests, on a compiler built from the seed. **ii**: both sides touch `self/` or `runtime/` and share no file: tier i, the
-  compiler built and the corpus. **iii**: a common file, or either side touches `stdlib/`, `cmd/convert/` or `cmd/gate/`: the full focused gate, under the lock. A common file
-  that is only `README.md` or `self/driver/skips.tsv` (with its generated `skips_gen.maxon`) and merged cleanly does not count as common. The steps of tiers i and
-  ii are chosen by name from the gate's own lists (`tierStepNames`), and a test holds each name to a step. The report gives the highest tier a landing ran.
-- **The retry**: a push that origin refuses because main moved (a session without the lock) goes through (c) once more, against the new main, and is tried
-  once more; a second refusal ends the landing.
+  compiler built and the corpus. **ii+regenerated**: the sides share no hand-written file, and share files that a generator or the regeneration of `specs/` writes (below):
+  tier ii on the generated files written again from the merged inputs (`go generate ./internal/...`), then the regeneration of `specs/` when what changed calls for it
+  (`conversionChange`, with `--maxon-specs`), then the spec step with the listed passes required; whatever the regeneration changed is put into the tip's commit
+  (amended), and any other file that differs stops the landing. **iii**: a common hand-written file, or either side touches `stdlib/`, `cmd/convert/` or `cmd/gate/`: the
+  full focused gate. A common `README.md` that merged cleanly does not count as common. The steps of the tiers below iii are chosen by name from the gate's own lists
+  (`tierStepNames`), and a test holds each name to a step. The report gives the highest tier a landing ran.
+- **The files that are written again** (`resolutionOf`, `regeneratedFile` in `cmd/gate/landregen.go`) are no common file for the tier, and a rebase's conflict in them
+  is resolved by tool instead of ending the landing. They are, by what the gate's own steps write: a file with `_gen.` in its name (`isGeneratedFile`, the rule of the check of
+  the generators, of `generatorChange` and of the landing: `go generate ./internal/...` writes them), `specs/passed.txt` and the converted `specs/*.md` but the
+  README (`specsOutput`, with `convertedSpec`, the rule by which `gate specs` deletes and writes `specs/`), and `self/driver/skips.tsv`, the table that every
+  landing appends rows to, whose generated file is `skips_gen.maxon`. A conflict in a `_gen.` file or a spec file takes main's copy for the regeneration to overwrite,
+  and one in `specs/passed.txt` or `skips.tsv` is the union of the rows of the two sides (`unionRows`): every row that either added, none that either deleted; the list
+  of passes is sorted again as the spec runner sorts it, and the skip table keeps each side's rows where they were, the landing's after main's where both appended. A
+  rebase that resolved a conflict regenerates whatever its tier. A conflict in any other file (`specs/SOURCE`, `specs/README.md`, a generator's input) aborts the
+  rebase and names the files that conflicted.
+- **The retry**: a push that origin refuses because main moved (a session without the lock) ends the round, and the next round rebases over the new main; the last
+  round tries a refused push once more, and a second refusal ends the landing.
 - **`--dry-run`** is how to try it on the real origin: it takes and releases the lock once and pushes nothing to main.
 - **The tests** run the landing's logic on a fake of its git (`landRepo` in `cmd/gate/landgit.go`, `fakeRepo` in `landfake_test.go`), with an injected clock, so that
   they start no process and open no file (`go test` logs every file a test touches and checks the log again at each run). One test (`landgit_test.go`, built only with
   the tag `realgit`) runs the real git commands on a bare repository and a clone, to hold them to what the fake assumes: an empty lease does not create a ref that
   exists, a delete by a lease that is not the ref's is refused, a push to a main that moved is refused, a rebase over a file both sides changed is aborted and names it,
-  and the lock's holder, the squash and the reads that choose the tier answer as the fake does. The gate's step `real git tests` (`go test -tags=realgit`) runs it in
+  a rebase whose commits conflict in the list of passes, the skip table and a generated file is resolved and continued over two commits, what the regeneration wrote
+  is put into the tip's commit, and the lock's holder, the squash and the reads that choose the tier answer as the fake does. The gate's step `real git tests` (`go test -tags=realgit`) runs it in
   every full gate and in CI, and in the focused gate when `cmd/gate/landgit.go` or the test changed.
 
 The suites (`cmd/gate`) group their steps in lanes that share nothing but the compiler and the checkout: `checks` (the Go tests, `selftest`, `check runtime`

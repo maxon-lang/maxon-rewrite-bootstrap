@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -32,8 +34,12 @@ type landRepo interface {
 	changedPaths(ctx context.Context, base, to string) ([]string, error)
 	// squash makes the commits since base one commit, whose message is the file's.
 	squash(ctx context.Context, base, messageFile string) error
-	// rebase rebases HEAD onto origin/main. A rebase that conflicts is aborted, leaves HEAD as it was and gives a *rebaseConflict.
-	rebase(ctx context.Context) error
+	// rebase rebases HEAD onto origin/main, and lists the files whose conflicts it resolved by tool (resolutionOf). A rebase that
+	// conflicts in any other file is aborted, leaves HEAD as it was and gives a *rebaseConflict.
+	rebase(ctx context.Context) (resolved []string, err error)
+	// commitRegenerated adds what the regeneration wrote to the tip's own commit: the tracked files that differ from it, and the
+	// files that the regeneration of specs/ made new. It makes no commit when nothing differs.
+	commitRegenerated(ctx context.Context) error
 
 	// fetchMain updates origin/main from origin.
 	fetchMain(ctx context.Context) error
@@ -110,6 +116,12 @@ func (g landGit) with(env ...string) landGit {
 // run runs git and gives what it wrote to its standard output, without the line ends around it. A failure says what git
 // wrote to its standard error.
 func (g landGit) run(ctx context.Context, args ...string) (string, error) {
+	out, err := g.runRaw(ctx, args...)
+	return strings.TrimSpace(out), err
+}
+
+// runRaw is run with what git wrote to its standard output as it is, which a file's text needs.
+func (g landGit) runRaw(ctx context.Context, args ...string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, landGitTimeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, gitProgram(), args...)
@@ -119,9 +131,9 @@ func (g landGit) run(ctx context.Context, args ...string) (string, error) {
 	var stdout, stderr strings.Builder
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	if err := cmd.Run(); err != nil {
-		return strings.TrimSpace(stdout.String()), fmt.Errorf("git %s: %w: %s", strings.Join(args, " "), err, strings.TrimSpace(stderr.String()))
+		return stdout.String(), fmt.Errorf("git %s: %w: %s", strings.Join(args, " "), err, strings.TrimSpace(stderr.String()))
 	}
-	return strings.TrimSpace(stdout.String()), nil
+	return stdout.String(), nil
 }
 
 func (g landGit) currentBranch(ctx context.Context) (string, error) {
@@ -174,18 +186,118 @@ func (g landGit) squash(ctx context.Context, base, messageFile string) error {
 	return nil
 }
 
-func (g landGit) rebase(ctx context.Context) error {
+// The stages of a file that a rebase could not merge, in the index: the common ancestor's, main's (the side the rebase is onto)
+// and the replayed commit's.
+const (
+	baseStage    = 1
+	mainStage    = 2
+	landingStage = 3
+)
+
+// rebase rebases onto main. Where it stops on files that a tool merges (resolutionOf) it resolves them, continues, and lists
+// them; where it stops on any other file it is aborted and names every file that conflicted.
+func (g landGit) rebase(ctx context.Context) ([]string, error) {
 	_, err := g.run(ctx, "rebase", "--quiet", landMain)
-	if err == nil {
-		return nil
+	var resolved []string
+	for err != nil {
+		cleanup := context.WithoutCancel(ctx)
+		conflicts, _ := g.run(cleanup, "diff", "--name-only", "--diff-filter=U")
+		files := strings.Fields(conflicts)
+		mechanical := len(files) > 0 && !slices.ContainsFunc(files, func(p string) bool { return resolutionOf(p) == resolveByHand })
+		if mechanical {
+			var resolveErr error
+			if mechanical, resolveErr = g.resolveConflicts(ctx, files); resolveErr != nil {
+				g.run(cleanup, "rebase", "--abort")
+				return nil, fmt.Errorf("the conflicts in %s could not be resolved: %w", strings.Join(files, ", "), resolveErr)
+			}
+		}
+		if !mechanical {
+			g.run(cleanup, "rebase", "--abort")
+			if len(files) == 0 {
+				return nil, err
+			}
+			return nil, &rebaseConflict{files}
+		}
+		resolved = append(resolved, files...)
+		// The commit's message is kept as it is.
+		_, err = g.with("GIT_EDITOR=true").run(ctx, "rebase", "--continue")
 	}
-	cleanup := context.WithoutCancel(ctx)
-	conflicts, _ := g.run(cleanup, "diff", "--name-only", "--diff-filter=U")
-	g.run(cleanup, "rebase", "--abort")
-	if conflicts == "" {
+	return resolved, nil
+}
+
+// resolveConflicts resolves each file and stages it, and tells whether it could: a file that one side deleted has no rows to
+// unite.
+func (g landGit) resolveConflicts(ctx context.Context, files []string) (bool, error) {
+	for _, path := range files {
+		if ok, err := g.resolveConflict(ctx, path); !ok || err != nil {
+			return false, err
+		}
+	}
+	return true, nil
+}
+
+func (g landGit) resolveConflict(ctx context.Context, path string) (bool, error) {
+	resolution := resolutionOf(path)
+	if resolution == resolveRegenerate {
+		// Main's copy stays for the regeneration to overwrite, and a file that main deleted goes, to be made again if it is to exist.
+		if _, err := g.run(ctx, "checkout", "--ours", "--", path); err != nil {
+			_, err = g.run(ctx, "rm", "--quiet", "--force", "--", path)
+			return err == nil, err
+		}
+		_, err := g.run(ctx, "add", "--", path)
+		return err == nil, err
+	}
+	listed, err := g.run(ctx, "ls-files", "--unmerged", "--", path)
+	if err != nil {
+		return false, err
+	}
+	present := map[int]bool{}
+	for line := range strings.SplitSeq(listed, "\n") {
+		fields := strings.Fields(line)
+		if len(fields) < 3 {
+			continue
+		}
+		stage, err := strconv.Atoi(fields[2])
+		if err != nil {
+			return false, err
+		}
+		present[stage] = true
+	}
+	if !present[mainStage] || !present[landingStage] {
+		return false, nil
+	}
+	var texts [landingStage + 1]string
+	for _, stage := range []int{baseStage, mainStage, landingStage} {
+		// A file that both sides added has no common ancestor.
+		if !present[stage] {
+			continue
+		}
+		if texts[stage], err = g.runRaw(ctx, "show", ":"+strconv.Itoa(stage)+":"+path); err != nil {
+			return false, err
+		}
+	}
+	merged := unionRows(resolution == resolveRowsSorted, texts[baseStage], texts[mainStage], texts[landingStage])
+	if err := os.WriteFile(filepath.Join(g.dir, filepath.FromSlash(path)), []byte(merged), resolvedFileMode); err != nil {
+		return false, err
+	}
+	_, err = g.run(ctx, "add", "--", path)
+	return err == nil, err
+}
+
+// resolvedFileMode is the mode of a file that a resolved conflict is written to, which git keeps as the index has it.
+const resolvedFileMode = 0o644
+
+func (g landGit) commitRegenerated(ctx context.Context) error {
+	// specs/ is the regeneration's whole, so the files it made new belong to the landing too.
+	if _, err := g.run(ctx, "add", "--all", "--", specsDir); err != nil {
 		return err
 	}
-	return &rebaseConflict{strings.Fields(conflicts)}
+	changed, err := g.trackedChanges(ctx)
+	if err != nil || changed == "" {
+		return err
+	}
+	_, err = g.run(ctx, "commit", "--quiet", "--all", "--amend", "--no-edit")
+	return err
 }
 
 func (g landGit) fetchMain(ctx context.Context) error {

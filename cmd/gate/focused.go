@@ -115,7 +115,7 @@ var (
 	// generatorChange is a change to a generator (internal/) or to a file one reads outside it, or to a generated file itself:
 	// the inputs are the ones the generators of internal/ name by path.
 	generatorChange = either(under("internal/"), trigger{about: "a generator's input or a *_gen.* file", matches: func(path string) bool {
-		return slices.Contains(generatorInputs, path) || strings.Contains(path, "_gen.")
+		return slices.Contains(generatorInputs, path) || isGeneratedFile(path)
 	}})
 )
 
@@ -445,14 +445,24 @@ func focusedGate(h host, args []string) error {
 	return err
 }
 
+// requireMaxonSpecs refuses the regeneration of specs/ when maxon's specs directory is not named.
+func requireMaxonSpecs(o focusedOptions) error {
+	if !isDir(o.maxonSpecs) {
+		return fmt.Errorf("the change calls for the regeneration of specs/: name maxon's specs directory with %s<dir> or %s (%q is not a directory)", maxonSpecsFlag, maxonSpecsEnv, o.maxonSpecs)
+	}
+	return nil
+}
+
 // requireMaxon refuses a run before it starts when a chosen step reads maxon's checkout and none is named: skipping the step
 // would pass a gate that did not hold what the change touched.
 func requireMaxon(chosen []plannedStep, o focusedOptions) error {
 	needs := func(name string) bool {
 		return slices.ContainsFunc(chosen, func(p plannedStep) bool { return p.name == name })
 	}
-	if needs(specsRegenerates) && !isDir(o.maxonSpecs) {
-		return fmt.Errorf("the change calls for the regeneration of specs/: name maxon's specs directory with %s<dir> or %s (%q is not a directory)", maxonSpecsFlag, maxonSpecsEnv, o.maxonSpecs)
+	if needs(specsRegenerates) {
+		if err := requireMaxonSpecs(o); err != nil {
+			return err
+		}
 	}
 	if needs("library regenerates") {
 		if !isDir(o.maxonStdlib) {

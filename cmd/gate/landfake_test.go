@@ -44,6 +44,8 @@ type fakeRepo struct {
 
 	pushes     atomic.Int32
 	lockPushes atomic.Int32
+	// amended counts the tips that commitRegenerated amended.
+	amended int
 }
 
 type fakeCommit struct {
@@ -226,22 +228,27 @@ func (f *fakeRepo) squash(_ context.Context, base, messageFile string) error {
 	return nil
 }
 
-func (f *fakeRepo) rebase(context.Context) error {
+// rebase merges as git does, and resolves by tool the conflicts that resolutionOf names a resolution for: the scripted conflicts
+// are resolved, and listed, unless one of them is in a file that no tool merges, which aborts the rebase naming them all.
+func (f *fakeRepo) rebase(context.Context) ([]string, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	base := f.mergeBaseLocked()
 	own, over := f.pathsSince(base, landHead), f.pathsSince(base, landMain)
-	var clash []string
+	var clash, resolved []string
 	for _, path := range f.conflicts {
 		if slices.Contains(own, path) && slices.Contains(over, path) {
 			clash = append(clash, path)
+			if resolutionOf(path) != resolveByHand {
+				resolved = append(resolved, path)
+			}
 		}
 	}
-	if len(clash) > 0 {
-		return &rebaseConflict{clash}
+	if len(resolved) < len(clash) {
+		return nil, &rebaseConflict{clash}
 	}
 	if base == f.tracking {
-		return nil
+		return nil, nil
 	}
 	ids := f.chain(f.head)
 	parent := f.tracking
@@ -250,6 +257,20 @@ func (f *fakeRepo) rebase(context.Context) error {
 		parent = f.add(parent, c.subject, c.paths...)
 	}
 	f.head = parent
+	return resolved, nil
+}
+
+// commitRegenerated amends the tip with the files that the regeneration left differing, as the real one does.
+func (f *fakeRepo) commitRegenerated(context.Context) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.dirty == "" {
+		return nil
+	}
+	tip := f.commits[f.head]
+	f.head = f.add(tip.parent, tip.subject, slices.Concat(tip.paths, porcelainPaths(f.dirty))...)
+	f.dirty = ""
+	f.amended++
 	return nil
 }
 
