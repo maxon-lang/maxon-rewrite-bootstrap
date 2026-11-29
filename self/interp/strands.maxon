@@ -503,7 +503,7 @@ function entryServiceReserve(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws 
 	let svc = try shared(vm, o: argRef(vm, f: f, x: x, i: 0), kind: kindCown, what: "a send")
 	let at = vm.h.oData[svc]
 	let gate = vm.h.shareds[at].gate
-	if gate >= serviceClosed 'closed'
+	if gate >= serviceClosed or stale(vm, at: at) 'closed'
 		giveNum(vm, x: x, n: caseWord(ast.sendServiceStopped))
 		return
 	end 'closed'
@@ -518,6 +518,13 @@ function entryServiceReserve(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws 
 		senderSlowed(vm, receiver: svc)
 	end 'slowing'
 end 'entryServiceReserve'
+
+// stale is whether a send's handle is of a service that has ended, whose generation its end stepped: a handle the
+// interpreter holds is the service's object, of the generation it was made with, so it is stale once the service has
+// ended, which a closed gate already says of every end but the free, after which no handle is left.
+function stale(vm Vm, at Count) returns bool
+	return vm.h.shareds[at].generation != 1
+end 'stale'
 
 // entryServiceMostQueued gives the most messages a slowed send to a service found queued with its own.
 function entryServiceMostQueued(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
@@ -547,7 +554,7 @@ function entryServiceTryReserve(mutates vm Vm, f ir.IrFunction, x ir.Instr) thro
 	let svc = try shared(vm, o: argRef(vm, f: f, x: x, i: 0), kind: kindCown, what: "a send")
 	let at = vm.h.oData[svc]
 	let gate = vm.h.shareds[at].gate
-	if gate >= serviceClosed 'closed'
+	if gate >= serviceClosed or stale(vm, at: at) 'closed'
 		giveNum(vm, x: x, n: caseWord(ast.sendServiceStopped))
 		return
 	end 'closed'
@@ -575,7 +582,7 @@ function entryServicePlace(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Ha
 	let svc = try shared(vm, o: argRef(vm, f: f, x: x, i: 0), kind: kindCown, what: "a send")
 	let at = vm.h.oData[svc]
 	let gate = vm.h.shareds[at].gate
-	if gate >= serviceClosed 'closed'
+	if gate >= serviceClosed or stale(vm, at: at) 'closed'
 		giveNum(vm, x: x, n: caseWord(ast.sendServiceStopped))
 		return
 	end 'closed'
@@ -948,8 +955,12 @@ end 'endedIfClosed'
 // serviceEnded finishes every watch of a service that has ended, once it has taken back the arms of the timers that would post
 // to it, and gives the watches that post (givePostedWatches).
 function serviceEnded(mutates vm Vm, svc Count)
-	disarmArmed(vm, svc: svc)
 	let at = vm.h.oData[svc]
+	if not vm.h.shareds[at].ownEnded 'own'
+		vm.h.shareds[at].ownEnded = true
+		vm.h.shareds[at].generation = try vm.h.shareds[at].generation + 1 otherwise panic("interp: a generation past a word")
+	end 'own'
+	disarmArmed(vm, svc: svc)
 	let rows = exchange(vm.h.shareds[at].watchers, value: CountList.create(0))
 	for i in 0 upto rows.count() 'rows'
 		finishPromise(vm, row: rows[i])

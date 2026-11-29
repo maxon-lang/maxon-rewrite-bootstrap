@@ -1,0 +1,74 @@
+// The service table (runtime/servicetable.maxon): a handle finds its record by its index, a service's end steps its
+// generation once, so a send through a handle of it fails as one to a stopped service even with its gate open, and so
+// does one whose service ends between its compare and its reserve, which finds the gate closed; a freed record is not
+// reused before every processor that was running has picked again since it was freed, and is reused then with its new
+// generation; and a record whose generation is the last is retired, never taken again.
+//> a handle finds its record: true
+//> live before its end: true, after: false
+//> a second end steps nothing: true
+//> a send through a stale handle with the gate open: stopped
+//> a send to a service that ended after its compare: stopped
+//> a freed record is reused before a pick: false
+//> after a pick: true, with the next generation: true
+//> a retired record: retired 1, taken again: false
+
+function main() returns ExitCode
+	let first = tableTake()
+	let handle = handleOf(first)
+	__Raw.storeWord(first, offset: serviceChildrenOffset, value: serviceOwnEnd)
+	__Raw.storeWord(first, offset: serviceGateOffset, value: 0)
+	print("a handle finds its record: {serviceRecord(handle) == first}\n")
+	let liveBefore = serviceLive(first, given: handle)
+	let ended = serviceOwnEnded(first)
+	print("live before its end: {liveBefore}, after: {serviceLive(first, given: handle)}\n")
+	print("a second end steps nothing: {ended and not serviceOwnEnded(first)}\n")
+	print("a send through a stale handle with the gate open: {sendWord(serviceReserve(handle))}\n")
+	// The end that comes between a sender's compare and its compare-exchange closes the gate first: a shutdown of a
+	// service with nothing queued, whose generation steps after.
+	let racing = tableTake()
+	let racingHandle = handleOf(racing)
+	__Raw.storeWord(racing, offset: serviceChildrenOffset, value: serviceOwnEnd)
+	__Raw.storeWord(racing, offset: serviceGateOffset, value: serviceClosed)
+	print("a send to a service that ended after its compare: {sendWord(serviceReserve(racingHandle))}\n")
+	// first goes back to the table; the main green thread runs on its processor, so the grace period has not passed until it
+	// picks again.
+	tableRelease(first)
+	var early = false
+	for i in 0 upto 4 'early'
+		if tableTake() == first 'taken'
+			early = true
+		end 'taken'
+	end 'early'
+	print("a freed record is reused before a pick: {early}\n")
+	greenYield()
+	var again = tableTake()
+	var picks = 0 as Count
+	while again != first and picks < 64 'after'
+		greenYield()
+		again = tableTake()
+		picks = __Raw.wrappingAdd(picks, right: 1)
+	end 'after'
+	print("after a pick: {again == first}, with the next generation: {handleOf(again) == __Raw.wrappingAdd(handle, right: serviceGenerationUnit)}\n")
+	let last = tableTake()
+	__Raw.storeWord(last, offset: serviceHandleOffset, value: __Raw.wrappingAdd(handleOf(last) and serviceIndexMask, right: lastServiceGeneration))
+	__Raw.storeWord(last, offset: serviceChildrenOffset, value: serviceOwnEnd)
+	_ = serviceOwnEnded(last)
+	let retiredBefore = tableRetired()
+	tableRelease(last)
+	var takenAgain = false
+	for i in 0 upto 16 'later'
+		greenYield()
+		if tableTake() == last 'taken'
+			takenAgain = true
+		end 'taken'
+	end 'later'
+	print("a retired record: retired {__Raw.wrappingSub(tableRetired(), right: retiredBefore)}, taken again: {takenAgain}\n")
+	return 0
+end 'main'
+
+function sendWord(status Count) returns String
+	if status == sendStopped 'stopped'
+		return "stopped"
+	end 'stopped'
+	return "accepted"
+end 'sendWord'

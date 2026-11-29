@@ -148,9 +148,15 @@ type SharedData
 	// which no arm toward it is made (posted.maxon).
 	var posted as Count
 	var armedEnded as bool
+	// generation is a service's generation in the service table, as the runtime's record holds it beside its index
+	// (runtime/servicetable.maxon): 1 when it is made, stepped once by its end, which takes its own part off its children
+	// count (ownEnded) and so brings it to 0, as no child is recorded yet. A handle the interpreter holds is the object
+	// itself, so a handle whose generation is not the service's is one of an ended service (strands.maxon, stale).
+	var generation as Count
+	var ownEnded as bool
 
 	static function new() returns SharedData
-		return SharedData{count: 1, holders: CountList.create(0), queue: CountList.create(0), running: 0, ending: 0, cell: 0, owned: BoolList.create(0), gate: 0, behind: false, muted: false, turn: 0, senders: CountList.create(0), marks: CountList.create(0), handled: 0, most: 0, listedOn: 0, kept: 0, pending: CountList.create(0), sheds: false, stoppedNow: false, watchers: CountList.create(0), posted: 0, armedEnded: false}
+		return SharedData{count: 1, holders: CountList.create(0), queue: CountList.create(0), running: 0, ending: 0, cell: 0, owned: BoolList.create(0), gate: 0, behind: false, muted: false, turn: 0, senders: CountList.create(0), marks: CountList.create(0), handled: 0, most: 0, listedOn: 0, kept: 0, pending: CountList.create(0), sheds: false, stoppedNow: false, watchers: CountList.create(0), posted: 0, armedEnded: false, generation: 1, ownEnded: false}
 	end 'new'
 end 'SharedData'
 
