@@ -4700,7 +4700,7 @@ throw. The `init` need not be visible where the literal is written, as in maxon,
 the author wrote (an array literal's `init` neither): so a type whose `init` is its own keeps every other caller out of it,
 and its literal is the only door to what `init` makes without a check (`HttpFieldName from "X-Made-By"`, while
 `HttpFieldName.init(text)` is `E3008`). As in maxon, a module-level `let` may be written from a literal whatever its `init`
-runs (`let path = FilePath from "a/b"`).
+runs (`let path = FilePath from "a/b"`). The literal has no interpolated part (`E3971`, see "Where it differs from Maxon").
 
 `create` and `filled` are static functions, called through a typealias of the instance (`Counts.create(0)`) or where
 the type is known (`Shelf{items: Array.create(0)}`). An operation that changes the primitive takes `mutates self`, and one that adds an element takes it `consumes`.
@@ -6018,6 +6018,11 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   cycle (`E4014`) for the order in which it destroys a value's parts: here a value has one owner and its drop routine calls
   itself down the tree (see "Ownership"). Only a type that contains itself directly, or through a generic instance that
   grows without end, is `E4014`. maxon's spec tests of a cycle through a container are skipped with that reason.
+- **A type is written from a string literal with no interpolation.** `Type from "text"` takes a literal whose text the
+  source states, which the type's `init` takes as valid with no check (`HttpFieldName from "X-Made-By"`); one with an
+  interpolated part (`FilePath from "log-{n}.txt"`) is `E3971` at the literal, where maxon builds the text at run time and
+  passes it to `init`. Text made at run time goes through the type's checked constructor (`FilePath.from`,
+  `HttpFieldName.of`). maxon's spec tests that interpolate there are skipped with this reason.
 - **A parallel loop, `parallel for`, which maxon does not have.** `parallel for i in a upto b`, `parallel for x in xs`
   and `parallel for (i, x) in xs.enumerated()` over an `Array` run their body once for each index or element with
   the iterations split among the processors (see "The parallel loop"). It is a statement, not a library function taking

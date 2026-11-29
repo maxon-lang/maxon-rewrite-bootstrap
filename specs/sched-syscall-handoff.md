@@ -110,6 +110,7 @@ nothing, while a bracket count of 0 says there was nothing it could have taken.
 ## Tests
 
 <!-- test: more-blocking-file-reads-than-processors-still-finish -->
+<!-- skip: language difference: a type is written from a string literal with no interpolation, which its init takes as valid, where maxon builds the interpolated text at run time -->
 <!-- procs: 2 -->
 **EIGHT CONCURRENT FILE ROUND-TRIPS ON TWO PROCESSORS.** Every send is posted before any reply is awaited,
 so all eight reads are outstanding at once and there are four times as many of them as there are Ms to

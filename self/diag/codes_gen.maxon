@@ -564,6 +564,9 @@ export let errLinearStopsNow = "E3969"
 // A qualified name in the standard library starts with the last name of a module path (`chacha` for `crypto.chacha`) that two modules of the library have: the whole path says which is meant (README, "Modules").
 export let errAmbiguousLibraryModule = "E3970"
 
+// A string literal that a type is written from (`Type from` a literal) interpolates a value: the literal door takes text the source states, which init assumes valid.
+export let errFromInterpolated = "E3971"
+
 // A member is used that its type does not have: allCases on a union, or a method of a conditional extension on a value whose type arguments do not meet its 'where'.
 export let errInvalidFieldAccess = "E4006"
 

@@ -197,6 +197,7 @@ ErrLinearKindPolicy	E3967	-	halts	A message kind with a parameter that cannot be
 ErrLinearPosted	E3968	-	halts	The kind of a message the runtime posts takes a value that cannot be dropped: a posted message that is cancelled, or fires after its service has ended, is dropped unhandled.
 ErrLinearStopsNow	E3969	-	halts	A service that implements StopsNow has a message kind with a parameter that cannot be dropped: stopNow drops the queued messages unhandled, and with them the value.
 ErrAmbiguousLibraryModule	E3970	-	goes-on	A qualified name in the standard library starts with the last name of a module path (`chacha` for `crypto.chacha`) that two modules of the library have: the whole path says which is meant (README, "Modules").
+ErrFromInterpolated	E3971	-	halts	A string literal that a type is written from (`Type from` a literal) interpolates a value: the literal door takes text the source states, which init assumes valid.
 ErrInvalidFieldAccess	E4006	invalidFieldAccess	halts	A member is used that its type does not have: allCases on a union, or a method of a conditional extension on a value whose type arguments do not meet its 'where'.
 ErrTypeCycle	E4014	irTypeCycle	halts	A type contains itself.
 ErrRegisterPressure	E5001	registerPressure	halts	A loop holds more values at once than the target has registers of their class, so a load or store would land in the loop.

@@ -233,6 +233,12 @@ function checkFromString(mutates c Checker, p ast.Project, mutates ms ast.Module
 		failAt(c, p: p, ms: ms, node: value, code: diag.errTypeMismatch, msg: "'{name} from' takes {expected}", errs: errs)
 		return ast.noType
 	end 'notLiteral'
+	if not ms.tree().strIsPlain(ast.strLitPartsRef(ms.tree(), id: value)) 'interpolated'
+		// The literal door takes text the source states, which `init` assumes valid; text made at run time is the type's
+		// checked constructor's (README, "Where it differs from Maxon").
+		failAt(c, p: p, ms: ms, node: value, code: diag.errFromInterpolated, msg: "'{name} from' takes a string literal with no interpolation: the text a type is written from is the source's, which its 'init' takes as valid; build text made at run time with the type's own constructor", errs: errs)
+		return ast.noType
+	end 'interpolated'
 	if not implementsNamed(p, ms: ms, t: ty, name: stringLiteralInterface) 'doesNotConform'
 		failAt(c, p: p, ms: ms, node: head, code: diag.errTypeMismatch, msg: diag.typeDoesNotConform(name, interfaceName: stringLiteralInterface), errs: errs)
 		return ast.noType
