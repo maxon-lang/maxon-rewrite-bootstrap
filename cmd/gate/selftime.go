@@ -17,8 +17,8 @@ import (
 // at every landing (`gate land` runs it after a push that changes the compiler, land.go) and not only when somebody remembers.
 // It builds self/ with the seed (C1), with C1 (C2) and with C2 once more, each without the build cache, and appends a row to
 // docs/self-compile-times.md. A row holds the lines of self/, the three wall times, the size of C2's code, the peaks of the
-// memory of C2's build and the host: the times of two hosts are not comparable, and the watch (selftimewatch.go) compares a host
-// only with itself. The numbers are a record and not a benchmark, except that C2's time is the best of selfTimeRuns builds.
+// memory of C2's build and the host, which is the machine's name and its target: the times of two machines are not comparable, even of
+// one target, and the watch (selftimewatch.go) compares a machine only with itself. The numbers are a record and not a benchmark, except that C2's time is the best of selfTimeRuns builds.
 
 const (
 	selfTimeCommand = "selftime"
@@ -30,6 +30,28 @@ const (
 
 // selfTimeUsage is what a refused argument is told the arguments are.
 const selfTimeUsage = treeFlag + "<dir> " + commitFlag + "<rev> " + noteFlag + "<text> " + tableFlag + "<file>"
+
+// selfTimeMachineVariable names the machine of the rows when it is set, in place of the machine's hostname: a cloud container, whose
+// hostname is different every time, is `cloud` in every row.
+const selfTimeMachineVariable = "MAXON_SELFTIME_MACHINE"
+
+// selfTimeMachine is the name that the machine's rows carry: the variable's value when it is set, else the hostname, lowercased,
+// with each run of blanks one hyphen and no bar, which a name in a cell could not hold. The lookup and the hostname are the
+// system's, which a test replaces.
+func selfTimeMachine(lookup func(string) string, hostname func() (string, error)) (string, error) {
+	name := lookup(selfTimeMachineVariable)
+	if name == "" {
+		var err error
+		if name, err = hostname(); err != nil {
+			return "", fmt.Errorf("selftime: the machine's name is not known (%w): set %s", err, selfTimeMachineVariable)
+		}
+	}
+	name = strings.ToLower(strings.Join(strings.Fields(strings.ReplaceAll(name, cellSeparator, "-")), "-"))
+	if name == "" {
+		return "", fmt.Errorf("selftime: the machine's name is empty: set %s", selfTimeMachineVariable)
+	}
+	return name, nil
+}
 
 // selfTimeRuns is how many times C2 builds self/, of which the fastest is the row's C2 time.
 const selfTimeRuns = 3
@@ -141,6 +163,10 @@ func measureSelfTime(ctx context.Context, h host, o selfTimeOptions, out io.Writ
 	if err != nil {
 		return selfTimeRecord{}, err
 	}
+	machine, err := selfTimeMachine(os.Getenv, os.Hostname)
+	if err != nil {
+		return selfTimeRecord{}, err
+	}
 	// The compilers that self/ builds find runtime/ and stdlib/ by walking up from their own executable: they are built inside the tree.
 	work := filepath.Join(o.tree, binDirName, fmt.Sprintf("selftime-%d", os.Getpid()))
 	if err := os.MkdirAll(work, 0o755); err != nil {
@@ -151,7 +177,7 @@ func measureSelfTime(ctx context.Context, h host, o selfTimeOptions, out io.Writ
 	if err != nil {
 		return selfTimeRecord{}, err
 	}
-	builds.date, builds.commit, builds.note, builds.host, builds.lines = date, commit, o.note, h.target, lines
+	builds.date, builds.commit, builds.note, builds.host, builds.lines = date, commit, o.note, hostCell(machine, h.target), lines
 	return builds, nil
 }
 

@@ -694,7 +694,7 @@ func resolutionText(path string) string {
 	case resolveRowsInFileOrder:
 		return "the rows of both sides, each where it was"
 	case resolveSelfTimes:
-		return "the rows of both sides, in the order of the dates of their commits, one for each commit and host"
+		return "the rows of both sides, in the order of the dates of their commits, one for each commit and machine"
 	case resolveRegenerate:
 		return "written again from the merged inputs"
 	case resolveByHand:

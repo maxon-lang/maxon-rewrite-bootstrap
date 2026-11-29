@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// The rows of docs/self-compile-times.md that `gate selftime` writes (selftime.go): one row per build of self/ measured on a host,
+// The rows of docs/self-compile-times.md that `gate selftime` writes (selftime.go): one row per build of self/ measured on a machine,
 // in the table that starts at selfTimesHeader. The file is append-only and every landing that changes the compiler adds a row, so
 // two landings on two machines add rows at the same place and conflict: the rows of both are kept, in the order of the dates of
 // the commits they measure, and a commit that one host measured twice has one row (unionSelfTimeRows).
@@ -25,8 +25,15 @@ const (
 	selfTimesSeparator = "|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|"
 	// absentCell is a cell of a value that the row lacks: a compiler that did not build, a memory peak that the system does not give.
 	absentCell = "—"
-	// legacyHost is the host of a row that has no Host cell. selftime.ps1 wrote those, and it ran only on the Windows PC.
-	legacyHost = "x64-windows"
+	// legacyMachine is the machine of a row whose Host cell names none, which is a row of the coordinator's: the rows before the
+	// column (selftime.ps1) and those with a target alone were all taken on its machine.
+	legacyMachine = "coordinator"
+	// legacyHost is the Host cell of a row that has none.
+	legacyHost = legacyMachine + " " + legacyTarget
+	// legacyTarget is the only target that the rows before the machine's name were taken for.
+	legacyTarget = "x64-windows"
+	// hostSeparator divides the machine's name from the target in a Host cell.
+	hostSeparator = " "
 	// cellSeparator divides the cells of a row.
 	cellSeparator = "|"
 )
@@ -55,7 +62,9 @@ const bytesPerMegabyte = 1 << 20
 // not measured, and its cell is absentCell.
 type selfTimeRecord struct {
 	// date is the day of the commit measured, as `git log --format=%cs` gives it: the rows are in the order of the commits.
-	date, commit, note, host string
+	date, commit, note string
+	// host is the Host cell: the machine's name and its target (hostCell).
+	host string
 	// lines are the lines of self/ that are not blank.
 	lines int
 	// seed, c1 and c2 are the wall time of the seed, of C1 and of C2 (the best of its runs) building self/.
@@ -114,17 +123,35 @@ func (r selfTimeRecord) row() string {
 	return cellSeparator + " " + strings.Join(cells[:], " "+cellSeparator+" ") + " " + cellSeparator
 }
 
+// hostCell is the Host cell of a machine's row: its name and its target, which are compared only as the whole cell, since two
+// machines of one target differ in their times as much as two targets do.
+func hostCell(machine, target string) string { return machine + hostSeparator + target }
+
+// readHostCell is the Host cell as the row has it: the whole cell for a row that names its machine, the coordinator's machine for a
+// row with a target alone, and for one with no cell at all, the coordinator's x64-windows.
+func readHostCell(cell string) string {
+	switch {
+	case cell == "":
+		return legacyHost
+	case !strings.Contains(cell, hostSeparator):
+		return hostCell(legacyMachine, cell)
+	}
+	return cell
+}
+
 // selfTimeRow is a row of the table as it is read: what the union and the watch go by.
 type selfTimeRow struct {
-	text               string
-	date, commit, host string
-	lines              int
+	text, date, commit string
+	// host is the whole Host cell, machine and target (readHostCell).
+	host  string
+	lines int
 	// c2 is C2's build time in milliseconds, 0 for a row of a build that did not happen.
 	c2 float64
 }
 
-// parseSelfTimeRow reads a line of the table. A row that was written before the Host column has no such cell, and is the
-// Windows PC's (legacyHost); the first rows have no cell after the C2's either. It is false for a line that is no row.
+// parseSelfTimeRow reads a line of the table. A row that was written before the Host column has no such cell, and a row of an
+// earlier Host column has a target alone: both are the coordinator's (readHostCell); the first rows have no cell after the C2's
+// either. It is false for a line that is no row.
 func parseSelfTimeRow(line string) (selfTimeRow, bool) {
 	trimmed := strings.TrimSpace(line)
 	if !strings.HasPrefix(trimmed, cellSeparator) {
@@ -137,10 +164,11 @@ func parseSelfTimeRow(line string) (selfTimeRow, bool) {
 	if len(cells) <= cellC2 {
 		return selfTimeRow{}, false
 	}
-	row := selfTimeRow{text: line, date: cells[cellDate], commit: cells[cellCommit], host: legacyHost}
-	if len(cells) > cellHost && cells[cellHost] != "" {
-		row.host = cells[cellHost]
+	var hostText string
+	if len(cells) > cellHost {
+		hostText = cells[cellHost]
 	}
+	row := selfTimeRow{text: line, date: cells[cellDate], commit: cells[cellCommit], host: readHostCell(hostText)}
 	row.lines, _ = strconv.Atoi(cells[cellLines])
 	row.c2, _ = strconv.ParseFloat(cells[cellC2], 64)
 	return row, row.date != "" && row.commit != ""
@@ -152,7 +180,7 @@ func sameCommit(a, b string) bool {
 	return a != "" && b != "" && (strings.HasPrefix(a, b) || strings.HasPrefix(b, a))
 }
 
-// sameMeasurement is whether two rows are of one commit measured on one host.
+// sameMeasurement is whether two rows are of one commit measured on one machine (the whole Host cell).
 func (r selfTimeRow) sameMeasurement(other selfTimeRow) bool {
 	return r.host == other.host && sameCommit(r.commit, other.commit)
 }
@@ -202,7 +230,7 @@ func readSelfTimeRows(text string) ([]selfTimeRow, error) {
 
 // withSelfTimeRows is the text with the rows of its table put in the order of the commits' dates, the order they are in when the
 // dates are equal, each commit measured on a host once, by the row that comes first: the text's lines but for the rows are as
-// they are. replacing is the one row that is to take the place of an earlier row of its commit and host.
+// they are. replacing is the one row that is to take the place of an earlier row of its commit and machine.
 func withSelfTimeRows(text string, replacing *selfTimeRow) (string, error) {
 	lines := splitRows(text)
 	first, end, err := selfTimeTable(lines)
@@ -233,7 +261,7 @@ func withSelfTimeRows(text string, replacing *selfTimeRow) (string, error) {
 	return joinRows(merged), nil
 }
 
-// insertSelfTimeRow is the text with the record's row in its table, replacing the row of the same commit and host that is there.
+// insertSelfTimeRow is the text with the record's row in its table, replacing the row of the same commit and machine that is there.
 func insertSelfTimeRow(text string, record selfTimeRecord) (string, error) {
 	row, ok := parseSelfTimeRow(record.row())
 	if !ok {
@@ -243,7 +271,7 @@ func insertSelfTimeRow(text string, record selfTimeRecord) (string, error) {
 }
 
 // unionSelfTimeRows merges the two sides of the file that both changed from base: the rows that either side added and none that a
-// side deleted (unionRows), in the order of the dates of the commits, one for each commit and host. A row of main's comes before
+// side deleted (unionRows), in the order of the dates of the commits, one for each commit and machine. A row of main's comes before
 // a landing's of the same date.
 func unionSelfTimeRows(base, ours, theirs string) (string, error) {
 	return withSelfTimeRows(unionRows(base, ours, theirs), nil)

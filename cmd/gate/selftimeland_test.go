@@ -59,9 +59,9 @@ func newSelfTimeLanding(t *testing.T, record selfTimeRecord, history []selfTimeR
 	return s
 }
 
-// at is a record of the Windows PC for the commit, of 190000 lines and the C2 time.
+// at is a record of the machine eric-pc for the commit, of 190000 lines and the C2 time.
 func at(commit string, c2 time.Duration) selfTimeRecord {
-	return rowOf("x64-windows", "2026-11-29", commit, 190000, c2)
+	return rowOf("eric-pc x64-windows", "2026-11-29", commit, 190000, c2)
 }
 
 // landedLine is the line of the output that starts with Landed.
@@ -82,7 +82,7 @@ func TestLandingTimesTheBuildAfterThePushWithoutTheLandingLock(t *testing.T) {
 	if s.measured != 1 || s.lockDuring != "" {
 		t.Errorf("%d measurements, and the landing lock was %q while one ran: it is held for no timing", s.measured, s.lockDuring)
 	}
-	if subjects := s.repo.mainSubjects(); len(subjects) != 3 || subjects[1] != featureSubject || !strings.HasPrefix(subjects[0], "Self compile time of aaaaaaaa: C2 2259 ms on x64-windows") {
+	if subjects := s.repo.mainSubjects(); len(subjects) != 3 || subjects[1] != featureSubject || !strings.HasPrefix(subjects[0], "Self compile time of aaaaaaaa: C2 2259 ms on eric-pc x64-windows") {
 		t.Errorf("main is %v: the landing and then a commit of the row", subjects)
 	}
 	if tip := s.repo.mainTip(); !slices.Equal(tip.paths, []string{selfTimesPath}) {
@@ -93,7 +93,7 @@ func TestLandingTimesTheBuildAfterThePushWithoutTheLandingLock(t *testing.T) {
 		t.Errorf("the row is not in the table (%v):\n%s", err, text)
 	}
 	line := landedLine(s.out)
-	for _, want := range []string{"Landed: " + featureSubject, "self compile C2 2259 ms on x64-windows", "11.9 ms per 1000 lines", "its row is on main"} {
+	for _, want := range []string{"Landed: " + featureSubject, "self compile C2 2259 ms on eric-pc x64-windows", "11.9 ms per 1000 lines", "its row is on main"} {
 		if !strings.Contains(line, want) {
 			t.Errorf("the Landed line lacks %q:\n%s", want, s.out)
 		}
@@ -173,7 +173,7 @@ func TestTheRowsOfTwoMachinesMeetInAConflictOfTheTableAndAreUnited(t *testing.T)
 	if err := s.run(testCtx); err != nil {
 		t.Fatalf("%v\n%s", err, s.out)
 	}
-	if want := "The rebase of the row conflicted in " + selfTimesPath + ", resolved by tool: the rows of both sides, in the order of the dates of their commits, one for each commit and host"; !strings.Contains(s.out.String(), want) {
+	if want := "The rebase of the row conflicted in " + selfTimesPath + ", resolved by tool: the rows of both sides, in the order of the dates of their commits, one for each commit and machine"; !strings.Contains(s.out.String(), want) {
 		t.Errorf("the output lacks %q:\n%s", want, s.out)
 	}
 	if subjects := s.repo.mainSubjects(); len(subjects) != 4 || !strings.HasPrefix(subjects[0], "Self compile time of") {
@@ -244,7 +244,7 @@ func TestTheLandingSaysInWordsWhenTheBuildIsSlower(t *testing.T) {
 		t.Fatalf("%v\n%s", err, slow.out)
 	}
 	line := landedLine(slow.out)
-	for _, want := range []string{"WATCH: C2 took 2300 ms, 15.0% over the median 2000 ms", "last 5 rows of x64-windows"} {
+	for _, want := range []string{"WATCH: C2 took 2300 ms, 15.0% over the median 2000 ms", "last 5 rows of eric-pc x64-windows"} {
 		if !strings.Contains(line, want) {
 			t.Errorf("the Landed line lacks %q:\n%s", want, line)
 		}

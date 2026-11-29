@@ -38,9 +38,9 @@ func tableOf(rows ...string) string {
 }
 
 func TestSelfTimeRowHasTheHostAndWatchCells(t *testing.T) {
-	record := rowOf("arm64-macos", "2026-11-29", "abcdef12", 190000, 2259*time.Millisecond)
+	record := rowOf(hostCell("eric-mac", "arm64-macos"), "2026-11-29", "abcdef12", 190000, 2259*time.Millisecond)
 	record.watch = "C2 +4.1%"
-	want := "| 2026-11-29 | abcdef12 | note abcdef12 | 190000 | 2459 | 2309 | 2259 | 7000000 | 600.0 | 620.0 | arm64-macos | C2 +4.1% |"
+	want := "| 2026-11-29 | abcdef12 | note abcdef12 | 190000 | 2459 | 2309 | 2259 | 7000000 | 600.0 | 620.0 | eric-mac arm64-macos | C2 +4.1% |"
 	if got := record.row(); got != want {
 		t.Fatalf("the row is\n%s\nwant\n%s", got, want)
 	}
@@ -49,28 +49,39 @@ func TestSelfTimeRowHasTheHostAndWatchCells(t *testing.T) {
 		t.Errorf("the header has %d cells, the separator %d bars, and a row has %d", len(cells), strings.Count(selfTimesSeparator, cellSeparator), cellCount)
 	}
 	row, ok := parseSelfTimeRow(record.row())
-	if !ok || row.host != "arm64-macos" || row.commit != "abcdef12" || row.lines != 190000 || row.c2 != 2259 {
+	if !ok || row.host != "eric-mac arm64-macos" || row.commit != "abcdef12" || row.lines != 190000 || row.c2 != 2259 {
 		t.Errorf("the row is read as %+v (%v)", row, ok)
 	}
 }
 
 func TestSelfTimeRowHoldsWhatTheSystemDoesNotTellAsADash(t *testing.T) {
-	record := rowOf("x64-linux", "2026-11-29", "abcdef12", 190000, 2000*time.Millisecond)
+	record := rowOf("cloud x64-linux", "2026-11-29", "abcdef12", 190000, 2000*time.Millisecond)
 	record.peakCommit, record.c1, record.c2, record.textBytes = 0, 0, 0, 0
 	record.note = "a | b\nc"
-	want := "| 2026-11-29 | abcdef12 | a / b c | 190000 | 2200 | — | — | — | 600.0 | — | x64-linux |  |"
+	want := "| 2026-11-29 | abcdef12 | a / b c | 190000 | 2200 | — | — | — | 600.0 | — | cloud x64-linux |  |"
 	if got := record.row(); got != want {
 		t.Errorf("the row is\n%s\nwant\n%s", got, want)
 	}
-	if row, ok := parseSelfTimeRow(record.row()); !ok || row.c2 != 0 || row.host != "x64-linux" {
+	if row, ok := parseSelfTimeRow(record.row()); !ok || row.c2 != 0 || row.host != "cloud x64-linux" {
 		t.Errorf("the row is read as %+v (%v)", row, ok)
 	}
 }
 
-func TestOldRowsAreReadAsTheWindowsPCs(t *testing.T) {
+func TestOldRowsAreReadAsTheCoordinators(t *testing.T) {
 	old, ok := parseSelfTimeRow(legacyRow)
-	if !ok || old.host != legacyHost || old.commit != "1130276f" || old.date != "2026-11-24" || old.lines != 142299 || old.c2 != 1473 {
+	if !ok || old.host != "coordinator x64-windows" || old.commit != "1130276f" || old.date != "2026-11-24" || old.lines != 142299 || old.c2 != 1473 {
 		t.Errorf("the row without a host is read as %+v (%v)", old, ok)
+	}
+	// A row of the Host column before the machine's name has the target alone, and is the coordinator's on that target.
+	for target, want := range map[string]string{"x64-windows": "coordinator x64-windows", "arm64-macos": "coordinator arm64-macos", "x64-linux": "coordinator x64-linux"} {
+		row, ok := parseSelfTimeRow("| 2026-11-29 | 134702cd | a note | 191430 | 3101 | 3125 | 3108 | 7161783 | 657.4 | 686.2 | " + target + " |  |")
+		if !ok || row.host != want {
+			t.Errorf("the row of the host cell %q is read as %+v (%v), want %q", target, row, ok, want)
+		}
+	}
+	named, ok := parseSelfTimeRow("| 2026-11-29 | 134702cd | a note | 191430 | 3101 | 3125 | 3108 | 7161783 | 657.4 | 686.2 | eric-pc x64-windows |  |")
+	if !ok || named.host != "eric-pc x64-windows" {
+		t.Errorf("a row that names its machine is read as %+v (%v)", named, ok)
 	}
 	short, ok := parseSelfTimeRow(shortRow)
 	if !ok || short.host != legacyHost || short.c2 != 7355 {
@@ -98,20 +109,20 @@ func TestOldRowsAreReadAsTheWindowsPCs(t *testing.T) {
 
 func TestInsertPutsTheRowAtTheEndOfItsTableInTheOrderOfDates(t *testing.T) {
 	text := tableOf(shortRow, legacyRow)
-	added, err := insertSelfTimeRow(text, rowOf("x64-windows", "2026-11-29", "aaaaaaaa", 190000, 2259*time.Millisecond))
+	added, err := insertSelfTimeRow(text, rowOf("coordinator x64-windows", "2026-11-29", "aaaaaaaa", 190000, 2259*time.Millisecond))
 	if err != nil {
 		t.Fatal(err)
 	}
-	first := rowOf("x64-windows", "2026-11-29", "aaaaaaaa", 190000, 2259*time.Millisecond).row()
+	first := rowOf("coordinator x64-windows", "2026-11-29", "aaaaaaaa", 190000, 2259*time.Millisecond).row()
 	if want := tableOf(shortRow, legacyRow, first); added != want {
 		t.Errorf("the row is not at the end of its table:\n%s\nwant\n%s", added, want)
 	}
 	// A row of the same day goes after the rows of that day, and one of an earlier date before the later ones.
-	same, err := insertSelfTimeRow(added, rowOf("arm64-macos", "2026-11-29", "bbbbbbbb", 190000, 2000*time.Millisecond))
+	same, err := insertSelfTimeRow(added, rowOf("mac arm64-macos", "2026-11-29", "bbbbbbbb", 190000, 2000*time.Millisecond))
 	if err != nil {
 		t.Fatal(err)
 	}
-	earlier, err := insertSelfTimeRow(same, rowOf("x64-windows", "2026-11-22", "cccccccc", 100000, 1500*time.Millisecond))
+	earlier, err := insertSelfTimeRow(same, rowOf("coordinator x64-windows", "2026-11-22", "cccccccc", 100000, 1500*time.Millisecond))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,33 +142,37 @@ func TestInsertPutsTheRowAtTheEndOfItsTableInTheOrderOfDates(t *testing.T) {
 	}
 }
 
-func TestInsertReplacesTheRowOfTheSameCommitAndHost(t *testing.T) {
+func TestInsertReplacesTheRowOfTheSameCommitAndMachine(t *testing.T) {
 	text := tableOf(legacyRow)
-	// 1130276f on the Windows PC is the legacy row's commit and host, and is replaced; on the Mac it is another row. A shorter
-	// hash of the same commit is the same.
-	again, err := insertSelfTimeRow(text, rowOf("x64-windows", "2026-11-24", "1130276f", 142299, 1500*time.Millisecond))
+	// 1130276f on the coordinator is the legacy row's commit and machine, and is replaced; on the Mac, or on another machine of the
+	// same target, it is another row. A shorter hash of the same commit is the same.
+	again, err := insertSelfTimeRow(text, rowOf("coordinator x64-windows", "2026-11-24", "1130276f", 142299, 1500*time.Millisecond))
 	if err != nil {
 		t.Fatal(err)
 	}
-	shorter, err := insertSelfTimeRow(again, rowOf("x64-windows", "2026-11-24", "1130276", 142299, 1400*time.Millisecond))
+	shorter, err := insertSelfTimeRow(again, rowOf("coordinator x64-windows", "2026-11-24", "1130276", 142299, 1400*time.Millisecond))
 	if err != nil {
 		t.Fatal(err)
 	}
-	mac, err := insertSelfTimeRow(shorter, rowOf("arm64-macos", "2026-11-24", "1130276f", 142299, 1300*time.Millisecond))
+	mac, err := insertSelfTimeRow(shorter, rowOf("mac arm64-macos", "2026-11-24", "1130276f", 142299, 1300*time.Millisecond))
 	if err != nil {
 		t.Fatal(err)
 	}
-	rows, err := readSelfTimeRows(mac)
-	if err != nil || len(rows) != 2 {
-		t.Fatalf("%d rows, want one each for the two hosts: %v\n%s", len(rows), err, mac)
+	other, err := insertSelfTimeRow(mac, rowOf("eric-pc x64-windows", "2026-11-24", "1130276f", 142299, 2000*time.Millisecond))
+	if err != nil {
+		t.Fatal(err)
 	}
-	if rows[0].host != "x64-windows" || rows[0].c2 != 1400 || rows[1].host != "arm64-macos" || rows[1].c2 != 1300 {
+	rows, err := readSelfTimeRows(other)
+	if err != nil || len(rows) != 3 {
+		t.Fatalf("%d rows, want one each for the three machines: %v\n%s", len(rows), err, other)
+	}
+	if rows[0].host != "coordinator x64-windows" || rows[0].c2 != 1400 || rows[1].host != "mac arm64-macos" || rows[1].c2 != 1300 || rows[2].host != "eric-pc x64-windows" || rows[2].c2 != 2000 {
 		t.Errorf("the rows are %+v", rows)
 	}
 }
 
 func TestInsertIntoAFileWithoutTheTableFails(t *testing.T) {
-	_, err := insertSelfTimeRow("# Nothing\n", rowOf("x64-linux", "2026-11-29", "aaaaaaaa", 1, time.Second))
+	_, err := insertSelfTimeRow("# Nothing\n", rowOf("cloud x64-linux", "2026-11-29", "aaaaaaaa", 1, time.Second))
 	if !errors.Is(err, errNoSelfTimeTable) {
 		t.Errorf("a file without the table: %v", err)
 	}
@@ -165,10 +180,13 @@ func TestInsertIntoAFileWithoutTheTableFails(t *testing.T) {
 
 func TestUnionOfSelfTimeRows(t *testing.T) {
 	win := func(date, commit string, c2 int) string {
-		return rowOf("x64-windows", date, commit, 190000, time.Duration(c2)*time.Millisecond).row()
+		return rowOf("coordinator x64-windows", date, commit, 190000, time.Duration(c2)*time.Millisecond).row()
+	}
+	pc := func(date, commit string, c2 int) string {
+		return rowOf("eric-pc x64-windows", date, commit, 190000, time.Duration(c2)*time.Millisecond).row()
 	}
 	mac := func(date, commit string, c2 int) string {
-		return rowOf("arm64-macos", date, commit, 190000, time.Duration(c2)*time.Millisecond).row()
+		return rowOf("mac arm64-macos", date, commit, 190000, time.Duration(c2)*time.Millisecond).row()
 	}
 	base := tableOf(legacyRow)
 	for _, c := range []struct {
@@ -180,10 +198,15 @@ func TestUnionOfSelfTimeRows(t *testing.T) {
 			[]string{legacyRow, win("2026-11-29", "aaaaaaaa", 2200), mac("2026-11-29", "bbbbbbbb", 1900)}},
 		{"theirs has the earlier commit", []string{legacyRow, win("2026-11-30", "aaaaaaaa", 2200)}, []string{legacyRow, mac("2026-11-29", "bbbbbbbb", 1900)},
 			[]string{legacyRow, mac("2026-11-29", "bbbbbbbb", 1900), win("2026-11-30", "aaaaaaaa", 2200)}},
-		{"one row for a commit and host", []string{legacyRow, win("2026-11-29", "aaaaaaaa", 2200)}, []string{legacyRow, win("2026-11-29", "aaaaaaaa", 2300), win("2026-11-29", "cccccccc", 2100)},
+		{"one row for a commit and machine", []string{legacyRow, win("2026-11-29", "aaaaaaaa", 2200)}, []string{legacyRow, win("2026-11-29", "aaaaaaaa", 2300), win("2026-11-29", "cccccccc", 2100)},
 			[]string{legacyRow, win("2026-11-29", "aaaaaaaa", 2200), win("2026-11-29", "cccccccc", 2100)}},
 		{"a commit measured on two hosts keeps both", []string{legacyRow, win("2026-11-29", "aaaaaaaa", 2200)}, []string{legacyRow, mac("2026-11-29", "aaaaaaaa", 1900)},
 			[]string{legacyRow, win("2026-11-29", "aaaaaaaa", 2200), mac("2026-11-29", "aaaaaaaa", 1900)}},
+		{"a commit measured on two machines of one target keeps both", []string{legacyRow, win("2026-11-29", "aaaaaaaa", 2200)}, []string{legacyRow, pc("2026-11-29", "aaaaaaaa", 3100)},
+			[]string{legacyRow, win("2026-11-29", "aaaaaaaa", 2200), pc("2026-11-29", "aaaaaaaa", 3100)}},
+		{"a row of the target alone is the coordinator's", []string{legacyRow, "| 2026-11-29 | aaaaaaaa | note | 190000 | 2400 | 2300 | 2200 | 7000000 | 600.0 | 620.0 | x64-windows |  |"},
+			[]string{legacyRow, win("2026-11-29", "aaaaaaaa", 2300)},
+			[]string{legacyRow, "| 2026-11-29 | aaaaaaaa | note | 190000 | 2400 | 2300 | 2200 | 7000000 | 600.0 | 620.0 | x64-windows |  |"}},
 		{"a landing's row of a commit the legacy row has", []string{legacyRow}, []string{legacyRow, win("2026-11-24", "1130276f", 1500)},
 			[]string{legacyRow}},
 	} {
@@ -204,7 +227,7 @@ func TestUnionOfSelfTimeRowsRefusesARowItCannotRead(t *testing.T) {
 	}
 }
 
-// watched is the watch of a record of the host against rows of x64-windows with the C2 times and 190000 lines.
+// watched is the watch of a record against the rows of the history, which are read back from their text.
 func watched(t *testing.T, record selfTimeRecord, history ...selfTimeRecord) selfTimeWatch {
 	t.Helper()
 	var rows []selfTimeRow
@@ -224,9 +247,16 @@ func watched(t *testing.T, record selfTimeRecord, history ...selfTimeRecord) sel
 	return watchSelfTime(rows, record)
 }
 
-// flat is a row of C2's time ms on the Windows PC, of 190000 lines.
+// flat is a row of C2's time ms on the coordinator, of 190000 lines.
 func flat(ms int) selfTimeRecord {
-	return selfTimeRecord{host: "x64-windows", lines: 190000, c2: time.Duration(ms) * time.Millisecond}
+	return selfTimeRecord{host: "coordinator x64-windows", lines: 190000, c2: time.Duration(ms) * time.Millisecond}
+}
+
+// flatOn is flat on another machine.
+func flatOn(host string, ms int) selfTimeRecord {
+	r := flat(ms)
+	r.host = host
+	return r
 }
 
 func TestWatchMarksATimeMoreThanThreePercentOverTheMedian(t *testing.T) {
@@ -241,7 +271,7 @@ func TestWatchMarksATimeMoreThanThreePercentOverTheMedian(t *testing.T) {
 		}
 	}
 	got := watched(t, flat(2300), history...)
-	for _, want := range []string{"WATCH", "C2 took 2300 ms", "15.0% over the median 2000 ms", "last 5 rows of x64-windows"} {
+	for _, want := range []string{"WATCH", "C2 took 2300 ms", "15.0% over the median 2000 ms", "last 5 rows of coordinator x64-windows"} {
 		if !strings.Contains(got.words, want) {
 			t.Errorf("the words %q lack %q", got.words, want)
 		}
@@ -266,9 +296,43 @@ func TestWatchMarksATimePerThousandLinesThatRoseWhileTheTimeDidNot(t *testing.T)
 	}
 }
 
+func TestWatchKeepsTwoMachinesOfOneTargetApart(t *testing.T) {
+	// The coordinator's rows are 2000 ms and this PC's 3000 ms for the same target: neither machine's row is judged by the other's.
+	coordinator := []selfTimeRecord{flat(2000), flat(2000), flat(2000), flat(2000), flat(2000)}
+	pc := []selfTimeRecord{flatOn("eric-pc x64-windows", 3000), flatOn("eric-pc x64-windows", 3000), flatOn("eric-pc x64-windows", 3000)}
+	both := slices.Concat(coordinator, pc)
+	if got := watched(t, flatOn("eric-pc x64-windows", 3050), both...); got.marked() {
+		t.Errorf("the coordinator's rows moved the median of this PC's: %q", got.cell)
+	}
+	if got := watched(t, flat(2050), both...); got.marked() {
+		t.Errorf("this PC's rows moved the median of the coordinator's: %q", got.cell)
+	}
+	got := watched(t, flatOn("eric-pc x64-windows", 3300), both...)
+	if !got.marked() || !strings.Contains(got.words, "last 3 rows of eric-pc x64-windows") || !strings.Contains(got.words, "median 3000 ms") {
+		t.Errorf("a slow row of this PC is not marked against its own three rows: %q", got.words)
+	}
+	// A machine with no rows of its own has no history, whatever the others' rows are.
+	if got := watched(t, flatOn("cloud x64-windows", 9000), both...); got.marked() {
+		t.Errorf("a machine with no rows was judged by another's: %q", got.cell)
+	}
+	// A row of the target alone is the coordinator's.
+	targetOnly := "| 2026-11-28 | %08d | note | 190000 | 2000 | 2000 | 2000 | 7000000 | 600.0 | 620.0 | x64-windows |  |"
+	var rows []selfTimeRow
+	for i := range 3 {
+		row, ok := parseSelfTimeRow(fmt.Sprintf(targetOnly, i))
+		if !ok {
+			t.Fatal("a row of the target alone is not read")
+		}
+		rows = append(rows, row)
+	}
+	if got := watchSelfTime(rows, flat(2300)); !got.marked() || !strings.Contains(got.words, "rows of coordinator x64-windows") {
+		t.Errorf("rows of the target alone are not the coordinator's history: %q", got.words)
+	}
+}
+
 func TestWatchComparesOnlyTheLastFiveRowsOfTheHost(t *testing.T) {
 	mac := flat(100)
-	mac.host = "arm64-macos"
+	mac.host = "mac arm64-macos"
 	slowOld := flat(9000)
 	history := []selfTimeRecord{slowOld, slowOld, slowOld, mac, mac, flat(2000), flat(2000), flat(2000), flat(2000), flat(2000)}
 	if got := watched(t, flat(2050), history...); got.marked() {
@@ -312,8 +376,8 @@ func TestRecordWritesTheRowAndMarksIt(t *testing.T) {
 	if err := os.WriteFile(table, []byte(tableOf(legacyRow, shortRow)), tableMode); err != nil {
 		t.Fatal(err)
 	}
-	// The rows without a host are the Windows PC's, which is this record's host.
-	record := rowOf("x64-windows", "2026-11-29", "aaaaaaaa", 142299, 1600*time.Millisecond)
+	// The rows without a host are the coordinator's, which is this record's host.
+	record := rowOf("coordinator x64-windows", "2026-11-29", "aaaaaaaa", 142299, 1600*time.Millisecond)
 	watch, err := recordSelfTime(table, &record)
 	if err != nil {
 		t.Fatal(err)
@@ -414,6 +478,43 @@ func TestACompilerThatCannotBuildLeavesItsCellsEmpty(t *testing.T) {
 	b = &builds{script: map[string][]time.Duration{}, fail: map[string]bool{"seed.exe": true}}
 	if _, err := timeSelfBuilds(b.tools(&bytes.Buffer{})); err == nil || !strings.Contains(err.Error(), "the seed does not build self/") {
 		t.Errorf("a seed that cannot build self/: %v", err)
+	}
+}
+
+func TestTheMachineIsTheLowercasedHostnameUnlessTheVariableNamesIt(t *testing.T) {
+	hostname := func(name string, err error) func() (string, error) {
+		return func() (string, error) { return name, err }
+	}
+	env := func(value string) func(string) string {
+		return func(name string) string {
+			if name != selfTimeMachineVariable {
+				t.Errorf("the lookup is of %q", name)
+			}
+			return value
+		}
+	}
+	for _, c := range []struct {
+		name     string
+		variable string
+		hostname func() (string, error)
+		want     string
+	}{
+		{"the hostname", "", hostname("ERIC-PC", nil), "eric-pc"},
+		{"the variable in place of it", "cloud", hostname("a1b2c3d4e5f6", nil), "cloud"},
+		{"the variable is lowercased too", "Cloud", hostname("x", nil), "cloud"},
+		{"blanks and bars cannot split a cell", " My Mac | 2 ", hostname("x", nil), "my-mac---2"},
+		{"the variable need not have a hostname", "cloud", hostname("", errors.New("no hostname")), "cloud"},
+	} {
+		got, err := selfTimeMachine(env(c.variable), c.hostname)
+		if err != nil || got != c.want {
+			t.Errorf("%s: %q (%v), want %q", c.name, got, err, c.want)
+		}
+	}
+	if _, err := selfTimeMachine(env(""), hostname("", errors.New("no hostname"))); err == nil || !strings.Contains(err.Error(), selfTimeMachineVariable) {
+		t.Errorf("a machine with no name: %v", err)
+	}
+	if _, err := selfTimeMachine(env(""), hostname(" ", nil)); err == nil {
+		t.Error("an empty hostname is a name")
 	}
 }
 

@@ -414,11 +414,11 @@ under the landing lock, so no other machine waits for it; it adds the row to `do
 ...`), which changes that one file and so needs no gate, under the landing lock for the fetch, the rebase over what main gained meanwhile and the push alone. It is pushed at
 once, and not carried by the next landing's tip, because the next landing may be another machine's, whose checkout has none of this row, and a row carried in every landing
 makes the table conflict in every one; a conflict of the table when two landings add rows at once is resolved by tool to the rows of both sides, in the order of the dates of their commits,
-one row for each commit and host (`resolveSelfTimes`, `cmd/gate/landregen.go`), and a main that gained only rows of the table is no change for the checks (tier `none`: the rebase, no
+one row for each commit and machine (`resolveSelfTimes`, `cmd/gate/landregen.go`), and a main that gained only rows of the table is no change for the checks (tier `none`: the rebase, no
 gate). The timing never fails the landing, which has happened: when it or its row fails, the `Landed:` line says `self compile time NOT recorded` or that the row is committed
-here and not on main, with the reason. The `Landed:` line carries the time (`; self compile C2 <ms> ms on <host> (<ms> ms per 1000 lines of self/); its row is on main`) and,
+here and not on main, with the reason. The `Landed:` line carries the time (`; self compile C2 <ms> ms on <machine> <target> (<ms> ms per 1000 lines of self/); its row is on main`) and,
 when it is marked, the watch in words: **a row is marked, and the line says `WATCH: ...`, when C2's time on this host is more than 3% over the median of this host's last five
-rows, or C2's time per thousand lines of `self/` is** (at least three rows are needed; the medians are of the host's own rows, since the times of two hosts are not comparable).
+rows, or C2's time per thousand lines of `self/` is** (at least three rows are needed; the medians are of the machine's own rows, the whole Host cell, since the times of two machines are not comparable).
 The coordinator reads every `Landed:` line, so a drift too slow for the per-landing `cmd/selfab` (1.5% of noise) is seen by the landing that crosses it. CI does not run for a push that changes only the table (`paths-ignore` of `.github/workflows/ci.yml`).
 
 `selftime` (`go run ./cmd/gate selftime [--tree=<dir>] [--commit=<rev>] [--note=<text>] [--table=<file>]`, `.\selftime.ps1` on Windows) builds `self/` of the tree (the repository's own by default) with the host's seed (which makes C1),
@@ -426,8 +426,10 @@ with C1 (which makes C2) and with C2 once more, each without the build cache and
 writes one row to `docs/self-compile-times.md` (`--table` names another file, `--commit` the revision the row is for, HEAD by default, `--note` its text, that commit's subject by
 default). The seed and C1 build once, and the time of C2 is the best of three builds, with its memory. A row has the date of the commit, its first eight digits, the note, the lines of `self/` that are not blank, the
 times of the seed, C1 and C2, the size in bytes of C2's code (`.text` of the PE file on Windows, `__text` of the Mach-O file on macOS, the first segment after the headers on Linux), the peaks
-of C2's memory and the host (`x64-windows`, `arm64-macos`, `x64-linux`), and the mark of the watch. **Per OS:** the memory is the peak working set and the peak commit on Windows (`K32GetProcessMemoryInfo`), and the maximum resident set on Linux and macOS,
-which have no peak commit (its cell is `—`); the times are not comparable between hosts. Rows written before the Host column (by `selftime.ps1`, which ran only on the Windows PC) have no such cell and are read as `x64-windows`. The row replaces an earlier row of the same commit and host, and goes where its date puts it
+of C2's memory and the host, which is the machine's name and its target (`eric-pc x64-windows`, `coordinator x64-windows`, `cloud x64-linux`), and the mark of the watch. The machine's name is the
+lowercased hostname (`os.Hostname`), or the value of `MAXON_SELFTIME_MACHINE` when that variable is set, which is how a cloud container, whose hostname changes, records as `cloud`. **Per OS:** the memory is the peak working set and the peak commit on Windows (`K32GetProcessMemoryInfo`), and the maximum resident set on Linux and macOS,
+which have no peak commit (its cell is `—`); the times are not comparable between machines, not even of one target. Rows with no Host cell (written by `selftime.ps1`) or with a target alone are the coordinator's machine and are read as `coordinator x64-windows`
+(or `coordinator <target>`). The watch's medians and the one row of a commit are by the whole Host cell, machine and target. The row replaces an earlier row of the same commit and host, and goes where its date puts it
 in the table. The gate lowers its own priority class, as it does for every command, and the build inherits it.
 
 - **The lock** is the branch `land-lock` of origin (`landLockRef` in `cmd/gate/landlock.go`; no CI run starts for it), pointing at a commit made with

@@ -226,8 +226,8 @@ func TestLandGitDoesWhatTheFakeAssumes(t *testing.T) {
 	// own commit changes that file alone.
 	t.Run("the self compile times", func(t *testing.T) {
 		t.Parallel()
-		ours := rowOf("x64-windows", "2026-11-29", "aaaaaaaa", 190000, 2200*time.Millisecond).row()
-		theirs := rowOf("arm64-macos", "2026-11-29", "bbbbbbbb", 190000, 1900*time.Millisecond).row()
+		ours := rowOf("eric-pc x64-windows", "2026-11-29", "aaaaaaaa", 190000, 2200*time.Millisecond).row()
+		theirs := rowOf("mac arm64-macos", "2026-11-29", "bbbbbbbb", 190000, 1900*time.Millisecond).row()
 		repo, resolved := conflictingRepo(t, map[string]string{selfTimesPath: tableOf(legacyRow), baseFile: "base\n"},
 			[]map[string]string{{selfTimesPath: tableOf(legacyRow, ours)}},
 			map[string]string{selfTimesPath: tableOf(legacyRow, theirs)})
@@ -241,7 +241,7 @@ func TestLandGitDoesWhatTheFakeAssumes(t *testing.T) {
 		table := filepath.Join(repo.dir, filepath.FromSlash(selfTimesPath))
 		text, err := os.ReadFile(table)
 		must(t, "reading the table", err)
-		added, err := insertSelfTimeRow(string(text), rowOf("x64-linux", "2026-11-30", "cccccccc", 190000, 2100*time.Millisecond))
+		added, err := insertSelfTimeRow(string(text), rowOf("cloud x64-linux", "2026-11-30", "cccccccc", 190000, 2100*time.Millisecond))
 		must(t, "adding a row", err)
 		must(t, "writing the table", os.WriteFile(table, []byte(added), 0o644))
 		must(t, "committing the row", repo.commitSelfTimes(testCtx, "Self compile time of cccccccc"))

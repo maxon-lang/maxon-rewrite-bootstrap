@@ -24,7 +24,7 @@ const (
 	// they were.
 	resolveRowsInFileOrder
 	// resolveSelfTimes is the table of the self compile times: the union of the two sides' rows in the order of the dates of the
-	// commits they measure, one row for each commit and host (unionSelfTimeRows).
+	// commits they measure, one row for each commit and machine (unionSelfTimeRows).
 	resolveSelfTimes
 	// resolveRegenerate is a file that a generator writes: main's copy stays and the landing writes it again from the merged
 	// inputs.
