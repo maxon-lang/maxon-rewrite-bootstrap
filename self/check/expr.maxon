@@ -720,7 +720,7 @@ end 'integerized'
 // read when it runs (rawReads). t otherwise.
 function numberRead(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, t ast.TypeID, other ast.TypeID, op String) returns ast.TypeID
 	if not readsNumber(p, ms: ms, t: t, other: other, op: op) 'kept'
-		return t
+		return textRead(c, p: p, ms: ms, e: e, t: t, other: other, op: op)
 	end 'kept'
 	let raw = caseRawConstant(c, p: p, ms: ms, e: e, kind: ast.MemberKind.memberEnumCase)
 	if raw != ast.noType 'case'
@@ -730,6 +730,27 @@ function numberRead(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	c.typing.rawReads.insert(e as Count, value: true)
 	return numberBehind(p, ms: ms, t: t)
 end 'numberRead'
+
+// textRead is the type of the operand e, of type t, of the comparison op beside an operand of type other: where t is an enum
+// whose cases write Strings or Characters and other is that type, the raw value of the case the value holds, read when it
+// runs (rawReads), as maxon compares it (`ct == ContentType.json`). t otherwise.
+function textRead(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, t ast.TypeID, other ast.TypeID, op String) returns ast.TypeID
+	if not isComparisonOp(op) or ast.typeKind(ms.types, reads: p.types, t: t) != ast.TypeKind.enumTy 'kept'
+		return t
+	end 'kept'
+	let orig = ast.originOf(ms.types, reads: p.types, t: t)
+	var raw = ast.noType
+	if ast.typeEntry(ms.types, reads: p.types, t: orig).rawKind == ast.RawKind.string 'string'
+		raw = p.builtins.stringTy
+	end 'string' else if ast.typeEntry(ms.types, reads: p.types, t: orig).rawKind == ast.RawKind.value 'value'
+		raw = ast.rawTypeOf(p, ms: ms, t: orig)
+	end 'value'
+	if raw != other or (raw != p.builtins.stringTy and raw != p.builtins.characterTy) 'other'
+		return t
+	end 'other'
+	c.typing.rawReads.insert(e as Count, value: true)
+	return raw
+end 'textRead'
 
 // readsNumber is whether an operand of the type t of the operator op, beside one of the type other, is the number behind
 // its enum value, as in maxon: in an arithmetic or a comparison with a number, or with a value of the same enum but for

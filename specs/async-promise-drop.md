@@ -2527,7 +2527,7 @@ end 'main'
 ```
 
 <!-- test: async-promise-drop.error.a-whole-pair-from-withIterator-over-promises -->
-<!-- skip: a withIterator() that is not the sequence of a for (iter, x) loop is not supported in minimaxon: enumerated() binds the index alone -->
+<!-- skip: not yet: the iterator object (advance/current) outside a for head -->
 <!-- positions: moved -->
 A `withIterator` pair bound WHOLE carries the promise its array still holds, and a pair can be passed anywhere,
 so no slot follows it. Only the destructuring spelling moves the promise back to its array slot; this one is
@@ -2548,7 +2548,7 @@ function main() returns ExitCode
 	var s = IntPromiseArray.create(0)
 	s.push(async plain(7))
 	var total = 0 as Integer
-	// TODO: a withIterator() that is not the sequence of a for (iter, x) loop is not supported in minimaxon: enumerated() binds the index alone
+	// TODO: not yet: the iterator object (advance/current) outside a for head
 	for pair in s.withIterator() 'each'
 		total = total + (await pair.1)
 	end 'each'

@@ -16671,7 +16671,7 @@ end 'main'
 ```
 
 <!-- test: services.an-array-of-handles-walks-with-its-iterator -->
-<!-- skip: a withIterator() that is not the sequence of a for (iter, x) loop is not supported in minimaxon: enumerated() binds the index alone -->
+<!-- skip: not yet: the iterator object (advance/current) outside a for head -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
@@ -16697,7 +16697,7 @@ function main() returns ExitCode
 		workers.push(worker.handle)
 	end 'spawnThem'
 	var sum = 0 as Integer
-	// TODO: a withIterator() that is not the sequence of a for (iter, x) loop is not supported in minimaxon: enumerated() binds the index alone
+	// TODO: not yet: the iterator object (advance/current) outside a for head
 	for (_, w) in try workers.withIterator() otherwise panic("an array always yields an iterator") 'walk'
 		sum = sum + (try await w.add(1) otherwise 0)
 	end 'walk'
