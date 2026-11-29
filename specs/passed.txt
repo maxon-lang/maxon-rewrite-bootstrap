@@ -95,6 +95,7 @@ array-append-managed-elements.md: merge-modules-source-freed
 array-clone-element-size.md: clone-preserves-every-ranged-element-width
 array-clone-element-size.md: clone-preserves-narrow-ranged-element-width
 array-clone-managed-elements.md: a-write-through-a-cloned-maps-record-value-leaves-the-source-alone
+array-clone-managed-elements.md: an-array-of-directory-handle-holders-is-dropped-on-every-lane @arm64-macos
 array-clone-managed-elements.md: an-array-of-string-arrays-needs-no-copy-to-compile
 array-clone-managed-elements.md: append-of-an-array-of-string-arrays-deep-copies-the-source
 array-clone-managed-elements.md: clone-managed-source-freed
@@ -2798,6 +2799,7 @@ file-io.md: write-and-read-text
 file-io.md: write-rename-and-read
 file-io.md: write-text-over-the-running-executable-throws-busy
 filepath-resolved-physically.md: filepath-resolved-physically-answers-an-absolute-fixed-point @arm64-macos
+filepath-resolved-physically.md: filepath-resolved-physically-follows-links-and-dotdot @arm64-macos
 filepath-resolved-physically.md: filepath-resolved-physically-keeps-the-callers-registers @arm64-macos
 filepath-resolved-physically.md: filepath-resolved-physically-throws-for-a-missing-path @arm64-macos
 filepath-resolved-physically.md: filepath-resolved-physically-throws-not-found-below-a-regular-file @arm64-macos
@@ -4338,8 +4340,8 @@ interface-dispatch.md: dispatch-extended-interface
 interface-dispatch.md: dispatch-interface-return-type
 interface-dispatch.md: dispatch-multiple-methods
 interface-dispatch.md: dispatch-multiple-types
-interface-dispatch.md: dispatch-named-args-out-of-order @x64-windows,x64-linux
-interface-dispatch.md: dispatch-named-first-arg @x64-windows,x64-linux
+interface-dispatch.md: dispatch-named-args-out-of-order
+interface-dispatch.md: dispatch-named-first-arg
 interface-dispatch.md: dispatch-nonconforming-error
 interface-dispatch.md: dispatch-same-type-twice
 interface-dispatch.md: dispatch-three-types
@@ -4582,7 +4584,7 @@ let-reassignment-only.md: error.a-var-bound-from-a-let-moves-it
 let-reassignment-only.md: error.reassigning-a-for-variable
 let-reassignment-only.md: error.reassigning-a-let-bound-to-a-record
 let-reassignment-only.md: error.reassigning-a-let-field-through-a-variable
-let-reassignment-only.md: error.reassigning-a-let-field-through-self @x64-windows,x64-linux
+let-reassignment-only.md: error.reassigning-a-let-field-through-self
 let-reassignment-only.md: error.reassigning-a-let-local
 let-reassignment-only.md: error.reassigning-a-tuple-element-of-a-let
 let-union-payloads.md: a-let-payload-binding-goes-to-a-parameter-kept-in-a-let-payload
@@ -4681,8 +4683,9 @@ library-tier-surface.md: a-scalar-builtins-member-compiles-in-the-library-tier
 library-tier-surface.md: an-array-extension-that-uses-only-the-public-methods-compiles
 library-tier-surface.md: an-async-builtins-call-in-the-library-tier-is-not-a-spawnable-function
 library-tier-surface.md: error.a-builtins-call-is-refused-outside-the-library-tiers
-library-tier-surface.md: error.a-cstr-call-is-refused-outside-the-library-tiers @x64-windows,x64-linux
+library-tier-surface.md: error.a-cstr-call-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.a-cstring-type-is-refused-outside-the-library-tiers
+library-tier-surface.md: error.a-managed-directory-static-is-refused-outside-the-library-tiers @arm64-macos
 library-tier-surface.md: error.a-managed-file-static-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.a-managed-memory-static-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.a-managed-memory-type-is-refused-outside-the-library-tiers
@@ -4693,6 +4696,7 @@ library-tier-surface.md: error.a-self-managed-call-in-an-array-extension-is-refu
 library-tier-surface.md: error.an-async-builtins-call-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.the-cursor-type-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.the-first-raw-door-in-source-order-is-the-one-reported
+library-tier-surface.md: error.the-managed-directory-type-is-refused-outside-the-library-tiers @arm64-macos
 library-tier-surface.md: error.the-managed-file-type-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.the-managed-socket-type-is-refused-outside-the-library-tiers
 library-tier-surface.md: the-cursor-type-compiles-in-the-library-tier
@@ -6579,8 +6583,8 @@ parameter-reassignment.md: a-parameter-copied-into-a-local-var-may-be-reassigned
 parameter-reassignment.md: a-string-parameter-copied-into-a-local-var-may-be-appended-to
 parameter-reassignment.md: error.a-closure-with-a-mutable-parameter-does-not-fit-an-unmarked-function-type
 parameter-reassignment.md: error.a-function-with-a-mutable-parameter-does-not-fit-an-unmarked-function-type
-parameter-reassignment.md: error.a-let-handed-to-a-mutable-parameter-is-refused @x64-windows,x64-linux
-parameter-reassignment.md: error.a-literal-handed-to-a-mutable-parameter-is-refused @x64-windows,x64-linux
+parameter-reassignment.md: error.a-let-handed-to-a-mutable-parameter-is-refused
+parameter-reassignment.md: error.a-literal-handed-to-a-mutable-parameter-is-refused
 parameter-reassignment.md: error.a-method-reassigning-its-parameter-is-refused
 parameter-reassignment.md: error.a-parameter-reassigned-on-one-branch-is-refused
 parameter-reassignment.md: error.an-expression-handed-to-a-mutable-parameter-is-refused
@@ -6657,11 +6661,11 @@ pass-by-reference.md: pass-by-reference.error.a-function-value-names-no-paramete
 pass-by-reference.md: pass-by-reference.error.a-let-handed-through-a-callback-parameter-is-refused
 pass-by-reference.md: pass-by-reference.error.a-let-handed-to-a-by-reference-function-value-is-refused
 pass-by-reference.md: pass-by-reference.error.a-let-handed-to-a-callback-is-refused-when-a-body-of-its-shape-writes-it
-pass-by-reference.md: pass-by-reference.error.a-literal-handed-to-a-by-reference-function-value-is-refused @x64-windows,x64-linux
-pass-by-reference.md: pass-by-reference.error.a-literal-handed-to-a-by-reference-interface-requirement-is-refused @x64-windows,x64-linux
-pass-by-reference.md: pass-by-reference.error.a-literal-handed-to-a-by-reference-parameter-of-a-function-type-is-refused @x64-windows,x64-linux
+pass-by-reference.md: pass-by-reference.error.a-literal-handed-to-a-by-reference-function-value-is-refused
+pass-by-reference.md: pass-by-reference.error.a-literal-handed-to-a-by-reference-interface-requirement-is-refused
+pass-by-reference.md: pass-by-reference.error.a-literal-handed-to-a-by-reference-parameter-of-a-function-type-is-refused
 pass-by-reference.md: pass-by-reference.error.a-loop-variable-handed-to-a-parameter-that-reassigns-it-is-refused
-pass-by-reference.md: pass-by-reference.error.an-expression-handed-to-a-by-reference-function-value-is-refused @x64-windows,x64-linux
+pass-by-reference.md: pass-by-reference.error.an-expression-handed-to-a-by-reference-function-value-is-refused
 pass-by-reference.md: pass-by-reference.error.an-integer-var-handed-to-a-float-parameter-is-refused-before-any-cell-is-shared
 pass-by-reference.md: pass-by-reference.error.an-unmarked-parameter-handed-to-a-by-reference-function-value-is-refused
 pass-by-reference.md: pass-by-reference.expression-creates-temporary
@@ -6672,7 +6676,7 @@ pass-by-reference.md: pass-by-reference.function-value-closure-and-named-share-o
 pass-by-reference.md: pass-by-reference.function-value-forwarded-through-a-caller-updates-the-variable
 pass-by-reference.md: pass-by-reference.function-value-held-in-a-field-updates-the-variable
 pass-by-reference.md: pass-by-reference.immutable-primitive-ref
-pass-by-reference.md: pass-by-reference.let-to-mutating-param-error @x64-windows,x64-linux
+pass-by-reference.md: pass-by-reference.let-to-mutating-param-error
 pass-by-reference.md: pass-by-reference.literal-creates-temporary
 pass-by-reference.md: pass-by-reference.multiple-params-mixed
 pass-by-reference.md: pass-by-reference.mutate-float-ref
@@ -7184,7 +7188,7 @@ reference-identity.md: static-array-of-literals
 regions-async-lend.md: a-field-of-a-local-handed-by-reference-is-written-by-the-coroutine
 regions-async-lend.md: a-holder-reassigned-after-its-await-in-a-loop-is-accepted
 regions-async-lend.md: a-lent-variable-reassigned-in-a-try-body-is-refused
-regions-async-lend.md: a-literal-at-a-by-reference-position-of-an-async-call-is-refused @x64-windows,x64-linux
+regions-async-lend.md: a-literal-at-a-by-reference-position-of-an-async-call-is-refused
 regions-async-lend.md: a-loop-that-reassigns-the-lent-holder-is-refused
 regions-async-lend.md: a-read-after-the-cancel-is-accepted
 regions-async-lend.md: a-read-between-the-async-and-the-await-is-refused
@@ -10185,7 +10189,7 @@ where-clauses.md: where-clauses.two-constraints
 where-clauses.md: where-clauses.user-defined
 where-clauses.md: where-clauses.witness-dispatch-in-loop
 where-clauses.md: where-clauses.witness-exitcode-return-high
-where-clauses.md: where-clauses.witness-multi-arg-first-arg-labelled @x64-windows,x64-linux
+where-clauses.md: where-clauses.witness-multi-arg-first-arg-labelled
 where-clauses.md: where-clauses.witness-multi-arg-labelled
 where-clauses.md: where-clauses.witness-multi-arg-out-of-order
 where-clauses.md: where-clauses.witness-multi-arg-ranged-return

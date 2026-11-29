@@ -35,7 +35,7 @@ function main() returns ExitCode
 	try File.writeText(inner.join("f.txt"), content: "x") otherwise return 2
 	let shell = try FilePath.from("/bin/sh") otherwise return 3
 	let script = "cd '{base}' && rm -f link nested && ln -s real link && ln -s link/inner nested"
-	let made = try MxSubprocess.run(MxExecutable.path(shell), arguments: ["-c", script]) otherwise return 4
+	let made = try MxSubprocess.run(MxExecutable.path(shell.clone()), arguments: ["-c", script]) otherwise return 4
 	if not made.succeeded() 'noLinks'
 		return 5
 	end 'noLinks'

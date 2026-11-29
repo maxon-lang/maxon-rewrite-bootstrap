@@ -672,7 +672,6 @@ true 4
 ```
 
 <!-- test: error.a-managed-directory-static-is-refused-outside-the-library-tiers -->
-<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
 `__ManagedDirectory`, `__ManagedFile` and `__ManagedSocket` are the runtime's OS handles, and their
 statics hand out raw `__ManagedMemory` buffers. Calling one is refused at the type it is called on, with
 the public API that replaces it.
@@ -706,7 +705,6 @@ true
 ```
 
 <!-- test: error.the-managed-directory-type-is-refused-outside-the-library-tiers -->
-<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
 Naming the handle type in a signature is refused at the type.
 ```maxon
 function nameLength(d __ManagedDirectory) returns Count

@@ -621,7 +621,6 @@ b 0
 ```
 
 <!-- test: an-array-of-directory-handle-holders-is-dropped-on-every-lane -->
-<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
 <!-- tier: stdlib -->
 A lane with no directory substrate refuses every call that opens a directory, so an array of structs holding a `__ManagedDirectory` is empty there and its drop closes nothing.
 ```maxon
@@ -629,7 +628,7 @@ type Holder
 	export var d as __ManagedDirectory
 
 	static function create(d __ManagedDirectory) returns Self
-		return Self{d: d}
+		return Self{d: d.clone()}
 	end 'create'
 end 'Holder'
 

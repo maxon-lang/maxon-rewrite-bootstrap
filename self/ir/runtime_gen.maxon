@@ -255,6 +255,7 @@ export enum Rt
 	rtOsWriteTextMode
 	rtOsWriteBinaryMode
 	rtOsRename
+	rtOsRenameNew
 	rtOsDelete
 	rtOsFileInfo
 	rtOsIsDirectory
@@ -266,6 +267,7 @@ export enum Rt
 	rtFileOpenWrite
 	rtFileOpenWriteExecutable
 	rtFileOpenCreateNew
+	rtDirectoryResolve
 	rtFileReadAppending
 	rtFileWrite
 	rtFileSync
@@ -1097,6 +1099,9 @@ export function rtSymbol(r Rt) returns String
 	if r == Rt.rtOsRename 'rtOsRename'
 		return "runtime::osRename"
 	end 'rtOsRename'
+	if r == Rt.rtOsRenameNew 'rtOsRenameNew'
+		return "runtime::osRenameNew"
+	end 'rtOsRenameNew'
 	if r == Rt.rtOsDelete 'rtOsDelete'
 		return "runtime::osDelete"
 	end 'rtOsDelete'
@@ -1130,6 +1135,9 @@ export function rtSymbol(r Rt) returns String
 	if r == Rt.rtFileOpenCreateNew 'rtFileOpenCreateNew'
 		return "runtime::fileOpenCreateNew"
 	end 'rtFileOpenCreateNew'
+	if r == Rt.rtDirectoryResolve 'rtDirectoryResolve'
+		return "runtime::directoryResolve"
+	end 'rtDirectoryResolve'
 	if r == Rt.rtFileReadAppending 'rtFileReadAppending'
 		return "runtime::fileReadAppending"
 	end 'rtFileReadAppending'
@@ -2104,6 +2112,9 @@ export function rtText(r Rt) returns String
 	if r == Rt.rtOsRename 'rtOsRename'
 		return "rt.os.rename"
 	end 'rtOsRename'
+	if r == Rt.rtOsRenameNew 'rtOsRenameNew'
+		return "rt.os.renameNew"
+	end 'rtOsRenameNew'
 	if r == Rt.rtOsDelete 'rtOsDelete'
 		return "rt.os.delete"
 	end 'rtOsDelete'
@@ -2137,6 +2148,9 @@ export function rtText(r Rt) returns String
 	if r == Rt.rtFileOpenCreateNew 'rtFileOpenCreateNew'
 		return "rt.file.openCreateNew"
 	end 'rtFileOpenCreateNew'
+	if r == Rt.rtDirectoryResolve 'rtDirectoryResolve'
+		return "rt.directory.resolve"
+	end 'rtDirectoryResolve'
 	if r == Rt.rtFileReadAppending 'rtFileReadAppending'
 		return "rt.file.readAppending"
 	end 'rtFileReadAppending'
@@ -2608,6 +2622,7 @@ export function rtTexts() returns ast.StringList
 	texts.push("rt.os.writeTextMode")
 	texts.push("rt.os.writeBinaryMode")
 	texts.push("rt.os.rename")
+	texts.push("rt.os.renameNew")
 	texts.push("rt.os.delete")
 	texts.push("rt.os.fileInfo")
 	texts.push("rt.os.isDirectory")
@@ -2619,6 +2634,7 @@ export function rtTexts() returns ast.StringList
 	texts.push("rt.file.openWrite")
 	texts.push("rt.file.openWriteExecutable")
 	texts.push("rt.file.openCreateNew")
+	texts.push("rt.directory.resolve")
 	texts.push("rt.file.readAppending")
 	texts.push("rt.file.write")
 	texts.push("rt.file.sync")
@@ -3451,251 +3467,257 @@ export function rtCode(r Rt) returns Count
 	if r == Rt.rtOsRename 'rtOsRename'
 		return 252
 	end 'rtOsRename'
-	if r == Rt.rtOsDelete 'rtOsDelete'
+	if r == Rt.rtOsRenameNew 'rtOsRenameNew'
 		return 253
+	end 'rtOsRenameNew'
+	if r == Rt.rtOsDelete 'rtOsDelete'
+		return 254
 	end 'rtOsDelete'
 	if r == Rt.rtOsFileInfo 'rtOsFileInfo'
-		return 254
+		return 255
 	end 'rtOsFileInfo'
 	if r == Rt.rtOsIsDirectory 'rtOsIsDirectory'
-		return 255
+		return 256
 	end 'rtOsIsDirectory'
 	if r == Rt.rtOsExists 'rtOsExists'
-		return 256
+		return 257
 	end 'rtOsExists'
 	if r == Rt.rtOsCreateDirectory 'rtOsCreateDirectory'
-		return 257
+		return 258
 	end 'rtOsCreateDirectory'
 	if r == Rt.rtOsDeleteDirectory 'rtOsDeleteDirectory'
-		return 258
+		return 259
 	end 'rtOsDeleteDirectory'
 	if r == Rt.rtOsList 'rtOsList'
-		return 259
+		return 260
 	end 'rtOsList'
 	if r == Rt.rtFileOpenRead 'rtFileOpenRead'
-		return 260
+		return 261
 	end 'rtFileOpenRead'
 	if r == Rt.rtFileOpenWrite 'rtFileOpenWrite'
-		return 261
+		return 262
 	end 'rtFileOpenWrite'
 	if r == Rt.rtFileOpenWriteExecutable 'rtFileOpenWriteExecutable'
-		return 262
+		return 263
 	end 'rtFileOpenWriteExecutable'
 	if r == Rt.rtFileOpenCreateNew 'rtFileOpenCreateNew'
-		return 263
-	end 'rtFileOpenCreateNew'
-	if r == Rt.rtFileReadAppending 'rtFileReadAppending'
 		return 264
+	end 'rtFileOpenCreateNew'
+	if r == Rt.rtDirectoryResolve 'rtDirectoryResolve'
+		return 265
+	end 'rtDirectoryResolve'
+	if r == Rt.rtFileReadAppending 'rtFileReadAppending'
+		return 266
 	end 'rtFileReadAppending'
 	if r == Rt.rtFileWrite 'rtFileWrite'
-		return 265
+		return 267
 	end 'rtFileWrite'
 	if r == Rt.rtFileSync 'rtFileSync'
-		return 266
+		return 268
 	end 'rtFileSync'
 	if r == Rt.rtFileSize 'rtFileSize'
-		return 267
+		return 269
 	end 'rtFileSize'
 	if r == Rt.rtFilePosition 'rtFilePosition'
-		return 268
+		return 270
 	end 'rtFilePosition'
 	if r == Rt.rtFileClose 'rtFileClose'
-		return 269
+		return 271
 	end 'rtFileClose'
 	if r == Rt.rtSocketListen 'rtSocketListen'
-		return 270
+		return 272
 	end 'rtSocketListen'
 	if r == Rt.rtSocketBoundPort 'rtSocketBoundPort'
-		return 271
+		return 273
 	end 'rtSocketBoundPort'
 	if r == Rt.rtSocketAccept 'rtSocketAccept'
-		return 272
+		return 274
 	end 'rtSocketAccept'
 	if r == Rt.rtSocketConnect 'rtSocketConnect'
-		return 273
+		return 275
 	end 'rtSocketConnect'
 	if r == Rt.rtSocketReadAppending 'rtSocketReadAppending'
-		return 274
+		return 276
 	end 'rtSocketReadAppending'
 	if r == Rt.rtSocketSendFrom 'rtSocketSendFrom'
-		return 275
+		return 277
 	end 'rtSocketSendFrom'
 	if r == Rt.rtSocketSendPair 'rtSocketSendPair'
-		return 276
+		return 278
 	end 'rtSocketSendPair'
 	if r == Rt.rtSocketSendFile 'rtSocketSendFile'
-		return 277
+		return 279
 	end 'rtSocketSendFile'
 	if r == Rt.rtSocketSetReadDeadline 'rtSocketSetReadDeadline'
-		return 278
+		return 280
 	end 'rtSocketSetReadDeadline'
 	if r == Rt.rtSocketSetWriteDeadline 'rtSocketSetWriteDeadline'
-		return 279
+		return 281
 	end 'rtSocketSetWriteDeadline'
 	if r == Rt.rtSocketSetKeepAlive 'rtSocketSetKeepAlive'
-		return 280
+		return 282
 	end 'rtSocketSetKeepAlive'
 	if r == Rt.rtSocketTimedOut 'rtSocketTimedOut'
-		return 281
+		return 283
 	end 'rtSocketTimedOut'
 	if r == Rt.rtSocketShutdownWrite 'rtSocketShutdownWrite'
-		return 282
+		return 284
 	end 'rtSocketShutdownWrite'
 	if r == Rt.rtSocketClose 'rtSocketClose'
-		return 283
+		return 285
 	end 'rtSocketClose'
 	if r == Rt.rtSocketNotify 'rtSocketNotify'
-		return 284
+		return 286
 	end 'rtSocketNotify'
 	if r == Rt.rtSocketTryRead 'rtSocketTryRead'
-		return 285
+		return 287
 	end 'rtSocketTryRead'
 	if r == Rt.rtSocketTrySend 'rtSocketTrySend'
-		return 286
+		return 288
 	end 'rtSocketTrySend'
 	if r == Rt.rtSocketTryAccept 'rtSocketTryAccept'
-		return 287
+		return 289
 	end 'rtSocketTryAccept'
 	if r == Rt.rtSocketResolve 'rtSocketResolve'
-		return 288
+		return 290
 	end 'rtSocketResolve'
 	if r == Rt.rtDebugLaunch 'rtDebugLaunch'
-		return 289
+		return 291
 	end 'rtDebugLaunch'
 	if r == Rt.rtDebugWaitEvent 'rtDebugWaitEvent'
-		return 290
+		return 292
 	end 'rtDebugWaitEvent'
 	if r == Rt.rtDebugContinueEvent 'rtDebugContinueEvent'
-		return 291
+		return 293
 	end 'rtDebugContinueEvent'
 	if r == Rt.rtDebugReadMemory 'rtDebugReadMemory'
-		return 292
+		return 294
 	end 'rtDebugReadMemory'
 	if r == Rt.rtDebugWriteCode 'rtDebugWriteCode'
-		return 293
+		return 295
 	end 'rtDebugWriteCode'
 	if r == Rt.rtDebugReadContext 'rtDebugReadContext'
-		return 294
+		return 296
 	end 'rtDebugReadContext'
 	if r == Rt.rtDebugWriteContext 'rtDebugWriteContext'
-		return 295
+		return 297
 	end 'rtDebugWriteContext'
 	if r == Rt.rtDebugSuspend 'rtDebugSuspend'
-		return 296
+		return 298
 	end 'rtDebugSuspend'
 	if r == Rt.rtDebugResume 'rtDebugResume'
-		return 297
+		return 299
 	end 'rtDebugResume'
 	if r == Rt.rtDebugBreakIn 'rtDebugBreakIn'
-		return 298
+		return 300
 	end 'rtDebugBreakIn'
 	if r == Rt.rtDebugDetach 'rtDebugDetach'
-		return 299
+		return 301
 	end 'rtDebugDetach'
 	if r == Rt.rtDebugCloseHandle 'rtDebugCloseHandle'
-		return 300
+		return 302
 	end 'rtDebugCloseHandle'
 	if r == Rt.rtDebugTerminate 'rtDebugTerminate'
-		return 301
+		return 303
 	end 'rtDebugTerminate'
 	if r == Rt.rtOsRun 'rtOsRun'
-		return 302
+		return 304
 	end 'rtOsRun'
 	if r == Rt.rtOsRunIn 'rtOsRunIn'
-		return 303
+		return 305
 	end 'rtOsRunIn'
 	if r == Rt.rtOsRunCommandLine 'rtOsRunCommandLine'
-		return 304
+		return 306
 	end 'rtOsRunCommandLine'
 	if r == Rt.rtOsRunInput 'rtOsRunInput'
-		return 305
+		return 307
 	end 'rtOsRunInput'
 	if r == Rt.rtSubprocessSpawn 'rtSubprocessSpawn'
-		return 306
+		return 308
 	end 'rtSubprocessSpawn'
 	if r == Rt.rtSubprocessGetPid 'rtSubprocessGetPid'
-		return 307
+		return 309
 	end 'rtSubprocessGetPid'
 	if r == Rt.rtSubprocessWaitCollect 'rtSubprocessWaitCollect'
-		return 308
+		return 310
 	end 'rtSubprocessWaitCollect'
 	if r == Rt.rtSubprocessResultStatusKind 'rtSubprocessResultStatusKind'
-		return 309
+		return 311
 	end 'rtSubprocessResultStatusKind'
 	if r == Rt.rtSubprocessResultStatusCode 'rtSubprocessResultStatusCode'
-		return 310
+		return 312
 	end 'rtSubprocessResultStatusCode'
 	if r == Rt.rtSubprocessResultStdout 'rtSubprocessResultStdout'
-		return 311
+		return 313
 	end 'rtSubprocessResultStdout'
 	if r == Rt.rtSubprocessResultStderr 'rtSubprocessResultStderr'
-		return 312
+		return 314
 	end 'rtSubprocessResultStderr'
 	if r == Rt.rtSubprocessResultDurationMs 'rtSubprocessResultDurationMs'
-		return 313
+		return 315
 	end 'rtSubprocessResultDurationMs'
 	if r == Rt.rtSubprocessResultRelease 'rtSubprocessResultRelease'
-		return 314
+		return 316
 	end 'rtSubprocessResultRelease'
 	if r == Rt.rtSubprocessReleaseHandle 'rtSubprocessReleaseHandle'
-		return 315
+		return 317
 	end 'rtSubprocessReleaseHandle'
 	if r == Rt.rtSubprocessEndTree 'rtSubprocessEndTree'
-		return 316
+		return 318
 	end 'rtSubprocessEndTree'
 	if r == Rt.rtSubprocessSpawnStreaming 'rtSubprocessSpawnStreaming'
-		return 317
+		return 319
 	end 'rtSubprocessSpawnStreaming'
 	if r == Rt.rtSubprocessReadAvailable 'rtSubprocessReadAvailable'
-		return 318
+		return 320
 	end 'rtSubprocessReadAvailable'
 	if r == Rt.rtSubprocessStdoutState 'rtSubprocessStdoutState'
-		return 319
+		return 321
 	end 'rtSubprocessStdoutState'
 	if r == Rt.rtSubprocessStderrState 'rtSubprocessStderrState'
-		return 320
+		return 322
 	end 'rtSubprocessStderrState'
 	if r == Rt.rtSubprocessWriteStdinAll 'rtSubprocessWriteStdinAll'
-		return 321
+		return 323
 	end 'rtSubprocessWriteStdinAll'
 	if r == Rt.rtSubprocessWriteStdinBytes 'rtSubprocessWriteStdinBytes'
-		return 322
+		return 324
 	end 'rtSubprocessWriteStdinBytes'
 	if r == Rt.rtSubprocessQueueStdin 'rtSubprocessQueueStdin'
-		return 323
+		return 325
 	end 'rtSubprocessQueueStdin'
 	if r == Rt.rtSubprocessPushStdin 'rtSubprocessPushStdin'
-		return 324
+		return 326
 	end 'rtSubprocessPushStdin'
 	if r == Rt.rtSubprocessAwaitStdinWritable 'rtSubprocessAwaitStdinWritable'
-		return 325
+		return 327
 	end 'rtSubprocessAwaitStdinWritable'
 	if r == Rt.rtSubprocessCloseStdin 'rtSubprocessCloseStdin'
-		return 326
+		return 328
 	end 'rtSubprocessCloseStdin'
 	if r == Rt.rtSubprocessWaitExit 'rtSubprocessWaitExit'
-		return 327
+		return 329
 	end 'rtSubprocessWaitExit'
 	if r == Rt.rtSubprocessPollExit 'rtSubprocessPollExit'
-		return 328
+		return 330
 	end 'rtSubprocessPollExit'
 	if r == Rt.rtSubprocessExitSignal 'rtSubprocessExitSignal'
-		return 329
+		return 331
 	end 'rtSubprocessExitSignal'
 	if r == Rt.rtSubprocessLastErrorCode 'rtSubprocessLastErrorCode'
-		return 330
+		return 332
 	end 'rtSubprocessLastErrorCode'
 	if r == Rt.rtSubprocessLastErrorMessage 'rtSubprocessLastErrorMessage'
-		return 331
+		return 333
 	end 'rtSubprocessLastErrorMessage'
 	if r == Rt.rtSubprocessResolveOnPath 'rtSubprocessResolveOnPath'
-		return 332
+		return 334
 	end 'rtSubprocessResolveOnPath'
 	if r == Rt.rtOsReadStdin 'rtOsReadStdin'
-		return 333
+		return 335
 	end 'rtOsReadStdin'
 	if r == Rt.rtOsStdoutWantsColor 'rtOsStdoutWantsColor'
-		return 334
+		return 336
 	end 'rtOsStdoutWantsColor'
 	panic("ir: rtNone has no number")
 end 'rtCode'
@@ -3955,88 +3977,90 @@ export function rtOf(code Count) returns Rt
 		250 gives Rt.rtOsWriteTextMode
 		251 gives Rt.rtOsWriteBinaryMode
 		252 gives Rt.rtOsRename
-		253 gives Rt.rtOsDelete
-		254 gives Rt.rtOsFileInfo
-		255 gives Rt.rtOsIsDirectory
-		256 gives Rt.rtOsExists
-		257 gives Rt.rtOsCreateDirectory
-		258 gives Rt.rtOsDeleteDirectory
-		259 gives Rt.rtOsList
-		260 gives Rt.rtFileOpenRead
-		261 gives Rt.rtFileOpenWrite
-		262 gives Rt.rtFileOpenWriteExecutable
-		263 gives Rt.rtFileOpenCreateNew
-		264 gives Rt.rtFileReadAppending
-		265 gives Rt.rtFileWrite
-		266 gives Rt.rtFileSync
-		267 gives Rt.rtFileSize
-		268 gives Rt.rtFilePosition
-		269 gives Rt.rtFileClose
-		270 gives Rt.rtSocketListen
-		271 gives Rt.rtSocketBoundPort
-		272 gives Rt.rtSocketAccept
-		273 gives Rt.rtSocketConnect
-		274 gives Rt.rtSocketReadAppending
-		275 gives Rt.rtSocketSendFrom
-		276 gives Rt.rtSocketSendPair
-		277 gives Rt.rtSocketSendFile
-		278 gives Rt.rtSocketSetReadDeadline
-		279 gives Rt.rtSocketSetWriteDeadline
-		280 gives Rt.rtSocketSetKeepAlive
-		281 gives Rt.rtSocketTimedOut
-		282 gives Rt.rtSocketShutdownWrite
-		283 gives Rt.rtSocketClose
-		284 gives Rt.rtSocketNotify
-		285 gives Rt.rtSocketTryRead
-		286 gives Rt.rtSocketTrySend
-		287 gives Rt.rtSocketTryAccept
-		288 gives Rt.rtSocketResolve
-		289 gives Rt.rtDebugLaunch
-		290 gives Rt.rtDebugWaitEvent
-		291 gives Rt.rtDebugContinueEvent
-		292 gives Rt.rtDebugReadMemory
-		293 gives Rt.rtDebugWriteCode
-		294 gives Rt.rtDebugReadContext
-		295 gives Rt.rtDebugWriteContext
-		296 gives Rt.rtDebugSuspend
-		297 gives Rt.rtDebugResume
-		298 gives Rt.rtDebugBreakIn
-		299 gives Rt.rtDebugDetach
-		300 gives Rt.rtDebugCloseHandle
-		301 gives Rt.rtDebugTerminate
-		302 gives Rt.rtOsRun
-		303 gives Rt.rtOsRunIn
-		304 gives Rt.rtOsRunCommandLine
-		305 gives Rt.rtOsRunInput
-		306 gives Rt.rtSubprocessSpawn
-		307 gives Rt.rtSubprocessGetPid
-		308 gives Rt.rtSubprocessWaitCollect
-		309 gives Rt.rtSubprocessResultStatusKind
-		310 gives Rt.rtSubprocessResultStatusCode
-		311 gives Rt.rtSubprocessResultStdout
-		312 gives Rt.rtSubprocessResultStderr
-		313 gives Rt.rtSubprocessResultDurationMs
-		314 gives Rt.rtSubprocessResultRelease
-		315 gives Rt.rtSubprocessReleaseHandle
-		316 gives Rt.rtSubprocessEndTree
-		317 gives Rt.rtSubprocessSpawnStreaming
-		318 gives Rt.rtSubprocessReadAvailable
-		319 gives Rt.rtSubprocessStdoutState
-		320 gives Rt.rtSubprocessStderrState
-		321 gives Rt.rtSubprocessWriteStdinAll
-		322 gives Rt.rtSubprocessWriteStdinBytes
-		323 gives Rt.rtSubprocessQueueStdin
-		324 gives Rt.rtSubprocessPushStdin
-		325 gives Rt.rtSubprocessAwaitStdinWritable
-		326 gives Rt.rtSubprocessCloseStdin
-		327 gives Rt.rtSubprocessWaitExit
-		328 gives Rt.rtSubprocessPollExit
-		329 gives Rt.rtSubprocessExitSignal
-		330 gives Rt.rtSubprocessLastErrorCode
-		331 gives Rt.rtSubprocessLastErrorMessage
-		332 gives Rt.rtSubprocessResolveOnPath
-		333 gives Rt.rtOsReadStdin
-		334 gives Rt.rtOsStdoutWantsColor
+		253 gives Rt.rtOsRenameNew
+		254 gives Rt.rtOsDelete
+		255 gives Rt.rtOsFileInfo
+		256 gives Rt.rtOsIsDirectory
+		257 gives Rt.rtOsExists
+		258 gives Rt.rtOsCreateDirectory
+		259 gives Rt.rtOsDeleteDirectory
+		260 gives Rt.rtOsList
+		261 gives Rt.rtFileOpenRead
+		262 gives Rt.rtFileOpenWrite
+		263 gives Rt.rtFileOpenWriteExecutable
+		264 gives Rt.rtFileOpenCreateNew
+		265 gives Rt.rtDirectoryResolve
+		266 gives Rt.rtFileReadAppending
+		267 gives Rt.rtFileWrite
+		268 gives Rt.rtFileSync
+		269 gives Rt.rtFileSize
+		270 gives Rt.rtFilePosition
+		271 gives Rt.rtFileClose
+		272 gives Rt.rtSocketListen
+		273 gives Rt.rtSocketBoundPort
+		274 gives Rt.rtSocketAccept
+		275 gives Rt.rtSocketConnect
+		276 gives Rt.rtSocketReadAppending
+		277 gives Rt.rtSocketSendFrom
+		278 gives Rt.rtSocketSendPair
+		279 gives Rt.rtSocketSendFile
+		280 gives Rt.rtSocketSetReadDeadline
+		281 gives Rt.rtSocketSetWriteDeadline
+		282 gives Rt.rtSocketSetKeepAlive
+		283 gives Rt.rtSocketTimedOut
+		284 gives Rt.rtSocketShutdownWrite
+		285 gives Rt.rtSocketClose
+		286 gives Rt.rtSocketNotify
+		287 gives Rt.rtSocketTryRead
+		288 gives Rt.rtSocketTrySend
+		289 gives Rt.rtSocketTryAccept
+		290 gives Rt.rtSocketResolve
+		291 gives Rt.rtDebugLaunch
+		292 gives Rt.rtDebugWaitEvent
+		293 gives Rt.rtDebugContinueEvent
+		294 gives Rt.rtDebugReadMemory
+		295 gives Rt.rtDebugWriteCode
+		296 gives Rt.rtDebugReadContext
+		297 gives Rt.rtDebugWriteContext
+		298 gives Rt.rtDebugSuspend
+		299 gives Rt.rtDebugResume
+		300 gives Rt.rtDebugBreakIn
+		301 gives Rt.rtDebugDetach
+		302 gives Rt.rtDebugCloseHandle
+		303 gives Rt.rtDebugTerminate
+		304 gives Rt.rtOsRun
+		305 gives Rt.rtOsRunIn
+		306 gives Rt.rtOsRunCommandLine
+		307 gives Rt.rtOsRunInput
+		308 gives Rt.rtSubprocessSpawn
+		309 gives Rt.rtSubprocessGetPid
+		310 gives Rt.rtSubprocessWaitCollect
+		311 gives Rt.rtSubprocessResultStatusKind
+		312 gives Rt.rtSubprocessResultStatusCode
+		313 gives Rt.rtSubprocessResultStdout
+		314 gives Rt.rtSubprocessResultStderr
+		315 gives Rt.rtSubprocessResultDurationMs
+		316 gives Rt.rtSubprocessResultRelease
+		317 gives Rt.rtSubprocessReleaseHandle
+		318 gives Rt.rtSubprocessEndTree
+		319 gives Rt.rtSubprocessSpawnStreaming
+		320 gives Rt.rtSubprocessReadAvailable
+		321 gives Rt.rtSubprocessStdoutState
+		322 gives Rt.rtSubprocessStderrState
+		323 gives Rt.rtSubprocessWriteStdinAll
+		324 gives Rt.rtSubprocessWriteStdinBytes
+		325 gives Rt.rtSubprocessQueueStdin
+		326 gives Rt.rtSubprocessPushStdin
+		327 gives Rt.rtSubprocessAwaitStdinWritable
+		328 gives Rt.rtSubprocessCloseStdin
+		329 gives Rt.rtSubprocessWaitExit
+		330 gives Rt.rtSubprocessPollExit
+		331 gives Rt.rtSubprocessExitSignal
+		332 gives Rt.rtSubprocessLastErrorCode
+		333 gives Rt.rtSubprocessLastErrorMessage
+		334 gives Rt.rtSubprocessResolveOnPath
+		335 gives Rt.rtOsReadStdin
+		336 gives Rt.rtOsStdoutWantsColor
 		default panic("ir: a number that is no runtime symbol")
 	end 'code'
 end 'rtOf'
@@ -4810,6 +4834,9 @@ export function rtUnit(r Rt) returns RtUnit
 	if r == Rt.rtOsRename 'rtOsRename'
 		return RtUnit.rtUnitOs
 	end 'rtOsRename'
+	if r == Rt.rtOsRenameNew 'rtOsRenameNew'
+		return RtUnit.rtUnitOs
+	end 'rtOsRenameNew'
 	if r == Rt.rtOsDelete 'rtOsDelete'
 		return RtUnit.rtUnitOs
 	end 'rtOsDelete'
@@ -4843,6 +4870,9 @@ export function rtUnit(r Rt) returns RtUnit
 	if r == Rt.rtFileOpenCreateNew 'rtFileOpenCreateNew'
 		return RtUnit.rtUnitOs
 	end 'rtFileOpenCreateNew'
+	if r == Rt.rtDirectoryResolve 'rtDirectoryResolve'
+		return RtUnit.rtUnitOs
+	end 'rtDirectoryResolve'
 	if r == Rt.rtFileReadAppending 'rtFileReadAppending'
 		return RtUnit.rtUnitOs
 	end 'rtFileReadAppending'
@@ -5911,369 +5941,378 @@ export function rtFunctions(b ast.Builtins) returns RtFunctionList
 	params229.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
 	fns.push(RtFunction.make(Rt.rtOsRename, name: "osRename", params: params229, result: b.voidTy))
 	var params230 = RtParamList.create(0)
-	params230.push(RtParam.make(ast.Convention.convLet, name: "path", ty: b.stringTy))
+	params230.push(RtParam.make(ast.Convention.convLet, name: "source", ty: b.stringTy))
+	params230.push(RtParam.make(ast.Convention.convLet, name: "destination", ty: b.stringTy))
 	params230.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtOsDelete, name: "osDelete", params: params230, result: b.voidTy))
+	fns.push(RtFunction.make(Rt.rtOsRenameNew, name: "osRenameNew", params: params230, result: b.voidTy))
 	var params231 = RtParamList.create(0)
 	params231.push(RtParam.make(ast.Convention.convLet, name: "path", ty: b.stringTy))
-	params231.push(RtParam.make(ast.Convention.convLet, name: "size", ty: b.countTy))
-	params231.push(RtParam.make(ast.Convention.convLet, name: "created", ty: b.countTy))
-	params231.push(RtParam.make(ast.Convention.convLet, name: "accessed", ty: b.countTy))
-	params231.push(RtParam.make(ast.Convention.convLet, name: "attributes", ty: b.countTy))
 	params231.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtOsFileInfo, name: "osFileInfo", params: params231, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtOsDelete, name: "osDelete", params: params231, result: b.voidTy))
 	var params232 = RtParamList.create(0)
 	params232.push(RtParam.make(ast.Convention.convLet, name: "path", ty: b.stringTy))
-	fns.push(RtFunction.make(Rt.rtOsIsDirectory, name: "osIsDirectory", params: params232, result: b.boolTy))
+	params232.push(RtParam.make(ast.Convention.convLet, name: "size", ty: b.countTy))
+	params232.push(RtParam.make(ast.Convention.convLet, name: "created", ty: b.countTy))
+	params232.push(RtParam.make(ast.Convention.convLet, name: "accessed", ty: b.countTy))
+	params232.push(RtParam.make(ast.Convention.convLet, name: "attributes", ty: b.countTy))
+	params232.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtOsFileInfo, name: "osFileInfo", params: params232, result: b.countTy))
 	var params233 = RtParamList.create(0)
 	params233.push(RtParam.make(ast.Convention.convLet, name: "path", ty: b.stringTy))
-	fns.push(RtFunction.make(Rt.rtOsExists, name: "osExists", params: params233, result: b.boolTy))
+	fns.push(RtFunction.make(Rt.rtOsIsDirectory, name: "osIsDirectory", params: params233, result: b.boolTy))
 	var params234 = RtParamList.create(0)
 	params234.push(RtParam.make(ast.Convention.convLet, name: "path", ty: b.stringTy))
-	fns.push(RtFunction.make(Rt.rtOsCreateDirectory, name: "osCreateDirectory", params: params234, result: b.boolTy))
+	fns.push(RtFunction.make(Rt.rtOsExists, name: "osExists", params: params234, result: b.boolTy))
 	var params235 = RtParamList.create(0)
 	params235.push(RtParam.make(ast.Convention.convLet, name: "path", ty: b.stringTy))
-	params235.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtOsDeleteDirectory, name: "osDeleteDirectory", params: params235, result: b.voidTy))
+	fns.push(RtFunction.make(Rt.rtOsCreateDirectory, name: "osCreateDirectory", params: params235, result: b.boolTy))
 	var params236 = RtParamList.create(0)
 	params236.push(RtParam.make(ast.Convention.convLet, name: "path", ty: b.stringTy))
 	params236.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtOsList, name: "osList", params: params236, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtOsDeleteDirectory, name: "osDeleteDirectory", params: params236, result: b.voidTy))
 	var params237 = RtParamList.create(0)
-	params237.push(RtParam.make(ast.Convention.convLet, name: "path", ty: b.countTy))
+	params237.push(RtParam.make(ast.Convention.convLet, name: "path", ty: b.stringTy))
 	params237.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtFileOpenRead, name: "fileOpenRead", params: params237, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtOsList, name: "osList", params: params237, result: b.countTy))
 	var params238 = RtParamList.create(0)
 	params238.push(RtParam.make(ast.Convention.convLet, name: "path", ty: b.countTy))
 	params238.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtFileOpenWrite, name: "fileOpenWrite", params: params238, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtFileOpenRead, name: "fileOpenRead", params: params238, result: b.countTy))
 	var params239 = RtParamList.create(0)
 	params239.push(RtParam.make(ast.Convention.convLet, name: "path", ty: b.countTy))
 	params239.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtFileOpenWriteExecutable, name: "fileOpenWriteExecutable", params: params239, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtFileOpenWrite, name: "fileOpenWrite", params: params239, result: b.countTy))
 	var params240 = RtParamList.create(0)
 	params240.push(RtParam.make(ast.Convention.convLet, name: "path", ty: b.countTy))
 	params240.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtFileOpenCreateNew, name: "fileOpenCreateNew", params: params240, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtFileOpenWriteExecutable, name: "fileOpenWriteExecutable", params: params240, result: b.countTy))
 	var params241 = RtParamList.create(0)
-	params241.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
-	params241.push(RtParam.make(ast.Convention.convLet, name: "buffer", ty: b.countTy))
-	params241.push(RtParam.make(ast.Convention.convLet, name: "most", ty: b.countTy))
+	params241.push(RtParam.make(ast.Convention.convLet, name: "path", ty: b.countTy))
 	params241.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtFileReadAppending, name: "fileReadAppending", params: params241, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtFileOpenCreateNew, name: "fileOpenCreateNew", params: params241, result: b.countTy))
 	var params242 = RtParamList.create(0)
-	params242.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
-	params242.push(RtParam.make(ast.Convention.convLet, name: "buffer", ty: b.countTy))
+	params242.push(RtParam.make(ast.Convention.convLet, name: "path", ty: b.countTy))
 	params242.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtFileWrite, name: "fileWrite", params: params242, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtDirectoryResolve, name: "directoryResolve", params: params242, result: b.countTy))
 	var params243 = RtParamList.create(0)
 	params243.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
+	params243.push(RtParam.make(ast.Convention.convLet, name: "buffer", ty: b.countTy))
+	params243.push(RtParam.make(ast.Convention.convLet, name: "most", ty: b.countTy))
 	params243.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtFileSync, name: "fileSync", params: params243, result: b.voidTy))
+	fns.push(RtFunction.make(Rt.rtFileReadAppending, name: "fileReadAppending", params: params243, result: b.countTy))
 	var params244 = RtParamList.create(0)
 	params244.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
+	params244.push(RtParam.make(ast.Convention.convLet, name: "buffer", ty: b.countTy))
 	params244.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtFileSize, name: "fileSize", params: params244, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtFileWrite, name: "fileWrite", params: params244, result: b.countTy))
 	var params245 = RtParamList.create(0)
 	params245.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
 	params245.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtFilePosition, name: "filePosition", params: params245, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtFileSync, name: "fileSync", params: params245, result: b.voidTy))
 	var params246 = RtParamList.create(0)
 	params246.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
 	params246.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtFileClose, name: "fileClose", params: params246, result: b.voidTy))
+	fns.push(RtFunction.make(Rt.rtFileSize, name: "fileSize", params: params246, result: b.countTy))
 	var params247 = RtParamList.create(0)
-	params247.push(RtParam.make(ast.Convention.convLet, name: "address", ty: b.countTy))
-	params247.push(RtParam.make(ast.Convention.convLet, name: "port", ty: b.countTy))
+	params247.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
 	params247.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSocketListen, name: "socketListen", params: params247, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtFilePosition, name: "filePosition", params: params247, result: b.countTy))
 	var params248 = RtParamList.create(0)
-	params248.push(RtParam.make(ast.Convention.convLet, name: "socket", ty: b.countTy))
+	params248.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
 	params248.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSocketBoundPort, name: "socketBoundPort", params: params248, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtFileClose, name: "fileClose", params: params248, result: b.voidTy))
 	var params249 = RtParamList.create(0)
-	params249.push(RtParam.make(ast.Convention.convLet, name: "socket", ty: b.countTy))
+	params249.push(RtParam.make(ast.Convention.convLet, name: "address", ty: b.countTy))
+	params249.push(RtParam.make(ast.Convention.convLet, name: "port", ty: b.countTy))
 	params249.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSocketAccept, name: "socketAccept", params: params249, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSocketListen, name: "socketListen", params: params249, result: b.countTy))
 	var params250 = RtParamList.create(0)
-	params250.push(RtParam.make(ast.Convention.convLet, name: "address", ty: b.countTy))
-	params250.push(RtParam.make(ast.Convention.convLet, name: "port", ty: b.countTy))
-	params250.push(RtParam.make(ast.Convention.convLet, name: "ms", ty: b.countTy))
+	params250.push(RtParam.make(ast.Convention.convLet, name: "socket", ty: b.countTy))
 	params250.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSocketConnect, name: "socketConnect", params: params250, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSocketBoundPort, name: "socketBoundPort", params: params250, result: b.countTy))
 	var params251 = RtParamList.create(0)
 	params251.push(RtParam.make(ast.Convention.convLet, name: "socket", ty: b.countTy))
-	params251.push(RtParam.make(ast.Convention.convLet, name: "buffer", ty: b.countTy))
-	params251.push(RtParam.make(ast.Convention.convLet, name: "most", ty: b.countTy))
 	params251.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSocketReadAppending, name: "socketReadAppending", params: params251, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSocketAccept, name: "socketAccept", params: params251, result: b.countTy))
 	var params252 = RtParamList.create(0)
-	params252.push(RtParam.make(ast.Convention.convLet, name: "socket", ty: b.countTy))
-	params252.push(RtParam.make(ast.Convention.convLet, name: "buffer", ty: b.countTy))
-	params252.push(RtParam.make(ast.Convention.convLet, name: "at", ty: b.countTy))
-	params252.push(RtParam.make(ast.Convention.convLet, name: "count", ty: b.countTy))
+	params252.push(RtParam.make(ast.Convention.convLet, name: "address", ty: b.countTy))
+	params252.push(RtParam.make(ast.Convention.convLet, name: "port", ty: b.countTy))
+	params252.push(RtParam.make(ast.Convention.convLet, name: "ms", ty: b.countTy))
 	params252.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSocketSendFrom, name: "socketSendFrom", params: params252, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSocketConnect, name: "socketConnect", params: params252, result: b.countTy))
 	var params253 = RtParamList.create(0)
 	params253.push(RtParam.make(ast.Convention.convLet, name: "socket", ty: b.countTy))
-	params253.push(RtParam.make(ast.Convention.convLet, name: "first", ty: b.countTy))
-	params253.push(RtParam.make(ast.Convention.convLet, name: "at", ty: b.countTy))
-	params253.push(RtParam.make(ast.Convention.convLet, name: "second", ty: b.countTy))
+	params253.push(RtParam.make(ast.Convention.convLet, name: "buffer", ty: b.countTy))
+	params253.push(RtParam.make(ast.Convention.convLet, name: "most", ty: b.countTy))
 	params253.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSocketSendPair, name: "socketSendPair", params: params253, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSocketReadAppending, name: "socketReadAppending", params: params253, result: b.countTy))
 	var params254 = RtParamList.create(0)
 	params254.push(RtParam.make(ast.Convention.convLet, name: "socket", ty: b.countTy))
-	params254.push(RtParam.make(ast.Convention.convLet, name: "file", ty: b.countTy))
+	params254.push(RtParam.make(ast.Convention.convLet, name: "buffer", ty: b.countTy))
+	params254.push(RtParam.make(ast.Convention.convLet, name: "at", ty: b.countTy))
 	params254.push(RtParam.make(ast.Convention.convLet, name: "count", ty: b.countTy))
 	params254.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSocketSendFile, name: "socketSendFile", params: params254, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSocketSendFrom, name: "socketSendFrom", params: params254, result: b.countTy))
 	var params255 = RtParamList.create(0)
 	params255.push(RtParam.make(ast.Convention.convLet, name: "socket", ty: b.countTy))
-	params255.push(RtParam.make(ast.Convention.convLet, name: "ms", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSocketSetReadDeadline, name: "socketSetReadDeadline", params: params255, result: b.voidTy))
+	params255.push(RtParam.make(ast.Convention.convLet, name: "first", ty: b.countTy))
+	params255.push(RtParam.make(ast.Convention.convLet, name: "at", ty: b.countTy))
+	params255.push(RtParam.make(ast.Convention.convLet, name: "second", ty: b.countTy))
+	params255.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSocketSendPair, name: "socketSendPair", params: params255, result: b.countTy))
 	var params256 = RtParamList.create(0)
 	params256.push(RtParam.make(ast.Convention.convLet, name: "socket", ty: b.countTy))
-	params256.push(RtParam.make(ast.Convention.convLet, name: "ms", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSocketSetWriteDeadline, name: "socketSetWriteDeadline", params: params256, result: b.voidTy))
+	params256.push(RtParam.make(ast.Convention.convLet, name: "file", ty: b.countTy))
+	params256.push(RtParam.make(ast.Convention.convLet, name: "count", ty: b.countTy))
+	params256.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSocketSendFile, name: "socketSendFile", params: params256, result: b.countTy))
 	var params257 = RtParamList.create(0)
 	params257.push(RtParam.make(ast.Convention.convLet, name: "socket", ty: b.countTy))
 	params257.push(RtParam.make(ast.Convention.convLet, name: "ms", ty: b.countTy))
-	params257.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSocketSetKeepAlive, name: "socketSetKeepAlive", params: params257, result: b.voidTy))
+	fns.push(RtFunction.make(Rt.rtSocketSetReadDeadline, name: "socketSetReadDeadline", params: params257, result: b.voidTy))
 	var params258 = RtParamList.create(0)
 	params258.push(RtParam.make(ast.Convention.convLet, name: "socket", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSocketTimedOut, name: "socketTimedOut", params: params258, result: b.boolTy))
+	params258.push(RtParam.make(ast.Convention.convLet, name: "ms", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSocketSetWriteDeadline, name: "socketSetWriteDeadline", params: params258, result: b.voidTy))
 	var params259 = RtParamList.create(0)
 	params259.push(RtParam.make(ast.Convention.convLet, name: "socket", ty: b.countTy))
+	params259.push(RtParam.make(ast.Convention.convLet, name: "ms", ty: b.countTy))
 	params259.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSocketShutdownWrite, name: "socketShutdownWrite", params: params259, result: b.voidTy))
+	fns.push(RtFunction.make(Rt.rtSocketSetKeepAlive, name: "socketSetKeepAlive", params: params259, result: b.voidTy))
 	var params260 = RtParamList.create(0)
 	params260.push(RtParam.make(ast.Convention.convLet, name: "socket", ty: b.countTy))
-	params260.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSocketClose, name: "socketClose", params: params260, result: b.voidTy))
+	fns.push(RtFunction.make(Rt.rtSocketTimedOut, name: "socketTimedOut", params: params260, result: b.boolTy))
 	var params261 = RtParamList.create(0)
 	params261.push(RtParam.make(ast.Convention.convLet, name: "socket", ty: b.countTy))
-	params261.push(RtParam.make(ast.Convention.convLet, name: "mode", ty: b.countTy))
-	params261.push(RtParam.make(ast.Convention.convLet, name: "record", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSocketNotify, name: "socketNotify", params: params261, result: b.voidTy))
+	params261.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSocketShutdownWrite, name: "socketShutdownWrite", params: params261, result: b.voidTy))
 	var params262 = RtParamList.create(0)
 	params262.push(RtParam.make(ast.Convention.convLet, name: "socket", ty: b.countTy))
-	params262.push(RtParam.make(ast.Convention.convLet, name: "buffer", ty: b.countTy))
-	params262.push(RtParam.make(ast.Convention.convLet, name: "most", ty: b.countTy))
 	params262.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSocketTryRead, name: "socketTryRead", params: params262, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSocketClose, name: "socketClose", params: params262, result: b.voidTy))
 	var params263 = RtParamList.create(0)
 	params263.push(RtParam.make(ast.Convention.convLet, name: "socket", ty: b.countTy))
-	params263.push(RtParam.make(ast.Convention.convLet, name: "buffer", ty: b.countTy))
-	params263.push(RtParam.make(ast.Convention.convLet, name: "at", ty: b.countTy))
-	params263.push(RtParam.make(ast.Convention.convLet, name: "count", ty: b.countTy))
-	params263.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSocketTrySend, name: "socketTrySend", params: params263, result: b.countTy))
+	params263.push(RtParam.make(ast.Convention.convLet, name: "mode", ty: b.countTy))
+	params263.push(RtParam.make(ast.Convention.convLet, name: "record", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSocketNotify, name: "socketNotify", params: params263, result: b.voidTy))
 	var params264 = RtParamList.create(0)
 	params264.push(RtParam.make(ast.Convention.convLet, name: "socket", ty: b.countTy))
+	params264.push(RtParam.make(ast.Convention.convLet, name: "buffer", ty: b.countTy))
+	params264.push(RtParam.make(ast.Convention.convLet, name: "most", ty: b.countTy))
 	params264.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSocketTryAccept, name: "socketTryAccept", params: params264, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSocketTryRead, name: "socketTryRead", params: params264, result: b.countTy))
 	var params265 = RtParamList.create(0)
-	params265.push(RtParam.make(ast.Convention.convLet, name: "host", ty: b.countTy))
+	params265.push(RtParam.make(ast.Convention.convLet, name: "socket", ty: b.countTy))
+	params265.push(RtParam.make(ast.Convention.convLet, name: "buffer", ty: b.countTy))
+	params265.push(RtParam.make(ast.Convention.convLet, name: "at", ty: b.countTy))
+	params265.push(RtParam.make(ast.Convention.convLet, name: "count", ty: b.countTy))
 	params265.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSocketResolve, name: "socketResolve", params: params265, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSocketTrySend, name: "socketTrySend", params: params265, result: b.countTy))
 	var params266 = RtParamList.create(0)
-	params266.push(RtParam.make(ast.Convention.convLet, name: "executable", ty: b.stringTy))
-	params266.push(RtParam.make(ast.Convention.convLet, name: "arguments", ty: b.countTy))
-	params266.push(RtParam.make(ast.Convention.convLet, name: "outputToError", ty: b.boolTy))
+	params266.push(RtParam.make(ast.Convention.convLet, name: "socket", ty: b.countTy))
 	params266.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtDebugLaunch, name: "debugLaunch", params: params266, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSocketTryAccept, name: "socketTryAccept", params: params266, result: b.countTy))
 	var params267 = RtParamList.create(0)
-	params267.push(RtParam.make(ast.Convention.convLet, name: "budgetMs", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtDebugWaitEvent, name: "debugWaitEvent", params: params267, result: b.countTy))
+	params267.push(RtParam.make(ast.Convention.convLet, name: "host", ty: b.countTy))
+	params267.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSocketResolve, name: "socketResolve", params: params267, result: b.countTy))
 	var params268 = RtParamList.create(0)
-	params268.push(RtParam.make(ast.Convention.convLet, name: "processId", ty: b.countTy))
-	params268.push(RtParam.make(ast.Convention.convLet, name: "thread", ty: b.countTy))
-	params268.push(RtParam.make(ast.Convention.convLet, name: "unhandled", ty: b.boolTy))
-	fns.push(RtFunction.make(Rt.rtDebugContinueEvent, name: "debugContinueEvent", params: params268, result: b.boolTy))
+	params268.push(RtParam.make(ast.Convention.convLet, name: "executable", ty: b.stringTy))
+	params268.push(RtParam.make(ast.Convention.convLet, name: "arguments", ty: b.countTy))
+	params268.push(RtParam.make(ast.Convention.convLet, name: "outputToError", ty: b.boolTy))
+	params268.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtDebugLaunch, name: "debugLaunch", params: params268, result: b.countTy))
 	var params269 = RtParamList.create(0)
-	params269.push(RtParam.make(ast.Convention.convLet, name: "process", ty: b.countTy))
-	params269.push(RtParam.make(ast.Convention.convLet, name: "address", ty: b.countTy))
-	params269.push(RtParam.make(ast.Convention.convLet, name: "count", ty: b.countTy))
-	params269.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtDebugReadMemory, name: "debugReadMemory", params: params269, result: b.countTy))
+	params269.push(RtParam.make(ast.Convention.convLet, name: "budgetMs", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtDebugWaitEvent, name: "debugWaitEvent", params: params269, result: b.countTy))
 	var params270 = RtParamList.create(0)
-	params270.push(RtParam.make(ast.Convention.convLet, name: "process", ty: b.countTy))
-	params270.push(RtParam.make(ast.Convention.convLet, name: "address", ty: b.countTy))
-	params270.push(RtParam.make(ast.Convention.convLet, name: "content", ty: b.countTy))
-	params270.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtDebugWriteCode, name: "debugWriteCode", params: params270, result: b.voidTy))
+	params270.push(RtParam.make(ast.Convention.convLet, name: "processId", ty: b.countTy))
+	params270.push(RtParam.make(ast.Convention.convLet, name: "thread", ty: b.countTy))
+	params270.push(RtParam.make(ast.Convention.convLet, name: "unhandled", ty: b.boolTy))
+	fns.push(RtFunction.make(Rt.rtDebugContinueEvent, name: "debugContinueEvent", params: params270, result: b.boolTy))
 	var params271 = RtParamList.create(0)
-	params271.push(RtParam.make(ast.Convention.convLet, name: "thread", ty: b.countTy))
+	params271.push(RtParam.make(ast.Convention.convLet, name: "process", ty: b.countTy))
+	params271.push(RtParam.make(ast.Convention.convLet, name: "address", ty: b.countTy))
+	params271.push(RtParam.make(ast.Convention.convLet, name: "count", ty: b.countTy))
 	params271.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtDebugReadContext, name: "debugReadContext", params: params271, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtDebugReadMemory, name: "debugReadMemory", params: params271, result: b.countTy))
 	var params272 = RtParamList.create(0)
-	params272.push(RtParam.make(ast.Convention.convLet, name: "thread", ty: b.countTy))
-	params272.push(RtParam.make(ast.Convention.convLet, name: "context", ty: b.countTy))
+	params272.push(RtParam.make(ast.Convention.convLet, name: "process", ty: b.countTy))
+	params272.push(RtParam.make(ast.Convention.convLet, name: "address", ty: b.countTy))
+	params272.push(RtParam.make(ast.Convention.convLet, name: "content", ty: b.countTy))
 	params272.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtDebugWriteContext, name: "debugWriteContext", params: params272, result: b.voidTy))
+	fns.push(RtFunction.make(Rt.rtDebugWriteCode, name: "debugWriteCode", params: params272, result: b.voidTy))
 	var params273 = RtParamList.create(0)
 	params273.push(RtParam.make(ast.Convention.convLet, name: "thread", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtDebugSuspend, name: "debugSuspend", params: params273, result: b.boolTy))
+	params273.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtDebugReadContext, name: "debugReadContext", params: params273, result: b.countTy))
 	var params274 = RtParamList.create(0)
 	params274.push(RtParam.make(ast.Convention.convLet, name: "thread", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtDebugResume, name: "debugResume", params: params274, result: b.boolTy))
+	params274.push(RtParam.make(ast.Convention.convLet, name: "context", ty: b.countTy))
+	params274.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtDebugWriteContext, name: "debugWriteContext", params: params274, result: b.voidTy))
 	var params275 = RtParamList.create(0)
-	params275.push(RtParam.make(ast.Convention.convLet, name: "process", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtDebugBreakIn, name: "debugBreakIn", params: params275, result: b.boolTy))
+	params275.push(RtParam.make(ast.Convention.convLet, name: "thread", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtDebugSuspend, name: "debugSuspend", params: params275, result: b.boolTy))
 	var params276 = RtParamList.create(0)
-	params276.push(RtParam.make(ast.Convention.convLet, name: "processId", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtDebugDetach, name: "debugDetach", params: params276, result: b.boolTy))
+	params276.push(RtParam.make(ast.Convention.convLet, name: "thread", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtDebugResume, name: "debugResume", params: params276, result: b.boolTy))
 	var params277 = RtParamList.create(0)
-	params277.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtDebugCloseHandle, name: "debugCloseHandle", params: params277, result: b.voidTy))
+	params277.push(RtParam.make(ast.Convention.convLet, name: "process", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtDebugBreakIn, name: "debugBreakIn", params: params277, result: b.boolTy))
 	var params278 = RtParamList.create(0)
-	params278.push(RtParam.make(ast.Convention.convLet, name: "process", ty: b.countTy))
-	params278.push(RtParam.make(ast.Convention.convLet, name: "exitCode", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtDebugTerminate, name: "debugTerminate", params: params278, result: b.boolTy))
+	params278.push(RtParam.make(ast.Convention.convLet, name: "processId", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtDebugDetach, name: "debugDetach", params: params278, result: b.boolTy))
 	var params279 = RtParamList.create(0)
-	params279.push(RtParam.make(ast.Convention.convLet, name: "executable", ty: b.stringTy))
-	params279.push(RtParam.make(ast.Convention.convLet, name: "arguments", ty: b.countTy))
-	params279.push(RtParam.make(ast.Convention.convLet, name: "deadlineMs", ty: b.countTy))
-	params279.push(RtParam.make(ast.Convention.convLet, name: "stdout", ty: b.countTy))
-	params279.push(RtParam.make(ast.Convention.convLet, name: "stderr", ty: b.countTy))
-	params279.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtOsRun, name: "osRun", params: params279, result: b.countTy))
+	params279.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtDebugCloseHandle, name: "debugCloseHandle", params: params279, result: b.voidTy))
 	var params280 = RtParamList.create(0)
-	params280.push(RtParam.make(ast.Convention.convLet, name: "executable", ty: b.stringTy))
-	params280.push(RtParam.make(ast.Convention.convLet, name: "arguments", ty: b.countTy))
-	params280.push(RtParam.make(ast.Convention.convLet, name: "directory", ty: b.stringTy))
-	params280.push(RtParam.make(ast.Convention.convLet, name: "deadlineMs", ty: b.countTy))
-	params280.push(RtParam.make(ast.Convention.convLet, name: "stdout", ty: b.countTy))
-	params280.push(RtParam.make(ast.Convention.convLet, name: "stderr", ty: b.countTy))
-	params280.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtOsRunIn, name: "osRunIn", params: params280, result: b.countTy))
+	params280.push(RtParam.make(ast.Convention.convLet, name: "process", ty: b.countTy))
+	params280.push(RtParam.make(ast.Convention.convLet, name: "exitCode", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtDebugTerminate, name: "debugTerminate", params: params280, result: b.boolTy))
 	var params281 = RtParamList.create(0)
-	params281.push(RtParam.make(ast.Convention.convLet, name: "line", ty: b.stringTy))
+	params281.push(RtParam.make(ast.Convention.convLet, name: "executable", ty: b.stringTy))
+	params281.push(RtParam.make(ast.Convention.convLet, name: "arguments", ty: b.countTy))
+	params281.push(RtParam.make(ast.Convention.convLet, name: "deadlineMs", ty: b.countTy))
+	params281.push(RtParam.make(ast.Convention.convLet, name: "stdout", ty: b.countTy))
+	params281.push(RtParam.make(ast.Convention.convLet, name: "stderr", ty: b.countTy))
 	params281.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtOsRunCommandLine, name: "osRunCommandLine", params: params281, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtOsRun, name: "osRun", params: params281, result: b.countTy))
 	var params282 = RtParamList.create(0)
 	params282.push(RtParam.make(ast.Convention.convLet, name: "executable", ty: b.stringTy))
 	params282.push(RtParam.make(ast.Convention.convLet, name: "arguments", ty: b.countTy))
-	params282.push(RtParam.make(ast.Convention.convLet, name: "input", ty: b.stringTy))
+	params282.push(RtParam.make(ast.Convention.convLet, name: "directory", ty: b.stringTy))
 	params282.push(RtParam.make(ast.Convention.convLet, name: "deadlineMs", ty: b.countTy))
 	params282.push(RtParam.make(ast.Convention.convLet, name: "stdout", ty: b.countTy))
 	params282.push(RtParam.make(ast.Convention.convLet, name: "stderr", ty: b.countTy))
 	params282.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtOsRunInput, name: "osRunInput", params: params282, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtOsRunIn, name: "osRunIn", params: params282, result: b.countTy))
 	var params283 = RtParamList.create(0)
-	params283.push(RtParam.make(ast.Convention.convLet, name: "argv", ty: b.countTy))
-	params283.push(RtParam.make(ast.Convention.convLet, name: "argc", ty: b.countTy))
-	params283.push(RtParam.make(ast.Convention.convLet, name: "cwd", ty: b.stringTy))
-	params283.push(RtParam.make(ast.Convention.convLet, name: "env", ty: b.countTy))
-	params283.push(RtParam.make(ast.Convention.convLet, name: "envInherit", ty: b.countTy))
-	params283.push(RtParam.make(ast.Convention.convLet, name: "stdinKind", ty: b.countTy))
-	params283.push(RtParam.make(ast.Convention.convLet, name: "stdinData", ty: b.stringTy))
-	params283.push(RtParam.make(ast.Convention.convLet, name: "stdoutKind", ty: b.countTy))
-	params283.push(RtParam.make(ast.Convention.convLet, name: "stdoutData", ty: b.stringTy))
-	params283.push(RtParam.make(ast.Convention.convLet, name: "stdoutLimit", ty: b.countTy))
-	params283.push(RtParam.make(ast.Convention.convLet, name: "stderrKind", ty: b.countTy))
-	params283.push(RtParam.make(ast.Convention.convLet, name: "stderrData", ty: b.stringTy))
-	params283.push(RtParam.make(ast.Convention.convLet, name: "stderrLimit", ty: b.countTy))
-	params283.push(RtParam.make(ast.Convention.convLet, name: "flags", ty: b.countTy))
-	params283.push(RtParam.make(ast.Convention.convLet, name: "stdinLength", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessSpawn, name: "subprocessSpawn", params: params283, result: b.countTy))
+	params283.push(RtParam.make(ast.Convention.convLet, name: "line", ty: b.stringTy))
+	params283.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtOsRunCommandLine, name: "osRunCommandLine", params: params283, result: b.countTy))
 	var params284 = RtParamList.create(0)
-	params284.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessGetPid, name: "subprocessGetPid", params: params284, result: b.countTy))
+	params284.push(RtParam.make(ast.Convention.convLet, name: "executable", ty: b.stringTy))
+	params284.push(RtParam.make(ast.Convention.convLet, name: "arguments", ty: b.countTy))
+	params284.push(RtParam.make(ast.Convention.convLet, name: "input", ty: b.stringTy))
+	params284.push(RtParam.make(ast.Convention.convLet, name: "deadlineMs", ty: b.countTy))
+	params284.push(RtParam.make(ast.Convention.convLet, name: "stdout", ty: b.countTy))
+	params284.push(RtParam.make(ast.Convention.convLet, name: "stderr", ty: b.countTy))
+	params284.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtOsRunInput, name: "osRunInput", params: params284, result: b.countTy))
 	var params285 = RtParamList.create(0)
-	params285.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
-	params285.push(RtParam.make(ast.Convention.convLet, name: "ms", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessWaitCollect, name: "subprocessWaitCollect", params: params285, result: b.countTy))
+	params285.push(RtParam.make(ast.Convention.convLet, name: "argv", ty: b.countTy))
+	params285.push(RtParam.make(ast.Convention.convLet, name: "argc", ty: b.countTy))
+	params285.push(RtParam.make(ast.Convention.convLet, name: "cwd", ty: b.stringTy))
+	params285.push(RtParam.make(ast.Convention.convLet, name: "env", ty: b.countTy))
+	params285.push(RtParam.make(ast.Convention.convLet, name: "envInherit", ty: b.countTy))
+	params285.push(RtParam.make(ast.Convention.convLet, name: "stdinKind", ty: b.countTy))
+	params285.push(RtParam.make(ast.Convention.convLet, name: "stdinData", ty: b.stringTy))
+	params285.push(RtParam.make(ast.Convention.convLet, name: "stdoutKind", ty: b.countTy))
+	params285.push(RtParam.make(ast.Convention.convLet, name: "stdoutData", ty: b.stringTy))
+	params285.push(RtParam.make(ast.Convention.convLet, name: "stdoutLimit", ty: b.countTy))
+	params285.push(RtParam.make(ast.Convention.convLet, name: "stderrKind", ty: b.countTy))
+	params285.push(RtParam.make(ast.Convention.convLet, name: "stderrData", ty: b.stringTy))
+	params285.push(RtParam.make(ast.Convention.convLet, name: "stderrLimit", ty: b.countTy))
+	params285.push(RtParam.make(ast.Convention.convLet, name: "flags", ty: b.countTy))
+	params285.push(RtParam.make(ast.Convention.convLet, name: "stdinLength", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessSpawn, name: "subprocessSpawn", params: params285, result: b.countTy))
 	var params286 = RtParamList.create(0)
-	params286.push(RtParam.make(ast.Convention.convLet, name: "result", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessResultStatusKind, name: "subprocessResultStatusKind", params: params286, result: b.countTy))
+	params286.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessGetPid, name: "subprocessGetPid", params: params286, result: b.countTy))
 	var params287 = RtParamList.create(0)
-	params287.push(RtParam.make(ast.Convention.convLet, name: "result", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessResultStatusCode, name: "subprocessResultStatusCode", params: params287, result: b.countTy))
+	params287.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
+	params287.push(RtParam.make(ast.Convention.convLet, name: "ms", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessWaitCollect, name: "subprocessWaitCollect", params: params287, result: b.countTy))
 	var params288 = RtParamList.create(0)
 	params288.push(RtParam.make(ast.Convention.convLet, name: "result", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessResultStdout, name: "subprocessResultStdout", params: params288, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessResultStatusKind, name: "subprocessResultStatusKind", params: params288, result: b.countTy))
 	var params289 = RtParamList.create(0)
 	params289.push(RtParam.make(ast.Convention.convLet, name: "result", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessResultStderr, name: "subprocessResultStderr", params: params289, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessResultStatusCode, name: "subprocessResultStatusCode", params: params289, result: b.countTy))
 	var params290 = RtParamList.create(0)
 	params290.push(RtParam.make(ast.Convention.convLet, name: "result", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessResultDurationMs, name: "subprocessResultDurationMs", params: params290, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessResultStdout, name: "subprocessResultStdout", params: params290, result: b.countTy))
 	var params291 = RtParamList.create(0)
 	params291.push(RtParam.make(ast.Convention.convLet, name: "result", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessResultRelease, name: "subprocessResultRelease", params: params291, result: b.voidTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessResultStderr, name: "subprocessResultStderr", params: params291, result: b.countTy))
 	var params292 = RtParamList.create(0)
-	params292.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessReleaseHandle, name: "subprocessReleaseHandle", params: params292, result: b.voidTy))
+	params292.push(RtParam.make(ast.Convention.convLet, name: "result", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessResultDurationMs, name: "subprocessResultDurationMs", params: params292, result: b.countTy))
 	var params293 = RtParamList.create(0)
-	params293.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessEndTree, name: "subprocessEndTree", params: params293, result: b.countTy))
+	params293.push(RtParam.make(ast.Convention.convLet, name: "result", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessResultRelease, name: "subprocessResultRelease", params: params293, result: b.voidTy))
 	var params294 = RtParamList.create(0)
-	params294.push(RtParam.make(ast.Convention.convLet, name: "argv", ty: b.countTy))
-	params294.push(RtParam.make(ast.Convention.convLet, name: "argc", ty: b.countTy))
-	params294.push(RtParam.make(ast.Convention.convLet, name: "cwd", ty: b.stringTy))
-	params294.push(RtParam.make(ast.Convention.convLet, name: "flags", ty: b.countTy))
-	params294.push(RtParam.make(ast.Convention.convLet, name: "env", ty: b.countTy))
-	params294.push(RtParam.make(ast.Convention.convLet, name: "envInherit", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessSpawnStreaming, name: "subprocessSpawnStreaming", params: params294, result: b.countTy))
+	params294.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessReleaseHandle, name: "subprocessReleaseHandle", params: params294, result: b.voidTy))
 	var params295 = RtParamList.create(0)
 	params295.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
-	params295.push(RtParam.make(ast.Convention.convLet, name: "stream", ty: b.countTy))
-	params295.push(RtParam.make(ast.Convention.convLet, name: "most", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessReadAvailable, name: "subprocessReadAvailable", params: params295, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessEndTree, name: "subprocessEndTree", params: params295, result: b.countTy))
 	var params296 = RtParamList.create(0)
-	params296.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessStdoutState, name: "subprocessStdoutState", params: params296, result: b.countTy))
+	params296.push(RtParam.make(ast.Convention.convLet, name: "argv", ty: b.countTy))
+	params296.push(RtParam.make(ast.Convention.convLet, name: "argc", ty: b.countTy))
+	params296.push(RtParam.make(ast.Convention.convLet, name: "cwd", ty: b.stringTy))
+	params296.push(RtParam.make(ast.Convention.convLet, name: "flags", ty: b.countTy))
+	params296.push(RtParam.make(ast.Convention.convLet, name: "env", ty: b.countTy))
+	params296.push(RtParam.make(ast.Convention.convLet, name: "envInherit", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessSpawnStreaming, name: "subprocessSpawnStreaming", params: params296, result: b.countTy))
 	var params297 = RtParamList.create(0)
 	params297.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessStderrState, name: "subprocessStderrState", params: params297, result: b.countTy))
+	params297.push(RtParam.make(ast.Convention.convLet, name: "stream", ty: b.countTy))
+	params297.push(RtParam.make(ast.Convention.convLet, name: "most", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessReadAvailable, name: "subprocessReadAvailable", params: params297, result: b.countTy))
 	var params298 = RtParamList.create(0)
 	params298.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
-	params298.push(RtParam.make(ast.Convention.convLet, name: "data", ty: b.stringTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessWriteStdinAll, name: "subprocessWriteStdinAll", params: params298, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessStdoutState, name: "subprocessStdoutState", params: params298, result: b.countTy))
 	var params299 = RtParamList.create(0)
 	params299.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
-	params299.push(RtParam.make(ast.Convention.convLet, name: "data", ty: b.stringTy))
-	params299.push(RtParam.make(ast.Convention.convLet, name: "length", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessWriteStdinBytes, name: "subprocessWriteStdinBytes", params: params299, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessStderrState, name: "subprocessStderrState", params: params299, result: b.countTy))
 	var params300 = RtParamList.create(0)
 	params300.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
 	params300.push(RtParam.make(ast.Convention.convLet, name: "data", ty: b.stringTy))
-	params300.push(RtParam.make(ast.Convention.convLet, name: "length", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessQueueStdin, name: "subprocessQueueStdin", params: params300, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessWriteStdinAll, name: "subprocessWriteStdinAll", params: params300, result: b.countTy))
 	var params301 = RtParamList.create(0)
 	params301.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessPushStdin, name: "subprocessPushStdin", params: params301, result: b.countTy))
+	params301.push(RtParam.make(ast.Convention.convLet, name: "data", ty: b.stringTy))
+	params301.push(RtParam.make(ast.Convention.convLet, name: "length", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessWriteStdinBytes, name: "subprocessWriteStdinBytes", params: params301, result: b.countTy))
 	var params302 = RtParamList.create(0)
 	params302.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
-	params302.push(RtParam.make(ast.Convention.convLet, name: "passes", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessAwaitStdinWritable, name: "subprocessAwaitStdinWritable", params: params302, result: b.countTy))
+	params302.push(RtParam.make(ast.Convention.convLet, name: "data", ty: b.stringTy))
+	params302.push(RtParam.make(ast.Convention.convLet, name: "length", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessQueueStdin, name: "subprocessQueueStdin", params: params302, result: b.countTy))
 	var params303 = RtParamList.create(0)
 	params303.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessCloseStdin, name: "subprocessCloseStdin", params: params303, result: b.voidTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessPushStdin, name: "subprocessPushStdin", params: params303, result: b.countTy))
 	var params304 = RtParamList.create(0)
 	params304.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
-	params304.push(RtParam.make(ast.Convention.convLet, name: "ms", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessWaitExit, name: "subprocessWaitExit", params: params304, result: b.countTy))
+	params304.push(RtParam.make(ast.Convention.convLet, name: "passes", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessAwaitStdinWritable, name: "subprocessAwaitStdinWritable", params: params304, result: b.countTy))
 	var params305 = RtParamList.create(0)
 	params305.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessPollExit, name: "subprocessPollExit", params: params305, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessCloseStdin, name: "subprocessCloseStdin", params: params305, result: b.voidTy))
 	var params306 = RtParamList.create(0)
 	params306.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessExitSignal, name: "subprocessExitSignal", params: params306, result: b.countTy))
-	let params307 = RtParamList.create(0)
-	fns.push(RtFunction.make(Rt.rtSubprocessLastErrorCode, name: "subprocessLastErrorCode", params: params307, result: b.countTy))
-	let params308 = RtParamList.create(0)
-	fns.push(RtFunction.make(Rt.rtSubprocessLastErrorMessage, name: "subprocessLastErrorMessage", params: params308, result: b.countTy))
-	var params309 = RtParamList.create(0)
-	params309.push(RtParam.make(ast.Convention.convLet, name: "name", ty: b.stringTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessResolveOnPath, name: "subprocessResolveOnPath", params: params309, result: b.countTy))
-	var params310 = RtParamList.create(0)
-	params310.push(RtParam.make(ast.Convention.convLet, name: "most", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtOsReadStdin, name: "osReadStdin", params: params310, result: b.countTy))
-	let params311 = RtParamList.create(0)
-	fns.push(RtFunction.make(Rt.rtOsStdoutWantsColor, name: "osStdoutWantsColor", params: params311, result: b.boolTy))
+	params306.push(RtParam.make(ast.Convention.convLet, name: "ms", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessWaitExit, name: "subprocessWaitExit", params: params306, result: b.countTy))
+	var params307 = RtParamList.create(0)
+	params307.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessPollExit, name: "subprocessPollExit", params: params307, result: b.countTy))
+	var params308 = RtParamList.create(0)
+	params308.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessExitSignal, name: "subprocessExitSignal", params: params308, result: b.countTy))
+	let params309 = RtParamList.create(0)
+	fns.push(RtFunction.make(Rt.rtSubprocessLastErrorCode, name: "subprocessLastErrorCode", params: params309, result: b.countTy))
+	let params310 = RtParamList.create(0)
+	fns.push(RtFunction.make(Rt.rtSubprocessLastErrorMessage, name: "subprocessLastErrorMessage", params: params310, result: b.countTy))
+	var params311 = RtParamList.create(0)
+	params311.push(RtParam.make(ast.Convention.convLet, name: "name", ty: b.stringTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessResolveOnPath, name: "subprocessResolveOnPath", params: params311, result: b.countTy))
+	var params312 = RtParamList.create(0)
+	params312.push(RtParam.make(ast.Convention.convLet, name: "most", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtOsReadStdin, name: "osReadStdin", params: params312, result: b.countTy))
+	let params313 = RtParamList.create(0)
+	fns.push(RtFunction.make(Rt.rtOsStdoutWantsColor, name: "osStdoutWantsColor", params: params313, result: b.boolTy))
 	return fns
 end 'rtFunctions'
 
@@ -6534,6 +6573,7 @@ export function rtGivesString(r Rt) returns bool
 		rtOsWriteTextMode or
 		rtOsWriteBinaryMode or
 		rtOsRename or
+		rtOsRenameNew or
 		rtOsDelete or
 		rtOsFileInfo or
 		rtOsIsDirectory or
@@ -6545,6 +6585,7 @@ export function rtGivesString(r Rt) returns bool
 		rtFileOpenWrite or
 		rtFileOpenWriteExecutable or
 		rtFileOpenCreateNew or
+		rtDirectoryResolve or
 		rtFileReadAppending or
 		rtFileWrite or
 		rtFileSync or
