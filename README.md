@@ -310,7 +310,11 @@ compile gives again. The gate's step `corpus on arm64-macos` (`cmd/gate`) does i
 the Mac both mount (`M:\agents\minimaxon\`, the Mac's `~/Dev/agents/minimaxon/`): it stages the corpus and its reruns
 under one and two workers, and replays them when `out\gate\` holds the Mac's results of exactly those rows (their
 stamp), failing on any failure; otherwise it leaves the batch at `in\gate\` with `cmd/batchrun/run.sh` for the Mac
-session to run, and prints a skip line, as it does when the folder is not mounted.
+session to run, and prints a skip line, as it does when the folder is not mounted. The results are keyed by those rows
+alone, so a replayed failure, or a run that the Mac killed at its deadline (it replays as exit 124), would fail every gate
+until `run.sh` ran again: when a replay fails, the gate removes the results' `stamp.txt` and says in the failure to rerun
+`run.sh` on the Mac, so the next gate stages the batch and skips until the Mac has run it. A replay that passes leaves the
+stamp.
 
 The executable is written by `macho.maxon`, after maxon's `MachOWriter.maxon`: a PIE `MH_EXECUTE` for arm64 with 16 KB
 pages, `__PAGEZERO` over the low 4 GB, `__TEXT` from the start of the file at 0x100000000 (the headers, `__text` and `__const`, the read-only data),

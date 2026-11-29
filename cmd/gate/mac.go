@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -106,7 +107,8 @@ func macUnavailable() string {
 // macLane runs the arm64-macos corpus on the Mac: the gate compiles every program and the reruns of those that schedule
 // behaviours, keeping each executable through cmd/batchrun, and when the share holds the Mac's results of exactly those
 // executables (the stamp of their rows), replays them through the test runner, which compares them, and fails on any
-// failure. Otherwise it stages the batch at in\gate for the Mac session to run (bash ~/Dev/agents/minimaxon/in/gate/run.sh)
+// failure, which also removes the results' stamp, so that the next gate asks for a fresh run (dropFailedResults). Otherwise it
+// stages the batch at in\gate for the Mac session to run (bash ~/Dev/agents/minimaxon/in/gate/run.sh)
 // and skips, as it does when the Mac cannot be reached: the Mac is not the gate's machine.
 func macLane(h host, compiler string, behavioursArgs, testArgs []string) error {
 	if !h.windows() {
@@ -144,7 +146,7 @@ func macRun(compiler string, behavioursArgs, testArgs []string) error {
 		return err
 	}
 	results := filepath.Join(macShare, "out", "gate")
-	have, err := shareReadFile(filepath.Join(results, "stamp.txt"))
+	have, err := shareReadFile(filepath.Join(results, macStampFile))
 	if isShareTimeout(err) {
 		return err
 	}
@@ -159,7 +161,7 @@ func macRun(compiler string, behavioursArgs, testArgs []string) error {
 				fmt.Println(line)
 			}
 		}
-		return err
+		return dropFailedResults(results, err)
 	}
 	cmd := exec.Command("go", "build", "-o", filepath.Join(stage, "batchrun"), "./cmd/batchrun")
 	cmd.Env = append(os.Environ(), "GOOS=darwin", "GOARCH=arm64")
@@ -178,8 +180,33 @@ func macRun(compiler string, behavioursArgs, testArgs []string) error {
 	if err := shareCopy(stage, batch, "/MIR"); err != nil {
 		return fmt.Errorf("mac lane: cannot stage the batch at %s: %w", batch, err)
 	}
-	skip("corpus on arm64-macos", "the Mac has no results of this corpus: run bash ~/Dev/agents/minimaxon/in/gate/run.sh there and the gate again")
+	skip("corpus on arm64-macos", "the Mac has no results of this corpus: "+macRerunAdvice)
 	return nil
+}
+
+// macStampFile is the file of the Mac's results that names the batch they are of (cmd/batchrun/run.sh copies it there).
+const macStampFile = "stamp.txt"
+
+// macRerunAdvice is what the gate asks of the Mac when its results are of no use.
+const macRerunAdvice = "run bash ~/Dev/agents/minimaxon/in/gate/run.sh on the Mac and the gate again"
+
+// dropFailedResults is what a replay of the Mac's results ended with, replayed, made the lane's verdict: nil for a pass. A
+// failure or a timeout (a run that the Mac killed at its deadline replays as exit 124) is the Mac's answer for those rows,
+// which the results are keyed by alone (the digest of each executable and its worker count), so every gate would replay it
+// until someone ran run.sh again. The stamp of the results in results is removed, so that the next gate stages its batch and
+// asks for a fresh run, and the failure says to rerun run.sh on the Mac.
+func dropFailedResults(results string, replayed error) error {
+	if replayed == nil {
+		return nil
+	}
+	stamp := filepath.Join(results, macStampFile)
+	_, err := shareDo("removing "+stamp, macAnswerTime, func() (struct{}, error) { return struct{}{}, os.Remove(stamp) })
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		// The failure stays the lane's, even when the share stopped answering: it is wrapped once, so a timeout of the removal
+		// is not taken for the lane's own and skipped (macLane).
+		return fmt.Errorf("%w\nthe Mac's results of this corpus hold a failure or a timeout, and their stamp %s could not be removed (%v): remove it, and %s", replayed, stamp, err, macRerunAdvice)
+	}
+	return fmt.Errorf("%w\nthe Mac's results of this corpus hold a failure or a timeout: their stamp %s is removed, so the next gate asks for a fresh run; %s", replayed, stamp, macRerunAdvice)
 }
 
 // macCorpus runs the arm64-macos corpus and the reruns of the programs that schedule behaviours through cmd/batchrun in a
