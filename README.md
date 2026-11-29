@@ -5515,6 +5515,19 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   factory that throws nothing has the handle of that service as `self.handle` (below), and can arm what posts to it or send
   the handle on before the service's first message runs; one that throws runs before its service exists and has none
   (`E3953`).
+- **A handle is an index and a generation** (`runtime/servicetable.maxon`): every service's record (its cown, its gate and
+  the words of its backpressure, 160 bytes) comes from the service table, whose segments are carved from the page heap
+  and never go back to it, and a `T.handle` is one word, the record's index in the table and the record's generation above
+  it, never the record's address. Each entry that is given a handle finds its record by one load of the table's directory
+  (`rt.service.record`), a `when` on a service (each message) holds the record, and a send through a handle whose
+  generation is not the record's fails as one to a stopped service. A service's end steps its record's generation, once:
+  its own part comes off the record's children count (`serviceChildrenOffset`; no child is recorded yet), and the end
+  that brings that to 0 is the one its watches see. Handles are still counted (a copy and a drop step the record's count,
+  and the last owner's drop frees it as before), so no program behaves otherwise; a freed record goes back to the table,
+  which reuses it only once every processor that was running when it was freed has picked a green thread or a behaviour
+  since (`procProgressOffset`), so a sender between its compare of the generation and its compare-exchange of the gate,
+  which is runtime code that nothing stops, never lands in another service; the record of a generation's last is retired.
+  The table keeps the records of ended services for reuse: its memory is that of the most services alive at once.
 - A call through the handle of an export instance method of `T` is a **message** (`E3136` for any other method): the
   service runs it on its own green thread, one at a time, in the order the sends were made, so a handler that sleeps or
   is preempted still holds the service. A send fails, with `SendError`, only as `serviceStopped`, after `h.shutdown()`,
@@ -5943,7 +5956,9 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   entries the seed's code calls (`serviceNew` with a capacity it ignores, `serviceTaken`, `cownRelease`), whose messages
   are never muted, until the seed is renewed.
 - The interpreter runs services as the runtime does: a service is a cown with its gate, each message a behaviour on it
-  whose thread may sleep or await while it holds the cown, and a reply a promise that the message's behaviour finishes.
+  whose thread may sleep or await while it holds the cown, and a reply a promise that the message's behaviour finishes. Its
+  handle is the cown itself, and the service's generation steps once at its end, after which a send through it fails as
+  one to a stopped service (`stale` in `self/interp/strands.maxon`).
 - Not yet: see "Where it differs from Maxon".
 
 ### Source text
