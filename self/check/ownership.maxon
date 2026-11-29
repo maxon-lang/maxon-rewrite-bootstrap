@@ -986,18 +986,39 @@ function disagreeWhole(mutates o Ownership, p ast.Project, ms ast.ModuleState, o
 end 'disagreeWhole'
 
 // report records an error once: a loop body is walked twice and would repeat a finding that does not depend on the
-// state.
+// state. A use of a moved value is all that is said of its site, as maxon says: what else the use would do is of a value
+// that is gone. A compile for fix hears every error, whose fixes it makes together.
 function report(mutates o Ownership, consumes err diag.CompileError)
 	if not o.c.reportsAll and diag.haltsSince(o.errs, mark: o.errsMark) 'halted'
 		return
 	end 'halted'
 	for i in 0 upto o.errs.count() 'each'
-		if o.errs[i].code == err.code and o.errs[i].site.module == err.site.module and o.errs[i].site.offset == err.site.offset 'seen'
+		let sameSite = o.errs[i].site.module == err.site.module and o.errs[i].site.offset == err.site.offset
+		if sameSite and (o.errs[i].code == err.code or (not o.c.reportsAll and o.errs[i].code == diag.errUseAfterMove)) 'seen'
 			return
 		end 'seen'
 	end 'each'
+	if not o.c.reportsAll and err.code == diag.errUseAfterMove 'moved'
+		dropSaidOfSite(o, site: err.site)
+	end 'moved'
 	o.errs.push(err)
 end 'report'
+
+// dropSaidOfSite takes back the errors of this function that the pass reported at site.
+function dropSaidOfSite(mutates o Ownership, site diag.Site)
+	var kept = diag.ErrorList.create(0)
+	var dropped = false
+	for i in 0 upto o.errs.count() 'each'
+		if i >= o.errsMark and o.errs[i].site.module == site.module and o.errs[i].site.offset == site.offset 'said'
+			dropped = true
+			continue 'each'
+		end 'said'
+		kept.push(o.errs[i].clone())
+	end 'each'
+	if dropped 'taken'
+		o.errs = kept
+	end 'taken'
+end 'dropSaidOfSite'
 
 // lineOf is the line a site is on, for a message that says where a value was moved to.
 function lineOf(o Ownership, p ast.Project, ms ast.ModuleState, site diag.U32) returns Count
