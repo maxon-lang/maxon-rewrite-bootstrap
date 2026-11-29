@@ -2789,11 +2789,18 @@ file-io.md: read-binary-nonexistent
 file-io.md: read-nonexistent-file
 file-io.md: read-text-file
 file-io.md: read-text-of-a-missing-file-throws-not-found
+file-io.md: rename-new-moves-a-file-to-a-free-name @arm64-macos
+file-io.md: rename-new-refuses-a-missing-source @arm64-macos
+file-io.md: rename-new-refuses-an-existing-destination @arm64-macos
 file-io.md: rename-of-a-missing-file-throws-not-found
 file-io.md: write-and-read-binary
 file-io.md: write-and-read-text
 file-io.md: write-rename-and-read
 file-io.md: write-text-over-the-running-executable-throws-busy
+filepath-resolved-physically.md: filepath-resolved-physically-answers-an-absolute-fixed-point @arm64-macos
+filepath-resolved-physically.md: filepath-resolved-physically-keeps-the-callers-registers @arm64-macos
+filepath-resolved-physically.md: filepath-resolved-physically-throws-for-a-missing-path @arm64-macos
+filepath-resolved-physically.md: filepath-resolved-physically-throws-not-found-below-a-regular-file @arm64-macos
 filepath.md: filepath-anchored-at-keeps-parent-components
 filepath.md: filepath-anchored-at-roots-and-drives
 filepath.md: filepath-change-extension
