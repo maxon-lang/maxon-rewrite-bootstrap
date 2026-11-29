@@ -1,0 +1,547 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+// The landing is tried on a bare repository of the test's own as origin, with two clones that stand for two agents: never
+// on the real origin. The gate's steps are the test's, so that none of them runs a compiler.
+
+var testCtx = context.Background()
+
+// gitTestEnv is what keeps the user's and the system's git configuration out of a test repository, and gives it an author. It is
+// the environment of the whole test run, which no other test of the package runs git in.
+var gitTestEnv = []string{
+	"GIT_CONFIG_GLOBAL=" + os.DevNull, "GIT_CONFIG_NOSYSTEM=1",
+	"GIT_AUTHOR_NAME=tester", "GIT_AUTHOR_EMAIL=tester@example.invalid",
+	"GIT_COMMITTER_NAME=tester", "GIT_COMMITTER_EMAIL=tester@example.invalid",
+}
+
+// templateDir holds the fixture, which TestMain makes once and every test copies: a repository takes git a dozen commands to
+// make, which would be most of a test's time. The clones name origin by a path relative to themselves, which a copy keeps.
+var templateDir string
+
+func TestMain(m *testing.M) {
+	code := 1
+	defer func() { os.Exit(code) }()
+	root, err := os.MkdirTemp("", "gate-land-template")
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	defer os.RemoveAll(root)
+	for _, kv := range gitTestEnv {
+		k, v, _ := strings.Cut(kv, "=")
+		os.Setenv(k, v)
+	}
+	if err := buildTemplate(root); err != nil {
+		fmt.Println(err)
+		return
+	}
+	templateDir = root
+	code = m.Run()
+}
+
+func buildTemplate(root string) error {
+	origin, a, b := filepath.Join(root, "origin.git"), filepath.Join(root, "a"), filepath.Join(root, "b")
+	g := landGit{dir: root}
+	// No template directory keeps the sample hooks out of the copies.
+	if _, err := g.run(testCtx, "init", "--quiet", "--bare", "--template=", "--initial-branch=main", origin); err != nil {
+		return err
+	}
+	if err := fastImport(origin, "The base", "base.txt", "base\n", ""); err != nil {
+		return err
+	}
+	for _, clone := range []string{a, b} {
+		if _, err := g.run(testCtx, "clone", "--quiet", "--template=", origin, clone); err != nil {
+			return err
+		}
+		if _, err := (landGit{dir: clone}).run(testCtx, "remote", "set-url", landRemote, "../origin.git"); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// fastImport commits a file to main of the repository in one command, on the commit that parent names ("" for none).
+func fastImport(repo, message, name, text, parent string) error {
+	stream := fmt.Sprintf("commit refs/heads/main\ncommitter tester <tester@example.invalid> %d +0000\ndata %d\n%s\n", time.Now().Unix(), len(message), message)
+	if parent != "" {
+		stream += "from " + parent + "\n"
+	}
+	stream += fmt.Sprintf("M 100644 inline %s\ndata %d\n%s\n", name, len(text), text)
+	cmd := exec.Command("git", "fast-import", "--quiet")
+	cmd.Dir = repo
+	cmd.Stdin = strings.NewReader(stream)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("git fast-import: %w: %s", err, out)
+	}
+	return nil
+}
+
+type landFixture struct {
+	t      *testing.T
+	origin string
+	a, b   string
+}
+
+func newLandFixture(t *testing.T) *landFixture {
+	t.Helper()
+	// Every test has a repository of its own, and git is most of the time of one.
+	t.Parallel()
+	root := t.TempDir()
+	if err := os.CopyFS(root, os.DirFS(templateDir)); err != nil {
+		t.Fatal(err)
+	}
+	return &landFixture{t: t, origin: filepath.Join(root, "origin.git"), a: filepath.Join(root, "a"), b: filepath.Join(root, "b")}
+}
+
+func (fx *landFixture) git(dir string, args ...string) string {
+	fx.t.Helper()
+	out, err := landGit{dir: dir}.run(testCtx, args...)
+	if err != nil {
+		fx.t.Fatal(err)
+	}
+	return out
+}
+
+// commit writes a file and commits it.
+func (fx *landFixture) commit(dir, name, text, message string) {
+	fx.t.Helper()
+	if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o644); err != nil {
+		fx.t.Fatal(err)
+	}
+	fx.git(dir, "add", name)
+	fx.git(dir, "commit", "--quiet", "--message="+message)
+}
+
+// moveMain lands a commit on main of origin, as an agent that holds no lock does.
+func (fx *landFixture) moveMain(name, text string) {
+	fx.t.Helper()
+	if err := fastImport(fx.origin, "Main gains "+name, name, text, "refs/heads/main^0"); err != nil {
+		fx.t.Fatal(err)
+	}
+}
+
+// branch starts a branch in the first clone with a commit.
+func (fx *landFixture) branch(name, file, text string) {
+	fx.t.Helper()
+	fx.git(fx.a, "switch", "--quiet", "--create", name)
+	fx.commit(fx.a, file, text, "The landing adds "+file)
+}
+
+// lockMessage is the message of the lock on origin, "" when there is none.
+func (fx *landFixture) lockMessage() string {
+	out, err := landGit{dir: fx.origin}.run(testCtx, "log", "-1", "--format=%s", landLockRef)
+	if err != nil {
+		return ""
+	}
+	return out
+}
+
+func (fx *landFixture) mainLog() []string {
+	return strings.Split(fx.git(fx.origin, "log", "--format=%s", "main"), "\n")
+}
+
+var testTiming = lockTiming{stale: landLockStale, refresh: time.Hour, poll: 10 * time.Millisecond, wait: 100 * time.Millisecond}
+
+func (fx *landFixture) lock(dir, who string, now func() time.Time, out *bytes.Buffer) *landLock {
+	return &landLock{git: landGit{dir: dir}, who: who, branch: "feature", timing: testTiming, now: now, out: out}
+}
+
+// ticking is a clock that runs fast, by the step at each reading, so that a wait for the lock ends after a few polls and not
+// after as long as git takes.
+func ticking(step time.Duration) func() time.Time {
+	now := time.Now()
+	return func() time.Time {
+		now = now.Add(step)
+		return now
+	}
+}
+
+func (fx *landFixture) landing(dir string, o landOptions) (*landing, *bytes.Buffer) {
+	out := &bytes.Buffer{}
+	o.who, o.wait = "agent-a", 100*time.Millisecond
+	return &landing{
+		git: landGit{dir: dir}, out: out, opts: o, now: time.Now, timing: testTiming,
+		focused:   func() error { return nil },
+		tiered:    func(landTier) error { return nil },
+		gateTimes: func() string { return "0.0 min, slowest none" },
+	}, out
+}
+
+func TestLandLockIsTakenAndReleased(t *testing.T) {
+	fx := newLandFixture(t)
+	var out bytes.Buffer
+	k := fx.lock(fx.a, "machine-1", time.Now, &out)
+	if err := k.acquire(testCtx); err != nil {
+		t.Fatal(err)
+	}
+	if msg := fx.lockMessage(); !strings.HasPrefix(msg, "machine-1 feature ") || !strings.HasSuffix(msg, "Z") {
+		t.Fatalf("the lock's message is %q, want \"<machine> <branch> <UTC time>\"", msg)
+	}
+	if err := k.release(testCtx); err != nil {
+		t.Fatal(err)
+	}
+	if msg := fx.lockMessage(); msg != "" {
+		t.Fatalf("the lock is still on origin after its release: %q", msg)
+	}
+	if err := k.release(testCtx); err != nil {
+		t.Errorf("a second release is not a no-op: %v", err)
+	}
+}
+
+func TestLandLockIsRefusedWhileHeld(t *testing.T) {
+	fx := newLandFixture(t)
+	var out bytes.Buffer
+	first := fx.lock(fx.a, "machine-1", time.Now, &out)
+	if err := first.acquire(testCtx); err != nil {
+		t.Fatal(err)
+	}
+	second := fx.lock(fx.b, "machine-2", ticking(30*time.Millisecond), &out)
+	err := second.acquire(testCtx)
+	if err == nil || !strings.Contains(err.Error(), "machine-1 feature") {
+		t.Fatalf("a held lock was not refused, or not by naming its holder: %v", err)
+	}
+	if !strings.Contains(out.String(), "Waiting for the lock held by \"machine-1 feature") {
+		t.Errorf("the wait did not print the holder:\n%s", out.String())
+	}
+	if msg := fx.lockMessage(); !strings.HasPrefix(msg, "machine-1 ") {
+		t.Errorf("the holder's lock is %q after the refusal", msg)
+	}
+	if err := first.release(testCtx); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestLandLockIsBrokenWhenStale(t *testing.T) {
+	fx := newLandFixture(t)
+	var out bytes.Buffer
+	long := func() time.Time { return time.Now().Add(-landLockStale - time.Minute) }
+	dead := fx.lock(fx.a, "machine-1", long, &out)
+	if err := dead.acquire(testCtx); err != nil {
+		t.Fatal(err)
+	}
+	fresh := fx.lock(fx.b, "machine-2", time.Now, &out)
+	if err := fresh.acquire(testCtx); err != nil {
+		t.Fatalf("a stale lock was not broken: %v", err)
+	}
+	if !strings.Contains(out.String(), "Broke the lock of \"machine-1 feature") {
+		t.Errorf("the break did not say whose lock it was:\n%s", out.String())
+	}
+	if msg := fx.lockMessage(); !strings.HasPrefix(msg, "machine-2 ") {
+		t.Fatalf("the lock is %q, want machine-2's", msg)
+	}
+	// A landing stopped for longer than the staleness asks origin whether the lock is still its own.
+	dead.fresh = dead.fresh.Add(-time.Hour)
+	if err := dead.stillHeld(testCtx); err == nil || !strings.Contains(err.Error(), "lost") {
+		t.Errorf("a broken lock was not found out: %v", err)
+	}
+	// The one whose lock was broken must not delete the one that took it.
+	if err := dead.release(testCtx); err == nil {
+		t.Error("releasing a broken lock claimed success")
+	}
+	if msg := fx.lockMessage(); !strings.HasPrefix(msg, "machine-2 ") {
+		t.Fatalf("the late release deleted another's lock: %q", msg)
+	}
+	if err := fresh.release(testCtx); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestLandLockIsRefreshedWhileHeld(t *testing.T) {
+	fx := newLandFixture(t)
+	var out bytes.Buffer
+	k := fx.lock(fx.a, "machine-1", time.Now, &out)
+	k.timing.refresh = 20 * time.Millisecond
+	if err := k.acquire(testCtx); err != nil {
+		t.Fatal(err)
+	}
+	taken := fx.git(fx.origin, "rev-parse", landLockRef)
+	deadline := time.Now().Add(time.Second)
+	for fx.git(fx.origin, "rev-parse", landLockRef) == taken && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if fx.git(fx.origin, "rev-parse", landLockRef) == taken {
+		t.Error("the lock was not refreshed")
+	}
+	if err := k.stillHeld(testCtx); err != nil {
+		t.Error(err)
+	}
+	if err := k.release(testCtx); err != nil {
+		t.Fatal(err)
+	}
+	if msg := fx.lockMessage(); msg != "" {
+		t.Fatalf("the refreshed lock was not released: %q", msg)
+	}
+}
+
+func TestLandingPushesFastForwardAndReleases(t *testing.T) {
+	fx := newLandFixture(t)
+	fx.branch("feature", "feature.txt", "feature\n")
+	l, out := fx.landing(fx.a, landOptions{})
+	if err := l.run(testCtx); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	if log := fx.mainLog(); log[0] != "The landing adds feature.txt" {
+		t.Errorf("main is %v, want the landing's commit on top", log)
+	}
+	if msg := fx.lockMessage(); msg != "" {
+		t.Errorf("the lock is still held: %q", msg)
+	}
+	for _, want := range []string{"Landing: The landing adds feature.txt (feature) holds " + landLockRef, "Landed: The landing adds feature.txt at ", "(gate 0.0 min, slowest none; tier none)"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("the output lacks %q:\n%s", want, out)
+		}
+	}
+}
+
+func TestLandingDryRunPushesNothingAndReleases(t *testing.T) {
+	fx := newLandFixture(t)
+	fx.branch("feature", "feature.txt", "feature\n")
+	l, out := fx.landing(fx.a, landOptions{dryRun: true})
+	if err := l.run(testCtx); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	if log := fx.mainLog(); len(log) != 1 {
+		t.Errorf("a dry run pushed to main: %v", log)
+	}
+	if msg := fx.lockMessage(); msg != "" {
+		t.Errorf("the lock is still held after a dry run: %q", msg)
+	}
+	if !strings.Contains(out.String(), "Landing:") || strings.Contains(out.String(), "Landed:") {
+		t.Errorf("a dry run holds the lock and does not land:\n%s", out)
+	}
+}
+
+func TestLandingSquashesToOneCommitWithTheFilesMessage(t *testing.T) {
+	fx := newLandFixture(t)
+	fx.branch("feature", "one.txt", "1\n")
+	fx.commit(fx.a, "two.txt", "2\n", "A second commit")
+	message := filepath.Join(t.TempDir(), "message.txt")
+	if err := os.WriteFile(message, []byte("One commit for both\n\nCo-Authored-By: Someone <someone@example.invalid>\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	l, out := fx.landing(fx.a, landOptions{squash: true, messageFile: message})
+	if err := l.run(testCtx); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	log := fx.mainLog()
+	if len(log) != 2 || log[0] != "One commit for both" {
+		t.Errorf("main is %v, want the base and one squashed commit", log)
+	}
+	if files := fx.git(fx.origin, "show", "--name-only", "--format=", "main"); !slices.Equal(strings.Fields(files), []string{"one.txt", "two.txt"}) {
+		t.Errorf("the squashed commit has %q", files)
+	}
+}
+
+func TestLandingWithoutTheLockWhenOriginRefusesIt(t *testing.T) {
+	fx := newLandFixture(t)
+	if err := os.MkdirAll(filepath.Join(fx.origin, "hooks"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	hook := "#!/bin/sh\nwhile read old new ref; do\n  if [ \"$ref\" = " + landLockRef + " ]; then echo 'no refs outside your own' >&2; exit 1; fi\ndone\n"
+	if err := os.WriteFile(filepath.Join(fx.origin, "hooks", "pre-receive"), []byte(hook), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	fx.branch("feature", "feature.txt", "feature\n")
+	l, landOut := fx.landing(fx.a, landOptions{})
+	if err := l.run(testCtx); err != nil {
+		t.Fatalf("%v\n%s", err, landOut)
+	}
+	if !strings.Contains(landOut.String(), "Landing WITHOUT the lock") || fx.mainLog()[0] != "The landing adds feature.txt" {
+		t.Errorf("the landing did not go on without the lock:\n%s", landOut)
+	}
+}
+
+func TestLandingReleasesTheLockWhenTheRebaseConflicts(t *testing.T) {
+	fx := newLandFixture(t)
+	fx.branch("feature", "base.txt", "the landing's text\n")
+	fx.moveMain("base.txt", "main's text\n")
+	before := fx.git(fx.a, "rev-parse", "HEAD")
+	l, out := fx.landing(fx.a, landOptions{})
+	err := l.run(testCtx)
+	if err == nil || !strings.Contains(err.Error(), "conflicts in base.txt") {
+		t.Fatalf("a conflict did not stop the landing with the file named: %v\n%s", err, out)
+	}
+	if msg := fx.lockMessage(); msg != "" {
+		t.Errorf("the lock is still held: %q", msg)
+	}
+	if fx.git(fx.a, "rev-parse", "HEAD") != before || fx.git(fx.a, "status", "--porcelain") != "" {
+		t.Error("the branch is not as it was before the rebase")
+	}
+	if log := fx.mainLog(); log[0] != "Main gains base.txt" {
+		t.Errorf("main is %v: nothing is to be pushed", log)
+	}
+}
+
+func TestLandingReleasesTheLockWhenAStepOfTheTierFails(t *testing.T) {
+	fx := newLandFixture(t)
+	fx.branch("feature", "feature.txt", "feature\n")
+	fx.moveMain("other.txt", "other\n")
+	l, out := fx.landing(fx.a, landOptions{})
+	l.tiered = func(landTier) error { return errors.New("selftest failed") }
+	err := l.run(testCtx)
+	if err == nil || !strings.Contains(err.Error(), "tier i checks") || !strings.Contains(err.Error(), "selftest failed") {
+		t.Fatalf("the failing step was not named: %v\n%s", err, out)
+	}
+	if msg := fx.lockMessage(); msg != "" {
+		t.Errorf("the lock is still held: %q", msg)
+	}
+	if log := fx.mainLog(); log[0] != "Main gains other.txt" {
+		t.Errorf("main is %v: a failing step pushed", log)
+	}
+}
+
+func TestLandingTakesNoLockWhenTheGateOnTheBranchFails(t *testing.T) {
+	fx := newLandFixture(t)
+	fx.branch("feature", "feature.txt", "feature\n")
+	l, _ := fx.landing(fx.a, landOptions{})
+	l.focused = func() error { return errors.New("specs failed") }
+	if err := l.run(testCtx); err == nil || !strings.Contains(err.Error(), "specs failed") {
+		t.Fatalf("the failing gate did not stop the landing: %v", err)
+	}
+	if msg := fx.lockMessage(); msg != "" || len(fx.mainLog()) != 1 {
+		t.Errorf("the lock %q or main %v moved without a gate that passed", msg, fx.mainLog())
+	}
+}
+
+// A session without the lock (the cloud agent) can push while a landing runs its checks: the refused push goes through the
+// rebase and the checks once more, and a second refusal ends the landing.
+func TestLandingRetriesThePushOnceWhenMainMoved(t *testing.T) {
+	fx := newLandFixture(t)
+	fx.branch("feature", "feature.txt", "feature\n")
+	fx.moveMain("first.txt", "1\n")
+	l, out := fx.landing(fx.a, landOptions{})
+	var calls atomic.Int32
+	l.tiered = func(landTier) error {
+		if calls.Add(1) == 1 {
+			fx.moveMain("second.txt", "2\n")
+		}
+		return nil
+	}
+	if err := l.run(testCtx); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	if calls.Load() != 2 {
+		t.Errorf("the checks ran %d times, want the first and the one after the retry's rebase", calls.Load())
+	}
+	if log := fx.mainLog(); !slices.Equal(log, []string{"The landing adds feature.txt", "Main gains second.txt", "Main gains first.txt", "The base"}) {
+		t.Errorf("main is %v", log)
+	}
+	if !strings.Contains(out.String(), "Main moved before the push") {
+		t.Errorf("the retry is not said:\n%s", out)
+	}
+}
+
+func TestLandingStopsWhenMainMovesAgainAfterTheRetry(t *testing.T) {
+	fx := newLandFixture(t)
+	fx.branch("feature", "feature.txt", "feature\n")
+	fx.moveMain("first.txt", "1\n")
+	l, out := fx.landing(fx.a, landOptions{})
+	var calls atomic.Int32
+	l.tiered = func(landTier) error {
+		fx.moveMain("again"+string(rune('a'+calls.Add(1)))+".txt", "x\n")
+		return nil
+	}
+	err := l.run(testCtx)
+	if err == nil || !strings.Contains(err.Error(), "main moved again after the retry") {
+		t.Fatalf("a second refusal did not end the landing: %v\n%s", err, out)
+	}
+	if calls.Load() != 2 || slices.Contains(fx.mainLog(), "The landing adds feature.txt") {
+		t.Errorf("%d runs of the checks, and main %v", calls.Load(), fx.mainLog())
+	}
+	if msg := fx.lockMessage(); msg != "" {
+		t.Errorf("the lock is still held: %q", msg)
+	}
+}
+
+func TestLandingTierIsChosenByWhatMainGained(t *testing.T) {
+	fx := newLandFixture(t)
+	fx.branch("feature", "feature.txt", "feature\n")
+	fx.moveMain("self_x.txt", "x\n")
+	l, out := fx.landing(fx.a, landOptions{})
+	var tiers []landTier
+	l.tiered = func(t landTier) error { tiers = append(tiers, t); return nil }
+	var gated int
+	l.focused = func() error { gated++; return nil }
+	if err := l.run(testCtx); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	if gated != 1 || !slices.Equal(tiers, []landTier{tierLibrary}) || !strings.Contains(out.String(), "tier i:") || !strings.Contains(out.String(), "; tier i)") {
+		t.Errorf("tiers %v, output:\n%s", tiers, out)
+	}
+}
+
+func TestClassifyLanding(t *testing.T) {
+	for _, c := range []struct {
+		name      string
+		own, over []string
+		want      landTier
+	}{
+		{"nothing in common", []string{"cmd/other/a.go"}, []string{"internal/x/y.go"}, tierLibrary},
+		{"one side only in the compiler", []string{"self/check/a.maxon"}, []string{"internal/x/y.go"}, tierLibrary},
+		{"documents", []string{"docs/a.md"}, []string{"docs/b.md"}, tierLibrary},
+		{"both in the compiler", []string{"self/check/a.maxon"}, []string{"self/parse/b.maxon"}, tierCompiler},
+		{"the runtime and the compiler", []string{"runtime/a.maxon"}, []string{"self/parse/b.maxon"}, tierCompiler},
+		{"a common file", []string{"self/check/a.maxon", "tests/run/t.maxon"}, []string{"self/check/a.maxon"}, tierFull},
+		{"a common file outside the compiler", []string{"tests/run/t.maxon"}, []string{"tests/run/t.maxon"}, tierFull},
+		{"the library on the landing's side", []string{"stdlib/text/a.maxon"}, []string{"docs/b.md"}, tierFull},
+		{"the library on main's side", []string{"docs/b.md"}, []string{"stdlib/text/a.maxon"}, tierFull},
+		{"the converter", []string{"cmd/convert/main.go"}, []string{"docs/b.md"}, tierFull},
+		{"the gate", []string{"docs/b.md"}, []string{"cmd/gate/main.go"}, tierFull},
+		{"the README alone in common", []string{"README.md", "docs/a.md"}, []string{"README.md"}, tierLibrary},
+		{"the skip table alone in common", []string{"self/driver/skips.tsv"}, []string{"self/driver/skips.tsv"}, tierCompiler},
+		{"the skip table and its generated file", []string{"self/driver/skips.tsv", "self/driver/skips_gen.maxon"}, []string{"self/driver/skips.tsv", "self/driver/skips_gen.maxon", "docs/b.md"}, tierCompiler},
+		{"a generated file of another table is a common file", []string{"self/diag/codes_gen.maxon"}, []string{"self/diag/codes_gen.maxon"}, tierFull},
+		{"the skip table with another common file", []string{"self/driver/skips.tsv", "self/check/a.maxon"}, []string{"self/driver/skips.tsv", "self/check/a.maxon"}, tierFull},
+	} {
+		if got, why := classifyLanding(c.own, c.over); got != c.want || why == "" {
+			t.Errorf("%s: tier %s (%q), want %s", c.name, got, why, c.want)
+		}
+	}
+}
+
+// Every name of a tier's steps is a step of the gate's lists, so that a renamed step cannot leave a tier running less.
+func TestTierStepsNameStepsOfTheLists(t *testing.T) {
+	for _, tier := range []landTier{tierLibrary, tierCompiler} {
+		steps, err := tierSteps(testCandidates(false), tier)
+		if err != nil || len(steps) != len(tierStepNames[tier]) {
+			t.Errorf("tier %s: %d steps, %v", tier, len(steps), err)
+		}
+	}
+	if _, err := tierSteps(testCandidates(false), tierFull); err == nil {
+		t.Error("the full gate has no steps of a tier of its own")
+	}
+}
+
+func TestParseLand(t *testing.T) {
+	if _, err := parseLand([]string{"--squash"}); err == nil {
+		t.Error("--squash without a message was accepted")
+	}
+	if _, err := parseLand([]string{"--message-file=m.txt"}); err == nil {
+		t.Error("a message without --squash was accepted")
+	}
+	if _, err := parseLand([]string{"--who=two words"}); err == nil {
+		t.Error("a name with a space was accepted: the lock's message could not be read back")
+	}
+	if _, err := parseLand([]string{"--wait=soon"}); err == nil {
+		t.Error("a wait that is no duration was accepted")
+	}
+	stdlib := t.TempDir()
+	o, err := parseLand([]string{"--who=cloud", "--wait=3m", "--gated", "--dry-run", "--maxon-stdlib=" + stdlib})
+	if err != nil || o.who != "cloud" || o.wait != 3*time.Minute || !o.gated || !o.dryRun || o.maxonStdlib != stdlib {
+		t.Errorf("%+v, %v", o, err)
+	}
+}

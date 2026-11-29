@@ -477,17 +477,21 @@ func shortRev(rev string) string {
 
 // printFocusedTimes ends the run with its total and slowest steps, and the time of each step in the order they ran.
 func printFocusedTimes() {
-	slowest := slices.Clone(stepTimes)
-	slices.SortStableFunc(slowest, func(a, b stepTime) int { return int(b.elapsed - a.elapsed) })
-	var top, all []string
-	for i, s := range slowest {
-		if i < 2 {
-			top = append(top, fmt.Sprintf("%s %.1f min", s.name, s.elapsed.Minutes()))
-		}
-	}
+	var all []string
 	for _, s := range stepTimes {
 		all = append(all, fmt.Sprintf("%s %.0f", s.name, s.elapsed.Seconds()))
 	}
-	fmt.Printf("gate time: total %.1f min; slowest: %s\n", sinceRun().Minutes(), strings.Join(top, ", "))
+	fmt.Printf("gate time: total %.1f min; slowest: %s\n", sinceRun().Minutes(), strings.Join(slowestSteps(2), ", "))
 	fmt.Printf("step times (s): %s\n", strings.Join(all, "; "))
+}
+
+// slowestSteps names the n longest steps run so far, each with its time, the longest first.
+func slowestSteps(n int) []string {
+	slowest := slices.Clone(stepTimes)
+	slices.SortStableFunc(slowest, func(a, b stepTime) int { return int(b.elapsed - a.elapsed) })
+	var top []string
+	for _, s := range slowest[:min(n, len(slowest))] {
+		top = append(top, fmt.Sprintf("%s %.1f min", s.name, s.elapsed.Minutes()))
+	}
+	return top
 }

@@ -1,12 +1,14 @@
 // Command gate holds the repository's checks in one place for every host the compiler is built on: the gate (check), the
 // suites it runs on a compiler (suites), the renewal of the seeds (seed), the regeneration of specs/ (specs) and of stdlib/
-// (stdlib) and the day-to-day build (build), each with the one compiler bin/minimaxon (compiler.go). check.ps1, seed.ps1,
+// (stdlib), the landing of a branch on main (land, land.go) and the day-to-day build (build), each with the one compiler
+// bin/minimaxon (compiler.go). check.ps1, seed.ps1,
 // specs.ps1, stdlib.ps1 and build.ps1 on Windows and check.sh on Linux and macOS only call it, so the hosts cannot drift
 // apart in what they check. A step that cannot run on the host says so and why, and is skipped; every other step that fails
 // stops the command. Every command begins by cleaning bin/ of what no tool owns (bindir.go).
 //
 //	go run ./cmd/gate check [--host-only] [--record-specs=<maxon specs dir>] [test args...]
 //	go run ./cmd/gate check --focused [--since=<rev>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]
+//	go run ./cmd/gate land [--squash --message-file=<path>] [--gated] [--dry-run] [--who=<name>] [--wait=<duration>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]
 //	go run ./cmd/gate suites [--host-only] <compiler> [test args...]
 //	go run ./cmd/gate seed [--staged]
 //	go run ./cmd/gate specs [--advance-source] <maxon specs dir>
@@ -43,6 +45,11 @@ const usage = `usage:
   gate check --focused [--since=<rev>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]
                                      the landing gate: the steps of the gate that the paths changed since the revision (default: the
                                      merge base with origin/main) and the working tree call for, each timed (README, "Tests")
+  gate land [--squash --message-file=<path>] [--gated] [--dry-run] [--who=<name>] [--wait=<duration>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]
+                                     land the branch on main: the focused gate on it, the landing lock on origin, a rebase onto
+                                     origin/main, as much of the gate again as what main gained calls for, and a fast-forward push;
+                                     --squash makes the branch's commits one with the message of the file, --gated skips the first
+                                     focused gate (it has just run on this tip), --dry-run does all but the push to main (README, "Tests")
   gate suites [--host-only] <compiler> [args...]
                                      the suites a compiler must pass (on arm64 Linux, which has no seed, the lanes it runs natively)
   gate seed [--staged]               renew the seeds, each proven to reproduce itself; --staged for a change of a layout\n                                     the seed bakes in, which it cannot compile the runtime of: run before committing it
@@ -76,6 +83,9 @@ func gate() {
 	if err != nil {
 		fail(err)
 	}
+	if launchDir, err = os.Getwd(); err != nil {
+		fail(err)
+	}
 	if err := os.Chdir(root); err != nil {
 		fail(err)
 	}
@@ -91,15 +101,14 @@ func gate() {
 	if h.seed == "" && os.Args[1] != "suites" {
 		fail(fmt.Errorf("%s: %s has no committed seed to build the compiler from; it runs the lanes of a compiler that another host built: gate suites <compiler> (README, \"Continuous integration\")", os.Args[1], h.target))
 	}
-	if !isLane(os.Args[1], args) {
+	// A landing holds the machine's lock only while it runs a step of the gate, and not while it waits for the landing lock
+	// (land.go); a lane's process runs under the gate that started it, which cleaned already and whose other lanes are using bin/.
+	if !isLane(os.Args[1], args) && os.Args[1] != landCommand {
 		release, err := heavylock.Hold()
 		if err != nil {
 			fail(err)
 		}
 		defer release()
-	}
-	// A lane's process runs under the gate that started it, which cleaned already and whose other lanes are using bin/.
-	if !isLane(os.Args[1], args) {
 		cleanBin(binDirName, binKeeps(os.Args[1], args)...)
 	}
 	switch os.Args[1] {
@@ -113,6 +122,8 @@ func gate() {
 		if err == nil {
 			fmt.Println("all checks passed")
 		}
+	case landCommand:
+		err = land(h, args)
 	case "suites":
 		if len(args) < 1 {
 			fail(errors.New("suites: name the compiler"))

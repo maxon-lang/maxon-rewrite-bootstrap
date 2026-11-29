@@ -1,6 +1,6 @@
 ---
 name: land
-description: How an agent lands a change on main in minimaxon — the focused landing gate and which steps a change needs, the rules about red CI, slow tests, tests that are slow only under the interpreter, gate time and what the landing report must carry. Use it before landing or pushing anything to main, when writing a brief that ends in a landing, and when a landing gate or CI fails.
+description: How an agent lands a change on main in minimaxon — `gate land`, the landing queue with its lock on origin, the focused landing gate and which steps a change needs, the rules about red CI, slow tests, tests that are slow only under the interpreter, gate time and what the landing report must carry. Use it before landing or pushing anything to main, when writing a brief that ends in a landing, and when a landing gate or CI fails.
 ---
 
 # Landing a change on main
@@ -8,6 +8,9 @@ description: How an agent lands a change on main in minimaxon — the focused la
 Every agent lands its own work, on every machine. A landing is a fast-forward push of a gated, rebased tip to
 `origin/main`. Never force-push, never push a merge commit, never touch `seed/` (a seed renewal goes through the
 coordinating session).
+
+**`go run ./cmd/gate land` does steps 3 to 5 below and is how every agent lands**, so that four agents (three machines and
+the cloud agent) never push a tip on a main it was not checked against: see "The landing queue".
 
 ## The order of a landing
 
@@ -19,7 +22,8 @@ coordinating session).
    that is in progress.
 3. **Rebase onto `origin/main`** and resolve your own conflicts. A generated file in conflict is regenerated, never
    merged by hand.
-4. **Run the focused gate on the rebased tip** (below). The full gate (`.\check.ps1`, `./check.sh`) is CI's job on
+4. **Run the focused gate on the rebased tip** (below; `gate land` runs it on the branch as it is, and again after the
+   rebase as far as what main gained meanwhile calls for). The full gate (`.\check.ps1`, `./check.sh`) is CI's job on
    main; run it yourself only for what CI cannot see.
 5. **Push fast-forward.** A refused push means main moved: rebase, run the focused gate again, push.
 6. **Report** (below), then watch your commit's CI run. A red run is fixed forward at once by whoever landed it;
@@ -27,10 +31,48 @@ coordinating session).
 
 On the coordinator's Windows machine the landing is one script,
 `C:\Users\Eric\.claude\projects\c--Users-Eric-Dev-minimaxon\phase3\land.ps1 -tag <tag> -from <worktree>`, which does
-steps 2 to 5 in the one landing worktree (`-resume` after resolving a conflict there, `-abandon` to give the tree up,
+step 2, and then steps 3 to 5 by calling `gate land --squash --message-file=<file>`, in the one landing worktree (`-resume` after resolving a conflict there, `-abandon` to give the tree up,
 `-fixesRed` for the fix of a red main, `-full` for the full gate). Run it to its `LANDED` line; never end a turn while it
 runs, and never leave the landing tree held. When the script itself faults, fix nothing in it: abandon and report the
 exact error.
+
+## The landing queue
+
+```
+go run ./cmd/gate land [--squash --message-file=<path>] [--gated] [--dry-run] [--who=<name>] [--wait=<duration>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]
+```
+
+Run it in the worktree of the branch to land, with the work committed (a changed tracked file stops it). It runs, in order:
+
+1. the focused gate on the branch as it is, **without** the lock (`--gated` skips this when you have just run it on this
+   tip; `--maxon-specs` and `--maxon-stdlib` go to it);
+2. takes the **landing lock**, the branch `land-lock` of origin, whose commit says `<machine> <branch> <UTC time>`. A lock
+   held by another is waited for (the holder is printed every 15 s, for at most `--wait`, 20 minutes, then it exits 1); one
+   older than 15 minutes is stale and is broken, saying whose it was. If origin refuses to create the branch (the cloud
+   agent may push only its own), it says so and lands without the lock;
+3. fetches and rebases onto `origin/main`. A conflict aborts the rebase, releases the lock and exits 1, naming the files.
+   If main moved since the gate, it chooses what to repeat by the files of your commits and of the commits you were
+   rebased over, and prints the **tier** and why: **i**, no common file and neither side touches `stdlib/`, `cmd/convert/`
+   or `cmd/gate/`: `library regenerates` (with `--maxon-stdlib`) and the Go tests; **ii**, both sides touch `self/` or
+   `runtime/`: tier i plus the compiler built and the corpus; **iii**, a common file (not just `README.md` or
+   `self/driver/skips.tsv`, which merge line by line) or either side touches `stdlib/`, `cmd/convert/` or `cmd/gate/`: the
+   full focused gate, under the lock;
+4. `git push origin HEAD:main`, fast-forward only. If main moved meanwhile (a session without the lock), it goes through
+   step 3 once more and pushes once more; a second refusal exits 1.
+
+A failing step never pushes: the lock is released (on Ctrl-C too) and the command exits 1 naming the step. It prints a
+`Landing:` line when it takes the lock, and at the end one line to paste to the coordinating session:
+
+```
+Landed: <subject> at <sha> (gate <total>, slowest <two steps>; tier <x>)
+```
+
+The lock replaces the old "landing in 1 minute" message: it is what tells another agent to wait.
+
+`--squash --message-file=<path>` makes your commits since the merge base with `origin/main` one commit with that message
+(the coordinator's `land.ps1` does this), `--dry-run` does everything but the push to main, the lock included, and
+`--who=<name>` names the holder when the hostname is no good name. Never delete `land-lock` by hand while its holder's
+command runs (a lock whose command died is stale after 15 minutes), and never push to `main` around it.
 
 ## The focused gate
 
@@ -116,7 +158,8 @@ green: a Mac change to the Windows timed wait is the example.
 
 ## The landing report
 
-One short message to the coordinating session, before the push ("landing in 1 minute") and after it:
+One short message to the coordinating session after the landing (`gate land` prints it as its `Landed:` line; the lock tells
+the other agents that a landing is on its way, so there is no "landing in 1 minute" message before the push):
 
 - the commits and what each does, in a line;
 - the gate's **total and its slowest steps**, and the step list when it changed;

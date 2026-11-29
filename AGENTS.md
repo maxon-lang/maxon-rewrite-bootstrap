@@ -78,6 +78,9 @@ builds a C3 identical to it).
 - **CI** (`.github/workflows/ci.yml`, README, "Continuous integration") runs the Linux and macOS gates and, natively on GitHub's
   arm64 Linux runner, the `arm64-linux` lanes (`go run ./cmd/gate suites <compiler>`) on every push; on GitHub's Windows runner, which has no
   WSL distribution or Mac, it runs the lanes of x64 Windows alone (`go run ./cmd/gate check --host-only`).
+- **A landing on `main` is `go run ./cmd/gate land`** (README, "Tests"; `.claude/skills/land`): the focused gate on the branch, the
+  landing lock on origin (the branch `land-lock`, so that agents on several machines push one at a time), a rebase, as much of the gate
+  again as what main gained calls for, and a fast-forward push. Never push to `main` around it.
 - **Before a commit, `.\check.ps1` (or `./check.sh`) passes.** Nothing else is required: no test written first, no test per change, no
   timing.
 - **The seed is renewed only when `self/` or `runtime/` is to use a language feature the seed does not compile.**
