@@ -1632,20 +1632,32 @@ function compileSpecSource(shared SharedRuntime, exe String, test SpecTest, sour
 	return compiled
 end 'compileSpecSource'
 
+// expectedCodes is the codes of the errors that the test's maxoncstderr block lists, in order, none when the test expects no
+// compile error.
+function expectedCodes(test SpecTest, text String) returns ast.StringList
+	var codes = ast.StringList.create(0)
+	let expected = fenceText(test, text: text, base: compilerErrorFence)
+	if not expected.isSome() 'none'
+		return codes
+	end 'none'
+	let lines = splitLines(trimSpace(expected.unwrap()))
+	let codeEnd = offsetBy(errorLinePrefix.byteLength(), by: diagnosticCodeWidth)
+	for i in 0 upto lines.count() 'lines'
+		if hasPrefix(lines[i], prefix: errorLinePrefix) and lines[i].byteLength() >= codeEnd 'listed'
+			codes.push(lines[i].sliceBytes(errorLinePrefix.byteLength(), endPos: codeEnd).clone())
+		end 'listed'
+	end 'lines'
+	return codes
+end 'expectedCodes'
+
 // expectedFirstCode is the code of the first error that the test's maxoncstderr block lists, or nothing when the test
 // expects no compile error.
 function expectedFirstCode(test SpecTest, text String) returns table.Option with String
-	let expected = fenceText(test, text: text, base: compilerErrorFence)
-	if not expected.isSome() 'none'
+	let codes = expectedCodes(test, text: text)
+	if codes.count() == 0 'none'
 		return table.Option.none
 	end 'none'
-	let block = trimSpace(expected.unwrap()).clone()
-	let start = errorLinePrefix.byteLength()
-	let finish = try start + diagnosticCodeWidth otherwise return table.Option.none
-	if not hasPrefix(block, prefix: errorLinePrefix) or block.byteLength() < finish 'unlisted'
-		return table.Option.none
-	end 'unlisted'
-	return table.Option.some(block.sliceBytes(start, endPos: finish).clone())
+	return table.Option.some(codes[0].clone())
 end 'expectedFirstCode'
 
 // checkSpecTest is whether a compile that gave errs is what the result blocks of the test say, or nothing when the compile

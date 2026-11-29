@@ -9,7 +9,7 @@
 #           `<!-- skip: reason -->`. Each list is separated by commas; a code of minimaxon is the constant of its row in
 #           self/diag/codes.tsv (ErrUseAfterMove), a code of maxon that it lacks is a `code` row's number. Every expected code is
 #           paired with every reported one, and a test is looked up by its first expected and first reported code
-#   expect  `expect`, the codes maxon expects and the reason: a test whose first expected code is one of them is skipped
+#   expect  `expect`, the codes maxon expects and the reason: a test that expects one of them, in any place of its list, is skipped
 #           whatever minimaxon reports, and also when it compiles the program, because the rule behind the code differs
 #   run     `run`, the codes minimaxon reports and the reason: a test that runs a program is skipped when, after the fixes,
 #           the first diagnostic left is one of them, because minimaxon refuses by that rule what maxon runs

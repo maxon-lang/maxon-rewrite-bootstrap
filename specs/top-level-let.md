@@ -1629,6 +1629,7 @@ error E3220: <fragment>:3:9: the initializer of 'G' calls 'nothere': a module-le
 ```
 
 <!-- test: error.a-refused-function-body-call-beside-an-unused-typealias-reports-both -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
 The same call in a function body: the unused typealias and the undefined call are independent, so both are reported.
 ```maxon
 // --- file: main.maxon
@@ -1691,6 +1692,7 @@ error E3004: <fragment>:9:10: call to undefined function 'nothere'
 ```
 
 <!-- test: error.an-unused-typealias-in-one-file-beside-a-type-mismatch-in-another-reports-both -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
 An unused typealias and an argument of the wrong type in different files are independent, so both are reported.
 ```maxon
 // --- file: main.maxon
@@ -3574,6 +3576,7 @@ error E3148: <fragment>:3:22: 'bits(5)' is not a legal width: bits(n) takes 1, 2
 ```
 
 <!-- test: error.a-broken-body-keeps-a-discarded-pure-result-elsewhere -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
 ```maxon
 typealias Tally = int(0 to 1000)
 
@@ -3598,6 +3601,7 @@ error E3064: <fragment>:15:2: result of pure function 'same' must be used
 ```
 
 <!-- test: error.a-refused-call-keeps-a-discarded-pure-result-on-another-line-of-the-same-body -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
 ```maxon
 typealias Tally = int(0 to 1000)
 

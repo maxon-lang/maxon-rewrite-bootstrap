@@ -96,7 +96,7 @@ function codeSkipLine(skips CodeSkips, expected String, reported String) returns
 	return table.Option.none
 end 'codeSkipLine'
 
-// expectedSkipLine is the skip line of a test whose first expected code the table skips whatever minimaxon reports, or
+// expectedSkipLine is the skip line of a test one of whose expected codes the table skips whatever minimaxon reports, or
 // nothing.
 function expectedSkipLine(skips CodeSkips, expected String) returns table.Option with String
 	for i in 0 upto skips.count() 'rows'
@@ -1110,8 +1110,8 @@ function codeMismatchOf(shared SharedRuntimes, exe String, test SpecTest, text S
 	return table.Option.some(CodeMismatch.make(expected.unwrap(), reported: errs[0].code.clone()))
 end 'codeMismatchOf'
 
-// expectedRuleSkip is the skip line of a test that the runner would run and that the skip table names, or whose first
-// expected code it skips whatever minimaxon reports; nothing for any other test. file is the name of the test's spec file.
+// expectedRuleSkip is the skip line of a test that the runner would run and that the skip table names, or one of whose
+// expected codes it skips whatever minimaxon reports; nothing for any other test. file is the name of the test's spec file.
 function expectedRuleSkip(skips CodeSkips, file String, test SpecTest, text String) returns table.Option with String
 	if not test.hasSource or skipReasonFor(test, text: text, target: ast.knownTargets()[fixTargetOf(test)], setsEnvironment: gateSetsEnvironment).isSome() 'unrun'
 		return table.Option.none
@@ -1120,11 +1120,14 @@ function expectedRuleSkip(skips CodeSkips, file String, test SpecTest, text Stri
 	if named.isSome() 'named'
 		return named
 	end 'named'
-	let expected = expectedFirstCode(test, text: text)
-	if not expected.isSome() 'noError'
-		return table.Option.none
-	end 'noError'
-	return expectedSkipLine(skips, expected: expected.unwrap())
+	let codes = expectedCodes(test, text: text)
+	for i in 0 upto codes.count() 'codes'
+		let line = expectedSkipLine(skips, expected: codes[i])
+		if line.isSome() 'found'
+			return line
+		end 'found'
+	end 'codes'
+	return table.Option.none
 end 'expectedRuleSkip'
 
 // fixSpecTestAt is what fixing one test of a spec file comes to, display naming the file and text its text: the edits of the

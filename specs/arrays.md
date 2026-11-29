@@ -497,6 +497,7 @@ for a ranged one: the far spelling is refused at the name, it credits no declara
 declaration nothing in its own file spells is unused. Both ends agree.
 
 <!-- test: error.generic-instance-consumer-alias-as-a-static-call-receiver -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
 The alias appears exactly once at the use site, as the base of a static call, in a file that did not
 declare it.
 ```maxon
@@ -520,6 +521,7 @@ error E3062: probe/<fragment>:7:11: unused typealias: 'ThingArray'
 ```
 
 <!-- test: error.generic-instance-consumer-alias-as-a-receiver-and-a-return-type -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
 Same two files, same alias, same declaration — the use site additionally names `ThingArray` in a
 TYPE position, as a return type. Each spelling is refused.
 ```maxon

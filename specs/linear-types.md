@@ -5530,7 +5530,7 @@ error E3102: <fragment>:42:9: use of moved value 'm': its ownership moved to ano
 ```
 
 <!-- test: an-arm-that-refills-the-union-without-consuming-its-payload-is-refused -->
-<!-- skip: language difference: ownership is refused by another rule -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them -->
 <!-- positions: moved -->
 The `some` arm binds `r` and drops it: refilling `m` does not consume the payload.
 ```maxon

@@ -7123,6 +7123,7 @@ error E3102: <fragment>:46:2: use of moved value 'a': its ownership moved to ano
 ```
 
 <!-- test: model-hand-ap-g1-recursive-plain -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `C-RECOVER`; the compiler refuses it with E3200, E4014. The model reports the first rule that fails and the compiler every independent error, so the codes differ. Model program `g1-recursive-plain` of redteamAP.hand_ap1, in capmodel `reggio/REPORTRTAP.txt`.
 
@@ -7179,6 +7180,7 @@ error E3200: <fragment>:49:13: 'l' crosses to the service it is sent to only as 
 ```
 
 <!-- test: model-hand-ap-g1-recursive-plain-deep -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `C-RECOVER`; the compiler refuses it with E3200, E4014. The model reports the first rule that fails and the compiler every independent error, so the codes differ. Model program `g1-recursive-plain-deep` of redteamAP.hand_ap1, in capmodel `reggio/REPORTRTAP.txt`.
 

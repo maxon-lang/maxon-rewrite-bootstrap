@@ -2584,7 +2584,7 @@ opened
 ```
 
 <!-- test: a-swap-through-a-two-source-call-result-holder-refuses-a-frozen-source -->
-<!-- skip: language difference: ownership is refused by another rule -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
 <!-- positions: moved -->
 The same `swap` with a frozen second argument settles the call result to a mix of mutable and immutable data, and is refused.
 

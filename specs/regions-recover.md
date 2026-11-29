@@ -1192,6 +1192,7 @@ error E3200: <fragment>:48:10: 't' crosses to the sender awaiting the reply only
 ```
 
 <!-- test: a-unique-type-in-a-cycle-through-a-plain-payload-does-not-cross -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
 <!-- positions: moved -->
 `U` and `Link` hold each other, and `Link` holds `U` as a plain payload, so `U` is not closed. A type cycle is also E4014.
 ```maxon
@@ -1239,6 +1240,7 @@ error E3200: <fragment>:31:13: 'u' crosses to the service it is sent to only as 
 ```
 
 <!-- test: a-unique-type-in-a-cycle-through-a-plain-payload-does-not-cross-when-the-union-is-declared-first -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
 <!-- positions: moved -->
 The cycle above with `Link` declared first: the answer does not depend on the order the types are declared in.
 ```maxon
@@ -1286,6 +1288,7 @@ error E3200: <fragment>:31:13: 'u' crosses to the service it is sent to only as 
 ```
 
 <!-- test: a-unique-type-in-a-cycle-through-an-isolated-payload-does-not-cross -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
 <!-- positions: moved -->
 `Link` holds `U` as an `isolated` payload. Where the walk meets `U` again it counts `U` as holding nothing, so `U.link` is a plain `Link` and `U` is not closed.
 ```maxon
@@ -1333,6 +1336,7 @@ error E3200: <fragment>:31:13: 'u' crosses to the service it is sent to only as 
 ```
 
 <!-- test: a-unique-type-in-a-cycle-through-an-isolated-payload-does-not-cross-when-the-union-is-declared-first -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
 <!-- positions: moved -->
 The cycle above with `Link` declared first.
 ```maxon

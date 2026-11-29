@@ -558,6 +558,7 @@ end 'main'
 ```
 
 <!-- test: model-finding-ae-rec-list-drop-tail -->
+<!-- skip: language difference: a linear value is a value with a destructor, which cannot be copied or dropped, so the rules of ownership and the Droppable bound refuse what maxon's linear rules refuse -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `R-LIN-DROP`; the compiler refuses it with E3224, E4014. The model reports the first rule that fails and the compiler every independent error, so the codes differ. Model program `rec-list-drop-tail` of redteamAE/p11.txt, in capmodel `reggio/REPORTRTAE.txt`.
 
@@ -597,6 +598,7 @@ error E3224: <fragment>:25:3: the case 'cons' carries the linear value 't', and 
 ```
 
 <!-- test: model-finding-ae-mutual-union-drop -->
+<!-- skip: language difference: a linear value is a value with a destructor, which cannot be copied or dropped, so the rules of ownership and the Droppable bound refuse what maxon's linear rules refuse -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `R-LIN-DROP`; the compiler refuses it with E3224, E4014. The model reports the first rule that fails and the compiler every independent error, so the codes differ. Model program `mutual-union-drop` of redteamAE/p11.txt, in capmodel `reggio/REPORTRTAE.txt`.
 
