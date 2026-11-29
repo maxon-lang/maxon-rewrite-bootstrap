@@ -6232,6 +6232,10 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   entry, and the count is the entries that walk inspected. Here the timers are Go's heaps, one a processor, and a cancel
   leaves its entry dead where the entry's own index says (`timerCancel`, `greenTimerClear` in `runtime/timers.maxon`), so
   no cancel inspects an entry it does not name.
+- **The scheduler's preemption and wake points.** A spawn is not a point where a green thread is preempted (runtime code is
+  never stopped), so a loop that only spawns is preempted only where timing stops it elsewhere; and a timer's ready wakes a
+  processor whose spinner, as Go's does, wakes another, so an idle sleep at more than one processor wakes machines that maxon's
+  leaves asleep. The spec tests that count either (`sched-preempt`, `netpoll-idle`) pass only by chance and are skipped.
 - **There is no `parallelBoundary` and no `currentStackBytes`.** maxon's `Scheduler.parallelBoundary()`
   (`__Builtins.parallelBoundary` in the library) marks a function that only computes as one that `async` may start, and
   `Scheduler.currentStackBytes()` (`__Builtins.gtStackBytes`) reads the size of a green thread's growing stack. minimaxon

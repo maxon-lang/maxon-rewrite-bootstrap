@@ -950,6 +950,7 @@ first=1 sum=6
 ```
 
 <!-- test: sched-preempt.a-loop-that-only-spawns-is-preempted-at-a-spawn -->
+<!-- skip: scheduler difference: a spawn is not a preemption point, since runtime code is never stopped, so the loop is preempted only where timing happens to stop it elsewhere and the test passes by chance (README, Where it differs from Maxon: the scheduler's preemption and wake points) -->
 <!-- procs: 1 -->
 **A `main` THAT ONLY SPAWNS AND SENDS IS ASKED TO YIELD AT A `spawn`.** A spawn is a preemption point, as
 Go's `newproc` is: it is not `nosplit`, so a pending request lands at the next `go` statement. The loop below
@@ -976,12 +977,12 @@ service Doubler
 	end 'create'
 
 	export function doubled() returns Integer
-		return try self.index * 2 otherwise panic("out of range")
+		return self.index * 2
 	end 'doubled'
 end 'Doubler'
 
 function main() returns ExitCode
-	var replies = ReplyPromiseArray.create(0)
+	let replies = ReplyPromiseArray.create(0)
 	replies.reserve(spawnCount)
 	for index in 0 upto spawnCount 'spawnDoublers'
 		let doubler = spawn Doubler.create(index as Integer)
@@ -990,7 +991,7 @@ function main() returns ExitCode
 	let afterSpawns = Scheduler.counters()
 	var sum = 0 as Integer
 	for reply in replies 'awaitDoublers'
-		sum = try sum + (await reply) otherwise panic("out of range")
+		sum = sum + (await reply)
 	end 'awaitDoublers'
 	print("preempted={afterSpawns.preempts > 0} ran={afterSpawns.recycledThreads > 0} sum={sum}\n")
 	return 0

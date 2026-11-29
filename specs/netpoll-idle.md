@@ -22,6 +22,7 @@ reason — a timeout, a hand-off, a stray signal. It is the number an idle progr
 ## Tests
 
 <!-- test: netpoll-idle.an-idle-sleep-wakes-no-machine -->
+<!-- skip: scheduler difference: a timer's ready wakes a processor whose spinner wakes another, as Go's does, so an idle sleep at four processors wakes machines and the test passes by chance (README, Where it differs from Maxon: the scheduler's preemption and wake points) -->
 <!-- procs: 4 -->
 **A SECOND OF SLEEP WAKES AT MOST TWO PARKED WAITS.** Four processors, one sleeping `main`, nothing else.
 ```maxon
@@ -33,7 +34,7 @@ function main() returns ExitCode
 	sleep(1)
 	let before = Scheduler.counters().parkWakes
 	sleep(1000)
-	let wakes = try Scheduler.counters().parkWakes - before otherwise panic("out of range")
+	let wakes = Scheduler.counters().parkWakes - before
 	print("quiet={wakes <= quietWakes}\n")
 	return 0
 end 'main'

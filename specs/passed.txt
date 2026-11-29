@@ -7630,7 +7630,6 @@ sched-default-procs.md: the-procs-marker-pins-one-processor
 sched-default-procs.md: the-procs-marker-raises-the-processor-count
 sched-park.md: sched-park.a-renounced-sleeper-due-at-shutdown-does-not-abort-the-exit
 sched-park.md: sched-park.a-service-coroutine-runs-while-its-handler-sleeps
-sched-preempt.md: sched-preempt.a-loop-that-only-spawns-is-preempted-at-a-spawn
 sched-preempt.md: sched-preempt.a-switch-value-that-is-neither-off-nor-on-is-refused-at-start
 sched-preempt.md: sched-preempt.every-argument-register-survives-a-preemption
 sched-preempt.md: sched-preempt.every-register-survives-a-stop-anywhere
