@@ -2849,6 +2849,8 @@ first-class-functions.md: error.a-function-over-a-narrower-parameter-is-refused-
 first-class-functions.md: error.a-function-over-a-wider-return-is-refused-at-a-narrower-function-type
 first-class-functions.md: error.a-function-typed-parameter-is-judged-at-its-declared-type-at-an-argument-door
 first-class-functions.md: error.a-function-value-called-with-three-hundred-arguments-is-an-arity-error
+first-class-functions.md: error.a-generic-instance-method-read-through-its-type-is-an-instance-method
+first-class-functions.md: error.a-generic-static-read-through-its-type-is-a-method
 first-class-functions.md: error.a-hidden-static-read-as-a-value-is-refused-for-its-visibility
 first-class-functions.md: error.a-primitive-keyword-static-call-at-module-scope-is-refused
 first-class-functions.md: error.a-primitive-static-float-is-not-a-function-value
@@ -3399,9 +3401,11 @@ functions.md: unknown-label
 functions.md: value-live-across-call
 functions.md: zero-arg-call
 generic-born-array-stride.md: a-map-over-a-narrow-key-stores-its-keys-at-the-keys-width
+generic-functions.md: a-bare-call-in-a-type-body-reaches-a-generic-static-its-extension-declares
 generic-functions.md: a-bare-generic-call-in-each-declaring-directory-reaches-that-directorys-own
 generic-functions.md: a-comparable-record-is-ordered-by-less-than
 generic-functions.md: a-generic-call-feeds-another
+generic-functions.md: a-generic-static-method
 generic-functions.md: a-private-generic-is-bound-past-another-directorys-exported-generic-of-one-name
 generic-functions.md: a-record-argument-is-its-callers-own-type
 generic-functions.md: a-root-generic-owns-the-bare-name-beside-a-subdirectorys-exported-generic-of-one-name
