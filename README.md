@@ -6487,7 +6487,10 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   The interpreter schedules behaviours too, and fails a program that leaks a value. A native program that is not built with `--count-allocations` cannot
   tell that it leaked, and a program that panics or traps does not free what it holds.
 - Errors (see "Errors of the program"): a `try` block's handler names
-  one error, not the combined error of several (refused with `E3059`), and has no terminal `otherwise panic(...)` or
+  one error, not the combined error of several (refused with `E3059`), with one exception, as maxon's: the handler of a
+  `try` expression over one awaited send of a message whose reply throws an enum, `try await h.divide(10, by: 0) otherwise (e)`,
+  binds the merged error, an enum of the reply's cases and then `SendError`'s `serviceStopped` where they lack it, which a
+  `match` takes by the cases' names (a send through an interface handle or of a kind with a policy is not merged yet). It has no terminal `otherwise panic(...)` or
   `otherwise throws ...` form; there is no block handler `otherwise (e) 'label'` on a `try` expression
   inside brackets and no `default throws` in a match. Maxon's `E3168` (a `throws` that nothing throws) is not raised, so a sharper range analysis never breaks a program, but a `try` that covers nothing that can fail is `E3944` (see "Checked arithmetic"). A `try` covers every
   operation of its expression, not one call, and a condition that rules a failure out is a proof the compiler checks

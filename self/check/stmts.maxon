@@ -1468,16 +1468,80 @@ end 'checkHandlerBinding'
 
 // handlerError is the error that a try block's handler names: the one error its body's calls and throws fail with, or with
 // none of those ArithmeticError, the error of an integer operation, which is all that is left to fail.
-function handlerError(c Checker, p ast.Project, ms ast.ModuleState, s ast.NodeID, binding String, errors ast.TypeIDList, mutates errs diag.ErrorList) returns ast.TypeID
+function handlerError(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID, binding String, errors ast.TypeIDList, mutates errs diag.ErrorList) returns ast.TypeID
 	if errors.count() == 0 'none'
 		return p.builtins.arithmeticErrorTy
 	end 'none'
 	if errors.count() == 1 'one'
 		return errors[0]
 	end 'one'
+	let merged = mergedAwaitError(c, p: p, ms: ms, s: s, errors: errors)
+	if merged != ast.noType 'merged'
+		return merged
+	end 'merged'
 	failAt(c, p: p, ms: ms, node: s, code: diag.errErrorTypeMismatch, msg: "the block fails with '{nameOfType(p, ms: ms, t: errors[0])}' and with '{nameOfType(p, ms: ms, t: errors[1])}', and '({binding})' names one error: give the calls of one of them a 'try ... otherwise' of their own, or drop '({binding})'", errs: errs)
 	return ast.noType
 end 'handlerError'
+
+// mergedAwaitError is the error that the handler of the try expression s binds where s covers one awaited send of a message
+// whose reply fails with an enum, and errors are the send's SendError and that enum: their merged error, as maxon's, an enum
+// of the reply's cases and then serviceStopped where they lack it, whose cases the handler matches by their names. The send
+// that stops gives its case (typing.mergedStops); the await's failures keep their indexes. It is noType for any other handler,
+// which names one error.
+function mergedAwaitError(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID, errors ast.TypeIDList) returns ast.TypeID
+	if errors.count() != 2 or ms.tree().kindOf(s) != ast.NodeKind.tryExpr 'notTwo'
+		return ast.noType
+	end 'notTwo'
+	let covered = ast.through(ms.tree(), e: ast.tryExprE(ms.tree(), id: s))
+	if ms.tree().kindOf(covered) != ast.NodeKind.awaitExpr 'notAwait'
+		return ast.noType
+	end 'notAwait'
+	let send = ast.through(ms.tree(), e: ast.awaitExprE(ms.tree(), id: covered))
+	if not c.typing.calls.has(send as Count) 'notCall'
+		return ast.noType
+	end 'notCall'
+	let info = c.typing.calls.get(send as Count).unwrap()
+	if info.kind != ast.CallKind.callSend or ast.isInterfaceHandle(ms.types, reads: p.types, t: info.receiverTy) or ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).policy != ast.noType 'notPlainSend'
+		return ast.noType
+	end 'notPlainSend'
+	var reply = ast.noType
+	if errors[0] == p.builtins.sendErrorTy 'sendFirst'
+		reply = errors[1]
+	end 'sendFirst' else if errors[1] == p.builtins.sendErrorTy 'sendSecond'
+		reply = errors[0]
+	end 'sendSecond'
+	if reply == ast.noType or ast.typeKind(ms.types, reads: p.types, t: reply) != ast.TypeKind.enumTy 'notEnum'
+		return ast.noType
+	end 'notEnum'
+	let own = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: reply)).cases.clone()
+	var e = ast.TypeEntry.make(ast.TypeKind.enumTy, name: "{nameOfType(p, ms: ms, t: p.builtins.sendErrorTy)} or {nameOfType(p, ms: ms, t: reply)}")
+	for i in 0 upto own.count() 'cases'
+		e.cases.push(ast.CaseInfo.make(own[i].name.clone(), payload: ast.CaseFieldList.create(0), hasRaw: false, rawValue: ast.I128.zero()))
+	end 'cases'
+	var stopped = own.count()
+	match consumes e.findCase(ast.serviceStoppedCaseName) 'found'
+		some(at) then stopped = at
+		none then e.cases.push(ast.CaseInfo.make(ast.serviceStoppedCaseName.clone(), payload: ast.CaseFieldList.create(0), hasRaw: false, rawValue: ast.I128.zero()))
+	end 'found'
+	e.conforms.push(p.builtins.errorTy)
+	e.hasDecl = true
+	e.decl = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: reply)).decl.clone()
+	c.typing.mergedStops.insert(send as Count, value: stopped)
+	return ast.allocType(ms.types, module: c.modID, e: e)
+end 'mergedAwaitError'
+
+// mergesAwait is whether the handler of the try s binds the merged error of the awaited send it covers (mergedAwaitError),
+// which takes both of its failures.
+function mergesAwait(typing ast.Typing, ms ast.ModuleState, s ast.NodeID) returns bool
+	if s == 0 or ms.tree().kindOf(s) != ast.NodeKind.tryExpr 'notTry'
+		return false
+	end 'notTry'
+	let covered = ast.through(ms.tree(), e: ast.tryExprE(ms.tree(), id: s))
+	if ms.tree().kindOf(covered) != ast.NodeKind.awaitExpr 'notAwait'
+		return false
+	end 'notAwait'
+	return typing.mergedStops.has(ast.through(ms.tree(), e: ast.awaitExprE(ms.tree(), id: covered)) as Count)
+end 'mergesAwait'
 
 // markMatchedBinding notes a match on the error that a handler names.
 function markMatchedBinding(mutates c Checker, p ast.Project, ms ast.ModuleState, subject ast.NodeID)

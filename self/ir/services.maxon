@@ -107,6 +107,12 @@ end 'sendMessage'
 function stoppedFailure(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, status Reg, captures RegList, mark Count) returns BlockID
 	let errTy = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.info.fn).sendErrTy
 	if errTy == ast.noType 'dropped'
+		if p.typings[l.mi].mergedStops.has(c.node as Count) 'merged'
+			// The handler binds the error merged with the await's, whose case serviceStopped is at its own index.
+			let stopped = p.typings[l.mi].mergedStops.expect(c.node as Count, what: "a merged stop")
+			let bias = try 1 - (stopped as Word) otherwise panic("ir: a merged error has too many cases")
+			return failureBiased(l, p: p, ms: ms, errorCase: stopped, err: status, errDrop: ast.noType, bias: bias)
+		end 'merged'
 		return failure(l, p: p, ms: ms, errorCase: 0 as Count, err: status, errDrop: ast.noType)
 	end 'dropped'
 	let build = l.b.newBlock()

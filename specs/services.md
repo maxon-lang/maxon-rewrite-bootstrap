@@ -10011,7 +10011,7 @@ function main() returns ExitCode
 			divideByZero then return 71
 		end 'why'
 	end 'oops'
-	return v as ExitCode
+	return try v as ExitCode otherwise panic("out of range")
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)
@@ -10466,7 +10466,6 @@ typealias Integer = int(i64.min to i64.max)
 ```
 
 <!-- test: error.an-ambiguous-bare-arm-over-a-merged-reply-error-is-refused -->
-<!-- skip: language difference: a try block's handler names one error, not the combined error of several -->
 <!-- positions: moved -->
 Merging the send's error with the handler's into one dispatch table can collide on a bare case name: `Halt`
 declares a `serviceStopped` of its own, so `serviceStopped` in the `match` names both
@@ -13822,12 +13821,12 @@ service Calc
 		return Self{calls: 0}
 	end 'create'
 
-	export function divide(n Tally, by Tally) returns Tally throws MathError
-		self.calls = self.calls + 1
+	export function divide(mutates self, n Tally, by Tally) returns Tally throws MathError
+		self.calls = try self.calls + 1 otherwise panic("out of range")
 		if by == 0 'zero'
 			throw MathError.divideByZero
 		end 'zero'
-		return try (n / by) otherwise throw MathError.divideByZero
+		return (n / by)
 	end 'divide'
 end 'Calc'
 

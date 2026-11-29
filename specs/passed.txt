@@ -7762,6 +7762,7 @@ services.md: a-handler-that-awaits-its-coroutine-before-it-returns-leaves-nothin
 services.md: a-long-backlog-of-string-messages-keeps-fifo-order
 services.md: a-long-queue-refilled-after-it-drained-keeps-fifo-order
 services.md: a-message-that-spawns-a-service-keeps-that-services-unsent-messages-alive
+services.md: a-message-throws-and-the-handler-error-merges-with-the-send-errors
 services.md: a-message-with-a-defaulted-first-parameter-may-name-it
 services.md: a-message-with-a-defaulted-first-parameter-takes-it-positionally
 services.md: a-module-let-record-is-shared-with-the-service
@@ -7896,6 +7897,7 @@ services.md: services.a-viewed-var-of-an-immutable-generic-instance-is-shared-wi
 services.md: services.a-viewed-var-of-an-immutable-record-is-shared-with-the-service
 services.md: services.a-viewed-var-of-an-immutable-union-is-shared-with-the-service
 services.md: services.an-interface-reply-nobody-awaits-is-released
+services.md: services.an-or-arm-matches-a-handler-error-merged-with-the-send-errors
 services.md: services.an-otherwise-merge-of-two-fresh-records-is-sent
 services.md: services.error.a-cell-resident-var-a-closure-only-reads-cannot-be-sent
 services.md: services.error.a-message-that-spawns-a-throwing-factory-is-refused

@@ -1417,7 +1417,7 @@ function rangeFallible(mutates r Ranges, p ast.Project, ms ast.ModuleState, site
 			rangeRaiseFixed(r, p: p, ms: ms, node: site, code: diag.errErrorTypeMismatch, msg: diag.propagateMismatch(nameOfType(p, ms: ms, t: err), enclosing: nameOfType(p, ms: ms, t: thrown)), fix: ownTryFix(p, ms: ms, why: why, site: site))
 			return
 		end 'otherError'
-		if takes != ast.noType and takes != err 'otherHandler'
+		if takes != ast.noType and takes != err and not mergesAwait(r.typing, ms: ms, s: r.handlers[last].site) 'otherHandler'
 			rangeRaiseFixed(r, p: p, ms: ms, node: site, code: diag.errErrorTypeMismatch, msg: "this fails with '{nameOfType(p, ms: ms, t: err)}', but the handler of the try around it names a '{nameOfType(p, ms: ms, t: takes)}': give it a 'try ... otherwise' of its own", fix: ownTryFix(p, ms: ms, why: why, site: site))
 			return
 		end 'otherHandler'
