@@ -1601,7 +1601,7 @@ function verifyInterfaceTarget(mutates c Checker, p ast.Project, mutates ms ast.
 	end 'badCount'
 	var args = ast.TypeIDList.create(0)
 	for i in 0 upto argCount 'args'
-		let at = resolveTypeArg(c, p: p, ms: ms, tr: ms.tree().listAt(argsRef, index: i) as ast.NodeID, selfTy: selfTy, errs: errs)
+		let at = resolveTypeArg(c, p: p, ms: ms, tr: ms.tree().listAt(argsRef, index: i) as ast.NodeID, selfTy: selfTy, buffer: false, errs: errs)
 		if at == ast.noType 'failed'
 			return ast.noType
 		end 'failed'
@@ -1649,12 +1649,13 @@ function resolveTupleTypeRef(mutates c Checker, p ast.Project, mutates ms ast.Mo
 end 'resolveTupleTypeRef'
 
 // resolveTypeArg resolves a type argument. A bare 'int' or 'float' names no range, and a type argument is no place where it
-// means the full range of its kind, not even on the right side of a typealias. maxon gives a bare 'float' a code of its own.
+// means the full range of its kind, not even on the right side of a typealias. maxon gives a bare 'float' a code of its own,
+// but for the argument of a buffer, an Array's or a FixedArray's, whose element a ranged float alias is.
 // An instance written in the arguments is one of its own, whose bounds are refused where it is written, not at the alias.
-function resolveTypeArg(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, tr ast.NodeID, selfTy ast.TypeID, mutates errs diag.ErrorList) returns ast.TypeID
+function resolveTypeArg(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, tr ast.NodeID, selfTy ast.TypeID, buffer bool, mutates errs diag.ErrorList) returns ast.TypeID
 	let bare = bareNumberName(p, ms: ms, tr: tr)
 	if bare != "" 'bare'
-		if bare == "float" 'float'
+		if bare == "float" and not buffer 'float'
 			checkFail(c.modID, off: ms.tree().startOf(tr), code: diag.errFloatTypeArgument, msg: diag.bareFloatTypeArgument(), errs: errs)
 		end 'float' else 'int'
 			checkFail(c.modID, off: ms.tree().startOf(tr), code: diag.errBareTypeArgument, msg: diag.bareTypeArgument(bare), errs: errs)
@@ -1853,7 +1854,8 @@ function applyTypeArgs(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	end 'bare'
 	for i in 0 upto argCount 'eachA'
 		let aNode = ms.tree().listAt(argsRef, index: i) as ast.NodeID
-		let at = resolveTypeArg(c, p: p, ms: ms, tr: aNode, selfTy: selfTy, errs: errs)
+		let origin = ast.originOf(ms.types, reads: p.types, t: target)
+		let at = resolveTypeArg(c, p: p, ms: ms, tr: aNode, selfTy: selfTy, buffer: origin == p.builtins.arrayOrigin or origin == p.builtins.fixedArrayOrigin, errs: errs)
 		if at == ast.noType 'fail'
 			return ast.noType
 		end 'fail'
