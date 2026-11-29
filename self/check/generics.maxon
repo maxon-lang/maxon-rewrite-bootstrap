@@ -377,12 +377,14 @@ function conformanceTo(p ast.Project, mutates ms ast.ModuleState, t ast.TypeID, 
 	return ast.noType
 end 'conformanceTo'
 
+// sameSpecs is whether two parameter lists take the same types under the same conventions, as maxon matches a conformer's
+// method to a requirement: the names a conformer gives its parameters are its own.
 function sameSpecs(a ast.ParamSpecList, b ast.ParamSpecList) returns bool
 	if a.count() != b.count() 'count'
 		return false
 	end 'count'
 	for i in 0 upto a.count() 'each'
-		if a[i].name != b[i].name or a[i].ty != b[i].ty or a[i].conv != b[i].conv 'differs'
+		if a[i].ty != b[i].ty or a[i].conv != b[i].conv 'differs'
 			return false
 		end 'differs'
 	end 'each'

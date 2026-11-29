@@ -894,7 +894,7 @@ end 'useGreeter'
 
 function main() returns ExitCode
 	let q = Quiet.create(7)
-	return useGreeter(q)
+	return try useGreeter(q) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

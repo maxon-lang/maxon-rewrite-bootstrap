@@ -4351,6 +4351,7 @@ interface-conformance.md: error.static-requirement-supplied-as-instance-method
 interface-conformance.md: error.static-requirement-wrong-signature
 interface-conformance.md: error.throws-requirement-shadowed-by-a-user-enum-is-concrete
 interface-conformance.md: error.throws-wider-than-concrete-requirement
+interface-conformance.md: interface-impl-ignore-param-name @x64-linux
 interface-conformance.md: interface-method-may-leave-a-required-parameter-unread
 interface-conformance.md: interface-method-unused-param-allowed
 interface-conformance.md: interface-method-via-extended-interface
@@ -10340,6 +10341,7 @@ witness-by-reference.md: witness-by-reference.error.a-float-var-handed-to-an-int
 witness-by-reference.md: witness-by-reference.error.a-let-at-a-written-position-is-refused
 witness-by-reference.md: witness-by-reference.error.a-let-handed-to-an-existential-at-a-written-position-is-refused
 witness-by-reference.md: witness-by-reference.error.a-narrow-var-at-a-wider-requirement-formal-is-refused-at-the-call
+witness-by-reference.md: witness-by-reference.error.a-requirement-two-conformers-write-under-different-names-is-refused-once @x64-linux
 witness-by-reference.md: witness-by-reference.error.a-static-function-is-not-an-impl-of-an-instance-requirement
 witness-by-reference.md: witness-by-reference.error.an-impl-taking-a-wider-alias-than-its-requirement-is-refused
 witness-by-reference.md: witness-by-reference.error.an-integer-var-handed-to-a-float-requirement-formal-is-refused-before-any-cell-is-shared
