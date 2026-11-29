@@ -946,6 +946,7 @@ end 'main'
 ```
 
 <!-- test: stdlib-user-shadows.a-moved-library-frame-is-named-as-written-in-a-backtrace -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
 A backtrace through a method of a library type the program shadows names the frame as the author would write
 it, `stdlib.Range.map`, on every lane.
 ```maxon
@@ -1164,7 +1165,7 @@ end 'Range'
 
 function main() returns ExitCode
 	let bound = await async stdlib.Range.create(1, finish: 4)
-	let doubled = bound.map(function(x) gives x * 2)
+	let doubled = bound.map(function(x) gives try x * 2 otherwise panic("out of range"))
 	return 0 if doubled.count() > 0 else 1
 end 'main'
 ```
@@ -1173,6 +1174,7 @@ end 'main'
 ```
 
 <!-- test: stdlib-user-shadows.a-spawn-reaches-a-shadowed-library-type-by-its-qualified-name -->
+<!-- skip: language difference: a String is built by interpolation, so there is no StringBuilder (README, Where it differs from Maxon: A String is built by interpolation) -->
 A program that declares its own `StringBuilder` spawns the library's `StringBuilder` as a service by writing
 `stdlib.StringBuilder`, the spelling a direct call and an `async` spawn accept.
 ```maxon
@@ -1291,7 +1293,7 @@ as the bare name would be.
 ```maxon
 function main() returns ExitCode
 	let bound = stdlib.Range.create(1, finish: 4)
-	return bound.map(function(x) gives x * 2).count() as ExitCode
+	return try bound.map(function(x) gives try x * 2 otherwise panic("out of range")).count() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

@@ -8421,11 +8421,14 @@ stdlib-user-shadows.md: stdlib-user-shadows.a-masked-count-cast-to-the-programs-
 stdlib-user-shadows.md: stdlib-user-shadows.a-member-typealias-after-a-method-stays-a-member
 stdlib-user-shadows.md: stdlib-user-shadows.a-method-on-a-value-of-the-moved-declaration
 stdlib-user-shadows.md: stdlib-user-shadows.a-user-container-over-the-shadowed-name
+stdlib-user-shadows.md: stdlib-user-shadows.an-async-spawn-reaches-a-shadowed-library-type-by-its-qualified-name
+stdlib-user-shadows.md: stdlib-user-shadows.an-author-file-names-a-library-type-by-its-qualified-name
 stdlib-user-shadows.md: stdlib-user-shadows.an-authors-array-beside-an-extension-alias-leaves-the-librarys-alias-the-librarys
 stdlib-user-shadows.md: stdlib-user-shadows.another-files-private-function-leaves-the-library-one-visible
 stdlib-user-shadows.md: stdlib-user-shadows.arithmetic-between-the-librarys-real-and-the-programs-own-real-is-refused
 stdlib-user-shadows.md: stdlib-user-shadows.both-declarations-serve-one-member-name-at-once
 stdlib-user-shadows.md: stdlib-user-shadows.error.a-result-declared-as-the-librarys-count-does-not-land-in-the-programs-own-count
+stdlib-user-shadows.md: stdlib-user-shadows.error.a-type-the-library-keeps-private-is-hidden-bare-and-qualified
 stdlib-user-shadows.md: stdlib-user-shadows.error.a-user-reserved-declaration-beside-a-shadow
 stdlib-user-shadows.md: stdlib-user-shadows.error.a-user-reserved-function-beside-a-shadow
 stdlib-user-shadows.md: stdlib-user-shadows.error.an-argument-at-the-moved-library-type-is-named-as-written
@@ -9503,6 +9506,8 @@ typealias-collision.md: a-project-export-and-the-librarys-are-each-named-by-thei
 typealias-collision.md: a-qualified-array-from-head-names-the-alias-it-qualifies
 typealias-collision.md: a-qualified-array-from-head-names-the-alias-it-qualifies-at-top-level
 typealias-collision.md: a-qualified-literal-init-head-names-the-type-it-qualifies
+typealias-collision.md: a-qualified-set-from-head-names-the-alias-it-qualifies
+typealias-collision.md: a-qualified-set-from-head-names-the-alias-it-qualifies-at-top-level
 typealias-collision.md: a-user-type-and-the-librarys-alias-are-each-named-by-their-directory
 typealias-collision.md: a-user-type-beside-the-librarys-type-is-what-the-bare-name-means
 typealias-collision.md: an-author-export-beside-the-librarys-alias-over-another-primitive-is-named-by-its-directory

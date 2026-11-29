@@ -806,7 +806,7 @@ export typealias CharSet = Set with Character
 function main() returns ExitCode
 	let mine = api.CharSet from ['a', 'b']
 	let theirs = stdlib.CharSet from ['x', 'y', 'z']
-	return (mine.count() * 10 + theirs.count()) as ExitCode
+	return try (mine.count() * 10 + theirs.count()) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -847,7 +847,7 @@ let Mine = api.CharSet from ['a', 'b']
 let Theirs = stdlib.CharSet from ['x', 'y', 'z']
 
 function main() returns ExitCode
-	return (Mine.count() * 10 + Theirs.count()) as ExitCode
+	return try (Mine.count() * 10 + Theirs.count()) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
