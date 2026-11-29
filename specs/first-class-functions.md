@@ -4249,7 +4249,6 @@ error E2078: <fragment>:12:17: 'lib.Ops.twice' is a method, and a method is not 
 
 
 <!-- test: error.a-generic-instance-method-read-through-its-type-is-an-instance-method -->
-<!-- skip: not yet: a method with type parameters of its own (E3907) -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
@@ -4276,7 +4275,6 @@ error E2078: <fragment>:17:14: 'Box.pick' is an instance method, and a method is
 
 
 <!-- test: error.a-generic-static-read-through-its-type-is-a-method -->
-<!-- skip: not yet: a method with type parameters of its own (E3907) -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 

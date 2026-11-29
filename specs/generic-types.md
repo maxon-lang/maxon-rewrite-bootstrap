@@ -2543,7 +2543,7 @@ end 'main'
 ```
 
 <!-- test: a-bare-generic-factory-binds-t-from-a-generic-static-result -->
-<!-- skip: not yet: a method with type parameters of its own (E3907) -->
+<!-- skip: language difference: a generic type written without its type arguments is refused where it is written (E2056), where maxon keeps a bare base that binds nothing and refuses a call on it that hands its parameters a value or needs a layout descriptor (E3162) (README, Where it differs from Maxon: a generic type is named with its arguments) -->
 The same with the argument produced by a generic static function of another generic type.
 ```maxon
 typealias Tally = int(0 to u64.max)
