@@ -362,9 +362,7 @@ export type Rotator
 			let p = f.blockParam(b, i: i)
 			f.blockParams.push(p)
 		end 'old'
-		for i in 0 upto more.count() 'more'
-			f.blockParams.push(more[i])
-		end 'more'
+		f.blockParams.append(more)
 		f.blocks[b].params = first
 		f.blocks[b].paramCount = f.blockParams.count() - first
 	end 'addParams'

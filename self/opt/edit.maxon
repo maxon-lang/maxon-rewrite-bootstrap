@@ -180,9 +180,7 @@ export type Editor
 			let r = f.args[sum(edges.argsStart[i], b: j)]
 			f.args.push(r)
 		end 'old'
-		for j in 0 upto more.count() 'more'
-			f.args.push(more[j])
-		end 'more'
+		f.args.append(more)
 		edges.argsStart[i] = at
 		edges.argsCount[i] = f.args.count() - at
 	end 'extendEdge'

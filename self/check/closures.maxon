@@ -248,9 +248,7 @@ end 'enterClosure'
 // read from it, never passed.
 function leaveClosure(mutates c Checker, p ast.Project, e ast.NodeID) returns ast.FuncID
 	let frame = try c.bFrames.pop() otherwise panic("a closure ended that was never begun")
-	for i in 0 upto frame.capturedInner.count() 'captures'
-		c.fnLocals.push(frame.capturedInner[i])
-	end 'captures'
+	c.fnLocals.append(frame.capturedInner)
 	c.typing.closures.insert(e as Count, value: ast.ClosureInfo.make(frame.fn, ty: ast.noType, captures: frame.captures.clone()))
 	if c.fnLocals.count() > 0 'locals'
 		c.typing.funcLocals.insert(e as Count, value: c.fnLocals.clone())

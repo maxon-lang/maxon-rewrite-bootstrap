@@ -345,9 +345,7 @@ export type Builder
 	// whenInstr schedules a behaviour that body added.
 	export function whenInstr(mutates self, behaviour Count, cowns RegList, captures RegList) returns Instr
 		let start = self.arguments(cowns)
-		for i in 0 upto captures.count() 'each'
-			f.args.push(captures[i])
-		end 'each'
+		f.args.append(captures)
 		return newWhen(noReg, body: behaviour, cownsStart: start, cownsCount: regOf(cowns.count()), capturesCount: indexOf(captures.count()))
 	end 'whenInstr'
 
@@ -355,9 +353,7 @@ export type Builder
 	// queues it.
 	export function postedWhenInstr(mutates self, dst Reg, behaviour Count, cowns RegList, captures RegList) returns Instr
 		let start = self.arguments(cowns)
-		for i in 0 upto captures.count() 'each'
-			f.args.push(captures[i])
-		end 'each'
+		f.args.append(captures)
 		return newWhen(dst, body: behaviour, cownsStart: start, cownsCount: regOf(cowns.count()), capturesCount: indexOf(captures.count()))
 	end 'postedWhenInstr'
 

@@ -94,9 +94,7 @@ export type BlockLayout
 			resolved.push(blockIdOf(b))
 		end 'identity'
 		if not endsInTransfers(fn) 'fallsThrough'
-			for o in 0 upto fn.order.count() 'asWritten'
-				order.push(fn.order[o])
-			end 'asWritten'
+			order.append(fn.order)
 		end 'fallsThrough' else 'reordered'
 			self.resolveJumps(fn)
 			order.push(fn.order[0])

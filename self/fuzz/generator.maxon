@@ -854,9 +854,7 @@ type Generator
 	function visible() returns CountList
 		var found = CountList.create(0)
 		for s in 0 upto scopes.count() 'scopes'
-			for i in 0 upto scopes[s].count() 'each'
-				found.push(scopes[s][i])
-			end 'each'
+			found.append(scopes[s])
 		end 'scopes'
 		return found
 	end 'visible'
@@ -2216,9 +2214,7 @@ type Generator
 			if records[i].fields.count() > 0 'fields'
 				let rt = records[i].t
 				let ps = self.places(rt, mutable: true)
-				for k in 0 upto ps.count() 'each'
-					recs.push(ps[k])
-				end 'each'
+				recs.append(ps)
 			end 'fields'
 		end 'records'
 		if recs.count() == 0 'none'
@@ -3013,9 +3009,7 @@ type Generator
 			if self.isBox(records[i].t) 'box'
 				let rt = records[i].t
 				let ps = self.places(rt, mutable: true)
-				for k in 0 upto ps.count() 'each'
-					boxes.push(ps[k])
-				end 'each'
+				boxes.append(ps)
 			end 'box'
 		end 'records'
 		if boxes.count() == 0 'none'
@@ -4217,13 +4211,9 @@ type Generator
 	function actShare(mutates self, depth Depth) returns bool
 		var found = CountList.create(0)
 		let frozen = self.varsOf(Kind.kFrozen)
-		for i in 0 upto frozen.count() 'frozen'
-			found.push(frozen[i])
-		end 'frozen'
+		found.append(frozen)
 		let cowns = self.varsOf(Kind.kCown)
-		for i in 0 upto cowns.count() 'cowns'
-			found.push(cowns[i])
-		end 'cowns'
+		found.append(cowns)
 		if found.count() == 0 'none'
 			return false
 		end 'none'

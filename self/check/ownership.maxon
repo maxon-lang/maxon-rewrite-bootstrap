@@ -533,9 +533,7 @@ export type OwnBorrows
 			roots.push(other.roots[i])
 			mutable.push(other.mutable[i])
 		end 'each'
-		for i in 0 upto other.inherits.count() 'inherits'
-			inherits.push(other.inherits[i])
-		end 'inherits'
+		inherits.append(other.inherits)
 		untracked = untracked or other.untracked
 	end 'addAll'
 end 'OwnBorrows'

@@ -360,12 +360,8 @@ type Heap
 	// elements of other arrays.
 	function freeElementPlaces(mutates self, a Count)
 		let data = oData[a]
-		for i in 0 upto elements[data].count() 'elements'
-			freePlaces.push(elements[data][i])
-		end 'elements'
-		for i in 0 upto spareCells[data].count() 'spare'
-			freePlaces.push(spareCells[data][i])
-		end 'spare'
+		freePlaces.append(elements[data])
+		freePlaces.append(spareCells[data])
 		elements[data] = CountList.create(0)
 		spareCells[data] = CountList.create(0)
 	end 'freeElementPlaces'
