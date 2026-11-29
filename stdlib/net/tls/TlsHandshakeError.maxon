@@ -19,26 +19,26 @@ public enum TlsHandshakeError implements Error
 	internalError
 	alertReceived
 
-	public function sentAlert() returns TlsAlert throws TlsHandshakeError
+	public function sentAlert() returns tlserror.TlsAlert throws TlsHandshakeError
 		match self 'alert'
-			unexpectedMessage then return TlsAlert.unexpectedMessage
-			badRecordMac then return TlsAlert.badRecordMac
-			recordOverflow then return TlsAlert.recordOverflow
-			handshakeFailure then return TlsAlert.handshakeFailure
-			badCertificate then return TlsAlert.badCertificate
-			unsupportedCertificate then return TlsAlert.unsupportedCertificate
-			certificateExpired then return TlsAlert.certificateExpired
-			unknownCa then return TlsAlert.unknownCa
-			illegalParameter then return TlsAlert.illegalParameter
-			decodeError then return TlsAlert.decodeError
-			decryptError then return TlsAlert.decryptError
-			protocolVersion then return TlsAlert.protocolVersion
-			missingExtension then return TlsAlert.missingExtension
-			unsupportedExtension then return TlsAlert.unsupportedExtension
-			noApplicationProtocol then return TlsAlert.noApplicationProtocol
-			inappropriateFallback then return TlsAlert.inappropriateFallback
-			certificateRequired then return TlsAlert.certificateRequired
-			internalError then return TlsAlert.internalError
+			unexpectedMessage then return tlserror.TlsAlert.unexpectedMessage
+			badRecordMac then return tlserror.TlsAlert.badRecordMac
+			recordOverflow then return tlserror.TlsAlert.recordOverflow
+			handshakeFailure then return tlserror.TlsAlert.handshakeFailure
+			badCertificate then return tlserror.TlsAlert.badCertificate
+			unsupportedCertificate then return tlserror.TlsAlert.unsupportedCertificate
+			certificateExpired then return tlserror.TlsAlert.certificateExpired
+			unknownCa then return tlserror.TlsAlert.unknownCa
+			illegalParameter then return tlserror.TlsAlert.illegalParameter
+			decodeError then return tlserror.TlsAlert.decodeError
+			decryptError then return tlserror.TlsAlert.decryptError
+			protocolVersion then return tlserror.TlsAlert.protocolVersion
+			missingExtension then return tlserror.TlsAlert.missingExtension
+			unsupportedExtension then return tlserror.TlsAlert.unsupportedExtension
+			noApplicationProtocol then return tlserror.TlsAlert.noApplicationProtocol
+			inappropriateFallback then return tlserror.TlsAlert.inappropriateFallback
+			certificateRequired then return tlserror.TlsAlert.certificateRequired
+			internalError then return tlserror.TlsAlert.internalError
 			alertReceived then throw TlsHandshakeError.alertReceived
 		end 'alert'
 	end 'sentAlert'

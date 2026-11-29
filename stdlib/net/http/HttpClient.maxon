@@ -10,7 +10,7 @@ public union HttpError implements Error
 	unsupportedScheme
 	timedOut
 	bodyTooLarge
-	tlsFailed(error tls.TlsError)
+	tlsFailed(error tlserror.TlsError)
 end 'HttpError'
 
 /// HTTP request methods
@@ -344,6 +344,7 @@ function clientReadFault(cause stream.StreamError) returns HttpError
 		closed gives HttpError.invalidResponse
 		failed gives HttpError.recvFailed
 		timedOut gives HttpError.timedOut
+		secure(error) gives HttpError.tlsFailed(error.clone())
 	end 'which'
 end 'clientReadFault'
 

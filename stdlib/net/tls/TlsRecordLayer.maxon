@@ -153,7 +153,7 @@ export type TlsRecordWriter
 		try writeFragments(TlsContentType.applicationData, data: data)
 	end 'writeApplicationData'
 
-	export function writeAlert(mutates self, level TlsAlertLevel, alert TlsAlert) throws TlsHandshakeError
+	export function writeAlert(mutates self, level TlsAlertLevel, alert tlserror.TlsAlert) throws TlsHandshakeError
 		var body = ByteArray.create(0)
 		body.push(try level.rawValue as Byte otherwise panic("out of range"))
 		body.push(try alert.rawValue as Byte otherwise panic("out of range"))
@@ -370,14 +370,14 @@ public type TlsRecordInput
 		let level = tlsRecordByte(body, offset: tlsAlertLevelOffset)
 		let description = tlsRecordByte(body, offset: tlsAlertDescriptionOffset)
 		receivedAlert = TlsReceivedAlert.described(description)
-		let alert = try TlsAlert.fromRawValue(description) otherwise return try acceptOtherAlert(level)
-		if alert == TlsAlert.closeNotify 'closing'
+		let alert = try tlserror.TlsAlert.fromRawValue(description) otherwise return try acceptOtherAlert(level)
+		if alert == tlserror.TlsAlert.closeNotify 'closing'
 			if not established 'early'
 				throw TlsHandshakeError.alertReceived
 			end 'early'
 			return TlsInboundEvent.closeNotify
 		end 'closing'
-		if version == TlsInboundVersion.tls13 and alert == TlsAlert.userCanceled 'canceled'
+		if version == TlsInboundVersion.tls13 and alert == tlserror.TlsAlert.userCanceled 'canceled'
 			return try ignoredRecord()
 		end 'canceled'
 		return try acceptOtherAlert(level)

@@ -20,7 +20,7 @@ public union HttpServerError implements Error
 	acceptInterrupted
 	invalidResponse
 	deferralUnavailable
-	tlsFailed(error tls.TlsError)
+	tlsFailed(error tlserror.TlsError)
 end 'HttpServerError'
 
 /// A byte count `HttpServerLimits` caps a request's head or body at.

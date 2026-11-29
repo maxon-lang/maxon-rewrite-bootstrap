@@ -9,7 +9,7 @@ export union HttpTransportFault implements Error
 	closed
 	timedOut
 	failed
-	secure(error tls.TlsError)
+	secure(error tlserror.TlsError)
 end 'HttpTransportFault'
 
 export type HttpTransport implements stream.ByteSource
@@ -57,7 +57,7 @@ export type HttpTransport implements stream.ByteSource
 		try connection.close() otherwise ignore
 	end 'closeAfterDraining'
 
-	export function security() returns HttpConnectionSecurity throws tls.TlsError
+	export function security() returns HttpConnectionSecurity throws tlserror.TlsError
 		return HttpConnectionSecurity.plaintext
 	end 'security'
 end 'HttpTransport'

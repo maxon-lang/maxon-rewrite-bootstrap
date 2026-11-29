@@ -51,6 +51,14 @@ public type TlsX509Peer implements TlsPeerAuthenticator
 	end 'authenticates'
 end 'TlsX509Peer'
 
+public function tlsCertificates(installed RootCertificates) returns ByteArrays
+	var certificates = ByteArrays.create(0)
+	for certificate in installed 'eachCertificate'
+		certificates.push(certificate.clone())
+	end 'eachCertificate'
+	return certificates
+end 'tlsCertificates'
+
 function tlsVerifyCertificateVerify(session TlsSession, peer TlsPeerAuthenticator, signer TlsRole, key x509.X509PublicKey, offered TlsSignatureSchemeCodeArray, code TlsSignatureSchemeCode, signature ByteArray) throws TlsHandshakeError
 	let suite = try session.negotiatedSuite()
 	let scheme = try tlsRequireOfferedScheme(code, offered: offered, algorithm: key.algorithm, protocol: TlsProtocol.tls13)

@@ -119,7 +119,7 @@ public type TlsSession
 
 	public function close(mutates self) throws TlsHandshakeError
 		try requireConnected()
-		try writer.writeAlert(TlsAlertLevel.warning, alert: TlsAlert.closeNotify)
+		try writer.writeAlert(TlsAlertLevel.warning, alert: tlserror.TlsAlert.closeNotify)
 	end 'close'
 
 	function emit(mutates self, mutates flight ByteArray, message TlsHandshakeMessage) throws TlsHandshakeError
@@ -246,7 +246,7 @@ public type TlsSession
 
 	function refuseRenegotiation(mutates self) throws TlsHandshakeError
 		match role 'role'
-			client then try writer.writeAlert(TlsAlertLevel.warning, alert: TlsAlert.noRenegotiation)
+			client then try writer.writeAlert(TlsAlertLevel.warning, alert: tlserror.TlsAlert.noRenegotiation)
 			server then throw TlsHandshakeError.unexpectedMessage
 		end 'role'
 	end 'refuseRenegotiation'

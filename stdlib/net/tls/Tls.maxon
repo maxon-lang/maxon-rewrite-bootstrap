@@ -1,42 +1,9 @@
 // maxon's declarations of TLS that its HTTP library names, written here until TLS is brought over (README, "Where it differs
-// from Maxon"): TlsError, the options HttpClient.send and HttpServer.bindTls take, and the protocol a session settled on,
-// which HttpConnectionSecurity reports; the other types of TlsError's cases and of the report (TlsAlert, TlsProtocol, the
-// cipher suites) are the converted files' of this module. Nothing here runs a session, and each type is a row of the facility
+// from Maxon"): the options HttpClient.send and HttpServer.bindTls take, and the protocol a session settled on, which
+// HttpConnectionSecurity reports; TlsError and TlsAlert are the tlserror module's, and the other types of the report
+// (TlsProtocol, the cipher suites) are the converted files' of this module. Nothing here runs a session, and each type is a row of the facility
 // table that every system lacks, so a module outside the library that names one is refused (E3104). The names, the cases and
 // the documentation are maxon's.
-
-/// Why a TLS operation failed. Transport cases mirror `NetworkError`; `connectionClosed` is the
-/// peer's close_notify, `truncated` a transport that ended without one, and `closed` a stream
-/// already closed. `handshakeTimedOut` is a connection whose handshake missed its deadline, where
-/// `timedOut` is a connect, accept, read or write deadline. `certificateRejected` is this side
-/// refusing the peer's chain, `protocolError` the alert this side sent, `peerAlert` the alert the
-/// peer sent. `handshakePending` is a query for what the handshake negotiated, made on a stream
-/// whose handshake has not completed.
-public union TlsError implements Error
-	resolveFailed
-	connectFailed
-	bindFailed
-	acceptFailed
-	acceptInterrupted
-	timedOut
-	handshakeTimedOut
-	sendFailed
-	recvFailed
-	connectionClosed
-	truncated
-	closed
-	handshakePending
-	trustStoreUnavailable
-	entropyUnavailable
-	invalidConfiguration
-	invalidCertificate
-	invalidPrivateKey
-	invalidPem
-	certificateRejected(reason x509.X509VerifyError)
-	protocolError(alert TlsAlert)
-	peerAlert(alert TlsAlert)
-	peerAlertUnrecognised(code Byte)
-end 'TlsError'
 
 /// The ALPN protocol a handshake settled on.
 public union TlsApplicationProtocol

@@ -1,7 +1,7 @@
 // maxon's helpers/tls/TlsRecordProtection.maxon, written here: an opened record takes its plaintext as it is made
 // (TlsOpenedRecord.create, `consumes`), where the conversion copied it in, and the record layer moves it out
 // (takePlaintext) rather than copy it once more, since maxon's record shares its plaintext with its reader where a
-// value here has one owner; plaintext() gives a copy, as maxon's API says. The rest is the conversion's, and the names and
+// value here has one owner; plaintext() lends it (`returns borrowed`), where maxon's returns the shared plaintext. The rest is the conversion's, and the names and
 // the behaviour are maxon's.
 
 /// The number of a record in one direction: the next one a record protection seals or opens.
@@ -83,8 +83,8 @@ public type TlsOpenedRecord
 	var storedPlaintext as ByteArray
 
 	/// The record's plaintext, the TLS 1.3 padding removed.
-	public function plaintext() returns ByteArray
-		return storedPlaintext.clone()
+	public function plaintext() returns borrowed ByteArray
+		return storedPlaintext
 	end 'plaintext'
 
 	export static function create(contentType TlsContentType, consumes plaintext ByteArray) returns TlsOpenedRecord

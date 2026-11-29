@@ -61,7 +61,7 @@ helpers/file/fileWriter.maxon system/file graduated
 File.maxon system/file graduated
 TcpClient.maxon net/net graduated
 TcpListener.maxon net/net graduated
-helpers/tls/TlsAlert.maxon net/tls
+helpers/tls/TlsAlert.maxon net/tlserror
 helpers/tls/TlsHandshakeWire.maxon net/tls
 helpers/tls/TlsCipherSuite.maxon net/tls
 helpers/tls/TlsRecordProtection.maxon net/tls graduated

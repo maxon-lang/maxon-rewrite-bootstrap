@@ -1,6 +1,8 @@
 // maxon's stdlib/Stream.maxon and helpers/stream/streamBytes.maxon, written here until they convert: they name the sources
-// of the network, TLS, files and child processes, which this library has not got yet, and they spell constants and
-// arithmetic by maxon's rules (README, "Where it differs from Maxon"). The names, the behaviour and the messages are maxon's.
+// of the network, TLS, files and child processes, a reader of which is declared beside its source here (TlsStreamReader in
+// the tls module), and they spell constants and arithmetic by maxon's rules (README, "Where it differs from Maxon"). A
+// TLS failure is StreamError.secure, whose TlsError is the tlserror module's. The names, the behaviour and the messages are
+// maxon's.
 
 public typealias ReadCapacity = int(1 to i64.max)
 
@@ -20,12 +22,14 @@ public union StreamError implements Error
 	timedOut
 	closed
 	failed(reason String)
+	secure(error tlserror.TlsError)
 
 	public function displayReason() returns String
 		return match self 'e'
 			timedOut gives "the read timed out"
 			closed gives "the stream was closed"
 			failed(reason) gives "the read failed: {reason}"
+			secure(error) gives "the secure channel failed: {error.name}"
 		end 'e'
 	end 'displayReason'
 end 'StreamError'

@@ -40,18 +40,18 @@ end 'TlsKeySecret'
 
 let tlsMaxProtocolNameBytes = 255
 
-public function tlsCheckedProtocols(protocols TlsProtocolArray) returns TlsProtocolArray throws TlsError
+public function tlsCheckedProtocols(protocols TlsProtocolArray) returns TlsProtocolArray throws tlserror.TlsError
 	if protocols.isEmpty() 'none'
-		throw TlsError.invalidConfiguration
+		throw tlserror.TlsError.invalidConfiguration
 	end 'none'
 	return protocols.clone()
 end 'tlsCheckedProtocols'
 
-public function tlsCheckedProtocolNames(names StringArray) returns TlsProtocolNameArray throws TlsError
+public function tlsCheckedProtocolNames(names StringArray) returns TlsProtocolNameArray throws tlserror.TlsError
 	var checked = TlsProtocolNameArray.create(0)
 	for name in names 'eachName'
 		if name.byteLength() == 0 or name.byteLength() > tlsMaxProtocolNameBytes 'unusable'
-			throw TlsError.invalidConfiguration
+			throw tlserror.TlsError.invalidConfiguration
 		end 'unusable'
 		checked.push(name.toByteArray())
 	end 'eachName'

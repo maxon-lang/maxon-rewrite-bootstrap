@@ -43,12 +43,12 @@ public enum TlsCodecError implements Error
 	missingExtension
 
 	/// The alert to send for this error.
-	public function alert() returns TlsAlert
+	public function alert() returns tlserror.TlsAlert
 		return match self 'errorKind'
-			decodeError gives TlsAlert.decodeError
-			illegalParameter gives TlsAlert.illegalParameter
-			unexpectedMessage gives TlsAlert.unexpectedMessage
-			missingExtension gives TlsAlert.missingExtension
+			decodeError gives tlserror.TlsAlert.decodeError
+			illegalParameter gives tlserror.TlsAlert.illegalParameter
+			unexpectedMessage gives tlserror.TlsAlert.unexpectedMessage
+			missingExtension gives tlserror.TlsAlert.missingExtension
 		end 'errorKind'
 	end 'alert'
 end 'TlsCodecError'

@@ -6,20 +6,20 @@ import (
 )
 
 // TestConvertLibraryHttpRules covers the rules maxon's HTTP files need: what runs a TLS session is left out, with what only it
-// reached; an arm on a case minimaxon's StreamError lacks goes; a merged region is the value itself; an open range pattern
+// reached; a merged region is the value itself; an open range pattern
 // takes the bounds of the matched parameter's typealias; and a hand-written member goes.
 func TestConvertLibraryHttpRules(t *testing.T) {
 	cases := []struct{ name, file, in, want string }{
 		{
 			name: "a session's case, its arms and the functions that name it go",
 			file: "T.maxon",
-			in:   "public union T\n\tplain(c Conn)\n\tsecure(s TlsStream)\n\n\tpublic function n() returns Count\n\t\tmatch self 'm'\n\t\t\tplain(c) then return 1\n\t\t\tsecure(s) then return helper(s)\n\t\tend 'm'\n\tend 'n'\nend 'T'\n\nfunction helper(s TlsStream) returns Count\n\treturn inner()\nend 'helper'\n\nfunction inner() returns Count\n\treturn 2\nend 'inner'\n\nfunction fault(cause StreamError) returns Count\n\treturn match cause 'c'\n\t\tclosed gives 1\n\t\tsecure(e) gives 2\n\tend 'c'\nend 'fault'\n",
-			want: "public union T\n\tplain(c Conn)\n\n\tpublic function n() returns Count\n\t\tmatch self 'm'\n\t\t\tplain(c) then return 1\n\t\tend 'm'\n\tend 'n'\nend 'T'\n\nfunction fault(cause StreamError) returns Count\n\treturn match cause 'c'\n\t\tclosed gives 1\n\tend 'c'\nend 'fault'\n",
+			in:   "public union T\n\tplain(c Conn)\n\tsecure(s TlsStream)\n\n\tpublic function n() returns Count\n\t\tmatch self 'm'\n\t\t\tplain(c) then return 1\n\t\t\tsecure(s) then return helper(s)\n\t\tend 'm'\n\tend 'n'\nend 'T'\n\nfunction helper(s TlsStream) returns Count\n\treturn inner()\nend 'helper'\n\nfunction inner() returns Count\n\treturn 2\nend 'inner'\n",
+			want: "public union T\n\tplain(c Conn)\n\n\tpublic function n() returns Count\n\t\tmatch self 'm'\n\t\t\tplain(c) then return 1\n\t\tend 'm'\n\tend 'n'\nend 'T'\n",
 		},
 		{
 			name: "a function that names the trust store goes",
 			file: "P.maxon",
-			in:   "public function certificates(installed RootCertificates) returns Count\n\treturn 0\nend 'certificates'\n\npublic function kept() returns Count\n\treturn 1\nend 'kept'\n",
+			in:   "public function certificates(installed TrustStore) returns Count\n\treturn 0\nend 'certificates'\n\npublic function kept() returns Count\n\treturn 1\nend 'kept'\n",
 			want: "public function kept() returns Count\n\treturn 1\nend 'kept'\n",
 		},
 		{

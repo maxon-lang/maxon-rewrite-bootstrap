@@ -7497,6 +7497,11 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   itself and whose SO_REUSEADDR would let a socket take a port another is listening on; so a server restarted at once gets
   its port back.
   Not yet: a service whose state holds a socket (who closes it when the service ends is undecided), and the 1M-connection benchmark.
+- **`TlsError` is a module of its own, `tlserror` (`stdlib/net/tlserror`), with `TlsAlert`, the type of its cases**,
+  where maxon's are files of its library's root and of `helpers/tls`: `StreamError` has maxon's case `secure(error
+  TlsError)`, and the stream module is below the tls module, whose streams are its sources. A program names them bare, as any
+  public name of the library; the library's other modules write `tlserror.TlsError`. `TlsError`'s `certificateRejected`
+  names the `x509` module's `X509VerifyError`.
 - **TLS is not brought over yet.** maxon's TLS sessions (`TlsClient`, `TlsListener`, `TlsStream`) are not in the library:
   `stdlib/net/tls` has maxon's record layer and codecs, converted from `helpers/tls` (the alerts, the cipher suites, the
   record protections and the record layer, the handshake wire, extensions and messages, the transcript, the key exchange,
@@ -7506,13 +7511,14 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   handshakes and the two TLS 1.2 flows are written by hand from maxon's: maxon's handshake and its TLS 1.2 flow share one
   session and one peer, which here the handshake owns and lends to the flow on each call, and the loop that dispatches a
   record's messages is the handshake's own; `TlsEndpoint.session()` lends the handshake's session to be changed (`function
-  session(mutates self) returns borrowed TlsSession`, where maxon's returns the shared session). The replays are generic over
-  the endpoints, as a `mutates` parameter of an interface type takes only an interface value here. maxon's
-  `tlsCertificates`, which takes the trust store's `RootCertificates`, is left out with the trust store: the system's roots
-  will come from a service of their own, and a program gives a handshake its roots. Of the rest the module declares only what
-  maxon's HTTP library names (`TlsError`, `TlsClientOptions`,
-  `TlsServerOptions`, and what a TLS connection reports of its session; `TlsError`'s `certificateRejected` names the `x509`
-  module's `X509VerifyError`), with maxon's names and cases, and each of those and of
+  session(mutates self) returns borrowed TlsSession`, where maxon's returns the shared session), and so does an opened
+  record its plaintext (`TlsOpenedRecord.plaintext() returns borrowed ByteArray`, where maxon's returns the plaintext the
+  record shares). The replays are generic over the endpoints, as a `mutates` parameter of an interface type takes only an
+  interface value here. The trust store is left out (`SystemRoots`, `TrustSource`, `TrustStore`): the system's roots will
+  come from a service of their own, and a program gives a handshake its roots, as maxon's `RootCertificates`
+  (`stdlib/net/tls/RootCertificates.maxon`). Of the rest the module declares only what maxon's HTTP library names
+  (`TlsClientOptions`, `TlsServerOptions`, and what a TLS connection reports of its session), with maxon's names, and each
+  of those and of
   maxon's session types is a row of the facility table that every system lacks, so a program that names one is refused at the
   name (`E3104`) and a spec test that does is skipped as unsupported. An `https` URL is refused with
   `HttpError.unsupportedScheme` until TLS is brought over, once its connection is made, where maxon's would begin its
