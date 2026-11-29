@@ -105,6 +105,7 @@ taken on `eric-pc` and whose cell was corrected.
 | 2026-11-29 | 661ae945 | The UCD intrinsics' tables and readers go only to the runtime and the interpreter, so the parser no longer carries them | 192002 | 1684 | 1658 | 1653 | 6849640 | 662.3 | — | joyces-macbook-pro.local arm64-macos |  |
 | 2026-11-29 | 5171dfc5 | The skip rows and the README say Expect is not yet ported, where the runner's difference is recorded | 192022 | 2523 | 2450 | 2324 | 7182775 | 670.1 | 701.6 | desky x64-windows |  |
 | 2026-11-29 | d7997875 | O4: handles are scalars, only the explicit ends end a service, and a service's end waits for its children | 192167 | 2399 | 2362 | 2323 | 7188215 | 668.9 | 696.6 | desky x64-windows |  |
+| 2026-11-29 | 16a3bf46 | A cast to a bits(64) pattern of a negative word that arithmetic folds to is its 64 bits, as at run time | 192231 | 2537 | 2457 | 2405 | 7191351 | 669.0 | 699.8 | desky x64-windows | C2 +3.5%, ms per 1000 lines +3.4% |
 
 ## Self-build A/B and the run-time checks in the compiler
 
