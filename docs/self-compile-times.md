@@ -164,6 +164,7 @@ taken on `eric-pc` and whose cell was corrected.
 | 2026-11-29 | 8865fb15 | fix's String append after a then is named for both of its places, a match arm and a single-line if, with a test | 193533 | 2269 | 2090 | 2003 | 7239671 | 666.2 | 692.9 | desky x64-windows |  |
 | 2026-11-29 | 5c4b7082 | fillWords's store size is named apart from a runtime test's vectorBytes | 193620 | 1412 | 1408 | 1281 | 6913960 | 677.1 | — | joyces-macbook-pro.local arm64-macos |  |
 | 2026-11-29 | 5736939d | bench.ps1 runs every program of tests/bench: string-accumulation has the `//>` line of its result, and a program with none is named in an error where the script died on a null | 193649 | 2583 | 2561 | 2473 | 7246967 | 636.3 | 658.7 | eric-pc x64-windows |  |
+| 2026-11-29 | c356ca37 | A case of an enum or a union may be named by a keyword, as in maxon: in the case list, before the end of its line, a raw value or a payload, and in an arm, before then, gives, or, panic or its bindings; 23 spec tests pass | 193772 | 2207 | 2097 | 2011 | 7257079 | 649.5 | 670.9 | desky x64-windows |  |
 
 ## Self-build A/B and the run-time checks in the compiler
 
