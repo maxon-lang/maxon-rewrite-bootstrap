@@ -171,33 +171,43 @@ let orderedWordWidthFour = 4 as Count
 
 let orderedWordWidthEight = 8 as Count
 
-// checkReadBigEndianArgs and the others of the ordered words refuse a width that is not the literal 2, 4 or 8, as maxon's
+// checkReadBigEndianArgs and the others of the ordered words refuse a width that is not the constant 2, 4 or 8, as maxon's
 // do: the width picks the access, which is fixed where the call is compiled.
 function checkReadBigEndianArgs(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, ordered ast.NodeIDList, mutates errs diag.ErrorList)
-	checkOrderedWordWidth(c, p: p, ms: ms, method: "__Builtins.readBigEndian", width: ordered[2], errs: errs)
+	checkOrderedWordWidth(c, p: p, ms: ms, call: call, method: "__Builtins.readBigEndian", width: ordered[2], errs: errs)
 end 'checkReadBigEndianArgs'
 
 function checkReadLittleEndianArgs(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, ordered ast.NodeIDList, mutates errs diag.ErrorList)
-	checkOrderedWordWidth(c, p: p, ms: ms, method: "__Builtins.readLittleEndian", width: ordered[2], errs: errs)
+	checkOrderedWordWidth(c, p: p, ms: ms, call: call, method: "__Builtins.readLittleEndian", width: ordered[2], errs: errs)
 end 'checkReadLittleEndianArgs'
 
 function checkAppendBigEndianArgs(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, ordered ast.NodeIDList, mutates errs diag.ErrorList)
-	checkOrderedWordWidth(c, p: p, ms: ms, method: "__Builtins.appendBigEndian", width: ordered[2], errs: errs)
+	checkOrderedWordWidth(c, p: p, ms: ms, call: call, method: "__Builtins.appendBigEndian", width: ordered[2], errs: errs)
 end 'checkAppendBigEndianArgs'
 
 function checkAppendLittleEndianArgs(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, ordered ast.NodeIDList, mutates errs diag.ErrorList)
-	checkOrderedWordWidth(c, p: p, ms: ms, method: "__Builtins.appendLittleEndian", width: ordered[2], errs: errs)
+	checkOrderedWordWidth(c, p: p, ms: ms, call: call, method: "__Builtins.appendLittleEndian", width: ordered[2], errs: errs)
 end 'checkAppendLittleEndianArgs'
 
-// checkOrderedWordWidth refuses a width that is not the literal 2, 4 or 8, in maxon's words.
-function checkOrderedWordWidth(mutates c Checker, p ast.Project, ms ast.ModuleState, method String, width ast.NodeID, mutates errs diag.ErrorList)
-	if ms.tree().kindOf(width) != ast.NodeKind.intLit 'computed'
-		failAt(c, p: p, ms: ms, node: width, code: diag.errTypeMismatch, msg: "'{method}' requires a constant width of 2, 4 or 8, but its argument is a value not known at compile time", errs: errs)
+// checkOrderedWordWidth refuses a width that is not a constant 2, 4 or 8, in maxon's words, at the call.
+function checkOrderedWordWidth(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, method String, width ast.NodeID, mutates errs diag.ErrorList)
+	let t = ast.nodeType(c.typing, node: width)
+	if ast.typeKind(ms.types, reads: p.types, t: t) != ast.TypeKind.constInt 'computed'
+		failAt(c, p: p, ms: ms, node: call, code: diag.errTypeMismatch, msg: "'{method}' requires a constant width of 2, 4 or 8, but its argument is a value not known at compile time", errs: errs)
 		return
 	end 'computed'
-	let value = ast.intLitValue(ms.tree(), id: width)
+	let value = ast.typeEntry(ms.types, reads: p.types, t: t).minVal.clone()
 	let known = value.eq(ast.I128.fromCount(orderedWordWidthTwo)) or value.eq(ast.I128.fromCount(orderedWordWidthFour)) or value.eq(ast.I128.fromCount(orderedWordWidthEight))
 	if not known 'width'
-		failAt(c, p: p, ms: ms, node: width, code: diag.errTypeMismatch, msg: "'{method}' requires a constant width of 2, 4 or 8, but its argument is {value.toString()}", errs: errs)
+		failAt(c, p: p, ms: ms, node: call, code: diag.errTypeMismatch, msg: "'{method}' requires a constant width of 2, 4 or 8, but its argument is {value.toString()}", errs: errs)
 	end 'width'
 end 'checkOrderedWordWidth'
+
+// checkFloatToBitsArgs refuses an integer for the float whose bits floatToBits reads, in maxon's words: a literal that a
+// float parameter of a function of the program takes is a bit pattern here only by mistake.
+function checkFloatToBitsArgs(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, ordered ast.NodeIDList, mutates errs diag.ErrorList)
+	let arg = ordered[0]
+	if ms.tree().kindOf(arg) == ast.NodeKind.intLit or ast.isIntType(ms.types, reads: p.types, t: ast.nodeType(c.typing, node: arg)) 'integer'
+		failAt(c, p: p, ms: ms, node: call, code: diag.errTypeMismatch, msg: "'__Builtins.floatToBits' requires an argument of type float, but its argument is int", errs: errs)
+	end 'integer'
+end 'checkFloatToBitsArgs'

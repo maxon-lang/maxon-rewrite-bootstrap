@@ -1103,6 +1103,8 @@ builtins-byte-order.md: builtins-byte-order.read-one-byte-past-the-end-fails-the
 builtins-byte-order.md: builtins-byte-order.read-whose-last-byte-is-the-last-byte-of-the-array
 builtins-byte-order.md: builtins-byte-order.read-with-an-index-near-u64-max-does-not-wrap
 builtins-byte-order.md: builtins-byte-order.source-must-be-a-byte-array
+builtins-byte-order.md: builtins-byte-order.width-must-be-a-constant @x64-linux
+builtins-byte-order.md: builtins-byte-order.width-three-is-refused @x64-linux
 builtins-clock.md: builtins-clock.arity-checked
 builtins-clock.md: builtins-clock.ms-resolves-sub-tick
 builtins-clock.md: builtins-clock.ms-tracks-nanos
@@ -1155,6 +1157,7 @@ builtins-type.md: builtins-type.bits-to-float-round-trip
 builtins-type.md: builtins-type.directory-exists
 builtins-type.md: builtins-type.error.bits-to-float-bool-arg
 builtins-type.md: builtins-type.error.bits-to-float-managed-arg
+builtins-type.md: builtins-type.error.float-to-bits-int-arg @x64-linux
 builtins-type.md: builtins-type.float-to-bits
 builtins-type.md: builtins-type.print-via-stdlib
 byref-param-widening-and-guard.md: full-range-byref-param-needs-no-guard

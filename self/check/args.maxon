@@ -558,8 +558,17 @@ function verifyCall(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 		callsRefused(c, p: p, ms: ms, call: pending.callNode, target: pending.fnID, mark: mark, errs: errs)
 		return
 	end 'failed'
+	checkBoundBuiltinArgs(c, p: p, ms: ms, call: pending.callNode, target: pending.fnID, ordered: ordered, errs: errs)
 	setCallOrdered(c, call: pending.callNode, ordered: ordered)
 end 'verifyCall'
+
+// checkBoundBuiltinArgs refuses the arguments of a built-in function's call, once they are bound, that its signature alone
+// cannot.
+function checkBoundBuiltinArgs(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, target ast.FuncID, ordered ast.NodeIDList, mutates errs diag.ErrorList)
+	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).intrinsic != ast.Intrinsic.intrNone 'builtIn'
+		checkIntrinsicArgs(c, p: p, ms: ms, call: call, target: target, ordered: ordered, errs: errs)
+	end 'builtIn'
+end 'checkBoundBuiltinArgs'
 
 function setCallOrdered(mutates c Checker, call ast.NodeID, ordered ast.NodeIDList)
 	match consumes c.typing.calls.get(call as Count) 'info'

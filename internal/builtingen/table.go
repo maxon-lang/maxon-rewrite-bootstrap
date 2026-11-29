@@ -1355,7 +1355,7 @@ var tableFunctions = []function{
 	{Owner: "Builtins", Name: "endChildrenWithProcess", Static: true, Result: "Bool", Intrinsic: "EndChildrenWithProcess", Instead: "a deadline on the child's Subprocess.run"},
 	// floatToBits is the 64 bits of a double read as an integer, as maxon's is: a reinterpretation, which the library's
 	// float hash folds.
-	{Owner: "Builtins", Name: "floatToBits", Static: true, Params: []string{"_ Float"}, Result: "FullRangeInt", Intrinsic: "FloatToBits", Instead: "the float's own operations"},
+	{Owner: "Builtins", Name: "floatToBits", Static: true, Params: []string{"_ Float"}, Result: "FullRangeInt", Intrinsic: "FloatToBits", Instead: "the float's own operations", Checked: true},
 	// fillRandom overwrites every byte of a buffer of bytes with the system's entropy, which Random.bytes asks for. It gives 0 where
 	// maxon's gives a non-zero answer for a refusal, which here is a panic.
 	{Owner: "Builtins", Name: "fillRandom", Static: true, Params: []string{"mutates _ ManagedMemory with Byte"}, Result: "Count", Intrinsic: "RandomFill", Instead: "Random.bytes(count)"},

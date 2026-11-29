@@ -578,13 +578,12 @@ error E3005: <fragment>:5:28: '__Builtins.readLittleEndian' requires a constant 
 ```
 
 <!-- test: builtins-byte-order.width-must-be-a-constant -->
-<!-- positions: moved -->
 <!-- tier: stdlib -->
 The width selects the access at compile time; a width read from a variable names none.
 ```maxon
 function main() returns ExitCode
 	var data = ByteArray.create(0)
-	__Builtins.appendBigEndian(data, 1, try data.count() + 2 otherwise panic("out of range"))
+	__Builtins.appendBigEndian(data, 1, data.count() + 2)
 	return 0
 end 'main'
 ```
