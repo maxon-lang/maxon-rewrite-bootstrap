@@ -9223,6 +9223,36 @@ throw-transfers-ownership.md: boxed-union-field-throw-owned-local
 throw-transfers-ownership.md: boxed-union-field-thrown-out-of-a-co-owned-in-payload
 throw-transfers-ownership.md: propagate-throw-otherwise-no-binding-decrefs
 throw-transfers-ownership.md: propagate-throw-through-local-struct
+tls-handshake-codec.md: tls-handshake-codec.a-field-longer-than-its-length-prefix-is-refused-when-encoding @arm64-macos
+tls-handshake-codec.md: tls-handshake-codec.a-server-hello-with-the-retry-random-is-a-hello-retry-request @arm64-macos
+tls-handshake-codec.md: tls-handshake-codec.alerts @arm64-macos
+tls-handshake-codec.md: tls-handshake-codec.decode-openssl-and-generated @arm64-macos
+tls-handshake-codec.md: tls-handshake-codec.decode-rfc8448 @arm64-macos
+tls-handshake-codec.md: tls-handshake-codec.encode @arm64-macos
+tls-record.md: tls-record.a-tls13-suite-is-refused-by-tls12 @arm64-macos
+tls-record.md: tls-record.open-tls12 @arm64-macos
+tls-record.md: tls-record.open-tls13-1 @arm64-macos
+tls-record.md: tls-record.open-tls13-2 @arm64-macos
+tls-record.md: tls-record.seal-tls12 @arm64-macos
+tls-record.md: tls-record.seal-tls13 @arm64-macos
+tls-record.md: tls-record.tls12-sequence-numbers @arm64-macos
+tls-record.md: tls-record.tls13-sequence-numbers @arm64-macos
+tls12-prf.md: tls12-prf.a-tls13-suite-is-refused @arm64-macos
+tls12-prf.md: tls12-prf.extended-master-secret @arm64-macos
+tls12-prf.md: tls12-prf.finished-verify-data @arm64-macos
+tls12-prf.md: tls12-prf.handshake-hash @arm64-macos
+tls12-prf.md: tls12-prf.key-block @arm64-macos
+tls12-prf.md: tls12-prf.master-secret @arm64-macos
+tls12-prf.md: tls12-prf.prf @arm64-macos
+tls13-key-schedule.md: tls13-key-schedule.a-tls12-suite-is-refused @arm64-macos
+tls13-key-schedule.md: tls13-key-schedule.derive-secret @arm64-macos
+tls13-key-schedule.md: tls13-key-schedule.expand-label @arm64-macos
+tls13-key-schedule.md: tls13-key-schedule.finished-verify-data @arm64-macos
+tls13-key-schedule.md: tls13-key-schedule.message-hash @arm64-macos
+tls13-key-schedule.md: tls13-key-schedule.next-application-traffic-secret @arm64-macos
+tls13-key-schedule.md: tls13-key-schedule.secret-ladder @arm64-macos
+tls13-key-schedule.md: tls13-key-schedule.traffic-keys @arm64-macos
+tls13-key-schedule.md: tls13-key-schedule.transcript-hash @arm64-macos
 top-level-factory-globals.md: a-factory-returning-an-interface-is-held-by-a-local
 top-level-factory-globals.md: arguments-to-a-generic-instance-create-in-a-function-body
 top-level-factory-globals.md: error.a-factory-returning-an-enum-at-file-scope-is-not-a-constant

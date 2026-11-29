@@ -3891,6 +3891,7 @@ records=1 prefix=1703030013 type=21 plaintext=0214
 ```
 
 <!-- test: tls-handshake-server.our-client-handshakes-with-our-server -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project -->
 <!-- tier: stdlib/helpers/tls -->
 The client of this stdlib and its server handshake with each other in memory, each with the production entropy, the client verifying the server's chain for example.com against a root and the server requiring and verifying the client's chain when asked, both limited to TLS 1.3: each TLS 1.3 suite with and without client authentication, and each server key type (ECDSA P-256, ECDSA P-384, Ed25519, RSA-PSS) with an Ed25519 or RSA client certificate. A line per side prints what it negotiated, whether it authenticated its peer, whether it saw the peer's close_notify and the application data it received (a request, a response); the server's line adds whether its ServerHello carried extended_master_secret, which a TLS 1.3 ServerHello never does.
 ```maxon

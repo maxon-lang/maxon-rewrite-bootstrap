@@ -2304,6 +2304,7 @@ reference12-err-protected-record-too-short-chacha20 badRecordMac
 ```
 
 <!-- test: tls12-handshake-server.the-version-a-configuration-negotiates -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project -->
 <!-- tier: stdlib/helpers/tls -->
 A server answers the ClientHello it receives with the version its configuration allows. A ClientHello offering TLS 1.3 and TLS 1.2 gets a TLS 1.3 ServerHello and its compatibility change_cipher_spec unless TLS 1.3 is disabled, when it gets one TLS 1.2 flight in one record; a ClientHello offering only TLS 1.2 gets the TLS 1.2 flight, whose random carries the downgrade sentinel exactly when TLS 1.3 is enabled, and is refused with protocol_version when TLS 1.2 is disabled. A line prints the version, the records the server queued and whether the ServerHello random ends with the sentinel.
 ```maxon
@@ -2399,6 +2400,7 @@ tls12-disabled-client-offers-tls12 protocolVersion records=1
 ```
 
 <!-- test: tls12-handshake-server.our-client-handshakes-with-our-server-over-tls12 -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project -->
 <!-- tier: stdlib/helpers/tls -->
 The client and the server of this stdlib handshake with each other in memory over TLS 1.2, each with the production entropy and the client verifying the server's chain for example.com: each of the six ECDHE suites (AES-128-GCM, AES-256-GCM and ChaCha20-Poly1305, each with ECDSA and with RSA), each server key type (ECDSA P-256, ECDSA P-384, Ed25519, RSA) under the suite that fits it, a ServerKeyExchange signed with RSA PKCS #1 v1.5, a key exchange over secp256r1 instead of X25519, and a client without extended_master_secret, which both sides then derive the RFC 5246 master secret for. A line per side prints what it negotiated, whether it authenticated its peer, whether it saw the peer's close_notify and the application data it received; the server's line adds whether its ServerHello carried extended_master_secret.
 ```maxon
@@ -2679,6 +2681,7 @@ without-extended-master-secret-rsa server connected=true version=771 suite=52392
 ```
 
 <!-- test: tls12-handshake-server.our-client-authenticates-to-our-server-over-tls12 -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project -->
 <!-- tier: stdlib/helpers/tls -->
 The client and the server of this stdlib handshake with each other in memory over TLS 1.2 with the server requiring a client certificate and verifying it for the clientAuth purpose: an ECDSA P-256, an Ed25519 and an RSA client certificate (the RSA one signing with RSA-PSS and, by configuration, with RSA PKCS #1 v1.5), under ECDHE-ECDSA and ECDHE-RSA suites, and without extended_master_secret.
 ```maxon
@@ -2947,6 +2950,7 @@ mutual-without-extended-master-secret server connected=true version=771 suite=52
 ```
 
 <!-- test: tls12-handshake-server.our-client-and-server-negotiate-the-version -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project -->
 <!-- tier: stdlib/helpers/tls -->
 The client and the server of this stdlib negotiate the version the two configurations allow: both enabling TLS 1.3 and TLS 1.2 negotiate TLS 1.3, a side limited to TLS 1.2 brings the other to TLS 1.2, a side limited to TLS 1.3 brings the other to TLS 1.3, and a client and a server with no version in common are refused with protocol_version, with and without client authentication.
 ```maxon

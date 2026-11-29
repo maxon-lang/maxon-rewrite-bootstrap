@@ -55,18 +55,18 @@ function digit(symbol Byte) returns Byte
 	if symbol >= 0x61 'letter'
 		return symbol - 0x57
 	end 'letter'
-	return symbol - 0x30
+	return try symbol - 0x30 otherwise panic("out of range")
 end 'digit'
 
 function fromHex(hex String) returns ByteArray
-	let bytes = ByteArray.create(0)
+	var bytes = ByteArray.create(0)
 	var high = 0 as Byte
 	var isHigh = true
 	for symbol in hex.bytes() 'eachSymbol'
 		if isHigh 'first'
 			high = digit(symbol)
 		end 'first' else 'second'
-			bytes.push(high * 16 + digit(symbol))
+			bytes.push(try high * 16 + digit(symbol) otherwise panic("out of range"))
 		end 'second'
 		isHigh = not isHigh
 	end 'eachSymbol'
@@ -76,7 +76,7 @@ end 'fromHex'
 function toHex(bytes ByteArray) returns String
 	var text = ""
 	for byte in bytes 'eachByte'
-		text.append("{byte:02x}")
+		text = "{text}{byte:02x}"
 	end 'eachByte'
 	return text
 end 'toHex'
@@ -87,15 +87,15 @@ function joined(items TextArray) returns String
 	var text = ""
 	for (iter, item) in items.enumerated() 'eachItem'
 		if iter > 0 'separator'
-			text.append(",")
+			text = "{text},"
 		end 'separator'
-		text.append(item)
+		text = "{text}{item}"
 	end 'eachItem'
 	return "[{text}]"
 end 'joined'
 
 function renderProtocolNames(names TlsProtocolNameArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for name in names 'eachName'
 		texts.push("\"{toHex(name)}\"")
 	end 'eachName'
@@ -103,7 +103,7 @@ function renderProtocolNames(names TlsProtocolNameArray) returns String
 end 'renderProtocolNames'
 
 function renderAuthorities(names TlsAuthorityNameArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for name in names 'eachName'
 		texts.push("\"{toHex(name)}\"")
 	end 'eachName'
@@ -111,7 +111,7 @@ function renderAuthorities(names TlsAuthorityNameArray) returns String
 end 'renderAuthorities'
 
 function renderSuites(codes TlsCipherSuiteCodeArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for code in codes 'eachCode'
 		texts.push("{code}")
 	end 'eachCode'
@@ -119,7 +119,7 @@ function renderSuites(codes TlsCipherSuiteCodeArray) returns String
 end 'renderSuites'
 
 function renderGroups(codes TlsGroupCodeArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for code in codes 'eachCode'
 		texts.push("{code}")
 	end 'eachCode'
@@ -127,7 +127,7 @@ function renderGroups(codes TlsGroupCodeArray) returns String
 end 'renderGroups'
 
 function renderSchemes(codes TlsSignatureSchemeCodeArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for code in codes 'eachCode'
 		texts.push("{code}")
 	end 'eachCode'
@@ -135,7 +135,7 @@ function renderSchemes(codes TlsSignatureSchemeCodeArray) returns String
 end 'renderSchemes'
 
 function renderVersions(codes TlsVersionCodeArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for code in codes 'eachCode'
 		texts.push("{code}")
 	end 'eachCode'
@@ -147,7 +147,7 @@ function renderShare(share TlsKeyShare) returns String
 end 'renderShare'
 
 function renderShares(shares TlsKeyShareArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for share in shares 'eachShare'
 		texts.push(renderShare(share))
 	end 'eachShare'
@@ -175,7 +175,7 @@ function renderExtension(item TlsExtension) returns String
 end 'renderExtension'
 
 function renderExtensions(items TlsExtensionArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for item in items 'eachExtension'
 		texts.push(renderExtension(item))
 	end 'eachExtension'
@@ -190,7 +190,7 @@ function renderBlock(block TlsExtensionBlock) returns String
 end 'renderBlock'
 
 function renderEntries(entries TlsCertificateEntryArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for entry in entries 'eachEntry'
 		texts.push("\{\"cert_data_hex\":\"{toHex(entry.certificate())}\",\"extensions\":{renderExtensions(entry.extensions)}\}")
 	end 'eachEntry'
@@ -198,7 +198,7 @@ function renderEntries(entries TlsCertificateEntryArray) returns String
 end 'renderEntries'
 
 function renderCertificates(certificates ByteArrays) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for certificate in certificates 'eachCertificate'
 		texts.push("\{\"cert_data_hex\":\"{toHex(certificate)}\"\}")
 	end 'eachCertificate'
@@ -302,18 +302,18 @@ function digit(symbol Byte) returns Byte
 	if symbol >= 0x61 'letter'
 		return symbol - 0x57
 	end 'letter'
-	return symbol - 0x30
+	return try symbol - 0x30 otherwise panic("out of range")
 end 'digit'
 
 function fromHex(hex String) returns ByteArray
-	let bytes = ByteArray.create(0)
+	var bytes = ByteArray.create(0)
 	var high = 0 as Byte
 	var isHigh = true
 	for symbol in hex.bytes() 'eachSymbol'
 		if isHigh 'first'
 			high = digit(symbol)
 		end 'first' else 'second'
-			bytes.push(high * 16 + digit(symbol))
+			bytes.push(try high * 16 + digit(symbol) otherwise panic("out of range"))
 		end 'second'
 		isHigh = not isHigh
 	end 'eachSymbol'
@@ -323,7 +323,7 @@ end 'fromHex'
 function toHex(bytes ByteArray) returns String
 	var text = ""
 	for byte in bytes 'eachByte'
-		text.append("{byte:02x}")
+		text = "{text}{byte:02x}"
 	end 'eachByte'
 	return text
 end 'toHex'
@@ -334,15 +334,15 @@ function joined(items TextArray) returns String
 	var text = ""
 	for (iter, item) in items.enumerated() 'eachItem'
 		if iter > 0 'separator'
-			text.append(",")
+			text = "{text},"
 		end 'separator'
-		text.append(item)
+		text = "{text}{item}"
 	end 'eachItem'
 	return "[{text}]"
 end 'joined'
 
 function renderProtocolNames(names TlsProtocolNameArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for name in names 'eachName'
 		texts.push("\"{toHex(name)}\"")
 	end 'eachName'
@@ -350,7 +350,7 @@ function renderProtocolNames(names TlsProtocolNameArray) returns String
 end 'renderProtocolNames'
 
 function renderAuthorities(names TlsAuthorityNameArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for name in names 'eachName'
 		texts.push("\"{toHex(name)}\"")
 	end 'eachName'
@@ -358,7 +358,7 @@ function renderAuthorities(names TlsAuthorityNameArray) returns String
 end 'renderAuthorities'
 
 function renderSuites(codes TlsCipherSuiteCodeArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for code in codes 'eachCode'
 		texts.push("{code}")
 	end 'eachCode'
@@ -366,7 +366,7 @@ function renderSuites(codes TlsCipherSuiteCodeArray) returns String
 end 'renderSuites'
 
 function renderGroups(codes TlsGroupCodeArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for code in codes 'eachCode'
 		texts.push("{code}")
 	end 'eachCode'
@@ -374,7 +374,7 @@ function renderGroups(codes TlsGroupCodeArray) returns String
 end 'renderGroups'
 
 function renderSchemes(codes TlsSignatureSchemeCodeArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for code in codes 'eachCode'
 		texts.push("{code}")
 	end 'eachCode'
@@ -382,7 +382,7 @@ function renderSchemes(codes TlsSignatureSchemeCodeArray) returns String
 end 'renderSchemes'
 
 function renderVersions(codes TlsVersionCodeArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for code in codes 'eachCode'
 		texts.push("{code}")
 	end 'eachCode'
@@ -394,7 +394,7 @@ function renderShare(share TlsKeyShare) returns String
 end 'renderShare'
 
 function renderShares(shares TlsKeyShareArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for share in shares 'eachShare'
 		texts.push(renderShare(share))
 	end 'eachShare'
@@ -422,7 +422,7 @@ function renderExtension(item TlsExtension) returns String
 end 'renderExtension'
 
 function renderExtensions(items TlsExtensionArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for item in items 'eachExtension'
 		texts.push(renderExtension(item))
 	end 'eachExtension'
@@ -437,7 +437,7 @@ function renderBlock(block TlsExtensionBlock) returns String
 end 'renderBlock'
 
 function renderEntries(entries TlsCertificateEntryArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for entry in entries 'eachEntry'
 		texts.push("\{\"cert_data_hex\":\"{toHex(entry.certificate())}\",\"extensions\":{renderExtensions(entry.extensions)}\}")
 	end 'eachEntry'
@@ -445,7 +445,7 @@ function renderEntries(entries TlsCertificateEntryArray) returns String
 end 'renderEntries'
 
 function renderCertificates(certificates ByteArrays) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for certificate in certificates 'eachCertificate'
 		texts.push("\{\"cert_data_hex\":\"{toHex(certificate)}\"\}")
 	end 'eachCertificate'
@@ -567,18 +567,18 @@ function digit(symbol Byte) returns Byte
 	if symbol >= 0x61 'letter'
 		return symbol - 0x57
 	end 'letter'
-	return symbol - 0x30
+	return try symbol - 0x30 otherwise panic("out of range")
 end 'digit'
 
 function fromHex(hex String) returns ByteArray
-	let bytes = ByteArray.create(0)
+	var bytes = ByteArray.create(0)
 	var high = 0 as Byte
 	var isHigh = true
 	for symbol in hex.bytes() 'eachSymbol'
 		if isHigh 'first'
 			high = digit(symbol)
 		end 'first' else 'second'
-			bytes.push(high * 16 + digit(symbol))
+			bytes.push(try high * 16 + digit(symbol) otherwise panic("out of range"))
 		end 'second'
 		isHigh = not isHigh
 	end 'eachSymbol'
@@ -588,7 +588,7 @@ end 'fromHex'
 function toHex(bytes ByteArray) returns String
 	var text = ""
 	for byte in bytes 'eachByte'
-		text.append("{byte:02x}")
+		text = "{text}{byte:02x}"
 	end 'eachByte'
 	return text
 end 'toHex'
@@ -599,15 +599,15 @@ function joined(items TextArray) returns String
 	var text = ""
 	for (iter, item) in items.enumerated() 'eachItem'
 		if iter > 0 'separator'
-			text.append(",")
+			text = "{text},"
 		end 'separator'
-		text.append(item)
+		text = "{text}{item}"
 	end 'eachItem'
 	return "[{text}]"
 end 'joined'
 
 function renderProtocolNames(names TlsProtocolNameArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for name in names 'eachName'
 		texts.push("\"{toHex(name)}\"")
 	end 'eachName'
@@ -615,7 +615,7 @@ function renderProtocolNames(names TlsProtocolNameArray) returns String
 end 'renderProtocolNames'
 
 function renderAuthorities(names TlsAuthorityNameArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for name in names 'eachName'
 		texts.push("\"{toHex(name)}\"")
 	end 'eachName'
@@ -623,7 +623,7 @@ function renderAuthorities(names TlsAuthorityNameArray) returns String
 end 'renderAuthorities'
 
 function renderSuites(codes TlsCipherSuiteCodeArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for code in codes 'eachCode'
 		texts.push("{code}")
 	end 'eachCode'
@@ -631,7 +631,7 @@ function renderSuites(codes TlsCipherSuiteCodeArray) returns String
 end 'renderSuites'
 
 function renderGroups(codes TlsGroupCodeArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for code in codes 'eachCode'
 		texts.push("{code}")
 	end 'eachCode'
@@ -639,7 +639,7 @@ function renderGroups(codes TlsGroupCodeArray) returns String
 end 'renderGroups'
 
 function renderSchemes(codes TlsSignatureSchemeCodeArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for code in codes 'eachCode'
 		texts.push("{code}")
 	end 'eachCode'
@@ -647,7 +647,7 @@ function renderSchemes(codes TlsSignatureSchemeCodeArray) returns String
 end 'renderSchemes'
 
 function renderVersions(codes TlsVersionCodeArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for code in codes 'eachCode'
 		texts.push("{code}")
 	end 'eachCode'
@@ -659,7 +659,7 @@ function renderShare(share TlsKeyShare) returns String
 end 'renderShare'
 
 function renderShares(shares TlsKeyShareArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for share in shares 'eachShare'
 		texts.push(renderShare(share))
 	end 'eachShare'
@@ -687,7 +687,7 @@ function renderExtension(item TlsExtension) returns String
 end 'renderExtension'
 
 function renderExtensions(items TlsExtensionArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for item in items 'eachExtension'
 		texts.push(renderExtension(item))
 	end 'eachExtension'
@@ -702,7 +702,7 @@ function renderBlock(block TlsExtensionBlock) returns String
 end 'renderBlock'
 
 function renderEntries(entries TlsCertificateEntryArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for entry in entries 'eachEntry'
 		texts.push("\{\"cert_data_hex\":\"{toHex(entry.certificate())}\",\"extensions\":{renderExtensions(entry.extensions)}\}")
 	end 'eachEntry'
@@ -710,7 +710,7 @@ function renderEntries(entries TlsCertificateEntryArray) returns String
 end 'renderEntries'
 
 function renderCertificates(certificates ByteArrays) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for certificate in certificates 'eachCertificate'
 		texts.push("\{\"cert_data_hex\":\"{toHex(certificate)}\"\}")
 	end 'eachCertificate'
@@ -825,18 +825,18 @@ function digit(symbol Byte) returns Byte
 	if symbol >= 0x61 'letter'
 		return symbol - 0x57
 	end 'letter'
-	return symbol - 0x30
+	return try symbol - 0x30 otherwise panic("out of range")
 end 'digit'
 
 function fromHex(hex String) returns ByteArray
-	let bytes = ByteArray.create(0)
+	var bytes = ByteArray.create(0)
 	var high = 0 as Byte
 	var isHigh = true
 	for symbol in hex.bytes() 'eachSymbol'
 		if isHigh 'first'
 			high = digit(symbol)
 		end 'first' else 'second'
-			bytes.push(high * 16 + digit(symbol))
+			bytes.push(try high * 16 + digit(symbol) otherwise panic("out of range"))
 		end 'second'
 		isHigh = not isHigh
 	end 'eachSymbol'
@@ -846,7 +846,7 @@ end 'fromHex'
 function toHex(bytes ByteArray) returns String
 	var text = ""
 	for byte in bytes 'eachByte'
-		text.append("{byte:02x}")
+		text = "{text}{byte:02x}"
 	end 'eachByte'
 	return text
 end 'toHex'
@@ -857,15 +857,15 @@ function joined(items TextArray) returns String
 	var text = ""
 	for (iter, item) in items.enumerated() 'eachItem'
 		if iter > 0 'separator'
-			text.append(",")
+			text = "{text},"
 		end 'separator'
-		text.append(item)
+		text = "{text}{item}"
 	end 'eachItem'
 	return "[{text}]"
 end 'joined'
 
 function renderProtocolNames(names TlsProtocolNameArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for name in names 'eachName'
 		texts.push("\"{toHex(name)}\"")
 	end 'eachName'
@@ -873,7 +873,7 @@ function renderProtocolNames(names TlsProtocolNameArray) returns String
 end 'renderProtocolNames'
 
 function renderAuthorities(names TlsAuthorityNameArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for name in names 'eachName'
 		texts.push("\"{toHex(name)}\"")
 	end 'eachName'
@@ -881,7 +881,7 @@ function renderAuthorities(names TlsAuthorityNameArray) returns String
 end 'renderAuthorities'
 
 function renderSuites(codes TlsCipherSuiteCodeArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for code in codes 'eachCode'
 		texts.push("{code}")
 	end 'eachCode'
@@ -889,7 +889,7 @@ function renderSuites(codes TlsCipherSuiteCodeArray) returns String
 end 'renderSuites'
 
 function renderGroups(codes TlsGroupCodeArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for code in codes 'eachCode'
 		texts.push("{code}")
 	end 'eachCode'
@@ -897,7 +897,7 @@ function renderGroups(codes TlsGroupCodeArray) returns String
 end 'renderGroups'
 
 function renderSchemes(codes TlsSignatureSchemeCodeArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for code in codes 'eachCode'
 		texts.push("{code}")
 	end 'eachCode'
@@ -905,7 +905,7 @@ function renderSchemes(codes TlsSignatureSchemeCodeArray) returns String
 end 'renderSchemes'
 
 function renderVersions(codes TlsVersionCodeArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for code in codes 'eachCode'
 		texts.push("{code}")
 	end 'eachCode'
@@ -917,7 +917,7 @@ function renderShare(share TlsKeyShare) returns String
 end 'renderShare'
 
 function renderShares(shares TlsKeyShareArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for share in shares 'eachShare'
 		texts.push(renderShare(share))
 	end 'eachShare'
@@ -945,7 +945,7 @@ function renderExtension(item TlsExtension) returns String
 end 'renderExtension'
 
 function renderExtensions(items TlsExtensionArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for item in items 'eachExtension'
 		texts.push(renderExtension(item))
 	end 'eachExtension'
@@ -960,7 +960,7 @@ function renderBlock(block TlsExtensionBlock) returns String
 end 'renderBlock'
 
 function renderEntries(entries TlsCertificateEntryArray) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for entry in entries 'eachEntry'
 		texts.push("\{\"cert_data_hex\":\"{toHex(entry.certificate())}\",\"extensions\":{renderExtensions(entry.extensions)}\}")
 	end 'eachEntry'
@@ -968,7 +968,7 @@ function renderEntries(entries TlsCertificateEntryArray) returns String
 end 'renderEntries'
 
 function renderCertificates(certificates ByteArrays) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for certificate in certificates 'eachCertificate'
 		texts.push("\{\"cert_data_hex\":\"{toHex(certificate)}\"\}")
 	end 'eachCertificate'
@@ -1083,18 +1083,18 @@ function digit(symbol Byte) returns Byte
 	if symbol >= 0x61 'letter'
 		return symbol - 0x57
 	end 'letter'
-	return symbol - 0x30
+	return try symbol - 0x30 otherwise panic("out of range")
 end 'digit'
 
 function fromHex(hex String) returns ByteArray
-	let bytes = ByteArray.create(0)
+	var bytes = ByteArray.create(0)
 	var high = 0 as Byte
 	var isHigh = true
 	for symbol in hex.bytes() 'eachSymbol'
 		if isHigh 'first'
 			high = digit(symbol)
 		end 'first' else 'second'
-			bytes.push(high * 16 + digit(symbol))
+			bytes.push(try high * 16 + digit(symbol) otherwise panic("out of range"))
 		end 'second'
 		isHigh = not isHigh
 	end 'eachSymbol'
@@ -1104,7 +1104,7 @@ end 'fromHex'
 function toHex(bytes ByteArray) returns String
 	var text = ""
 	for byte in bytes 'eachByte'
-		text.append("{byte:02x}")
+		text = "{text}{byte:02x}"
 	end 'eachByte'
 	return text
 end 'toHex'
@@ -1150,18 +1150,18 @@ function digit(symbol Byte) returns Byte
 	if symbol >= 0x61 'letter'
 		return symbol - 0x57
 	end 'letter'
-	return symbol - 0x30
+	return try symbol - 0x30 otherwise panic("out of range")
 end 'digit'
 
 function fromHex(hex String) returns ByteArray
-	let bytes = ByteArray.create(0)
+	var bytes = ByteArray.create(0)
 	var high = 0 as Byte
 	var isHigh = true
 	for symbol in hex.bytes() 'eachSymbol'
 		if isHigh 'first'
 			high = digit(symbol)
 		end 'first' else 'second'
-			bytes.push(high * 16 + digit(symbol))
+			bytes.push(try high * 16 + digit(symbol) otherwise panic("out of range"))
 		end 'second'
 		isHigh = not isHigh
 	end 'eachSymbol'
@@ -1264,7 +1264,7 @@ noApplicationProtocol 120
 `TlsHandshakeCodec.encode` throws `TlsEncodeError.vectorTooLong` for a field that does not fit its length prefix (uint8 session id, uint16 ticket and extension block, uint24 handshake body) and writes the largest one that fits. A line prints the encoded length.
 ```maxon
 function filled(count Count) returns ByteArray
-	let bytes = ByteArray.create(0)
+	var bytes = ByteArray.create(0)
 	bytes.resize(count)
 	return bytes
 end 'filled'

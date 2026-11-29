@@ -1264,6 +1264,7 @@ reference13-err-handshake-record-in-plaintext-after-the-keys unexpectedMessage
 ```
 
 <!-- test: tls-handshake.the-client-hello-the-config-builds -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project -->
 <!-- tier: stdlib/helpers/tls -->
 The ClientHello a `TlsClientConfig` builds: server_name only for a DNS name, with one trailing dot removed, never for an IP address or no name; the TLS 1.2 extensions (extended_master_secret, renegotiation_info, ec_point_formats) only when TLS 1.2 is offered; key_share and supported_versions only when TLS 1.3 is; ALPN only when protocols are given. A line prints the extension types in order, the host name sent and the versions offered.
 ```maxon
