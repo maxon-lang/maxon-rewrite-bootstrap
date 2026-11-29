@@ -391,3 +391,42 @@ Measured on an Apple M3 (arm64 macOS), `ROUNDS=20000`, the median of three runs:
 
 Both are one allocation and one copy of the bytes (`rt.array.appendSpan`, then the runtime's `copyBytes`). Before, a slice of
 bytes pushed one element at a time, 1803 ps a byte, and a slice of words 275.
+
+## crypto: the graduated crypto against maxon
+
+The same program on both sides, so a conversion that loses maxon's speed shows (the conversions keep maxon's speed).
+`bench/crypto/aes-gcm.maxon` measures AES-128-GCM seal and open apart, at 16 KiB messages (1 GiB each way) and at 64-byte
+messages (10,000,000 each way); `bench/crypto/crypto.maxon` measures SHA-256 and SHA-512 of 16 KiB, a ChaCha20-Poly1305 seal
+of 16 KiB, HKDF-SHA-256 (32 bytes out), X25519 and P-256 ECDH shared secrets and an RSA-2048 PKCS #1 v1.5 SHA-256 verify (the
+key and the signature are generated test values written into the file). Each line is one measurement, MB/s or ops/s and the
+milliseconds it took; the programs check nothing and have no `//>` lines, so they are not in `tests/bench`.
+
+`bench/crypto/maxon/` holds maxon's source of each, which no step of the gate compiles; the minimaxon files are its conversion
+(`cmd/convert`, then `minimaxon fix`, which only changes a let to a var and adds the tries of checked arithmetic). Build and run
+each three times on an otherwise idle machine:
+
+    maxon build bench/crypto/maxon/aes-gcm.maxon --output=<dir>/aes-gcm-maxon      # from outside maxon's checkout
+    bin/minimaxon build bench/crypto/aes-gcm.maxon -o <dir>/aes-gcm-minimaxon
+    (the same for crypto.maxon; on Windows bin\minimaxon.exe and maxon.exe)
+
+To convert again: `MINIMAXON=$PWD/bin/minimaxon go run ./cmd/convert bench/crypto/maxon/aes-gcm.maxon > bench/crypto/aes-gcm.maxon`,
+then `bin/minimaxon fix bench/crypto/aes-gcm.maxon`.
+
+On the Mac (arm64-macos, M-series, best of 3), after 2cd8b340:
+
+| | maxon | minimaxon |
+|---|---|---|
+| AES-128-GCM seal, 16 KiB | 7876 MB/s | 8062 MB/s |
+| AES-128-GCM open, 16 KiB | 8000 MB/s | 8462 MB/s |
+| AES-128-GCM seal, 64 B | 1412 MB/s (23.1 M ops/s) | 956 MB/s (15.7 M ops/s) |
+| AES-128-GCM open, 64 B | 1967 MB/s (32.3 M ops/s) | 1186 MB/s (19.2 M ops/s) |
+| SHA-256, 16 KiB | 2782 MB/s | 2708 MB/s |
+| SHA-512, 16 KiB | 330 MB/s | 404 MB/s |
+| ChaCha20-Poly1305 seal, 16 KiB | 45 MB/s | 290 MB/s |
+| HKDF-SHA-256, 32 B | 510,204 ops/s | 542,005 ops/s |
+| X25519 ECDH | 2,836 ops/s | 2,541 ops/s |
+| P-256 ECDH | 940 ops/s | 1,365 ops/s |
+| RSA-2048 verify | 219 ops/s | 1,254 ops/s |
+
+Before 2cd8b340, AES-128-GCM gave 521 and 1530 MB/s at 16 KiB and 312 and 606 MB/s at 64 B: the library grew its output one
+zeroed byte at a time.
