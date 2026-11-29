@@ -122,7 +122,7 @@ public type HttpServer
 	public function serve(destructs self, consumes handler frozen with HttpHandler, config ServerConfig = ServerConfig.create()) returns HttpServing
 		let frozenConfig = freeze(config.clone())
 		let acceptor = spawn Acceptor.create(listener, handler: handler, config: frozenConfig)
-		return HttpServing.over(acceptor.handle)
+		return HttpServing.over(acceptor)
 	end 'serve'
 
 	/// Stop listening and release the port, serving nothing.
@@ -131,25 +131,25 @@ public type HttpServer
 	end 'close'
 end 'HttpServer'
 
-/// A server that serves: `stop(deadlineMs)` ends it, and `wait()` waits for its end.
+/// A server that serves. It holds the owner of the server's accept loop, so it cannot be dropped: `stop(deadlineMs)` or
+/// `wait()` ends it, and a program ends its serving with one of them before `main` returns.
 public type HttpServing
-	let acceptor as Acceptor.handle
+	let acceptor as Acceptor.owner
 
-	static function over(acceptor Acceptor.handle) returns HttpServing
-		return HttpServing{acceptor: acceptor.clone()}
+	static function over(consumes acceptor Acceptor.owner) returns HttpServing
+		return HttpServing{acceptor: acceptor}
 	end 'over'
 
 	/// Stop the server and wait until every connection has ended: the listener closes at once, an idle connection closes
 	/// at once, and a connection busy with a request finishes its answer and closes. One still open `deadlineMs` after the
-	/// stop is closed then, its answer unfinished.
-	public function stop(deadlineMs net.SocketDeadlineMs)
-		let done = self.acceptor.stopped()
-		try self.acceptor.stopServing(deadlineMs) otherwise ignore
-		await done
+	/// stop is closed then, its answer unfinished. The accept loop stops itself once the last connection has ended.
+	public function stop(destructs self, deadlineMs net.SocketDeadlineMs)
+		try acceptor.stopServing(deadlineMs) otherwise ignore
+		acceptor.wait()
 	end 'stop'
 
-	/// Wait until the server has stopped.
-	public function wait()
-		await self.acceptor.stopped()
+	/// Wait until the server has stopped. Nothing but a stop ends a server, so a `wait()` serves for as long as the process runs.
+	public function wait(destructs self)
+		acceptor.wait()
 	end 'wait'
 end 'HttpServing'

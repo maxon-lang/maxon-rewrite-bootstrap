@@ -59,10 +59,17 @@ function answerTo(port NetworkPort, request String) returns String
 	return answer
 end 'answerTo'
 
-function stopWithin(serving HttpServing, deadlineMs SocketDeadlineMs) returns bool
-	serving.stop(deadlineMs)
+// readAll reads what each connection is sent once the stop has begun, beside the stop, which main makes: a serving holds
+// the owner of its accept loop, so it is ended where it was made, and the connections are lent to the reads.
+function readAll(mutates idle TcpClient, mutates busy TcpClient, mutates stalled TcpClient) returns bool
+	let idleGot = readToEnd(idle)
+	print("the idle connection: {"closed with nothing sent" if idleGot.isEmpty() else idleGot}\n")
+	_ = try busy.send("\r\n") otherwise 0
+	print("the busy connection: {readToEnd(busy).replace("Connection: close\\r\\n", with: "")}\n")
+	let stalledGot = readToEnd(stalled)
+	print("the stalled connection: {"closed with nothing sent" if stalledGot.isEmpty() else stalledGot}\n")
 	return true
-end 'stopWithin'
+end 'readAll'
 
 // The content type of the answers: maxon's text/plain, with no charset.
 let PlainText = HttpFieldValue from "text/plain"
@@ -106,14 +113,9 @@ function main() returns ExitCode
 	try stalled.setReadDeadline(5000) otherwise ignore
 	// Connections are accepted in the order they came, so once a later one is answered the three are open.
 	print("a probe: {answerTo(port, request: "GET /probe HTTP/1.1\r\nHost: a\r\nConnection: close\r\n\r\n")}\n")
-	let stopping = async stopWithin(serving, deadlineMs: 300)
-	let idleGot = readToEnd(idle)
-	print("the idle connection: {"closed with nothing sent" if idleGot.isEmpty() else idleGot}\n")
-	_ = try busy.send("\r\n") otherwise 0
-	print("the busy connection: {readToEnd(busy).replace("Connection: close\\r\\n", with: "")}\n")
-	let stalledGot = readToEnd(stalled)
-	print("the stalled connection: {"closed with nothing sent" if stalledGot.isEmpty() else stalledGot}\n")
-	_ = await stopping
+	let reading = async readAll(idle, busy: busy, stalled: stalled)
+	serving.stop(300)
+	_ = await reading
 	print("stopped\n")
 	try idle.close() otherwise ignore
 	try busy.close() otherwise ignore

@@ -135,10 +135,15 @@ function connected(port NetworkPort) returns Answers
 	return Answers.over(client)
 end 'connected'
 
-function stopWithin(serving HttpServing, deadlineMs SocketDeadlineMs) returns bool
-	serving.stop(deadlineMs)
+// readAll reads what the two connections are sent once the stop has begun, beside the stop, which main makes: a serving
+// holds the owner of its accept loop, so it is ended where it was made, and the connections are lent to the reads.
+function readAll(mutates idle Answers, mutates busy Answers) returns bool
+	print("the idle connection: {idle.next()}\n")
+	busy.send("hi")
+	print("the busy connection: {busy.next().replace("Connection: close\\r\\n", with: "")}\n")
+	print("then: {busy.next()}\n")
 	return true
-end 'stopWithin'
+end 'readAll'
 
 // The content type of the answers: maxon's text/plain, with no charset.
 let PlainText = HttpFieldValue from "text/plain"
@@ -181,12 +186,9 @@ function main() returns ExitCode
 	busy.send("POST /three HTTP/1.1\r\nHost: a\r\nContent-Length: 2\r\nExpect: 100-continue\r\n\r\n")
 	print("told: {busy.next()}\n")
 	let started = Clock.nowMs()
-	let stopping = async stopWithin(serving, deadlineMs: 10000)
-	print("the idle connection: {idle.next()}\n")
-	busy.send("hi")
-	print("the busy connection: {busy.next().replace("Connection: close\\r\\n", with: "")}\n")
-	print("then: {busy.next()}\n")
-	_ = await stopping
+	let reading = async readAll(idle, busy: busy)
+	serving.stop(10000)
+	_ = await reading
 	print("stopped before its deadline: {(try Clock.nowMs() - started otherwise 0) < 5000}\n")
 	idle.close()
 	busy.close()

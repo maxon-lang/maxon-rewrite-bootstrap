@@ -8,7 +8,10 @@
 // - The cap (ServerConfig.maxConnections): at the cap it accepts no more and leaves the listener unarmed, so the kernel's
 //   backlog holds the rest, as Go's LimitListener does. A connection's end takes it back below the cap, and it accepts
 //   what waits then.
-// - The slot table: each open connection's handle, at the slot its end is posted with, so a stop reaches every one.
+// - The slot table: each open connection's owner, at the slot its end is posted with, so a stop reaches every one. A slot
+//   is a union with an empty case, emptied and filled by an exchange, which drops nothing: the owner taken out is ended.
+//   The connection ends itself; its slot's owner is ended when its end comes (`ended`), and the acceptor's `finish` ends
+//   every owner left in the table.
 // - Stopping: the listener closes, each connection is told to stop, and those still open at the stop's deadline are closed.
 //   The service stops once the last has ended.
 
@@ -24,8 +27,8 @@ union ListenerHold
 end 'ListenerHold'
 
 union ConnSlot
-	open(conn Conn.handle)
 	free
+	open(conn Conn.owner)
 end 'ConnSlot'
 
 typealias ConnSlots = Array with ConnSlot
@@ -86,7 +89,10 @@ export service Acceptor implements services.Ends
 
 	/// The connection at `slot` has ended.
 	export function ended(mutates self, slot Count)
-		self.slots[slot] = ConnSlot.free
+		match consumes exchange(self.slots[slot], value: ConnSlot.free) 'slot'
+			open(conn) then conn.shutdown()
+			free then panic("Acceptor.ended: the slot of a connection that ended was empty")
+		end 'slot'
 		self.freeSlots.push(slot)
 		self.openCount = try self.openCount - 1 otherwise panic("Acceptor.ended: a connection ended that was never counted open")
 		if self.phase != AcceptorPhase.serving 'stopping'
@@ -193,17 +199,21 @@ export service Acceptor implements services.Ends
 
 	function admit(mutates self, consumes client net.TcpClient, me Acceptor.handle)
 		let conn = spawn Conn.create(client, handler: share(self.handler), config: share(self.config))
-		let slot = self.takeSlot(conn.handle)
+		let slot = self.takeSlot()
+		// The end is posted to this service, so it comes after this message has put the owner in its slot.
 		conn.notifyStopped(me.post(Acceptor.Message.ended(slot)))
-		self.openCount = try self.openCount + 1 otherwise panic("Acceptor.admit: more connections than a count holds")
+		match consumes exchange(self.slots[slot], value: ConnSlot.open(conn)) 'slot'
+			free then self.openCount = try self.openCount + 1 otherwise panic("Acceptor.admit: more connections than a count holds")
+			open(old) then panic("Acceptor.admit: a slot taken for a new connection held one")
+		end 'slot'
 	end 'admit'
 
-	function takeSlot(mutates self, conn Conn.handle) returns Count
+	// takeSlot is the index of an empty slot: one a connection's end freed, or a new one.
+	function takeSlot(mutates self) returns Count
 		let reused = try self.freeSlots.pop() otherwise 'none'
-			self.slots.push(ConnSlot.open(conn.clone()))
+			self.slots.push(ConnSlot.free)
 			return try self.slots.count() - 1 otherwise panic("Acceptor.takeSlot: a slot was just pushed")
 		end 'none'
-		self.slots[reused] = ConnSlot.open(conn.clone())
 		return reused
 	end 'takeSlot'
 
@@ -250,5 +260,13 @@ export service Acceptor implements services.Ends
 			armed(timer) then timer.cancel()
 			none then break
 		end 'deadline'
+		// A connection whose end has not come yet is shut down: Conn does not implement StopsNow, and a finish waits for none.
+		var table = self.slots
+		for slot in table.drain() 'slots'
+			match consumes slot 'slot'
+				open(conn) then conn.shutdown()
+				free then continue 'slots'
+			end 'slot'
+		end 'slots'
 	end 'finish'
 end 'Acceptor'
