@@ -567,6 +567,9 @@ export let errAmbiguousLibraryModule = "E3970"
 // A string literal that a type is written from (`Type from` a literal) interpolates a value: the literal door takes text the source states, which init assumes valid.
 export let errFromInterpolated = "E3971"
 
+// A static factory of a service, a static function of a `service` that returns it, is called other than as the target of a spawn: a factory makes the state of the service the spawn starts, whose handle it may name as self.handle.
+export let errServiceFactoryCalled = "E3972"
+
 // A member is used that its type does not have: allCases on a union, or a method of a conditional extension on a value whose type arguments do not meet its 'where'.
 export let errInvalidFieldAccess = "E4006"
 

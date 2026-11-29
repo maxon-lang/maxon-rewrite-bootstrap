@@ -7654,7 +7654,6 @@ service-message-capabilities.md: error.a-promise-parameter-keeps-e3217-after-an-
 service-message-capabilities.md: error.a-state-field-holding-a-promise-keeps-e3216-beside-an-unmarked-record
 service-message-capabilities.md: marked-parameters-replies-and-factories-run
 service-message-capabilities.md: marked-union-parameters-replies-and-factories-run
-service-message-capabilities.md: only-the-factory-the-spawn-names-is-judged
 service-registry.md: a-handle-converts-at-a-callees-argument
 service-registry.md: a-handle-converts-at-a-closure-literal-call
 service-registry.md: a-handle-converts-at-a-function-value-call
@@ -7802,7 +7801,6 @@ services.md: services.a-send-inside-a-larger-expression-releases-only-what-its-a
 services.md: services.a-service-replies-with-a-connection-it-accepted
 services.md: services.a-service-replies-with-a-connection-it-dialled
 services.md: services.a-service-spawns-a-service-and-hands-back-its-handle
-services.md: services.a-spawn-factory-may-delegate-to-another-factory
 services.md: services.a-spawn-starts-the-factory-it-names-on-the-service
 services.md: services.a-text-field-read-through-a-view-is-sent-as-a-value
 services.md: services.a-throwing-factory-error-propagates-through-a-throwing-function
@@ -7824,10 +7822,8 @@ services.md: services.error.an-immutable-record-no-view-reaches-is-moved-by-the-
 services.md: shutdown-drains-what-is-queued
 services.md: shutdown-resolves-pending-replies
 services.md: spawn-is-not-a-keyword
-services.md: spawn-of-a-type-two-directories-export-starts-each-directorys-own-service
 services.md: spawn-send-and-the-service-runs
 services.md: the-first-message-to-a-service-that-has-never-run-and-the-queue-behind-it-keep-fifo-order
-services.md: the-same-type-is-used-directly-and-spawned
 services.md: two-instances-are-independent
 set-string.md: construct-drop-loop-no-leak
 set-string.md: contains-false

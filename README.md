@@ -5399,7 +5399,11 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   `f` returns `T`, and gives its handle, a `T.handle` (`E3134` for any other target, a type declared with `type` among them,
   whose fix declares it `service` where a file of the program holds the declaration). A mailbox has no capacity. A factory
   that cannot throw runs as the service's first message; one that throws runs where the spawn is, and the spawn fails
-  with its error (`try spawn ...`).
+  with its error (`try spawn ...`). A static factory of a service (a static function of it that returns it) is called by a
+  spawn alone: any other call of it is `E3972`, since what it makes is the state of the service its spawn starts. So a
+  factory that throws nothing has the handle of that service as `self.handle` (below), and can arm what posts to it or send
+  the handle on before the service's first message runs; one that throws runs before its service exists and has none
+  (`E3953`).
 - A call through the handle of an export instance method of `T` is a **message** (`E3136` for any other method): the
   service runs it on its own green thread, one at a time, in the order the sends were made, so a handler that sleeps or
   is preempted still holds the service. A send fails, with `SendError`, only as `serviceStopped`, after `h.shutdown()`,
@@ -5636,8 +5640,10 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   service's ending is its cown's (`entryServiceEnding`).
   **A message's own handle** is `self.handle`, a `T.handle` that is another owner of the service whose message runs, as a
   copy of a handle is (`rt.service.selfHandle`), so a message can pass it to another service that answers by a message of
-  its own (`peer.ask(n, back: self.handle)`). It is only in an export instance method of the type (`E3953` elsewhere: pass
-  the handle as a parameter), a type that declares a field named `handle` keeps the name, and keeping it in the state is
+  its own (`peer.ask(n, back: self.handle)`). It is only in an export instance method of the type and in a static factory of
+  the type that throws nothing, which runs as the service's first behaviour, so `rt.service.selfHandle` finds the service
+  there too (`E3953` elsewhere, a factory that throws among them, which runs where the spawn is: pass the handle as a
+  parameter), a type that declares a field named `handle` keeps the name, and keeping it in the state is
   `E4014`, as any handle to the service itself is.
   **A task watches a stop** with `let done = h.stopped()`, a promise of no value that the service's end completes: once its
   mailbox is closed and its last message has ended, whichever stop closed it, or once the service is freed, which only one with
@@ -6018,6 +6024,10 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   cycle (`E4014`) for the order in which it destroys a value's parts: here a value has one owner and its drop routine calls
   itself down the tree (see "Ownership"). Only a type that contains itself directly, or through a generic instance that
   grows without end, is `E4014`. maxon's spec tests of a cycle through a container are skipped with that reason.
+- **A service's factory is called by a spawn alone.** A static function of a `service` that returns it is its factory, and
+  any call of it but the spawn's is `E3972`, where maxon calls it as a function too (a factory delegating to another
+  among them): it makes the state of the service its spawn starts, so a factory that throws nothing names that service's
+  handle as `self.handle`. maxon's spec tests that call a factory directly are skipped with this reason.
 - **A type is written from a string literal with no interpolation.** `Type from "text"` takes a literal whose text the
   source states, which the type's `init` takes as valid with no check (`HttpFieldName from "X-Made-By"`); one with an
   interpolated part (`FilePath from "log-{n}.txt"`) is `E3971` at the literal, where maxon builds the text at run time and
@@ -6996,7 +7006,8 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   finish its answer, closes those still open at the deadline, and returns once every connection has ended. The accept loop
   is a service on the listener's readiness (`acceptor.maxon`), which keeps each connection's handle in a slot table and
   learns of its end by `conn.notifyStopped(...)`; at `ServerConfig.maxConnections` it leaves the listener unarmed until a
-  connection ends, so the kernel's backlog holds the rest. Each connection is a service of its own (`conn.maxon`) on its
+  connection ends, so the kernel's backlog holds the rest. Each connection is a service of its own (`conn.maxon`), whose factory arms its socket and its head deadline under
+  `self.handle`, so no message starts it, as the acceptor's factory starts accepting; it runs on its
   socket's readiness and one `Timer`, made at its first arm and moved by `reset` from phase to phase, so a phase makes no
   timer and no message, only an arm after a fire does (`rearm`); the timer runs on through the handler's call, which no
   deadline interrupts, and the fire that comes meanwhile is dropped by the arm of the phase after the answer, or found stale in

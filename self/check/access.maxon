@@ -259,12 +259,35 @@ function checkMember(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 		some(read) then return checkCaseRead(c, p: p, ms: ms, e: e, read: read, errs: errs)
 		none then break
 	end 'payloadCase'
+	if ms.tree().kindOf(obj) == ast.NodeKind.selfExpr and ast.memberExprName(ms.tree(), id: e) == selfHandleMember and not c.inClosure and not c.inBehaviour and c.fn != ast.noFunc and not ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.fn).hasReceiver 'staticHandle'
+		return checkFactoryHandle(c, p: p, ms: ms, e: e, errs: errs)
+	end 'staticHandle'
 	let typed = checkExpr(c, p: p, ms: ms, e: obj, errs: errs)
 	if typed == ast.noType 'badObj'
 		return ast.noType
 	end 'badObj'
 	return checkValueMember(c, p: p, ms: ms, e: e, t: typed, errs: errs)
 end 'checkMember'
+
+// checkFactoryHandle types `self.handle` in a static function, which has no `self`: in a factory of a service that throws
+// nothing it is the handle of the service the factory's spawn starts, since the factory runs as that service's first
+// behaviour, before any message, and only a spawn calls it (E3972). A factory that throws runs where the spawn is, before
+// its service exists, and any other static function runs on no service of its own, so either is E3953.
+function checkFactoryHandle(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, mutates errs diag.ErrorList) returns ast.TypeID
+	let name = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.fn).name.clone()
+	let state = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.fn).ownerTy
+	let throwing = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.fn).errTy != ast.noType
+	if not isServiceFactory(p, ms: ms, f: c.fn) 'notFactory'
+		failAt(c, p: p, ms: ms, node: e, code: diag.errSelfHandleOffMessage, msg: "'self.handle' is the handle of the service whose message or factory runs, and the static function '{name}' is neither: a message of a service, an export instance method, and a factory of one that throws nothing have it", errs: errs)
+		return ast.noType
+	end 'notFactory'
+	if throwing 'throws'
+		failAt(c, p: p, ms: ms, node: e, code: diag.errSelfHandleOffMessage, msg: "'self.handle' is the handle of the service a factory starts, and the factory '{name}' throws, so it runs where the spawn is, before its service exists: send the handle what it needs once the spawn has given it, or make the factory throw nothing", errs: errs)
+		return ast.noType
+	end 'throws'
+	c.typing.members.insert(e as Count, value: ast.MemberInfo.make(ast.MemberKind.memberSelfHandle, ownerTy: state))
+	return serviceHandleType(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: e), state: state, errs: errs)
+end 'checkFactoryHandle'
 
 // memberOfTypeParam refuses a member written on a type parameter's name: a requirement of its bounds is reached only on
 // a concrete type, and is no function value.
@@ -585,9 +608,9 @@ end 'failUnknownMember'
 // service whose message runs (README, "Stops").
 let selfHandleMember = "handle"
 
-// checkSelfHandle types `self.handle`, which only a message of the type content has: a fresh owner of the handle of its own
-// service, which it may pass to another, never store in its state (E4014, as any handle to the service itself). Off a
-// message no service runs, so it is refused (E3953).
+// checkSelfHandle types `self.handle`, which only a message of the type content has (and a factory of it, checkFactoryHandle):
+// a fresh owner of the handle of its own service, which it may pass to another, never store in its state (E4014, as any
+// handle to the service itself). Off a message no service runs, so it is refused (E3953).
 function checkSelfHandle(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, content ast.TypeID, mutates errs diag.ErrorList) returns ast.TypeID
 	let stateName = nameOfType(p, ms: ms, t: content)
 	var inMessage = c.fn != ast.noFunc and isMessage(p, ms: ms, method: c.fn)

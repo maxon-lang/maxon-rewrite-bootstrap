@@ -1,5 +1,6 @@
 // A connection of a serving HttpServer: a service of its own, driven by the socket's readiness and one Timer, so no green
-// thread waits while its client is idle or slow. The acceptor spawns it with the accepted TcpClient and tells it to begin.
+// thread waits while its client is idle or slow. The acceptor spawns it with the accepted TcpClient, and its factory arms the
+// socket for the first request and the head deadline, under the handle of the service it starts (self.handle).
 //
 // It keeps its connection alive between requests (RFC 9112 §9.3): after an answer it waits, idle, for the next request,
 // under ServerConfig.idleTimeoutMs, and closes after the answer only where the request said `Connection: close`, was
@@ -92,16 +93,15 @@ export service Conn implements services.Ends
 	// head is not whole in what has come, so a request read whole in the message its first byte came in moves no timer.
 	var headDue as bool
 
+	// create is the connection of an accepted client, armed for its first request and its head deadline: the factory runs as
+	// the service's first behaviour, so what the arms post runs once its state is stored.
 	export static function create(consumes client net.TcpClient, handler frozen with HttpHandler, config frozen with ServerConfig) returns Self
-		return Self{socket: WireSlot.held(Wire.over(client)), handler: handler.clone(), config: config.clone(), arrived: ByteArray.create(0), consumed: 0, phase: ConnPhase.readingHead, pending: PendingHead.none, timer: ConnTimer.none, stopping: false, lingered: 0, waiting: Waiting.none, idleRestMs: 0, headDue: false}
-	end 'create'
-
-	/// Arm the socket for the first request, and its head deadline.
-	@policy(services.Keep) export function begin(mutates self)
+		var state = Self{socket: WireSlot.held(Wire.over(client)), handler: handler.clone(), config: config.clone(), arrived: ByteArray.create(0), consumed: 0, phase: ConnPhase.readingHead, pending: PendingHead.none, timer: ConnTimer.none, stopping: false, lingered: 0, waiting: Waiting.none, idleRestMs: 0, headDue: false}
 		var me = OwnHandle.held(self.handle)
-		self.arm(self.config.headDeadlineMs.clone(), me: me)
-		self.armReadable(me)
-	end 'begin'
+		state.arm(state.config.headDeadlineMs.clone(), me: me)
+		state.armReadable(me)
+		return state
+	end 'create'
 
 	export function readable(mutates self)
 		if self.phase != ConnPhase.closed 'reading'

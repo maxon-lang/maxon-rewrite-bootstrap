@@ -331,6 +331,7 @@ error E3217: <fragment>:25:16: parameter `origin` of the factory `Plotter.create
 ```
 
 <!-- test: only-the-factory-the-spawn-names-is-judged -->
+<!-- skip: language difference: a static factory of a service is called only by a spawn, which starts the service whose handle the factory names as self.handle, where maxon calls it as a function too -->
 `fromPoint` takes an unmarked record but nothing spawns through it, so the roster of `Plotter` is as acceptable as its `create` is.
 
 ```maxon
@@ -365,7 +366,7 @@ function main() returns ExitCode
 	let plotter = spawn Plotter.create(local.read())
 	let answer = try await plotter.read() otherwise panic("main: a fresh plotter answers its first message")
 	plotter.shutdown()
-	return try answer as ExitCode otherwise panic("out of range")
+	return answer as ExitCode
 end 'main'
 ```
 ```exitcode

@@ -66,13 +66,11 @@ export service Acceptor implements services.Ends
 	var deadline as AcceptorTimer
 
 	export static function create(consumes listener net.TcpListener, handler frozen with HttpHandler, config frozen with ServerConfig) returns Self
-		return Self{listener: ListenerHold.open(listener), handler: handler.clone(), config: config.clone(), slots: ConnSlots.create(0), freeSlots: SlotIndices.create(0), openCount: 0, listening: Listening.retrying, phase: AcceptorPhase.serving, retryMs: FirstAcceptRetryMs, retry: AcceptorTimer.none, deadline: AcceptorTimer.none}
+		var state = Self{listener: ListenerHold.open(listener), handler: handler.clone(), config: config.clone(), slots: ConnSlots.create(0), freeSlots: SlotIndices.create(0), openCount: 0, listening: Listening.retrying, phase: AcceptorPhase.serving, retryMs: FirstAcceptRetryMs, retry: AcceptorTimer.none, deadline: AcceptorTimer.none}
+		// The factory runs as the service's first behaviour, so it starts accepting under the handle of the service it starts.
+		state.acceptWaiting(self.handle)
+		return state
 	end 'create'
-
-	/// Start accepting.
-	export function begin(mutates self)
-		self.acceptWaiting(self.handle)
-	end 'begin'
 
 	export function acceptable(mutates self)
 		if self.listening == Listening.armed 'told'
@@ -198,7 +196,6 @@ export service Acceptor implements services.Ends
 		let slot = self.takeSlot(conn.clone())
 		conn.notifyStopped(me.post(Acceptor.Message.ended(slot)))
 		self.openCount = try self.openCount + 1 otherwise panic("Acceptor.admit: more connections than a count holds")
-		try conn.begin() otherwise ignore
 	end 'admit'
 
 	function takeSlot(mutates self, conn Conn.handle) returns Count

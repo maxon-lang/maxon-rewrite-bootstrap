@@ -4,10 +4,43 @@ function checkCall(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 	if t == ast.noType 'failed'
 		return ast.noType
 	end 'failed'
+	if not refuseFactoryCall(c, p: p, ms: ms, call: e, errs: errs) 'factory'
+		return ast.noType
+	end 'factory'
 	recordCallFailure(c, p: p, ms: ms, call: e)
 	noteCallWaits(c, p: p, ms: ms, call: e)
 	return t
 end 'checkCall'
+
+// refuseFactoryCall refuses a call of a service's static factory, and says whether the call is none: a factory makes the
+// state of the service a spawn starts, and runs as its first behaviour where it throws nothing, so it is called only as the
+// target of a spawn (checkSpawn types that call itself), never as a function that would make a state no service holds.
+function refuseFactoryCall(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, mutates errs diag.ErrorList) returns bool
+	var slot as Count
+	if not c.typing.calls.find(call as Count, slot: slot) 'unrecorded'
+		return true
+	end 'unrecorded'
+	let info = c.typing.calls.valueAt(slot)
+	if info.kind != ast.CallKind.callStatic or not isServiceFactory(p, ms: ms, f: info.fn) 'other'
+		return true
+	end 'other'
+	let name = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).name.clone()
+	let state = nameOfType(p, ms: ms, t: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).ownerTy)
+	failAt(c, p: p, ms: ms, node: call, code: diag.errServiceFactoryCalled, msg: "'{state}.{name}' is a factory of the service '{state}', which only a spawn calls: write 'spawn {state}.{name}(...)' for its handle, or move what the call makes into a static function that returns another type", errs: errs)
+	return false
+end 'refuseFactoryCall'
+
+// isServiceFactory is whether a function is a static factory of a service: a static function of a type declared `service`
+// that returns the type.
+export function isServiceFactory(p ast.Project, ms ast.ModuleState, f ast.FuncID) returns bool
+	let ownerTy = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: f).ownerTy
+	let retTy = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: f).retTy
+	if not ast.funcEntry(ms.funcs, funcReads: p.funcs, f: f).isStatic or ownerTy == ast.noType or retTy == ast.noType 'notStatic'
+		return false
+	end 'notStatic'
+	let owner = ast.originOf(ms.types, reads: p.types, t: ownerTy)
+	return ast.typeEntry(ms.types, reads: p.types, t: owner).isService and ast.originOf(ms.types, reads: p.types, t: retTy) == owner
+end 'isServiceFactory'
 
 // recordCallFailure notes that the function a call runs can fail, for the try that catches it.
 function recordCallFailure(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID)
