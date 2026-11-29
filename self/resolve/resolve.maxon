@@ -1375,10 +1375,22 @@ end 'declaredByTheCorpus'
 // its arguments name and that is less visible than the surface, unless the surface is the library's (declaredByTheCorpus).
 function signatureType(mutates r Resolver, p ast.Project, s Surface, position String, tr ast.NodeID, mutates errs diag.ErrorList)
 	resolveTypeRef(r, p: p, tr: tr, errs: errs)
+	holdToSurface(r, p: p, s: s, position: position, tr: tr, errs: errs)
+end 'signatureType'
+
+// holdRefToSurface refuses the declaration ref where it is less visible than the surface, as holdToSurface does a type's.
+function holdRefToSurface(mutates r Resolver, p ast.Project, s Surface, position String, ref ast.DeclRef, mutates errs diag.ErrorList)
+	if s.tier != ast.Visibility.unexported and not declaredByTheCorpus(p, modID: r.modID) 'exposed'
+		reportIfHiddenUnlessExpanded(r, p: p, s: s, position: position, ref: ref, depth: 0 as Count, errs: errs)
+	end 'exposed'
+end 'holdRefToSurface'
+
+// holdToSurface refuses what the resolved type tr names and is less visible than the surface (signatureType).
+function holdToSurface(mutates r Resolver, p ast.Project, s Surface, position String, tr ast.NodeID, mutates errs diag.ErrorList)
 	if tr != 0 and s.tier != ast.Visibility.unexported and not declaredByTheCorpus(p, modID: r.modID) 'exposed'
 		requireExposable(r, p: p, s: s, position: position, tr: tr, errs: errs)
 	end 'exposed'
-end 'signatureType'
+end 'holdToSurface'
 
 function requireExposable(mutates r Resolver, p ast.Project, s Surface, position String, tr ast.NodeID, mutates errs diag.ErrorList)
 	requireExposableAt(r, p: p, s: s, position: position, tr: tr, depth: 0 as Count, errs: errs)
@@ -1400,10 +1412,8 @@ function requireExposableAt(mutates r Resolver, p ast.Project, s Surface, positi
 end 'requireExposableAt'
 
 function reportIfHiddenUnlessExpanded(mutates r Resolver, p ast.Project, s Surface, position String, ref ast.DeclRef, depth Count, mutates errs diag.ErrorList)
-	if r.expandsMembers and ref.module == r.modID and ast.isNestedAlias(ast.declName(p, ref: ref)) 'expanded'
-		return
-	end 'expanded'
-	if reportIfHidden(p, s: s, position: position, ref: ref, modID: r.modID, errs: errs) 'reported'
+	let expanded = r.expandsMembers and ref.module == r.modID and ast.isNestedAlias(ast.declName(p, ref: ref))
+	if not expanded and reportIfHidden(p, s: s, position: position, ref: ref, modID: r.modID, errs: errs) 'reported'
 		return
 	end 'reported'
 	if ref.module == r.modID and depth < p.modules[ast.modIndex(r.modID)].decls.count() 'walks'
@@ -1454,7 +1464,14 @@ function reportIfHidden(p ast.Project, s Surface, position String, ref ast.DeclR
 	end 'wide'
 	let d = ast.moduleDecl(p, ref: ref)
 	let tName = d.name()
-	pushErr(errs, modID: modID, off: s.at, code: diag.errExposesHiddenType, msg: diag.exposesLessVisibleType(ast.visibilityWord(s.tier), noun: s.noun, name: ast.inModule(p, modID: modID, name: s.name), typeTier: ast.visibilityWord(level), typeNoun: typeNoun(d), typeName: tName, position: position))
+	let msg = diag.exposesLessVisibleType(ast.visibilityWord(s.tier), noun: s.noun, name: ast.inModule(p, modID: modID, name: s.name), typeTier: ast.visibilityWord(level), typeNoun: typeNoun(d), typeName: tName, position: position)
+	// A signature that names the type twice in one position, as a tuple of two of it does, is refused once, as maxon does.
+	for e in errs 'reported'
+		if e.site.offset == s.at and e.code == diag.errExposesHiddenType and e.message == msg 'again'
+			return true
+		end 'again'
+	end 'reported'
+	pushErr(errs, modID: modID, off: s.at, code: diag.errExposesHiddenType, msg: msg)
 	// The signature still names the type it names, so the check of the modules that read it goes on beside the error.
 	errs[try errs.count() - 1 otherwise panic("the hidden type was reported")].recovered = true
 	return true
@@ -1685,6 +1702,13 @@ function resolveEnumDecl(mutates r Resolver, p ast.Project, ms ast.ModuleState, 
 	resolveConforms(r, p: p, s: s, conforms: ed.conforms, errs: errs)
 	for i in 0 upto ed.cases.count() 'cs'
 		resolveRawValue(r, p: p, ms: ms, raw: ed.cases[i].raw, errs: errs)
+		// A record that backs the cases is handed out by rawValue, so it is held to the enum's surface.
+		if ed.cases[i].raw != 0 and r.tree.kindOf(ed.cases[i].raw) == ast.NodeKind.structLitExpr 'record'
+			match r.res.decls.get(ed.cases[i].raw as Count) 'bound'
+				some(ref) then holdRefToSurface(r, p: p, s: s, position: "in its backing record", ref: ref, errs: errs)
+				none then break
+			end 'bound'
+		end 'record'
 	end 'cs'
 	resolveEnumKeys(r, p: p, ed: ed)
 	resolveNestedAliases(r, p: p, ms: ms, owner: ed.name, aliases: ast.AliasDeclList.create(0), statics: ed.statics, s: s, errs: errs)
@@ -1823,6 +1847,12 @@ function resolveExtensionDecl(mutates r Resolver, p ast.Project, ms ast.ModuleSt
 	let emptyFields = BoolStrMap.new()
 	for i in 0 upto xd.methods.count() 'meths'
 		let surface = methodSurface(r, owner: name, m: xd.methods[i])
+		// The extension's where is the contract of each of its methods: only a type that meets it has them.
+		for ci in 0 upto xd.whereList.count() 'cons'
+			for bi in 0 upto r.tree.listLen(xd.whereList[ci].bounds) 'bounds'
+				holdToSurface(r, p: p, s: surface, position: "in its where clause", tr: r.tree.listAt(xd.whereList[ci].bounds, index: bi) as ast.NodeID, errs: errs)
+			end 'bounds'
+		end 'cons'
 		if xd.methods[i].isStatic 'st'
 			resolveFuncDecl(r, p: p, ms: ms, f: xd.methods[i].clone(), s: surface, fieldNames: emptyFields, hasReceiver: false, errs: errs)
 		end 'st' else 'inst'
