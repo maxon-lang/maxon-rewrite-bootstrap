@@ -3362,7 +3362,9 @@ so the code at `run` must have released and freed what the behaviour holds by th
   eventfd on Linux and a kqueue on macOS; a completion whose key is an event entry readies the green thread that
   waits on it. An event entry (Go's pollDesc) is a user event's (`eventUserNew`, signalled from any thread) or a handle's
   (`eventRegister`): an fd or a HANDLE registered once, edge-triggered for reading and writing on Linux and macOS, and on
-  Windows with an OVERLAPPED of its own for each, an operation that completes at once posting nothing, or a process's
+  Windows with an OVERLAPPED of its own for each, an operation that completes at once posting nothing (so the entry is 128 bytes on
+  Windows, where it holds the two OVERLAPPEDs, and 64 on Linux and macOS, one cache line: `internal/abigen/entry.go`; entries are made a
+  page of the page heap at a time, so each is aligned to its size and shares no line with a record of another kind), or a process's
   (`eventProcessNew`), ready once a child the caller started has exited: its pidfd (`pidfd_open`, Linux 5.3) registered as a
   handle on Linux, a kqueue `EVFILT_PROC` with `NOTE_EXIT` on macOS, and on Windows a job object that holds the child alone
   and posts its "no process left" notification to the completion port, keyed by the entry. A wait

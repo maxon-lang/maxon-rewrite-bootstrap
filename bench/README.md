@@ -29,6 +29,8 @@ and 4 KiB on Linux.
 What an idle connection costs (16000 connections, macOS and arm64 Linux): 7 heap boxes with 456 B asked, about 512 B with
 their 8-byte headers, and the connection's 128-byte event entry, carved from the scheduler's blocks and not counted by the
 heap: about 535 B of RSS a connection (530-544 measured), against Go's 3600 (a goroutine's stack, its netFD and pollDesc).
+Those were measured with the 128-byte entry the three systems then had; the entry is 64 bytes on Linux and macOS now (Windows keeps its
+two OVERLAPPEDs and 128), and x64 Linux (WSL, 16000 connections) went from 604-608 to 540-544 B of RSS a connection.
 
 The Linux wake latency depends on where the kernel puts the two threads, not on the runtime. In a VM (OrbStack, 7 vCPUs)
 a wake that crosses to another, halted vCPU costs about 10 µs each way, so a run whose server thread and peer thread

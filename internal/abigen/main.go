@@ -44,7 +44,8 @@ func main() {
 }
 
 // generate is the text of one output file. The runtime's source is compiled for one target, so a row whose value the
-// arm64 kernel differs in is written under `#if arch(arm64)` with that value, and under its `#else` with x64's; the
+// system differs in (the event entry's, entry.go) is written under `#if os(Windows)` with Windows' and under its `#else` with the
+// other systems', and a row whose value the arm64 kernel differs in is written under `#if arch(arm64)` with that value, and under its `#else` with x64's; the
 // backend writes the code of every target, so it gets the arm64 value of such a row by the row's name after arm64.
 func generate(o output) string {
 	var rows []layoutConst
@@ -75,7 +76,9 @@ func generate(o output) string {
 				arm64 = append(arm64, c)
 			}
 		}
-		return o.gen(shared) + "\n#if arch(arm64)\n" + indented(o.gen(arm64)) + "#else\n" + indented(o.gen(differing)) + "#endif\n"
+		return o.gen(slices.Concat(shared, entryConsts(true, true))) +
+			"\n#if os(Windows)\n" + indented(o.gen(entryConsts(true, false))) + "#else\n" + indented(o.gen(entryConsts(false, false))) + "#endif\n" +
+			"\n#if arch(arm64)\n" + indented(o.gen(arm64)) + "#else\n" + indented(o.gen(differing)) + "#endif\n"
 	case toSelfBack:
 		var arm64 []layoutConst
 		for _, c := range rows {

@@ -846,39 +846,6 @@ let threadBlockMachineOffset = 2344 as Count
 // threadBlockBytes is the size of a thread's block: room for eventSlots events of windowsEntryBytes each, the larger of the two systems', the pinned green thread, a change of a user event and the thread's number.
 let threadBlockBytes = 2352 as Count
 
-// entryReadStateOffset is where an event entry holds the state of a wait to read, or of a user event: the green thread that waits, eventQueued once an event came that no wait has taken, or what claimed the wake of the waiter (a deadline, a close, a cancel), exchanged atomically.
-let entryReadStateOffset = 0 as Count
-
-// entryHandleOffset is where an event entry holds its handle: the fd or the HANDLE registered, or for a user event the eventfd that signals it, on Linux, and the kqueue whose user event of the entry signals it, on macOS.
-let entryHandleOffset = 8 as Count
-
-// entryWriteStateOffset is where an event entry holds the state of a wait to write, as entryReadStateOffset's.
-let entryWriteStateOffset = 16 as Count
-
-// entryKindOffset is where an event entry holds what it is: free, a user event, or a handle.
-let entryKindOffset = 24 as Count
-
-// entryClosingOffset is where an event entry holds 1 once it is evicted, so its waits end and a wait after ends at once.
-let entryClosingOffset = 32 as Count
-
-// entryWaitingOffset is where an event entry holds how many green threads are in a wait on it, stepped atomically: a close waits until none is.
-let entryWaitingOffset = 40 as Count
-
-// entryLinkOffset is where a free event entry holds the next of the scheduler's free list.
-let entryLinkOffset = 48 as Count
-
-// entryReadOverlappedOffset is where an event entry holds the OVERLAPPED of a read of its handle, on Windows, four words, whose completion readies the wait to read.
-let entryReadOverlappedOffset = 56 as Count
-
-// entryWriteOverlappedOffset is where an event entry holds the OVERLAPPED of a write of its handle, on Windows, four words, whose completion readies the wait to write.
-let entryWriteOverlappedOffset = 88 as Count
-
-// entryOrphanOffset is where a process's event entry holds the pid of the child whose exit it is watched for by no green thread (0 for none): the take of its event reaps the child and gives the entry back, and whoever exchanges the word to 0 first owns that. Other kinds of entry use the word for what they hold: on Windows a handle's entry says in it which of its modes has an operation in flight, and a socket's entry holds its base handle.
-let entryOrphanOffset = 120 as Count
-
-// eventEntryBytes is the size of an event entry.
-let eventEntryBytes = 128 as Count
-
 // windowsEntryKeyOffset is where an OVERLAPPED_ENTRY holds the completion key.
 let windowsEntryKeyOffset = 0 as Count
 
@@ -1742,6 +1709,47 @@ let macosSpawnSetPgroup = 2 as Count
 
 // macosSpawnSetSid is POSIX_SPAWN_SETSID: the child leads a new session, and a process group of its own, with no controlling terminal.
 let macosSpawnSetSid = 1024 as Count
+
+// entryReadStateOffset is where an event entry holds the state of a wait to read, or of a user event: the green thread that waits, eventQueued once an event came that no wait has taken, or what claimed the wake of the waiter (a deadline, a close, a cancel), exchanged atomically.
+let entryReadStateOffset = 0 as Count
+
+// entryHandleOffset is where an event entry holds its handle: the fd or the HANDLE registered, or for a user event the eventfd that signals it, on Linux, and the kqueue whose user event of the entry signals it, on macOS.
+let entryHandleOffset = 8 as Count
+
+// entryWriteStateOffset is where an event entry holds the state of a wait to write, as entryReadStateOffset's.
+let entryWriteStateOffset = 16 as Count
+
+// entryKindOffset is where an event entry holds what it is: free, a user event, or a handle.
+let entryKindOffset = 24 as Count
+
+// entryClosingOffset is where an event entry holds 1 once it is evicted, so its waits end and a wait after ends at once.
+let entryClosingOffset = 32 as Count
+
+// entryWaitingOffset is where an event entry holds how many green threads are in a wait on it, stepped atomically: a close waits until none is.
+let entryWaitingOffset = 40 as Count
+
+// entryLinkOffset is where a free event entry holds the next of the scheduler's free list.
+let entryLinkOffset = 48 as Count
+
+#if os(Windows)
+	// entryReadOverlappedOffset is where an event entry holds the OVERLAPPED of a read of its handle, four words, whose completion readies the wait to read; only Windows' entry has it.
+	let entryReadOverlappedOffset = 56 as Count
+
+	// entryWriteOverlappedOffset is where an event entry holds the OVERLAPPED of a write of its handle, four words, whose completion readies the wait to write; only Windows' entry has it.
+	let entryWriteOverlappedOffset = 88 as Count
+
+	// entryOrphanOffset is where a process's event entry holds the pid of the child whose exit it is watched for by no green thread (0 for none): the take of its event reaps the child and gives the entry back, and whoever exchanges the word to 0 first owns that. Other kinds of entry use the word for what they hold: on Windows a handle's entry says in it which of its modes has an operation in flight, and a socket's entry holds its base handle.
+	let entryOrphanOffset = 120 as Count
+
+	// eventEntryBytes is the size of an event entry: two lines on Windows, one on Linux and macOS.
+	let eventEntryBytes = 128 as Count
+#else
+	// entryOrphanOffset is where a process's event entry holds the pid of the child whose exit it is watched for by no green thread (0 for none): the take of its event reaps the child and gives the entry back, and whoever exchanges the word to 0 first owns that. Other kinds of entry use the word for what they hold: on Windows a handle's entry says in it which of its modes has an operation in flight, and a socket's entry holds its base handle.
+	let entryOrphanOffset = 56 as Count
+
+	// eventEntryBytes is the size of an event entry: two lines on Windows, one on Linux and macOS.
+	let eventEntryBytes = 64 as Count
+#endif
 
 #if arch(arm64)
 	// linuxSysRead is read(fd, buffer, count).

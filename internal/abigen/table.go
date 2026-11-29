@@ -767,31 +767,7 @@ var layouts = []layoutConst{
 	{"threadBlockBytes", 294, false, toRuntime,
 		"the size of a thread's block: room for eventSlots events of windowsEntryBytes each, the larger of the two systems', the pinned green thread, a change of a user event and the thread's number."},
 
-	// An event entry: what a green thread waits on in the event queue, a system handle registered with it (eventRegister) or a user
-	// event (eventUserNew), with a state word for each way it is waited on, reading and writing, readied by an event or a
-	// completion whose key is the entry.
-	{"entryReadStateOffset", 0, false, toRuntime,
-		"where an event entry holds the state of a wait to read, or of a user event: the green thread that waits, eventQueued once an event came that no wait has taken, or what claimed the wake of the waiter (a deadline, a close, a cancel), exchanged atomically."},
-	{"entryHandleOffset", 1, false, toRuntime,
-		"where an event entry holds its handle: the fd or the HANDLE registered, or for a user event the eventfd that signals it, on Linux, and the kqueue whose user event of the entry signals it, on macOS."},
-	{"entryWriteStateOffset", 2, false, toRuntime,
-		"where an event entry holds the state of a wait to write, as entryReadStateOffset's."},
-	{"entryKindOffset", 3, false, toRuntime,
-		"where an event entry holds what it is: free, a user event, or a handle."},
-	{"entryClosingOffset", 4, false, toRuntime,
-		"where an event entry holds 1 once it is evicted, so its waits end and a wait after ends at once."},
-	{"entryWaitingOffset", 5, false, toRuntime,
-		"where an event entry holds how many green threads are in a wait on it, stepped atomically: a close waits until none is."},
-	{"entryLinkOffset", 6, false, toRuntime,
-		"where a free event entry holds the next of the scheduler's free list."},
-	{"entryReadOverlappedOffset", 7, false, toRuntime,
-		"where an event entry holds the OVERLAPPED of a read of its handle, on Windows, four words, whose completion readies the wait to read."},
-	{"entryWriteOverlappedOffset", 11, false, toRuntime,
-		"where an event entry holds the OVERLAPPED of a write of its handle, on Windows, four words, whose completion readies the wait to write."},
-	{"entryOrphanOffset", 15, false, toRuntime,
-		"where a process's event entry holds the pid of the child whose exit it is watched for by no green thread (0 for none): the take of its event reaps the child and gives the entry back, and whoever exchanges the word to 0 first owns that. Other kinds of entry use the word for what they hold: on Windows a handle's entry says in it which of its modes has an operation in flight, and a socket's entry holds its base handle."},
-	{"eventEntryBytes", 16, false, toRuntime,
-		"the size of an event entry."},
+	// An event entry's layout differs by system (entry.go).
 
 	// A Windows OVERLAPPED_ENTRY, which GetQueuedCompletionStatusEx fills one of for each completion.
 	{"windowsEntryKeyOffset", 0, false, toRuntime,

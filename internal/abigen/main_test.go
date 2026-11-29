@@ -22,6 +22,43 @@ func TestGeneratedFilesAreCurrent(t *testing.T) {
 	}
 }
 
+// overlappedWords is the size of an OVERLAPPED in words.
+const overlappedWords = 4
+
+func TestEventEntryIsWholeLinesAndItsFieldsDoNotOverlap(t *testing.T) {
+	for _, windows := range []bool{true, false} {
+		size := 0
+		for _, r := range eventEntry {
+			if r.name == "eventEntryBytes" {
+				size = r.words(windows)
+			}
+		}
+		if size == 0 || size*wordSize%entryLineBytes != 0 {
+			t.Errorf("windows=%v: an event entry of %d words is not a whole number of %d-byte lines", windows, size, entryLineBytes)
+		}
+		taken := make([]string, size)
+		for _, r := range eventEntry {
+			words := r.words(windows)
+			if r.name == "eventEntryBytes" || words == absent {
+				continue
+			}
+			width := 1
+			if strings.HasSuffix(r.name, "OverlappedOffset") {
+				width = overlappedWords
+			}
+			for w := words; w < words+width; w++ {
+				if w >= size {
+					t.Errorf("windows=%v: %s is past the end of the entry", windows, r.name)
+				} else if taken[w] != "" {
+					t.Errorf("windows=%v: %s overlaps %s at word %d", windows, r.name, taken[w], w)
+				} else {
+					taken[w] = r.name
+				}
+			}
+		}
+	}
+}
+
 func TestImportsFileIsCurrent(t *testing.T) {
 	got, err := os.ReadFile(importsFile)
 	if err != nil {
