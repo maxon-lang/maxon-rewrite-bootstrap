@@ -7050,9 +7050,16 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   is read whole before the handler is called and a refusal from the head closes, so no answer leaves a body unread; the drain
   comes with bodies streamed to the handler. maxon's `accept()`, `HttpServerLimits` and `HttpServeEnd` are not provided; the spec tests of maxon's server
   and responder (`http-server.md`, `http-responder.md`), which are written to its handler, are skipped with this reason.
-  Not yet: the Linux clock read through the vDSO's `clock_gettime` (`__kernel_clock_gettime` on arm64, `__vdso_clock_gettime`
-  on x64), found from the auxiliary vector's AT_SYSINFO_EHDR as Go's `runtime/vdso_linux.go` does and called on a stack large
-  enough for it, which would take the system call out of each answer's Date.
+  Not yet (the owner has deferred each):
+  - the Linux clock read through the vDSO's `clock_gettime` (`__kernel_clock_gettime` on arm64, `__vdso_clock_gettime`
+    on x64), found from the auxiliary vector's AT_SYSINFO_EHDR as Go's `runtime/vdso_linux.go` does and called on a stack
+    large enough for it, which would take the system call out of each answer's Date;
+  - a `ByteArray` append of a byte view, as a speed-up of the head writer, which needs `append` generalised, since neither
+    maxon nor minimaxon overloads;
+  - further allocation work, the count of `tests/run/a-kept-answer-allocates-only-the-boxes-the-compiler-has-yet-to-place`
+    going down as the compiler's items land;
+  - removing the `zeroRange` calls that follow an `alloc` that already zeroes, and the ranged-count rules for `copyBytes`
+    and the fills.
 - **Where RFC 9110 and RFC 9112 say SHOULD or MAY, the server's choices** (the cases Http11Probe and h1spec raised; every
   MUST they test is met and has its test in `tests/run`):
   - A transfer coding other than chunked is a 400, where §6.1 says SHOULD 501 (decided: it is malformed framing first).
