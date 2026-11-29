@@ -354,6 +354,25 @@ more. At one connection minimaxon answers 1.30 times Go's a second and at eight 
 holds both. Leaving the first chunk in place took 0.04-0.27 µs off (2.88-2.89 against 2.93-2.97 at one connection, 2.53-2.56
 against 2.73-2.83 at 64, in two rounds each before the lane's commit).
 
+The allocations of a kept answer (GET /, a 13-byte body, the client in a child process; the server's process-wide count over
+two runs of 1000 and 2000 answers on one connection each): 40 an answer, then 38 with the read buffer kept from one answer to
+the next request (released once the connection is idle past IdleBufferGraceMs, 1 s), 31 with the answer written into a buffer
+the Wire keeps and sent from it alone, 29 with a whole request answered at once, its head never held, and 27 with the head
+deadline armed only where the head is not whole. tests/run/a-kept-answer-allocates-only-the-boxes-the-compiler-has-yet-to-place
+holds 27 and names each box left, all the compiler's or the runtime's to place. `rps.sh` before and after, the medians of three
+interleaved rounds of 5 s, requests a second / user µs an answer:
+
+| kept connections | before | after |
+|---|---|---|
+| 1 | 70638 / 1.64 | 70869 / 1.67 |
+| 8 | 231676 / 1.06 | 239079 / 1.10 |
+| 64 | 245998 / 1.25 | 243028 / 1.28 |
+
+Both are within the spread of the runs (Go's lanes moved as much). The thirteen boxes are about what the head now costs
+written a byte at a time (`writeText`: a push and a byte read for each of its 120 bytes), where the joins copied by words;
+an append of a String's bytes to a ByteArray in one copy (the IR's arrayAppendText, which no built-in exposes) would take that
+back.
+
 ## slice: copying a span of an array
 
 What `Array.slice` costs a byte, against Go's `make` and `copy` of the same.
