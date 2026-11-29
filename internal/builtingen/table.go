@@ -168,8 +168,8 @@ type rawType struct {
 }
 
 var builtinTypes = []builtinType{
-	{Key: "Array", Name: "Array", Params: []string{"T"}, Managed: true, Subscriptable: true},
-	{Key: "FixedArray", Name: "FixedArray", Params: []string{"T"}, Kind: "Array", Managed: true, Subscriptable: true},
+	{Key: "Array", Name: "Array", Params: []string{"Element"}, Managed: true, Subscriptable: true},
+	{Key: "FixedArray", Name: "FixedArray", Params: []string{"Element"}, Kind: "Array", Managed: true, Subscriptable: true},
 	// ManagedMemory is maxon's raw buffer: the box of an array, seen through maxon's buffer operations, each of which is
 	// the array operation that does the same.
 	{Key: "ManagedMemory", Name: "__ManagedMemory", Params: []string{"T"}, Kind: "Array", Managed: true, Raw: &rawType{
@@ -852,36 +852,36 @@ var tableFunctions = []function{
 	{Owner: "Array", Name: "create", Static: true, Params: []string{"count ElementIndex", "zeroed Bool"}, Result: "Self", Intrinsic: "ArrayCreateZeroed", Field: "ArrayCreateZeroed", Checked: true},
 	// init makes the array of a raw buffer, which is an array's box. As in maxon the call is no door of its own: the buffer's
 	// type is, which only the library tiers name.
-	{Owner: "Array", Name: "init", Static: true, Params: []string{"consumes managed ManagedMemory with T"}, Result: "Self", Intrinsic: "ArrayFromMemory"},
-	{Owner: "Array", Name: "filled", Static: true, Params: []string{"count ElementIndex", "consumes value T"}, Result: "Self", Bounds: []string{"T Copyable"}, Intrinsic: "ArrayFilled"},
+	{Owner: "Array", Name: "init", Static: true, Params: []string{"consumes managed ManagedMemory with Element"}, Result: "Self", Intrinsic: "ArrayFromMemory"},
+	{Owner: "Array", Name: "filled", Static: true, Params: []string{"count ElementIndex", "consumes value Element"}, Result: "Self", Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayFilled"},
 	{Owner: "Array", Name: "count", Result: "Count", Intrinsic: "ArrayCount", Measure: measureCount},
 	{Owner: "Array", Name: "isEmpty", Result: "Bool", Intrinsic: "ArrayIsEmpty", Measure: measureIsEmpty},
 	{Owner: "Array", Name: "capacity", Result: "ReportedCapacity", Intrinsic: "ArrayCapacity"},
 	// get and set have a twin that cannot fail, for the call whose index the checker proved below the count.
-	{Owner: "Array", Name: "get", Params: []string{"index ElementIndex"}, Result: "T", Bounds: []string{"T Copyable"}, Throws: "ArrayError", Intrinsic: "ArrayGet", Requires: requiresIndexBelow, Proven: "ArrayGetProven"},
-	{Owner: "Array", Name: "get", Params: []string{"index ElementIndex"}, Result: "T", Bounds: []string{"T Copyable"}, Intrinsic: "ArrayGetProven", Field: "ArrayGetProven", Requires: requiresIndexBelow},
-	{Owner: "Array", Name: "set", Self: "mutates", Params: []string{"index ElementIndex", "consumes value T"}, Bounds: []string{"T Droppable"}, Throws: "ArrayError", Intrinsic: "ArraySet", Requires: requiresIndexBelow, Count: countKeep, Proven: "ArraySetProven"},
-	{Owner: "Array", Name: "set", Self: "mutates", Params: []string{"index ElementIndex", "consumes value T"}, Bounds: []string{"T Droppable"}, Intrinsic: "ArraySetProven", Field: "ArraySetProven", Requires: requiresIndexBelow, Count: countKeep},
-	{Owner: "Array", Name: "push", Self: "mutates", Params: []string{"consumes value T"}, Intrinsic: "ArrayPush", Count: countGrowOne},
-	{Owner: "Array", Name: "append", Self: "mutates", Params: []string{"other Self"}, Bounds: []string{"T Copyable"}, Intrinsic: "ArrayAppend", Count: countGrow},
-	{Owner: "Array", Name: "insert", Self: "mutates", Params: []string{"at ElementIndex", "consumes value T"}, Intrinsic: "ArrayInsert", Count: countGrowOne},
+	{Owner: "Array", Name: "get", Params: []string{"index ElementIndex"}, Result: "Element", Bounds: []string{"Element Copyable"}, Throws: "ArrayError", Intrinsic: "ArrayGet", Requires: requiresIndexBelow, Proven: "ArrayGetProven"},
+	{Owner: "Array", Name: "get", Params: []string{"index ElementIndex"}, Result: "Element", Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayGetProven", Field: "ArrayGetProven", Requires: requiresIndexBelow},
+	{Owner: "Array", Name: "set", Self: "mutates", Params: []string{"index ElementIndex", "consumes value Element"}, Bounds: []string{"Element Droppable"}, Throws: "ArrayError", Intrinsic: "ArraySet", Requires: requiresIndexBelow, Count: countKeep, Proven: "ArraySetProven"},
+	{Owner: "Array", Name: "set", Self: "mutates", Params: []string{"index ElementIndex", "consumes value Element"}, Bounds: []string{"Element Droppable"}, Intrinsic: "ArraySetProven", Field: "ArraySetProven", Requires: requiresIndexBelow, Count: countKeep},
+	{Owner: "Array", Name: "push", Self: "mutates", Params: []string{"consumes value Element"}, Intrinsic: "ArrayPush", Count: countGrowOne},
+	{Owner: "Array", Name: "append", Self: "mutates", Params: []string{"other Self"}, Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayAppend", Count: countGrow},
+	{Owner: "Array", Name: "insert", Self: "mutates", Params: []string{"at ElementIndex", "consumes value Element"}, Intrinsic: "ArrayInsert", Count: countGrowOne},
 	// remove and pop shrink the count where they succeed and change nothing where they fail, so shrink is true of both exits;
 	// their twins, which only succeed, shrink it by exactly one.
-	{Owner: "Array", Name: "remove", Self: "mutates", Params: []string{"at ElementIndex"}, Result: "T", Throws: "ArrayError", Intrinsic: "ArrayRemove", Requires: requiresIndexBelow, Count: countShrink, Proven: "ArrayRemoveProven"},
-	{Owner: "Array", Name: "remove", Self: "mutates", Params: []string{"at ElementIndex"}, Result: "T", Intrinsic: "ArrayRemoveProven", Field: "ArrayRemoveProven", Requires: requiresIndexBelow, Count: countShrinkOne},
-	{Owner: "Array", Name: "pop", Self: "mutates", Result: "T", Throws: "ArrayError", Intrinsic: "ArrayPop", Requires: requiresNonEmpty, Count: countShrink, Proven: "ArrayPopProven"},
-	{Owner: "Array", Name: "pop", Self: "mutates", Result: "T", Intrinsic: "ArrayPopProven", Field: "ArrayPopProven", Requires: requiresNonEmpty, Count: countShrinkOne},
+	{Owner: "Array", Name: "remove", Self: "mutates", Params: []string{"at ElementIndex"}, Result: "Element", Throws: "ArrayError", Intrinsic: "ArrayRemove", Requires: requiresIndexBelow, Count: countShrink, Proven: "ArrayRemoveProven"},
+	{Owner: "Array", Name: "remove", Self: "mutates", Params: []string{"at ElementIndex"}, Result: "Element", Intrinsic: "ArrayRemoveProven", Field: "ArrayRemoveProven", Requires: requiresIndexBelow, Count: countShrinkOne},
+	{Owner: "Array", Name: "pop", Self: "mutates", Result: "Element", Throws: "ArrayError", Intrinsic: "ArrayPop", Requires: requiresNonEmpty, Count: countShrink, Proven: "ArrayPopProven"},
+	{Owner: "Array", Name: "pop", Self: "mutates", Result: "Element", Intrinsic: "ArrayPopProven", Field: "ArrayPopProven", Requires: requiresNonEmpty, Count: countShrinkOne},
 	// dropEmpty ends an array of count 0, the one whose every slot below its count is empty, and traps otherwise.
 	{Owner: "Array", Name: "dropEmpty", Self: "consumes", Intrinsic: "ArrayDropEmpty"},
 	// clear and truncate drop the elements they remove; reserve makes the buffer hold a count, which no part of the array's value
 	// shows; resize grows with zero elements, which the checker holds to an element that has one.
-	{Owner: "Array", Name: "clear", Self: "mutates", Bounds: []string{"T Droppable"}, Intrinsic: "ArrayClear", Count: countShrink},
-	{Owner: "Array", Name: "truncate", Self: "mutates", Params: []string{"newLength ElementIndex"}, Bounds: []string{"T Droppable"}, Intrinsic: "ArrayTruncate", Count: countShrink},
+	{Owner: "Array", Name: "clear", Self: "mutates", Bounds: []string{"Element Droppable"}, Intrinsic: "ArrayClear", Count: countShrink},
+	{Owner: "Array", Name: "truncate", Self: "mutates", Params: []string{"newLength ElementIndex"}, Bounds: []string{"Element Droppable"}, Intrinsic: "ArrayTruncate", Count: countShrink},
 	{Owner: "Array", Name: "reserve", Self: "mutates", Params: []string{"minCapacity ElementIndex"}, Intrinsic: "ArrayReserve", Count: countKeep},
-	{Owner: "Array", Name: "resize", Self: "mutates", Params: []string{"newLength ElementIndex"}, Bounds: []string{"T Droppable"}, Intrinsic: "ArrayResize", Checked: true},
-	{Owner: "Array", Name: "slice", Params: []string{"start ElementIndex", "endIndex ElementIndex"}, Result: "Self", Bounds: []string{"T Copyable"}, Throws: "ArrayError", Intrinsic: "ArraySlice"},
-	{Owner: "Array", Name: "growFilled", Self: "mutates", Params: []string{"newLength ElementIndex", "value T"}, Bounds: []string{"T Copyable"}, Intrinsic: "ArrayGrowFilled"},
-	{Owner: "Array", Name: "refill", Self: "mutates", Params: []string{"newLength ElementIndex", "value T"}, Bounds: []string{"T Copyable"}, Intrinsic: "ArrayRefill"},
+	{Owner: "Array", Name: "resize", Self: "mutates", Params: []string{"newLength ElementIndex"}, Bounds: []string{"Element Droppable"}, Intrinsic: "ArrayResize", Checked: true},
+	{Owner: "Array", Name: "slice", Params: []string{"start ElementIndex", "endIndex ElementIndex"}, Result: "Self", Bounds: []string{"Element Copyable"}, Throws: "ArrayError", Intrinsic: "ArraySlice"},
+	{Owner: "Array", Name: "growFilled", Self: "mutates", Params: []string{"newLength ElementIndex", "value Element"}, Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayGrowFilled"},
+	{Owner: "Array", Name: "refill", Self: "mutates", Params: []string{"newLength ElementIndex", "value Element"}, Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayRefill"},
 	// hashesAsStorage and storageHash are maxon's __Builtins.elementsHashAsStorage() and __Builtins.hashArrayStorage(self),
 	// which cmd/convert writes as them: whether the array hashes as the fold of the bytes of its storage (ast.storageHashes),
 	// and that fold under a seed, the library's alone.
@@ -890,13 +890,13 @@ var tableFunctions = []function{
 	// contains, containsSequence and equals are maxon's for an element that is Equatable; the checker holds them to the
 	// elements this compiler compares itself (checkElementsComparable), and the library's equalsByElements is an array's
 	// equals of any other element (ast.runsBuiltin).
-	{Owner: "Array", Name: "contains", Params: []string{"element T"}, Result: "Bool", Intrinsic: "ArrayContains", Checked: true},
+	{Owner: "Array", Name: "contains", Params: []string{"element Element"}, Result: "Bool", Intrinsic: "ArrayContains", Checked: true},
 	{Owner: "Array", Name: "containsSequence", Params: []string{"sequence Self"}, Result: "Bool", Intrinsic: "ArrayContainsSequence", Checked: true},
 	{Owner: "Array", Name: "equals", Params: []string{"other Self"}, Result: "Bool", Intrinsic: "ArrayEquals", Checked: true},
-	{Owner: "Array", Name: "first", Result: "T", Bounds: []string{"T Copyable"}, Throws: "ArrayError", Intrinsic: "ArrayFirst", Requires: requiresNonEmpty, Proven: "ArrayFirstProven"},
-	{Owner: "Array", Name: "first", Result: "T", Bounds: []string{"T Copyable"}, Intrinsic: "ArrayFirstProven", Field: "ArrayFirstProven", Requires: requiresNonEmpty},
-	{Owner: "Array", Name: "last", Result: "T", Bounds: []string{"T Copyable"}, Throws: "ArrayError", Intrinsic: "ArrayLast", Requires: requiresNonEmpty, Proven: "ArrayLastProven"},
-	{Owner: "Array", Name: "last", Result: "T", Bounds: []string{"T Copyable"}, Intrinsic: "ArrayLastProven", Field: "ArrayLastProven", Requires: requiresNonEmpty},
+	{Owner: "Array", Name: "first", Result: "Element", Bounds: []string{"Element Copyable"}, Throws: "ArrayError", Intrinsic: "ArrayFirst", Requires: requiresNonEmpty, Proven: "ArrayFirstProven"},
+	{Owner: "Array", Name: "first", Result: "Element", Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayFirstProven", Field: "ArrayFirstProven", Requires: requiresNonEmpty},
+	{Owner: "Array", Name: "last", Result: "Element", Bounds: []string{"Element Copyable"}, Throws: "ArrayError", Intrinsic: "ArrayLast", Requires: requiresNonEmpty, Proven: "ArrayLastProven"},
+	{Owner: "Array", Name: "last", Result: "Element", Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayLastProven", Field: "ArrayLastProven", Requires: requiresNonEmpty},
 
 	// A slot array's count, get, push and clear are the array's, at the same intrinsics. Its own are the operations that leave
 	// or meet an empty slot, which an array, whose every slot below its count is filled, does not have: create(n), whose n
@@ -931,15 +931,15 @@ var tableFunctions = []function{
 	// which the checker chooses for a call of create by its arguments. get and set at an index the checker proves inside
 	// the count are the rows that cannot fail, which an array's get and set share.
 	{Owner: "FixedArray", Name: "create", Static: true, Result: "Self", Intrinsic: "FixedArrayCreate", Checked: true},
-	{Owner: "FixedArray", Name: "create", Static: true, Params: []string{"consumes value: T"}, Result: "Self", Bounds: []string{"T Copyable"}, Intrinsic: "FixedArrayFilled", Field: "FixedArrayCreateFilled"},
+	{Owner: "FixedArray", Name: "create", Static: true, Params: []string{"consumes value: Element"}, Result: "Self", Bounds: []string{"Element Copyable"}, Intrinsic: "FixedArrayFilled", Field: "FixedArrayCreateFilled"},
 	{Owner: "FixedArray", Name: "create", Static: true, Params: []string{"count ElementIndex"}, Result: "Self", Intrinsic: "FixedArrayCreateCounted", Field: "FixedArrayCreateCounted", Checked: true},
-	{Owner: "FixedArray", Name: "create", Static: true, Params: []string{"count ElementIndex", "consumes value T"}, Result: "Self", Bounds: []string{"T Copyable"}, Intrinsic: "ArrayFilled", Field: "FixedArrayCreateCountedFilled"},
+	{Owner: "FixedArray", Name: "create", Static: true, Params: []string{"count ElementIndex", "consumes value Element"}, Result: "Self", Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayFilled", Field: "FixedArrayCreateCountedFilled"},
 	{Owner: "FixedArray", Name: "count", Result: "Count", Intrinsic: "FixedArrayCount", Measure: measureCount},
-	{Owner: "FixedArray", Name: "get", Params: []string{"index ElementIndex"}, Result: "T", Bounds: []string{"T Copyable"}, Throws: "ArrayError", Intrinsic: "ArrayGet", Requires: requiresIndexBelow, Proven: "FixedArrayGetProven"},
-	{Owner: "FixedArray", Name: "get", Params: []string{"index ElementIndex"}, Result: "T", Bounds: []string{"T Copyable"}, Intrinsic: "ArrayGetProven", Field: "FixedArrayGetProven", Requires: requiresIndexBelow},
-	{Owner: "FixedArray", Name: "set", Self: "mutates", Params: []string{"index ElementIndex", "consumes value T"}, Bounds: []string{"T Droppable"}, Throws: "ArrayError", Intrinsic: "ArraySet", Requires: requiresIndexBelow, Count: countKeep, Proven: "FixedArraySetProven"},
-	{Owner: "FixedArray", Name: "set", Self: "mutates", Params: []string{"index ElementIndex", "consumes value T"}, Bounds: []string{"T Droppable"}, Intrinsic: "ArraySetProven", Field: "FixedArraySetProven", Requires: requiresIndexBelow, Count: countKeep},
-	{Owner: "FixedArray", Name: "refill", Self: "mutates", Params: []string{"value T"}, Bounds: []string{"T Copyable"}, Intrinsic: "FixedArrayRefill", Count: countKeep},
+	{Owner: "FixedArray", Name: "get", Params: []string{"index ElementIndex"}, Result: "Element", Bounds: []string{"Element Copyable"}, Throws: "ArrayError", Intrinsic: "ArrayGet", Requires: requiresIndexBelow, Proven: "FixedArrayGetProven"},
+	{Owner: "FixedArray", Name: "get", Params: []string{"index ElementIndex"}, Result: "Element", Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayGetProven", Field: "FixedArrayGetProven", Requires: requiresIndexBelow},
+	{Owner: "FixedArray", Name: "set", Self: "mutates", Params: []string{"index ElementIndex", "consumes value Element"}, Bounds: []string{"Element Droppable"}, Throws: "ArrayError", Intrinsic: "ArraySet", Requires: requiresIndexBelow, Count: countKeep, Proven: "FixedArraySetProven"},
+	{Owner: "FixedArray", Name: "set", Self: "mutates", Params: []string{"index ElementIndex", "consumes value Element"}, Bounds: []string{"Element Droppable"}, Intrinsic: "ArraySetProven", Field: "FixedArraySetProven", Requires: requiresIndexBelow, Count: countKeep},
+	{Owner: "FixedArray", Name: "refill", Self: "mutates", Params: []string{"value Element"}, Bounds: []string{"Element Copyable"}, Intrinsic: "FixedArrayRefill", Count: countKeep},
 
 	// A buffer's length is the count of its elements, and get gives a copy of the one at an index below it, as an array's do.
 	{Owner: "ManagedMemory", Name: "length", Result: "Count", Intrinsic: "ArrayCount"},

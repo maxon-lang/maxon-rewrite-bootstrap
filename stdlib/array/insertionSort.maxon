@@ -8,7 +8,7 @@
 // sort helper file spells.
 
 export extension Array
-	public typealias SortComparator = function(T, T) returns core.Ordering
+	public typealias SortComparator = function(Element, Element) returns core.Ordering
 
 	// In-place insertion sort over the closed-open range [lo, hi).
 	// Stable: equal elements keep relative order because the bubble loop
@@ -17,7 +17,7 @@ export extension Array
 	//
 	// The pending element bubbles down via raw SWAPS rather than the textbook hold-and-shift form: a swap moves
 	// ownership between slots with refcounts unchanged, so managed elements relocate without a retain or a release.
-	export function internalInsertionSortRange(mutates self, lo ElementIndex, hi ElementIndex, cmp SortComparator) where T implements Copyable
+	export function internalInsertionSortRange(mutates self, lo ElementIndex, hi ElementIndex, cmp SortComparator) where Element implements Copyable
 		if hi <= (try lo + 1 otherwise panic("out of range")) 'trivial'
 			return
 		end 'trivial'

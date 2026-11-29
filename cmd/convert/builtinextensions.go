@@ -6,14 +6,8 @@ import (
 	"strings"
 )
 
-// builtinTypeParams are the names the built-in table gives the type parameter of each generic type minimaxon builds in, where
-// maxon's library names it `Element`: an extension of the type names it as the table does (README, "Extensions").
-var builtinTypeParams = map[string]string{
-	"Array": "T",
-}
-
-// maxonElementParam is the name of the type parameter of maxon's generic collections.
-const maxonElementParam = "Element"
+// builtinGenericTargets are the generic types minimaxon builds in whose library declaration maxon writes as a type of its own.
+var builtinGenericTargets = []string{"Array"}
 
 // storageHashCalls are the calls of maxon's library that ask the compiler about an array's native storage hashing, and what
 // minimaxon writes for each: the library's own members of the built-in Array that answer them (internal/builtingen),
@@ -33,7 +27,7 @@ var storageHashCalls = []struct{ maxon, here []token }{
 }
 
 // rewriteBuiltinExtensions writes each extension of a type that minimaxon builds in (Array) as minimaxon has it:
-// the type parameter under the built-in table's name, the receiver's own storage as `self.managed`, the members the
+// the receiver's own storage as `self.managed`, the members the
 // built-in declares left out (the table has them natively), and the calls that ask for the native storage hash as the
 // members that answer them here.
 func rewriteBuiltinExtensions(lines []sourceLine) {
@@ -47,13 +41,12 @@ func rewriteBuiltinExtensions(lines []sourceLine) {
 			continue
 		}
 		target := l.code[declIdx+1].text
-		param, ok := builtinTypeParams[target]
-		if !ok {
+		if !slices.Contains(builtinGenericTargets, target) {
 			continue
 		}
 		last := topLevelEnd(lines, i)
 		for k := i; k <= last; k++ {
-			renameInLine(&lines[k], param)
+			qualifyManaged(&lines[k])
 		}
 		dropNativeMembers(lines, i, last, target)
 		for k := i; k <= last; k++ {
@@ -63,15 +56,11 @@ func rewriteBuiltinExtensions(lines []sourceLine) {
 	}
 }
 
-// renameInLine writes the type parameter of a maxon collection as param and the field `managed` as `self.managed`.
-func renameInLine(l *sourceLine, param string) {
+// qualifyManaged writes the field `managed` of maxon's library array as `self.managed`.
+func qualifyManaged(l *sourceLine) {
 	var out []token
 	for k, t := range l.code {
-		afterDot := k > 0 && l.code[k-1].text == "."
-		switch {
-		case t.kind == tokIdent && t.text == maxonElementParam && !afterDot:
-			t.text = param
-		case t.kind == tokIdent && t.text == "managed" && !afterDot:
+		if t.kind == tokIdent && t.text == "managed" && (k == 0 || l.code[k-1].text != ".") {
 			out = append(out, token{kind: tokIdent, text: "self"}, token{kind: tokPunct, text: "."})
 		}
 		out = append(out, t)

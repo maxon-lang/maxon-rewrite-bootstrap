@@ -829,19 +829,19 @@ end 'Counter'
 type Wide uses A, B, C, D, E, F, G, H, I
 	let last as I
 
-	static function create(last I) returns Self
-		return Self{last: last}
+	static function create(last I) returns Self where I implements Copyable
+		return Self{last: last.clone()}
 	end 'create'
 
-	function item() returns I
-		return self.last
+	function item() returns I where I implements Copyable
+		return self.last.clone()
 	end 'item'
 end 'Wide'
 
 extension Array
 	typealias NineWide = Wide with (Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Element)
 
-	function wide() returns NineWide throws ArrayError
+	function wide() returns NineWide throws ArrayError where Element implements Copyable
 		let first = try self.get(0)
 		return NineWide.create(first)
 	end 'wide'
@@ -850,10 +850,10 @@ end 'Array'
 typealias Roster = Array with Counter
 
 function main() returns ExitCode
-	let roster = Roster.create(0)
-	roster.push(freeze(Counter.create(7)))
+	var roster = Roster.create(0)
+	roster.push(thaw(freeze(Counter.create(7))))
 	let nine = try roster.wide() otherwise return 1
-	return nine.item().n as ExitCode
+	return try nine.item().n as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -878,19 +878,19 @@ end 'Counter'
 type Widest uses P0, P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11, P12, P13, P14, P15, P16, P17, P18, P19, P20, P21, P22, P23, P24, P25, P26, P27, P28, P29, P30, P31, P32, P33, P34, P35, P36, P37, P38, P39, P40, P41, P42, P43, P44, P45, P46, P47, P48, P49, P50, P51, P52, P53, P54, P55, P56, P57, P58, P59, P60, P61, P62, P63
 	let last as P63
 
-	static function create(last P63) returns Self
-		return Self{last: last}
+	static function create(last P63) returns Self where P63 implements Copyable
+		return Self{last: last.clone()}
 	end 'create'
 
-	function item() returns P63
-		return self.last
+	function item() returns P63 where P63 implements Copyable
+		return self.last.clone()
 	end 'item'
 end 'Widest'
 
 extension Array
 	typealias SixtyFourWide = Widest with (Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Element)
 
-	function widest() returns SixtyFourWide throws ArrayError
+	function widest() returns SixtyFourWide throws ArrayError where Element implements Copyable
 		let first = try self.get(0)
 		return SixtyFourWide.create(first)
 	end 'widest'
@@ -899,10 +899,10 @@ end 'Array'
 typealias Roster = Array with Counter
 
 function main() returns ExitCode
-	let roster = Roster.create(0)
-	roster.push(freeze(Counter.create(9)))
+	var roster = Roster.create(0)
+	roster.push(thaw(freeze(Counter.create(9))))
 	let wide = try roster.widest() otherwise return 1
-	return wide.item().n as ExitCode
+	return try wide.item().n as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

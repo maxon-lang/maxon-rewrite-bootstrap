@@ -4484,8 +4484,8 @@ function of the same name. A static method has no `self`, so a bare call of an i
 by its type's name (`Counter.bump()`), is `E3193`. A local variable of that name comes first, and a closure or a behaviour inside the
 method does not see the method.
 
-An extension of a built-in generic type names its parameters as the built-in table does (`T` for `Array`, not maxon's
-`Element`). An extension of a typealias is `E2015`, one of an unknown name is `E3011`.
+An extension of a built-in generic type names its parameters as the built-in table does: `Element` for `Array` and
+`FixedArray`, as maxon's library does. An extension of a typealias is `E2015`, one of an unknown name is `E3011`.
 
 ```
 extension Valued
@@ -4549,11 +4549,11 @@ conditional extension is. The condition is judged where the code that asks sees 
 `ast.conditionsMet`); a type parameter meets it, its code being checked against its own bounds. The requirements are met by the
 type's own methods and by the methods that extensions add under that `where`; a method with a bound of its own beyond it meets
 none (`E3016`). A conformance to an interface that extends `Copyable` (`Cloneable`) holds under conditions that make every type
-parameter `Copyable`, as `extension Array implements Cloneable where T implements Cloneable` does. A type has one conformance to an
+parameter `Copyable`, as `extension Array implements Cloneable where Element implements Cloneable` does. A type has one conformance to an
 interface wherever it is used, so a second conditional conformance of it to the interface, whatever its condition, is `E3941`
 as a second unconditional one is (with a method of the same name, `E3006` first). The orphan rule above holds for them alike:
 a program may declare a conformance of a built-in type to an interface of the library, conditional or not, which holds in the
-module that writes it (`extension Array implements Stringable where T implements Stringable`), and one that the library declares
+module that writes it (`extension Array implements Stringable where Element implements Stringable`), and one that the library declares
 already, `Array`'s to `Hashable`, is `E3941`. maxon's parser and checker accept the same declarations and honour the library's
 conditions on `Array` (`E3017`, `E4006`); for a program's own generic type maxon's compiler checks no condition, and a use that does
 not meet one stops in its lowering (see "Where it differs from Maxon" for two overlapping ones).

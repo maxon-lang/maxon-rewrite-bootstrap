@@ -2817,10 +2817,10 @@ end 'declareBuiltinTable'
 
 function declareBuiltinTypes(mutates tt TypeSlot, reads TypeTable, mutates std ParsedModule, mutates b Builtins, mutates typeMap TypeIDMap)
 	var names1 = StringList.create(0)
-	names1.push("T")
+	names1.push("Element")
 	b.arrayOrigin = registerPrimType(tt, reads: reads, std: std, typeMap: typeMap, kind: TypeKind.builtinArray, name: "Array", paramNames: names1)
 	var names2 = StringList.create(0)
-	names2.push("T")
+	names2.push("Element")
 	b.fixedArrayOrigin = registerPrimType(tt, reads: reads, std: std, typeMap: typeMap, kind: TypeKind.builtinArray, name: "FixedArray", paramNames: names2)
 	var names3 = StringList.create(0)
 	names3.push("T")

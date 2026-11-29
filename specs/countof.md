@@ -337,7 +337,7 @@ extension FixedArray
 		return Self{}
 	end 'elementBytes'
 
-	function reach() returns Int
+	function reach() returns Int where Element implements Droppable
 		let v = Self.elementBytes()
 		if v.count() > 0 'theStaticBuiltOne'
 			return 0
@@ -348,7 +348,7 @@ end 'FixedArray'
 
 function main() returns ExitCode
 	let v = Vec3.create()
-	return v.reach()
+	return try v.reach() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -479,13 +479,13 @@ extension FixedArray
 	typealias Me = FixedArray with Element
 
 	function viaAlias() returns Int
-		return countof(Me)
+		return try countof(Me) as Int otherwise panic("out of range")
 	end 'viaAlias'
 end 'FixedArray'
 
 function main() returns ExitCode
 	var v = Vec3.create()
-	return v.viaAlias()
+	return try v.viaAlias() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -642,7 +642,7 @@ extension FixedArray
 		return try countof(Self) as Int otherwise panic("out of range")
 	end 'capacity'
 
-	function chained() returns Int where T implements Droppable
+	function chained() returns Int where Element implements Droppable
 		return self.dup().capacity()
 	end 'chained'
 end 'FixedArray'
@@ -683,7 +683,7 @@ extension FixedArray
 		return Self{}
 	end 'dup'
 
-	function twice() returns Int where T implements Droppable
+	function twice() returns Int where Element implements Droppable
 		let other = self.dup()
 		return other.capacity()
 	end 'twice'

@@ -2778,7 +2778,7 @@ extension Array where Element implements Marker
 	export function total() returns ExitCode
 		var sum = 0 as ExitCode
 		for item in self 'each'
-			sum = sum + item.code()
+			sum = try sum + item.code() otherwise panic("out of range")
 		end 'each'
 		return sum
 	end 'total'

@@ -33,7 +33,7 @@ export extension Array
 	//
 	// Each split loop tests membership of the BUFFERED class first, so the scanned element's last mention is the
 	// in-place `managed.set` that consumes it.
-	function stablePartition(mutates self, lo ElementIndex, hi ElementIndex, pivotIndex ElementIndex, mutates scratch MergeScratchArray, mutates pivotHold MergeScratchArray, cmp SortComparator) returns ElementIndex where T implements Droppable and Copyable
+	function stablePartition(mutates self, lo ElementIndex, hi ElementIndex, pivotIndex ElementIndex, mutates scratch MergeScratchArray, mutates pivotHold MergeScratchArray, cmp SortComparator) returns ElementIndex where Element implements Droppable and Copyable
 		scratch.truncate(0)
 		pivotHold.clear()
 		pivotHold.push(try self.managed.get(pivotIndex) otherwise panic("stablePartition: get OOB at pivot"))
@@ -121,11 +121,11 @@ export extension Array
 	// `pivotHold` is `stablePartition`'s one-slot pivot storage, threaded from
 	// `driftsortRange` alongside `scratch` for the same reason: allocated once
 	// per sort rather than once per partition.
-	export function stableQuicksortRange(mutates self, lo ElementIndex, hi ElementIndex, mutates scratch MergeScratchArray, scratchCap ElementIndex, mutates pivotHold MergeScratchArray, cmp SortComparator) where T implements Droppable and Copyable
+	export function stableQuicksortRange(mutates self, lo ElementIndex, hi ElementIndex, mutates scratch MergeScratchArray, scratchCap ElementIndex, mutates pivotHold MergeScratchArray, cmp SortComparator) where Element implements Droppable and Copyable
 		self.stableQuicksortWithin(lo, hi: hi, scratch: scratch, scratchCap: scratchCap, pivotHold: pivotHold, cmp: cmp, partitionsLeft: self.sortDepthBudget(try hi - lo otherwise panic("out of range")))
 	end 'stableQuicksortRange'
 
-	function stableMergeSortRange(mutates self, lo ElementIndex, hi ElementIndex, mutates scratch MergeScratchArray, scratchCap ElementIndex, cmp SortComparator) where T implements Copyable
+	function stableMergeSortRange(mutates self, lo ElementIndex, hi ElementIndex, mutates scratch MergeScratchArray, scratchCap ElementIndex, cmp SortComparator) where Element implements Copyable
 		if (try hi - lo otherwise panic("out of range")) <= SmallSortThreshold 'small'
 			self.internalInsertionSortRange(lo, hi: hi, cmp: cmp)
 			return
@@ -139,7 +139,7 @@ export extension Array
 	// Every iteration shrinks the window or returns: a non-empty `< pivot`
 	// class is split off, and an empty one hands the range to the stable
 	// merge sort.
-	function stableQuicksortWithin(mutates self, lo ElementIndex, hi ElementIndex, mutates scratch MergeScratchArray, scratchCap ElementIndex, mutates pivotHold MergeScratchArray, cmp SortComparator, partitionsLeft ElementIndex) where T implements Droppable and Copyable
+	function stableQuicksortWithin(mutates self, lo ElementIndex, hi ElementIndex, mutates scratch MergeScratchArray, scratchCap ElementIndex, mutates pivotHold MergeScratchArray, cmp SortComparator, partitionsLeft ElementIndex) where Element implements Droppable and Copyable
 		var curLo = lo
 		var curHi = hi
 		var budget = partitionsLeft

@@ -1,5 +1,5 @@
-extension Array implements Iterable with (T, ArrayIter)
-	public typealias ArrayIter = ArrayIterator with T
+extension Array implements Iterable with (Element, ArrayIter)
+	public typealias ArrayIter = ArrayIterator with Element
 
 	/// Create a fresh iterator positioned at the first element.
 	/// Throws IterationError.exhausted if the array is empty.
@@ -64,7 +64,7 @@ end 'ArrayIterator'
 // The compiler's native `__managed_hash` and `__managed_hash_float` compute these same two folds, chosen
 // by the `ProgramSignatures.conformerHashesAsStorage` that `elementsHashAsStorage` reads; they must agree.
 // Conditional conformance: Array implements Hashable and Equatable when Element does
-public extension Array implements Hashable, Equatable where T implements Hashable and Equatable
+public extension Array implements Hashable, Equatable where Element implements Hashable and Equatable
 	public function hash() returns HashValue
 		if self.hashesAsStorage() 'asStorage'
 			return hashValueOfDigest(self.storageHash(processFoldStart()))

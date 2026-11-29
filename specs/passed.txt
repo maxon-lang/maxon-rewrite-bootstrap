@@ -719,6 +719,7 @@ async-promise-drop.md: async-promise-drop.completed-sibling-drop-no-leak
 async-promise-drop.md: async-promise-drop.error.a-promise-given-away-in-every-iteration-of-a-loop-is-used-after-its-move
 async-promise-drop.md: async-promise-drop.error.a-promise-given-away-inside-a-loop-that-may-not-run-is-refused
 async-promise-drop.md: async-promise-drop.error.a-promise-handed-to-an-awaiting-callee-is-consumed
+async-promise-drop.md: async-promise-drop.error.a-user-extension-cannot-redeclare-a-library-move-out-door
 async-promise-drop.md: async-promise-drop.error.an-alias-of-a-promise-given-away-cannot-be-awaited
 async-promise-drop.md: async-promise-drop.error.an-undeclared-async-callee-is-undefined-not-a-borrowed-promise
 async-promise-drop.md: async-promise-drop.never-ran-drop-no-leak
@@ -970,6 +971,7 @@ borrow-liveness.md: a-value-read-before-a-loop-survives-a-clear-on-every-trip
 borrow-liveness.md: a-value-read-out-of-an-element-survives-a-clear-of-that-element-s-field
 borrow-liveness.md: an-argument-read-through-a-var-field-survives-the-callee-rebinding-that-field
 borrow-liveness.md: an-array-element-handed-to-a-callee-that-clears-the-array
+borrow-liveness.md: an-array-extension-returning-its-argument-on-a-let-of-read-only-elements-into-a-var-runs
 borrow-liveness.md: an-element-read-after-an-indirect-call-survives-a-set-of-its-slot
 borrow-liveness.md: an-element-survives-a-clear-of-the-binding-its-array-moved-into
 borrow-liveness.md: an-element-survives-a-match-give-of-its-array
@@ -1720,6 +1722,7 @@ countof.md: error.an-ordinary-generics-static-is-refused-for-the-right-reason
 countof.md: error.countof-of-a-runtime-sized-fixed-array
 countof.md: instance-methods-that-read-the-count-each-take-the-receivers-count
 countof.md: one-shared-body-answers-each-instances-own-count
+countof.md: sizeof-of-a-type-parameter-in-a-static-reads-the-call-sites-descriptor
 countof.md: the-containers-own-name-means-the-same-as-Self
 countof.md: the-count-reaches-a-Self-typed-parameter
 cross-block-method-receiver.md: error-receiver-declared-only-in-branch
@@ -4461,6 +4464,7 @@ library-tier-surface.md: a-cstring-type-compiles-in-the-library-tier
 library-tier-surface.md: a-cursor-member-compiles-in-the-library-tier
 library-tier-surface.md: a-managed-socket-static-compiles-in-the-library-tier
 library-tier-surface.md: a-scalar-builtins-member-compiles-in-the-library-tier
+library-tier-surface.md: an-array-extension-that-uses-only-the-public-methods-compiles
 library-tier-surface.md: error.a-builtins-call-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.a-cstring-type-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.a-managed-file-static-is-refused-outside-the-library-tiers
@@ -6391,6 +6395,8 @@ pem.md: pem.decode-of-encode-gives-back-the-block
 pem.md: pem.encode
 pem.md: pem.encode-refuses-an-invalid-label
 per-instance-typealias.md: a-nested-pattern-alias-compares-and-prints-unsigned
+per-instance-typealias.md: an-extension-member-of-the-programs-wins-over-the-librarys-function-member
+per-instance-typealias.md: an-extension-member-of-the-programs-wins-over-the-librarys-generic-member
 per-instance-typealias.md: an-interface-extension-member-of-the-programs-wins-for-a-plain-array-beside-a-conformer-that-sorts-last
 per-instance-typealias.md: an-interface-extension-member-of-the-programs-wins-over-the-librarys
 per-instance-typealias.md: an-interface-extension-member-of-the-programs-wins-over-the-librarys-on-the-programs-own-conformer
@@ -6641,6 +6647,7 @@ ranged-typealias.md: error.a-diagnostic-names-the-alias-the-site-wrote
 ranged-typealias.md: error.a-second-method-taking-an-opaque-parameter-is-refused
 ranged-typealias.md: error.a-second-method-without-an-opaque-parameter-is-refused
 ranged-typealias.md: error.a-tuple-in-a-parameter-is-not-an-rhs
+ranged-typealias.md: error.array-extension-element-argument-out-of-range
 ranged-typealias.md: error.array-insert-out-of-range
 ranged-typealias.md: error.array-push-out-of-range
 ranged-typealias.md: error.array-set-out-of-range
@@ -6802,6 +6809,8 @@ readonly-element-types.md: a-generic-body-over-t-takes-an-immutable-instance
 readonly-element-types.md: a-map-stores-frozen-values-and-stays-mutable
 readonly-element-types.md: a-set-element-read-by-for-is-kept-without-a-copy
 readonly-element-types.md: a-wrapper-storing-into-an-immutable-element-takes-a-frozen-argument
+readonly-element-types.md: an-immutable-element-is-carried-to-the-ninth-argument-of-a-nested-instance
+readonly-element-types.md: an-immutable-element-is-carried-to-the-sixty-fourth-argument-of-a-nested-instance
 readonly-element-types.md: error.a-for-value-over-an-immutable-map-is-not-written
 readonly-element-types.md: error.a-for-variable-over-an-immutable-list-is-not-written
 readonly-element-types.md: error.a-for-variable-over-immutable-elements-is-not-written
@@ -7020,6 +7029,7 @@ regions-byref-types.md: a-variable-of-the-parameters-own-type-at-a-generic-async
 regions-byref-types.md: a-variable-of-the-parameters-own-type-is-accepted
 regions-byref-types.md: a-wide-variable-at-a-narrower-mutable-parameter-is-refused
 regions-convert.md: conformer-writing-receiver-needs-mutable-self
+regions-convert.md: mutable-function-alias-declared-in-an-extension-is-called-with-two-arguments
 regions-convert.md: mutable-function-type-accepts-writer
 regions-everywhere.md: a-function-value-keeping-its-parameter-in-a-container-converts-to-a-function-type-that-declares-it
 regions-everywhere.md: a-function-value-returning-a-clone-of-its-parameter-converts-to-a-plain-function-type

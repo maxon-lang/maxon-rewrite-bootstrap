@@ -569,14 +569,14 @@ error E3210: <fragment>:23:11: 'Counter.take' takes its parameter 'box' without 
 extension Array
 	typealias Joiner = function(Element, Element) returns Ordering mutates captures
 
-	function best(join Joiner) returns Ordering
+	function best(mutates join Joiner) returns Ordering where Element implements Copyable
 		return join(try self.get(0) otherwise panic("first"), try self.get(1) otherwise panic("second"))
 	end 'best'
 end 'Array'
 
 function main() returns ExitCode
 	let xs = [1 as Count, 2 as Count]
-	let order = xs.best(function(a, b) gives a.compare(b))
+	let order = xs.best(function(a, b) gives a.compare(try b as FullRangeInt otherwise panic("out of range")))
 	print("{order.name}\n")
 	return 0
 end 'main'

@@ -1022,17 +1022,17 @@ typealias Integer = int(i64.min to i64.max)
 typealias IntArray = Array with Integer
 
 extension Array
-	function second() returns Element throws ArrayError
+	function second() returns Element throws ArrayError where Element implements Copyable
 		return try self.get(1)
 	end 'second'
 end 'Array'
 
 function main() returns ExitCode
-	let items = IntArray.create(0)
+	var items = IntArray.create(0)
 	items.push(3)
 	items.push(9)
 	let value = try items.second() otherwise return 1
-	return value as ExitCode
+	return try value as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

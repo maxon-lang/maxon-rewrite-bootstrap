@@ -124,7 +124,7 @@ export extension Array
 	// a strictly-descending run (`a[i] > a[i+1]`). Equal elements belong to the
 	// ascending case so stability is preserved. A descending run is reversed in
 	// place before return, so the returned run is always ascending.
-	function naturalRunLen(mutates self, lo ElementIndex, hi ElementIndex, cmp SortComparator) returns ElementIndex where T implements Copyable
+	function naturalRunLen(mutates self, lo ElementIndex, hi ElementIndex, cmp SortComparator) returns ElementIndex where Element implements Copyable
 		if (try hi - lo otherwise panic("out of range")) <= 1 'trivial'
 			return try hi - lo otherwise panic("out of range")
 		end 'trivial'
@@ -164,7 +164,7 @@ export extension Array
 	//     logical run; `mergeTopTwo` quicksorts it just before merging.
 	// The eager/lazy choice is the caller's (driftsort sets eager for small
 	// inputs where a sort-then-merge beats deferring); see `driftsortRange`.
-	function createRun(mutates self, lo ElementIndex, hi ElementIndex, minGood ElementIndex, eager bool, mutates scratch MergeScratchArray, scratchCap ElementIndex, mutates pivotHold MergeScratchArray, cmp SortComparator) returns SortRun where T implements Copyable
+	function createRun(mutates self, lo ElementIndex, hi ElementIndex, minGood ElementIndex, eager bool, mutates scratch MergeScratchArray, scratchCap ElementIndex, mutates pivotHold MergeScratchArray, cmp SortComparator) returns SortRun where Element implements Copyable
 		let avail = try hi - lo otherwise panic("out of range")
 		if avail <= 1 'trivial'
 			return SortRun.init(lo, length: avail, power: 0)
@@ -222,7 +222,7 @@ export extension Array
 		return lz
 	end 'nodePowerBetween'
 
-	function mergeTopTwo(mutates self, mutates stack RunArrayStack, mutates scratch MergeScratchArray, scratchCap ElementIndex, mutates pivotHold MergeScratchArray, cmp SortComparator) where T implements Copyable
+	function mergeTopTwo(mutates self, mutates stack RunArrayStack, mutates scratch MergeScratchArray, scratchCap ElementIndex, mutates pivotHold MergeScratchArray, cmp SortComparator) where Element implements Copyable
 		let top = try stack.count() - 1 otherwise panic("out of range")
 		let right = try stack.get(top) otherwise panic("mergeTopTwo: stack.get OOB at top")
 		let left = try stack.get(top - 1) otherwise panic("mergeTopTwo: stack.get OOB at top-1")
@@ -249,7 +249,7 @@ export extension Array
 	// run's right neighbor (the merged result going forward) won't have
 	// a higher power, so we can finalize it now. Push the new run, repeat.
 	// At end-of-input, drain the stack by merging top-to-bottom.
-	export function driftsortRange(mutates self, lo ElementIndex, hi ElementIndex, cmp SortComparator) where T implements Copyable
+	export function driftsortRange(mutates self, lo ElementIndex, hi ElementIndex, cmp SortComparator) where Element implements Copyable
 		let n = try hi - lo otherwise panic("out of range")
 		if n <= SmallSortThreshold 'small'
 			self.internalInsertionSortRange(lo, hi: hi, cmp: cmp)

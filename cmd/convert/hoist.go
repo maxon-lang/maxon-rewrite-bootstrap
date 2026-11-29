@@ -5,9 +5,8 @@ import (
 	"strconv"
 )
 
-// genericElementParams are the names of the type parameter of the generic library types in an extension header: maxon's and
-// the built-in table's.
-var genericElementParams = []string{"Element", "T"}
+// genericElementParams are the names of the type parameter of the generic library types in an extension header.
+var genericElementParams = []string{"Element"}
 
 // hoistRangedTypealiases moves a ranged typealias that no type parameter appears in out of the type or the extension of a
 // generic type that declares it, to a top-level declaration of its name before that type: minimaxon has no ranged typealias

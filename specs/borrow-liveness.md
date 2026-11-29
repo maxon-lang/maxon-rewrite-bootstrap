@@ -4699,8 +4699,8 @@ type Point
 end 'Point'
 
 extension Array
-	function echo(v Element) returns Element
-		return v
+	function echo(v Element) returns Element where Element implements Copyable
+		return v.clone()
 	end 'echo'
 end 'Array'
 
@@ -4708,7 +4708,7 @@ typealias Points = Array with Point
 
 function main() returns ExitCode
 	let ps = Points.create(0)
-	let q = ps.echo(Point.create(2))
+	var q = ps.echo(Point.create(2))
 	q.n = 9
 	print("{q.n}\n")
 	return 0

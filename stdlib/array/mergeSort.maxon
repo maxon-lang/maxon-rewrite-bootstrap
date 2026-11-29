@@ -5,7 +5,7 @@ export extension Array
 	// Local typealias so `scratch` can be typed as the same generic
 	// `Array with Element`. Maxon parameter types can't carry `Array with X`
 	// inline — they need a named alias to resolve.
-	export typealias MergeScratchArray = Array with T
+	export typealias MergeScratchArray = Array with Element
 
 	// ---------------------------------------------------------------
 	// Stage 6: bounded-scratch and in-place merges
@@ -14,7 +14,7 @@ export extension Array
 	// merging `managed[lo, hi)` in place; `scratch` must be at least
 	// `min(mid-lo, hi-mid)` slots. Saves O(n) scratch when one side is
 	// much smaller than the other — common in driftsort's merges.
-	export function mergeBuffered(mutates self, lo ElementIndex, mid ElementIndex, hi ElementIndex, mutates scratch MergeScratchArray, cmp SortComparator) where T implements Droppable and Copyable
+	export function mergeBuffered(mutates self, lo ElementIndex, mid ElementIndex, hi ElementIndex, mutates scratch MergeScratchArray, cmp SortComparator) where Element implements Droppable and Copyable
 		let leftLen = try mid - lo otherwise panic("out of range")
 		let rightLen = try hi - mid otherwise panic("out of range")
 		if leftLen <= rightLen 'leftIsSmaller'
@@ -27,7 +27,7 @@ export extension Array
 	// Buffered merge when the LEFT side is smaller (or equal). Copies left
 	// into scratch, then sweeps left-to-right merging scratch + right into
 	// the output range. Stable (when picking equal, left wins).
-	function mergeBufferedLeft(mutates self, lo ElementIndex, mid ElementIndex, hi ElementIndex, mutates scratch MergeScratchArray, cmp SortComparator) where T implements Droppable and Copyable
+	function mergeBufferedLeft(mutates self, lo ElementIndex, mid ElementIndex, hi ElementIndex, mutates scratch MergeScratchArray, cmp SortComparator) where Element implements Droppable and Copyable
 		scratch.truncate(0)
 		let leftLen = try mid - lo otherwise panic("out of range")
 		var i = 0 as ElementIndex
@@ -70,7 +70,7 @@ export extension Array
 	// earlier in the merged output. The pick rule below tests
 	// "left > right" — equality falls through to "take right", which is
 	// the stability-preserving choice.
-	function mergeBufferedRight(mutates self, lo ElementIndex, mid ElementIndex, hi ElementIndex, mutates scratch MergeScratchArray, cmp SortComparator) where T implements Droppable and Copyable
+	function mergeBufferedRight(mutates self, lo ElementIndex, mid ElementIndex, hi ElementIndex, mutates scratch MergeScratchArray, cmp SortComparator) where Element implements Droppable and Copyable
 		scratch.truncate(0)
 		let rightLen = try hi - mid otherwise panic("out of range")
 		var i = 0 as ElementIndex
@@ -125,7 +125,7 @@ export extension Array
 	// element is < target. The "lower bound" form — for stability, equal
 	// elements stay to the LEFT of `target` (i.e., the returned index is
 	// the first slot where inserting target wouldn't cross an equal).
-	function lowerBound(lo ElementIndex, hi ElementIndex, target T, cmp SortComparator) returns ElementIndex where T implements Copyable
+	function lowerBound(lo ElementIndex, hi ElementIndex, target Element, cmp SortComparator) returns ElementIndex where Element implements Copyable
 		var l = lo
 		var h = hi
 		while l < h 'binSearch'
@@ -145,7 +145,7 @@ export extension Array
 	// Algorithm: recursively split via binary search; rotate the middle
 	// block to bring the partition point of one side adjacent to the
 	// partition point of the other; recurse on the two sub-merges.
-	export function mergeRotation(mutates self, lo ElementIndex, mid ElementIndex, hi ElementIndex, cmp SortComparator) where T implements Copyable
+	export function mergeRotation(mutates self, lo ElementIndex, mid ElementIndex, hi ElementIndex, cmp SortComparator) where Element implements Copyable
 		let leftLen = try mid - lo otherwise panic("out of range")
 		let rightLen = try hi - mid otherwise panic("out of range")
 		if leftLen == 0 or rightLen == 0 'trivial'
@@ -183,7 +183,7 @@ export extension Array
 	// "Upper bound" binary search: first index in [lo, hi) > target.
 	// Mirror of lowerBound; needed by mergeRotation's right-longer branch
 	// to keep stability when the pivot value sits on the right side.
-	function upperBound(lo ElementIndex, hi ElementIndex, target T, cmp SortComparator) returns ElementIndex where T implements Copyable
+	function upperBound(lo ElementIndex, hi ElementIndex, target Element, cmp SortComparator) returns ElementIndex where Element implements Copyable
 		var l = lo
 		var h = hi
 		while l < h 'binSearch'
@@ -204,7 +204,7 @@ export extension Array
 	// side fits the O(log n) buffer for the vast majority of merges). When
 	// even the smaller side exceeds scratchCap, fall back to the in-place
 	// rotation merge, which needs no auxiliary storage.
-	export function mergeAdaptive(mutates self, lo ElementIndex, mid ElementIndex, hi ElementIndex, mutates scratch MergeScratchArray, scratchCap ElementIndex, cmp SortComparator) where T implements Copyable
+	export function mergeAdaptive(mutates self, lo ElementIndex, mid ElementIndex, hi ElementIndex, mutates scratch MergeScratchArray, scratchCap ElementIndex, cmp SortComparator) where Element implements Copyable
 		let leftLen = try mid - lo otherwise panic("out of range")
 		let rightLen = try hi - mid otherwise panic("out of range")
 		let smaller = leftLen if leftLen < rightLen else rightLen

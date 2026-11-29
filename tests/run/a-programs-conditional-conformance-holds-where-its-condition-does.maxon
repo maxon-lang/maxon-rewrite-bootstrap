@@ -43,7 +43,7 @@ end 'Name'
 
 typealias NameList = Array with Name
 
-extension Array implements Stringable where T implements Stringable
+extension Array implements Stringable where Element implements Stringable
 	public function toString() returns String
 		var out = ""
 		for item in self 'each'

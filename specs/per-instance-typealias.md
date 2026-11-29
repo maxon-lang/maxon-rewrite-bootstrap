@@ -2040,14 +2040,14 @@ typealias Number = int(0 to 99)
 typealias Numbers = Array with Number
 
 function main() returns ExitCode
-	let xs = Numbers.create(0)
+	var xs = Numbers.create(0)
 	xs.push(3)
 	xs.push(1)
-	let mapped = xs.map(function(n) gives n)
+	var mapped = xs.map(function(n) gives n)
 	mapped.push(5)
-	let ys = xs.firstTwo()
+	var ys = xs.firstTwo()
 	ys.prepend(2)
-	let zs = xs.spare()
+	var zs = xs.spare()
 	zs.prepend(4)
 	xs.sortBy(function(a, b) gives a.compare(b))
 	print("{mapped.count()} {ys.count()} {zs.count()} {xs.count()}\n")
@@ -2069,7 +2069,7 @@ takes one parameter, and `sort` still takes the library's two.
 export extension Array
 	export typealias SortComparator = function(Element) returns Ordering
 
-	export function rank(key SortComparator) returns Ordering throws ArrayError
+	export function rank(key SortComparator) returns Ordering throws ArrayError where Element implements Copyable
 		return key(try self.get(0))
 	end 'rank'
 end 'Array'
@@ -2080,7 +2080,7 @@ typealias Number = int(0 to 9)
 typealias Numbers = Array with Number
 
 function main() returns ExitCode
-	let xs = Numbers from [3, 1, 2]
+	var xs = Numbers from [3, 1, 2]
 	xs.sortBy(function(a, b) gives a.compare(b))
 	let first = try xs.rank(function(_) gives Ordering.equalTo) otherwise Ordering.lessThan
 	print("{xs.count()} {first.rawValue}\n")

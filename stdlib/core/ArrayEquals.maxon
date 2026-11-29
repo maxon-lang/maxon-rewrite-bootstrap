@@ -3,7 +3,7 @@
 // the element's own equals. An array's equals (and == and != of two arrays), contains and containsSequence call them where
 // the built-in does not compare the elements, and nothing reaches them by their own names; minimaxon's own, since the
 // built-in methods are what maxon's convert to.
-extension Array where T implements Hashable and Equatable
+extension Array where Element implements Hashable and Equatable
 	export function equalsByElements(other Self) returns bool
 		if count() != other.count() 'lengths'
 			return false
@@ -17,8 +17,8 @@ extension Array where T implements Hashable and Equatable
 	end 'equalsByElements'
 end 'Array'
 
-extension Array where T implements Equatable
-	export function containsByElements(element T) returns bool
+extension Array where Element implements Equatable
+	export function containsByElements(element Element) returns bool
 		for i in 0 upto count() 'each'
 			if self[i] == element 'found'
 				return true
