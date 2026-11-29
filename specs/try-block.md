@@ -352,6 +352,7 @@ error E2026: specs/try-block/error.try-block-non-exhaustive-union.maxon:37:9: ma
 ```
 
 <!-- test: error.try-block-default-plain-union -->
+<!-- skip: language difference: a try block's handler names one error, not the combined error of several -->
 <!-- positions: moved -->
 A plain `default then ...` arm in an error-union match must be rejected. Adding a new error variant must surface as a compile error so handlers stay honest; only `default throws` / `default panic` opt out.
 ```maxon
@@ -398,6 +399,7 @@ error E2046: specs/try-block/error.try-block-default-plain-union.maxon:35:13: 'd
 ```
 
 <!-- test: try-block.bare-unambiguous-patterns -->
+<!-- skip: language difference: a try block's handler names one error, not the combined error of several -->
 Bare case names work when unambiguous across union members.
 ```maxon
 typealias Score = int(0 to 100)

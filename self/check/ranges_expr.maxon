@@ -1472,7 +1472,7 @@ function rangeCastExpr(mutates r Ranges, p ast.Project, ms ast.ModuleState, e as
 	let v = rangeEval(r, p: p, ms: ms, e: operand)
 	let ty = typeOf(r, e: e)
 	let src = typeOf(r, e: operand)
-	if typeHasKind(p, ms: ms, t: src, kind: ast.TypeKind.interfaceTy) 'recovered'
+	if ast.castRecovers(ms.types, reads: p.types, src: src, target: ty) 'recovered'
 		if not isDead(r, s: r.st) 'live'
 			rangeFallible(r, p: p, ms: ms, site: e, err: p.builtins.castErrorTy, why: Unchecked.recovered(src, ty: ty))
 		end 'live'

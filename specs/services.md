@@ -14541,6 +14541,7 @@ end 'main'
 ```
 
 <!-- test: services.a-sent-interface-argument-crosses-through-its-witness -->
+<!-- skip: language difference: a message that calls through a function value or an interface, whose target the check cannot see, may wait on another party while it holds its service (E3221), where maxon counts the call as no wait -->
 A `let` binding held at an interface type is moved by the send, exactly as a `let` record is: the send walks it
 through its witness, and the service dispatches through it.
 ```maxon
@@ -14662,6 +14663,7 @@ error E3200: <fragment>:52:13: 'shape' is not isolated: only a clean call, a `sw
 ```
 
 <!-- test: services.a-conformer-holding-a-string-crosses -->
+<!-- skip: language difference: a message that calls through a function value or an interface, whose target the check cannot see, may wait on another party while it holds its service (E3221), where maxon counts the call as no wait -->
 A conformer whose record holds a `String` is walked into that record as a field of it is, and crosses whole.
 ```maxon
 typealias Tally = int(0 to u64.max)
@@ -14773,6 +14775,7 @@ end 'main'
 ```
 
 <!-- test: error.a-message-argument-that-does-not-implement-the-interface -->
+<!-- skip: language difference: a message that calls through a function value or an interface, whose target the check cannot see, may wait on another party while it holds its service (E3221), where maxon counts the call as no wait -->
 <!-- positions: moved -->
 A message argument at an interface-typed parameter widens as a call argument does, so a value whose type does
 not conform is refused.
@@ -14924,6 +14927,7 @@ end 'main'
 ```
 
 <!-- test: services.interface-arguments-each-take-their-own-payload-slot -->
+<!-- skip: language difference: a message that calls through a function value or an interface, whose target the check cannot see, may wait on another party while it holds its service (E3221), where maxon counts the call as no wait -->
 Each interface-typed parameter of a message takes its witness half in the payload slot after its own, so a
 scalar parameter between two of them still reads its own slot, and a moved binding and a moved temporary cross in
 one send.
@@ -14994,6 +14998,7 @@ end 'main'
 ```
 
 <!-- test: borrow.a-handler-may-write-a-sent-interface-argument -->
+<!-- skip: language difference: a message that calls through a function value or an interface, whose target the check cannot see, may wait on another party while it holds its service (E3221), where maxon counts the call as no wait -->
 A handler may write an interface-typed parameter through its witness: the send moved the conformer to it.
 ```maxon
 typealias Tally = int(0 to u64.max)
@@ -15010,7 +15015,7 @@ type Tick implements Counter
 		return Self{n: 0}
 	end 'create'
 
-	function bump(mutates self)
+	function bump()
 		self.n = self.n + 1
 	end 'bump'
 

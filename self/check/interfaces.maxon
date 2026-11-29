@@ -205,7 +205,8 @@ function requireHoldable(mutates c Checker, p ast.Project, mutates ms ast.Module
 end 'requireHoldable'
 
 // checkInterfaceCast types a cast to an interface: a value of a type that implements it is put in a value of it, as where
-// a value of it is expected. An interface value converts to no other interface, as in maxon.
+// a value of it is expected. An interface value cast to its own interface is the value itself, and converts to no other
+// interface, as in maxon.
 function checkInterfaceCast(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, operand ast.NodeID, target ast.TypeID, mutates errs diag.ErrorList) returns ast.TypeID
 	let src = checkExpecting(c, p: p, ms: ms, e: operand, want: target, errs: errs)
 	if src == ast.noType 'badSource'
@@ -214,8 +215,7 @@ function checkInterfaceCast(mutates c Checker, p ast.Project, mutates ms ast.Mod
 	let off = offsetOf(c, p: p, ms: ms, node: e)
 	if typeHasKind(p, ms: ms, t: src, kind: ast.TypeKind.interfaceTy) 'interface'
 		if sameType(ms.types, reads: p.types, a: src, b: target) 'same'
-			checkFail(c.modID, off: off, code: diag.errUnsupported, msg: "a cast to {nameOfType(p, ms: ms, t: target)} is not supported by minimaxon", errs: errs)
-			return ast.noType
+			return target
 		end 'same'
 		checkFail(c.modID, off: off, code: diag.errUnsafeCast, msg: diag.castFormsAValue("interface '{nameOfType(p, ms: ms, t: src)}'", target: "interface '{nameOfType(p, ms: ms, t: target)}'", remedy: "an interface value converts to no other interface"), errs: errs)
 		return ast.noType

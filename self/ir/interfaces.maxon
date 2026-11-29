@@ -179,12 +179,8 @@ end 'lowerBoxed'
 
 // isRecoveryCast is whether the cast e takes a value of a type out of an interface value.
 function isRecoveryCast(l Lowerer, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns bool
-	let castTy = exprType(p, module: l.module, node: e)
-	if ast.typeKind(ms.types, reads: p.types, t: castTy) == ast.TypeKind.interfaceTy 'boxes'
-		return false
-	end 'boxes'
 	let operandTy = exprType(p, module: l.module, node: ast.castExprE(p.modules[l.mi].tree, id: e))
-	return ast.typeKind(ms.types, reads: p.types, t: operandTy) == ast.TypeKind.interfaceTy
+	return ast.castRecovers(ms.types, reads: p.types, src: operandTy, target: exprType(p, module: l.module, node: e))
 end 'isRecoveryCast'
 
 // lowerRecoveryCast takes the value out of the interface value inner, which the cast consumes, when the box holds a value
