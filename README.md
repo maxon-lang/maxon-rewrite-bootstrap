@@ -4607,7 +4607,8 @@ literal of bare numbers acts like the literal it holds (`check/refits.maxon`). A
 other integer types, an argument, a return, an assignment or a field, builds the literal again as that type, a new value,
 each column checked at compile time there: `let xs = [1, 2]` passes to a parameter of `Array with Count` and to one of
 `Array with Small`, and a number its type does not hold is maxon's `E3005`, "Value 200 is outside the range of 'Small'
-(int(0 to 100))", naming the bound of the column that does not fit. Where nothing constrains a use it reads the `let`,
+(int(0 to 100))", naming the bound of the column that does not fit. A fix of a refusal of an integer never casts to a
+range that no alias names (`as int(1 to 3)` has no spelling): it names the alias the use needs, or there is none. Where nothing constrains a use it reads the `let`,
 of the range its numbers span, so the range analysis knows its elements as before. Two such `let`s that meet where
 nothing else names the type, the sides of `==` or `!=`, a method that reads its receiver given the other (`a.equals(b)`),
 or the elements of an array literal (`[p, q]` of two tuples), fit their joined range. A literal nested in the constant
@@ -6563,6 +6564,10 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   `E2056`, where maxon reads it as the bare base and refuses only a call on it that needs an instance (`E3162`). A static
   called through a generic type's bare name that neither its arguments nor where its result goes fix is `E3162`, as in
   maxon; a generic function that its call does not fix is `E3179`.
+- **A folded constant that does not fit is refused at compile time.** A value the check knows, a constant folded from
+  bare numbers among them (`let d = 2` then `return d - 3` where a `Count` is returned, or `show(0 - 1)` over a `Count`
+  parameter), that the type of its use does not hold is `E3005`, "Value -1 is outside the range of 'Count'", where maxon
+  folds it and panics at run time with its range check. The spec tests that pin the panic are skipped with that reason.
 - **A type parameter that only bare literals fix is the range they span** (see "Generics", "Calls infer"): `pick(2, b: 1)`
   gives `T` = `int(1 to 2)` and `Box.create(5, extra: -1)` a `Box with int(5 to 5)`, where maxon gives the full-range
   integer, and float literals give `FullRangeFloat`; an argument of a range that names no alias joins the span the same

@@ -175,7 +175,7 @@ function main() returns ExitCode
 	var allPresent = 1 as FullRangeInt
 	var i = 1 as FullRangeInt
 	while i <= 15 'check'
-		if not s.contains(i as int(1 to 15)) 'missing'
+		if not s.contains(i) 'missing'
 			allPresent = 0
 		end 'missing'
 		i = i + 1

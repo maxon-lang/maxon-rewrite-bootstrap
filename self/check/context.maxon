@@ -721,7 +721,7 @@ export function coerce(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		// A constant that does not fit is wrong whatever converts it, and an anonymous range goes in by the cast that the
 		// range analysis proves where the value is used.
 		var fit = diag.Fix.none()
-		if sk != ast.TypeKind.constInt 'anonymous'
+		if sk != ast.TypeKind.constInt and castNameable(p, ms: ms, target: target) 'anonymous'
 			fit = castFix(ms.tree(), e: node, target: castTarget)
 		end 'anonymous'
 		checkFailFixed(c.modID, off: at, code: diag.errTypeMismatch, msg: valueOutOfRange(p, ms: ms, value: offendingBound(p, ms: ms, src: src, target: target), target: target), fix: fit, errs: errs)
@@ -741,7 +741,7 @@ export function coerce(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		return false
 	end 'promise'
 	var fix = diag.Fix.none()
-	let integers = sk == ast.TypeKind.intRange and dk == ast.TypeKind.intRange
+	let integers = sk == ast.TypeKind.intRange and dk == ast.TypeKind.intRange and castNameable(p, ms: ms, target: target)
 	if integers 'cast'
 		fix = castFix(ms.tree(), e: node, target: castTarget)
 	end 'cast' else 'frozen'
@@ -762,6 +762,12 @@ function promiseClaim(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns S
 	end 'plain'
 	return "{result} throwing '{ast.typeName(ms.types, reads: p.types, t: failure)}'"
 end 'promiseClaim'
+
+// castNameable is whether a cast to the integer type target can be written: a range that no alias names (a column of
+// bare numbers) has no spelling, so no fix casts to it; the fix names the alias the use needs, or nothing.
+function castNameable(p ast.Project, ms ast.ModuleState, target ast.TypeID) returns bool
+	return target == p.builtins.anon64Ty or not typeIsAnonInt(ms.types, reads: p.types, t: target)
+end 'castNameable'
 
 // castName is how a cast to the integer type target is written: an anonymous 64-bit signed range, the type of `Self` in an
 // extension of `int`, has no spelling of its own, and its alias is FullRangeInt.

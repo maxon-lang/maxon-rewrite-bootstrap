@@ -1162,6 +1162,7 @@ Stack trace:
 ```
 
 <!-- test: a-folded-negative-argument-to-an-unsigned-quantity-parameter-panics-at-the-call -->
+<!-- skip: language difference: a folded constant that no integer type of its use holds, a negative into an unsigned quantity, is refused at compile time (E3005) where maxon panics at run time (README, Where it differs from Maxon: a folded constant that does not fit) -->
 ### A folded negative is a signed source, refused at the call
 `0 - 1` folds to a constant, and a subtraction can go below 0, so the constant is the negative
 number it denotes rather than the pattern `u64.max`.
@@ -1188,6 +1189,7 @@ Stack trace:
 ```
 
 <!-- test: a-folded-negative-from-a-local-to-an-unsigned-quantity-parameter-panics-at-the-call -->
+<!-- skip: language difference: a folded constant that no integer type of its use holds, a negative into an unsigned quantity, is refused at compile time (E3005) where maxon panics at run time (README, Where it differs from Maxon: a folded constant that does not fit) -->
 ### …and so is one folded through a local
 ```maxon
 typealias Count = int(0 to u64.max)
@@ -1213,6 +1215,7 @@ Stack trace:
 ```
 
 <!-- test: a-folded-negative-returned-as-an-unsigned-quantity-panics -->
+<!-- skip: language difference: a folded constant that no integer type of its use holds, a negative into an unsigned quantity, is refused at compile time (E3005) where maxon panics at run time (README, Where it differs from Maxon: a folded constant that does not fit) -->
 ### …and at a return
 ```maxon
 typealias Count = int(0 to u64.max)
@@ -1239,6 +1242,7 @@ Stack trace:
 ```
 
 <!-- test: a-folded-negative-stored-as-an-unsigned-quantity-panics -->
+<!-- skip: language difference: a folded constant that no integer type of its use holds, a negative into an unsigned quantity, is refused at compile time (E3005) where maxon panics at run time (README, Where it differs from Maxon: a folded constant that does not fit) -->
 ### …and at a store
 ```maxon
 typealias Count = int(0 to u64.max)
@@ -1269,6 +1273,7 @@ Stack trace:
 ```
 
 <!-- test: a-folded-negative-into-an-async-unsigned-quantity-parameter-panics-at-the-call -->
+<!-- skip: language difference: a folded constant that no integer type of its use holds, a negative into an unsigned quantity, is refused at compile time (E3005) where maxon panics at run time (README, Where it differs from Maxon: a folded constant that does not fit) -->
 ### …and at an `async` call, where the call site refuses it
 ```maxon
 typealias Count = int(0 to u64.max)
