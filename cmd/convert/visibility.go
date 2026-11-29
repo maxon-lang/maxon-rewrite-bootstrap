@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"minimaxon/internal/listing"
 )
 
 // In maxon an unmarked declaration is visible to the subtree of the directory that declares it, so a file at the root of the
@@ -25,21 +27,14 @@ var libraryListing map[string]string
 // readLibraryListing reads stdlib/files.txt: a line is `file module [name] [graduated]`, as cmd/gate's listing is, the module
 // being its directory under stdlib/ in slashes (`text/string`): two files are of one module when the words are equal. The
 // words after the module do not matter to the rule.
-func readLibraryListing(listing string) (map[string]string, error) {
-	text, err := os.ReadFile(listing)
+func readLibraryListing(file string) (map[string]string, error) {
+	entries, err := listing.Read(file)
 	if err != nil {
 		return nil, err
 	}
 	modules := map[string]string{}
-	for line := range strings.SplitSeq(string(text), "\n") {
-		words := strings.Fields(line)
-		if len(words) == 0 {
-			continue
-		}
-		if len(words) < 2 {
-			return nil, fmt.Errorf("%s: '%s' names no module", listing, line)
-		}
-		modules[filepath.ToSlash(words[0])] = words[1]
+	for _, e := range entries {
+		modules[filepath.ToSlash(e.Source)] = e.Module
 	}
 	return modules, nil
 }

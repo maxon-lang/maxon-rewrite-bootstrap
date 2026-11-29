@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"minimaxon/internal/listing"
 )
 
 // stdlibListing is the file that names what is converted from maxon's standard library: a line is a file relative to
@@ -23,11 +25,11 @@ var stdlibListing = filepath.Join("stdlib", "files.txt")
 
 // graduatedMarker is the last word of a line of stdlibListing whose file has graduated: the regeneration neither converts
 // it nor compares it, and nothing but a programmer's hand changes it.
-const graduatedMarker = "graduated"
+const graduatedMarker = listing.Graduated
 
 // libraryRootModule is the listing's name for the library's root, which holds no file: what a file of it would be is a
 // module's. A group directory holds none either, so a line names a module and never a group.
-const libraryRootModule = "."
+const libraryRootModule = listing.RootModule
 
 // maxonStdlibVariable names maxon's stdlib directory for the gate's own check that the library regenerates as committed
 // (checkStdlib); without it the check is skipped, as the gate cannot assume where maxon is checked out.
@@ -55,32 +57,13 @@ func readStdlibListing() ([]stdlibEntry, error) {
 }
 
 func parseStdlibListing(text string) ([]stdlibEntry, error) {
+	read, err := listing.Parse(stdlibListing, text)
+	if err != nil {
+		return nil, err
+	}
 	var entries []stdlibEntry
-	for line := range strings.SplitSeq(text, "\n") {
-		words := strings.Fields(line)
-		switch len(words) {
-		case 0:
-			continue
-		case 1:
-			return nil, fmt.Errorf("%s: '%s' names no module: write the module's directory after the file", stdlibListing, line)
-		}
-		if words[1] == libraryRootModule {
-			return nil, fmt.Errorf("%s: '%s' is a file of the library's root, which holds none: name its module", stdlibListing, line)
-		}
-		e := stdlibEntry{source: filepath.FromSlash(words[0]), module: words[1], name: filepath.Base(words[0])}
-		rest := words[2:]
-		if n := len(rest); n > 0 && rest[n-1] == graduatedMarker {
-			e.graduated = true
-			rest = rest[:n-1]
-		}
-		switch len(rest) {
-		case 0:
-		case 1:
-			e.name = rest[0]
-		default:
-			return nil, fmt.Errorf("%s: '%s' has more than a file, a module, a name and %s", stdlibListing, line, graduatedMarker)
-		}
-		entries = append(entries, e)
+	for _, e := range read {
+		entries = append(entries, stdlibEntry{source: e.Source, module: e.Module, name: e.Name, graduated: e.Graduated})
 	}
 	return entries, nil
 }

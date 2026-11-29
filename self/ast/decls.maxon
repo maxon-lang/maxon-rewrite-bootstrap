@@ -423,6 +423,10 @@ export type Module
 	// stagedInLibrary is whether a module of the program is compiled in the library tier, as maxon's spec runner compiles a case
 	// marked `tier: stdlib`: it may name maxon's raw surface, as the runtime and the library may (E3185).
 	export var stagedInLibrary as bool
+	// stagedModule is the path of the library module that a module staged in the library tier is compiled in, as maxon's runner
+	// compiles a case marked `tier: stdlib/helpers/tls` as a file of that directory: the module sees that library module's
+	// unmarked declarations, as a file of it does (isVisibleFrom). It is "" for a module staged in the library's root, or none.
+	export var stagedModule as String
 	// isCompiler is whether the module is the compiler's own source, which reads its input and runs its tests' children through
 	// the library tiers' built-ins (__Builtins.readStdin, __Builtins.runWithInput) and so goes through the doors they do.
 	export var isCompiler as bool
@@ -444,7 +448,7 @@ export type Module
 	export var tables as ModuleTables
 
 	export static function new(id diag.ModuleID, consumes path String, consumes text String, consumes files FileSpanList) returns Module
-		return Module{id: id, path: path, dir: "", isRuntime: false, isLibrary: false, stagedInLibrary: false, isCompiler: false, sourceDigest: table.Digest.none(), filePaths: StringList.create(0), childNames: StringList.create(0), childIDs: Array.create(0), leaves: LibraryLeaves.new(), files: freeze(files), tree: freeze(Tree.new(id, text: text)), decls: freeze(DeclList.create(0)), names: freeze(DeclIndex.new()), nested: freeze(NestedAliasList.create(0)), tables: ModuleTables.new()}
+		return Module{id: id, path: path, dir: "", isRuntime: false, isLibrary: false, stagedInLibrary: false, stagedModule: "", isCompiler: false, sourceDigest: table.Digest.none(), filePaths: StringList.create(0), childNames: StringList.create(0), childIDs: Array.create(0), leaves: LibraryLeaves.new(), files: freeze(files), tree: freeze(Tree.new(id, text: text)), decls: freeze(DeclList.create(0)), names: freeze(DeclIndex.new()), nested: freeze(NestedAliasList.create(0)), tables: ModuleTables.new()}
 	end 'new'
 
 	export function display() returns String
@@ -466,6 +470,16 @@ export type Module
 		return path == ""
 	end 'isQualifierRoot'
 
+	// stageInLibrary puts a module of the program in the library tier, in the library module at the path module or in the
+	// library's root where it is "" (stagedInLibrary, stagedModule); a module of the library stays as it is.
+	export function stageInLibrary(mutates self, module String)
+		if isLibrary 'library'
+			return
+		end 'library'
+		stagedInLibrary = true
+		stagedModule = module.clone()
+	end 'stageInLibrary'
+
 	// inLibraryTier is whether the module may name maxon's raw surface (E3185).
 	export function inLibraryTier() returns bool
 		return isRuntime or isLibrary or stagedInLibrary or isCompiler
@@ -483,7 +497,7 @@ export type Module
 	// viewOf is the module as a task sees it that waited on the stages that made tree and, where parsed, on its parse: where it
 	// is, and those products, shared, with tables, a view of its tables.
 	export function viewOf(consumes viewTree frozen with Tree, parsed bool, consumes viewTables ModuleTables) returns Module
-		var view = Module{id: id, path: path.clone(), dir: dir.clone(), isRuntime: isRuntime, isLibrary: isLibrary, stagedInLibrary: stagedInLibrary, isCompiler: isCompiler, sourceDigest: sourceDigest.clone(), filePaths: filePaths.clone(), childNames: childNames.clone(), childIDs: childIDs.clone(), leaves: leaves.clone(), files: share(files), tree: viewTree, decls: share(decls), names: share(names), nested: share(nested), tables: viewTables}
+		var view = Module{id: id, path: path.clone(), dir: dir.clone(), isRuntime: isRuntime, isLibrary: isLibrary, stagedInLibrary: stagedInLibrary, stagedModule: stagedModule.clone(), isCompiler: isCompiler, sourceDigest: sourceDigest.clone(), filePaths: filePaths.clone(), childNames: childNames.clone(), childIDs: childIDs.clone(), leaves: leaves.clone(), files: share(files), tree: viewTree, decls: share(decls), names: share(names), nested: share(nested), tables: viewTables}
 		if not parsed 'unparsed'
 			view.files = freeze(FileSpanList.create(0))
 			view.decls = freeze(DeclList.create(0))

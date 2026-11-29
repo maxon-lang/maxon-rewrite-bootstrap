@@ -486,15 +486,49 @@ let tierDirective = "tier"
 
 let libraryTier = "stdlib"
 
-// stagedInLibrary is whether a case is compiled in the library tier.
+// libraryTierPrefix starts the tier of a directory of maxon's library, `stdlib/helpers/tls`, which a case marked with it is
+// compiled in as a file of that directory: here, of the library module that stdlib/files.txt maps the directory to
+// (libraryModuleOfDirectory, which internal/librarygen writes from the listing).
+let libraryTierPrefix = "stdlib/"
+
+// stagedInLibrary is whether a case is compiled in the library tier: in its root, or in a module of it.
 function stagedInLibrary(test SpecTest) returns bool
-	for i in 0 upto test.directives.count() 'directives'
-		if directiveKey(test.directives[i]) == tierDirective and directiveValue(test.directives[i]) == libraryTier 'tier'
+	for directive in test.directives 'directives'
+		if directiveKey(directive) == tierDirective and isLibraryTier(directiveValue(directive)) 'tier'
 			return true
 		end 'tier'
 	end 'directives'
 	return false
 end 'stagedInLibrary'
+
+// stagedModule is the path of the library module a case is staged in (ast.Module.stagedModule), "" for none or the root.
+function stagedModule(test SpecTest) returns String
+	for directive in test.directives 'directives'
+		if directiveKey(directive) == tierDirective 'tier'
+			return tierModulePath(directiveValue(directive))
+		end 'tier'
+	end 'directives'
+	return ""
+end 'stagedModule'
+
+// isLibraryTier is whether the value of a tier directive is the library's root or a directory of maxon's library that the
+// listing maps to a module.
+function isLibraryTier(tier String) returns bool
+	return tier == libraryTier or tierModulePath(tier) != ""
+end 'isLibraryTier'
+
+// tierModulePath is the path of the library module (`stdlib.net.tls`) that the tier `stdlib/<maxon's directory>` stages a case in,
+// or "" for any other tier.
+function tierModulePath(tier String) returns String
+	if not tier.startsWith(libraryTierPrefix) 'other'
+		return ""
+	end 'other'
+	let module = libraryModuleOfDirectory(tier.sliceBytes(libraryTierPrefix.byteLength(), endPos: tier.byteLength()))
+	if module == "" 'unmapped'
+		return ""
+	end 'unmapped'
+	return "{ast.stdlibQualifier}.{module.replace("/", with: ".")}"
+end 'tierModulePath'
 
 // debugInfoDirective has the runner build the test with --debug-info and walk its sidecar before the run, as maxon's does
 // (sidecarWalkFault).
@@ -540,7 +574,7 @@ function directiveSkip(directive String, setsEnvironment bool) returns table.Opt
 		return table.Option.none
 	end 'targets'
 	if key == tierDirective 'tier'
-		if directiveValue(directive) == libraryTier 'library'
+		if isLibraryTier(directiveValue(directive)) 'library'
 			return table.Option.none
 		end 'library'
 		return table.Option.some("stages the program in a module of the library (tier)")
@@ -1723,6 +1757,7 @@ function compileSpecSource(shared SharedRuntime, exe String, test SpecTest, sour
 	var options = testOptions()
 	options.verifyIr = verifies
 	options.stagesInLibrary = stagedInLibrary(test)
+	options.stagedModule = stagedModule(test)
 	options.debugInfo = buildsDebugInfo(test)
 	options.keepsLowered = keepsLowered
 	// A program is compiled on the run's library (SharedRuntime) when the library's modules are what every program has: none

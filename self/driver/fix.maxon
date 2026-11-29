@@ -263,6 +263,8 @@ type FixProgram
 	var files as project.SourceFiles
 	// inLibrary is whether the program is checked in the library tier, as the runner compiles a spec test marked so.
 	var inLibrary as bool
+	// stagedModule is the library module the program is staged in, when it is in the library tier (ast.Module.stagedModule).
+	var stagedModule as String
 	// inRuntime is whether the program is a test of the runtime, which the runner compiles as one module with the runtime's own
 	// files (compileRuntimeTest).
 	var inRuntime as bool
@@ -279,7 +281,7 @@ type FixProgram
 
 	static function make(consumes root String, consumes name String, single bool, consumes files project.SourceFiles, candidates ast.TargetList) returns FixProgram
 		let targets = fixTargets(candidates, files: files)
-		return FixProgram{root: root, name: name, single: single, files: files, inLibrary: false, inRuntime: false, targets: targets, kept: Kept.none(), qualifies: false, endsOwners: false}
+		return FixProgram{root: root, name: name, single: single, files: files, inLibrary: false, stagedModule: "", inRuntime: false, targets: targets, kept: Kept.none(), qualifies: false, endsOwners: false}
 	end 'make'
 
 	function fileIndex(path String) returns table.Option with Count
@@ -436,6 +438,7 @@ function fixOptions(prog FixProgram, target ast.Target) returns Options
 	var options = Options.new()
 	options.target = target.clone()
 	options.stagesInLibrary = prog.inLibrary
+	options.stagedModule = prog.stagedModule.clone()
 	options.reportsAll = true
 	options.reportsOwners = prog.endsOwners
 	return options
@@ -480,7 +483,7 @@ function qualifyFirst(prog FixProgram, libraries FixLibraries) returns Choice
 		return choice
 	end 'unloaded'
 	if options.stagesInLibrary 'staged'
-		stageInLibrary(p, first: first)
+		stageInLibrary(p, first: first, module: options.stagedModule)
 	end 'staged'
 	let found = loadedQualifications(p, first: first)
 	for file in found.files 'files'
@@ -1268,11 +1271,13 @@ function specProgram(test SpecTest, display String, source String, sections Sour
 		files.push(project.SourceFile.make(fragmentToken, text: "{fragmentHeader}{test.name}\n{source}\n"))
 		var prog = FixProgram.make(fragmentToken, name: "{display}: {test.name}", single: true, files: files, candidates: runTargets(test))
 		prog.inLibrary = stagedInLibrary(test)
+		prog.stagedModule = stagedModule(test)
 		prog.endsOwners = true
 		return prog
 	end 'single'
 	var prog = FixProgram.make(projectRoot, name: "{display}: {test.name}", single: false, files: sectionFiles(sections), candidates: runTargets(test))
 	prog.inLibrary = stagedInLibrary(test)
+	prog.stagedModule = stagedModule(test)
 	prog.qualifies = spansDirectories(prog.files)
 	prog.endsOwners = true
 	return prog

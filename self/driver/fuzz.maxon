@@ -317,7 +317,7 @@ function runGenerated(source String, schedules Count, everySchedule bool) return
 	var errs = diag.ErrorList.create(0)
 	var p = ast.Project.new("")
 	project.loadSourceInto(p, path: generatedPath, text: source, errs: errs)
-	stageInLibrary(p, first: 0)
+	stageInLibrary(p, first: 0, module: "")
 	runLoaded(p, schedules: schedules, outcome: outcome, errs: errs)
 	return outcome
 end 'runGenerated'
@@ -638,7 +638,7 @@ function plantedRefusal(generated fuzz.GeneratedProgram) returns String
 	var errs = diag.ErrorList.create(0)
 	var p = ast.Project.new("")
 	project.loadSourceInto(p, path: generatedPath, text: generated.planted, errs: errs)
-	stageInLibrary(p, first: 0)
+	stageInLibrary(p, first: 0, module: "")
 	_ = checkLoaded(p, goal: Goal.checked, makesProgram: true, errs: errs)
 	ast.locateAllErrors(p.modules, errs: errs)
 	for e in errs 'errors'

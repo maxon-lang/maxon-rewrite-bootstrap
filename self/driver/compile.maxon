@@ -412,10 +412,11 @@ function compileDiscovered(mutates p ast.Project, memory project.SourceFiles, fi
 	return compileFrom(p, from: Stage.parse, memory: memory, first: first, ready: ready, output: output, options: options, errs: errs)
 end 'compileDiscovered'
 
-// stageInLibrary puts the program's modules from first on in the library tier.
-function stageInLibrary(mutates p ast.Project, first Count)
+// stageInLibrary puts the program's modules from first on in the library tier, in the library module at the path module, or
+// in the library's root where it is "".
+function stageInLibrary(mutates p ast.Project, first Count, module String)
 	for m in first upto p.modules.count() 'modules'
-		p.modules[m].stagedInLibrary = not p.modules[m].isLibrary
+		p.modules[m].stageInLibrary(module)
 	end 'modules'
 end 'stageInLibrary'
 
@@ -428,7 +429,7 @@ end 'compileLoaded'
 // as far as the diagnostics, which it locates. With options.stagesInLibrary the program's modules are in the library tier.
 function compileFrom(mutates p ast.Project, from Stage, memory project.SourceFiles, first Count, ready frozen with backend.UnitList, output String, options Options, mutates errs diag.ErrorList) returns Generated
 	if options.stagesInLibrary 'staged'
-		stageInLibrary(p, first: first)
+		stageInLibrary(p, first: first, module: options.stagedModule)
 	end 'staged'
 	var run = runStages(p, from: from, memory: memory, first: first, goal: goalOf(output), makesProgram: output != "", output: output, options: options, ready: ready, errs: errs)
 	let generated = run.generated()

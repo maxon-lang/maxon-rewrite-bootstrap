@@ -1169,7 +1169,8 @@ end 'describeModuleOf'
 
 // isVisibleFrom is whether something that the module owner declares with the visibility v can be named from the module
 // from. A program staged in the library tier is compiled as maxon's runner compiles it, as a file of the library (stagedPath),
-// so it sees what the library's modules see of one another. An `export` of a library module reaches the whole library and
+// so it sees what the library's modules see of one another, and one staged in a module of the library (Module.stagedModule)
+// sees that module's unmarked declarations too. An `export` of a library module reaches the whole library and
 // never the program: a group directory only names the modules below it and is no parent for visibility (README, "Modules").
 export function isVisibleFrom(p Project, v Visibility, owner diag.ModuleID, from diag.ModuleID) returns bool
 	if owner != diag.stdlibID and p.modules[modIndex(owner)].isLibrary 'library'
@@ -1182,11 +1183,22 @@ export function isVisibleFrom(p Project, v Visibility, owner diag.ModuleID, from
 		return match v 'v'
 			everyone gives true
 			exported gives (inside or staged) and isWithin(fromPath, under: stdlibQualifier)
-			unexported gives owner == from
+			unexported gives owner == from or staged and stagedModuleOf(p, module: from) == modulePath(p, modID: owner)
 		end 'v'
 	end 'library'
 	return isVisible(v, owner: owner, ownerPath: modulePath(p, modID: owner), from: from, fromPath: modulePath(p, modID: from))
 end 'isVisibleFrom'
+
+// stagedModuleOf is the path of the library module that the module of the program is staged in (Module.stagedModule), "" for
+// none.
+function stagedModuleOf(p Project, module diag.ModuleID) returns String
+	for candidate in p.modules 'modules'
+		if candidate.id == module 'hit'
+			return candidate.stagedModule.clone()
+		end 'hit'
+	end 'modules'
+	return ""
+end 'stagedModuleOf'
 
 // qualifierRoot is the module that a qualified name written in module starts from: the library's root for a module of the
 // standard library, the project's root for every other.

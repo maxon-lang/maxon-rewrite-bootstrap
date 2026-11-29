@@ -154,7 +154,7 @@ const libraryOnlyWhy = "the specs' conversion never reads its tables, only the l
 // generatorInputs are the files outside internal/ that a generator reads (internal/*gen name them by path).
 var generatorInputs = []string{
 	"self/diag/codes.tsv", "self/diag/messages.tsv", "self/driver/skips.tsv", "self/syntax/Maxon.g4",
-	"runtime/hashfold.maxon", "runtime/textops.maxon",
+	"runtime/hashfold.maxon", "runtime/textops.maxon", "stdlib/files.txt",
 }
 
 // focusRule says when the focused gate runs a step: always, or when a changed path is one of the trigger's.
