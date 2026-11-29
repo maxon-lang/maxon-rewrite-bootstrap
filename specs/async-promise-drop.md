@@ -1214,6 +1214,7 @@ end 'main'
 ```
 
 <!-- test: async-promise-drop.error.awaiting-a-promise-held-in-a-let-field-is-refused -->
+<!-- skip: language difference: an await or a cancel moves the promise out of a field of an owned local, so no place is written and a let field is no refusal (README, Where it differs from Maxon: A value has one owner) -->
 <!-- positions: moved -->
 `await` consumes the promise: it empties the slot it was read from. A `let` field is never reassigned, so the await is refused. A `var` field (`a-struct-field-drops-the-promise-it-holds`) is accepted.
 ```maxon
@@ -1229,14 +1230,14 @@ end 'plain'
 type Holder
 	public let p as IntPromise
 
-	static function of(consumes p IntPromise) returns Holder
+	static function of(p IntPromise) returns Holder
 		return Holder{p: p}
 	end 'of'
 end 'Holder'
 
 function main() returns ExitCode
 	let h = Holder.of(async plain())
-	return try (await h.p) as ExitCode otherwise panic("out of range")
+	return (await h.p) as ExitCode
 end 'main'
 ```
 ```maxoncstderr
@@ -1244,6 +1245,7 @@ error E2013: <fragment>:19:10: 'p' is a let field and cannot be reassigned
 ```
 
 <!-- test: async-promise-drop.error.cancelling-a-promise-held-in-a-let-field-is-refused -->
+<!-- skip: language difference: an await or a cancel moves the promise out of a field of an owned local, so no place is written and a let field is no refusal (README, Where it differs from Maxon: A value has one owner) -->
 <!-- positions: moved -->
 `cancel` consumes the promise the same way, so it is refused through a `let` field for the same reason.
 ```maxon
@@ -1259,7 +1261,7 @@ end 'plain'
 type Holder
 	public let p as IntPromise
 
-	static function of(consumes p IntPromise) returns Holder
+	static function of(p IntPromise) returns Holder
 		return Holder{p: p}
 	end 'of'
 end 'Holder'

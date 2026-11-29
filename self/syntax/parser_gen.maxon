@@ -2351,7 +2351,7 @@ function parseExprPrec(mutates p Parser, minPrec Count) returns ast.NodeID throw
 		let v17 = try parseExpr(p)
 		left = v17
 		try p.pass(TokenKind.rParen, what: "')'")
-	end 'b17' else if p.inSet(lookahead54) 'b18'
+	end 'b17' else if p.inSet(lookahead54) and p.notNegated() 'b18'
 		let n = ast.newUnaryExpr(p.tree, start: t)
 		if not p.inSet(lookahead54) 'b19'
 			throw p.expected("'not' or '-'")

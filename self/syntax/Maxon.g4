@@ -598,7 +598,7 @@ expr
     | obj=expr ^'[' args+=expr (',' args+=expr)* ']'                 # IndexExpr
     | callee=expr ^'(' (args+=arg (',' args+=arg)*)? ')'               # CallExpr
     | head=expr 'from' value=expr                                    # FromExpr
-    | op=('-'^ | 'not') e=expr                                       # UnaryExpr
+    | {notNegated}? op=('-'^ | 'not') e=expr                         # UnaryExpr
     // An async call starts a direct call as a coroutine of the caller's strand and gives its promise, which an await waits for.
     | 'async' call=expr                                              # AsyncExpr
     | 'await' e=expr                                                 # AwaitExpr

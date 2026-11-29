@@ -360,6 +360,12 @@ type Parser
 		return not self.peekIs(TokenKind.kw_fallthrough)
 	end 'notFallthrough'
 
+	// notNegated is whether a prefix operator may start here: the operand of a unary '-' is a primary, as in maxon, so
+	// '- -x' and '-not x' are refused at the second operator.
+	function notNegated() returns bool
+		return not (prevKind == TokenKind.minus and joinNext)
+	end 'notNegated'
+
 	// rangeIsValue is whether the 'to' or 'upto' here makes a range value. At the top of a for header, outside any bracket
 	// after its 'in', the operator is the counted loop's own, which the header reads, so that loop makes no range; everywhere
 	// else, inside a bracket of the header too, it makes the library's Range or OpenRange, as maxon's does.

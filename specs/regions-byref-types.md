@@ -291,6 +291,7 @@ end 'main'
 ```
 
 <!-- test: a-write-through-a-type-parameter-by-reference-is-refused-in-the-generic-body-async -->
+<!-- skip: language difference: a mutates parameter may be replaced, whatever its type, where maxon refuses a record parameter and a type parameter, which may be a record (README, Where it differs from Maxon) -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 A generic body cannot rebind a `mutable T` parameter, and the instance's own formal is `T` bound to its argument, so a variable handed there has exactly that type.
@@ -298,9 +299,9 @@ A generic body cannot rebind a `mutable T` parameter, and the instance's own for
 ```maxon
 typealias Wide = int(0 to 100)
 
-function setTo(mutates slot T, value T) uses T where T implements Droppable and Copyable
+function setTo(mutates slot T, value T) uses T
 	Scheduler.yield()
-	slot = value.clone()
+	slot = value
 end 'setTo'
 
 function main() returns ExitCode
@@ -317,14 +318,15 @@ error E2013: <fragment>:6:2: 'slot' is a generic parameter and cannot be reassig
 ```
 
 <!-- test: a-write-through-a-type-parameter-by-reference-is-refused-in-the-generic-body-sync -->
+<!-- skip: language difference: a mutates parameter may be replaced, whatever its type, where maxon refuses a record parameter and a type parameter, which may be a record (README, Where it differs from Maxon) -->
 <!-- positions: moved -->
 The direct call's twin of the coroutine above.
 
 ```maxon
 typealias Wide = int(0 to 100)
 
-function setTo(mutates slot T, value T) uses T where T implements Droppable and Copyable
-	slot = value.clone()
+function setTo(mutates slot T, value T) uses T
+	slot = value
 end 'setTo'
 
 function main() returns ExitCode

@@ -90,12 +90,11 @@ end 'main'
 ```
 
 <!-- test: unary-double-negate-float -->
-<!-- positions: moved -->
 ```maxon
 function main() returns ExitCode
 	let f = 42.0
 	let g = --f
-	return try trunc(g) as ExitCode otherwise panic("out of range")
+	return trunc(g)
 end 'main'
 ```
 ```maxoncstderr

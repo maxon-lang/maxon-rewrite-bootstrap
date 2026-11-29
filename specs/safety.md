@@ -336,7 +336,7 @@ count before parsing the target, and an op older than that mark cannot be the ta
 try form is unaffected, because every one of them emits its call.
 
 <!-- test: error.try-over-a-parenthesized-non-call -->
-<!-- positions: moved -->
+<!-- skip: language difference: try x as T is the checked cast of any value, where maxon applies try to a call alone (README, Where it differs from Maxon) -->
 The group is a plain local, so nothing was emitted for it. The blame must land on the `try`, not on
 the non-throwing `opaque` whose call happens to be the last op in the block.
 ```maxon
@@ -348,8 +348,8 @@ end 'opaque'
 
 function main() returns ExitCode
 	let v = opaque(5)
-	let w = (v)
-	return try w as ExitCode otherwise panic("out of range")
+	let w = try (v) otherwise 99
+	return w as ExitCode
 end 'main'
 ```
 ```maxoncstderr
@@ -357,6 +357,7 @@ error E2015: <fragment>:10:10: Unsupported: `try` must be applied to a call — 
 ```
 
 <!-- test: error.try-over-a-parenthesized-name-cannot-claim-an-earlier-call -->
+<!-- skip: language difference: try x as T is the checked cast of any value, where maxon applies try to a call alone (README, Where it differs from Maxon) -->
 <!-- positions: moved -->
 The same shape with a THROWING call in front of it — the case that compiled and answered 99.
 ```maxon
@@ -367,9 +368,9 @@ typealias IntArray = Array with Integer
 function main() returns ExitCode
 	var arr = IntArray.create(0)
 	arr.push(7)
-	let a = try arr.get(2) otherwise panic("out of range")
-	let w = (a)
-	return try w as ExitCode otherwise panic("out of range")
+	let a = arr.get(2)
+	let w = try (a) otherwise 99
+	return w as ExitCode
 end 'main'
 ```
 ```maxoncstderr

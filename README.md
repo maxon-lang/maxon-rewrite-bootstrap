@@ -6487,7 +6487,17 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   share one record by a reference count and each sees the other's writes; `.clone()` gives a copy that changes alone. A
   plain `match` borrows its subject, so an arm that moves a payload out (into a destructor or a `consumes` parameter)
   needs `match consumes`, which `fix` writes, taking a `let` parameter that is the subject `consumes` too, where maxon's
-  arm takes the payload. The spec tests that use a value after it moved are skipped with that reason.
+  arm takes the payload. An `await` or a `cancel` of a promise held in a field of an owned local moves the promise out
+  of the field, as `take(h.s)` moves a `String` out of a `let h`, so no place is written and a `let` field is no
+  refusal (maxon's `E2013`, which empties the slot). The spec tests that use a value after it moved are skipped with
+  that reason.
+- **A `mutates` parameter may be replaced, whatever its type.** `r = other` on a `mutates r Record`, and on a `mutates
+  slot T` of a generic body, writes the caller's place, as an assignment through any `mutates` parameter does, where maxon
+  refuses a record parameter (and so a type parameter, which may be a record) as never replaced through a parameter
+  (`E2013`). The spec tests that expect that refusal are skipped.
+- **`try x as T` is the checked cast of any value**, a local or a parenthesised name included, where maxon applies
+  `try` to a call alone (`E2015`, "`try` must be applied to a call"). The spec tests that expect that refusal are
+  skipped.
 - **A `let` is a read-only place**: a `let` local, a `let` field, a `let` parameter and a match binding are not changed
   through, by a store into a field of it, a `mutates` method or a `mutates` argument (`E2013`), where maxon's `let`
   only forbids rebinding the name and the record it names is written through it. `fix` declares a `let` local `var`
