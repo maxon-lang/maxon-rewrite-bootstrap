@@ -701,7 +701,6 @@ end 'main'
 ```
 
 <!-- test: if-try-else-if-let -->
-<!-- skip: minimaxon does not parse the converted source: Expected a label but got 'if' -->
 Chained `if let = try ... end 'a' else if let = try ... end 'b'`. The else
 branch must accept a new `if`/`if let` as its body without requiring a label.
 
@@ -731,7 +730,7 @@ function main() returns ExitCode
 	end 'a' else if let b = try tryB(42) 'b'
 		result = b
 	end 'b'
-	return result as ExitCode
+	return try result as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -739,7 +738,6 @@ end 'main'
 ```
 
 <!-- test: if-try-else-if-let-three-way -->
-<!-- skip: minimaxon does not parse the converted source: Expected a label but got 'if' -->
 Three-way `if let / else if let / else` chain.
 
 ```maxon
@@ -767,7 +765,7 @@ function main() returns ExitCode
 	end 'b' else 'fallback'
 		result = 7
 	end 'fallback'
-	return result as ExitCode
+	return try result as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -775,7 +773,6 @@ end 'main'
 ```
 
 <!-- test: if-try-else-if-plain-after-binding -->
-<!-- skip: minimaxon does not parse the converted source: Expected a label but got 'if' -->
 `else if <plain-expr>` after an `if let = try`.
 
 ```maxon
@@ -800,7 +797,7 @@ function main() returns ExitCode
 	end 'two' else 'fallback'
 		result = 99
 	end 'fallback'
-	return result as ExitCode
+	return try result as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

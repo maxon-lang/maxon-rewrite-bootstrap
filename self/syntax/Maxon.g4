@@ -435,7 +435,8 @@ ifStmt
       then=block
       'end' end=endLabel?
       ( hasElse='else'
-        ( else+=ifStmt
+        ( else+=ifTryStmt
+        | else+=ifStmt
         | elseLabel=Label else=block 'end' elseEnd=endLabel?
         )
       )?
@@ -446,15 +447,21 @@ ifStmt
 }
 
 // A conditional try runs its block only when its call succeeds, binding the result, and its else block only when the call
-// fails, naming the error.
+// fails, naming the error. Its else may be another if, which a plain if's may be too.
 ifTryStmt
     : 'if' (isLet='let' name=Name{declares} '=' | isVar='var' name=Name{declares} '=')? 'try' call=expr label=Label
       then=block
       'end' end=endLabel?
-      ( hasElse='else' ('(' errName=Name ')')? elseLabel=Label else=block 'end' elseEnd=endLabel? )?
+      ( hasElse='else'
+        ( else+=ifTryStmt
+        | else+=ifStmt
+        | ('(' errName=Name ')')? elseLabel=Label else=block 'end' elseEnd=endLabel?
+        )
+      )?
     ;
 
 @ast::IfTryStmt {
+	Else []Stmt
 	Local Slot[Local]
 }
 

@@ -1092,37 +1092,37 @@ export function setIfTryStmtHasElse(mutates t Tree, id NodeID)
 	t.records[id as Count].flags = t.records[id as Count].flags or (4 as Byte)
 end 'setIfTryStmtHasElse'
 
-export function ifTryStmtErrName(t Tree, id NodeID) returns borrowed String
-	return t.nameAt(t.blockWordAt(id, offset: 4 as Count))
-end 'ifTryStmtErrName'
-
-export function ifTryStmtErrNameRef(t Tree, id NodeID) returns diag.U32
-	return t.blockWordAt(id, offset: 4 as Count)
-end 'ifTryStmtErrNameRef'
-
-export function setIfTryStmtErrNameRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.setBlockWordAt(id, offset: 4 as Count, value: ref)
-end 'setIfTryStmtErrNameRef'
-
-export function ifTryStmtElseLabel(t Tree, id NodeID) returns borrowed String
-	return t.labelAt(t.blockWordAt(id, offset: 5 as Count))
-end 'ifTryStmtElseLabel'
-
-export function ifTryStmtElseLabelRef(t Tree, id NodeID) returns diag.U32
-	return t.blockWordAt(id, offset: 5 as Count)
-end 'ifTryStmtElseLabelRef'
-
-export function setIfTryStmtElseLabelRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.setBlockWordAt(id, offset: 5 as Count, value: ref)
-end 'setIfTryStmtElseLabelRef'
-
 export function ifTryStmtElseRef(t Tree, id NodeID) returns diag.U32
-	return t.blockWordAt(id, offset: 6 as Count)
+	return t.blockWordAt(id, offset: 4 as Count)
 end 'ifTryStmtElseRef'
 
 export function setIfTryStmtElseRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.setBlockWordAt(id, offset: 6 as Count, value: ref)
+	t.setBlockWordAt(id, offset: 4 as Count, value: ref)
 end 'setIfTryStmtElseRef'
+
+export function ifTryStmtErrName(t Tree, id NodeID) returns borrowed String
+	return t.nameAt(t.blockWordAt(id, offset: 5 as Count))
+end 'ifTryStmtErrName'
+
+export function ifTryStmtErrNameRef(t Tree, id NodeID) returns diag.U32
+	return t.blockWordAt(id, offset: 5 as Count)
+end 'ifTryStmtErrNameRef'
+
+export function setIfTryStmtErrNameRef(mutates t Tree, id NodeID, ref diag.U32)
+	t.setBlockWordAt(id, offset: 5 as Count, value: ref)
+end 'setIfTryStmtErrNameRef'
+
+export function ifTryStmtElseLabel(t Tree, id NodeID) returns borrowed String
+	return t.labelAt(t.blockWordAt(id, offset: 6 as Count))
+end 'ifTryStmtElseLabel'
+
+export function ifTryStmtElseLabelRef(t Tree, id NodeID) returns diag.U32
+	return t.blockWordAt(id, offset: 6 as Count)
+end 'ifTryStmtElseLabelRef'
+
+export function setIfTryStmtElseLabelRef(mutates t Tree, id NodeID, ref diag.U32)
+	t.setBlockWordAt(id, offset: 6 as Count, value: ref)
+end 'setIfTryStmtElseLabelRef'
 
 export function ifTryStmtElseEnd(t Tree, id NodeID) returns NodeID
 	return t.blockWordAt(id, offset: 7 as Count) as NodeID

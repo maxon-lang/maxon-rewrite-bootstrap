@@ -3759,8 +3759,9 @@ end 'forms'
   call that returns nothing, runs its block only when the call succeeds, with the result bound there. An `else (e) 'label'`
   block, whose `(e)` is optional, runs when it fails, and `e` has the one error the call fails with, which need not be
   matched; with no `else` the failure is dropped, and the enclosing function need not throw. `if try` over a call that returns
-  a value is `E3124`. The call is covered by the statement as by a `try ... otherwise`, but the blocks are not. There is no
-  `else if` after it. What is tested may be an await of a promise as well as a call (`if let x = try await p 'ok'`), as in
+  a value is `E3124`. The call is covered by the statement as by a `try ... otherwise`, but the blocks are not. Its `else` may be
+  another `if` instead of a block, a conditional try or a plain one (`end 'a' else if let b = try other() 'b'`), which names no
+  error, and a plain `if`'s `else` may be a conditional try too, as in maxon. What is tested may be an await of a promise as well as a call (`if let x = try await p 'ok'`), as in
   maxon: the promise's failure goes to the `else`.
 - A block handler, `otherwise (e) 'label'` or `otherwise 'label'` with the block on the lines after it, ends with `end
   'label'` and stands as a statement, as the value of a `let` or a `var`, on the right of an assignment, and after a

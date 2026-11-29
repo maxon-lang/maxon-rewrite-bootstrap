@@ -5446,7 +5446,6 @@ end 'main'
 ```
 
 <!-- test: else-if-try-after-the-first-condition -->
-<!-- skip: minimaxon does not parse the converted source: Expected a label but got 'if' -->
 A catching `else if` condition begins after the first condition has finished, so it does not overlap the first condition's reads.
 
 ```maxon
