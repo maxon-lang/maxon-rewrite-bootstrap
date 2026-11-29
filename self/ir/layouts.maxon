@@ -38,6 +38,14 @@ export enum UnionForm
 	unionNull
 end 'UnionForm'
 
+// isServiceWord is whether the type is a service's handle or owner, a word that holds nothing (runtime/servicetable.maxon):
+// copied as it is and dropped by nothing, though the checker keeps an owner linear. An interface handle is an interface
+// value, the box of a table and such a word.
+export function isServiceWord(tt ast.TypeSlot, reads ast.TypeTable, t ast.TypeID) returns bool
+	let kind = ast.typeKind(tt, reads: reads, t: t)
+	return kind == ast.TypeKind.builtinOwner or (kind == ast.TypeKind.builtinService and not ast.isInterfaceHandle(tt, reads: reads, t: t))
+end 'isServiceWord'
+
 // valueForm is how a value of the type is held.
 export function valueForm(tt ast.TypeSlot, reads ast.TypeTable, t ast.TypeID) returns ValueForm
 	if ast.isStringType(tt, reads: reads, t: t) 'string'
@@ -46,6 +54,9 @@ export function valueForm(tt ast.TypeSlot, reads ast.TypeTable, t ast.TypeID) re
 	if ast.typeKind(tt, reads: reads, t: t) == ast.TypeKind.unionTy and heldAsScalar(unionForm(tt, reads: reads, t: t)) 'word'
 		return ValueForm.formScalar
 	end 'word'
+	if isServiceWord(tt, reads: reads, t: t) 'handle'
+		return ValueForm.formScalar
+	end 'handle'
 	if ast.isManagedType(tt, reads: reads, t: t) 'managed'
 		return ValueForm.formManaged
 	end 'managed'

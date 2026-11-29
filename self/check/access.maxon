@@ -795,8 +795,8 @@ end 'failUnknownMember'
 let selfHandleMember = "handle"
 
 // checkSelfHandle types `self.handle`, which only a message of the type content has (and a factory of it, checkFactoryHandle):
-// a fresh owner of the handle of its own service, which it may pass to another, never store in its state (E4014, as any
-// handle to the service itself). Off a message no service runs, so it is refused (E3953).
+// the handle of its own service, a word that keeps nothing alive, which it may pass on or keep in its state. Off a message no
+// service runs, so it is refused (E3953).
 function checkSelfHandle(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, content ast.TypeID, mutates errs diag.ErrorList) returns ast.TypeID
 	let stateName = nameOfType(p, ms: ms, t: content)
 	var inMessage = c.fn != ast.noFunc and isMessage(p, ms: ms, method: c.fn)

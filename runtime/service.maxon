@@ -179,6 +179,13 @@ end 'serviceCreate'
 // newServiceRecord is a record of the service table for a new service, with the box of its pending words or 0.
 function newServiceRecord(state Count, pending Count) returns Count
 	let svc = tableTake()
+	initServiceRecord(svc, state: state, pending: pending)
+	return svc
+end 'newServiceRecord'
+
+// initServiceRecord writes every word of a service's record but its handle: one owner, the life hold, no message, and its
+// own end to come.
+function initServiceRecord(svc Count, state Count, pending Count)
 	__Raw.storeWord(svc, offset: cownCountOffset, value: firstOwner)
 	__Raw.storeWord(svc, offset: cownTailOffset, value: notQueued)
 	__Raw.storeWord(svc, offset: cownEndingOffset, value: 0)
@@ -198,8 +205,7 @@ function newServiceRecord(state Count, pending Count) returns Count
 	__Raw.storeWord(svc, offset: serviceSpareOffset, value: noSpare)
 	__Raw.storeWord(svc, offset: servicePendingOffset, value: pending)
 	__Raw.storeRelease(svc, offset: serviceChildrenOffset, value: serviceOwnEnd)
-	return svc
-end 'newServiceRecord'
+end 'initServiceRecord'
 
 // serviceReserve takes a place in the mailbox for a message, by a compare-exchange of the gate, unless the service is shut
 // down. The gate is read once, as an acquire, and then by each compare-exchange that fails, so a send takes one locked
@@ -255,9 +261,15 @@ end 'serviceReserve'
 // box was sent before it and its behaviour is queued ahead: a sender's messages of the kind run in the order it sent them.
 let sendBehind = 3 as Count
 
+// servicePendingHeld is whether a pending word holds a message, which a send then replaces. A stale handle's service holds
+// none, and its box may be freed: the record's last drop takes the box out of the record before it frees it.
 function servicePendingHeld(given Count, slot Count) returns bool
 	let handle = serviceRecord(given)
-	return __Raw.loadAcquire(pendingBox(handle), offset: pendingOffset(slot)) != 0
+	if not serviceLive(handle, given: given) 'stale'
+		return false
+	end 'stale'
+	let box = pendingBox(handle)
+	return box != 0 and __Raw.loadAcquire(box, offset: pendingOffset(slot)) != 0
 end 'servicePendingHeld'
 
 function serviceCreatePending(state Count, words Count) returns Count
@@ -636,26 +648,35 @@ function cownRelease(record Count)
 	releaseCowns(record, svc: noService)
 end 'cownRelease'
 
-// serviceShutdown closes the mailbox once: the bit stays set, and the messages queued before it still run.
-function serviceShutdown(given Count)
-	shutdownRecord(serviceRecord(given))
-end 'serviceShutdown'
+// shutdownCloses closes the mailbox once: the bit stays set, and the messages queued before it still run. It answers whether
+// it closed it, and so whether the compiled code is to queue the behaviour that ends the service's state (ir.endState):
+// the close takes that behaviour's place in the gate in the same exchange (stopReserved), so the service has not ended
+// until that behaviour has started, and only its release, or a later message's, ends it. A stale handle's finds it ended.
+function shutdownCloses(given Count) returns bool
+	let handle = serviceRecord(given)
+	if not serviceLive(handle, given: given) 'stale'
+		return false
+	end 'stale'
+	return shutdownRecord(handle)
+end 'shutdownCloses'
 
-// shutdownRecord is serviceShutdown of the record.
-function shutdownRecord(handle Count)
-	while true 'gate'
-		let gate = __Raw.atomicAdd(handle, offset: serviceGateOffset, value: 0)
-		if gate >= serviceClosed 'closed'
-			return
-		end 'closed'
-		if __Raw.compareExchange(handle, offset: serviceGateOffset, expected: gate, desired: __Raw.wrappingAdd(gate, right: serviceClosed)) == gate 'done'
-			endedIfClosed(handle)
-			return
+// stopReserved is what a close adds to the gate: serviceClosed, and the place of the behaviour that ends the state.
+let stopReserved = 0x4000000000000001 as Count
+
+// shutdownRecord is shutdownCloses of the record.
+function shutdownRecord(handle Count) returns bool
+	var gate = __Raw.loadAcquire(handle, offset: serviceGateOffset)
+	while gate < serviceClosed 'gate'
+		let seen = __Raw.compareExchange(handle, offset: serviceGateOffset, expected: gate, desired: __Raw.wrappingAdd(gate, right: stopReserved))
+		if seen == gate 'done'
+			return true
 		end 'done'
+		gate = seen
 	end 'gate'
+	return false
 end 'shutdownRecord'
 
-// Stops (README, "Stops"). A service whose type implements StopsNow may be ended at once (serviceStopNow): its mailbox closes
+// Stops (README, "Stops"). A service whose type implements StopsNow may be ended at once (stopNowCloses): its mailbox closes
 // as at a shutdown and serviceStoppedNow is set with it, and each of its messages starts by serviceStopStart, or
 // serviceShedStart, which answers whether it was stopped, so the behaviours queued still run their thunks, one after another
 // as before, but drop what they hold and fail their replies' awaits with serviceStopped instead of running their handlers.
@@ -668,26 +689,33 @@ let stopStopped = 1 as Count
 
 let shedStopped = 3 as Count
 
-function serviceStopNow(given Count)
-	stopNowRecord(serviceRecord(given))
-end 'serviceStopNow'
+// stopNowCloses answers, as shutdownCloses does, whether it closed the mailbox: the stop of a service already shut down only
+// marks it stopped at once, and the behaviour its shutdown queued ends the state.
+function stopNowCloses(given Count) returns bool
+	let handle = serviceRecord(given)
+	if not serviceLive(handle, given: given) 'stale'
+		return false
+	end 'stale'
+	return stopNowRecord(handle)
+end 'stopNowCloses'
 
-// stopNowRecord is serviceStopNow of the record.
-function stopNowRecord(handle Count)
+// stopNowRecord is stopNowCloses of the record.
+function stopNowRecord(handle Count) returns bool
 	var gate = __Raw.loadAcquire(handle, offset: serviceGateOffset)
 	while (gate and serviceStoppedNow) == 0 'gate'
 		var desired = __Raw.wrappingAdd(gate, right: serviceStoppedNow)
-		if gate < serviceClosed 'open'
-			desired = __Raw.wrappingAdd(desired, right: serviceClosed)
+		let closes = gate < serviceClosed
+		if closes 'open'
+			desired = __Raw.wrappingAdd(desired, right: stopReserved)
 		end 'open'
 		let seen = __Raw.compareExchange(handle, offset: serviceGateOffset, expected: gate, desired: desired)
 		if seen == gate 'done'
 			letSendersGo(handle)
-			endedIfClosed(handle)
-			return
+			return closes
 		end 'done'
 		gate = seen
 	end 'gate'
+	return false
 end 'stopNowRecord'
 
 // letSendersGo lets go the senders a service that was stopped at once slows: it is no longer behind, and those listed on it
@@ -742,48 +770,68 @@ function serviceCurrent() returns Count
 	return handleOf(svc)
 end 'serviceCurrent'
 
-// serviceEnding gives a service whose state type implements Ends the address of its finish, which the drop of its last
-// owner calls with the state in place of the state's drop, as a cown's dropWith: destructor ends its value, where no stop's
+// serviceEnding gives a service whose state type implements Ends the address of its finish, which the record's last drop
+// calls with the state in place of the state's drop, as a cown's dropWith: destructor ends its value, where no stop's
 // behaviour took the state first.
 function serviceEnding(given Count, ending Count)
 	let handle = serviceRecord(given)
 	__Raw.storeWord(handle, offset: cownEndingOffset, value: ending)
 end 'serviceEnding'
 
+// serviceShutdown, serviceStopNow, serviceStopSelf and serviceStopNowSelf are entries of the seed's table, which holds the
+// runtime it compiles to every entry it names (E3004), though no code it compiles calls them: self/ spawns no service. They go
+// with the next seed.
+function serviceShutdown(given Count)
+	_ = shutdownCloses(given)
+end 'serviceShutdown'
+
+function serviceStopNow(given Count)
+	_ = stopNowCloses(given)
+end 'serviceStopNow'
+
 function serviceStopSelf()
-	let svc = runningService()
-	if svc != noService 'message'
-		shutdownRecord(svc)
-	end 'message'
+	_ = stopSelfCloses()
 end 'serviceStopSelf'
 
 function serviceStopNowSelf()
-	let svc = runningService()
-	if svc != noService 'message'
-		stopNowRecord(svc)
-	end 'message'
+	_ = stopNowSelfCloses()
 end 'serviceStopNowSelf'
 
-// serviceSelfHandle is `self.handle`: another owner of the service whose message runs, as a copy of a handle is. The checker
-// refuses it off a message (E3953), so a call that finds none is the compiler's fault.
+function stopSelfCloses() returns bool
+	let svc = runningService()
+	if svc == noService 'off'
+		return false
+	end 'off'
+	return shutdownRecord(svc)
+end 'stopSelfCloses'
+
+function stopNowSelfCloses() returns bool
+	let svc = runningService()
+	if svc == noService 'off'
+		return false
+	end 'off'
+	return stopNowRecord(svc)
+end 'stopNowSelfCloses'
+
+// serviceSelfHandle is `self.handle`: the handle of the service whose message runs, which holds nothing. The checker refuses
+// it off a message (E3953), so a call that finds none is the compiler's fault.
 function serviceSelfHandle() returns Count
 	let svc = runningService()
 	if svc == noService 'off'
 		panic("self.handle off a message of its service")
 	end 'off'
-	_ = share(svc)
 	return handleOf(svc)
 end 'serviceSelfHandle'
 
-// Watching a stop (README, "Stops"): `h.stopped()` is a promise of no value that the end of the service completes: once its
-// mailbox is closed and its last message has ended, or once it is freed, which only a service with no message and no handle
-// is. Its cell is a reply's that names the service in its greenServiceOffset, which a reply's never does, and an entry of
-// the scheduler's list of watchers (schedWatchersOffset), under the scheduler's lock, holds it, so a service nobody watches
-// holds nothing for it, and an end reads one word, the list's head, to find that nobody does. The release that leaves a
-// closed service with no message, the close of a service that holds none, and the free of a service give the cells of its
-// entries (serviceEnded); a watch registers before it reads whether its service has ended already, by an exchange of the
-// head, and an end reads the head after the release or the close that made it, so one of the two sees the other. The cancel
-// of a watch's promise takes its entry off and gives its cell, so a drop of a watch that was never given does not wait.
+// Watching a stop (README, "Stops"): `h.stopped()` is a promise of no value that the completion of the service gives: once
+// its mailbox is closed, its last message has ended and every service it ended as their owner has completed
+// (servicetable.maxon). Its cell is a reply's that names the service in its greenServiceOffset, which a reply's never does,
+// and an entry of the scheduler's list of watchers (schedWatchersOffset), under the scheduler's lock, holds it, so a service
+// nobody watches holds nothing for it, and a completion reads one word, the list's head, to find that nobody does. The
+// completion gives the cells of its entries (giveEndWatches); a watch registers before it reads whether its service's
+// generation has stepped, and a completion steps it before it takes the entries (registerWatch), so one of the two gives it.
+// The cancel of a watch's promise takes its entry off and gives its cell, so a drop of a watch that was never given does not
+// wait.
 let watchServiceOffset = 0 as Count
 
 let watchCellOffset = 8 as Count
@@ -808,15 +856,23 @@ function serviceStopped(given Count) returns Count
 	let watch = alloc(watchBytes)
 	__Raw.storeWord(watch, offset: watchServiceOffset, value: handle)
 	__Raw.storeWord(watch, offset: watchCellOffset, value: cell)
+	registerWatch(scheduler, watch: watch)
+	if not serviceLive(handle, given: given) 'completed'
+		// The service completed as the watch was registered: the watch is given here unless its completion took it.
+		giveWatches(takeWatches(scheduler, svc: noService, cell: cell))
+	end 'completed'
+	return cell
+end 'serviceStopped'
+
+// registerWatch puts a watch on the scheduler's list under its lock, under which a completion takes its service's watches
+// off once it has stepped the generation: a watch registered before that take is given by it, and one registered after finds
+// the generation stepped.
+function registerWatch(scheduler Count, watch Count)
 	lockScheduler(scheduler)
 	__Raw.storeWord(watch, offset: watchNextOffset, value: __Raw.loadWord(scheduler, offset: schedWatchersOffset))
 	_ = __Raw.atomicExchange(scheduler, offset: schedWatchersOffset, value: watch)
 	unlockScheduler(scheduler)
-	if hasEnded(handle) 'ended'
-		serviceEnded(handle)
-	end 'ended'
-	return cell
-end 'serviceStopped'
+end 'registerWatch'
 
 // Posted messages (README, "Stops"; out/dev/step3-readiness-design.md): a behaviour of a service that no send queued and no
 // sender awaits, which the runtime queues once something it waits for comes: a watched service's end (notifyStopped). Its
@@ -863,11 +919,41 @@ function setPostedMark(record Count, bit Count)
 	end 'set'
 end 'setPostedMark'
 
-// servicePostedNew gives a posted record its hold on its service: another owner of the cown, as a handle's copy is.
+// servicePostedNew is an entry of the seed's table, which holds the runtime it compiles to every entry it names (E3004),
+// though no compiler since calls it; it goes with the next seed.
 function servicePostedNew(record Count) returns Count
 	_ = share(__Raw.loadWord(record, offset: cownOffset(1, index: 0)))
 	return record
 end 'servicePostedNew'
+
+// servicePostedHold gives a posted record its hold on the record of its service, the handle's, which keeps the record until
+// its thunk drops it. A handle keeps nothing alive, so the service may have ended: where the handle is stale, or the record's
+// last hold is gone, the record may be another service's or free, and the posted record is moved to the table's ended record
+// (endedServiceRecord) instead, where it is dropped as one posted to a service that has ended is, its handler never run.
+function servicePostedHold(record Count, given Count) returns Count
+	let at = cownOffset(1, index: 0)
+	let svc = __Raw.loadWord(record, offset: at)
+	if serviceLive(svc, given: given) and holdTaken(svc) 'held'
+		return record
+	end 'held'
+	let ended = endedServiceRecord()
+	_ = share(ended)
+	__Raw.storeWord(record, offset: at, value: ended)
+	return record
+end 'servicePostedHold'
+
+// holdTaken takes a hold on a service's record unless its last hold is gone, after which its free has begun.
+function holdTaken(svc Count) returns bool
+	var count = __Raw.loadAcquire(svc, offset: cownCountOffset)
+	while count != 0 'count'
+		let seen = __Raw.compareExchange(svc, offset: cownCountOffset, expected: count, desired: __Raw.wrappingAdd(count, right: firstOwner))
+		if seen == count 'taken'
+			return true
+		end 'taken'
+		count = seen
+	end 'count'
+	return false
+end 'holdTaken'
 
 // postedQueue queues a posted record on its service, as acquireOne queues a message, on a thread that holds a processor.
 function postedQueue(record Count)
@@ -959,13 +1045,10 @@ function serviceNotifyStopped(given Count, record Count)
 	let watch = alloc(watchBytes)
 	__Raw.storeWord(watch, offset: watchServiceOffset, value: handle)
 	__Raw.storeWord(watch, offset: watchCellOffset, value: __Raw.wrappingAdd(record, right: postedTag))
-	lockScheduler(scheduler)
-	__Raw.storeWord(watch, offset: watchNextOffset, value: __Raw.loadWord(scheduler, offset: schedWatchersOffset))
-	_ = __Raw.atomicExchange(scheduler, offset: schedWatchersOffset, value: watch)
-	unlockScheduler(scheduler)
-	if hasEnded(handle) 'ended'
-		serviceEnded(handle)
-	end 'ended'
+	registerWatch(scheduler, watch: watch)
+	if not serviceLive(handle, given: given) 'completed'
+		giveWatches(takeWatches(scheduler, svc: noService, cell: __Raw.wrappingAdd(record, right: postedTag)))
+	end 'completed'
 end 'serviceNotifyStopped'
 
 // The armed list of a service (serviceArmedOffset): the posted records armed on event entries that would post to it, linked
@@ -1143,35 +1226,21 @@ function hasEnded(handle Count) returns bool
 	return gate >= serviceClosed and (gate and serviceQueued) == 0 and __Raw.loadAcquire(handle, offset: cownTailOffset) == notQueued
 end 'hasEnded'
 
-// endedIfClosed is what the close of a service and the release that leaves it with no message do: a service that has ended
-// gives its watches.
+// endedIfClosed is what the release that leaves a closed service with no message does: the service has ended itself.
 function endedIfClosed(handle Count)
 	if hasEnded(handle) 'ended'
-		serviceEnded(handle)
+		serviceOwnEnded(handle)
 	end 'ended'
 end 'endedIfClosed'
 
-// serviceFreed is what the drop of a service's last handle calls before it frees the service: it has ended, and the posted
-// record it kept for its next post (servicePostedPark), which no post can take now, is freed.
-function serviceFreed(handle Count)
-	serviceEnded(handle)
-	free(__Raw.atomicExchange(handle, offset: serviceSpareOffset, value: noSpare))
-	free(__Raw.atomicExchange(handle, offset: servicePendingOffset, value: 0))
-	tableRelease(handle)
-end 'serviceFreed'
-
-// serviceEnded takes the watches of a service that has ended off the list, and gives each its cell, once it has taken back
-// the arms of the event entries that would post to it.
-function serviceEnded(handle Count)
-	_ = serviceOwnEnded(handle)
-	disarmArmed(handle)
+// giveEndWatches takes the watches of a service that has completed off the list, and gives each its cell.
+function giveEndWatches(handle Count)
 	let scheduler = __Raw.loadWord(__Raw.threadContext(), offset: contextSchedulerOffset)
 	if scheduler == 0 or __Raw.loadAcquire(scheduler, offset: schedWatchersOffset) == noWatch 'unwatched'
 		return
 	end 'unwatched'
-	let given = takeWatches(scheduler, svc: handle, cell: noWatch)
-	giveWatches(given)
-end 'serviceEnded'
+	giveWatches(takeWatches(scheduler, svc: handle, cell: noWatch))
+end 'giveEndWatches'
 
 // takeWatches takes off the scheduler's list the watches of a service, or the one of a cell, and gives them linked.
 function takeWatches(scheduler Count, svc Count, cell Count) returns Count

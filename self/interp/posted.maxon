@@ -93,11 +93,6 @@ type PostedWatches
 	static function new() returns PostedWatches
 		return PostedWatches{watched: CountList.create(0), records: CountList.create(0)}
 	end 'new'
-
-	// watches is whether a watch watches service.
-	function watches(svc Count) returns bool
-		return watched.contains(svc)
-	end 'watches'
 end 'PostedWatches'
 
 // Timers are the timers that post a message, by their id from 1: when each is due, or was at its last fire, its period in
@@ -299,11 +294,12 @@ function postedDrop(mutates vm Vm, record Count)
 	postedQueue(vm, record: record)
 end 'postedDrop'
 
-function entryServicePostedNew(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+// entryServicePostedHold gives a posted record its hold on its service.
+function entryServicePostedHold(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let record = recordArg(vm, f: f, x: x, i: 0)
 	addOwner(vm, svc: vm.posted.svc(record))
 	giveNum(vm, x: x, n: argNum(vm, f: f, x: x, i: 0))
-end 'entryServicePostedNew'
+end 'entryServicePostedHold'
 
 // entryServicePostedCancel is the drop of a posted message that no source took.
 function entryServicePostedCancel(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
@@ -348,17 +344,19 @@ function postedStarts(mutates d SharedData, horizon Count, b Count) returns bool
 	return d.stoppedNow or d.armedEnded
 end 'postedStarts'
 
-// entryServiceNotifyStopped registers a posted record to be queued once a service has ended, as rt.service.stopped registers a
-// watch, and at once where it has ended already. The watch holds no count on the service it watches.
+// entryServiceNotifyStopped registers a posted record to be queued once a service has completed, as rt.service.stopped
+// registers a watch, and queues it at once where the handle is stale. The watch holds no count on the service it watches.
 function entryServiceNotifyStopped(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
-	let watched = try shared(vm, o: argRef(vm, f: f, x: x, i: 0), kind: kindCown, what: "a watch of a stop")
 	let record = recordArg(vm, f: f, x: x, i: 1)
-	vm.postedWatches.watched.push(watched)
+	if handleStale(vm, f: f, x: x, i: 0) 'completed'
+		postedQueue(vm, record: record)
+		return
+	end 'completed'
+	vm.postedWatches.watched.push(serviceAt(vm, f: f, x: x, i: 0))
 	vm.postedWatches.records.push(record)
-	endedIfClosed(vm, svc: watched)
 end 'entryServiceNotifyStopped'
 
-// givePostedWatches is what the end of a service does to the watches that post: one that watches it is queued, and one whose
+// givePostedWatches is what the completion of a service does to the watches that post: one that watches it is queued, and one whose
 // record tells it is dropped, its record cancelled, since nothing is told to a service that has ended.
 function givePostedWatches(mutates vm Vm, svc Count)
 	if vm.postedWatches.records.isEmpty() 'none'

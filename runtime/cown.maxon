@@ -114,7 +114,8 @@ end 'cownAcquire'
 // Its hold on the cown is taken by whoever makes it runnable: here when the cown was idle, and else by that release, on
 // the thread that runs the cown's behaviours, beside its own drop, so a send to a busy service steps no count. Until then
 // the cown is kept by the behaviour at the head of its queue, which holds it until its release has taken the hold of the
-// one after it, and the sender's handle keeps it while this runs.
+// one after it, and while this runs a service's is kept by its life hold, which its own end cannot drop while the send's
+// place in its gate is taken (servicetable.maxon), and a cown's by the sender's owner.
 function acquireOne(record Count)
 	let cown = __Raw.loadWord(record, offset: cownOffset(1, index: 0))
 	let slot = requestSlot(record, index: 0)

@@ -120,7 +120,7 @@ function callSend(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 		let typed = callFunction(c, p: p, ms: ms, call: call, kind: ast.CallKind.callMethod, target: own, hasGiven: true, given: ast.typeEntry(ms.types, reads: p.types, t: handle).typeArgs.clone(), errs: errs)
 		let op = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: own).intrinsic
 		if typed != ast.noType and (op == ast.Intrinsic.intrServiceShutdown or op == ast.Intrinsic.intrServiceStopNow) 'stop'
-			noteStateEnd(c, p: p, ms: ms, call: call, state: ast.serviceState(ms.types, reads: p.types, t: handle))
+			noteStateEnd(c, p: p, ms: ms, call: call)
 		end 'stop'
 		return typed
 	end 'handleMethod'
@@ -197,7 +197,7 @@ function callOwner(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 	if op == ast.Intrinsic.intrServiceOwnerWait 'wait'
 		c.partyWaitNow = true
 	end 'wait' else 'stop'
-		noteStateEnd(c, p: p, ms: ms, call: call, state: state)
+		noteStateEnd(c, p: p, ms: ms, call: call)
 	end 'stop'
 	return typed
 end 'callOwner'
@@ -240,8 +240,8 @@ function callSelfStop(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 		panic("check: the built-ins have no floor of {name}")
 	end 'missing'
 	let typed = callFunction(c, p: p, ms: ms, call: call, kind: ast.CallKind.callStatic, target: floor, hasGiven: false, given: ast.TypeIDList.create(0), errs: errs)
-	if typed != ast.noType and ast.endsAtStop(p, tt: ms.types, reads: p.types, nt: content) 'stop'
-		noteStateEnd(c, p: p, ms: ms, call: call, state: content)
+	if typed != ast.noType 'stop'
+		noteStateEnd(c, p: p, ms: ms, call: call)
 		// The behaviour is queued on the service whose message stops it, a handle of the type.
 		let handle = serviceHandleType(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: call), state: content, errs: errs)
 		var info = match consumes c.typing.calls.get(call as Count) 'info'
@@ -254,13 +254,10 @@ function callSelfStop(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 	return typed
 end 'callSelfStop'
 
-// noteStateEnd gives a stop of a service whose state can hold a Reply, or whose type implements Ends, the behaviour that
-// ends the state once the queued messages have run (ir.endState): its finish closes what it holds, and the Replies it holds
-// fail their senders' awaits then, as maxon's do when the service finishes, rather than when its last handle goes.
-function noteStateEnd(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, state ast.TypeID)
-	if not ast.endsAtStop(p, tt: ms.types, reads: p.types, nt: state) 'none'
-		return
-	end 'none'
+// noteStateEnd gives a stop of a service the behaviour that its close queues after the queued messages (ir.endState), the
+// service's last: of a state that can hold a Reply, or whose type implements Ends, it ends the state, so its finish closes
+// what it holds, and the Replies it holds fail their senders' awaits then, as maxon's do when the service finishes.
+function noteStateEnd(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID)
 	var info = match consumes c.typing.calls.get(call as Count) 'info'
 		some(i) gives i
 		none panic("check: a stop was typed without a record of what it calls")
@@ -268,6 +265,16 @@ function noteStateEnd(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 	info.body = serviceBody(c, p: p, ms: ms, node: call)
 	c.typing.calls.insert(call as Count, value: info)
 end 'noteStateEnd'
+
+// noteOneShot gives the one-shot `_ = spawn W.f()` the behaviour that its stop queues, as noteStateEnd gives a stop's, in a
+// record of the spawn itself (ir.lowerOneShot), with the handle type of the service it stops. The record names no function
+// the spawn runs, whose instance the generate stage would look for: the spawn's call has its own.
+function noteOneShot(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, spawn ast.NodeID, owner ast.TypeID, mutates errs diag.ErrorList)
+	let handle = serviceHandleType(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: spawn), state: ast.serviceState(ms.types, reads: p.types, t: owner), errs: errs)
+	var info = ast.CallInfo.make(ast.CallKind.callValue, fn: ast.noFunc, receiverTy: handle)
+	info.body = serviceBody(c, p: p, ms: ms, node: spawn)
+	c.typing.calls.insert(spawn as Count, value: info)
+end 'noteOneShot'
 
 // writesSelfStop is whether a call of a raw floor is `self.stop()` or `self.stopNow()`, which callSelfStop made a call of its
 // floor: the program writes the stop, never the floor.
@@ -548,7 +555,7 @@ function refuseSpawnOfType(mutates c Checker, p ast.Project, mutates ms ast.Modu
 end 'refuseSpawnOfType'
 
 // checkServiceDecl checks a `service` once, at its declaration, in its own module, whether or not any module spawns it: its
-// state holds no promise (E3216), reaches no handle to its own service (E4014) and can be dropped or implements Ends (E3956),
+// state holds no promise (E3216) and can be dropped or implements Ends (E3956),
 // and each message carries only what can cross (E3217, E3140), at the message. The wait of its messages and its factories
 // (E3221) is judged with the module's other functions (verifyHolders). A service takes no type parameters.
 export function checkServiceDecl(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, td ast.TypeDecl, tid ast.TypeID, mutates errs diag.ErrorList)
@@ -640,8 +647,8 @@ function requireNoStopNowOfLinears(mutates c Checker, p ast.Project, mutates ms 
 	end 'methods'
 end 'requireNoStopNowOfLinears'
 
-// requireServiceState refuses a service whose state holds a promise (E3216), cannot be dropped and does not implement Ends
-// (E3956), or reaches a handle to its own service (E4014), at its declaration td.
+// requireServiceState refuses a service whose state holds a promise (E3216), or cannot be dropped and does not implement Ends
+// (E3956), at its declaration td.
 function requireServiceState(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, td ast.TypeDecl, state ast.TypeID, mutates errs diag.ErrorList)
 	let stateName = nameOfType(p, ms: ms, t: state)
 	var visiting = ast.TypeIDList.create(0)
@@ -649,11 +656,6 @@ function requireServiceState(mutates c Checker, p ast.Project, mutates ms ast.Mo
 		failAt(c, p: p, ms: ms, node: td.id, code: diag.errServiceStatePromise, msg: "the state of the service '{stateName}' holds a promise, and each message may run on another green thread while a coroutine belongs to the strand that started it: await the coroutine in the message that starts it, and keep its result", errs: errs)
 	end 'promise'
 	requireEnds(c, p: p, ms: ms, td: td, state: state, errs: errs)
-	var path = ast.StringList.create(0)
-	var visited = BoolIntMap.new()
-	if reachesThroughCown(p, ms: ms, from: state, target: state, via: false, services: true, path: path, visited: visited) 'cycle'
-		failAt(c, p: p, ms: ms, node: td.id, code: diag.errTypeCycle, msg: "the state of the service '{stateName}' reaches a handle to its own service (via {ast.joinNames(path, sep: " -> ")}), which would keep the service alive for ever: pass the handle with each message that needs it instead", errs: errs)
-	end 'cycle'
 end 'requireServiceState'
 
 // requireMessages checks each message of the service state, at its own declaration.

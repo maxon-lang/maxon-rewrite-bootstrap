@@ -137,6 +137,7 @@ end 'panicIndex'
 // thread that runs green threads has parked for good (quiesceForCount).
 function checkLeaks(code Count) returns Count
 	quiesceForCount(__Raw.threadContext())
+	sweepServiceTable(__Raw.threadContext())
 	let live = liveBoxes()
 	if live == 0 'clean'
 		return code

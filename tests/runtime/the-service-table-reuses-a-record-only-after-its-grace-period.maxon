@@ -1,5 +1,5 @@
-// The service table (runtime/servicetable.maxon): a handle finds its record by its index, a service's end steps its
-// generation once, so a send through a handle of it fails as one to a stopped service even with its gate open, and so
+// The service table (runtime/servicetable.maxon): a handle finds its record by its index, a service's end with no child
+// completes it, which steps its generation once, so a send through a handle of it fails as one to a stopped service even with its gate open, and so
 // does one whose service ends between its compare and its reserve, which finds the gate closed; a freed record is not
 // reused while another processor that was running when it was freed has not picked again (a spinner, in runtime code,
 // which nothing stops), and is reused once it has, with its next generation; and a record whose generation is the last
@@ -26,17 +26,19 @@ let flagsBytes = 16 as Count
 function main() returns ExitCode
 	let first = tableTake()
 	let handle = handleOf(first)
-	__Raw.storeWord(first, offset: serviceChildrenOffset, value: serviceOwnEnd)
+	startRecord(first)
 	__Raw.storeWord(first, offset: serviceGateOffset, value: 0)
 	print("a handle finds its record: {serviceRecord(handle) == first}\n")
 	let liveBefore = serviceLive(first, given: handle)
-	let ended = serviceOwnEnded(first)
+	serviceOwnEnded(first)
+	let ended = handleOf(first)
 	print("live before its end: {liveBefore}, after: {serviceLive(first, given: handle)}\n")
-	print("a second end steps nothing: {ended and not serviceOwnEnded(first)}\n")
+	serviceOwnEnded(first)
+	print("a second end steps nothing: {ended != handle and handleOf(first) == ended}\n")
 	print("a send through a stale handle with the gate open: {sendWord(serviceReserve(handle))}\n")
 	// The end that comes between a sender's compare and its compare-exchange closes the gate before its generation steps.
 	let racing = tableTake()
-	__Raw.storeWord(racing, offset: serviceChildrenOffset, value: serviceOwnEnd)
+	startRecord(racing)
 	__Raw.storeWord(racing, offset: serviceGateOffset, value: serviceClosed)
 	print("a send to a service that ended after its compare: {sendWord(serviceReserve(handleOf(racing)))}\n")
 	let others = procCount(schedulerOf(__Raw.threadContext())) > 1
@@ -73,8 +75,8 @@ function main() returns ExitCode
 	print("after it has: {again == first}, with the next generation: {handleOf(again) == __Raw.wrappingAdd(handle, right: serviceGenerationUnit)}\n")
 	let last = tableTake()
 	__Raw.storeWord(last, offset: serviceHandleOffset, value: __Raw.wrappingAdd(handleOf(last) and serviceIndexMask, right: lastServiceGeneration))
-	__Raw.storeWord(last, offset: serviceChildrenOffset, value: serviceOwnEnd)
-	_ = serviceOwnEnded(last)
+	startRecord(last)
+	serviceOwnEnded(last)
 	let retiredBefore = tableRetired()
 	tableRelease(last)
 	var takenAgain = false
@@ -98,6 +100,14 @@ function testSpinner(g Count) returns Count
 	end 'spin'
 	return 0
 end 'testSpinner'
+
+// startRecord gives a record taken from the table the words of a service's that its end reads: its own end still to come,
+// no arms, and its life hold beside a behaviour's, which its end leaves.
+function startRecord(record Count)
+	__Raw.storeWord(record, offset: serviceChildrenOffset, value: serviceOwnEnd)
+	__Raw.storeWord(record, offset: serviceArmedOffset, value: 0)
+	__Raw.storeWord(record, offset: cownCountOffset, value: 2)
+end 'startRecord'
 
 function sendWord(status Count) returns String
 	if status == sendStopped 'stopped'

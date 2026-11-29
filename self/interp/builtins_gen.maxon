@@ -443,10 +443,10 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryServiceNotifyStopped(vm, f: f, x: x)
 		return
 	end 'rtServiceNotifyStopped'
-	if symbol == ir.Rt.rtServicePostedNew 'rtServicePostedNew'
-		try entryServicePostedNew(vm, f: f, x: x)
+	if symbol == ir.Rt.rtServicePostedHold 'rtServicePostedHold'
+		try entryServicePostedHold(vm, f: f, x: x)
 		return
-	end 'rtServicePostedNew'
+	end 'rtServicePostedHold'
 	if symbol == ir.Rt.rtServicePostedStart 'rtServicePostedStart'
 		try entryServicePostedStart(vm, f: f, x: x)
 		return
@@ -459,6 +459,10 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryServiceFreed(vm, f: f, x: x)
 		return
 	end 'rtServiceFreed'
+	if symbol == ir.Rt.rtServiceAdopt 'rtServiceAdopt'
+		try entryServiceAdopt(vm, f: f, x: x)
+		return
+	end 'rtServiceAdopt'
 	if symbol == ir.Rt.rtServiceStopStart 'rtServiceStopStart'
 		try entryServiceStopStart(vm, f: f, x: x)
 		return

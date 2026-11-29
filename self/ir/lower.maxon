@@ -376,7 +376,12 @@ function visitStmt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState,
 		return
 	end 'expansion'
 	if k == ast.NodeKind.discardStmt 'discardStmt'
-		_ = lowerExpr(l, p: p, ms: ms, e: ast.discardStmtValue(p.modules[l.mi].tree, id: s))
+		let value = ast.discardStmtValue(p.modules[l.mi].tree, id: s)
+		if p.modules[l.mi].tree.kindOf(value) == ast.NodeKind.spawnExpr 'oneShot'
+			lowerOneShot(l, p: p, ms: ms, e: value)
+			return
+		end 'oneShot'
+		_ = lowerExpr(l, p: p, ms: ms, e: value)
 		return
 	end 'discardStmt'
 	if k == ast.NodeKind.exprStmt 'exprStmt'

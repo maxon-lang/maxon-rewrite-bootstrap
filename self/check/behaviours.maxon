@@ -527,16 +527,15 @@ function checkCownCycle(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 	let own = ast.selfType(ms.types, reads: p.types, declTy: t)
 	var path = ast.StringList.create(0)
 	var visited = BoolIntMap.new()
-	if not reachesThroughCown(p, ms: ms, from: own, target: own, via: false, services: false, path: path, visited: visited) 'acyclic'
+	if not reachesThroughCown(p, ms: ms, from: own, target: own, via: false, path: path, visited: visited) 'acyclic'
 		return
 	end 'acyclic'
 	failAt(c, p: p, ms: ms, node: site, code: diag.errCownCycle, msg: "type '{nameOfType(p, ms: ms, t: t)}' can reach itself through a cown (via {ast.joinNames(path, sep: " -> ")}), so cowns could refer to each other and counting would never free them; store a slot key, or a key into a map, instead of the reference", errs: errs)
 end 'checkCownCycle'
 
-// reachesThroughCown is whether a value of type from holds one of type target, with a cown on the way, or, where services
-// says, a service's handle, which holds its service's state as a cown holds its value. via is whether the way so far
-// already went through one.
-function reachesThroughCown(p ast.Project, mutates ms ast.ModuleState, from ast.TypeID, target ast.TypeID, via bool, services bool, mutates path ast.StringList, mutates visited BoolIntMap) returns bool
+// reachesThroughCown is whether a value of type from holds one of type target, with a cown on the way. via is whether the
+// way so far already went through one. A service's handle holds nothing: it is a word that keeps nothing alive.
+function reachesThroughCown(p ast.Project, mutates ms ast.ModuleState, from ast.TypeID, target ast.TypeID, via bool, mutates path ast.StringList, mutates visited BoolIntMap) returns bool
 	let kind = ast.typeKind(ms.types, reads: p.types, t: from)
 	let orig = ast.originOf(ms.types, reads: p.types, t: from)
 	let holder = nameOfType(p, ms: ms, t: from)
@@ -544,7 +543,7 @@ function reachesThroughCown(p ast.Project, mutates ms ast.ModuleState, from ast.
 		for fi in 0 upto ast.typeEntry(ms.types, reads: p.types, t: orig).fields.count() 'fields'
 			let label = "{holder}.{ast.typeEntry(ms.types, reads: p.types, t: orig).fields[fi].name}"
 			let held = ast.fieldType(ms.types, reads: p.types, owner: from, index: fi)
-			if followHolding(p, ms: ms, label: label, held: held, isCown: false, target: target, via: via, services: services, path: path, visited: visited) 'found'
+			if followHolding(p, ms: ms, label: label, held: held, isCown: false, target: target, via: via, path: path, visited: visited) 'found'
 				return true
 			end 'found'
 		end 'fields'
@@ -555,22 +554,17 @@ function reachesThroughCown(p ast.Project, mutates ms ast.ModuleState, from ast.
 			let label = "{holder}.{ast.typeEntry(ms.types, reads: p.types, t: orig).cases[ci].name}"
 			for pi in 0 upto ast.typeEntry(ms.types, reads: p.types, t: orig).cases[ci].payload.count() 'payload'
 				let held = ast.payloadType(ms.types, reads: p.types, owner: from, caseIndex: ci, index: pi)
-				if followHolding(p, ms: ms, label: label, held: held, isCown: false, target: target, via: via, services: services, path: path, visited: visited) 'found'
+				if followHolding(p, ms: ms, label: label, held: held, isCown: false, target: target, via: via, path: path, visited: visited) 'found'
 					return true
 				end 'found'
 			end 'payload'
 		end 'cases'
 		return false
 	end 'union'
-	if services and ast.isInterfaceHandle(ms.types, reads: p.types, t: from) and implementsHandled(p, ms: ms, t: target, handle: from) 'interfaceHandle'
-		// An interface handle may hold a handle of any type that implements its interface, the target's among them.
-		path.push(holder)
-		return true
-	end 'interfaceHandle'
 	if kind.isBuiltin() and kind != ast.TypeKind.builtinSlotKey 'builtin'
 		for ai in 0 upto ast.typeEntry(ms.types, reads: p.types, t: from).typeArgs.count() 'args'
 			let held = ast.typeEntry(ms.types, reads: p.types, t: from).typeArgs[ai]
-			if followHolding(p, ms: ms, label: holder, held: held, isCown: kind == ast.TypeKind.builtinCown or (services and (kind == ast.TypeKind.builtinService or kind == ast.TypeKind.builtinOwner)), target: target, via: via, services: services, path: path, visited: visited) 'found'
+			if followHolding(p, ms: ms, label: holder, held: held, isCown: kind == ast.TypeKind.builtinCown, target: target, via: via, path: path, visited: visited) 'found'
 				return true
 			end 'found'
 		end 'args'
@@ -578,23 +572,9 @@ function reachesThroughCown(p ast.Project, mutates ms ast.ModuleState, from ast.
 	return false
 end 'reachesThroughCown'
 
-// implementsHandled is whether the type t implements the interface of the interface handle handle, by a declaration its
-// own module sees, so a handle of a service of t may be behind it.
-function implementsHandled(p ast.Project, mutates ms ast.ModuleState, t ast.TypeID, handle ast.TypeID) returns bool
-	if ast.typeKind(ms.types, reads: p.types, t: t) != ast.TypeKind.record 'notService'
-		return false
-	end 'notService'
-	let iface = ast.serviceState(ms.types, reads: p.types, t: handle)
-	return match consumes ast.conformanceSource(p, ms: ms, from: ast.declaringModuleIn(ms.types, reads: p.types, t: t), t: t, iface: iface) 'source'
-		found(_) gives true
-		ambiguous(_, _) gives true
-		absent gives false
-	end 'source'
-end 'implementsHandled'
-
 // followHolding follows one edge of the search: a field, a payload, an element, or what a frozen value or a cown holds. A
 // handle holds nothing.
-function followHolding(p ast.Project, mutates ms ast.ModuleState, label String, held ast.TypeID, isCown bool, target ast.TypeID, via bool, services bool, mutates path ast.StringList, mutates visited BoolIntMap) returns bool
+function followHolding(p ast.Project, mutates ms ast.ModuleState, label String, held ast.TypeID, isCown bool, target ast.TypeID, via bool, mutates path ast.StringList, mutates visited BoolIntMap) returns bool
 	path.push(label.clone())
 	let next = via or isCown
 	if held == target and next 'found'
@@ -604,7 +584,7 @@ function followHolding(p ast.Project, mutates ms ast.ModuleState, label String, 
 		let key = (held as Count) * 2 + (1 if next else 0)
 		if not visited.has(key) 'unseen'
 			visited.insert(key, value: true)
-			if reachesThroughCown(p, ms: ms, from: held, target: target, via: next, services: services, path: path, visited: visited) 'inside'
+			if reachesThroughCown(p, ms: ms, from: held, target: target, via: next, path: path, visited: visited) 'inside'
 				return true
 			end 'inside'
 		end 'unseen'

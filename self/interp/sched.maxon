@@ -306,7 +306,7 @@ function releaseBehaviour(mutates vm Vm, b Count, svc Count) throws Halt
 		vm.h.shareds[at].running = 0
 		if c == svc 'message'
 			try countTurn(vm, svc: c)
-			endedIfClosed(vm, svc: c)
+			try endedIfClosed(vm, svc: c)
 		end 'message'
 		try unref(vm, o: c)
 	end 'cowns'

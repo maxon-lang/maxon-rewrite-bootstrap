@@ -105,14 +105,17 @@ let serviceOnOffset = 128 as Count
 // serviceSpareOffset is where a service keeps the record of a posted message to it whose delivery has finished, for its next post to take in place of a new one (rt.service.postedTake), or 0: it holds nothing and no hold on the service, and the service's free frees it.
 let serviceSpareOffset = 136 as Count
 
-// serviceChildrenOffset is where a service holds the count of the services it ended as their owner that have not ended yet, plus serviceOwnEnd while it has not ended itself (servicetable.maxon), stepped atomically: the end that takes it to 0 is the one its watches see, and bumps its generation.
+// serviceChildrenOffset is where a service holds the count of the services it ended as their owner that have not ended yet, plus serviceOwnEnd while it has not ended itself, and its flags serviceParented and serviceReleased (servicetable.maxon), stepped atomically: the step that takes the count to 0 completes it, which its watches see, and bumps its generation.
 let serviceChildrenOffset = 144 as Count
 
-// servicePendingOffset is where a service whose type has kinds of a coalescing policy holds the box of their pending words, a word each, 0 for none; a free record of the service table holds the next one free here.
+// servicePendingOffset is where a service whose type has kinds of a coalescing policy holds the box of their pending words, a word each, 0 for none, kept until the record is reused, past the grace period, so that a send that found the service live reads them whatever ends meanwhile.
 let servicePendingOffset = 152 as Count
 
+// serviceParentOffset is where a service that its owner ended in a message, a factory or a finish of another holds that service's record, whose children count counts it until it has completed (rt.service.adopt), written before serviceParented is set; a free record of the service table holds the next one free here.
+let serviceParentOffset = 160 as Count
+
 // serviceBytes is the size of a service.
-let serviceBytes = 160 as Count
+let serviceBytes = 168 as Count
 
 // behaviourPendingOffset is where a behaviour's record holds how many cowns it still waits for, plus one while it is being queued, stepped atomically: it runs when that reaches 0.
 let behaviourPendingOffset = 0 as Count

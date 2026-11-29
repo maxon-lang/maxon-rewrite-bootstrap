@@ -1359,7 +1359,7 @@ function visitMemberExpr(mutates l Lowerer, p ast.Project, mutates ms ast.Module
 		return visitExpr(l, p: p, ms: ms, e: obj)
 	end 'view'
 	if kind == ast.MemberKind.memberSelfHandle 'selfHandle'
-		return entry(l, p: p, site: siteOf(l, p: p, node: e), symbol: Rt.rtServiceSelfHandle, kind: IrKind.kindManaged, args: RegList.create(0))
+		return entry(l, p: p, site: siteOf(l, p: p, node: e), symbol: Rt.rtServiceSelfHandle, kind: IrKind.kindScalar, args: RegList.create(0))
 	end 'selfHandle'
 	if kind == ast.MemberKind.memberOwnerHandle 'ownerHandle'
 		let owner = lowerRead(l, p: p, ms: ms, e: obj)

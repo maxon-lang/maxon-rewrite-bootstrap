@@ -5632,8 +5632,8 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   `service Ledger is noncopyable`, `service Conn implements Ends` and `export service` are written as for a type), and its export
   instance methods are **messages by declaration**, so `self.handle`, `self.stop()` and `reply.later()` are written in them
   whether or not any module spawns it, and the rules of a service are checked once, at its declaration, in the module that
-  declares it (`self/check/services.maxon`, `checkServiceDecl`): its state holds no promise (`E3216`) and reaches no handle to
-  its own service (`E4014`), and implements `Ends` where it holds a value that cannot be dropped (`E3956`, with the fix at the
+  declares it (`self/check/services.maxon`, `checkServiceDecl`): its state holds no promise (`E3216`), may hold any handle,
+  its own among them, and implements `Ends` where it holds a value that cannot be dropped (`E3956`, with the fix at the
   declaration); each message takes and gives only what crosses (`E3217`, `E3140`) at the message; a message or a factory takes a value
   that cannot be dropped only as `consumes` (`E3966`), a message that does names no policy but `Keep` (`E3967`), and a service that
   implements `StopsNow` has no such message (`E3969`; "A linear kind" below); no message or factory may wait
@@ -5670,22 +5670,38 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   same fix as `rewrite --owners`); a bare `spawn W.f()` statement is an owner left unended, and a value that holds one (a
   record, a union, an array) is ended part by part, never dropped. A state that holds owners implements `Ends`, and its
   `finish` ends them (`E3956`), which runs however the service ends, `stopNow()` included. The library is held to it as a
-  program is. Not yet: underneath, the owner is a handle, counted as one, so an owner that lends a handle keeps its own
-  count and its service runs on until both are gone.
+  program is. Nothing ends a service but its owner's `shutdown()` or `stopNow()`, its own `self.stop()` or `self.stopNow()`,
+  and a handle's `shutdown()` or `stopNow()`: no drop ends one, and `wait()` only waits for one of those. The owner is a word
+  that holds nothing, as a handle is (the next bullet), so an end lets go of nothing. **A service's end waits for the services
+  it ended as their owner**: an owner's `shutdown()` or `stopNow()`, and a one-shot, made where a message, a factory or a
+  `finish` of another service runs (`rt.service.adopt`, called before each), make that service the parent, whose own end,
+  and every `wait()`, `stopped()` and `notifyStopped` of it, come only once each such child has ended, transitively (the
+  children word, `serviceChildrenOffset` in `runtime/servicetable.maxon`). One made in a task records no parent, nor does a
+  handle's: the task waits with `o.wait()`, and only ownership is a tree. The one-shot `_ = spawn W.f()` is the spawn and a
+  shutdown: a factory that runs on the service shuts it down as it ends, so the messages it sent run, and one that runs
+  where the spawn is has the service shut down there (`lowerOneShot` in `self/ir/services.maxon`).
 - **A handle is an index and a generation** (`runtime/servicetable.maxon`): every service's record (its cown, its gate and
-  the words of its backpressure, 160 bytes) comes from the service table, whose segments are carved from the page heap
+  the words of its backpressure, 168 bytes) comes from the service table, whose segments are carved from the page heap
   and never go back to it, and a `T.handle` is one word, the record's index in the table and the record's generation above
   it, never the record's address. Each entry that is given a handle finds its record by one load of the table's directory
   (`rt.service.record`), a `when` on a service (each message) holds the record, and a send through a handle whose
-  generation is not the record's fails as one to a stopped service. A service's end steps its record's generation, once:
-  its own part comes off the record's children count (`serviceChildrenOffset`; no child is recorded yet), and the end
-  that brings that to 0 is the one its watches see. Handles are still counted (a copy and a drop step the record's count,
-  and the last owner's drop frees it as before), so no program behaves otherwise; a freed record goes back to the table,
-  which reuses it only once every processor that was running when it was freed has picked a green thread or a behaviour
+  generation is not the record's fails as one to a stopped service, a watch through one completes at once, its stop does
+  nothing, and a message posted through one holds the table's ended record, a service ended for good that no handle names,
+  where it is dropped unhandled (`servicePostedHold`). A handle holds nothing: it has no copy or drop routine (`ir.isServiceWord`), and an interface handle's table copies
+  and drops its word as a scalar's. The record's count holds the service's life hold, which its own end drops, and a hold of
+  each behaviour queued on it and each posted record made for it; a stop that closes the mailbox takes the place, in the gate
+  and in the same exchange, of the behaviour that it then queues to end the state (`endState`, queued for every service),
+  so the service ends itself only in the release of its last behaviour, before that behaviour's thunk drops its hold, and the
+  record's last drop is always a thunk's, in the drop routine of the service's handle type, which knows the state's type
+  (`dropServiceRecord` in `self/backend/routines.maxon`). The service completes once it has ended itself and every child has
+  completed: its generation steps, once, and its watches are given. A record goes back to the table once it has completed and
+  its last drop has run, which reuses it only once every processor that was running when it was freed has picked a green thread or a behaviour
   since (`procProgressOffset`), so a sender between its compare of the generation and its compare-exchange of the gate,
   which is runtime code that nothing stops, never lands in another service; the record of a generation's last is retired.
-  The table keeps the records of ended services for reuse: its memory is that of the most services alive at once, 160
-  bytes each (about 160 MB after a peak of a million). A send decodes its handle once: `rt.service.reserve` gives the
+  A record's pending words (a coalescing kind's) are freed only as it is reused, since a send that replaces a pending
+  message reads them with no place taken (`servicePutPending`).
+  The table keeps the records of ended services for reuse: its memory is that of the most services alive at once, 168
+  bytes each (about 168 MB after a peak of a million). A send decodes its handle once: `rt.service.reserve` gives the
   record where it took a place, which the message's behaviour names, and else the case of `SendError` plus 1, every one
   below the least record (`sendRecordFloor` in `self/ir/services.maxon`). Not yet: free lists per processor; every take and
   free of a record takes the table's one lock (`svcTableLockOffset`), and the retired records are not counted against the
@@ -5699,7 +5715,7 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   kind with a parameter whose type cannot be dropped, one with a destructor or that holds one (a `File`, a `FileWriter`, a `TcpClient`,
   an `HttpExchange`, a `Timer`), and the service is the only owner that may end it. A message is lost by any of these: a policy that
   drops it while its service is behind; a send to a service that has stopped; `stopNow()`, which drops the queued messages; and a posted
-  message that is cancelled or fires after its service has ended. An ordinary end (`shutdown()`, `self.stop()`, the last handle) and the
+  message that is cancelled or fires after its service has ended. An ordinary end (`shutdown()`, `self.stop()`, a one-shot's) and the
   return of `main` run every message queued, and a factory is always run, so none of those loses one. A linear kind therefore has these
   rules, which Droppable parameters do not share, and each is refused at its declaration:
   - every parameter that cannot be dropped is `consumes`, a message's and a factory's (`E3966`, with the fix that writes it);
@@ -5913,10 +5929,10 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   declaration, naming the kind; an ordinary end runs every message queued: "A linear kind" under "Services").
   **A state that ends with its service** is one whose type implements the library's `Ends` (`stdlib/services/Ends.maxon`),
   `function finish(consumes self)`, which is no message: the service gives it the state once it has stopped, after the
-  messages queued before the stop have run (the behaviour a stop queues, `endState` in `self/ir/services.maxon`), and, where
-  nobody stops it, where its last handle goes, in place of the state's drop (the service's ending word, which
-  `rt.service.ending` sets at the spawn, as a cown's `dropWith:` destructor; the drop of the last owner calls it with the
-  state, which a stop's behaviour has taken out first where one ran). A state that cannot be dropped, one that holds an open
+  messages queued before the stop have run (the behaviour a stop queues, `endState` in `self/ir/services.maxon`), and, where a
+  message whose send took its place before the stop runs after that behaviour, at that message's end, in place of the
+  state's drop (the service's ending word, which `rt.service.ending` sets at the spawn, as a cown's `dropWith:` destructor,
+  is the record's last drop's to call where no behaviour took the state out first). A state that cannot be dropped, one that holds an open
   file, a socket or another value with a destructor, is `E3956` unless its type implements `Ends` (at the declaration of a
   `service`, and of a `type` in its own module that it spawns; at the spawn of a `type` of another module): the service would drop what only a destructor may end. `minimaxon fix`
   (kind `ends`) declares the type `Ends`, after the interfaces it implements, and writes its `finish` last in its body, with a
@@ -5924,16 +5940,16 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   ignore`); the body of `finish` ends each field that cannot be dropped, as any `consumes self` must (`E3919`), and what it
   leaves is dropped where it returns, a Reply failing its sender's await then. The interpreter runs the same IR, and a
   service's ending is its cown's (`entryServiceEnding`).
-  **A message's own handle** is `self.handle`, a `T.handle` that is another owner of the service whose message runs, as a
-  copy of a handle is (`rt.service.selfHandle`), so a message can pass it to another service that answers by a message of
-  its own (`peer.ask(n, back: self.handle)`). It is only in an export instance method of the type and in a static factory of
+  **A message's own handle** is `self.handle`, the `T.handle` of the service whose message runs, the record's word as it is
+  (`rt.service.selfHandle`), so a message can pass it to another service that answers by a message of its own
+  (`peer.ask(n, back: self.handle)`). It is only in an export instance method of the type and in a static factory of
   the type that throws nothing, which runs as the service's first behaviour, so `rt.service.selfHandle` finds the service
   there too (`E3953` elsewhere, a factory that throws among them, which runs where the spawn is: pass the handle as a
-  parameter), a type that declares a field named `handle` keeps the name, and keeping it in the state is
-  `E4014`, as any handle to the service itself is.
-  **A task watches a stop** with `let done = h.stopped()`, a promise of no value that the service's end completes: once its
-  mailbox is closed and its last message has ended, whichever stop closed it, or once the service is freed, which only one with
-  no message and no handle is (`await done`). A watch of a service that has ended already completes at once, and its cancel or
+  parameter), a type that declares a field named `handle` keeps the name, and the state may keep it, as any handle, since a
+  handle keeps nothing alive.
+  **A task watches a stop** with `let done = h.stopped()`, a promise of no value that the service's completion gives: once
+  its mailbox is closed, its last message has ended, whichever stop closed it, and every service it ended as their owner has
+  completed (`await done`). A watch of a service that has ended already completes at once, and its cancel or
   drop takes it off without waiting. A message never awaits one (`E3221`), as it never awaits a reply. A watch is an entry of
   the scheduler's list (`schedWatchersOffset`, "Watching a stop" in `runtime/service.maxon`), so a service nobody watches holds
   nothing for it, and the end of a service reads the list's one word to find nobody watches.
@@ -6016,7 +6032,7 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   value is dropped otherwise), and its drop routine calls `rt.reply.drop` (`rt.reply.dropString` for a String, whose await
   takes its words out of a box). A stop of a service whose state can hold a Reply, `shutdown()`, `stopNow()` or a message's
   `self.stop()` or `self.stopNow()`, queues a behaviour on its cown after the queued messages that drops the state, so the
-  Replies it holds fail their awaits then, as maxon's do when the service finishes, and not only once its last handle goes.
+  Replies it holds fail their awaits then, as maxon's do when the service finishes.
   Of a type that implements `Ends` (see "Stops"), the behaviour gives the state to its `finish` instead, and what finish
   leaves, a Reply among it, is dropped where finish returns, so a Reply fails its await after finish has run.
   The gate counts a message from its send's reservation, before its message is queued, so a send that took its place before
@@ -6066,8 +6082,7 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   is the send through the type's own handle (`sendMessage`), so a send through an interface handle costs one indirect call
   more, and a send through a `T.handle` compiles as it did. Every module that makes a handle an `I.handle` makes the stubs it
   names, and the link keeps one of each, as of an instance. The interpreter runs the same code; `fuzz --services` sends
-  every walk with an odd number of hops left through an interface handle. A service's state that reaches an `I.handle` of an
-  interface its own type implements is `E4014`, as one that reaches its own handle. Not yet: an `I.handle` that becomes the
+  every walk with an odd number of hops left through an interface handle. Not yet: an `I.handle` that becomes the
   handle of an interface `I` extends.
 - **What crosses** is one predicate, `ast.unsendable` (`self/ast/crossing.maxon`), for every parameter of a message and of
   the factory, every reply and every error a message throws, at the message of a `service` and at the spawn of a `type`, and for what a behaviour takes: a scalar, a
@@ -6079,8 +6094,7 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   `ast.unsendableToService`): a message could call it only by waiting on what the check cannot see (`E3221`). A
   parameter is `let` or `consumes`, never `mutates` or `sets` (`E3217`); either way its argument moves into the service,
   so the sender's variable is spent (`E3102`), and the contents of a frozen value, which are lent, are not sent (`E3217`).
-  The state holds no promise (`E3216`) and reaches no handle to its own service, through fields, containers, cowns and
-  other services' states (`E4014`).
+  The state holds no promise (`E3216`).
 - A message is as visible as its service and no more (`E3167`), as maxon holds it: an unexported type that its module
   spawns may name unexported types in its messages. A spawn in another module does not narrow them.
 - An idle service holds its state, its cown and its gate (48 bytes), and no green thread or stack: each message is a
@@ -6328,13 +6342,19 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   cycle (`E4014`) for the order in which it destroys a value's parts: here a value has one owner and its drop routine calls
   itself down the tree (see "Ownership"). Only a type that contains itself directly, or through a generic instance that
   grows without end, is `E4014`. maxon's spec tests of a cycle through a container are skipped with that reason.
-- **A spawn gives the owner of its service.** maxon's `spawn` gives a counted handle, which a program copies with `clone()`
-  and passes anywhere; here it gives a `T.owner` (see "Services"), which is never copied (`clone()` is `E3918`, naming
-  `o.handle`), never crosses to another thread, is never captured by a closure or put in an interface value, and gives handles
-  by `o.handle`; its ends, `wait()`, `shutdown()` and `stopNow()`, consume it. It is linear: the scope that holds it ends it
-  by one of them on every path, or moves it on, else `E3919`, whose fix writes the end; maxon drops it, and its service runs
-  on until its last handle goes. A spawn written where a handle is expected is `E3919`, fixed by binding the owner first,
-  and so is a bare `spawn W.f()` statement; `_ = spawn W.f()` is the one-shot. Services that send to one another until
+- **A service has one owner, which its scope ends, and its handles own nothing.** maxon counts a service's handles, ends it
+  when the last is dropped, and refuses a state that could reach its own handle (`E4014`, by a search of the whole program
+  through closures and generic instances). Here `spawn` gives a `T.owner` (see "Services"), a linear value as an open file
+  is: never copied (`clone()` is `E3918`, naming `o.handle`), never crossing to another thread, never captured by a closure
+  or boxed in an interface value, and never dropped: the scope that holds it ends it by `o.wait()` (until the service ends),
+  `o.shutdown()` (the queued messages run, then `finish`) or `o.stopNow()`, or moves it on, else `E3919`, whose fix writes
+  the end; a state that holds owners ends them in its `finish`. A spawn written where a handle is expected is `E3919` too,
+  fixed by binding the owner, and so is a bare `spawn W.f()` statement. The one-shot is a discard of the owner,
+  `_ = spawn W.f()`: its service is shut down once it has run what it was sent; a discard of a value that holds an owner is
+  `E3919`. `o.handle` gives handles, a word each, that keep nothing alive: a send through one to an ended service fails
+  `serviceStopped`, and `shutdown()` and `stopNow()` stay on every handle. A state may hold its own handle anywhere, so
+  `E4014` is only a type that contains itself, and maxon's spec tests of a cycle through a handle are skipped with the reason
+  that a service's handle does not own it. Services that send to one another until
   nothing is left have no order in which they can be ended, so maxon's spec tests of such a cycle are skipped with that
   reason. The conversion of maxon's spec tests declares
   a `T.handle` that a spawn of `T` is bound to `T.owner` and stops an owner it uses again through `x.handle`, and `fix specs`
@@ -6895,7 +6915,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   but `Keep`, is not posted and is not in a service that implements `StopsNow`, where maxon, which drops a value of any type,
   has none of these rules. A `Reply with T` is built in, the cell its sender awaits, where maxon's library declares a record that holds
   it, and the state of a service whose state can hold a Reply is dropped once a stop's queued messages have run, where any
-  other's is dropped with its last handle (see "Deferred replies"). maxon has no hook that ends a service's state: a state
+  other's is dropped with the record's last hold (see "Deferred replies"). maxon has no hook that ends a service's state: a state
   that cannot be dropped implements minimaxon's `Ends`, whose `finish` the service calls as it ends (`E3956`; see "Stops"),
   named so since `end` is a keyword. A service is held to an interface's requirements where its handle becomes an interface
   handle, every requirement a message whose send and await fail with no more than the requirement declares, where maxon looks,

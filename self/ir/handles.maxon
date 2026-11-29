@@ -1,6 +1,6 @@
 // Interface handles in the IR (README, "Interface handles"): an `I.handle` is an interface value, the box of a table and the
 // handle of the service's own type. The table belongs to that handle type as the interface handle: its drop and copy
-// entries are the handle's, and its methods are send stubs, one for each requirement of I in the order of ast.requirementsOf
+// entries are the handle's, which drop nothing and copy the word, and its methods are send stubs, one for each requirement of I in the order of ast.requirementsOf
 // and then one for shutdown. A stub is the send through the service's own handle (sendMessage), so its policy, its marks and
 // its reply are what they are there; a send through the interface handle calls the stub through the table, which is the one
 // indirect call it costs more. Every module that makes a handle an interface handle makes the stubs it names, as it does an
@@ -161,15 +161,12 @@ function lowerSendStub(p ast.Project, mutates ms ast.ModuleState, fn ast.FuncID,
 	begin(l, p: p, ms: ms, fn: fn, bindParams: unbound.clone(), bindArgs: unbound.clone(), bindWitnesses: ast.WitnessList.create(0), name: "")
 	// A send that fails gives its SendError to the caller, the send through the interface handle.
 	_ = enterPropagating(l)
-	let handle = paramReg(l, index: 0 as Count, kind: IrKind.kindManaged)
+	let handle = paramReg(l, index: 0 as Count, kind: IrKind.kindScalar)
 	let handler = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: stub.sendsTo).clone()
 	var info = ast.CallInfo.make(ast.CallKind.callSend, fn: stub.sendsTo, receiverTy: stub.ownerTy)
 	info.paramSpecs = stub.params.clone()
 	info.body = stubBody(l, p: p, ms: ms, stub: fn)
 	if handler.intrinsic == ast.Intrinsic.intrServiceShutdown 'shutdown'
-		if not ast.endsAtStop(p, tt: ms.types, reads: p.types, nt: ast.serviceState(ms.types, reads: p.types, t: stub.ownerTy)) 'plain'
-			info.body = ast.noFunc
-		end 'plain'
 		let c = CallSite.make(0 as ast.NodeID, info: info, receiver: 0 as ast.NodeID, ordered: ast.NodeIDList.create(0))
 		_ = lowerServiceShutdown(l, p: p, ms: ms, c: c, recv: handle, args: RegList.create(0))
 		let none = konst(l, value: 0 as Word)

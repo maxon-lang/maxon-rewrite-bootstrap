@@ -8,8 +8,14 @@
 // is. A spawn whose factory cannot throw runs it as the service's first behaviour, which stores the state; one whose
 // factory throws calls it where the spawn is, and the service starts with what it made.
 
-// visitSpawnExpr starts a service and gives its handle.
+// visitSpawnExpr starts a service and gives its owner.
 function visitSpawnExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns Reg
+	return spawnService(l, p: p, ms: ms, e: e, shot: ast.noFunc)
+end 'visitSpawnExpr'
+
+// spawnService starts a service and gives its owner. For a one-shot, shot is the function of the behaviour that ends its state
+// (lowerOneShot), which a factory that runs on the service queues as it stops it, and else noFunc.
+function spawnService(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, shot ast.FuncID) returns Reg
 	let call = ast.spawnExprCall(p.modules[l.mi].tree, id: e)
 	let site = siteOf(l, p: p, node: e)
 	let c = callSite(l, p: p, node: call)
@@ -28,26 +34,26 @@ function visitSpawnExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleS
 	popArgs(l, n: base)
 	let empty = konst(l, value: 0 as Word)
 	let handle = newService(l, p: p, ms: ms, site: site, state: empty, stateTy: exprType(p, module: l.module, node: call))
-	let body = lowerServiceBody(l, p: p, ms: ms, c: c, handleTy: handleTy, factory: true, cell: false, pendingSlot: ast.noPendingSlot)
+	let body = lowerServiceBody(l, p: p, ms: ms, c: c, handleTy: handleTy, factory: true, cell: false, pendingSlot: ast.noPendingSlot, shot: shot)
 	let record = recordOf(l, p: p, site: site, handle: handle)
 	emitWhen(l, behaviour: body, cowns: argsOf1(record), captures: captures)
 	popPending(l, n: mark)
 	return handle
-end 'visitSpawnExpr'
+end 'spawnService'
 
 // newService is a new service of the state, with a pending word for each message kind of its type whose policy is a
 // CoalescingPolicy, and none for a type that has no such kind. A state type that implements Ends gives the service its
-// finish (rt.service.ending), which the drop of its last owner calls where no stop's behaviour took the state first.
+// finish (rt.service.ending), which the record's last drop calls where no stop's behaviour took the state first.
 function newService(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, site diag.Site, state Reg, stateTy ast.TypeID) returns Reg
 	let applied = applyType(l, p: p, ms: ms, t: stateTy)
 	let decl = ast.typeEntry(ms.types, reads: p.types, t: applied).effectiveOrigin()
 	let words = ast.serviceWords(ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, nt: decl)
 	var handle = noReg
 	if words == 0 'none'
-		handle = entry(l, p: p, site: site, symbol: Rt.rtServiceNew, kind: IrKind.kindManaged, args: argsOf1(state))
+		handle = entry(l, p: p, site: site, symbol: Rt.rtServiceNew, kind: IrKind.kindScalar, args: argsOf1(state))
 	end 'none' else 'pending'
 		let count = konst(l, value: try words as Word otherwise panic("ir: more pending words than a word"))
-		handle = entry(l, p: p, site: site, symbol: Rt.rtServiceNewPending, kind: IrKind.kindManaged, args: argsOf2(state, b: count))
+		handle = entry(l, p: p, site: site, symbol: Rt.rtServiceNewPending, kind: IrKind.kindScalar, args: argsOf2(state, b: count))
 	end 'pending'
 	let finish = stateFinish(p, ms: ms, stateTy: applied)
 	if finish != ast.noFunc 'ends'
@@ -94,7 +100,7 @@ function sendMessage(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleStat
 		reply = entry(l, p: p, site: site, symbol: Rt.rtReplyNew, kind: IrKind.kindManaged, args: RegList.create(0))
 		behaviourCaptures.push(reply)
 	end 'kept'
-	let body = lowerServiceBody(l, p: p, ms: ms, c: c, handleTy: handleTy, factory: false, cell: c.info.replyKept, pendingSlot: ast.noPendingSlot)
+	let body = lowerServiceBody(l, p: p, ms: ms, c: c, handleTy: handleTy, factory: false, cell: c.info.replyKept, pendingSlot: ast.noPendingSlot, shot: ast.noFunc)
 	emitWhen(l, behaviour: body, cowns: argsOf1(status), captures: behaviourCaptures)
 	popPending(l, n: mark)
 	if reply == noReg 'none'
@@ -248,7 +254,7 @@ function lowerPolicySend(mutates l Lowerer, p ast.Project, mutates ms ast.Module
 		reply = entry(l, p: p, site: site, symbol: Rt.rtReplyNew, kind: IrKind.kindManaged, args: RegList.create(0))
 		behaviourCaptures.push(reply)
 	end 'kept'
-	let body = lowerServiceBody(l, p: p, ms: ms, c: c, handleTy: handleTy, factory: false, cell: c.info.replyKept, pendingSlot: ast.noPendingSlot)
+	let body = lowerServiceBody(l, p: p, ms: ms, c: c, handleTy: handleTy, factory: false, cell: c.info.replyKept, pendingSlot: ast.noPendingSlot, shot: ast.noFunc)
 	let record = recordOf(l, p: p, site: site, handle: handle)
 	emitWhen(l, behaviour: body, cowns: argsOf1(record), captures: behaviourCaptures)
 	l.b.terminate(l.cur, t: newJump(done))
@@ -421,7 +427,7 @@ function replacePending(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleS
 	emitDropReg(l, src: left, ty: drop)
 	l.b.terminate(l.cur, t: newBranch(refused, ifTrue: stopped, ifFalse: done))
 	l.cur = first
-	let body = lowerServiceBody(l, p: p, ms: ms, c: c, handleTy: handleTy, factory: false, cell: false, pendingSlot: slot)
+	let body = lowerServiceBody(l, p: p, ms: ms, c: c, handleTy: handleTy, factory: false, cell: false, pendingSlot: slot, shot: ast.noFunc)
 	var marked = RegList.create(0)
 	addMark(l, p: p, ms: ms, handler: c.info.fn, captures: marked)
 	let record = recordOf(l, p: p, site: site, handle: handle)
@@ -447,8 +453,9 @@ end 'messageArgs'
 // one. It calls the function with the arguments, by value, and drops each that a let parameter only borrowed. A factory's
 // value becomes the state; a handler's goes into the cell, or is dropped with what it failed with. The behaviour of a
 // pending word (pendingSlot) is given the state alone, and moves the arguments out of the box it takes from the word, which
-// it drops once the handler has run.
-function lowerServiceBody(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, handleTy ast.TypeID, factory bool, cell bool, pendingSlot Count) returns Count
+// it drops once the handler has run. The factory of a one-shot then stops the service, its end queued by the function shot
+// (spawnService).
+function lowerServiceBody(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, handleTy ast.TypeID, factory bool, cell bool, pendingSlot Count, shot ast.FuncID) returns Count
 	let target = callee(l, p: p, ms: ms, node: c.node, info: c.info, receiver: c.receiver)
 	let name = behaviourBodyName(irSymbol(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, f: l.b.f), index: l.b.f.bodies.count())
 	let fn = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).clone()
@@ -565,6 +572,9 @@ function lowerServiceBody(mutates l Lowerer, p ast.Project, mutates ms ast.Modul
 		emitDropReg(inner, src: box, ty: dropType(l, p: p, ms: ms, t: boxTy))
 	end 'emptied'
 	dropStateIfLast(inner, l: l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), state: state, stateTy: ends)
+	if shot != ast.noFunc 'shot'
+		stopOwn(inner, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), body: shot, handleTy: handleTy, symbol: Rt.rtServiceStopSelf)
+	end 'shot'
 	let zero = konst(inner, value: 0 as Word)
 	inner.b.terminate(inner.cur, t: newRet(zero))
 	var body = inner.b.finish()
@@ -670,48 +680,61 @@ function lowerServiceShutdown(mutates l Lowerer, p ast.Project, mutates ms ast.M
 			return lowerInterfaceShutdown(l, p: p, ms: ms, box: recv, handleTy: handleTy)
 		end 'interface'
 	end 'written'
-	entryVoid(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtServiceShutdown, args: argsOf1(recv))
-	endStateOf(l, p: p, ms: ms, c: c, handle: recv)
+	let closed = entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtServiceShutdown, kind: IrKind.kindScalar, args: argsOf1(recv))
+	endStateOf(l, p: p, ms: ms, c: c, handle: recv, closed: closed)
 	return konst(l, value: 0 as Word)
 end 'lowerServiceShutdown'
 
 function lowerServiceStopNow(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	entryVoid(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtServiceStopNow, args: argsOf1(recv))
-	endStateOf(l, p: p, ms: ms, c: c, handle: recv)
+	let closed = entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtServiceStopNow, kind: IrKind.kindScalar, args: argsOf1(recv))
+	endStateOf(l, p: p, ms: ms, c: c, handle: recv, closed: closed)
 	return konst(l, value: 0 as Word)
 end 'lowerServiceStopNow'
 
-// The ends of an owner of a service, each of which consumes it: underneath the owner is a handle, counted as one, which each
-// lets go of once it has done what it says.
+// The ends of an owner of a service, each of which consumes it. The owner is a word that holds nothing, so an end lets go of
+// nothing: shutdown and stopNow stop the service, a child of the service whose code runs them, if any (rt.service.adopt),
+// and wait watches it end.
 
-// lowerServiceOwnerWait waits until the service has ended: it watches the service's stop, lets go of the owner, and awaits
-// the watch.
+// lowerServiceOwnerWait waits until the service has ended: it watches the service's stop and awaits the watch.
 function lowerServiceOwnerWait(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let site = siteOf(l, p: p, node: c.node)
 	let watch = entry(l, p: p, site: site, symbol: Rt.rtServiceStopped, kind: IrKind.kindManaged, args: argsOf1(recv))
-	dropOwner(l, p: p, ms: ms, c: c, recv: recv)
 	emitEntry(l, p: p, site: site, dst: noReg, symbol: Rt.rtAsyncAwait, args: argsOf1(watch), routine: ast.noFunc)
 	return konst(l, value: 0 as Word)
 end 'lowerServiceOwnerWait'
 
 function lowerServiceOwnerShutdown(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	_ = lowerServiceShutdown(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	dropOwner(l, p: p, ms: ms, c: c, recv: recv)
-	return konst(l, value: 0 as Word)
+	adoptService(l, p: p, site: siteOf(l, p: p, node: c.node), handle: recv)
+	return lowerServiceShutdown(l, p: p, ms: ms, c: c, recv: recv, args: args)
 end 'lowerServiceOwnerShutdown'
 
 function lowerServiceOwnerStopNow(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	_ = lowerServiceStopNow(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	dropOwner(l, p: p, ms: ms, c: c, recv: recv)
-	return konst(l, value: 0 as Word)
+	adoptService(l, p: p, site: siteOf(l, p: p, node: c.node), handle: recv)
+	return lowerServiceStopNow(l, p: p, ms: ms, c: c, recv: recv, args: args)
 end 'lowerServiceOwnerStopNow'
 
-// dropOwner lets go of the owner that an end of it consumed.
-function dropOwner(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg)
-	let ownerTy = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: c.receiver))
-	let drop = dropType(l, p: p, ms: ms, t: ownerTy)
-	emitDropReg(l, src: recv, ty: drop)
-end 'dropOwner'
+// adoptService makes the service whose message, factory or finish runs, if any, the parent of the service of the handle, which
+// an owner's end stops: its completion then waits for that one's (runtime/servicetable.maxon). Code that runs no message of a
+// service, a task, records none, and waits for the service with its owner's wait.
+function adoptService(mutates l Lowerer, p ast.Project, site diag.Site, handle Reg)
+	entryVoid(l, p: p, site: site, symbol: Rt.rtServiceAdopt, args: argsOf1(handle))
+end 'adoptService'
+
+// lowerOneShot is the one-shot `_ = spawn W.f()`: the spawn, and the service shut down once it has run what it was sent, as
+// a child of the service whose code makes it, if any. A factory that runs on the service stops it as it ends (its body's
+// stop, lowerServiceBody), so the messages the factory sent run; one that ran where the spawn is has sent nothing to the
+// service, which is shut down here.
+function lowerOneShot(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID)
+	let shot = callSite(l, p: p, node: e)
+	let handle = spawnService(l, p: p, ms: ms, e: e, shot: shot.info.body)
+	adoptService(l, p: p, site: siteOf(l, p: p, node: e), handle: handle)
+	let call = callSite(l, p: p, node: ast.spawnExprCall(p.modules[l.mi].tree, id: e))
+	if call.info.body == ast.noFunc 'here'
+		let closed = entry(l, p: p, site: siteOf(l, p: p, node: e), symbol: Rt.rtServiceShutdown, kind: IrKind.kindScalar, args: argsOf1(handle))
+		let handleTy = applyType(l, p: p, ms: ms, t: shot.info.receiverTy)
+		endStateIf(l, p: p, ms: ms, c: shot, closed: closed, handle: handle, handleTy: handleTy)
+	end 'here'
+end 'lowerOneShot'
 
 // stateFinish is the finish of the service state type stateTy where it implements Ends, and noFunc where it does not.
 function stateFinish(p ast.Project, mutates ms ast.ModuleState, stateTy ast.TypeID) returns ast.FuncID
@@ -725,27 +748,39 @@ function stateFinish(p ast.Project, mutates ms ast.ModuleState, stateTy ast.Type
 	return finish
 end 'stateFinish'
 
-// endStateOf queues, after a stop of a service whose state can hold a Reply or whose type implements Ends
-// (check.noteStateEnd), the behaviour that ends its state once the messages queued before it have run, by its finish where
-// it has one and else by its drop: a behaviour on the service's cown, which runs after them and holds
-// the service alone, so no message reads the state after it. One that finds the state gone, which an earlier stop's
-// behaviour dropped, does nothing, and the drop of the service's last handle then finds it gone too.
-function endStateOf(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, handle Reg)
-	if c.info.body == ast.noFunc 'plain'
-		return
-	end 'plain'
+// endStateOf queues, after the stop of a service that closed its mailbox (closed), the behaviour whose place the close took
+// in its gate (check.noteStateEnd): a behaviour on the service's cown, which runs after the messages queued before it and
+// holds the service alone, so no message reads the state after it. It ends the state of a service whose state can hold a
+// Reply or whose type implements Ends, by its finish where it has one and else by its drop, and of any other it is the
+// service's last behaviour, whose release ends the service, so the service's end comes only after the stop's.
+function endStateOf(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, handle Reg, closed Reg)
 	// A shutdown stub has no receiver written, and stops a handle of the type the call records.
 	let written = c.info.receiverTy if c.receiver == 0 else exprType(p, module: l.module, node: c.receiver)
 	let handleTy = applyType(l, p: p, ms: ms, t: written)
-	endState(l, p: p, ms: ms, c: c, handle: handle, handleTy: handleTy)
+	endStateIf(l, p: p, ms: ms, c: c, closed: closed, handle: handle, handleTy: handleTy)
 end 'endStateOf'
 
-function endState(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, handle Reg, handleTy ast.TypeID)
-	let site = siteOf(l, p: p, node: c.node)
+// endStateIf queues the behaviour that ends the state of the service of handle, of the type handleTy, where closed says
+// its stop closed the mailbox.
+function endStateIf(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, closed Reg, handle Reg, handleTy ast.TypeID)
+	let queue = l.b.newBlock()
+	let done = l.b.newBlock()
+	l.b.terminate(l.cur, t: newBranch(closed, ifTrue: queue, ifFalse: done))
+	l.cur = queue
+	endState(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), body: c.info.body, handle: handle, handleTy: handleTy)
+	l.b.terminate(l.cur, t: newJump(done))
+	l.cur = done
+end 'endStateIf'
+
+// endState queues the behaviour of the function body that ends the state of the service of handle (endStateOf).
+function endState(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, site diag.Site, body ast.FuncID, handle Reg, handleTy ast.TypeID)
+	if body == ast.noFunc 'unnoted'
+		panic("ir: a stop of a service with no behaviour noted to end its state")
+	end 'unnoted'
 	let stateTy = ast.serviceState(ms.types, reads: p.types, t: handleTy)
 	let name = behaviourBodyName(irSymbol(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, f: l.b.f), index: l.b.f.bodies.count())
 	var inner = Lowerer.new(exchange(l.instances, value: InstanceSet.new()))
-	begin(inner, p: p, ms: ms, fn: c.info.body, bindParams: ast.cloneTypeArgs(l.bindParams), bindArgs: ast.cloneTypeArgs(l.bindArgs), bindWitnesses: l.bindWitnesses.clone(), name: name)
+	begin(inner, p: p, ms: ms, fn: body, bindParams: ast.cloneTypeArgs(l.bindParams), bindArgs: ast.cloneTypeArgs(l.bindArgs), bindWitnesses: l.bindWitnesses.clone(), name: name)
 	// The behaviour waits in the service's queue among its messages, so it is one to the runtime: its release is the service's,
 	// and where the type sheds it holds a mark, of no policy, which a view walking the queue reads.
 	let decl = ast.typeEntry(ms.types, reads: p.types, t: stateTy).effectiveOrigin()
@@ -755,20 +790,22 @@ function endState(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, 
 	end 'shedding'
 	inner.b.f.paramCount = try 1 + captures.count() otherwise panic("ir: more captures than a word")
 	let state = paramReg(inner, index: 0 as Count, kind: IrKind.kindScalar)
-	entryVoid(inner, p: p, site: site, symbol: Rt.rtServiceBehaviourStart, args: argsOf1(state))
-	dropStateIfLast(inner, l: l, p: p, ms: ms, site: site, state: state, stateTy: stateTy)
+	// It takes the place the close took for it in the gate, as a message's start gives a send's back.
+	entryVoid(inner, p: p, site: site, symbol: Rt.rtServiceStart, args: argsOf1(state))
+	let ends = endsState(l, p: p, ms: ms, handleTy: handleTy, factory: false)
+	dropStateIfLast(inner, l: l, p: p, ms: ms, site: site, state: state, stateTy: ends)
 	let zero = konst(inner, value: 0 as Word)
 	inner.b.terminate(inner.cur, t: newRet(zero))
-	var body = inner.b.finish()
+	var lowered = inner.b.finish()
 	l.instances = exchange(inner.instances, value: InstanceSet.new())
 	var cowns = ast.TypeIDList.create(0)
 	cowns.push(handleTy)
-	body.cownTypes = cowns
-	body.serviceCowns = 1
-	l.b.f.usesArrays = l.b.f.usesArrays or body.usesArrays
-	l.b.f.usesBytes = l.b.f.usesBytes or body.usesBytes
-	l.b.f.usesOs = l.b.f.usesOs or body.usesOs
-	let index = l.b.body(body)
+	lowered.cownTypes = cowns
+	lowered.serviceCowns = 1
+	l.b.f.usesArrays = l.b.f.usesArrays or lowered.usesArrays
+	l.b.f.usesBytes = l.b.f.usesBytes or lowered.usesBytes
+	l.b.f.usesOs = l.b.f.usesOs or lowered.usesOs
+	let index = l.b.body(lowered)
 	let record = recordOf(l, p: p, site: site, handle: handle)
 	emitWhen(l, behaviour: index, cowns: argsOf1(record), captures: captures)
 end 'endState'
@@ -778,11 +815,11 @@ end 'endState'
 // of its messages has run, exactly once: the behaviour a stop queues after the queued messages,
 // or, where a send reserved its place before the stop and queued its message after that behaviour, the message whose end
 // leaves the gate counting none still to start (rt.service.stateEnds). One that finds the state gone does nothing, and the
-// drop of the service's last handle then finds it gone too.
+// record's last drop then finds it gone too.
 
 // endsState is the state type whose end the end of a message of the service of handleTy may be, or noType where the state
-// can hold no Reply and its type does not implement Ends: the drop of the service's last handle ends it then. A factory runs before any message, and the
-// behaviour its stop queues follows it.
+// can hold no Reply and its type does not implement Ends: the record's last drop ends it then. A factory runs before any
+// message, and the behaviour its stop queues follows it.
 function endsState(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, handleTy ast.TypeID, factory bool) returns ast.TypeID
 	if factory 'factory'
 		return ast.noType
@@ -826,27 +863,30 @@ function lowerServiceStopped(mutates l Lowerer, p ast.Project, mutates ms ast.Mo
 end 'lowerServiceStopped'
 
 function lowerServiceStopSelf(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	entryVoid(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtServiceStopSelf, args: RegList.create(0))
-	endOwnState(l, p: p, ms: ms, c: c)
+	let handleTy = applyType(l, p: p, ms: ms, t: c.info.receiverTy)
+	stopOwn(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), body: c.info.body, handleTy: handleTy, symbol: Rt.rtServiceStopSelf)
 	return konst(l, value: 0 as Word)
 end 'lowerServiceStopSelf'
 
 function lowerServiceStopNowSelf(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	entryVoid(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtServiceStopNowSelf, args: RegList.create(0))
-	endOwnState(l, p: p, ms: ms, c: c)
+	let handleTy = applyType(l, p: p, ms: ms, t: c.info.receiverTy)
+	stopOwn(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), body: c.info.body, handleTy: handleTy, symbol: Rt.rtServiceStopNowSelf)
 	return konst(l, value: 0 as Word)
 end 'lowerServiceStopNowSelf'
 
-// endOwnState is endStateOf for a message's stop of its own service, whose handle type the check gave (receiverTy).
-function endOwnState(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite)
-	if c.info.body == ast.noFunc 'plain'
-		return
-	end 'plain'
-	let site = siteOf(l, p: p, node: c.node)
+// stopOwn is a stop of the service whose code runs, by the entry symbol, and endStateOf for it, of the handle type handleTy,
+// by the behaviour of the function body.
+function stopOwn(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, site diag.Site, body ast.FuncID, handleTy ast.TypeID, symbol Rt)
+	let closed = entry(l, p: p, site: site, symbol: symbol, kind: IrKind.kindScalar, args: RegList.create(0))
+	let queue = l.b.newBlock()
+	let done = l.b.newBlock()
+	l.b.terminate(l.cur, t: newBranch(closed, ifTrue: queue, ifFalse: done))
+	l.cur = queue
 	let handle = entry(l, p: p, site: site, symbol: Rt.rtServiceCurrent, kind: IrKind.kindScalar, args: RegList.create(0))
-	let handleTy = applyType(l, p: p, ms: ms, t: c.info.receiverTy)
-	endState(l, p: p, ms: ms, c: c, handle: handle, handleTy: handleTy)
-end 'endOwnState'
+	endState(l, p: p, ms: ms, site: site, body: body, handle: handle, handleTy: handleTy)
+	l.b.terminate(l.cur, t: newJump(done))
+	l.cur = done
+end 'stopOwn'
 
 function lowerServiceUnderLoad(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtServiceUnderLoad, kind: IrKind.kindScalar, args: RegList.create(0))
@@ -1151,7 +1191,7 @@ function postedRecord(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 	let record = recordOf(l, p: p, site: site, handle: watcher)
 	let instr = l.b.postedWhenInstr(made, behaviour: body, cowns: argsOf1(record), captures: captures)
 	emit(l, i: instr)
-	return entry(l, p: p, site: site, symbol: Rt.rtServicePostedNew, kind: IrKind.kindScalar, args: argsOf1(made))
+	return entry(l, p: p, site: site, symbol: Rt.rtServicePostedHold, kind: IrKind.kindScalar, args: argsOf2(made, b: watcher))
 end 'postedRecord'
 
 // lowerPostedBody lowers the behaviour of a posted message to a service of the handle type watcherTy: it is given the address

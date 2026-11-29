@@ -137,6 +137,9 @@ function checkDiscard(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 		checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: s), code: diag.errNotDroppable, msg: "'_ =' would drop this '{nameOfType(p, ms: ms, t: t)}', which is or holds the owner of a service, and an owner ends its service and is never dropped; only a spawn discarded itself, '_ = spawn W.f()', is ended so, by a shutdown once it has run what it was sent: bind the value and end the owner with 'wait()', 'shutdown()' or 'stopNow()'", errs: errs)
 		return
 	end 'owner'
+	if t != ast.noType and not failedSince(errs, mark: mark) and ms.tree().kindOf(value) == ast.NodeKind.spawnExpr 'oneShot'
+		noteOneShot(c, p: p, ms: ms, spawn: value, owner: t, errs: errs)
+	end 'oneShot'
 	if c.acts != acts or t == ast.noType or failedSince(errs, mark: mark) 'acted'
 		return
 	end 'acted'

@@ -28,11 +28,13 @@ end 'expectOracle'
 function mainSending(mutates p ast.Project, body ir.IrFunction, places Count) returns ir.IrFunction
 	var b = Fn.new(p, name: "main", convs: ir.convs0())
 	let state = b.alloc(1)
-	let svc = b.runtime(ir.Rt.rtServiceNew, kind: ir.IrKind.kindManaged, args: ir.regs1(state))
+	let svc = b.runtime(ir.Rt.rtServiceNew, kind: ir.IrKind.kindScalar, args: ir.regs1(state))
 	for i in 0 upto places 'places'
 		_ = b.runtime(ir.Rt.rtServiceReserve, kind: ir.IrKind.kindScalar, args: ir.regs1(svc))
 	end 'places'
-	b.schedule(body.clone(), cowns: ir.regs1(svc), captures: ir.RegList.create(0))
+	// A handle is a number; the behaviour names the service's record, as a send's does.
+	let record = b.runtime(ir.Rt.rtServiceRecord, kind: ir.IrKind.kindScalar, args: ir.regs1(svc))
+	b.schedule(body.clone(), cowns: ir.regs1(record), captures: ir.RegList.create(0))
 	let zero = b.konst(0)
 	return b.ret(zero)
 end 'mainSending'
@@ -72,7 +74,7 @@ test 'a run that backpressure alone holds fails progress'
 	var p = ir.irProject()
 	var b = Fn.new(p, name: "main", convs: ir.convs0())
 	let state = b.alloc(1)
-	let svc = b.runtime(ir.Rt.rtServiceNew, kind: ir.IrKind.kindManaged, args: ir.regs1(state))
+	let svc = b.runtime(ir.Rt.rtServiceNew, kind: ir.IrKind.kindScalar, args: ir.regs1(state))
 	_ = b.runtime(ir.Rt.rtServiceReserve, kind: ir.IrKind.kindScalar, args: ir.regs1(svc))
 	_ = b.runtime(ir.Rt.rtServiceReserve, kind: ir.IrKind.kindScalar, args: ir.regs1(svc))
 	let zero = b.konst(0)

@@ -369,10 +369,14 @@ function emitDrop(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates m
 		dropFrozen(u, a: a, p: p, ms: ms, ty: ty)
 		return
 	end 'frozen'
-	if kind == ast.TypeKind.builtinCown or kind == ast.TypeKind.builtinService or kind == ast.TypeKind.builtinOwner 'cown'
+	if kind == ast.TypeKind.builtinCown 'cown'
 		dropCown(u, a: a, p: p, ms: ms, ty: ty)
 		return
 	end 'cown'
+	if kind == ast.TypeKind.builtinService or kind == ast.TypeKind.builtinOwner 'service'
+		dropServiceRecord(u, a: a, p: p, ms: ms, ty: ty)
+		return
+	end 'service'
 	if kind == ast.TypeKind.builtinCursor 'cursor'
 		dropCursor(u, a: a)
 		return
@@ -436,10 +440,6 @@ function emitCopy(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates m
 		copyShared(u, a: a, countOffset: frozenCountOffset)
 		return
 	end 'frozen'
-	if kind == ast.TypeKind.builtinService or kind == ast.TypeKind.builtinOwner 'service'
-		copyHandle(u, a: a)
-		return
-	end 'service'
 	if kind == ast.TypeKind.builtinCown 'cown'
 		copyShared(u, a: a, countOffset: cownCountOffset)
 		return
@@ -905,28 +905,36 @@ end 'dropFrozen'
 // a value that is there.
 function dropCown(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates ms ast.ModuleState, ty ast.TypeID)
 	let done = u.asm.newLabel()
-	let dropped = u.asm.newLabel()
 	routinePrologue(u, a: a, locals: 3)
 	returnIfEmpty(u, a: a, done: done)
-	// An owner of a service is a handle underneath, counted as one.
-	let isService = ast.typeKind(ms.types, reads: p.types, t: ty) == ast.TypeKind.builtinService or ast.typeKind(ms.types, reads: p.types, t: ty) == ast.TypeKind.builtinOwner
-	if isService 'record'
-		// A service's handle names its record in the service table, which the rest of the drop lets go of as a cown.
-		callRuntimeWithWork(u, a: a, entry: ir.Rt.rtServiceRecord)
-		rStore(u, a: a, base: rFrame, disp: routineArg, src: rWork)
-	end 'record'
 	leaveUnlessLast(u, a: a, countOffset: cownCountOffset, done: done)
 	keepHeld(u, a: a, offset: cownValueOffset)
 	rLoad(u, a: a, dst: rWork, base: rSecond, disp: imm32Of(cownEndingOffset))
 	rStore(u, a: a, base: rFrame, disp: routineLocal2, src: rWork)
-	if isService 'service'
-		// A service that is freed has ended: the watches of its stop are given, and its record goes back to the service
-		// table, which reuses it only after its grace period.
-		rLoad(u, a: a, dst: rWork, base: rFrame, disp: routineArg)
-		callRuntimeWithWork(u, a: a, entry: ir.Rt.rtServiceFreed)
-	end 'service' else 'cown'
-		freeArgument(u, a: a)
-	end 'cown'
+	freeArgument(u, a: a)
+	endHeld(u, a: a, p: p, ms: ms, ty: ty, done: done)
+end 'dropCown'
+
+// dropServiceRecord is the drop routine of a service's handle type, which only dropServiceHold calls: a handle holds nothing,
+// and this is the last drop of the service's record, given the record, which a behaviour's thunk makes once the service has
+// ended itself (runtime/servicetable.maxon). The record's words are freed, and it goes back to the table once the service
+// has completed (rt.service.freed), and the state is ended as a cown's value is.
+function dropServiceRecord(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates ms ast.ModuleState, ty ast.TypeID)
+	let done = u.asm.newLabel()
+	routinePrologue(u, a: a, locals: 3)
+	rLoad(u, a: a, dst: rSecond, base: rFrame, disp: routineArg)
+	keepHeld(u, a: a, offset: cownValueOffset)
+	rLoad(u, a: a, dst: rWork, base: rSecond, disp: imm32Of(cownEndingOffset))
+	rStore(u, a: a, base: rFrame, disp: routineLocal2, src: rWork)
+	rLoad(u, a: a, dst: rWork, base: rFrame, disp: routineArg)
+	callRuntimeWithWork(u, a: a, entry: ir.Rt.rtServiceFreed)
+	endHeld(u, a: a, p: p, ms: ms, ty: ty, done: done)
+end 'dropServiceRecord'
+
+// endHeld ends the value that keepHeld kept of a cown or a service of type ty, whose destructor is in the third local: by
+// that destructor where there is one and the value is there, and else by the drop of the value's type; then it returns.
+function endHeld(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates ms ast.ModuleState, ty ast.TypeID, done LabelID)
+	let dropped = u.asm.newLabel()
 	rLoad(u, a: a, dst: rWork, base: rFrame, disp: routineLocal2)
 	rTest(u, a: a, left: rWork, right: rWork)
 	rBranch(u, a: a, cond: MCond.equal, label: dropped)
@@ -943,7 +951,7 @@ function dropCown(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates m
 	end 'managed'
 	u.asm.bind(done)
 	routineEpilogue(u, a: a)
-end 'dropCown'
+end 'endHeld'
 
 // tableEntryAddress puts in the work register the address of an entry of the table of the interface value that the second
 // register is.
@@ -1020,7 +1028,7 @@ export function emitTable(mutates u CodeUnit, p ast.Project, mutates ms ast.Modu
 	end 'nothing'
 	padEntry(u, a: a, start: start)
 	start = u.asm.pos()
-	// A handle is copied whatever its interface, as every handle is: its copy counts the service once more.
+	// A handle is copied whatever its interface, as every handle is: a word that holds nothing.
 	if not ast.isInterfaceHandle(ms.types, reads: p.types, t: t.iface) and not ast.reachesInterface(ms.types, reads: p.types, have: t.iface, want: p.builtins.copyableTy) 'uncopied'
 		rTrap(u, a: a)
 	end 'uncopied' else if managed 'copy'
@@ -1242,18 +1250,6 @@ function copyShared(mutates u CodeUnit, a ast.TargetArch, countOffset Count)
 	routineReturn(u, a: a)
 end 'copyShared'
 
-// copyHandle is another owner of a service: the same handle, with the count of the record of the service table it names
-// raised by 1, as a cown's is (rt.service.record finds the record).
-function copyHandle(mutates u CodeUnit, a ast.TargetArch)
-	routinePrologue(u, a: a, locals: 0)
-	rLoad(u, a: a, dst: rWork, base: rFrame, disp: routineArg)
-	callRuntimeWithWork(u, a: a, entry: ir.Rt.rtServiceRecord)
-	rMovImm(u, a: a, dst: rSecond, imm: ownerJoins)
-	rLockAdd(u, a: a, base: rWork, disp: imm32Of(cownCountOffset), src: rSecond)
-	rLoad(u, a: a, dst: rWork, base: rFrame, disp: routineArg)
-	routineReturn(u, a: a)
-end 'copyHandle'
-
 // emitCaptureDrop writes the routine that drops what a closure of the body owns, which the last function value that shares
 // the closure calls before it frees the box.
 export function emitCaptureDrop(mutates u CodeUnit, p ast.Project, mutates ms ast.ModuleState, symbol String, body ir.IrFunction, instance bool)
@@ -1369,10 +1365,9 @@ function parkHoldAndRecord(mutates u CodeUnit, a ast.TargetArch, p ast.Project, 
 	dropServiceHold(u, a: a, p: p, ms: ms, ty: serviceTy)
 end 'parkHoldAndRecord'
 
-// dropServiceHold drops a behaviour's hold on the service whose record is in the work register: the count steps down
-// in place, and only the last owner's drop, which ends the service, calls the drop routine of its handle type, with the
-// count given back to the 1 that routine takes off and the handle the record holds, which names the record whatever its
-// generation. Nothing else holds the record once its count is 0, so the store of 1 races with no owner.
+// dropServiceHold drops a behaviour's hold on the service whose record is in the work register: the count steps down in
+// place, and only the last hold's drop, after the service has ended itself, calls the drop routine of its handle type with
+// the record, which ends its state and gives the record back (dropServiceRecord).
 function dropServiceHold(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates ms ast.ModuleState, ty ast.TypeID)
 	let done = u.asm.newLabel()
 	rMov(u, a: a, dst: rSecond, src: rWork)
@@ -1380,9 +1375,7 @@ function dropServiceHold(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mu
 	rLockAdd(u, a: a, base: rSecond, disp: imm32Of(cownCountOffset), src: rWork)
 	rCmpImm(u, a: a, left: rWork, imm: lastOwner)
 	rBranch(u, a: a, cond: MCond.notEqual, label: done)
-	rMovImm(u, a: a, dst: rWork, imm: ownerJoins)
-	rStore(u, a: a, base: rSecond, disp: imm32Of(cownCountOffset), src: rWork)
-	rLoad(u, a: a, dst: rWork, base: rSecond, disp: imm32Of(serviceHandleOffset))
+	rMov(u, a: a, dst: rWork, src: rSecond)
 	routineCall(u, a: a, p: p, ms: ms, kind: RoutineKind.dropRoutine, ty: ty)
 	u.asm.bind(done)
 end 'dropServiceHold'

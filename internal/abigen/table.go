@@ -170,10 +170,12 @@ var layouts = []layoutConst{
 	{"serviceSpareOffset", 17, false, toRuntime,
 		"where a service keeps the record of a posted message to it whose delivery has finished, for its next post to take in place of a new one (rt.service.postedTake), or 0: it holds nothing and no hold on the service, and the service's free frees it."},
 	{"serviceChildrenOffset", 18, false, toRuntime,
-		"where a service holds the count of the services it ended as their owner that have not ended yet, plus serviceOwnEnd while it has not ended itself (servicetable.maxon), stepped atomically: the end that takes it to 0 is the one its watches see, and bumps its generation."},
+		"where a service holds the count of the services it ended as their owner that have not ended yet, plus serviceOwnEnd while it has not ended itself, and its flags serviceParented and serviceReleased (servicetable.maxon), stepped atomically: the step that takes the count to 0 completes it, which its watches see, and bumps its generation."},
 	{"servicePendingOffset", 19, false, toRuntime,
-		"where a service whose type has kinds of a coalescing policy holds the box of their pending words, a word each, 0 for none; a free record of the service table holds the next one free here."},
-	{"serviceBytes", 20, false, toRuntime,
+		"where a service whose type has kinds of a coalescing policy holds the box of their pending words, a word each, 0 for none, kept until the record is reused, past the grace period, so that a send that found the service live reads them whatever ends meanwhile."},
+	{"serviceParentOffset", 20, false, toRuntime,
+		"where a service that its owner ended in a message, a factory or a finish of another holds that service's record, whose children count counts it until it has completed (rt.service.adopt), written before serviceParented is set; a free record of the service table holds the next one free here."},
+	{"serviceBytes", 21, false, toRuntime,
 		"the size of a service."},
 
 	// A behaviour's record: its header, its request slots in the order of their cowns' addresses, its cowns in the order

@@ -1,6 +1,6 @@
-// A service whose type implements Ends and that nobody stops ends where its last handle goes, once its last message has
-// run: its finish is given the state then, in place of the state's drop. Here finish tells a witness, whose message parked
-// the reply main awaits, so main sees the count the service had reached.
+// A service whose type implements Ends ends once its owner's shutdown has drained it: its finish is given the state after its
+// last message has run, in place of the state's drop, and the owner's wait returns after it. Here finish tells a witness,
+// whose message parked the reply main awaits, so main sees the count the service had reached.
 // schedules: 6
 //> finish at 2
 //> told: 2

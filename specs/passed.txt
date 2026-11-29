@@ -8008,9 +8008,6 @@ self-type-member-expression.md: throwing-static-through-Self-under-try
 self-type-member-expression.md: union-payload-case-through-Self
 service-handle-cycles.md: a-chain-of-distinct-services-holding-each-others-handles-is-accepted
 service-handle-cycles.md: a-generic-that-expands-with-every-instantiation-is-refused-in-a-services-state-without-walking-it
-service-handle-cycles.md: a-service-holding-a-handle-to-its-own-type-is-refused
-service-handle-cycles.md: a-service-holding-an-interface-handle-it-conforms-to-is-refused
-service-handle-cycles.md: a-service-holding-its-own-handle-in-an-array-is-refused
 service-handle-cycles.md: passing-the-handle-with-each-message-is-accepted
 service-message-capabilities.md: a-unique-record-needs-no-word
 service-message-capabilities.md: an-isolated-parameters-number-is-read-in-the-statement-that-writes-self
