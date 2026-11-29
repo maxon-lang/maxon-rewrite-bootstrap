@@ -293,7 +293,10 @@ export function exprStart(t Tree, e NodeID) returns Count
 		return exprStart(t, e: castExprE(t, id: e))
 	end 'cast'
 	if k == NodeKind.memberExpr 'member'
-		return exprStart(t, e: memberExprObj(t, id: e))
+		// A method named by its type is checked as a member of the value it is called on, which its text writes after it.
+		let own = t.startOf(e) as Count
+		let obj = exprStart(t, e: memberExprObj(t, id: e))
+		return own if own < obj else obj
 	end 'member'
 	if k == NodeKind.indexExpr 'index'
 		return exprStart(t, e: indexExprObj(t, id: e))
@@ -388,7 +391,24 @@ export function exprEnd(t Tree, e NodeID) returns table.Option with Count
 		if tryFallback(t, e: e) != 0 'fallback'
 			return exprEnd(t, e: tryFallback(t, e: e))
 		end 'fallback'
-		if tryExprIgnore(t, id: e) or tryExprHandler(t, id: e) != 0 or tryExprRet(t, id: e) != 0 or tryExprBrk(t, id: e) != 0 or tryExprCont(t, id: e) != 0 or tryExprThr(t, id: e) != 0 'leaves'
+		let ret = tryExprRet(t, id: e)
+		if ret != 0 and returnStmtValue(t, id: ret) != 0 'returns'
+			return exprEnd(t, e: returnStmtValue(t, id: ret))
+		end 'returns'
+		if tryExprThr(t, id: e) != 0 'throws'
+			return exprEnd(t, e: throwStmtValue(t, id: tryExprThr(t, id: e)))
+		end 'throws'
+		var jump = tryExprBrk(t, id: e)
+		if jump == 0 'notBreak'
+			jump = tryExprCont(t, id: e)
+		end 'notBreak'
+		if jump == 0 'notContinue'
+			jump = ret
+		end 'notContinue'
+		if jump != 0 'jumps'
+			return table.Option.some(jumpEnd(t.text, at: t.startOf(jump) as Count))
+		end 'jumps'
+		if tryExprIgnore(t, id: e) or tryExprHandler(t, id: e) != 0 'leaves'
 			return table.Option.none
 		end 'leaves'
 		return exprEnd(t, e: tryExprE(t, id: e))

@@ -1048,9 +1048,9 @@ typealias Int = int(i64.min to i64.max)
 typealias Vec3 = FixedArray with 3 Int
 
 function main() returns ExitCode
-	let v = Vec3.create()
+	var v = Vec3.create()
 	FixedArray.set(v, index: 1, value: 41)
-	return FixedArray.get(v, index: 1) + 1
+	return try FixedArray.get(v, index: 1) + 1 otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -1068,7 +1068,7 @@ typealias Vec5 = FixedArray with 5 Int
 
 function main() returns ExitCode
 	let v = Vec5.create()
-	return FixedArray.count(v) as ExitCode
+	return try FixedArray.count(v) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

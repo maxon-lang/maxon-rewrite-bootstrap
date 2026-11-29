@@ -1651,6 +1651,7 @@ constants.md: fromName-dynamic
 constants.md: fromName-int-backed
 constants.md: fromName-simple-failure
 constants.md: fromName-simple-success
+constants.md: fromRawValue-char-backed
 constants.md: fromRawValue-failure
 constants.md: fromRawValue-float-backed
 constants.md: fromRawValue-int-backed
@@ -3082,8 +3083,10 @@ fixed-array.md: set-and-get
 fixed-array.md: set-out-of-bounds-throws
 fixed-array.md: set-over-a-live-managed-element-releases-it-once
 fixed-array.md: single-element
+fixed-array.md: the-count-is-a-function-too
 fixed-array.md: the-growable-arrays-buffer-still-changes-its-length
 fixed-array.md: the-members-are-functions-and-answer-to-their-static-spelling
+fixed-array.md: the-static-spelling-at-a-proven-index-needs-no-try
 fixed-array.md: with-iterator-walks-a-managed-fixed-array
 float-compare-branch.md: eq-ordered-else-edge-phi
 float-compare-branch.md: eq-ordered-then-edge-phi
@@ -4713,6 +4716,7 @@ managed-memory-cursor.md: the-refused-cursor-strands-nothing
 managed-memory-element-size.md: element-size-in-grow
 managed-memory-element-size.md: element-size-respected-in-create
 managed-memory-methods.md: a-byte-array-generic-argument-still-serves-count
+managed-memory-methods.md: a-byte-array-payload-still-serves-count
 managed-memory-methods.md: a-nested-tuple-of-byte-arrays-still-serves-count
 managed-memory-methods.md: a-refused-set-does-not-leak-the-element-it-was-given
 managed-memory-methods.md: a-tuple-of-byte-arrays-still-serves-count
@@ -6439,6 +6443,7 @@ per-instance-typealias.md: error.a-type-extension-declares-a-ranged-member-the-t
 per-instance-typealias.md: error.a-type-extension-declares-a-tuple-member-the-types-body-declares
 per-instance-typealias.md: error.a-type-extension-in-another-file-declares-a-member-the-types-body-declares
 per-instance-typealias.md: error.an-interface-body-declares-a-member-twice
+per-instance-typealias.md: error.another-files-extension-naming-a-private-member-of-the-programs
 per-instance-typealias.md: error.generic-type-member-generic-alias-has-no-file-scope-name
 per-instance-typealias.md: error.one-extension-body-declares-a-member-twice
 per-instance-typealias.md: error.two-extensions-declare-a-function-member
@@ -7960,6 +7965,7 @@ signature-type-visibility.md: error.an-exported-type-binding-a-file-private-enum
 signature-type-visibility.md: error.an-exported-type-constrained-by-a-file-private-interface-is-refused
 signature-type-visibility.md: error.an-exported-type-implementing-a-file-private-interface-is-refused
 signature-type-visibility.md: error.an-exported-union-case-payload-of-a-file-private-enum-type-is-refused
+signature-type-visibility.md: error.an-extension-in-another-file-naming-a-file-private-inner-alias-is-refused
 signature-type-visibility.md: error.an-unmarked-inner-alias-in-an-exported-signature-is-refused
 signature-type-visibility.md: exported-lets-of-scalar-string-and-array-types-are-legal
 sin.md: sin.basic
@@ -8062,6 +8068,7 @@ static-stride-specialization.md: a-known-word-stride-reads-with-no-dispatch
 static-stride-specialization.md: a-known-word-stride-write-keeps-every-other-guard
 static-stride-specialization.md: a-shared-generic-body-keeps-the-runtime-fork
 static-trivial-element.md: a-managed-element-write-still-destroys-the-occupant
+static-trivial-element.md: a-substituted-container-field-keeps-its-element-answer
 static-trivial-element.md: an-integer-element-read-asks-no-destructor-question
 static-trivial-element.md: an-integer-element-write-asks-no-destructor-question
 static-variables.md: a-backed-enum-case-constant-keeps-both-accessors
@@ -8107,6 +8114,8 @@ static-variables.md: error.top-level-let-and-type-of-one-name
 static-variables.md: error.top-level-let-and-union-of-one-name
 static-variables.md: error.top-level-let-array-reassign
 static-variables.md: error.union-case-into-enum-field-in-a-function-body
+static-variables.md: global-map-with-union-values
+static-variables.md: global-union-array-literal
 static-variables.md: module-union-read-initializer
 static-variables.md: static-and-instance-fields
 static-variables.md: static-let-basic
@@ -9492,6 +9501,7 @@ unused-export.md: cross-file-enum-case-is-a-reference
 unused-export.md: cross-file-enum-match-is-a-reference
 unused-export.md: cross-file-inferred-value-member-access-is-a-reference
 unused-export.md: cross-file-type-use-is-a-reference
+unused-export.md: cross-file-union-match-is-a-reference
 unused-export.md: cross-file-var-read-is-a-reference
 unused-export.md: exported-main-not-flagged
 unused-export.md: public-constant-not-flagged

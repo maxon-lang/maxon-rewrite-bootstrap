@@ -235,7 +235,8 @@ function callStaticSpelling(mutates c Checker, p ast.Project, mutates ms ast.Mod
 			rest[0] = bare as diag.U32
 		end 'ownLabel'
 	end 'firstLabel'
-	let member = ast.newMemberExpr(ms.ownTree, start: ms.tree().startOf(callee))
+	// The member starts where the type that names it does, so the call's extent, which a fix writes around, is its text.
+	let member = ast.newMemberExpr(ms.ownTree, start: try ast.exprStart(ms.tree(), e: callee) as diag.U32 otherwise panic("check: a call starts past the end of its module"))
 	ast.setMemberExprObj(ms.ownTree, id: member, value: receiver)
 	ast.setMemberExprNameRef(ms.ownTree, id: member, ref: ast.memberExprNameRef(ms.tree(), id: callee))
 	let restRef = ms.ownTree.pushList(rest)

@@ -180,7 +180,7 @@ end 'noteDependency'
 
 // bareLookup looks up a name written without a module: a typealias of the type being resolved, else the module's own
 // declaration, else a built-in, else, in an extension, a typealias that an extension of the library declares for the type it
-// extends, else a declaration of the standard library that the module sees and that no other module of the program declares
+// extends, unless another module of the program declares one it does not export (hiddenInProgram), else a declaration of the standard library that the module sees and that no other module of the program declares
 // (libraryLookup). Another module's declarations are always qualified, so resolving a module reads of the others only the
 // names they declare, which every resolve waits for, and the declarations of the modules it names.
 function bareLookup(r Resolver, p ast.Project, name String) returns LookupResult
@@ -198,6 +198,10 @@ function bareLookup(r Resolver, p ast.Project, name String) returns LookupResult
 		return LookupResult.hit(ast.DeclRef.make(diag.stdlibID, ordinal: p.stdlib.names.valueAt(stdSlot)))
 	end 'std'
 	if r.extended != "" 'extension'
+		match consumes hiddenInProgram(r, p: p, name: ast.nestedAliasName(r.extended, name: name)) 'hidden'
+			some(ref) then return LookupResult.fail(diag.errNotExported.clone(), msg: ast.notVisible(p, name: name, v: ast.declLevel(p, ref: ref), owner: ref.module, from: r.modID))
+			none then break
+		end 'hidden'
 		let member = libraryLookup(r, p: p, name: ast.nestedAliasName(r.extended, name: name))
 		if member.found 'libraryMember'
 			return member
@@ -246,6 +250,25 @@ function programDeclares(r Resolver, p ast.Project, name String) returns bool
 	return false
 end 'programDeclares'
 
+// hiddenInProgram is the declaration of name that a module of the program other than the resolver's makes where the resolver's
+// module does not see it, when none makes one that it sees: a typealias that an extension of another directory declares
+// without exporting it hides the library's of that name, as maxon refuses it (E3008) rather than reading the library's.
+function hiddenInProgram(r Resolver, p ast.Project, name String) returns table.Option with ast.DeclRef
+	if programDeclares(r, p: p, name: name) 'seen'
+		return table.Option.none
+	end 'seen'
+	for m in 0 upto p.modules.count() 'modules'
+		if p.modules[m].isLibrary or p.modules[m].id == r.modID 'skip'
+			continue 'modules'
+		end 'skip'
+		match p.modules[m].names.get(name) 'declared'
+			some(ord) then return table.Option.some(ast.DeclRef.make(p.modules[m].id, ordinal: ord))
+			none then break
+		end 'declared'
+	end 'modules'
+	return table.Option.none
+end 'hiddenInProgram'
+
 // declaresVisibly is whether module declares name where the resolver's module sees it.
 function declaresVisibly(r Resolver, p ast.Project, module diag.ModuleID, name String) returns bool
 	match p.modules[ast.modIndex(module)].names.get(name) 'declared'
@@ -274,7 +297,7 @@ end 'visibleHit'
 // bareLookupAt is bareLookup that records a name it does not find, written at off, as unbound.
 function bareLookupAt(mutates r Resolver, p ast.Project, name String, off diag.U32) returns LookupResult
 	let found = bareLookup(r, p: p, name: name)
-	if not found.found 'unbound'
+	if not found.found and not found.hasErr 'unbound'
 		recordUnbound(r, name: name, off: off)
 	end 'unbound'
 	return found

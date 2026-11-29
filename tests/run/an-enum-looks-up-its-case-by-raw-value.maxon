@@ -27,6 +27,16 @@ enum Planet
 	mars = "Mars"
 end 'Planet'
 
+enum Grade
+	excellent = 'A'
+	good = 'B'
+	accented = 'é'
+end 'Grade'
+
+function passed(c Character) returns Character
+	return c.clone()
+end 'passed'
+
 function codeOf(n Count) returns Count
 	return try n * 2 otherwise 0
 end 'codeOf'
@@ -72,6 +82,10 @@ function main() returns ExitCode
 	let lost = try Planet.fromRawValue(planetNamed("Venus")) otherwise Planet.earth
 	let built = try Planet.fromRawValue(planetNamed("Earth")) otherwise Planet.mars
 	print("{mars.name} {lost.name} {built.name}\n")
+	let good = try Grade.fromRawValue('B') otherwise Grade.excellent
+	let accented = try Grade.fromRawValue(passed('é')) otherwise Grade.excellent
+	let none = try Grade.fromRawValue(passed('C')) otherwise Grade.good
+	print("{good.name} {accented.name} {none.name}\n")
 	try Color.fromRawValue(codeOf(9)) otherwise (e) 'handled'
 		match e 'e'
 			noSuchRawValue then print("noSuchRawValue\n")
@@ -92,4 +106,5 @@ end 'main'
 //> cold freezing
 //> medium light
 //> mars earth earth
+//> good accented good
 //> noSuchRawValue

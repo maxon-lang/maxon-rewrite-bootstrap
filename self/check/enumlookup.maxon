@@ -1,5 +1,5 @@
 // fromRawValue is maxon's lookup of the case that writes a raw value: `Color.fromRawValue(raw)` throws `noSuchRawValue` when
-// none does. It is a member of every enum whose cases write integers, floats or strings, or none, and it is read before a
+// none does. It is a member of every enum whose cases write integers, floats, strings or characters, or none, and it is read before a
 // case or a function of that name, as maxon's is. An enum whose cases write records or functions, and every union, has none.
 // The call is a static call of a function that only this call has, which lowers to a search of the cases (ir/enumlookup.maxon).
 let fromRawValueMethod = "fromRawValue"
@@ -104,12 +104,12 @@ function isFromRawValue(p ast.Project, ms ast.ModuleState, nt ast.TypeID, name S
 end 'isFromRawValue'
 
 // callEnumFromRawValue types `Enum.fromRawValue(raw)`, whose argument is typed by itself: a number for an enum of integers or
-// of floats, and never the other, and a String for an enum of strings. A constant that no case writes is refused where it is
+// of floats, and never the other, a String for an enum of strings and a Character for one of characters. A constant that no case writes is refused where it is
 // written, as maxon does, though the call still stands for the `try` that covers it. An enum of records or of functions has no
 // such member.
 function callEnumFromRawValue(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, nt ast.TypeID, mutates errs diag.ErrorList) returns ast.TypeID
 	let orig = ast.originOf(ms.types, reads: p.types, t: nt)
-	if ast.typeEntry(ms.types, reads: p.types, t: orig).rawKind == ast.RawKind.value 'valued'
+	if ast.typeEntry(ms.types, reads: p.types, t: orig).rawKind == ast.RawKind.value and ast.rawTypeOf(p, ms: ms, t: orig) != p.builtins.characterTy 'valued'
 		return refuseFromRawValue(c, p: p, ms: ms, call: call, nt: nt, errs: errs)
 	end 'valued'
 	var specs = ast.ParamSpecList.create(0)
@@ -134,7 +134,8 @@ function typeRawValueArgument(mutates c Checker, p ast.Project, mutates ms ast.M
 	end 'badArgument'
 	let kind = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: nt)).rawKind
 	if not rawValueArgumentSuits(p, ms: ms, kind: kind, t: given) 'wrongDomain'
-		checkFail(c.modID, off: exprOffset(c, p: p, ms: ms, node: arg), code: diag.errTypeMismatch, msg: diag.expectedGot(kind.noun(), got: gotName(p, ms: ms, t: given)), errs: errs)
+		let expected = nameOfType(p, ms: ms, t: p.builtins.characterTy) if kind == ast.RawKind.value else kind.noun()
+		checkFail(c.modID, off: exprOffset(c, p: p, ms: ms, node: arg), code: diag.errTypeMismatch, msg: diag.expectedGot(expected, got: gotName(p, ms: ms, t: given)), errs: errs)
 		return ast.noType
 	end 'wrongDomain'
 	if not requireConstantNamesCase(c, p: p, ms: ms, call: call, nt: nt, kind: kind, given: given, errs: errs) 'namesNoCase'
@@ -164,13 +165,14 @@ function lookupFunction(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 end 'lookupFunction'
 
 // rawValueArgumentSuits is whether a value of type t is of the domain of the raw values of the kind: an integer of any range,
-// a float, or a String. An integer is no float here, as maxon's lookup takes only the type its raw values are.
+// a float, a String, or a Character, the one type of the raw values that are no literal numbers or text that has the lookup.
+// An integer is no float here, as maxon's lookup takes only the type its raw values are.
 function rawValueArgumentSuits(p ast.Project, ms ast.ModuleState, kind ast.RawKind, t ast.TypeID) returns bool
 	return match kind 'k'
 		integer gives ast.isIntType(ms.types, reads: p.types, t: t)
 		float gives ast.isFloatType(ms.types, reads: p.types, t: t)
 		string gives t == p.builtins.stringTy
-		value gives panic("fromRawValue is not typed for an enum whose raw values are no literals")
+		value gives t == p.builtins.characterTy
 	end 'k'
 end 'rawValueArgumentSuits'
 

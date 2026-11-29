@@ -4896,7 +4896,7 @@ Interpolating an enum value that has raw values writes the raw value, and an enu
 name that throws `__EnumLookupError.noSuchRawValue` (maxon's, declared by no library file, with `noSuchCaseName` after it) when
 no case writes it, so it needs a `try`. An enum that writes integers, or none, takes an integer of any range, one that writes
 floats takes a float and never an integer (compared by its bits, so a zero and its negative are two raw values), and one that
-writes strings takes a `String`; any other argument is `E3005` at the argument, as `expected int, got String`. A constant
+writes strings takes a `String`, and one that writes characters a `Character`, compared as characters are; any other argument is `E3005` at the argument, as `expected int, got String`. A constant
 that no case writes (`HttpStatus.fromRawValue(999)`) is `E3034` at `fromRawValue`, and the call stands for the `try` that
 covers it otherwise. The member is read before a case or a function of the same name. A union has none, nor an enum whose
 raw values are records (`E3034`, `unknown union case: 'fromRawValue'` or `unknown enum case: ...`, at the type's name), and an

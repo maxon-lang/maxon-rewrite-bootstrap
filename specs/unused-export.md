@@ -674,7 +674,7 @@ end 'classify'
 function main() returns ExitCode
 	return match api.classify(42) 'a'
 		small gives 1
-		big(n) gives n
+		big(n) gives try n as ExitCode otherwise panic("out of range")
 	end 'a'
 end 'main'
 ```

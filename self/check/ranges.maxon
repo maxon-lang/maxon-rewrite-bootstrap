@@ -99,9 +99,12 @@ type Ranges
 	// its slot, which a local a loop writes has at the loop's top.
 	export var scans as LoopScans
 	export var wide as SpanList
+	// unfitArms are the values of the arms of a match that a return converts which may not fit the function's type, while
+	// the conversion is checked: the fix of its failure converts each of them.
+	export var unfitArms as ast.U32List
 
 	static function make(modID diag.ModuleID, modIdx Count, consumes typing ast.Typing) returns Ranges
-		return Ranges{modID: modID, modIdx: modIdx, typing: typing, errs: diag.ErrorList.create(0), needless: diag.ErrorList.create(0), failed: false, fn: ast.noFunc, base: 0 as Count, slots: 0 as Count, locals: ast.LocalIDList.create(0), mutable: ByteArray.create(0), st: deadState, handlers: RangeHandlerList.create(0), frames: RangeFrameList.create(0), behaviour: false, written: PlaceList.create(0), states: States.new(), bounds: AccBoundList.create(0), probing: false, probe: LoopProbe.new(), scans: LoopScans.new(), wide: SpanList.create(0)}
+		return Ranges{modID: modID, modIdx: modIdx, typing: typing, errs: diag.ErrorList.create(0), needless: diag.ErrorList.create(0), failed: false, fn: ast.noFunc, base: 0 as Count, slots: 0 as Count, locals: ast.LocalIDList.create(0), mutable: ByteArray.create(0), st: deadState, handlers: RangeHandlerList.create(0), frames: RangeFrameList.create(0), behaviour: false, written: PlaceList.create(0), states: States.new(), bounds: AccBoundList.create(0), probing: false, probe: LoopProbe.new(), scans: LoopScans.new(), wide: SpanList.create(0), unfitArms: ast.U32List.create(0)}
 	end 'make'
 end 'Ranges'
 
@@ -550,7 +553,8 @@ function rangeStmt(mutates r Ranges, p ast.Project, ms ast.ModuleState, s ast.No
 		return
 	end 'for'
 	if k == ast.NodeKind.matchStmt 'match'
-		_ = rangeMatch(r, p: p, ms: ms, core: ast.matchStmtMatch(ms.tree(), id: s))
+		var unfit = ast.U32List.create(0)
+		_ = rangeMatch(r, p: p, ms: ms, core: ast.matchStmtMatch(ms.tree(), id: s), converts: ast.noType, unfit: unfit)
 		return
 	end 'match'
 	if k == ast.NodeKind.whenStmt 'when'
@@ -1043,11 +1047,22 @@ end 'rangeThrowStmt'
 function rangeReturnStmt(mutates r Ranges, p ast.Project, ms ast.ModuleState, s ast.NodeID)
 	let value = ast.returnStmtValue(ms.tree(), id: s)
 	if value != 0 'value'
-		let v = rangeEval(r, p: p, ms: ms, e: value)
-		if r.typing.arith.has(s as Count) 'converts'
-			let ret = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: r.fn).retTy
-			_ = rangeConverted(r, p: p, ms: ms, e: s, v: v, src: typeOf(r, e: value), ty: ret, why: Unchecked.returned(ret, value: value))
-		end 'converts'
+		if not r.typing.arith.has(s as Count) 'same'
+			_ = rangeEval(r, p: p, ms: ms, e: value)
+			r.st = deadState
+			return
+		end 'same'
+		let ret = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: r.fn).retTy
+		var unfit = ast.U32List.create(0)
+		var v as Span
+		if ms.tree().kindOf(value) == ast.NodeKind.matchExpr and not r.failed 'arms'
+			v = rangeMatch(r, p: p, ms: ms, core: ast.matchExprMatch(ms.tree(), id: value), converts: ret, unfit: unfit)
+		end 'arms' else 'whole'
+			v = rangeEval(r, p: p, ms: ms, e: value)
+		end 'whole'
+		r.unfitArms = unfit
+		_ = rangeConverted(r, p: p, ms: ms, e: s, v: v, src: typeOf(r, e: value), ty: ret, why: Unchecked.returned(ret, value: value))
+		r.unfitArms = ast.U32List.create(0)
 	end 'value'
 	r.st = deadState
 end 'rangeReturnStmt'
@@ -1086,8 +1101,10 @@ function rangeContinueStmt(mutates r Ranges, p ast.Project, ms ast.ModuleState, 
 end 'rangeContinueStmt'
 
 // rangeMatch walks each arm from the state after the subject, narrowed by the arm's patterns when the subject is an
-// integer place, and gives the span of the values the arms give.
-function rangeMatch(mutates r Ranges, p ast.Project, ms ast.ModuleState, core ast.NodeID) returns Span
+// integer place, and gives the span of the values the arms give. Where the match's value is converted to the integer type
+// converts, as a return converts it, the values of the arms that may not fit it are added to unfit, the arms of a match
+// that an arm gives among them: a fix converts each of them, since a match spans lines that a cast around it cannot.
+function rangeMatch(mutates r Ranges, p ast.Project, ms ast.ModuleState, core ast.NodeID, converts ast.TypeID, mutates unfit ast.U32List) returns Span
 	let subject = ast.matchCoreSubject(ms.tree(), id: core)
 	_ = rangeEval(r, p: p, ms: ms, e: subject)
 	let start = rangeKeep(r)
@@ -1120,7 +1137,15 @@ function rangeMatch(mutates r Ranges, p ast.Project, ms ast.ModuleState, core as
 		if form == ast.ArmKind.armThen 'then'
 			rangeStmt(r, p: p, ms: ms, s: ast.matchArmAction(ms.tree(), id: arm))
 		end 'then' else if form == ast.ArmKind.armGives 'gives'
-			let v = rangeEval(r, p: p, ms: ms, e: value)
+			var v as Span
+			if converts != ast.noType and ms.tree().kindOf(value) == ast.NodeKind.matchExpr 'nested'
+				v = rangeMatch(r, p: p, ms: ms, core: ast.matchExprMatch(ms.tree(), id: value), converts: converts, unfit: unfit)
+			end 'nested' else 'value'
+				v = rangeEval(r, p: p, ms: ms, e: value)
+				if converts != ast.noType and not isDead(r, s: r.st) and ast.isIntType(ms.types, reads: p.types, t: typeOf(r, e: value)) and conversionFails(p, ms: ms, v: v, src: typeOf(r, e: value), ty: converts) != ast.failNone 'unfit'
+					unfit.push(value as diag.U32)
+				end 'unfit'
+			end 'value'
 			if not isDead(r, s: r.st) and ast.isIntType(ms.types, reads: p.types, t: typeOf(r, e: value)) 'int'
 				if anyGives 'more'
 					given = given.unionWith(v)

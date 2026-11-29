@@ -3627,7 +3627,7 @@ end 'Held'
 
 function size(h Held) returns Int
 	return match h 'k'
-		mem(x) gives x.count()
+		mem(x) gives try x.count() as Int otherwise panic("out of range")
 		nothing gives 0
 	end 'k'
 end 'size'

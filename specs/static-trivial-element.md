@@ -221,12 +221,12 @@ type Bag uses Element
 		return Self{items: Items.create(0)}
 	end 'create'
 
-	function add(value Element)
-		items.push(value)
+	function add(mutates self, value Element) where Element implements Copyable
+		items.push(value.clone())
 	end 'add'
 
-	function put(i Idx, value Element) where Element implements Droppable
-		try items.set(i, value: value) otherwise panic("Bag.put: index out of range")
+	function put(mutates self, i Idx, value Element) where Element implements Droppable and Copyable
+		try items.set(i, value: value.clone()) otherwise panic("Bag.put: index out of range")
 	end 'put'
 
 	function at(i Idx) returns Element throws ArrayError where Element implements Copyable
@@ -239,15 +239,15 @@ typealias WordBag = Bag with Word
 typealias NameBag = Bag with String
 
 function main() returns ExitCode
-	let w = WordBag.create()
+	var w = WordBag.create()
 	w.add(10)
 	w.add(20)
 	w.put(1, value: 30)
 	try w.items.set(0, value: 40) otherwise return 1
-	if (try w.at(0) otherwise return 1) + (try w.items.get(1) otherwise return 1) != 70 'words'
+	if (try (try w.at(0) otherwise return 1) + (try w.items.get(1) otherwise return 1) otherwise panic("out of range")) != 70 'words'
 		return 2
 	end 'words'
-	let n = NameBag.create()
+	var n = NameBag.create()
 	n.add("alpha")
 	n.add("beta")
 	n.put(0, value: "gamma")
