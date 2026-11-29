@@ -43,14 +43,6 @@ func TestFileBuffersAliasIsTheLibrarys(t *testing.T) {
 	}
 }
 
-func TestConvertCalledHelperStaysPublic(t *testing.T) {
-	in := "public type HttpRequestHead\n\tpublic static function open() returns Count\n\t\treturn 0\n\tend 'open'\nend 'HttpRequestHead'\n\npublic type Other\n\tpublic static function make() returns Count\n\t\treturn 0\n\tend 'make'\nend 'Other'\n"
-	want := "public type HttpRequestHead\n\tpublic static function open() returns Count\n\t\treturn 0\n\tend 'open'\nend 'HttpRequestHead'\n\nexport type Other\n\texport static function make() returns Count\n\t\treturn 0\n\tend 'make'\nend 'Other'\n"
-	if got := Convert("maxon/stdlib/helpers/http/httpHelpers.maxon", in, sourceFile).Text; got != want {
-		t.Errorf("got:\n%s\nwant:\n%s", got, want)
-	}
-}
-
 func TestConvertOrphanedMemberOfABuiltinRecordIsDropped(t *testing.T) {
 	in := "public type File\n\tpublic static function readText(path FilePath) returns String\n\t\treturn whole(path)\n\tend 'readText'\n\n\tpublic static function openRead(path FilePath) returns Count\n\t\treturn kept(path)\n\tend 'openRead'\n\n\tstatic function whole(path FilePath) returns String\n\t\treturn \"\"\n\tend 'whole'\n\n\tstatic function kept(path FilePath) returns Count\n\t\treturn 0\n\tend 'kept'\nend 'File'\n"
 	got := Convert("maxon/stdlib/File.maxon", in, sourceFile).Text

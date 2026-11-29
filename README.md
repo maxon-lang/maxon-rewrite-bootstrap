@@ -766,22 +766,31 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   is maxon's `helpers/file/fileWriter.maxon`, and `subprocess/osErrorCodes.maxon`, which is maxon's
   `helpers/file/osErrorCodes.maxon`: 5 files); what it holds besides (`console`, `stream`, `file/managedFile.maxon`,
   `file/fileStreamReader.maxon`, `subprocess/childOutputReader.maxon`) was never converted. `FileWriter`'s `close` that
-  throws and its `sync` are in the file as the conversion left them. The group `net/` has graduated but for `http/`:
-  `url/urlHelpers.maxon` (maxon's `helpers/url/urlHelpers.maxon`), `url/URL.maxon`, `net/TcpClient.maxon` and
-  `net/TcpListener.maxon`, 4 files, each with every name of maxon's file. The files that existed only because those were
+  throws and its `sync` are in the file as the conversion left them. The group `net/` has graduated but for
+  `http/HttpClient.maxon`: `url/urlHelpers.maxon` (maxon's `helpers/url/urlHelpers.maxon`), `url/URL.maxon`,
+  `net/TcpClient.maxon`, `net/TcpListener.maxon` and `http/httpHelpers.maxon` (maxon's `helpers/http/httpHelpers.maxon`),
+  5 files, each with every name of maxon's file. `httpHelpers.maxon` is the HTTP codec: its `public` names that nothing
+  outside the library names are `export`, as the conversion made them, and the parsers and what they give that a program
+  calls (`HttpUrlScheme`, `HttpConnectTarget`, `HttpRequestHead`, `HttpResponseStatus`, `httpConnectTargetOf`,
+  `httpBuildRequest`, `httpResponseStatusOf`, `httpParseRequestHead`, `httpDeclaredBodyLength` and `httpBuildResponseHead`,
+  which maxon's HTTP spec tests and `bench/http` call) stay `public`. The files that existed only because those were
   regenerated are folded into them, every declaration and comment kept: `net/keepalive.maxon` (`setKeepAlivePeriod`) and
   `net/sending.maxon` (the read into a lent buffer, the vectored send and `sendFile`) are in `TcpClient.maxon`, and
   `net/readiness.maxon` is split between `TcpClient.maxon` (`notifyReadable`, `notifyWritable`, `readAvailable`, `trySend` and
   `ReadAttempt`) and `TcpListener.maxon` (`notifyAcceptable`, `tryAccept` and `AcceptAttempt`). What `net/` holds besides
-  (`net/managedSocket.maxon`, `net/resolver.maxon`, `tls/Tls.maxon`, and the files of `http/` but `httpHelpers.maxon` and `HttpClient.maxon`) was never converted.
-  Every other file of the listing, 7 files in the `system/` and `net/` modules, is still converted, and so are the rules of
+  (`net/managedSocket.maxon`, `net/resolver.maxon`, `tls/Tls.maxon`, and the files of `http/` but `httpHelpers.maxon` and
+  `HttpClient.maxon`) was never converted.
+  Every other file of the listing, 6 files in the `system/` and `net/` modules, is still converted, and so are the rules of
   `cmd/convert` that act on them:
   `process/Process.maxon` (it waits for `isAlive`, `namespace` and `endDescendants`, which another change brings in, and
   graduates when they are), `file/File.maxon` (no `renameNew` yet), `filepath/FilePath.maxon` with `core/FilePath.maxon`, its
   core's half (no `resolvedPhysically` yet, and the built-in record goes with it), `heap/HeapStats.maxon`,
-  `subprocess/Subprocess.maxon` (its `run` has no `workingDirectory:` or `deadline:` yet) and the two files of `net/http/`
-  that are converted (`httpHelpers.maxon` and `HttpClient.maxon`). Of the rules, `extendedBuiltinRecords` keeps `File`, `FileInfo`, `FilePath` and `Process` as extensions of
-  the built-in, and `fileEndings` the `close` of `FileSource` as a destructor that throws.
+  `subprocess/Subprocess.maxon` (its `run` has no `workingDirectory:` or `deadline:` yet) and `http/HttpClient.maxon` (TLS is
+  not brought over, so `secureTransportOver`, `clientHandshakeFault` and the TLS options are absent, and its `send` is written by
+  hand beside it in `http/clientSend.maxon`, which folds into it when it graduates). Of the rules, `extendedBuiltinRecords` keeps `File`, `FileInfo`, `FilePath` and `Process` as extensions of
+  the built-in, `fileEndings` the `close` of `FileSource` as a destructor that throws, and the HTTP client's are the TLS
+  rules (`tlsCases`, `tlsSessionTypes`), `handWrittenMembers`, `statuses.go`'s narrowing of the status numbers and the
+  conversion of a `StringBuilder` that only gathers text into a String (`builders.go`), which the spec conversion uses as well.
   `Aes` and `AesGcm` take maxon's hardware backing (`AesHardware.maxon`,
   `AesGcmHardware.maxon`, on runtime/aes.maxon) where `__Builtins.cpuHasAes()` says the processor has the instructions, and
   `AesBitsliced` otherwise and in the interpreter; `Sha2`'s SHA-256 compresses its blocks by `__Builtins.sha256Blocks`
@@ -806,10 +815,11 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   top-level module is the whole library and never a program. A program sees nothing of the library short of `public`. A
   module is the unit that a program reaches and pays for whole (its check and its lower), and an extension or a conformance is
   seen only from the modules that name the one that declares it, so a library module that calls a member of another module's
-  extension names that module. Each directory of maxon's `stdlib/helpers/` is a module of the library by the conversion
-  (`files.txt` maps each file to it) and the conversion makes every `public` of a helper file `export`, so a helper is the
-  whole library's and no program's, and so is a `public` member of another library file whose parameters or typealias target
-  name a helper's type (its result may name one). Where maxon's unmarked declaration is visible to the
+  extension names that module. Each directory of maxon's `stdlib/helpers/` is a module of the library
+  (`files.txt` maps each file to it) and a helper's `public` is `export` (the conversion made it so, before the helper files
+  graduated), so a helper is the whole library's and no program's, but for the names that a program calls (the HTTP codec's,
+  in `stdlib/net/http/httpHelpers.maxon`); a `public` member of another converted library file whose parameters or typealias
+  target name a helper's type is made `export` by the conversion (its result may name one). Where maxon's unmarked declaration is visible to the
   library's tree, here it is the declaring module's, so the conversion makes an unmarked declaration `export` when a file
   of another module of `files.txt`, or a file of maxon's library that is not converted yet, writes its name, within the
   directory maxon makes it visible to (`cmd/convert --listing`, `visibility.go`), together with the types of the file that
@@ -6416,8 +6426,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   of the built-in `String` that maxon's `String.maxon` gave (`stdlib/core/String.maxon`), with `GraphemeIndex`
   (`stdlib/text/string/String.maxon`), is not. A ranged typealias of a generic type or of an extension of one is `E2015`
   (see "Extensions"), which the conversion of maxon's `Array.NodePower` avoided by writing it as a top-level declaration and
-  does so no more, since no file that is converted has one; a helper's name that a program calls stays `public` (`publicHelperNames`:
-  the HTTP codec's).
+  does so no more, since no file that is converted has one.
 - An iterator lends its element: `stdlib/core/Interfaces.maxon` writes `returns borrowed` on the requirements of maxon's
   library interfaces that hand one out (`Iterator.current()`), so a loop over an iterator, and the code of an extension of
   `Iterable` that walks one, borrow each element where maxon shares it by a reference count. Moving it on is `E3900`, and

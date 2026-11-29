@@ -643,17 +643,6 @@ func TestConvertToStringIsInterpolation(t *testing.T) {
 	}
 }
 
-func TestConvertHelperPublicIsExport(t *testing.T) {
-	in := "public type Cursor\n\tpublic static function over() returns Count\n\t\treturn 0\n\tend 'over'\nend 'Cursor'\n"
-	want := "export type Cursor\n\texport static function over() returns Count\n\t\treturn 0\n\tend 'over'\nend 'Cursor'\n"
-	if got := Convert("maxon/stdlib/helpers/sort/Cursor.maxon", in, sourceFile).Text; got != want {
-		t.Fatalf("a helper:\ngot:\n%q\nwant:\n%q", got, want)
-	}
-	if got := Convert("maxon/stdlib/Cursor.maxon", in, sourceFile).Text; got != in {
-		t.Fatalf("a root file:\ngot:\n%q\nwant:\n%q", got, in)
-	}
-}
-
 // TestConvertLibraryRules covers what a file of the library becomes by what the rest of the library declares: a member
 // whose parameters or typealias target name a helper's type is export, and a literal marker leaves the implements clause.
 func TestConvertLibraryRules(t *testing.T) {

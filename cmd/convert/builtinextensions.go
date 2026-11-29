@@ -336,11 +336,11 @@ func renameNamesHidingModules(lines []sourceLine) {
 	}
 }
 
-// localsHidingModules are the names of library modules that a local of maxon's library is named where its function also names
-// a constant or a function of that module, which a module's name before the local's scope reaches no more (a module's name
-// is read past a local only before a type of the module, README "Modules"): httpHelpers' httpBuildRequest has a local url
-// and reads url.UrlOriginFormRoot. A local, unlike a parameter, is no label of a call, so it is renamed, from its
-// declaration to the end of its function.
+// localsHidingModules are the names of library modules that a local of maxon's library is named, where the module's name
+// before the local's scope reaches no more (a module's name is read past a local only before a type of the module, README
+// "Modules"): FilePath's `resolveFileURL` has a local url, `let url = try URL.parse(input)`, in a file that names the url
+// module's `URL`. A local, unlike a parameter, is no label of a call, so it is renamed, from its declaration to the end of
+// its function.
 var localsHidingModules = map[string]string{"url": "address"}
 
 // renameLocalsHidingModules writes each local of localsHidingModules as its replacement in the function that declares it.

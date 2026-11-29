@@ -84,19 +84,15 @@ func convertProgram(file, src string, kind inputKind, names programNames) Result
 
 	if kind == sourceFile {
 		renameBesideBuiltins(lines)
-		if isLibraryHelper(file) {
-			exportPublicModifiers(lines)
-		} else if root := libraryRoot(file); root != "" {
+		if root := libraryRoot(file); root != "" {
 			exportMembersNamingHelpers(lines, helperTypes(root))
 			dropLiteralMarkers(lines)
 		}
 		rewriteBuiltinRecords(lines)
 		rewriteBuiltinParamTypes(lines)
 		dropBuiltinDeclarations(lines)
-		if libraryRoot(file) != "" && !isLibraryHelper(file) {
-			dropUnprovidedMembers(lines)
-		}
 		if libraryRoot(file) != "" {
+			dropUnprovidedMembers(lines)
 			// The sessions go first, so that what only a hand-written member calls is kept for the hand-written file.
 			dropTlsSessions(lines)
 			dropHandWrittenMembers(file, lines)
@@ -1287,62 +1283,22 @@ func warnUnsupportedExtension(line *sourceLine, declIdx int, warn func(*sourceLi
 	}
 }
 
-// libraryRootDir and helpersDir place a file of maxon's library helpers: maxon's programs see every name of the library
-// bare, but here a program sees only what the library declares public, and a helper is for the library's own files.
+// libraryRootDir is the directory of maxon's library that a converted file lies in, and helpersDir the directory of its
+// helpers: maxon's programs see every name of the library bare, but here a program sees only what the library declares
+// public, and a helper's types are for the library's own files (helperTypes).
 const (
 	libraryRootDir = "stdlib"
 	helpersDir     = "helpers"
 )
 
-// isLibraryHelper reports whether file lies in maxon's stdlib/helpers/.
-func isLibraryHelper(file string) bool {
-	parts := strings.Split(filepath.ToSlash(file), "/")
-	for i := 0; i+1 < len(parts); i++ {
-		if parts[i] == libraryRootDir && parts[i+1] == helpersDir {
-			return true
-		}
-	}
-	return false
-}
-
-// publicHelperNames are the names that a helper's file declares and that a program calls: they stay public, where a helper's
-// other names become export, since a public function may not name a less visible type (E3167). A type of them keeps its public
-// members too: the HTTP codec's parsers and what they give, which maxon's HTTP spec tests and bench/http call.
-var publicHelperNames = []string{
-	"HttpUrlScheme", "HttpConnectTarget", "HttpRequestHead", "HttpResponseStatus", "httpConnectTargetOf", "httpBuildRequest",
-	"httpResponseStatusOf", "httpParseRequestHead", "httpDeclaredBodyLength", "httpBuildResponseHead",
-}
-
-// publicHelperKinds are the declarations that a name of publicHelperNames keeps public as.
-var publicHelperKinds = []string{"typealias", "function", "type", "enum", "interface", "union"}
-
-// exportPublicModifiers makes each public of a helper export, but for the names of publicHelperNames and the members of a type
-// of them: a helper module is a direct child of the library's root, so export reaches the whole library and no program.
-func exportPublicModifiers(lines []sourceLine) {
-	inPublicType := false
-	for i := range lines {
-		l := &lines[i]
-		declIdx := skipModifiers(l.code)
-		named := declIdx+1 < len(l.code) && slices.Contains(publicHelperNames, l.code[declIdx+1].text)
-		if l.indent == "" && len(l.code) > 0 {
-			inPublicType = named && (l.code[declIdx].text == "type" || l.code[declIdx].text == "interface")
-		}
-		if named && slices.Contains(publicHelperKinds, l.code[declIdx].text) || inPublicType && l.indent != "" {
-			continue
-		}
-		makeExport(l)
-	}
-}
-
-// makeExport writes export for the public of a declaration's line, and says whether it had one.
-func makeExport(l *sourceLine) bool {
+// makeExport writes export for the public of a declaration's line, if it has one.
+func makeExport(l *sourceLine) {
 	for k := range skipModifiers(l.code) {
 		if l.code[k].kind == tokIdent && l.code[k].text == "public" {
 			l.code[k].text = "export"
-			return true
+			return
 		}
 	}
-	return false
 }
 
 // libraryRoot is the directory of maxon's library that file lies in, or "" for a file outside it.
@@ -1363,7 +1319,7 @@ var helperDeclaration = regexp.MustCompile(`^public\s+(?:type|enum|union|interfa
 var helperTypesByRoot = map[string]map[string]bool{}
 
 // helperTypes are the names of the types and typealiases that the helpers of the library at root declare public, which
-// are export here (exportPublicModifiers): visible to the whole library and to no program.
+// are export here (exportMembersNamingHelpers): visible to the whole library and to no program.
 func helperTypes(root string) map[string]bool {
 	if names, ok := helperTypesByRoot[root]; ok {
 		return names

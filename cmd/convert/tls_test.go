@@ -7,8 +7,8 @@ import (
 
 // TestConvertLibraryHttpRules covers the rules maxon's HTTP files need: what runs a TLS session is left out, with what only it
 // reached; an arm on a case minimaxon's StreamError lacks goes; a merged region is the value itself; an open range pattern
-// takes the bounds of the matched parameter's typealias; a hand-written member goes; and a builder passed to a function that
-// only appends to it is a String there; a local named url is renamed, and a parameter, a label and a member keep the name.
+// takes the bounds of the matched parameter's typealias; a hand-written member goes; and a local named url is renamed, and a
+// parameter, a label and a member keep the name.
 func TestConvertLibraryHttpRules(t *testing.T) {
 	cases := []struct{ name, file, in, want string }{
 		{
@@ -24,10 +24,10 @@ func TestConvertLibraryHttpRules(t *testing.T) {
 			want: "public typealias Number = int(100 to 999)\n\nfunction of(number Number, b ByteArray, part ByteArray) returns Count\n\tb.append(part)\n\treturn match number 'n'\n\t\t100 upto 200 gives 1\n\t\t200 to 999 gives 2\n\tend 'n'\nend 'of'\n",
 		},
 		{
-			name: "a hand-written member goes, and a builder passed to an appending function is a String",
+			name: "a hand-written member goes",
 			file: "HttpClient.maxon",
-			in:   "public type HttpClient\n\tpublic static function send() returns Count\n\t\treturn 1\n\tend 'send'\nend 'HttpClient'\n\nfunction line(raw StringBuilder, name String)\n\traw.append(name)\nend 'line'\n\nfunction built(name String) returns String\n\tlet raw = StringBuilder.create()\n\tline(raw, name: name)\n\treturn raw.build()\nend 'built'\n",
-			want: "public type HttpClient\nend 'HttpClient'\n\nfunction line(raw String, name String)\n\traw = \"{raw}{name}\"\nend 'line'\n\nfunction built(name String) returns String\n\tlet raw = \"\"\n\tline(raw, name: name)\n\treturn raw\nend 'built'\n",
+			in:   "public type HttpClient\n\tpublic static function send() returns Count\n\t\treturn 1\n\tend 'send'\nend 'HttpClient'\n",
+			want: "public type HttpClient\nend 'HttpClient'\n",
 		},
 		{
 			name: "a local named as a module is renamed in its function",

@@ -35,16 +35,17 @@ compared. Never convert a graduated file again: to bring in what maxon changed, 
 one. To find the rules that a graduation leaves without a user, build `cmd/convert` with `go build -cover`, run it with
 `GOCOVERDIR` over the files that stay converted and over the spec conversion, and again over the files that graduate: what
 only the second run covered is dead once they have graduated. Coverage sees code, not the entries of a table (a name in
-`extendedBuiltinRecords`, `publicHelperNames`, `fileEndings`): search `cmd/convert` for each name the graduating files
+`extendedBuiltinRecords`, `localsHidingModules`, `fileEndings`; the rule that exported a helper's `public` and kept the codec's names `public` went with `httpHelpers.maxon`): search `cmd/convert` for each name the graduating files
 declare, delete the entries, and prove that converting what stays (each file of `files.txt` that has not graduated, with
 `--split` and `--listing`) and the spec conversion (`--specs`) write the same bytes before and after, (an entry the spec conversion needs stays:
 `CivilDate` of `unsupportedExtensionTargets`, `typeNamesHere`). The groups `crypto/`, `text/` and
 `collections/` have graduated, and so have the files at the library's root (the `core`'s `Interfaces.maxon`, `Hash.maxon`,
 `Hasher.maxon`, `PrimitiveExtensions.maxon` and `StringHash.maxon`, `_helpers/ByteOrder.maxon` and `math/Math.maxon`), and
 the complete files of `system/` (`Clock.maxon`, `Sleep.maxon`, `Directory.maxon`, `osErrorCodes.maxon`, `fileWriter.maxon`), and
-`net/` but for `http/` (`urlHelpers.maxon`, `URL.maxon`, `TcpClient.maxon`, `TcpListener.maxon`): what is still converted is
-`Process.maxon`, `File.maxon`, `FilePath.maxon` (with `core/FilePath.maxon`, the core's half), `HeapStats.maxon` and
-`Subprocess.maxon` of `system/`, and `httpHelpers.maxon` and `HttpClient.maxon` of `net/http/` (7 files).
+`net/` but for `HttpClient.maxon` (`urlHelpers.maxon`, `URL.maxon`, `TcpClient.maxon`, `TcpListener.maxon`, `httpHelpers.maxon`): what
+is still converted is `Process.maxon`, `File.maxon`, `FilePath.maxon` (with `core/FilePath.maxon`, the core's half),
+`HeapStats.maxon` and `Subprocess.maxon` of `system/`, and `HttpClient.maxon` of `net/http/` (6 files; its `send` is written by
+hand in `clientSend.maxon`, which folds into it when it graduates).
 
 ## Running the tool
 
