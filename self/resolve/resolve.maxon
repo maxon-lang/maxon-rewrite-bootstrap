@@ -233,8 +233,31 @@ function libraryLookup(r Resolver, p ast.Project, name String) returns LookupRes
 			return hit
 		end 'visible'
 	end 'modules'
-	return LookupResult.miss()
+	return hiddenInLibrary(r, p: p, name: name)
 end 'libraryLookup'
+
+// hiddenInLibrary refuses name where a module of the standard library declares it short of public and the program declares
+// it nowhere the module sees: it exists, but not for the program, as maxon says (E3008) rather than that nothing declares
+// it. Otherwise it is a miss.
+function hiddenInLibrary(r Resolver, p ast.Project, name String) returns LookupResult
+	for m in 0 upto p.modules.count() 'modules'
+		if not p.modules[m].isLibrary 'program'
+			continue 'modules'
+		end 'program'
+		match p.modules[m].names.get(name) 'declared'
+			some(ord) then return hiddenLibraryDecl(r, p: p, ref: ast.DeclRef.make(p.modules[m].id, ordinal: ord))
+			none then continue 'modules'
+		end 'declared'
+	end 'modules'
+	return LookupResult.miss()
+end 'hiddenInLibrary'
+
+function hiddenLibraryDecl(r Resolver, p ast.Project, ref ast.DeclRef) returns LookupResult
+	if programDeclares(r, p: p, name: ast.declName(p, ref: ref)) 'program'
+		return LookupResult.miss()
+	end 'program'
+	return LookupResult.fail(diag.errNotExported.clone(), msg: hiddenMessage(r, p: p, ref: ref))
+end 'hiddenLibraryDecl'
 
 // programDeclares is whether a module of the program other than the resolver's declares name where the resolver's module
 // sees it.

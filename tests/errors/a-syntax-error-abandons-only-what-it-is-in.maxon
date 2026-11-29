@@ -33,6 +33,7 @@ end 'usesTheHead'
 function main() returns ExitCode
 	return broken(1)
 end 'main'
+
 // expect-error: E2010 at 6:18
 // expect-error: E2010 at 14:7
 // expect-error: E2010 at 18:36
