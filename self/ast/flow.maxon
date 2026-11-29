@@ -6,7 +6,7 @@ export function terminates(t Tree, s NodeID) returns bool
 		return true
 	end 'leaves'
 	if k == NodeKind.exprStmt 'expr'
-		return t.kindOf(exprStmtE(t, id: s)) == NodeKind.panicExpr
+		return t.kindOf(exprStmtE(t, id: s)) == NodeKind.panicExpr or exprStmtDiverges(t, id: s)
 	end 'expr'
 	if k == NodeKind.ifStmt 'if'
 		return ifStmtHasElse(t, id: s) and terminatesBody(t, ref: ifStmtThenRef(t, id: s)) and terminatesBody(t, ref: ifStmtElseRef(t, id: s))
@@ -22,6 +22,50 @@ export function terminates(t Tree, s NodeID) returns bool
 	end 'try'
 	return false
 end 'terminates'
+
+// bodyDiverges is whether a call of the function f never comes back, as maxon proves of a body: f states no throws, so no
+// try in it passes a failure on, no return or throw is written anywhere in it, and its last statement is a panic.
+export function bodyDiverges(t Tree, f FuncDecl) returns bool
+	let last = lastStatement(t, body: f.body)
+	if f.throwsRef != 0 or last == 0 or t.kindOf(last) != NodeKind.exprStmt or t.kindOf(exprStmtE(t, id: last)) != NodeKind.panicExpr 'tail'
+		return false
+	end 'tail'
+	return not writesExit(t, f: f, throws: true)
+end 'bodyDiverges'
+
+// bodyAlwaysThrows is whether a call of the function f can only throw, as maxon proves of a body: f states a throws, no
+// return is written anywhere in it, and its last statement is a throw.
+export function bodyAlwaysThrows(t Tree, f FuncDecl) returns bool
+	let last = lastStatement(t, body: f.body)
+	if f.throwsRef == 0 or last == 0 or t.kindOf(last) != NodeKind.throwStmt 'tail'
+		return false
+	end 'tail'
+	return not writesExit(t, f: f, throws: false)
+end 'bodyAlwaysThrows'
+
+function lastStatement(t Tree, body diag.U32) returns NodeID
+	let n = t.listLen(body)
+	if n == 0 'empty'
+		return 0 as NodeID
+	end 'empty'
+	return t.listAt(body, index: n - 1) as NodeID
+end 'lastStatement'
+
+// writesExit is whether a return, or with throws a throw, is written anywhere in the function f, a closure in it included:
+// the nodes of a function are the ones parsed between its own and its end label's. Without an end label the answer is
+// that it may, which proves nothing.
+function writesExit(t Tree, f FuncDecl, throws bool) returns bool
+	if f.endRef == 0 'unlabelled'
+		return true
+	end 'unlabelled'
+	for id in (f.id as Count) upto (f.endRef as Count) 'nodes'
+		let k = t.records[id].kind
+		if k == NodeKind.returnStmt or (throws and k == NodeKind.throwStmt) 'exit'
+			return true
+		end 'exit'
+	end 'nodes'
+	return false
+end 'writesExit'
 
 // everyArmLeaves is whether each arm of a match panics or runs a statement that terminates.
 function everyArmLeaves(t Tree, core NodeID) returns bool

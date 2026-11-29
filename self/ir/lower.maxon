@@ -355,6 +355,9 @@ function visitStmt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState,
 	end 'discardStmt'
 	if k == ast.NodeKind.exprStmt 'exprStmt'
 		_ = lowerExpr(l, p: p, ms: ms, e: ast.exprStmtE(p.modules[l.mi].tree, id: s))
+		if ast.exprStmtDiverges(p.modules[l.mi].tree, id: s) 'diverges'
+			seal(l, t: newTrap())
+		end 'diverges'
 		return
 	end 'exprStmt'
 	if k == ast.NodeKind.ifStmt 'ifStmt'

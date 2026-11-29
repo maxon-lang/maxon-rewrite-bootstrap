@@ -45,6 +45,8 @@ function newFuncEntry(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 		fn.hasDecl = true
 		fn.decl = ref.clone()
 	end 'free'
+	fn.diverges = ast.bodyDiverges(ms.tree(), f: f)
+	fn.alwaysThrows = ast.bodyAlwaysThrows(ms.tree(), f: f)
 	let fid = ast.allocFunc(ms.funcs, module: c.modID, f: fn)
 	ast.setNodeFunc(ms, module: c.modID, node: f.id, f: fid)
 	if ownerTy == ast.noType 'registered'

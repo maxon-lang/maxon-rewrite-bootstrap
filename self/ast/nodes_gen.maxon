@@ -926,6 +926,14 @@ export function setExprStmtE(mutates t Tree, id NodeID, value NodeID)
 	t.records[id as Count].a = value as diag.U32
 end 'setExprStmtE'
 
+export function exprStmtDiverges(t Tree, id NodeID) returns bool
+	return (t.records[id as Count].flags and (1 as Byte)) != 0
+end 'exprStmtDiverges'
+
+export function setExprStmtDiverges(mutates t Tree, id NodeID)
+	t.records[id as Count].flags = t.records[id as Count].flags or (1 as Byte)
+end 'setExprStmtDiverges'
+
 export function newIfStmt(mutates t Tree, start diag.U32) returns NodeID
 	let id = t.alloc(NodeKind.ifStmt, start: start)
 	let blk = t.reserve(6 as Count)

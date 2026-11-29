@@ -3550,6 +3550,13 @@ end 'forms'
 - A call of a function that throws, and of an interface's method that does, is covered by a `try` (`E3057`). A `try`
   covers its whole expression, and a `try` block its whole body, except what a `try` inside covers with an `otherwise`
   of its own. A `throw` needs no `try`: it goes to the handler of the `try` block around it, or out of the function.
+- **Calls that never come back**, as maxon proves them of a body: a function diverges when it states no `throws`, writes no
+  `return` or `throw` anywhere (a closure in it included), and its last statement is a `panic`; it always throws when it
+  states a `throws`, writes no `return`, and its last statement is a `throw`. A call statement of the first written with a
+  bare name (`fatal(9)`, a sibling method's `abandon()`), or a `try` statement that passes on the failure of such a call of
+  the second (`try abandon()`), ends its block as a `panic` does: a function that ends in one needs no `return` (`E3013`), a
+  handler that ends in one leaves, and the statements after it are dead. The declare stage sets the facts on the function's
+  entry (`FuncEntry.diverges`, `alwaysThrows`) and the check of the body marks the statement (`ExprStmt.Diverges`).
 - **Proven accesses.** A `get` or a `set` of an `Array` or a `FixedArray`, and a `remove` of an `Array` (a call whose built-in
   row says `Requires`), whose index the range analysis proves below the collection's count, and a `first`, a `last` or a `pop`
   of an `Array` the analysis proves is not empty, cannot fail: it compiles to its twin that cannot (`ast.provenTwin`), the

@@ -13,7 +13,7 @@ function terminates(tree ast.Tree, s ast.NodeID) returns bool
 	end 'leaves'
 	if k == ast.NodeKind.exprStmt 'expr'
 		let e = ast.exprStmtE(tree, id: s)
-		return tree.kindOf(e) == ast.NodeKind.panicExpr or exitsProcess(tree, e: e)
+		return tree.kindOf(e) == ast.NodeKind.panicExpr or exitsProcess(tree, e: e) or ast.exprStmtDiverges(tree, id: s)
 	end 'expr'
 	if k == ast.NodeKind.ifStmt 'if'
 		return ast.ifStmtHasElse(tree, id: s) and bodyTerminates(tree, body: ast.ifStmtThenRef(tree, id: s)) and bodyTerminates(tree, body: ast.ifStmtElseRef(tree, id: s))
@@ -162,7 +162,7 @@ end 'checkBlock'
 // checkStmts types the statements of a block. Each stops at its first error and the ones after it are typed all the same,
 // until an error halts the body (haltsBody).
 function checkStmts(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, body diag.U32, mutates errs diag.ErrorList)
-	let live = liveCount(ms.tree(), body: body)
+	var live = liveCount(ms.tree(), body: body)
 	let outer = c.dead
 	let count = ms.tree().listLen(body)
 	var seen = errs.count()
@@ -178,7 +178,12 @@ function checkStmts(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 		end 'followed'
 		c.dead = outer or i >= live
 		c.soleStatement = count == 1 and body != c.functionBody
-		checkStmt(c, p: p, ms: ms, s: ms.tree().listAt(body, index: i) as ast.NodeID, errs: errs)
+		let s = ms.tree().listAt(body, index: i) as ast.NodeID
+		checkStmt(c, p: p, ms: ms, s: s, errs: errs)
+		// A call that never comes back is known to be one once it is checked.
+		if i < live and endsBlock(ms.tree(), s: s) 'ends'
+			live = i + 1
+		end 'ends'
 	end 'each'
 	if errs.count() != seen 'failedLast'
 		_ = haltsBody(c, errs: errs, mark: seen)
@@ -310,10 +315,42 @@ function checkExprStmt(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		failAt(c, p: p, ms: ms, node: s, code: diag.errUnexpectedToken, msg: "only a call can stand alone as a statement; bind the value with 'let', or discard it with '_ ='", errs: errs)
 		return
 	end 'notCall'
+	// A bare name calls a function, or a method of the enclosing type, which the check makes a call on self.
+	let bare = k == ast.NodeKind.callExpr and ms.tree().kindOf(ast.callExprCallee(ms.tree(), id: e)) == ast.NodeKind.nameExpr
 	if checkExpr(c, p: p, ms: ms, e: whole, errs: errs) != ast.noType 'typed'
 		requireReplyHandled(c, p: p, ms: ms, call: e, errs: errs)
+		if bare and neverComesBack(c, p: p, ms: ms, whole: whole) 'diverges'
+			ast.setExprStmtDiverges(ms.ownTree, id: s)
+		end 'diverges'
 	end 'typed'
 end 'checkExprStmt'
+
+// neverComesBack is whether the expression of a statement is a call that never comes back, as maxon has it: a call of a
+// function whose body ends in a panic (FuncEntry.diverges), or, under a try that passes its failure on, of one that can only
+// throw (alwaysThrows). It is asked only of a call written with a bare name, as maxon asks it.
+function neverComesBack(c Checker, p ast.Project, ms ast.ModuleState, whole ast.NodeID) returns bool
+	var call = whole
+	let tried = ms.tree().kindOf(whole) == ast.NodeKind.tryExpr
+	if tried 'try'
+		if not ast.propagates(ms.tree(), e: whole) 'catches'
+			return false
+		end 'catches'
+		call = ast.tryExprE(ms.tree(), id: whole)
+	end 'try'
+	if ms.tree().kindOf(call) != ast.NodeKind.callExpr 'notCall'
+		return false
+	end 'notCall'
+	var slot as Count
+	if not c.typing.calls.find(call as Count, slot: slot) 'unrecorded'
+		return false
+	end 'unrecorded'
+	let kind = c.typing.calls.valueAt(slot).kind
+	if kind != ast.CallKind.callFunction and kind != ast.CallKind.callMethod and kind != ast.CallKind.callStatic 'notFunction'
+		return false
+	end 'notFunction'
+	let entry = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.typing.calls.valueAt(slot).fn)
+	return entry.alwaysThrows if tried else entry.diverges
+end 'neverComesBack'
 
 function checkIf(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID, mutates errs diag.ErrorList)
 	if not requireBool(c, p: p, ms: ms, e: ast.ifStmtCond(ms.tree(), id: s), keyword: "if", errs: errs) 'badCond'

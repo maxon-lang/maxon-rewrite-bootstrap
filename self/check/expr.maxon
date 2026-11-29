@@ -1401,7 +1401,6 @@ function checkTryHandler(mutates c Checker, p ast.Project, mutates ms ast.Module
 		failAt(c, p: p, ms: ms, node: e, code: diag.errUnexpectedToken, msg: "a constant or a default is in no function to run a handler block in: give 'otherwise' the value to use", errs: errs)
 		return ast.noType
 	end 'noFunction'
-	let falls = ast.tryHandlerFallsThrough(ms.tree(), e: e)
 	let want = c.expect
 	let statement = c.statement
 	let body = ast.handlerBlockBodyRef(ms.tree(), id: ast.tryExprHandler(ms.tree(), id: e))
@@ -1415,7 +1414,8 @@ function checkTryHandler(mutates c Checker, p ast.Project, mutates ms ast.Module
 	popScope(c)
 	c.statement = statement
 	c.expect = want
-	if not falls 'leaves'
+	// Asked once the handler is checked, which knows which of its calls never come back.
+	if not ast.tryHandlerFallsThrough(ms.tree(), e: e) 'leaves'
 		return result
 	end 'leaves'
 	if not alone 'notAlone'

@@ -414,6 +414,13 @@ exprStmt
     : e=expr
     ;
 
+// Diverges is whether the statement is a call that never comes back: of a function whose body ends in a panic, or, under a
+// try that passes its failure on, of one that can only throw (FuncEntry.diverges, alwaysThrows). The check of the body sets
+// it, once it knows the call's function, so that the statement ends its block as a panic does.
+@ast::ExprStmt {
+	Diverges bool
+}
+
 ifStmt
     : 'if' cond=expr label=Label
       then=block
