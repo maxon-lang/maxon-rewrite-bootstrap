@@ -4525,7 +4525,9 @@ by its type's name (`Counter.bump()`), is `E3193`. A local variable of that name
 method does not see the method.
 
 An extension of a built-in generic type names its parameters as the built-in table does: `Element` for `Array` and
-`FixedArray`, as maxon's library does. An extension of a typealias is `E2015`, one of an unknown name is `E3011`.
+`FixedArray`, as maxon's library does. An extension of a typealias is `E2015`, one of an unknown name is `E3011`. A bare
+name in a program's extension that nothing of the program declares may be a `public` typealias that an extension of the
+library declares for the same type (`ElementArray` in an `extension Array`, which `collections/array` declares), as in maxon.
 
 ```
 extension Valued

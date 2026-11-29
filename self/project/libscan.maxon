@@ -230,8 +230,9 @@ export type LibraryScan
 	end 'declarationAt'
 
 	// memberAt reads the line of a member of an extension, from to stop: a method that it exports is a word that reaches the
-	// module where the type it extends is no type of the module, and so is a static let. A member that has no visibility is the
-	// declaring module's own, which no other module names.
+	// module where the type it extends is no type of the module, and so are a static let and a typealias, which a program's
+	// extension of the type names bare. A member that has no visibility is the declaring module's own, which no other module
+	// names.
 	function memberAt(mutates self, text String, from Count, stop Count)
 		var at = from
 		var keywordEnd = wordEnd(text, at: at, stop: stop)
@@ -251,7 +252,7 @@ export type LibraryScan
 		if nameEnd == nameAt 'nameless'
 			return
 		end 'nameless'
-		if wordIs(text, at: at, endAt: keywordEnd, word: "function") or (isStatic and wordIs(text, at: at, endAt: keywordEnd, word: "let")) 'member'
+		if wordIs(text, at: at, endAt: keywordEnd, word: "function") or wordIs(text, at: at, endAt: keywordEnd, word: "typealias") or (isStatic and wordIs(text, at: at, endAt: keywordEnd, word: "let")) 'member'
 			extensionMembers.push(text.sliceBytes(nameAt, endPos: nameEnd).clone())
 			owners.push(owner.clone())
 		end 'member'

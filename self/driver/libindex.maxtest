@@ -23,8 +23,8 @@ function parsedWords(module ast.Module) returns ast.StringList
 	return words
 end 'parsedWords'
 
-// addForeignMembers adds the exported members of an extension of the module to words, unless it extends a type that the
-// module declares.
+// addForeignMembers adds the exported members and typealiases of an extension of the module to words, unless it extends a
+// type that the module declares.
 function addForeignMembers(mutates words ast.StringList, module ast.Module, extension ast.ExtensionDecl)
 	if module.names.has(ast.extensionOwnerName(module.tree, xd: extension)) 'own'
 		return
@@ -32,6 +32,11 @@ function addForeignMembers(mutates words ast.StringList, module ast.Module, exte
 	for name in ast.Decl.extensionDecl(extension.clone()).memberNames() 'names'
 		words.push(name.clone())
 	end 'names'
+	for alias in extension.aliases 'aliases'
+		if ast.visibilityOf(alias.visibility) != ast.Visibility.unexported 'seen'
+			words.push(alias.name.clone())
+		end 'seen'
+	end 'aliases'
 end 'addForeignMembers'
 
 function wordSetOf(words ast.StringList) returns WordSet
