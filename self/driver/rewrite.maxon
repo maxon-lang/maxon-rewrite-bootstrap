@@ -146,8 +146,8 @@ function renameKeyword(rename Rename, paths ast.StringList) returns ExitCode
 end 'renameKeyword'
 
 // rewriteSingleLineIfs is `rewrite --single-line-if`: it writes as a single-line if every block if of the .maxon and .maxtest
-// files under paths that says the same in that form (syntax.singleLineIfEdits), and reports the files it could not parse,
-// which it leaves alone.
+// files and of the Maxon blocks of the .md files under paths that says the same in that form (syntax.singleLineIfEdits), and
+// reports the files and blocks it could not parse, which it leaves alone.
 function rewriteSingleLineIfs(paths ast.StringList) returns ExitCode
 	var files = ast.StringList.create(0)
 	if not collectSourceFilesOf(paths, files: files) 'unreadable'
@@ -157,20 +157,26 @@ function rewriteSingleLineIfs(paths ast.StringList) returns ExitCode
 	var changedFiles = 0 as Count
 	var skipped = 0 as Count
 	for file in files 'files'
-		if endsWithText(file, suffix: markdownExtension) 'markdown'
-			continue 'files'
-		end 'markdown'
 		let filePath = try FilePath.from(file) otherwise panic("rewrite: {file} is not a path")
 		let text = try File.readText(filePath) otherwise panic("rewrite: cannot read {file}")
 		var errs = diag.ErrorList.create(0)
 		var edits = syntax.Edits.create(0)
-		try 'parse'
-			edits = syntax.singleLineIfEdits(syntax.sourceOf(text.clone(), path: file), errs: errs)
-		end 'parse' otherwise 'refused'
-			print("skipped  {errs[0].format()}\n")
-			skipped = increment(skipped)
-			continue 'files'
-		end 'refused'
+		if endsWithText(file, suffix: markdownExtension) 'markdown'
+			let found = syntax.markdownSingleLineIfEdits(file, text: text)
+			if found.refused > 0 'refused'
+				print("skipped  {found.refused} Maxon blocks of {file} that do not parse\n")
+				skipped = try skipped + found.refused otherwise panic("rewrite: more skips than memory")
+			end 'refused'
+			edits = found.edits.clone()
+		end 'markdown' else 'maxon'
+			try 'parse'
+				edits = syntax.singleLineIfEdits(syntax.sourceOf(text.clone(), path: file), errs: errs)
+			end 'parse' otherwise 'refused'
+				print("skipped  {errs[0].format()}\n")
+				skipped = increment(skipped)
+				continue 'files'
+			end 'refused'
+		end 'maxon'
 		if edits.count() == 0 'unchanged'
 			continue 'files'
 		end 'unchanged'
@@ -180,7 +186,7 @@ function rewriteSingleLineIfs(paths ast.StringList) returns ExitCode
 		rewritten = try rewritten + edits.count() otherwise panic("rewrite: more edits than memory")
 		changedFiles = increment(changedFiles)
 	end 'files'
-	print("wrote {rewritten} ifs as single-line ifs in {changedFiles} files; {skipped} files could not be parsed and are listed above\n")
+	print("wrote {rewritten} ifs as single-line ifs in {changedFiles} files; {skipped} files or Markdown blocks could not be parsed and are listed above\n")
 	return 0
 end 'rewriteSingleLineIfs'
 

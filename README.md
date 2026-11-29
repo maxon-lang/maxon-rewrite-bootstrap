@@ -3548,10 +3548,10 @@ edit to `runtime/` rebuilds everything.
   and another single-line if are the parser's `E2010` at the statement, which names what the form takes, and an `else` after
   it is `E2010` at the `else`. The parser tells it from a block if by the `then` on the if's line
   (`atLineIf`). `fmt` keeps the form as written and never converts between the two; it has no line width, so a long one,
-  written by hand, is laid out as any long line is. `minimaxon rewrite --single-line-if <path>...` writes as a single-line if every block if of
-  the `.maxon` and `.maxtest` files under the paths that has no `else`, whose block is one statement the form takes, laid
-  out on the one line between its header and its `end`, with no comment on those three lines, and whose label no `break`
-  or `continue` in it names, and whose single-line form is at most 120 columns wide, a tab of the indent taking four
+  written by hand, is laid out as any long line is. `minimaxon rewrite --single-line-if <path>...` writes as a single-line
+  if every block if of the `.maxon` and `.maxtest` files and of the Maxon blocks of the `.md` files under the paths that
+  has no `else`, whose block is one statement the form takes, laid out on the one line between its header and its `end`,
+  with no comment on those three lines, whose label no `break` or `continue` in it names, and whose single-line form is at most 120 columns wide, a tab of the indent taking four
   (`syntax.singleLineIfEdits`, `lineIfWidth`); it leaves every other if as it is, so a second run changes nothing.
 - A `default` arm is the last arm of its match (`E2029`, at the first arm after it), the action of an arm is one statement, so
   a block-form `try` or a `try` with a block handler there is `E2049` as an `if` is, and the operand of a cast is no cast, with

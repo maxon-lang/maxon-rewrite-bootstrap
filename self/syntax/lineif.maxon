@@ -168,3 +168,32 @@ export function singleLineIfEdits(src Source, mutates errs diag.ErrorList) retur
 	end 'nodes'
 	return edits
 end 'singleLineIfEdits'
+
+// markdownSingleLineIfEdits is singleLineIfEdits for the Maxon blocks of a Markdown document, its fenced blocks tagged maxon
+// or not tagged, each a source of its own, with how many of them the lexer or the parser refused, which it leaves alone.
+export function markdownSingleLineIfEdits(file String, text String) returns MarkdownEdits
+	var result = MarkdownEdits.new()
+	let ranges = scanMarkdown(text, spans: false)
+	for i in 0 upto ranges.count() 'ranges'
+		if not ranges[i].block 'span'
+			continue 'ranges'
+		end 'span'
+		let begin = ranges[i].span.begin
+		var errs = diag.ErrorList.create(0)
+		var failed = false
+		var local = Edits.create(0)
+		try 'rewrite'
+			local = try singleLineIfEdits(sourceOf(text.sliceBytes(begin, endPos: ranges[i].span.until).clone(), path: file), errs: errs)
+		end 'rewrite' otherwise 'refused'
+			failed = true
+		end 'refused'
+		if failed 'unparsed'
+			result.refused = after(result.refused)
+			continue 'ranges'
+		end 'unparsed'
+		for e in 0 upto local.count() 'moved'
+			result.edits.push(Edit.make(try local[e].begin + begin otherwise panic("a source offset overflows"), until: try local[e].until + begin otherwise panic("a source offset overflows"), replacement: local[e].replacement.clone()))
+		end 'moved'
+	end 'ranges'
+	return result
+end 'markdownSingleLineIfEdits'

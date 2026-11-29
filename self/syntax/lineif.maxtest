@@ -41,3 +41,10 @@ test 'rewrite single-line ifs'
 	expectLeft("a single-line if", body: "\tif a == 0 then n = 1\n")
 	expectRewrite("a comment before the if stays", body: "\t// why\n\tif a == 0 'zero'\n\t\tn = 1\n\tend 'zero'\n", expected: "\t// why\n\tif a == 0 then n = 1\n")
 end 'rewrite single-line ifs'
+
+test 'rewrite single-line ifs in Markdown'
+	let text = "Prose: `if a 'x'`.\n\n```maxon\nfunction f(a bool) returns Count\n\tif a 'yes'\n\t\treturn 1\n\tend 'yes'\n\treturn 0\nend 'f'\n```\n\n```\nnot ( maxon\n```\n"
+	let found = markdownSingleLineIfEdits("doc.md", text: text)
+	table.assertEqStr(applyEdits(text, edits: found.edits), expected: "Prose: `if a 'x'`.\n\n```maxon\nfunction f(a bool) returns Count\n\tif a then return 1\n\treturn 0\nend 'f'\n```\n\n```\nnot ( maxon\n```\n", label: "a Maxon block")
+	table.assertEqStr("{found.refused}", expected: "1", label: "a block that does not parse")
+end 'rewrite single-line ifs in Markdown'
