@@ -119,6 +119,7 @@ export function isReserved(word String) returns bool
 		"requires" or
 		"if" or
 		"else" or
+		"then" or
 		"try" or
 		"while" or
 		"parallel" or
@@ -133,7 +134,6 @@ export function isReserved(word String) returns bool
 		"match" or
 		"default" or
 		"or" or
-		"then" or
 		"fallthrough" or
 		"gives" or
 		"not" or
@@ -1012,6 +1012,14 @@ end 'ifStmtElseEnd'
 export function setIfStmtElseEnd(mutates t Tree, id NodeID, value NodeID)
 	t.setBlockWordAt(id, offset: 5 as Count, value: value as diag.U32)
 end 'setIfStmtElseEnd'
+
+export function ifStmtIsLine(t Tree, id NodeID) returns bool
+	return (t.records[id as Count].flags and (2 as Byte)) != 0
+end 'ifStmtIsLine'
+
+export function setIfStmtIsLine(mutates t Tree, id NodeID)
+	t.records[id as Count].flags = t.records[id as Count].flags or (2 as Byte)
+end 'setIfStmtIsLine'
 
 export function newIfTryStmt(mutates t Tree, start diag.U32) returns NodeID
 	let id = t.alloc(NodeKind.ifTryStmt, start: start)

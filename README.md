@@ -3517,7 +3517,7 @@ edit to `runtime/` rebuilds everything.
 - `extension` blocks (see "Extensions"): methods, static functions, static lets and conformances added to a type, an enum, a
   union, `Array`, `Map`, `String`, `bool`, `int`, `float` or a built-in record from outside its body.
 - `let`, `var` (with a value, or `var x as T` without one), assignment to a variable, a field or an element,
-  `_ = call()` (a discard of a value that already exists is `E3067`), `if`/`else if`/`else`, `if let x = try call()` and `if try call()` with an `else`, `while`, `for i in a to|upto b`, `for x in xs` over an array, a `List`, the grapheme clusters of a `String`, a range value, or any value
+  `_ = call()` (a discard of a value that already exists is `E3067`), `if`/`else if`/`else`, the single-line if (`if count == 0 then return`, see below), `if let x = try call()` and `if try call()` with an `else`, `while`, `for i in a to|upto b`, `for x in xs` over an array, a `List`, the grapheme clusters of a `String`, a range value, or any value
   whose type has maxon's iteration protocol (a type of the program, a type parameter through its bounds, an interface
   value through what its interface requires), `for (i, x) in xs.enumerated()` over any of these with the index of each element, `for (k, v) in m` over the library's `Map`, whose iterator lends each entry, and `for c in E.allCases` (see "Primitives"), `parallel for` over a range, an `Array` or its `enumerated()` (see "The parallel loop"), `match` as a statement or expression
   (case, literal, range and string patterns, `or` alternatives, `default`, `panic` arms, `default throws E`, and `stmt and fallthrough`), `break`/`continue`
@@ -3535,6 +3535,17 @@ edit to `runtime/` rebuilds everything.
   enclose one another share a label.
 - A block's label is a word of letters, digits, `_` and `-` in quotes that starts with no digit (`'check-exit'`); a hyphen
   may stand anywhere in it, as maxon, which reads a label as a character literal, allows.
+- A single-line if, `if` cond `then` one statement on one line, is the block if with that statement: one `ast.IfStmt` with
+  `isLine` set and no label, end or else, so every phase after the parser reads it as the block form. The statement is a
+  call or another expression statement (a single-line `try` form among them), an assignment, a `_ =` discard, `return`,
+  `break`, `continue` or `throw`; a declaration (`let`, `var`, a destructuring, a tuple assignment), a statement with a block
+  and another single-line if are the parser's `E2010` at the statement, which names what the form takes, and an `else` after
+  it is `E2010` at the `else`. The parser tells it from a block if by the `then` on the if's line
+  (`atLineIf`). `fmt` keeps the form as written and never converts between the two; it has no line width, so a long one is
+  laid out as any long line is. `minimaxon rewrite --single-line-if <path>...` writes as a single-line if every block if of
+  the `.maxon` and `.maxtest` files under the paths that has no `else`, whose block is one statement the form takes, laid
+  out on the one line between its header and its `end`, with no comment on those three lines, and whose label no `break`
+  or `continue` in it names (`syntax.singleLineIfEdits`); it leaves every other if as it is, so a second run changes nothing.
 - A `default` arm is the last arm of its match (`E2029`, at the first arm after it), the action of an arm is one statement, so
   a block-form `try` or a `try` with a block handler there is `E2049` as an `if` is, and the operand of a cast is no cast, with
   or without parentheses (`E2079`, at the outer `as`).
@@ -6339,6 +6350,9 @@ the checker reports where Maxon's parser does, as it needs the type of the value
 
 ### Where it differs from Maxon
 
+- **An if may be one line.** `if count == 0 then return` is the block if with that one statement (see "The subset"), with
+  no label, `end` or `else`; maxon has no such form, and its `then` belongs to match arms alone. The statement is a simple
+  one, never a declaration or a block, and a single-line if is no arm's action (`E2049`, as a block if is).
 - **The standard library's modules sit in group directories.** maxon's `stdlib/` is flat, with its modules named by the
   directory a file is in; here `stdlib/` holds `core`, `_helpers`, `math`, `services` and `testing` and five group directories (`crypto`,
   `net`, `text`, `collections`, `system`, see "Modules") that hold the other modules, and neither the root nor a group

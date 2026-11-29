@@ -427,6 +427,30 @@ type Parser
 		return self.peekIs(TokenKind.label) and not (after(quote) < toks.count() and toks[after(quote)].kind == TokenKind.dot)
 	end 'atTryBlock'
 
+	// atLineIf is whether the if here is a single-line if: its line holds a `then`, which a block if's line holds nowhere, since
+	// the arms of a match start on lines of their own.
+	function atLineIf() returns bool
+		return self.lineHolds(TokenKind.kw_then)
+	end 'atLineIf'
+
+	// atAssignment is whether the statement here is an assignment, which only the `=` after its target tells from an
+	// expression statement: an expression holds no `=`.
+	function atAssignment() returns bool
+		return self.lineHolds(TokenKind.assign)
+	end 'atAssignment'
+
+	// lineHolds is whether a token of the kind is on the line from here to its end.
+	function lineHolds(kind TokenKind) returns bool
+		var i = pos
+		while i < toks.count() and toks[i].kind != TokenKind.newline 'line'
+			if toks[i].kind == kind 'found'
+				return true
+			end 'found'
+			i = after(i)
+		end 'line'
+		return false
+	end 'lineHolds'
+
 	// atStaticLet is whether the member that starts at the current token is a `static let`, which `static function` starts as
 	// well, after the same modifier.
 	function atStaticLet() returns bool

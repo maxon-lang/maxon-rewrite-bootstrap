@@ -1,5 +1,6 @@
 // The rewrite command renames a keyword in the .maxon files and in the code of the .md files under some paths, by token. It
-// runs before Maxon.g4 changes, while the keyword is still one.
+// runs before Maxon.g4 changes, while the keyword is still one. It also writes the services that spawns start, the ends of
+// the owners of services, and the block ifs that the single-line form says the same as single-line ifs.
 
 let keywordFlagPrefix = "--keyword="
 
@@ -8,6 +9,8 @@ let keywordSeparator = "="
 let servicesFlag = "--services"
 
 let ownersFlag = "--owners"
+
+let singleLineIfFlag = "--single-line-if"
 
 // expectsErrorText is what a program of the corpus that expects a diagnostic says.
 let expectsErrorText = "// expect-error:"
@@ -59,6 +62,13 @@ function rewriteCommand(rest CommandNames) returns ExitCode
 		end 'owners'
 		return rewriteServices(roots)
 	end 'rooted'
+	if rest.count() >= 3 and rest.get(1) == singleLineIfFlag 'lineIf'
+		var paths = ast.StringList.create(0)
+		for i in 2 upto rest.count() 'paths'
+			paths.push(rest[i].clone())
+		end 'paths'
+		return rewriteSingleLineIfs(paths)
+	end 'lineIf'
 	if rest.count() < 3 or not hasPrefix(rest[1], prefix: keywordFlagPrefix) 'usage'
 		printError(usage())
 		return usageExitCode
@@ -134,6 +144,45 @@ function renameKeyword(rename Rename, paths ast.StringList) returns ExitCode
 	print("renamed {renamed} uses of '{rename.old}' in {changedFiles} files; {skipped} files or Markdown code spans that may hold it could not be lexed\n")
 	return 0
 end 'renameKeyword'
+
+// rewriteSingleLineIfs is `rewrite --single-line-if`: it writes as a single-line if every block if of the .maxon and .maxtest
+// files under paths that says the same in that form (syntax.singleLineIfEdits), and reports the files it could not parse,
+// which it leaves alone.
+function rewriteSingleLineIfs(paths ast.StringList) returns ExitCode
+	var files = ast.StringList.create(0)
+	if not collectSourceFilesOf(paths, files: files) 'unreadable'
+		return diagnosticsExitCode
+	end 'unreadable'
+	var rewritten = 0 as Count
+	var changedFiles = 0 as Count
+	var skipped = 0 as Count
+	for file in files 'files'
+		if endsWithText(file, suffix: markdownExtension) 'markdown'
+			continue 'files'
+		end 'markdown'
+		let filePath = try FilePath.from(file) otherwise panic("rewrite: {file} is not a path")
+		let text = try File.readText(filePath) otherwise panic("rewrite: cannot read {file}")
+		var errs = diag.ErrorList.create(0)
+		var edits = syntax.Edits.create(0)
+		try 'parse'
+			edits = syntax.singleLineIfEdits(syntax.sourceOf(text.clone(), path: file), errs: errs)
+		end 'parse' otherwise 'refused'
+			print("skipped  {errs[0].format()}\n")
+			skipped = increment(skipped)
+			continue 'files'
+		end 'refused'
+		if edits.count() == 0 'unchanged'
+			continue 'files'
+		end 'unchanged'
+		try File.writeText(filePath, content: syntax.applyEdits(text, edits: edits)) otherwise (e) 'refused'
+			ast.unwritableOutput(file, reason: ast.writeRefusal(e))
+		end 'refused'
+		rewritten = try rewritten + edits.count() otherwise panic("rewrite: more edits than memory")
+		changedFiles = increment(changedFiles)
+	end 'files'
+	print("wrote {rewritten} ifs as single-line ifs in {changedFiles} files; {skipped} files could not be parsed and are listed above\n")
+	return 0
+end 'rewriteSingleLineIfs'
 
 // typeKeyword and serviceKeyword are the words that open the header of a type and of a service, and spawnKeyword is what a
 // program that holds a spawn says.

@@ -1,0 +1,142 @@
+// The block if that the single-line form says the same (README, "Where it differs from Maxon"), and the edit that writes it
+// in that form.
+
+let ifWord = "if "
+
+let thenWord = " then "
+
+let endWord = "end"
+
+// commentStarts is where each comment of the source starts, in text order. The lexer skips a comment, so a comment is a /
+// that no token covers: what else stands between tokens is white space and the apostrophes of labels.
+function commentStarts(text String, toks Tokens) returns Offsets
+	var starts = Offsets.create(0)
+	var at = 0 as Count
+	for i in 0 upto toks.count() 'tokens'
+		let begin = toks[i].start as Count
+		addSlashes(text, begin: at, until: begin, starts: starts)
+		if toks[i].endOffset() > at 'covers'
+			at = toks[i].endOffset()
+		end 'covers'
+	end 'tokens'
+	addSlashes(text, begin: at, until: text.byteLength(), starts: starts)
+	return starts
+end 'commentStarts'
+
+// addSlashes adds to starts where each / of the text from begin until until is.
+function addSlashes(text String, begin Count, until Count, mutates starts Offsets)
+	for i in begin upto until 'bytes'
+		if text.byteAt(i) == byteSlash 'slash'
+			starts.push(i)
+		end 'slash'
+	end 'bytes'
+end 'addSlashes'
+
+// holdsOffset is whether an offset of the sorted offsets is from begin until until.
+function holdsOffset(offsets Offsets, begin Count, until Count) returns bool
+	var low = 0 as Count
+	var high = offsets.count()
+	while low < high 'search'
+		let middle = low + (high - low) / 2
+		if offsets[middle] < begin 'below'
+			low = after(middle)
+		end 'below' else 'atOrAbove'
+			high = middle
+		end 'atOrAbove'
+	end 'search'
+	return low < offsets.count() and offsets[low] < until
+end 'holdsOffset'
+
+// takesLine is whether the statement s of the block of an if labelled label is one that the single-line form takes, and
+// says the same there: a break or a continue that names the if's own label leaves the if, which has none in that form.
+function takesLine(t ast.Tree, s ast.NodeID, label String) returns bool
+	let kind = t.kindOf(s)
+	if kind == ast.NodeKind.breakStmt 'break'
+		return ast.breakStmtLabel(t, id: s) != label
+	end 'break'
+	if kind == ast.NodeKind.continueStmt 'continue'
+		return ast.continueStmtLabel(t, id: s) != label
+	end 'continue'
+	return kind == ast.NodeKind.throwStmt or kind == ast.NodeKind.returnStmt or kind == ast.NodeKind.discardStmt or kind == ast.NodeKind.assignStmt or kind == ast.NodeKind.exprStmt
+end 'takesLine'
+
+// lineIfEdit is the edit that writes the block if id of t as a single-line if, or nothing where the form does not say the
+// same or the if is not laid out as three lines alone, its header, its one statement and its end, with no comment on them.
+function lineIfEdit(t ast.Tree, id ast.NodeID, comments Offsets) returns table.Option with Edit
+	if ast.ifStmtIsLine(t, id: id) or ast.ifStmtHasElse(t, id: id) 'notBlock'
+		return table.Option.none
+	end 'notBlock'
+	let thenRef = ast.ifStmtThenRef(t, id: id)
+	if t.listLen(thenRef) != 1 'notOne'
+		return table.Option.none
+	end 'notOne'
+	let s = t.listAt(thenRef, index: 0) as ast.NodeID
+	let label = ast.ifStmtLabel(t, id: id)
+	if not takesLine(t, s: s, label: label) 'kind'
+		return table.Option.none
+	end 'kind'
+	let ifAt = t.startOf(id) as Count
+	var lineBegin = ifAt
+	while lineBegin > 0 and t.text.byteAt(before(lineBegin)) != byteNewline 'lineStart'
+		lineBegin = before(lineBegin)
+	end 'lineStart'
+	let indent = t.text.sliceBytes(lineBegin, endPos: ifAt)
+	if indentEnd(t.text, begin: lineBegin, until: ifAt) != ifAt 'notIndent'
+		return table.Option.none
+	end 'notIndent'
+	let headerEnd = lineEndAt(t.text, at: ifAt)
+	let labelAt = t.labelStart(ast.ifStmtLabelRef(t, id: id)) as Count
+	if ast.labelEnd(t.text, at: labelAt) != trimSpaceUntil(t.text, begin: labelAt, until: headerEnd) or headerEnd >= t.text.byteLength() 'header'
+		return table.Option.none
+	end 'header'
+	let stmtLine = after(headerEnd)
+	let stmtAt = t.startOf(s) as Count
+	if stmtAt < stmtLine or t.text.sliceBytes(stmtLine, endPos: stmtAt) != "{indent}\t" 'stmtLine'
+		return table.Option.none
+	end 'stmtLine'
+	let stmtEnd = lineEndAt(t.text, at: stmtAt)
+	if stmtEnd >= t.text.byteLength() 'last'
+		return table.Option.none
+	end 'last'
+	let endLine = after(stmtEnd)
+	let endStop = trimSpaceUntil(t.text, begin: endLine, until: lineEndAt(t.text, at: endLine))
+	let closing = t.text.sliceBytes(endLine, endPos: endStop)
+	if closing != "{indent}{endWord}" and closing != "{indent}{endWord} '{label}'" 'end'
+		return table.Option.none
+	end 'end'
+	if holdsOffset(comments, begin: lineBegin, until: endStop) 'commented'
+		return table.Option.none
+	end 'commented'
+	let condAt = try ifAt + ifWord.byteLength() otherwise panic("a source offset overflows")
+	let cond = t.text.sliceBytes(condAt, endPos: trimSpaceUntil(t.text, begin: condAt, until: labelAt))
+	let statement = t.text.sliceBytes(stmtAt, endPos: trimSpaceUntil(t.text, begin: stmtAt, until: stmtEnd))
+	return table.Option.some(Edit.make(lineBegin, until: endStop, replacement: "{indent}{ifWord}{cond}{thenWord}{statement}"))
+end 'lineIfEdit'
+
+// singleLineIfEdits writes as a single-line if every block if of src that says the same in that form: an if with no else whose
+// block is one statement that the form takes, whose label no break or continue in it names, laid out as its header, the
+// statement on one line and its end, with no comment on those lines. Every other if is left as it is, so the edits of a
+// source they were applied to are none. A source that the lexer or the parser refuses throws, with its errors in errs.
+export function singleLineIfEdits(src Source, mutates errs diag.ErrorList) returns Edits throws SyntaxError
+	let toks = try lexSource(src, errs: errs, lenient: false)
+	let comments = commentStarts(src.text, toks: toks)
+	var resolved = try resolveDirectives(src, toks: toks.clone(), target: ast.Target.windowsX64(), formatting: true, errs: errs)
+	var p = Parser.new(src.clone(), toks: exchange(resolved.toks, value: Tokens.create(0)), module: 0 as diag.ModuleID)
+	p.layoutOnly = true
+	_ = parseProgram(p)
+	if p.errors.count() > 0 'refused'
+		errs.append(p.errors)
+		throw SyntaxError.refused
+	end 'refused'
+	var edits = Edits.create(0)
+	for n in 1 upto p.tree.records.count() 'nodes'
+		let id = try n as ast.NodeID otherwise panic("more nodes than a node id holds")
+		if p.tree.kindOf(id) == ast.NodeKind.ifStmt 'if'
+			match consumes lineIfEdit(p.tree, id: id, comments: comments) 'edit'
+				some(edit) then edits.push(edit)
+				none then continue 'nodes'
+			end 'edit'
+		end 'if'
+	end 'nodes'
+	return edits
+end 'singleLineIfEdits'

@@ -721,10 +721,12 @@ func (g *pgen) alternatives(alts []*alt, c cont, desc string, line int, tg targe
 		return
 	}
 	las := make([]laSet, len(alts))
+	preds := make([]string, len(alts))
 	for i, a := range alts {
 		las[i] = g.a.lookahead(a.elems, c)
+		preds[i] = predicateOf(a)
 	}
-	g.choice(las, line, desc, func(i int) { g.seq(alts[i].elems, c, tg) })
+	g.choicePredicated(las, preds, line, desc, func(i int) { g.seq(alts[i].elems, c, tg) })
 }
 
 func (g *pgen) helperRule(r *rule) {

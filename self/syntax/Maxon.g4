@@ -50,8 +50,9 @@
 //                      start of an alternative of a set rule, that alternative is chosen only where it is true, and it does not
 //                      shadow a later alternative that starts as it does, as `atTuple` tells a tuple from a parenthesis.
 //                      The same holds for an alternative of a group of several alternatives, as `atStaticLet` tells a `static let` from
-//                      a `static function`. After the operator of an operator alternative a predicate is a guard: the operator
-//                      starts a tail only where it is true, as `notFallthrough` keeps the `and` of `and fallthrough` out of an expression.
+//                      a `static function`, and of a helper rule, as `atAssignment` tells an assignment from an expression statement.
+//                      After the operator of an operator alternative a predicate is a guard: the operator starts a tail only where it
+//                      is true, as `notFallthrough` keeps the `and` of `and fallthrough` out of an expression.
 //
 // Lookahead is one token, or two where one does not decide; where two alternatives share a leading rule, it is
 // parsed once and the token after it decides. Otherwise the earlier alternative wins, as in ANTLR.
@@ -356,6 +357,7 @@ stmt
     | letStmt
     | discardStmt
     | ifTryStmt
+    | {atLineIf}? ifLineStmt
     | ifStmt
     | whileStmt
     | forStmt
@@ -443,8 +445,26 @@ ifStmt
     ;
 
 @ast::IfStmt {
+	Then []Stmt
 	Else []Stmt
 }
+
+// A single-line if is an if whose block is one simple statement, on the line of its condition, with no label, end or else
+// (README, "Where it differs from Maxon"). The `then` on the if's line tells it from the block form.
+ifLineStmt builds IfStmt
+    : 'if' cond=expr isLine='then' then+=lineStmt
+    ;
+
+/** a statement that is not a declaration or a block */
+lineStmt returns [Stmt stmt]
+    : stmt=throwStmt
+    | stmt=returnStmt
+    | stmt=breakStmt
+    | stmt=continueStmt
+    | stmt=discardStmt
+    | {atAssignment}? stmt=assignStmt
+    | stmt=exprStmt
+    ;
 
 // A conditional try runs its block only when its call succeeds, binding the result, and its else block only when the call
 // fails, naming the error. Its else may be another if, which a plain if's may be too.
