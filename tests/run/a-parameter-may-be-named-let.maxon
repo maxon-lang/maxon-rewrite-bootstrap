@@ -1,0 +1,16 @@
+typealias Digit = int(0 to 100)
+
+function second(let Digit, kept Digit) returns Digit
+	return kept
+end 'second'
+
+function pick(type Digit, let Digit) returns Digit
+	return type
+end 'pick'
+
+function main() returns ExitCode
+	print("{second(1, kept: 7)} {pick(4, let: 6)}\n")
+	return 0
+end 'main'
+
+//> 7 4

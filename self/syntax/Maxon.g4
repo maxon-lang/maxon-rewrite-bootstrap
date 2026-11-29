@@ -147,9 +147,14 @@ funcDecl
 	Locals []*Local
 }
 
-// `let` is no name of a parameter, a payload included: it starts a binding, and an operand cannot be named by it either.
 /** a parameter */
 param
+    : convention=('mutates' | 'consumes' | 'sets')? name=(Name | '_' | Keyword){declares} type=typeRef? ('=' default=expr)?
+    ;
+
+// A payload of a union case is a parameter that `let` does not name: every payload is a `let` already, as maxon's parser has it.
+/** a payload */
+payload builds Param
     : convention=('mutates' | 'consumes' | 'sets')? name=(Name | '_' | Keyword | ~'let'){declares} type=typeRef? ('=' default=expr)?
     ;
 
@@ -206,7 +211,7 @@ unionDecl
     ;
 
 unionCaseDecl
-    : name=(Name | 'from' | 'to'){declares} (^'(' (fields+=param (',' fields+=param)*)? ')')? ('=' raw=expr)?
+    : name=(Name | 'from' | 'to'){declares} (^'(' (fields+=payload (',' fields+=payload)*)? ')')? ('=' raw=expr)?
     ;
 
 aliasDecl

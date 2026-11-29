@@ -1443,8 +1443,8 @@ function methodSurface(r Resolver, owner String, m ast.FuncDecl) returns Surface
 	return Surface.make(ast.visibilityOf(m.visibility), noun: "function", name: "{owner}.{m.name}", at: r.tree.reportStartOf(m.id))
 end 'methodSurface'
 
-// fieldTypeAt is where a field's type that is less visible than the field is reported: at the type the field is of, and at the
-// name of the declaration that holds the field when that type is a tuple, as maxon places it.
+// fieldTypeAt is where the type of a field, or of a union case's payload, that is less visible than its holder is reported: at
+// the type, and at the name of the declaration that holds it when the type is a tuple, as maxon's one anchor does.
 function fieldTypeAt(r Resolver, tRef ast.NodeID, declAt diag.U32) returns diag.U32
 	if ast.typeRefIsTuple(r.tree, id: tRef) 'tuple'
 		return declAt
@@ -1789,7 +1789,7 @@ function resolveUnionDecl(mutates r Resolver, p ast.Project, ms ast.ModuleState,
 		refuseParamDefaults(r, params: ud.cases[i].fields, noun: "union case", errs: errs)
 		for j in 0 upto ud.cases[i].fields.count() 'ps'
 			let tRef = ud.cases[i].fields[j].typeRef
-			let cs = Surface.make(s.tier, noun: "union case", name: "{ud.name}.{ud.cases[i].name}", at: r.tree.startOf(tRef))
+			let cs = Surface.make(s.tier, noun: "union case", name: "{ud.name}.{ud.cases[i].name}", at: fieldTypeAt(r, tRef: tRef, declAt: s.at))
 			signatureType(r, p: p, s: cs, position: "in the type of payload '{ud.cases[i].fields[j].name}'", tr: tRef, errs: errs)
 		end 'ps'
 		resolveRawValue(r, p: p, ms: ms, raw: ud.cases[i].raw, errs: errs)
