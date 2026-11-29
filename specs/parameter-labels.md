@@ -840,7 +840,7 @@ many
 ```
 
 <!-- test: multi-line-call-after-an-inactive-branch-with-an-unclosed-call -->
-<!-- skip: minimaxon does not parse the converted source: a line breaks inside parentheses; keep what they hold on one line -->
+<!-- skip: minimaxon does not parse the converted source: Expected a directive at the start of a line but got '#endif' -->
 An unclosed call in an inactive `#if` branch does not leak into the live code after it.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
