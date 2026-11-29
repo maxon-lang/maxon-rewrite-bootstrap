@@ -37,7 +37,11 @@ function main() returns ExitCode
 	for i in 1 to 3 'before'
 		replies.push(try w.work(i, note: "before {i}") otherwise return 1)
 	end 'before'
-	let h = try w.halt() otherwise return 1
+	let h = try w.halt() otherwise 'wEnded'
+		w.handle.shutdown()
+		w.wait()
+		return 1
+	end 'wEnded'
 	var stopped = 0 as Amount
 	for i in 4 to 7 'after'
 		let p = try w.work(i, note: "after {i}") otherwise (e) 'refused'
@@ -79,5 +83,7 @@ function main() returns ExitCode
 		answered = try answered + 1 otherwise 0
 	end 'owner'
 	print("before the stop: {zero} refused, {handled} handled, halted after {halted}; after it: {stopped} stopped; the owner's stop: {answered} answered\n")
+	w.handle.shutdown()
+	w.wait()
 	return 0
 end 'main'

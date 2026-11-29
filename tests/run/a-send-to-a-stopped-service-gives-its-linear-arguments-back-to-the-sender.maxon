@@ -63,5 +63,7 @@ function main() returns ExitCode
 		refused = refused + 1
 	end 'refused'
 	print("refused {refused} of 3, handled {handled}\n")
+	sink.handle.shutdown()
+	sink.wait()
 	return 0
 end 'main'

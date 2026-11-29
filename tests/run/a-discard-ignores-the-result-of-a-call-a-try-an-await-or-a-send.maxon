@@ -36,7 +36,11 @@ function main() returns ExitCode
 	_ = three()
 	_ = try half(3) otherwise 0
 	let h = spawn Calc.create()
-	_ = try h.bump() otherwise return 1
+	_ = try h.bump() otherwise 'hEnded'
+		h.handle.shutdown()
+		h.wait()
+		return 1
+	end 'hEnded'
 	_ = await try h.bump() otherwise panic("the mailbox has room")
 	h.shutdown()
 	return 0

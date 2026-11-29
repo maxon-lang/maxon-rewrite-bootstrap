@@ -91,5 +91,9 @@ function main() returns ExitCode
 	sleep(100)
 	print("total={try await t.total() otherwise 0}\n")
 	print("titles={try await t.titleCount() otherwise 0}\n")
+	relay.handle.shutdown()
+	relay.wait()
+	t.handle.shutdown()
+	t.wait()
 	return 0
 end 'main'

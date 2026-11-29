@@ -36,5 +36,7 @@ function main() returns ExitCode
 	end 'send'
 	let n = try await s.count() otherwise 0
 	print("handled and refused: {n + refused}\n")
+	s.handle.shutdown()
+	s.wait()
 	return 0
 end 'main'

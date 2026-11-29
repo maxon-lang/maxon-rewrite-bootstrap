@@ -44,18 +44,36 @@ end 'shown'
 function main() returns ExitCode
 	let path = try FilePath.from("minimaxon_ends_{Process.id()}.txt") otherwise return 1
 	let log = try spawn Log.create(path) otherwise return 2
-	try log.line("one\n") otherwise return 3
-	try log.line("two\n") otherwise return 3
+	try log.line("one\n") otherwise 'logEnded'
+		log.handle.shutdown()
+		log.wait()
+		return 3
+	end 'logEnded'
+	try log.line("two\n") otherwise 'logEnded'
+		log.handle.shutdown()
+		log.wait()
+		return 3
+	end 'logEnded'
 	let done = log.stopped()
 	log.shutdown()
 	await done
 	print("by shutdown: {shown(path)}\n")
 	let again = try spawn Log.create(path) otherwise return 4
-	try again.line("three\n") otherwise return 5
+	try again.line("three\n") otherwise 'againEnded'
+		again.handle.shutdown()
+		again.wait()
+		return 5
+	end 'againEnded'
 	let ended = again.stopped()
 	try again.close() otherwise panic("a send to a service that runs")
 	await ended
 	print("by stop: {shown(path)}\n")
-	try File.delete(path) otherwise return 6
+	try File.delete(path) otherwise 'againEnded'
+		again.handle.shutdown()
+		again.wait()
+		return 6
+	end 'againEnded'
+	again.handle.shutdown()
+	again.wait()
 	return 0
 end 'main'

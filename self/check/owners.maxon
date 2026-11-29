@@ -1,0 +1,389 @@
+// The owner analysis of the ownership pass. The owner of a service, `T.owner`, is a value that cannot be dropped there
+// (Checker.ownersLinear): a scope that holds one ends it, by `o.wait()`, `o.shutdown()` or `o.stopNow()`, or moves it on.
+// What the pass finds of an owner that is not ended is a finding, reported only where the compile asks for them
+// (Checker.reportsOwners), with the fix that writes the ends: `minimaxon rewrite --owners` and the fix of the spec tests make
+// those fixes. Elsewhere an owner is still dropped as its last handle, so a program that forgets one behaves as before.
+//
+// A finding is linear where it is what E3919 decides of an owner: one left held at an exit or a block's end, a bare spawn
+// statement, a value that holds an owner dropped, an owner ended on one path only. The one finding that is not is a one-shot
+// `_ = spawn W.f()` in a task, which the rewrite binds and waits, since the exit of `main` would cut it off.
+
+let ownerWaitMember = "wait"
+
+let ownerShutdownMember = "shutdown"
+
+// fixKindOwnerEnds writes the ends of the owners that an exit or a block's end leaves held.
+export let fixKindOwnerEnds = "owner ends"
+
+// fixKindOwnerBinding binds the owner that a spawn statement or a one-shot in a task gives, or makes a bare spawn statement
+// in a service's code a one-shot.
+export let fixKindOwnerBinding = "owner binding"
+
+let discardWord = "_"
+
+let resultBase = "result"
+
+let spawnWord = "spawn"
+
+let throwWord = "throw"
+
+// isOwnerLocal is whether the local holds the owner of a service, which the owner analysis requires ended.
+function isOwnerLocal(o Ownership, p ast.Project, ms ast.ModuleState, l ast.LocalID) returns bool
+	return o.c.ownersLinear and ast.isOwnerType(ms.types, reads: p.types, t: o.c.typing.locals[l as Count].ty)
+end 'isOwnerLocal'
+
+// lacksOnlyByOwners is whether a value of type t, which the pass cannot drop, could be dropped but for the owners of services
+// it is or holds: what is found of its drop is a finding of the owner analysis.
+function lacksOnlyByOwners(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, t ast.TypeID) returns bool
+	if not o.c.ownersLinear 'counted'
+		return false
+	end 'counted'
+	o.c.ownersLinear = false
+	let lacking = lacksCap(o.c, p: p, ms: ms, wantCopy: false, t: t).missing
+	o.c.ownersLinear = true
+	return not lacking
+end 'lacksOnlyByOwners'
+
+// reportsOwnersHere is whether the findings of the module being checked are reported: the compile asks for them, and the
+// module is the program's, not the library's.
+function reportsOwnersHere(o Ownership, p ast.Project) returns bool
+	return o.c.reportsOwners and not p.modules[o.c.modIdx].isLibrary
+end 'reportsOwnersHere'
+
+// ownerFinding reports a finding of the owner analysis where reportsOwnersHere. linear is whether it is what E3919 decides;
+// the other, a one-shot in a task, only the rewrite makes.
+function ownerFinding(mutates o Ownership, p ast.Project, site diag.U32, consumes msg String, consumes fix diag.Fix, linear bool)
+	if not reportsOwnersHere(o, p: p) 'unreported'
+		return
+	end 'unreported'
+	var err = diag.CompileError.atSite(diag.errNotDroppable, message: msg, site: diag.Site.make(o.c.modID, offset: site))
+	if not fix.isSome() and linear 'unwritten'
+		err.cause = diag.ErrorCause.ownerUnended
+	end 'unwritten'
+	err.fix = fix
+	report(o, err: err)
+end 'ownerFinding'
+
+// ownerDropped is a finding of a value that is or holds an owner, dropped where no end can be written for it.
+function ownerDropped(mutates o Ownership, p ast.Project, site diag.U32, consumes msg String)
+	ownerFinding(o, p: p, site: site, msg: msg, fix: diag.Fix.none(), linear: true)
+end 'ownerDropped'
+
+// inServiceCode is whether the function being checked is a service's own code, a message, a factory, a finish or a method
+// they call, which may not wait on another service (E3221): it ends an owner by shutdown, and its service's end waits for
+// what it shut down. Any other function is a task, which ends an owner by a shutdown and a wait for its end.
+function inServiceCode(o Ownership, p ast.Project, ms ast.ModuleState) returns bool
+	if o.fn == ast.noFunc 'none'
+		return false
+	end 'none'
+	let owner = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: o.fn).ownerTy
+	return owner != ast.noType and ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: owner)).isService
+end 'inServiceCode'
+
+// ownerEnds adds to calls the statements that end the owner in the local l: in a task `x.handle.shutdown()` then `x.wait()`,
+// so that the task goes on once the service has ended, and in a service's code `x.shutdown()`. A state that declares a
+// method of the end's name keeps the name for its own: a task whose service declares `wait` ends the owner by `x.shutdown()`
+// alone, and an owner whose ends are all taken so gets none.
+function ownerEnds(o Ownership, p ast.Project, ms ast.ModuleState, l ast.LocalID, mutates calls ast.StringList)
+	let name = o.c.typing.locals[l as Count].name.clone()
+	let state = ast.serviceState(ms.types, reads: p.types, t: o.c.typing.locals[l as Count].ty)
+	let ownShutdown = methodNamed(p, ms: ms, t: state, name: ownerShutdownMember) != ast.noFunc
+	let ownWait = methodNamed(p, ms: ms, t: state, name: ownerWaitMember) != ast.noFunc
+	if inServiceCode(o, p: p, ms: ms) or ownWait 'shutsDown'
+		if not ownShutdown 'free'
+			calls.push("{name}.{ownerShutdownMember}()")
+		end 'free'
+		return
+	end 'shutsDown'
+	calls.push("{name}.{ast.serviceHandleMember}.{ownerShutdownMember}()")
+	calls.push("{name}.{ownerWaitMember}()")
+end 'ownerEnds'
+
+// ownersLeft is the finding of the owners that the locals owners hold, in the order of their binding, where the exit or the
+// scope's end of kind at site would drop them: its fix ends them there in the reverse order, so that a service started later,
+// which usually sends to those started before it, drains while they are still open.
+function ownersLeft(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, owners ast.LocalIDList, site diag.U32, kind OwnDropKind)
+	if not reportsOwnersHere(o, p: p) 'unreported'
+		return
+	end 'unreported'
+	var calls = ast.StringList.create(0)
+	var names = ast.StringList.create(0)
+	var i = owners.count()
+	while i > 0 'reverse'
+		i = i - 1
+		ownerEnds(o, p: p, ms: ms, l: owners[i], calls: calls)
+	end 'reverse'
+	for l in owners 'names'
+		names.push("'{o.c.typing.locals[l as Count].name}'")
+	end 'names'
+	let holds = "holds" if owners.count() == 1 else "hold"
+	let msg = "{ast.joinNames(names, sep: ", ")} still {holds} the owner of a service {exitText(kind)}, which would drop it, but an owner ends its service and is never dropped: end it with 'shutdown()' (and, outside a service's own code, 'wait()' for its end), 'stopNow()' or 'wait()', or move it on"
+	let fix = ownerEndsFix(o, p: p, ms: ms, site: site, kind: kind, calls: calls, ownerLocal: owners[0])
+	ownerFinding(o, p: p, site: site, msg: msg, fix: fix, linear: true)
+end 'ownersLeft'
+
+// exitText says where an exit of kind leaves its scope.
+function exitText(kind OwnDropKind) returns String
+	return match kind 'k'
+		dropScopeEnd gives "when its scope ends"
+		dropReturn gives "at this 'return'"
+		dropBreak gives "at this 'break'"
+		dropContinue gives "at this 'continue'"
+		dropFailure gives "where this can fail, and a failure leaves its scope"
+		dropOverwrite gives "where it is assigned"
+		dropTemporary gives "when the statement ends"
+		dropDiscard gives "at the discard"
+		dropParameter gives "as a parameter"
+		dropPayload gives "in a payload that an arm does not name"
+		dropOtherPath gives "on another path"
+		dropDrained gives "in a walk that ends early"
+	end 'k'
+end 'exitText'
+
+// ownerEndsFix writes calls, the ends of owners, where the exit of kind at site leaves their scope: before the line that
+// closes the block whose end it is, or on lines of their own before a return, a break, a continue or a throw that starts
+// its line. A return whose value computes something takes the value into a local first, so that the ends come after it,
+// and returns the local. A failure of a try, and an exit that shares its line, get none.
+function ownerEndsFix(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, site diag.U32, kind OwnDropKind, calls ast.StringList, ownerLocal ast.LocalID) returns diag.Fix
+	if calls.count() == 0 'none'
+		return diag.Fix.none()
+	end 'none'
+	let label = "{o.c.typing.locals[ownerLocal as Count].name}Ended"
+	let t = ms.tree()
+	var fix = diag.Fix.none()
+	if kind == OwnDropKind.dropScopeEnd and o.endsBlock 'block'
+		fix = blockEndFix(t, body: o.scopeBody, calls: calls, header: funcSite(o, p: p, ms: ms))
+	end 'block' else if kind == OwnDropKind.dropBreak or kind == OwnDropKind.dropContinue 'jump'
+		fix = exitFix(t, at: site, calls: calls, value: 0 as ast.NodeID, result: "", label: label)
+	end 'jump' else if kind == OwnDropKind.dropReturn 'return'
+		let value = o.exitValue
+		if value == 0 or computesNothing(t, e: value) 'plain'
+			fix = exitFix(t, at: site, calls: calls, value: 0 as ast.NodeID, result: "", label: label)
+		end 'plain' else if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: o.fn).result != ast.ResultConv.resultBorrowed 'computed'
+			fix = exitFix(t, at: site, calls: calls, value: value, result: unusedName(o.c.typing.locals, ids: functionLocalIDs(o, p: p, ms: ms), base: resultBase, skip: 0), label: label)
+		end 'computed'
+	end 'return' else if kind == OwnDropKind.dropFailure and startsWithWord(t.text, at: site as Count, word: throwWord) 'throw'
+		fix = exitFix(t, at: site, calls: calls, value: 0 as ast.NodeID, result: "", label: label)
+	end 'throw'
+	if fix.isSome() 'written'
+		fix.kind = fixKindOwnerEnds.clone()
+	end 'written'
+	return fix
+end 'ownerEndsFix'
+
+// computesNothing is whether the value of a return computes nothing that the ends could change: a literal or a name.
+function computesNothing(t ast.Tree, e ast.NodeID) returns bool
+	let k = t.kindOf(e)
+	return k == ast.NodeKind.intLit or k == ast.NodeKind.floatLit or k == ast.NodeKind.boolLit or k == ast.NodeKind.charLit or k == ast.NodeKind.nameExpr
+end 'computesNothing'
+
+// startsWithWord is whether the text at at is the word, as a whole name.
+function startsWithWord(text String, at Count, word String) returns bool
+	let past = ast.wordEnd(text, at: at)
+	return text.sliceBytes(at, endPos: past) == word
+end 'startsWithWord'
+
+// lineStartOf is the offset where the line that holds at starts.
+function lineStartOf(text String, at Count) returns Count
+	var start = at
+	while start > 0 'back'
+		let prev = start - 1
+		if text.byteAt(prev) == newlineByte 'line'
+			break 'back'
+		end 'line'
+		start = prev
+	end 'back'
+	return start
+end 'lineStartOf'
+
+// indentEndOf is the first byte of the line starting at lineStart that is not a blank.
+function indentEndOf(text String, lineStart Count) returns Count
+	var at = lineStart
+	while at < text.byteLength() and isBlank(text.byteAt(at)) 'indent'
+		at = nextOf(at)
+	end 'indent'
+	return at
+end 'indentEndOf'
+
+// exitFix writes the calls on lines of their own before the exit at at, which starts its line; with a value, the exit is a
+// return whose value is taken into the local result first (returnedAfterFix).
+function exitFix(t ast.Tree, at diag.U32, calls ast.StringList, value ast.NodeID, result String, label String) returns diag.Fix
+	let lineStart = lineStartOf(t.text, at: at as Count)
+	let indentEnd = indentEndOf(t.text, lineStart: lineStart)
+	let indent = t.text.sliceBytes(lineStart, endPos: indentEnd).clone()
+	if indentEnd != at as Count 'sharesItsLine'
+		var valueBegin = 0 as Count
+		if value != 0 'computed'
+			match consumes ast.exprExtent(t, e: value) 'extent'
+				some(extent) then valueBegin = extent.begin as Count
+				none then return diag.Fix.none()
+			end 'extent'
+		end 'computed'
+		var lines = ""
+		for call in calls 'calls'
+			lines = "{lines}{indent}\t{call}\n"
+		end 'calls'
+		return handlerExitFix(t, at: at, indentEnd: indentEnd, indent: indent, calls: lines, label: label, kind: fixKindOwnerEnds, valueBegin: valueBegin, result: result)
+	end 'sharesItsLine'
+	let joined = ast.joinNames(calls, sep: "\n{indent}")
+	if value != 0 'computed'
+		return returnedAfterFix(t, at: at, value: value, indent: indent, call: joined, result: result)
+	end 'computed'
+	var edits = diag.FixEdits.create(0)
+	edits.push(diag.FixEdit.insert(t.module, at: at, text: "{joined}\n{indent}"))
+	return fixOf(fixKindOwnerEnds.clone(), edits: edits)
+end 'exitFix'
+
+// blockEndFix writes the calls on lines of their own at the end of the block body, at the indent of its last statement:
+// before the first line after that statement's first line that is indented less, which closes the block.
+function blockEndFix(t ast.Tree, body diag.U32, calls ast.StringList, header diag.U32) returns diag.Fix
+	let count = t.listLen(body)
+	var from = header as Count
+	if count > 0 'statements'
+		from = t.startOf(t.listAt(body, index: count - 1) as ast.NodeID) as Count
+	end 'statements'
+	let lineStart = lineStartOf(t.text, at: from)
+	let indentEnd = indentEndOf(t.text, lineStart: lineStart)
+	var width = try indentEnd - lineStart otherwise panic("owners: an indent before its line")
+	var indent = t.text.sliceBytes(lineStart, endPos: indentEnd).clone()
+	if count == 0 'empty'
+		// A body with no statements is a function's, whose parameters are all it ends: its statements would be indented one
+		// step past its header, and the line that closes it is the first one after the header indented no further.
+		width = try width + 1 otherwise panic("owners: an indent past memory")
+		indent = "{indent}\t"
+	end 'empty'
+	var at = ast.lineAfter(t.text, at: lineStart)
+	while at < t.text.byteLength() 'lines'
+		let next = ast.lineAfter(t.text, at: at)
+		let first = indentEndOf(t.text, lineStart: at)
+		let blank = first >= t.text.byteLength() or t.text.byteAt(first) == newlineByte or t.text.byteAt(first) == carriageReturnByte
+		if not blank and (try first - at otherwise panic("owners: an indent before its line")) < width 'closes'
+			var text = ""
+			for call in calls 'calls'
+				text = "{text}{indent}{call}\n"
+			end 'calls'
+			var edits = diag.FixEdits.create(0)
+			edits.push(diag.FixEdit.insert(t.module, at: at32(at), text: text))
+			return fixOf(fixKindOwnerEnds.clone(), edits: edits)
+		end 'closes'
+		at = next
+	end 'lines'
+	return diag.Fix.none()
+end 'blockEndFix'
+
+// spawnStatement is the finding of a bare spawn statement, whose owner nothing ends: in a service's code its fix makes it the
+// one-shot `_ = spawn W.f()`, and in a task it binds the owner, whose ends the next round writes.
+function spawnStatement(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, s OwnState)
+	if s.dead or not reportsOwnersHere(o, p: p) 'unreported'
+		return
+	end 'unreported'
+	let shot = inServiceCode(o, p: p, ms: ms)
+	let name = "" if shot else spawnBindingName(o, p: p, ms: ms, e: e)
+	let t = ms.tree()
+	let site = offsetOfOwn(o, p: p, ms: ms, node: e)
+	let start = indentEndOf(t.text, lineStart: lineStartOf(t.text, at: site as Count))
+	var fix = diag.Fix.none()
+	if startsWithWord(t.text, at: start, word: spawnWord) 'alone'
+		var edits = diag.FixEdits.create(0)
+		if shot 'oneShot'
+			edits.push(diag.FixEdit.insert(t.module, at: at32(start), text: "{discardWord} = "))
+		end 'oneShot' else 'bound'
+			edits.push(diag.FixEdit.insert(t.module, at: at32(start), text: "{letKeyword} {name} = "))
+		end 'bound'
+		fix = fixOf(fixKindOwnerBinding.clone(), edits: edits)
+	end 'alone'
+	ownerFinding(o, p: p, site: site, msg: "this spawn statement leaves the owner of its service, '{ast.typeName(ms.types, reads: p.types, t: ownType(o, node: e))}', unended, and an owner ends its service and is never dropped: write '{discardWord} = spawn ...' for a one-shot, which is shut down once it has run what it was sent, or bind the owner with 'let' and end it", fix: fix, linear: true)
+end 'spawnStatement'
+
+// spawnDiscarded is the one-shot `_ = spawn W.f()`. In a service's code it is ended so; in a task the rewrite binds the owner,
+// whose ends the next round writes, since the exit of `main` would cut a one-shot off. Not E3919: a one-shot in a task is
+// a program's to write.
+function spawnDiscarded(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID)
+	if inServiceCode(o, p: p, ms: ms) or not reportsOwnersHere(o, p: p) 'oneShot'
+		return
+	end 'oneShot'
+	let name = spawnBindingName(o, p: p, ms: ms, e: e)
+	let t = ms.tree()
+	let site = offsetOfOwn(o, p: p, ms: ms, node: e)
+	let start = indentEndOf(t.text, lineStart: lineStartOf(t.text, at: site as Count))
+	var fix = diag.Fix.none()
+	if startsWithWord(t.text, at: start, word: discardWord) 'discard'
+		var edits = diag.FixEdits.create(0)
+		edits.push(diag.FixEdit.make(t.module, begin: at32(start), until: at32(try start + discardWord.byteLength() otherwise panic("owners: a discard past its module")), text: "{letKeyword} {name}"))
+		fix = fixOf(fixKindOwnerBinding.clone(), edits: edits)
+	end 'discard'
+	ownerFinding(o, p: p, site: site, msg: "this one-shot of '{ast.typeName(ms.types, reads: p.types, t: ownType(o, node: e))}' is made in a task, whose end does not wait for it: bind the owner with 'let' and end it with 'x.handle.shutdown()' and 'x.wait()'", fix: fix, linear: false)
+end 'spawnDiscarded'
+
+// spawnBindingName is the name of a new local that binds the owner that the spawn e gives: named after its service, a name
+// that no local of the function has and that the module's text does not write, the next of the function's bind fixes.
+function spawnBindingName(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns String
+	let state = ast.serviceState(ms.types, reads: p.types, t: ownType(o, node: e))
+	let skip = bindingsOffered(o)
+	bindingOffered(o)
+	return unusedWordName(ms.tree(), locals: o.c.typing.locals, ids: functionLocalIDs(o, p: p, ms: ms), base: bindingName(ast.typeName(ms.types, reads: p.types, t: state)), skip: skip)
+end 'spawnBindingName'
+
+// bindingsOffered is how many bind fixes the check of the function being checked has offered so far.
+function bindingsOffered(mutates o Ownership) returns Count
+	if o.bindingsFn != o.fn 'otherFunction'
+		o.bindingsFn = o.fn
+		o.bindings = 0 as Count
+	end 'otherFunction'
+	return o.bindings
+end 'bindingsOffered'
+
+// bindingOffered counts a bind fix that the check of the function being checked offers.
+function bindingOffered(mutates o Ownership)
+	let offered = bindingsOffered(o)
+	o.bindings = try offered + 1 otherwise panic("ownership: more bind fixes than a function holds")
+end 'bindingOffered'
+
+// noteHandedOn records the owner whose handle e is, `x.handle` or the owner lent where a handle is expected, as handed on:
+// its handle is kept by what the statement gives it to. The owner is then meant to live as long as that holder, so the
+// rewrite ends it nowhere: its holder would hold it, a field of an owned value or an element, which only that holder's
+// scope can end (ownerHandedOn).
+function noteHandedOn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID)
+	if not o.c.ownersLinear 'counted'
+		return
+	end 'counted'
+	let owner = handleOwner(o, p: p, ms: ms, e: e)
+	if owner != ast.noLocal and not handsOn(o, l: owner) 'new'
+		o.handedOn.push(owner)
+	end 'new'
+end 'noteHandedOn'
+
+// handleOwner is the local whose owner the handle e is taken from, or none where e is no handle of a local's owner.
+function handleOwner(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns ast.LocalID
+	var place = e
+	if ms.tree().kindOf(e) == ast.NodeKind.memberExpr and ast.memberExprName(ms.tree(), id: e) == ast.serviceHandleMember 'member'
+		place = ast.memberExprObj(ms.tree(), id: e)
+	end 'member' else if not o.c.typing.ownerHandles.has(e as Count) 'other'
+		return ast.noLocal
+	end 'other'
+	let path = pathOf(o, p: p, ms: ms, e: place)
+	if not path.isPlace() or path.steps.count() != 0 or not isOwnerLocal(o, p: p, ms: ms, l: path.root) 'none'
+		return ast.noLocal
+	end 'none'
+	return path.root
+end 'handleOwner'
+
+// handsOn is whether the function has handed on a handle of the owner in the local l.
+function handsOn(o Ownership, l ast.LocalID) returns bool
+	for held in o.handedOn 'each'
+		if held == l 'found'
+			return true
+		end 'found'
+	end 'each'
+	return false
+end 'handsOn'
+
+// ownerHandedOn is the finding of an owner left held whose handle the function handed on to be kept: the owner moves where its
+// handle went, a holder whose scope ends it, which the rewrite does not write.
+function ownerHandedOn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, l ast.LocalID, site diag.U32, kind OwnDropKind)
+	if not reportsOwnersHere(o, p: p) 'unreported'
+		return
+	end 'unreported'
+	let name = o.c.typing.locals[l as Count].name.clone()
+	ownerDropped(o, p: p, site: site, msg: "'{name}' still holds the owner of a service {exitText(kind)}, which would drop it, and a handle of it is kept where it was handed on: move the owner itself there, into a holder that ends it, and keep its handle where it is needed")
+end 'ownerHandedOn'

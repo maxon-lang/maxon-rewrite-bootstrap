@@ -41,5 +41,7 @@ function main() returns ExitCode
 	end 'stale'
 	await copy.stopped()
 	print("a watch after the end completed\n")
+	counter.handle.shutdown()
+	counter.wait()
 	return 0
 end 'main'

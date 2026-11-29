@@ -46,5 +46,7 @@ function main() returns ExitCode
 		values = try values + 1 otherwise 0
 	end 'await'
 	print("answered: {values + zeros + busy}, each once: {zeros <= 1}\n")
+	s.handle.shutdown()
+	s.wait()
 	return 0
 end 'main'

@@ -24,5 +24,7 @@ function main() returns ExitCode
 	try offer(sink, token: lib.Token.make(2), label: "seven") otherwise (e) 'refused'
 		settle(e)
 	end 'refused'
+	sink.handle.shutdown()
+	sink.wait()
 	return 0
 end 'main'

@@ -99,7 +99,9 @@ service Router
 		routes.push(Slow.make(7, log: log.handle) as Route)
 		routes.push(Chain.make(Doubler.make() as Route) as Route)
 		routes.push(Tagged.make("x") as Route)
-		return Self{routes: routes, served: 0}
+		let result = Self{routes: routes, served: 0}
+		log.shutdown()
+		return result
 	end 'create'
 
 	export function route(mutates self, index Count, request Amount) returns Amount
@@ -130,6 +132,8 @@ function main() returns ExitCode
 	let log2 = spawn Log.create()
 	print("{Slow.make(1, log: log2.handle).audit(log)}\n")
 	log.shutdown()
+	log2.handle.shutdown()
+	log2.wait()
 	return 0
 end 'main'
 

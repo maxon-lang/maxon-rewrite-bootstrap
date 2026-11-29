@@ -58,5 +58,7 @@ function main() returns ExitCode
 	let reading = try await m.reading() otherwise 0.0
 	let adds = try await m.adds() otherwise 0
 	print("{reading} {adds}\n")
+	m.handle.shutdown()
+	m.wait()
 	return 0
 end 'main'

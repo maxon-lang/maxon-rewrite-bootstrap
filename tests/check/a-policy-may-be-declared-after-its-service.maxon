@@ -52,5 +52,7 @@ function main() returns ExitCode
 	let f = spawn Feed.create()
 	try f.update(1) otherwise ignore
 	try f.sample(2) otherwise ignore
+	f.handle.shutdown()
+	f.wait()
 	return 0
 end 'main'

@@ -29,5 +29,7 @@ function main() returns ExitCode
 	end 'send'
 	let counted = try await m.report() otherwise 0
 	print("counted some: {counted > 0}, at most sent: {counted <= 1000}, reported: done\n")
+	m.handle.shutdown()
+	m.wait()
 	return 0
 end 'main'

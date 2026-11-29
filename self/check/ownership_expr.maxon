@@ -107,6 +107,9 @@ function consume(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState,
 	if holdsBorrowOf(o, p: p, ms: ms, t: t) 'borrows'
 		requireBorrowsStay(o, p: p, ms: ms, e: e, dest: dest)
 	end 'borrows'
+	if dest.kind == OwnDestKind.destField or dest.kind == OwnDestKind.destElement or dest.kind == OwnDestKind.destReturn or dest.kind == OwnDestKind.destLiteral 'kept'
+		noteHandedOn(o, p: p, ms: ms, e: e)
+	end 'kept'
 	if copiedAt(o, p: p, ms: ms, e: e) 'scalar'
 		return out
 	end 'scalar'
@@ -1074,6 +1077,9 @@ function passArguments(mutates o Ownership, p ast.Project, mutates ms ast.Module
 			requireNotReceiver(o, p: p, ms: ms, arg: arg, param: name)
 		end 'mutates'
 		requireStandsAt(o, p: p, ms: ms, call: call, i: i, arg: arg)
+		if conv == ast.Convention.convConsumes and call.intrinsic != ast.Intrinsic.intrNone 'handedOn'
+			noteHandedOn(o, p: p, ms: ms, e: arg)
+		end 'handedOn'
 		out = argument(o, p: p, ms: ms, e: arg, conv: conv, dest: OwnDest.make(OwnDestKind.destParameter, name: name), s: out)
 		let next = i + 1
 		if next < n 'more'
@@ -1223,13 +1229,10 @@ function mutatesArgument(mutates o Ownership, p ast.Project, mutates ms ast.Modu
 		return out
 	end 'temporary'
 	if not path.isPlace() 'fresh'
-		if o.bindingsFn != o.fn 'otherFunction'
-			o.bindingsFn = o.fn
-			o.bindings = 0 as Count
-		end 'otherFunction'
-		let fix = bindFix(ms.tree(), e: e, base: bindingName(ast.typeName(ms.types, reads: p.types, t: ownType(o, node: e))), locals: o.c.typing.locals, ids: functionLocalIDs(o, p: p, ms: ms), factory: isFactoryOfPlaces(o, p: p, ms: ms, e: e), skip: o.bindings)
+		let skip = bindingsOffered(o)
+		let fix = bindFix(ms.tree(), e: e, base: bindingName(ast.typeName(ms.types, reads: p.types, t: ownType(o, node: e))), locals: o.c.typing.locals, ids: functionLocalIDs(o, p: p, ms: ms), factory: isFactoryOfPlaces(o, p: p, ms: ms, e: e), skip: skip)
 		if fix.isSome() 'bound'
-			o.bindings = try o.bindings + 1 otherwise panic("ownership: more bind fixes than a function holds")
+			bindingOffered(o)
 		end 'bound'
 		failFixed(o, p: p, site: site, code: diag.errAssignToImmutable, msg: "the 'mutates' parameter '{dest.name}' changes its argument, so pass a variable, or a field or an element of one", fix: fix)
 		return out

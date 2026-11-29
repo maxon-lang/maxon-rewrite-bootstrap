@@ -64,6 +64,10 @@ let openParenByte = 40 as Byte
 
 let closeParenByte = 41 as Byte
 
+let openBracketByte = 91 as Byte
+
+let closeBracketByte = 93 as Byte
+
 let newlineByte = 10 as Byte
 
 let carriageReturnByte = 13 as Byte
@@ -476,20 +480,27 @@ end 'ownerCloneFix'
 // `let logger = spawn Logger.create()` and `register(logger.handle)`. The name is one the module's text does not write, the
 // skip-th such, so that the bindings of one round of fixes, which are checked apart, are named apart.
 export function ownerBindFix(t ast.Tree, e ast.NodeID, base String, locals ast.LocalEntryList, ids ast.LocalIDList, skip Count) returns diag.Fix
+	let name = unusedWordName(t, locals: locals, ids: ids, base: base, skip: skip)
+	return bindAs(t, e: e, base: name, locals: locals, ids: ids, factory: false, skip: 0, keyword: letKeyword, use: ".{ast.serviceHandleMember}")
+end 'ownerBindFix'
+
+// unusedWordName is base, or base and a number from 2, the skip-th of them (from 0) that no local of locals that ids names is
+// named and that the module's text does not write as a word.
+function unusedWordName(t ast.Tree, locals ast.LocalEntryList, ids ast.LocalIDList, base String, skip Count) returns String
 	var left = skip
 	var n = 1 as Count
 	while true 'candidates'
 		let name = base.clone() if n == 1 else "{base}{n}"
 		if not isLocalName(locals, ids: ids, name: name) and not holdsNameWord(t.text, begin: 0, until: t.text.byteLength(), word: name) 'unused'
 			if left == 0 'chosen'
-				return bindAs(t, e: e, base: name, locals: locals, ids: ids, factory: false, skip: 0, keyword: letKeyword, use: ".{ast.serviceHandleMember}")
+				return name
 			end 'chosen'
 			left = left - 1
 		end 'unused'
 		n = try n + 1 otherwise panic("fixes: more names than a module holds")
 	end 'candidates'
 	panic("fixes: no unused name")
-end 'ownerBindFix'
+end 'unusedWordName'
 
 // bindsMade is how many of the errors carry a fix that binds a value to a new local.
 export function bindsMade(errs diag.ErrorList) returns Count
@@ -864,6 +875,16 @@ export function endingFix(t ast.Tree, at diag.U32, name String, call String, lab
 		edits.push(diag.FixEdit.insert(t.module, at: at, text: "{call}\n{indent}"))
 		return fixOf(fixKindEnding, edits: edits)
 	end 'ownLine'
+	return handlerExitFix(t, at: at, indentEnd: indentEnd, indent: indent, calls: "{indent}\t{call}\n", label: label, kind: fixKindEnding, valueBegin: 0 as Count, result: "")
+end 'endingFix'
+
+// handlerExitFix writes calls, lines of their own that end at a newline, before the exit at at that is the handler of a try
+// on its line (`otherwise return 1`), by making the handler a block named label that runs them and then leaves. With a
+// valueBegin, where the value of the return starts, the value is taken into the local result first and the block returns
+// result after the calls. An exit inside parentheses or brackets, which a block cannot be, and one that is no such handler,
+// have no fix.
+function handlerExitFix(t ast.Tree, at diag.U32, indentEnd Count, indent String, calls String, label String, kind String, valueBegin Count, result String) returns diag.Fix
+	let start = at as Count
 	let before = table.blankTrimmed(t.text.sliceBytes(indentEnd, endPos: start), fromStart: false, fromEnd: true)
 	if not before.endsWith(otherwiseKeyword) 'inside'
 		return diag.Fix.none()
@@ -872,9 +893,10 @@ export function endingFix(t ast.Tree, at diag.U32, name String, call String, lab
 	var opens = 0 as Count
 	var closes = 0 as Count
 	while lineEnd < t.text.byteLength() and t.text.byteAt(lineEnd) != newlineByte and t.text.byteAt(lineEnd) != carriageReturnByte 'rest'
-		if t.text.byteAt(lineEnd) == openParenByte 'open'
+		let b = t.text.byteAt(lineEnd)
+		if b == openParenByte or b == openBracketByte 'open'
 			opens = nextOf(opens)
-		end 'open' else if t.text.byteAt(lineEnd) == closeParenByte 'close'
+		end 'open' else if b == closeParenByte or b == closeBracketByte 'close'
 			closes = nextOf(closes)
 		end 'close'
 		lineEnd = nextOf(lineEnd)
@@ -882,10 +904,16 @@ export function endingFix(t ast.Tree, at diag.U32, name String, call String, lab
 	if closes > opens 'parenthesized'
 		return diag.Fix.none()
 	end 'parenthesized'
-	edits.push(diag.FixEdit.insert(t.module, at: at, text: "'{label}'\n{indent}\t{call}\n{indent}\t"))
+	var edits = diag.FixEdits.create(0)
+	if valueBegin > start 'bound'
+		edits.push(diag.FixEdit.make(t.module, begin: at, until: at32(valueBegin), text: "'{label}'\n{indent}\t{letKeyword} {result} = "))
+		edits.push(diag.FixEdit.insert(t.module, at: at32(lineEnd), text: "\n{calls}{indent}\treturn {result}\n{indent}end '{label}'"))
+		return fixOf(kind.clone(), edits: edits)
+	end 'bound'
+	edits.push(diag.FixEdit.insert(t.module, at: at, text: "'{label}'\n{calls}{indent}\t"))
 	edits.push(diag.FixEdit.insert(t.module, at: at32(lineEnd), text: "\n{indent}end '{label}'"))
-	return fixOf(fixKindEnding, edits: edits)
-end 'endingFix'
+	return fixOf(kind.clone(), edits: edits)
+end 'handlerExitFix'
 
 // returnedAfterFix ends a value that the value of the return at at reads: the value is bound to the local result, which the
 // call that ends the value follows and a return then gives, where the line of the return holds nothing but that return.

@@ -107,5 +107,11 @@ function main() returns ExitCode
 	if both == "past" 'relayedPast'
 		print("most queued: relay {relayMost}, consumer {consumerMost}\n")
 	end 'relayedPast'
+	relay.handle.shutdown()
+	relay.wait()
+	relayed.handle.shutdown()
+	relayed.wait()
+	consumer.handle.shutdown()
+	consumer.wait()
 	return 0
 end 'main'

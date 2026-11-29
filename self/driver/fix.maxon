@@ -269,10 +269,13 @@ type FixProgram
 	// qualifies is whether the program's names of another module's declarations are written with their module before its first
 	// check (qualifyFirst).
 	var qualifies as bool
+	// endsOwners is whether the check reports what the owner analysis finds, so that its fixes write the ends of the owners of
+	// services: for the spec tests and `rewrite --owners`.
+	var endsOwners as bool
 
 	static function make(consumes root String, consumes name String, single bool, consumes files project.SourceFiles, candidates ast.TargetList) returns FixProgram
 		let targets = fixTargets(candidates, files: files)
-		return FixProgram{root: root, name: name, single: single, files: files, inLibrary: false, targets: targets, kept: Kept.none(), qualifies: false}
+		return FixProgram{root: root, name: name, single: single, files: files, inLibrary: false, targets: targets, kept: Kept.none(), qualifies: false, endsOwners: false}
 	end 'make'
 
 	function fileIndex(path String) returns table.Option with Count
@@ -424,6 +427,7 @@ function fixOptions(prog FixProgram, target ast.Target) returns Options
 	options.target = target.clone()
 	options.stagesInLibrary = prog.inLibrary
 	options.reportsAll = true
+	options.reportsOwners = prog.endsOwners
 	return options
 end 'fixOptions'
 
@@ -594,7 +598,7 @@ function addFixes(mutates choice Choice, prog FixProgram, errs diag.ErrorList, e
 		if isExpectedCode(e.code, expected: expected) or (prog.kept.isActive() and prog.kept.leaves(e)) 'about'
 			continue 'errors'
 		end 'about'
-		if (e.fix.kind == check.fixKindEnding) != endings 'later'
+		if isEnding(e.fix) != endings 'later'
 			continue 'errors'
 		end 'later'
 		if e.fix.isSome() and isChosenKind(e.fix, only: only) and choice.fits(prog, fix: e.fix) 'fits'
@@ -602,6 +606,11 @@ function addFixes(mutates choice Choice, prog FixProgram, errs diag.ErrorList, e
 		end 'fits'
 	end 'errors'
 end 'addFixes'
+
+// isEnding is whether the fix ends a value that an exit would drop, a value that cannot be dropped or the owner of a service.
+function isEnding(fix diag.Fix) returns bool
+	return fix.kind == check.fixKindEnding or fix.kind == check.fixKindOwnerEnds
+end 'isEnding'
 
 // isChosenKind is whether the fix is of the one kind that only names, or of any kind where it names none.
 function isChosenKind(fix diag.Fix, only table.Option with String) returns bool

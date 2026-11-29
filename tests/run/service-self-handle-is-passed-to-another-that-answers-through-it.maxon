@@ -49,5 +49,9 @@ function main() returns ExitCode
 	let done = asker.stopped()
 	try asker.start(echo.handle) otherwise panic("a send to a service that runs")
 	await done
+	asker.handle.shutdown()
+	asker.wait()
+	echo.handle.shutdown()
+	echo.wait()
 	return 0
 end 'main'

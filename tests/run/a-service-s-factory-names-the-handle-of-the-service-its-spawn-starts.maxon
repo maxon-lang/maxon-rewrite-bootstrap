@@ -52,5 +52,9 @@ function main() returns ExitCode
 	end 'wait'
 	print("noted: {noted}\n")
 	print("counted: {try await counter.count() otherwise 0}\n")
+	counter.handle.shutdown()
+	counter.wait()
+	registry.handle.shutdown()
+	registry.wait()
 	return 0
 end 'main'

@@ -49,6 +49,8 @@ function count(witness Witness.handle)
 	let c = spawn Counter.create(witness.clone())
 	try c.bump() otherwise panic("a running service takes the send")
 	try c.bump() otherwise panic("a running service takes the send")
+	c.handle.shutdown()
+	c.wait()
 end 'count'
 
 function main() returns ExitCode

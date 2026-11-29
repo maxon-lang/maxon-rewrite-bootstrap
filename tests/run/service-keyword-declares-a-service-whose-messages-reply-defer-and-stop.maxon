@@ -68,5 +68,9 @@ function main() returns ExitCode
 	let answer = try await asked otherwise 0
 	await done
 	print("deferred answer {answer}\n")
+	auditor.handle.shutdown()
+	auditor.wait()
+	ledger.handle.shutdown()
+	ledger.wait()
 	return 0
 end 'main'

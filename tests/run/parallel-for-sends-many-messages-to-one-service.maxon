@@ -28,5 +28,7 @@ function main() returns ExitCode
 	end 'sends'
 	let total = try await tally.total() otherwise 0
 	print("total {total}\n")
+	tally.handle.shutdown()
+	tally.wait()
 	return 0
 end 'main'

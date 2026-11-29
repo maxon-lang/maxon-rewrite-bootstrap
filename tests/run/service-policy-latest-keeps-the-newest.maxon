@@ -34,5 +34,7 @@ function main() returns ExitCode
 		try g.set(i, name: "v{i}") otherwise ignore
 	end 'send'
 	print("{try await g.report() otherwise "stopped"}\n")
+	g.handle.shutdown()
+	g.wait()
 	return 0
 end 'main'

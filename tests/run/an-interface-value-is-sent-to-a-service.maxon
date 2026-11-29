@@ -84,12 +84,18 @@ function main() returns ExitCode
 	try shelf.keepFrozen(share(table)) otherwise ignore
 	print("{table.area()}\n")
 	let first = try await shelf.take() otherwise (e) 'stopped'
+		shelf.handle.shutdown()
+		shelf.wait()
 		return 1
 	end 'stopped'
 	let second = try await shelf.take() otherwise (e) 'stopped'
+		shelf.handle.shutdown()
+		shelf.wait()
 		return 1
 	end 'stopped'
 	let third = try await shelf.take() otherwise (e) 'stopped'
+		shelf.handle.shutdown()
+		shelf.wait()
 		return 1
 	end 'stopped'
 	print("{first.area()} {second.area()} {third.area()}\n")

@@ -74,5 +74,11 @@ function main() returns ExitCode
 	try server.close() otherwise ignore
 	try client.close() otherwise ignore
 	try listener.close() otherwise ignore
+	third.handle.shutdown()
+	third.wait()
+	second.handle.shutdown()
+	second.wait()
+	first.handle.shutdown()
+	first.wait()
 	return 0
 end 'main'

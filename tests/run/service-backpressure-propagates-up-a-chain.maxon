@@ -46,5 +46,11 @@ function main() returns ExitCode
 		sleep(1)
 	end 'drain'
 	print("handled={try await c.count() otherwise 0} in order\n")
+	c.handle.shutdown()
+	c.wait()
+	b.handle.shutdown()
+	b.wait()
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'

@@ -41,8 +41,12 @@ function main() returns ExitCode
 			divideByZero or
 			serviceStopped then print("{first} {second} stopped or zero\n")
 		end 'why'
+		h.handle.shutdown()
+		h.wait()
 		return 0
 	end 'failed'
 	print("{either}\n")
+	h.handle.shutdown()
+	h.wait()
 	return 1
 end 'main'

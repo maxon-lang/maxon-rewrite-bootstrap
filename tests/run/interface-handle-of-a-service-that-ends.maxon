@@ -55,5 +55,9 @@ function main() returns ExitCode
 	sink.shutdown()
 	await gone
 	await done
+	sup.handle.shutdown()
+	sup.wait()
+	tally.handle.shutdown()
+	tally.wait()
 	return 0
 end 'main'

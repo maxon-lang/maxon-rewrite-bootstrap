@@ -25,7 +25,11 @@ end 'Counter'
 
 function main() returns ExitCode
 	let c = spawn Counter.create()
-	let a = try c.bump() otherwise return 1
+	let a = try c.bump() otherwise 'cEnded'
+		c.handle.shutdown()
+		c.wait()
+		return 1
+	end 'cEnded'
 	let b = try c.bump() otherwise panic("a send to a service that runs")
 	let f = try c.finish() otherwise panic("a send to a service that runs")
 	let x = await a
@@ -35,8 +39,12 @@ function main() returns ExitCode
 		match e 'why'
 			serviceStopped then print("replies: {x} {y}, stopped after: {at}, later send: refused\n")
 		end 'why'
+		c.handle.shutdown()
+		c.wait()
 		return 0
 	end 'refused'
 	print("replies: {x} {y}, stopped after: {at}, later send: handled\n")
+	c.handle.shutdown()
+	c.wait()
 	return 0
 end 'main'

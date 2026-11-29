@@ -96,5 +96,7 @@ function main() returns ExitCode
 	if done 'stopped'
 		print("stopped\n")
 	end 'stopped'
+	c.handle.shutdown()
+	c.wait()
 	return 0
 end 'main'

@@ -19,6 +19,8 @@ function main() returns ExitCode
 	let h = spawn Doubler.create()
 	try h.twice() otherwise ignore
 	print("{try await h.value() otherwise 0}\n")
+	h.handle.shutdown()
+	h.wait()
 	return 0
 end 'main'
 

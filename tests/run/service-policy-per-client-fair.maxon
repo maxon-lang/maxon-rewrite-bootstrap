@@ -45,5 +45,7 @@ function main() returns ExitCode
 	end 'send'
 	let (handled, quietHandled) = try await api.total() otherwise (0, 0)
 	print("quiet handled: {quietHandled}, all counted: {handled <= 1000}\n")
+	api.handle.shutdown()
+	api.wait()
 	return 0
 end 'main'

@@ -67,8 +67,12 @@ function main() returns ExitCode
 		match e 'why'
 			serviceStopped then print("stopped\n")
 		end 'why'
+		h.handle.shutdown()
+		h.wait()
 		return 0
 	end 'refused'
 	print("unexpected {after}\n")
+	h.handle.shutdown()
+	h.wait()
 	return 1
 end 'main'

@@ -24,8 +24,16 @@ end 'Counter'
 
 function main() returns ExitCode
 	let c = spawn Counter.create()
-	_ = try c.bump() otherwise return 1
-	_ = try c.bump() otherwise return 1
+	_ = try c.bump() otherwise 'cEnded'
+		c.handle.shutdown()
+		c.wait()
+		return 1
+	end 'cEnded'
+	_ = try c.bump() otherwise 'cEnded'
+		c.handle.shutdown()
+		c.wait()
+		return 1
+	end 'cEnded'
 	let third = try c.bump() otherwise panic("a send to a service that runs")
 	let done = c.stopped()
 	try c.finish() otherwise ignore
@@ -37,5 +45,9 @@ function main() returns ExitCode
 	let watch = other.stopped()
 	watch.cancel()
 	print("stopped after {n}; watched again; the other's watch cancelled\n")
+	other.handle.shutdown()
+	other.wait()
+	c.handle.shutdown()
+	c.wait()
 	return 0
 end 'main'

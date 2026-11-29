@@ -58,5 +58,7 @@ function main() returns ExitCode
 		relayed = relayed + settle(e)
 	end 'failed'
 	print("relayed {relayed}, refused {refused}\n")
+	sink.handle.shutdown()
+	sink.wait()
 	return 0
 end 'main'

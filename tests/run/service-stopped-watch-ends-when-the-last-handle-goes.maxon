@@ -19,6 +19,8 @@ end 'Counter'
 // release takes the owner of a counter, its last handle, and drops it.
 function release(consumes counter Counter.owner)
 	try counter.bump() otherwise panic("send")
+	counter.handle.shutdown()
+	counter.wait()
 end 'release'
 
 function main() returns ExitCode

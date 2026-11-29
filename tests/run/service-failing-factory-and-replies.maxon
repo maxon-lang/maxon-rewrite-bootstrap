@@ -121,5 +121,9 @@ function main() returns ExitCode
 		sleep(1)
 	end 'logging'
 	print("logged={try await log.count() otherwise 0}\n")
+	log.handle.shutdown()
+	log.wait()
+	slow.handle.shutdown()
+	slow.wait()
 	return 0
 end 'main'

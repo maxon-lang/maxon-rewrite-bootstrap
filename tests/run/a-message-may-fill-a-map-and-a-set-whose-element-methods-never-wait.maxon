@@ -36,5 +36,7 @@ function main() returns ExitCode
 	let done = keeper.stopped()
 	try keeper.put("key") otherwise panic("a send to a running service")
 	await done
+	keeper.handle.shutdown()
+	keeper.wait()
 	return 0
 end 'main'

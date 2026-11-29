@@ -155,6 +155,8 @@ function main() returns ExitCode
 		try total.add(part, step: step) otherwise panic("the service runs")
 	end 'each'
 	print("{try await total.sum() otherwise -1.0}\n")
+	total.handle.shutdown()
+	total.wait()
 	return 0
 end 'main'
 

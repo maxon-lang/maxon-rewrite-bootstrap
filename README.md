@@ -149,6 +149,7 @@ programs as an artifact. The workflow reads the repository and writes nothing to
 | `minimaxon cache [trim\|clear]` | say where the build cache is and how many files and bytes it holds; `trim` deletes what a trim would (the files unused for five days) whether one is due or not, `clear` every file the cache wrote (see "Build cache") |
 | `minimaxon rewrite --keyword=old=new <path>...` | rename a keyword by token in the `.maxon` files and the Markdown code under the paths (see "Changing the language") |
 | `minimaxon rewrite --services <path>...` | write `service` for the `type` of each type that a `spawn` in the programs under the paths starts (see "Changing the language") |
+| `minimaxon rewrite --owners <path>...` | write the ends of the owners of services that the programs under the paths leave unended (see "Changing the language") |
 | `minimaxon ircount <file.ir> (op=NAME\|call=SYMBOL)...` | development only: print how many lines of an `--emit-ir` file are the operation NAME or a call of SYMBOL, as `op=bounds 3`; the counting of the corpus's IR expectations (see "Tests") |
 | `minimaxon qualify <dir>...` | write the module's path before each bare name of another module's declaration in the projects (see "Changing the language") |
 | `minimaxon rename [--prelude=f,...] [--rules=file] <rule>... <program>...` | rename a built-in type or rewrite the calls of a built-in method by the declaration the checker resolved, never by text: `Array.append=push`, `Array.insert=insert({at}, value: {item})`, `Array.pop.unwrap=try {call} otherwise panic("empty")`, and a free function's whole call: `readFile().unwrap=try File.readText({path}) otherwise panic("unread")` (the rules are in `self/driver/rename.maxon`) |
@@ -7561,6 +7562,22 @@ differs from Maxon" in the same change. A change to the syntax touches many prog
   reported and not edited, and so is a `spawn` that the checker did not reach (a program that stops at an error, a test of
   a library tier, which the checker takes for a program), whose type is written by hand. It changes nothing in a type
   that is a `service` already, so a second run is a no-op.
+- **`minimaxon rewrite --owners <path>...`** writes the ends of the owners of services that the programs under the paths
+  (found as `--services` finds them) leave unended. It is `fix` with the owner analysis's findings reported
+  (`Options.reportsOwners`): the ownership pass holds a `T.owner` as a value that cannot be dropped (`Checker.ownersLinear`)
+  and finds every exit of a scope that leaves a local holding one (a block's end, a `return`, a `break` or `continue`, a
+  `throw`, a handler `otherwise return ...`), what it would decide as `E3919`, and the fix of each writes, in the reverse
+  order of binding, `x.handle.shutdown()` and `x.wait()` in a task, or `x.shutdown()` in a service's own code (a message, a
+  factory, a finish or a method of the service), before the exit; a return that computes its value takes it into a local
+  first. A bare `spawn` statement becomes `_ = spawn ...` in a service's code and a binding in a task, and so does a
+  one-shot `_ = spawn ...` in a task, whose end would not wait for it; the next round ends the binding. A service whose
+  type declares a message `wait` is ended by `x.shutdown()` alone, and one that declares `shutdown` gets no end. An owner
+  returned, moved or ended on its own is left alone, and so is one whose handle the scope hands on to be kept (into a
+  field, an element, a return, or a built-in such as a collection's `push`): it is meant to live as long as that holder,
+  and like an owner held by a field of an owned value or by a service's state (`E3956` without `Ends`) it is listed and not
+  written, with the cause `ownerUnended`, which the conversion of the spec tests skips by (`self/driver/skips.tsv`). A test
+  that expects a diagnostic and a test of the runtime tier are left alone; a test of the library tier is checked there.
+  The same findings are what `E3919` will report.
 - **`minimaxon fmt [--check] <path>...`** is the tool for a layout change (a rule about spaces, indentation, blank
   lines or comments): change the rule in the parser or the grammar, run `minimaxon fmt self runtime tests docs README.md`,
   then check. It rewrites every `.maxon` file under the paths, and the fenced blocks of `.md` files that are tagged

@@ -7,6 +7,11 @@ let keywordSeparator = "="
 
 let servicesFlag = "--services"
 
+let ownersFlag = "--owners"
+
+// expectsErrorText is what a program of the corpus that expects a diagnostic says.
+let expectsErrorText = "// expect-error:"
+
 // markdownSkipText is what a report of skipped Markdown code says after the count.
 let markdownSkipText = "code spans or blocks that do not lex, first"
 
@@ -40,7 +45,7 @@ end 'splitRename'
 
 // rewriteCommand is the rewrite command: rest holds its name, --keyword=old=new and the paths.
 function rewriteCommand(rest CommandNames) returns ExitCode
-	if rest.count() >= 3 and rest.get(1) == servicesFlag 'services'
+	if rest.count() >= 3 and (rest.get(1) == servicesFlag or rest.get(1) == ownersFlag) 'rooted'
 		var roots = ast.StringList.create(0)
 		var at = 0 as Count
 		for argument in rest 'roots'
@@ -49,8 +54,11 @@ function rewriteCommand(rest CommandNames) returns ExitCode
 			end 'root'
 			at = increment(at)
 		end 'roots'
+		if rest.get(1) == ownersFlag 'owners'
+			return rewriteOwners(roots)
+		end 'owners'
 		return rewriteServices(roots)
-	end 'services'
+	end 'rooted'
 	if rest.count() < 3 or not hasPrefix(rest[1], prefix: keywordFlagPrefix) 'usage'
 		printError(usage())
 		return usageExitCode
@@ -312,6 +320,11 @@ end 'collectSpawns'
 
 // mentionsSpawn is whether a file of the program at path says `spawn`, which one that has none cannot hold.
 function mentionsSpawn(path String) returns bool
+	return programMentions(path, needle: spawnKeyword)
+end 'mentionsSpawn'
+
+// programMentions is whether a file of the program at path holds the text needle.
+function programMentions(path String, needle String) returns bool
 	var files = ast.StringList.create(0)
 	if project.isDirectoryPath(path) 'project'
 		files = project.sourceFiles(path)
@@ -319,12 +332,85 @@ function mentionsSpawn(path String) returns bool
 		files.push(path.clone())
 	end 'file'
 	for file in files 'files'
-		if holdsText(readSourceText(file), needle: spawnKeyword) 'mentions'
+		if holdsText(readSourceText(file), needle: needle) 'mentions'
 			return true
 		end 'mentions'
 	end 'files'
 	return false
-end 'mentionsSpawn'
+end 'programMentions'
+
+// corpusTierOf is the directory of the corpus of tests that holds the program at path, under the corpus's root, which names the
+// tier its tests are compiled in (runtimeTierDir, libraryTierDir), or "" for a program outside a corpus.
+function corpusTierOf(path String) returns String
+	return match consumes corpusRootOf(project.joinPath(project.absolutePath(path), name: "x")) 'root'
+		some(root) gives firstComponentUnder(project.absolutePath(path), root: root)
+		none gives ""
+	end 'root'
+end 'corpusTierOf'
+
+// firstComponentUnder is the first component of path below root, or "" where path is not under it.
+function firstComponentUnder(path String, root String) returns String
+	let prefix = project.joinPath(root, name: "")
+	if not hasPrefix(path, prefix: prefix) 'outside'
+		return ""
+	end 'outside'
+	let rest = path.sliceBytes(prefix.byteLength(), endPos: path.byteLength())
+	for i in 0 upto rest.byteLength() 'bytes'
+		if rest.byteAt(i) == slashByte or rest.byteAt(i) == backslashByte 'separator'
+			return rest.sliceBytes(0, endPos: i).clone()
+		end 'separator'
+	end 'bytes'
+	return rest.clone()
+end 'firstComponentUnder'
+
+// rewriteOwners is `rewrite --owners`: it writes the ends of the owners of services in every program under the roots that
+// spawns, by the fixes of the owner analysis (check.fixKindOwnerEnds, check.fixKindOwnerBinding), and lists what it finds
+// and cannot end: a value that holds an owner, a field of an owned value or a service's state. A program that expects a
+// diagnostic is left as it is: what it is about comes first, and an owner it leaves unended adds a diagnostic after it.
+function rewriteOwners(roots ast.StringList) returns ExitCode
+	var programs = ast.StringList.create(0)
+	for root in roots 'roots'
+		if not serviceProgramsOf(root, programs: programs) 'unreadable'
+			return diagnosticsExitCode
+		end 'unreadable'
+	end 'roots'
+	var checked = 0 as Count
+	var written = 0 as Count
+	var unended = 0 as Count
+	for program in programs 'programs'
+		if not mentionsSpawn(program) or programMentions(program, needle: expectsErrorText) 'other'
+			continue 'programs'
+		end 'other'
+		let tier = corpusTierOf(program)
+		if tier == runtimeTierDir 'runtime'
+			print("not rewritten  {program}: a test of the runtime, which fix does not compile in its tier\n")
+			continue 'programs'
+		end 'runtime'
+		checked = increment(checked)
+		var prog = programAt(program)
+		prog.endsOwners = true
+		prog.inLibrary = tier == libraryTierDir
+		let outcome = fixProgram(prog, libraries: noFixLibraries(), expected: table.Option.none, watches: ast.StringList.create(0), only: table.Option.none)
+		print(outcome.said)
+		for i in 0 upto outcome.files.count() 'files'
+			if outcome.changed[i] 'changed'
+				writeFixed(outcome.files[i].path, text: outcome.files[i].text)
+				written = increment(written)
+				print("written  {outcome.files[i].path}\n")
+			end 'changed'
+		end 'files'
+		var left = programAt(program)
+		left.endsOwners = true
+		left.inLibrary = tier == libraryTierDir
+		let errs = checkFixing(left, libraries: noFixLibraries())
+		for e in errs 'left'
+			print("unended  {e.format()}\n")
+			unended = increment(unended)
+		end 'left'
+	end 'programs'
+	print("checked {checked} programs that spawn; wrote the ends of owners in {written} files; {unended} diagnostics are left, listed above\n")
+	return 0
+end 'rewriteOwners'
 
 // serviceProgramsOf adds to programs the programs that root holds: a file is one; a directory of the corpus of tests holds a
 // program in each of its files, and a project in each directory of its modules; any other directory is one project.

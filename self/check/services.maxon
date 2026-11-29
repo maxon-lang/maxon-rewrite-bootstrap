@@ -666,6 +666,7 @@ function requireEnds(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	end 'declared'
 	let lacking = lacksCap(c, p: p, ms: ms, wantCopy: false, t: state)
 	if not lacking.missing 'droppable'
+		stateOwnersUnended(c, p: p, ms: ms, td: td, state: state, errs: errs)
 		return
 	end 'droppable'
 	let stateName = nameOfType(p, ms: ms, t: state)
@@ -673,6 +674,20 @@ function requireEnds(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	let msg = "the state of the service '{stateName}' cannot be dropped ({why}), so the service cannot end it when it stops: declare '{serviceKeyword} {stateName} implements Ends' and its 'function finish(consumes self)', which is given the state once the service has stopped, and end each such field there"
 	endsAtDecl(c, p: p, ms: ms, state: state, td: td, msg: msg, errs: errs)
 end 'requireEnds'
+
+// stateOwnersUnended is the owner analysis's finding of a service whose state holds owners of services and whose type does
+// not implement Ends: the service would drop them when it stops, and an owner is never dropped. It is reported only where the
+// compile asks for the owner analysis's findings (Checker.reportsOwners), with no fix: the owners are ended in a finish, which
+// the program writes.
+function stateOwnersUnended(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, td ast.TypeDecl, state ast.TypeID, mutates errs diag.ErrorList)
+	if not c.reportsOwners or p.modules[c.modIdx].isLibrary or not ast.holdsOwner(ms.types, reads: p.types, t: state) 'unreported'
+		return
+	end 'unreported'
+	let stateName = nameOfType(p, ms: ms, t: state)
+	var err = diag.CompileError.atSite(diag.errServiceStateNotEnded, message: "the state of the service '{stateName}' holds the owner of a service, which ends it and is never dropped, so the service cannot drop it when it stops: declare '{serviceKeyword} {stateName} implements Ends' and its 'function finish(consumes self)', and end each owner there with 'shutdown()'", site: diag.Site.make(c.modID, offset: offsetOf(c, p: p, ms: ms, node: td.id)))
+	err.cause = diag.ErrorCause.ownerUnended
+	errs.push(err)
+end 'stateOwnersUnended'
 
 // endsAtDecl is E3956 at the declaration of the state type, with its fix.
 function endsAtDecl(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, state ast.TypeID, td ast.TypeDecl, msg String, mutates errs diag.ErrorList)

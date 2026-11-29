@@ -60,5 +60,7 @@ function main() returns ExitCode
 	end 'send'
 	let n = try await w.count() otherwise 0
 	print("admits: {admitText(few)} {admitText(many)}, handled and refused: {n + refused}, underLoad off a message: {underLoad()}\n")
+	w.handle.shutdown()
+	w.wait()
 	return 0
 end 'main'

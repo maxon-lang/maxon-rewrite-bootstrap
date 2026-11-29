@@ -46,6 +46,8 @@ end 'Keeper'
 
 // release takes the owner of an opener, its last handle, and drops it.
 function release(consumes opener Opener.owner)
+	opener.handle.shutdown()
+	opener.wait()
 end 'release'
 
 function main() returns ExitCode

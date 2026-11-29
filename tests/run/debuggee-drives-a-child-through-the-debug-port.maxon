@@ -200,6 +200,8 @@ function drive() returns ExitCode
 		end 'refused'
 	end 'events'
 	Scheduler.unpinFromMachine()
+	spinner.handle.shutdown()
+	spinner.wait()
 	return 0
 end 'drive'
 

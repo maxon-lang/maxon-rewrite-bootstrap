@@ -42,5 +42,7 @@ end 'Api'
 function main() returns ExitCode
 	let api = spawn Api.create()
 	try api.handle(Request.make(1)) otherwise ignore
+	api.handle.shutdown()
+	api.wait()
 	return 0
 end 'main'

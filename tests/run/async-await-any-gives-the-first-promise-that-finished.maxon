@@ -48,5 +48,9 @@ function main() returns ExitCode
 	let won = replies.awaitAny() as Count
 	print("reply={await replies[won]}\n")
 	_ = await replies[replies.awaitAny() as Count]
+	quick.handle.shutdown()
+	quick.wait()
+	slow.handle.shutdown()
+	slow.wait()
 	return 0
 end 'main'

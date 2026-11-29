@@ -61,5 +61,13 @@ function main() returns ExitCode
 	let failed = (try await parked otherwise stopped) == stopped
 	await watch
 	print("parked failed: {failed}, watched\n")
+	d.handle.shutdown()
+	d.wait()
+	c.handle.shutdown()
+	c.wait()
+	b.handle.shutdown()
+	b.wait()
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'

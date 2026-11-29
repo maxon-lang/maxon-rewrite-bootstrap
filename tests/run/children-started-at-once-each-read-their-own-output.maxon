@@ -58,6 +58,14 @@ function main() returns ExitCode
 	let tc = await c
 	let td = await d
 	print("{ta.trim()} | {tb.trim()} | {tc.trim()} | {td.trim()}\n")
+	fourth.handle.shutdown()
+	fourth.wait()
+	third.handle.shutdown()
+	third.wait()
+	second.handle.shutdown()
+	second.wait()
+	first.handle.shutdown()
+	first.wait()
 	return 0
 end 'main'
 

@@ -47,5 +47,9 @@ function main() returns ExitCode
 		sleep(1)
 	end 'drain'
 	print("handled={handledBy(a, b: b)}\n")
+	b.handle.shutdown()
+	b.wait()
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'

@@ -24,5 +24,7 @@ function main() returns ExitCode
 	await watch
 	let refused = (try await counter.get() otherwise 999) == 999
 	print("watched with the handle {"held" if refused else "lost"}\n")
+	counter.handle.shutdown()
+	counter.wait()
 	return 0
 end 'main'

@@ -58,5 +58,7 @@ function main() returns ExitCode
 		end 'why'
 	end 'ended'
 	print("{five} {six} {stopped} {closed}\n")
+	closer.handle.shutdown()
+	closer.wait()
 	return 0
 end 'main'
