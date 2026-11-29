@@ -15,9 +15,9 @@
 //
 // The host keeps the descendants findable: Windows in a job that nothing the process starts may leave, and Linux by making the
 // process the subreaper of its orphans. macOS has neither, and an end there finds the descendants whose parents it finds, from
-// this process down: a process whose parent ended before the end looked is launchd's then, and is not found (maxon's macOS
-// finds it by the original parent the kernel keeps and by the variable in its environment, through libSystem's proc_pidinfo and
-// sysctl, which the committed seed does not link: README, "Where it differs from Maxon"). An end lists the descendants, stops
+// this process down, and the orphans launchd adopted from a child the process started, by the parent's unique id the kernel
+// keeps (maxon's ledger); an orphan further below, whose parent the process did not start, is not found (maxon's macOS finds
+// it by the variable in its environment too: README, "Where it differs from Maxon"). An end lists the descendants, stops
 // each as it is found so that it starts no other, lists again until a list finds no new one, then kills them newest first and
 // waits until each has ended, at most descendantEndBoundMs after the kills.
 
@@ -59,8 +59,8 @@ let inertMark = 0x44 as Byte
 let trackOff = 0 as Count
 
 // The tracking's record, kept for the life of the process: the code of the gate (0 where no token armed it), the copy of the
-// token and its length, and the host's part: Windows' job; on Linux the ids of the children the process started, their count and
-// room, the lock that a start and a reap of the orphans take for a moment each (reapAdoptedOrphans), and how many starts are
+// token and its length, and the host's part: Windows' job; on Linux the ids of the children the process started (on macOS
+// their unique ids), their count and room, the lock that a start and a reap of the orphans take for a moment each (reapAdoptedOrphans), and how many starts are
 // on their way, between the moment a start counts itself and the moment it records its child.
 let trackGateOffset = 0 as Count
 
@@ -184,6 +184,8 @@ function descendantsAfterStart(tracking Count, pid Count, started bool)
 	if tracking == 0 'unheld'
 		return
 	end 'unheld'
+	// The host's entry of the child is read before the lock, which a start holds only for loads and stores.
+	let entry = hostStartedEntry(pid) if started else 0
 	lockHostList(tracking)
 	if started 'record'
 		let count = __Raw.loadWord(tracking, offset: trackHostCountOffset)
@@ -198,7 +200,7 @@ function descendantsAfterStart(tracking Count, pid Count, started bool)
 			__Raw.storeWord(tracking, offset: trackHostOffset, value: children)
 			__Raw.storeWord(tracking, offset: trackHostCapacityOffset, value: grown)
 		end 'full'
-		__Raw.storeWord(children, offset: entriesBytes(count, each: wordBytes), value: pid)
+		__Raw.storeWord(children, offset: entriesBytes(count, each: wordBytes), value: entry)
 		__Raw.storeWord(tracking, offset: trackHostCountOffset, value: __Raw.wrappingAdd(count, right: 1))
 	end 'record'
 	__Raw.storeWord(tracking, offset: trackHostStartingOffset, value: __Raw.wrappingSub(__Raw.loadWord(tracking, offset: trackHostStartingOffset), right: 1))
@@ -697,6 +699,12 @@ end 'foundReport'
 		return true
 	end 'hostHoldsStarts'
 
+	// hostStartedEntry is what the list of started children holds of one: its id, which stays its own until it is waited for,
+	// since a subreaper's children are only its own to wait for.
+	function hostStartedEntry(pid Count) returns Count
+		return pid
+	end 'hostStartedEntry'
+
 	// startedHere is whether the tracking's list of the children the process started holds an id.
 	function startedHere(tracking Count, pid Count) returns bool
 		let children = __Raw.loadWord(tracking, offset: trackHostOffset)
@@ -1035,14 +1043,78 @@ end 'foundReport'
 		return table
 	end 'hostListProcesses'
 
+	let startedFirstCapacity = 64 as Count
+
 	function hostTrack(tracking Count) returns bool
+		__Raw.storeWord(tracking, offset: trackHostOffset, value: keep(entriesBytes(startedFirstCapacity, each: wordBytes)))
+		__Raw.storeWord(tracking, offset: trackHostCapacityOffset, value: startedFirstCapacity)
 		return true
 	end 'hostTrack'
 
-	// hostHoldsStarts is false and reapAdoptedOrphans does nothing: launchd adopts an orphan here, and waits for it.
+	// hostHoldsStarts is true: the list of started children is how an end finds the orphan of one, whose parent launchd became
+	// (adoptRound). reapAdoptedOrphans does nothing: launchd waits for an orphan here.
 	function hostHoldsStarts() returns bool
-		return false
+		return true
 	end 'hostHoldsStarts'
+
+	// proc_pidinfo's PROC_PIDUNIQIDENTIFIERINFO is a struct proc_uniqidentifierinfo: the process's unique id, which no other
+	// process of the boot has, and its parent's, which the kernel keeps as it was when the process started, through its
+	// parent's end. Its argument PROC_PIDINFO_INCLUDE_ZOMBIES reads a child that has already ended.
+	let uniqueInfoFlavor = 17 as Count
+
+	let uniqueInfoBytes = 56 as Count
+
+	let uniqueIdOffset = 16 as Count
+
+	let parentUniqueIdOffset = 24 as Count
+
+	let includeZombies = 1 as Count
+
+	// launchdPid is the parent of every orphan.
+	let launchdPid = 1 as Count
+
+	// uniqueIdOf reads the unique id of a process and its parent's into two words, and is whether it could.
+	function uniqueIdOf(pid Count, uniqueAddress Count, parentAddress Count) returns bool
+		let info = alloc(uniqueInfoBytes)
+		let read = intResult(__Raw.callImport5("proc_pidinfo", arg1: pid, arg2: uniqueInfoFlavor, arg3: includeZombies, arg4: info, arg5: uniqueInfoBytes)) == uniqueInfoBytes
+		if read 'read'
+			__Raw.storeWord(uniqueAddress, offset: 0, value: __Raw.loadWord(info, offset: uniqueIdOffset))
+			__Raw.storeWord(parentAddress, offset: 0, value: __Raw.loadWord(info, offset: parentUniqueIdOffset))
+		end 'read'
+		free(info)
+		return read
+	end 'uniqueIdOf'
+
+	// hostStartedEntry is what the list of started children holds of one: its unique id, by which an end knows its orphans
+	// after launchd has adopted them, as maxon's ledger does (mrt_darwin_descendants_record), or 0 where it could not be read.
+	function hostStartedEntry(pid Count) returns Count
+		var unique = 0 as Count
+		var parent = 0 as Count
+		if uniqueIdOf(pid, uniqueAddress: __Raw.addressOf(unique), parentAddress: __Raw.addressOf(parent)) 'read'
+			return unique
+		end 'read'
+		return 0
+	end 'hostStartedEntry'
+
+	// orphanOfStarted is whether a process launchd adopted was started by a child the process started, by its parent's unique id.
+	function orphanOfStarted(tracking Count, pid Count) returns bool
+		var unique = 0 as Count
+		var parent = 0 as Count
+		if not uniqueIdOf(pid, uniqueAddress: __Raw.addressOf(unique), parentAddress: __Raw.addressOf(parent)) or parent == 0 'unread'
+			return false
+		end 'unread'
+		lockHostList(tracking)
+		let children = __Raw.loadWord(tracking, offset: trackHostOffset)
+		var started = false
+		for i in 0 upto __Raw.loadWord(tracking, offset: trackHostCountOffset) 'children'
+			if __Raw.loadWord(children, offset: entriesBytes(i, each: wordBytes)) == parent 'started'
+				started = true
+				break 'children'
+			end 'started'
+		end 'children'
+		unlockHostList(tracking)
+		return started
+	end 'orphanOfStarted'
 
 	function reapAdoptedOrphans()
 	end 'reapAdoptedOrphans'
@@ -1058,8 +1130,9 @@ end 'foundReport'
 		end 'looks'
 	end 'confirmStopped'
 
-	// adoptRound lists every process and adds to the list each live one whose parent the list holds, stopped, its stop
-	// confirmed, and gives the list.
+	// adoptRound lists every process and adds to the list each live one whose parent the list holds, or whose parent is launchd
+	// and was a child the process started (orphanOfStarted), stopped, its stop confirmed, and gives the list. An orphan whose
+	// parent the process did not start itself, with every process between them ended before the end looked, is not found.
 	function adoptRound(tracking Count, found Count, greenThread bool, unlistedAddress Count) returns Count
 		var count = 0 as Count
 		let block = allProcesses(__Raw.addressOf(count))
@@ -1074,7 +1147,8 @@ end 'foundReport'
 			if pid == 0 or __Raw.loadByte(info, offset: kinfoStateOffset) == stateZombie or foundHas(list, pid: pid) 'notOne'
 				continue 'processes'
 			end 'notOne'
-			if foundHas(list, pid: __Raw.loadWord32(info, offset: kinfoParentOffset)) 'descendant'
+			let parent = __Raw.loadWord32(info, offset: kinfoParentOffset)
+			if foundHas(list, pid: parent) or (parent == launchdPid and orphanOfStarted(tracking, pid: pid)) 'descendant'
 				_ = signalProcess(pid, signal: stopSignal)
 				confirmStopped(pid, greenThread: greenThread)
 				let name = __Raw.wrappingAdd(info, right: kinfoCommOffset)
@@ -1206,6 +1280,11 @@ end 'foundReport'
 	function hostHoldsStarts() returns bool
 		return false
 	end 'hostHoldsStarts'
+
+	// hostStartedEntry is never asked for here, where no start is recorded.
+	function hostStartedEntry(pid Count) returns Count
+		return pid
+	end 'hostStartedEntry'
 
 	// hostSeal turns the token's mark into the inert one in the environment, which the processes this one starts are given.
 	function hostSeal(tracking Count, armed bool)

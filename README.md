@@ -7295,14 +7295,14 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   walk its own environment that the compiler's seed compiles, so a program that calls one is `// native-only` and halts under
   the interpreter, as one that enters background priority does, and as one that asks `Process.isAlive`, `Process.namespace` or
   `Process.endDescendants`, which the seed cannot ask of its own process, or which would end the interpreter's descendants.
-- **`Process.endDescendants` on macOS finds only what the parents it lists lead to.** macOS keeps no subreaper and no job, so
-  a process whose parent ended is launchd's. maxon's runtime finds such an orphan by the original parent's unique id that the
+- **`Process.endDescendants` on macOS finds an orphan only one start below this process.** macOS keeps no subreaper and no job,
+  so a process whose parent ended is launchd's. maxon's runtime finds such an orphan by the original parent's unique id that the
   kernel keeps (`proc_pidinfo`'s `PROC_PIDUNIQIDENTIFIERINFO`, against a ledger of the children the process started) and by
-  `MAXON_TRACK_DESCENDANTS=D<pid>` in its environment (`sysctl`'s `KERN_PROCARGS2`); the committed seed's link has neither
-  libSystem function among those it binds (`macosImports`, which lists them now), so the runtime cannot call them until a seed
-  renewal. Until then an end there lists every process by `kern.proc.all` and follows the parents from this one, and the
-  orphan of a descendant that ended before the end looked runs on; an armed process turns the variable's `A` into a `D` in place,
-  as on Linux, rather than rewriting it to its id.
+  `MAXON_TRACK_DESCENDANTS=D<pid>` in its environment (`sysctl`'s `KERN_PROCARGS2`). minimaxon's keeps the first: the list of
+  the children it started holds their unique ids, and an end adopts a process of launchd's whose parent's unique id is one of
+  them. It does not read environments, so an orphan two or more starts below, with every process between ended before the
+  end looked, runs on, where maxon finds it unless it is an Apple platform binary, whose environment the kernel hides; an armed
+  process turns the variable's `A` into a `D` in place, as on Linux, rather than rewriting it to its id.
   its failure on, where maxon has no place a call lends to be changed.
 - `SlotMap with T` and `SlotKey with T` are minimaxon's (`stdlib/collections/slotmap`), where maxon has no slot map: minimaxon's
   replacement for pointers, a SlotMap of nodes that name each other by generational key.
