@@ -7379,9 +7379,10 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   cannot be stored (`E3212`). A settled read re-arms its stream with the reader it gave back, whose backlog carries the line
   that was split. `stop` cancels the pending reads, which ends a read parked on the child's stream at once (see
   "Coroutines: async and await", `p.cancel()`), so a child whose grandchild holds its output open does not strand the pump;
-  the pump has no destructor, and maxon's is linear (a pump left unended is `E3919`), but `stop` cannot fail, so the pump is
-  droppable: dropping it does what `stop` does, cancelling the pending reads, which return at once. Neither releases the
-  child, which the pump borrows rather than owns: `release(child)` stops the pump and then releases the child.
+  maxon's `stop` is an ordinary call that cancels the array's promises and shuts down the two reader services. Here, with no
+  services to shut down, the pump is a droppable record with no destructor: dropping it does what `stop` does, cancelling
+  the pending reads, which return at once. Neither releases the child, which the pump borrows rather than owns:
+  `release(child)` stops the pump and then releases the child.
 - **An open file is a linear value, and nothing closes it but its close.** maxon closes a `__ManagedFile` in its destructor
   when the value dies, which a close before makes a no-op (maxon's `close()` is idempotent). Here the language runs nothing
   when a value dies (there is no `deinit`): `__ManagedFile` is a record of the library whose one destructor is `close`, so
