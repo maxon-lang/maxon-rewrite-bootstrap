@@ -4871,9 +4871,11 @@ case's index where one is equal and the failure where none is (`ir/enumlookup.ma
 
 **`fromName`.** `Color.fromName(name)` is the case of an enum or a union whose name is `name`, a `String`, as maxon's is: it
 throws `__EnumLookupError.noSuchCaseName` when no case without a payload has that name, so it needs a `try`. It is read before
-a case of that name. A literal name that no case has is `E3034` at `fromName`; one of a case that carries a payload, which
-maxon builds from the payload written after the name (`Container.fromName("value", 42)`), is not supported yet (`E2015`).
-The call lowers, as `fromRawValue` does, to a compare of the name with each case's in turn (intrinsic `EnumFromName`).
+a case of that name. A literal name that no case has is `E3034` at `fromName`; one of a case that carries a payload takes the
+payload as the arguments after the name, positional and as many as the case declares (`Container.fromName("value", 42)`,
+`E3036` at `fromName` for another count), and is that case's constructor, as in maxon, which cannot fail and so takes no
+`try` (`E3944`, which `fix` removes). Any other call lowers, as
+`fromRawValue` does, to a compare of the name with each case's in turn (intrinsic `EnumFromName`).
 
 **Records and functions.** A raw value that is no literal is a **constant of the program**, checked, ordered and lowered as a
 top-level `let` is (`static let` and module `let` alike): a record literal whose fields are constants (`OpMeta{latency: 1}`,
@@ -6381,7 +6383,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   range, and `int(5)` is a syntax error (`E2010`) where `bits(5)` is `E3148`. A cast to the alias a value already has is
   not refused as unneeded (`E3010`), as for every other alias.
 - Raw values (see "Raw values"): integer, float and string raw values of an enum, and an integer, float or string tag on a
-  union case; a case written with a character has none yet, and `fromName`, `unionCases` (so no `Shape.unionCases.fromRawValue`
+  union case; a case written with a character has none yet, and `unionCases` (so no `Shape.unionCases.fromRawValue`
   either), comparing a case with its raw value and using it where a number is expected are the library's and are not here.
   An enum whose cases write raw values interpolates its raw value, as maxon's does, and one that writes none its name.
   A record or function raw value is a constant, as maxon's is, where a call of a literal factory is the literal filled by its

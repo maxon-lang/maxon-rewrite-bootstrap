@@ -3420,7 +3420,7 @@ union Reading
 end 'Reading'
 
 function main() returns ExitCode
-	let r = try Reading.fromName("celsius", 21.5) otherwise Reading.missing
+	let r = Reading.fromName("celsius", 21.5)
 	match r 'which'
 		celsius(value) then print("celsius {value}\n")
 		missing then print("missing\n")

@@ -49,8 +49,26 @@ function main() returns ExitCode
 	let u = try Shape.fromName(nameOf(1)) otherwise Shape.empty
 	let c = try Shape.fromName(nameOf(2)) otherwise Shape.empty
 	print("{shapeName(u)} {shapeName(c)}\n")
+	let r = Shape.fromName("circle", 7)
+	match r 'built'
+		circle(radius) then print("circle {radius}\n")
+		empty or
+		unknown then print("no circle\n")
+	end 'built'
+	let m = Reading.fromName("celsius", 21.5)
+	match m 'read'
+		celsius(value) then print("celsius {value}\n")
+		missing then print("missing\n")
+	end 'read'
 	return 0
 end 'main'
 
+union Reading
+	celsius(value FullRangeFloat)
+	missing
+end 'Reading'
+
 //> south east north 404
 //> unknown empty
+//> circle 7
+//> celsius 21.5

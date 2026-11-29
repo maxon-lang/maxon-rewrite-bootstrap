@@ -2232,6 +2232,7 @@ enum-full.md: error.duplicate-raw-value
 enum-full.md: error.enum-method-non-exported-cross-file
 enum-full.md: error.fromName-argument-is-an-undefined-call
 enum-full.md: error.fromName-invalid-case
+enum-full.md: error.fromName-wrong-arg-count
 enum-full.md: error.fromRawValue-argument-is-an-undefined-call
 enum-full.md: error.fromRawValue-associated-values
 enum-full.md: error.match-enum-unknown-case
@@ -2242,6 +2243,7 @@ enum-full.md: error.unknown-enum-case
 enum-full.md: explicit-char-backed
 enum-full.md: explicit-string-raw-value-decodes-escapes
 enum-full.md: float-backed
+enum-full.md: fromName-associated-compile-time
 enum-full.md: fromName-associated-empty-case
 enum-full.md: fromName-associated-runtime-empty
 enum-full.md: match-enum-binding-multiple
@@ -9340,6 +9342,7 @@ union-managed-payload.md: a-fallthrough-out-of-a-binding-arm-reads-the-scrutinee
 union-managed-payload.md: a-float-payload-beside-other-payloads
 union-managed-payload.md: a-float-payload-crosses-a-mailbox
 union-managed-payload.md: a-float-payload-is-constructed-and-matched
+union-managed-payload.md: a-float-payload-union-is-read-back-through-from-name
 union-managed-payload.md: a-freshly-built-payload-in-a-sole-box-is-genuinely-sole
 union-managed-payload.md: a-lending-match-leaves-the-union-for-a-second-match
 union-managed-payload.md: a-list-element-removed-from-its-container-may-still-be-co-owned

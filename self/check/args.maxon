@@ -174,21 +174,28 @@ function bindArgs(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 	if c.hasUses 'inBody'
 		recordDefaults(c, call: call, specs: specs)
 	end 'inBody'
+	_ = bindOrdered(c, p: p, ms: ms, call: call, callee: callee, specs: specs, ordered: ordered, argsChecked: argsChecked, payload: payload, errs: errs)
+	return ordered
+end 'bindArgs'
+
+// bindOrdered checks each of a call's arguments, in the order of the parameters, against its parameter, typing it first
+// unless it was typed already, and tells whether every one passed.
+function bindOrdered(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, callee String, specs ast.ParamSpecList, ordered ast.NodeIDList, argsChecked bool, payload bool, mutates errs diag.ErrorList) returns bool
 	for i in 0 upto specs.count() 'each'
 		if ordered[i] == 0 'defaulted'
 			continue 'each'
 		end 'defaulted'
 		if not argsChecked 'type'
 			if checkExpecting(c, p: p, ms: ms, e: ordered[i], want: specs[i].ty, errs: errs) == ast.noType 'failed'
-				return ordered
+				return false
 			end 'failed'
 		end 'type'
 		if not coerceArg(c, p: p, ms: ms, call: call, value: ordered[i], callee: callee, spec: specs[i], payload: payload, errs: errs) 'badArg'
-			return ordered
+			return false
 		end 'badArg'
 	end 'each'
-	return ordered
-end 'bindArgs'
+	return true
+end 'bindOrdered'
 
 // recordDefaults records a call of a function with a parameter that has a default as a use: a call that leaves the
 // argument out runs the default, which is code of the function's module, so finding the instances follows the call to

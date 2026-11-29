@@ -1090,18 +1090,35 @@ function unionConstructor(mutates c Checker, p ast.Project, mutates ms ast.Modul
 		failAt(c, p: p, ms: ms, node: call, code: diag.errCallArgCountMismatch, msg: "case '{caseName}' carries no payload: write '{unionName}.{caseName}'", errs: errs)
 		return ast.noType
 	end 'noPayload'
+	let specs = payloadSpecs(p, ms: ms, ut: ut, caseIndex: caseIndex)
+	let callee = "{unionName}.{caseName}"
+	let mark = errs.count()
+	var ordered = ast.NodeIDList.create(0)
+	let generic = ast.typeEntry(ms.types, reads: p.types, t: ut).typeParams.count() > 0
+	if generic 'generic'
+		ordered = checkedArgs(c, p: p, ms: ms, call: call, callee: callee, specs: specs, receivers: 0, errs: errs)
+	end 'generic' else 'plain'
+		ordered = bindArgs(c, p: p, ms: ms, call: call, callee: callee, specs: specs, receivers: 0, argsChecked: false, payload: true, errs: errs)
+	end 'plain'
+	if failedSince(errs, mark: mark) 'badArgs'
+		return ast.noType
+	end 'badArgs'
+	return constructCase(c, p: p, ms: ms, call: call, ut: ut, caseIndex: caseIndex, ordered: ordered, bound: not generic, errs: errs)
+end 'unionConstructor'
+
+// constructCase records the call at call as the construction of the case at caseIndex of the union ut from the payload
+// values ordered, which are typed, and checked against the payload too where bound; a generic union's type arguments come from
+// them.
+function constructCase(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, ut ast.TypeID, caseIndex Count, consumes ordered ast.NodeIDList, bound bool, mutates errs diag.ErrorList) returns ast.TypeID
+	let orig = ast.originOf(ms.types, reads: p.types, t: ut)
+	let unionName = nameOfType(p, ms: ms, t: ut)
+	let callee = "{unionName}.{ast.typeEntry(ms.types, reads: p.types, t: orig).cases[caseIndex].name}"
 	var info = ast.CallInfo.make(ast.CallKind.callUnionCtor, fn: ast.noFunc, receiverTy: ast.noType)
 	info.unionCase = caseIndex
 	var specs = payloadSpecs(p, ms: ms, ut: ut, caseIndex: caseIndex)
-	let callee = "{unionName}.{caseName}"
 	var resolved = ut
 	let mark = errs.count()
-	var ordered = ast.NodeIDList.create(0)
-	if ast.typeEntry(ms.types, reads: p.types, t: ut).typeParams.count() > 0 'generic'
-		ordered = checkedArgs(c, p: p, ms: ms, call: call, callee: callee, specs: specs, receivers: 0, errs: errs)
-		if failedSince(errs, mark: mark) 'badArgs'
-			return ast.noType
-		end 'badArgs'
+	if not bound 'generic'
 		let params = ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: ut).typeParams)
 		let own = ast.selfType(ms.types, reads: p.types, declTy: ut)
 		let args = infer(c, p: p, ms: ms, node: call, callee: unionName, params: params, specs: specs, ordered: ordered, result: own, code: diag.errCannotInfer, cause: diag.ErrorCause.none, errs: errs)
@@ -1118,18 +1135,13 @@ function unionConstructor(mutates c Checker, p ast.Project, mutates ms ast.Modul
 				return ast.noType
 			end 'badArg'
 		end 'each'
-	end 'generic' else 'plain'
-		ordered = bindArgs(c, p: p, ms: ms, call: call, callee: callee, specs: specs, receivers: 0, argsChecked: false, payload: true, errs: errs)
-		if failedSince(errs, mark: mark) 'badBind'
-			return ast.noType
-		end 'badBind'
-	end 'plain'
+	end 'generic'
 	info.ordered = ordered
 	info.unionTy = resolved
 	info.paramSpecs = specs
 	c.typing.calls.insert(call as Count, value: info)
 	return resolved
-end 'unionConstructor'
+end 'constructCase'
 
 // caseIndexNamed is the place of the case of that name among those of a union or an enum, which has one.
 function caseIndexNamed(p ast.Project, ms ast.ModuleState, orig ast.TypeID, name String) returns Count

@@ -1259,9 +1259,9 @@ union Container
 end 'Container'
 
 function main() returns ExitCode
-	let c = try Container.fromName("value", 42) otherwise Container.empty
+	let c = Container.fromName("value", 42)
 	match c 'check'
-		value(n) then return n
+		value(n) then return try n as ExitCode otherwise panic("out of range")
 		empty then return 0
 	end 'check'
 end 'main'
