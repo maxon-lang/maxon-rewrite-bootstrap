@@ -2571,6 +2571,7 @@ end 'main'
 ```
 
 <!-- test: error.a-hidden-alias-named-before-a-same-named-member-is-refused -->
+<!-- skip: language difference: modules are Go's and another module's names are always qualified, so a bare name never reaches another module, and a type's nested declaration is in scope through its whole body, where maxon walks a body in order and reaches the hidden file-scope name (README, Where it differs from Maxon: modules are Go's) -->
 <!-- positions: moved -->
 A field written before its type's own nested `Idx` does not name that member — the body walk has not reached
 it — so it names the file-scope `Idx`, which another directory keeps unexported.
@@ -2596,7 +2597,7 @@ end 'Holder'
 function main() returns ExitCode
 	let h = Holder.make()
 	print("{h.at}")
-	return other.otherIdx()
+	return otherIdx()
 end 'main'
 ```
 ```maxoncstderr

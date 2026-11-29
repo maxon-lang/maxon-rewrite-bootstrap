@@ -527,6 +527,7 @@ end 'main'
 ```
 
 <!-- test: byte-string-global-refused-when-a-byte-is-outside-the-elements-range -->
+<!-- skip: language difference: a byte string is always the built-in ByteArray, where maxon gives it the program's own Byte alias and checks each byte against its range (README, Where it differs from Maxon: ByteArray is a built-in typealias) -->
 <!-- positions: moved -->
 ### The refusal reaches a top-level byte-string global, which no function body ever parses
 The narrow twin of `byte-string-global-refused-when-byte-is-wider-than-one-byte`, and it is here for the
@@ -542,7 +543,7 @@ let BUFFER = b"\xdf"
 function main() returns ExitCode
 	var made = Bytes.create(0)
 	made.push(1)
-	return try made.count() + BUFFER.count() otherwise panic("out of range")
+	return made.count() + BUFFER.count()
 end 'main'
 ```
 ```maxoncstderr

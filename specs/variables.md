@@ -336,12 +336,12 @@ Stack trace:
 ```
 
 <!-- test: error.a-let-bound-to-a-number-of-unknown-range -->
-<!-- positions: moved -->
+<!-- skip: language difference: a range that names no alias is a type, so a let of a number whose range only the analysis gives has that range, where maxon refuses it (E2004) and asks for a cast (README, Where it differs from Maxon: a range that names no alias is a type) -->
 A `let` of a number whose range the compiler cannot know is refused, because nothing could check its uses: the cast names the type and checks the value once.
 ```maxon
 function main() returns ExitCode
 	let k = CommandLine.args().count()
-	let m = try 1 shl k otherwise panic("out of range")
+	let m = 1 shl k
 	return 0
 end 'main'
 ```

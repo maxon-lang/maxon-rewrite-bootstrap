@@ -6673,7 +6673,9 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   method's (its receiver's count) in an `extension FixedArray`; a static of one has no count to read, and a fixed array is
   not built with `Self{}`. Two typealiases of one fixed array are one type, as every typealias of an instance is.
 - `sizeof` and `countof` of a concrete type are integer constants, as a literal is, where maxon types them `Count`, so they
-  fold and fit any integer type that holds them. `sizeof` gives minimaxon's layout, which boxes every record and every
+  fold and fit any integer type that holds them. A character literal in arithmetic is the same: a bare constant of its code
+  point, fitted per use, where maxon types it `Codepoint`, so `show('a' + 1)` and `show(sizeof(int))` over a `show(v Score)`
+  fit, and `base + countof(Vec3)` over a `Small` `base` is the span it computes, where maxon refuses each as two aliases. `sizeof` gives minimaxon's layout, which boxes every record and every
   array: it agrees with maxon for a `bool`, an integer, a float, an enum and a record of word fields, and differs where maxon's
   value is its inline layout: a `String` is a word here and 56 bytes there, an array a word and not maxon's 48-byte record,
   and an inline packed record (all `let` fields fitting 64 bits) a word to each field rather than one word. `sizeof(byte)`
@@ -7021,6 +7023,9 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   `Small`, `E3005`, where maxon's full-range value reaches `show` and fails its range check at run time), and a literal
   above `i64.max` fits the parameter (`id(0xFFFFFFFFFFFFFFFF)`, where maxon refuses the literal, `E2011`). The spec tests
   that pin those two are skipped with that reason.
+- **A range that names no alias is a type.** A `let` of a number whose range only the analysis gives
+  (`let m = try 1 shl k otherwise panic(...)`) has that range, as any unnamed range does, where maxon refuses a `let` of a
+  number whose range it cannot know (`E2004`) and asks for a cast. The spec test that pins it is skipped with that reason.
 - The reserved words are exactly the keywords the grammar uses, so a word Maxon reserves for a feature minimaxon
   lacks is an ordinary name, and a word that could be read by context, such as `mutates`, `consumes` or `sets`, is
   reserved where Maxon reserves it, except `from` and `to`, which Maxon's programs use as names and are names wherever a
@@ -7047,6 +7052,8 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   programs see the helpers' names bare (`readOrderedWord`, `TableCapacity`); the spec tests that name one outside the
   library tier are skipped with that reason. The built-ins are public, so a public
   declaration of the library may name `Count` or `ByteArray` (E3167 holds only for a type less visible than public).
+  A type's nested declaration is in scope through the whole body, before the line that declares it too, where maxon
+  walks a body in order, so a field written before its type's nested `Idx` names that `Idx` and not a file-scope one.
 - It checks only the rules that the generated code depends on. The style rules are left out: an unused
   name (`E3012`) or typealias (`E3062`), a `var` that is never reassigned (`E3077`), a label naming the innermost block (`E2048`),
   an unneeded cast (`E3010`, so a cast to the type a value has is accepted), self-assignment (`E3067`, whose other half, a discard of a value that already exists, is checked, see "A discard takes a value something made"), a one-value range pattern

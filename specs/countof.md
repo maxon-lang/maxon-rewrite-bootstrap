@@ -762,6 +762,7 @@ end 'main'
 ```
 
 <!-- test: error.countof-is-a-count -->
+<!-- skip: language difference: sizeof, countof and a character literal in arithmetic are bare constants fitted per use, where maxon types them Count and Codepoint, so another alias takes them with no cast (README, Where it differs from Maxon: sizeof and countof) -->
 <!-- positions: moved -->
 `countof` answers a `Count`, the alias of a number of elements, so adding it to a value of another alias is the mismatch two aliases always are.
 ```maxon
@@ -912,6 +913,7 @@ error E3005: <fragment>:7:18: operator '+' requires both operands to be the same
 ```
 
 <!-- test: error.a-top-level-countof-is-a-count -->
+<!-- skip: language difference: sizeof, countof and a character literal in arithmetic are bare constants fitted per use, where maxon types them Count and Codepoint, so another alias takes them with no cast (README, Where it differs from Maxon: sizeof and countof) -->
 <!-- positions: moved -->
 A file-scope `countof` is a `Count` as it is in a body, so a top-level `let` bound to it adds to another alias only through a cast, and the mismatch is the one `error.countof-is-a-count` reports.
 ```maxon

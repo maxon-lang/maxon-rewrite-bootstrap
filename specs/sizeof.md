@@ -457,6 +457,7 @@ end 'main'
 ```
 
 <!-- test: error.sizeof-is-a-count -->
+<!-- skip: language difference: sizeof, countof and a character literal in arithmetic are bare constants fitted per use, where maxon types them Count and Codepoint, so another alias takes them with no cast (README, Where it differs from Maxon: sizeof and countof) -->
 `sizeof` produces a `Count`, which a parameter of another alias refuses.
 ```maxon
 typealias Score = int(0 to u64.max)
