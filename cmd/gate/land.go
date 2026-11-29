@@ -654,7 +654,7 @@ func (l *landing) rebaseAndCheck(ctx context.Context, fetched bool, limit landTi
 func resolutionText(path string) string {
 	switch resolutionOf(path) {
 	case resolveRowsSorted:
-		return "the rows of both sides, sorted"
+		return "the rows of both sides, sorted, with the scopes of a row both hold united"
 	case resolveRowsInFileOrder:
 		return "the rows of both sides, each where it was"
 	case resolveRegenerate:

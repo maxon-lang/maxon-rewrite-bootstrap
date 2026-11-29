@@ -458,7 +458,14 @@ func TestUnionOfRows(t *testing.T) {
 		{"in order: a row that the landing dropped stays dropped", false, "h\nold\n", "h\nold\nmain\n", "h\n", "h\nmain\n"},
 		{"in order: no common ancestor", false, "", "a\n", "b\n", "a\nb\n"},
 	} {
-		if got := unionRows(c.sorted, c.base, c.ours, c.theirs); got != c.want {
+		got := unionRows(c.base, c.ours, c.theirs)
+		if c.sorted {
+			var err error
+			if got, err = unionPassedRows(c.base, c.ours, c.theirs); err != nil {
+				t.Fatalf("%s: %v", c.name, err)
+			}
+		}
+		if got != c.want {
 			t.Errorf("%s: the union is %q, want %q", c.name, got, c.want)
 		}
 	}

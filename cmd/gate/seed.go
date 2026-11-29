@@ -244,6 +244,13 @@ func regenerateSpecs(h host, maxonSpecs string, advance bool) error {
 	if replayed != "" {
 		fmt.Println(replayed)
 	}
+	if err != nil {
+		return err
+	}
+	scoped, err := listedScopedCount()
+	if err == nil {
+		fmt.Println("specs/passed.txt: " + scoped)
+	}
 	return err
 }
 
@@ -279,7 +286,11 @@ func recordSpecs(h host) error {
 		return err
 	}
 	counts := specCounts.FindString(out)
-	fmt.Printf("specs: %s; %d added to and %d dropped from specs/passed.txt\n", counts, len(specNew.FindAllString(out, -1)), len(specDropped.FindAllString(out, -1)))
+	scoped, err := listedScopedCount()
+	if err != nil {
+		return err
+	}
+	fmt.Printf("specs: %s; %d added to and %d dropped from specs/passed.txt; %s\n", counts, len(specNew.FindAllString(out, -1)), len(specDropped.FindAllString(out, -1)), scoped)
 	return nil
 }
 

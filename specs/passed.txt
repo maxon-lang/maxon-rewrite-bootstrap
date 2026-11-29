@@ -6699,15 +6699,15 @@ process-background-priority.md: process-background-priority.is-stable-across-cal
 process-background-priority.md: process-background-priority.posix-value-is-stable-across-calls
 process-descendants.md: process-descendants.a-child-that-has-signalled-is-a-descendant-until-it-ends
 process-descendants.md: process-descendants.a-detached-sleeper-is-listed-ended-and-named
-process-descendants.md: process-descendants.a-first-call-lists-everything-the-program-started-before-it
+process-descendants.md: process-descendants.a-first-call-lists-everything-the-program-started-before-it @x64-windows,x64-linux
 process-descendants.md: process-descendants.a-name-holding-a-newline-is-one-listed-descendant
 process-descendants.md: process-descendants.a-shell-that-is-forking-when-the-audit-finds-it-leaves-nothing-behind
 process-descendants.md: process-descendants.a-waited-child-is-not-listed
 process-descendants.md: process-descendants.an-armed-case-that-leaves-a-sleeper-reports-it-in-a-framed-line
 process-descendants.md: process-descendants.an-armed-case-that-waits-for-its-child-reports-nothing
 process-descendants.md: process-descendants.an-ended-detached-child-is-not-listed
-process-descendants.md: process-descendants.an-orphaned-detached-grandchild-is-found
-process-descendants.md: process-descendants.the-children-of-an-armed-case-do-not-arm
+process-descendants.md: process-descendants.an-orphaned-detached-grandchild-is-found @x64-windows,x64-linux
+process-descendants.md: process-descendants.the-children-of-an-armed-case-do-not-arm @x64-windows,x64-linux
 process-environment-variable.md: process-environment-variable.finds-a-variable-every-host-has
 process-environment-variable.md: process-environment-variable.unset-name-throws
 process-environment-variable.md: process-environment-variable.value-keeps-everything-past-the-first-separator
@@ -8838,7 +8838,7 @@ subprocess.md: subprocess-a-child-a-signal-killed-is-signalled
 subprocess.md: subprocess-a-child-inherits-no-other-spawns-pipe-ends
 subprocess.md: subprocess-a-child-that-writes-before-it-reads-gets-its-whole-stdin
 subprocess.md: subprocess-a-child-the-program-starts-keeps-the-default-sigpipe-action
-subprocess.md: subprocess-a-deadline-ends-the-grandchild-the-child-started
+subprocess.md: subprocess-a-deadline-ends-the-grandchild-the-child-started @x64-windows
 subprocess.md: subprocess-a-detached-launch-of-a-directory-is-access-denied-not-a-job-refusal
 subprocess.md: subprocess-a-megabyte-fed-to-a-child-that-closes-its-stdin-after-a-pause-ends-in-the-childs-own-exit
 subprocess.md: subprocess-a-megabyte-fed-to-a-child-that-exits-unread-ends-in-the-childs-own-exit
@@ -8862,7 +8862,7 @@ subprocess.md: subprocess-an-environment-entry-holding-a-nul-is-refused-before-t
 subprocess.md: subprocess-an-exit-poll-says-whether-the-child-is-known-gone
 subprocess.md: subprocess-bare-name-is-never-found-in-the-working-directory
 subprocess.md: subprocess-collected-output-keeps-an-embedded-nul
-subprocess.md: subprocess-endtree-ends-the-grandchild-the-child-started
+subprocess.md: subprocess-endtree-ends-the-grandchild-the-child-started @x64-windows
 subprocess.md: subprocess-environment-names-fold-case-on-windows
 subprocess.md: subprocess-error-detach-refused-names-its-cause
 subprocess.md: subprocess-error-tree-not-ended-names-its-cause

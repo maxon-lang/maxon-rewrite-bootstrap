@@ -17,8 +17,8 @@ type conflictResolution int
 const (
 	// resolveByHand is every file that no tool merges: the landing stops and names it.
 	resolveByHand conflictResolution = iota
-	// resolveRowsSorted is a list of rows kept in the order the program that writes it sorts them in: the union of the two sides'
-	// rows.
+	// resolveRowsSorted is the list of passes, kept in the order the program that writes it sorts them in: the union of the two
+	// sides' rows, a row both hold having the union of their scopes (unionPassedRows).
 	resolveRowsSorted
 	// resolveRowsInFileOrder is a table of rows that people append to: the union of the two sides' rows, each side's rows where
 	// they were.
@@ -81,11 +81,11 @@ func rowSet(rows []string) map[string]bool {
 	return set
 }
 
-// unionRows merges the two sides of a file of rows that both changed from base: every row that either side added, and no row
-// that a side deleted, so that a row that one side removed does not come back for the other's not knowing of it. A sorted file
-// is sorted again, with each row once. Otherwise ours keeps its rows where they are and a row that theirs added goes after the
-// row it followed, and after the rows that ours added there, so that two sides that appended to the end have main's rows first.
-func unionRows(sorted bool, base, ours, theirs string) string {
+// unionRows merges the two sides of a table of rows that both changed from base: every row that either side added, and no row
+// that a side deleted, so that a row that one side removed does not come back for the other's not knowing of it. Ours keeps its
+// rows where they are and a row that theirs added goes after the row it followed, and after the rows that ours added there, so
+// that two sides that appended to the end have main's rows first. The list of passes is merged by unionPassedRows.
+func unionRows(base, ours, theirs string) string {
 	baseRows, ourRows, theirRows := splitRows(base), splitRows(ours), splitRows(theirs)
 	inBase, inOurs, inTheirs := rowSet(baseRows), rowSet(ourRows), rowSet(theirRows)
 	var rows []string
@@ -93,15 +93,6 @@ func unionRows(sorted bool, base, ours, theirs string) string {
 		if !inBase[r] || inTheirs[r] {
 			rows = append(rows, r)
 		}
-	}
-	if sorted {
-		for _, r := range theirRows {
-			if !inOurs[r] && !inBase[r] {
-				rows = append(rows, r)
-			}
-		}
-		slices.Sort(rows)
-		return joinRows(slices.Compact(rows))
 	}
 	// at is where the row of theirs that came before is in rows, -1 before the first.
 	at := -1

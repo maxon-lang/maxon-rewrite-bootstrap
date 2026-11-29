@@ -102,8 +102,8 @@ let saveResultsFlag = "--save-results="
 
 let replayResultsFlag = "--replay-results="
 
-// The list of the tests that pass, in the specs directory: one `file.md: test name` per line, written only by the run that
-// records it.
+// The list of the tests that pass, in the specs directory: one row, `file.md: test name` with an optional scope (passedlist.maxon),
+// per line, written only by the run that records it.
 let passedListName = "passed.txt"
 
 let passedBeforeReason = "passed before (specs/passed.txt)"
@@ -148,6 +148,8 @@ typealias CountList = Array with Count
 typealias ReasonIndex = table.StringMap with Count
 
 typealias TestSet = table.StringMap with Count
+
+typealias ScopeIndex = table.StringMap with String
 
 // SpecOptions are the flags of a run over spec files: whether it renews the list of the tests that pass, whether it
 // leaves out the tests that the list has, and whether it fails when one of them does not pass. A run that does none of them
@@ -1009,8 +1011,17 @@ type SpecRun
 	var reasons as ast.StringList
 	var counts as CountList
 	var indexes as ReasonIndex
-	// listed is the keys of the list that was read.
+	// listed is the keys of the list that was read, and held those of them that this host is held to: the unscoped rows and the
+	// scoped ones that name it. A row outside the host's scope is kept in the list and never lost, and a test that passes under
+	// one is counted as new, since recording adds the host to its scope.
 	var listed as TestSet
+	var held as TestSet
+	// host is the target of the system the run is on, and recordsHere whether its gate writes the list (recordsList).
+	var host as String
+	var recordsHere as bool
+	// scopes are the scopes of the rows that the next list holds as scoped, by key: those of the list that was read, which a pass
+	// of this host adds it to, and those of the new passes that no scope of this host's alone could cover.
+	var scopes as ScopeIndex
 	// keptKeys are the tests that the next list holds: those that passed, and those of the list that the run did not find
 	// passing for any reason but the conversion's skip.
 	var keptKeys as ast.StringList
@@ -1029,12 +1040,21 @@ type SpecRun
 	// tests: the first is the run that starts the tool cold, and finishSpecs prints them in one line.
 	var toolRuns as ast.StringList
 
-	static function make(consumes options SpecOptions, before ast.StringList, consumes listPath String, includesManual bool, slowest Count) returns SpecRun
+	static function make(consumes options SpecOptions, before PassedRows, consumes listPath String, includesManual bool, slowest Count, consumes host String) returns SpecRun
 		var listed = TestSet.new()
-		for i in 0 upto before.count() 'keys'
-			listed.insert(before[i].clone(), value: setMember)
-		end 'keys'
-		return SpecRun{options: options, passed: 0, failed: 0, skipped: 0, reasons: ast.StringList.create(0), counts: CountList.create(0), indexes: ReasonIndex.new(), listed: listed, keptKeys: ast.StringList.create(0), lost: 0, includesManual: includesManual, byHand: ast.StringList.create(0), listPath: listPath, saved: ast.StringList.create(0), slowest: Slowest.make(slowest), toolRuns: ast.StringList.create(0)}
+		var held = TestSet.new()
+		var scopes = ScopeIndex.new()
+		for row in before 'rows'
+			listed.insert(row.key.clone(), value: setMember)
+			if holdsRow(row.scope, target: host) 'held'
+				held.insert(row.key.clone(), value: setMember)
+			end 'held'
+			if row.scope != "" 'scoped'
+				scopes.insert(row.key.clone(), value: row.scope.clone())
+			end 'scoped'
+		end 'rows'
+		let recordsHere = recordsList(host)
+		return SpecRun{options: options, passed: 0, failed: 0, skipped: 0, reasons: ast.StringList.create(0), counts: CountList.create(0), indexes: ReasonIndex.new(), listed: listed, held: held, host: host, recordsHere: recordsHere, scopes: scopes, keptKeys: ast.StringList.create(0), lost: 0, includesManual: includesManual, byHand: ast.StringList.create(0), listPath: listPath, saved: ast.StringList.create(0), slowest: Slowest.make(slowest), toolRuns: ast.StringList.create(0)}
 	end 'make'
 
 	// countSkip counts a skipped test under its reason.
@@ -1060,27 +1080,42 @@ type SpecRun
 	// rerunsUnlessPassed is whether the test with this key runs again when the kept results say it did not pass: it is on the list
 	// of the tests that pass, which a failure of it fails the run, or the run reads no list and so holds every test to pass.
 	function rerunsUnlessPassed(key String) returns bool
-		return listed.has(key) or not options.needsList()
+		return held.has(key) or not options.needsList()
 	end 'rerunsUnlessPassed'
 
-	// skipsPassed is whether the test with this key is left out because it passed before.
+	// skipsPassed is whether the test with this key is left out because it passed before, for this host.
 	function skipsPassed(key String) returns bool
-		return options.skipPassed and listed.has(key)
+		return options.skipPassed and held.has(key)
 	end 'skipsPassed'
 
-	// notePass counts a test that passed, and says so when a run that reports new passes finds one that is not listed.
-	function notePass(mutates self, key String)
+	// notePass counts a test that passed, and says so when a run that reports new passes finds one that this host is not held
+	// to yet: one that is not listed, or, on a host that records, one under a scope that leaves it out.
+	function notePass(mutates self, job SpecJob)
 		passed = offsetBy(passed, by: 1)
-		if listed.has(key) or options.adds(key) 'kept'
-			keptKeys.push(key.clone())
+		if listed.has(job.key) or options.adds(job.key) 'kept'
+			keptKeys.push(job.key.clone())
+			if options.record 'recorded'
+				self.recordScope(job)
+			end 'recorded'
 		end 'kept'
-		if options.reportsNew() and not listed.has(key) 'fresh'
-			print("{newPrefix} {key}\n")
+		if options.reportsNew() and not held.has(job.key) and (recordsHere or not listed.has(job.key)) 'fresh'
+			print("{newPrefix} {job.key}\n")
 		end 'fresh'
 		if options.verbose 'say'
-			print("PASS {key}\n")
+			print("PASS {job.key}\n")
 		end 'say'
 	end 'notePass'
+
+	// recordScope has the next list hold the scope of a test that this host passed: a new pass is scoped to the host, a scoped row
+	// gains it, and either has no scope once the recording hosts that run the test all have it. An unscoped row stays so, and no
+	// host is ever taken out of a scope.
+	function recordScope(mutates self, job SpecJob)
+		if listed.has(job.key) and not scopes.has(job.key) 'everyTarget'
+			return
+		end 'everyTarget'
+		let scope = scopeAfterPass(scopes.getOr(job.key, fallback: ""), host: host, runs: recordingRuns(job.test))
+		scopes.insert(job.key.clone(), value: scope)
+	end 'recordScope'
 
 	// noteLost counts a test of the list that did not pass, which a run that requires the list reports.
 	function noteLost(mutates self, key String, what String)
@@ -1095,6 +1130,7 @@ type SpecRun
 			saved.push(resultLine(job.key, result: result))
 		end 'save'
 		let inList = listed.has(job.key)
+		let holds = held.has(job.key)
 		if job.listed 'known'
 			self.countSkip(passedBeforeReason)
 			keptKeys.push(job.key.clone())
@@ -1106,7 +1142,7 @@ type SpecRun
 			end 'kept'
 		end 'byHand' else if result.outcome == TestOutcome.testFailed 'failed'
 			failed = offsetBy(failed, by: 1)
-			if inList and options.requirePassed 'lost'
+			if holds and options.requirePassed 'lost'
 				self.noteLost(job.key, what: result.detail)
 			end 'lost' else 'new'
 				print("FAIL {job.key}: {result.detail}\n")
@@ -1122,17 +1158,17 @@ type SpecRun
 			if inList and job.test.skips.count() > 0 'converted'
 				if options.record 'dropped'
 					print("{droppedPrefix} {job.key}: {result.detail}\n")
-				end 'dropped' else if options.requirePassed 'lost'
+				end 'dropped' else if holds and options.requirePassed 'lost'
 					self.noteLost(job.key, what: "skipped: {result.detail}")
 				end 'lost'
 			end 'converted' else if inList 'kept'
 				keptKeys.push(job.key.clone())
-				if options.requirePassed and not hostSkip(job.test).isSome() 'lost'
+				if holds and options.requirePassed and not hostSkip(job.test).isSome() 'lost'
 					self.noteLost(job.key, what: "skipped: {result.detail}")
 				end 'lost'
 			end 'kept'
 		end 'unsupported' else 'passed'
-			self.notePass(job.key)
+			self.notePass(job)
 			slowest.note(job.key, result: result)
 			if startsSlowTool(job.test) and result.runs > 0 'tool'
 				toolRuns.push("{job.key} {millisText(result.runNanos / result.runs)} ms")
@@ -1302,25 +1338,21 @@ end 'restoreAccess'
 // How long the tool that restores access may run, in milliseconds.
 let restoreAccessDeadlineMs = 30000 as Count
 
-// passedKeysOf is the tests that the text of a list names, one for each line.
-function passedKeysOf(text String) returns ast.StringList
-	var keys = ast.StringList.create(0)
-	let lines = splitLines(withoutCarriageReturns(text, loneToo: false))
-	for i in 0 upto lines.count() 'lines'
-		if lines[i] != "" 'named'
-			keys.push(lines[i].clone())
-		end 'named'
-	end 'lines'
-	return keys
-end 'passedKeysOf'
-
-// writePassedList writes the list of the next run, sorted: the tests this run found passing, and the listed ones that it
-// keeps.
-function writePassedList(path String, tally SpecRun)
+// passedListText is the list of the next run, sorted by test: the tests this run found passing, and the listed ones that it
+// keeps, each with the scope it has in the list (passedlist.maxon).
+function passedListText(tally SpecRun) returns String
 	var keys = tally.keptKeys.clone()
 	project.sortStrings(keys)
-	let text = "{joinLines(keys)}\n"
-	ast.writeOutputText(path, content: text)
+	var rows = ast.StringList.create(0)
+	for key in keys 'keys'
+		rows.push(passedRowText(key, scope: tally.scopes.getOr(key, fallback: "")))
+	end 'keys'
+	return "{joinLines(rows)}\n"
+end 'passedListText'
+
+// writePassedList writes the list of the next run.
+function writePassedList(path String, tally SpecRun)
+	ast.writeOutputText(path, content: passedListText(tally))
 end 'writePassedList'
 
 // printSummary prints the counts, and the skipped tests by reason, the most first; the reasons past the first ones are
@@ -1415,6 +1447,13 @@ function specFiles(path String) returns ast.StringList
 	return files
 end 'specFiles'
 
+// refusedList is the end of a run whose list of the tests that pass has a row that is none: the run holds nothing to a list it
+// cannot read, and a recording one would write it over.
+function refusedList(path String, reason String) returns ExitCode
+	printError("test: {path}: {reason}\n")
+	return diagnosticsExitCode
+end 'refusedList'
+
 // runSpecs runs the tests of the spec files at path as behaviours (startTests), which report the failures in the order of
 // the tests as they go and the counts at the end, and set the code the process exits with. A run that skips the passed tests
 // leaves out those the list has; one that requires them fails when one of them does not pass; one that records writes the
@@ -1423,7 +1462,11 @@ end 'specFiles'
 function runSpecs(path String, options SpecOptions, compiling CorpusOptions, width RunWidth) returns ExitCode
 	let root = project.absolutePath(path)
 	let listPath = project.joinPath(root, name: passedListName)
-	var before = ast.StringList.create(0)
+	var before = PassedRows.create(0)
+	if options.record and not recordsList(hostTarget().name()) 'unrecording'
+		printError("test: {recordPassedFlag} writes the list for a host that records ({joinWith(recordingHosts(), separator: scopeSeparator)}), and {hostTarget().name()} holds the unscoped rows of {passedListName} and records none\n")
+		return usageExitCode
+	end 'unrecording'
 	if options.needsList() 'list'
 		if not project.isDirectoryPath(root) 'file'
 			printError("test: {recordPassedFlag}, {skipPassedFlag} and {requirePassedFlag} take the directory of the specs, which holds {passedListName}\n")
@@ -1435,13 +1478,16 @@ function runSpecs(path String, options SpecOptions, compiling CorpusOptions, wid
 		end 'both'
 		let text = project.readTextFile(listPath)
 		if text.isSome() 'read'
-			before = passedKeysOf(text.unwrap())
+			match consumes passedRowsOf(text.unwrap()) 'rows'
+				refused(reason) then return refusedList(listPath, reason: reason)
+				rows(value) then before = value
+			end 'rows'
 		end 'read' else if not options.record 'missing'
 			printError("test: {listPath} does not exist: run `test {path} {recordPassedFlag}` to write it\n")
 			return diagnosticsExitCode
 		end 'missing'
 	end 'list'
-	let tally = SpecRun.make(options.clone(), before: before, listPath: listPath, includesManual: compiling.includesManual or compiling.compilesOnly, slowest: compiling.slowest)
+	let tally = SpecRun.make(options.clone(), before: before, listPath: listPath, includesManual: compiling.includesManual or compiling.compilesOnly, slowest: compiling.slowest, host: hostTarget().name())
 	var kept = ReplayedResults.make(ast.StringList.create(0), results: ResultList.create(0))
 	if options.replays() 'replay'
 		match consumes readReplayedResults(options.replayPath) 'read'

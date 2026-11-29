@@ -83,7 +83,8 @@ type suiteRun struct {
 	// (recordSpecsFlag), and empty for a run that only requires the list.
 	recordSpecs string
 	// onlyHostTarget has the checks of the runtime and the library run for the host's target alone: a focused gate's
-	// (focused.go), the other targets' being CI's.
+	// (focused.go), the other targets' being CI's. Such a gate also leaves out the names of the list's scoped rows, which only the
+	// full gate prints (specsRequired).
 	onlyHostTarget bool
 	// plainSpecs has the spec step run without the interpreter (a focused gate's, when nothing it reads changed).
 	plainSpecs bool
@@ -202,7 +203,7 @@ func (r suiteRun) steps() ([]laneStep, [][]string) {
 		{step{"self compiles for arm64", func() error { return selfCompilesForArm64(r.compiler) }}, "builds"},
 		{step{"cache", func() error { return cacheTest(r.h, r.compiler) }}, "builds"},
 		{step{"debug info", func() error { return debugInfo(r.h, r.compiler) }}, debugInfoLane},
-		{step{"specs", func() error { return specsRequired(r.compiler, r.recordSpecs != "", !r.plainSpecs) }}, "specs"},
+		{step{"specs", func() error { return specsRequired(r.compiler, r.recordSpecs != "", !r.plainSpecs, !r.onlyHostTarget) }}, "specs"},
 		// Test programs inherit stdin, so one that reads it would wait until the runner's deadline ends it: run gives none.
 		{step{"corpus", func() error {
 			return quiet(nil, r.compiler, slices.Concat([]string{"test"}, verifyFlags(r.h.target), r.testArgs)...)
@@ -645,7 +646,7 @@ var (
 // listed are counted (the line "NEW file.md: test"), so that the list can be extended. A run that records also writes the
 // list again in the same run, as `gate specs` does: the new passes are added, a listed test that the conversion now skips is
 // dropped (the line "DROPPED"), and a listed test that fails stays, so the gate fails on it until it is fixed.
-func specsRequired(compiler string, record, interpret bool) error {
+func specsRequired(compiler string, record, interpret, namesScoped bool) error {
 	flags := []string{"--require-passed"}
 	if record {
 		flags = append(flags, "--record-passed")
@@ -666,11 +667,19 @@ func specsRequired(compiler string, record, interpret bool) error {
 		return fmt.Errorf("%s\nspecs: %s", strings.Join(lost, "\n"), counts)
 	}
 	news := len(specNew.FindAllString(out, -1))
-	if record {
-		fmt.Printf("specs: %s; %d added to and %d dropped from specs/passed.txt\n", counts, news, len(specDropped.FindAllString(out, -1)))
-		return nil
+	scoped, names, err := scopedReport(abs(filepath.Join(specsDir, specsPassedFile)))
+	if err != nil {
+		return err
 	}
-	fmt.Printf("specs: %s; %d new, to add to specs/passed.txt with: %s\n", counts, news, recordCommand)
+	if record {
+		fmt.Printf("specs: %s; %d added to and %d dropped from specs/passed.txt; %s\n", counts, news, len(specDropped.FindAllString(out, -1)), scoped)
+	} else {
+		fmt.Printf("specs: %s; %d new, to add to specs/passed.txt with: %s; %s\n", counts, news, recordCommand, scoped)
+	}
+	if namesScoped && len(names) > 0 {
+		fmt.Println(scopedHeading)
+		fmt.Println(strings.Join(names, "\n"))
+	}
 	return nil
 }
 

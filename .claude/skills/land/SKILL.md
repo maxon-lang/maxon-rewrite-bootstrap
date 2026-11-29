@@ -58,7 +58,8 @@ Run it in the worktree of the branch to land, with the work committed (a changed
       `--maxon-specs`) and the spec step with the listed passes required, and what the regeneration changed goes into your
       commit; **iii**, a common hand-written file (`README.md` merged cleanly does not count) or either side touches
       `stdlib/`, `cmd/convert/` or `cmd/gate/`: the full focused gate. A rebase conflict in those written-again files is
-      resolved by tool (`specs/passed.txt` and `skips.tsv`: the union of the rows, none that a side deleted; the others:
+      resolved by tool (`specs/passed.txt` and `skips.tsv`: the union of the rows, none that a side deleted, the scopes of a row both
+      sides hold united; the others:
       regenerated) and the landing regenerates;
    2. takes the **landing lock**, the branch `land-lock` of origin, whose commit says `<machine> <branch> <UTC time>`. A lock
       held by another is waited for (the holder is printed every 15 s, for at most `--wait`, 20 minutes, then it exits 1);
@@ -173,6 +174,17 @@ green: a Mac change to the Windows timed wait is the example.
   the test say so itself next time (a watchdog that names the step, inside the runner's deadline).
 - **Never loosen a bound, mark a test unsupported, or edit `specs/passed.txt` to get green.** A status changes through
   the conversion's rows.
+- **Rows of `specs/passed.txt` may be scoped, and the gate writes the scopes, never you.** A row is `file.md: test` (every
+  target holds it) or `file.md: test @x64-windows,x64-linux` (only those targets do; README "Tests", scoped rows). Your gate's
+  record step adds each new pass **scoped to your own host** (`x64-windows` on Windows, `arm64-macos` on the Mac, `x64-linux` in
+  the cloud agent's container), adds your host to the scope of a scoped row it passes, and drops the suffix once every recording
+  host that runs the test has it, so what a landing commits to `specs/passed.txt` is the record step's output: commit exactly
+  that, and do not widen, narrow or drop a scope by hand, and never remove another host's target. Your host is held only to the
+  rows that are unscoped or name it, so a scoped row of another host's passing cannot fail your gate, and a test that fails on
+  your host and passes on theirs is theirs to fix, not yours to unscope. `arm64-linux` (CI) never records and is held to the
+  unscoped rows only. The gate's spec line says how many listed rows are scoped, and the full gate names them; a rebase
+  conflict in the list is merged by tool, uniting the scopes of a row both sides hold. A row the parser refuses (a typo in a
+  target, a target that does not record, targets out of order) stops the gate and the landing, naming the line.
 
 ## The landing report
 

@@ -276,7 +276,14 @@ func (g landGit) resolveConflict(ctx context.Context, path string) (bool, error)
 			return false, err
 		}
 	}
-	merged := unionRows(resolution == resolveRowsSorted, texts[baseStage], texts[mainStage], texts[landingStage])
+	merged := ""
+	if resolution == resolveRowsSorted {
+		if merged, err = unionPassedRows(texts[baseStage], texts[mainStage], texts[landingStage]); err != nil {
+			return false, fmt.Errorf("%s: %w", path, err)
+		}
+	} else {
+		merged = unionRows(texts[baseStage], texts[mainStage], texts[landingStage])
+	}
 	if err := os.WriteFile(filepath.Join(g.dir, filepath.FromSlash(path)), []byte(merged), resolvedFileMode); err != nil {
 		return false, err
 	}
