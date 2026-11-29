@@ -513,7 +513,7 @@ over as a line when the end is found, so the text is the three lines in order, a
 their end.
 ```maxon
 function linesArguments() returns StringArray
-	let argv = StringArray.create(0)
+	var argv = StringArray.create(0)
 	argv.push("/c")
 	argv.push("echo")
 	argv.push("first&")
@@ -528,14 +528,14 @@ function bothEnded(child StreamingSubprocess) returns bool
 	return child.streamHasEnded(StdioStream.stdout) and child.streamHasEnded(StdioStream.stderr)
 end 'bothEnded'
 
-function drained(reader ChildOutputReader, marker String) returns String
+function drained(mutates reader ChildOutputReader, marker String) returns String
 	var seen = ""
 	while true 'reading'
 		let read = try reader.readLine() otherwise (e) 'failed'
 			return "{seen}threw {e.name}|"
 		end 'failed'
 		match read 'read'
-			line(text) then seen.append("{marker}{text}|")
+			line(text) then seen = "{seen}{marker}{text}|"
 			ended then return seen
 		end 'read'
 	end 'reading'
@@ -543,10 +543,10 @@ function drained(reader ChildOutputReader, marker String) returns String
 end 'drained'
 
 function main() returns ExitCode
-	let child = try StreamingSubprocess.spawn(MxExecutable.name("cmd"), arguments: linesArguments()) otherwise return 3
+	var child = try StreamingSubprocess.spawn(MxExecutable.name("cmd"), arguments: linesArguments()) otherwise return 3
 	let openAtStart = not child.streamHasEnded(StdioStream.stdout) and not child.streamHasEnded(StdioStream.stderr)
-	let out = try child.takeStdout() otherwise return 4
-	let err = try child.takeStderr() otherwise return 5
+	var out = try child.takeStdout() otherwise return 4
+	var err = try child.takeStderr() otherwise return 5
 	let fromOut = drained(out, marker: "")
 	let fromErr = drained(err, marker: "err:")
 	let endedAfter = bothEnded(child)
@@ -569,7 +569,7 @@ openAtStart=true seen=first|second|tail| endedAfter=true
 `first`, `second` and an unterminated `tail`.
 ```maxon
 function linesArguments() returns StringArray
-	let argv = StringArray.create(0)
+	var argv = StringArray.create(0)
 	argv.push("-c")
 	argv.push("echo first; echo second; printf tail")
 	return argv
@@ -579,14 +579,14 @@ function bothEnded(child StreamingSubprocess) returns bool
 	return child.streamHasEnded(StdioStream.stdout) and child.streamHasEnded(StdioStream.stderr)
 end 'bothEnded'
 
-function drained(reader ChildOutputReader, marker String) returns String
+function drained(mutates reader ChildOutputReader, marker String) returns String
 	var seen = ""
 	while true 'reading'
 		let read = try reader.readLine() otherwise (e) 'failed'
 			return "{seen}threw {e.name}|"
 		end 'failed'
 		match read 'read'
-			line(text) then seen.append("{marker}{text}|")
+			line(text) then seen = "{seen}{marker}{text}|"
 			ended then return seen
 		end 'read'
 	end 'reading'
@@ -594,10 +594,10 @@ function drained(reader ChildOutputReader, marker String) returns String
 end 'drained'
 
 function main() returns ExitCode
-	let child = try StreamingSubprocess.spawn(MxExecutable.name("sh"), arguments: linesArguments()) otherwise return 3
+	var child = try StreamingSubprocess.spawn(MxExecutable.name("sh"), arguments: linesArguments()) otherwise return 3
 	let openAtStart = not child.streamHasEnded(StdioStream.stdout) and not child.streamHasEnded(StdioStream.stderr)
-	let out = try child.takeStdout() otherwise return 4
-	let err = try child.takeStderr() otherwise return 5
+	var out = try child.takeStdout() otherwise return 4
+	var err = try child.takeStderr() otherwise return 5
 	let fromOut = drained(out, marker: "")
 	let fromErr = drained(err, marker: "err:")
 	let endedAfter = bothEnded(child)

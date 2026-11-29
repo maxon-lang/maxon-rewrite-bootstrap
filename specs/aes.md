@@ -741,18 +741,18 @@ function digit(symbol Byte) returns Byte
 	if symbol >= 0x61 'letter'
 		return symbol - 0x57
 	end 'letter'
-	return symbol - 0x30
+	return try symbol - 0x30 otherwise panic("out of range")
 end 'digit'
 
 function fromHex(hex String) returns ByteArray
-	let bytes = ByteArray.create(0)
+	var bytes = ByteArray.create(0)
 	var high = 0 as Byte
 	var isHigh = true
 	for symbol in hex.bytes() 'eachSymbol'
 		if isHigh 'first'
 			high = digit(symbol)
 		end 'first' else 'second'
-			bytes.push(high * 16 + digit(symbol))
+			bytes.push(try high * 16 + digit(symbol) otherwise panic("out of range"))
 		end 'second'
 		isHigh = not isHigh
 	end 'eachSymbol'
@@ -768,7 +768,7 @@ function toHex(bytes ByteArray) returns String
 end 'toHex'
 
 function filler(count Count) returns ByteArray
-	let bytes = ByteArray.create(0)
+	var bytes = ByteArray.create(0)
 	for _ in 0 upto count 'eachByte'
 		bytes.push(0x5A)
 	end 'eachByte'
@@ -779,16 +779,16 @@ function vector(keyHex String, expectedHex String)
 	let aes = try Aes.create(fromHex(keyHex)) otherwise panic("the key is valid")
 	let plain = fromHex("00112233445566778899aabbccddeeff")
 	let expected = fromHex(expectedHex)
-	let middle = filler(40)
+	var middle = filler(40)
 	try aes.encryptBlockInto(plain, output: middle, at: 11) otherwise panic("the block is 16 bytes")
 	let framed = "{toHex(filler(11))}{expectedHex}{toHex(filler(13))}"
-	let opened = filler(20)
+	var opened = filler(20)
 	try aes.decryptBlockInto(expected, output: opened, at: 2) otherwise panic("the block is 16 bytes")
 	let restored = "{toHex(filler(2))}00112233445566778899aabbccddeeff{toHex(filler(2))}"
-	let inPlace = plain.clone()
-	try aes.encryptBlockInto(inPlace, output: inPlace, at: 0) otherwise panic("the block is 16 bytes")
-	try aes.decryptBlockInto(inPlace, output: inPlace, at: 0) otherwise panic("the block is 16 bytes")
-	let grown = filler(3)
+	var inPlace = plain.clone()
+	try aes.encryptBlockInto(inPlace.clone(), output: inPlace, at: 0) otherwise panic("the block is 16 bytes")
+	try aes.decryptBlockInto(inPlace.clone(), output: inPlace, at: 0) otherwise panic("the block is 16 bytes")
+	var grown = filler(3)
 	try aes.encryptBlockInto(plain, output: grown, at: 6) otherwise panic("the block is 16 bytes")
 	let gap = "{toHex(filler(3))}000000{expectedHex}"
 	print("{toHex(middle) == framed} {toHex(opened) == restored} {toHex(inPlace) == toHex(plain)} {toHex(grown) == gap}\n")
@@ -799,18 +799,18 @@ function main() returns ExitCode
 	vector("000102030405060708090a0b0c0d0e0f1011121314151617", expectedHex: "dda97ca4864cdfe06eaf70a0ec0d7191")
 	vector("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f", expectedHex: "8ea2b7ca516745bfeafc49904b496089")
 	let aes = try Aes.create(fromHex("000102030405060708090a0b0c0d0e0f")) otherwise panic("the key is valid")
-	let untouched = filler(20)
+	var untouched = filler(20)
 	var refusals = ""
 	try aes.encryptBlockInto(fromHex("00112233"), output: untouched, at: 1) otherwise (failure) 'encryptRefused'
 		match failure 'reason'
-			invalidKeyLength then refusals.append("key ")
-			invalidBlockLength then refusals.append("block ")
+			invalidKeyLength then refusals = "{refusals}key "
+			invalidBlockLength then refusals = "{refusals}block "
 		end 'reason'
 	end 'encryptRefused'
 	try aes.decryptBlockInto(fromHex("00112233"), output: untouched, at: 1) otherwise (failure) 'decryptRefused'
 		match failure 'reason'
-			invalidKeyLength then refusals.append("key ")
-			invalidBlockLength then refusals.append("block ")
+			invalidKeyLength then refusals = "{refusals}key "
+			invalidBlockLength then refusals = "{refusals}block "
 		end 'reason'
 	end 'decryptRefused'
 	print("{refusals}{toHex(untouched) == toHex(filler(20))}\n")

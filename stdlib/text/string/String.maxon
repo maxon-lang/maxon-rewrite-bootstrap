@@ -26,4 +26,23 @@ extension String
 		pieces.push(sliceBytes(at, endPos: length).clone())
 		return pieces
 	end 'split'
+
+	/// The index of the grapheme cluster before the one at idx, for a walk backward. It throws invalidIndex at the start,
+	/// which has none before it.
+	public function indexBefore(idx StringIndex) returns StringIndex throws StringError
+		if idx.bytePos() == 0 'atStart'
+			throw StringError.invalidIndex
+		end 'atStart'
+		// The walk is forward from the start: the backward scan, findGraphemeStart, is the unicode module's, which names
+		// this one.
+		var at = startIndex()
+		while true 'walk'
+			let next = try indexAfter(at)
+			if next.bytePos() >= idx.bytePos() 'found'
+				return at
+			end 'found'
+			at = next
+		end 'walk'
+		panic("String.indexBefore: the walk returns at the index or throws at the end")
+	end 'indexBefore'
 end 'String'

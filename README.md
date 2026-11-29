@@ -5230,7 +5230,8 @@ view of the receiver (`returns borrowed String`); the compiler, which is built w
 text with `table.blankTrimmed`, and the runtime's whitespace scans the seed's `trim` lowers to go with the next seed,
 `toLower` and `toUpper` map the ASCII letters only, as maxon's do. `split(delimiter)` gives the pieces between the delimiters as an array of copies, since an array holds no view
 (`stdlib/text/string/String.maxon`), `indexAfter(index)` the index of the next grapheme cluster (`StringError.invalidIndex` at the
-end), and `byteAtOrPanic(i)` is `byteAt(i)` under the name maxon's library calls it. The library tiers' doors to the bytes as
+end), `indexBefore(index)` the index of the one before it, found by a walk from the start (`invalidIndex` at the start), both
+written in the library, and `byteAtOrPanic(i)` is `byteAt(i)` under the name maxon's library calls it. The library tiers' doors to the bytes as
 a buffer, `addressableBytes()` and `String.init(managed)`, copy them, where maxon's lend and wrap the String's own buffer: a
 String owns its bytes, which the String itself may hold where they are few, so there is no buffer to lend. A slice and a trim are a view: a String of the receiver's
 bytes that owns none, made in place with no allocation (`rt.str.view`: the address, and a word of the length, the
@@ -6499,7 +6500,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
 - **A String is built by interpolation.** There is no `StringBuilder` and no `String.append`: an interpolation assigned
   back to the String it starts with, `s = "{s}{x}"`, appends in place, and an interpolation is one allocation with each
   part written into place (see "Text"). `fix` (which `specs.ps1` and `stdlib.ps1` run) writes a statement `place.append(x)`
-  of maxon's String as that interpolation, and `cmd/convert` writes a builder that only gathers text (made by
+  of maxon's String, on its own line or as a match arm's action, as that interpolation, and `cmd/convert` writes a builder that only gathers text (made by
   `StringBuilder.create()`, then statements `b.append(x)` and one `b.build()`, its last use) as that String.
 - **Source text follows Zig's rules and two more** (see "Source text"). As in maxon, a name is ASCII and a non-ASCII
   character outside comments and string literals is `E1010`. The rest differ: maxon accepts malformed UTF-8 in a comment
