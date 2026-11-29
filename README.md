@@ -3493,6 +3493,8 @@ edit to `runtime/` rebuilds everything.
 - A block's label may not be the label of a block that encloses it, or the name of the function, method or type that holds
   it (`E2081`, at the inner label): an `end` names the innermost one, so a repeat leaves it ambiguous. Blocks that do not
   enclose one another share a label.
+- A block's label is a word of letters, digits, `_` and `-` in quotes that starts with no digit (`'check-exit'`); a hyphen
+  may stand anywhere in it, as maxon, which reads a label as a character literal, allows.
 - A `default` arm is the last arm of its match (`E2029`, at the first arm after it), the action of an arm is one statement, so
   a block-form `try` or a `try` with a block handler there is `E2049` as an `if` is, and the operand of a cast is no cast, with
   or without parentheses (`E2079`, at the outer `as`).

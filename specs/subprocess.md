@@ -64,20 +64,19 @@ streams at once — plus the streaming handle, the async spawn, and the
 byte-transparency of both capture paths.
 
 <!-- test: subprocess-run-collect -->
-<!-- skip: minimaxon does not parse the converted source: Expected a label but got 'check-success' -->
 <!-- unsupported-targets: wasm32-wasi -->
 ```maxon
 function main() returns ExitCode
 	#if os(Windows)
-	let exe = MxExecutable.name("cmd")
-	let argv = StringArray.create(0)
-	argv.push("/c")
-	argv.push("echo")
-	argv.push("hello")
+		let exe = MxExecutable.name("cmd")
+		var argv = StringArray.create(0)
+		argv.push("/c")
+		argv.push("echo")
+		argv.push("hello")
 	#else
-	let exe = MxExecutable.path(try FilePath.from("/bin/echo") otherwise return 2)
-	let argv = StringArray.create(0)
-	argv.push("hello")
+		let exe = MxExecutable.path(try FilePath.from("/bin/echo") otherwise return 2)
+		var argv = StringArray.create(0)
+		argv.push("hello")
 	#endif
 	let result = try MxSubprocess.run(exe, arguments: argv) otherwise return 2
 	if not result.succeeded() 'check-success'
@@ -104,20 +103,19 @@ end 'main'
 ```
 
 <!-- test: subprocess-run-path -->
-<!-- skip: minimaxon does not parse the converted source: Expected a label but got 'check-success' -->
 <!-- unsupported-targets: wasm32-wasi -->
 ```maxon
 function main() returns ExitCode
 	#if os(Windows)
-	let exe = MxExecutable.path(try FilePath.from("C:/Windows/System32/cmd.exe") otherwise return 2)
-	let argv = StringArray.create(0)
-	argv.push("/c")
-	argv.push("echo")
-	argv.push("via-path")
+		let exe = MxExecutable.path(try FilePath.from("C:/Windows/System32/cmd.exe") otherwise return 2)
+		var argv = StringArray.create(0)
+		argv.push("/c")
+		argv.push("echo")
+		argv.push("via-path")
 	#else
-	let exe = MxExecutable.path(try FilePath.from("/bin/echo") otherwise return 2)
-	let argv = StringArray.create(0)
-	argv.push("via-path")
+		let exe = MxExecutable.path(try FilePath.from("/bin/echo") otherwise return 2)
+		var argv = StringArray.create(0)
+		argv.push("via-path")
 	#endif
 	let result = try MxSubprocess.run(exe, arguments: argv) otherwise return 3
 	if not result.succeeded() 'check-success'
@@ -134,21 +132,20 @@ end 'main'
 ```
 
 <!-- test: subprocess-cwd -->
-<!-- skip: minimaxon does not parse the converted source: Expected a label but got 'check-success' -->
 <!-- unsupported-targets: wasm32-wasi -->
 ```maxon
 function main() returns ExitCode
 	let cwd = Directory.currentPath()
 	#if os(Windows)
-	let exe = MxExecutable.name("cmd")
-	let argv = StringArray.create(0)
-	argv.push("/c")
-	argv.push("cd")
+		let exe = MxExecutable.name("cmd")
+		var argv = StringArray.create(0)
+		argv.push("/c")
+		argv.push("cd")
 	#else
-	let exe = MxExecutable.path(try FilePath.from("/bin/pwd") otherwise return 2)
-	let argv = StringArray.create(0)
+		let exe = MxExecutable.path(try FilePath.from("/bin/pwd") otherwise return 2)
+		let argv = StringArray.create(0)
 	#endif
-	let result = try MxSubprocess.run(exe, arguments: argv, workingDirectory: WorkingDirectory.at(cwd)) otherwise return 2
+	let result = try MxSubprocess.run(exe, arguments: argv, workingDirectory: WorkingDirectory.at(cwd.clone())) otherwise return 2
 	if not result.succeeded() 'check-success'
 		return 3
 	end 'check-success'
@@ -169,7 +166,6 @@ end 'main'
 ```
 
 <!-- test: subprocess-stdin-bytes -->
-<!-- skip: minimaxon does not parse the converted source: Expected a label but got 'check-success' -->
 <!-- unsupported-targets: wasm32-wasi -->
 ```maxon
 function main() returns ExitCode
@@ -177,11 +173,11 @@ function main() returns ExitCode
 	// least one character — i.e. every non-empty line of stdin. We feed it two
 	// lines and expect both back on stdout.
 	#if os(Windows)
-	let c = Configuration.create(MxExecutable.name("findstr"))
+		var c = Configuration.create(MxExecutable.name("findstr"))
 	#else
-	let c = Configuration.create(MxExecutable.path(try FilePath.from("/usr/bin/grep") otherwise return 2))
+		var c = Configuration.create(MxExecutable.path(try FilePath.from("/usr/bin/grep") otherwise return 2))
 	#endif
-	let argv = StringArray.create(0)
+	var argv = StringArray.create(0)
 	argv.push(".")
 	c.arguments = argv
 	c.standardInput = InputSource.bytes("abc\ndef\n")
@@ -203,7 +199,6 @@ end 'main'
 ```
 
 <!-- test: subprocess-streaming-roundtrip -->
-<!-- skip: minimaxon does not parse the converted source: Expected a label but got 'check-a' -->
 <!-- unsupported-targets: wasm32-wasi -->
 `StreamingSubprocess` keeps the child's pipes open and drives stdio
 by hand, line by line. We spawn a line-echo child (`findstr "x*"` on
@@ -222,24 +217,24 @@ OS process slot.
 ```maxon
 function textOf(read LineOrEnd) returns String
 	return match read 'read'
-		line(text) gives text
+		line(text) gives text.clone()
 		ended gives "<ended>"
 	end 'read'
 end 'textOf'
 
 function main() returns ExitCode
 	#if os(Windows)
-	let exe = MxExecutable.path(try FilePath.from("C:/Windows/System32/cmd.exe") otherwise return 2)
-	let argv = StringArray.create(0)
-	argv.push("/c")
-	argv.push("findstr")
-	argv.push("x*")
+		let exe = MxExecutable.path(try FilePath.from("C:/Windows/System32/cmd.exe") otherwise return 2)
+		var argv = StringArray.create(0)
+		argv.push("/c")
+		argv.push("findstr")
+		argv.push("x*")
 	#else
-	let exe = MxExecutable.path(try FilePath.from("/bin/cat") otherwise return 2)
-	let argv = StringArray.create(0)
+		let exe = MxExecutable.path(try FilePath.from("/bin/cat") otherwise return 2)
+		let argv = StringArray.create(0)
 	#endif
-	let child = try StreamingSubprocess.spawn(exe, arguments: argv) otherwise return 3
-	let reader = try child.takeStdout() otherwise return 3
+	var child = try StreamingSubprocess.spawn(exe, arguments: argv) otherwise return 3
+	var reader = try child.takeStdout() otherwise return 3
 	try child.writeStdinLine("alpha") otherwise return 4
 	try child.writeStdinLine("beta") otherwise return 4
 	try child.writeStdinLine("gamma") otherwise return 4
@@ -452,7 +447,6 @@ I/O failed: a payload is already queued for the child's stdin
 ```
 
 <!-- test: subprocess-streaming-spawn-from-green-thread -->
-<!-- skip: minimaxon does not parse the converted source: Expected a label but got 'check-a' -->
 <!-- unsupported-targets: wasm32-wasi -->
 The case above spawns from `main`, i.e. from the OS thread's own stack. This
 one spawns the identical child from inside an `async` body, i.e. from a GREEN
@@ -471,24 +465,24 @@ typealias StepCode = int(0 to 9)
 
 function textOf(read LineOrEnd) returns String
 	return match read 'read'
-		line(text) gives text
+		line(text) gives text.clone()
 		ended gives "<ended>"
 	end 'read'
 end 'textOf'
 
 function echoFromGreenThread() returns StepCode
 	#if os(Windows)
-	let exe = MxExecutable.path(try FilePath.from("C:/Windows/System32/cmd.exe") otherwise return 2)
-	let argv = StringArray.create(0)
-	argv.push("/c")
-	argv.push("findstr")
-	argv.push("x*")
+		let exe = MxExecutable.path(try FilePath.from("C:/Windows/System32/cmd.exe") otherwise return 2)
+		var argv = StringArray.create(0)
+		argv.push("/c")
+		argv.push("findstr")
+		argv.push("x*")
 	#else
-	let exe = MxExecutable.path(try FilePath.from("/bin/cat") otherwise return 2)
-	let argv = StringArray.create(0)
+		let exe = MxExecutable.path(try FilePath.from("/bin/cat") otherwise return 2)
+		let argv = StringArray.create(0)
 	#endif
-	let child = try StreamingSubprocess.spawn(exe, arguments: argv) otherwise return 3
-	let reader = try child.takeStdout() otherwise return 3
+	var child = try StreamingSubprocess.spawn(exe, arguments: argv) otherwise return 3
+	var reader = try child.takeStdout() otherwise return 3
 	try child.writeStdinLine("alpha") otherwise return 4
 	// Signal EOF so the child drains its input and exits.
 	child.closeStdin()
@@ -2022,20 +2016,19 @@ spawnFailed names inherit true
 ```
 
 <!-- test: subprocess-exit-code -->
-<!-- skip: minimaxon does not parse the converted source: Expected a label but got 'check-exit' -->
 <!-- unsupported-targets: wasm32-wasi -->
 ```maxon
 function main() returns ExitCode
 	#if os(Windows)
-	let exe = MxExecutable.name("cmd")
-	let argv = StringArray.create(0)
-	argv.push("/c")
-	argv.push("exit 42")
+		let exe = MxExecutable.name("cmd")
+		var argv = StringArray.create(0)
+		argv.push("/c")
+		argv.push("exit 42")
 	#else
-	let exe = MxExecutable.path(try FilePath.from("/bin/sh") otherwise return 2)
-	let argv = StringArray.create(0)
-	argv.push("-c")
-	argv.push("exit 42")
+		let exe = MxExecutable.path(try FilePath.from("/bin/sh") otherwise return 2)
+		var argv = StringArray.create(0)
+		argv.push("-c")
+		argv.push("exit 42")
 	#endif
 	let result = try MxSubprocess.run(exe, arguments: argv) otherwise return 2
 	if result.exitCode() != 42 'check-exit'
@@ -2140,22 +2133,21 @@ ended as expected
 ```
 
 <!-- test: subprocess-stderr-collect -->
-<!-- skip: minimaxon does not parse the converted source: Expected a label but got 'check-success' -->
 <!-- unsupported-targets: wasm32-wasi -->
 ```maxon
 function main() returns ExitCode
 	// `echo err 1>&2` writes "err" to stderr only (shell redirection works the
 	// same in cmd and sh).
 	#if os(Windows)
-	let exe = MxExecutable.name("cmd")
-	let argv = StringArray.create(0)
-	argv.push("/c")
-	argv.push("echo err 1>&2")
+		let exe = MxExecutable.name("cmd")
+		var argv = StringArray.create(0)
+		argv.push("/c")
+		argv.push("echo err 1>&2")
 	#else
-	let exe = MxExecutable.path(try FilePath.from("/bin/sh") otherwise return 2)
-	let argv = StringArray.create(0)
-	argv.push("-c")
-	argv.push("echo err 1>&2")
+		let exe = MxExecutable.path(try FilePath.from("/bin/sh") otherwise return 2)
+		var argv = StringArray.create(0)
+		argv.push("-c")
+		argv.push("echo err 1>&2")
 	#endif
 	let result = try MxSubprocess.run(exe, arguments: argv) otherwise return 2
 	if not result.succeeded() 'check-success'
@@ -2177,7 +2169,6 @@ end 'main'
 ```
 
 <!-- test: subprocess-collect-exceeds-pipe-buffer -->
-<!-- skip: minimaxon does not parse the converted source: Expected a label but got 'check-success' -->
 <!-- unsupported-targets: wasm32-wasi -->
 ```maxon
 function main() returns ExitCode
@@ -2191,15 +2182,15 @@ function main() returns ExitCode
 	// many iterations because the suite runs below normal priority, where a shell
 	// loop of tens of thousands of iterations can starve past the run deadline.
 	#if os(Windows)
-	let exe = MxExecutable.name("cmd")
-	let argv = StringArray.create(0)
-	argv.push("/c")
-	argv.push("(for /L %i in (1,1,1100) do @echo 0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789) & echo stdout-tail & (for /L %j in (1,1,1100) do @echo 0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789 1>&2) & echo stderr-tail 1>&2")
+		let exe = MxExecutable.name("cmd")
+		var argv = StringArray.create(0)
+		argv.push("/c")
+		argv.push("(for /L %i in (1,1,1100) do @echo 0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789) & echo stdout-tail & (for /L %j in (1,1,1100) do @echo 0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789 1>&2) & echo stderr-tail 1>&2")
 	#else
-	let exe = MxExecutable.path(try FilePath.from("/bin/sh") otherwise return 2)
-	let argv = StringArray.create(0)
-	argv.push("-c")
-	argv.push("i=1; while [ $i -le 1100 ]; do echo 0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789; echo 0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789 1>&2; i=$((i+1)); done; echo stdout-tail; echo stderr-tail 1>&2")
+		let exe = MxExecutable.path(try FilePath.from("/bin/sh") otherwise return 2)
+		var argv = StringArray.create(0)
+		argv.push("-c")
+		argv.push("i=1; while [ $i -le 1100 ]; do echo 0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789; echo 0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789 1>&2; i=$((i+1)); done; echo stdout-tail; echo stderr-tail 1>&2")
 	#endif
 	let result = try MxSubprocess.run(exe, arguments: argv) otherwise return 2
 	if not result.succeeded() 'check-success'
@@ -2255,7 +2246,6 @@ end 'main'
 ```
 
 <!-- test: subprocess-async-await -->
-<!-- skip: minimaxon does not parse the converted source: Expected a label but got 'check-success' -->
 <!-- unsupported-targets: wasm32-wasi -->
 Async round-trip: spawn `cmd /c echo hello` as a green thread via
 `async Subprocess.run(...)` and consume the result through `try await`.
@@ -2268,15 +2258,15 @@ across the green-thread entry to Win32.
 ```maxon
 function main() returns ExitCode
 	#if os(Windows)
-	let exe = MxExecutable.name("cmd")
-	let argv = StringArray.create(0)
-	argv.push("/c")
-	argv.push("echo")
-	argv.push("hello")
+		let exe = MxExecutable.name("cmd")
+		var argv = StringArray.create(0)
+		argv.push("/c")
+		argv.push("echo")
+		argv.push("hello")
 	#else
-	let exe = MxExecutable.path(try FilePath.from("/bin/echo") otherwise return 2)
-	let argv = StringArray.create(0)
-	argv.push("hello")
+		let exe = MxExecutable.path(try FilePath.from("/bin/echo") otherwise return 2)
+		var argv = StringArray.create(0)
+		argv.push("hello")
 	#endif
 	let p = async MxSubprocess.run(exe, arguments: argv)
 	let result = try await p otherwise return 2
@@ -2297,7 +2287,6 @@ end 'main'
 ```
 
 <!-- test: subprocess-async-multi -->
-<!-- skip: minimaxon does not parse the converted source: Expected a label but got 'check-success' -->
 <!-- unsupported-targets: wasm32-wasi -->
 Spawn four `async Subprocess.run(...)` calls back-to-back, store the
 promises in an array, then drain them in order. Each child is a
@@ -2317,18 +2306,18 @@ typealias SubPArray = Array with SubP
 
 function main() returns ExitCode
 	#if os(Windows)
-	let exe = MxExecutable.name("cmd")
+		let exe = MxExecutable.name("cmd")
 	#else
-	let exe = MxExecutable.path(try FilePath.from("/bin/echo") otherwise return 7)
+		let exe = MxExecutable.path(try FilePath.from("/bin/echo") otherwise return 7)
 	#endif
 	let count = 4
-	let promises = SubPArray.create(0)
+	var promises = SubPArray.create(0)
 	var i = 0 as FullRangeInt
 	while i < count 'spawn'
-		let argv = StringArray.create(0)
+		var argv = StringArray.create(0)
 		#if os(Windows)
-		argv.push("/c")
-		argv.push("echo")
+			argv.push("/c")
+			argv.push("echo")
 		#endif
 		argv.push("child-{i}")
 		promises.push(async MxSubprocess.run(exe.clone(), arguments: argv.clone()))
@@ -2346,7 +2335,7 @@ function main() returns ExitCode
 		if r.exitCode() != 0 'check-exit'
 			return 5
 		end 'check-exit'
-		j = j + 1
+		j = try j + 1 otherwise panic("out of range")
 	end 'drain'
 	if j != count 'check-count'
 		return 6
@@ -2359,7 +2348,6 @@ end 'main'
 ```
 
 <!-- test: subprocess-async-parallel -->
-<!-- skip: minimaxon does not parse the converted source: Expected a label but got 'check-success' -->
 <!-- unsupported-targets: wasm32-wasi -->
 Spawn four `async Subprocess.run(...)` calls that each sleep ~1 second
 (`ping 127.0.0.1 -n 2` does one ping immediately, waits ~1s, then a
@@ -2396,26 +2384,26 @@ let ChildCount = 4
 let SpreadAllowanceInFirstCompletions = 2
 
 function sleepArgs() returns StringArray
-	let argv = StringArray.create(0)
+	var argv = StringArray.create(0)
 	#if os(Windows)
-	argv.push("/c")
-	argv.push("ping")
-	argv.push("127.0.0.1")
-	argv.push("-n")
-	argv.push("2")
+		argv.push("/c")
+		argv.push("ping")
+		argv.push("127.0.0.1")
+		argv.push("-n")
+		argv.push("2")
 	#else
-	argv.push("1")
+		argv.push("1")
 	#endif
 	return argv
 end 'sleepArgs'
 
 function main() returns ExitCode
 	#if os(Windows)
-	let exe = MxExecutable.name("cmd")
+		let exe = MxExecutable.name("cmd")
 	#else
-	let exe = MxExecutable.path(try FilePath.from("/bin/sleep") otherwise return 7)
+		let exe = MxExecutable.path(try FilePath.from("/bin/sleep") otherwise return 7)
 	#endif
-	let promises = SubPArray.create(0)
+	var promises = SubPArray.create(0)
 	let start = Clock.nowMs()
 	var spawned = 0 as ChildTally
 	while spawned < ChildCount 'spawn'
@@ -2435,9 +2423,9 @@ function main() returns ExitCode
 			firstCompletion = completedAt
 		end 'isFirst'
 		lastCompletion = completedAt
-		awaited = awaited + 1
+		awaited = try awaited + 1 otherwise panic("out of range")
 	end 'drain'
-	if lastCompletion - firstCompletion >= firstCompletion * SpreadAllowanceInFirstCompletions 'check-overlap'
+	if (try lastCompletion - firstCompletion otherwise panic("out of range")) >= (try firstCompletion * SpreadAllowanceInFirstCompletions otherwise panic("out of range")) 'check-overlap'
 		return 4
 	end 'check-overlap'
 	return 0

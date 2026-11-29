@@ -810,7 +810,7 @@ String : '"' (~["\\{}\n] | '\\' . | '{' ~[}\n]* '}')* '"' -> scan ;
 ByteString : 'b"' (~["\\] | '\\' .)* '"' -> scan ;
 
 /** a label */
-Label : '\'' [A-Za-z_] [A-Za-z0-9_]* '\'' ;
+Label : '\'' [A-Za-z_\-] [A-Za-z0-9_\-]* '\'' ;
 
 /** a test name */
 TestName : '\'' (~['\\\n] | '\\' ~[\n])* '\'' ;

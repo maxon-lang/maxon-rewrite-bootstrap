@@ -293,7 +293,6 @@ end 'main'
 ```
 
 <!-- test: argv-exec-parity -->
-<!-- skip: minimaxon does not parse the converted source: Expected a label but got 'count-check' -->
 <!-- Args: alpha beta gamma -->
 ```maxon
 function main() returns ExitCode
@@ -301,15 +300,15 @@ function main() returns ExitCode
 	if args.count() < 4 'count-check'
 		return 1
 	end 'count-check'
-	let a1 = try args.get(1) otherwise ""
+	let a1 = args.get(1)
 	if a1 != "alpha" 'a1-check'
 		return 2
 	end 'a1-check'
-	let a2 = try args.get(2) otherwise ""
+	let a2 = args.get(2)
 	if a2 != "beta" 'a2-check'
 		return 3
 	end 'a2-check'
-	let a3 = try args.get(3) otherwise ""
+	let a3 = args.get(3)
 	if a3 != "gamma" 'a3-check'
 		return 4
 	end 'a3-check'
