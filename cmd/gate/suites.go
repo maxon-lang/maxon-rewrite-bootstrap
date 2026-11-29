@@ -119,8 +119,8 @@ func suites(h host, compilerPath string, args []string) error {
 	concurrent := os.Getenv(concurrentVariable) != ""
 	for _, a := range args {
 		switch {
-		case strings.HasPrefix(a, "--lane="):
-			run.lane = strings.TrimPrefix(a, "--lane=")
+		case strings.HasPrefix(a, laneFlag):
+			run.lane = strings.TrimPrefix(a, laneFlag)
 		case strings.HasPrefix(a, recordSpecsFlag):
 			run.recordSpecs = strings.TrimPrefix(a, recordSpecsFlag)
 		case a == "--concurrent":
@@ -163,7 +163,9 @@ func (r suiteRun) steps() ([]laneStep, [][]string) {
 	steps := []laneStep{
 		{step{"envrun", buildEnvRunner}, "prelude"},
 		// cmd/convert lays out what it converts with the compiler's fmt.
-		{step{"Go tests", func() error { return quiet([]string{"MINIMAXON=" + r.compiler}, "go", "test", "./...") }}, "checks"},
+		{step{"Go tests", func() error {
+			return quiet([]string{converterCompilerVariable + "=" + r.compiler}, "go", "test", "./...")
+		}}, "checks"},
 		{step{"selftest", func() error { return mm("selftest") }}, "checks"},
 		// Nothing compiles the runtime's source until a program is built, so this is what holds it to the language and to the
 		// signatures the compiler calls, for each target, whose branches of the source differ.
@@ -287,7 +289,7 @@ func (r suiteRun) lanesAtOnce(phases [][]string) error {
 			if err != nil {
 				return err
 			}
-			args := append([]string{"suites", r.compiler, "--lane=" + name}, r.testArgs...)
+			args := append([]string{"suites", r.compiler, laneFlag + name}, r.testArgs...)
 			if r.h.hostOnly {
 				args = append(args, hostOnlyFlag)
 			}
@@ -360,11 +362,11 @@ func envRunnerPath() string {
 	if os.PathSeparator == '\\' {
 		exe = ".exe"
 	}
-	return filepath.Join("bin", "envrun"+exe)
+	return filepath.Join(binDirName, "envrun"+exe)
 }
 
 func buildEnvRunner() error {
-	if err := os.MkdirAll("bin", 0o755); err != nil {
+	if err := os.MkdirAll(binDirName, 0o755); err != nil {
 		return err
 	}
 	return quiet(nil, "go", "build", "-o", envRunnerPath(), "./cmd/envrun")
@@ -476,10 +478,11 @@ func (r suiteRun) otherSelftest(t string) error {
 		}
 		return err
 	}
-	compiler := filepath.Join("bin", "selftest-"+t, "minimaxon")
+	compiler := filepath.Join(binDirName, "selftest-"+t, "minimaxon")
 	if err := os.MkdirAll(filepath.Dir(compiler), 0o755); err != nil {
 		return err
 	}
+	defer removeStepOutputs(binDirName, filepath.Dir(compiler))
 	if err := quiet(nil, r.compiler, "build", "self", "--target="+t, "-o", compiler); err != nil {
 		return err
 	}
@@ -674,8 +677,8 @@ func specsRequired(compiler string, record, interpret bool) error {
 // specs/passed.txt, which is why that list is not in the stamp. Whatever is in doubt (no stamp, a different input, a run that
 // did not end, a file that is not of these tests) runs every test.
 var (
-	specResults = filepath.Join("bin", "spec-results.txt")
-	specStamp   = filepath.Join("bin", "spec-results.stamp")
+	specResults = filepath.Join(binDirName, "spec-results.txt")
+	specStamp   = filepath.Join(binDirName, "spec-results.stamp")
 )
 
 // specInterpretFlag has every spec test that passes run under the interpreter too, which fails it for a proven access out of
@@ -732,6 +735,8 @@ func specRun(compiler string, interpret bool, classifying ...string) (string, st
 		return "", "", err
 	}
 	defer os.RemoveAll(dir)
+	// The spec tests write beside the compiler that runs them, which is in bin/.
+	defer removeStepOutputsMatching(binDirName, specTestOutputs)
 	specs := abs("specs")
 	if isFile(specResults) && stampHolds(specStamp, stamp) {
 		out, err := output(nil, dir, compiler, slices.Concat([]string{"test", specs, "--replay-results=" + abs(specResults)}, classifying)...)
@@ -743,7 +748,7 @@ func specRun(compiler string, interpret bool, classifying ...string) (string, st
 	}
 	os.Remove(specStamp)
 	os.Remove(specResults)
-	if err := os.MkdirAll("bin", 0o755); err != nil {
+	if err := os.MkdirAll(binDirName, 0o755); err != nil {
 		return "", "", err
 	}
 	out, runErr := output(nil, dir, compiler, slices.Concat([]string{"test", specs}, runFlags, []string{"--save-results=" + abs(specResults)}, classifying)...)

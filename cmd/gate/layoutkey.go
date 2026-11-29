@@ -9,8 +9,8 @@ import (
 // --layout-cache), and layoutScratchDir where the snippets are written for the compiler to format. The directory is not
 // the one of temporary files, in which Windows took ten times as long to read the files just written there.
 var (
-	layoutCachePath  = filepath.Join("bin", "specs-layout.cache")
-	layoutScratchDir = filepath.Join("bin", "specs-layout")
+	layoutCachePath  = filepath.Join(binDirName, "specs-layout.cache")
+	layoutScratchDir = filepath.Join(binDirName, "specs-layout")
 )
 
 // formatterInputs is what the layout the compiler's fmt gives a text is a function of, so that a conversion that is told

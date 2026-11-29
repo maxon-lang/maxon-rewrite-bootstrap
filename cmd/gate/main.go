@@ -3,7 +3,7 @@
 // (stdlib) and the day-to-day build (build), each with the one compiler bin/minimaxon (compiler.go). check.ps1, seed.ps1,
 // specs.ps1, stdlib.ps1 and build.ps1 on Windows and check.sh on Linux and macOS only call it, so the hosts cannot drift
 // apart in what they check. A step that cannot run on the host says so and why, and is skipped; every other step that fails
-// stops the command.
+// stops the command. Every command begins by cleaning bin/ of what no tool owns (bindir.go).
 //
 //	go run ./cmd/gate check [--host-only] [--record-specs=<maxon specs dir>] [test args...]
 //	go run ./cmd/gate check --focused [--since=<rev>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]
@@ -91,12 +91,16 @@ func gate() {
 	if h.seed == "" && os.Args[1] != "suites" {
 		fail(fmt.Errorf("%s: %s has no committed seed to build the compiler from; it runs the lanes of a compiler that another host built: gate suites <compiler> (README, \"Continuous integration\")", os.Args[1], h.target))
 	}
-	if os.Args[1] != "suites" || !slices.ContainsFunc(args, func(a string) bool { return strings.HasPrefix(a, "--lane=") }) {
+	if !isLane(os.Args[1], args) {
 		release, err := heavylock.Hold()
 		if err != nil {
 			fail(err)
 		}
 		defer release()
+	}
+	// A lane's process runs under the gate that started it, which cleaned already and whose other lanes are using bin/.
+	if !isLane(os.Args[1], args) {
+		cleanBin(binDirName, binKeeps(os.Args[1], args)...)
 	}
 	switch os.Args[1] {
 	case "check":
@@ -114,7 +118,7 @@ func gate() {
 			fail(errors.New("suites: name the compiler"))
 		}
 		err = suites(h, args[0], args[1:])
-		if !slices.ContainsFunc(args, func(a string) bool { return strings.HasPrefix(a, "--lane=") }) {
+		if !isLane(os.Args[1], args) {
 			printStepTable()
 		}
 	case "seed":
@@ -272,7 +276,7 @@ func (h host) armLinux() bool { return h.target == "arm64-linux" }
 
 // compiler is the path of a compiler called name that the gate builds into bin/.
 func (h host) compiler(name string) string {
-	return filepath.Join("bin", name+h.exe)
+	return filepath.Join(binDirName, name+h.exe)
 }
 
 // run runs a command with the gate's standard streams, its standard input empty: a program that reads it would otherwise

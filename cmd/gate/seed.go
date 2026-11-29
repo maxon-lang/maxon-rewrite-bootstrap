@@ -33,7 +33,7 @@ func renewSeeds(h host, staged bool) error {
 	if !h.windows() {
 		return errors.New("seed: the seeds are renewed on x64 Windows with WSL and the Mac's share, which run and prove all three; another host cannot run the Windows seed")
 	}
-	if err := os.MkdirAll("bin", 0o755); err != nil {
+	if err := os.MkdirAll(binDirName, 0o755); err != nil {
 		return err
 	}
 	first := abs(h.seed)
@@ -54,11 +54,11 @@ func renewSeeds(h host, staged bool) error {
 	if err := assertWsl(); err != nil {
 		return err
 	}
-	linuxSeed := filepath.Join("bin", "seed-x64-linux")
+	linuxSeed := filepath.Join(binDirName, "seed-x64-linux")
 	if err := stage("the Linux compiler", nil, abs(c2), "build", "self", "--target=x64-linux", "-o", linuxSeed); err != nil {
 		return err
 	}
-	l1, l2, l3 := filepath.Join("bin", "c1-x64-linux"), filepath.Join("bin", "c2-x64-linux"), filepath.Join("bin", "c3-x64-linux")
+	l1, l2, l3 := filepath.Join(binDirName, "c1-x64-linux"), filepath.Join(binDirName, "c2-x64-linux"), filepath.Join(binDirName, "c3-x64-linux")
 	if err := chain(linuxSeed, l1, l2, l3, wslCommand); err != nil {
 		return err
 	}
@@ -66,7 +66,7 @@ func renewSeeds(h host, staged bool) error {
 		return errors.Join(err, errors.New("seed not renewed: the Linux compiler that Windows built differs from the one it builds of itself on Linux, so a compile depends on its host"))
 	}
 	// Under the seed's own name, which a Mach-O executable is signed under.
-	macSeed := filepath.Join("bin", "seed-arm64-macos", hosts.MacOSSeedName)
+	macSeed := filepath.Join(binDirName, "seed-arm64-macos", hosts.MacOSSeedName)
 	if err := os.MkdirAll(filepath.Dir(macSeed), 0o755); err != nil {
 		return err
 	}
@@ -93,8 +93,14 @@ func renewSeeds(h host, staged bool) error {
 		}
 	}
 	fmt.Printf("seeds renewed: %s from %s, %s from %s, %s from %s\n", h.seed, c2, hosts.SeedPath("x64-linux"), linuxSeed, hosts.SeedPath("arm64-macos"), macSeed)
+	// The seeds are in seed/ now, and what built and proved them is read by nothing after this. A renewal that stops
+	// leaves them to be looked at, and the next command removes them.
+	removeStepOutputs(binDirName, h.compiler("c0"), c1, c2, c3, linuxSeed, l1, l2, l3, filepath.Dir(macSeed), seedStageDir)
 	return nil
 }
+
+// seedStageDir is where a staged renewal puts together the seed, the runtime and the sources it builds C0 from.
+var seedStageDir = filepath.Join(binDirName, "seed-stage")
 
 // stagedRuntimeRevision is the commit whose runtime the seed compiles in a staged renewal: the change of the layout is
 // renewed for before it is committed, so HEAD's runtime is the one the seed was renewed with.
@@ -105,7 +111,7 @@ const stagedRuntimeRevision = "HEAD"
 // which holds a copy of it, that runtime and today's self/; each build is uncached, since the cache does not know which
 // runtime a module was compiled against.
 func stageSeed(h host, c0 string) error {
-	dir := filepath.Join("bin", "seed-stage")
+	dir := seedStageDir
 	if err := os.RemoveAll(dir); err != nil {
 		return err
 	}
@@ -290,7 +296,7 @@ const recordCommand = "go run ./cmd/gate specs " + recordFlag
 // finds beside itself and the skip table, and the specs they wrote, which anything may have edited since. Whatever differs,
 // or if the last conversion did not end, they run, and the stamp is written last.
 func convertSpecsIfStale(compiler, maxonSpecs string, advance bool) error {
-	conversionStamp := filepath.Join("bin", "specs-conversion.stamp")
+	conversionStamp := filepath.Join(binDirName, "specs-conversion.stamp")
 	inputs := []string{maxonSpecs, filepath.Join("cmd", "convert"), "go.mod", compiler, "runtime", "stdlib", filepath.Join("self", "driver", "skips.tsv")}
 	stampOf := func() (string, string, error) {
 		read, err := pathsDigest(inputs, nil)
@@ -333,7 +339,7 @@ func convertSpecs(compiler, maxonSpecs string, advance bool) error {
 		return err
 	}
 	// The conversion lays out what it writes with the same compiler, whatever the environment names.
-	env := []string{"MINIMAXON=" + compiler}
+	env := []string{converterCompilerVariable + "=" + compiler}
 	old, err := filepath.Glob(filepath.Join("specs", "*.md"))
 	if err != nil {
 		return err
@@ -349,6 +355,7 @@ func convertSpecs(compiler, maxonSpecs string, advance bool) error {
 	if err != nil {
 		return err
 	}
+	defer removeStepOutputs(binDirName, layoutScratchDir)
 	args := []string{"run", "./cmd/convert", "--specs", "--out=specs", "--layout-cache=" + abs(layoutCachePath), "--layout-key=" + key, "--layout-dir=" + abs(layoutScratchDir)}
 	if advance {
 		args = append(args, specsource.AdvanceFlag)

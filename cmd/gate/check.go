@@ -68,10 +68,17 @@ func vet(systems []string) error {
 	return nil
 }
 
-// chainStep proves that the compiler reproduces itself: the seed builds C1, C1 builds C2 and C2 builds C3, the same bytes as C2.
+// chainStep proves that the compiler reproduces itself: the seed builds C1, C1 builds C2 and C2 builds C3, the same bytes as C2. Its
+// compilers are removed when it passes.
 func chainStep(h host) step {
 	return step{"compiler reproduces itself", func() error {
-		return chain(abs(h.seed), h.compiler("c1"), h.compiler("c2"), h.compiler("c3"), nil)
+		c1, c2, c3 := h.compiler("c1"), h.compiler("c2"), h.compiler("c3")
+		if err := chain(abs(h.seed), c1, c2, c3, nil); err != nil {
+			// The compilers stay to be looked at, and the next command removes them.
+			return err
+		}
+		removeStepOutputs(binDirName, c1, c2, c3)
+		return nil
 	}}
 }
 

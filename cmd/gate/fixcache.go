@@ -22,9 +22,9 @@ import (
 
 var (
 	// fixedSpecsDir holds, for each spec file, what fix made of it and the key it was made under.
-	fixedSpecsDir = filepath.Join("bin", "specs-fixed")
+	fixedSpecsDir = filepath.Join(binDirName, "specs-fixed")
 	// fixStageDir is where the files that go through fix are put together, since fix takes a directory.
-	fixStageDir   = filepath.Join("bin", "specs-fix-stage")
+	fixStageDir   = filepath.Join(binDirName, "specs-fix-stage")
 	skipTablePath = filepath.Join("self", "driver", "skips_gen.maxon")
 	// skipSourcePath is the table that the generated one is made from: the rows of the generated one stand for it.
 	skipSourcePath = filepath.Join("self", "driver", "skips.tsv")
@@ -146,7 +146,7 @@ func fixSpecs(env []string, compiler, dir string) error {
 			}
 		}
 	}
-	return dropFixesOfFilesNotIn(files)
+	return evictUnreachableFixes(files)
 }
 
 // keptFix is what fix made of the spec file name when the key was the one it was made under.
@@ -205,8 +205,10 @@ func fixFiles(env []string, compiler, dir string, names []string) error {
 	return nil
 }
 
-// dropFixesOfFilesNotIn removes what is kept for spec files that are no more.
-func dropFixesOfFilesNotIn(files []string) error {
+// evictUnreachableFixes leaves the cache as one generation that the next run can hit: the fixed text and key of each spec file
+// that is there, which keepFix has just replaced for every file the run changed. What is kept for a spec file that is no more,
+// and a text or a key without the other (a run that ended between keepFix's two writes), is reached by no key and removed.
+func evictUnreachableFixes(files []string) error {
 	present := map[string]bool{}
 	for _, file := range files {
 		present[filepath.Base(file)] = true
@@ -215,11 +217,17 @@ func dropFixesOfFilesNotIn(files []string) error {
 	if err != nil {
 		return err
 	}
+	has := map[string]bool{}
 	for _, entry := range kept {
-		if !present[strings.TrimSuffix(entry.Name(), fixedKeyExt)] {
-			if err := os.Remove(filepath.Join(fixedSpecsDir, entry.Name())); err != nil {
-				return err
-			}
+		has[entry.Name()] = true
+	}
+	for _, entry := range kept {
+		name := strings.TrimSuffix(entry.Name(), fixedKeyExt)
+		if present[name] && has[name] && has[name+fixedKeyExt] {
+			continue
+		}
+		if err := os.RemoveAll(filepath.Join(fixedSpecsDir, entry.Name())); err != nil {
+			return err
 		}
 	}
 	return nil

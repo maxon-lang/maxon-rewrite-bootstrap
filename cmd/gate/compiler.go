@@ -11,7 +11,7 @@ import (
 // and a regeneration builds it first when it is not of the sources as they are, so that nothing is ever made with a
 // compiler of other code. compilerStamp, beside it, says how it was built and from what; a build that fails or whose
 // sources changed while it ran leaves none, and a compiler without one is not current.
-var compilerStamp = filepath.Join("bin", "minimaxon.stamp")
+var compilerStamp = filepath.Join(binDirName, "minimaxon.stamp")
 
 // compilerSources are what the compiler is built from: its own source, the runtime and the library that a build of it
 // reads, and the seed.
@@ -56,7 +56,7 @@ func compilerBuiltBy(h host, methods ...buildMethod) (bool, error) {
 
 // buildCompiler builds bin/minimaxon by the method and stamps it.
 func buildCompiler(h host, method buildMethod) error {
-	if err := os.MkdirAll("bin", 0o755); err != nil {
+	if err := os.MkdirAll(binDirName, 0o755); err != nil {
 		return err
 	}
 	before, err := compilerStampOf(h, method)
@@ -72,6 +72,10 @@ func buildCompiler(h host, method buildMethod) error {
 		c1 := h.compiler("c1")
 		if err = run(nil, h.seed, "build", "self", "-o", c1); err == nil {
 			err = run(nil, c1, "build", "self", "-o", compiler)
+		}
+		if err == nil {
+			// C1 has built the compiler and nothing reads it after that.
+			removeStepOutputs(binDirName, c1)
 		}
 	default:
 		panic(fmt.Sprintf("gate: no build method %q", method))

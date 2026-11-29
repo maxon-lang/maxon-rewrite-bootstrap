@@ -20,7 +20,7 @@ seed:
 .\build.ps1
 ```
 
-which has the seed build `bin\c1.exe` and C1 build `bin\minimaxon.exe`: `self/` compiled by itself, with today's code
+which has the seed build `bin\c1.exe` and C1 build `bin\minimaxon.exe` (it then removes `bin\c1.exe`): `self/` compiled by itself, with today's code
 generator even where the seed's is older. It is the one compiler every command of the gate uses: the gate builds it from the
 seed, and `go run ./cmd/gate compiler` builds it from the seed unless it is already built from `self/`, `runtime/`, `stdlib/`
 and the seed as they are (`bin\minimaxon.stamp` records what it was built from), which the regenerations (`specs.ps1`,
@@ -411,6 +411,20 @@ file (`--replay-results=`) and counts them against the current `specs/passed.txt
 prints `replayed:` and the stamp's id. A missing stamp, any input that differs, a run that did not end, or a file that is not of
 the same tests in the same order (the runner refuses it with code 3) runs every test. So the cycle of a merge, `gate specs` and
 then the gate on the compiler it built, runs the spec tests once. `gate specs` and the gate pin `MAXON_HASH_SEED` and `MAXON_HASH_TIER=software` the same way (`pinHashSeed`), since the stamp holds them: the interpreter has the software tier alone, so the pinned tier keeps a map's order the same natively and interpreted; the AES tier has its own tests (`tests/runtime/the-hash-tiers-fold-spans-as-maxons-do.maxon`, and `tests/library/a-string-keyed-map-works-under-the-best-hash-tier.maxon`, which runs itself under the best tier). `check --record-specs=<maxon specs dir>` is that cycle in one command, the one a landing runs: its first suites step converts the specs from maxon's as `gate specs` does, and its spec step passes `--require-passed` and `--record-passed` together, so a single run (or the replay of one) fails when a listed test does not pass, drops a listed test that the conversion now skips (`DROPPED`), adds the new passes, and keeps a listed test that fails; the plain `check` leaves `specs/passed.txt` as it is. `gate specs` itself skips the conversion and the fix when the stamp of what they read (maxon's spec files, `cmd/convert`, the compiler, the runtime and library beside it, the skip table) and of what they wrote (`specs/`, but `passed.txt`) is the one of the last time they ended (`bin\specs-conversion.stamp`), and then only runs the tests, replayed when it can; any difference runs the conversion again. The fix of the conversion is kept for each spec file (`bin\specs-fixed\`, with the key it was made under): a file whose converted text, whose rows of `self/driver/skips.tsv` that name it (a `test`, `native` or `manual` row), whose other rows and whose compiler's sources (all of `self/` but the skip table (`skips.tsv` and the generated `skips_gen.maxon`) and the files of tests, `runtime/`, `stdlib/` and `seed/`) are those of the last time takes what `fix` made of it then, and only the others go through `fix` again, so a change of `cmd/convert` or of the rows of one spec file redoes the fix of the files it changed. A change of anything the compiler is built from, the checker included, changes every key: the diagnostics of a program are the checker's whatever the program, and no narrower part of the compiler is known to be unread by a program's check, so the fix of every file is run again; the regeneration prints how many files it kept Neither file is under version control (`bin\` is ignored). **Record through the gate**: `go run ./cmd/gate specs --record` writes `specs/passed.txt` again from a run of `specs/` as it is, under the same pins and with the interpreter, as the spec step runs it, and it is what the spec step's hint names; `minimaxon test specs --record-passed` run by hand has no pins, so under the processor's AES hash tier it can record a test that the gate's pinned software tier fails (main went red so), and no landing script records that way.
+
+**`bin\` cleans itself.** Every command of `cmd/gate` (`check`, `check --focused`, `suites`, `seed`, `specs`, `stdlib`, `build`,
+`compiler`) starts with `cleanBin`, once the machine's lock is held and not in a lane that another gate started, which
+removes from `bin\` what no tool of the repository owns and what a step left behind, one line naming each (`bin: removed t.exe: ...`); it
+touches nothing outside `bin\` and never `bin\minimaxon.exe` or its stamp, the compiler that `gate suites` is given, or the
+directory `MINIMAXON_CACHE` names. `binOwners` in `cmd/gate/bindir.go` is the one list of what is owned, each name with the tool that writes
+it: the compiler and its stamp, `envrun`, the spec results and the stamps, the caches, and the benchmarks' programs are kept; the compilers of a
+chain (`c0` to `c3`, and the Linux ones), the seeds of a renewal, `selftest-<target>`, the spec runner's scratch (`specs-layout`,
+`specs-fix-stage`, what a spec test writes beside the compiler) and `selftime-*` belong to a step, which removes them when it passes; one
+that fails leaves its compilers to be looked at, and the next command removes them. A tool that writes a new name in `bin\` adds it to the list.
+The caches hold one generation: `bin\specs-fixed\` replaces what it kept for a spec file when the file's key changes, and a regeneration
+removes what is kept for a spec file that is gone and a text or key whose other half is missing (`evictUnreachableFixes`); `bin\specs-layout.cache`
+is written whole, with only the layouts the run used, under the one key of the formatter. A profile built to `bin\prof.exe` is scratch, and the next gate removes it.
+
 
 There are three kinds of test. **Corpus tests** run whole programs through `minimaxon test`. **The compiler's own
 tests** belong to the modules they test, so a change to one module is tested by compiling that module, the modules it names

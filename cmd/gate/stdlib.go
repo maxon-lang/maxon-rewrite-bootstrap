@@ -93,7 +93,7 @@ func convertStdlib(compiler, maxonStdlib string, say func(env []string, name str
 	}
 	defer os.RemoveAll(scratch)
 	// The conversion lays out what it writes with the same compiler, whatever the environment names.
-	env := []string{"MINIMAXON=" + compiler}
+	env := []string{converterCompilerVariable + "=" + compiler}
 	converter := filepath.Join(scratch, "convert"+filepath.Ext(compiler))
 	if err := quiet(nil, "go", "build", "-o", converter, "./cmd/convert"); err != nil {
 		return err
