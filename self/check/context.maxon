@@ -564,6 +564,15 @@ export union Mismatch
 	assignment(place String, bare String)
 	returned
 
+	export function isAssignment() returns bool
+		return match self 'm'
+			assignment(_, _) gives true
+			expectedGot gives false
+			argument(_) gives false
+			returned gives false
+		end 'm'
+	end 'isAssignment'
+
 	// castable is whether a cast to expected would make the value fit.
 	export function words(expected String, got String, castable bool) returns String
 		return match self 'm'
@@ -750,6 +759,8 @@ export function coerce(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	checkFailFixed(c.modID, off: at, code: diag.errTypeMismatch, msg: wrong.words(clashName(p, ms: ms, t: target, other: src), got: clashName(p, ms: ms, t: src, other: target), castable: integers), fix: fix, errs: errs)
 	let reported = try errs.count() - 1 otherwise panic("the mismatch was reported")
 	errs[reported].cause = rawSurfaceCauseOfTypes(p, ms: ms, a: target, b: src)
+	// maxon throws at an assignment of a value of another type, so the body is abandoned there.
+	errs[reported].halts = wrong.isAssignment()
 	return false
 end 'coerce'
 

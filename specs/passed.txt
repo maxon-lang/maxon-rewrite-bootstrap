@@ -723,6 +723,7 @@ async-promise-drop.md: async-promise-drop.error.a-promise-handed-to-an-awaiting-
 async-promise-drop.md: async-promise-drop.error.a-user-extension-cannot-redeclare-a-library-move-out-door
 async-promise-drop.md: async-promise-drop.error.an-alias-of-a-promise-given-away-cannot-be-awaited
 async-promise-drop.md: async-promise-drop.error.an-undeclared-async-callee-is-undefined-not-a-borrowed-promise
+async-promise-drop.md: async-promise-drop.error.await-then-reassign-nonpromise
 async-promise-drop.md: async-promise-drop.never-ran-drop-no-leak
 async-promise-drop.md: async-promise-drop.parked-timer-drop-cancel
 async-promise-drop.md: async-promise-drop.parked-timer-drop-through-a-rearm
@@ -4395,6 +4396,7 @@ let-reassignment-only.md: error.reassigning-a-for-variable
 let-reassignment-only.md: error.reassigning-a-let-bound-to-a-record
 let-reassignment-only.md: error.reassigning-a-let-field-through-a-variable
 let-reassignment-only.md: error.reassigning-a-let-local
+let-reassignment-only.md: error.reassigning-a-tuple-element-of-a-let
 let-union-payloads.md: a-let-payload-binding-goes-to-a-parameter-kept-in-a-let-payload
 let-union-payloads.md: a-let-payload-of-a-contested-alias-stored-into-a-tuple
 let-union-payloads.md: a-let-payload-of-an-aliased-array-stored-into-a-tuple
@@ -4880,6 +4882,7 @@ match-expr-arm-divergent.md: arm-throws.expression-not-hit
 match-expr-divergent-class.md: error.match-gives-bool-and-int
 match-expr-divergent-class.md: error.match-gives-float-and-string
 match-expr-divergent-class.md: error.match-gives-string-and-int
+match-expr-divergent-class.md: error.match-gives-string-and-int-cast
 match-expr-divergent-class.md: error.match-gives-two-structs
 match-expr-divergent-class.md: error.match-gives-two-unions
 match-expr-divergent-class.md: error.match-gives-union-and-int
@@ -8972,6 +8975,7 @@ tuple-assign.md: basic-tuple-assign
 tuple-assign.md: tuple-assign-all-new-var-decl
 tuple-assign.md: tuple-assign-discard
 tuple-assign.md: tuple-assign-error-assign-to-let-decl
+tuple-assign.md: tuple-assign-error-immutable
 tuple-assign.md: tuple-assign-in-loop
 tuple-assign.md: tuple-assign-let-decl
 tuple-assign.md: tuple-assign-mixed-var-decl

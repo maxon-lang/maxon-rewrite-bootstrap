@@ -35,8 +35,14 @@ function visitStmtOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleS
 	if k == ast.NodeKind.destructStmt or k == ast.NodeKind.tupleAssignStmt 'expansion'
 		let steps = ast.expansionOf(o.c.typing, node: st).clone()
 		var cur = s
+		let assigns = k == ast.NodeKind.tupleAssignStmt and not o.c.reportsAll
 		for i in 0 upto steps.count() 'steps'
+			let mark = o.errs.count()
 			cur = stmt(o, p: p, ms: ms, st: steps[i], s: cur)
+			// A tuple assignment is one statement, which maxon refuses at its first target that cannot take its element.
+			if assigns and o.errs.count() > mark 'refused'
+				break 'steps'
+			end 'refused'
 		end 'steps'
 		return cur
 	end 'expansion'

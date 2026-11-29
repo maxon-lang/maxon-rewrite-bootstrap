@@ -13,9 +13,11 @@ type MatchState
 	export var result as ast.TypeID
 	// at is where the match starts, which is where a disagreement between its arms is reported.
 	export var at as diag.U32
+	// clashed is whether two arms gave types that do not join, so the match gives no type.
+	export var clashed as bool
 
 	static function make(at diag.U32) returns MatchState
-		return MatchState{seen: BoolIntMap.new(), sawTrue: false, sawFalse: false, hasDefault: false, refusedOrder: false, refusedQualified: false, result: ast.noType, at: at}
+		return MatchState{seen: BoolIntMap.new(), sawTrue: false, sawFalse: false, hasDefault: false, refusedOrder: false, refusedQualified: false, result: ast.noType, at: at, clashed: false}
 	end 'make'
 end 'MatchState'
 
@@ -171,6 +173,9 @@ function checkMatch(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	if not isExpr 'statement'
 		return p.builtins.voidTy
 	end 'statement'
+	if state.clashed 'clashed'
+		return ast.noType
+	end 'clashed'
 	if state.result == ast.noType 'noArm'
 		return p.builtins.neverTy
 	end 'noArm'
@@ -370,7 +375,9 @@ function joinArm(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, v
 	let joined = joinTypes(c, p: p, ms: ms, off: state.at, clash: Clash.arms, a: before, b: t, errs: errs)
 	if joined != ast.noType 'joined'
 		state.result = joined
+		return
 	end 'joined'
+	state.clashed = true
 end 'joinArm'
 
 // matchEndOffset is where maxon reports a match that does not cover its subject: the 'end' that closes it.
