@@ -986,7 +986,10 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   says which modifier would reach.
 - **A signature may not name a less visible type, except in a result** (`E3167`), in a program: the standard library's
   own signatures are held to no such rule, as maxon's are not (`declaredByTheCorpus` in `self/resolve`, maxon's predicate),
-  so a library module's public type may implement an unmarked interface of its module. In a program, each type that the parameters,
+  so a library module's public type may implement an unmarked interface of its module. The exemption covers every
+  signature of the library, which is broader than maxon's (its type declarations, conformance clauses and generic
+  constraints), since the conversion's export by words exports members such as `TlsRecordState.create`, whose signatures
+  name unmarked helper types such as `TlsAeadKind`. In a program, each type that the parameters,
   `throws` clause, `where` clause or `implements` clause of an `export` or `public` declaration name, the type of a
   field (at the narrower of the field's and its type's visibility), a payload (at its union's), a typealias's target
   (the result of a function type too) and the type of an `export` or `public` constant, whether written or inferred
