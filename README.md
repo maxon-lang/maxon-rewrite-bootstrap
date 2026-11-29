@@ -425,8 +425,9 @@ in. The machine's lock of the heavy commands (`internal/heavylock`) is held only
   compiler built and the corpus. **ii+regenerated**: the sides share no hand-written file, and share files that a generator or the regeneration of `specs/` writes (below):
   tier ii on the generated files written again from the merged inputs (`go generate ./internal/...`), then the regeneration of `specs/` when what changed calls for it
   (`conversionChange`, with `--maxon-specs`), then the spec step with the listed passes required; whatever the regeneration changed is put into the tip's commit
-  (amended), and any other file that differs stops the landing. **iii**: a common hand-written file, or either side touches `stdlib/`, `cmd/convert/` or `cmd/gate/`: the
-  full focused gate. A common `README.md` that merged cleanly does not count as common. The steps of the tiers below iii are chosen by name from the gate's own lists
+  (amended, and the files are printed), and any other file that differs stops the landing. **iii**: a common hand-written file, or either side touches `stdlib/`, `cmd/convert/` or `cmd/gate/`: the
+  full focused gate, whose generators and regeneration of `specs/` write those files again too (a union of scoped rows that every recording host holds is rewritten without its suffix, for one): what they changed
+  is put into the tip's commit the same way, and any other tracked file the checks left changed stops the landing, so nothing is pushed after a failing step. A common `README.md` that merged cleanly does not count as common. The steps of the tiers below iii are chosen by name from the gate's own lists
   (`tierStepNames`), and a test holds each name to a step. The report gives the highest tier a landing ran.
 - **The files that are written again** (`resolutionOf`, `regeneratedFile` in `cmd/gate/landregen.go`) are no common file for the tier, and a rebase's conflict in them
   is resolved by tool instead of ending the landing. They are, by what the gate's own steps write: a file with `_gen.` in its name (`isGeneratedFile`, the rule of the check of

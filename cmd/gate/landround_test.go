@@ -461,6 +461,59 @@ func TestARegeneratingTierRefusesAFileThatNoGeneratorWrites(t *testing.T) {
 	}
 }
 
+// The full gate regenerates specs/ too: what it writes again goes into the tip's commit, and the landing pushes.
+func TestTierIIIAmendsWhatTheGateRegeneratesAndPushes(t *testing.T) {
+	repo := newFakeRepo()
+	repo.branchWith("feature", featureSubject, "tests/run/t.maxon", specsPassedPath)
+	repo.advanceMain("Main gains the test", "tests/run/t.maxon", specsPassedPath)
+	l, script, out := scripted(repo, landOptions{gated: true}, nil)
+	l.focused = func() error {
+		script.note("full gate")
+		repo.dirty = " M " + specsPassedPath + "\n M specs/abs.md\n M self/driver/skips_gen.maxon"
+		return nil
+	}
+	if err := l.run(testCtx); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	if want := []string{"full gate" + withoutLock, "push" + withLock}; !slices.Equal(script.log, want) {
+		t.Errorf("the steps ran as %v, want the full gate and the push", script.log)
+	}
+	if repo.amended != 1 || repo.dirty != "" {
+		t.Errorf("%d amended tips and %q left over, want the regenerated files in one amended tip", repo.amended, repo.dirty)
+	}
+	paths := repo.mainTip().paths
+	for _, want := range []string{specsPassedPath, "specs/abs.md", "self/driver/skips_gen.maxon", "tests/run/t.maxon"} {
+		if !slices.Contains(paths, want) {
+			t.Errorf("the landed commit changes %v, want %s among them", paths, want)
+		}
+	}
+	for _, want := range []string{specsPassedPath, "specs/abs.md", "self/driver/skips_gen.maxon"} {
+		if !strings.Contains(out.String(), "put into the tip's commit") || !strings.Contains(out.String(), want) {
+			t.Errorf("the amended file %s is not printed:\n%s", want, out)
+		}
+	}
+}
+
+// A hand-written file that the full gate changes is not the landing's to commit, and nothing is pushed.
+func TestTierIIIStopsWhenTheGateChangesAHandWrittenFile(t *testing.T) {
+	repo := newFakeRepo()
+	repo.branchWith("feature", featureSubject, "tests/run/t.maxon", specsPassedPath)
+	repo.advanceMain("Main gains the test", "tests/run/t.maxon", specsPassedPath)
+	l, script, out := scripted(repo, landOptions{gated: true}, nil)
+	l.focused = func() error {
+		script.note("full gate")
+		repo.dirty = " M " + specsPassedPath + "\n M self/check/a.maxon"
+		return nil
+	}
+	err := l.run(testCtx)
+	if err == nil || !strings.Contains(err.Error(), "no generator or regeneration of specs/ writes") || !strings.Contains(err.Error(), "self/check/a.maxon") {
+		t.Fatalf("a hand-written file changed by the gate did not stop the landing, or is not named: %v\n%s", err, out)
+	}
+	if repo.pushes.Load() != 0 || repo.amended != 0 || slices.Contains(script.log, "push"+withLock) {
+		t.Errorf("a landing with a changed hand-written file pushed (%d) or amended (%d)", repo.pushes.Load(), repo.amended)
+	}
+}
+
 // A common file that is written by hand keeps the full gate, whatever else the sides share.
 func TestACommonHandWrittenFileGivesTierIII(t *testing.T) {
 	repo := newFakeRepo()

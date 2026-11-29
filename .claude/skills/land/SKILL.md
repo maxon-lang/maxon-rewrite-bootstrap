@@ -60,7 +60,10 @@ Run it in the worktree of the branch to land, with the work committed (a changed
       written again from the merged inputs (`go generate`, then the regeneration of `specs/` when it is called for, needing
       `--maxon-specs`) and the spec step with the listed passes required, and what the regeneration changed goes into your
       commit; **iii**, a common hand-written file (`README.md` merged cleanly does not count) or either side touches
-      `stdlib/`, `cmd/convert/` or `cmd/gate/`: the full focused gate. A rebase conflict in those written-again files is
+      `stdlib/`, `cmd/convert/` or `cmd/gate/`: the full focused gate, whose generators and regeneration of `specs/` write
+      those files again too: what they changed (`specs/passed.txt` without the scopes a union made full, `specs/*.md`,
+      `*_gen.*`) is amended into your commit and printed, and any other tracked file the checks changed stops the
+      landing. A rebase conflict in those written-again files is
       resolved by tool (`specs/passed.txt` and `skips.tsv`: the union of the rows, none that a side deleted, the scopes of a row both
       sides hold united; the others:
       regenerated) and the landing regenerates;

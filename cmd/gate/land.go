@@ -551,7 +551,7 @@ func (l *landing) commitRegenerated(ctx context.Context, after string) error {
 		return fmt.Errorf("landing stopped: %s left tracked files that differ from the commit and that no generator or regeneration of specs/ writes: commit them if they belong to the landing, or restore them, and land again:\n%s", after, changed)
 	}
 	if len(paths) > 0 {
-		l.say("The files written again that differ from the merge are put into the tip's commit: %s", summarize(paths))
+		l.say("The files written again that differ from the commit are put into the tip's commit (%d): %s", len(paths), strings.Join(paths, ", "))
 	}
 	return l.git.commitRegenerated(ctx)
 }
@@ -637,6 +637,8 @@ func (l *landing) rebaseAndCheck(ctx context.Context, fetched bool, limit landTi
 		l.say("The rebase conflicted in %s, resolved by tool: %s", path, resolutionText(path))
 	}
 	regenerates := tier == tierRegenerated || len(resolved) > 0
+	// The full gate runs the generators and the regeneration of specs/ itself, so it too leaves them written again.
+	writesRegenerated := regenerates || tier.runsRegeneration()
 	if regenerates {
 		if err := l.regenerate(); err != nil {
 			return tier, fmt.Errorf("landing stopped at writing the generated files again after the rebase: %w", err)
@@ -651,7 +653,7 @@ func (l *landing) rebaseAndCheck(ctx context.Context, fetched bool, limit landTi
 		return tier, fmt.Errorf("landing stopped at the tier %s checks of the rebased tip: %w", tier, err)
 	}
 	l.checked = true
-	if regenerates {
+	if writesRegenerated {
 		return tier, l.commitRegenerated(ctx, "the tier "+tier.String()+" checks")
 	}
 	return tier, l.requireClean(ctx, "the tier "+tier.String()+" checks")
