@@ -1110,7 +1110,7 @@ export function borrowedResultFix(t ast.Tree, method ast.NodeID) returns diag.Fi
 end 'borrowedResultFix'
 
 // stringAppendFix is the repair for the call `place.append(value)` of a String that stands alone as a statement, on its
-// line or as the action of a match arm, on an assignable place: converted maxon code is repaired by fix, and a String is built here by the interpolation assigned
+// line or after the then of a match arm or a single-line if, on an assignable place: converted maxon code is repaired by fix, and a String is built here by the interpolation assigned
 // back to it, `place = "{place}{value}"`, where a literal value's text goes in as it is written. It is no fix for a call
 // in any other position, on a place that is no name, or whose text it cannot find.
 export function stringAppendFix(t ast.Tree, call ast.NodeID) returns diag.Fix
@@ -1127,7 +1127,7 @@ export function stringAppendFix(t ast.Tree, call ast.NodeID) returns diag.Fix
 	end 'unknown'
 	let valueExtent = value.unwrap()
 	let extent = whole.unwrap()
-	if not aloneOnItsLine(t, begin: extent.begin as Count, until: extent.until as Count) and not anArmsAction(t, begin: extent.begin as Count, until: extent.until as Count) 'notStatement'
+	if not aloneOnItsLine(t, begin: extent.begin as Count, until: extent.until as Count) and not afterThen(t, begin: extent.begin as Count, until: extent.until as Count) 'notStatement'
 		return diag.Fix.none()
 	end 'notStatement'
 	// The place is the text before the member's dot, which is where a member node starts: the extent of a bare name runs on
@@ -1338,15 +1338,16 @@ function aloneOnItsLine(t ast.Tree, begin Count, until Count) returns bool
 	return true
 end 'aloneOnItsLine'
 
-// anArmsAction is whether the text from begin until until ends its line and follows the 'then' of a match arm on it.
-function anArmsAction(t ast.Tree, begin Count, until Count) returns bool
+// afterThen is whether the text from begin until until ends its line and follows the 'then' on it of a match arm or of a
+// single-line if.
+function afterThen(t ast.Tree, begin Count, until Count) returns bool
 	let line = ast.lineBegin(t.text, at: begin)
 	let before = table.blankTrimmed(t.text.sliceBytes(line, endPos: begin), fromStart: false, fromEnd: true)
 	if not before.endsWith(" {thenKeyword}") or not aloneOnItsLine(t, begin: line, until: until) 'arm'
 		return false
 	end 'arm'
 	return true
-end 'anArmsAction'
+end 'afterThen'
 
 function isBlank(b Byte) returns bool
 	return b == tabByte or b == spaceByte or b == carriageReturnByte
