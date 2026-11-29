@@ -144,6 +144,7 @@ taken on `eric-pc` and whose cell was corrected.
 | 2026-11-29 | a1ccdab7 | Positions where maxon's differ: a closure of the wrong arity, a binary expression and the other single places | 191063 | 3002 | 3000 | 2994 | 7146679 | 653.7 | 680.3 | eric-pc x64-windows | C2 +3.2% |
 | 2026-11-29 | d6bc4580 | A digit escape of a string or a byte string with too few hex digits is E1004 in maxon's words and place | 191501 | 2989 | 2990 | 3005 | 7164983 | 650.4 | 679.3 | eric-pc x64-windows |  |
 | 2026-11-29 | 27e6f939 | An integer literal past u64.max is E2011 in maxon's words, not the generic E2004 | 191505 | 3010 | 3062 | 3007 | 7165239 | 660.0 | 687.7 | eric-pc x64-windows |  |
+| 2026-11-29 | e219ecef | Self compile times of eric-pc from 1130276f to 27e6f939: 38 rows of the bisect | 192517 | 3092 | 2612 | 2610 | 7190711 | 666.7 | 693.8 | eric-pc x64-windows |  |
 
 ## Self-build A/B and the run-time checks in the compiler
 
