@@ -95,7 +95,7 @@ array-append-managed-elements.md: merge-modules-source-freed
 array-clone-element-size.md: clone-preserves-every-ranged-element-width
 array-clone-element-size.md: clone-preserves-narrow-ranged-element-width
 array-clone-managed-elements.md: a-write-through-a-cloned-maps-record-value-leaves-the-source-alone
-array-clone-managed-elements.md: an-array-of-directory-handle-holders-is-dropped-on-every-lane @arm64-macos
+array-clone-managed-elements.md: an-array-of-directory-handle-holders-is-dropped-on-every-lane
 array-clone-managed-elements.md: an-array-of-string-arrays-needs-no-copy-to-compile
 array-clone-managed-elements.md: append-of-an-array-of-string-arrays-deep-copies-the-source
 array-clone-managed-elements.md: clone-managed-source-freed
@@ -1161,18 +1161,18 @@ builtins-type.md: builtins-type.error.bits-to-float-managed-arg
 builtins-type.md: builtins-type.error.float-to-bits-int-arg
 builtins-type.md: builtins-type.float-to-bits
 builtins-type.md: builtins-type.print-via-stdlib
-builtins-ucd.md: builtins-ucd.arity-is-exactly-two @arm64-macos
-builtins-ucd.md: builtins-ucd.bmp-byte-load @arm64-macos
-builtins-ucd.md: builtins-ucd.bmp-byte-load-is-zero-extended @arm64-macos
-builtins-ucd.md: builtins-ucd.index-must-be-labelled @arm64-macos
-builtins-ucd.md: builtins-ucd.label-cannot-be-named @arm64-macos
-builtins-ucd.md: builtins-ucd.label-must-be-a-string-literal @arm64-macos
-builtins-ucd.md: builtins-ucd.label-must-name-a-readable-table @arm64-macos
-builtins-ucd.md: builtins-ucd.offset-label-must-be-the-declared-name @arm64-macos
-builtins-ucd.md: builtins-ucd.offset-must-be-labelled @arm64-macos
-builtins-ucd.md: builtins-ucd.supp-binary-search @arm64-macos
-builtins-ucd.md: builtins-ucd.supp-i64-load @arm64-macos
-builtins-ucd.md: builtins-ucd.tables-are-not-interchangeable @arm64-macos
+builtins-ucd.md: builtins-ucd.arity-is-exactly-two
+builtins-ucd.md: builtins-ucd.bmp-byte-load
+builtins-ucd.md: builtins-ucd.bmp-byte-load-is-zero-extended
+builtins-ucd.md: builtins-ucd.index-must-be-labelled
+builtins-ucd.md: builtins-ucd.label-cannot-be-named
+builtins-ucd.md: builtins-ucd.label-must-be-a-string-literal
+builtins-ucd.md: builtins-ucd.label-must-name-a-readable-table
+builtins-ucd.md: builtins-ucd.offset-label-must-be-the-declared-name
+builtins-ucd.md: builtins-ucd.offset-must-be-labelled
+builtins-ucd.md: builtins-ucd.supp-binary-search
+builtins-ucd.md: builtins-ucd.supp-i64-load
+builtins-ucd.md: builtins-ucd.tables-are-not-interchangeable
 byref-param-widening-and-guard.md: full-range-byref-param-needs-no-guard
 byref-param-widening-and-guard.md: narrow-ranged-byref-param-guards-the-pointee
 byref-param-widening-and-guard.md: narrow-ranged-float-byref-param-guards-the-pointee
@@ -2802,19 +2802,20 @@ file-io.md: read-binary-nonexistent
 file-io.md: read-nonexistent-file
 file-io.md: read-text-file
 file-io.md: read-text-of-a-missing-file-throws-not-found
-file-io.md: rename-new-moves-a-file-to-a-free-name @arm64-macos
-file-io.md: rename-new-refuses-a-missing-source @arm64-macos
-file-io.md: rename-new-refuses-an-existing-destination @arm64-macos
+file-io.md: rename-new-moves-a-file-to-a-free-name
+file-io.md: rename-new-refuses-a-missing-source
+file-io.md: rename-new-refuses-an-existing-destination
 file-io.md: rename-of-a-missing-file-throws-not-found
 file-io.md: write-and-read-binary
 file-io.md: write-and-read-text
 file-io.md: write-rename-and-read
 file-io.md: write-text-over-the-running-executable-throws-busy
-filepath-resolved-physically.md: filepath-resolved-physically-answers-an-absolute-fixed-point @arm64-macos
-filepath-resolved-physically.md: filepath-resolved-physically-follows-links-and-dotdot @arm64-macos
-filepath-resolved-physically.md: filepath-resolved-physically-keeps-the-callers-registers @arm64-macos
-filepath-resolved-physically.md: filepath-resolved-physically-throws-for-a-missing-path @arm64-macos
-filepath-resolved-physically.md: filepath-resolved-physically-throws-not-found-below-a-regular-file @arm64-macos
+filepath-resolved-physically.md: filepath-resolved-physically-answers-an-absolute-fixed-point
+filepath-resolved-physically.md: filepath-resolved-physically-follows-a-junction
+filepath-resolved-physically.md: filepath-resolved-physically-follows-links-and-dotdot
+filepath-resolved-physically.md: filepath-resolved-physically-keeps-the-callers-registers
+filepath-resolved-physically.md: filepath-resolved-physically-throws-for-a-missing-path
+filepath-resolved-physically.md: filepath-resolved-physically-throws-not-found-below-a-regular-file
 filepath.md: filepath-anchored-at-keeps-parent-components
 filepath.md: filepath-anchored-at-roots-and-drives
 filepath.md: filepath-change-extension
@@ -4697,7 +4698,7 @@ library-tier-surface.md: an-async-builtins-call-in-the-library-tier-is-not-a-spa
 library-tier-surface.md: error.a-builtins-call-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.a-cstr-call-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.a-cstring-type-is-refused-outside-the-library-tiers
-library-tier-surface.md: error.a-managed-directory-static-is-refused-outside-the-library-tiers @arm64-macos
+library-tier-surface.md: error.a-managed-directory-static-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.a-managed-file-static-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.a-managed-memory-static-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.a-managed-memory-type-is-refused-outside-the-library-tiers
@@ -4708,7 +4709,7 @@ library-tier-surface.md: error.a-self-managed-call-in-an-array-extension-is-refu
 library-tier-surface.md: error.an-async-builtins-call-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.the-cursor-type-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.the-first-raw-door-in-source-order-is-the-one-reported
-library-tier-surface.md: error.the-managed-directory-type-is-refused-outside-the-library-tiers @arm64-macos
+library-tier-surface.md: error.the-managed-directory-type-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.the-managed-file-type-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.the-managed-socket-type-is-refused-outside-the-library-tiers
 library-tier-surface.md: the-cursor-type-compiles-in-the-library-tier
@@ -9164,8 +9165,8 @@ test-declaration.md: error.duplicate-sanitized-name
 test-declaration.md: error.empty-name
 test-declaration.md: error.mismatched-end-label
 test-declaration.md: error.outside-test-file
-test-declaration.md: implied-throws-accepts-bare-try @x64-linux
-test-declaration.md: implied-try-bare-assertion-compiles @x64-linux
+test-declaration.md: implied-throws-accepts-bare-try @x64-windows,x64-linux
+test-declaration.md: implied-try-bare-assertion-compiles @x64-windows,x64-linux
 test-declaration.md: multi-word-name-round-trip
 test-declaration.md: namespace-qualified-name
 test-declaration.md: test-stays-an-ordinary-identifier
@@ -9174,9 +9175,9 @@ test-uncaught-throw.md: bare-try-on-a-foreign-error-compiles
 test-uncaught-throw.md: error.function-does-not-relax
 test-uncaught-throw.md: error.implied-try-closure-still-needs-try
 test-uncaught-throw.md: implied-try-await
-test-uncaught-throw.md: implied-try-await-receiver-of-an-explicit-try @x64-linux
+test-uncaught-throw.md: implied-try-await-receiver-of-an-explicit-try @x64-windows,x64-linux
 test-uncaught-throw.md: implied-try-boxed-foreign-error
-test-uncaught-throw.md: implied-try-chain-receiver @x64-linux
+test-uncaught-throw.md: implied-try-chain-receiver @x64-windows,x64-linux
 test-uncaught-throw.md: implied-try-foreign-error
 test-uncaught-throw.md: implied-try-managed-temporary
 test-uncaught-throw.md: implied-try-runtime-callee

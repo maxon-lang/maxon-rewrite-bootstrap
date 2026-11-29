@@ -6292,8 +6292,8 @@ looked for, and the link makes an entry that calls every test in module and sour
 printed and a `FAIL` line. A test body handles every error it raises, as maxon's: an operation that can fail needs no `try`
 there, and a bare `try` passes any error type, and a failure that reaches the end of the body ends the executable of tests with a
 panic that names the test, which the runner prints as that test's failure. The library's `TestFailure`
-(`stdlib/testing/Testing.maxon`) is the error an assertion throws; its `Expect` is not ported, since its matchers take the
-caller-location defaults `__file__` and `__line__`.
+(`stdlib/testing/Testing.maxon`) is the error an assertion throws; its `Expect` is not yet ported, since its matchers take
+the caller-location defaults `__file__` and `__line__`, which are not yet supported.
 
 `@heap` before a `let` or a `var` (`@heap let p = Point.create(1)`) asks for the binding's record on the heap; every record
 is a box here already, so it changes nothing in a program. It is held to Maxon's rules: another word after the `@` is
@@ -6563,7 +6563,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
 - Conditional compilation, tests and `@heap` (see "Conditional compilation, tests and annotations"): a branch of `#if` is indented a tab deeper than its
   directives and each branch holds whole declarations, members or statements (Maxon lets the layout be what it likes and a branch
   be any run of tokens); the targets are x64 Windows and x64 Linux, so `os(Windows)` or `os(Linux)` and `arch(x64)` are the conditions
-  that hold, and `debugstream` is never on. A `test` runs nowhere: there is no `maxon test` and no `Expect` (`TestFailure` is ported), a test is
+  that hold, and `debugstream` is never on. A `test` runs nowhere: there is no `maxon test` and not yet an `Expect` (`TestFailure` is ported), a test is
   checked and left out of the program, and a `.maxtest` file is read only where a project names its files itself (a spec
   test). `@heap` on a value that owns no heap is reported
   by the checker and not the parser, and its message names the kind of the value (`int`, `float`, `bool`, `enum`, `function`).
