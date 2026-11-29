@@ -1193,7 +1193,7 @@ typealias Integer = int(i64.min to i64.max)
 
 function square(n Integer) returns Integer
 	Scheduler.yield()
-	return n * n
+	return try n * n otherwise panic("out of range")
 end 'square'
 
 function main() returns ExitCode
@@ -1201,7 +1201,7 @@ function main() returns ExitCode
 	var i = 0 as Integer
 	while i < 200 'rounds'
 		let p = async square(i)
-		sum = sum + await p
+		sum = try sum + await p otherwise panic("out of range")
 		i = i + 1
 	end 'rounds'
 	print("sum={sum} recycled={Scheduler.counters().recycledThreads}\n")

@@ -512,7 +512,7 @@ A processor that is never handed off leaves the sentinel unrun and the case time
 ```maxon
 function textOf(read LineOrEnd) returns String
 	return match read 'read'
-		line(text) gives text
+		line(text) gives text.clone()
 		ended gives ""
 	end 'read'
 end 'textOf'
@@ -530,11 +530,12 @@ service Reader
 		print("R: reading\n")
 		let entered = Scheduler.counters().syscalls
 		try sentinel.ping(entered) otherwise panic("an open mailbox with room takes the send")
-		let line = textOf(try Console.stdin().readLine() otherwise LineOrEnd.ended)
+		var streamReader = Console.stdin()
+		let line = textOf(try streamReader.readLine() otherwise LineOrEnd.ended)
 		print("R: read returned\n")
 		let n = line.count()
 		print("done read={n}\n")
-		return n
+		return try n as Integer otherwise panic("out of range")
 	end 'read'
 end 'Reader'
 
@@ -1022,7 +1023,7 @@ calls with it.
 function main() returns ExitCode
 	let before = Scheduler.counters().syscalls
 	print("writing\n")
-	let entered = Scheduler.counters().syscalls - before
+	let entered = try Scheduler.counters().syscalls - before otherwise panic("out of range")
 	print("entered={entered > 0}\n")
 	return 0
 end 'main'

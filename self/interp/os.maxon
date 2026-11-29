@@ -692,6 +692,18 @@ function entrySchedCurrentMachine(mutates vm Vm, f ir.IrFunction, x ir.Instr)
 	giveNum(vm, x: x, n: interpretedMachine)
 end 'entrySchedCurrentMachine'
 
+// entrySchedCounter is Scheduler.counters() of the interpreter's scheduler: one worker, which holds its one processor from
+// the start, and none of the events the native scheduler counts, since it never steals, preempts, retakes, brackets a call or
+// waits in an event queue, and keeps no records to carve or reuse.
+function entrySchedCounter(mutates vm Vm, f ir.IrFunction, x ir.Instr)
+	let which = argNum(vm, f: f, x: x, i: 0)
+	if which == ir.schedCounterMaxActiveWorkers as ir.Word 'workers'
+		giveNum(vm, x: x, n: interpretedWorkers)
+		return
+	end 'workers'
+	giveNum(vm, x: x, n: 0)
+end 'entrySchedCounter'
+
 // The debug port's entries halt: the interpreter drives no debuggee, so a program that does says `// native-only`.
 function entryDebugLaunch(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	debugPortNotInterpreted()

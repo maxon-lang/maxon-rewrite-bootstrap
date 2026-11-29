@@ -610,8 +610,8 @@ function main() returns ExitCode
 	while i < 1 'warm'
 		let p = async done()
 		let q = async done()
-		total = total + await q
-		finished = finished + (1 if p.isComplete() else 0)
+		total = try total + await q otherwise panic("out of range")
+		finished = try finished + (1 if p.isComplete() else 0) otherwise panic("out of range")
 		p.cancel()
 		i = i + 1
 	end 'warm'
@@ -620,12 +620,12 @@ function main() returns ExitCode
 	while j < 3 'completedThenDropped'
 		let p = async done()
 		let q = async done()
-		total = total + await q
-		finished = finished + (1 if p.isComplete() else 0)
+		total = try total + await q otherwise panic("out of range")
+		finished = try finished + (1 if p.isComplete() else 0) otherwise panic("out of range")
 		p.cancel()
 		j = j + 1
 	end 'completedThenDropped'
-	let recycled = Scheduler.counters().recycledThreads - recycledBefore
+	let recycled = try Scheduler.counters().recycledThreads - recycledBefore otherwise panic("out of range")
 	print("total={total} finished={finished} recycled={recycled}")
 	return 0
 end 'main'
@@ -691,8 +691,8 @@ function main() returns ExitCode
 	while i < 1 'warm'
 		let s = async sleeper()
 		let f = async done()
-		total = total + await f
-		stillParked = stillParked + (0 if s.isComplete() else 1)
+		total = try total + await f otherwise panic("out of range")
+		stillParked = try stillParked + (0 if s.isComplete() else 1) otherwise panic("out of range")
 		s.cancel()
 		i = i + 1
 	end 'warm'
@@ -704,12 +704,12 @@ function main() returns ExitCode
 		Scheduler.yield()
 		let s = async sleeper()
 		let f = async done()
-		total = total + await f
-		stillParked = stillParked + (0 if s.isComplete() else 1)
+		total = try total + await f otherwise panic("out of range")
+		stillParked = try stillParked + (0 if s.isComplete() else 1) otherwise panic("out of range")
 		s.cancel()
 		j = j + 1
 	end 'parkedThenDropped'
-	let recycled = Scheduler.counters().recycledThreads - recycledBefore
+	let recycled = try Scheduler.counters().recycledThreads - recycledBefore otherwise panic("out of range")
 	print("total={total} stillParked={stillParked} recycled={recycled}")
 	return 0
 end 'main'
@@ -770,13 +770,13 @@ function main() returns ExitCode
 	while i < rounds 'parkedThenDropped'
 		let s = async sleeper()
 		let f = async done()
-		total = total + await f
-		stillParked = stillParked + (0 if s.isComplete() else 1)
+		total = try total + await f otherwise panic("out of range")
+		stillParked = try stillParked + (0 if s.isComplete() else 1) otherwise panic("out of range")
 		s.cancel()
 		i = i + 1
 	end 'parkedThenDropped'
-	let bound = peakLive + listSlack * ((Scheduler.processorCount() as Integer) - 1)
-	let carved = Scheduler.counters().threadRecordsCarved as Integer
+	let bound = try peakLive + listSlack * ((Scheduler.processorCount() as Integer) - 1) otherwise panic("out of range")
+	let carved = try Scheduler.counters().threadRecordsCarved as Integer otherwise panic("out of range")
 	print("total={total} stillParked={stillParked} bounded={carved <= bound}\n")
 	return 0
 end 'main'
@@ -1214,8 +1214,8 @@ service Tally
 		return Self{n: 0, firstSlice: 0, oldestSlice: 0}
 	end 'create'
 
-	export function note(id Integer, slice Integer)
-		self.n = self.n + 1
+	export function note(mutates self, id Integer, slice Integer)
+		self.n = try self.n + 1 otherwise panic("out of range")
 		if self.n == 1 'firstToRun'
 			self.firstSlice = slice
 		end 'firstToRun'
@@ -1229,7 +1229,7 @@ service Tally
 	end 'count'
 
 	export function slicesWaited() returns Integer
-		return self.oldestSlice - self.firstSlice
+		return try self.oldestSlice - self.firstSlice otherwise panic("out of range")
 	end 'slicesWaited'
 end 'Tally'
 
@@ -1250,7 +1250,7 @@ service Leaf
 end 'Leaf'
 
 function main() returns ExitCode
-	let leaves = LeafHandleArray.create(0)
+	var leaves = LeafHandleArray.create(0)
 	var i = 0 as Integer
 	while i < leafCount 'spawnEach'
 		leaves.push(spawn Leaf.create(i + 1))
@@ -1272,7 +1272,7 @@ function main() returns ExitCode
 		try leaf.go(tally.clone()) otherwise panic("an open mailbox with room takes the send")
 		k = k + 1
 	end 'sendEach'
-	let burstPushes = Scheduler.counters().globalPushes - pushedBefore
+	let burstPushes = try Scheduler.counters().globalPushes - pushedBefore otherwise panic("out of range")
 	var runCount = 0 as Integer
 	while runCount < leafCount 'drain'
 		sleep(drainPollMs)
@@ -1474,8 +1474,8 @@ service Work
 		return Self{n: 0}
 	end 'create'
 
-	export function go()
-		self.n = self.n + 1
+	export function go(mutates self)
+		self.n = try self.n + 1 otherwise panic("out of range")
 	end 'go'
 
 	export function total() returns Integer
@@ -1484,7 +1484,7 @@ service Work
 end 'Work'
 
 function main() returns ExitCode
-	let workers = WorkHandleArray.create(0)
+	var workers = WorkHandleArray.create(0)
 	var i = 0 as Integer
 	while i < 12 'spawnEach'
 		workers.push(spawn Work.create())
@@ -1505,7 +1505,7 @@ function main() returns ExitCode
 	var n = 0 as Integer
 	while n < 12 'collect'
 		let worker = try workers.get(n as ElementIndex) otherwise panic("workers.get OOB at {n} — the loop is bounded by the count the pushes above filled")
-		done = done + (try await worker.total() otherwise 0)
+		done = try done + (try await worker.total() otherwise 0) otherwise panic("out of range")
 		n = n + 1
 	end 'collect'
 	print("done={done} steals={Scheduler.counters().steals}")

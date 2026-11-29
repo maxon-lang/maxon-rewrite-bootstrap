@@ -184,10 +184,16 @@ let rounds = 5
 function echoRounds(mutates listener TcpListener) returns Tally
 	var served = 0 as Tally
 	while served < rounds 'serving'
-		let conn = try listener.accept() otherwise return served
-		let socketValue1 = try conn.readSome(1024) otherwise return served
+		var conn = try listener.accept() otherwise return served
+		let socketValue1 = try conn.readSome(1024) otherwise 'connEnded'
+			try conn.close() otherwise ignore
+			return served
+		end 'connEnded'
 		let heard = String.from(socketValue1)
-		_ = try conn.send(heard) otherwise return served
+		_ = try conn.send(heard) otherwise 'connEnded'
+			try conn.close() otherwise ignore
+			return served
+		end 'connEnded'
 		served = served + 1
 		try conn.close() otherwise ignore
 	end 'serving'
@@ -195,14 +201,19 @@ function echoRounds(mutates listener TcpListener) returns Tally
 end 'echoRounds'
 
 function echoOnce(port NetworkPort, n Tally) returns Tally throws NetworkError
-	let client = try TcpClient.connect("127.0.0.1", port: port)
+	var client = try TcpClient.connect("127.0.0.1", port: port)
 	let msg = "maxon line {n}\n"
 	_ = try client.send(msg)
-	let socketValue2 = try client.readSome(1024) otherwise return 0
+	let socketValue2 = try client.readSome(1024) otherwise 'clientEnded'
+		try client.close() otherwise ignore
+		return 0
+	end 'clientEnded'
 	let response = String.from(socketValue2)
 	if response == msg 'echoed'
+		try client.close() otherwise ignore
 		return 1
 	end 'echoed'
+	try client.close() otherwise ignore
 	return 0
 end 'echoOnce'
 
@@ -219,9 +230,9 @@ function exchangeOver(mutates listener TcpListener) returns ExitCode
 	let r2 = try await p2 otherwise 0
 	let r3 = try await p3 otherwise 0
 	let r4 = try await p4 otherwise 0
-	let ok = r1 + r2 + r3 + r4
+	let ok = try r1 + r2 + r3 + r4 otherwise panic("out of range")
 	let served = await peer
-	let brackets = Scheduler.counters().syscalls - before
+	let brackets = try Scheduler.counters().syscalls - before otherwise panic("out of range")
 	if served != rounds 'peer'
 		panic("unreachable: every round-trip that returned was answered by this peer")
 	end 'peer'
@@ -230,8 +241,10 @@ function exchangeOver(mutates listener TcpListener) returns ExitCode
 end 'exchangeOver'
 
 function main() returns ExitCode
-	let listener = try TcpListener.bind("127.0.0.1", port: 0) otherwise return 1
-	return exchangeOver(listener)
+	var listener = try TcpListener.bind("127.0.0.1", port: 0) otherwise return 1
+	let listenerResult = exchangeOver(listener)
+	try listener.close() otherwise ignore
+	return listenerResult
 end 'main'
 ```
 ```stdout
@@ -261,10 +274,16 @@ let readers = 2
 function echoRounds(mutates listener TcpListener) returns Tally
 	var served = 0 as Tally
 	while served < readers 'serving'
-		let conn = try listener.accept() otherwise return served
-		let socketValue1 = try conn.readSome(1024) otherwise return served
+		var conn = try listener.accept() otherwise return served
+		let socketValue1 = try conn.readSome(1024) otherwise 'connEnded'
+			try conn.close() otherwise ignore
+			return served
+		end 'connEnded'
 		let heard = String.from(socketValue1)
-		_ = try conn.send(heard) otherwise return served
+		_ = try conn.send(heard) otherwise 'connEnded'
+			try conn.close() otherwise ignore
+			return served
+		end 'connEnded'
 		served = served + 1
 		try conn.close() otherwise ignore
 	end 'serving'
@@ -272,14 +291,19 @@ function echoRounds(mutates listener TcpListener) returns Tally
 end 'echoRounds'
 
 function echoOnce(port NetworkPort, n Tally) returns Tally throws NetworkError
-	let client = try TcpClient.connect("127.0.0.1", port: port)
+	var client = try TcpClient.connect("127.0.0.1", port: port)
 	let msg = "maxon line {n}\n"
 	_ = try client.send(msg)
-	let socketValue2 = try client.readSome(1024) otherwise return 0
+	let socketValue2 = try client.readSome(1024) otherwise 'clientEnded'
+		try client.close() otherwise ignore
+		return 0
+	end 'clientEnded'
 	let response = String.from(socketValue2)
 	if response == msg 'echoed'
+		try client.close() otherwise ignore
 		return 1
 	end 'echoed'
+	try client.close() otherwise ignore
 	return 0
 end 'echoOnce'
 
@@ -291,8 +315,8 @@ function exchangeOver(mutates listener TcpListener) returns ExitCode
 	let p2 = async echoOnce(port, n: 2)
 	let r1 = try await p1 otherwise 0
 	let r2 = try await p2 otherwise 0
-	let ok = r1 + r2
-	let parks = Scheduler.counters().netpollBlocks - beforeParks
+	let ok = try r1 + r2 otherwise panic("out of range")
+	let parks = try Scheduler.counters().netpollBlocks - beforeParks otherwise panic("out of range")
 	let blocked = parks >= readers
 	let served = await peer
 	if served != readers 'peer'
@@ -303,8 +327,10 @@ function exchangeOver(mutates listener TcpListener) returns ExitCode
 end 'exchangeOver'
 
 function main() returns ExitCode
-	let listener = try TcpListener.bind("127.0.0.1", port: 0) otherwise return 1
-	return exchangeOver(listener)
+	var listener = try TcpListener.bind("127.0.0.1", port: 0) otherwise return 1
+	let listenerResult = exchangeOver(listener)
+	try listener.close() otherwise ignore
+	return listenerResult
 end 'main'
 ```
 ```stdout
@@ -880,10 +906,20 @@ function readOver(mutates client TcpClient, mutates peer TcpClient) returns Stri
 end 'readOver'
 
 function main() returns ExitCode
-	let listener = try TcpListener.bind("127.0.0.1", port: 0) otherwise return 1
-	let client = try TcpClient.connect("127.0.0.1", port: listener.port()) otherwise return 2
-	let peer = try listener.accept() otherwise return 3
+	var listener = try TcpListener.bind("127.0.0.1", port: 0) otherwise return 1
+	var client = try TcpClient.connect("127.0.0.1", port: listener.port()) otherwise 'listenerEnded'
+		try listener.close() otherwise ignore
+		return 2
+	end 'listenerEnded'
+	var peer = try listener.accept() otherwise 'listenerEnded'
+		try listener.close() otherwise ignore
+		try client.close() otherwise ignore
+		return 3
+	end 'listenerEnded'
 	print("{readOver(client, peer: peer)}\n")
+	try listener.close() otherwise ignore
+	try client.close() otherwise ignore
+	try peer.close() otherwise ignore
 	return 0
 end 'main'
 ```

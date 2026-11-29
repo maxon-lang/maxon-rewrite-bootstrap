@@ -423,11 +423,11 @@ end 'bit'
 
 function mix(a Integer, b Integer, c Integer, d Integer, e Integer, f Integer, g Integer, h Integer, p Real, q Real, r Real, s Real, t Real, u Real, v Real, w Real, depth Integer) returns Integer
 	if depth == 0 'leaf'
-		let ints = a + b * 3 + c * 5 + d * 7 + e * 11 + f * 13 + g * 17 + h * 19
-		let floats = bit(p, y: q, weight: 1) + bit(q, y: r, weight: 2) + bit(r, y: s, weight: 4) + bit(s, y: t, weight: 8) + bit(t, y: u, weight: 16) + bit(u, y: v, weight: 32) + bit(v, y: w, weight: 64) + bit(w, y: p, weight: 128)
-		return ints * 256 + floats
+		let ints = try a + b * 3 + c * 5 + d * 7 + e * 11 + f * 13 + g * 17 + h * 19 otherwise panic("out of range")
+		let floats = try bit(p, y: q, weight: 1) + bit(q, y: r, weight: 2) + bit(r, y: s, weight: 4) + bit(s, y: t, weight: 8) + bit(t, y: u, weight: 16) + bit(u, y: v, weight: 32) + bit(v, y: w, weight: 64) + bit(w, y: p, weight: 128) otherwise panic("out of range")
+		return try ints * 256 + floats otherwise panic("out of range")
 	end 'leaf'
-	return mix(h, b: a, c: b, d: c, e: d, f: e, g: f, h: g, p: w, q: p, r: q, s: r, t: s, u: t, v: u, w: v, depth: depth - 1)
+	return mix(h, b: a, c: b, d: c, e: d, f: e, g: f, h: g, p: w, q: p, r: q, s: r, t: s, u: t, v: u, w: v, depth: try depth - 1 otherwise panic("out of range"))
 end 'mix'
 
 service Mixer
@@ -439,22 +439,22 @@ service Mixer
 	end 'create'
 
 	export function churn(ms Integer) returns Integer
-		let expected = Checksums.create(0)
+		var expected = Checksums.create(0)
 		var k = 0 as Integer
 		while k < variants 'reference'
-			expected.push(mix(k, b: 2 + self.shift, c: 3, d: 4 + self.shift, e: 5, f: 6 + self.shift, g: 7, h: 8 + self.shift, p: 1.5 * self.scale, q: 2.25, r: 3.125 * self.scale, s: 4.0625, t: 5.5 * self.scale, u: 6.75, v: 7.875 * self.scale, w: 8.5, depth: 7))
+			expected.push(mix(k, b: try 2 + self.shift otherwise panic("out of range"), c: 3, d: try 4 + self.shift otherwise panic("out of range"), e: 5, f: try 6 + self.shift otherwise panic("out of range"), g: 7, h: try 8 + self.shift otherwise panic("out of range"), p: 1.5 * self.scale, q: 2.25, r: 3.125 * self.scale, s: 4.0625, t: 5.5 * self.scale, u: 6.75, v: 7.875 * self.scale, w: 8.5, depth: 7))
 			k = k + 1
 		end 'reference'
 		let start = Clock.nowMs()
 		var wrong = 0 as Integer
 		var i = 0 as Integer
-		while (Clock.elapsedMs(start) as Integer) < ms or Scheduler.counters().preempts <= 1 'innerChurn'
+		while (try Clock.elapsedMs(start) as Integer otherwise panic("out of range")) < ms or Scheduler.counters().preempts <= 1 'innerChurn'
 			let k = i mod variants
 			let want = try expected.get(k as ElementIndex) otherwise panic("expected.get out of range at {k}: bounded by variants")
-			if mix(k, b: 2 + self.shift, c: 3, d: 4 + self.shift, e: 5, f: 6 + self.shift, g: 7, h: 8 + self.shift, p: 1.5 * self.scale, q: 2.25, r: 3.125 * self.scale, s: 4.0625, t: 5.5 * self.scale, u: 6.75, v: 7.875 * self.scale, w: 8.5, depth: 7) != want 'differs'
-				wrong = wrong + 1
+			if mix(k, b: try 2 + self.shift otherwise panic("out of range"), c: 3, d: try 4 + self.shift otherwise panic("out of range"), e: 5, f: try 6 + self.shift otherwise panic("out of range"), g: 7, h: try 8 + self.shift otherwise panic("out of range"), p: 1.5 * self.scale, q: 2.25, r: 3.125 * self.scale, s: 4.0625, t: 5.5 * self.scale, u: 6.75, v: 7.875 * self.scale, w: 8.5, depth: 7) != want 'differs'
+				wrong = try wrong + 1 otherwise panic("out of range")
 			end 'differs'
-			i = i + 1
+			i = try i + 1 otherwise panic("out of range")
 		end 'innerChurn'
 		return wrong
 	end 'churn'
@@ -468,7 +468,7 @@ function main() returns ExitCode
 	sleep(20)
 	let wrong1 = await churned1
 	let wrong2 = await churned2
-	print("wrong={wrong1 + wrong2} preempted={Scheduler.counters().preempts > 1}\n")
+	print("wrong={try wrong1 + wrong2 otherwise panic("out of range")} preempted={Scheduler.counters().preempts > 1}\n")
 	return 0
 end 'main'
 ```
@@ -695,14 +695,14 @@ service Churner
 			var z = 8.5 as FullRangeFloat
 			var i = 0 as Integer
 			while i < stepsPerRound 'spin'
-				a = (a * 31 + i) mod 1000003
-				b = (b * 17 + a) mod 1000003
-				c = (c * 13 + b) mod 1000003
-				d = (d * 11 + c) mod 1000003
-				e = (e * 7 + d) mod 1000003
-				f = (f * 5 + e) mod 1000003
-				g = (g * 3 + f) mod 1000003
-				h = (h * 2 + g) mod 1000003
+				a = try (a * 31 + i) mod 1000003 otherwise panic("out of range")
+				b = try (b * 17 + a) mod 1000003 otherwise panic("out of range")
+				c = try (c * 13 + b) mod 1000003 otherwise panic("out of range")
+				d = try (d * 11 + c) mod 1000003 otherwise panic("out of range")
+				e = try (e * 7 + d) mod 1000003 otherwise panic("out of range")
+				f = try (f * 5 + e) mod 1000003 otherwise panic("out of range")
+				g = try (g * 3 + f) mod 1000003 otherwise panic("out of range")
+				h = try (h * 2 + g) mod 1000003 otherwise panic("out of range")
 				p = p * 0.5 + q
 				q = q * 0.5 + u
 				u = u * 0.5 + v
@@ -713,39 +713,39 @@ service Churner
 				z = z * 0.5 + p
 				i = i + 1
 			end 'spin'
-			var mix = a + b * 3 + c * 5 + d * 7 + e * 11 + f * 13 + g * 17 + h * 19
+			var mix = try a + b * 3 + c * 5 + d * 7 + e * 11 + f * 13 + g * 17 + h * 19 otherwise panic("out of range")
 			if p > q 'pq'
-				mix = mix + 1
+				mix = try mix + 1 otherwise panic("out of range")
 			end 'pq'
 			if q > u 'qu'
-				mix = mix + 2
+				mix = try mix + 2 otherwise panic("out of range")
 			end 'qu'
 			if u > v 'uv'
-				mix = mix + 4
+				mix = try mix + 4 otherwise panic("out of range")
 			end 'uv'
 			if v > w 'vw'
-				mix = mix + 8
+				mix = try mix + 8 otherwise panic("out of range")
 			end 'vw'
 			if w > x 'wx'
-				mix = mix + 16
+				mix = try mix + 16 otherwise panic("out of range")
 			end 'wx'
 			if x > y 'xy'
-				mix = mix + 32
+				mix = try mix + 32 otherwise panic("out of range")
 			end 'xy'
 			if y > z 'yz'
-				mix = mix + 64
+				mix = try mix + 64 otherwise panic("out of range")
 			end 'yz'
 			if z > p 'zp'
-				mix = mix + 128
+				mix = try mix + 128 otherwise panic("out of range")
 			end 'zp'
 			if r == 0 'reference'
 				expected = mix
 			end 'reference' else 'compare'
 				if mix != expected 'differs'
-					wrong = wrong + 1
+					wrong = try wrong + 1 otherwise panic("out of range")
 				end 'differs'
 			end 'compare'
-			r = r + 1
+			r = try r + 1 otherwise panic("out of range")
 		end 'rounds'
 		return wrong
 	end 'churn'
@@ -786,9 +786,9 @@ let holdMs = 30
 // Recursive, so it is never inlined and every iteration passes a function prologue.
 function step(acc Integer, depth Integer) returns Integer
 	if depth == 0 'leaf'
-		return (acc * 31 + 7) mod 1000003
+		return try (acc * 31 + 7) mod 1000003 otherwise panic("out of range")
 	end 'leaf'
-	return step((acc * 17 + depth) mod 1000003, depth: depth - 1)
+	return step(try (acc * 17 + depth) mod 1000003 otherwise panic("out of range"), depth: try depth - 1 otherwise panic("out of range"))
 end 'step'
 
 service Echo
@@ -799,7 +799,7 @@ service Echo
 	end 'create'
 
 	export function ping() returns Integer
-		return Scheduler.counters().preempts as Integer
+		return try Scheduler.counters().preempts as Integer otherwise panic("out of range")
 	end 'ping'
 end 'Echo'
 
@@ -808,7 +808,7 @@ function main() returns ExitCode
 	let reply = try e.ping() otherwise panic("an open mailbox with room takes the send")
 	let start = Clock.nowMs()
 	var acc = 0 as Integer
-	while (Clock.elapsedMs(start) as Integer) < holdMs 'hold'
+	while (try Clock.elapsedMs(start) as Integer otherwise panic("out of range")) < holdMs 'hold'
 		acc = step(acc, depth: 4)
 	end 'hold'
 	let p = await reply
@@ -976,12 +976,12 @@ service Doubler
 	end 'create'
 
 	export function doubled() returns Integer
-		return self.index * 2
+		return try self.index * 2 otherwise panic("out of range")
 	end 'doubled'
 end 'Doubler'
 
 function main() returns ExitCode
-	let replies = ReplyPromiseArray.create(0)
+	var replies = ReplyPromiseArray.create(0)
 	replies.reserve(spawnCount)
 	for index in 0 upto spawnCount 'spawnDoublers'
 		let doubler = spawn Doubler.create(index as Integer)
@@ -990,7 +990,7 @@ function main() returns ExitCode
 	let afterSpawns = Scheduler.counters()
 	var sum = 0 as Integer
 	for reply in replies 'awaitDoublers'
-		sum = sum + (await reply)
+		sum = try sum + (await reply) otherwise panic("out of range")
 	end 'awaitDoublers'
 	print("preempted={afterSpawns.preempts > 0} ran={afterSpawns.recycledThreads > 0} sum={sum}\n")
 	return 0

@@ -461,6 +461,9 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrSchedulerMachineCpuCount 'intrSchedulerMachineCpuCount'
 		return lowerSchedulerMachineCpuCount(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrSchedulerMachineCpuCount'
+	if op == ast.Intrinsic.intrSchedulerCounters 'intrSchedulerCounters'
+		return lowerSchedulerCounters(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrSchedulerCounters'
 	if op == ast.Intrinsic.intrServiceShutdown 'intrServiceShutdown'
 		return lowerServiceShutdown(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrServiceShutdown'
@@ -1684,6 +1687,9 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrSchedulerMachineCpuCount 'intrSchedulerMachineCpuCount'
 		return false
 	end 'intrSchedulerMachineCpuCount'
+	if op == ast.Intrinsic.intrSchedulerCounters 'intrSchedulerCounters'
+		return false
+	end 'intrSchedulerCounters'
 	if op == ast.Intrinsic.intrServiceShutdown 'intrServiceShutdown'
 		return false
 	end 'intrServiceShutdown'

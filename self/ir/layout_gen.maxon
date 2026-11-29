@@ -77,3 +77,45 @@ export let partFailIndexOffset = 48 as Count
 
 // partBytes is the size of a part of a parallel loop: sharingBytes, so the parts that different cores write are on lines of their own.
 export let partBytes = 128 as Count
+
+// schedCounterSteals is the count of stolen work.
+export let schedCounterSteals = 0 as Count
+
+// schedCounterRetakes is the count of processors retaken.
+export let schedCounterRetakes = 1 as Count
+
+// schedCounterMaxActiveWorkers is the count of the most threads that ran green threads at once.
+export let schedCounterMaxActiveWorkers = 2 as Count
+
+// schedCounterRecycledThreads is the count of records a free list served.
+export let schedCounterRecycledThreads = 3 as Count
+
+// schedCounterTimerStarts is the count of threads the monitor started for a timer.
+export let schedCounterTimerStarts = 4 as Count
+
+// schedCounterSyscalls is the count of blocking calls entered.
+export let schedCounterSyscalls = 5 as Count
+
+// schedCounterSlices is the count of slices started.
+export let schedCounterSlices = 6 as Count
+
+// schedCounterPreempts is the count of asks to stop honoured.
+export let schedCounterPreempts = 7 as Count
+
+// schedCounterParkWakes is the count of waits returned.
+export let schedCounterParkWakes = 8 as Count
+
+// schedCounterNetpollBlocks is the count of parks on an event entry.
+export let schedCounterNetpollBlocks = 9 as Count
+
+// schedCounterIdleProcessors is the count of idle processors.
+export let schedCounterIdleProcessors = 10 as Count
+
+// schedCounterThreadRecordsCarved is the count of records carved.
+export let schedCounterThreadRecordsCarved = 11 as Count
+
+// schedCounterTimerScanSteps is the count of timer entries a cancel's scan inspected.
+export let schedCounterTimerScanSteps = 12 as Count
+
+// schedCounterGlobalPushes is the count of pushes on the global run queue.
+export let schedCounterGlobalPushes = 13 as Count

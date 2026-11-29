@@ -12730,14 +12730,14 @@ service Probe
 end 'Probe'
 
 function main() returns ExitCode
-	let handles = ProbeHandles.create(0)
+	var handles = ProbeHandles.create(0)
 	var total = 0 as Integer
 	for i in 0 upto services 'eachService'
 		let h = spawn Probe.create(i)
-		total = total + (try await h.value() otherwise 0)
+		total = try total + (try await h.value() otherwise 0) otherwise panic("out of range")
 		handles.push(h)
 	end 'eachService'
-	let carved = Scheduler.counters().threadRecordsCarved as Integer
+	let carved = try Scheduler.counters().threadRecordsCarved as Integer otherwise panic("out of range")
 	print("total={total} idleServicesHoldNoThread={carved < carveBound}\n")
 	return 0
 end 'main'

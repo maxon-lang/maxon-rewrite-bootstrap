@@ -717,6 +717,7 @@ function takeFreeGreen(scheduler Count, proc Count) returns Count
 		if g != noGreen 'kept'
 			__Raw.storeWord(proc, offset: procFreeGreensOffset, value: __Raw.loadWord(g, offset: greenLinkOffset))
 			__Raw.storeWord(proc, offset: procFreeGreenCountOffset, value: __Raw.wrappingSub(__Raw.loadWord(proc, offset: procFreeGreenCountOffset), right: 1))
+			stepCount(proc, offset: procRecycledOffset)
 			return g
 		end 'kept'
 	end 'own'
@@ -724,11 +725,13 @@ function takeFreeGreen(scheduler Count, proc Count) returns Count
 	let g = __Raw.loadWord(scheduler, offset: schedFreeGreensOffset)
 	if g != noGreen 'shared'
 		__Raw.storeWord(scheduler, offset: schedFreeGreensOffset, value: __Raw.loadWord(g, offset: greenLinkOffset))
+		stepCount(scheduler, offset: schedRecycledOffset)
 	end 'shared'
 	unlockScheduler(scheduler)
 	if g != noGreen 'reused'
 		return g
 	end 'reused'
+	_ = __Raw.atomicAdd(scheduler, offset: schedRecordsCarvedOffset, value: 1)
 	return carve(scheduler, bytes: greenBytes)
 end 'takeFreeGreen'
 
@@ -835,6 +838,7 @@ function enterBlocking()
 	end 'off'
 	let proc = __Raw.loadWord(context, offset: contextProcOffset)
 	__Raw.storeWord(context, offset: contextSyscallOffset, value: set)
+	stepCount(proc, offset: procSyscallsOffset)
 	__Raw.storeWord(proc, offset: procSyscallTickOffset, value: __Raw.wrappingAdd(__Raw.loadWord(proc, offset: procSyscallTickOffset), right: 1))
 	__Raw.storeRelease(proc, offset: procThreadOffset, value: noThread)
 	_ = __Raw.atomicExchange(proc, offset: procStatusOffset, value: procSyscall)
@@ -883,6 +887,7 @@ end 'asyncPreempted'
 // stopAsked is Go's gopreempt_m: the running green thread g, which the monitor asked to stop, goes to the global run queue.
 function stopAsked(context Count, g Count)
 	__Raw.storeWord(g, offset: greenPreemptOffset, value: unset)
+	stepCount(__Raw.loadWord(context, offset: contextProcOffset), offset: procPreemptsOffset)
 	switchToScheduler(context, intent: intentPreempted)
 end 'stopAsked'
 

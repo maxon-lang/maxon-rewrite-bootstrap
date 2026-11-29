@@ -693,6 +693,52 @@ function lowerSchedulerMachineCpuCount(mutates l Lowerer, p ast.Project, ms ast.
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsMachineCpuCount, kind: IrKind.kindScalar, args: RegList.create(0))
 end 'lowerSchedulerMachineCpuCount'
 
+// lowerSchedulerCounters makes the SchedulerCounters of a read of each count, field by field, as maxon's counters() makes
+// it of its fourteen reads.
+function lowerSchedulerCounters(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let site = siteOf(l, p: p, node: c.node)
+	var fields = RegList.create(0)
+	for field in 0 upto succ(ast.schedulerCountersGlobalPushesField) 'fields'
+		let which = konst(l, value: try schedCounterOf(field) as Word otherwise panic("ir: a scheduler count's code past a word"))
+		fields.push(entry(l, p: p, site: site, symbol: Rt.rtSchedCounter, kind: IrKind.kindScalar, args: argsOf1(which)))
+	end 'fields'
+	return builtinRecord(l, p: p, ms: ms, t: exprType(p, module: l.module, node: c.node), values: fields)
+end 'lowerSchedulerCounters'
+
+// schedCounterOf is the code that rt.schedCounter reads a field of SchedulerCounters by.
+function schedCounterOf(field Count) returns Count
+	if field == ast.schedulerCountersStealsField 'steals'
+		return schedCounterSteals
+	end 'steals' else if field == ast.schedulerCountersRetakesField 'retakes'
+		return schedCounterRetakes
+	end 'retakes' else if field == ast.schedulerCountersMaxActiveWorkersField 'workers'
+		return schedCounterMaxActiveWorkers
+	end 'workers' else if field == ast.schedulerCountersRecycledThreadsField 'recycled'
+		return schedCounterRecycledThreads
+	end 'recycled' else if field == ast.schedulerCountersTimerStartsField 'timerStarts'
+		return schedCounterTimerStarts
+	end 'timerStarts' else if field == ast.schedulerCountersSyscallsField 'syscalls'
+		return schedCounterSyscalls
+	end 'syscalls' else if field == ast.schedulerCountersSlicesField 'slices'
+		return schedCounterSlices
+	end 'slices' else if field == ast.schedulerCountersPreemptsField 'preempts'
+		return schedCounterPreempts
+	end 'preempts' else if field == ast.schedulerCountersParkWakesField 'parkWakes'
+		return schedCounterParkWakes
+	end 'parkWakes' else if field == ast.schedulerCountersNetpollBlocksField 'netpoll'
+		return schedCounterNetpollBlocks
+	end 'netpoll' else if field == ast.schedulerCountersIdleProcessorsField 'idle'
+		return schedCounterIdleProcessors
+	end 'idle' else if field == ast.schedulerCountersThreadRecordsCarvedField 'carved'
+		return schedCounterThreadRecordsCarved
+	end 'carved' else if field == ast.schedulerCountersTimerScanStepsField 'scanSteps'
+		return schedCounterTimerScanSteps
+	end 'scanSteps' else if field == ast.schedulerCountersGlobalPushesField 'pushes'
+		return schedCounterGlobalPushes
+	end 'pushes'
+	panic("ir: SchedulerCounters has a field that no scheduler count reads")
+end 'schedCounterOf'
+
 // The debug port's functions call their entries with their words, byte arrays and the executable's text as they are.
 function lowerDebuggeeLaunch(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let exe = executableText(l, p: p, ms: ms, exe: args[0])

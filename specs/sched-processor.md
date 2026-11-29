@@ -275,8 +275,8 @@ so the two readings of one scheduler must agree.
 typealias Integer = int(i64.min to i64.max)
 
 function main() returns ExitCode
-	let idle = Scheduler.counters().idleProcessors as Integer
-	print("everyButMain={idle == (Scheduler.processorCount() as Integer) - 1}\n")
+	let idle = try Scheduler.counters().idleProcessors as Integer otherwise panic("out of range")
+	print("everyButMain={idle == (try (Scheduler.processorCount() as Integer) - 1 otherwise panic("out of range"))}\n")
 	return 0
 end 'main'
 ```
@@ -410,13 +410,13 @@ function settledAfterSleep(everyButMain Integer) returns bool
 	sleep(parkMs)
 	var settled = false
 	while not settled 'settle'
-		settled = (Scheduler.counters().idleProcessors as Integer) == everyButMain
+		settled = (try Scheduler.counters().idleProcessors as Integer otherwise panic("out of range")) == everyButMain
 	end 'settle'
 	return settled
 end 'settledAfterSleep'
 
 function main() returns ExitCode
-	let everyButMain = (Scheduler.processorCount() as Integer) - 1
+	let everyButMain = try (Scheduler.processorCount() as Integer) - 1 otherwise panic("out of range")
 	let first = settledAfterSleep(everyButMain)
 	let second = settledAfterSleep(everyButMain)
 	print("first={first} second={second}\n")

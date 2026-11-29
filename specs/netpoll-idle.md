@@ -33,7 +33,7 @@ function main() returns ExitCode
 	sleep(1)
 	let before = Scheduler.counters().parkWakes
 	sleep(1000)
-	let wakes = Scheduler.counters().parkWakes - before
+	let wakes = try Scheduler.counters().parkWakes - before otherwise panic("out of range")
 	print("quiet={wakes <= quietWakes}\n")
 	return 0
 end 'main'
@@ -56,7 +56,7 @@ function main() returns ExitCode
 	sleep(1)
 	let before = Scheduler.counters().parkWakes
 	sleep(1000)
-	let wakes = Scheduler.counters().parkWakes - before
+	let wakes = try Scheduler.counters().parkWakes - before otherwise panic("out of range")
 	print("quiet={wakes <= quietWakes}\n")
 	return 0
 end 'main'

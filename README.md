@@ -3199,7 +3199,8 @@ program uses the scheduler when that code reaches `rt.stackSwitch`. Running a gr
 switches of a stack, so a `when`, an `async` call, an `await`, `sleep`, `Scheduler.yield()`, a run of a child process (its pipes and its exit are waited for on green threads) and whatever comes to start
 or park a green thread reach it, in whichever function or module they are, and nothing else does: printing, files,
 the environment, allocation, `Process.setExitCode`, `Scheduler.processorCount()`, panics and the leak count
-do not. The single-thread forms (the substitutes) are the blocking call's bracket (`enterBlocking`, `exitBlocking`), the
+do not. `Scheduler.counters()` is a witness of its own (`rt.schedCounter`): asking for the scheduler's counts installs it,
+as maxon's does, so a program that only prints and asks counts its print's bracket. The single-thread forms (the substitutes) are the blocking call's bracket (`enterBlocking`, `exitBlocking`), the
 exit claim (`takeExitClaim`), each a routine that does nothing (`rt.unbracketed`) since no other thread can take a
 processor or stop one, `Process.setExitCode`, which keeps its code in the stub's `g.exitCode` (`rt.setExitCodeAlone`)
 rather than in the scheduler's record, and the pins (`rt.pinAlone`, `rt.unpinAlone`, `rt.pinDepthAlone`), which count the
@@ -5068,6 +5069,7 @@ records that have no fields (`internal/builtingen/table.go`), so a program calls
 | `Process.enterBackgroundPriority()` | `FullRangeInt` (maxon's `BackgroundPriority`), the priority the system reports after the call lowered the process's own: Windows' priority class, 16384 (`BELOW_NORMAL_PRIORITY_CLASS`, `SetPriorityClass`, read back by `GetPriorityClass`), and a nice value, 10, on Linux (`setpriority(PRIO_PROCESS, 0, 10)`, read back by `getpriority`, which the kernel answers as 20 minus the nice value) and on macOS (libSystem's `setpriority` and `getpriority`); the processes and threads started afterwards inherit it (on Linux a thread already running keeps its value; macOS scopes it to the process). Asking twice sinks no further. The interpreter does not change its host's priority, so a program that asks is `// native-only` | — |
 | `Clock.nowNanos()` | `InstantNanos`, the monotonic clock in nanoseconds; only differences of two readings mean anything (see "Where it differs from Maxon"). The library's `stdlib/system/clock` extends `Clock` with maxon's `nowMs`, `osTickMs`, `threadCpuTicks`, `elapsedMs`, `elapsedNanos` and `remainingMs`, and declares `WallClock` and `CivilDate` | — |
 | `Scheduler.processorCount()` | `Count`, the workers the runtime runs behaviours on: `MAXON_MAX_PROCS` when it holds a count, else the machine's processors (`GetActiveProcessorCount`); maxon's `SchedulerProcessorCount` is the same unsigned 64-bit integer; the interpreter has one worker and answers 1 | — |
+| `Scheduler.counters()` | `SchedulerCounters`, maxon's: the scheduler's counts of its events (`steals`, `retakes`, `syscalls`, `preempts`, `parkWakes`, `netpollBlocks`, `idleProcessors`, ...), each a `SchedulerEventCount` read on its own; asking runs the scheduler (see "Main with or without the scheduler" and the `Scheduler` bullet of "Where it differs from Maxon") | — |
 | `FilePath.from(path)` | `FilePath`, with `/` made `\` | `FilePathError.invalidCharacter` for a control character or one of `<>"\|?*` |
 | `path.toString()` | `String` | — |
 | `File.readText(path)` | `String` | `FileReadError` |
@@ -6200,6 +6202,10 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   and `Key.register(x)`, declares a global service or value that any thread looks up. minimaxon has no globals of that kind:
   a program creates its services and passes their handles, explicitly, to whatever needs them. The spec tests that declare
   a default are skipped with that reason.
+- **`Scheduler.counters().timerScanSteps` is always 0.** maxon's cancel of a deadline walks its one timer heap for the
+  entry, and the count is the entries that walk inspected. Here the timers are Go's heaps, one a processor, and a cancel
+  leaves its entry dead where the entry's own index says (`timerCancel`, `greenTimerClear` in `runtime/timers.maxon`), so
+  no cancel inspects an entry it does not name.
 - **There is no `parallelBoundary` and no `currentStackBytes`.** maxon's `Scheduler.parallelBoundary()`
   (`__Builtins.parallelBoundary` in the library) marks a function that only computes as one that `async` may start, and
   `Scheduler.currentStackBytes()` (`__Builtins.gtStackBytes`) reads the size of a green thread's growing stack. minimaxon
@@ -6229,8 +6235,13 @@ the checker reports where Maxon's parser does, as it needs the type of the value
 - `Scheduler` has `processorCount()` and `machineCpuCount()`, which maxon's give as `SchedulerProcessorCount`, here a `Count`,
   `yield()`, the pins `pinToMachine()`, `unpinFromMachine()` and `pinDepth()`, and `currentMachine()`, the thread running
   the green thread numbered from 1 in the order the threads started; the library tiers have maxon's floors
-  `__Builtins.sleep` and `cpuCount`. maxon's `parallelBoundary` and `currentStackBytes` are dropped (above). Not yet:
-  maxon's `quiesce`, `counters` and `MachinePin`.
+  `__Builtins.sleep` and `cpuCount`. `counters()` is maxon's `SchedulerCounters`, fourteen `SchedulerEventCount`s each read
+  on its own: `steals`, `retakes`, `maxActiveWorkers` (every thread that runs green threads, since none ends), `recycledThreads`,
+  `timerStarts`, `syscalls` (the blocking brackets entered), `slices`, `preempts` (the monitor's asks honoured), `parkWakes` (the
+  returns of a thread's wait on its event or in the event queue's, not the monitor's sleeps), `netpollBlocks` (the parks on an
+  event entry), `idleProcessors`, `threadRecordsCarved`, `timerScanSteps` and `globalPushes`; the interpreter's scheduler
+  answers one active worker and 0 for the rest. maxon's `parallelBoundary` and `currentStackBytes` are dropped (above). Not
+  yet: maxon's `quiesce` and `MachinePin`.
 
 - Conditional compilation, tests and `@heap` (see "Conditional compilation, tests and annotations"): a branch of `#if` is indented a tab deeper than its
   directives and each branch holds whole declarations, members or statements (Maxon lets the layout be what it likes and a branch

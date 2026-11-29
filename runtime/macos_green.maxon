@@ -140,7 +140,7 @@
 		if __Raw.compareExchange(context, offset: contextSignalPendingOffset, expected: unset, desired: set) != unset 'pending'
 			return
 		end 'pending'
-		countMonitorWord(scheduler, offset: schedPreemptStopsOffset)
+		stepCount(scheduler, offset: schedPreemptStopsOffset)
 		signalThread(__Raw.loadWord(context, offset: contextThreadOffset))
 	end 'preemptThread'
 

@@ -485,6 +485,7 @@ function stealWork(context Count, proc Count) returns Count
 			if other != proc 'other'
 				let stolen = runqSteal(proc, victim: other, takesNext: last)
 				if stolen != noGreen 'stolen'
+					stepCount(proc, offset: procStealsOffset)
 					return stolen
 				end 'stolen'
 			end 'other'
@@ -516,6 +517,7 @@ function waitInEventQueue(context Count, scheduler Count) returns bool
 	end 'timer'
 	__Raw.storeRelease(scheduler, offset: schedTakeUntilOffset, value: next)
 	let list = takeEvents(context, delay: delay)
+	countParkWake(scheduler)
 	__Raw.storeRelease(scheduler, offset: schedTakeUntilOffset, value: noTimer)
 	__Raw.storeRelease(scheduler, offset: schedLastTakeOffset, value: nanotime(context))
 	lockScheduler(scheduler)
@@ -654,13 +656,13 @@ end 'takeIdleThread'
 function startThreadFor(scheduler Count, proc Count, spinning bool)
 	let context = __Raw.threadContext()
 	setGreenClockAside(context)
-	takeThreadFor(scheduler, proc: proc, spinning: spinning)
+	_ = takeThreadFor(scheduler, proc: proc, spinning: spinning)
 	takeGreenClockBack(context)
 end 'startThreadFor'
 
 // takeThreadFor is startThreadFor's work: the thread and the processor taken under the scheduler's lock, and the thread
-// woken or made.
-function takeThreadFor(scheduler Count, proc Count, spinning bool)
+// woken or made. It says whether there was a processor to start one for.
+function takeThreadFor(scheduler Count, proc Count, spinning bool) returns bool
 	lockScheduler(scheduler)
 	var p = proc
 	if p == noProc 'any'
@@ -670,7 +672,7 @@ function takeThreadFor(scheduler Count, proc Count, spinning bool)
 			if spinning 'uncount'
 				_ = __Raw.atomicAdd(scheduler, offset: schedSpinningOffset, value: stepDown)
 			end 'uncount'
-			return
+			return false
 		end 'none'
 	end 'any'
 	let thread = __Raw.loadWord(scheduler, offset: schedIdleThreadsOffset)
@@ -680,11 +682,12 @@ function takeThreadFor(scheduler Count, proc Count, spinning bool)
 	unlockScheduler(scheduler)
 	if thread == noThread 'new'
 		newThread(scheduler, proc: p, spinning: spinning)
-		return
+		return true
 	end 'new'
 	__Raw.storeWord(thread, offset: contextSpinningOffset, value: set if spinning else unset)
 	__Raw.storeWord(thread, offset: contextNextProcOffset, value: p)
 	wakeThread(thread)
+	return true
 end 'takeThreadFor'
 
 // wakeProc is Go's wakep: when a processor is idle and no thread spins, a thread starts spinning on it, which steals what
@@ -1007,6 +1010,7 @@ function globalPutBatch(scheduler Count, first Count, last Count, count Count)
 	end 'after'
 	__Raw.storeWord(scheduler, offset: schedRunqTailOffset, value: last)
 	__Raw.storeRelease(scheduler, offset: schedRunqSizeOffset, value: __Raw.wrappingAdd(__Raw.loadWord(scheduler, offset: schedRunqSizeOffset), right: count))
+	__Raw.storeRelease(scheduler, offset: schedGlobalPushesOffset, value: __Raw.wrappingAdd(__Raw.loadWord(scheduler, offset: schedGlobalPushesOffset), right: count))
 end 'globalPutBatch'
 
 // globalPutList puts a list of green threads that a take of events readied at the tail, under the lock.
@@ -1124,6 +1128,7 @@ function waitStopped(context Count)
 		#if os(macOS)
 			parkWhileSet(__Raw.loadWord(context, offset: contextParkEventOffset), word: __Raw.wrappingAdd(context, right: contextStoppedOffset))
 		#endif
+		countParkWake(__Raw.loadWord(context, offset: contextSchedulerOffset))
 	end 'wait'
 end 'waitStopped'
 
@@ -1279,6 +1284,83 @@ function machineCpuCount() returns Count
 	end 'uncounted'
 	return processors
 end 'machineCpuCount'
+
+// stepCount steps a count that one thread writes at a time (a processor's, by the thread holding it; the monitor's; one
+// under the scheduler's lock), by a whole word that another thread may read at any time.
+function stepCount(record Count, offset Count)
+	__Raw.storeRelease(record, offset: offset, value: __Raw.wrappingAdd(__Raw.loadWord(record, offset: offset), right: 1))
+end 'stepCount'
+
+// countParkWake counts a return of a thread's wait, for any reason (Scheduler.counters().parkWakes, maxon's MOffParkWakes):
+// a wait on its stopped flag or in the event queue. Several threads may wait at once, and a wake is far rarer than a
+// schedule, so the count is one word of the scheduler's, stepped atomically.
+function countParkWake(scheduler Count)
+	_ = __Raw.atomicAdd(scheduler, offset: schedParkWakesOffset, value: 1)
+end 'countParkWake'
+
+// schedCounter is Scheduler.counters()'s read of the count that a schedCounter code names, maxon's __sched_* query of it.
+// A count that a processor's thread steps is summed over the processors (procSum), and the others are words of the
+// scheduler's record; each is read without the lock, as maxon's are. A program that asks runs the scheduler (the link's
+// witnesses, self/backend/start.maxon), so the record is there.
+function schedCounter(which Count) returns Count
+	let scheduler = schedulerOf(__Raw.threadContext())
+	if which == schedCounterSteals 'steals'
+		return procSum(scheduler, offset: procStealsOffset)
+	end 'steals'
+	if which == schedCounterRetakes 'retakes'
+		return __Raw.loadAcquire(scheduler, offset: schedRetakesOffset)
+	end 'retakes'
+	if which == schedCounterMaxActiveWorkers 'workers'
+		// A thread that runs green threads never ends, so the most that ran at once is every one started (initThread).
+		return __Raw.loadAcquire(scheduler, offset: schedMachinesOffset)
+	end 'workers'
+	if which == schedCounterRecycledThreads 'recycled'
+		return __Raw.wrappingAdd(procSum(scheduler, offset: procRecycledOffset), right: __Raw.loadAcquire(scheduler, offset: schedRecycledOffset))
+	end 'recycled'
+	if which == schedCounterTimerStarts 'timerStarts'
+		return __Raw.loadAcquire(scheduler, offset: schedTimerStartsOffset)
+	end 'timerStarts'
+	if which == schedCounterSyscalls 'syscalls'
+		return procSum(scheduler, offset: procSyscallsOffset)
+	end 'syscalls'
+	if which == schedCounterSlices 'slices'
+		return procSum(scheduler, offset: procSchedTickOffset)
+	end 'slices'
+	if which == schedCounterPreempts 'preempts'
+		return procSum(scheduler, offset: procPreemptsOffset)
+	end 'preempts'
+	if which == schedCounterParkWakes 'parkWakes'
+		return __Raw.loadAcquire(scheduler, offset: schedParkWakesOffset)
+	end 'parkWakes'
+	if which == schedCounterNetpollBlocks 'netpoll'
+		return procSum(scheduler, offset: procNetpollBlocksOffset)
+	end 'netpoll'
+	if which == schedCounterIdleProcessors 'idle'
+		return __Raw.loadAcquire(scheduler, offset: schedIdleProcCountOffset)
+	end 'idle'
+	if which == schedCounterThreadRecordsCarved 'carved'
+		return __Raw.loadAcquire(scheduler, offset: schedRecordsCarvedOffset)
+	end 'carved'
+	if which == schedCounterTimerScanSteps 'scanSteps'
+		// maxon's cancel of a deadline walks its one timer heap for the entry; here the timers are Go's heaps, whose cancel
+		// leaves the entry dead where its index says (timerCancel, greenTimerClear), so no cancel inspects an entry it does
+		// not name, and the count of such inspections is 0.
+		return 0
+	end 'scanSteps'
+	if which == schedCounterGlobalPushes 'pushes'
+		return __Raw.loadAcquire(scheduler, offset: schedGlobalPushesOffset)
+	end 'pushes'
+	panic("a scheduler count that no code names is read")
+end 'schedCounter'
+
+// procSum is the sum over the made processors of a count each one's thread steps.
+function procSum(scheduler Count, offset Count) returns Count
+	var sum = 0 as Count
+	for i in 0 upto madeProcs(scheduler) 'procs'
+		sum = __Raw.wrappingAdd(sum, right: __Raw.loadAcquire(procAt(scheduler, index: i), offset: offset))
+	end 'procs'
+	return sum
+end 'procSum'
 
 // osProcessorCount is Scheduler.processorCount: the processors the runtime runs green threads on, which is fixed by the
 // machine and the environment alone, so it is the same before the first behaviour is scheduled as after it.

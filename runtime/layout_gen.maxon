@@ -330,6 +330,48 @@ let windowsContextAlignment = 16 as Count
 // windowsContextControl is CONTEXT_AMD64 | CONTEXT_CONTROL: the part of a CONTEXT that holds the segments, the flags, Rsp and Rip.
 let windowsContextControl = 1048577 as Count
 
+// schedCounterSteals is the count of stolen work.
+let schedCounterSteals = 0 as Count
+
+// schedCounterRetakes is the count of processors retaken.
+let schedCounterRetakes = 1 as Count
+
+// schedCounterMaxActiveWorkers is the count of the most threads that ran green threads at once.
+let schedCounterMaxActiveWorkers = 2 as Count
+
+// schedCounterRecycledThreads is the count of records a free list served.
+let schedCounterRecycledThreads = 3 as Count
+
+// schedCounterTimerStarts is the count of threads the monitor started for a timer.
+let schedCounterTimerStarts = 4 as Count
+
+// schedCounterSyscalls is the count of blocking calls entered.
+let schedCounterSyscalls = 5 as Count
+
+// schedCounterSlices is the count of slices started.
+let schedCounterSlices = 6 as Count
+
+// schedCounterPreempts is the count of asks to stop honoured.
+let schedCounterPreempts = 7 as Count
+
+// schedCounterParkWakes is the count of waits returned.
+let schedCounterParkWakes = 8 as Count
+
+// schedCounterNetpollBlocks is the count of parks on an event entry.
+let schedCounterNetpollBlocks = 9 as Count
+
+// schedCounterIdleProcessors is the count of idle processors.
+let schedCounterIdleProcessors = 10 as Count
+
+// schedCounterThreadRecordsCarved is the count of records carved.
+let schedCounterThreadRecordsCarved = 11 as Count
+
+// schedCounterTimerScanSteps is the count of timer entries a cancel's scan inspected.
+let schedCounterTimerScanSteps = 12 as Count
+
+// schedCounterGlobalPushes is the count of pushes on the global run queue.
+let schedCounterGlobalPushes = 13 as Count
+
 // schedProcsOffset is where the scheduler's record holds how many processors there are (Go's gomaxprocs): the processors of the machine, or what MAXON_MAX_PROCS asks.
 let schedProcsOffset = 0 as Count
 
@@ -486,8 +528,26 @@ let schedWaitAssociateOffset = 2480 as Count
 // schedWaitCancelOffset is where the scheduler's record holds, on Windows, the address of ntdll's NtCancelWaitCompletionPacket, found by name.
 let schedWaitCancelOffset = 2488 as Count
 
+// schedRetakesOffset is where the scheduler's record holds how many processors the monitor has taken from a thread in a blocking call (retake), which only the monitor writes.
+let schedRetakesOffset = 2496 as Count
+
+// schedTimerStartsOffset is where the scheduler's record holds how many threads the monitor has started for a timer that is due while no thread waits in the event queue, which only the monitor writes.
+let schedTimerStartsOffset = 2504 as Count
+
+// schedGlobalPushesOffset is where the scheduler's record holds how many green threads and behaviours have been put on the global run queue, stepped under the lock.
+let schedGlobalPushesOffset = 2512 as Count
+
+// schedRecordsCarvedOffset is where the scheduler's record holds how many green threads' records have been carved, never taken from a free list, stepped atomically.
+let schedRecordsCarvedOffset = 2520 as Count
+
+// schedRecycledOffset is where the scheduler's record holds how many green threads' records its free list served, stepped under the lock; what a processor's own list served counts in procRecycledOffset.
+let schedRecycledOffset = 2528 as Count
+
+// schedParkWakesOffset is where the scheduler's record holds how many times a thread's wait has returned: stopped on its event (waitStopped) or in the event queue's wait, stepped atomically.
+let schedParkWakesOffset = 2536 as Count
+
 // schedProcessorsOffset is where the scheduler's record holds the address of each processor (Go's allp), a word each, by its id, 0 until it is made.
-let schedProcessorsOffset = 2496 as Count
+let schedProcessorsOffset = 2544 as Count
 
 // procIdOffset is where a processor holds its index among the processors.
 let procIdOffset = 0 as Count
@@ -566,6 +626,21 @@ let procDateSecondOffset = 2224 as Count
 
 // procDateOffset is where a processor's Date field begins: that second as an IMF-fixdate (RFC 9110 §5.6.7), httpDateBytes bytes in four words.
 let procDateOffset = 2232 as Count
+
+// procStealsOffset is where a processor holds how many times its thread has stolen work from another processor's run queue (stealWork).
+let procStealsOffset = 2264 as Count
+
+// procRecycledOffset is where a processor holds how many green threads' records its own free list served to its thread; the scheduler's list counts in schedRecycledOffset.
+let procRecycledOffset = 2272 as Count
+
+// procPreemptsOffset is where a processor holds how many of the monitor's asks to stop green threads on it have been honoured (stopAsked).
+let procPreemptsOffset = 2280 as Count
+
+// procNetpollBlocksOffset is where a processor holds how many times a green thread on it has parked on an event entry (eventWaitOnce).
+let procNetpollBlocksOffset = 2288 as Count
+
+// procSyscallsOffset is where a processor holds how many blocking calls green threads on it have entered (enterBlocking), which procSyscallTickOffset counts too with the monitor's retakes.
+let procSyscallsOffset = 2296 as Count
 
 // procTimersLockOffset is where a processor holds its timers' lock (Go's timers.mu): 1 while a thread holds it. It guards the processor's heap and the index of each entry on it, and, with the entry's own lock, the processor word of each entry on it (a timer's in its timerHoldsOffset, greenTimerHeapOffset) and the when its slot says. It comes after a service's armedLock and before an entry's own lock (a timer's, a green thread's timer lock: Go's timers < timer) and the page heap's lock; no thread holds two processors' timers' locks at once, takes one while it holds an entry's lock, takes the scheduler's lock while it holds one, or takes one while it holds the scheduler's.
 let procTimersLockOffset = 2304 as Count

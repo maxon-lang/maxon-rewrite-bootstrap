@@ -357,6 +357,37 @@ var layouts = []layoutConst{
 	{"windowsContextControl", 0x100001, true, toRuntime,
 		"CONTEXT_AMD64 | CONTEXT_CONTROL: the part of a CONTEXT that holds the segments, the flags, Rsp and Rip."},
 
+	// The counts that rt.schedCounter answers, one for each field of Scheduler.counters()'s SchedulerCounters, which the
+	// lowering of the call passes to it.
+	{"schedCounterSteals", 0, true, toRuntime | toSelfIR,
+		"the count of stolen work."},
+	{"schedCounterRetakes", 1, true, toRuntime | toSelfIR,
+		"the count of processors retaken."},
+	{"schedCounterMaxActiveWorkers", 2, true, toRuntime | toSelfIR,
+		"the count of the most threads that ran green threads at once."},
+	{"schedCounterRecycledThreads", 3, true, toRuntime | toSelfIR,
+		"the count of records a free list served."},
+	{"schedCounterTimerStarts", 4, true, toRuntime | toSelfIR,
+		"the count of threads the monitor started for a timer."},
+	{"schedCounterSyscalls", 5, true, toRuntime | toSelfIR,
+		"the count of blocking calls entered."},
+	{"schedCounterSlices", 6, true, toRuntime | toSelfIR,
+		"the count of slices started."},
+	{"schedCounterPreempts", 7, true, toRuntime | toSelfIR,
+		"the count of asks to stop honoured."},
+	{"schedCounterParkWakes", 8, true, toRuntime | toSelfIR,
+		"the count of waits returned."},
+	{"schedCounterNetpollBlocks", 9, true, toRuntime | toSelfIR,
+		"the count of parks on an event entry."},
+	{"schedCounterIdleProcessors", 10, true, toRuntime | toSelfIR,
+		"the count of idle processors."},
+	{"schedCounterThreadRecordsCarved", 11, true, toRuntime | toSelfIR,
+		"the count of records carved."},
+	{"schedCounterTimerScanSteps", 12, true, toRuntime | toSelfIR,
+		"the count of timer entries a cancel's scan inspected."},
+	{"schedCounterGlobalPushes", 13, true, toRuntime | toSelfIR,
+		"the count of pushes on the global run queue."},
+
 	// The scheduler's record (Go's sched), made when the first behaviour or green thread is made or an exit code set: the
 	// counts every thread reads, the global run queue, the idle processors and threads, the free green threads and stacks,
 	// the event queue, the fork lock and the writers' list, then the address of each processor, the main thread's first. The words that several fields
@@ -465,7 +496,21 @@ var layouts = []layoutConst{
 		"where the scheduler's record holds, on Windows, the address of ntdll's NtAssociateWaitCompletionPacket, found by name."},
 	{"schedWaitCancelOffset", 311, false, toRuntime,
 		"where the scheduler's record holds, on Windows, the address of ntdll's NtCancelWaitCompletionPacket, found by name."},
-	{"schedProcessorsOffset", 312, false, toRuntime,
+	// The scheduler's counts of its events that no processor owns (Scheduler.counters(), maxon's __sched_* counters): each
+	// only grows, and a reader reads it without the lock at any time.
+	{"schedRetakesOffset", 312, false, toRuntime,
+		"where the scheduler's record holds how many processors the monitor has taken from a thread in a blocking call (retake), which only the monitor writes."},
+	{"schedTimerStartsOffset", 313, false, toRuntime,
+		"where the scheduler's record holds how many threads the monitor has started for a timer that is due while no thread waits in the event queue, which only the monitor writes."},
+	{"schedGlobalPushesOffset", 314, false, toRuntime,
+		"where the scheduler's record holds how many green threads and behaviours have been put on the global run queue, stepped under the lock."},
+	{"schedRecordsCarvedOffset", 315, false, toRuntime,
+		"where the scheduler's record holds how many green threads' records have been carved, never taken from a free list, stepped atomically."},
+	{"schedRecycledOffset", 316, false, toRuntime,
+		"where the scheduler's record holds how many green threads' records its free list served, stepped under the lock; what a processor's own list served counts in procRecycledOffset."},
+	{"schedParkWakesOffset", 317, false, toRuntime,
+		"where the scheduler's record holds how many times a thread's wait has returned: stopped on its event (waitStopped) or in the event queue's wait, stepped atomically."},
+	{"schedProcessorsOffset", 318, false, toRuntime,
 		"where the scheduler's record holds the address of each processor (Go's allp), a word each, by its id, 0 until it is made."},
 
 	// A processor (Go's P): what a thread must hold to run green threads, its local run queue (a ring that its owner puts
@@ -540,6 +585,18 @@ var layouts = []layoutConst{
 		"where a processor holds the second since 1970 of the Date field it keeps, plus 1, or 0 before it has made one."},
 	{"procDateOffset", 279, false, toRuntime,
 		"where a processor's Date field begins: that second as an IMF-fixdate (RFC 9110 §5.6.7), httpDateBytes bytes in four words."},
+	// The processor's counts of its own events (Scheduler.counters()), maxon's per-P counters: only the thread holding the
+	// processor steps them, with a plain step, and a reader sums them over the processors without a lock.
+	{"procStealsOffset", 283, false, toRuntime,
+		"where a processor holds how many times its thread has stolen work from another processor's run queue (stealWork)."},
+	{"procRecycledOffset", 284, false, toRuntime,
+		"where a processor holds how many green threads' records its own free list served to its thread; the scheduler's list counts in schedRecycledOffset."},
+	{"procPreemptsOffset", 285, false, toRuntime,
+		"where a processor holds how many of the monitor's asks to stop green threads on it have been honoured (stopAsked)."},
+	{"procNetpollBlocksOffset", 286, false, toRuntime,
+		"where a processor holds how many times a green thread on it has parked on an event entry (eventWaitOnce)."},
+	{"procSyscallsOffset", 287, false, toRuntime,
+		"where a processor holds how many blocking calls green threads on it have entered (enterBlocking), which procSyscallTickOffset counts too with the monitor's retakes."},
 	// The processor's timers (Go's p.timers, runtime/timers.maxon), on a line of their own past the owner's words, since
 	// other processors take the lock to steal what is due or to cancel or reset a timer on the heap, and the thread that
 	// waits in the event queue and the monitor read the earliest.

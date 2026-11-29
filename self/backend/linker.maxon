@@ -173,15 +173,15 @@ end 'Substitute'
 export typealias SubstituteList = Array with Substitute
 
 // SchedulerChoice is how a link decides whether a program runs the scheduler, by reachability: the program is linked as one
-// of a single thread, every substitute in place of its symbol, and when the live code then reaches witness it uses the
-// scheduler, and is linked again with every symbol its own. witness is code that whatever needs the scheduler reaches, and
-// nothing else does.
+// of a single thread, every substitute in place of its symbol, and when the live code then reaches a witness it uses the
+// scheduler, and is linked again with every symbol its own. The witnesses are code that whatever needs the scheduler
+// reaches, and nothing else does.
 export type SchedulerChoice
-	var witness as String
+	var witnesses as ast.StringList
 	var substitutes as SubstituteList
 
-	export static function make(consumes witness String, consumes substitutes SubstituteList) returns SchedulerChoice
-		return SchedulerChoice{witness: witness, substitutes: substitutes}
+	export static function make(consumes witnesses ast.StringList, consumes substitutes SubstituteList) returns SchedulerChoice
+		return SchedulerChoice{witnesses: witnesses, substitutes: substitutes}
 	end 'make'
 end 'SchedulerChoice'
 
@@ -306,7 +306,10 @@ export function link(units LinkUnits, entry String, choice SchedulerChoice, targ
 	end 'entry'
 	let saved = substitute(defined, symbols: symbols, choice: choice)
 	markLive(links, units: units, symbols: symbols, defined: defined, start: start)
-	let scheduled = reaches(links, symbols: symbols, defined: defined, symbol: choice.witness)
+	var scheduled = false
+	for witness in choice.witnesses 'witnesses'
+		scheduled = scheduled or reaches(links, symbols: symbols, defined: defined, symbol: witness)
+	end 'witnesses'
 	if scheduled 'scheduler'
 		restore(defined, saved: saved)
 		forgetLive(links)

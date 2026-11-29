@@ -274,10 +274,10 @@ function eventWaitOnce(scheduler Count, g Count, entry Count, mode Count, deadli
 		// seen now: the green thread claims its own wake, or parks for the ready of the claim that came first.
 		if ending and (__Raw.loadAcquire(entry, offset: entryClosingOffset) == set or isCancelled(g)) 'late'
 			if __Raw.compareExchange(entry, offset: mode, expected: g, desired: eventClaimedByClose) != g 'claimed'
-				park(context)
+				parkOnEvent(context)
 			end 'claimed'
 		end 'late' else 'park'
-			park(context)
+			parkOnEvent(context)
 		end 'park'
 		if __Raw.loadAcquire(entry, offset: mode) == g 'early'
 			panic("a green thread that waits on an event entry was readied before its wake")
@@ -306,6 +306,13 @@ function eventWaitOnce(scheduler Count, g Count, entry Count, mode Count, deadli
 	end 'cancelled'
 	return eventReady
 end 'eventWaitOnce'
+
+// parkOnEvent parks a green thread that the state word of an entry's mode holds, and counts the park on its processor
+// (Scheduler.counters().netpollBlocks, maxon's __np_pd_commit), whose thread is the count's only writer.
+function parkOnEvent(context Count)
+	stepCount(__Raw.loadWord(context, offset: contextProcOffset), offset: procNetpollBlocksOffset)
+	park(context)
+end 'parkOnEvent'
 
 // claimEventWake is whether a timer that fell due may ready its green thread, under its timer lock: a sleeper may,
 // and a waiter on an event entry may once the claim is in its state word, before an event's ready or another claim.

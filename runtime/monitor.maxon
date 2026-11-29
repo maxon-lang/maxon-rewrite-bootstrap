@@ -85,8 +85,11 @@ function monitorMain(context Count)
 		let now = nanotime(context)
 		takeEventsIfStale(context, scheduler: scheduler, now: now)
 		let next = timersNext(scheduler)
+		// The monitor is on no green thread, so it starts the thread as startThreadFor would, with no clock to set aside.
 		if next != noTimer and next <= now and __Raw.loadAcquire(scheduler, offset: schedLastTakeOffset) != 0 'timer'
-			startThreadFor(scheduler, proc: noProc, spinning: false)
+			if takeThreadFor(scheduler, proc: noProc, spinning: false) 'started'
+				stepCount(scheduler, offset: schedTimerStartsOffset)
+			end 'started'
 		end 'timer'
 		nap = preemptNanos
 		if preempts and retake(scheduler, now: now, nap: nap) 'retook'
@@ -165,6 +168,7 @@ function retake(scheduler Count, now Count, mutates nap Count) returns bool
 			end 'leave'
 			if __Raw.compareExchange(proc, offset: procStatusOffset, expected: procSyscall, desired: procIdle) == procSyscall 'taken'
 				__Raw.storeWord(proc, offset: procSyscallTickOffset, value: __Raw.wrappingAdd(tick, right: 1))
+				stepCount(scheduler, offset: schedRetakesOffset)
 				handOffProc(scheduler, proc: proc)
 				retook = true
 			end 'taken'
@@ -240,17 +244,11 @@ function preemptOne(scheduler Count, proc Count, again bool) returns bool
 	__Raw.storeRelease(g, offset: greenPreemptOffset, value: set)
 	preemptThread(scheduler, context: thread, g: g)
 	if not again or __Raw.loadWord(proc, offset: procAskedGreenOffset) != g 'first'
-		countMonitorWord(scheduler, offset: schedPreemptAsksOffset)
+		stepCount(scheduler, offset: schedPreemptAsksOffset)
 	end 'first'
 	__Raw.storeWord(proc, offset: procAskedGreenOffset, value: g)
 	return true
 end 'preemptOne'
-
-// countMonitorWord steps a count of the scheduler's record that only the monitor writes, by a whole word that a test may
-// read at any time.
-function countMonitorWord(scheduler Count, offset Count)
-	__Raw.storeRelease(scheduler, offset: offset, value: __Raw.wrappingAdd(__Raw.loadWord(scheduler, offset: offset), right: 1))
-end 'countMonitorWord'
 
 // The exit claim, Go's suspendLock on Windows: a thread the monitor has suspended may hold a lock of the system's that
 // ExitProcess takes, so the monitor suspends a thread only while it holds the claim, and a thread that ends the process
@@ -291,7 +289,7 @@ end 'takeExitClaim'
 			return
 		end 'exiting'
 		if dword(__Raw.callImport1("SuspendThread", arg1: handle)) != suspendFailed 'suspended'
-			countMonitorWord(scheduler, offset: schedPreemptStopsOffset)
+			stepCount(scheduler, offset: schedPreemptStopsOffset)
 			let buffer = __Raw.loadWord(scheduler, offset: schedRegistersOffset)
 			let registers = __Raw.wrappingAdd(buffer, right: __Raw.wrappingSub(windowsContextAlignment, right: buffer mod windowsContextAlignment))
 			__Raw.storeWord32(registers, offset: windowsContextFlagsOffset, value: windowsContextControl)

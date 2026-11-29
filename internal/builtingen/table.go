@@ -43,6 +43,7 @@ var primTypes = []primType{
 	{"UnixNanos", "b.unixNanosTy"},
 	{"FileSize", "b.fileSizeTy"},
 	{"Timestamp", "b.timestampTy"},
+	{"SchedulerEventCount", "b.schedulerEventCountTy"},
 	{"ReportedCapacity", "b.reportedCapacityTy"},
 	{"FullRangeInt", "b.fullRangeIntTy"},
 	// Float is the type of a float whose range is not known, which maxon names FullRangeFloat.
@@ -122,6 +123,9 @@ var stdAliases = []stdAlias{
 	// FileInfo's fields are.
 	{Name: "FileSize", Field: "fileSizeTy", Lo: "I128.zero()", Hi: "I128.u64Max()"},
 	{Name: "Timestamp", Field: "timestampTy", Lo: "I128.zero()", Hi: "I128.u64Max()"},
+	// SchedulerEventCount is maxon's (stdlib/Scheduler.maxon): a count of the scheduler's events, which SchedulerCounters'
+	// fields are.
+	{Name: "SchedulerEventCount", Field: "schedulerEventCountTy", Lo: "I128.zero()", Hi: "I128.u64Max()"},
 }
 
 // extraField is a field of self's Builtins record that no row of the table gives it: a type that initBuiltins registers
@@ -274,6 +278,8 @@ var recordTypes = []recordType{
 	{Key: "Process", Name: "Process"},
 	{Key: "Clock", Name: "Clock"},
 	{Key: "Scheduler", Name: "Scheduler"},
+	// SchedulerCounters is maxon's: what Scheduler.counters() reads of the scheduler, each count read on its own.
+	{Key: "SchedulerCounters", Name: "SchedulerCounters", Fields: []string{"let steals SchedulerEventCount", "let retakes SchedulerEventCount", "let maxActiveWorkers SchedulerEventCount", "let recycledThreads SchedulerEventCount", "let timerStarts SchedulerEventCount", "let syscalls SchedulerEventCount", "let slices SchedulerEventCount", "let preempts SchedulerEventCount", "let parkWakes SchedulerEventCount", "let netpollBlocks SchedulerEventCount", "let idleProcessors SchedulerEventCount", "let threadRecordsCarved SchedulerEventCount", "let timerScanSteps SchedulerEventCount", "let globalPushes SchedulerEventCount"}},
 	{Key: "FilePath", Name: "FilePath", Fields: []string{"let path String"}, Implements: []string{"InitableFromStringLiteral"}},
 	{Key: "File", Name: "File"},
 	{Key: "Directory", Name: "Directory"},
@@ -1146,6 +1152,9 @@ var tableFunctions = []function{
 	{Owner: "Scheduler", Name: "currentMachine", Static: true, Result: "Count", Intrinsic: "SchedulerCurrentMachine"},
 	// machineCpuCount is maxon's: the machine's logical processors, at least 1, whatever MAXON_MAX_PROCS asks.
 	{Owner: "Scheduler", Name: "machineCpuCount", Static: true, Result: "Count", Intrinsic: "SchedulerMachineCpuCount"},
+	// counters is maxon's: the scheduler's counts of its events, each read on its own as maxon's fourteen __Builtins.sched*
+	// reads are (rt.schedCounter). Asking installs the scheduler, as maxon's does.
+	{Owner: "Scheduler", Name: "counters", Static: true, Result: "SchedulerCounters", Intrinsic: "SchedulerCounters"},
 	// shutdown is maxon's: the service's mailbox closes, so every later send fails with serviceStopped, and the messages
 	// queued already run. It always succeeds.
 	{Owner: "Service", Name: "shutdown", Intrinsic: "ServiceShutdown"},
@@ -1612,6 +1621,7 @@ var entries = []entry{
 	{"SchedUnpin", "rt.unpin", "Source", roleCall, "(): undoes one pin of the running green thread, Go's UnlockOSThread"},
 	{"SchedPinDepth", "rt.pinDepth", "Source", roleCall, "() -> Count: how many pins the running green thread holds"},
 	{"SchedCurrentMachine", "rt.currentMachine", "Source", roleCall, "() -> Count: the number of the thread running the green thread, from 1"},
+	{"SchedCounter", "rt.schedCounter", "Source", roleCall, "(which) -> Count: the scheduler's count that a schedCounter code names (Scheduler.counters()), which a program that asks runs the scheduler for"},
 	{"HashSeed", "rt.hash.seed", "Source", roleCall, "() -> the fold of no bytes under the process's secret, which the first hash of the process draws or reads from MAXON_HASH_SEED"},
 	{"HashSeedDraw", "rt.hash.draw", "Source", roleCall, "() -> a fresh secret from the system, or the next of the sequence a pinned process draws"},
 	{"HeapThreadAllocs", "rt.heap.threadAllocs", "Source", roleCall, "() -> how many boxes the running thread allocated"},
@@ -1942,6 +1952,7 @@ var runtimeFunctions = []runtimeFunction{
 	{"SchedUnpin", "schedUnpin()"},
 	{"SchedPinDepth", "schedPinDepth() Count"},
 	{"SchedCurrentMachine", "schedCurrentMachine() Count"},
+	{"SchedCounter", "schedCounter(which Count) Count"},
 	{"HashSeed", "hashSeed() Count"},
 	{"HashSeedDraw", "drawHashSeed() Count"},
 	{"HeapThreadAllocs", "heapThreadAllocs() Count"},
