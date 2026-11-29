@@ -95,6 +95,7 @@ taken on `eric-pc` and whose cell was corrected.
 | 2026-11-29 | 134702cd | first row of `gate selftime`, on origin/main (the third of three runs: 3005, 3137, 3108 ms); the first row since 2026-11-24 | 191430 | 3101 | 3125 | 3108 | 7161783 | 657.4 | 686.2 | eric-pc x64-windows |  |
 | 2026-11-29 | 27e6f939 | An integer literal past u64.max is E2011 in maxon's words, not the generic E2004 | 191505 | 2582 | 2882 | 2539 | 7165239 | 665.6 | 695.0 | desky x64-windows |  |
 | 2026-11-29 | dc1cd7b5 | A reserved name used as a value is E3155, and an implements clause naming no interface E3015, in maxon's words | 191558 | 2395 | 2335 | 2302 | 7167479 | 665.8 | 694.2 | desky x64-windows |  |
+| 2026-11-29 | 9599cb4a | A replacing send of a coalescing kind takes a place only for the behaviour it queues, so no place is given back unstarted | 191503 | 2319 | 2418 | 2383 | 7165303 | 663.5 | 696.1 | desky x64-windows |  |
 
 ## Self-build A/B and the run-time checks in the compiler
 
