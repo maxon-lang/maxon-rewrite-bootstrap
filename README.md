@@ -3572,9 +3572,11 @@ edit to `runtime/` rebuilds everything.
   `for`, `when`, `throw`, `return`, `break`, `continue`, `_`), which keeps that meaning there, and `end`, which a reader
   could not tell from the end of a block: a parameter named by one of these is declared but not read. Not yet: reading
   a parameter named by `let`, `var`, `if`, `when`, `throw`, `return`, `break` or `continue`, which maxon's parser reads
-  as the name wherever an operand stands (it refuses only `while`, `match`, `for`, `end` and `otherwise`, as `E2015`). A variable, a
-  field, a type and a case are not named by a keyword, as in Maxon, apart from `from` and `to`, which are names wherever
-  a name is.
+  as the name wherever an operand stands (it refuses only `while`, `match`, `for`, `end` and `otherwise`, as `E2015`). A case of an enum or a union may be named by a keyword, as in Maxon: in the case list a
+  keyword followed by the end of its line, a raw value or a payload is a case (`function`, `end`), where one followed by
+  a name starts a method, an arm names it before `then`, `gives`, `or`, `panic` or its bindings, and the list and the arms
+  are indented, so the `end` of the declaration or the match is never read as one. A variable, a field and a type are not
+  named by a keyword, as in Maxon, apart from `from` and `to`, which are names wherever a name is.
 - Built in: `print`, `printError`, `panic` (which takes a string literal or an interpolated string), `freeze`, `share`, `thaw`, `cown` (also `cown(x, dropWith: d)`, in the library tiers only), `exchange`, the OS functions of maxon's stdlib (see "The OS"), the float functions (see "Floats"), the aliases `ExitCode`, `Count`,
   `ElementIndex` (an index that a `Count` goes where one is taken, and the other way only by `as`), `FullRangeInt`, `FullRangeFloat`, `Byte`, `ByteArray` (`Array with Byte`), `ByteArrays` (`Array with ByteArray`), `StringArray` (`Array with String`), the limits of the sized integers as constants (`u64.max`, `i32.min`, ...), the `String` methods `byteLength()`, `byteAt(index)`, `sliceBytes(start, endPos: end)` and `toByteArray()` and the static `String.from(bytes)`, and maxon's `isEmpty`, `equals`, `append`, `count`, `contains`, `startsWith`, `endsWith`, `findFirst`, `findLast`, `startIndex`, `endIndex`, `slice`, `sliceLength`, `replace`, `replaceFirst`, `trim`, `trimStart`, `trimEnd`, `toLower` and `toUpper` with the type `StringIndex` (`charIndex()`, `bytePos()`) and the error `StringError`, the enums `ArithmeticError`, `ArrayError`, `MapError` and `IterationError`, the interface `Error`, and the generic types `Array`, `FixedArray`, `Map`, `List`, `SlotMap`, `SlotKey` (see "Primitives") with `sizeof(T)` and `countof(T)`,
   `frozen` and `cown` (see "Immutable values, cowns and behaviours"). Every built-in is public, so a public signature names
@@ -6734,7 +6736,6 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   (`typealias Pair = (int, int)`, `typealias Op = function(int) returns int`); anywhere else it is `E3005`, and as the
   target of a cast it has the cast's own wording. `int.fromString` and the other static functions of `int` are library, as
   `float.fromString` is (below).
-- A keyword is not a case name: maxon's `end` as the case of an enum, a union or an arm is a syntax error here.
 - Interface values (see "Interface values"): maxon's interface value refers to the value it was made from, which the
   program shares; here the box owns the value, which moves into it (a borrowed one takes `.clone()` or `consumes`), and a
   `let` parameter is lent the caller's value for the call. It is one word, the box of the value and its table, where

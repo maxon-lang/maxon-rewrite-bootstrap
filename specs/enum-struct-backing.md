@@ -374,7 +374,6 @@ error E3034: specs/enum-struct-backing/error.struct-backing-fromRawValue.maxon:1
 
 
 <!-- test: struct-backing-keyword-enum-case-field -->
-<!-- skip: minimaxon does not parse the converted source: Expected the end of the indented lines but got 'int' -->
 A struct-backing field value may reference a keyword-spelled enum case
 (`Cat.bool`, `Cat.int`). The enum spec permits keyword tokens as case names, so
 a const-expression `EnumName.case` member must accept an identifier-like token

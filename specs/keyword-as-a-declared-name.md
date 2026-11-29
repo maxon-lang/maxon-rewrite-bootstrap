@@ -643,7 +643,7 @@ end 'score'
 
 function gap(to Integer, from Integer) returns Integer
 	if to >= from 'forward'
-		return to -from
+		return to - from
 	end 'forward'
 	return 0
 end 'gap'

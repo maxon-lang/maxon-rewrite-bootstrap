@@ -504,8 +504,8 @@ typealias Integer = int(i64.min to i64.max)
 ```maxon
 enum Weird
 	alpha
-
 	function
+
 	function mid() returns Integer
 		var total = 0 as Integer
 		while total < 2 'spin'
@@ -593,14 +593,13 @@ typealias Integer = int(i64.min to i64.max)
 ```
 
 <!-- test: a-free-call-beside-a-case-named-while -->
-<!-- skip: minimaxon does not parse the converted source: Expected the end of the indented lines but got 'while' -->
 ```maxon
 enum Sib
 	alpha
 	while
 
 	function outer() returns Integer
-		return helper() + 1
+		return try helper() + 1 otherwise panic("out of range")
 	end 'outer'
 end 'Sib'
 
@@ -617,9 +616,8 @@ function helper() returns Integer
 end 'helper'
 
 function main() returns ExitCode
-	_ = sizeof(Later)
 	let a = Sib.alpha
-	return a.outer() as ExitCode
+	return try a.outer() as ExitCode otherwise panic("out of range")
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)

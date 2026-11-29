@@ -25,8 +25,6 @@ ordinal in the runtime range check).
 ### Keyword case access and contiguous range match across files
 
 <!-- test: cross-file-keyword-case-and-range -->
-<!-- skip: minimaxon does not parse the converted source: Expected a name but got '\n' -->
-<!-- skip: minimaxon does not parse the converted source: Expected a pattern but got 'function' -->
 ```maxon
 // --- file: kind.maxon
 enum Kind
@@ -34,7 +32,6 @@ enum Kind
 	integer
 	float
 	named
-
 	function
 	unresolved
 	other

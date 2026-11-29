@@ -465,6 +465,34 @@ type Parser
 		return next < toks.count() and toks[next].kind == TokenKind.kw_let
 	end 'atStaticLet'
 
+	// atCaseName is whether the member of an enum or a union that starts at the current token is a case: a name, a keyword among
+	// them (`function`, `end`), followed by the end of its line, its raw value or its payload, where a method or a static
+	// let goes on with a name or a keyword. A case list is indented, so the declaration's own `end` is never in it.
+	function atCaseName() returns bool
+		let next = after(pos)
+		if next >= toks.count() 'last'
+			return false
+		end 'last'
+		let k = toks[next].kind
+		return k == TokenKind.newline or k == TokenKind.assign or k == TokenKind.lParen
+	end 'atCaseName'
+
+	// atPatternCase is whether the pattern that starts at the current token names a case: a name, or a keyword (`end`,
+	// `function`) followed by what follows a case's name in an arm. The arms are indented, so the match's own `end` is never
+	// among them.
+	function atPatternCase() returns bool
+		let k = toks[pos].kind
+		if k == TokenKind.name 'name'
+			return true
+		end 'name'
+		let next = after(pos)
+		if next >= toks.count() 'last'
+			return false
+		end 'last'
+		let n = toks[next].kind
+		return n == TokenKind.kw_then or n == TokenKind.kw_gives or n == TokenKind.kw_or or n == TokenKind.kw_panic or n == TokenKind.lParen or n == TokenKind.dot or n == TokenKind.comma
+	end 'atPatternCase'
+
 	// readsBody is whether the parser reads the statements of the function body whose Indent is the current token. It notes
 	// where the body starts, so that a syntax error in it refuses the body alone, and passes over a body that such an error
 	// refused, to the token after its Dedent.

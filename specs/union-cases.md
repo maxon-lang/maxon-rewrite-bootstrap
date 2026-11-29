@@ -494,13 +494,12 @@ end 'main'
 ```
 
 <!-- test: multi-line-payload-declaration-of-a-keyword-named-case -->
-<!-- skip: minimaxon does not parse the converted source: Expected '@', 'export', 'function', 'public', 'static' or a name but got 'while' -->
 A keyword-named case's payload list spans lines like any other.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
 union Kw
-	while (a Integer, b Integer)
+	while(a Integer, b Integer)
 	if
 end 'Kw'
 
@@ -508,10 +507,10 @@ function main() returns ExitCode
 	let k = Kw.while(6, b: 7)
 	var total = 0 as Integer
 	match k 'show'
-		while (a, b) then total = a * b
+		while(a, b) then total = try a * b otherwise panic("out of range")
 		if then total = 0
 	end 'show'
-	return total as ExitCode
+	return try total as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

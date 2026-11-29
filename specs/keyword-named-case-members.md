@@ -335,7 +335,6 @@ end 'main'
 ```
 
 <!-- test: handler-case-member-spelling-a-labelled-otherwise-in-a-header -->
-<!-- skip: minimaxon does not parse the converted source: Expected '@', 'export', 'function', 'public', 'static' or a name but got 'otherwise' -->
 ⚠⚠ **THE THIRD SHAPE** — the exact twin of the `end 'm'` case above, for the OTHER keyword that has a
 labelled block form. A member read `Kw.otherwise` at the end of a block header puts `otherwise`
 immediately before the construct's own block label, which is `otherwiseOpensBlockIn`'s `otherwise 'label'`
@@ -353,12 +352,12 @@ function main() returns ExitCode
 	let k = Kw.alpha
 	var i = 0 as Count
 	while k == Kw.otherwise 'loop'
-		i = i + 1
+		i = try i + 1 otherwise panic("out of range")
 	end 'loop'
 	if k == Kw.otherwise 'chk'
 		i = 9
 	end 'chk'
-	return (42 + i) as ExitCode
+	return try (42 + i) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -391,7 +390,6 @@ end 'main'
 ```
 
 <!-- test: opener-case-member-in-if-condition -->
-<!-- skip: minimaxon does not parse the converted source: Expected the end of the indented lines but got 'while' -->
 ```maxon
 enum Kw
 	alpha
@@ -421,7 +419,6 @@ typealias Integer = int(i64.min to i64.max)
 ```
 
 <!-- test: opener-case-member-as-match-scrutinee -->
-<!-- skip: minimaxon does not parse the converted source: Expected the end of the indented lines but got 'match' -->
 ```maxon
 enum Kw
 	alpha
@@ -602,7 +599,6 @@ typealias Integer = int(i64.min to i64.max)
 ```
 
 <!-- test: opener-case-member-in-a-method-body-adopts-no-free-function -->
-<!-- skip: minimaxon does not parse the converted source: Expected the end of the indented lines but got 'while' -->
 ```maxon
 enum Kw
 	alpha
@@ -626,7 +622,7 @@ type Holder
 	end 'create'
 
 	function total() returns Integer
-		return self.base + helper()
+		return try self.base + helper() otherwise panic("out of range")
 	end 'total'
 end 'Holder'
 
@@ -636,7 +632,7 @@ end 'helper'
 
 function main() returns ExitCode
 	let h = Holder.create()
-	return h.total() as ExitCode
+	return try h.total() as ExitCode otherwise panic("out of range")
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)
@@ -679,20 +675,19 @@ end 'main'
 ```
 
 <!-- test: opener-case-member-with-a-payload-binding-list -->
-<!-- skip: minimaxon does not parse the converted source: Expected the end of the indented lines but got 'while' -->
 ```maxon
 typealias Num = int(0 to 1000)
 
 union Kw
 	alpha(n Num)
-	while (m Num)
+	while(m Num)
 	omega
 end 'Kw'
 
 function tagOf(k Kw) returns Num
 	match k 'm'
 		alpha(n) then return n
-		while (m) then return m + 40
+		while(m) then return try m + 40 otherwise panic("out of range")
 		omega then return 3
 	end 'm'
 end 'tagOf'
@@ -746,28 +741,28 @@ end 'main'
 typealias Num = int(0 to 1000)
 
 union Kw
-	if (a Num)
-	else (b Num)
+	if(a Num)
+	else(b Num)
 	// TODO: 'end' is a keyword in minimaxon and cannot be used as a name; rename it
 	end(c Num)
-	while (d Num)
-	match (e Num)
+	while(d Num)
+	match(e Num)
 	// TODO: for loops over graphemes(), characters() or lines() of a string are not supported in minimaxon; loop over the string itself, whose elements are its grapheme clusters, or a view
-	for (f Num)
-	otherwise (g Num)
+	for(f Num)
+	otherwise(g Num)
 end 'Kw'
 
 function tagOf(k Kw) returns Num
 	match k 'm'
-		if (a) then return a
-		else (b) then return b
+		if(a) then return a
+		else(b) then return b
 		// TODO: 'end' is a keyword in minimaxon and cannot be used as a name; rename it
 		end(c) then return c
-		while (d) then return d
-		match (e) then return e
+		while(d) then return d
+		match(e) then return e
 		// TODO: for loops over graphemes(), characters() or lines() of a string are not supported in minimaxon; loop over the string itself, whose elements are its grapheme clusters, or a view
-		for (f) then return f
-		otherwise (g) then return g
+		for(f) then return f
+		otherwise(g) then return g
 	end 'm'
 end 'tagOf'
 
@@ -903,9 +898,9 @@ end 'Kw'
 
 function span(to Idx, from Idx) returns Idx
 	if to >= from 'forward'
-		return to -from
+		return to - from
 	end 'forward'
-	return from -to
+	return from - to
 end 'span'
 
 function tagOf(k Kw) returns Idx
@@ -968,7 +963,7 @@ function tagOf(k Kw) returns Idx
 end 'tagOf'
 
 function main() returns ExitCode
-	return (gives (tagOf(Kw.omega)) + pick(Victim.found(2))) as ExitCode
+	return (gives(tagOf(Kw.omega)) + pick(Victim.found(2))) as ExitCode
 end 'main'
 ```
 ```exitcode
@@ -976,7 +971,7 @@ end 'main'
 ```
 
 <!-- test: a-case-named-enum-sharing-a-line-with-the-next-case -->
-<!-- skip: minimaxon does not parse the converted source: Expected '@', 'export', 'function', 'public', 'static' or a name but got 'enum' -->
+<!-- skip: minimaxon does not parse the converted source: Expected '@' or a name but got 'enum' -->
 Two cases may share a line, so a case named `enum` (or `union`) followed by the next case spells a
 DECLARATION's lookaround — the keyword, then an identifier — and only the case-list context says it is a
 name. Read as a declaration it leaks an opener past the enum's `end`; the rest of the file then reads as a

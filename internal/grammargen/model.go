@@ -625,12 +625,21 @@ var nameKeywords = []string{"from", "to"}
 const nameTerminal = "TName"
 
 // describeTerminals names the token kinds that a syntax error expects, leaving out the keyword that a name already
-// stands for.
+// stands for. Where a group that holds Keyword is among the choices, a name is any word there, so no keyword is listed:
+// most of the grammar's keywords beside a name are such a group's.
 func (m *model) describeTerminals(ids []string) []string {
 	namesAllowed := slices.Contains(ids, nameTerminal)
+	keywords := 0
+	for _, id := range ids {
+		if slices.ContainsFunc(m.keywords, func(word string) bool { return id == keywordConst(word) }) {
+			keywords++
+		}
+	}
+	anyWord := namesAllowed && 2*keywords > len(m.keywords)
 	var parts []string
 	for _, id := range ids {
-		if namesAllowed && slices.ContainsFunc(nameKeywords, func(word string) bool { return id == keywordConst(word) }) {
+		isKeyword := slices.ContainsFunc(m.keywords, func(word string) bool { return id == keywordConst(word) })
+		if namesAllowed && (anyWord && isKeyword || slices.ContainsFunc(nameKeywords, func(word string) bool { return id == keywordConst(word) })) {
 			continue
 		}
 		parts = append(parts, m.describeTerminal(id))

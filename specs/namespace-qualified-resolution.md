@@ -2488,7 +2488,7 @@ end 'main'
 
 
 <!-- test: error.contested-free-function-throws-is-not-inherited -->
-<!-- skip: minimaxon does not parse the converted source: Expected the end of the line but got 'bad' -->
+<!-- skip: minimaxon does not parse the converted source: Expected '@' or a name but got 'case' -->
 **THE SAME BORROWED FACT ON THE `throws` REGISTRY.** The six
 facts the SELF refile moves travel together, so the `throws` clause could be inherited exactly as the
 parameter default could — and it IS read: `Parser.requireThrowingNamedTryTarget` asks

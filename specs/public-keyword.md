@@ -262,7 +262,6 @@ a declaration, an enum case, or a member after `.`. What it may not be is a bare
 position — and nothing in the corpus wanted to be.
 
 <!-- test: public-may-name-an-enum-case -->
-<!-- skip: minimaxon does not parse the converted source: Expected 'function' but got '\n' -->
 ```maxon
 enum Access
 	public

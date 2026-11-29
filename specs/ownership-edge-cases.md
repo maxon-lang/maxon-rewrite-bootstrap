@@ -2712,7 +2712,7 @@ end 'main'
 ```
 
 <!-- test: rc-release-on-error-propagation -->
-<!-- skip: minimaxon does not parse the converted source: Expected the end of the line but got 'notFound' -->
+<!-- skip: minimaxon does not parse the converted source: Expected '@' or a name but got 'case' -->
 Propagating an error out of a frame exits that frame's scope, so allocations made before the
 throwing call are freed on the way out.
 ```maxon
@@ -2752,7 +2752,7 @@ end 'main'
 ```
 
 <!-- test: rc-release-on-error-propagation-in-block -->
-<!-- skip: minimaxon does not parse the converted source: Expected the end of the line but got 'missing' -->
+<!-- skip: minimaxon does not parse the converted source: Expected '@' or a name but got 'case' -->
 The throwing call sits inside a nested block, so the error edge must unwind every intermediate
 scope as well as the function's own.
 ```maxon

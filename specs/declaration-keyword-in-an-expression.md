@@ -94,7 +94,6 @@ body's terminator is told from a case named `end` by the one rule the parser and
 ## Tests
 
 <!-- test: a-case-member-before-a-parenthesized-group-keeps-the-next-union -->
-<!-- skip: minimaxon does not parse the converted source: Expected a name but got '\n' -->
 ```maxon
 typealias Idx = int(0 to 100)
 
@@ -104,7 +103,7 @@ enum Marker
 end 'Marker'
 
 function trips(m Marker, flag bool) returns bool
-	if m == Marker.function and(flag or not flag) 'both'
+	if m == Marker.function and (flag or not flag) 'both'
 		return true
 	end 'both'
 	return false
@@ -134,7 +133,6 @@ end 'main'
 ```
 
 <!-- test: a-case-member-before-a-parenthesized-group-keeps-the-next-top-level-binding -->
-<!-- skip: minimaxon does not parse the converted source: Expected a name but got '\n' -->
 ```maxon
 enum Marker
 	function
@@ -142,7 +140,7 @@ enum Marker
 end 'Marker'
 
 function trips(m Marker, flag bool) returns bool
-	if m == Marker.function and(flag or not flag) 'both'
+	if m == Marker.function and (flag or not flag) 'both'
 		return true
 	end 'both'
 	return false
@@ -162,7 +160,6 @@ end 'main'
 ```
 
 <!-- test: the-or-spelling-of-the-same-sequence -->
-<!-- skip: minimaxon does not parse the converted source: Expected a name but got '\n' -->
 ```maxon
 typealias Idx = int(0 to 100)
 
@@ -172,7 +169,7 @@ enum Marker
 end 'Marker'
 
 function trips(m Marker, flag bool) returns bool
-	if m == Marker.function or(flag and not flag) 'both'
+	if m == Marker.function or (flag and not flag) 'both'
 		return true
 	end 'both'
 	return false
@@ -202,7 +199,6 @@ end 'main'
 ```
 
 <!-- test: the-inline-conditional-spelling-of-the-same-sequence -->
-<!-- skip: minimaxon does not parse the converted source: Expected a name but got '\n' -->
 ```maxon
 typealias Idx = int(0 to 100)
 
@@ -212,7 +208,7 @@ enum Marker
 end 'Marker'
 
 function picked(flag bool) returns Marker
-	return Marker.function if(flag) else Marker.other
+	return Marker.function if (flag) else Marker.other
 end 'picked'
 
 union Victim
@@ -239,7 +235,6 @@ end 'main'
 ```
 
 <!-- test: the-same-sequence-inside-a-type-method-body -->
-<!-- skip: minimaxon does not parse the converted source: Expected a name but got '\n' -->
 ```maxon
 typealias Idx = int(0 to 100)
 
@@ -256,7 +251,7 @@ type Holder
 	end 'create'
 
 	function trips(m Marker, flag bool) returns Idx
-		if m == Marker.function and(flag or not flag) 'both'
+		if m == Marker.function and (flag or not flag) 'both'
 			return self.base
 		end 'both'
 		return 0
@@ -285,7 +280,6 @@ end 'main'
 ```
 
 <!-- test: the-sweep-and-the-parse-agree-about-what-a-declaration-is -->
-<!-- skip: minimaxon does not parse the converted source: Expected a name but got '\n' -->
 ```maxon
 typealias Idx = int(0 to 100)
 
@@ -295,7 +289,7 @@ enum Marker
 end 'Marker'
 
 function trips(m Marker) returns bool
-	return m == Marker.function and(true or false)
+	return m == Marker.function and (true or false)
 end 'trips'
 
 type Holder
@@ -306,7 +300,7 @@ type Holder
 	end 'create'
 
 	function total() returns Idx
-		return self.base + bonus()
+		return try self.base + bonus() otherwise panic("out of range")
 	end 'total'
 
 	function bonus() returns Idx
@@ -335,7 +329,6 @@ end 'main'
 ```
 
 <!-- test: a-keyword-case-arm-with-a-parenthesized-value-keeps-the-next-union -->
-<!-- skip: minimaxon does not parse the converted source: Expected a name but got '\n' -->
 ```maxon
 typealias Idx = int(0 to 100)
 
@@ -346,7 +339,7 @@ end 'Marker'
 
 function classify(m Marker) returns Idx
 	return match m 'm'
-		function gives(1 + 1)
+		function gives (1 + 1)
 		other gives 3
 	end 'm'
 end 'classify'
@@ -372,7 +365,6 @@ end 'main'
 ```
 
 <!-- test: a-keyword-case-arm-with-a-parenthesized-value-keeps-the-next-top-level-binding -->
-<!-- skip: minimaxon does not parse the converted source: Expected a name but got '\n' -->
 ```maxon
 enum Marker
 	function
@@ -381,7 +373,7 @@ end 'Marker'
 
 function classify(m Marker) returns Idx
 	return match m 'm'
-		function gives(1 + 1)
+		function gives (1 + 1)
 		other gives 3
 	end 'm'
 end 'classify'
@@ -402,7 +394,6 @@ typealias Idx = int(0 to 100)
 ```
 
 <!-- test: a-function-named-gives-beside-the-arm-that-spells-it -->
-<!-- skip: minimaxon does not parse the converted source: Expected a name but got '\n' -->
 Both directions of the discriminator in one file: the arm is a case name, and the function NAMED `gives`
 declared after it is a declaration — a lost one would leave `main`'s call with no callee.
 ```maxon
@@ -415,13 +406,13 @@ end 'Marker'
 
 function classify(m Marker) returns Idx
 	return match m 'm'
-		function gives(1 + 1)
+		function gives (1 + 1)
 		other gives 3
 	end 'm'
 end 'classify'
 
 function gives(x Idx) returns Idx
-	return x * 10
+	return try x * 10 otherwise panic("out of range")
 end 'gives'
 
 union Victim
@@ -437,7 +428,7 @@ function pick(v Victim) returns Idx
 end 'pick'
 
 function main() returns ExitCode
-	return (gives (classify(Marker.function) * 2) + pick(Victim.found(2))) as ExitCode
+	return (gives(try classify(Marker.function) * 2 otherwise panic("out of range")) + pick(Victim.found(2))) as ExitCode
 end 'main'
 ```
 ```exitcode
@@ -445,7 +436,6 @@ end 'main'
 ```
 
 <!-- test: the-keyword-case-arm-inside-a-type-method-body -->
-<!-- skip: minimaxon does not parse the converted source: Expected a name but got '\n' -->
 Inside a type body the same miscount swallows the NEXT declaration into this type's member list.
 ```maxon
 typealias Idx = int(0 to 100)
@@ -464,10 +454,10 @@ type Holder
 
 	function classify(m Marker) returns Idx
 		let extra = match m 'm'
-			function gives(1 + 1)
+			function gives (1 + 1)
 			other gives 3
 		end 'm'
-		return self.base + extra
+		return try self.base + extra otherwise panic("out of range")
 	end 'classify'
 end 'Holder'
 

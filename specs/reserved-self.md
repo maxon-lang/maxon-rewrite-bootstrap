@@ -91,7 +91,6 @@ error E2010: specs/reserved-self/for-in-named-self.maxon:4:6: Expected identifie
 ```
 
 <!-- test: enum-case-named-self-allowed -->
-<!-- skip: minimaxon does not parse the converted source: Expected the end of the indented lines but got 'self' -->
 ### An enum case named `self` IS allowed
 The `self` reservation guards the value namespace (locals, params, functions,
 types) where a binding could shadow the implicit receiver. Enum and union cases
@@ -107,7 +106,7 @@ end 'Marker'
 
 function main() returns ExitCode
 	let m = Marker.self
-	return m.rawValue as ExitCode
+	return try m.rawValue as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -115,7 +114,6 @@ end 'main'
 ```
 
 <!-- test: union-case-named-self-allowed -->
-<!-- skip: minimaxon does not parse the converted source: Expected the end of the indented lines but got 'self' -->
 ### A union case named `self` IS allowed
 ```maxon
 typealias Tally = int(0 to 125)

@@ -638,7 +638,7 @@ async-await.md: async-await.error.a-try-await-of-a-call-nothing-declares-is-unde
 async-await.md: async-await.error.a-try-await-of-an-undeclared-spawn-is-undefined
 async-await.md: async-await.error.a-tuple-assignment-of-a-call-nothing-declares-to-a-moved-var-is-undefined
 async-await.md: async-await.error.an-array-literal-of-promises-must-match-the-array-type
-async-await.md: async-await.error.an-async-chain-naming-nothing-is-refused @x64-linux
+async-await.md: async-await.error.an-async-chain-naming-nothing-is-refused @x64-windows,x64-linux
 async-await.md: async-await.error.an-await-of-an-undeclared-spawn-written-in-place-is-undefined
 async-await.md: async-await.error.await-without-try
 async-await.md: async-await.error.double-await
@@ -1859,6 +1859,7 @@ cross-file-signatures.md: error.generic-instance-consumer-append-names-the-undef
 cross-file-signatures.md: error.generic-instance-consumer-control-free-function-names-the-undefined-call
 cross-file-signatures.md: error.generic-instance-consumer-hides-the-undefined-call
 cross-file-signatures.md: undefined-function-rejected
+cross-file-union-keyword-case-range.md: cross-file-keyword-case-and-range @x64-windows,x64-linux
 cross-file-union-keyword-case-range.md: cross-file-nested-match-result-scrutinee
 dead-function-elimination.md: descriptor-destructor-kept
 dead-function-elimination.md: function-value-target-kept
@@ -1873,8 +1874,18 @@ debug-info-locals.md: registers-and-spills-both-name-their-locals
 debug-info-spans.md: bounds-check-continuation-does-not-desync-spans
 debug-info-spans.md: divide-guard-continuation-does-not-desync-spans
 debug-info-spans.md: monomorphized-generic-continuation-does-not-desync-spans
-debugstream-log-events.md: debugstream-log-events.error.unknown-member-names-the-callee @x64-linux
-debugstream-name-id.md: debugstream-name-id.error.unknown-member @x64-linux
+debugstream-log-events.md: debugstream-log-events.error.unknown-member-names-the-callee @x64-windows,x64-linux
+debugstream-name-id.md: debugstream-name-id.error.unknown-member @x64-windows,x64-linux
+declaration-keyword-in-an-expression.md: a-case-member-before-a-parenthesized-group-keeps-the-next-top-level-binding @x64-windows,x64-linux
+declaration-keyword-in-an-expression.md: a-case-member-before-a-parenthesized-group-keeps-the-next-union @x64-windows,x64-linux
+declaration-keyword-in-an-expression.md: a-function-named-gives-beside-the-arm-that-spells-it @x64-windows,x64-linux
+declaration-keyword-in-an-expression.md: a-keyword-case-arm-with-a-parenthesized-value-keeps-the-next-top-level-binding @x64-windows,x64-linux
+declaration-keyword-in-an-expression.md: a-keyword-case-arm-with-a-parenthesized-value-keeps-the-next-union @x64-windows,x64-linux
+declaration-keyword-in-an-expression.md: the-inline-conditional-spelling-of-the-same-sequence @x64-windows,x64-linux
+declaration-keyword-in-an-expression.md: the-keyword-case-arm-inside-a-type-method-body @x64-windows,x64-linux
+declaration-keyword-in-an-expression.md: the-or-spelling-of-the-same-sequence @x64-windows,x64-linux
+declaration-keyword-in-an-expression.md: the-same-sequence-inside-a-type-method-body @x64-windows,x64-linux
+declaration-keyword-in-an-expression.md: the-sweep-and-the-parse-agree-about-what-a-declaration-is @x64-windows,x64-linux
 deep-let-built-values.md: a-field-record-swapped-out-is-stored-into-a-let-field
 deep-let-built-values.md: a-fresh-record-is-assigned-to-a-var
 deep-let-built-values.md: a-let-fields-own-record-is-written-through-a-var
@@ -2021,8 +2032,8 @@ diagnostic-type-names.md: error.a-function-value-into-a-ranged-alias-variable-na
 diagnostic-type-names.md: error.a-generic-instance-operand-of-an-operator-names-its-alias
 diagnostic-type-names.md: error.a-generic-method-with-a-ranged-parameter
 diagnostic-type-names.md: error.a-generic-type-parameter-instantiated-with-an-alias
-diagnostic-type-names.md: error.a-match-over-a-branded-instance-names-the-alias-the-value-wears @x64-linux
-diagnostic-type-names.md: error.a-match-over-a-struct-names-the-struct @x64-linux
+diagnostic-type-names.md: error.a-match-over-a-branded-instance-names-the-alias-the-value-wears @x64-windows,x64-linux
+diagnostic-type-names.md: error.a-match-over-a-struct-names-the-struct @x64-windows,x64-linux
 diagnostic-type-names.md: error.a-named-function-value-called-indirectly
 diagnostic-type-names.md: error.a-payload-free-union-case-added-to-an-int-names-the-union
 diagnostic-type-names.md: error.a-ranged-alias-and-a-bool-on-an-operator-names-the-alias
@@ -2477,6 +2488,7 @@ enum-struct-backing.md: struct-backing-basic
 enum-struct-backing.md: struct-backing-enum-factory
 enum-struct-backing.md: struct-backing-enum-field
 enum-struct-backing.md: struct-backing-enum-field-chain
+enum-struct-backing.md: struct-backing-keyword-enum-case-field @x64-windows,x64-linux
 enum-struct-backing.md: struct-backing-match
 enum-struct-backing.md: struct-backing-multi-field
 enum-struct-backing.md: struct-backing-name
@@ -2488,6 +2500,7 @@ enum-struct-field-match.md: enum-struct-field-match-direct
 enum-struct-field-match.md: enum-struct-field-match-extract
 enum-struct-field-match.md: enum-struct-field-match-let
 enum-union-method-receiver.md: a-case-declared-after-a-method
+enum-union-method-receiver.md: a-free-call-beside-a-case-named-while @x64-windows,x64-linux
 enum-union-method-receiver.md: a-method-that-binds-its-payload-and-recurses
 enum-union-method-receiver.md: error.field-read-through-an-enum-receiver
 enum-union-method-receiver.md: error.field-write-through-an-enum-receiver
@@ -3905,7 +3918,7 @@ generic-types.md: error.field-read-of-a-qualified-undeclared-generic-base-report
 generic-types.md: error.field-reads-of-an-undeclared-generic-base-report-only-the-with
 generic-types.md: error.float-actual-at-opaque-formal
 generic-types.md: error.float-actual-at-opaque-formal-string
-generic-types.md: error.float-type-arg @x64-linux
+generic-types.md: error.float-type-arg @x64-windows,x64-linux
 generic-types.md: error.instance-arg-wrong-instance
 generic-types.md: error.method-arg-wrong-instance
 generic-types.md: error.mutual-cycle-alias
@@ -4496,6 +4509,11 @@ keyword-as-a-declared-name.md: a-try-target-may-be-a-keyword-named-receiver
 keyword-as-a-declared-name.md: four-different-keywords-as-parameter-names
 keyword-as-a-declared-name.md: keyword-named-INTERFACE-REQUIREMENTS-among-others
 keyword-named-case-members.md: a-parenthesized-condition-with-or-past-the-group
+keyword-named-case-members.md: handler-case-member-spelling-a-labelled-otherwise-in-a-header @x64-windows,x64-linux
+keyword-named-case-members.md: opener-case-member-as-match-scrutinee @x64-windows,x64-linux
+keyword-named-case-members.md: opener-case-member-in-a-method-body-adopts-no-free-function @x64-windows,x64-linux
+keyword-named-case-members.md: opener-case-member-in-if-condition @x64-windows,x64-linux
+keyword-named-case-members.md: opener-case-member-with-a-payload-binding-list @x64-windows,x64-linux
 keyword-parameter-names.md: array-and-of-are-ordinary-identifiers
 keyword-parameter-names.md: enum-as-parameter-name-crossfile
 keyword-parameter-names.md: interface-as-parameter-name-crossfile
@@ -6055,7 +6073,7 @@ mutable-enums.md: a-scalar-payload-union-also-stored-elsewhere-is-kept-too
 mutable-enums.md: a-scalar-payload-union-var-at-its-last-use-passed-to-a-let-field-keeper-is-sole
 mutable-enums.md: a-scalar-payload-union-var-read-after-the-call-is-kept-too
 mutable-enums.md: error.assign-to-let-enum-binding
-namespace-qualified-resolution.md: a-call-names-nothing-through-a-dotted-chain @x64-linux
+namespace-qualified-resolution.md: a-call-names-nothing-through-a-dotted-chain @x64-windows,x64-linux
 namespace-qualified-resolution.md: a-files-own-alias-beside-another-directorys-type-is-its-bare-name
 namespace-qualified-resolution.md: a-global-named-like-a-qualified-type-segment-leaves-a-static-field
 namespace-qualified-resolution.md: a-let-initializer-call-named-by-its-directory-resolves
@@ -6108,7 +6126,7 @@ namespace-qualified-resolution.md: error.a-keyword-named-directory-cannot-be-a-n
 namespace-qualified-resolution.md: error.a-method-call-through-a-parameter-of-a-hidden-qualified-type-is-refused-once
 namespace-qualified-resolution.md: error.a-qualified-alias-beside-a-same-named-type-takes-its-own-declarations-range
 namespace-qualified-resolution.md: error.a-root-contestant-does-not-inherit-a-subdirectorys-default
-namespace-qualified-resolution.md: error.a-statement-call-names-nothing-through-a-dotted-chain @x64-linux
+namespace-qualified-resolution.md: error.a-statement-call-names-nothing-through-a-dotted-chain @x64-windows,x64-linux
 namespace-qualified-resolution.md: error.a-top-level-binding-named-like-a-directory-claims-a-call-in-an-expression
 namespace-qualified-resolution.md: error.a-top-level-binding-named-like-a-directory-claims-a-call-statement
 namespace-qualified-resolution.md: error.a-typealias-over-a-hidden-generic-type-is-refused-once
@@ -6201,7 +6219,7 @@ netpoll-socket.md: netpoll-socket.a-connection-reset-before-it-is-accepted-leave
 netpoll-socket.md: netpoll-socket.a-listener-lent-to-a-parked-accept-cannot-be-closed-under-it
 netpoll-socket.md: netpoll-socket.a-listener-serves-two-connections-in-turn
 netpoll-socket.md: netpoll-socket.a-loopback-echo-service-accepts-and-answers
-netpoll-socket.md: netpoll-socket.a-read-the-kernel-finished-keeps-its-bytes-past-its-deadline @arm64-macos
+netpoll-socket.md: netpoll-socket.a-read-the-kernel-finished-keeps-its-bytes-past-its-deadline
 netpoll-socket.md: netpoll-socket.a-second-accept-cannot-be-started-on-a-listener-lent-to-the-first
 netpoll-socket.md: netpoll-socket.a-second-bind-of-a-live-port-is-refused
 netpoll-socket.md: netpoll-socket.a-second-reader-cannot-be-started-on-a-socket-lent-to-the-first
@@ -6694,7 +6712,7 @@ pass-by-reference.md: pass-by-reference.an-async-call-resolving-to-a-by-referenc
 pass-by-reference.md: pass-by-reference.an-async-call-whose-promise-outlives-the-frame-of-a-by-reference-argument-is-refused
 pass-by-reference.md: pass-by-reference.an-async-string-argument-a-callee-reassigns-is-released-on-await-and-on-cancel
 pass-by-reference.md: pass-by-reference.basic-primitive-ref
-pass-by-reference.md: pass-by-reference.captured-let-to-mutating-param-error @x64-linux
+pass-by-reference.md: pass-by-reference.captured-let-to-mutating-param-error @x64-windows,x64-linux
 pass-by-reference.md: pass-by-reference.closure-capture-after-mutation
 pass-by-reference.md: pass-by-reference.closure-capture-by-ref
 pass-by-reference.md: pass-by-reference.closure-literal-callee-is-read-through-the-cell
@@ -6834,7 +6852,7 @@ primitive-conformance.md: primitive-conformance.hash-folds-the-high-half
 primitive-conformance.md: primitive-conformance.hash-identity
 primitive-conformance.md: primitive-conformance.hashable-and-equatable
 primitive-hashable.md: bool.equatable-and-comparable
-primitive-hashable.md: error.float-type-argument-still-refused @x64-linux
+primitive-hashable.md: error.float-type-argument-still-refused @x64-windows,x64-linux
 primitive-hashable.md: float.equals
 primitive-hashable.md: float.hash.chained
 primitive-hashable.md: float.hash.equal-values-equal-hashes
@@ -6942,9 +6960,10 @@ public-keyword.md: public-constants-are-visible-across-files
 public-keyword.md: public-enum-is-visible-across-files
 public-keyword.md: public-function-is-visible-across-files
 public-keyword.md: public-is-not-audited-where-export-is
+public-keyword.md: public-may-name-an-enum-case @x64-windows,x64-linux
 public-keyword.md: public-type-is-visible-across-files
 public-keyword.md: public-typealias-is-visible-across-files
-public-keyword.md: stdlib-error-enums-thrown-by-public-api-are-nameable @arm64-macos
+public-keyword.md: stdlib-error-enums-thrown-by-public-api-are-nameable
 random.md: random.a-let-handed-to-a-function-that-fills-its-parameter-is-written-as-for-a-push
 random.md: random.a-let-receiver-whose-method-fills-its-own-field-is-written-as-for-a-push
 random.md: random.below-a-bound-above-i64-max-reaches-the-top-half
@@ -7858,7 +7877,9 @@ reserved-double-underscore.md: user-file-named-builtins-cannot-call-a-runtime-en
 reserved-double-underscore.md: user-file-named-builtins-cannot-name-a-reserved-entry-as-a-value
 reserved-double-underscore.md: user-file-named-builtins-is-not-exempt
 reserved-double-underscore.md: var-declaration
+reserved-self.md: enum-case-named-self-allowed @x64-windows,x64-linux
 reserved-self.md: for-in-named-self
+reserved-self.md: union-case-named-self-allowed @x64-windows,x64-linux
 retain-escaping-borrow.md: a-local-bound-from-an-opaque-field-survives-the-field-being-reassigned
 retain-escaping-borrow.md: a-local-bound-from-an-opaque-field-survives-the-field-being-reassigned-for-a-string
 retain-escaping-borrow.md: a-swap-through-a-local-bound-from-the-receivers-own-field
@@ -8026,6 +8047,7 @@ self-type-member-expression.md: Self-static-called-from-an-instance-method-of-a-
 self-type-member-expression.md: Self-static-result-as-a-call-argument
 self-type-member-expression.md: a-local-named-after-the-enclosing-type-does-not-capture-Self
 self-type-member-expression.md: enum-case-name-through-Self
+self-type-member-expression.md: enum-case-named-Self-through-Self @x64-windows,x64-linux
 self-type-member-expression.md: error.Self-member-at-file-scope
 self-type-member-expression.md: error.struct-literal-naming-the-enclosing-enum-by-name
 self-type-member-expression.md: error.struct-literal-naming-the-enclosing-enum-through-Self
@@ -8631,7 +8653,7 @@ stdlib-user-shadows.md: stdlib-user-shadows.error.a-type-the-library-keeps-priva
 stdlib-user-shadows.md: stdlib-user-shadows.error.a-user-reserved-declaration-beside-a-shadow
 stdlib-user-shadows.md: stdlib-user-shadows.error.a-user-reserved-function-beside-a-shadow
 stdlib-user-shadows.md: stdlib-user-shadows.error.an-argument-at-the-moved-library-type-is-named-as-written
-stdlib-user-shadows.md: stdlib-user-shadows.error.the-mint-is-not-reachable-from-user-code @x64-linux
+stdlib-user-shadows.md: stdlib-user-shadows.error.the-mint-is-not-reachable-from-user-code @x64-windows,x64-linux
 stdlib-user-shadows.md: stdlib-user-shadows.the-format-spec-path-control-under-an-uncontested-name
 stdlib-user-shadows.md: stdlib-user-shadows.the-format-spec-path-keeps-the-modules-alias
 stdlib-user-shadows.md: stdlib-user-shadows.the-listed-module-keeps-its-own-alias
@@ -9456,8 +9478,8 @@ top-level-let.md: error.a-static-initializer-calling-a-sibling-static-past-a-hid
 top-level-let.md: error.a-static-method-body-calling-a-sibling-instance-method-bare-has-no-receiver
 top-level-let.md: error.a-static-method-calling-a-sibling-past-a-same-named-constant-reports-the-siblings-defect
 top-level-let.md: error.a-top-level-exit-code-constant-is-refused-where-a-ranged-alias-is-required
-top-level-let.md: error.a-top-level-tuple-literal-in-an-array-of-scalars @x64-linux
-top-level-let.md: error.a-tuple-literal-in-an-array-of-scalars-in-a-body @x64-linux
+top-level-let.md: error.a-top-level-tuple-literal-in-an-array-of-scalars @x64-windows,x64-linux
+top-level-let.md: error.a-tuple-literal-in-an-array-of-scalars-in-a-body @x64-windows,x64-linux
 top-level-let.md: error.a-type-name-of-a-refused-alias-written-in-a-healthy-body-reports-only-the-refusal
 top-level-let.md: error.a-type-refused-in-one-file-and-written-in-a-healthy-file-reports-only-the-refusal
 top-level-let.md: error.a-wrong-call-to-a-function-whose-body-failed-to-parse-reports-both
@@ -9613,7 +9635,7 @@ tuples.md: a-tuple-literal-cast-whose-elements-already-fit-keeps-its-values
 tuples.md: a-tuple-literal-element-without-a-brand-fits-a-branded-tuple-parameter
 tuples.md: a-tuple-literal-holding-a-closure-fills-a-function-typed-column
 tuples.md: a-tuple-literal-in-a-conditional-arm-fills-a-function-typed-column
-tuples.md: a-tuple-literal-keeps-each-field-its-own-integer-type @x64-linux
+tuples.md: a-tuple-literal-keeps-each-field-its-own-integer-type @x64-windows,x64-linux
 tuples.md: a-tuple-literal-of-two-record-locals-owns-both
 tuples.md: a-tuple-of-a-built-record-and-an-echoed-parameter-survives-destructuring
 tuples.md: a-tuple-of-a-record-and-an-integer-survives-destructuring
@@ -9627,7 +9649,7 @@ tuples.md: a-tuple-of-two-records-in-reverse-position-survives-destructuring
 tuples.md: a-tuple-of-two-records-of-one-type-survives-destructuring
 tuples.md: a-tuple-of-two-records-survives-destructuring
 tuples.md: a-tuple-of-two-records-whose-types-are-declared-in-the-other-order-survives-destructuring
-tuples.md: a-tuple-parameter-and-a-nested-tuple-keep-their-unsigned-alias @x64-linux
+tuples.md: a-tuple-parameter-and-a-nested-tuple-keep-their-unsigned-alias @x64-windows,x64-linux
 tuples.md: a-var-cast-to-a-tuple-alias-outlives-the-var-being-reassigned
 tuples.md: an-eight-deep-nesting-is-one-type-however-it-is-spelled
 tuples.md: an-iterator-pair-keeps-the-elements-unsigned-alias
@@ -9666,7 +9688,7 @@ tuples.md: error.a-tuple-over-a-contested-alias-is-named-in-source-form
 tuples.md: error.a-tuple-pushed-into-an-array-of-words-names-the-tuple-type
 tuples.md: error.a-tuple-range-bound-names-the-tuple-type
 tuples.md: error.a-tuple-returned-as-a-scalar-names-the-tuple-type
-tuples.md: error.a-tuple-scrutinee-names-the-tuple-type @x64-linux
+tuples.md: error.a-tuple-scrutinee-names-the-tuple-type @x64-windows,x64-linux
 tuples.md: error.a-tuple-ternary-condition-names-the-tuple-type
 tuples.md: error.an-interpolated-tuple-names-the-tuple-type
 tuples.md: error.destructure-arity-mismatch
@@ -9966,6 +9988,7 @@ unicode-scalar-values.md: error.surrogate-escape-in-a-string-literal
 unicode-scalar-values.md: error.surrogate-escape-in-an-interpolated-string
 union-cases.md: error.mismatched-union-end-label
 union-cases.md: multi-line-payload-declaration
+union-cases.md: multi-line-payload-declaration-of-a-keyword-named-case @x64-windows,x64-linux
 union-cases.md: union-cases.basic-construct
 union-cases.md: union-cases.companion-mirrors-backing
 union-cases.md: union-cases.fromrawvalue-roundtrip
@@ -10335,7 +10358,7 @@ where-clauses.md: where-clauses.constraint-interface-declared-below
 where-clauses.md: where-clauses.constraint-interface-generic-alias-formal
 where-clauses.md: where-clauses.constraint-interface-in-a-later-file
 where-clauses.md: where-clauses.constraint-violation
-where-clauses.md: where-clauses.constraint-violation-in-an-inline-instance @x64-linux
+where-clauses.md: where-clauses.constraint-violation-in-an-inline-instance @x64-windows,x64-linux
 where-clauses.md: where-clauses.custom-hashable-key
 where-clauses.md: where-clauses.diamond-inherited-requirement
 where-clauses.md: where-clauses.eq-requires-equatable

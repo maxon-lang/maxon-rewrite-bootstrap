@@ -197,22 +197,22 @@ extensionDecl
 
 enumDecl
     : visibility=('export' | 'public')? 'enum' name=Name{declares} conforms=conformsClause? Newline
-      (Indent ((cases+=enumCaseDecl | {atStaticLet}? statics+=staticLetDecl | methods+=funcDecl) Newline)+ Dedent)?
+      (Indent (({atCaseName}? cases+=enumCaseDecl | {atStaticLet}? statics+=staticLetDecl | methods+=funcDecl) Newline)+ Dedent)?
       'end' end=endLabel?
     ;
 
 enumCaseDecl
-    : name=(Name | 'from' | 'to'){declares} ('=' raw=expr)?
+    : name=(Name | Keyword){declares} ('=' raw=expr)?
     ;
 
 unionDecl
     : visibility=('export' | 'public')? 'union' name=Name{declares} ('is' noncopyable='noncopyable')? typeParams=usesClause? conforms=conformsClause? where=whereClause? Newline
-      (Indent ((cases+=unionCaseDecl | {atStaticLet}? statics+=staticLetDecl | methods+=funcDecl) Newline)+ Dedent)?
+      (Indent (({atCaseName}? cases+=unionCaseDecl | {atStaticLet}? statics+=staticLetDecl | methods+=funcDecl) Newline)+ Dedent)?
       'end' end=endLabel?
     ;
 
 unionCaseDecl
-    : name=(Name | 'from' | 'to'){declares} (^'(' (fields+=payload (',' fields+=payload)*)? ')')? ('=' raw=expr)?
+    : name=(Name | Keyword){declares} (^'(' (fields+=payload (',' fields+=payload)*)? ')')? ('=' raw=expr)?
     ;
 
 aliasDecl
@@ -600,7 +600,7 @@ throwsArm builds ThrowStmt
 
 /** a pattern */
 pattern
-    : caseName=(Name | 'from' | 'to') ('.' member=Name)? (hasBindings=^'(' (bindings+=(Name | 'from' | 'to' | '_') (',' bindings+=(Name | 'from' | 'to' | '_'))*)? ')')?
+    : {atPatternCase}? caseName=(Name | Keyword | ~'true' | ~'false' | ~'default') ('.' member=(Name | Keyword))? (hasBindings=^'(' (bindings+=(Name | 'from' | 'to' | '_') (',' bindings+=(Name | 'from' | 'to' | '_'))*)? ')')?
     | value=patternValue ((inclusive='to' | 'upto') high=patternValue)?
     ;
 
