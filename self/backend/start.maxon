@@ -92,12 +92,14 @@ function emitStartRoutines(mutates u CodeUnit, a ast.TargetArch, calls EntryCall
 	rRet(u, a: a)
 	u.beginSection()
 	u.defineCode(ir.setExitCodeAloneSymbol)
+	setLeafStack(u, a: a)
 	rStoreSymbol(u, a: a, symbol: exitCodeSymbol, src: rArg)
 	rMovImm(u, a: a, dst: rWork, imm: 1)
 	rStoreSymbol(u, a: a, symbol: exitSetSymbol, src: rWork)
 	rRet(u, a: a)
 	u.beginSection()
 	u.defineCode(ir.unbracketedSymbol)
+	setLeafStack(u, a: a)
 	rRet(u, a: a)
 	emitPinsAlone(u, a: a)
 	u.beginSection()
@@ -105,10 +107,18 @@ function emitStartRoutines(mutates u CodeUnit, a ast.TargetArch, calls EntryCall
 	emitCopyBytes(u, a: a)
 end 'emitStartRoutines'
 
+// setLeafStack says what a routine that makes no frame and calls nothing takes of the stack below its caller's stack pointer,
+// as a compiled leaf's (stackTaken): the return address on x64, nothing on arm64. The link reads it where it puts the routine
+// in place of a runtime function that a section whose stack depth it needs calls (a link's substitute, linkswaps.maxon).
+function setLeafStack(mutates u CodeUnit, a ast.TargetArch)
+	u.setSectionStack(wordBytes if a == ast.TargetArch.x64 else 0)
+end 'setLeafStack'
+
 // emitPinsAlone writes the single-thread forms of the pins, each a section of its own.
 function emitPinsAlone(mutates u CodeUnit, a ast.TargetArch)
 	u.beginSection()
 	u.defineCode(ir.pinAloneSymbol)
+	setLeafStack(u, a: a)
 	rLoadSymbol(u, a: a, dst: rWork, symbol: pinDepthSymbol)
 	rAddImm(u, a: a, dst: rWork, imm: 1)
 	rStoreSymbol(u, a: a, symbol: pinDepthSymbol, src: rWork)
@@ -116,6 +126,7 @@ function emitPinsAlone(mutates u CodeUnit, a ast.TargetArch)
 	rRet(u, a: a)
 	u.beginSection()
 	u.defineCode(ir.unpinAloneSymbol)
+	setLeafStack(u, a: a)
 	let unheld = u.asm.newLabel()
 	rLoadSymbol(u, a: a, dst: rWork, symbol: pinDepthSymbol)
 	rTest(u, a: a, left: rWork, right: rWork)
@@ -127,6 +138,7 @@ function emitPinsAlone(mutates u CodeUnit, a ast.TargetArch)
 	rJumpSymbol(u, a: a, symbol: ir.rtSymbol(ir.Rt.rtPinUnheld))
 	u.beginSection()
 	u.defineCode(ir.pinDepthAloneSymbol)
+	setLeafStack(u, a: a)
 	rLoadSymbol(u, a: a, dst: rResult, symbol: pinDepthSymbol)
 	rRet(u, a: a)
 end 'emitPinsAlone'
