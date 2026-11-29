@@ -148,6 +148,7 @@ taken on `eric-pc` and whose cell was corrected.
 | 2026-11-29 | 6429df3f | The spec tests of graphemeBreakProperty, isExtendedPictographic, findGraphemeEnd beside an author's BytePos, byteIndexToGraphemeIndex and String.isAscii, now served by maxon's converted grapheme.maxon, unicodeCategory.maxon and String.maxon members, pass on arm64 macOS and are recorded, with the try the fix now gives the program that adds two byte positions | 192678 | 1644 | 1441 | 1419 | 6862056 | 676.4 | — | joyces-macbook-pro.local arm64-macos |  |
 | 2026-11-29 | 4763d9b2 | specs/ regenerated for the decode's widening: the corpus segmenter's test passes and is recorded | 192678 | 1657 | 1440 | 1428 | 6862056 | 673.0 | — | joyces-macbook-pro.local arm64-macos |  |
 | 2026-11-29 | 5b420699 | specs/ regenerated for the native row: the megabyte stdin feed's test says native, passes natively and is recorded | 192679 | 1638 | 1421 | 1436 | 6862056 | 667.8 | — | joyces-macbook-pro.local arm64-macos |  |
+| 2026-11-29 | 3f36bd93 | specs/ regenerated for the SharedSegment rows: fifteen tests carry the not-yet skip line | 192694 | 1665 | 1460 | 1435 | 6863336 | 666.4 | — | joyces-macbook-pro.local arm64-macos |  |
 
 ## Self-build A/B and the run-time checks in the compiler
 
