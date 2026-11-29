@@ -103,6 +103,7 @@ taken on `eric-pc` and whose cell was corrected.
 | 2026-11-29 | 0c47aa65 | On macOS File.renameNew is renamex_np with RENAME_EXCL, as maxon's, so a directory moves too; a file system that refuses the flag still gets the link and unlink | 191765 | 1674 | 1650 | 1646 | 6842344 | 664.1 | — | joyces-macbook-pro.local arm64-macos |  |
 | 2026-11-29 | 924eab69 | The spec tests of __Builtins.ucdByteAt and ucdI64At, with the try that the fix now gives their unproved arithmetic, pass on arm64 macOS and are recorded | 192022 | 1703 | 1723 | 1698 | 6849640 | 664.2 | — | joyces-macbook-pro.local arm64-macos | C2 +3.2%, ms per 1000 lines +3.0% |
 | 2026-11-29 | 661ae945 | The UCD intrinsics' tables and readers go only to the runtime and the interpreter, so the parser no longer carries them | 192002 | 1684 | 1658 | 1653 | 6849640 | 662.3 | — | joyces-macbook-pro.local arm64-macos |  |
+| 2026-11-29 | 5171dfc5 | The skip rows and the README say Expect is not yet ported, where the runner's difference is recorded | 192022 | 2523 | 2450 | 2324 | 7182775 | 670.1 | 701.6 | desky x64-windows |  |
 
 ## Self-build A/B and the run-time checks in the compiler
 
