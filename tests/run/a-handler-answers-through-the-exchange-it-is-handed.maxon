@@ -83,14 +83,13 @@ end 'Tally'
 type Site implements HttpHandler
 	let greeting as String
 	let tally as Tally.handle
-	// The field the handler adds to an answer, its name and its value made once.
+	// The field the handler adds to an answer, its name and its value, and the field it reads, each made once from a literal.
 	let madeBy as HttpFieldName
 	let theHandler as HttpFieldValue
+	let request as HttpFieldName
 
 	static function create(greeting String, tally Tally.handle) returns Self
-		let madeBy = try HttpFieldName.of("X-Made-By") otherwise panic("X-Made-By is a field's name")
-		let theHandler = try HttpFieldValue.of("the handler") otherwise panic("the handler is a field's value")
-		return Self{greeting: greeting.clone(), tally: tally.clone(), madeBy: madeBy, theHandler: theHandler}
+		return Self{greeting: greeting.clone(), tally: tally.clone(), madeBy: HttpFieldName from "X-Made-By", theHandler: HttpFieldValue from "the handler", request: HttpFieldName from "X-Request"}
 	end 'create'
 
 	function handle(consumes exchange HttpExchange) returns HttpAnswered
@@ -102,7 +101,7 @@ type Site implements HttpHandler
 		if target == "/fields" 'fields'
 			var fields = HttpFields.create()
 			try fields.add(self.madeBy, value: self.theHandler) otherwise return exchange.fail(StatusCode.internalServerError)
-			let by = match exchange.request.field("x-request") 'by'
+			let by = match exchange.request.field(self.request) 'by'
 				found(value) gives value.clone()
 				absent gives "nobody"
 			end 'by'

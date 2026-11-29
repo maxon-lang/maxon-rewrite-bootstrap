@@ -37,7 +37,7 @@ type Files implements HttpHandler
 	let path as String
 
 	static function create(path String) returns Self
-		return Self{plainText: try HttpFieldValue.of("text/plain") otherwise panic("text/plain is a field's value"), path: path.clone()}
+		return Self{plainText: HttpFieldValue from "text/plain", path: path.clone()}
 	end 'create'
 
 	function handle(consumes exchange HttpExchange) returns HttpAnswered

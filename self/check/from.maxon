@@ -219,7 +219,10 @@ function recordInitCall(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 	end 'generic'
 end 'recordInitCall'
 
-// checkFromString types a type written from a string literal, which is a call of its `init` with the literal.
+// checkFromString types a type written from a string literal, which is a call of its `init` with the literal. The `init`
+// need not be visible where the literal is written, as an array literal's need not: the conformance is the door, and the
+// author named no function (maxon's `mintSpellsTheWholeCallee` for `fromConstructionInit`). So a type whose `init` is its
+// own keeps every other caller out of it, `HttpFieldName.init(text)` among them.
 function checkFromString(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, head ast.NodeID, e ast.NodeID, ty ast.TypeID, value ast.NodeID, mutates errs diag.ErrorList) returns ast.TypeID
 	let name = nameOfType(p, ms: ms, t: ty)
 	if ms.tree().kindOf(value) != ast.NodeKind.strLit 'notLiteral'
@@ -239,9 +242,6 @@ function checkFromString(mutates c Checker, p ast.Project, mutates ms ast.Module
 		failAt(c, p: p, ms: ms, node: e, code: diag.errUnknownFunction, msg: diag.undefinedFunction("{name}.{initName}"), errs: errs)
 		return ast.noType
 	end 'missing'
-	if not requireVisible(c, p: p, ms: ms, node: e, target: init, errs: errs) 'hidden'
-		return ast.noType
-	end 'hidden'
 	if not requireOwnedResult(c, p: p, ms: ms, node: e, target: init, use: "'{name} from'", errs: errs) 'borrowed'
 		return ast.noType
 	end 'borrowed'

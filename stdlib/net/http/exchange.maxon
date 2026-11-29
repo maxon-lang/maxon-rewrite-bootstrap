@@ -129,7 +129,7 @@ type Answering
 	// none (204, 304) or the request is a HEAD.
 	function bodied(mutates wire Wire, code StatusCode, body String, contentType HttpFieldValue)
 		let carries = httpStatusAllowsContent(code)
-		let dateAt = writeAnswerHead(wire.out, code: code, contentType: contentType.text, length: body.byteLength() as Count, carries: carries, field: self.field())
+		let dateAt = writeAnswerHead(wire.out, code: code, contentType: contentType, length: body.byteLength() as Count, carries: carries, field: self.field())
 		self.sendBody(wire, body: body, carries: carries, dateAt: dateAt)
 	end 'bodied'
 
@@ -150,7 +150,7 @@ type Answering
 
 	// failure writes `code` and its reason phrase, and no body.
 	function failure(mutates wire Wire, code StatusCode)
-		let dateAt = writeAnswerHead(wire.out, code: code, contentType: PlainText, length: 0, carries: httpStatusAllowsContent(code), field: self.field())
+		let dateAt = writeBodilessHead(wire.out, code: code, carries: httpStatusAllowsContent(code), field: self.field())
 		wire.send("", keeps: self.keeps, writeDeadlineMs: self.writeDeadlineMs, dateAt: dateAt)
 	end 'failure'
 
@@ -161,7 +161,7 @@ type Answering
 			wire.outcome = Outcome.broken
 			return
 		end 'unsized'
-		let dateAt = writeAnswerHead(wire.out, code: StatusCode.ok, contentType: contentType.text, length: length, carries: true, field: self.field())
+		let dateAt = writeAnswerHead(wire.out, code: StatusCode.ok, contentType: contentType, length: length, carries: true, field: self.field())
 		if self.headOnly 'headOnly'
 			closeFile(opened)
 			wire.send("", keeps: self.keeps, writeDeadlineMs: self.writeDeadlineMs, dateAt: dateAt)
@@ -208,8 +208,9 @@ public type HttpExchange
 		return HttpAnswered.over(wire, own: self.own)
 	end 'respond'
 
-	/// Answer with `code`, its reason phrase, and `body` of the type `contentType` (`HttpFieldValue.plainText`, or a value
-	/// made once by `HttpFieldValue.of`). A body on a status that has none (204, 304) is left out.
+	/// Answer with `code`, its reason phrase, and `body` of the type `contentType` (a common one, `HttpFieldValue.plainText`,
+	/// or one made once in the handler's factory, `HttpFieldValue from "text/plain"`). A body on a status that has none (204,
+	/// 304) is left out.
 	public function respondWith(consumes self, code StatusCode, body String, contentType HttpFieldValue) returns HttpAnswered
 		var wire = self.held
 		self.answering.bodied(wire, code: code, body: body, contentType: contentType)
@@ -312,8 +313,8 @@ export union Deferred
 	abandoned
 end 'Deferred'
 
-// The content type of an answer that has no body of the handler's: the connection's refusals and fail.
-let PlainText = "text/plain"
+// The fields of type and length of an answer that has no body of the handler's: the connection's refusals and fail.
+let BodilessFields = "Content-Type: text/plain\r\nContent-Length: 0\r\n"
 
 // The Connection field of an answer: none where an HTTP/1.1 connection is kept, which is its default; keep-alive where an
 // HTTP/1.0 one is, which it is not (RFC 9112 §9.3); close where the connection closes after it.
@@ -369,12 +370,12 @@ let NoDateField = 0 as Count
 // writeAnswerHead writes over `out` the head of an answer of `code` whose body has `length` bytes of `contentType`, with
 // the Connection field `field`, and gives where its Date field's value begins: a status that has no body (1xx, 204, 304)
 // states no length and no type (RFC 9110 §8.6).
-function writeAnswerHead(mutates out ByteArray, code StatusCode, contentType String, length Count, carries bool, field String) returns Count
+function writeAnswerHead(mutates out ByteArray, code StatusCode, contentType HttpFieldValue, length Count, carries bool, field String) returns Count
 	out.truncate(0)
 	let dateAt = writeStatusLine(out, code: code)
 	if carries 'typed'
 		writeText(out, text: "Content-Type: ")
-		writeText(out, text: contentType)
+		contentType.writeTo(out)
 		writeText(out, text: "\r\nContent-Length: ")
 		writeText(out, text: "{length}")
 		writeText(out, text: HttpLineBreak)
@@ -383,3 +384,16 @@ function writeAnswerHead(mutates out ByteArray, code StatusCode, contentType Str
 	writeText(out, text: HttpLineBreak)
 	return dateAt
 end 'writeAnswerHead'
+
+// writeBodilessHead writes over `out` the head of an answer of `code` with no body, as writeAnswerHead does, its type plain
+// text: a refusal of the connection's, or a handler's fail.
+function writeBodilessHead(mutates out ByteArray, code StatusCode, carries bool, field String) returns Count
+	out.truncate(0)
+	let dateAt = writeStatusLine(out, code: code)
+	if carries 'typed'
+		writeText(out, text: BodilessFields)
+	end 'typed'
+	writeText(out, text: field)
+	writeText(out, text: HttpLineBreak)
+	return dateAt
+end 'writeBodilessHead'

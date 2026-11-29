@@ -133,7 +133,7 @@ type Slow implements HttpHandler
 	let plainText as HttpFieldValue
 
 	static function create() returns Self
-		return Self{plainText: try HttpFieldValue.of("text/plain") otherwise panic("text/plain is a field's value")}
+		return Self{plainText: HttpFieldValue from "text/plain"}
 	end 'create'
 
 	function handle(consumes exchange HttpExchange) returns HttpAnswered

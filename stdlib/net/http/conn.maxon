@@ -483,7 +483,7 @@ export service Conn implements services.Ends
 	// which the caller closes.
 	function answerStatus(mutates self, code StatusCode) returns bool
 		var wire = self.takeWire()
-		let dateAt = writeAnswerHead(wire.out, code: code, contentType: PlainText, length: 0, carries: true, field: ClosingField)
+		let dateAt = writeBodilessHead(wire.out, code: code, carries: true, field: ClosingField)
 		return self.sendWritten(wire, dateAt: dateAt)
 	end 'answerStatus'
 

@@ -1820,10 +1820,10 @@ what a later pass such as reference counting or an optimization changes.
   directly or through a block's parameter that every edge passes that box or 0 (the join after the copy of a function
   that throws), becomes a slot for each field, and each drop becomes the drop of each field that holds something to drop,
   as the record's drop routine does (`ir.recordDrops`: no destructor, no promise, no field that is an instance over the
-  record's parameters); SSA construction runs again and makes the slots registers. A caller of `HttpFieldName.of("ab")`
-  that reads the name allocates nothing, and a `for` over `text.bytes()` walks the String in place: the view and the
-  iterator are such boxes, and so is the box a record held in place is passed in to a `consumes` parameter, once the call is
-  copied.
+  record's parameters); SSA construction runs again and makes the slots registers. A caller of a factory that throws
+  (`Label.checked("abc")`, `tests/ir/a-record-a-caller-only-reads-has-no-box.maxon`) that reads the record allocates
+  nothing, and a `for` over `text.bytes()` walks the String in place: the view and the iterator are such boxes, and so is
+  the box a record held in place is passed in to a `consumes` parameter, once the call is copied.
 - **The passes after inlining** run on each function of a module once every call of a leaf in it is replaced, in this
   order. What each may do with an operation is decided in one place, `opt.motionOf` (`self/opt/motion.maxon`), which names
   every operation: a constant, a pure operation, a division (pure but faulting on 0), a check, a read of memory that only
@@ -4696,7 +4696,11 @@ whose other arguments the literal leaves open is `E3179`. The empty literal give
 the type says `implements InitableFromStringLiteral` (`E3005`, "Type 'T' does not conform to InitableFromStringLiteral",
 at the type's name, when it does not) and declares `static function init(value String) returns Self`. `FilePath` is one:
 `FilePath from "a/b"` is `FilePath.from` that stops the program with "FilePath: invalid path" where `FilePath.from` would
-throw.
+throw. The `init` need not be visible where the literal is written, as in maxon, whose `from` names no function
+the author wrote (an array literal's `init` neither): so a type whose `init` is its own keeps every other caller out of it,
+and its literal is the only door to what `init` makes without a check (`HttpFieldName from "X-Made-By"`, while
+`HttpFieldName.init(text)` is `E3008`). As in maxon, a module-level `let` may be written from a literal whatever its `init`
+runs (`let path = FilePath from "a/b"`).
 
 `create` and `filled` are static functions, called through a typealias of the instance (`Counts.create(0)`) or where
 the type is known (`Shelf{items: Array.create(0)}`). An operation that changes the primitive takes `mutates self`, and one that adds an element takes it `consumes`.
@@ -7003,8 +7007,11 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   `parseRequestHead`, giving a `RequestHead`): its fields are ranges of one copy of the head, their names matched without regard
   to case against the bytes, and a target or a value becomes a String when it is asked for. A handler lists the fields in the order they
   came by index, `fieldCount()`, `fieldName(i)` and `fieldValue(i)`, each name and value an `HttpFieldName` and an
-  `HttpFieldValue`, as an answer's fields are, made when it is asked for, so the walk allocates nothing and a request whose
-  fields are never listed pays nothing for it (an iterator would be a record, a box of its own). Framing is strict: a bare CR or LF,
+  `HttpFieldValue`, as an answer's fields are, made when it is asked for: the common case the name spells in any case (so a
+  handler matches on `head.fieldName(i)`), or `custom` with its text as it came, and the common case the value is exactly, or
+  `text` with its text. So the walk allocates nothing and a request whose fields are never listed pays nothing for it (an
+  iterator would be a record, a box of its own). `field(name)` takes an `HttpFieldName` and compares it with the bytes that
+  came, in place and without regard to case: a common one by its usual spelling, a custom one by its text. Framing is strict: a bare CR or LF,
   an obs-fold, whitespace before a colon, a control byte in a value, two Content-Lengths, Content-Length beside
   Transfer-Encoding, an HTTP/1.1 request with no Host, any request with two, a Host that is not a host and an optional port
   (userinfo, a path, a list, whitespace or an empty value: RFC 9112 §3.2), and a method longer than 34 bytes, which is
@@ -7106,15 +7113,53 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   closes. The connection states each answer's length and its `Connection` field, as its keep-alive says. **An answer is
   sendable by the types of its parts** (`stdlib/net/http/answer.maxon`), so answering has no failure of its own and maxon's
   `invalidResponse` throw is gone: `respond` takes an `HttpAnswer` (a status, `HttpFields` and a body), the server's own,
-  where maxon's takes the client's `HttpResponse`, which the client keeps; a field's name is an `HttpFieldName`
-  (`HttpFieldName.of(text)`, token bytes only) and its value an `HttpFieldValue` (`HttpFieldValue.of(text)`, no CR, LF or
-  NUL), each of whose constructors throws `HttpFieldError` where the handler makes it and can answer otherwise; `HttpFields`
-  keeps its fields in the order they were added and refuses Content-Length, Connection and Transfer-Encoding at `add`
-  (`statedByTheConnection`), which the connection states; there is no custom reason, an answer's reason being its status's
-  (`reasonPhraseOf`); `respondWith`'s and `respondFile`'s `contentType` is an `HttpFieldValue`, the common ones constants
-  with their usual charset (`plainText`, `html`, `json`, `octetStream`, `formUrlEncoded`); and a body given with a status that
-  has none (204, 304) is left out, the head sent and the connection kept. A value made by a constructor that throws is not
-  the initializer of a module-level `let` (`E3220`), so a handler makes its own once, in its factory, and keeps it. A
+  where maxon's takes the client's `HttpResponse`, which the client keeps. A field's name is an `HttpFieldName`, a union of
+  a case for each common name (`accept`, `acceptEncoding`, `acceptLanguage`, `authorization`, `cacheControl`, `connection`,
+  `contentDisposition`, `contentEncoding`, `contentLength`, `contentType`, `cookie`, `date`, `etag`, `expires`, `host`,
+  `ifModifiedSince`, `ifNoneMatch`, `lastModified`, `location`, `origin`, `range`, `referer`, `server`, `setCookie`,
+  `transferEncoding`, `userAgent`, `vary`, `xForwardedFor`) and `custom(name HttpCustomName)`, and its value an
+  `HttpFieldValue`, a union of the common values (`plainText`, `html`, `css` and `javascript`, each with `charset=utf-8`,
+  `json`, `octetStream`, `formUrlEncoded`, `noCache`, `noStore`) and `text(value HttpCustomValue)`. The custom types are
+  opaque and have no public constructor: only `of` makes one from run-time text, `HttpFieldName.of(text)` (token bytes only)
+  and `HttpFieldValue.of(text)` (no CR, LF or NUL), which throw `HttpFieldError` where the handler makes the part and can
+  answer otherwise, and `from` from a literal, `HttpFieldName from "X-Made-By"`, which checks nothing and throws nothing.
+  Each has one representation: text that spells a common name in any case is its case (`HttpFieldName from
+  "Content-Type"` is `.contentType`), and a value that is a common one exactly is its case, so a part compares by `equals`
+  (`Equatable`; `==` of union values is `E3066`, as in maxon) and a name hashes (`Hashable`), a custom name without regard
+  to case. `name()` and `value()` give a common case's literal, which allocates nothing, or the custom text; the head
+  writer writes those bytes. A module-level `let` holds a common case (`let Kind = HttpFieldName.contentType`) or a part written
+  from a literal, which maxon's `from` allows there whatever `init` runs; a handler makes its other parts once, in its
+  factory, and keeps them in fields. `HttpFields` keeps its fields in the order they were added and refuses, by the case, Content-Length,
+  Connection, Transfer-Encoding and Date at `add` (`statedByTheConnection`), which the connection states; there is no
+  custom reason, an answer's reason being its status's (`reasonPhraseOf`); `respondWith`'s and `respondFile`'s
+  `contentType` is an `HttpFieldValue`; and a body given with a status that has none (204, 304) is left out, the head sent
+  and the connection kept. A handler in this style:
+
+  ```maxon
+  type Site implements HttpHandler
+  	let madeBy as HttpFieldName
+  	let theHandler as HttpFieldValue
+  	let request as HttpFieldName
+  	let tally as Tally.handle
+
+  	static function create(tally Tally.handle) returns Self
+  		return Self{madeBy: HttpFieldName from "X-Made-By", theHandler: HttpFieldValue from "the handler", request: HttpFieldName from "X-Request", tally: tally.clone()}
+  	end 'create'
+
+  	function handle(consumes exchange HttpExchange) returns HttpAnswered
+  		_ = try self.tally.record() otherwise return exchange.fail(StatusCode.serviceUnavailable)
+  		let by = match exchange.request.field(self.request) 'by'
+  			found(value) gives value.clone()
+  			absent gives "nobody"
+  		end 'by'
+  		var fields = HttpFields.create()
+  		try fields.add(self.madeBy, value: self.theHandler) otherwise return exchange.fail(StatusCode.internalServerError)
+  		try fields.add(HttpFieldName.cacheControl, value: HttpFieldValue.noStore) otherwise return exchange.fail(StatusCode.internalServerError)
+  		return exchange.respond(HttpAnswer.create(StatusCode.ok, fields: fields, body: "made for {by}"))
+  	end 'handle'
+  end 'Site'
+  ```
+ A
   `StatusCode` is a final status: `HttpStatusNumber` is 200 to 999, where maxon's is 100 to 999, so no answer carries an
   informational status, which only the connection sends (100 Continue), and no response a client gives its caller is one
   (the client skips an interim response, as maxon's does, and refuses a 101). The handler is shared frozen by every
