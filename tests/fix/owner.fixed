@@ -18,5 +18,9 @@ function main() returns ExitCode
 	let kept = spawn Worker.create()
 	let other = kept.handle
 	register(other)
+	kept.handle.shutdown()
+	kept.wait()
+	worker.handle.shutdown()
+	worker.wait()
 	return 0
 end 'main'

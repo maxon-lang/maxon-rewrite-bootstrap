@@ -1,8 +1,7 @@
 // The owner analysis of the ownership pass. The owner of a service, `T.owner`, is a value that cannot be dropped there
 // (Checker.ownersLinear): a scope that holds one ends it, by `o.wait()`, `o.shutdown()` or `o.stopNow()`, or moves it on.
-// What the pass finds of an owner that is not ended is a finding, reported only where the compile asks for them
-// (Checker.reportsOwners), with the fix that writes the ends: `minimaxon rewrite --owners` and the fix of the spec tests make
-// those fixes. Elsewhere an owner is still dropped as its last handle, so a program that forgets one behaves as before.
+// What the pass finds of an owner that is not ended is E3919, with the fix that writes the ends: `minimaxon fix`,
+// `minimaxon rewrite --owners` and the fix of the spec tests make those fixes.
 //
 // A finding is linear where it is what E3919 decides of an owner: one left held at an exit or a block's end, a bare spawn
 // statement, a value that holds an owner dropped, an owner ended on one path only. The one finding that is not is a one-shot
@@ -46,21 +45,17 @@ function lacksOnlyByOwners(mutates o Ownership, p ast.Project, mutates ms ast.Mo
 	return not lacking
 end 'lacksOnlyByOwners'
 
-// ownersReported is whether every compile reports what E3919 decides of an owner of a service (an owner left unended, a value
-// holding one dropped, a state holding owners without Ends), not only a compile that asks for the owner analysis's findings
-// (the rewrite and the fix of the spec tests), which also gets the findings that are only the rewrite's to act on.
-let ownersReported = false
-
-// reportsOwnersHere is whether the findings of the module being checked are reported: those E3919 decides, linear, where every
-// compile reports them or the compile asks for them, and the others where it asks; and the module is the program's, not the
-// library's.
+// reportsOwnersHere is whether the findings of the module being checked are reported: those E3919 decides, linear (an owner
+// left unended, a value holding one dropped, a state holding owners without Ends), in every module of every compile, the
+// library's included, since a library that forgets an owner leaves its service running as a program would; and the others,
+// which are the rewrite's alone, where the compile asks for them (Checker.reportsOwners) in the program's modules.
 function reportsOwnersHere(o Ownership, p ast.Project, linear bool) returns bool
 	return reportsOwnerFindings(o.c, p: p, linear: linear)
 end 'reportsOwnersHere'
 
 // reportsOwnerFindings is reportsOwnersHere for the module the checker c checks.
 function reportsOwnerFindings(c Checker, p ast.Project, linear bool) returns bool
-	return (c.reportsOwners or (linear and ownersReported)) and not p.modules[c.modIdx].isLibrary
+	return linear or (c.reportsOwners and not p.modules[c.modIdx].isLibrary)
 end 'reportsOwnerFindings'
 
 // ownerFinding reports a finding of the owner analysis where reportsOwnersHere. linear is whether it is what E3919 decides;

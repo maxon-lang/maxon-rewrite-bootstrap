@@ -5624,9 +5624,14 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   `E3221` in a message, a factory or a `finish`, which end an owner with `shutdown()` or `stopNow()`. A type that declares a
   method of the name of an end keeps the name for its own, and its owner is ended through `o.handle`. `_ = spawn W.f()` is the
   one-shot; `_ =` of any other value that is or holds an owner, not a place, is `E3919`. An owner may be held by a local, a
-  field of an owned value, an element, a union's payload and a service's state, and returned. Not yet: the owner is not
-  linear, and underneath it is a handle, counted as one, so a forgotten owner ends its service at its last handle as before,
-  and one that lends a handle keeps its own count, so its service runs on until the owner is gone too.
+  field of an owned value, an element, a union's payload and a service's state, and returned. The owner is linear, as an
+  open file is: a scope that holds one ends it on every path out (a block's end, a `return`, a `break` or `continue`, a
+  `throw`, a handler that leaves), returns it or moves it on, else `E3919`, whose fix writes the ends (`minimaxon fix`, the
+  same fix as `rewrite --owners`); a bare `spawn W.f()` statement is an owner left unended, and a value that holds one (a
+  record, a union, an array) is ended part by part, never dropped. A state that holds owners implements `Ends`, and its
+  `finish` ends them (`E3956`), which runs however the service ends, `stopNow()` included. The library is held to it as a
+  program is. Not yet: underneath, the owner is a handle, counted as one, so an owner that lends a handle keeps its own
+  count and its service runs on until both are gone.
 - **A handle is an index and a generation** (`runtime/servicetable.maxon`): every service's record (its cown, its gate and
   the words of its backpressure, 160 bytes) comes from the service table, whose segments are carved from the page heap
   and never go back to it, and a `T.handle` is one word, the record's index in the table and the record's generation above
@@ -6281,8 +6286,12 @@ the checker reports where Maxon's parser does, as it needs the type of the value
 - **A spawn gives the owner of its service.** maxon's `spawn` gives a counted handle, which a program copies with `clone()`
   and passes anywhere; here it gives a `T.owner` (see "Services"), which is never copied (`clone()` is `E3918`, naming
   `o.handle`), never crosses to another thread, is never captured by a closure or put in an interface value, and gives handles
-  by `o.handle`; its ends, `wait()`, `shutdown()` and `stopNow()`, consume it. A spawn written where a handle is expected is
-  `E3919`, fixed by binding the owner first, and `_ = spawn W.f()` is the one-shot. The conversion of maxon's spec tests declares
+  by `o.handle`; its ends, `wait()`, `shutdown()` and `stopNow()`, consume it. It is linear: the scope that holds it ends it
+  by one of them on every path, or moves it on, else `E3919`, whose fix writes the end; maxon drops it, and its service runs
+  on until its last handle goes. A spawn written where a handle is expected is `E3919`, fixed by binding the owner first,
+  and so is a bare `spawn W.f()` statement; `_ = spawn W.f()` is the one-shot. Services that send to one another until
+  nothing is left have no order in which they can be ended, so maxon's spec tests of such a cycle are skipped with that
+  reason. The conversion of maxon's spec tests declares
   a `T.handle` that a spawn of `T` is bound to `T.owner` and stops an owner it uses again through `x.handle`, and `fix specs`
   writes `.handle` for a clone of one and binds a spawn written where a handle is expected.
 - **A service may not declare `wait`, `shutdown` or `stopNow`.** In maxon a type's own `shutdown` message wins over the
@@ -7633,15 +7642,16 @@ differs from Maxon" in the same change. A change to the syntax touches many prog
   panic does. A bare `spawn` statement, or a `try spawn ...` one, becomes `_ = spawn ...` in a service's code and a binding
   in a task, and so does a one-shot `_ = spawn ...` in a task, whose end would not wait for it; the next round ends the
   binding. That one-shot is the rewrite's preference, not what `E3919` decides: only the findings that are
-  (`reportsOwnerFindings`, `ownersReported`) are reported by a compile that does not ask for the rewrite's. An owner
+  (`reportsOwnerFindings`) are reported by a compile that does not ask for the rewrite's, in every module, the library's
+  included. An owner
   returned, moved or ended on its own is left alone, and so is one whose handle the scope hands on to be kept (into a
   field, an element, a return, or a built-in such as a collection's `push`): it is meant to live as long as that holder,
   and like an owner held by a field of an owned value or by a service's state (`E3956` without `Ends`) it is listed and not
   written, with the cause `ownerUnended`, which the conversion of the spec tests skips by (`self/driver/skips.tsv`). A test
   that expects a diagnostic is left alone; a test of the library tier is checked there, and one of the runtime tier as the
   runner compiles it, one module with the runtime's files (`FixProgram.inRuntime`). The conversion of a spec test that
-  expects a diagnostic writes the ends too, leaving the errors it expects (`Kept`). The same findings are what `E3919` will
-  report.
+  expects a diagnostic writes the ends too, leaving the errors it expects (`Kept`). The same findings are what `E3919`
+  reports.
 - **`minimaxon fmt [--check] <path>...`** is the tool for a layout change (a rule about spaces, indentation, blank
   lines or comments): change the rule in the parser or the grammar, run `minimaxon fmt self runtime tests docs README.md`,
   then check. It rewrites every `.maxon` file under the paths, and the fenced blocks of `.md` files that are tagged

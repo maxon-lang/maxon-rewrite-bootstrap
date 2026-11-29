@@ -491,6 +491,8 @@ export typealias Integer = int(i64.min to i64.max)
 function main() returns ExitCode
 	let sub = "a value"
 	let h = spawn sub.Calc.create()
+	h.handle.shutdown()
+	h.wait()
 	return 0
 end 'main'
 ```
@@ -3933,6 +3935,8 @@ end 'Sink'
 
 function main() returns ExitCode
 	let sink = spawn Sink.create()
+	sink.handle.shutdown()
+	sink.wait()
 	return 0
 end 'main'
 ```
@@ -10695,12 +10699,17 @@ end 'Guard'
 function main() returns ExitCode
 	let h = spawn Guard.create()
 	try await h.risky() otherwise (e) 'oops'
+		h.handle.shutdown()
+		h.wait()
 		match e 'why'
 			serviceStopped then return 70 as ExitCode
 			halted then return 71 as ExitCode
 		end 'why'
 	end 'oops'
-	return 0 as ExitCode
+	let result = 0 as ExitCode
+	h.handle.shutdown()
+	h.wait()
+	return result
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)
@@ -11025,6 +11034,8 @@ end 'Store'
 
 function main() returns ExitCode
 	let h = spawn Store.create()
+	h.handle.shutdown()
+	h.wait()
 	return 0
 end 'main'
 

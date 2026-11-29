@@ -2,6 +2,8 @@
 // --- file: main.maxon
 function main() returns ExitCode
 	let counter = spawn lib.Counter.create()
+	counter.handle.shutdown()
+	counter.wait()
 	return 0
 end 'main'
 // --- file: lib/lib.maxon
