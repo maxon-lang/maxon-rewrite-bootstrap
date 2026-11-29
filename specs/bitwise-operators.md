@@ -978,7 +978,7 @@ end 'main'
 ```
 
 <!-- test: shift-ranged-operand-is-64-bit -->
-<!-- skip: language difference: a shift whose result is past the range of its type fails with overflow, where maxon's gives 0 -->
+<!-- skip: language difference: a shift is done in its left operand's type, so a narrow operand shifted past that type's range fails with overflow, where maxon's computes it in the 64-bit word and checks the destination; a program widens the operand first (b as Count shl n) -->
 ⭐ **A RANGED LEFT OPERAND DECIDES A SHIFT'S FILL, NEVER ITS WIDTH.** A shift whose operands fit a
 narrow ranged type is still a 64-bit op, because a **32-bit** lowering truncates the shift's *value*:
 `(0-8) shl 29` on an `int(-2147483648 to 2147483647)` needs 61 bits to hold its answer, and at 32 it
@@ -1407,7 +1407,7 @@ end 'main'
 ```
 
 <!-- test: a-byte-operand-with-a-proven-count-is-still-64-bit -->
-<!-- skip: language difference: a shift whose result is past the range of its type fails with overflow, where maxon's gives 0 -->
+<!-- skip: language difference: a shift is done in its left operand's type, so a narrow operand shifted past that type's range fails with overflow, where maxon's computes it in the 64-bit word and checks the destination; a program widens the operand first (b as Count shl n) -->
 ⭐ **A PROVEN COUNT CHANGES THE COUNT'S OPS, NEVER THE SHIFT'S WIDTH.**
 `shift-ranged-operand-is-64-bit` pins that a narrow ranged LEFT operand decides a shift's fill and
 never its width; this is that rule under a count whose declared type let the compiler drop the
@@ -1656,7 +1656,7 @@ end 'main'
 ```
 
 <!-- test: a-runtime-narrow-operand-under-a-proven-count -->
-<!-- skip: language difference: a shift whose result is past the range of its type fails with overflow, where maxon's gives 0 -->
+<!-- skip: language difference: a shift is done in its left operand's type, so a narrow operand shifted past that type's range fails with overflow, where maxon's computes it in the 64-bit word and checks the destination; a program widens the operand first (b as Count shl n) -->
 ⚠ **THE OPERAND THE COMPILER CANNOT FOLD, WHICH IS THE HALF EVERY OTHER WIDTH CASE HERE MISSES.**
 `shift-ranged-operand-is-64-bit` and `a-byte-operand-with-a-proven-count-is-still-64-bit` both hold a
 narrow ranged operand the parser can FOLD (`let b = 200 as Byte`), so both are answered by the

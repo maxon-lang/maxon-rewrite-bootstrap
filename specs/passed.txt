@@ -8577,6 +8577,7 @@ stdlib-loading.md: stdlib-loading.nanos-from-stdlib
 stdlib-loading.md: stdlib-loading.no-clock-is-byte-neutral
 stdlib-loading.md: stdlib-loading.range-is-constructible-from-to-in-expression-position
 stdlib-loading.md: stdlib-loading.range-iterates-through-its-iterable-conformance
+stdlib-loading.md: stdlib-loading.the-corpus-segmenter-agrees-with-the-synthesized-one @arm64-macos
 stdlib-loading.md: stdlib-loading.unicode-is-whitespace-from-stdlib
 stdlib-loading.md: stdlib-loading.unreached-host-sibling-still-compiles-on-wasm
 stdlib-only-string-methods.md: error.unknown-string-method-names-the-stdlib-only-pair
