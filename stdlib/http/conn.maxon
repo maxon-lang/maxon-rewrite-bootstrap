@@ -88,9 +88,12 @@ export service Conn implements services.Ends
 	// What is left of the idle wait once IdleBufferGraceMs has passed, which the timer runs after the buffer is given back,
 	// or 0 where the timer runs the whole wait.
 	var idleRestMs as net.SocketDeadlineMs
+	// Whether the request being read began in this message and its head deadline is not armed yet: it is armed only where the
+	// head is not whole in what has come, so a request read whole in the message its first byte came in moves no timer.
+	var headDue as bool
 
 	export static function create(consumes client net.TcpClient, handler frozen with HttpHandler, config frozen with ServerConfig) returns Self
-		return Self{socket: WireSlot.held(Wire.over(client)), handler: handler.clone(), config: config.clone(), arrived: ByteArray.create(0), consumed: 0, phase: ConnPhase.readingHead, pending: PendingHead.none, timer: ConnTimer.none, stopping: false, lingered: 0, waiting: Waiting.none, idleRestMs: 0}
+		return Self{socket: WireSlot.held(Wire.over(client)), handler: handler.clone(), config: config.clone(), arrived: ByteArray.create(0), consumed: 0, phase: ConnPhase.readingHead, pending: PendingHead.none, timer: ConnTimer.none, stopping: false, lingered: 0, waiting: Waiting.none, idleRestMs: 0, headDue: false}
 	end 'create'
 
 	/// Arm the socket for the first request, and its head deadline.
@@ -251,9 +254,9 @@ export service Conn implements services.Ends
 				if self.arrived.count() == self.consumed 'nothing'
 					return
 				end 'nothing'
-				// The head deadline of a request after an idle wait runs from its first byte.
+				// The head deadline of a request after an idle wait runs from its first byte, which is now.
 				self.phase = ConnPhase.readingHead
-				self.arm(self.config.headDeadlineMs.clone(), me: me)
+				self.headDue = true
 			end 'idle'
 			if self.phase == ConnPhase.lingering 'lingering'
 				self.drop()
@@ -299,7 +302,11 @@ export service Conn implements services.Ends
 		end 'parse'
 		if not whole 'more'
 			self.compact()
+			if self.headDue 'due'
+				self.arm(self.config.headDeadlineMs.clone(), me: me)
+			end 'due'
 		end 'more'
+		self.headDue = false
 		return whole
 	end 'parseHead'
 
@@ -425,7 +432,7 @@ export service Conn implements services.Ends
 			// runs from now.
 			self.consumed = requestEnd
 			self.phase = ConnPhase.readingHead
-			self.arm(self.config.headDeadlineMs.clone(), me: me)
+			self.headDue = true
 			return
 		end 'pipelined'
 		// The buffer is kept for the next request, emptied, until the wait has lasted IdleBufferGraceMs: a connection idle

@@ -6901,7 +6901,9 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   other than 1 a 505, an expectation other than 100-continue a 417, a head past its caps
   a 431 and a body past its cap a 413, answered from the head. `Expect: 100-continue` is answered `100 Continue` before the body
   is read, and the answer to a HEAD carries its head alone. A connection is kept alive after an answer (RFC 9112 §9.3), idle
-  under `ServerConfig.idleTimeoutMs`, whose next request's head deadline runs from its first byte. It keeps the buffer its
+  under `ServerConfig.idleTimeoutMs`, whose next request's head deadline runs from its first byte, and is armed only where
+  the head has not come whole in the message that read that byte: a request read whole moves no timer but the idle wait's.
+  It keeps the buffer its
   requests are read into from an answer to the next request, so a kept request reads with no allocation, until it has been
   idle for real: `IdleBufferGraceMs` (1 s) into its idle wait, the first stretch of the wait the one timer runs, it gives the
   buffer back, and the one its answers are written into, and runs the rest of the wait, so a connection idle past the grace
