@@ -2923,6 +2923,7 @@ end 'main'
 ```
 
 <!-- test: closure-capture.error.a-closure-in-a-struct-literal-stored-into-what-it-captures -->
+<!-- skip: language difference: a closure that borrows what it captures does not escape -->
 <!-- positions: moved -->
 A closure inside a struct literal is held by the record the literal builds.
 ```maxon
@@ -3523,8 +3524,8 @@ type Counter
 		return Self{inner: Inner.create()}
 	end 'create'
 
-	export function arm()
-		let held = self.inner
+	export function arm(mutates self)
+		let held = self.inner.clone()
 		self.inner.read = function() gives held.n
 	end 'arm'
 end 'Counter'
@@ -3532,7 +3533,7 @@ end 'Counter'
 function main() returns ExitCode
 	var c = Counter.create()
 	c.arm()
-	return c.inner.read() as ExitCode
+	return try c.inner.read() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -3608,14 +3609,14 @@ type Counter
 		return Self{left: Inner.create(3), right: Inner.create(4)}
 	end 'create'
 
-	export function arm()
-		let borrowed = self.left
+	export function arm(mutates self)
+		let borrowed = self.left.clone()
 		self.right.read = function() gives borrowed.n
 	end 'arm'
 end 'Counter'
 
 function main() returns ExitCode
-	let c = Counter.create()
+	var c = Counter.create()
 	c.arm()
 	print("{c.right.read()}\n")
 	return 0
@@ -3777,15 +3778,15 @@ type Panel
 		return Self{left: Button.create(1)}
 	end 'create'
 
-	export function rewire()
-		let old = self.left
+	export function rewire(mutates self)
+		let old = self.left.clone()
 		self.left = Button.create(2)
 		self.left.onClick = function() gives old.n
 	end 'rewire'
 end 'Panel'
 
 function main() returns ExitCode
-	let p = Panel.create()
+	var p = Panel.create()
 	p.rewire()
 	print("{p.left.onClick()} {p.left.n}\n")
 	return 0
@@ -3799,6 +3800,7 @@ end 'main'
 ```
 
 <!-- test: closure-capture.a-closure-capturing-one-field-of-a-fresh-record-stored-into-its-sibling -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
 Each field of a record built in the function holds what was stored into it, so a closure capturing one field may be stored into its sibling.
 ```maxon
 typealias Integer = int(i64.min to i64.max)

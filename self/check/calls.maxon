@@ -305,15 +305,21 @@ function namesFunctionField(mutates c Checker, p ast.Project, mutates ms ast.Mod
 		end 'notLocal'
 		t = c.typing.locals[local as Count].ty
 	end 'name'
-	if not typeHasKind(p, ms: ms, t: t, kind: ast.TypeKind.record) 'notRecord'
+	let name = ast.memberExprName(ms.tree(), id: callee).clone()
+	return hasFunctionField(p, ms: ms, t: t, name: name)
+end 'namesFunctionField'
+
+// hasFunctionField is whether a value of type t is a record with a field of a function type named name.
+function hasFunctionField(p ast.Project, mutates ms ast.ModuleState, t ast.TypeID, name String) returns bool
+	let content = ast.contentType(ms.types, reads: p.types, t: t)
+	if not typeHasKind(p, ms: ms, t: content, kind: ast.TypeKind.record) 'notRecord'
 		return false
 	end 'notRecord'
-	let name = ast.memberExprName(ms.tree(), id: callee).clone()
-	match consumes ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: t)).findField(name) 'field'
-		some(index) then return fieldIsFunction(p, ms: ms, owner: t, index: index)
+	match consumes ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: content)).findField(name) 'field'
+		some(index) then return fieldIsFunction(p, ms: ms, owner: content, index: index)
 		none then return false
 	end 'field'
-end 'namesFunctionField'
+end 'hasFunctionField'
 
 function fieldIsFunction(p ast.Project, mutates ms ast.ModuleState, owner ast.TypeID, index Count) returns bool
 	let ft = ast.fieldType(ms.types, reads: p.types, owner: owner, index: index)
@@ -659,6 +665,16 @@ function callMember(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 		checkArgsAlone(c, p: p, ms: ms, call: call, errs: errs)
 		return ast.noType
 	end 'badReceiver'
+	if hasFunctionField(p, ms: ms, t: checked, name: name) 'fieldValue'
+		// A call whose member is a field of a function type calls the value the field holds, whatever the object is, as maxon's
+		// does: the field is read from the object checked here, and the call checks the arguments against its type.
+		let ft = checkValueMember(c, p: p, ms: ms, e: callee, t: checked, errs: errs)
+		if ft == ast.noType 'badField'
+			return ast.noType
+		end 'badField'
+		ast.setNodeType(c.typing, node: callee, ty: ft)
+		return callValue(c, p: p, ms: ms, call: call, callee: callee, errs: errs)
+	end 'fieldValue'
 	return callOnValue(c, p: p, ms: ms, call: call, receiver: receiver, name: name, errs: errs)
 end 'callMember'
 

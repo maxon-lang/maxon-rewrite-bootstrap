@@ -1028,7 +1028,7 @@ typealias UnaryOp = function(Integer) returns Integer
 type Handler
 	export var op as UnaryOp
 
-	static function create(op UnaryOp) returns Self
+	static function create(consumes op UnaryOp) returns Self
 		return Self{op: op}
 	end 'create'
 end 'Handler'
@@ -1037,17 +1037,17 @@ type Outer
 	export var inner as Handler
 
 	static function create(inner Handler) returns Self
-		return Self{inner: inner}
+		return Self{inner: inner.clone()}
 	end 'create'
 end 'Outer'
 
 function double(x Integer) returns Integer
-	return x * 2
+	return try x * 2 otherwise panic("out of range")
 end 'double'
 
 function main() returns ExitCode
 	let o = Outer.create(Handler.create(double))
-	return o.inner.op(21)
+	return try o.inner.op(21) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

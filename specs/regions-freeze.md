@@ -2218,7 +2218,7 @@ end 'Shape'
 type Stepper
 	export let step as Step
 
-	static function create(step Step) returns Self
+	static function create(consumes step Step) returns Self
 		return Self{step: step}
 	end 'create'
 end 'Stepper'
@@ -2238,15 +2238,15 @@ service Door
 		return Self{seen: 0}
 	end 'create'
 
-	export function look(n Tally)
-		self.seen = self.seen + n
+	export function look(mutates self, n Tally)
+		self.seen = try self.seen + n otherwise panic("out of range")
 	end 'look'
 end 'Door'
 
 type Holder
 	export let shape as Shape
 
-	static function create(shape Shape) returns Self
+	static function create(consumes shape Shape) returns Self
 		return Self{shape: shape}
 	end 'create'
 end 'Holder'
@@ -2254,8 +2254,8 @@ end 'Holder'
 type Wrap uses T implements Shape
 	export let held as T
 
-	static function create(held T) returns Self
-		return Self{held: held}
+	static function create(held T) returns Self where T implements Copyable
+		return Self{held: held.clone()}
 	end 'create'
 
 	function area() returns Tally
@@ -2264,7 +2264,7 @@ type Wrap uses T implements Shape
 end 'Wrap'
 
 function stepper() returns Stepper
-	return Stepper.create(function(n Tally) gives n + 1)
+	return Stepper.create(function(n Tally) gives try n + 1 otherwise panic("out of range"))
 end 'stepper'
 
 function spawnDoor()
@@ -2279,7 +2279,7 @@ type ArrShape implements Shape
 	export let all as StepperArray
 
 	static function create(all StepperArray) returns Self
-		return Self{all: all}
+		return Self{all: all.clone()}
 	end 'create'
 
 	function area() returns Tally
@@ -2325,7 +2325,7 @@ end 'Shape'
 type Stepper
 	export let step as Step
 
-	static function create(step Step) returns Self
+	static function create(consumes step Step) returns Self
 		return Self{step: step}
 	end 'create'
 end 'Stepper'
@@ -2345,15 +2345,15 @@ service Door
 		return Self{seen: 0}
 	end 'create'
 
-	export function look(n Tally)
-		self.seen = self.seen + n
+	export function look(mutates self, n Tally)
+		self.seen = try self.seen + n otherwise panic("out of range")
 	end 'look'
 end 'Door'
 
 type Holder
 	export let shape as Shape
 
-	static function create(shape Shape) returns Self
+	static function create(consumes shape Shape) returns Self
 		return Self{shape: shape}
 	end 'create'
 end 'Holder'
@@ -2361,8 +2361,8 @@ end 'Holder'
 type Wrap uses T implements Shape
 	export let held as T
 
-	static function create(held T) returns Self
-		return Self{held: held}
+	static function create(held T) returns Self where T implements Copyable
+		return Self{held: held.clone()}
 	end 'create'
 
 	function area() returns Tally
@@ -2371,7 +2371,7 @@ type Wrap uses T implements Shape
 end 'Wrap'
 
 function stepper() returns Stepper
-	return Stepper.create(function(n Tally) gives n + 1)
+	return Stepper.create(function(n Tally) gives try n + 1 otherwise panic("out of range"))
 end 'stepper'
 
 function spawnDoor()
@@ -2386,7 +2386,7 @@ type MapShape implements Shape
 	export let byName as StepperMap
 
 	static function create(byName StepperMap) returns Self
-		return Self{byName: byName}
+		return Self{byName: byName.clone()}
 	end 'create'
 
 	function area() returns Tally
@@ -2429,7 +2429,7 @@ end 'Shape'
 type Stepper
 	export let step as Step
 
-	static function create(step Step) returns Self
+	static function create(consumes step Step) returns Self
 		return Self{step: step}
 	end 'create'
 end 'Stepper'
@@ -2449,15 +2449,15 @@ service Door
 		return Self{seen: 0}
 	end 'create'
 
-	export function look(n Tally)
-		self.seen = self.seen + n
+	export function look(mutates self, n Tally)
+		self.seen = try self.seen + n otherwise panic("out of range")
 	end 'look'
 end 'Door'
 
 type Holder
 	export let shape as Shape
 
-	static function create(shape Shape) returns Self
+	static function create(consumes shape Shape) returns Self
 		return Self{shape: shape}
 	end 'create'
 end 'Holder'
@@ -2465,8 +2465,8 @@ end 'Holder'
 type Wrap uses T implements Shape
 	export let held as T
 
-	static function create(held T) returns Self
-		return Self{held: held}
+	static function create(held T) returns Self where T implements Copyable
+		return Self{held: held.clone()}
 	end 'create'
 
 	function area() returns Tally
@@ -2475,7 +2475,7 @@ type Wrap uses T implements Shape
 end 'Wrap'
 
 function stepper() returns Stepper
-	return Stepper.create(function(n Tally) gives n + 1)
+	return Stepper.create(function(n Tally) gives try n + 1 otherwise panic("out of range"))
 end 'stepper'
 
 function spawnDoor()
@@ -2490,7 +2490,7 @@ type ListShape implements Shape
 	export let steps as StepperList
 
 	static function create(steps StepperList) returns Self
-		return Self{steps: steps}
+		return Self{steps: steps.clone()}
 	end 'create'
 
 	function area() returns Tally
@@ -2533,7 +2533,7 @@ end 'Shape'
 type Stepper
 	export let step as Step
 
-	static function create(step Step) returns Self
+	static function create(consumes step Step) returns Self
 		return Self{step: step}
 	end 'create'
 end 'Stepper'
@@ -2553,15 +2553,15 @@ service Door
 		return Self{seen: 0}
 	end 'create'
 
-	export function look(n Tally)
-		self.seen = self.seen + n
+	export function look(mutates self, n Tally)
+		self.seen = try self.seen + n otherwise panic("out of range")
 	end 'look'
 end 'Door'
 
 type Holder
 	export let shape as Shape
 
-	static function create(shape Shape) returns Self
+	static function create(consumes shape Shape) returns Self
 		return Self{shape: shape}
 	end 'create'
 end 'Holder'
@@ -2569,8 +2569,8 @@ end 'Holder'
 type Wrap uses T implements Shape
 	export let held as T
 
-	static function create(held T) returns Self
-		return Self{held: held}
+	static function create(held T) returns Self where T implements Copyable
+		return Self{held: held.clone()}
 	end 'create'
 
 	function area() returns Tally
@@ -2579,7 +2579,7 @@ type Wrap uses T implements Shape
 end 'Wrap'
 
 function stepper() returns Stepper
-	return Stepper.create(function(n Tally) gives n + 1)
+	return Stepper.create(function(n Tally) gives try n + 1 otherwise panic("out of range"))
 end 'stepper'
 
 function spawnDoor()
@@ -2594,7 +2594,7 @@ type PairShape implements Shape
 	export let pair as StepperPair
 
 	static function create(pair StepperPair) returns Self
-		return Self{pair: pair}
+		return Self{pair: pair.clone()}
 	end 'create'
 
 	function area() returns Tally

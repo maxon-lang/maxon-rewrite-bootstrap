@@ -2624,16 +2624,16 @@ type Slot
 		return Self{pair: (function() gives 40, 2)}
 	end 'create'
 
-	function rearm(base Integer)
+	function rearm(mutates self, base Integer)
 		self.pair = (function() gives base, 1)
 	end 'rearm'
 end 'Slot'
 
 function main() returns ExitCode
-	let s = Slot.create()
-	let first = s.pair.0() + s.pair.1
+	var s = Slot.create()
+	let first = try s.pair.0() + s.pair.1 otherwise panic("out of range")
 	s.rearm(41)
-	let second = s.pair.0() + s.pair.1
+	let second = try s.pair.0() + s.pair.1 otherwise panic("out of range")
 	var t = (idle, 0 as Integer)
 	t = (function() gives 7, 1)
 	print("{first} {second} {t.0()}\n")
@@ -2672,7 +2672,7 @@ type Slot
 		return Self{pair: (idle, 0)}
 	end 'create'
 
-	function choose(mode Mode)
+	function choose(mutates self, mode Mode)
 		self.pair = match mode 'mode'
 			quiet gives (idle, 1)
 			live gives (seven, 2)
@@ -2681,15 +2681,15 @@ type Slot
 end 'Slot'
 
 function keptOrArmed(kept (Thunk, Integer), keep bool) returns (Thunk, Integer)
-	return kept if keep else (seven, 3)
+	return kept.clone() if keep else (seven, 3)
 end 'keptOrArmed'
 
 function main() returns ExitCode
-	let s = Slot.create()
+	var s = Slot.create()
 	s.choose(Mode.live)
-	let first = s.pair.0() + s.pair.1
+	let first = try s.pair.0() + s.pair.1 otherwise panic("out of range")
 	s.pair = keptOrArmed(s.pair, keep: false)
-	let second = s.pair.0() + s.pair.1
+	let second = try s.pair.0() + s.pair.1 otherwise panic("out of range")
 	print("{first} {second}\n")
 	return 0
 end 'main'
@@ -2789,15 +2789,15 @@ type Slot
 		return Self{pair: (idle, 0)}
 	end 'create'
 
-	function arm(armed Armed)
-		self.pair = armed
+	function arm(mutates self, armed Armed)
+		self.pair = armed.clone()
 	end 'arm'
 end 'Slot'
 
 function main() returns ExitCode
-	let s = Slot.create()
+	var s = Slot.create()
 	s.arm((seven, 2))
-	print("{s.pair.0() + s.pair.1}\n")
+	print("{try s.pair.0() + s.pair.1 otherwise panic("out of range")}\n")
 	return 0
 end 'main'
 ```

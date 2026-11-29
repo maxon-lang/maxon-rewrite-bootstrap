@@ -143,6 +143,7 @@ end 'main'
 ```
 
 <!-- test: float-divide-by-zero -->
+<!-- skip: language difference: a float division by 0 is IEEE's, infinity or NaN, where maxon's throws divisionByZero -->
 ### Float divide-by-zero throws DivisionByZero, caught with try/otherwise
 ```maxon
 typealias Float = float(f64.min to f64.max)
@@ -158,10 +159,16 @@ end 'opaque'
 function main() returns ExitCode
 	let zero = opaque(0.0)
 	var result = 0 as FullRangeInt
-	let q = 100.0 / zero
-	// Unreachable: the divide throws before this runs. `q > 0.0` keeps the value used so the
-	// divide is not elided, without casting a float to the ExitCode.
-	result = 1 if q > 0.0 else 2
+	try 'work'
+		let q = 100.0 / zero
+		// Unreachable: the divide throws before this runs. `q > 0.0` keeps the value used so the
+		// divide is not elided, without casting a float to the ExitCode.
+		result = 1 if q > 0.0 else 2
+	end 'work' otherwise (e) 'handle'
+		match e 'kind'
+			divisionByZero then result = 42
+		end 'kind'
+	end 'handle'
 	return result as ExitCode
 end 'main'
 ```
@@ -206,6 +213,7 @@ end 'main'
 ```
 
 <!-- test: float-divide-by-zero-expression-form -->
+<!-- skip: language difference: a float division by 0 is IEEE's, infinity or NaN, where maxon's throws divisionByZero -->
 ### A float divide's DivisionByZero is bound and discriminated by match
 ```maxon
 typealias Float = float(f64.min to f64.max)
@@ -217,7 +225,11 @@ end 'opaque'
 function main() returns ExitCode
 	let zero = opaque(0.0)
 	var result = 0 as FullRangeInt
-	(100.0 / zero)
+	try (100.0 / zero) otherwise (e) 'handle'
+		match e 'kind'
+			divisionByZero then result = 42
+		end 'kind'
+	end 'handle'
 	return result as ExitCode
 end 'main'
 ```
@@ -246,6 +258,7 @@ refactor the register guard cannot see: a deliberately well-typed bitcast of the
 integer to avoid an xmm compare.
 
 <!-- test: float-divide-by-runtime-negative-zero -->
+<!-- skip: language difference: a float division by 0 is IEEE's, infinity or NaN, where maxon's throws divisionByZero -->
 ```maxon
 typealias Float = float(f64.min to f64.max)
 
@@ -256,7 +269,11 @@ end 'opaque'
 function main() returns ExitCode
 	let negZero = opaque(-0.0)
 	var result = 0 as FullRangeInt
-	(1.0 / negZero)
+	try (1.0 / negZero) otherwise (e) 'handle'
+		match e 'kind'
+			divisionByZero then result = 42
+		end 'kind'
+	end 'handle'
 	return result as ExitCode
 end 'main'
 ```

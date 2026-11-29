@@ -1360,6 +1360,8 @@ closure-capture.md: closure-capture.a-cell-resident-var-hands-its-occupant-to-th
 closure-capture.md: closure-capture.a-closure-as-a-generic-element
 closure-capture.md: closure-capture.a-closure-assigned-to-a-var-on-each-trip-of-a-loop-stays-readable
 closure-capture.md: closure-capture.a-closure-capturing-a-copy-stored-into-the-record-it-was-copied-from
+closure-capture.md: closure-capture.a-closure-capturing-a-replaced-field-stored-into-its-replacement
+closure-capture.md: closure-capture.a-closure-capturing-one-field-stored-into-a-sibling-record
 closure-capture.md: closure-capture.a-closure-held-as-a-map-value-releases-its-captures
 closure-capture.md: closure-capture.a-closure-in-a-returned-array-literal-runs-after-its-frame-died
 closure-capture.md: closure-capture.a-closure-in-a-union-payload-is-dropped
@@ -2887,6 +2889,7 @@ first-class-functions.md: first-class-function.exitcode-through-alias-struct-fie
 first-class-functions.md: first-class-function.field-bind
 first-class-functions.md: first-class-function.field-call
 first-class-functions.md: first-class-function.field-cross-file
+first-class-functions.md: first-class-function.field-nested-receiver
 first-class-functions.md: first-class-function.field-pass-and-return
 first-class-functions.md: first-class-function.field-self-dispatch
 first-class-functions.md: first-class-function.field-string-result-called-as-statement-leak-free
@@ -9052,10 +9055,13 @@ tuples.md: a-tuple-alias-type-argument-declared-above-its-instantiation-is-const
 tuples.md: a-tuple-alias-type-argument-declared-below-its-instantiation-is-constructible
 tuples.md: a-tuple-cast-rebuild-keeps-a-nested-managed-tuple-it-does-not-convert
 tuples.md: a-tuple-element-above-i64-max-keeps-its-unsigned-alias
+tuples.md: a-tuple-literal-argument-to-a-method-fills-a-function-typed-column
 tuples.md: a-tuple-literal-argument-to-an-inline-tuple-parameter-fills-a-function-typed-column
 tuples.md: a-tuple-literal-cast-of-a-frozen-element-to-the-immutable-column-is-accepted
 tuples.md: a-tuple-literal-cast-whose-elements-already-fit-keeps-its-values
 tuples.md: a-tuple-literal-element-without-a-brand-fits-a-branded-tuple-parameter
+tuples.md: a-tuple-literal-holding-a-closure-fills-a-function-typed-column
+tuples.md: a-tuple-literal-in-a-conditional-arm-fills-a-function-typed-column
 tuples.md: a-tuple-literal-of-two-record-locals-owns-both
 tuples.md: a-tuple-of-a-built-record-and-an-echoed-parameter-survives-destructuring
 tuples.md: a-tuple-of-a-record-and-an-integer-survives-destructuring
