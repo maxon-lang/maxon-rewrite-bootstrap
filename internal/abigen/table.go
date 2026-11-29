@@ -519,7 +519,7 @@ var layouts = []layoutConst{
 	{"schedServiceTableOffset", 321, false, toRuntime,
 		"where the scheduler's record holds the service table (servicetable.maxon): its lock, its free lists and how many records it has carved, made with the scheduler."},
 	{"schedDescendantsOffset", 318, false, toRuntime,
-		"where the scheduler's record holds the tracking of the process's descendants (process.maxon): 0 until it is decided, 1 while a thread decides it, 2 where the process does not track them, and else the address of the tracking's record."},
+		"where the scheduler's record holds the tracking of the process's descendants (process.maxon), decided before main runs: 0 where the process does not track them, and else the address of the tracking's record."},
 	// The service table's two words start a line of the record's own (word 319 is left empty; 318 holds the descendants' tracking), which only the
 	// processors' addresses after them share: every handle's decode reads the directory, and the counters before it are
 	// stepped by every thread.

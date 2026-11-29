@@ -12,20 +12,8 @@ let runMainSymbol = "rt.runMain"
 // Process.setExitCode set last in place of main's.
 let mainAloneSymbol = "rt.mainAlone"
 
-// unbracketedSymbol does nothing: the single-thread form of the blocking bracket's two ends and of the exit claim.
-let unbracketedSymbol = "rt.unbracketed"
-
-// setExitCodeAloneSymbol is Process.setExitCode without the scheduler, which keeps the code in exitCodeSymbol.
-let setExitCodeAloneSymbol = "rt.setExitCodeAlone"
-
-// pinAloneSymbol, unpinAloneSymbol and pinDepthAloneSymbol are Scheduler.pinToMachine, unpinFromMachine and pinDepth without
-// the scheduler, which count the pins of the one thread in pinDepthSymbol: a pin always holds, and an unpin with none is the
-// fatal error that rt.unpin's is.
-let pinAloneSymbol = "rt.pinAlone"
-
-let unpinAloneSymbol = "rt.unpinAlone"
-
-let pinDepthAloneSymbol = "rt.pinDepthAlone"
+// The single-thread forms of the scheduler's routines are named in self/ir/linkswaps.maxon (ir.schedulerSwaps), which this
+// link's substitutes and the inliner's refusal both read.
 
 let pinDepthSymbol = "g.pinDepth"
 
@@ -44,29 +32,28 @@ let exitSetSymbol = "g.exitSet"
 export function schedulerChoice() returns SchedulerChoice
 	var substitutes = SubstituteList.create(0)
 	substitutes.push(Substitute.make(runMainSymbol, alone: mainAloneSymbol))
-	substitutes.push(Substitute.make(ir.rtSymbol(ir.Rt.rtEnterBlocking), alone: unbracketedSymbol))
-	substitutes.push(Substitute.make(ir.rtSymbol(ir.Rt.rtExitBlocking), alone: unbracketedSymbol))
-	substitutes.push(Substitute.make(ir.rtSymbol(ir.Rt.rtExitClaim), alone: unbracketedSymbol))
-	substitutes.push(Substitute.make(ir.rtSymbol(ir.Rt.rtOsSetExitCode), alone: setExitCodeAloneSymbol))
-	substitutes.push(Substitute.make(ir.rtSymbol(ir.Rt.rtSchedPin), alone: pinAloneSymbol))
-	substitutes.push(Substitute.make(ir.rtSymbol(ir.Rt.rtSchedUnpin), alone: unpinAloneSymbol))
-	substitutes.push(Substitute.make(ir.rtSymbol(ir.Rt.rtSchedPinDepth), alone: pinDepthAloneSymbol))
+	for swap in ir.schedulerSwaps() 'swaps'
+		substitutes.push(Substitute.make(ir.rtSymbol(swap.replaced), alone: swap.alone.clone()))
+	end 'swaps'
 	var witnesses = ast.StringList.create(0)
 	witnesses.push(ir.rtSymbol(ir.Rt.rtStackSwitch))
 	witnesses.push(ir.rtSymbol(ir.Rt.rtSchedCounter))
-	var options = LinkOptionList.create(0)
-	options.push(descendantsOption())
-	return SchedulerChoice.make(witnesses, substitutes: substitutes, options: options)
+	return SchedulerChoice.make(witnesses, substitutes: substitutes, options: linkOptions())
 end 'schedulerChoice'
 
-// descendantsOption is how the link decides whether a program tracks its descendants from its first child on, whatever its
-// environment says: one that ends them (rt.os.endDescendants) does, and any other only where a token asks for it, the form of
-// the runtime's rt.descendantsTrackedAlways that answers false in its place (runtime/process.maxon).
-function descendantsOption() returns LinkOption
-	var substitutes = SubstituteList.create(0)
-	substitutes.push(Substitute.make(ir.rtSymbol(ir.Rt.rtDescendantsTrackedAlways), alone: ir.rtSymbol(ir.Rt.rtDescendantsTrackedOnToken)))
-	return LinkOption.make(ir.rtSymbol(ir.Rt.rtOsEndDescendants), substitutes: substitutes)
-end 'descendantsOption'
+// linkOptions are the runtime's parts that a link takes only where the live code reaches each one's witness, from the one list
+// of them (ir.linkOptions), which the inliner also reads.
+function linkOptions() returns LinkOptionList
+	var options = LinkOptionList.create(0)
+	for option in ir.linkOptions() 'options'
+		var substitutes = SubstituteList.create(0)
+		for swap in option.swaps 'swaps'
+			substitutes.push(Substitute.make(ir.rtSymbol(swap.replaced), alone: swap.alone.clone()))
+		end 'swaps'
+		options.push(LinkOption.make(ir.rtSymbol(option.witness), substitutes: substitutes))
+	end 'options'
+	return options
+end 'linkOptions'
 
 // emitStartData reserves the words of Process.setExitCode, of the pins in a program without the scheduler, and of the
 // processor's features that the runtime finds when it first asks.
@@ -104,13 +91,13 @@ function emitStartRoutines(mutates u CodeUnit, a ast.TargetArch, calls EntryCall
 	rLeaveStub(u, a: a)
 	rRet(u, a: a)
 	u.beginSection()
-	u.defineCode(setExitCodeAloneSymbol)
+	u.defineCode(ir.setExitCodeAloneSymbol)
 	rStoreSymbol(u, a: a, symbol: exitCodeSymbol, src: rArg)
 	rMovImm(u, a: a, dst: rWork, imm: 1)
 	rStoreSymbol(u, a: a, symbol: exitSetSymbol, src: rWork)
 	rRet(u, a: a)
 	u.beginSection()
-	u.defineCode(unbracketedSymbol)
+	u.defineCode(ir.unbracketedSymbol)
 	rRet(u, a: a)
 	emitPinsAlone(u, a: a)
 	u.beginSection()
@@ -121,14 +108,14 @@ end 'emitStartRoutines'
 // emitPinsAlone writes the single-thread forms of the pins, each a section of its own.
 function emitPinsAlone(mutates u CodeUnit, a ast.TargetArch)
 	u.beginSection()
-	u.defineCode(pinAloneSymbol)
+	u.defineCode(ir.pinAloneSymbol)
 	rLoadSymbol(u, a: a, dst: rWork, symbol: pinDepthSymbol)
 	rAddImm(u, a: a, dst: rWork, imm: 1)
 	rStoreSymbol(u, a: a, symbol: pinDepthSymbol, src: rWork)
 	rMovImm(u, a: a, dst: rResult, imm: 1)
 	rRet(u, a: a)
 	u.beginSection()
-	u.defineCode(unpinAloneSymbol)
+	u.defineCode(ir.unpinAloneSymbol)
 	let unheld = u.asm.newLabel()
 	rLoadSymbol(u, a: a, dst: rWork, symbol: pinDepthSymbol)
 	rTest(u, a: a, left: rWork, right: rWork)
@@ -139,7 +126,7 @@ function emitPinsAlone(mutates u CodeUnit, a ast.TargetArch)
 	u.asm.bind(unheld)
 	rJumpSymbol(u, a: a, symbol: ir.rtSymbol(ir.Rt.rtPinUnheld))
 	u.beginSection()
-	u.defineCode(pinDepthAloneSymbol)
+	u.defineCode(ir.pinDepthAloneSymbol)
 	rLoadSymbol(u, a: a, dst: rResult, symbol: pinDepthSymbol)
 	rRet(u, a: a)
 end 'emitPinsAlone'

@@ -1,0 +1,15 @@
+// The runtime's functions that a link may replace, and the witnesses whose reach decides an option (self/ir/linkswaps.maxon),
+// stay one call in their callers: descendantsTrackedAlways, whose body is `return true`, would otherwise be copied into
+// decideTracking and folded there, so the link's descendantsTrackedOnToken in its place would never be called and every
+// program would track its descendants; and descendantTracking, the witness of the decision at start, would be reached by
+// no call, so the decision would never be linked.
+// expect-ir: decideTracking calls descendantsTrackedAlways
+// expect-ir: descendantsBeforeStart calls descendantTracking
+// expect-ir: osEndDescendants calls descendantTracking
+// expect-ir: mainRun calls descendantsAtStart
+//> tracked: false
+
+function main() returns ExitCode
+	print("tracked: {descendantsTrackedOnToken()}\n")
+	return 0
+end 'main'

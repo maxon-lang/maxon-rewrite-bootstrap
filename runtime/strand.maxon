@@ -217,8 +217,10 @@ end 'schedYield'
 
 // mainRun is what the entry stub calls in place of main, with the code that calls main: main runs as a green thread, as Go
 // runs it as a goroutine, so that it can wait; the main thread runs the scheduler until main and every behaviour and green
-// thread it made have finished, and gives main's exit code, or the one Process.setExitCode set last.
+// thread it made have finished, and gives main's exit code, or the one Process.setExitCode set last. The tracking of the
+// process's descendants is decided first (descendantsAtStart), before main or anything it starts runs.
 function mainRun(code Count) returns Count
+	descendantsAtStart()
 	let g = greenSpawn(code)
 	_ = queueReady(__Raw.threadContext(), g: g)
 	drainScheduler(__Raw.threadContext())

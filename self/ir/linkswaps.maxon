@@ -1,0 +1,97 @@
+// The runtime's functions that a link may replace (self/backend/start.maxon, SchedulerChoice and its options), each with the
+// symbol of the form the link puts in its place, and the witnesses of the options. This list is the one source of both the
+// link's substitutes and the inliner's refusal (Leaves.classify, self/opt/inline.maxon): such a function is never copied into
+// its callers, since a copy, folded at its call, would keep the replaced form whatever the link chooses, as
+// descendantsTrackedAlways's `return true` once was in the tracking's decision, and a witness copied into every caller would
+// never be reached.
+
+// LinkSwap is a runtime function that a link may replace, and the symbol of what replaces it.
+export type LinkSwap
+	export var replaced as Rt
+	export var alone as String
+
+	export static function make(replaced Rt, consumes alone String) returns LinkSwap
+		return LinkSwap{replaced: replaced, alone: alone}
+	end 'make'
+end 'LinkSwap'
+
+export typealias LinkSwapList = Array with LinkSwap
+
+// unbracketedSymbol does nothing: the single-thread form of the blocking bracket's two ends and of the exit claim.
+export let unbracketedSymbol = "rt.unbracketed"
+
+// setExitCodeAloneSymbol is Process.setExitCode without the scheduler, which keeps the code in the start's data.
+export let setExitCodeAloneSymbol = "rt.setExitCodeAlone"
+
+// pinAloneSymbol, unpinAloneSymbol and pinDepthAloneSymbol are Scheduler.pinToMachine, unpinFromMachine and pinDepth without
+// the scheduler, which count the pins of the one thread in the start's data: a pin always holds, and an unpin with none is
+// the fatal error that rt.unpin's is.
+export let pinAloneSymbol = "rt.pinAlone"
+
+export let unpinAloneSymbol = "rt.unpinAlone"
+
+export let pinDepthAloneSymbol = "rt.pinDepthAlone"
+
+// schedulerSwaps are the scheduler's routines that code outside it names, each with its form for a program of one thread,
+// which the link puts in their place where the program runs no scheduler.
+export function schedulerSwaps() returns LinkSwapList
+	var swaps = LinkSwapList.create(0)
+	swaps.push(LinkSwap.make(Rt.rtEnterBlocking, alone: unbracketedSymbol))
+	swaps.push(LinkSwap.make(Rt.rtExitBlocking, alone: unbracketedSymbol))
+	swaps.push(LinkSwap.make(Rt.rtExitClaim, alone: unbracketedSymbol))
+	swaps.push(LinkSwap.make(Rt.rtOsSetExitCode, alone: setExitCodeAloneSymbol))
+	swaps.push(LinkSwap.make(Rt.rtSchedPin, alone: pinAloneSymbol))
+	swaps.push(LinkSwap.make(Rt.rtSchedUnpin, alone: unpinAloneSymbol))
+	swaps.push(LinkSwap.make(Rt.rtSchedPinDepth, alone: pinDepthAloneSymbol))
+	return swaps
+end 'schedulerSwaps'
+
+// LinkSwapOption is a part of the runtime that a link takes only where its live code reaches witness: until then each of
+// swaps stands in place of its runtime function (self/backend/linker.maxon, LinkOption).
+export type LinkSwapOption
+	export var witness as Rt
+	export var swaps as LinkSwapList
+
+	export static function make(witness Rt, consumes swaps LinkSwapList) returns LinkSwapOption
+		return LinkSwapOption{witness: witness, swaps: swaps}
+	end 'make'
+end 'LinkSwapOption'
+
+export typealias LinkSwapOptionList = Array with LinkSwapOption
+
+// linkOptions are the runtime's parts that a link takes only where the live code reaches them (runtime/process.maxon):
+// - the answer that the program tracks its descendants from its start, which is the answer that it tracks them only where a
+//   token asks, until the live code ends its descendants (rt.os.endDescendants);
+// - the decision of the tracking before main runs, which does nothing until the live code reads the tracking, by starting a
+//   child or ending its descendants (rt.descendantTracking).
+export function linkOptions() returns LinkSwapOptionList
+	var options = LinkSwapOptionList.create(0)
+	var always = LinkSwapList.create(0)
+	always.push(LinkSwap.make(Rt.rtDescendantsTrackedAlways, alone: rtSymbol(Rt.rtDescendantsTrackedOnToken)))
+	options.push(LinkSwapOption.make(Rt.rtOsEndDescendants, swaps: always))
+	var start = LinkSwapList.create(0)
+	start.push(LinkSwap.make(Rt.rtDescendantsAtStart, alone: unbracketedSymbol))
+	options.push(LinkSwapOption.make(Rt.rtDescendantTracking, swaps: start))
+	return options
+end 'linkOptions'
+
+// isLinkReplaced is whether the runtime function of a link symbol is one whose code the link must find as it is: one it may
+// replace, or the witness of an option, whose reach decides the option, and which a copy into its callers would hide.
+export function isLinkReplaced(symbol String) returns bool
+	for swap in schedulerSwaps() 'scheduler'
+		if rtSymbol(swap.replaced) == symbol 'found'
+			return true
+		end 'found'
+	end 'scheduler'
+	for option in linkOptions() 'options'
+		if rtSymbol(option.witness) == symbol 'witness'
+			return true
+		end 'witness'
+		for swap in option.swaps 'swaps'
+			if rtSymbol(swap.replaced) == symbol 'found'
+				return true
+			end 'found'
+		end 'swaps'
+	end 'options'
+	return false
+end 'isLinkReplaced'

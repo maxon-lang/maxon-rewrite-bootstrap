@@ -1167,9 +1167,22 @@ export function lowerFunction(p ast.Project, mutates ms ast.ModuleState, fn ast.
 	begin(l, p: p, ms: ms, fn: fn, bindParams: bindParams, bindArgs: bindArgs, bindWitnesses: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).witnesses.clone(), name: "")
 	var f = lowerBody(l, p: p, ms: ms)
 	f.takeSignature(funcSignature(p, ms: ms, fid: fn))
+	f.linkReplaced = linkReplacedRuntime(p, ms: ms, fn: fn, module: l.fnModule)
 	instances = exchange(l.instances, value: InstanceSet.new())
 	return f
 end 'lowerFunction'
+
+// linkReplacedRuntime is whether fn, of the module module, is a function of the runtime that a link may replace
+// (linkswaps.maxon): a free function of the runtime's module whose link symbol is listed there.
+function linkReplacedRuntime(p ast.Project, ms ast.ModuleState, fn ast.FuncID, module diag.ModuleID) returns bool
+	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).ownerTy != ast.noType 'method'
+		return false
+	end 'method'
+	if ast.moduleLinkPath(p, modID: module) != ast.runtimeQualifier 'program'
+		return false
+	end 'program'
+	return isLinkReplaced("{ast.runtimeQualifier}{ast.linkSeparator}{ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).name}")
+end 'linkReplacedRuntime'
 
 // lowerModule finds the instances of generic functions that a module needs, and lowers the module's functions that are
 // not generic, in source order, and then those instances, in the order they were found. functions are the module's

@@ -3,12 +3,14 @@
 // this one belongs to (osProcessNamespace), the executable's path as bytes (osExecutablePathBytes), and the end of every live
 // descendant of this process (osEndDescendants), with the tracking that keeps its descendants findable.
 //
-// The tracking is decided once, before the first child the process starts (descendantsBeforeStart) or at the first end of its
-// descendants, whichever comes first, and kept in the scheduler's record (schedDescendantsOffset). A program that ends its
-// descendants tracks them from then on (descendantsTrackedAlways, which the link makes false where nothing reaches
-// osEndDescendants), as does any program whose environment holds maxon's MAXON_TRACK_DESCENDANTS with a value that starts with
-// `A`: the rest of the value is the token of a harness, and when main and everything it started have finished, the process
-// ends what it left running and writes a framed line of each to its standard error, ending with the token (descendantsGate).
+// The tracking is decided once, as the process starts and before main runs (descendantsAtStart), as maxon arms it at bring-up
+// (ProcessRuntime.maxon, descendantArmingOf), and kept in the scheduler's record (schedDescendantsOffset). There are maxon's three
+// cases: a program that ends its descendants tracks them from its start (descendantsTrackedAlways, which the link makes false where
+// nothing reaches osEndDescendants); one that starts children but never ends its descendants tracks them only where its
+// environment holds maxon's MAXON_TRACK_DESCENDANTS with a value that starts with `A`, the rest of the value the token of a harness,
+// and then, when main and everything it started have finished, ends what it left running and writes a framed line of each to its
+// standard error, ending with the token (descendantsGate); and one that does neither does nothing for it at start, since the link
+// puts rt.unbracketed in place of descendantsAtStart where the live code reaches no tracking (descendantTracking).
 // The arm turns the `A` into a `D`, so that the processes it starts, which inherit the variable, do not arm one of their own.
 //
 // The host keeps the descendants findable: Windows in a job that nothing the process starts may leave, and Linux by making the
@@ -51,17 +53,15 @@ let armedMark = 0x41 as Byte
 
 let inertMark = 0x44 as Byte
 
-// The states of the scheduler's word of the tracking (schedDescendantsOffset): not decided yet, being decided by one thread,
-// and decided against; any other word is the address of the tracking's record.
-let trackUndecided = 0 as Count
-
-let trackDeciding = 1 as Count
-
-let trackOff = 2 as Count
+// The scheduler's word of the tracking (schedDescendantsOffset) is trackOff where the process does not track its descendants,
+// and else the address of the tracking's record. It is written once, before main runs (descendantsAtStart), and only read
+// after.
+let trackOff = 0 as Count
 
 // The tracking's record, kept for the life of the process: the code of the gate (0 where no token armed it), the copy of the
 // token and its length, and the host's part: Windows' job; on Linux the ids of the children the process started, their count and
-// room, and the lock that a start and a reap of the orphans take (reapAdoptedOrphans).
+// room, the lock that a start and a reap of the orphans take for a moment each (reapAdoptedOrphans), and how many starts are
+// on their way, between the moment a start counts itself and the moment it records its child.
 let trackGateOffset = 0 as Count
 
 let trackTokenOffset = 8 as Count
@@ -76,7 +76,9 @@ let trackHostCapacityOffset = 40 as Count
 
 let trackHostLockOffset = 48 as Count
 
-let trackRecordBytes = 56 as Count
+let trackHostStartingOffset = 56 as Count
+
+let trackRecordBytes = 64 as Count
 
 let unlocked = 0 as Count
 
@@ -145,25 +147,44 @@ function schedulerOfThread() returns Count
 	return __Raw.loadWord(__Raw.threadContext(), offset: contextSchedulerOffset)
 end 'schedulerOfThread'
 
-// descendantsBeforeStart decides the tracking before a child starts, so that every child is started with it in place, and gives
-// its record, held for the start where the host keeps the children it starts (hostHoldsStarts), or 0.
+// descendantsAtStart decides the tracking as the process starts, before main runs, as maxon arms it at bring-up
+// (ProcessRuntime.maxon, descendantArmingOf): so every child is started with it in place, and a job the program makes of its
+// own is inside the tracking's, never around it. The link puts rt.unbracketed in its place where the live code reaches no
+// tracking (descendantTracking: no child is started and no end of the descendants is made), so such a program does no work
+// for it at start.
+function descendantsAtStart()
+	// The scheduler is made here where main's green thread has not made it yet.
+	let scheduler = schedulerOf(__Raw.threadContext())
+	__Raw.storeRelease(scheduler, offset: schedDescendantsOffset, value: decideTracking())
+end 'descendantsAtStart'
+
+// descendantTracking is the tracking's record, or trackOff.
+function descendantTracking(scheduler Count) returns Count
+	return __Raw.loadAcquire(scheduler, offset: schedDescendantsOffset)
+end 'descendantTracking'
+
+// descendantsBeforeStart gives the tracking's record where the host keeps the children the process starts (hostHoldsStarts),
+// counted as a start on its way until descendantsAfterStart, or 0. The lock is held only for the count, never across the
+// start, whose green thread may park: a reap of the orphans skips its round while a start is on its way, so it never takes
+// a child whose start has not recorded it yet.
 function descendantsBeforeStart() returns Count
 	let tracking = descendantTracking(schedulerOfThread())
-	if tracking <= trackOff or not hostHoldsStarts() 'unheld'
+	if tracking == trackOff or not hostHoldsStarts() 'unheld'
 		return 0
 	end 'unheld'
-	while __Raw.compareExchange(tracking, offset: trackHostLockOffset, expected: unlocked, desired: locked) != unlocked 'lock'
-		__Raw.spinPause()
-	end 'lock'
+	lockHostList(tracking)
+	__Raw.storeWord(tracking, offset: trackHostStartingOffset, value: __Raw.wrappingAdd(__Raw.loadWord(tracking, offset: trackHostStartingOffset), right: 1))
+	unlockHostList(tracking)
 	return tracking
 end 'descendantsBeforeStart'
 
-// descendantsAfterStart records the child that a start held by descendantsBeforeStart made, when it made one, and lets the hold
-// go.
+// descendantsAfterStart records the child that a start counted by descendantsBeforeStart made, when it made one, and takes the
+// start off the count.
 function descendantsAfterStart(tracking Count, pid Count, started bool)
 	if tracking == 0 'unheld'
 		return
 	end 'unheld'
+	lockHostList(tracking)
 	if started 'record'
 		let count = __Raw.loadWord(tracking, offset: trackHostCountOffset)
 		let capacity = __Raw.loadWord(tracking, offset: trackHostCapacityOffset)
@@ -180,29 +201,21 @@ function descendantsAfterStart(tracking Count, pid Count, started bool)
 		__Raw.storeWord(children, offset: entriesBytes(count, each: wordBytes), value: pid)
 		__Raw.storeWord(tracking, offset: trackHostCountOffset, value: __Raw.wrappingAdd(count, right: 1))
 	end 'record'
-	__Raw.storeRelease(tracking, offset: trackHostLockOffset, value: unlocked)
+	__Raw.storeWord(tracking, offset: trackHostStartingOffset, value: __Raw.wrappingSub(__Raw.loadWord(tracking, offset: trackHostStartingOffset), right: 1))
+	unlockHostList(tracking)
 end 'descendantsAfterStart'
 
-// descendantTracking is the tracking's record, or trackOff, deciding it where no thread has: the thread that takes the word
-// decides, and any other waits until it has.
-function descendantTracking(scheduler Count) returns Count
-	while true 'decide'
-		let state = __Raw.loadAcquire(scheduler, offset: schedDescendantsOffset)
-		if state == trackDeciding 'busy'
-			__Raw.spinPause()
-			continue 'decide'
-		end 'busy'
-		if state != trackUndecided 'decided'
-			return state
-		end 'decided'
-		if __Raw.compareExchange(scheduler, offset: schedDescendantsOffset, expected: trackUndecided, desired: trackDeciding) == trackUndecided 'taken'
-			let decided = decideTracking()
-			__Raw.storeRelease(scheduler, offset: schedDescendantsOffset, value: decided)
-			return decided
-		end 'taken'
-	end 'decide'
-	return trackOff
-end 'descendantTracking'
+// lockHostList takes the lock of the tracking's list of started children, which every holder keeps for a few loads and stores
+// or a scan of /proc, and never across a park.
+function lockHostList(tracking Count)
+	while __Raw.compareExchange(tracking, offset: trackHostLockOffset, expected: unlocked, desired: locked) != unlocked 'lock'
+		__Raw.spinPause()
+	end 'lock'
+end 'lockHostList'
+
+function unlockHostList(tracking Count)
+	__Raw.storeRelease(tracking, offset: trackHostLockOffset, value: unlocked)
+end 'unlockHostList'
 
 // decideTracking arms the tracking where the program tracks always or a token asks for it, and gives its record, or trackOff.
 function decideTracking() returns Count
@@ -227,7 +240,7 @@ end 'decideTracking'
 // descendantsAtExit runs the gate of a tracking that a token armed, once main and everything it started have finished.
 function descendantsAtExit(scheduler Count)
 	let tracking = __Raw.loadAcquire(scheduler, offset: schedDescendantsOffset)
-	if tracking <= trackOff 'untracked'
+	if tracking == trackOff 'untracked'
 		return
 	end 'untracked'
 	let gate = __Raw.loadWord(tracking, offset: trackGateOffset)
@@ -265,7 +278,7 @@ end 'descendantsGate'
 // fits in the capacity and the buffer's length, and gives the bytes the whole report needs, or endFailed.
 function osEndDescendants(buffer Count, capacity Count) returns Count
 	let tracking = descendantTracking(schedulerOfThread())
-	if tracking <= trackOff 'untracked'
+	if tracking == trackOff 'untracked'
 		panic("Process.endDescendants: the program's descendants are not tracked")
 	end 'untracked'
 	let length = collectionLength(buffer)
@@ -592,15 +605,20 @@ end 'foundReport'
 	// reapAdoptedOrphans waits for each child of a subreaper that has ended and that it did not start: an orphan of a descendant,
 	// which the kernel made its child, and which nothing else waits for. A zombie stays in its process group until it is waited
 	// for, so a tree end that waits for a group to empty would wait for it forever. A child the process started is its run's or
-	// its event queue's to wait for. It reaps nothing while a start holds the list, and the next look does.
+	// its event queue's to wait for. It reaps nothing while another holds the list or a start is on its way, and the next look
+	// does.
 	function reapAdoptedOrphans()
-		let tracking = __Raw.loadAcquire(schedulerOfThread(), offset: schedDescendantsOffset)
-		if tracking <= trackOff 'untracked'
+		let tracking = descendantTracking(schedulerOfThread())
+		if tracking == trackOff 'untracked'
 			return
 		end 'untracked'
 		if __Raw.compareExchange(tracking, offset: trackHostLockOffset, expected: unlocked, desired: locked) != unlocked 'busy'
 			return
 		end 'busy'
+		if __Raw.loadWord(tracking, offset: trackHostStartingOffset) != 0 'starting'
+			unlockHostList(tracking)
+			return
+		end 'starting'
 		let own = osProcessId()
 		let directory = cStringOf(procDirectory)
 		let fd = __Raw.syscall4(linuxSysOpenat, arg1: atCwd(), arg2: directory, arg3: linuxOpenDirectory or linuxOpenCloseOnExec, arg4: 0)
@@ -635,7 +653,7 @@ end 'foundReport'
 			free(buffer)
 			closeFd(fd)
 		end 'opened'
-		__Raw.storeRelease(tracking, offset: trackHostLockOffset, value: unlocked)
+		unlockHostList(tracking)
 	end 'reapAdoptedOrphans'
 
 	// pidOfName is the id that a name of /proc is, or 0 for a name that is not a number.

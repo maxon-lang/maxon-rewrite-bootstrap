@@ -152,6 +152,12 @@ export type Leaves
 		var hot as Count
 		var cold as Count
 		var calls as bool
+		// A function a link may replace, or whose reach decides a link's choice, stays one call, so that the link finds it
+		// and its choice of the form holds at every call (ir.isLinkReplaced).
+		if f.linkReplaced 'linked'
+			self.dropBody(f.decl)
+			return
+		end 'linked'
 		if not measure(f, hot: hot, cold: cold, calls: calls) 'neither'
 			self.dropBody(f.decl)
 		end 'neither' else if isLeafSize(hot, cold: cold, calls: calls) 'leaf'
