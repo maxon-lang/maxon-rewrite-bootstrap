@@ -56,7 +56,7 @@ func (f *fakeSpecRunner) run(_, _ string, args ...string) (string, error) {
 		if err != nil {
 			return "", fakeExit(replayRefusedCode)
 		}
-		for _, line := range strings.Split(strings.TrimSpace(string(text)), "\n") {
+		for line := range strings.SplitSeq(strings.TrimSpace(string(text)), "\n") {
 			marker, test, _ := strings.Cut(line, "\t")
 			kept[test] = marker
 		}
