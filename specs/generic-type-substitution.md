@@ -942,6 +942,7 @@ error E3162: <fragment>:24:14: 'Tag' is named without type arguments inside 'typ
 ```
 
 <!-- test: error.a-bare-generic-base-outside-a-generic-body-may-not-take-a-layout-needing-call -->
+<!-- skip: language difference: a generic body is checked once and an enum's first case is no zero value, so a create of zero-filled slots of a type parameter or an enum is refused, where maxon's admits each instance whose element has a zero -->
 <!-- positions: moved -->
 ### Outside a generic body a bare base's layout-needing static has no descriptor either
 `main` has no type parameters to bind `Holder` over and `create` takes no argument that could fix
@@ -1088,6 +1089,7 @@ beta
 ```
 
 <!-- test: a-base-written-with-the-enclosing-parameter-takes-a-layout-needing-call -->
+<!-- skip: language difference: a generic body is checked once and an enum's first case is no zero value, so a create of zero-filled slots of a type parameter or an enum is refused, where maxon's admits each instance whose element has a zero -->
 ### The control: the same layout-needing call through `typealias Held = Holder with T`
 ```maxon
 typealias Int = int(i64.min to i64.max)

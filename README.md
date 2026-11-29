@@ -6488,7 +6488,8 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   through a `let`: a borrowed element would otherwise be dropped under its borrower. A `try` around a get or a set that the
   range analysis proves is `E3944`, as any `try` that covers nothing that can fail is (maxon's `E3055` and `E3083` are two of those). A
   generic body is checked once, so `create()` or `create(n)` of a fixed array of a type parameter is `E3106` whatever the
-  instances are, and an enum's first case is no zero value, as for `Array.create(n)`. The count of a type is an integer
+  instances are, and an enum's first case is no zero value, as for `Array.create(n)` (maxon's spec tests that create so are skipped,
+  the cause `fillsWithoutZero`). The count of a type is an integer
   literal, so `with K Int` and `with 3.5 Int` are the parser's generic `E2010` rather than `E2069`. `countof(Self)` is only a
   method's (its receiver's count) in an `extension FixedArray`; a static of one has no count to read, and a fixed array is
   not built with `Self{}`. Two typealiases of one fixed array are one type, as every typealias of an instance is.

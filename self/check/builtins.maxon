@@ -43,10 +43,10 @@ function checkArrayCreateArgs(mutates c Checker, p ast.Project, ms ast.ModuleSta
 	end 'zero'
 	let name = nameOfType(p, ms: ms, t: elem)
 	if typeHasKind(p, ms: ms, t: elem, kind: ast.TypeKind.typeParam) 'parameter'
-		failAt(c, p: p, ms: ms, node: count, code: diag.errZeroOutsideElement, msg: "'create(n)' cannot publish zeroed slots of a type parameter: '{name}' may be instantiated with a type that has no zero value (a managed type, a slot key, an enum, or a ranged alias that excludes 0). Create it empty with 'create(0)' and append with 'push(value)'", errs: errs)
+		checkFailCaused(c.modID, off: offsetOf(c, p: p, ms: ms, node: count), code: diag.errZeroOutsideElement, msg: "'create(n)' cannot publish zeroed slots of a type parameter: '{name}' may be instantiated with a type that has no zero value (a managed type, a slot key, an enum, or a ranged alias that excludes 0). Create it empty with 'create(0)' and append with 'push(value)'", cause: diag.ErrorCause.fillsWithoutZero, errs: errs)
 		return
 	end 'parameter'
-	failAt(c, p: p, ms: ms, node: count, code: diag.errZeroOutsideElement, msg: "'create(n)' cannot publish zeroed slots of '{name}': zero is not a value of '{name}'. Create it empty with 'create(0)' and append with 'push(value)'", errs: errs)
+	checkFailCaused(c.modID, off: offsetOf(c, p: p, ms: ms, node: count), code: diag.errZeroOutsideElement, msg: "'create(n)' cannot publish zeroed slots of '{name}': zero is not a value of '{name}'. Create it empty with 'create(0)' and append with 'push(value)'", cause: enumFillCause(p, ms: ms, t: elem), errs: errs)
 end 'checkArrayCreateArgs'
 
 // checkArrayCreateZeroedArgs holds the flag of Array.create(n, zeroed:) to a literal true or false, as maxon does, and gives
@@ -95,6 +95,14 @@ end 'isPlainStringLiteral'
 function callElement(c Checker, call ast.NodeID) returns ast.TypeID
 	return c.typing.calls.expect(call as Count, what: "call").typeArgs[0]
 end 'callElement'
+
+// enumFillCause is the cause of a refused zero-filled create of the element t: an enum's first case is no zero value here.
+function enumFillCause(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns diag.ErrorCause
+	if typeHasKind(p, ms: ms, t: t, kind: ast.TypeKind.enumTy) 'enumeration'
+		return diag.ErrorCause.fillsWithoutZero
+	end 'enumeration'
+	return diag.ErrorCause.none
+end 'enumFillCause'
 
 // checkArrayResizeArgs refuses Array.resize(n) of an element that has no zero value: growing would publish slots that hold no
 // element. It refuses the whole call, since n is not known to grow, which is why truncate exists.

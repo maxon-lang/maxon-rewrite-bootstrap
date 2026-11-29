@@ -65,6 +65,9 @@ export enum ErrorCause
 	// growsWithoutZero is a resize of an array of an element that has no zero value, which no tier may make, since an array
 	// has no empty slot below its count.
 	growsWithoutZero
+	// fillsWithoutZero is a create of zero-filled slots of a type parameter or an enum, which a generic body checked once, or
+	// an enum whose first case is no zero value, cannot make.
+	fillsWithoutZero
 end 'ErrorCause'
 
 // rawSurfacePrefix starts the name of each type of maxon's raw memory surface (`__ManagedMemory`, `__ManagedList`, `__ManagedFile`...).

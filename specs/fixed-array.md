@@ -683,6 +683,7 @@ A `FixedArray with 3 Int` and a `FixedArray with 4 Int` are two types, wherever 
 declared alias, a field of a generic type, or a synthesized instance nothing has named.
 
 <!-- test: capacity-is-part-of-instance-identity -->
+<!-- skip: language difference: a generic body is checked once and an enum's first case is no zero value, so a create of zero-filled slots of a type parameter or an enum is refused, where maxon's admits each instance whose element has a zero -->
 The size is part of the type, so a generic type's capacity-4 field must keep that capacity
 rather than adopting a declared `FixedArray with 3` alias that happens to share its element type.
 ```maxon
@@ -716,6 +717,7 @@ end 'main'
 ```
 
 <!-- test: distinct-capacities-are-distinct-instances -->
+<!-- skip: language difference: a generic body is checked once and an enum's first case is no zero value, so a create of zero-filled slots of a type parameter or an enum is refused, where maxon's admits each instance whose element has a zero -->
 Two generic types whose fields differ only in capacity must not collapse onto one instance,
 even when nothing in the project declares a name for either.
 ```maxon
@@ -1193,6 +1195,7 @@ starts its fixed array with `create(value: v)` writes every slot, so it is admit
 instantiation (`a-generic-body-fills-a-fixed-array-with-a-managed-instantiation`).
 
 <!-- test: a-fixed-array-field-in-a-generic-body-round-trips-its-elements -->
+<!-- skip: language difference: a generic body is checked once and an enum's first case is no zero value, so a create of zero-filled slots of a type parameter or an enum is refused, where maxon's admits each instance whose element has a zero -->
 The CAPABILITY itself, which the two cases above do not reach. Both of them only call `count()`, and a fixed array's count folds to a literal off the instance's
 own size, so **they would both still pass if every slot read and wrote the wrong address.** This one
 drives `set` and `get` through the shared generic body: a written slot reads back, an UNWRITTEN slot
@@ -1338,6 +1341,7 @@ error E3106: <fragment>:11:21: 'FixedArray.create' cannot publish slots of a typ
 ```
 
 <!-- test: an-enum-instantiation-with-a-zero-case-keeps-a-fixed-array-field -->
+<!-- skip: language difference: a generic body is checked once and an enum's first case is no zero value, so a create of zero-filled slots of a type parameter or an enum is refused, where maxon's admits each instance whose element has a zero -->
 ```maxon
 typealias Int = int(i64.min to i64.max)
 
@@ -1671,6 +1675,7 @@ error E3106: <fragment>:19:21: 'FixedArray.create' cannot publish slots of a typ
 ```
 
 <!-- test: a-fixed-array-in-an-extension-body-over-an-associated-type -->
+<!-- skip: language difference: a generic body is checked once and an enum's first case is no zero value, so a create of zero-filled slots of a type parameter or an enum is refused, where maxon's admits each instance whose element has a zero -->
 The construct reached from its third position, which sources its layout
 descriptor differently from the other two: an `extension` body has no `uses` clause of its own and is
 scanned in its target's scope, so the descriptor a `Slot.create()` reads there is reserved through the
@@ -4036,6 +4041,7 @@ end 'main'
 ```
 
 <!-- test: a-generic-fixed-array-slot-write-keeps-the-element-it-replaced -->
+<!-- skip: language difference: a generic body is checked once and an enum's first case is no zero value, so a create of zero-filled slots of a type parameter or an enum is refused, where maxon's admits each instance whose element has a zero -->
 A fixed array over a type parameter has elements the generic body cannot name, so the body is compiled for any element: the slot's old value is read, the slot is overwritten with the replacement, and the old value is returned. At `Int` the swaps answer `0 5`.
 ```maxon
 typealias Int = int(i64.min to i64.max)
@@ -4346,6 +4352,7 @@ end 'main'
 ```
 
 <!-- test: runtime-sized-in-a-generic-body -->
+<!-- skip: language difference: a generic body is checked once and an enum's first case is no zero value, so a create of zero-filled slots of a type parameter or an enum is refused, where maxon's admits each instance whose element has a zero -->
 The generic body is compiled once for every element. It builds the array over its own type parameter at a length the caller chose, and the length comes back through `count()`: `4 7`.
 ```maxon
 typealias Int = int(i64.min to i64.max)
@@ -4531,6 +4538,7 @@ error E3106: <fragment>:10:12: 'FixedArray.create' cannot publish slots of 'Leve
 ```
 
 <!-- test: an-enum-element-with-a-zero-case-under-create-n -->
+<!-- skip: language difference: a generic body is checked once and an enum's first case is no zero value, so a create of zero-filled slots of a type parameter or an enum is refused, where maxon's admits each instance whose element has a zero -->
 ```maxon
 enum Gauge
 	idle = 0

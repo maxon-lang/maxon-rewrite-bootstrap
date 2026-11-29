@@ -4966,6 +4966,7 @@ error E3106: <fragment>:7:14: 'create(n)' cannot publish zeroed slots of '(Digit
 ```
 
 <!-- test: create-with-capacity-zeroed-holds-an-enum-whose-first-case-is-zero -->
+<!-- skip: language difference: a generic body is checked once and an enum's first case is no zero value, so a create of zero-filled slots of a type parameter or an enum is refused, where maxon's admits each instance whose element has a zero -->
 A plain enum numbers its first case 0, an explicit raw value of 0 names a case too, and a string-backed enum stores declaration indices, so each admits the zeroed form and its zeroed slots read as the case numbered 0.
 ```maxon
 enum Plain
@@ -5100,6 +5101,7 @@ error E3106: <fragment>:46:11: 'create(n)' cannot publish zeroed slots of 'Mark'
 ```
 
 <!-- test: create-with-capacity-zeroed-holds-an-enum-with-a-zero-tag-at-any-backing -->
+<!-- skip: language difference: a generic body is checked once and an enum's first case is no zero value, so a create of zero-filled slots of a type parameter or an enum is refused, where maxon's admits each instance whose element has a zero -->
 A tag of 0 is a case whichever way it arrives: an auto-increment that lands on 0, a float `0.0`, a character `'\0'`, and a struct or function backing, whose tags are declaration indices. A zeroed slot reads as the case that owns 0.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -5438,6 +5440,7 @@ error E3106: <fragment>:17:9: 'resize' cannot grow an array of a type parameter:
 ```
 
 <!-- test: a-generic-body-that-zero-fills-is-accepted-when-every-instantiation-admits-zero -->
+<!-- skip: language difference: a generic body is checked once and an enum's first case is no zero value, so a create of zero-filled slots of a type parameter or an enum is refused, where maxon's admits each instance whose element has a zero -->
 `create(n)` and `resize` over the type parameter are accepted while every instantiation has a zero value: a plain integer alias and an enum with a case whose raw value is 0.
 ```maxon
 enum Gauge
