@@ -18,9 +18,16 @@ export type PendingCall
 	export var params as ast.ParamSpecList
 	export var hasOmittedArg as bool
 	export var omittedArgIdx as Count
+	// uses is the function or the field default the call was checked in (Checker.hasUses, usesNode, usesField), with whether
+	// its statement was dead and the function whose bounds held there, which binding its arguments later checks them in.
+	export var hasUses as bool
+	export var usesNode as ast.NodeID
+	export var usesField as bool
+	export var dead as bool
+	export var boundedFn as ast.FuncID
 
 	export static function make(modID diag.ModuleID, callNode ast.NodeID, consumes calleeName String, fnID ast.FuncID, consumes params ast.ParamSpecList, hasOmittedArg bool, omittedArgIdx Count) returns PendingCall
-		return PendingCall{modID: modID, callNode: callNode, calleeName: calleeName, fnID: fnID, params: params, hasOmittedArg: hasOmittedArg, omittedArgIdx: omittedArgIdx}
+		return PendingCall{modID: modID, callNode: callNode, calleeName: calleeName, fnID: fnID, params: params, hasOmittedArg: hasOmittedArg, omittedArgIdx: omittedArgIdx, hasUses: false, usesNode: 0 as ast.NodeID, usesField: false, dead: false, boundedFn: ast.noFunc}
 	end 'make'
 end 'PendingCall'
 

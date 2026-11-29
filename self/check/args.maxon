@@ -569,7 +569,13 @@ function queuePending(mutates c Checker, call ast.NodeID, callee String, fn ast.
 	if skipped.isSome() 'omitted'
 		at = c.omittedArgIdx
 	end 'omitted'
-	c.pendingCalls.push(PendingCall.make(c.modID, callNode: call, calleeName: callee.clone(), fnID: fn, params: specs.clone(), hasOmittedArg: skipped.isSome(), omittedArgIdx: at))
+	var pending = PendingCall.make(c.modID, callNode: call, calleeName: callee.clone(), fnID: fn, params: specs.clone(), hasOmittedArg: skipped.isSome(), omittedArgIdx: at)
+	pending.hasUses = c.hasUses
+	pending.usesNode = c.usesNode
+	pending.usesField = c.usesField
+	pending.dead = c.dead
+	pending.boundedFn = c.boundedFn
+	c.pendingCalls.push(pending)
 end 'queuePending'
 
 // verifyCalls binds the arguments of the calls into other modules to the parameters of their functions, which those
@@ -584,8 +590,21 @@ function verifyCall(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	c.hasOmitted = pending.hasOmittedArg
 	c.omittedCall = pending.callNode
 	c.omittedArgIdx = pending.omittedArgIdx
+	// The arguments are bound in the function or the field default the call was checked in, as a call of the module's own is:
+	// a value boxed into an interface parameter is recorded there, and is no constant's.
+	let wasDead = c.dead
+	let wasBounded = c.boundedFn
+	c.hasUses = pending.hasUses
+	c.usesNode = pending.usesNode
+	c.usesField = pending.usesField
+	c.dead = pending.dead
+	c.boundedFn = pending.boundedFn
+	c.recorded = ast.NodeIDList.create(0)
 	let mark = errs.count()
 	let ordered = bindArgs(c, p: p, ms: ms, call: pending.callNode, callee: pending.calleeName, specs: pending.params, receivers: 0, argsChecked: true, payload: false, errs: errs)
+	keepVerifiedUses(c)
+	c.dead = wasDead
+	c.boundedFn = wasBounded
 	c.hasOmitted = false
 	if failedSince(errs, mark: mark) 'failed'
 		callsRefused(c, p: p, ms: ms, call: pending.callNode, target: pending.fnID, mark: mark, errs: errs)
@@ -594,6 +613,32 @@ function verifyCall(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	checkBoundBuiltinArgs(c, p: p, ms: ms, call: pending.callNode, target: pending.fnID, ordered: ordered, errs: errs)
 	setCallOrdered(c, call: pending.callNode, ordered: ordered)
 end 'verifyCall'
+
+// keepVerifiedUses adds the calls recorded while a pending call's arguments were bound to those its function or field
+// default recorded when it was checked (finishUses), and leaves the checker outside both.
+function keepVerifiedUses(mutates c Checker)
+	let wasInside = c.hasUses
+	c.hasUses = false
+	if not wasInside or c.recorded.count() == 0 'none'
+		return
+	end 'none'
+	var kept = ast.NodeIDList.create(0)
+	if c.usesField 'field'
+		match consumes c.typing.fieldUses.get(c.usesNode as Count) 'earlier'
+			some(calls) then kept = calls
+			none then break
+		end 'earlier'
+		kept.append(c.recorded)
+		c.typing.fieldUses.insert(c.usesNode as Count, value: kept)
+		return
+	end 'field'
+	match consumes c.typing.funcUses.get(c.usesNode as Count) 'earlier'
+		some(calls) then kept = calls
+		none then break
+	end 'earlier'
+	kept.append(c.recorded)
+	c.typing.funcUses.insert(c.usesNode as Count, value: kept)
+end 'keepVerifiedUses'
 
 // checkBoundBuiltinArgs refuses the arguments of a built-in function's call, once they are bound, that its signature alone
 // cannot.
