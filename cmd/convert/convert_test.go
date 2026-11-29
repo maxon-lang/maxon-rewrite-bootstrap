@@ -688,12 +688,6 @@ func TestConvertLibraryRules(t *testing.T) {
 			want: "public type Table implements Hashable\n\texport typealias Slots = Array with Slot\n\n\texport static function make(slots Slots) returns Count\n\t\treturn 0\n\tend 'make'\n\n\tpublic function slot() returns Slot\n\t\treturn Slot.empty\n\tend 'slot'\nend 'Table'\n",
 		},
 		{
-			name: "a built-in type keeps the conformances it can declare, with the methods it lacks",
-			file: "String.maxon",
-			in:   "let Unused = 1\n\npublic type String implements BuiltinStringLiteral, Hashable, Cloneable, Iterable with (Count, Count)\n\tpublic function hash() returns HashValue\n\t\treturn hashText(self)\n\tend 'hash'\n\n\tpublic function clone() returns String\n\t\treturn self\n\tend 'clone'\nend 'String'\n\nfunction hashText(s String) returns HashValue\n\treturn 0\nend 'hashText'\n",
-			want: "extension String implements Hashable, Cloneable\n\tpublic function hash() returns HashValue\n\t\treturn hashText(self)\n\tend 'hash'\nend 'String'\n\nfunction hashText(s String) returns HashValue\n\treturn 0\nend 'hashText'\n",
-		},
-		{
 			name: "an extension of a built-in generic type keeps its parameter, keeps its conditional conformance and asks for the storage hash as minimaxon does",
 			file: "Array.maxon",
 			in:   "public type Array uses Element implements Iterable with (Element, ArrayIter)\n\tpublic typealias ArrayIter = ArrayIterator with Element\n\tpublic typealias ElementMemory = __ManagedMemory with Element\n\n\tpublic function count() returns Count\n\t\treturn 0\n\tend 'count'\n\n\tpublic function appendMemory(source ElementMemory)\n\t\tmanaged.append(source)\n\tend 'appendMemory'\n\n\tpublic function createIterator() returns ArrayIter throws IterationError\n\t\treturn try ArrayIter.create(managed)\n\tend 'createIterator'\n\n\tpublic function cursor() returns ArrayIter throws IterationError\n\t\treturn try ArrayIter.create(managed)\n\tend 'cursor'\nend 'Array'\n\npublic extension Array implements Hashable where Element implements Hashable\n\tpublic function hash() returns HashValue\n\t\tif __Builtins.elementsHashAsStorage() 'storage'\n\t\t\treturn __Builtins.hashArrayStorage(self)\n\t\tend 'storage'\n\t\treturn managed.length() as HashValue\n\tend 'hash'\n\n\tpublic function count() returns Count\n\t\treturn 0\n\tend 'count'\nend 'Array'\n",

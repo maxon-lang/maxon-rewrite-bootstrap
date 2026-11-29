@@ -1,4 +1,4 @@
-Unicode.maxon text/unicode
+Unicode.maxon text/unicode graduated
 Interfaces.maxon core
 helpers/hash/Hash.maxon core
 helpers/hashtable/slotScan.maxon _helpers
@@ -6,7 +6,7 @@ helpers/crypto/ByteOrder.maxon _helpers
 Hasher.maxon core
 PrimitiveExtensions.maxon core
 helpers/string/hash.maxon core StringHash.maxon
-String.maxon text/string
+String.maxon text/string graduated
 Array.maxon collections/array
 Math.maxon math
 Range.maxon collections/range
@@ -18,7 +18,7 @@ helpers/sort/driftsort.maxon collections/array
 helpers/sort/pdqsort.maxon collections/array
 Random.maxon crypto/random graduated
 Pem.maxon crypto/pem graduated
-Base64.maxon text/base64
+Base64.maxon text/base64 graduated
 Sha2.maxon crypto/sha2 graduated
 Hmac.maxon crypto/sha2 graduated
 Hkdf.maxon crypto/sha2 graduated
@@ -44,15 +44,15 @@ Clock.maxon system/clock
 Sleep.maxon system/sleep
 Process.maxon system/process
 Directory.maxon system/directory
-Ascii.maxon text/ascii
+Ascii.maxon text/ascii graduated
 HeapStats.maxon system/heap
 helpers/url/urlHelpers.maxon net/url
 URL.maxon net/url
 FilePath.maxon system/filepath
-CharacterSet.maxon text/characterset
-helpers/string/utf8.maxon text/json
-helpers/string/utf16.maxon text/json
-Json.maxon text/json
+CharacterSet.maxon text/characterset graduated
+helpers/string/utf8.maxon text/json graduated
+helpers/string/utf16.maxon text/json graduated
+Json.maxon text/json graduated
 helpers/file/osErrorCodes.maxon system/subprocess
 Subprocess.maxon system/subprocess
 helpers/file/fileWriter.maxon system/file

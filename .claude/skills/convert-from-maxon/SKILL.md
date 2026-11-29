@@ -22,8 +22,14 @@ converted and present, and a file that left it makes the files still converted o
 deletes each conversion rule keyed to a type or function name whose last converted user has graduated (with its Go test),
 and the docs that describe it (README "The standard library", AGENTS.md); prove the library's IR is unchanged (`build
 <program> --emit-ir` before and after, on a program that reaches every module of the group) and that `gate specs` loses no
-test. A generated file of a graduated group (`crypto/curves/CombTables.maxon`) stays generated and compared. Never convert
-a graduated file again: to bring in what maxon changed, read maxon's file and edit the graduated one.
+test. A file that was split by `stdlib/split.txt` graduates with its other half (`String.maxon`: `text/string/String.maxon`
+and `core/String.maxon`; the route stays in the table as the record of the layout, and no run applies it any more), and a
+side file that only existed to survive the regeneration is folded into the file of the type it extends (`String`'s
+`Comparable` and iterator in `core/String.maxon`, `split` in `text/string/String.maxon`, `trim` by a `CharacterSet` in
+`text/characterset/CharacterSet.maxon`), with every declaration and comment. A generated file of a graduated group
+(`crypto/curves/CombTables.maxon`, `text/characterset/unicodeCategory_gen.maxon`) stays generated and compared. Never
+convert a graduated file again: to bring in what maxon changed, read maxon's file and edit the graduated one. The groups
+`crypto/` and `text/` have graduated.
 
 ## Running the tool
 

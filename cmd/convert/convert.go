@@ -1438,8 +1438,8 @@ func libraryInterfaces(root string) map[string][]string {
 }
 
 // cloneRequirement is the requirement that the copy every Copyable value has meets here (x.clone()): no type declares a
-// method of that name, so a built-in type that is always Copyable meets it with the built-in copy, and a generic one, which
-// is Copyable only where its type arguments are, cannot declare a conformance that requires it.
+// method of that name, so a generic built-in type, which is Copyable only where its type arguments are, cannot declare a
+// conformance that requires it.
 const cloneRequirement = "clone"
 
 // staticRequirement starts the name of a requirement that is a static function (libraryInterfaces).
@@ -1447,19 +1447,18 @@ const staticRequirement = "static "
 
 // keptBuiltinMembers are the members of a type that the compiler builds in whose library declaration minimaxon keeps as an
 // extension of the built-in type, besides the members that the interfaces it keeps require: the methods maxon declares in
-// the type's body and the built-in lacks. Such a type is kept with the conformances that take type arguments too.
+// the type's body and the built-in lacks.
 var keptBuiltinMembers = map[string][]string{
 	"Array": {"cursor", "appendMemory"},
 }
 
-// keepBuiltinConformances converts a file of the library that declares a type minimaxon builds in, whose methods the
-// compiler declares (String, Array), into that type's conformances alone: an extension of the type that implements the
-// interfaces of its header that the library declares and that take no type arguments (those of a type of
-// keptBuiltinMembers may), with each method they require that the built-in type lacks, as the file writes it, the members
-// that keptBuiltinMembers names, and the file's declarations that those methods name. The rest of the file is the
-// built-in's own implementation, which minimaxon has natively. A conformance whose requirements neither the built-in nor
-// the file meets, that requires clone of a generic type, or that requires a static function, which makes a value of the
-// type where the compiler makes the built-in's, is left out.
+// keepBuiltinConformances converts a file of the library that declares a type of keptBuiltinMembers (Array), which
+// minimaxon builds in and whose methods the compiler declares, into that type's conformances alone: an extension of the
+// type that implements the interfaces of its header that the library declares, with each method they require that the
+// built-in type lacks, as the file writes it, the members that keptBuiltinMembers names and the typealiases of its body
+// that they name. The rest of the type is the built-in's own implementation, which minimaxon has natively. A conformance whose requirements neither the built-in nor
+// the file meets, that requires clone, or that requires a static function, which makes a value of the type where the
+// compiler makes the built-in's, is left out.
 func keepBuiltinConformances(lines []sourceLine, interfaces map[string][]string) {
 	header := -1
 	name := ""
@@ -1473,7 +1472,7 @@ func keepBuiltinConformances(lines []sourceLine, interfaces map[string][]string)
 			continue
 		}
 		candidate := l.code[declIdx+1].text
-		if _, ok := builtinMethods[candidate]; ok && (!builtinNames[candidate] || keptBuiltinMembers[candidate] != nil) {
+		if _, ok := builtinMethods[candidate]; ok && keptBuiltinMembers[candidate] != nil {
 			header, name = i, candidate
 			break
 		}
@@ -1483,18 +1482,17 @@ func keepBuiltinConformances(lines []sourceLine, interfaces map[string][]string)
 	}
 	last := topLevelEnd(lines, header)
 	declared := memberMethods(lines, header, last)
-	typeArgs := keptBuiltinMembers[name] != nil
 	var kept [][]token
 	needed := slices.Clone(keptBuiltinMembers[name])
 	for _, item := range implementedInterfaces(lines[header].code) {
 		reqs, ok := interfaces[item.name]
-		if !ok || item.hasArgs && !typeArgs || typeArgs && slices.Contains(reqs, cloneRequirement) || slices.ContainsFunc(reqs, func(r string) bool { return strings.HasPrefix(r, staticRequirement) }) {
+		if !ok || slices.Contains(reqs, cloneRequirement) || slices.ContainsFunc(reqs, func(r string) bool { return strings.HasPrefix(r, staticRequirement) }) {
 			continue
 		}
 		var mine []string
 		met := true
 		for _, req := range reqs {
-			if req == cloneRequirement || slices.Contains(builtinMethods[name], req) {
+			if slices.Contains(builtinMethods[name], req) {
 				continue
 			}
 			if _, ok := declared[req]; !ok {
@@ -1535,47 +1533,8 @@ func keepBuiltinConformances(lines []sourceLine, interfaces map[string][]string)
 	}
 	lines[header].code = code
 	keepBodyTypealiases(lines, keep, header, last)
-	keepListedDeclarations(lines, keep, header, last, keptBuiltinDeclarations[name])
-	if typeArgs {
-		for k := header; k <= last; k++ {
-			lines[k].removed = !keep[k]
-		}
-		return
-	}
-	keepNamedDeclarations(lines, keep, header, last)
-	for k := range lines {
-		if !keep[k] {
-			lines[k].removed = true
-		}
-	}
-}
-
-// keptBuiltinDeclarations are the top-level declarations of the file of a type that the compiler builds in, besides the
-// type, that the library's other files and programs name: the vocabulary of the type's operations.
-var keptBuiltinDeclarations = map[string][]string{
-	"String": {"GraphemeIndex"},
-}
-
-// keepListedDeclarations keeps the top-level declarations that names lists, outside the type from header to last, with the
-// comments above them.
-func keepListedDeclarations(lines []sourceLine, keep []bool, header, last int, names []string) {
-	for k := 0; k < len(lines); k++ {
-		l := &lines[k]
-		if k >= header && k <= last || l.removed || len(l.code) == 0 || l.indent != "" {
-			continue
-		}
-		declIdx := skipModifiers(l.code)
-		if declIdx+1 >= len(l.code) || !slices.Contains(names, l.code[declIdx+1].text) {
-			continue
-		}
-		end := k
-		if slices.Contains(blockDeclWords, l.code[declIdx].text) {
-			end = topLevelEnd(lines, k)
-		}
-		for j := commentsAbove(lines, k); j <= end; j++ {
-			keep[j] = true
-		}
-		k = end
+	for k := header; k <= last; k++ {
+		lines[k].removed = !keep[k]
 	}
 }
 
@@ -1640,44 +1599,6 @@ func commentsAbove(lines []sourceLine, at int) int {
 		first--
 	}
 	return first
-}
-
-// keepNamedDeclarations keeps, besides what keep holds, each top-level declaration outside the type from header to last
-// that a kept line names, and those that they name in turn.
-func keepNamedDeclarations(lines []sourceLine, keep []bool, header, last int) {
-	type topLevel struct {
-		name string
-		span lineSpan
-	}
-	var decls []topLevel
-	for k := 0; k < len(lines); k++ {
-		l := &lines[k]
-		if k >= header && k <= last || l.removed || len(l.code) == 0 || l.indent != "" {
-			continue
-		}
-		declIdx := skipModifiers(l.code)
-		if declIdx+1 >= len(l.code) {
-			continue
-		}
-		end := k
-		if slices.Contains(blockDeclWords, l.code[declIdx].text) {
-			end = topLevelEnd(lines, k)
-		}
-		decls = append(decls, topLevel{name: l.code[declIdx+1].text, span: lineSpan{first: commentsAbove(lines, k), last: end}})
-		k = end
-	}
-	for changed := true; changed; {
-		changed = false
-		for _, d := range decls {
-			if keep[d.span.last] || !namedByKept(lines, keep, d.name) {
-				continue
-			}
-			for k := d.span.first; k <= d.span.last; k++ {
-				keep[k] = true
-			}
-			changed = true
-		}
-	}
 }
 
 // namedByKept is whether a kept line names name.
@@ -1749,10 +1670,9 @@ func dropLiteralMarkers(lines []sourceLine) {
 	}
 }
 
-// implementedInterface is an interface that a type's header implements, and whether it gives it type arguments.
+// implementedInterface is an interface that a type's header implements.
 type implementedInterface struct {
-	name    string
-	hasArgs bool
+	name string
 	// tokens are the item as written, its type arguments included.
 	tokens []token
 }
@@ -1786,9 +1706,6 @@ func implementedInterfaces(code []token) []implementedInterface {
 		}
 		if len(items) > 0 {
 			items[len(items)-1].tokens = append(items[len(items)-1].tokens, t)
-			if t.kind == tokIdent && t.text == "with" {
-				items[len(items)-1].hasArgs = true
-			}
 		}
 	}
 	return items
