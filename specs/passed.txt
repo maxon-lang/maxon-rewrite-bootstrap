@@ -1161,6 +1161,18 @@ builtins-type.md: builtins-type.error.bits-to-float-managed-arg
 builtins-type.md: builtins-type.error.float-to-bits-int-arg
 builtins-type.md: builtins-type.float-to-bits
 builtins-type.md: builtins-type.print-via-stdlib
+builtins-ucd.md: builtins-ucd.arity-is-exactly-two @arm64-macos
+builtins-ucd.md: builtins-ucd.bmp-byte-load @arm64-macos
+builtins-ucd.md: builtins-ucd.bmp-byte-load-is-zero-extended @arm64-macos
+builtins-ucd.md: builtins-ucd.index-must-be-labelled @arm64-macos
+builtins-ucd.md: builtins-ucd.label-cannot-be-named @arm64-macos
+builtins-ucd.md: builtins-ucd.label-must-be-a-string-literal @arm64-macos
+builtins-ucd.md: builtins-ucd.label-must-name-a-readable-table @arm64-macos
+builtins-ucd.md: builtins-ucd.offset-label-must-be-the-declared-name @arm64-macos
+builtins-ucd.md: builtins-ucd.offset-must-be-labelled @arm64-macos
+builtins-ucd.md: builtins-ucd.supp-binary-search @arm64-macos
+builtins-ucd.md: builtins-ucd.supp-i64-load @arm64-macos
+builtins-ucd.md: builtins-ucd.tables-are-not-interchangeable @arm64-macos
 byref-param-widening-and-guard.md: full-range-byref-param-needs-no-guard
 byref-param-widening-and-guard.md: narrow-ranged-byref-param-guards-the-pointee
 byref-param-widening-and-guard.md: narrow-ranged-float-byref-param-guards-the-pointee
