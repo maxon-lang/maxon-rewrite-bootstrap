@@ -387,9 +387,40 @@ function walkQualified(p ast.Project, start diag.ModuleID, rest ast.StringList) 
 	let targetName = rest[i].clone()
 	match declaredIn(p, module: curMod, name: targetName) 'found'
 		some(ord) then return QualifiedEnd.declares(ast.DeclRef.make(curMod, ordinal: ord), passed: i)
-		none then return QualifiedEnd.undeclared(curMod, name: targetName, passed: i)
+		none then break
 	end 'found'
+	if curMod == diag.stdlibID 'library'
+		match consumes libraryDeclaring(p, name: targetName) 'module'
+			some(ref) then return QualifiedEnd.declares(ref, passed: i)
+			none then break
+		end 'module'
+	end 'library'
+	return QualifiedEnd.undeclared(curMod, name: targetName, passed: i)
 end 'walkQualified'
+
+// libraryDeclaring is the declaration of name that `stdlib.name` stands for where no built-in has the name: the one of the
+// standard library that a bare name finds, its public declaration of that name, or failing one any, which the visibility
+// of a qualified name then refuses.
+function libraryDeclaring(p ast.Project, name String) returns table.Option with ast.DeclRef
+	var hidden = table.Option.none as table.Option with ast.DeclRef
+	for m in 0 upto p.modules.count() 'modules'
+		if not p.modules[m].isLibrary 'program'
+			continue 'modules'
+		end 'program'
+		var slot as Count
+		if not p.modules[m].names.find(name, slot: slot) 'elsewhere'
+			continue 'modules'
+		end 'elsewhere'
+		let ref = ast.DeclRef.make(p.modules[m].id, ordinal: p.modules[m].names.valueAt(slot))
+		if ast.declLevel(p, ref: ref) == ast.Visibility.everyone 'public'
+			return table.Option.some(ref)
+		end 'public'
+		if not hidden.isSome() 'first'
+			hidden = table.Option.some(ref)
+		end 'first'
+	end 'modules'
+	return hidden
+end 'libraryDeclaring'
 
 // declaredIn is the declaration that the module, or the built-ins, declares by name.
 function declaredIn(p ast.Project, module diag.ModuleID, name String) returns table.Option with ast.DeclOrdinal
