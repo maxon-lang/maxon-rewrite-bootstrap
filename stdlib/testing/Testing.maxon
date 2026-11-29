@@ -1,0 +1,10 @@
+/// Unit-testing support. A `test` declaration throws this implicitly, so an
+/// assertion that fails inside a test body propagates like any other error.
+/// @category Testing
+/// The error a failing assertion raises. A `test` declaration is implicitly
+/// `throws TestFailure`, so an assertion in a test body needs no `try` and its
+/// failure fails the test. Anywhere else it needs `try`, and a forgotten one is
+/// a compile error rather than an assertion whose failure nothing observes.
+public enum TestFailure implements Error
+	assertion
+end 'TestFailure'

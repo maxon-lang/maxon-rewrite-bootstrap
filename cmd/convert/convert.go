@@ -91,6 +91,7 @@ func convertProgram(file, src string, kind inputKind, names programNames) Result
 		rewriteBuiltinParamTypes(lines)
 		dropBuiltinDeclarations(lines)
 		if libraryRoot(file) != "" {
+			keepProvidedDeclarations(file, lines)
 			dropUnprovidedMembers(lines)
 			// The sessions go first, so that what only a hand-written member calls is kept for the hand-written file.
 			dropTlsSessions(lines)

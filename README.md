@@ -735,7 +735,8 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   directory, from the compiler's executable's upward, that has one). It is laid out by what a programmer uses, which maxon's
   `stdlib/` is not, in modules and group directories, and the root holds no file, nor does a group directory (a `.maxon` file in
   either is `E3928`, which for the root names the module to move it to), so they list only modules. The modules are
-  `core` and `_helpers` and `math` and `services` (the overload policies, minimaxon's own) at the root, and in five group
+  `core` and `_helpers` and `math` and `services` (the overload policies, minimaxon's own) and `testing` (`TestFailure`) at the
+  root, and in five group
   directories:
   - `crypto`: `aead`, `aes`, `chacha`, `poly1305`, `sha2`, `curves`, `rsa`, `der`, `pem`, `x509`, `random`;
   - `net`: `net`, `http` (`HttpClient` and `HttpServer`), `tls`, `url`;
@@ -6288,8 +6289,11 @@ of tests (`project.addTestFiles`), and only they and the modules they name, dire
 (`Reach`, which the order decides); each of those modules keeps its tests through lowering (`check.endModule`), no `main` is
 looked for, and the link makes an entry that calls every test in module and source order and exits with 0
 (`backend.EntryCalls`). The runner runs the executable and prints `ok: N tests of <dir>`, or what the test that panicked
-printed and a `FAIL` line. A test fails by a panic: the library's `Expect` and `TestFailure` are not ported, so a body that
-throws needs a `try`, as any other function's does, to be lowered.
+printed and a `FAIL` line. A test body handles every error it raises, as maxon's: an operation that can fail needs no `try`
+there, and a bare `try` passes any error type, and a failure that reaches the end of the body ends the executable of tests with a
+panic that names the test, which the runner prints as that test's failure. The library's `TestFailure`
+(`stdlib/testing/Testing.maxon`) is the error an assertion throws; its `Expect` is not ported, since its matchers take the
+caller-location defaults `__file__` and `__line__`.
 
 `@heap` before a `let` or a `var` (`@heap let p = Point.create(1)`) asks for the binding's record on the heap; every record
 is a box here already, so it changes nothing in a program. It is held to Maxon's rules: another word after the `@` is
@@ -6300,7 +6304,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
 ### Where it differs from Maxon
 
 - **The standard library's modules sit in group directories.** maxon's `stdlib/` is flat, with its modules named by the
-  directory a file is in; here `stdlib/` holds `core`, `_helpers`, `math` and `services` and five group directories (`crypto`,
+  directory a file is in; here `stdlib/` holds `core`, `_helpers`, `math`, `services` and `testing` and five group directories (`crypto`,
   `net`, `text`, `collections`, `system`, see "Modules") that hold the other modules, and neither the root nor a group
   directory holds a file (`E3928`). A group is a namespace for naming and never a parent for visibility: an `export` of a
   library module reaches the whole library. A library module is named by the last name of its path or by its whole path
@@ -6559,7 +6563,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
 - Conditional compilation, tests and `@heap` (see "Conditional compilation, tests and annotations"): a branch of `#if` is indented a tab deeper than its
   directives and each branch holds whole declarations, members or statements (Maxon lets the layout be what it likes and a branch
   be any run of tokens); the targets are x64 Windows and x64 Linux, so `os(Windows)` or `os(Linux)` and `arch(x64)` are the conditions
-  that hold, and `debugstream` is never on. A `test` runs nowhere: there is no `maxon test` and no `Expect` or `TestFailure`, a test is
+  that hold, and `debugstream` is never on. A `test` runs nowhere: there is no `maxon test` and no `Expect` (`TestFailure` is ported), a test is
   checked and left out of the program, and a `.maxtest` file is read only where a project names its files itself (a spec
   test). `@heap` on a value that owns no heap is reported
   by the checker and not the parser, and its message names the kind of the value (`int`, `float`, `bool`, `enum`, `function`).

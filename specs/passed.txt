@@ -9164,6 +9164,8 @@ test-declaration.md: error.duplicate-sanitized-name
 test-declaration.md: error.empty-name
 test-declaration.md: error.mismatched-end-label
 test-declaration.md: error.outside-test-file
+test-declaration.md: implied-throws-accepts-bare-try @x64-linux
+test-declaration.md: implied-try-bare-assertion-compiles @x64-linux
 test-declaration.md: multi-word-name-round-trip
 test-declaration.md: namespace-qualified-name
 test-declaration.md: test-stays-an-ordinary-identifier
@@ -9172,7 +9174,9 @@ test-uncaught-throw.md: bare-try-on-a-foreign-error-compiles
 test-uncaught-throw.md: error.function-does-not-relax
 test-uncaught-throw.md: error.implied-try-closure-still-needs-try
 test-uncaught-throw.md: implied-try-await
+test-uncaught-throw.md: implied-try-await-receiver-of-an-explicit-try @x64-linux
 test-uncaught-throw.md: implied-try-boxed-foreign-error
+test-uncaught-throw.md: implied-try-chain-receiver @x64-linux
 test-uncaught-throw.md: implied-try-foreign-error
 test-uncaught-throw.md: implied-try-managed-temporary
 test-uncaught-throw.md: implied-try-runtime-callee

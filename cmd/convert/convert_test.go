@@ -710,6 +710,12 @@ func TestConvertLibraryRules(t *testing.T) {
 			in:   "public enum FileReadError implements Error\n\tnotFound\n\tfailed  // the rest\n\n\tpublic function failure() returns FileFailure\n\t\treturn match self 'cause'\n\t\t\tnotFound gives FileFailure.notFound\n\t\t\tfailed gives FileFailure.failed\n\t\tend 'cause'\n\tend 'failure'\nend 'FileReadError'\n\npublic enum FileFailure\n\tnotFound\n\tfailed\nend 'FileFailure'\n\nfunction readFailureOf(cause __ManagedListError) returns FileReadError\n\treturn FileReadError.failed\nend 'readFailureOf'\n",
 			want: "extension FileReadError\n\tpublic function failure() returns FileFailure\n\t\treturn match self 'cause'\n\t\t\tnotFound gives FileFailure.notFound\n\t\t\tfailed gives FileFailure.failed\n\t\tend 'cause'\n\tend 'failure'\nend 'FileReadError'\n\npublic enum FileFailure\n\tnotFound\n\tfailed\nend 'FileFailure'\n",
 		},
+		{
+			name: "a file that minimaxon has only some declarations of keeps them alone, each with its comments",
+			file: "Testing.maxon",
+			in:   "/// The error.\npublic enum TestFailure implements Error\n\tassertion\nend 'TestFailure'\n\n// ─── a section ───\n\npublic type __TestReport\n\tpublic static function threw(file String)\n\t\tprintError(file)\n\tend 'threw'\nend '__TestReport'\n",
+			want: "/// The error.\npublic enum TestFailure implements Error\n\tassertion\nend 'TestFailure'\n",
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
