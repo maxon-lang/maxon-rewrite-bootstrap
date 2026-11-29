@@ -355,13 +355,15 @@ function decodeBody(kind TlsHandshakeType, protocol TlsProtocol, mutates body Tl
 end 'decodeBody'
 
 function decodeClientHello(mutates body TlsReader) returns TlsHandshakeMessage throws TlsCodecError
-	let legacyVersion = try (try body.readUnsigned(TlsWireWidth.uint16)) as TlsVersionCode otherwise panic("out of range")
+	let tried1712 = try body.readUnsigned(TlsWireWidth.uint16)
+	let legacyVersion = try tried1712 as TlsVersionCode otherwise panic("out of range")
 	let random = try body.readBytes(tlsRandomBytes)
 	let sessionId = try body.readBoundedVectorBytes(TlsLengthPrefix.uint8, minimum: tlsAnyLength, maximum: tlsMaxSessionIdBytes)
 	var suites = try body.readCodePointList(TlsLengthPrefix.uint16, minimum: tlsNonEmpty, maximum: tlsMaxCodePointCount)
 	var cipherSuites = TlsCipherSuiteCodeArray.create(0)
 	while not suites.isAtEnd() 'eachSuite'
-		cipherSuites.push(try (try suites.readUnsigned(TlsWireWidth.uint16)) as TlsCipherSuiteCode otherwise panic("out of range"))
+		let tried1718 = try suites.readUnsigned(TlsWireWidth.uint16)
+		cipherSuites.push(try tried1718 as TlsCipherSuiteCode otherwise panic("out of range"))
 	end 'eachSuite'
 	let compressionMethods = try body.readVectorBytes(TlsLengthPrefix.uint8, minimum: tlsNonEmpty)
 	var extensions = TlsExtensionBlock.absent
@@ -372,11 +374,14 @@ function decodeClientHello(mutates body TlsReader) returns TlsHandshakeMessage t
 end 'decodeClientHello'
 
 function decodeServerHello(mutates body TlsReader) returns TlsHandshakeMessage throws TlsCodecError
-	let legacyVersion = try (try body.readUnsigned(TlsWireWidth.uint16)) as TlsVersionCode otherwise panic("out of range")
+	let tried1729 = try body.readUnsigned(TlsWireWidth.uint16)
+	let legacyVersion = try tried1729 as TlsVersionCode otherwise panic("out of range")
 	let random = try body.readBytes(tlsRandomBytes)
 	let sessionIdEcho = try body.readBoundedVectorBytes(TlsLengthPrefix.uint8, minimum: tlsAnyLength, maximum: tlsMaxSessionIdBytes)
-	let cipherSuite = try (try body.readUnsigned(TlsWireWidth.uint16)) as TlsCipherSuiteCode otherwise panic("out of range")
-	let compressionMethod = try (try body.readUnsigned(TlsWireWidth.uint8)) as TlsCompressionMethod otherwise panic("out of range")
+	let tried1732 = try body.readUnsigned(TlsWireWidth.uint16)
+	let cipherSuite = try tried1732 as TlsCipherSuiteCode otherwise panic("out of range")
+	let tried1733 = try body.readUnsigned(TlsWireWidth.uint8)
+	let compressionMethod = try tried1733 as TlsCompressionMethod otherwise panic("out of range")
 	let isRetry = random == tlsHelloRetryRequestRandom
 	var extensions = TlsExtensionBlock.absent
 	if not body.isAtEnd() 'present'
@@ -465,7 +470,8 @@ function decodeTls12CertificateRequest(mutates body TlsReader) returns TlsHandsh
 end 'decodeTls12CertificateRequest'
 
 function decodeCertificateVerify(mutates body TlsReader) returns TlsHandshakeMessage throws TlsCodecError
-	let scheme = try (try body.readUnsigned(TlsWireWidth.uint16)) as TlsSignatureSchemeCode otherwise panic("out of range")
+	let tried1822 = try body.readUnsigned(TlsWireWidth.uint16)
+	let scheme = try tried1822 as TlsSignatureSchemeCode otherwise panic("out of range")
 	let signature = try body.readVectorBytes(TlsLengthPrefix.uint16, minimum: tlsAnyLength)
 	return TlsHandshakeMessage.certificateVerify(scheme, signature: signature)
 end 'decodeCertificateVerify'
@@ -481,9 +487,11 @@ function decodeServerKeyExchange(mutates body TlsReader) returns TlsHandshakeMes
 	if (try body.readUnsigned(TlsWireWidth.uint8)) != tlsNamedCurveType 'curveType'
 		throw TlsCodecError.illegalParameter
 	end 'curveType'
-	let namedGroup = try (try body.readUnsigned(TlsWireWidth.uint16)) as TlsGroupCode otherwise panic("out of range")
+	let tried1838 = try body.readUnsigned(TlsWireWidth.uint16)
+	let namedGroup = try tried1838 as TlsGroupCode otherwise panic("out of range")
 	let publicKey = try body.readVectorBytes(TlsLengthPrefix.uint8, minimum: tlsNonEmpty)
-	let scheme = try (try body.readUnsigned(TlsWireWidth.uint16)) as TlsSignatureSchemeCode otherwise panic("out of range")
+	let tried1840 = try body.readUnsigned(TlsWireWidth.uint16)
+	let scheme = try tried1840 as TlsSignatureSchemeCode otherwise panic("out of range")
 	let signature = try body.readVectorBytes(TlsLengthPrefix.uint16, minimum: tlsAnyLength)
 	return TlsHandshakeMessage.serverKeyExchange(Tls12ServerKeyExchange.create(namedGroup, publicKey: publicKey, signatureScheme: scheme, signature: signature))
 end 'decodeServerKeyExchange'

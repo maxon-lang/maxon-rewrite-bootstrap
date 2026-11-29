@@ -144,8 +144,201 @@ end 'isCompound'
 // tryFix covers the failure of e with a try around the whole arithmetic expression it is part of, which panics: what
 // "handle the failure with 'try'" asks for, where the program had no handling of its own.
 export function tryFix(t ast.Tree, e ast.NodeID) returns diag.Fix
-	return wrapFix(t, kind: fixKindTry, e: ast.outermostArithmetic(t, e: e), before: "try ", after: panicClause())
+	return coverFix(t, kind: fixKindTry, e: ast.outermostArithmetic(t, e: e), before: "try ", after: panicClause(), castsAfter: false)
 end 'tryFix'
+
+// coverFix writes before and after around the expression e as wrapFix does, where they cover it with an otherwise of their
+// own. A try inside e that passes its failure on (one with no otherwise of its own) would pass it to that otherwise, which
+// would then stand for it, so each such try, the outermost ones, is first bound to a new let on the line before e's
+// statement, at its indentation, and its name written where it was: `return (try f()) as Byte` becomes
+// `let tried4 = try f()` and `return try tried4 as Byte otherwise panic("out of range")`. A line that cannot take a binding
+// before it (a loop's condition, an else if, an arm of a match) and a try that its line computes on some runs only (after
+// 'and' or 'or', in a branch of a conditional, in a fallback) have no fix, and the diagnostic stays. Where after starts
+// with a cast (castsAfter), a compound e is written in parentheses before it.
+function coverFix(t ast.Tree, consumes kind String, e ast.NodeID, before String, after String, castsAfter bool) returns diag.Fix
+	let found = ast.exprExtent(t, e: e)
+	if not found.isSome() 'unknown'
+		return diag.Fix.none()
+	end 'unknown'
+	let extent = found.unwrap()
+	let passing = passingTriesIn(t, extent: extent)
+	let compound = castsAfter and isCompound(t, e: e)
+	if passing.count() == 0 'covered'
+		if compound 'operator'
+			return wrapFix(t, kind: kind, e: e, before: "{before}(", after: "){after}")
+		end 'operator'
+		return wrapFix(t, kind: kind, e: e, before: before, after: after)
+	end 'covered'
+	let lineStart = ast.lineBegin(t.text, at: extent.begin as Count)
+	var start = lineStart
+	while start < extent.begin as Count and t.text.byteAt(start) == tabByte 'indent'
+		start = start + 1
+	end 'indent'
+	let indent = t.text.sliceBytes(lineStart, endPos: start)
+	let lineEnd = ast.lineAfter(t.text, at: start)
+	let line = lineNumberAt(t.text, at: start)
+	var bindings = ""
+	var written = ""
+	var at = extent.begin as Count
+	var taken = ast.StringList.create(0)
+	var wholeHoisted = false
+	for node in passing 'each'
+		let tried = ast.exprExtent(t, e: node).unwrap()
+		let span = groupedSpan(t.text, tried: tried, within: extent)
+		wholeHoisted = span.begin == extent.begin and span.until == extent.until
+		if hoistWords(t, from: start, until: span.begin as Count, before: true) != HoistWord.neutral or hoistWords(t, from: span.until as Count, until: lineEnd, before: false) == HoistWord.misplaced 'unbound'
+			return diag.Fix.none()
+		end 'unbound'
+		let name = hoistedName(t.text, line: line, taken: taken)
+		taken.push(name.clone())
+		bindings = "{bindings}{letKeyword} {name} = {t.text.sliceBytes(tried.begin as Count, endPos: tried.until as Count)}\n{indent}"
+		written = "{written}{t.text.sliceBytes(at, endPos: span.begin as Count)}{name}"
+		at = span.until as Count
+	end 'each'
+	written = "{written}{t.text.sliceBytes(at, endPos: extent.until as Count)}"
+	if compound and not wholeHoisted 'parenthesized'
+		written = "({written})"
+	end 'parenthesized'
+	var open = before.clone()
+	var close = after.clone()
+	if ast.isOperand(t, extent: extent) 'grouped'
+		open = "({before}"
+		close = "{after})"
+	end 'grouped'
+	var edits = diag.FixEdits.create(0)
+	if extent.begin as Count == start 'statement'
+		edits.push(diag.FixEdit.make(t.module, begin: extent.begin, until: extent.until, text: "{bindings}{open}{written}{close}"))
+	end 'statement' else 'operand'
+		edits.push(diag.FixEdit.insert(t.module, at: at32(start), text: bindings))
+		edits.push(diag.FixEdit.make(t.module, begin: extent.begin, until: extent.until, text: "{open}{written}{close}"))
+	end 'operand'
+	return fixOf(kind, edits: edits)
+end 'coverFix'
+
+// passingTriesIn are the tries inside extent that pass their failure on, in the order of the text: the outermost ones, and
+// none that a try inside extent with an otherwise of its own covers, whose failure goes to that otherwise.
+function passingTriesIn(t ast.Tree, extent ast.Extent) returns ast.NodeList
+	var passing = ast.NodeList.create(0)
+	var handled = ast.NodeList.create(0)
+	let n = t.records.count()
+	for i in 1 upto n 'nodes'
+		let node = try i as ast.NodeID otherwise panic("fixes: more nodes than a NodeID holds")
+		if t.kindOf(node) != ast.NodeKind.tryExpr 'other'
+			continue 'nodes'
+		end 'other'
+		let found = ast.exprExtent(t, e: node)
+		if not found.isSome() or not spanHolds(extent, inner: found.unwrap()) 'outside'
+			continue 'nodes'
+		end 'outside'
+		if ast.propagates(t, e: node) 'passes'
+			passing.push(node)
+		end 'passes' else 'handles'
+			handled.push(node)
+		end 'handles'
+	end 'nodes'
+	var ordered = ast.NodeList.create(0)
+	var after = 0 as Count
+	var more = true
+	while more 'pick'
+		more = false
+		var best = 0 as ast.NodeID
+		var bestBegin = 0 as Count
+		for node in passing 'candidates'
+			let span = ast.exprExtent(t, e: node).unwrap()
+			let begin = span.begin as Count
+			if begin < after or insideAnother(t, node: node, span: span, among: passing) or insideAnother(t, node: node, span: span, among: handled) 'skipped'
+				continue 'candidates'
+			end 'skipped'
+			if best == 0 or begin < bestBegin 'earlier'
+				best = node
+				bestBegin = begin
+			end 'earlier'
+		end 'candidates'
+		if best != 0 'found'
+			ordered.push(best)
+			after = ast.exprExtent(t, e: best).unwrap().until as Count
+			more = true
+		end 'found'
+	end 'pick'
+	return ordered
+end 'passingTriesIn'
+
+// insideAnother is whether span, the extent of node, lies inside the extent of another node of among.
+function insideAnother(t ast.Tree, node ast.NodeID, span ast.Extent, among ast.NodeList) returns bool
+	for other in among 'others'
+		if other != node and spanHolds(ast.exprExtent(t, e: other).unwrap(), inner: span) 'inside'
+			return true
+		end 'inside'
+	end 'others'
+	return false
+end 'insideAnother'
+
+function spanHolds(outer ast.Extent, inner ast.Extent) returns bool
+	return outer.begin <= inner.begin and inner.until <= outer.until
+end 'spanHolds'
+
+// groupedSpan is the extent tried with the parentheses that group it alone, where they stand inside within: `(try f())` of
+// `(try f()) as Byte`, and not the parentheses of a call's arguments, which follow a name or a closing bracket with no space
+// between, as the layout writes a call.
+function groupedSpan(text String, tried ast.Extent, within ast.Extent) returns ast.Extent
+	var begin = tried.begin as Count
+	var until = tried.until as Count
+	while begin > 0 'parentheses'
+		let opening = spaceBefore(text, at: begin)
+		if opening == 0 or opening - 1 < within.begin as Count or text.byteAt(opening - 1) != openParenByte 'unopened'
+			break 'parentheses'
+		end 'unopened'
+		let closing = ast.skipSpace(text, at: until)
+		if closing >= within.until as Count or text.byteAt(closing) != closeParenByte 'unclosed'
+			break 'parentheses'
+		end 'unclosed'
+		let ahead = opening - 1
+		if ahead > 0 and (isNameByte(text.byteAt(ahead - 1)) or text.byteAt(ahead - 1) == closeParenByte or text.byteAt(ahead - 1) == closeBracketByte) 'call'
+			break 'parentheses'
+		end 'call'
+		begin = opening - 1
+		until = closing + 1
+	end 'parentheses'
+	return ast.Extent.make(at32(begin), until: at32(until))
+end 'groupedSpan'
+
+// spaceBefore is at, back past the spaces and tabs before it.
+function spaceBefore(text String, at Count) returns Count
+	var i = at
+	while i > 0 and (text.byteAt(i - 1) == spaceByte or text.byteAt(i - 1) == tabByte) 'space'
+		i = i - 1
+	end 'space'
+	return i
+end 'spaceBefore'
+
+// lineNumberAt is the number, from 1, of the line that holds at.
+function lineNumberAt(text String, at Count) returns Count
+	var line = 1 as Count
+	for i in 0 upto at 'bytes'
+		if text.byteAt(i) == newlineByte 'newline'
+			line = nextOf(line)
+		end 'newline'
+	end 'bytes'
+	return line
+end 'lineNumberAt'
+
+// hoistedName is the name of a local that coverFix binds a try to: `tried` and the number of its line, and a letter after it
+// where that is written already, as a word of the module or by taken (the other names of the fix). Two fixes of one round
+// that bind before one line meet, so the later is made again in the next round, which sees the first one's name written.
+function hoistedName(text String, line Count, taken ast.StringList) returns String
+	let base = "tried{line}"
+	let letters = "bcdefghijklmnopqrstuvwxyz"
+	var name = base.clone()
+	var k = 0 as Count
+	while holdsNameWord(text, begin: 0, until: text.byteLength(), word: name) or taken.contains(name) 'written'
+		if k >= letters.byteLength() 'exhausted'
+			panic("fixes: more tries bound before one line than letters")
+		end 'exhausted'
+		name = "{base}{letters.sliceBytes(k, endPos: k + 1)}"
+		k = k + 1
+	end 'written'
+	return name
+end 'hoistedName'
 
 // untryFix removes a try that covers nothing that can fail, with the handler that never runs, leaving the code the try
 // covers. A conditional try has no fix: its block and its else are written as a call and the code that follows it.
@@ -309,10 +502,7 @@ end 'passingTryFix'
 
 // returnFix writes the conversion that a return makes to the integer type named target as a cast that a try covers.
 export function returnFix(t ast.Tree, e ast.NodeID, target String) returns diag.Fix
-	if isCompound(t, e: e) 'operator'
-		return wrapFix(t, kind: fixKindTry, e: e, before: "try (", after: ") as {target}{panicClause()}")
-	end 'operator'
-	return wrapFix(t, kind: fixKindTry, e: e, before: "try ", after: " as {target}{panicClause()}")
+	return coverFix(t, kind: fixKindTry, e: e, before: "try ", after: " as {target}{panicClause()}", castsAfter: true)
 end 'returnFix'
 
 // castFix converts the value of e to the integer type named target, as a cast to it is written.

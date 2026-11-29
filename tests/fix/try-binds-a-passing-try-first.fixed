@@ -1,0 +1,45 @@
+// A try that a fix writes around a cast, an operation or the conversion a return makes covers only what it is for: a try
+// inside that passes its failure on is bound to a let on the line before the statement first, so that the failure still
+// passes on to the caller instead of the fix's otherwise.
+enum Failure implements Error
+	refused
+end 'Failure'
+
+function wide(n Count) returns Count throws Failure
+	if n == 0 'refused'
+		throw Failure.refused
+	end 'refused'
+	return n
+end 'wide'
+
+function cast(n Count) returns Count throws Failure
+	let tried16 = try wide(n)
+	let small = try tried16 as Byte otherwise panic("out of range")
+	return small
+end 'cast'
+
+function sum(n Count) returns Count throws Failure
+	let tried21 = try wide(n)
+	let total = try tried21 * 2 + 1 otherwise panic("out of range")
+	return total
+end 'sum'
+
+function given(n Count) returns Byte throws Failure
+	let tried26 = try wide(n)
+	return try tried26 as Byte otherwise panic("out of range")
+end 'given'
+
+function both(n Count) returns Byte throws Failure
+	let tried30 = try wide(n)
+	let tried30b = try wide(n)
+	if (try tried30 + tried30b otherwise panic("out of range")) > 9 'big'
+		return 9
+	end 'big'
+	return 0
+end 'both'
+
+function main() returns ExitCode
+	print("{try cast(3) otherwise 0} {try sum(3) otherwise 0} {try given(3) otherwise 0} {try both(3) otherwise 0}\n")
+	print("{try cast(0) otherwise 7}\n")
+	return 0
+end 'main'

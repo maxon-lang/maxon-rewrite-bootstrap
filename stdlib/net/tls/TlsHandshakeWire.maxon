@@ -65,7 +65,8 @@ type TlsReader
 	end 'finish'
 
 	function readUnsigned(mutates self, width TlsWireWidth) returns TlsWireValue throws TlsCodecError
-		return try (try readWord(try width.rawValue as _helpers.ByteWordWidth otherwise panic("out of range"))) as TlsWireValue otherwise panic("out of range")
+		let tried2115 = try readWord(try width.rawValue as _helpers.ByteWordWidth otherwise panic("out of range"))
+		return try tried2115 as TlsWireValue otherwise panic("out of range")
 	end 'readUnsigned'
 
 	function readWord(mutates self, width _helpers.ByteWordWidth) returns OrderedWord throws TlsCodecError
@@ -91,7 +92,8 @@ type TlsReader
 	end 'readRemaining'
 
 	function readBoundedVector(mutates self, prefix TlsLengthPrefix, minimum TlsVectorBytes, maximum TlsVectorBytes) returns TlsReader throws TlsCodecError
-		let length = try (try readWord(prefix.width())) as TlsVectorBytes otherwise panic("out of range")
+		let tried2126 = try readWord(prefix.width())
+		let length = try tried2126 as TlsVectorBytes otherwise panic("out of range")
 		if length < minimum or length > maximum or length > remaining() 'length'
 			throw TlsCodecError.decodeError
 		end 'length'
