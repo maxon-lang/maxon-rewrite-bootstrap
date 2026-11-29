@@ -1232,7 +1232,7 @@ end 'uncheckedStart'
 function callFailureStart(t ast.Tree, call ast.NodeID) returns diag.U32
 	let callee = ast.callExprCallee(t, id: call)
 	if t.kindOf(callee) == ast.NodeKind.memberExpr and namesReservedSurface(t, e: ast.memberExprObj(t, id: callee)) 'surface'
-		return t.startOf(callee)
+		return t.startOf(ast.memberExprObj(t, id: callee))
 	end 'surface'
 	return t.reportStartOf(call)
 end 'callFailureStart'
