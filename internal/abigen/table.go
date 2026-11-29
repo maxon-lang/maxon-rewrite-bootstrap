@@ -518,7 +518,9 @@ var layouts = []layoutConst{
 		"where the scheduler's record holds how many times a thread's wait has returned: stopped on its event (waitStopped) or in the event queue's wait, stepped atomically."},
 	{"schedServiceTableOffset", 321, false, toRuntime,
 		"where the scheduler's record holds the service table (servicetable.maxon): its lock, its free lists and how many records it has carved, made with the scheduler."},
-	// The service table's two words start a line of the record's own (words 318 and 319 are left empty), which only the
+	{"schedDescendantsOffset", 318, false, toRuntime,
+		"where the scheduler's record holds the tracking of the process's descendants (process.maxon): 0 until it is decided, 1 while a thread decides it, 2 where the process does not track them, and else the address of the tracking's record."},
+	// The service table's two words start a line of the record's own (word 319 is left empty; 318 holds the descendants' tracking), which only the
 	// processors' addresses after them share: every handle's decode reads the directory, and the counters before it are
 	// stepped by every thread.
 	{"schedServiceDirectoryOffset", 320, false, toRuntime,

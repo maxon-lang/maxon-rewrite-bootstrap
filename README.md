@@ -716,7 +716,9 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   `stdlib/files.txt` lists the files converted so far, each with the library module it goes to (its directory under
   `stdlib/`, group included) and, where two files of one module would share a name, the name it takes (`StringHash.maxon`), and the word `graduated` last on the line of a file that has graduated; `stdlib/split.txt`
   lists the declarations of a converted file that go to another module than the file's (`cmd/convert --split`: the
-  conformance half of `Array.maxon` and `FilePath.maxon` is the core's, the methods stay), by the text its
+  conformance half of `Array.maxon` and `FilePath.maxon` is the core's, the methods stay; maxon's `Pid` goes from
+  `Subprocess.maxon` to `system/process`, as `stdlib/system/process/Subprocess.maxon`, since `Process` names it and the
+  subprocess module names the process module), by the text its
   first line starts with and, to move only some members of an extension, their names, so a split is a rule that a
   regeneration repeats, and one that no longer fits its file fails. The lines for `String.maxon` and `Array.maxon`, which
   have graduated, stay as the record of the layout their conversions gave (the conformance halves are
@@ -802,7 +804,8 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   pushes each element instead, as the conversion did. The conversion still does the same for an array that a program resizes and then fills from 0 in a loop over a counter, as some of maxon's
   spec tests of the library tier do: the resize is a `truncate(0)` and a `reserve`, and each store a push. It leaves out a conditional region that declares only names the compiler builds in (maxon's `ExitCode`,
   whose range each system's branch sets), and a method that calls a raw function the table lacks, with the constants and
-  private methods that only such methods reach. The modules are layers, as a program's are: maxon's library names any of its declarations from any file, so
+  private methods that only such methods reach. maxon's `report.managed.toCString()`, the address of a byte array's own buffer
+  that `__Builtins.processEndDescendants` writes into, is `report.managed`, which the row takes `mutates` (`dropBufferCStrings`). The modules are layers, as a program's are: maxon's library names any of its declarations from any file, so
   the layout puts files that name each other in one module and each other module above the ones it names. Every program is
   compiled with it (`project.addLibrary`): its directories are modules after the program's, flagged `isLibrary`, the root's
   path being `stdlib` and each one under it `stdlib.<path>`, so no program module shares one, and `Project.library` names the
@@ -5186,6 +5189,9 @@ records that have no fields (`internal/builtingen/table.go`), so a program calls
 | `Process.id()` | `Count`, the running process's id (`GetCurrentProcessId`); maxon's `Pid` is the same unsigned 64-bit integer | — |
 | `Process.setExitCode(code)` | — (the process ends with the last code set in place of `main`'s; see "Where it differs from Maxon") | — |
 | `Process.exit(code)` | — (never returns: the process ends at once with the code, nothing dropped and nothing else finishing; the ordinary end is a return from `main`; see "Where it differs from Maxon") | — |
+| `Process.isAlive(pid)` | `bool`, maxon's (the library's, over `__Builtins.processIsAlive`): whether a process of the id is running, false for 0, for an id past 2^31 - 1 and for a process that has ended, whether or not its parent has waited for it (`kill(pid, 0)` and the process's state, a zombie being one that has ended, on Linux and macOS; `OpenProcess` and a wait that times out on Windows, where an id off the granule of four is none) | — |
+| `Process.namespace()` | `String`, maxon's (over `__Builtins.processNamespace`): the name of the pid space the process belongs to, empty where the host cannot say: the target of `/proc/self/ns/pid` on Linux, `kern.bootsessionuuid` on macOS, the `MachineGuid` of `HKLM\SOFTWARE\Microsoft\Cryptography` on Windows | — |
+| `Process.endDescendants()` | `DescendantProcessArray`, maxon's (over `__Builtins.processEndDescendants`, `runtime/process.maxon`): ends every live descendant of the process, detached ones included, waits until each has ended (at most five seconds after the kills, past which it panics) and answers each as a `DescendantProcess` (`pid`, and `name`, the host's name of its executable with each byte outside printable ASCII a `?`). A program that calls it tracks its descendants from its first child on: Linux makes it the subreaper of its orphans (`PR_SET_CHILD_SUBREAPER`), Windows puts it in a job that nothing it starts can leave, with one inside it that a detached child breaks away from; macOS finds what the parents it lists lead to (see "Where it differs from Maxon"). Any program whose environment holds `MAXON_TRACK_DESCENDANTS=A<token>` tracks them too, turns the `A` into a `D` for its children, and when main and everything it started have finished, ends what it left running and writes `@@maxon-spec@@!<pid> <name>\t<token>` of each to standard error, as maxon's harness gate does | — |
 | `Process.enterBackgroundPriority()` | `FullRangeInt` (maxon's `BackgroundPriority`), the priority the system reports after the call lowered the process's own: Windows' priority class, 16384 (`BELOW_NORMAL_PRIORITY_CLASS`, `SetPriorityClass`, read back by `GetPriorityClass`), and a nice value, 10, on Linux (`setpriority(PRIO_PROCESS, 0, 10)`, read back by `getpriority`, which the kernel answers as 20 minus the nice value) and on macOS (libSystem's `setpriority` and `getpriority`); the processes and threads started afterwards inherit it (on Linux a thread already running keeps its value; macOS scopes it to the process). Asking twice sinks no further. The interpreter does not change its host's priority, so a program that asks is `// native-only` | — |
 | `Clock.nowNanos()` | `InstantNanos`, the monotonic clock in nanoseconds; only differences of two readings mean anything (see "Where it differs from Maxon"). The library's `stdlib/system/clock` extends `Clock` with maxon's `nowMs`, `osTickMs`, `threadCpuTicks`, `elapsedMs`, `elapsedNanos` and `remainingMs`, and declares `WallClock` and `CivilDate` | — |
 | `Scheduler.processorCount()` | `Count`, the workers the runtime runs behaviours on: `MAXON_MAX_PROCS` when it holds a count, else the machine's processors (`GetActiveProcessorCount`); maxon's `SchedulerProcessorCount` is the same unsigned 64-bit integer; the interpreter has one worker and answers 1 | — |
@@ -5254,7 +5260,7 @@ records that have no fields (`internal/builtingen/table.go`), so a program calls
   it with maxon's `currentEnvironmentEntries()` (`StringArray`, one `NAME=VALUE` entry per element in the order the system
   reports them, `environmentUnreadable` where it hands over none), `envEntryName(entry)`, `envEntryValue(entry)` (an entry
   divides at its first `=` after byte 0, as a Windows entry `=C:=C:\dir` is named `=C:`), `envNameKey(name)` (lowercased on
-  Windows, as given elsewhere), `EnvNameValueSeparator` and `BackgroundPriority`. The walk is `__Builtins.osEnvironmentEntry(index)`
+  Windows, as given elsewhere), `EnvNameValueSeparator` and `BackgroundPriority`, and with `isAlive`, `namespace` and `endDescendants` (above), `DescendantProcess`, `DescendantProcessArray` and maxon's `Pid`, which the conversion moves there from `Subprocess.maxon`. The walk is `__Builtins.osEnvironmentEntry(index)`
   (`rt.os.environmentEntry`, `runtime/environment.maxon`), a fresh buffer of bytes for the entry at an index, empty past the
   last and one NUL byte where the system has no environment, neither of which an entry is: `GetEnvironmentStringsW` on
   Windows, converted from UTF-16 entry by entry, and on Linux and macOS the vector of entries the process started with.
@@ -7030,12 +7036,22 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   `"70000"`, an `int`'s `"9223372036854775808"`, a float's `"1e309"`) is `outOfRange`, and `invalidFormat` is a text that
   is not written as the type's values are, so a program tells the two apart.
 - `try p.get(k).n = v` is minimaxon's: a try before an assignment's target covers the call that lends the place and passes
-- **`Process` has not `isAlive`, `namespace`, `endDescendants` or `DescendantProcess`**, and `Process.id()` gives a `Count`, not
-  a `Pid` (declared in `stdlib/system/subprocess`, beside the library's Subprocess): the first three need a raw function that lists or
-  tests the host's processes, which this runtime has not. The conversion leaves them out with the helpers only they reach.
+- **`Process.id()` gives a `Count`, not a `Pid`**, since it is a built-in and `Pid` is the library's (`stdlib/system/process`):
+  the two are the same unsigned 64-bit integer, which a program casts between. `__Builtins.processIsAlive` takes the id as a
+  word of no sign, where maxon's takes a signed one, so a `Pid` goes into it whole and a negative constant is refused (`E3005`)
+  where maxon answers false; `Process.isAlive` answers false for any id past 2^31 - 1, as maxon's does.
   `Process.currentEnvironmentEntries()` and the rest of the environment functions are maxon's, but the interpreter has no way to
   walk its own environment that the compiler's seed compiles, so a program that calls one is `// native-only` and halts under
-  the interpreter, as one that enters background priority does.
+  the interpreter, as one that enters background priority does, and as one that asks `Process.isAlive`, `Process.namespace` or
+  `Process.endDescendants`, which the seed cannot ask of its own process, or which would end the interpreter's descendants.
+- **`Process.endDescendants` on macOS finds only what the parents it lists lead to.** macOS keeps no subreaper and no job, so
+  a process whose parent ended is launchd's. maxon's runtime finds such an orphan by the original parent's unique id that the
+  kernel keeps (`proc_pidinfo`'s `PROC_PIDUNIQIDENTIFIERINFO`, against a ledger of the children the process started) and by
+  `MAXON_TRACK_DESCENDANTS=D<pid>` in its environment (`sysctl`'s `KERN_PROCARGS2`); the committed seed's link has neither
+  libSystem function among those it binds (`macosImports`, which lists them now), so the runtime cannot call them until a seed
+  renewal. Until then an end there lists every process by `kern.proc.all` and follows the parents from this one, and the
+  orphan of a descendant that ended before the end looked runs on; an armed process turns the variable's `A` into a `D` in place,
+  as on Linux, rather than rewriting it to its id.
   its failure on, where maxon has no place a call lends to be changed.
 - `SlotMap with T` and `SlotKey with T` are minimaxon's (`stdlib/collections/slotmap`), where maxon has no slot map: minimaxon's
   replacement for pointers, a SlotMap of nodes that name each other by generational key.

@@ -558,6 +558,9 @@ let schedParkWakesOffset = 2536 as Count
 // schedServiceTableOffset is where the scheduler's record holds the service table (servicetable.maxon): its lock, its free lists and how many records it has carved, made with the scheduler.
 let schedServiceTableOffset = 2568 as Count
 
+// schedDescendantsOffset is where the scheduler's record holds the tracking of the process's descendants (process.maxon): 0 until it is decided, 1 while a thread decides it, 2 where the process does not track them, and else the address of the tracking's record.
+let schedDescendantsOffset = 2544 as Count
+
 // schedServiceDirectoryOffset is where the scheduler's record holds the service table's directory, the address of each of its segments by its number, a word each, 0 until it is carved: a handle's index is found by one load of it and an offset in the segment.
 let schedServiceDirectoryOffset = 2560 as Count
 
@@ -1801,6 +1804,9 @@ let macosSpawnSetSid = 1024 as Count
 	// linuxSysChdir is chdir(path).
 	let linuxSysChdir = 49 as Count
 
+	// linuxSysPrctl is prctl(option, argument): PR_SET_CHILD_SUBREAPER makes the process the parent of its descendants' orphans.
+	let linuxSysPrctl = 167 as Count
+
 	// linuxSysFutex is futex(address, operation, value, timeout, address2, value3).
 	let linuxSysFutex = 98 as Count
 
@@ -2031,6 +2037,9 @@ let macosSpawnSetSid = 1024 as Count
 
 	// linuxSysUnlink is unlink(path), which refuses a directory.
 	let linuxSysUnlink = 87 as Count
+
+	// linuxSysPrctl is prctl(option, argument): PR_SET_CHILD_SUBREAPER makes the process the parent of its descendants' orphans.
+	let linuxSysPrctl = 157 as Count
 
 	// linuxSysFutex is futex(address, operation, value, timeout, address2, value3).
 	let linuxSysFutex = 202 as Count

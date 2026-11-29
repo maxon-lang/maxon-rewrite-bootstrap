@@ -223,5 +223,7 @@ function mainRun(code Count) returns Count
 	_ = queueReady(__Raw.threadContext(), g: g)
 	drainScheduler(__Raw.threadContext())
 	let result = greenTake(g)
-	return exitCodeAfter(__Raw.loadWord(__Raw.threadContext(), offset: contextSchedulerOffset), code: result)
+	let scheduler = __Raw.loadWord(__Raw.threadContext(), offset: contextSchedulerOffset)
+	descendantsAtExit(scheduler)
+	return exitCodeAfter(scheduler, code: result)
 end 'mainRun'

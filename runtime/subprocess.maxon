@@ -659,7 +659,7 @@ function runChild(executable String, arguments Count, directory String, hasInput
 	__Raw.storeWord(request, offset: requestErrorLimitOffset, value: noLimit)
 	__Raw.storeWord(request, offset: requestFlagsOffset, value: 0)
 	let run = newRun()
-	let failure = startChild(request, run: run)
+	let failure = startTrackedChild(request, run: run)
 	free(request)
 	free(blob)
 	if failure != 0 'failed'
@@ -685,6 +685,13 @@ function runChild(executable String, arguments Count, directory String, hasInput
 	succeed(errorAddress)
 	return code
 end 'runChild'
+
+// startTrackedChild starts the child that a request describes, as startChild does, with the tracking of the process's descendants
+// decided before it (process.maxon).
+function startTrackedChild(request Count, run Count) returns Count
+	descendantsBeforeStart()
+	return startChild(request, run: run)
+end 'startTrackedChild'
 
 // osRun runs an executable with arguments and gives its exit code, and stores what the child wrote to its standard output
 // and error as strings at the two addresses. An executable that is not found fails with the first case of the error. A

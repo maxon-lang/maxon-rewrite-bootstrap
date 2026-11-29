@@ -667,7 +667,7 @@ end 'spawnRequest'
 // where there is none. A child of the mode streaming has its two output streams made, to be read on demand.
 function spawnAnswer(request Count, held Count, mode Count) returns Count
 	let run = newRun()
-	let failure = startChild(request, run: run)
+	let failure = startTrackedChild(request, run: run)
 	let detached = isDetached(request)
 	free(request)
 	if failure != 0 'failed'

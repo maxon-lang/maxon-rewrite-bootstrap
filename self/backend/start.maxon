@@ -54,8 +54,19 @@ export function schedulerChoice() returns SchedulerChoice
 	var witnesses = ast.StringList.create(0)
 	witnesses.push(ir.rtSymbol(ir.Rt.rtStackSwitch))
 	witnesses.push(ir.rtSymbol(ir.Rt.rtSchedCounter))
-	return SchedulerChoice.make(witnesses, substitutes: substitutes)
+	var options = LinkOptionList.create(0)
+	options.push(descendantsOption())
+	return SchedulerChoice.make(witnesses, substitutes: substitutes, options: options)
 end 'schedulerChoice'
+
+// descendantsOption is how the link decides whether a program tracks its descendants from its first child on, whatever its
+// environment says: one that ends them (rt.os.endDescendants) does, and any other only where a token asks for it, the form of
+// the runtime's rt.descendantsTrackedAlways that answers false in its place (runtime/process.maxon).
+function descendantsOption() returns LinkOption
+	var substitutes = SubstituteList.create(0)
+	substitutes.push(Substitute.make(ir.rtSymbol(ir.Rt.rtDescendantsTrackedAlways), alone: ir.rtSymbol(ir.Rt.rtDescendantsTrackedOnToken)))
+	return LinkOption.make(ir.rtSymbol(ir.Rt.rtOsEndDescendants), substitutes: substitutes)
+end 'descendantsOption'
 
 // emitStartData reserves the words of Process.setExitCode, of the pins in a program without the scheduler, and of the
 // processor's features that the runtime finds when it first asks.

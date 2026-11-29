@@ -198,6 +198,29 @@ function lowerProcessId(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c 
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsProcessId, kind: IrKind.kindScalar, args: RegList.create(0))
 end 'lowerProcessId'
 
+function lowerProcessIsAlive(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let pid = try args.get(0) otherwise panic("processIsAlive takes one argument, which the checker has seen")
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsProcessIsAlive, kind: IrKind.kindScalar, args: argsOf1(pid))
+end 'lowerProcessIsAlive'
+
+// lowerProcessNamespace is a fresh byte array of the name of the process's pid space: the box of an array of bytes, which a
+// __ManagedMemory of bytes is.
+function lowerProcessNamespace(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsProcessNamespace, kind: IrKind.kindManaged, args: RegList.create(0))
+end 'lowerProcessNamespace'
+
+// lowerProcessExecutablePathBytes is a fresh byte array of the running executable's path, which __Builtins.executablePath gives.
+function lowerProcessExecutablePathBytes(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsExecutablePathBytes, kind: IrKind.kindManaged, args: RegList.create(0))
+end 'lowerProcessExecutablePathBytes'
+
+// lowerProcessEndDescendants ends the process's descendants and writes their report into the buffer it is given.
+function lowerProcessEndDescendants(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let buffer = try args.get(0) otherwise panic("processEndDescendants takes two arguments, which the checker has seen")
+	let capacity = try args.get(1) otherwise panic("processEndDescendants takes two arguments, which the checker has seen")
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsEndDescendants, kind: IrKind.kindScalar, args: argsOf2(buffer, b: capacity))
+end 'lowerProcessEndDescendants'
+
 function lowerClockNowNanos(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsClockNanos, kind: IrKind.kindScalar, args: RegList.create(0))
 end 'lowerClockNowNanos'

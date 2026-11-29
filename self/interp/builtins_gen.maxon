@@ -771,6 +771,22 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryOsEndChildrenWithProcess(vm, f: f, x: x)
 		return
 	end 'rtOsEndChildrenWithProcess'
+	if symbol == ir.Rt.rtOsProcessIsAlive 'rtOsProcessIsAlive'
+		try entryOsProcessIsAlive(vm, f: f, x: x)
+		return
+	end 'rtOsProcessIsAlive'
+	if symbol == ir.Rt.rtOsProcessNamespace 'rtOsProcessNamespace'
+		try entryOsProcessNamespace(vm, f: f, x: x)
+		return
+	end 'rtOsProcessNamespace'
+	if symbol == ir.Rt.rtOsEndDescendants 'rtOsEndDescendants'
+		try entryOsEndDescendants(vm, f: f, x: x)
+		return
+	end 'rtOsEndDescendants'
+	if symbol == ir.Rt.rtOsExecutablePathBytes 'rtOsExecutablePathBytes'
+		entryOsExecutablePathBytes(vm, f: f, x: x)
+		return
+	end 'rtOsExecutablePathBytes'
 	if symbol == ir.Rt.rtOsClockNanos 'rtOsClockNanos'
 		entryOsClockNanos(vm, f: f, x: x)
 		return
@@ -1182,8 +1198,11 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	if symbol == ir.Rt.rtServicePostedPark or symbol == ir.Rt.rtBehaviourResumed or symbol == ir.Rt.rtPinUnheld or symbol == ir.Rt.rtMainRun 'internal8'
 		panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
 	end 'internal8'
-	if symbol == ir.Rt.rtMainGreen or symbol == ir.Rt.rtAsyncNew or symbol == ir.Rt.rtAsyncStart 'internal9'
+	if symbol == ir.Rt.rtMainGreen or symbol == ir.Rt.rtAsyncNew or symbol == ir.Rt.rtAsyncStart or symbol == ir.Rt.rtDescendantsTrackedAlways 'internal9'
 		panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
 	end 'internal9'
+	if symbol == ir.Rt.rtDescendantsTrackedOnToken 'internal10'
+		panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
+	end 'internal10'
 	panic("interp: a call of no runtime entry")
 end 'runtimeEntry'

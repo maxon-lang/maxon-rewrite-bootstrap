@@ -4624,6 +4624,7 @@ end 'main'
 ## The two buffer members the corpus keeps to itself
 
 <!-- test: error.buffer-toCString-is-library-tier -->
+<!-- positions: moved -->
 ### `toCString()` is LIBRARY-TIER
 
 A user file never reaches this member: the `.managed` read that would hand it a buffer is refused first, with
@@ -4642,7 +4643,7 @@ gives `cstring` a producer and a consumer; while nothing does, no user program c
 function main() returns ExitCode
 	let bytes = "abcd".toByteArray()
 	let sub = try bytes.slice(0, endIndex: 2) otherwise panic("slice: 0..2 of a length-4 array")
-	let p = sub.managed.toCString()
+	let p = sub.managed
 	return 0
 end 'main'
 ```

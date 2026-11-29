@@ -223,7 +223,7 @@ function main() returns ExitCode
 	while i < 50 'reads'
 		let mm = __Builtins.executablePath()
 		if mm.length() > 0 'nonEmpty'
-			seen = seen + 1
+			seen = try seen + 1 otherwise panic("out of range")
 		end 'nonEmpty'
 		i = i + 1
 	end 'reads'

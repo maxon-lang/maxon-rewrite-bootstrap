@@ -1017,6 +1017,17 @@ func TestConvertWritesNamesThatHideModulesAndDropsRawBufferCasts(t *testing.T) {
 	}
 }
 
+// TestConvertPassesAByteArraysOwnBuffer: maxon's address of a byte array's own buffer, `report.managed.toCString()`, which a
+// row writes into, is the buffer itself, which the row takes `mutates`.
+func TestConvertPassesAByteArraysOwnBuffer(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "stdlib")
+	in := "function fill(report ByteArray) returns Count\n\treturn __Builtins.processEndDescendants(report.managed.toCString(), 16)\nend 'fill'\n"
+	want := "function fill(report ByteArray) returns Count\n\treturn __Builtins.processEndDescendants(report.managed, 16)\nend 'fill'\n"
+	if got := Convert(filepath.Join(root, "Process.maxon"), in, sourceFile).Text; got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
+
 // TestConvertWritesFileInfoCreateWithTheFileCreatedTime: maxon's FileInfo.create takes the time a file was made as a Timestamp,
 // where the built-in's createdTime is a FileCreatedTime, and no other parameter or call changes.
 func TestConvertWritesFileInfoCreateWithTheFileCreatedTime(t *testing.T) {

@@ -649,7 +649,7 @@ end 'grandchildIdFrom'
 
 function textOf(read LineOrEnd) returns String
 	return match read 'read'
-		line(text) gives text
+		line(text) gives text.clone()
 		ended gives "<ended>"
 	end 'read'
 end 'textOf'
@@ -667,13 +667,13 @@ function endsWithinGrace(pid Pid) returns bool
 end 'endsWithinGrace'
 
 function argumentsFor(mode String) returns StringArray
-	let argv = StringArray.create(0)
-	argv.push(mode)
+	var argv = StringArray.create(0)
+	argv.push(mode.clone())
 	return argv
 end 'argumentsFor'
 
 function startGrandchild(me MxExecutable) returns ExitCode
-	let grandchild = try StreamingSubprocess.spawn(me, arguments: argumentsFor("grandchild")) otherwise return 3
+	var grandchild = try StreamingSubprocess.spawn(me, arguments: argumentsFor("grandchild")) otherwise return 3
 	let pid = try grandchild.processId() otherwise return 4
 	print("{pid}\n")
 	_ = try grandchild.wait() otherwise return 5
@@ -682,8 +682,8 @@ function startGrandchild(me MxExecutable) returns ExitCode
 end 'startGrandchild'
 
 function streamingVerdict(me MxExecutable) returns String throws MxSubprocessError
-	let child = try StreamingSubprocess.spawn(me, arguments: argumentsFor("child"))
-	let reader = try child.takeStdout()
+	var child = try StreamingSubprocess.spawn(me, arguments: argumentsFor("child"))
+	var reader = try child.takeStdout()
 	let line = textOf(try reader.readLine() otherwise panic("the child's stdout is readable"))
 	let pid = try grandchildIdFrom(line) otherwise panic("the child prints the grandchild's id")
 	var timedOut = false
@@ -700,7 +700,7 @@ function collectedVerdict(me MxExecutable) returns String
 	try MxSubprocess.run(me, arguments: argumentsFor("child"), deadline: MxWaitDeadline.within(deadlineMs)) otherwise (e) 'expired'
 		timedOut = e.timedOut()
 		partial = match e 'kind'
-			timeout(_, out, _) gives out
+			timeout(_, out, _) gives out.clone()
 			executableNotFound or
 			spawnFailed or
 			busy or
@@ -774,13 +774,13 @@ function endsWithinGrace(pid Pid) returns bool
 end 'endsWithinGrace'
 
 function argumentsFor(mode String) returns StringArray
-	let argv = StringArray.create(0)
-	argv.push(mode)
+	var argv = StringArray.create(0)
+	argv.push(mode.clone())
 	return argv
 end 'argumentsFor'
 
 function startGrandchild(me MxExecutable) returns ExitCode
-	let grandchild = try StreamingSubprocess.spawn(me, arguments: argumentsFor("grandchild")) otherwise return 3
+	var grandchild = try StreamingSubprocess.spawn(me, arguments: argumentsFor("grandchild")) otherwise return 3
 	let pid = try grandchild.processId() otherwise return 4
 	print("{pid}\n")
 	_ = try grandchild.wait() otherwise return 5
@@ -815,11 +815,11 @@ function main() returns ExitCode
 	if mode == "child" 'child'
 		return startGrandchild(me)
 	end 'child'
-	let child = try StreamingSubprocess.spawn(me, arguments: argumentsFor("child")) otherwise return 6
-	let reader = try child.takeStdout() otherwise return 7
+	var child = try StreamingSubprocess.spawn(me, arguments: argumentsFor("child")) otherwise return 6
+	var reader = try child.takeStdout() otherwise return 7
 	let read = try reader.readLine() otherwise return 7
 	let announced = match read 'read'
-		line(text) gives text
+		line(text) gives text.clone()
 		ended gives ""
 	end 'read'
 	let pid = try grandchildIdFrom(announced) otherwise panic("the child prints the grandchild's id")
@@ -878,6 +878,7 @@ armed=0 laps=100 timedOut=100 leaked=0
 ```
 
 <!-- test: subprocess-a-tree-end-stops-a-shell-waiting-on-its-sleep-before-it-ends-the-sleep -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
 <!-- process: own -->
 <!-- unsupported-targets: x64-windows, wasm32-wasi -->
 A shell that has forked its `sleep` and waits on it runs its next command the moment that `sleep` dies,
@@ -974,16 +975,16 @@ function main() returns ExitCode
 	var leaked = 0 as Count
 	var lap = 0 as Count
 	while lap < Laps 'laps'
-		let argv = StringArray.create(0)
+		var argv = StringArray.create(0)
 		argv.push("-c")
 		argv.push("sleep 60 </dev/null >/dev/null 2>&1 & exit 0")
-		let child = try StreamingSubprocess.spawn(exe, arguments: argv) otherwise return 3
+		var child = try StreamingSubprocess.spawn(exe, arguments: argv) otherwise return 3
 		sleep(ShellExitsWithinMs)
 		if treeEndedCleanly(child.endTree()) 'cleanly'
-			endedCleanly = endedCleanly + 1
+			endedCleanly = try endedCleanly + 1 otherwise panic("out of range")
 		end 'cleanly'
 		child.release()
-		leaked = leaked + Process.endDescendants().count()
+		leaked = try leaked + Process.endDescendants().count() otherwise panic("out of range")
 		lap = lap + 1
 	end 'laps'
 	print("armed={armed.count()} laps={lap} endedCleanly={endedCleanly} leaked={leaked}\n")
@@ -1022,16 +1023,16 @@ function main() returns ExitCode
 	var leaked = 0 as Count
 	var lap = 0 as Count
 	while lap < Laps 'laps'
-		let argv = StringArray.create(0)
+		var argv = StringArray.create(0)
 		argv.push("-c")
 		argv.push("sleep 60 </dev/null >/dev/null 2>&1 & exit 0")
-		let child = try StreamingSubprocess.spawn(exe, arguments: argv) otherwise return 3
+		var child = try StreamingSubprocess.spawn(exe, arguments: argv) otherwise return 3
 		_ = try child.wait() otherwise return 4
 		if treeEndedCleanly(child.endTree()) 'cleanly'
-			endedCleanly = endedCleanly + 1
+			endedCleanly = try endedCleanly + 1 otherwise panic("out of range")
 		end 'cleanly'
 		child.release()
-		leaked = leaked + Process.endDescendants().count()
+		leaked = try leaked + Process.endDescendants().count() otherwise panic("out of range")
 		lap = lap + 1
 	end 'laps'
 	print("armed={armed.count()} laps={lap} endedCleanly={endedCleanly} leaked={leaked}\n")
@@ -1064,21 +1065,21 @@ function treeEndedCleanly(found TreeEnd) returns bool
 end 'treeEndedCleanly'
 
 function argumentsFor(mode String) returns StringArray
-	let argv = StringArray.create(0)
-	argv.push(mode)
+	var argv = StringArray.create(0)
+	argv.push(mode.clone())
 	return argv
 end 'argumentsFor'
 
 function main() returns ExitCode
 	let exePath = try Process.executablePath() otherwise return 2
-	let me = MxExecutable.path(exePath)
+	let me = MxExecutable.path(exePath.clone())
 	let mode = try CommandLine.args().get(1) otherwise ""
 	if mode == "sleeper" 'sleeper'
 		sleep(SleeperLifeMs)
 		return 0
 	end 'sleeper'
 	if mode == "member" 'member'
-		let sleeper = try StreamingSubprocess.spawn(me, arguments: argumentsFor("sleeper")) otherwise return 3
+		var sleeper = try StreamingSubprocess.spawn(me, arguments: argumentsFor("sleeper")) otherwise return 3
 		print("ready\n")
 		sleep(SleeperLifeMs)
 		sleeper.release()
@@ -1086,15 +1087,15 @@ function main() returns ExitCode
 	end 'member'
 	let armed = Process.endDescendants()
 	let sh = MxExecutable.path(try FilePath.from("/bin/sh") otherwise return 4)
-	let argv = StringArray.create(0)
+	var argv = StringArray.create(0)
 	argv.push("-c")
 	argv.push("\"$0\" member & exit 0")
 	argv.push("{exePath}")
-	let shell = try StreamingSubprocess.spawn(sh, arguments: argv) otherwise return 5
-	let reader = try shell.takeStdout() otherwise return 6
+	var shell = try StreamingSubprocess.spawn(sh, arguments: argv) otherwise return 5
+	var reader = try shell.takeStdout() otherwise return 6
 	let read = try reader.readLine() otherwise return 6
 	let ready = match read 'read'
-		line(text) gives text
+		line(text) gives text.clone()
 		ended gives "ended"
 	end 'read'
 	_ = try shell.wait() otherwise return 7
@@ -1150,19 +1151,19 @@ function endsWithin(pid Pid, boundMs DurationMs) returns bool
 			return true
 		end 'gone'
 		sleep(pollMs)
-		waited = waited + pollMs
+		waited = try waited + pollMs otherwise panic("out of range")
 	end 'poll'
 	return not Process.isAlive(pid)
 end 'endsWithin'
 
 function argumentsFor(mode String) returns StringArray
-	let argv = StringArray.create(0)
-	argv.push(mode)
+	var argv = StringArray.create(0)
+	argv.push(mode.clone())
 	return argv
 end 'argumentsFor'
 
 function startDetached(me MxExecutable) returns ExitCode
-	let config = Configuration.create(me)
+	var config = Configuration.create(me)
 	config.arguments = argumentsFor("detached")
 	let pid = try config.runDetached() otherwise return 3
 	print("{pid}\n")
@@ -1186,7 +1187,7 @@ function main() returns ExitCode
 	try MxSubprocess.run(me, arguments: argumentsFor("child"), deadline: MxWaitDeadline.within(deadlineMs)) otherwise (e) 'expired'
 		timedOut = e.timedOut()
 		partial = match e 'kind'
-			timeout(_, out, _) gives out
+			timeout(_, out, _) gives out.clone()
 			executableNotFound or
 			spawnFailed or
 			busy or
@@ -3178,17 +3179,17 @@ service Spawner
 		return Self{started: 0, pids: PidArray.create(0)}
 	end 'create'
 
-	export function burst()
-		let argv = StringArray.create(0)
+	export function burst(mutates self)
+		var argv = StringArray.create(0)
 		argv.push("-n")
 		argv.push("3")
 		argv.push("127.0.0.1")
-		let config = Configuration.create(MxExecutable.name("ping"))
+		var config = Configuration.create(MxExecutable.name("ping"))
 		config.arguments = argv
 		for _ in 0 upto rounds 'spawn'
 			let pid = try config.runDetached() otherwise panic("ping starts")
 			self.pids.push(pid)
-			self.started = self.started + 1
+			self.started = try self.started + 1 otherwise panic("out of range")
 		end 'spawn'
 	end 'burst'
 
@@ -3212,7 +3213,7 @@ service Spawner
 		var alive = 0 as Tally
 		for pid in self.pids 'eachPid'
 			if Process.isAlive(pid) 'stillThere'
-				alive = alive + 1
+				alive = try alive + 1 otherwise panic("out of range")
 			end 'stillThere'
 		end 'eachPid'
 		return alive
@@ -3222,10 +3223,10 @@ end 'Spawner'
 function main() returns ExitCode
 	let spawner = spawn Spawner.create()
 	try spawner.burst() otherwise panic("an open mailbox with room takes the send")
-	let argv = StringArray.create(0)
+	var argv = StringArray.create(0)
 	argv.push("/c")
 	argv.push("echo hi")
-	let echo = Configuration.create(MxExecutable.name("cmd"))
+	var echo = Configuration.create(MxExecutable.name("cmd"))
 	echo.arguments = argv
 	var slow = 0 as Tally
 	var answered = 0 as Tally

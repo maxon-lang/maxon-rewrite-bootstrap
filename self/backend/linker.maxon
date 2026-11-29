@@ -175,15 +175,42 @@ export typealias SubstituteList = Array with Substitute
 // SchedulerChoice is how a link decides whether a program runs the scheduler, by reachability: the program is linked as one
 // of a single thread, every substitute in place of its symbol, and when the live code then reaches a witness it uses the
 // scheduler, and is linked again with every symbol its own. The witnesses are code that whatever needs the scheduler
-// reaches, and nothing else does.
+// reaches, and nothing else does. The options are the other parts of the runtime a link leaves out the same way: each has its
+// substitutes in place until the live code reaches its witness.
 export type SchedulerChoice
 	var witnesses as ast.StringList
 	var substitutes as SubstituteList
+	var options as LinkOptionList
 
-	export static function make(consumes witnesses ast.StringList, consumes substitutes SubstituteList) returns SchedulerChoice
-		return SchedulerChoice{witnesses: witnesses, substitutes: substitutes}
+	export static function make(consumes witnesses ast.StringList, consumes substitutes SubstituteList, consumes options LinkOptionList) returns SchedulerChoice
+		return SchedulerChoice{witnesses: witnesses, substitutes: substitutes, options: options}
 	end 'make'
 end 'SchedulerChoice'
+
+// LinkOption is a part of the runtime that a program links only when its live code reaches witness: until then each of the
+// substitutes stands in place of its symbol.
+export type LinkOption
+	var witness as String
+	var substitutes as SubstituteList
+
+	export static function make(consumes witness String, consumes substitutes SubstituteList) returns LinkOption
+		return LinkOption{witness: witness, substitutes: substitutes}
+	end 'make'
+end 'LinkOption'
+
+export typealias LinkOptionList = Array with LinkOption
+
+// PendingOption is an option whose witness the live code has not reached yet, with the definitions its substitutes stand in for.
+type PendingOption
+	var witness as String
+	var saved as SavedTargetList
+
+	static function make(consumes witness String, consumes saved SavedTargetList) returns PendingOption
+		return PendingOption{witness: witness, saved: saved}
+	end 'make'
+end 'PendingOption'
+
+typealias PendingOptionList = Array with PendingOption
 
 // SavedTarget is the definition of a symbol that a substitute's stands in for while the link marks a program of one thread.
 type SavedTarget
@@ -199,16 +226,16 @@ typealias SavedTargetList = Array with SavedTarget
 
 // substitute puts the definition of each substitute in place of its symbol's, and gives what it replaced. A symbol that no
 // unit defines is named by none, as in a program linked with a runtime of its own.
-function substitute(mutates defined LinkTargetList, symbols SymbolIds, choice SchedulerChoice) returns SavedTargetList
+function substitute(mutates defined LinkTargetList, symbols SymbolIds, substitutes SubstituteList) returns SavedTargetList
 	var saved = SavedTargetList.create(0)
-	for i in 0 upto choice.substitutes.count() 'substitutes'
-		let id = lookupSymbol(symbols, symbol: choice.substitutes[i].symbol)
+	for substitute in substitutes 'substitutes'
+		let id = lookupSymbol(symbols, symbol: substitute.symbol)
 		if id == 0 'unnamed'
 			continue 'substitutes'
 		end 'unnamed'
-		let alone = lookupSymbol(symbols, symbol: choice.substitutes[i].alone)
+		let alone = lookupSymbol(symbols, symbol: substitute.alone)
 		if defined[alone].kind != LinkTargetKind.linkCode 'missing'
-			panic("link: {choice.substitutes[i].alone}, the form of {choice.substitutes[i].symbol} without the scheduler, is not code")
+			panic("link: {substitute.alone}, the form of {substitute.symbol} that a link puts in its place, is not code")
 		end 'missing'
 		saved.push(SavedTarget.make(id, target: defined[id].clone()))
 		defined[id] = defined[alone].clone()
@@ -231,6 +258,16 @@ function reaches(links LinkUnitList, symbols SymbolIds, defined LinkTargetList, 
 	end 'none'
 	return links[defined[id].unit].liveCode[defined[id].part]
 end 'reaches'
+
+// reachesAny is whether the mark found any of the witnesses' code live.
+function reachesAny(links LinkUnitList, symbols SymbolIds, defined LinkTargetList, witnesses ast.StringList) returns bool
+	for witness in witnesses 'witnesses'
+		if reaches(links, symbols: symbols, defined: defined, symbol: witness) 'found'
+			return true
+		end 'found'
+	end 'witnesses'
+	return false
+end 'reachesAny'
 
 // forgetLive makes every section and piece dead again, for another mark from the entry.
 function forgetLive(mutates links LinkUnitList)
@@ -304,17 +341,37 @@ export function link(units LinkUnits, entry String, choice SchedulerChoice, targ
 	if start.kind != LinkTargetKind.linkCode 'entry'
 		panic("no entry symbol {entry}")
 	end 'entry'
-	let saved = substitute(defined, symbols: symbols, choice: choice)
+	let saved = substitute(defined, symbols: symbols, substitutes: choice.substitutes)
+	var pending = PendingOptionList.create(0)
+	for option in choice.options 'options'
+		pending.push(PendingOption.make(option.witness.clone(), saved: substitute(defined, symbols: symbols, substitutes: option.substitutes)))
+	end 'options'
 	markLive(links, units: units, symbols: symbols, defined: defined, start: start)
 	var scheduled = false
-	for witness in choice.witnesses 'witnesses'
-		scheduled = scheduled or reaches(links, symbols: symbols, defined: defined, symbol: witness)
-	end 'witnesses'
-	if scheduled 'scheduler'
-		restore(defined, saved: saved)
-		forgetLive(links)
-		markLive(links, units: units, symbols: symbols, defined: defined, start: start)
-	end 'scheduler'
+	var marking = true
+	while marking 'choose'
+		marking = false
+		if not scheduled and reachesAny(links, symbols: symbols, defined: defined, witnesses: choice.witnesses) 'scheduler'
+			restore(defined, saved: saved)
+			scheduled = true
+			marking = true
+		end 'scheduler'
+		var waiting = PendingOptionList.create(0)
+		while pending.count() > 0 'options'
+			let option = pending.pop()
+			if reaches(links, symbols: symbols, defined: defined, symbol: option.witness) 'taken'
+				restore(defined, saved: option.saved)
+				marking = true
+			end 'taken' else 'waits'
+				waiting.push(option)
+			end 'waits'
+		end 'options'
+		pending = waiting
+		if marking 'again'
+			forgetLive(links)
+			markLive(links, units: units, symbols: symbols, defined: defined, start: start)
+		end 'again'
+	end 'choose'
 	let sizes = layOut(links, arch: target.arch)
 	let table = PreemptibleTable.of(links, wanted: namedByLiveCode(links, id: preemptibleCode))
 	let tableAt = alignUp(sizes.data, alignment: linkDataAlignment)
@@ -341,6 +398,9 @@ export function link(units LinkUnits, entry String, choice SchedulerChoice, targ
 	if mapsSymbols 'map'
 		// The map names each symbol at its own definition, so a substitute's code is listed by its own name.
 		restore(defined, saved: saved)
+		for option in pending 'options'
+			restore(defined, saved: option.saved)
+		end 'options'
 		symbolMap = symbolMapText(links, units: units, symbols: symbols, defined: defined, textRva: image.textRva, codeSize: sizes.code)
 	end 'map'
 	return Linked.make(image, symbolMap: symbolMap, lines: lines, scheduled: scheduled)

@@ -1892,6 +1892,7 @@ func transformStmtAndExpr(line *sourceLine, warn func(*sourceLine, string)) {
 	toks = rewriteArmThrows(toks)
 	toks = rewriteDiscards(toks)
 	toks = dropRawBufferCasts(toks)
+	toks = dropBufferCStrings(toks)
 	toks = rewriteClosureParams(toks, line, warn)
 	toks = rewriteTupleElements(toks)
 	toks = rewriteToStringCalls(toks)
@@ -2064,6 +2065,18 @@ func dropRawBufferCasts(toks []token) []token {
 		}
 		if at < len(toks) && toks[at].text == "__ManagedMemory" && (at+1 == len(toks) || toks[at+1].text != "with") {
 			return dropRawBufferCasts(slices.Concat(toks[:i], toks[at+1:]))
+		}
+	}
+	return toks
+}
+
+// dropBufferCStrings writes maxon's `x.managed.toCString()`, the address of a byte array's own buffer that a row writes into
+// (Process.endDescendants' report), as `x.managed`: a row of the built-in table that writes into a buffer takes it `mutates`, and
+// minimaxon's cstring is a copy of a String's bytes, which a write would not reach.
+func dropBufferCStrings(toks []token) []token {
+	for i := 1; i+4 < len(toks); i++ {
+		if toks[i-1].text == "." && toks[i].kind == tokIdent && toks[i].text == "managed" && toks[i+1].text == "." && toks[i+2].text == "toCString" && toks[i+3].text == "(" && toks[i+4].text == ")" {
+			return dropBufferCStrings(slices.Concat(toks[:i+1], toks[i+5:]))
 		}
 	}
 	return toks

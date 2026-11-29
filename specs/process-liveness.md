@@ -23,7 +23,7 @@ sources (`<!-- tier: stdlib -->`).
 <!-- test: process-liveness.this-process-is-alive -->
 ```maxon
 function main() returns ExitCode
-	if Process.isAlive(Process.id()) 'alive'
+	if Process.isAlive(Process.id() as Pid) 'alive'
 		return 3
 	end 'alive'
 	return 1
@@ -49,7 +49,7 @@ end 'main'
 <!-- test: process-liveness.an-id-past-every-host-range-is-not-alive -->
 ```maxon
 function main() returns ExitCode
-	if Process.isAlive(4294967296 + Process.id()) 'claimed'
+	if Process.isAlive(try 4294967296 + Process.id() otherwise panic("out of range")) 'claimed'
 		return 1
 	end 'claimed'
 	return 3
@@ -85,7 +85,7 @@ end 'main'
 function main() returns ExitCode
 	let pid = Process.id()
 	for offset in 1 to 3 'offGranule'
-		if Process.isAlive(pid + offset) 'claimed'
+		if Process.isAlive(try pid + offset otherwise panic("out of range")) 'claimed'
 			return offset
 		end 'claimed'
 	end 'offGranule'
@@ -101,15 +101,15 @@ end 'main'
 <!-- unsupported-targets: x64-linux, arm64-macos, arm64-linux, wasm32-wasi -->
 ```maxon
 function main() returns ExitCode
-	let argv = StringArray.create(0)
+	var argv = StringArray.create(0)
 	argv.push("-NoProfile")
 	argv.push("-Command")
 	argv.push("$PID")
-	let child = try StreamingSubprocess.spawn(MxExecutable.name("powershell"), arguments: argv) otherwise return 2
-	let output = try child.takeStdout() otherwise return 4
+	var child = try StreamingSubprocess.spawn(MxExecutable.name("powershell"), arguments: argv) otherwise return 2
+	var output = try child.takeStdout() otherwise return 4
 	let read = try output.readLine() otherwise return 4
 	let printed = match read 'read'
-		line(text) gives text
+		line(text) gives text.clone()
 		ended gives ""
 	end 'read'
 	let pid = try int.fromString(printed.trim()) otherwise return 5
@@ -117,7 +117,7 @@ function main() returns ExitCode
 	var answer = 3 as ExitCode
 	if code != 0 'failed'
 		answer = 8
-	end 'failed' else if Process.isAlive(pid as Pid) 'stillThere'
+	end 'failed' else if Process.isAlive(try pid as Pid otherwise panic("out of range")) 'stillThere'
 		answer = 9
 	end 'stillThere'
 	child.release()
@@ -134,13 +134,13 @@ end 'main'
 function main() returns ExitCode
 	#if os(Windows)
 		let exe = MxExecutable.name("cmd")
-		let argv = StringArray.create(0)
+		var argv = StringArray.create(0)
 		argv.push("/c")
 		argv.push("exit")
 		argv.push("0")
 	#else
 		let exe = MxExecutable.path(try FilePath.from("/bin/sh") otherwise return 2)
-		let argv = StringArray.create(0)
+		var argv = StringArray.create(0)
 		argv.push("-c")
 		argv.push("exit 0")
 	#endif
@@ -167,12 +167,12 @@ let ChildPollMs = 50
 
 function main() returns ExitCode
 	#if os(Windows)
-		let config = Configuration.create(MxExecutable.name("ping"))
+		var config = Configuration.create(MxExecutable.name("ping"))
 		config.arguments.push("-n")
 		config.arguments.push("3")
 		config.arguments.push("127.0.0.1")
 	#else
-		let config = Configuration.create(MxExecutable.path(try FilePath.from("/bin/sleep") otherwise return 2))
+		var config = Configuration.create(MxExecutable.path(try FilePath.from("/bin/sleep") otherwise return 2))
 		config.arguments.push("2")
 	#endif
 	let pid = try config.runDetached() otherwise return 2
@@ -205,12 +205,12 @@ let ChildPollMs = 50
 
 function main() returns ExitCode
 	#if os(Windows)
-		let config = Configuration.create(MxExecutable.name("cmd"))
+		var config = Configuration.create(MxExecutable.name("cmd"))
 		config.arguments.push("/c")
 		config.arguments.push("exit")
 		config.arguments.push("0")
 	#else
-		let config = Configuration.create(MxExecutable.path(try FilePath.from("/bin/sh") otherwise return 2))
+		var config = Configuration.create(MxExecutable.path(try FilePath.from("/bin/sh") otherwise return 2))
 		config.arguments.push("-c")
 		config.arguments.push("exit 0")
 	#endif
@@ -244,7 +244,7 @@ typealias ProbeWord = int(0 to 10)
 
 function main() returns ExitCode
 	let small = 7 as ProbeWord
-	if Process.isAlive(Process.id()) 'alive'
+	if Process.isAlive(Process.id() as Pid) 'alive'
 		return (small - 4) as ExitCode
 	end 'alive'
 	return 1
@@ -269,7 +269,7 @@ end 'ProbeWord'
 
 function main() returns ExitCode
 	let probe = ProbeWord.create()
-	if Process.isAlive(Process.id()) 'alive'
+	if Process.isAlive(Process.id() as Pid) 'alive'
 		return probe.count as ExitCode
 	end 'alive'
 	return 1

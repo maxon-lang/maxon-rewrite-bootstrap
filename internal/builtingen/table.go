@@ -1279,6 +1279,16 @@ var tableFunctions = []function{
 	// reports them, in a fresh buffer of bytes: empty past the last entry, and one NUL byte where the system handed over no
 	// environment, neither of which an entry can be.
 	{Owner: "Builtins", Name: "osEnvironmentEntry", Static: true, Params: []string{"_ ElementIndex"}, Result: "ManagedMemory with Byte", Intrinsic: "OsEnvironmentEntry", Instead: "Process.currentEnvironmentEntries()"},
+	// The floors of maxon's Process.isAlive, namespace and endDescendants, and of its executablePath, which the library's
+	// stdlib/system/process writes over them. processIsAlive takes the id as a word of no sign, where maxon's takes a signed one: a Pid
+	// goes into it whole, and an id past what a host hands out answers false either way. processNamespace and executablePath give a
+	// fresh buffer of bytes, empty where the host cannot say. processEndDescendants ends every live descendant of this process,
+	// writes them into the buffer as `<pid> <name>` lines, as many bytes as fit of as many as the capacity says, and gives the bytes
+	// the whole report needs, or a negative number where the host could not list every descendant or one did not end.
+	{Owner: "Builtins", Name: "processIsAlive", Static: true, Params: []string{"_ Natural"}, Result: "Bool", Intrinsic: "ProcessIsAlive", Instead: "Process.isAlive(pid)"},
+	{Owner: "Builtins", Name: "processNamespace", Static: true, Result: "ManagedMemory with Byte", Intrinsic: "ProcessNamespace", Instead: "Process.namespace()"},
+	{Owner: "Builtins", Name: "processEndDescendants", Static: true, Params: []string{"mutates _ ManagedMemory with Byte", "_ Natural"}, Result: "FullRangeInt", Intrinsic: "ProcessEndDescendants", Instead: "Process.endDescendants()"},
+	{Owner: "Builtins", Name: "executablePath", Static: true, Result: "ManagedMemory with Byte", Intrinsic: "ProcessExecutablePathBytes", Instead: "Process.executablePath()"},
 	// The subprocess rows are maxon's `__Builtins.subprocess*` (specs/subprocess-builtins.md), the floor of its Subprocess.maxon, but
 	// for the kill and the signal that no corpus file calls: a spawn that gives a handle (or -1), or the id of a detached child, a wait
 	// that collects the output of the child it names into a result, the readers of that result, the streaming child (a spawn whose
@@ -1755,6 +1765,12 @@ var entries = []entry{
 	{"OsEnvironmentEntry", "rt.os.environmentEntry", "Os", roleCall, "(index) -> ByteArray: the NAME=VALUE entry of the process's environment at the index, in the order the system reports them; empty past the last entry, and one NUL byte where the system handed over no environment"},
 	{"OsEnterBackgroundPriority", "rt.os.enterBackgroundPriority", "Os", roleCall, "() -> Count: puts the process at background priority (Windows' below-normal class, a POSIX nice of 10) and answers the priority the system reports afterwards"},
 	{"OsEndChildrenWithProcess", "rt.os.endChildrenWithProcess", "Os", roleCall, "() -> bool: puts the process in a job that ends every process in it when the process ends, on Windows, and says whether it took; false elsewhere"},
+	{"OsProcessIsAlive", "rt.os.processIsAlive", "Os", roleCall, "(pid) -> bool: whether a process of the id is running, false once it has ended, reaped or not, and for an id no host hands out"},
+	{"OsProcessNamespace", "rt.os.processNamespace", "Os", roleCall, "() -> ByteArray: the name of the pid space the process belongs to (Linux's /proc/self/ns/pid link, macOS's kern.bootsessionuuid, Windows' MachineGuid), empty where the host cannot say"},
+	{"OsEndDescendants", "rt.os.endDescendants", "Os", roleCall, "(buffer ByteArray, capacity) -> Count: ends every live descendant of the process and writes `<pid> <name>` lines of them into the buffer, giving the bytes the whole report needs, or the word of -1 where the host could not list every descendant or one did not end"},
+	{"OsExecutablePathBytes", "rt.os.executablePathBytes", "Os", roleCall, "() -> ByteArray: the full path of the running executable, empty where the host cannot give it"},
+	{"DescendantsTrackedAlways", "rt.descendantsTrackedAlways", "Source", roleInternal, "() -> bool: true, whether the program tracks its descendants whatever its environment says, which the link puts rt.descendantsTrackedOnToken in place of where nothing reaches rt.os.endDescendants (self/backend/start.maxon)"},
+	{"DescendantsTrackedOnToken", "rt.descendantsTrackedOnToken", "Source", roleInternal, "() -> bool: false, the form of rt.descendantsTrackedAlways of a program that does not end its descendants, which tracks them only where a token of its environment asks"},
 	{"OsClockNanos", "rt.os.clockNanos", "Os", roleCall, "() -> Count: the monotonic clock in nanoseconds, from QueryPerformanceCounter"},
 	{"OsClockMillis", "rt.os.clockMillis", "Os", roleCall, "() -> Count: the monotonic clock in whole milliseconds, which is OsClockNanos divided by a million"},
 	{"OsTickMillis", "rt.os.tickMillis", "Os", roleCall, "() -> Count: the milliseconds since the machine booted, from GetTickCount64 and the POSIX boot clock"},
@@ -2078,6 +2094,12 @@ var runtimeFunctions = []runtimeFunction{
 	{"OsEnvironmentEntry", "osEnvironmentEntry(index Count) Count"},
 	{"OsEnterBackgroundPriority", "osEnterBackgroundPriority() Count"},
 	{"OsEndChildrenWithProcess", "osEndChildrenWithProcess() Bool"},
+	{"OsProcessIsAlive", "osProcessIsAlive(pid Count) Bool"},
+	{"OsProcessNamespace", "osProcessNamespace() Count"},
+	{"OsEndDescendants", "osEndDescendants(buffer Count, capacity Count) Count"},
+	{"OsExecutablePathBytes", "osExecutablePathBytes() Count"},
+	{"DescendantsTrackedAlways", "descendantsTrackedAlways() Bool"},
+	{"DescendantsTrackedOnToken", "descendantsTrackedOnToken() Bool"},
 	{"OsClockNanos", "osClockNanos() Count"},
 	{"OsClockMillis", "osClockMillis() Count"},
 	{"OsTickMillis", "osTickMillis() Count"},
