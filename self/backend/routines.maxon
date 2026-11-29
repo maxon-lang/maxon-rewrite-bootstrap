@@ -1365,10 +1365,26 @@ function parkHoldAndRecord(mutates u CodeUnit, a ast.TargetArch, p ast.Project, 
 	rMovImm(u, a: a, dst: rArgWord, imm: try postedRecordBytes(body) as FullRangeInt otherwise panic("routines: a behaviour past memory"))
 	rCallSymbol(u, a: a, symbol: ir.rtSymbol(ir.Rt.rtServicePostedPark))
 	rLoad(u, a: a, dst: rWork, base: rFrame, disp: routineLocal0)
-	// The record holds the service's record: its hold is dropped as a handle of it.
-	rLoad(u, a: a, dst: rWork, base: rWork, disp: imm32Of(serviceHandleOffset))
-	routineCall(u, a: a, p: p, ms: ms, kind: RoutineKind.dropRoutine, ty: serviceTy)
+	dropServiceHold(u, a: a, p: p, ms: ms, ty: serviceTy)
 end 'parkHoldAndRecord'
+
+// dropServiceHold drops a behaviour's hold on the service whose record is in the work register: the count steps down
+// in place, and only the last owner's drop, which ends the service, calls the drop routine of its handle type, with the
+// count given back to the 1 that routine takes off and the handle the record holds, which names the record whatever its
+// generation. Nothing else holds the record once its count is 0, so the store of 1 races with no owner.
+function dropServiceHold(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates ms ast.ModuleState, ty ast.TypeID)
+	let done = u.asm.newLabel()
+	rMov(u, a: a, dst: rSecond, src: rWork)
+	rMovImm(u, a: a, dst: rWork, imm: ownerLeaves)
+	rLockAdd(u, a: a, base: rSecond, disp: imm32Of(cownCountOffset), src: rWork)
+	rCmpImm(u, a: a, left: rWork, imm: lastOwner)
+	rBranch(u, a: a, cond: MCond.notEqual, label: done)
+	rMovImm(u, a: a, dst: rWork, imm: ownerJoins)
+	rStore(u, a: a, base: rSecond, disp: imm32Of(cownCountOffset), src: rWork)
+	rLoad(u, a: a, dst: rWork, base: rSecond, disp: imm32Of(serviceHandleOffset))
+	routineCall(u, a: a, p: p, ms: ms, kind: RoutineKind.dropRoutine, ty: ty)
+	u.asm.bind(done)
+end 'dropServiceHold'
 
 // postedRecordBytes is the size of the record of a behaviour of the body: its header and request slots, and a word for each
 // word the body takes, a String's two, as its thunk loads them and as the `when` that makes it sizes it.
@@ -1389,10 +1405,10 @@ function dropHoldsAndRecord(mutates u CodeUnit, a ast.TargetArch, p ast.Project,
 		rLoad(u, a: a, dst: rSecond, base: rFrame, disp: routineArg)
 		rLoad(u, a: a, dst: rWork, base: rSecond, disp: imm32Of(try start + i * wordBytes otherwise panic("routines: a behaviour past memory")))
 		if (body.serviceCowns and bit) != 0 'service'
-			// The behaviour holds the service's record: its hold is dropped as a handle of it.
-			rLoad(u, a: a, dst: rWork, base: rWork, disp: imm32Of(serviceHandleOffset))
-		end 'service'
-		routineCall(u, a: a, p: p, ms: ms, kind: RoutineKind.dropRoutine, ty: body.cownTypes[i])
+			dropServiceHold(u, a: a, p: p, ms: ms, ty: body.cownTypes[i])
+		end 'service' else 'cown'
+			routineCall(u, a: a, p: p, ms: ms, kind: RoutineKind.dropRoutine, ty: body.cownTypes[i])
+		end 'cown'
 		bit = try bit * 2 otherwise 0 as Count
 	end 'holds'
 	freeArgument(u, a: a)

@@ -355,6 +355,8 @@ function findRunnable(context Count) returns Count
 	let scheduler = __Raw.loadWord(context, offset: contextSchedulerOffset)
 	while true 'top'
 		let proc = __Raw.loadWord(context, offset: contextProcOffset)
+		// The processor runs no green thread here: a scheduling point, which the service table's grace period counts.
+		stepProgress(proc)
 		__Raw.storeWord(proc, offset: procInheritOffset, value: unset)
 		if __Raw.loadWord(proc, offset: procSchedTickOffset) mod fairnessTicks == 0 and globalQueued(scheduler) 'fair'
 			lockScheduler(scheduler)

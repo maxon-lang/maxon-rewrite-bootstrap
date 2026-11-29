@@ -1,16 +1,24 @@
 // The service table (runtime/servicetable.maxon): a handle finds its record by its index, a service's end steps its
 // generation once, so a send through a handle of it fails as one to a stopped service even with its gate open, and so
 // does one whose service ends between its compare and its reserve, which finds the gate closed; a freed record is not
-// reused before every processor that was running has picked again since it was freed, and is reused then with its new
-// generation; and a record whose generation is the last is retired, never taken again.
+// reused while another processor that was running when it was freed has not picked again (a spinner, in runtime code,
+// which nothing stops), and is reused once it has, with its next generation; and a record whose generation is the last
+// is retired, never taken again. With one processor there is no other to wait for, and the record is reused at once.
 //> a handle finds its record: true
 //> live before its end: true, after: false
 //> a second end steps nothing: true
 //> a send through a stale handle with the gate open: stopped
 //> a send to a service that ended after its compare: stopped
-//> a freed record is reused before a pick: false
-//> after a pick: true, with the next generation: true
+//> a freed record is reused while another processor has not picked: false
+//> after it has: true, with the next generation: true
 //> a retired record: retired 1, taken again: false
+
+// The spinner's flags: set once it spins, and set to stop it.
+let spinningOffset = 0 as Count
+
+let stopOffset = 8 as Count
+
+let flagsBytes = 16 as Count
 
 function main() returns ExitCode
 	let first = tableTake()
@@ -23,24 +31,34 @@ function main() returns ExitCode
 	print("live before its end: {liveBefore}, after: {serviceLive(first, given: handle)}\n")
 	print("a second end steps nothing: {ended and not serviceOwnEnded(first)}\n")
 	print("a send through a stale handle with the gate open: {sendWord(serviceReserve(handle))}\n")
-	// The end that comes between a sender's compare and its compare-exchange closes the gate first: a shutdown of a
-	// service with nothing queued, whose generation steps after.
+	// The end that comes between a sender's compare and its compare-exchange closes the gate before its generation steps.
 	let racing = tableTake()
-	let racingHandle = handleOf(racing)
 	__Raw.storeWord(racing, offset: serviceChildrenOffset, value: serviceOwnEnd)
 	__Raw.storeWord(racing, offset: serviceGateOffset, value: serviceClosed)
-	print("a send to a service that ended after its compare: {sendWord(serviceReserve(racingHandle))}\n")
-	// first goes back to the table; the main green thread runs on its processor, so the grace period has not passed until it
-	// picks again.
+	print("a send to a service that ended after its compare: {sendWord(serviceReserve(handleOf(racing)))}\n")
+	let others = procCount(schedulerOf(__Raw.threadContext())) > 1
+	let flags = alloc(flagsBytes)
+	var spinner = 0 as Count
+	if others 'spin'
+		spinner = greenSpawn(__Raw.codeAddress("testSpinner"))
+		greenSetArgument(spinner, index: 0, value: flags)
+		greenReady(spinner)
+		while __Raw.loadAcquire(flags, offset: spinningOffset) == 0 'started'
+			greenYield()
+		end 'started'
+	end 'spin'
 	tableRelease(first)
 	var early = false
 	for i in 0 upto 4 'early'
-		if tableTake() == first 'taken'
+		if others and tableTake() == first 'taken'
 			early = true
 		end 'taken'
 	end 'early'
-	print("a freed record is reused before a pick: {early}\n")
-	greenYield()
+	print("a freed record is reused while another processor has not picked: {early}\n")
+	if others 'stop'
+		__Raw.storeRelease(flags, offset: stopOffset, value: 1)
+		_ = greenAwait(spinner)
+	end 'stop'
 	var again = tableTake()
 	var picks = 0 as Count
 	while again != first and picks < 64 'after'
@@ -48,7 +66,7 @@ function main() returns ExitCode
 		again = tableTake()
 		picks = __Raw.wrappingAdd(picks, right: 1)
 	end 'after'
-	print("after a pick: {again == first}, with the next generation: {handleOf(again) == __Raw.wrappingAdd(handle, right: serviceGenerationUnit)}\n")
+	print("after it has: {again == first}, with the next generation: {handleOf(again) == __Raw.wrappingAdd(handle, right: serviceGenerationUnit)}\n")
 	let last = tableTake()
 	__Raw.storeWord(last, offset: serviceHandleOffset, value: __Raw.wrappingAdd(handleOf(last) and serviceIndexMask, right: lastServiceGeneration))
 	__Raw.storeWord(last, offset: serviceChildrenOffset, value: serviceOwnEnd)
@@ -63,8 +81,19 @@ function main() returns ExitCode
 		end 'taken'
 	end 'later'
 	print("a retired record: retired {__Raw.wrappingSub(tableRetired(), right: retiredBefore)}, taken again: {takenAgain}\n")
+	free(flags)
 	return 0
 end 'main'
+
+// testSpinner holds its processor in runtime code, never picking, until it is told to stop.
+function testSpinner(g Count) returns Count
+	let flags = greenArgument(g, index: 0)
+	__Raw.storeRelease(flags, offset: spinningOffset, value: 1)
+	while __Raw.loadAcquire(flags, offset: stopOffset) == 0 'spin'
+		__Raw.spinPause()
+	end 'spin'
+	return 0
+end 'testSpinner'
 
 function sendWord(status Count) returns String
 	if status == sendStopped 'stopped'

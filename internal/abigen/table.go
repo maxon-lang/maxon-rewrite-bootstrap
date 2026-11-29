@@ -625,7 +625,7 @@ var layouts = []layoutConst{
 	{"procTimerModifiedOffset", 294, false, toRuntime,
 		"where a processor holds a lower bound of the whens of the entries of its heap moved to earlier than their slots say, 0 for none (Go's minWhenModified): lowered with a compare-exchange under the entry's lock, by any processor, and exchanged for 0 by the scan that puts them in their places (timersAdjust)."},
 	{"procProgressOffset", 295, false, toRuntime,
-		"where a processor holds how many green threads and behaviours it has picked to run, stepped at each by its owner alone and read by the service table, which reuses a freed record only once every processor that was running has picked again since it was freed (servicetable.maxon, \"The grace period\")."},
+		"where a processor holds how many scheduling points it has passed: each search for a green thread to run (findRunnable) and each start of one (execute), stepped by its owner alone and read by the service table, which reuses a freed record only once every processor that was running has passed one since it was freed (servicetable.maxon, \"The grace period\")."},
 	{"procBytes", 304, false, toRuntime,
 		"the size of a processor."},
 

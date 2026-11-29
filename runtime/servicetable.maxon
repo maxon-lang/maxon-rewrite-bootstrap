@@ -18,12 +18,14 @@
 // The grace period (Erlang's thread progress, Linux's QSBR). A sender reads a handle's record and compares the generation
 // before it compare-exchanges the gate (serviceReserve), and both are runtime code, which is never stopped by the monitor
 // or a signal (README, "Green threads": a preemption only asks, and runtime code never answers), with no park between
-// them: so a processor that has picked a green thread or a behaviour again since a record was freed (procProgressOffset,
-// stepped by execute) is not inside such a stretch begun before the free. A freed record waits on the pending list; the
+// them: so a processor that has passed a scheduling point since a record was freed (procProgressOffset, stepped at each
+// search for work, findRunnable, and each start of a green thread, execute) is not inside such a stretch begun before the
+// free. A freed record waits on the pending list; the
 // first take that finds no record ready seals the pending list with a snapshot of each made processor's progress, and a
 // sealed list is ready once every processor of the snapshot is not running (idle, or its thread in a blocking call, which
-// runs no send) or has stepped its progress. A processor whose thread the system has descheduled mid-send holds its
-// progress back, which only delays reuse.
+// runs no send), has stepped its progress, or is the processor of the take that asks, whose green thread is in the take
+// and so in no send. A processor whose thread the system has descheduled mid-send holds its progress back, which only
+// delays reuse; so does one that runs one green thread for long without a pick, which a turn of behaviours bounds.
 //
 // In this task no handle outlives the count it holds, so no send can reach a freed record: the generation's compare and
 // the grace period are what owner semantics (O4) will rely on, and here they are only exercised by tests/runtime.
@@ -181,19 +183,22 @@ function advanceGrace(table Count, scheduler Count)
 end 'advanceGrace'
 
 // gracePassed is whether every processor of the sealed list's snapshot has passed a scheduling point since: it is not
-// running, or its progress has stepped.
+// running, or its progress has stepped, or it is the caller's own. The caller's processor has run only the caller since
+// its snapshot where its progress has not stepped, and the caller is here, not inside a send: whatever send it was in at
+// the seal has ended.
 function gracePassed(table Count, scheduler Count) returns bool
+	let own = __Raw.loadWord(__Raw.threadContext(), offset: contextProcOffset)
 	let snapshot = __Raw.loadWord(table, offset: svcTableSnapshotOffset)
 	for i in 0 upto __Raw.loadWord(table, offset: svcTableSealedProcsOffset) 'procs'
 		let proc = procAt(scheduler, index: i)
-		if __Raw.loadAcquire(proc, offset: procStatusOffset) == procRunning and __Raw.loadAcquire(proc, offset: procProgressOffset) == __Raw.loadWord(snapshot, offset: try i * wordBytes otherwise panic("a processor past memory")) 'running'
+		if proc != own and __Raw.loadAcquire(proc, offset: procStatusOffset) == procRunning and __Raw.loadAcquire(proc, offset: procProgressOffset) == __Raw.loadWord(snapshot, offset: try i * wordBytes otherwise panic("a processor past memory")) 'running'
 			return false
 		end 'running'
 	end 'procs'
 	return true
 end 'gracePassed'
 
-// stepProgress is what execute does as its processor picks a green thread or a behaviour to run.
+// stepProgress is what findRunnable and execute do as their processor passes a scheduling point.
 function stepProgress(proc Count)
 	__Raw.storeRelease(proc, offset: procProgressOffset, value: __Raw.wrappingAdd(__Raw.loadWord(proc, offset: procProgressOffset), right: 1))
 end 'stepProgress'
