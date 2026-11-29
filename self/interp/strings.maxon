@@ -25,6 +25,16 @@ function entryStrCount(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	giveCount(vm, x: x, n: stringCount(text))
 end 'entryStrCount'
 
+function entryStrIsAscii(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	let text = try stringArg(vm, f: f, x: x, i: 0, what: "a string's ASCII question")
+	giveFlag(vm, x: x, b: stringIsAscii(text))
+end 'entryStrIsAscii'
+
+function entryStrSingleByteGraphemes(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	let text = try stringArg(vm, f: f, x: x, i: 0, what: "a string's clusters of one byte")
+	giveFlag(vm, x: x, b: stringSingleByteGraphemes(text))
+end 'entryStrSingleByteGraphemes'
+
 function entryStrGraphemeIndex(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let text = try stringArg(vm, f: f, x: x, i: 0, what: "a string index")
 	giveCount(vm, x: x, n: stringGraphemeIndex(text, bytePos: countArg(vm, f: f, x: x, i: 1)))

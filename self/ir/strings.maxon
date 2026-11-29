@@ -38,6 +38,16 @@ function lowerStringCount(mutates l Lowerer, p ast.Project, ms ast.ModuleState, 
 	return runtime(l, symbol: Rt.rtStrCount, kind: IrKind.kindScalar, args: argsOf1(recv))
 end 'lowerStringCount'
 
+// lowerStringIsAscii is whether every byte of the string is below 0x80.
+function lowerStringIsAscii(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return runtime(l, symbol: Rt.rtStrIsAscii, kind: IrKind.kindScalar, args: argsOf1(recv))
+end 'lowerStringIsAscii'
+
+// lowerStringHasSingleByteGraphemes is whether every grapheme cluster of the string is one byte.
+function lowerStringHasSingleByteGraphemes(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return runtime(l, symbol: Rt.rtStrSingleByteGraphemes, kind: IrKind.kindScalar, args: argsOf1(recv))
+end 'lowerStringHasSingleByteGraphemes'
+
 // found is the position that a search gave plus 1, as a flag of whether it found.
 function found(mutates l Lowerer, result Reg) returns Reg
 	return nonZero(l, v: result)

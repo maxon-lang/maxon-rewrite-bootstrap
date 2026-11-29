@@ -773,7 +773,7 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   The library is converted from maxon's `stdlib/` by `cmd/convert` but for the files that have graduated (below) and the files that are minimaxon's own (`Map.maxon`,
   `Set.maxon`, `Stream.maxon`, `Console.maxon`, `Character.maxon`, `Parsable.maxon`,
   `IntText.maxon`, `FloatText.maxon`, `BoolText.maxon`, `CharacterText.maxon`,
-  `InitableFromArrayLiteral.maxon`, `Overload.maxon` and the generated `unicodeCategory_gen.maxon`; see "Where it differs from Maxon"), which no
+  `InitableFromArrayLiteral.maxon` and `Overload.maxon`; see "Where it differs from Maxon"), which no
   conversion touches; maxon's `StringBuilder.maxon` is left out, since an interpolation builds a String here.
   `stdlib/files.txt` lists the files converted so far, each with the library module it goes to (its directory under
   `stdlib/`, group included) and, where two files of one module would share a name, the name it takes (`StringHash.maxon`), and the word `graduated` last on the line of a file that has graduated; `stdlib/split.txt`
@@ -809,8 +809,9 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   with what is committed as before. The group `text/`
   has graduated too (`ascii`, `base64`, `characterset`, `json`, `string`, `unicode`: the 8 files `Ascii.maxon`,
   `Base64.maxon`, `CharacterSet.maxon`, `Json.maxon` with its `utf8.maxon` and `utf16.maxon`, `String.maxon` and
-  `Unicode.maxon`: every converted file of the group); what the group holds besides (`character`, `parsable`,
-  `unicodeCategory_gen.maxon`, which `internal/textgen` generates) was never converted. `String.maxon` is a pair, since its conversion was split: `text/string/String.maxon`
+  `Unicode.maxon`); what the group holds besides (`character`, `parsable`) was never converted, but for maxon's
+  `helpers/string/unicodeCategory.maxon` (in `text/characterset`) and `helpers/string/grapheme.maxon` (in `text/unicode`),
+  which are converted still. `String.maxon` is a pair, since its conversion was split: `text/string/String.maxon`
   and the conformance half `core/String.maxon` graduate together, and what only survived the regeneration as files of its
   own is in the file of the type it extends: `String`'s `Comparable` and its iterator in `core/String.maxon`, `split` in
   `text/string/String.maxon` and `trim` by a `CharacterSet` in `text/characterset/CharacterSet.maxon`. The group
@@ -1039,7 +1040,7 @@ run.
 | `internal/targetgen` | `internal/targetgen/target/target.go`: each processor's register file (names, encodings, classes), reserved registers and the internal calling convention, and the conventions of each system it runs (a `System`: its host convention, and the system call convention of one whose programs call the kernel themselves): argument registers in order, result, error flag, a system call's number, callee-saved and caller-saved, checked to split the register file, the thread's read of its context on each system; and each operating system (`OS`: its format of executable, its reach, its executable suffix), which `ast.TargetSystem` has a case for whether or not a target runs it; arm64 (maxon's register roles and internal convention, AAPCS64 hosts, Apple's passing every variadic argument on the stack) on Linux and on macOS, a system the table holds pending (`System.Pending`: its declarations are written and `knownTargets` leaves it out), and the pending targets (`target.Pending`, none now), whose declarations it writes and which no architecture of the target model names until instruction selection is written for them (their instruction sets are `machines.Pending`, which a test fits into the machine IR's tables beside the others); `x64table` and `arm64table` take their registers from it, and with the instruction sets of `internal/machines` (`internal/isa`) it writes the machine IR's tables | `self/ast/targets_gen.maxon` (`TargetArch`, `TargetSystem`, `ImageFormat`, `SystemReach`, what each system is asked, `knownTargets`); `self/backend/machine_gen.maxon` (`MCond`, the constraints of every form by FormID, each architecture's register file and the forms the target-neutral passes write: `jumpForm`, `exclusiveOrForm`, `classMoveForm`); `self/backend/regs_x64_gen.maxon` (`x64Reserved`, `x64InternalArg`, `x64InternalResult`, `x64InternalError`, `x64InternalCalleeSaved`, the `x64WindowsHost...` ones for Win64, the `x64LinuxHost...` ones for System V and the `x64LinuxSyscall...` ones for a Linux system call, `x64Host...(system)` and `x64Syscall...(system)` by the system compiled for, `x64ThreadContext`, `x64FirstVector`, `x64RegisterFileSize`, `x64StackAlignment`, and `...VariadicOnStack` of each convention); `self/backend/regs_arm64_gen.maxon`, the same of arm64 |
 | `internal/rulegen` | `internal/rulegen/generic.rules`, `internal/rulegen/pressure.rules` and the selection rules of each instruction set of `internal/machines` (`x64.rules`, `arm64.rules`), checked against the IR table and a selection rule against its instruction set through `internal/isa` | `self/opt/rewrite_gen.maxon`, `self/backend/lower_x64_gen.maxon`, `self/backend/lower_arm64_gen.maxon` |
 | `internal/abigen` | `internal/abigen/table.go`, `internal/abigen/linux.go` (the Linux x64 kernel's system call numbers, flags and record layouts that the runtime's Linux source and the Linux entry stub pass, and where the arm64 kernel's differ, its own: the runtime's file has them under `#if arch(arm64)`, and the backend's by their names after `arm64`), `internal/abigen/imports.go` (the library a PE imports from, and the libSystem functions a macOS executable may call, with the words each variadic one fixes; a test checks that every libSystem name the runtime and the entry stub call is listed. A PE needs no list: its import table holds the DLL functions its live code calls, which the link collects from the calls' names) | `runtime/layout_gen.maxon`, `self/ir/layout_gen.maxon`, `self/backend/layout_gen.maxon`, `self/backend/imports_gen.maxon` (`rtDll`, `macosImports` and the variadic ones) |
-| `internal/textgen` | `internal/textgen/ucd/*.txt` (Unicode 16.0.0) | `runtime/unicode_gen.maxon`, `self/interp/unicode_gen.maxon`, `self/syntax/unicode_gen.maxon` (the grapheme table), `runtime/ucdtables_gen.maxon` and `self/interp/ucdtables_gen.maxon` (the two tables `__Builtins.ucdByteAt` and `ucdI64At` read, which the parser does not), `stdlib/text/characterset/unicodeCategory_gen.maxon` |
+| `internal/textgen` | `internal/textgen/ucd/*.txt` (Unicode 16.0.0) | `runtime/unicode_gen.maxon`, `self/interp/unicode_gen.maxon`, `self/syntax/unicode_gen.maxon` (the grapheme table), `runtime/ucdtables_gen.maxon` and `self/interp/ucdtables_gen.maxon` (the two tables `__Builtins.ucdByteAt` and `ucdI64At` read, which the parser does not) |
 | `internal/cachegen` | the `type`, `union`, `enum` and `typealias` declarations of `table`, `ast`, `ir`, `opt` and `check` themselves, from the types the build cache stores of a module's checked state (`ast.TypeSlot`, `FuncSlot`, `ModuleTables`, `Tree`, `Typing`, `ir.IrFunction`, `opt.Leaves`, `check.ModuleChecked`) through every type their fields reach; a field of a type it cannot store fails generation, naming it | `self/<module>/cache_gen.maxon` of each of those modules: `store<T>` and, for a record, a `cacheLoad` that an extension adds (only a record's own methods make one), for a union or an array `load<T>` |
 
 **The grammar.** `Maxon.g4` is a subset of ANTLR 4 notation that its header explains. It says how each construct is written
@@ -5263,12 +5264,13 @@ element and sorts; its hash is the hash of the String of its bytes, which for on
 maxon's `Ascii` was converted from maxon's library (`stdlib/text/ascii`), and so was its `CharacterSet` (`stdlib/text/characterset/CharacterSet.maxon`); both have graduated and are edited by hand now (see "Modules").
 Its predefined sets are static lets whose `Set` literal is built where they are read; the module that reads one makes the
 instances the literal calls, since finding a module's instances follows a read of another module's constant to the calls of
-its value, in its module (`ir.visitConstant`). What it reads is `unicodeGeneralCategory`, maxon's helper, over the
-General_Category table of every code point, which `internal/textgen` writes from `DerivedGeneralCategory.txt` to
-`stdlib/text/characterset/unicodeCategory_gen.maxon`, the helper module of maxon's `stdlib/helpers/string/`. The same data is also
-what maxon's own helper reads, through `__Builtins.ucdByteAt("__ucd_bmp", offset: cp)` and `__Builtins.ucdI64At("__ucd_supp", index: i)`
-(see `__Builtins`), whose tables `internal/textgen` writes to `runtime/unicode_gen.maxon` with the same bytes as maxon's
-`ucd_bmp.bin` and `ucd_supp.bin`. A Character is two words, laid out as a String is: one of 1 to 15
+its value, in its module (`ir.visitConstant`). What it reads is `unicodeGeneralCategory`, maxon's helper
+`helpers/string/unicodeCategory.maxon`, converted to `stdlib/text/characterset/unicodeCategory.maxon`, which reads the
+General_Category of a code point through `__Builtins.ucdByteAt("__ucd_bmp", offset: cp)` and `__Builtins.ucdI64At("__ucd_supp", index: i)`
+(see `__Builtins`), whose tables `internal/textgen` writes from `DerivedGeneralCategory.txt` with the same bytes as maxon's
+`ucd_bmp.bin` and `ucd_supp.bin`. maxon's `helpers/string/grapheme.maxon` (UAX #29: `graphemeBreakProperty`,
+`isExtendedPictographic`, `findGraphemeEnd`, `countGraphemes` and the rest) is converted to `stdlib/text/unicode/grapheme.maxon`;
+the String built-ins count clusters with the runtime's own segmenter (`runtime/textops.maxon`), which gives the same answers. A Character is two words, laid out as a String is: one of 1 to 15
 bytes holds them in its two words as every String of so few bytes does (see "The IR"), so its words are the words of the
 String of its bytes, it owns nothing, its copy and drop are the two words, and making a String of it copies the words; a
 longer one is a String of its bytes, a literal's in the executable's data or a box it owns. `runtime/characters.maxon`'s
@@ -6500,6 +6502,14 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   by no operation; an owned String's bytes are a heap buffer of their own, freed by the String that owns them; a view's are
   another String's, so it frees none, and its copy copies them. A field, an element, a capture and an interface value hold
   the two words, and a call passes them in two registers.
+- **Whether a String's clusters are each one byte is asked, not kept.** maxon's String carries `singleByteGraphemesFlag`
+  (every byte below 0x80 and none a carriage return), established when the String is made, which the library's
+  `hasSingleByteGraphemes()` reads and `isAscii()` reads before it walks. Here the String's ASCII bit (see "The ASCII bit")
+  says the same where it is set, but a clear bit only means nothing is known, so both members (`rt.str.singleByteGraphemes`,
+  `rt.str.isAscii`) answer at once where the bit is set and scan the bytes where it is not: one read where maxon reads
+  its field, and a walk of the String for one whose bit is clear (any String with a byte above 0x7F or a carriage return, and one whose
+  bytes nothing examined) where maxon pays nothing. `hasSingleByteGraphemes()` is the library tiers' alone (`E3185`), as maxon's is
+  unexported to user code.
 - **A slice of a String is a view, and keeping one takes a copy.** `sliceBytes`, `slice`, `sliceLength`, `trim`,
   `trimStart` and `trimEnd` lend a view of the bytes of the String they are called on, made with no allocation and no copy,
   where maxon's give a String of their own (see "Ownership" and "Text"). A view is read, compared, interpolated, sliced

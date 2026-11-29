@@ -147,6 +147,14 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryStrCount(vm, f: f, x: x)
 		return
 	end 'rtStrCount'
+	if symbol == ir.Rt.rtStrIsAscii 'rtStrIsAscii'
+		try entryStrIsAscii(vm, f: f, x: x)
+		return
+	end 'rtStrIsAscii'
+	if symbol == ir.Rt.rtStrSingleByteGraphemes 'rtStrSingleByteGraphemes'
+		try entryStrSingleByteGraphemes(vm, f: f, x: x)
+		return
+	end 'rtStrSingleByteGraphemes'
 	if symbol == ir.Rt.rtStrGraphemeIndex 'rtStrGraphemeIndex'
 		try entryStrGraphemeIndex(vm, f: f, x: x)
 		return

@@ -354,6 +354,41 @@ function stringCount(text String) returns Count
 	return clusters
 end 'stringCount'
 
+// stringSingleByteGraphemes is maxon's String.hasSingleByteGraphemes: whether every byte is below 0x80 and none is a
+// carriage return, so that each grapheme cluster is one byte. A set ASCII bit says so; where it is clear the bytes are
+// scanned, which maxon, which keeps the answer in a field, never does.
+function stringSingleByteGraphemes(text String) returns bool
+	if strKnownSimple(text) 'simple'
+		return true
+	end 'simple'
+	let size = text.byteLength()
+	var at = 0 as Count
+	while at < size 'each'
+		let byte = text.byteAt(at)
+		if byte >= strAsciiLimit or byte == strCarriageReturn 'other'
+			return false
+		end 'other'
+		at = strAdd(at, right: 1)
+	end 'each'
+	return true
+end 'stringSingleByteGraphemes'
+
+// stringIsAscii is maxon's String.isAscii: whether every byte is below 0x80, which a set ASCII bit says too.
+function stringIsAscii(text String) returns bool
+	if strKnownSimple(text) 'simple'
+		return true
+	end 'simple'
+	let size = text.byteLength()
+	var at = 0 as Count
+	while at < size 'each'
+		if text.byteAt(at) >= strAsciiLimit 'other'
+			return false
+		end 'other'
+		at = strAdd(at, right: 1)
+	end 'each'
+	return true
+end 'stringIsAscii'
+
 // stringGraphemeIndex is the number of clusters that start before a byte position.
 function stringGraphemeIndex(text String, bytePos Count) returns Count
 	if strKnownSimple(text) 'simple'

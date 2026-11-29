@@ -1083,6 +1083,12 @@ var tableFunctions = []function{
 	{Owner: "Utf16Iterator", Name: "current", Result: "CodeUnit16", Intrinsic: "Utf16IteratorCurrent"},
 	{Owner: "Utf16Iterator", Name: "advance", Self: "mutates", Throws: "IterationError", Intrinsic: "Utf16IteratorAdvance"},
 	{Owner: "String", Name: "isEmpty", Result: "Bool", Intrinsic: "StringIsEmpty"},
+	// isAscii is maxon's: whether every byte is below 0x80. hasSingleByteGraphemes is the library's question of maxon's
+	// String, whether every grapheme cluster is one byte (every byte below 0x80 and none a carriage return), which the
+	// grapheme walks of helpers/string/grapheme.maxon ask before they walk. maxon keeps it in a field of the String; here
+	// it is the String's ASCII bit where that is set and a scan of the bytes where it is not (rt.str.singleByteGraphemes).
+	{Owner: "String", Name: "isAscii", Result: "Bool", Intrinsic: "StringIsAscii"},
+	{Owner: "String", Name: "hasSingleByteGraphemes", Result: "Bool", Intrinsic: "StringHasSingleByteGraphemes", Raw: &rawSurface{What: "a String is asked whether each grapheme cluster is one byte", Instead: "use 'count()' and 'byteLength()'"}},
 	{Owner: "String", Name: "equals", Params: []string{"other String"}, Result: "Bool", Intrinsic: "StringEquals"},
 	// append moves the string to a new one, joined, and stores that in the receiver's place.
 	// count and every position in a string are of grapheme clusters; startIndex, endIndex and the searches give a StringIndex.
@@ -1613,6 +1619,8 @@ var entries = []entry{
 	{"StrByteAt", "rt.str.byteAt", "Runtime", roleCall, "(String, index) -> byte"},
 	{"StrView", "rt.str.view", "Runtime", roleCall, "(String, from, length) -> String: a view of the length bytes from from, which owns none and has the String's ASCII bit, the bounds checked before; the backend writes it in place where the String holds no bytes in its words and the view is too long to"},
 	{"StrCount", "rt.str.count", "Runtime", roleCall, "(String) -> count of its grapheme clusters"},
+	{"StrIsAscii", "rt.str.isAscii", "Runtime", roleCall, "(String) -> whether every byte is below 0x80"},
+	{"StrSingleByteGraphemes", "rt.str.singleByteGraphemes", "Runtime", roleCall, "(String) -> whether every grapheme cluster is one byte: its ASCII bit, or a scan where that is clear"},
 	{"StrGraphemeIndex", "rt.str.graphemeIndex", "Runtime", roleCall, "(String, byte position) -> count of the clusters that start before it"},
 	{"StrGraphemeBytePos", "rt.str.graphemeBytePos", "Runtime", roleCall, "(String, from, count) -> the byte position that count clusters after from end at, or the end"},
 	{"StrCStr", "rt.str.cstr", "Runtime", roleCall, "(String) -> cstring: the String's own two words, which own nothing as a cstring (the drop and the copy of the type are the routines of a view), so the String must outlive it; the interpreter, which tracks each object's owner, gives a copy of the text"},
@@ -1980,6 +1988,8 @@ var runtimeFunctions = []runtimeFunction{
 	{"UcdByteAt", "ucdBmpCategory(offset Count) Byte"},
 	{"UcdI64At", "ucdSuppEntry(index Count) Count"},
 	{"StrCount", "stringCount(text String) Count"},
+	{"StrIsAscii", "stringIsAscii(text String) Bool"},
+	{"StrSingleByteGraphemes", "stringSingleByteGraphemes(text String) Bool"},
 	{"StrGraphemeIndex", "stringGraphemeIndex(text String, bytePos Count) Count"},
 	{"StrGraphemeBytePos", "stringGraphemeBytePos(text String, from Count, count Count) Count"},
 	{"StrCStr", "stringCStr(text String) String"},

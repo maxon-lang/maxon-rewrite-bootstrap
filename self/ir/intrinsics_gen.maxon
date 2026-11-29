@@ -293,6 +293,12 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrStringIsEmpty 'intrStringIsEmpty'
 		return lowerStringIsEmpty(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrStringIsEmpty'
+	if op == ast.Intrinsic.intrStringIsAscii 'intrStringIsAscii'
+		return lowerStringIsAscii(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrStringIsAscii'
+	if op == ast.Intrinsic.intrStringHasSingleByteGraphemes 'intrStringHasSingleByteGraphemes'
+		return lowerStringHasSingleByteGraphemes(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrStringHasSingleByteGraphemes'
 	if op == ast.Intrinsic.intrStringEquals 'intrStringEquals'
 		return lowerStringEquals(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrStringEquals'
@@ -1555,6 +1561,12 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrStringIsEmpty 'intrStringIsEmpty'
 		return false
 	end 'intrStringIsEmpty'
+	if op == ast.Intrinsic.intrStringIsAscii 'intrStringIsAscii'
+		return false
+	end 'intrStringIsAscii'
+	if op == ast.Intrinsic.intrStringHasSingleByteGraphemes 'intrStringHasSingleByteGraphemes'
+		return false
+	end 'intrStringHasSingleByteGraphemes'
 	if op == ast.Intrinsic.intrStringEquals 'intrStringEquals'
 		return false
 	end 'intrStringEquals'

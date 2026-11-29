@@ -11,7 +11,6 @@ import (
 	"bytes"
 	"fmt"
 	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 )
@@ -92,25 +91,11 @@ func main() {
 			os.Exit(1)
 		}
 	}
-	category, err := generateCategory()
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "textgen:", err)
-		os.Exit(1)
-	}
 	for _, path := range outputs {
 		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
 			fmt.Fprintln(os.Stderr, "textgen:", err)
 			os.Exit(1)
 		}
-	}
-	// The table is the only file of its directory, so a checkout that leaves generated files out has no directory yet.
-	if err := os.MkdirAll(filepath.Dir(categoryOutput), 0o755); err != nil {
-		fmt.Fprintln(os.Stderr, "textgen:", err)
-		os.Exit(1)
-	}
-	if err := os.WriteFile(categoryOutput, []byte(category), 0o644); err != nil {
-		fmt.Fprintln(os.Stderr, "textgen:", err)
-		os.Exit(1)
 	}
 }
 

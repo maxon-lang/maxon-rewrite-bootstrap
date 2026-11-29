@@ -421,6 +421,8 @@ export enum Intrinsic
 	intrUtf16IteratorCurrent
 	intrUtf16IteratorAdvance
 	intrStringIsEmpty
+	intrStringIsAscii
+	intrStringHasSingleByteGraphemes
 	intrStringEquals
 	intrStringCount
 	intrStringContains
@@ -1112,6 +1114,8 @@ export function intrinsicRequires(op Intrinsic) returns Precondition
 		intrUtf16IteratorCurrent or
 		intrUtf16IteratorAdvance or
 		intrStringIsEmpty or
+		intrStringIsAscii or
+		intrStringHasSingleByteGraphemes or
 		intrStringEquals or
 		intrStringCount or
 		intrStringContains or
@@ -1529,6 +1533,8 @@ export function intrinsicCountEffect(op Intrinsic) returns CountEffect
 		intrUtf16ViewCount or
 		intrUtf16IteratorCurrent or
 		intrStringIsEmpty or
+		intrStringIsAscii or
+		intrStringHasSingleByteGraphemes or
 		intrStringEquals or
 		intrStringCount or
 		intrStringContains or
@@ -1990,6 +1996,8 @@ export function intrinsicMeasure(op Intrinsic) returns MeasureKind
 		intrUtf16IteratorCurrent or
 		intrUtf16IteratorAdvance or
 		intrStringIsEmpty or
+		intrStringIsAscii or
+		intrStringHasSingleByteGraphemes or
 		intrStringEquals or
 		intrStringCount or
 		intrStringContains or
@@ -2867,6 +2875,9 @@ export function rawMemberSurface(b Builtins, owner TypeID, name String) returns 
 	if owner == b.stringTy and name == "fromCString" 'stringFromCString'
 		return table.Option.some(RawSurface.make("a String is made of a NUL-terminated 'cstring'", instead: "use 'String.from(bytes)'"))
 	end 'stringFromCString'
+	if owner == b.stringTy and name == "hasSingleByteGraphemes" 'stringHasSingleByteGraphemes'
+		return table.Option.some(RawSurface.make("a String is asked whether each grapheme cluster is one byte", instead: "use 'count()' and 'byteLength()'"))
+	end 'stringHasSingleByteGraphemes'
 	if owner == b.serviceOrigin and name == "mostQueued" 'serviceMostQueued'
 		return table.Option.some(RawSurface.make("a service's queue length is read", instead: "let the runtime's backpressure bound it"))
 	end 'serviceMostQueued'
@@ -3852,131 +3863,141 @@ function declareStringMethods(mutates tt TypeSlot, reads TypeTable, mutates ft F
 	ft.lists[funcList(ft, f: f24)][funcIndex(ft, f: f24)].isStatic = false
 	ft.lists[funcList(ft, f: f24)][funcIndex(ft, f: f24)].hasReceiver = true
 	b.stringMethods.insert("isEmpty", value: f24)
-	var ps25 = ParamSpecList.create(0)
-	ps25.push(ParamSpec.make("other", ty: b.stringTy, conv: Convention.convLet))
-	let f26 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringEquals, name: "equals", generics: TypeIDList.create(0), ret: b.boolTy, params: ps25, declareInStd: false)
+	let f25 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringIsAscii, name: "isAscii", generics: TypeIDList.create(0), ret: b.boolTy, params: ParamSpecList.create(0), declareInStd: false)
+	ft.lists[funcList(ft, f: f25)][funcIndex(ft, f: f25)].ownerTy = b.stringTy
+	ft.lists[funcList(ft, f: f25)][funcIndex(ft, f: f25)].isStatic = false
+	ft.lists[funcList(ft, f: f25)][funcIndex(ft, f: f25)].hasReceiver = true
+	b.stringMethods.insert("isAscii", value: f25)
+	let f26 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringHasSingleByteGraphemes, name: "hasSingleByteGraphemes", generics: TypeIDList.create(0), ret: b.boolTy, params: ParamSpecList.create(0), declareInStd: false)
 	ft.lists[funcList(ft, f: f26)][funcIndex(ft, f: f26)].ownerTy = b.stringTy
 	ft.lists[funcList(ft, f: f26)][funcIndex(ft, f: f26)].isStatic = false
 	ft.lists[funcList(ft, f: f26)][funcIndex(ft, f: f26)].hasReceiver = true
-	b.stringMethods.insert("equals", value: f26)
-	let f27 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringCount, name: "count", generics: TypeIDList.create(0), ret: b.countTy, params: ParamSpecList.create(0), declareInStd: false)
-	ft.lists[funcList(ft, f: f27)][funcIndex(ft, f: f27)].ownerTy = b.stringTy
-	ft.lists[funcList(ft, f: f27)][funcIndex(ft, f: f27)].isStatic = false
-	ft.lists[funcList(ft, f: f27)][funcIndex(ft, f: f27)].hasReceiver = true
-	b.stringMethods.insert("count", value: f27)
-	var ps28 = ParamSpecList.create(0)
-	ps28.push(ParamSpec.make("needle", ty: b.stringTy, conv: Convention.convLet))
-	let f29 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringContains, name: "contains", generics: TypeIDList.create(0), ret: b.boolTy, params: ps28, declareInStd: false)
+	b.stringMethods.insert("hasSingleByteGraphemes", value: f26)
+	var ps27 = ParamSpecList.create(0)
+	ps27.push(ParamSpec.make("other", ty: b.stringTy, conv: Convention.convLet))
+	let f28 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringEquals, name: "equals", generics: TypeIDList.create(0), ret: b.boolTy, params: ps27, declareInStd: false)
+	ft.lists[funcList(ft, f: f28)][funcIndex(ft, f: f28)].ownerTy = b.stringTy
+	ft.lists[funcList(ft, f: f28)][funcIndex(ft, f: f28)].isStatic = false
+	ft.lists[funcList(ft, f: f28)][funcIndex(ft, f: f28)].hasReceiver = true
+	b.stringMethods.insert("equals", value: f28)
+	let f29 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringCount, name: "count", generics: TypeIDList.create(0), ret: b.countTy, params: ParamSpecList.create(0), declareInStd: false)
 	ft.lists[funcList(ft, f: f29)][funcIndex(ft, f: f29)].ownerTy = b.stringTy
 	ft.lists[funcList(ft, f: f29)][funcIndex(ft, f: f29)].isStatic = false
 	ft.lists[funcList(ft, f: f29)][funcIndex(ft, f: f29)].hasReceiver = true
-	b.stringMethods.insert("contains", value: f29)
+	b.stringMethods.insert("count", value: f29)
 	var ps30 = ParamSpecList.create(0)
-	ps30.push(ParamSpec.make("prefix", ty: b.stringTy, conv: Convention.convLet))
-	let f31 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringStartsWith, name: "startsWith", generics: TypeIDList.create(0), ret: b.boolTy, params: ps30, declareInStd: false)
+	ps30.push(ParamSpec.make("needle", ty: b.stringTy, conv: Convention.convLet))
+	let f31 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringContains, name: "contains", generics: TypeIDList.create(0), ret: b.boolTy, params: ps30, declareInStd: false)
 	ft.lists[funcList(ft, f: f31)][funcIndex(ft, f: f31)].ownerTy = b.stringTy
 	ft.lists[funcList(ft, f: f31)][funcIndex(ft, f: f31)].isStatic = false
 	ft.lists[funcList(ft, f: f31)][funcIndex(ft, f: f31)].hasReceiver = true
-	b.stringMethods.insert("startsWith", value: f31)
+	b.stringMethods.insert("contains", value: f31)
 	var ps32 = ParamSpecList.create(0)
-	ps32.push(ParamSpec.make("suffix", ty: b.stringTy, conv: Convention.convLet))
-	let f33 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringEndsWith, name: "endsWith", generics: TypeIDList.create(0), ret: b.boolTy, params: ps32, declareInStd: false)
+	ps32.push(ParamSpec.make("prefix", ty: b.stringTy, conv: Convention.convLet))
+	let f33 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringStartsWith, name: "startsWith", generics: TypeIDList.create(0), ret: b.boolTy, params: ps32, declareInStd: false)
 	ft.lists[funcList(ft, f: f33)][funcIndex(ft, f: f33)].ownerTy = b.stringTy
 	ft.lists[funcList(ft, f: f33)][funcIndex(ft, f: f33)].isStatic = false
 	ft.lists[funcList(ft, f: f33)][funcIndex(ft, f: f33)].hasReceiver = true
-	b.stringMethods.insert("endsWith", value: f33)
+	b.stringMethods.insert("startsWith", value: f33)
 	var ps34 = ParamSpecList.create(0)
-	ps34.push(ParamSpec.make("needle", ty: b.stringTy, conv: Convention.convLet))
-	let f35 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringFindFirst, name: "findFirst", generics: TypeIDList.create(0), ret: b.stringIndexTy, params: ps34, declareInStd: false)
-	ft.lists[funcList(ft, f: f35)][funcIndex(ft, f: f35)].errTy = b.stringErrorTy
+	ps34.push(ParamSpec.make("suffix", ty: b.stringTy, conv: Convention.convLet))
+	let f35 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringEndsWith, name: "endsWith", generics: TypeIDList.create(0), ret: b.boolTy, params: ps34, declareInStd: false)
 	ft.lists[funcList(ft, f: f35)][funcIndex(ft, f: f35)].ownerTy = b.stringTy
 	ft.lists[funcList(ft, f: f35)][funcIndex(ft, f: f35)].isStatic = false
 	ft.lists[funcList(ft, f: f35)][funcIndex(ft, f: f35)].hasReceiver = true
-	b.stringMethods.insert("findFirst", value: f35)
+	b.stringMethods.insert("endsWith", value: f35)
 	var ps36 = ParamSpecList.create(0)
 	ps36.push(ParamSpec.make("needle", ty: b.stringTy, conv: Convention.convLet))
-	let f37 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringFindLast, name: "findLast", generics: TypeIDList.create(0), ret: b.stringIndexTy, params: ps36, declareInStd: false)
+	let f37 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringFindFirst, name: "findFirst", generics: TypeIDList.create(0), ret: b.stringIndexTy, params: ps36, declareInStd: false)
 	ft.lists[funcList(ft, f: f37)][funcIndex(ft, f: f37)].errTy = b.stringErrorTy
 	ft.lists[funcList(ft, f: f37)][funcIndex(ft, f: f37)].ownerTy = b.stringTy
 	ft.lists[funcList(ft, f: f37)][funcIndex(ft, f: f37)].isStatic = false
 	ft.lists[funcList(ft, f: f37)][funcIndex(ft, f: f37)].hasReceiver = true
-	b.stringMethods.insert("findLast", value: f37)
+	b.stringMethods.insert("findFirst", value: f37)
 	var ps38 = ParamSpecList.create(0)
-	ps38.push(ParamSpec.make("idx", ty: b.stringIndexTy, conv: Convention.convLet))
-	let f39 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringIndexAfter, name: "indexAfter", generics: TypeIDList.create(0), ret: b.stringIndexTy, params: ps38, declareInStd: false)
+	ps38.push(ParamSpec.make("needle", ty: b.stringTy, conv: Convention.convLet))
+	let f39 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringFindLast, name: "findLast", generics: TypeIDList.create(0), ret: b.stringIndexTy, params: ps38, declareInStd: false)
 	ft.lists[funcList(ft, f: f39)][funcIndex(ft, f: f39)].errTy = b.stringErrorTy
 	ft.lists[funcList(ft, f: f39)][funcIndex(ft, f: f39)].ownerTy = b.stringTy
 	ft.lists[funcList(ft, f: f39)][funcIndex(ft, f: f39)].isStatic = false
 	ft.lists[funcList(ft, f: f39)][funcIndex(ft, f: f39)].hasReceiver = true
-	b.stringMethods.insert("indexAfter", value: f39)
-	let f40 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringStartIndex, name: "startIndex", generics: TypeIDList.create(0), ret: b.stringIndexTy, params: ParamSpecList.create(0), declareInStd: false)
-	ft.lists[funcList(ft, f: f40)][funcIndex(ft, f: f40)].ownerTy = b.stringTy
-	ft.lists[funcList(ft, f: f40)][funcIndex(ft, f: f40)].isStatic = false
-	ft.lists[funcList(ft, f: f40)][funcIndex(ft, f: f40)].hasReceiver = true
-	b.stringMethods.insert("startIndex", value: f40)
-	let f41 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringEndIndex, name: "endIndex", generics: TypeIDList.create(0), ret: b.stringIndexTy, params: ParamSpecList.create(0), declareInStd: false)
+	b.stringMethods.insert("findLast", value: f39)
+	var ps40 = ParamSpecList.create(0)
+	ps40.push(ParamSpec.make("idx", ty: b.stringIndexTy, conv: Convention.convLet))
+	let f41 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringIndexAfter, name: "indexAfter", generics: TypeIDList.create(0), ret: b.stringIndexTy, params: ps40, declareInStd: false)
+	ft.lists[funcList(ft, f: f41)][funcIndex(ft, f: f41)].errTy = b.stringErrorTy
 	ft.lists[funcList(ft, f: f41)][funcIndex(ft, f: f41)].ownerTy = b.stringTy
 	ft.lists[funcList(ft, f: f41)][funcIndex(ft, f: f41)].isStatic = false
 	ft.lists[funcList(ft, f: f41)][funcIndex(ft, f: f41)].hasReceiver = true
-	b.stringMethods.insert("endIndex", value: f41)
-	var ps42 = ParamSpecList.create(0)
-	ps42.push(ParamSpec.make("start", ty: b.stringIndexTy, conv: Convention.convLet))
-	ps42.push(ParamSpec.make("endIndex", ty: b.stringIndexTy, conv: Convention.convLet))
-	let f43 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringSlice, name: "slice", generics: TypeIDList.create(0), ret: b.stringTy, params: ps42, declareInStd: false)
-	ft.lists[funcList(ft, f: f43)][funcIndex(ft, f: f43)].result = ResultConv.resultBorrowed
+	b.stringMethods.insert("indexAfter", value: f41)
+	let f42 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringStartIndex, name: "startIndex", generics: TypeIDList.create(0), ret: b.stringIndexTy, params: ParamSpecList.create(0), declareInStd: false)
+	ft.lists[funcList(ft, f: f42)][funcIndex(ft, f: f42)].ownerTy = b.stringTy
+	ft.lists[funcList(ft, f: f42)][funcIndex(ft, f: f42)].isStatic = false
+	ft.lists[funcList(ft, f: f42)][funcIndex(ft, f: f42)].hasReceiver = true
+	b.stringMethods.insert("startIndex", value: f42)
+	let f43 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringEndIndex, name: "endIndex", generics: TypeIDList.create(0), ret: b.stringIndexTy, params: ParamSpecList.create(0), declareInStd: false)
 	ft.lists[funcList(ft, f: f43)][funcIndex(ft, f: f43)].ownerTy = b.stringTy
 	ft.lists[funcList(ft, f: f43)][funcIndex(ft, f: f43)].isStatic = false
 	ft.lists[funcList(ft, f: f43)][funcIndex(ft, f: f43)].hasReceiver = true
-	b.stringMethods.insert("slice", value: f43)
+	b.stringMethods.insert("endIndex", value: f43)
 	var ps44 = ParamSpecList.create(0)
 	ps44.push(ParamSpec.make("start", ty: b.stringIndexTy, conv: Convention.convLet))
-	ps44.push(ParamSpec.make("length", ty: b.countTy, conv: Convention.convLet))
-	let f45 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringSliceLength, name: "sliceLength", generics: TypeIDList.create(0), ret: b.stringTy, params: ps44, declareInStd: false)
+	ps44.push(ParamSpec.make("endIndex", ty: b.stringIndexTy, conv: Convention.convLet))
+	let f45 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringSlice, name: "slice", generics: TypeIDList.create(0), ret: b.stringTy, params: ps44, declareInStd: false)
 	ft.lists[funcList(ft, f: f45)][funcIndex(ft, f: f45)].result = ResultConv.resultBorrowed
 	ft.lists[funcList(ft, f: f45)][funcIndex(ft, f: f45)].ownerTy = b.stringTy
 	ft.lists[funcList(ft, f: f45)][funcIndex(ft, f: f45)].isStatic = false
 	ft.lists[funcList(ft, f: f45)][funcIndex(ft, f: f45)].hasReceiver = true
-	b.stringMethods.insert("sliceLength", value: f45)
+	b.stringMethods.insert("slice", value: f45)
 	var ps46 = ParamSpecList.create(0)
-	ps46.push(ParamSpec.make("old", ty: b.stringTy, conv: Convention.convLet))
-	ps46.push(ParamSpec.make("with", ty: b.stringTy, conv: Convention.convLet))
-	let f47 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringReplace, name: "replace", generics: TypeIDList.create(0), ret: b.stringTy, params: ps46, declareInStd: false)
+	ps46.push(ParamSpec.make("start", ty: b.stringIndexTy, conv: Convention.convLet))
+	ps46.push(ParamSpec.make("length", ty: b.countTy, conv: Convention.convLet))
+	let f47 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringSliceLength, name: "sliceLength", generics: TypeIDList.create(0), ret: b.stringTy, params: ps46, declareInStd: false)
+	ft.lists[funcList(ft, f: f47)][funcIndex(ft, f: f47)].result = ResultConv.resultBorrowed
 	ft.lists[funcList(ft, f: f47)][funcIndex(ft, f: f47)].ownerTy = b.stringTy
 	ft.lists[funcList(ft, f: f47)][funcIndex(ft, f: f47)].isStatic = false
 	ft.lists[funcList(ft, f: f47)][funcIndex(ft, f: f47)].hasReceiver = true
-	b.stringMethods.insert("replace", value: f47)
+	b.stringMethods.insert("sliceLength", value: f47)
 	var ps48 = ParamSpecList.create(0)
 	ps48.push(ParamSpec.make("old", ty: b.stringTy, conv: Convention.convLet))
 	ps48.push(ParamSpec.make("with", ty: b.stringTy, conv: Convention.convLet))
-	let f49 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringReplaceFirst, name: "replaceFirst", generics: TypeIDList.create(0), ret: b.stringTy, params: ps48, declareInStd: false)
+	let f49 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringReplace, name: "replace", generics: TypeIDList.create(0), ret: b.stringTy, params: ps48, declareInStd: false)
 	ft.lists[funcList(ft, f: f49)][funcIndex(ft, f: f49)].ownerTy = b.stringTy
 	ft.lists[funcList(ft, f: f49)][funcIndex(ft, f: f49)].isStatic = false
 	ft.lists[funcList(ft, f: f49)][funcIndex(ft, f: f49)].hasReceiver = true
-	b.stringMethods.insert("replaceFirst", value: f49)
-	let f50 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringToLower, name: "toLower", generics: TypeIDList.create(0), ret: b.stringTy, params: ParamSpecList.create(0), declareInStd: false)
-	ft.lists[funcList(ft, f: f50)][funcIndex(ft, f: f50)].ownerTy = b.stringTy
-	ft.lists[funcList(ft, f: f50)][funcIndex(ft, f: f50)].isStatic = false
-	ft.lists[funcList(ft, f: f50)][funcIndex(ft, f: f50)].hasReceiver = true
-	b.stringMethods.insert("toLower", value: f50)
-	let f51 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringToUpper, name: "toUpper", generics: TypeIDList.create(0), ret: b.stringTy, params: ParamSpecList.create(0), declareInStd: false)
+	b.stringMethods.insert("replace", value: f49)
+	var ps50 = ParamSpecList.create(0)
+	ps50.push(ParamSpec.make("old", ty: b.stringTy, conv: Convention.convLet))
+	ps50.push(ParamSpec.make("with", ty: b.stringTy, conv: Convention.convLet))
+	let f51 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringReplaceFirst, name: "replaceFirst", generics: TypeIDList.create(0), ret: b.stringTy, params: ps50, declareInStd: false)
 	ft.lists[funcList(ft, f: f51)][funcIndex(ft, f: f51)].ownerTy = b.stringTy
 	ft.lists[funcList(ft, f: f51)][funcIndex(ft, f: f51)].isStatic = false
 	ft.lists[funcList(ft, f: f51)][funcIndex(ft, f: f51)].hasReceiver = true
-	b.stringMethods.insert("toUpper", value: f51)
-	var ps52 = ParamSpecList.create(0)
-	ps52.push(ParamSpec.make("idx", ty: b.stringIndexTy, conv: Convention.convLet))
-	let f53 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringCharAt, name: "charAt", generics: TypeIDList.create(0), ret: b.characterTy, params: ps52, declareInStd: false)
+	b.stringMethods.insert("replaceFirst", value: f51)
+	let f52 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringToLower, name: "toLower", generics: TypeIDList.create(0), ret: b.stringTy, params: ParamSpecList.create(0), declareInStd: false)
+	ft.lists[funcList(ft, f: f52)][funcIndex(ft, f: f52)].ownerTy = b.stringTy
+	ft.lists[funcList(ft, f: f52)][funcIndex(ft, f: f52)].isStatic = false
+	ft.lists[funcList(ft, f: f52)][funcIndex(ft, f: f52)].hasReceiver = true
+	b.stringMethods.insert("toLower", value: f52)
+	let f53 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringToUpper, name: "toUpper", generics: TypeIDList.create(0), ret: b.stringTy, params: ParamSpecList.create(0), declareInStd: false)
 	ft.lists[funcList(ft, f: f53)][funcIndex(ft, f: f53)].ownerTy = b.stringTy
 	ft.lists[funcList(ft, f: f53)][funcIndex(ft, f: f53)].isStatic = false
 	ft.lists[funcList(ft, f: f53)][funcIndex(ft, f: f53)].hasReceiver = true
-	b.stringMethods.insert("charAt", value: f53)
+	b.stringMethods.insert("toUpper", value: f53)
 	var ps54 = ParamSpecList.create(0)
-	ps54.push(ParamSpec.make("character", ty: b.characterTy, conv: Convention.convLet))
-	let f55 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringContainsCharacter, name: "containsCharacter", generics: TypeIDList.create(0), ret: b.boolTy, params: ps54, declareInStd: false)
+	ps54.push(ParamSpec.make("idx", ty: b.stringIndexTy, conv: Convention.convLet))
+	let f55 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringCharAt, name: "charAt", generics: TypeIDList.create(0), ret: b.characterTy, params: ps54, declareInStd: false)
 	ft.lists[funcList(ft, f: f55)][funcIndex(ft, f: f55)].ownerTy = b.stringTy
 	ft.lists[funcList(ft, f: f55)][funcIndex(ft, f: f55)].isStatic = false
 	ft.lists[funcList(ft, f: f55)][funcIndex(ft, f: f55)].hasReceiver = true
-	b.stringMethods.insert("containsCharacter", value: f55)
+	b.stringMethods.insert("charAt", value: f55)
+	var ps56 = ParamSpecList.create(0)
+	ps56.push(ParamSpec.make("character", ty: b.characterTy, conv: Convention.convLet))
+	let f57 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringContainsCharacter, name: "containsCharacter", generics: TypeIDList.create(0), ret: b.boolTy, params: ps56, declareInStd: false)
+	ft.lists[funcList(ft, f: f57)][funcIndex(ft, f: f57)].ownerTy = b.stringTy
+	ft.lists[funcList(ft, f: f57)][funcIndex(ft, f: f57)].isStatic = false
+	ft.lists[funcList(ft, f: f57)][funcIndex(ft, f: f57)].hasReceiver = true
+	b.stringMethods.insert("containsCharacter", value: f57)
 end 'declareStringMethods'
 
 function declareByteViewMethods(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)

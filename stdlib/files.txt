@@ -52,6 +52,8 @@ FilePath.maxon system/filepath
 CharacterSet.maxon text/characterset graduated
 helpers/string/utf8.maxon text/json graduated
 helpers/string/utf16.maxon text/json graduated
+helpers/string/unicodeCategory.maxon text/characterset
+helpers/string/grapheme.maxon text/unicode
 Json.maxon text/json graduated
 helpers/file/osErrorCodes.maxon system/subprocess graduated
 Subprocess.maxon system/subprocess graduated
