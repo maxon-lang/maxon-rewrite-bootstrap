@@ -98,6 +98,7 @@ taken on `eric-pc` and whose cell was corrected.
 | 2026-11-29 | 9599cb4a | A replacing send of a coalescing kind takes a place only for the behaviour it queues, so no place is given back unstarted | 191503 | 2319 | 2418 | 2383 | 7165303 | 663.5 | 696.1 | desky x64-windows |  |
 | 2026-11-29 | fd454da3 | specs/ regenerated for the HeapStats rows: their tests carry the skip, and the rows that pass on the Mac too lose their scope | 191514 | 1969 | 2001 | 1938 | 6833896 | 671.8 | — | joyces-macbook-pro.local arm64-macos |  |
 | 2026-11-29 | 89d5c6b3 | A raw door's own argument is put first only where it is refused, not where it is a consequence | 191549 | 3087 | 3009 | 2983 | 7167927 | 655.4 | 684.3 | eric-pc x64-windows |  |
+| 2026-11-29 | 6a77c335 | The spec conversion keeps the tests that name the library's __ManagedDirectory, and the ones that now pass are recorded | 191765 | 1672 | 1652 | 1639 | 6842344 | 673.1 | — | joyces-macbook-pro.local arm64-macos |  |
 
 ## Self-build A/B and the run-time checks in the compiler
 
