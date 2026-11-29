@@ -18,6 +18,7 @@ reusedBlockLabel	ErrBlockLabelReused	Block label '{label}' is already the label 
 unreachableCode	ErrUnreachableCode	unreachable code after '{terminator}'
 expectedToken	ErrExpectedToken	Expected {expected} but got '{got}'
 floatLiteralOverflow	ErrIntegerLiteralRange	Float literal '{literal}' is outside the range of float
+integerLiteralOverflow	ErrIntegerLiteralRange	Integer literal '{literal}' is outside the range of int (-9223372036854775808 to 18446744073709551615)
 unsignedLiteralWithoutAlias	ErrIntegerLiteralRange	Integer literal '{literal}' is above i64.max, so it needs an alias whose range admits it: write '{literal} as <alias>'
 circularTypealias	ErrDependsOnItself	Circular typealias dependency: {chain}
 circularConstants	ErrDependsOnItself	Circular dependency detected among global constants: {names}

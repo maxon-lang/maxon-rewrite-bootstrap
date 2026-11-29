@@ -864,7 +864,7 @@ export function readInteger(src Source, mutates errs diag.ErrorList, file Count,
 		try 'grow'
 			value = value * radix + d
 		end 'grow' otherwise 'tooLarge'
-			errs.push(src.errorAt(diag.errExpressionError, message: "integer literal is larger than u64.max", file: file, offset: at))
+			errs.push(src.errorAt(diag.errIntegerLiteralRange, message: diag.integerLiteralOverflow(src.text.sliceBytes(at, endPos: stop).clone()), file: file, offset: at))
 			throw SyntaxError.refused
 		end 'tooLarge'
 		digits = after(digits)

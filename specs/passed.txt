@@ -4789,7 +4789,11 @@ literals.md: boolean
 literals.md: error.a-folded-unsigned-constant-into-a-signed-alias
 literals.md: error.a-top-level-cast-gives-the-global-its-alias
 literals.md: error.a-top-level-float-cast-gives-the-global-its-alias
+literals.md: error.binary-overflow @x64-windows,x64-linux
 literals.md: error.float-overflow
+literals.md: error.hex-overflow @x64-windows,x64-linux
+literals.md: error.int-overflow @x64-windows,x64-linux
+literals.md: error.octal-overflow @x64-windows,x64-linux
 literals.md: error.u64-max-into-a-signed-alias
 literals.md: error.u64-max-into-a-signed-alias-at-top-level
 literals.md: error.unsigned-binary-literal-with-no-alias

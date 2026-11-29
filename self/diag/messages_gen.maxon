@@ -60,6 +60,11 @@ export function floatLiteralOverflow(literal String) returns String
 	return "Float literal '{literal}' is outside the range of float"
 end 'floatLiteralOverflow'
 
+// The text of errIntegerLiteralRange for: Integer literal '{literal}' is outside the range of int (-9223372036854775808 to 18446744073709551615)
+export function integerLiteralOverflow(literal String) returns String
+	return "Integer literal '{literal}' is outside the range of int (-9223372036854775808 to 18446744073709551615)"
+end 'integerLiteralOverflow'
+
 // The text of errIntegerLiteralRange for: Integer literal '{literal}' is above i64.max, so it needs an alias whose range admits it: write '{literal} as <alias>'
 export function unsignedLiteralWithoutAlias(literal String) returns String
 	return "Integer literal '{literal}' is above i64.max, so it needs an alias whose range admits it: write '{literal} as <alias>'"
