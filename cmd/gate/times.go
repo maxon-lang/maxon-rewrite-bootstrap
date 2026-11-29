@@ -21,14 +21,14 @@ type stepTime struct {
 }
 
 // stepTimes are the times of the steps run so far, which every step prints when it ends and the run ends with, the longest
-// first: one table for a whole run, the steps of the lanes it started among them.
+// first: one table for a whole run, the steps of the lanes it started among them. Every time in it is working time (workclock.go).
 var (
 	stepTimes []stepTime
-	runClock  = time.Now()
+	runStart  = gateClock.mark()
 )
 
-// sinceRun is the time since the run began.
-func sinceRun() time.Duration { return time.Since(runClock) }
+// sinceRun is the time the run has worked since it began.
+func sinceRun() time.Duration { return gateClock.working(runStart) }
 
 // bytesTrim is text without the white space around it.
 func bytesTrim(text []byte) []byte { return bytes.TrimSpace(text) }
@@ -39,9 +39,9 @@ func formatSeconds(d time.Duration) string {
 
 // timed runs a step, records its time and prints it.
 func timed(name string, run func() error) error {
-	start := time.Now()
+	start := gateClock.mark()
 	err := run()
-	elapsed := time.Since(start)
+	elapsed := gateClock.working(start)
 	stepTimes = append(stepTimes, stepTime{name, elapsed})
 	fmt.Printf("[%s] %s\n", formatSeconds(elapsed), name)
 	return err
@@ -56,7 +56,7 @@ func printStepTable() {
 	for _, s := range sorted {
 		fmt.Printf("  %s  %s\n", formatSeconds(s.elapsed), s.name)
 	}
-	fmt.Printf("  %s  total\n", formatSeconds(time.Since(runClock)))
+	fmt.Printf("  %s  total\n", formatSeconds(sinceRun()))
 }
 
 // writeStepTimes writes the times of the steps run so far to a file, a line each, for the process that started this one.

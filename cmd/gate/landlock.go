@@ -68,6 +68,9 @@ type landLock struct {
 	// refresh when they say, not for a time.
 	after     func(time.Duration) <-chan time.Time
 	refreshed func()
+	// waiting, when not nil, is called when the lock is found to be held by another, and the function it gives when acquire ends,
+	// which is how a landing counts the time it waits for the lock apart from the time it works.
+	waiting func() (ended func())
 
 	mu sync.Mutex
 	// sha is the commit of the lock this landing holds, "" when it holds none.
@@ -120,6 +123,12 @@ func (k *landLock) timer(d time.Duration) <-chan time.Time {
 func (k *landLock) acquire(ctx context.Context) error {
 	deadline := k.now().Add(k.timing.wait)
 	refusedBefore := false
+	var endWait func()
+	defer func() {
+		if endWait != nil {
+			endWait()
+		}
+	}()
 	for {
 		sha, err := k.newCommit(ctx, k.now())
 		if err != nil {
@@ -152,6 +161,9 @@ func (k *landLock) acquire(ctx context.Context) error {
 		}
 		if !k.now().Before(deadline) {
 			return fmt.Errorf("the lock is held by %q (%s old) after waiting %s: land again later, or break it by hand if its holder is gone (git push %s --delete %s)", holder.text, age, k.timing.wait, landRemote, landLockRef)
+		}
+		if endWait == nil && k.waiting != nil {
+			endWait = k.waiting()
 		}
 		fmt.Fprintf(k.out, "Waiting for the lock held by %q (%s old); looking again in %s\n", holder.text, age, k.timing.poll)
 		select {

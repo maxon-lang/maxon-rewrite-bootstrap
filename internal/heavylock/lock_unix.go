@@ -13,7 +13,7 @@ import (
 // checkout on the machine shares.
 const heavyLockFile = "minimaxon-heavy.lock"
 
-func takeHeavyLock(waiting func()) (func(), error) {
+func takeHeavyLock(waiting func() (ended func())) (func(), error) {
 	file, err := os.OpenFile(filepath.Join(os.TempDir(), heavyLockFile), os.O_CREATE|os.O_RDWR, 0o666)
 	if err != nil {
 		return nil, err
@@ -24,8 +24,10 @@ func takeHeavyLock(waiting func()) (func(), error) {
 			file.Close()
 			return nil, err
 		}
-		waiting()
-		if err := syscall.Flock(fd, syscall.LOCK_EX); err != nil {
+		ended := waiting()
+		err := syscall.Flock(fd, syscall.LOCK_EX)
+		ended()
+		if err != nil {
 			file.Close()
 			return nil, err
 		}

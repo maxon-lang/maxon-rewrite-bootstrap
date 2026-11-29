@@ -30,7 +30,7 @@ var (
 
 // takeHeavyLock takes the named mutex on the thread that will let it go: a Windows mutex belongs to a thread, so the
 // goroutine is wired to its thread until the release.
-func takeHeavyLock(waiting func()) (func(), error) {
+func takeHeavyLock(waiting func() (ended func())) (func(), error) {
 	runtime.LockOSThread()
 	name, err := syscall.UTF16PtrFromString(heavyMutexName)
 	if err != nil {
@@ -44,8 +44,9 @@ func takeHeavyLock(waiting func()) (func(), error) {
 	}
 	got, _, _ := waitForObject.Call(handle, noWait)
 	if got == waitTimeout {
-		waiting()
+		ended := waiting()
 		got, _, _ = waitForObject.Call(handle, waitInfinite)
+		ended()
 	}
 	if got != waitObject0 && got != waitAbandoned {
 		syscall.CloseHandle(syscall.Handle(handle))

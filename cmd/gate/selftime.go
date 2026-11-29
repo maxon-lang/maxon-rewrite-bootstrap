@@ -234,9 +234,9 @@ func buildSelf(tree, compiler, output string) (buildTime, error) {
 	cmd.Env = append(os.Environ(), cacheVariable+"=off")
 	var log bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &log, &log
-	start := time.Now()
+	start := gateClock.mark()
 	peaks, err := runMeasured(cmd)
-	elapsed := time.Since(start)
+	elapsed := gateClock.working(start)
 	if err != nil {
 		return buildTime{}, fmt.Errorf("%s build self: %w\n%s", compiler, err, log.String())
 	}

@@ -163,9 +163,12 @@ type landing struct {
 	// where the merge base of the next one is, so that a round after it classifies the commits that main gained since, not
 	// those since the branch's own base (classifyLanding).
 	checked bool
-	// started is when the landing began, and held and waited are what the rounds spent holding the lock and waiting for it.
-	started      time.Time
-	held, waited time.Duration
+	// clock counts the landing's working time and its waits (workclock.go), which every time the landing prints is read from; began
+	// is where the landing's work began. A landing that is given no clock reads the time from now.
+	clock *workClock
+	began workMark
+	// holdMachine takes the machine's lock of the heavy commands, heavylock.HoldObserved when nil.
+	holdMachine func(waiting func() (ended func())) (release func(), err error)
 }
 
 func (l *landing) say(format string, args ...any) { fmt.Fprintf(l.out, format+"\n", args...) }
@@ -186,23 +189,24 @@ func land(h host, args []string) error {
 		focusedArgs = append(focusedArgs, maxonStdlibFlag+o.maxonStdlib)
 	}
 	l := &landing{
-		git:        landGit{},
-		out:        os.Stdout,
-		opts:       o,
-		now:        time.Now,
-		timing:     landTiming,
-		focused:    func() error { return withMachine(func() error { return focusedGate(h, focusedArgs) }) },
-		regenerate: func() error { return withMachine(regenerateGenerated) },
-		gateTimes:  gateTimesSummary,
+		git:       landGit{},
+		out:       os.Stdout,
+		opts:      o,
+		now:       time.Now,
+		timing:    landTiming,
+		clock:     gateClock,
+		gateTimes: gateTimesSummary,
 	}
+	l.focused = func() error { return l.withMachine(func() error { return focusedGate(h, focusedArgs) }) }
+	l.regenerate = func() error { return l.withMachine(regenerateGenerated) }
 	l.tiered = func(check landCheck) error {
-		return withMachine(func() error {
+		return l.withMachine(func() error {
 			return runLandTier(h, check, focusedOptions{maxonSpecs: o.maxonSpecs, maxonStdlib: o.maxonStdlib})
 		})
 	}
 	l.selfTime = &selfTimer{
 		measure: func(ctx context.Context) (record selfTimeRecord, err error) {
-			err = withMachine(func() (err error) {
+			err = l.withMachine(func() (err error) {
 				record, err = measureSelfTime(ctx, h, selfTimeOptions{tree: ".", commit: landHead}, l.out)
 				return err
 			})
@@ -215,13 +219,24 @@ func land(h host, args []string) error {
 
 // withMachine runs a step of the gate under the machine's lock of the heavy commands, which a landing holds only while it
 // runs one: waiting for the landing lock takes no core.
-func withMachine(run func() error) error {
-	release, err := heavylock.Hold()
+func (l *landing) withMachine(run func() error) error {
+	return l.underMachineLock(func() error {
+		cleanBin(binDirName, binKeeps(landCommand, nil)...)
+		return run()
+	})
+}
+
+// underMachineLock holds the machine's lock while it runs, and counts the time spent waiting for it as a wait of the clock.
+func (l *landing) underMachineLock(run func() error) error {
+	hold := l.holdMachine
+	if hold == nil {
+		hold = heavylock.HoldObserved
+	}
+	release, err := hold(l.clock.waiter(waitMachine))
 	if err != nil {
 		return err
 	}
 	defer release()
-	cleanBin(binDirName, binKeeps(landCommand, nil)...)
 	return run()
 }
 
@@ -262,7 +277,10 @@ func gateTimesSummary() string {
 
 // run lands the branch, and gives why it did not.
 func (l *landing) run(ctx context.Context) error {
-	l.started = l.now()
+	if l.clock == nil {
+		l.clock = newWorkClock(l.now)
+	}
+	l.began = l.clock.mark()
 	if err := l.requireClean(ctx, "the checkout"); err != nil {
 		return err
 	}
@@ -330,8 +348,7 @@ func (l *landing) inRounds(ctx context.Context, subject string) error {
 			if err != nil {
 				sha = "an unknown commit (" + firstLine(err) + ")"
 			}
-			l.say("Landing time: %s from start to push; the lock was held %s over %d rounds and waited for %s",
-				l.now().Sub(l.started).Round(elapsedResolution), l.held.Round(elapsedResolution), n, l.waited.Round(elapsedResolution))
+			l.say("%s", l.landingTime())
 			// The timing comes after the push, so that it holds up no landing, and is told on the landing's line.
 			selfTime := l.timeSelfBuild(ctx, subject)
 			l.say("Landed: %s at %s (gate %s; tier %s%s)", subject, sha, l.gateTimes(), l.tier, selfTime)
@@ -340,6 +357,15 @@ func (l *landing) inRounds(ctx context.Context, subject string) error {
 			return nil
 		}
 	}
+}
+
+// landingTime is the line that says how long the landing took: the time it worked, the waits that were left out of it, and the
+// wall time from the start to the push.
+func (l *landing) landingTime() string {
+	span := l.clock.read(l.began)
+	return fmt.Sprintf("Landing time: %s working, %s waiting for this machine's lock, %s waiting for the landing lock, from start to push %s",
+		span.working().Round(elapsedResolution), span.waited[waitMachine].Round(elapsedResolution),
+		span.waited[waitOrigin].Round(elapsedResolution), span.wall.Round(elapsedResolution))
 }
 
 // landRound is what one round did, for the line that reports it.
@@ -407,10 +433,8 @@ type lockHold struct {
 // takeLock takes the landing lock, waiting for its holder.
 func (l *landing) takeLock(ctx context.Context, subject string) (*lockHold, error) {
 	k := l.lock()
-	asked := l.now()
-	hold := &lockHold{k: k, since: asked}
+	hold := &lockHold{k: k, since: l.now()}
 	err := k.acquire(ctx)
-	l.waited += l.now().Sub(asked)
 	switch {
 	case err == nil:
 		hold.taken = true
@@ -429,7 +453,12 @@ func (l *landing) lock() landLocker {
 	if l.newLock != nil {
 		return l.newLock()
 	}
-	k := &landLock{git: l.git, who: l.opts.who, branch: l.branch, timing: l.timing, now: l.now, out: l.out}
+	return l.ownLock()
+}
+
+// ownLock is the landing's own lock, whose wait is counted by the clock as the wait for the landing lock.
+func (l *landing) ownLock() *landLock {
+	k := &landLock{git: l.git, who: l.opts.who, branch: l.branch, timing: l.timing, now: l.now, out: l.out, waiting: l.clock.waiter(waitOrigin)}
 	k.timing.wait = l.opts.wait
 	return k
 }
@@ -444,16 +473,15 @@ func (l *landing) release(ctx context.Context, hold *lockHold, r *landRound) {
 	r.lockless = !hold.taken
 	if hold.taken {
 		r.held = l.now().Sub(hold.since)
-		l.held += r.held
 	}
 }
 
-// recheck rebases onto main and repeats what that calls for, as rebaseAndCheck does, and notes in the round how long it took,
+// recheck rebases onto main and repeats what that calls for, as rebaseAndCheck does, and notes in the round how long it worked,
 // under the lock or without it, and the tier.
 func (l *landing) recheck(ctx context.Context, r *landRound, underLock, fetched bool, limit landTier) error {
-	start := l.now()
+	start := l.clock.mark()
 	tier, err := l.rebaseAndCheck(ctx, fetched, limit)
-	if took := l.now().Sub(start); underLock {
+	if took := l.clock.working(start); underLock {
 		r.inside += took
 	} else {
 		r.outside += took

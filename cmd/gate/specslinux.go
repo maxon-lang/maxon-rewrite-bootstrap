@@ -7,7 +7,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"time"
 )
 
 // The Windows gate holds the spec tests to the host's own target, so a row of specs/passed.txt that another host recorded under a
@@ -54,7 +53,7 @@ func recordScopedRowsOnLinux(h host, compiler string) error {
 	if !h.windows() {
 		return nil
 	}
-	start := time.Now()
+	start := gateClock.mark()
 	listPath := abs(filepath.Join(specsDir, specsPassedFile))
 	before, err := readPassedList(listPath)
 	if err != nil {
@@ -90,7 +89,7 @@ func recordScopedRowsOnLinux(h host, compiler string) error {
 	}
 	gained := gainedTarget(before, after, linuxTarget)
 	fmt.Printf("%s: %d rows of %s lacked %s; %s; %d gained it, %d did not pass and stay as they were (%s)\n", specsOnLinuxStep, len(lacking), specsPassedFile, linuxTarget,
-		specCounts.FindString(out), len(gained), len(lacking)-len(gained), time.Since(start).Round(elapsedResolution))
+		specCounts.FindString(out), len(gained), len(lacking)-len(gained), gateClock.working(start).Round(elapsedResolution))
 	for _, key := range gained {
 		fmt.Printf("  gained %s: %s\n", linuxTarget, key)
 	}

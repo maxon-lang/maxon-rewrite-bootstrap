@@ -104,7 +104,7 @@ func TestRoundsReportTheirTiersAndTimes(t *testing.T) {
 	if !strings.Contains(out.String(), want) {
 		t.Errorf("the round's line is not %q:\n%s", want, out)
 	}
-	const total = "Landing time: 3m2s from start to push; the lock was held 2s over 1 rounds and waited for 0s\nLanded: "
+	const total = "Landing time: 3m2s working, 0s waiting for this machine's lock, 0s waiting for the landing lock, from start to push 3m2s\nLanded: "
 	if !strings.Contains(out.String(), total) {
 		t.Errorf("the landing's times are not %q before the Landed line:\n%s", total, out)
 	}
@@ -123,7 +123,7 @@ func TestLandingTimeCountsTheWaitForTheLock(t *testing.T) {
 	polls := 0
 	// The other landing lets go after the second look, and each look is a minute on the clock. The refresh's timer never ends.
 	l.newLock = func() landLocker {
-		k := newTestLock(repo, "agent-a", clock, out)
+		k := l.ownLock()
 		k.after = func(d time.Duration) <-chan time.Time {
 			if d != testTiming.poll {
 				return make(chan time.Time)
@@ -140,7 +140,7 @@ func TestLandingTimeCountsTheWaitForTheLock(t *testing.T) {
 	if err := l.run(testCtx); err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
-	if want := "the lock was held 0s over 1 rounds and waited for 2m0s"; !strings.Contains(out.String(), want) {
+	if want := "Landing time: 0s working, 0s waiting for this machine's lock, 2m0s waiting for the landing lock, from start to push 2m0s"; !strings.Contains(out.String(), want) {
 		t.Errorf("the wait is not counted (%q):\n%s", want, out)
 	}
 }

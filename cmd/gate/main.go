@@ -109,7 +109,7 @@ func gate() {
 	// A landing holds the machine's lock only while it runs a step of the gate, and not while it waits for the landing lock
 	// (land.go); a lane's process runs under the gate that started it, which cleaned already and whose other lanes are using bin/.
 	if !isLane(os.Args[1], args) && os.Args[1] != landCommand {
-		release, err := heavylock.Hold()
+		release, err := heavylock.HoldObserved(gateClock.waiter(waitMachine))
 		if err != nil {
 			fail(err)
 		}

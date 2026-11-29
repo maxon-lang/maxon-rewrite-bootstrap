@@ -400,8 +400,14 @@ under the lock and pushed, and a bigger one lets the lock go and starts the next
 first and holds it through its rebase, its checks and the push** (a refused push is tried once more there, and a second refusal ends the landing), so a landing
 always finishes; `--rounds=1` is that round alone, the landing as it was before rounds. So the lock is held for a fetch, a short check and the push in the common
 case, and for a whole recheck only when main moved twice by more than tier i. Each round prints a line, `Round <n> of <rounds>: tier <x>; recheck <t> without the
-lock and <t> under it; lock held <t>; <how it ended>`, and just before `Landed:` a line, `Landing time: <t> from start to push; the lock was held <t> over <n> rounds and waited for <t>`,
-with the landing's wall time from the start of the command (the branch's gate included) to the push, the lock's hold time summed over the rounds, and the time spent waiting for it. A failing step in any round releases the lock, pushes nothing and ends the command with the step named
+lock and <t> under it; lock held <t>; <how it ended>`, and just before `Landed:` a line, `Landing time: <work> working, <machine wait> waiting for this machine's lock, <origin wait> waiting for the landing lock, from start to push <wall>`.
+**Every time a landing prints but the lock's hold time is working time**: one clock (`workClock`, `cmd/gate/workclock.go`) counts the time between two readings less the waits that fell
+between them, a wait being the time spent in `heavylock.HoldObserved` for another process's hold of the machine's lock and the time from finding the landing lock held by another to taking it,
+and the Landing time line, the rechecks of the round lines, the step times (`timed`), `gate time: total` and the `gate <total>` of the `Landed:` line all read it, so a landing that sat behind another gate
+on this machine, or behind another landing's lock, reads the work it did and says apart how long it waited. The line's wall time runs from the start of the command (the branch's gate included) to the push,
+and `lock held` stays wall time, which is what the landings waiting for it wait. The machine's lock keeps a step's own time honest: every `gate`, `selftime` and `selfab` run and every heavy script takes it
+for the whole of a step, so no other gate runs beside one (a landing lets it go between its steps, where another gate may run). What it cannot keep out is a process that does not take it, a hand-run `go test` or build or another
+tool, which slows a step (the gate runs at low priority and yields to it) and shows in no line. A failing step in any round releases the lock, pushes nothing and ends the command with the step named
 (exit 1), and the rebase is aborted when it conflicts in a file that no tool merges (below), naming the files. On success it prints `Landed: <subject> at <sha>
 (gate <total>, slowest <two steps>; tier <x>)`, a line to paste to the coordinator, with the highest tier of any round, and, for a landing that changed the compiler, the self compile time and its watch (below); taking the lock prints a `Landing:` line.
 `--squash` makes the branch's commits since its merge base with `origin/main` one commit with the message of `--message-file` (the two go together) before (a);

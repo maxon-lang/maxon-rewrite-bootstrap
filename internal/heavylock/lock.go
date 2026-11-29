@@ -16,11 +16,21 @@ const heavyOwnerVariable = "MINIMAXON_HEAVY_OWNER"
 const waitingLine = "waiting for another gate/build on this machine"
 
 // Hold takes the lock, waiting for it when another process holds it, and gives the function that lets it go.
-func Hold() (func(), error) {
+func Hold() (func(), error) { return HoldObserved(nil) }
+
+// HoldObserved is Hold for a caller that times its own work: when the lock has to be waited for, waiting is called as the wait
+// begins (nil for a caller that does not care), and the function it gives is called when the wait is over.
+func HoldObserved(waiting func() (ended func())) (func(), error) {
 	if owner, err := strconv.Atoi(os.Getenv(heavyOwnerVariable)); err == nil && owner != 0 && processAlive(owner) {
 		return func() {}, nil
 	}
-	release, err := takeHeavyLock(func() { fmt.Println(waitingLine) })
+	release, err := takeHeavyLock(func() func() {
+		fmt.Println(waitingLine)
+		if waiting == nil {
+			return func() {}
+		}
+		return waiting()
+	})
 	if err != nil {
 		return nil, err
 	}
