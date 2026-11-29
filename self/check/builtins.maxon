@@ -54,7 +54,7 @@ end 'checkArrayCreateArgs'
 function checkArrayCreateZeroedArgs(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, ordered ast.NodeIDList, mutates errs diag.ErrorList)
 	let flag = ordered[1]
 	if ms.tree().kindOf(flag) != ast.NodeKind.boolLit 'computed'
-		failAt(c, p: p, ms: ms, node: flag, code: diag.errExpressionError, msg: "'zeroed:' is the literal true or false: 'create(n, zeroed: false)' makes an empty array with room for n elements, and 'create(n, zeroed: true)' n zero elements", errs: errs)
+		failAt(c, p: p, ms: ms, node: flag, code: diag.errUnsupportedFeature, msg: diag.zeroedNotALiteral(), errs: errs)
 		return
 	end 'computed'
 	if ast.boolLitValue(ms.tree(), id: flag) 'zeroed'

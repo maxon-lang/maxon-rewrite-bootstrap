@@ -224,3 +224,4 @@ selfOutsideType	ErrUnsupportedFeature	Unsupported: '{word}' outside a type decla
 literalOfCaseType	ErrUnsupportedFeature	Unsupported: a struct literal naming `enum`/`union` `{typeName}` — an enum/union declares no fields to write; a value of it is a CASE (`{typeName}.<case>`, or `Self.<case>` from inside its own body)
 noBoundRequirement	ErrUnsupportedFeature	Unsupported: no requirement named '{method}' is provided by the constraints on type parameter '{param}' — a method call on a value whose type is an interface, or on a constrained type parameter, dispatches through a witness table, so the method has to be one that interface declares
 mapColumnOtherKind	ErrUnsupportedFeature	Unsupported: this `Map`'s {noun} is {column} — got a '{got}' value
+zeroedNotALiteral	ErrUnsupportedFeature	Unsupported: 'zeroed:' takes the literal 'true' or 'false' — whether a type has a zero value is decided where 'create' is written

@@ -1089,3 +1089,8 @@ end 'noBoundRequirement'
 export function mapColumnOtherKind(noun String, column String, got String) returns String
 	return "Unsupported: this `Map`'s {noun} is {column} — got a '{got}' value"
 end 'mapColumnOtherKind'
+
+// The text of errUnsupportedFeature for: Unsupported: 'zeroed:' takes the literal 'true' or 'false' — whether a type has a zero value is decided where 'create' is written
+export function zeroedNotALiteral() returns String
+	return "Unsupported: 'zeroed:' takes the literal 'true' or 'false' — whether a type has a zero value is decided where 'create' is written"
+end 'zeroedNotALiteral'
