@@ -353,11 +353,16 @@ end 'rangeRaiseFixed'
 // rangeReportFixed is rangeRaiseFixed for a failure that no try covers, which does not end the walk: the walk goes on as if
 // a try covered it, so that each missing try of a function has its error, and one.
 function rangeReportFixed(mutates r Ranges, p ast.Project, ms ast.ModuleState, node ast.NodeID, consumes code String, consumes msg String, consumes fix diag.Fix)
+	rangeReportFixedAt(r, off: ms.tree().startOf(node), code: code, msg: msg, fix: fix)
+end 'rangeReportFixed'
+
+// rangeReportFixedAt is rangeReportFixed for a failure that is reported at off.
+function rangeReportFixedAt(mutates r Ranges, off diag.U32, consumes code String, consumes msg String, consumes fix diag.Fix)
 	if r.failed 'once'
 		return
 	end 'once'
-	checkFailFixed(r.modID, off: ms.tree().startOf(node), code: code, msg: msg, fix: fix, errs: r.errs)
-end 'rangeReportFixed'
+	checkFailFixed(r.modID, off: off, code: code, msg: msg, fix: fix, errs: r.errs)
+end 'rangeReportFixedAt'
 
 function typeOf(r Ranges, e ast.NodeID) returns ast.TypeID
 	return ast.nodeType(r.typing, node: e)
