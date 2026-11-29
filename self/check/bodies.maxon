@@ -88,7 +88,7 @@ function refusedBefore(c Checker, what String)
 end 'refusedBefore'
 
 function checkWhenDeclared(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, f ast.FuncDecl, fid ast.FuncID, isDeclared BoolIntMap, mutates errs diag.ErrorList)
-	if isDeclared.has(fid as Count) 'declared'
+	if isDeclared.has(fid as Count) and not ms.tree().refusesBody(f.id) 'declared'
 		checkParamDefaults(c, p: p, ms: ms, f: f, fid: fid, errs: errs)
 		checkFunction(c, p: p, ms: ms, f: f, fid: fid, errs: errs)
 	end 'declared'

@@ -357,6 +357,11 @@ function checkTypeMember(mutates c Checker, p ast.Project, mutates ms ast.Module
 		checkFail(c.modID, off: off, code: diag.errMethodAsFunctionValue, msg: words, errs: errs)
 		return ast.noType
 	end 'method'
+	if k == ast.TypeKind.record and ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: named)).refused 'refused'
+		// An error refused a member of the type's declaration, which its own error reported.
+		diag.pushConsequence(errs, code: diag.errUnknownStaticMember, message: diag.noStaticMember(nameOfType(p, ms: ms, t: named), member: member), module: c.modID, offset: off)
+		return ast.noType
+	end 'refused'
 	if k == ast.TypeKind.record 'noMember'
 		checkFail(c.modID, off: off, code: diag.errUnknownStaticMember, msg: diag.noStaticMember(nameOfType(p, ms: ms, t: named), member: member), errs: errs)
 		return ast.noType

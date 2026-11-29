@@ -130,6 +130,7 @@ function parseDirTests(dir String) returns Count
 			match parseSource(0 as diag.ModuleID, path: full.clone(), src: text) 'pr'
 				ok(m) then count = try count + m.decls.count() otherwise count
 				err(e) then panic("parse failed on {full}: {e[0].format()}")
+				recovered(_, e) then panic("a parse that does not recover recovered on {full}: {e[0].format()}")
 			end 'pr'
 		end 'src'
 	end 'each'
@@ -145,6 +146,7 @@ test 'parser'
 	match parseSource(0 as diag.ModuleID, path: "interp.maxon", src: interpSrc) 'ir'
 		ok(m) then checkInterpAst(m)
 		err(e) then panic("interp parse failed: {e[0].format()}")
+		recovered(_, e) then panic("a parse that does not recover recovered: {e[0].format()}")
 	end 'ir'
 end 'parser'
 
@@ -164,11 +166,12 @@ test 'positions and diag'
 	var texts = ast.StringList.create(0)
 	texts.push("function one()\n\treturn\nend 'one'\n")
 	texts.push("function two()\n\tlet x = 1\n\treturn\nend 'two'\n")
-	let pr = parseModuleFiles(0 as diag.ModuleID, path: "m", filePaths: paths, fileTexts: texts, target: ast.Target.windowsX64(), libraryTier: false)
+	let pr = parseModuleFiles(0 as diag.ModuleID, path: "m", filePaths: paths, fileTexts: texts, target: ast.Target.windowsX64(), libraryTier: false, recovers: false)
 	var m as ast.ParsedModule
 	match consumes pr 'r'
 		ok(modVal) then m = modVal
 		err(e) then panic("unexpected parseModuleFiles error: {e[0].format()}")
+		recovered(_, e) then panic("a parse that does not recover recovered: {e[0].format()}")
 	end 'r'
 	if m.decls.count() != 2 'd2'
 		panic("expected 2 decls, got {m.decls.count()}")

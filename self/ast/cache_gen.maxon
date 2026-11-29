@@ -2185,7 +2185,9 @@ extension Tree
 		let theRecords = loadArrayOfRecord(r)
 		let theLists = loadArrayOfDiagU32(r)
 		let theStrings = loadArrayOfString(r)
-		return Tree{module: theModule, text: theText, records: theRecords, lists: theLists, strings: theStrings}
+		let theRefusedBodies = NodeIDList.create(0)
+		let theAbandoned = NodeIDList.create(0)
+		return Tree{module: theModule, text: theText, records: theRecords, lists: theLists, strings: theStrings, refusedBodies: theRefusedBodies, abandoned: theAbandoned}
 	end 'cacheLoad'
 end 'Tree'
 

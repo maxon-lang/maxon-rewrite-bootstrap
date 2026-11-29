@@ -60,6 +60,9 @@ enum TaskState
 	waiting
 	done
 	failed
+	// recovered is a parse that went on past each syntax error it found: the stages after it run, and its errors are reported
+	// beside theirs.
+	recovered
 	skipped
 end 'TaskState'
 
@@ -584,11 +587,7 @@ function execute(mutates run Run, mutates p ast.Project, memory project.SourceFi
 			if run.timings.enabled 'timed'
 				chargeTask(run.timings, stage: stage, module: run.graph.tasks[t].module, nanos: elapsedIf(true, started: started), timing: timing)
 			end 'timed'
-			state = TaskState.done
-			if taskErrors.count() > 0 'failed'
-				state = TaskState.failed
-				outcome.noteFailure(phaseOf(stage), module: run.graph.tasks[t].module, across: not isModuleStage(stage))
-			end 'failed'
+			state = outcome.ended(taskErrors, stage: stage, module: run.graph.tasks[t].module, across: not isModuleStage(stage))
 		end 'run'
 		run.states.push(state)
 		run.errors.push(taskErrors)
@@ -620,7 +619,7 @@ function runTask(mutates run Run, mutates p ast.Project, task Count, mutates out
 	let m = run.graph.tasks[task].module
 	if isModuleStage(stage) 'ofModule'
 		let slot = run.compile.slotOf(m)
-		outcome.known[slot] = moduleTask(run.compile, work: run.work[slot], stage: stage, m: m, known: outcome.known, failedBefore: outcome.failedEarlier(stage), memory: memory, timing: timing, errs: errs)
+		outcome.known[slot] = moduleTask(run.compile, work: run.work[slot], stage: stage, m: m, known: outcome.known, failedBefore: outcome.refusedEarlier(stage), memory: memory, timing: timing, errs: errs)
 		return
 	end 'ofModule'
 	match stage 's'

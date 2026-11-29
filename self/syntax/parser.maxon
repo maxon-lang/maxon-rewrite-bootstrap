@@ -1,6 +1,9 @@
+// ParseResult is what a parse made: a module, or the errors that refused it; or, in a parse that recovers from syntax errors,
+// the module with what they refused left out of it (recoverDeclaration) and the errors.
 export union ParseResult
 	ok(module ast.ParsedModule)
 	err(errors diag.ErrorList)
+	recovered(module ast.ParsedModule, errors diag.ErrorList)
 end 'ParseResult'
 
 // BlankRule says which blank lines may come before a line: parseProgram sets the rule between declarations, and a
@@ -164,6 +167,13 @@ type Parser
 	var nameUses as ast.NameUses
 	// unionNames are the names the source writes before `.Message`, whose types' message unions it may name (unionNamesOf).
 	var unionNames as ast.StringList
+	// bodies are the tokens that start the function bodies the declaration being parsed reads, each its Indent; passing are
+	// those that a syntax error refused, which the parse that recovers from the error passes over (readsBody).
+	var bodies as Offsets
+	var passing as Offsets
+	// recovers is whether a syntax error abandons only what it is in, a function body or a declaration, and the parse goes on
+	// with the next declaration (recoverDeclaration); otherwise it abandons the rest of its file.
+	var recovers as bool
 
 	static function new(consumes src Source, consumes toks Tokens, module diag.ModuleID) returns Parser
 		let text = src.text.clone()
@@ -171,7 +181,7 @@ type Parser
 		if src.files.count() > 0 'first'
 			prevEnd = src.files[0].start as Count
 		end 'first'
-		return Parser{src: src, toks: toks, tree: ast.Tree.new(module, text: text), lists: ListStacks.new(), pos: 0 as Count, fileIndex: 0 as Count, errors: diag.ErrorList.create(0), prevEnd: prevEnd, prevKind: TokenKind.fileEnd, joinNext: false, blanks: BlankRule.firstInFile, format: Formatter.new(), formatting: false, layoutOnly: false, directives: ast.StringList.create(0), directiveNext: 0 as Count, libraryTier: false, initializer: "", nameWords: NameWords.create(0), nameUses: ast.NameUses.create(0), unionNames: ast.StringList.create(0)}
+		return Parser{src: src, toks: toks, tree: ast.Tree.new(module, text: text), lists: ListStacks.new(), pos: 0 as Count, fileIndex: 0 as Count, errors: diag.ErrorList.create(0), prevEnd: prevEnd, prevKind: TokenKind.fileEnd, joinNext: false, blanks: BlankRule.firstInFile, format: Formatter.new(), formatting: false, layoutOnly: false, directives: ast.StringList.create(0), directiveNext: 0 as Count, libraryTier: false, initializer: "", nameWords: NameWords.create(0), nameUses: ast.NameUses.create(0), unionNames: ast.StringList.create(0), bodies: Offsets.create(0), passing: Offsets.create(0), recovers: false}
 	end 'new'
 
 	function fileNumber() returns Count
@@ -422,6 +432,21 @@ type Parser
 		let next = after(i)
 		return next < toks.count() and toks[next].kind == TokenKind.kw_let
 	end 'atStaticLet'
+
+	// readsBody is whether the parser reads the statements of the function body whose Indent is the current token. It notes
+	// where the body starts, so that a syntax error in it refuses the body alone, and passes over a body that such an error
+	// refused, to the token after its Dedent.
+	function readsBody(mutates self) returns bool
+		if not passing.contains(pos) 'reads'
+			bodies.push(pos)
+			return true
+		end 'reads'
+		let close = closingDedent(toks, indent: pos)
+		while pos <= close 'pass'
+			self.advance()
+		end 'pass'
+		return false
+	end 'readsBody'
 
 	function atTuple() returns bool
 		return self.scanParen().hasComma
@@ -1351,26 +1376,228 @@ function parseProgram(mutates p Parser) returns ast.DeclList
 			failed = false
 			continue 'decls'
 		end 'fileEnd'
-		var abandoned = false
-		try 'decl'
-			p.blanks = blanksBefore(count)
-			let d = parseDeclaration(p)
-			pushDecl(decls, t: p.tree, d: d, unionNames: p.unionNames)
-			p.pass(TokenKind.newline, what: "the end of the line")
-		end 'decl' otherwise 'refused'
-			abandoned = true
+		let mark = ParseMark.of(p)
+		p.blanks = blanksBefore(count)
+		if not parsesDeclaration(p, decls: decls) 'refused'
+			failed = true
+			if p.errors[before(p.errors.count())].code.startsWith(lexicalCodePrefix) 'lexical'
+				// A lexical error ends the lexing of the module, as maxon's does: nothing after it is read.
+				p.recovers = false
+			end 'lexical'
+			if p.recovers 'recovers'
+				recoverDeclaration(p, mark: mark, rule: blanksBefore(count), decls: decls)
+			end 'recovers' else 'rest'
+				p.lists.reset()
+				while not p.atEndOfInput() 'skip'
+					p.advance()
+				end 'skip'
+			end 'rest'
 		end 'refused'
 		count = after(count)
-		if abandoned 'skip'
-			failed = true
-			p.lists.reset()
-			while not p.atEndOfInput() 'rest'
-				p.advance()
-			end 'rest'
-		end 'skip'
 	end 'decls'
 	return decls
 end 'parseProgram'
+
+// parsesDeclaration parses the declaration at the parser's place and the end of its line into decls, and is whether no syntax
+// error refused it.
+function parsesDeclaration(mutates p Parser, mutates decls ast.DeclList) returns bool
+	p.bodies.truncate(0)
+	try 'decl'
+		let d = parseDeclaration(p)
+		p.pass(TokenKind.newline, what: "the end of the line")
+		pushDecl(decls, t: p.tree, d: d, unionNames: p.unionNames)
+	end 'decl' otherwise 'refused'
+		return false
+	end 'refused'
+	return true
+end 'parsesDeclaration'
+
+// lexicalCodePrefix starts the codes of lexical errors, which the parse meets in the text it lexes as it goes, an
+// interpolation's.
+let lexicalCodePrefix = "E1"
+
+// ParseMark is what the parser held before a declaration: where it was, how much the tree held, and the layout, which a
+// parse that recovers from a syntax error in the declaration starts again from.
+type ParseMark
+	var pos as Count
+	var records as Count
+	var lists as Count
+	var strings as Count
+	var nameWords as Count
+	var prevEnd as Count
+	var prevKind as TokenKind
+	var joinNext as bool
+
+	static function of(p Parser) returns ParseMark
+		return ParseMark{pos: p.pos, records: p.tree.records.count(), lists: p.tree.lists.count(), strings: p.tree.strings.count(), nameWords: p.nameWords.count(), prevEnd: p.prevEnd, prevKind: p.prevKind, joinNext: p.joinNext}
+	end 'of'
+end 'ParseMark'
+
+// rewindTo puts the parser back where it was at mark, with what the parse since made dropped.
+function rewindTo(mutates p Parser, mark ParseMark)
+	p.pos = mark.pos
+	p.tree.rewind(mark.records, listCount: mark.lists, stringCount: mark.strings)
+	p.nameWords.truncate(mark.nameWords)
+	p.prevEnd = mark.prevEnd
+	p.prevKind = mark.prevKind
+	p.joinNext = mark.joinNext
+	p.initializer = ""
+	p.lists.reset()
+end 'rewindTo'
+
+// recoverDeclaration goes on past the syntax error that refused the declaration that starts at mark, as maxon does: an error in
+// a function's body refuses that body alone, and the declaration is parsed again passing over it, so the function keeps its
+// signature; an error anywhere else abandons the declaration, which is kept by its name alone, and the parse goes on with the
+// next declaration.
+function recoverDeclaration(mutates p Parser, mark ParseMark, rule BlankRule, mutates decls ast.DeclList)
+	var passed = Offsets.create(0)
+	while true 'attempts'
+		let errorAt = p.pos
+		let body = outermostBodyAround(p, at: errorAt)
+		if body == noBody 'abandon'
+			rewindTo(p, mark: mark)
+			abandonDeclaration(p, decls: decls)
+			skipToNextDeclaration(p, from: errorAt, start: mark.pos)
+			p.passing = Offsets.create(0)
+			return
+		end 'abandon'
+		passed.push(body)
+		rewindTo(p, mark: mark)
+		p.passing = passed.clone()
+		p.blanks = rule
+		let first = decls.count()
+		if parsesDeclaration(p, decls: decls) 'recovered'
+			noteRefusedBodies(p, decl: decls[first], passed: passed)
+			p.passing = Offsets.create(0)
+			return
+		end 'recovered'
+		if outermostBodyAround(p, at: p.pos) == noBody 'outside'
+			// What follows a refused body fails only for what the error there left, as the end of a truncated file does: it is
+			// no error of its own.
+			_ = try p.errors.pop() otherwise panic("a declaration that a syntax error refused again has no error")
+		end 'outside'
+	end 'attempts'
+end 'recoverDeclaration'
+
+// noBody is outermostBodyAround's answer where no function body holds the token.
+let noBody = 0 as Count
+
+// outermostBodyAround is the Indent of the outermost function body that the declaration being parsed entered and that holds
+// the token at, or noBody.
+function outermostBodyAround(p Parser, at Count) returns Count
+	for body in p.bodies 'each'
+		if body < at and at <= closingDedent(p.toks, indent: body) 'holds'
+			return body
+		end 'holds'
+	end 'each'
+	return noBody
+end 'outermostBodyAround'
+
+// closingDedent is the Dedent that closes the indented lines the Indent at indent opens.
+function closingDedent(toks Tokens, indent Count) returns Count
+	var depth = 0 as Count
+	for i in indent upto toks.count() 'each'
+		if toks[i].kind == TokenKind.indent 'deeper'
+			depth = after(depth)
+		end 'deeper' else if toks[i].kind == TokenKind.dedent 'shallower'
+			depth = before(depth)
+			if depth == 0 'closed'
+				return i
+			end 'closed'
+		end 'shallower'
+	end 'each'
+	panic("an Indent of the token stream has no Dedent")
+end 'closingDedent'
+
+// noOwner is the node of no function, which noteRefusedBodies starts from.
+let noOwner = 0 as ast.NodeID
+
+// noteRefusedBodies records of the declaration d the functions whose body a recovered syntax error refused: each body passed
+// over belongs to the declaration's function that starts last before it.
+function noteRefusedBodies(mutates p Parser, decl ast.Decl, passed Offsets)
+	var funcs = ast.FuncDeclList.create(0)
+	match decl 'k'
+		funcDecl(f) then funcs.push(f.clone())
+		typeDecl(td) then funcs = td.methods.clone()
+		enumDecl(ed) then funcs = ed.methods.clone()
+		unionDecl(ud) then funcs = ud.methods.clone()
+		extensionDecl(xd) then funcs = xd.methods.clone()
+		constDecl(_) then panic("a constant holds no function body")
+		aliasDecl(_) then panic("a typealias holds no function body")
+		interfaceDecl(_) then panic("an interface holds no function body")
+	end 'k'
+	for body in passed 'bodies'
+		let at = p.toks[body].start
+		var owner = noOwner
+		for f in funcs 'funcs'
+			if p.tree.startOf(f.id) < at 'before'
+				owner = f.id
+			end 'before'
+		end 'funcs'
+		if owner == noOwner 'none'
+			panic("a function body that a syntax error refused belongs to no function of its declaration")
+		end 'none'
+		p.tree.refusedBodies.push(owner)
+	end 'bodies'
+end 'noteRefusedBodies'
+
+// abandonDeclaration keeps the declaration at the parser's place, which a syntax error refused outside every function body, by
+// its name alone, where its words say one: a function, a constant, or a type of any kind. Its uses are then consequences of the error.
+function abandonDeclaration(mutates p Parser, mutates decls ast.DeclList)
+	var i = p.pos
+	while i < p.toks.count() and (p.toks[i].kind == TokenKind.kw_export or p.toks[i].kind == TokenKind.kw_public or p.toks[i].kind == TokenKind.kw_static) 'modifiers'
+		i = after(i)
+	end 'modifiers'
+	let nameAt = after(i)
+	if nameAt >= p.toks.count() or p.toks[nameAt].kind != TokenKind.name 'unnamed'
+		return
+	end 'unnamed'
+	let start = p.toks[p.pos].start
+	let kind = p.toks[i].kind
+	if kind == TokenKind.kw_function 'function'
+		var f = ast.newFuncDecl(p.tree, start: start)
+		f.name = p.text(p.toks[nameAt])
+		p.tree.abandoned.push(f.id)
+		decls.push(ast.Decl.funcDecl(f))
+		return
+	end 'function'
+	if kind == TokenKind.kw_let 'constant'
+		var cd = ast.newConstDecl(p.tree, start: start)
+		cd.name = p.text(p.toks[nameAt])
+		p.tree.abandoned.push(cd.id)
+		decls.push(ast.Decl.constDecl(cd))
+		return
+	end 'constant'
+	if kind == TokenKind.kw_type or kind == TokenKind.kw_service or kind == TokenKind.kw_enum or kind == TokenKind.kw_union or kind == TokenKind.kw_interface or kind == TokenKind.kw_typealias 'type'
+		var td = ast.newTypeDecl(p.tree, start: start)
+		td.name = p.text(p.toks[nameAt])
+		p.tree.abandoned.push(td.id)
+		decls.push(ast.Decl.typeDecl(td))
+	end 'type'
+end 'abandonDeclaration'
+
+// startsDeclaration is whether a token of kind starts a declaration: its annotation, its visibility or its keyword.
+function startsDeclaration(kind TokenKind) returns bool
+	return kind == TokenKind.kw_function or kind == TokenKind.kw_let or kind == TokenKind.kw_type or kind == TokenKind.kw_service or kind == TokenKind.kw_enum or kind == TokenKind.kw_union or kind == TokenKind.kw_typealias or kind == TokenKind.kw_interface or kind == TokenKind.kw_extension or kind == TokenKind.kw_export or kind == TokenKind.kw_public or kind == TokenKind.at
+end 'startsDeclaration'
+
+// skipToNextDeclaration moves the parser from the declaration that starts at start to the next line, at or after the token
+// from, that starts a declaration at the margin: past the declaration's lines and its end, and any line that starts none.
+function skipToNextDeclaration(mutates p Parser, from Count, start Count)
+	var depth = 0 as Count
+	while not p.atEndOfInput() 'tokens'
+		let kind = p.toks[p.pos].kind
+		if depth == 0 and p.pos >= from and p.pos > start and startsLine(p.toks[before(p.pos)].kind) and (startsDeclaration(kind) or p.atTestDecl()) 'next'
+			return
+		end 'next'
+		if kind == TokenKind.indent 'deeper'
+			depth = after(depth)
+		end 'deeper' else if kind == TokenKind.dedent and depth > 0 'shallower'
+			depth = before(depth)
+		end 'shallower'
+		p.advance()
+	end 'tokens'
+end 'skipToNextDeclaration'
 
 // unionNamesOf is each name the source writes just before `.Message`, once: the types whose message unions it may name, as
 // `Conn.Message.readable()` does, which are declared for them (messageUnionDecl). A name of another module's type is its
@@ -1406,8 +1633,8 @@ end 'blanksBefore'
 let reservedPrefix = "__"
 
 // parseSourceInto parses the module of the handle from its source; a module of the library tier may declare its reserved
-// names.
-function parseSourceInto(module diag.ModuleID, consumes path String, consumes src Source, target ast.Target, libraryTier bool) returns ParseResult
+// names. Where it recovers, a syntax error abandons only what it is in (Parser.recovers).
+function parseSourceInto(module diag.ModuleID, consumes path String, consumes src Source, target ast.Target, libraryTier bool, recovers bool) returns ParseResult
 	var errs = diag.ErrorList.create(0)
 	var toks = Tokens.create(0)
 	var failed = false
@@ -1431,24 +1658,28 @@ function parseSourceInto(module diag.ModuleID, consumes path String, consumes sr
 	let files = src.files.clone()
 	var p = Parser.new(src, toks: exchange(resolved.toks, value: Tokens.create(0)), module: module)
 	p.libraryTier = libraryTier
+	p.recovers = recovers
 	p.unionNames = unionNamesOf(p)
 	let decls = parseProgram(p)
 	addNameUses(p.nameUses, toks: p.toks, keywords: p.nameWords, from: 0)
-	if p.errors.count() > 0 'syntaxErrors'
+	if p.errors.count() > 0 and not p.recovers 'syntaxErrors'
 		return ParseResult.err(exchange(p.errors, value: diag.ErrorList.create(0)))
 	end 'syntaxErrors'
 	var m = ast.ParsedModule.new(module, text: "", files: files)
 	m.tree = exchange(p.tree, value: ast.Tree.new(module, text: ""))
 	m.decls = decls
 	m.nameUses = exchange(p.nameUses, value: ast.NameUses.create(0))
+	if p.errors.count() > 0 'recovered'
+		return ParseResult.recovered(m, errors: exchange(p.errors, value: diag.ErrorList.create(0)))
+	end 'recovered'
 	return ParseResult.ok(m)
 end 'parseSourceInto'
 
 export function parseSource(module diag.ModuleID, path String, consumes src String) returns ParseResult
-	return parseSourceInto(module, path: path.clone(), src: sourceOf(src, path: path), target: ast.Target.windowsX64(), libraryTier: false)
+	return parseSourceInto(module, path: path.clone(), src: sourceOf(src, path: path), target: ast.Target.windowsX64(), libraryTier: false, recovers: false)
 end 'parseSource'
 
-export function parseModuleFiles(module diag.ModuleID, consumes path String, consumes filePaths ast.StringList, consumes fileTexts ast.StringList, target ast.Target, libraryTier bool) returns ParseResult
+export function parseModuleFiles(module diag.ModuleID, consumes path String, consumes filePaths ast.StringList, consumes fileTexts ast.StringList, target ast.Target, libraryTier bool, recovers bool) returns ParseResult
 	var buf = ByteArray.create(0)
 	var files = ast.FileSpanList.create(0)
 	var spans as Array with Count
@@ -1464,5 +1695,5 @@ export function parseModuleFiles(module diag.ModuleID, consumes path String, con
 		files.push(ast.FileSpan.make(filePaths[i].clone(), text: text, start: startOff, endOff: endOff))
 		startOff = endOff
 	end 'spans'
-	return parseSourceInto(module, path: path, src: Source.make(text, files: files), target: target, libraryTier: libraryTier)
+	return parseSourceInto(module, path: path, src: Source.make(text, files: files), target: target, libraryTier: libraryTier, recovers: recovers)
 end 'parseModuleFiles'

@@ -1132,11 +1132,18 @@ function requireSetsInitialised(mutates o Ownership, p ast.Project, s OwnState, 
 	end 'each'
 end 'requireSetsInitialised'
 
+// checkValueUnlessAbandoned checks the value of the constant cd, which has none where a syntax error abandoned it.
+function checkValueUnlessAbandoned(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, cd ast.ConstDecl)
+	if not ms.tree().isAbandoned(cd.id) 'valued'
+		checkValue(o, p: p, ms: ms, e: cd.value, name: cd.name)
+	end 'valued'
+end 'checkValueUnlessAbandoned'
+
 // checkValues checks the expressions a declaration holds outside any function body: a constant's value and the default
 // of a field. Whatever holds the value owns it, so each is consumed, and a fresh value in one needs no drop.
 function checkValues(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, ord ast.DeclOrdinal)
 	match p.modules[o.c.modIdx].decls[ord as Count].clone() 'k'
-		constDecl(cd) then checkValue(o, p: p, ms: ms, e: cd.value, name: cd.name)
+		constDecl(cd) then checkValueUnlessAbandoned(o, p: p, ms: ms, cd: cd)
 		typeDecl(_) then checkFieldValues(o, p: p, ms: ms, tid: declTypeOf(p, ms: ms, ref: ast.DeclRef.make(o.c.modID, ordinal: ord)))
 		funcDecl(_) then break
 		enumDecl(_) then checkRawValueExprs(o, p: p, ms: ms, tid: declTypeOf(p, ms: ms, ref: ast.DeclRef.make(o.c.modID, ordinal: ord)))

@@ -249,20 +249,23 @@ type Outcome
 	var failedModule as Count
 	var failedAcross as bool
 	var skipped as bool
+	// recovered is whether the parse of a module it waited on, directly or not, went on past a syntax error: the check runs,
+	// and nothing after it.
+	var recovered as bool
 
 	// start is what the start of a compile gives the tasks that wait on nothing: what the modules held, and the errors found
 	// before, which count as the parse's.
 	static function start(consumes known Known, failed bool) returns Outcome
-		return Outcome{known: known, failed: failed, failedPhase: phaseOf(Stage.parse), failedModule: 0, failedAcross: true, skipped: false}
+		return Outcome{known: known, failed: failed, failedPhase: phaseOf(Stage.parse), failedModule: 0, failedAcross: true, skipped: false, recovered: false}
 	end 'start'
 
 	// none is the outcome of no task, which merges into any as nothing.
 	static function none() returns Outcome
-		return Outcome{known: Known.create(0), failed: false, failedPhase: 0, failedModule: 0, failedAcross: false, skipped: false}
+		return Outcome{known: Known.create(0), failed: false, failedPhase: 0, failedModule: 0, failedAcross: false, skipped: false, recovered: false}
 	end 'none'
 
 	function copy() returns Outcome
-		return Outcome{known: known.clone(), failed: failed, failedPhase: failedPhase, failedModule: failedModule, failedAcross: failedAcross, skipped: skipped}
+		return Outcome{known: known.clone(), failed: failed, failedPhase: failedPhase, failedModule: failedModule, failedAcross: failedAcross, skipped: skipped, recovered: recovered}
 	end 'copy'
 
 	// merge takes in what another input of the same task gives: of each module the product of a later stage, a failure in an
@@ -281,7 +284,22 @@ type Outcome
 			noteFailure(other.failedPhase, module: other.failedModule, across: other.failedAcross)
 		end 'failed'
 		skipped = skipped or other.skipped
+		recovered = recovered or other.recovered
 	end 'merge'
+
+	// ended notes what a task of stage of module, or of the project where across says so, that ran found, and gives the task's
+	// state: a parse whose every error it recovered from fails nothing the check reads (TaskState.recovered).
+	function ended(mutates self, found diag.ErrorList, stage Stage, module Count, across bool) returns TaskState
+		if found.count() == 0 'clean'
+			return TaskState.done
+		end 'clean'
+		if allRecovered(found) 'recovered'
+			recovered = true
+			return TaskState.recovered
+		end 'recovered'
+		noteFailure(phaseOf(stage), module: module, across: across)
+		return TaskState.failed
+	end 'ended'
 
 	// noteFailure records a failure in phase of the task of module, or of the stage of the project or the modules where across
 	// says so.
@@ -301,10 +319,11 @@ type Outcome
 	// mustSkip is whether a task of stage that its inputs gave this does not run: one of them was skipped, or failed, directly
 	// or through the tasks it waited on, in an earlier phase than stage's, so that no task runs whose errors would not be
 	// reported. A stage of the check of module runs past a failure of the check of the module itself (checksPastFailure),
-	// where runsPast; one that a module it names failed stops it. A compile for the fixes does not run past (Options.reportsAll):
+	// where runsPast; one that a module it names failed stops it. A syntax error the parse recovered from stops what follows the
+	// check. A compile for the fixes does not run past (Options.reportsAll):
 	// the first error of what it reports is the one it fixes first.
 	function mustSkip(stage Stage, module Count, runsPast bool) returns bool
-		return skipped or (failedEarlier(stage) and not (runsPast and checksPastFailure(stage, failedPhase: failedPhase) and not failedAcross and failedModule == module))
+		return skipped or (recovered and stage.ordinal >= Stage.endCheck.ordinal) or (failedEarlier(stage) and not (runsPast and checksPastFailure(stage, failedPhase: failedPhase) and not failedAcross and failedModule == module))
 	end 'mustSkip'
 
 	// failedEarlier is whether a task of stage follows a failure in an earlier phase than stage's. A failure of the same stage
@@ -313,6 +332,13 @@ type Outcome
 	function failedEarlier(stage Stage) returns bool
 		return failed and failedPhase < phaseOf(stage)
 	end 'failedEarlier'
+
+	// refusedEarlier is whether what a task of stage reads may lack what an error refused: a failure in an earlier phase, or a
+	// syntax error a parse recovered from, after which the passes that follow values are not run, as maxon runs them only on
+	// a program it read whole.
+	function refusedEarlier(stage Stage) returns bool
+		return recovered or failedEarlier(stage)
+	end 'refusedEarlier'
 end 'Outcome'
 
 // TaskTiming is what a task times besides its wall time, which --timings reports: the phases of a lower and of an emit,
@@ -429,9 +455,9 @@ function parseTask(c Compile, mutates work ModuleWork, known Known, inputs ast.I
 	end 'unreached'
 	if ofLibrary and work.texts.count() > 0 'scanned'
 		let read = exchange(work.texts, value: project.SourceFiles.create(0))
-		project.parseModule(ms, p: view, memory: read, digests: c.cache.enabled(), errs: errs)
+		project.parseModule(ms, p: view, memory: read, digests: c.cache.enabled(), recovers: not c.options.reportsAll, errs: errs)
 	end 'scanned' else 'files'
-		project.parseModule(ms, p: view, memory: memory, digests: c.cache.enabled(), errs: errs)
+		project.parseModule(ms, p: view, memory: memory, digests: c.cache.enabled(), recovers: not c.options.reportsAll, errs: errs)
 	end 'files'
 	if not ofLibrary and c.hasLibrary() 'program'
 		work.words = programWords(ms.parsed, library: libraryWords(c, known: known))
@@ -1175,11 +1201,14 @@ typealias TaskStates = Array with TaskState
 // keepEarliestErrors keeps the errors that the list held at the start (earlier of them) and, in task order, those of the
 // tasks of the earliest phase that has any, by the state and the errors of each task; of a phase that reports the first
 // module only, those of the first module in module order that has any. A loop that the register allocator refuses in a
-// generic is refused once, however many modules' instances meet it.
+// generic is refused once, however many modules' instances meet it. The syntax errors that a parse recovered from are kept
+// beside them.
 function keepEarliestErrors(graph TaskGraph, states TaskStates, errors ErrorLists, earlier Count, mutates errs diag.ErrorList)
 	var failed = earlier > 0
+	var recovered = false
 	var failedPhase = phaseOf(Stage.parse)
 	for t in 0 upto states.count() 'phases'
+		recovered = recovered or states[t] == TaskState.recovered
 		if states[t] == TaskState.failed 'failed'
 			let phase = phaseOf(graph.tasks[t].stage)
 			if not failed or phase < failedPhase 'earliest'
@@ -1188,7 +1217,7 @@ function keepEarliestErrors(graph TaskGraph, states TaskStates, errors ErrorList
 			end 'earliest'
 		end 'failed'
 	end 'phases'
-	if not failed 'clean'
+	if not failed and not recovered 'clean'
 		return
 	end 'clean'
 	var pastFailure = Placed.create(0)
@@ -1215,7 +1244,7 @@ function keepEarliestErrors(graph TaskGraph, states TaskStates, errors ErrorList
 		kept.push(errs[i].clone())
 	end 'earlier'
 	for t in 0 upto states.count() 'tasks'
-		if not isReported(graph, states: states, task: t, phase: failedPhase, pastFailure: pastFailure) 'other'
+		if not isReported(graph, states: states, task: t, phase: failedPhase, pastFailure: pastFailure) and states[t] != TaskState.recovered 'other'
 			continue 'tasks'
 		end 'other'
 		if reportsFirstModule(graph.tasks[t].stage) and t != reported 'notFirst'
@@ -1229,6 +1258,16 @@ function keepEarliestErrors(graph TaskGraph, states TaskStates, errors ErrorList
 	end 'tasks'
 	errs = kept
 end 'keepEarliestErrors'
+
+// allRecovered is whether every error of found is a syntax error that the parse went on past.
+function allRecovered(found diag.ErrorList) returns bool
+	for e in found 'each'
+		if not e.recovered 'stopped'
+			return false
+		end 'stopped'
+	end 'each'
+	return true
+end 'allRecovered'
 
 // refusedAlready is whether kept holds the register allocator's refusal e already, with its place and message.
 function refusedAlready(kept diag.ErrorList, e diag.CompileError) returns bool

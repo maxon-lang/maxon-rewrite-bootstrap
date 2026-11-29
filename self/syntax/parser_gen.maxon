@@ -1485,7 +1485,7 @@ function parseFuncBody(mutates p Parser) returns diag.U32 throws SyntaxError
 	var stmts = 0 as diag.U32
 	let mark_stmts = p.lists.ids_funcBody.mark()
 	try p.pass(TokenKind.newline, what: "the end of the line")
-	if p.at(TokenKind.indent) 'b1'
+	if p.at(TokenKind.indent) and p.readsBody() 'b1'
 		try p.pass(TokenKind.indent, what: "an indented line")
 		let v1 = try parseStmt(p)
 		let v2 = v1 as diag.U32

@@ -102,6 +102,11 @@ end 'declareGenerics'
 // addFunction declares the signature of f, whose entry is fid, and marks the entry refused where an error ended the signature
 // before it was declared.
 function addFunction(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, f ast.FuncDecl, fid ast.FuncID, nt ast.TypeID, mutates declared ast.FuncIDList, mutates errs diag.ErrorList)
+	if ms.tree().isAbandoned(f.id) 'abandoned'
+		// A syntax error refused the declaration, which stands by its name alone.
+		ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].refused = true
+		return
+	end 'abandoned'
 	let mark = errs.count()
 	let before = declared.count()
 	declareFunctionSignature(c, p: p, ms: ms, f: f, fid: fid, nt: nt, declared: declared, errs: errs)
@@ -310,6 +315,10 @@ export function checkMain(mutates c Checker, p ast.Project, ms ast.ModuleState, 
 		some(fd) then f = fd
 		none then panic("checkMain: module {c.modID} declares no {entryFunction}")
 	end 'found'
+	if ms.tree().isAbandoned(f.id) 'abandoned'
+		// A syntax error refused the declaration, which its own error reported.
+		return ast.noFunc
+	end 'abandoned'
 	let off = offsetOf(c, p: p, ms: ms, node: f.id)
 	if f.params.count() > 0 'params'
 		checkFail(c.modID, off: off, code: diag.errEntryTakesParameters, msg: diag.entryTakesParameters(entryFunction), errs: errs)

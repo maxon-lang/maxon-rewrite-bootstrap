@@ -265,7 +265,7 @@ function constReadsOf(p ast.Project, ms ast.ModuleState, ref ast.DeclRef) return
 	end 'other'
 	if ast.declIsConst(p, ref: ref) 'constant'
 		match p.modules[modIdx].decls[ref.ordinal as Count] 'k'
-			constDecl(cd) then constRefs(p, ms: ms, tree: ms.tree(), res: ast.resolutionOf(p, ms: ms), e: cd.value, out: out)
+			constDecl(cd) then constRefsUnlessAbandoned(p, ms: ms, cd: cd, out: out)
 			funcDecl(_) then panic("the constant at ordinal {ref.ordinal} is a function")
 			typeDecl(_) then panic("the constant at ordinal {ref.ordinal} is a type")
 			enumDecl(_) then panic("the constant at ordinal {ref.ordinal} is an enum")
@@ -408,6 +408,14 @@ function ownerSelfType(c Checker, p ast.Project, mutates ms ast.ModuleState, typ
 	end 'declared'
 end 'ownerSelfType'
 
+// constRefsUnlessAbandoned adds to out the constants that the value of cd reads, which has none where a syntax error abandoned
+// the declaration.
+function constRefsUnlessAbandoned(p ast.Project, ms ast.ModuleState, cd ast.ConstDecl, mutates out ConstReads)
+	if not ms.tree().isAbandoned(cd.id) 'read'
+		constRefs(p, ms: ms, tree: ms.tree(), res: ast.resolutionOf(p, ms: ms), e: cd.value, out: out)
+	end 'read'
+end 'constRefsUnlessAbandoned'
+
 // checkConst types a constant's value, which gives the constant its type.
 function checkConst(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, ord ast.DeclOrdinal, mutates errs diag.ErrorList)
 	var cd as ast.ConstDecl
@@ -421,6 +429,10 @@ function checkConst(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 		interfaceDecl(_) then panic("the declaration at ordinal {ord} is no constant")
 		extensionDecl(_) then panic("the declaration at ordinal {ord} is no constant")
 	end 'k'
+	if ms.tree().isAbandoned(cd.id) 'abandoned'
+		// A syntax error refused the declaration, which stands by its name alone: it has no value.
+		return
+	end 'abandoned'
 	if ast.isRefusedExtensionAlias(ms.tables, ordinal: ord) 'unextended'
 		return
 	end 'unextended'

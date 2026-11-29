@@ -34,11 +34,14 @@ var roots = map[string][]string{
 // rebuilds from what is stored. A slot's index of shapes also takes in the shapes of the other slots its tasks waited on,
 // as the compile that ran them made those, so it is no function of the module's key; the slot loaded indexes its own
 // shapes (ast.indexOwnShapes) and a task of its module imports the rest as any task does. A tree's text is its module's
-// source, which the parse of the module that loads it read already (ast.ModuleHome.loadChecked).
+// source, which the parse of the module that loads it read already (ast.ModuleHome.loadChecked). What a syntax error refused
+// of a tree is nothing in a module the cache holds, which compiled.
 var derived = map[string]string{
 	"ast.TypeSlot.shapeIndex": "ShapeIndex.new()",
 	"ast.TypeSlot.imported":   "SlotList.create(0)",
 	"ast.Tree.text":           `""`,
+	"ast.Tree.refusedBodies":  "NodeIDList.create(0)",
+	"ast.Tree.abandoned":      "NodeIDList.create(0)",
 }
 
 // generate is the text of each module's generated file, by module.

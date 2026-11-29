@@ -9,6 +9,11 @@ function functionValue(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: e), code: diag.errExpressionError, msg: diag.undefinedVariable(name), errs: errs)
 		return ast.noType
 	end 'notFunction'
+	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).refused 'refused'
+		// An error that halts refused the function's signature, which its own error reported: the value has no type to judge.
+		diag.pushConsequence(errs, code: diag.errExpressionError, message: "function '{name}' has no signature", module: c.modID, offset: offsetOf(c, p: p, ms: ms, node: e))
+		return ast.noType
+	end 'refused'
 	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).generics.count() > 0 or ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).intrinsic != ast.Intrinsic.intrNone 'generic'
 		failAt(c, p: p, ms: ms, node: e, code: diag.errUnsupported, msg: "'{name}' is generic or built in, so it is not a value of one function type; pass a closure that calls it: 'function(x T) gives {name}(x)'", errs: errs)
 		return ast.noType

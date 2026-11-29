@@ -129,6 +129,20 @@ function withoutTests(p ast.Project, ms ast.ModuleState, consumes functions ast.
 	return kept
 end 'withoutTests'
 
+// withBodies is functions but those whose body a syntax error refused, which the check read nothing of.
+function withBodies(p ast.Project, ms ast.ModuleState, functions ast.FuncIDList) returns ast.FuncIDList
+	if ms.tree().refusedBodies.count() == 0 'whole'
+		return functions.clone()
+	end 'whole'
+	var kept = ast.FuncIDList.create(0)
+	for f in functions 'each'
+		if not ms.tree().refusesBody(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: f).nodeID) 'read'
+			kept.push(f)
+		end 'read'
+	end 'each'
+	return kept
+end 'withBodies'
+
 // endModule ends the check of a module, whose state its last stage holds: it gives the module's typing, which the stages
 // after the check read of its bodies, and what the generate stage needs of its check.
 export function endModule(mutates state ModuleState, p ast.Project, keepsTests bool, sets typing ast.Typing) returns ModuleChecked
@@ -291,7 +305,7 @@ export function moduleVerify(mutates state ModuleState, p ast.Project, failedBef
 	verifyHolders(state.checker, p: p, ms: state.unit, errs: errs)
 	verifyFirstHops(state.checker, p: p, ms: state.unit, errs: errs)
 	verifyRequirements(state.checker, p: p, ms: state.unit, errs: errs)
-	let functions = state.functions.clone()
+	let functions = withBodies(p, ms: state.unit, functions: state.functions)
 	publishWaits(state.checker, p: p, ms: state.unit, functions: functions)
 	publishUnpoliced(state.checker, p: p, ms: state.unit, functions: functions)
 	var needless = diag.ErrorList.create(0)

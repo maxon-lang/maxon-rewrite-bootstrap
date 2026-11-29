@@ -98,6 +98,9 @@ export type CompileError
 	// halts is, of an error, whether it halts its body although its code goes on: maxon throws at its site, where it
 	// records the code's other refusals.
 	export var halts as bool
+	// recovered is, of a syntax error, whether the parse went on past it with the next declaration, so that the stages after the
+	// parse run and their errors are reported beside it.
+	export var recovered as bool
 	// unqualified is a bare name that the error did not find, when the message goes on to name the other modules that declare it.
 	export var unqualified as String
 	// unqualifiedAt is where that name is written, which the error's site may not be: the site of a cast's unknown type is its 'as'.
@@ -106,15 +109,15 @@ export type CompileError
 	export var cause as ErrorCause
 
 	export static function at(consumes code String, consumes message String, consumes file String, line Count, col Count) returns CompileError
-		return CompileError{code: code, message: message, file: file, line: line, col: col, site: Site.make(0 as ModuleID, offset: 0 as U32), located: true, placed: true, consequence: false, goesOn: false, halts: false, unqualified: "", unqualifiedAt: 0 as U32, fix: Fix.none(), cause: ErrorCause.none}
+		return CompileError{code: code, message: message, file: file, line: line, col: col, site: Site.make(0 as ModuleID, offset: 0 as U32), located: true, placed: true, consequence: false, goesOn: false, halts: false, recovered: false, unqualified: "", unqualifiedAt: 0 as U32, fix: Fix.none(), cause: ErrorCause.none}
 	end 'at'
 
 	export static function atSite(consumes code String, consumes message String, consumes site Site) returns CompileError
-		return CompileError{code: code, message: message, file: "", line: 0 as Count, col: 0 as Count, site: site, located: false, placed: true, consequence: false, goesOn: false, halts: false, unqualified: "", unqualifiedAt: 0 as U32, fix: Fix.none(), cause: ErrorCause.none}
+		return CompileError{code: code, message: message, file: "", line: 0 as Count, col: 0 as Count, site: site, located: false, placed: true, consequence: false, goesOn: false, halts: false, recovered: false, unqualified: "", unqualifiedAt: 0 as U32, fix: Fix.none(), cause: ErrorCause.none}
 	end 'atSite'
 
 	export static function unplaced(consumes code String, consumes message String) returns CompileError
-		return CompileError{code: code, message: message, file: "", line: 0 as Count, col: 0 as Count, site: Site.make(0 as ModuleID, offset: 0 as U32), located: true, placed: false, consequence: false, goesOn: false, halts: false, unqualified: "", unqualifiedAt: 0 as U32, fix: Fix.none(), cause: ErrorCause.none}
+		return CompileError{code: code, message: message, file: "", line: 0 as Count, col: 0 as Count, site: Site.make(0 as ModuleID, offset: 0 as U32), located: true, placed: false, consequence: false, goesOn: false, halts: false, recovered: false, unqualified: "", unqualifiedAt: 0 as U32, fix: Fix.none(), cause: ErrorCause.none}
 	end 'unplaced'
 
 	export function format() returns String
@@ -205,7 +208,12 @@ export function pushLocatedError(mutates errs ErrorList, consumes code String, c
 	errs.push(CompileError.at(code, message: message, file: file, line: line, col: col))
 end 'pushLocatedError'
 
+// errorBefore is whether a is reported before b: in the order of their places, and an error about the program as a whole after
+// every error that has one, as maxon orders them.
 function errorBefore(a CompileError, b CompileError) returns bool
+	if a.placed != b.placed 'onePlaced'
+		return a.placed
+	end 'onePlaced'
 	if a.located and b.located 'bothLoc'
 		if a.file != b.file 'fileCmp'
 			return stringLess(a.file, b: b.file)

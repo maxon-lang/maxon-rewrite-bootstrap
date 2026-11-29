@@ -285,13 +285,9 @@ function runModule(ctx frozen with Context, mutates station Station, task Count)
 	end 'skip' else 'run'
 		started = clockIf(ctx.compile.options.timesTasks())
 		let slot = ctx.compile.slotOf(m)
-		outcome.known[slot] = moduleTask(ctx.compile, work: station.work, stage: stage, m: m, known: outcome.known, failedBefore: outcome.failedEarlier(stage), memory: ctx.memory, timing: timing, errs: found)
+		outcome.known[slot] = moduleTask(ctx.compile, work: station.work, stage: stage, m: m, known: outcome.known, failedBefore: outcome.refusedEarlier(stage), memory: ctx.memory, timing: timing, errs: found)
 		nanos = elapsedIf(ctx.compile.options.timesTasks(), started: started)
-		state = TaskState.done
-		if found.count() > 0 'failed'
-			state = TaskState.failed
-			outcome.noteFailure(phaseOf(stage), module: m, across: false)
-		end 'failed'
+		state = outcome.ended(found, stage: stage, module: m, across: false)
 	end 'run'
 	reportTask(ctx, task: task, state: state, found: found, started: started, nanos: nanos, timing: timing)
 	for i in 0 upto ctx.dependents[task].count() 'dependents'
@@ -361,11 +357,7 @@ function runProject(ctx frozen with Context, mutates station ProjectStation, tas
 			projectTask(ctx, station: station, stage: stage, known: outcome.known, errs: found)
 		end 'other'
 		nanos = elapsedIf(ctx.compile.options.timesTasks(), started: started)
-		state = TaskState.done
-		if found.count() > 0 'failed'
-			state = TaskState.failed
-			outcome.noteFailure(phaseOf(stage), module: 0, across: true)
-		end 'failed'
+		state = outcome.ended(found, stage: stage, module: 0, across: true)
 	end 'run'
 	station.record(task, state: state, found: found, stage: stage, module: 0, started: started, nanos: nanos, timing: timing)
 	if next.dependents[task].count() == 0 'last'

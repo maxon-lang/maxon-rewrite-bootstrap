@@ -578,6 +578,11 @@ end 'declareFunction'
 
 function declareTypeDecl(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, td ast.TypeDecl, tid ast.TypeID, paramsOk bool, mutates declared ast.FuncIDList, mutates errs diag.ErrorList)
 	let mark = errs.count()
+	if ms.tree().isAbandoned(td.id) 'abandoned'
+		// A syntax error refused the declaration, which stands by its name alone.
+		ms.types.lists[ast.typeList(ms.types, t: tid)][ast.typeIndex(ms.types, t: tid)].refused = true
+		return
+	end 'abandoned'
 	if paramsOk 'members'
 		declareRecordMembers(c, p: p, ms: ms, td: td, tid: tid, errs: errs)
 	end 'members'

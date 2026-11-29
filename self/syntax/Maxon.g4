@@ -338,7 +338,7 @@ block returns [[]Stmt stmts]
 
 // A function's body may hold no statement; every other block must (E3082, which the parser reports where it expects the indented line).
 funcBody returns [[]Stmt stmts]
-    : Newline (Indent (stmts+=stmt Newline)+ Dedent)?
+    : Newline ({readsBody}? Indent (stmts+=stmt Newline)+ Dedent)?
     ;
 
 /** a statement */

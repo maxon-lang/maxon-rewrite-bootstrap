@@ -457,6 +457,38 @@ type Lexer
 		return false
 	end 'skipSpaceLine'
 
+	// closesLater is whether the parentheses and braces left open at the end of a line, left of them, close in a later line of
+	// the file, from: what they hold breaks across lines. The text of strings and comments is passed over.
+	function closesLater(src Source, from Count, left Count) returns bool
+		var open = left
+		var i = from
+		while i < limit 'scan'
+			let c = src.text.byteAt(i)
+			if c == byteQuote 'string'
+				i = after(i)
+				while i < limit and src.text.byteAt(i) != byteQuote and src.text.byteAt(i) != byteNewline 'text'
+					if src.text.byteAt(i) == byteBackslash 'escape'
+						i = after(i)
+					end 'escape'
+					i = after(i)
+				end 'text'
+			end 'string' else if c == byteSlash and after(i) < limit and src.text.byteAt(after(i)) == byteSlash 'comment'
+				while i < limit and src.text.byteAt(i) != byteNewline 'line'
+					i = after(i)
+				end 'line'
+			end 'comment' else if c == byteLParen or c == byteLBrace 'opens'
+				open = after(open)
+			end 'opens' else if c == byteRParen or c == byteRBrace 'closes'
+				open = before(open)
+				if open == 0 'closed'
+					return true
+				end 'closed'
+			end 'closes'
+			i = after(i)
+		end 'scan'
+		return false
+	end 'closesLater'
+
 	function checkCommentIndent(mutates self, src Source, lineBegin Count, tabs Count) throws SyntaxError
 		var got = 0 as Count
 		while src.text.byteAt(try lineBegin + got otherwise panic("a comment line overflows")) == byteTab 'tabs'
@@ -541,9 +573,12 @@ type Lexer
 					// A condition with a parenthesis left open is the directive's to refuse, at the token that closes none.
 					depth = 0 as Count
 				end 'directive'
-				if depth > 0 'inParens'
+				if depth > 0 and self.closesLater(src, from: i, left: depth) 'inParens'
 					throw self.fail(src, message: "a line breaks inside parentheses; keep what they hold on one line", at: start)
 				end 'inParens'
+				// Parentheses that never close leave the line as it stands, for the parser to refuse the token that cannot continue
+				// what they hold, as maxon's does.
+				depth = 0 as Count
 				try self.emit(src, kind: kind, start: start, stop: i)
 				return
 			end 'newline' else if kind == TokenKind.lParen or kind == TokenKind.lBrace 'open'
