@@ -699,6 +699,12 @@ func TestConvertLibraryRules(t *testing.T) {
 			want: "public type Table implements Hashable\n\texport typealias Slots = Array with Bay\n\n\texport static function make(slots Bay) returns Count\n\t\treturn 0\n\tend 'make'\n\n\tpublic function slot() returns Bay\n\t\treturn Bay.empty\n\tend 'slot'\nend 'Table'\n",
 		},
 		{
+			name: "a helper's member naming a type of its own directory stays public",
+			file: "helpers/table/Rows.maxon",
+			in:   "public typealias Bays = Array with Bay\n",
+			want: "public typealias Bays = Array with Bay\n",
+		},
+		{
 			name: "a file that minimaxon has only some declarations of keeps them alone, each with its comments",
 			file: "Testing.maxon",
 			in:   "/// The error.\npublic enum TestFailure implements Error\n\tassertion\nend 'TestFailure'\n\n// ─── a section ───\n\npublic type __TestReport\n\tpublic static function threw(file String)\n\t\tprintError(file)\n\tend 'threw'\nend '__TestReport'\n",
@@ -977,6 +983,32 @@ func TestConvertExportsWhatOtherModulesName(t *testing.T) {
 	helper := "function insideOnly() returns Count\n\treturn 0\nend 'insideOnly'\n"
 	if got := Convert(filepath.Join(root, "helpers", "area", "Inside.maxon"), helper, sourceFile).Text; got != helper {
 		t.Errorf("a helper that only a file outside its directory names:\n%s", got)
+	}
+}
+
+// An unmarked type that a signature of another file of its module names, where another module may read it, is as visible as
+// that signature: public for a public typealias's implements clause, export for a function that another module names.
+func TestConvertRaisesTypesThatSignaturesOfTheModuleName(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "stdlib")
+	write := func(rel, text string) {
+		path := filepath.Join(root, rel)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	wire := "typealias WireValue = int(0 to 255)\n\nenum Kind\n\tone\nend 'Kind'\n\nenum Unnamed\n\ttwo\nend 'Unnamed'\n"
+	write("helpers/wire/Wire.maxon", wire)
+	write("helpers/wire/Codes.maxon", "public typealias Code = int(0 to 15) implements WireValue\n\nfunction made(kind Kind) returns Count\n\treturn 0\nend 'made'\n")
+	write("helpers/wire/Session.maxon", "function session() returns Count\n\treturn made(nothing)\nend 'session'\n")
+	saved := libraryListing
+	defer func() { libraryListing = saved }()
+	libraryListing = map[string]string{"helpers/wire/Wire.maxon": "net/wire", "helpers/wire/Codes.maxon": "net/wire"}
+	want := "public typealias WireValue = int(0 to 255)\n\nexport enum Kind\n\tone\nend 'Kind'\n\nenum Unnamed\n\ttwo\nend 'Unnamed'\n"
+	if got := Convert(filepath.Join(root, "helpers", "wire", "Wire.maxon"), wire, sourceFile).Text; got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}
 }
 

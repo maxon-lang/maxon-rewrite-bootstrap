@@ -61,6 +61,20 @@ helpers/file/fileWriter.maxon system/file graduated
 File.maxon system/file graduated
 TcpClient.maxon net/net graduated
 TcpListener.maxon net/net graduated
+helpers/tls/TlsAlert.maxon net/tls
+helpers/tls/TlsHandshakeWire.maxon net/tls
+helpers/tls/TlsCipherSuite.maxon net/tls
+helpers/tls/TlsRecordProtection.maxon net/tls
+helpers/tls/TlsRecordLayer.maxon net/tls graduated
+helpers/tls/TlsHandshakeExtension.maxon net/tls
+helpers/tls/TlsHandshakeMessage.maxon net/tls
+helpers/tls/TlsHandshakeError.maxon net/tls
+helpers/tls/TlsHandshakeMessages.maxon net/tls
+helpers/tls/TlsExtensionScan.maxon net/tls graduated
+helpers/tls/TlsKeyExchange.maxon net/tls
+helpers/tls/Tls12Prf.maxon net/tls
+helpers/tls/Tls13KeySchedule.maxon net/tls
+helpers/tls/TlsTranscript.maxon net/tls
 helpers/http/httpHelpers.maxon net/http graduated
 HttpClient.maxon net/http
 Testing.maxon testing

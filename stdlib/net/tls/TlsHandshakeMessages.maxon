@@ -1,0 +1,103 @@
+export typealias TlsHandshakeTypeArray = Array with TlsHandshakeType
+
+export function tlsDecodeHandshake(raw ByteArray, protocol TlsProtocol) returns TlsHandshakeMessage throws TlsHandshakeError
+	return try TlsHandshakeCodec.decode(raw, protocol: protocol) otherwise (failure) 'refused'
+		throw tlsCodecFailure(failure)
+	end 'refused'
+end 'tlsDecodeHandshake'
+
+export function tlsDecodeAllowing(raw ByteArray, protocol TlsProtocol, allowed TlsHandshakeTypeArray) returns TlsHandshakeMessage throws TlsHandshakeError
+	let kind = try TlsHandshakeType.fromRawValue(tlsRecordByte(raw, offset: 0)) otherwise throw TlsHandshakeError.unexpectedMessage
+	if not allowed.contains(kind) 'unexpected'
+		throw TlsHandshakeError.unexpectedMessage
+	end 'unexpected'
+	return try tlsDecodeHandshake(raw, protocol: protocol)
+end 'tlsDecodeAllowing'
+
+export function tlsEncodedMessage(message TlsHandshakeMessage) returns ByteArray throws TlsHandshakeError
+	return try TlsHandshakeCodec.encode(message) otherwise throw TlsHandshakeError.internalError
+end 'tlsEncodedMessage'
+
+export function tlsCertificateEntries(chain ByteArrays) returns TlsCertificateEntryArray
+	var entries = TlsCertificateEntryArray.create(0)
+	for certificate in chain 'eachCertificate'
+		entries.push(TlsCertificateEntry.create(certificate, extensions: TlsExtensionArray.create(0)))
+	end 'eachCertificate'
+	return entries
+end 'tlsCertificateEntries'
+
+export function tlsDecodeClientHello(raw ByteArray) returns TlsClientHello throws TlsHandshakeError
+	let message = try tlsDecodeAllowing(raw, protocol: TlsProtocol.tls13, allowed: TlsHandshakeTypeArray from [TlsHandshakeType.clientHello])
+	match message 'message'
+		clientHello(hello) then return hello.clone()
+		default throws TlsHandshakeError.internalError
+	end 'message'
+end 'tlsDecodeClientHello'
+
+export function tlsDecodeFinished(raw ByteArray, protocol TlsProtocol) returns ByteArray throws TlsHandshakeError
+	let message = try tlsDecodeAllowing(raw, protocol: protocol, allowed: TlsHandshakeTypeArray from [TlsHandshakeType.finished])
+	match message 'message'
+		finished(verifyData) then return verifyData.clone()
+		default throws TlsHandshakeError.internalError
+	end 'message'
+end 'tlsDecodeFinished'
+
+export function tlsDecodeCertificateVerify(raw ByteArray, protocol TlsProtocol) returns (TlsSignatureSchemeCode, ByteArray) throws TlsHandshakeError
+	let message = try tlsDecodeAllowing(raw, protocol: protocol, allowed: TlsHandshakeTypeArray from [TlsHandshakeType.certificateVerify])
+	match message 'message'
+		certificateVerify(code, signature) then return (code, signature.clone())
+		default throws TlsHandshakeError.internalError
+	end 'message'
+end 'tlsDecodeCertificateVerify'
+
+export function tlsDecodeEncryptedExtensions(raw ByteArray) returns TlsExtensionArray throws TlsHandshakeError
+	let message = try tlsDecodeAllowing(raw, protocol: TlsProtocol.tls13, allowed: TlsHandshakeTypeArray from [TlsHandshakeType.encryptedExtensions])
+	match message 'message'
+		encryptedExtensions(extensions) then return extensions.clone()
+		default throws TlsHandshakeError.internalError
+	end 'message'
+end 'tlsDecodeEncryptedExtensions'
+
+export function tlsDecodeTls13Certificate(raw ByteArray) returns (ByteArray, TlsCertificateEntryArray) throws TlsHandshakeError
+	let message = try tlsDecodeAllowing(raw, protocol: TlsProtocol.tls13, allowed: TlsHandshakeTypeArray from [TlsHandshakeType.certificate])
+	match message 'message'
+		tls13Certificate(context, entries) then return (context.clone(), entries.clone())
+		default throws TlsHandshakeError.internalError
+	end 'message'
+end 'tlsDecodeTls13Certificate'
+
+export function tlsDecodeTls12Certificate(raw ByteArray) returns ByteArrays throws TlsHandshakeError
+	let message = try tlsDecodeAllowing(raw, protocol: TlsProtocol.tls12, allowed: TlsHandshakeTypeArray from [TlsHandshakeType.certificate])
+	match message 'message'
+		tls12Certificate(certificates) then return certificates.clone()
+		default throws TlsHandshakeError.internalError
+	end 'message'
+end 'tlsDecodeTls12Certificate'
+
+export function tlsDecodeClientKeyExchange(raw ByteArray) returns ByteArray throws TlsHandshakeError
+	let message = try tlsDecodeAllowing(raw, protocol: TlsProtocol.tls12, allowed: TlsHandshakeTypeArray from [TlsHandshakeType.clientKeyExchange])
+	match message 'message'
+		clientKeyExchange(publicKey) then return publicKey.clone()
+		default throws TlsHandshakeError.internalError
+	end 'message'
+end 'tlsDecodeClientKeyExchange'
+
+export function tlsCertificateChain(entries TlsCertificateEntryArray, offered TlsExtensionTypeTally) returns ByteArrays throws TlsHandshakeError
+	var chain = ByteArrays.create(0)
+	for entry in entries 'eachEntry'
+		for item in entry.extensions 'eachExtension'
+			if not offered.contains(item.extensionType()) 'unoffered'
+				throw TlsHandshakeError.unsupportedExtension
+			end 'unoffered'
+		end 'eachExtension'
+		chain.push(entry.certificate())
+	end 'eachEntry'
+	return chain
+end 'tlsCertificateChain'
+
+export function tlsExtensionsOf(block TlsExtensionBlock) returns TlsExtensionArray
+	return match block 'block'
+		absent gives TlsExtensionArray.create(0)
+		listed(extensions) gives extensions.clone()
+	end 'block'
+end 'tlsExtensionsOf'

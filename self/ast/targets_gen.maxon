@@ -130,42 +130,6 @@ export function missingFacility(name String, system TargetSystem) returns String
 	if system == TargetSystem.macos and name == "TlsServerOptions" 'TlsServerOptionsmacOS'
 		return "TLS is not brought over yet"
 	end 'TlsServerOptionsmacOS'
-	if system == TargetSystem.windows and name == "TlsProtocol" 'TlsProtocolWindows'
-		return "TLS is not brought over yet"
-	end 'TlsProtocolWindows'
-	if system == TargetSystem.linux and name == "TlsProtocol" 'TlsProtocolLinux'
-		return "TLS is not brought over yet"
-	end 'TlsProtocolLinux'
-	if system == TargetSystem.macos and name == "TlsProtocol" 'TlsProtocolmacOS'
-		return "TLS is not brought over yet"
-	end 'TlsProtocolmacOS'
-	if system == TargetSystem.windows and name == "TlsCipherSuite" 'TlsCipherSuiteWindows'
-		return "TLS is not brought over yet"
-	end 'TlsCipherSuiteWindows'
-	if system == TargetSystem.linux and name == "TlsCipherSuite" 'TlsCipherSuiteLinux'
-		return "TLS is not brought over yet"
-	end 'TlsCipherSuiteLinux'
-	if system == TargetSystem.macos and name == "TlsCipherSuite" 'TlsCipherSuitemacOS'
-		return "TLS is not brought over yet"
-	end 'TlsCipherSuitemacOS'
-	if system == TargetSystem.windows and name == "Tls13CipherSuite" 'Tls13CipherSuiteWindows'
-		return "TLS is not brought over yet"
-	end 'Tls13CipherSuiteWindows'
-	if system == TargetSystem.linux and name == "Tls13CipherSuite" 'Tls13CipherSuiteLinux'
-		return "TLS is not brought over yet"
-	end 'Tls13CipherSuiteLinux'
-	if system == TargetSystem.macos and name == "Tls13CipherSuite" 'Tls13CipherSuitemacOS'
-		return "TLS is not brought over yet"
-	end 'Tls13CipherSuitemacOS'
-	if system == TargetSystem.windows and name == "Tls12CipherSuite" 'Tls12CipherSuiteWindows'
-		return "TLS is not brought over yet"
-	end 'Tls12CipherSuiteWindows'
-	if system == TargetSystem.linux and name == "Tls12CipherSuite" 'Tls12CipherSuiteLinux'
-		return "TLS is not brought over yet"
-	end 'Tls12CipherSuiteLinux'
-	if system == TargetSystem.macos and name == "Tls12CipherSuite" 'Tls12CipherSuitemacOS'
-		return "TLS is not brought over yet"
-	end 'Tls12CipherSuitemacOS'
 	if system == TargetSystem.windows and name == "TlsApplicationProtocol" 'TlsApplicationProtocolWindows'
 		return "TLS is not brought over yet"
 	end 'TlsApplicationProtocolWindows'
@@ -175,15 +139,6 @@ export function missingFacility(name String, system TargetSystem) returns String
 	if system == TargetSystem.macos and name == "TlsApplicationProtocol" 'TlsApplicationProtocolmacOS'
 		return "TLS is not brought over yet"
 	end 'TlsApplicationProtocolmacOS'
-	if system == TargetSystem.windows and name == "TlsAlert" 'TlsAlertWindows'
-		return "TLS is not brought over yet"
-	end 'TlsAlertWindows'
-	if system == TargetSystem.linux and name == "TlsAlert" 'TlsAlertLinux'
-		return "TLS is not brought over yet"
-	end 'TlsAlertLinux'
-	if system == TargetSystem.macos and name == "TlsAlert" 'TlsAlertmacOS'
-		return "TLS is not brought over yet"
-	end 'TlsAlertmacOS'
 	if system == TargetSystem.windows and name == "TlsIdentity" 'TlsIdentityWindows'
 		return "TLS is not brought over yet"
 	end 'TlsIdentityWindows'
@@ -229,12 +184,7 @@ export function facilityTypes() returns StringList
 	names.push("TlsError")
 	names.push("TlsClientOptions")
 	names.push("TlsServerOptions")
-	names.push("TlsProtocol")
-	names.push("TlsCipherSuite")
-	names.push("Tls13CipherSuite")
-	names.push("Tls12CipherSuite")
 	names.push("TlsApplicationProtocol")
-	names.push("TlsAlert")
 	names.push("TlsIdentity")
 	names.push("TlsClient")
 	names.push("TlsListener")

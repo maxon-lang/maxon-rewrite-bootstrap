@@ -84,7 +84,7 @@ func convertProgram(file, src string, kind inputKind, names programNames) Result
 
 	if kind == sourceFile {
 		if root := libraryRoot(file); root != "" {
-			exportMembersNamingHelpers(lines, helperTypes(root))
+			exportMembersNamingHelpers(lines, helperTypes(root), filepath.Dir(file))
 			dropLiteralMarkers(lines)
 		}
 		dropBuiltinDeclarations(lines)
@@ -97,7 +97,7 @@ func convertProgram(file, src string, kind inputKind, names programNames) Result
 			closeOpenRanges(lines)
 		}
 		if root := libraryRoot(file); root != "" {
-			exportDeclarationsNamedElsewhere(lines, namedByOtherModules(root, file))
+			exportDeclarationsNamedElsewhere(lines, namedByOtherModules(root, file), signatureTiers(root, file))
 		}
 	}
 	rewriteTypeNames(lines)
@@ -1252,16 +1252,18 @@ func libraryRoot(file string) string {
 // helperDeclaration is a public declaration of a type or a typealias at the top of a helper's file.
 var helperDeclaration = regexp.MustCompile(`^public\s+(?:type|enum|union|interface|typealias)\s+(\w+)`)
 
-// helperTypesByRoot holds, for each library root read so far, the names of the types its helpers declare.
-var helperTypesByRoot = map[string]map[string]bool{}
+// helperTypesByRoot holds, for each library root read so far, the names of the types its helpers declare, with the
+// directory of each.
+var helperTypesByRoot = map[string]map[string]string{}
 
 // helperTypes are the names of the types and typealiases that the helpers of the library at root declare public, which
-// are export here (exportMembersNamingHelpers): visible to the whole library and to no program.
-func helperTypes(root string) map[string]bool {
+// are export here (exportMembersNamingHelpers): visible to the whole library and to no program. Each maps to the directory
+// of the file that declares it.
+func helperTypes(root string) map[string]string {
 	if names, ok := helperTypesByRoot[root]; ok {
 		return names
 	}
-	names := map[string]bool{}
+	names := map[string]string{}
 	_ = filepath.WalkDir(filepath.Join(root, helpersDir), func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || filepath.Ext(path) != ".maxon" {
 			return nil
@@ -1272,7 +1274,7 @@ func helperTypes(root string) map[string]bool {
 		}
 		for line := range strings.SplitSeq(string(data), "\n") {
 			if m := helperDeclaration.FindStringSubmatch(line); m != nil {
-				names[m[1]] = true
+				names[m[1]] = filepath.Dir(path)
 			}
 		}
 		return nil
@@ -1361,8 +1363,9 @@ func dropLiteralMarkers(lines []sourceLine) {
 
 // exportMembersNamingHelpers makes export each public declaration of a file of the library whose parameters, or whose
 // target if it is a typealias, name a type that is less visible than public: a helper's. A signature may not name a less
-// visible type there (E3167), while its result may (README, "Modules").
-func exportMembersNamingHelpers(lines []sourceLine, helpers map[string]bool) {
+// visible type there (E3167), while its result may (README, "Modules"). A helper converted with its directory (maxon's
+// helpers/tls) keeps the public of its own: a type of the helper's own directory is as visible as the file's.
+func exportMembersNamingHelpers(lines []sourceLine, helpers map[string]string, dir string) {
 	for i := range lines {
 		l := &lines[i]
 		if l.removed || len(l.code) == 0 {
@@ -1385,7 +1388,10 @@ func exportMembersNamingHelpers(lines []sourceLine, helpers map[string]bool) {
 				}
 			}
 		}
-		if slices.ContainsFunc(named, func(t token) bool { return t.kind == tokIdent && helpers[t.text] }) {
+		if slices.ContainsFunc(named, func(t token) bool {
+			at, ok := helpers[t.text]
+			return t.kind == tokIdent && ok && at != dir
+		}) {
 			makeExport(l)
 		}
 	}

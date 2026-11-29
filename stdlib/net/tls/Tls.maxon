@@ -1,8 +1,9 @@
 // maxon's declarations of TLS that its HTTP library names, written here until TLS is brought over (README, "Where it differs
-// from Maxon"): TlsError and the types of its cases, the options HttpClient.send and HttpServer.bindTls take, and what
-// HttpConnectionSecurity reports of a session. Nothing here runs a session, and each type is a row of the facility table that
-// every system lacks, so a module outside the library that names one is refused (E3104). The names, the cases and the
-// documentation are maxon's.
+// from Maxon"): TlsError, the options HttpClient.send and HttpServer.bindTls take, and the protocol a session settled on,
+// which HttpConnectionSecurity reports; the other types of TlsError's cases and of the report (TlsAlert, TlsProtocol, the
+// cipher suites) are the converted files' of this module. Nothing here runs a session, and each type is a row of the facility
+// table that every system lacks, so a module outside the library that names one is refused (E3104). The names, the cases and
+// the documentation are maxon's.
 
 /// Why a TLS operation failed. Transport cases mirror `NetworkError`; `connectionClosed` is the
 /// peer's close_notify, `truncated` a transport that ended without one, and `closed` a stream
@@ -36,67 +37,6 @@ public union TlsError implements Error
 	peerAlert(alert TlsAlert)
 	peerAlertUnrecognised(code Byte)
 end 'TlsError'
-
-/// A TLS alert description (RFC 8446 section 6), with its code point as the raw value.
-public enum TlsAlert
-	closeNotify = 0
-	unexpectedMessage = 10
-	badRecordMac = 20
-	recordOverflow = 22
-	handshakeFailure = 40
-	badCertificate = 42
-	unsupportedCertificate = 43
-	certificateRevoked = 44
-	certificateExpired = 45
-	certificateUnknown = 46
-	illegalParameter = 47
-	unknownCa = 48
-	accessDenied = 49
-	decodeError = 50
-	decryptError = 51
-	protocolVersion = 70
-	insufficientSecurity = 71
-	internalError = 80
-	inappropriateFallback = 86
-	userCanceled = 90
-	noRenegotiation = 100
-	missingExtension = 109
-	unsupportedExtension = 110
-	unrecognizedName = 112
-	badCertificateStatusResponse = 113
-	unknownPskIdentity = 115
-	certificateRequired = 116
-	noApplicationProtocol = 120
-end 'TlsAlert'
-
-/// A TLS version.
-public enum TlsProtocol
-	tls13
-	tls12
-end 'TlsProtocol'
-
-/// A TLS 1.3 cipher suite, with its code point as the raw value.
-public enum Tls13CipherSuite
-	aes128GcmSha256 = 0x1301
-	aes256GcmSha384 = 0x1302
-	chaCha20Poly1305Sha256 = 0x1303
-end 'Tls13CipherSuite'
-
-/// A TLS 1.2 cipher suite, with its code point as the raw value.
-public enum Tls12CipherSuite
-	ecdheEcdsaAes128GcmSha256 = 0xC02B
-	ecdheRsaAes128GcmSha256 = 0xC02F
-	ecdheEcdsaAes256GcmSha384 = 0xC02C
-	ecdheRsaAes256GcmSha384 = 0xC030
-	ecdheEcdsaChaCha20Poly1305Sha256 = 0xCCA9
-	ecdheRsaChaCha20Poly1305Sha256 = 0xCCA8
-end 'Tls12CipherSuite'
-
-/// The cipher suite a handshake negotiated, of either version.
-public union TlsCipherSuite
-	tls13(suite Tls13CipherSuite)
-	tls12(suite Tls12CipherSuite)
-end 'TlsCipherSuite'
 
 /// The ALPN protocol a handshake settled on.
 public union TlsApplicationProtocol

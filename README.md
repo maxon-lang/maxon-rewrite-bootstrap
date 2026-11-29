@@ -915,13 +915,19 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   extension names that module. Each directory of maxon's `stdlib/helpers/` is a module of the library
   (`files.txt` maps each file to it) and a helper's `public` is `export` (the conversion made it so, before the helper files
   graduated), so a helper is the whole library's and no program's, but for the names that a program calls (the HTTP codec's,
-  in `stdlib/net/http/httpHelpers.maxon`); a `public` member of another converted library file whose parameters or typealias
-  target name a helper's type is made `export` by the conversion (its result may name one). Where maxon's unmarked declaration is visible to the
+  in `stdlib/net/http/httpHelpers.maxon`), and but for maxon's `helpers/tls`, whose record layer and codecs keep maxon's
+  `public` (spec tests name them); a `public` member of another converted library file whose parameters or typealias
+  target name a helper's type of another directory is made `export` by the conversion (its result may name one). Where maxon's unmarked declaration is visible to the
   library's tree, here it is the declaring module's, so the conversion makes an unmarked declaration `export` when a file
   of another module of `files.txt`, or a file of maxon's library that is not converted yet, writes its name, within the
   directory maxon makes it visible to (`cmd/convert --listing`, `visibility.go`), together with the types of the file that
   its signature names (`E3167`); it reads names as words, so a word that such a file writes for something else exports a
-  declaration that nothing names, which reaches no program. A program the spec runner stages in the library is
+  declaration that nothing names, which reaches no program. An unmarked type that a signature of its module (of any file
+  of the module in `files.txt`, as maxon wrote it) names, where that signature is `public`, `export`, or exported by the
+  rule above, takes the signature's visibility, since maxon holds its library's own signatures to no rule of visibility
+  (its conformance clauses), where here each is `E3167`: maxon's `TlsWireValue`, which public code points implement, and
+  its `TlsRecordOpener`, which the public record protections implement, are `public` here, and so a program may name them,
+  where maxon's may not. A program the spec runner stages in the library is
   compiled as a file of the core, so it sees the library's `export` declarations too, bare. Only the library modules a program
   names, directly or through others, are compiled past their resolve (`reachedModules`), so a program pays for no other, and
   resolves only those it reaches: in a program's compile the library's resolves wait for the program's, and a library module
@@ -7484,9 +7490,12 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   its port back.
   Not yet: a service whose state holds a socket (who closes it when the service ends is undecided), and the 1M-connection benchmark.
 - **TLS is not brought over yet.** maxon's TLS sessions (`TlsClient`, `TlsListener`, `TlsStream`) are not in the library:
-  `stdlib/net/tls` declares only what maxon's HTTP library names (`TlsError` and the types of its cases, `TlsClientOptions`,
+  `stdlib/net/tls` has maxon's record layer and codecs, converted from `helpers/tls` (the alerts, the cipher suites, the
+  record protections and the record layer, the handshake wire, extensions and messages, the transcript, the key exchange,
+  the TLS 1.2 PRF and the TLS 1.3 key schedule; `TlsRecordLayer.maxon` and `TlsExtensionScan.maxon` written by hand from
+  maxon's), and declares of the rest only what maxon's HTTP library names (`TlsError`, `TlsClientOptions`,
   `TlsServerOptions`, and what a TLS connection reports of its session; `TlsError`'s `certificateRejected` names the `x509`
-  module's `X509VerifyError`), with maxon's names and cases, and each of them and of
+  module's `X509VerifyError`), with maxon's names and cases, and each of those and of
   maxon's session types is a row of the facility table that every system lacks, so a program that names one is refused at the
   name (`E3104`) and a spec test that does is skipped as unsupported. An `https` URL is refused with
   `HttpError.unsupportedScheme` until TLS is brought over, once its connection is made, where maxon's would begin its
