@@ -237,6 +237,7 @@ function checkMember(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 		if failedSince(errs, mark: mark) 'ambiguous'
 			return ast.noType
 		end 'ambiguous'
+		return refusePrimitiveMember(c, p: p, ms: ms, e: e, obj: obj, primitive: primitive, errs: errs)
 	end 'primitive'
 	var named = nestedTypeNamed(c, p: p, ms: ms, e: obj)
 	if ms.tree().kindOf(obj) == ast.NodeKind.nameExpr 'headIsName'
@@ -292,6 +293,41 @@ function checkFactoryHandle(mutates c Checker, p ast.Project, mutates ms ast.Mod
 	c.typing.members.insert(e as Count, value: ast.MemberInfo.make(ast.MemberKind.memberSelfHandle, ownerTy: state))
 	return serviceHandleType(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: e), state: state, errs: errs)
 end 'checkFactoryHandle'
+
+// refusePrimitiveMember refuses a member read after the name of a primitive type that no static let of an extension answers:
+// a static or an instance method is no function value, and anything else is no member of the type.
+function refusePrimitiveMember(mutates c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID, obj ast.NodeID, primitive ast.TypeID, mutates errs diag.ErrorList) returns ast.TypeID
+	let member = ast.memberExprName(ms.tree(), id: e).clone()
+	let off = offsetOf(c, p: p, ms: ms, node: e)
+	let mark = errs.count()
+	let method = methodOf(c, p: p, ms: ms, t: primitive, name: member, node: e, errs: errs)
+	if failedSince(errs, mark: mark) 'ambiguous'
+		return ast.noType
+	end 'ambiguous'
+	if method == ast.noFunc 'absent'
+		checkFail(c.modID, off: off, code: diag.errUnknownStaticMember, msg: diag.noStaticMember(nameOfType(p, ms: ms, t: primitive), member: member), errs: errs)
+		return ast.noType
+	end 'absent'
+	failMethodRead(c, p: p, ms: ms, e: e, obj: obj, method: method, errs: errs)
+	return ast.noType
+end 'refusePrimitiveMember'
+
+// failMethodRead refuses the method that the member read e names after a type: a method is no function value, and no place
+// that an assignment may change.
+function failMethodRead(mutates c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID, obj ast.NodeID, method ast.FuncID, mutates errs diag.ErrorList)
+	let member = ast.memberExprName(ms.tree(), id: e)
+	let off = offsetOf(c, p: p, ms: ms, node: e)
+	if not requireVisible(c, p: p, ms: ms, node: e, target: method, errs: errs) 'hidden'
+		return
+	end 'hidden'
+	let spelled = "{writtenType(c, p: p, ms: ms, obj: obj)}.{member}"
+	if c.assigned == e 'assigned'
+		checkFail(c.modID, off: off, code: diag.errAssignToImmutable, msg: diag.methodAssigned(spelled), errs: errs)
+		return
+	end 'assigned'
+	let words = diag.methodAsFunctionValue(spelled) if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).isStatic else diag.instanceMethodAsFunctionValue(spelled, method: member)
+	checkFail(c.modID, off: off, code: diag.errMethodAsFunctionValue, msg: words, errs: errs)
+end 'failMethodRead'
 
 // memberOfTypeParam refuses a member written on a type parameter's name: a requirement of its bounds is reached only on
 // a concrete type, and is no function value.
@@ -356,9 +392,7 @@ function checkTypeMember(mutates c Checker, p ast.Project, mutates ms ast.Module
 		return ast.noType
 	end 'ambiguous'
 	if method != ast.noFunc 'method'
-		let spelled = "{writtenType(c, p: p, ms: ms, obj: obj)}.{member}"
-		let words = diag.methodAsFunctionValue(spelled) if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).isStatic else diag.instanceMethodAsFunctionValue(spelled, method: member)
-		checkFail(c.modID, off: off, code: diag.errMethodAsFunctionValue, msg: words, errs: errs)
+		failMethodRead(c, p: p, ms: ms, e: e, obj: obj, method: method, errs: errs)
 		return ast.noType
 	end 'method'
 	if k == ast.TypeKind.record and ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: named)).refused 'refused'

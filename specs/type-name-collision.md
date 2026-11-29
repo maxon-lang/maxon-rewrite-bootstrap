@@ -2604,7 +2604,7 @@ end 'Status'
 
 // --- file: main.maxon
 function main() returns ExitCode
-	return pick()
+	return a.pick()
 end 'main'
 ```
 ```maxoncstderr
@@ -4992,6 +4992,7 @@ error E3008: app/<fragment>:11:14: typealias 'lib.Score' is not exported
 ```
 
 <!-- test: error.a-member-beside-the-librarys-enum-is-refused-on-the-authors-alias-at-top-level -->
+<!-- positions: moved -->
 A directory exports a typealias `Ordering` beside the library's enum. The bare name means the author's int alias,
 because the library takes no part in ambiguity, and a ranged alias declares no members, so
 a top-level read of the enum's case `Ordering.lessThan` is refused.
@@ -5000,7 +5001,7 @@ a top-level read of the enum's case `Ordering.lessThan` is refused.
 export typealias Ordering = int(0 to 9)
 
 // --- file: app/main.maxon
-let o = Ordering.lessThan
+let o = lib.Ordering.lessThan
 
 function main() returns ExitCode
 	return 0
@@ -5047,6 +5048,7 @@ error E3004: app/<fragment>:7:19: call to undefined function 'LogValue.boolean'
 ```
 
 <!-- test: error.a-member-beside-the-librarys-payload-carrying-union-is-refused-on-the-authors-alias-at-top-level -->
+<!-- positions: moved -->
 A directory exports a typealias `StatusCode` beside the library's payload-carrying union. The bare name means the author's int alias,
 because the library takes no part in ambiguity, and a ranged alias declares no members, so
 a top-level read of the payload-free case `StatusCode.ok` is refused.
@@ -5055,7 +5057,7 @@ a top-level read of the payload-free case `StatusCode.ok` is refused.
 export typealias StatusCode = int(0 to 9)
 
 // --- file: app/main.maxon
-let s = StatusCode.ok
+let s = lib.StatusCode.ok
 
 function main() returns ExitCode
 	return 0

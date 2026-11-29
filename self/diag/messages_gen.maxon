@@ -80,6 +80,11 @@ export function letReassigned(name String) returns String
 	return "'{name}' is a let and cannot be reassigned"
 end 'letReassigned'
 
+// The text of errAssignToImmutable for: '{spelled}' is a method, and a method cannot be assigned
+export function methodAssigned(spelled String) returns String
+	return "'{spelled}' is a method, and a method cannot be assigned"
+end 'methodAssigned'
+
 // The text of errMatchNotExhaustive for: {subject} is not exhaustive: add a 'default' arm
 export function matchNotExhaustive(subject String) returns String
 	return "{subject} is not exhaustive: add a 'default' arm"

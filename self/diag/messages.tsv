@@ -22,6 +22,7 @@ unsignedLiteralWithoutAlias	ErrIntegerLiteralRange	Integer literal '{literal}' i
 circularTypealias	ErrDependsOnItself	Circular typealias dependency: {chain}
 circularConstants	ErrDependsOnItself	Circular dependency detected among global constants: {names}
 letReassigned	ErrAssignToImmutable	'{name}' is a let and cannot be reassigned
+methodAssigned	ErrAssignToImmutable	'{spelled}' is a method, and a method cannot be assigned
 matchNotExhaustive	ErrMatchNotExhaustive	{subject} is not exhaustive: add a 'default' arm
 enumMatchNotExhaustive	ErrMatchNotExhaustive	match on {kindWord} '{typeName}' is not exhaustive, missing: {missing}
 matchBlockStatement	ErrMatchBlockStatement	block-opening statement '{keyword}' is not allowed in a match arm; use a function call instead

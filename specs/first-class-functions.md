@@ -2560,6 +2560,7 @@ error E2078: specs/first-class-functions/error.static-method-of-a-generic-instan
 ```
 
 <!-- test: error.static-method-of-a-bare-generic-type-is-not-a-function-value -->
+<!-- skip: language difference: a generic type written without its type arguments is refused where it is written (E2056), where maxon keeps a bare base and reads the member it names (README, Where it differs from Maxon: a generic type is named with its arguments) -->
 The base is the generic type itself.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -2742,6 +2743,7 @@ end 'main'
 ```
 
 <!-- test: error.a-method-name-on-a-ranged-alias-is-a-missing-member -->
+<!-- skip: language difference: another module's names are always qualified by its path, so a bare name of another module's alias is an undefined name here -->
 The bare name means the author's ranged alias, which declares no members, even though the library's type of
 that name declares `stdin`.
 ```maxon
@@ -2825,6 +2827,7 @@ error E2078: <fragment>:3:16: 'float.fromString' is a method, and a method is no
 ```
 
 <!-- test: error.a-primitive-static-byte-is-not-a-function-value -->
+<!-- skip: language difference: there is no byte type, so byte names nothing here and a member read after it is an undefined name (README, Where it differs from Maxon: sizeof) -->
 ```maxon
 function main() returns ExitCode
 	let f = byte.fromString
@@ -3072,6 +3075,7 @@ error E2073: <fragment>:3:15: 'bool' has no static method named 'x' — a primit
 ```
 
 <!-- test: error.an-unknown-static-of-byte-is-refused-for-what-it-lacks -->
+<!-- skip: language difference: there is no byte type, so byte names nothing here and a member read after it is an undefined name (README, Where it differs from Maxon: sizeof) -->
 ```maxon
 function main() returns ExitCode
 	let f = byte.max
@@ -3267,6 +3271,7 @@ error E2073: <fragment>:7:19: type 'lib.Flag' has no static member named 'nope'
 ```
 
 <!-- test: error.an-unknown-static-of-a-primitive-at-module-scope-is-refused-for-what-it-lacks -->
+<!-- skip: language difference: a constant may call a literal factory, and E3220 names what it may call -->
 ```maxon
 let n = int.nope()
 
@@ -3279,6 +3284,7 @@ error E2073: <fragment>:2:13: 'int' has no static method named 'nope' — a prim
 ```
 
 <!-- test: error.an-unknown-static-of-byte-at-module-scope-is-refused-for-what-it-lacks -->
+<!-- skip: language difference: there is no byte type, so byte names nothing here and a member read after it is an undefined name (README, Where it differs from Maxon: sizeof) -->
 ```maxon
 let n = byte.nope()
 
@@ -3697,6 +3703,7 @@ error E3185: <fragment>:3:2: '__ManagedFile' named outside the library tiers: th
 ```
 
 <!-- test: error.a-raw-handle-static-at-module-scope-in-user-code-is-not-reachable -->
+<!-- skip: language difference: a constant may call a literal factory, and E3220 names what it may call -->
 ```maxon
 let h = __ManagedFile.openRead("p")
 

@@ -1172,7 +1172,9 @@ function checkAssign(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 		let varPlace = "variable '{ast.nameExprName(ms.tree(), id: targetNode)}'"
 		wrong = Mismatch.assignment(varPlace.clone(), bare: varPlace)
 	end 'name' else if k == ast.NodeKind.memberExpr 'member'
+		c.assigned = targetNode
 		target = checkMember(c, p: p, ms: ms, e: targetNode, errs: errs)
+		c.assigned = 0 as ast.NodeID
 		if target == ast.noType 'badMember'
 			return
 		end 'badMember'
