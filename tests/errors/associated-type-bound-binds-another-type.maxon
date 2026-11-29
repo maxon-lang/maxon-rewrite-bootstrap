@@ -24,7 +24,7 @@ type Wrap uses S, E where S implements Cursor with E
 	end 'create'
 end 'Wrap'
 
-// expect-error: E3133 at 28:21
+// expect-error: E3133 at 28:11
 typealias BadWrap = Wrap with (TextCur, Integer)
 
 function main() returns ExitCode

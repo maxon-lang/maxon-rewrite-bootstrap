@@ -39,5 +39,5 @@ function main() returns ExitCode
 	return 0
 end 'main'
 
-// expect-error: E3017 at 31:19
+// expect-error: E3017 at 31:11
 // expect-error: E4006 at 36:32

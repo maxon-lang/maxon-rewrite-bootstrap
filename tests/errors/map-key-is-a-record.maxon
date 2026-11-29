@@ -1,4 +1,4 @@
-// expect-error: E3017 at 2:26
+// expect-error: E3017 at 2:11
 typealias CellCountMap = Map with Cell, Count
 
 type Cell

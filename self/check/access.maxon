@@ -14,7 +14,7 @@ function checkStructLit(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 	end 'named'
 	if typeHasKind(p, ms: ms, t: target, kind: ast.TypeKind.builtinArray) 'array'
 		if typeName != "Self" and not literalAliasDeclaredInOwner(c, p: p, ms: ms, e: e) 'restricted'
-			checkFail(c.modID, off: off, code: diag.errConstructorRestriction, msg: diag.constructorRestricted(typeName), errs: errs)
+			checkFail(c.modID, off: restrictionOffset(c, p: p, ms: ms, literal: e), code: diag.errConstructorRestriction, msg: diag.constructorRestricted(typeName), errs: errs)
 			return ast.noType
 		end 'restricted'
 		if typeName != "Self" and ast.originOf(ms.types, reads: p.types, t: target) == p.builtins.fixedArrayOrigin and not ast.statesCount(ms.types, reads: p.types, t: target) 'runtimeSized'
@@ -37,11 +37,21 @@ function checkStructLit(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 		return ast.noType
 	end 'generic'
 	if not c.inRawValue and (c.owner != target or (c.fn == ast.noFunc and c.constName == "")) 'restricted'
-		checkFail(c.modID, off: off, code: diag.errConstructorRestriction, msg: diag.constructorRestricted(tName), errs: errs)
+		checkFail(c.modID, off: restrictionOffset(c, p: p, ms: ms, literal: e), code: diag.errConstructorRestriction, msg: diag.constructorRestricted(tName), errs: errs)
 		return ast.noType
 	end 'restricted'
 	return checkLiteralFields(c, p: p, ms: ms, e: e, rt: target, errs: errs)
 end 'checkStructLit'
+
+// restrictionOffset is where a record literal written outside the type's own code is refused, as maxon places it: at the name
+// of the first field it gives, and at the type name of a literal that gives none.
+function restrictionOffset(c Checker, p ast.Project, ms ast.ModuleState, literal ast.NodeID) returns diag.U32
+	let fieldsRef = ast.structLitExprFieldsRef(ms.tree(), id: literal)
+	if ms.tree().listLen(fieldsRef) == 0 'none'
+		return offsetOf(c, p: p, ms: ms, node: literal)
+	end 'none'
+	return offsetOf(c, p: p, ms: ms, node: ms.tree().listAt(fieldsRef, index: 0) as ast.NodeID)
+end 'restrictionOffset'
 
 // literalAliasDeclaredInOwner is whether the literal e names a typealias that the body of the type whose code is checked, or
 // an extension of it in this module, declares: the one place a literal of a container alias is written, as in maxon.
@@ -101,6 +111,7 @@ function checkLiteralFields(mutates c Checker, p ast.Project, mutates ms ast.Mod
 				checkFail(c.modID, off: braceOffset(c, p: p, ms: ms, literal: e), code: diag.errFieldNotInitialized, msg: diag.fieldNotInitialized(ast.typeEntry(ms.types, reads: p.types, t: orig).fields[fi].name, typeName: nameOfType(p, ms: ms, t: rt)), errs: errs)
 				return ast.noType
 			end 'required'
+			takePendingDefault(c, owner: orig, field: fi, at: offsetOf(c, p: p, ms: ms, node: e), errs: errs)
 			recordFieldUses(c, defaultExpr: ast.typeEntry(ms.types, reads: p.types, t: orig).fields[fi].defaultExpr)
 		end 'left'
 	end 'defaults'

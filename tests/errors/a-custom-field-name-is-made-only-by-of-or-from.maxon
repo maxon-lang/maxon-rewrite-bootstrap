@@ -12,4 +12,4 @@ end 'main'
 
 // expect-error: E3008 at 6:28
 // expect-error: E3008 at 7:51
-// expect-error: E3076 at 8:34
+// expect-error: E3076 at 8:50

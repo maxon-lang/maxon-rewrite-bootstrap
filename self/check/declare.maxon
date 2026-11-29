@@ -538,6 +538,19 @@ end 'defaultType'
 // defaultEqualsToValue is how far a field's default value starts after its `=`: the layout puts one space between them.
 let defaultEqualsToValue = 2 as Count
 
+// defaultEqualsOffset is where the `=` of a field's default stands, which maxon reports a default of a type parameter at.
+function defaultEqualsOffset(c Checker, p ast.Project, ms ast.ModuleState, defaultExpr ast.NodeID) returns diag.U32
+	let valueOff = exprOffset(c, p: p, ms: ms, node: defaultExpr) as Count
+	return try (valueOff - defaultEqualsToValue) as diag.U32 otherwise panic("a field's default starts before its '='")
+end 'defaultEqualsOffset'
+
+// fieldNameOffset is where the name of the field that has the default stands, one space before its `=`, which maxon reports
+// a default that the field's type refuses at.
+function fieldNameOffset(c Checker, p ast.Project, ms ast.ModuleState, defaultExpr ast.NodeID, name String) returns diag.U32
+	let equalsOff = defaultEqualsOffset(c, p: p, ms: ms, defaultExpr: defaultExpr) as Count
+	return try (equalsOff - 1 - name.byteLength()) as diag.U32 otherwise panic("a field's default starts before its name")
+end 'fieldNameOffset'
+
 // declareFieldDefaults gives each field that has a default the type its default has.
 function declareFieldDefaults(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, tid ast.TypeID, mutates errs diag.ErrorList)
 	let selfTy = ast.selfType(ms.types, reads: p.types, declTy: tid)
@@ -550,8 +563,7 @@ function declareFieldDefaults(mutates c Checker, p ast.Project, mutates ms ast.M
 			if not failedSince(errs, mark: mark) and kindOfType(p, ms: ms, t: t) == ast.TypeKind.typeParam 'opaque'
 				// A default of a field at a type parameter would be made once for every instance, where nothing makes a
 				// value of a type that each instance may bind otherwise. maxon reports it at the `=`, one space before the value.
-				let valueOff = exprOffset(c, p: p, ms: ms, node: defaultExpr) as Count
-				let equalsOff = try (valueOff - defaultEqualsToValue) as diag.U32 otherwise panic("a field's default starts before its '='")
+				let equalsOff = defaultEqualsOffset(c, p: p, ms: ms, defaultExpr: defaultExpr)
 				let typeName = ast.typeName(ms.types, reads: p.types, t: tid)
 				checkFail(c.modID, off: equalsOff, code: diag.errUnsupportedFeature, msg: diag.defaultOfOpaqueField(ast.typeEntry(ms.types, reads: p.types, t: tid).fields[i].name, typeName: typeName, param: nameOfType(p, ms: ms, t: t)), errs: errs)
 			end 'opaque'

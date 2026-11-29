@@ -172,10 +172,10 @@ end 'checkFloatNegation'
 
 // checkFloatCast types a cast to the float range target: from a constant, whose double must fit, or from any other
 // integer or float, which the range analysis checks.
-function checkFloatCast(c Checker, p ast.Project, ms ast.ModuleState, off diag.U32, src ast.TypeID, target ast.TypeID, mutates errs diag.ErrorList) returns ast.TypeID
+function checkFloatCast(mutates c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID, off diag.U32, src ast.TypeID, target ast.TypeID, mutates errs diag.ErrorList) returns ast.TypeID
 	if isConstFloat(p, ms: ms, t: src) or isConstInt(p, ms: ms, t: src) 'constant'
 		if not ast.floatRangeHolds(ms.types, reads: p.types, t: target, bits: constantBits(p, ms: ms, t: src)) 'doesNotFit'
-			checkFail(c.modID, off: off, code: diag.errTypeMismatch, msg: floatOutOfRange(p, ms: ms, value: src, target: target), errs: errs)
+			refuseCastRange(c, p: p, ms: ms, e: e, msg: floatOutOfRange(p, ms: ms, value: src, target: target), errs: errs)
 			return ast.noType
 		end 'doesNotFit'
 		return target

@@ -48,6 +48,22 @@ end 'PendingBound'
 
 export typealias PendingBoundList = Array with PendingBound
 
+// PendingDefault is the refusal of the default of a field whose value is outside the range of the type it is cast to. Maxon
+// makes the default where a record literal leaves the field to it and refuses it there, so the refusal waits for the first
+// such literal, and is reported at the cast where none comes.
+export type PendingDefault
+	export var owner as ast.TypeID
+	export var field as Count
+	export var off as diag.U32
+	export var msg as String
+
+	export static function make(owner ast.TypeID, field Count, off diag.U32, consumes msg String) returns PendingDefault
+		return PendingDefault{owner: owner, field: field, off: off, msg: msg}
+	end 'make'
+end 'PendingDefault'
+
+export typealias PendingDefaultList = Array with PendingDefault
+
 export type BlockFrame
 	export var label as String
 	export var isLoop as bool
@@ -292,11 +308,21 @@ export type Checker
 	export var inBehaviour as bool
 	// bareNumbers is whether a bare 'int' or 'float' is the full range of its kind, which only the right side of a typealias says.
 	export var bareNumbers as bool
+	// declaringAlias is whether the right side of a typealias is being resolved, and aliasAt the alias's name: a type argument
+	// that the types it names do not accept is refused there, as maxon places it, and not at the type that holds it.
+	export var declaringAlias as bool
+	export var aliasAt as diag.U32
 	// inClosure is whether the innermost body being checked is a closure's; it and inBehaviour are never both true.
 	export var inClosure as bool
 	export var activeBehIdx as Count
-	export var isFieldDefault as bool
-	export var defaultFieldKey as Count
+	// defaultNode is the default of the field that checkFieldDefaults checks, and none outside it: defaultAt is the name of that field,
+	// and defaultOwner and defaultField say which field it is. A default that is a cast is refused at the name, as maxon places it, or
+	// where a record literal takes it (pendingDefaults).
+	export var defaultNode as ast.NodeID
+	export var defaultAt as diag.U32
+	export var defaultOwner as ast.TypeID
+	export var defaultField as Count
+	export var pendingDefaults as PendingDefaultList
 	export var hasOmitted as bool
 	export var omittedCall as ast.NodeID
 	export var omittedArgIdx as Count
@@ -380,7 +406,7 @@ export type Checker
 	export static function make(modID diag.ModuleID, consumes typing ast.Typing) returns Checker
 		let mIdx = ast.modIndex(modID)
 		let csMap = BoolIntMap.new()
-		return Checker{modID: modID, modIdx: mIdx, failedBefore: false, halted: false, reportsAll: false, reportsOwners: false, ownersLinear: false, bodyMarks: PendingMarks.new(), typing: typing, pendingCalls: PendingCallList.create(0), pendingBounds: PendingBoundList.create(0), pendingBorrowFree: PendingBorrowFreeList.create(0), pendingBoxes: PendingBoxList.create(0), pendingHandles: PendingHandleList.create(0), pendingValueTypes: PendingValueTypeList.create(0), callers: ast.FuncIDList.create(0), callersSeen: csMap, fn: ast.noFunc, rootFn: ast.noFunc, boundedFn: ast.noFunc, owner: ast.noType, allowCalls: false, constName: "", constNamesParams: false, deferredNames: ast.NodeIDList.create(0), deferredHeads: ast.NodeIDList.create(0), inRawValue: false, rawCase: 0 as ast.NodeID, rawOwner: ast.noType, dead: false, expect: ast.noType, literalWide: false, scopes: ScopeList.create(0), blocks: BlockFrameList.create(0), nextSlot: 0 as Count, whens: 0 as Count, outers: Array.create(0), bFrames: Array.create(0), inBehaviour: false, bareNumbers: false, inClosure: false, activeBehIdx: 0 as Count, isFieldDefault: false, defaultFieldKey: 0 as Count, hasOmitted: false, omittedCall: 0 as ast.NodeID, omittedArgIdx: 0 as Count, capKnown: LackMap.new(), capVisiting: VisitMap.new(), tries: Array.create(0), bindings: Array.create(0), statement: 0 as ast.NodeID, assigned: 0 as ast.NodeID, usesNode: 0 as ast.NodeID, usesField: false, hasUses: false, recorded: ast.NodeIDList.create(0), fnLocals: ast.LocalIDList.create(0), waitNow: false, waitCalls: ast.FuncIDList.create(0), waitCallArgs: ast.TypeIDLists.create(0), waitBounds: ast.BoundCallList.create(0), waitParams: ast.ParamIndexList.create(0), waitPasses: PassedValues.create(0), waitNamed: ast.FuncIDList.create(0), paramsCalled: ast.FuncParamsMap.new(), instanceWaits: InstanceWaits.new(), waits: WaitFacts.new(), waitSends: UnpolicedSends.create(0), sendsUnpoliced: false, posted: PostedKindList.create(0), pendingPolicies: PendingPolicyList.create(0), pendingSendErrors: PendingSendErrorList.create(0), sendErrorsMade: false, partyWaitNow: false, blindNow: false, partyWhy: PartyWhy.none(), pendingRequirements: PendingRequirementList.create(0), services: ast.TypeIDList.create(0), discardedSend: 0 as ast.NodeID, acts: 0 as Count, functionBody: 0 as diag.U32, soleStatement: false, armAction: 0 as ast.NodeID, cycled: BoolIntMap.new()}
+		return Checker{modID: modID, modIdx: mIdx, failedBefore: false, halted: false, reportsAll: false, reportsOwners: false, ownersLinear: false, bodyMarks: PendingMarks.new(), typing: typing, pendingCalls: PendingCallList.create(0), pendingBounds: PendingBoundList.create(0), pendingBorrowFree: PendingBorrowFreeList.create(0), pendingBoxes: PendingBoxList.create(0), pendingHandles: PendingHandleList.create(0), pendingValueTypes: PendingValueTypeList.create(0), callers: ast.FuncIDList.create(0), callersSeen: csMap, fn: ast.noFunc, rootFn: ast.noFunc, boundedFn: ast.noFunc, owner: ast.noType, allowCalls: false, constName: "", constNamesParams: false, deferredNames: ast.NodeIDList.create(0), deferredHeads: ast.NodeIDList.create(0), inRawValue: false, rawCase: 0 as ast.NodeID, rawOwner: ast.noType, dead: false, expect: ast.noType, literalWide: false, scopes: ScopeList.create(0), blocks: BlockFrameList.create(0), nextSlot: 0 as Count, whens: 0 as Count, outers: Array.create(0), bFrames: Array.create(0), inBehaviour: false, bareNumbers: false, declaringAlias: false, aliasAt: 0 as diag.U32, inClosure: false, activeBehIdx: 0 as Count, defaultNode: 0 as ast.NodeID, defaultAt: 0 as diag.U32, defaultOwner: ast.noType, defaultField: 0 as Count, pendingDefaults: PendingDefaultList.create(0), hasOmitted: false, omittedCall: 0 as ast.NodeID, omittedArgIdx: 0 as Count, capKnown: LackMap.new(), capVisiting: VisitMap.new(), tries: Array.create(0), bindings: Array.create(0), statement: 0 as ast.NodeID, assigned: 0 as ast.NodeID, usesNode: 0 as ast.NodeID, usesField: false, hasUses: false, recorded: ast.NodeIDList.create(0), fnLocals: ast.LocalIDList.create(0), waitNow: false, waitCalls: ast.FuncIDList.create(0), waitCallArgs: ast.TypeIDLists.create(0), waitBounds: ast.BoundCallList.create(0), waitParams: ast.ParamIndexList.create(0), waitPasses: PassedValues.create(0), waitNamed: ast.FuncIDList.create(0), paramsCalled: ast.FuncParamsMap.new(), instanceWaits: InstanceWaits.new(), waits: WaitFacts.new(), waitSends: UnpolicedSends.create(0), sendsUnpoliced: false, posted: PostedKindList.create(0), pendingPolicies: PendingPolicyList.create(0), pendingSendErrors: PendingSendErrorList.create(0), sendErrorsMade: false, partyWaitNow: false, blindNow: false, partyWhy: PartyWhy.none(), pendingRequirements: PendingRequirementList.create(0), services: ast.TypeIDList.create(0), discardedSend: 0 as ast.NodeID, acts: 0 as Count, functionBody: 0 as diag.U32, soleStatement: false, armAction: 0 as ast.NodeID, cycled: BoolIntMap.new()}
 	end 'make'
 end 'Checker'
 
@@ -1391,17 +1417,18 @@ end 'copyAdviceText'
 // queueBounds queues the check of each type argument against its parameter's bounds, which are read at the arguments: a
 // bound may bind an interface's associated type to another of the parameters.
 export function queueBounds(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, off diag.U32, params ast.TypeIDList, args ast.TypeIDList)
+	let at = c.aliasAt if c.declaringAlias else off
 	for i in 0 upto params.count() 'each'
 		let pid = params[i]
 		let bCount = ast.typeEntry(ms.types, reads: p.types, t: pid).bounds.count()
 		let stdB = ast.typeEntry(ms.types, reads: p.types, t: pid).boundIface
 		if stdB != ast.noType 'hasStd'
-			c.pendingBounds.push(PendingBound.make(c.modID, off: off, paramTy: pid, argTy: args[i], ifaceTy: stdB, withinFn: c.boundedFn, inFn: c.rootFn, hasMethod: false, methodFn: ast.noFunc))
+			c.pendingBounds.push(PendingBound.make(c.modID, off: at, paramTy: pid, argTy: args[i], ifaceTy: stdB, withinFn: c.boundedFn, inFn: c.rootFn, hasMethod: false, methodFn: ast.noFunc))
 		end 'hasStd'
 		for bi in 0 upto bCount 'eachB'
 			let declared = ast.typeEntry(ms.types, reads: p.types, t: pid).bounds[bi].ifaceTy
 			let iface = ast.substituteType(ms.types, reads: p.types, t: declared, params: params, args: args)
-			c.pendingBounds.push(PendingBound.make(c.modID, off: off, paramTy: pid, argTy: args[i], ifaceTy: iface, withinFn: c.boundedFn, inFn: c.rootFn, hasMethod: false, methodFn: ast.noFunc))
+			c.pendingBounds.push(PendingBound.make(c.modID, off: at, paramTy: pid, argTy: args[i], ifaceTy: iface, withinFn: c.boundedFn, inFn: c.rootFn, hasMethod: false, methodFn: ast.noFunc))
 		end 'eachB'
 	end 'each'
 end 'queueBounds'

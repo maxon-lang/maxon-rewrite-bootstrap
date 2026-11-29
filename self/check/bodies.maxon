@@ -16,6 +16,7 @@ export function checkBodies(mutates c Checker, p ast.Project, mutates ms ast.Mod
 		let ord = try i as ast.DeclOrdinal otherwise panic("too many declarations")
 		checkFunctionsOf(c, p: p, ms: ms, ord: ord, isDeclared: isDeclared, errs: errs)
 	end 'functions'
+	reportPendingDefaults(c, errs: errs)
 end 'checkBodies'
 
 // checkDeclBody checks what a type, a union or an enum declares beyond its signatures.
@@ -108,13 +109,40 @@ function checkFieldDefaults(mutates c Checker, p ast.Project, mutates ms ast.Mod
 		end 'refused'
 		enterContext(c, p: p, ms: ms, f: ast.noFunc, owner: selfTy, calls: true)
 		startUses(c, node: defaultExpr, inField: true)
+		c.defaultNode = defaultExpr
+		c.defaultAt = fieldNameOffset(c, p: p, ms: ms, defaultExpr: defaultExpr, name: ast.typeEntry(ms.types, reads: p.types, t: tid).fields[i].name)
+		c.defaultOwner = tid
+		c.defaultField = i
 		let t = checkExpecting(c, p: p, ms: ms, e: defaultExpr, want: fieldTy, errs: errs)
+		c.defaultNode = 0 as ast.NodeID
 		if t != ast.noType 'typed'
 			_ = coerce(c, p: p, ms: ms, node: defaultExpr, at: exprOffset(c, p: p, ms: ms, node: defaultExpr), src: t, target: fieldTy, wrong: Mismatch.expectedGot, errs: errs)
 		end 'typed'
 		finishUses(c)
 	end 'each'
 end 'checkFieldDefaults'
+
+// takePendingDefault reports the refusal of the default of field of owner at the record literal that leaves the field to it, the
+// first such literal alone.
+function takePendingDefault(mutates c Checker, owner ast.TypeID, field Count, at diag.U32, mutates errs diag.ErrorList)
+	var rest = PendingDefaultList.create(0)
+	for d in c.pendingDefaults 'each'
+		if d.owner == owner and d.field == field 'taken'
+			checkFail(c.modID, off: at, code: diag.errTypeMismatch, msg: d.msg.clone(), errs: errs)
+		end 'taken' else 'kept'
+			rest.push(d.clone())
+		end 'kept'
+	end 'each'
+	c.pendingDefaults = rest
+end 'takePendingDefault'
+
+// reportPendingDefaults reports the refusals of defaults that no record literal took, each at its cast.
+function reportPendingDefaults(mutates c Checker, mutates errs diag.ErrorList)
+	for d in c.pendingDefaults 'each'
+		checkFail(c.modID, off: d.off, code: diag.errTypeMismatch, msg: d.msg.clone(), errs: errs)
+	end 'each'
+	c.pendingDefaults = PendingDefaultList.create(0)
+end 'reportPendingDefaults'
 
 // checkParamDefaults types the default of each parameter of a function as a value of the parameter's type. A call that leaves
 // the argument out evaluates the default in this module, in the scope of the declaration alone.

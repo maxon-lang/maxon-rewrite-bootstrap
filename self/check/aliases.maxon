@@ -165,7 +165,10 @@ end 'declareFuncAlias'
 // declareAlias gives a typealias of an instance its type, the instance, once every typealias it names has its own.
 function declareAlias(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, a ast.AliasDecl, ref ast.DeclRef, mutates errs diag.ErrorList)
 	c.bareNumbers = true
+	c.declaringAlias = true
+	c.aliasAt = ms.tree().reportStartOf(a.id)
 	declareAliasType(c, p: p, ms: ms, a: a, ref: ref, errs: errs)
+	c.declaringAlias = false
 	c.bareNumbers = false
 end 'declareAlias'
 

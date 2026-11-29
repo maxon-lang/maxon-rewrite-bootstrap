@@ -1107,8 +1107,10 @@ function checkCond(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 	return joinTypes(c, p: p, ms: ms, off: off, clash: Clash.branches, a: thenGiven, b: elseGiven, errs: errs)
 end 'checkCond'
 
+// checkCast types a cast. The cast that is the default of a field is refused at the name of the field, as maxon places it, and a
+// value outside the range it casts to waits for the record literal that takes the default (refuseCastRange).
 function checkCast(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, mutates errs diag.ErrorList) returns ast.TypeID
-	let off = offsetOf(c, p: p, ms: ms, node: e)
+	let off = c.defaultAt if e == c.defaultNode else offsetOf(c, p: p, ms: ms, node: e)
 	let targetRef = ast.castExprTarget(ms.tree(), id: e)
 	let operand = ast.castExprE(ms.tree(), id: e)
 	let owner = c.owner
@@ -1184,7 +1186,7 @@ function checkCast(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 		return ast.noType
 	end 'notNumber'
 	if toFloat 'float'
-		return checkFloatCast(c, p: p, ms: ms, off: off, src: src, target: target, errs: errs)
+		return checkFloatCast(c, p: p, ms: ms, e: e, off: off, src: src, target: target, errs: errs)
 	end 'float'
 	if ast.isFloatType(ms.types, reads: p.types, t: src) 'fromFloat'
 		failCast(c, p: p, ms: ms, off: off, src: src, target: target, errs: errs)
@@ -1193,7 +1195,7 @@ function checkCast(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 	if isConstInt(p, ms: ms, t: src) 'constant'
 		let value = ast.typeEntry(ms.types, reads: p.types, t: src).minVal.clone()
 		if not intRangeHolds(ms.types, reads: p.types, dst: target, v: value) 'doesNotFit'
-			checkFail(c.modID, off: off, code: diag.errTypeMismatch, msg: valueOutOfRange(p, ms: ms, value: value.toString(), target: target), errs: errs)
+			refuseCastRange(c, p: p, ms: ms, e: e, msg: valueOutOfRange(p, ms: ms, value: value.toString(), target: target), errs: errs)
 			return ast.noType
 		end 'doesNotFit'
 		return target
@@ -1204,6 +1206,17 @@ function checkCast(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 	failCast(c, p: p, ms: ms, off: off, src: src, target: target, errs: errs)
 	return ast.noType
 end 'checkCast'
+
+// refuseCastRange refuses the cast e of a value that the range of its type does not hold, at the cast. The default of a field
+// is made where a record literal leaves the field to it, and maxon refuses it there, so the refusal waits for that literal.
+function refuseCastRange(mutates c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID, consumes msg String, mutates errs diag.ErrorList)
+	let off = offsetOf(c, p: p, ms: ms, node: e)
+	if e == c.defaultNode 'default'
+		c.pendingDefaults.push(PendingDefault.make(c.defaultOwner, field: c.defaultField, off: off, msg: msg))
+		return
+	end 'default'
+	checkFail(c.modID, off: off, code: diag.errTypeMismatch, msg: msg, errs: errs)
+end 'refuseCastRange'
 
 // checkTupleCast is whether a tuple of the type src converts to the tuple type target, as maxon's tuple casts do: element
 // by element, each a cast of its own, a number to another number type and a tuple to another tuple, and every other element
