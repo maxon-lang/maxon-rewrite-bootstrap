@@ -535,6 +535,7 @@ end 'main'
 ```
 
 <!-- test: a-mutates-captures-closure-writes-through-an-iterator-over-a-mutable-array -->
+<!-- skip: language difference: a closure mutates its captures only where it is written where a function type that mutates captures is expected, so one bound to a name first has a plain function type and is no argument of a mutates captures parameter, where maxon infers it from the body (README, Where it differs from Maxon: Function values) -->
 The array handed to `bumpFirst` is mutable, so the closure's write through its iterator is allowed and the caller sees it.
 
 ```maxon
@@ -550,12 +551,12 @@ end 'Box'
 
 typealias BoxArray = Array with Box
 
-function bumpBox(mutates box Box) returns Count
-	box.count = try box.count + 1 otherwise panic("out of range")
+function bumpBox(box Box) returns Count
+	box.count = box.count + 1
 	return box.count
 end 'bumpBox'
 
-function runIt(mutates g Bump) returns Count
+function runIt(g Bump) returns Count
 	return g()
 end 'runIt'
 
@@ -566,9 +567,9 @@ function bumpFirst(boxes BoxArray) returns Count
 end 'bumpFirst'
 
 function main() returns ExitCode
-	var boxes = BoxArray.create(0)
+	let boxes = BoxArray.create(0)
 	let first = Box.create(1)
-	boxes.push(first.clone())
+	boxes.push(first)
 	print("{bumpFirst(boxes)} {first.count}\n")
 	return 0
 end 'main'
@@ -769,6 +770,7 @@ end 'main'
 ```
 
 <!-- test: a-mutates-captures-closure-writes-through-an-iterator-held-in-a-tuple-over-a-mutable-array -->
+<!-- skip: language difference: a closure mutates its captures only where it is written where a function type that mutates captures is expected, so one bound to a name first has a plain function type and is no argument of a mutates captures parameter, where maxon infers it from the body (README, Where it differs from Maxon: Function values) -->
 The array handed to `bumpFirst` is mutable, so the closure's write through the iterator in the tuple is allowed and the caller sees it.
 
 ```maxon
@@ -784,12 +786,12 @@ end 'Box'
 
 typealias BoxArray = Array with Box
 
-function bumpBox(mutates box Box) returns Count
-	box.count = try box.count + 1 otherwise panic("out of range")
+function bumpBox(box Box) returns Count
+	box.count = box.count + 1
 	return box.count
 end 'bumpBox'
 
-function runIt(mutates g Bump) returns Count
+function runIt(g Bump) returns Count
 	return g()
 end 'runIt'
 
@@ -801,9 +803,9 @@ function bumpFirst(boxes BoxArray) returns Count
 end 'bumpFirst'
 
 function main() returns ExitCode
-	var boxes = BoxArray.create(0)
+	let boxes = BoxArray.create(0)
 	let first = Box.create(1)
-	boxes.push(first.clone())
+	boxes.push(first)
 	print("{bumpFirst(boxes)} {first.count}\n")
 	return 0
 end 'main'
@@ -908,6 +910,7 @@ error E3207: <fragment>:46:20: 'bumpFirst' writes 'boxes' (it calls the closure 
 ```
 
 <!-- test: a-mutates-captures-closure-writes-through-an-iterator-held-in-a-record-over-a-mutable-array -->
+<!-- skip: language difference: a closure mutates its captures only where it is written where a function type that mutates captures is expected, so one bound to a name first has a plain function type and is no argument of a mutates captures parameter, where maxon infers it from the body (README, Where it differs from Maxon: Function values) -->
 The array handed to `bumpFirst` is mutable, so the closure's write through the iterator the `Lens` holds is allowed and the caller sees it.
 
 ```maxon
@@ -925,12 +928,12 @@ typealias BoxArray = Array with Box
 
 typealias BoxIter = ArrayIterator with Box
 
-function bumpBox(mutates box Box) returns Count
-	box.count = try box.count + 1 otherwise panic("out of range")
+function bumpBox(box Box) returns Count
+	box.count = box.count + 1
 	return box.count
 end 'bumpBox'
 
-function runIt(mutates g Bump) returns Count
+function runIt(g Bump) returns Count
 	return g()
 end 'runIt'
 
@@ -938,7 +941,7 @@ type Lens
 	export var it as BoxIter
 
 	static function over(it BoxIter) returns Self
-		return Self{it: it.clone()}
+		return Self{it: it}
 	end 'over'
 end 'Lens'
 
@@ -949,9 +952,9 @@ function bumpFirst(boxes BoxArray) returns Count
 end 'bumpFirst'
 
 function main() returns ExitCode
-	var boxes = BoxArray.create(0)
+	let boxes = BoxArray.create(0)
 	let first = Box.create(1)
-	boxes.push(first.clone())
+	boxes.push(first)
 	print("{bumpFirst(boxes)} {first.count}\n")
 	return 0
 end 'main'
