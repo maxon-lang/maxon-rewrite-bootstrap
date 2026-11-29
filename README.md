@@ -394,7 +394,8 @@ under the lock and pushed, and a bigger one lets the lock go and starts the next
 first and holds it through its rebase, its checks and the push** (a refused push is tried once more there, and a second refusal ends the landing), so a landing
 always finishes; `--rounds=1` is that round alone, the landing as it was before rounds. So the lock is held for a fetch, a short check and the push in the common
 case, and for a whole recheck only when main moved twice by more than tier i. Each round prints a line, `Round <n> of <rounds>: tier <x>; recheck <t> without the
-lock and <t> under it; lock held <t>; <how it ended>`. A failing step in any round releases the lock, pushes nothing and ends the command with the step named
+lock and <t> under it; lock held <t>; <how it ended>`, and just before `Landed:` a line, `Landing time: <t> from start to push; the lock was held <t> over <n> rounds and waited for <t>`,
+with the landing's wall time from the start of the command (the branch's gate included) to the push, the lock's hold time summed over the rounds, and the time spent waiting for it. A failing step in any round releases the lock, pushes nothing and ends the command with the step named
 (exit 1), and the rebase is aborted when it conflicts in a file that no tool merges (below), naming the files. On success it prints `Landed: <subject> at <sha>
 (gate <total>, slowest <two steps>; tier <x>)`, a line to paste to the coordinator, with the highest tier of any round; taking the lock prints a `Landing:` line.
 `--squash` makes the branch's commits since its merge base with `origin/main` one commit with the message of `--message-file` (the two go together) before (a);

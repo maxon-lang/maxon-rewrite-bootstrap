@@ -73,7 +73,9 @@ Run it in the worktree of the branch to land, with the work committed (a changed
    recheck only when main moved twice by more than tier i.
 
 Each round prints a line, `Round <n> of <rounds>: tier <x>; recheck <t> without the lock and <t> under it; lock held <t>;
-<how it ended>`. A failing step in any round never pushes: the lock is released (on Ctrl-C too) and the command exits 1
+<how it ended>`, and just before the `Landed:` line `Landing time: <t> from start to push; the lock was held <t> over <n>
+rounds and waited for <t>` (wall time of the whole command, lock hold time summed over the rounds, and the wait for the
+lock). A failing step in any round never pushes: the lock is released (on Ctrl-C too) and the command exits 1
 naming the step. It prints a `Landing:` line when it takes the lock, and at the end one line to paste to the coordinating
 session:
 

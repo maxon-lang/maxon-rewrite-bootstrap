@@ -154,6 +154,9 @@ type landing struct {
 	branch string
 	// tier is the highest tier that a rebase called for.
 	tier landTier
+	// started is when the landing began, and held and waited are what the rounds spent holding the lock and waiting for it.
+	started      time.Time
+	held, waited time.Duration
 }
 
 func (l *landing) say(format string, args ...any) { fmt.Fprintf(l.out, format+"\n", args...) }
@@ -240,6 +243,7 @@ func gateTimesSummary() string {
 
 // run lands the branch, and gives why it did not.
 func (l *landing) run(ctx context.Context) error {
+	l.started = l.now()
 	if err := l.requireClean(ctx, "the checkout"); err != nil {
 		return err
 	}
@@ -303,6 +307,8 @@ func (l *landing) inRounds(ctx context.Context, subject string) error {
 			if err != nil {
 				return err
 			}
+			l.say("Landing time: %s from start to push; the lock was held %s over %d rounds and waited for %s",
+				l.now().Sub(l.started).Round(elapsedResolution), l.held.Round(elapsedResolution), n, l.waited.Round(elapsedResolution))
 			l.say("Landed: %s at %s (gate %s; tier %s)", subject, sha, l.gateTimes(), l.tier)
 			return nil
 		case result == roundDryRun:
@@ -376,8 +382,11 @@ type lockHold struct {
 // takeLock takes the landing lock, waiting for its holder.
 func (l *landing) takeLock(ctx context.Context, subject string) (*lockHold, error) {
 	k := l.lock()
-	hold := &lockHold{k: k, since: l.now()}
-	switch err := k.acquire(ctx); {
+	asked := l.now()
+	hold := &lockHold{k: k, since: asked}
+	err := k.acquire(ctx)
+	l.waited += l.now().Sub(asked)
+	switch {
 	case err == nil:
 		hold.taken = true
 		hold.since = l.now()
@@ -410,6 +419,7 @@ func (l *landing) release(ctx context.Context, hold *lockHold, r *landRound) {
 	r.lockless = !hold.taken
 	if hold.taken {
 		r.held = l.now().Sub(hold.since)
+		l.held += r.held
 	}
 }
 

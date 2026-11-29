@@ -104,6 +104,45 @@ func TestRoundsReportTheirTiersAndTimes(t *testing.T) {
 	if !strings.Contains(out.String(), want) {
 		t.Errorf("the round's line is not %q:\n%s", want, out)
 	}
+	const total = "Landing time: 3m2s from start to push; the lock was held 2s over 1 rounds and waited for 0s\nLanded: "
+	if !strings.Contains(out.String(), total) {
+		t.Errorf("the landing's times are not %q before the Landed line:\n%s", total, out)
+	}
+}
+
+// The time waiting for the lock is counted apart from the time holding it.
+func TestLandingTimeCountsTheWaitForTheLock(t *testing.T) {
+	repo := newFeatureRepo()
+	clock := newClock(0)
+	holder := newTestLock(repo, "machine-2", clock, &bytes.Buffer{})
+	if err := holder.acquire(testCtx); err != nil {
+		t.Fatal(err)
+	}
+	l, _, out := scripted(repo, landOptions{gated: true}, nil)
+	l.now = clock.now
+	polls := 0
+	// The other landing lets go after the second look, and each look is a minute on the clock. The refresh's timer never ends.
+	l.newLock = func() landLocker {
+		k := newTestLock(repo, "agent-a", clock, out)
+		k.after = func(d time.Duration) <-chan time.Time {
+			if d != testTiming.poll {
+				return make(chan time.Time)
+			}
+			if polls++; polls == 2 {
+				holder.release(testCtx)
+			}
+			clock.advance(time.Minute)
+			return elapsed(d)
+		}
+		k.timing.wait = time.Hour
+		return k
+	}
+	if err := l.run(testCtx); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	if want := "the lock was held 0s over 1 rounds and waited for 2m0s"; !strings.Contains(out.String(), want) {
+		t.Errorf("the wait is not counted (%q):\n%s", want, out)
+	}
 }
 
 // A main that moved by a change of tier i while the checks ran is checked under the lock and pushed, with no other round.
