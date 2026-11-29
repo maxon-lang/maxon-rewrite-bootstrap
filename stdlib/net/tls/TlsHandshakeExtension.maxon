@@ -199,8 +199,8 @@ function tlsReadRawExtensions(mutates reader TlsReader) returns TlsRawExtensionA
 	var block = try reader.readVector(TlsLengthPrefix.uint16, minimum: tlsAnyLength)
 	var raws = TlsRawExtensionArray.create(0)
 	while not block.isAtEnd() 'eachExtension'
-		let tried1023 = try block.readUnsigned(TlsWireWidth.uint16)
-		let extensionType = try tried1023 as TlsExtensionType otherwise panic("out of range")
+		let tried1 = try block.readUnsigned(TlsWireWidth.uint16)
+		let extensionType = try tried1 as TlsExtensionType otherwise panic("out of range")
 		let data = try block.readVectorBytes(TlsLengthPrefix.uint16, minimum: tlsAnyLength)
 		raws.push(TlsRawExtension.create(extensionType, data: data))
 	end 'eachExtension'
@@ -287,8 +287,8 @@ function decodeSupportedGroups(mutates data TlsReader) returns TlsExtension thro
 	try data.finish()
 	var groups = TlsGroupCodeArray.create(0)
 	while not list.isAtEnd() 'eachGroup'
-		let tried1110 = try list.readUnsigned(TlsWireWidth.uint16)
-		groups.push(try tried1110 as TlsGroupCode otherwise panic("out of range"))
+		let tried1 = try list.readUnsigned(TlsWireWidth.uint16)
+		groups.push(try tried1 as TlsGroupCode otherwise panic("out of range"))
 	end 'eachGroup'
 	return TlsExtension.supportedGroups(groups)
 end 'decodeSupportedGroups'
@@ -325,8 +325,8 @@ end 'decodeExtendedMasterSecret'
 
 function decodeSupportedVersions(mutates data TlsReader, context TlsExtensionContext) returns TlsExtension throws TlsCodecError
 	if context != TlsExtensionContext.clientHello 'selection'
-		let tried1147 = try data.readUnsigned(TlsWireWidth.uint16)
-		let selected = try tried1147 as TlsVersionCode otherwise panic("out of range")
+		let tried1 = try data.readUnsigned(TlsWireWidth.uint16)
+		let selected = try tried1 as TlsVersionCode otherwise panic("out of range")
 		try data.finish()
 		return TlsExtension.selectedVersion(selected)
 	end 'selection'
@@ -334,8 +334,8 @@ function decodeSupportedVersions(mutates data TlsReader, context TlsExtensionCon
 	try data.finish()
 	var versions = TlsVersionCodeArray.create(0)
 	while not list.isAtEnd() 'eachVersion'
-		let tried1155 = try list.readUnsigned(TlsWireWidth.uint16)
-		versions.push(try tried1155 as TlsVersionCode otherwise panic("out of range"))
+		let tried2 = try list.readUnsigned(TlsWireWidth.uint16)
+		versions.push(try tried2 as TlsVersionCode otherwise panic("out of range"))
 	end 'eachVersion'
 	return TlsExtension.supportedVersions(versions)
 end 'decodeSupportedVersions'
@@ -356,8 +356,8 @@ function decodeKeyShare(mutates data TlsReader, context TlsExtensionContext) ret
 end 'decodeKeyShare'
 
 function decodeSelectedGroup(mutates data TlsReader) returns TlsExtension throws TlsCodecError
-	let tried1176 = try data.readUnsigned(TlsWireWidth.uint16)
-	let group = try tried1176 as TlsGroupCode otherwise panic("out of range")
+	let tried1 = try data.readUnsigned(TlsWireWidth.uint16)
+	let group = try tried1 as TlsGroupCode otherwise panic("out of range")
 	try data.finish()
 	return TlsExtension.selectedGroup(group)
 end 'decodeSelectedGroup'
@@ -385,8 +385,8 @@ function decodeServerKeyShare(mutates data TlsReader) returns TlsExtension throw
 end 'decodeServerKeyShare'
 
 function readKeyShare(mutates reader TlsReader) returns TlsKeyShare throws TlsCodecError
-	let tried1204 = try reader.readUnsigned(TlsWireWidth.uint16)
-	let group = try tried1204 as TlsGroupCode otherwise panic("out of range")
+	let tried1 = try reader.readUnsigned(TlsWireWidth.uint16)
+	let group = try tried1 as TlsGroupCode otherwise panic("out of range")
 	let keyExchange = try reader.readVectorBytes(TlsLengthPrefix.uint16, minimum: tlsNonEmpty)
 	return TlsKeyShare.create(group, keyExchange: keyExchange)
 end 'readKeyShare'
@@ -400,8 +400,8 @@ end 'decodeRenegotiationInfo'
 function tlsReadSignatureSchemes(mutates list TlsReader) returns TlsSignatureSchemeCodeArray throws TlsCodecError
 	var schemes = TlsSignatureSchemeCodeArray.create(0)
 	while not list.isAtEnd() 'eachScheme'
-		let tried1218 = try list.readUnsigned(TlsWireWidth.uint16)
-		schemes.push(try tried1218 as TlsSignatureSchemeCode otherwise panic("out of range"))
+		let tried1 = try list.readUnsigned(TlsWireWidth.uint16)
+		schemes.push(try tried1 as TlsSignatureSchemeCode otherwise panic("out of range"))
 	end 'eachScheme'
 	return schemes
 end 'tlsReadSignatureSchemes'

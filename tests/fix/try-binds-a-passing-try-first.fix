@@ -1,6 +1,7 @@
 // A try that a fix writes around a cast, an operation or the conversion a return makes covers only what it is for: a try
 // inside that passes its failure on is bound to a let on the line before the statement first, so that the failure still
-// passes on to the caller instead of the fix's otherwise.
+// passes on to the caller instead of the fix's otherwise. The bindings of a function are numbered by the function alone,
+// tried1, tried2, in the order of its tries.
 enum Failure implements Error
 	refused
 end 'Failure'
@@ -33,8 +34,14 @@ function both(n Count) returns Byte throws Failure
 	return 0
 end 'both'
 
+function twice(n Count) returns Count throws Failure
+	let first = (try wide(n)) as Byte
+	let second = (try wide(n)) * 3
+	return first + second
+end 'twice'
+
 function main() returns ExitCode
-	print("{try cast(3) otherwise 0} {try sum(3) otherwise 0} {try given(3) otherwise 0} {try both(3) otherwise 0}\n")
+	print("{try cast(3) otherwise 0} {try sum(3) otherwise 0} {try given(3) otherwise 0} {try both(3) otherwise 0} {try twice(3) otherwise 0}\n")
 	print("{try cast(0) otherwise 7}\n")
 	return 0
 end 'main'

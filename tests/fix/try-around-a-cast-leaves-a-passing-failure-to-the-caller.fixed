@@ -9,8 +9,8 @@ function wide() returns Count throws Failure
 end 'wide'
 
 function narrow() returns Byte throws Failure
-	let tried12 = try wide()
-	return try tried12 as Byte otherwise panic("out of range")
+	let tried1 = try wide()
+	return try tried1 as Byte otherwise panic("out of range")
 end 'narrow'
 
 function main() returns ExitCode

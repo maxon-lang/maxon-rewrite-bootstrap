@@ -176,7 +176,12 @@ function coverFix(t ast.Tree, consumes kind String, e ast.NodeID, before String,
 	end 'indent'
 	let indent = t.text.sliceBytes(lineStart, endPos: start)
 	let lineEnd = ast.lineAfter(t.text, at: start)
-	let line = lineNumberAt(t.text, at: start)
+	let fnFound = functionSpan(t.text, at: start)
+	if not fnFound.isSome() 'outsideFunction'
+		return diag.Fix.none()
+	end 'outsideFunction'
+	let fn = fnFound.unwrap()
+	let counted = countedTries(t, fn: fn)
 	var bindings = ""
 	var written = ""
 	var at = extent.begin as Count
@@ -189,7 +194,7 @@ function coverFix(t ast.Tree, consumes kind String, e ast.NodeID, before String,
 		if hoistWords(t, from: start, until: span.begin as Count, before: true) != HoistWord.neutral or hoistWords(t, from: span.until as Count, until: lineEnd, before: false) == HoistWord.misplaced 'unbound'
 			return diag.Fix.none()
 		end 'unbound'
-		let name = hoistedName(t.text, line: line, taken: taken)
+		let name = hoistedName(t.text, fn: fn, rank: rankOf(t, node: node, counted: counted), total: counted.count(), taken: taken)
 		taken.push(name.clone())
 		bindings = "{bindings}{letKeyword} {name} = {t.text.sliceBytes(tried.begin as Count, endPos: tried.until as Count)}\n{indent}"
 		written = "{written}{t.text.sliceBytes(at, endPos: span.begin as Count)}{name}"
@@ -311,34 +316,173 @@ function spaceBefore(text String, at Count) returns Count
 	return i
 end 'spaceBefore'
 
-// lineNumberAt is the number, from 1, of the line that holds at.
-function lineNumberAt(text String, at Count) returns Count
-	var line = 1 as Count
-	for i in 0 upto at 'bytes'
-		if text.byteAt(i) == newlineByte 'newline'
-			line = nextOf(line)
-		end 'newline'
-	end 'bytes'
-	return line
-end 'lineNumberAt'
+// functionSpan is the extent of the function whose body holds at: from the start of its header's line, the nearest line
+// above at that is less indented and declares a function, to the end of the line of the end that closes it. It is nothing
+// outside a function.
+function functionSpan(text String, at Count) returns table.Option with ast.Extent
+	let depth = indentWidth(text, begin: ast.lineBegin(text, at: at))
+	var line = ast.lineBegin(text, at: at)
+	while line > 0 'up'
+		line = ast.lineBegin(text, at: line - 1)
+		let width = indentWidth(text, begin: line)
+		let lineEnd = ast.lineAfter(text, at: line)
+		if width < depth and isFunctionHeader(text, begin: offsetPast(line, by: width), until: lineEnd) 'header'
+			var close = lineEnd
+			while close < text.byteLength() 'down'
+				let next = ast.lineAfter(text, at: close)
+				if indentWidth(text, begin: close) == width and holdsAt(text, at: offsetPast(close, by: width), word: "end ") 'closed'
+					return table.Option.some(ast.Extent.make(at32(line), until: at32(next)))
+				end 'closed'
+				close = next
+			end 'down'
+			return table.Option.none
+		end 'header'
+	end 'up'
+	return table.Option.none
+end 'functionSpan'
 
-// hoistedName is the name of a local that coverFix binds a try to: `tried` and the number of its line, and a letter after it
-// where that is written already, as a word of the module or by taken (the other names of the fix). Two fixes of one round
-// that bind before one line meet, so the later is made again in the next round, which sees the first one's name written.
-function hoistedName(text String, line Count, taken ast.StringList) returns String
-	let base = "tried{line}"
-	let letters = "bcdefghijklmnopqrstuvwxyz"
-	var name = base.clone()
-	var k = 0 as Count
-	while holdsNameWord(text, begin: 0, until: text.byteLength(), word: name) or taken.contains(name) 'written'
-		if k >= letters.byteLength() 'exhausted'
-			panic("fixes: more tries bound before one line than letters")
-		end 'exhausted'
-		name = "{base}{letters.sliceBytes(k, endPos: k + 1)}"
-		k = k + 1
+// offsetPast is at moved on by by.
+function offsetPast(at Count, by Count) returns Count
+	return try at + by otherwise panic("fixes: an offset past a module")
+end 'offsetPast'
+
+// indentWidth is how many tabs start the line that starts at begin.
+function indentWidth(text String, begin Count) returns Count
+	var i = begin
+	while i < text.byteLength() and text.byteAt(i) == tabByte 'tabs'
+		i = i + 1
+	end 'tabs'
+	return try i - begin otherwise panic("fixes: a line before its start")
+end 'indentWidth'
+
+// holdsAt is whether text holds word at at.
+function holdsAt(text String, at Count, word String) returns bool
+	let past = try at + word.byteLength() otherwise panic("fixes: an offset past a module")
+	return past <= text.byteLength() and text.sliceBytes(at, endPos: past) == word
+end 'holdsAt'
+
+// isFunctionHeader is whether the line from begin until until declares a function: its words before 'function' are
+// modifiers.
+function isFunctionHeader(text String, begin Count, until Count) returns bool
+	var at = begin
+	while at < until 'words'
+		let past = ast.wordEnd(text, at: at)
+		if past == at 'punctuation'
+			return false
+		end 'punctuation'
+		let word = text.sliceBytes(at, endPos: past)
+		if word == "function" 'function'
+			return true
+		end 'function'
+		if word != "public" and word != "export" and word != "static" 'other'
+			return false
+		end 'other'
+		at = ast.skipSpace(text, at: past)
+	end 'words'
+	return false
+end 'isFunctionHeader'
+
+// countedTries are the tries of the function fn that coverFix numbers its bindings by, in the order of the text: each try
+// that passes its failure on and is not the whole of its statement, which is a try coverFix may bind, and each that is
+// the value of a binding it wrote (`let tried2 = try f()`). A binding takes a try's place in the order, so a try keeps its
+// number from one round of fixes to the next.
+function countedTries(t ast.Tree, fn ast.Extent) returns ast.NodeList
+	var counted = ast.NodeList.create(0)
+	let n = t.records.count()
+	for i in 1 upto n 'nodes'
+		let node = try i as ast.NodeID otherwise panic("fixes: more nodes than a NodeID holds")
+		if t.kindOf(node) != ast.NodeKind.tryExpr or not ast.propagates(t, e: node) 'other'
+			continue 'nodes'
+		end 'other'
+		let found = ast.exprExtent(t, e: node)
+		if not found.isSome() 'unknown'
+			continue 'nodes'
+		end 'unknown'
+		let extent = found.unwrap()
+		if not spanHolds(fn, inner: extent) 'outside'
+			continue 'nodes'
+		end 'outside'
+		if isWholeStatement(t.text, tried: extent) and not isTriedBinding(t.text, tried: extent) 'statement'
+			continue 'nodes'
+		end 'statement'
+		counted.push(node)
+	end 'nodes'
+	return counted
+end 'countedTries'
+
+// isWholeStatement is whether the try is all of its statement's value: nothing follows it on its line, and what is before it
+// is a return, a binding or an assignment.
+function isWholeStatement(text String, tried ast.Extent) returns bool
+	let begin = ast.lineBegin(text, at: tried.begin as Count)
+	let first = offsetPast(begin, by: indentWidth(text, begin: begin))
+	let rest = table.blankTrimmed(text.sliceBytes(tried.until as Count, endPos: ast.lineAfter(text, at: tried.begin as Count)), fromStart: true, fromEnd: true)
+	if rest != "" 'more'
+		return false
+	end 'more'
+	let head = table.blankTrimmed(text.sliceBytes(first, endPos: tried.begin as Count), fromStart: true, fromEnd: true)
+	if head == "" or head == "return" 'plain'
+		return true
+	end 'plain'
+	return head.endsWith(" =") and not head.contains("(")
+end 'isWholeStatement'
+
+// isTriedBinding is whether the try is the value of a binding coverFix wrote: `let tried<number> = ` before it.
+function isTriedBinding(text String, tried ast.Extent) returns bool
+	let begin = ast.lineBegin(text, at: tried.begin as Count)
+	let head = table.blankTrimmed(text.sliceBytes(offsetPast(begin, by: indentWidth(text, begin: begin)), endPos: tried.begin as Count), fromStart: true, fromEnd: true)
+	let prefix = "{letKeyword} {hoistBase}"
+	if not head.startsWith(prefix) or not head.endsWith(" =") 'shape'
+		return false
+	end 'shape'
+	let digits = head.sliceBytes(prefix.byteLength(), endPos: try head.byteLength() - 2 otherwise panic("fixes: a binding shorter than its equals sign"))
+	if digits.byteLength() == 0 'none'
+		return false
+	end 'none'
+	for i in 0 upto digits.byteLength() 'each'
+		let b = digits.byteAt(i)
+		if b < zeroDigit or b > nineDigit 'notDigit'
+			return false
+		end 'notDigit'
+	end 'each'
+	return true
+end 'isTriedBinding'
+
+// rankOf is the number, from 1, of node among counted.
+function rankOf(t ast.Tree, node ast.NodeID, counted ast.NodeList) returns Count
+	let at = ast.exprExtent(t, e: node).unwrap().begin
+	var rank = 1 as Count
+	for other in counted 'each'
+		if other != node and ast.exprExtent(t, e: other).unwrap().begin < at 'before'
+			rank = nextOf(rank)
+		end 'before'
+	end 'each'
+	return rank
+end 'rankOf'
+
+let hoistBase = "tried"
+
+let zeroDigit = 48 as Byte
+
+let nineDigit = 57 as Byte
+
+// hoistedName is the name of the local that coverFix binds a try to: `tried` and the try's number among the counted tries of
+// its function (rank of total), so that the names come from the function alone, whatever the rest of the module holds. A
+// name that the function writes already, or that the module declares at its top, or another of the fix's (taken), is
+// passed over for the number total further on, which no counted try of the function has.
+function hoistedName(text String, fn ast.Extent, rank Count, total Count, taken ast.StringList) returns String
+	var number = rank
+	var name = "{hoistBase}{number}"
+	while holdsNameWord(text, begin: fn.begin as Count, until: fn.until as Count, word: name) or declaresAtTop(text, name: name) or taken.contains(name) 'written'
+		number = try number + total otherwise panic("fixes: more tries than a module holds")
+		name = "{hoistBase}{number}"
 	end 'written'
 	return name
 end 'hoistedName'
+
+// declaresAtTop is whether the module declares name at its top, as a let or a var.
+function declaresAtTop(text String, name String) returns bool
+	return text.startsWith("{letKeyword} {name} ") or text.startsWith("{varKeyword} {name} ") or text.contains("\n{letKeyword} {name} ") or text.contains("\n{varKeyword} {name} ")
+end 'declaresAtTop'
 
 // untryFix removes a try that covers nothing that can fail, with the handler that never runs, leaving the code the try
 // covers. A conditional try has no fix: its block and its else are written as a call and the code that follows it.
