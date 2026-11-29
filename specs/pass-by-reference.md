@@ -421,6 +421,7 @@ error E2013: specs/pass-by-reference/pass-by-reference.captured-let-to-mutating-
 ```
 
 <!-- test: pass-by-reference.captured-var-to-mutating-param-error -->
+<!-- skip: language difference: a closure writes what it captured only where its function type mutates captures, so a capture handed to a mutates parameter in any other closure is E3210, where maxon's closure copies the capture and refuses the write as E2013 (README, Where it differs from Maxon: Function values) -->
 <!-- positions: moved -->
 ```maxon
 
@@ -444,6 +445,7 @@ error E2013: <fragment>:13:27: cannot pass 'x' to a function that writes paramet
 ```
 
 <!-- test: pass-by-reference.captured-parameter-to-mutating-param-error -->
+<!-- skip: language difference: a closure writes what it captured only where its function type mutates captures, so a capture handed to a mutates parameter in any other closure is E3210, where maxon's closure copies the capture and refuses the write as E2013 (README, Where it differs from Maxon: Function values) -->
 <!-- positions: moved -->
 ```maxon
 

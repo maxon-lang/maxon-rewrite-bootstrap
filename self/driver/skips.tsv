@@ -88,6 +88,7 @@ skip	ErrCapabilityConversion	ErrHolderMayWait	language difference: a method that
 skip	E2042	ErrExpectedToken	differing error code: syntax error
 skip	E2043	ErrMismatchedEndLabel	differing error code: syntax error
 skip	ErrAssignToImmutable	ErrClosureBorrow	language difference: a closure that borrows what it captures does not escape, so a closure that hands a captured value to a function that writes it and is returned is refused for its escape first (README, Where it differs from Maxon: Function values)
+skip	ErrAssignToImmutable	ErrCapabilityConversion	language difference: a closure writes what it captured only where its function type mutates captures, so a capture handed to a mutates parameter in any other closure is E3210, where maxon's closure copies the capture and refuses the write as E2013 (README, Where it differs from Maxon: Function values)
 skip	E3085	ErrErrorTypeMismatch	language difference: a try block's handler names one error, not the combined error of several
 skip	ErrUnknownStaticMember,ErrRawSurfaceOutsideLibrary	ErrModuleLetCallsFunction	language difference: a constant may call a literal factory, and E3220 names what it may call
 expect	E3183	language difference: a closure owns what it captures or borrows it without escaping, so the cycle that E3183 guards against cannot be made (README, Where it differs from Maxon: A closure's purity and capabilities are not checked beyond its writes)
