@@ -891,6 +891,7 @@ error E2015: <fragment>:5:9: Unsupported: countof of a type that states no eleme
 ```
 
 <!-- test: error.a-file-scope-fold-adds-countof-to-another-alias-only-through-a-cast -->
+<!-- skip: language difference: sizeof, countof and a character literal in arithmetic are bare constants fitted per use, where maxon types them Count and Codepoint, so another alias takes them with no cast (README, Where it differs from Maxon: sizeof and countof) -->
 <!-- positions: moved -->
 A file-scope initializer that adds a `countof` to a constant of another alias meets the same mismatch, since the folded `countof` is a `Count` there too.
 ```maxon

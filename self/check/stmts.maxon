@@ -1133,11 +1133,45 @@ function operandAlias(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID
 	if k == ast.NodeKind.unaryExpr and ast.unaryExprOp(ms.tree(), id: node) == "-" 'negation'
 		return operandAlias(c, p: p, ms: ms, e: ast.unaryExprE(ms.tree(), id: node))
 	end 'negation'
+	return leafAlias(c, p: p, ms: ms, node: node)
+end 'operandAlias'
+
+// agreedAlias is the integer alias that the arithmetic e is of where the aliases of its operands agree, as maxon folds a
+// constant: the nearest alias that the alias of every operand that has one is or implements, or none.
+function agreedAlias(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns ast.TypeID
+	return aliasMeet(c, p: p, ms: ms, e: e, acc: operandAlias(c, p: p, ms: ms, e: e))
+end 'agreedAlias'
+
+// aliasMeet is the nearest alias that acc and the alias of every operand of the arithmetic e that has one are or implement,
+// or none.
+function aliasMeet(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID, acc ast.TypeID) returns ast.TypeID
+	if acc == ast.noType 'none'
+		return acc
+	end 'none'
+	let node = ast.through(ms.tree(), e: e)
+	let k = ms.tree().kindOf(node)
+	if k == ast.NodeKind.binaryExpr and isArithmeticOp(ast.binaryExprOp(ms.tree(), id: node)) 'binary'
+		let left = aliasMeet(c, p: p, ms: ms, e: ast.binaryExprL(ms.tree(), id: node), acc: acc)
+		return aliasMeet(c, p: p, ms: ms, e: ast.binaryExprR(ms.tree(), id: node), acc: left)
+	end 'binary'
+	if k == ast.NodeKind.unaryExpr and ast.unaryExprOp(ms.tree(), id: node) == "-" 'negation'
+		return aliasMeet(c, p: p, ms: ms, e: ast.unaryExprE(ms.tree(), id: node), acc: acc)
+	end 'negation'
+	let leaf = leafAlias(c, p: p, ms: ms, node: node)
+	if leaf == ast.noType 'unaliased'
+		return acc
+	end 'unaliased'
+	return ast.commonSupertype(ms.types, reads: p.types, a: acc, b: leaf)
+end 'aliasMeet'
+
+// leafAlias is the integer alias of an operand that is no arithmetic: its type's, or that of what a name's own let was bound
+// to.
+function leafAlias(c Checker, p ast.Project, ms ast.ModuleState, node ast.NodeID) returns ast.TypeID
 	let t = ast.nodeType(c.typing, node: node)
 	if typeIsNamedInt(ms.types, reads: p.types, t: t) 'named'
 		return t
 	end 'named'
-	if k == ast.NodeKind.nameExpr and c.typing.names.has(node as Count) 'local'
+	if ms.tree().kindOf(node) == ast.NodeKind.nameExpr and c.typing.names.has(node as Count) 'local'
 		let info = nameInfoOf(c.typing, node: node)
 		let defined = c.typing.locals[info.local as Count].definedAt
 		if info.kind == ast.NameKind.nameLocal and defined != 0 and ms.tree().kindOf(defined) == ast.NodeKind.letStmt and ast.letStmtInit(ms.tree(), id: defined) != 0 'bound'
@@ -1145,7 +1179,7 @@ function operandAlias(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID
 		end 'bound'
 	end 'local'
 	return ast.noType
-end 'operandAlias'
+end 'leafAlias'
 
 // bindsLent is whether a let or a var bound to e borrows it rather than owning it: e is a call that returns a borrowed
 // place of a managed type, such as a view of a String's bytes that a slicing method lends, so the binding holds what the

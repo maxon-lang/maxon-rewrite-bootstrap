@@ -419,7 +419,8 @@ function constRefsUnlessAbandoned(p ast.Project, ms ast.ModuleState, cd ast.Cons
 	end 'read'
 end 'constRefsUnlessAbandoned'
 
-// checkConst types a constant's value, which gives the constant its type.
+// checkConst types a constant's value, which gives the constant its type: arithmetic of an unnamed range over operands of
+// integer aliases that agree, whose value their alias holds, is of that alias, as maxon folds it.
 function checkConst(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, ord ast.DeclOrdinal, mutates errs diag.ErrorList)
 	var cd as ast.ConstDecl
 	match p.modules[c.modIdx].decls[ord as Count].clone() 'k'
@@ -447,20 +448,38 @@ function checkConst(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	c.constName = cd.name.clone()
 	c.constNamesParams = false
 	startUses(c, node: cd.value, inField: true)
-	let t = checkExpr(c, p: p, ms: ms, e: cd.value, errs: errs)
+	var t = checkExpr(c, p: p, ms: ms, e: cd.value, errs: errs)
 	noteConstantType(c, p: p, ms: ms, t: t)
 	// The calls the value makes are made where it is read (typeOfConstant).
 	finishUses(c)
 	if t == ast.noType 'failed'
 		return
 	end 'failed'
+	var s = noSpan()
+	var ranged = false
+	if typeIsAnonInt(ms.types, reads: p.types, t: t) 'unnamed'
+		let alias = agreedAlias(c, p: p, ms: ms, e: cd.value)
+		if alias != ast.noType 'arithmetic'
+			s = rangeConstant(c, p: p, ms: ms, value: cd.value, errs: errs)
+			ranged = true
+			if intRangeHolds(ms.types, reads: p.types, dst: alias, v: s.lo) and intRangeHolds(ms.types, reads: p.types, dst: alias, v: s.hi) 'holds'
+				t = alias
+				recordType(c, e: cd.value, t: alias)
+			end 'holds' else if s.lo.eq(s.hi) 'outside'
+				failAt(c, p: p, ms: ms, node: cd.value, code: diag.errTypeMismatch, msg: valueOutOfRange(p, ms: ms, value: s.lo.toString(), target: alias), errs: errs)
+				return
+			end 'outside'
+		end 'arithmetic'
+	end 'unnamed'
 	if checkConstantType(c, p: p, ms: ms, name: cd.name, node: cd.id, value: cd.value, t: t, errs: errs) 'typed'
 		refuseHiddenConstantType(c, p: p, ms: ms, cd: cd, t: t, errs: errs)
 		var value = constantValue(p, ms: ms, t: t)
 		if c.constNamesParams 'perInstance'
 			value.instanceOf = ast.originOf(ms.types, reads: p.types, t: owner)
 		end 'perInstance'
-		let s = rangeConstant(c, p: p, ms: ms, value: cd.value, errs: errs)
+		if not ranged 'unranged'
+			s = rangeConstant(c, p: p, ms: ms, value: cd.value, errs: errs)
+		end 'unranged'
 		if ast.isIntType(ms.types, reads: p.types, t: t) 'int'
 			value.low = s.lo.clone()
 			value.high = s.hi.clone()

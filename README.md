@@ -3605,7 +3605,14 @@ are computed in a 64-bit word that their operands decide:
   result is an anonymous range: the exact interval of the operation over the ranges of its operands' types, cut to the
   word. `a + b` of two `Score` values (`int(0 to 1000)`) is `int(0 to 2000)`, so `(a + b) / 2` returned as a `Score`
   needs no check, and `let t = a + b` holds the whole sum. A result past the word is cut to it and the operation can fail
-  with `overflow`: `a - b` of two `Count` values is `int(0 to u64.max)` and fails below 0.
+  with `overflow`: `a - b` of two `Count` values is `int(0 to u64.max)` and fails below 0. A `var` and a constant (a
+  file-scope `let` or a `static let`) bound to arithmetic are the exception, as in maxon, whose arithmetic keeps its
+  operands' alias: they take the nearest alias that the alias of every operand that has one is or implements, where the
+  range (of a `var`) or the folded value (of a constant) is inside it, so `let sum = a + a` and `let up = a + 1` over a
+  `Small` constant `a` are `Small`s. A constant whose folded value leaves that alias is `E3005` (`Value 120 is outside the
+  range of 'Small'`), and one over operands whose aliases meet in none keeps the anonymous range, which a constant may not
+  have (`E3005`); a `let` in a body keeps the anonymous range, and `sizeof`, `countof` and a character literal, which are
+  bare constants (see "Where it differs from Maxon"), give an operand no alias.
 - `and`, `or` and `xor` take the alias of an operand, which must hold the other, and a shift the type of its left
   operand where that is an alias or a pattern; a shift of an anonymous range is, as `+` is outside a typed context, the exact
   interval of the shifted values, cut to the word, so `((rounds + 1) shl 2) as Count` of an `int(10 to 14)` needs no check. An `and` with a non-negative operand is between 0 and that operand, whatever the other, so it keeps the

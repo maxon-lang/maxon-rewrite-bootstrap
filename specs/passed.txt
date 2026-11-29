@@ -48,7 +48,7 @@ aes-hardware.md: aes-hardware.matches-the-bitsliced-cipher
 aes-hardware.md: aes-hardware.nist-sp-800-38a-ctr-vectors
 aes-hardware.md: aes-hardware.xor-key-stream-matches-the-bitsliced-cipher
 aes.md: aes.a-call-that-writes-a-caller-buffer-stays-impure-on-every-target
-aes.md: aes.block-calls-write-into-a-caller-owned-array @x64-linux
+aes.md: aes.block-calls-write-into-a-caller-owned-array @x64-windows,x64-linux
 aes.md: aes.decrypt-block
 aes.md: aes.encrypt-block
 aes.md: aes.refuses-invalid-lengths
@@ -1707,7 +1707,7 @@ constants.md: assignment
 constants.md: auto-increment
 constants.md: basic-int
 constants.md: char-backed
-constants.md: char-comparison @x64-linux
+constants.md: char-comparison @x64-windows,x64-linux
 constants.md: char-rawvalue-function-param
 constants.md: comparison-with-int
 constants.md: error.duplicate-case
@@ -1756,7 +1756,7 @@ constants.md: raw-value-int-comparison
 constants.md: return-type
 constants.md: simple-enum-rawvalue
 constants.md: string-backed
-constants.md: string-comparison @x64-linux
+constants.md: string-comparison @x64-windows,x64-linux
 constants.md: string-interpolation
 constants.md: string-rawvalue-after-reassign
 constants.md: string-rawvalue-dynamic-comparison
@@ -1798,7 +1798,6 @@ countof.md: countof-is-a-count-that-indexes
 countof.md: error.a-countof-of-a-type-another-file-hides-is-refused-in-a-body
 countof.md: error.a-countof-static-through-a-runtime-sized-alias
 countof.md: error.a-default-argument-reading-countof-Self-is-refused
-countof.md: error.a-file-scope-fold-adds-countof-to-another-alias-only-through-a-cast
 countof.md: error.a-growable-array-has-no-count-in-its-type
 countof.md: error.a-top-level-countof-of-a-growable-array
 countof.md: error.a-top-level-countof-of-a-runtime-sized-fixed-array
@@ -2053,7 +2052,7 @@ diagnostic-type-names.md: error.an-instance-over-a-float-range-names-the-range-i
 diagnostic-type-names.md: error.an-int-and-a-struct-on-an-operator-name-the-struct
 diagnostic-type-names.md: error.an-int-and-a-union-on-an-operator-names-the-union
 diagnostic-type-names.md: error.an-int-at-a-bool-parameter-names-the-primitive
-diagnostic-type-names.md: error.an-otherwise-fallback-struct-against-a-float-result-names-the-struct @x64-linux
+diagnostic-type-names.md: error.an-otherwise-fallback-struct-against-a-float-result-names-the-struct @x64-windows,x64-linux
 diagnostic-type-names.md: error.comparing-a-ranged-alias-with-a-bool-names-the-alias
 diagnostic-type-names.md: error.comparing-a-struct-with-no-equals-names-the-struct
 diagnostic-type-names.md: error.comparing-two-different-structs-names-both-types
@@ -2570,10 +2569,10 @@ error-handling.md: error.otherwise-return-in-assignment
 error-handling.md: error.otherwise-return-managed-struct
 error-handling.md: error.otherwise-return-string
 error-handling.md: error.otherwise-throw
-error-handling.md: error.otherwise-type-mismatch @x64-linux
+error-handling.md: error.otherwise-type-mismatch @x64-windows,x64-linux
 error-handling.md: error.otherwise-value-managed-string
 error-handling.md: error.otherwise-value-managed-string-call
-error-handling.md: error.otherwise-wrong-struct @x64-linux
+error-handling.md: error.otherwise-wrong-struct @x64-windows,x64-linux
 error-handling.md: error.parse-throws-function-signature
 error-handling.md: error.propagate-error-to-caller
 error-handling.md: error.propagate-managed-return
@@ -2597,7 +2596,7 @@ error-handling.md: error.try-block-in-if
 error-handling.md: error.try-label-block-in-while
 error-handling.md: error.union-caught-cross-file-declared-in-the-forward-file
 error-handling.md: error.void-try-in-assignment
-error-handling.md: error.void-try-otherwise-value @x64-linux
+error-handling.md: error.void-try-otherwise-value @x64-windows,x64-linux
 error-handling.md: throw-borrowed-union-co-owns
 error-handling.md: throw-borrowed-union-leaves-a-sibling-path-borrowing
 error-handling.md: throw-matching-the-declared-clause-is-untouched
@@ -4351,7 +4350,7 @@ interface-conformance.md: error.static-requirement-supplied-as-instance-method
 interface-conformance.md: error.static-requirement-wrong-signature
 interface-conformance.md: error.throws-requirement-shadowed-by-a-user-enum-is-concrete
 interface-conformance.md: error.throws-wider-than-concrete-requirement
-interface-conformance.md: interface-impl-ignore-param-name @x64-linux
+interface-conformance.md: interface-impl-ignore-param-name @x64-windows,x64-linux
 interface-conformance.md: interface-method-may-leave-a-required-parameter-unread
 interface-conformance.md: interface-method-unused-param-allowed
 interface-conformance.md: interface-method-via-extended-interface
@@ -4498,15 +4497,18 @@ keyword-parameter-names.md: interface-as-parameter-name-crossfile
 keyword-parameter-names.md: type-as-parameter-name-crossfile
 keyword-parameter-names.md: union-as-parameter-name-crossfile
 lazy-static-observable.md: a-cycle-between-static-initializers-is-refused
+lazy-static-observable.md: a-dependency-chain-settles-from-the-bottom @x64-windows,x64-linux
 lazy-static-observable.md: a-global-built-through-a-constraint-reads-a-global-declared-later
 lazy-static-observable.md: a-library-static-the-program-reads-is-built-before-main
 lazy-static-observable.md: a-managed-static-is-released-after-main
+lazy-static-observable.md: a-static-initializer-reads-one-declared-later @x64-windows,x64-linux
 lazy-static-observable.md: a-static-initializer-that-reads-itself-is-refused
 lazy-static-observable.md: a-static-is-read-from-a-green-thread-across-a-stack-grow
 lazy-static-observable.md: an-unaccessed-managed-static-is-built-and-dropped
 lazy-static-observable.md: many-accesses-answer-with-one-value
 lazy-static-observable.md: never-accessed-module-level-let-is-built-and-released
 lazy-static-observable.md: never-accessed-static-is-built-and-released
+lazy-static-observable.md: one-static-initializer-reads-another @x64-windows,x64-linux
 lazy-static.md: error.struct-literal-initializer-at-file-scope
 lazy-static.md: error.struct-literal-initializer-nested-other-type
 lazy-static.md: error.struct-literal-initializer-positional-fields
@@ -6312,7 +6314,7 @@ nominal-typealias.md: error.mixed-alias-addition
 nominal-typealias.md: error.mixed-alias-comparison
 nominal-typealias.md: error.mixed-alias-min
 nominal-typealias.md: error.narrow-into-wide-parameter
-nominal-typealias.md: error.otherwise-across-aliases @x64-linux
+nominal-typealias.md: error.otherwise-across-aliases @x64-windows,x64-linux
 nominal-typealias.md: error.rebind-across-aliases
 nominal-typealias.md: error.same-name-and-range-across-three-files-is-three-types
 nominal-typealias.md: error.set-element-across-aliases
@@ -6323,6 +6325,8 @@ nominal-typealias.md: error.type-argument-fed-a-different-alias
 nominal-typealias.md: error.union-payload-across-aliases
 nominal-typealias.md: error.wide-into-narrow-parameter
 nominal-typealias.md: every-collection-count-is-a-count
+nominal-typealias.md: file-scope-constants-of-one-alias-meet-without-a-cast @x64-windows,x64-linux
+nominal-typealias.md: file-scope-constants-of-sibling-aliases-meet-through-their-ancestor @x64-windows,x64-linux
 nominal-typealias.md: main-returns-an-alias-typed-value
 nominal-typealias.md: negating-a-converted-unsigned-value-keeps-the-signed-alias
 nominal-typealias.md: same-alias-arithmetic-keeps-the-alias
@@ -8660,6 +8664,7 @@ streaming-subprocess-nonblocking.md: streaming-subprocess-nonblocking.after-rele
 streaming-subprocess-nonblocking.md: streaming-subprocess-nonblocking.poll-exit-leaves-the-child-alive
 streaming-subprocess-nonblocking.md: streaming-subprocess-nonblocking.poll-exit-running-then-exited
 streaming-subprocess-nonblocking.md: streaming-subprocess-nonblocking.posix-the-ends-of-both-streams-are-latched-by-the-readers @x64-linux
+streaming-subprocess-nonblocking.md: streaming-subprocess-nonblocking.the-ends-of-both-streams-are-latched-by-the-readers
 streaming-subprocess-nonblocking.md: streaming-subprocess-nonblocking.the-two-readers-do-not-cross
 strength-reduction.md: a-constant-divisor-gives-the-same-answer-as-a-runtime-one
 strength-reduction.md: a-signed-power-of-two-truncates-toward-zero
@@ -8703,7 +8708,7 @@ string-index.md: find-first-whole-string
 string-index.md: find-last-empty-needle-is-the-end
 string-index.md: find-last-on-non-ascii-text
 string-index.md: grapheme-index-is-not-a-byte-index
-string-index.md: index-before-steps-back-one-cluster @x64-linux
+string-index.md: index-before-steps-back-one-cluster @x64-windows,x64-linux
 string-index.md: index-equality-and-ordering-read-the-grapheme-index
 string-index.md: indices-and-slices-in-a-loop-do-not-leak
 string-index.md: search-in-an-empty-string
@@ -9234,38 +9239,38 @@ throw-transfers-ownership.md: boxed-union-field-throw-owned-local
 throw-transfers-ownership.md: boxed-union-field-thrown-out-of-a-co-owned-in-payload
 throw-transfers-ownership.md: propagate-throw-otherwise-no-binding-decrefs
 throw-transfers-ownership.md: propagate-throw-through-local-struct
-tls-handshake-codec.md: tls-handshake-codec.a-field-longer-than-its-length-prefix-is-refused-when-encoding @arm64-macos
-tls-handshake-codec.md: tls-handshake-codec.a-server-hello-with-the-retry-random-is-a-hello-retry-request @arm64-macos
-tls-handshake-codec.md: tls-handshake-codec.alerts @arm64-macos
-tls-handshake-codec.md: tls-handshake-codec.decode-errors-1 @arm64-macos
-tls-handshake-codec.md: tls-handshake-codec.decode-errors-2 @arm64-macos
-tls-handshake-codec.md: tls-handshake-codec.decode-openssl-and-generated @arm64-macos
-tls-handshake-codec.md: tls-handshake-codec.decode-rfc8448 @arm64-macos
-tls-handshake-codec.md: tls-handshake-codec.encode @arm64-macos
-tls-record.md: tls-record.a-tls13-suite-is-refused-by-tls12 @arm64-macos
-tls-record.md: tls-record.open-tls12 @arm64-macos
-tls-record.md: tls-record.open-tls13-1 @arm64-macos
-tls-record.md: tls-record.open-tls13-2 @arm64-macos
-tls-record.md: tls-record.seal-tls12 @arm64-macos
-tls-record.md: tls-record.seal-tls13 @arm64-macos
-tls-record.md: tls-record.tls12-sequence-numbers @arm64-macos
-tls-record.md: tls-record.tls13-sequence-numbers @arm64-macos
-tls12-prf.md: tls12-prf.a-tls13-suite-is-refused @arm64-macos
-tls12-prf.md: tls12-prf.extended-master-secret @arm64-macos
-tls12-prf.md: tls12-prf.finished-verify-data @arm64-macos
-tls12-prf.md: tls12-prf.handshake-hash @arm64-macos
-tls12-prf.md: tls12-prf.key-block @arm64-macos
-tls12-prf.md: tls12-prf.master-secret @arm64-macos
-tls12-prf.md: tls12-prf.prf @arm64-macos
-tls13-key-schedule.md: tls13-key-schedule.a-tls12-suite-is-refused @arm64-macos
-tls13-key-schedule.md: tls13-key-schedule.derive-secret @arm64-macos
-tls13-key-schedule.md: tls13-key-schedule.expand-label @arm64-macos
-tls13-key-schedule.md: tls13-key-schedule.finished-verify-data @arm64-macos
-tls13-key-schedule.md: tls13-key-schedule.message-hash @arm64-macos
-tls13-key-schedule.md: tls13-key-schedule.next-application-traffic-secret @arm64-macos
-tls13-key-schedule.md: tls13-key-schedule.secret-ladder @arm64-macos
-tls13-key-schedule.md: tls13-key-schedule.traffic-keys @arm64-macos
-tls13-key-schedule.md: tls13-key-schedule.transcript-hash @arm64-macos
+tls-handshake-codec.md: tls-handshake-codec.a-field-longer-than-its-length-prefix-is-refused-when-encoding
+tls-handshake-codec.md: tls-handshake-codec.a-server-hello-with-the-retry-random-is-a-hello-retry-request
+tls-handshake-codec.md: tls-handshake-codec.alerts
+tls-handshake-codec.md: tls-handshake-codec.decode-errors-1
+tls-handshake-codec.md: tls-handshake-codec.decode-errors-2
+tls-handshake-codec.md: tls-handshake-codec.decode-openssl-and-generated
+tls-handshake-codec.md: tls-handshake-codec.decode-rfc8448
+tls-handshake-codec.md: tls-handshake-codec.encode
+tls-record.md: tls-record.a-tls13-suite-is-refused-by-tls12
+tls-record.md: tls-record.open-tls12
+tls-record.md: tls-record.open-tls13-1
+tls-record.md: tls-record.open-tls13-2
+tls-record.md: tls-record.seal-tls12
+tls-record.md: tls-record.seal-tls13
+tls-record.md: tls-record.tls12-sequence-numbers
+tls-record.md: tls-record.tls13-sequence-numbers
+tls12-prf.md: tls12-prf.a-tls13-suite-is-refused
+tls12-prf.md: tls12-prf.extended-master-secret
+tls12-prf.md: tls12-prf.finished-verify-data
+tls12-prf.md: tls12-prf.handshake-hash
+tls12-prf.md: tls12-prf.key-block
+tls12-prf.md: tls12-prf.master-secret
+tls12-prf.md: tls12-prf.prf
+tls13-key-schedule.md: tls13-key-schedule.a-tls12-suite-is-refused
+tls13-key-schedule.md: tls13-key-schedule.derive-secret
+tls13-key-schedule.md: tls13-key-schedule.expand-label
+tls13-key-schedule.md: tls13-key-schedule.finished-verify-data
+tls13-key-schedule.md: tls13-key-schedule.message-hash
+tls13-key-schedule.md: tls13-key-schedule.next-application-traffic-secret
+tls13-key-schedule.md: tls13-key-schedule.secret-ladder
+tls13-key-schedule.md: tls13-key-schedule.traffic-keys
+tls13-key-schedule.md: tls13-key-schedule.transcript-hash
 top-level-factory-globals.md: a-factory-returning-an-interface-is-held-by-a-local
 top-level-factory-globals.md: arguments-to-a-generic-instance-create-in-a-function-body
 top-level-factory-globals.md: error.a-factory-returning-an-enum-at-file-scope-is-not-a-constant
@@ -10341,7 +10346,7 @@ witness-by-reference.md: witness-by-reference.error.a-float-var-handed-to-an-int
 witness-by-reference.md: witness-by-reference.error.a-let-at-a-written-position-is-refused
 witness-by-reference.md: witness-by-reference.error.a-let-handed-to-an-existential-at-a-written-position-is-refused
 witness-by-reference.md: witness-by-reference.error.a-narrow-var-at-a-wider-requirement-formal-is-refused-at-the-call
-witness-by-reference.md: witness-by-reference.error.a-requirement-two-conformers-write-under-different-names-is-refused-once @x64-linux
+witness-by-reference.md: witness-by-reference.error.a-requirement-two-conformers-write-under-different-names-is-refused-once @x64-windows,x64-linux
 witness-by-reference.md: witness-by-reference.error.a-static-function-is-not-an-impl-of-an-instance-requirement
 witness-by-reference.md: witness-by-reference.error.an-impl-taking-a-wider-alias-than-its-requirement-is-refused
 witness-by-reference.md: witness-by-reference.error.an-integer-var-handed-to-a-float-requirement-formal-is-refused-before-any-cell-is-shared
