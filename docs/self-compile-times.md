@@ -158,6 +158,7 @@ taken on `eric-pc` and whose cell was corrected.
 | 2026-11-29 | bc3ad4bd | A constant of arithmetic over operands of agreeing integer aliases is of their alias where its value fits, as maxon folds it | 193357 | 2076 | 2116 | 2065 | 7233783 | 673.9 | 704.6 | desky x64-windows |  |
 | 2026-11-29 | c3f076cf | specs/ regenerated for the two compiler fixes: 17 more handshake tests pass on arm64-macos | 193498 | 1447 | 1410 | 1382 | 6900712 | 677.0 | — | joyces-macbook-pro.local arm64-macos |  |
 | 2026-11-29 | b205238a | The runtime drops the entries the old seed's table forced it to keep: serviceUnplace, servicePostedNew, the four stop entries that delegated to shutdownCloses and the other Closes functions, and osWriteText and osWriteBinary | 193498 | 2003 | 1945 | 1929 | 7237943 | 684.6 | 713.7 | desky x64-windows |  |
+| 2026-11-29 | 457c9d77 | A wait that took a completion reports it ready, so a cancel after the completion no longer waits for one that is not owed | 193498 | 2658 | 2573 | 2544 | 7238327 | 662.2 | 687.9 | eric-pc x64-windows |  |
 
 ## Self-build A/B and the run-time checks in the compiler
 
