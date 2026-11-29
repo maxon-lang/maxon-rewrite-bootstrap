@@ -1453,10 +1453,10 @@ function main() returns ExitCode
 	print("x25519-public-matches={derivedX25519.equals(x25519First.publicKey)}\n")
 	print("p256-public-matches={derivedP256.equals(p256First.publicKey)}\n")
 	let peer = TlsX509Peer.create(ByteArrays.create(0), now: 0, purpose: X509Purpose.serverAuth)
-	let client = try TlsClientHandshake.create(config, entropy: first, peer: peer, helloSource: TlsBuiltClientHello.create()) otherwise return 3
+	var client = try TlsClientHandshake.create(config, entropy: first, peer: peer, helloSource: TlsBuiltClientHello.create()) otherwise return 3
 	let records = client.session().takeRecords()
 	let record = try records.get(0) otherwise return 4
-	let framed = readOrderedWord(record, off: 3, width: 2, limit: record.count(), order: ByteOrder.bigEndian) == (record.count() - 5) as OrderedWord
+	let framed = readOrderedWord(record, off: 3, width: 2, limit: record.count(), order: ByteOrder.bigEndian) == (try (record.count() - 5) as OrderedWord otherwise panic("out of range"))
 	let body = try record.slice(5, endIndex: record.count()) otherwise return 5
 	let message = try TlsHandshakeCodec.decode(body, protocol: TlsProtocol.tls13) otherwise return 6
 	print("hello-records={records.count()} prefix={prefixHex(record, count: 3)} framed={framed}\n")
@@ -1495,18 +1495,18 @@ function digit(symbol Byte) returns Byte
 	if symbol >= 0x61 'letter'
 		return symbol - 0x57
 	end 'letter'
-	return symbol - 0x30
+	return try symbol - 0x30 otherwise panic("out of range")
 end 'digit'
 
 function fromHex(hex String) returns ByteArray
-	let bytes = ByteArray.create(0)
+	var bytes = ByteArray.create(0)
 	var high = 0 as Byte
 	var isHigh = true
 	for symbol in hex.bytes() 'eachSymbol'
 		if isHigh 'first'
 			high = digit(symbol)
 		end 'first' else 'second'
-			bytes.push(high * 16 + digit(symbol))
+			bytes.push(try high * 16 + digit(symbol) otherwise panic("out of range"))
 		end 'second'
 		isHigh = not isHigh
 	end 'eachSymbol'
@@ -1535,7 +1535,7 @@ function joined(items TextArray) returns String
 end 'joined'
 
 function renderRecords(records ByteArrays) returns String
-	let texts = TextArray.create(0)
+	var texts = TextArray.create(0)
 	for record in records 'eachRecord'
 		texts.push(toHex(record))
 	end 'eachRecord'
@@ -1546,13 +1546,13 @@ function started() returns TlsClientHandshake
 	let config = TlsClientConfig.defaults(X509VerifyHost.named("example.com"))
 	let entropy = try TlsClientEntropy.fresh(config) otherwise panic("no entropy")
 	let peer = TlsX509Peer.create(ByteArrays.create(0), now: 0, purpose: X509Purpose.serverAuth)
-	let client = try TlsClientHandshake.create(config, entropy: entropy, peer: peer, helloSource: TlsBuiltClientHello.create()) otherwise panic("no client")
+	var client = try TlsClientHandshake.create(config, entropy: entropy, peer: peer, helloSource: TlsBuiltClientHello.create()) otherwise panic("no client")
 	_ = client.session().takeRecords()
 	return client
 end 'started'
 
 function scenario(label String, record ByteArray)
-	let client = started()
+	var client = started()
 	try client.receive(record) otherwise (failure) 'refused'
 		print("{label} {failure} alert={renderRecords(client.session().takeRecords())}\n")
 		try client.receive(record) otherwise (again) 'repeated'
@@ -1562,15 +1562,15 @@ function scenario(label String, record ByteArray)
 end 'scenario'
 
 function oversized() returns ByteArray
-	let record = fromHex("1603034001")
-	let body = ByteArray.create(0)
+	var record = fromHex("1603034001")
+	var body = ByteArray.create(0)
 	body.resize(16385)
 	record.append(body)
 	return record
 end 'oversized'
 
 function early() returns ExitCode
-	let client = started()
+	var client = started()
 	try client.session().write(fromHex("00")) otherwise (failure) 'writeRefused'
 		print("write-before-connected {failure}\n")
 	end 'writeRefused'
@@ -1807,18 +1807,18 @@ function digit(symbol Byte) returns Byte
 	if symbol >= 0x61 'letter'
 		return symbol - 0x57
 	end 'letter'
-	return symbol - 0x30
+	return try symbol - 0x30 otherwise panic("out of range")
 end 'digit'
 
 function fromHex(hex String) returns ByteArray
-	let bytes = ByteArray.create(0)
+	var bytes = ByteArray.create(0)
 	var high = 0 as Byte
 	var isHigh = true
 	for symbol in hex.bytes() 'eachSymbol'
 		if isHigh 'first'
 			high = digit(symbol)
 		end 'first' else 'second'
-			bytes.push(high * 16 + digit(symbol))
+			bytes.push(try high * 16 + digit(symbol) otherwise panic("out of range"))
 		end 'second'
 		isHigh = not isHigh
 	end 'eachSymbol'
@@ -1839,14 +1839,14 @@ function main() returns ExitCode
 	let secret = try TlsKeySecret.create(29, privateKey: fromHex("49af42ba7f7994852d713ef2784bcbcaa7911de26adc5642cb634540e7ea5005")) otherwise return 1
 	let entropy = TlsClientEntropy.create(fromHex("0000000000000000000000000000000000000000000000000000000000000000"), sessionId: ByteArray.create(0), keySecrets: TlsKeySecretArray from [secret], pssSalt: ByteArray.create(0))
 	let helloSource = TlsReplacedClientHello.create(fromHex("010000c00303cb34ecb1e78163ba1c38c6dacb196a6dffa21a8d9912ec18a2ef6283024dece7000006130113031302010000910000000b0009000006736572766572ff01000100000a00140012001d0017001800190100010101020103010400230000003300260024001d002099381de560e4bd43d23d8e435a7dbafeb3c06e51c13cae4d5413691e529aaf2c002b0003020304000d0020001e040305030603020308040805080604010501060102010402050206020202002d00020101001c00024001"), retry: ByteArrays.create(0))
-	let client = try TlsClientHandshake.create(config, entropy: entropy, peer: TlsUnauthenticatedPeer.create(), helloSource: helloSource) otherwise return 2
+	var client = try TlsClientHandshake.create(config, entropy: entropy, peer: TlsUnauthenticatedPeer.create(), helloSource: helloSource) otherwise return 2
 	_ = client.session().takeRecords()
 	try client.receive(fromHex("160303005a020000560303a6af06a4121860dc5e6e60249cd34c95930c8ac5cb1434dac155772ed3e2692800130100002e00330024001d0020c9828876112095fe66762bdbf7c672e156d6cc253b833df1dd69b1b04e751f0f002b00020304")) otherwise return 3
 	try client.receive(fromHex("17030302a2d1ff334a56f5bff6594a07cc87b580233f500f45e489e7f33af35edf7869fcf40aa40aa2b8ea73f848a7ca07612ef9f945cb960b4068905123ea78b111b429ba9191cd05d2a389280f526134aadc7fc78c4b729df828b5ecf7b13bd9aefb0e57f271585b8ea9bb355c7c79020716cfb9b1183ef3ab20e37d57a6b9d7477609aee6e122a4cf51427325250c7d0e509289444c9b3a648f1d71035d2ed65b0e3cdd0cbae8bf2d0b227812cbb360987255cc744110c453baa4fcd610928d809810e4b7ed1a8fd991f06aa6248204797e36a6a73b70a2559c09ead686945ba246ab66e5edd8044b4c6de3fcf2a89441ac66272fd8fb330ef8190579b3684596c960bd596eea520a56a8d650f563aad27409960dca63d3e688611ea5e22f4415cf9538d51a200c27034272968a264ed6540c84838d89f72c24461aad6d26f59ecaba9acbbb317b66d902f4f292a36ac1b639c637ce343117b659622245317b49eeda0c6258f100d7d961ffb138647e92ea330faeea6dfa31c7a84dc3bd7e1b7a6c7178af36879018e3f252107f243d243dc7339d5684c8b0378bf30244da8c87c843f5e56eb4c5e8280a2b48052cf93b16499a66db7cca71e4599426f7d461e66f99882bd89fc50800becca62d6c74116dbd2972fda1fa80f85df881edbe5a37668936b335583b599186dc5c6918a396fa48a181d6b6fa4f9d62d513afbb992f2b992f67f8afe67f76913fa388cb5630c8ca01e0c65d11c66a1e2ac4c85977b7c7a6999bbf10dc35ae69f5515614636c0b9b68c19ed2e31c0b3b66763038ebba42f3b38edc0399f3a9f23faa63978c317fc9fa66a73f60f0504de93b5b845e275592c12335ee340bbc4fddd502784016e4b3be7ef04dda49f4b440a30cb5d2af939828fd4ae3794e44f94df5a631ede42c1719bfdabf0253fe5175be898e750edc53370d2b")) otherwise return 4
 	print("connected={client.session().isConnected()} flight={client.session().takeRecords().count()}\n")
 	try client.receive(fromHex("17030300de3a6b8f90414a97d6959c3487680de5134a2b240e6cffac116e95d41d6af8f6b580dcf3d11d63c758db289a015940252f55713e061dc13e078891a38efbcf5753ad8ef170ad3c7353d16d9da773b9ca7f2b9fa1b6c0d4a3d03f75e09c30ba1e62972ac46f75f7b981be63439b2999ce13064615139891d5e4c5b406f16e3fc181a77ca475840025db2f0a77f81b5ab05b94c01346755f69232c86519d86cbeeac87aac347d143f9605d64f650db4d023e70e952ca49fe5137121c74bc2697687e248746d6df353005f3bce18696129c8153556b3b6c6779b37bf15985684f")) otherwise return 5
-	let forged = fromHex("17030300432e937e11ef4ac740e538ad36005fc4a46932fc3225d05f82aa1b36e30efaf97d90e6dffc602dcb501a59a8fcc49c4bf2e5f0a21c0047c2abf332540dd032e167c2955d")
-	let last = forged.count() - 1
+	var forged = fromHex("17030300432e937e11ef4ac740e538ad36005fc4a46932fc3225d05f82aa1b36e30efaf97d90e6dffc602dcb501a59a8fcc49c4bf2e5f0a21c0047c2abf332540dd032e167c2955d")
+	let last = try forged.count() - 1 otherwise panic("out of range")
 	let flipped = (try forged.get(last) otherwise return 6) xor 1
 	try forged.set(last, value: flipped) otherwise return 7
 	try client.receive(forged) otherwise (failure) 'refused'
@@ -1854,7 +1854,7 @@ function main() returns ExitCode
 		let records = client.session().takeRecords()
 		let alertRecord = try records.get(0) otherwise return 8
 		let keys = try Tls13KeySchedule.trafficKeys(suite, trafficSecret: fromHex("9e40646ce79a7f9dc05af8889bce6552875afa0b06df0087f792ebb7c17504a5")) otherwise return 9
-		let reader = try Tls13RecordProtection.create(suite, key: keys.key, iv: keys.iv) otherwise return 10
+		var reader = try Tls13RecordProtection.create(suite, key: keys.key, iv: keys.iv) otherwise return 10
 		let opened = try reader.open(alertRecord) otherwise return 11
 		print("records={records.count()} prefix={toHex(try alertRecord.slice(0, endIndex: 5) otherwise return 12)} type={opened.contentType.rawValue} plaintext={toHex(opened.plaintext())}\n")
 	end 'refused'
@@ -1879,18 +1879,18 @@ function digit(symbol Byte) returns Byte
 	if symbol >= 0x61 'letter'
 		return symbol - 0x57
 	end 'letter'
-	return symbol - 0x30
+	return try symbol - 0x30 otherwise panic("out of range")
 end 'digit'
 
 function fromHex(hex String) returns ByteArray
-	let bytes = ByteArray.create(0)
+	var bytes = ByteArray.create(0)
 	var high = 0 as Byte
 	var isHigh = true
 	for symbol in hex.bytes() 'eachSymbol'
 		if isHigh 'first'
 			high = digit(symbol)
 		end 'first' else 'second'
-			bytes.push(high * 16 + digit(symbol))
+			bytes.push(try high * 16 + digit(symbol) otherwise panic("out of range"))
 		end 'second'
 		isHigh = not isHigh
 	end 'eachSymbol'
@@ -1904,7 +1904,7 @@ function connected() returns TlsClientHandshake
 	let secret = try TlsKeySecret.create(29, privateKey: fromHex("49af42ba7f7994852d713ef2784bcbcaa7911de26adc5642cb634540e7ea5005")) otherwise panic("key")
 	let entropy = TlsClientEntropy.create(fromHex("0000000000000000000000000000000000000000000000000000000000000000"), sessionId: ByteArray.create(0), keySecrets: TlsKeySecretArray from [secret], pssSalt: ByteArray.create(0))
 	let helloSource = TlsReplacedClientHello.create(fromHex("010000c00303cb34ecb1e78163ba1c38c6dacb196a6dffa21a8d9912ec18a2ef6283024dece7000006130113031302010000910000000b0009000006736572766572ff01000100000a00140012001d0017001800190100010101020103010400230000003300260024001d002099381de560e4bd43d23d8e435a7dbafeb3c06e51c13cae4d5413691e529aaf2c002b0003020304000d0020001e040305030603020308040805080604010501060102010402050206020202002d00020101001c00024001"), retry: ByteArrays.create(0))
-	let client = try TlsClientHandshake.create(config, entropy: entropy, peer: TlsUnauthenticatedPeer.create(), helloSource: helloSource) otherwise panic("client")
+	var client = try TlsClientHandshake.create(config, entropy: entropy, peer: TlsUnauthenticatedPeer.create(), helloSource: helloSource) otherwise panic("client")
 	try client.receive(fromHex("160303005a020000560303a6af06a4121860dc5e6e60249cd34c95930c8ac5cb1434dac155772ed3e2692800130100002e00330024001d0020c9828876112095fe66762bdbf7c672e156d6cc253b833df1dd69b1b04e751f0f002b00020304")) otherwise panic("server hello")
 	try client.receive(fromHex("17030302a2d1ff334a56f5bff6594a07cc87b580233f500f45e489e7f33af35edf7869fcf40aa40aa2b8ea73f848a7ca07612ef9f945cb960b4068905123ea78b111b429ba9191cd05d2a389280f526134aadc7fc78c4b729df828b5ecf7b13bd9aefb0e57f271585b8ea9bb355c7c79020716cfb9b1183ef3ab20e37d57a6b9d7477609aee6e122a4cf51427325250c7d0e509289444c9b3a648f1d71035d2ed65b0e3cdd0cbae8bf2d0b227812cbb360987255cc744110c453baa4fcd610928d809810e4b7ed1a8fd991f06aa6248204797e36a6a73b70a2559c09ead686945ba246ab66e5edd8044b4c6de3fcf2a89441ac66272fd8fb330ef8190579b3684596c960bd596eea520a56a8d650f563aad27409960dca63d3e688611ea5e22f4415cf9538d51a200c27034272968a264ed6540c84838d89f72c24461aad6d26f59ecaba9acbbb317b66d902f4f292a36ac1b639c637ce343117b659622245317b49eeda0c6258f100d7d961ffb138647e92ea330faeea6dfa31c7a84dc3bd7e1b7a6c7178af36879018e3f252107f243d243dc7339d5684c8b0378bf30244da8c87c843f5e56eb4c5e8280a2b48052cf93b16499a66db7cca71e4599426f7d461e66f99882bd89fc50800becca62d6c74116dbd2972fda1fa80f85df881edbe5a37668936b335583b599186dc5c6918a396fa48a181d6b6fa4f9d62d513afbb992f2b992f67f8afe67f76913fa388cb5630c8ca01e0c65d11c66a1e2ac4c85977b7c7a6999bbf10dc35ae69f5515614636c0b9b68c19ed2e31c0b3b66763038ebba42f3b38edc0399f3a9f23faa63978c317fc9fa66a73f60f0504de93b5b845e275592c12335ee340bbc4fddd502784016e4b3be7ef04dda49f4b440a30cb5d2af939828fd4ae3794e44f94df5a631ede42c1719bfdabf0253fe5175be898e750edc53370d2b")) otherwise panic("server flight")
 	return client
@@ -1917,8 +1917,8 @@ function serverWriter() returns Tls13RecordProtection
 end 'serverWriter'
 
 function scenario(label String, types ContentTypeArray, payloads ByteArrays)
-	let client = connected()
-	let writer = serverWriter()
+	var client = connected()
+	var writer = serverWriter()
 	var verdict = "accepted"
 	for (iter, payload) in payloads.enumerated() 'eachRecord'
 		let contentType = try types.get(iter) otherwise panic("a payload has a content type")

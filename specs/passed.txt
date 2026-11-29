@@ -48,7 +48,7 @@ aes-hardware.md: aes-hardware.matches-the-bitsliced-cipher
 aes-hardware.md: aes-hardware.nist-sp-800-38a-ctr-vectors
 aes-hardware.md: aes-hardware.xor-key-stream-matches-the-bitsliced-cipher
 aes.md: aes.a-call-that-writes-a-caller-buffer-stays-impure-on-every-target
-aes.md: aes.block-calls-write-into-a-caller-owned-array @x64-windows,x64-linux
+aes.md: aes.block-calls-write-into-a-caller-owned-array
 aes.md: aes.decrypt-block
 aes.md: aes.encrypt-block
 aes.md: aes.refuses-invalid-lengths
@@ -1707,7 +1707,7 @@ constants.md: assignment
 constants.md: auto-increment
 constants.md: basic-int
 constants.md: char-backed
-constants.md: char-comparison @x64-windows,x64-linux
+constants.md: char-comparison
 constants.md: char-rawvalue-function-param
 constants.md: comparison-with-int
 constants.md: error.duplicate-case
@@ -1756,7 +1756,7 @@ constants.md: raw-value-int-comparison
 constants.md: return-type
 constants.md: simple-enum-rawvalue
 constants.md: string-backed
-constants.md: string-comparison @x64-windows,x64-linux
+constants.md: string-comparison
 constants.md: string-interpolation
 constants.md: string-rawvalue-after-reassign
 constants.md: string-rawvalue-dynamic-comparison
@@ -2052,7 +2052,7 @@ diagnostic-type-names.md: error.an-instance-over-a-float-range-names-the-range-i
 diagnostic-type-names.md: error.an-int-and-a-struct-on-an-operator-name-the-struct
 diagnostic-type-names.md: error.an-int-and-a-union-on-an-operator-names-the-union
 diagnostic-type-names.md: error.an-int-at-a-bool-parameter-names-the-primitive
-diagnostic-type-names.md: error.an-otherwise-fallback-struct-against-a-float-result-names-the-struct @x64-windows,x64-linux
+diagnostic-type-names.md: error.an-otherwise-fallback-struct-against-a-float-result-names-the-struct
 diagnostic-type-names.md: error.comparing-a-ranged-alias-with-a-bool-names-the-alias
 diagnostic-type-names.md: error.comparing-a-struct-with-no-equals-names-the-struct
 diagnostic-type-names.md: error.comparing-two-different-structs-names-both-types
@@ -2569,10 +2569,10 @@ error-handling.md: error.otherwise-return-in-assignment
 error-handling.md: error.otherwise-return-managed-struct
 error-handling.md: error.otherwise-return-string
 error-handling.md: error.otherwise-throw
-error-handling.md: error.otherwise-type-mismatch @x64-windows,x64-linux
+error-handling.md: error.otherwise-type-mismatch
 error-handling.md: error.otherwise-value-managed-string
 error-handling.md: error.otherwise-value-managed-string-call
-error-handling.md: error.otherwise-wrong-struct @x64-windows,x64-linux
+error-handling.md: error.otherwise-wrong-struct
 error-handling.md: error.parse-throws-function-signature
 error-handling.md: error.propagate-error-to-caller
 error-handling.md: error.propagate-managed-return
@@ -2596,7 +2596,7 @@ error-handling.md: error.try-block-in-if
 error-handling.md: error.try-label-block-in-while
 error-handling.md: error.union-caught-cross-file-declared-in-the-forward-file
 error-handling.md: error.void-try-in-assignment
-error-handling.md: error.void-try-otherwise-value @x64-windows,x64-linux
+error-handling.md: error.void-try-otherwise-value
 error-handling.md: throw-borrowed-union-co-owns
 error-handling.md: throw-borrowed-union-leaves-a-sibling-path-borrowing
 error-handling.md: throw-matching-the-declared-clause-is-untouched
@@ -4350,7 +4350,7 @@ interface-conformance.md: error.static-requirement-supplied-as-instance-method
 interface-conformance.md: error.static-requirement-wrong-signature
 interface-conformance.md: error.throws-requirement-shadowed-by-a-user-enum-is-concrete
 interface-conformance.md: error.throws-wider-than-concrete-requirement
-interface-conformance.md: interface-impl-ignore-param-name @x64-windows,x64-linux
+interface-conformance.md: interface-impl-ignore-param-name
 interface-conformance.md: interface-method-may-leave-a-required-parameter-unread
 interface-conformance.md: interface-method-unused-param-allowed
 interface-conformance.md: interface-method-via-extended-interface
@@ -4497,18 +4497,18 @@ keyword-parameter-names.md: interface-as-parameter-name-crossfile
 keyword-parameter-names.md: type-as-parameter-name-crossfile
 keyword-parameter-names.md: union-as-parameter-name-crossfile
 lazy-static-observable.md: a-cycle-between-static-initializers-is-refused
-lazy-static-observable.md: a-dependency-chain-settles-from-the-bottom @x64-windows,x64-linux
+lazy-static-observable.md: a-dependency-chain-settles-from-the-bottom
 lazy-static-observable.md: a-global-built-through-a-constraint-reads-a-global-declared-later
 lazy-static-observable.md: a-library-static-the-program-reads-is-built-before-main
 lazy-static-observable.md: a-managed-static-is-released-after-main
-lazy-static-observable.md: a-static-initializer-reads-one-declared-later @x64-windows,x64-linux
+lazy-static-observable.md: a-static-initializer-reads-one-declared-later
 lazy-static-observable.md: a-static-initializer-that-reads-itself-is-refused
 lazy-static-observable.md: a-static-is-read-from-a-green-thread-across-a-stack-grow
 lazy-static-observable.md: an-unaccessed-managed-static-is-built-and-dropped
 lazy-static-observable.md: many-accesses-answer-with-one-value
 lazy-static-observable.md: never-accessed-module-level-let-is-built-and-released
 lazy-static-observable.md: never-accessed-static-is-built-and-released
-lazy-static-observable.md: one-static-initializer-reads-another @x64-windows,x64-linux
+lazy-static-observable.md: one-static-initializer-reads-another
 lazy-static.md: error.struct-literal-initializer-at-file-scope
 lazy-static.md: error.struct-literal-initializer-nested-other-type
 lazy-static.md: error.struct-literal-initializer-positional-fields
@@ -6314,7 +6314,7 @@ nominal-typealias.md: error.mixed-alias-addition
 nominal-typealias.md: error.mixed-alias-comparison
 nominal-typealias.md: error.mixed-alias-min
 nominal-typealias.md: error.narrow-into-wide-parameter
-nominal-typealias.md: error.otherwise-across-aliases @x64-windows,x64-linux
+nominal-typealias.md: error.otherwise-across-aliases
 nominal-typealias.md: error.rebind-across-aliases
 nominal-typealias.md: error.same-name-and-range-across-three-files-is-three-types
 nominal-typealias.md: error.set-element-across-aliases
@@ -6325,8 +6325,8 @@ nominal-typealias.md: error.type-argument-fed-a-different-alias
 nominal-typealias.md: error.union-payload-across-aliases
 nominal-typealias.md: error.wide-into-narrow-parameter
 nominal-typealias.md: every-collection-count-is-a-count
-nominal-typealias.md: file-scope-constants-of-one-alias-meet-without-a-cast @x64-windows,x64-linux
-nominal-typealias.md: file-scope-constants-of-sibling-aliases-meet-through-their-ancestor @x64-windows,x64-linux
+nominal-typealias.md: file-scope-constants-of-one-alias-meet-without-a-cast
+nominal-typealias.md: file-scope-constants-of-sibling-aliases-meet-through-their-ancestor
 nominal-typealias.md: main-returns-an-alias-typed-value
 nominal-typealias.md: negating-a-converted-unsigned-value-keeps-the-signed-alias
 nominal-typealias.md: same-alias-arithmetic-keeps-the-alias
@@ -8663,7 +8663,7 @@ streaming-subprocess-nonblocking.md: streaming-subprocess-nonblocking.a-blank-li
 streaming-subprocess-nonblocking.md: streaming-subprocess-nonblocking.after-release-poll-exit-answers-running-and-a-read-answers-closed
 streaming-subprocess-nonblocking.md: streaming-subprocess-nonblocking.poll-exit-leaves-the-child-alive
 streaming-subprocess-nonblocking.md: streaming-subprocess-nonblocking.poll-exit-running-then-exited
-streaming-subprocess-nonblocking.md: streaming-subprocess-nonblocking.posix-the-ends-of-both-streams-are-latched-by-the-readers @x64-linux
+streaming-subprocess-nonblocking.md: streaming-subprocess-nonblocking.posix-the-ends-of-both-streams-are-latched-by-the-readers
 streaming-subprocess-nonblocking.md: streaming-subprocess-nonblocking.the-ends-of-both-streams-are-latched-by-the-readers
 streaming-subprocess-nonblocking.md: streaming-subprocess-nonblocking.the-two-readers-do-not-cross
 strength-reduction.md: a-constant-divisor-gives-the-same-answer-as-a-runtime-one
@@ -8708,7 +8708,7 @@ string-index.md: find-first-whole-string
 string-index.md: find-last-empty-needle-is-the-end
 string-index.md: find-last-on-non-ascii-text
 string-index.md: grapheme-index-is-not-a-byte-index
-string-index.md: index-before-steps-back-one-cluster @x64-windows,x64-linux
+string-index.md: index-before-steps-back-one-cluster
 string-index.md: index-equality-and-ordering-read-the-grapheme-index
 string-index.md: indices-and-slices-in-a-loop-do-not-leak
 string-index.md: search-in-an-empty-string
@@ -9256,6 +9256,10 @@ tls-handshake-negotiation.md: tls-handshake-negotiation.no-record-inside-a-hands
 tls-handshake-negotiation.md: tls-handshake-negotiation.record-and-post-handshake-errors @arm64-macos
 tls-handshake-negotiation.md: tls-handshake-negotiation.server-hello-errors @arm64-macos
 tls-handshake-negotiation.md: tls-handshake-negotiation.useless-records @arm64-macos
+tls-handshake-server.md: tls-handshake-server.a-failure-sends-its-alert-and-stops-the-server @arm64-macos
+tls-handshake-server.md: tls-handshake-server.a-user-program-cannot-name-the-loopback @arm64-macos
+tls-handshake-server.md: tls-handshake-server.a-user-program-cannot-name-the-server-replay @arm64-macos
+tls-handshake-server.md: tls-handshake-server.an-alert-after-the-keys-are-installed-is-encrypted @arm64-macos
 tls-handshake-server.md: tls-handshake-server.client-alerts-before-the-finished @arm64-macos
 tls-handshake-server.md: tls-handshake-server.client-authentication @arm64-macos
 tls-handshake-server.md: tls-handshake-server.client-authentication-errors @arm64-macos
@@ -9265,6 +9269,8 @@ tls-handshake-server.md: tls-handshake-server.message-length-limits @arm64-macos
 tls-handshake-server.md: tls-handshake-server.negotiated-handshakes @arm64-macos
 tls-handshake-server.md: tls-handshake-server.negotiation-errors @arm64-macos
 tls-handshake-server.md: tls-handshake-server.no-record-inside-a-handshake-message @arm64-macos
+tls-handshake-server.md: tls-handshake-server.our-client-handshakes-with-our-server @arm64-macos
+tls-handshake-server.md: tls-handshake-server.production-entropy-is-fresh-and-consistent @arm64-macos
 tls-handshake-server.md: tls-handshake-server.record-and-order-errors @arm64-macos
 tls-handshake-server.md: tls-handshake-server.reference-client-authentication @arm64-macos
 tls-handshake-server.md: tls-handshake-server.reference-client-authentication-refusals @arm64-macos
@@ -9277,11 +9283,18 @@ tls-handshake-server.md: tls-handshake-server.reference-signatures-and-preferenc
 tls-handshake-server.md: tls-handshake-server.reference-useless-records @arm64-macos
 tls-handshake-server.md: tls-handshake-server.replay-openssl-transcripts @arm64-macos
 tls-handshake-server.md: tls-handshake-server.useless-records @arm64-macos
+tls-handshake.md: tls-handshake.a-failure-sends-its-alert-and-stops-the-client @arm64-macos
 tls-handshake.md: tls-handshake.a-failure-sends-its-alert-under-the-keys-the-client-has @arm64-macos
+tls-handshake.md: tls-handshake.a-user-program-cannot-name-the-replaced-client-hello @arm64-macos
+tls-handshake.md: tls-handshake.a-user-program-cannot-name-the-replay-seam @arm64-macos
+tls-handshake.md: tls-handshake.a-user-program-cannot-name-the-unauthenticated-peer @arm64-macos
+tls-handshake.md: tls-handshake.an-alert-after-the-keys-are-installed-is-encrypted @arm64-macos
 tls-handshake.md: tls-handshake.certificate-errors @arm64-macos
 tls-handshake.md: tls-handshake.certificate-verify-and-finished-errors @arm64-macos
 tls-handshake.md: tls-handshake.client-authentication @arm64-macos
 tls-handshake.md: tls-handshake.handshakes-by-server-key @arm64-macos
+tls-handshake.md: tls-handshake.production-entropy-is-fresh-and-consistent @arm64-macos
+tls-handshake.md: tls-handshake.records-the-server-sends-after-the-handshake @arm64-macos
 tls-handshake.md: tls-handshake.reference-handshakes-the-canra-vectors-do-not-list @arm64-macos
 tls-handshake.md: tls-handshake.reference-refusals-the-canra-vectors-do-not-list @arm64-macos
 tls-handshake.md: tls-handshake.replay-rfc8448-and-openssl @arm64-macos
@@ -9301,11 +9314,15 @@ tls12-handshake-server.md: tls12-handshake-server.handshakes-by-suite-and-server
 tls12-handshake-server.md: tls12-handshake-server.message-length-limits @arm64-macos
 tls12-handshake-server.md: tls12-handshake-server.negotiation-errors @arm64-macos
 tls12-handshake-server.md: tls12-handshake-server.no-record-inside-a-handshake-message @arm64-macos
+tls12-handshake-server.md: tls12-handshake-server.our-client-and-server-negotiate-the-version @arm64-macos
+tls12-handshake-server.md: tls12-handshake-server.our-client-authenticates-to-our-server-over-tls12 @arm64-macos
+tls12-handshake-server.md: tls12-handshake-server.our-client-handshakes-with-our-server-over-tls12 @arm64-macos
 tls12-handshake-server.md: tls12-handshake-server.reference-client-authentication @arm64-macos
 tls12-handshake-server.md: tls12-handshake-server.reference-record-shapes @arm64-macos
 tls12-handshake-server.md: tls12-handshake-server.reference-refusals @arm64-macos
 tls12-handshake-server.md: tls12-handshake-server.reference-signatures-and-preferences @arm64-macos
 tls12-handshake-server.md: tls12-handshake-server.replay-openssl-transcripts @arm64-macos
+tls12-handshake-server.md: tls12-handshake-server.the-version-a-configuration-negotiates @arm64-macos
 tls12-handshake-server.md: tls12-handshake-server.useless-records @arm64-macos
 tls12-handshake.md: tls12-handshake.certificate-and-key-exchange-errors @arm64-macos
 tls12-handshake.md: tls12-handshake.client-authentication @arm64-macos
@@ -10410,7 +10427,7 @@ witness-by-reference.md: witness-by-reference.error.a-float-var-handed-to-an-int
 witness-by-reference.md: witness-by-reference.error.a-let-at-a-written-position-is-refused
 witness-by-reference.md: witness-by-reference.error.a-let-handed-to-an-existential-at-a-written-position-is-refused
 witness-by-reference.md: witness-by-reference.error.a-narrow-var-at-a-wider-requirement-formal-is-refused-at-the-call
-witness-by-reference.md: witness-by-reference.error.a-requirement-two-conformers-write-under-different-names-is-refused-once @x64-windows,x64-linux
+witness-by-reference.md: witness-by-reference.error.a-requirement-two-conformers-write-under-different-names-is-refused-once
 witness-by-reference.md: witness-by-reference.error.a-static-function-is-not-an-impl-of-an-instance-requirement
 witness-by-reference.md: witness-by-reference.error.an-impl-taking-a-wider-alias-than-its-requirement-is-refused
 witness-by-reference.md: witness-by-reference.error.an-integer-var-handed-to-a-float-requirement-formal-is-refused-before-any-cell-is-shared
