@@ -3069,7 +3069,7 @@ end 'f'
 let util = 5
 
 function main() returns ExitCode
-	return util.f() + other()
+	return util.f() + other.other()
 end 'main'
 
 // --- file: other/other.maxon
@@ -3094,7 +3094,7 @@ let util = 5
 
 function main() returns ExitCode
 	util.f()
-	return other()
+	return other.other()
 end 'main'
 
 // --- file: other/other.maxon
