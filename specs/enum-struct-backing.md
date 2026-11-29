@@ -627,6 +627,7 @@ A factory call in a raw-value position is read as the struct LITERAL its argumen
 the last field names nothing.
 
 <!-- test: error.struct-backing-arity -->
+<!-- skip: language difference: maxon refuses the program for one of its implementation limits (E2015), which this compiler's layout does not share: its argument slots, type arguments, byte strings, struct backings, try blocks and generic dispatch have no such bound (README, Where it differs from Maxon) -->
 ```maxon
 typealias Wide = int(0 to 100)
 

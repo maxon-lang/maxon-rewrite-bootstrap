@@ -2386,6 +2386,11 @@ enum-match-or-chain.md: or-chain.first-alternative
 enum-match-or-chain.md: or-chain.multiple-chains
 enum-match-or-chain.md: or-chain.statement-form
 enum-match-or-chain.md: or-chain.two-alternatives
+enum-nested-struct-backing.md: error.nested-struct-backing-leaf-type
+enum-nested-struct-backing.md: error.nested-struct-backing-missing-nested-field
+enum-nested-struct-backing.md: error.nested-struct-backing-scalar-for-record
+enum-nested-struct-backing.md: error.nested-struct-backing-tuple-field
+enum-nested-struct-backing.md: error.nested-struct-backing-wrong-nested-type
 enum-nested-struct-backing.md: nested-struct-backing-basic
 enum-nested-struct-backing.md: nested-struct-backing-literal-form
 enum-nested-struct-backing.md: nested-struct-backing-match
@@ -2408,7 +2413,9 @@ enum-ordinal.md: enum-ordinal.ordinal-is-an-element-index
 enum-ordinal.md: enum-ordinal.rawvalue-of-an-integer-enum-is-a-full-range-int
 enum-ordinal.md: enum-ordinal.simple
 enum-ordinal.md: enum-ordinal.string-backed
+enum-struct-backing.md: error.struct-backing-field-type
 enum-struct-backing.md: error.struct-backing-fromRawValue
+enum-struct-backing.md: error.struct-backing-missing-field
 enum-struct-backing.md: error.struct-backing-mixed
 enum-struct-backing.md: struct-backing-basic
 enum-struct-backing.md: struct-backing-enum-factory

@@ -1717,6 +1717,7 @@ error E2015: <fragment>:18:2: Unsupported: a member access on 'v': `FixedArray` 
 ```
 
 <!-- test: error.a-string-marker-conformer-named-for-a-container-is-not-this-doors-subject -->
+<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
 <!-- positions: moved -->
 <!-- tier: stdlib -->
 ⛔ **THE CONTAINER-NAME REFUSAL'S NOUN IS RIGHT ONLY FOR THE ARRAY MARKER.**
