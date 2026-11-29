@@ -112,7 +112,7 @@ function refusesArgumentFirst(mutates c Checker, p ast.Project, mutates ms ast.M
 	for i in 0 upto ms.tree().listLen(argsRef) 'each'
 		_ = checkExpr(c, p: p, ms: ms, e: ast.argValue(ms.tree(), id: ms.tree().listAt(argsRef, index: i) as ast.NodeID), errs: errs)
 	end 'each'
-	return failedSince(errs, mark: mark)
+	return diag.shownSince(errs, mark: mark)
 end 'refusesArgumentFirst'
 
 // checkViewMember types a view of a built-in generic value, `xs.managed`: the same value as an instance of the view's type

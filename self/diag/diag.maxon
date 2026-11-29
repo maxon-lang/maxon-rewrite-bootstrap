@@ -199,6 +199,17 @@ export function haltsSince(errs ErrorList, mark Count) returns bool
 	return false
 end 'haltsSince'
 
+// shownSince is whether an error after the first mark of errs is one the program is told of: not a consequence of an error
+// already reported.
+export function shownSince(errs ErrorList, mark Count) returns bool
+	for i in mark upto errs.count() 'each'
+		if not errs[i].consequence 'shown'
+			return true
+		end 'shown'
+	end 'each'
+	return false
+end 'shownSince'
+
 // pushQuietConsequence is pushConsequence for a consequence that the check goes on past (CompileError.goesOn).
 export function pushQuietConsequence(mutates errs ErrorList, consumes code String, consumes message String, module ModuleID, offset U32)
 	var e = CompileError.atSite(code, message: message, site: Site.make(module, offset: offset))
