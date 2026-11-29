@@ -6912,7 +6912,9 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   requests are answered in order: the bytes past a request are parsed as the next one in the same message, before the socket
   is armed again, where they lie (`parseRequestHead(bytes, from:)`), so no request's bytes are copied for those before it;
   the bytes of answered requests are dropped once, when a read leaves a request unfinished behind them or the last is
-  answered. A request's body is copied once out of the bytes that have come, as a `ByteArray`. A chunked body (RFC 9112 §7.1,
+  answered. A request's body is copied once out of the bytes that have come, as a `ByteArray`. A request whose body has
+  come with its head, or that has none, is answered at once, its head never held for the body and its body deadline never
+  armed. A chunked body (RFC 9112 §7.1,
   `chunked.maxon`) is decoded in place as it comes: each chunk's data is moved down over the framing before it, and what is
   left of the framing is dropped after each read, so nothing is allocated per chunk and the bytes kept are the body's and at
   most one line not yet whole; the handler is given it whole, as a body of a Content-Length, under the same cap (413, at the

@@ -260,8 +260,7 @@ export service Conn implements services.Ends
 				return
 			end 'lingering'
 			if self.phase == ConnPhase.readingHead 'head'
-				self.parseHead(me)
-				if self.phase == ConnPhase.readingHead 'more'
+				if not self.parseHead(me) 'more'
 					return
 				end 'more'
 			end 'head'
@@ -289,13 +288,19 @@ export service Conn implements services.Ends
 
 	// parseHead reads the head out of what has come, once it is whole: a request with a body goes on to read it, under the body
 	// deadline, told to send it first where it asked to be (Expect: 100-continue), which it is only once its head passed the
-	// limits; one whose length is past the body's cap is a 413, and a chunked one is decoded as it comes.
-	function parseHead(mutates self, mutates me OwnHandle)
+	// limits; one whose length is past the body's cap is a 413, and a chunked one is decoded as it comes. It gives whether the
+	// head was whole: the request it begins may have been answered already.
+	function parseHead(mutates self, mutates me OwnHandle) returns bool
+		var whole = true
 		match consumes parseRequestHead(self.arrived, from: self.consumed, maxHead: self.config.maxHeadBytes as Count, maxLine: self.config.maxRequestLineBytes as Count, maxFields: self.config.maxHeaderCount) 'parse'
 			parsed(head, through) then self.headParsed(head, through: through, me: me)
-			needsMore then self.compact()
+			needsMore then whole = false
 			refused(status) then self.refuse(status, me: me)
 		end 'parse'
+		if not whole 'more'
+			self.compact()
+		end 'more'
+		return whole
 	end 'parseHead'
 
 	function headParsed(mutates self, consumes head RequestHead, through Count, mutates me OwnHandle)
@@ -320,14 +325,18 @@ export service Conn implements services.Ends
 			end 'gone'
 		end 'toldToSend'
 		self.phase = ConnPhase.readingBody
-		if length > 0 or chunked 'body'
-			self.arm(self.config.bodyDeadlineMs.clone(), me: me)
-		end 'body'
+		let bodyEnd = try through + length otherwise panic("Conn.headParsed: a body past the largest position")
+		// A request whose body has come with its head, or that has none, is answered at once: its head is never held and its
+		// body deadline never armed.
+		if not chunked and self.arrived.count() >= bodyEnd 'whole'
+			self.answer(head, bodyStart: through, bodyEnd: bodyEnd, requestEnd: bodyEnd, me: me)
+			return
+		end 'whole'
+		self.arm(self.config.bodyDeadlineMs.clone(), me: me)
 		if chunked 'chunks'
 			self.pending = PendingHead.chunked(head, body: ChunkedBody.from(through))
 			return
 		end 'chunks'
-		let bodyEnd = try through + length otherwise panic("Conn.headParsed: a body past the largest position")
 		self.pending = PendingHead.reading(head, bodyStart: through, bodyEnd: bodyEnd)
 	end 'headParsed'
 
