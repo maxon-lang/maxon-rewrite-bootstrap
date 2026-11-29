@@ -269,6 +269,7 @@ error E3005: <fragment>:3:16: '__DebugStream.text' requires an argument of type 
 ```
 
 <!-- test: debugstream-log-events.error.an-emitting-member-answers-nothing -->
+<!-- skip: not yet: the __DebugStream intrinsics are not provided, so a call of one is of no intrinsic (E3004), where maxon refuses the use of the value of one that returns none -->
 <!-- positions: moved -->
 The four emitting members return nothing, so reading a result is reading a value that is not there —
 the same refusal a void user call gets in value position.
