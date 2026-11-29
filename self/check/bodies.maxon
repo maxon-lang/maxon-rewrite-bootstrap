@@ -226,7 +226,7 @@ function checkFunction(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	if not failedSince(errs, mark: mark) and lendsInSelf(c, p: p, ms: ms, f: f, fid: fid) 'lendsPlace'
 		c.typing.lendsPlace.insert(f.id as Count, value: true)
 	end 'lendsPlace'
-	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).retTy != p.builtins.voidTy and not bodyTerminates(ms.tree(), body: f.body) and not endsInEndlessLoop(c, tree: ms.tree(), body: f.body) 'missingReturn'
+	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).retTy != p.builtins.voidTy and not ast.terminatesBody(ms.tree(), ref: f.body) and not endsInEndlessLoop(c, tree: ms.tree(), body: f.body) 'missingReturn'
 		failAt(c, p: p, ms: ms, node: f.id, code: diag.errMissingReturn, msg: diag.missingReturn(f.name), errs: errs)
 	end 'missingReturn'
 	finishFunction(c, node: f.id)

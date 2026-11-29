@@ -3,60 +3,6 @@ function failAt(c Checker, p ast.Project, ms ast.ModuleState, node ast.NodeID, c
 	checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: node), code: code, msg: msg, errs: errs)
 end 'failAt'
 
-// terminates is whether a statement never completes normally: it returns or panics on every path, so a function whose
-// body ends with it needs no return after it. A throw leaves the function, or goes to the handler of a try block around
-// it, which decides for that block whether it terminates.
-function terminates(tree ast.Tree, s ast.NodeID) returns bool
-	let k = tree.kindOf(s)
-	if k == ast.NodeKind.returnStmt or k == ast.NodeKind.throwStmt 'leaves'
-		return true
-	end 'leaves'
-	if k == ast.NodeKind.exprStmt 'expr'
-		let e = ast.exprStmtE(tree, id: s)
-		return tree.kindOf(e) == ast.NodeKind.panicExpr or exitsProcess(tree, e: e) or ast.exprStmtDiverges(tree, id: s)
-	end 'expr'
-	if k == ast.NodeKind.ifStmt 'if'
-		return ast.ifStmtHasElse(tree, id: s) and bodyTerminates(tree, body: ast.ifStmtThenRef(tree, id: s)) and bodyTerminates(tree, body: ast.ifStmtElseRef(tree, id: s))
-	end 'if'
-	if k == ast.NodeKind.ifTryStmt 'ifTry'
-		return ast.ifTryStmtHasElse(tree, id: s) and bodyTerminates(tree, body: ast.ifTryStmtThenRef(tree, id: s)) and bodyTerminates(tree, body: ast.ifTryStmtElseRef(tree, id: s))
-	end 'ifTry'
-	if k == ast.NodeKind.matchStmt 'match'
-		return armsTerminate(tree, core: ast.matchStmtMatch(tree, id: s))
-	end 'match'
-	if k == ast.NodeKind.tryStmt 'try'
-		return bodyTerminates(tree, body: ast.tryStmtBodyRef(tree, id: s)) and (not ast.tryStmtHasOtherwise(tree, id: s) or bodyTerminates(tree, body: ast.tryStmtHandlerRef(tree, id: s)))
-	end 'try'
-	if k == ast.NodeKind.letStmt or k == ast.NodeKind.destructStmt or k == ast.NodeKind.tupleAssignStmt or k == ast.NodeKind.assignStmt or k == ast.NodeKind.discardStmt or k == ast.NodeKind.whileStmt or k == ast.NodeKind.whenStmt or k == ast.NodeKind.forStmt or k == ast.NodeKind.breakStmt or k == ast.NodeKind.continueStmt 'continues'
-		return false
-	end 'continues'
-	panic("the node {s} of kind {k.name} is no statement")
-end 'terminates'
-
-function armsTerminate(tree ast.Tree, core ast.NodeID) returns bool
-	let armsRef = ast.matchCoreArmsRef(tree, id: core)
-	for i in 0 upto tree.listLen(armsRef) 'arms'
-		let arm = tree.listAt(armsRef, index: i) as ast.NodeID
-		if ast.matchArmFalls(tree, id: arm) and i + 1 < tree.listLen(armsRef) 'falls'
-			continue 'arms'
-		end 'falls'
-		let action = ast.matchArmAction(tree, id: arm)
-		if ast.matchArmForm(tree, id: arm) != ast.ArmKind.armPanic and (action == 0 or not terminates(tree, s: action)) 'continues'
-			return false
-		end 'continues'
-	end 'arms'
-	return true
-end 'armsTerminate'
-
-// bodyTerminates is whether the last statement of a body terminates.
-function bodyTerminates(tree ast.Tree, body diag.U32) returns bool
-	let n = tree.listLen(body)
-	if n == 0 'empty'
-		return false
-	end 'empty'
-	return terminates(tree, s: tree.listAt(body, index: n - 1) as ast.NodeID)
-end 'bodyTerminates'
-
 // endsInEndlessLoop is whether the last statement of a body is a `while true` loop that no break leaves, as maxon has it: its
 // only ways out are a return, a throw or a panic inside it, so the end of the body is never reached. The jumps of the body
 // are resolved by the time it is asked.
@@ -81,26 +27,6 @@ function endsInEndlessLoop(c Checker, tree ast.Tree, body diag.U32) returns bool
 	return true
 end 'endsInEndlessLoop'
 
-// endsBlock is whether control never reaches the statement after this one in its block.
-function endsBlock(tree ast.Tree, s ast.NodeID) returns bool
-	let k = tree.kindOf(s)
-	return k == ast.NodeKind.breakStmt or k == ast.NodeKind.continueStmt or terminates(tree, s: s)
-end 'endsBlock'
-
-// liveCount is how many statements of a block can run: those up to the first that terminates or jumps out of the block.
-// The rest are type-checked like any code, but record no calls and are not lowered, so they instantiate nothing. A break or
-// a continue ends only its own block's live statements: it may leave an enclosing block that is not a loop, so it never
-// makes that block terminate.
-function liveCount(tree ast.Tree, body diag.U32) returns Count
-	let n = tree.listLen(body)
-	for i in 0 upto n 'each'
-		if endsBlock(tree, s: tree.listAt(body, index: i) as ast.NodeID) 'ends'
-			return i + 1
-		end 'ends'
-	end 'each'
-	return n
-end 'liveCount'
-
 // keywordTerminator is the word that ends a block by being written as a statement: no statement after it runs, whatever
 // follows. A call of a function that never returns, or a statement that ends on every path, does not count: those are not
 // named by a keyword at the start of the statement.
@@ -121,25 +47,11 @@ function keywordTerminator(tree ast.Tree, s ast.NodeID) returns table.Option wit
 	if k == ast.NodeKind.exprStmt and tree.kindOf(ast.exprStmtE(tree, id: s)) == ast.NodeKind.panicExpr 'panic'
 		return table.Option.some("panic")
 	end 'panic'
-	if k == ast.NodeKind.exprStmt and exitsProcess(tree, e: ast.exprStmtE(tree, id: s)) 'exit'
+	if k == ast.NodeKind.exprStmt and ast.exitsProcess(tree, e: ast.exprStmtE(tree, id: s)) 'exit'
 		return table.Option.some("Process.exit")
 	end 'exit'
 	return table.Option.none
 end 'keywordTerminator'
-
-// exitsProcess is whether an expression is a call of Process.exit, which ends the process and never returns: a statement
-// that is one ends its path as a panic does, so nothing after it runs and a function that ends with it needs no return.
-function exitsProcess(tree ast.Tree, e ast.NodeID) returns bool
-	if tree.kindOf(e) != ast.NodeKind.callExpr 'call'
-		return false
-	end 'call'
-	let callee = ast.callExprCallee(tree, id: e)
-	if tree.kindOf(callee) != ast.NodeKind.memberExpr or ast.memberExprName(tree, id: callee) != "exit" 'member'
-		return false
-	end 'member'
-	let owner = ast.memberExprObj(tree, id: callee)
-	return tree.kindOf(owner) == ast.NodeKind.nameExpr and ast.nameExprName(tree, id: owner) == "Process"
-end 'exitsProcess'
 
 // failUnreachable reports the statement that follows a keyword terminator, where the code after it starts.
 function failUnreachable(mutates c Checker, tree ast.Tree, body diag.U32, index Count, mutates errs diag.ErrorList)
@@ -162,7 +74,7 @@ end 'checkBlock'
 // checkStmts types the statements of a block. Each stops at its first error and the ones after it are typed all the same,
 // until an error halts the body (haltsBody).
 function checkStmts(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, body diag.U32, mutates errs diag.ErrorList)
-	var live = liveCount(ms.tree(), body: body)
+	var live = ast.liveCount(ms.tree(), ref: body)
 	let outer = c.dead
 	let count = ms.tree().listLen(body)
 	var seen = errs.count()
@@ -181,7 +93,7 @@ function checkStmts(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 		let s = ms.tree().listAt(body, index: i) as ast.NodeID
 		checkStmt(c, p: p, ms: ms, s: s, errs: errs)
 		// A call that never comes back is known to be one once it is checked.
-		if i < live and endsBlock(ms.tree(), s: s) 'ends'
+		if i < live and ast.blockEnds(ms.tree(), s: s) 'ends'
 			live = i + 1
 		end 'ends'
 	end 'each'

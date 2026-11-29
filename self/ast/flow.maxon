@@ -1,12 +1,14 @@
-// terminates is whether a statement never completes normally: it returns or panics on every path, so a function whose
-// body ends with it needs no return after it.
+// terminates is whether a statement never completes normally: it returns, panics or ends the process on every path, so a
+// function whose body ends with it needs no return after it. A throw leaves the function, or goes to the handler of a try
+// block around it, which decides for that block whether it terminates.
 export function terminates(t Tree, s NodeID) returns bool
 	let k = t.kindOf(s)
 	if k == NodeKind.returnStmt or k == NodeKind.throwStmt 'leaves'
 		return true
 	end 'leaves'
 	if k == NodeKind.exprStmt 'expr'
-		return t.kindOf(exprStmtE(t, id: s)) == NodeKind.panicExpr or exprStmtDiverges(t, id: s)
+		let e = exprStmtE(t, id: s)
+		return t.kindOf(e) == NodeKind.panicExpr or exitsProcess(t, e: e) or exprStmtDiverges(t, id: s)
 	end 'expr'
 	if k == NodeKind.ifStmt 'if'
 		return ifStmtHasElse(t, id: s) and terminatesBody(t, ref: ifStmtThenRef(t, id: s)) and terminatesBody(t, ref: ifStmtElseRef(t, id: s))
@@ -20,8 +22,25 @@ export function terminates(t Tree, s NodeID) returns bool
 	if k == NodeKind.tryStmt 'try'
 		return terminatesBody(t, ref: tryStmtBodyRef(t, id: s)) and (not tryStmtHasOtherwise(t, id: s) or terminatesBody(t, ref: tryStmtHandlerRef(t, id: s)))
 	end 'try'
-	return false
+	if k == NodeKind.letStmt or k == NodeKind.destructStmt or k == NodeKind.tupleAssignStmt or k == NodeKind.assignStmt or k == NodeKind.discardStmt or k == NodeKind.whileStmt or k == NodeKind.whenStmt or k == NodeKind.forStmt or k == NodeKind.breakStmt or k == NodeKind.continueStmt 'continues'
+		return false
+	end 'continues'
+	panic("the node {s} of kind {k.name} is no statement")
 end 'terminates'
+
+// exitsProcess is whether an expression is a call of Process.exit, which ends the process and never returns: a statement
+// that is one ends its path as a panic does, so nothing after it runs and a function that ends with it needs no return.
+export function exitsProcess(t Tree, e NodeID) returns bool
+	if t.kindOf(e) != NodeKind.callExpr 'call'
+		return false
+	end 'call'
+	let callee = callExprCallee(t, id: e)
+	if t.kindOf(callee) != NodeKind.memberExpr or memberExprName(t, id: callee) != "exit" 'member'
+		return false
+	end 'member'
+	let owner = memberExprObj(t, id: callee)
+	return t.kindOf(owner) == NodeKind.nameExpr and nameExprName(t, id: owner) == "Process"
+end 'exitsProcess'
 
 // bodyDiverges is whether a call of the function f never comes back, as maxon proves of a body: f states no throws, so no
 // try in it passes a failure on, no return or throw is written anywhere in it, and its last statement is a panic.
@@ -90,7 +109,7 @@ export function terminatesBody(t Tree, ref diag.U32) returns bool
 end 'terminatesBody'
 
 // blockEnds is whether control never reaches the statement after this one in its block.
-function blockEnds(t Tree, s NodeID) returns bool
+export function blockEnds(t Tree, s NodeID) returns bool
 	let k = t.kindOf(s)
 	return k == NodeKind.breakStmt or k == NodeKind.continueStmt or terminates(t, s: s)
 end 'blockEnds'
