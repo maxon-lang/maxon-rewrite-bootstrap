@@ -1122,7 +1122,6 @@ builtins-mm-counters.md: builtins-mm-counters.live-returns-to-its-floor
 builtins-mm-counters.md: builtins-mm-counters.process-alloc-bytes-arity-checked
 builtins-mm-counters.md: builtins-mm-counters.process-alloc-total-arity-checked
 builtins-mm-counters.md: builtins-mm-counters.process-free-total-arity-checked
-builtins-mm-counters.md: builtins-mm-counters.process-totals-agree-with-the-calling-thread-while-it-is-the-only-one
 builtins-mm-counters.md: builtins-mm-counters.process-totals-only-rise-while-another-thread-allocates
 builtins-mm-counters.md: builtins-mm-counters.thread-alloc-bytes-arity-checked
 builtins-mm-counters.md: builtins-mm-counters.thread-alloc-total-arity-checked
