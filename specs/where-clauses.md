@@ -544,15 +544,15 @@ type Point implements Adder
 	end 'create'
 
 	function add(a Code, b Code) returns Code
-		return self.x + a + b
+		return try self.x + a + b otherwise panic("out of range")
 	end 'add'
 end 'Point'
 
 type Box uses T where T implements Adder
 	export var item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
 	function go() returns Code

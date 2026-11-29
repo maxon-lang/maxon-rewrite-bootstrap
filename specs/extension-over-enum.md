@@ -624,6 +624,7 @@ error E3006: <fragment>:13:11: Duplicate method 'code' in type 'Direction'
 ```
 
 <!-- test: error.an-enum-extension-may-not-declare-storage -->
+<!-- skip: language difference: a syntax error is the parser's generic error, not a dedicated diagnostic, so maxon's E2015 for a var or let declared in an extension body is the parser's E2010 here (README, Where it differs from Maxon: a syntax error is the parser's generic message and code) -->
 ```maxon
 enum Color
 	red

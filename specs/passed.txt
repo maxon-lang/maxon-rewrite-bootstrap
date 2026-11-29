@@ -4331,6 +4331,8 @@ interface-dispatch.md: dispatch-extended-interface
 interface-dispatch.md: dispatch-interface-return-type
 interface-dispatch.md: dispatch-multiple-methods
 interface-dispatch.md: dispatch-multiple-types
+interface-dispatch.md: dispatch-named-args-out-of-order @x64-windows,x64-linux
+interface-dispatch.md: dispatch-named-first-arg @x64-windows,x64-linux
 interface-dispatch.md: dispatch-nonconforming-error
 interface-dispatch.md: dispatch-same-type-twice
 interface-dispatch.md: dispatch-three-types
@@ -6570,8 +6572,8 @@ parameter-reassignment.md: a-parameter-copied-into-a-local-var-may-be-reassigned
 parameter-reassignment.md: a-string-parameter-copied-into-a-local-var-may-be-appended-to
 parameter-reassignment.md: error.a-closure-with-a-mutable-parameter-does-not-fit-an-unmarked-function-type
 parameter-reassignment.md: error.a-function-with-a-mutable-parameter-does-not-fit-an-unmarked-function-type
-parameter-reassignment.md: error.a-let-handed-to-a-mutable-parameter-is-refused @x64-linux
-parameter-reassignment.md: error.a-literal-handed-to-a-mutable-parameter-is-refused @x64-linux
+parameter-reassignment.md: error.a-let-handed-to-a-mutable-parameter-is-refused @x64-windows,x64-linux
+parameter-reassignment.md: error.a-literal-handed-to-a-mutable-parameter-is-refused @x64-windows,x64-linux
 parameter-reassignment.md: error.a-method-reassigning-its-parameter-is-refused
 parameter-reassignment.md: error.a-parameter-reassigned-on-one-branch-is-refused
 parameter-reassignment.md: error.an-expression-handed-to-a-mutable-parameter-is-refused
@@ -6648,11 +6650,11 @@ pass-by-reference.md: pass-by-reference.error.a-function-value-names-no-paramete
 pass-by-reference.md: pass-by-reference.error.a-let-handed-through-a-callback-parameter-is-refused
 pass-by-reference.md: pass-by-reference.error.a-let-handed-to-a-by-reference-function-value-is-refused
 pass-by-reference.md: pass-by-reference.error.a-let-handed-to-a-callback-is-refused-when-a-body-of-its-shape-writes-it
-pass-by-reference.md: pass-by-reference.error.a-literal-handed-to-a-by-reference-function-value-is-refused @x64-linux
-pass-by-reference.md: pass-by-reference.error.a-literal-handed-to-a-by-reference-interface-requirement-is-refused @x64-linux
-pass-by-reference.md: pass-by-reference.error.a-literal-handed-to-a-by-reference-parameter-of-a-function-type-is-refused @x64-linux
+pass-by-reference.md: pass-by-reference.error.a-literal-handed-to-a-by-reference-function-value-is-refused @x64-windows,x64-linux
+pass-by-reference.md: pass-by-reference.error.a-literal-handed-to-a-by-reference-interface-requirement-is-refused @x64-windows,x64-linux
+pass-by-reference.md: pass-by-reference.error.a-literal-handed-to-a-by-reference-parameter-of-a-function-type-is-refused @x64-windows,x64-linux
 pass-by-reference.md: pass-by-reference.error.a-loop-variable-handed-to-a-parameter-that-reassigns-it-is-refused
-pass-by-reference.md: pass-by-reference.error.an-expression-handed-to-a-by-reference-function-value-is-refused @x64-linux
+pass-by-reference.md: pass-by-reference.error.an-expression-handed-to-a-by-reference-function-value-is-refused @x64-windows,x64-linux
 pass-by-reference.md: pass-by-reference.error.an-integer-var-handed-to-a-float-parameter-is-refused-before-any-cell-is-shared
 pass-by-reference.md: pass-by-reference.error.an-unmarked-parameter-handed-to-a-by-reference-function-value-is-refused
 pass-by-reference.md: pass-by-reference.expression-creates-temporary
@@ -6663,7 +6665,7 @@ pass-by-reference.md: pass-by-reference.function-value-closure-and-named-share-o
 pass-by-reference.md: pass-by-reference.function-value-forwarded-through-a-caller-updates-the-variable
 pass-by-reference.md: pass-by-reference.function-value-held-in-a-field-updates-the-variable
 pass-by-reference.md: pass-by-reference.immutable-primitive-ref
-pass-by-reference.md: pass-by-reference.let-to-mutating-param-error @x64-linux
+pass-by-reference.md: pass-by-reference.let-to-mutating-param-error @x64-windows,x64-linux
 pass-by-reference.md: pass-by-reference.literal-creates-temporary
 pass-by-reference.md: pass-by-reference.multiple-params-mixed
 pass-by-reference.md: pass-by-reference.mutate-float-ref
@@ -7175,7 +7177,7 @@ reference-identity.md: static-array-of-literals
 regions-async-lend.md: a-field-of-a-local-handed-by-reference-is-written-by-the-coroutine
 regions-async-lend.md: a-holder-reassigned-after-its-await-in-a-loop-is-accepted
 regions-async-lend.md: a-lent-variable-reassigned-in-a-try-body-is-refused
-regions-async-lend.md: a-literal-at-a-by-reference-position-of-an-async-call-is-refused @x64-linux
+regions-async-lend.md: a-literal-at-a-by-reference-position-of-an-async-call-is-refused @x64-windows,x64-linux
 regions-async-lend.md: a-loop-that-reassigns-the-lent-holder-is-refused
 regions-async-lend.md: a-read-after-the-cancel-is-accepted
 regions-async-lend.md: a-read-between-the-async-and-the-await-is-refused
@@ -10176,6 +10178,7 @@ where-clauses.md: where-clauses.two-constraints
 where-clauses.md: where-clauses.user-defined
 where-clauses.md: where-clauses.witness-dispatch-in-loop
 where-clauses.md: where-clauses.witness-exitcode-return-high
+where-clauses.md: where-clauses.witness-multi-arg-first-arg-labelled @x64-windows,x64-linux
 where-clauses.md: where-clauses.witness-multi-arg-labelled
 where-clauses.md: where-clauses.witness-multi-arg-out-of-order
 where-clauses.md: where-clauses.witness-multi-arg-ranged-return

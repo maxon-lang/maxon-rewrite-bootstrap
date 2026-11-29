@@ -222,7 +222,7 @@ type Summer implements Combiner
 	let bias as Integer
 
 	function combine(first Integer, second Integer) returns Integer
-		return bias + first + second
+		return try bias + first + second otherwise panic("out of range")
 	end 'combine'
 
 	static function create(bias Integer) returns Self
@@ -236,7 +236,7 @@ end 'combineVia'
 
 function main() returns ExitCode
 	let s = Summer.create(0)
-	return combineVia(s)
+	return try combineVia(s) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -346,7 +346,7 @@ type Difference implements Subtractor
 	let bias as Integer
 
 	function subtract(minuend Integer, subtrahend Integer) returns Integer
-		return minuend - subtrahend + bias
+		return try minuend - subtrahend + bias otherwise panic("out of range")
 	end 'subtract'
 
 	static function create(bias Integer) returns Self
@@ -360,7 +360,7 @@ end 'subtractVia'
 
 function main() returns ExitCode
 	let d = Difference.create(0)
-	return subtractVia(d)
+	return try subtractVia(d) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

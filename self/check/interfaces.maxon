@@ -284,7 +284,7 @@ function witnessCall(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	end 'unclaimed'
 	let selfParams = requirementParams(p, ms: ms, iface: named[0].iface)
 	let selfArgs = requirementBindings(iface, req: named[0])
-	let specs = applySpecs(p, ms: ms, specs: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).params.clone(), params: selfParams, args: selfArgs)
+	let specs = dispatchedSpecs(applySpecs(p, ms: ms, specs: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).params.clone(), params: selfParams, args: selfArgs))
 	var info = requirementCall(p, ms: ms, sig: sig, receiver: receiver, specs: specs)
 	let mark = errs.count()
 	info.ordered = bindArgs(c, p: p, ms: ms, call: call, callee: "{ifaceName}.{name}", specs: specs, receivers: 0, argsChecked: false, payload: false, errs: errs)
@@ -324,3 +324,13 @@ function unclaimedIn(mutates ms ast.ModuleState, p ast.Project, iface ast.TypeID
 	end 'types'
 	return ""
 end 'unclaimedIn'
+
+// dispatchedSpecs are the parameters of a requirement as a call through the interface binds them: its first argument may
+// carry its label whatever its default, as maxon binds a dispatch, since no conformer's declaration could refuse it.
+function dispatchedSpecs(consumes specs ast.ParamSpecList) returns ast.ParamSpecList
+	var named = specs
+	if named.count() > 0 'first'
+		named[0].labelled = true
+	end 'first'
+	return named
+end 'dispatchedSpecs'

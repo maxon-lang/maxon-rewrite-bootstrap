@@ -1406,7 +1406,7 @@ function boundCall(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 	end 'frozen'
 	let selfParams = requirementParams(p, ms: ms, iface: iface)
 	let selfArgs = requirementBindings(param, req: req)
-	let specs = applySpecs(p, ms: ms, specs: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).params.clone(), params: selfParams, args: selfArgs)
+	let specs = dispatchedSpecs(applySpecs(p, ms: ms, specs: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).params.clone(), params: selfParams, args: selfArgs))
 	let calleeName = "{nameOfType(p, ms: ms, t: param)}.{name}"
 	var info = requirementCall(p, ms: ms, sig: sig, receiver: receiver, specs: specs)
 	let mark = errs.count()
