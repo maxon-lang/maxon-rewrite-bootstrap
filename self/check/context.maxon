@@ -561,7 +561,8 @@ end 'requireSigned64'
 // A Mismatch is how the place that needs a value words one that is not of the type the place needs.
 export union Mismatch
 	expectedGot
-	argument(label String)
+	// element is whether the parameter takes an element of the collection it is called on, as a built-in's does.
+	argument(label String, element bool)
 	// bare is the place without the type that holds it, which the messages about a function value leave out.
 	assignment(place String, bare String)
 	returned
@@ -570,16 +571,28 @@ export union Mismatch
 		return match self 'm'
 			assignment(_, _) gives true
 			expectedGot gives false
-			argument(_) gives false
+			argument(_, _) gives false
 			returned gives false
 		end 'm'
 	end 'isAssignment'
+
+	// takesCodepoint is whether a character literal is its code point at the place where it expects an integer, as maxon's
+	// is: a return, an assignment, an element of a collection literal and an argument that takes an element of the collection
+	// a built-in is called on, but no argument of any other function.
+	export function takesCodepoint() returns bool
+		return match self 'm'
+			expectedGot gives false
+			argument(_, element) gives element
+			assignment(_, _) gives true
+			returned gives true
+		end 'm'
+	end 'takesCodepoint'
 
 	// castable is whether a cast to expected would make the value fit.
 	export function words(expected String, got String, castable bool) returns String
 		return match self 'm'
 			expectedGot gives diag.expectedGotCast(expected, got: got) if castable else diag.expectedGot(expected, got: got)
-			argument(label) gives diag.argTypeMismatchCast(label, expected: expected, got: got) if castable else diag.argTypeMismatch(label, expected: expected, got: got)
+			argument(label, _) gives diag.argTypeMismatchCast(label, expected: expected, got: got) if castable else diag.argTypeMismatch(label, expected: expected, got: got)
 			assignment(place, _) gives diag.assignMismatchCast(got, place: place, expected: expected) if castable else diag.assignMismatch(got, place: place, expected: expected)
 			returned gives diag.returnTypeMismatch(got, expected: expected)
 		end 'm'
@@ -590,7 +603,7 @@ export union Mismatch
 	export function conformWords(got String, iface String) returns String
 		return match self 'm'
 			expectedGot gives diag.notConforming(got, iface: iface)
-			argument(label) gives diag.argNotConforming(label, got: got, iface: iface)
+			argument(label, _) gives diag.argNotConforming(label, got: got, iface: iface)
 			assignment(place, _) gives diag.assignNotConforming(place, got: got, iface: iface)
 			returned gives diag.returnNotConforming(got, iface: iface)
 		end 'm'
@@ -600,7 +613,7 @@ export union Mismatch
 	export function wideningWords(iface String, fn String) returns String
 		return match self 'm'
 			expectedGot gives "Cannot use a value as the interface type '{iface}'"
-			argument(label) gives "Cannot pass a value as {label}, which is declared at the interface type '{iface}'"
+			argument(label, _) gives "Cannot pass a value as {label}, which is declared at the interface type '{iface}'"
 			assignment(place, bare) gives "Cannot store a value into the {memberPlace(place, bare: bare)}, which is declared at the interface type '{iface}'"
 			returned gives "Cannot return a value from '{fn}' as the interface type '{iface}'"
 		end 'm'
@@ -610,7 +623,7 @@ export union Mismatch
 	export function opaqueWords(expected String) returns String
 		return match self 'm'
 			expectedGot gives diag.expectedGot(expected, got: "type parameter")
-			argument(label) gives diag.argTypeMismatchOpaque(label, expected: expected, reason: diag.opaqueTypeParameterReason())
+			argument(label, _) gives diag.argTypeMismatchOpaque(label, expected: expected, reason: diag.opaqueTypeParameterReason())
 			assignment(place, _) gives diag.assignMismatch("type parameter", place: place, expected: expected)
 			returned gives diag.returnTypeMismatch("type parameter", expected: expected)
 		end 'm'
@@ -620,7 +633,7 @@ export union Mismatch
 	export function functionWords(expected String) returns String
 		return match self 'm'
 			expectedGot gives diag.expectedGot(expected, got: "function")
-			argument(label) gives diag.functionValuePassed(label, expected: expected, hint: diag.functionValueHint())
+			argument(label, _) gives diag.functionValuePassed(label, expected: expected, hint: diag.functionValueHint())
 			assignment(_, bare) gives diag.functionValueAssigned(bare, expected: expected, hint: diag.functionValueHint())
 			returned gives diag.functionValueReturned(expected, hint: diag.functionValueHint())
 		end 'm'
@@ -630,7 +643,7 @@ export union Mismatch
 	export function shapeWords(expected String, got String) returns String
 		return match self 'm'
 			expectedGot gives diag.expectedGot(expected, got: got)
-			argument(label) gives diag.argTypeMismatch(label, expected: expected, got: got)
+			argument(label, _) gives diag.argTypeMismatch(label, expected: expected, got: got)
 			assignment(_, bare) gives diag.functionShapeAssigned(bare, expected: expected, got: got)
 			returned gives diag.functionShapeReturned(expected, got: got)
 		end 'm'
@@ -686,6 +699,12 @@ export function coerce(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	if assignable(p, ms: ms, src: src, dst: target) 'ok'
 		return true
 	end 'ok'
+	if sk == ast.TypeKind.primCharacter and dk == ast.TypeKind.intRange and wrong.takesCodepoint() 'codepoint'
+		let point = integerized(c, p: p, ms: ms, e: node, t: src, other: target)
+		if point != src 'literal'
+			return coerce(c, p: p, ms: ms, node: node, at: at, src: point, target: target, wrong: wrong, errs: errs)
+		end 'literal'
+	end 'codepoint'
 	match consumes refitConstant(c, p: p, ms: ms, node: node, at: at, src: src, target: target, errs: errs) 'constant'
 		some(fits) then return fits
 		none then break
@@ -726,7 +745,7 @@ export function coerce(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	if dk == ast.TypeKind.intRange and ast.isFloatType(ms.types, reads: p.types, t: src) 'lossy'
 		let lossy = diag.lossyFloatConversion(ast.typeName(ms.types, reads: p.types, t: target))
 		let msg = match wrong 'where'
-			argument(label) gives "argument {label}: {lossy}"
+			argument(label, _) gives "argument {label}: {lossy}"
 			expectedGot gives lossy
 			assignment(_, _) gives lossy
 			returned gives lossy

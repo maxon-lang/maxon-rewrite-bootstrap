@@ -298,8 +298,8 @@ typealias Byte = int(0 to u8.max)
 
 typealias ByteArray = Array with Byte
 
-function fill(sink ByteArray)
-	let scratch = ByteArray.create(0)
+function fill(mutates sink ByteArray)
+	var scratch = ByteArray.create(0)
 	scratch.push('x')
 	var i = 0 as Count
 	while i < 3 'each'
@@ -309,9 +309,9 @@ function fill(sink ByteArray)
 end 'fill'
 
 function main() returns ExitCode
-	let sink = ByteArray.create(0)
+	var sink = ByteArray.create(0)
 	fill(sink)
-	return sink.count()
+	return try sink.count() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

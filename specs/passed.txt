@@ -879,6 +879,7 @@ block-condition-temporaries.md: ternary-arm-temp-false
 block-condition-temporaries.md: ternary-arm-temp-true
 block-condition-temporaries.md: try-in-a-while-condition
 block-condition-temporaries.md: while-condition-temp-per-iteration
+block-scope-drops.md: local-declared-before-a-loop-drops-once-after-it
 block-scope-drops.md: nested-owned-bindings
 block-scope-drops.md: owned-binding-in-if
 block-scope-drops.md: owned-binding-in-loop

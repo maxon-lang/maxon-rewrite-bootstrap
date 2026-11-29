@@ -209,6 +209,24 @@ function recordDefaults(mutates c Checker, call ast.NodeID, specs ast.ParamSpecL
 	end 'each'
 end 'recordDefaults'
 
+// takesElement is whether the parameter spec of the call is one that takes an element of the collection a built-in is
+// called on: a built-in's parameter declared with the collection's type parameter.
+function takesElement(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, spec ast.ParamSpec) returns bool
+	if not c.typing.calls.has(call as Count) 'unrecorded'
+		return false
+	end 'unrecorded'
+	let fn = c.typing.calls.expect(call as Count, what: "call").fn
+	if fn == ast.noFunc or c.typing.calls.expect(call as Count, what: "call").intrinsic == ast.Intrinsic.intrNone 'declared'
+		return false
+	end 'declared'
+	for declared in ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).params 'each'
+		if declared.name == spec.name 'named'
+			return typeHasKind(p, ms: ms, t: declared.ty, kind: ast.TypeKind.typeParam)
+		end 'named'
+	end 'each'
+	return false
+end 'takesElement'
+
 // coerceArg checks an argument against its parameter, which a 'mutates' or 'sets' parameter takes exactly, and a let
 // parameter takes the contents of a frozen value for. Any other parameter is given a copy of them, which fix writes,
 // where they can be copied.
@@ -249,7 +267,7 @@ function coerceArg(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 	if payload 'payload'
 		return coerce(c, p: p, ms: ms, node: value, at: closingOffset(c, p: p, ms: ms, call: call), src: t, target: spec.ty, wrong: Mismatch.expectedGot, errs: errs)
 	end 'payload'
-	return coerce(c, p: p, ms: ms, node: value, at: offsetOf(c, p: p, ms: ms, node: call), src: t, target: spec.ty, wrong: Mismatch.argument(argumentLabel(spec.name)), errs: errs)
+	return coerce(c, p: p, ms: ms, node: value, at: offsetOf(c, p: p, ms: ms, node: call), src: t, target: spec.ty, wrong: Mismatch.argument(argumentLabel(spec.name), element: takesElement(c, p: p, ms: ms, call: call, spec: spec)), errs: errs)
 end 'coerceArg'
 
 // fixedBytes is whether a type is a FixedArray of bytes, of any count (an argument after the element), which a built-in's byte buffer takes as it takes a

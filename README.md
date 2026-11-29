@@ -5071,7 +5071,10 @@ quotes are read as maxon's one token is, by place: where an operand stands, a qu
 a test name does, it is that (`try 'x'.m()` calls a method of a character, as a `.` after the quote says, and `try 'x'` opens
 a block). A literal that is the whole of an operand beside an integer is its code point (`cp - '0'`, `cp == '-'`, `'A' + 1`
 is 66, and a `match` arm on an integer), where its cluster is one code point: a `Codepoint` in an operation that is no
-comparison and of which neither operand names an alias, as maxon's is, and otherwise a constant; a Character that is no literal never
+comparison and of which neither operand names an alias, as maxon's is, and otherwise a constant. So is a literal where an
+integer is expected by a `return`, an assignment, an element of a collection literal, or an argument that takes an element of
+the collection a built-in is called on (`bytes.push('x')`), but not by an argument of any other function (`check.Mismatch`'s
+`takesCodepoint`), as in maxon; a Character that is no literal never
 converts, and `'a' == "a"` is `E3005`. Characters are equal and ordered by their bytes, interpolate as their text (`{c:q}` in
 single quotes), match by literal and by range (`'a' to 'z'`), and have `byteLength()`, `codepoint()`,
 `asciiValue()` (`CharacterError.notAscii`), `equals`, and `bytes()` and `codepoints()`, views of a String of its bytes as maxon's are
