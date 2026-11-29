@@ -5,10 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
-	"os/exec"
-	"strconv"
-	"strings"
 	"sync"
 	"time"
 )
@@ -42,45 +38,6 @@ const (
 // alone: the landing goes on without one.
 var errLockRefused = errors.New("origin refuses to create the lock")
 
-// gitProgram is where git is, found once. A command named by its bare name is looked up on every start: on Windows that is a
-// stat of each directory of PATH for each extension of PATHEXT, and `go test` writes each of them to the test's log and
-// resolves its path again when it checks the log against the cache, which made the Go tests' step wait a minute for the
-// hundreds of git commands of the landing's tests.
-var gitProgram = sync.OnceValue(func() string {
-	if path, err := exec.LookPath("git"); err == nil {
-		return path
-	}
-	return "git"
-})
-
-// landGit runs git in a checkout, from which the landing's commands read their answers.
-type landGit struct {
-	dir string
-	env []string
-}
-
-// with is the same checkout with more variables in the environment of its commands.
-func (g landGit) with(env ...string) landGit {
-	return landGit{g.dir, append(append([]string(nil), g.env...), env...)}
-}
-
-// run runs git and gives what it wrote to its standard output, without the line ends around it. A failure says what git
-// wrote to its standard error.
-func (g landGit) run(ctx context.Context, args ...string) (string, error) {
-	ctx, cancel := context.WithTimeout(ctx, landGitTimeout)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, gitProgram(), args...)
-	cmd.Dir = g.dir
-	// A credential prompt would wait on a terminal that no agent has.
-	cmd.Env = append(append(os.Environ(), "GIT_TERMINAL_PROMPT=0"), g.env...)
-	var stdout, stderr strings.Builder
-	cmd.Stdout, cmd.Stderr = &stdout, &stderr
-	if err := cmd.Run(); err != nil {
-		return strings.TrimSpace(stdout.String()), fmt.Errorf("git %s: %w: %s", strings.Join(args, " "), err, strings.TrimSpace(stderr.String()))
-	}
-	return strings.TrimSpace(stdout.String()), nil
-}
-
 // lockTiming holds the times of the lock, which tests shorten.
 type lockTiming struct {
 	stale, refresh, poll, wait time.Duration
@@ -100,14 +57,15 @@ type lockHolder struct {
 
 // landLock is the lock of one landing.
 type landLock struct {
-	git    landGit
+	git    landRepo
 	who    string
 	branch string
 	timing lockTiming
 	now    func() time.Time
 	out    io.Writer
-	// after gives a channel that receives when the refresh is due, time.After when nil. refreshed, when not nil, is called
-	// each time a refresh has ended. Tests set both, to refresh when they say and to wait for it, not for a time.
+	// after gives a channel that receives when a wait is over (the refresh's, and the poll's for a lock that another holds),
+	// time.After when nil. refreshed, when not nil, is called each time a refresh has ended. Tests set both, to wait and to
+	// refresh when they say, not for a time.
 	after     func(time.Duration) <-chan time.Time
 	refreshed func()
 
@@ -129,47 +87,32 @@ func (k *landLock) message(at time.Time) string {
 
 // newCommit makes the commit that a lock points at, on main's tree, without touching the checkout.
 func (k *landLock) newCommit(ctx context.Context, at time.Time) (string, error) {
-	stamp := at.UTC().Format(time.RFC3339)
-	g := k.git.with("GIT_AUTHOR_NAME="+k.who, "GIT_AUTHOR_EMAIL="+lockCommitEmail, "GIT_AUTHOR_DATE="+stamp,
-		"GIT_COMMITTER_NAME="+k.who, "GIT_COMMITTER_EMAIL="+lockCommitEmail, "GIT_COMMITTER_DATE="+stamp)
-	return g.run(ctx, "commit-tree", landMain+"^{tree}", "-p", landMain, "-m", k.message(at))
-}
-
-// push pushes to the lock's ref with a lease: an empty expect is "only if the ref is absent", a sha is "only if it still is
-// that", and the server decides, so two landings never both succeed.
-func (k *landLock) push(ctx context.Context, expect, refspec string) error {
-	_, err := k.git.run(ctx, "push", "--quiet", "--force-with-lease="+landLockRef+":"+expect, landRemote, refspec)
-	return err
+	return k.git.newLockCommit(ctx, k.who, at, k.message(at))
 }
 
 // read is who holds the lock on origin, nil when nobody does.
 func (k *landLock) read(ctx context.Context) (*lockHolder, error) {
-	listed, err := k.git.run(ctx, "ls-remote", landRemote, landLockRef)
+	listed, err := k.git.lockRef(ctx)
 	if err != nil || listed == "" {
 		return nil, err
 	}
-	tracking := "refs/remotes/" + landRemote + "/land-lock"
-	if _, err := k.git.run(ctx, "fetch", "--quiet", landRemote, "+"+landLockRef+":"+tracking); err != nil {
+	holder, err := k.git.fetchLock(ctx)
+	if err != nil {
 		// Released between the two commands.
-		if again, listErr := k.git.run(ctx, "ls-remote", landRemote, landLockRef); listErr == nil && again == "" {
+		if again, listErr := k.git.lockRef(ctx); listErr == nil && again == "" {
 			return nil, nil
 		}
 		return nil, err
 	}
-	sha, err := k.git.run(ctx, "rev-parse", tracking)
-	if err != nil {
-		return nil, err
+	return &holder, nil
+}
+
+// timer gives a channel that receives when d is over.
+func (k *landLock) timer(d time.Duration) <-chan time.Time {
+	if k.after != nil {
+		return k.after(d)
 	}
-	fields, err := k.git.run(ctx, "log", "-1", "--format=%ct%n%s", sha)
-	if err != nil {
-		return nil, err
-	}
-	seconds, text, _ := strings.Cut(fields, "\n")
-	unix, err := strconv.ParseInt(seconds, 10, 64)
-	if err != nil {
-		return nil, fmt.Errorf("the lock's commit %s has no time: %w", sha, err)
-	}
-	return &lockHolder{sha, text, time.Unix(unix, 0)}, nil
+	return time.After(d)
 }
 
 // acquire takes the lock, waiting for the one who holds it, at most the wait, and breaking one that is stale. It gives
@@ -182,7 +125,7 @@ func (k *landLock) acquire(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		pushErr := k.push(ctx, "", sha+":"+landLockRef)
+		pushErr := k.git.pushLock(ctx, "", sha)
 		if pushErr == nil {
 			k.hold(sha)
 			return nil
@@ -202,7 +145,7 @@ func (k *landLock) acquire(ctx context.Context) error {
 		refusedBefore = false
 		age := k.now().Sub(holder.at).Round(time.Second)
 		if age >= k.timing.stale {
-			if err := k.push(ctx, holder.sha, ":"+landLockRef); err == nil {
+			if err := k.git.deleteLock(ctx, holder.sha); err == nil {
 				fmt.Fprintf(k.out, "Broke the lock of %q: it is %s old, and a lock is stale after %s\n", holder.text, age, k.timing.stale)
 			}
 			continue
@@ -214,7 +157,7 @@ func (k *landLock) acquire(ctx context.Context) error {
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
-		case <-time.After(k.timing.poll):
+		case <-k.timer(k.timing.poll):
 		}
 	}
 }
@@ -232,15 +175,11 @@ func (k *landLock) hold(sha string) {
 
 func (k *landLock) refreshEvery(stop <-chan struct{}) {
 	defer k.stopped.Done()
-	after := k.after
-	if after == nil {
-		after = time.After
-	}
 	for {
 		select {
 		case <-stop:
 			return
-		case <-after(k.timing.refresh):
+		case <-k.timer(k.timing.refresh):
 			k.refresh()
 			if k.refreshed != nil {
 				k.refreshed()
@@ -260,7 +199,7 @@ func (k *landLock) refresh() {
 	ctx := context.Background()
 	sha, err := k.newCommit(ctx, k.now())
 	if err == nil {
-		err = k.push(ctx, k.sha, sha+":"+landLockRef)
+		err = k.git.pushLock(ctx, k.sha, sha)
 	}
 	if err != nil {
 		k.lost = err
@@ -286,11 +225,11 @@ func (k *landLock) stillHeld(ctx context.Context) error {
 	if k.now().Sub(k.fresh) < k.timing.stale {
 		return nil
 	}
-	listed, err := k.git.run(ctx, "ls-remote", landRemote, landLockRef)
+	sha, err := k.git.lockRef(ctx)
 	if err != nil {
 		return err
 	}
-	if sha, _, _ := strings.Cut(listed, "\t"); sha != k.sha {
+	if sha != k.sha {
 		return errors.New("the lock was lost: another landing broke it as stale")
 	}
 	return nil
@@ -311,7 +250,7 @@ func (k *landLock) release(ctx context.Context) error {
 	}
 	sha := k.sha
 	k.sha = ""
-	if err := k.push(ctx, sha, ":"+landLockRef); err != nil {
+	if err := k.git.deleteLock(ctx, sha); err != nil {
 		return fmt.Errorf("the lock could not be released (it goes stale after %s): %w", k.timing.stale, err)
 	}
 	return nil

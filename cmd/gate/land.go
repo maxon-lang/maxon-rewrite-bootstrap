@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"strings"
@@ -116,7 +115,7 @@ type landLocker interface {
 
 // landing is one landing, with the steps of the gate it runs given by the caller so that a test runs no compiler.
 type landing struct {
-	git  landGit
+	git  landRepo
 	out  io.Writer
 	opts landOptions
 	now  func() time.Time
@@ -127,9 +126,6 @@ type landing struct {
 	tiered  func(landTier) error
 	// gateTimes says how long the steps run so far took, for the line that reports the landing.
 	gateTimes func() string
-	// pushTip is nil for a landing, which pushes to origin; a test gives the push that origin refuses because main moved, to
-	// try the retry without a second session.
-	pushTip func(ctx context.Context) error
 
 	branch string
 	// tier is the highest tier that a rebase called for.
@@ -216,14 +212,14 @@ func (l *landing) run(ctx context.Context) error {
 	if err := l.requireClean(ctx, "the checkout"); err != nil {
 		return err
 	}
-	branch, err := l.git.run(ctx, "branch", "--show-current")
+	branch, err := l.git.currentBranch(ctx)
 	if err != nil {
 		return err
 	}
 	if l.branch = branch; l.branch == "" {
 		l.branch = "detached"
 	}
-	if err := l.fetchMain(ctx); err != nil {
+	if err := l.git.fetchMain(ctx); err != nil {
 		return err
 	}
 	if l.opts.squash {
@@ -231,11 +227,10 @@ func (l *landing) run(ctx context.Context) error {
 			return err
 		}
 	}
-	tip, err := l.git.run(ctx, "log", "-1", "--abbrev="+tipAbbrev, "--format=%h%n%s")
+	gatedTip, subject, err := l.git.tip(ctx)
 	if err != nil {
 		return err
 	}
-	gatedTip, subject, _ := strings.Cut(tip, "\n")
 	if err := l.requireAhead(ctx); err != nil {
 		return err
 	}
@@ -292,7 +287,7 @@ func (l *landing) rebaseAndPush(ctx context.Context, k landLocker, subject strin
 		moved, err := l.pushMain(ctx)
 		switch {
 		case err == nil:
-			sha, err := l.git.run(ctx, "rev-parse", "--short="+tipAbbrev, "HEAD")
+			sha, _, err := l.git.tip(ctx)
 			if err != nil {
 				return err
 			}
@@ -312,7 +307,7 @@ func (l *landing) rebaseAndPush(ctx context.Context, k landLocker, subject strin
 // requireClean fails when the checkout has a tracked file that differs from its commit, which a rebase would refuse and a
 // landing would leave out: a step of the gate that writes a file (the regeneration of specs/) leaves it for the landing to commit.
 func (l *landing) requireClean(ctx context.Context, after string) error {
-	changed, err := l.git.run(ctx, "status", "--porcelain", "--untracked-files=no")
+	changed, err := l.git.trackedChanges(ctx)
 	if err != nil {
 		return err
 	}
@@ -322,18 +317,13 @@ func (l *landing) requireClean(ctx context.Context, after string) error {
 	return nil
 }
 
-func (l *landing) fetchMain(ctx context.Context) error {
-	_, err := l.git.run(ctx, "fetch", "--quiet", landRemote, "main")
-	return err
-}
-
 // requireAhead fails when the branch has nothing that main lacks.
 func (l *landing) requireAhead(ctx context.Context) error {
-	ahead, err := l.git.run(ctx, "rev-list", "--count", landMain+"..HEAD")
+	ahead, err := l.git.commitsAheadOfMain(ctx)
 	if err != nil {
 		return err
 	}
-	if ahead == "0" {
+	if ahead == 0 {
 		return fmt.Errorf("landing stopped: the branch has no commit that %s lacks", landMain)
 	}
 	return nil
@@ -344,35 +334,26 @@ func (l *landing) squash(ctx context.Context) error {
 	if err := l.requireAhead(ctx); err != nil {
 		return err
 	}
-	base, err := l.git.run(ctx, "merge-base", landMain, "HEAD")
+	base, err := l.git.mergeBase(ctx)
 	if err != nil {
 		return err
 	}
-	if _, err := l.git.run(ctx, "reset", "--soft", base); err != nil {
-		return err
-	}
-	if _, err := l.git.run(ctx, "commit", "--quiet", "--file="+l.opts.messageFile); err != nil {
-		return fmt.Errorf("landing stopped at squashing the branch, whose commits are still ORIG_HEAD: %w", err)
+	if err := l.git.squash(ctx, base, l.opts.messageFile); err != nil {
+		return fmt.Errorf("landing stopped at squashing the branch: %w", err)
 	}
 	l.say("Squashed the branch's commits since %s into one", shortRev(base))
 	return nil
-}
-
-// paths are the files that differ between two revisions.
-func (l *landing) paths(ctx context.Context, from, to string) ([]string, error) {
-	out, err := l.git.run(ctx, "diff", "--name-only", "--no-renames", from, to)
-	return strings.Fields(out), err
 }
 
 // rebaseAndCheck rebases the branch onto main as it is now and repeats the part of the gate that what main gained calls for,
 // and says which tier that was.
 func (l *landing) rebaseAndCheck(ctx context.Context, fetched bool) (landTier, error) {
 	if !fetched {
-		if err := l.fetchMain(ctx); err != nil {
+		if err := l.git.fetchMain(ctx); err != nil {
 			return tierNone, fmt.Errorf("landing stopped at fetching main: %w", err)
 		}
 	}
-	upToDate, err := l.isAncestor(ctx, landMain, "HEAD")
+	upToDate, err := l.git.mainInHead(ctx)
 	if err != nil {
 		return tierNone, err
 	}
@@ -380,15 +361,15 @@ func (l *landing) rebaseAndCheck(ctx context.Context, fetched bool) (landTier, e
 		l.say("Main has not moved since the tip was gated: no rebase, tier %s", tierNone)
 		return tierNone, nil
 	}
-	base, err := l.git.run(ctx, "merge-base", landMain, "HEAD")
+	base, err := l.git.mergeBase(ctx)
 	if err != nil {
 		return tierNone, err
 	}
-	own, err := l.paths(ctx, base, "HEAD")
+	own, err := l.git.changedPaths(ctx, base, landHead)
 	if err != nil {
 		return tierNone, err
 	}
-	over, err := l.paths(ctx, base, landMain)
+	over, err := l.git.changedPaths(ctx, base, landMain)
 	if err != nil {
 		return tierNone, err
 	}
@@ -410,42 +391,25 @@ func (l *landing) rebaseAndCheck(ctx context.Context, fetched bool) (landTier, e
 
 // rebase rebases the branch onto main, and leaves it as it was when that conflicts.
 func (l *landing) rebase(ctx context.Context) error {
-	_, err := l.git.run(ctx, "rebase", "--quiet", landMain)
-	if err == nil {
+	err := l.git.rebase(ctx)
+	var conflict *rebaseConflict
+	switch {
+	case err == nil:
 		return nil
+	case errors.As(err, &conflict):
+		return fmt.Errorf("landing stopped at the rebase onto %s, which conflicts in %s and is aborted: rebase the branch yourself, resolve them, gate it and land again", landMain, strings.Join(conflict.files, ", "))
 	}
-	cleanup := context.WithoutCancel(ctx)
-	conflicts, _ := l.git.run(cleanup, "diff", "--name-only", "--diff-filter=U")
-	l.git.run(cleanup, "rebase", "--abort")
-	if conflicts == "" {
-		return fmt.Errorf("landing stopped at the rebase onto %s, which is aborted: %w", landMain, err)
-	}
-	return fmt.Errorf("landing stopped at the rebase onto %s, which conflicts in %s and is aborted: rebase the branch yourself, resolve them, gate it and land again", landMain, strings.Join(strings.Fields(conflicts), ", "))
+	return fmt.Errorf("landing stopped at the rebase onto %s, which is aborted: %w", landMain, err)
 }
 
 // pushMain pushes the tip to main, which only a fast-forward can change. It tells whether a refusal is for main having moved.
 func (l *landing) pushMain(ctx context.Context) (moved bool, err error) {
-	if l.pushTip != nil {
-		err = l.pushTip(ctx)
-	} else {
-		_, err = l.git.run(ctx, "push", "--quiet", landRemote, "HEAD:main")
-	}
-	if err == nil {
+	if err = l.git.pushMain(ctx); err == nil {
 		return false, nil
 	}
-	if fetchErr := l.fetchMain(ctx); fetchErr != nil {
+	if fetchErr := l.git.fetchMain(ctx); fetchErr != nil {
 		return false, errors.Join(err, fetchErr)
 	}
-	contains, ancestorErr := l.isAncestor(ctx, landMain, "HEAD")
+	contains, ancestorErr := l.git.mainInHead(ctx)
 	return ancestorErr == nil && !contains, err
-}
-
-// isAncestor is whether the revision a is part of the history of b.
-func (l *landing) isAncestor(ctx context.Context, a, b string) (bool, error) {
-	_, err := l.git.run(ctx, "merge-base", "--is-ancestor", a, b)
-	var exit *exec.ExitError
-	if errors.As(err, &exit) && exit.ExitCode() == 1 {
-		return false, nil
-	}
-	return err == nil, err
 }

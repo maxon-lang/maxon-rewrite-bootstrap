@@ -411,6 +411,10 @@ command waits for the landing lock.
 - **The retry**: a push that origin refuses because main moved (a session without the lock) goes through (c) once more, against the new main, and is tried
   once more; a second refusal ends the landing.
 - **`--dry-run`** is how to try it on the real origin: it takes and releases the lock once and pushes nothing to main.
+- **The tests** run the landing's logic on a fake of its git (`landRepo` in `cmd/gate/landgit.go`, `fakeRepo` in `landfake_test.go`), with an injected clock, so that
+  they start no process and open no file (`go test` logs every file a test touches and checks the log again at each run). One test (`landgit_test.go`) runs the real
+  git commands on a bare repository and a clone, to hold them to what the fake assumes: an empty lease does not create a ref that exists, a delete by a lease that is
+  not the ref's is refused, and a push to a main that moved is refused.
 
 The suites (`cmd/gate`) group their steps in lanes that share nothing but the compiler and the checkout: `checks` (the Go tests, `selftest`, `check runtime`
 and `check stdlib`, `check self`, the layout and `fuzz`), `builds` (the benchmarks and `self` for arm64, the cache), `debug-info` (the debug info), `specs`, the
