@@ -1094,3 +1094,8 @@ end 'mapColumnOtherKind'
 export function zeroedNotALiteral() returns String
 	return "Unsupported: 'zeroed:' takes the literal 'true' or 'false' — whether a type has a zero value is decided where 'create' is written"
 end 'zeroedNotALiteral'
+
+// The text of errUnsupportedFeature for: Unsupported: a method of the generic type '{typeName}' declaring type parameters of its own — declare it as a `static function` or on a type with no `uses` list
+export function genericMethodOwnParams(typeName String) returns String
+	return "Unsupported: a method of the generic type '{typeName}' declaring type parameters of its own — declare it as a `static function` or on a type with no `uses` list"
+end 'genericMethodOwnParams'

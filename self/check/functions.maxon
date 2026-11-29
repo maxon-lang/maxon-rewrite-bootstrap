@@ -61,6 +61,10 @@ end 'newFuncEntry'
 // family takes its parameter 'Self' alone.
 function declareGenerics(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, f ast.FuncDecl, fid ast.FuncID, nt ast.TypeID, mutates errs diag.ErrorList)
 	let isMethod = nt != ast.noType
+	if f.typeParams.count() > 0 and isMethod and not f.isStatic and ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: nt)).typeParams.count() > 0 'ofGeneric'
+		checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: f.id), code: diag.errUnsupportedFeature, msg: diag.genericMethodOwnParams(ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: nt)).name), errs: errs)
+		return
+	end 'ofGeneric'
 	if f.typeParams.count() > 0 and isMethod 'ownParams'
 		checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: f.id), code: diag.errGenericDeclaration, msg: "the method '{f.name}' takes no type parameters of its own: use the type's, or write a function", errs: errs)
 		return
