@@ -325,17 +325,17 @@ end 'fillBytes'
 function fillWords(target Count, bytes Count, word Count)
 	let block = __Raw.vectorOfWords(word, high: word)
 	var at = 0 as Count
-	while __Raw.wrappingAdd(at, right: vectorBytes) <= bytes 'blocks'
+	while __Raw.wrappingAdd(at, right: fillStoreBytes) <= bytes 'blocks'
 		__Raw.vectorStore(target, offset: at, value: block)
-		at = __Raw.wrappingAdd(at, right: vectorBytes)
+		at = __Raw.wrappingAdd(at, right: fillStoreBytes)
 	end 'blocks'
 	if at < bytes 'word'
 		__Raw.storeWord(target, offset: at, value: word)
 	end 'word'
 end 'fillWords'
 
-// vectorBytes is the size of a vector store.
-let vectorBytes = 16 as Count
+// fillStoreBytes is the size of a vector store of fillWords.
+let fillStoreBytes = 16 as Count
 
 // copyBackward copies a word at a time from the end and then the bytes left at the start, so that a target above the
 // source may overlap it: each word is read before the target that overlaps it is written.
