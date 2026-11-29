@@ -760,14 +760,22 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   is maxon's `helpers/file/fileWriter.maxon`, and `subprocess/osErrorCodes.maxon`, which is maxon's
   `helpers/file/osErrorCodes.maxon`: 5 files); what it holds besides (`console`, `stream`, `file/managedFile.maxon`,
   `file/fileStreamReader.maxon`, `subprocess/childOutputReader.maxon`) was never converted. `FileWriter`'s `close` that
-  throws and its `sync` are in the file as the conversion left them. Every other file of the listing, 11 files in the
-  `system/` and `net/` modules, is still converted, and so are the rules of `cmd/convert` that act on them:
+  throws and its `sync` are in the file as the conversion left them. The group `net/` has graduated but for `http/`:
+  `url/urlHelpers.maxon` (maxon's `helpers/url/urlHelpers.maxon`), `url/URL.maxon`, `net/TcpClient.maxon` and
+  `net/TcpListener.maxon`, 4 files, each with every name of maxon's file. The files that existed only because those were
+  regenerated are folded into them, every declaration and comment kept: `net/keepalive.maxon` (`setKeepAlivePeriod`) and
+  `net/sending.maxon` (the read into a lent buffer, the vectored send and `sendFile`) are in `TcpClient.maxon`, and
+  `net/readiness.maxon` is split between `TcpClient.maxon` (`notifyReadable`, `notifyWritable`, `readAvailable`, `trySend` and
+  `ReadAttempt`) and `TcpListener.maxon` (`notifyAcceptable`, `tryAccept` and `AcceptAttempt`). What `net/` holds besides
+  (`net/managedSocket.maxon`, `net/resolver.maxon`, `tls/Tls.maxon`, and the files of `http/` but `httpHelpers.maxon` and `HttpClient.maxon`) was never converted.
+  Every other file of the listing, 7 files in the `system/` and `net/` modules, is still converted, and so are the rules of
+  `cmd/convert` that act on them:
   `process/Process.maxon` (it waits for `isAlive`, `namespace` and `endDescendants`, which another change brings in, and
   graduates when they are), `file/File.maxon` (no `renameNew` yet), `filepath/FilePath.maxon` with `core/FilePath.maxon`, its
   core's half (no `resolvedPhysically` yet, and the built-in record goes with it), `heap/HeapStats.maxon`,
-  `subprocess/Subprocess.maxon` (its `run` has no `workingDirectory:` or `deadline:` yet) and the files of `net/` (`url`,
-  `net`, `http`). Of the rules, `extendedBuiltinRecords` keeps `File`, `FileInfo`, `FilePath` and `Process` as extensions of
-  the built-in, and `fileEndings` the `close` of `FileSource`, `TcpClient` and `TcpListener` as a destructor that throws.
+  `subprocess/Subprocess.maxon` (its `run` has no `workingDirectory:` or `deadline:` yet) and the two files of `net/http/`
+  that are converted (`httpHelpers.maxon` and `HttpClient.maxon`). Of the rules, `extendedBuiltinRecords` keeps `File`, `FileInfo`, `FilePath` and `Process` as extensions of
+  the built-in, and `fileEndings` the `close` of `FileSource` as a destructor that throws.
   `Aes` and `AesGcm` take maxon's hardware backing (`AesHardware.maxon`,
   `AesGcmHardware.maxon`, on runtime/aes.maxon) where `__Builtins.cpuHasAes()` says the processor has the instructions, and
   `AesBitsliced` otherwise and in the interpreter; `Sha2`'s SHA-256 compresses its blocks by `__Builtins.sha256Blocks`
@@ -7089,8 +7097,8 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   library over the socket rows of `__Builtins`, whose one destructor is `close`, as `__ManagedFile`'s is: it, `TcpClient` and
   `TcpListener` have no copy and no drop (`E3919`), and their `close()` throws `NetworkError` (`sendFailed` where the system's close
   reports an error, the socket closed all the same). A read, a send, an accept and a deadline's set take the socket `mutates`, so
-  no two calls wait on one socket in one mode. `TcpClient.maxon` and `TcpListener.maxon` are converted from maxon's
-  (`cmd/convert`, files.go). A spec test's program is written as maxon's runs it (`cmd/convert`, sockets.go): a socket it lets
+  no two calls wait on one socket in one mode. `TcpClient.maxon` and `TcpListener.maxon` were converted from maxon's, and are edited by hand since they
+  graduated (see "Modules"). A spec test's program is written as maxon's runs it (`cmd/convert`, sockets.go): a socket it lets
   die is closed where it dies, a discarded one at once, a close is `try ... otherwise ignore` (maxon's throws nothing), a
   parameter that the function closes or moves on is passed `consumes` and one it only accepts, sends or reads on `mutates`
   (and is never closed by it), and an exit between an `async` call lent a socket and its await cancels the promise first, as
@@ -7103,7 +7111,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   resolved to an IPv4 address as maxon's are: by `getaddrinfo` on macOS and Windows (`__Builtins.socketResolve`), and on Linux, which links
   no libc, by the library itself (`stdlib/net/net/resolver.maxon`): `/etc/hosts`, then a query of type A over TCP to each nameserver
   of `/etc/resolv.conf`. Like maxon's, the Linux resolver is IPv4-only, with no search list and no ndots.
-  **A socket's readiness is a message** (`stdlib/net/net/readiness.maxon`, "Readiness as a message" in `runtime/eventqueue.maxon`,
+  **A socket's readiness is a message** (`stdlib/net/net/TcpClient.maxon` and `TcpListener.maxon`, "Readiness as a message" in `runtime/eventqueue.maxon`,
   the concurrency plan's E5): `client.notifyReadable(h.post(Conn.Message.readable()))`, `notifyWritable` and a listener's
   `notifyAcceptable` arm the socket's mode with a posted message (`h.post(m)`, the library's `PostedMessage`, as notifyStopped
   takes), which the runtime posts to the service once the
@@ -7112,7 +7120,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   which waits, and arms the socket again. `readAvailableInto(buffer, most:)` reads into a buffer the caller lends, after its
   bytes (`read(count)`, `wouldBlock` or `ended`), so a read allocates nothing of its own; a buffer it grows comes from the
   thread's heap, whose size classes and kept runs are the pool.
-  **A server's sends** (`stdlib/net/net/sending.maxon`, `socketSendPair` and `socketSendFile` in `runtime/socket.maxon`):
+  **A server's sends** (`stdlib/net/net/TcpClient.maxon`, `socketSendPair` and `socketSendFile` in `runtime/socket.maxon`):
   `sendPair(head, body:)` sends two buffers in one vectored send, `sendmsg` on Linux, `writev` on macOS and `WSASend` on Windows, so a response's
   head and body leave together with neither copied behind the other, and the rest as the socket takes it (on Windows a send of either
   kind asks for at most 512 KB, since Windows takes a send that does not wait whole however large it is, so that a peer that stops reading
@@ -7138,7 +7146,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   the arm back first (decision 5). A posted message takes no place in the gate (decision 6). The interpreter has no sockets.
   **A connection probes an idle peer, as Go's does** (`runtime/socket.maxon`, connectedOptions): a connected or an accepted
   socket has keepalive on, its first probe after 15 s idle, then every 15 s, the connection ended after 9 unanswered (Go's
-  defaultTCPKeepAlive* of net/dial.go). `client.setKeepAlivePeriod(milliseconds)` (`stdlib/net/net/keepalive.maxon`, a
+  defaultTCPKeepAlive* of net/dial.go). `client.setKeepAlivePeriod(milliseconds)` (`stdlib/net/net/TcpClient.maxon`, a
   `KeepAlivePeriodMs` of 0 to 32767000) sets the idle time, rounded up to a second, as Go's `TCPConn.SetKeepAlivePeriod` does, and
   0 turns keepalive off, as a negative `Dialer.KeepAlive` does in Go. **A listener on `::` is dual-stack, as Go's wildcard
   listen is**: it clears IPV6_V6ONLY before the bind, so it takes IPv4 connections too, whatever the system's default; a

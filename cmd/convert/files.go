@@ -6,9 +6,7 @@ import (
 )
 
 // The rules of maxon's file stream, File.maxon's FileSource, over the library's __ManagedFile
-// (stdlib/system/file/managedFile.maxon), and of its sockets, TcpClient.maxon's TcpClient and TcpListener.maxon's TcpListener,
-// over the library's __ManagedSocket (stdlib/net/net/managedSocket.maxon): a file or a socket is a linear value here, which no
-// drop closes, and its close throws.
+// (stdlib/system/file/managedFile.maxon): a file is a linear value here, which no drop closes, and its close throws.
 
 // fileEnding is a method of maxon's that ends the value of a type over an open file. Here a file is a linear value, ended
 // once by one of its destructors, so the method takes `destructs self`. A close throws what the system's close reports, as
@@ -16,16 +14,13 @@ import (
 // failures are made.
 type fileEnding struct {
 	owner, method, throws, mapper string
-	// field is the type's field that holds its __ManagedFile or __ManagedSocket, whose close the method's body makes; "" is
-	// "file".
-	field string
 }
 
+// fileField is the type's field that holds its __ManagedFile, whose close the ending's body makes.
+const fileField = "file"
+
 var fileEndings = []fileEnding{
-	{"FileSource", "close", "FileReadError", "readFailureOf", ""},
-	// A socket's close that fails is NetworkError.sendFailed: what was sent may not have reached the peer.
-	{"TcpClient", "close", "NetworkError", "closeFailureOf", "socket"},
-	{"TcpListener", "close", "NetworkError", "closeFailureOf", "socket"},
+	{"FileSource", "close", "FileReadError", "readFailureOf"},
 }
 
 // fileCloseLabel is the label of the handler that rewriteFileEndings writes around a close of an open file.
@@ -55,22 +50,14 @@ func rewriteFileEndings(lines []sourceLine) []sourceLine {
 		out = append(out, l)
 		for i+1 < len(lines) && !(lines[i+1].indent == l.indent && len(lines[i+1].code) > 0 && lines[i+1].code[0].text == "end") {
 			i++
-			if isFileClose(lines[i], ending.closedField()) {
-				out = append(out, throwingClose(lines[i], ending.closedField(), ending.mapper)...)
+			if isFileClose(lines[i]) {
+				out = append(out, throwingClose(lines[i], ending.mapper)...)
 				continue
 			}
 			out = append(out, lines[i])
 		}
 	}
 	return out
-}
-
-// closedField is the field whose close the ending's body makes.
-func (e fileEnding) closedField() string {
-	if e.field == "" {
-		return "file"
-	}
-	return e.field
 }
 
 // declaredTypeName is the name of the type a top-level line declares, or "".
@@ -109,8 +96,8 @@ func endingSignature(code []token, ending fileEnding) []token {
 	return out
 }
 
-// isFileClose is whether a line is the close of the type's file or socket, `file.close()` of the field.
-func isFileClose(l sourceLine, field string) bool {
+// isFileClose is whether a line is the close of the type's file, `file.close()`.
+func isFileClose(l sourceLine) bool {
 	if l.removed || len(l.code) != 5 {
 		return false
 	}
@@ -118,13 +105,13 @@ func isFileClose(l sourceLine, field string) bool {
 	for k, t := range l.code {
 		texts[k] = t.text
 	}
-	return slices.Equal(texts, []string{field, ".", "close", "(", ")"})
+	return slices.Equal(texts, []string{fileField, ".", "close", "(", ")"})
 }
 
 // throwingClose is a close of the type's file whose failure throws the type's error, mapped by mapper.
-func throwingClose(l sourceLine, field, mapper string) []sourceLine {
+func throwingClose(l sourceLine, mapper string) []sourceLine {
 	text := strings.Join([]string{
-		l.indent + "try " + field + ".close() otherwise (e) " + fileCloseLabel,
+		l.indent + "try " + fileField + ".close() otherwise (e) " + fileCloseLabel,
 		l.indent + "\tthrow " + mapper + "(e)",
 		l.indent + "end " + fileCloseLabel,
 	}, "\n") + "\n"
@@ -140,7 +127,7 @@ func throwingClose(l sourceLine, field, mapper string) []sourceLine {
 const fileBuffersAlias = "ByteMemory"
 
 // rewriteFileBuffers writes maxon's bare buffer, __ManagedMemory, as a buffer of bytes in a file that names __ManagedFile or
-// __ManagedSocket, whose rows read and write bytes: the type as `__ManagedMemory with Byte`, and the create of one of the element size 1 through
+// __ManagedSocket (a spec program's), whose rows read and write bytes: the type as `__ManagedMemory with Byte`, and the create of one of the element size 1 through
 // the library's alias, `ByteMemory.create(n, 1)`. A bare buffer that some other code of the file names is no file's, and the
 // file is left as it is.
 func rewriteFileBuffers(lines []sourceLine) {
@@ -159,10 +146,10 @@ func rewriteFileBuffers(lines []sourceLine) {
 	}
 }
 
-// fileCallLabels are the labels of the parameters after the first of the methods of __ManagedFile and __ManagedSocket that
+// fileCallLabels are the labels of the parameters after the first of the methods of __ManagedFile that
 // maxon's code gives by their place, which only a built-in's parameter may be given by here: `readAppending(managed, most)` is
 // `readAppending(managed, most: most)`.
-var fileCallLabels = map[string][]string{"readAppending": {"most"}, "sendFrom": {"offset", "count"}}
+var fileCallLabels = map[string][]string{"readAppending": {"most"}}
 
 // labelFileCalls is a line's code with each argument after the first of each call of fileCallLabels given by its label.
 func labelFileCalls(code []token) []token {

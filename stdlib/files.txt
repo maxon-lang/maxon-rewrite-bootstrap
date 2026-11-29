@@ -46,8 +46,8 @@ Process.maxon system/process
 Directory.maxon system/directory graduated
 Ascii.maxon text/ascii graduated
 HeapStats.maxon system/heap
-helpers/url/urlHelpers.maxon net/url
-URL.maxon net/url
+helpers/url/urlHelpers.maxon net/url graduated
+URL.maxon net/url graduated
 FilePath.maxon system/filepath
 CharacterSet.maxon text/characterset graduated
 helpers/string/utf8.maxon text/json graduated
@@ -57,7 +57,7 @@ helpers/file/osErrorCodes.maxon system/subprocess graduated
 Subprocess.maxon system/subprocess
 helpers/file/fileWriter.maxon system/file graduated
 File.maxon system/file
-TcpClient.maxon net/net
-TcpListener.maxon net/net
+TcpClient.maxon net/net graduated
+TcpListener.maxon net/net graduated
 helpers/http/httpHelpers.maxon net/http
 HttpClient.maxon net/http

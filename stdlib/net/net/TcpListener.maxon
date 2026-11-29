@@ -70,3 +70,27 @@ public type TcpListener
 		end 'unclosed'
 	end 'close'
 end 'TcpListener'
+
+/// What an accept that never waits found: a connection, or none yet.
+public union AcceptAttempt
+	accepted(client TcpClient)
+	wouldBlock
+end 'AcceptAttempt'
+
+public extension TcpListener
+	/// Post `message` to its service once a connection may be waiting to be accepted: once, until it is armed again.
+	public function notifyAcceptable(mutates self, consumes message services.PostedMessage)
+		__Builtins.socketNotify(socket.word, readMode, message.registered())
+	end 'notifyAcceptable'
+
+	/// The next connection, never waiting: `wouldBlock` where none is waiting.
+	public function tryAccept(mutates self) returns AcceptAttempt throws NetworkError
+		let word = try __Builtins.socketTryAccept(socket.word) otherwise 'acceptErr'
+			throw NetworkError.acceptFailed
+		end 'acceptErr'
+		if word == 0 'none'
+			return AcceptAttempt.wouldBlock
+		end 'none'
+		return AcceptAttempt.accepted(TcpClient.adopt(__ManagedSocket.ofAccepted(word)))
+	end 'tryAccept'
+end 'TcpListener'

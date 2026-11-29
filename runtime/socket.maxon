@@ -61,7 +61,7 @@ let socketBytes = 64 as Count
 let socketArmedClosed = 2 as Count
 
 // socketWouldBlock is what a row that never waits gives where the call would wait, past any count of bytes
-// (stdlib/net/net/readiness.maxon's wouldBlockWord).
+// (stdlib/net/net/TcpClient.maxon's wouldBlockWord).
 let socketWouldBlock = 0x4000000000000000 as Count
 
 // The bytes of an IPv4 address and of an IPv6 one, which say an address's family.

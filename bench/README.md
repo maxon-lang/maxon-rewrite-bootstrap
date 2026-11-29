@@ -6,7 +6,7 @@ need a peer process or the system's limits.
 ## idle: idle connections
 
 What an idle connection costs a minimaxon server whose connections are each a service armed with a posted message
-(`stdlib/net/net/readiness.maxon`), against Go's goroutine per connection (out/dev/step3-readiness-design.md §6, choice 12 (a):
+(`stdlib/net/net/TcpClient.maxon`), against Go's goroutine per connection (out/dev/step3-readiness-design.md §6, choice 12 (a):
 the scaled lanes, with no root).
 
 - `bench/idle/server.maxon` listens on 127.0.0.1, takes a control connection, then accepts N connections, each into its own

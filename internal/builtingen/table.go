@@ -1440,7 +1440,7 @@ var tableFunctions = []function{
 	{Owner: "Builtins", Name: "socketSetReadDeadline", Static: true, Params: []string{"_ Count", "_ Count"}, Intrinsic: "ManagedSocketSetReadDeadline", Instead: "a TcpClient's setReadDeadline(milliseconds)"},
 	{Owner: "Builtins", Name: "socketSetWriteDeadline", Static: true, Params: []string{"_ Count", "_ Count"}, Intrinsic: "ManagedSocketSetWriteDeadline", Instead: "a TcpClient's setWriteDeadline(milliseconds)"},
 	// socketSetKeepAlive sets the idle time before a connected socket's first keepalive probe, in milliseconds rounded up to a
-	// second, or turns keepalive off for 0 (stdlib/net/net/keepalive.maxon).
+	// second, or turns keepalive off for 0 (stdlib/net/net/TcpClient.maxon).
 	{Owner: "Builtins", Name: "socketSetKeepAlive", Static: true, Params: []string{"_ Count", "_ Count"}, Throws: "ManagedSocketError", Intrinsic: "ManagedSocketSetKeepAlive", Instead: "a TcpClient's setKeepAlivePeriod(milliseconds)"},
 	{Owner: "Builtins", Name: "socketTimedOut", Static: true, Params: []string{"_ Count"}, Result: "Bool", Intrinsic: "ManagedSocketTimedOut", Instead: "the NetworkError a TcpClient throws"},
 	{Owner: "Builtins", Name: "socketShutdownWrite", Static: true, Params: []string{"_ Count"}, Throws: "ManagedSocketError", Intrinsic: "ManagedSocketShutdownWrite", Instead: "a TcpClient's shutdownWrite()"},
@@ -1457,9 +1457,9 @@ var tableFunctions = []function{
 	{Owner: "Builtins", Name: "timerNext", Static: true, Params: []string{"_ Count", "_ Count"}, Intrinsic: "ServiceTimerNext", Instead: "a Ticker's next(message: m)"},
 	{Owner: "Builtins", Name: "timerReset", Static: true, Params: []string{"_ Count", "_ Count"}, Result: "Bool", Intrinsic: "ServiceTimerReset", Instead: "a Timer's reset(ms)"},
 	{Owner: "Builtins", Name: "timerCancel", Static: true, Params: []string{"_ Count"}, Intrinsic: "ServiceTimerCancel", Instead: "a Timer's or a Ticker's cancel()"},
-	// The rows of a socket's readiness (stdlib/net/net/readiness.maxon): socketNotify arms a mode, 0 reading or accepting and 1
-	// sending, with the record of a posted message; the try rows make their call once and never wait, giving 2^62 for a read
-	// that would wait, 0 for a send that would and 0 for an accept that would.
+	// The rows of a socket's readiness (stdlib/net/net/TcpClient.maxon and TcpListener.maxon): socketNotify arms a mode, 0
+	// reading or accepting and 1 sending, with the record of a posted message; the try rows make their call once and never
+	// wait, giving 2^62 for a read that would wait, 0 for a send that would and 0 for an accept that would.
 	{Owner: "Builtins", Name: "socketNotify", Static: true, Params: []string{"_ Count", "_ Count", "_ Count"}, Intrinsic: "ManagedSocketNotify", Instead: "a TcpClient's notifyReadable(message) or a TcpListener's notifyAcceptable(message)"},
 	{Owner: "Builtins", Name: "socketTryRead", Static: true, Params: []string{"_ Count", "mutates _ ManagedMemory with Byte", "_ Count"}, Result: "Count", Throws: "ManagedSocketError", Intrinsic: "ManagedSocketTryRead", Instead: "a TcpClient's readAvailable(most)"},
 	{Owner: "Builtins", Name: "socketTrySend", Static: true, Params: []string{"_ Count", "_ ManagedMemory with Byte", "_ Count", "_ Count"}, Result: "Count", Throws: "ManagedSocketError", Intrinsic: "ManagedSocketTrySend", Instead: "a TcpClient's trySend(data)"},

@@ -1,4 +1,4 @@
-// A socket's readiness is a message the runtime posts to a service (stdlib/net/net/readiness.maxon): a listener armed with
+// A socket's readiness is a message the runtime posts to a service (stdlib/net/net/TcpClient.maxon): a listener armed with
 // `w.post(Watcher.Message.acceptable)` tells its watcher once a connection waits, and the program accepts it with the
 // accept that never waits; the connection armed for reading tells another once its peer has written, and the read that never
 // waits takes the bytes, then finds nothing more; a send that never waits sends what the socket takes. An edge that came before

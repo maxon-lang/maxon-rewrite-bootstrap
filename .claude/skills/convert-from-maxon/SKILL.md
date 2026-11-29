@@ -27,7 +27,8 @@ and `core/String.maxon`; `Array.maxon`: `collections/array/Array.maxon` and `cor
 as the record of the layout, and no run applies them any more), and a side file that only existed to survive the
 regeneration is folded into the file of the type it extends (`String`'s `Comparable` and iterator in `core/String.maxon`,
 `split` in `text/string/String.maxon`, `trim` by a `CharacterSet` in `text/characterset/CharacterSet.maxon`, `Array`'s
-`Cloneable` and element-wise `equals` in `core/Array.maxon`), with every declaration and comment. A helper file that only
+`Cloneable` and element-wise `equals` in `core/Array.maxon`, `TcpClient`'s keepalive, readiness and sending in
+`net/net/TcpClient.maxon` and `TcpListener`'s readiness in `net/net/TcpListener.maxon`), with every declaration and comment. A helper file that only
 the graduated group's modules use graduates with it (`_helpers/slotScan.maxon`, used by `map` and `set`). A generated file
 of a graduated group (`crypto/curves/CombTables.maxon`, `text/characterset/unicodeCategory_gen.maxon`) stays generated and
 compared. Never convert a graduated file again: to bring in what maxon changed, read maxon's file and edit the graduated
@@ -40,9 +41,10 @@ declare, delete the entries, and prove that converting what stays (each file of 
 `CivilDate` of `unsupportedExtensionTargets`, `typeNamesHere`). The groups `crypto/`, `text/` and
 `collections/` have graduated, and so have the files at the library's root (the `core`'s `Interfaces.maxon`, `Hash.maxon`,
 `Hasher.maxon`, `PrimitiveExtensions.maxon` and `StringHash.maxon`, `_helpers/ByteOrder.maxon` and `math/Math.maxon`), and
-the complete files of `system/` (`Clock.maxon`, `Sleep.maxon`, `Directory.maxon`, `osErrorCodes.maxon`, `fileWriter.maxon`):
-what is still converted is `Process.maxon`, `File.maxon`, `FilePath.maxon` (with `core/FilePath.maxon`, the core's half),
-`HeapStats.maxon` and `Subprocess.maxon` of `system/`, and the files of `net/` (11 files).
+the complete files of `system/` (`Clock.maxon`, `Sleep.maxon`, `Directory.maxon`, `osErrorCodes.maxon`, `fileWriter.maxon`), and
+`net/` but for `http/` (`urlHelpers.maxon`, `URL.maxon`, `TcpClient.maxon`, `TcpListener.maxon`): what is still converted is
+`Process.maxon`, `File.maxon`, `FilePath.maxon` (with `core/FilePath.maxon`, the core's half), `HeapStats.maxon` and
+`Subprocess.maxon` of `system/`, and `httpHelpers.maxon` and `HttpClient.maxon` of `net/http/` (7 files).
 
 ## Running the tool
 
