@@ -4709,7 +4709,10 @@ there that the inner type does not hold is refused the same way). A closure's ca
 constant: the closure gets the literal built again, the `let` stays where it is, and a use inside the closure fits as
 any other. A function given to a method of the constant is a use too: the type written for its first parameter, a
 closure's (`arr.map(function(x Integer) gives x)`) or a named function's (`arr.map(double)` over `double(x Integer)`),
-fits the constant as an array of that alias, checked at compile time. A `let` is never written, so every use sees the
+fits the constant as an array of that alias, checked at compile time. A closure that leaves its first parameter's type
+out fits the constant, or an array literal of bare numbers it is given to (`[1, 2, 3].map(function(x) gives ...)`), as an
+array of the 64-bit word, so what it gives is not held to the range the numbers span, which maxon's unnamed range is
+not either; its arithmetic then needs a `try` where it may overflow the word. A `let` is never written, so every use sees the
 literal; a `var` is no constant and is unchanged. A `var` bound to arithmetic over an operand of an alias
 is of that alias where the range the arithmetic computes is inside it, as maxon's arithmetic keeps its operands' alias:
 `var w = i mod 7` over a `Count` `i` is a `Count`; arithmetic over bare numbers alone, or whose range leaves the alias

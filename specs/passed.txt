@@ -1408,6 +1408,7 @@ closure-param-type-inference.md: a-user-functions-function-typed-parameter-types
 closure-param-type-inference.md: error-a-named-function-of-the-wrong-arity-is-refused-at-the-argument
 closure-param-type-inference.md: the-comparator-parameters-take-a-generic-alias-element
 closure-param-type-inference.md: the-comparator-parameters-take-the-container-element
+closure-param-type-inference.md: the-transform-parameter-takes-the-container-element
 closure-self.md: bare-self-field
 closure-self.md: bare-self-field-name-in-closure
 closure-self.md: error-self-in-free-function-closure
@@ -3447,6 +3448,7 @@ generic-opaque-value-store.md: a-bare-generic-static-call-in-a-closure-infers-it
 generic-opaque-value-store.md: a-bare-generic-static-called-inside-its-own-type-is-typed-by-the-enclosing-instance
 generic-opaque-value-store.md: a-bare-static-infers-its-instance-from-its-declaration
 generic-opaque-value-store.md: a-closure-between-the-feed-and-the-store-still-stores-correctly
+generic-opaque-value-store.md: a-closure-in-main-returns-the-parameter-a-generic-static-picks-over-a-scalar-instance
 generic-opaque-value-store.md: a-closure-in-main-returns-the-parameter-a-generic-static-picks-over-a-string-instance
 generic-opaque-value-store.md: a-closure-parameter-named-like-a-local-is-its-own-value
 generic-opaque-value-store.md: a-composed-container-cloned-in-a-closure-in-a-static-copies-through-the-call-sites-descriptor
@@ -4257,6 +4259,7 @@ interface-extension-body-namespace.md: error.an-extension-method-refused-only-by
 interface-extension-body-namespace.md: error.an-extension-method-refused-only-by-the-second-conformer-is-reported-once
 interface-extension-body-namespace.md: the-same-collision-over-a-managed-element
 interface-extensions.md: a-base-extension-discharges-a-derived-interfaces-requirement
+interface-extensions.md: a-file-private-cursor-conformer-and-an-iterable-extension-call
 interface-extensions.md: a-two-parameter-iterable-answers-an-extension-predicate
 interface-extensions.md: basic-extension-on-array
 interface-extensions.md: error.an-unconformed-extension-does-not-leak-its-associated-type-names
@@ -9772,6 +9775,7 @@ where-clauses.md: where-clauses.a-static-dispatching-in-a-generic-nothing-instan
 where-clauses.md: where-clauses.a-static-local-named-like-a-field-compares-as-its-own-type
 where-clauses.md: where-clauses.a-static-ordering-element-reads-takes-the-call-sites-tables
 where-clauses.md: where-clauses.a-static-ordering-type-parameter-values-takes-the-call-sites-tables
+where-clauses.md: where-clauses.a-static-reading-a-witness-called-in-a-closure-passed-to-map
 where-clauses.md: where-clauses.a-static-takes-the-call-sites-tables-when-it-dispatches
 where-clauses.md: where-clauses.a-witness-only-static-called-through-self-from-an-instance-method
 where-clauses.md: where-clauses.and-violation

@@ -1202,6 +1202,7 @@ end 'main'
 ```
 
 <!-- test: try-block.managed-var-success-path -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
 A `var` of a managed (heap-allocated) type declared inside a try block body, bound
 from a bare throwing call, drops its allocation exactly once at the body's success-path
 tail: the routed call's result is owned by the binding, so it is neither leaked nor
@@ -1214,14 +1215,21 @@ typealias Inner = Array with Score
 typealias Outer = Array with Inner
 
 function main() returns ExitCode
-	var outer = Outer.create(0)
+	let outer = Outer.create(0)
 	outer.push(Inner.create(0))
 	outer.push(Inner.create(0))
-	var inner = outer.get(0)
-	inner.push(7)
-	let first = outer.get(0)
+	try 'work'
+		let inner = outer.get(0)
+		inner.push(7)
+	end 'work' otherwise (e) 'h'
+		match e 'k'
+			indexOutOfBounds then panic("oob")
+			emptySlot then panic("empty")
+		end 'k'
+	end 'h'
+	let first = try outer.get(0) otherwise Inner.create(0)
 	let v = try first.get(0) otherwise -1
-	return try v as ExitCode otherwise panic("out of range")
+	return v as ExitCode
 end 'main'
 ```
 ```exitcode
@@ -1229,6 +1237,7 @@ end 'main'
 ```
 
 <!-- test: try-block.managed-var-in-nested-if -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
 When an inner construct (here, an `if` block) sits inside a try block and declares a
 `var` of a managed type via a bare throwing call, the inner construct's scope end
 releases the routed call's result exactly once — the scope that owns it is the
@@ -1241,16 +1250,23 @@ typealias Inner = Array with Score
 typealias Outer = Array with Inner
 
 function main() returns ExitCode
-	var outer = Outer.create(0)
+	let outer = Outer.create(0)
 	outer.push(Inner.create(0))
 	outer.push(Inner.create(0))
-	if true 'gate'
-		var inner = outer.get(0)
-		inner.push(7)
-	end 'gate'
-	let first = outer.get(0)
+	try 'wrap'
+		if true 'gate'
+			let inner = outer.get(0)
+			inner.push(7)
+		end 'gate'
+	end 'wrap' otherwise (e) 'h'
+		match e 'k'
+			indexOutOfBounds then panic("oob")
+			emptySlot then panic("empty")
+		end 'k'
+	end 'h'
+	let first = try outer.get(0) otherwise Inner.create(0)
 	let v = try first.get(0) otherwise -1
-	return try v as ExitCode otherwise panic("out of range")
+	return v as ExitCode
 end 'main'
 ```
 ```exitcode

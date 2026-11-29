@@ -4361,7 +4361,7 @@ typealias SmallHolder = Holder with Small
 
 function main() returns ExitCode
 	let xs = [1, 2]
-	let ys = xs.map(function(n) gives SmallHolder.width(n))
+	let ys = xs.map(function(n) gives try SmallHolder.width(try n as Count otherwise panic("out of range")) as int(-9223372036854775808 to 9223372036854775807) otherwise panic("out of range"))
 	print("{try ys.get(0) otherwise 0} {try ys.get(1) otherwise 0}\n")
 	return 0
 end 'main'
@@ -4380,8 +4380,8 @@ typealias Integer = int(i64.min to i64.max)
 type Holder uses T where T implements Equatable
 	var v as T
 
-	static function create(v T) returns Self
-		return Self{v: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{v: v.clone()}
 	end 'create'
 
 	static function agree(a T, b T) returns Integer

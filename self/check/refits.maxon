@@ -341,11 +341,18 @@ end 'joinedReceiver'
 // writtenReceiver is the type that the constant receiver obj of the call of the method name, of type receiver, fits where
 // an argument is a function whose first parameter's written type is an integer alias: a written parameter type is a use
 // (`arr.map(function(x Integer) gives x)` fits `arr` as an `Array with Integer`, checked at compile time). It is receiver
-// itself where no argument writes one, or the method writes its receiver, and noType where a number does not fit.
+// itself where no argument writes one, or the method writes its receiver, and noType where a number does not fit. A closure
+// that leaves its parameter's type out over an array of bare numbers is a use of the full-range integer, as maxon's
+// unnamed range is no door: what it gives back is not held to the range the numbers span. A literal receiver is built so too.
 function writtenReceiver(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, obj ast.NodeID, receiver ast.TypeID, name String, mutates errs diag.ErrorList) returns ast.TypeID
-	if ast.typeKind(ms.types, reads: p.types, t: receiver) != ast.TypeKind.builtinArray or not bareColumns(p, ms: ms, t: receiver) or constantLiteral(c, p: p, ms: ms, node: obj) == 0 'notConstant'
+	if ast.typeKind(ms.types, reads: p.types, t: receiver) != ast.TypeKind.builtinArray or not bareColumns(p, ms: ms, t: receiver) 'notBare'
+		return receiver
+	end 'notBare'
+	let literal = bareLiteral(p, ms: ms, value: obj, t: receiver)
+	if literal == 0 and constantLiteral(c, p: p, ms: ms, node: obj) == 0 'notConstant'
 		return receiver
 	end 'notConstant'
+	let flat = typeIsAnonInt(ms.types, reads: p.types, t: ast.typeArgAt(ms.types, reads: p.types, t: receiver, index: 0))
 	var method = ast.noFunc
 	match consumes methodLookup(c, p: p, ms: ms, t: receiver, name: name) 'lookup'
 		found(fid) then method = fid
@@ -357,21 +364,40 @@ function writtenReceiver(mutates c Checker, p ast.Project, mutates ms ast.Module
 	end 'writes'
 	let argsRef = ast.callExprArgsRef(ms.tree(), id: call)
 	for i in 0 upto ms.tree().listLen(argsRef) 'args'
-		let written = writtenParamType(c, p: p, ms: ms, e: ast.argValue(ms.tree(), id: ms.tree().listAt(argsRef, index: i) as ast.NodeID))
-		if written == ast.noType or ast.typeKind(ms.types, reads: p.types, t: written) != ast.TypeKind.intRange or typeIsAnonInt(ms.types, reads: p.types, t: written) 'unwritten'
+		let arg = ast.argValue(ms.tree(), id: ms.tree().listAt(argsRef, index: i) as ast.NodeID)
+		var written = writtenParamType(c, p: p, ms: ms, e: arg)
+		if written == ast.noType and flat and untypedClosure(ms, e: arg) 'untyped'
+			written = p.builtins.anon64Ty
+		end 'untyped' else if written == ast.noType or ast.typeKind(ms.types, reads: p.types, t: written) != ast.TypeKind.intRange or typeIsAnonInt(ms.types, reads: p.types, t: written) 'unwritten'
 			continue 'args'
 		end 'unwritten'
 		var elements = ast.TypeIDList.create(0)
 		elements.push(written)
 		let off = offsetOf(c, p: p, ms: ms, node: call)
 		let target = instantiateGeneric(c, p: p, ms: ms, off: off, orig: p.builtins.arrayOrigin, args: elements, errs: errs)
-		if target == ast.noType or not coerce(c, p: p, ms: ms, node: obj, at: off, src: receiver, target: target, wrong: Mismatch.expectedGot, errs: errs) 'unfit'
+		if target == ast.noType 'noArray'
+			return ast.noType
+		end 'noArray'
+		if literal != 0 'literal'
+			return checkExpecting(c, p: p, ms: ms, e: obj, want: target, errs: errs)
+		end 'literal'
+		if not coerce(c, p: p, ms: ms, node: obj, at: off, src: receiver, target: target, wrong: Mismatch.expectedGot, errs: errs) 'unfit'
 			return ast.noType
 		end 'unfit'
 		return target
 	end 'args'
 	return receiver
 end 'writtenReceiver'
+
+// untypedClosure is whether the argument e is a closure whose first parameter's type is left out.
+function untypedClosure(ms ast.ModuleState, e ast.NodeID) returns bool
+	let node = ast.through(ms.tree(), e: e)
+	if ms.tree().kindOf(node) != ast.NodeKind.closureExpr 'notClosure'
+		return false
+	end 'notClosure'
+	let paramsRef = ast.closureExprParamsRef(ms.tree(), id: node)
+	return ms.tree().listLen(paramsRef) > 0 and ast.closureParamType(ms.tree(), id: ms.tree().listAt(paramsRef, index: 0) as ast.NodeID) == 0
+end 'untypedClosure'
 
 // writtenParamType is the type written for the first parameter of the function that the argument e is, a closure or the
 // name of a function, or noType. It asks without reporting: the argument is typed, and its mistakes reported, where the
