@@ -118,18 +118,18 @@ function fall(n Integer, a Real, b Real) returns Real
 end 'fall'
 
 service Total
-	var sum as Real
+	var running as Real
 
 	static function create() returns Self
-		return Self{sum: 0.0}
+		return Self{running: 0.0}
 	end 'create'
 
 	export function add(mutates self, part Real, step Real)
-		self.sum = self.sum + part + step
+		self.running = self.running + part + step
 	end 'add'
 
 	export function sum() returns Real
-		return self.sum
+		return self.running
 	end 'sum'
 end 'Total'
 

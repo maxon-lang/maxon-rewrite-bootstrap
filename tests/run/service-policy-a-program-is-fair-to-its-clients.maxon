@@ -23,10 +23,10 @@ let quiet = 2 as Amount
 let blocked = 3 as Amount
 
 type Fair implements SheddingPolicy with Api.Message
-	var shed as Amount
+	var shedCount as Amount
 
 	static function create() returns Self
-		return Self{shed: 0}
+		return Self{shedCount: 0}
 	end 'create'
 
 	static function admit(arrival Arrival, message Api.Message) returns Admission
@@ -48,7 +48,7 @@ type Fair implements SheddingPolicy with Api.Message
 				loudSeen = try loudSeen + 1 otherwise 0
 				if loudSeen > pending.turnSize 'over'
 					try pending.shed(i) otherwise return
-					self.shed = try self.shed + 1 otherwise 0
+					self.shedCount = try self.shedCount + 1 otherwise 0
 				end 'over'
 			end 'loud'
 		end 'newestFirst'
@@ -72,7 +72,7 @@ service Api
 	end 'handle'
 
 	export function total() returns (Amount, Amount)
-		return (try self.handled + self.fair.shed otherwise 0, self.quietHandled)
+		return (try self.handled + self.fair.shedCount otherwise 0, self.quietHandled)
 	end 'total'
 end 'Api'
 

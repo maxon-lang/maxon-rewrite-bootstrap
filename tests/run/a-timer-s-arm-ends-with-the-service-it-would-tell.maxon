@@ -10,18 +10,18 @@
 export typealias Amount = int(0 to 1000000)
 
 service Ticker implements StopsNow
-	var ticks as Amount
+	var tickCount as Amount
 
 	static function create() returns Self
-		return Self{ticks: 0}
+		return Self{tickCount: 0}
 	end 'create'
 
 	export function tick(mutates self)
-		self.ticks = try self.ticks + 1 otherwise 0
+		self.tickCount = try self.tickCount + 1 otherwise 0
 	end 'tick'
 
 	export function ticks() returns Amount
-		return self.ticks
+		return self.tickCount
 	end 'ticks'
 end 'Ticker'
 

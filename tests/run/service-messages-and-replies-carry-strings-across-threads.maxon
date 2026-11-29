@@ -25,12 +25,12 @@ let replyEvery = 10 as Count
 service Keeper
 	var kept as Count
 	var empty as Count
-	var bytes as Count
+	var byteCount as Count
 	var last as String
 	var held as Array with String
 
 	static function create() returns Self
-		return Self{kept: 0, empty: 0, bytes: 0, last: "", held: Array.create(0)}
+		return Self{kept: 0, empty: 0, byteCount: 0, last: "", held: Array.create(0)}
 	end 'create'
 
 	export function take(mutates self, consumes owned String, literal String, consumes nothing String)
@@ -38,7 +38,7 @@ service Keeper
 		if nothing.byteLength() == 0 'empty'
 			self.empty = try self.empty + 1 otherwise panic("the count passes a word")
 		end 'empty'
-		self.bytes = try self.bytes + owned.byteLength() + literal.byteLength() otherwise panic("the count passes a word")
+		self.byteCount = try self.byteCount + owned.byteLength() + literal.byteLength() otherwise panic("the count passes a word")
 		self.held.push(nothing)
 		self.last = owned
 	end 'take'
@@ -60,7 +60,7 @@ service Keeper
 	end 'blank'
 
 	export function bytes() returns Count
-		return self.bytes
+		return self.byteCount
 	end 'bytes'
 
 	export function report() returns String

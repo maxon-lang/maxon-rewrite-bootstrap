@@ -13,31 +13,31 @@ let watchMillis = 5000 as Milliseconds
 
 // A Writer writes to a FIFO through an open file, and says how it went.
 service Writer
-	var ended as String
+	var endedAs as String
 
 	static function create() returns Self
-		return Self{ended: ""}
+		return Self{endedAs: ""}
 	end 'create'
 
 	export function write(mutates self, path String)
 		var file = try __ManagedFile.openWrite(path.addressableBytes()) otherwise 'unopened'
-			self.ended = "unopened"
+			self.endedAs = "unopened"
 			return
 		end 'unopened'
 		_ = try file.write("pong".toByteArray().managed) otherwise 'unwritten'
 			try file.close() otherwise ignore
-			self.ended = "unwritten"
+			self.endedAs = "unwritten"
 			return
 		end 'unwritten'
 		try file.close() otherwise 'unclosed'
-			self.ended = "unclosed"
+			self.endedAs = "unclosed"
 			return
 		end 'unclosed'
-		self.ended = "written"
+		self.endedAs = "written"
 	end 'write'
 
 	export function ended() returns String
-		return self.ended.clone()
+		return self.endedAs.clone()
 	end 'ended'
 end 'Writer'
 
