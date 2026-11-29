@@ -750,14 +750,14 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   `stdlib/files.txt` lists the files converted so far, each with the library module it goes to (its directory under
   `stdlib/`, group included) and, where two files of one module would share a name, the name it takes (`StringHash.maxon`), and the word `graduated` last on the line of a file that has graduated; `stdlib/split.txt`
   lists the declarations of a converted file that go to another module than the file's (`cmd/convert --split`: the
-  conformance half of `Array.maxon` and `FilePath.maxon` is the core's, the methods stay; maxon's `Pid` goes from
-  `Subprocess.maxon` to `system/process`, as `stdlib/system/process/Subprocess.maxon`, since `Process` names it and the
+  conformance half of `Array.maxon` and `FilePath.maxon` is the core's, the methods stay; maxon's `Pid` went from
+  `Subprocess.maxon` to `system/process`, since `Process` names it and the
   subprocess module names the process module), by the text its
   first line starts with and, to move only some members of an extension, their names, so a split is a rule that a
-  regeneration repeats, and one that no longer fits its file fails. The lines for `String.maxon` and `Array.maxon`, which
-  have graduated, stay as the record of the layout their conversions gave (the conformance halves are
+  regeneration repeats, and one that no longer fits its file fails. The lines for `String.maxon`, `Array.maxon` and
+  `Subprocess.maxon`, which have graduated, stay as the record of the layout their conversions gave (the conformance halves are
   `stdlib/core/String.maxon` and `stdlib/core/Array.maxon`, the methods `stdlib/text/string/String.maxon` and
-  `stdlib/collections/array/Array.maxon`), and no run applies them any more. `.\stdlib.ps1 <maxon's stdlib directory>` (`go run
+  `stdlib/collections/array/Array.maxon`, and `Pid` is in `stdlib/system/process/Process.maxon`), and no run applies them any more. `.\stdlib.ps1 <maxon's stdlib directory>` (`go run
   ./cmd/gate stdlib`, on every host) regenerates them, then applies the compiler's `fix` to them as `specs.ps1` does to the
   spec tests (a `let` that is changed becomes a `var`, a name of another library module is qualified, and a call of a member
   that an extension of another library module adds makes the caller name that module, by a function that has a parameter of one of its types);
@@ -799,8 +799,8 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   files, with `_helpers/slotScan.maxon`, the whole of `_helpers/`. What the root holds besides (`core/Character.maxon`,
   `core/InitableFromArrayLiteral.maxon`, `services/`) was never converted. The group `system/` has graduated for the files
   that are complete (`clock/Clock.maxon`, `sleep/Sleep.maxon`, `directory/Directory.maxon`, `process/Process.maxon`,
-  `file/fileWriter.maxon`, which is maxon's `helpers/file/fileWriter.maxon`, and `subprocess/osErrorCodes.maxon`, which is
-  maxon's `helpers/file/osErrorCodes.maxon`: 6 files); what it holds besides (`console`, `stream`, `file/managedFile.maxon`,
+  `subprocess/Subprocess.maxon`, `file/fileWriter.maxon`, which is maxon's `helpers/file/fileWriter.maxon`, and
+  `subprocess/osErrorCodes.maxon`, which is maxon's `helpers/file/osErrorCodes.maxon`: 7 files); what it holds besides (`console`, `stream`, `file/managedFile.maxon`,
   `file/fileStreamReader.maxon`, `subprocess/childOutputReader.maxon`) was never converted. `FileWriter`'s `close` that
   throws and its `sync` are in the file as the conversion left them. `Process.maxon` has every name of maxon's file that
   minimaxon can have, or has it built in (`ExitCode`, `ProcessIntrospectionError` and its three cases, and `Process`'s
@@ -808,7 +808,17 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   it is an extension of the built-in `Process` and holds `isAlive`, `namespace`, `endDescendants` with `descendantsIn` and
   `descendantOf`, `DescendantProcess` and `DescendantProcessArray`, the environment walk (`currentEnvironmentEntries`,
   `envEntryName`, `envEntryValue`, `envNameKey`) and its constants. Its `endDescendants` passes its report to
-  `__Builtins.processEndDescendants` as `report.managed`, where maxon's file writes `report.managed.toCString()`. The group `net/` has graduated but for
+  `__Builtins.processEndDescendants` as `report.managed`, where maxon's file writes `report.managed.toCString()`.
+  `Subprocess.maxon` has every name of maxon's file that minimaxon can have, or has it built in (`RunProcessError`, the
+  error of `__Builtins.runProcess`, is the compiler's own), and its `Pid`, which maxon's file declares, is in `process/Process.maxon`
+  (the conversion wrote it to a file of its own there, by the route of `stdlib/split.txt`, and it is folded into `Process.maxon` now
+  with its comment, as `Process` and the subprocess module both name it). The five types that the compiler also builds in
+  are written with the prefix `Mx` in the file (`MxSubprocess`, `MxExecutable`, `MxCollectedOutput`, `MxSubprocessError`,
+  `MxWaitDeadline`), a field and parameters of maxon's file that are named `stream` are `which` (a module's name is not read
+  past a name of that spelling), its `for (iter, argument) in arguments.withIterator()` is `for (iter, argument) in
+  arguments.enumerated()`, its `path.toString().cstr()` is `path.path.cstr()`, and the declarations that the conversion
+  made `export` (`StreamingHandle`, `BlockedPasses`, `StdinWatch`, `ChildOutput`'s and `ChildInput`'s members, `queueStdin`,
+  `stdinWatch`, `pushQueuedStdin`) are as it left them. The group `net/` has graduated but for
   `http/HttpClient.maxon`: `url/urlHelpers.maxon` (maxon's `helpers/url/urlHelpers.maxon`), `url/URL.maxon`,
   `net/TcpClient.maxon`, `net/TcpListener.maxon` and `http/httpHelpers.maxon` (maxon's `helpers/http/httpHelpers.maxon`),
   5 files, each with every name of maxon's file. `httpHelpers.maxon` is the HTTP codec: its `public` names that nothing
@@ -822,16 +832,21 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   `ReadAttempt`) and `TcpListener.maxon` (`notifyAcceptable`, `tryAccept` and `AcceptAttempt`). What `net/` holds besides
   (`net/managedSocket.maxon`, `net/resolver.maxon`, `tls/Tls.maxon`, and the files of `http/` but `httpHelpers.maxon` and
   `HttpClient.maxon`) was never converted.
-  Every other file of the listing, 5 files in the `system/` and `net/` modules, is still converted, and so are the rules of
+  Every other file of the listing, 4 files in the `system/` and `net/` modules, is still converted, and so are the rules of
   `cmd/convert` that act on them:
   `file/File.maxon` (no `renameNew` yet), `filepath/FilePath.maxon` with `core/FilePath.maxon`, its
-  core's half (no `resolvedPhysically` yet, and the built-in record goes with it), `heap/HeapStats.maxon`,
-  `subprocess/Subprocess.maxon` (its `run` has no `workingDirectory:` or `deadline:` yet) and `http/HttpClient.maxon` (TLS is
+  core's half (no `resolvedPhysically` yet, and the built-in record goes with it), `heap/HeapStats.maxon`
+  and `http/HttpClient.maxon` (TLS is
   not brought over, so `secureTransportOver`, `clientHandshakeFault` and the TLS options are absent, and its `send` is written by
   hand beside it in `http/clientSend.maxon`, which folds into it when it graduates). Of the rules, `extendedBuiltinRecords` keeps `File`, `FileInfo` and `FilePath` as extensions of
-  the built-in, `fileEndings` the `close` of `FileSource` as a destructor that throws, and the HTTP client's are the TLS
+  the built-in, `fileEndings` the `close` of `FileSource` as a destructor that throws, `localsHidingModules` writes `FilePath`'s local `url` as
+  `address`, and the HTTP client's are the TLS
   rules (`tlsCases`, `tlsSessionTypes`), `handWrittenMembers`, `statuses.go`'s narrowing of the status numbers and the
   conversion of a `StringBuilder` that only gathers text into a String (`builders.go`), which the spec conversion uses as well.
+  What the spec conversion still uses of what `Subprocess.maxon` needed is the program's side of it: the five
+  types written with `Mx` where a program runs a child through the library (`libraryBesideBuiltins`, `besideBuiltinPrefix`,
+  `libraryOnlySubprocessTypes`), `WaitDeadlineMs` as a `Count` (`typeNamesHere`), maxon's `withIterator()` loop as
+  `enumerated()` (`rewriteWithIterator`, which `FilePath.maxon` needs too) and a spawned type as a `service` (`spawnedTypeAfter`).
   `Aes` and `AesGcm` take maxon's hardware backing (`AesHardware.maxon`,
   `AesGcmHardware.maxon`, on runtime/aes.maxon) where `__Builtins.cpuHasAes()` says the processor has the instructions, and
   `AesBitsliced` otherwise and in the interpreter; `Sha2`'s SHA-256 compresses its blocks by `__Builtins.sha256Blocks`
@@ -5312,7 +5327,7 @@ records that have no fields (`internal/builtingen/table.go`), so a program calls
   it with maxon's `currentEnvironmentEntries()` (`StringArray`, one `NAME=VALUE` entry per element in the order the system
   reports them, `environmentUnreadable` where it hands over none), `envEntryName(entry)`, `envEntryValue(entry)` (an entry
   divides at its first `=` after byte 0, as a Windows entry `=C:=C:\dir` is named `=C:`), `envNameKey(name)` (lowercased on
-  Windows, as given elsewhere), `EnvNameValueSeparator` and `BackgroundPriority`, and with `isAlive`, `namespace` and `endDescendants` (above), `DescendantProcess`, `DescendantProcessArray` and maxon's `Pid`, which the conversion moves there from `Subprocess.maxon`. The walk is `__Builtins.osEnvironmentEntry(index)`
+  Windows, as given elsewhere), `EnvNameValueSeparator` and `BackgroundPriority`, and with `isAlive`, `namespace` and `endDescendants` (above), `DescendantProcess`, `DescendantProcessArray` and maxon's `Pid`, which maxon's `Subprocess.maxon` declares and the conversion moved there. The walk is `__Builtins.osEnvironmentEntry(index)`
   (`rt.os.environmentEntry`, `runtime/environment.maxon`), a fresh buffer of bytes for the entry at an index, empty past the
   last and one NUL byte where the system has no environment, neither of which an entry is: `GetEnvironmentStringsW` on
   Windows, converted from UTF-16 entry by entry, and on Linux and macOS the vector of entries the process started with.
@@ -7205,13 +7220,13 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   runtime reads as a literal one, a broken argument that takes the rest of the line, where these write `"C:\my dir\\"`. This is
   the quoting of `Subprocess.run` and of the debug port's launch too (`tests/runtime/arguments-round-trip-through-a-child.maxon`).
 - **maxon's Subprocess is the library's `MxSubprocess`, beside the built-in `Subprocess`.** `stdlib/system/subprocess` is maxon's
-  `Subprocess.maxon` converted over the subprocess rows (`stdlib/files.txt`), with `helpers/file/osErrorCodes.maxon`, and gives
+  `Subprocess.maxon` converted over the subprocess rows and graduated since (`stdlib/files.txt`), with `helpers/file/osErrorCodes.maxon`, and gives
   `MxSubprocess` (`run`, `runConfiguration`), `Configuration` (`create`, `run`) with `MxExecutable`, `WorkingDirectory`,
   `Environment` (`inherit`, `inheritUpdating`, `custom`), `InputSource`, `OutputDestination`, `MxWaitDeadline`,
   `PlatformOptions`, `MxCollectedOutput` with its `TerminationStatus` (`exited` or `signalled`, the signal's number), `Pid` and the
   `MxSubprocessError` union that carries the output and the codes, as maxon's does. The five types that the compiler also builds in
   (`Subprocess`, `Executable`, `CollectedOutput`, `SubprocessError`, `WaitDeadline`) are written with the prefix `Mx` where the
-  library declares them (`libraryBesideBuiltins` of `cmd/convert`), so that a program and the compiler's own source go on using
+  library declares them (and where the spec conversion names them: `libraryBesideBuiltins` of `cmd/convert`), so that a program and the compiler's own source go on using
   the built-ins until they are retired; the built-ins take no `Configuration`, `workingDirectory:` or `deadline:` of maxon's, and
   throw an enum. A spec test whose program runs a child (it names `Subprocess`, `Configuration` or another type only the library
   has) names the library's types (`MxSubprocess`, `MxExecutable`, and so on), unless it calls a built-in that takes the built-in

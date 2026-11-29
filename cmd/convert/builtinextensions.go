@@ -172,8 +172,8 @@ func dropNativeMembers(lines []sourceLine, header, last int, target string) {
 // where maxon's is its own alias of that range.
 var typeNamesHere = map[string]string{"WaitDeadlineMs": "Count"}
 
-// rewriteTypeNames writes each name of typeNamesHere as minimaxon's, but in a text that declares the type itself, as the
-// library's Subprocess declares WaitDeadlineMs for its own WaitDeadline.
+// rewriteTypeNames writes each name of typeNamesHere as minimaxon's, but in a text that declares the type itself, which keeps
+// its own.
 func rewriteTypeNames(lines []sourceLine) {
 	for i := range lines {
 		l := &lines[i]
@@ -187,7 +187,9 @@ func rewriteTypeNames(lines []sourceLine) {
 }
 
 // libraryBesideBuiltins are the types of maxon's Subprocess library that minimaxon also builds in. The library declares each
-// as its own, so that a program can name either: the library's is written with besideBuiltinPrefix until the built-ins go.
+// as its own, so that a program can name either: the library's is written with besideBuiltinPrefix until the built-ins go
+// (stdlib/system/subprocess/Subprocess.maxon, which has graduated, writes them so), and a spec test's program that runs a
+// child through the library names them so.
 var libraryBesideBuiltins = []string{"CollectedOutput", "Executable", "Subprocess", "SubprocessError", "WaitDeadline"}
 
 // besideBuiltinPrefix starts the name of a type of libraryBesideBuiltins that the library declares.
@@ -248,33 +250,6 @@ func programNamesOf(src string) programNames {
 	return names
 }
 
-// renameBesideBuiltins writes each type of libraryBesideBuiltins that the library file declares with its prefix, wherever the
-// file writes it: in code, labels, strings and comments.
-func renameBesideBuiltins(lines []sourceLine) {
-	for _, name := range libraryBesideBuiltins {
-		if !declaresType(lines, name) {
-			continue
-		}
-		here := besideBuiltinPrefix + name
-		label := "'" + name + "'"
-		for i := range lines {
-			l := &lines[i]
-			for k, t := range l.code {
-				switch {
-				case t.kind == tokIdent && t.text == name && (k == 0 || l.code[k-1].text != "."):
-					l.code[k].text = here
-				case t.kind == tokLabel && t.text == label:
-					l.code[k].text = "'" + here + "'"
-				case t.kind == tokString:
-					l.code[k].text = replaceWholeWord(t.text, name, here)
-				}
-			}
-			l.comment = replaceWholeWord(l.comment, name, here)
-			l.trailing = replaceWholeWord(l.trailing, name, here)
-		}
-	}
-}
-
 // renameProgramBesideBuiltins writes each type of libraryBesideBuiltins that a program names, and does not declare, as the
 // library's.
 func renameProgramBesideBuiltins(lines []sourceLine, own []string) {
@@ -309,28 +284,6 @@ func renameLibraryTypes(lines []sourceLine, ownTypes []string) {
 				if t.kind == tokIdent && t.text == old && (k == 0 || l.code[k-1].text != ".") {
 					l.code[k].text = here
 				}
-			}
-		}
-	}
-}
-
-// namesHidingModules are the names of library modules that a field, a parameter or a local of maxon's library would hide where
-// it writes the module before a name of another module (stream.StreamError), and the name each is written as here. maxon's
-// library writes no module, and its Subprocess has a field and parameters named stream.
-var namesHidingModules = map[string]string{"stream": "which"}
-
-// renameNamesHidingModules writes each name of namesHidingModules as its replacement, wherever the file writes it as a name:
-// in code and in the interpolations of strings, and not in their text or in comments.
-func renameNamesHidingModules(lines []sourceLine) {
-	for i := range lines {
-		l := &lines[i]
-		for k, t := range l.code {
-			here, ok := namesHidingModules[t.text]
-			switch {
-			case ok && t.kind == tokIdent:
-				l.code[k].text = here
-			case t.kind == tokString:
-				l.code[k].text = renameInInterpolations(t.text, namesHidingModules)
 			}
 		}
 	}
@@ -405,11 +358,6 @@ func declaresType(lines []sourceLine, name string) bool {
 		}
 	}
 	return false
-}
-
-// replaceWholeWord writes each whole word old in text as here.
-func replaceWholeWord(text, old, here string) string {
-	return replaceWords(text, [][2]string{{old, here}})
 }
 
 // replaceWords writes each whole word of text that a pair names as the pair's second.

@@ -991,24 +991,17 @@ func TestLibraryListingTakesAGraduatedFileAsConverted(t *testing.T) {
 	}
 }
 
-// TestConvertDeclaresMaxonsSubprocessBesideTheBuiltIns: the types of maxon's Subprocess that minimaxon also builds in are
-// declared by the library under the prefix Mx, a method that calls a raw function the table lacks goes with the method
-// that calls it, and a cstring of a toString() views the path field, which outlives it.
-func TestConvertDeclaresMaxonsSubprocessBesideTheBuiltIns(t *testing.T) {
+// TestConvertDropsAMethodThatCallsADroppedMethod: a method that calls a raw function the table lacks goes with the method
+// that calls it.
+func TestConvertDropsAMethodThatCallsADroppedMethod(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "stdlib")
-	in := "public typealias WaitDeadlineMs = int(1 to u64.max)\n\n" +
-		"/// The deadline of a Subprocess.\npublic union WaitDeadline\n\tnone\n\twithin(timeoutMs WaitDeadlineMs)\nend 'WaitDeadline'\n\n" +
-		"public type Subprocess\n\tpublic static function run(deadline WaitDeadline) returns Count\n\t\tpanic(\"Subprocess.run: {deadline}\")\n\tend 'run'\n\n" +
-		"\tpublic static function runKilled() returns Count\n\t\treturn __Builtins.subprocessKill(0)\n\tend 'runKilled'\nend 'Subprocess'\n\n" +
-		"public type Configuration\n\tpublic function run() returns Count\n\t\treturn Subprocess.run(WaitDeadline.none)\n\tend 'run'\n\n" +
-		"\tpublic function runKilled() returns Count\n\t\treturn Subprocess.runKilled()\n\tend 'runKilled'\nend 'Configuration'\n\n" +
-		"function operand(path FilePath) returns cstring\n\treturn path.toString().cstr()\nend 'operand'\n"
-	want := "public typealias WaitDeadlineMs = int(1 to u64.max)\n\n" +
-		"/// The deadline of a MxSubprocess.\npublic union MxWaitDeadline\n\tnone\n\twithin(timeoutMs WaitDeadlineMs)\nend 'MxWaitDeadline'\n\n" +
-		"public type MxSubprocess\n\tpublic static function run(deadline MxWaitDeadline) returns Count\n\t\tpanic(\"MxSubprocess.run: {deadline}\")\n\tend 'run'\nend 'MxSubprocess'\n\n" +
-		"public type Configuration\n\tpublic function run() returns Count\n\t\treturn MxSubprocess.run(MxWaitDeadline.none)\n\tend 'run'\nend 'Configuration'\n\n" +
-		"function operand(path FilePath) returns cstring\n\treturn path.path.cstr()\nend 'operand'\n"
-	res := Convert(filepath.Join(root, "Subprocess.maxon"), in, sourceFile)
+	in := "public type Runner\n\tpublic static function run() returns Count\n\t\treturn 0\n\tend 'run'\n\n" +
+		"\tpublic static function runKilled() returns Count\n\t\treturn __Builtins.subprocessKill(0)\n\tend 'runKilled'\nend 'Runner'\n\n" +
+		"public type Settings\n\tpublic function run() returns Count\n\t\treturn Runner.run()\n\tend 'run'\n\n" +
+		"\tpublic function runKilled() returns Count\n\t\treturn Runner.runKilled()\n\tend 'runKilled'\nend 'Settings'\n"
+	want := "public type Runner\n\tpublic static function run() returns Count\n\t\treturn 0\n\tend 'run'\nend 'Runner'\n\n" +
+		"public type Settings\n\tpublic function run() returns Count\n\t\treturn Runner.run()\n\tend 'run'\nend 'Settings'\n"
+	res := Convert(filepath.Join(root, "Runner.maxon"), in, sourceFile)
 	if len(res.Warnings) > 0 || !res.Formatted {
 		t.Fatalf("warnings %v, formatted %v:\n%s", res.Warnings, res.Formatted, res.Text)
 	}
@@ -1017,13 +1010,11 @@ func TestConvertDeclaresMaxonsSubprocessBesideTheBuiltIns(t *testing.T) {
 	}
 }
 
-// TestConvertWritesNamesThatHideModulesAndDropsRawBufferCasts: a field named after a library module is written as another name,
-// in code and in the interpolations of strings but not in their text, and a cast of a raw buffer to the bare __ManagedMemory,
-// with its capability word, is left out.
-func TestConvertWritesNamesThatHideModulesAndDropsRawBufferCasts(t *testing.T) {
+// TestConvertDropsRawBufferCasts: a cast of a raw buffer to the bare __ManagedMemory, with its capability word, is left out.
+func TestConvertDropsRawBufferCasts(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "stdlib")
 	in := "type Reader\n\tlet stream as Count\n\n\tfunction name() returns String\n\t\tlet raw = __Builtins.subprocessReadAvailable(stream, 1, 2) as isolated __ManagedMemory\n\t\treturn \"{stream} the stream\"\n\tend 'name'\nend 'Reader'\n"
-	want := "type Reader\n\tlet which as Count\n\n\tfunction name() returns String\n\t\tlet raw = __Builtins.subprocessReadAvailable(which, 1, 2)\n\t\treturn \"{which} the stream\"\n\tend 'name'\nend 'Reader'\n"
+	want := "type Reader\n\tlet stream as Count\n\n\tfunction name() returns String\n\t\tlet raw = __Builtins.subprocessReadAvailable(stream, 1, 2)\n\t\treturn \"{stream} the stream\"\n\tend 'name'\nend 'Reader'\n"
 	if got := Convert(filepath.Join(root, "Reader.maxon"), in, sourceFile).Text; got != want {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}

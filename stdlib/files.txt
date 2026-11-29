@@ -54,7 +54,7 @@ helpers/string/utf8.maxon text/json graduated
 helpers/string/utf16.maxon text/json graduated
 Json.maxon text/json graduated
 helpers/file/osErrorCodes.maxon system/subprocess graduated
-Subprocess.maxon system/subprocess
+Subprocess.maxon system/subprocess graduated
 helpers/file/fileWriter.maxon system/file graduated
 File.maxon system/file
 TcpClient.maxon net/net graduated

@@ -23,31 +23,33 @@ deletes each conversion rule keyed to a type or function name whose last convert
 and the docs that describe it (README "The standard library", AGENTS.md); prove the library's IR is unchanged (`build
 <program> --emit-ir` before and after, on a program that reaches every module of the group) and that `gate specs` loses no
 test. A file that was split by `stdlib/split.txt` graduates with its other half (`String.maxon`: `text/string/String.maxon`
-and `core/String.maxon`; `Array.maxon`: `collections/array/Array.maxon` and `core/Array.maxon`; the routes stay in the table
-as the record of the layout, and no run applies them any more), and a side file that only existed to survive the
+and `core/String.maxon`; `Array.maxon`: `collections/array/Array.maxon` and `core/Array.maxon`; `Subprocess.maxon`: its `Pid`
+went to `system/process`; the routes stay in the table as the record of the layout, and no run applies them any more), and a side file that only existed to survive the
 regeneration is folded into the file of the type it extends (`String`'s `Comparable` and iterator in `core/String.maxon`,
 `split` in `text/string/String.maxon`, `trim` by a `CharacterSet` in `text/characterset/CharacterSet.maxon`, `Array`'s
 `Cloneable` and element-wise `equals` in `core/Array.maxon`, `TcpClient`'s keepalive, readiness and sending in
-`net/net/TcpClient.maxon` and `TcpListener`'s readiness in `net/net/TcpListener.maxon`), with every declaration and comment. A helper file that only
+`net/net/TcpClient.maxon`, `TcpListener`'s readiness in `net/net/TcpListener.maxon` and `Pid`, the side file that the split of
+`Subprocess.maxon` wrote to `system/process`, in `system/process/Process.maxon`), with every declaration and comment. A helper file that only
 the graduated group's modules use graduates with it (`_helpers/slotScan.maxon`, used by `map` and `set`). A generated file
 of a graduated group (`crypto/curves/CombTables.maxon`, `text/characterset/unicodeCategory_gen.maxon`) stays generated and
 compared. Never convert a graduated file again: to bring in what maxon changed, read maxon's file and edit the graduated
 one. To find the rules that a graduation leaves without a user, build `cmd/convert` with `go build -cover`, run it with
 `GOCOVERDIR` over the files that stay converted and over the spec conversion, and again over the files that graduate: what
 only the second run covered is dead once they have graduated. Coverage sees code, not the entries of a table (a name in
-`extendedBuiltinRecords`, `localsHidingModules`, `fileEndings`; the rule that exported a helper's `public` and kept the codec's names `public` went with `httpHelpers.maxon`, and `Process` of `extendedBuiltinRecords` and the rule that left out a conditional region of built-in names (maxon's `ExitCode`) with `Process.maxon`): search `cmd/convert` for each name the graduating files
+`extendedBuiltinRecords`, `localsHidingModules`, `fileEndings`; the rule that exported a helper's `public` and kept the codec's names `public` went with `httpHelpers.maxon`, and `Process` of `extendedBuiltinRecords` and the rule that left out a conditional region of built-in names (maxon's `ExitCode`) with `Process.maxon`; `renameBesideBuiltins` (the file's side of the `Mx` prefix), `namesHidingModules` (a field named `stream` is `which`) and the `toString().cstr()` of a path went with `Subprocess.maxon`, while the program's side of the prefix, `typeNamesHere`, `rewriteWithIterator` and `spawnedTypeAfter` stay for the spec conversion): search `cmd/convert` for each name the graduating files
 declare, delete the entries, and prove that converting what stays (each file of `files.txt` that has not graduated, with
 `--split` and `--listing`) and the spec conversion (`--specs`) write the same bytes before and after, (an entry the spec conversion needs stays:
 `CivilDate` of `unsupportedExtensionTargets`, `typeNamesHere`). The groups `crypto/`, `text/` and
 `collections/` have graduated, and so have the files at the library's root (the `core`'s `Interfaces.maxon`, `Hash.maxon`,
 `Hasher.maxon`, `PrimitiveExtensions.maxon` and `StringHash.maxon`, `_helpers/ByteOrder.maxon` and `math/Math.maxon`), and
-the complete files of `system/` (`Clock.maxon`, `Sleep.maxon`, `Directory.maxon`, `Process.maxon`, `osErrorCodes.maxon`,
-`fileWriter.maxon`), and `net/` but for `HttpClient.maxon` (`urlHelpers.maxon`, `URL.maxon`, `TcpClient.maxon`,
+the complete files of `system/` (`Clock.maxon`, `Sleep.maxon`, `Directory.maxon`, `Process.maxon`, `Subprocess.maxon`,
+`osErrorCodes.maxon`, `fileWriter.maxon`), and `net/` but for `HttpClient.maxon` (`urlHelpers.maxon`, `URL.maxon`, `TcpClient.maxon`,
 `TcpListener.maxon`, `httpHelpers.maxon`): what is still converted is `File.maxon`, `FilePath.maxon` (with `core/FilePath.maxon`,
-the core's half), `HeapStats.maxon` and `Subprocess.maxon` of `system/`, and `HttpClient.maxon` of `net/http/` (5 files; its
-`send` is written by hand in `clientSend.maxon`, which folds into it when it graduates). `split.txt`'s route of `Pid` out of
-`Subprocess.maxon` stays until `Subprocess.maxon` graduates. A rule can have a user that coverage of the files only shows when
-the spec conversion is run too (`dropBufferCStrings`, which `Process.maxon` needed and a spec test still does): run both.
+the core's half) and `HeapStats.maxon` of `system/`, and `HttpClient.maxon` of `net/http/` (4 files; its
+`send` is written by hand in `clientSend.maxon`, which folds into it when it graduates). `split.txt`'s routes of the graduated
+files (`String.maxon`, `Array.maxon`, and `Pid` out of `Subprocess.maxon`) stay as the record, and no run applies them. A rule can have a user that coverage of the files only shows when
+the spec conversion is run too (`dropBufferCStrings`, which `Process.maxon` needed and a spec test still does, and
+`rewriteWithIterator`, which `Subprocess.maxon` needed and `FilePath.maxon` and many spec tests still do): run both.
 
 ## Running the tool
 
