@@ -430,6 +430,92 @@ end 'foundReport'
 		end 'token'
 	end 'hostSeal'
 
+	// The words of a process that hostListProcesses lists: its id, its parent's, its group's, set where it has ended, and set
+	// where it leads a session, as a detached child does.
+	let listedPidOffset = 0 as Count
+
+	let listedParentOffset = 8 as Count
+
+	let listedGroupOffset = 16 as Count
+
+	let listedEndedOffset = 24 as Count
+
+	let listedLeaderOffset = 32 as Count
+
+	let listedBytes = 40 as Count
+
+	function listedAt(table Count, index Count) returns Count
+		return __Raw.wrappingAdd(table, right: entriesBytes(index, each: listedBytes))
+	end 'listedAt'
+
+	// endOwnGroupsBelow ends what an end of a group by its kill would leave: every process that descends by parent from a member
+	// of the group but is in no group of it, as a member's child that leads a group of its own is. It walks the processes the host
+	// lists, from the group's members down by their parents, as maxon's tree end walks the session, and sends the signal to each
+	// that it finds outside the group, to the group it leads where it leads one: a process that descends from the child is never
+	// this one, and leads no group that this one is in. It runs before the group's kill, while the members it walks from have not
+	// ended and the parents it walks by are theirs. A process that leads a session, as a detached child does, has left the
+	// session the walk is of: it is not ended, and nothing below it is walked.
+	function endOwnGroupsBelow(group Count, signal Count)
+		var count = 0 as Count
+		let table = hostListProcesses(__Raw.addressOf(count))
+		if table == 0 'unlisted'
+			return
+		end 'unlisted'
+		let marks = alloc(__Raw.wrappingAdd(count, right: 1))
+		for i in 0 upto count 'seed'
+			let member = __Raw.loadWord(listedAt(table, index: i), offset: listedGroupOffset) == group
+			__Raw.storeByte(marks, offset: i, value: 1 if member else 0)
+		end 'seed'
+		var grew = true
+		while grew 'walk'
+			grew = false
+			for i in 0 upto count 'processes'
+				if __Raw.loadByte(marks, offset: i) == 0 and __Raw.loadWord(listedAt(table, index: i), offset: listedLeaderOffset) == 0 and listedMarked(table, marks: marks, count: count, pid: __Raw.loadWord(listedAt(table, index: i), offset: listedParentOffset)) 'below'
+					__Raw.storeByte(marks, offset: i, value: 1)
+					grew = true
+				end 'below'
+			end 'processes'
+		end 'walk'
+		let own = osProcessId()
+		for i in 0 upto count 'end'
+			let listed = listedAt(table, index: i)
+			let pid = __Raw.loadWord(listed, offset: listedPidOffset)
+			let itsGroup = __Raw.loadWord(listed, offset: listedGroupOffset)
+			if __Raw.loadByte(marks, offset: i) != 0 and itsGroup != group and pid != own and __Raw.loadWord(listed, offset: listedEndedOffset) == 0 'outside'
+				if itsGroup == pid 'leads'
+					_ = signalProcess(__Raw.wrappingSub(0, right: pid), signal: signal)
+				end 'leads' else 'alone'
+					_ = signalProcess(pid, signal: signal)
+				end 'alone'
+			end 'outside'
+		end 'end'
+		free(marks)
+		free(table)
+	end 'endOwnGroupsBelow'
+
+	// listedMarked is whether the process of an id is one the walk has marked.
+	function listedMarked(table Count, marks Count, count Count, pid Count) returns bool
+		if pid == 0 'none'
+			return false
+		end 'none'
+		for i in 0 upto count 'processes'
+			if __Raw.loadWord(listedAt(table, index: i), offset: listedPidOffset) == pid 'found'
+				return __Raw.loadByte(marks, offset: i) != 0
+			end 'found'
+		end 'processes'
+		return false
+	end 'listedMarked'
+
+	// listedPut writes the words of a listed process at an index of the table.
+	function listedPut(table Count, index Count, pid Count, parent Count, group Count, ended bool, leader bool)
+		let listed = listedAt(table, index: index)
+		__Raw.storeWord(listed, offset: listedPidOffset, value: pid)
+		__Raw.storeWord(listed, offset: listedParentOffset, value: parent)
+		__Raw.storeWord(listed, offset: listedGroupOffset, value: group)
+		__Raw.storeWord(listed, offset: listedEndedOffset, value: 1 if ended else 0)
+		__Raw.storeWord(listed, offset: listedLeaderOffset, value: 1 if leader else 0)
+	end 'listedPut'
+
 	// hostEndDescendants finds every live descendant, stopping each as it finds it, until a round finds no new one, then kills
 	// them newest first, waits until each has ended and writes their report.
 	function hostEndDescendants(tracking Count, report Count, capacity Count, greenThread bool) returns Count
@@ -509,9 +595,9 @@ end 'foundReport'
 
 	let openParenByte = 0x28 as Byte
 
-	// readStat reads the stat of a process into a buffer of statBytes and gives its state, with its parent's id and where its
-	// name is in the buffer and how long, or unreadState.
-	function readStat(pid Count, buffer Count, parentAddress Count, nameStartAddress Count, nameLengthAddress Count) returns Byte
+	// readStat reads the stat of a process into a buffer of statBytes and gives its state, with its parent's id, its group's and
+	// its session's, and where its name is in the buffer and how long, or unreadState.
+	function readStat(pid Count, buffer Count, parentAddress Count, groupAddress Count, sessionAddress Count, nameStartAddress Count, nameLengthAddress Count) returns Byte
 		let path = cStringOf("/proc/{pid}/stat")
 		let fd = __Raw.syscall4(linuxSysOpenat, arg1: atCwd(), arg2: path, arg3: linuxOpenCloseOnExec, arg4: 0)
 		free(path)
@@ -546,8 +632,26 @@ end 'foundReport'
 			at = at + 1
 			digits = digits + 1
 		end 'digits'
+		var group = 0 as Count
+		at = __Raw.wrappingAdd(at, right: 1)
+		digits = 0
+		while at < length and digits < decimalDigitsMax and isDigit(__Raw.loadByte(buffer, offset: at)) 'group'
+			group = decimalStep(group, digit: __Raw.loadByte(buffer, offset: at))
+			at = at + 1
+			digits = digits + 1
+		end 'group'
+		var session = 0 as Count
+		at = __Raw.wrappingAdd(at, right: 1)
+		digits = 0
+		while at < length and digits < decimalDigitsMax and isDigit(__Raw.loadByte(buffer, offset: at)) 'session'
+			session = decimalStep(session, digit: __Raw.loadByte(buffer, offset: at))
+			at = at + 1
+			digits = digits + 1
+		end 'session'
 		let nameStart = __Raw.wrappingAdd(open, right: 1)
 		__Raw.storeWord(parentAddress, offset: 0, value: parent)
+		__Raw.storeWord(groupAddress, offset: 0, value: group)
+		__Raw.storeWord(sessionAddress, offset: 0, value: session)
 		__Raw.storeWord(nameStartAddress, offset: 0, value: nameStart)
 		__Raw.storeWord(nameLengthAddress, offset: 0, value: __Raw.wrappingSub(close, right: nameStart))
 		return __Raw.loadByte(buffer, offset: stateAt)
@@ -570,9 +674,11 @@ end 'foundReport'
 	function processEnded(pid Count) returns bool
 		let buffer = alloc(statBytes)
 		var parent = 0 as Count
+		var group = 0 as Count
+		var session = 0 as Count
 		var nameStart = 0 as Count
 		var nameLength = 0 as Count
-		let state = readStat(pid, buffer: buffer, parentAddress: __Raw.addressOf(parent), nameStartAddress: __Raw.addressOf(nameStart), nameLengthAddress: __Raw.addressOf(nameLength))
+		let state = readStat(pid, buffer: buffer, parentAddress: __Raw.addressOf(parent), groupAddress: __Raw.addressOf(group), sessionAddress: __Raw.addressOf(session), nameStartAddress: __Raw.addressOf(nameStart), nameLengthAddress: __Raw.addressOf(nameLength))
 		free(buffer)
 		return state != unreadState and endedState(state)
 	end 'processEnded'
@@ -639,9 +745,11 @@ end 'foundReport'
 					let pid = pidOfName(__Raw.wrappingAdd(record, right: linuxDirentNameOffset))
 					if pid != 0 'process'
 						var parent = 0 as Count
+						var group = 0 as Count
+						var session = 0 as Count
 						var nameStart = 0 as Count
 						var nameLength = 0 as Count
-						let state = readStat(pid, buffer: statBuffer, parentAddress: __Raw.addressOf(parent), nameStartAddress: __Raw.addressOf(nameStart), nameLengthAddress: __Raw.addressOf(nameLength))
+						let state = readStat(pid, buffer: statBuffer, parentAddress: __Raw.addressOf(parent), groupAddress: __Raw.addressOf(group), sessionAddress: __Raw.addressOf(session), nameStartAddress: __Raw.addressOf(nameStart), nameLengthAddress: __Raw.addressOf(nameLength))
 						if parent == own and endedState(state) and not startedHere(tracking, pid: pid) 'orphan'
 							_ = __Raw.syscall4(linuxSysWait4, arg1: pid, arg2: 0, arg3: waitNoHang, arg4: noUsage)
 						end 'orphan'
@@ -703,9 +811,11 @@ end 'foundReport'
 					let pid = pidOfName(__Raw.wrappingAdd(record, right: linuxDirentNameOffset))
 					if pid != 0 and not foundHas(list, pid: pid) 'candidate'
 						var parent = 0 as Count
+						var group = 0 as Count
+						var session = 0 as Count
 						var nameStart = 0 as Count
 						var nameLength = 0 as Count
-						let state = readStat(pid, buffer: statBuffer, parentAddress: __Raw.addressOf(parent), nameStartAddress: __Raw.addressOf(nameStart), nameLengthAddress: __Raw.addressOf(nameLength))
+						let state = readStat(pid, buffer: statBuffer, parentAddress: __Raw.addressOf(parent), groupAddress: __Raw.addressOf(group), sessionAddress: __Raw.addressOf(session), nameStartAddress: __Raw.addressOf(nameStart), nameLengthAddress: __Raw.addressOf(nameLength))
 						if state != unreadState and not endedState(state) and foundHas(list, pid: parent) 'descendant'
 							_ = signalProcess(pid, signal: stopSignal)
 							list = foundPush(list, pid: pid, name: __Raw.wrappingAdd(statBuffer, right: nameStart), nameLength: nameLength)
@@ -723,6 +833,71 @@ end 'foundReport'
 		end 'unlisted'
 		return list
 	end 'adoptRound'
+
+	let listedFirstCapacity = 256 as Count
+
+	// hostListProcesses gives a table of every process /proc lists, with their count at countAddress, or 0 where it could not
+	// list them.
+	function hostListProcesses(countAddress Count) returns Count
+		let directory = cStringOf(procDirectory)
+		let fd = __Raw.syscall4(linuxSysOpenat, arg1: atCwd(), arg2: directory, arg3: linuxOpenDirectory or linuxOpenCloseOnExec, arg4: 0)
+		free(directory)
+		if failed(fd) 'unopened'
+			return 0
+		end 'unopened'
+		var capacity = listedFirstCapacity
+		var table = alloc(entriesBytes(capacity, each: listedBytes))
+		var count = 0 as Count
+		let buffer = alloc(directoryBufferBytes)
+		let statBuffer = alloc(statBytes)
+		var listing = true
+		var listed = true
+		while listing 'batches'
+			let filled = __Raw.syscall3(linuxSysGetdents64, arg1: fd, arg2: buffer, arg3: directoryBufferBytes)
+			if failed(filled) 'failed'
+				listed = false
+				listing = false
+			end 'failed' else if filled == 0 'done'
+				listing = false
+			end 'done' else 'batch'
+				var at = 0 as Count
+				while at < filled 'records'
+					let record = __Raw.wrappingAdd(buffer, right: at)
+					let pid = pidOfName(__Raw.wrappingAdd(record, right: linuxDirentNameOffset))
+					if pid != 0 'process'
+						var parent = 0 as Count
+						var group = 0 as Count
+						var session = 0 as Count
+						var nameStart = 0 as Count
+						var nameLength = 0 as Count
+						let state = readStat(pid, buffer: statBuffer, parentAddress: __Raw.addressOf(parent), groupAddress: __Raw.addressOf(group), sessionAddress: __Raw.addressOf(session), nameStartAddress: __Raw.addressOf(nameStart), nameLengthAddress: __Raw.addressOf(nameLength))
+						if state != unreadState 'read'
+							if count == capacity 'full'
+								let grown = __Raw.wrappingAdd(capacity, right: capacity)
+								let room = alloc(entriesBytes(grown, each: listedBytes))
+								copyBytes(table, target: room, count: entriesBytes(capacity, each: listedBytes))
+								free(table)
+								table = room
+								capacity = grown
+							end 'full'
+							listedPut(table, index: count, pid: pid, parent: parent, group: group, ended: endedState(state), leader: session == pid)
+							count = __Raw.wrappingAdd(count, right: 1)
+						end 'read'
+					end 'process'
+					at = __Raw.wrappingAdd(at, right: __Raw.loadWord16(record, offset: linuxDirentLengthOffset))
+				end 'records'
+			end 'batch'
+		end 'batches'
+		free(statBuffer)
+		free(buffer)
+		closeFd(fd)
+		if not listed 'unlisted'
+			free(table)
+			return 0
+		end 'unlisted'
+		__Raw.storeWord(countAddress, offset: 0, value: count)
+		return table
+	end 'hostListProcesses'
 
 	let pidNamespaceLink = "/proc/self/ns/pid"
 
@@ -833,6 +1008,32 @@ end 'foundReport'
 	function processEnded(pid Count) returns bool
 		return stateOf(pid) == stateZombie
 	end 'processEnded'
+
+	// kinfoGroupOffset is where struct eproc holds the process's group, after its parent's id, and kinfoFlagOffset its flags,
+	// of which sessionLeaderFlag (EPROC_SLEADER) says that it leads its session.
+	let kinfoGroupOffset = 564 as Count
+
+	let kinfoFlagOffset = 612 as Count
+
+	let sessionLeaderFlag = 0x2 as Count
+
+	// hostListProcesses gives a table of every process kern.proc.all lists, with their count at countAddress, or 0 where the
+	// system could not list them.
+	function hostListProcesses(countAddress Count) returns Count
+		var count = 0 as Count
+		let block = allProcesses(__Raw.addressOf(count))
+		if block == 0 'unlisted'
+			return 0
+		end 'unlisted'
+		let table = alloc(entriesBytes(__Raw.wrappingAdd(count, right: 1), each: listedBytes))
+		for i in 0 upto count 'processes'
+			let info = kinfoAt(block, index: i)
+			listedPut(table, index: i, pid: kinfoPid(info), parent: __Raw.loadWord32(info, offset: kinfoParentOffset), group: __Raw.loadWord32(info, offset: kinfoGroupOffset), ended: __Raw.loadByte(info, offset: kinfoStateOffset) == stateZombie, leader: (__Raw.loadWord32(info, offset: kinfoFlagOffset) and sessionLeaderFlag) != 0)
+		end 'processes'
+		free(block)
+		__Raw.storeWord(countAddress, offset: 0, value: count)
+		return table
+	end 'hostListProcesses'
 
 	function hostTrack(tracking Count) returns bool
 		return true

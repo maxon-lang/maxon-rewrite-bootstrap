@@ -1824,8 +1824,9 @@ end 'osRunCommandLine'
 		return 0
 	end 'killChild'
 
-	// endTree ends the child and every process of its group, which is every one it started that did not leave it, and gives the
-	// errno of a kill that was refused, or 0. The processes are ending when it returns (treeEnded).
+	// endTree ends the child and every process of its group, which is every one it started that did not leave it, and every
+	// process that descends from a member of the group by parent but leads a group of its own (endOwnGroupsBelow), as maxon's
+	// tree end walks the session; it gives the errno of a kill that was refused, or 0. The processes are ending when it returns (treeEnded).
 	//
 	// A process that is inside a fork when a signal is sent to its group can leave the process that the fork makes out of it (macOS
 	// does), and that one would outlive the kill and hold what the tree holds, the child's pipes. So the kill is sent again, as long
@@ -1843,6 +1844,8 @@ end 'osRunCommandLine'
 		var leaderEnded = false
 		while true 'ending'
 			reapAdoptedOrphans()
+			// What descends from a member but leads a group of its own is ended first, while its parent is still the member.
+			endOwnGroupsBelow(pid, signal: killSignal)
 			let refused = killChild(pid)
 			if leaderEnded and refused == 0 'ended'
 				return 0
