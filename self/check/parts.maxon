@@ -277,13 +277,18 @@ function requireHeld(mutates o Ownership, p ast.Project, mutates ms ast.ModuleSt
 		end 'held'
 		return
 	end 'promise'
+	if s.isEmptied(AccessPath.at(ob.local)) 'empty'
+		return
+	end 'empty'
+	var gone = emptiedMoves(s, l: ob.local)
 	if s.hasPartial(ob.local) 'partly'
 		let fact = s.factOf(ob.local)
-		requireRemainder(o, p: p, ms: ms, site: site, ty: ty, depth: 0 as Count, moves: fact.moves, name: name, kind: kind, destroys: ob.destroys)
+		gone.append(fact.moves.clone())
+		requireRemainder(o, p: p, ms: ms, site: site, ty: ty, depth: 0 as Count, moves: gone, name: name, kind: kind, destroys: ob.destroys)
 		return
 	end 'partly'
 	if not s.has(ob.local) 'held'
-		requireRemainder(o, p: p, ms: ms, site: site, ty: ty, depth: 0 as Count, moves: OwnMoves.create(0), name: name, kind: kind, destroys: ob.destroys)
+		requireRemainder(o, p: p, ms: ms, site: site, ty: ty, depth: 0 as Count, moves: gone, name: name, kind: kind, destroys: ob.destroys)
 	end 'held'
 end 'requireHeld'
 

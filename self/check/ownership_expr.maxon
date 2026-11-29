@@ -769,9 +769,18 @@ end 'eval'
 
 function visitExprOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, consumes s OwnState) returns OwnState
 	let k = ms.tree().kindOf(e)
-	if o.draining > 0 and (k == ast.NodeKind.nameExpr or k == ast.NodeKind.selfExpr or k == ast.NodeKind.memberExpr or k == ast.NodeKind.indexExpr) 'place'
+	let isPlace = k == ast.NodeKind.nameExpr or k == ast.NodeKind.selfExpr or k == ast.NodeKind.memberExpr or k == ast.NodeKind.indexExpr
+	if o.draining > 0 and isPlace 'place'
 		requireUndrained(o, p: p, ms: ms, e: e)
 	end 'place'
+	if s.emptied.count() > 0 and isPlace 'used'
+		let path = pathOf(o, p: p, ms: ms, e: e)
+		return visitKindOwn(o, p: p, ms: ms, e: e, k: k, s: unemptied(s, path: path))
+	end 'used'
+	return visitKindOwn(o, p: p, ms: ms, e: e, k: k, s: s)
+end 'visitExprOwn'
+
+function visitKindOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, k ast.NodeKind, consumes s OwnState) returns OwnState
 	if k == ast.NodeKind.intLit or k == ast.NodeKind.floatLit or k == ast.NodeKind.boolLit or k == ast.NodeKind.byteStrLit or k == ast.NodeKind.charLit or k == ast.NodeKind.typeQueryExpr 'literal'
 		return s
 	end 'literal'
@@ -858,7 +867,7 @@ function visitExprOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleS
 		return closureOwn(o, p: p, ms: ms, e: e, s: s)
 	end 'closure'
 	panic("ownership: the node {e} of kind {k.name} is no expression")
-end 'visitExprOwn'
+end 'visitKindOwn'
 
 // strLitOwn holds the place each part reads while the rest are evaluated, when lowering joins the literal from the String the
 // part reads: the join comes once, after the last part, so a later part that changed or moved the place would leave the join

@@ -1,5 +1,6 @@
-// expect-error: E3919 at 20:11
-// A walk of a drain that ends early drops the elements it has not reached, so the elements must be Droppable.
+// expect-error: E3919 at 23:3
+// A walk of a drain that ends early drops the elements it has not reached, so a way out of it that ends it early needs the
+// elements Droppable.
 type Txn
 	var id as Count
 
@@ -19,6 +20,7 @@ function main() returns ExitCode
 	txns.push(Txn.begin(1))
 	for t in txns.drain() 'each'
 		t.commit()
+		break 'each'
 	end 'each'
 	txns.dropEmpty()
 	return 0

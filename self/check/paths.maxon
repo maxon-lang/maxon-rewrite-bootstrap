@@ -111,7 +111,7 @@ export type AccessPath
 	end 'contains'
 end 'AccessPath'
 
-typealias AccessPaths = Array with AccessPath
+export typealias AccessPaths = Array with AccessPath
 
 // fieldName is the name of the field a step selects.
 function fieldName(p ast.Project, ms ast.ModuleState, step PathStep) returns String

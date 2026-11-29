@@ -83,7 +83,7 @@ function visitStmtOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleS
 		return ifTryStmtOwn(o, p: p, ms: ms, st: st, s: s)
 	end 'ifTry'
 	if k == ast.NodeKind.whileStmt 'while'
-		return loopOwn(o, p: p, ms: ms, target: st, s: s, body: ast.whileStmtBodyRef(ms.tree(), id: st), cond: ast.whileStmtCond(ms.tree(), id: st), fresh: ast.noLocal)
+		return loopOwn(o, p: p, ms: ms, target: st, s: s, body: ast.whileStmtBodyRef(ms.tree(), id: st), cond: ast.whileStmtCond(ms.tree(), id: st), fresh: ast.noLocal, owned: false)
 	end 'while'
 	if k == ast.NodeKind.forStmt and not ast.forStmtIsRange(ms.tree(), id: st) 'forEach'
 		return forEachOwn(o, p: p, ms: ms, st: st, s: s)
@@ -92,7 +92,7 @@ function visitStmtOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleS
 		let start = expr(o, p: p, ms: ms, e: ast.forStmtFrom(ms.tree(), id: st), s: s)
 		let bound = expr(o, p: p, ms: ms, e: ast.forStmtTo(ms.tree(), id: st), s: start)
 		let entered = enterParallel(o, ms: ms, st: st)
-		let out = loopOwn(o, p: p, ms: ms, target: st, s: bound, body: ast.forStmtBodyRef(ms.tree(), id: st), cond: 0 as ast.NodeID, fresh: ast.noLocal)
+		let out = loopOwn(o, p: p, ms: ms, target: st, s: bound, body: ast.forStmtBodyRef(ms.tree(), id: st), cond: 0 as ast.NodeID, fresh: ast.noLocal, owned: false)
 		leaveParallel(o, entered: entered)
 		return out
 	end 'for'
@@ -324,7 +324,7 @@ function assignToOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleSt
 			if not out.dead 'live'
 				requireHeld(o, p: p, ms: ms, site: site, ob: OwnObliged.make(name.local, site: 0 as diag.U32, destroys: false), s: out, kind: OwnDropKind.dropOverwrite)
 			end 'live'
-			return without(out, l: name.local)
+			return unemptied(without(out, l: name.local), path: AccessPath.at(name.local))
 		end 'local'
 		if name.kind == ast.NameKind.nameSelfField 'selfField'
 			let out = consumeInto(o, p: p, ms: ms, target: target, value: value, dest: OwnDest.make(OwnDestKind.destField, name: targetName), s: s)
@@ -404,6 +404,9 @@ end 'changedThroughProjection'
 // store into a promise field releases what the field held.
 function requireOverwriteDroppable(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, st ast.NodeID, target ast.NodeID, s OwnState)
 	if not s.dead and not ast.isPromiseType(ms.types, reads: p.types, t: ownType(o, node: target)) 'live'
+		if s.emptied.count() > 0 and s.isEmptied(pathOf(o, p: p, ms: ms, e: target)) 'empty'
+			return
+		end 'empty'
 		let name = placeText(ms.tree(), e: target)
 		requireDroppable(o, p: p, ms: ms, site: offsetOfOwn(o, p: p, ms: ms, node: st), t: ownType(o, node: target), d: OwnDrop.make(OwnDropKind.dropOverwrite, name: name))
 	end 'live'
@@ -570,10 +573,12 @@ function failure(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState,
 	end 'inFlight'
 	let last = try o.catches.count() - 1 otherwise 0 as Count
 	if o.catches[last].propagates 'propagates'
+		leaveDrains(o, p: p, ms: ms, from: 0 as Count, site: site)
 		requireEnded(o, p: p, ms: ms, from: 0 as Count, s: s, site: site, kind: OwnDropKind.dropFailure)
 		return
 	end 'propagates'
 	let from = o.catches[last].obliged
+	leaveDrains(o, p: p, ms: ms, from: drainsLeftByFailure(o, catch: last), site: site)
 	let left = leave(o, p: p, ms: ms, from: from, s: s.clone(), site: site, kind: OwnDropKind.dropFailure)
 	let entry = exchange(o.catches[last].entry, value: OwnState.unreachable())
 	let joined = join(o, p: p, ms: ms, a: entry, b: left)
@@ -697,6 +702,9 @@ function returnStmtOwn(mutates o Ownership, p ast.Project, mutates ms ast.Module
 	end 'value'
 	let site = offsetOfOwn(o, p: p, ms: ms, node: st)
 	requireSetsInitialised(o, p: p, s: out, site: site)
+	if not out.dead 'live'
+		leaveDrains(o, p: p, ms: ms, from: 0 as Count, site: site)
+	end 'live'
 	o.exitValue = value
 	requireEnded(o, p: p, ms: ms, from: 0 as Count, s: out, site: site, kind: OwnDropKind.dropReturn)
 	o.exitValue = 0 as ast.NodeID
@@ -817,7 +825,11 @@ function jumpOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState,
 		kind = OwnDropKind.dropBreak
 	end 'break'
 	let from = o.frames[frame].obliged
-	let left = leave(o, p: p, ms: ms, from: from, s: s, site: offsetOfOwn(o, p: p, ms: ms, node: st), kind: kind)
+	let site = offsetOfOwn(o, p: p, ms: ms, node: st)
+	if not s.dead 'live'
+		leaveDrains(o, p: p, ms: ms, from: drainsLeftByJump(o, frame: frame, isBreak: isBreak), site: site)
+	end 'live'
+	let left = leave(o, p: p, ms: ms, from: from, s: s, site: site, kind: kind)
 	if isBreak 'breaks'
 		let breaks = exchange(o.frames[frame].breaks, value: OwnState.unreachable())
 		let joined = join(o, p: p, ms: ms, a: breaks, b: left)
@@ -832,8 +844,9 @@ end 'jumpOwn'
 
 // loop walks the body again from what the first walk added to the state, which is enough for a fact to reach the top of
 // the next iteration; a first walk that adds nothing needs no second.
-// fresh is a local that each pass through the body gives a value of its own before the body runs, or none.
-function loopOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, target ast.NodeID, consumes s OwnState, body diag.U32, cond ast.NodeID, fresh ast.LocalID) returns OwnState
+// fresh is a local that each pass through the body gives a value of its own before the body runs, or none; owned is whether
+// the pass owns it, so that one that cannot be dropped must be moved on or ended by the pass, as a local the body declares.
+function loopOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, target ast.NodeID, consumes s OwnState, body diag.U32, cond ast.NodeID, fresh ast.LocalID, owned bool) returns OwnState
 	pushFrameOwn(o, target: target)
 	let frame = try o.frames.count() - 1 otherwise 0 as Count
 	var entry = s
@@ -846,7 +859,11 @@ function loopOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState,
 		if fresh != ast.noLocal 'fresh'
 			pass = without(pass, l: fresh)
 		end 'fresh'
-		after = walk(o, p: p, ms: ms, body: body, s: pass)
+		let passMark = o.obliged.count()
+		if owned 'owned'
+			oblige(o, p: p, ms: ms, l: fresh, site: offsetOfOwn(o, p: p, ms: ms, node: target))
+		end 'owned'
+		after = walkScope(o, p: p, ms: ms, body: body, s: pass, mark: passMark)
 		let continues = o.frames[frame].continues.clone()
 		let top = joinLoop(o, p: p, ms: ms, entry: entry.clone(), back: after.clone())
 		let next = joinLoop(o, p: p, ms: ms, entry: top, back: continues)
@@ -922,7 +939,7 @@ function forEachOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleSta
 		end 'each'
 	end 'hold'
 	let entered = enterParallel(o, ms: ms, st: st)
-	let out = loopOwn(o, p: p, ms: ms, target: st, s: start, body: ast.forStmtBodyRef(ms.tree(), id: st), cond: 0 as ast.NodeID, fresh: fresh)
+	let out = loopOwn(o, p: p, ms: ms, target: st, s: start, body: ast.forStmtBodyRef(ms.tree(), id: st), cond: 0 as ast.NodeID, fresh: fresh, owned: false)
 	leaveParallel(o, entered: entered)
 	release(o, mark: mark)
 	for _ in 0 upto lent.count() 'unlend'
@@ -933,7 +950,9 @@ end 'forEachOwn'
 
 // drainOwn checks a for over `xs.drain()`. xs must be a place the function may change, and the walk holds it against every
 // use while the body runs, a read too (requireUndrained), since the slots it has moved elements out of are empty. Each
-// element is the variable's own, and a walk that ends early drops those it has not reached, so they must be Droppable.
+// element is the variable's own, which a pass that does not move it on drops, or, where it cannot be dropped, must end. A
+// walk that ends early drops the elements it has not reached, so an exit that ends it so needs them Droppable (leaveDrains);
+// a walk that runs to its end leaves the array empty, and an empty array drops nothing (OwnState.emptied).
 function drainOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, st ast.NodeID, path AccessPath, consumes s OwnState) returns OwnState
 	let source = ast.forStmtFrom(ms.tree(), id: st)
 	let site = offsetOfOwn(o, p: p, ms: ms, node: source)
@@ -946,19 +965,59 @@ function drainOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState
 	end 'temporary'
 	let element = ownLocalOf(o, node: st)
 	let elementType = o.c.typing.locals[element as Count].ty
-	requireDroppable(o, p: p, ms: ms, site: site, t: elementType, d: OwnDrop.make(OwnDropKind.dropDrained, name: pathText(o, p: p, ms: ms, path: path)))
+	let linear = held and lacksDroppable(o, p: p, ms: ms, t: elementType)
+	if linear 'linear'
+		o.linearDrains.push(OwnDrain.make(o.frames.count(), catches: o.catches.count(), ty: elementType, name: pathText(o, p: p, ms: ms, path: path)))
+	end 'linear'
 	let mark = o.projections.count()
 	if held 'hold'
 		o.projections.push(OwnProjection.make(path.clone(), place: 0 as ast.NodeID, kind: OwnProjectionKind.projectDrain, ty: ownType(o, node: source)))
 		o.draining = try o.draining + 1 otherwise panic("ownership: too many walks of a drain")
 	end 'hold'
-	let out = loopOwn(o, p: p, ms: ms, target: st, s: s, body: ast.forStmtBodyRef(ms.tree(), id: st), cond: 0 as ast.NodeID, fresh: element)
+	let out = loopOwn(o, p: p, ms: ms, target: st, s: s, body: ast.forStmtBodyRef(ms.tree(), id: st), cond: 0 as ast.NodeID, fresh: element, owned: true)
 	release(o, mark: mark)
 	if held 'release'
 		o.draining = try o.draining - 1 otherwise panic("ownership: a walk of a drain ended that was never begun")
 	end 'release'
+	if linear 'unwalk'
+		_ = try o.linearDrains.pop() otherwise panic("ownership: a walk of a drain ended that was never begun")
+	end 'unwalk'
+	if held and onlyFields(path) 'emptied'
+		return emptiedAt(out, path: path)
+	end 'emptied'
 	return out
 end 'drainOwn'
+
+// leaveDrains is a way out of the walks of a drain from the index from of linearDrains on, which ends them early: the
+// elements they have not reached are dropped, so they must be Droppable.
+function leaveDrains(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, from Count, site diag.U32)
+	for i in from upto o.linearDrains.count() 'each'
+		let d = o.linearDrains[i].clone()
+		requireDroppable(o, p: p, ms: ms, site: site, t: d.ty, d: OwnDrop.make(OwnDropKind.dropDrained, name: d.name))
+	end 'each'
+end 'leaveDrains'
+
+// drainsLeftByJump is the index of the first walk of a drain that a break or a continue to the loop of frame leaves: one
+// inside that loop, and the loop itself on a break.
+function drainsLeftByJump(o Ownership, frame Count, isBreak bool) returns Count
+	for i in 0 upto o.linearDrains.count() 'each'
+		if o.linearDrains[i].frame > frame or (isBreak and o.linearDrains[i].frame == frame) 'left'
+			return i
+		end 'left'
+	end 'each'
+	return o.linearDrains.count()
+end 'drainsLeftByJump'
+
+// drainsLeftByFailure is the index of the first walk of a drain that a failure caught by the try at index catch leaves:
+// one begun inside that try.
+function drainsLeftByFailure(o Ownership, catch Count) returns Count
+	for i in 0 upto o.linearDrains.count() 'each'
+		if o.linearDrains[i].catches > catch 'left'
+			return i
+		end 'left'
+	end 'each'
+	return o.linearDrains.count()
+end 'drainsLeftByFailure'
 
 function iterationOwn(o Ownership, node ast.NodeID) returns ast.IterationInfo
 	return match consumes o.c.typing.iterations.get(node as Count) 'hit'

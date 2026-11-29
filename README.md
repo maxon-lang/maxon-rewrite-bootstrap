@@ -4984,7 +4984,15 @@ taken out; a library slot array's (`__SlotArray`) makes no test, as the slot tab
   `for x in xs.drain()` walks an `Array` by moving each element out of its slot to `x`, which owns it for the pass: the
   body may move it on, and a pass that does not drops it. However the walk ends, the array is left at count 0 with its
   buffer, so its capacity takes elements again: a walk that ends early, by a `break`, a `return` or a failure out of the
-  body, drops the elements it has not reached, so they must be `Droppable` (`E3919`). `drain()` is a form of the `for`,
+  body, drops the elements it has not reached, so such a way out needs them `Droppable` (`E3919` at it). Elements that
+  cannot be dropped (owners of services, promises, values with destructors, values holding one) are walked out so: each
+  pass owns its element as a local of the body does, and ends it or moves it on (`E3919` otherwise), and once a walk has
+  run to its end the array holds nothing, so dropping it, at its scope's end, an assignment or the end of what holds it
+  as a field, drops nothing, until the array is used again (a push, a read, a call that is given it: a function that is
+  given it `mutates` may fill it, so walk it out where it is dropped). This, not `dropEmpty()`, is how such an array
+  ends with no test at run time. A slot of it is refilled by `exchange(a[i], value: v)`, which drops nothing and gives
+  the old value to be ended, where `a[i] = v` would drop it (`E3919`); a slot that may hold nothing is a union with an
+  empty case (`empty`, `open(conn Conn.owner)`), exchanged out and in. `drain()` is a form of the `for`,
   as `enumerated()` is, over an `Array` alone (`E3005` otherwise). The array must be a place the function may change, a
   `var`, a `mutates` parameter or a field of either (`E2013` for a `let`), which the walk holds while the body runs: since the slots it has moved elements out of are empty, the body may not read it, change it or move it, nor
   use what holds it as a whole (`E3186`), though it may use the fields beside it. The lowering is the loop over the
