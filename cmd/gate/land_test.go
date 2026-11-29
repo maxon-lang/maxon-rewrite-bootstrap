@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -70,6 +71,10 @@ func buildTemplate(root string) error {
 		if _, err := (landGit{dir: clone}).run(testCtx, "remote", "set-url", landRemote, "../origin.git"); err != nil {
 			return err
 		}
+		// The reflogs are history that no test reads, and each is a file of every copy.
+		if err := os.RemoveAll(filepath.Join(clone, ".git", "logs")); err != nil {
+			return err
+		}
 	}
 	return nil
 }
@@ -81,7 +86,7 @@ func fastImport(repo, branch, message, name, text, parent string) error {
 		stream += "from " + parent + "\n"
 	}
 	stream += fmt.Sprintf("M 100644 inline %s\ndata %d\n%s\n", name, len(text), text)
-	cmd := exec.Command("git", "fast-import", "--quiet")
+	cmd := exec.Command(gitProgram(), "fast-import", "--quiet")
 	cmd.Dir = repo
 	cmd.Stdin = strings.NewReader(stream)
 	if out, err := cmd.CombinedOutput(); err != nil {
@@ -93,19 +98,37 @@ func fastImport(repo, branch, message, name, text, parent string) error {
 type landFixture struct {
 	t      *testing.T
 	origin string
-	a, b   string
+	a      string
+	root   string
 }
 
 func newLandFixture(t *testing.T) *landFixture {
 	t.Helper()
 	// Every test has a repository of its own, and git is most of the time of one.
 	t.Parallel()
-	root := t.TempDir()
-	if err := os.CopyFS(root, os.DirFS(templateDir)); err != nil {
-		t.Fatal(err)
-	}
-	return &landFixture{t: t, origin: filepath.Join(root, "origin.git"), a: filepath.Join(root, "a"), b: filepath.Join(root, "b")}
+	// Each file that a copy touches is a line of the test's log, which `go test` checks against the cache by a lookup of the
+	// path of each: so a test copies only the repositories it uses, the second clone only when it asks for it.
+	fx := &landFixture{t: t, root: t.TempDir()}
+	fx.origin, fx.a = fx.copyOf("origin.git"), fx.copyOf("a")
+	return fx
 }
+
+// copyOf copies one repository of the template into the fixture's directory and gives its path.
+func (fx *landFixture) copyOf(name string) string {
+	fx.t.Helper()
+	from, err := fs.Sub(os.DirFS(templateDir), name)
+	if err != nil {
+		fx.t.Fatal(err)
+	}
+	dir := filepath.Join(fx.root, name)
+	if err := os.CopyFS(dir, from); err != nil {
+		fx.t.Fatal(err)
+	}
+	return dir
+}
+
+// second is the second clone, the checkout of another machine.
+func (fx *landFixture) second() string { return fx.copyOf("b") }
 
 func (fx *landFixture) git(dir string, args ...string) string {
 	fx.t.Helper()
@@ -211,7 +234,7 @@ func TestLandLockIsRefusedWhileHeld(t *testing.T) {
 	if err := first.acquire(testCtx); err != nil {
 		t.Fatal(err)
 	}
-	second := fx.lock(fx.b, "machine-2", ticking(30*time.Millisecond), &out)
+	second := fx.lock(fx.second(), "machine-2", ticking(30*time.Millisecond), &out)
 	err := second.acquire(testCtx)
 	if err == nil || !strings.Contains(err.Error(), "machine-1 feature") {
 		t.Fatalf("a held lock was not refused, or not by naming its holder: %v", err)
@@ -235,7 +258,7 @@ func TestLandLockIsBrokenWhenStale(t *testing.T) {
 	if err := dead.acquire(testCtx); err != nil {
 		t.Fatal(err)
 	}
-	fresh := fx.lock(fx.b, "machine-2", time.Now, &out)
+	fresh := fx.lock(fx.second(), "machine-2", time.Now, &out)
 	if err := fresh.acquire(testCtx); err != nil {
 		t.Fatalf("a stale lock was not broken: %v", err)
 	}
@@ -265,16 +288,19 @@ func TestLandLockIsBrokenWhenStale(t *testing.T) {
 func TestLandLockIsRefreshedWhileHeld(t *testing.T) {
 	fx := newLandFixture(t)
 	var out bytes.Buffer
-	k := fx.lock(fx.a, "machine-1", time.Now, &out)
-	k.timing.refresh = 20 * time.Millisecond
+	// The clock moves a minute at each reading, so that a refresh writes another time (a commit's time is in seconds), and
+	// the refresh is due when the test sends the tick and is waited for by what it signals, not by a time that a loaded
+	// machine can exceed.
+	k := fx.lock(fx.a, "machine-1", ticking(time.Minute), &out)
+	tick, refreshed := make(chan time.Time), make(chan struct{})
+	k.after = func(time.Duration) <-chan time.Time { return tick }
+	k.refreshed = func() { refreshed <- struct{}{} }
 	if err := k.acquire(testCtx); err != nil {
 		t.Fatal(err)
 	}
 	taken := fx.git(fx.origin, "rev-parse", landLockRef)
-	deadline := time.Now().Add(time.Second)
-	for fx.git(fx.origin, "rev-parse", landLockRef) == taken && time.Now().Before(deadline) {
-		time.Sleep(10 * time.Millisecond)
-	}
+	tick <- time.Time{}
+	<-refreshed
 	if fx.git(fx.origin, "rev-parse", landLockRef) == taken {
 		t.Error("the lock was not refreshed")
 	}

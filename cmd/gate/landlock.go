@@ -42,6 +42,17 @@ const (
 // alone: the landing goes on without one.
 var errLockRefused = errors.New("origin refuses to create the lock")
 
+// gitProgram is where git is, found once. A command named by its bare name is looked up on every start: on Windows that is a
+// stat of each directory of PATH for each extension of PATHEXT, and `go test` writes each of them to the test's log and
+// resolves its path again when it checks the log against the cache, which made the Go tests' step wait a minute for the
+// hundreds of git commands of the landing's tests.
+var gitProgram = sync.OnceValue(func() string {
+	if path, err := exec.LookPath("git"); err == nil {
+		return path
+	}
+	return "git"
+})
+
 // landGit runs git in a checkout, from which the landing's commands read their answers.
 type landGit struct {
 	dir string
@@ -58,7 +69,7 @@ func (g landGit) with(env ...string) landGit {
 func (g landGit) run(ctx context.Context, args ...string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, landGitTimeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "git", args...)
+	cmd := exec.CommandContext(ctx, gitProgram(), args...)
 	cmd.Dir = g.dir
 	// A credential prompt would wait on a terminal that no agent has.
 	cmd.Env = append(append(os.Environ(), "GIT_TERMINAL_PROMPT=0"), g.env...)
@@ -95,6 +106,10 @@ type landLock struct {
 	timing lockTiming
 	now    func() time.Time
 	out    io.Writer
+	// after gives a channel that receives when the refresh is due, time.After when nil. refreshed, when not nil, is called
+	// each time a refresh has ended. Tests set both, to refresh when they say and to wait for it, not for a time.
+	after     func(time.Duration) <-chan time.Time
+	refreshed func()
 
 	mu sync.Mutex
 	// sha is the commit of the lock this landing holds, "" when it holds none.
@@ -217,12 +232,19 @@ func (k *landLock) hold(sha string) {
 
 func (k *landLock) refreshEvery(stop <-chan struct{}) {
 	defer k.stopped.Done()
+	after := k.after
+	if after == nil {
+		after = time.After
+	}
 	for {
 		select {
 		case <-stop:
 			return
-		case <-time.After(k.timing.refresh):
+		case <-after(k.timing.refresh):
 			k.refresh()
+			if k.refreshed != nil {
+				k.refreshed()
+			}
 		}
 	}
 }
