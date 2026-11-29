@@ -2717,7 +2717,6 @@ end 'main'
 ```
 
 <!-- test: error.an-implements-parent-another-file-keeps-private-is-refused -->
-<!-- positions: moved -->
 An unmarked parent is nameable from its own directory and its subdirectories alone, so an `implements` clause in
 another directory naming it is refused at the parent's name, exactly as a cast to it is.
 ```maxon

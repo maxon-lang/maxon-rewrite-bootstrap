@@ -1453,7 +1453,7 @@ end 'kept'
 function main() returns ExitCode
 	let h = Holder.create()
 	if h.isZero() and kept(4) == 4 'bothHold'
-		return probeScore()
+		return lib.probeScore()
 	end 'bothHold'
 	return 1
 end 'main'
@@ -1557,7 +1557,7 @@ function main() returns ExitCode
 	if h.run(true) or f(true) 'eitherHolds'
 		return 1
 	end 'eitherHolds'
-	return probeFlip()
+	return lib.probeFlip()
 end 'main'
 ```
 ```maxoncstderr
@@ -1602,7 +1602,7 @@ function main() returns ExitCode
 	let h = Holder.create()
 	let f = flipped((true, false))
 	if h.first() and f.1 'bothHold'
-		return probePair()
+		return lib.probePair()
 	end 'bothHold'
 	return 1
 end 'main'

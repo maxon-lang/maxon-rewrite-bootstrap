@@ -2562,6 +2562,9 @@ export-keyword.md: error.a-non-exported-unions-case-construction-across-files
 export-keyword.md: error.duplicate-typealias-same-file
 export-keyword.md: error.hidden-alias-as-a-top-level-container-create
 export-keyword.md: error.hidden-alias-as-a-top-level-set-from-head
+export-keyword.md: error.hidden-function-alias-in-every-type-position
+export-keyword.md: error.hidden-ranged-alias-in-every-type-position
+export-keyword.md: error.hidden-tuple-alias-in-every-type-position
 export-keyword.md: error.non-exported-enum-cross-file
 export-keyword.md: error.non-exported-function-cross-file
 export-keyword.md: error.non-exported-static-constant-assign-cross-file
@@ -6092,6 +6095,7 @@ nominal-typealias.md: error.an-aliased-index-into-array-set
 nominal-typealias.md: error.an-aliased-length-into-array-resize
 nominal-typealias.md: error.an-element-index-is-not-a-count
 nominal-typealias.md: error.an-implements-alias-must-share-its-parents-primitive
+nominal-typealias.md: error.an-implements-parent-another-file-keeps-private-is-refused
 nominal-typealias.md: error.an-implements-range-must-fit-its-parent
 nominal-typealias.md: error.array-count-into-another-alias
 nominal-typealias.md: error.array-grow-filled-across-aliases
@@ -9395,6 +9399,7 @@ type-name-collision.md: error.a-service-throws-the-alias-its-own-directory-decla
 type-name-collision.md: error.a-struct-of-a-name-a-private-alias-also-holds-is-not-offered-a-cast
 type-name-collision.md: error.a-throws-clause-naming-a-type-the-library-keeps-private-is-refused
 type-name-collision.md: error.a-top-level-cast-to-a-directory-qualified-alias-checks-its-range
+type-name-collision.md: error.an-unmarked-type-named-bare-outside-its-subtree-is-refused
 type-name-collision.md: error.an-unmarked-type-named-through-its-directory-in-a-signature-is-refused
 type-name-collision.md: error.crossfile-enum-constant-keeps-its-value-in-an-alias-slot-it-does-not-fit
 type-name-collision.md: error.crossfile-enum-member-is-not-reachable-through-an-alias
