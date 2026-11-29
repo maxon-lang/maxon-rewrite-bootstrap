@@ -690,8 +690,9 @@ func renderCode(code []token) string {
 const hoistedValue = "socketValue"
 
 // hoistInlineExits takes a try whose failure returns out of the call it is the one argument of, `F(try x.readSome(n) otherwise
-// return 0)`, into a binding of its own before the line, so that the compiler's ending fix can close the sockets the return
-// would drop: a return inside a call's brackets can hold no block.
+// return 0)`, or out of the brackets it is grouped in, `(try x.protocol() otherwise return "").name`, into a binding of its own
+// before the line, so that the compiler's ending fix can close the sockets the return would drop: a return inside brackets can
+// hold no block.
 func hoistInlineExits(lines []sourceLine) []sourceLine {
 	var out []sourceLine
 	serial := 0
@@ -703,7 +704,7 @@ func hoistInlineExits(lines []sourceLine) []sourceLine {
 		for {
 			at := -1
 			for k := 1; k+1 < len(l.code); k++ {
-				if l.code[k].text == "(" && l.code[k-1].kind == tokIdent && l.code[k+1].text == "try" {
+				if l.code[k].text == "(" && l.code[k+1].text == "try" {
 					at = k
 					break
 				}
@@ -721,7 +722,11 @@ func hoistInlineExits(lines []sourceLine) []sourceLine {
 			serial++
 			name := hoistedValue + strconv.Itoa(serial)
 			out = append(out, written(l.indent+"let "+name+" = "+renderCode(inner), l.origLine)...)
-			l.code = slices.Concat(l.code[:at+1], []token{{kind: tokIdent, text: name}}, l.code[closeAt:])
+			if l.code[at-1].kind == tokIdent {
+				l.code = slices.Concat(l.code[:at+1], []token{{kind: tokIdent, text: name}}, l.code[closeAt:])
+			} else {
+				l.code = slices.Concat(l.code[:at], []token{{kind: tokIdent, text: name}}, l.code[closeAt+1:])
+			}
 		}
 		out = append(out, l)
 	}

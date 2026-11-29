@@ -243,3 +243,11 @@ func TestConvertSpecClosesATlsStreamTheProgramDiscards(t *testing.T) {
 		t.Errorf("the discarded stream is not closed:\n%s", res.Text)
 	}
 }
+
+func TestConvertSpecHoistsAGroupedTryWhoseFailureReturnsPastAStream(t *testing.T) {
+	in := "---\nfeature: demo\n---\n\n## Tests\n\n<!-- test: tls -->\n```maxon\nfunction main() returns ExitCode\n\tvar stream = try TlsClient.connect(\"127.0.0.1\", port: 443) otherwise return 2\n\tlet version = (try stream.protocol() otherwise return 3).name\n\tprint(version)\n\tstream.close()\n\treturn 0\nend 'main'\n```\n```exitcode\n0\n```\n"
+	res := ConvertSpec("demo.md", in)
+	if !strings.Contains(res.Text, "let version = socketValue1.name") || strings.Contains(res.Text, "(try stream.protocol()") {
+		t.Errorf("the grouped try is not hoisted:\n%s", res.Text)
+	}
+}
