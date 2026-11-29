@@ -264,7 +264,11 @@ func regeneratedSpecs(h host, maxonSpecs string, advance bool) (string, string, 
 	if err := convertSpecsIfStale(compiler, maxonSpecs, advance); err != nil {
 		return "", "", err
 	}
-	return specRun(compiler, true, "--record-passed")
+	out, replayed, err := specRun(compiler, true, "--record-passed")
+	if err != nil {
+		return out, replayed, err
+	}
+	return out, replayed, recordScopedRowsOnLinux(h, compiler)
 }
 
 // recordSpecs writes specs/passed.txt again from a run of every spec test as specs/ are, with no conversion (`gate specs
@@ -283,6 +287,9 @@ func recordSpecs(h host) error {
 	}
 	if err != nil {
 		fmt.Print(out)
+		return err
+	}
+	if err := recordScopedRowsOnLinux(h, compiler); err != nil {
 		return err
 	}
 	counts := specCounts.FindString(out)

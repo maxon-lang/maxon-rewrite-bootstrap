@@ -94,6 +94,12 @@ let requirePassedFlag = "--require-passed"
 // for the host whose gate holds the list, as every host's does.
 let recordOnlyFlag = "--record-only="
 
+// The flag that leaves out every test but those of the rows that the list holds under a scope that leaves the run's target out
+// (the rows another recording host has seen and this one has not): a recording run of them, for a target that the host runs
+// through a runner (`--target=x64-linux` on Windows, under WSL), adds that target to the scope of each that passes, and
+// never adds a row or changes one that every target holds.
+let onlyScopedElsewhereFlag = "--only-scoped-elsewhere"
+
 // The flag that has each spec test run under the interpreter as well, which fails it for an access left unchecked whose check fails (interpretedViolations).
 let interpretFlag = "--interpret"
 
@@ -107,6 +113,8 @@ let replayResultsFlag = "--replay-results="
 let passedListName = "passed.txt"
 
 let passedBeforeReason = "passed before (specs/passed.txt)"
+
+let notScopedElsewhereReason = "not a row that specs/passed.txt scopes to other targets"
 
 let newPrefix = "NEW"
 
@@ -165,10 +173,13 @@ type SpecOptions
 	var savePath as String
 	var replayPath as String
 	var recordOnly as ast.StringList
+	// onlyScopedElsewhere runs only the tests of the rows that the list holds under a scope that leaves the run's target out
+	// (onlyScopedElsewhereFlag).
+	var onlyScopedElsewhere as bool
 
 	// new is a run that does what a bare `test specs` does.
 	static function new() returns SpecOptions
-		return SpecOptions{verbose: false, record: false, skipPassed: false, requirePassed: false, savePath: "", replayPath: "", recordOnly: ast.StringList.create(0)}
+		return SpecOptions{verbose: false, record: false, skipPassed: false, requirePassed: false, savePath: "", replayPath: "", recordOnly: ast.StringList.create(0), onlyScopedElsewhere: false}
 	end 'new'
 
 	// saves is whether the run keeps the result of each test.
@@ -188,7 +199,7 @@ type SpecOptions
 
 	// needsList is whether the run reads the list of the tests that passed.
 	function needsList() returns bool
-		return record or skipPassed or requirePassed
+		return record or skipPassed or requirePassed or onlyScopedElsewhere
 	end 'needsList'
 
 	// adds is whether a run that records adds a test of the key that the list does not have: any, unless the run names the
@@ -606,12 +617,6 @@ function fenceSkip(fence SpecFence) returns table.Option with String
 	return table.Option.none
 end 'fenceSkip'
 
-// hostSkip is why the test does not run on the system the compiler runs on, though it may on another (targetSkip). A test of
-// the list skipped so was recorded on another system, and is kept in the list rather than lost.
-function hostSkip(test SpecTest) returns table.Option with String
-	return targetSkip(test, target: hostTarget())
-end 'hostSkip'
-
 // targetSkip is why the test does not run for a target: its directive excludes the target, it has a result block for
 // another target, or its source names a type of the library that the target's system does not have yet (ast.missingFacility).
 function targetSkip(test SpecTest, target ast.Target) returns table.Option with String
@@ -697,14 +702,14 @@ function sourceHasOverlay(source String) returns bool
 	return false
 end 'sourceHasOverlay'
 
-// resultFence is the block of the test with that name, the one qualified for this target when there is one and the
+// resultFence is the block of the test with that name, the one qualified for the target when there is one and the
 // unqualified one otherwise.
-function resultFence(test SpecTest, base String) returns table.Option with SpecFence
+function resultFence(test SpecTest, base String, target ast.Target) returns table.Option with SpecFence
 	var best = 0 as Count
 	var found = false
 	for i in 0 upto test.fences.count() 'fences'
 		if fenceBase(test.fences[i].name) == base 'named'
-			if fenceTarget(test.fences[i].name) == hostTarget().name() 'qualified'
+			if fenceTarget(test.fences[i].name) == target.name() 'qualified'
 				return table.Option.some(test.fences[i].clone())
 			end 'qualified'
 			if not found 'first'
@@ -720,8 +725,8 @@ function resultFence(test SpecTest, base String) returns table.Option with SpecF
 end 'resultFence'
 
 // fenceText is the text of the test's result block with that name, or nothing when it has none.
-function fenceText(test SpecTest, text String, base String) returns table.Option with String
-	let fence = resultFence(test, base: base)
+function fenceText(test SpecTest, text String, base String, target ast.Target) returns table.Option with String
+	let fence = resultFence(test, base: base, target: target)
 	if not fence.isSome() 'none'
 		return table.Option.none
 	end 'none'
@@ -1083,10 +1088,41 @@ type SpecRun
 		return held.has(key) or not options.needsList()
 	end 'rerunsUnlessPassed'
 
-	// skipsPassed is whether the test with this key is left out because it passed before, for this host.
-	function skipsPassed(key String) returns bool
+	// passedBefore is whether the test with this key is one that this host is held to and that a run which skips the passed tests
+	// leaves out.
+	function passedBefore(key String) returns bool
 		return options.skipPassed and held.has(key)
-	end 'skipsPassed'
+	end 'passedBefore'
+
+	// scopedElsewhere is whether the list holds the test with this key under a scope that leaves this host out, which is what a
+	// run of only those tests keeps.
+	function scopedElsewhere(key String) returns bool
+		return listed.has(key) and not held.has(key)
+	end 'scopedElsewhere'
+
+	// leavesOutByList is whether the test with this key is left out because of the list: it passed before, for this host, in a run
+	// that skips the passed tests, or the run is of the rows that a scope leaves this host out of and the test is not one.
+	function leavesOutByList(key String) returns bool
+		return self.passedBefore(key) or (options.onlyScopedElsewhere and not self.scopedElsewhere(key))
+	end 'leavesOutByList'
+
+	// leftOutReason is how the summary counts a test that leavesOutByList.
+	function leftOutReason(key String) returns String
+		if self.passedBefore(key) 'passed'
+			return passedBeforeReason.clone()
+		end 'passed'
+		return notScopedElsewhereReason.clone()
+	end 'leftOutReason'
+
+	// skippedForTarget is why the test does not run for the target of this run, though it may for another (targetSkip). A test of
+	// the list skipped so was recorded for another target, and is kept in the list rather than lost.
+	function skippedForTarget(test SpecTest) returns table.Option with String
+		let target = targetNamed(host)
+		if not target.isSome() 'unknown'
+			panic("test: the run is for {host}, which is no target of the compiler")
+		end 'unknown'
+		return targetSkip(test, target: target.unwrap())
+	end 'skippedForTarget'
 
 	// notePass counts a test that passed, and says so when a run that reports new passes finds one that this host is not held
 	// to yet: one that is not listed, or, on a host that records, one under a scope that leaves it out.
@@ -1132,8 +1168,10 @@ type SpecRun
 		let inList = listed.has(job.key)
 		let holds = held.has(job.key)
 		if job.listed 'known'
-			self.countSkip(passedBeforeReason)
-			keptKeys.push(job.key.clone())
+			self.countSkip(self.leftOutReason(job.key))
+			if inList 'kept'
+				keptKeys.push(job.key.clone())
+			end 'kept'
 		end 'known' else if result.outcome == TestOutcome.testManual 'byHand'
 			// Left out, and named in the summary: a test of the list stays in it and is not lost.
 			byHand.push(job.key.clone())
@@ -1163,7 +1201,7 @@ type SpecRun
 				end 'lost'
 			end 'converted' else if inList 'kept'
 				keptKeys.push(job.key.clone())
-				if holds and options.requirePassed and not hostSkip(job.test).isSome() 'lost'
+				if holds and options.requirePassed and not self.skippedForTarget(job.test).isSome() 'lost'
 					self.noteLost(job.key, what: "skipped: {result.detail}")
 				end 'lost'
 			end 'kept'
@@ -1463,8 +1501,9 @@ function runSpecs(path String, options SpecOptions, compiling CorpusOptions, wid
 	let root = project.absolutePath(path)
 	let listPath = project.joinPath(root, name: passedListName)
 	var before = PassedRows.create(0)
-	if options.record and not recordsList(hostTarget().name()) 'unrecording'
-		printError("test: {recordPassedFlag} writes the list for a host that records ({joinWith(recordingHosts(), separator: scopeSeparator)}), and {hostTarget().name()} holds the unscoped rows of {passedListName} and records none\n")
+	let listedFor = compiling.target.name()
+	if options.record and not recordsList(listedFor) 'unrecording'
+		printError("test: {recordPassedFlag} writes the list for a target that records ({joinWith(recordingHosts(), separator: scopeSeparator)}), and {listedFor} holds the unscoped rows of {passedListName} and records none\n")
 		return usageExitCode
 	end 'unrecording'
 	if options.needsList() 'list'
@@ -1487,7 +1526,7 @@ function runSpecs(path String, options SpecOptions, compiling CorpusOptions, wid
 			return diagnosticsExitCode
 		end 'missing'
 	end 'list'
-	let tally = SpecRun.make(options.clone(), before: before, listPath: listPath, includesManual: compiling.includesManual or compiling.compilesOnly, slowest: compiling.slowest, host: hostTarget().name())
+	let tally = SpecRun.make(options.clone(), before: before, listPath: listPath, includesManual: compiling.includesManual or compiling.compilesOnly, slowest: compiling.slowest, host: listedFor.clone())
 	var kept = ReplayedResults.make(ast.StringList.create(0), results: ResultList.create(0))
 	if options.replays() 'replay'
 		match consumes readReplayedResults(options.replayPath) 'read'
@@ -1580,7 +1619,7 @@ function addSpecJobs(path String, file Count, tally SpecRun, kept ReplayedResult
 	let tests = parseSpec(text)
 	for i in 0 upto tests.count() 'tests'
 		let key = "{display}: {tests[i].name}"
-		let listed = tally.skipsPassed(key)
+		let listed = tally.leavesOutByList(key)
 		let replayed = replayedResult(kept, at: jobs.count(), key: key, reruns: tally.rerunsUnlessPassed(key))
 		jobs.push(Job.spec(SpecJob.make(file, key: key, test: tests[i].clone(), listed: listed, byHand: tally.leavesOut(tests[i]), replayed: replayed)))
 	end 'tests'
@@ -1719,7 +1758,7 @@ end 'compileSpecSource'
 // compile error.
 function expectedCodes(test SpecTest, text String) returns ast.StringList
 	var codes = ast.StringList.create(0)
-	let expected = fenceText(test, text: text, base: compilerErrorFence)
+	let expected = fenceText(test, text: text, base: compilerErrorFence, target: hostTarget())
 	if not expected.isSome() 'none'
 		return codes
 	end 'none'
@@ -1746,7 +1785,7 @@ end 'expectedFirstCode'
 // checkSpecTest is whether a compile that gave errs is what the result blocks of the test say, or nothing when the compile
 // made an executable that is to say it (checkSpecRun).
 function checkSpecTest(test SpecTest, text String, stem String, errs diag.ErrorList, sections SourceSections) returns table.Option with TestResult
-	let expected = fenceText(test, text: text, base: compilerErrorFence)
+	let expected = fenceText(test, text: text, base: compilerErrorFence, target: hostTarget())
 	if expected.isSome() 'expectsError'
 		return table.Option.some(checkSpecError(test, expected: expected.unwrap(), stem: stem, errs: errs, sections: sections))
 	end 'expectsError'
@@ -1837,20 +1876,20 @@ function specRunDeadlineMs(test SpecTest) returns Count
 	return testRunDeadlineMs
 end 'specRunDeadlineMs'
 
-// checkSpecRun runs the compiled program in directory, the run's (specRunDirectory), with the environment its directives set
-// (environmentOf) through envRunner, and checks its exit code, when the test gives one, and its output, which must be what
-// the blocks say or else nothing.
-function checkSpecRun(test SpecTest, text String, exe String, directory String, envRunner String) returns TestResult
-	match consumes runExecutable(exe, runner: TargetRunner.native, directory: directory, environment: environmentOf(test), envRunner: envRunner, input: "", deadlineMs: specRunDeadlineMs(test)) 'run'
-		ran(out) then return checkSpecOutput(test, text: text, out: out)
+// checkSpecRun runs the compiled program through the runner of the run's target, in the run's directory (specRunDirectory), with
+// the environment its directives set (environmentOf) through the run's envRunner, and checks its exit code, when the test gives
+// one, and its output, which must be what the blocks of the run's target say or else nothing.
+function checkSpecRun(test SpecTest, text String, exe String, options CorpusOptions) returns TestResult
+	match consumes runExecutable(exe, runner: options.runner, directory: options.workingDirectory, environment: environmentOf(test), envRunner: options.envRunner, input: "", deadlineMs: specRunDeadlineMs(test)) 'run'
+		ran(out) then return checkSpecOutput(test, text: text, out: out, target: options.target)
 		cannotStart(reason) then return TestResult.failed("cannot run the executable: {reason}")
 		timedOut then return TestResult.failed("timed out")
 	end 'run'
 end 'checkSpecRun'
 
-function checkSpecOutput(test SpecTest, text String, out CollectedOutput) returns TestResult
+function checkSpecOutput(test SpecTest, text String, out CollectedOutput, target ast.Target) returns TestResult
 	let code = out.exitCode()
-	let exitText = fenceText(test, text: text, base: exitFence)
+	let exitText = fenceText(test, text: text, base: exitFence, target: target)
 	if exitText.isSome() 'pinned'
 		let parsed = parseCount(trimSpace(exitText.unwrap()))
 		if not parsed.isSome() 'malformed'
@@ -1864,17 +1903,17 @@ function checkSpecOutput(test SpecTest, text String, out CollectedOutput) return
 			return TestResult.failed("wrong exit code: {exitCodeText(code)}, expected {want}; stderr: {oneLine(trimSpace(out.stderr), limit: detailLimit)}; stdout: {oneLine(stdoutTail(out.stdout), limit: detailLimit)}")
 		end 'differs'
 	end 'pinned'
-	let stdoutResult = checkStream(test, text: text, base: stdoutFence, actual: withoutCarriageReturns(out.stdout, loneToo: false))
+	let stdoutResult = checkStream(test, text: text, base: stdoutFence, target: target, actual: withoutCarriageReturns(out.stdout, loneToo: false))
 	if stdoutResult.outcome == TestOutcome.testFailed 'stdout'
 		return stdoutResult
 	end 'stdout'
-	return checkStderr(test, text: text, actual: withoutCarriageReturns(out.stderr, loneToo: false))
+	return checkStderr(test, text: text, target: target, actual: withoutCarriageReturns(out.stderr, loneToo: false))
 end 'checkSpecOutput'
 
 // checkStderr is checkStream for standard error, whose block maxon wrote with its runner's name for the file of a fragment,
 // which is `<fragment>` here, and with the backtrace that maxon's panic prints and minimaxon's does not.
-function checkStderr(test SpecTest, text String, actual String) returns TestResult
-	let block = fenceText(test, text: text, base: stderrFence)
+function checkStderr(test SpecTest, text String, target ast.Target, actual String) returns TestResult
+	let block = fenceText(test, text: text, base: stderrFence, target: target)
 	var wanted = ""
 	if block.isSome() 'pinned'
 		wanted = trimSpace(withoutBacktrace(replaceText(block.unwrap(), needle: "{test.name}{fragmentExtension}:", replacement: "{fragmentToken}:"))).clone()
@@ -1907,8 +1946,8 @@ end 'withoutBacktrace'
 
 // checkStream is whether the output of a run is the text of the block with that name, trimmed on both sides, or empty when
 // the test has no such block.
-function checkStream(test SpecTest, text String, base String, actual String) returns TestResult
-	let block = fenceText(test, text: text, base: base)
+function checkStream(test SpecTest, text String, base String, target ast.Target, actual String) returns TestResult
+	let block = fenceText(test, text: text, base: base, target: target)
 	var wanted = ""
 	if block.isSome() 'pinned'
 		wanted = trimSpace(block.unwrap()).clone()

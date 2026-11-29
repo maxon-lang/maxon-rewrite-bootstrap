@@ -65,11 +65,69 @@ function notOn(targets String) returns SpecTest
 	return test
 end 'notOn'
 
+// elsewhereRun is a recording run on the host that runs only the tests of the rows that the list scopes to other hosts.
+function elsewhereRun(host String, list String) returns SpecRun
+	var options = SpecOptions.new()
+	options.record = true
+	options.onlyScopedElsewhere = true
+	return SpecRun.make(options, before: rowsOf(list), listPath: "", includesManual: false, slowest: 0, host: host.clone())
+end 'elsewhereRun'
+
+// tested is the run's taking of the test with this key: left out when the run leaves it out, and else with the result.
+function tested(mutates tally SpecRun, key String, result TestResult)
+	let job = SpecJob.make(0, key: key.clone(), test: SpecTest.make("t"), listed: tally.leavesOutByList(key), byHand: false, replayed: table.Option.none)
+	tally.take(job, result: result)
+end 'tested'
+
+test 'a run of the rows scoped elsewhere runs only those, scopes each that passes to the host, and adds and drops no row'
+	let list = "a.md: seen @x64-windows,arm64-macos\nb.md: every\nc.md: here @x64-windows,x64-linux\nd.md: only @arm64-macos\ne.md: partly @x64-windows\n"
+	var run = elsewhereRun("x64-linux", list: list)
+	if run.leavesOutByList("a.md: seen") or run.leavesOutByList("d.md: only") or run.leavesOutByList("e.md: partly") 'runs'
+		panic("passedlist: a row scoped to other hosts is left out")
+	end 'runs'
+	if not run.leavesOutByList("b.md: every") or not run.leavesOutByList("c.md: here") or not run.leavesOutByList("f.md: new") 'leftOut'
+		panic("passedlist: a row that the host holds, or a test that is not listed, is run")
+	end 'leftOut'
+	tested(run, key: "a.md: seen", result: TestResult.passed())
+	tested(run, key: "b.md: every", result: TestResult.leftOut())
+	tested(run, key: "c.md: here", result: TestResult.leftOut())
+	tested(run, key: "d.md: only", result: TestResult.failed("boom"))
+	tested(run, key: "e.md: partly", result: TestResult.passed())
+	tested(run, key: "f.md: new", result: TestResult.leftOut())
+	requireText(passedListText(run), want: "a.md: seen\nb.md: every\nc.md: here @x64-windows,x64-linux\nd.md: only @arm64-macos\ne.md: partly @x64-windows,x64-linux\n", what: "the list a run of the rows scoped elsewhere writes")
+	requireText("{run.lost}", want: "0", what: "the rows lost by a run of the rows scoped elsewhere")
+end 'a run of the rows scoped elsewhere runs only those, scopes each that passes to the host, and adds and drops no row'
+
 test 'a row is a test, or a test and a scope that names recording hosts in their order'
 	requireText(rowsShown("a.md: one\nb.md: two @x64-windows\nb.md: three @x64-windows,x64-linux,arm64-macos\n\nc.md: four @x64-linux,arm64-macos\n"), want: "a.md: one|\nb.md: two|x64-windows\nb.md: three|x64-windows,x64-linux,arm64-macos\nc.md: four|x64-linux,arm64-macos", what: "the rows")
 	requireText(passedRowText("b.md: two", scope: "x64-windows"), want: "b.md: two @x64-windows", what: "the text of a scoped row")
 	requireText(passedRowText("a.md: one", scope: ""), want: "a.md: one", what: "the text of an unscoped row")
 end 'a row is a test, or a test and a scope that names recording hosts in their order'
+
+test 'a test that two rows list has one row, with the scopes of both united in the order of the hosts'
+	requireText(rowsShown("a.md: one @x64-windows,arm64-macos\nb.md: two\na.md: one @x64-windows,x64-linux\n"), want: "a.md: one|x64-windows,x64-linux,arm64-macos\nb.md: two|", what: "the rows of a list that holds a test twice")
+	requireText(rowsShown("a.md: one @arm64-macos\na.md: one @x64-windows\na.md: one @x64-linux\n"), want: "a.md: one|x64-windows,x64-linux,arm64-macos", what: "the rows of a test listed three times")
+	requireText(rowsShown("a.md: one @x64-linux\na.md: one @x64-linux\n"), want: "a.md: one|x64-linux", what: "the rows of a test listed twice for the same host")
+end 'a test that two rows list has one row, with the scopes of both united in the order of the hosts'
+
+test 'a test that one row lists for every target is held by every target, whatever other rows scope it to'
+	requireText(rowsShown("a.md: one @x64-windows\na.md: one\n"), want: "a.md: one|", what: "the rows when the unscoped one is last")
+	requireText(rowsShown("a.md: one\na.md: one @x64-windows\n"), want: "a.md: one|", what: "the rows when the unscoped one is first")
+	requireText(rowsShown("a.md: one @x64-windows\na.md: one\na.md: one @arm64-macos\n"), want: "a.md: one|", what: "the rows when the unscoped one is between")
+end 'a test that one row lists for every target is held by every target, whatever other rows scope it to'
+
+test 'a record writes one line to a test, with the scopes of the rows it was listed by and no host taken out'
+	var failing = listRun("x64-windows", list: "a.md: scoped @x64-windows,arm64-macos\na.md: scoped @x64-windows,x64-linux\nb.md: every\n", record: true)
+	fails(failing, key: "a.md: scoped")
+	passes(failing, key: "b.md: every", test: everywhere())
+	requireText(passedListText(failing), want: "a.md: scoped @x64-windows,x64-linux,arm64-macos\nb.md: every\n", what: "the list when a test listed twice fails")
+	var passing = listRun("x64-windows", list: "a.md: scoped @x64-linux\na.md: scoped @x64-linux\n", record: true)
+	passes(passing, key: "a.md: scoped", test: everywhere())
+	requireText(passedListText(passing), want: "a.md: scoped @x64-windows,x64-linux\n", what: "the list when a test listed twice passes")
+	var unscoped = listRun("x64-windows", list: "a.md: scoped @x64-linux\na.md: scoped\n", record: true)
+	passes(unscoped, key: "a.md: scoped", test: everywhere())
+	requireText(passedListText(unscoped), want: "a.md: scoped\n", what: "the list when one row of a test has no scope")
+end 'a record writes one line to a test, with the scopes of the rows it was listed by and no host taken out'
 
 test 'a malformed scope, or one that names a target that does not record, refuses the list loudly'
 	requireRefused("a.md: one @\n", mentions: "names no target")

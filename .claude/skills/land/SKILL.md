@@ -46,10 +46,13 @@ Run it in the worktree of the branch to land, with the work committed (a changed
 
 1. the focused gate on the branch as it is, **without** the lock (`--gated` skips this when you have just run it on this
    tip; `--maxon-specs` and `--maxon-stdlib` go to it);
-2. at most `--rounds` rounds (default 2). A round:
+2. at most `--rounds` rounds (default 3: two that check without the lock, and the last). A round:
    1. fetches and rebases onto `origin/main`, **without the lock**. A conflict in a file that no tool merges aborts the
       rebase and exits 1, naming the files. If main moved since the tip was checked, it chooses what to repeat by the files
-      of your commits and of the commits you were rebased over, prints the **tier** and why, and repeats it: **i**, no
+      of your commits and of the commits you were rebased over (**after a round's recheck passed, only of the commits main
+      gained since the main that recheck ran on**: your changes to `stdlib/`, `cmd/convert/` or `cmd/gate/` are the full gate
+      once and are not again a reason for it when later commits touch none of them, so the last round, which holds the lock,
+      rarely needs the full gate; a hand-written file your commits share with the new ones still is), prints the **tier** and why, and repeats it: **i**, no
       common file and neither side touches `stdlib/`, `cmd/convert/` or `cmd/gate/`: `library regenerates` (with
       `--maxon-stdlib`) and the Go tests; **ii**, both sides touch `self/` or `runtime/`: tier i plus the compiler built and
       the corpus; **ii+regenerated**, the only files in common are ones that a generator or the regeneration of `specs/`
@@ -182,8 +185,12 @@ green: a Mac change to the Windows timed wait is the example.
   that, and do not widen, narrow or drop a scope by hand, and never remove another host's target. Your host is held only to the
   rows that are unscoped or name it, so a scoped row of another host's passing cannot fail your gate, and a test that fails on
   your host and passes on theirs is theirs to fix, not yours to unscope. `arm64-linux` (CI) never records and is held to the
-  unscoped rows only. The gate's spec line says how many listed rows are scoped, and the full gate names them; a rebase
-  conflict in the list is merged by tool, uniting the scopes of a row both sides hold. A row the parser refuses (a typo in a
+  unscoped rows only. On Windows the record step also runs, under WSL, the spec tests of the scoped rows that lack `x64-linux`
+  (the line `specs on x64-linux: ...` says how many gained it) and adds `x64-linux` to the scope of each that passes: it adds no
+  row and touches no unscoped one, and without WSL it prints one line and skips; commit what it wrote. The gate's spec line
+  says how many listed rows are scoped, and the full gate names them; a rebase conflict in the list is merged by tool, uniting
+  the scopes of a row both sides hold, and a list that holds one test in two lines (a clean git merge can leave it) is read as
+  one row with the scopes united, an unscoped line winning, and written back as one line. A row the parser refuses (a typo in a
   target, a target that does not record, targets out of order) stops the gate and the landing, naming the line.
 
 ## The landing report

@@ -998,7 +998,7 @@ end 'fixSource'
 // isFixable is whether fix may change a spec test: one that the conversion did not skip, that runs a program rather than
 // being about a diagnostic, and whose block is the program alone.
 function isFixable(test SpecTest, text String) returns bool
-	return isFixableBlock(test, text: text) and not resultFence(test, base: compilerErrorFence).isSome()
+	return isFixableBlock(test, text: text) and not resultFence(test, base: compilerErrorFence, target: hostTarget()).isSome()
 end 'isFixable'
 
 // isFixableBlock is whether fix may change the block of a spec test: one that the conversion did not skip, and whose block
@@ -1012,7 +1012,7 @@ end 'isFixableBlock'
 
 // expectsTrap is whether what the test expects on stderr is a panic, which a trap of maxon's prints.
 function expectsTrap(test SpecTest, text String) returns bool
-	let stderr = fenceText(test, text: text, base: stderrFence)
+	let stderr = fenceText(test, text: text, base: stderrFence, target: hostTarget())
 	return stderr.isSome() and holdsText(stderr.unwrap(), needle: panicWord)
 end 'expectsTrap'
 
@@ -1184,7 +1184,7 @@ end 'fixSpecTestAt'
 // the code it expects, but for the errors the test expects (Kept). The test is changed only when what is left is what it
 // expects, as the runner compares it, so a try that would cover an expected error as well leaves the test as it was.
 function fixAroundExpected(libraries FixLibraries, test SpecTest, text String, display String, checkOnly bool, mutates result FixResult)
-	let fence = fenceText(test, text: text, base: compilerErrorFence)
+	let fence = fenceText(test, text: text, base: compilerErrorFence, target: hostTarget())
 	if not fence.isSome() 'unexpected'
 		return
 	end 'unexpected'

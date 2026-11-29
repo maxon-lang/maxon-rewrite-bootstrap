@@ -203,7 +203,9 @@ func (r suiteRun) steps() ([]laneStep, [][]string) {
 		{step{"self compiles for arm64", func() error { return selfCompilesForArm64(r.compiler) }}, "builds"},
 		{step{"cache", func() error { return cacheTest(r.h, r.compiler) }}, "builds"},
 		{step{"debug info", func() error { return debugInfo(r.h, r.compiler) }}, debugInfoLane},
-		{step{"specs", func() error { return specsRequired(r.compiler, r.recordSpecs != "", !r.plainSpecs, !r.onlyHostTarget) }}, "specs"},
+		{step{"specs", func() error {
+			return specsRequired(r.h, r.compiler, r.recordSpecs != "", !r.plainSpecs, !r.onlyHostTarget)
+		}}, "specs"},
 		// Test programs inherit stdin, so one that reads it would wait until the runner's deadline ends it: run gives none.
 		{step{"corpus", func() error {
 			return quiet(nil, r.compiler, slices.Concat([]string{"test"}, verifyFlags(r.h.target), r.testArgs)...)
@@ -646,7 +648,7 @@ var (
 // listed are counted (the line "NEW file.md: test"), so that the list can be extended. A run that records also writes the
 // list again in the same run, as `gate specs` does: the new passes are added, a listed test that the conversion now skips is
 // dropped (the line "DROPPED"), and a listed test that fails stays, so the gate fails on it until it is fixed.
-func specsRequired(compiler string, record, interpret, namesScoped bool) error {
+func specsRequired(h host, compiler string, record, interpret, namesScoped bool) error {
 	flags := []string{"--require-passed"}
 	if record {
 		flags = append(flags, "--record-passed")
@@ -667,6 +669,11 @@ func specsRequired(compiler string, record, interpret, namesScoped bool) error {
 		return fmt.Errorf("%s\nspecs: %s", strings.Join(lost, "\n"), counts)
 	}
 	news := len(specNew.FindAllString(out, -1))
+	if record {
+		if err := recordScopedRowsOnLinux(h, compiler); err != nil {
+			return err
+		}
+	}
 	scoped, names, err := scopedReport(abs(filepath.Join(specsDir, specsPassedFile)))
 	if err != nil {
 		return err

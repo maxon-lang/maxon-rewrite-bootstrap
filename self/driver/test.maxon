@@ -559,13 +559,13 @@ type CorpusOptions
 end 'CorpusOptions'
 
 // testCommand is `test [dir|file.md] [--verbose] [--update-positions] [--behaviours] [--repeat=N] [--executables=N]
-// [--compile-only] [--manual] [--slowest=N] [--interpret] [--skip-passed] [--require-passed] [--record-passed] [--save-results=file] [--replay-results=file]`: the corpus is the given directory of programs, or the spec files at the given path, or
+// [--compile-only] [--manual] [--slowest=N] [--interpret] [--skip-passed] [--require-passed] [--record-passed] [--record-only=file.md] [--only-scoped-elsewhere] [--save-results=file] [--replay-results=file]`: the corpus is the given directory of programs, or the spec files at the given path, or
 // else the nearest tests directory from the executable's upward. With --update-positions a test whose expect-error got its
 // code at another place has the directive rewritten to that place, as after a change that only moves code, such as renaming
 // a keyword. --behaviours runs only the programs that schedule behaviours, natively, and --repeat makes N jobs of each program, which
 // share its one compile and run its executable side by side. --executables lets at most N test executables run at once. The last three flags are for the spec
 // files: one leaves out the tests that the list of the tests that pass has, one fails the run when one of them does not
-// pass, and one writes the list. The last two keep the result of every test in a file, and take the tests that passed from such a
+// pass, and one writes the list, which `--only-scoped-elsewhere` narrows to a run of the tests of the rows that a scope leaves the run's target out of (a target that the host runs through a runner, `--target=x64-linux` on Windows, then records itself in the scope of each that passes). The last two keep the result of every test in a file, and take the tests that passed from such a
 // file instead of running them, while every other test runs (self/driver/specresults.maxon): both may name the same file. --interpret, also for the spec files, runs each test that passes under the interpreter
 // as well, and fails it for an access left unchecked whose check fails: a proven access out of range, which the checker
 // proved in range and is not, or a read of an empty slot of an array, which has none.
@@ -651,7 +651,9 @@ function testCommand(rest CommandNames, given Options) returns ExitCode
 			options.record = true
 		end 'record' else if hasPrefix(rest[i], prefix: recordOnlyFlag) 'recordOnly'
 			options.recordOnly.push(afterPrefix(rest[i], prefix: recordOnlyFlag).clone())
-		end 'recordOnly' else if rest[i] == skipPassedFlag 'skip'
+		end 'recordOnly' else if rest[i] == onlyScopedElsewhereFlag 'scopedElsewhere'
+			options.onlyScopedElsewhere = true
+		end 'scopedElsewhere' else if rest[i] == skipPassedFlag 'skip'
 			options.skipPassed = true
 		end 'skip' else if rest[i] == requirePassedFlag 'require'
 			options.requirePassed = true
@@ -684,6 +686,8 @@ function testCommand(rest CommandNames, given Options) returns ExitCode
 		return moduleTests(path, options: given, compilesOnly: corpus.compilesOnly, includesManual: corpus.includesManual)
 	end 'modules'
 	let width = RunWidth.of(runWorkers(), executables: executables)
+	// The executables of a target run through its runner, which the host has for its own target and, on Windows, for x64 Linux's.
+	let runner = commandRunner.clone() if commandRunner.isSome() else runnerFor(given.target)
 	if hasPath and isSpecPath(path) 'specs'
 		if corpusFlags 'corpusFlags'
 			printError("test: {behavioursFlag}, {repeatFlag}N and {workerCountsFlag} are for the corpus, not the spec files\n")
@@ -698,10 +702,13 @@ function testCommand(rest CommandNames, given Options) returns ExitCode
 			printError("test: {interpretFlag} runs what {compileOnlyFlag} does not run: give one\n")
 			return usageExitCode
 		end 'compileOnlyInterpret'
-		if not corpus.compilesOnly and given.target.name() != hostTarget().name() 'foreign'
-			printError("test: the spec tests run on {hostTarget().name()} only: {compileOnlyFlag} compiles them for {given.target.name()}\n")
+		if not runner.isSome() and not corpus.compilesOnly 'noRunner'
+			printError("test: no runner on {hostTarget().name()} starts the executables of {given.target.name()}, so its spec tests run on another host: {compileOnlyFlag} compiles them for {given.target.name()}\n")
 			return usageExitCode
-		end 'foreign'
+		end 'noRunner'
+		if runner.isSome() 'runs'
+			corpus.runner = runner.unwrap()
+		end 'runs'
 		corpus.target = given.target.clone()
 		corpus.verifiesIr = given.verifyIr
 		return runSpecs(path, options: options, compiling: corpus, width: width)
@@ -717,7 +724,6 @@ function testCommand(rest CommandNames, given Options) returns ExitCode
 	corpus.verbose = options.verbose
 	corpus.target = given.target.clone()
 	corpus.verifiesIr = given.verifyIr
-	let runner = commandRunner.clone() if commandRunner.isSome() else runnerFor(given.target)
 	if not runner.isSome() and not corpus.compilesOnly 'noRunner'
 		printError("test: no runner on {hostTarget().name()} starts the executables of {given.target.name()}\n")
 		return usageExitCode

@@ -868,7 +868,7 @@ end 'runCompiledProgram'
 
 function runSpecPending(bench frozen with Bench, consumes pending SpecPending)
 	let started = Clock.nowNanos() as Count
-	var result = checkSpecRun(pending.test, text: bench.files[pending.file].text, exe: pending.exe, directory: bench.corpus.workingDirectory, envRunner: bench.corpus.envRunner)
+	var result = checkSpecRun(pending.test, text: bench.files[pending.file].text, exe: pending.exe, options: bench.corpus)
 	if result.outcome == TestOutcome.testPassed 'timed'
 		result.runNanos = elapsedSince(started)
 		result.runs = 1
