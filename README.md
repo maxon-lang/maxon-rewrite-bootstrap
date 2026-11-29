@@ -1779,7 +1779,8 @@ what a later pass such as reference counting or an optimization changes.
   as the record's drop routine does (`ir.recordDrops`: no destructor, no promise, no field that is an instance over the
   record's parameters); SSA construction runs again and makes the slots registers. A caller of `HttpFieldName.of("ab")`
   that reads the name allocates nothing, and a `for` over `text.bytes()` walks the String in place: the view and the
-  iterator are such boxes.
+  iterator are such boxes, and so is the box a record held in place is passed in to a `consumes` parameter, once the call is
+  copied.
 - **The passes after inlining** run on each function of a module once every call of a leaf in it is replaced, in this
   order. What each may do with an operation is decided in one place, `opt.motionOf` (`self/opt/motion.maxon`), which names
   every operation: a constant, a pure operation, a division (pure but faulting on 0), a check, a read of memory that only

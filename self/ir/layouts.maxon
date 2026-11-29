@@ -523,7 +523,7 @@ end 'payloadWordsBefore'
 // more: the drop of each field that holds something to drop, then the box given back, with no destructor to run and no
 // promise to cancel first. It adds to offsets and types where each such field sits and its type.
 export function recordDrops(tt ast.TypeSlot, reads ast.TypeTable, b ast.Builtins, t ast.TypeID, mutates offsets Array with Count, mutates types ast.TypeIDList) returns bool
-	if ast.typeKind(tt, reads: reads, t: t) != ast.TypeKind.record or heldInPlace(tt, reads: reads, t: t) 'record'
+	if ast.typeKind(tt, reads: reads, t: t) != ast.TypeKind.record 'record'
 		return false
 	end 'record'
 	if ast.typeEntry(tt, reads: reads, t: ast.originOf(tt, reads: reads, t: t)).dropFunc != ast.noFunc 'destructor'
