@@ -145,6 +145,7 @@ taken on `eric-pc` and whose cell was corrected.
 | 2026-11-29 | d6bc4580 | A digit escape of a string or a byte string with too few hex digits is E1004 in maxon's words and place | 191501 | 2989 | 2990 | 3005 | 7164983 | 650.4 | 679.3 | eric-pc x64-windows |  |
 | 2026-11-29 | 27e6f939 | An integer literal past u64.max is E2011 in maxon's words, not the generic E2004 | 191505 | 3010 | 3062 | 3007 | 7165239 | 660.0 | 687.7 | eric-pc x64-windows |  |
 | 2026-11-29 | e219ecef | Self compile times of eric-pc from 1130276f to 27e6f939: 38 rows of the bisect | 192517 | 3092 | 2612 | 2610 | 7190711 | 666.7 | 693.8 | eric-pc x64-windows |  |
+| 2026-11-29 | 6429df3f | The spec tests of graphemeBreakProperty, isExtendedPictographic, findGraphemeEnd beside an author's BytePos, byteIndexToGraphemeIndex and String.isAscii, now served by maxon's converted grapheme.maxon, unicodeCategory.maxon and String.maxon members, pass on arm64 macOS and are recorded, with the try the fix now gives the program that adds two byte positions | 192678 | 1644 | 1441 | 1419 | 6862056 | 676.4 | — | joyces-macbook-pro.local arm64-macos |  |
 
 ## Self-build A/B and the run-time checks in the compiler
 
