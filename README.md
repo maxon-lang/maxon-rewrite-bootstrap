@@ -766,11 +766,17 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   `helpers/string/hash.maxon`), `_helpers/ByteOrder.maxon` (which `Hasher` and the crypto use) and `math/Math.maxon`: 7
   files, with `_helpers/slotScan.maxon`, the whole of `_helpers/`. What the root holds besides (`core/Character.maxon`,
   `core/InitableFromArrayLiteral.maxon`, `services/`) was never converted. The group `system/` has graduated for the files
-  that are complete (`clock/Clock.maxon`, `sleep/Sleep.maxon`, `directory/Directory.maxon`, `file/fileWriter.maxon`, which
-  is maxon's `helpers/file/fileWriter.maxon`, and `subprocess/osErrorCodes.maxon`, which is maxon's
-  `helpers/file/osErrorCodes.maxon`: 5 files); what it holds besides (`console`, `stream`, `file/managedFile.maxon`,
+  that are complete (`clock/Clock.maxon`, `sleep/Sleep.maxon`, `directory/Directory.maxon`, `process/Process.maxon`,
+  `file/fileWriter.maxon`, which is maxon's `helpers/file/fileWriter.maxon`, and `subprocess/osErrorCodes.maxon`, which is
+  maxon's `helpers/file/osErrorCodes.maxon`: 6 files); what it holds besides (`console`, `stream`, `file/managedFile.maxon`,
   `file/fileStreamReader.maxon`, `subprocess/childOutputReader.maxon`) was never converted. `FileWriter`'s `close` that
-  throws and its `sync` are in the file as the conversion left them. The group `net/` has graduated but for
+  throws and its `sync` are in the file as the conversion left them. `Process.maxon` has every name of maxon's file that
+  minimaxon can have, or has it built in (`ExitCode`, `ProcessIntrospectionError` and its three cases, and `Process`'s
+  `executablePath`, `id`, `enterBackgroundPriority` and `environmentVariable`, which the file leaves to the built-in record);
+  it is an extension of the built-in `Process` and holds `isAlive`, `namespace`, `endDescendants` with `descendantsIn` and
+  `descendantOf`, `DescendantProcess` and `DescendantProcessArray`, the environment walk (`currentEnvironmentEntries`,
+  `envEntryName`, `envEntryValue`, `envNameKey`) and its constants. Its `endDescendants` passes its report to
+  `__Builtins.processEndDescendants` as `report.managed`, where maxon's file writes `report.managed.toCString()`. The group `net/` has graduated but for
   `http/HttpClient.maxon`: `url/urlHelpers.maxon` (maxon's `helpers/url/urlHelpers.maxon`), `url/URL.maxon`,
   `net/TcpClient.maxon`, `net/TcpListener.maxon` and `http/httpHelpers.maxon` (maxon's `helpers/http/httpHelpers.maxon`),
   5 files, each with every name of maxon's file. `httpHelpers.maxon` is the HTTP codec: its `public` names that nothing
@@ -784,14 +790,13 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   `ReadAttempt`) and `TcpListener.maxon` (`notifyAcceptable`, `tryAccept` and `AcceptAttempt`). What `net/` holds besides
   (`net/managedSocket.maxon`, `net/resolver.maxon`, `tls/Tls.maxon`, and the files of `http/` but `httpHelpers.maxon` and
   `HttpClient.maxon`) was never converted.
-  Every other file of the listing, 6 files in the `system/` and `net/` modules, is still converted, and so are the rules of
+  Every other file of the listing, 5 files in the `system/` and `net/` modules, is still converted, and so are the rules of
   `cmd/convert` that act on them:
-  `process/Process.maxon` (it waits for `isAlive`, `namespace` and `endDescendants`, which another change brings in, and
-  graduates when they are), `file/File.maxon` (no `renameNew` yet), `filepath/FilePath.maxon` with `core/FilePath.maxon`, its
+  `file/File.maxon` (no `renameNew` yet), `filepath/FilePath.maxon` with `core/FilePath.maxon`, its
   core's half (no `resolvedPhysically` yet, and the built-in record goes with it), `heap/HeapStats.maxon`,
   `subprocess/Subprocess.maxon` (its `run` has no `workingDirectory:` or `deadline:` yet) and `http/HttpClient.maxon` (TLS is
   not brought over, so `secureTransportOver`, `clientHandshakeFault` and the TLS options are absent, and its `send` is written by
-  hand beside it in `http/clientSend.maxon`, which folds into it when it graduates). Of the rules, `extendedBuiltinRecords` keeps `File`, `FileInfo`, `FilePath` and `Process` as extensions of
+  hand beside it in `http/clientSend.maxon`, which folds into it when it graduates). Of the rules, `extendedBuiltinRecords` keeps `File`, `FileInfo` and `FilePath` as extensions of
   the built-in, `fileEndings` the `close` of `FileSource` as a destructor that throws, and the HTTP client's are the TLS
   rules (`tlsCases`, `tlsSessionTypes`), `handWrittenMembers`, `statuses.go`'s narrowing of the status numbers and the
   conversion of a `StringBuilder` that only gathers text into a String (`builders.go`), which the spec conversion uses as well.
@@ -804,10 +809,9 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   here, and then writes it as a prefix from slot 0 before it reads it; the graduated sort files (`stdlib/collections/array/`)
   make the resize a `reserve`, and a function that stores to the scratch by index empties it first (`truncate(0)`) and
   pushes each element instead, as the conversion did. The conversion still does the same for an array that a program resizes and then fills from 0 in a loop over a counter, as some of maxon's
-  spec tests of the library tier do: the resize is a `truncate(0)` and a `reserve`, and each store a push. It leaves out a conditional region that declares only names the compiler builds in (maxon's `ExitCode`,
-  whose range each system's branch sets), and a method that calls a raw function the table lacks, with the constants and
-  private methods that only such methods reach. maxon's `report.managed.toCString()`, the address of a byte array's own buffer
-  that `__Builtins.processEndDescendants` writes into, is `report.managed`, which the row takes `mutates` (`dropBufferCStrings`). The modules are layers, as a program's are: maxon's library names any of its declarations from any file, so
+  spec tests of the library tier do: the resize is a `truncate(0)` and a `reserve`, and each store a push. It leaves out a method that calls a raw function the table lacks, with the constants and
+  private methods that only such methods reach. maxon's `x.managed.toCString()`, the address of a byte array's own buffer
+  that a row writes into (a spec test of the managed buffer writes one), is `x.managed`, which the row takes `mutates` (`dropBufferCStrings`). The modules are layers, as a program's are: maxon's library names any of its declarations from any file, so
   the layout puts files that name each other in one module and each other module above the ones it names. Every program is
   compiled with it (`project.addLibrary`): its directories are modules after the program's, flagged `isLibrary`, the root's
   path being `stdlib` and each one under it `stdlib.<path>`, so no program module shares one, and `Project.library` names the
@@ -5258,7 +5262,7 @@ records that have no fields (`internal/builtingen/table.go`), so a program calls
   conversion writes the type rather than an extension, the OS rows (`File`, `Directory`, `Process.executablePath`,
   `Subprocess.runInDirectory`, `FilePathArray`) find the library's `FilePath` by its name at the root, as a map literal finds
   `Map`, and `self/`'s `path.toString()` calls become interpolations.
-- **`Process`** is a built-in record with the rows above, and the library's `stdlib/system/process` (`Process.maxon`, converted) extends
+- **`Process`** is a built-in record with the rows above, and the library's `stdlib/system/process` (`Process.maxon`, graduated) extends
   it with maxon's `currentEnvironmentEntries()` (`StringArray`, one `NAME=VALUE` entry per element in the order the system
   reports them, `environmentUnreadable` where it hands over none), `envEntryName(entry)`, `envEntryValue(entry)` (an entry
   divides at its first `=` after byte 0, as a Windows entry `=C:=C:\dir` is named `=C:`), `envNameKey(name)` (lowercased on

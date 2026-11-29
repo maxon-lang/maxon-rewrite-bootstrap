@@ -42,7 +42,7 @@ X509.maxon crypto/x509 graduated
 Slot.maxon collections/cell Cell.maxon graduated
 Clock.maxon system/clock graduated
 Sleep.maxon system/sleep graduated
-Process.maxon system/process
+Process.maxon system/process graduated
 Directory.maxon system/directory graduated
 Ascii.maxon text/ascii graduated
 HeapStats.maxon system/heap

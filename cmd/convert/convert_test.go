@@ -683,16 +683,10 @@ func TestConvertLibraryRules(t *testing.T) {
 			want: "public type Table implements Hashable\n\texport typealias Slots = Array with Bay\n\n\texport static function make(slots Bay) returns Count\n\t\treturn 0\n\tend 'make'\n\n\tpublic function slot() returns Bay\n\t\treturn Bay.empty\n\tend 'slot'\nend 'Table'\n",
 		},
 		{
-			name: "a region that declares a built-in name for each system goes with it",
-			file: "Region.maxon",
-			in:   "#if os(Windows)\n\tpublic typealias ExitCode = int(0 to u32.max)\n#else\n\tpublic typealias ExitCode = int(0 to 255)\n#endif\n\npublic let Kept = 1\n",
-			want: "public let Kept = 1\n",
-		},
-		{
 			name: "a method of a built-in record that calls a raw function the table lacks goes with what only it reaches",
-			file: "Process.maxon",
-			in:   "public let Limit = 65536\n\npublic let Kept = 1\n\npublic type Process\n\tpublic static function dropped() returns Count\n\t\treturn Limit + helper(__Builtins.notProvided())\n\tend 'dropped'\n\n\tstatic function helper(n Count) returns Count\n\t\treturn n\n\tend 'helper'\n\n\tpublic static function keeps() returns Count\n\t\treturn Kept\n\tend 'keeps'\nend 'Process'\n",
-			want: "public let Kept = 1\n\nextension Process\n\tpublic static function keeps() returns Count\n\t\treturn Kept\n\tend 'keeps'\nend 'Process'\n",
+			file: "FileInfo.maxon",
+			in:   "public let Limit = 65536\n\npublic let Kept = 1\n\npublic type FileInfo\n\tpublic static function dropped() returns Count\n\t\treturn Limit + helper(__Builtins.notProvided())\n\tend 'dropped'\n\n\tstatic function helper(n Count) returns Count\n\t\treturn n\n\tend 'helper'\n\n\tpublic static function keeps() returns Count\n\t\treturn Kept\n\tend 'keeps'\nend 'FileInfo'\n",
+			want: "public let Kept = 1\n\nextension FileInfo\n\tpublic static function keeps() returns Count\n\t\treturn Kept\n\tend 'keeps'\nend 'FileInfo'\n",
 		},
 		{
 			name: "an enum that minimaxon builds in is kept as an extension with its cases and conformance left out, and a function over a raw type the table lacks goes",
@@ -1041,7 +1035,7 @@ func TestConvertPassesAByteArraysOwnBuffer(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "stdlib")
 	in := "function fill(report ByteArray) returns Count\n\treturn __Builtins.processEndDescendants(report.managed.toCString(), 16)\nend 'fill'\n"
 	want := "function fill(report ByteArray) returns Count\n\treturn __Builtins.processEndDescendants(report.managed, 16)\nend 'fill'\n"
-	if got := Convert(filepath.Join(root, "Process.maxon"), in, sourceFile).Text; got != want {
+	if got := Convert(filepath.Join(root, "Reader.maxon"), in, sourceFile).Text; got != want {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}
 }

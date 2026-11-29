@@ -659,22 +659,13 @@ func dropBuiltinDeclarations(lines []sourceLine) {
 		if l.removed || len(l.code) == 0 || l.indent != "" {
 			continue
 		}
-		last := i
-		if l.code[0].text == "#if" {
-			end, builtinOnly := builtinConditionalRegion(lines, i)
-			if !builtinOnly {
-				continue
-			}
-			last = end
-		} else {
-			declIdx := skipModifiers(l.code)
-			if declIdx+1 >= len(l.code) || l.code[declIdx].kind != tokIdent || !builtinNames[l.code[declIdx+1].text] {
-				continue
-			}
-			var ok bool
-			if last, ok = declarationEnd(lines, i); !ok {
-				continue
-			}
+		declIdx := skipModifiers(l.code)
+		if declIdx+1 >= len(l.code) || l.code[declIdx].kind != tokIdent || !builtinNames[l.code[declIdx+1].text] {
+			continue
+		}
+		last, ok := declarationEnd(lines, i)
+		if !ok {
+			continue
 		}
 		for k := i - 1; k >= 0 && len(lines[k].code) == 0 && lines[k].comment != ""; k-- {
 			lines[k].removed = true
@@ -684,55 +675,6 @@ func dropBuiltinDeclarations(lines []sourceLine) {
 		}
 		i = last
 	}
-}
-
-// conditionalRegion is the line of the `#else` of the region that the `#if` at line start opens (-1 when it has none) and the
-// line of its `#endif`, the regions inside it passed over.
-func conditionalRegion(lines []sourceLine, start int) (elseAt, end int) {
-	elseAt = -1
-	depth := 0
-	for k := start + 1; k < len(lines); k++ {
-		if len(lines[k].code) == 0 {
-			continue
-		}
-		switch lines[k].code[0].text {
-		case "#if":
-			depth++
-		case "#else":
-			if depth == 0 {
-				elseAt = k
-			}
-		case "#endif":
-			if depth == 0 {
-				return elseAt, k
-			}
-			depth--
-		}
-	}
-	panic(fmt.Sprintf("line %d: the #if has no #endif", lines[start].origLine))
-}
-
-// builtinConditionalRegion is the line of the `#endif` of the conditional region that the `#if` at line start opens, and
-// whether every declaration inside it is of a name that minimaxon has built in, as maxon's `ExitCode`, which a region declares
-// for each system's range, is: such a region is the built-in's own and goes with it.
-func builtinConditionalRegion(lines []sourceLine, start int) (end int, builtinOnly bool) {
-	_, end = conditionalRegion(lines, start)
-	declared := 0
-	for k := start + 1; k < end; k++ {
-		l := lines[k]
-		if l.removed || len(l.code) == 0 {
-			continue
-		}
-		declIdx := skipModifiers(l.code)
-		if l.code[0].text == "#else" || declIdx+1 >= len(l.code) {
-			continue
-		}
-		if l.indent != "\t" || !builtinNames[l.code[declIdx+1].text] || !slices.Contains(lineDeclWords, l.code[declIdx].text) {
-			return end, false
-		}
-		declared++
-	}
-	return end, declared > 0
 }
 
 // declarationEnd is the last line of the top-level declaration that line start opens: its `end` for a type, an enum, a
@@ -2074,8 +2016,9 @@ func dropRawBufferCasts(toks []token) []token {
 }
 
 // dropBufferCStrings writes maxon's `x.managed.toCString()`, the address of a byte array's own buffer that a row writes into
-// (Process.endDescendants' report), as `x.managed`: a row of the built-in table that writes into a buffer takes it `mutates`, and
-// minimaxon's cstring is a copy of a String's bytes, which a write would not reach.
+// (maxon's Process.endDescendants passed its report so, which is hand-edited here now; a spec test of the managed buffer still
+// writes it), as `x.managed`: a row of the built-in table that writes into a buffer takes it `mutates`, and minimaxon's cstring
+// is a copy of a String's bytes, which a write would not reach.
 func dropBufferCStrings(toks []token) []token {
 	for i := 1; i+4 < len(toks); i++ {
 		if toks[i-1].text == "." && toks[i].kind == tokIdent && toks[i].text == "managed" && toks[i+1].text == "." && toks[i+2].text == "toCString" && toks[i+3].text == "(" && toks[i+4].text == ")" {
