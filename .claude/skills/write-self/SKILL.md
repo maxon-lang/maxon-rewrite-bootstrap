@@ -60,6 +60,11 @@ rename` rewrites built-in names by what the checker resolved. New code follows t
 - A borrowed place is held while later operands are evaluated: compute the call that changes it into a local first.
 - `sets` for out-parameters; `var x as T` for a value assigned later.
 - Every block carries a label (`if c 'name'` ... `end 'name'`); labelled arguments after the first.
+- An if of one simple statement (a call, an assignment, `_ =`, `return`, `break`, `continue`, `throw`) with no else is
+  written on one line with no label, `if n == 0 then return`, whenever that line is at most 120 columns (a tab counts
+  four) and nothing needs a comment there: the block form is for more statements, an else, a declaration or a block
+  inside, a comment, a `break`/`continue` that names the if's own label, or a longer line. `minimaxon rewrite
+  --single-line-if <path>` writes the form wherever it applies (README, "The subset").
 
 ## 4. Rules of the design
 
