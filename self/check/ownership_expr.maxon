@@ -846,11 +846,12 @@ function nameExprOwn(mutates o Ownership, p ast.Project, ms ast.ModuleState, e a
 		return readRoot(o, p: p, ms: ms, l: local, site: site, s: s)
 	end 'local'
 	if kind == ast.NameKind.nameSelfField 'selfField'
-		requireNotMutablyHeld(o, p: p, local: selfLocalOf(o, p: p, ms: ms), site: site)
+		let holder = fieldHolderOf(o, p: p, ms: ms, name: ownName(o, node: e))
+		requireNotMutablyHeld(o, p: p, local: holder, site: site)
 		if o.partials > 0 and readPart(o, p: p, ms: ms, e: e, s: s) 'part'
 			return s
 		end 'part'
-		return readRoot(o, p: p, ms: ms, l: selfLocalOf(o, p: p, ms: ms), site: site, s: s)
+		return readRoot(o, p: p, ms: ms, l: holder, site: site, s: s)
 	end 'selfField'
 	if kind == ast.NameKind.nameConst or kind == ast.NameKind.nameFunc 'value'
 		return s

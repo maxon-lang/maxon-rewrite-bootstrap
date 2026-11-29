@@ -178,7 +178,7 @@ function pathOf(o Ownership, p ast.Project, ms ast.ModuleState, e ast.NodeID) re
 			return AccessPath.at(name.local)
 		end 'local'
 		if name.kind == ast.NameKind.nameSelfField 'selfField'
-			let receiver = selfLocalOf(o, p: p, ms: ms)
+			let receiver = fieldHolderOf(o, p: p, ms: ms, name: name)
 			var path = AccessPath.at(receiver)
 			path.steps.push(PathStep.fieldOf(o.c.typing.locals[receiver as Count].ty, field: name.fieldIndex))
 			return path

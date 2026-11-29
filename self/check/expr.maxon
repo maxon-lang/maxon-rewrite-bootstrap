@@ -381,7 +381,13 @@ function checkNameExpr(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 			some(index) then return selfFieldType(c, p: p, ms: ms, e: e, rt: rt, name: name, index: index)
 			none then break
 		end 'field'
-	end 'inMethod'
+	end 'inMethod' else if c.inClosure 'inClosure'
+		let mark = errs.count()
+		let fieldTy = closureSelfField(c, p: p, ms: ms, e: e, name: name, errs: errs)
+		if fieldTy != ast.noType or failedSince(errs, mark: mark) 'field'
+			return fieldTy
+		end 'field'
+	end 'inClosure'
 	if c.inBehaviour 'behaviour'
 		match consumes selfFieldInBehaviour(c, p: p, ms: ms, name: name) 'selfField'
 			some(fieldTy) then return refuseBehaviourSelf(c, p: p, ms: ms, off: off, what: "the field '{name}'", t: fieldTy, errs: errs)
@@ -402,9 +408,32 @@ end 'checkNameExpr'
 
 // selfFieldType records that a name stands for a field of the receiver, and gives the type the field has in the receiver.
 function selfFieldType(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, rt ast.TypeID, consumes name String, index Count) returns ast.TypeID
-	c.typing.names.insert(e as Count, value: ast.NameInfo.selfFieldName(name, fieldIndex: index))
+	c.typing.names.insert(e as Count, value: ast.NameInfo.selfFieldName(name, fieldIndex: index, holder: ast.noLocal))
 	return ast.fieldType(ms.types, reads: p.types, owner: rt, index: index)
 end 'selfFieldType'
+
+// closureSelfField types a bare name in a closure inside a method that names a field of the method's receiver, as maxon reads
+// it: self.n, so the closure captures the receiver as it does for self.n written out, and the name reads the field of
+// what it captured. It gives noType where the name is no such field.
+function closureSelfField(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, name String, mutates errs diag.ErrorList) returns ast.TypeID
+	let rt = nominalRecordOrNone(p, ms: ms, t: c.owner)
+	if rt == ast.noType 'noRecord'
+		return ast.noType
+	end 'noRecord'
+	var index = 0 as Count
+	match consumes ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: rt)).findField(name) 'field'
+		some(i) then index = i
+		none then return ast.noType
+	end 'field'
+	let level = try c.outers.count() - 1 otherwise panic("a closure is checked with no function around it")
+	let behaviour = c.activeBehIdx
+	let holder = captureFrom(c, p: p, ms: ms, behaviour: behaviour, level: level, use: e, name: ast.receiverName, errs: errs)
+	if holder == ast.noLocal 'noReceiver'
+		return ast.noType
+	end 'noReceiver'
+	c.typing.names.insert(e as Count, value: ast.NameInfo.selfFieldName(name.clone(), fieldIndex: index, holder: holder))
+	return ast.fieldType(ms.types, reads: p.types, owner: rt, index: index)
+end 'closureSelfField'
 
 // declaresNoType is whether the type declaration ref names was refused, so that it gives no type.
 function declaresNoType(p ast.Project, ms ast.ModuleState, ref ast.DeclRef) returns bool

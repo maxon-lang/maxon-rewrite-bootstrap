@@ -119,13 +119,13 @@ type Widget
 
 	function compute() returns Integer
 		// `n` and `bump` are bare self-field names captured through `self`.
-		return callIt(function() gives n + bump)
+		return callIt(function() gives try n + bump otherwise panic("out of range"))
 	end 'compute'
 end 'Widget'
 
 function main() returns ExitCode
 	let w = Widget.create(4, bump: 6)
-	return w.compute()
+	return try w.compute() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

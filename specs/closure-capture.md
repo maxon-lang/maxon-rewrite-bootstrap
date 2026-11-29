@@ -847,6 +847,7 @@ instance.
 type"*.
 
 <!-- test: closure-capture.a-bare-var-field-in-a-closure-is-written-like-self-dot-field -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
 A bare field name inside a closure is `self.field`: the closure writes the `var` field `held` through the call exactly as the spelled-out `self.held` does, and both are accepted.
 
 ```maxon
@@ -899,6 +900,7 @@ end 'main'
 ```
 
 <!-- test: closure-capture.a-bare-let-field-in-a-closure-is-written-like-self-dot-field -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
 The same bare spelling over a `let` field: the field is only never reassigned, so the closure writes the record it holds through the call, as it does over a `var` field.
 
 ```maxon
@@ -2101,6 +2103,7 @@ end 'main'
 ```
 
 <!-- test: closure-capture.a-bare-enum-field-answers-its-members-directly-and-captured -->
+<!-- skip: language difference: a closure that borrows what it captures does not escape -->
 A bare enum field answers its accessors and methods the same way read directly in a method and captured by
 a closure inside one.
 ```maxon

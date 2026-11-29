@@ -188,7 +188,7 @@ function samePlace(mutates l Lowerer, p ast.Project, a ast.NodeID, b ast.NodeID)
 			return n.local == m.local
 		end 'local'
 		if n.kind == ast.NameKind.nameSelfField and m.kind == ast.NameKind.nameSelfField 'field'
-			return n.fieldIndex == m.fieldIndex
+			return n.fieldIndex == m.fieldIndex and n.local == m.local
 		end 'field'
 		return false
 	end 'name'

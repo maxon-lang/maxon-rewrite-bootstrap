@@ -700,6 +700,14 @@ function selfLocalOf(o Ownership, p ast.Project, ms ast.ModuleState) returns ast
 	return ast.receiverLocal(p, ms: ms, f: o.fn)
 end 'selfLocalOf'
 
+// fieldHolderOf is the local whose field a bare field name reads: the receiver, or what a closure in a method captured of it.
+function fieldHolderOf(o Ownership, p ast.Project, ms ast.ModuleState, name ast.NameInfo) returns ast.LocalID
+	if name.local != ast.noLocal 'captured'
+		return name.local
+	end 'captured'
+	return selfLocalOf(o, p: p, ms: ms)
+end 'fieldHolderOf'
+
 // isManagedOwn is whether a value of type t is managed: it is owned, moved and dropped.
 function isManagedOwn(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
 	return ast.isManagedType(ms.types, reads: p.types, t: t)

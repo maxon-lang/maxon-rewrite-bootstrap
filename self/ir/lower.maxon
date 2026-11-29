@@ -296,6 +296,32 @@ function selfReg(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState) r
 	return paramReg(l, index: selfLocal.paramIndex, kind: kindOf(l, p: p, ms: ms, t: selfLocal.ty))
 end 'selfReg'
 
+// holderReg is the value whose field a bare field name reads: the receiver, or what a closure in a method captured of it.
+function holderReg(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, name ast.NameInfo) returns Reg
+	if name.local == ast.noLocal 'receiver'
+		return selfReg(l, p: p, ms: ms)
+	end 'receiver'
+	let loc = localEntry(p, module: l.fnModule, id: name.local)
+	if not loc.isCapture 'notCaptured'
+		panic("ir: the field '{name.fieldName}' is read through a local that no closure captured")
+	end 'notCaptured'
+	if not isByRef(loc) 'byValue'
+		return captureRead(l, p: p, ms: ms, loc: loc)
+	end 'byValue'
+	let d = newReg(l, kind: kindOf(l, p: p, ms: ms, t: loc.ty))
+	let addr = refAddress(l, p: p, ms: ms, loc: loc)
+	emit(l, i: newLoadAt(d, addr: addr, filled: false))
+	return d
+end 'holderReg'
+
+// holderType is the type of the value holderReg gives.
+function holderType(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, name ast.NameInfo) returns ast.TypeID
+	if name.local == ast.noLocal 'receiver'
+		return selfType(l, p: p, ms: ms)
+	end 'receiver'
+	return localEntry(p, module: l.fnModule, id: name.local).ty
+end 'holderType'
+
 // lowerBlock lowers the live statements of a block, which owns the locals they declare.
 function lowerBlock(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, ref diag.U32)
 	lowerBlockOwning(l, p: p, ms: ms, ref: ref, owned: ast.noLocal)
@@ -666,8 +692,8 @@ function assignTo(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, 
 		end 'local'
 		if name.kind == ast.NameKind.nameSelfField 'field'
 			let v = lowerExpr(l, p: p, ms: ms, e: value)
-			let obj = selfReg(l, p: p, ms: ms)
-			let owner = selfType(l, p: p, ms: ms)
+			let obj = holderReg(l, p: p, ms: ms, name: name)
+			let owner = holderType(l, p: p, ms: ms, name: name)
 			let offset = fieldAt(l, p: p, ms: ms, owner: owner, index: name.fieldIndex)
 			let h = fieldHeld(l, p: p, ms: ms, owner: owner, index: name.fieldIndex, t: exprType(p, module: l.module, node: target))
 			storeField(l, p: p, ms: ms, obj: obj, offset: offset, h: h, t: exprType(p, module: l.module, node: target), v: v)

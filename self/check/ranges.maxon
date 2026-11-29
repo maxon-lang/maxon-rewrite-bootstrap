@@ -448,7 +448,8 @@ function rangePlaceOf(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID)
 			return table.Option.some(Place.local(slotOf(r, local: name.local)))
 		end 'local'
 		if name.kind == ast.NameKind.nameSelfField 'selfField'
-			return placeField(selfPlace(r, p: p, ms: ms), field: name.fieldIndex)
+			let holder = selfPlace(r, p: p, ms: ms) if name.local == ast.noLocal else Place.local(slotOf(r, local: name.local))
+			return placeField(holder, field: name.fieldIndex)
 		end 'selfField'
 		return table.Option.none
 	end 'name'

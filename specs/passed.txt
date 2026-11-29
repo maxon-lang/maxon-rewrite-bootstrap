@@ -1406,6 +1406,7 @@ closure-param-type-inference.md: error-a-named-function-of-the-wrong-arity-is-re
 closure-param-type-inference.md: the-comparator-parameters-take-a-generic-alias-element
 closure-param-type-inference.md: the-comparator-parameters-take-the-container-element
 closure-self.md: bare-self-field
+closure-self.md: bare-self-field-name-in-closure
 closure-self.md: error-self-in-free-function-closure
 closure-self.md: self-method-call-in-closure
 co-allocated-arrays.md: a-co-allocated-array-crosses-to-a-service-and-is-released-there

@@ -481,8 +481,8 @@ function visitNameExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 	end 'local'
 	if name.kind == ast.NameKind.nameSelfField 'field'
 		let d = newReg(l, kind: kindOf(l, p: p, ms: ms, t: exprType(p, module: l.module, node: e)))
-		let obj = selfReg(l, p: p, ms: ms)
-		let owner = selfType(l, p: p, ms: ms)
+		let obj = holderReg(l, p: p, ms: ms, name: name)
+		let owner = holderType(l, p: p, ms: ms, name: name)
 		let offset = fieldAt(l, p: p, ms: ms, owner: owner, index: name.fieldIndex)
 		let h = fieldHeld(l, p: p, ms: ms, owner: owner, index: name.fieldIndex, t: exprType(p, module: l.module, node: e))
 		loadField(l, p: p, ms: ms, d: d, obj: obj, e: e, offset: offset, h: h)
@@ -571,8 +571,8 @@ function address(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e
 		end 'local'
 		if name.kind == ast.NameKind.nameSelfField 'field'
 			let d = newReg(l, kind: IrKind.kindScalar)
-			let obj = selfReg(l, p: p, ms: ms)
-			let owner = selfType(l, p: p, ms: ms)
+			let obj = holderReg(l, p: p, ms: ms, name: name)
+			let owner = holderType(l, p: p, ms: ms, name: name)
 			let offset = fieldAt(l, p: p, ms: ms, owner: owner, index: name.fieldIndex)
 			emit(l, i: newFieldAddr(d, obj: obj, offset: offset))
 			return fieldPlace(l, p: p, ms: ms, owner: owner, index: name.fieldIndex, t: exprType(p, module: l.module, node: e), addr: d)

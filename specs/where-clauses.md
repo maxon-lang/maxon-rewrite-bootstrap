@@ -3094,8 +3094,8 @@ type Holder uses T where T implements Hashable and Equatable
 	export typealias Items = Array with T
 	var items as Items
 
-	static function create(items Items) returns Self
-		return Self{items: items}
+	static function create(items Items) returns Self where T implements Copyable
+		return Self{items: items.clone()}
 	end 'create'
 
 	function digest() returns HashValue

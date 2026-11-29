@@ -46,7 +46,7 @@ function addValueBorrows(o Ownership, p ast.Project, mutates ms ast.ModuleState,
 			return
 		end 'local'
 		if name.kind == ast.NameKind.nameSelfField 'selfField'
-			addLocalBorrows(o, local: selfLocalOf(o, p: p, ms: ms), out: out)
+			addLocalBorrows(o, local: fieldHolderOf(o, p: p, ms: ms, name: name), out: out)
 			return
 		end 'selfField'
 		out.untracked = true

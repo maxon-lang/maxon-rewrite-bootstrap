@@ -649,8 +649,8 @@ type Box
 		return Self{n: n, names: NameArray.create(0)}
 	end 'create'
 
-	function bump()
-		self.n = self.n + 1
+	function bump(mutates self)
+		self.n = try self.n + 1 otherwise panic("out of range")
 		self.names.push("x{self.n}")
 	end 'bump'
 end 'Box'
@@ -659,12 +659,12 @@ type Cell uses T
 	typealias Source = function() returns T
 	var value as T
 
-	static function create(value T) returns Self
-		return Self{value: value}
+	static function create(value T) returns Self where T implements Copyable
+		return Self{value: value.clone()}
 	end 'create'
 
-	function get() returns T
-		return self.value
+	function get() returns T where T implements Copyable
+		return self.value.clone()
 	end 'get'
 
 	function run(source Source) returns T
@@ -681,7 +681,7 @@ typealias BoxCell = Cell with Box
 function main() returns ExitCode
 	let cell = BoxCell.create(Box.create(5))
 	for _ in 0 upto 3 'eachRound'
-		let b = cell.later()
+		var b = cell.later()
 		b.bump()
 	end 'eachRound'
 	let c = cell.get()

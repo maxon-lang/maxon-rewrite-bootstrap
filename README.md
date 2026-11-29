@@ -4552,7 +4552,9 @@ a bare field name names a field: an instance method is called on `self`, a stati
 function of the same name. A static method has no `self`, so a bare call of an instance method in it, and a call of one
 by its type's name with no argument (`Counter.bump()`), is `E3193`; with arguments, the first is the value it is called on,
 of that type, and the rest are the method's (`Counter.bump(c, by: 1)` is `c.bump(1)`), as in maxon. A local variable of that name comes first, and a closure or a behaviour inside the
-method does not see the method.
+method does not see the method. A bare field name in a closure inside an instance method is `self.field`, as in maxon: the
+closure captures the receiver as it does for `self.field` written out, and the name reads the field of what it captured
+(`NameInfo.selfFieldName` with the closure's local as its holder).
 
 An extension of a built-in generic type names its parameters as the built-in table does: `Element` for `Array` and
 `FixedArray`, as maxon's library does. An extension of a typealias is `E2015`, one of an unknown name is `E3011`. A bare

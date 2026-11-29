@@ -335,7 +335,7 @@ function sameName(c Checker, a ast.NodeID, b ast.NodeID) returns bool
 	if x.kind == ast.NameKind.nameLocal 'local'
 		return x.local == y.local
 	end 'local'
-	return x.kind == ast.NameKind.nameSelfField and x.fieldIndex == y.fieldIndex
+	return x.kind == ast.NameKind.nameSelfField and x.fieldIndex == y.fieldIndex and x.local == y.local
 end 'sameName'
 
 function describeType(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns String
