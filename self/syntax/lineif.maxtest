@@ -36,6 +36,8 @@ test 'rewrite single-line ifs'
 	expectLeft("a comment after the statement", body: "\tif a == 0 'zero'\n\t\tn = 1 // why\n\tend 'zero'\n")
 	expectLeft("a comment on the if's line", body: "\tif a == 0 'zero' // why\n\t\tn = 1\n\tend 'zero'\n")
 	expectLeft("a comment on the end's line", body: "\tif a == 0 'zero'\n\t\tn = 1\n\tend 'zero' // why\n")
+	expectLeft("a line wider than the limit", body: "\tif a == 0 'zero'\n\t\tn = aVeryLongFunctionName(withAnArgument: a, andAnother: b, andAThird: a, andAFourth: b, andAFifth: a)\n\tend 'zero'\n")
+	expectRewrite("a line as wide as the limit", body: "\tif a == 0 'zero'\n\t\tn = aVeryLongFunctionName(withAnArgument: a, andAnother: b, andAThird: a, andAFourth: b, abcdefgh: a)\n\tend 'zero'\n", expected: "\tif a == 0 then n = aVeryLongFunctionName(withAnArgument: a, andAnother: b, andAThird: a, andAFourth: b, abcdefgh: a)\n")
 	expectLeft("a single-line if", body: "\tif a == 0 then n = 1\n")
 	expectRewrite("a comment before the if stays", body: "\t// why\n\tif a == 0 'zero'\n\t\tn = 1\n\tend 'zero'\n", expected: "\t// why\n\tif a == 0 then n = 1\n")
 end 'rewrite single-line ifs'

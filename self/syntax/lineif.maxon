@@ -7,6 +7,17 @@ let thenWord = " then "
 
 let endWord = "end"
 
+// lineIfWidth is the longest a single-line if that the rewrite writes may be, in columns, with a tab of its indent taking
+// tabColumns of them. The formatter has no line width, so a longer one written by hand stays as it is.
+let lineIfWidth = 120 as Count
+
+let tabColumns = 4 as Count
+
+// A byte of UTF-8 that continues a character has these bits set of the mask.
+let continuationMask = 192 as Byte
+
+let continuationBits = 128 as Byte
+
 // commentStarts is where each comment of the source starts, in text order. The lexer skips a comment, so a comment is a /
 // that no token covers: what else stands between tokens is white space and the apostrophes of labels.
 function commentStarts(text String, toks Tokens) returns Offsets
@@ -60,8 +71,21 @@ function takesLine(t ast.Tree, s ast.NodeID, label String) returns bool
 	return kind == ast.NodeKind.throwStmt or kind == ast.NodeKind.returnStmt or kind == ast.NodeKind.discardStmt or kind == ast.NodeKind.assignStmt or kind == ast.NodeKind.exprStmt
 end 'takesLine'
 
+// lineColumns is how many columns a line of the code after an indent of tabs takes: a column for each character that does
+// not continue another's UTF-8.
+function lineColumns(code String, tabs Count) returns Count
+	var columns = try tabs * tabColumns otherwise panic("an indent wider than memory")
+	for i in 0 upto code.byteLength() 'bytes'
+		if (code.byteAt(i) and continuationMask) != continuationBits 'starts'
+			columns = after(columns)
+		end 'starts'
+	end 'bytes'
+	return columns
+end 'lineColumns'
+
 // lineIfEdit is the edit that writes the block if id of t as a single-line if, or nothing where the form does not say the
-// same or the if is not laid out as three lines alone, its header, its one statement and its end, with no comment on them.
+// same, the if is not laid out as three lines alone, its header, its one statement and its end, with no comment on them, or
+// the single-line if would be wider than lineIfWidth.
 function lineIfEdit(t ast.Tree, id ast.NodeID, comments Offsets) returns table.Option with Edit
 	if ast.ifStmtIsLine(t, id: id) or ast.ifStmtHasElse(t, id: id) 'notBlock'
 		return table.Option.none
@@ -110,7 +134,11 @@ function lineIfEdit(t ast.Tree, id ast.NodeID, comments Offsets) returns table.O
 	let condAt = try ifAt + ifWord.byteLength() otherwise panic("a source offset overflows")
 	let cond = t.text.sliceBytes(condAt, endPos: trimSpaceUntil(t.text, begin: condAt, until: labelAt))
 	let statement = t.text.sliceBytes(stmtAt, endPos: trimSpaceUntil(t.text, begin: stmtAt, until: stmtEnd))
-	return table.Option.some(Edit.make(lineBegin, until: endStop, replacement: "{indent}{ifWord}{cond}{thenWord}{statement}"))
+	let line = "{ifWord}{cond}{thenWord}{statement}"
+	if lineColumns(line, tabs: indent.byteLength()) > lineIfWidth 'long'
+		return table.Option.none
+	end 'long'
+	return table.Option.some(Edit.make(lineBegin, until: endStop, replacement: "{indent}{line}"))
 end 'lineIfEdit'
 
 // singleLineIfEdits writes as a single-line if every block if of src that says the same in that form: an if with no else whose
