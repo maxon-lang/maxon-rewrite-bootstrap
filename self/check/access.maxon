@@ -17,7 +17,7 @@ function checkStructLit(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 			checkFail(c.modID, off: off, code: diag.errConstructorRestriction, msg: diag.constructorRestricted(typeName), errs: errs)
 			return ast.noType
 		end 'restricted'
-		if ast.originOf(ms.types, reads: p.types, t: target) == p.builtins.fixedArrayOrigin and not ast.statesCount(ms.types, reads: p.types, t: target) 'runtimeSized'
+		if typeName != "Self" and ast.originOf(ms.types, reads: p.types, t: target) == p.builtins.fixedArrayOrigin and not ast.statesCount(ms.types, reads: p.types, t: target) 'runtimeSized'
 			checkFail(c.modID, off: off, code: diag.errFixedArrayCreateForm, msg: "'{typeName}' states no length in its type, so 'create' needs one: write '{typeName}.create(n)'", errs: errs)
 			return ast.noType
 		end 'runtimeSized'
