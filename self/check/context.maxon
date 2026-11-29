@@ -705,6 +705,14 @@ export function coerce(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 			return true
 		end 'constants'
 	end 'rawCase'
+	if sk == ast.TypeKind.enumTy and dk == ast.TypeKind.floatRange and numberBehind(p, ms: ms, t: src) == p.builtins.anonFloatTy 'floatCase'
+		// A value of an enum whose cases write floats goes where a float is expected as the raw value of its case, as in maxon.
+		if not coerce(c, p: p, ms: ms, node: node, at: at, src: p.builtins.anonFloatTy, target: target, wrong: wrong, errs: errs) 'unfitFloat'
+			return false
+		end 'unfitFloat'
+		c.typing.rawReads.insert(node as Count, value: true)
+		return true
+	end 'floatCase'
 	if dk == ast.TypeKind.interfaceTy and sk != ast.TypeKind.interfaceTy 'interface'
 		return boxInto(c, p: p, ms: ms, node: node, at: at, src: src, iface: target, wrong: wrong, errs: errs)
 	end 'interface'

@@ -630,8 +630,8 @@ function checkOperator(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	let lNode = ast.binaryExprL(ms.tree(), id: e)
 	let integerL = integerized(c, p: p, ms: ms, e: lNode, t: checkedL, other: checkedR)
 	let integerR = integerized(c, p: p, ms: ms, e: rNode, t: checkedR, other: integerL)
-	let caseL = rawCaseCompared(c, p: p, ms: ms, e: lNode, t: integerL, other: integerR, compares: isComparisonOp(op))
-	let caseR = rawCaseCompared(c, p: p, ms: ms, e: rNode, t: integerR, other: caseL, compares: isComparisonOp(op))
+	let caseL = numberRead(c, p: p, ms: ms, e: lNode, t: integerL, other: integerR, op: op)
+	let caseR = numberRead(c, p: p, ms: ms, e: rNode, t: integerR, other: integerL, op: op)
 	// In an operation that is no comparison and of which neither operand names an alias, a literal's code point is a Codepoint,
 	// as maxon's is: `'A' + 1` is a Codepoint, which a parameter of another alias refuses.
 	let unaliased = not isComparisonOp(op) and not typeIsNamedInt(ms.types, reads: p.types, t: caseL) and not typeIsNamedInt(ms.types, reads: p.types, t: caseR)
@@ -678,37 +678,53 @@ function integerized(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	return coerced
 end 'integerized'
 
-// rawCaseCompared is the type of the operand e, of type t, of a comparison with an integer of the type other: the raw value
-// of the enum case it writes, as the integer constant it is, where rawCaseConstant gives one (`b == Ascii.underscore`), and
-// t otherwise.
-function rawCaseCompared(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, t ast.TypeID, other ast.TypeID, compares bool) returns ast.TypeID
-	if not compares or not ast.isIntType(ms.types, reads: p.types, t: other) 'kept'
+// numberRead is the type of the operand e, of type t, of the operator op whose other operand has the type other: where
+// readsNumber holds, the number behind the enum value, as maxon reads it (numberTagOf): the raw value of the case written
+// out as the integer constant it is (`b == Ascii.underscore`), and otherwise the raw value of the case the value holds,
+// read when it runs (rawReads). t otherwise.
+function numberRead(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, t ast.TypeID, other ast.TypeID, op String) returns ast.TypeID
+	if not readsNumber(p, ms: ms, t: t, other: other, op: op) 'kept'
 		return t
 	end 'kept'
-	let raw = rawCaseConstant(c, p: p, ms: ms, e: e)
+	let raw = caseRawConstant(c, p: p, ms: ms, e: e, kind: ast.MemberKind.memberEnumCase)
 	if raw != ast.noType 'case'
 		recordType(c, e: e, t: raw)
 		return raw
 	end 'case'
-	let span = rawValueSpan(p, ms: ms, t: t)
-	if span == ast.noType 'notConstants'
-		return t
-	end 'notConstants'
 	c.typing.rawReads.insert(e as Count, value: true)
-	return span
-end 'rawCaseCompared'
+	return numberBehind(p, ms: ms, t: t)
+end 'numberRead'
 
-// rawValueSpan is the integer range of the raw values of the enum t, as an anonymous range, where it is maxon's constants
-// enum, whose cases write integers: a value of it goes where an integer is expected as the raw value of its case, read when
-// it runs (rawReads). noType for any other type.
-function rawValueSpan(p ast.Project, mutates ms ast.ModuleState, t ast.TypeID) returns ast.TypeID
+// readsNumber is whether an operand of the type t of the operator op, beside one of the type other, is the number behind
+// its enum value, as in maxon: in an arithmetic or a comparison with a number, or with a value of the same enum but for
+// == and !=, which ask which case a value is and compare the cases, as a match does.
+function readsNumber(p ast.Project, mutates ms ast.ModuleState, t ast.TypeID, other ast.TypeID, op String) returns bool
+	if not isArithmeticOp(op) and not isComparisonOp(op) 'notNumeric'
+		return false
+	end 'notNumeric'
+	if numberBehind(p, ms: ms, t: t) == ast.noType 'noNumber'
+		return false
+	end 'noNumber'
+	if ast.typeKind(ms.types, reads: p.types, t: other) == ast.TypeKind.enumTy 'enums'
+		return sameType(ms.types, reads: p.types, a: t, b: other) and op != "==" and op != "!="
+	end 'enums'
+	return ast.isIntType(ms.types, reads: p.types, t: other) or ast.isFloatType(ms.types, reads: p.types, t: other)
+end 'readsNumber'
+
+// numberBehind is the type of the number behind a value of the enum t, as maxon has one for every enum that is no union:
+// the anonymous range of its cases' integers, written or counted from 0, or an unaliased float for floats. noType for any
+// other type.
+function numberBehind(p ast.Project, mutates ms ast.ModuleState, t ast.TypeID) returns ast.TypeID
 	if ast.typeKind(ms.types, reads: p.types, t: t) != ast.TypeKind.enumTy 'notEnum'
 		return ast.noType
 	end 'notEnum'
 	let orig = ast.originOf(ms.types, reads: p.types, t: t)
-	if ast.typeEntry(ms.types, reads: p.types, t: orig).rawKind != ast.RawKind.integer or not ast.typeEntry(ms.types, reads: p.types, t: orig).hasExplicitRaw or ast.typeEntry(ms.types, reads: p.types, t: orig).cases.count() == 0 'notConstants'
+	if ast.typeEntry(ms.types, reads: p.types, t: orig).rawKind == ast.RawKind.float 'float'
+		return p.builtins.anonFloatTy
+	end 'float'
+	if ast.typeEntry(ms.types, reads: p.types, t: orig).rawKind != ast.RawKind.integer or ast.typeEntry(ms.types, reads: p.types, t: orig).cases.count() == 0 'notIntegers'
 		return ast.noType
-	end 'notConstants'
+	end 'notIntegers'
 	var lo = ast.typeEntry(ms.types, reads: p.types, t: orig).cases[0].rawValue.clone()
 	var hi = lo.clone()
 	for i in 1 upto ast.typeEntry(ms.types, reads: p.types, t: orig).cases.count() 'cases'
@@ -721,6 +737,15 @@ function rawValueSpan(p ast.Project, mutates ms ast.ModuleState, t ast.TypeID) r
 		end 'higher'
 	end 'cases'
 	return ast.internIntRange(ms.types, reads: p.types, aliasName: "", minVal: lo, maxVal: hi, inferred: true)
+end 'numberBehind'
+
+// rawValueSpan is the number behind a value of the enum t where it is maxon's constants enum, whose cases write integers: a
+// value of it goes where an integer is expected as the raw value of its case. noType for any other type.
+function rawValueSpan(p ast.Project, mutates ms ast.ModuleState, t ast.TypeID) returns ast.TypeID
+	if ast.typeKind(ms.types, reads: p.types, t: t) != ast.TypeKind.enumTy or ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: t)).rawKind != ast.RawKind.integer or not ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: t)).hasExplicitRaw 'notConstants'
+		return ast.noType
+	end 'notConstants'
+	return numberBehind(p, ms: ms, t: t)
 end 'rawValueSpan'
 
 // rawCaseConstant is the raw value of the enum case that e writes (`Ascii.space`), as an integer constant, where the case
@@ -969,10 +994,12 @@ function checkUnary(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	let want = c.expect
 	let op = ast.unaryExprOp(ms.tree(), id: e)
 	let operand = ast.unaryExprE(ms.tree(), id: e)
-	let t = checkExpr(c, p: p, ms: ms, e: operand, errs: errs)
-	if t == ast.noType 'failed'
+	let checked = checkExpr(c, p: p, ms: ms, e: operand, errs: errs)
+	if checked == ast.noType 'failed'
 		return ast.noType
 	end 'failed'
+	// A negation reads the number behind an enum value, as an arithmetic does.
+	let t = checked if op == "not" else numberRead(c, p: p, ms: ms, e: operand, t: checked, other: p.builtins.anon64Ty, op: "-")
 	setOperand(c, node: e, operand: t)
 	let off = offsetOf(c, p: p, ms: ms, node: e)
 	if op == "not" 'not'

@@ -4919,6 +4919,13 @@ runs in maxon too, so it stays a `FullRangeFloat` or a `String`. An enum is stor
 found by a switch on it, and a union value's tag is its case's index while its `.rawValue` is the tag the case writes (`add(dest Id) = 5`), and its `.ordinal` the index.
 Interpolating an enum value that has raw values writes the raw value, and an enum with none the name of the case.
 
+**The number behind an enum value.** A value of an enum whose cases write integers or floats, or none (its cases' indexes),
+is that number in an arithmetic and in a comparison with a number, as maxon's is: `State.running >= State.idle`,
+`ordering == 0`, `Weight.light + Weight.heavy` (6.5, a float), `-w`, and a float-backed value passed where a float is
+expected. `==` and `!=` of two values of one enum compare the cases, as a match does, and two different enums are not
+compared (`E3005`). A case written out is its raw value as a constant; any other value reads the raw value of its case when
+it runs (`rawReads`, the switch `.rawValue` lowers to).
+
 **`fromRawValue`.** `Color.fromRawValue(raw)` is the case of an enum that writes `raw`, as maxon's is: a call of the type's
 name that throws `__EnumLookupError.noSuchRawValue` (maxon's, declared by no library file, with `noSuchCaseName` after it) when
 no case writes it, so it needs a `try`. An enum that writes integers, or none, takes an integer of any range, one that writes

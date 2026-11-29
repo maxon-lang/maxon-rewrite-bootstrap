@@ -1634,11 +1634,14 @@ console-stdin.md: console-stdin.read-line-at-eof-answers-ended
 console-stdin.md: console-stdin.repeat-reads-at-eof-are-idempotent
 constant-string-slice.md: a-folded-slice-does-not-corrupt-a-deduped-literal
 constant-string-slice.md: a-folded-slice-is-still-copy-on-write
+constants.md: arithmetic-as-array-index
+constants.md: arithmetic-with-int
 constants.md: assignment
 constants.md: auto-increment
 constants.md: basic-int
 constants.md: char-backed
 constants.md: char-rawvalue-function-param
+constants.md: comparison-with-int
 constants.md: error.duplicate-case
 constants.md: error.duplicate-value
 constants.md: error.fromName-invalid-case
@@ -1650,8 +1653,10 @@ constants.md: explicit-char-backed-rawvalue
 constants.md: explicit-int-values
 constants.md: explicit-string-backed-rawvalue
 constants.md: export
+constants.md: float-arithmetic
 constants.md: float-backed
 constants.md: float-backed-rawvalue
+constants.md: float-comparison
 constants.md: float-rawvalue-in-function
 constants.md: fromName-dynamic
 constants.md: fromName-int-backed
@@ -2420,8 +2425,14 @@ enums-simple.md: error.mismatched-enum-end-label
 enums-simple.md: error.raw-value-type-mismatch
 enums-simple.md: error.unknown-enum-case
 enums-simple.md: float-backed
+enums-simple.md: float-backed-arithmetic-between-two-cases
+enums-simple.md: float-backed-comparison-against-a-float
+enums-simple.md: float-backed-enum-as-a-parameter-default
+enums-simple.md: float-backed-enum-into-a-float-parameter
 enums-simple.md: float-backed-equality-is-the-tag-compare
+enums-simple.md: float-backed-negation
 enums-simple.md: float-backed-negative
+enums-simple.md: float-backed-ordering-two-negative-cases
 enums-simple.md: float-backed-signed-zero
 enums-simple.md: simple-enum
 equatable.md: a-generic-body-compares-user-generic-structs-whose-equals-needs-a-descriptor
@@ -9261,6 +9272,7 @@ type-name-collision.md: crossfile-enum-constant-decays-into-a-wider-alias-slot
 type-name-collision.md: crossfile-enum-member-keeps-its-own-files-value
 type-name-collision.md: crossfile-generic-alias-same-name-still-legal
 type-name-collision.md: crossfile-instantiation-compiles-onto-declared-type
+type-name-collision.md: crossfile-ranged-alias-against-a-float-backed-enum-arithmetic
 type-name-collision.md: crossfile-ranged-and-function-alias-coexist
 type-name-collision.md: declared-type-and-instance-both-cascade
 type-name-collision.md: declared-type-owning-a-string-named-like-an-array-instance
@@ -9751,6 +9763,7 @@ where-clauses.md: where-clauses.a-static-comparing-call-results-takes-the-call-s
 where-clauses.md: where-clauses.a-static-comparing-field-reads-takes-the-call-sites-tables
 where-clauses.md: where-clauses.a-static-comparing-integers-in-a-constrained-type-carries-no-tables
 where-clauses.md: where-clauses.a-static-comparing-type-parameter-values-for-equality-takes-the-call-sites-tables
+where-clauses.md: where-clauses.a-static-dispatching-in-a-generic-nothing-instantiates-compiles
 where-clauses.md: where-clauses.a-static-local-named-like-a-field-compares-as-its-own-type
 where-clauses.md: where-clauses.a-static-ordering-element-reads-takes-the-call-sites-tables
 where-clauses.md: where-clauses.a-static-ordering-type-parameter-values-takes-the-call-sites-tables
