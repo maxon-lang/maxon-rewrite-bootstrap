@@ -1299,7 +1299,7 @@ function boundCall(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 		if extended != ast.noFunc 'extension'
 			return callInterfaceExtension(c, p: p, ms: ms, call: call, receiver: receiver, content: param, method: extended, have: bounds, errs: errs)
 		end 'extension'
-		failAt(c, p: p, ms: ms, node: call, code: diag.errUnknownFunction, msg: "{nameOfType(p, ms: ms, t: param)} has no method '{name}'{boundsText(p, ms: ms, bounds: bounds, param: param)}", errs: errs)
+		failAt(c, p: p, ms: ms, node: call, code: diag.errUnsupportedFeature, msg: diag.noBoundRequirement(name, param: nameOfType(p, ms: ms, t: param)), errs: errs)
 		return ast.noType
 	end 'notRequired'
 	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).isStatic 'static'
@@ -1484,19 +1484,6 @@ function oneType(t ast.TypeID) returns ast.TypeIDList
 	list.push(t)
 	return list
 end 'oneType'
-
-// boundsText says what a type parameter can call, for the error that names a method it cannot.
-function boundsText(p ast.Project, ms ast.ModuleState, bounds ast.TypeIDList, param ast.TypeID) returns String
-	let name = nameOfType(p, ms: ms, t: param)
-	if bounds.count() == 0 'none'
-		return ": a type parameter has only the methods of its bounds, and '{name}' has none; constrain it with 'where {name} implements <Interface>'"
-	end 'none'
-	var names = ast.StringList.create(0)
-	for i in 0 upto bounds.count() 'each'
-		names.push(nameOfType(p, ms: ms, t: bounds[i]))
-	end 'each'
-	return ": a type parameter has only the methods of its bounds ({ast.joinNames(names, sep: ", ")})"
-end 'boundsText'
 
 // copyCall types 'value.clone()'.
 function copyCall(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, t ast.TypeID, mutates errs diag.ErrorList) returns ast.TypeID
