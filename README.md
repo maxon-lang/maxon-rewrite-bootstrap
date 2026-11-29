@@ -7358,10 +7358,28 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   this one). `Process.currentEnvironmentEntries` and its helpers (`stdlib/system/process`) build the environment block of `inheritUpdating`.
   Not yet: a traced child (`StreamingSubprocess.spawnTraceable` with `traced` set, whose spawn fails as the rows refuse the flag:
   the debugger's launch is the built-in `Debuggee`); a status that went to another process (`statusLost`, `reapedElsewhere`: no
-  row answers them, since only this program waits for its children); maxon's pumps over a streaming child
-  (`helpers/stream/childPump.maxon`, `stdinFeed.maxon`), which are not in `stdlib/files.txt`; maxon's own `subprocessKill` and
+  row answers them, since only this program waits for its children); maxon's own `subprocessKill` and
   `subprocessSendSignal`, which its library does not call either. A tree end walks the processes below each member of the
   child's group by parent, as maxon's walks the session, so a member's own child that leads a group of its own is ended too.
+  The pumps over a streaming child are maxon's `helpers/stream/childPump.maxon`, `stdinFeed.maxon`, `childRun.maxon` and
+  `streamCapture.maxon`, written by hand in the module (`childPump.maxon`, `stdinFeed.maxon`, `childRun.maxon`,
+  `streamCapture.maxon` of `stdlib/system/subprocess`; not converted, so not in `stdlib/files.txt`): `ChildPump` (`of`, `next`,
+  `nextWithin`, `poll`, `pollWithoutRearming`, `stop`, `release`) with `PumpEvent`, `ChildLineSink`, `TailEnd`, `PumpTail`
+  (`drainAndRelease`, `drainAndEndHolders`) and `DefaultPumpWaitMs`; `StdinFeed` (`never`, `afterLine`, `offer`), which queues
+  its line on the anchor and pushes it as the pipe takes it, the pump watching the child's stdin while a push is blocked;
+  `StreamCapture` with `OutputHealth`; and `awaitChildEnd`, `concludeChild` and `runChildFedAfterLine` with `RunEndsWhen`,
+  `WaitRefusal`, `ChildEnd`, `SurvivorEnd`, `ChildRunReport`, `FedChildOutcome` and `ChildProbeMs`, with maxon's names,
+  behaviour and edge cases (next bullet for how the pump differs). What ends a pump takes it `consumes` (`stop`, `release`,
+  `PumpTail`'s drains, `concludeChild`), and a sink is a type parameter bound by `ChildLineSink`, since a `mutates` parameter
+  of an interface type takes only an interface value.
+- **The child pump is a plain record and needs no services.** maxon's `ChildPump` spawns a `ChildLineReader` service per
+  stream and keeps an `async` call of each one's next line in its array of promises; here there is no `ChildLineReader`, and
+  each read is a coroutine of the pump's strand that its reader moves into (a `consumes` argument) and comes back out of with
+  the event, beside the tick and the stdin watch as maxon's are, since a promise whose call borrows the reader is tied and
+  cannot be stored (`E3212`). A settled read re-arms its stream with the reader it gave back, whose backlog carries the line
+  that was split. `stop` cancels the pending reads, which ends a read parked on the child's stream at once (see
+  "Coroutines: async and await", `p.cancel()`), so a child whose grandchild holds its output open does not strand the pump;
+  the pump has no destructor, so dropping it cancels them too.
 - **An open file is a linear value, and nothing closes it but its close.** maxon closes a `__ManagedFile` in its destructor
   when the value dies, which a close before makes a no-op (maxon's `close()` is idempotent). Here the language runs nothing
   when a value dies (there is no `deinit`): `__ManagedFile` is a record of the library whose one destructor is `close`, so
