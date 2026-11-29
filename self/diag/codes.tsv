@@ -67,6 +67,7 @@ ErrUnsafeCast	E3009	semanticUnsafeCast	goes-on	A cast or a conversion between nu
 ErrUnknownType	E3011	unknownType	goes-on	A named type resolves to no declared type.
 ErrMissingReturn	E3013	missingReturn	halts	A function that returns a value can reach its end without returning one.
 ErrFieldNotExported	E3014	unexportedFieldAccess	halts	A field is read or written from a module its visibility does not reach.
+ErrUnknownInterface	E3015	semanticUnknownInterface	goes-on	An 'implements' clause names an interface that does not exist.
 ErrConformance	E3016	semanticPartialInterfaceImpl	goes-on	A type says it implements an interface but lacks or mismatches a member.
 ErrBoundNotMet	E3017	semanticWhereConstraintViolation	goes-on	A type argument does not meet the bound its type parameter declares.
 ErrUnknownField	E3018	semanticUnknownField	halts	A field access names a field the type does not have.
@@ -117,6 +118,7 @@ ErrPromiseConsumed	E3142	semanticPromiseAlreadyConsumed	halts	A promise is used 
 ErrUnknownPayloadName	E3144	semanticUnknownPayloadName	goes-on	A union case's construction names a payload the case does not carry.
 ErrIllegalBitWidth	E3148	semanticIllegalBitWidth	halts	A bits(n) typealias has a width the language does not have.
 ErrRawIntrinsicOutsideRuntime	E3152	rawIntrinsicOutsideRuntimeTier	goes-on	A source file outside the runtime calls a __Raw intrinsic.
+ErrReservedFunctionValue	E3155	reservedNameAsFunctionValue	goes-on	A name with the compiler's reserved '__' prefix that names no intrinsic is used as a value.
 ErrBareGenericSubjectUnbound	E3162	bareGenericSubjectUnbound	halts	A static function is called through the bare name of its generic type, and neither its arguments nor where its result goes fix the type's parameters.
 ErrExposesHiddenType	E3167	semanticSignatureTypeLessVisibleThanDeclaration	goes-on	A declaration's signature names a type less visible than the declaration.
 ErrValueNotShareable	E3171	registryValueNotShareable	goes-on	A value that more than one thread reaches, a frozen value or a cown's, holds what cannot cross between threads.

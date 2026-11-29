@@ -197,6 +197,27 @@ function declareInterfaceTypeParams(mutates c Checker, p ast.Project, mutates ms
 	end 'each'
 end 'declareInterfaceTypeParams'
 
+// refusesUnknownInterface reports E3015 at the declaration's name for the first interface of its 'implements' clause that
+// names nothing, as maxon does, and is whether it did. A bare name keeps what the fix that qualifies it reads.
+function refusesUnknownInterface(c Checker, p ast.Project, ms ast.ModuleState, interfaces diag.U32, nt ast.TypeID, decl ast.NodeID, mutates errs diag.ErrorList) returns bool
+	for i in 0 upto ms.tree().listLen(interfaces) 'each'
+		let tr = ms.tree().listAt(interfaces, index: i) as ast.NodeID
+		if ast.nodeDecl(p, ms: ms, node: tr as Count).isSome() or ast.resolutionOf(p, ms: ms).typeParamSlots.has(tr as Count) 'known'
+			continue 'each'
+		end 'known'
+		let tName = ast.typeRefName(ms.tree(), id: tr).clone()
+		let message = diag.unknownInterface(ast.typeEntry(ms.types, reads: p.types, t: nt).name.clone(), iface: tName.clone())
+		let at = ms.tree().declNameStart(decl)
+		if ms.tree().listLen(ast.typeRefQualifierRef(ms.tree(), id: tr)) == 0 'bare'
+			diag.pushUnqualifiedErrorAt(errs, code: diag.errUnknownInterface, message: message, module: c.modID, offset: at, name: tName, at: ms.tree().startOf(tr))
+			return true
+		end 'bare'
+		checkFail(c.modID, off: at, code: diag.errUnknownInterface, msg: message, errs: errs)
+		return true
+	end 'each'
+	return false
+end 'refusesUnknownInterface'
+
 function optOutAdvice(p ast.Project, iface ast.TypeID) returns String
 	if iface == p.builtins.copyableTy 'copy'
 		return ", and write 'is noncopyable' after the name to opt out"
@@ -204,9 +225,12 @@ function optOutAdvice(p ast.Project, iface ast.TypeID) returns String
 	return ""
 end 'optOutAdvice'
 
-// declareConforms records the interfaces that a declaration implements. Copyable and Droppable are no interface to
+// declareConforms records the interfaces that the declaration decl implements. Copyable and Droppable are no interface to
 // implement, since every type has them unless it opts out or holds a part that lacks them.
-function declareConforms(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, interfaces diag.U32, nt ast.TypeID, mutates errs diag.ErrorList)
+function declareConforms(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, interfaces diag.U32, nt ast.TypeID, decl ast.NodeID, mutates errs diag.ErrorList)
+	if refusesUnknownInterface(c, p: p, ms: ms, interfaces: interfaces, nt: nt, decl: decl, errs: errs) 'unknown'
+		return
+	end 'unknown'
 	let named = conformedInterfaces(c, p: p, ms: ms, interfaces: interfaces, capabilities: false, selfTy: nt, errs: errs)
 	for i in 0 upto named.count() 'each'
 		let bound = boundBySiblings(p, ms: ms, iface: named[i], named: named)

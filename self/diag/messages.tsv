@@ -82,6 +82,7 @@ duplicateStatic	ErrDuplicateDefinition	'{member}' is declared twice in type '{ty
 duplicateRequirement	ErrDuplicateDefinition	Duplicate requirement '{member}' in interface '{interfaceName}'
 localShadowsSelfField	ErrDuplicateDefinition	local '{name}' shadows self field '{typeName}.{name}' — rename the local to avoid silent type confusion at every read/write keyed on the name
 unknownType	ErrUnknownType	Unknown type '{typeName}'
+unknownInterface	ErrUnknownInterface	type '{typeName}' implements unknown interface '{iface}'
 missingReturn	ErrMissingReturn	missing return statement: '{name}'
 returnWithoutValue	ErrMissingReturn	missing return value: '{name}' declares a return type, so every 'return' must carry a value
 unknownField	ErrUnknownField	type '{typeName}' has no field named '{fieldName}'
@@ -159,6 +160,7 @@ staticRequirementNotDispatchable	ErrStaticRequirementNotDispatchable	'{requireme
 requirementAsFunctionValue	ErrMethodAsFunctionValue	'{requirement}' is a requirement of '{interfaceName}', and a requirement is not a function value: it is reached on a concrete type that implements '{interfaceName}'
 unboundAssociatedType	ErrConformance	Type '{typeName}' does not define required associated type '{associated}' from interface '{interfaceName}'
 undefinedReservedFunction	ErrUnknownFunction	call to undefined function '{name}': the '__' prefix names a compiler intrinsic, and no intrinsic of that name exists
+reservedFunctionValue	ErrReservedFunctionValue	reference to undefined function '{name}': the '__' prefix names a compiler intrinsic, and no intrinsic of that name exists
 typeDoesNotConform	ErrTypeMismatch	Type '{typeName}' does not conform to {interfaceName}
 throwingFunctionAsValue	ErrFunctionValueThrows	Cannot use throwing function '{name}' as a value: it throws '{errorType}', and a function type cannot express 'throws'. Wrap the call in a non-throwing function that handles the error with 'try'.
 destructureArity	ErrUnsupportedFeature	Unsupported: a destructuring binding of {names} names against a tuple of {elements} elements (every element must be named)

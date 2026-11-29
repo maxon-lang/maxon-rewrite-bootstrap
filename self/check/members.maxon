@@ -2,7 +2,7 @@
 // takes one from its default, which declareFieldDefaults finds.
 function declareRecordMembers(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, td ast.TypeDecl, tid ast.TypeID, mutates errs diag.ErrorList)
 	let mark = errs.count()
-	declareConforms(c, p: p, ms: ms, interfaces: td.conforms, nt: tid, errs: errs)
+	declareConforms(c, p: p, ms: ms, interfaces: td.conforms, nt: tid, decl: td.id, errs: errs)
 	if failedSince(errs, mark: mark) 'conforms'
 		return
 	end 'conforms'
@@ -165,7 +165,7 @@ end 'pushRawCase'
 // before.
 function declareEnumMembers(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, ed ast.EnumDecl, tid ast.TypeID, mutates errs diag.ErrorList)
 	let mark = errs.count()
-	declareConforms(c, p: p, ms: ms, interfaces: ed.conforms, nt: tid, errs: errs)
+	declareConforms(c, p: p, ms: ms, interfaces: ed.conforms, nt: tid, decl: ed.id, errs: errs)
 	if failedSince(errs, mark: mark) 'conforms'
 		return
 	end 'conforms'
@@ -187,7 +187,7 @@ end 'declareEnumMembers'
 // declareUnionMembers declares the cases of a union and the payload of each.
 function declareUnionMembers(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, ud ast.UnionDecl, tid ast.TypeID, mutates errs diag.ErrorList)
 	let mark = errs.count()
-	declareConforms(c, p: p, ms: ms, interfaces: ud.conforms, nt: tid, errs: errs)
+	declareConforms(c, p: p, ms: ms, interfaces: ud.conforms, nt: tid, decl: ud.id, errs: errs)
 	if failedSince(errs, mark: mark) 'conforms'
 		return
 	end 'conforms'

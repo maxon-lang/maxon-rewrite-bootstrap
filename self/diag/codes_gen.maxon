@@ -174,6 +174,9 @@ export let errMissingReturn = "E3013"
 // A field is read or written from a module its visibility does not reach.
 export let errFieldNotExported = "E3014"
 
+// An 'implements' clause names an interface that does not exist.
+export let errUnknownInterface = "E3015"
+
 // A type says it implements an interface but lacks or mismatches a member.
 export let errConformance = "E3016"
 
@@ -323,6 +326,9 @@ export let errIllegalBitWidth = "E3148"
 
 // A source file outside the runtime calls a __Raw intrinsic.
 export let errRawIntrinsicOutsideRuntime = "E3152"
+
+// A name with the compiler's reserved '__' prefix that names no intrinsic is used as a value.
+export let errReservedFunctionValue = "E3155"
 
 // A static function is called through the bare name of its generic type, and neither its arguments nor where its result goes fix the type's parameters.
 export let errBareGenericSubjectUnbound = "E3162"
@@ -593,5 +599,5 @@ export let errUnsupported = "E9000"
 
 // codeHalts is whether an error of code ends the check of the function body or the declaration it is in.
 export function codeHalts(code String) returns bool
-	return code != errUnexpectedToken and code != errIntegerLiteralRange and code != errAssignToImmutable and code != errTypeArgumentCount and code != errUnknownStaticMember and code != errBlockLabelReused and code != errMainWrongReturnType and code != errUnknownFunction and code != errTypeMismatch and code != errNotExported and code != errUnsafeCast and code != errUnknownType and code != errConformance and code != errBoundNotMet and code != errCallArgCountMismatch and code != errCallUnknownArgLabel and code != errCallDuplicateArg and code != errMainCannotThrow and code != errUncheckedFailure and code != errDiscardOfExistingValue and code != errPromiseStorageMismatch and code != errPromiseAlreadyAwaited and code != errUseAfterMove and code != errTargetUnsupported and code != errThrowsNotAnErrorEnum and code != errBoundBindingDisagrees and code != errUnknownPayloadName and code != errRawIntrinsicOutsideRuntime and code != errExposesHiddenType and code != errValueNotShareable and code != errRawSurfaceOutsideLibrary and code != errExclusivity and code != errComparisonMethodWrites and code != errFixedArrayCreateForm and code != errFrozenChange and code != errCapabilityConversion and code != errTiedPromise and code != errPromiseDropped and code != errReplyDeferralRefused and code != errEntryTakesParameters and code != errMoveOutOfBorrow and code != errNotDroppable and code != errParallelSource and code != errParallelJump and code != errParallelWrite and code != errAmbiguousLibraryModule and code != errServiceReservedName
+	return code != errUnexpectedToken and code != errIntegerLiteralRange and code != errAssignToImmutable and code != errTypeArgumentCount and code != errUnknownStaticMember and code != errBlockLabelReused and code != errMainWrongReturnType and code != errUnknownFunction and code != errTypeMismatch and code != errNotExported and code != errUnsafeCast and code != errUnknownType and code != errUnknownInterface and code != errConformance and code != errBoundNotMet and code != errCallArgCountMismatch and code != errCallUnknownArgLabel and code != errCallDuplicateArg and code != errMainCannotThrow and code != errUncheckedFailure and code != errDiscardOfExistingValue and code != errPromiseStorageMismatch and code != errPromiseAlreadyAwaited and code != errUseAfterMove and code != errTargetUnsupported and code != errThrowsNotAnErrorEnum and code != errBoundBindingDisagrees and code != errUnknownPayloadName and code != errRawIntrinsicOutsideRuntime and code != errReservedFunctionValue and code != errExposesHiddenType and code != errValueNotShareable and code != errRawSurfaceOutsideLibrary and code != errExclusivity and code != errComparisonMethodWrites and code != errFixedArrayCreateForm and code != errFrozenChange and code != errCapabilityConversion and code != errTiedPromise and code != errPromiseDropped and code != errReplyDeferralRefused and code != errEntryTakesParameters and code != errMoveOutOfBorrow and code != errNotDroppable and code != errParallelSource and code != errParallelJump and code != errParallelWrite and code != errAmbiguousLibraryModule and code != errServiceReservedName
 end 'codeHalts'

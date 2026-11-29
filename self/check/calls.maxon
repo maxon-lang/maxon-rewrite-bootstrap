@@ -288,11 +288,26 @@ end 'writtenCallee'
 // undefinedFunctionText is the refusal of a call to a function nothing declares, which says what the reserved prefix means when
 // the name has it.
 function undefinedFunctionText(name String) returns String
-	if name.byteLength() >= reservedPrefix.byteLength() and name.sliceBytes(0, endPos: reservedPrefix.byteLength()) == reservedPrefix 'reserved'
+	if isReservedName(name) 'reserved'
 		return diag.undefinedReservedFunction(name)
 	end 'reserved'
 	return diag.undefinedFunction(name)
 end 'undefinedFunctionText'
+
+// isReservedName is whether a name has the prefix the compiler keeps for its intrinsics.
+function isReservedName(name String) returns bool
+	return name.byteLength() >= reservedPrefix.byteLength() and name.sliceBytes(0, endPos: reservedPrefix.byteLength()) == reservedPrefix
+end 'isReservedName'
+
+// isReservedFunctionName is whether a name is spelled as an intrinsic function is: the reserved prefix, then a lower-case
+// letter, where a reserved type's name (`__ManagedDirectory`) goes on with a capital and names no value.
+function isReservedFunctionName(name String) returns bool
+	if not isReservedName(name) or name.byteLength() == reservedPrefix.byteLength() 'notReserved'
+		return false
+	end 'notReserved'
+	let first = name.byteAt(reservedPrefix.byteLength())
+	return first >= lowerA and first <= lowerZ
+end 'isReservedFunctionName'
 
 // namesFunctionField is whether 'obj.name' names a field of a function type of the record obj is, which a call then calls
 // through, rather than a method. A method of that name comes first, as a field and a method cannot share a name.

@@ -380,6 +380,11 @@ export function unknownType(typeName String) returns String
 	return "Unknown type '{typeName}'"
 end 'unknownType'
 
+// The text of errUnknownInterface for: type '{typeName}' implements unknown interface '{iface}'
+export function unknownInterface(typeName String, iface String) returns String
+	return "type '{typeName}' implements unknown interface '{iface}'"
+end 'unknownInterface'
+
 // The text of errMissingReturn for: missing return statement: '{name}'
 export function missingReturn(name String) returns String
 	return "missing return statement: '{name}'"
@@ -764,6 +769,11 @@ end 'unboundAssociatedType'
 export function undefinedReservedFunction(name String) returns String
 	return "call to undefined function '{name}': the '__' prefix names a compiler intrinsic, and no intrinsic of that name exists"
 end 'undefinedReservedFunction'
+
+// The text of errReservedFunctionValue for: reference to undefined function '{name}': the '__' prefix names a compiler intrinsic, and no intrinsic of that name exists
+export function reservedFunctionValue(name String) returns String
+	return "reference to undefined function '{name}': the '__' prefix names a compiler intrinsic, and no intrinsic of that name exists"
+end 'reservedFunctionValue'
 
 // The text of errTypeMismatch for: Type '{typeName}' does not conform to {interfaceName}
 export function typeDoesNotConform(typeName String, interfaceName String) returns String

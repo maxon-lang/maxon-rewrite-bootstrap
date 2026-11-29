@@ -404,6 +404,7 @@ error E3155: <fragment>:4:10: reference to undefined function '__parallel_bounda
 ```
 
 <!-- test: user-file-cannot-name-the-fault-probe-as-a-value -->
+<!-- skip: language difference: the runtime has no fault probe, so maxon_force_segfault is an ordinary name, which names nothing here (E2004) where maxon reserves it (E3155) (README, Where it differs from Maxon: maxon_force_segfault) -->
 **THE TIER ENTRY THAT WEARS NO PREFIX, IN VALUE POSITION.** `maxon_force_segfault` is reserved by NAME
 rather than by shape — its spelling is the frame a backtrace prints, which `specs/safety.md` asserts —
 so it is the arm of `MmRuntime.reservedCalleeReasonOf` a prefix test cannot reach, and it carries its

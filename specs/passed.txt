@@ -2364,6 +2364,7 @@ enum-interface-conformance.md: an-enum-conformer-writing-a-let-argument-is-writt
 enum-interface-conformance.md: an-enum-conformer-writing-a-var-argument-is-allowed
 enum-interface-conformance.md: an-enum-declaring-a-granted-protocol-is-satisfied-by-the-grant
 enum-interface-conformance.md: error.an-enum-conformer-missing-a-requirement
+enum-interface-conformance.md: error.an-enum-implements-an-unknown-interface @x64-windows,x64-linux
 enum-match-exhaustive.md: cross-file-range-no-false-overlap
 enum-match-exhaustive.md: cross-file-shadowed-union
 enum-match-exhaustive.md: cross-file-shadowed-union-range
@@ -4303,6 +4304,7 @@ interface-conformance.md: conformance-wrong-return-type
 interface-conformance.md: error.a-conformance-mismatch-over-a-contested-byte-array-names-it-in-source-form
 interface-conformance.md: error.an-impl-over-another-files-same-named-alias-of-another-range-does-not-conform
 interface-conformance.md: error.conformance-alias-crossing
+interface-conformance.md: error.implements-unknown-interface @x64-windows,x64-linux
 interface-conformance.md: error.instance-requirement-supplied-as-static-method
 interface-conformance.md: error.partial-builtin-interface
 interface-conformance.md: error.static-requirement-not-supplied
@@ -7776,9 +7778,11 @@ reserved-double-underscore.md: type-field
 reserved-double-underscore.md: typealias-declaration
 reserved-double-underscore.md: union-name
 reserved-double-underscore.md: user-file-cannot-call-a-reserved-name
+reserved-double-underscore.md: user-file-cannot-name-a-reserved-entry-as-a-value @x64-windows,x64-linux
 reserved-double-underscore.md: user-file-named-builtins-cannot-async-call-a-reserved-name
 reserved-double-underscore.md: user-file-named-builtins-cannot-call-a-reserved-name
 reserved-double-underscore.md: user-file-named-builtins-cannot-call-a-runtime-entry-point
+reserved-double-underscore.md: user-file-named-builtins-cannot-name-a-reserved-entry-as-a-value @x64-windows,x64-linux
 reserved-double-underscore.md: user-file-named-builtins-is-not-exempt
 reserved-double-underscore.md: var-declaration
 reserved-self.md: for-in-named-self
