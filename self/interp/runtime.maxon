@@ -642,6 +642,13 @@ function entryRecsOpen(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let a = try collection(vm, o: argRef(vm, f: f, x: x, i: 0), kind: kindArray, what: "an insert")
 	let i = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
 	let words = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 2)) / ir.wordBytes
+	let e = try openRecord(vm, a: a, i: i, words: words)
+	giveCell(vm, x: x, c: e)
+end 'entryRecsOpen'
+
+// openRecord puts a cell at an index of the array a, which may be the length, that owns a new box of words words, 0, and
+// gives the cell.
+function openRecord(mutates vm Vm, a Count, i Count, words Count) returns Count throws Halt
 	let data = vm.h.oData[a]
 	if i > vm.h.elements[data].count() 'outside'
 		throw trap(vm, message: indexOutOfRangeMessage)
@@ -651,8 +658,20 @@ function entryRecsOpen(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let box = newBox(vm, words: words)
 	try adopt(vm, c: e, o: box, what: "the insert")
 	vm.h.elements[data].insert(i, value: e)
-	giveCell(vm, x: x, c: e)
-end 'entryRecsOpen'
+	return e
+end 'openRecord'
+
+// entryRecsFill appends count cells, each owning a new box of the element's words, 0, as as many rt.recs.open at the end
+// would (openRecord): the model holds an element of an array of records as a box of its own, so each is made.
+function entryRecsFill(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	let a = try collection(vm, o: argRef(vm, f: f, x: x, i: 0), kind: kindArray, what: "a fill")
+	let count = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
+	let words = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 2)) / ir.wordBytes
+	for _ in 0 upto count 'records'
+		let at = ir.bitsOfWord(try arrayCount(vm, o: a))
+		_ = try openRecord(vm, a: a, i: at, words: words)
+	end 'records'
+end 'entryRecsFill'
 
 // entryRecsClose takes out the cell at an index, whose words the code copied out, and frees its box.
 function entryRecsClose(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
@@ -830,8 +849,25 @@ function entryBytesAppend(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Hal
 	let other = try collection(vm, o: argRef(vm, f: f, x: x, i: 1), kind: kindBytes, what: "an append source")
 	try restructure(vm, o: b)
 	let from = vm.h.buffers[vm.h.oData[other]].clone()
-	vm.h.buffers[vm.h.oData[b]].append(from)
+	appendBytes(vm, b: b, more: from)
 end 'entryBytesAppend'
+
+// appendBytes appends bytes to the buffer of the byte array b, which its caller has restructured: the host's own append.
+function appendBytes(mutates vm Vm, b Count, more ByteArray)
+	vm.h.buffers[vm.h.oData[b]].append(more)
+end 'appendBytes'
+
+// entryBytesFill appends count copies of a byte: one array of them, made by the host's own filled (one fill of its buffer
+// once the interpreter is compiled), appended in one step.
+function entryBytesFill(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	let b = try collection(vm, o: argRef(vm, f: f, x: x, i: 0), kind: kindBytes, what: "a fill")
+	let count = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
+	if count == 0 'empty'
+		return
+	end 'empty'
+	try restructure(vm, o: b)
+	appendBytes(vm, b: b, more: ByteArray.filled(count, value: lowByte(argNum(vm, f: f, x: x, i: 2))))
+end 'entryBytesFill'
 
 // entryArrayAppendSpan appends copies of count elements of another array or byte array from start: an element of an array
 // is copied as copyCell copies a place, which for the elements the code calls it for, those whose copy is their bytes, is
@@ -871,7 +907,7 @@ function entryBytesAppendStr(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws 
 	let at = try textIndex(vm, o: argRef(vm, f: f, x: x, i: 1), what: "an appendString source")
 	try restructure(vm, o: b)
 	let from = vm.h.texts[at].toByteArray()
-	vm.h.buffers[vm.h.oData[b]].append(from)
+	appendBytes(vm, b: b, more: from)
 end 'entryBytesAppendStr'
 
 function entryBytesToString(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt

@@ -433,21 +433,14 @@ function bufferStride(p ast.Project, ms ast.ModuleState, box ArrayBox) returns W
 	end 'way'
 end 'bufferStride'
 
-// arrayZeroed is the array of count zero elements that a call makes.
+// arrayZeroed is the array of count zero elements that a call makes: its buffer reserved for them, then one fill
+// (arrayFillZero).
 function arrayZeroed(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, count Reg) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
 	let out = arrayNew(l, p: p, ms: ms, box: a)
 	if hasZero(p, ms: ms, t: arrayElem(p, ms: ms, box: a)) 'zero'
 		arrayReserve(l, p: p, ms: ms, box: a, arr: out, count: count)
-		let zero = konst(l, value: 0 as Word)
-		if arrayPacked(p, ms: ms, box: a) 'bytes'
-			let loop = countedLoopBegin(l, limit: count)
-			let i = countedLoopIndex(l, loop: loop)
-			arrayInsert(l, p: p, ms: ms, box: a, arr: out, index: i, v: zero)
-			countedLoopEnd(l, loop: loop)
-		end 'bytes' else 'words'
-			arrayFill(l, p: p, ms: ms, box: a, arr: out, count: count, v: zero)
-		end 'words'
+		arrayFillZero(l, p: p, ms: ms, box: a, arr: out, count: count)
 	end 'zero'
 	return out
 end 'arrayZeroed'
@@ -514,8 +507,9 @@ function lowerFixedArrayRefill(mutates l Lowerer, p ast.Project, mutates ms ast.
 end 'lowerFixedArrayRefill'
 
 // hasZero is whether the word 0 is a value of t, so that a slot nothing wrote holds one: an integer whose range takes 0,
-// or a bool. A managed value, a slot key, an enum (whose 0 is its first case, not its case of raw value 0) and a type
-// parameter have none.
+// or a bool, or an enum whose cases write neither a raw value nor a payload, whose 0 is its first case, as the checker's
+// hasZero says (ast.enumZeroIsFirstCase). A managed value, a slot key, any other enum (whose 0 is its first case, not its
+// case of raw value 0) and a type parameter have none.
 function hasZero(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
 	let kind = ast.typeKind(ms.types, reads: p.types, t: t)
 	if kind == ast.TypeKind.intRange 'range'
@@ -524,6 +518,9 @@ function hasZero(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
 	if kind == ast.TypeKind.floatRange 'float'
 		return ast.floatRangeHolds(ms.types, reads: p.types, t: t, bits: 0)
 	end 'float'
+	if kind == ast.TypeKind.enumTy 'enum'
+		return ast.enumZeroIsFirstCase(ms.types, reads: p.types, t: t)
+	end 'enum'
 	return kind == ast.TypeKind.primBool
 end 'hasZero'
 
@@ -908,12 +905,12 @@ function nonZero(mutates l Lowerer, v Reg) returns Reg
 end 'nonZero'
 
 // arrayFilled is an array of count copies of value: the value is copied into every slot and then dropped, so that every
-// element has an owner of its own. A scalar in words is its own copy, which one fill writes.
+// element has an owner of its own. A scalar in a byte or a word is its own copy, which one fill writes (fillsInOneCall).
 function arrayFilled(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, count Reg, value Reg) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
 	let out = arrayNew(l, p: p, ms: ms, box: a)
 	arrayReserve(l, p: p, ms: ms, box: a, arr: out, count: count)
-	if not arrayPacked(p, ms: ms, box: a) and not holdsManaged(ms.types, reads: p.types, t: arrayElem(p, ms: ms, box: a)) 'scalar'
+	if fillsInOneCall(p, ms: ms, box: a) 'scalar'
 		arrayFill(l, p: p, ms: ms, box: a, arr: out, count: count, v: value)
 		return out
 	end 'scalar'

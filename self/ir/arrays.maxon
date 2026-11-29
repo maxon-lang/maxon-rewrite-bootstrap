@@ -71,19 +71,50 @@ function arrayReserve(mutates l Lowerer, p ast.Project, ms ast.ModuleState, box 
 	end 'way'
 end 'arrayReserve'
 
-// arrayFill appends count copies of v, a word that needs no copy of its own, to an array that is not packed, in one call
-// that writes them in a pass where as many inserts would each check the buffer. An array of strings is filled with empty
-// elements, the String that the empty place v is.
+// arrayFill appends count copies of v, a byte or a word that needs no copy of its own, in one call that makes the room once
+// and writes them in a pass, where as many inserts would each check the buffer: rt.bytes.fill for an array of bytes (a
+// memset), rt.array.fill for one of words. Any other element is no scalar (fillsInOneCall).
 function arrayFill(mutates l Lowerer, p ast.Project, ms ast.ModuleState, box ArrayBox, arr Reg, count Reg, v Reg)
 	match elementWay(p, ms: ms, box: box) 'way'
-		heldPacked panic("lower: a fill of an array of bytes")
-		heldInline(_) panic("lower: a fill of an array of records held in place, whose element is no word")
-		heldString then entryVoid(l, p: p, site: box.site, symbol: Rt.rtStrsFill, args: argsOf2(arr, b: count))
+		heldPacked then entryVoid(l, p: p, site: box.site, symbol: Rt.rtBytesFill, args: argsOf3(arr, b: count, c: v))
+		heldInline(_) panic("lower: a fill of an array of records held in place with a value, whose element is no word")
+		heldString panic("lower: a fill of an array of strings with a value, whose element is no word")
 		heldWord or
 		heldBox then entryVoid(l, p: p, site: box.site, symbol: Rt.rtArrayFill, args: argsOf3(arr, b: count, c: v))
 		heldAddress(_) panic("ir: an element held as the address of words elsewhere")
 	end 'way'
 end 'arrayFill'
+
+// arrayFillZero appends count zero elements, in one call that makes the room once and zeroes it in a pass: every element
+// that has a zero, and every empty slot, is all zero bytes in the buffer, whichever way it is held (a byte, a word, a
+// String's two words, the words of a record held in place), so no element is visited one at a time.
+function arrayFillZero(mutates l Lowerer, p ast.Project, ms ast.ModuleState, box ArrayBox, arr Reg, count Reg)
+	let zero = konst(l, value: 0 as Word)
+	match elementWay(p, ms: ms, box: box) 'way'
+		heldPacked then entryVoid(l, p: p, site: box.site, symbol: Rt.rtBytesFill, args: argsOf3(arr, b: count, c: zero))
+		heldInline(words) then recordsCall(l, p: p, box: box, symbol: Rt.rtRecsFill, arr: arr, n: count, words: words)
+		heldString then entryVoid(l, p: p, site: box.site, symbol: Rt.rtStrsFill, args: argsOf2(arr, b: count))
+		heldWord or
+		heldBox then entryVoid(l, p: p, site: box.site, symbol: Rt.rtArrayFill, args: argsOf3(arr, b: count, c: zero))
+		heldAddress(_) panic("ir: an element held as the address of words elsewhere")
+	end 'way'
+end 'arrayFillZero'
+
+// fillsInOneCall is whether copies of a value of the array's element are one fill (arrayFill): a scalar held as a byte or a
+// word, whose copy is the value itself. A String, a record held in place and anything managed is copied one at a time.
+function fillsInOneCall(p ast.Project, ms ast.ModuleState, box ArrayBox) returns bool
+	if holdsManaged(ms.types, reads: p.types, t: arrayElem(p, ms: ms, box: box)) 'managed'
+		return false
+	end 'managed'
+	return match elementWay(p, ms: ms, box: box) 'way'
+		heldPacked gives true
+		heldWord gives true
+		heldBox gives false
+		heldString gives false
+		heldInline(_) gives false
+		heldAddress(_) gives panic("ir: an element held as the address of words elsewhere")
+	end 'way'
+end 'fillsInOneCall'
 
 function arrayLength(mutates l Lowerer, p ast.Project, ms ast.ModuleState, box ArrayBox, arr Reg) returns Reg
 	let symbol = match elementWay(p, ms: ms, box: box) 'way'
@@ -801,20 +832,12 @@ function arrayTruncate(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 	arrayShrinkTo(l, p: p, ms: ms, box: box, arr: arr, keep: keep)
 end 'arrayTruncate'
 
-// arrayGrowZero pushes zero elements until the array has newLength of them, which the checker has held to an element that has a zero.
+// arrayGrowZero appends zero elements until the array has newLength of them, in one fill (arrayFillZero), which the checker
+// has held to an element that has a zero, or a slot array's empty slots.
 function arrayGrowZero(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, box ArrayBox, arr Reg, newLength Reg)
 	let length = arrayLength(l, p: p, ms: ms, box: box, arr: arr)
 	let missing = saturatingSub(l, a: newLength, b: length)
-	let loop = countedLoopBegin(l, limit: missing)
-	match elementWay(p, ms: ms, box: box) 'way'
-		heldInline(words) then growRecord(l, p: p, ms: ms, box: box, arr: arr, words: words)
-		heldString then growString(l, p: p, ms: ms, box: box, arr: arr)
-		heldPacked or
-		heldWord or
-		heldBox then pushZero(l, p: p, ms: ms, box: box, arr: arr)
-		heldAddress(_) panic("ir: an element held as the address of words elsewhere")
-	end 'way'
-	countedLoopEnd(l, loop: loop)
+	arrayFillZero(l, p: p, ms: ms, box: box, arr: arr, count: missing)
 end 'arrayGrowZero'
 
 // arraySlice is a new array of copies of the elements from start to below endIndex, which fails with indexOutOfBounds unless
@@ -839,8 +862,12 @@ function arrayCopyAt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleStat
 	return copyValue(l, p: p, ms: ms, site: box.site, v: element, t: arrayElem(p, ms: ms, box: box))
 end 'arrayCopyAt'
 
-// arrayPushCopies pushes n copies of value, which the call only reads.
+// arrayPushCopies pushes n copies of value, which the call only reads: a scalar's in one fill (fillsInOneCall).
 function arrayPushCopies(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, box ArrayBox, arr Reg, n Reg, value Reg)
+	if fillsInOneCall(p, ms: ms, box: box) 'scalar'
+		arrayFill(l, p: p, ms: ms, box: box, arr: arr, count: n, v: value)
+		return
+	end 'scalar'
 	let loop = countedLoopBegin(l, limit: n)
 	let copy = elementCopy(l, p: p, ms: ms, site: box.site, v: value, t: arrayElem(p, ms: ms, box: box))
 	arrayPush(l, p: p, ms: ms, box: box, arr: arr, v: copy)
@@ -1002,21 +1029,3 @@ function recordPlace(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleStat
 	let at = arrayAddress(l, p: p, ms: ms, box: box, arr: arr, index: index, checked: checked)
 	return heldPlace(l, words: at)
 end 'recordPlace'
-
-// growRecord pushes a zeroed element of words words to an array held in place.
-function growRecord(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, box ArrayBox, arr Reg, words Count)
-	let length = arrayLength(l, p: p, ms: ms, box: box, arr: arr)
-	_ = openRoom(l, p: p, box: box, arr: arr, index: length, words: words)
-end 'growRecord'
-
-// growString pushes an empty String to an array of Strings.
-function growString(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, box ArrayBox, arr Reg)
-	let length = arrayLength(l, p: p, ms: ms, box: box, arr: arr)
-	_ = entry(l, p: p, site: box.site, symbol: Rt.rtStrsOpen, kind: IrKind.kindScalar, args: argsOf2(arr, b: length))
-end 'growString'
-
-// pushZero pushes the word 0 to an array of words or bytes.
-function pushZero(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, box ArrayBox, arr Reg)
-	let zero = konst(l, value: 0 as Word)
-	arrayPush(l, p: p, ms: ms, box: box, arr: arr, v: zero)
-end 'pushZero'

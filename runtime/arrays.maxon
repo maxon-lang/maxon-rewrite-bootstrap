@@ -39,15 +39,14 @@ function arrayRemove(array Count, index Count) returns Count
 end 'arrayRemove'
 
 // arrayFill appends count copies of a word that needs no copy of its own, a scalar or the 0 of an empty slot, as as many
-// inserts at the end would, in one pass over the room.
+// inserts at the end would, in one pass over the room (fillWords): create(n), resize and filled of an array of a scalar are
+// this one call.
 function arrayFill(array Count, count Count, word Count)
+	if count == 0 'empty'
+		return
+	end 'empty'
 	let at = collectionExtend(array, count: count, elementBytes: wordBytes)
-	let past = __Raw.wrappingAdd(at, right: collectionBytes(count, elementBytes: wordBytes))
-	var place = at
-	while place != past 'words'
-		__Raw.storeWord(place, offset: 0, value: word)
-		place = __Raw.wrappingAdd(place, right: wordBytes)
-	end 'words'
+	fillWords(at, bytes: collectionBytes(count, elementBytes: wordBytes), word: word)
 end 'arrayFill'
 
 // arrayCapacity is how many elements the buffer of an array or a byte array holds.
@@ -86,15 +85,13 @@ function stringsClose(array Count, index Count)
 	collectionCloseGap(array, index: index, elementBytes: __Raw.stringSize())
 end 'stringsClose'
 
-// stringsFill appends count empty elements, which alloc zeroed.
+// stringsFill appends count empty elements, whose words are 0.
 function stringsFill(array Count, count Count)
+	if count == 0 'empty'
+		return
+	end 'empty'
 	let at = collectionExtend(array, count: count, elementBytes: __Raw.stringSize())
-	let past = __Raw.wrappingAdd(at, right: collectionBytes(count, elementBytes: __Raw.stringSize()))
-	var place = at
-	while place != past 'words'
-		__Raw.storeWord(place, offset: 0, value: 0)
-		place = __Raw.wrappingAdd(place, right: wordBytes)
-	end 'words'
+	fillWords(at, bytes: collectionBytes(count, elementBytes: __Raw.stringSize()), word: 0)
 end 'stringsFill'
 
 // stringsReserve makes the buffer hold a count of elements, exactly, where it holds fewer.
@@ -136,6 +133,16 @@ function recordsReserve(array Count, count Count, bytes Count)
 		collectionMove(array, capacity: count, elementBytes: bytes)
 	end 'more'
 end 'recordsReserve'
+
+// recordsFill appends count zeroed elements, as as many recordsOpen at the end would: the room is made once and zeroed in
+// one pass.
+function recordsFill(array Count, count Count, bytes Count)
+	if count == 0 'empty'
+		return
+	end 'empty'
+	let at = collectionExtend(array, count: count, elementBytes: bytes)
+	fillWords(at, bytes: collectionBytes(count, elementBytes: bytes), word: 0)
+end 'recordsFill'
 
 // recordsShrink makes an array of records held in place a length that is not above its own, and keeps the buffer: a
 // record held in place needs no drop.
@@ -299,6 +306,36 @@ function collectionCloseGap(box Count, index Count, elementBytes Count)
 	end 'follows'
 	__Raw.storeWord(box, offset: arrayLengthOffset, value: __Raw.wrappingSub(length, right: 1))
 end 'collectionCloseGap'
+
+// fillBytes writes count copies of a byte from target on, count above 0: the whole words with fillWords, then the bytes
+// left. The byte is spread over a word by a product with a 1 in each byte (lowBits), which the checker sees cannot overflow.
+function fillBytes(target Count, count Count, value Byte)
+	let word = (value as Count) * lowBits
+	let words = __Raw.wrappingSub(count, right: count mod wordBytes)
+	fillWords(target, bytes: words, word: word)
+	var at = words
+	while at < count 'bytes'
+		__Raw.storeByte(target, offset: at, value: value)
+		at = __Raw.wrappingAdd(at, right: 1)
+	end 'bytes'
+end 'fillBytes'
+
+// fillWords writes copies of a word over bytes bytes from target on, a whole number of words: two words at a time with a
+// vector store, then the word left.
+function fillWords(target Count, bytes Count, word Count)
+	let block = __Raw.vectorOfWords(word, high: word)
+	var at = 0 as Count
+	while __Raw.wrappingAdd(at, right: vectorBytes) <= bytes 'blocks'
+		__Raw.vectorStore(target, offset: at, value: block)
+		at = __Raw.wrappingAdd(at, right: vectorBytes)
+	end 'blocks'
+	if at < bytes 'word'
+		__Raw.storeWord(target, offset: at, value: word)
+	end 'word'
+end 'fillWords'
+
+// vectorBytes is the size of a vector store.
+let vectorBytes = 16 as Count
 
 // copyBackward copies a word at a time from the end and then the bytes left at the start, so that a target above the
 // source may overlap it: each word is read before the target that overlaps it is written.

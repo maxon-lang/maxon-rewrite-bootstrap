@@ -156,10 +156,9 @@ function pushU64(mutates w ByteArray, v Count)
 	pushU32(w, v: v shr 32)
 end 'pushU64'
 
+// pushZeros appends n zero bytes, which a resize writes in one fill.
 function pushZeros(mutates w ByteArray, n Count)
-	for _ in 0 upto n 'zeros'
-		w.push(0)
-	end 'zeros'
+	w.resize(try w.count() + n otherwise panic("a file past the range of a count"))
 end 'pushZeros'
 
 function sum(a Count, b Count) returns Count

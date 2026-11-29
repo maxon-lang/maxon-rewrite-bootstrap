@@ -2614,6 +2614,21 @@ export function payloadType(mutates tt TypeSlot, reads TypeTable, owner TypeID, 
 	return memberType(tt, reads: reads, owner: owner, declared: declared)
 end 'payloadType'
 
+// enumZeroIsFirstCase is whether the zero word of the enum t, its first case (a slot holds a case's ordinal), is the case
+// maxon fills a zeroed slot with, its case of raw value 0: it has a case, and none writes a raw value or a payload. It is
+// the enum's part of the checker's hasZero and of the lowering's, which agree on what create(n) and resize fill with.
+export function enumZeroIsFirstCase(tt TypeSlot, reads TypeTable, t TypeID) returns bool
+	if typeEntry(tt, reads: reads, t: t).cases.isEmpty() 'noCases'
+		return false
+	end 'noCases'
+	for each in typeEntry(tt, reads: reads, t: t).cases 'cases'
+		if each.hasRaw or each.payload.count() > 0 'written'
+			return false
+		end 'written'
+	end 'cases'
+	return true
+end 'enumZeroIsFirstCase'
+
 // packsBytes is whether t is an array whose box holds each element in one byte: an array of an integer type whose range
 // fits in a Byte, as Array with Byte (ByteArray) is, or of an enum, whose value is its case's ordinal, of at most
 // byteEnumCases cases, so that a table of slot states is an eighth of the memory a probe reads. Every other array holds

@@ -1789,6 +1789,7 @@ var entries = []entry{
 	{"RecsOpen", "rt.recs.open", "Arrays", roleCall, "(array of records held in place, index, bytes) -> address of a new zeroed element at index, which may be the length, after what follows moves up by one"},
 	{"RecsClose", "rt.recs.close", "Arrays", roleCall, "(array of records held in place, index, bytes): takes the element at index, whose words the code copied out, out of the buffer"},
 	{"RecsReserve", "rt.recs.reserve", "Arrays", roleCall, "(array of records held in place, count, bytes): makes the buffer hold count elements"},
+	{"RecsFill", "rt.recs.fill", "Arrays", roleCall, "(array of records held in place, count, bytes): appends count zeroed elements of bytes bytes, making the room once and zeroing it in one pass, as as many rt.recs.open at the end would"},
 	{"RecsShrink", "rt.recs.shrink", "Arrays", roleCall, "(array of records held in place, length, bytes): sets the length to one that is not above it, keeping the buffer"},
 	{"ArrayShrink", "rt.array.shrink", "Arrays", roleCall, "(array or byte array, length): sets the length to one that is not above it, keeping the buffer; what was above it was moved out or needs no drop"},
 	{"ArrayAppendSpan", "rt.array.appendSpan", "Arrays", roleCall, "(array or byte array, other of the same type, start, count, bytes): appends the count elements of other from start, which the code checked lie in it, by copying their bytes, bytes an element: for an element whose copy is its bytes (ir.plainElementBytes); other may be the array"},
@@ -1808,6 +1809,7 @@ var entries = []entry{
 	{"BytesAppend", "rt.bytes.append", "Bytes", roleCall, "(ByteArray, other ByteArray)"},
 	{"BytesAppendStr", "rt.bytes.appendStr", "Bytes", roleCall, "(ByteArray, text String)"},
 	{"BytesToString", "rt.bytes.toString", "Bytes", roleCall, "(ByteArray) -> String"},
+	{"BytesFill", "rt.bytes.fill", "Bytes", roleCall, "(ByteArray, count, byte): appends count copies of a byte, making the room once and writing them in one pass, as as many inserts at the end would: what create(n), resize and filled of a byte array are"},
 
 	// An OS entry that can fail takes last the address of a word, its error, which it sets to the case plus 1 of the
 	// error its operation throws when it fails and to 0 when it does not; what it returns on a failure is nothing to read.
@@ -2138,6 +2140,7 @@ var runtimeFunctions = []runtimeFunction{
 	{"RecsOpen", "recordsOpen(array Count, index Count, bytes Count) Count"},
 	{"RecsClose", "recordsClose(array Count, index Count, bytes Count)"},
 	{"RecsReserve", "recordsReserve(array Count, count Count, bytes Count)"},
+	{"RecsFill", "recordsFill(array Count, count Count, bytes Count)"},
 	{"RecsShrink", "recordsShrink(array Count, length Count, bytes Count)"},
 	{"ArrayShrink", "arrayShrink(array Count, length Count)"},
 	{"ArrayAppendSpan", "arrayAppendSpan(array Count, other Count, start Count, count Count, elementBytes Count)"},
@@ -2151,6 +2154,7 @@ var runtimeFunctions = []runtimeFunction{
 	{"BytesAppend", "bytesAppend(array Count, other Count)"},
 	{"BytesAppendStr", "bytesAppendStr(array Count, text String)"},
 	{"BytesToString", "bytesToString(array Count) String"},
+	{"BytesFill", "bytesFill(array Count, count Count, value Byte)"},
 	{"OsArgs", "osArgs() Count"},
 	{"OsEnvironmentVariable", "osEnvironmentVariable(name String, errorAddress Count) String"},
 	{"OsExecutablePath", "osExecutablePath(errorAddress Count) String"},

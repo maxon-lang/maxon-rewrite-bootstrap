@@ -667,6 +667,10 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryRecsReserve(vm, f: f, x: x)
 		return
 	end 'rtRecsReserve'
+	if symbol == ir.Rt.rtRecsFill 'rtRecsFill'
+		try entryRecsFill(vm, f: f, x: x)
+		return
+	end 'rtRecsFill'
 	if symbol == ir.Rt.rtRecsShrink 'rtRecsShrink'
 		try entryRecsShrink(vm, f: f, x: x)
 		return
@@ -735,6 +739,10 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryBytesToString(vm, f: f, x: x)
 		return
 	end 'rtBytesToString'
+	if symbol == ir.Rt.rtBytesFill 'rtBytesFill'
+		try entryBytesFill(vm, f: f, x: x)
+		return
+	end 'rtBytesFill'
 	if symbol == ir.Rt.rtOsArgs 'rtOsArgs'
 		entryOsArgs(vm, f: f, x: x)
 		return
