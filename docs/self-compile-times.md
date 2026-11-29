@@ -100,6 +100,7 @@ taken on `eric-pc` and whose cell was corrected.
 | 2026-11-29 | 89d5c6b3 | A raw door's own argument is put first only where it is refused, not where it is a consequence | 191549 | 3087 | 3009 | 2983 | 7167927 | 655.4 | 684.3 | eric-pc x64-windows |  |
 | 2026-11-29 | 6a77c335 | The spec conversion keeps the tests that name the library's __ManagedDirectory, and the ones that now pass are recorded | 191765 | 1672 | 1652 | 1639 | 6842344 | 673.1 | — | joyces-macbook-pro.local arm64-macos |  |
 | 2026-11-29 | 814fa870 | A call through an interface value or a type parameter's bound may name its first argument | 191604 | 2448 | 2459 | 2392 | 7169591 | 661.3 | 690.0 | desky x64-windows |  |
+| 2026-11-29 | 0c47aa65 | On macOS File.renameNew is renamex_np with RENAME_EXCL, as maxon's, so a directory moves too; a file system that refuses the flag still gets the link and unlink | 191765 | 1674 | 1650 | 1646 | 6842344 | 664.1 | — | joyces-macbook-pro.local arm64-macos |  |
 
 ## Self-build A/B and the run-time checks in the compiler
 
