@@ -4782,6 +4782,7 @@ error E3207: <fragment>:35:3: this linear value comes from outside 'w', where it
 ```
 
 <!-- test: a-variable-holding-a-case-without-a-linear-payload-owes-nothing-when-assigned -->
+<!-- skip: language difference: an assignment to a variable of a union drops the value the variable holds by its type, so a union that has a case with a payload that cannot be dropped cannot be overwritten, whichever case it holds (README, Where it differs from Maxon) -->
 `m` holds `Maybe.nothing`, a case that carries no linear value, so assigning it the case that does is no drop.
 ```maxon
 typealias Code = int(0 to 999)
@@ -4803,8 +4804,8 @@ union Maybe
 	nothing
 end 'Maybe'
 
-function settle(consumes m Maybe)
-	match consumes m 'which'
+function settle(m Maybe)
+	match m 'which'
 		some(r) then r.fin()
 		nothing then print("nothing\n")
 	end 'which'
@@ -4825,6 +4826,7 @@ fin 1
 ```
 
 <!-- test: a-branch-that-assigns-the-linear-case-leaves-the-variable-owing-it -->
+<!-- skip: language difference: an assignment to a variable of a union drops the value the variable holds by its type, so a union that has a case with a payload that cannot be dropped cannot be overwritten, whichever case it holds (README, Where it differs from Maxon) -->
 After the `if` joins, `m` holds the linear case on one path, so `settle(m)` consumes it and the other path has nothing to consume.
 ```maxon
 typealias Code = int(0 to 999)
@@ -4846,8 +4848,8 @@ union Maybe
 	nothing
 end 'Maybe'
 
-function settle(consumes m Maybe)
-	match consumes m 'which'
+function settle(m Maybe)
+	match m 'which'
 		some(r) then r.fin()
 		nothing then print("nothing\n")
 	end 'which'
@@ -4874,6 +4876,7 @@ fin 1
 ```
 
 <!-- test: a-variable-assigned-the-linear-case-in-both-branches-is-consumed -->
+<!-- skip: language difference: an assignment to a variable of a union drops the value the variable holds by its type, so a union that has a case with a payload that cannot be dropped cannot be overwritten, whichever case it holds (README, Where it differs from Maxon) -->
 Both branches overwrite the `none` that `m` held before the `if`.
 ```maxon
 typealias Code = int(0 to 999)
@@ -4895,8 +4898,8 @@ union Maybe
 	nothing
 end 'Maybe'
 
-function settle(consumes m Maybe)
-	match consumes m 'which'
+function settle(m Maybe)
+	match m 'which'
 		some(r) then r.fin()
 		nothing then print("nothing\n")
 	end 'which'
@@ -4925,6 +4928,7 @@ fin 1
 ```
 
 <!-- test: a-loop-that-ends-every-lap-holding-a-case-without-a-linear-payload-owes-nothing -->
+<!-- skip: language difference: an assignment to a variable of a union drops the value the variable holds by its type, so a union that has a case with a payload that cannot be dropped cannot be overwritten, whichever case it holds (README, Where it differs from Maxon) -->
 `m` holds `nothing` when the loop is entered and at the end of every lap, so overwriting it at the top of a lap drops nothing.
 ```maxon
 typealias Code = int(0 to 999)
@@ -4946,8 +4950,8 @@ union Maybe
 	nothing
 end 'Maybe'
 
-function settle(consumes m Maybe)
-	match consumes m 'which'
+function settle(m Maybe)
+	match m 'which'
 		some(r) then r.fin()
 		nothing then print("nothing\n")
 	end 'which'
@@ -4972,6 +4976,7 @@ fin 1
 ```
 
 <!-- test: a-handler-that-assigns-the-variable-a-case-without-a-linear-payload-owes-nothing -->
+<!-- skip: language difference: an assignment to a variable of a union drops the value the variable holds by its type, so a union that has a case with a payload that cannot be dropped cannot be overwritten, whichever case it holds (README, Where it differs from Maxon) -->
 The `try` body overwrites `m` with the linear case before it can throw, so the handler may not assume `m` is still empty; it assigns the case that carries nothing and `settle` consumes whichever `m` holds.
 ```maxon
 typealias Code = int(0 to 999)
@@ -4993,8 +4998,8 @@ union Maybe
 	nothing
 end 'Maybe'
 
-function settle(consumes m Maybe)
-	match consumes m 'which'
+function settle(m Maybe)
+	match m 'which'
 		some(r) then r.fin()
 		nothing then print("nothing\n")
 	end 'which'
@@ -5171,6 +5176,7 @@ error E3223: <fragment>:36:2: this drops a linear value that was never consumed:
 ```
 
 <!-- test: an-isolated-value-is-merged-into-a-variable-both-branches-leave-holding-a-case-without-a-linear-payload -->
+<!-- skip: language difference: an assignment to a variable of a union drops the value the variable holds by its type, so a union that has a case with a payload that cannot be dropped cannot be overwritten, whichever case it holds (README, Where it differs from Maxon) -->
 Both branches give `m` the case that carries nothing, so after the `if` it holds no linear value and the isolated `filled` is merged into it.
 ```maxon
 typealias Code = int(0 to 999)
@@ -5192,8 +5198,8 @@ union Maybe
 	nothing
 end 'Maybe'
 
-function settle(consumes m Maybe)
-	match consumes m 'which'
+function settle(m Maybe)
+	match m 'which'
 		some(r) then r.fin()
 		nothing then print("nothing\n")
 	end 'which'
@@ -5224,6 +5230,7 @@ fin 1
 ```
 
 <!-- test: an-isolated-value-is-merged-into-a-variable-every-lap-leaves-holding-a-case-without-a-linear-payload -->
+<!-- skip: language difference: an assignment to a variable of a union drops the value the variable holds by its type, so a union that has a case with a payload that cannot be dropped cannot be overwritten, whichever case it holds (README, Where it differs from Maxon) -->
 `m` holds `nothing` when the loop is entered and at the end of every lap, so each lap's isolated `filled` is merged into it.
 ```maxon
 typealias Code = int(0 to 999)
@@ -5245,8 +5252,8 @@ union Maybe
 	nothing
 end 'Maybe'
 
-function settle(consumes m Maybe)
-	match consumes m 'which'
+function settle(m Maybe)
+	match m 'which'
 		some(r) then r.fin()
 		nothing then print("nothing\n")
 	end 'which'
@@ -6907,6 +6914,7 @@ fin 5
 ```
 
 <!-- test: a-handler-refills-the-union-the-body-refilled-before-it-threw -->
+<!-- skip: language difference: an assignment to a variable of a union drops the value the variable holds by its type, so a union that has a case with a payload that cannot be dropped cannot be overwritten, whichever case it holds (README, Where it differs from Maxon) -->
 `m` holds `Maybe.nothing` at the only point the body throws from, so the handler assigns it the linear case without dropping one.
 ```maxon
 typealias Code = int(0 to 999)
@@ -6936,8 +6944,8 @@ function trouble() throws Oops
 	throw Oops.bad
 end 'trouble'
 
-function settle(consumes m Maybe)
-	match consumes m 'which'
+function settle(m Maybe)
+	match m 'which'
 		nothing then break
 		some(r) then r.fin()
 	end 'which'

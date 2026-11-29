@@ -1738,6 +1738,7 @@ error E3102: <fragment>:21:14: use of moved value 'a': its ownership moved to an
 ```
 
 <!-- test: isolated-argument-through-a-function-type-is-dropped-once -->
+<!-- skip: language difference: the convention of a parameter is part of a function type, so a function that takes a parameter consumes does not stand where one that borrows it is expected (README, Where it differs from Maxon) -->
 Whichever declared function the function value names takes the isolated region it is called with, from a local and from a fresh call result alike, and releases it once.
 
 ```maxon

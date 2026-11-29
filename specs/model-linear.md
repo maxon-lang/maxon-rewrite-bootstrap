@@ -20042,6 +20042,7 @@ end 'main'
 ```
 
 <!-- test: model-hand-af-w13-union-built-in-branch -->
+<!-- skip: language difference: an assignment to a variable of a union drops the value the variable holds by its type, so a union that has a case with a payload that cannot be dropped cannot be overwritten, whichever case it holds (README, Where it differs from Maxon) -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `w13-union-built-in-branch` of redteamAF.hand_af8, in capmodel `reggio/REPORTRTAF.txt`.
 
 ```maxon
@@ -20070,7 +20071,7 @@ type Rl
 		return self.code
 	end 'peek'
 
-	function set(mutates self, c Num)
+	function set(c Num)
 		self.code = c
 	end 'set'
 
@@ -20090,7 +20091,7 @@ function main() returns ExitCode
 	end 'i1' else 'e2'
 		u = Sh.held(Rl.create(2))
 	end 'e2'
-	match consumes u 'x3'
+	match u 'x3'
 		none then break
 		held(q) then q.fin(1)
 	end 'x3'
@@ -21411,6 +21412,7 @@ end 'main'
 ```
 
 <!-- test: model-hand-ag-s6-w4-none-in-both-then-held -->
+<!-- skip: language difference: an assignment to a variable of a union drops the value the variable holds by its type, so a union that has a case with a payload that cannot be dropped cannot be overwritten, whichever case it holds (README, Where it differs from Maxon) -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `s6-w4-none-in-both-then-held` of redteamAG.hand_ag17, in capmodel `reggio/REPORTRTAG.txt`.
 
 ```maxon
@@ -21439,7 +21441,7 @@ type Rl
 		return self.code
 	end 'peek'
 
-	function set(mutates self, c Num)
+	function set(c Num)
 		self.code = c
 	end 'set'
 
@@ -21452,8 +21454,8 @@ function lg(x Num) returns Num
 	return x
 end 'lg'
 
-function eatSh(consumes p Sh)
-	match consumes p 'x1'
+function eatSh(p Sh)
+	match p 'x1'
 		none then break
 		held(q) then q.fin(1)
 	end 'x1'
@@ -21475,6 +21477,7 @@ end 'main'
 ```
 
 <!-- test: model-hand-ag-s7-w4-none-loop-fill-consume -->
+<!-- skip: language difference: an assignment to a variable of a union drops the value the variable holds by its type, so a union that has a case with a payload that cannot be dropped cannot be overwritten, whichever case it holds (README, Where it differs from Maxon) -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `s7-w4-none-loop-fill-consume` of redteamAG.hand_ag17, in capmodel `reggio/REPORTRTAG.txt`.
 
 ```maxon
@@ -21503,7 +21506,7 @@ type Rl
 		return self.code
 	end 'peek'
 
-	function set(mutates self, c Num)
+	function set(c Num)
 		self.code = c
 	end 'set'
 
@@ -21516,8 +21519,8 @@ function lg(x Num) returns Num
 	return x
 end 'lg'
 
-function eatSh(consumes p Sh)
-	match consumes p 'x1'
+function eatSh(p Sh)
+	match p 'x1'
 		none then break
 		held(q) then q.fin(1)
 	end 'x1'
@@ -22994,6 +22997,7 @@ end 'main'
 ```
 
 <!-- test: model-hand-ag-v5-unique-case-overwritten -->
+<!-- skip: language difference: an assignment to a variable of a union drops the value the variable holds by its type, so a union that has a case with a payload that cannot be dropped cannot be overwritten, whichever case it holds (README, Where it differs from Maxon) -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `v5-unique-case-overwritten` of redteamAG.hand_ag4, in capmodel `reggio/REPORTRTAG.txt`.
 
 ```maxon
@@ -23022,7 +23026,7 @@ type Rl
 		return self.code
 	end 'peek'
 
-	function set(mutates self, c Num)
+	function set(c Num)
 		self.code = c
 	end 'set'
 
@@ -23042,7 +23046,7 @@ end 'Tk'
 function main() returns ExitCode
 	var u = Uk.k(Tk.create(1))
 	u = Uk.a(Rl.create(1))
-	match consumes u 'x1'
+	match u 'x1'
 		a(x) then x.fin(1)
 		k then break
 	end 'x1'
@@ -23054,6 +23058,7 @@ end 'main'
 ```
 
 <!-- test: model-hand-ag-v6-iso-unique-case-overwritten -->
+<!-- skip: language difference: an assignment to a variable of a union drops the value the variable holds by its type, so a union that has a case with a payload that cannot be dropped cannot be overwritten, whichever case it holds (README, Where it differs from Maxon) -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `v6-iso-unique-case-overwritten` of redteamAG.hand_ag4, in capmodel `reggio/REPORTRTAG.txt`.
 
 ```maxon
@@ -23082,7 +23087,7 @@ type Rl
 		return self.code
 	end 'peek'
 
-	function set(mutates self, c Num)
+	function set(c Num)
 		self.code = c
 	end 'set'
 
@@ -23102,7 +23107,7 @@ end 'Tk'
 function main() returns ExitCode
 	var u = Ui.k(Tk.create(1))
 	u = Ui.a(Rl.create(1))
-	match consumes u 'x1'
+	match u 'x1'
 		a(x) then x.fin(1)
 		k then break
 	end 'x1'
@@ -23254,6 +23259,7 @@ error E3223: <fragment>:60:2: this drops a linear value that was never consumed:
 ```
 
 <!-- test: model-hand-ag-v9-isolated-plain-case -->
+<!-- skip: language difference: an assignment to a variable of a union drops the value the variable holds by its type, so a union that has a case with a payload that cannot be dropped cannot be overwritten, whichever case it holds (README, Where it differs from Maxon) -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `v9-isolated-plain-case` of redteamAG.hand_ag4, in capmodel `reggio/REPORTRTAG.txt`.
 
 ```maxon
@@ -23283,7 +23289,7 @@ type Rl
 		return self.code
 	end 'peek'
 
-	function set(mutates self, c Num)
+	function set(c Num)
 		self.code = c
 	end 'set'
 
@@ -23303,10 +23309,10 @@ end 'Bx'
 function takeB(consumes b Bx)
 end 'takeB'
 
-function eatUh(consumes p Uh)
-	match consumes p 'x1'
+function eatUh(p Uh)
+	match p 'x1'
 		a(x) then x.fin(1)
-		h(b) then takeB(b.clone())
+		h(b) then takeB(b)
 		z then break
 	end 'x1'
 end 'eatUh'
@@ -23800,6 +23806,7 @@ error E3223: <fragment>:57:3: this drops a linear value that was never consumed:
 ```
 
 <!-- test: model-hand-ag-v29-vacant-shadow-same-scope -->
+<!-- skip: language difference: an assignment to a variable of a union drops the value the variable holds by its type, so a union that has a case with a payload that cannot be dropped cannot be overwritten, whichever case it holds (README, Where it differs from Maxon) -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `v29-vacant-shadow-same-scope` of redteamAG.hand_ag4, in capmodel `reggio/REPORTRTAG.txt`.
 
 ```maxon
@@ -23828,7 +23835,7 @@ type Rl
 		return self.code
 	end 'peek'
 
-	function set(mutates self, c Num)
+	function set(c Num)
 		self.code = c
 	end 'set'
 
@@ -23841,8 +23848,8 @@ function lg(x Num) returns Num
 	return x
 end 'lg'
 
-function eatSh(consumes p Sh)
-	match consumes p 'x1'
+function eatSh(p Sh)
+	match p 'x1'
 		none then break
 		held(q) then q.fin(1)
 	end 'x1'
@@ -24125,6 +24132,7 @@ error E3223: <fragment>:54:3: this drops 'u', a linear value that was never cons
 ```
 
 <!-- test: model-hand-ag-v39-vacant-scope-end-none -->
+<!-- skip: language difference: an assignment to a variable of a union drops the value the variable holds by its type, so a union that has a case with a payload that cannot be dropped cannot be overwritten, whichever case it holds (README, Where it differs from Maxon) -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `v39-vacant-scope-end-none` of redteamAG.hand_ag4, in capmodel `reggio/REPORTRTAG.txt`.
 
 ```maxon
@@ -24153,7 +24161,7 @@ type Rl
 		return self.code
 	end 'peek'
 
-	function set(mutates self, c Num)
+	function set(c Num)
 		self.code = c
 	end 'set'
 

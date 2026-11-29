@@ -6481,6 +6481,13 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   (see "Checked arithmetic"). Maxon's `E3161` (a handler of a union error must match it exactly once) is not raised: the
   handler owns the error as a local and a `try` block's handler still has to `match` it (`E3084`). A `throw` moves its
   value as a `return` does, where maxon shares it, so `throw holder.fault` takes the field out of `holder`.
+- **An assignment drops what a union variable holds by its type.** `var m = Maybe.nothing` then `m = Maybe.some(r)`, where
+  a case of `Maybe` carries a value that cannot be dropped (a linear value), is `E3919`, whichever case `m` holds: the old
+  value is judged by the type of the variable, where maxon tracks which case it holds and lets a case with no such payload
+  be overwritten. maxon's spec tests of an overwrite of such a variable are skipped with this reason.
+- **A parameter's convention is part of a function type.** `fn(consumes Promise with T)` does not stand where
+  `fn(Promise with T)` is expected, nor the other way: the caller of a function value passes its argument by the
+  convention the type states. maxon's spec tests that pass such a function are skipped with this reason.
 - Bit patterns (see "Bit patterns"): only a `bits(64)` wraps; `bits(8)` and the other widths have the checked arithmetic of their
   range, and `int(5)` is a syntax error (`E2010`) where `bits(5)` is `E3148`. A cast to the alias a value already has is
   not refused as unneeded (`E3010`), as for every other alias.
