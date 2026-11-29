@@ -514,9 +514,7 @@ end 'typeOfInstanceConstant'
 
 function checkSelfExpr(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, mutates errs diag.ErrorList) returns ast.TypeID
 	if c.inClosure 'closure'
-		// A closure in a method names its receiver by name, which the resolver made of 'self'.
-		checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: e), code: diag.errUnexpectedToken, msg: diag.selfOutsideInstanceMethod(), errs: errs)
-		return ast.noType
+		return closureReceiver(c, p: p, ms: ms, e: e, errs: errs)
 	end 'closure'
 	if c.inBehaviour 'behaviour'
 		let owner = c.owner
@@ -529,6 +527,27 @@ function checkSelfExpr(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	requireParallelRead(c, p: p, ms: ms, use: e, local: ast.receiverLocal(p, ms: ms, f: c.fn), errs: errs)
 	return c.owner
 end 'checkSelfExpr'
+
+// closureReceiver types the receiver that a bare call of a method in a closure was given: the closure captures the
+// receiver of the method around it, as it does for 'self' written out, which the resolver made a name, and the receiver
+// becomes that name. A 'self' still here was written where no receiver is bound.
+function closureReceiver(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, mutates errs diag.ErrorList) returns ast.TypeID
+	let root = methodAround(c)
+	if root == ast.noFunc or not ast.funcEntry(ms.funcs, funcReads: p.funcs, f: root).hasReceiver 'noReceiver'
+		checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: e), code: diag.errUnexpectedToken, msg: diag.selfOutsideInstanceMethod(), errs: errs)
+		return ast.noType
+	end 'noReceiver'
+	ms.ownTree.appendCaptureRefs(e, depth: c.outers.count())
+	let level = try c.outers.count() - 1 otherwise panic("a closure is checked with no function around it")
+	let behaviour = c.activeBehIdx
+	let holder = captureFrom(c, p: p, ms: ms, behaviour: behaviour, level: level, use: e, name: ast.receiverName, errs: errs)
+	if holder == ast.noLocal 'uncaptured'
+		return ast.noType
+	end 'uncaptured'
+	ms.ownTree.becomeCapturedReceiver(e)
+	c.typing.names.insert(e as Count, value: ast.NameInfo.localName(holder))
+	return c.typing.locals[holder as Count].ty
+end 'closureReceiver'
 
 // foldOp is the value of an operator on two constants, or none after it reported why the operator gives none.
 function foldOp(c Checker, off diag.U32, rightOff diag.U32, op String, a ast.I128, b ast.I128, mutates errs diag.ErrorList) returns table.Option with ast.I128

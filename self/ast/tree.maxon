@@ -402,6 +402,13 @@ export type Tree
 		records[target as Count] = rec
 	end 'becomeSelfName'
 
+	// becomeCapturedReceiver makes the receiver at target, which a bare call in a closure was given, the name a closure
+	// captures the receiver by, keeping its capture refs; a message reads it as the name it starts at, the method's.
+	export function becomeCapturedReceiver(mutates self, target NodeID)
+		records[target as Count].kind = NodeKind.nameExpr
+		records[target as Count].a = try records[target as Count].start + 1 otherwise panic("AST name offset overflow")
+	end 'becomeCapturedReceiver'
+
 	export function appendCaptureRefs(mutates self, useNode NodeID, depth Count)
 		let first = try records.count() as diag.U32 otherwise panic("AST node count overflow")
 		let nRef = records[useNode as Count].a

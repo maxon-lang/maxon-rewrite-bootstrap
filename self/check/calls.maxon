@@ -164,7 +164,7 @@ end 'typeCall'
 // the parameter that stands for the type implementing it, whose methods are those of its bounds. The initializer of a static
 // let is written inside its type, so a bare name there stands for a static function of the type.
 function siblingMethod(c Checker, p ast.Project, ms ast.ModuleState, callee ast.NodeID, mutates errs diag.ErrorList) returns ast.FuncID
-	if c.owner == ast.noType or c.inBehaviour or c.inClosure 'outside'
+	if c.owner == ast.noType or c.inBehaviour 'outside'
 		return ast.noFunc
 	end 'outside'
 	if c.fn == ast.noFunc 'initializer'
@@ -205,7 +205,7 @@ function callSibling(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).isStatic 'static'
 		return callOnType(c, p: p, ms: ms, call: call, nt: owner, name: name, errs: errs)
 	end 'static'
-	if not ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.fn).hasReceiver 'noReceiver'
+	if not ast.funcEntry(ms.funcs, funcReads: p.funcs, f: methodAround(c)).hasReceiver 'noReceiver'
 		return refuseInstanceMethodWithoutReceiver(c, p: p, ms: ms, node: callee, owner: owner, name: name, errs: errs)
 	end 'noReceiver'
 	let start = ms.tree().startOf(callee)
@@ -216,6 +216,12 @@ function callSibling(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	ast.setCallExprCallee(ms.ownTree, id: call, value: member)
 	return callMember(c, p: p, ms: ms, call: call, callee: member, errs: errs)
 end 'callSibling'
+
+// methodAround is the function whose receiver a bare name reaches: the one being checked, or in a closure the function
+// around the outermost closure.
+function methodAround(c Checker) returns ast.FuncID
+	return c.outers[0].fn if c.inClosure else c.fn
+end 'methodAround'
 
 // callStaticSpelling types `Type.method(value, rest...)`, an instance method of the type nt named statically, as maxon does:
 // the first argument is the value it is called on, which is of that type, and the rest are the method's arguments, so the

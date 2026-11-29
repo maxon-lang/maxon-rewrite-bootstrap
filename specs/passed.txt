@@ -3659,6 +3659,7 @@ generic-opaque-value-store.md: an-opaque-field-of-a-self-typed-parameters-nested
 generic-opaque-value-store.md: an-opaque-field-of-an-instance-over-the-second-of-two-parameters-is-assigned-a-borrowed-value
 generic-opaque-value-store.md: an-opaque-field-two-nested-instances-deep-is-assigned-a-borrowed-value
 generic-opaque-value-store.md: an-owned-parameter-value-is-released-in-a-method-reached-through-a-call-on-a-result
+generic-opaque-value-store.md: an-unqualified-sibling-static-called-in-a-closure-of-a-static-stores-through-the-call-sites-descriptor @x64-linux
 generic-opaque-value-store.md: an-unqualified-sibling-static-fed-a-borrowed-parameter-stores-it-through-the-call-sites-descriptor
 generic-opaque-value-store.md: an-unqualified-sibling-static-fed-a-borrowed-record-stores-it-through-the-call-sites-descriptor
 generic-opaque-value-store.md: error.a-bare-generic-static-whose-arguments-fix-no-type-parameter-of-its-result-is-refused
@@ -4395,6 +4396,7 @@ interface-extensions.md: extension-returns-struct
 interface-extensions.md: extension-with-internal-closure
 interface-extensions.md: extension-with-params
 interface-extensions.md: extension-with-self
+interface-extensions.md: extension-with-substitution-dependent-closure @x64-linux
 interface-extensions.md: interface-extensions.a-conformers-own-declaration-still-shadows-an-extensions
 interface-extensions.md: interface-extensions.a-payload-free-enum-keeps-the-hash-and-equals-the-compiler-grants
 interface-extensions.md: stdlib-map-on-array

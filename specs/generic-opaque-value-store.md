@@ -5998,11 +5998,11 @@ type DPair uses T
 	export var a as T
 	export var b as T
 
-	static function create(a T, b T) returns Self
-		return Self{a: a, b: b}
+	static function create(a T, b T) returns Self where T implements Copyable
+		return Self{a: a.clone(), b: b.clone()}
 	end 'create'
 
-	static function viaClosure(v T) returns Self
+	static function viaClosure(v T) returns Self where T implements Copyable
 		let build = function(x T) gives create(x, b: x)
 		return build(v)
 	end 'viaClosure'

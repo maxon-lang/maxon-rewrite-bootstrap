@@ -443,7 +443,7 @@ end 'Tagger'
 
 extension Tagger
 	function callTag() returns Integer
-		let inner = function() gives tag() * 2
+		let inner = function() gives try tag() * 2 otherwise panic("out of range")
 		return inner()
 	end 'callTag'
 end 'Tagger'
@@ -471,8 +471,8 @@ end 'Seven'
 function main() returns ExitCode
 	let a = Three.make()
 	let b = Seven.make()
-	let sum = a.callTag() + b.callTag()
-	return sum
+	let sum = try a.callTag() + b.callTag() otherwise panic("out of range")
+	return try sum as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
