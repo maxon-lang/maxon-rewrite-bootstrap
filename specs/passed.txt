@@ -9247,10 +9247,45 @@ tls-handshake-codec.md: tls-handshake-codec.decode-errors-2
 tls-handshake-codec.md: tls-handshake-codec.decode-openssl-and-generated
 tls-handshake-codec.md: tls-handshake-codec.decode-rfc8448
 tls-handshake-codec.md: tls-handshake-codec.encode
+tls-handshake-negotiation.md: tls-handshake-negotiation.encrypted-extensions-errors @arm64-macos
+tls-handshake-negotiation.md: tls-handshake-negotiation.hello-retry-request-errors @arm64-macos
+tls-handshake-negotiation.md: tls-handshake-negotiation.hello-retry-request-replays @arm64-macos
+tls-handshake-negotiation.md: tls-handshake-negotiation.message-length-limits @arm64-macos
+tls-handshake-negotiation.md: tls-handshake-negotiation.negotiated-handshakes @arm64-macos
+tls-handshake-negotiation.md: tls-handshake-negotiation.no-record-inside-a-handshake-message @arm64-macos
+tls-handshake-negotiation.md: tls-handshake-negotiation.record-and-post-handshake-errors @arm64-macos
+tls-handshake-negotiation.md: tls-handshake-negotiation.server-hello-errors @arm64-macos
+tls-handshake-negotiation.md: tls-handshake-negotiation.useless-records @arm64-macos
+tls-handshake-server.md: tls-handshake-server.client-alerts-before-the-finished @arm64-macos
+tls-handshake-server.md: tls-handshake-server.client-authentication @arm64-macos
+tls-handshake-server.md: tls-handshake-server.client-authentication-errors @arm64-macos
+tls-handshake-server.md: tls-handshake-server.handshakes-by-server-key @arm64-macos
 tls-handshake-server.md: tls-handshake-server.hello-retry-request-errors @arm64-macos
+tls-handshake-server.md: tls-handshake-server.message-length-limits @arm64-macos
+tls-handshake-server.md: tls-handshake-server.negotiated-handshakes @arm64-macos
+tls-handshake-server.md: tls-handshake-server.negotiation-errors @arm64-macos
 tls-handshake-server.md: tls-handshake-server.no-record-inside-a-handshake-message @arm64-macos
+tls-handshake-server.md: tls-handshake-server.record-and-order-errors @arm64-macos
+tls-handshake-server.md: tls-handshake-server.reference-client-authentication @arm64-macos
+tls-handshake-server.md: tls-handshake-server.reference-client-authentication-refusals @arm64-macos
+tls-handshake-server.md: tls-handshake-server.reference-handshake-refusals @arm64-macos
+tls-handshake-server.md: tls-handshake-server.reference-hello-and-record-shapes @arm64-macos
+tls-handshake-server.md: tls-handshake-server.reference-hello-refusals @arm64-macos
+tls-handshake-server.md: tls-handshake-server.reference-post-handshake-refusals @arm64-macos
+tls-handshake-server.md: tls-handshake-server.reference-second-client-hello-refusals @arm64-macos
+tls-handshake-server.md: tls-handshake-server.reference-signatures-and-preferences @arm64-macos
 tls-handshake-server.md: tls-handshake-server.reference-useless-records @arm64-macos
+tls-handshake-server.md: tls-handshake-server.replay-openssl-transcripts @arm64-macos
 tls-handshake-server.md: tls-handshake-server.useless-records @arm64-macos
+tls-handshake.md: tls-handshake.a-failure-sends-its-alert-under-the-keys-the-client-has @arm64-macos
+tls-handshake.md: tls-handshake.certificate-errors @arm64-macos
+tls-handshake.md: tls-handshake.certificate-verify-and-finished-errors @arm64-macos
+tls-handshake.md: tls-handshake.client-authentication @arm64-macos
+tls-handshake.md: tls-handshake.handshakes-by-server-key @arm64-macos
+tls-handshake.md: tls-handshake.reference-handshakes-the-canra-vectors-do-not-list @arm64-macos
+tls-handshake.md: tls-handshake.reference-refusals-the-canra-vectors-do-not-list @arm64-macos
+tls-handshake.md: tls-handshake.replay-rfc8448-and-openssl @arm64-macos
+tls-handshake.md: tls-handshake.the-client-hello-the-config-builds @arm64-macos
 tls-record.md: tls-record.a-tls13-suite-is-refused-by-tls12
 tls-record.md: tls-record.open-tls12
 tls-record.md: tls-record.open-tls13-1
@@ -9259,7 +9294,31 @@ tls-record.md: tls-record.seal-tls12
 tls-record.md: tls-record.seal-tls13
 tls-record.md: tls-record.tls12-sequence-numbers
 tls-record.md: tls-record.tls13-sequence-numbers
+tls12-handshake-server.md: tls12-handshake-server.client-authentication @arm64-macos
+tls12-handshake-server.md: tls12-handshake-server.client-authentication-errors @arm64-macos
+tls12-handshake-server.md: tls12-handshake-server.client-flight-errors @arm64-macos
+tls12-handshake-server.md: tls12-handshake-server.handshakes-by-suite-and-server-key @arm64-macos
+tls12-handshake-server.md: tls12-handshake-server.message-length-limits @arm64-macos
+tls12-handshake-server.md: tls12-handshake-server.negotiation-errors @arm64-macos
 tls12-handshake-server.md: tls12-handshake-server.no-record-inside-a-handshake-message @arm64-macos
+tls12-handshake-server.md: tls12-handshake-server.reference-client-authentication @arm64-macos
+tls12-handshake-server.md: tls12-handshake-server.reference-record-shapes @arm64-macos
+tls12-handshake-server.md: tls12-handshake-server.reference-refusals @arm64-macos
+tls12-handshake-server.md: tls12-handshake-server.reference-signatures-and-preferences @arm64-macos
+tls12-handshake-server.md: tls12-handshake-server.replay-openssl-transcripts @arm64-macos
+tls12-handshake-server.md: tls12-handshake-server.useless-records @arm64-macos
+tls12-handshake.md: tls12-handshake.certificate-and-key-exchange-errors @arm64-macos
+tls12-handshake.md: tls12-handshake.client-authentication @arm64-macos
+tls12-handshake.md: tls12-handshake.extended-master-secret-and-renegotiation @arm64-macos
+tls12-handshake.md: tls12-handshake.finish-errors @arm64-macos
+tls12-handshake.md: tls12-handshake.handshakes-by-suite-and-server-key @arm64-macos
+tls12-handshake.md: tls12-handshake.message-length-limits @arm64-macos
+tls12-handshake.md: tls12-handshake.no-record-inside-a-handshake-message @arm64-macos
+tls12-handshake.md: tls12-handshake.reference-handshakes-the-canra-vectors-do-not-list @arm64-macos
+tls12-handshake.md: tls12-handshake.reference-refusals-the-canra-vectors-do-not-list @arm64-macos
+tls12-handshake.md: tls12-handshake.replay-openssl-transcripts @arm64-macos
+tls12-handshake.md: tls12-handshake.server-hello-errors @arm64-macos
+tls12-handshake.md: tls12-handshake.useless-records @arm64-macos
 tls12-prf.md: tls12-prf.a-tls13-suite-is-refused
 tls12-prf.md: tls12-prf.extended-master-secret
 tls12-prf.md: tls12-prf.finished-verify-data
