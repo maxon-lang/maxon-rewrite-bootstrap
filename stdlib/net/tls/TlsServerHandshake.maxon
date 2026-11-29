@@ -38,6 +38,8 @@ public type TlsServerHandshake implements TlsEndpoint, TlsMessageHandler
 	var peer as TlsPeerAuthenticator
 	var storedSession as TlsSession
 	var phase as TlsServerPhase
+	// ended is whether the handshake has given its peer's refusal (peerRefusal), after which it runs no more.
+	var ended as bool
 	var tls12 as Tls12ServerFlow
 
 	public static function create(config TlsServerConfig, entropy TlsServerEntropy, consumes peer TlsPeerAuthenticator) returns TlsServerHandshake throws TlsHandshakeError
@@ -45,10 +47,13 @@ public type TlsServerHandshake implements TlsEndpoint, TlsMessageHandler
 			throw TlsHandshakeError.internalError
 		end 'configuration'
 		let session = TlsSession.create(TlsRole.server, firstRecordVersion: tlsRecordVersion)
-		return Self{config: config.clone(), entropy: entropy.clone(), peer: peer, storedSession: session, phase: TlsServerPhase.awaitingClientHello, tls12: Tls12ServerFlow.create(config, entropy: entropy)}
+		return Self{config: config.clone(), entropy: entropy.clone(), peer: peer, storedSession: session, ended: false, phase: TlsServerPhase.awaitingClientHello, tls12: Tls12ServerFlow.create(config, entropy: entropy)}
 	end 'create'
 
 	function receive(mutates self, record ByteArray) throws TlsHandshakeError
+		if ended 'ended'
+			panic("TlsServerHandshake: a record was given to a handshake that ended")
+		end 'ended'
 		if not (try storedSession.isOpen()) 'ignored'
 			return
 		end 'ignored'
@@ -75,6 +80,12 @@ public type TlsServerHandshake implements TlsEndpoint, TlsMessageHandler
 	function session(mutates self) returns borrowed TlsSession
 		return storedSession
 	end 'session'
+
+	// peerRefusal ends the handshake: its peer is read and given up (tlsTakePeerRefusal).
+	function peerRefusal(mutates self) returns TlsPeerRefusal
+		ended = true
+		return tlsTakePeerRefusal(peer)
+	end 'peerRefusal'
 
 	function dispatch(mutates self, message ByteArray) throws TlsHandshakeError
 		let current = phase.clone()

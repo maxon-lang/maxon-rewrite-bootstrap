@@ -67,6 +67,8 @@ public type TlsClientHandshake implements TlsEndpoint, TlsMessageHandler
 	var phase as TlsClientPhase
 	var offer as TlsClientOffer
 	var firstHello as TlsClientHello
+	// ended is whether the handshake has given its peer's refusal (peerRefusal), after which it runs no more.
+	var ended as bool
 	var tls12 as Tls12ClientFlow
 
 	public static function create(config TlsClientConfig, entropy TlsClientEntropy, consumes peer TlsPeerAuthenticator, consumes helloSource TlsClientHelloSource) returns TlsClientHandshake throws TlsHandshakeError
@@ -77,10 +79,13 @@ public type TlsClientHandshake implements TlsEndpoint, TlsMessageHandler
 		session.compatibility = hello.legacySessionId().count() != 0
 		try session.writer.writeHandshake(sent)
 		let offer = TlsClientOffer.of(hello.clone())
-		return Self{config: config.clone(), entropy: entropy.clone(), peer: peer, helloSource: helloSource, storedSession: session, phase: TlsClientPhase.awaitingServerHello, offer: offer.clone(), firstHello: hello.clone(), tls12: Tls12ClientFlow.create(config, entropy: entropy, offer: offer, clientRandom: hello.random())}
+		return Self{config: config.clone(), entropy: entropy.clone(), peer: peer, helloSource: helloSource, storedSession: session, ended: false, phase: TlsClientPhase.awaitingServerHello, offer: offer.clone(), firstHello: hello.clone(), tls12: Tls12ClientFlow.create(config, entropy: entropy, offer: offer, clientRandom: hello.random())}
 	end 'create'
 
 	function receive(mutates self, record ByteArray) throws TlsHandshakeError
+		if ended 'ended'
+			panic("TlsClientHandshake: a record was given to a handshake that ended")
+		end 'ended'
 		if not (try storedSession.isOpen()) 'ignored'
 			return
 		end 'ignored'
@@ -107,6 +112,12 @@ public type TlsClientHandshake implements TlsEndpoint, TlsMessageHandler
 	function session(mutates self) returns borrowed TlsSession
 		return storedSession
 	end 'session'
+
+	// peerRefusal ends the handshake: its peer is read and given up (tlsTakePeerRefusal).
+	function peerRefusal(mutates self) returns TlsPeerRefusal
+		ended = true
+		return tlsTakePeerRefusal(peer)
+	end 'peerRefusal'
 
 	function dispatch(mutates self, message ByteArray) throws TlsHandshakeError
 		let current = phase.clone()

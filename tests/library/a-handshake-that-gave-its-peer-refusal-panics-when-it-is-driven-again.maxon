@@ -1,0 +1,23 @@
+// expect-exit: 1
+//> refusal none
+// TlsEndpoint.peerRefusal ends a handshake: it takes the peer out to read why it refused (a cast, which a peer of another
+// type would not survive), and the handshake runs no more. Driving it again panics, naming it, and so does any use of the
+// peer it gave up, so a handshake whose peer was replaced can never authenticate anything.
+function drive(consumes endpoint TlsEndpoint) returns ExitCode
+	var ended = endpoint
+	let refusal = ended.peerRefusal()
+	match refusal 'refusal'
+		none then print("refusal none\n")
+		refused then print("refusal refused\n")
+	end 'refusal'
+	try ended.receive(ByteArray.create(5)) otherwise return 4
+	return 0
+end 'drive'
+
+function main() returns ExitCode
+	let config = TlsClientConfig.defaults(X509VerifyHost.none)
+	let entropy = try TlsClientEntropy.fresh(config) otherwise return 2
+	let peer = TlsX509Peer.create(ByteArrays.create(0), now: 0, purpose: X509Purpose.serverAuth)
+	let endpoint = try TlsClientHandshake.create(config, entropy: entropy, peer: peer, helloSource: TlsBuiltClientHello.create()) otherwise return 3
+	return drive(endpoint)
+end 'main'
