@@ -149,7 +149,7 @@ funcDecl
 
 /** a parameter */
 param
-    : convention=('mutates' | 'consumes' | 'sets')? name=(Name | '_' | Keyword){declares} type=typeRef ('=' default=expr)?
+    : convention=('mutates' | 'consumes' | 'sets')? name=(Name | '_' | Keyword){declares} type=typeRef? ('=' default=expr)?
     ;
 
 constDecl

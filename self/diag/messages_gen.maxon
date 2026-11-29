@@ -800,6 +800,11 @@ export function payloadNotInitialized(fieldName String, typeName String) returns
 	return "field '{fieldName}' of '{typeName}' is not initialized by this literal, and it has no default value"
 end 'payloadNotInitialized'
 
+// The text of errUnsupportedFeature for: Unsupported: parameter '{name}' with no type — the compiler infers an omitted parameter type only for a closure literal passed where the parameter is declared with a function type; every other parameter declares its type
+export function untypedParameter(name String) returns String
+	return "Unsupported: parameter '{name}' with no type — the compiler infers an omitted parameter type only for a closure literal passed where the parameter is declared with a function type; every other parameter declares its type"
+end 'untypedParameter'
+
 // The text of errUnknownStaticMember for: type '{typeName}' has no static member named '{member}'
 export function noStaticMember(typeName String, member String) returns String
 	return "type '{typeName}' has no static member named '{member}'"

@@ -166,6 +166,7 @@ backingConstantMistyped	ErrUnsupportedFeature	Unsupported: the constant written 
 duplicateFieldInitializer	ErrUnknownField	field '{fieldName}' of '{typeName}' is initialized twice by this literal
 unknownPayloadName	ErrUnknownPayloadName	case '{caseName}' of `union {unionName}` has no payload named '{payloadName}'
 payloadNotInitialized	ErrFieldNotInitialized	field '{fieldName}' of '{typeName}' is not initialized by this literal, and it has no default value
+untypedParameter	ErrUnsupportedFeature	Unsupported: parameter '{name}' with no type — the compiler infers an omitted parameter type only for a closure literal passed where the parameter is declared with a function type; every other parameter declares its type
 noStaticMember	ErrUnknownStaticMember	type '{typeName}' has no static member named '{member}'
 memberThroughNoValue	ErrUnknownStaticMember	'{base}' is {noun}, so '{base}.{member}' names no value: a static member is read through a concrete type
 instanceRequirementThroughTypeParameter	ErrUnknownStaticMember	'{typeName}' is a type parameter and '{member}' is an instance requirement of '{interfaceName}', so '{written}' names no static: call it on a value of type '{typeName}'

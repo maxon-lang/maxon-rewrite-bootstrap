@@ -281,6 +281,10 @@ function paramSpecs(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 			checkFail(c.modID, off: off, code: diag.errDuplicateDefinition, msg: "parameter '{prm.name}' is declared twice", errs: errs)
 			return
 		end 'dup'
+		if prm.typeRef == 0 'untyped'
+			checkFail(c.modID, off: off, code: diag.errUnsupportedFeature, msg: diag.untypedParameter(prm.name.clone()), errs: errs)
+			return
+		end 'untyped'
 		let t = resolveTypeRef(c, p: p, ms: ms, tr: prm.typeRef, selfTy: selfTy, errs: errs)
 		if failedSince(errs, mark: mark) 'failed'
 			return

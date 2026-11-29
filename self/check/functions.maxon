@@ -764,7 +764,9 @@ end 'declareAwaitError'
 function reportHiddenRest(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, params ast.ParamList, from Count, returnsRef ast.NodeID, selfTy ast.TypeID, mutates errs diag.ErrorList)
 	var rest = diag.ErrorList.create(0)
 	for i in from upto params.count() 'each'
-		_ = resolveTypeRef(c, p: p, ms: ms, tr: params[i].typeRef, selfTy: selfTy, errs: rest)
+		if params[i].typeRef != 0 'typed'
+			_ = resolveTypeRef(c, p: p, ms: ms, tr: params[i].typeRef, selfTy: selfTy, errs: rest)
+		end 'typed'
 	end 'each'
 	if returnsRef != 0 'returns'
 		_ = resolveTypeRef(c, p: p, ms: ms, tr: returnsRef, selfTy: selfTy, errs: rest)
