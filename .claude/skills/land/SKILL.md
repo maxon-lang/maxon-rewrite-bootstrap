@@ -47,7 +47,10 @@ Run it in the worktree of the branch to land, with the work committed (a changed
 1. the focused gate on the branch as it is, **without** the lock (`--gated` skips this when you have just run it on this
    tip; `--maxon-specs` and `--maxon-stdlib` go to it). A branch cut before the last change to `cmd/gate` runs its own,
    older `cmd/gate` here, which may stop on a file that the gate regenerates (`specs/passed.txt`): land such a branch with
-   `--gated` after its own `check --focused`, and the rebased tip is gated by the new `cmd/gate`;
+   `--gated` after its own `check --focused`, and the rebased tip is gated by the new `cmd/gate`. The files that this gate
+   (and the checks of any tier below) writes again, which a generator or the regeneration of `specs/` writes (`specs/services.md`,
+   `specs/passed.txt`, `*_gen.*`), are amended into your commit and printed, as after a rebase; any other tracked file they
+   change stops the landing;
 2. at most `--rounds` rounds (default 3: two that check without the lock, and the last). A round:
    1. fetches and rebases onto `origin/main`, **without the lock**. A conflict in a file that no tool merges aborts the
       rebase and exits 1, naming the files. If main moved since the tip was checked, it chooses what to repeat by the files

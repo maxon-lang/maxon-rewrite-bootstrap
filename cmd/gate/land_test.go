@@ -315,14 +315,14 @@ func TestLandingGatedByTheCallerRunsNoGateBeforeTheLock(t *testing.T) {
 	}
 }
 
-// A step of the gate that writes a tracked file leaves it for the landing to commit, which a landing refuses before it takes
-// the lock.
+// A step of the gate that writes a tracked file that no generator writes leaves it for the landing to commit, which a landing
+// refuses before it takes the lock (one that a generator writes is amended into the tip: landregenerated_test.go).
 func TestLandingStopsWhenTheGateLeavesATrackedFileChanged(t *testing.T) {
 	repo := newFeatureRepo()
 	l, _ := newTestLanding(repo, landOptions{})
-	l.focused = func() error { repo.dirty = " M specs/passed.txt"; return nil }
+	l.focused = func() error { repo.dirty = " M specs/README.md"; return nil }
 	err := l.run(testCtx)
-	if err == nil || !strings.Contains(err.Error(), "the focused gate left tracked files") || !strings.Contains(err.Error(), "specs/passed.txt") {
+	if err == nil || !strings.Contains(err.Error(), "the focused gate left tracked files") || !strings.Contains(err.Error(), "specs/README.md") {
 		t.Fatalf("a changed tracked file did not stop the landing: %v", err)
 	}
 	if repo.lockPushes.Load() != 0 {

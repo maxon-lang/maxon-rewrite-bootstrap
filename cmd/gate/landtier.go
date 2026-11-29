@@ -43,10 +43,6 @@ func (t landTier) String() string {
 	panic(fmt.Sprintf("gate: no name for landing tier %d", int(t)))
 }
 
-// runsRegeneration tells whether the tier's checks run the generators or the regeneration of specs/, so that what they write
-// again goes into the tip (commitRegenerated) and any other changed file stops the landing.
-func (t landTier) runsRegeneration() bool { return t == tierRegenerated || t == tierFull }
-
 // landCheck is what a rebase calls for: the tier, and the paths of the two sides, which the steps that read them choose by.
 type landCheck struct {
 	tier landTier

@@ -281,7 +281,9 @@ func (l *landing) run(ctx context.Context) error {
 		if err := l.focused(); err != nil {
 			return fmt.Errorf("landing stopped at the focused gate on the branch: %w", err)
 		}
-		if err := l.requireClean(ctx, "the focused gate"); err != nil {
+		// The gate writes the generated files and the regeneration of specs/ again, which go into the tip's commit as they do after a
+		// rebase; a tracked file that no generator writes stops the landing.
+		if err := l.commitRegenerated(ctx, "the focused gate"); err != nil {
 			return err
 		}
 	}
@@ -637,8 +639,6 @@ func (l *landing) rebaseAndCheck(ctx context.Context, fetched bool, limit landTi
 		l.say("The rebase conflicted in %s, resolved by tool: %s", path, resolutionText(path))
 	}
 	regenerates := tier == tierRegenerated || len(resolved) > 0
-	// The full gate runs the generators and the regeneration of specs/ itself, so it too leaves them written again.
-	writesRegenerated := regenerates || tier.runsRegeneration()
 	if regenerates {
 		if err := l.regenerate(); err != nil {
 			return tier, fmt.Errorf("landing stopped at writing the generated files again after the rebase: %w", err)
@@ -653,10 +653,9 @@ func (l *landing) rebaseAndCheck(ctx context.Context, fetched bool, limit landTi
 		return tier, fmt.Errorf("landing stopped at the tier %s checks of the rebased tip: %w", tier, err)
 	}
 	l.checked = true
-	if writesRegenerated {
-		return tier, l.commitRegenerated(ctx, "the tier "+tier.String()+" checks")
-	}
-	return tier, l.requireClean(ctx, "the tier "+tier.String()+" checks")
+	// Whatever tier ran, the files that a step wrote again (the full gate's generators and regeneration of specs/ among them) go into
+	// the tip, and any other tracked file that differs stops the landing.
+	return tier, l.commitRegenerated(ctx, "the tier "+tier.String()+" checks")
 }
 
 // resolutionText says how a conflict in the file was resolved.
