@@ -41,3 +41,53 @@ function writesRawValue(mutates l Lowerer, kind ast.RawKind, written ast.CaseInf
 	let number = konst(l, value: wordOf(written.rawValue.clone()))
 	return compare(l, op: CmpOp.cmpEq, a: raw, b: number, unsigned: false)
 end 'writesRawValue'
+
+// lowerEnumFromName is the fromName(name) of an enum or a union: the case without a payload whose name is name, found by
+// comparing it with the name of each such case in turn, and failing with noSuchCaseName where none is. A case of a union is
+// built as `Shape.empty` is.
+function lowerEnumFromName(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let owner = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.info.fn).ownerTy
+	for name in args 'argument'
+		return searchCaseNames(l, p: p, ms: ms, t: owner, name: name)
+	end 'argument'
+	panic("ir: a call of fromName has no argument")
+end 'lowerEnumFromName'
+
+// searchCaseNames is the case of the enum or the union t, carrying no payload, whose name is the String name.
+function searchCaseNames(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, t ast.TypeID, name Reg) returns Reg
+	let origin = ast.typeEntry(ms.types, reads: p.types, t: t).effectiveOrigin()
+	let isUnion = ast.typeKind(ms.types, reads: p.types, t: origin) == ast.TypeKind.unionTy
+	var indices = CaseIndexes.create(0)
+	var names = ast.StringList.create(0)
+	for (i, written) in ast.typeEntry(ms.types, reads: p.types, t: origin).cases.enumerated() 'eachCase'
+		if written.payload.count() == 0 'payloadFree'
+			indices.push(i as Count)
+			names.push(written.name.clone())
+		end 'payloadFree'
+	end 'eachCase'
+	let result = l.b.f.newSlot(kindOf(l, p: p, ms: ms, t: t))
+	let join = l.b.newBlock()
+	for (k, caseName) in names.enumerated() 'eachName'
+		let hit = l.b.newBlock()
+		let next = l.b.newBlock()
+		let text = strReg(l, value: caseName.clone())
+		let same = runtime(l, symbol: Rt.rtStreq, kind: IrKind.kindScalar, args: argsOf2(name, b: text))
+		l.b.terminate(l.cur, t: newBranch(same, ifTrue: hit, ifFalse: next))
+		l.cur = hit
+		let index = indices[k as Count]
+		var value = noReg
+		if isUnion 'union'
+			value = record(l, p: p, ms: ms, t: t, tag: indexOf(index), values: ExprRefList.create(0))
+		end 'union' else 'enum'
+			value = konst(l, value: wordOf(ast.I128.fromCount(index)))
+		end 'enum'
+		emit(l, i: newStoreSlot(result, src: value, borrow: false))
+		goTo(l, target: join)
+		l.cur = next
+	end 'eachName'
+	failUnlessEnd(l, p: p, ms: ms, errorCase: ast.errorNoSuchCaseName, ok: join)
+	return fetch(l, slot: result)
+end 'searchCaseNames'
+
+// CaseIndexes are the places of cases among those of an enum or a union.
+typealias CaseIndexes = Array with Count

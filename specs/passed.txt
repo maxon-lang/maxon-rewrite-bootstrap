@@ -1634,6 +1634,7 @@ constants.md: char-backed
 constants.md: char-rawvalue-function-param
 constants.md: error.duplicate-case
 constants.md: error.duplicate-value
+constants.md: error.fromName-invalid-case
 constants.md: error.fromRawValue-invalid-literal
 constants.md: error.fromRawValue-type-mismatch
 constants.md: error.mixed-backing-types
@@ -1645,6 +1646,10 @@ constants.md: export
 constants.md: float-backed
 constants.md: float-backed-rawvalue
 constants.md: float-rawvalue-in-function
+constants.md: fromName-dynamic
+constants.md: fromName-int-backed
+constants.md: fromName-simple-failure
+constants.md: fromName-simple-success
 constants.md: fromRawValue-failure
 constants.md: fromRawValue-float-backed
 constants.md: fromRawValue-int-backed
@@ -2225,6 +2230,8 @@ enum-full.md: error.associated-value-type-mismatch
 enum-full.md: error.duplicate-case
 enum-full.md: error.duplicate-raw-value
 enum-full.md: error.enum-method-non-exported-cross-file
+enum-full.md: error.fromName-argument-is-an-undefined-call
+enum-full.md: error.fromName-invalid-case
 enum-full.md: error.fromRawValue-argument-is-an-undefined-call
 enum-full.md: error.fromRawValue-associated-values
 enum-full.md: error.match-enum-unknown-case
@@ -2235,6 +2242,8 @@ enum-full.md: error.unknown-enum-case
 enum-full.md: explicit-char-backed
 enum-full.md: explicit-string-raw-value-decodes-escapes
 enum-full.md: float-backed
+enum-full.md: fromName-associated-empty-case
+enum-full.md: fromName-associated-runtime-empty
 enum-full.md: match-enum-binding-multiple
 enum-full.md: match-enum-binding-simple
 enum-full.md: match-enum-binding-string
@@ -9446,6 +9455,7 @@ union-unboxed.md: an-exhaustive-plain-enum-match-names-every-case-once
 union-unboxed.md: clone-copies-the-payload
 union-unboxed.md: construct-and-match-a-string-payload
 union-unboxed.md: every-stored-tag-binds-its-own-payload-through-both-dispatch-shapes
+union-unboxed.md: from-name-builds-a-payload-free-case
 union-unboxed.md: ordinal-and-name-read-the-tag
 unknown-keyword-error.md: missing-call-parens
 unreachable-code.md: break-then-if-is-refused

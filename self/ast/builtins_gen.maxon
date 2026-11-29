@@ -675,6 +675,7 @@ export enum Intrinsic
 	intrEnumHash
 	intrEnumEquals
 	intrEnumFromRawValue
+	intrEnumFromName
 end 'Intrinsic'
 
 // intrinsicRuntimeOnly is whether only the runtime module may call the intrinsic (E3152).
@@ -1351,7 +1352,8 @@ export function intrinsicRequires(op Intrinsic) returns Precondition
 		intrRawSignalReturnAddress or
 		intrEnumHash or
 		intrEnumEquals or
-		intrEnumFromRawValue gives Precondition.requiresNone
+		intrEnumFromRawValue or
+		intrEnumFromName gives Precondition.requiresNone
 		intrArrayGet or
 		intrArrayGetProven or
 		intrArraySet or
@@ -1752,7 +1754,8 @@ export function intrinsicCountEffect(op Intrinsic) returns CountEffect
 		intrRawSignalReturnAddress or
 		intrEnumHash or
 		intrEnumEquals or
-		intrEnumFromRawValue gives CountEffect.countKeep
+		intrEnumFromRawValue or
+		intrEnumFromName gives CountEffect.countKeep
 		intrArrayAppend gives CountEffect.countGrow
 		intrArrayPush or
 		intrArrayInsert gives CountEffect.countGrowOne
@@ -2201,7 +2204,8 @@ export function intrinsicMeasure(op Intrinsic) returns MeasureKind
 		intrRawSignalReturnAddress or
 		intrEnumHash or
 		intrEnumEquals or
-		intrEnumFromRawValue gives MeasureKind.measureNone
+		intrEnumFromRawValue or
+		intrEnumFromName gives MeasureKind.measureNone
 		intrArrayCount or
 		intrFixedArrayCount gives MeasureKind.measureCount
 		intrArrayIsEmpty gives MeasureKind.measureIsEmpty

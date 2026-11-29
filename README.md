@@ -4869,6 +4869,12 @@ enum whose raw values are functions refuses it as `E2015`. The call is a static 
 intrinsic `EnumFromRawValue`, which lowers to a compare of the argument with the raw value of each case in turn, the
 case's index where one is equal and the failure where none is (`ir/enumlookup.maxon`).
 
+**`fromName`.** `Color.fromName(name)` is the case of an enum or a union whose name is `name`, a `String`, as maxon's is: it
+throws `__EnumLookupError.noSuchCaseName` when no case without a payload has that name, so it needs a `try`. It is read before
+a case of that name. A literal name that no case has is `E3034` at `fromName`; one of a case that carries a payload, which
+maxon builds from the payload written after the name (`Container.fromName("value", 42)`), is not supported yet (`E2015`).
+The call lowers, as `fromRawValue` does, to a compare of the name with each case's in turn (intrinsic `EnumFromName`).
+
 **Records and functions.** A raw value that is no literal is a **constant of the program**, checked, ordered and lowered as a
 top-level `let` is (`static let` and module `let` alike): a record literal whose fields are constants (`OpMeta{latency: 1}`,
 records nested in records, a module's constants), a function named without a call (`doubleFn`, `alpha.doubleFn`), a closure

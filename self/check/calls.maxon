@@ -724,6 +724,9 @@ function callOnType(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	if isFromRawValue(p, ms: ms, nt: nt, name: name) 'fromRawValue'
 		return callEnumFromRawValue(c, p: p, ms: ms, call: call, nt: nt, errs: errs)
 	end 'fromRawValue'
+	if isFromName(p, ms: ms, nt: nt, name: name) 'fromName'
+		return callEnumFromName(c, p: p, ms: ms, call: call, nt: nt, errs: errs)
+	end 'fromName'
 	if ast.typeKind(ms.types, reads: p.types, t: nt) == ast.TypeKind.unionTy and ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: nt)).findCase(name).isSome() 'union'
 		return unionConstructor(c, p: p, ms: ms, call: call, ut: nt, caseName: name, errs: errs)
 	end 'union'

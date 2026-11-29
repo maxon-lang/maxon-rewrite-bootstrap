@@ -4,6 +4,70 @@
 // The call is a static call of a function that only this call has, which lowers to a search of the cases (ir/enumlookup.maxon).
 let fromRawValueMethod = "fromRawValue"
 
+// fromName is maxon's lookup of a case by its name: `Color.fromName(name)` throws `noSuchCaseName` when no case of that name
+// carries no payload. It is a member of every enum and every union, read before a case of that name, as maxon's is. A literal
+// name is looked up where it is written, and one that names no case is refused there.
+let fromNameMethod = "fromName"
+
+// isFromName is whether the member name of a call written on the type nt is the lookup of the names of an enum or a union.
+function isFromName(p ast.Project, ms ast.ModuleState, nt ast.TypeID, name String) returns bool
+	let kind = kindOfType(p, ms: ms, t: nt)
+	return name == fromNameMethod and (kind == ast.TypeKind.enumTy or kind == ast.TypeKind.unionTy)
+end 'isFromName'
+
+// callEnumFromName types `Type.fromName(name)`, whose one argument is a String. A literal that names no case is E3034 at the
+// member, and one that names a case with a payload, which maxon builds from the payload written after the name, is not
+// supported yet (E2015): the case's own constructor builds it.
+function callEnumFromName(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, nt ast.TypeID, mutates errs diag.ErrorList) returns ast.TypeID
+	var specs = ast.ParamSpecList.create(0)
+	specs.push(ast.ParamSpec.make(positionalName.clone(), ty: p.builtins.stringTy, conv: ast.Convention.convLet))
+	let mark = errs.count()
+	let args = ast.callExprArgsRef(ms.tree(), id: call)
+	if ms.tree().listLen(args) > 0 'named'
+		let first = ast.argValue(ms.tree(), id: ms.tree().listAt(args, index: 0) as ast.NodeID)
+		if ms.tree().kindOf(first) == ast.NodeKind.strLit and ms.tree().strIsPlain(ast.strLitPartsRef(ms.tree(), id: first)) 'literal'
+			if not requireLiteralNamesCase(c, p: p, ms: ms, call: call, nt: nt, name: ast.strPartsText(ms.tree(), partsRef: ast.strLitPartsRef(ms.tree(), id: first)), errs: errs) 'namesNoCase'
+				return ast.noType
+			end 'namesNoCase'
+		end 'literal'
+	end 'named'
+	let ordered = bindArgs(c, p: p, ms: ms, call: call, callee: "{nameOfType(p, ms: ms, t: nt)}.{fromNameMethod}", specs: specs, receivers: 0, argsChecked: false, payload: false, errs: errs)
+	if failedSince(errs, mark: mark) 'badArgs'
+		return ast.noType
+	end 'badArgs'
+	var info = ast.CallInfo.make(ast.CallKind.callStatic, fn: lookupFunction(c, p: p, ms: ms, call: call, nt: nt, name: fromNameMethod, given: p.builtins.stringTy, intrinsic: ast.Intrinsic.intrEnumFromName), receiverTy: ast.noType)
+	info.paramSpecs = specs
+	info.intrinsic = ast.Intrinsic.intrEnumFromName
+	info.ordered = ordered
+	c.typing.calls.insert(call as Count, value: info)
+	return nt
+end 'callEnumFromName'
+
+// requireLiteralNamesCase refuses a literal name that no case of nt has (E3034 at the member), and one of a case that carries a
+// payload, which the call would have to build from arguments after the name (E2015).
+function requireLiteralNamesCase(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, nt ast.TypeID, name String, mutates errs diag.ErrorList) returns bool
+	let orig = ast.originOf(ms.types, reads: p.types, t: nt)
+	match ast.typeEntry(ms.types, reads: p.types, t: orig).findCase(name) 'case'
+		some(i) then return refusePayloadCase(c, p: p, ms: ms, call: call, nt: nt, name: name, payloads: ast.typeEntry(ms.types, reads: p.types, t: orig).cases[i].payload.count(), errs: errs)
+		none then break
+	end 'case'
+	var word = enumWord
+	if kindOfType(p, ms: ms, t: nt) == ast.TypeKind.unionTy 'union'
+		word = unionWord
+	end 'union'
+	failAt(c, p: p, ms: ms, node: call, code: diag.errEnumUnknownCase, msg: diag.enumUnknownCase(word, caseName: name), errs: errs)
+	return false
+end 'requireLiteralNamesCase'
+
+// refusePayloadCase refuses the lookup of the case name when the case carries payloads, and tells whether it carries none.
+function refusePayloadCase(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, nt ast.TypeID, name String, payloads Count, mutates errs diag.ErrorList) returns bool
+	if payloads == 0 'payloadFree'
+		return true
+	end 'payloadFree'
+	failAt(c, p: p, ms: ms, node: call, code: diag.errUnsupportedFeature, msg: "Unsupported: '{fromNameMethod}' of the case '{name}', which carries a payload: build it with '{nameOfType(p, ms: ms, t: nt)}.{name}(...)'", errs: errs)
+	return false
+end 'refusePayloadCase'
+
 // isFromRawValue is whether the member name of a call written on the type nt is the lookup of the raw values of an enum.
 function isFromRawValue(p ast.Project, ms ast.ModuleState, nt ast.TypeID, name String) returns bool
 	return name == fromRawValueMethod and kindOfType(p, ms: ms, t: nt) == ast.TypeKind.enumTy
@@ -46,7 +110,7 @@ function typeRawValueArgument(mutates c Checker, p ast.Project, mutates ms ast.M
 	if not requireConstantNamesCase(c, p: p, ms: ms, call: call, nt: nt, kind: kind, given: given, errs: errs) 'namesNoCase'
 		return ast.noType
 	end 'namesNoCase'
-	let lookup = lookupFunction(c, p: p, ms: ms, call: call, nt: nt, given: given)
+	let lookup = lookupFunction(c, p: p, ms: ms, call: call, nt: nt, name: fromRawValueMethod, given: given, intrinsic: ast.Intrinsic.intrEnumFromRawValue)
 	var info = ast.CallInfo.make(ast.CallKind.callStatic, fn: lookup, receiverTy: ast.noType)
 	info.paramSpecs.push(ast.ParamSpec.make(positionalName.clone(), ty: given, conv: ast.Convention.convLet))
 	info.intrinsic = ast.Intrinsic.intrEnumFromRawValue
@@ -55,15 +119,15 @@ function typeRawValueArgument(mutates c Checker, p ast.Project, mutates ms ast.M
 	return nt
 end 'typeRawValueArgument'
 
-// lookupFunction is the function that the call at node is a call of: the lookup of the enum nt, which takes an argument of
-// the type given and throws what no case of the enum answers to.
-function lookupFunction(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, nt ast.TypeID, given ast.TypeID) returns ast.FuncID
-	var fn = ast.FuncEntry.make(fromRawValueMethod.clone(), visibility: publicVisibility.clone(), module: c.modID, nodeID: call)
+// lookupFunction is the function that the call at node is a call of: the lookup name of the enum or the union nt, which takes
+// an argument of the type given, lowers to the intrinsic and throws what no case answers to.
+function lookupFunction(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, nt ast.TypeID, name String, given ast.TypeID, intrinsic ast.Intrinsic) returns ast.FuncID
+	var fn = ast.FuncEntry.make(name.clone(), visibility: publicVisibility.clone(), module: c.modID, nodeID: call)
 	fn.ownerTy = nt
 	fn.isStatic = true
 	fn.retTy = nt
 	fn.errTy = p.builtins.enumLookupErrorTy
-	fn.intrinsic = ast.Intrinsic.intrEnumFromRawValue
+	fn.intrinsic = intrinsic
 	fn.paramTypes.push(given)
 	fn.params.push(ast.ParamSpec.make(positionalName.clone(), ty: given, conv: ast.Convention.convLet))
 	return ast.allocFunc(ms.funcs, module: c.modID, f: fn)
