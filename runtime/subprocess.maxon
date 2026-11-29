@@ -689,8 +689,10 @@ end 'runChild'
 // startTrackedChild starts the child that a request describes, as startChild does, with the tracking of the process's descendants
 // decided before it (process.maxon).
 function startTrackedChild(request Count, run Count) returns Count
-	descendantsBeforeStart()
-	return startChild(request, run: run)
+	let held = descendantsBeforeStart()
+	let failure = startChild(request, run: run)
+	descendantsAfterStart(held, pid: wordAt(waitOf(run), offset: waitPidOffset), started: failure == 0)
+	return failure
 end 'startTrackedChild'
 
 // osRun runs an executable with arguments and gives its exit code, and stores what the child wrote to its standard output
@@ -1764,6 +1766,7 @@ end 'osRunInput'
 		let bound = __Raw.wrappingAdd(osClockMillis(), right: treeEndBoundMs)
 		var leaderEnded = false
 		while true 'ending'
+			reapAdoptedOrphans()
 			let refused = killChild(pid)
 			if leaderEnded and refused == 0 'ended'
 				return 0
@@ -1797,6 +1800,7 @@ end 'osRunInput'
 		let pid = wordAt(wait, offset: waitPidOffset)
 		let bound = __Raw.wrappingAdd(osClockMillis(), right: treeEndBoundMs)
 		while true 'poll'
+			reapAdoptedOrphans()
 			if (isReaped(wait) or childWaited(wait, child: pid, options: waitNoHang)) and noSuchGroup(signalGroup(pid, signal: noSignal)) 'gone'
 				return true
 			end 'gone'

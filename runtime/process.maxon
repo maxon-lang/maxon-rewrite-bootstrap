@@ -60,7 +60,8 @@ let trackDeciding = 1 as Count
 let trackOff = 2 as Count
 
 // The tracking's record, kept for the life of the process: the code of the gate (0 where no token armed it), the copy of the
-// token and its length, and the host's part, Windows' job.
+// token and its length, and the host's part: Windows' job; on Linux the ids of the children the process started, their count and
+// room, and the lock that a start and a reap of the orphans take (reapAdoptedOrphans).
 let trackGateOffset = 0 as Count
 
 let trackTokenOffset = 8 as Count
@@ -69,7 +70,17 @@ let trackTokenLengthOffset = 16 as Count
 
 let trackHostOffset = 24 as Count
 
-let trackRecordBytes = 32 as Count
+let trackHostCountOffset = 32 as Count
+
+let trackHostCapacityOffset = 40 as Count
+
+let trackHostLockOffset = 48 as Count
+
+let trackRecordBytes = 56 as Count
+
+let unlocked = 0 as Count
+
+let locked = 1 as Count
 
 // descendantEndBoundMs is how long an end waits for the descendants it killed to end, maxon's five seconds.
 let descendantEndBoundMs = 5000 as Count
@@ -134,10 +145,43 @@ function schedulerOfThread() returns Count
 	return __Raw.loadWord(__Raw.threadContext(), offset: contextSchedulerOffset)
 end 'schedulerOfThread'
 
-// descendantsBeforeStart decides the tracking before a child starts, so that every child is started with it in place.
-function descendantsBeforeStart()
-	_ = descendantTracking(schedulerOfThread())
+// descendantsBeforeStart decides the tracking before a child starts, so that every child is started with it in place, and gives
+// its record, held for the start where the host keeps the children it starts (hostHoldsStarts), or 0.
+function descendantsBeforeStart() returns Count
+	let tracking = descendantTracking(schedulerOfThread())
+	if tracking <= trackOff or not hostHoldsStarts() 'unheld'
+		return 0
+	end 'unheld'
+	while __Raw.compareExchange(tracking, offset: trackHostLockOffset, expected: unlocked, desired: locked) != unlocked 'lock'
+		__Raw.spinPause()
+	end 'lock'
+	return tracking
 end 'descendantsBeforeStart'
+
+// descendantsAfterStart records the child that a start held by descendantsBeforeStart made, when it made one, and lets the hold
+// go.
+function descendantsAfterStart(tracking Count, pid Count, started bool)
+	if tracking == 0 'unheld'
+		return
+	end 'unheld'
+	if started 'record'
+		let count = __Raw.loadWord(tracking, offset: trackHostCountOffset)
+		let capacity = __Raw.loadWord(tracking, offset: trackHostCapacityOffset)
+		var children = __Raw.loadWord(tracking, offset: trackHostOffset)
+		if count == capacity 'full'
+			let grown = __Raw.wrappingAdd(capacity, right: capacity)
+			let room = keep(entriesBytes(grown, each: wordBytes))
+			copyBytes(children, target: room, count: entriesBytes(capacity, each: wordBytes))
+			unkeep(children, bytes: entriesBytes(capacity, each: wordBytes))
+			children = room
+			__Raw.storeWord(tracking, offset: trackHostOffset, value: children)
+			__Raw.storeWord(tracking, offset: trackHostCapacityOffset, value: grown)
+		end 'full'
+		__Raw.storeWord(children, offset: entriesBytes(count, each: wordBytes), value: pid)
+		__Raw.storeWord(tracking, offset: trackHostCountOffset, value: __Raw.wrappingAdd(count, right: 1))
+	end 'record'
+	__Raw.storeRelease(tracking, offset: trackHostLockOffset, value: unlocked)
+end 'descendantsAfterStart'
 
 // descendantTracking is the tracking's record, or trackOff, deciding it where no thread has: the thread that takes the word
 // decides, and any other waits until it has.
@@ -403,6 +447,7 @@ end 'foundReport'
 				descendantPause(greenThread)
 			end 'running'
 		end 'await'
+		reapAdoptedOrphans()
 		let needed = foundReport(found, report: report, capacity: capacity)
 		free(found)
 		return needed if complete else endFailed
@@ -519,9 +564,79 @@ end 'foundReport'
 		return state != unreadState and endedState(state)
 	end 'processEnded'
 
+	let startedFirstCapacity = 64 as Count
+
 	function hostTrack(tracking Count) returns bool
+		__Raw.storeWord(tracking, offset: trackHostOffset, value: keep(entriesBytes(startedFirstCapacity, each: wordBytes)))
+		__Raw.storeWord(tracking, offset: trackHostCapacityOffset, value: startedFirstCapacity)
 		return not failed(__Raw.syscall2(linuxSysPrctl, arg1: prSetChildSubreaper, arg2: 1))
 	end 'hostTrack'
+
+	// hostHoldsStarts is true: a subreaper's children are the ones it started and the orphans it adopted, which only it waits for,
+	// so it keeps the first apart (reapAdoptedOrphans).
+	function hostHoldsStarts() returns bool
+		return true
+	end 'hostHoldsStarts'
+
+	// startedHere is whether the tracking's list of the children the process started holds an id.
+	function startedHere(tracking Count, pid Count) returns bool
+		let children = __Raw.loadWord(tracking, offset: trackHostOffset)
+		for i in 0 upto __Raw.loadWord(tracking, offset: trackHostCountOffset) 'children'
+			if __Raw.loadWord(children, offset: entriesBytes(i, each: wordBytes)) == pid 'started'
+				return true
+			end 'started'
+		end 'children'
+		return false
+	end 'startedHere'
+
+	// reapAdoptedOrphans waits for each child of a subreaper that has ended and that it did not start: an orphan of a descendant,
+	// which the kernel made its child, and which nothing else waits for. A zombie stays in its process group until it is waited
+	// for, so a tree end that waits for a group to empty would wait for it forever. A child the process started is its run's or
+	// its event queue's to wait for. It reaps nothing while a start holds the list, and the next look does.
+	function reapAdoptedOrphans()
+		let tracking = __Raw.loadAcquire(schedulerOfThread(), offset: schedDescendantsOffset)
+		if tracking <= trackOff 'untracked'
+			return
+		end 'untracked'
+		if __Raw.compareExchange(tracking, offset: trackHostLockOffset, expected: unlocked, desired: locked) != unlocked 'busy'
+			return
+		end 'busy'
+		let own = osProcessId()
+		let directory = cStringOf(procDirectory)
+		let fd = __Raw.syscall4(linuxSysOpenat, arg1: atCwd(), arg2: directory, arg3: linuxOpenDirectory or linuxOpenCloseOnExec, arg4: 0)
+		free(directory)
+		if not failed(fd) 'opened'
+			let buffer = alloc(directoryBufferBytes)
+			let statBuffer = alloc(statBytes)
+			var listing = true
+			while listing 'batches'
+				let filled = __Raw.syscall3(linuxSysGetdents64, arg1: fd, arg2: buffer, arg3: directoryBufferBytes)
+				if failed(filled) or filled == 0 'done'
+					listing = false
+					continue 'batches'
+				end 'done'
+				var at = 0 as Count
+				while at < filled 'records'
+					let record = __Raw.wrappingAdd(buffer, right: at)
+					let pid = pidOfName(__Raw.wrappingAdd(record, right: linuxDirentNameOffset))
+					if pid != 0 'process'
+						var parent = 0 as Count
+						var nameStart = 0 as Count
+						var nameLength = 0 as Count
+						let state = readStat(pid, buffer: statBuffer, parentAddress: __Raw.addressOf(parent), nameStartAddress: __Raw.addressOf(nameStart), nameLengthAddress: __Raw.addressOf(nameLength))
+						if parent == own and endedState(state) and not startedHere(tracking, pid: pid) 'orphan'
+							_ = __Raw.syscall4(linuxSysWait4, arg1: pid, arg2: 0, arg3: waitNoHang, arg4: noUsage)
+						end 'orphan'
+					end 'process'
+					at = __Raw.wrappingAdd(at, right: __Raw.loadWord16(record, offset: linuxDirentLengthOffset))
+				end 'records'
+			end 'batches'
+			free(statBuffer)
+			free(buffer)
+			closeFd(fd)
+		end 'opened'
+		__Raw.storeRelease(tracking, offset: trackHostLockOffset, value: unlocked)
+	end 'reapAdoptedOrphans'
 
 	// pidOfName is the id that a name of /proc is, or 0 for a name that is not a number.
 	function pidOfName(name Count) returns Count
@@ -705,6 +820,14 @@ end 'foundReport'
 		return true
 	end 'hostTrack'
 
+	// hostHoldsStarts is false and reapAdoptedOrphans does nothing: launchd adopts an orphan here, and waits for it.
+	function hostHoldsStarts() returns bool
+		return false
+	end 'hostHoldsStarts'
+
+	function reapAdoptedOrphans()
+	end 'reapAdoptedOrphans'
+
 	// confirmStopped waits until a process it stopped is stopped, or has ended, a bounded number of looks.
 	function confirmStopped(pid Count, greenThread bool)
 		for _ in 0 upto stopConfirmRounds 'looks'
@@ -763,7 +886,7 @@ end 'foundReport'
 		let bytes = bytesNew()
 		let name = cStringOf(bootSessionName)
 		let room = alloc(uuidRoomBytes)
-		var size = uuidRoomBytes
+		var size = uuidRoomBytes as Count
 		let result = intResult(__Raw.callImport5("sysctlbyname", arg1: name, arg2: room, arg3: __Raw.addressOf(size), arg4: 0, arg5: 0))
 		free(name)
 		if result == 0 'read'
@@ -860,6 +983,11 @@ end 'foundReport'
 		return true
 	end 'hostTrack'
 
+	// hostHoldsStarts is false: Windows has no orphans to wait for, and its job holds the descendants.
+	function hostHoldsStarts() returns bool
+		return false
+	end 'hostHoldsStarts'
+
 	// hostSeal turns the token's mark into the inert one in the environment, which the processes this one starts are given.
 	function hostSeal(tracking Count, armed bool)
 		if not armed 'untokened'
@@ -875,7 +1003,7 @@ end 'foundReport'
 
 	// jobIds lists the ids of the processes of the job into a block it gives, its count of ids listed at jobListedOffset, or 0.
 	function jobIds(job Count) returns Count
-		var ids = jobListFirstIds
+		var ids = jobListFirstIds as Count
 		while true 'list'
 			let bytes = __Raw.wrappingAdd(jobIdsOffset, right: entriesBytes(ids, each: wordBytes))
 			let list = alloc(bytes)
@@ -894,7 +1022,7 @@ end 'foundReport'
 	// imageName is the name of the executable of a process, the last part of its path, as UTF-8 in a block of imagePathUnits
 	// units it fills, with its length at lengthAddress.
 	function imageName(process Count, room Count, lengthAddress Count) returns Count
-		var units = imagePathUnits
+		var units = imagePathUnits as Count
 		if dword(__Raw.callImport4("QueryFullProcessImageNameW", arg1: process, arg2: 0, arg3: room, arg4: __Raw.addressOf(units))) == 0 'unnamed'
 			__Raw.storeWord(lengthAddress, offset: 0, value: 0)
 			return room
@@ -987,7 +1115,7 @@ end 'foundReport'
 		let key = wideOf(machineGuidKey)
 		let value = wideOf(machineGuidValue)
 		let room = alloc(machineGuidUnits * (wideUnitBytes + maxUtf8BytesPerUnit))
-		var size = machineGuidUnits * wideUnitBytes
+		var size = (machineGuidUnits * wideUnitBytes) as Count
 		let result = dword(__Raw.callImport7("RegGetValueW", arg1: hkeyLocalMachine, arg2: key, arg3: value, arg4: registryStringFlags, arg5: 0, arg6: room, arg7: __Raw.addressOf(size)))
 		if result == 0 'read'
 			let units = wideLength(room)
