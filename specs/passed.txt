@@ -3248,6 +3248,8 @@ functions.md: six-args
 functions.md: subtract-order
 functions.md: unknown-function
 functions.md: unknown-function-as-the-only-throwing-call-of-a-throws-function
+functions.md: unknown-function-awaited-under-bare-if-try
+functions.md: unknown-function-awaited-under-if-try
 functions.md: unknown-function-awaited-under-try-with-a-fallback-value
 functions.md: unknown-function-is-a-closures-whole-body
 functions.md: unknown-function-result-after-a-managed-array-literal-element
@@ -5169,6 +5171,7 @@ model-linear.md: model-hand-ab-u-union-method
 model-linear.md: model-hand-ab-u-union-ok-case-only
 model-linear.md: model-hand-ab-u-union-same-name
 model-linear.md: model-hand-ab-y-try-handback-in-loop
+model-linear.md: model-hand-ab-y-try-handback-loop-carried
 model-linear.md: model-hand-ab-y-try-handback-original-after
 model-linear.md: model-hand-ab-y-try-handback-other-linear
 model-linear.md: model-hand-ab-y-try-handler-var
@@ -5383,6 +5386,7 @@ model-regions.md: model-hand-ad-k-param-keeper-twice
 model-regions.md: model-hand-ad-k-plain-twice
 model-regions.md: model-hand-ad-k-var-isolated-twice
 model-regions.md: model-hand-af-sh7-inner-let-iso-bx
+model-regions.md: model-hand-ag-m17-for-unique-array-copy
 model-regions.md: model-hand-ag-m18-for-unique-array-bare-read-call
 model-regions.md: model-hand-ag-u18-nested-for-unique-array
 model-regions.md: model-hand-ah-b-fresh-in-both-branches
@@ -5555,6 +5559,7 @@ model-unions.md: model-hand-ah-alias-before-nothing-rd
 model-unions.md: model-hand-ah-cond3-nothing-no
 model-unions.md: model-hand-ah-cond3-nothing-rd
 model-unions.md: model-hand-ah-f2-for-call-no
+model-unions.md: model-hand-ah-f2-for-copy-no
 model-unions.md: model-hand-ah-f2-for-nothing-no
 model-unions.md: model-hand-ah-f2-for-nothing-rd
 model-unions.md: model-hand-ah-f2-fparam-copy-no

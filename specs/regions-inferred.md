@@ -693,6 +693,7 @@ error E3197: <fragment>:16:2: cannot write 'n' through 'e', which is read-only, 
 ```
 
 <!-- test: ternary-joining-frozen-and-fresh-data-is-read-only -->
+<!-- skip: language difference: a frozen value has the type `frozen with T`, so arms, assignments and results that join frozen and fresh data have different types -->
 <!-- positions: moved -->
 `pinned if flag else Box.create(0)` joins frozen data with a fresh mutable box, so the merge is read-only and the write through it is refused.
 
@@ -4555,6 +4556,7 @@ end 'main'
 ```
 
 <!-- test: a-mixed-join-joined-with-immutable-data-is-not-written-through -->
+<!-- skip: language difference: a frozen value has the type `frozen with T`, so arms, assignments and results that join frozen and fresh data have different types -->
 <!-- positions: moved -->
 The result of `choose` may be `fixed`, so a mutable `p` does not make it writable: a result whose paths mix mutable and `immutable` data is read-only for the caller.
 
@@ -4587,6 +4589,7 @@ error E3197: <fragment>:22:2: cannot write 'n' through 'r', which is read-only
 ```
 
 <!-- test: a-mixed-join-joined-with-immutable-data-is-read-only-for-frozen-arguments -->
+<!-- skip: language difference: a frozen value has the type `frozen with T`, so arms, assignments and results that join frozen and fresh data have different types -->
 <!-- positions: moved -->
 Given frozen arguments the result of `choose` may be either frozen box, so writing through it is refused.
 

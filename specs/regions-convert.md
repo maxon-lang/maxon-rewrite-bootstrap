@@ -386,6 +386,7 @@ end 'main'
 ```
 
 <!-- test: plain-closure-capturing-a-variable-the-back-edge-assigns-frozen-data-is-refused -->
+<!-- skip: language difference: a frozen value has the type `frozen with T`, so arms, assignments and results that join frozen and fresh data have different types -->
 <!-- positions: moved -->
 Each trip builds `bump` over `e`, and `e = pinned` hands the next trip frozen data, so the plain closure would write the frozen box.
 

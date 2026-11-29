@@ -3732,6 +3732,7 @@ error E3197: <fragment>:10:10: cannot write 'a container' through 'a call result
 ```
 
 <!-- test: error.a-closure-capturing-a-let-array-cannot-write-it -->
+<!-- skip: language difference: a let is a read-only place, so a closure that writes a captured let is refused as a function value that writes what it captured (E3210), where maxon refuses the write through the let's immutable data (E3197) -->
 A closure that captures a `let` array and writes it is refused.
 ```maxon
 function main() returns ExitCode
