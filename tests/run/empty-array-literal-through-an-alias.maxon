@@ -16,7 +16,7 @@ end 'Shelf'
 typealias Words = Shelf with String
 
 function main() returns ExitCode
-	var names = Names{}
+	var names = Names.create(0)
 	names.push("a")
 	names.push("b")
 	let shelf = Words.make()

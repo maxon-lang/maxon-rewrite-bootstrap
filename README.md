@@ -4857,7 +4857,9 @@ is of that alias where the range the arithmetic computes is inside it, as maxon'
 `var w = i mod 7` over a `Count` `i` is a `Count`; arithmetic over bare numbers alone, or whose range leaves the alias
 (`var v = b * 2` over a `Byte` `b`), is still `E2004`. `Items{}` over an alias of an array is maxon's
 literal of an `Array` with every field at its default: a new empty array of the alias's element, as `Items.create(0)` is,
-written anywhere (a field it names is `E3011`).
+written in the body of the type that declares the alias or of an extension that does, as in maxon: elsewhere, and for an alias
+declared in no body, it is `E3076` (a field it names is `E3011`), and over a fixed array that states no count `E3194`, since it has no
+length to build at.
 
 **`Type from value`.** `Alias from [a, b]` is the array literal written as the alias's array: its element type is the alias's
 (`Ages from [1, 2]` over `typealias Ages = Array with Age`), so each element must fit it, a `var` may hold it, and the

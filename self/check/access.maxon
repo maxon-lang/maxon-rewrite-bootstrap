@@ -13,6 +13,14 @@ function checkStructLit(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 		end 'bound'
 	end 'named'
 	if typeHasKind(p, ms: ms, t: target, kind: ast.TypeKind.builtinArray) 'array'
+		if typeName != "Self" and not literalAliasDeclaredInOwner(c, p: p, ms: ms, e: e) 'restricted'
+			checkFail(c.modID, off: off, code: diag.errConstructorRestriction, msg: diag.constructorRestricted(typeName), errs: errs)
+			return ast.noType
+		end 'restricted'
+		if ast.originOf(ms.types, reads: p.types, t: target) == p.builtins.fixedArrayOrigin and not ast.statesCount(ms.types, reads: p.types, t: target) 'runtimeSized'
+			checkFail(c.modID, off: off, code: diag.errFixedArrayCreateForm, msg: "'{typeName}' states no length in its type, so 'create' needs one: write '{typeName}.create(n)'", errs: errs)
+			return ast.noType
+		end 'runtimeSized'
 		return checkEmptyArrayLit(c, p: p, ms: ms, e: e, t: target, errs: errs)
 	end 'array'
 	if target != ast.noType and target == c.owner and (typeHasKind(p, ms: ms, t: target, kind: ast.TypeKind.enumTy) or typeHasKind(p, ms: ms, t: target, kind: ast.TypeKind.unionTy)) 'caseType'
@@ -34,6 +42,26 @@ function checkStructLit(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 	end 'restricted'
 	return checkLiteralFields(c, p: p, ms: ms, e: e, rt: target, errs: errs)
 end 'checkStructLit'
+
+// literalAliasDeclaredInOwner is whether the literal e names a typealias that the body of the type whose code is checked, or
+// an extension of it in this module, declares: the one place a literal of a container alias is written, as in maxon.
+function literalAliasDeclaredInOwner(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns bool
+	match consumes ast.nodeDecl(p, ms: ms, node: e as Count) 'bound'
+		some(ref) then return aliasDeclaredInOwner(c, p: p, ms: ms, ref: ref)
+		none then return false
+	end 'bound'
+end 'literalAliasDeclaredInOwner'
+
+function aliasDeclaredInOwner(c Checker, p ast.Project, ms ast.ModuleState, ref ast.DeclRef) returns bool
+	if ref.module != c.modID or c.owner == ast.noType 'elsewhere'
+		return false
+	end 'elsewhere'
+	var owner = c.owner
+	if ast.typeKind(ms.types, reads: p.types, t: owner) == ast.TypeKind.typeParam and ast.typeEntry(ms.types, reads: p.types, t: owner).bounds.count() > 0 'ofInterface'
+		owner = ast.typeEntry(ms.types, reads: p.types, t: owner).bounds[0].ifaceTy
+	end 'ofInterface'
+	return ast.nestedIn(p, module: c.modID, ordinal: ref.ordinal, owner: ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: owner)).name)
+end 'aliasDeclaredInOwner'
 
 // checkEmptyArrayLit types `Items{}` over an array alias, maxon's literal of an Array with every field at its default: a new
 // empty array, as `Items.create(0)` is. An array has no field that a literal could give.

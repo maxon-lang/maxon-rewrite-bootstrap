@@ -239,6 +239,10 @@ function addMethod(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 		checkFail(c.modID, off: off, code: diag.errDuplicateDefinition, msg: "'{cloneMethod}' is built in for every type; name the method something else", errs: errs)
 		return
 	end 'clone'
+	if ast.typeEntry(ms.types, reads: p.types, t: nt).findField(m.name).isSome() 'field'
+		// The method is still declared, as maxon's is, so a call of it reports nothing more.
+		checkFail(c.modID, off: off, code: diag.errDuplicateDefinition, msg: diag.fieldAndMethod(m.name, typeName: ast.typeEntry(ms.types, reads: p.types, t: nt).name), errs: errs)
+	end 'field'
 	if ast.typeEntry(ms.types, reads: p.types, t: nt).findMethod(m.name).isSome() 'dup'
 		checkFail(c.modID, off: off, code: diag.errDuplicateDefinition, msg: diag.duplicateMethod(m.name, typeName: ast.typeEntry(ms.types, reads: p.types, t: nt).name), errs: errs)
 		return
@@ -293,16 +297,26 @@ function functionOf(consumes d ast.Decl) returns table.Option with ast.FuncDecl
 	end 'k'
 end 'functionOf'
 
-// returnsExitCode is whether the function returns a typealias named ExitCode.
+// returnsExitCode is whether the function returns a typealias named ExitCode whose range lies within the built-in one's,
+// which every target's exit status holds, as in maxon.
 function returnsExitCode(c Checker, p ast.Project, ms ast.ModuleState, f ast.FuncDecl) returns bool
 	if f.returnsRef == 0 'none'
 		return false
 	end 'none'
 	match consumes ast.nodeDecl(p, ms: ms, node: f.returnsRef as Count) 'bound'
-		some(ref) then return namesExitCode(ast.moduleDecl(p, ref: ref).clone())
+		some(ref) then return isExitCodeAlias(p, ms: ms, ref: ref)
 		none then return false
 	end 'bound'
 end 'returnsExitCode'
+
+function isExitCodeAlias(p ast.Project, ms ast.ModuleState, ref ast.DeclRef) returns bool
+	if not namesExitCode(ast.moduleDecl(p, ref: ref).clone()) 'other'
+		return false
+	end 'other'
+	let t = declaredTypeOrNone(p, ms: ms, ref: ref)
+	let builtin = p.builtins.exitCodeTy
+	return t == ast.noType or t == builtin or (ast.typeEntry(ms.types, reads: p.types, t: t).minVal.cmp(ast.typeEntry(ms.types, reads: p.types, t: builtin).minVal) >= 0 and ast.typeEntry(ms.types, reads: p.types, t: t).maxVal.cmp(ast.typeEntry(ms.types, reads: p.types, t: builtin).maxVal) <= 0)
+end 'isExitCodeAlias'
 
 function namesExitCode(consumes d ast.Decl) returns bool
 	return match consumes d 'k'

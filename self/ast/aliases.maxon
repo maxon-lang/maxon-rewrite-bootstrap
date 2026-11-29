@@ -293,6 +293,40 @@ function nestedOwnerLength(name String) returns table.Option with Count
 	return last
 end 'nestedOwnerLength'
 
+// nestedIn is whether the declaration at ordinal of module is a typealias that the body of the type named owner, or an
+// extension of it, declares: an extension writes the module before the type's name.
+export function nestedIn(p Project, module diag.ModuleID, ordinal DeclOrdinal, owner String) returns bool
+	if module == diag.stdlibID 'std'
+		return nestedAmong(p.stdlib.nested, ordinal: ordinal, owner: owner)
+	end 'std'
+	return nestedAmong(p.modules[modIndex(module)].nested, ordinal: ordinal, owner: owner)
+end 'nestedIn'
+
+function nestedAmong(nested NestedAliasList, ordinal DeclOrdinal, owner String) returns bool
+	for i in 0 upto nested.count() 'each'
+		if nested[i].ordinal == ordinal 'found'
+			return endsWithName(nested[i].owner, name: owner)
+		end 'found'
+	end 'each'
+	return false
+end 'nestedAmong'
+
+// endsWithName is whether written is name, or a name of a module followed by name.
+function endsWithName(written String, name String) returns bool
+	let n = name.byteLength()
+	let w = written.byteLength()
+	if n > w or (n < w and written.byteAt(w - n - 1) != nestedOwnerSeparator) 'other'
+		return false
+	end 'other'
+	let from = w - n
+	for i in 0 upto n 'each'
+		if written.byteAt(try from + i otherwise panic("a byte of a name is past its end")) != name.byteAt(i) 'differs'
+			return false
+		end 'differs'
+	end 'each'
+	return true
+end 'endsWithName'
+
 // nestedMembers adds to out the typealiases that the body of the type owner, or an extension of it, declares in the module
 // declaring, by the name the owner's code writes, as far as code of the module from may name them.
 export function nestedMembers(p Project, declaring diag.ModuleID, owner String, from diag.ModuleID, mutates out DeclRefIndex)
