@@ -4522,7 +4522,7 @@ Inside a type's methods, and in an extension's, a bare call `helper(...)` names 
 a bare field name names a field: an instance method is called on `self`, a static one on the type, and either outranks a
 function of the same name. A static method has no `self`, so a bare call of an instance method in it, and a call of one
 by its type's name with no argument (`Counter.bump()`), is `E3193`; with arguments, the first is the value it is called on,
-of that type, and the rest are the method's (`Counter.bump(c, by: 1)` is `c.bump(by: 1)`), as in maxon. A local variable of that name comes first, and a closure or a behaviour inside the
+of that type, and the rest are the method's (`Counter.bump(c, by: 1)` is `c.bump(1)`), as in maxon. A local variable of that name comes first, and a closure or a behaviour inside the
 method does not see the method.
 
 An extension of a built-in generic type names its parameters as the built-in table does: `Element` for `Array` and
@@ -4895,6 +4895,12 @@ payload as the arguments after the name, positional and as many as the case decl
 `E3036` at `fromName` for another count), and is that case's constructor, as in maxon, which cannot fail and so takes no
 `try` (`E3944`, which `fix` removes). Any other call lowers, as
 `fromRawValue` does, to a compare of the name with each case's in turn (intrinsic `EnumFromName`).
+
+**`unionCases`.** A union a case of which carries a payload has the companion enum `Shape.unionCases`, as maxon's does: a
+case for each of the union's, in its order and without a payload, so code names, matches and looks up the union's tag
+(`Shape.unionCases.circle`, `Shape.unionCases.fromRawValue(2)`, `function describe(k Shape.unionCases)`). Its raw values are
+the union's where they are numbers, and otherwise each case's place. The parser declares it beside the union, as it declares
+a type's message union.
 
 **Records and functions.** A raw value that is no literal is a **constant of the program**, checked, ordered and lowered as a
 top-level `let` is (`static let` and module `let` alike): a record literal whose fields are constants (`OpMeta{latency: 1}`,
@@ -6273,8 +6279,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   map is held while the body runs, so a body that changes it is `E3186` where maxon re-reads it; so is a `List` or a
   `String` that the body changes, where maxon's loop over a list ends when it finds no next node. A loop over a `String`
   gives each grapheme cluster as a `String`, a view of the walked String's bytes, where maxon's gives a `Character`. `E.allCases`
-  and `E.allCaseNames` are a new array each time they are read, since an array has one owner, and `Shape.unionCases` is not
-  supported. Not supported, and skipped by the converter: a loop over `graphemes()`, `characters()` or `lines()`; a loop over `split(delimiter)` walks the array of its pieces. maxon's `for (iter, x) in xs.withIterator()`, whose iterator the
+  and `E.allCaseNames` are a new array each time they are read, since an array has one owner. Not supported, and skipped by the converter: a loop over `graphemes()`, `characters()` or `lines()`; a loop over `split(delimiter)` walks the array of its pieces. maxon's `for (iter, x) in xs.withIterator()`, whose iterator the
   body asks for `iter.index()`, is `for (i, x) in xs.enumerated()` here, as in Hylo and Swift: the loop binds the index
   itself and there is no iterator object, so an array is walked with its indexes at the cost of the plain loop, and any
   other collection with the count of its passes, which is what a range's `index()` gives in maxon. The
@@ -6402,8 +6407,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   range, and `int(5)` is a syntax error (`E2010`) where `bits(5)` is `E3148`. A cast to the alias a value already has is
   not refused as unneeded (`E3010`), as for every other alias.
 - Raw values (see "Raw values"): integer, float and string raw values of an enum, and an integer, float or string tag on a
-  union case; a case written with a character has none yet, and `unionCases` (so no `Shape.unionCases.fromRawValue`
-  either), comparing a case with its raw value and using it where a number is expected are the library's and are not here.
+  union case; a case written with a character has none yet, and comparing a case with its raw value and using it where a number is expected are the library's and are not here.
   An enum whose cases write raw values interpolates its raw value, as maxon's does, and one that writes none its name.
   A record or function raw value is a constant, as maxon's is, where a call of a literal factory is the literal filled by its
   arguments (maxon reads `Meta.create(1)` so too, never running `create`); here the factory is declared and its body must be

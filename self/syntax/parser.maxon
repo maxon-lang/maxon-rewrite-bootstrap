@@ -1144,7 +1144,7 @@ function pushDecl(mutates decls ast.DeclList, t ast.Tree, consumes d ast.Decl, u
 		funcDecl(_) then break
 		constDecl(_) then break
 		enumDecl(ed) then staticMemberDecls(ed.statics, owner: ed.name, visibility: ed.visibility, out: nested)
-		unionDecl(ud) then staticMemberDecls(ud.statics, owner: ud.name, visibility: ud.visibility, out: nested)
+		unionDecl(ud) then unionMemberDecls(ud, t: t, out: nested)
 		aliasDecl(_) then break
 	end 'k'
 	decls.push(d)
@@ -1196,6 +1196,45 @@ function messageUnionDecl(td ast.TypeDecl, mutates out ast.DeclList, unionNames 
 	end 'methods'
 	out.push(ast.Decl.unionDecl(ud))
 end 'messageUnionDecl'
+
+// unionMemberDecls files the static lets of a union's body and its companion (unionCasesDecl).
+function unionMemberDecls(ud ast.UnionDecl, t ast.Tree, mutates out ast.DeclList)
+	staticMemberDecls(ud.statics, owner: ud.name, visibility: ud.visibility, out: out)
+	unionCasesDecl(ud, t: t, out: out)
+end 'unionMemberDecls'
+
+// unionCasesDecl files `Union.unionCases`, the companion enum of a union a case of which carries a payload, as maxon's: a case
+// for each of the union's, in its order and at its node, and visible where the union is. Its raw values are the union's where
+// they are its tag, a number or a character; a union whose cases write strings, or none, has a companion whose cases write
+// none, so each case's raw value is its place.
+function unionCasesDecl(ud ast.UnionDecl, t ast.Tree, mutates out ast.DeclList)
+	var payloads = false
+	var tagIsRaw = true
+	for i in 0 upto ud.cases.count() 'cases'
+		payloads = payloads or ud.cases[i].fields.count() > 0
+		tagIsRaw = tagIsRaw and ud.cases[i].raw != 0 and isTagLiteral(t.kindOf(ud.cases[i].raw))
+	end 'cases'
+	if not payloads 'payloadFree'
+		return
+	end 'payloadFree'
+	var ed = ast.EnumDecl.make(ud.id)
+	ed.name = ast.nestedAliasName(ud.name, name: ast.unionCasesMember)
+	ed.visibility = ud.visibility.clone()
+	for i in 0 upto ud.cases.count() 'each'
+		var kind = ast.EnumCaseDecl.make(ud.cases[i].id)
+		kind.name = ud.cases[i].name.clone()
+		if tagIsRaw 'mirrors'
+			kind.raw = ud.cases[i].raw
+		end 'mirrors'
+		ed.cases.push(kind)
+	end 'each'
+	out.push(ast.Decl.enumDecl(ed))
+end 'unionCasesDecl'
+
+// isTagLiteral is whether a raw value written so is a union's tag: a number, negated or not, or a character.
+function isTagLiteral(kind ast.NodeKind) returns bool
+	return kind == ast.NodeKind.intLit or kind == ast.NodeKind.floatLit or kind == ast.NodeKind.charLit or kind == ast.NodeKind.unaryExpr
+end 'isTagLiteral'
 
 // staticMemberDecls files the static lets of the body of the declaration owner, whose visibility bounds theirs.
 function staticMemberDecls(statics ast.ConstDeclList, owner String, visibility String, mutates out ast.DeclList)

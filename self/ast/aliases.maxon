@@ -338,6 +338,16 @@ function bodyHasAlias(aliases AliasDeclList, id NodeID) returns bool
 	return false
 end 'bodyHasAlias'
 
+// unionCasesMember names the companion enum of a union with a payload, maxon's `Shape.unionCases`: a case for each of the
+// union's, in its order, without a payload, so that code can name and match the union's tag.
+export let unionCasesMember = "unionCases"
+
+// isUnionCasesCompanion is whether the enum named so is the companion of a union, which only the parser declares: no name
+// written in a source file has a dot.
+export function isUnionCasesCompanion(name String) returns bool
+	return isNestedAlias(name)
+end 'isUnionCasesCompanion'
+
 // isNestedAlias is whether the name is that of a typealias declared in a type's body.
 export function isNestedAlias(name String) returns bool
 	return nestedOwnerLength(name).isSome()

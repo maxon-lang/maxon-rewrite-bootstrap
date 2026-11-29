@@ -150,7 +150,7 @@ function main() returns ExitCode
 	let c = Shape.unionCases.circle
 	let s = Shape.unionCases.square
 	let p = Shape.unionCases.point
-	let total = describe(c) + describe(s) + describe(p)
+	let total = try describe(c) + describe(s) + describe(p) otherwise panic("out of range")
 	if total == 600 'check'
 		return 0
 	end 'check'

@@ -9330,6 +9330,11 @@ unicode-scalar-values.md: error.surrogate-escape-in-a-string-literal
 unicode-scalar-values.md: error.surrogate-escape-in-an-interpolated-string
 union-cases.md: error.mismatched-union-end-label
 union-cases.md: multi-line-payload-declaration
+union-cases.md: union-cases.basic-construct
+union-cases.md: union-cases.companion-mirrors-backing
+union-cases.md: union-cases.fromrawvalue-roundtrip
+union-cases.md: union-cases.match-exhaustive
+union-cases.md: union-cases.rawvalue-companion-roundtrip
 union-cases.md: union-cases.runtime-accessors
 union-cases.md: union-payload.error.wrong-enum
 union-cases.md: union-payload.error.wrong-struct

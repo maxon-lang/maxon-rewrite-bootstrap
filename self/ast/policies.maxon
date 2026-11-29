@@ -72,14 +72,20 @@ end 'interfaceMessage'
 // messageUnionOf is the message union of the type nt, `nt.Message`, which the parser declares for a type a message of which
 // names a policy, or noType.
 export function messageUnionOf(p Project, ms ModuleState, nt TypeID) returns TypeID
-	return match consumes bodyAlias(p, ms: ms, t: nt, member: messageUnionMember) 'union'
+	return nestedTypeOf(p, ms: ms, nt: nt, member: messageUnionMember)
+end 'messageUnionOf'
+
+// nestedTypeOf is the type that the parser declares for the type nt under the member name, its message union or its
+// companion, or noType where it declares none.
+export function nestedTypeOf(p Project, ms ModuleState, nt TypeID, member String) returns TypeID
+	return match consumes bodyAlias(p, ms: ms, t: nt, member: member) 'union'
 		some(ref) gives match consumes declType(p, ms: ms, ref: ref) 'declared'
 			some(t) gives t
 			none gives noType
 		end 'declared'
 		none gives noType
 	end 'union'
-end 'messageUnionOf'
+end 'nestedTypeOf'
 
 // messageCase is the case of the message union u that the message kind named so is.
 export function messageCase(tt TypeSlot, reads TypeTable, u TypeID, kind String) returns Count
