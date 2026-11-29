@@ -80,6 +80,12 @@ func sharedAlike(path string) bool { return path == readme }
 // converter or the gate is the full gate against a main that the landing was not checked on yet, and never again against the
 // commits that only came after its full gate passed.
 func classifyLanding(own, over []string, checked bool) (landTier, string) {
+	// The rows of the self compile times that a landing adds after its push are no change to what a gate checks.
+	gained := slices.DeleteFunc(slices.Clone(over), isSelfTimes)
+	if len(over) > 0 && len(gained) == 0 {
+		return tierNone, "main gained only rows of " + selfTimesPath
+	}
+	own, over = slices.DeleteFunc(slices.Clone(own), isSelfTimes), gained
 	var common, regenerated []string
 	for _, p := range own {
 		switch {

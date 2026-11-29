@@ -1,0 +1,280 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+// `gate selftime` records how long the compiler takes to build self/, so that the cost of the compiler's own build is on record
+// at every landing (`gate land` runs it after a push that changes the compiler, land.go) and not only when somebody remembers.
+// It builds self/ with the seed (C1), with C1 (C2) and with C2 once more, each without the build cache, and appends a row to
+// docs/self-compile-times.md. A row holds the lines of self/, the three wall times, the size of C2's code, the peaks of the
+// memory of C2's build and the host: the times of two hosts are not comparable, and the watch (selftimewatch.go) compares a host
+// only with itself. The numbers are a record and not a benchmark, except that C2's time is the best of selfTimeRuns builds.
+
+const (
+	selfTimeCommand = "selftime"
+	treeFlag        = "--tree="
+	commitFlag      = "--commit="
+	noteFlag        = "--note="
+	tableFlag       = "--table="
+)
+
+// selfTimeUsage is what a refused argument is told the arguments are.
+const selfTimeUsage = treeFlag + "<dir> " + commitFlag + "<rev> " + noteFlag + "<text> " + tableFlag + "<file>"
+
+// selfTimeRuns is how many times C2 builds self/, of which the fastest is the row's C2 time.
+const selfTimeRuns = 3
+
+// isSelfTimes is whether the path (with slashes) is the table of the rows.
+func isSelfTimes(path string) bool { return path == selfTimesPath }
+
+// selfTimeTrigger is what a landing changes to have the build of self/ on its commit timed: the compiler and its runtime, but not the
+// skip table, whose rows say which spec tests run and change no code of the compiler. A landing of specs, tools or documents has no
+// effect on the time of the build.
+var selfTimeTrigger = except(under("self/", "runtime/"), "a row of the skip table changes no code of the compiler", skipTable)
+
+// callsForSelfTime is whether the files that a landing changes call for a timing of the build.
+func callsForSelfTime(changed []string) bool { return len(matching(changed, selfTimeTrigger)) > 0 }
+
+// tableMode is the mode a table of rows is written with, which an existing file keeps.
+const tableMode = 0o644
+
+// selfTimeOptions are the arguments of `gate selftime`.
+type selfTimeOptions struct {
+	// tree is the checkout whose self/ is built, with its own seed, runtime/ and stdlib/: the repository's own by default. A
+	// measurement of an older commit is made in a worktree of it.
+	tree string
+	// commit is the revision of the tree that the row is for (HEAD by default), and note is what the row says of it (its subject).
+	commit, note string
+	// table is the file the row is written to.
+	table string
+}
+
+func parseSelfTime(args []string) (selfTimeOptions, error) {
+	o := selfTimeOptions{tree: ".", commit: landHead, table: selfTimesPath}
+	for _, a := range args {
+		switch {
+		case strings.HasPrefix(a, treeFlag):
+			o.tree = fromLaunchDir(strings.TrimPrefix(a, treeFlag))
+		case strings.HasPrefix(a, commitFlag):
+			o.commit = strings.TrimPrefix(a, commitFlag)
+		case strings.HasPrefix(a, noteFlag):
+			o.note = strings.TrimPrefix(a, noteFlag)
+		case strings.HasPrefix(a, tableFlag):
+			o.table = fromLaunchDir(strings.TrimPrefix(a, tableFlag))
+		default:
+			return o, fmt.Errorf("selftime: no argument %q: it takes %s", a, selfTimeUsage)
+		}
+	}
+	return o, nil
+}
+
+// selfTimeMain is `gate selftime`: it measures, writes the row and says it.
+func selfTimeMain(h host, args []string) error {
+	o, err := parseSelfTime(args)
+	if err != nil {
+		return err
+	}
+	// The table is read before the builds, which take a while to end in a file that cannot take their row.
+	if err := checkSelfTimeTable(o.table); err != nil {
+		return err
+	}
+	record, err := measureSelfTime(context.Background(), h, o, os.Stdout)
+	if err != nil {
+		return err
+	}
+	watch, err := recordSelfTime(o.table, &record)
+	if err != nil {
+		return err
+	}
+	fmt.Println(record.row())
+	if watch.marked() {
+		fmt.Println(watch.words)
+	}
+	return nil
+}
+
+// memoryPeaks are the most memory a process held, in bytes, 0 for one that the system does not tell.
+type memoryPeaks struct {
+	// resident is the most physical memory it held at once: its peak working set on Windows, its maximum resident set elsewhere.
+	resident uint64
+	// commit is the most it had committed, which only Windows tells.
+	commit uint64
+}
+
+// buildTime is a build of self/ as it was measured.
+type buildTime struct {
+	elapsed time.Duration
+	memoryPeaks
+}
+
+// selfBuilder runs the compiler on self/ of the tree, uncached, and writes the executable to output.
+type selfBuilder func(tree, compiler, output string) (buildTime, error)
+
+// codeSizer is the size of the code of an executable.
+type codeSizer func(executable string) (uint64, error)
+
+// measureSelfTime builds self/ of the options' tree with the seed, C1 and C2, and gives the record of the builds: everything but
+// the watch. The caller holds the machine's lock of the heavy commands, which the builds take every core of.
+func measureSelfTime(ctx context.Context, h host, o selfTimeOptions, out io.Writer) (selfTimeRecord, error) {
+	o.tree = abs(o.tree)
+	git := landGit{dir: o.tree}
+	info, err := git.run(ctx, "log", "-1", "--abbrev="+tipAbbrev, "--format=%h%n%cs%n%s", o.commit)
+	if err != nil {
+		return selfTimeRecord{}, err
+	}
+	commit, rest, _ := strings.Cut(info, "\n")
+	date, subject, _ := strings.Cut(rest, "\n")
+	if o.note == "" {
+		o.note = subject
+	}
+	lines, err := countSelfLines(o.tree)
+	if err != nil {
+		return selfTimeRecord{}, err
+	}
+	// The compilers that self/ builds find runtime/ and stdlib/ by walking up from their own executable: they are built inside the tree.
+	work := filepath.Join(o.tree, binDirName, fmt.Sprintf("selftime-%d", os.Getpid()))
+	if err := os.MkdirAll(work, 0o755); err != nil {
+		return selfTimeRecord{}, err
+	}
+	defer os.RemoveAll(work)
+	builds, err := timeSelfBuilds(selfTimeTools{tree: o.tree, seed: filepath.Join(o.tree, h.seed), work: work, exe: h.exe, build: buildSelf, size: codeSize, out: out})
+	if err != nil {
+		return selfTimeRecord{}, err
+	}
+	builds.date, builds.commit, builds.note, builds.host, builds.lines = date, commit, o.note, h.target, lines
+	return builds, nil
+}
+
+// selfTimeTools is what the builds of a measurement are made with, which a test replaces.
+type selfTimeTools struct {
+	tree, seed, work, exe string
+	build                 selfBuilder
+	size                  codeSizer
+	out                   io.Writer
+}
+
+// timeSelfBuilds is the seed's build of self/ into C1, C1's into C2, and C2's selfTimeRuns builds of it, the fastest of which is
+// the row's. A compiler that cannot build self/ leaves its own cell and the cells after it empty, as the first rows have them,
+// except the seed, whose failure is the repository's.
+func timeSelfBuilds(t selfTimeTools) (selfTimeRecord, error) {
+	var record selfTimeRecord
+	c1, c2, c3 := filepath.Join(t.work, "c1"+t.exe), filepath.Join(t.work, "c2"+t.exe), filepath.Join(t.work, "c3"+t.exe)
+	bySeed, err := t.build(t.tree, t.seed, c1)
+	if err != nil {
+		return record, fmt.Errorf("selftime: the seed does not build self/: %w", err)
+	}
+	record.seed = bySeed.elapsed
+	fmt.Fprintf(t.out, "the seed builds self/ in %d ms\n", bySeed.elapsed.Milliseconds())
+	byC1, err := t.build(t.tree, c1, c2)
+	if err != nil {
+		fmt.Fprintf(t.out, "selftime: C1 does not build self/: %v\n", err)
+		return record, nil
+	}
+	record.c1 = byC1.elapsed
+	fmt.Fprintf(t.out, "C1 builds self/ in %d ms\n", byC1.elapsed.Milliseconds())
+	var best buildTime
+	for run := 1; run <= selfTimeRuns; run++ {
+		byC2, err := t.build(t.tree, c2, c3)
+		if err != nil {
+			fmt.Fprintf(t.out, "selftime: C2 does not build self/: %v\n", err)
+			return record, nil
+		}
+		fmt.Fprintf(t.out, "C2 builds self/ in %d ms (run %d of %d)\n", byC2.elapsed.Milliseconds(), run, selfTimeRuns)
+		if run == 1 || byC2.elapsed < best.elapsed {
+			best = byC2
+		}
+	}
+	record.c2, record.peakResident, record.peakCommit = best.elapsed, best.resident, best.commit
+	if record.textBytes, err = t.size(c2); err != nil {
+		return record, fmt.Errorf("selftime: %w", err)
+	}
+	return record, nil
+}
+
+// buildSelf is the builder of a measurement: the compiler as a process, its wall time and the peaks of its memory.
+func buildSelf(tree, compiler, output string) (buildTime, error) {
+	cmd := exec.Command(compiler, "build", "self", "-o", output)
+	cmd.Dir = tree
+	cmd.Env = append(os.Environ(), cacheVariable+"=off")
+	var log bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &log, &log
+	start := time.Now()
+	peaks, err := runMeasured(cmd)
+	elapsed := time.Since(start)
+	if err != nil {
+		return buildTime{}, fmt.Errorf("%s build self: %w\n%s", compiler, err, log.String())
+	}
+	if !isFile(output) {
+		return buildTime{}, fmt.Errorf("%s build self wrote no %s", compiler, output)
+	}
+	return buildTime{elapsed, peaks}, nil
+}
+
+// countSelfLines is the lines of the tree's self/ that are not blank, which is what the rows have counted since the first.
+func countSelfLines(tree string) (int, error) {
+	lines := 0
+	err := filepath.WalkDir(filepath.Join(tree, "self"), func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || filepath.Ext(path) != ".maxon" {
+			return err
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		lines += countNonBlankLines(string(data))
+		return nil
+	})
+	return lines, err
+}
+
+func countNonBlankLines(text string) int {
+	n := 0
+	for line := range strings.Lines(text) {
+		if strings.TrimSpace(line) != "" {
+			n++
+		}
+	}
+	return n
+}
+
+// checkSelfTimeTable fails when the file cannot take a row: it is missing or has no table of rows, or has a row that is not read.
+func checkSelfTimeTable(table string) error {
+	text, err := os.ReadFile(table)
+	if err != nil {
+		return err
+	}
+	if _, err := readSelfTimeRows(string(text)); err != nil {
+		return fmt.Errorf("%s: %w", table, err)
+	}
+	return nil
+}
+
+// recordSelfTime marks the record by the watch against the table's rows and writes its row into the table, in the order of the
+// dates and in place of the row of its commit that a measurement made before.
+func recordSelfTime(table string, record *selfTimeRecord) (selfTimeWatch, error) {
+	text, err := os.ReadFile(table)
+	if err != nil {
+		return selfTimeWatch{}, err
+	}
+	rows, err := readSelfTimeRows(string(text))
+	if err != nil {
+		return selfTimeWatch{}, fmt.Errorf("%s: %w", table, err)
+	}
+	watch := watchSelfTime(rows, *record)
+	record.watch = watch.cell
+	updated, err := insertSelfTimeRow(string(text), *record)
+	if err != nil {
+		return selfTimeWatch{}, fmt.Errorf("%s: %w", table, err)
+	}
+	return watch, os.WriteFile(table, []byte(updated), tableMode)
+}

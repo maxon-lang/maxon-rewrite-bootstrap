@@ -10,6 +10,7 @@
 //	go run ./cmd/gate check --focused [--since=<rev>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]
 //	go run ./cmd/gate land [--squash --message-file=<path>] [--gated] [--dry-run] [--who=<name>] [--wait=<duration>] [--rounds=<n>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]
 //	go run ./cmd/gate suites [--host-only] <compiler> [test args...]
+//	go run ./cmd/gate selftime [--tree=<dir>] [--commit=<rev>] [--note=<text>] [--table=<file>]
 //	go run ./cmd/gate seed [--staged]
 //	go run ./cmd/gate specs [--advance-source] <maxon specs dir>
 //	go run ./cmd/gate specs --record
@@ -53,6 +54,9 @@ const usage = `usage:
                                      focused gate (it has just run on this tip), --dry-run does all but the push to main (README, "Tests")
   gate suites [--host-only] <compiler> [args...]
                                      the suites a compiler must pass (on arm64 Linux, which has no seed, the lanes it runs natively)
+  gate selftime [--tree=<dir>] [--commit=<rev>] [--note=<text>] [--table=<file>]
+                                     build self/ with the seed, C1 and C2 (the best of 3 builds) and write one row of the times, the
+                                     size of C2's code, its memory and this host to docs/self-compile-times.md (README, "Tests")
   gate seed [--staged]               renew the seeds, each proven to reproduce itself; --staged for a change of a layout\n                                     the seed bakes in, which it cannot compile the runtime of: run before committing it
   gate specs [--advance-source] <maxon specs dir>
                                      regenerate specs/ from maxon's spec tests and write specs/passed.txt again; specs/SOURCE
@@ -133,6 +137,8 @@ func gate() {
 		if !isLane(os.Args[1], args) {
 			printStepTable()
 		}
+	case selfTimeCommand:
+		err = selfTimeMain(h, args)
 	case "seed":
 		staged := len(args) == 1 && args[0] == "--staged"
 		if len(args) > 0 && !staged {

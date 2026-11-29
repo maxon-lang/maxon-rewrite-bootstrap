@@ -54,7 +54,7 @@ var binOwners = []binOwner{
 	{[]string{"specs-layout", "specs-layout.cache.tmp"}, "cmd/convert: the snippets written for fmt, and the cache while it is being written", perStep},
 	{[]string{"specs-fix-stage"}, "fixcache.go: the spec files that go through fix together", perStep},
 	{[]string{specTestOutputs}, "the spec tests (specs/subprocess.md), which write in the directory of the compiler that runs them", perStep},
-	{[]string{"selftime-*"}, "selftime.ps1: the compilers of a timing run", perStep},
+	{[]string{"selftime-*"}, "selftime.go: the compilers of a timing run", perStep},
 }
 
 // ownerOf is the owner of an entry of bin/ by its name, or false when none owns it.

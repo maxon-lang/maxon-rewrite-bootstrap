@@ -7,7 +7,7 @@ import (
 	"unsafe"
 )
 
-// heavyMutexName is lock.ps1's named mutex, so that selftime.ps1 and the gate exclude each other.
+// heavyMutexName is lock.ps1's named mutex, so that the scripts that take it and the gate exclude each other.
 const heavyMutexName = `Global\minimaxon-heavy`
 
 const (

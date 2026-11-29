@@ -92,10 +92,23 @@ naming the step. It prints a `Landing:` line when it takes the lock, and at the 
 session:
 
 ```
-Landed: <subject> at <sha> (gate <total>, slowest <two steps>; tier <x>)
+Landed: <subject> at <sha> (gate <total>, slowest <two steps>; tier <x>; self compile C2 <ms> ms on <host> (<ms> ms per 1000 lines of self/); its row is on main)
 ```
 
 (`tier <x>` is the highest tier of any round.)
+
+**The self compile time is recorded by the landing, not by you.** A landing whose commits change `self/` or `runtime/` (not
+the skip table alone, specs, `stdlib/`, `cmd/` or documents) builds `self/` on the commit it has pushed with `gate selftime`
+(best of three C2 builds, under the machine lock and **not** the landing lock), adds a row to `docs/self-compile-times.md`
+and pushes it as a commit of its own that changes only that file (under the landing lock for the fetch, rebase and push),
+and says so after `tier <x>` in the `Landed:` line. Never run `.\selftime.ps1` by hand after a task, never put a row in your
+own commit, and do not gate a row. A landing of other changes has no such part. **Read the line for `WATCH:`**: it means C2's
+time on this host is more than 3% over the median of this host's last five rows, or its time per 1000 lines of `self/` is;
+quote it in the report and say what in the landing could cause it (a code generator change, a larger table), or that nothing
+does. `self compile time NOT recorded` or `its row is committed here and NOT on main` means
+the landing happened and the row did not: say so, and run `go run ./cmd/gate selftime`, then commit and land the row. A main
+that gained only rows of that table is no change for the checks (tier `none`), and a conflict in the table is resolved by tool
+to the rows of both sides.
 
 The lock replaces the old "landing in 1 minute" message: it is what tells another agent to wait.
 

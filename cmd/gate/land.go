@@ -151,8 +151,12 @@ type landing struct {
 	regenerate func() error
 	// gateTimes says how long the steps run so far took, for the line that reports the landing.
 	gateTimes func() string
+	// selfTime times the build of self/ after a push that changes the compiler (selftimeland.go), nil to leave it out.
+	selfTime *selfTimer
 
 	branch string
+	// landed are the files that the commits about to be pushed change, which say whether the push calls for a timing.
+	landed []string
 	// tier is the highest tier that a rebase called for.
 	tier landTier
 	// checked is whether a recheck has passed: the checks of its tier ran on the landing's commits rebased onto a main, which is
@@ -195,6 +199,16 @@ func land(h host, args []string) error {
 		return withMachine(func() error {
 			return runLandTier(h, check, focusedOptions{maxonSpecs: o.maxonSpecs, maxonStdlib: o.maxonStdlib})
 		})
+	}
+	l.selfTime = &selfTimer{
+		measure: func(ctx context.Context) (record selfTimeRecord, err error) {
+			err = withMachine(func() (err error) {
+				record, err = measureSelfTime(ctx, h, selfTimeOptions{tree: ".", commit: landHead}, l.out)
+				return err
+			})
+			return record, err
+		},
+		record: func(record *selfTimeRecord) (selfTimeWatch, error) { return recordSelfTime(selfTimesPath, record) },
 	}
 	return l.run(ctx)
 }
@@ -316,7 +330,9 @@ func (l *landing) inRounds(ctx context.Context, subject string) error {
 			}
 			l.say("Landing time: %s from start to push; the lock was held %s over %d rounds and waited for %s",
 				l.now().Sub(l.started).Round(elapsedResolution), l.held.Round(elapsedResolution), n, l.waited.Round(elapsedResolution))
-			l.say("Landed: %s at %s (gate %s; tier %s)", subject, sha, l.gateTimes(), l.tier)
+			// The timing comes after the push, so that it holds up no landing, and is told on the landing's line.
+			selfTime := l.timeSelfBuild(ctx, subject)
+			l.say("Landed: %s at %s (gate %s; tier %s%s)", subject, sha, l.gateTimes(), l.tier, selfTime)
 			return nil
 		case result == roundDryRun:
 			return nil
@@ -524,8 +540,16 @@ func (l *landing) readyToPush(ctx context.Context, k landLocker, subject string)
 	}
 	if l.opts.dryRun {
 		l.say("Dry run: %s would be pushed to main now; nothing was pushed", subject)
+		return true, nil
 	}
-	return l.opts.dryRun, nil
+	base, err := l.git.mergeBase(ctx)
+	if err != nil {
+		return false, err
+	}
+	if l.landed, err = l.git.changedPaths(ctx, base, landHead); err != nil {
+		return false, err
+	}
+	return false, nil
 }
 
 // requireClean fails when the checkout has a tracked file that differs from its commit, which a rebase would refuse and a
@@ -638,6 +662,10 @@ func (l *landing) rebaseAndCheck(ctx context.Context, fetched bool, limit landTi
 	for _, path := range resolved {
 		l.say("The rebase conflicted in %s, resolved by tool: %s", path, resolutionText(path))
 	}
+	if tier == tierNone {
+		// What main gained is no change to anything a gate checks (the rows of the self compile times): what was checked still holds.
+		return tier, l.requireClean(ctx, "the rebase")
+	}
 	regenerates := tier == tierRegenerated || len(resolved) > 0
 	if regenerates {
 		if err := l.regenerate(); err != nil {
@@ -665,6 +693,8 @@ func resolutionText(path string) string {
 		return "the rows of both sides, sorted, with the scopes of a row both hold united"
 	case resolveRowsInFileOrder:
 		return "the rows of both sides, each where it was"
+	case resolveSelfTimes:
+		return "the rows of both sides, in the order of the dates of their commits, one for each commit and host"
 	case resolveRegenerate:
 		return "written again from the merged inputs"
 	case resolveByHand:

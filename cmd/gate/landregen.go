@@ -23,6 +23,9 @@ const (
 	// resolveRowsInFileOrder is a table of rows that people append to: the union of the two sides' rows, each side's rows where
 	// they were.
 	resolveRowsInFileOrder
+	// resolveSelfTimes is the table of the self compile times: the union of the two sides' rows in the order of the dates of the
+	// commits they measure, one row for each commit and host (unionSelfTimeRows).
+	resolveSelfTimes
 	// resolveRegenerate is a file that a generator writes: main's copy stays and the landing writes it again from the merged
 	// inputs.
 	resolveRegenerate
@@ -41,13 +44,15 @@ func specsOutput(path string) bool {
 // resolutionOf says how a conflict in the file is resolved. The files that a generator writes (isGeneratedFile, which the check
 // of the generators goes by) and those that the regeneration of specs/ writes (specsOutput, which convertSpecs deletes and
 // writes) are written again; the list of passes, which the spec runner writes sorted, and the skip table are the union of the
-// rows of the two sides.
+// rows of the two sides, and so is the table of the self compile times, which every landing that changes the compiler appends a row to.
 func resolutionOf(path string) conflictResolution {
 	switch {
 	case path == specsPassedPath:
 		return resolveRowsSorted
 	case path == skipTable:
 		return resolveRowsInFileOrder
+	case path == selfTimesPath:
+		return resolveSelfTimes
 	case isGeneratedFile(path) || specsOutput(path):
 		return resolveRegenerate
 	}

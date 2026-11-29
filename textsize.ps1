@@ -1,8 +1,8 @@
 # Get-TextSize is the size in bytes of the code of an executable. Of a Windows executable it is the virtual size of its
 # .text section, read from the section headers, so it is the code the compiler wrote and not the padding the file aligns
 # it to. A Linux executable of the compiler has no section headers: its code is its first segment after the file's
-# headers, read from the program headers, with the few bytes that align the code's start. Dot-sourced by bench.ps1 and
-# selftime.ps1.
+# headers, read from the program headers, with the few bytes that align the code's start. Dot-sourced by bench.ps1
+# (cmd/gate's selftime reads it in Go, selftimesize.go).
 $peSignatureOffsetAt = 0x3C
 $coffHeaderSize = 20
 $sectionHeaderSize = 40

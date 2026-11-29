@@ -40,6 +40,8 @@ type landRepo interface {
 	// commitRegenerated adds what the regeneration wrote to the tip's own commit: the tracked files that differ from it, and the
 	// files that the regeneration of specs/ made new. It makes no commit when nothing differs.
 	commitRegenerated(ctx context.Context) error
+	// commitSelfTimes commits the table of the self compile times, which differs from the tip, as a commit of its own with the message.
+	commitSelfTimes(ctx context.Context, message string) error
 
 	// fetchMain updates origin/main from origin.
 	fetchMain(ctx context.Context) error
@@ -280,12 +282,16 @@ func (g landGit) resolveConflict(ctx context.Context, path string) (bool, error)
 		}
 	}
 	merged := ""
-	if resolution == resolveRowsSorted {
-		if merged, err = unionPassedRows(texts[baseStage], texts[mainStage], texts[landingStage]); err != nil {
-			return false, fmt.Errorf("%s: %w", path, err)
-		}
-	} else {
+	switch resolution {
+	case resolveRowsSorted:
+		merged, err = unionPassedRows(texts[baseStage], texts[mainStage], texts[landingStage])
+	case resolveSelfTimes:
+		merged, err = unionSelfTimeRows(texts[baseStage], texts[mainStage], texts[landingStage])
+	default:
 		merged = unionRows(texts[baseStage], texts[mainStage], texts[landingStage])
+	}
+	if err != nil {
+		return false, fmt.Errorf("%s: %w", path, err)
 	}
 	if err := os.WriteFile(filepath.Join(g.dir, filepath.FromSlash(path)), []byte(merged), resolvedFileMode); err != nil {
 		return false, err
@@ -307,6 +313,14 @@ func (g landGit) commitRegenerated(ctx context.Context) error {
 		return err
 	}
 	_, err = g.run(ctx, "commit", "--quiet", "--all", "--amend", "--no-edit")
+	return err
+}
+
+func (g landGit) commitSelfTimes(ctx context.Context, message string) error {
+	if _, err := g.run(ctx, "add", "--", selfTimesPath); err != nil {
+		return err
+	}
+	_, err := g.run(ctx, "commit", "--quiet", "--message="+message, "--", selfTimesPath)
 	return err
 }
 

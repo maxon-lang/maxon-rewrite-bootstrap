@@ -1,6 +1,6 @@
 # Compile time of `self/`
 
-One build of `self/` per row (`.\selftime.ps1 -Note <stage>`).
+One build of `self/` per row (`go run ./cmd/gate selftime`; `.\selftime.ps1` calls it).
 
 ## Until 2026-11-21: built by the Go compiler
 
@@ -39,14 +39,26 @@ wall time of each building `self/`. The Go compiler was removed on 2026-11-21, a
 
 ## From 2026-11-21: built from the seed
 
-Seed is the wall time of `seed\minimaxon.exe` building `self/` into C1, C1 that of C1 building it into C2, and C2 that
-of C2 building it again, each without the build cache. `.text` bytes is the size of C2's code, read from its PE section
-header (`textsize.ps1`); rows before Phase 3 have none. Peak MB and Commit MB are of C2's build: the most physical
-memory the compiler held at once (its peak working set) and the most it had committed; rows before 2026-11-22 have
-neither.
+Seed is the wall time of the host's seed building `self/` into C1, C1 that of C1 building it into C2, and C2 that of C2
+building it again, each without the build cache. Rows since 2026-11-29 are written by `go run ./cmd/gate selftime`, which
+`gate land` runs after each push that changes `self/` or `runtime/` (not the skip table), so every such landing has a row;
+a row is one build each for the seed and C1, and for C2 the fastest of three. Date is the date of the commit measured (as
+`git log --format=%cs` gives it; the day of the measurement in the older rows), Commit its first eight digits, and Stage that commit's subject; the rows are in the order
+of the dates, a commit measured again on a host replaces its row, and a conflict between two landings' rows is resolved by
+tool to the union of the rows in that order, with one row for each commit and host. `self/` lines are the lines that are not
+blank. `.text` bytes is the size of C2's code (the virtual size of its `.text` section on Windows, its `__text` section on
+macOS, its first segment after the headers on Linux); rows before Phase 3 have none. Peak MB is the most physical memory C2's
+build held at once (its peak working set on Windows, its maximum resident set on Linux and macOS) and Commit MB the most it
+had committed, which only Windows tells: `—` on the other hosts, and on rows before 2026-11-22. The numbers of one host are
+not those of another: Host is `x64-windows`, `arm64-macos` or `x64-linux`, and the watch compares a row only with the last
+five rows of its own host. Watch is empty, or says what rose more than 3% over the median of that host's last five rows
+(with at least three): C2's time, or C2's time per thousand lines of `self/` (`gate land` says it in words on its `Landed:`
+line). A row without a Host or a Watch cell was written by `selftime.ps1` before the column existed. That script ran only on
+the Windows PC, so such a row is the Windows PC's and read as `x64-windows`; no row of the Mac or the Linux machine precedes
+the column.
 
-| Date | Commit | Stage | `self/` lines | Seed ms | C1 ms | C2 ms | `.text` bytes | Peak MB | Commit MB |
-|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Date | Commit | Stage | `self/` lines | Seed ms | C1 ms | C2 ms | `.text` bytes | Peak MB | Commit MB | Host | Watch |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|
 | 2026-11-21 | 750979c | cutover: seed, Go compiler removed | 49378 | 7723 | 7850 | 7355 | — |
 | 2026-11-21 | 8cbb12d | fix command; specs at 2,251 | 50660 | 7972 | 7113 | 7132 | — |
 | 2026-11-21 | c840d38 | formatter selftests | 50743 | 7810 | 7145 | 7422 | — |
@@ -77,6 +89,7 @@ neither.
 | 2026-11-23 | 9dbfc6e | String views, var views, debug-info locals, E3944 removed, seed renewed | 131958 | 1792 | 1684 | 1652 | 4437738 | 526.4 | 546.6 |
 | 2026-11-23 | fc53e85 | page heap, demand-driven imports, debug port (measured with five agents building) | 132425 | 1774 | 1667 | 1680 | 4463530 | 548.6 | 561.8 |
 | 2026-11-24 | 1130276f | maps without Option, readers lend (1130276f); machine busy | 142299 | 1699 | 1462 | 1473 | 4785962 | 572.5 | 589.8 |
+| 2026-11-29 | 134702cd | first row of `gate selftime`, on origin/main (the third of three runs: 3005, 3137, 3108 ms); the first row since 2026-11-24 | 191430 | 3101 | 3125 | 3108 | 7161783 | 657.4 | 686.2 | x64-windows | C2 +88.2%, ms per 1000 lines +29.7% |
 
 ## Self-build A/B and the run-time checks in the compiler
 

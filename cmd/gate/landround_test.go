@@ -638,6 +638,7 @@ func TestResolutionsAreOfTheFilesThatAreWrittenAgain(t *testing.T) {
 	for path, want := range map[string]conflictResolution{
 		"specs/passed.txt":                 resolveRowsSorted,
 		"self/driver/skips.tsv":            resolveRowsInFileOrder,
+		"docs/self-compile-times.md":       resolveSelfTimes,
 		"specs/abs.md":                     resolveRegenerate,
 		"self/driver/skips_gen.maxon":      resolveRegenerate,
 		"self/diag/codes_gen.maxon":        resolveRegenerate,

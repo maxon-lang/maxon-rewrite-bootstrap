@@ -115,14 +115,10 @@ every suite (README "Tests"); it must end with `all checks passed`. AGENTS.md's 
 
 ## Self compile time
 
-After each task's commit, record how long the seed, C1 and C2 take to build `self/`:
-
-```powershell
-.\selftime.ps1 -Note '<stage>: <task>'
-```
-
-It appends a row (one build each) to `docs/self-compile-times.md`; the row goes into the next commit.
-Report the number with the task, and say so when it jumps: a jump is looked into only for an algorithmic blow-up.
+The landing records how long the seed, C1 and C2 take to build `self/`: `gate land` runs `go run ./cmd/gate selftime`
+after each push that changes `self/` or `runtime/` and pushes the row of `docs/self-compile-times.md` itself (README,
+"Tests"). Do not run it after a task. Report the `Landed:` line's number with the task, and say so when it says `WATCH`: a
+jump is looked into only for an algorithmic blow-up.
 
 ## Brief template
 

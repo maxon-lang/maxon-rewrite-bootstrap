@@ -1,4 +1,4 @@
-# The machine-wide lock of the heavy scripts (check.ps1, specs.ps1, seed.ps1, build.ps1, selftime.ps1): one gate or build runs
+# The machine-wide lock of the heavy scripts (check.ps1, specs.ps1, seed.ps1, build.ps1): one gate or build runs
 # on this machine at a time, in whatever checkout, because each takes every core and a second one makes the timeouts of the
 # tests fail and the machine unusable. Dot-source it, call Enter-HeavyLock first and Exit-HeavyLock in a `finally`.
 #

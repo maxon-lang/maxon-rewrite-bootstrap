@@ -403,10 +403,32 @@ case, and for a whole recheck only when main moved twice by more than tier i. Ea
 lock and <t> under it; lock held <t>; <how it ended>`, and just before `Landed:` a line, `Landing time: <t> from start to push; the lock was held <t> over <n> rounds and waited for <t>`,
 with the landing's wall time from the start of the command (the branch's gate included) to the push, the lock's hold time summed over the rounds, and the time spent waiting for it. A failing step in any round releases the lock, pushes nothing and ends the command with the step named
 (exit 1), and the rebase is aborted when it conflicts in a file that no tool merges (below), naming the files. On success it prints `Landed: <subject> at <sha>
-(gate <total>, slowest <two steps>; tier <x>)`, a line to paste to the coordinator, with the highest tier of any round; taking the lock prints a `Landing:` line.
+(gate <total>, slowest <two steps>; tier <x>)`, a line to paste to the coordinator, with the highest tier of any round, and, for a landing that changed the compiler, the self compile time and its watch (below); taking the lock prints a `Landing:` line.
 `--squash` makes the branch's commits since its merge base with `origin/main` one commit with the message of `--message-file` (the two go together) before (a);
 `--dry-run` does everything but the push to main, the lock included, once. A relative path of the arguments is relative to the directory the command was started
 in. The machine's lock of the heavy commands (`internal/heavylock`) is held only while a step runs, never while the command waits for the landing lock.
+
+**The self compile time of a landing.** After the push, a landing whose commits change `self/` or `runtime/` (the skip table `self/driver/skips.tsv` alone, specs, `stdlib/`,
+tools and documents do not) times the build of `self/` on the commit it pushed with `gate selftime` (below), under the machine's lock of the heavy commands and **not**
+under the landing lock, so no other machine waits for it; it adds the row to `docs/self-compile-times.md` and pushes that as a commit of its own (`Self compile time of <sha>:
+...`), which changes that one file and so needs no gate, under the landing lock for the fetch, the rebase over what main gained meanwhile and the push alone. It is pushed at
+once, and not carried by the next landing's tip, because the next landing may be another machine's, whose checkout has none of this row, and a row carried in every landing
+makes the table conflict in every one; a conflict of the table when two landings add rows at once is resolved by tool to the rows of both sides, in the order of the dates of their commits,
+one row for each commit and host (`resolveSelfTimes`, `cmd/gate/landregen.go`), and a main that gained only rows of the table is no change for the checks (tier `none`: the rebase, no
+gate). The timing never fails the landing, which has happened: when it or its row fails, the `Landed:` line says `self compile time NOT recorded` or that the row is committed
+here and not on main, with the reason. The `Landed:` line carries the time (`; self compile C2 <ms> ms on <host> (<ms> ms per 1000 lines of self/); its row is on main`) and,
+when it is marked, the watch in words: **a row is marked, and the line says `WATCH: ...`, when C2's time on this host is more than 3% over the median of this host's last five
+rows, or C2's time per thousand lines of `self/` is** (at least three rows are needed; the medians are of the host's own rows, since the times of two hosts are not comparable).
+The coordinator reads every `Landed:` line, so a drift too slow for the per-landing `cmd/selfab` (1.5% of noise) is seen by the landing that crosses it. CI does not run for a push that changes only the table (`paths-ignore` of `.github/workflows/ci.yml`).
+
+`selftime` (`go run ./cmd/gate selftime [--tree=<dir>] [--commit=<rev>] [--note=<text>] [--table=<file>]`, `.\selftime.ps1` on Windows) builds `self/` of the tree (the repository's own by default) with the host's seed (which makes C1),
+with C1 (which makes C2) and with C2 once more, each without the build cache and inside the tree, since the compilers find `runtime/` and `stdlib/` by walking up from their own executable, and
+writes one row to `docs/self-compile-times.md` (`--table` names another file, `--commit` the revision the row is for, HEAD by default, `--note` its text, that commit's subject by
+default). The seed and C1 build once, and the time of C2 is the best of three builds, with its memory. A row has the date of the commit, its first eight digits, the note, the lines of `self/` that are not blank, the
+times of the seed, C1 and C2, the size in bytes of C2's code (`.text` of the PE file on Windows, `__text` of the Mach-O file on macOS, the first segment after the headers on Linux), the peaks
+of C2's memory and the host (`x64-windows`, `arm64-macos`, `x64-linux`), and the mark of the watch. **Per OS:** the memory is the peak working set and the peak commit on Windows (`K32GetProcessMemoryInfo`), and the maximum resident set on Linux and macOS,
+which have no peak commit (its cell is `—`); the times are not comparable between hosts. Rows written before the Host column (by `selftime.ps1`, which ran only on the Windows PC) have no such cell and are read as `x64-windows`. The row replaces an earlier row of the same commit and host, and goes where its date puts it
+in the table. The gate lowers its own priority class, as it does for every command, and the build inherits it.
 
 - **The lock** is the branch `land-lock` of origin (`landLockRef` in `cmd/gate/landlock.go`; no CI run starts for it), pointing at a commit made with
   `git commit-tree` on main's tree, so the checkout does not change, with the message `<machine> <branch> <UTC time>` (the hostname, or `--who`). It is taken
@@ -464,7 +486,7 @@ worker (`async-a-cancelled-coroutine...`, when the behaviours reruns shared the 
 and a gate that fails now and then costs more than the minutes it saves. A program whose interpreter runs would each cost seconds says so
 with `// schedules: N` (the two programs that wait for four children); that keeps the gate from spending a minute and a half on twenty schedules of them.
 
-Every command of `cmd/gate` (and `cmd/selfab`, and `selftime.ps1` through `lock.ps1`) takes the machine-wide lock for its whole run: on Windows the named mutex
+Every command of `cmd/gate` (and `cmd/selfab`) takes the machine-wide lock for its whole run, `selftime` among them (the landing holds it only while a step or the timing runs): on Windows the named mutex
 `Global\minimaxon-heavy`, on Linux a lock of `minimaxon-heavy.lock` in the directory of temporary files, so that one gate or build runs on the machine
 at a time, in whichever checkout (two at once take every core each and fail the tests that have deadlines). A process started under the holder,
 which inherits `MINIMAXON_HEAVY_OWNER`, does not wait for it; a lock that its holder died with is taken over; and a command that has to wait prints
@@ -617,7 +639,7 @@ the compiler and prints a table of the executable's code size (`.text` bytes, re
 code segment, by `textsize.ps1`), the best time of its work and of its process over the runs, each with the spread of the
 runs, and reports a program whose output is not its checksum; it is how a change to the code generator is measured. The
 process is started with `CreateProcessW`, its output going to a file, and for `x64-linux` from a copy in WSL's `/tmp` by a
-shell there, so neither PowerShell nor the start of WSL is in the time. `.\selftime.ps1` records the `.text` bytes of the compiler it built in `docs/self-compile-times.md`.
+shell there, so neither PowerShell nor the start of WSL is in the time. `go run ./cmd/gate selftime` (`.\selftime.ps1`) records the `.text` bytes of the compiler it built in `docs/self-compile-times.md`.
 
 Each program also prints the time of its phases as `<phase> ns <nanoseconds>` lines before its `work ns` line, and has a Go counterpart in `tests/bench/go/<name>/main.go` that does the same work and prints the same lines. `cmd/bench` (`go run ./cmd/bench`) builds both for any target into a batch that a script runs, on arm64 hardware too, and reports minimaxon against Go as Markdown tables (`bench report --cpu=<name>` names the CPU of a results file that has none, as a Linux VM on a Mac writes it); `docs/benchmarks.md` has how to run it and the latest tables.
 

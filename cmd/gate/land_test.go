@@ -444,6 +444,9 @@ func TestClassifyLanding(t *testing.T) {
 		want      landTier
 	}{
 		{"nothing in common", []string{"cmd/other/a.go"}, []string{"internal/x/y.go"}, tierLibrary},
+		{"main gained only rows of the self compile times", []string{"self/check/a.maxon"}, []string{selfTimesPath}, tierNone},
+		{"the rows of both sides are no file in common", []string{selfTimesPath, "docs/a.md"}, []string{selfTimesPath, "internal/x/y.go"}, tierLibrary},
+		{"the landing's rows and main's compiler", []string{selfTimesPath, "self/check/a.maxon"}, []string{selfTimesPath, "self/parse/b.maxon"}, tierCompiler},
 		{"one side only in the compiler", []string{"self/check/a.maxon"}, []string{"internal/x/y.go"}, tierLibrary},
 		{"documents", []string{"docs/a.md"}, []string{"docs/b.md"}, tierLibrary},
 		{"both in the compiler", []string{"self/check/a.maxon"}, []string{"self/parse/b.maxon"}, tierCompiler},

@@ -222,6 +222,38 @@ func TestLandGitDoesWhatTheFakeAssumes(t *testing.T) {
 		}
 	})
 
+	// The rows that two machines appended to the table of the self compile times are united in the order of the dates, and the row's
+	// own commit changes that file alone.
+	t.Run("the self compile times", func(t *testing.T) {
+		t.Parallel()
+		ours := rowOf("x64-windows", "2026-11-29", "aaaaaaaa", 190000, 2200*time.Millisecond).row()
+		theirs := rowOf("arm64-macos", "2026-11-29", "bbbbbbbb", 190000, 1900*time.Millisecond).row()
+		repo, resolved := conflictingRepo(t, map[string]string{selfTimesPath: tableOf(legacyRow), baseFile: "base\n"},
+			[]map[string]string{{selfTimesPath: tableOf(legacyRow, ours)}},
+			map[string]string{selfTimesPath: tableOf(legacyRow, theirs)})
+		if want := []string{selfTimesPath}; !slices.Equal(resolved, want) {
+			t.Fatalf("the resolved files are %v, want %v", resolved, want)
+		}
+		if got, err := os.ReadFile(filepath.Join(repo.dir, filepath.FromSlash(selfTimesPath))); err != nil || string(got) != tableOf(legacyRow, theirs, ours) {
+			t.Errorf("the table is %q (%v) after the rebase, want the rows of both sides, main's first", got, err)
+		}
+		must(t, "writing the base", os.WriteFile(filepath.Join(repo.dir, baseFile), []byte("changed\n"), 0o644))
+		table := filepath.Join(repo.dir, filepath.FromSlash(selfTimesPath))
+		text, err := os.ReadFile(table)
+		must(t, "reading the table", err)
+		added, err := insertSelfTimeRow(string(text), rowOf("x64-linux", "2026-11-30", "cccccccc", 190000, 2100*time.Millisecond))
+		must(t, "adding a row", err)
+		must(t, "writing the table", os.WriteFile(table, []byte(added), 0o644))
+		must(t, "committing the row", repo.commitSelfTimes(testCtx, "Self compile time of cccccccc"))
+		files, err := repo.run(testCtx, "show", "--name-only", "--format=%s", landHead)
+		if want := "Self compile time of cccccccc\n\n" + selfTimesPath; err != nil || files != want {
+			t.Errorf("the row's commit is %q (%v), want %q", files, err, want)
+		}
+		if changed, err := repo.trackedChanges(testCtx); err != nil || changed != " M "+baseFile {
+			t.Errorf("the status is %q (%v): the other file's change was not left alone", changed, err)
+		}
+	})
+
 	// A row that main scoped to one more host and the landing to another is one row with both, whether git conflicts on its line or
 	// merges two lines of one test with no conflict (the readers then unite them, scopedrows.go).
 	t.Run("a row that both sides scoped", func(t *testing.T) {

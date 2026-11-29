@@ -274,6 +274,14 @@ func (f *fakeRepo) commitRegenerated(context.Context) error {
 	return nil
 }
 
+// commitSelfTimes commits the table of the rows as a commit of its own.
+func (f *fakeRepo) commitSelfTimes(_ context.Context, message string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.head = f.add(f.head, message, selfTimesPath)
+	return nil
+}
+
 func (f *fakeRepo) fetchMain(context.Context) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()

@@ -7,6 +7,8 @@ name: ci
 on:
   push:
     branches: [main, proven-access, "cloud/**", "eric-pc/**"]
+    # The commit that a landing adds its self compile time with changes this one file, which no job reads (cmd/gate's selftime).
+    paths-ignore: [docs/self-compile-times.md]
   pull_request:
   workflow_dispatch:
 

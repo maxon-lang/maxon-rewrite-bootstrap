@@ -7,7 +7,7 @@ import (
 	"strconv"
 )
 
-// The machine-wide lock of the heavy commands (those of cmd/gate, cmd/selfab, and selftime.ps1 through lock.ps1): one
+// The machine-wide lock of the heavy commands (those of cmd/gate, selftime among them, and cmd/selfab): one
 // gate or build runs on a machine at a time, in whatever checkout, because each takes every core and a second one makes the
 // timeouts of the tests fail and the machine unusable. A process that runs under one that holds it (heavyOwnerVariable names
 // the holder, which its children inherit) does not wait for it, and a lock whose holder died is taken over.
