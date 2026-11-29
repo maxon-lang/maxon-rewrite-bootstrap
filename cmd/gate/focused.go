@@ -102,10 +102,14 @@ var (
 	// frontEndChange is a change to the stages that every program passes before it has a target: a check, a name or a node
 	// that a program stops compiling for turns up on the targets that run it only, where the host runs the others'.
 	frontEndChange = under("self/check/", "self/ast/", "self/syntax/", "self/resolve/")
-	// benchmarksChange is what the compile of the benchmarks reads beside the front end: the benchmarks.
-	benchmarksChange = either(frontEndChange, under("tests/"+corpusBenchDir+"/"))
-	// hostSkippedChange is what the compile of the programs that the host does not run reads: the front end and those programs.
-	hostSkippedChange = either(frontEndChange, hostSkippedTest)
+	// loweringChange is a change to the IR and its lowering, which can refuse a program for one target alone. The backend, the
+	// runtime and the library are left out: they do not decide whether a program compiles, and the host's own steps run them.
+	loweringChange = under("self/ir/")
+	// benchmarksChange is what the compile of the benchmarks reads beside the front end and the lowering: the benchmarks.
+	benchmarksChange = either(frontEndChange, loweringChange, under("tests/"+corpusBenchDir+"/"))
+	// hostSkippedChange is what the compile of the programs that the host does not run reads: the front end, the lowering and
+	// those programs.
+	hostSkippedChange = either(frontEndChange, loweringChange, hostSkippedTest)
 	// goTestsChange is what a Go test reads: Go, and the sources that internal/entryreads, cmd/convert's and internal/abigen's
 	// tests read from self/, runtime/ and stdlib/ (a stage rule of self/ is a Go test).
 	goTestsChange = either(goChange, under("self/", "runtime/", "stdlib/"))
@@ -412,7 +416,13 @@ func mainCINote() {
 func regenerateSpecsReporting(h host, maxonSpecs string) error {
 	out, replayed, err := regeneratedSpecs(h, maxonSpecs, false)
 	if counts := specCounts.FindString(out); counts != "" {
-		fmt.Printf("specs regenerated: %s; %d new, %d dropped\n", counts, len(specNew.FindAllString(out, -1)), len(specDropped.FindAllString(out, -1)))
+		line := fmt.Sprintf("specs regenerated: %s; %d new, %d dropped", counts, len(specNew.FindAllString(out, -1)), len(specDropped.FindAllString(out, -1)))
+		if scoped, scopedErr := listedScopedCount(); scopedErr != nil {
+			err = errors.Join(err, scopedErr)
+		} else {
+			line += "; " + scoped
+		}
+		fmt.Println(line)
 	}
 	if replayed != "" {
 		fmt.Println(replayed)

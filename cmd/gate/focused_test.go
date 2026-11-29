@@ -208,9 +208,10 @@ func TestFocusedRegeneratesWhenTheTablesChangeWithAnInputOfTheConversion(t *test
 // A change of the front end that stops a program compiling for another target showed only on CI (63c15921: the benchmark
 // service-messages-to-many-services, and three programs that Windows does not run), so a change of the checker, the tree, the
 // syntax or the names compiles the benchmarks and the programs the host does not run, which the focused gate runs on no target
-// but its own.
+// but its own. So does a change of the IR, whose lowering can refuse a program for one target alone; the backend, the runtime
+// and the library are no such change.
 func TestFocusedCompilesWhatItDoesNotRunForAChangeOfTheFrontEnd(t *testing.T) {
-	for _, path := range []string{"self/check/owners.maxon", "self/ast/types.maxon", "self/syntax/parser.maxon", "self/resolve/resolve.maxon"} {
+	for _, path := range []string{"self/check/owners.maxon", "self/ast/types.maxon", "self/syntax/parser.maxon", "self/resolve/resolve.maxon", "self/ir/lower.maxon"} {
 		got := chosenNames(t, path)
 		for _, name := range []string{"benchmarks compile", hostSkippedStep} {
 			if !slices.Contains(got, name) {
@@ -221,7 +222,7 @@ func TestFocusedCompilesWhatItDoesNotRunForAChangeOfTheFrontEnd(t *testing.T) {
 			t.Errorf("chose %v, want the benchmarks before %q", got, hostSkippedStep)
 		}
 	}
-	for _, path := range []string{"README.md", "self/driver/test.maxon", "self/opt/scalar.maxon", "runtime/sched.maxon", "tests/run/arithmetic.maxon"} {
+	for _, path := range []string{"README.md", "self/driver/test.maxon", "self/opt/scalar.maxon", "self/backend/x64.maxon", "stdlib/Text.maxon", "runtime/sched.maxon", "tests/run/arithmetic.maxon"} {
 		got := chosenNames(t, path)
 		for _, name := range []string{"benchmarks compile", hostSkippedStep} {
 			if slices.Contains(got, name) {
