@@ -30,7 +30,7 @@ typealias Total = int(0 to u64.max)
 
 typealias WordArray = Array with Word
 
-typealias ChurnHandleArray = Array with Churn.handle
+typealias ChurnHandleArray = Array with Churn.owner
 
 let ServiceCount = 8
 
@@ -90,19 +90,19 @@ function main() returns ExitCode
 	var index = 0 as ElementIndex
 	while index < ServiceCount 'spawnEach'
 		let churn = spawn Churn.create()
-		handles.push(churn.handle)
+		handles.push(churn)
 		index = index + 1
 	end 'spawnEach'
 	index = 0
 	while index < ServiceCount 'sendEach'
-		let handle = try handles.get(index) otherwise panic("churn: handles.get OOB at {index}")
+		let handle = (handles[index as Count]).handle
 		try handle.run(Rounds, seed: (index + 1) as Word) otherwise panic("churn: a mailbox holds the one message")
 		index = index + 1
 	end 'sendEach'
 	var wrong = 0 as Word
 	index = 0
 	while index < ServiceCount 'checkEach'
-		let handle = try handles.get(index) otherwise panic("churn: handles.get OOB at {index}")
+		let handle = (handles[index as Count]).handle
 		let got = try await handle.result() otherwise 0
 		let want = expected(Rounds, seed: (index + 1) as Word)
 		if got != want 'mismatch'
@@ -112,9 +112,17 @@ function main() returns ExitCode
 		index = index + 1
 	end 'checkEach'
 	if wrong != 0 'anyWrong'
+		for churn2 in handles.drain() 'handlesDrained'
+			churn2.handle.shutdown()
+			churn2.wait()
+		end 'handlesDrained'
 		return 3
 	end 'anyWrong'
 	print("churn ok\n")
+	for churn3 in handles.drain() 'handlesDrained'
+		churn3.handle.shutdown()
+		churn3.wait()
+	end 'handlesDrained'
 	return 0
 end 'main'
 ```

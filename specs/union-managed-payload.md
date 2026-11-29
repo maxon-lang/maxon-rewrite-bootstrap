@@ -3330,10 +3330,12 @@ service Thermometer
 end 'Thermometer'
 
 function main() returns ExitCode
-	let t = spawn Thermometer.create()
+	var t = spawn Thermometer.create()
 	try t.show(Reading.celsius(21.5)) otherwise panic("send show")
 	try t.show(Reading.missing) otherwise panic("send show")
 	try t.show(Reading.celsius(-3.25)) otherwise panic("send show")
+	t.handle.shutdown()
+	t.wait()
 	return 0
 end 'main'
 

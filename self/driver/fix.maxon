@@ -1225,11 +1225,13 @@ function specProgram(test SpecTest, display String, source String, sections Sour
 		files.push(project.SourceFile.make(fragmentToken, text: "{fragmentHeader}{test.name}\n{source}\n"))
 		var prog = FixProgram.make(fragmentToken, name: "{display}: {test.name}", single: true, files: files, candidates: runTargets(test))
 		prog.inLibrary = stagedInLibrary(test)
+		prog.endsOwners = true
 		return prog
 	end 'single'
 	var prog = FixProgram.make(projectRoot, name: "{display}: {test.name}", single: false, files: sectionFiles(sections), candidates: runTargets(test))
 	prog.inLibrary = stagedInLibrary(test)
 	prog.qualifies = spansDirectories(prog.files)
+	prog.endsOwners = true
 	return prog
 end 'specProgram'
 

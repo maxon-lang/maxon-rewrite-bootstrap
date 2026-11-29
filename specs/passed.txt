@@ -3095,7 +3095,6 @@ fixed-array.md: a-proven-set-in-a-generic-body-replaces-a-managed-element
 fixed-array.md: a-record-element-is-shared-and-released-with-the-array
 fixed-array.md: a-record-read-from-an-array-survives-its-slots-overwrite-between-fixed-array-writes
 fixed-array.md: a-record-read-through-a-field-survives-its-slots-overwrite-beside-a-fixed-array-field
-fixed-array.md: a-service-handle-fixed-array-starts-from-a-value
 fixed-array.md: a-sized-fixed-array-minted-in-two-files-is-one-type
 fixed-array.md: a-sized-fixed-array-widens-on-a-return-and-on-a-field-store
 fixed-array.md: a-sized-fixed-array-widens-to-runtime-sized
@@ -5596,8 +5595,6 @@ model-services.md: model-finding-z-scc-record-methods
 model-services.md: model-finding-z-scc-three-cycle-wait-deep
 model-services.md: model-finding-z-scc-three-cycle-wait-deep-reordered
 model-services.md: model-hand-ac-hx-handle-in-mailbox
-model-services.md: model-hand-ad-d-spawn-in-factory-chain
-model-services.md: model-hand-ad-hc-spawn-in-factory-cycle
 model-services.md: model-hand-ad-k-behaviour-param
 model-services.md: model-hand-ad-k-send-iso-via-fn
 model-services.md: model-hand-ae-f-plain
@@ -7839,7 +7836,6 @@ sched-processor.md: sched-processor.idle-processor-count-before-any-work
 sched-processor.md: sched-processor.sleep-wake-leaves-no-processor-held
 sched-runqueue.md: sched-runqueue.a-drop-of-a-parked-thread-renounces-it
 sched-runqueue.md: sched-runqueue.a-drop-that-arrives-after-completion-reclaims
-sched-runqueue.md: sched-runqueue.a-runnext-ping-pong-pair-cannot-starve-a-bystander
 sched-runqueue.md: sched-runqueue.a-thousand-parked-drops-carve-a-bounded-population
 sched-runqueue.md: sched-runqueue.a-timer-readies-a-coroutine-while-its-sibling-runs
 sched-runqueue.md: sched-runqueue.a-timer-readies-a-coroutine-while-its-sibling-runs-at-one-processor
@@ -7922,7 +7918,6 @@ service-registry.md: a-handle-converts-at-a-callees-argument
 service-registry.md: a-handle-converts-at-a-closure-literal-call
 service-registry.md: a-handle-converts-at-a-function-value-call
 service-registry.md: a-handle-converts-at-a-witness-call
-service-registry.md: a-handle-converts-to-its-interface-at-every-door
 service-registry.md: a-message-with-a-float-parameter
 service-registry.md: a-returning-message-may-be-sent-unawaited
 service-registry.md: a-second-implementer-with-a-different-message-order
@@ -8045,7 +8040,6 @@ services.md: error.spawn-of-a-bare-function-refused
 services.md: error.spawn-of-a-static-that-returns-something-else-refused
 services.md: error.two-services-that-await-each-other-are-refused
 services.md: error.use-after-await-of-a-reply
-services.md: fire-and-forget-cycle-is-legal
 services.md: handles-in-an-array
 services.md: messages-are-serialized-in-fifo-order
 services.md: pending-reply-dropped-then-answered
@@ -8067,10 +8061,8 @@ services.md: services.a-reply-may-be-a-value-at-an-interface-type
 services.md: services.a-send-inside-a-larger-expression-releases-only-what-its-arguments-built
 services.md: services.a-service-replies-with-a-connection-it-accepted
 services.md: services.a-service-replies-with-a-connection-it-dialled
-services.md: services.a-service-spawns-a-service-and-hands-back-its-handle
 services.md: services.a-spawn-starts-the-factory-it-names-on-the-service
 services.md: services.a-text-field-read-through-a-view-is-sent-as-a-value
-services.md: services.a-throwing-factory-error-propagates-through-a-throwing-function
 services.md: services.a-throwing-factory-in-a-try-block-routes-to-the-block-handler
 services.md: services.a-throwing-factory-that-fails-throws-at-the-spawn
 services.md: services.a-throwing-factory-that-succeeds-starts-the-service

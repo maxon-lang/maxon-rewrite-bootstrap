@@ -150,7 +150,7 @@ is looking at the case doing its job; a reader who sees any OTHER case move is l
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
-typealias AdderHandleArray = Array with Adder.handle
+typealias AdderHandleArray = Array with Adder.owner
 
 let serviceCount = 8
 
@@ -183,19 +183,19 @@ function main() returns ExitCode
 	var i = 0 as Integer
 	while i < serviceCount 'spawnEach'
 		let adder = spawn Adder.create()
-		hs.push(adder.handle)
+		hs.push(adder)
 		i = i + 1
 	end 'spawnEach'
 	var k = 0 as Integer
 	while k < serviceCount 'sendEach'
-		let h = try hs.get(k as ElementIndex) otherwise panic("hs.get OOB at {k} — the loop is bounded by the count the pushes above filled")
+		let h = (try hs[k as Count] otherwise panic("hs.get OOB at {k} — the loop is bounded by the count the pushes above filled")).handle
 		try h.grind(k, work: workPerService) otherwise panic("an open mailbox with room takes the send")
 		k = k + 1
 	end 'sendEach'
 	var aggregate = 0 as Integer
 	var n = 0 as Integer
 	while n < serviceCount 'collect'
-		let h = try hs.get(n as ElementIndex) otherwise panic("hs.get OOB at {n} — the loop is bounded by the count the pushes above filled")
+		let h = (try hs[n as Count] otherwise panic("hs.get OOB at {n} — the loop is bounded by the count the pushes above filled")).handle
 		aggregate = try aggregate + (try await h.total() otherwise 0) otherwise panic("out of range")
 		n = n + 1
 	end 'collect'
@@ -207,6 +207,10 @@ function main() returns ExitCode
 	end 'agrees'
 	print("every={every}\n")
 	print("aggregate={aggregate}\n")
+	for adder2 in hs.drain() 'hsDrained'
+		adder2.handle.shutdown()
+		adder2.wait()
+	end 'hsDrained'
 	return 0
 end 'main'
 ```
@@ -230,7 +234,7 @@ is for.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
-typealias AdderHandleArray = Array with Adder.handle
+typealias AdderHandleArray = Array with Adder.owner
 
 let serviceCount = 8
 
@@ -263,24 +267,28 @@ function main() returns ExitCode
 	var i = 0 as Integer
 	while i < serviceCount 'spawnEach'
 		let adder = spawn Adder.create()
-		hs.push(adder.handle)
+		hs.push(adder)
 		i = i + 1
 	end 'spawnEach'
 	var k = 0 as Integer
 	while k < serviceCount 'sendEach'
-		let h = try hs.get(k as ElementIndex) otherwise panic("hs.get OOB at {k} — the loop is bounded by the count the pushes above filled")
+		let h = (try hs[k as Count] otherwise panic("hs.get OOB at {k} — the loop is bounded by the count the pushes above filled")).handle
 		try h.grind(k, work: workPerService) otherwise panic("an open mailbox with room takes the send")
 		k = k + 1
 	end 'sendEach'
 	var aggregate = 0 as Integer
 	var n = 0 as Integer
 	while n < serviceCount 'collect'
-		let h = try hs.get(n as ElementIndex) otherwise panic("hs.get OOB at {n} — the loop is bounded by the count the pushes above filled")
+		let h = (try hs[n as Count] otherwise panic("hs.get OOB at {n} — the loop is bounded by the count the pushes above filled")).handle
 		aggregate = try aggregate + (try await h.total() otherwise 0) otherwise panic("out of range")
 		n = n + 1
 	end 'collect'
 	print("procs={Scheduler.processorCount()}\n")
 	print("aggregate={aggregate}\n")
+	for adder2 in hs.drain() 'hsDrained'
+		adder2.handle.shutdown()
+		adder2.wait()
+	end 'hsDrained'
 	return 0
 end 'main'
 ```
@@ -308,7 +316,7 @@ different schedulers.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
-typealias AdderHandleArray = Array with Adder.handle
+typealias AdderHandleArray = Array with Adder.owner
 
 let serviceCount = 8
 
@@ -341,23 +349,27 @@ function main() returns ExitCode
 	var i = 0 as Integer
 	while i < serviceCount 'spawnEach'
 		let adder = spawn Adder.create()
-		hs.push(adder.handle)
+		hs.push(adder)
 		i = i + 1
 	end 'spawnEach'
 	var k = 0 as Integer
 	while k < serviceCount 'sendEach'
-		let h = try hs.get(k as ElementIndex) otherwise panic("hs.get OOB at {k} — the loop is bounded by the count the pushes above filled")
+		let h = (try hs[k as Count] otherwise panic("hs.get OOB at {k} — the loop is bounded by the count the pushes above filled")).handle
 		try h.grind(k, work: workPerService) otherwise panic("an open mailbox with room takes the send")
 		k = k + 1
 	end 'sendEach'
 	var aggregate = 0 as Integer
 	var n = 0 as Integer
 	while n < serviceCount 'collect'
-		let h = try hs.get(n as ElementIndex) otherwise panic("hs.get OOB at {n} — the loop is bounded by the count the pushes above filled")
+		let h = (try hs[n as Count] otherwise panic("hs.get OOB at {n} — the loop is bounded by the count the pushes above filled")).handle
 		aggregate = try aggregate + (try await h.total() otherwise 0) otherwise panic("out of range")
 		n = n + 1
 	end 'collect'
 	print("aggregate={aggregate}\n")
+	for adder2 in hs.drain() 'hsDrained'
+		adder2.handle.shutdown()
+		adder2.wait()
+	end 'hsDrained'
 	return 0
 end 'main'
 ```
@@ -380,7 +392,7 @@ sixteen-processor host alike.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
-typealias AdderHandleArray = Array with Adder.handle
+typealias AdderHandleArray = Array with Adder.owner
 
 let serviceCount = 8
 
@@ -413,24 +425,28 @@ function main() returns ExitCode
 	var i = 0 as Integer
 	while i < serviceCount 'spawnEach'
 		let adder = spawn Adder.create()
-		hs.push(adder.handle)
+		hs.push(adder)
 		i = i + 1
 	end 'spawnEach'
 	var k = 0 as Integer
 	while k < serviceCount 'sendEach'
-		let h = try hs.get(k as ElementIndex) otherwise panic("hs.get OOB at {k} — the loop is bounded by the count the pushes above filled")
+		let h = (try hs[k as Count] otherwise panic("hs.get OOB at {k} — the loop is bounded by the count the pushes above filled")).handle
 		try h.grind(k, work: workPerService) otherwise panic("an open mailbox with room takes the send")
 		k = k + 1
 	end 'sendEach'
 	var aggregate = 0 as Integer
 	var n = 0 as Integer
 	while n < serviceCount 'collect'
-		let h = try hs.get(n as ElementIndex) otherwise panic("hs.get OOB at {n} — the loop is bounded by the count the pushes above filled")
+		let h = (try hs[n as Count] otherwise panic("hs.get OOB at {n} — the loop is bounded by the count the pushes above filled")).handle
 		aggregate = try aggregate + (try await h.total() otherwise 0) otherwise panic("out of range")
 		n = n + 1
 	end 'collect'
 	print("procs={Scheduler.processorCount()}\n")
 	print("aggregate={aggregate}\n")
+	for adder2 in hs.drain() 'hsDrained'
+		adder2.handle.shutdown()
+		adder2.wait()
+	end 'hsDrained'
 	return 0
 end 'main'
 ```

@@ -3542,12 +3542,24 @@ end 'Calc'
 
 // --- file: main.maxon
 function main() returns ExitCode
-	let h = spawn calc.Calc.create()
-	let v = try await h.divide(10, by: 2) otherwise return 70
+	var h = spawn calc.Calc.create()
+	let v = try await h.divide(10, by: 2) otherwise 'hEnded'
+		h.handle.shutdown()
+		h.wait()
+		return 70
+	end 'hEnded'
 	print("{v}\n")
 	let fallback = try (v - 9) as calc.Fault otherwise panic("out of range")
-	let w = try await h.divide(1, by: 0) otherwise return fallback as ExitCode
-	return try w as ExitCode otherwise panic("out of range")
+	let w = try await h.divide(1, by: 0) otherwise 'hEnded'
+		let result = fallback as ExitCode
+		h.handle.shutdown()
+		h.wait()
+		return result
+	end 'hEnded'
+	let result = try w as ExitCode otherwise panic("out of range")
+	h.handle.shutdown()
+	h.wait()
+	return result
 end 'main'
 ```
 ```stdout

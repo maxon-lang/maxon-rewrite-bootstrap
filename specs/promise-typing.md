@@ -446,11 +446,14 @@ service Calc
 end 'Calc'
 
 function main() returns ExitCode
-	let h = spawn Calc.create()
+	var h = spawn Calc.create()
 	var ps = IntPromiseArray.create(0)
 	ps.push(try h.double(21) otherwise panic("send double"))
 	let p = ps.pop()
-	return try (await p) as ExitCode otherwise panic("out of range")
+	let result = try (await p) as ExitCode otherwise panic("out of range")
+	h.handle.shutdown()
+	h.wait()
+	return result
 end 'main'
 ```
 ```exitcode

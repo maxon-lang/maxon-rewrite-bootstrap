@@ -196,7 +196,7 @@ construction, and a handover that never comes is a TIMEOUT.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
-typealias SpinnerHandleArray = Array with Spinner.handle
+typealias SpinnerHandleArray = Array with Spinner.owner
 
 typealias ReplyPromise = Promise with Integer
 
@@ -247,18 +247,18 @@ end 'Bystander'
 
 function main() returns ExitCode
 	let released = ReleaseCell.create(false)
-	let spinners = SpinnerHandleArray.create(0)
+	var spinners = SpinnerHandleArray.create(0)
 	var i = 0 as Count
 	while i < Scheduler.processorCount() 'spawnEach'
 		let spinner = spawn Spinner.create(released.clone())
-		spinners.push(spinner.handle)
+		spinners.push(spinner)
 		i = i + 1
 	end 'spawnEach'
 	let b = spawn Bystander.create()
 	let spun = ReplyPromiseArray.create(0)
 	var k = 0 as Count
 	while k < spinners.count() 'sendEach'
-		let s = try spinners.get(k) otherwise panic("spinners.get out of range at {k}: bounded by the pushes above")
+		let s = (try spinners[k as Count] otherwise panic("spinners.get out of range at {k}: bounded by the pushes above")).handle
 		spun.push(try s.spin() otherwise panic("an open mailbox with room takes the send"))
 		k = k + 1
 	end 'sendEach'
@@ -462,14 +462,18 @@ service Mixer
 end 'Mixer'
 
 function main() returns ExitCode
-	let m1 = spawn Mixer.create(0, scale: 1.0)
-	let m2 = spawn Mixer.create(1000, scale: 9.75)
+	var m1 = spawn Mixer.create(0, scale: 1.0)
+	var m2 = spawn Mixer.create(1000, scale: 9.75)
 	let churned1 = try m1.churn(200) otherwise panic("an open mailbox with room takes the send")
 	let churned2 = try m2.churn(200) otherwise panic("an open mailbox with room takes the send")
 	sleep(20)
 	let wrong1 = await churned1
 	let wrong2 = await churned2
 	print("wrong={try wrong1 + wrong2 otherwise panic("out of range")} preempted={Scheduler.counters().preempts > 1}\n")
+	m2.handle.shutdown()
+	m2.wait()
+	m1.handle.shutdown()
+	m1.wait()
 	return 0
 end 'main'
 ```
@@ -565,7 +569,7 @@ a spinner makes is the release read, as in the previous case.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
-typealias SpinnerHandleArray = Array with Spinner.handle
+typealias SpinnerHandleArray = Array with Spinner.owner
 
 typealias ReplyPromise = Promise with Integer
 
@@ -614,18 +618,18 @@ end 'Bystander'
 
 function main() returns ExitCode
 	let released = ReleaseCell.create(false)
-	let spinners = SpinnerHandleArray.create(0)
+	var spinners = SpinnerHandleArray.create(0)
 	var i = 0 as Count
 	while i < Scheduler.processorCount() 'spawnEach'
 		let spinner = spawn Spinner.create(released.clone())
-		spinners.push(spinner.handle)
+		spinners.push(spinner)
 		i = i + 1
 	end 'spawnEach'
 	let b = spawn Bystander.create()
 	let spun = ReplyPromiseArray.create(0)
 	var k = 0 as Count
 	while k < spinners.count() 'sendEach'
-		let s = try spinners.get(k) otherwise panic("spinners.get out of range at {k}: bounded by the pushes above")
+		let s = (try spinners[k as Count] otherwise panic("spinners.get out of range at {k}: bounded by the pushes above")).handle
 		spun.push(try s.spin() otherwise panic("an open mailbox with room takes the send"))
 		k = k + 1
 	end 'sendEach'
@@ -754,11 +758,13 @@ service Churner
 end 'Churner'
 
 function main() returns ExitCode
-	let c = spawn Churner.create()
+	var c = spawn Churner.create()
 	let churned = try c.churn() otherwise panic("an open mailbox with room takes the send")
 	sleep(20)
 	let wrong = await churned
 	print("wrong={wrong} preempted={Scheduler.counters().preempts > 0}\n")
+	c.handle.shutdown()
+	c.wait()
 	return 0
 end 'main'
 ```
@@ -806,7 +812,7 @@ service Echo
 end 'Echo'
 
 function main() returns ExitCode
-	let e = spawn Echo.create()
+	var e = spawn Echo.create()
 	let reply = try e.ping() otherwise panic("an open mailbox with room takes the send")
 	let start = Clock.nowMs()
 	var acc = 0 as Integer
@@ -815,6 +821,8 @@ function main() returns ExitCode
 	end 'hold'
 	let p = await reply
 	print("ping={p} held={acc mod 2 + 1 > 0} preempted={Scheduler.counters().preempts} retaken={Scheduler.counters().retakes}\n")
+	e.handle.shutdown()
+	e.wait()
 	return 0
 end 'main'
 ```
@@ -1033,11 +1041,15 @@ service Echo
 end 'Echo'
 
 function child() returns ExitCode
-	let e = spawn Echo.create()
+	var e = spawn Echo.create()
 	let p = try await e.ping() otherwise 0
 	if p != 1 'unanswered'
+		e.handle.shutdown()
+		e.wait()
 		return 3
 	end 'unanswered'
+	e.handle.shutdown()
+	e.wait()
 	return 0
 end 'child'
 

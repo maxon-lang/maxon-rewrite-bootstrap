@@ -756,29 +756,43 @@ end 'Acceptor'
 function main() returns ExitCode
 	let listener = try TcpListener.bind("127.0.0.1", port: 0) otherwise return 1
 	let port = listener.port()
-	let acceptor = spawn Acceptor.create(listener)
-	let pending = try acceptor.next() otherwise return 2
+	var acceptor = spawn Acceptor.create(listener)
+	let pending = try acceptor.next() otherwise 'acceptorEnded'
+		acceptor.handle.shutdown()
+		acceptor.wait()
+		return 2
+	end 'acceptorEnded'
 	var out = try TcpClient.connect("127.0.0.1", port: port) otherwise 'refused3x23'
 		pending.cancel()
+		acceptor.handle.shutdown()
+		acceptor.wait()
 		return 3
 	end 'refused3x23'
 	var served = try await pending otherwise 'outEnded'
 		try out.close() otherwise ignore
+		acceptor.handle.shutdown()
+		acceptor.wait()
 		return 4
 	end 'outEnded'
 	_ = try out.send("handle") otherwise 'outEnded'
 		try out.close() otherwise ignore
 		try served.close() otherwise ignore
+		acceptor.handle.shutdown()
+		acceptor.wait()
 		return 5
 	end 'outEnded'
 	let heard = try served.readSome(64) otherwise 'outEnded'
 		try out.close() otherwise ignore
 		try served.close() otherwise ignore
+		acceptor.handle.shutdown()
+		acceptor.wait()
 		return 6
 	end 'outEnded'
 	print("{String.from(heard)}\n")
 	try out.close() otherwise ignore
 	try served.close() otherwise ignore
+	acceptor.handle.shutdown()
+	acceptor.wait()
 	return 0
 end 'main'
 ```

@@ -4756,7 +4756,7 @@ service Worker
 	end 'ping'
 end 'Worker'
 
-typealias Handles = Array with Worker.handle
+typealias Handles = Array with Worker.owner
 
 function main() returns ExitCode
 	var handles = Handles.create(2, zeroed: false)
@@ -4764,9 +4764,14 @@ function main() returns ExitCode
 	let second = spawn Worker.create()
 	handles.push(first)
 	handles.push(second)
-	let picked = handles.get(1)
+	let picked = (handles[1 as Count]).handle
 	let reply = try await picked.ping() otherwise 9
-	return 0 if reply == 3 and handles.count() == 2 else 1
+	let result = 0 if reply == 3 and handles.count() == 2 else 1
+	for worker in handles.drain() 'handlesDrained'
+		worker.handle.shutdown()
+		worker.wait()
+	end 'handlesDrained'
+	return result
 end 'main'
 ```
 ```exitcode

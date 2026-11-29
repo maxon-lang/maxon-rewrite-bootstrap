@@ -292,14 +292,18 @@ function main() returns ExitCode
 	var listener = try TcpListener.bind("127.0.0.1", port: 0) otherwise return 1
 	let port = listener.port()
 	let peer = async answer(listener)
-	let fetcher = spawn Fetcher.create()
+	var fetcher = spawn Fetcher.create()
 	let length = try await fetcher.fetch("http://127.0.0.1:{port}/") otherwise 'refused'
 		peer.cancel()
 		try listener.close() otherwise ignore
+		fetcher.handle.shutdown()
+		fetcher.wait()
 		return 2
 	end 'refused'
 	print("fetched {length} bytes, peer {await peer}\n")
 	try listener.close() otherwise ignore
+	fetcher.handle.shutdown()
+	fetcher.wait()
 	return 0
 end 'main'
 ```

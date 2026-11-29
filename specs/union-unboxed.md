@@ -451,7 +451,7 @@ service Counter
 end 'Counter'
 
 function main() returns ExitCode
-	let h = spawn Counter.create()
+	var h = spawn Counter.create()
 	let gone = try await h.count(true) otherwise FileCount.unreadable
 	let there = try await h.count(false) otherwise FileCount.unreadable
 	let first = match gone 'kind'
@@ -463,6 +463,8 @@ function main() returns ExitCode
 		unreadable gives 7
 	end 'kind'
 	print("{first} {second}\n")
+	h.handle.shutdown()
+	h.wait()
 	return 0
 end 'main'
 ```
@@ -517,11 +519,13 @@ function weigh(s Shape) returns Coord
 end 'weigh'
 
 function main() returns ExitCode
-	let h = spawn Store.create()
+	var h = spawn Store.create()
 	let s = Shape.dot(Point.create(10, y: 20, label: "cde{2}"))
 	let mine = weigh(s)
 	let r = try await h.keep(freeze(s)) otherwise 0
 	print("{r} {mine}\n")
+	h.handle.shutdown()
+	h.wait()
 	return 0
 end 'main'
 ```
@@ -568,7 +572,7 @@ service Store
 end 'Store'
 
 function main() returns ExitCode
-	let h = spawn Store.create()
+	var h = spawn Store.create()
 	let s = freeze(Shape.cell(Cell.create(7, label: "cde{2}")))
 	let w = s.clone()
 	let r = try await h.keep(s) otherwise 0
@@ -577,6 +581,8 @@ function main() returns ExitCode
 		nothing gives 0
 	end 'shape'
 	print("{r} {mine}\n")
+	h.handle.shutdown()
+	h.wait()
 	return 0
 end 'main'
 ```
@@ -630,12 +636,14 @@ function weigh(s Shape) returns Coord
 end 'weigh'
 
 function main() returns ExitCode
-	let h = spawn Store.create()
+	var h = spawn Store.create()
 	let s = freeze(Shape.cell(Cell.create(5, label: "ab{1}")))
 	let a = s.clone()
 	let b = s.clone()
 	let r = try await h.keep(s.clone()) otherwise 0
 	print("{r} {weigh(a)} {weigh(b)} {weigh(s)}\n")
+	h.handle.shutdown()
+	h.wait()
 	return 0
 end 'main'
 ```
@@ -679,7 +687,7 @@ function weigh(n Note) returns Count
 end 'weigh'
 
 function main() returns ExitCode
-	let h = spawn Store.create()
+	var h = spawn Store.create()
 	let n = Note.text("abc{1}")
 	let a = n.clone()
 	let b = n.clone()
@@ -688,6 +696,8 @@ function main() returns ExitCode
 	let wn = weigh(n)
 	let r = try await h.keep(freeze(n)) otherwise 0
 	print("{r} {wa} {wb} {wn}\n")
+	h.handle.shutdown()
+	h.wait()
 	return 0
 end 'main'
 ```
@@ -750,7 +760,7 @@ function twoWords() returns WordArray
 end 'twoWords'
 
 function main() returns ExitCode
-	let h = spawn Store.create()
+	var h = spawn Store.create()
 	var blob = freeze(Blob.nothing)
 	blob = freeze(Blob.bytes(nineBytes()))
 	var other = freeze(Blob.nothing)
@@ -759,6 +769,8 @@ function main() returns ExitCode
 	let r = try await h.keep(blob) otherwise 0
 	let q = try await h.keep(other) otherwise 0
 	print("{before} {r} {q}\n")
+	h.handle.shutdown()
+	h.wait()
 	return 0
 end 'main'
 ```
@@ -1687,7 +1699,7 @@ service Store
 end 'Store'
 
 function main() returns ExitCode
-	let h = spawn Store.create()
+	var h = spawn Store.create()
 	let spotted = Wide.spot(Point.create(5, label: "ab{1}"))
 	let texted = Wide.text("xyz{2}")
 	var last = Wide.idle
@@ -1702,6 +1714,8 @@ function main() returns ExitCode
 	let d = try await h.keep(freeze(texted)) otherwise 0
 	let e = try await h.keep(freeze(broken)) otherwise 0
 	print("{a} {b} {c} {d} {e}\n")
+	h.handle.shutdown()
+	h.wait()
 	return 0
 end 'main'
 ```

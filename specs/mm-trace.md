@@ -451,9 +451,11 @@ call is short an argument.**
 <!-- MmTrace -->
 ```maxon
 function main() returns ExitCode
-	let a = spawn Counter.create()
+	var a = spawn Counter.create()
 	let b = a.handle
 	try b.tick() otherwise panic("send tick")
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'
 

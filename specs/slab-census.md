@@ -1570,7 +1570,7 @@ typealias TallyArray = Array with Tally
 
 typealias StringArray = Array with String
 
-typealias ChurnHandleArray = Array with Churn.handle
+typealias ChurnHandleArray = Array with Churn.owner
 
 typealias TallyPromise = Promise with Tally
 
@@ -1682,21 +1682,21 @@ function main() returns ExitCode
 	let fills = StringArray from ["a", "b", "c", "d", "e", "f"]
 	let pads = TallyArray from [3, 185, 1000, 3700, 9900, 30000]
 	let populations = TallyArray from [1600, 800, 360, 120, 48, 16]
-	let handles = ChurnHandleArray.create(0)
+	var handles = ChurnHandleArray.create(0)
 	for i in 0 upto ServiceCount 'spawnEach'
 		let fill = try fills.get(i) otherwise panic("churn: fills.get OOB at {i}")
 		let pad = try pads.get(i) otherwise panic("churn: pads.get OOB at {i}")
 		let population = try populations.get(i) otherwise panic("churn: populations.get OOB at {i}")
 		let churn = spawn Churn.create(fill, fillByte: (FirstFillByte + i) as Tally, padLength: pad, population: population)
-		handles.push(churn.handle)
+		handles.push(churn)
 	end 'spawnEach'
 	var roundBytes = 0 as Tally
 	var reads = 0 as Tally
 	for _ in 0 upto Rounds 'eachRound'
 		let replies = TallyPromiseArray.create(0)
 		for i in 0 upto ServiceCount 'sendEach'
-			let mine = try handles.get(i) otherwise panic("churn: handles.get OOB at {i}")
-			let next = try handles.get((i + 1) mod ServiceCount) otherwise panic("churn: handles.get OOB at {i}")
+			let mine = (try handles[i as Count] otherwise panic("churn: handles.get OOB at {i}")).handle
+			let next = (try handles[(i + 1) mod ServiceCount as Count] otherwise panic("churn: handles.get OOB at {i}")).handle
 			replies.push(try mine.round(next) otherwise panic("churn: a service's mailbox holds a round"))
 		end 'sendEach'
 		reads = reads + readWhileChurning()
@@ -1708,7 +1708,7 @@ function main() returns ExitCode
 	var absorbed = 0 as Tally
 	var wrong = 0 as Tally
 	for i in 0 upto ServiceCount 'collect'
-		let h = try handles.get(i) otherwise panic("churn: handles.get OOB at {i}")
+		let h = (try handles[i as Count] otherwise panic("churn: handles.get OOB at {i}")).handle
 		let b = try await h.builtBytes() otherwise 0
 		let a = try await h.absorbedBytes() otherwise 0
 		let w = try await h.wrongCount() otherwise 1

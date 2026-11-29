@@ -23,6 +23,7 @@ const (
 // writeOwners rewrites the spawns, the bindings of spawns and what goes through them in lines.
 func writeOwners(lines []sourceLine) []sourceLine {
 	lines = bindSpawns(lines)
+	writeOwnerArrays(lines)
 	for i := range lines {
 		l := &lines[i]
 		if l.removed {

@@ -238,12 +238,17 @@ end 'Worker'
 
 function main() returns ExitCode
 	let before = Scheduler.processorCount()
-	let h = spawn Worker.create()
+	var h = spawn Worker.create()
 	let units = try await h.work(4) otherwise 0
 	let after = Scheduler.processorCount()
 	if before == after and before >= 1 'stable'
-		return units as ExitCode
+		let result = units as ExitCode
+		h.handle.shutdown()
+		h.wait()
+		return result
 	end 'stable'
+	h.handle.shutdown()
+	h.wait()
 	return 1
 end 'main'
 ```

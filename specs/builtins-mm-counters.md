@@ -800,7 +800,7 @@ let queuedMessages = 8
 let sumOfQueued = 28
 
 function main() returns ExitCode
-	let c = spawn Adder.create()
+	var c = spawn Adder.create()
 	let warm = try await c.read() otherwise -1
 	let oneBefore = __Builtins.mmAllocTotal()
 	let one = try await c.read() otherwise -1
@@ -818,7 +818,10 @@ function main() returns ExitCode
 	if (try manyAfter - manyBefore otherwise panic("out of range")) == (try oneAfter - oneBefore otherwise panic("out of range")) 'aMessageMovesNoTrackedAllocation'
 		score = score + 2
 	end 'aMessageMovesNoTrackedAllocation'
-	return score as ExitCode
+	let result = score as ExitCode
+	c.handle.shutdown()
+	c.wait()
+	return result
 end 'main'
 ```
 ```exitcode
@@ -1119,7 +1122,7 @@ service Churn
 end 'Churn'
 
 function main() returns ExitCode
-	let h = spawn Churn.create()
+	var h = spawn Churn.create()
 	let freesBefore = __Builtins.processFreeTotal()
 	let reply = try h.churn(100000) otherwise panic("an open mailbox with room takes the send")
 	var lastAllocs = __Builtins.processAllocTotal()
@@ -1145,7 +1148,10 @@ function main() returns ExitCode
 	if rounds == 100000 and (try __Builtins.processFreeTotal() - freesBefore otherwise panic("out of range")) >= (rounds as Count) 'theServiceWasCounted'
 		score = score + 2
 	end 'theServiceWasCounted'
-	return score as ExitCode
+	let result = score as ExitCode
+	h.handle.shutdown()
+	h.wait()
+	return result
 end 'main'
 ```
 ```exitcode

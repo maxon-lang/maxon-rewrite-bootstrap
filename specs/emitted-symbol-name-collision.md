@@ -317,9 +317,12 @@ end 'Hooks'
 
 function main() returns ExitCode
 	let hooks = Hooks.create()
-	let h = spawn Calc.create()
+	var h = spawn Calc.create()
 	let t = try await h.total() otherwise 0
-	return try (hooks.emitted() + t) as ExitCode otherwise panic("out of range")
+	let result = try (hooks.emitted() + t) as ExitCode otherwise panic("out of range")
+	h.handle.shutdown()
+	h.wait()
+	return result
 end 'main'
 ```
 ```exitcode
@@ -407,9 +410,12 @@ end 'Hooks'
 
 function main() returns ExitCode
 	let hooks = Hooks.create()
-	let h = spawn Calc.create()
+	var h = spawn Calc.create()
 	let t = try await h.total() otherwise 0
-	return try (hooks.emitted() + t) as ExitCode otherwise panic("out of range")
+	let result = try (hooks.emitted() + t) as ExitCode otherwise panic("out of range")
+	h.handle.shutdown()
+	h.wait()
+	return result
 end 'main'
 ```
 ```exitcode
@@ -452,9 +458,12 @@ end 'Hooks'
 
 function main() returns ExitCode
 	let hooks = Hooks.create()
-	let h = spawn Calc.create()
+	var h = spawn Calc.create()
 	let t = try await h.total() otherwise 0
-	return try (hooks.emitted() + t) as ExitCode otherwise panic("out of range")
+	let result = try (hooks.emitted() + t) as ExitCode otherwise panic("out of range")
+	h.handle.shutdown()
+	h.wait()
+	return result
 end 'main'
 ```
 ```maxoncstderr
@@ -496,9 +505,12 @@ end 'Hooks'
 
 function main() returns ExitCode
 	let hooks = Hooks.create()
-	let h = spawn Calc.create()
+	var h = spawn Calc.create()
 	let t = try await h.total() otherwise 0
-	return try (hooks.emitted() + t) as ExitCode otherwise panic("out of range")
+	let result = try (hooks.emitted() + t) as ExitCode otherwise panic("out of range")
+	h.handle.shutdown()
+	h.wait()
+	return result
 end 'main'
 ```
 ```exitcode
@@ -586,9 +598,12 @@ end 'Hooks'
 
 function main() returns ExitCode
 	let hooks = Hooks.create()
-	let h = spawn Calc.create()
+	var h = spawn Calc.create()
 	let t = try await h.total() otherwise 0
-	return try (hooks.emitted() + t) as ExitCode otherwise panic("out of range")
+	let result = try (hooks.emitted() + t) as ExitCode otherwise panic("out of range")
+	h.handle.shutdown()
+	h.wait()
+	return result
 end 'main'
 ```
 ```exitcode

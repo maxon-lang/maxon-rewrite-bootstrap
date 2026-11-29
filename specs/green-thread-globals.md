@@ -72,12 +72,15 @@ service Counter
 end 'Counter'
 
 function main() returns ExitCode
-	let h = spawn Counter.create()
+	var h = spawn Counter.create()
 	try h.add(3) otherwise panic("add 3")
 	try h.add(4) otherwise panic("add 4")
 	let n = try await h.total() otherwise 0
 	print("count={n}\n")
-	return try n as ExitCode otherwise panic("out of range")
+	let result = try n as ExitCode otherwise panic("out of range")
+	h.handle.shutdown()
+	h.wait()
+	return result
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)
@@ -122,7 +125,7 @@ service Sorter
 end 'Sorter'
 
 function main() returns ExitCode
-	let h = spawn Sorter.create()
+	var h = spawn Sorter.create()
 	var n = 40 as Integer
 	while n > 0 'fill'
 		try h.add(n) otherwise panic("add")
@@ -130,7 +133,10 @@ function main() returns ExitCode
 	end 'fill'
 	let span = try await h.arrange() otherwise 0
 	print("span={span}\n")
-	return try span as ExitCode otherwise panic("out of range")
+	let result = try span as ExitCode otherwise panic("out of range")
+	h.handle.shutdown()
+	h.wait()
+	return result
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)
@@ -165,10 +171,13 @@ service Scaler
 end 'Scaler'
 
 function main() returns ExitCode
-	let h = spawn Scaler.create()
+	var h = spawn Scaler.create()
 	let n = try await h.scale(6) otherwise 0
 	print("scaled={n}\n")
-	return try n as ExitCode otherwise panic("out of range")
+	let result = try n as ExitCode otherwise panic("out of range")
+	h.handle.shutdown()
+	h.wait()
+	return result
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)
@@ -209,8 +218,10 @@ end 'Churner'
 function main() returns ExitCode
 	var replies = ChurnReplyArray.create(0)
 	for _ in 0 upto ChurnerCount 'eachChurner'
-		let h = spawn Churner.create()
+		var h = spawn Churner.create()
 		replies.push(try h.churn(RoundsPerChurner) otherwise panic("churn"))
+		h.handle.shutdown()
+		h.wait()
 	end 'eachChurner'
 	var held = 0 as Integer
 	for r in replies 'eachReply'
@@ -262,9 +273,11 @@ service Reader
 end 'Reader'
 
 function main() returns ExitCode
-	let h = spawn Reader.create()
+	var h = spawn Reader.create()
 	let n = try await h.read() otherwise 0
 	print("n={n}\n")
+	h.handle.shutdown()
+	h.wait()
 	return 0
 end 'main'
 
@@ -352,10 +365,12 @@ service Printer
 end 'Printer'
 
 function main() returns ExitCode
-	let printer = spawn Printer.create()
+	var printer = spawn Printer.create()
 	try printer.show(1) otherwise panic("show 1")
 	try printer.show(2) otherwise panic("show 2")
 	try printer.show(3) otherwise panic("show 3")
+	printer.handle.shutdown()
+	printer.wait()
 	return 0
 end 'main'
 
@@ -396,10 +411,12 @@ service Printer
 end 'Printer'
 
 function main() returns ExitCode
-	let printer = spawn Printer.create()
+	var printer = spawn Printer.create()
 	try printer.show(1) otherwise panic("show 1")
 	try printer.show(2) otherwise panic("show 2")
 	try printer.show(3) otherwise panic("show 3")
+	printer.handle.shutdown()
+	printer.wait()
 	return 0
 end 'main'
 
@@ -433,9 +450,12 @@ service Counter
 end 'Counter'
 
 function main() returns ExitCode
-	let h = spawn Counter.create()
+	var h = spawn Counter.create()
 	let n = try await h.add(7) otherwise 0
-	return try n as ExitCode otherwise panic("out of range")
+	let result = try n as ExitCode otherwise panic("out of range")
+	h.handle.shutdown()
+	h.wait()
+	return result
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)

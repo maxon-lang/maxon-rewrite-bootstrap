@@ -68,8 +68,8 @@ export enum ErrorCause
 	// fillsWithoutZero is a create of zero-filled slots of a type parameter or an enum, which a generic body checked once, or
 	// an enum whose first case is no zero value, cannot make.
 	fillsWithoutZero
-	// ownerUnended is an owner of a service that a scope leaves unended where no end can be written for it: a value that holds
-	// an owner, a field of an owned value or a service's state, or an owner that one path ends and another does not.
+	// ownerUnended is an owner of a service that a holder keeps, where the scope that holds the owner cannot end it: a field of
+	// an owned value, an element, a service's state, or what a handle of the owner was handed on to.
 	ownerUnended
 end 'ErrorCause'
 

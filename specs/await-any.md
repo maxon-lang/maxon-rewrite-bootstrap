@@ -370,8 +370,8 @@ service Quick
 end 'Quick'
 
 function main() returns ExitCode
-	let slow = spawn Slow.create()
-	let quick = spawn Quick.create()
+	var slow = spawn Slow.create()
+	var quick = spawn Quick.create()
 	var ps = ReplyPromiseArray.create(0)
 	ps.push(try slow.value() otherwise panic("send slow"))
 	ps.push(try quick.value() otherwise panic("send quick"))
@@ -387,7 +387,12 @@ function main() returns ExitCode
 	if sum == 3 'bothrepliessurvivedtheselect'
 		score = try score + 4 otherwise panic("out of range")
 	end 'bothrepliessurvivedtheselect'
-	return try score as ExitCode otherwise panic("out of range")
+	let result = try score as ExitCode otherwise panic("out of range")
+	quick.handle.shutdown()
+	quick.wait()
+	slow.handle.shutdown()
+	slow.wait()
+	return result
 end 'main'
 ```
 ```exitcode
@@ -555,7 +560,7 @@ typealias ReplyPromise = Promise with Integer
 
 typealias ReplyPromiseArray = Array with ReplyPromise
 
-typealias EchoHandleArray = Array with Echo.handle
+typealias EchoHandleArray = Array with Echo.owner
 
 let rounds = 300
 
@@ -578,7 +583,7 @@ function main() returns ExitCode
 	var echoes = EchoHandleArray.create(0)
 	for _ in 0 upto services 'spawnEach'
 		let echo2 = spawn Echo.create()
-		echoes.push(echo2.handle)
+		echoes.push(echo2)
 	end 'spawnEach'
 	var sum = 0 as Integer
 	var completedPicks = 0 as Integer
@@ -596,6 +601,10 @@ function main() returns ExitCode
 		end 'drain'
 	end 'eachRound'
 	print("picks={completedPicks} sum={sum}\n")
+	for echo3 in echoes.drain() 'echoesDrained'
+		echo3.handle.shutdown()
+		echo3.wait()
+	end 'echoesDrained'
 	return 0
 end 'main'
 ```
@@ -621,7 +630,7 @@ typealias ReplyPromise = Promise with Integer
 
 typealias ReplyPromiseArray = Array with ReplyPromise
 
-typealias EchoHandleArray = Array with Echo.handle
+typealias EchoHandleArray = Array with Echo.owner
 
 let rounds = 300
 
@@ -644,7 +653,7 @@ function main() returns ExitCode
 	var echoes = EchoHandleArray.create(0)
 	for _ in 0 upto services 'spawnEach'
 		let echo2 = spawn Echo.create()
-		echoes.push(echo2.handle)
+		echoes.push(echo2)
 	end 'spawnEach'
 	var sum = 0 as Integer
 	var completedPicks = 0 as Integer
@@ -662,6 +671,10 @@ function main() returns ExitCode
 		end 'drain'
 	end 'eachRound'
 	print("picks={completedPicks} sum={sum}\n")
+	for echo3 in echoes.drain() 'echoesDrained'
+		echo3.handle.shutdown()
+		echo3.wait()
+	end 'echoesDrained'
 	return 0
 end 'main'
 ```
@@ -698,7 +711,7 @@ typealias ReplyPromise = Promise with Integer
 
 typealias ReplyPromiseArray = Array with ReplyPromise
 
-typealias EchoHandleArray = Array with Echo.handle
+typealias EchoHandleArray = Array with Echo.owner
 
 let rounds = 400
 
@@ -728,7 +741,7 @@ function main() returns ExitCode
 	var echoes = EchoHandleArray.create(0)
 	for _ in 0 upto services 'spawnEach'
 		let echo2 = spawn Echo.create()
-		echoes.push(echo2.handle)
+		echoes.push(echo2)
 	end 'spawnEach'
 	var sum = 0 as Integer
 	var completedPicks = 0 as Integer
@@ -748,6 +761,10 @@ function main() returns ExitCode
 		end 'drain'
 	end 'eachRound'
 	print("picks={completedPicks} sum={sum}\n")
+	for echo3 in echoes.drain() 'echoesDrained'
+		echo3.handle.shutdown()
+		echo3.wait()
+	end 'echoesDrained'
 	return 0
 end 'main'
 ```
@@ -773,7 +790,7 @@ typealias ReplyPromise = Promise with Integer
 
 typealias ReplyPromiseArray = Array with ReplyPromise
 
-typealias EchoHandleArray = Array with Echo.handle
+typealias EchoHandleArray = Array with Echo.owner
 
 let rounds = 400
 
@@ -803,7 +820,7 @@ function main() returns ExitCode
 	var echoes = EchoHandleArray.create(0)
 	for _ in 0 upto services 'spawnEach'
 		let echo2 = spawn Echo.create()
-		echoes.push(echo2.handle)
+		echoes.push(echo2)
 	end 'spawnEach'
 	var sum = 0 as Integer
 	var completedPicks = 0 as Integer
@@ -823,6 +840,10 @@ function main() returns ExitCode
 		end 'drain'
 	end 'eachRound'
 	print("picks={completedPicks} sum={sum}\n")
+	for echo3 in echoes.drain() 'echoesDrained'
+		echo3.handle.shutdown()
+		echo3.wait()
+	end 'echoesDrained'
 	return 0
 end 'main'
 ```

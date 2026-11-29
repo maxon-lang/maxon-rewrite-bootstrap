@@ -341,11 +341,17 @@ service Account
 end 'Account'
 
 function main() returns ExitCode
-	let account = spawn Account.create(5)
+	var account = spawn Account.create(5)
 	let narrowed = try await account.narrowed(3) otherwise 0
 	try account.absorb((10, 4)) otherwise ignore
-	let (balance, second) = try await account.bounds() otherwise return 1
+	let (balance, second) = try await account.bounds() otherwise 'accountEnded'
+		account.handle.shutdown()
+		account.wait()
+		return 1
+	end 'accountEnded'
 	print("{narrowed} {balance} {second}\n")
+	account.handle.shutdown()
+	account.wait()
 	return 0
 end 'main'
 ```

@@ -68,13 +68,15 @@ service Ledger
 end 'Ledger'
 
 function main() returns ExitCode
-	let ledger = spawn Ledger.create()
+	var ledger = spawn Ledger.create()
 	let asked = try ledger.ask() otherwise panic("a running service with room takes the send")
 	try ledger.deposit(40) otherwise panic("a running service with room takes the send")
 	try ledger.deposit(2) otherwise panic("a running service with room takes the send")
 	try ledger.settle() otherwise panic("a running service with room takes the send")
 	let total = try await asked otherwise panic("the continuation answered")
 	print("{total}\n")
+	ledger.handle.shutdown()
+	ledger.wait()
 	return 0
 end 'main'
 ```
@@ -118,10 +120,14 @@ service Desk
 end 'Desk'
 
 function main() returns ExitCode
-	let clerk = spawn Clerk.create()
-	let desk = spawn Desk.create(clerk.handle)
+	var clerk = spawn Clerk.create()
+	var desk = spawn Desk.create(clerk.handle)
 	let total = try await desk.ask() otherwise panic("the clerk answered")
 	print("{total}\n")
+	desk.handle.shutdown()
+	desk.wait()
+	clerk.handle.shutdown()
+	clerk.wait()
 	return 0
 end 'main'
 ```
@@ -165,11 +171,15 @@ service Desk
 end 'Desk'
 
 function main() returns ExitCode
-	let clerk = spawn Clerk.create()
-	let desk = spawn Desk.create(clerk.handle)
+	var clerk = spawn Clerk.create()
+	var desk = spawn Desk.create(clerk.handle)
 	let first = try await desk.ask(true) otherwise panic("the clerk answered")
 	let second = try await desk.ask(false) otherwise panic("the clerk answered")
 	print("{first} {second}\n")
+	desk.handle.shutdown()
+	desk.wait()
+	clerk.handle.shutdown()
+	clerk.wait()
 	return 0
 end 'main'
 ```
@@ -215,11 +225,15 @@ service Desk
 end 'Desk'
 
 function main() returns ExitCode
-	let clerk = spawn Clerk.create()
-	let desk = spawn Desk.create(clerk.handle)
+	var clerk = spawn Clerk.create()
+	var desk = spawn Desk.create(clerk.handle)
 	let hit = try await desk.ask(10) otherwise panic("the clerk answered")
 	let ran = try await desk.ask(2) otherwise panic("the clerk answered")
 	print("{hit} {ran}\n")
+	desk.handle.shutdown()
+	desk.wait()
+	clerk.handle.shutdown()
+	clerk.wait()
 	return 0
 end 'main'
 ```
@@ -318,7 +332,7 @@ service Waker
 end 'Waker'
 
 function main() returns ExitCode
-	let waker = spawn Waker.create()
+	var waker = spawn Waker.create()
 	let answered = try waker.ask(true) otherwise panic("a running service with room takes the send")
 	let dropped = try waker.ask(false) otherwise panic("a running service with room takes the send")
 	let seven = try await answered otherwise panic("the first message answered itself")
@@ -327,6 +341,8 @@ function main() returns ExitCode
 			serviceStopped then return try (seven + 1) as ExitCode otherwise panic("out of range")
 		end 'why'
 	end 'stopped'
+	waker.handle.shutdown()
+	waker.wait()
 	return 0
 end 'main'
 ```

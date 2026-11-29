@@ -1240,9 +1240,12 @@ service Worker
 end 'Worker'
 
 export function tally() returns ExitCode
-	let h = spawn Worker.create(7)
+	var h = spawn Worker.create(7)
 	let r = try await h.run() otherwise Report.create(0)
-	return r.n as ExitCode
+	let result = r.n as ExitCode
+	h.handle.shutdown()
+	h.wait()
+	return result
 end 'tally'
 
 // --- file: app/main.maxon
@@ -2591,8 +2594,11 @@ end 'Worker'
 export typealias WorkerArray = Array with Worker.handle
 
 export function start() returns ExitCode
-	let h = spawn Worker.create()
-	return try await h.run() otherwise 0
+	var h = spawn Worker.create()
+	let result = try await h.run() otherwise 0
+	h.handle.shutdown()
+	h.wait()
+	return result
 end 'start'
 
 // --- file: app/main.maxon
@@ -2622,8 +2628,11 @@ end 'Worker'
 export typealias WorkerArray = Array with Worker.handle
 
 export function start() returns ExitCode
-	let h = spawn Worker.create()
-	return try await h.run() otherwise 0
+	var h = spawn Worker.create()
+	let result = try await h.run() otherwise 0
+	h.handle.shutdown()
+	h.wait()
+	return result
 end 'start'
 
 // --- file: app/main.maxon

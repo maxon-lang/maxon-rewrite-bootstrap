@@ -2012,12 +2012,14 @@ service Opener
 end 'Opener'
 
 function main() returns ExitCode
-	let o = spawn Opener.create()
+	var o = spawn Opener.create()
 	var total = 0 as Count
 	for i in 1 to 3 'each'
 		total = try total + (try await o.open(Pack.full(Box.create(i), label: "pack")) otherwise 0) otherwise panic("out of range")
 	end 'each'
 	print("{total}\n")
+	o.handle.shutdown()
+	o.wait()
 	return 0
 end 'main'
 ```
@@ -4519,8 +4521,10 @@ end 'Shelf'
 
 function main() returns ExitCode
 	let shelf = Shelf.create(Slot.held(Token.create(1)))
-	let s = spawn Taker.create()
+	var s = spawn Taker.create()
 	print("{shelf.relay(s)}\n")
+	s.handle.shutdown()
+	s.wait()
 	return 0
 end 'main'
 ```
@@ -4613,7 +4617,7 @@ end 'next'
 
 function main() returns ExitCode
 	let v = Box.create(1)
-	let s = spawn Taker.create()
+	var s = spawn Taker.create()
 	let k = 4 as Count
 	var got = 0 as Count
 	match next(v, step: k) 'm'
@@ -4621,6 +4625,8 @@ function main() returns ExitCode
 		held(x) then got = try (try await s.note(k) otherwise 0) + x.n otherwise panic("out of range")
 	end 'm'
 	print("{got}\n")
+	s.handle.shutdown()
+	s.wait()
 	return 0
 end 'main'
 ```

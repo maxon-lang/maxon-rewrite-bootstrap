@@ -573,6 +573,22 @@ func TestConvertWritesOwners(t *testing.T) {
 	}
 }
 
+// TestConvertWritesOwnerArrays covers a local array of handles filled with spawns, which holds their owners: its alias is an
+// array of owners, the local a var, each push gives the owner, and a get takes a handle of the element in place; an alias
+// used elsewhere is left as it is.
+func TestConvertWritesOwnerArrays(t *testing.T) {
+	in := "typealias Sinks = Array with Sink.handle\n\nfunction main() returns ExitCode\n\tlet sinks = Sinks.create(0)\n\tfor _ in 0 upto 3 'each'\n\t\tsinks.push(spawn Sink.create())\n\tend 'each'\n\tlet first = try sinks.get(k as ElementIndex) otherwise panic(\"two\")\n\treturn sinks.count() as ExitCode\nend 'main'\n"
+	want := "typealias Sinks = Array with Sink.owner\n\nfunction main() returns ExitCode\n\tvar sinks = Sinks.create(0)\n\tfor _ in 0 upto 3 'each'\n\t\tlet sink = spawn Sink.create()\n\t\tsinks.push(sink)\n\tend 'each'\n\tlet first = (try sinks[k as Count] otherwise panic(\"two\")).handle\n\treturn sinks.count() as ExitCode\nend 'main'\n"
+	res := Convert("test.maxon", in, specProgram)
+	if len(res.Warnings) != 0 || res.Text != want {
+		t.Fatalf("warnings %v, got:\n%q\nwant:\n%q", res.Warnings, res.Text, want)
+	}
+	shared := "typealias Sinks = Array with Sink.handle\n\nfunction keep(sinks Sinks)\nend 'keep'\n\nfunction main() returns ExitCode\n\tlet sinks = Sinks.create(0)\n\tlet sink = spawn Sink.create()\n\tsinks.push(sink.handle)\n\tkeep(sinks)\n\treturn 0\nend 'main'\n"
+	if kept := Convert("test.maxon", shared, specProgram); len(kept.Warnings) != 0 || kept.Text != shared {
+		t.Fatalf("an alias used elsewhere, warnings %v, got:\n%q", kept.Warnings, kept.Text)
+	}
+}
+
 // TestConvertDropsMailboxCapacity covers the mailbox that has no capacity: a spawn's capacity, a send's sendTimeout and a
 // mailboxFull arm go, and any other use of the case is warned.
 func TestConvertDropsMailboxCapacity(t *testing.T) {

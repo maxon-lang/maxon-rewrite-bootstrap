@@ -188,12 +188,14 @@ function useS(consumes s Sn)
 end 'useS'
 
 function main() returns ExitCode
-	let s = spawn S.create(0)
+	var s = spawn S.create(0)
 	try s.bgo(Rl.create(0)) otherwise (sendFailure) 'h1'
 		match consumes sendFailure 'x2'
 			serviceStopped(q) then q.fin(1)
 		end 'x2'
 	end 'h1'
+	s.handle.shutdown()
+	s.wait()
 	return 0
 end 'main'
 ```
@@ -544,12 +546,14 @@ function useS(consumes s Sn)
 end 'useS'
 
 function main() returns ExitCode
-	let s = spawn S.create(0, b: Bx.create(0))
+	var s = spawn S.create(0, b: Bx.create(0))
 	try s.go(Rl.create(0)) otherwise (sendFailure) 'h1'
 		match consumes sendFailure 'x2'
 			serviceStopped(q) then q.fin(1)
 		end 'x2'
 	end 'h1'
+	s.handle.shutdown()
+	s.wait()
 	return 0
 end 'main'
 ```
@@ -1997,12 +2001,14 @@ service Auth
 end 'Auth'
 
 function main() returns ExitCode
-	let a = spawn Auth.create(0)
+	var a = spawn Auth.create(0)
 	try a.check(Resp.create(0)) otherwise (sendFailure) 'h1'
 		match consumes sendFailure 'x2'
 			serviceStopped(b) then b.fin(1)
 		end 'x2'
 	end 'h1'
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'
 ```
@@ -2960,13 +2966,15 @@ service Auth
 end 'Auth'
 
 function main() returns ExitCode
-	let a = spawn Auth.create(0)
+	var a = spawn Auth.create(0)
 	let r = Resp.create(0) as Resp
 	try a.check(r) otherwise (sendFailure) 'h1'
 		match consumes sendFailure 'x2'
 			serviceStopped(r) then r.fin(2)
 		end 'x2'
 	end 'h1'
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'
 ```
@@ -3064,7 +3072,7 @@ service Auth
 end 'Auth'
 
 function main() returns ExitCode
-	let a = spawn Auth.create(0)
+	var a = spawn Auth.create(0)
 	let o = Resp.create(5)
 	let r = Resp.create(0) as Resp
 	try a.check(r) otherwise (sendFailure) 'h1'
@@ -3073,6 +3081,8 @@ function main() returns ExitCode
 		end 'x2'
 	end 'h1'
 	o.fin(1)
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'
 ```
@@ -3121,7 +3131,7 @@ function lg(x Num) returns Num
 end 'lg'
 
 function main() returns ExitCode
-	let a = spawn Auth.create(0)
+	var a = spawn Auth.create(0)
 	var i = 3 as Num
 	while i != 0 'w1'
 		let r = Resp.create(0) as Resp
@@ -3132,6 +3142,8 @@ function main() returns ExitCode
 		end 'h2'
 		i = lg(0)
 	end 'w1'
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'
 ```
@@ -4389,7 +4401,7 @@ service Sv
 end 'Sv'
 
 function main() returns ExitCode
-	let a = spawn Sv.create(0)
+	var a = spawn Sv.create(0)
 	let r = Resp.create(0) as Resp
 	let q = Resp.create(1) as Resp
 	try a.one(r) otherwise (sendFailure) 'h1'
@@ -4402,6 +4414,8 @@ function main() returns ExitCode
 			serviceStopped(b) then b.fin(2)
 		end 'x4'
 	end 'h3'
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'
 ```
@@ -4493,12 +4507,14 @@ function mkR() returns Resp
 end 'mkR'
 
 function main() returns ExitCode
-	let a = spawn Sv.create(0)
+	var a = spawn Sv.create(0)
 	try a.one(mkR()) otherwise (sendFailure) 'h1'
 		match consumes sendFailure 'x2'
 			serviceStopped(b) then b.fin(1)
 		end 'x2'
 	end 'h1'
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'
 ```
@@ -4586,12 +4602,14 @@ service Sv
 end 'Sv'
 
 function main() returns ExitCode
-	let a = spawn Sv.create(0)
+	var a = spawn Sv.create(0)
 	try a.viaSelf(a.handle) otherwise (sendFailure) 'h1'
 		match sendFailure 'x2'
 			serviceStopped then break
 		end 'x2'
 	end 'h1'
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'
 ```
@@ -4679,7 +4697,7 @@ service Sv
 end 'Sv'
 
 function main() returns ExitCode
-	let a = spawn Sv.create(0)
+	var a = spawn Sv.create(0)
 	try a.touch() otherwise ignore
 	try a.touch() otherwise ignore
 	try a.touch() otherwise ignore
@@ -4688,6 +4706,8 @@ function main() returns ExitCode
 			serviceStopped(b) then b.fin(1)
 		end 'x2'
 	end 'h1'
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'
 ```
@@ -4775,8 +4795,10 @@ service Sv
 end 'Sv'
 
 function main() returns ExitCode
-	let a = spawn Sv.create(0)
+	var a = spawn Sv.create(0)
 	try a.useState() otherwise ignore
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'
 ```
@@ -4864,8 +4886,10 @@ service Sv
 end 'Sv'
 
 function main() returns ExitCode
-	let a = spawn Sv.create(0)
+	var a = spawn Sv.create(0)
 	try a.useState2() otherwise ignore
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'
 ```
@@ -6124,8 +6148,10 @@ end 'Sfn'
 
 function g(c Num)
 	let r = Resp.create(0)
-	_ = spawn Sfn.create(c)
+	var sfn = spawn Sfn.create(c)
 	r.fin(1)
+	sfn.handle.shutdown()
+	sfn.wait()
 end 'g'
 
 function main() returns ExitCode
@@ -6171,13 +6197,15 @@ end 'Sfn'
 
 function g()
 	let r = Resp.create(0)
-	let s = spawn Sfn.create(0)
+	var s = spawn Sfn.create(0)
 	try s.m() otherwise (sendFailure) 'h1'
 		match sendFailure 'x2'
 			serviceStopped then break
 		end 'x2'
 	end 'h1'
 	r.fin(1)
+	s.handle.shutdown()
+	s.wait()
 end 'g'
 
 function main() returns ExitCode
@@ -6759,9 +6787,11 @@ service Hq
 end 'Hq'
 
 function main() returns ExitCode
-	let a = spawn Hq.create(0)
+	var a = spawn Hq.create(0)
 	let t = Fz.create(0)
 	t.f(a)
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'
 ```
@@ -7054,12 +7084,14 @@ service H2
 end 'H2'
 
 function main() returns ExitCode
-	let s = spawn H2.create(0)
+	var s = spawn H2.create(0)
 	try s.m(1, a: Resp.create(0)) otherwise (sendFailure) 'h1'
 		match consumes sendFailure 'x2'
 			serviceStopped(_, q) then q.fin(1)
 		end 'x2'
 	end 'h1'
+	s.handle.shutdown()
+	s.wait()
 	return 0
 end 'main'
 ```
@@ -7260,7 +7292,7 @@ function lg(x Num) returns Num
 end 'lg'
 
 function main() returns ExitCode
-	let a = spawn Hq.create(0)
+	var a = spawn Hq.create(0)
 	var i = 3 as Num
 	while i != 0 'w1'
 		try a.take(Resp.create(0)) otherwise (sendFailure) 'h2'
@@ -7270,6 +7302,8 @@ function main() returns ExitCode
 		end 'h2'
 		i = lg(0)
 	end 'w1'
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'
 ```
@@ -7437,12 +7471,14 @@ function useS(consumes s Sent)
 end 'useS'
 
 function main() returns ExitCode
-	let a = spawn Hq.create(0)
+	var a = spawn Hq.create(0)
 	try a.takeS(giveS(Resp.create(0))) otherwise (sendFailure) 'h1'
 		match consumes sendFailure 'x2'
 			serviceStopped(q) then useS(q)
 		end 'x2'
 	end 'h1'
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'
 ```
@@ -7663,9 +7699,13 @@ service Kq
 end 'Kq'
 
 function main() returns ExitCode
-	let a = spawn Hq.create(0)
-	let k = spawn Kq.create(0)
+	var a = spawn Hq.create(0)
+	var k = spawn Kq.create(0)
 	try k.go(a.handle) otherwise ignore
+	k.handle.shutdown()
+	k.wait()
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'
 ```
@@ -7722,13 +7762,17 @@ service Kq
 end 'Kq'
 
 function main() returns ExitCode
-	let a = spawn Hq.create(0)
-	let k = spawn Kq.create(0)
+	var a = spawn Hq.create(0)
+	var k = spawn Kq.create(0)
 	try k.go(a.handle, r: Resp.create(0)) otherwise (sendFailure) 'h1'
 		match consumes sendFailure 'x2'
 			serviceStopped(_, q) then q.fin(1)
 		end 'x2'
 	end 'h1'
+	k.handle.shutdown()
+	k.wait()
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'
 ```
@@ -9211,12 +9255,14 @@ service Hq9
 end 'Hq9'
 
 function main() returns ExitCode
-	let a = spawn Hq9.create(0)
+	var a = spawn Hq9.create(0)
 	try a.take(Resp.create(0)) otherwise (sendFailure) 'h1'
 		match consumes sendFailure 'x2'
 			serviceStopped(q) then q.fin(1)
 		end 'x2'
 	end 'h1'
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'
 ```
@@ -9792,13 +9838,15 @@ service Hq
 end 'Hq'
 
 function main() returns ExitCode
-	let a = spawn Hq.create(0)
+	var a = spawn Hq.create(0)
 	let r = Resp.create(0) as Resp
 	try a.take(r) otherwise (sendFailure) 'h1'
 		match consumes sendFailure 'x2'
 			serviceStopped(q) then q.fin(1)
 		end 'x2'
 	end 'h1'
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'
 ```
@@ -10208,13 +10256,15 @@ service Hq
 end 'Hq'
 
 function main() returns ExitCode
-	let a = spawn Hq.create(0)
+	var a = spawn Hq.create(0)
 	let r = Resp.create(0) as Resp
 	try a.take(r) otherwise (sendFailure) 'h1'
 		match consumes sendFailure 'x2'
 			serviceStopped(r) then r.fin(1)
 		end 'x2'
 	end 'h1'
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'
 ```
@@ -11839,7 +11889,7 @@ service Hq2
 end 'Hq2'
 
 function main() returns ExitCode
-	let a = spawn Hq2.create(0)
+	var a = spawn Hq2.create(0)
 	let r = Resp.create(0)
 	try a.take(Resp.create(1)) otherwise (sendFailure) 'h1'
 		match consumes sendFailure 'x2'
@@ -11847,6 +11897,8 @@ function main() returns ExitCode
 		end 'x2'
 	end 'h1'
 	r.fin(2)
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'
 ```
@@ -13469,7 +13521,7 @@ service Hq4
 end 'Hq4'
 
 function main() returns ExitCode
-	let a = spawn Hq4.create(0)
+	var a = spawn Hq4.create(0)
 	try a.take(Resp.create(0)) otherwise (sendFailure) 'h1'
 		match consumes sendFailure 'x2'
 			serviceStopped(q) then q.fin(1)
@@ -13485,6 +13537,8 @@ function main() returns ExitCode
 			serviceStopped(q) then q.fin(1)
 		end 'x6'
 	end 'h5'
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'
 ```
@@ -13529,7 +13583,7 @@ function useR(consumes r Resp)
 end 'useR'
 
 function main() returns ExitCode
-	let a = spawn Hq4.create(0)
+	var a = spawn Hq4.create(0)
 	try a.take(Resp.create(0)) otherwise (sendFailure) 'h1'
 		match consumes sendFailure 'x2'
 			serviceStopped(q) then useR(q)
@@ -13545,6 +13599,8 @@ function main() returns ExitCode
 			serviceStopped(q) then useR(q)
 		end 'x6'
 	end 'h5'
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'
 ```
@@ -13601,7 +13657,7 @@ function useS(consumes s Sent)
 end 'useS'
 
 function main() returns ExitCode
-	let a = spawn Hu.create(0)
+	var a = spawn Hu.create(0)
 	try a.takeS(giveS(Resp.create(0))) otherwise (sendFailure) 'h1'
 		match consumes sendFailure 'x2'
 			serviceStopped(q) then useS(q)
@@ -13617,6 +13673,8 @@ function main() returns ExitCode
 			serviceStopped(q) then useS(q)
 		end 'x6'
 	end 'h5'
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'
 ```
@@ -15968,13 +16026,15 @@ end 'useS'
 
 function main() returns ExitCode
 	let r = Resp.create(0)
-	let a = spawn Hq.create(0)
+	var a = spawn Hq.create(0)
 	try a.take(Resp.create(1)) otherwise (sendFailure) 'h1'
 		match consumes sendFailure 'x2'
 			serviceStopped(r) then r.fin(1)
 		end 'x2'
 	end 'h1'
 	r.fin(2)
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'
 ```
@@ -16041,12 +16101,14 @@ end 'useS'
 
 function main() returns ExitCode
 	let r = Resp.create(0)
-	let a = spawn Hq.create(0)
+	var a = spawn Hq.create(0)
 	try a.take(r) otherwise (sendFailure) 'h1'
 		match consumes sendFailure 'x2'
 			serviceStopped(r) then r.fin(1)
 		end 'x2'
 	end 'h1'
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'
 ```
@@ -16188,12 +16250,14 @@ end 'useS'
 
 function main() returns ExitCode
 	let r = Resp.create(0)
-	let a = spawn Hq.create(0)
+	var a = spawn Hq.create(0)
 	try a.mix(1, r: r, y: 2) otherwise (sendFailure) 'h1'
 		match consumes sendFailure 'x2'
 			serviceStopped(_, q, _) then q.fin(1)
 		end 'x2'
 	end 'h1'
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'
 ```
@@ -16670,7 +16734,7 @@ function useS(consumes s Sent)
 end 'useS'
 
 function main() returns ExitCode
-	let a = spawn Hq.create(0)
+	var a = spawn Hq.create(0)
 	var r = Resp.create(0)
 	var i = 3 as Num
 	while i != 0 'w1'
@@ -16683,6 +16747,8 @@ function main() returns ExitCode
 		i = lg(0)
 	end 'w1'
 	r.fin(1)
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'
 ```
@@ -16834,7 +16900,7 @@ function useS(consumes s Sent)
 end 'useS'
 
 function main() returns ExitCode
-	let a = spawn Hq.create(0)
+	var a = spawn Hq.create(0)
 	var r = Resp.create(0)
 	var i = 3 as Num
 	while i != 0 'w1'
@@ -16847,6 +16913,8 @@ function main() returns ExitCode
 		i = lg(0)
 	end 'w1'
 	r.fin(1)
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'
 ```
@@ -17915,7 +17983,7 @@ function lg(x Num) returns Num
 end 'lg'
 
 function main() returns ExitCode
-	let k = spawn S.create(0)
+	var k = spawn S.create(0)
 	let q = Rl.create(9) as Rl
 	if lg(1) != 0 'i1'
 		let q = Rl.create(3) as Rl
@@ -17926,6 +17994,8 @@ function main() returns ExitCode
 		end 'h2'
 	end 'i1'
 	q.fin(2)
+	k.handle.shutdown()
+	k.wait()
 	return 0
 end 'main'
 ```
@@ -20416,8 +20486,10 @@ function eat(consumes u Sh)
 end 'eat'
 
 function main() returns ExitCode
-	let a = spawn Kx.create(0)
+	var a = spawn Kx.create(0)
 	try a.go() otherwise ignore
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'
 ```
@@ -20480,8 +20552,10 @@ service Kx
 end 'Kx'
 
 function main() returns ExitCode
-	let a = spawn Kx.create(0)
+	var a = spawn Kx.create(0)
 	try a.go() otherwise ignore
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'
 ```
@@ -21252,12 +21326,14 @@ function eatSh(consumes p Sh)
 end 'eatSh'
 
 function main() returns ExitCode
-	let k = spawn K.create(0)
+	var k = spawn K.create(0)
 	try k.eat(Sh.held(Rl.create(1))) otherwise (sendFailure) 'h1'
 		match consumes sendFailure 'x2'
 			serviceStopped(z) then eatSh(z)
 		end 'x2'
 	end 'h1'
+	k.handle.shutdown()
+	k.wait()
 	return 0
 end 'main'
 ```
@@ -21334,12 +21410,14 @@ function eatSh(consumes p Sh)
 end 'eatSh'
 
 function main() returns ExitCode
-	let k = spawn K.create(0)
+	var k = spawn K.create(0)
 	try k.eat(Sh.held(Rl.create(1))) otherwise (sendFailure) 'h1'
 		match consumes sendFailure 'x2'
 			serviceStopped(z) then eatSh(z)
 		end 'x2'
 	end 'h1'
+	k.handle.shutdown()
+	k.wait()
 	return 0
 end 'main'
 ```
@@ -21817,12 +21895,14 @@ function eatSh(consumes p Sh)
 end 'eatSh'
 
 function main() returns ExitCode
-	let k = spawn K.create(0)
+	var k = spawn K.create(0)
 	try k.eat(Sh.held(Rl.create(1))) otherwise (sendFailure) 'h1'
 		match consumes sendFailure 'x2'
 			serviceStopped(z) then eatSh(z)
 		end 'x2'
 	end 'h1'
+	k.handle.shutdown()
+	k.wait()
 	return 0
 end 'main'
 ```
@@ -24609,7 +24689,7 @@ function eatSh(consumes p Sh)
 end 'eatSh'
 
 function main() returns ExitCode
-	let a = spawn Kb.create(0)
+	var a = spawn Kb.create(0)
 	var i = 1 as Num
 	var j = 1 as Num
 	while i != 0 'w1'
@@ -24622,6 +24702,8 @@ function main() returns ExitCode
 		i = j
 		j = lg(0)
 	end 'w1'
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'
 ```
@@ -28388,12 +28470,14 @@ function main() returns ExitCode
 	let r = Rf.create(Tk.create(1))
 	_ = r.peek()
 	_ = r.peek()
-	let s = spawn SRf.create(0)
+	var s = spawn SRf.create(0)
 	try s.take(r) otherwise (sendFailure) 'h1'
 		match consumes sendFailure 'x2'
 			serviceStopped(q) then q.fin()
 		end 'x2'
 	end 'h1'
+	s.handle.shutdown()
+	s.wait()
 	return 0
 end 'main'
 ```
@@ -29430,9 +29514,11 @@ service Zr2
 end 'Zr2'
 
 function main() returns ExitCode
-	let a = spawn Zr2.create(0)
+	var a = spawn Zr2.create(0)
 	let t = Fz.create(0)
 	t.f(a)
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'
 ```
@@ -29494,7 +29580,7 @@ function lg(x Num) returns Num
 end 'lg'
 
 function main() returns ExitCode
-	let a = spawn Zr2.create(0)
+	var a = spawn Zr2.create(0)
 	var i = 2 as Num
 	var t = Fz.create(0)
 	while i != 0 'w1'
@@ -29503,6 +29589,8 @@ function main() returns ExitCode
 		i = lg(0)
 	end 'w1'
 	t.g()
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'
 ```
@@ -29748,12 +29836,14 @@ function sendIt(consumes r Rl, a Zr.handle)
 end 'sendIt'
 
 function main() returns ExitCode
-	let a = spawn Zr.create(0)
+	var a = spawn Zr.create(0)
 	var i = 2 as Num
 	while i != 0 'w1'
 		sendIt(Rl.create(i), a: a)
 		i = lg(0)
 	end 'w1'
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'
 ```
@@ -32613,12 +32703,14 @@ function eatMx(consumes p Mx)
 end 'eatMx'
 
 function main() returns ExitCode
-	let k = spawn Sm3.create(0)
+	var k = spawn Sm3.create(0)
 	try k.take(Mx.m1(Bx.create(1))) otherwise (sendFailure) 'h1'
 		match consumes sendFailure 'x2'
 			serviceStopped(z) then eatMx(z)
 		end 'x2'
 	end 'h1'
+	k.handle.shutdown()
+	k.wait()
 	return 0
 end 'main'
 ```
@@ -32888,12 +32980,14 @@ function useI(consumes r Rl)
 end 'useI'
 
 function main() returns ExitCode
-	let k = spawn Kx.create(0)
+	var k = spawn Kx.create(0)
 	try k.take(Rl.create(1)) otherwise (sendFailure) 'h1'
 		match consumes sendFailure 'x2'
 			serviceStopped(q) then useI(q)
 		end 'x2'
 	end 'h1'
+	k.handle.shutdown()
+	k.wait()
 	return 0
 end 'main'
 ```
@@ -32952,12 +33046,14 @@ end 'S'
 
 function main() returns ExitCode
 	let r = Rl.create(1)
-	let s = spawn S.create(0)
+	var s = spawn S.create(0)
 	try s.go(r) otherwise (sendFailure) 'h1'
 		match consumes sendFailure 'x2'
 			serviceStopped(q) then q.fin(1)
 		end 'x2'
 	end 'h1'
+	s.handle.shutdown()
+	s.wait()
 	return 0
 end 'main'
 ```
@@ -33215,12 +33311,14 @@ end 'S'
 function main() returns ExitCode
 	let r = Rl.create(1)
 	_ = r.peek()
-	let s = spawn S.create(0)
+	var s = spawn S.create(0)
 	try s.go(r) otherwise (sendFailure) 'h1'
 		match consumes sendFailure 'x2'
 			serviceStopped(q) then q.fin(1)
 		end 'x2'
 	end 'h1'
+	s.handle.shutdown()
+	s.wait()
 	return 0
 end 'main'
 ```
@@ -33281,12 +33379,14 @@ function main() returns ExitCode
 	let r = Rl.create(1)
 	_ = r.peek()
 	_ = r.peek()
-	let s = spawn S.create(0)
+	var s = spawn S.create(0)
 	try s.go(r) otherwise (sendFailure) 'h1'
 		match consumes sendFailure 'x2'
 			serviceStopped(q) then q.fin(1)
 		end 'x2'
 	end 'h1'
+	s.handle.shutdown()
+	s.wait()
 	return 0
 end 'main'
 ```
@@ -33354,12 +33454,14 @@ function main() returns ExitCode
 		_ = r.peek()
 		k = lg(0)
 	end 'w1'
-	let s = spawn S.create(0)
+	var s = spawn S.create(0)
 	try s.go(r) otherwise (sendFailure) 'h2'
 		match consumes sendFailure 'x3'
 			serviceStopped(q) then q.fin(1)
 		end 'x3'
 	end 'h2'
+	s.handle.shutdown()
+	s.wait()
 	return 0
 end 'main'
 ```

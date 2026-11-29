@@ -491,10 +491,18 @@ service Front
 end 'Front'
 
 function main() returns ExitCode
-	let back = spawn Back.create()
-	let middle = spawn Middle.create(back.handle)
-	let front = spawn Front.create(middle.handle)
-	try front.poke(3) otherwise return 1
+	var back = spawn Back.create()
+	var middle = spawn Middle.create(back.handle)
+	var front = spawn Front.create(middle.handle)
+	try front.poke(3) otherwise 'backEnded'
+		front.handle.shutdown()
+		front.wait()
+		middle.handle.shutdown()
+		middle.wait()
+		back.handle.shutdown()
+		back.wait()
+		return 1
+	end 'backEnded'
 	front.shutdown()
 	middle.shutdown()
 	back.shutdown()
@@ -550,15 +558,25 @@ service Asker
 end 'Asker'
 
 function main() returns ExitCode
-	let oracle = spawn Oracle.create()
-	let asker = spawn Asker.create()
-	try asker.start(oracle, me: asker.handle) otherwise return 1
+	var oracle = spawn Oracle.create()
+	var asker = spawn Asker.create()
+	try asker.start(oracle, me: asker.handle) otherwise 'oracleEnded'
+		asker.handle.shutdown()
+		asker.wait()
+		oracle.handle.shutdown()
+		oracle.wait()
+		return 1
+	end 'oracleEnded'
 	var got = 0 as Tally
 	while got == 0 'untilAnswered'
 		Scheduler.yield()
 		got = try await asker.result() otherwise 0
 	end 'untilAnswered'
 	print("answer {got}\n")
+	asker.handle.shutdown()
+	asker.wait()
+	oracle.handle.shutdown()
+	oracle.wait()
 	return 0
 end 'main'
 ```

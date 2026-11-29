@@ -331,7 +331,7 @@ main thread polls without parking, so nothing it does starts a machine.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
-typealias ShareHandleArray = Array with Share.handle
+typealias ShareHandleArray = Array with Share.owner
 
 typealias ReplyPromise = Promise with Integer
 
@@ -358,17 +358,17 @@ service Share
 end 'Share'
 
 function main() returns ExitCode
-	let hs = ShareHandleArray.create(0)
+	var hs = ShareHandleArray.create(0)
 	var i = 0 as Integer
 	while i < shares 'spawnEach'
 		let share = spawn Share.create(i + 1)
-		hs.push(share.handle)
+		hs.push(share)
 		i = i + 1
 	end 'spawnEach'
 	let replies = ReplyPromiseArray.create(0)
 	var k = 0 as Integer
 	while k < shares 'sendEach'
-		let h = try hs.get(k as ElementIndex) otherwise panic("hs.get OOB at {k} — bounded by the pushes above")
+		let h = (try hs[k as Count] otherwise panic("hs.get OOB at {k} — bounded by the pushes above")).handle
 		replies.push(try h.work(200000) otherwise panic("an open mailbox with room takes the send"))
 		k = k + 1
 	end 'sendEach'

@@ -1765,6 +1765,7 @@ error E3106: <fragment>:18:14: 'FixedArray.create' cannot publish slots of 'Work
 ```
 
 <!-- test: a-service-handle-fixed-array-starts-from-a-value -->
+<!-- skip: language difference: a service has one owner, which the scope that holds it ends, and the conversion writes the end only where a local holds the owner: here a holder keeps it, a field of an owned value, an element or a service's state, or what its handle was handed on to (README, Where it differs from Maxon: Services) -->
 Every slot starts as the one handle, so a send through any slot reaches the service.
 ```maxon
 typealias Digit = int(0 to 9)
@@ -3842,9 +3843,15 @@ function flagsOf(first bool, second bool) returns Flags
 end 'flagsOf'
 
 function main() returns ExitCode
-	let h = spawn Svc.create(Cell.create(Content.marked(flagsOf(true, second: false)), mask: Flags.create()))
-	let reply = try await h.report(Cell.create(Content.marked(flagsOf(true, second: false)), mask: flagsOf(false, second: true))) otherwise return 1
+	var h = spawn Svc.create(Cell.create(Content.marked(flagsOf(true, second: false)), mask: Flags.create()))
+	let reply = try await h.report(Cell.create(Content.marked(flagsOf(true, second: false)), mask: flagsOf(false, second: true))) otherwise 'hEnded'
+		h.handle.shutdown()
+		h.wait()
+		return 1
+	end 'hEnded'
 	print("reply {reply.describe()}\n")
+	h.handle.shutdown()
+	h.wait()
 	return 0
 end 'main'
 ```

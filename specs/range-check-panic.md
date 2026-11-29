@@ -2684,10 +2684,12 @@ service Sink
 end 'Sink'
 
 function main() returns ExitCode
-	let h = spawn Sink.create()
+	var h = spawn Sink.create()
 	try h.put(top(1)) otherwise panic("an open mailbox with room takes the send")
 	let got = try await h.get() otherwise 0
 	print("{got}\n")
+	h.handle.shutdown()
+	h.wait()
 	return 0
 end 'main'
 ```
@@ -2719,10 +2721,12 @@ service Sink
 end 'Sink'
 
 function main() returns ExitCode
-	let h = spawn Sink.create()
+	var h = spawn Sink.create()
 	for i in 0 upto 2 'each'
 		try h.put(i - 1) otherwise panic("an open mailbox with room takes the send")
 	end 'each'
+	h.handle.shutdown()
+	h.wait()
 	return 0
 end 'main'
 ```
@@ -2840,8 +2844,10 @@ service Sink
 end 'Sink'
 
 function main() returns ExitCode
-	let h = spawn Sink.create()
+	var h = spawn Sink.create()
 	try h.put(CommandLine.args().count() - 2) otherwise panic("an open mailbox with room takes the send")
+	h.handle.shutdown()
+	h.wait()
 	return 0
 end 'main'
 ```

@@ -6129,13 +6129,15 @@ function fresh(n Tally) returns String
 end 'fresh'
 
 function main() returns ExitCode
-	let sink = spawn Store.create()
+	var sink = spawn Store.create()
 	var a = fresh(1)
 	let v = a
 	a = fresh(22)
 	let k = put(a)
 	let n = try await sink.keep(v) otherwise 0
 	print("{k} {n} {a}\n")
+	sink.handle.shutdown()
+	sink.wait()
 	return 0
 end 'main'
 ```
@@ -6175,13 +6177,15 @@ function fresh(n Tally) returns String
 end 'fresh'
 
 function main() returns ExitCode
-	let sink = spawn Store.create()
+	var sink = spawn Store.create()
 	var a = fresh(1)
 	let w = a
 	a = fresh(22)
 	let k = put(a)
 	let n = try await sink.keep(w) otherwise 0
 	print("{k} {n} {a}\n")
+	sink.handle.shutdown()
+	sink.wait()
 	return 0
 end 'main'
 ```
@@ -6769,10 +6773,12 @@ function put(mutates text String) returns Tally
 end 'put'
 
 function main() returns ExitCode
-	let sink = spawn Store.create()
+	var sink = spawn Store.create()
 	var a = "original"
 	let n = try await sink.keep(a.clone(), n: put(a)) otherwise 0
 	print("{n} {a}\n")
+	sink.handle.shutdown()
+	sink.wait()
 	return 0
 end 'main'
 ```
@@ -6844,9 +6850,11 @@ end 'put'
 
 function main() returns ExitCode
 	var a = "original"
-	let sink = spawn Store.create(a.clone(), n: put(a))
+	var sink = spawn Store.create(a.clone(), n: put(a))
 	let n = try await sink.total() otherwise 0
 	print("{n} {a}\n")
+	sink.handle.shutdown()
+	sink.wait()
 	return 0
 end 'main'
 ```
@@ -7456,10 +7464,12 @@ function look(mutates box Box) returns Tally
 end 'look'
 
 function main() returns ExitCode
-	let sink = spawn Store.create()
+	var sink = spawn Store.create()
 	var a = Box.create(1) as Box
 	let n = try await sink.keep(a.clone(), n: look(a)) otherwise 0
 	print("{n}\n")
+	sink.handle.shutdown()
+	sink.wait()
 	return 0
 end 'main'
 ```

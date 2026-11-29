@@ -127,7 +127,7 @@ harness runs its cases in parallel out of one working directory.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
-typealias ReaderHandleArray = Array with Reader.handle
+typealias ReaderHandleArray = Array with Reader.owner
 
 typealias ReplyPromise = Promise with Integer
 
@@ -172,11 +172,11 @@ service Sentinel
 end 'Sentinel'
 
 function main() returns ExitCode
-	let readers = ReaderHandleArray.create(0)
+	var readers = ReaderHandleArray.create(0)
 	var i = 0 as Integer
 	while i < readerCount 'spawnEach'
 		let reader = spawn Reader.create(i)
-		readers.push(reader.handle)
+		readers.push(reader)
 		i = i + 1
 	end 'spawnEach'
 	let last = spawn Sentinel.create()
@@ -186,7 +186,7 @@ function main() returns ExitCode
 	let replies = ReplyPromiseArray.create(0)
 	var k = 0 as Integer
 	while k < readerCount 'sendEach'
-		let r = try readers.get(k as ElementIndex) otherwise panic("readers.get OOB at {k} — the loop is bounded by the count the pushes above filled")
+		let r = (try readers[k as Count] otherwise panic("readers.get OOB at {k} — the loop is bounded by the count the pushes above filled")).handle
 		replies.push(try r.roundTrip() otherwise panic("an open mailbox with room takes the send"))
 		k = k + 1
 	end 'sendEach'
@@ -228,7 +228,7 @@ their sum is fixed however the scheduler interleaves them.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
-typealias RunnerHandleArray = Array with Runner.handle
+typealias RunnerHandleArray = Array with Runner.owner
 
 typealias ReplyPromise = Promise with Integer
 
@@ -272,18 +272,18 @@ service Sentinel
 end 'Sentinel'
 
 function main() returns ExitCode
-	let runners = RunnerHandleArray.create(0)
+	var runners = RunnerHandleArray.create(0)
 	var i = 0 as Integer
 	while i < runnerCount 'spawnEach'
 		let runner = spawn Runner.create(i)
-		runners.push(runner.handle)
+		runners.push(runner)
 		i = i + 1
 	end 'spawnEach'
 	let last = spawn Sentinel.create()
 	let replies = ReplyPromiseArray.create(0)
 	var k = 0 as Integer
 	while k < runnerCount 'sendEach'
-		let r = try runners.get(k as ElementIndex) otherwise panic("runners.get OOB at {k} — the loop is bounded by the count the pushes above filled")
+		let r = (try runners[k as Count] otherwise panic("runners.get OOB at {k} — the loop is bounded by the count the pushes above filled")).handle
 		replies.push(try r.child() otherwise panic("an open mailbox with room takes the send"))
 		k = k + 1
 	end 'sendEach'
@@ -388,12 +388,20 @@ service Sentinel
 end 'Sentinel'
 
 function main() returns ExitCode
-	let sentinel = spawn Sentinel.create()
-	let reader = spawn Reader.create()
+	var sentinel = spawn Sentinel.create()
+	var reader = spawn Reader.create()
 	let n = try await reader.read(sentinel) otherwise 0
 	if n == 0 'unread'
+		reader.handle.shutdown()
+		reader.wait()
+		sentinel.handle.shutdown()
+		sentinel.wait()
 		return 1
 	end 'unread'
+	reader.handle.shutdown()
+	reader.wait()
+	sentinel.handle.shutdown()
+	sentinel.wait()
 	return 0
 end 'main'
 ```
@@ -469,12 +477,20 @@ service Sentinel
 end 'Sentinel'
 
 function main() returns ExitCode
-	let sentinel = spawn Sentinel.create()
-	let reader = spawn Reader.create()
+	var sentinel = spawn Sentinel.create()
+	var reader = spawn Reader.create()
 	let n = try await reader.read(sentinel) otherwise 0
 	if n == 0 'unread'
+		reader.handle.shutdown()
+		reader.wait()
+		sentinel.handle.shutdown()
+		sentinel.wait()
 		return 1
 	end 'unread'
+	reader.handle.shutdown()
+	reader.wait()
+	sentinel.handle.shutdown()
+	sentinel.wait()
 	return 0
 end 'main'
 ```
@@ -557,10 +573,14 @@ service Sentinel
 end 'Sentinel'
 
 function main() returns ExitCode
-	let sentinel = spawn Sentinel.create()
-	let reader = spawn Reader.create()
+	var sentinel = spawn Sentinel.create()
+	var reader = spawn Reader.create()
 	let n = try await reader.read(sentinel) otherwise 0
 	if n == 0 'unread'
+		reader.handle.shutdown()
+		reader.wait()
+		sentinel.handle.shutdown()
+		sentinel.wait()
 		return 1
 	end 'unread'
 	var mark = "no"
@@ -568,6 +588,10 @@ function main() returns ExitCode
 		mark = "yes"
 	end 'retaken'
 	print("retaken={mark}\n")
+	reader.handle.shutdown()
+	reader.wait()
+	sentinel.handle.shutdown()
+	sentinel.wait()
 	return 0
 end 'main'
 ```
@@ -712,12 +736,20 @@ service Sentinel
 end 'Sentinel'
 
 function main() returns ExitCode
-	let sentinel = spawn Sentinel.create()
-	let waiter = spawn Waiter.create()
+	var sentinel = spawn Sentinel.create()
+	var waiter = spawn Waiter.create()
 	let finished = try await waiter.outlast(sentinel) otherwise 0
 	if finished == 0 'noChild'
+		waiter.handle.shutdown()
+		waiter.wait()
+		sentinel.handle.shutdown()
+		sentinel.wait()
 		return 1
 	end 'noChild'
+	waiter.handle.shutdown()
+	waiter.wait()
+	sentinel.handle.shutdown()
+	sentinel.wait()
 	return 0
 end 'main'
 ```
@@ -908,7 +940,7 @@ service Sentinel
 end 'Sentinel'
 
 function main() returns ExitCode
-	let sentinel = spawn Sentinel.create()
+	var sentinel = spawn Sentinel.create()
 	print("M: reading\n")
 	let tailReply = try sentinel.ping() otherwise panic("an open mailbox with room takes the send")
 	var streamReader = Console.stdin()
@@ -916,6 +948,8 @@ function main() returns ExitCode
 	print("M: read returned\n")
 	let tail = await tailReply
 	print("done sibling={tail} read={line.count()}\n")
+	sentinel.handle.shutdown()
+	sentinel.wait()
 	return 0
 end 'main'
 ```

@@ -1790,7 +1790,7 @@ bytes, so a counter that is not advanced atomically shows as a repeated line. A 
 ```maxon
 typealias Tally = int(0 to 1000000)
 
-typealias DrawerHandleArray = Array with Drawer.handle
+typealias DrawerHandleArray = Array with Drawer.owner
 
 typealias DrawsPromise = Promise with String
 
@@ -1833,7 +1833,7 @@ function main() returns ExitCode
 	var handles = DrawerHandleArray.create(0)
 	for _ in 0 upto drawers 'spawnEach'
 		let drawer = spawn Drawer.create()
-		handles.push(drawer.handle)
+		handles.push(drawer)
 	end 'spawnEach'
 	var replies = DrawsPromiseArray.create(0)
 	for handle in handles 'sendEach'
@@ -1855,6 +1855,10 @@ function main() returns ExitCode
 	print("every service drew its share: {lines == drawers * drawsEach}\n")
 	print("every line spells a seed: {spelled}\n")
 	print("no two draws repeat a seed: {(try seen.count() as Tally otherwise panic("out of range")) == lines}\n")
+	for drawer2 in handles.drain() 'handlesDrained'
+		drawer2.handle.shutdown()
+		drawer2.wait()
+	end 'handlesDrained'
 	return 0
 end 'main'
 ```

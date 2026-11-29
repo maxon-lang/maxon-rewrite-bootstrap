@@ -3221,7 +3221,7 @@ service Spawner
 end 'Spawner'
 
 function main() returns ExitCode
-	let spawner = spawn Spawner.create()
+	var spawner = spawn Spawner.create()
 	try spawner.burst() otherwise panic("an open mailbox with room takes the send")
 	var argv = StringArray.create(0)
 	argv.push("/c")
@@ -3231,7 +3231,11 @@ function main() returns ExitCode
 	var slow = 0 as Tally
 	var answered = 0 as Tally
 	for _ in 0 upto rounds 'collect'
-		let result = try echo.run() otherwise return 2
+		let result = try echo.run() otherwise 'spawnerEnded'
+			spawner.handle.shutdown()
+			spawner.wait()
+			return 2
+		end 'spawnerEnded'
 		if result.stdout.trim() == "hi" 'said'
 			answered = answered + 1
 		end 'said'
@@ -3239,9 +3243,19 @@ function main() returns ExitCode
 			slow = slow + 1
 		end 'late'
 	end 'collect'
-	let started = try await spawner.count() otherwise return 3
-	let running = try await spawner.stillRunningAfterWaiting() otherwise return 4
+	let started = try await spawner.count() otherwise 'spawnerEnded'
+		spawner.handle.shutdown()
+		spawner.wait()
+		return 3
+	end 'spawnerEnded'
+	let running = try await spawner.stillRunningAfterWaiting() otherwise 'spawnerEnded'
+		spawner.handle.shutdown()
+		spawner.wait()
+		return 4
+	end 'spawnerEnded'
 	print("pings={started} collects={rounds} answered={answered} slow={slow} running={running}\n")
+	spawner.handle.shutdown()
+	spawner.wait()
 	return 0
 end 'main'
 ```

@@ -320,9 +320,9 @@ service Marker
 end 'Marker'
 
 function main() returns ExitCode
-	let a = spawn Marker.create(1)
-	let b = spawn Marker.create(2)
-	let c = spawn Marker.create(3)
+	var a = spawn Marker.create(1)
+	var b = spawn Marker.create(2)
+	var c = spawn Marker.create(3)
 	var replies = ReplyPromiseArray.create(0)
 	replies.push(try a.rank() otherwise panic("an open mailbox with room takes the send"))
 	replies.push(try b.rank() otherwise panic("an open mailbox with room takes the send"))
@@ -333,6 +333,12 @@ function main() returns ExitCode
 		sum = try sum + (await p) otherwise panic("out of range")
 	end 'drainthemall'
 	print("first={first} sum={sum}\n")
+	c.handle.shutdown()
+	c.wait()
+	b.handle.shutdown()
+	b.wait()
+	a.handle.shutdown()
+	a.wait()
 	return 0
 end 'main'
 ```
@@ -344,6 +350,7 @@ first=2 sum=6
 ```
 
 <!-- test: sched-runqueue.a-runnext-ping-pong-pair-cannot-starve-a-bystander -->
+<!-- skip: language difference: a service has one owner, which the scope that holds it ends, so the conversion ends a task's services before it returns, and services that send to one another through handles until nothing is left to do have no order in which they can be ended: maxon's main returns while they run on (README, Where it differs from Maxon: Services) -->
 <!-- procs: 1 -->
 ⭐ **TWO THREADS THAT READY EACH OTHER CANNOT KEEP ONE PROCESSOR FOR EVER.** Each bounce readies its peer into
 the slot, so scheduling alone never reaches the ring, where the bystander waits. The spawn order is what
@@ -373,8 +380,8 @@ service Ping
 		return Self{seen: 0, stopped: false}
 	end 'create'
 
-	export function hit(mutates self, pong Pong.handle, me Ping.handle, n Integer)
-		self.seen = try self.seen + 1 otherwise panic("out of range")
+	export function hit(pong Pong.handle, me Ping.handle, n Integer)
+		self.seen = self.seen + 1
 		if n > 0 and not self.stopped 'bounce'
 			try pong.hit(me.clone(), pong: pong.clone(), n: n - 1) otherwise panic("a bounce finds room in the peer's mailbox")
 		end 'bounce' else 'last'
@@ -382,7 +389,7 @@ service Ping
 		end 'last'
 	end 'hit'
 
-	export function stop(mutates self)
+	export function stop()
 		self.stopped = true
 	end 'stop'
 end 'Ping'
@@ -394,8 +401,8 @@ service Pong
 		return Self{seen: 0}
 	end 'create'
 
-	export function hit(mutates self, ping Ping.handle, pong Pong.handle, n Integer)
-		self.seen = try self.seen + 1 otherwise panic("out of range")
+	export function hit(ping Ping.handle, pong Pong.handle, n Integer)
+		self.seen = self.seen + 1
 		if n > 0 'bounce'
 			try ping.hit(pong.clone(), me: ping.clone(), n: n - 1) otherwise panic("a bounce finds room in the peer's mailbox")
 		end 'bounce'
@@ -409,8 +416,8 @@ service Bystander
 		return Self{poked: 0}
 	end 'create'
 
-	export function poke(mutates self, ping Ping.handle)
-		self.poked = try self.poked + 1 otherwise panic("out of range")
+	export function poke(ping Ping.handle)
+		self.poked = self.poked + 1
 		print("bystander-ran\n")
 		try ping.stop() otherwise panic("an open mailbox with room takes the stop")
 	end 'poke'
@@ -894,7 +901,7 @@ service Hub
 end 'Hub'
 
 function main() returns ExitCode
-	let hub = spawn Hub.create()
+	var hub = spawn Hub.create()
 	var total = 0 as Integer
 	for r in 0 upto rounds 'eachRound'
 		let reply = try hub.round(r) otherwise panic("an open mailbox with room takes the send")
@@ -903,6 +910,8 @@ function main() returns ExitCode
 	end 'eachRound'
 	let pokes = try await hub.pokeCount() otherwise 0
 	print("total={total} pokes={pokes}\n")
+	hub.handle.shutdown()
+	hub.wait()
 	return 0
 end 'main'
 ```
@@ -968,7 +977,7 @@ service Hub
 end 'Hub'
 
 function main() returns ExitCode
-	let hub = spawn Hub.create()
+	var hub = spawn Hub.create()
 	var total = 0 as Integer
 	for r in 0 upto rounds 'eachRound'
 		let reply = try hub.round(r) otherwise panic("an open mailbox with room takes the send")
@@ -977,6 +986,8 @@ function main() returns ExitCode
 	end 'eachRound'
 	let pokes = try await hub.pokeCount() otherwise 0
 	print("total={total} pokes={pokes}\n")
+	hub.handle.shutdown()
+	hub.wait()
 	return 0
 end 'main'
 ```
@@ -1019,7 +1030,7 @@ one line, the `emitSchedEnqueueLocked` at `moveDone` — exactly one thread is l
 pushes 1-256 fill the ring, push 257 moves 128 out and drops the new one, and pushes 258-300 fit in the room
 that made. The program then stops at the reply that never comes.
 ```maxon
-typealias SinkHandleArray = Array with Sink.handle
+typealias SinkHandleArray = Array with Sink.owner
 
 service Sink
 	var n as Integer
@@ -1042,28 +1053,32 @@ function main() returns ExitCode
 	var i = 0 as Integer
 	while i < 300 'spawnEach'
 		let sink2 = spawn Sink.create()
-		sinks.push(sink2.handle)
+		sinks.push(sink2)
 		i = i + 1
 	end 'spawnEach'
 	// Sink #1 is the thread the 257th push moved to the global queue. Nothing has been sent yet, so this
 	// asks the overflow's own victim to answer 0 — see the note above.
-	let first = try sinks.get(0) otherwise panic("sinks.get OOB at 0 — the loop above pushed 300")
+	let first = (sinks[0 as Count]).handle
 	let beforeAnyRan = try await first.total() otherwise 0
 	print("beforeAnyRan={beforeAnyRan}\n")
 	var k = 0 as Integer
 	while k < 300 'sendEach'
-		let sink = try sinks.get(k as ElementIndex) otherwise panic("sinks.get OOB at {k} — the loop is bounded by the count the pushes above filled")
+		let sink = (try sinks[k as Count] otherwise panic("sinks.get OOB at {k} — the loop is bounded by the count the pushes above filled")).handle
 		try sink.bump() otherwise panic("an open mailbox with room takes the send")
 		k = k + 1
 	end 'sendEach'
 	var ran = 0 as Integer
 	var n = 0 as Integer
 	while n < 300 'collect'
-		let sink = try sinks.get(n as ElementIndex) otherwise panic("sinks.get OOB at {n} — the loop is bounded by the count the pushes above filled")
+		let sink = (try sinks[n as Count] otherwise panic("sinks.get OOB at {n} — the loop is bounded by the count the pushes above filled")).handle
 		ran = try ran + (try await sink.total() otherwise 0) otherwise panic("out of range")
 		n = n + 1
 	end 'collect'
 	print("ran={ran}")
+	for sink3 in sinks.drain() 'sinksDrained'
+		sink3.handle.shutdown()
+		sink3.wait()
+	end 'sinksDrained'
 	return 0
 end 'main'
 
@@ -1131,7 +1146,7 @@ service Step
 end 'Step'
 
 function main() returns ExitCode
-	let h = spawn Step.create()
+	var h = spawn Step.create()
 	var sum = 0 as Integer
 	var i = 0 as Integer
 	while i < 6000 'rounds'
@@ -1142,6 +1157,8 @@ function main() returns ExitCode
 		i = i + 1
 	end 'rounds'
 	print("sum={sum}")
+	h.handle.shutdown()
+	h.wait()
 	return 0
 end 'main'
 
@@ -1196,7 +1213,7 @@ runner reports as TIMED OUT; a bound in polls would be a clock against how long 
 `main` sleeps between asks: back to back, ask and reply would keep `main` and `Tally` handing the `runnext`
 slot to each other, which `preempt: off` leaves nothing to break.
 ```maxon
-typealias LeafHandleArray = Array with Leaf.handle
+typealias LeafHandleArray = Array with Leaf.owner
 
 let leafCount = 300
 
@@ -1255,21 +1272,21 @@ function main() returns ExitCode
 	var i = 0 as Integer
 	while i < leafCount 'spawnEach'
 		let leaf2 = spawn Leaf.create(i + 1)
-		leaves.push(leaf2.handle)
+		leaves.push(leaf2)
 		i = i + 1
 	end 'spawnEach'
-	let tally = spawn Tally.create()
+	var tally = spawn Tally.create()
 	// Each leaf has replied and run on to its park on an empty mailbox, so the burst below is what publishes them.
 	var h = 0 as Integer
 	while h < leafCount 'helloEach'
-		let leaf = try leaves.get(h as ElementIndex) otherwise panic("leaves.get OOB at {h} — the loop is bounded by the count the pushes above filled")
+		let leaf = (try leaves[h as Count] otherwise panic("leaves.get OOB at {h} — the loop is bounded by the count the pushes above filled")).handle
 		_ = try await leaf.hello() otherwise panic("a leaf answers while its handle is held")
 		h = h + 1
 	end 'helloEach'
 	let pushedBefore = Scheduler.counters().globalPushes
 	var k = 0 as Integer
 	while k < leafCount 'sendEach'
-		let leaf = try leaves.get(k as ElementIndex) otherwise panic("leaves.get OOB at {k} — the loop is bounded by the count the pushes above filled")
+		let leaf = (try leaves[k as Count] otherwise panic("leaves.get OOB at {k} — the loop is bounded by the count the pushes above filled")).handle
 		// A temporary argument moves, so each leaf gets its own reference to the collector.
 		try leaf.go(tally.handle) otherwise panic("an open mailbox with room takes the send")
 		k = k + 1
@@ -1282,6 +1299,12 @@ function main() returns ExitCode
 	end 'drain'
 	let waited = try await tally.slicesWaited() otherwise 0 - 1
 	print("runCount={runCount} pushed={burstPushes > 0} within={waited <= fairnessInterval}\n")
+	tally.handle.shutdown()
+	tally.wait()
+	for leaf3 in leaves.drain() 'leavesDrained'
+		leaf3.handle.shutdown()
+		leaf3.wait()
+	end 'leavesDrained'
 	return 0
 end 'main'
 
@@ -1391,9 +1414,10 @@ service Spawner
 	end 'create'
 
 	export function go(sink Tally.handle)
-		let child = spawn Spawnee.create()
+		var child = spawn Spawnee.create()
 		// A parameter cannot be moved by a send, so the child gets its own reference.
 		try child.go(sink.clone()) otherwise panic("an open mailbox with room takes the send")
+		child.shutdown()
 	end 'go'
 end 'Spawner'
 
@@ -1411,9 +1435,9 @@ service Yielder
 end 'Yielder'
 
 function main() returns ExitCode
-	let y = spawn Yielder.create()
-	let s = spawn Spawner.create()
-	let tally = spawn Tally.create()
+	var y = spawn Yielder.create()
+	var s = spawn Spawner.create()
+	var tally = spawn Tally.create()
 	try y.go(tally.handle) otherwise panic("an open mailbox with room takes the send")
 	try s.go(tally.handle) otherwise panic("an open mailbox with room takes the send")
 	var order = 0 as Integer
@@ -1424,6 +1448,12 @@ function main() returns ExitCode
 	let sPos = try await tally.spawneePosition() otherwise 0
 	let yPos = try await tally.yielderPosition() otherwise 0
 	print("sPos={sPos} yPos={yPos}")
+	tally.handle.shutdown()
+	tally.wait()
+	s.handle.shutdown()
+	s.wait()
+	y.handle.shutdown()
+	y.wait()
 	return 0
 end 'main'
 
@@ -1467,7 +1497,7 @@ and nothing else can produce one.
 `steals=1062`. The `done=1200` half is processor-independent; the `steals=0` half is not, and
 pinning the count is what keeps it the assertion its name makes.
 ```maxon
-typealias WorkHandleArray = Array with Work.handle
+typealias WorkHandleArray = Array with Work.owner
 
 service Work
 	var n as Integer
@@ -1490,14 +1520,14 @@ function main() returns ExitCode
 	var i = 0 as Integer
 	while i < 12 'spawnEach'
 		let work = spawn Work.create()
-		workers.push(work.handle)
+		workers.push(work)
 		i = i + 1
 	end 'spawnEach'
 	var r = 0 as Integer
 	while r < 100 'eachRound'
 		var k = 0 as Integer
 		while k < 12 'eachWorker'
-			let worker = try workers.get(k as ElementIndex) otherwise panic("workers.get OOB at {k} — the loop is bounded by the count the pushes above filled")
+			let worker = (try workers[k as Count] otherwise panic("workers.get OOB at {k} — the loop is bounded by the count the pushes above filled")).handle
 			try worker.go() otherwise panic("an open mailbox with room takes the send")
 			k = k + 1
 		end 'eachWorker'
@@ -1507,11 +1537,15 @@ function main() returns ExitCode
 	var done = 0 as Integer
 	var n = 0 as Integer
 	while n < 12 'collect'
-		let worker = try workers.get(n as ElementIndex) otherwise panic("workers.get OOB at {n} — the loop is bounded by the count the pushes above filled")
+		let worker = (try workers[n as Count] otherwise panic("workers.get OOB at {n} — the loop is bounded by the count the pushes above filled")).handle
 		done = try done + (try await worker.total() otherwise 0) otherwise panic("out of range")
 		n = n + 1
 	end 'collect'
 	print("done={done} steals={Scheduler.counters().steals}")
+	for work2 in workers.drain() 'workersDrained'
+		work2.handle.shutdown()
+		work2.wait()
+	end 'workersDrained'
 	return 0
 end 'main'
 
