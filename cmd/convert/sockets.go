@@ -6,9 +6,10 @@ import (
 	"strings"
 )
 
-// The rules of a spec program's sockets. maxon closes a TcpClient or a TcpListener when the value dies, and its close throws
-// nothing; here a socket is a linear value whose close throws NetworkError (stdlib/net/net, README "Where it differs from
-// Maxon"), so the program is written as maxon's runs it: a socket the program lets die is closed where it dies, a socket a
+// The rules of a spec program's sockets. maxon closes a TcpClient or a TcpListener, and TLS's TlsStream and TlsListener,
+// when the value dies, and its close throws nothing; here a socket, and a TLS stream or listener that holds one, is a
+// linear value whose close throws NetworkError, or nothing for TLS's, whose needless try the compiler's fixes remove
+// (stdlib/net/net, stdlib/net/tls, README "Where it differs from Maxon"), so the program is written as maxon's runs it: a socket the program lets die is closed where it dies, a socket a
 // discard drops is closed at once, and a close is a try that ignores its failure, as maxon's close has none. A return that
 // leaves a socket open is ended by the compiler's ending fix, except in the body of an `if let`, which it does not reach and
 // which this conversion closes before each return. A socket that the scope moves on (returned, put in a record, adopted or
@@ -23,8 +24,9 @@ const discardedSocket = "discardedSocket"
 // socketResult is the name a return's value is given where it reads a socket that is closed before the return.
 const socketResult = "socketResult"
 
-// socketTypes are the library's socket types, which a parameter of the program may be declared as.
-var socketTypes = []string{"TcpClient", "TcpListener", "__ManagedSocket"}
+// socketTypes are the library's socket types, which a parameter of the program may be declared as: TLS's stream and
+// listener hold a socket, and are linear values too (stdlib/net/tls).
+var socketTypes = []string{"TcpClient", "TcpListener", "__ManagedSocket", "TlsStream", "TlsListener"}
 
 // opensSocket is whether code makes a socket: a connect, a bind, an accept or an adoption.
 func opensSocket(code []token) bool {
@@ -36,6 +38,8 @@ func opensSocket(code []token) bool {
 		switch {
 		case owner == "TcpClient" && (member == "connect" || member == "adopt"),
 			owner == "TcpListener" && member == "bind",
+			owner == "TlsClient" && member == "connect",
+			owner == "TlsListener" && member == "bind",
 			owner == "__ManagedSocket" && (member == "tcpConnect" || member == "bindListener"),
 			member == "accept" && k+3 < len(code) && code[k+3].text == "(":
 			return true
@@ -152,12 +156,13 @@ func socketParameters(l sourceLine) []string {
 	return names
 }
 
-// rewriteSocketEndings writes a spec program's socket closes (see above), in a program that names a socket type.
+// rewriteSocketEndings writes a spec program's socket closes (see above), in a program that names a socket type or makes a
+// socket (TlsClient.connect makes a TlsStream).
 // expectsError is whether the test expects a compile error: the compiler's fixes stop once the expected error is the first,
 // so the sockets' other endings are this conversion's to write, and a socket is ended at each exit (endAtExits).
 func rewriteSocketEndings(lines []sourceLine, expectsError bool) []sourceLine {
 	if !slices.ContainsFunc(lines, func(l sourceLine) bool {
-		return isCode(l) && slices.ContainsFunc(l.code, func(t token) bool { return t.kind == tokIdent && slices.Contains(socketTypes, t.text) })
+		return isCode(l) && (opensSocket(l.code) || slices.ContainsFunc(l.code, func(t token) bool { return t.kind == tokIdent && slices.Contains(socketTypes, t.text) }))
 	}) {
 		return lines
 	}
@@ -443,7 +448,7 @@ func cancelBeforeLentExits(lines []sourceLine, names []string) []sourceLine {
 }
 
 // socketChanges are the methods of a socket that take it mutates here, where maxon's take it as they would any value.
-var socketChanges = []string{"accept", "send", "readSome", "setReadDeadline", "setWriteDeadline", "setAcceptDeadline", "shutdownWrite"}
+var socketChanges = []string{"accept", "send", "readSome", "setReadDeadline", "setWriteDeadline", "setAcceptDeadline", "shutdownWrite", "sendBytes", "handshake"}
 
 // mutateSocketParameters passes a parameter of a socket type consumes where the function closes it or moves it on, since
 // the socket is then the function's own in maxon's program, and mutates where the function only changes it, by a method of

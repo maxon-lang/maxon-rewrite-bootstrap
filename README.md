@@ -7509,29 +7509,37 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   TlsError)`, and the stream module is below the tls module, whose streams are its sources. A program names them bare, as any
   public name of the library; the library's other modules write `tlserror.TlsError`. `TlsError`'s `certificateRejected`
   names the `x509` module's `X509VerifyError`.
-- **TLS is not brought over yet.** maxon's TLS sessions (`TlsClient`, `TlsListener`, `TlsStream`) are not in the library:
-  `stdlib/net/tls` has maxon's record layer and codecs, converted from `helpers/tls` (the alerts, the cipher suites, the
-  record protections and the record layer, the handshake wire, extensions and messages, the transcript, the key exchange,
-  the TLS 1.2 PRF and the TLS 1.3 key schedule; `TlsRecordLayer.maxon` and `TlsExtensionScan.maxon` written by hand from
-  maxon's) and its handshakes (the signatures, the identities, the peer's authentication, the client's and the server's
-  configurations, the TLS 1.3 and TLS 1.2 handshakes of both sides and the replays that drive them). The session, the two
-  handshakes and the two TLS 1.2 flows are written by hand from maxon's: maxon's handshake and its TLS 1.2 flow share one
-  session and one peer, which here the handshake owns and lends to the flow on each call, and the loop that dispatches a
-  record's messages is the handshake's own; `TlsEndpoint.session()` lends the handshake's session to be changed (`function
-  session(mutates self) returns borrowed TlsSession`, where maxon's returns the shared session), and so does an opened
-  record its plaintext (`TlsOpenedRecord.plaintext() returns borrowed ByteArray`, where maxon's returns the plaintext the
-  record shares). The replays are generic over the endpoints, as a `mutates` parameter of an interface type takes only an
-  interface value here. The trust store is left out (`SystemRoots`, `TrustSource`, `TrustStore`): the system's roots will
-  come from a service of their own, and a program gives a handshake its roots, as maxon's `RootCertificates`
-  (`stdlib/net/tls/RootCertificates.maxon`). Of the rest the module declares only what maxon's HTTP library names
-  (`TlsClientOptions`, `TlsServerOptions`, and what a TLS connection reports of its session), with maxon's names, and each
-  of those and of
-  maxon's session types is a row of the facility table that every system lacks, so a program that names one is refused at the
-  name (`E3104`) and a spec test that does is skipped as unsupported. An `https` URL is refused with
-  `HttpError.unsupportedScheme` until TLS is brought over, once its connection is made, where maxon's would begin its
-  handshake: no TLS failure is reported for a handshake that never happened. `HttpServer.bindTls` takes options no program
-  can make. The `tlsFailed` cases of `HttpError` and `HttpServerError` are kept, for when TLS comes. A converted file of the
-  library leaves out what runs a session or names the trust store (`cmd/convert`, tls.go).
+- **TLS is maxon's, but for its sockets, its peer's refusal, its system roots and https.** `stdlib/net/tls` has maxon's
+  record layer and codecs, converted from `helpers/tls` (the cipher suites, the record protections and the record layer,
+  the handshake wire, extensions and messages, the transcript, the key exchange, the TLS 1.2 PRF and the TLS 1.3 key
+  schedule; `TlsRecordLayer.maxon`, `TlsRecordProtection.maxon` and `TlsExtensionScan.maxon` written by hand from maxon's),
+  its handshakes (the signatures, the identities, the peer's authentication, the client's and the server's configurations,
+  the TLS 1.3 and TLS 1.2 handshakes of both sides and the replays that drive them), and `TlsStream`, `TlsClient` and
+  `TlsListener`, written by hand from maxon's. The session, the two handshakes and the two TLS 1.2 flows are written by hand:
+  maxon's handshake and its TLS 1.2 flow share one session and one peer, which here the handshake owns and lends to the flow
+  on each call, and the loop that dispatches a record's messages is the handshake's own; `TlsEndpoint.session()` lends the
+  handshake's session to be changed (`function session(mutates self) returns borrowed TlsSession`, where maxon's returns the
+  shared session), and so does an opened record its plaintext (`TlsOpenedRecord.plaintext() returns borrowed ByteArray`,
+  where maxon's returns the plaintext the record shares). The replays are generic over the endpoints, as a `mutates`
+  parameter of an interface type takes only an interface value here.
+  - A `TlsStream` and a `TlsListener` hold a socket, and are linear values as a socket is: `close()` ends them (`destructs
+    self`), and throws nothing, as maxon's. A stream holds its socket in a slot it can empty (`TlsTransport`, `open` or
+    `closed`), takes it out for each use and puts it back, and closes it at once where maxon's does (a refusal, a failed
+    handshake), the slot left closed; a constructor closes the socket it was given before it throws. A spec test's program
+    closes a stream or a listener as it closes a socket (`cmd/convert`, sockets.go).
+  - maxon's stream reads why the peer refused the other side's chain from the `TlsX509Peer` it shares with its handshake;
+    here the stream asks its endpoint (`TlsEndpoint.peerRefusal(mutates self)`), which takes its peer out, casts it back to
+    the `TlsX509Peer` it is (a cast takes the value out of an interface value), reads the refusal, and ends the handshake:
+    receiving on it, and any use of the peer left in its place, panics.
+  - The trust store is left out (`SystemRoots`, `TrustSource`, `TrustStore`): the system's roots will come from a service of
+    their own, and until then options that trust them, `TlsClientOptions.create()`'s, fail the connection with
+    `trustStoreUnavailable` once it is dialled; a program gives a client or a listener its roots, maxon's
+    `RootCertificates` (`stdlib/net/tls/RootCertificates.maxon`). A converted file of the library leaves out what names the
+    trust store (`cmd/convert`, tls.go).
+  - An `https` URL is refused with `HttpError.unsupportedScheme`, once its connection is made, where maxon's would begin its
+    handshake: the HTTP transport here is a plain connection, and one that holds either a `TcpClient` or a `TlsStream` is not
+    written yet (HttpClient's https path is left out with its hand-written members, `cmd/convert`, handwritten.go). The
+    `tlsFailed` cases of `HttpError` and `HttpServerError` are kept, for when it comes.
 - **The HTTP server is minimaxon's own design, not maxon's** (`stdlib/net/http`). `HttpServer.bind(host, port:)`
   gives a linear server that `close()` or `serve(handler, config:)` ends, `config` a `ServerConfig.create()` where it is left
   out; `serve` gives an `HttpServing`, which holds the owner of the accept loop, so it cannot be dropped: a program ends it

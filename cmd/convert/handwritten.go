@@ -9,9 +9,11 @@ import (
 // converted file's module, by the file's name: a top-level function by its name, a method as `Type.member`, which the
 // hand-written file declares in an extension of the type. They are left out of the conversion, with the comments above
 // them. HttpClient's send and the functions that hand its socket on are written so (stdlib/net/http/clientSend.maxon), since a
-// socket is a linear value here, which every path must close, where maxon's closes when it dies.
+// socket is a linear value here, which every path must close, where maxon's closes when it dies. Its https path
+// (secureTransportOver, clientHandshakeFault) is left out with them: the transport here is a plain connection, and one that
+// holds either a TcpClient or a TlsStream, both linear, is not written yet.
 var handWrittenMembers = map[string][]string{
-	"HttpClient.maxon": {"HttpClient.send", "transportOver", "boundByTheDeadline"},
+	"HttpClient.maxon": {"HttpClient.send", "transportOver", "boundByTheDeadline", "secureTransportOver", "clientHandshakeFault"},
 }
 
 // dropHandWrittenMembers leaves out the members of handWrittenMembers of the file.

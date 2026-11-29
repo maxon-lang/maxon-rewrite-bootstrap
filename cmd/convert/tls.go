@@ -2,29 +2,25 @@ package main
 
 import "slices"
 
-// TLS is not brought over yet (README, "Where it differs from Maxon"): maxon's library has its sessions, TlsStream, TlsListener
-// and TlsClient, which nothing here declares, and the library's tls module keeps TlsError and the options a program could
-// name, which the facility table refuses on every system. So a converted library file leaves out what runs a session: a
-// union's case that holds one, each arm of a match of `self` on that case in the union's methods, and each function and
-// method that names a session type, and a declaration that only what was left out reached goes with it.
+// The trust store is not brought over yet (README, "Where it differs from Maxon"): maxon's library loads the system's roots
+// (SystemRoots, TrustSource, TrustStore), which will come from a service of their own here, and a program gives a client
+// or a listener its roots (RootCertificates, stdlib/net/tls/RootCertificates.maxon). So a converted library file leaves out
+// what names the trust store: a union's case that holds one, each arm of a match of `self` on that case in the union's
+// methods, and each function and method that names it, and a declaration that only what was left out reached goes with it.
 
 // tlsCases are the cases of a type of another library file that hold what is left out, which minimaxon's declaration lacks:
-// an arm of a match of a parameter of the type on one is left out. StreamError has its secure case (its TlsError is the
-// tlserror module's), so none is left now.
+// an arm of a match of a parameter of the type on one is left out. None is left now.
 var tlsCases = map[string][]string{}
 
-// tlsSessionTypes are maxon's types of a TLS session, and those of its trust store (TrustStore.maxon, SystemRoots.maxon,
-// TrustSource.maxon), which the system's roots will come from a service of their own and nothing here declares: what names
-// one is left out as what runs a session is. RootCertificates, the DER roots a program gives, is declared here
-// (stdlib/net/tls/RootCertificates.maxon).
-var tlsSessionTypes = []string{"TlsStream", "TlsListener", "TlsClient", "TrustStore", "TrustStoreError", "SystemRoots", "TrustSource"}
+// tlsSessionTypes are the types of maxon's trust store, which nothing here declares.
+var tlsSessionTypes = []string{"TrustStore", "TrustStoreError", "SystemRoots", "TrustSource"}
 
-// namesTlsSession reports whether the code names a TLS session type.
+// namesTlsSession reports whether the code names a type of the trust store.
 func namesTlsSession(code []token) bool {
 	return slices.ContainsFunc(code, func(t token) bool { return t.kind == tokIdent && slices.Contains(tlsSessionTypes, t.text) })
 }
 
-// dropTlsSessions leaves out what runs a TLS session in a library file (see above).
+// dropTlsSessions leaves out what names the trust store in a library file (see above).
 func dropTlsSessions(lines []sourceLine) {
 	named := map[string]bool{}
 	droppedCases := map[string][]string{}

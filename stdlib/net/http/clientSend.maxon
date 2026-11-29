@@ -1,7 +1,7 @@
 // maxon's HttpClient.send and the functions that hand its connection on, transportOver and boundByTheDeadline, written here
 // (cmd/convert, handwritten.go): a socket is a linear value, which every path closes, where maxon's closes when it dies. An
-// https URL is refused with `unsupportedScheme` once it is connected, where maxon's would begin its handshake, since TLS is
-// not brought over yet (README, "Where it differs from Maxon"). The names, the behaviour and the messages are maxon's.
+// https URL is refused with `unsupportedScheme` once it is connected, where maxon's would begin its handshake, since the
+// transport holds a plain connection alone (README, "Where it differs from Maxon"). The names, the behaviour and the messages are maxon's.
 
 public extension HttpClient
 	/// Send an HTTP request and return the response. Throws `timedOut` past `limits.timeoutMs` and

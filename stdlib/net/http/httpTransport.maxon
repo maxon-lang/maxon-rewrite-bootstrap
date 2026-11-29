@@ -1,5 +1,6 @@
 // maxon's helpers/http/httpTransport.maxon, written here: maxon's is a union of a plain TCP connection and a TLS session,
-// and TLS is not brought over yet (README, "Where it differs from Maxon"), so the transport is the plain connection alone,
+// and one that holds either a TcpClient or a TlsStream, both linear, is not written yet (README, "Where it differs from
+// Maxon"), so the transport is the plain connection alone,
 // a linear value that its close or its closeAfterDraining ends, as a socket is here. The names, the behaviour and the
 // messages are maxon's.
 

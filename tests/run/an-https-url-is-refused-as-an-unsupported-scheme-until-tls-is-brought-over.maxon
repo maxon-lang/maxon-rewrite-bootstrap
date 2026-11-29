@@ -1,4 +1,4 @@
-// TLS is not brought over yet, so HttpClient refuses an https URL with unsupportedScheme once it has connected, where maxon's
+// The HTTP transport holds a plain connection alone, so HttpClient refuses an https URL with unsupportedScheme once it has connected, where maxon's
 // would begin its handshake: the listener's peer sees the connection close with nothing sent, and no TLS failure is reported
 // for a handshake that never began. An http URL to the same listener is answered.
 // native-only

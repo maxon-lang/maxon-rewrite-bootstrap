@@ -233,3 +233,13 @@ func TestMovedLibraryListingIsTheDirectoryOfStringMaxon(t *testing.T) {
 		t.Errorf("a listing that looks for no String.maxon was moved:\n%s", got)
 	}
 }
+
+// A TLS stream that a spec program discards is closed at once, as a TcpClient is: it holds a socket and is a linear value
+// here, and so is a TLS listener.
+func TestConvertSpecClosesATlsStreamTheProgramDiscards(t *testing.T) {
+	in := "---\nfeature: demo\n---\n\n## Tests\n\n<!-- test: tls -->\n```maxon\nfunction main() returns ExitCode\n\t_ = try TlsClient.connect(\"127.0.0.1\", port: 443) otherwise return 2\n\treturn 0\nend 'main'\n```\n```exitcode\n0\n```\n"
+	res := ConvertSpec("demo.md", in)
+	if !strings.Contains(res.Text, "try discardedSocket.close() otherwise ignore") {
+		t.Errorf("the discarded stream is not closed:\n%s", res.Text)
+	}
+}

@@ -11,9 +11,9 @@ import (
 func TestConvertLibraryHttpRules(t *testing.T) {
 	cases := []struct{ name, file, in, want string }{
 		{
-			name: "a session's case, its arms and the functions that name it go",
+			name: "a trust store's case, its arms and the functions that name it go",
 			file: "T.maxon",
-			in:   "public union T\n\tplain(c Conn)\n\tsecure(s TlsStream)\n\n\tpublic function n() returns Count\n\t\tmatch self 'm'\n\t\t\tplain(c) then return 1\n\t\t\tsecure(s) then return helper(s)\n\t\tend 'm'\n\tend 'n'\nend 'T'\n\nfunction helper(s TlsStream) returns Count\n\treturn inner()\nend 'helper'\n\nfunction inner() returns Count\n\treturn 2\nend 'inner'\n",
+			in:   "public union T\n\tplain(c Conn)\n\tloaded(s TrustStore)\n\n\tpublic function n() returns Count\n\t\tmatch self 'm'\n\t\t\tplain(c) then return 1\n\t\t\tloaded(s) then return helper(s)\n\t\tend 'm'\n\tend 'n'\nend 'T'\n\nfunction helper(s TrustStore) returns Count\n\treturn inner()\nend 'helper'\n\nfunction inner() returns Count\n\treturn 2\nend 'inner'\n",
 			want: "public union T\n\tplain(c Conn)\n\n\tpublic function n() returns Count\n\t\tmatch self 'm'\n\t\t\tplain(c) then return 1\n\t\tend 'm'\n\tend 'n'\nend 'T'\n",
 		},
 		{

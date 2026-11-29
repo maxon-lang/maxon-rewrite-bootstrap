@@ -88,6 +88,10 @@ helpers/tls/TlsServerHandshake.maxon net/tls graduated
 helpers/tls/TlsReplay.maxon net/tls graduated
 helpers/tls/TlsClientReplay.maxon net/tls
 helpers/tls/TlsServerReplay.maxon net/tls
+TlsError.maxon net/tls graduated
+TlsStream.maxon net/tls graduated
+TlsClient.maxon net/tls graduated
+TlsListener.maxon net/tls graduated
 helpers/http/httpHelpers.maxon net/http graduated
 HttpClient.maxon net/http
 Testing.maxon testing
