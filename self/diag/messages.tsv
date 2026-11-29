@@ -160,7 +160,10 @@ destructureNonTuple	ErrUnsupportedFeature	Unsupported: a destructuring binding o
 tupleAssignArity	ErrTypeMismatch	Tuple has {elements} elements but destructuring has {names} bindings
 writesCaptures	ErrCapabilityConversion	function value for '{alias}' writes data it captured, but '{alias}' does not declare `mutates captures`
 emptyBlock	ErrEmptyBlock	empty block: '{label}'
+uninferrableClosureParam	ErrExpectedType	Cannot infer type for closure parameter '{name}'. Add an explicit type annotation.
 noStaticMember	ErrUnknownStaticMember	type '{typeName}' has no static member named '{member}'
+memberThroughNoValue	ErrUnknownStaticMember	'{base}' is {noun}, so '{base}.{member}' names no value: a static member is read through a concrete type
+instanceRequirementThroughTypeParameter	ErrUnknownStaticMember	'{typeName}' is a type parameter and '{member}' is an instance requirement of '{interfaceName}', so '{written}' names no static: call it on a value of type '{typeName}'
 allCasesOnUnion	ErrInvalidFieldAccess	allCases is not available on unions
 fallthroughWithReturn	ErrMatchFallthroughWithReturn	match fallthrough with return: 'cannot combine 'fallthrough' with 'return''
 functionValueHint	ErrTypeMismatch	a function value is only usable where a function type declared with 'typealias' is expected

@@ -246,6 +246,9 @@ function checkMember(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 		if failedSince(errs, mark: mark) 'failed'
 			return ast.noType
 		end 'failed'
+		if named == ast.noType and refuseInterfaceStatic(c, p: p, ms: ms, e: e, obj: obj, errs: errs) 'interface'
+			return ast.noType
+		end 'interface'
 		if ast.familyOfSelf(ms.types, reads: p.types, t: named) != ast.noType 'familySelf'
 			// A static let is one of the family, which every `Self` reads alike.
 			named = ast.familyOfSelf(ms.types, reads: p.types, t: named)
@@ -273,6 +276,41 @@ function checkMember(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	end 'badObj'
 	return checkValueMember(c, p: p, ms: ms, e: e, t: typed, errs: errs)
 end 'checkMember'
+
+// refuseInterfaceStatic refuses a member read after the name of an interface or of an alias of an interface's instance, which
+// names no value: a static is read through a concrete type. It is whether obj names such a type.
+function refuseInterfaceStatic(mutates c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID, obj ast.NodeID, mutates errs diag.ErrorList) returns bool
+	let base = ast.nameExprName(ms.tree(), id: obj)
+	if lookupLocal(c, name: base) != ast.noLocal 'local'
+		return false
+	end 'local'
+	var noun = ""
+	match consumes ast.nodeDecl(p, ms: ms, node: obj as Count) 'bound'
+		some(ref) then noun = interfaceNoun(p, ms: ms, ref: ref)
+		none then return false
+	end 'bound'
+	if noun == "" 'other'
+		return false
+	end 'other'
+	checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: e), code: diag.errUnknownStaticMember, msg: diag.memberThroughNoValue(base.clone(), noun: noun, member: ast.memberExprName(ms.tree(), id: e).clone()), errs: errs)
+	return true
+end 'refuseInterfaceStatic'
+
+// interfaceNoun is how maxon names the interface or the alias of an interface's instance that ref declares, or "" where it
+// declares neither.
+function interfaceNoun(p ast.Project, ms ast.ModuleState, consumes ref ast.DeclRef) returns String
+	let kind = ast.declKindOf(p, ref: ref)
+	if kind == ast.DeclKind.interfaceDecl 'interface'
+		return "an interface"
+	end 'interface'
+	if kind != ast.DeclKind.aliasDecl 'notAlias'
+		return ""
+	end 'notAlias'
+	match ast.declType(p, ms: ms, ref: ref) 'dt'
+		some(t) then return "an interface instance" if t != ast.noType and ast.typeKind(ms.types, reads: p.types, t: t) == ast.TypeKind.interfaceTy else ""
+		none then return ""
+	end 'dt'
+end 'interfaceNoun'
 
 // checkFactoryHandle types `self.handle` in a static function, which has no `self`: in a factory of a service that throws
 // nothing it is the handle of the service the factory's spawn starts, since the factory runs as that service's first
@@ -403,11 +441,7 @@ function checkTypeMember(mutates c Checker, p ast.Project, mutates ms ast.Module
 		diag.pushConsequence(errs, code: diag.errUnknownStaticMember, message: diag.noStaticMember(nameOfType(p, ms: ms, t: named), member: member), module: c.modID, offset: off)
 		return ast.noType
 	end 'refused'
-	if k == ast.TypeKind.record 'noMember'
-		checkFail(c.modID, off: off, code: diag.errUnknownStaticMember, msg: diag.noStaticMember(nameOfType(p, ms: ms, t: named), member: member), errs: errs)
-		return ast.noType
-	end 'noMember'
-	checkFail(c.modID, off: off, code: diag.errUnknownField, msg: "'{nameOfType(p, ms: ms, t: named)}.{member}' is not a value", errs: errs)
+	checkFail(c.modID, off: off, code: diag.errUnknownStaticMember, msg: diag.noStaticMember(nameOfType(p, ms: ms, t: named), member: member), errs: errs)
 	return ast.noType
 end 'checkTypeMember'
 

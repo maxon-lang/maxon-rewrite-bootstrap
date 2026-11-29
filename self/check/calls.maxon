@@ -771,6 +771,11 @@ function callOnTypeParam(mutates c Checker, p ast.Project, ms ast.ModuleState, c
 		failAt(c, p: p, ms: ms, node: call, code: diag.errStaticRequirementNotDispatchable, msg: diag.staticRequirementNotDispatchable("{paramName}.{name}", reacher: "the type parameter '{paramName}'"), errs: errs)
 		return ast.noType
 	end 'static'
+	if req.sig != ast.noFunc 'instance'
+		let ifaceName = ast.typeEntry(ms.types, reads: p.types, t: req.iface).name.clone()
+		failAt(c, p: p, ms: ms, node: call, code: diag.errUnknownStaticMember, msg: diag.instanceRequirementThroughTypeParameter(paramName.clone(), member: name.clone(), interfaceName: ifaceName, written: "{paramName}.{name}"), errs: errs)
+		return ast.noType
+	end 'instance'
 	return unknownFunction(c, p: p, ms: ms, call: call, name: "{paramName}.{name}", qualifiers: 1 as Count, fix: diag.Fix.none(), errs: errs)
 end 'callOnTypeParam'
 

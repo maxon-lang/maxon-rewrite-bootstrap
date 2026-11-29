@@ -363,17 +363,19 @@ export type OwnProjection
 	export var holder as String
 	// bound is, for a let bound to a borrowed result, the call it is bound to, where a copy would end the borrow.
 	export var bound as ast.NodeID
+	// at is, for a place an expression holds, that expression, where a use of the place after it moved is reported.
+	export var at as ast.NodeID
 
 	export static function make(consumes subject AccessPath, place ast.NodeID, kind OwnProjectionKind, ty ast.TypeID) returns OwnProjection
-		return OwnProjection{subject: subject, place: place, kind: kind, ty: ty, holder: "", bound: 0 as ast.NodeID}
+		return OwnProjection{subject: subject, place: place, kind: kind, ty: ty, holder: "", bound: 0 as ast.NodeID, at: place}
 	end 'make'
 
 	export static function capture(consumes subject AccessPath, kind OwnProjectionKind, ty ast.TypeID, consumes holder String) returns OwnProjection
-		return OwnProjection{subject: subject, place: 0 as ast.NodeID, kind: kind, ty: ty, holder: holder, bound: 0 as ast.NodeID}
+		return OwnProjection{subject: subject, place: 0 as ast.NodeID, kind: kind, ty: ty, holder: holder, bound: 0 as ast.NodeID, at: 0 as ast.NodeID}
 	end 'capture'
 
 	export static function lent(consumes subject AccessPath, ty ast.TypeID, consumes holder String, bound ast.NodeID) returns OwnProjection
-		return OwnProjection{subject: subject, place: 0 as ast.NodeID, kind: OwnProjectionKind.projectLent, ty: ty, holder: holder, bound: bound}
+		return OwnProjection{subject: subject, place: 0 as ast.NodeID, kind: OwnProjectionKind.projectLent, ty: ty, holder: holder, bound: bound, at: 0 as ast.NodeID}
 	end 'lent'
 end 'OwnProjection'
 

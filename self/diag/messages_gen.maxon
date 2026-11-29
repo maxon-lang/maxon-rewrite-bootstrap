@@ -770,10 +770,25 @@ export function emptyBlock(label String) returns String
 	return "empty block: '{label}'"
 end 'emptyBlock'
 
+// The text of errExpectedType for: Cannot infer type for closure parameter '{name}'. Add an explicit type annotation.
+export function uninferrableClosureParam(name String) returns String
+	return "Cannot infer type for closure parameter '{name}'. Add an explicit type annotation."
+end 'uninferrableClosureParam'
+
 // The text of errUnknownStaticMember for: type '{typeName}' has no static member named '{member}'
 export function noStaticMember(typeName String, member String) returns String
 	return "type '{typeName}' has no static member named '{member}'"
 end 'noStaticMember'
+
+// The text of errUnknownStaticMember for: '{base}' is {noun}, so '{base}.{member}' names no value: a static member is read through a concrete type
+export function memberThroughNoValue(base String, noun String, member String) returns String
+	return "'{base}' is {noun}, so '{base}.{member}' names no value: a static member is read through a concrete type"
+end 'memberThroughNoValue'
+
+// The text of errUnknownStaticMember for: '{typeName}' is a type parameter and '{member}' is an instance requirement of '{interfaceName}', so '{written}' names no static: call it on a value of type '{typeName}'
+export function instanceRequirementThroughTypeParameter(typeName String, member String, interfaceName String, written String) returns String
+	return "'{typeName}' is a type parameter and '{member}' is an instance requirement of '{interfaceName}', so '{written}' names no static: call it on a value of type '{typeName}'"
+end 'instanceRequirementThroughTypeParameter'
 
 // The text of errInvalidFieldAccess for: allCases is not available on unions
 export function allCasesOnUnion() returns String

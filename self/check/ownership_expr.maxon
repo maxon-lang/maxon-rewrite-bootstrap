@@ -176,6 +176,9 @@ function consume(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState,
 		fail(o, p: p, site: site, code: diag.errDestructorMisuse, msg: "'self' is moved into {dest.text()}, but inside a destructor it may only be passed whole to another destructor of its type, which ends it there; move its fields out instead, or call a destructor")
 		return out
 	end 'destructor'
+	if dest.kind == OwnDestKind.destClosure and refuseCaptureOfHeldArgument(o, p: p, ms: ms, path: path, text: text, dest: dest) 'heldArgument'
+		return out
+	end 'heldArgument'
 	requireNotProjected(o, p: p, ms: ms, path: path, site: site)
 	requireUnlent(o, p: p, ms: ms, root: path.root, site: site, s: out)
 	let released = releaseHolder(o, p: p, root: path.root, site: site, dest: dest, s: out)
@@ -594,13 +597,7 @@ end 'isForVariable'
 // enclosing expression holds, still borrows part of it.
 function requireNotProjected(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, path AccessPath, site diag.U32)
 	for i in 0 upto o.projections.count() 'each'
-		let place = o.projections[i].place
-		if place != 0 'find'
-			let found = pathOf(o, p: p, ms: ms, e: place)
-			o.projections[i].subject = found
-			o.projections[i].place = 0 as ast.NodeID
-		end 'find'
-		if not o.projections[i].subject.isPlace() or not o.projections[i].subject.overlaps(path) 'apart'
+		if not projectionOverlaps(o, p: p, ms: ms, index: i, path: path) 'apart'
 			continue 'each'
 		end 'apart'
 		if o.projections[i].kind == OwnProjectionKind.projectCapture and path.steps.count() > 0 'part'
@@ -611,6 +608,34 @@ function requireNotProjected(mutates o Ownership, p ast.Project, mutates ms ast.
 		return
 	end 'each'
 end 'requireNotProjected'
+
+// projectionOverlaps is whether the projection at index holds a place that overlaps path, finding the path of the place it
+// holds first.
+function projectionOverlaps(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, index Count, path AccessPath) returns bool
+	let place = o.projections[index].place
+	if place != 0 'find'
+		let found = pathOf(o, p: p, ms: ms, e: place)
+		o.projections[index].subject = found
+		o.projections[index].place = 0 as ast.NodeID
+	end 'find'
+	return o.projections[index].subject.isPlace() and o.projections[index].subject.overlaps(path)
+end 'projectionOverlaps'
+
+// refuseCaptureOfHeldArgument refuses, as maxon does, a closure that moves in a place an argument of the enclosing call
+// already holds, such as the receiver: the call uses the argument after the closure took it, so the use is of a moved
+// value. It is whether it refused.
+function refuseCaptureOfHeldArgument(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, path AccessPath, text String, dest OwnDest) returns bool
+	for i in 0 upto o.projections.count() 'each'
+		if o.projections[i].kind != OwnProjectionKind.projectArgument or o.projections[i].at == 0 'other'
+			continue 'each'
+		end 'other'
+		if projectionOverlaps(o, p: p, ms: ms, index: i, path: path) 'held'
+			fail(o, p: p, site: offsetOfOwn(o, p: p, ms: ms, node: o.projections[i].at), code: diag.errUseAfterMove, msg: diag.useOfValueMovedInto(text.clone(), into: dest.text()))
+			return true
+		end 'held'
+	end 'each'
+	return false
+end 'refuseCaptureOfHeldArgument'
 
 function projectionConflict(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, pr OwnProjection, path AccessPath, site diag.U32)
 	let text = pathText(o, p: p, ms: ms, path: path)
@@ -1102,7 +1127,9 @@ function hold(mutates o Ownership, p ast.Project, ms ast.ModuleState, place ast.
 	if projectionOf(o, ms: ms, e: place) != 0 'lent'
 		let lent = lentPaths(o, p: p, ms: ms, e: place)
 		for i in 0 upto lent.count() 'each'
-			o.projections.push(OwnProjection.make(lent[i].clone(), place: 0 as ast.NodeID, kind: kind, ty: t))
+			var held = OwnProjection.make(lent[i].clone(), place: 0 as ast.NodeID, kind: kind, ty: t)
+			held.at = place
+			o.projections.push(held)
 		end 'each'
 		return
 	end 'lent'

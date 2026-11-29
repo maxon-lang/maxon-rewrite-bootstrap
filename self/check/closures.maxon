@@ -125,6 +125,19 @@ function positionFits(p ast.Project, ms ast.ModuleState, src ast.TypeID, dst ast
 	return assignable(p, ms: ms, src: src, dst: dst)
 end 'positionFits'
 
+// refuseUnofferedParam refuses, as maxon does, the first parameter written without a type past the offered ones of the
+// function type a closure is written for, which has no type to give it. It is whether it refused one.
+function refuseUnofferedParam(mutates c Checker, p ast.Project, ms ast.ModuleState, params diag.U32, offered Count, mutates errs diag.ErrorList) returns bool
+	for i in offered upto ms.tree().listLen(params) 'each'
+		let param = ms.tree().listAt(params, index: i) as ast.NodeID
+		if ast.closureParamType(ms.tree(), id: param) == 0 'untyped'
+			failAt(c, p: p, ms: ms, node: param, code: diag.errExpectedType, msg: diag.uninferrableClosureParam(ast.closureParamName(ms.tree(), id: param).clone()), errs: errs)
+			return true
+		end 'untyped'
+	end 'each'
+	return false
+end 'refuseUnofferedParam'
+
 // checkClosure types a closure. A parameter written without a type takes the type of the function type the closure is
 // written for, and so does the result when the closure does not say it; otherwise the result is what the body gives.
 function checkClosure(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, mutates errs diag.ErrorList) returns ast.TypeID
@@ -135,6 +148,9 @@ function checkClosure(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 	let paramsRef = ast.closureExprParamsRef(ms.tree(), id: e)
 	let n = ms.tree().listLen(paramsRef)
 	if shape != ast.noType and n != ast.funcParamCount(ms.types, reads: p.types, t: shape) 'arity'
+		if refuseUnofferedParam(c, p: p, ms: ms, params: paramsRef, offered: ast.funcParamCount(ms.types, reads: p.types, t: shape), errs: errs) 'unoffered'
+			return ast.noType
+		end 'unoffered'
 		failAt(c, p: p, ms: ms, node: e, code: diag.errTypeMismatch, msg: "the closure takes {n} parameter(s), and '{nameOfType(p, ms: ms, t: shape)}' takes {ast.funcParamCount(ms.types, reads: p.types, t: shape)}; give it one for each", errs: errs)
 		return ast.noType
 	end 'arity'

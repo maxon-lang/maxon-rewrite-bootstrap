@@ -76,11 +76,11 @@ end 'checkFromCollection'
 // growableElement is the element of a collection that can grow, written from a literal that names no element: bare numbers
 // take the full-range integer, as maxon's do, since the collection may later hold any number ("full range if growable").
 // Any other element is its own. A fixed array, and an Array written from a literal, keep the range their numbers span.
-function growableElement(p ast.Project, ms ast.ModuleState, element ast.TypeID) returns ast.TypeID
+function growableElement(p ast.Project, mutates ms ast.ModuleState, element ast.TypeID) returns ast.TypeID
 	if not typeIsAnonInt(ms.types, reads: p.types, t: element) or rangeHi(ms.types, reads: p.types, t: element).gt(ast.I128.i64Max()) 'kept'
 		return element
 	end 'kept'
-	return p.builtins.fullRangeIntTy
+	return ast.internIntRange(ms.types, reads: p.types, aliasName: "", minVal: ast.I128.i64Min(), maxVal: ast.I128.i64Max(), inferred: true)
 end 'growableElement'
 
 // checkFromFixedArray types a fixed array written from an array literal: an array of the element its head states, or of
