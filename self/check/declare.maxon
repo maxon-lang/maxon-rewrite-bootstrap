@@ -106,11 +106,16 @@ function declareBounds(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 			if failedSince(errs, mark: mark) 'failed'
 				return
 			end 'failed'
-			ms.types.lists[ast.typeList(ms.types, t: constrained)][ast.typeIndex(ms.types, t: constrained)].bounds.push(ast.ParamBound.make(constrained, ifaceTy: iface))
-			declareImpliedBounds(p, ms: ms, owner: constrained, iface: iface)
+			declareParamBound(p, ms: ms, param: constrained, iface: iface)
 		end 'bounds'
 	end 'each'
 end 'declareBounds'
+
+// declareParamBound gives the type parameter param the bound iface, and the bounds that iface implies.
+function declareParamBound(p ast.Project, mutates ms ast.ModuleState, param ast.TypeID, iface ast.TypeID)
+	ms.types.lists[ast.typeList(ms.types, t: param)][ast.typeIndex(ms.types, t: param)].bounds.push(ast.ParamBound.make(param, ifaceTy: iface))
+	declareImpliedBounds(p, ms: ms, owner: param, iface: iface)
+end 'declareParamBound'
 
 // declareImpliedBounds gives each type parameter that a bound of owner binds to an associated type of the interface the
 // bounds that the interface's 'where' states for that associated type: 'S implements Iterable with (E, I)' gives I the bound
@@ -143,6 +148,14 @@ end 'declareImpliedBounds'
 // declareFunctionTypeParams gives a function its type parameters, and each parameter the bounds the function's
 // constraints name. The parameters of a type and of a union were made with its shell, and only get their bounds.
 function declareFunctionTypeParams(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, params ast.TypeParamList, constraints ast.ConstraintList, mutates generics ast.TypeIDList, mutates errs diag.ErrorList)
+	if allocFunctionTypeParams(c, p: p, ms: ms, params: params, generics: generics, errs: errs) 'made'
+		declareBounds(c, p: p, ms: ms, constraints: constraints, errs: errs)
+	end 'made'
+end 'declareFunctionTypeParams'
+
+// allocFunctionTypeParams makes the type parameters a function declares and adds them to generics, and is false where one
+// repeats an earlier one.
+function allocFunctionTypeParams(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, params ast.TypeParamList, mutates generics ast.TypeIDList, mutates errs diag.ErrorList) returns bool
 	var names = ast.StringList.create(0)
 	for i in 0 upto params.count() 'names'
 		names.push(params[i].name.clone())
@@ -150,14 +163,14 @@ function declareFunctionTypeParams(mutates c Checker, p ast.Project, mutates ms 
 	for i in 0 upto params.count() 'each'
 		if repeatsEarlier(names, index: i) 'dup'
 			checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: params[i].id), code: diag.errDuplicateDefinition, msg: "type parameter '{params[i].name}' is declared twice", errs: errs)
-			return
+			return false
 		end 'dup'
 		let tid = ast.allocType(ms.types, module: c.modID, e: ast.TypeEntry.make(ast.TypeKind.typeParam, name: params[i].name.clone()))
 		ast.setParamType(ms, module: c.modID, node: params[i].id, t: tid)
 		generics.push(tid)
 	end 'each'
-	declareBounds(c, p: p, ms: ms, constraints: constraints, errs: errs)
-end 'declareFunctionTypeParams'
+	return true
+end 'allocFunctionTypeParams'
 
 // declareNominalTypeParams registers the parameters of the shell of a type or a union as what their nodes declare, then
 // gives them their bounds. A parameter that repeats one is refused where the shell is made.

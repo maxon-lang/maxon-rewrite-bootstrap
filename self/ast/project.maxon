@@ -1096,6 +1096,17 @@ export function declaringModuleIn(tt TypeSlot, reads TypeTable, t TypeID) return
 	return diag.stdlibID
 end 'declaringModuleIn'
 
+// methodOwnArgs is the type arguments of an instance of a method that go to the method's own type parameters, after the
+// ones of its type.
+export function methodOwnArgs(tt TypeSlot, reads TypeTable, ft FuncSlot, funcReads FuncTable, fid FuncID) returns TypeIDList
+	let ofType = typeEntry(tt, reads: reads, t: funcEntry(ft, funcReads: funcReads, f: fid).ownerTy).typeArgs.count()
+	var own = TypeIDList.create(0)
+	for i in ofType upto funcEntry(ft, funcReads: funcReads, f: fid).typeArgs.count() 'each'
+		own.push(funcEntry(ft, funcReads: funcReads, f: fid).typeArgs[i])
+	end 'each'
+	return own
+end 'methodOwnArgs'
+
 // funcLinkName is the link name of a function: the module and the name of a free function, with the type arguments of an
 // instance, and the type and the name of a method, in parentheses where the type is an instance; an instance given a
 // conformance outside its type argument's module ends with the modules of its conformances. A method that an extension of
@@ -1115,6 +1126,10 @@ export function funcLinkNameIn(p Project, tt TypeSlot, reads TypeTable, ft FuncS
 		if typeEntry(tt, reads: reads, t: owner).typeArgs.count() > 0 'instance'
 			text = "({ownerName}).{name}"
 		end 'instance'
+		let own = methodOwnArgs(tt, reads: reads, ft: ft, funcReads: funcReads, fid: fid)
+		if own.count() > 0 'own'
+			text = "{text}[{joinNames(typeLinkNamesIn(p, tt: tt, reads: reads, args: own), sep: ", ")}]"
+		end 'own'
 		let declaring = funcEntry(ft, funcReads: funcReads, f: fid).module
 		if declaring != declaringModuleIn(tt, reads: reads, t: owner) 'extension'
 			return "{moduleLinkPath(p, modID: declaring)}{linkSeparator}{extensionLinkWord} {text}{witnessSuffix(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, fid: fid)}"

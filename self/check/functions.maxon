@@ -65,10 +65,6 @@ function declareGenerics(mutates c Checker, p ast.Project, mutates ms ast.Module
 		checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: f.id), code: diag.errUnsupportedFeature, msg: diag.genericMethodOwnParams(ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: nt)).name), errs: errs)
 		return
 	end 'ofGeneric'
-	if f.typeParams.count() > 0 and isMethod 'ownParams'
-		checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: f.id), code: diag.errGenericDeclaration, msg: "the method '{f.name}' takes no type parameters of its own: use the type's, or write a function", errs: errs)
-		return
-	end 'ownParams'
 	let ofInterface = isMethod and ast.typeKind(ms.types, reads: p.types, t: nt) == ast.TypeKind.typeParam
 	if isMethod and (ofInterface or ast.typeEntry(ms.types, reads: p.types, t: nt).typeParams.count() > 0) 'ofType'
 		var generics = ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: nt).typeParams)
@@ -78,6 +74,10 @@ function declareGenerics(mutates c Checker, p ast.Project, mutates ms ast.Module
 				generics.append(ast.typeEntry(ms.types, reads: p.types, t: ast.typeEntry(ms.types, reads: p.types, t: nt).bounds[0].ifaceTy).typeArgs)
 			end 'interface'
 		end 'self'
+		var own = ast.TypeIDList.create(0)
+		if not allocFunctionTypeParams(c, p: p, ms: ms, params: f.typeParams, generics: own, errs: errs) 'dup'
+			return
+		end 'dup'
 		var bounds = ast.ParamBoundList.create(0)
 		let mark = errs.count()
 		for i in 0 upto f.whereList.count() 'cons'
@@ -88,9 +88,14 @@ function declareGenerics(mutates c Checker, p ast.Project, mutates ms ast.Module
 				if failedSince(errs, mark: mark) 'failed'
 					return
 				end 'failed'
-				bounds.push(ast.ParamBound.make(constrained, ifaceTy: iface))
+				if own.contains(constrained) 'own'
+					declareParamBound(p, ms: ms, param: constrained, iface: iface)
+				end 'own' else 'type'
+					bounds.push(ast.ParamBound.make(constrained, ifaceTy: iface))
+				end 'type'
 			end 'bounds'
 		end 'cons'
+		generics.append(own)
 		ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].generics = generics
 		ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].bounds = bounds
 		return

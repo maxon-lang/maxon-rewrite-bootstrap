@@ -12,24 +12,33 @@ export function funcSymbol(p ast.Project, tt ast.TypeSlot, reads ast.TypeTable, 
 		if args == 0 'plain'
 			return name
 		end 'plain'
-		var b = ByteArray.create(0)
-		b.append("{name}[".toByteArray())
-		for i in 0 upto args 'each'
-			if i > 0 'sep'
-				b.append(", ".toByteArray())
-			end 'sep'
-			b.append(ast.typeName(tt, reads: reads, t: ast.funcEntry(ft, funcReads: funcReads, f: fid).typeArgs[i]).toByteArray())
-		end 'each'
-		b.push(93 as Byte)
-		b.append(ast.witnessSuffix(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, fid: fid).toByteArray())
-		return String.from(b)
+		return "{name}{argsText(tt, reads: reads, args: ast.funcEntry(ft, funcReads: funcReads, f: fid).typeArgs)}{ast.witnessSuffix(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, fid: fid)}"
 	end 'free'
 	let ownerName = ast.typeName(tt, reads: reads, t: owner)
+	let own = ast.methodOwnArgs(tt, reads: reads, ft: ft, funcReads: funcReads, fid: fid)
+	var ownText = ""
+	if own.count() > 0 'own'
+		ownText = "{argsText(tt, reads: reads, args: own)}{ast.witnessSuffix(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, fid: fid)}"
+	end 'own'
 	if ast.typeEntry(tt, reads: reads, t: owner).typeArgs.count() > 0 'instance'
-		return "({ownerName}).{name}{ast.witnessSuffix(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, fid: fid)}"
+		return "({ownerName}).{name}{ownText}{ast.witnessSuffix(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, fid: fid)}"
 	end 'instance'
-	return "{ownerName}.{name}"
+	return "{ownerName}.{name}{ownText}"
 end 'funcSymbol'
+
+// argsText is the type arguments of an instance as the IR text writes them, in brackets.
+function argsText(tt ast.TypeSlot, reads ast.TypeTable, args ast.TypeIDList) returns String
+	var b = ByteArray.create(0)
+	b.push(91 as Byte)
+	for i in 0 upto args.count() 'each'
+		if i > 0 'sep'
+			b.append(", ".toByteArray())
+		end 'sep'
+		b.append(ast.typeName(tt, reads: reads, t: args[i]).toByteArray())
+	end 'each'
+	b.push(93 as Byte)
+	return String.from(b)
+end 'argsText'
 
 // isNativeEntry is whether the backend implements a primitive's runtime entry.
 export function isNativeEntry(symbol Rt) returns bool

@@ -48,7 +48,7 @@ function id(consumes a T) uses T returns T
 	return a
 end 'id'
 
-type Holder
+type Holder uses U
 	var n as Score
 
 	function map(x T) uses T returns Score
@@ -60,4 +60,4 @@ function main() returns ExitCode
 	return 0
 end 'main'
 
-// expect-error: E3907 at 54:11
+// expect-error: E2015 at 54:11

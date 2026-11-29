@@ -4223,7 +4223,13 @@ end 'wrap'
   `compare`, which it need not declare a conformance for (an array's `equals` is its conformance to `Equatable`, see
   "Primitives"), and a type without one cannot be compared (`E3005`), as in maxon; two Strings are equal by the built-in
   comparison of their bytes and ordered by the `compare` of their `Comparable` conformance. A type parameter's name stands for the parameter in an expression, over a declaration of that name. A method
-  uses its type's parameters and takes none of its own (`E3907`). `Self` inside a generic type is the type at its own
+  uses its type's parameters, and may declare its own with `uses` as a function does, as in maxon: a `static function`
+  of any type (`static function larger(a T, b T) uses T returns T` in `type MathUtil`, or in `type Mid uses T`, whose
+  static then has `T` and its own), and a method of a type with no `uses` list (`function describe(v T) uses T`). An
+  instance method of a generic type that declares its own is `E2015`, as maxon refuses it. A call infers the method's own
+  parameters as a generic function's (`t.describe(7)`, `MathUtil.larger(4, b: 9)`), a `where` on one of them bounds it as a
+  function's does, and each instance is lowered once, its link name ending with its own type arguments
+  (`Tally.describe[Count]`). Read as a value it is a method (`E2078`). `Self` inside a generic type is the type at its own
   parameters, and a literal of it is `Self{...}`.
 - **Inheritance.** `interface Derived extends Base, Other` (before or after its `uses`) has the requirements of the
   interfaces it extends besides its own: a type that implements `Derived` provides them all (a missing one is listed
