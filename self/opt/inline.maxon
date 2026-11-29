@@ -743,9 +743,11 @@ export type InlinePlan
 	// readState is how f reads each register (findResultReads), found once a plan asks, as readsFound says.
 	var readState as Array with Count
 	var readsFound as bool
+	// addrObj is, for each register that a fieldaddr defines, the register plus 1 whose field's address it is, or noAddr.
+	var addrObj as Array with Count
 
 	export static function new() returns InlinePlan
-		return InlinePlan{copies: Marks.create(0), loopOf: Array.create(0), flattens: Marks.create(0), loopOps: Array.create(0), constAt: Array.create(0), known: Marks.create(0), values: ir.WordList.create(0), reached: Marks.create(0), work: Array.create(0), scratch: ir.RegList.create(0), copiesCalls: false, unboxesNext: false, readState: Array.create(0), readsFound: false}
+		return InlinePlan{copies: Marks.create(0), loopOf: Array.create(0), flattens: Marks.create(0), loopOps: Array.create(0), constAt: Array.create(0), known: Marks.create(0), values: ir.WordList.create(0), reached: Marks.create(0), work: Array.create(0), scratch: ir.RegList.create(0), copiesCalls: false, unboxesNext: false, readState: Array.create(0), readsFound: false, addrObj: Array.create(0)}
 	end 'new'
 end 'InlinePlan'
 
@@ -884,44 +886,67 @@ function unboxesResult(mutates plan InlinePlan, f ir.IrFunction, k Count, callee
 	return true
 end 'unboxesResult'
 
-// The states of a register in InlinePlan.readState: f reads it only as a box whose fields it reads or that it drops; also as
-// an argument of a call that the round copies, which may read it as a box once copied; or as anything else.
+// The states of a register in InlinePlan.readState: f reads it only as a box whose fields it reads, moves out (a moveat of
+// a field's address) or that it drops; also as an argument of a call that the round copies, which may read it as a box once
+// copied; or as anything else.
 let readAsBox = 0 as Count
 
 let readByCopy = 1 as Count
 
 let readOtherwise = 2 as Count
 
-// findResultReads finds the readState of each register of f, by what the instructions and terminators of f read it as.
+// noAddr is what InlinePlan.addrObj holds for a register that is no field's address.
+let noAddr = 0 as Count
+
+// findResultReads finds the readState of each register of f, by what the instructions and terminators of f read it as. A
+// read of a field's address as anything but the address a moveat moves from is a read of its box.
 function findResultReads(mutates plan InlinePlan, f ir.IrFunction)
 	plan.readsFound = true
 	plan.readState.clear()
+	plan.addrObj.clear()
 	for _ in 0 upto f.regs.count() 'regs'
 		plan.readState.push(readAsBox)
+		plan.addrObj.push(noAddr)
 	end 'regs'
+	for j in 0 upto f.instrs.count() 'addresses'
+		if f.instrs[j].op == ir.Opcode.opFieldAddr 'field'
+			plan.addrObj[regIndex(f.instrs[j].dst)] = plusOne(regIndex(ir.fieldAddrObj(f.instrs[j])))
+		end 'field'
+	end 'addresses'
 	for j in 0 upto f.instrs.count() 'instrs'
 		let x = f.instrs[j].clone()
-		if x.op == ir.Opcode.opLoadField or x.op == ir.Opcode.opDrop 'box'
+		if x.op == ir.Opcode.opLoadField or x.op == ir.Opcode.opDrop or x.op == ir.Opcode.opFieldAddr 'box'
 			continue 'instrs'
 		end 'box'
+		if x.op == ir.Opcode.opMoveAt and plan.addrObj[regIndex(ir.moveAtAddr(x))] != noAddr 'moved'
+			continue 'instrs'
+		end 'moved'
 		plan.scratch.clear()
 		ir.instrReads(f, x: x, out: plan.scratch)
 		let how = readByCopy if plan.copies[j] else readOtherwise
 		for i in 0 upto plan.scratch.count() 'reads'
-			let r = regIndex(plan.scratch[i])
-			if plan.readState[r] < how 'worse'
-				plan.readState[r] = how
-			end 'worse'
+			readAs(plan, r: regIndex(plan.scratch[i]), how: how)
 		end 'reads'
 	end 'instrs'
 	for b in 0 upto f.blocks.count() 'terms'
 		plan.scratch.clear()
 		ir.termReads(f, t: f.blocks[b].term, out: plan.scratch)
 		for i in 0 upto plan.scratch.count() 'reads'
-			plan.readState[regIndex(plan.scratch[i])] = readOtherwise
+			readAs(plan, r: regIndex(plan.scratch[i]), how: readOtherwise)
 		end 'reads'
 	end 'terms'
 end 'findResultReads'
+
+// readAs records that the register r is read as how, and so is the box whose field's address it is.
+function readAs(mutates plan InlinePlan, r Count, how Count)
+	if plan.readState[r] < how 'worse'
+		plan.readState[r] = how
+	end 'worse'
+	let obj = plan.addrObj[r]
+	if obj != noAddr and plan.readState[obj - 1] < how 'box'
+		plan.readState[obj - 1] = how
+	end 'box'
+end 'readAs'
 
 // allocates is whether the register r of f is the box of an allocation of f.
 function allocates(f ir.IrFunction, r ir.Reg) returns bool

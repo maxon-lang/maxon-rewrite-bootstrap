@@ -1,6 +1,7 @@
 // Boxes made slots: a record is a box on the heap, and a function that makes one only to read its fields and drop it, as a
 // caller does once the copy of a record's factory is in it, pays for the allocation, a store and a load of memory for each
-// field, and the drop's call. Where nothing but the reads and writes of its fields and its drops names a box that an
+// field, and the drop's call. Where nothing but the reads, writes and moves out (a moveat of a fieldaddr that nothing else
+// reads) of its fields and its drops names a box that an
 // allocation of the function made, each of its fields becomes a slot of its own, which SSA construction (ssa.maxon) then
 // makes registers, and each drop becomes the drop of each field that holds something to drop, as the record's drop
 // routine does before it gives the box back (ir.recordDrops).
@@ -26,6 +27,10 @@ export type BoxSlots
 	var boxOfReg as Array with Count
 	var isZero as Array with bool
 	var mixed as Array with bool
+	// By register: the box, plus 1, of whose field a fieldaddr gives the address, or noBox, and that field's offset; such an
+	// address that only moveats read is a move out of the field.
+	var addrBox as Array with Count
+	var addrOffset as Array with Count
 	var edges as ir.SuccessorVisitor
 	// The fields of the boxes that are read, written or dropped: their box, where each sits, its kind and the slot it
 	// becomes.
@@ -40,7 +45,7 @@ export type BoxSlots
 	var editor as Editor
 
 	export static function new() returns BoxSlots
-		return BoxSlots{boxAlloc: Array.create(0), kept: Array.create(0), boxOfReg: Array.create(0), isZero: Array.create(0), mixed: Array.create(0), edges: ir.SuccessorVisitor.new(), partBox: Array.create(0), partOffset: Array.create(0), partKind: ir.IrKindList.create(0), partSlot: Array.create(0), dropOffsets: Array.create(0), dropTypes: ast.TypeIDList.create(0), scratch: ir.RegList.create(0), editor: Editor.new()}
+		return BoxSlots{boxAlloc: Array.create(0), kept: Array.create(0), boxOfReg: Array.create(0), isZero: Array.create(0), mixed: Array.create(0), addrBox: Array.create(0), addrOffset: Array.create(0), edges: ir.SuccessorVisitor.new(), partBox: Array.create(0), partOffset: Array.create(0), partKind: ir.IrKindList.create(0), partSlot: Array.create(0), dropOffsets: Array.create(0), dropTypes: ast.TypeIDList.create(0), scratch: ir.RegList.create(0), editor: Editor.new()}
 	end 'new'
 
 	// promote makes slots of the fields of each box that f allocates and that nothing but the reads and writes of its fields
@@ -50,6 +55,7 @@ export type BoxSlots
 			return false
 		end 'none'
 		self.findParams(f)
+		self.findAddresses(f)
 		self.findUses(f, tt: tt, reads: reads, b: b)
 		self.keepOverlaps()
 		var any = false
@@ -84,7 +90,16 @@ export type BoxSlots
 				if self.promoted(ir.dropSrc(x)) 'promoted'
 					self.dropFields(f, k: k, box: ir.dropSrc(x), ty: ir.dropTy(f, x: x), tt: tt, reads: reads, b: b)
 				end 'promoted'
-			end 'drop'
+			end 'drop' else if x.op == ir.Opcode.opFieldAddr 'address'
+				if self.addressPromoted(x.dst) 'promoted'
+					f.instrs[k] = ir.newConst(x.dst, value: 0)
+				end 'promoted'
+			end 'address' else if x.op == ir.Opcode.opMoveAt 'moved'
+				let addr = regIndex(ir.moveAtAddr(x))
+				if self.addressPromoted(ir.moveAtAddr(x)) 'promoted'
+					f.instrs[k] = ir.newMoveSlot(x.dst, slot: partSlot[self.partOf(try addrBox[addr] - 1 otherwise panic("opt: a move out of what is no box"), offset: addrOffset[addr])])
+				end 'promoted'
+			end 'moved'
 		end 'rewrite'
 		editor.finish(f)
 		return true
@@ -108,14 +123,29 @@ export type BoxSlots
 		if boxAlloc.count() == 0 'none'
 			return false
 		end 'none'
+		addrBox.clear()
+		addrOffset.clear()
 		for _ in 0 upto f.regs.count() 'regs'
 			boxOfReg.push(noBox)
+			addrBox.push(noBox)
+			addrOffset.push(0)
 		end 'regs'
 		for x in 0 upto boxAlloc.count() 'boxes'
 			boxOfReg[regIndex(f.instrs[boxAlloc[x]].dst)] = plusOne(x)
 		end 'boxes'
 		return true
 	end 'findBoxes'
+
+	// findAddresses records each fieldaddr of a field of a box, once the boxes and the parameters that are boxes are known.
+	function findAddresses(mutates self, f ir.IrFunction)
+		for k in 0 upto f.instrs.count() 'scan'
+			if f.instrs[k].op == ir.Opcode.opFieldAddr 'field'
+				let dst = regIndex(f.instrs[k].dst)
+				addrBox[dst] = boxOfReg[regIndex(ir.fieldAddrObj(f.instrs[k]))]
+				addrOffset[dst] = ir.fieldAddrOffset(f.instrs[k])
+			end 'field'
+		end 'scan'
+	end 'findAddresses'
 
 	// findUses keeps each box whose address an instruction or a terminator of f reads as anything but the box of a field it
 	// reads, writes or drops, and records the fields of the others.
@@ -132,7 +162,14 @@ export type BoxSlots
 				self.keepRead(ir.storeFieldSrc(x))
 			end 'store' else if x.op == ir.Opcode.opDrop 'drop'
 				self.useDrop(ir.dropSrc(x), ty: ir.dropTy(f, x: x), tt: tt, reads: reads, b: b)
-			end 'drop' else if x.op != ir.Opcode.opAlloc 'other'
+			end 'drop' else if x.op == ir.Opcode.opFieldAddr and addrBox[regIndex(x.dst)] != noBox 'address'
+				continue 'instrs'
+			end 'address' else if x.op == ir.Opcode.opMoveAt and addrBox[regIndex(ir.moveAtAddr(x))] != noBox 'moved'
+				let addr = regIndex(ir.moveAtAddr(x))
+				let box = try addrBox[addr] - 1 otherwise panic("opt: a move out of what is no box")
+				let offset = addrOffset[addr]
+				self.usePartOf(box, offset: offset, kind: f.regs[regIndex(x.dst)])
+			end 'moved' else if x.op != ir.Opcode.opAlloc 'other'
 				self.scratch.clear()
 				ir.instrReads(f, x: x, out: self.scratch)
 				for i in 0 upto self.scratch.count() 'reads'
@@ -167,6 +204,10 @@ export type BoxSlots
 					if box != noBox and boxOfReg[regIndex(param)] != box 'escapes'
 						kept[box - 1] = true
 					end 'escapes'
+					let field = addrBox[regIndex(arg)]
+					if field != noBox 'address'
+						kept[field - 1] = true
+					end 'address'
 				end 'args'
 			end 'edges'
 		end 'terms'
@@ -216,6 +257,7 @@ export type BoxSlots
 	// useDrop records the fields that a drop of the box obj, of the type ty, drops, or keeps the box where that drop does
 	// more than drop its fields and give the box back.
 	function useDrop(mutates self, obj ir.Reg, ty ast.TypeID, tt ast.TypeSlot, reads ast.TypeTable, b ast.Builtins)
+		self.keepAddress(obj)
 		let box = boxOfReg[regIndex(obj)]
 		if box == noBox 'notBox'
 			return
@@ -235,11 +277,16 @@ export type BoxSlots
 
 	// usePart records a read, a write or a drop of the field at offset bytes into the box whose address obj is, as kind.
 	function usePart(mutates self, obj ir.Reg, offset Count, kind ir.IrKind)
+		self.keepAddress(obj)
 		let box = boxOfReg[regIndex(obj)]
 		if box == noBox 'notBox'
 			return
 		end 'notBox'
-		let x = box - 1
+		self.usePartOf(box - 1, offset: offset, kind: kind)
+	end 'usePart'
+
+	// usePartOf records a read, a write, a move or a drop of the field at offset bytes into the box x, as kind.
+	function usePartOf(mutates self, x Count, offset Count, kind ir.IrKind)
 		if offset mod ir.wordBytes != 0 or kind == ir.IrKind.kindVector 'odd'
 			kept[x] = true
 			return
@@ -256,7 +303,7 @@ export type BoxSlots
 		partOffset.push(offset)
 		partKind.push(kind)
 		partSlot.push(0)
-	end 'usePart'
+	end 'usePartOf'
 
 	// keepOverlaps keeps each box where a field of two words, a String's, is read across the field after it.
 	function keepOverlaps(mutates self)
@@ -281,7 +328,17 @@ export type BoxSlots
 		if box != noBox 'box'
 			kept[box - 1] = true
 		end 'box'
+		self.keepAddress(r)
 	end 'keepRead'
+
+	// keepAddress keeps the box of whose field r is the address, which something reads as anything but a moveat's address: the
+	// words of a record held in place among the box's, whose fields a load or a store reaches through it.
+	function keepAddress(mutates self, r ir.Reg)
+		let field = addrBox[regIndex(r)]
+		if field != noBox 'address'
+			kept[field - 1] = true
+		end 'address'
+	end 'keepAddress'
 
 	// promoted is whether r is the address of a box that is made slots.
 	function promoted(r ir.Reg) returns bool
@@ -289,16 +346,27 @@ export type BoxSlots
 		return box != noBox and not kept[box - 1]
 	end 'promoted'
 
+	// addressPromoted is whether r is the address of a field of a box that is made slots.
+	function addressPromoted(r ir.Reg) returns bool
+		let box = addrBox[regIndex(r)]
+		return box != noBox and not kept[box - 1]
+	end 'addressPromoted'
+
 	// partAt is the field of the box obj at offset bytes into it.
 	function partAt(obj ir.Reg, offset Count) returns Count
 		let x = try boxOfReg[regIndex(obj)] - 1 otherwise panic("opt: a field of what is no box")
+		return self.partOf(x, offset: offset)
+	end 'partAt'
+
+	// partOf is the field of the box x at offset bytes into it.
+	function partOf(x Count, offset Count) returns Count
 		for i in 0 upto partBox.count() 'parts'
 			if partBox[i] == x and partOffset[i] == offset 'found'
 				return i
 			end 'found'
 		end 'parts'
 		panic("opt: a field of a box that was not recorded")
-	end 'partAt'
+	end 'partOf'
 
 	// dropFields puts in place of the drop k of the box obj, of the type ty, the drop of each of its fields that holds
 	// something to drop.

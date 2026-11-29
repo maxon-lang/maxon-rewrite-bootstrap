@@ -1759,7 +1759,7 @@ what a later pass such as reference counting or an optimization changes.
   walking the body with the branches and switches that those constants decide taken (`prunedCost`), and the walk's hot
   path is at most `siteOps` (80, Go's budget) and a leaf's size or a quarter smaller than the body; the fold after the copy
   removes what the constants decided. A call is copied too where the body returns only boxes it allocates and the caller
-  only reads the fields of what it gives and drops it, within `siteOps`: the copy's box is then made slots (below). A
+  only reads the fields of what it gives, or moves them out, and drops it, within `siteOps`: the copy's box is then made slots (below). A
   function is planned and copied into again after each fold while its copies bring calls, up to
   `maxInlineRounds` (4) times, and its copies of bodies add at most `maxCopiedOps` (2000). The bodies are published with
   the leaves (`Leaves.bodies`), and a module's summary covers their IR. An address in the frame is never 0
@@ -1772,7 +1772,8 @@ what a later pass such as reference counting or an optimization changes.
   tuple that a copy returns are registers, not a store and a load each. ChaCha20's block loop, whose quarter round returns
   four words, goes from 9.8 to 5.9 ns/B at 64 KiB.
 - **Boxes made slots** (`self/opt/boxes.maxon`): after the copies into a function, each box it allocates (a record's,
-  once the copy of its factory is in the caller) that nothing but reads and writes of its fields and its drops names,
+  once the copy of its factory is in the caller) that nothing but reads, writes and moves out of its fields (a `moveat` of a
+  `fieldaddr` that nothing else reads, which becomes a `moveslot`) and its drops names,
   directly or through a block's parameter that every edge passes that box or 0 (the join after the copy of a function
   that throws), becomes a slot for each field, and each drop becomes the drop of each field that holds something to drop,
   as the record's drop routine does (`ir.recordDrops`: no destructor, no promise, no field that is an instance over the
