@@ -28,9 +28,8 @@ end 'Niche'
 
 // UnionForm is how a value of a union is held: the address of a box of its case index and its payload; its case index
 // alone, where no case carries a payload; where one case carries one integer, enum or bool that has a niche and the only
-// other case carries nothing, that payload, with the niche standing for the other case; or, where that one payload is of
-// the union's type parameter and a record or an array in the instance, the payload's address, with 0 standing for the
-// other case. The two word forms hold nothing to drop,
+// other case carries nothing, that payload, with the niche standing for the other case; or, where that one payload is a
+// record or an array, the payload's address, with 0 standing for the other case. The two word forms hold nothing to drop,
 // and the null form drops and copies as its payload, so Option.none and an Option of a number or of a box allocate nothing.
 export enum UnionForm
 	unionBoxed
@@ -373,11 +372,8 @@ export function unionForm(tt ast.TypeSlot, reads ast.TypeTable, t ast.TypeID) re
 	if scalarNiche(tt, reads: reads, t: payload) != Niche.nicheNone 'scalar'
 		return UnionForm.unionNiche
 	end 'scalar'
-	// The null form is a container's, an Option: a payload of the union's type parameter. A union that names its payload's
-	// type may be thrown, and the error channel's 0 says no failure.
 	let kind = ast.typeKind(tt, reads: reads, t: payload)
-	let generic = ast.typeKind(tt, reads: reads, t: declared) == ast.TypeKind.typeParam
-	if generic and (kind == ast.TypeKind.record or kind == ast.TypeKind.builtinArray) 'box'
+	if kind == ast.TypeKind.record or kind == ast.TypeKind.builtinArray 'box'
 		return UnionForm.unionNull
 	end 'box'
 	return UnionForm.unionBoxed
@@ -428,7 +424,8 @@ export function unionNicheWord(tt ast.TypeSlot, reads ast.TypeTable, t ast.TypeI
 end 'unionNicheWord'
 
 // errorInBox is whether a thrown error of the type t is the address of a box, which the failure hands to its caller to own:
-// a union held in a box. Any other error is a word plus its errorBias.
+// a union held in a box, or the box of one word that holds a union in the null form, whose 0 would say no failure
+// (errorWrapped). Any other error is a word plus its errorBias.
 export function errorInBox(tt ast.TypeSlot, reads ast.TypeTable, t ast.TypeID) returns bool
 	if not ast.isUnionError(tt, reads: reads, t: t) 'enum'
 		return false
@@ -437,9 +434,15 @@ export function errorInBox(tt ast.TypeSlot, reads ast.TypeTable, t ast.TypeID) r
 		unionBoxed gives true
 		unionCases gives false
 		unionNiche gives false
-		unionNull gives panic("ir: an error of {ast.typeName(tt, reads: reads, t: t)}, a union held as its payload's address, whose 0 would say no failure")
+		unionNull gives true
 	end 'form'
 end 'errorInBox'
+
+// errorWrapped is whether a thrown error of the type t is held in a box of its own: a one-element tuple of a union in the
+// null form, which the throw makes and the handler that binds the error takes apart.
+export function errorWrapped(tt ast.TypeSlot, reads ast.TypeTable, t ast.TypeID) returns bool
+	return ast.isUnionError(tt, reads: reads, t: t) and heldAsNull(tt, reads: reads, t: t)
+end 'errorWrapped'
 
 // errorBias is what a thrown error of the union or enum t adds to its word, so that the word a failure hands on is never 0,
 // which says no failure: 1 for a case index, and past the least word of a union held as a word. It is 0 for a union held in
@@ -452,7 +455,7 @@ export function errorBias(tt ast.TypeSlot, reads ast.TypeTable, t ast.TypeID) re
 		unionBoxed gives 0 as Word
 		unionCases gives 1 as Word
 		unionNiche gives try 1 - leastWord(tt, reads: reads, t: nichePayload(tt, reads: reads, owner: t, caseIndex: payloadCase(tt, reads: reads, t: t))) otherwise panic("ir: an error bias past a word")
-		unionNull gives panic("ir: an error bias of a union held as its payload's address")
+		unionNull gives 0 as Word
 	end 'form'
 end 'errorBias'
 

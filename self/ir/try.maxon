@@ -57,7 +57,8 @@ export function failureBiased(mutates l Lowerer, p ast.Project, ms ast.ModuleSta
 		unwindTo(l, p: p, ms: ms, depth: h.depth, mark: h.mark)
 		if errDrop != ast.noType 'union'
 			if h.binding != noSlot 'unionBinding'
-				emit(l, i: newStoreSlot(slotIndex(h.binding), src: error, borrow: false))
+				let bound = unwrappedError(l, p: p, ms: ms, err: error, errDrop: errDrop)
+				emit(l, i: newStoreSlot(slotIndex(h.binding), src: bound, borrow: false))
 			end 'unionBinding' else 'unionDropped'
 				emitDrop(l, d: PendingDrop.ofReg(error, ty: errDrop))
 			end 'unionDropped'
@@ -130,7 +131,9 @@ function visitThrowStmt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleS
 	if not errorInBox(ms.types, reads: p.types, t: applied) 'word'
 		let biasReg = konst(l, value: errorBias(ms.types, reads: p.types, t: applied))
 		err = wrappingBin(l, op: BinOp.binAdd, a: value, b: biasReg, kind: IrKind.kindScalar)
-	end 'word'
+	end 'word' else 'box'
+		err = wrappedError(l, p: p, ms: ms, value: value, t: applied)
+	end 'box'
 	let added = enterPropagating(l)
 	let errDrop = errorDropType(l, p: p, ms: ms, t: thrown)
 	let stub = failureBiased(l, p: p, ms: ms, errorCase: 0 as Count, err: err, errDrop: errDrop, bias: errorBias(ms.types, reads: p.types, t: applied))
@@ -146,8 +149,45 @@ export function errorDropType(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if not errorInBox(ms.types, reads: p.types, t: ty) 'word'
 		return ast.noType
 	end 'word'
-	return ty
+	return errorBoxType(ms, p: p, t: ty)
 end 'errorDropType'
+
+// errorBoxType is the type of the box that a thrown error of the union t is: the union's own, or the one-element tuple that
+// holds a union in the null form (errorWrapped).
+export function errorBoxType(mutates ms ast.ModuleState, p ast.Project, t ast.TypeID) returns ast.TypeID
+	if not errorWrapped(ms.types, reads: p.types, t: t) 'own'
+		return t
+	end 'own'
+	var elems = ast.TypeIDList.create(0)
+	elems.push(t)
+	return ast.tupleType(ms.types, reads: p.types, elems: elems)
+end 'errorBoxType'
+
+// wrappedError is the error that a throw of value, of the union t, hands on: the value, or the box of one word that holds it
+// where its 0 would say no failure.
+function wrappedError(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, value Reg, t ast.TypeID) returns Reg
+	if not errorWrapped(ms.types, reads: p.types, t: t) 'own'
+		return value
+	end 'own'
+	let box = newReg(l, kind: IrKind.kindManaged)
+	emit(l, i: newAlloc(box, bytes: boxBytes(1, tagged: false)))
+	emit(l, i: newStoreField(box, offset: fieldOffset(0, tagged: false), src: value, borrow: false))
+	return box
+end 'wrappedError'
+
+// unwrappedError is the value of the error err, whose box is of the type errDrop, that a handler binds: the union held in the
+// box of one word that wrappedError made, which is freed, or err itself.
+function unwrappedError(mutates l Lowerer, p ast.Project, ms ast.ModuleState, err Reg, errDrop ast.TypeID) returns Reg
+	if not ast.isTupleType(ms.types, reads: p.types, t: errDrop) 'own'
+		return err
+	end 'own'
+	let addr = newReg(l, kind: IrKind.kindScalar)
+	emit(l, i: newFieldAddr(addr, obj: err, offset: fieldOffset(0, tagged: false)))
+	let v = newReg(l, kind: IrKind.kindManaged)
+	emit(l, i: newMoveAt(v, addr: addr))
+	emitDropReg(l, src: err, ty: errDrop)
+	return v
+end 'unwrappedError'
 
 // tryBindingSlot is the slot of the error that the handler of the try at node names, noSlot for one that names none.
 function tryBindingSlot(l Lowerer, p ast.Project, node ast.NodeID) returns Index

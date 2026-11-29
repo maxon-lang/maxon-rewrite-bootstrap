@@ -477,8 +477,9 @@ function dropPromise(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutate
 		rTest(u, a: a, left: rSecond, right: rSecond)
 		rBranch(u, a: a, cond: MCond.equal, label: returned)
 		if ir.errorInBox(ms.types, reads: p.types, t: errTy) 'unionError'
+			let errBox = ir.errorBoxType(ms, p: p, t: errTy)
 			rLoad(u, a: a, dst: rWork, base: rFrame, disp: routineLocal0)
-			routineCall(u, a: a, p: p, ms: ms, kind: RoutineKind.dropRoutine, ty: errTy)
+			routineCall(u, a: a, p: p, ms: ms, kind: RoutineKind.dropRoutine, ty: errBox)
 		end 'unionError'
 		rJump(u, a: a, label: done)
 		u.asm.bind(returned)
