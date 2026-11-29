@@ -1557,7 +1557,7 @@ end 'resolveParamDefaults'
 function refuseParamDefaults(mutates r Resolver, params ast.ParamList, noun String, mutates errs diag.ErrorList)
 	for i in 0 upto params.count() 'each'
 		if params[i].defaultRef != 0 'default'
-			pushErr(errs, modID: r.modID, off: r.tree.startOf(params[i].defaultRef), code: diag.errUnsupportedFeature, msg: "Unsupported: a default value on {noun} parameter '{params[i].name}': give the argument at each call")
+			pushErr(errs, modID: r.modID, off: ast.equalsBefore(r.tree, value: params[i].defaultRef), code: diag.errUnsupportedFeature, msg: "Unsupported: a default value on {noun} parameter '{params[i].name}': give the argument at each call")
 		end 'default'
 	end 'each'
 end 'refuseParamDefaults'

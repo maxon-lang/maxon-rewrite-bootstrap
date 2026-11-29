@@ -30,4 +30,4 @@ function main() returns ExitCode
 	return 0
 end 'main'
 
-// expect-error: E3957 at 23:3
+// expect-error: E3957 at 23:7

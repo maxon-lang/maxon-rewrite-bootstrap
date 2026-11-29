@@ -283,6 +283,14 @@ function typeEnd(text String, at Count) returns Count
 	return i
 end 'typeEnd'
 
+// defaultEqualsToValue is how far a default value starts after the `=` before it: the layout puts one space between them.
+let defaultEqualsToValue = 2 as Count
+
+// equalsBefore is where the `=` before the default value stands, which maxon reports a refused default at.
+export function equalsBefore(t Tree, value NodeID) returns diag.U32
+	return try (exprStart(t, e: value) - defaultEqualsToValue) as diag.U32 otherwise panic("a default starts before its '='")
+end 'equalsBefore'
+
 // exprStart is where the expression's first token starts, before any parenthesis around its first operand.
 export function exprStart(t Tree, e NodeID) returns Count
 	let k = t.kindOf(e)

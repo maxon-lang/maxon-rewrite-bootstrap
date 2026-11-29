@@ -1030,7 +1030,7 @@ function checkLet(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 		return
 	end 'badInit'
 	let t = varAlias(c, p: p, ms: ms, isVar: isVar, initNode: initNode, t: checked, errs: errs)
-	let initOff = offsetOf(c, p: p, ms: ms, node: initNode)
+	let initOff = exprOffset(c, p: p, ms: ms, node: initNode)
 	if not requireSigned64(c, off: initOff, t: t, p: p, ms: ms, errs: errs) 'wide'
 		bindLet(c, p: p, ms: ms, s: s, name: name, t: ast.noType, isVar: isVar, off: off, errs: errs)
 		return

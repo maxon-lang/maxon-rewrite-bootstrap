@@ -115,7 +115,7 @@ reservedIdentifier	ErrReservedIdentifier	identifier '{name}' is reserved: declar
 unterminatedString	ErrUnterminatedString	Unterminated string literal
 unterminatedBlockComment	ErrUnterminatedBlockComment	Unterminated block comment
 unknownDirective	ErrUnknownDirective	Unknown compiler directive '#{name}'
-surrogateEscape	ErrInvalidEscape	Malformed UTF-8 in string interpolation: a surrogate (U+D800 to U+DFFF) or an invalid byte sequence is not a Unicode scalar value
+surrogateEscape	ErrInvalidEscape	Malformed UTF-8 in {literal}: a surrogate (U+D800 to U+DFFF) or an invalid byte sequence is not a Unicode scalar value
 callReturnsNoValue	ErrErrorTypeMismatch	type mismatch: ''{callee}' does not return a value'
 ifTryDiscardsResult	ErrIfTryDiscardsResult	'if try' discards the result of '{callee}': only a call that returns nothing may be tested bare — bind the result with 'if let'
 tryBlockBindingNotMatched	ErrTryBlockBindingNotMatched	otherwise block must contain a match on the error binding '{bindingName}'
@@ -134,6 +134,7 @@ undefinedOperatorForType	ErrTypeMismatch	operator '{op}' is not defined for type
 nonIntegralOperands	ErrTypeMismatch	operator '{op}' requires integer operands, but this one is {operand}
 operandAliasMismatch	ErrTypeMismatch	operator '{op}' requires both operands to be the same type: '{left}' and '{right}' are different typealiases — cast one side with 'as'
 nonNumericOperands	ErrExpressionError	Cannot operate on {left} and {right}
+operandReturnsNoValue	ErrExpressionError	Function '{callee}' does not return a value
 giveTypeMismatch	ErrTypeMismatch	match arms give incompatible types: '{got}' vs '{expected}'
 ternaryValueTypeMismatch	ErrMatchTypeMismatch	ternary expression type mismatch: true branch is '{trueType}' but false branch is '{falseType}'
 ternaryNonBoolCondition	ErrMatchTypeMismatch	ternary expression requires a bool condition, got '{got}'

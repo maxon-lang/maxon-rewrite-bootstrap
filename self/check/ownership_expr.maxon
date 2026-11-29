@@ -755,7 +755,7 @@ end 'drainConflict'
 // expr is an expression whose value is only read: a fresh value is a temporary that is dropped when the statement ends.
 function expr(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, consumes s OwnState) returns OwnState
 	let out = eval(o, p: p, ms: ms, e: e, s: s)
-	requireTemporaryDroppable(o, p: p, ms: ms, e: e, s: out, kind: OwnDropKind.dropTemporary)
+	requireTemporaryDroppable(o, p: p, ms: ms, e: e, site: offsetOfOwn(o, p: p, ms: ms, node: e), s: out, kind: OwnDropKind.dropTemporary)
 	return out
 end 'expr'
 
@@ -946,7 +946,7 @@ function binaryExprOwn(mutates o Ownership, p ast.Project, mutates ms ast.Module
 	while node != e 'inner'
 		state = operatorOwn(o, p: p, ms: ms, e: node, s: state)
 		land(o, mark: mark)
-		requireTemporaryDroppable(o, p: p, ms: ms, e: node, s: state, kind: OwnDropKind.dropTemporary)
+		requireTemporaryDroppable(o, p: p, ms: ms, e: node, site: offsetOfOwn(o, p: p, ms: ms, node: node), s: state, kind: OwnDropKind.dropTemporary)
 		node = ast.nextOperator(chain, e: e)
 	end 'inner'
 	return operatorOwn(o, p: p, ms: ms, e: e, s: state)

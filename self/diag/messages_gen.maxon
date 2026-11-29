@@ -545,9 +545,9 @@ export function unknownDirective(name String) returns String
 	return "Unknown compiler directive '#{name}'"
 end 'unknownDirective'
 
-// The text of errInvalidEscape for: Malformed UTF-8 in string interpolation: a surrogate (U+D800 to U+DFFF) or an invalid byte sequence is not a Unicode scalar value
-export function surrogateEscape() returns String
-	return "Malformed UTF-8 in string interpolation: a surrogate (U+D800 to U+DFFF) or an invalid byte sequence is not a Unicode scalar value"
+// The text of errInvalidEscape for: Malformed UTF-8 in {literal}: a surrogate (U+D800 to U+DFFF) or an invalid byte sequence is not a Unicode scalar value
+export function surrogateEscape(literal String) returns String
+	return "Malformed UTF-8 in {literal}: a surrogate (U+D800 to U+DFFF) or an invalid byte sequence is not a Unicode scalar value"
 end 'surrogateEscape'
 
 // The text of errErrorTypeMismatch for: type mismatch: ''{callee}' does not return a value'
@@ -639,6 +639,11 @@ end 'operandAliasMismatch'
 export function nonNumericOperands(left String, right String) returns String
 	return "Cannot operate on {left} and {right}"
 end 'nonNumericOperands'
+
+// The text of errExpressionError for: Function '{callee}' does not return a value
+export function operandReturnsNoValue(callee String) returns String
+	return "Function '{callee}' does not return a value"
+end 'operandReturnsNoValue'
 
 // The text of errTypeMismatch for: match arms give incompatible types: '{got}' vs '{expected}'
 export function giveTypeMismatch(got String, expected String) returns String

@@ -353,7 +353,7 @@ export function checkMain(mutates c Checker, p ast.Project, ms ast.ModuleState, 
 		return ast.noFunc
 	end 'returns'
 	if f.throwsRef != 0 'throws'
-		checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: f.throwsRef), code: diag.errMainCannotThrow, msg: diag.entryCannotThrow(entryFunction), errs: errs)
+		checkFail(c.modID, off: off, code: diag.errMainCannotThrow, msg: diag.entryCannotThrow(entryFunction), errs: errs)
 		return ast.noFunc
 	end 'throws'
 	return mainFuncOf(c, p: p, ms: ms, f: f)

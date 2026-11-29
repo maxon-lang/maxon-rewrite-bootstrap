@@ -573,8 +573,8 @@ function bindCase(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 end 'bindCase'
 
 function checkLiteralPattern(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, pattern ast.NodeID, st ast.TypeID, mutates state MatchState, mutates errs diag.ErrorList)
-	let off = offsetOf(c, p: p, ms: ms, node: pattern)
 	let value = ast.patternValue(ms.tree(), id: pattern)
+	let off = exprOffset(c, p: p, ms: ms, node: value)
 	let checked = checkExpr(c, p: p, ms: ms, e: value, errs: errs)
 	if checked == ast.noType 'failed'
 		return

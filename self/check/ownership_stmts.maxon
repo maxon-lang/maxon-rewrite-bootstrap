@@ -54,7 +54,7 @@ function visitStmtOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleS
 	if k == ast.NodeKind.discardStmt 'discard'
 		let value = ast.discardStmtValue(ms.tree(), id: st)
 		let out = eval(o, p: p, ms: ms, e: value, s: s)
-		requireTemporaryDroppable(o, p: p, ms: ms, e: value, s: out, kind: OwnDropKind.dropDiscard)
+		requireTemporaryDroppable(o, p: p, ms: ms, e: value, site: ms.tree().startOf(st), s: out, kind: OwnDropKind.dropDiscard)
 		return out
 	end 'discard'
 	if k == ast.NodeKind.exprStmt 'expr'

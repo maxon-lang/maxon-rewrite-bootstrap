@@ -3,4 +3,4 @@ function main() returns ExitCode
 	return 0
 end 'main'
 
-// expect-error: E3941 at 2:30
+// expect-error: E3941 at 2:34

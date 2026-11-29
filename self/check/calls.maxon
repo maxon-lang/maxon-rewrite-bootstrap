@@ -1075,7 +1075,7 @@ function typeArgumentsOfOtherModule(mutates c Checker, p ast.Project, mutates ms
 			some(slot) then want = expectedFor(specs, slot: slot, given: count)
 			none then break
 		end 'slot'
-		if checkExpecting(c, p: p, ms: ms, e: ast.argValue(ms.tree(), id: arg), want: want, errs: errs) == ast.noType 'failed'
+		if checkArgExpecting(c, p: p, ms: ms, call: call, e: ast.argValue(ms.tree(), id: arg), want: want, errs: errs) == ast.noType 'failed'
 			return false
 		end 'failed'
 	end 'each'
@@ -1142,7 +1142,7 @@ function callGeneric(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 			if ordered[i] == 0 'defaulted'
 				continue 'typed'
 			end 'defaulted'
-			if checkExpecting(c, p: p, ms: ms, e: ordered[i], want: specs[i].ty, errs: errs) == ast.noType 'failed'
+			if checkArgExpecting(c, p: p, ms: ms, call: call, e: ordered[i], want: specs[i].ty, errs: errs) == ast.noType 'failed'
 				return ast.noType
 			end 'failed'
 		end 'typed'

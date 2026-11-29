@@ -97,7 +97,7 @@ function checkLiteralFields(mutates c Checker, p ast.Project, mutates ms ast.Mod
 	let given = ms.tree().listLen(fieldsRef)
 	for i in 0 upto given 'given'
 		let sf = ms.tree().listAt(fieldsRef, index: i) as ast.NodeID
-		if not checkLiteralField(c, p: p, ms: ms, rt: rt, sf: sf, ordered: ordered, errs: errs) 'bad'
+		if not checkLiteralField(c, p: p, ms: ms, rt: rt, literal: e, sf: sf, ordered: ordered, errs: errs) 'bad'
 			return ast.noType
 		end 'bad'
 	end 'given'
@@ -119,8 +119,17 @@ function checkLiteralFields(mutates c Checker, p ast.Project, mutates ms ast.Mod
 	return rt
 end 'checkLiteralFields'
 
+// fieldValueOffset is where a value that its field of a record literal does not take is refused, as maxon places it: at the
+// name of the field, and at the start of the literal where the field is an interface that the value does not implement.
+function fieldValueOffset(c Checker, p ast.Project, ms ast.ModuleState, literal ast.NodeID, sf ast.NodeID, fieldTy ast.TypeID) returns diag.U32
+	if typeHasKind(p, ms: ms, t: fieldTy, kind: ast.TypeKind.interfaceTy) 'interface'
+		return offsetOf(c, p: p, ms: ms, node: literal)
+	end 'interface'
+	return offsetOf(c, p: p, ms: ms, node: sf)
+end 'fieldValueOffset'
+
 // checkLiteralField types one field value of a record literal, as a value of the field's type.
-function checkLiteralField(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, rt ast.TypeID, sf ast.NodeID, mutates ordered ast.NodeIDList, mutates errs diag.ErrorList) returns bool
+function checkLiteralField(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, rt ast.TypeID, literal ast.NodeID, sf ast.NodeID, mutates ordered ast.NodeIDList, mutates errs diag.ErrorList) returns bool
 	let name = ast.structFieldName(ms.tree(), id: sf).clone()
 	let value = ast.structFieldValue(ms.tree(), id: sf)
 	let typeName = nameOfType(p, ms: ms, t: rt)
@@ -145,7 +154,7 @@ function checkLiteralField(mutates c Checker, p ast.Project, mutates ms ast.Modu
 			refuseBackingField(c, p: p, ms: ms, rt: rt, field: name, fieldTy: fieldTy, given: true, errs: errs)
 			return false
 		end 'mistyped'
-	end 'backing' else if not coerce(c, p: p, ms: ms, node: value, at: offsetOf(c, p: p, ms: ms, node: sf), src: t, target: fieldTy, wrong: Mismatch.assignment("field '{name}' of '{declaredNameOfType(p, ms: ms, t: rt)}'", bare: "field '{name}'"), errs: errs) 'badType'
+	end 'backing' else if not coerce(c, p: p, ms: ms, node: value, at: fieldValueOffset(c, p: p, ms: ms, literal: literal, sf: sf, fieldTy: fieldTy), src: t, target: fieldTy, wrong: Mismatch.assignment("field '{name}' of '{declaredNameOfType(p, ms: ms, t: rt)}'", bare: "field '{name}'"), errs: errs) 'badType'
 		return false
 	end 'badType'
 	ordered[index] = value

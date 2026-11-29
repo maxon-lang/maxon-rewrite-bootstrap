@@ -95,6 +95,15 @@ end 'isLibraryMap'
 // values from two buffers, in the order they are written, into a new map.
 let mapInitName = "init"
 
+// mapBoundOffset is where a map literal's type arguments are refused where a key or a value does not satisfy the bounds of the
+// map: at its first key, as maxon places it, or at the literal where it has none.
+function mapBoundOffset(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID, keysRef diag.U32) returns diag.U32
+	if ms.tree().listLen(keysRef) == 0 'empty'
+		return offsetOf(c, p: p, ms: ms, node: e)
+	end 'empty'
+	return exprOffset(c, p: p, ms: ms, node: ms.tree().listAt(keysRef, index: 0) as ast.NodeID)
+end 'mapBoundOffset'
+
 // checkMapLit types a map literal, which makes the standard library's Map, the type that resolve bound the literal to:
 // a call of its static init, as maxon's literal is, with the keys and the values, each converted to its column.
 function checkMapLit(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, want ast.TypeID, wide bool, mutates errs diag.ErrorList) returns ast.TypeID
@@ -129,7 +138,7 @@ function checkMapLit(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	var args = ast.TypeIDList.create(0)
 	args.push(columnType(p, ms: ms, col: keys, wide: wide))
 	args.push(columnType(p, ms: ms, col: values, wide: wide))
-	let off = offsetOf(c, p: p, ms: ms, node: e)
+	let off = mapBoundOffset(c, p: p, ms: ms, e: e, keysRef: keysRef)
 	let t = instantiateGeneric(c, p: p, ms: ms, off: off, orig: origin, args: args, errs: errs)
 	if t == ast.noType 'refused'
 		return ast.noType

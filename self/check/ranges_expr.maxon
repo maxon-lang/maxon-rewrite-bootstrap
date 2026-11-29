@@ -1430,10 +1430,12 @@ function rangeFallible(mutates r Ranges, p ast.Project, ms ast.ModuleState, site
 	r.handlers[last].failures = try r.handlers[last].failures + 1 otherwise panic("ranges: more failures than a count holds")
 	let propagates = r.handlers[last].propagates
 	let takes = r.handlers[last].takes
+	// A failure that the try passes on to a caller that takes another error is refused at the try, as maxon places it.
+	let tryNode = r.handlers[last].site if r.handlers[last].site != 0 else site
 	if not r.probing 'judged'
 		let thrown = fnErrorType(r, p: p, ms: ms)
 		if propagates and thrown != err 'otherError'
-			rangeRaiseFixed(r, p: p, ms: ms, node: site, code: diag.errErrorTypeMismatch, msg: diag.propagateMismatch(nameOfType(p, ms: ms, t: err), enclosing: nameOfType(p, ms: ms, t: thrown)), fix: ownTryFix(p, ms: ms, why: why, site: site))
+			rangeRaiseFixed(r, p: p, ms: ms, node: tryNode, code: diag.errErrorTypeMismatch, msg: diag.propagateMismatch(nameOfType(p, ms: ms, t: err), enclosing: nameOfType(p, ms: ms, t: thrown)), fix: ownTryFix(p, ms: ms, why: why, site: site))
 			return
 		end 'otherError'
 		if takes != ast.noType and takes != err and not mergesAwait(r.typing, ms: ms, s: r.handlers[last].site) 'otherHandler'

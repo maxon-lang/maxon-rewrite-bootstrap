@@ -151,7 +151,8 @@ function checkClosure(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 		if refuseUnofferedParam(c, p: p, ms: ms, params: paramsRef, offered: ast.funcParamCount(ms.types, reads: p.types, t: shape), errs: errs) 'unoffered'
 			return ast.noType
 		end 'unoffered'
-		failAt(c, p: p, ms: ms, node: e, code: diag.errTypeMismatch, msg: "the closure takes {n} parameter(s), and '{nameOfType(p, ms: ms, t: shape)}' takes {ast.funcParamCount(ms.types, reads: p.types, t: shape)}; give it one for each", errs: errs)
+		let refusedAt = c.argCall if e == c.argNode else e
+		failAt(c, p: p, ms: ms, node: refusedAt, code: diag.errTypeMismatch, msg: "the closure takes {n} parameter(s), and '{nameOfType(p, ms: ms, t: shape)}' takes {ast.funcParamCount(ms.types, reads: p.types, t: shape)}; give it one for each", errs: errs)
 		return ast.noType
 	end 'arity'
 	var types = ast.TypeIDList.create(0)

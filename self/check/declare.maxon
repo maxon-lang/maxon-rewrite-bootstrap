@@ -30,7 +30,7 @@ function braceOffset(c Checker, p ast.Project, ms ast.ModuleState, literal ast.N
 end 'braceOffset'
 
 // closingOffset is where the parenthesis closing a call stands, which is where maxon reports the payload that a union case
-// is given of the wrong type.
+// is given of the wrong type, but for one of a function type, which it reports at the name of the case as any argument.
 function closingOffset(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID) returns diag.U32
 	match ast.exprEnd(ms.tree(), e: call) 'end'
 		some(finish) then return try (finish - 1) as diag.U32 otherwise panic("a call ends past its module")
@@ -531,17 +531,13 @@ function defaultType(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 			return requireInstance(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: head), nt: nt, errs: errs)
 		end 'type'
 	end 'named'
-	checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: e), code: diag.errExpressionError, msg: diag.uninferrableFieldDefault(), errs: errs)
+	checkFail(c.modID, off: exprOffset(c, p: p, ms: ms, node: e), code: diag.errExpressionError, msg: diag.uninferrableFieldDefault(), errs: errs)
 	return ast.noType
 end 'defaultType'
 
-// defaultEqualsToValue is how far a field's default value starts after its `=`: the layout puts one space between them.
-let defaultEqualsToValue = 2 as Count
-
 // defaultEqualsOffset is where the `=` of a field's default stands, which maxon reports a default of a type parameter at.
 function defaultEqualsOffset(c Checker, p ast.Project, ms ast.ModuleState, defaultExpr ast.NodeID) returns diag.U32
-	let valueOff = exprOffset(c, p: p, ms: ms, node: defaultExpr) as Count
-	return try (valueOff - defaultEqualsToValue) as diag.U32 otherwise panic("a field's default starts before its '='")
+	return ast.equalsBefore(ms.tree(), value: defaultExpr)
 end 'defaultEqualsOffset'
 
 // fieldNameOffset is where the name of the field that has the default stands, one space before its `=`, which maxon reports

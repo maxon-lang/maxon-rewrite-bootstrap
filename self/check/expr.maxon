@@ -619,6 +619,16 @@ function checkBinary(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	return checkOperator(c, p: p, ms: ms, e: e, checkedL: l, want: want, errs: errs)
 end 'checkBinary'
 
+// refuseVoidOperand refuses an operand that is a call of a function that returns nothing, at the name it calls as maxon
+// does, and tells whether it did.
+function refuseVoidOperand(c Checker, p ast.Project, ms ast.ModuleState, operand ast.NodeID, t ast.TypeID, mutates errs diag.ErrorList) returns bool
+	if t != p.builtins.voidTy or ms.tree().kindOf(operand) != ast.NodeKind.callExpr 'fine'
+		return false
+	end 'fine'
+	failAt(c, p: p, ms: ms, node: operand, code: diag.errExpressionError, msg: diag.operandReturnsNoValue(calleeText(ms.tree(), call: operand)), errs: errs)
+	return true
+end 'refuseVoidOperand'
+
 // checkOperator types an operator whose left operand has the type l.
 function checkOperator(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, checkedL ast.TypeID, want ast.TypeID, mutates errs diag.ErrorList) returns ast.TypeID
 	let op = ast.binaryExprOp(ms.tree(), id: e)
@@ -628,6 +638,9 @@ function checkOperator(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		return ast.noType
 	end 'badRight'
 	let lNode = ast.binaryExprL(ms.tree(), id: e)
+	if refuseVoidOperand(c, p: p, ms: ms, operand: lNode, t: checkedL, errs: errs) or refuseVoidOperand(c, p: p, ms: ms, operand: rNode, t: checkedR, errs: errs) 'void'
+		return ast.noType
+	end 'void'
 	let integerL = integerized(c, p: p, ms: ms, e: lNode, t: checkedL, other: checkedR)
 	let integerR = integerized(c, p: p, ms: ms, e: rNode, t: checkedR, other: integerL)
 	let caseL = numberRead(c, p: p, ms: ms, e: lNode, t: integerL, other: integerR, op: op)

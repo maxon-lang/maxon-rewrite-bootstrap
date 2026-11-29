@@ -882,9 +882,11 @@ type StringReader
 	var escaped as bool
 	// bytes is set for a byte string, whose text is one byte to a character and has no interpolation.
 	var bytes as bool
+	// character is set for the text of a character literal, whose errors are reported at its quote.
+	var character as bool
 
 	static function make(file Count, open Count, limit Count, collect bool) returns StringReader
-		return StringReader{file: file, open: open, pos: after(open), limit: limit, collect: collect, parts: StrParts.create(0), run: 0 as Count, buf: ByteArray.create(0), escaped: false, bytes: false}
+		return StringReader{file: file, open: open, pos: after(open), limit: limit, collect: collect, parts: StrParts.create(0), run: 0 as Count, buf: ByteArray.create(0), escaped: false, bytes: false, character: false}
 	end 'make'
 
 	function fail(src Source, mutates errs diag.ErrorList, consumes message String, at Count) returns SyntaxError
@@ -985,11 +987,12 @@ type StringReader
 	end 'requireByte'
 
 	// requireScalar refuses a surrogate, which is no Unicode scalar value, so no UTF-8 text holds it. Maxon reports it at
-	// the fragment of text it is in: the literal's quote for the first, and the byte after an interpolation for another.
+	// the fragment of text it is in: the literal's quote for the first, or for a character literal, and the byte after an interpolation
+	// for another.
 	function requireScalar(mutates self, src Source, mutates errs diag.ErrorList, codepoint Count) throws SyntaxError
 		if codepoint >= surrogateFirst and codepoint <= surrogateLast 'surrogate'
-			let fragment = open if run == after(open) else run
-			errs.push(src.errorAt(diag.errInvalidEscape, message: diag.surrogateEscape(), file: file, offset: fragment))
+			let fragment = open if character or run == after(open) else run
+			errs.push(src.errorAt(diag.errInvalidEscape, message: diag.surrogateEscape("character literal" if character else "string interpolation"), file: file, offset: fragment))
 			throw SyntaxError.refused
 		end 'surrogate'
 	end 'requireScalar'
@@ -1054,6 +1057,7 @@ type StringReader
 	// digits with too few of them E1004, in maxon's words.
 	function readCharacter(mutates self, src Source, mutates errs diag.ErrorList, until Count) throws SyntaxError
 		escaped = true
+		character = true
 		while pos < until 'chars'
 			let c = src.text.byteAt(pos)
 			if c != byteBackslash 'plain'

@@ -178,6 +178,16 @@ function bindArgs(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 	return ordered
 end 'bindArgs'
 
+// checkArgExpecting types the argument e of call as a value of the type of its parameter, where a closure of the wrong arity is
+// refused at the call.
+function checkArgExpecting(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, e ast.NodeID, want ast.TypeID, mutates errs diag.ErrorList) returns ast.TypeID
+	c.argNode = e
+	c.argCall = call
+	let t = checkExpecting(c, p: p, ms: ms, e: e, want: want, errs: errs)
+	c.argNode = 0 as ast.NodeID
+	return t
+end 'checkArgExpecting'
+
 // bindOrdered checks each of a call's arguments, in the order of the parameters, against its parameter, typing it first
 // unless it was typed already, and tells whether every one passed.
 function bindOrdered(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, callee String, specs ast.ParamSpecList, ordered ast.NodeIDList, argsChecked bool, payload bool, mutates errs diag.ErrorList) returns bool
@@ -186,7 +196,7 @@ function bindOrdered(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 			continue 'each'
 		end 'defaulted'
 		if not argsChecked 'type'
-			if checkExpecting(c, p: p, ms: ms, e: ordered[i], want: specs[i].ty, errs: errs) == ast.noType 'failed'
+			if checkArgExpecting(c, p: p, ms: ms, call: call, e: ordered[i], want: specs[i].ty, errs: errs) == ast.noType 'failed'
 				return false
 			end 'failed'
 		end 'type'
@@ -264,11 +274,20 @@ function coerceArg(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 		end 'keeps'
 		return true
 	end 'frozen'
-	if payload 'payload'
+	if payload and not typeHasKind(p, ms: ms, t: spec.ty, kind: ast.TypeKind.funcTy) 'payload'
 		return coerce(c, p: p, ms: ms, node: value, at: closingOffset(c, p: p, ms: ms, call: call), src: t, target: spec.ty, wrong: Mismatch.expectedGot, errs: errs)
 	end 'payload'
-	return coerce(c, p: p, ms: ms, node: value, at: offsetOf(c, p: p, ms: ms, node: call), src: t, target: spec.ty, wrong: Mismatch.argument(argumentLabel(spec.name), element: takesElement(c, p: p, ms: ms, call: call, spec: spec)), errs: errs)
+	return coerce(c, p: p, ms: ms, node: value, at: argumentOffset(c, p: p, ms: ms, call: call, spec: spec), src: t, target: spec.ty, wrong: Mismatch.argument(argumentLabel(spec.name), element: takesElement(c, p: p, ms: ms, call: call, spec: spec)), errs: errs)
 end 'coerceArg'
+
+// argumentOffset is where an argument that does not fit its parameter is refused, as maxon places it: at the name that the call
+// calls, and at the `(` of a call of a function value, which names no function.
+function argumentOffset(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, spec ast.ParamSpec) returns diag.U32
+	if isPositional(spec.name) 'value'
+		return ms.tree().startOf(call)
+	end 'value'
+	return offsetOf(c, p: p, ms: ms, node: call)
+end 'argumentOffset'
 
 // fixedBytes is whether a type is a FixedArray of bytes, of any count (an argument after the element), which a built-in's byte buffer takes as it takes a
 // ByteArray: both are an array's box.
@@ -284,9 +303,14 @@ let asciiZero = 48 as Byte
 
 let asciiNine = 57 as Byte
 
+// isPositional is whether name is the place of the parameter of a function value, which has no name of its own.
+function isPositional(name String) returns bool
+	return name.byteLength() > 0 and name.byteAt(0) >= asciiZero and name.byteAt(0) <= asciiNine
+end 'isPositional'
+
 // argumentLabel is how a message names the parameter that an argument goes to: its name in quotes, or its place for the parameter of a\n// function value, which has no name.
 function argumentLabel(name String) returns String
-	if name.byteLength() > 0 and name.byteAt(0) >= asciiZero and name.byteAt(0) <= asciiNine 'positional'
+	if isPositional(name) 'positional'
 		return name.clone()
 	end 'positional'
 	return "'{name}'"

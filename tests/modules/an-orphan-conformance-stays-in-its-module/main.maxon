@@ -3,4 +3,4 @@ function main() returns ExitCode
 	return 0
 end 'main'
 
-// expect-error: E3017 at 2:27
+// expect-error: E3017 at 2:33
