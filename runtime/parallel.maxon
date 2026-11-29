@@ -5,7 +5,8 @@
 // helper does, each taking the next by one atomic add. So a body that never parks is a call, no chunk is a record of its
 // own, and an iteration allocates nothing: the job is the loop's one allocation, and a helper holds a green thread from
 // the pool only while it runs. The caller parks only once no chunk is left to take, until the last helper readies it, so
-// its processor runs other work meanwhile, the helpers that were not stolen among them, which find nothing left.
+// its processor runs other work meanwhile, the helpers that were not stolen among them, which find nothing left. The ready
+// is the join's one wake, which the caller always takes when a helper finishes last (a park takes a ready that came first).
 //
 // A chunk is run by the chunk code the compiler makes for the loop's body (callCode1 with the part): it runs the indices
 // [partLowOffset, partHighOffset) in order, and gives 0, or the word of the error of the first index that failed, which
@@ -89,10 +90,13 @@ function parallelRun(chunk Count, env Count, count Count, drop Count, part Count
 		wakeProc(scheduler)
 	end 'wake'
 	takeChunks(job, part: partOf(job, index: 0))
+	// A caller that is not the last part parks for the last helper's ready even where it finds the count at 0 already: that
+	// helper readies it after its step, and a ready left untaken would wake the caller's next park, an await's.
 	if helpers > 0 and __Raw.atomicAdd(job, offset: jobPendingOffset, value: stepDown) != 1 'join'
-		while __Raw.loadAcquire(job, offset: jobPendingOffset) != 0 'wait'
-			greenPark()
-		end 'wait'
+		greenPark()
+		if __Raw.loadAcquire(job, offset: jobPendingOffset) != 0 'early'
+			panic("a parallel loop's caller was readied before its last helper finished")
+		end 'early'
 	end 'join'
 	let failed = __Raw.loadWord(job, offset: jobFailWordOffset)
 	free(job)

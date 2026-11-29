@@ -418,7 +418,7 @@ function compareRun(out CollectedOutput, outcome GeneratedRun) returns NativeChe
 		return NativeCheck.differs("the executable ended with live heap boxes: {out.stderr}", ran: true)
 	end 'leaked'
 	if out.exitCode() != outcome.exitCode 'exit'
-		return NativeCheck.differs("exit code {out.exitCode()} against {outcome.exitCode}", ran: true)
+		return NativeCheck.differs("exit code {out.exitCode()} against {outcome.exitCode}, standard error: {out.stderr}", ran: true)
 	end 'exit'
 	if out.stdout == outcome.stdout 'same'
 		return NativeCheck.agreed(true)
