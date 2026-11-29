@@ -518,6 +518,12 @@ var enumTypes = []enumType{
 		{"inputTooLarge", "ErrorInputTooLarge"},
 		{"statusLost", "ErrorStatusLost"},
 	}},
+	// RunProcessError is maxon's (stdlib/Subprocess.maxon), which __Builtins.runProcess throws: the child could not be started, or
+	// its status could not be read.
+	{Key: "RunProcessError", Name: "RunProcessError", Cases: []enumCase{
+		{"spawnFailed", "ErrorRunProcessSpawnFailed"},
+		{"statusLost", "ErrorRunProcessStatusLost"},
+	}},
 	// SubprocessStreamState is maxon's (stdlib/Builtins.maxon): what a read of a streaming child's output or error answers next.
 	{Key: "SubprocessStreamState", Name: "__SubprocessStreamState", Cases: []enumCase{
 		{"open", "StreamStateOpen"},
@@ -1296,6 +1302,9 @@ var tableFunctions = []function{
 	// fresh buffer of bytes, empty where the host cannot say. processEndDescendants ends every live descendant of this process,
 	// writes them into the buffer as `<pid> <name>` lines, as many bytes as fit of as many as the capacity says, and gives the bytes
 	// the whole report needs, or a negative number where the host could not list every descendant or one did not end.
+	// runProcess is maxon's: it runs a whole command line through the host's shell (/bin/sh -c, or cmd /c on Windows), as C's
+	// system() does, with this process's standard streams, parks until the child exits and gives its exit code.
+	{Owner: "Builtins", Name: "runProcess", Static: true, Params: []string{"_ String"}, Result: "FullRangeInt", Throws: "RunProcessError", Intrinsic: "BuiltinsRunProcess", Instead: "Subprocess.run(executable, arguments: arguments)"},
 	{Owner: "Builtins", Name: "processIsAlive", Static: true, Params: []string{"_ Natural"}, Result: "Bool", Intrinsic: "ProcessIsAlive", Instead: "Process.isAlive(pid)"},
 	{Owner: "Builtins", Name: "processNamespace", Static: true, Result: "ManagedMemory with Byte", Intrinsic: "ProcessNamespace", Instead: "Process.namespace()"},
 	{Owner: "Builtins", Name: "processEndDescendants", Static: true, Params: []string{"mutates _ ManagedMemory with Byte", "_ Natural"}, Result: "FullRangeInt", Intrinsic: "ProcessEndDescendants", Instead: "Process.endDescendants()"},
@@ -1855,6 +1864,7 @@ var entries = []entry{
 	{"DebugTerminate", "rt.debug.terminate", "Os", roleCall, "(process, exitCode) -> bool"},
 	{"OsRun", "rt.os.run", "Os", roleCall, "(executable String, arguments Array with String, deadlineMs, stdout, stderr, error) -> exit code: runs the executable with the arguments quoted as the C runtime splits them, and stores what the child wrote to each stream as a String at the address given for it; a child still running deadlineMs milliseconds after it started, when that is not 0, is terminated and the run fails with the timeout case"},
 	{"OsRunIn", "rt.os.runIn", "Os", roleCall, "(executable String, arguments Array with String, directory String, deadlineMs, stdout, stderr, error) -> exit code: rt.os.run with the child started in directory, relative to the caller's working directory"},
+	{"OsRunCommandLine", "rt.os.runCommandLine", "Os", roleCall, "(line String, error) -> exit code: runs a command line through the host's shell with this process's standard streams, and fails with RunProcessError's cases"},
 	{"OsRunInput", "rt.os.runInput", "Os", roleCall, "(executable String, arguments Array with String, input String, deadlineMs, stdout, stderr, error) -> exit code: rt.os.run with the child's standard input a pipe that holds the input and then ends"},
 	{"SubprocessSpawn", "rt.subprocess.spawn", "Os", roleCall, "(argv ByteArray, argc, cwd cstring, env ByteArray, envInherit, stdinKind, stdinData cstring, stdoutKind, stdoutData cstring, stdoutLimit, stderrKind, stderrData cstring, stderrLimit, flags, stdinLength) -> handle or -1: starts the child that argc NUL-ended tokens of the argv blob name, the first the program, in the directory cwd names ('' for the caller's own) with the caller's environment or an env block that is all of it (envInherit 0), its standard input none, inherited, held open, the stdinLength bytes of stdinData or a file, and its standard output and error discarded, inherited, collected up to a limit (0 for none) or a file; a kind, a flag or a block that this step does not serve is refused, as a spawn that fails; the handle names a slot of the runtime's table and its generation; with the flag detach (subprocessDetach is the same entry) the child's streams are none, discarded, inherited or files, it leads a session of its own and, on Windows, leaves the jobs this process is in, and the answer is its process id, -1 for a spawn that failed, or -2 where the job this process is in does not allow the breakaway"},
 	{"SubprocessGetPid", "rt.subprocess.getPid", "Os", roleCall, "(handle) -> the process id the spawn recorded, or -1 for a word that names no live child"},
@@ -2168,6 +2178,7 @@ var runtimeFunctions = []runtimeFunction{
 	{"SocketTryAccept", "socketTryAccept(socket Count, errorAddress Count) Count"},
 	{"OsRun", "osRun(executable String, arguments Count, deadlineMs Count, stdout Count, stderr Count, errorAddress Count) Count"},
 	{"OsRunIn", "osRunIn(executable String, arguments Count, directory String, deadlineMs Count, stdout Count, stderr Count, errorAddress Count) Count"},
+	{"OsRunCommandLine", "osRunCommandLine(line String, errorAddress Count) Count"},
 	{"OsRunInput", "osRunInput(executable String, arguments Count, input String, deadlineMs Count, stdout Count, stderr Count, errorAddress Count) Count"},
 	{"SubprocessSpawn", "subprocessSpawn(argv Count, argc Count, cwd String, env Count, envInherit Count, stdinKind Count, stdinData String, stdoutKind Count, stdoutData String, stdoutLimit Count, stderrKind Count, stderrData String, stderrLimit Count, flags Count, stdinLength Count) Count"},
 	{"SubprocessGetPid", "subprocessGetPid(handle Count) Count"},

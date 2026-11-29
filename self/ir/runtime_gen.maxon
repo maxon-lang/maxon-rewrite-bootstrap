@@ -308,6 +308,7 @@ export enum Rt
 	rtDebugTerminate
 	rtOsRun
 	rtOsRunIn
+	rtOsRunCommandLine
 	rtOsRunInput
 	rtSubprocessSpawn
 	rtSubprocessGetPid
@@ -1257,6 +1258,9 @@ export function rtSymbol(r Rt) returns String
 	if r == Rt.rtOsRunIn 'rtOsRunIn'
 		return "runtime::osRunIn"
 	end 'rtOsRunIn'
+	if r == Rt.rtOsRunCommandLine 'rtOsRunCommandLine'
+		return "runtime::osRunCommandLine"
+	end 'rtOsRunCommandLine'
 	if r == Rt.rtOsRunInput 'rtOsRunInput'
 		return "runtime::osRunInput"
 	end 'rtOsRunInput'
@@ -2267,6 +2271,9 @@ export function rtText(r Rt) returns String
 	if r == Rt.rtOsRunIn 'rtOsRunIn'
 		return "rt.os.runIn"
 	end 'rtOsRunIn'
+	if r == Rt.rtOsRunCommandLine 'rtOsRunCommandLine'
+		return "rt.os.runCommandLine"
+	end 'rtOsRunCommandLine'
 	if r == Rt.rtOsRunInput 'rtOsRunInput'
 		return "rt.os.runInput"
 	end 'rtOsRunInput'
@@ -2668,6 +2675,7 @@ export function rtTexts() returns ast.StringList
 	texts.push("rt.debug.terminate")
 	texts.push("rt.os.run")
 	texts.push("rt.os.runIn")
+	texts.push("rt.os.runCommandLine")
 	texts.push("rt.os.runInput")
 	texts.push("rt.subprocess.spawn")
 	texts.push("rt.subprocess.getPid")
@@ -3618,95 +3626,98 @@ export function rtCode(r Rt) returns Count
 	if r == Rt.rtOsRunIn 'rtOsRunIn'
 		return 305
 	end 'rtOsRunIn'
-	if r == Rt.rtOsRunInput 'rtOsRunInput'
+	if r == Rt.rtOsRunCommandLine 'rtOsRunCommandLine'
 		return 306
+	end 'rtOsRunCommandLine'
+	if r == Rt.rtOsRunInput 'rtOsRunInput'
+		return 307
 	end 'rtOsRunInput'
 	if r == Rt.rtSubprocessSpawn 'rtSubprocessSpawn'
-		return 307
+		return 308
 	end 'rtSubprocessSpawn'
 	if r == Rt.rtSubprocessGetPid 'rtSubprocessGetPid'
-		return 308
+		return 309
 	end 'rtSubprocessGetPid'
 	if r == Rt.rtSubprocessWaitCollect 'rtSubprocessWaitCollect'
-		return 309
+		return 310
 	end 'rtSubprocessWaitCollect'
 	if r == Rt.rtSubprocessResultStatusKind 'rtSubprocessResultStatusKind'
-		return 310
+		return 311
 	end 'rtSubprocessResultStatusKind'
 	if r == Rt.rtSubprocessResultStatusCode 'rtSubprocessResultStatusCode'
-		return 311
+		return 312
 	end 'rtSubprocessResultStatusCode'
 	if r == Rt.rtSubprocessResultStdout 'rtSubprocessResultStdout'
-		return 312
+		return 313
 	end 'rtSubprocessResultStdout'
 	if r == Rt.rtSubprocessResultStderr 'rtSubprocessResultStderr'
-		return 313
+		return 314
 	end 'rtSubprocessResultStderr'
 	if r == Rt.rtSubprocessResultDurationMs 'rtSubprocessResultDurationMs'
-		return 314
+		return 315
 	end 'rtSubprocessResultDurationMs'
 	if r == Rt.rtSubprocessResultRelease 'rtSubprocessResultRelease'
-		return 315
+		return 316
 	end 'rtSubprocessResultRelease'
 	if r == Rt.rtSubprocessReleaseHandle 'rtSubprocessReleaseHandle'
-		return 316
+		return 317
 	end 'rtSubprocessReleaseHandle'
 	if r == Rt.rtSubprocessEndTree 'rtSubprocessEndTree'
-		return 317
+		return 318
 	end 'rtSubprocessEndTree'
 	if r == Rt.rtSubprocessSpawnStreaming 'rtSubprocessSpawnStreaming'
-		return 318
+		return 319
 	end 'rtSubprocessSpawnStreaming'
 	if r == Rt.rtSubprocessReadAvailable 'rtSubprocessReadAvailable'
-		return 319
+		return 320
 	end 'rtSubprocessReadAvailable'
 	if r == Rt.rtSubprocessStdoutState 'rtSubprocessStdoutState'
-		return 320
+		return 321
 	end 'rtSubprocessStdoutState'
 	if r == Rt.rtSubprocessStderrState 'rtSubprocessStderrState'
-		return 321
+		return 322
 	end 'rtSubprocessStderrState'
 	if r == Rt.rtSubprocessWriteStdinAll 'rtSubprocessWriteStdinAll'
-		return 322
+		return 323
 	end 'rtSubprocessWriteStdinAll'
 	if r == Rt.rtSubprocessWriteStdinBytes 'rtSubprocessWriteStdinBytes'
-		return 323
+		return 324
 	end 'rtSubprocessWriteStdinBytes'
 	if r == Rt.rtSubprocessQueueStdin 'rtSubprocessQueueStdin'
-		return 324
+		return 325
 	end 'rtSubprocessQueueStdin'
 	if r == Rt.rtSubprocessPushStdin 'rtSubprocessPushStdin'
-		return 325
+		return 326
 	end 'rtSubprocessPushStdin'
 	if r == Rt.rtSubprocessAwaitStdinWritable 'rtSubprocessAwaitStdinWritable'
-		return 326
+		return 327
 	end 'rtSubprocessAwaitStdinWritable'
 	if r == Rt.rtSubprocessCloseStdin 'rtSubprocessCloseStdin'
-		return 327
+		return 328
 	end 'rtSubprocessCloseStdin'
 	if r == Rt.rtSubprocessWaitExit 'rtSubprocessWaitExit'
-		return 328
+		return 329
 	end 'rtSubprocessWaitExit'
 	if r == Rt.rtSubprocessPollExit 'rtSubprocessPollExit'
-		return 329
+		return 330
 	end 'rtSubprocessPollExit'
 	if r == Rt.rtSubprocessExitSignal 'rtSubprocessExitSignal'
-		return 330
+		return 331
 	end 'rtSubprocessExitSignal'
 	if r == Rt.rtSubprocessLastErrorCode 'rtSubprocessLastErrorCode'
-		return 331
+		return 332
 	end 'rtSubprocessLastErrorCode'
 	if r == Rt.rtSubprocessLastErrorMessage 'rtSubprocessLastErrorMessage'
-		return 332
+		return 333
 	end 'rtSubprocessLastErrorMessage'
 	if r == Rt.rtSubprocessResolveOnPath 'rtSubprocessResolveOnPath'
-		return 333
+		return 334
 	end 'rtSubprocessResolveOnPath'
 	if r == Rt.rtOsReadStdin 'rtOsReadStdin'
-		return 334
+		return 335
 	end 'rtOsReadStdin'
 	if r == Rt.rtOsStdoutWantsColor 'rtOsStdoutWantsColor'
-		return 335
+		return 336
 	end 'rtOsStdoutWantsColor'
 	panic("ir: rtNone has no number")
 end 'rtCode'
@@ -4019,36 +4030,37 @@ export function rtOf(code Count) returns Rt
 		303 gives Rt.rtDebugTerminate
 		304 gives Rt.rtOsRun
 		305 gives Rt.rtOsRunIn
-		306 gives Rt.rtOsRunInput
-		307 gives Rt.rtSubprocessSpawn
-		308 gives Rt.rtSubprocessGetPid
-		309 gives Rt.rtSubprocessWaitCollect
-		310 gives Rt.rtSubprocessResultStatusKind
-		311 gives Rt.rtSubprocessResultStatusCode
-		312 gives Rt.rtSubprocessResultStdout
-		313 gives Rt.rtSubprocessResultStderr
-		314 gives Rt.rtSubprocessResultDurationMs
-		315 gives Rt.rtSubprocessResultRelease
-		316 gives Rt.rtSubprocessReleaseHandle
-		317 gives Rt.rtSubprocessEndTree
-		318 gives Rt.rtSubprocessSpawnStreaming
-		319 gives Rt.rtSubprocessReadAvailable
-		320 gives Rt.rtSubprocessStdoutState
-		321 gives Rt.rtSubprocessStderrState
-		322 gives Rt.rtSubprocessWriteStdinAll
-		323 gives Rt.rtSubprocessWriteStdinBytes
-		324 gives Rt.rtSubprocessQueueStdin
-		325 gives Rt.rtSubprocessPushStdin
-		326 gives Rt.rtSubprocessAwaitStdinWritable
-		327 gives Rt.rtSubprocessCloseStdin
-		328 gives Rt.rtSubprocessWaitExit
-		329 gives Rt.rtSubprocessPollExit
-		330 gives Rt.rtSubprocessExitSignal
-		331 gives Rt.rtSubprocessLastErrorCode
-		332 gives Rt.rtSubprocessLastErrorMessage
-		333 gives Rt.rtSubprocessResolveOnPath
-		334 gives Rt.rtOsReadStdin
-		335 gives Rt.rtOsStdoutWantsColor
+		306 gives Rt.rtOsRunCommandLine
+		307 gives Rt.rtOsRunInput
+		308 gives Rt.rtSubprocessSpawn
+		309 gives Rt.rtSubprocessGetPid
+		310 gives Rt.rtSubprocessWaitCollect
+		311 gives Rt.rtSubprocessResultStatusKind
+		312 gives Rt.rtSubprocessResultStatusCode
+		313 gives Rt.rtSubprocessResultStdout
+		314 gives Rt.rtSubprocessResultStderr
+		315 gives Rt.rtSubprocessResultDurationMs
+		316 gives Rt.rtSubprocessResultRelease
+		317 gives Rt.rtSubprocessReleaseHandle
+		318 gives Rt.rtSubprocessEndTree
+		319 gives Rt.rtSubprocessSpawnStreaming
+		320 gives Rt.rtSubprocessReadAvailable
+		321 gives Rt.rtSubprocessStdoutState
+		322 gives Rt.rtSubprocessStderrState
+		323 gives Rt.rtSubprocessWriteStdinAll
+		324 gives Rt.rtSubprocessWriteStdinBytes
+		325 gives Rt.rtSubprocessQueueStdin
+		326 gives Rt.rtSubprocessPushStdin
+		327 gives Rt.rtSubprocessAwaitStdinWritable
+		328 gives Rt.rtSubprocessCloseStdin
+		329 gives Rt.rtSubprocessWaitExit
+		330 gives Rt.rtSubprocessPollExit
+		331 gives Rt.rtSubprocessExitSignal
+		332 gives Rt.rtSubprocessLastErrorCode
+		333 gives Rt.rtSubprocessLastErrorMessage
+		334 gives Rt.rtSubprocessResolveOnPath
+		335 gives Rt.rtOsReadStdin
+		336 gives Rt.rtOsStdoutWantsColor
 		default panic("ir: a number that is no runtime symbol")
 	end 'code'
 end 'rtOf'
@@ -4981,6 +4993,9 @@ export function rtUnit(r Rt) returns RtUnit
 	if r == Rt.rtOsRunIn 'rtOsRunIn'
 		return RtUnit.rtUnitOs
 	end 'rtOsRunIn'
+	if r == Rt.rtOsRunCommandLine 'rtOsRunCommandLine'
+		return RtUnit.rtUnitOs
+	end 'rtOsRunCommandLine'
 	if r == Rt.rtOsRunInput 'rtOsRunInput'
 		return RtUnit.rtUnitOs
 	end 'rtOsRunInput'
@@ -6170,127 +6185,131 @@ export function rtFunctions(b ast.Builtins) returns RtFunctionList
 	params282.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
 	fns.push(RtFunction.make(Rt.rtOsRunIn, name: "osRunIn", params: params282, result: b.countTy))
 	var params283 = RtParamList.create(0)
-	params283.push(RtParam.make(ast.Convention.convLet, name: "executable", ty: b.stringTy))
-	params283.push(RtParam.make(ast.Convention.convLet, name: "arguments", ty: b.countTy))
-	params283.push(RtParam.make(ast.Convention.convLet, name: "input", ty: b.stringTy))
-	params283.push(RtParam.make(ast.Convention.convLet, name: "deadlineMs", ty: b.countTy))
-	params283.push(RtParam.make(ast.Convention.convLet, name: "stdout", ty: b.countTy))
-	params283.push(RtParam.make(ast.Convention.convLet, name: "stderr", ty: b.countTy))
+	params283.push(RtParam.make(ast.Convention.convLet, name: "line", ty: b.stringTy))
 	params283.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtOsRunInput, name: "osRunInput", params: params283, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtOsRunCommandLine, name: "osRunCommandLine", params: params283, result: b.countTy))
 	var params284 = RtParamList.create(0)
-	params284.push(RtParam.make(ast.Convention.convLet, name: "argv", ty: b.countTy))
-	params284.push(RtParam.make(ast.Convention.convLet, name: "argc", ty: b.countTy))
-	params284.push(RtParam.make(ast.Convention.convLet, name: "cwd", ty: b.stringTy))
-	params284.push(RtParam.make(ast.Convention.convLet, name: "env", ty: b.countTy))
-	params284.push(RtParam.make(ast.Convention.convLet, name: "envInherit", ty: b.countTy))
-	params284.push(RtParam.make(ast.Convention.convLet, name: "stdinKind", ty: b.countTy))
-	params284.push(RtParam.make(ast.Convention.convLet, name: "stdinData", ty: b.stringTy))
-	params284.push(RtParam.make(ast.Convention.convLet, name: "stdoutKind", ty: b.countTy))
-	params284.push(RtParam.make(ast.Convention.convLet, name: "stdoutData", ty: b.stringTy))
-	params284.push(RtParam.make(ast.Convention.convLet, name: "stdoutLimit", ty: b.countTy))
-	params284.push(RtParam.make(ast.Convention.convLet, name: "stderrKind", ty: b.countTy))
-	params284.push(RtParam.make(ast.Convention.convLet, name: "stderrData", ty: b.stringTy))
-	params284.push(RtParam.make(ast.Convention.convLet, name: "stderrLimit", ty: b.countTy))
-	params284.push(RtParam.make(ast.Convention.convLet, name: "flags", ty: b.countTy))
-	params284.push(RtParam.make(ast.Convention.convLet, name: "stdinLength", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessSpawn, name: "subprocessSpawn", params: params284, result: b.countTy))
+	params284.push(RtParam.make(ast.Convention.convLet, name: "executable", ty: b.stringTy))
+	params284.push(RtParam.make(ast.Convention.convLet, name: "arguments", ty: b.countTy))
+	params284.push(RtParam.make(ast.Convention.convLet, name: "input", ty: b.stringTy))
+	params284.push(RtParam.make(ast.Convention.convLet, name: "deadlineMs", ty: b.countTy))
+	params284.push(RtParam.make(ast.Convention.convLet, name: "stdout", ty: b.countTy))
+	params284.push(RtParam.make(ast.Convention.convLet, name: "stderr", ty: b.countTy))
+	params284.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtOsRunInput, name: "osRunInput", params: params284, result: b.countTy))
 	var params285 = RtParamList.create(0)
-	params285.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessGetPid, name: "subprocessGetPid", params: params285, result: b.countTy))
+	params285.push(RtParam.make(ast.Convention.convLet, name: "argv", ty: b.countTy))
+	params285.push(RtParam.make(ast.Convention.convLet, name: "argc", ty: b.countTy))
+	params285.push(RtParam.make(ast.Convention.convLet, name: "cwd", ty: b.stringTy))
+	params285.push(RtParam.make(ast.Convention.convLet, name: "env", ty: b.countTy))
+	params285.push(RtParam.make(ast.Convention.convLet, name: "envInherit", ty: b.countTy))
+	params285.push(RtParam.make(ast.Convention.convLet, name: "stdinKind", ty: b.countTy))
+	params285.push(RtParam.make(ast.Convention.convLet, name: "stdinData", ty: b.stringTy))
+	params285.push(RtParam.make(ast.Convention.convLet, name: "stdoutKind", ty: b.countTy))
+	params285.push(RtParam.make(ast.Convention.convLet, name: "stdoutData", ty: b.stringTy))
+	params285.push(RtParam.make(ast.Convention.convLet, name: "stdoutLimit", ty: b.countTy))
+	params285.push(RtParam.make(ast.Convention.convLet, name: "stderrKind", ty: b.countTy))
+	params285.push(RtParam.make(ast.Convention.convLet, name: "stderrData", ty: b.stringTy))
+	params285.push(RtParam.make(ast.Convention.convLet, name: "stderrLimit", ty: b.countTy))
+	params285.push(RtParam.make(ast.Convention.convLet, name: "flags", ty: b.countTy))
+	params285.push(RtParam.make(ast.Convention.convLet, name: "stdinLength", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessSpawn, name: "subprocessSpawn", params: params285, result: b.countTy))
 	var params286 = RtParamList.create(0)
 	params286.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
-	params286.push(RtParam.make(ast.Convention.convLet, name: "ms", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessWaitCollect, name: "subprocessWaitCollect", params: params286, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessGetPid, name: "subprocessGetPid", params: params286, result: b.countTy))
 	var params287 = RtParamList.create(0)
-	params287.push(RtParam.make(ast.Convention.convLet, name: "result", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessResultStatusKind, name: "subprocessResultStatusKind", params: params287, result: b.countTy))
+	params287.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
+	params287.push(RtParam.make(ast.Convention.convLet, name: "ms", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessWaitCollect, name: "subprocessWaitCollect", params: params287, result: b.countTy))
 	var params288 = RtParamList.create(0)
 	params288.push(RtParam.make(ast.Convention.convLet, name: "result", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessResultStatusCode, name: "subprocessResultStatusCode", params: params288, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessResultStatusKind, name: "subprocessResultStatusKind", params: params288, result: b.countTy))
 	var params289 = RtParamList.create(0)
 	params289.push(RtParam.make(ast.Convention.convLet, name: "result", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessResultStdout, name: "subprocessResultStdout", params: params289, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessResultStatusCode, name: "subprocessResultStatusCode", params: params289, result: b.countTy))
 	var params290 = RtParamList.create(0)
 	params290.push(RtParam.make(ast.Convention.convLet, name: "result", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessResultStderr, name: "subprocessResultStderr", params: params290, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessResultStdout, name: "subprocessResultStdout", params: params290, result: b.countTy))
 	var params291 = RtParamList.create(0)
 	params291.push(RtParam.make(ast.Convention.convLet, name: "result", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessResultDurationMs, name: "subprocessResultDurationMs", params: params291, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessResultStderr, name: "subprocessResultStderr", params: params291, result: b.countTy))
 	var params292 = RtParamList.create(0)
 	params292.push(RtParam.make(ast.Convention.convLet, name: "result", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessResultRelease, name: "subprocessResultRelease", params: params292, result: b.voidTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessResultDurationMs, name: "subprocessResultDurationMs", params: params292, result: b.countTy))
 	var params293 = RtParamList.create(0)
-	params293.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessReleaseHandle, name: "subprocessReleaseHandle", params: params293, result: b.voidTy))
+	params293.push(RtParam.make(ast.Convention.convLet, name: "result", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessResultRelease, name: "subprocessResultRelease", params: params293, result: b.voidTy))
 	var params294 = RtParamList.create(0)
 	params294.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessEndTree, name: "subprocessEndTree", params: params294, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessReleaseHandle, name: "subprocessReleaseHandle", params: params294, result: b.voidTy))
 	var params295 = RtParamList.create(0)
-	params295.push(RtParam.make(ast.Convention.convLet, name: "argv", ty: b.countTy))
-	params295.push(RtParam.make(ast.Convention.convLet, name: "argc", ty: b.countTy))
-	params295.push(RtParam.make(ast.Convention.convLet, name: "cwd", ty: b.stringTy))
-	params295.push(RtParam.make(ast.Convention.convLet, name: "flags", ty: b.countTy))
-	params295.push(RtParam.make(ast.Convention.convLet, name: "env", ty: b.countTy))
-	params295.push(RtParam.make(ast.Convention.convLet, name: "envInherit", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessSpawnStreaming, name: "subprocessSpawnStreaming", params: params295, result: b.countTy))
+	params295.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessEndTree, name: "subprocessEndTree", params: params295, result: b.countTy))
 	var params296 = RtParamList.create(0)
-	params296.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
-	params296.push(RtParam.make(ast.Convention.convLet, name: "stream", ty: b.countTy))
-	params296.push(RtParam.make(ast.Convention.convLet, name: "most", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessReadAvailable, name: "subprocessReadAvailable", params: params296, result: b.countTy))
+	params296.push(RtParam.make(ast.Convention.convLet, name: "argv", ty: b.countTy))
+	params296.push(RtParam.make(ast.Convention.convLet, name: "argc", ty: b.countTy))
+	params296.push(RtParam.make(ast.Convention.convLet, name: "cwd", ty: b.stringTy))
+	params296.push(RtParam.make(ast.Convention.convLet, name: "flags", ty: b.countTy))
+	params296.push(RtParam.make(ast.Convention.convLet, name: "env", ty: b.countTy))
+	params296.push(RtParam.make(ast.Convention.convLet, name: "envInherit", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessSpawnStreaming, name: "subprocessSpawnStreaming", params: params296, result: b.countTy))
 	var params297 = RtParamList.create(0)
 	params297.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessStdoutState, name: "subprocessStdoutState", params: params297, result: b.countTy))
+	params297.push(RtParam.make(ast.Convention.convLet, name: "stream", ty: b.countTy))
+	params297.push(RtParam.make(ast.Convention.convLet, name: "most", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessReadAvailable, name: "subprocessReadAvailable", params: params297, result: b.countTy))
 	var params298 = RtParamList.create(0)
 	params298.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessStderrState, name: "subprocessStderrState", params: params298, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessStdoutState, name: "subprocessStdoutState", params: params298, result: b.countTy))
 	var params299 = RtParamList.create(0)
 	params299.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
-	params299.push(RtParam.make(ast.Convention.convLet, name: "data", ty: b.stringTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessWriteStdinAll, name: "subprocessWriteStdinAll", params: params299, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessStderrState, name: "subprocessStderrState", params: params299, result: b.countTy))
 	var params300 = RtParamList.create(0)
 	params300.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
 	params300.push(RtParam.make(ast.Convention.convLet, name: "data", ty: b.stringTy))
-	params300.push(RtParam.make(ast.Convention.convLet, name: "length", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessWriteStdinBytes, name: "subprocessWriteStdinBytes", params: params300, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessWriteStdinAll, name: "subprocessWriteStdinAll", params: params300, result: b.countTy))
 	var params301 = RtParamList.create(0)
 	params301.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
 	params301.push(RtParam.make(ast.Convention.convLet, name: "data", ty: b.stringTy))
 	params301.push(RtParam.make(ast.Convention.convLet, name: "length", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessQueueStdin, name: "subprocessQueueStdin", params: params301, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessWriteStdinBytes, name: "subprocessWriteStdinBytes", params: params301, result: b.countTy))
 	var params302 = RtParamList.create(0)
 	params302.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessPushStdin, name: "subprocessPushStdin", params: params302, result: b.countTy))
+	params302.push(RtParam.make(ast.Convention.convLet, name: "data", ty: b.stringTy))
+	params302.push(RtParam.make(ast.Convention.convLet, name: "length", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessQueueStdin, name: "subprocessQueueStdin", params: params302, result: b.countTy))
 	var params303 = RtParamList.create(0)
 	params303.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
-	params303.push(RtParam.make(ast.Convention.convLet, name: "passes", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessAwaitStdinWritable, name: "subprocessAwaitStdinWritable", params: params303, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessPushStdin, name: "subprocessPushStdin", params: params303, result: b.countTy))
 	var params304 = RtParamList.create(0)
 	params304.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessCloseStdin, name: "subprocessCloseStdin", params: params304, result: b.voidTy))
+	params304.push(RtParam.make(ast.Convention.convLet, name: "passes", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessAwaitStdinWritable, name: "subprocessAwaitStdinWritable", params: params304, result: b.countTy))
 	var params305 = RtParamList.create(0)
 	params305.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
-	params305.push(RtParam.make(ast.Convention.convLet, name: "ms", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessWaitExit, name: "subprocessWaitExit", params: params305, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessCloseStdin, name: "subprocessCloseStdin", params: params305, result: b.voidTy))
 	var params306 = RtParamList.create(0)
 	params306.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessPollExit, name: "subprocessPollExit", params: params306, result: b.countTy))
+	params306.push(RtParam.make(ast.Convention.convLet, name: "ms", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessWaitExit, name: "subprocessWaitExit", params: params306, result: b.countTy))
 	var params307 = RtParamList.create(0)
 	params307.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessExitSignal, name: "subprocessExitSignal", params: params307, result: b.countTy))
-	let params308 = RtParamList.create(0)
-	fns.push(RtFunction.make(Rt.rtSubprocessLastErrorCode, name: "subprocessLastErrorCode", params: params308, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessPollExit, name: "subprocessPollExit", params: params307, result: b.countTy))
+	var params308 = RtParamList.create(0)
+	params308.push(RtParam.make(ast.Convention.convLet, name: "handle", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessExitSignal, name: "subprocessExitSignal", params: params308, result: b.countTy))
 	let params309 = RtParamList.create(0)
-	fns.push(RtFunction.make(Rt.rtSubprocessLastErrorMessage, name: "subprocessLastErrorMessage", params: params309, result: b.countTy))
-	var params310 = RtParamList.create(0)
-	params310.push(RtParam.make(ast.Convention.convLet, name: "name", ty: b.stringTy))
-	fns.push(RtFunction.make(Rt.rtSubprocessResolveOnPath, name: "subprocessResolveOnPath", params: params310, result: b.countTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessLastErrorCode, name: "subprocessLastErrorCode", params: params309, result: b.countTy))
+	let params310 = RtParamList.create(0)
+	fns.push(RtFunction.make(Rt.rtSubprocessLastErrorMessage, name: "subprocessLastErrorMessage", params: params310, result: b.countTy))
 	var params311 = RtParamList.create(0)
-	params311.push(RtParam.make(ast.Convention.convLet, name: "most", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtOsReadStdin, name: "osReadStdin", params: params311, result: b.countTy))
-	let params312 = RtParamList.create(0)
-	fns.push(RtFunction.make(Rt.rtOsStdoutWantsColor, name: "osStdoutWantsColor", params: params312, result: b.boolTy))
+	params311.push(RtParam.make(ast.Convention.convLet, name: "name", ty: b.stringTy))
+	fns.push(RtFunction.make(Rt.rtSubprocessResolveOnPath, name: "subprocessResolveOnPath", params: params311, result: b.countTy))
+	var params312 = RtParamList.create(0)
+	params312.push(RtParam.make(ast.Convention.convLet, name: "most", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtOsReadStdin, name: "osReadStdin", params: params312, result: b.countTy))
+	let params313 = RtParamList.create(0)
+	fns.push(RtFunction.make(Rt.rtOsStdoutWantsColor, name: "osStdoutWantsColor", params: params313, result: b.boolTy))
 	return fns
 end 'rtFunctions'
 
@@ -6604,6 +6623,7 @@ export function rtGivesString(r Rt) returns bool
 		rtDebugTerminate or
 		rtOsRun or
 		rtOsRunIn or
+		rtOsRunCommandLine or
 		rtOsRunInput or
 		rtSubprocessSpawn or
 		rtSubprocessGetPid or

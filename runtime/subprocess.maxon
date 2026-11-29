@@ -714,6 +714,82 @@ function osRunInput(executable String, arguments Count, input String, deadlineMs
 	return runChild(executable, arguments: arguments, directory: "", hasInput: true, input: input, deadlineMs: deadlineMs, stdout: stdout, stderr: stderr, errorAddress: errorAddress)
 end 'osRunInput'
 
+// The shell of a command line (osRunCommandLine): what C's system() hands a line to on each host.
+#if os(Windows)
+	let commandShell = "cmd.exe"
+
+	let commandShellFlag = "/c"
+#else
+	let commandShell = "/bin/sh"
+
+	let commandShellFlag = "-c"
+#endif
+
+// The cases of RunProcessError (maxon's stdlib/Subprocess.maxon): the child could not be started, or its status could not be read.
+let runProcessSpawnFailed = 0 as Count
+
+let runProcessStatusLost = 1 as Count
+
+// osRunCommandLine is maxon's __Builtins.runProcess: it runs a whole command line through the host's shell, as system() does,
+// with this process's standard streams, and gives the child's exit code once it has exited. The wait parks the green thread
+// on the child's exit, as every run's does. A line that holds a NUL, which the system would end it at, or a start the system
+// refuses, fails with spawnFailed.
+function osRunCommandLine(line String, errorAddress Count) returns Count
+	if bytesHoldNul(__Raw.stringBytes(line), length: __Raw.stringLength(line)) 'nul'
+		failWith(errorAddress, errorCase: runProcessSpawnFailed)
+		return 0
+	end 'nul'
+	let shellBytes = __Raw.stringLength(commandShell)
+	let flagBytes = __Raw.stringLength(commandShellFlag)
+	let lineBytes = __Raw.stringLength(line)
+	let blobLength = __Raw.wrappingAdd(__Raw.wrappingAdd(shellBytes, right: flagBytes), right: __Raw.wrappingAdd(lineBytes, right: 3))
+	let blob = alloc(blobLength)
+	copyBytes(__Raw.stringBytes(commandShell), target: blob, count: shellBytes)
+	var at = storeNextByte(blob, offset: shellBytes, value: 0)
+	copyBytes(__Raw.stringBytes(commandShellFlag), target: __Raw.wrappingAdd(blob, right: at), count: flagBytes)
+	at = storeNextByte(blob, offset: __Raw.wrappingAdd(at, right: flagBytes), value: 0)
+	if lineBytes != 0 'some'
+		copyBytes(__Raw.stringBytes(line), target: __Raw.wrappingAdd(blob, right: at), count: lineBytes)
+	end 'some'
+	_ = storeNextByte(blob, offset: __Raw.wrappingAdd(at, right: lineBytes), value: 0)
+	let request = newRequest()
+	__Raw.storeWord(request, offset: requestArgvOffset, value: blob)
+	__Raw.storeWord(request, offset: requestArgvLengthOffset, value: blobLength)
+	__Raw.storeWord(request, offset: requestArgcOffset, value: 3)
+	__Raw.storeWord(request, offset: requestDirectoryOffset, value: 0)
+	__Raw.storeWord(request, offset: requestDirectoryLengthOffset, value: 0)
+	__Raw.storeWord(request, offset: requestInputKindOffset, value: spawnStdinInherit)
+	__Raw.storeWord(request, offset: requestOutputKindOffset, value: spawnOutputInherit)
+	__Raw.storeWord(request, offset: requestOutputLimitOffset, value: noLimit)
+	__Raw.storeWord(request, offset: requestErrorKindOffset, value: spawnOutputInherit)
+	__Raw.storeWord(request, offset: requestErrorLimitOffset, value: noLimit)
+	__Raw.storeWord(request, offset: requestFlagsOffset, value: 0)
+	let run = newRun()
+	let failure = startTrackedChild(request, run: run)
+	free(request)
+	free(blob)
+	if failure != 0 'failed'
+		free(run)
+		failWith(errorAddress, errorCase: runProcessSpawnFailed)
+		return 0
+	end 'failed'
+	let wait = waitOf(run)
+	let lost = awaitChild(wait, deadlineMs: noDeadline)
+	finishRun(run)
+	// The streams are this process's, so they hold no text: their rooms go as an expired run's do.
+	freeStream(fieldAt(wait, offset: waitOutputOffset))
+	freeStream(fieldAt(wait, offset: waitErrorOffset))
+	if lost 'lost'
+		free(run)
+		failWith(errorAddress, errorCase: runProcessStatusLost)
+		return 0
+	end 'lost'
+	let code = exitCodeOf(wordAt(wait, offset: waitStatusOffset))
+	free(run)
+	succeed(errorAddress)
+	return code
+end 'osRunCommandLine'
+
 #if os(Windows)
 	// waitOf is the wait of a run, which awaitChild serves.
 	function waitOf(run Count) returns Count

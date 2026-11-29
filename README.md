@@ -7213,7 +7213,10 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   throw an enum. A spec test whose program runs a child (it names `Subprocess`, `Configuration` or another type only the library
   has) names the library's types (`MxSubprocess`, `MxExecutable`, and so on), unless it calls a built-in that takes the built-in
   `Executable` (`Debuggee`, `runWithInput`) or `WaitDeadline` (`Directory.removeTree` and `removeContents`, waiting), and then it
-  keeps the built-ins. It also gives `runDetached` (`SubprocessError.detachRefused` when the job refuses the breakaway),
+  keeps the built-ins. `__Builtins.runProcess` is maxon's: a whole command line through the host's shell (`/bin/sh -c`, `cmd /c`),
+  with this process's standard streams, whose wait parks the green thread and whose error is the built-in `RunProcessError`.
+  maxon's bare-name process builtins (`spawnReadLine` and the seven `subp*`, which each take a command line) are not
+  provided: a streaming child is `StreamingSubprocess`. It also gives `runDetached` (`SubprocessError.detachRefused` when the job refuses the breakaway),
   `InputSource.hold`, and the streaming child: `StreamingSubprocess` (`spawn`, `spawnWithCwd`, `spawnWithEnvironment`,
   `writeStdin`, `writeStdinLine`, `takeStdout` and `takeStderr` as a `ChildOutputReader`, `closeStdin`, `wait`, `endTree`,
   `processId`, `pollExit`, `pollTermination`, `streamHasEnded`, `outputHasEnded`, `release`), `ChildOutput`, `TreeEnd`, `ExitPoll`,

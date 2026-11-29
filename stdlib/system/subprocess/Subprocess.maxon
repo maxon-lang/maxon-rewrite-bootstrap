@@ -317,13 +317,6 @@ end 'TerminationStatus'
 // Errors
 // =============================================================================
 
-/// The error `__Builtins.runProcess` throws: `spawnFailed` when the command names nothing the host can
-/// start, `statusLost` when the child ended while another process took its exit status.
-public enum RunProcessError implements Error
-	spawnFailed
-	statusLost
-end 'RunProcessError'
-
 /// Errors raised by `MxSubprocess.run` / `Configuration.run` and by a
 /// `StreamingSubprocess`. Each carries the actionable detail rather than just a
 /// kind tag.

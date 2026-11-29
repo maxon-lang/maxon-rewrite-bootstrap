@@ -650,6 +650,9 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrOsEnvironmentEntry 'intrOsEnvironmentEntry'
 		return lowerOsEnvironmentEntry(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrOsEnvironmentEntry'
+	if op == ast.Intrinsic.intrBuiltinsRunProcess 'intrBuiltinsRunProcess'
+		return lowerBuiltinsRunProcess(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrBuiltinsRunProcess'
 	if op == ast.Intrinsic.intrProcessIsAlive 'intrProcessIsAlive'
 		return lowerProcessIsAlive(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrProcessIsAlive'
@@ -1897,6 +1900,9 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrOsEnvironmentEntry 'intrOsEnvironmentEntry'
 		return false
 	end 'intrOsEnvironmentEntry'
+	if op == ast.Intrinsic.intrBuiltinsRunProcess 'intrBuiltinsRunProcess'
+		return false
+	end 'intrBuiltinsRunProcess'
 	if op == ast.Intrinsic.intrProcessIsAlive 'intrProcessIsAlive'
 		return false
 	end 'intrProcessIsAlive'

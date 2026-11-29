@@ -607,6 +607,13 @@ function lowerSubprocessRunWithInput(mutates l Lowerer, p ast.Project, mutates m
 	return runSubprocess(l, p: p, ms: ms, c: c, executable: args[0], arguments: args[1], directory: noReg, input: args[2], deadlineMs: millis)
 end 'lowerSubprocessRunWithInput'
 
+// lowerBuiltinsRunProcess is __Builtins.runProcess: rt.os.runCommandLine runs the line through the host's shell and gives the
+// child's exit code, failing with a case of RunProcessError.
+function lowerBuiltinsRunProcess(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let dst = newReg(l, kind: IrKind.kindScalar)
+	return failing(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), dst: dst, symbol: Rt.rtOsRunCommandLine, args: argsOf1(args[0]))
+end 'lowerBuiltinsRunProcess'
+
 // deadlineMs is the milliseconds a WaitDeadline gives, noDeadline for none.
 function deadlineMs(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, deadline Reg) returns Reg
 	let millis = l.b.f.newSlot(IrKind.kindScalar)

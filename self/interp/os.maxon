@@ -651,6 +651,36 @@ function runChild(mutates vm Vm, f ir.IrFunction, x ir.Instr, directory String, 
 	end 'ran'
 end 'runChild'
 
+// entryOsRunCommandLine runs rt.os.runCommandLine's line through the shell of the system the interpreter runs on, as
+// __Builtins.runProcess does natively, and passes on what the child wrote to the program's own streams once it has exited:
+// a native child shares the program's, so only the order of the child's writes against the program's own can differ.
+function entryOsRunCommandLine(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	let lineAt = try textIndex(vm, o: argRef(vm, f: f, x: x, i: 0), what: "a command line")
+	var args = ast.StringList.create(0)
+	var shell = Executable.path(try FilePath.from("/bin/sh") otherwise panic("interp: /bin/sh is a path"))
+	if ast.Target.host().os() == "Windows" 'windows'
+		shell = Executable.name("cmd.exe")
+		args.push("/c")
+	end 'windows' else 'posix'
+		args.push("-c")
+	end 'posix'
+	args.push(vm.h.texts[lineAt].clone())
+	var word = 0 as ir.Word
+	var code = 0 as ir.Word
+	try 'run'
+		let out = try childOutput(shell, arguments: args, directory: childDirectory(vm, directory: ""), deadline: WaitDeadline.none)
+		vm.stdout.append(out.stdout.toByteArray())
+		vm.stderr.append(out.stderr.toByteArray())
+		code = out.exitCode() as ir.Word
+	end 'run' otherwise 'failed'
+		word = caseWord(ast.errorRunProcessSpawnFailed)
+	end 'failed'
+	try errorWord(vm, f: f, x: x, word: word)
+	if word == 0 'ran'
+		giveNum(vm, x: x, n: code)
+	end 'ran'
+end 'entryOsRunCommandLine'
+
 // entryOsRunInput halts: the interpreter gives no child an input of its own, so a program that does says `// native-only`.
 function entryOsRunInput(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	throw unmodelled(vm, what: "Subprocess.runWithInput is not run by the interpreter: mark the program native-only")

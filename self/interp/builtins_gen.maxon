@@ -1051,6 +1051,10 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryOsRunIn(vm, f: f, x: x)
 		return
 	end 'rtOsRunIn'
+	if symbol == ir.Rt.rtOsRunCommandLine 'rtOsRunCommandLine'
+		try entryOsRunCommandLine(vm, f: f, x: x)
+		return
+	end 'rtOsRunCommandLine'
 	if symbol == ir.Rt.rtOsRunInput 'rtOsRunInput'
 		try entryOsRunInput(vm, f: f, x: x)
 		return
