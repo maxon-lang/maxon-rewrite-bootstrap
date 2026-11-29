@@ -1402,6 +1402,8 @@ closure-capture.md: closure-capture.captured-plain-struct-still-works
 closure-capture.md: closure-capture.captured-ranged-alias-binding
 closure-capture.md: closure-capture.clone-shares-the-closure
 closure-capture.md: closure-capture.enum-declared-after-a-closure
+closure-capture.md: closure-capture.error.a-capture-beside-a-consuming-argument
+closure-capture.md: closure-capture.error.a-capture-of-the-receiver-of-the-call
 closure-capture.md: closure-capture.error.a-captured-local-is-moved-into-the-closure
 closure-capture.md: closure-capture.error.a-captured-promise-is-not-awaited-inside-the-closure
 closure-capture.md: closure-capture.error.a-closure-in-a-loop-cannot-capture-an-outer-local
@@ -1425,6 +1427,8 @@ closure-param-type-inference.md: a-conformers-own-map-types-its-closure-from-its
 closure-param-type-inference.md: a-generic-alias-fixes-the-type-parameter-a-static-call-offers
 closure-param-type-inference.md: a-user-functions-function-typed-parameter-types-its-closure
 closure-param-type-inference.md: error-a-named-function-of-the-wrong-arity-is-refused-at-the-argument
+closure-param-type-inference.md: error-a-second-untyped-closure-parameter-is-uninferrable
+closure-param-type-inference.md: error-the-offer-is-spent-even-when-the-first-parameter-declined-it
 closure-param-type-inference.md: the-comparator-parameters-take-a-generic-alias-element
 closure-param-type-inference.md: the-comparator-parameters-take-the-container-element
 closure-param-type-inference.md: the-transform-parameter-takes-the-container-element
@@ -2851,15 +2855,19 @@ first-class-functions.md: error.a-static-of-a-type-named-like-a-sized-type-is-no
 first-class-functions.md: error.a-static-read-at-module-scope-is-not-a-function-value
 first-class-functions.md: error.a-static-requirement-called-as-a-statement-through-a-type-parameter
 first-class-functions.md: error.a-static-requirement-called-as-a-statement-through-a-type-parameter-beside-a-top-level-type-of-that-name
+first-class-functions.md: error.a-static-requirement-through-its-interface-is-not-a-function-value
 first-class-functions.md: error.a-type-call-through-a-type-parameter-reaches-the-static-requirement
 first-class-functions.md: error.a-type-parameter-outranks-a-container-alias-of-its-name
 first-class-functions.md: error.an-instance-method-of-a-compiler-owned-type-read-through-its-type-is-an-instance-method
 first-class-functions.md: error.an-instance-method-read-through-its-type-is-an-instance-method
 first-class-functions.md: error.an-instance-method-read-through-its-type-is-not-a-function-value
+first-class-functions.md: error.an-instance-requirement-called-through-a-type-parameter-is-not-called-static
 first-class-functions.md: error.an-instance-requirement-read-through-a-type-parameter-is-not-a-static-value
+first-class-functions.md: error.an-interface-instance-alias-static-names-no-value
 first-class-functions.md: error.an-undeclared-base-as-a-named-argument-is-an-undefined-variable
 first-class-functions.md: error.an-undeclared-base-is-an-undefined-variable
 first-class-functions.md: error.an-unknown-member-of-a-type-parameter-is-refused
+first-class-functions.md: error.an-unknown-static-of-a-builtin-container-at-module-scope-is-refused-as-a-value
 first-class-functions.md: error.an-unknown-static-of-a-compiler-owned-type-at-module-scope-is-refused-as-a-value
 first-class-functions.md: error.an-unknown-static-of-a-compiler-owned-type-is-refused-as-a-value
 first-class-functions.md: error.an-unknown-static-of-bool-is-refused-for-what-it-lacks
@@ -4321,6 +4329,7 @@ interface-extensions.md: interface-extensions.a-payload-free-enum-keeps-the-hash
 interface-extensions.md: stdlib-map-on-array
 interface-extensions.md: stdlib-map-on-map
 interface-extensions.md: stdlib-map-on-map-with-function
+interface-extensions.md: stdlib-map-on-set
 interfaces.md: a-struct-literal-stores-a-conformer-into-an-interface-typed-field
 interfaces.md: an-assignment-replaces-an-interface-typed-field-with-another-conformer
 interfaces.md: basic-interface
@@ -4794,6 +4803,8 @@ managed-memory-cursor.md: cursor-advances-across-the-whole-buffer
 managed-memory-cursor.md: cursor-index-reports-the-position
 managed-memory-cursor.md: cursor-reads-the-first-element
 managed-memory-cursor.md: cursor-retreats
+managed-memory-cursor.md: error.a-cursor-alias-create-is-refused-as-a-store
+managed-memory-cursor.md: error.a-cursor-alias-create-is-refused-as-a-value
 managed-memory-cursor.md: peeking-past-the-end-throws
 managed-memory-cursor.md: retreating-from-the-first-element-throws
 managed-memory-cursor.md: seeking-out-of-range-throws
@@ -7056,6 +7067,7 @@ regions-byref-order.md: call-field-read-after
 regions-byref-order.md: call-receiver-write-then-other-argument
 regions-byref-order.md: closure-capture-after
 regions-byref-order.md: closure-capture-before
+regions-byref-order.md: closure-capture-of-a-cell-lent-in-the-same-call-is-refused
 regions-byref-order.md: closure-parameter-is-the-root-before
 regions-byref-order.md: closure-parameter-is-the-root-with-an-earlier-name
 regions-byref-order.md: closure-with-commas-in-brackets

@@ -1472,7 +1472,6 @@ error E3102: <fragment>:11:32: use of moved value 'word': it was moved in an ear
 ```
 
 <!-- test: closure-capture.error.a-capture-beside-a-consuming-argument -->
-<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 A call that consumes `word` and a closure in the same argument list that captures it would both own the one
 record, so the consumed argument is a use after move.
@@ -1486,14 +1485,14 @@ type Held
 	export let size as Integer
 
 	static function create(text String, measure Thunk) returns Self
-		return Self{text: text, size: measure()}
+		return Self{text: text.clone(), size: measure()}
 	end 'create'
 end 'Held'
 
 function main() returns ExitCode
 	let word = "a word padded long enough to heap allocate {1}"
-	let held = Held.create(word, measure: function() gives word.byteLength() as Integer)
-	return held.size as ExitCode
+	let held = Held.create(word, measure: function() gives try word.byteLength() as Integer otherwise panic("out of range"))
+	return try held.size as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -1501,7 +1500,7 @@ error E3102: <fragment>:16:25: use of moved value 'word': its ownership moved to
 ```
 
 <!-- test: closure-capture.a-capture-beside-a-borrowing-argument -->
-<!-- skip: language difference: a place passed mutates, consumes or sets overlaps nothing else the call or the statement holds, where maxon shares the place by a reference count -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
 A call that only borrows `word` may take, in the same argument list, a closure that captures it: the closure
 owns the record for as long as the call runs.
 ```maxon
@@ -2406,7 +2405,7 @@ typealias Thunks = Array with Thunk
 
 function main() returns ExitCode
 	var thunks = Thunks.create(0)
-	thunks.push(function() gives thunks.count() as Integer)
+	thunks.push(function() gives try thunks.count() as Integer otherwise panic("out of range"))
 	return 0
 end 'main'
 ```
