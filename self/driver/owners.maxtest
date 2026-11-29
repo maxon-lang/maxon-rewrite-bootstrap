@@ -65,3 +65,10 @@ test 'a walk of a drain of owners may not end early or leave its element unended
 	expectFinding(ownerFindingsOf("function f()\n\tvar workers = Workers.create(0)\n\tworkers.push(spawn Worker.create())\n\tfor w in workers.drain() 'each'\n\t\tw.stopNow()\n\t\tbreak 'each'\n\tend 'each'\nend 'f'\n"), code: "E3919", line: 6, col: 3, what: "a break out of the walk")
 	expectFinding(ownerFindingsOf("function f()\n\tvar workers = Workers.create(0)\n\tworkers.push(spawn Worker.create())\n\tfor w in workers.drain() 'each'\n\t\tprint(\"one\\n\")\n\tend 'each'\nend 'f'\n"), code: "E3919", line: 4, col: 2, what: "a pass that leaves its element")
 end 'a walk of a drain of owners may not end early or leave its element unended'
+
+// The analysis reports the program's own modules, not the library's: what these hold is that a program ends the serving that
+// holds the owner of the server's accept loop, by wait() or stop(), and that a program that forgets it is found.
+test 'a program ends the HttpServing that holds the owner of its accept loop'
+	expectNoFindings(ownerFindings("bench/http/hello.maxon"), what: "a server that waits for its serving")
+	expectNoFindings(ownerFindings("tests/run/a-stop-closes-an-idle-kept-connection-at-once.maxon"), what: "a server that stops its serving")
+end 'a program ends the HttpServing that holds the owner of its accept loop'
