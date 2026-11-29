@@ -37,21 +37,22 @@ function checkAsync(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	return instantiateGeneric(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: e), orig: p.builtins.promiseOrigin, args: args, errs: errs)
 end 'checkAsync'
 
-// requireStartable refuses, at the async call e, what it cannot start, as maxon does: a method of a value, a function value, a
-// built-in the compiler lowers in place and a float result; and more arguments than a coroutine holds.
+// requireStartable refuses what it cannot start, as maxon does: a method of a value and a function value, at the start of
+// the call, a built-in the compiler lowers in place, at its name, and a float result and more arguments than a coroutine
+// holds, at the async call e.
 function requireStartable(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, call ast.NodeID, info ast.CallInfo, result ast.TypeID, mutates errs diag.ErrorList) returns bool
 	let name = calleeText(ms.tree(), call: call)
 	if info.kind == ast.CallKind.callMethod or info.kind == ast.CallKind.callBound 'method'
 		let base = calleeBaseText(ms.tree(), call: call)
-		failAt(c, p: p, ms: ms, node: e, code: diag.errUnsupportedFeature, msg: diag.asyncOnValue(base), errs: errs)
+		failAtStart(c, p: p, ms: ms, node: call, code: diag.errUnsupportedFeature, msg: diag.asyncOnValue(base), errs: errs)
 		return false
 	end 'method'
 	if info.kind != ast.CallKind.callFunction and info.kind != ast.CallKind.callStatic 'notFunction'
-		failAt(c, p: p, ms: ms, node: e, code: diag.errUnsupportedFeature, msg: diag.asyncNotACall(name), errs: errs)
+		failAtStart(c, p: p, ms: ms, node: call, code: diag.errUnsupportedFeature, msg: diag.asyncNotACall(name), errs: errs)
 		return false
 	end 'notFunction'
 	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).intrinsic != ast.Intrinsic.intrNone 'intrinsic'
-		failAt(c, p: p, ms: ms, node: e, code: diag.errUnsupportedFeature, msg: diag.asyncOfIntrinsic(name), errs: errs)
+		failAt(c, p: p, ms: ms, node: call, code: diag.errUnsupportedFeature, msg: diag.asyncOfIntrinsic(name), errs: errs)
 		return false
 	end 'intrinsic'
 	if ast.isFloatType(ms.types, reads: p.types, t: result) 'float'

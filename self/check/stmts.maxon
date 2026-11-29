@@ -3,6 +3,12 @@ function failAt(c Checker, p ast.Project, ms ast.ModuleState, node ast.NodeID, c
 	checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: node), code: code, msg: msg, errs: errs)
 end 'failAt'
 
+// failAtStart is failAt for an error that maxon places at the first token of the expression, a call included, and not at
+// the name that failAt gives a call.
+function failAtStart(c Checker, p ast.Project, ms ast.ModuleState, node ast.NodeID, consumes code String, consumes msg String, mutates errs diag.ErrorList)
+	checkFail(c.modID, off: exprOffset(c, p: p, ms: ms, node: node), code: code, msg: msg, errs: errs)
+end 'failAtStart'
+
 // endsInEndlessLoop is whether the last statement of a body is a `while true` loop that no break leaves, as maxon has it: its
 // only ways out are a return, a throw or a panic inside it, so the end of the body is never reached. The jumps of the body
 // are resolved by the time it is asked.
