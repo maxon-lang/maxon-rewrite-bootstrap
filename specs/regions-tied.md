@@ -361,6 +361,7 @@ error E3212: <fragment>:23:10: the promise of this `async` call is tied to the m
 ```
 
 <!-- test: a-conditional-await-does-not-drain-a-tied-promise -->
+<!-- skip: language difference: a let parameter is a read-only place, so the converted callee takes the row as mutates, and the caller's read of it while the coroutine holds it is E3102 before the exit that maxon refuses (README, Where it differs from Maxon: a let is read-only) -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 The `await` runs in one `cond` arm only, so on the other path the function returns with the coroutine still holding `row`.
@@ -850,14 +851,14 @@ union Mode
 	loud
 end 'Mode'
 
-function bump(row Row) returns Tally
+function bump(mutates row Row) returns Tally
 	sleep(1)
-	row.n = row.n + 1
+	row.n = try row.n + 1 otherwise panic("out of range")
 	return row.n
 end 'bump'
 
 function main() returns ExitCode
-	let row = Row.create(1)
+	var row = Row.create(1)
 	let later = async bump(row)
 	let mode = Mode.loud
 	match mode 'which'
@@ -1528,6 +1529,7 @@ end 'main'
 ```
 
 <!-- test: overwriting-a-tied-promise-in-a-loop-without-an-await-is-refused -->
+<!-- skip: language difference: a tied promise is bound by the declaration of a local that ends inside the scope of what it borrows, so the assignment of one to a variable declared before it is E3212 beside the overwrite that maxon refuses (README, Coroutines: a promise whose call lent anything is tied) -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 The assignment drops the promise the loop header carries, so every overwrite of an unawaited tied promise is refused as an exit is.

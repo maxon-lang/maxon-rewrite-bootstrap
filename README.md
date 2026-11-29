@@ -5299,7 +5299,7 @@ maxon's surface, on the green threads of the runtime (see "Green threads"):
   returned or passed to a `consumes` parameter, else `E3213`. Awaiting or cancelling it again is `E3142`, and awaiting
   inside a loop one started outside it `E3100` (the loop's paths meeting refuse it no second time). Where paths meet and an await or a cancel consumed it on only some of them, it is consumed for what comes after, as maxon's is: a use of it then is `E3142`, and a way out of its scope, which the other paths would take holding it, is `E3213` (`E3212` for a tied one). A promise whose call lent anything is **tied** to what it borrows: it is bound by the declaration
   of a local, which ends inside the scope of everything it borrows, and awaited there; returning it, storing it, passing
-  it on or assigning it to a variable declared before it is `E3212`, and so is an exit that leaves it unawaited. A
+  it on or assigning it to a variable declared before it is `E3212`, and so is any drop of it unawaited (an exit, an assignment over it), as maxon's. A
   closure that captures a promise is `E3141` (once: neither its tie nor its drop is refused again), and a behaviour that
   does `E3909`: the coroutine belongs to its strand.
 - **`p.cancel()`** consumes the promise as an await does, so it ends what a tied one borrows: the coroutine is marked

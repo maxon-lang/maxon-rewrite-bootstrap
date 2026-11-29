@@ -2456,6 +2456,7 @@ end 'main'
 ```
 
 <!-- test: async-await.error.double-await-through-alias -->
+<!-- skip: language difference: a value has one owner, so binding a promise to another name moves it and a later use of the first name is a use of a moved value, where maxon's second name is an alias of the same green thread -->
 <!-- positions: moved -->
 Linearity is a property of the GREEN THREAD, not of the identifier text. `let q = p` gives one
 green thread a second name; awaiting through both names awaits it twice, and the payload the
@@ -2482,6 +2483,7 @@ error E3142: specs/async-await/async-await.error.double-await-through-alias.maxo
 ```
 
 <!-- test: async-await.error.double-await-through-alias-in-branch -->
+<!-- skip: language difference: a value has one owner, so binding a promise to another name moves it and a later use of the first name is a use of a moved value, where maxon's second name is an alias of the same green thread -->
 <!-- positions: moved -->
 The same alias, made in a DIFFERENT BLOCK from the `async` that spawned the thread. This is why
 the key cannot be the promise value's SSA id either: a cross-block read of a promise variable
@@ -2512,6 +2514,7 @@ error E3142: specs/async-await/async-await.error.double-await-through-alias-in-b
 ```
 
 <!-- test: async-await.error.double-await-alias-outlives-rebind -->
+<!-- skip: language difference: a value has one owner, so binding a promise to another name moves it and a later use of the first name is a use of a moved value, where maxon's second name is an alias of the same green thread -->
 <!-- positions: moved -->
 Re-arming `p` does NOT end the first thread's life while `q` still names it. The walk that proves
 linearity therefore cannot stop at "the binding I started from was reassigned" — it stops only
@@ -2676,7 +2679,7 @@ function main() returns ExitCode
 	let flag = File.exists(FilePath from "definitely-not-here.txt")
 	let v = (await p) if flag else 0
 	let w = await p
-	return (v + w) as ExitCode
+	return try (v + w) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr

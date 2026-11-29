@@ -628,6 +628,7 @@ async-await.md: async-await.error.an-array-literal-of-promises-must-match-the-ar
 async-await.md: async-await.error.an-await-of-an-undeclared-spawn-written-in-place-is-undefined
 async-await.md: async-await.error.await-without-try
 async-await.md: async-await.error.double-await
+async-await.md: async-await.error.double-await-after-ternary-arm
 async-await.md: async-await.error.double-await-in-loop
 async-await.md: async-await.error.no-yield
 async-await.md: async-await.error.non-promise
@@ -680,6 +681,7 @@ async-linearity.md: async-linearity.error.await-then-cancel
 async-linearity.md: async-linearity.error.cancel-then-await
 async-linearity.md: async-linearity.error.cancel-twice
 async-linearity.md: async-linearity.error.double-await
+async-linearity.md: async-linearity.error.double-await-after-ternary-arm
 async-linearity.md: async-linearity.error.double-await-in-loop
 async-linearity.md: async-linearity.rearm-after-await
 async-promise-drop.md: async-promise-drop.a-callee-awaits-the-promise-it-is-handed
@@ -6591,6 +6593,11 @@ promise-peek.md: promise-peek.a-peek-through-a-function-leaves-the-promise-alone
 promise-typing.md: promise-typing.a-promise-array-element-may-be-spelled-inline
 promise-typing.md: promise-typing.error.a-promise-in-an-integer-parameter
 promise-typing.md: promise-typing.error.arithmetic-on-a-promise
+promise-typing.md: promise-typing.error.clone-a-list-of-promises
+promise-typing.md: promise-typing.error.clone-a-map-of-promises
+promise-typing.md: promise-typing.error.clone-a-promise
+promise-typing.md: promise-typing.error.clone-a-record-holding-an-array-of-promises
+promise-typing.md: promise-typing.error.clone-an-array-of-records-holding-a-promise
 promise-typing.md: promise-typing.error.return-a-promise-as-its-result-type
 public-keyword.md: public-constants-are-visible-across-files
 public-keyword.md: public-enum-is-visible-across-files
@@ -7288,6 +7295,7 @@ regions-tied.md: a-tied-promise-passed-to-a-function-is-refused
 regions-tied.md: a-tied-promise-pushed-into-an-array-is-refused
 regions-tied.md: a-tied-promise-returned-is-refused
 regions-tied.md: an-async-over-a-construction-that-embeds-the-callers-mutable-local-is-tied
+regions-tied.md: an-await-in-one-match-arm-does-not-drain-a-tied-promise
 regions-tied.md: an-isolated-two-field-reader-handed-to-a-coroutine-stays-untied
 regions-unique.md: a-bound-cond-of-unique-locals-releases-the-other-arm
 regions-unique.md: a-bound-try-fallback-of-a-unique-local-releases-it-on-either-edge
@@ -7612,6 +7620,8 @@ sched-runqueue.md: sched-runqueue.a-drop-of-a-parked-thread-renounces-it
 sched-runqueue.md: sched-runqueue.a-drop-that-arrives-after-completion-reclaims
 sched-runqueue.md: sched-runqueue.a-runnext-ping-pong-pair-cannot-starve-a-bystander
 sched-runqueue.md: sched-runqueue.a-thousand-parked-drops-carve-a-bounded-population
+sched-runqueue.md: sched-runqueue.a-timer-readies-a-coroutine-while-its-sibling-runs
+sched-runqueue.md: sched-runqueue.a-timer-readies-a-coroutine-while-its-sibling-runs-at-one-processor
 sched-runqueue.md: sched-runqueue.a-yield-goes-behind-the-global-queue
 sched-runqueue.md: sched-runqueue.nothing-is-stolen-on-one-processor
 sched-runqueue.md: sched-runqueue.ring-overflow-runs-every-spawned-service
@@ -7793,6 +7803,7 @@ services.md: error.a-throwing-factory-spawned-without-try-is-refused
 services.md: error.a-var-read-again-is-not-handed-to-a-function-that-sends-it-shared
 services.md: error.arithmetic-on-a-reply
 services.md: error.bare-try-propagation-of-a-two-member-reply-is-refused
+services.md: error.clone-a-reply
 services.md: error.double-await-of-a-reply
 services.md: error.message-param-array-of-promises-not-transferable
 services.md: error.message-param-empty-array-of-promises-not-transferable

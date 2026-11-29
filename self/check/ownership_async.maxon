@@ -310,26 +310,21 @@ function isPromiseLocal(o Ownership, p ast.Project, ms ast.ModuleState, l ast.Lo
 	return ast.isPromiseType(ms.types, reads: p.types, t: o.c.typing.locals[l as Count].ty)
 end 'isPromiseLocal'
 
-// promiseDropped is E3213, or E3212 at an exit that leaves a tied promise unawaited: the promise in the local named
+// promiseDropped is E3213, or E3212 for a tied promise, as maxon's reportDroppedPromise: the promise in the local named
 // name, or in no local where name is empty, is dropped where d says.
 function promiseDropped(mutates o Ownership, p ast.Project, ms ast.ModuleState, site diag.U32, holder ast.LocalID, name String, d OwnDrop, s OwnState)
 	let tied = lendOf(s, holder: holder)
-	if holder != ast.noLocal and isExit(d.kind) and tied.isSome() 'exit'
+	if holder != ast.noLocal and tied.isSome() 'tied'
 		let at = ast.locateTextOffset(ms.tree().text, files: p.modules[o.c.modIdx].files, offset: tied.unwrap().site)
 		fail(o, p: p, site: site, code: diag.errTiedPromise, msg: diag.tiedPromiseExit(name, line: "{at.line}", column: "{at.col}"))
 		return
-	end 'exit'
+	end 'tied'
 	if name == "" 'unnamed'
 		fail(o, p: p, site: site, code: diag.errPromiseDropped, msg: diag.promiseDroppedUnnamed())
 		return
 	end 'unnamed'
 	fail(o, p: p, site: site, code: diag.errPromiseDropped, msg: diag.promiseDroppedNamed(name))
 end 'promiseDropped'
-
-// isExit is whether a drop is at a way out of the function or the loop.
-function isExit(kind OwnDropKind) returns bool
-	return kind == OwnDropKind.dropReturn or kind == OwnDropKind.dropBreak or kind == OwnDropKind.dropContinue or kind == OwnDropKind.dropFailure
-end 'isExit'
 
 // cancelDoor names a promise's cancel, which consumes it as an await does, in a message about a later use of it.
 let cancelDoor = "cancel"

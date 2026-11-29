@@ -317,6 +317,7 @@ error E3141: <fragment>:14:22: a promise cannot be borrowed through 'filter': it
 ```
 
 <!-- test: promise-typing.error.clone-a-generic-array-field-instantiated-with-a-promise -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so its copy of an Array with T is refused in the body for want of a Copyable bound, where maxon refuses the instantiation that makes T a promise (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 <!-- positions: moved -->
 A generic type's shared body copies an `Array with T` field without knowing what `T` is, so the copy is
 refused at the instantiation that makes `T` a promise, as every opaque-element copy is.

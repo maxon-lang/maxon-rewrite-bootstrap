@@ -580,6 +580,7 @@ error E3171: <fragment>:21:13: `Holder` cannot be frozen: it is a `Holder` whose
 ```
 
 <!-- test: error.a-promise-held-by-a-conformer-is-refused-without-a-service -->
+<!-- skip: language difference: a value that holds a promise is not put in an interface value (E3919), which crosses between threads with what its box holds, where maxon walks its conformers at the doors that share it (README, Where it differs from Maxon: a value that holds a promise is not put in an interface value) -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 wasm32-wasi answers E3104 for the `async` spawn that makes the promise before the freeze is judged.
