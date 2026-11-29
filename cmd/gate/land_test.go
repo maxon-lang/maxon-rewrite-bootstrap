@@ -397,7 +397,7 @@ func TestLandingStopsWhenMainMovesAgainAfterTheRetry(t *testing.T) {
 	repo := newFeatureRepo()
 	// The refusal of the first round, and the two of the last.
 	movesMainOnPushes(repo, 3)
-	l, out := newTestLanding(repo, landOptions{})
+	l, out := newTestLanding(repo, landOptions{rounds: 2})
 	err := l.run(testCtx)
 	if err == nil || !strings.Contains(err.Error(), "main moved again after the retry") {
 		t.Fatalf("a second refusal did not end the landing: %v\n%s", err, out)
@@ -467,8 +467,39 @@ func TestClassifyLanding(t *testing.T) {
 		{"generated files in common and the library on main's side", []string{"specs/passed.txt"}, []string{"specs/passed.txt", "stdlib/text/a.maxon"}, tierFull},
 		{"generated files in common and the converter on the landing's side", []string{"specs/passed.txt", "cmd/convert/convert.go"}, []string{"specs/passed.txt"}, tierFull},
 	} {
-		if got, why := classifyLanding(c.own, c.over); got != c.want || why == "" {
+		if got, why := classifyLanding(c.own, c.over, false); got != c.want || why == "" {
 			t.Errorf("%s: tier %s (%q), want %s", c.name, got, why, c.want)
+		}
+	}
+}
+
+// After a recheck passed, the commits that main gained since are what is classified: the landing's files count for the files in
+// common and for what is compiled together, and a landing that changes the library, the converter or the gate is no reason for
+// the full gate against commits that came after its own passed.
+func TestClassifyLandingAfterACheckedRecheck(t *testing.T) {
+	for _, c := range []struct {
+		name      string
+		own, over []string
+		first     landTier
+		checked   landTier
+	}{
+		{"the library on the landing's side", []string{"stdlib/text/a.maxon"}, []string{"docs/b.md"}, tierFull, tierLibrary},
+		{"the gate on the landing's side", []string{"cmd/gate/land.go", "docs/a.md"}, []string{"internal/x/y.go"}, tierFull, tierLibrary},
+		{"the converter on the landing's side", []string{"cmd/convert/main.go"}, []string{"docs/b.md"}, tierFull, tierLibrary},
+		{"the library on main's side", []string{"docs/b.md"}, []string{"stdlib/text/a.maxon"}, tierFull, tierFull},
+		{"the converter on main's side", []string{"docs/b.md"}, []string{"cmd/convert/main.go"}, tierFull, tierFull},
+		{"a hand-written file in common", []string{"stdlib/text/a.maxon", "tests/run/t.maxon"}, []string{"tests/run/t.maxon"}, tierFull, tierFull},
+		{"the library on both sides", []string{"stdlib/text/a.maxon"}, []string{"stdlib/text/a.maxon"}, tierFull, tierFull},
+		{"a generated file in common", []string{"stdlib/text/a.maxon", "specs/passed.txt"}, []string{"specs/passed.txt"}, tierFull, tierRegenerated},
+		{"the landing's library and main's compiler", []string{"stdlib/text/a.maxon"}, []string{"self/parse/b.maxon"}, tierFull, tierCompiler},
+		{"both in the compiler", []string{"self/check/a.maxon"}, []string{"self/parse/b.maxon"}, tierCompiler, tierCompiler},
+		{"nothing in common", []string{"self/check/a.maxon", "cmd/gate/land.go"}, []string{"docs/b.md"}, tierFull, tierLibrary},
+	} {
+		if got, why := classifyLanding(c.own, c.over, false); got != c.first || why == "" {
+			t.Errorf("%s: the first classification is tier %s (%q), want %s", c.name, got, why, c.first)
+		}
+		if got, why := classifyLanding(c.own, c.over, true); got != c.checked || why == "" {
+			t.Errorf("%s: after a passed recheck tier %s (%q), want %s", c.name, got, why, c.checked)
 		}
 	}
 }
@@ -525,12 +556,14 @@ func TestParseLand(t *testing.T) {
 		t.Error("a wait that is no duration was accepted")
 	}
 	stdlib := t.TempDir()
-	o, err := parseLand([]string{"--who=cloud", "--wait=3m", "--gated", "--dry-run", "--rounds=3", "--maxon-stdlib=" + stdlib})
-	if err != nil || o.who != "cloud" || o.wait != 3*time.Minute || !o.gated || !o.dryRun || o.rounds != 3 || o.maxonStdlib != stdlib {
+	o, err := parseLand([]string{"--who=cloud", "--wait=3m", "--gated", "--dry-run", "--rounds=5", "--maxon-stdlib=" + stdlib})
+	if err != nil || o.who != "cloud" || o.wait != 3*time.Minute || !o.gated || !o.dryRun || o.rounds != 5 || o.maxonStdlib != stdlib {
 		t.Errorf("%+v, %v", o, err)
 	}
-	if o, err := parseLand(nil); err != nil || o.rounds != landRounds {
-		t.Errorf("the default rounds are %d (%v), want %d", o.rounds, err, landRounds)
+	// Two rounds check without the lock and the third holds it: the README and the land skill say so.
+	const defaultRounds = 3
+	if o, err := parseLand(nil); err != nil || o.rounds != defaultRounds || landRounds != defaultRounds {
+		t.Errorf("the default rounds are %d (%v), landRounds is %d, want %d", o.rounds, err, landRounds, defaultRounds)
 	}
 	for _, bad := range []string{"--rounds=0", "--rounds=many", "--rounds=-1"} {
 		if _, err := parseLand([]string{bad}); err == nil {

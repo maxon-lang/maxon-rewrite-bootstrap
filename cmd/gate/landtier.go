@@ -16,7 +16,8 @@ const (
 	tierNone landTier = iota
 	// tierLibrary: the sides share no file and do not both touch the compiler. The library's regeneration and the Go tests.
 	tierLibrary
-	// tierCompiler: both sides touch self/ or runtime/ and share no file. Also the compiler built and the corpus.
+	// tierCompiler: both sides touch self/ or runtime/ and share no file (or the landing's library meets main's compiler, once a
+	// recheck passed). Also the compiler built and the corpus.
 	tierCompiler
 	// tierRegenerated: the sides share only files that a generator or the regeneration of specs/ writes (regeneratedFile). Tier
 	// ii with those files written again from the merged inputs, and the spec step on them.
@@ -52,6 +53,10 @@ type landCheck struct {
 // compilerPaths are where the compiler and its runtime are, which two sides that both change them may break together.
 var compilerPaths = under("self/", "runtime/")
 
+// compiledTogetherPaths are what a program is compiled from: the compiler, its runtime and the library, so that a change of the
+// compiler may break a change of the library.
+var compiledTogetherPaths = under("self/", "runtime/", "stdlib/")
+
 // fullGatePaths are what the gate's own checks of the library and of the tools read: a side that changes one changes what
 // the others are checked by.
 var fullGatePaths = under("stdlib/", "cmd/convert/", "cmd/gate/")
@@ -68,7 +73,13 @@ func sharedAlike(path string) bool { return path == readme }
 // classifyLanding chooses the tier from the files of the landing's own commits and of the commits it was rebased over, with
 // the reason, which the landing prints. It is for a rebase that merged cleanly, or whose conflicts were all in files that are
 // written again (resolutionOf).
-func classifyLanding(own, over []string) (landTier, string) {
+//
+// checked says that a round's checks already passed on the landing's commits together with the main they were rebased onto, so
+// that over is only what main gained since: those commits are what is classified, and the landing's files count against them
+// for the files in common and for the changes that are compiled together, and no more. A landing that changes the library, the
+// converter or the gate is the full gate against a main that the landing was not checked on yet, and never again against the
+// commits that only came after its full gate passed.
+func classifyLanding(own, over []string, checked bool) (landTier, string) {
 	var common, regenerated []string
 	for _, p := range own {
 		switch {
@@ -85,14 +96,14 @@ func classifyLanding(own, over []string) (landTier, string) {
 	switch {
 	case len(common) > 0:
 		return tierFull, "both sides changed " + summarize(common)
-	case len(touches(own, fullGatePaths)) > 0:
+	case !checked && len(touches(own, fullGatePaths)) > 0:
 		return tierFull, "the landing changes " + summarize(touches(own, fullGatePaths)) + ", which the library's and the tools' checks read"
 	case len(touches(over, fullGatePaths)) > 0:
 		return tierFull, "main moved in " + summarize(touches(over, fullGatePaths)) + ", which the library's and the tools' checks read"
 	case len(regenerated) > 0:
 		return tierRegenerated, "both sides changed " + summarize(regenerated) + ", which are written again, and no hand-written file in common"
-	case len(touches(own, compilerPaths)) > 0 && len(touches(over, compilerPaths)) > 0:
-		return tierCompiler, fmt.Sprintf("both sides change the compiler or its runtime (%s; %s) and share no file", summarize(touches(own, compilerPaths)), summarize(touches(over, compilerPaths)))
+	case len(touches(own, compiledTogetherPaths)) > 0 && len(touches(over, compilerPaths)) > 0:
+		return tierCompiler, fmt.Sprintf("the landing changes what is compiled (%s) and main changed the compiler or its runtime (%s), and they share no file", summarize(touches(own, compiledTogetherPaths)), summarize(touches(over, compilerPaths)))
 	}
 	return tierLibrary, "the two sides share no file and do not both change the compiler or its runtime"
 }

@@ -30,9 +30,10 @@ const landCommand = "land"
 // tipAbbrev is how many digits of a commit the landing's lines give.
 const tipAbbrev = "8"
 
-// landRounds is how many rounds a landing makes unless --rounds says otherwise: one that checks without the lock, and the last,
-// which holds it.
-const landRounds = 2
+// landRounds is how many rounds a landing makes unless --rounds says otherwise: two that check without the lock, and the last,
+// which holds it. A round after a passed recheck classifies only what main gained since (landing.checked), so that the last one
+// rarely has more than a tier below the full gate to run under the lock.
+const landRounds = 3
 
 // lockedTier is the highest tier that a round which does not hold the lock through its checks runs under the lock, after main
 // moved again: the Go tests are about all that it may cost the landings that wait.
@@ -154,6 +155,10 @@ type landing struct {
 	branch string
 	// tier is the highest tier that a rebase called for.
 	tier landTier
+	// checked is whether a recheck has passed: the checks of its tier ran on the landing's commits rebased onto a main, which is
+	// where the merge base of the next one is, so that a round after it classifies the commits that main gained since, not
+	// those since the branch's own base (classifyLanding).
+	checked bool
 	// started is when the landing began, and held and waited are what the rounds spent holding the lock and waiting for it.
 	started      time.Time
 	held, waited time.Duration
@@ -591,7 +596,8 @@ func (e *tierBeyondLimit) Error() string {
 
 // rebaseAndCheck rebases the branch onto main as it is now and repeats the part of the gate that what main gained calls for,
 // and says which tier that was. A tier above the limit is left undone, with a *tierBeyondLimit. The commits that main gained
-// are the ones since the branch's merge base with it, which the last rebase made main's tip as it was.
+// are the ones since the branch's merge base with it, which the last rebase made main's tip as it was: after a recheck that
+// passed they are the ones since that recheck's main, and classified as such (checked).
 func (l *landing) rebaseAndCheck(ctx context.Context, fetched bool, limit landTier) (landTier, error) {
 	if !fetched {
 		if err := l.git.fetchMain(ctx); err != nil {
@@ -618,7 +624,7 @@ func (l *landing) rebaseAndCheck(ctx context.Context, fetched bool, limit landTi
 	if err != nil {
 		return tierNone, err
 	}
-	tier, why := classifyLanding(own, over)
+	tier, why := classifyLanding(own, over, l.checked)
 	if tier > limit {
 		return tierNone, &tierBeyondLimit{tier, why}
 	}
@@ -644,6 +650,7 @@ func (l *landing) rebaseAndCheck(ctx context.Context, fetched bool, limit landTi
 	if err != nil {
 		return tier, fmt.Errorf("landing stopped at the tier %s checks of the rebased tip: %w", tier, err)
 	}
+	l.checked = true
 	if regenerates {
 		return tier, l.commitRegenerated(ctx, "the tier "+tier.String()+" checks")
 	}

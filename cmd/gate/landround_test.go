@@ -70,7 +70,7 @@ func TestOptimisticRoundPushesWithTheLockHeldForThePushAlone(t *testing.T) {
 	if log := repo.mainSubjects(); !slices.Equal(log, []string{featureSubject, "Main gains " + otherFile, "The base"}) {
 		t.Errorf("main is %v", log)
 	}
-	if strings.Contains(out.String(), "Round 2") || !strings.Contains(out.String(), "Round 1 of 2: tier i;") || !strings.Contains(out.String(), "; pushed") {
+	if strings.Contains(out.String(), "Round 2") || !strings.Contains(out.String(), "Round 1 of 3: tier i;") || !strings.Contains(out.String(), "; pushed") {
 		t.Errorf("the landing was not one round:\n%s", out)
 	}
 	if msg := repo.lockText(); msg != "" {
@@ -100,7 +100,7 @@ func TestRoundsReportTheirTiersAndTimes(t *testing.T) {
 	if err := l.run(testCtx); err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
-	const want = "Round 1 of 2: tier i; recheck 3m0s without the lock and 0s under it; lock held 2s; pushed"
+	const want = "Round 1 of 3: tier i; recheck 3m0s without the lock and 0s under it; lock held 2s; pushed"
 	if !strings.Contains(out.String(), want) {
 		t.Errorf("the round's line is not %q:\n%s", want, out)
 	}
@@ -174,7 +174,7 @@ func TestMainMovedByATierIChangeIsCheckedUnderTheLock(t *testing.T) {
 func TestMainMovedByABiggerChangeStartsAnotherRound(t *testing.T) {
 	repo := newFeatureRepo()
 	repo.advanceMain("Main gains "+otherFile, otherFile)
-	l, script, out := scripted(repo, landOptions{gated: true}, func(n int, _ landCheck) error {
+	l, script, out := scripted(repo, landOptions{gated: true, rounds: 2}, func(n int, _ landCheck) error {
 		if n == 1 {
 			repo.advanceMain("Main gains the library", stdlibFile)
 		}
@@ -274,6 +274,95 @@ func TestMoreRoundsCheckWithoutTheLockUntilTheLast(t *testing.T) {
 	}
 	if want := []string{"full gate" + withoutLock, "full gate" + withLock}; !slices.Equal(gates, want) {
 		t.Errorf("the full gates ran as %v, want %v: %v", gates, want, script.log)
+	}
+}
+
+// A landing that changes the library is the full gate against the main it was rebased onto first, and after that gate passed only
+// what main gained since is classified: a commit that changes nothing of the library or the compiler is tier i, which the lock is
+// held for, where it used to be tier iii for the landing's own library files and another round.
+func TestAfterAPassedFullGateMainsNewCommitsAreClassifiedAlone(t *testing.T) {
+	repo := newFakeRepo()
+	repo.branchWith("feature", featureSubject, "stdlib/text/landing.maxon")
+	repo.advanceMain("Main gains "+otherFile, otherFile)
+	l, script, out := scripted(repo, landOptions{gated: true}, nil)
+	var gates int
+	l.focused = func() error {
+		script.note("full gate")
+		if gates++; gates == 1 {
+			repo.advanceMain("Main gains another.txt", "another.txt")
+		}
+		return nil
+	}
+	if err := l.run(testCtx); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	if want := []string{"full gate" + withoutLock, "tier i" + withLock, "push" + withLock}; !slices.Equal(script.log, want) {
+		t.Errorf("the steps ran as %v, want %v\n%s", script.log, want, out)
+	}
+	if strings.Contains(out.String(), "Round 2") || !strings.Contains(out.String(), "Round 1 of 3: tier iii;") {
+		t.Errorf("the landing was not one round of the full gate:\n%s", out)
+	}
+}
+
+// A round after a recheck that passed classifies the commits that main gained since that recheck's main, not those since the
+// branch's base: what the checks are given of main's side is those commits' files alone, and the landing's own.
+func TestALaterRoundClassifiesOnlyTheCommitsGainedSinceTheRecheck(t *testing.T) {
+	const landingFile, firstGain, secondGain = "self/check/landing.maxon", "docs/first.md", "self/parse/second.maxon"
+	repo := newFakeRepo()
+	repo.branchWith("feature", featureSubject, landingFile)
+	repo.advanceMain("Main gains the first", firstGain)
+	var checks []landCheck
+	l, script, out := scripted(repo, landOptions{gated: true}, func(n int, check landCheck) error {
+		checks = append(checks, check)
+		if n == 1 {
+			// Both sides change the compiler: more than the lock is held for, so that the next round checks it without.
+			repo.advanceMain("Main gains the second", secondGain)
+		}
+		return nil
+	})
+	if err := l.run(testCtx); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	if want := []string{"tier i" + withoutLock, "tier ii" + withoutLock, "push" + withLock}; !slices.Equal(script.log, want) {
+		t.Fatalf("the steps ran as %v, want %v\n%s", script.log, want, out)
+	}
+	if len(checks) != 2 || !slices.Equal(checks[0].changed, []string{landingFile, firstGain}) {
+		t.Fatalf("the first round's checks were given %+v, want the landing's file and the first commit's", checks)
+	}
+	if want := []string{landingFile, secondGain}; !slices.Equal(checks[1].changed, want) {
+		t.Errorf("the second round's checks were given %v, want the landing's file and the commit gained since, %v", checks[1].changed, want)
+	}
+	if !strings.Contains(out.String(), "Rebased onto origin/main, over 1 changed files of main; tier ii:") {
+		t.Errorf("the second round did not classify the one commit gained since:\n%s", out)
+	}
+}
+
+// What the landing shares with a commit that came after a recheck passed still makes the full gate, as it does against the commits
+// of the first round.
+func TestACommitGainedLaterThatSharesAHandWrittenFileIsTierIII(t *testing.T) {
+	const shared = "tests/run/shared.maxon"
+	repo := newFakeRepo()
+	repo.branchWith("feature", featureSubject, "stdlib/text/landing.maxon", shared)
+	repo.advanceMain("Main gains "+otherFile, otherFile)
+	l, script, out := scripted(repo, landOptions{gated: true}, nil)
+	var gates int
+	l.focused = func() error {
+		script.note("full gate")
+		if gates++; gates == 1 {
+			repo.advanceMain("Main gains the shared file", shared)
+		}
+		return nil
+	}
+	if err := l.run(testCtx); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	if want := []string{"full gate" + withoutLock, "full gate" + withoutLock, "push" + withLock}; !slices.Equal(script.log, want) {
+		t.Errorf("the steps ran as %v, want %v\n%s", script.log, want, out)
+	}
+	for _, want := range []string{"tier iii: both sides changed " + shared, "Round 2 of 3: tier iii;"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("the output lacks %q:\n%s", want, out)
+		}
 	}
 }
 
