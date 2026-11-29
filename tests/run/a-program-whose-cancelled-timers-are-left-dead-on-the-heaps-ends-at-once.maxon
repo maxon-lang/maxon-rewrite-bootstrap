@@ -11,7 +11,7 @@ export typealias Amount = int(0 to 1000000)
 
 export typealias Held = Array with Timer
 
-export typealias Workers = Array with Worker.handle
+export typealias Workers = Array with Worker.owner
 
 export typealias Runs = Array with Promise with Amount
 
@@ -66,13 +66,13 @@ function main() returns ExitCode
 	var ws = Workers.create(0)
 	for w in 0 upto k 'spawn'
 		let worker = spawn Worker.create()
-		ws.push(worker.handle)
+		ws.push(worker)
 	end 'spawn'
 	var runs = Runs.create(0)
 	for w in 0 upto k 'arm'
-		let me = try ws.get(w as ElementIndex) otherwise panic("a worker")
-		let to = try ws.get(((w + 1) mod k) as ElementIndex) otherwise panic("a worker")
-		runs.push(try me.arm(perWorker, to: to.clone()) otherwise panic("a send to a service that runs"))
+		let me = (ws[w as Count]).handle
+		let to = (ws[((w + 1) mod k) as Count]).handle
+		runs.push(try me.arm(perWorker, to: to) otherwise panic("a send to a service that runs"))
 	end 'arm'
 	var armed = 0 as Amount
 	while runs.count() > 0 'runs'
@@ -81,7 +81,7 @@ function main() returns ExitCode
 	end 'runs'
 	var counts = Runs.create(0)
 	for w in 0 upto k 'count'
-		let me = try ws.get(w as ElementIndex) otherwise panic("a worker")
+		let me = (ws[w as Count]).handle
 		counts.push(try me.count() otherwise panic("a send to a service that runs"))
 	end 'count'
 	var cancelled = 0 as Amount
@@ -90,11 +90,9 @@ function main() returns ExitCode
 		cancelled = try cancelled + (await c) otherwise cancelled
 	end 'counts'
 	print("{k} services, {armed} timers handed on, {cancelled} cancelled, all ended\n")
-	while ws.count() > 0 'end'
-		let w = ws.pop()
-		let d = w.stopped()
-		w.shutdown()
-		await d
+	for w in ws.drain() 'end'
+		w.handle.shutdown()
+		w.wait()
 	end 'end'
 	return 0
 end 'main'

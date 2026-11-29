@@ -1704,7 +1704,7 @@ service Meter
 end 'Meter'
 
 function main() returns ExitCode
-	var h = spawn Meter.create()
+	let h = spawn Meter.create()
 	let x = 3 as Narrow
 	try h.set(x) otherwise panic("an open mailbox with room takes the send")
 	let level = try await h.read() otherwise 0

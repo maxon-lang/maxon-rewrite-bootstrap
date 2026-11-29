@@ -299,7 +299,7 @@ service Handler
 end 'Handler'
 
 function main() returns ExitCode
-	var h = spawn Handler.create()
+	let h = spawn Handler.create()
 	let r = try await h.work() otherwise 0
 	print("r={r}\n")
 	h.handle.shutdown()
@@ -343,7 +343,7 @@ service S
 end 'S'
 
 function startAndStopAService()
-	var s = spawn S.create()
+	let s = spawn S.create()
 	let t = s.handle
 	s.handle.shutdown()
 	s.wait()

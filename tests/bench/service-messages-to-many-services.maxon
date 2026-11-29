@@ -4,7 +4,7 @@
 // core.
 typealias Word = int(0 to u64.max)
 
-typealias Counters = Array with Counter.handle
+typealias Counters = Array with Counter.owner
 
 let services = 1000 as Count
 
@@ -40,7 +40,7 @@ function work() returns ExitCode
 	var counters = Counters.create(0)
 	for s in 0 upto services 'spawn'
 		let counter = spawn Counter.create()
-		counters.push(counter.handle)
+		counters.push(counter)
 	end 'spawn'
 	started = lap("spawn", since: started)
 	for r in 0 upto rounds 'rounds'
@@ -55,6 +55,10 @@ function work() returns ExitCode
 	end 'totals'
 	started = lap("await", since: started)
 	print("{total}\n")
+	for counter2 in counters.drain() 'countersDrained'
+		counter2.handle.shutdown()
+		counter2.wait()
+	end 'countersDrained'
 	return 0
 end 'work'
 

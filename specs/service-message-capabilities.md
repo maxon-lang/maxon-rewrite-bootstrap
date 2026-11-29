@@ -756,7 +756,7 @@ end 'Acceptor'
 function main() returns ExitCode
 	let listener = try TcpListener.bind("127.0.0.1", port: 0) otherwise return 1
 	let port = listener.port()
-	var acceptor = spawn Acceptor.create(listener)
+	let acceptor = spawn Acceptor.create(listener)
 	let pending = try acceptor.next() otherwise 'acceptorEnded'
 		acceptor.handle.shutdown()
 		acceptor.wait()

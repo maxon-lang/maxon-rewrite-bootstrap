@@ -1240,7 +1240,7 @@ service Worker
 end 'Worker'
 
 export function tally() returns ExitCode
-	var h = spawn Worker.create(7)
+	let h = spawn Worker.create(7)
 	let r = try await h.run() otherwise Report.create(0)
 	let result = r.n as ExitCode
 	h.handle.shutdown()
@@ -2594,7 +2594,7 @@ end 'Worker'
 export typealias WorkerArray = Array with Worker.handle
 
 export function start() returns ExitCode
-	var h = spawn Worker.create()
+	let h = spawn Worker.create()
 	let result = try await h.run() otherwise 0
 	h.handle.shutdown()
 	h.wait()
@@ -2628,7 +2628,7 @@ end 'Worker'
 export typealias WorkerArray = Array with Worker.handle
 
 export function start() returns ExitCode
-	var h = spawn Worker.create()
+	let h = spawn Worker.create()
 	let result = try await h.run() otherwise 0
 	h.handle.shutdown()
 	h.wait()

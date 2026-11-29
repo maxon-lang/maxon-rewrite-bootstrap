@@ -1012,7 +1012,7 @@ function run(h Echo.handle, send bool, spawn bool) returns Integer
 end 'run'
 
 function main() returns ExitCode
-	var h = spawn Echo.create()
+	let h = spawn Echo.create()
 	print("{run(h, send: true, spawn: false)}\n")
 	print("{run(h, send: false, spawn: true)}\n")
 	print("{run(h, send: false, spawn: false)}\n")
@@ -1055,7 +1055,7 @@ function fill(mutates dest String, n Integer)
 end 'fill'
 
 function main() returns ExitCode
-	var h = spawn Echo.create()
+	let h = spawn Echo.create()
 	var word = "hello padded out long enough to heap allocate {0}"
 	var i = 0 as Integer
 	var total = 0 as Integer

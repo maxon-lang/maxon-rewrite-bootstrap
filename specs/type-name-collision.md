@@ -3543,7 +3543,7 @@ end 'Calc'
 
 // --- file: main.maxon
 function main() returns ExitCode
-	var h = spawn calc.Calc.create()
+	let h = spawn calc.Calc.create()
 	let v = try await h.divide(10, by: 2) otherwise 'hEnded'
 		h.handle.shutdown()
 		h.wait()

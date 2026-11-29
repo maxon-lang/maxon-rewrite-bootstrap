@@ -643,7 +643,7 @@ service Shed
 end 'Shed'
 
 function main() returns ExitCode
-	var shed = spawn Shed.create(Box.create(0))
+	let shed = spawn Shed.create(Box.create(0))
 	try shed.store(Parcel.box(Box.create(1))) otherwise (failure) 'refused'
 		match consumes failure 'why'
 			serviceStopped(back) then settle(back)
@@ -704,7 +704,7 @@ service Counter
 end 'Counter'
 
 function main() returns ExitCode
-	var counter = spawn Counter.create()
+	let counter = spawn Counter.create()
 	try counter.take(Parcel.pad(Pad.create(2))) otherwise (failure) 'refused'
 		match consumes failure 'why'
 			serviceStopped(back) then settle(back)
@@ -1585,7 +1585,7 @@ service RlTaker
 end 'RlTaker'
 
 function main() returns ExitCode
-	var s = spawn RlTaker.create(0)
+	let s = spawn RlTaker.create(0)
 	let r = Rl.create(1)
 	print("peek {r.code}\n")
 	try s.take(r) otherwise (failure) 'refused'
@@ -1659,7 +1659,7 @@ service QTaker
 end 'QTaker'
 
 function main() returns ExitCode
-	var s = spawn QTaker.create(0)
+	let s = spawn QTaker.create(0)
 	let m = Mq.q1(Bx.create(1))
 	drainQ(Mq.q0(Rl.create(2)))
 	try s.take(m) otherwise (failure) 'refused'
@@ -1795,7 +1795,7 @@ end 'TpTaker'
 function main() returns ExitCode
 	var h = Holder.create()
 	h.k.n = 1
-	var s = spawn TpTaker.create(0)
+	let s = spawn TpTaker.create(0)
 	let t = Tp.create(1)
 	try s.take(t) otherwise ignore
 	s.handle.shutdown()
@@ -2730,7 +2730,7 @@ service Keeper
 end 'Keeper'
 
 function main() returns ExitCode
-	var k = spawn Keeper.create()
+	let k = spawn Keeper.create()
 	var b = Box.create(1)
 	b.n = 4
 	let got = try await k.take(b) otherwise 0

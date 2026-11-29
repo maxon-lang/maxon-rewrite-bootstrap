@@ -269,7 +269,7 @@ function send(s Sink.handle) throws Oops
 end 'send'
 
 function main() returns ExitCode
-	var s = spawn Sink.create()
+	let s = spawn Sink.create()
 	try send(s) otherwise ignore
 	s.handle.shutdown()
 	s.wait()
@@ -318,7 +318,7 @@ service Sink
 end 'Sink'
 
 function main() returns ExitCode
-	var s = spawn Sink.create()
+	let s = spawn Sink.create()
 	let r = Resp.create(1)
 	try s.take(r) otherwise (e) 'refused'
 		match consumes e 'why'
@@ -522,7 +522,7 @@ service Sink
 end 'Sink'
 
 function main() returns ExitCode
-	var s = spawn Sink.create()
+	let s = spawn Sink.create()
 	let r = Resp.create(1)
 	try s.bump() otherwise ignore
 	r.fin()
@@ -2213,6 +2213,8 @@ function main() returns ExitCode
 	let asked = try d.ask() otherwise panic("sent")
 	let answer = try await asked otherwise panic("answered")
 	print("{answer}\n")
+	d.handle.shutdown()
+	d.wait()
 	return 0
 end 'main'
 ```
@@ -4498,7 +4500,7 @@ function sendOne(s Sink.handle, code Code)
 end 'sendOne'
 
 function main() returns ExitCode
-	var s = spawn Sink.create()
+	let s = spawn Sink.create()
 	sendOne(s, code: 1)
 	sendOne(s, code: 2)
 	s.handle.shutdown()
@@ -6905,7 +6907,7 @@ service Desk
 end 'Desk'
 
 function main() returns ExitCode
-	var desk = spawn Desk.create()
+	let desk = spawn Desk.create()
 	try desk.serve(Maybe.some(Resp.create(5)), direct: true) otherwise (failure) 'refused'
 		match consumes failure 'why'
 			serviceStopped(back, _) then settle(back)
@@ -7358,7 +7360,7 @@ end 'Starter'
 
 function main() returns ExitCode
 	let r = Rl.create(3)
-	var s = spawn Starter.create(r)
+	let s = spawn Starter.create(r)
 	try s.poke() otherwise ignore
 	s.handle.shutdown()
 	s.wait()
@@ -7675,7 +7677,7 @@ service TpTaker
 end 'TpTaker'
 
 function main() returns ExitCode
-	var s = spawn TpTaker.create(0)
+	let s = spawn TpTaker.create(0)
 	var h = Holder.create()
 	var t = Tp.create(1)
 	var i = 0 as Num
@@ -7798,7 +7800,7 @@ service TpTaker
 end 'TpTaker'
 
 function main() returns ExitCode
-	var s = spawn TpTaker.create(0)
+	let s = spawn TpTaker.create(0)
 	var t = Tp.create(1)
 	var i = 0 as Num
 	while i < 3 'laps'
@@ -7984,7 +7986,7 @@ function settle(consumes r Reply)
 end 'settle'
 
 function main() returns ExitCode
-	var t = spawn Taker.create(0)
+	let t = spawn Taker.create(0)
 	try t.take(Reply.create(Box.create(1), code: 1)) otherwise (sendFailure) 'failed'
 		match consumes sendFailure 'why'
 			serviceStopped(r) then settle(r)

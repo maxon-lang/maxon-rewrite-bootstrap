@@ -54,7 +54,7 @@ service Quiet
 	end 'nothing'
 end 'Quiet'
 
-service Keeper
+service Keeper implements Ends
 	var quiet as Quiet.owner
 
 	static function create() returns Self
@@ -65,6 +65,10 @@ service Keeper
 		print("keeper holds its quiet one\n")
 		try self.quiet.nothing() otherwise ignore
 	end 'bump'
+
+	function finish(consumes self)
+		self.quiet.shutdown()
+	end 'finish'
 end 'Keeper'
 
 service Once

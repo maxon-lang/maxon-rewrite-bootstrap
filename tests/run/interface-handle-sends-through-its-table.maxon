@@ -103,5 +103,9 @@ function main() returns ExitCode
 	second.shutdown()
 	await watch
 	print("{first} {doubled} {stopped} watched\n")
+	parker.wait()
+	doubler.wait()
+	adder.handle.shutdown()
+	adder.wait()
 	return 0
 end 'main'

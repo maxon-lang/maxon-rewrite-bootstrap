@@ -966,7 +966,7 @@ service Scavenger
 end 'Scavenger'
 
 function main() returns ExitCode
-	var scavenger = spawn Scavenger.create()
+	let scavenger = spawn Scavenger.create()
 	let fills = StringArray from ["a", "b", "c", "d", "e", "f"]
 	let pads = TallyArray from [3, 185, 1000, 3700, 9900, 30000]
 	let populations = TallyArray from [1600, 800, 360, 120, 48, 16]

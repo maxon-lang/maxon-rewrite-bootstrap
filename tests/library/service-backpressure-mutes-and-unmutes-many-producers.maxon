@@ -36,9 +36,9 @@ let producedInAll = 1080 as Amount
 
 let turn = 64 as Count
 
-typealias Consumers = Array with Consumer.handle
+typealias Consumers = Array with Consumer.owner
 
-typealias Producers = Array with Producer.handle
+typealias Producers = Array with Producer.owner
 
 service Consumer
 	var handled as Amount
@@ -95,12 +95,12 @@ function main() returns ExitCode
 	var consumers = Consumers.create(0)
 	for i in 0 upto consumerCount 'consumers'
 		let consumer = spawn Consumer.create()
-		consumers.push(consumer.handle)
+		consumers.push(consumer)
 	end 'consumers'
 	var producers = Producers.create(0)
 	for i in 0 upto producerCount 'producers'
-		let producer = spawn Producer.create(consumers[i mod consumerCount].clone())
-		producers.push(producer.handle)
+		let producer = spawn Producer.create(consumers[i mod consumerCount].handle)
+		producers.push(producer)
 	end 'producers'
 	for r in 0 upto rounds 'rounds'
 		for p in producers 'each'
@@ -128,5 +128,13 @@ function main() returns ExitCode
 	end 'consumers'
 	let verdict = "every queue within its bound" if within else "a queue past its bound"
 	print("handled={handledBy(consumers)}, produced={produced}, {verdict}\n")
+	for producer2 in producers.drain() 'producersDrained'
+		producer2.handle.shutdown()
+		producer2.wait()
+	end 'producersDrained'
+	for consumer3 in consumers.drain() 'consumersDrained'
+		consumer3.handle.shutdown()
+		consumer3.wait()
+	end 'consumersDrained'
 	return 0
 end 'main'

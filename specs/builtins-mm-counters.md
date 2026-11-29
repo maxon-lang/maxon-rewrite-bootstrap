@@ -800,7 +800,7 @@ let queuedMessages = 8
 let sumOfQueued = 28
 
 function main() returns ExitCode
-	var c = spawn Adder.create()
+	let c = spawn Adder.create()
 	let warm = try await c.read() otherwise -1
 	let oneBefore = __Builtins.mmAllocTotal()
 	let one = try await c.read() otherwise -1
@@ -1122,7 +1122,7 @@ service Churn
 end 'Churn'
 
 function main() returns ExitCode
-	var h = spawn Churn.create()
+	let h = spawn Churn.create()
 	let freesBefore = __Builtins.processFreeTotal()
 	let reply = try h.churn(100000) otherwise panic("an open mailbox with room takes the send")
 	var lastAllocs = __Builtins.processAllocTotal()

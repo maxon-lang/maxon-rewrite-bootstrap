@@ -33,9 +33,9 @@ end 'Worker'
 
 function main() returns ExitCode
 	let w = spawn Worker.create()
-	var replies = [try w.work(0, note: "zero") otherwise return 1]
+	var replies = [try w.work(0, note: "zero") otherwise panic("a running service takes the send")]
 	for i in 1 to 3 'before'
-		replies.push(try w.work(i, note: "before {i}") otherwise return 1)
+		replies.push(try w.work(i, note: "before {i}") otherwise panic("a running service takes the send"))
 	end 'before'
 	let h = try w.halt() otherwise 'wEnded'
 		w.handle.shutdown()
@@ -66,16 +66,16 @@ function main() returns ExitCode
 	end 'await'
 	let halted = try await h otherwise 0
 	let o = spawn Worker.create()
-	var queued = [try o.work(1, note: "first") otherwise return 1]
+	var queued = [try o.work(1, note: "first") otherwise panic("a running service takes the send")]
 	for i in 2 to 5 'queue'
-		queued.push(try o.work(i, note: "queued {i}") otherwise return 1)
+		queued.push(try o.work(i, note: "queued {i}") otherwise panic("a running service takes the send"))
 	end 'queue'
 	o.stopNow()
 	var answered = 0 as Amount
 	for p in queued 'owner'
 		_ = try await p otherwise (e) 'failed'
 			match e 'why'
-				zero then return 1
+				zero then panic("only the work of 0 is refused as zero")
 				serviceStopped then answered = try answered + 1 otherwise 0
 			end 'why'
 			continue 'owner'

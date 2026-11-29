@@ -6129,7 +6129,7 @@ function fresh(n Tally) returns String
 end 'fresh'
 
 function main() returns ExitCode
-	var sink = spawn Store.create()
+	let sink = spawn Store.create()
 	var a = fresh(1)
 	let v = a
 	a = fresh(22)
@@ -6177,7 +6177,7 @@ function fresh(n Tally) returns String
 end 'fresh'
 
 function main() returns ExitCode
-	var sink = spawn Store.create()
+	let sink = spawn Store.create()
 	var a = fresh(1)
 	let w = a
 	a = fresh(22)
@@ -6773,7 +6773,7 @@ function put(mutates text String) returns Tally
 end 'put'
 
 function main() returns ExitCode
-	var sink = spawn Store.create()
+	let sink = spawn Store.create()
 	var a = "original"
 	let n = try await sink.keep(a.clone(), n: put(a)) otherwise 0
 	print("{n} {a}\n")
@@ -6850,7 +6850,7 @@ end 'put'
 
 function main() returns ExitCode
 	var a = "original"
-	var sink = spawn Store.create(a.clone(), n: put(a))
+	let sink = spawn Store.create(a.clone(), n: put(a))
 	let n = try await sink.total() otherwise 0
 	print("{n} {a}\n")
 	sink.handle.shutdown()
@@ -7464,7 +7464,7 @@ function look(mutates box Box) returns Tally
 end 'look'
 
 function main() returns ExitCode
-	var sink = spawn Store.create()
+	let sink = spawn Store.create()
 	var a = Box.create(1) as Box
 	let n = try await sink.keep(a.clone(), n: look(a)) otherwise 0
 	print("{n}\n")

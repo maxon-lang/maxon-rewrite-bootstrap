@@ -320,9 +320,9 @@ service Marker
 end 'Marker'
 
 function main() returns ExitCode
-	var a = spawn Marker.create(1)
-	var b = spawn Marker.create(2)
-	var c = spawn Marker.create(3)
+	let a = spawn Marker.create(1)
+	let b = spawn Marker.create(2)
+	let c = spawn Marker.create(3)
 	var replies = ReplyPromiseArray.create(0)
 	replies.push(try a.rank() otherwise panic("an open mailbox with room takes the send"))
 	replies.push(try b.rank() otherwise panic("an open mailbox with room takes the send"))
@@ -901,7 +901,7 @@ service Hub
 end 'Hub'
 
 function main() returns ExitCode
-	var hub = spawn Hub.create()
+	let hub = spawn Hub.create()
 	var total = 0 as Integer
 	for r in 0 upto rounds 'eachRound'
 		let reply = try hub.round(r) otherwise panic("an open mailbox with room takes the send")
@@ -977,7 +977,7 @@ service Hub
 end 'Hub'
 
 function main() returns ExitCode
-	var hub = spawn Hub.create()
+	let hub = spawn Hub.create()
 	var total = 0 as Integer
 	for r in 0 upto rounds 'eachRound'
 		let reply = try hub.round(r) otherwise panic("an open mailbox with room takes the send")
@@ -1146,7 +1146,7 @@ service Step
 end 'Step'
 
 function main() returns ExitCode
-	var h = spawn Step.create()
+	let h = spawn Step.create()
 	var sum = 0 as Integer
 	var i = 0 as Integer
 	while i < 6000 'rounds'
@@ -1275,7 +1275,7 @@ function main() returns ExitCode
 		leaves.push(leaf2)
 		i = i + 1
 	end 'spawnEach'
-	var tally = spawn Tally.create()
+	let tally = spawn Tally.create()
 	// Each leaf has replied and run on to its park on an empty mailbox, so the burst below is what publishes them.
 	var h = 0 as Integer
 	while h < leafCount 'helloEach'
@@ -1414,7 +1414,7 @@ service Spawner
 	end 'create'
 
 	export function go(sink Tally.handle)
-		var child = spawn Spawnee.create()
+		let child = spawn Spawnee.create()
 		// A parameter cannot be moved by a send, so the child gets its own reference.
 		try child.go(sink.clone()) otherwise panic("an open mailbox with room takes the send")
 		child.shutdown()
@@ -1435,9 +1435,9 @@ service Yielder
 end 'Yielder'
 
 function main() returns ExitCode
-	var y = spawn Yielder.create()
-	var s = spawn Spawner.create()
-	var tally = spawn Tally.create()
+	let y = spawn Yielder.create()
+	let s = spawn Spawner.create()
+	let tally = spawn Tally.create()
 	try y.go(tally.handle) otherwise panic("an open mailbox with room takes the send")
 	try s.go(tally.handle) otherwise panic("an open mailbox with room takes the send")
 	var order = 0 as Integer

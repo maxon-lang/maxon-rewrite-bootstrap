@@ -11,7 +11,7 @@
 //> service 6 kept=400 empty=400 last=s6-r399
 //> service 7 kept=400 empty=400 last=s7-r399
 //> bytes match
-typealias Keepers = Array with Keeper.handle
+typealias Keepers = Array with Keeper.owner
 
 typealias Feeds = Array with Promise with Count
 
@@ -101,11 +101,11 @@ function main() returns ExitCode
 	var keepers = Keepers.create(0)
 	for s in 0 upto services 'spawn'
 		let keeper = spawn Keeper.create()
-		keepers.push(keeper.handle)
+		keepers.push(keeper)
 	end 'spawn'
 	var fed = Feeds.create(0)
 	for s in 0 upto services 'feed'
-		fed.push(async feed(keepers[s].clone(), s: s))
+		fed.push(async feed(keepers[s].handle, s: s))
 	end 'feed'
 	var replied = 0 as Count
 	for s in 0 upto services 'await'
@@ -121,8 +121,16 @@ function main() returns ExitCode
 	let total = try sent + replied otherwise panic("the count passes a word")
 	if total == want 'same'
 		print("bytes match\n")
+		for keeper2 in keepers.drain() 'keepersDrained'
+			keeper2.handle.shutdown()
+			keeper2.wait()
+		end 'keepersDrained'
 		return 0
 	end 'same'
 	print("bytes differ: sent {sent} replied {replied} want {want}\n")
+	for keeper3 in keepers.drain() 'keepersDrained'
+		keeper3.handle.shutdown()
+		keeper3.wait()
+	end 'keepersDrained'
 	return 1
 end 'main'

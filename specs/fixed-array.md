@@ -3843,7 +3843,7 @@ function flagsOf(first bool, second bool) returns Flags
 end 'flagsOf'
 
 function main() returns ExitCode
-	var h = spawn Svc.create(Cell.create(Content.marked(flagsOf(true, second: false)), mask: Flags.create()))
+	let h = spawn Svc.create(Cell.create(Content.marked(flagsOf(true, second: false)), mask: Flags.create()))
 	let reply = try await h.report(Cell.create(Content.marked(flagsOf(true, second: false)), mask: flagsOf(false, second: true))) otherwise 'hEnded'
 		h.handle.shutdown()
 		h.wait()

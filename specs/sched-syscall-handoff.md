@@ -388,8 +388,8 @@ service Sentinel
 end 'Sentinel'
 
 function main() returns ExitCode
-	var sentinel = spawn Sentinel.create()
-	var reader = spawn Reader.create()
+	let sentinel = spawn Sentinel.create()
+	let reader = spawn Reader.create()
 	let n = try await reader.read(sentinel) otherwise 0
 	if n == 0 'unread'
 		reader.handle.shutdown()
@@ -477,8 +477,8 @@ service Sentinel
 end 'Sentinel'
 
 function main() returns ExitCode
-	var sentinel = spawn Sentinel.create()
-	var reader = spawn Reader.create()
+	let sentinel = spawn Sentinel.create()
+	let reader = spawn Reader.create()
 	let n = try await reader.read(sentinel) otherwise 0
 	if n == 0 'unread'
 		reader.handle.shutdown()
@@ -573,8 +573,8 @@ service Sentinel
 end 'Sentinel'
 
 function main() returns ExitCode
-	var sentinel = spawn Sentinel.create()
-	var reader = spawn Reader.create()
+	let sentinel = spawn Sentinel.create()
+	let reader = spawn Reader.create()
 	let n = try await reader.read(sentinel) otherwise 0
 	if n == 0 'unread'
 		reader.handle.shutdown()
@@ -736,8 +736,8 @@ service Sentinel
 end 'Sentinel'
 
 function main() returns ExitCode
-	var sentinel = spawn Sentinel.create()
-	var waiter = spawn Waiter.create()
+	let sentinel = spawn Sentinel.create()
+	let waiter = spawn Waiter.create()
 	let finished = try await waiter.outlast(sentinel) otherwise 0
 	if finished == 0 'noChild'
 		waiter.handle.shutdown()
@@ -940,7 +940,7 @@ service Sentinel
 end 'Sentinel'
 
 function main() returns ExitCode
-	var sentinel = spawn Sentinel.create()
+	let sentinel = spawn Sentinel.create()
 	print("M: reading\n")
 	let tailReply = try sentinel.ping() otherwise panic("an open mailbox with room takes the send")
 	var streamReader = Console.stdin()

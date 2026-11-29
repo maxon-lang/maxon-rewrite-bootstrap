@@ -11,7 +11,7 @@ export typealias Sleeps = Array with Promise with Amount
 
 export typealias Runs = Array with Promise with Amount
 
-export typealias Nappers = Array with Napper.handle
+export typealias Nappers = Array with Napper.owner
 
 let perRound = 20 as Amount
 
@@ -112,11 +112,9 @@ function main() returns ExitCode
 	end 'onTime' else 'late'
 		print("{woke} of {total} short sleeps woke on time\n")
 	end 'late'
-	while nappers.count() > 0 'end'
-		let n = nappers.pop()
-		let d = n.stopped()
-		n.shutdown()
-		await d
+	for n in nappers.drain() 'end'
+		n.handle.shutdown()
+		n.wait()
 	end 'end'
 	a.shutdown()
 	b.shutdown()

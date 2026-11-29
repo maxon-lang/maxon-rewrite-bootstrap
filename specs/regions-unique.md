@@ -1808,6 +1808,8 @@ function main() returns ExitCode
 	let asked = try desk.ask() otherwise panic("sent")
 	let answer = try await asked otherwise panic("answered")
 	print("{answer}\n")
+	desk.handle.shutdown()
+	desk.wait()
 	return 0
 end 'main'
 ```

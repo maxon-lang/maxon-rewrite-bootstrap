@@ -462,8 +462,8 @@ service Mixer
 end 'Mixer'
 
 function main() returns ExitCode
-	var m1 = spawn Mixer.create(0, scale: 1.0)
-	var m2 = spawn Mixer.create(1000, scale: 9.75)
+	let m1 = spawn Mixer.create(0, scale: 1.0)
+	let m2 = spawn Mixer.create(1000, scale: 9.75)
 	let churned1 = try m1.churn(200) otherwise panic("an open mailbox with room takes the send")
 	let churned2 = try m2.churn(200) otherwise panic("an open mailbox with room takes the send")
 	sleep(20)
@@ -758,7 +758,7 @@ service Churner
 end 'Churner'
 
 function main() returns ExitCode
-	var c = spawn Churner.create()
+	let c = spawn Churner.create()
 	let churned = try c.churn() otherwise panic("an open mailbox with room takes the send")
 	sleep(20)
 	let wrong = await churned
@@ -812,7 +812,7 @@ service Echo
 end 'Echo'
 
 function main() returns ExitCode
-	var e = spawn Echo.create()
+	let e = spawn Echo.create()
 	let reply = try e.ping() otherwise panic("an open mailbox with room takes the send")
 	let start = Clock.nowMs()
 	var acc = 0 as Integer
@@ -1041,7 +1041,7 @@ service Echo
 end 'Echo'
 
 function child() returns ExitCode
-	var e = spawn Echo.create()
+	let e = spawn Echo.create()
 	let p = try await e.ping() otherwise 0
 	if p != 1 'unanswered'
 		e.handle.shutdown()

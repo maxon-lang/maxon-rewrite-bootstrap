@@ -198,9 +198,10 @@ end 'causeSkipLine'
 typealias Flags = Array with bool
 
 // Kept is what fix leaves alone in a test that expects a compile error and that minimaxon refuses with the code it expects:
-// the errors the test expects, as diagnosticPlaces writes them, and every diagnostic but a missing try. The check reports
-// every missing try of a function, so where maxon's test has one that it is about and a later operation that maxon checks
-// at run time, both are reported, and only the second gets its try. A diagnostic is an expected one when it names the
+// the errors the test expects, as diagnosticPlaces writes them, and every diagnostic but a missing try and an owner of a service
+// left unended. The check reports every missing try of a function, so where maxon's test has one that it is about and a later
+// operation that maxon checks at run time, both are reported, and only the second gets its try; and maxon's test lets its
+// services run on past main, whose ends the conversion writes as it does in a test that runs. A diagnostic is an expected one when it names the
 // expected place, or only its line where the test's positions are moved, whose columns are not minimaxon's; an expectation
 // that names no place keeps every error of its code.
 type Kept
@@ -225,7 +226,7 @@ type Kept
 
 	// leaves is whether fix leaves the diagnostic alone: it is no missing try, or it is one the test expects.
 	function leaves(e diag.CompileError) returns bool
-		if e.code != diag.errUncheckedFailure 'other'
+		if e.code != diag.errUncheckedFailure and not isOwnerFix(e.fix) 'other'
 			return true
 		end 'other'
 		let got = diagnosticPlaces(diagnosticText(e, sections: sections))
@@ -262,6 +263,9 @@ type FixProgram
 	var files as project.SourceFiles
 	// inLibrary is whether the program is checked in the library tier, as the runner compiles a spec test marked so.
 	var inLibrary as bool
+	// inRuntime is whether the program is a test of the runtime, which the runner compiles as one module with the runtime's own
+	// files (compileRuntimeTest).
+	var inRuntime as bool
 	// targets are the targets the program is checked for (fixTargets).
 	var targets as ast.TargetList
 	// kept is the errors that a test expects, which fix leaves alone (Kept).
@@ -275,7 +279,7 @@ type FixProgram
 
 	static function make(consumes root String, consumes name String, single bool, consumes files project.SourceFiles, candidates ast.TargetList) returns FixProgram
 		let targets = fixTargets(candidates, files: files)
-		return FixProgram{root: root, name: name, single: single, files: files, inLibrary: false, targets: targets, kept: Kept.none(), qualifies: false, endsOwners: false}
+		return FixProgram{root: root, name: name, single: single, files: files, inLibrary: false, inRuntime: false, targets: targets, kept: Kept.none(), qualifies: false, endsOwners: false}
 	end 'make'
 
 	function fileIndex(path String) returns table.Option with Count
@@ -415,8 +419,14 @@ function checkFixingFor(prog FixProgram, libraries FixLibraries, target ast.Targ
 	let options = fixOptions(prog, target: target)
 	var p = fixProject(prog, libraries: libraries, options: options)
 	let first = p.modules.count()
-	loadFixing(p, prog: prog, errs: errs)
-	compileLoaded(p, first: first, ready: noReadyUnits(), output: "", options: options, errs: errs)
+	if prog.inRuntime 'runtime'
+		project.discoverRuntime(p)
+		p.modules[ast.modIndex(p.rootModule)].filePaths.push(prog.files[0].path.clone())
+		_ = compileDiscovered(p, memory: prog.files, first: first, ready: noReadyUnits(), output: "", options: options, errs: errs)
+	end 'runtime' else 'program'
+		loadFixing(p, prog: prog, errs: errs)
+		compileLoaded(p, first: first, ready: noReadyUnits(), output: "", options: options, errs: errs)
+	end 'program'
 	diag.sortErrors(errs)
 	return errs
 end 'checkFixingFor'
@@ -612,6 +622,26 @@ function isEnding(fix diag.Fix) returns bool
 	return fix.kind == check.fixKindEnding or fix.kind == check.fixKindOwnerEnds
 end 'isEnding'
 
+// ownerFixesPast is the fixes of the ends of owners, and of their bindings, among the diagnostics of a program whose first
+// diagnostic is the expected one: those of the expected code are left alone, as chooseFixes leaves them.
+function ownerFixesPast(prog FixProgram, errs diag.ErrorList, expected table.Option with String) returns Choice
+	var choice = Choice.new()
+	if not prog.endsOwners 'unasked'
+		return choice
+	end 'unasked'
+	for e in errs 'errors'
+		if not isExpectedCode(e.code, expected: expected) and isOwnerFix(e.fix) and choice.fits(prog, fix: e.fix) 'owner'
+			choice.add(e.fix)
+		end 'owner'
+	end 'errors'
+	return choice
+end 'ownerFixesPast'
+
+// isOwnerFix is whether the fix writes the ends of owners of services, or binds one to be ended.
+function isOwnerFix(fix diag.Fix) returns bool
+	return fix.kind == check.fixKindOwnerEnds or fix.kind == check.fixKindOwnerBinding
+end 'isOwnerFix'
+
 // isChosenKind is whether the fix is of the one kind that only names, or of any kind where it names none.
 function isChosenKind(fix diag.Fix, only table.Option with String) returns bool
 	return match only 'only'
@@ -729,7 +759,20 @@ function fixProgram(consumes prog FixProgram, libraries FixLibraries, expected t
 		left = errs[0].code.clone()
 		leftCause = errs[0].cause
 		if isExpectedCode(left, expected: expected) 'reached'
-			break 'rounds'
+			// The ends of owners are written past the expected error too: maxon's test lets its services run on past main.
+			let owned = ownerFixesPast(current, errs: errs, expected: expected)
+			if owned.edits.count() == 0 'settled'
+				break 'rounds'
+			end 'settled'
+			var ownedChanged = changed.clone()
+			if not applyChoice(current, choice: owned, changed: ownedChanged, said: said) 'undoneOwners'
+				broken = true
+				break 'rounds'
+			end 'undoneOwners'
+			changed = ownedChanged
+			applied = increment(applied)
+			addKinds(kinds, added: owned.kinds)
+			continue 'rounds'
 		end 'reached'
 		if not watched.isSome() and holdsKind(watches, kind: left) 'watched'
 			watched = table.Option.some(left.clone())

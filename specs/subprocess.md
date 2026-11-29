@@ -3221,7 +3221,7 @@ service Spawner
 end 'Spawner'
 
 function main() returns ExitCode
-	var spawner = spawn Spawner.create()
+	let spawner = spawn Spawner.create()
 	try spawner.burst() otherwise panic("an open mailbox with room takes the send")
 	var argv = StringArray.create(0)
 	argv.push("/c")

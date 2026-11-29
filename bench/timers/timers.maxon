@@ -14,7 +14,7 @@
 // input: the driver (gobench idle) reads its memory and CPU between the two.
 typealias Timers = Array with Timer
 
-typealias Workers = Array with Worker.handle
+typealias Workers = Array with Worker.owner
 
 typealias Took = Array with Promise with DurationNanos
 
@@ -181,11 +181,9 @@ service Worker implements Ends
 
 	function finish(consumes self)
 		var held = self.timers
-		while not held.isEmpty() 'cancel'
-			let t = held.pop()
+		for t in held.drain() 'cancel'
 			t.cancel()
 		end 'cancel'
-		held.dropEmpty()
 	end 'finish'
 end 'Worker'
 
@@ -211,7 +209,7 @@ function spawnWorkers(n Count) returns Workers
 	for i in 0 upto n 'spawn'
 		let seed = try (i * 7919 + 17) as Seed otherwise 1
 		let worker = spawn Worker.create(seed)
-		ws.push(worker.handle)
+		ws.push(worker)
 	end 'spawn'
 	return ws
 end 'spawnWorkers'
@@ -266,10 +264,10 @@ function lastFireOf(ws Workers) returns InstantNanos
 end 'lastFireOf'
 
 function stopAll(consumes ws Workers)
-	for w in 0 upto ws.count() 'stop'
-		let done = ws[w].stopped()
-		ws[w].shutdown()
-		await done
+	var held = ws
+	for w in held.drain() 'stop'
+		w.handle.shutdown()
+		w.wait()
 	end 'stop'
 end 'stopAll'
 
@@ -342,7 +340,7 @@ function run(args Array with String) returns ExitCode
 	// timer on the heap of the processor that ran the worker that armed it, mostly another processor than its own.
 	var handed = Counts.create(0)
 	for w in 0 upto k 'hand'
-		handed.push(try ws[w].armHanded(share(n, w: w, k: k), to: ws[(w + 1) mod k].clone()) otherwise panic("a send to a service that runs"))
+		handed.push(try ws[w].armHanded(share(n, w: w, k: k), to: ws[(w + 1) mod k].handle) otherwise panic("a send to a service that runs"))
 	end 'hand'
 	for i in 0 upto handed.count() 'await'
 		_ = await handed[i]
@@ -432,11 +430,9 @@ function idle(args Array with String) returns ExitCode
 	let asked = try heapAfter.bytes - heapBefore.bytes otherwise 0
 	print("armed {took} {boxes} {asked}\n")
 	_ = waitFor(input, want: "q")
-	while not timers.isEmpty() 'cancel'
-		let t = timers.pop()
+	for t in timers.drain() 'cancel'
 		t.cancel()
 	end 'cancel'
-	timers.dropEmpty()
 	let done = sink.stopped()
 	sink.shutdown()
 	await done

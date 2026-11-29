@@ -59,13 +59,13 @@ function visitStmtOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleS
 	end 'discard'
 	if k == ast.NodeKind.exprStmt 'expr'
 		let e = ast.exprStmtE(ms.tree(), id: st)
-		if ms.tree().kindOf(e) == ast.NodeKind.spawnExpr 'spawn'
+		if ms.tree().kindOf(e) == ast.NodeKind.spawnExpr or isTriedSpawn(ms.tree(), e: e) 'spawn'
 			let spawned = eval(o, p: p, ms: ms, e: e, s: s)
 			spawnStatement(o, p: p, ms: ms, e: e, s: spawned)
 			return spawned
 		end 'spawn'
 		let out = expr(o, p: p, ms: ms, e: e, s: s)
-		if ms.tree().kindOf(e) == ast.NodeKind.panicExpr 'panics'
+		if ms.tree().kindOf(e) == ast.NodeKind.panicExpr or ast.exitsProcess(ms.tree(), e: e) 'panics'
 			return OwnState.unreachable()
 		end 'panics'
 		return out
@@ -100,7 +100,13 @@ function visitStmtOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleS
 		return whenStmtOwn(o, p: p, ms: ms, st: st, s: s)
 	end 'when'
 	if k == ast.NodeKind.matchStmt 'match'
-		return matchOwn(o, p: p, ms: ms, core: ast.matchStmtMatch(ms.tree(), id: st), s: s)
+		let outer = o.leavingMatch
+		if armsAllLeave(ms.tree(), core: ast.matchStmtMatch(ms.tree(), id: st)) 'leaves'
+			o.leavingMatch = st
+		end 'leaves'
+		let out = matchOwn(o, p: p, ms: ms, core: ast.matchStmtMatch(ms.tree(), id: st), s: s)
+		o.leavingMatch = outer
+		return out
 	end 'match'
 	if k == ast.NodeKind.tryStmt 'try'
 		return tryStmtOwn(o, p: p, ms: ms, st: st, s: s)

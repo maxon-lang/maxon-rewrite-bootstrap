@@ -317,7 +317,7 @@ end 'Hooks'
 
 function main() returns ExitCode
 	let hooks = Hooks.create()
-	var h = spawn Calc.create()
+	let h = spawn Calc.create()
 	let t = try await h.total() otherwise 0
 	let result = try (hooks.emitted() + t) as ExitCode otherwise panic("out of range")
 	h.handle.shutdown()
@@ -410,7 +410,7 @@ end 'Hooks'
 
 function main() returns ExitCode
 	let hooks = Hooks.create()
-	var h = spawn Calc.create()
+	let h = spawn Calc.create()
 	let t = try await h.total() otherwise 0
 	let result = try (hooks.emitted() + t) as ExitCode otherwise panic("out of range")
 	h.handle.shutdown()
@@ -458,7 +458,7 @@ end 'Hooks'
 
 function main() returns ExitCode
 	let hooks = Hooks.create()
-	var h = spawn Calc.create()
+	let h = spawn Calc.create()
 	let t = try await h.total() otherwise 0
 	let result = try (hooks.emitted() + t) as ExitCode otherwise panic("out of range")
 	h.handle.shutdown()
@@ -505,7 +505,7 @@ end 'Hooks'
 
 function main() returns ExitCode
 	let hooks = Hooks.create()
-	var h = spawn Calc.create()
+	let h = spawn Calc.create()
 	let t = try await h.total() otherwise 0
 	let result = try (hooks.emitted() + t) as ExitCode otherwise panic("out of range")
 	h.handle.shutdown()
@@ -598,7 +598,7 @@ end 'Hooks'
 
 function main() returns ExitCode
 	let hooks = Hooks.create()
-	var h = spawn Calc.create()
+	let h = spawn Calc.create()
 	let t = try await h.total() otherwise 0
 	let result = try (hooks.emitted() + t) as ExitCode otherwise panic("out of range")
 	h.handle.shutdown()

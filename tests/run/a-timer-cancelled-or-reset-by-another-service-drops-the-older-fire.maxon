@@ -19,7 +19,10 @@ export typealias Held = Array with Timer
 
 export typealias Holders = Array with Holder.handle
 
-export typealias Armers = Array with Armer.handle
+export typealias Armers = Array with Armer.owner
+
+// HolderOwners holds the owners of the holders, whose handles Holders holds.
+export typealias HolderOwners = Array with Holder.owner
 
 export typealias Runs = Array with Promise with Amount
 
@@ -230,11 +233,12 @@ end 'Armer'
 function main() returns ExitCode
 	let n = 8000 as Amount
 	let sink = spawn Sink.create(n)
-	let sinkDone = sink.stopped()
 	var holders = Holders.create(0)
+	var holderOwners = HolderOwners.create(0)
 	for h in 0 upto armers 'holders'
 		let holder = spawn Holder.create(sink.handle)
 		holders.push(holder.handle)
+		holderOwners.push(holder)
 	end 'holders'
 	var runs = Runs.create(0)
 	var armerList = Armers.create(0)
@@ -263,19 +267,15 @@ function main() returns ExitCode
 	end 'clean' else 'violated'
 		print("{violations} violations among {n} timers handed across services\n")
 	end 'violated'
-	while not armerList.isEmpty() 'armersEnd'
-		let a = armerList.pop()
-		let d = a.stopped()
-		a.shutdown()
-		await d
+	for a in armerList.drain() 'armersEnd'
+		a.handle.shutdown()
+		a.wait()
 	end 'armersEnd'
-	while not holders.isEmpty() 'holdersEnd'
-		let h = holders.pop()
-		let d = h.stopped()
-		h.shutdown()
-		await d
+	for h in holderOwners.drain() 'holdersEnd'
+		h.handle.shutdown()
+		h.wait()
 	end 'holdersEnd'
-	sink.shutdown()
-	await sinkDone
+	sink.handle.shutdown()
+	sink.wait()
 	return 0
 end 'main'

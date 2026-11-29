@@ -25,7 +25,7 @@ function scriptText() returns String
 	return String.from(text)
 end 'scriptText'
 
-typealias Writers = Array with Writer.handle
+typealias Writers = Array with Writer.owner
 
 // A Writer writes and runs files and counts the runs that did not end as the file says, keeping how the first one ended.
 service Writer
@@ -101,7 +101,7 @@ function main() returns ExitCode
 	var pool = Writers.create(0)
 	for _ in 0 upto writers 'spawn'
 		let writer = spawn Writer.create()
-		pool.push(writer.handle)
+		pool.push(writer)
 	end 'spawn'
 	var label = 0 as Count
 	for w in pool 'send'
@@ -119,6 +119,10 @@ function main() returns ExitCode
 	end 'clean' else 'failed'
 		print("{failures} of {writers * rounds} runs failed, the first: {first}\n")
 	end 'failed'
+	for w in pool.drain() 'poolDrained'
+		w.handle.shutdown()
+		w.wait()
+	end 'poolDrained'
 	try Directory.delete(path(dir)) otherwise panic("cannot remove the directory")
 	return 0
 end 'main'

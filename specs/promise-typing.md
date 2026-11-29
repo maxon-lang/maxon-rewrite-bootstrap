@@ -446,7 +446,7 @@ service Calc
 end 'Calc'
 
 function main() returns ExitCode
-	var h = spawn Calc.create()
+	let h = spawn Calc.create()
 	var ps = IntPromiseArray.create(0)
 	ps.push(try h.double(21) otherwise panic("send double"))
 	let p = ps.pop()

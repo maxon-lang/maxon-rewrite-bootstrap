@@ -639,7 +639,7 @@ function waitIt(s S.handle) returns Num
 end 'waitIt'
 
 function main() returns ExitCode
-	var sv = spawn S.create(0)
+	let sv = spawn S.create(0)
 	let h = Hd.create(Bx.create(1)) as Hd
 	let fh = freeze(h)
 	_ = fh.item.touch(sv)
@@ -679,7 +679,7 @@ service Sf
 end 'Sf'
 
 function main() returns ExitCode
-	var s = spawn Sf.create(0)
+	let s = spawn Sf.create(0)
 	try s.go(s.handle) otherwise ignore
 	s.handle.shutdown()
 	s.wait()
@@ -769,7 +769,7 @@ function keepLocal(t Tok)
 end 'keepLocal'
 
 function main() returns ExitCode
-	var k = spawn Kq.create(0)
+	let k = spawn Kq.create(0)
 	try k.go(Tok.create(0)) otherwise (sendFailure) 'h1'
 		match sendFailure 'x2'
 			serviceStopped then break
@@ -951,8 +951,8 @@ service Fw
 end 'Fw'
 
 function main() returns ExitCode
-	var q = spawn Q.create(0)
-	var fw = spawn Fw.create(q.handle)
+	let q = spawn Q.create(0)
+	let fw = spawn Fw.create(q.handle)
 	fw.handle.shutdown()
 	fw.wait()
 	q.handle.shutdown()
@@ -3286,7 +3286,7 @@ end 'Sk'
 
 function main() returns ExitCode
 	let w = Bx.create(1)
-	var k = spawn Sk.create(0)
+	let k = spawn Sk.create(0)
 	try k.take(w) otherwise ignore
 	k.handle.shutdown()
 	k.wait()
@@ -3335,7 +3335,7 @@ end 'Sk'
 function main() returns ExitCode
 	var w = Bx.create(1)
 	w.n = 4
-	var k = spawn Sk.create(0)
+	let k = spawn Sk.create(0)
 	try k.take(w) otherwise ignore
 	k.handle.shutdown()
 	k.wait()
@@ -3394,8 +3394,8 @@ function lg(x Num) returns Num
 end 'lg'
 
 function main() returns ExitCode
-	var k = spawn Cap1.create(0)
-	var s = spawn Sc.create(0)
+	let k = spawn Cap1.create(0)
+	let s = spawn Sc.create(0)
 	try k.busy() otherwise (sendFailure) 'h1'
 		match sendFailure 'x2'
 			serviceStopped then break
@@ -6094,7 +6094,7 @@ end 'Sw'
 
 function f(consumes t Tk, h Kp)
 	let u = t
-	var s = spawn Sw.create(0)
+	let s = spawn Sw.create(0)
 	try s.putU(UT.have(u)) otherwise ignore
 	s.handle.shutdown()
 	s.wait()
@@ -6709,7 +6709,7 @@ end 'idUT'
 
 function fwdSend(consumes x UT)
 	let y = idUT(x)
-	var s = spawn Sy.create(0)
+	let s = spawn Sy.create(0)
 	try s.take(y) otherwise ignore
 	s.handle.shutdown()
 	s.wait()
@@ -6760,7 +6760,7 @@ end 'idTk'
 
 function fwdSendTk(consumes x Tk)
 	let y = idTk(x)
-	var s = spawn Sv3.create(0)
+	let s = spawn Sv3.create(0)
 	try s.tk(y) otherwise ignore
 	s.handle.shutdown()
 	s.wait()
@@ -7088,7 +7088,7 @@ function main() returns ExitCode
 	let g = Ar.create(a)
 	peekAr(g)
 	peekAr(g)
-	var s = spawn SAr.create(0)
+	let s = spawn SAr.create(0)
 	try s.take(g) otherwise ignore
 	s.handle.shutdown()
 	s.wait()
@@ -7422,7 +7422,7 @@ function main() returns ExitCode
 	let u = UQi.a1(Bx.create(1))
 	peekQi(u)
 	peekQi(u)
-	var s = spawn SQi.create(0)
+	let s = spawn SQi.create(0)
 	try s.take(u) otherwise ignore
 	s.handle.shutdown()
 	s.wait()
@@ -7862,7 +7862,7 @@ function main() returns ExitCode
 	_ = UT.have(Tk.create(1))
 	var a = TkArray.create(0)
 	a.push(Tk.create(1))
-	var t = spawn Sh3.create(0)
+	let t = spawn Sh3.create(0)
 	for _ in a 'f1'
 		let h = Hd.create(UT.none)
 		try t.takeH(h) otherwise ignore
@@ -7905,7 +7905,7 @@ end 'SaT'
 function main() returns ExitCode
 	var a = TkArray.create(0)
 	a.push(Tk.create(1))
-	var t = spawn SaT.create(0)
+	let t = spawn SaT.create(0)
 	for e in a 'f1'
 		let ignored1 = e.n
 	end 'f1'
@@ -8092,7 +8092,7 @@ end 'Sy'
 function main() returns ExitCode
 	var a = TkArray.create(0)
 	a.push(Tk.create(1))
-	var s = spawn Sy.create(0)
+	let s = spawn Sy.create(0)
 	for _ in a 'f1'
 		let u = UT.have(Tk.create(1))
 		try s.take(u) otherwise ignore
@@ -8190,7 +8190,7 @@ end 'lg'
 
 function main() returns ExitCode
 	var u = UT.have(Tk.create(1))
-	var s = spawn Sy.create(0)
+	let s = spawn Sy.create(0)
 	var kV = 2 as Num
 	while kV != 0 'w1'
 		try s.take(u) otherwise ignore
@@ -8243,7 +8243,7 @@ service Bp
 	end 'create'
 
 	export function go(consumes x UT)
-		var s = spawn Sy.create(0)
+		let s = spawn Sy.create(0)
 		try s.take(x) otherwise ignore
 		s.shutdown()
 	end 'go'
@@ -8251,7 +8251,7 @@ end 'Bp'
 
 function main() returns ExitCode
 	let u = UT.have(Tk.create(1))
-	var b = spawn Bp.create(0)
+	let b = spawn Bp.create(0)
 	try b.go(u) otherwise ignore
 	b.handle.shutdown()
 	b.wait()
@@ -8299,7 +8299,7 @@ service Bp
 	end 'create'
 
 	export function go(consumes x UT)
-		var s = spawn Sy.create(0)
+		let s = spawn Sy.create(0)
 		let y = idUT(x)
 		try s.take(y) otherwise ignore
 		s.shutdown()
@@ -8312,7 +8312,7 @@ end 'idUT'
 
 function main() returns ExitCode
 	let u = UT.have(Tk.create(1))
-	var b = spawn Bp.create(0)
+	let b = spawn Bp.create(0)
 	try b.go(u) otherwise ignore
 	b.handle.shutdown()
 	b.wait()
@@ -8420,7 +8420,7 @@ function rec(kV Num)
 	if kV != 0 'i1'
 		rec(lg(0))
 	end 'i1'
-	var s = spawn Sy.create(0)
+	let s = spawn Sy.create(0)
 	try s.take(u) otherwise ignore
 	s.handle.shutdown()
 	s.wait()
@@ -8533,7 +8533,7 @@ function main() returns ExitCode
 	let uV = UT.have(Tk.create(1))
 	var h = Hd.create(UT.none)
 	stash((uV if lg(1) != 0 else uV), h: h)
-	var t = spawn Sh3.create(0)
+	let t = spawn Sh3.create(0)
 	try t.takeH(h) otherwise ignore
 	t.handle.shutdown()
 	t.wait()
@@ -8695,7 +8695,7 @@ end 'lg'
 
 function main() returns ExitCode
 	let u = UT.have(Tk.create(1))
-	var s = spawn Sy.create(0)
+	let s = spawn Sy.create(0)
 	let c = (u if lg(1) != 0 else u)
 	let d = (c if lg(1) != 0 else c)
 	try s.take(d) otherwise ignore
@@ -8757,7 +8757,7 @@ end 'stashRet'
 function main() returns ExitCode
 	let uV = UT.have(Tk.create(1))
 	var h = Hd.create(UT.none)
-	var s = spawn Sy.create(0)
+	let s = spawn Sy.create(0)
 	let c = (stashRet(uV, h: h) if lg(0) != 0 else stashRet(uV, h: h))
 	try s.take(c) otherwise ignore
 	s.handle.shutdown()
@@ -8819,7 +8819,7 @@ function main() returns ExitCode
 	let uV = UT.have(Tk.create(1))
 	var h = Hd.create(UT.none)
 	var g = Hd.create(UT.none)
-	var t = spawn Sh3.create(0)
+	let t = spawn Sh3.create(0)
 	_ = (stashRet(uV, h: h) if lg(0) != 0 else stashRet(uV, h: g))
 	try t.takeH(h) otherwise ignore
 	try t.takeH(g) otherwise ignore
@@ -8889,7 +8889,7 @@ function main() returns ExitCode
 	let uV = UT.have(Tk.create(1))
 	var h = Hd.create(UT.none)
 	var g = Hd.create(UT.none)
-	var t = spawn Sh3.create(0)
+	let t = spawn Sh3.create(0)
 	let c = (stashRet(uV, h: h) if lg(1) != 0 else stashRet(uV, h: g))
 	_ = peekUT(c)
 	try t.takeH(h) otherwise ignore
@@ -9029,8 +9029,8 @@ end 'keepRet'
 function main() returns ExitCode
 	let uV = UT.have(Tk.create(1))
 	var h = Hd.create(UT.none)
-	var t = spawn Sh3.create(0)
-	var s = spawn Sy.create(0)
+	let t = spawn Sh3.create(0)
+	let s = spawn Sy.create(0)
 	let c = (keepRet(uV, h: h) if lg(0) != 0 else idUT(uV))
 	try t.takeH(h) otherwise ignore
 	try s.take(c) otherwise ignore
@@ -9080,7 +9080,7 @@ end 'lg'
 
 function main() returns ExitCode
 	let u = UT.have(Tk.create(1))
-	var s = spawn Sy.create(0)
+	let s = spawn Sy.create(0)
 	try s.take((u if lg(1) != 0 else u)) otherwise ignore
 	s.handle.shutdown()
 	s.wait()
@@ -9235,7 +9235,7 @@ end 'lg'
 
 function main() returns ExitCode
 	let u = UT.have(Tk.create(1))
-	var s = spawn Sy.create(0)
+	let s = spawn Sy.create(0)
 	try s.take(((u if lg(0) != 0 else u) if lg(1) != 0 else u)) otherwise ignore
 	s.handle.shutdown()
 	s.wait()
@@ -9437,7 +9437,7 @@ end 'lg'
 
 function main() returns ExitCode
 	var u = UT.have(Tk.create(1))
-	var s = spawn Sy.create(0)
+	let s = spawn Sy.create(0)
 	var kV = 2 as Num
 	while kV != 0 'w1'
 		try s.take((u if lg(1) != 0 else u)) otherwise ignore
@@ -20021,7 +20021,7 @@ service Sr
 end 'Sr'
 
 function main() returns ExitCode
-	var s = spawn Sr.create(0)
+	let s = spawn Sr.create(0)
 	try s.tk(Tk.create(1)) otherwise ignore
 	s.handle.shutdown()
 	s.wait()
@@ -22729,7 +22729,7 @@ function mkUb() returns Ub
 end 'mkUb'
 
 function main() returns ExitCode
-	var k = spawn Kq.create(0, item: Bx.create(0))
+	let k = spawn Kq.create(0, item: Bx.create(0))
 	try k.go() otherwise ignore
 	k.handle.shutdown()
 	k.wait()
@@ -22771,7 +22771,7 @@ end 'Sy'
 
 function main() returns ExitCode
 	let u = UT.have(Tk.create(1))
-	var s = spawn Sy.create(0)
+	let s = spawn Sy.create(0)
 	try s.take(u) otherwise ignore
 	s.handle.shutdown()
 	s.wait()
@@ -22811,7 +22811,7 @@ end 'Sk'
 
 function main() returns ExitCode
 	let uV = UT.have(Tk.create(1))
-	var sk = spawn Sk.create(uV)
+	let sk = spawn Sk.create(uV)
 	sk.handle.shutdown()
 	sk.wait()
 	return 0
@@ -22860,7 +22860,7 @@ end 'peekUT'
 function main() returns ExitCode
 	let u = UT.have(Tk.create(1))
 	_ = peekUT(u)
-	var s = spawn Sy.create(0)
+	let s = spawn Sy.create(0)
 	try s.take(u) otherwise ignore
 	s.handle.shutdown()
 	s.wait()
@@ -22908,7 +22908,7 @@ end 'peekUT'
 function main() returns ExitCode
 	let uV = UT.have(Tk.create(1))
 	_ = peekUT(uV)
-	var sk = spawn Sk.create(uV)
+	let sk = spawn Sk.create(uV)
 	sk.handle.shutdown()
 	sk.wait()
 	return 0
@@ -22958,7 +22958,7 @@ function main() returns ExitCode
 	let u = UT.have(Tk.create(1))
 	_ = peekUT(u)
 	_ = peekUT(u)
-	var s = spawn Sy.create(0)
+	let s = spawn Sy.create(0)
 	try s.take(u) otherwise ignore
 	s.handle.shutdown()
 	s.wait()
@@ -23007,7 +23007,7 @@ function main() returns ExitCode
 	let uV = UT.have(Tk.create(1))
 	_ = peekUT(uV)
 	_ = peekUT(uV)
-	var sk = spawn Sk.create(uV)
+	let sk = spawn Sk.create(uV)
 	sk.handle.shutdown()
 	sk.wait()
 	return 0
@@ -23064,7 +23064,7 @@ function main() returns ExitCode
 		_ = peekUT(u)
 		kV = lg(0)
 	end 'w1'
-	var s = spawn Sy.create(0)
+	let s = spawn Sy.create(0)
 	try s.take(u) otherwise ignore
 	s.handle.shutdown()
 	s.wait()
@@ -23120,7 +23120,7 @@ function main() returns ExitCode
 		_ = peekUT(uV)
 		k = lg(0)
 	end 'w1'
-	var sk = spawn Sk.create(uV)
+	let sk = spawn Sk.create(uV)
 	sk.handle.shutdown()
 	sk.wait()
 	return 0
@@ -23175,7 +23175,7 @@ function main() returns ExitCode
 	var h = Hd.create(UT.none)
 	let uV = UT.have(Tk.create(1))
 	keepUT(uV, h: h)
-	var s = spawn Sh3.create(0)
+	let s = spawn Sh3.create(0)
 	try s.takeH(h) otherwise ignore
 	s.handle.shutdown()
 	s.wait()
@@ -23230,7 +23230,7 @@ function main() returns ExitCode
 	let h = Hd.create(UT.have(Tk.create(1)))
 	readHd(h)
 	readHd(h)
-	var s = spawn Sh3.create(0)
+	let s = spawn Sh3.create(0)
 	try s.takeH(h) otherwise ignore
 	s.handle.shutdown()
 	s.wait()
@@ -23272,7 +23272,7 @@ end 'Sy'
 
 function main() returns ExitCode
 	let u = UT.have(Tk.create(1))
-	var s = spawn Sy.create(0)
+	let s = spawn Sy.create(0)
 	match u 'x1'
 		none then break
 		have(z) then break
@@ -23327,7 +23327,7 @@ function main() returns ExitCode
 	let d = UT.have(Tk.create(7))
 	let u = UT.have(Tk.create(1))
 	_ = peekUT(u)
-	var s = spawn Sy.create(0)
+	let s = spawn Sy.create(0)
 	match d 'x1'
 		none then break
 		have then try s.take(u) otherwise ignore
@@ -23384,7 +23384,7 @@ end 'peekUT'
 function main() returns ExitCode
 	let u = UT.have(Tk.create(1))
 	_ = peekUT(u)
-	var s = spawn Sy.create(0)
+	let s = spawn Sy.create(0)
 	if lg(1) != 0 'i1'
 		try s.take(u) otherwise ignore
 	end 'i1' else 'e2'
@@ -23441,7 +23441,7 @@ end 'peekUT'
 
 function main() returns ExitCode
 	var u = UT.have(Tk.create(1))
-	var s = spawn Sy.create(0)
+	let s = spawn Sy.create(0)
 	var kV = 2 as Num
 	while kV != 0 'w1'
 		_ = peekUT(u)
@@ -23503,7 +23503,7 @@ function main() returns ExitCode
 	let v = UT.have(Tk.create(2))
 	_ = peekUT(u)
 	_ = peekUT(v)
-	var s = spawn Sy.create(0)
+	let s = spawn Sy.create(0)
 	try s.take((u if lg(1) != 0 else v)) otherwise ignore
 	s.handle.shutdown()
 	s.wait()
@@ -23559,7 +23559,7 @@ function main() returns ExitCode
 	let c = idUT(u)
 	_ = peekUT(c)
 	_ = peekUT(c)
-	var s = spawn Sy.create(0)
+	let s = spawn Sy.create(0)
 	try s.take(c) otherwise ignore
 	s.handle.shutdown()
 	s.wait()
@@ -24295,7 +24295,7 @@ end 'peekUT'
 
 function main() returns ExitCode
 	let u = UT.have(Tk.create(1))
-	var s = spawn Sy.create(0)
+	let s = spawn Sy.create(0)
 	match u 'x1'
 		none then break
 		have then _ = peekUT(u)
@@ -24352,7 +24352,7 @@ end 'peekUT'
 
 function main() returns ExitCode
 	let u = UT.have(Tk.create(1))
-	var s = spawn Sy.create(0)
+	let s = spawn Sy.create(0)
 	_ = peekUT(u)
 	try s.take((u if lg(1) != 0 else u)) otherwise ignore
 	s.handle.shutdown()
@@ -24405,7 +24405,7 @@ end 'peekUT'
 function main() returns ExitCode
 	let uV = UT.have(Tk.create(1))
 	_ = peekUT(uV)
-	var sk = spawn Sk.create((uV if lg(1) != 0 else uV))
+	let sk = spawn Sk.create((uV if lg(1) != 0 else uV))
 	sk.handle.shutdown()
 	sk.wait()
 	return 0
@@ -24557,7 +24557,7 @@ end 'peekUT'
 
 function main() returns ExitCode
 	var u = UT.have(Tk.create(1))
-	var s = spawn Sy.create(0)
+	let s = spawn Sy.create(0)
 	var kV = 2 as Num
 	while kV != 0 'w1'
 		_ = peekUT(u)
@@ -24613,7 +24613,7 @@ end 'peekUT'
 function main() returns ExitCode
 	let d = UT.have(Tk.create(7))
 	let u = UT.have(Tk.create(1))
-	var s = spawn Sy.create(0)
+	let s = spawn Sy.create(0)
 	_ = peekUT(u)
 	match d 'x1'
 		none then try s.take(u) otherwise ignore
@@ -24721,7 +24721,7 @@ end 'peekUT'
 function main() returns ExitCode
 	let d = UT.have(Tk.create(7))
 	let u = UT.have(Tk.create(1))
-	var s = spawn Sy.create(0)
+	let s = spawn Sy.create(0)
 	_ = peekUT(u)
 	match d 'x1'
 		none then try s.take(u) otherwise ignore
@@ -25166,7 +25166,7 @@ end 'stashDirect'
 function main() returns ExitCode
 	let uV = UT.have(Tk.create(1))
 	var g = Hd.create(UT.none)
-	var sy = spawn Sy.create(0)
+	let sy = spawn Sy.create(0)
 	match uV 'x1'
 		none then break
 		have then break
@@ -25219,7 +25219,7 @@ end 'stashPush'
 function main() returns ExitCode
 	let u = UT.have(Tk.create(1))
 	var b = UTArray.create(0)
-	var sy = spawn Sy.create(0)
+	let sy = spawn Sy.create(0)
 	match u 'x1'
 		none then break
 		have then break
@@ -25276,7 +25276,7 @@ end 'readOnly'
 
 function main() returns ExitCode
 	let u = UT.have(Tk.create(1))
-	var sy = spawn Sy.create(0)
+	let sy = spawn Sy.create(0)
 	match u 'x1'
 		none then break
 		have then _ = readOnly(u)
@@ -25332,7 +25332,7 @@ end 'readOnly'
 
 function main() returns ExitCode
 	let u = UT.have(Tk.create(1))
-	var sy = spawn Sy.create(0)
+	let sy = spawn Sy.create(0)
 	match u 'x1'
 		none then break
 		have then break
@@ -25389,7 +25389,7 @@ end 'viaRead'
 
 function main() returns ExitCode
 	var u = UT.have(Tk.create(1))
-	var sy = spawn Sy.create(0)
+	let sy = spawn Sy.create(0)
 	match u 'x1'
 		none then break
 		have then viaRead(u)
@@ -25445,7 +25445,7 @@ end 'viaRead'
 
 function main() returns ExitCode
 	var u = UT.have(Tk.create(1))
-	var sy = spawn Sy.create(0)
+	let sy = spawn Sy.create(0)
 	match u 'x1'
 		none then break
 		have then break
@@ -25510,7 +25510,7 @@ end 'readHdOnly'
 
 function main() returns ExitCode
 	let h = Hd.create(UT.have(Tk.create(1)))
-	var sy = spawn Sy.create(0)
+	let sy = spawn Sy.create(0)
 	match h.u 'x1'
 		none then break
 		have then _ = readHdOnly(h)
@@ -25574,7 +25574,7 @@ end 'readHdOnly'
 
 function main() returns ExitCode
 	let h = Hd.create(UT.have(Tk.create(1)))
-	var sy = spawn Sy.create(0)
+	let sy = spawn Sy.create(0)
 	match h.u 'x1'
 		none then break
 		have then break

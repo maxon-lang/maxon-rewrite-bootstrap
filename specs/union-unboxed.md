@@ -451,7 +451,7 @@ service Counter
 end 'Counter'
 
 function main() returns ExitCode
-	var h = spawn Counter.create()
+	let h = spawn Counter.create()
 	let gone = try await h.count(true) otherwise FileCount.unreadable
 	let there = try await h.count(false) otherwise FileCount.unreadable
 	let first = match gone 'kind'
@@ -519,7 +519,7 @@ function weigh(s Shape) returns Coord
 end 'weigh'
 
 function main() returns ExitCode
-	var h = spawn Store.create()
+	let h = spawn Store.create()
 	let s = Shape.dot(Point.create(10, y: 20, label: "cde{2}"))
 	let mine = weigh(s)
 	let r = try await h.keep(freeze(s)) otherwise 0
@@ -572,7 +572,7 @@ service Store
 end 'Store'
 
 function main() returns ExitCode
-	var h = spawn Store.create()
+	let h = spawn Store.create()
 	let s = freeze(Shape.cell(Cell.create(7, label: "cde{2}")))
 	let w = s.clone()
 	let r = try await h.keep(s) otherwise 0
@@ -636,7 +636,7 @@ function weigh(s Shape) returns Coord
 end 'weigh'
 
 function main() returns ExitCode
-	var h = spawn Store.create()
+	let h = spawn Store.create()
 	let s = freeze(Shape.cell(Cell.create(5, label: "ab{1}")))
 	let a = s.clone()
 	let b = s.clone()
@@ -687,7 +687,7 @@ function weigh(n Note) returns Count
 end 'weigh'
 
 function main() returns ExitCode
-	var h = spawn Store.create()
+	let h = spawn Store.create()
 	let n = Note.text("abc{1}")
 	let a = n.clone()
 	let b = n.clone()
@@ -760,7 +760,7 @@ function twoWords() returns WordArray
 end 'twoWords'
 
 function main() returns ExitCode
-	var h = spawn Store.create()
+	let h = spawn Store.create()
 	var blob = freeze(Blob.nothing)
 	blob = freeze(Blob.bytes(nineBytes()))
 	var other = freeze(Blob.nothing)
@@ -1699,7 +1699,7 @@ service Store
 end 'Store'
 
 function main() returns ExitCode
-	var h = spawn Store.create()
+	let h = spawn Store.create()
 	let spotted = Wide.spot(Point.create(5, label: "ab{1}"))
 	let texted = Wide.text("xyz{2}")
 	var last = Wide.idle

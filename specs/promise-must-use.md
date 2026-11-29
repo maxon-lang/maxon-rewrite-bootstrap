@@ -281,7 +281,7 @@ service Echo
 end 'Echo'
 
 function main() returns ExitCode
-	var h = spawn Echo.create()
+	let h = spawn Echo.create()
 	_ = try h.say("a") otherwise panic("a running service with room takes the send")
 	print("sent\n")
 	h.handle.shutdown()

@@ -72,7 +72,7 @@ service Counter
 end 'Counter'
 
 function main() returns ExitCode
-	var h = spawn Counter.create()
+	let h = spawn Counter.create()
 	try h.add(3) otherwise panic("add 3")
 	try h.add(4) otherwise panic("add 4")
 	let n = try await h.total() otherwise 0
@@ -125,7 +125,7 @@ service Sorter
 end 'Sorter'
 
 function main() returns ExitCode
-	var h = spawn Sorter.create()
+	let h = spawn Sorter.create()
 	var n = 40 as Integer
 	while n > 0 'fill'
 		try h.add(n) otherwise panic("add")
@@ -171,7 +171,7 @@ service Scaler
 end 'Scaler'
 
 function main() returns ExitCode
-	var h = spawn Scaler.create()
+	let h = spawn Scaler.create()
 	let n = try await h.scale(6) otherwise 0
 	print("scaled={n}\n")
 	let result = try n as ExitCode otherwise panic("out of range")
@@ -218,7 +218,7 @@ end 'Churner'
 function main() returns ExitCode
 	var replies = ChurnReplyArray.create(0)
 	for _ in 0 upto ChurnerCount 'eachChurner'
-		var h = spawn Churner.create()
+		let h = spawn Churner.create()
 		replies.push(try h.churn(RoundsPerChurner) otherwise panic("churn"))
 		h.handle.shutdown()
 		h.wait()
@@ -273,7 +273,7 @@ service Reader
 end 'Reader'
 
 function main() returns ExitCode
-	var h = spawn Reader.create()
+	let h = spawn Reader.create()
 	let n = try await h.read() otherwise 0
 	print("n={n}\n")
 	h.handle.shutdown()
@@ -365,7 +365,7 @@ service Printer
 end 'Printer'
 
 function main() returns ExitCode
-	var printer = spawn Printer.create()
+	let printer = spawn Printer.create()
 	try printer.show(1) otherwise panic("show 1")
 	try printer.show(2) otherwise panic("show 2")
 	try printer.show(3) otherwise panic("show 3")
@@ -411,7 +411,7 @@ service Printer
 end 'Printer'
 
 function main() returns ExitCode
-	var printer = spawn Printer.create()
+	let printer = spawn Printer.create()
 	try printer.show(1) otherwise panic("show 1")
 	try printer.show(2) otherwise panic("show 2")
 	try printer.show(3) otherwise panic("show 3")
@@ -450,7 +450,7 @@ service Counter
 end 'Counter'
 
 function main() returns ExitCode
-	var h = spawn Counter.create()
+	let h = spawn Counter.create()
 	let n = try await h.add(7) otherwise 0
 	let result = try n as ExitCode otherwise panic("out of range")
 	h.handle.shutdown()

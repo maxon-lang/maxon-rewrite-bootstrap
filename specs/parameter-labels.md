@@ -623,7 +623,7 @@ end 'Calc'
 export typealias Integer = int(i64.min to i64.max)
 // --- file: main.maxon
 function main() returns ExitCode
-	var h = spawn sub.Calc.create()
+	let h = spawn sub.Calc.create()
 	let total = try await h.add(1, extra: 2) otherwise 0
 	let result = try total as ExitCode otherwise panic("out of range")
 	h.handle.shutdown()

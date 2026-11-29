@@ -370,8 +370,8 @@ service Quick
 end 'Quick'
 
 function main() returns ExitCode
-	var slow = spawn Slow.create()
-	var quick = spawn Quick.create()
+	let slow = spawn Slow.create()
+	let quick = spawn Quick.create()
 	var ps = ReplyPromiseArray.create(0)
 	ps.push(try slow.value() otherwise panic("send slow"))
 	ps.push(try quick.value() otherwise panic("send quick"))

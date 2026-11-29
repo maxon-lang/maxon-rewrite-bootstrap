@@ -688,11 +688,11 @@ function requireEnds(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 end 'requireEnds'
 
 // stateOwnersUnended is the owner analysis's finding of a service whose state holds owners of services and whose type does
-// not implement Ends: the service would drop them when it stops, and an owner is never dropped. It is reported only where the
-// compile asks for the owner analysis's findings (Checker.reportsOwners), with no fix: the owners are ended in a finish, which
+// not implement Ends: the service would drop them when it stops, and an owner is never dropped. It is reported as the owner
+// analysis's findings are (reportsOwnerFindings), with no fix: the owners are ended in a finish, which
 // the program writes.
 function stateOwnersUnended(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, td ast.TypeDecl, state ast.TypeID, mutates errs diag.ErrorList)
-	if not c.reportsOwners or p.modules[c.modIdx].isLibrary or not ast.holdsOwner(ms.types, reads: p.types, t: state) 'unreported'
+	if not reportsOwnerFindings(c, p: p, linear: true) or not ast.holdsOwner(ms.types, reads: p.types, t: state) 'unreported'
 		return
 	end 'unreported'
 	let stateName = nameOfType(p, ms: ms, t: state)

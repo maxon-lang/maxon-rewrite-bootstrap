@@ -62,7 +62,7 @@ service Counter implements Tally
 end 'Counter'
 
 function main() returns ExitCode
-	var counter = spawn Counter.create()
+	let counter = spawn Counter.create()
 	let h = (counter.handle) as Tally.handle
 	try h.add(4) otherwise panic("send add 4")
 	try h.add(5) otherwise panic("send add 5")
@@ -192,7 +192,7 @@ function drive(b Bumper.handle) returns Integer
 end 'drive'
 
 function main() returns ExitCode
-	var counter = spawn Counter.create()
+	let counter = spawn Counter.create()
 	let result = try drive(counter.handle) as ExitCode otherwise panic("out of range")
 	counter.handle.shutdown()
 	counter.wait()
@@ -1191,7 +1191,7 @@ function probeNumber(n Integer) returns Integer
 end 'probeNumber'
 
 function main() returns ExitCode
-	var counter = spawn Counter.create()
+	let counter = spawn Counter.create()
 	let fromHandle = probe(counter.handle)
 	let fromInteger = probeNumber(1)
 	let result = try (fromHandle + fromInteger) as ExitCode otherwise panic("out of range")
@@ -1256,9 +1256,9 @@ function drive(t Tally.handle, by Integer) returns Integer
 end 'drive'
 
 function main() returns ExitCode
-	var counter = spawn Counter.create()
+	let counter = spawn Counter.create()
 	let fromCounter = drive(counter.handle, by: 3)
-	var ledger = spawn Ledger.create()
+	let ledger = spawn Ledger.create()
 	let fromLedger = drive(ledger.handle, by: 4)
 	let result = try (fromCounter + fromLedger) as ExitCode otherwise panic("out of range")
 	ledger.handle.shutdown()
@@ -1464,7 +1464,7 @@ service Averager
 end 'Averager'
 
 function main() returns ExitCode
-	var h = spawn Averager.create()
+	let h = spawn Averager.create()
 	try h.take(20.25) otherwise panic("send take 20.25")
 	try h.take(21.5) otherwise panic("send take 21.5")
 	try h.take(22.75) otherwise panic("send take 22.75")
@@ -1588,9 +1588,9 @@ end 'through'
 
 function main() returns ExitCode
 	let f = bumpSource
-	var first = spawn Fixed.create(1)
+	let first = spawn Fixed.create(1)
 	f(first)
-	var second = spawn Fixed.create(5)
+	let second = spawn Fixed.create(5)
 	through(bumpSource, source: second)
 	let direct = try await first.value() otherwise 0
 	let passed = try await second.value() otherwise 0
@@ -1630,7 +1630,7 @@ end 'Fixed'
 
 function main() returns ExitCode
 	let f = function(s Source.handle) gives (try await s.value() otherwise 0)
-	var fixed = spawn Fixed.create(3)
+	let fixed = spawn Fixed.create(3)
 	let result = try f(fixed.handle) as ExitCode otherwise panic("out of range")
 	fixed.handle.shutdown()
 	fixed.wait()
@@ -1692,7 +1692,7 @@ end 'Holder'
 
 function main() returns ExitCode
 	let holder = Holder.create(Doubling.create(2))
-	var counter = spawn Counter.create()
+	let counter = spawn Counter.create()
 	holder.probe.read(counter)
 	let result = try (try await counter.total() otherwise 0) as ExitCode otherwise panic("out of range")
 	counter.handle.shutdown()
@@ -2024,9 +2024,9 @@ typealias PingerHandles = Array with Pinger.handle
 
 function main() returns ExitCode
 	var handles = PingerHandles.create(0)
-	var a = spawn A.create()
+	let a = spawn A.create()
 	handles.push((a.handle) as Pinger.handle)
-	var b = spawn B.create()
+	let b = spawn B.create()
 	let w = try await b.ping() otherwise 0
 	print("{handles.count()} {w}\n")
 	b.handle.shutdown()
@@ -2077,9 +2077,9 @@ service B implements Pinger
 end 'B'
 
 function main() returns ExitCode
-	var a = spawn A.create()
+	let a = spawn A.create()
 	let h = (a.handle) as Pinger.handle
-	var b = spawn B.create()
+	let b = spawn B.create()
 	let v = try await h.ping() otherwise 0
 	let w = try await b.ping() otherwise 0
 	print("{v} {w}\n")
@@ -2289,8 +2289,8 @@ service B implements Pinger
 end 'B'
 
 function main() returns ExitCode
-	var b = spawn B.create()
-	var a = spawn A.create()
+	let b = spawn B.create()
+	let a = spawn A.create()
 	let h = (a.handle) as Pinger.handle
 	let v = try await h.ping() otherwise 0
 	let w = try await b.ping() otherwise 0

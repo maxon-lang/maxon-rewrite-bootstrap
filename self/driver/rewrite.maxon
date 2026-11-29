@@ -382,14 +382,8 @@ function rewriteOwners(roots ast.StringList) returns ExitCode
 			continue 'programs'
 		end 'other'
 		let tier = corpusTierOf(program)
-		if tier == runtimeTierDir 'runtime'
-			print("not rewritten  {program}: a test of the runtime, which fix does not compile in its tier\n")
-			continue 'programs'
-		end 'runtime'
 		checked = increment(checked)
-		var prog = programAt(program)
-		prog.endsOwners = true
-		prog.inLibrary = tier == libraryTierDir
+		let prog = ownersProgramAt(program, tier: tier)
 		let outcome = fixProgram(prog, libraries: noFixLibraries(), expected: table.Option.none, watches: ast.StringList.create(0), only: table.Option.none)
 		print(outcome.said)
 		for i in 0 upto outcome.files.count() 'files'
@@ -399,9 +393,7 @@ function rewriteOwners(roots ast.StringList) returns ExitCode
 				print("written  {outcome.files[i].path}\n")
 			end 'changed'
 		end 'files'
-		var left = programAt(program)
-		left.endsOwners = true
-		left.inLibrary = tier == libraryTierDir
+		let left = ownersProgramAt(program, tier: tier)
 		let errs = checkFixing(left, libraries: noFixLibraries())
 		for e in errs 'left'
 			print("unended  {e.format()}\n")
@@ -411,6 +403,15 @@ function rewriteOwners(roots ast.StringList) returns ExitCode
 	print("checked {checked} programs that spawn; wrote the ends of owners in {written} files; {unended} diagnostics are left, listed above\n")
 	return 0
 end 'rewriteOwners'
+
+// ownersProgramAt is the program at path, checked in the tier of the corpus that holds it, with the owner analysis reported.
+function ownersProgramAt(path String, tier String) returns FixProgram
+	var prog = programAt(path)
+	prog.endsOwners = true
+	prog.inLibrary = tier == libraryTierDir
+	prog.inRuntime = tier == runtimeTierDir
+	return prog
+end 'ownersProgramAt'
 
 // serviceProgramsOf adds to programs the programs that root holds: a file is one; a directory of the corpus of tests holds a
 // program in each of its files, and a project in each directory of its modules; any other directory is one project.

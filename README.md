@@ -7621,14 +7621,21 @@ differs from Maxon" in the same change. A change to the syntax touches many prog
   `throw`, a handler `otherwise return ...`), what it would decide as `E3919`, and the fix of each writes, in the reverse
   order of binding, `x.handle.shutdown()` and `x.wait()` in a task, or `x.shutdown()` in a service's own code (a message, a
   factory, a finish or a method of the service), before the exit; a return that computes its value takes it into a local
-  first. A bare `spawn` statement becomes `_ = spawn ...` in a service's code and a binding in a task, and so does a
-  one-shot `_ = spawn ...` in a task, whose end would not wait for it; the next round ends the binding. An owner
+  first. A return or a throw that is a match arm's action, which is one statement, has its ends on lines before the match
+  where every arm of the match leaves the function and nothing in it names the owners (`matchLeavingFix`). A local array of
+  owners is walked out by its drain, each element ended so, and a call of `Process.exit` ends the paths through it as a
+  panic does. A bare `spawn` statement, or a `try spawn ...` one, becomes `_ = spawn ...` in a service's code and a binding
+  in a task, and so does a one-shot `_ = spawn ...` in a task, whose end would not wait for it; the next round ends the
+  binding. That one-shot is the rewrite's preference, not what `E3919` decides: only the findings that are
+  (`reportsOwnerFindings`, `ownersReported`) are reported by a compile that does not ask for the rewrite's. An owner
   returned, moved or ended on its own is left alone, and so is one whose handle the scope hands on to be kept (into a
   field, an element, a return, or a built-in such as a collection's `push`): it is meant to live as long as that holder,
   and like an owner held by a field of an owned value or by a service's state (`E3956` without `Ends`) it is listed and not
   written, with the cause `ownerUnended`, which the conversion of the spec tests skips by (`self/driver/skips.tsv`). A test
-  that expects a diagnostic and a test of the runtime tier are left alone; a test of the library tier is checked there.
-  The same findings are what `E3919` will report.
+  that expects a diagnostic is left alone; a test of the library tier is checked there, and one of the runtime tier as the
+  runner compiles it, one module with the runtime's files (`FixProgram.inRuntime`). The conversion of a spec test that
+  expects a diagnostic writes the ends too, leaving the errors it expects (`Kept`). The same findings are what `E3919` will
+  report.
 - **`minimaxon fmt [--check] <path>...`** is the tool for a layout change (a rule about spaces, indentation, blank
   lines or comments): change the rule in the parser or the grammar, run `minimaxon fmt self runtime tests docs README.md`,
   then check. It rewrites every `.maxon` file under the paths, and the fenced blocks of `.md` files that are tagged

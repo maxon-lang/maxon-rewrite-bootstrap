@@ -969,7 +969,7 @@ service Reader
 end 'Reader'
 
 function main() returns ExitCode
-	var reader = spawn Reader.create()
+	let reader = spawn Reader.create()
 	let holder = Holder.around() as Holder
 	let total = try await reader.read(holder) otherwise 0
 	if total != 14 'total'

@@ -10,6 +10,9 @@ export typealias Amount = int(0 to 10000000)
 // ackEvery is how many accepts the server answers with one `a`: the peer's ackEvery (bench/idle/peer).
 let ackEvery = 64 as Amount
 
+// Conns holds the owner of each connection's service.
+typealias Conns = Array with Conn.owner
+
 service Conn implements Ends
 	var client as TcpClient
 	var wakes as Amount
@@ -73,6 +76,8 @@ function main() returns ExitCode
 	end 'bind'
 	print("listening {listener.port()} {Process.id()}\n")
 	var control = try listener.accept() otherwise panic("the control connection")
+	var conns = Conns.create(0)
+	conns.reserve(wanted as ElementIndex)
 	let heapBefore = HeapStats.process()
 	var accepted = 0 as Amount
 	var batch = 0 as Amount
@@ -82,6 +87,10 @@ function main() returns ExitCode
 			print("server: an accept failed after {accepted}\n")
 			try control.close() otherwise ignore
 			try listener.close() otherwise ignore
+			for conn2 in conns.drain() 'connsDrained'
+				conn2.handle.shutdown()
+				conn2.wait()
+			end 'connsDrained'
 			return 1
 		end 'accept'
 		if accepted == 0 'first'
@@ -89,6 +98,7 @@ function main() returns ExitCode
 		end 'first'
 		let conn = spawn Conn.create(client)
 		try conn.start() otherwise panic("a send to a service that runs")
+		conns.push(conn)
 		accepted = accepted + 1
 		batch = try batch + 1 otherwise 0
 		if batch == ackEvery 'batch'

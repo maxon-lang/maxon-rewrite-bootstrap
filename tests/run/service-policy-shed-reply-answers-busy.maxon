@@ -28,9 +28,9 @@ end 'Store'
 
 function main() returns ExitCode
 	let s = spawn Store.create()
-	var replies = [try s.put(0) otherwise return 1]
+	var replies = [try s.put(0) otherwise panic("a running service takes the send")]
 	for i in 1 to 12 'send'
-		replies.push(try s.put(i) otherwise return 1)
+		replies.push(try s.put(i) otherwise panic("a running service takes the send"))
 	end 'send'
 	var values = 0 as Amount
 	var zeros = 0 as Amount

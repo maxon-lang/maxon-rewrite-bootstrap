@@ -11,7 +11,7 @@
 //> every run ran
 typealias Arguments = Array with String
 
-typealias Writers = Array with Writer.handle
+typealias Writers = Array with Writer.owner
 
 // How many services write and run files at once, and how many files each writes and runs.
 let writers = 6
@@ -112,7 +112,7 @@ function main() returns ExitCode
 	var pool = Writers.create(0)
 	for _ in 0 upto writers 'spawn'
 		let writer = spawn Writer.create()
-		pool.push(writer.handle)
+		pool.push(writer)
 	end 'spawn'
 	var label = 0 as Count
 	for w in pool 'send'
@@ -131,6 +131,10 @@ function main() returns ExitCode
 	end 'clean' else 'failed'
 		print("a run failed, the first: {first}\n")
 	end 'failed'
+	for w in pool.drain() 'poolDrained'
+		w.handle.shutdown()
+		w.wait()
+	end 'poolDrained'
 	try Directory.delete(path(dir)) otherwise panic("cannot remove the directory")
 	return 0
 end 'main'
