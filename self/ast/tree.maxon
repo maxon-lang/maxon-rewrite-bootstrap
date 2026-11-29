@@ -104,6 +104,9 @@ let labelNameToApostrophe = 2 as diag.U32
 // asKeywordToType is how many bytes the type of a cast lies after its 'as': 'as' and a space.
 let asKeywordToType = 3 as diag.U32
 
+// letKeywordToName is how many bytes the name of a binding lies after its 'let': 'let' and a space.
+let letKeywordToName = 4 as diag.U32
+
 // aliasEqualsWidth is the width of the `=` between a typealias's name and its type.
 let aliasEqualsWidth = 1 as Count
 
@@ -223,8 +226,8 @@ export type Tree
 		return records[id as Count].start
 	end 'startOf'
 
-	// reportStartOf is where a diagnostic about a node points, as maxon places it: a call at the name it calls, a member at
-	// its name, a declaration at its name, and any other node at its start.
+	// reportStartOf is where a diagnostic about a node points, as maxon places it: a call at the name it calls (the last name of a
+	// qualified one), a member at its name, a declaration at its name, and any other node at its start.
 	export function reportStartOf(id NodeID) returns diag.U32
 		if isDeclarationKind(records[id as Count].kind) 'declaration'
 			return self.declNameStart(id)
@@ -239,8 +242,17 @@ export type Tree
 		if records[callee].kind == NodeKind.memberExpr 'member'
 			return self.memberNameStart(callee as NodeID)
 		end 'member'
+		if records[callee].kind == NodeKind.nameExpr 'name'
+			return self.nameExprStart(callee as NodeID)
+		end 'name'
 		return records[callee].start
 	end 'reportStartOf'
+
+	// nameExprStart is where the name of a name expression starts: its own start, or the last name of a qualified one that the
+	// resolver made a name, whose start is the head's.
+	export function nameExprStart(id NodeID) returns diag.U32
+		return try records[id as Count].a - 1 otherwise panic("a name expression names nothing")
+	end 'nameExprStart'
 
 	// endKeywordStart is where the 'end' that an end label closes starts: the layout puts one space between it and the label's
 	// apostrophe, which comes before the label's name.
@@ -257,6 +269,11 @@ export type Tree
 	export function castKeywordStart(typeRef NodeID) returns diag.U32
 		return try records[typeRef as Count].start - asKeywordToType otherwise panic("a cast's type starts before its 'as'")
 	end 'castKeywordStart'
+
+	// letKeywordStart is where the 'let' of a binding starts, given the binding's declaration.
+	export function letKeywordStart(id NodeID) returns diag.U32
+		return try self.declNameStart(id) - letKeywordToName otherwise panic("a binding's name starts before its 'let'")
+	end 'letKeywordStart'
 
 	// declNameStart is where the name of a declaration starts, after its modifiers and its keyword.
 	export function declNameStart(id NodeID) returns diag.U32

@@ -304,7 +304,10 @@ function visitConst(mutates w ConstOrder, c Checker, p ast.Project, ms ast.Modul
 		return true
 	end 'done'
 	if st == constVisiting 'cycle'
-		let off = p.modules[c.modIdx].decls[ord as Count].offset(ms.tree())
+		// maxon reports the cycle at the last constant of the path, the one whose value names the constant found again.
+		let lastAt = try w.path.count() - 1 otherwise panic("a constant is visited with no path")
+		let namer = try w.path.get(lastAt) otherwise panic("a constant is visited with no path")
+		let off = p.modules[c.modIdx].decls[namer as Count].offset(ms.tree())
 		checkFail(c.modID, off: off, code: diag.errDependsOnItself, msg: diag.circularConstants(constCycle(p.modules[c.modIdx], path: w.path, ord: ord)), errs: errs)
 		return false
 	end 'cycle'
@@ -466,14 +469,14 @@ function checkConst(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	end 'typed'
 end 'checkConst'
 
-// refusesStaticLet refuses a static let of the type owner that has to be one for each type, and tells whether it did, as Swift
+// refusesStaticLet refuses, at its 'let', a static let of the type owner that has to be one for each type, and tells whether it did, as Swift
 // refuses a static stored property of a generic type or in an extension of a protocol: a generic type's would be one for each
 // of its instances, and an interface's one for each type that implements it.
 function refusesStaticLet(mutates c Checker, p ast.Project, ms ast.ModuleState, cd ast.ConstDecl, owner ast.TypeID, mutates errs diag.ErrorList) returns bool
 	if owner == ast.noType 'module'
 		return false
 	end 'module'
-	let off = ms.tree().reportStartOf(cd.id)
+	let off = ms.tree().letKeywordStart(cd.id)
 	let ownerName = ast.typeName(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: owner))
 	if ast.typeKind(ms.types, reads: p.types, t: owner) == ast.TypeKind.interfaceTy 'interface'
 		checkFail(c.modID, off: off, code: diag.errUnsupportedFeature, msg: interfaceStaticRefusal("let", name: ownerName), errs: errs)

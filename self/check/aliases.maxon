@@ -14,9 +14,11 @@ type AliasWalk
 	export var state as ByteArray
 	// path is the typealiases being visited, outermost first.
 	export var path as OrdinalList
+	// via is where the typealias being visited is named by the one that names it: where a cycle that it closes is reported.
+	export var via as diag.U32
 
 	static function make(declCount Count) returns AliasWalk
-		return AliasWalk{state: ByteArray.create(declCount), path: OrdinalList.create(0)}
+		return AliasWalk{state: ByteArray.create(declCount), path: OrdinalList.create(0), via: 0 as diag.U32}
 	end 'make'
 end 'AliasWalk'
 
@@ -66,26 +68,27 @@ function isInstanceAlias(p ast.Project, ref ast.DeclRef) returns bool
 	end 'd'
 end 'isInstanceAlias'
 
-function pushIfInstanceAlias(p ast.Project, consumes ref ast.DeclRef, mutates out DeclRefList)
+function pushIfInstanceAlias(p ast.Project, consumes ref ast.DeclRef, off diag.U32, mutates out DeclRefList, mutates offs ast.U32List)
 	if isInstanceAlias(p, ref: ref) 'alias'
 		out.push(ref)
+		offs.push(off)
 	end 'alias'
 end 'pushIfInstanceAlias'
 
 // namedAliases appends the typealiases of instances that a type reference of the module names, itself or in its type
 // arguments.
-function namedAliases(p ast.Project, ms ast.ModuleState, tr ast.NodeID, mutates out DeclRefList)
+function namedAliases(p ast.Project, ms ast.ModuleState, tr ast.NodeID, mutates out DeclRefList, mutates offs ast.U32List)
 	match consumes ast.nodeDecl(p, ms: ms, node: tr as Count) 'bound'
-		some(ref) then pushIfInstanceAlias(p, ref: ref, out: out)
+		some(ref) then pushIfInstanceAlias(p, ref: ref, off: ms.tree().startOf(tr), out: out, offs: offs)
 		none then break
 	end 'bound'
 	let argsRef = ast.typeRefTypeArgsRef(ms.tree(), id: tr)
 	for i in 0 upto ms.tree().listLen(argsRef) 'args'
-		namedAliases(p, ms: ms, tr: ms.tree().listAt(argsRef, index: i) as ast.NodeID, out: out)
+		namedAliases(p, ms: ms, tr: ms.tree().listAt(argsRef, index: i) as ast.NodeID, out: out, offs: offs)
 	end 'args'
 	let elemsRef = ast.typeRefElemsRef(ms.tree(), id: tr)
 	for i in 0 upto ms.tree().listLen(elemsRef) 'elems'
-		namedAliases(p, ms: ms, tr: ms.tree().listAt(elemsRef, index: i) as ast.NodeID, out: out)
+		namedAliases(p, ms: ms, tr: ms.tree().listAt(elemsRef, index: i) as ast.NodeID, out: out, offs: offs)
 	end 'elems'
 end 'namedAliases'
 
@@ -206,8 +209,7 @@ function visitAlias(mutates w AliasWalk, mutates c Checker, p ast.Project, mutat
 		return
 	end 'done'
 	if st == aliasVisiting 'cycle'
-		let off = p.modules[c.modIdx].decls[ord as Count].offset(ms.tree())
-		checkFail(c.modID, off: off, code: diag.errDependsOnItself, msg: diag.circularTypealias(aliasCycle(p.modules[c.modIdx], path: w.path, ord: ord)), errs: errs)
+		checkFail(c.modID, off: w.via, code: diag.errDependsOnItself, msg: diag.circularTypealias(aliasCycle(p.modules[c.modIdx], path: w.path, ord: ord)), errs: errs)
 		return
 	end 'cycle'
 	w.state[ord as Count] = aliasVisiting
@@ -231,17 +233,19 @@ function declareVisitedAlias(mutates w AliasWalk, mutates c Checker, p ast.Proje
 		extensionDecl(_) then panic("the aliases stage visited an extension")
 	end 'k'
 	var named = DeclRefList.create(0)
+	var offs = ast.U32List.create(0)
 	if a.fn != 0 'function'
 		let refs = funcTypeRefs(p, ms: ms, fn: a.fn)
 		for i in 0 upto refs.count() 'refs'
-			namedAliases(p, ms: ms, tr: refs[i], out: named)
+			namedAliases(p, ms: ms, tr: refs[i], out: named, offs: offs)
 		end 'refs'
 	end 'function' else 'instance'
-		namedAliases(p, ms: ms, tr: a.instance, out: named)
+		namedAliases(p, ms: ms, tr: a.instance, out: named, offs: offs)
 	end 'instance'
 	for i in 0 upto named.count() 'deps'
 		let dep = named[i].clone()
 		if dep.module == c.modID 'own'
+			w.via = try offs.get(i) otherwise panic("a typealias is named at no place")
 			visitAlias(w, c: c, p: p, ms: ms, ord: dep.ordinal, errs: errs)
 		end 'own'
 		if not ast.declType(p, ms: ms, ref: dep).isSome() 'failed'

@@ -129,13 +129,10 @@ export function checkAcyclic(g Graph, p ast.Project) returns table.Option with d
 				end 'fmtCycle'
 				msgBuf.append(" -> ".toByteArray())
 				msgBuf.append(p.modules[ast.modIndex(nextMod)].display().toByteArray())
-				let firstMod = path[at]
-				var secondMod = nextMod
-				if at + 1 < path.count() 'hasSecond'
-					secondMod = path[at + 1]
-				end 'hasSecond'
-				let off = edgeOffset(g, fromMod: firstMod, target: secondMod)
-				return table.Option.some(diag.CompileError.atSite(diag.errDependsOnItself, message: String.from(msgBuf), site: diag.Site.make(firstMod, offset: off)))
+				let namerAt = path.count() - 1
+				let namer = path.get(namerAt)
+				let off = edgeOffset(g, fromMod: namer, target: nextMod)
+				return table.Option.some(diag.CompileError.atSite(diag.errDependsOnItself, message: String.from(msgBuf), site: diag.Site.make(namer, offset: off)))
 			end 'cycleFound'
 		end 'checkLoop'
 		path.push(nextMod)
