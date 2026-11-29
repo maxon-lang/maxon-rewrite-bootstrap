@@ -4008,12 +4008,12 @@ grapheme-clusters.md: grapheme-boundary-odd-ri
 grapheme-clusters.md: grapheme-boundary-skin-tone
 grapheme-clusters.md: grapheme-boundary-zwj-family
 grapheme-clusters.md: grapheme-boundary-zwj-profession
-grapheme-clusters.md: grapheme-break-property-ascii @arm64-macos
-grapheme-clusters.md: grapheme-break-property-cr @arm64-macos
-grapheme-clusters.md: grapheme-break-property-lf @arm64-macos
-grapheme-clusters.md: grapheme-break-property-regional @arm64-macos
-grapheme-clusters.md: grapheme-break-property-zwj @arm64-macos
-grapheme-clusters.md: is-extended-pictographic @arm64-macos
+grapheme-clusters.md: grapheme-break-property-ascii
+grapheme-clusters.md: grapheme-break-property-cr
+grapheme-clusters.md: grapheme-break-property-lf
+grapheme-clusters.md: grapheme-break-property-regional
+grapheme-clusters.md: grapheme-break-property-zwj
+grapheme-clusters.md: is-extended-pictographic
 grapheme-clusters.md: single-byte-grapheme-flag-declines-a-cr
 grapheme-clusters.md: single-byte-grapheme-flag-still-shortcuts-plain-ascii
 grapheme-clusters.md: single-byte-grapheme-flag-survives-concatenation
@@ -6059,7 +6059,7 @@ namespace-qualified-resolution.md: a-void-static-of-a-directory-type-is-called-a
 namespace-qualified-resolution.md: an-argument-label-named-like-a-directory-does-not-shadow-it
 namespace-qualified-resolution.md: an-authors-alias-reached-bare-and-qualified-beside-another-directorys-is-one-type
 namespace-qualified-resolution.md: an-authors-enum-beside-the-librarys-element-index-leaves-the-alias-one-type
-namespace-qualified-resolution.md: an-authors-type-beside-the-librarys-byte-pos-leaves-the-alias-one-type @arm64-macos
+namespace-qualified-resolution.md: an-authors-type-beside-the-librarys-byte-pos-leaves-the-alias-one-type
 namespace-qualified-resolution.md: an-enum-returned-into-a-file-whose-own-alias-takes-its-name-stays-the-enum
 namespace-qualified-resolution.md: contested-bare-call-inside-a-borrow-parses-on-a-worker
 namespace-qualified-resolution.md: contested-bare-call-resolves-past-a-file-private-competitor-declared-first
@@ -8567,7 +8567,7 @@ stdlib-loading.md: stdlib-loading.a-value-returning-user-free-function-outranks-
 stdlib-loading.md: stdlib-loading.ascii-classifiers-from-stdlib
 stdlib-loading.md: stdlib-loading.both-print-modules-from-stdlib
 stdlib-loading.md: stdlib-loading.clock-from-stdlib
-stdlib-loading.md: stdlib-loading.declining-the-single-byte-shortcut-agrees-with-taking-it @arm64-macos
+stdlib-loading.md: stdlib-loading.declining-the-single-byte-shortcut-agrees-with-taking-it
 stdlib-loading.md: stdlib-loading.elapsed-through-a-sibling
 stdlib-loading.md: stdlib-loading.error.print-arity-comes-from-the-stdlib-declaration
 stdlib-loading.md: stdlib-loading.json-has-child-answers-for-an-object-member-only
@@ -8587,7 +8587,7 @@ stdlib-user-shadows.md: stdlib-user-shadows.a-field-of-a-value-of-the-moved-decl
 stdlib-user-shadows.md: stdlib-user-shadows.a-generic-function-binds-the-librarys-byte-in-a-file-declaring-its-own
 stdlib-user-shadows.md: stdlib-user-shadows.a-library-file-is-unaffected-by-an-authors-same-named-export
 stdlib-user-shadows.md: stdlib-user-shadows.a-library-file-is-unaffected-by-an-authors-same-named-type
-stdlib-user-shadows.md: stdlib-user-shadows.a-library-method-calls-the-librarys-function-past-an-authors-extension-method-of-that-name @arm64-macos
+stdlib-user-shadows.md: stdlib-user-shadows.a-library-method-calls-the-librarys-function-past-an-authors-extension-method-of-that-name
 stdlib-user-shadows.md: stdlib-user-shadows.a-library-method-keeps-the-librarys-answer-past-an-authors-extension-method-of-the-same-signature
 stdlib-user-shadows.md: stdlib-user-shadows.a-library-method-keeps-the-librarys-answer-past-an-authors-static-extension-method-of-the-same-signature
 stdlib-user-shadows.md: stdlib-user-shadows.a-librarys-count-and-the-programs-own-count-do-not-mix
