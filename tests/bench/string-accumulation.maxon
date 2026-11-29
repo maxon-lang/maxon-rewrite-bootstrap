@@ -78,3 +78,5 @@ function main() returns ExitCode
 	print("work ns {elapsed}\n")
 	return 0
 end 'main'
+
+//> 110598039

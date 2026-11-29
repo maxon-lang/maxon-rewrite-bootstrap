@@ -150,7 +150,9 @@ try {
 		$exe = Join-Path $work ($source.BaseName + $extension)
 		& $compilerExe build $source.FullName "--target=$Target" -o $exe 2>&1 | Out-Null
 		if ($LASTEXITCODE -ne 0) { throw "$($source.Name) does not compile" }
-		$expected = ((Select-String -Path $source.FullName -Pattern '^//> (.*)$').Matches | ForEach-Object { $_.Groups[1].Value }) -join "`n"
+		$directives = @((Select-String -Path $source.FullName -Pattern '^//> (.*)$').Matches)
+		if ($directives.Count -eq 0) { throw "$($source.Name) has no `//>` line that gives its result" }
+		$expected = ($directives | ForEach-Object { $_.Groups[1].Value }) -join "`n"
 		$runsOf = if ($Target -eq 'x64-linux') { @(Invoke-LinuxRuns $exe) } else { @(Invoke-WindowsRuns $exe) }
 		$wrong = $runsOf.Count -ne $Runs
 		$workTimes = @()
