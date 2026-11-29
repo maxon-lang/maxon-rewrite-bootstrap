@@ -51,9 +51,9 @@ test 'declare'
 	expectDeclared("tests/run/constant-depends-through-match.maxon")
 	expectDeclared("tests/modules/constants")
 	expectDeclared("tests/modules/generics")
-	expectDeclareError("tests/errors/typealias-names-itself.maxon", code: "E2012", line: 5, col: 11)
+	expectDeclareError("tests/errors/typealias-names-itself.maxon", code: "E2012", line: 7, col: 29)
 	expectDeclareError("tests/errors/typealias-of-a-plain-type.maxon", code: "E3917", line: 3, col: 20)
-	expectDeclareError("tests/errors/constant-cycle.maxon", code: "E2012", line: 1, col: 5)
+	expectDeclareError("tests/errors/constant-cycle.maxon", code: "E2012", line: 3, col: 5)
 	expectDeclareError("tests/errors/constant-of-a-noncopyable-type.maxon", code: "E3918", line: 6, col: 5)
 	expectDeclareError("tests/errors/generic-duplicate-type-parameter.maxon", code: "E3006", line: 51, col: 29)
 	expectDeclareError("tests/errors/generic-bound-is-not-an-interface.maxon", code: "E3907", line: 51, col: 59)
@@ -67,5 +67,5 @@ test 'declare'
 	expectDeclareError("tests/errors/clone-is-built-in.maxon", code: "E3006", line: 23, col: 11)
 	expectDeclareError("tests/errors/implements-copyable.maxon", code: "E3921", line: 1, col: 24)
 	expectDeclareError("tests/errors/main-returns-nothing.maxon", code: "E3002", line: 1, col: 10)
-	expectDeclareError("tests/errors/throws-from-main.maxon", code: "E3054", line: 1, col: 41)
+	expectDeclareError("tests/errors/throws-from-main.maxon", code: "E3054", line: 1, col: 10)
 end 'declare'
