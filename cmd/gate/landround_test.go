@@ -494,6 +494,27 @@ func TestTierIIIAmendsWhatTheGateRegeneratesAndPushes(t *testing.T) {
 	}
 }
 
+// The list of passes alone is a status of one line, which starts with a space: the amend takes it as the list of passes.
+func TestTierIIIAmendsTheListOfPassesWhenItIsTheOnlyFileRegenerated(t *testing.T) {
+	repo := newFakeRepo()
+	repo.branchWith("feature", featureSubject, "tests/run/t.maxon", specsPassedPath)
+	repo.advanceMain("Main gains the test", "tests/run/t.maxon", specsPassedPath)
+	l, _, out := scripted(repo, landOptions{gated: true}, nil)
+	l.focused = func() error {
+		repo.dirty = " M " + specsPassedPath
+		return nil
+	}
+	if err := l.run(testCtx); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	if repo.amended != 1 || repo.dirty != "" {
+		t.Errorf("%d amended tips and %q left over, want the list of passes in one amended tip", repo.amended, repo.dirty)
+	}
+	if !slices.Contains(repo.mainTip().paths, specsPassedPath) {
+		t.Errorf("the landed commit changes %v, want %s among them", repo.mainTip().paths, specsPassedPath)
+	}
+}
+
 // A hand-written file that the full gate changes is not the landing's to commit, and nothing is pushed.
 func TestTierIIIStopsWhenTheGateChangesAHandWrittenFile(t *testing.T) {
 	repo := newFakeRepo()
@@ -640,5 +661,9 @@ func TestPorcelainPaths(t *testing.T) {
 	got := porcelainPaths(" M specs/passed.txt\nM  a.go\nR  old.go -> new.go\n\n")
 	if want := []string{"specs/passed.txt", "a.go", "new.go"}; !slices.Equal(got, want) {
 		t.Errorf("the paths are %v, want %v", got, want)
+	}
+	// The one line of a status that only the worktree changed starts with the space of the index's column.
+	if got, want := porcelainPaths(" M specs/passed.txt"), []string{"specs/passed.txt"}; !slices.Equal(got, want) {
+		t.Errorf("the paths of one line are %v, want %v", got, want)
 	}
 }

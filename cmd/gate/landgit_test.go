@@ -293,6 +293,29 @@ func TestLandGitDoesWhatTheFakeAssumes(t *testing.T) {
 		}
 		must(t, "committing again with nothing changed", repo.commitRegenerated(testCtx))
 	})
+
+	t.Run("a status of one changed file", func(t *testing.T) {
+		t.Parallel()
+		const passed = "specs/passed.txt"
+		repo := landGit{dir: t.TempDir(), env: gitTestEnv}
+		path := filepath.Join(repo.dir, filepath.FromSlash(passed))
+		_, err := repo.run(testCtx, "init", "--quiet", "--template=", "--initial-branch=main")
+		must(t, "making the repository", err)
+		must(t, "making specs/", os.MkdirAll(filepath.Dir(path), 0o755))
+		must(t, "writing the list of passes", os.WriteFile(path, []byte("a\n"), 0o644))
+		_, err = repo.run(testCtx, "add", "--all")
+		must(t, "adding the list of passes", err)
+		_, err = repo.run(testCtx, "commit", "--quiet", "--message=The list of passes")
+		must(t, "committing the list of passes", err)
+		must(t, "changing the list of passes", os.WriteFile(path, []byte("b\n"), 0o644))
+		changed, err := repo.trackedChanges(testCtx)
+		if err != nil || changed != " M "+passed {
+			t.Errorf("the status is %q (%v), want the line as git wrote it, with its leading space", changed, err)
+		}
+		if paths := porcelainPaths(changed); !slices.Equal(paths, []string{passed}) {
+			t.Errorf("the paths are %v, want %s", paths, passed)
+		}
+	})
 }
 
 // conflictingRepo is a clone of a new origin whose main has the base's files, with a commit for each of the landing's file sets on

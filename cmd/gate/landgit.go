@@ -140,8 +140,11 @@ func (g landGit) currentBranch(ctx context.Context) (string, error) {
 	return g.run(ctx, "branch", "--show-current")
 }
 
+// trackedChanges is git's porcelain status as it is but for the last line end: the first line starts with the status column
+// that a worktree-only change leaves a space in, which porcelainPaths counts.
 func (g landGit) trackedChanges(ctx context.Context) (string, error) {
-	return g.run(ctx, "status", "--porcelain", "--untracked-files=no")
+	out, err := g.runRaw(ctx, "status", "--porcelain", "--untracked-files=no")
+	return strings.TrimRight(out, "\r\n"), err
 }
 
 func (g landGit) tip(ctx context.Context) (abbrev, subject string, err error) {
