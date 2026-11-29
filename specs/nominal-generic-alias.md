@@ -1139,7 +1139,7 @@ typealias Limit = int(0 to 9)
 typealias Quad = FixedArray with 4 Limit
 
 function main() returns ExitCode
-	let q = Holder.make().slots as Quad
+	let q = pkg.Holder.make().slots as Quad
 	return q.count() as ExitCode
 end 'main'
 ```
@@ -1206,7 +1206,7 @@ typealias Limit = int(0 to 99)
 typealias Highs = Array with Limit
 
 function main() returns ExitCode
-	let h = Holder.make().slots as Highs
+	let h = pkg.Holder.make().slots as Highs
 	return h.count() as ExitCode
 end 'main'
 ```

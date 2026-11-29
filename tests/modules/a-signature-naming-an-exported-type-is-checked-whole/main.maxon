@@ -1,0 +1,8 @@
+// The same field over an exported type: nothing is refused, and the program reads the member.
+function main() returns ExitCode
+	let s = lib.Settings.make()
+	if s.mode.n == 1 'one'
+		return 0
+	end 'one'
+	return 1
+end 'main'

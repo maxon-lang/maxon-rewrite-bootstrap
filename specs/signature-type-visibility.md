@@ -554,7 +554,7 @@ end 'seriesLimit'
 
 // --- file: app/main.maxon
 function main() returns ExitCode
-	return seriesLimit()
+	return api.seriesLimit()
 end 'main'
 ```
 ```maxoncstderr
@@ -1103,11 +1103,11 @@ export function count(b StringArray) returns Tally
 end 'count'
 
 // --- file: pkg/lib.maxon
-typealias StringArray = Array with Tally
+typealias StringArray = Array with alpha.Tally
 
-export typealias Handler = function(StringArray) returns Tally
+export typealias Handler = function(StringArray) returns alpha.Tally
 
-export function apply(h Handler, b StringArray) returns Tally
+export function apply(h Handler, b StringArray) returns alpha.Tally
 	return h(b)
 end 'apply'
 
@@ -1115,7 +1115,7 @@ end 'apply'
 function main() returns ExitCode
 	var b = StringArray.create(0)
 	b.push("x")
-	return count(b) as ExitCode
+	return alpha.count(b) as ExitCode
 end 'main'
 ```
 ```maxoncstderr
@@ -1125,6 +1125,7 @@ error E3167: pkg/<fragment>:14:17: exported function 'pkg.apply' names unexporte
 ```
 
 <!-- test: error.an-alias-walked-from-another-file-judges-its-components-in-its-own-file -->
+<!-- positions: moved -->
 ⚠ **AN ALIAS'S COMPONENTS MEAN WHAT THEY MEAN WHERE THE ALIAS IS WRITTEN.** `Handler` is declared in
 `pkg/lib.maxon`, whose bare `StringArray` is its own unmarked alias. `pkg/use.maxon` declares no
 `StringArray`, so there the bare name would mean the library's `public` one. `apply` is written in
@@ -1143,7 +1144,7 @@ end 'apply'
 
 // --- file: app/main.maxon
 function main() returns ExitCode
-	return apply(function(xs) gives xs.count() as ExitCode)
+	return pkg.apply(function(xs) gives xs.count() as ExitCode)
 end 'main'
 ```
 ```maxoncstderr

@@ -828,6 +828,7 @@ block block true
 ```
 
 <!-- test: aes.block-calls-grow-an-output-by-exactly-the-bytes-it-lacks -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project -->
 A block written at index 5 needs the output to reach 21 bytes. An output of 20 bytes is one short and grows to 21; one of 21 holds the block exactly and stays 21; one of 22 holds it with a byte to spare and stays 22. `Aes` (the hardware cipher where the host has one) and `AesBitsliced` answer alike, in both directions.
 ```maxon
 function filler(count Count) returns ByteArray

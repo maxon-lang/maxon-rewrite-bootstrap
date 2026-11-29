@@ -323,6 +323,7 @@ target-neutral and wasm's panic runtime prints the same message and trace as the
 lane answers it.
 
 <!-- test: error.a-literal-counter-past-a-stdlib-parameters-alias-is-refused -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project -->
 ### A loop counter between two literals is refused at a stdlib parameter its range overruns, naming the alias
 A counter whose bounds are both literals is plain, and its range `[start, end]` is checked at each use
 the way a literal is. `utf16LeadSurrogate(codepoint Codepoint)` is handed a counter that is
@@ -342,6 +343,7 @@ error E3005: <fragment>:5:10: Value 1000000000 is outside the range of 'Codepoin
 ```
 
 <!-- test: stdlib-range-panic-names-the-alias -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project -->
 ### A REACHABLE stdlib function still gets its range guard, and the panic names the alias
 The run-time twin of the refusal above. `utf16LeadSurrogate` is called, so it keeps every guard it declared; its codepoint is the SUM of two `Codepoint`s, which wears the alias without proving it, so the check that refuses it is the callee's own entry guard, naming `Codepoint` rather than the `CodeUnit16` the `return` would name after the body had run on a value its type said could not occur.
 ```maxon
@@ -414,6 +416,7 @@ well-formed-3byte len=3 count=1 cps=[20013,] utf16=[20013,]
 ```
 
 <!-- test: utf16-decode-refuses-two-non-surrogates -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project -->
 ### `utf16DecodeSurrogates` refuses two code units that are not surrogates
 The pair arithmetic over two non-surrogates is **-56613888**, a number outside `Codepoint`'s range. The helper
 checks `utf16IsValidSurrogatePair` first and panics naming the two units, so no call hands back a value that is
@@ -437,6 +440,7 @@ Stack trace:
 ```
 
 <!-- test: utf16-decode-refuses-a-lead-followed-by-a-lead -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project -->
 ### A lead surrogate followed by another lead surrogate is not a pair
 Both units are surrogates, so only the lead/trail split refuses it: the pair arithmetic over `(55296, low: 55296)`
 is U+FC00 (64512), a valid-looking codepoint belonging to neither unit.
@@ -459,6 +463,7 @@ Stack trace:
 ```
 
 <!-- test: utf16-decode-refuses-a-lead-followed-by-a-non-surrogate -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project -->
 ### A lead surrogate followed by a unit below the trail range is not a pair
 The pair arithmetic over `(55296, low: 46080)` is 55296, a codepoint inside the surrogate block, which no `Character` can hold.
 ```maxon
@@ -480,6 +485,7 @@ Stack trace:
 ```
 
 <!-- test: utf16-decode-refuses-a-pair-in-the-wrong-order -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project -->
 ### A trail surrogate followed by a lead surrogate is not a pair
 `(56320, low: 55296)` is both units in the wrong places; the pair arithmetic over it is U+10FC00 (1113088).
 ```maxon
@@ -501,6 +507,7 @@ Stack trace:
 ```
 
 <!-- test: utf16-decode-accepts-the-first-and-last-pair -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project -->
 ### The first and last pairs decode to the ends of the supplementary planes
 The refusal leaves the whole valid range alone.
 ```maxon

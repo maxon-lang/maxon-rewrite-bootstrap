@@ -60,8 +60,8 @@ enum TaskState
 	waiting
 	done
 	failed
-	// recovered is a parse that went on past each syntax error it found: the stages after it run, and its errors are reported
-	// beside theirs.
+	// recovered is a task that went on past each error it found, which refused nothing the check reads
+	// (diag.CompileError.recovered): the check runs, and its errors are reported beside theirs.
 	recovered
 	skipped
 end 'TaskState'

@@ -1824,7 +1824,7 @@ function takesNarrow(p (Bytes, String)) returns ExitCode
 end 'takesNarrow'
 
 function main() returns ExitCode
-	return takesNarrow(Holder.make().pair)
+	return takesNarrow(pkg.Holder.make().pair)
 end 'main'
 ```
 ```maxoncstderr

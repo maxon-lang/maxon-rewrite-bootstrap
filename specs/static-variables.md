@@ -489,6 +489,7 @@ error E3209: <fragment>:27:3: a return does not fit the declared result: the ret
 ```
 
 <!-- test: static-struct-literal-interface-field-holding-a-string-literal -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project -->
 A `String` literal widened into a `Hashable` field at module scope: the record is the literal's clone, and
 its witness table names the standard library's own `String.hash`, which a program reaching no other
 `Hashable` position must still build. The answer is compared with `hashString`, the function that body

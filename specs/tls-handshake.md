@@ -1404,6 +1404,7 @@ tls12-only types=[0,23,65281,10,11,13] name=example.com versions=[]
 ```
 
 <!-- test: tls-handshake.production-entropy-is-fresh-and-consistent -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project -->
 <!-- tier: stdlib/helpers/tls -->
 `TlsClientEntropy.fresh` draws a 32-byte random, a 32-byte session id, a 64-byte PSS salt and one private key per group the config lists, 32 bytes each, with the public key the group derives from it; two draws share nothing; a handshake started from it sends one record, a plaintext handshake record with the legacy record version 0x0301 whose ClientHello carries that random and session id and the nine default suites.
 ```maxon

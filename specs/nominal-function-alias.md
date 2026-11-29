@@ -675,7 +675,7 @@ function run(g Grader) returns ExitCode
 end 'run'
 
 function main() returns ExitCode
-	return run(Holder.make().grade)
+	return run(pkg.Holder.make().grade)
 end 'main'
 ```
 ```maxoncstderr

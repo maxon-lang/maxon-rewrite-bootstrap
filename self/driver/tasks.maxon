@@ -249,8 +249,8 @@ type Outcome
 	var failedModule as Count
 	var failedAcross as bool
 	var skipped as bool
-	// recovered is whether the parse of a module it waited on, directly or not, went on past a syntax error: the check runs,
-	// and nothing after it.
+	// recovered is whether a task it waited on, directly or not, went on past an error that refused nothing the check reads
+	// (TaskState.recovered): the check runs, and nothing after it.
 	var recovered as bool
 
 	// start is what the start of a compile gives the tasks that wait on nothing: what the modules held, and the errors found
@@ -288,7 +288,7 @@ type Outcome
 	end 'merge'
 
 	// ended notes what a task of stage of module, or of the project where across says so, that ran found, and gives the task's
-	// state: a parse whose every error it recovered from fails nothing the check reads (TaskState.recovered).
+	// state: a task whose every error refused nothing the check reads fails nothing (TaskState.recovered).
 	function ended(mutates self, found diag.ErrorList, stage Stage, module Count, across bool) returns TaskState
 		if found.count() == 0 'clean'
 			return TaskState.done
@@ -333,8 +333,8 @@ type Outcome
 		return failed and failedPhase < phaseOf(stage)
 	end 'failedEarlier'
 
-	// refusedEarlier is whether what a task of stage reads may lack what an error refused: a failure in an earlier phase, or a
-	// syntax error a parse recovered from, after which the passes that follow values are not run, as maxon runs them only on
+	// refusedEarlier is whether what a task of stage reads may lack what an error refused: a failure in an earlier phase, or an
+	// error a task went on past (recovered), after which the passes that follow values are not run, as maxon runs them only on
 	// a program it read whole.
 	function refusedEarlier(stage Stage) returns bool
 		return recovered or failedEarlier(stage)
@@ -1259,7 +1259,7 @@ function keepEarliestErrors(graph TaskGraph, states TaskStates, errors ErrorList
 	errs = kept
 end 'keepEarliestErrors'
 
-// allRecovered is whether every error of found is a syntax error that the parse went on past.
+// allRecovered is whether every error of found refused nothing a later stage reads (diag.CompileError.recovered).
 function allRecovered(found diag.ErrorList) returns bool
 	for e in found 'each'
 		if not e.recovered 'stopped'

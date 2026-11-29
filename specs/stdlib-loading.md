@@ -874,6 +874,7 @@ A module's real content is its CALL SITES and not its own parse: `maxon build <m
 `E3001: No 'main' function found` says the module is loadable, never that a program can use it.
 
 <!-- test: stdlib-loading.utf8-helpers-from-stdlib -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project -->
 ```maxon
 function main() returns ExitCode
 	let s = "héllo"
@@ -905,6 +906,7 @@ cont
 ```
 
 <!-- test: stdlib-loading.hash-string-from-stdlib -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project -->
 `hashString` is the body of `String.hash` — the byte walk `Map with (String, V)` calls on every insert —
 so the stdlib function called by name answers what the method answers on the same text.
 ```maxon

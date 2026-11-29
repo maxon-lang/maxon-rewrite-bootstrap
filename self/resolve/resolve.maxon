@@ -1449,6 +1449,8 @@ function reportIfHidden(p ast.Project, s Surface, position String, ref ast.DeclR
 	let d = ast.moduleDecl(p, ref: ref)
 	let tName = d.name()
 	pushErr(errs, modID: modID, off: s.at, code: diag.errExposesHiddenType, msg: diag.exposesLessVisibleType(ast.visibilityWord(s.tier), noun: s.noun, name: ast.inModule(p, modID: modID, name: s.name), typeTier: ast.visibilityWord(level), typeNoun: typeNoun(d), typeName: tName, position: position))
+	// The signature still names the type it names, so the check of the modules that read it goes on beside the error.
+	errs[try errs.count() - 1 otherwise panic("the hidden type was reported")].recovered = true
 end 'reportIfHidden'
 
 // typeNoun names the kind of a type declaration in a message.

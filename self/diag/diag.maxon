@@ -98,8 +98,9 @@ export type CompileError
 	// halts is, of an error, whether it halts its body although its code goes on: maxon throws at its site, where it
 	// records the code's other refusals.
 	export var halts as bool
-	// recovered is, of a syntax error, whether the parse went on past it with the next declaration, so that the stages after the
-	// parse run and their errors are reported beside it.
+	// recovered is whether the stages after the one that found the error run, and their errors are reported beside it: it
+	// refused nothing they read, as a syntax error the parse went on past with the next declaration, or a signature that names
+	// a type less visible than itself.
 	export var recovered as bool
 	// unqualified is a bare name that the error did not find, when the message goes on to name the other modules that declare it.
 	export var unqualified as String

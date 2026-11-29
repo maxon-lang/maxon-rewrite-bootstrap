@@ -201,14 +201,14 @@ export type Holder
 end 'Holder'
 
 // --- file: app/main.maxon
-typealias Step = function(Integer) returns Integer
+typealias Step = function(pkg.Integer) returns pkg.Integer
 
-function apply(step Step) returns Integer
+function apply(step Step) returns pkg.Integer
 	return step(4)
 end 'apply'
 
 function main() returns ExitCode
-	return apply(Holder.make().op) as ExitCode
+	return apply(pkg.Holder.make().op) as ExitCode
 end 'main'
 ```
 ```maxoncstderr
@@ -293,6 +293,7 @@ error E3167: pkg/<fragment>:8:21: exported field 'pkg.Holder.rows' names unexpor
 ```
 
 <!-- test: error.two-file-private-exit-code-aliases-are-two-types -->
+<!-- positions: moved -->
 `ExitCode` is no exception: each file's own declaration is its own type, whatever the name, so an exported field typed by `pkg/lib.maxon`'s is refused (E3167) and its value is refused at `app/main.maxon`'s parameter (E3005).
 ```maxon
 // --- file: pkg/lib.maxon
@@ -314,7 +315,7 @@ function settle(c ExitCode) returns ExitCode
 end 'settle'
 
 function main() returns ExitCode
-	return settle(Holder.make().code)
+	return settle(pkg.Holder.make().code)
 end 'main'
 ```
 ```maxoncstderr

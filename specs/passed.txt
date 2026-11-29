@@ -1206,6 +1206,7 @@ bytearray-element-size.md: bytearray-slice-length
 bytearray-element-size.md: bytearray-slice-roundtrip
 bytearray-element-size.md: error.a-bits-byte-and-the-librarys-int-byte-are-two-types
 bytearray-element-size.md: error.a-byte-string-element-is-named-bare-when-nothing-contests-byte
+bytearray-element-size.md: error.a-contested-alias-is-qualified-by-its-namespace
 bytearray-element-size.md: error.a-library-byte-array-is-not-an-authors-byte-array
 bytearray-element-size.md: error.a-library-byte-array-is-not-an-authors-byte-array-field
 bytearray-element-size.md: error.a-library-byte-array-is-not-assignable-to-an-authors-byte-array-variable
@@ -2154,6 +2155,8 @@ duplicate-typealias.md: a-private-generic-alias-beside-a-visible-export-is-its-o
 duplicate-typealias.md: a-private-ranged-alias-beside-a-visible-export-is-its-own-files-bare-name
 duplicate-typealias.md: error.a-contested-function-alias-is-named-by-its-source-spelling
 duplicate-typealias.md: error.non-exported-same-name-in-one-directory
+duplicate-typealias.md: error.two-file-private-exit-code-aliases-are-two-types
+duplicate-typealias.md: error.two-file-private-function-aliases-of-one-shape-are-two-types
 duplicate-typealias.md: error.two-functions-over-a-contested-generic-alias-do-not-merge
 duplicate-typealias.md: non-exported-same-name-crossfile
 duplicate-typealias.md: non-exported-same-name-different-range
@@ -2547,6 +2550,9 @@ export-keyword.md: a-hidden-type-answers-through-an-exported-interface
 export-keyword.md: a-hidden-types-values-sort-through-the-librarys-comparable-witness
 export-keyword.md: error.a-hidden-generic-typealias-written-in-a-parameter-is-refused-once
 export-keyword.md: error.a-hidden-type-written-in-a-parameter-is-refused-once
+export-keyword.md: error.a-hidden-types-compare-is-refused-through-an-ordering-operator
+export-keyword.md: error.a-hidden-types-equals-is-refused-through-the-equality-operator
+export-keyword.md: error.a-hidden-types-iteration-is-refused-through-a-for-loop
 export-keyword.md: error.a-non-exported-types-static-is-refused-across-files
 export-keyword.md: error.a-non-exported-unions-case-construction-across-files
 export-keyword.md: error.duplicate-typealias-same-file
@@ -5992,6 +5998,7 @@ nominal-function-alias.md: an-alias-over-an-enum-merges-with-a-declared-function
 nominal-function-alias.md: an-alias-with-a-nested-alias-parameter-merges-with-a-declared-function
 nominal-function-alias.md: as-rebrands-a-capturing-closure
 nominal-function-alias.md: error.a-different-shape-returned-is-still-refused
+nominal-function-alias.md: error.a-function-value-over-a-contested-shape-is-named-in-source-form
 nominal-function-alias.md: error.handler-into-callback-parameter
 nominal-function-alias.md: error.nested-alias-position-is-nominal
 nominal-function-alias.md: error.ternary-of-an-alias-typed-parameter-and-a-different-shape
@@ -6013,6 +6020,8 @@ nominal-generic-alias.md: an-inline-spelled-element-carries-no-brand
 nominal-generic-alias.md: an-unbranded-argument-fits-a-self-parameter
 nominal-generic-alias.md: an-unbranded-var-that-adopted-a-brand-reaches-that-brands-parameter
 nominal-generic-alias.md: an-xs-converts-at-a-ys-return
+nominal-generic-alias.md: error.a-cast-between-elements-of-two-ranges-is-refused
+nominal-generic-alias.md: error.a-cast-between-fixed-arrays-of-two-sizes-is-not-a-rebrand
 nominal-generic-alias.md: error.a-different-instance-returned-is-still-refused
 nominal-generic-alias.md: error.a-managed-buffer-of-one-brand-does-not-reach-another-brands-parameter
 nominal-generic-alias.md: error.an-adopted-element-is-still-range-checked
@@ -8043,6 +8052,7 @@ signature-type-visibility.md: error.a-contested-function-alias-is-named-as-writt
 signature-type-visibility.md: error.a-file-private-tuple-alias-in-an-exported-signature-is-refused
 signature-type-visibility.md: error.a-method-outranks-its-parameter-type
 signature-type-visibility.md: error.a-public-let-of-an-unmarked-enum-is-refused
+signature-type-visibility.md: error.a-stdlib-internal-alias-is-not-nameable-from-user-code
 signature-type-visibility.md: error.a-user-name-containing-union-cases-is-still-checked
 signature-type-visibility.md: error.an-export-function-throws-a-file-private-error
 signature-type-visibility.md: error.an-export-static-let-of-a-file-private-enum-type-is-refused
@@ -9188,6 +9198,7 @@ tuples.md: error.a-tuple-literal-holding-a-call-nothing-declares-is-undefined-at
 tuples.md: error.a-tuple-literal-holding-a-call-nothing-declares-passed-at-a-tuple-parameter-is-undefined-at-that-call
 tuples.md: error.a-tuple-of-one-alias-does-not-pass-as-another
 tuples.md: error.a-tuple-operand-of-an-arithmetic-operator-names-the-tuple-type
+tuples.md: error.a-tuple-over-a-contested-alias-is-named-in-source-form
 tuples.md: error.a-tuple-pushed-into-an-array-of-words-names-the-tuple-type
 tuples.md: error.a-tuple-returned-as-a-scalar-names-the-tuple-type
 tuples.md: error.a-tuple-ternary-condition-names-the-tuple-type
@@ -9346,6 +9357,7 @@ type-name-collision.md: error.a-requirement-taking-the-declared-type-is-not-met-
 type-name-collision.md: error.a-service-throws-a-bare-name-means-the-readers-own-directorys-declaration
 type-name-collision.md: error.a-service-throws-the-alias-its-own-directory-declares
 type-name-collision.md: error.a-struct-of-a-name-a-private-alias-also-holds-is-not-offered-a-cast
+type-name-collision.md: error.a-throws-clause-naming-a-type-the-library-keeps-private-is-refused
 type-name-collision.md: error.a-top-level-cast-to-a-directory-qualified-alias-checks-its-range
 type-name-collision.md: error.an-unmarked-type-named-through-its-directory-in-a-signature-is-refused
 type-name-collision.md: error.crossfile-enum-constant-keeps-its-value-in-an-alias-slot-it-does-not-fit
@@ -9804,6 +9816,8 @@ where-clause-associated-binding.md: associated-binding.constrained-parameter-typ
 where-clause-associated-binding.md: associated-binding.mutually-recursive-conformers-filing-witness-entries-terminate
 where-clause-associated-binding.md: associated-binding.the-constraint-settles-a-disagreement
 where-clause-associated-binding.md: associated-binding.two-instances-of-one-generic-conformer-get-their-own-tables
+where-clause-associated-binding.md: error.a-constraint-over-one-files-limit-is-not-met-by-another-files-limit-of-the-same-range
+where-clause-associated-binding.md: error.a-constraint-over-one-files-limit-is-not-met-by-another-files-wider-or-narrower-limit
 where-clause-associated-binding.md: error.the-type-argument-binds-the-associated-type-to-something-else
 where-clauses.md: a-where-constraint-names-an-interface-through-its-directory
 where-clauses.md: error.a-where-constraint-is-checked-at-an-INFERRED-instantiation

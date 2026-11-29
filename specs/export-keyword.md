@@ -850,7 +850,7 @@ end 'Pair'
 
 // --- file: main.maxon
 function main() returns ExitCode
-	let pair = Pair.make()
+	let pair = lib.Pair.make()
 	if pair.first == pair.second 'same'
 		return 42
 	end 'same'
@@ -899,7 +899,7 @@ end 'Pair'
 
 // --- file: main.maxon
 function main() returns ExitCode
-	let pair = Pair.make()
+	let pair = lib.Pair.make()
 	if pair.first < pair.second 'ordered'
 		return 42
 	end 'ordered'
@@ -966,8 +966,8 @@ end 'Holder'
 
 // --- file: main.maxon
 function main() returns ExitCode
-	let seq = Holder.make().seq
-	var sum = 0 as Integer
+	let seq = lib.Holder.make().seq
+	var sum = 0 as lib.Integer
 	for v in seq 'each'
 		sum = sum + v
 	end 'each'

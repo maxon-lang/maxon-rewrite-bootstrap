@@ -363,7 +363,7 @@ end 'Wrap'
 // --- file: app/main.maxon
 typealias Limit = int(0 to 5)
 
-type Tick implements Cursor with Limit
+type Tick implements pkg.Cursor with Limit
 	var v as Limit
 
 	static function create() returns Self
@@ -375,7 +375,7 @@ type Tick implements Cursor with Limit
 	end 'current'
 end 'Tick'
 
-typealias TickWrap = Wrap with Tick
+typealias TickWrap = pkg.Wrap with Tick
 
 function main() returns ExitCode
 	let w = TickWrap.create(Tick.create())
@@ -410,7 +410,7 @@ end 'Wrap'
 // --- file: app/main.maxon
 typealias Limit = int(0 to 9)
 
-type Tick implements Cursor with Limit
+type Tick implements pkg.Cursor with Limit
 	var v as Limit
 
 	static function create() returns Self
@@ -422,7 +422,7 @@ type Tick implements Cursor with Limit
 	end 'current'
 end 'Tick'
 
-typealias TickWrap = Wrap with Tick
+typealias TickWrap = pkg.Wrap with Tick
 
 function main() returns ExitCode
 	let w = TickWrap.create(Tick.create())

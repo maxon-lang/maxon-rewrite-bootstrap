@@ -904,7 +904,7 @@ function takesNarrow(b Bytes) returns ExitCode
 end 'takesNarrow'
 
 function main() returns ExitCode
-	return takesNarrow(Holder.make().items)
+	return takesNarrow(api.Holder.make().items)
 end 'main'
 ```
 ```maxoncstderr
