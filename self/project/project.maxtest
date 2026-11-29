@@ -46,10 +46,10 @@ function groupedLibrary(modules ast.StringList, strays ast.StringList) returns S
 	var files = SourceFiles.create(0)
 	for path in modules 'modules'
 		let leaf = ast.leafOf(path)
-		files.push(SourceFile.make("<library>/{path.replace(".", with: "/")}/Module.maxon", text: "public function {leaf}Function()\nend '{leaf}Function'\n"))
+		files.push(SourceFile.make(joinPath(joinPath("<library>", name: path.replace(".", with: ast.hostSeparator())), name: "Module.maxon"), text: "public function {leaf}Function()\nend '{leaf}Function'\n"))
 	end 'modules'
 	for path in strays 'strays'
-		files.push(SourceFile.make("<library>/{path.replace(".", with: "/")}/Stray.maxon", text: "function stray()\nend 'stray'\n"))
+		files.push(SourceFile.make(joinPath(joinPath("<library>", name: path.replace(".", with: ast.hostSeparator())), name: "Stray.maxon"), text: "function stray()\nend 'stray'\n"))
 	end 'strays'
 	return files
 end 'groupedLibrary'
