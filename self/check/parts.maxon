@@ -77,7 +77,9 @@ end 'fieldsOf'
 // it lacks what either path lacks.
 function mergeFacts(a OwnFact, b OwnFact) returns OwnFact
 	if not a.isPartial() 'aWhole'
-		return a.clone()
+		var whole = a.clone()
+		whole.maybe = a.maybe or (b.maybe and not b.isPartial())
+		return whole
 	end 'aWhole'
 	if not b.isPartial() 'bWhole'
 		return b.clone()
@@ -270,7 +272,7 @@ function requireHeld(mutates o Ownership, p ast.Project, mutates ms ast.ModuleSt
 	let name = o.c.typing.locals[ob.local as Count].name.clone()
 	let ty = o.c.typing.locals[ob.local as Count].ty
 	if ast.isPromiseType(ms.types, reads: p.types, t: ty) 'promise'
-		if not s.has(ob.local) 'held'
+		if not s.has(ob.local) or s.factOf(ob.local).maybe 'held'
 			promiseDropped(o, p: p, ms: ms, site: site, holder: ob.local, name: name, d: OwnDrop.make(kind, name: name.clone()), s: s)
 		end 'held'
 		return

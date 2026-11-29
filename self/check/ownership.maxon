@@ -82,18 +82,21 @@ export type OwnFact
 	// aroundLoop is whether the fact reached where it is over a loop's back edge, from a later iteration's code: a use that
 	// comes before the move in the source then meets the move of an earlier iteration.
 	export var aroundLoop as bool
+	// maybe is whether only some of the paths that joined here consumed the promise by an await, so the others still hold
+	// it: a later use of it is a use of a consumed promise, and a way out drops it.
+	export var maybe as bool
 
 	export static function make(local ast.LocalID, site diag.U32, kind OwnFactKind, consumes dest OwnDest) returns OwnFact
-		return OwnFact{local: local, site: site, kind: kind, dest: dest, moves: OwnMoves.create(0), moved: 0, aroundLoop: false}
+		return OwnFact{local: local, site: site, kind: kind, dest: dest, moves: OwnMoves.create(0), moved: 0, aroundLoop: false, maybe: false}
 	end 'make'
 
 	// movedAt is the fact of a whole local moved out into dest, at the expression e that a later use's fix copies, or 0.
 	export static function movedAt(local ast.LocalID, site diag.U32, e ast.NodeID, consumes dest OwnDest) returns OwnFact
-		return OwnFact{local: local, site: site, kind: OwnFactKind.factMoved, dest: dest, moves: OwnMoves.create(0), moved: e, aroundLoop: false}
+		return OwnFact{local: local, site: site, kind: OwnFactKind.factMoved, dest: dest, moves: OwnMoves.create(0), moved: e, aroundLoop: false, maybe: false}
 	end 'movedAt'
 
 	export static function partly(local ast.LocalID, site diag.U32, consumes moves OwnMoves) returns OwnFact
-		return OwnFact{local: local, site: site, kind: OwnFactKind.factPartlyMoved, dest: OwnDest.of(OwnDestKind.destVariable), moves: moves, moved: 0, aroundLoop: false}
+		return OwnFact{local: local, site: site, kind: OwnFactKind.factPartlyMoved, dest: OwnDest.of(OwnDestKind.destVariable), moves: moves, moved: 0, aroundLoop: false, maybe: false}
 	end 'partly'
 
 	export function isPartial() returns bool
@@ -231,7 +234,7 @@ function sameState(a OwnState, b OwnState) returns bool
 end 'sameState'
 
 function sameFact(a OwnFact, b OwnFact) returns bool
-	if a.local != b.local or a.kind != b.kind or a.site != b.site or a.dest.kind != b.dest.kind or a.dest.name != b.dest.name or a.moves.count() != b.moves.count() 'differ'
+	if a.local != b.local or a.kind != b.kind or a.site != b.site or a.dest.kind != b.dest.kind or a.dest.name != b.dest.name or a.maybe != b.maybe or a.moves.count() != b.moves.count() 'differ'
 		return false
 	end 'differ'
 	for i in 0 upto a.moves.count() 'each'
@@ -900,6 +903,7 @@ function joinLoop(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState
 end 'joinLoop'
 
 function joinPaths(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, consumes a OwnState, consumes b OwnState, loopBack bool) returns OwnState
+	var awaitedOnSome = ast.LocalIDList.create(0)
 	if o.obliged.count() > 0 and not a.dead and not b.dead 'obliged'
 		for i in 0 upto o.obliged.count() 'each'
 			let ob = o.obliged[i].clone()
@@ -911,6 +915,10 @@ function joinPaths(mutates o Ownership, p ast.Project, mutates ms ast.ModuleStat
 			if loopBack and not inA and isPromiseLocal(o, p: p, ms: ms, l: ob.local) 'refusedAtTheUse'
 				continue 'each'
 			end 'refusedAtTheUse'
+			if not loopBack and isPromiseLocal(o, p: p, ms: ms, l: ob.local) and (awaitedWhole(a, l: ob.local) or awaitedWhole(b, l: ob.local)) 'maybe'
+				awaitedOnSome.push(ob.local)
+				continue 'each'
+			end 'maybe'
 			lostOnOnePath(o, p: p, ms: ms, ob: ob, lost: a, other: b)
 			lostOnOnePath(o, p: p, ms: ms, ob: ob, lost: b, other: a)
 		end 'each'
@@ -918,8 +926,24 @@ function joinPaths(mutates o Ownership, p ast.Project, mutates ms ast.ModuleStat
 	if loopBack 'back'
 		return mergeOwn(a, b: aroundLoop(b))
 	end 'back'
-	return mergeOwn(a, b: b)
+	var out = mergeOwn(a, b: b)
+	for l in awaitedOnSome 'maybes'
+		match out.find(l) 'fact'
+			some(j) then out.facts[j].maybe = true
+			none then panic("ownership: a promise awaited on one path has no fact past the join")
+		end 'fact'
+	end 'maybes'
+	return out
 end 'joinPaths'
+
+// awaitedWhole is whether the path's state says an await or a cancel consumed the promise in the local l.
+function awaitedWhole(s OwnState, l ast.LocalID) returns bool
+	if not s.has(l) or s.hasPartial(l) 'held'
+		return false
+	end 'held'
+	let fact = s.factOf(l)
+	return fact.kind == OwnFactKind.factMoved and fact.dest.kind == OwnDestKind.destAwait
+end 'awaitedWhole'
 
 // aroundLoop is a state that reaches the top of a loop over its back edge, each fact marked as come from a later
 // iteration.
