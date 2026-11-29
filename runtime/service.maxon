@@ -339,13 +339,6 @@ function servicePlace(given Count) returns Count
 	return sendAccepted
 end 'servicePlace'
 
-// serviceUnplace is an entry of the seed's table, which holds the runtime it compiles to every entry it names (E3004), though
-// no compiler since calls it; it goes with the next seed.
-function serviceUnplace(given Count)
-	let handle = serviceRecord(given)
-	_ = __Raw.atomicAdd(handle, offset: serviceGateOffset, value: stepDown)
-end 'serviceUnplace'
-
 // pendingPlacing is a pending word claimed by a send that found it empty, while it takes the place of the behaviour it
 // queues: it never holds a box then, and no behaviour reads it.
 let pendingPlacing = 1 as Count
@@ -778,25 +771,6 @@ function serviceEnding(given Count, ending Count)
 	__Raw.storeWord(handle, offset: cownEndingOffset, value: ending)
 end 'serviceEnding'
 
-// serviceShutdown, serviceStopNow, serviceStopSelf and serviceStopNowSelf are entries of the seed's table, which holds the
-// runtime it compiles to every entry it names (E3004), though no code it compiles calls them: self/ spawns no service. They go
-// with the next seed.
-function serviceShutdown(given Count)
-	_ = shutdownCloses(given)
-end 'serviceShutdown'
-
-function serviceStopNow(given Count)
-	_ = stopNowCloses(given)
-end 'serviceStopNow'
-
-function serviceStopSelf()
-	_ = stopSelfCloses()
-end 'serviceStopSelf'
-
-function serviceStopNowSelf()
-	_ = stopNowSelfCloses()
-end 'serviceStopNowSelf'
-
 function stopSelfCloses() returns bool
 	let svc = runningService()
 	if svc == noService 'off'
@@ -918,13 +892,6 @@ function setPostedMark(record Count, bit Count)
 		mark = seen
 	end 'set'
 end 'setPostedMark'
-
-// servicePostedNew is an entry of the seed's table, which holds the runtime it compiles to every entry it names (E3004),
-// though no compiler since calls it; it goes with the next seed.
-function servicePostedNew(record Count) returns Count
-	_ = share(__Raw.loadWord(record, offset: cownOffset(1, index: 0)))
-	return record
-end 'servicePostedNew'
 
 // servicePostedHold gives a posted record its hold on the record of its service, the handle's, which keeps the record until
 // its thunk drops it. A handle keeps nothing alive, so the service may have ended: where the handle is stale, or the record's

@@ -1104,16 +1104,6 @@ function osWriteBinaryMode(path String, content Count, executable bool, errorAdd
 	writeContent(path, data: data, length: length, executable: executable, errorAddress: errorAddress)
 end 'osWriteBinaryMode'
 
-// osWriteText and osWriteBinary are entries of the seed's table, which holds the runtime it compiles to every entry it
-// names (E3004), though no compiler since it calls them; they go with the next seed.
-function osWriteText(path String, content String, errorAddress Count)
-	osWriteTextMode(path, content: content, executable: false, errorAddress: errorAddress)
-end 'osWriteText'
-
-function osWriteBinary(path String, content Count, errorAddress Count)
-	osWriteBinaryMode(path, content: content, executable: false, errorAddress: errorAddress)
-end 'osWriteBinary'
-
 // osReadText is the whole content of a file as a String: the bytes of readFileRoom, which each system has its own.
 function osReadText(path String, errorAddress Count) returns String
 	var length = 0 as Count
