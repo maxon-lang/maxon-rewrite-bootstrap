@@ -1047,7 +1047,6 @@ armed=0 laps=50 endedCleanly=50 leaked=0
 ```
 
 <!-- test: subprocess-the-tree-end-of-a-reaped-child-ends-the-group-members-own-group-children -->
-<!-- skip: not yet: the tree end does not walk the member's session, so a member's own child that leads its own group outlives it; remove with Subprocess's session walk (README, Subprocess: Not yet) -->
 <!-- process: own -->
 <!-- unsupported-targets: x64-windows, wasm32-wasi -->
 `the-tree-end-of-a-reaped-child-awaits-what-its-group-left`'s subject with a member of the reaped shell's group
@@ -1066,21 +1065,21 @@ function treeEndedCleanly(found TreeEnd) returns bool
 end 'treeEndedCleanly'
 
 function argumentsFor(mode String) returns StringArray
-	let argv = StringArray.create(0)
-	argv.push(mode)
+	var argv = StringArray.create(0)
+	argv.push(mode.clone())
 	return argv
 end 'argumentsFor'
 
 function main() returns ExitCode
 	let exePath = try Process.executablePath() otherwise return 2
-	let me = MxExecutable.path(exePath)
+	let me = MxExecutable.path(exePath.clone())
 	let mode = try CommandLine.args().get(1) otherwise ""
 	if mode == "sleeper" 'sleeper'
 		sleep(SleeperLifeMs)
 		return 0
 	end 'sleeper'
 	if mode == "member" 'member'
-		let sleeper = try StreamingSubprocess.spawn(me, arguments: argumentsFor("sleeper")) otherwise return 3
+		var sleeper = try StreamingSubprocess.spawn(me, arguments: argumentsFor("sleeper")) otherwise return 3
 		print("ready\n")
 		sleep(SleeperLifeMs)
 		sleeper.release()
@@ -1088,15 +1087,15 @@ function main() returns ExitCode
 	end 'member'
 	let armed = Process.endDescendants()
 	let sh = MxExecutable.path(try FilePath.from("/bin/sh") otherwise return 4)
-	let argv = StringArray.create(0)
+	var argv = StringArray.create(0)
 	argv.push("-c")
 	argv.push("\"$0\" member & exit 0")
 	argv.push("{exePath}")
-	let shell = try StreamingSubprocess.spawn(sh, arguments: argv) otherwise return 5
-	let reader = try shell.takeStdout() otherwise return 6
+	var shell = try StreamingSubprocess.spawn(sh, arguments: argv) otherwise return 5
+	var reader = try shell.takeStdout() otherwise return 6
 	let read = try reader.readLine() otherwise return 6
 	let ready = match read 'read'
-		line(text) gives text
+		line(text) gives text.clone()
 		ended gives "ended"
 	end 'read'
 	_ = try shell.wait() otherwise return 7

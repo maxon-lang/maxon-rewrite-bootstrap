@@ -459,6 +459,7 @@ kind=0 code=0 duration=0 out=0 err=0 releaseReturned=true
 ```
 
 <!-- test: subprocess-builtins.handle-guards-streaming -->
+<!-- skip: language difference: maxon's bare-name process builtins, spawnReadLine and the seven subp* (subpSpawn, subpReadLine, subpReadErrLine, subpWriteLine, subpCloseStdin, subpWait, subpRelease), which each take a whole command line, are not provided: a program runs a streaming child through StreamingSubprocess over the __Builtins.subprocess rows (README, Where it differs from Maxon: maxon's Subprocess is the library's MxSubprocess) -->
 The OTHER family through the same entries. The seven bare-name `subp*` builtins are a separate
 surface (`streaming-subprocess.md`) that lowers to the very `__gt_subp_*` functions the intrinsics
 above lower to — which is exactly why the guard belongs at the ENTRY POINT and not at a wrapper:

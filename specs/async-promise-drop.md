@@ -345,7 +345,7 @@ function parkAndDrop() returns Integer
 	let r = await q
 	let done = 1 if s.isComplete() else 0
 	s.cancel()
-	return r + done
+	return try r + done otherwise panic("out of range")
 end 'parkAndDrop'
 
 function main() returns ExitCode
@@ -356,7 +356,7 @@ function main() returns ExitCode
 		sleep(20)
 	end 'childRemovesFlag'
 	_ = Process.endDescendants()
-	return code as ExitCode
+	return try code as ExitCode otherwise panic("out of range")
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)
@@ -403,7 +403,7 @@ function parkAndDrop() returns Integer
 	let r = await q
 	let done = 1 if s.isComplete() else 0
 	s.cancel()
-	return r + done
+	return try r + done otherwise panic("out of range")
 end 'parkAndDrop'
 
 function main() returns ExitCode
@@ -414,7 +414,7 @@ function main() returns ExitCode
 		sleep(20)
 	end 'childRemovesFlag'
 	_ = Process.endDescendants()
-	return code as ExitCode
+	return try code as ExitCode otherwise panic("out of range")
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)
@@ -457,7 +457,7 @@ end 'clearFlag'
 function slowProc(tag Integer) returns Integer
 	let held = "held-{tag}"
 	let code = try __Builtins.runProcess("cmd /c for /l %i in (1,1,100000) do @if exist {flagName} (del {flagName} & exit 0) else (ping -n 2 127.0.0.1 >nul)") otherwise 99
-	return (code as Integer) + (held.byteLength() as Integer)
+	return try (code as Integer) + (held.byteLength() as Integer) otherwise panic("out of range")
 end 'slowProc'
 
 function fast() returns Integer
@@ -471,7 +471,7 @@ function parkAndDrop() returns Integer
 	let r = await q
 	let done = 1 if p.isComplete() else 0
 	p.cancel()
-	return r + done
+	return try r + done otherwise panic("out of range")
 end 'parkAndDrop'
 
 function main() returns ExitCode
@@ -482,7 +482,7 @@ function main() returns ExitCode
 		sleep(20)
 	end 'childRemovesFlag'
 	_ = Process.endDescendants()
-	return code as ExitCode
+	return try code as ExitCode otherwise panic("out of range")
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)
@@ -520,7 +520,7 @@ end 'clearFlag'
 function slowProc(tag Integer) returns Integer
 	let held = "held-{tag}"
 	let code = try __Builtins.runProcess("while [ ! -f {flagName} ]; do sleep 0.05; done; rm -f {flagName}") otherwise 99
-	return (code as Integer) + (held.byteLength() as Integer)
+	return try (code as Integer) + (held.byteLength() as Integer) otherwise panic("out of range")
 end 'slowProc'
 
 function fast() returns Integer
@@ -534,7 +534,7 @@ function parkAndDrop() returns Integer
 	let r = await q
 	let done = 1 if p.isComplete() else 0
 	p.cancel()
-	return r + done
+	return try r + done otherwise panic("out of range")
 end 'parkAndDrop'
 
 function main() returns ExitCode
@@ -545,7 +545,7 @@ function main() returns ExitCode
 		sleep(20)
 	end 'childRemovesFlag'
 	_ = Process.endDescendants()
-	return code as ExitCode
+	return try code as ExitCode otherwise panic("out of range")
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)
@@ -593,7 +593,7 @@ end 'fast'
 
 function psCount(condition String) returns String
 	let shell = MxExecutable.path(try FilePath.from("/bin/sh") otherwise panic("/bin/sh is a valid path"))
-	let argv = StringArray.create(0)
+	var argv = StringArray.create(0)
 	argv.push("-c")
 	argv.push("ps -A -o ppid=,stat=,args= | awk -v me=$PPID '$1 == me && ({condition}) \{ n++ \} END \{ print n + 0 \}'")
 	let result = try MxSubprocess.run(shell, arguments: argv) otherwise panic("ps could not run")
@@ -650,7 +650,7 @@ end 'shortProc'
 
 function psCount(condition String) returns String
 	let shell = MxExecutable.path(try FilePath.from("/bin/sh") otherwise panic("/bin/sh is a valid path"))
-	let argv = StringArray.create(0)
+	var argv = StringArray.create(0)
 	argv.push("-c")
 	argv.push("ps -A -o ppid=,stat=,args= | awk -v me=$PPID '$1 == me && ({condition}) \{ n++ \} END \{ print n + 0 \}'")
 	let result = try MxSubprocess.run(shell, arguments: argv) otherwise panic("ps could not run")
@@ -680,6 +680,7 @@ zombies=0
 ```
 
 <!-- test: async-promise-drop.windows-parked-pipe-read-drop-reclaims-the-frames-heap -->
+<!-- skip: language difference: maxon's bare-name process builtins, spawnReadLine and the seven subp* (subpSpawn, subpReadLine, subpReadErrLine, subpWriteLine, subpCloseStdin, subpWait, subpRelease), which each take a whole command line, are not provided: a program runs a streaming child through StreamingSubprocess over the __Builtins.subprocess rows (README, Where it differs from Maxon: maxon's Subprocess is the library's MxSubprocess) -->
 <!-- unsupported-targets: x64-linux, arm64-macos, arm64-linux -->
 ⭐ **A PIPE READ IS THE PARK KIND WHOSE WAIT THE RUNTIME CANNOT END ITSELF.** Its siblings above park on a
 CHILD, which is a poll source the drop takes the thread off. A streaming read parks on an overlapped read the
@@ -725,6 +726,7 @@ typealias Integer = int(i64.min to i64.max)
 ```
 
 <!-- test: async-promise-drop.a-dropped-coroutine-still-running-holds-the-exit -->
+<!-- skip: language difference: maxon's bare-name process builtins, spawnReadLine and the seven subp* (subpSpawn, subpReadLine, subpReadErrLine, subpWriteLine, subpCloseStdin, subpWait, subpRelease), which each take a whole command line, are not provided: a program runs a streaming child through StreamingSubprocess over the __Builtins.subprocess rows (README, Where it differs from Maxon: maxon's Subprocess is the library's MxSubprocess) -->
 <!-- unsupported-targets: x64-linux, arm64-macos, arm64-linux -->
 <!-- procs: 1 -->
 ⭐ **THE EXIT DRAIN READS QUEUES, STORES AND PROMISES — AND A COROUTINE A MACHINE HAS ALREADY DEQUEUED IS

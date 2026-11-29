@@ -105,7 +105,7 @@ end 'runChild'
 function main() returns ExitCode
 	let p = async runChild()
 	let code = await p
-	return code as ExitCode
+	return try code as ExitCode otherwise panic("out of range")
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)
@@ -136,7 +136,7 @@ end 'runChild'
 function main() returns ExitCode
 	let p = async runChild()
 	let code = await p
-	return code as ExitCode
+	return try code as ExitCode otherwise panic("out of range")
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)
@@ -164,7 +164,7 @@ function main() returns ExitCode
 	let a = await pa
 	let pb = async childB()
 	let b = await pb
-	return (a * 10 + b) as ExitCode
+	return try (a * 10 + b) as ExitCode otherwise panic("out of range")
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)
@@ -201,7 +201,7 @@ function main() returns ExitCode
 	let r1 = await p1
 	let r2 = await p2
 	let r3 = await p3
-	return (r1 * 100 + r2 * 10 + r3) as ExitCode
+	return try (r1 * 100 + r2 * 10 + r3) as ExitCode otherwise panic("out of range")
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)
@@ -283,7 +283,7 @@ function main() returns ExitCode
 	let r1 = await p1
 	let r2 = await p2
 	let r3 = await p3
-	return (r1 * 100 + r2 * 10 + r3) as ExitCode
+	return try (r1 * 100 + r2 * 10 + r3) as ExitCode otherwise panic("out of range")
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)
@@ -375,7 +375,7 @@ end 'child'
 function lap(code Integer) returns Integer
 	var total = 0 as Integer
 	for _ in 0 upto 8 'laps'
-		total = total + child(code)
+		total = try total + child(code) otherwise panic("out of range")
 	end 'laps'
 	return total
 end 'lap'
@@ -393,7 +393,7 @@ function main() returns ExitCode
 	let r3 = await p3
 	let r2 = await p2
 	let r1 = await p1
-	return (r1 + r2 + r3 + r4 + r5 + r6) as ExitCode
+	return try (r1 + r2 + r3 + r4 + r5 + r6) as ExitCode otherwise panic("out of range")
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)
@@ -611,13 +611,13 @@ function main() returns ExitCode
 	sleep(1)
 	let beforeWakes = Scheduler.counters().parkWakes
 	let beforeParks = Scheduler.counters().netpollBlocks
-	let parkedFrom = beforeParks + 1
+	let parkedFrom = try beforeParks + 1 otherwise panic("out of range")
 	let p = async slow()
 	let r = async release(parkedFrom)
 	_ = await p
 	let wakesAtRelease = await r
-	let wakes = wakesAtRelease - beforeWakes
-	let parks = Scheduler.counters().netpollBlocks - beforeParks
+	let wakes = try wakesAtRelease - beforeWakes otherwise panic("out of range")
+	let parks = try Scheduler.counters().netpollBlocks - beforeParks otherwise panic("out of range")
 	clearFlag()
 	print("quiet={wakes <= quietWakes} onpoller={parks >= pollerParks}\n")
 	return 0
@@ -687,13 +687,13 @@ function main() returns ExitCode
 	sleep(1)
 	let beforeWakes = Scheduler.counters().parkWakes
 	let beforeParks = Scheduler.counters().netpollBlocks
-	let parkedFrom = beforeParks + 1
+	let parkedFrom = try beforeParks + 1 otherwise panic("out of range")
 	let p = async slow()
 	let r = async release(parkedFrom)
 	_ = await p
 	let wakesAtRelease = await r
-	let wakes = wakesAtRelease - beforeWakes
-	let parks = Scheduler.counters().netpollBlocks - beforeParks
+	let wakes = try wakesAtRelease - beforeWakes otherwise panic("out of range")
+	let parks = try Scheduler.counters().netpollBlocks - beforeParks otherwise panic("out of range")
 	clearFlag()
 	print("quiet={wakes <= quietWakes} onpoller={parks >= pollerParks}\n")
 	return 0
@@ -725,10 +725,10 @@ function main() returns ExitCode
 	while i < 25 'l'
 		let p = async child()
 		let r = await p
-		sum = sum + r
+		sum = try sum + r otherwise panic("out of range")
 		i = i + 1
 	end 'l'
-	return sum as ExitCode
+	return try sum as ExitCode otherwise panic("out of range")
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)
@@ -758,10 +758,10 @@ function main() returns ExitCode
 	while i < 50 'l'
 		let p = async child()
 		let r = await p
-		sum = sum + r
+		sum = try sum + r otherwise panic("out of range")
 		i = i + 1
 	end 'l'
-	return sum as ExitCode
+	return try sum as ExitCode otherwise panic("out of range")
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)
@@ -780,7 +780,7 @@ runs to a normal return, proving the spawn failure is recoverable, not fatal.
 ```maxon
 function main() returns ExitCode
 	let code = try __Builtins.runProcess("nonexistentprogram_xyz_12345") otherwise 42
-	return code as ExitCode
+	return try code as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -817,7 +817,7 @@ store, the netpoller or the current GT in a broken state.
 function main() returns ExitCode
 	let bad = try __Builtins.runProcess("nonexistentprogram_xyz_67890") otherwise 0
 	let good = try __Builtins.runProcess("cmd /c exit 9") otherwise 0
-	return (bad + good) as ExitCode
+	return try (bad + good) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

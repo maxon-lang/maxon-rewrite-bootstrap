@@ -738,6 +738,7 @@ async-promise-drop.md: async-promise-drop.error.await-then-reassign-nonpromise
 async-promise-drop.md: async-promise-drop.never-ran-drop-no-leak
 async-promise-drop.md: async-promise-drop.parked-timer-drop-cancel
 async-promise-drop.md: async-promise-drop.parked-timer-drop-through-a-rearm
+async-promise-drop.md: async-promise-drop.posix-children-cancelled-around-their-exit-are-all-reaped
 async-promise-drop.md: async-promise-drop.rearm-var-across-branch
 async-promise-drop.md: async-promise-drop.rearm-var-across-loop
 async-promise-drop.md: async-promise-drop.spawn-drop-loop-bounded
@@ -776,6 +777,12 @@ async-stack-growth.md: async-stack-growth.grow-across-yield
 async-stack-growth.md: async-stack-growth.grow-then-complete-then-respawn
 async-stack-growth.md: async-stack-growth.main-recurses-deeper-than-the-os-stack
 async-stack-growth.md: async-stack-growth.multi-growth
+async-subprocess.md: async-subprocess.error.non-string-arg-rejected
+async-subprocess.md: async-subprocess.posix-a-child-that-has-already-exited
+async-subprocess.md: async-subprocess.posix-a-parked-child-costs-no-poll
+async-subprocess.md: async-subprocess.posix-exit-code
+async-subprocess.md: async-subprocess.posix-multi-concurrent
+async-subprocess.md: async-subprocess.posix-short-children-that-exit-before-their-waiter-parks
 async-subprocess.md: async-subprocess.the-bare-name-is-an-ordinary-declaration
 async-tcp.md: async-tcp.resolve-error
 async-timer-growth.md: async-timer-growth.beyond-seed-capacity
@@ -8877,7 +8884,7 @@ subprocess.md: subprocess-a-child-a-signal-killed-is-signalled
 subprocess.md: subprocess-a-child-inherits-no-other-spawns-pipe-ends
 subprocess.md: subprocess-a-child-that-writes-before-it-reads-gets-its-whole-stdin
 subprocess.md: subprocess-a-child-the-program-starts-keeps-the-default-sigpipe-action
-subprocess.md: subprocess-a-deadline-ends-the-grandchild-the-child-started @x64-windows
+subprocess.md: subprocess-a-deadline-ends-the-grandchild-the-child-started @x64-windows,arm64-macos
 subprocess.md: subprocess-a-detached-launch-of-a-directory-is-access-denied-not-a-job-refusal
 subprocess.md: subprocess-a-megabyte-fed-to-a-child-that-closes-its-stdin-after-a-pause-ends-in-the-childs-own-exit
 subprocess.md: subprocess-a-megabyte-fed-to-a-child-that-exits-unread-ends-in-the-childs-own-exit
@@ -8901,7 +8908,7 @@ subprocess.md: subprocess-an-environment-entry-holding-a-nul-is-refused-before-t
 subprocess.md: subprocess-an-exit-poll-says-whether-the-child-is-known-gone
 subprocess.md: subprocess-bare-name-is-never-found-in-the-working-directory
 subprocess.md: subprocess-collected-output-keeps-an-embedded-nul
-subprocess.md: subprocess-endtree-ends-the-grandchild-the-child-started @x64-windows
+subprocess.md: subprocess-endtree-ends-the-grandchild-the-child-started @x64-windows,arm64-macos
 subprocess.md: subprocess-environment-names-fold-case-on-windows
 subprocess.md: subprocess-error-detach-refused-names-its-cause
 subprocess.md: subprocess-error-tree-not-ended-names-its-cause
@@ -8930,6 +8937,7 @@ subprocess.md: subprocess-take-stdout-moves-the-stdout-side-out-of-the-child
 subprocess.md: subprocess-the-stdout-and-stderr-readers-are-out-independently
 subprocess.md: subprocess-the-tree-end-awaits-a-process-the-shell-left-in-its-group
 subprocess.md: subprocess-the-tree-end-of-a-reaped-child-awaits-what-its-group-left
+subprocess.md: subprocess-the-tree-end-of-a-reaped-child-ends-the-group-members-own-group-children
 subprocess.md: subprocess-timeout-carries-the-partial-output
 subprocess.md: subprocess-timeout-kill
 symbolic-bounds.md: a-bound-that-is-not-the-length-keeps-the-check
