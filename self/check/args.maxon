@@ -237,6 +237,34 @@ function takesElement(c Checker, p ast.Project, ms ast.ModuleState, call ast.Nod
 	return false
 end 'takesElement'
 
+// refusesUnwritable reports an argument of a type other than its 'mutates' parameter's that is no place the callee could
+// write at all, which maxon reports before the mismatch (E2013), and is whether it did: a literal, a let local, which fix
+// declares a var, or arithmetic. A call's result is left to the mismatch, since a conversion to an interface may make a
+// place of it.
+function refusesUnwritable(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, value ast.NodeID, param String, mutates errs diag.ErrorList) returns bool
+	let k = ms.tree().kindOf(value)
+	if k == ast.NodeKind.intLit or k == ast.NodeKind.floatLit or k == ast.NodeKind.boolLit or k == ast.NodeKind.charLit or k == ast.NodeKind.strLit or k == ast.NodeKind.byteStrLit 'literal'
+		failAt(c, p: p, ms: ms, node: call, code: diag.errAssignToImmutable, msg: diag.literalToWrittenParam(param), errs: errs)
+		return true
+	end 'literal'
+	if k == ast.NodeKind.binaryExpr or k == ast.NodeKind.unaryExpr 'computed'
+		failAt(c, p: p, ms: ms, node: call, code: diag.errAssignToImmutable, msg: diag.expressionToWrittenParam(param), errs: errs)
+		return true
+	end 'computed'
+	if k != ast.NodeKind.nameExpr 'notName'
+		return false
+	end 'notName'
+	let local = match c.typing.names.get(value as Count) 'info'
+		some(info) gives info.local if info.kind == ast.NameKind.nameLocal else ast.noLocal
+		none gives ast.noLocal
+	end 'info'
+	if local == ast.noLocal or c.typing.locals[local as Count].isVar or c.typing.locals[local as Count].isParam or c.typing.locals[local as Count].isCapture 'notLet'
+		return false
+	end 'notLet'
+	checkFailFixed(c.modID, off: offsetOf(c, p: p, ms: ms, node: call), code: diag.errAssignToImmutable, msg: diag.letToMutatesParam(c.typing.locals[local as Count].name.clone(), param: param), fix: varFix(ms.tree(), stmt: c.typing.locals[local as Count].definedAt), errs: errs)
+	return true
+end 'refusesUnwritable'
+
 // coerceArg checks an argument against its parameter, which a 'mutates' or 'sets' parameter takes exactly, and a let
 // parameter takes the contents of a frozen value for. Any other parameter is given a copy of them, which fix writes,
 // where they can be copied.
@@ -249,6 +277,11 @@ function coerceArg(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 	if ast.isByAddress(spec.conv) and not temporary 'byAddress'
 		// A function value of the same shape is the place, under a brand or none, as funcFits allows either way.
 		let sameFunction = typeHasKind(p, ms: ms, t: t, kind: ast.TypeKind.funcTy) and typeHasKind(p, ms: ms, t: spec.ty, kind: ast.TypeKind.funcTy) and funcFits(p, ms: ms, src: t, dst: spec.ty) and funcFits(p, ms: ms, src: spec.ty, dst: t)
+		if t != spec.ty and not sameFunction and spec.conv == ast.Convention.convMutates 'unwritable'
+			if refusesUnwritable(c, p: p, ms: ms, call: call, value: value, param: spec.name, errs: errs) 'refused'
+				return false
+			end 'refused'
+		end 'unwritable'
 		if t != spec.ty and not sameFunction 'different'
 			let expected = nameOfType(p, ms: ms, t: spec.ty)
 			let got = nameOfType(p, ms: ms, t: t)

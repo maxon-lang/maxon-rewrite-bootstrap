@@ -1094,7 +1094,7 @@ type Tally implements Counter
 		return Self{total: 0}
 	end 'create'
 
-	function bumpBy(mutates n Count)
+	function bumpBy(mutates self, mutates n Count)
 		n = n + 1
 		self.total = n
 	end 'bumpBy'

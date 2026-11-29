@@ -1471,7 +1471,7 @@ function runIt(mutates g Bump) returns Count
 end 'runIt'
 
 function drive(counter Counter) returns Count
-	let g = function() gives bump(counter)
+	var g = function() gives bump(counter)
 	let first = runIt(g)
 	return try first + runIt(g) otherwise panic("out of range")
 end 'drive'

@@ -214,7 +214,7 @@ function total(mutates source Seq) returns Integer
 end 'total'
 
 function main() returns ExitCode
-	let t = IntTagged.create(5, tag: 7)
+	var t = IntTagged.create(5, tag: 7)
 	print("{total(t)}\n")
 	return 0
 end 'main'

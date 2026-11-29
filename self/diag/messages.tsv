@@ -148,6 +148,9 @@ useOfMovedValue	ErrUseAfterMove	use of moved value '{name}': its ownership moved
 movedInEarlierIteration	ErrUseAfterMove	use of moved value '{name}': it was moved in an earlier iteration of this loop
 duplicateDefinition	ErrDuplicateDefinition	duplicate definition of '{name}' — already declared as `{keyword} {name}`
 letFieldReassigned	ErrAssignToImmutable	'{name}' is a let field and cannot be reassigned
+letToMutatesParam	ErrAssignToImmutable	'{name}' is a let and cannot be passed to the `mutates` parameter '{param}'; bind it to a `var`
+literalToWrittenParam	ErrAssignToImmutable	cannot pass a literal to a function that writes parameter '{param}'; pass a `var`
+expressionToWrittenParam	ErrAssignToImmutable	cannot pass an expression to a function that writes parameter '{param}'; pass a `var`
 missingMethods	ErrConformance	Partial interface implementation: type '{typeName}' is missing {count} method(s):
 wrongSignatureMethods	ErrConformance	Partial interface implementation: type '{typeName}' has {count} method(s) with wrong signature:
 interpolatedWithoutText	ErrConformance	Type '{typeName}' used in string interpolation must have a toString method
