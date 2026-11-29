@@ -13,4 +13,4 @@ function main() returns ExitCode
 	return 0
 end 'main'
 
-// expect-error: E3004 at 10:34
+// expect-error: E2015 at 10:34

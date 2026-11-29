@@ -236,3 +236,5 @@ mapColumnOtherKind	ErrUnsupportedFeature	Unsupported: this `Map`'s {noun} is {co
 zeroedNotALiteral	ErrUnsupportedFeature	Unsupported: 'zeroed:' takes the literal 'true' or 'false' — whether a type has a zero value is decided where 'create' is written
 genericMethodOwnParams	ErrUnsupportedFeature	Unsupported: a method of the generic type '{typeName}' declaring type parameters of its own — declare it as a `static function` or on a type with no `uses` list
 uniquePassedTwice	ErrUseAfterMove	'{name}' is passed at two arguments of this call, and a unique value has one name; pass it once
+memberOffSurface	ErrUnsupportedFeature	Unsupported: `{typeName}` member '{member}' — the compiler provides {roster}; that list IS the surface, so nothing else is served here
+primitiveReceiverNoMethod	ErrUnsupportedFeature	Unsupported: '{typeName}' has no method named '{method}' — a builtin-typed receiver supplies `hash`, `equals`, `compare`, `toString`, `clone`

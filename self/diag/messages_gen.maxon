@@ -1149,3 +1149,13 @@ end 'genericMethodOwnParams'
 export function uniquePassedTwice(name String) returns String
 	return "'{name}' is passed at two arguments of this call, and a unique value has one name; pass it once"
 end 'uniquePassedTwice'
+
+// The text of errUnsupportedFeature for: Unsupported: `{typeName}` member '{member}' — the compiler provides {roster}; that list IS the surface, so nothing else is served here
+export function memberOffSurface(typeName String, member String, roster String) returns String
+	return "Unsupported: `{typeName}` member '{member}' — the compiler provides {roster}; that list IS the surface, so nothing else is served here"
+end 'memberOffSurface'
+
+// The text of errUnsupportedFeature for: Unsupported: '{typeName}' has no method named '{method}' — a builtin-typed receiver supplies `hash`, `equals`, `compare`, `toString`, `clone`
+export function primitiveReceiverNoMethod(typeName String, method String) returns String
+	return "Unsupported: '{typeName}' has no method named '{method}' — a builtin-typed receiver supplies `hash`, `equals`, `compare`, `toString`, `clone`"
+end 'primitiveReceiverNoMethod'

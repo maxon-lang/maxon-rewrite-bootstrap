@@ -1,0 +1,100 @@
+// The members maxon's compiler provides by name on its built-in types, as against those its library declares. Maxon refuses
+// a method off such a surface as E2015, naming the roster of the surface (the members it dispatches). The words and the
+// rosters are maxon's own, so a roster names what maxon's compiler dispatches, not what this one's library adds.
+
+export enum Surface
+	none
+	array
+	string
+	character
+	stringIndex
+	buffer
+	cursor
+end 'Surface'
+
+// surfaceOf is the surface that the compiler provides on the type t, or none for a type that is declared.
+function surfaceOf(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns Surface
+	if t == p.builtins.stringTy 'string'
+		return Surface.string
+	end 'string'
+	if t == p.builtins.characterTy 'character'
+		return Surface.character
+	end 'character'
+	if t == p.builtins.stringIndexTy 'stringIndex'
+		return Surface.stringIndex
+	end 'stringIndex'
+	let origin = ast.originOf(ms.types, reads: p.types, t: t)
+	if origin == p.builtins.arrayOrigin 'array'
+		return Surface.array
+	end 'array'
+	if origin == p.builtins.managedMemoryOrigin 'buffer'
+		return Surface.buffer
+	end 'buffer'
+	if origin == p.builtins.managedMemoryCursorOrigin 'cursor'
+		return Surface.cursor
+	end 'cursor'
+	return Surface.none
+end 'surfaceOf'
+
+// surfaceTypeName is what a refusal calls the type that has the surface.
+function surfaceTypeName(surface Surface) returns String
+	match surface 'surface'
+		none then panic("a type that has no surface is not named by one")
+		array then return "Array"
+		string then return "String"
+		character then return "Character"
+		stringIndex then return "StringIndex"
+		buffer then return "__ManagedMemory"
+		cursor then return "__ManagedMemoryCursor"
+	end 'surface'
+end 'surfaceTypeName'
+
+// surfaceRoster is the members of the surface as maxon lists them: the ones its compiler dispatches by name.
+function surfaceRoster(surface Surface) returns String
+	match surface 'surface'
+		none then panic("a type that has no surface has no roster")
+		array then return "managed/get/set/first/count/push/resize/append/appendMemory"
+		string then return "hash/equals/compare"
+		character then return "bytes/byteLength/asciiValue"
+		stringIndex then return "charIndex/bytePos"
+		buffer then return "length/capacity/get/set/setLength/setByte/byteAt/elementSize/grow/fill/toCString/makeCharFromBytes/append/slice/clear/remove/swap/shiftRight/shiftLeft/createCursor"
+		cursor then return "current/index/advance/retreat/seek/peek"
+	end 'surface'
+end 'surfaceRoster'
+
+// isPrimitiveReceiver is whether t is a number or a bool, whose methods maxon's compiler supplies alone.
+function isPrimitiveReceiver(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
+	return ast.isIntType(ms.types, reads: p.types, t: t) or ast.isFloatType(ms.types, reads: p.types, t: t) or ast.typeKind(ms.types, reads: p.types, t: t) == ast.TypeKind.primBool
+end 'isPrimitiveReceiver'
+
+// primitiveFamilyName is the word that names the family of the number or bool t.
+function primitiveFamilyName(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns String
+	if ast.isIntType(ms.types, reads: p.types, t: t) 'integer'
+		return intFamily
+	end 'integer'
+	if ast.isFloatType(ms.types, reads: p.types, t: t) 'float'
+		return floatFamily
+	end 'float'
+	return boolName
+end 'primitiveFamilyName'
+
+// refuseMissingMethod refuses the call of a method that the receiver's type lacks, where it has none that the library or an
+// extension gives. A type with a surface of the compiler's is refused with the roster of its members (E2015), and a number
+// or a bool with what every built-in supplies (E2015). fix is the change that would give the call a name, which the refusal
+// offers whichever its code is.
+function refuseMissingMethod(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, receiver ast.TypeID, content ast.TypeID, name String, consumes fix diag.Fix, mutates errs diag.ErrorList) returns ast.TypeID
+	let surface = surfaceOf(p, ms: ms, t: content)
+	var msg = ""
+	if surface != Surface.none 'surfaced'
+		msg = diag.memberOffSurface(surfaceTypeName(surface), member: name, roster: surfaceRoster(surface))
+	end 'surfaced' else if isPrimitiveReceiver(p, ms: ms, t: content) 'primitive'
+		msg = diag.primitiveReceiverNoMethod(primitiveFamilyName(p, ms: ms, t: content), method: name)
+	end 'primitive' else 'declared'
+		return unknownFunction(c, p: p, ms: ms, call: call, name: "{nameOfType(p, ms: ms, t: receiver)}.{name}", qualifiers: 1 as Count, fix: fix, errs: errs)
+	end 'declared'
+	var refusal = diag.CompileError.atSite(diag.errUnsupportedFeature, message: msg, site: diag.Site.make(c.modID, offset: offsetOf(c, p: p, ms: ms, node: call)))
+	refusal.fix = fix
+	refusal.cause = diag.rawSurfaceCause("{nameOfType(p, ms: ms, t: receiver)}.{name}")
+	errs.push(refusal)
+	return ast.noType
+end 'refuseMissingMethod'
