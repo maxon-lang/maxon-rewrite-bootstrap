@@ -1,8 +1,8 @@
 // libraryHeads is a library of two modules, the core and `chained`.
 function libraryHeads() returns LibraryHeads
-	var heads = ast.StringList.create(0)
-	heads.push("core")
-	heads.push("chained")
+	var heads = LibraryHeadList.create(0)
+	heads.push(LibraryHead.make("core"))
+	heads.push(LibraryHead.make("chained"))
 	var modules = CountList.create(0)
 	modules.push(10)
 	modules.push(11)
@@ -68,3 +68,43 @@ test 'a scan of a library file reads the type that an extension names last, and 
 	scan.addText("<two>", text: "type String\n\texport var n as int\nend 'String'\n".clone(), heads: heads)
 	table.assertEqStr(wordsText(scan.words()), expected: "String ", label: "the words of a module that declares the type that another of its files extends")
 end 'a scan of a library file reads the type that an extension names last, and a member of an extension in another file'
+
+// groupedHeads is a library of the core and four modules in group directories: crypto.chacha, text.string, net.net and
+// net.http, where the group `net` has the name of the module net.net, at the places 10 to 14.
+function groupedHeads() returns LibraryHeads
+	var heads = LibraryHeadList.create(0)
+	heads.push(LibraryHead.make("core"))
+	heads.push(LibraryHead.make("crypto.chacha"))
+	heads.push(LibraryHead.make("text.string"))
+	heads.push(LibraryHead.make("net.net"))
+	heads.push(LibraryHead.make("net.http"))
+	var modules = CountList.create(0)
+	for place in 10 upto 15 'places'
+		modules.push(place)
+	end 'places'
+	return LibraryHeads.make(modules, heads: heads, core: table.Option.some(0 as Count))
+end 'groupedHeads'
+
+// namedBy is the places of the modules of the grouped library that a text names, each followed by a space.
+function namedBy(text String) returns String
+	let heads = groupedHeads()
+	var scan = LibraryScan.of(heads)
+	scan.addText("<test>", text: text.clone(), heads: heads)
+	var places = ""
+	for place in scan.namedModules(heads) 'named'
+		places = "{places}{place} "
+	end 'named'
+	return places
+end 'namedBy'
+
+test 'a module of a group directory is named by the last name of its path or by the whole path'
+	table.assertEqStr(namedBy("let a = chacha.Key()\n"), expected: "10 11 ", label: "the last name")
+	table.assertEqStr(namedBy("let a = crypto.chacha.Key()\n"), expected: "10 11 ", label: "the whole path")
+	table.assertEqStr(namedBy("let a = string.Index()\nlet b = text.string.Index()\n"), expected: "10 12 ", label: "a module of another group")
+end 'a module of a group directory is named by the last name of its path or by the whole path'
+
+test 'a group directory alone names none of its modules, and a module named like its group is named first'
+	table.assertEqStr(namedBy("let a = text.length\nlet b = crypto.size()\n"), expected: "10 ", label: "a local named like a group")
+	table.assertEqStr(namedBy("let a = net.Socket()\n"), expected: "10 13 ", label: "the module that has the group's name")
+	table.assertEqStr(namedBy("let a = net.http.Client()\n"), expected: "10 13 14 ", label: "a module of the group named by its whole path")
+end 'a group directory alone names none of its modules, and a module named like its group is named first'

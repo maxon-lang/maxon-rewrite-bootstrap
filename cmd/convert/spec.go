@@ -300,9 +300,9 @@ const (
 	// file of it that such a spec looks for.
 	maxonLibraryListing = `Directory.list(FilePath from "../stdlib")`
 	libraryFileSought   = `"String.maxon"`
-	// minimaxonLibraryListing is the directory that holds that file here: the library's root holds no file, only modules
-	// (README, "Modules"), and `String.maxon` is in the module of strings.
-	minimaxonLibraryListing = `Directory.list(FilePath from "../stdlib/string")`
+	// minimaxonLibraryListing is the directory that holds that file here: the library's root and its group directories hold no
+	// file, only modules (README, "Modules"), and `String.maxon` is in the module of strings, in the group of text.
+	minimaxonLibraryListing = `Directory.list(FilePath from "../stdlib/text/string")`
 )
 
 // moveLibraryListing makes a spec that lists maxon's stdlib directory for `String.maxon` list the directory that holds the

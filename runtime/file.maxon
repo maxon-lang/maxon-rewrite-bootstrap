@@ -1,6 +1,6 @@
 // An open file, maxon's __ManagedFile: a box of the runtime's that holds the system's handle (an fd, or a HANDLE on Windows)
 // and its event entry, whose address is the handle's word, which the library's __ManagedFile record holds
-// (stdlib/file/managedFile.maxon). An open makes it; fileClose ends it, which that record's close, its one destructor, calls: it
+// (stdlib/system/file/managedFile.maxon). An open makes it; fileClose ends it, which that record's close, its one destructor, calls: it
 // closes the system's handle and frees the box, once, since the one owner of the record gives it up to the call, and sets the
 // error word with writeFailed when the system's close reports an error, the handle closed all the same, as Go's Close does. A
 // close is one call into the kernel in the blocking bracket (closeFileHandle), never made again after a signal, and never parks

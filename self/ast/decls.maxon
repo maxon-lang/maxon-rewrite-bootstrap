@@ -357,6 +357,57 @@ end 'FileSpan'
 
 export typealias FileSpanList = Array with FileSpan
 
+// LibraryLeaf is a module of the standard library that holds source, with the last name of its path.
+export type LibraryLeaf
+	export var name as String
+	export var id as diag.ModuleID
+
+	export static function make(consumes name String, id diag.ModuleID) returns LibraryLeaf
+		return LibraryLeaf{name: name, id: id}
+	end 'make'
+end 'LibraryLeaf'
+
+// LibraryLeaves are the modules of the standard library that hold source, by the last name of each one's path (`chacha` for
+// stdlib.crypto.chacha): a qualified name written in the library may start with it in place of the path, wherever no other
+// module has the same last name. The library's root holds them, and no other module (README, "Modules").
+export type LibraryLeaves
+	var leaves as Array with LibraryLeaf
+	// clashing are the last names that more than one module has, which no leaf stands for: the whole path says which is meant.
+	var clashing as StringList
+
+	export static function new() returns LibraryLeaves
+		return LibraryLeaves{leaves: Array.create(0), clashing: StringList.create(0)}
+	end 'new'
+
+	export function add(mutates self, consumes leaf LibraryLeaf)
+		leaves.push(leaf)
+	end 'add'
+
+	export function addClash(mutates self, consumes name String)
+		clashing.push(name)
+	end 'addClash'
+
+	// find is the module that the last name names, when one module has it.
+	export function find(name String) returns table.Option with diag.ModuleID
+		for leaf in leaves 'each'
+			if leaf.name == name 'hit'
+				return table.Option.some(leaf.id)
+			end 'hit'
+		end 'each'
+		return table.Option.none
+	end 'find'
+
+	// clashes is whether more than one module has the last name.
+	export function clashes(name String) returns bool
+		for clash in clashing 'each'
+			if clash == name 'hit'
+				return true
+			end 'hit'
+		end 'each'
+		return false
+	end 'clashes'
+end 'LibraryLeaves'
+
 // Module is a module of the project: where it is and the modules under it, and the products of its parse (its files,
 // declarations, their names and the typealiases its types nest) and of its resolve or its bodies (its tree), frozen when the
 // stage that made them ended, so that a task that waited on the stage shares them.
@@ -381,6 +432,8 @@ export type Module
 	export var filePaths as StringList
 	export var childNames as StringList
 	export var childIDs as Array with diag.ModuleID
+	// leaves are the library's modules by their last name, which the library's root alone holds.
+	export var leaves as LibraryLeaves
 	export var files as frozen with FileSpanList
 	export var tree as frozen with Tree
 	export var decls as frozen with DeclList
@@ -391,7 +444,7 @@ export type Module
 	export var tables as ModuleTables
 
 	export static function new(id diag.ModuleID, consumes path String, consumes text String, consumes files FileSpanList) returns Module
-		return Module{id: id, path: path, dir: "", isRuntime: false, isLibrary: false, stagedInLibrary: false, isCompiler: false, sourceDigest: table.Digest.none(), filePaths: StringList.create(0), childNames: StringList.create(0), childIDs: Array.create(0), files: freeze(files), tree: freeze(Tree.new(id, text: text)), decls: freeze(DeclList.create(0)), names: freeze(DeclIndex.new()), nested: freeze(NestedAliasList.create(0)), tables: ModuleTables.new()}
+		return Module{id: id, path: path, dir: "", isRuntime: false, isLibrary: false, stagedInLibrary: false, isCompiler: false, sourceDigest: table.Digest.none(), filePaths: StringList.create(0), childNames: StringList.create(0), childIDs: Array.create(0), leaves: LibraryLeaves.new(), files: freeze(files), tree: freeze(Tree.new(id, text: text)), decls: freeze(DeclList.create(0)), names: freeze(DeclIndex.new()), nested: freeze(NestedAliasList.create(0)), tables: ModuleTables.new()}
 	end 'new'
 
 	export function display() returns String
@@ -430,7 +483,7 @@ export type Module
 	// viewOf is the module as a task sees it that waited on the stages that made tree and, where parsed, on its parse: where it
 	// is, and those products, shared, with tables, a view of its tables.
 	export function viewOf(consumes viewTree frozen with Tree, parsed bool, consumes viewTables ModuleTables) returns Module
-		var view = Module{id: id, path: path.clone(), dir: dir.clone(), isRuntime: isRuntime, isLibrary: isLibrary, stagedInLibrary: stagedInLibrary, isCompiler: isCompiler, sourceDigest: sourceDigest.clone(), filePaths: filePaths.clone(), childNames: childNames.clone(), childIDs: childIDs.clone(), files: share(files), tree: viewTree, decls: share(decls), names: share(names), nested: share(nested), tables: viewTables}
+		var view = Module{id: id, path: path.clone(), dir: dir.clone(), isRuntime: isRuntime, isLibrary: isLibrary, stagedInLibrary: stagedInLibrary, isCompiler: isCompiler, sourceDigest: sourceDigest.clone(), filePaths: filePaths.clone(), childNames: childNames.clone(), childIDs: childIDs.clone(), leaves: leaves.clone(), files: share(files), tree: viewTree, decls: share(decls), names: share(names), nested: share(nested), tables: viewTables}
 		if not parsed 'unparsed'
 			view.files = freeze(FileSpanList.create(0))
 			view.decls = freeze(DeclList.create(0))

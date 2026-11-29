@@ -139,17 +139,67 @@ export function locateSite(mods ModuleList, site diag.Site) returns ErrorLocatio
 end 'locateSite'
 
 // qualifierOf is how a name is qualified by the module that declares it, from the root its qualified names start from: the
-// project's, or the library's for a module of the standard library, whose path starts with the library's.
-export function qualifierOf(m Module) returns String
+// project's, or the library's for a module of the standard library. A library module is named by the last name of its path
+// (`chacha` for stdlib.crypto.chacha) where no other module of the library ends its path so, and by the whole path below the
+// library's root (`crypto.chacha`) where one does (README, "Modules").
+export function qualifierOf(mods ModuleList, m Module) returns String
 	if m.isQualifierRoot() 'root'
 		return rootQualifier
 	end 'root'
 	if m.isLibrary 'library'
-		let skip = try stdlibQualifier.byteLength() + 1 otherwise panic("positions: a library path past memory")
-		return m.path.sliceBytes(skip, endPos: m.path.byteLength()).clone()
+		let path = libraryPathOf(m)
+		let leaf = leafOf(path)
+		if libraryClashes(mods, leaf: leaf) 'clash'
+			return path
+		end 'clash'
+		return leaf
 	end 'library'
 	return m.path.clone()
 end 'qualifierOf'
+
+// libraryPathOf is the path of a module of the standard library below the library's root: `crypto.chacha` for the module
+// stdlib.crypto.chacha, which names the module wherever a qualified name may. The root's is `export`, as it is named.
+export function libraryPathOf(m Module) returns String
+	if m.isQualifierRoot() 'root'
+		return rootQualifier
+	end 'root'
+	let skip = try stdlibQualifier.byteLength() + 1 otherwise panic("positions: a library path past memory")
+	return m.path.sliceBytes(skip, endPos: m.path.byteLength()).clone()
+end 'libraryPathOf'
+
+// leafOf is the last name of a module path.
+export function leafOf(path String) returns String
+	var i = path.byteLength()
+	while i > 0 'back'
+		i = i - 1
+		if path.byteAt(i) == 46 'dot'
+			return path.sliceBytes(i + 1, endPos: path.byteLength()).clone()
+		end 'dot'
+	end 'back'
+	return path.clone()
+end 'leafOf'
+
+// libraryClashes is whether more than one module of the library ends its path with the name leaf.
+function libraryClashes(mods ModuleList, leaf String) returns bool
+	for candidate in mods 'modules'
+		if candidate.isLibrary and candidate.isQualifierRoot() 'root'
+			return candidate.leaves.clashes(leaf)
+		end 'root'
+	end 'modules'
+	return false
+end 'libraryClashes'
+
+// libraryPathsEnding are the paths below the library's root of the modules that hold source and end their path with the
+// name leaf, in the project's order.
+export function libraryPathsEnding(mods ModuleList, leaf String) returns StringList
+	var paths = StringList.create(0)
+	for candidate in mods 'modules'
+		if candidate.isLibrary and candidate.filePaths.count() > 0 and leafOf(candidate.path) == leaf 'ends'
+			paths.push(libraryPathOf(candidate))
+		end 'ends'
+	end 'modules'
+	return paths
+end 'libraryPathsEnding'
 
 // sameTier is whether the module candidate of mods is named from the module m by a qualified name: a module of the standard
 // library names only the library's, and a program's module only the program's.
@@ -205,7 +255,7 @@ export function owningModule(mods ModuleList, m diag.ModuleID, name String) retu
 		end 'root'
 		if isExportedBy(candidate, name: name) 'other'
 			found = try found + 1 otherwise panic("positions: more modules than memory")
-			qualifier = qualifierOf(candidate)
+			qualifier = qualifierOf(mods, m: candidate)
 		end 'other'
 	end 'modules'
 	if rootDeclares 'root'
@@ -250,7 +300,7 @@ function qualifyHint(mods ModuleList, e diag.CompileError) returns String
 	var spellings = StringList.create(0)
 	for candidate in mods 'each'
 		if candidate.names.has(e.unqualified) and candidate.id != e.site.module and sameTier(mods, candidate: candidate, m: e.site.module) 'declared'
-			spellings.push("'{qualifierOf(candidate)}.{e.unqualified}'")
+			spellings.push("'{qualifierOf(mods, m: candidate)}.{e.unqualified}'")
 		end 'declared'
 	end 'each'
 	if spellings.count() == 0 'noOther'

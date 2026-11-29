@@ -71,7 +71,7 @@ public type __ManagedSocket
 		try __Builtins.socketShutdownWrite(word)
 	end 'shutdownWrite'
 
-	/// The socket of a connection that the runtime accepted without waiting (stdlib/net/readiness.maxon).
+	/// The socket of a connection that the runtime accepted without waiting (stdlib/net/net/readiness.maxon).
 	public static function ofAccepted(word Count) returns __ManagedSocket
 		return __ManagedSocket{word: word}
 	end 'ofAccepted'

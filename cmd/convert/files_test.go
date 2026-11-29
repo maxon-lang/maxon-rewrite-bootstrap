@@ -35,12 +35,12 @@ func TestConvertBareBufferOutsideAFileIsLeft(t *testing.T) {
 
 // The alias that rewriteFileBuffers writes a create through is the one the library declares beside __ManagedFile.
 func TestFileBuffersAliasIsTheLibrarys(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join("..", "..", "stdlib", "file", "managedFile.maxon"))
+	data, err := os.ReadFile(filepath.Join("..", "..", "stdlib", "system", "file", "managedFile.maxon"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(string(data), "typealias "+fileBuffersAlias+" = __ManagedMemory with Byte") {
-		t.Errorf("stdlib/file/managedFile.maxon declares no typealias %s of a buffer of bytes", fileBuffersAlias)
+		t.Errorf("stdlib/system/file/managedFile.maxon declares no typealias %s of a buffer of bytes", fileBuffersAlias)
 	}
 }
 

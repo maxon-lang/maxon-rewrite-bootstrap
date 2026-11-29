@@ -43,7 +43,7 @@ public extension TcpClient
 	end 'sendPair'
 
 	// sendPairFrom is sendPair of a head already in a buffer of its own, which the HTTP server writes its Date field into
-	// before the send (stdlib/http, exchange.maxon).
+	// before the send (stdlib/net/http, exchange.maxon).
 	export function sendPairFrom(mutates self, first __ManagedMemory with Byte, body String) returns BytePos throws NetworkError
 		let second = body.addressableBytes()
 		let firstLength = first.length() as BytePos
@@ -103,7 +103,7 @@ public extension TcpClient
 	end 'sendFileFrom'
 
 	// sendAll sends every byte of `bytes`, parking while the socket takes none: the HTTP server's answer written in the buffer
-	// it keeps (stdlib/http, exchange.maxon).
+	// it keeps (stdlib/net/http, exchange.maxon).
 	export function sendAll(mutates self, bytes ByteArray) returns BytePos throws NetworkError
 		var at = 0 as BytePos
 		let length = bytes.count() as BytePos

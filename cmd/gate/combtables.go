@@ -11,7 +11,7 @@ import (
 // library builds once per process and keeps in its registry (helpers/crypto/CombCache.maxon), which the conversion calls as
 // combTable(curve) and combModuli(curve) (cmd/convert, registrycache.go). They are derived from the curves' public constants
 // only, so the regeneration computes them once with maxon's own build code and writes them as constants of the module.
-var combTablesFile = filepath.Join("stdlib", "curves", "CombTables.maxon")
+var combTablesFile = filepath.Join("stdlib", "crypto", "curves", "CombTables.maxon")
 
 // combTableValue is one value the build code gives: the constant's name, the curve it is for, and whether it is a table
 // (WorkspaceLimbs) or the moduli of a curve (a CombModuli of two WorkspaceLimbs).

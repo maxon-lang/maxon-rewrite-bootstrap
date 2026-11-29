@@ -6,8 +6,8 @@ import (
 )
 
 // The rules of maxon's file streams, File.maxon's FileSource and helpers/file/fileWriter.maxon's FileWriter, over the library's
-// __ManagedFile (stdlib/file/managedFile.maxon), and of its sockets, TcpClient.maxon's TcpClient and TcpListener.maxon's
-// TcpListener, over the library's __ManagedSocket (stdlib/net/managedSocket.maxon): a file or a socket is a linear value here,
+// __ManagedFile (stdlib/system/file/managedFile.maxon), and of its sockets, TcpClient.maxon's TcpClient and TcpListener.maxon's
+// TcpListener, over the library's __ManagedSocket (stdlib/net/net/managedSocket.maxon): a file or a socket is a linear value here,
 // which no drop closes, and its close throws.
 
 // fileEnding is a method of maxon's that ends the value of a type over an open file. Here a file is a linear value, ended

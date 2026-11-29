@@ -73,9 +73,9 @@ var rawLibraryTypes = []struct {
 	Named   rawSurface
 }{
 	// __ManagedFile is maxon's owned handle of an open file, which FileSource and FileWriter hold.
-	{"__ManagedFile", "stdlib/file/managedFile.maxon", []string{"openRead", "openWrite", "openWriteExecutable", "openCreateNew", "readAppending", "write", "sync", "size", "position", "sendOn", "close"}, rawSurface{What: "the raw OS file handle type is nameable", Instead: "use 'File'"}},
+	{"__ManagedFile", "stdlib/system/file/managedFile.maxon", []string{"openRead", "openWrite", "openWriteExecutable", "openCreateNew", "readAppending", "write", "sync", "size", "position", "sendOn", "close"}, rawSurface{What: "the raw OS file handle type is nameable", Instead: "use 'File'"}},
 	// __ManagedSocket is maxon's owned TCP socket, which TcpClient and TcpListener hold.
-	{"__ManagedSocket", "stdlib/net/managedSocket.maxon", []string{"tcpConnect", "bindListener", "boundPort", "accept", "sendFrom", "recv", "timedOut", "setReadDeadline", "setWriteDeadline", "shutdownWrite", "ofAccepted", "close"}, rawSurface{What: "the raw OS socket type is nameable", Instead: "use 'TcpClient' or 'TcpListener'"}},
+	{"__ManagedSocket", "stdlib/net/net/managedSocket.maxon", []string{"tcpConnect", "bindListener", "boundPort", "accept", "sendFrom", "recv", "timedOut", "setReadDeadline", "setWriteDeadline", "shutdownWrite", "ofAccepted", "close"}, rawSurface{What: "the raw OS socket type is nameable", Instead: "use 'TcpClient' or 'TcpListener'"}},
 }
 
 // stdAlias is a built-in ranged alias of maxon's stdlib (`Count`, `ExitCode`...), which the rows of the table name and
@@ -1386,7 +1386,7 @@ var tableFunctions = []function{
 	{Owner: "Builtins", Name: "readLittleEndian", Static: true, Params: []string{"_ Array with Byte", "_ ElementIndex", "_ Count"}, Result: "OrderedWord", Throws: "ArrayError", Intrinsic: "ReadLittleEndian", Instead: "readOrderedWord", Checked: true},
 	{Owner: "Builtins", Name: "appendBigEndian", Static: true, Params: []string{"mutates _ Array with Byte", "_ OrderedWord", "_ Count"}, Intrinsic: "AppendBigEndian", Instead: "appendOrderedWord", Checked: true},
 	{Owner: "Builtins", Name: "appendLittleEndian", Static: true, Params: []string{"mutates _ Array with Byte", "_ OrderedWord", "_ Count"}, Intrinsic: "AppendLittleEndian", Instead: "appendOrderedWord", Checked: true},
-	// The rows of an open file under the library's __ManagedFile (stdlib/file/managedFile.maxon), whose word they give and take:
+	// The rows of an open file under the library's __ManagedFile (stdlib/system/file/managedFile.maxon), whose word they give and take:
 	// the opens of the bytes of a path, to read, to write (made or emptied, with the executable mode for a file it makes, or made
 	// where nothing is), and the close, which ends the handle whether or not it throws and throws writeFailed with what the
 	// system's close reports, as Go's Close does. A handle's word is one that exactly one __ManagedFile holds.
@@ -1430,7 +1430,7 @@ var tableFunctions = []function{
 	{Owner: "Builtins", Name: "socketSetReadDeadline", Static: true, Params: []string{"_ Count", "_ Count"}, Intrinsic: "ManagedSocketSetReadDeadline", Instead: "a TcpClient's setReadDeadline(milliseconds)"},
 	{Owner: "Builtins", Name: "socketSetWriteDeadline", Static: true, Params: []string{"_ Count", "_ Count"}, Intrinsic: "ManagedSocketSetWriteDeadline", Instead: "a TcpClient's setWriteDeadline(milliseconds)"},
 	// socketSetKeepAlive sets the idle time before a connected socket's first keepalive probe, in milliseconds rounded up to a
-	// second, or turns keepalive off for 0 (stdlib/net/keepalive.maxon).
+	// second, or turns keepalive off for 0 (stdlib/net/net/keepalive.maxon).
 	{Owner: "Builtins", Name: "socketSetKeepAlive", Static: true, Params: []string{"_ Count", "_ Count"}, Throws: "ManagedSocketError", Intrinsic: "ManagedSocketSetKeepAlive", Instead: "a TcpClient's setKeepAlivePeriod(milliseconds)"},
 	{Owner: "Builtins", Name: "socketTimedOut", Static: true, Params: []string{"_ Count"}, Result: "Bool", Intrinsic: "ManagedSocketTimedOut", Instead: "the NetworkError a TcpClient throws"},
 	{Owner: "Builtins", Name: "socketShutdownWrite", Static: true, Params: []string{"_ Count"}, Throws: "ManagedSocketError", Intrinsic: "ManagedSocketShutdownWrite", Instead: "a TcpClient's shutdownWrite()"},
@@ -1447,7 +1447,7 @@ var tableFunctions = []function{
 	{Owner: "Builtins", Name: "timerNext", Static: true, Params: []string{"_ Count", "_ Count"}, Intrinsic: "ServiceTimerNext", Instead: "a Ticker's next(message: m)"},
 	{Owner: "Builtins", Name: "timerReset", Static: true, Params: []string{"_ Count", "_ Count"}, Result: "Bool", Intrinsic: "ServiceTimerReset", Instead: "a Timer's reset(ms)"},
 	{Owner: "Builtins", Name: "timerCancel", Static: true, Params: []string{"_ Count"}, Intrinsic: "ServiceTimerCancel", Instead: "a Timer's or a Ticker's cancel()"},
-	// The rows of a socket's readiness (stdlib/net/readiness.maxon): socketNotify arms a mode, 0 reading or accepting and 1
+	// The rows of a socket's readiness (stdlib/net/net/readiness.maxon): socketNotify arms a mode, 0 reading or accepting and 1
 	// sending, with the record of a posted message; the try rows make their call once and never wait, giving 2^62 for a read
 	// that would wait, 0 for a send that would and 0 for an accept that would.
 	{Owner: "Builtins", Name: "socketNotify", Static: true, Params: []string{"_ Count", "_ Count", "_ Count"}, Intrinsic: "ManagedSocketNotify", Instead: "a TcpClient's notifyReadable(message) or a TcpListener's notifyAcceptable(message)"},
@@ -1552,7 +1552,7 @@ var entries = []entry{
 	{"StrHasAffix", "rt.str.hasAffix", "Runtime", roleCall, "(String, affix String, atEnd) -> whether it starts with the affix, or ends with it where atEnd"},
 	{"StrReplace", "rt.str.replace", "Runtime", roleCall, "(String, old String, replacement String, all) -> String with the first match, or each, replaced"},
 	// StrTrimFirst and StrTrimLast are the seed's String.trim, which builds C1 with them: trim is the library's
-	// (stdlib/characterset/StringTrim.maxon), and the two go with the next seed.
+	// (stdlib/text/characterset/StringTrim.maxon), and the two go with the next seed.
 	{"StrTrimFirst", "rt.str.trimFirst", "Runtime", roleCall, "(String) -> the byte position of the first cluster that is not whitespace, or the length"},
 	{"StrTrimLast", "rt.str.trimLast", "Runtime", roleCall, "(String, from) -> the byte position after the last cluster at or after from that is not whitespace, or from"},
 	{"StrMapCase", "rt.str.mapCase", "Runtime", roleCall, "(String, upper) -> String with its ASCII letters in that case"},

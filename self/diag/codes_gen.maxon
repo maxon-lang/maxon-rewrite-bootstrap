@@ -474,7 +474,7 @@ export let errBorrowedReturn = "E3926"
 // A value that holds a borrow, a buffer's cursor or a value of a type that holds one, escapes what it borrows: it is returned past it, stored where it may outlive it, captured, boxed, or given to a type parameter that stands only for types that hold none.
 export let errBorrowEscapes = "E3927"
 
-// A source file lies in the standard library's root directory, which holds modules only.
+// A source file lies in a directory of the standard library that holds modules below it, the root or a group, which hold modules only.
 export let errLibraryRootFile = "E3928"
 
 // A raw value is a string with an interpolated value, which a case cannot hold.
@@ -561,6 +561,9 @@ export let errLinearPosted = "E3968"
 // A service that implements StopsNow has a message kind with a parameter that cannot be dropped: stopNow drops the queued messages unhandled, and with them the value.
 export let errLinearStopsNow = "E3969"
 
+// A qualified name in the standard library starts with the last name of a module path (`chacha` for `crypto.chacha`) that two modules of the library have: the whole path says which is meant (README, "Modules").
+export let errAmbiguousLibraryModule = "E3970"
+
 // A member is used that its type does not have: allCases on a union, or a method of a conditional extension on a value whose type arguments do not meet its 'where'.
 export let errInvalidFieldAccess = "E4006"
 
@@ -578,5 +581,5 @@ export let errUnsupported = "E9000"
 
 // codeHalts is whether an error of code ends the check of the function body or the declaration it is in.
 export function codeHalts(code String) returns bool
-	return code != errUnexpectedToken and code != errIntegerLiteralRange and code != errAssignToImmutable and code != errTypeArgumentCount and code != errUnknownStaticMember and code != errBlockLabelReused and code != errMainWrongReturnType and code != errUnknownFunction and code != errTypeMismatch and code != errNotExported and code != errUnsafeCast and code != errUnknownType and code != errConformance and code != errBoundNotMet and code != errCallArgCountMismatch and code != errCallUnknownArgLabel and code != errCallDuplicateArg and code != errMainCannotThrow and code != errUncheckedFailure and code != errDiscardOfExistingValue and code != errAsyncNonYielding and code != errPromiseStorageMismatch and code != errPromiseAlreadyAwaited and code != errUseAfterMove and code != errTargetUnsupported and code != errThrowsNotAnErrorEnum and code != errBoundBindingDisagrees and code != errRawIntrinsicOutsideRuntime and code != errExposesHiddenType and code != errValueNotShareable and code != errRawSurfaceOutsideLibrary and code != errExclusivity and code != errComparisonMethodWrites and code != errFixedArrayCreateForm and code != errFrozenChange and code != errCapabilityConversion and code != errTiedPromise and code != errPromiseDropped and code != errReplyDeferralRefused and code != errEntryTakesParameters and code != errMoveOutOfBorrow and code != errNotDroppable and code != errParallelSource and code != errParallelJump and code != errParallelWrite
+	return code != errUnexpectedToken and code != errIntegerLiteralRange and code != errAssignToImmutable and code != errTypeArgumentCount and code != errUnknownStaticMember and code != errBlockLabelReused and code != errMainWrongReturnType and code != errUnknownFunction and code != errTypeMismatch and code != errNotExported and code != errUnsafeCast and code != errUnknownType and code != errConformance and code != errBoundNotMet and code != errCallArgCountMismatch and code != errCallUnknownArgLabel and code != errCallDuplicateArg and code != errMainCannotThrow and code != errUncheckedFailure and code != errDiscardOfExistingValue and code != errAsyncNonYielding and code != errPromiseStorageMismatch and code != errPromiseAlreadyAwaited and code != errUseAfterMove and code != errTargetUnsupported and code != errThrowsNotAnErrorEnum and code != errBoundBindingDisagrees and code != errRawIntrinsicOutsideRuntime and code != errExposesHiddenType and code != errValueNotShareable and code != errRawSurfaceOutsideLibrary and code != errExclusivity and code != errComparisonMethodWrites and code != errFixedArrayCreateForm and code != errFrozenChange and code != errCapabilityConversion and code != errTiedPromise and code != errPromiseDropped and code != errReplyDeferralRefused and code != errEntryTakesParameters and code != errMoveOutOfBorrow and code != errNotDroppable and code != errParallelSource and code != errParallelJump and code != errParallelWrite and code != errAmbiguousLibraryModule
 end 'codeHalts'

@@ -212,3 +212,24 @@ func TestConvertSpecNamesTheLibrarysErrorWhereAProgramBuildsOne(t *testing.T) {
 		t.Errorf("the case with a payload names the library's union and a name alone the built-in:\n%s", got)
 	}
 }
+
+// A spec that lists maxon's stdlib directory for String.maxon lists the directory of the module that stdlib/files.txt puts
+// that file in, so a move of the module is a change of the listing.
+func TestMovedLibraryListingIsTheDirectoryOfStringMaxon(t *testing.T) {
+	modules, err := readLibraryListing(filepath.Join("..", "..", "stdlib", "files.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	module, ok := modules["String.maxon"]
+	if !ok {
+		t.Fatal("stdlib/files.txt lists no String.maxon")
+	}
+	in := "let files = try " + maxonLibraryListing + " otherwise 'err'\nlet found = files.contains(" + libraryFileSought + ")\n"
+	want := "let files = try Directory.list(FilePath from \"../stdlib/" + module + "\") otherwise 'err'\nlet found = files.contains(" + libraryFileSought + ")\n"
+	if got := moveLibraryListing(in); got != want {
+		t.Errorf("the listing became\n%s\nwant\n%s", got, want)
+	}
+	if got := moveLibraryListing("let files = try " + maxonLibraryListing + " otherwise 'err'\n"); strings.Contains(got, "../stdlib/"+module) {
+		t.Errorf("a listing that looks for no String.maxon was moved:\n%s", got)
+	}
+}

@@ -9,8 +9,8 @@
 // that the module does not declare (a built-in type, or a type of another module), which a program calls without naming the
 // module. The members of a type that the module declares are no words: a program that has a value of the type got it from a
 // module that names this one (or wrote the type's name, which is a top-level name), so the module is reached already.
-// The module also names the library modules whose qualifier's first name its text writes before a dot and a name, comments
-// and strings read as code, and the core, which every module depends on (resolve.noteCoreDependency). The scan counts the
+// The module also names the library modules that its text writes before a dot and a name, by the last name of the module's path
+// or by the whole path, comments and strings read as code, and the core, which every module depends on (resolve.noteCoreDependency). The scan counts the
 // lines of every branch of a `#if`, whatever the target: a name that a branch left out for the target declares is a word
 // that reaches the module still, which a program never writes.
 
@@ -22,28 +22,49 @@ let spaceByte = 32 as Byte
 
 let hashByte = 35 as Byte
 
-// LibraryHeads is the library modules that a scan names: each by the first name of its qualifier, in the order a scan numbers
-// them by, with the place of each in the project's modules, and the core among them.
+// LibraryHead is how a text names a library module before a dot and a name: by the last name of its path (`chacha`), or by
+// the whole path (`crypto.chacha`), whose first name is the module's group.
+export type LibraryHead
+	var leaf as String
+	var group as String
+	var path as String
+
+	// make is the head of the module whose path below the library's root is path.
+	export static function make(consumes path String) returns LibraryHead
+		return LibraryHead{leaf: ast.leafOf(path), group: qualifierHead(path), path: path}
+	end 'make'
+
+	// isNamedBy is whether the text writes the module before a dot and a name, at the name that starts at start and ends at its
+	// first, where first is that name.
+	function isNamedBy(text String, start Count, first String) returns bool
+		return leaf == first or (group == first and writesPath(text, at: start, path: path))
+	end 'isNamedBy'
+end 'LibraryHead'
+
+typealias LibraryHeadList = Array with LibraryHead
+
+// LibraryHeads is the library modules that a scan names: each by its head, in the order a scan numbers them by, with the place
+// of each in the project's modules, and the core among them.
 export type LibraryHeads
 	// modules are the project's modules that the heads name, in order.
 	export var modules as CountList
-	var heads as ast.StringList
+	var heads as LibraryHeadList
 	// core is the place of the core among the heads, if the library has one.
 	var core as table.Option with Count
 
-	static function make(consumes modules CountList, consumes heads ast.StringList, consumes core table.Option with Count) returns LibraryHeads
+	static function make(consumes modules CountList, consumes heads LibraryHeadList, consumes core table.Option with Count) returns LibraryHeads
 		return LibraryHeads{modules: modules, heads: heads, core: core}
 	end 'make'
 
 	// none is the heads of a compile that has no library.
 	export static function none() returns LibraryHeads
-		return LibraryHeads.make(CountList.create(0), heads: ast.StringList.create(0), core: table.Option.none)
+		return LibraryHeads.make(CountList.create(0), heads: LibraryHeadList.create(0), core: table.Option.none)
 	end 'none'
 
 	// of is the heads of the library modules of p from the module at first on.
 	export static function of(p ast.Project, first Count) returns LibraryHeads
 		var modules = CountList.create(0)
-		var heads = ast.StringList.create(0)
+		var heads = LibraryHeadList.create(0)
 		var core as table.Option with Count
 		core = table.Option.none
 		let coreModule = ast.libraryModuleNamed(p, name: ast.libraryCoreModule)
@@ -54,7 +75,7 @@ export type LibraryHeads
 					core = table.Option.some(heads.count())
 				end 'core'
 				modules.push(m)
-				heads.push(qualifierHead(ast.qualifierOf(candidate)))
+				heads.push(LibraryHead.make(ast.libraryPathOf(candidate)))
 			end 'library'
 			m = after(m)
 		end 'modules'
@@ -236,8 +257,10 @@ export type LibraryScan
 		end 'member'
 	end 'memberAt'
 
-	// noteQualifier marks the library module whose qualifier's first name the text writes right before the dot at dot and a name
-	// (`_helpers.slotScan` for stdlib._helpers), where a name stands there at all.
+	// noteQualifier marks the library module that the text names right before the dot at dot and a name, where a name stands
+	// there at all: by the last name of its path (`_helpers.slotScan` for stdlib._helpers, `chacha.Key` for stdlib.crypto.chacha)
+	// or by the whole path (`crypto.chacha.Key`). A name that is only the module's group names no module, so the group's
+	// modules are not reached by every `text.` that is a local.
 	function noteQualifier(mutates self, text String, dot Count, heads LibraryHeads)
 		let next = after(dot)
 		if next >= text.byteLength() or not ast.isIdentByte(text.byteAt(next)) 'unnamed'
@@ -253,7 +276,7 @@ export type LibraryScan
 		let first = text.sliceBytes(start, endPos: dot)
 		var ordinal = 0 as Count
 		for head in heads.heads 'heads'
-			if head == first 'named'
+			if head.isNamedBy(text, start: start, first: first) 'named'
 				self.markNamed(ordinal)
 			end 'named'
 			ordinal = after(ordinal)
@@ -262,6 +285,17 @@ export type LibraryScan
 end 'LibraryScan'
 
 typealias NameSet = table.StringMap with Count
+
+// writesPath is whether the text at the place at spells the library path path, with a dot and a name after it: `crypto.chacha.Key`.
+function writesPath(text String, at Count, path String) returns bool
+	let n = text.byteLength()
+	let last = try at + path.byteLength() otherwise return false
+	if last >= n or text.sliceBytes(at, endPos: last) != path or text.byteAt(last) != dotByte 'differs'
+		return false
+	end 'differs'
+	let next = after(last)
+	return next < n and ast.isIdentByte(text.byteAt(next))
+end 'writesPath'
 
 // scanModule is the scan of the files of a library module, at the paths, which are read from memory where they are held there
 // and from disk otherwise, for a library whose modules are heads. A module with a file that cannot be read is not readable,

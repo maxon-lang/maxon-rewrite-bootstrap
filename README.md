@@ -501,7 +501,7 @@ of the `.fixed` file beside it. A file of `// --- file: <path>` sections is a pr
 it is the program of a spec test that expects that compile error, fixed as `fix specs` fixes one (the names of another directory's
 declarations written with their module first, the fixes halting at the expected error), and it must be left with that error first
 instead of clean; when its first line is `// tier: library`, its files
-are the standard library's instead, each at its path below the library's directory, so that the first directories are modules of the library
+are the standard library's instead, each at its path below the library's directory, so that the first directories are modules or group directories of the library
 and the fixes only a library module gets apply (the function `<module>Anchor` that names another module, which a module needs to call a member of that module's extension, is added once,
 to the module's first file, whichever of its files call: `library-anchor-once`).
 
@@ -633,10 +633,31 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   unknown (`E2004`) as in maxon.
 - **The standard library** is Maxon source in `stdlib/`, found as `runtime/` is (the `stdlib` directory of the nearest
   directory, from the compiler's executable's upward, that has one). It is laid out by what a programmer uses, which maxon's
-  `stdlib/` is not, and its root holds no file (a `.maxon` file there is `E3928`, which names the module to move it to), so
-  `stdlib/` lists only modules: `array` (the methods of `Array` and its sorts), `string`, `character`, `characterset`, `map`,
-  `set`, `list`, `range`, `parsable`, `json`, `url`, `http` (`HttpClient` and `HttpServer`), `tls`, `filepath`, `stream`, `console`, `math`, `random`, `base64`, `pem`, `clock`,
-  `directory`, `process`, `subprocess`, `cell`, `slotmap`, `unicode`, `ascii`, `sha2`, `heap`, `services` (the overload policies, minimaxon's own), the `core` and `_helpers`. The `core` holds the
+  `stdlib/` is not, in modules and group directories, and the root holds no file, nor does a group directory (a `.maxon` file in
+  either is `E3928`, which for the root names the module to move it to), so they list only modules. The modules are
+  `core` and `_helpers` and `math` and `services` (the overload policies, minimaxon's own) at the root, and in five group
+  directories:
+  - `crypto`: `aead`, `aes`, `chacha`, `poly1305`, `sha2`, `curves`, `rsa`, `der`, `pem`, `x509`, `random`;
+  - `net`: `net`, `http` (`HttpClient` and `HttpServer`), `tls`, `url`;
+  - `text`: `string`, `character`, `characterset`, `unicode`, `ascii`, `parsable`, `base64`, `json`;
+  - `collections`: `array` (the methods of `Array` and its sorts), `list`, `map`, `set`, `range`, `slotmap`, `cell`;
+  - `system`: `file`, `filepath`, `directory`, `process`, `subprocess`, `console`, `clock`, `sleep`, `heap`, `stream`.
+
+  **A group directory is a namespace for naming and nothing else.** A module of the library is named, by the library's own
+  code, by the last name of its path (`chacha` for `stdlib/crypto/chacha`: `chacha.Key`) wherever no other module of the
+  library ends its path with it, and by its whole path below the library's root (`crypto.chacha.Key`) anywhere; the library
+  has no other qualified names (a program names the library's declarations bare). The last name comes first: `net` is the
+  module `net/net` and not the group, and `net.http` is the module `http` of the group where `net` declares no `http`. A last
+  name that two modules have is `E3970` where it is written, which lists the whole paths, and only the whole path names one
+  of them. The library's modules are named the way they were when the directory was flat, so moving a module into a group
+  rewrote no reference: `fix` writes the last name, or the whole path where the last name is ambiguous, and the function that
+  names a module for a call of a member of its extension is `<last name>Anchor`, never dotted. A module's identity is its
+  whole path: it is what the link names, the build cache's keys and the sidecars of debug info hold
+  (`stdlib.crypto.chacha::...`), so two modules with one last name stay two. And `export` in a library module reaches the
+  whole library, as it did when the directory was flat: a group is no parent for visibility, since the modules of one
+  group use what the modules of others export (`der` of `crypto` uses `character` of `text`), and `ast.isVisibleFrom` reads
+  the library's root as the tree of an `export`. `stdlib/files.txt` and `stdlib/split.txt` name a module by its whole directory under `stdlib/` in slashes
+  (`crypto/chacha`). The `core` holds the
   interfaces, the conformances that the built-in types need to meet them and the hashing: a module sees an `extension
   <built-in> implements I` only when the module that writes it declares `I` (see "Extensions"), so each conformance of
   `Array`, `String`, `Character`, `FilePath`, the integers and the floats is written in the module that declares the
@@ -646,7 +667,7 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   library depends on it (`resolve.noteCoreDependency`), but for `_helpers`, which is the library's own: the helpers that the
   core names (`slotScan`, `ByteOrder`), whose every declaration is `export`, so no program names one. The names of the modules
   that the compiler itself looks for are constants in one place (`ast.libraryCoreModule`, `libraryMapModule`,
-  `libraryRangeModule`, `libraryHelpersModule`), and `ast.libraryModuleNamed` finds each: the core holds the interfaces that a
+  `libraryRangeModule`, `libraryHelpersModule`), and `ast.libraryModuleNamed` finds each by its last name: the core holds the interfaces that a
   payload-free enum is a key by, the `map` the type that a map literal makes and the `range` those that a range value makes.
   The library is converted from maxon's `stdlib/` by `cmd/convert` but for the files that are minimaxon's own (`Map.maxon`,
   `Set.maxon`, `Stream.maxon`, `Console.maxon`, `Character.maxon`, `StringSplit.maxon`, `StringTrim.maxon`, `Parsable.maxon`,
@@ -654,7 +675,7 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   `InitableFromArrayLiteral.maxon`, `Overload.maxon` and the generated `unicodeCategory_gen.maxon`; see "Where it differs from Maxon"), which no
   conversion touches; maxon's `StringBuilder.maxon` is left out, since an interpolation builds a String here.
   `stdlib/files.txt` lists the files converted so far, each with the library module it goes to (its directory under
-  `stdlib/`) and, where two files of one module would share a name, the name it takes (`StringHash.maxon`); `stdlib/split.txt`
+  `stdlib/`, group included) and, where two files of one module would share a name, the name it takes (`StringHash.maxon`); `stdlib/split.txt`
   lists the declarations of a converted file that go to another module than the file's (`cmd/convert --split`: the
   conformance half of `Array.maxon`, `String.maxon` and `FilePath.maxon` is the core's, the methods stay), by the text its
   first line starts with and, to move only some members of an extension, their names, so a split is a rule that a
@@ -669,7 +690,7 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   `AesGcmHardware.maxon`, on runtime/aes.maxon) where `__Builtins.cpuHasAes()` says the processor has the instructions, and
   `AesBitsliced` otherwise and in the interpreter; `Sha2`'s SHA-256 compresses its blocks by `__Builtins.sha256Blocks`
   (runtime/sha.maxon) where `__Builtins.cpuHasSha()` says so, and by its software rounds otherwise. An identity comparison of two bare names in the library (AEAD's `aeadSharesOutput`: `nonce is output`) is `false`,
-  and `is not` is `true`, since a call cannot borrow an array it writes as another of its arguments here. For the same reason a call of maxon's `limbCarryChain` or `limbBorrowChain` that passes the workspace it writes as an operand too (`limbCarryChain(ws, dstBase: d, a: ws, aBase: x, b: ws, bBase: y, ...)`) calls a form of the function that the conversion adds beside it for those operands (`limbCarryChainSharingAB(ws, dstBase: d, aBase: x, bBase: y, ...)`), which reads the written array where the operand was read, as maxon's shared array does, with no copy of the workspace (`cmd/convert`, `sharedarguments.go`). maxon's `CombCache` keeps the curves' fixed-base tables and Montgomery moduli in its program-wide registry, built at the first use; here they are constants of the module `curves` (`stdlib/curves/CombTables.maxon`, about 118 KB of limbs as data: 24 KB for P-256, 54 KB for P-384, 40 KB for ed25519), which the library's regeneration computes once by running maxon's own build code over the converted library (`cmd/gate`, `combtables.go`), and each `CombCache.table(curve, build: ...)` or `CombCache.moduli` is a call of `combTable(curve)` or `combModuli(curve)`. The ciphers of
+  and `is not` is `true`, since a call cannot borrow an array it writes as another of its arguments here. For the same reason a call of maxon's `limbCarryChain` or `limbBorrowChain` that passes the workspace it writes as an operand too (`limbCarryChain(ws, dstBase: d, a: ws, aBase: x, b: ws, bBase: y, ...)`) calls a form of the function that the conversion adds beside it for those operands (`limbCarryChainSharingAB(ws, dstBase: d, aBase: x, bBase: y, ...)`), which reads the written array where the operand was read, as maxon's shared array does, with no copy of the workspace (`cmd/convert`, `sharedarguments.go`). maxon's `CombCache` keeps the curves' fixed-base tables and Montgomery moduli in its program-wide registry, built at the first use; here they are constants of the module `curves` (`stdlib/crypto/curves/CombTables.maxon`, about 118 KB of limbs as data: 24 KB for P-256, 54 KB for P-384, 40 KB for ed25519), which the library's regeneration computes once by running maxon's own build code over the converted library (`cmd/gate`, `combtables.go`), and each `CombCache.table(curve, build: ...)` or `CombCache.moduli` is a call of `combTable(curve)` or `combModuli(curve)`. The ciphers of
   maxon's `helpers/crypto/` (`Aes`, `ChaCha20`, `Poly1305`, `Aead` and their errors) stay public, as programs name them. An overlay (`cmd/convert/overlays/<path in maxon's stdlib>`, written in maxon's language) is minimaxon's own version of some declarations of one of maxon's files, which the conversion puts in place of maxon's before it converts the file: a declaration of the overlay replaces maxon's of the same name, a new one is added at the end, the names its first line lists after `// overlay drops:` are taken out, and a name that does not match fails the conversion. `Poly1305` has one: its `mac` keeps the accumulator and the key in limbs of 64 bits with `__Builtins.mulHigh`, as Go's `sum_generic.go` does, where maxon's five limbs of 26 bits hold 16 words at once in the loop, more than x64 has registers for (`E5001`). Maxon's driftsort grows its merge scratch with `resize`, which no tier may do to an array of a type parameter
   here, and then writes it as a prefix from slot 0 before it reads it; the conversion makes the resize a `reserve`, and a
   function that stores to the scratch by index empties it first (`truncate(0)`) and pushes each element instead. The same holds of an array that a program resizes and then fills from 0 in a loop over a counter, as some of maxon's
@@ -4581,7 +4602,7 @@ one anywhere.
 | `__Builtins` | maxon's raw intrinsics, which only the library tiers call (`E3185`), each the built-in that does the same: `currentProcessId()` is `Process.id()`, `currentTimeNanos()` `Clock.nowNanos()`, `currentTimeMs()` `Clock.nowMs()`, `tickCountMs()` `Clock.osTickMs()`, `threadCpuTicks()` `Clock.threadCpuTicks()` (the calling green thread's CPU time, on whichever threads it ran, as maxon's: cycles on Windows, nanoseconds elsewhere), `currentUnixTimeSeconds()` and `currentUnixTimeNanos()` `WallClock.nowUnixSeconds()` and `WallClock.nowUnixNanos()` (the calendar, signed, from `GetSystemTimePreciseAsFileTime` and `CLOCK_REALTIME`; the interpreter's starts at a fixed second and moves by its clock's steps); `floatToBits(x)` is the 64 bits of a double as a `FullRangeInt`, a reinterpretation that the library's float hash folds, and `bitsToFloat(bits)` the double of 64 bits, the only way to make an infinity or a NaN, which `Math` uses; `fillRandom(buffer)` overwrites every byte of a buffer of bytes with the system's entropy (`rt.random.fill`, drawn as the hash seed is, from the system's entropy in one request, or several where a call is capped) and gives 0, which `Random` uses, a refusal of the system a panic where maxon's answers non-zero; `trailingZeros(word)` is the count of 0 bits below a `Count`'s lowest 1 bit, 64 for 0, the IR's `ctz`, by which `Map` reads the first match of a control word; `mulHigh(left, right)` is the high word of the 128-bit product of two `Count`s, the IR's `mulhi` (one `mul` on x64, `umulh` on arm64), which maxon lacks and minimaxon's `Poly1305` is made of; `hashWord(word, seed)` and `hashBytes(bytes, at, count, seed)` are maxon's seeded hash, its fold of a word or of a span of a `ByteArray` under a `HashDigest` seed, a span past the end a panic: a span by the process's tier, maxon's software fold (`runtime/hashfold.maxon`, which the interpreter runs too, as `hashfold_gen.maxon`) or its AES rounds (`runtime/hashaes.maxon`, maxon's `aesHash` routine), which the first hash of a span or of the seed chooses as maxon's `__hash_init` does: the AES tier where the processor has AES (`__Builtins.cpuHasAes`), or the one `MAXON_HASH_TIER` names (`aes` or `software`; an empty one is none), a name that is no tier and a tier the processor cannot run refused with maxon's line on stderr and exit 1, and the tier kept in the word of the processor's features so a hash reads one word for it; the interpreter has the software tier alone, and `hashSeed` is the tier's fold of no bytes under the secret; `readBigEndian(bytes, at, width)` and `readLittleEndian` the `OrderedWord` of the 2, 4 or 8 bytes at an index, the first the most or the least significant, throwing `ArrayError.indexOutOfBounds` when they are not all inside, and `appendBigEndian(bytes, word, width)` and `appendLittleEndian` the append of a word's low bytes in that order; the width is the literal 2, 4 or 8 (`E3005` otherwise, in maxon's words). `OrderedWord` and `HashDigest` are built-in `bits(64)` aliases, as maxon's library declares them (`stdlib/Builtins.maxon`, `Hasher.maxon`). `hashSeed()` is the fold of no bytes under the process's secret, which a `Hasher` starts from, and `drawHashSeed()` a fresh secret (`HashSeed.random()`): the first call makes the process's hash state, as maxon's runtime does, from the 16 hexadecimal digits that `MAXON_HASH_SEED` pins (a pin that is not exits 1 with maxon's message, an empty one is none) or from 8 bytes of the system's entropy (Windows' `ProcessPrng`, loaded by name only then, and Linux's `getrandom`), and a pinned process draws a fixed sequence of seeds from it; the interpreter draws an unpinned secret from its own random numbers, so a run stays deterministic. A program that never asks for the seed reads neither the variable nor the entropy. The gate pins `MAXON_HASH_SEED` for every program the test runners start (`cmd/gate`), as maxon's harness hands its programs the run's seed. The subprocess rows are maxon's `subprocess*` (`specs/subprocess-builtins.md`), the floor of its `Subprocess.maxon`, as far as their first step goes (`runtime/spawn.maxon`): `subprocessSpawn` takes fifteen words (the argv blob of NUL-ended tokens and `argc`, the working directory as a cstring, the environment block and `envInherit`, the kind and data of the standard input with its length, the kind, data and limit of the output and of the error, and the flags) and gives a handle, or -1 with `subprocessLastErrorCode` (the failed step above 32 bits, a code in Win32's words in the low ones, a POSIX errno mapped to 2, 3, 4, 5 or 31 as maxon's runtime does) and `subprocessLastErrorMessage` (`os error N`, empty while nothing has failed) saying why; `subprocessGetPid(handle)`; `subprocessWaitCollect(handle, ms)`, which parks until the child has exited and its output has ended, or until `ms` milliseconds (0 for none) have passed, which ends the child and keeps the output it had written; the readers of the result it gives, `subprocessResultStatusKind` (exited 0, signalled 1, timedOut 2, treeNotEnded 3, reapedElsewhere 4), `subprocessResultStatusCode`, `subprocessResultStdout` and `subprocessResultStderr` (a fresh buffer each), `subprocessResultDurationMs` and `subprocessResultRelease`; `subprocessReleaseHandle`; and `subprocessResolveOnPath`. A handle and a result are each a word that names a slot of the runtime's table and the generation that slot is in, as a `SlotKey` of the library's `SlotMap` does, so a word that names nothing live (`-1`, one never given, a released one, a child's where a result's is asked for) answers -1 (0 and an empty buffer for the readers of a result), never a fault. A spawn that this step does not serve (see "Where it differs from Maxon") is refused as a spawn that fails, and one whose words are malformed (a blob that is not `argc` tokens, a NUL in the working directory) as `spawnFailed`. `cpuHasAes()` and the AES and AES-GCM routines (`aesExpandKey`, `aesEncryptBlock`, `aesDecryptBlock`, `aesCtrXor`, `aesGcmInit`, `aesGcmSeal`, `aesGcmOpen`) are `runtime/aes.maxon` on the processor's AES and carry-less product instructions (AES-NI and PCLMULQDQ on x64, the cryptographic extension on arm64), probed on the first ask; under `--interpret` `cpuHasAes()` is `false` and a routine stops the program. `cpuHasSha()` and `sha256Blocks(state, data, at, blocks)` are `runtime/sha.maxon`, SHA-256's compression of 64-byte blocks into a 32-byte state of little-endian words on SHA-NI or arm64's SHA2 extension, probed the same way and refused the same way under `--interpret`. Each of their buffers, and `hashBytes`'s, takes a `FixedArray with Byte` of any count as well as a `ByteArray` (a row's parameter type `ByteBuffer` in `internal/builtingen`), as maxon's do. `endChildrenWithProcess()` is minimaxon's alone, for a runner that starts many programs (`rt.os.endChildrenWithProcess`): the processes this one starts end with it, however it dies, so that none is left running or suspended when a runner is stopped between creating a child and resuming it. On Windows the process joins a job object with JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, whose only handle is the process's own and is never closed, so that the system ends what is still in the job as it closes the handle; the job allows breakaway, so a detached child (CREATE_BREAKAWAY_FROM_JOB) still leaves it, unless the job the process is in forbids that, which the new one then forbids too; it nests in a job that the runner's parent holds (the one that watches it, or a CI's), and it answers `true`, or `false` where the system refused (a job it cannot nest in), leaving the process as it was. Linux and macOS have no such job and answer `false`: a child there is reparented when its parent dies and runs to its end, and `PR_SET_PDEATHSIG` is the parent *thread*'s, which a runtime that stops idle threads cannot rely on. The interpreter stops a program that asks (`// native-only`) |
 | `__ManagedMemoryCursor with T` | maxon's position in a raw buffer, which only the library tiers name (`E3185`), made by a buffer's `createCursor()` at its first element, which fails with `__ManagedMemoryError.indexOutOfBounds` on an empty buffer. It holds a borrow of the buffer (see "Borrowing values"), so the buffer cannot change while it lives and it always names an element: `current()` lends it, `index()` is its index, `advance()`, `retreat()` and `seek(index)` move it (`mutates self`) and fail, leaving it where it was, past either end, and `peek(ahead)` is a copy of the element so many places on, where `T` is `Copyable` |
 | `__SlotArrayCursor with T` | a position in a slot array, which only the library tiers name (`E3185`), made by a slot array's `createCursor()`: a buffer's cursor under the slot array's name, with the same operations, whose `current()` and `peek(ahead)` meet an empty slot as the slot array's `lendSlot` and `get` do |
-| `__ManagedFile` | maxon's owned handle of an open file, which the library declares (`stdlib/file/managedFile.maxon`) where maxon's compiler does, and which only the library tiers name (`E3185`, by a row of the table's raw surface for a type the library declares): a record of the handle's word, the address of the runtime's box of the system's fd or `HANDLE` (`runtime/file.maxon`), whose one destructor is `close` (see "Capabilities and destructors"), so it has no copy and no drop and every path that opens one closes it or moves it on (`E3919`), as a record that holds one must. `__ManagedFile.openRead(path)`, `openWrite(path)` (made where it is not there, emptied where it is), `openWriteExecutable(path)` (the same, a file it makes getting the executable mode) and `openCreateNew(path)` (a file that must not be there, `alreadyExists`) open the file the bytes of a `__ManagedMemory with Byte` name, closed on exec on Linux and macOS and not inherited on Windows, and throw `__ManagedFileError`, maxon's (`notFound`, `accessDenied`, `busy`, `alreadyExists`, else `openFailed`). `readAppending(managed, most: n)` (`mutates self`, `mutates managed`) reads up to `n` bytes after the buffer's length, which grows by them, and gives the count, 0 at the end of the file; bytes that would run past the buffer's capacity are `readFailed` and nothing is read, as in maxon. `write(managed)` (`mutates self`) writes the whole buffer, as many calls as the system takes, and gives its length, `writeFailed` when the system refuses it. `sync()` (`mutates self`) forces the file's data to its device, as Go's `File.Sync` does on each system (`F_FULLFSYNC` on macOS, `fsync` where the file system has no `F_FULLFSYNC`; `fsync` on Linux, made again after a signal; `FlushFileBuffers` on Windows), and throws `writeFailed` with what the system reports, a handle that has no sync (a pipe or a FIFO) refused with the system's error, `EINVAL` on Linux; the file stays open whether or not it throws. Whether they wait on the event queue is decided once, at the open, as Go's `os.File` decides it: a FIFO, a socket or a character device on Linux and macOS, and a named pipe on Windows (a path `\\.\pipe\...`, opened overlapped), park the green thread that reads or writes it until the handle is ready; a regular file, and anything the event queue refuses (`/dev/null` on Linux), is read and written by plain calls in the blocking bracket. One owner holds the handle and a read or a write takes it `mutates`, so no two calls are on it at once. `close()` ends it whether or not it throws, closing the system's handle once, and throws `writeFailed` when the system's close reports an error, as Go's `Close` does, so what was written may not all be in the file; no close runs that the program does not write. The rows under it are `__Builtins.fileOpenRead`, `fileOpenWrite`, `fileOpenWriteExecutable`, `fileOpenCreateNew`, `fileReadAppending`, `fileWrite`, `fileSync` and `fileClose`, over its word. **A close and a sync each make one bracketed kernel call, never park the strand and never yield** (see "The close of an open file" in `runtime/README.md` for what it does on each system). The interpreter stops at each of these rows ("The interpreter") |
+| `__ManagedFile` | maxon's owned handle of an open file, which the library declares (`stdlib/system/file/managedFile.maxon`) where maxon's compiler does, and which only the library tiers name (`E3185`, by a row of the table's raw surface for a type the library declares): a record of the handle's word, the address of the runtime's box of the system's fd or `HANDLE` (`runtime/file.maxon`), whose one destructor is `close` (see "Capabilities and destructors"), so it has no copy and no drop and every path that opens one closes it or moves it on (`E3919`), as a record that holds one must. `__ManagedFile.openRead(path)`, `openWrite(path)` (made where it is not there, emptied where it is), `openWriteExecutable(path)` (the same, a file it makes getting the executable mode) and `openCreateNew(path)` (a file that must not be there, `alreadyExists`) open the file the bytes of a `__ManagedMemory with Byte` name, closed on exec on Linux and macOS and not inherited on Windows, and throw `__ManagedFileError`, maxon's (`notFound`, `accessDenied`, `busy`, `alreadyExists`, else `openFailed`). `readAppending(managed, most: n)` (`mutates self`, `mutates managed`) reads up to `n` bytes after the buffer's length, which grows by them, and gives the count, 0 at the end of the file; bytes that would run past the buffer's capacity are `readFailed` and nothing is read, as in maxon. `write(managed)` (`mutates self`) writes the whole buffer, as many calls as the system takes, and gives its length, `writeFailed` when the system refuses it. `sync()` (`mutates self`) forces the file's data to its device, as Go's `File.Sync` does on each system (`F_FULLFSYNC` on macOS, `fsync` where the file system has no `F_FULLFSYNC`; `fsync` on Linux, made again after a signal; `FlushFileBuffers` on Windows), and throws `writeFailed` with what the system reports, a handle that has no sync (a pipe or a FIFO) refused with the system's error, `EINVAL` on Linux; the file stays open whether or not it throws. Whether they wait on the event queue is decided once, at the open, as Go's `os.File` decides it: a FIFO, a socket or a character device on Linux and macOS, and a named pipe on Windows (a path `\\.\pipe\...`, opened overlapped), park the green thread that reads or writes it until the handle is ready; a regular file, and anything the event queue refuses (`/dev/null` on Linux), is read and written by plain calls in the blocking bracket. One owner holds the handle and a read or a write takes it `mutates`, so no two calls are on it at once. `close()` ends it whether or not it throws, closing the system's handle once, and throws `writeFailed` when the system's close reports an error, as Go's `Close` does, so what was written may not all be in the file; no close runs that the program does not write. The rows under it are `__Builtins.fileOpenRead`, `fileOpenWrite`, `fileOpenWriteExecutable`, `fileOpenCreateNew`, `fileReadAppending`, `fileWrite`, `fileSync` and `fileClose`, over its word. **A close and a sync each make one bracketed kernel call, never park the strand and never yield** (see "The close of an open file" in `runtime/README.md` for what it does on each system). The interpreter stops at each of these rows ("The interpreter") |
 | `ArrayError`, `IterationError`, `__ManagedMemoryError` | maxon's error enums: `indexOutOfBounds` and `emptySlot`; `exhausted` and `atStart`, which the iteration protocol throws; a buffer's, whose first two cases are an array's |
 | `ByteArray` | `typealias ByteArray = Array with Byte`, built in: the same type, with every operation of `Array`; `String.toByteArray()` is a new one of a string's UTF-8 bytes, and `String.from(bytes)` a string of a copy of them |
 
@@ -4697,7 +4718,7 @@ taken out; a library slot array's (`__SlotArray`) makes no test, as the slot tab
   nothing, so `a[0].n + shrink(a)` is fine; so is a copy on the left, `a[0].clone() == wipe(a)`, or the other operand
   computed into a variable first. One helper, `hold`, takes every one of these, and a hold is only a push that is looked
   at when something in the rest changes or moves a place.
-- **Slot keys.** A `SlotMap with T` is the library's keyed store of elements (`stdlib/slotmap/SlotMap.maxon`, minimaxon's
+- **Slot keys.** A `SlotMap with T` is the library's keyed store of elements (`stdlib/collections/slotmap/SlotMap.maxon`, minimaxon's
   own), unordered, not a cache of reusable objects: `insert(value)` gives the key of the element it stores, and the key
   finds it until `remove(key)` takes it out. `get(key)` lends the element, with the access its caller has to the map (see
   "Ownership"): through a `var` or a `mutates` parameter it is changed in place (`try nodes.get(key).visited = true`),
@@ -4716,7 +4737,7 @@ taken out; a library slot array's (`__SlotArray`) makes no test, as the slot tab
   an enum of at most 256 cases) lends each element's byte (see "Ownership"). A linked structure, whose nodes keep their places while others are linked and unlinked around
   them (a linked list, a tree, a graph, a cache in order of use), is a `SlotMap` of nodes that name each other by key, as
   `tests/run/lru-cache.maxon` builds one: a `List` is a sequence, with no key or handle of its own.
-- **The List is the library's** (`stdlib/list/List.maxon`, minimaxon's own), with maxon's value API: `List with T` is a
+- **The List is the library's** (`stdlib/collections/list/List.maxon`, minimaxon's own), with maxon's value API: `List with T` is a
   ring buffer over an array of slots, with O(1) `get(i)` and O(1) work at both ends, `prepend(v)` and `append(v)`
   (amortised: a full ring doubles), `removeFirst()` and `removeLast()`; `insert(at, value: v)` and `remove(at)` are O(n),
   moving the elements on the nearer side of the index. `get(i)`, `first()` and `last()` lend the element with the access
@@ -4731,7 +4752,7 @@ taken out; a library slot array's (`__SlotArray`) makes no test, as the slot tab
   `for x in list` walks it front to back through the iteration protocol (`ListIterator with T`, a cursor over the ring), each
   element lent, the list held while the body runs (`E3186`). A place `get` lends does not outlive a change of the list. A
   List of byte-sized elements lends each element's byte, as a SlotMap of them does (see "Ownership").
-- **The Map is the library's** (`stdlib/map/Map.maxon`), on the design of Go's map: `Map with (K, V)` where `K implements Hashable and Equatable`,
+- **The Map is the library's** (`stdlib/collections/map/Map.maxon`), on the design of Go's map: `Map with (K, V)` where `K implements Hashable and Equatable`,
   with maxon's API: `create()`, `insert(k, value: v)` (`MapError.keyAlreadyExists`), `upsert`, `get(k)` (a copy,
   `MapError.keyNotFound`), `contains`, `remove`, `count()`, `getCapacity()` and `createIterator()`. A key's 32-bit `hash()` is
   spread to 64 bits under the map's seed (`__Builtins.hashSeed()`, which `MAXON_HASH_SEED` pins). A map of at most eight entries is
@@ -4748,7 +4769,7 @@ taken out; a library slot array's (`__SlotArray`) makes no test, as the slot tab
   alias and a `float` through `PrimitiveExtensions`, a `String` through the library's extension (its `hash()` folds its bytes
   with `__Builtins.hashBytes`, its `equals` is the built-in one, which meets the requirement in place), and a type of
   the program that declares both (`E3017` otherwise).
-- **The Set is the library's too** (`stdlib/set/Set.maxon`): `Set with Element` where `Element implements Hashable and Equatable`, a
+- **The Set is the library's too** (`stdlib/collections/set/Set.maxon`): `Set with Element` where `Element implements Hashable and Equatable`, a
   `Map with (Element, bool)` whose every value is true, so it shares the map's table and its probing, growth and
   tombstones instead of maxon's own open-addressing table. It has `create()`, `insert`, `contains`, `remove` (whether the
   element was there), `count()`, `getCapacity()` and `createIterator()`, and `for x in set` walks it in the map's order.
@@ -4801,7 +4822,7 @@ taken out; a library slot array's (`__SlotArray`) makes no test, as the slot tab
   table, read-only, `_` for one the body does not use, and `for entry in m` binds the pair. The map is held while the
   body runs (`E3186`). The loop is the iteration protocol's: `createIterator()` once, then `current()` and `advance()` per
   entry, `current()` writing the two borrows into two words of the loop's frame, so a pass allocates nothing.
-  A range value is maxon's: `a to b` makes the library's `Range` and `a upto b` its `OpenRange` (`stdlib/range/Range.maxon`,
+  A range value is maxon's: `a to b` makes the library's `Range` and `a upto b` its `OpenRange` (`stdlib/collections/range/Range.maxon`,
   converted), by a call of the type's static `create` with the two bounds, which are `RangeBound`s
   (`int(i64.min to i64.max)`), so a float or a wider integer bound is refused as an argument of the wrong type is. The
   operator binds looser than `or` and tighter than `x if c else y`, so `1 upto n + 1` is one range over a computed bound
@@ -4897,12 +4918,12 @@ start of one, and `startIndex()`, `endIndex()`, `findFirst(needle)` and `findLas
 them, and `sliceBytes(start, endPos: end)` by bytes, `contains`, `startsWith`, `endsWith`, `equals` and `isEmpty` ask,
 `replace(old, with: new)` and `replaceFirst` leave a string with an empty or absent `old` as it was, `trim(chars)`,
 `trimStart(chars)` and `trimEnd(chars)` remove the clusters a `CharacterSet` holds (`CharacterSet.whitespacesAndNewlines`
-when it is left out) at either end, the start or the end, written in the library (`stdlib/characterset/StringTrim.maxon`, whose one scan
+when it is left out) at either end, the start or the end, written in the library (`stdlib/text/characterset/StringTrim.maxon`, whose one scan
 forward over the clusters finds both ends, since a String has no index at a byte position to scan back from) and each a
 view of the receiver (`returns borrowed String`); the compiler, which is built without the library, trims its own ASCII
 text with `table.blankTrimmed`, and the runtime's whitespace scans the seed's `trim` lowers to go with the next seed,
 `toLower` and `toUpper` map the ASCII letters only, as maxon's do. `split(delimiter)` gives the pieces between the delimiters as an array of copies, since an array holds no view
-(`stdlib/string/StringSplit.maxon`), `indexAfter(index)` the index of the next grapheme cluster (`StringError.invalidIndex` at the
+(`stdlib/text/string/StringSplit.maxon`), `indexAfter(index)` the index of the next grapheme cluster (`StringError.invalidIndex` at the
 end), and `byteAtOrPanic(i)` is `byteAt(i)` under the name maxon's library calls it. The library tiers' doors to the bytes as
 a buffer, `addressableBytes()` and `String.init(managed)`, copy them, where maxon's lend and wrap the String's own buffer: a
 String owns its bytes, which the String itself may hold where they are few, so there is no buffer to lend. A slice and a trim are a view: a String of the receiver's
@@ -4956,14 +4977,14 @@ surrogates are no step, and `Character.fromCodepoint(cp)` encodes one; each pani
 `Codepoint` can name, and `advanceBy` past the first or the last scalar value. `for c in 'a' to 'z'` (or `upto`), both bounds
 literals, counts through the scalar values between them and gives each as a Character; with one integer bound the range is
 of integers, the literal's code point. A Character is `Hashable`, `Equatable`, `Comparable` and `Cloneable` through the library's
-`stdlib/core/Character.maxon` (minimaxon's own, since maxon's declares the type that is built in here; its surrogate code points are `stdlib/character`), so it is a `Map` key, a `Set`
+`stdlib/core/Character.maxon` (minimaxon's own, since maxon's declares the type that is built in here; its surrogate code points are `stdlib/text/character`), so it is a `Map` key, a `Set`
 element and sorts; its hash is the hash of the String of its bytes, which for one held in its two words is one fold of the words. `String` has `charAt(index)`, the cluster at an index as a Character, and `containsCharacter(c)`.
-maxon's `Ascii` is converted from maxon's library (`stdlib/ascii`), and so is its `CharacterSet` (`stdlib/characterset/CharacterSet.maxon`).
+maxon's `Ascii` is converted from maxon's library (`stdlib/text/ascii`), and so is its `CharacterSet` (`stdlib/text/characterset/CharacterSet.maxon`).
 Its predefined sets are static lets whose `Set` literal is built where they are read; the module that reads one makes the
 instances the literal calls, since finding a module's instances follows a read of another module's constant to the calls of
 its value, in its module (`ir.visitConstant`). What it reads is `unicodeGeneralCategory`, maxon's helper, over the
 General_Category table of every code point, which `internal/textgen` writes from `DerivedGeneralCategory.txt` to
-`stdlib/characterset/unicodeCategory_gen.maxon`, the helper module of maxon's `stdlib/helpers/string/`. A Character is two words, laid out as a String is: one of 1 to 15
+`stdlib/text/characterset/unicodeCategory_gen.maxon`, the helper module of maxon's `stdlib/helpers/string/`. A Character is two words, laid out as a String is: one of 1 to 15
 bytes holds them in its two words as every String of so few bytes does (see "The IR"), so its words are the words of the
 String of its bytes, it owns nothing, its copy and drop are the two words, and making a String of it copies the words; a
 longer one is a String of its bytes, a literal's in the executable's data or a box it owns. `runtime/characters.maxon`'s
@@ -4996,20 +5017,20 @@ records that have no fields (`internal/builtingen/table.go`), so a program calls
 | `Process.setExitCode(code)` | — (the process ends with the last code set in place of `main`'s; see "Where it differs from Maxon") | — |
 | `Process.exit(code)` | — (never returns: the process ends at once with the code, nothing dropped and nothing else finishing; the ordinary end is a return from `main`; see "Where it differs from Maxon") | — |
 | `Process.enterBackgroundPriority()` | `FullRangeInt` (maxon's `BackgroundPriority`), the priority the system reports after the call lowered the process's own: Windows' priority class, 16384 (`BELOW_NORMAL_PRIORITY_CLASS`, `SetPriorityClass`, read back by `GetPriorityClass`), and a nice value, 10, on Linux (`setpriority(PRIO_PROCESS, 0, 10)`, read back by `getpriority`, which the kernel answers as 20 minus the nice value) and on macOS (libSystem's `setpriority` and `getpriority`); the processes and threads started afterwards inherit it (on Linux a thread already running keeps its value; macOS scopes it to the process). Asking twice sinks no further. The interpreter does not change its host's priority, so a program that asks is `// native-only` | — |
-| `Clock.nowNanos()` | `InstantNanos`, the monotonic clock in nanoseconds; only differences of two readings mean anything (see "Where it differs from Maxon"). The library's `stdlib/clock` extends `Clock` with maxon's `nowMs`, `osTickMs`, `threadCpuTicks`, `elapsedMs`, `elapsedNanos` and `remainingMs`, and declares `WallClock` and `CivilDate` | — |
+| `Clock.nowNanos()` | `InstantNanos`, the monotonic clock in nanoseconds; only differences of two readings mean anything (see "Where it differs from Maxon"). The library's `stdlib/system/clock` extends `Clock` with maxon's `nowMs`, `osTickMs`, `threadCpuTicks`, `elapsedMs`, `elapsedNanos` and `remainingMs`, and declares `WallClock` and `CivilDate` | — |
 | `Scheduler.processorCount()` | `Count`, the workers the runtime runs behaviours on: `MAXON_MAX_PROCS` when it holds a count, else the machine's processors (`GetActiveProcessorCount`); maxon's `SchedulerProcessorCount` is the same unsigned 64-bit integer; the interpreter has one worker and answers 1 | — |
 | `FilePath.from(path)` | `FilePath`, with `/` made `\` | `FilePathError.invalidCharacter` for a control character or one of `<>"\|?*` |
 | `path.toString()` | `String` | — |
 | `File.readText(path)` | `String` | `FileReadError` |
 | `File.readBinary(path)` | `Array with Byte`, the whole content of the file, read as `readText` reads it (the same system calls; the bytes are copied from the read buffer to the array) | `FileReadError` |
 | `File.writeText(path, content: s)`, `File.writeBinary(path, content: bytes)`, each with an optional `mode: FilePermission` | — (a file that is there is replaced, and keeps its mode) | `FileWriteError` |
-| `File.createText(path, content: s)` | — (maxon's, the library's (`stdlib/file/File.maxon`), over `FileWriter.openNew` and `writeAllText`: makes a file that must not be there, in one step, `CreateFileW` with `CREATE_NEW`, `open` with `O_CREAT \| O_EXCL`; one that is there fails `alreadyExists` and is left as it was; a write that fails after the file was made deletes it, and the error is the write's, or `partialFileLeft` when that delete fails too and not as `notFound`); the interpreter runs it (see "The interpreter") | `FileWriteError` |
-| `File.openRead(path)` | `FileStreamReader`, maxon's `stream.StreamReader with FileSource` (`stdlib/file`): lines, exact counts of bytes and the rest of the file, read as the file's reads are (see "An open file", below); it is ended with `reader.source.close()` | `FileReadError` |
-| `FileWriter.open(path)`, with an optional `mode: FilePermission`, and `FileWriter.openNew(path)` (a file that must not be there, `alreadyExists`) | `FileWriter`, maxon's (`stdlib/file/fileWriter.maxon`): `write(bytes)` writes all of them; `close()` ends it; `writeAll(bytes)` and `writeAllText(s)` write and then close, and end it too | `FileWriteError` |
+| `File.createText(path, content: s)` | — (maxon's, the library's (`stdlib/system/file/File.maxon`), over `FileWriter.openNew` and `writeAllText`: makes a file that must not be there, in one step, `CreateFileW` with `CREATE_NEW`, `open` with `O_CREAT \| O_EXCL`; one that is there fails `alreadyExists` and is left as it was; a write that fails after the file was made deletes it, and the error is the write's, or `partialFileLeft` when that delete fails too and not as `notFound`); the interpreter runs it (see "The interpreter") | `FileWriteError` |
+| `File.openRead(path)` | `FileStreamReader`, maxon's `stream.StreamReader with FileSource` (`stdlib/system/file`): lines, exact counts of bytes and the rest of the file, read as the file's reads are (see "An open file", below); it is ended with `reader.source.close()` | `FileReadError` |
+| `FileWriter.open(path)`, with an optional `mode: FilePermission`, and `FileWriter.openNew(path)` (a file that must not be there, `alreadyExists`) | `FileWriter`, maxon's (`stdlib/system/file/fileWriter.maxon`): `write(bytes)` writes all of them; `close()` ends it; `writeAll(bytes)` and `writeAllText(s)` write and then close, and end it too | `FileWriteError` |
 | `File.rename(from, to: dest)` | — (what is at `dest` is replaced) | `FileRenameError` |
 | `File.delete(path)` | — (a directory is refused, `accessDenied`) | `FileDeleteError` |
 | `Directory.delete(path)` | — (removes an empty directory: one that still holds an entry is refused, `notEmpty`, a file or a link there is `deleteFailed`, and a path through a file `notFound`; `RemoveDirectoryW`, `rmdir`, and `unlinkat` with `AT_REMOVEDIR` on arm64 Linux, which has no `rmdir`; the interpreter runs no `Directory.delete`, so a program that calls it is `// native-only`) | `DirectoryDeleteError` |
-| `File.info(path)` | `FileInfo`: `size` (maxon's `FileSize`), `modifiedTime` and `accessedTime` (maxon's `Timestamp`: Unix seconds on the file system's clock), `createdTime` (a `FileCreatedTime`, a built-in union of `time(value Timestamp)` and `notReported`, since not every system records when a file was made), `isDirectory`, `isReadOnly`; `createdTime` is `time` of the file's creation time on Windows (`FindFirstFileW`) and of `st_birthtime` on macOS, and on Linux of `stx_btime` from `statx` with `STATX_BTIME`, or `notReported` when `stx_mask` lacks the bit (a file system that records none, such as procfs, sysfs and WSL's `/mnt/c` and the like) or the kernel has no `statx`: the inode change time (`st_ctime`) is never given in its place, and the rest of the `FileInfo` is read from `newfstatat` as before, and the interpreter gives what the host does; `FileSize` and `Timestamp` are built-in aliases of `int(0 to u64.max)`, as `Count` is, but types of their own (a `Count` is cast to one with `as`), and the library's `stdlib/file` gives `FileInfo` maxon's `FileInfo.create(size, modifiedTime:, createdTime:, accessedTime:, isDirectory:, isReadOnly:)`, whose `createdTime` is a `FileCreatedTime`; read from the directory's record of the file (`FindFirstFileW`), so a file another process holds open is no failure | `FileInfoError` |
+| `File.info(path)` | `FileInfo`: `size` (maxon's `FileSize`), `modifiedTime` and `accessedTime` (maxon's `Timestamp`: Unix seconds on the file system's clock), `createdTime` (a `FileCreatedTime`, a built-in union of `time(value Timestamp)` and `notReported`, since not every system records when a file was made), `isDirectory`, `isReadOnly`; `createdTime` is `time` of the file's creation time on Windows (`FindFirstFileW`) and of `st_birthtime` on macOS, and on Linux of `stx_btime` from `statx` with `STATX_BTIME`, or `notReported` when `stx_mask` lacks the bit (a file system that records none, such as procfs, sysfs and WSL's `/mnt/c` and the like) or the kernel has no `statx`: the inode change time (`st_ctime`) is never given in its place, and the rest of the `FileInfo` is read from `newfstatat` as before, and the interpreter gives what the host does; `FileSize` and `Timestamp` are built-in aliases of `int(0 to u64.max)`, as `Count` is, but types of their own (a `Count` is cast to one with `as`), and the library's `stdlib/system/file` gives `FileInfo` maxon's `FileInfo.create(size, modifiedTime:, createdTime:, accessedTime:, isDirectory:, isReadOnly:)`, whose `createdTime` is a `FileCreatedTime`; read from the directory's record of the file (`FindFirstFileW`), so a file another process holds open is no failure | `FileInfoError` |
 | `Directory.isDirectory(path)` | `bool` | — |
 | `Directory.create(path)` | `bool`, whether the directory is there after it; the missing parents are made too | — |
 | `Directory.currentPath()` | `FilePath`, the working directory; a panic when Windows cannot give it | — |
@@ -5053,12 +5074,12 @@ records that have no fields (`internal/builtingen/table.go`), so a program calls
   is made with `FilePath.from`, or from a string literal with `FilePath from "text"`, which panics where `from` would throw.
   The rest of maxon's `FilePath` (`join`, `parent`, `filename`, `fileExtension`, `stem`, `normalize`, `resolve`,
   `relativeTo`, `isInside`, `startsWith`, `equals`, `hash`...) is maxon's, converted as an extension of the built-in record
-  (`stdlib/filepath/FilePath.maxon`), less `resolvedPhysically`, which needs a raw directory call there is not.
+  (`stdlib/system/filepath/FilePath.maxon`), less `resolvedPhysically`, which needs a raw directory call there is not.
   The built-in record goes once a seed compiles the library's type: then its `from`, `init` and `toString` rows go, the
   conversion writes the type rather than an extension, the OS rows (`File`, `Directory`, `Process.executablePath`,
   `Subprocess.runInDirectory`, `FilePathArray`) find the library's `FilePath` by its name at the root, as a map literal finds
   `Map`, and `self/`'s `path.toString()` calls become interpolations.
-- **`Process`** is a built-in record with the rows above, and the library's `stdlib/process` (`Process.maxon`, converted) extends
+- **`Process`** is a built-in record with the rows above, and the library's `stdlib/system/process` (`Process.maxon`, converted) extends
   it with maxon's `currentEnvironmentEntries()` (`StringArray`, one `NAME=VALUE` entry per element in the order the system
   reports them, `environmentUnreadable` where it hands over none), `envEntryName(entry)`, `envEntryValue(entry)` (an entry
   divides at its first `=` after byte 0, as a Windows entry `=C:=C:\dir` is named `=C:`), `envNameKey(name)` (lowercased on
@@ -5079,7 +5100,7 @@ records that have no fields (`internal/builtingen/table.go`), so a program calls
   `spawnFailed`, `busy`, `ioFailed`, `timeout`, `treeNotEnded`, `detachRefused`, `inputTooLarge`, `statusLost`). Which
   case a failure is comes from the Win32 error, as maxon's runtime tells them: not found (2, 3), access denied (5),
   busy (32), already exists (80, and 145 for a directory that is not empty), and the operation's catch-all for any other. Cases that nothing here fails with are
-  kept so that a `match` is the one maxon needs. Each of the five `File` errors has maxon's `failure()`, which answers a `FileFailure` (`notFound`, `accessDenied`, `alreadyExists`, `busy`, `failed`; `partialFileLeft` is `failed`) whichever operation failed: the library's `stdlib/file`, converted from maxon's `File.maxon`, extends the built-in enums, as `stdlib/directory` extends `Directory`, and declares `FileFailure`; `FileSize` and `Timestamp` are built in, since `FileInfo`'s fields have them.
+  kept so that a `match` is the one maxon needs. Each of the five `File` errors has maxon's `failure()`, which answers a `FileFailure` (`notFound`, `accessDenied`, `alreadyExists`, `busy`, `failed`; `partialFileLeft` is `failed`) whichever operation failed: the library's `stdlib/system/file`, converted from maxon's `File.maxon`, extends the built-in enums, as `stdlib/system/directory` extends `Directory`, and declares `FileFailure`; `FileSize` and `Timestamp` are built in, since `FileInfo`'s fields have them.
 - **`Subprocess.run`** takes an `Executable`, maxon's union: `Executable.name(n)`, searched for as Windows searches the
   first word of a command line, or `Executable.path(p)`. Each argument is quoted as the C runtime's
   `CommandLineToArgvW` splits it back: one that is empty or has a space, a tab or a quote is quoted, as maxon's runtime
@@ -5199,7 +5220,7 @@ maxon's surface, on the green threads of the runtime (see "Green threads"):
   that throws `E`. The caller goes on; the coroutine runs once the caller waits, and the strand's members never run at once.
   `await p` gives what the function returned, and stands alone as a statement where it returns nothing; a promise whose
   function throws is awaited with `try await p otherwise ...` (every form a call's `try` takes), and a plain `await` of it
-  is `E3057`. `sleep(milliseconds)` (a `Milliseconds`) parks the green thread, maxon's library function (`stdlib/sleep`,
+  is `E3057`. `sleep(milliseconds)` (a `Milliseconds`) parks the green thread, maxon's library function (`stdlib/system/sleep`,
   converted, over `__Builtins.sleep`, with `ForeverMs`), and `Scheduler.yield()` lets the members of
   its strand that wait run first, else the runnable green threads. `File.exists(path)` is maxon's, as I/O.
 - Refused as maxon refuses them (`E2015`): `async` of what is not a call, of a method of a value, of a built-in, of a
@@ -5944,6 +5965,14 @@ the checker reports where Maxon's parser does, as it needs the type of the value
 
 ### Where it differs from Maxon
 
+- **The standard library's modules sit in group directories.** maxon's `stdlib/` is flat, with its modules named by the
+  directory a file is in; here `stdlib/` holds `core`, `_helpers`, `math` and `services` and five group directories (`crypto`,
+  `net`, `text`, `collections`, `system`, see "Modules") that hold the other modules, and neither the root nor a group
+  directory holds a file (`E3928`). A group is a namespace for naming and never a parent for visibility: an `export` of a
+  library module reaches the whole library. A library module is named by the last name of its path or by its whole path
+  (`chacha`, `crypto.chacha`), and a last name that two modules have is `E3970` where it is written. maxon has no group
+  directories, no such names and no such error, and its `String.maxon`, which a spec lists as `../stdlib`, is listed here as
+  `../stdlib/text/string` (the conversion of `specs/`).
 - **A type may hold itself through a container or an interface value.** `var children as Array with Folder` in
   `Folder`, or an interface value whose conformer holds the type, is accepted, where maxon refuses each as a reference
   cycle (`E4014`) for the order in which it destroys a value's parts: here a value has one owner and its drop routine calls
@@ -6040,7 +6069,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   code maxon reports each of those as `E1010`, where minimaxon gives the rule's own code (`E1004`, `E1900` to `E1903`).
   The conversion writes such a character of a literal as an escape and of a comment as its code point, and drops a byte
   order mark, so the spec test that one is accepted is skipped.
-- `Map` is the library's own (`stdlib/map/Map.maxon`), not converted from maxon's: it is laid out on the design of Go's map (`internal/runtime/maps`),
+- `Map` is the library's own (`stdlib/collections/map/Map.maxon`), not converted from maxon's: it is laid out on the design of Go's map (`internal/runtime/maps`),
   groups of eight slots with a control word each, keys beside their values, tables of at most 1024 slots found by a
   directory over the hash's top bits, where maxon's probes linearly over columns of keys, values, states and hashes. Its
   API and its errors are maxon's; its capacities (`getCapacity()` is 8 for a map of one entry, where maxon's is 16), the
@@ -6130,7 +6159,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   that holds a promise is not put in an interface value (`E3919`), where maxon walks its conformers at the doors that
   share it.
 
-- `Clock.nowNanos()` is a built-in and the rest of `Clock` the library's (`stdlib/clock`), so `Clock.nowMs()` and the others need no more than naming. Natively a reading is the
+- `Clock.nowNanos()` is a built-in and the rest of `Clock` the library's (`stdlib/system/clock`), so `Clock.nowMs()` and the others need no more than naming. Natively a reading is the
   performance counter (`QueryPerformanceCounter`) in nanoseconds; the interpreter's clock moves by 1000 ns at each reading, so a run is deterministic.
 
 - `Scheduler` has `processorCount()` and `machineCpuCount()`, which maxon's give as `SchedulerProcessorCount`, here a `Count`,
@@ -6402,20 +6431,20 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   `fromString(text)` is maxon's, written in the library (minimaxon's own files, since maxon's are the compiler-owned
   `Builtins.maxon`'s `__int_fromString`, `__float_fromString` and `__bool_fromString`), with the text they accept and
   `ParseError` (`invalidFormat`, and `outOfRange`, see the last item of this section): `int.fromString` is one optional `-` and
-  ASCII digits (`stdlib/parsable/IntText.maxon`), with no `+`, no `_`, no prefix and no space; `float.fromString` is a float
-  literal's text with an optional `-` (`stdlib/parsable/FloatText.maxon`): digits with `_`, at most one `.` and an exponent with an
+  ASCII digits (`stdlib/text/parsable/IntText.maxon`), with no `+`, no `_`, no prefix and no space; `float.fromString` is a float
+  literal's text with an optional `-` (`stdlib/text/parsable/FloatText.maxon`): digits with `_`, at most one `.` and an exponent with an
   optional sign, whose digits are one big integer that a power of ten scales or divides, so the value is an exact ratio
   rounded once to the nearest double, ties to even, as the compiler reads a literal (`self/ast/floats.maxon`), where maxon
   keeps 768 significant digits and a sticky bit, which rounds the same; `bool.fromString` is `true` or `false`
-  (`stdlib/parsable/BoolText.maxon`); and `Character.fromString`, which maxon has not, is a text of exactly one grapheme cluster
-  (`stdlib/parsable/CharacterText.maxon`). Text that is not one of these, or has anything after it, is `ParseError.invalidFormat`.
+  (`stdlib/text/parsable/BoolText.maxon`); and `Character.fromString`, which maxon has not, is a text of exactly one grapheme cluster
+  (`stdlib/text/parsable/CharacterText.maxon`). Text that is not one of these, or has anything after it, is `ParseError.invalidFormat`.
   The integer's and the float's are static functions of `extension int` and `extension float`, generic over `Self` (see
   "Extensions"), so each is read through a typealias as a value of it: `Port.fromString("80")` is a `Port`, and a number
   that is well-formed and outside the range of the alias, or of an integer past `u64.max`, or of a float past `f64.max`,
   is `ParseError.outOfRange`. Each is built on a reader of a prefix of the text from a byte position that returns the
   value and where it stopped (`intTextRead`, `floatTextRead`, not public, in the `parsable` module), which the whole
   text must reach the end of, and which reads the bytes of the String where they are, so a decimal and a `bool` allocate
-  nothing. `bool` and `Character` implement the library's `Parsable` (`stdlib/parsable/Parsable.maxon`), whose `fromString` throws
+  nothing. `bool` and `Character` implement the library's `Parsable` (`stdlib/text/parsable/Parsable.maxon`), whose `fromString` throws
   `ParseError`, where maxon's throws `Error`: a `throws` of an interface is `E3113` here, so a type of the program
   implements `Parsable` by throwing `ParseError`; an integer and a float do not implement it, since an interface's
   `returns Self` is matched against the one type the conformance names and theirs is generic over `Self`; and a
@@ -6470,7 +6499,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   name any policy and live in a service that implements `StopsNow`; today none of those is allowed of a type with a destructor. Not yet either, until the design of
   logging is decided: maxon's `Log`, which sits on `SharedValue` there (see "Where it differs from Maxon": there is no
   `SharedValue`); the spec tests that name it are skipped with that reason.
-- `stdlib/stream/Stream.maxon` and `stdlib/console/Console.maxon` (`Console.stdin()`, a `StreamReader` over a `StdinSource`) are minimaxon's own,
+- `stdlib/system/stream/Stream.maxon` and `stdlib/system/console/Console.maxon` (`Console.stdin()`, a `StreamReader` over a `StdinSource`) are minimaxon's own,
   written from maxon's (with `helpers/stream/streamBytes.maxon`) until they convert: maxon's name the network's, TLS's, files'
   and child processes' sources, which this library has not got, and spell a constant (`64 * 1024 * 1024 as LineCap`),
   unchecked arithmetic and a receiver that satisfies `mutable self` as maxon's rules allow and these do not. So there is no
@@ -6532,7 +6561,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   traps on a miss, where only `get` and `set` throw, as maxon's do; `SlotKey` and the list's slot key API (`prepend`
   and `append` return a `SlotKey`, `first` and `last` return one, `remove(h)`, `next`, `prev`, `moveToFront`) stand where
   maxon has pointers and indexes; `filled` and `dropEmpty` are minimaxon's own; the loop holds the array or the list it walks, so a body that pushes to it or reassigns it is
-  refused (`E3186`) where maxon re-reads the live count; `sort`, `sortUnstable`, `sortBy`, `sortUnstableBy`, `cursor`, `createIterator`, `map`, `filter` and `hash()` are the library's extensions of `Array` (`stdlib/array/Array.maxon`, converted, and maxon's six sort files converted from `stdlib/helpers/sort/`, driftsort for `sort` and `sortBy` and pdqsort for the unstable ones, as files of `stdlib/array`, so a sort compares in the order maxon's does; a sort needs `T` `Copyable` and `Droppable`, since maxon's `get` copies an element; `withIterator` is not there), `swap(i, j: j)` (maxon's, `smallSort.maxon`: a panic past the end, over the buffer's `swap`, which exchanges two elements where they are, a managed one moved and never copied or dropped) and `appendMemory(buffer)` (over the buffer's `append`) are library members written over `self.managed`, and `create(n, zeroed: false)` is an empty array with room for `n`, legal for every element (`zeroed: true` is `create(n)`; the flag is a literal), `Array` implements `Iterable` there, `Hashable` and `Equatable` where its element is both, as maxon's library declares (see "Extensions", conditional conformance), so such an array is a `Map` key and a `Set` element, and `Cloneable` where its element is: its `hash()` is maxon's, which folds the hash of each element, or for an array of integers held one to a byte (`ast.storageHashes`, `ByteArray` among them) the fold of its bytes, the hash that `Hasher.combineBytes` gives them, as maxon's `elementsHashAsStorage` does (not yet for the other integer types and the payload-free enums that maxon's hashes as storage too, whose arrays hold a word to an element here); its `equals`, and `==` and `!=`, are the built-in comparison in place of an array of integers, enums or Strings, and of any other element the library's `equalsByElements` (`stdlib/core/ArrayEquals.maxon`, minimaxon's own, which an array's `equals` runs, `ast.runsBuiltin`, and no code reaches by its own name), element by element through the element's `equals` as maxon's `Array.equals`; an array whose element is not both, an array of bools among them, has no `equals` (`E4006`), as in maxon; `contains` and `containsSequence` compare bools, integers, enums and Strings in place, and any other element through its `equals` by the library's `containsByElements` and `containsSequenceByElements` (the same file, run the same way), where the element is `Equatable`, as maxon's are, and otherwise do not exist (`E4006`), `reserve(n)` gives the buffer room for `n` elements exactly where it has less, so that pushing up to them moves nothing, though a capacity is no part of an array's value here (there is no `capacity()`), and `clear`, `truncate`, `resize`, `slice`, `first` and `last` are maxon's. An array never has an empty slot below its count, so a read of one (`get`, a subscript, a `for`, `first`, `last`, a buffer's `get` and a buffer cursor's reads) has no test for an empty slot: the operations that empty and fill a slot are a `__SlotArray`'s (see "Primitives"), which has no buffer view to make an array of; `create(n)`, `resize` and a buffer's `setLength` grow only an element that has a zero value (`E3106`, in every tier, a type parameter included, as maxon refuses it), and over a scalar a grown slot is the element 0; `insert`, `remove`, `pop`, `truncate`, `clear`, `swap`, `set` and `exchange` keep every slot below the count filled; no expression moves an element out of an array (`E3901`), so neither a consume, a match nor a destructuring empties one; and a walk of `drain()` borrows the array while it moves elements out, and leaves it at count 0 however it ends. The one exception is an array of promises, whose element an `await` takes out and leaves empty, as maxon's does, so its reads keep the test. The interpreter holds programs to it: a read with no test that finds an empty slot is a violation, `read of an empty slot`, which the corpus, the spec tests run under the interpreter and `fuzz --proofs` report; the indexes and counts they take are `ElementIndex`; `create(n)` and `resize` refuse an enum element
+  refused (`E3186`) where maxon re-reads the live count; `sort`, `sortUnstable`, `sortBy`, `sortUnstableBy`, `cursor`, `createIterator`, `map`, `filter` and `hash()` are the library's extensions of `Array` (`stdlib/collections/array/Array.maxon`, converted, and maxon's six sort files converted from `stdlib/helpers/sort/`, driftsort for `sort` and `sortBy` and pdqsort for the unstable ones, as files of `stdlib/collections/array`, so a sort compares in the order maxon's does; a sort needs `T` `Copyable` and `Droppable`, since maxon's `get` copies an element; `withIterator` is not there), `swap(i, j: j)` (maxon's, `smallSort.maxon`: a panic past the end, over the buffer's `swap`, which exchanges two elements where they are, a managed one moved and never copied or dropped) and `appendMemory(buffer)` (over the buffer's `append`) are library members written over `self.managed`, and `create(n, zeroed: false)` is an empty array with room for `n`, legal for every element (`zeroed: true` is `create(n)`; the flag is a literal), `Array` implements `Iterable` there, `Hashable` and `Equatable` where its element is both, as maxon's library declares (see "Extensions", conditional conformance), so such an array is a `Map` key and a `Set` element, and `Cloneable` where its element is: its `hash()` is maxon's, which folds the hash of each element, or for an array of integers held one to a byte (`ast.storageHashes`, `ByteArray` among them) the fold of its bytes, the hash that `Hasher.combineBytes` gives them, as maxon's `elementsHashAsStorage` does (not yet for the other integer types and the payload-free enums that maxon's hashes as storage too, whose arrays hold a word to an element here); its `equals`, and `==` and `!=`, are the built-in comparison in place of an array of integers, enums or Strings, and of any other element the library's `equalsByElements` (`stdlib/core/ArrayEquals.maxon`, minimaxon's own, which an array's `equals` runs, `ast.runsBuiltin`, and no code reaches by its own name), element by element through the element's `equals` as maxon's `Array.equals`; an array whose element is not both, an array of bools among them, has no `equals` (`E4006`), as in maxon; `contains` and `containsSequence` compare bools, integers, enums and Strings in place, and any other element through its `equals` by the library's `containsByElements` and `containsSequenceByElements` (the same file, run the same way), where the element is `Equatable`, as maxon's are, and otherwise do not exist (`E4006`), `reserve(n)` gives the buffer room for `n` elements exactly where it has less, so that pushing up to them moves nothing, though a capacity is no part of an array's value here (there is no `capacity()`), and `clear`, `truncate`, `resize`, `slice`, `first` and `last` are maxon's. An array never has an empty slot below its count, so a read of one (`get`, a subscript, a `for`, `first`, `last`, a buffer's `get` and a buffer cursor's reads) has no test for an empty slot: the operations that empty and fill a slot are a `__SlotArray`'s (see "Primitives"), which has no buffer view to make an array of; `create(n)`, `resize` and a buffer's `setLength` grow only an element that has a zero value (`E3106`, in every tier, a type parameter included, as maxon refuses it), and over a scalar a grown slot is the element 0; `insert`, `remove`, `pop`, `truncate`, `clear`, `swap`, `set` and `exchange` keep every slot below the count filled; no expression moves an element out of an array (`E3901`), so neither a consume, a match nor a destructuring empties one; and a walk of `drain()` borrows the array while it moves elements out, and leaves it at count 0 however it ends. The one exception is an array of promises, whose element an `await` takes out and leaves empty, as maxon's does, so its reads keep the test. The interpreter holds programs to it: a read with no test that finds an empty slot is a violation, `read of an empty slot`, which the corpus, the spec tests run under the interpreter and `fuzz --proofs` report; the indexes and counts they take are `ElementIndex`; `create(n)` and `resize` refuse an enum element
   some case of which writes a raw value or carries a payload, since a slot holds a case's ordinal and its zero is the first case, which is maxon's case of raw value 0 only where no case writes one, and take no `zeroed:`; and `String` has the byte operations `byteLength`, `byteAt`, `sliceBytes`, `toByteArray`, the static `String.from(bytes)`, and maxon's text methods (see "Text").
   There is no built-in `Option`, which maxon's stdlib has no more of either: an
   operation that can miss throws.
@@ -6542,7 +6571,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   array's buffer, and a `String` here is its bytes, so neither direction scans them.
 - The OS functions (see "The OS") have maxon's names, signatures and errors, but are a subset, built in rather than
   stdlib code: `FilePath`'s built-in `from` does not resolve a `file://` URL (one is taken as a path); `File` has no `renameNew` or `openRead`,
-  `Directory.exists`, `removeTree` and `removeContents` are maxon's (`stdlib/directory` extends the built-in with the last two), and
+  `Directory.exists`, `removeTree` and `removeContents` are maxon's (`stdlib/system/directory` extends the built-in with the last two), and
   `Directory.list` lists in the order the system gives; `Process` has `environmentVariable`, `executablePath`, `id`, `setExitCode`, `exit` and `enterBackgroundPriority` built in, and the library's environment functions (see "The OS"); `Subprocess.run`
   takes no `workingDirectory:` or `deadline:` (`runWithDeadline` takes the deadline), and `CollectedOutput` has no `status`, `pid` or `durationMs`;
   `SubprocessError` is an enum without maxon's payloads (the name, the reason, the output). Natively the runtime uses
@@ -6688,11 +6717,11 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   and the raw allocations are left out (`cmd/convert` leaves out a library member that calls a `__Builtins` static
   minimaxon does not provide), and the spec tests that read them are skipped with that reason.
 
-- `Cell` (`stdlib/cell`) stores what `fill` and `replace` are given by a copy, as `Array.push` does, so those two take only a
+- `Cell` (`stdlib/collections/cell`) stores what `fill` and `replace` are given by a copy, as `Array.push` does, so those two take only a
   `Copyable` element (`where T implements Copyable`), where maxon's takes a unique value too and moves it in; `Directory.list`,
   `create`, `delete` and `currentPath` are built in over the runtime, not over `__ManagedDirectory`. `Json` is converted
-  (`stdlib/json/Json.maxon`), with maxon's UTF-8 and UTF-16 helpers (`stdlib/json/utf8.maxon`, `stdlib/json/utf16.maxon`, in the same
-  module, which read the surrogate constants of maxon's `Character.maxon`, declared by `stdlib/character`).
+  (`stdlib/text/json/Json.maxon`), with maxon's UTF-8 and UTF-16 helpers (`stdlib/text/json/utf8.maxon`, `stdlib/text/json/utf16.maxon`, in the same
+  module, which read the surrogate constants of maxon's `Character.maxon`, declared by `stdlib/text/character`).
 - An operand is never `if`, `let`, `var`, `when`, `throw`, `return`, `break` or `continue`, which Maxon reads there as the
   name of a parameter or a function (`return 1 + if(5)`): each starts a statement here, so it keeps that meaning at the
   start of every operand, and a free function named by one cannot be called. A bare read of `while`, `for`, `match` or
@@ -6736,7 +6765,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   is a syntax error (`E2010`). A value has one owner here, so whether two names stand for one object says nothing a
   program can use; compare the values instead (`==`, or the fields of a record).
 - **maxon's `Slot` is `Cell`.** The library type that holds one value or none (`fill`, `replace`, `held`, `take`) is
-  `Cell with T` (`stdlib/cell`); `cmd/convert` writes maxon's `Slot` as `Cell` where a program or the library names it, and
+  `Cell with T` (`stdlib/collections/cell`); `cmd/convert` writes maxon's `Slot` as `Cell` where a program or the library names it, and
   keeps a program's own type of that name.
 - **`ParseError` has the case `outOfRange`.** maxon's has `invalidFormat` alone, and answers it for a number past the range
   of an integer or of `f64.max` as well. Here a text that is a well-formed number the type cannot hold (a `Port`'s
@@ -6744,18 +6773,18 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   is not written as the type's values are, so a program tells the two apart.
 - `try p.get(k).n = v` is minimaxon's: a try before an assignment's target covers the call that lends the place and passes
 - **`Process` has not `isAlive`, `namespace`, `endDescendants` or `DescendantProcess`**, and `Process.id()` gives a `Count`, not
-  a `Pid` (declared in `stdlib/subprocess`, beside the library's Subprocess): the first three need a raw function that lists or
+  a `Pid` (declared in `stdlib/system/subprocess`, beside the library's Subprocess): the first three need a raw function that lists or
   tests the host's processes, which this runtime has not. The conversion leaves them out with the helpers only they reach.
   `Process.currentEnvironmentEntries()` and the rest of the environment functions are maxon's, but the interpreter has no way to
   walk its own environment that the compiler's seed compiles, so a program that calls one is `// native-only` and halts under
   the interpreter, as one that enters background priority does.
   its failure on, where maxon has no place a call lends to be changed.
-- `SlotMap with T` and `SlotKey with T` are minimaxon's (`stdlib/slotmap`), where maxon has no slot map: minimaxon's
+- `SlotMap with T` and `SlotKey with T` are minimaxon's (`stdlib/collections/slotmap`), where maxon has no slot map: minimaxon's
   replacement for pointers, a SlotMap of nodes that name each other by generational key.
 - **`__ManagedList` and `__ManagedListNode` are not provided, for good.** maxon builds its `List` on them, a node that
   carries its list by a reference count; minimaxon expresses a non-owning reference as the key of a SlotMap instead, so a
   linked structure is a SlotMap of nodes that name each other by key, and `List` is a library type of its own over an array.
-- **`List with T` is a ring buffer over an array** (`stdlib/list`, see "Primitives"), where maxon's is a doubly linked
+- **`List with T` is a ring buffer over an array** (`stdlib/collections/list`, see "Primitives"), where maxon's is a doubly linked
   list over `__ManagedList`: it keeps maxon's API, but `get(i)` is O(1) where maxon walks to the node, and `insert(at, value:)`
   and `remove(at)` in the middle are O(n), moving the elements on the nearer side of the index, where maxon's walk to the
   node is O(n) and the link O(1). `get`, `first` and `last` lend the element (a copy is `.clone()`) where maxon's copy it
@@ -6803,14 +6832,14 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   written, closing the input once all are, and `subprocessAwaitStdinWritable` waits for the input entry's write readiness where a
   push was blocked; nothing is written before a push, and no green thread holds the payload. A child is the same record for both spawns, so
   `subprocessEndTree`, `subprocessGetPid` and `subprocessReleaseHandle` serve either. The interpreter halts at each row
-  (`// native-only`). maxon's `Subprocess.maxon` is converted over them (`stdlib/subprocess`, next bullet).
+  (`// native-only`). maxon's `Subprocess.maxon` is converted over them (`stdlib/system/subprocess`, next bullet).
 - **A Windows argument is quoted as maxon's runtime decides it, but its backslashes are written as the C runtime reads them back.**
   An argument is in quotes when it is empty or has a space, a tab or a quote (it was in quotes for a space or a tab alone, a bare
   quote written as `\"`), and a quote is written `\"`; the backslashes before a quote and before the closing quote are doubled,
   where maxon's runtime writes them as they are: its bytes for the argument `C:\my dir\` are `"C:\my dir\"`, whose last quote the C
   runtime reads as a literal one, a broken argument that takes the rest of the line, where these write `"C:\my dir\\"`. This is
   the quoting of `Subprocess.run` and of the debug port's launch too (`tests/runtime/arguments-round-trip-through-a-child.maxon`).
-- **maxon's Subprocess is the library's `MxSubprocess`, beside the built-in `Subprocess`.** `stdlib/subprocess` is maxon's
+- **maxon's Subprocess is the library's `MxSubprocess`, beside the built-in `Subprocess`.** `stdlib/system/subprocess` is maxon's
   `Subprocess.maxon` converted over the subprocess rows (`stdlib/files.txt`), with `helpers/file/osErrorCodes.maxon`, and gives
   `MxSubprocess` (`run`, `runConfiguration`), `Configuration` (`create`, `run`) with `MxExecutable`, `WorkingDirectory`,
   `Environment` (`inherit`, `inheritUpdating`, `custom`), `InputSource`, `OutputDestination`, `MxWaitDeadline`,
@@ -6826,9 +6855,9 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   `InputSource.hold`, and the streaming child: `StreamingSubprocess` (`spawn`, `spawnWithCwd`, `spawnWithEnvironment`,
   `writeStdin`, `writeStdinLine`, `takeStdout` and `takeStderr` as a `ChildOutputReader`, `closeStdin`, `wait`, `endTree`,
   `processId`, `pollExit`, `pollTermination`, `streamHasEnded`, `outputHasEnded`, `release`), `ChildOutput`, `TreeEnd`, `ExitPoll`,
-  `TerminationPoll` and `StdioStream`, over the rows and the hand-written `stream` module (`stdlib/subprocess/childOutputReader.maxon`
+  `TerminationPoll` and `StdioStream`, over the rows and the hand-written `stream` module (`stdlib/system/subprocess/childOutputReader.maxon`
   declares `ChildOutputReader` here, since maxon's Stream.maxon declares it over `ChildOutput` and the stream module is below
-  this one). `Process.currentEnvironmentEntries` and its helpers (`stdlib/process`) build the environment block of `inheritUpdating`.
+  this one). `Process.currentEnvironmentEntries` and its helpers (`stdlib/system/process`) build the environment block of `inheritUpdating`.
   Not yet: a traced child (`StreamingSubprocess.spawnTraceable` with `traced` set, whose spawn fails as the rows refuse the flag:
   the debugger's launch is the built-in `Debuggee`); a status that went to another process (`statusLost`, `reapedElsewhere`: no
   row answers them, since only this program waits for its children); maxon's pumps over a streaming child
@@ -6844,7 +6873,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   file die open, or assert maxon's close on drop (`managed-file.auto-close`, the readers of `stream-reader.md` left open, a
   handle held in an array or a struct and dropped), are skipped with this reason.
 - **A socket is a linear value too, and its close throws.** maxon's `TcpClient` and `TcpListener` close their `__ManagedSocket`
-  when the value dies, and `close()` throws nothing. Here `__ManagedSocket` (`stdlib/net/managedSocket.maxon`) is a record of the
+  when the value dies, and `close()` throws nothing. Here `__ManagedSocket` (`stdlib/net/net/managedSocket.maxon`) is a record of the
   library over the socket rows of `__Builtins`, whose one destructor is `close`, as `__ManagedFile`'s is: it, `TcpClient` and
   `TcpListener` have no copy and no drop (`E3919`), and their `close()` throws `NetworkError` (`sendFailed` where the system's close
   reports an error, the socket closed all the same). A read, a send, an accept and a deadline's set take the socket `mutates`, so
@@ -6860,9 +6889,9 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   having its sockets (Windows's by AFD poll, `runtime/windows_poll.maxon`).
   A host is an address literal, read by the library (IPv4's dotted quad, IPv6's grammar without zone or brackets), or a name,
   resolved to an IPv4 address as maxon's are: by `getaddrinfo` on macOS and Windows (`__Builtins.socketResolve`), and on Linux, which links
-  no libc, by the library itself (`stdlib/net/resolver.maxon`): `/etc/hosts`, then a query of type A over TCP to each nameserver
+  no libc, by the library itself (`stdlib/net/net/resolver.maxon`): `/etc/hosts`, then a query of type A over TCP to each nameserver
   of `/etc/resolv.conf`. Like maxon's, the Linux resolver is IPv4-only, with no search list and no ndots.
-  **A socket's readiness is a message** (`stdlib/net/readiness.maxon`, "Readiness as a message" in `runtime/eventqueue.maxon`,
+  **A socket's readiness is a message** (`stdlib/net/net/readiness.maxon`, "Readiness as a message" in `runtime/eventqueue.maxon`,
   the concurrency plan's E5): `client.notifyReadable(h.post(Conn.Message.readable()))`, `notifyWritable` and a listener's
   `notifyAcceptable` arm the socket's mode with a posted message (`h.post(m)`, the library's `PostedMessage`, as notifyStopped
   takes), which the runtime posts to the service once the
@@ -6871,7 +6900,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   which waits, and arms the socket again. `readAvailableInto(buffer, most:)` reads into a buffer the caller lends, after its
   bytes (`read(count)`, `wouldBlock` or `ended`), so a read allocates nothing of its own; a buffer it grows comes from the
   thread's heap, whose size classes and kept runs are the pool.
-  **A server's sends** (`stdlib/net/sending.maxon`, `socketSendPair` and `socketSendFile` in `runtime/socket.maxon`):
+  **A server's sends** (`stdlib/net/net/sending.maxon`, `socketSendPair` and `socketSendFile` in `runtime/socket.maxon`):
   `sendPair(head, body:)` sends two buffers in one vectored send, `sendmsg` on Linux, `writev` on macOS and `WSASend` on Windows, so a response's
   head and body leave together with neither copied behind the other, and the rest as the socket takes it (on Windows a send of either
   kind asks for at most 512 KB, since Windows takes a send that does not wait whole however large it is, so that a peer that stops reading
@@ -6897,7 +6926,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   the arm back first (decision 5). A posted message takes no place in the gate (decision 6). The interpreter has no sockets.
   **A connection probes an idle peer, as Go's does** (`runtime/socket.maxon`, connectedOptions): a connected or an accepted
   socket has keepalive on, its first probe after 15 s idle, then every 15 s, the connection ended after 9 unanswered (Go's
-  defaultTCPKeepAlive* of net/dial.go). `client.setKeepAlivePeriod(milliseconds)` (`stdlib/net/keepalive.maxon`, a
+  defaultTCPKeepAlive* of net/dial.go). `client.setKeepAlivePeriod(milliseconds)` (`stdlib/net/net/keepalive.maxon`, a
   `KeepAlivePeriodMs` of 0 to 32767000) sets the idle time, rounded up to a second, as Go's `TCPConn.SetKeepAlivePeriod` does, and
   0 turns keepalive off, as a negative `Dialer.KeepAlive` does in Go. **A listener on `::` is dual-stack, as Go's wildcard
   listen is**: it clears IPV6_V6ONLY before the bind, so it takes IPv4 connections too, whatever the system's default; a
@@ -6908,7 +6937,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   its port back.
   Not yet: a service whose state holds a socket (who closes it when the service ends is undecided), and the 1M-connection benchmark.
 - **TLS is not brought over yet.** maxon's TLS sessions (`TlsClient`, `TlsListener`, `TlsStream`) are not in the library:
-  `stdlib/tls` declares only what maxon's HTTP library names (`TlsError` and the types of its cases, `TlsClientOptions`,
+  `stdlib/net/tls` declares only what maxon's HTTP library names (`TlsError` and the types of its cases, `TlsClientOptions`,
   `TlsServerOptions`, and what a TLS connection reports of its session; `TlsError`'s `certificateRejected` names the `x509`
   module's `X509VerifyError`), with maxon's names and cases, and each of them and of
   maxon's session types is a row of the facility table that every system lacks, so a program that names one is refused at the
@@ -6917,7 +6946,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   handshake: no TLS failure is reported for a handshake that never happened. `HttpServer.bindTls` takes options no program
   can make. The `tlsFailed` cases of `HttpError` and `HttpServerError` are kept, for when TLS comes. A converted file of the
   library leaves out what runs a session (`cmd/convert`, tls.go).
-- **The HTTP server is minimaxon's own design, not maxon's** (being built; `stdlib/http`). `HttpServer.bind(host, port:)`
+- **The HTTP server is minimaxon's own design, not maxon's** (being built; `stdlib/net/http`). `HttpServer.bind(host, port:)`
   gives a linear server that `close()` or `serve(handler, config:)` ends, `config` a `ServerConfig.create()` where it is left
   out; `serve` gives an `HttpServing`, whose `stop(deadlineMs)`
   closes the listener, closes each connection that holds no request at once, lets one whose request has begun to arrive
@@ -7020,7 +7049,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
     (COMP-DUPLICATE-CT), Accept (COMP-ACCEPT-NONSENSE), conditional requests (the CAP- cases), Range (MAL-RANGE-OVERLAPPING)
     and cookies (the COOK- cases, which ask an application to echo them). No upgrade is served, so an Upgrade is never a 101
     (WS-UPGRADE-INVALID-VER).
-- **A handler answers through a linear exchange and returns the token the answer gives** (`stdlib/http/exchange.maxon`).
+- **A handler answers through a linear exchange and returns the token the answer gives** (`stdlib/net/http/exchange.maxon`).
   `HttpHandler`'s one requirement is `handle(consumes exchange HttpExchange) returns HttpAnswered`, and it throws nothing,
   where maxon's is `handle(exchange mutable HttpExchange) throws HttpServerError` beside `faulted(fault)`, which is gone: a
   handler answers its own failures (`return exchange.fail(StatusCode.internalServerError)`). An `HttpExchange` owns the
@@ -7034,7 +7063,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   run-time stage checks (`alreadyResponded`), its 500 in the handler's place and its report of an unanswered request are not
   here. An answer is a parking send under the write deadline that throws nothing: a failed send is the connection's, which
   closes. The connection states each answer's length and its `Connection` field, as its keep-alive says. **An answer is
-  sendable by the types of its parts** (`stdlib/http/answer.maxon`), so answering has no failure of its own and maxon's
+  sendable by the types of its parts** (`stdlib/net/http/answer.maxon`), so answering has no failure of its own and maxon's
   `invalidResponse` throw is gone: `respond` takes an `HttpAnswer` (a status, `HttpFields` and a body), the server's own,
   where maxon's takes the client's `HttpResponse`, which the client keeps; a field's name is an `HttpFieldName`
   (`HttpFieldName.of(text)`, token bytes only) and its value an `HttpFieldValue` (`HttpFieldValue.of(text)`, no CR, LF or

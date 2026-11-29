@@ -119,7 +119,7 @@ type Facility struct {
 
 // Facilities are the parts of the library that some systems lack.
 var Facilities = []Facility{
-	// TLS is not brought over yet (README, "Where it differs from Maxon"): stdlib/tls declares the types the HTTP library
+	// TLS is not brought over yet (README, "Where it differs from Maxon"): stdlib/net/tls declares the types the HTTP library
 	// names, and maxon's sessions are named here too, so that a spec test that names one is skipped as unsupported.
 	{Name: "TLS", Types: []string{
 		"TlsError", "TlsClientOptions", "TlsServerOptions", "TlsProtocol", "TlsCipherSuite", "Tls13CipherSuite", "Tls12CipherSuite",

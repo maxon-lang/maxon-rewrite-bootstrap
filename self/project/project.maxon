@@ -278,28 +278,67 @@ function addLibraryAt(mutates p ast.Project, dir String, memory SourceFiles, mut
 	if not scanned.isSome() 'none'
 		return table.Option.none
 	end 'none'
-	refuseLibraryRootFiles(nodes, errs: errs)
+	refuseLibraryGroupFiles(nodes, errs: errs)
 	let first = p.modules.count()
 	let root = collectModuleTree(nodes, nodeIdx: 0 as Count, p: p)
 	for m in first upto p.modules.count() 'modules'
 		p.modules[m].isLibrary = true
 	end 'modules'
+	p.modules[ast.modIndex(root)].leaves = libraryLeavesOf(p, first: first)
 	p.library = table.Option.some(root)
 	return table.Option.some(root)
 end 'addLibraryAt'
 
-// refuseLibraryRootFiles reports each source file in the library's root directory: the root holds modules only, so that what
-// the library has is listed by its directories, and a file there belongs to no module that is named.
-function refuseLibraryRootFiles(nodes DiscDirList, mutates errs diag.ErrorList)
+// refuseLibraryGroupFiles reports each source file in a directory of the library that holds modules below it, the root or a
+// group: such a directory holds modules only, so that what the library has is listed by its directories, and a file there
+// belongs to no module that is named (README, "Modules").
+function refuseLibraryGroupFiles(nodes DiscDirList, mutates errs diag.ErrorList)
 	for node in nodes 'nodes'
-		if node.modPath != ast.stdlibQualifier 'below'
+		let isRoot = node.modPath == ast.stdlibQualifier
+		if not isRoot and node.children.count() == 0 'module'
 			continue 'nodes'
-		end 'below'
+		end 'module'
 		for file in node.filePaths 'files'
-			diag.pushLocatedError(errs, code: diag.errLibraryRootFile, message: "'{lastComponent(file)}' is a file of the standard library's root, which holds modules only: move it into the directory of the module that declares it ('{ast.libraryCoreModule}' holds the interfaces, the conformances of the built-in types and the hashing)", file: file.clone(), line: 1 as Count, col: 1 as Count)
+			diag.pushLocatedError(errs, code: diag.errLibraryRootFile, message: groupFileMessage(lastComponent(file), group: node.modPath, isRoot: isRoot), file: file.clone(), line: 1 as Count, col: 1 as Count)
 		end 'files'
 	end 'nodes'
-end 'refuseLibraryRootFiles'
+end 'refuseLibraryGroupFiles'
+
+// groupFileMessage is the refusal of the file name in the directory of the library whose module path is group.
+function groupFileMessage(name String, group String, isRoot bool) returns String
+	if isRoot 'root'
+		return "'{name}' is a file of the standard library's root, which holds modules only: move it into the directory of the module that declares it ('{ast.libraryCoreModule}' holds the interfaces, the conformances of the built-in types and the hashing)"
+	end 'root'
+	return "'{name}' is a file of '{group}', a group directory of the standard library, which holds modules only: move it into the directory of the module that declares it"
+end 'groupFileMessage'
+
+// libraryLeavesOf are the library's modules from the module at first on that hold source, by the last name of their path.
+function libraryLeavesOf(p ast.Project, first Count) returns ast.LibraryLeaves
+	var leaves = ast.LibraryLeaves.new()
+	var seen = NameSet.new()
+	var place = 0 as Count
+	for candidate in p.modules 'modules'
+		if place >= first and candidate.filePaths.count() > 0 'source'
+			let leaf = ast.leafOf(candidate.path)
+			if seen.has(leaf) and not leaves.clashes(leaf) 'clash'
+				leaves.addClash(leaf.clone())
+			end 'clash'
+			seen.insert(leaf, value: 1)
+		end 'source'
+		place = after(place)
+	end 'modules'
+	place = 0 as Count
+	for candidate in p.modules 'leaves'
+		if place >= first and candidate.filePaths.count() > 0 'source'
+			let leaf = ast.leafOf(candidate.path)
+			if not leaves.clashes(leaf) 'unique'
+				leaves.add(ast.LibraryLeaf.make(leaf, id: candidate.id))
+			end 'unique'
+		end 'source'
+		place = after(place)
+	end 'leaves'
+	return leaves
+end 'libraryLeavesOf'
 
 // qualifierHead is the first name of a qualifier: the module's own for a top-level one, its ancestor's below the top.
 function qualifierHead(qualifier String) returns String

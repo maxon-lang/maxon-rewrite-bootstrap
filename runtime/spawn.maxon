@@ -5,7 +5,7 @@
 // of the child's pipes and of the wait that awaitChild serves, which osRun, osRunIn and osRunInput start and wait for in one call.
 //
 // A handle and a result are each a word that names a slot of the table below and the generation the slot was in, as a SlotKey
-// of the library's SlotMap does (stdlib/slotmap): the slot in the low 32 bits and the generation above them, odd while the slot
+// of the library's SlotMap does (stdlib/collections/slotmap): the slot in the low 32 bits and the generation above them, odd while the slot
 // holds a record and even while it is free, so that a word that names nothing live, a released one, one never given and -1, is
 // found out and answered as a failure, never read as a record. A slot whose generation would pass the most a word holds is
 // retired.

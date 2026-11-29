@@ -19,7 +19,8 @@ import (
 // the library module it goes to; it is read from --listing and nil without it, which leaves the rule off.
 var libraryListing map[string]string
 
-// readLibraryListing reads stdlib/files.txt: a line is `file module [name]`, as cmd/gate's listing is.
+// readLibraryListing reads stdlib/files.txt: a line is `file module [name]`, as cmd/gate's listing is, the module being its
+// directory under stdlib/ in slashes (`text/string`): two files are of one module when the words are equal.
 func readLibraryListing(listing string) (map[string]string, error) {
 	text, err := os.ReadFile(listing)
 	if err != nil {

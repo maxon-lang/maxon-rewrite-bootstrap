@@ -7,7 +7,7 @@ import (
 )
 
 // The rules of a spec program's sockets. maxon closes a TcpClient or a TcpListener when the value dies, and its close throws
-// nothing; here a socket is a linear value whose close throws NetworkError (stdlib/net, README "Where it differs from
+// nothing; here a socket is a linear value whose close throws NetworkError (stdlib/net/net, README "Where it differs from
 // Maxon"), so the program is written as maxon's runs it: a socket the program lets die is closed where it dies, a socket a
 // discard drops is closed at once, and a close is a try that ignores its failure, as maxon's close has none. A return that
 // leaves a socket open is ended by the compiler's ending fix, except in the body of an `if let`, which it does not reach and

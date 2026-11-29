@@ -270,17 +270,18 @@ function libraryNamingFix(c Checker, p ast.Project, name String) returns diag.Fi
 	panic("check: no module has the id {hostID}")
 end 'libraryNamingFix'
 
-// anchorFix is the edit of libraryNamingFix that adds the function whose parameter is of the type that hostModule names. The
-// module has one such function, where ast.beforeLastNewlineOfFirstFile says, whichever of its files the call is in, so that
-// the fixes of calls in several files are the same edit, which a round makes once. A module that has the function already is
-// given none: the call that still fails is no call that naming the module helps.
+// anchorFix is the edit of libraryNamingFix that adds the function whose parameter is of the type that hostModule names. Its
+// name is the last name of hostModule's path with `Anchor`, never the qualifier, which is a dotted path where the last name
+// is ambiguous. The module has one such function, where ast.beforeLastNewlineOfFirstFile says, whichever of its files the
+// call is in, so that the fixes of calls in several files are the same edit, which a round makes once. A module that has the
+// function already is given none: the call that still fails is no call that naming the module helps.
 function anchorFix(c Checker, p ast.Project, hostModule ast.Module) returns diag.Fix
 	let typeName = ast.namedTypeOf(hostModule)
 	if not typeName.isSome() 'untyped'
 		return diag.Fix.none()
 	end 'untyped'
-	let qualifier = ast.qualifierOf(hostModule)
-	let anchor = "{qualifier}Anchor"
+	let qualifier = ast.qualifierOf(p.modules, m: hostModule)
+	let anchor = "{ast.leafOf(hostModule.path)}Anchor"
 	if ast.declaresName(p, modID: c.modID, name: anchor) 'named'
 		return diag.Fix.none()
 	end 'named'

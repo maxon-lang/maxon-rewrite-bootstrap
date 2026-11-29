@@ -1,4 +1,4 @@
-// sleep is maxon's library function (stdlib/sleep), so it is a value: passed to a function and called through it, it
+// sleep is maxon's library function (stdlib/system/sleep), so it is a value: passed to a function and called through it, it
 // parks as the direct call does, and ForeverMs is its module's constant.
 //> napped twice
 //> 18446744073709551615

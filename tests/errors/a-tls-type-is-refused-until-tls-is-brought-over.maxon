@@ -1,4 +1,4 @@
-// TLS is not brought over yet: a program that names one of maxon's TLS types (stdlib/tls) is refused at the name on every
+// TLS is not brought over yet: a program that names one of maxon's TLS types (stdlib/net/tls) is refused at the name on every
 // system (internal/targetgen/target's Facilities).
 // expect-error: E3104
 function main() returns ExitCode

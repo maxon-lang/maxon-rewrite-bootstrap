@@ -13,6 +13,7 @@ import (
 // built-in types need to meet an interface, and the conformances sit with the interfaces' module (README, "Modules"). A line
 // is `file | module | declaration [| member ...]`, the fields separated by `|`:
 //   - file is the file's name, as stdlib/files.txt gives it;
+//   - module is the library module's directory under stdlib/, in slashes, as stdlib/files.txt gives it (`core`, `text/string`);
 //   - declaration is the text its first line starts with, after its `public`, `export` and `static` words;
 //   - with no member, the declaration moves whole, with the comments just above it;
 //   - with members (functions and typealiases, by name) only those move, into a declaration with the same header in the

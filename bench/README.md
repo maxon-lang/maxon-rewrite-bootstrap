@@ -6,7 +6,7 @@ need a peer process or the system's limits.
 ## idle: idle connections
 
 What an idle connection costs a minimaxon server whose connections are each a service armed with a posted message
-(`stdlib/net/readiness.maxon`), against Go's goroutine per connection (out/dev/step3-readiness-design.md §6, choice 12 (a):
+(`stdlib/net/net/readiness.maxon`), against Go's goroutine per connection (out/dev/step3-readiness-design.md §6, choice 12 (a):
 the scaled lanes, with no root).
 
 - `bench/idle/server.maxon` listens on 127.0.0.1, takes a control connection, then accepts N connections, each into its own
@@ -150,7 +150,7 @@ an ordinary message after 200 ms returns in 2 ms at n = 16384 and never at n = 2
 
 ## http: the HTTP codec, pipelining and requests a second
 
-What the library's server parser (stdlib/http, `requestHead.maxon`) costs to read a request, what its HTTP codec converted
+What the library's server parser (stdlib/net/http, `requestHead.maxon`) costs to read a request, what its HTTP codec converted
 from maxon's (`helpers/http/httpHelpers.maxon`) costs to write a response, and what a connection of the server costs a
 request when many come in one write, against maxon's compiler on maxon's codec and Go's net/http.
 
@@ -348,7 +348,7 @@ server's CPU in µs an answer (user + system), with the GET lanes of the same ru
 | 256 | 218677 | 1153.9 | 2034.9 | 3.25 + 10.26 | 213667 | 1132.8 | 2877.1 | 6.19 + 10.89 | 220454 / 1.77 | 214077 / 5.60 |
 
 (The GET columns are requests a second / user µs.) No lane had an error. A chunked body costs minimaxon 1.0-1.5 µs of user
-time more than a GET, the decoding (`stdlib/http/chunked.maxon`): its size lines read byte by byte and three of the four
+time more than a GET, the decoding (`stdlib/net/http/chunked.maxon`): its size lines read byte by byte and three of the four
 chunks moved down over the framing before them, a byte at a time, the first left where it lies; Go's costs it 0.6-1.0 µs
 more. At one connection minimaxon answers 1.30 times Go's a second and at eight 1.32 times; from 64 the machine's plateau
 holds both. Leaving the first chunk in place took 0.04-0.27 µs off (2.88-2.89 against 2.93-2.97 at one connection, 2.53-2.56
