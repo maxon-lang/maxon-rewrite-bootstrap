@@ -208,8 +208,8 @@ function unpolicedSendsOf(c Checker, p ast.Project, ms ast.ModuleState, f ast.Fu
 			found.push(UnpolicedSend.make(send.node, kind: kind, via: send.via))
 		end 'unpoliced'
 	end 'sends'
-	for callee in fact.calls 'calls'
-		unpolicedSendsOf(c, p: p, ms: ms, f: callee, visited: visited, found: found)
+	for call in fact.calls 'calls'
+		unpolicedSendsOf(c, p: p, ms: ms, f: call.callee, visited: visited, found: found)
 	end 'calls'
 end 'unpolicedSendsOf'
 
