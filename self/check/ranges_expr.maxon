@@ -1223,10 +1223,10 @@ function uncheckedNode(why Unchecked, site ast.NodeID) returns ast.NodeID
 end 'uncheckedNode'
 
 // uncheckedFix is the change the error for why names: a try around the operation, or around the conversion that a return
-// makes.
+// makes, which no fix writes to a range that no alias names.
 function uncheckedFix(p ast.Project, ms ast.ModuleState, t ast.Tree, why Unchecked, site ast.NodeID) returns diag.Fix
 	return match why 'why'
-		returned(ty, value) gives returnFix(t, e: value, target: nameOfType(p, ms: ms, t: ty))
+		returned(ty, value) gives returnFix(t, e: value, target: nameOfType(p, ms: ms, t: ty)) if castNameable(p, ms: ms, target: ty) else diag.Fix.none()
 		call(_) gives tryFix(t, e: site)
 		index(_, _) gives tryFix(t, e: site)
 		access(_, _, _) gives tryFix(t, e: site)
