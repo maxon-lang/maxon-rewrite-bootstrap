@@ -153,9 +153,8 @@ func namedByOtherModules(root, file string) map[string]bool {
 // exportDeclarationsNamedElsewhere writes export before each unmarked declaration of the file that another module names: a
 // top-level declaration, or a member of a type, an enum, a union or an extension, other than the cases of an enum. A
 // signature may not name a less visible type (E3167), so each type of the file that an exported declaration's signature
-// names is exported too, and each type of the file that tiers names (a signature of the file's module that another module
-// may read) takes the visibility tiers gives it.
-func exportDeclarationsNamedElsewhere(lines []sourceLine, named map[string]bool, tiers map[string]string) {
+// names is exported too.
+func exportDeclarationsNamedElsewhere(lines []sourceLine, named map[string]bool) {
 	if named == nil {
 		return
 	}
@@ -166,120 +165,38 @@ func exportDeclarationsNamedElsewhere(lines []sourceLine, named map[string]bool,
 			typesByName[d.name] = append(typesByName[d.name], i)
 		}
 	}
-	raised := make([]string, len(declared))
+	exported := make([]bool, len(declared))
 	var pending []int
-	mark := func(i int, tier string) {
-		if tierRank(tier) > tierRank(raised[i]) {
-			raised[i] = tier
+	mark := func(i int) {
+		if !exported[i] {
+			exported[i] = true
 			pending = append(pending, i)
 		}
 	}
 	for i, d := range declared {
 		if named[d.name] {
-			mark(i, "export")
-		}
-		if d.isType && tiers[d.name] != "" {
-			mark(i, tiers[d.name])
+			mark(i)
 		}
 	}
 	for len(pending) > 0 {
-		at := pending[0]
-		d := declared[at]
+		d := declared[pending[0]]
 		pending = pending[1:]
 		for _, t := range signatureWords(lines[d.line].code, d.at) {
 			for _, i := range typesByName[t] {
-				mark(i, raised[at])
+				mark(i)
 			}
 		}
 	}
 	for i, d := range declared {
-		if raised[i] != "" {
+		if exported[i] {
 			l := &lines[d.line]
 			at := 0
 			for l.code[at].kind == tokAnnot {
 				at++
 			}
-			l.code = slices.Insert(l.code, at, token{kind: tokIdent, text: raised[i]})
+			l.code = slices.Insert(l.code, at, token{kind: tokIdent, text: "export"})
 		}
 	}
-}
-
-// tierRank orders the visibilities a declaration may be raised to: none, export, public.
-func tierRank(tier string) int {
-	switch tier {
-	case "export":
-		return 1
-	case "public":
-		return 2
-	}
-	return 0
-}
-
-// signatureTiers are the words that the signatures of the declarations of file's module (each file the listing puts in it,
-// file among them, as maxon wrote it) write where another module may read them, each with the widest visibility of a
-// declaration that writes it: one that maxon marks public or export, or an unmarked one that another module names, which
-// the conversion exports. maxon holds its library's own signatures to no rule of visibility (its conformance clauses), where
-// here an unmarked type that one of them names must be as visible as the declaration (E3167); nil without the listing.
-func signatureTiers(root, file string) map[string]string {
-	rel, err := filepath.Rel(root, file)
-	if err != nil {
-		return nil
-	}
-	module, listed := libraryListing[filepath.ToSlash(rel)]
-	if !listed {
-		return nil
-	}
-	tiers := map[string]string{}
-	for other, otherModule := range libraryListing {
-		if otherModule != module {
-			continue
-		}
-		otherPath := filepath.Join(root, filepath.FromSlash(other))
-		data, err := os.ReadFile(otherPath)
-		if err != nil {
-			continue
-		}
-		named := namedByOtherModules(root, otherPath)
-		for _, d := range moduleDeclarations(splitLines(string(data))) {
-			tier := d.tier
-			if tier == "" && named[d.name] {
-				tier = "export"
-			}
-			if tier == "" {
-				continue
-			}
-			for _, w := range signatureWords(d.code, d.at) {
-				if tierRank(tier) > tierRank(tiers[w]) {
-					tiers[w] = tier
-				}
-			}
-		}
-	}
-	return tiers
-}
-
-// markedDeclaration is a declaration of a file that another module could name, with its visibility as written ("" when it
-// has none).
-type markedDeclaration struct {
-	code []token
-	at   int
-	name string
-	tier string
-}
-
-// moduleDeclarations are the declarations of lines that another module could name, marked or not, in the order of the file.
-func moduleDeclarations(lines []sourceLine) []markedDeclaration {
-	var found []markedDeclaration
-	for _, d := range declarationsOf(lines, true) {
-		tier := ""
-		for _, t := range lines[d.line].code[:d.at] {
-			if t.text == "public" || t.text == "export" {
-				tier = t.text
-			}
-		}
-		found = append(found, markedDeclaration{code: lines[d.line].code, at: d.at, name: d.name, tier: tier})
-	}
-	return found
 }
 
 // declaration is an unmarked declaration of a file that another module could name: its line, the index in the line's code
@@ -297,12 +214,6 @@ var typeWords = []string{"type", "enum", "union", "interface", "typealias"}
 // unmarkedDeclarations are the declarations of lines that no `public` or `export` marks and that another module could name,
 // in the order of the file.
 func unmarkedDeclarations(lines []sourceLine) []declaration {
-	return declarationsOf(lines, false)
-}
-
-// declarationsOf are the declarations of lines that another module could name, in the order of the file: the unmarked ones,
-// or with marked every one.
-func declarationsOf(lines []sourceLine, marked bool) []declaration {
 	type frame struct {
 		tabs int
 		word string
@@ -329,7 +240,7 @@ func declarationsOf(lines []sourceLine, marked bool) []declaration {
 		if !isDeclaredHere(enclosing) {
 			continue
 		}
-		if name, ok := declarationName(l.code, marked); ok {
+		if name, ok := unmarkedDeclarationName(l.code); ok {
 			found = append(found, declaration{line: i, at: at, name: name, isType: slices.Contains(typeWords, l.code[at].text)})
 		}
 	}
@@ -376,14 +287,14 @@ func isDeclaredHere(enclosing []string) bool {
 // declaringWords start a declaration that has a name.
 var declaringWords = []string{"function", "type", "enum", "union", "interface", "typealias", "let", "var"}
 
-// declarationName is the name a line declares, when the line has neither `public` nor `export` or marked is true.
-func declarationName(code []token, marked bool) (string, bool) {
+// unmarkedDeclarationName is the name a line declares when the line has neither `public` nor `export`.
+func unmarkedDeclarationName(code []token) (string, bool) {
 	at := skipModifiers(code)
 	if at+1 >= len(code) || code[at].kind != tokIdent || !slices.Contains(declaringWords, code[at].text) || code[at+1].kind != tokIdent {
 		return "", false
 	}
 	for _, t := range code[:at] {
-		if !marked && (t.text == "public" || t.text == "export") {
+		if t.text == "public" || t.text == "export" {
 			return "", false
 		}
 	}

@@ -2,7 +2,7 @@
 // groups`, where minimaxon's `from` takes an array or string literal only, so tlsGroupCodeSetOf inserts each group in turn,
 // which keeps the first of two equal ones as maxon's does. The names and the behaviour are maxon's.
 
-export typealias TlsExtensionTypeTally = set.Set with TlsExtensionType
+typealias TlsExtensionTypeTally = set.Set with TlsExtensionType
 
 type TlsExtensionScan
 	var types as TlsExtensionTypeTally

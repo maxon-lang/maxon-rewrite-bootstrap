@@ -1,4 +1,4 @@
-public typealias TlsWireValue = int(0 to u32.max)
+typealias TlsWireValue = int(0 to u32.max)
 
 typealias TlsVectorBytes = int(0 to 16777215) implements Count
 

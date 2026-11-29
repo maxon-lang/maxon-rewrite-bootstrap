@@ -986,32 +986,6 @@ func TestConvertExportsWhatOtherModulesName(t *testing.T) {
 	}
 }
 
-// An unmarked type that a signature of another file of its module names, where another module may read it, is as visible as
-// that signature: public for a public typealias's implements clause, export for a function that another module names.
-func TestConvertRaisesTypesThatSignaturesOfTheModuleName(t *testing.T) {
-	root := filepath.Join(t.TempDir(), "stdlib")
-	write := func(rel, text string) {
-		path := filepath.Join(root, rel)
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	wire := "typealias WireValue = int(0 to 255)\n\nenum Kind\n\tone\nend 'Kind'\n\nenum Unnamed\n\ttwo\nend 'Unnamed'\n"
-	write("helpers/wire/Wire.maxon", wire)
-	write("helpers/wire/Codes.maxon", "public typealias Code = int(0 to 15) implements WireValue\n\nfunction made(kind Kind) returns Count\n\treturn 0\nend 'made'\n")
-	write("helpers/wire/Session.maxon", "function session() returns Count\n\treturn made(nothing)\nend 'session'\n")
-	saved := libraryListing
-	defer func() { libraryListing = saved }()
-	libraryListing = map[string]string{"helpers/wire/Wire.maxon": "net/wire", "helpers/wire/Codes.maxon": "net/wire"}
-	want := "public typealias WireValue = int(0 to 255)\n\nexport enum Kind\n\tone\nend 'Kind'\n\nenum Unnamed\n\ttwo\nend 'Unnamed'\n"
-	if got := Convert(filepath.Join(root, "helpers", "wire", "Wire.maxon"), wire, sourceFile).Text; got != want {
-		t.Errorf("got:\n%s\nwant:\n%s", got, want)
-	}
-}
-
 // A graduated file is a line of the listing as any other: it is a file of its module for the rule of export.
 func TestLibraryListingTakesAGraduatedFileAsConverted(t *testing.T) {
 	listing := filepath.Join(t.TempDir(), "files.txt")

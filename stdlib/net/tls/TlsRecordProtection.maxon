@@ -36,7 +36,7 @@ public enum TlsContentType
 	end 'isProtectable'
 end 'TlsContentType'
 
-public interface TlsRecordOpener
+interface TlsRecordOpener
 	function open(mutates self, record ByteArray) returns TlsOpenedRecord throws TlsRecordError
 end 'TlsRecordOpener'
 

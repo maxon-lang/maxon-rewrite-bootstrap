@@ -18,7 +18,7 @@ let tlsPrintableFirst = 0x20
 
 let tlsPrintableLast = 0x7E
 
-export enum TlsAeadKind
+enum TlsAeadKind
 	aesGcm
 	chaCha20Poly1305
 end 'TlsAeadKind'

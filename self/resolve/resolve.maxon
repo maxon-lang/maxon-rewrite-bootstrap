@@ -1459,11 +1459,18 @@ function narrower(a ast.Visibility, b ast.Visibility) returns ast.Visibility
 	return b
 end 'narrower'
 
+// declaredByTheCorpus is whether the module is the standard library's, maxon's predicate of its signature visibility check
+// (SignatureVisibilityCheck.maxon): maxon holds no signature of its library to the rule that it names no less visible type
+// (E3167), since the library's visibility is the library's design and no author's, and neither does minimaxon.
+function declaredByTheCorpus(p ast.Project, modID diag.ModuleID) returns bool
+	return ast.isLibraryModule(p, modID: modID)
+end 'declaredByTheCorpus'
+
 // signatureType resolves a type that the surface's signature writes at position, and refuses a declaration that it or
-// its arguments name and that is less visible than the surface.
+// its arguments name and that is less visible than the surface, unless the surface is the library's (declaredByTheCorpus).
 function signatureType(mutates r Resolver, p ast.Project, s Surface, position String, tr ast.NodeID, mutates errs diag.ErrorList)
 	resolveTypeRef(r, p: p, tr: tr, errs: errs)
-	if tr != 0 and s.tier != ast.Visibility.unexported 'exposed'
+	if tr != 0 and s.tier != ast.Visibility.unexported and not declaredByTheCorpus(p, modID: r.modID) 'exposed'
 		requireExposable(r, p: p, s: s, position: position, tr: tr, errs: errs)
 	end 'exposed'
 end 'signatureType'

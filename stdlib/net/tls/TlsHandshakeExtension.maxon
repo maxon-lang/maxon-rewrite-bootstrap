@@ -32,7 +32,7 @@ typealias TlsRawExtensionArray = Array with TlsRawExtension
 
 typealias TlsExtensionTypeSet = set.Set with TlsExtensionType
 
-export typealias TlsGroupCodeSet = set.Set with TlsGroupCode
+typealias TlsGroupCodeSet = set.Set with TlsGroupCode
 
 let tlsNameTypeHostName = 0
 

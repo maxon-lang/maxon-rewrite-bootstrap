@@ -97,7 +97,7 @@ func convertProgram(file, src string, kind inputKind, names programNames) Result
 			closeOpenRanges(lines)
 		}
 		if root := libraryRoot(file); root != "" {
-			exportDeclarationsNamedElsewhere(lines, namedByOtherModules(root, file), signatureTiers(root, file))
+			exportDeclarationsNamedElsewhere(lines, namedByOtherModules(root, file))
 		}
 	}
 	rewriteTypeNames(lines)
