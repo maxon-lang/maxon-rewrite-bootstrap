@@ -1427,6 +1427,7 @@ closure-param-type-inference.md: a-conformers-own-map-types-its-closure-from-its
 closure-param-type-inference.md: a-generic-alias-fixes-the-type-parameter-a-static-call-offers
 closure-param-type-inference.md: a-user-functions-function-typed-parameter-types-its-closure
 closure-param-type-inference.md: error-a-named-function-of-the-wrong-arity-is-refused-at-the-argument
+closure-param-type-inference.md: error-a-position-that-offers-nothing-still-names-the-one-that-does
 closure-param-type-inference.md: error-a-second-untyped-closure-parameter-is-uninferrable
 closure-param-type-inference.md: error-the-offer-is-spent-even-when-the-first-parameter-declined-it
 closure-param-type-inference.md: the-comparator-parameters-take-a-generic-alias-element
@@ -9095,6 +9096,8 @@ top-level-let.md: error.a-parse-error-in-one-function-beside-a-refused-initializ
 top-level-let.md: error.a-parse-error-in-one-function-beside-an-undefined-call-in-another-function-of-the-same-file-reports-both
 top-level-let.md: error.a-program-that-folds-twice-with-an-explained-consequence-does-not-panic
 top-level-let.md: error.a-refused-call-inside-a-record-literal-in-a-function-body-reports-the-call-alone
+top-level-let.md: error.a-refused-extension-hides-a-call-to-its-own-member-on-the-extended-type
+top-level-let.md: error.a-refused-extension-keeps-an-undefined-call-on-an-unrelated-type
 top-level-let.md: error.a-refused-global-keeps-a-wrong-arity-call-to-a-same-named-method
 top-level-let.md: error.a-refused-global-keeps-an-undefined-method-of-the-same-member-name
 top-level-let.md: error.a-refused-global-named-like-the-member-keeps-the-member-access
