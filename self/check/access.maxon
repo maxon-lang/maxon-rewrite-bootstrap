@@ -86,12 +86,13 @@ function checkLiteralField(mutates c Checker, p ast.Project, mutates ms ast.Modu
 	let value = ast.structFieldValue(ms.tree(), id: sf)
 	let typeName = nameOfType(p, ms: ms, t: rt)
 	if not ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: rt)).findField(name).isSome() 'unknown'
-		failUnknownMember(c, p: p, ms: ms, node: sf, t: rt, msg: diag.unknownField(typeName, fieldName: name), errs: errs)
+		failUnknownMember(c, p: p, ms: ms, node: c.rawCase if c.inRawValue else sf, t: rt, msg: diag.unknownField(typeName, fieldName: name), errs: errs)
 		return false
 	end 'unknown'
 	let index = fieldIndexNamed(p, ms: ms, rt: rt, name: name)
 	if ordered[index] != 0 'twice'
-		failAt(c, p: p, ms: ms, node: sf, code: diag.errDuplicateDefinition, msg: "field '{name}' is given twice", errs: errs)
+		let at = c.rawCase if c.inRawValue else sf
+		failAt(c, p: p, ms: ms, node: at, code: diag.errUnknownField, msg: diag.duplicateFieldInitializer(name.clone(), typeName: declaredNameOfType(p, ms: ms, t: rt)), errs: errs)
 		return false
 	end 'twice'
 	let fieldTy = ast.fieldType(ms.types, reads: p.types, owner: rt, index: index)

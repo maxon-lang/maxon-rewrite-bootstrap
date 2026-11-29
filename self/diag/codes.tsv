@@ -114,6 +114,7 @@ ErrNotAMessage	E3136	semanticServiceNotAMessage	halts	A call through a service h
 ErrReplyNotCarriable	E3140	semanticServiceReplyNotCarriable	halts	A message replies with what cannot cross back to the sender.
 ErrPromiseBorrowed	E3141	semanticPromiseCannotBeBorrowed	halts	A promise is lent where it would have to be taken: an async call or an await that only borrows it.
 ErrPromiseConsumed	E3142	semanticPromiseAlreadyConsumed	halts	A promise is used after an await consumed it.
+ErrUnknownPayloadName	E3144	semanticUnknownPayloadName	goes-on	A union case's construction names a payload the case does not carry.
 ErrIllegalBitWidth	E3148	semanticIllegalBitWidth	halts	A bits(n) typealias has a width the language does not have.
 ErrRawIntrinsicOutsideRuntime	E3152	rawIntrinsicOutsideRuntimeTier	goes-on	A source file outside the runtime calls a __Raw intrinsic.
 ErrBareGenericSubjectUnbound	E3162	bareGenericSubjectUnbound	halts	A static function is called through the bare name of its generic type, and neither its arguments nor where its result goes fix the type's parameters.

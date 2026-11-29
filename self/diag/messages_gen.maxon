@@ -785,6 +785,21 @@ export function backingConstantMistyped(field String, structName String, fieldTy
 	return "Unsupported: the constant written for field '{field}' of the `{structName}` backing, which is declared `{fieldType}` — a backing field takes an INT literal for an integer field, a `true`/`false` for a `bool` field, an int or float literal for a float field, `<ThatEnum>.<case>` of THAT enum for a field of a declared enum, and a nested constant of THAT type (a literal or a factory call) for a field of a declared `type`"
 end 'backingConstantMistyped'
 
+// The text of errUnknownField for: field '{fieldName}' of '{typeName}' is initialized twice by this literal
+export function duplicateFieldInitializer(fieldName String, typeName String) returns String
+	return "field '{fieldName}' of '{typeName}' is initialized twice by this literal"
+end 'duplicateFieldInitializer'
+
+// The text of errUnknownPayloadName for: case '{caseName}' of `union {unionName}` has no payload named '{payloadName}'
+export function unknownPayloadName(caseName String, unionName String, payloadName String) returns String
+	return "case '{caseName}' of `union {unionName}` has no payload named '{payloadName}'"
+end 'unknownPayloadName'
+
+// The text of errFieldNotInitialized for: field '{fieldName}' of '{typeName}' is not initialized by this literal, and it has no default value
+export function payloadNotInitialized(fieldName String, typeName String) returns String
+	return "field '{fieldName}' of '{typeName}' is not initialized by this literal, and it has no default value"
+end 'payloadNotInitialized'
+
 // The text of errUnknownStaticMember for: type '{typeName}' has no static member named '{member}'
 export function noStaticMember(typeName String, member String) returns String
 	return "type '{typeName}' has no static member named '{member}'"

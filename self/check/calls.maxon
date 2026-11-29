@@ -1215,6 +1215,9 @@ function unionConstructor(mutates c Checker, p ast.Project, mutates ms ast.Modul
 		return ast.noType
 	end 'noPayload'
 	let specs = payloadSpecs(p, ms: ms, ut: ut, caseIndex: caseIndex)
+	if refusePayloadNames(c, p: p, ms: ms, call: call, specs: specs, unionName: unionName, caseName: caseName, errs: errs) 'badNames'
+		return ast.noType
+	end 'badNames'
 	let callee = "{unionName}.{caseName}"
 	let mark = errs.count()
 	var ordered = ast.NodeIDList.create(0)
@@ -1229,6 +1232,54 @@ function unionConstructor(mutates c Checker, p ast.Project, mutates ms ast.Modul
 	end 'badArgs'
 	return constructCase(c, p: p, ms: ms, call: call, ut: ut, caseIndex: caseIndex, ordered: ordered, bound: not generic, errs: errs)
 end 'unionConstructor'
+
+// refusePayloadNames refuses, as maxon does, a construction of a union's case that names a payload the case does not
+// carry, gives one twice, or leaves one out, and is whether it refused. A value without a label gives the payload at its
+// place.
+function refusePayloadNames(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, specs ast.ParamSpecList, unionName String, caseName String, mutates errs diag.ErrorList) returns bool
+	let args = ast.callExprArgsRef(ms.tree(), id: call)
+	let n = ms.tree().listLen(args)
+	if n > specs.count() and n > 0 and ast.argLabel(ms.tree(), id: ms.tree().listAt(args, index: n - 1) as ast.NodeID) == "" 'surplus'
+		return false
+	end 'surplus'
+	var given = ast.NodeIDList.create(0)
+	for _ in 0 upto specs.count() 'slots'
+		given.push(0 as ast.NodeID)
+	end 'slots'
+	for i in 0 upto n 'each'
+		let arg = ms.tree().listAt(args, index: i) as ast.NodeID
+		let label = ast.argLabel(ms.tree(), id: arg)
+		var slot = i
+		if label != "" 'labelled'
+			slot = specs.count()
+			for j in 0 upto specs.count() 'find'
+				if specs[j].name == label 'hit'
+					slot = j
+					break 'find'
+				end 'hit'
+			end 'find'
+			if slot == specs.count() 'unknown'
+				failAt(c, p: p, ms: ms, node: arg, code: diag.errUnknownPayloadName, msg: diag.unknownPayloadName(caseName.clone(), unionName: unionName.clone(), payloadName: label.clone()), errs: errs)
+				return true
+			end 'unknown'
+		end 'labelled'
+		if slot >= specs.count() 'positionalSurplus'
+			return false
+		end 'positionalSurplus'
+		if given[slot] != 0 'twice'
+			failAt(c, p: p, ms: ms, node: arg, code: diag.errUnknownField, msg: diag.duplicateFieldInitializer(specs[slot].name.clone(), typeName: unionName.clone()), errs: errs)
+			return true
+		end 'twice'
+		given[slot] = arg
+	end 'each'
+	for j in 0 upto specs.count() 'missing'
+		if given[j] == 0 'left'
+			failAt(c, p: p, ms: ms, node: call, code: diag.errFieldNotInitialized, msg: diag.payloadNotInitialized(specs[j].name.clone(), typeName: unionName.clone()), errs: errs)
+			return true
+		end 'left'
+	end 'missing'
+	return false
+end 'refusePayloadNames'
 
 // constructCase records the call at call as the construction of the case at caseIndex of the union ut from the payload
 // values ordered, which are typed, and checked against the payload too where bound; a generic union's type arguments come from
