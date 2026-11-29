@@ -726,15 +726,21 @@ func sseForms() []form {
 		sse("MovupsRegBaseDisp", "movups", nil, 0x10, []operand{xmm("dest", fieldReg, write), mem()}, reads),
 		sse("MovapsRegRip", "movaps", nil, 0x28, []operand{xmm("dest", fieldReg, write), rip()}, reads),
 		sse("MovupsBaseDispReg", "movups", nil, 0x11, []operand{mem(), xmm("src", fieldReg, read)}, writes),
-		// The integer forms of SSE2, SSSE3 and SSE4.1 on a whole 128-bit vector (the IR's VecBin and VecShift).
+		sse("MovupsRegBaseIndex1Disp", "movups", nil, 0x10, []operand{xmm("dest", fieldReg, write), memIndex(1)}, reads),
+		sse("MovupsBaseIndex1DispReg", "movups", nil, 0x11, []operand{memIndex(1), xmm("src", fieldReg, read)}, writes),
+		// The integer forms of SSE2, SSSE3 and SSE4.1 on a whole 128-bit vector (the IR's VecBin and VecShift). A form
+		// with a memory operand reads it aligned, as every legacy SSE form but movups does, so its operand is a constant
+		// of the read-only data, whose vectors are aligned.
 		commutative(packed("PxorRegReg", "pxor", 0xEF)),
 		commutative(packed("PandRegReg", "pand", 0xDB)),
 		commutative(packed("PorRegReg", "por", 0xEB)),
 		commutative(packed("PadddRegReg", "paddd", 0xFE)),
-		{
-			name: "PshufbRegReg", mnemonic: "pshufb", operands: []operand{xmm("dest", fieldReg, readWrite), xmm("src", fieldRM, read)},
-			prefix: []byte{operandSizePrefix}, opcode: []byte{opcodeHigh, 0x38, 0x00}, modrm: modOperands, effects: noEffects,
-		},
+		packedRip(packed("PxorRegRip", "pxor", 0xEF)),
+		packedRip(packed("PandRegRip", "pand", 0xDB)),
+		packedRip(packed("PorRegRip", "por", 0xEB)),
+		packedRip(packed("PadddRegRip", "paddd", 0xFE)),
+		pshufb("PshufbRegReg"),
+		packedRip(pshufb("PshufbRegRip")),
 		packedShift("PsrlqRegImm8", "psrlq", 2),
 		packedShift("PsrldqRegImm8", "psrldq", 3),
 		packedShift("PsllqRegImm8", "psllq", 6),
@@ -811,6 +817,21 @@ func packed(name, mnemonic string, op byte) form {
 		name: name, mnemonic: mnemonic, operands: []operand{xmm("dest", fieldReg, readWrite), xmm("src", fieldRM, read)},
 		prefix: []byte{operandSizePrefix}, opcode: []byte{opcodeHigh, op}, modrm: modOperands, effects: noEffects,
 	}
+}
+
+// pshufb is SSSE3's shuffle of the bytes of a vector by the picks of another: 66 0F 38 00 /r.
+func pshufb(name string) form {
+	return form{
+		name: name, mnemonic: "pshufb", operands: []operand{xmm("dest", fieldReg, readWrite), xmm("src", fieldRM, read)},
+		prefix: []byte{operandSizePrefix}, opcode: []byte{opcodeHigh, 0x38, 0x00}, modrm: modOperands, effects: noEffects,
+	}
+}
+
+// packedRip is a two-address vector form whose source is a vector of the read-only data instead of a register.
+func packedRip(f form) form {
+	f.operands = []operand{f.operands[0], rip()}
+	f.effects = reads
+	return f
 }
 
 // packedShift is a shift of SSE2 by an immediate, 66 0F 73 /digit ib: of each 64-bit lane by bits, or of the whole

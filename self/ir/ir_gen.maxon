@@ -1342,7 +1342,7 @@ export type Instr
 	export var flags as Byte
 
 	export static function make(op Opcode) returns Instr
-		return Instr{op: op, dst: 0 as Reg, a: 0 as Reg, b: 0 as Reg, c: 0 as Index, imm: 0 as Word, sub: 0 as Byte, flags: 0 as Byte}
+		return Instr{op: op, dst: noReg, a: 0 as Reg, b: 0 as Reg, c: 0 as Index, imm: 0 as Word, sub: 0 as Byte, flags: 0 as Byte}
 	end 'make'
 end 'Instr'
 

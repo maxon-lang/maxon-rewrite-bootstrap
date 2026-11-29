@@ -274,6 +274,11 @@ func emitMaxonRecords(w *writer) {
 		inits = append(inits, sel+": "+sel)
 		for _, f := range fields {
 			w.p("\texport var %s as %s\n", f, maxonFieldType[f])
+			// An operation with no result defines no register, which code that finds definitions by dst relies on.
+			if f == "dst" {
+				inits = append(inits, string(f)+": noReg")
+				continue
+			}
 			inits = append(inits, fmt.Sprintf("%s: 0 as %s", f, maxonFieldType[f]))
 		}
 		w.p("\n\texport static function make(%s %s) returns %s\n\t\treturn %s{%s}\n\tend 'make'\nend '%s'\n\n", sel, typ, rec, rec, strings.Join(inits, ", "), rec)

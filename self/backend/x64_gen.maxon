@@ -1147,6 +1147,22 @@ export function encodeMovupsBaseDispReg(mutates code ByteArray, base X64Register
 	writeMem(code, regBits: regLow3(src), base: base, disp: disp)
 end 'encodeMovupsBaseDispReg'
 
+// movups dest, [base + index*1 + disp]: 0F 10 /r.
+export function encodeMovupsRegBaseIndex1Disp(mutates code ByteArray, dest X64Register, base X64Register, index X64Register, disp Imm32)
+	emitRex(code, wide: false, regField: dest, indexField: index, rmField: base, force: false)
+	code.push(0x0F)
+	code.push(0x10)
+	writeMemIndex(code, regBits: regLow3(dest), base: base, index: index, scaleBits: 0, disp: disp)
+end 'encodeMovupsRegBaseIndex1Disp'
+
+// movups [base + index*1 + disp], src: 0F 11 /r.
+export function encodeMovupsBaseIndex1DispReg(mutates code ByteArray, base X64Register, index X64Register, disp Imm32, src X64Register)
+	emitRex(code, wide: false, regField: src, indexField: index, rmField: base, force: false)
+	code.push(0x0F)
+	code.push(0x11)
+	writeMemIndex(code, regBits: regLow3(src), base: base, index: index, scaleBits: 0, disp: disp)
+end 'encodeMovupsBaseIndex1DispReg'
+
 // pxor dest, src: 66 0F EF /r.
 export function encodePxorRegReg(mutates code ByteArray, dest X64Register, src X64Register)
 	code.push(0x66)
@@ -1183,6 +1199,46 @@ export function encodePadddRegReg(mutates code ByteArray, dest X64Register, src 
 	writeModRmReg(code, regBits: regLow3(dest), rm: src)
 end 'encodePadddRegReg'
 
+// pxor dest, [rip + disp]: 66 0F EF /r.
+export function encodePxorRegRip(mutates code ByteArray, dest X64Register, disp Imm32)
+	code.push(0x66)
+	emitRex(code, wide: false, regField: dest, indexField: X64Register.rax, rmField: X64Register.rax, force: false)
+	code.push(0x0F)
+	code.push(0xEF)
+	writeModRmRip(code, regBits: regLow3(dest))
+	writeImm32(code, value: disp)
+end 'encodePxorRegRip'
+
+// pand dest, [rip + disp]: 66 0F DB /r.
+export function encodePandRegRip(mutates code ByteArray, dest X64Register, disp Imm32)
+	code.push(0x66)
+	emitRex(code, wide: false, regField: dest, indexField: X64Register.rax, rmField: X64Register.rax, force: false)
+	code.push(0x0F)
+	code.push(0xDB)
+	writeModRmRip(code, regBits: regLow3(dest))
+	writeImm32(code, value: disp)
+end 'encodePandRegRip'
+
+// por dest, [rip + disp]: 66 0F EB /r.
+export function encodePorRegRip(mutates code ByteArray, dest X64Register, disp Imm32)
+	code.push(0x66)
+	emitRex(code, wide: false, regField: dest, indexField: X64Register.rax, rmField: X64Register.rax, force: false)
+	code.push(0x0F)
+	code.push(0xEB)
+	writeModRmRip(code, regBits: regLow3(dest))
+	writeImm32(code, value: disp)
+end 'encodePorRegRip'
+
+// paddd dest, [rip + disp]: 66 0F FE /r.
+export function encodePadddRegRip(mutates code ByteArray, dest X64Register, disp Imm32)
+	code.push(0x66)
+	emitRex(code, wide: false, regField: dest, indexField: X64Register.rax, rmField: X64Register.rax, force: false)
+	code.push(0x0F)
+	code.push(0xFE)
+	writeModRmRip(code, regBits: regLow3(dest))
+	writeImm32(code, value: disp)
+end 'encodePadddRegRip'
+
 // pshufb dest, src: 66 0F 38 00 /r.
 export function encodePshufbRegReg(mutates code ByteArray, dest X64Register, src X64Register)
 	code.push(0x66)
@@ -1192,6 +1248,17 @@ export function encodePshufbRegReg(mutates code ByteArray, dest X64Register, src
 	code.push(0x00)
 	writeModRmReg(code, regBits: regLow3(dest), rm: src)
 end 'encodePshufbRegReg'
+
+// pshufb dest, [rip + disp]: 66 0F 38 00 /r.
+export function encodePshufbRegRip(mutates code ByteArray, dest X64Register, disp Imm32)
+	code.push(0x66)
+	emitRex(code, wide: false, regField: dest, indexField: X64Register.rax, rmField: X64Register.rax, force: false)
+	code.push(0x0F)
+	code.push(0x38)
+	code.push(0x00)
+	writeModRmRip(code, regBits: regLow3(dest))
+	writeImm32(code, value: disp)
+end 'encodePshufbRegRip'
 
 // psrlq dest, imm: 66 0F 73 /2.
 export function encodePsrlqRegImm8(mutates code ByteArray, dest X64Register, imm Imm8)
@@ -1641,11 +1708,18 @@ export enum X64Form
 	movupsRegBaseDisp
 	movapsRegRip
 	movupsBaseDispReg
+	movupsRegBaseIndex1Disp
+	movupsBaseIndex1DispReg
 	pxorRegReg
 	pandRegReg
 	porRegReg
 	padddRegReg
+	pxorRegRip
+	pandRegRip
+	porRegRip
+	padddRegRip
 	pshufbRegReg
+	pshufbRegRip
 	psrlqRegImm8
 	psrldqRegImm8
 	psllqRegImm8
@@ -1871,40 +1945,47 @@ export function encodeMachineForm(mutates code ByteArray, form FormID, a X64Regi
 		116 then encodeMovupsRegBaseDisp(code, dest: a, base: b, disp: aux)
 		117 then encodeMovapsRegRip(code, dest: a, disp: 0)
 		118 then encodeMovupsBaseDispReg(code, base: a, disp: aux, src: b)
-		119 then encodePxorRegReg(code, dest: a, src: c)
-		120 then encodePandRegReg(code, dest: a, src: c)
-		121 then encodePorRegReg(code, dest: a, src: c)
-		122 then encodePadddRegReg(code, dest: a, src: c)
-		123 then encodePshufbRegReg(code, dest: a, src: c)
-		124 then encodePsrlqRegImm8(code, dest: a, imm: try imm as Imm8 otherwise panic("backend: the immediate of PsrlqRegImm8 does not fit it"))
-		125 then encodePsrldqRegImm8(code, dest: a, imm: try imm as Imm8 otherwise panic("backend: the immediate of PsrldqRegImm8 does not fit it"))
-		126 then encodePsllqRegImm8(code, dest: a, imm: try imm as Imm8 otherwise panic("backend: the immediate of PsllqRegImm8 does not fit it"))
-		127 then encodePslldqRegImm8(code, dest: a, imm: try imm as Imm8 otherwise panic("backend: the immediate of PslldqRegImm8 does not fit it"))
-		128 then encodePinsrqXmmRegImm8(code, dest: a, src: c, imm: try imm as Imm8 otherwise panic("backend: the immediate of PinsrqXmmRegImm8 does not fit it"))
-		129 then encodePextrqRegXmmImm8(code, dest: a, src: b, imm: try imm as Imm8 otherwise panic("backend: the immediate of PextrqRegXmmImm8 does not fit it"))
-		130 then encodePshufdRegRegImm8(code, dest: a, src: b, imm: try imm as Imm8 otherwise panic("backend: the immediate of PshufdRegRegImm8 does not fit it"))
-		131 then encodePalignrRegRegImm8(code, dest: a, src: c, imm: try imm as Imm8 otherwise panic("backend: the immediate of PalignrRegRegImm8 does not fit it"))
-		132 then encodePblendwRegRegImm8(code, dest: a, src: c, imm: try imm as Imm8 otherwise panic("backend: the immediate of PblendwRegRegImm8 does not fit it"))
-		133 then encodeAesencRegReg(code, dest: a, src: c)
-		134 then encodeAesenclastRegReg(code, dest: a, src: c)
-		135 then encodeAesdecRegReg(code, dest: a, src: c)
-		136 then encodeAesdeclastRegReg(code, dest: a, src: c)
-		137 then encodeAesimcRegReg(code, dest: a, src: b)
-		138 then encodePclmulqdqRegRegImm8(code, dest: a, src: c, imm: try imm as Imm8 otherwise panic("backend: the immediate of PclmulqdqRegRegImm8 does not fit it"))
-		139 then encodeSha256rnds2RegReg(code, dest: a, src: c)
-		140 then encodeSha256msg1RegReg(code, dest: a, src: c)
-		141 then encodeSha256msg2RegReg(code, dest: a, src: c)
-		142 then encodeCpuid(code)
-		143 then encodeInt3(code)
-		144 then encodeNop1(code)
-		145 then encodeNop2(code)
-		146 then encodeNop3(code)
-		147 then encodeNop4(code)
-		148 then encodeNop5(code)
-		149 then encodeNop6(code)
-		150 then encodeNop7(code)
-		151 then encodeNop8(code)
-		152 then encodeNop9(code)
+		119 then encodeMovupsRegBaseIndex1Disp(code, dest: a, base: b, index: c, disp: aux)
+		120 then encodeMovupsBaseIndex1DispReg(code, base: a, index: b, disp: aux, src: c)
+		121 then encodePxorRegReg(code, dest: a, src: c)
+		122 then encodePandRegReg(code, dest: a, src: c)
+		123 then encodePorRegReg(code, dest: a, src: c)
+		124 then encodePadddRegReg(code, dest: a, src: c)
+		125 then encodePxorRegRip(code, dest: a, disp: 0)
+		126 then encodePandRegRip(code, dest: a, disp: 0)
+		127 then encodePorRegRip(code, dest: a, disp: 0)
+		128 then encodePadddRegRip(code, dest: a, disp: 0)
+		129 then encodePshufbRegReg(code, dest: a, src: c)
+		130 then encodePshufbRegRip(code, dest: a, disp: 0)
+		131 then encodePsrlqRegImm8(code, dest: a, imm: try imm as Imm8 otherwise panic("backend: the immediate of PsrlqRegImm8 does not fit it"))
+		132 then encodePsrldqRegImm8(code, dest: a, imm: try imm as Imm8 otherwise panic("backend: the immediate of PsrldqRegImm8 does not fit it"))
+		133 then encodePsllqRegImm8(code, dest: a, imm: try imm as Imm8 otherwise panic("backend: the immediate of PsllqRegImm8 does not fit it"))
+		134 then encodePslldqRegImm8(code, dest: a, imm: try imm as Imm8 otherwise panic("backend: the immediate of PslldqRegImm8 does not fit it"))
+		135 then encodePinsrqXmmRegImm8(code, dest: a, src: c, imm: try imm as Imm8 otherwise panic("backend: the immediate of PinsrqXmmRegImm8 does not fit it"))
+		136 then encodePextrqRegXmmImm8(code, dest: a, src: b, imm: try imm as Imm8 otherwise panic("backend: the immediate of PextrqRegXmmImm8 does not fit it"))
+		137 then encodePshufdRegRegImm8(code, dest: a, src: b, imm: try imm as Imm8 otherwise panic("backend: the immediate of PshufdRegRegImm8 does not fit it"))
+		138 then encodePalignrRegRegImm8(code, dest: a, src: c, imm: try imm as Imm8 otherwise panic("backend: the immediate of PalignrRegRegImm8 does not fit it"))
+		139 then encodePblendwRegRegImm8(code, dest: a, src: c, imm: try imm as Imm8 otherwise panic("backend: the immediate of PblendwRegRegImm8 does not fit it"))
+		140 then encodeAesencRegReg(code, dest: a, src: c)
+		141 then encodeAesenclastRegReg(code, dest: a, src: c)
+		142 then encodeAesdecRegReg(code, dest: a, src: c)
+		143 then encodeAesdeclastRegReg(code, dest: a, src: c)
+		144 then encodeAesimcRegReg(code, dest: a, src: b)
+		145 then encodePclmulqdqRegRegImm8(code, dest: a, src: c, imm: try imm as Imm8 otherwise panic("backend: the immediate of PclmulqdqRegRegImm8 does not fit it"))
+		146 then encodeSha256rnds2RegReg(code, dest: a, src: c)
+		147 then encodeSha256msg1RegReg(code, dest: a, src: c)
+		148 then encodeSha256msg2RegReg(code, dest: a, src: c)
+		149 then encodeCpuid(code)
+		150 then encodeInt3(code)
+		151 then encodeNop1(code)
+		152 then encodeNop2(code)
+		153 then encodeNop3(code)
+		154 then encodeNop4(code)
+		155 then encodeNop5(code)
+		156 then encodeNop6(code)
+		157 then encodeNop7(code)
+		158 then encodeNop8(code)
+		159 then encodeNop9(code)
 		default then panic("backend: a machine instruction of a form of no x64 form")
 	end 'form'
 end 'encodeMachineForm'
