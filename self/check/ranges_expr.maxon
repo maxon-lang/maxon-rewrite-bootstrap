@@ -1098,7 +1098,7 @@ end 'arithOf'
 function rangeResult(mutates r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID, op String, exact Span, fails Byte, word Span, known String) returns Span
 	let ty = typeOf(r, e: e)
 	let t = typeSpan(ms.types, reads: p.types, t: ty)
-	if refusesKnownValue(r, p: p, ms: ms, e: e, v: exact, ty: ty, known: known) 'refused'
+	if refusesKnownValue(r, p: p, ms: ms, e: e, v: exact, ty: ty, known: known) or refusesCounterCast(r, p: p, ms: ms, operand: e, v: exact, ty: ty) 'refused'
 		return exact.clamp(t)
 	end 'refused'
 	var f = fails
@@ -1556,13 +1556,14 @@ function foldsFromConstants(r Ranges, tree ast.Tree, e ast.NodeID) returns bool
 	return false
 end 'foldsFromConstants'
 
-// refusesCounterCast refuses a cast to an integer type of the counter of a counted loop whose bounds are both constants,
-// where the counter may hold a value there that the type does not, at the first such value, and says whether it did, as
-// maxon does: the counter takes every value of its interval, so the cast can only fail on some trip. The span is the one
+// refusesCounterCast refuses a cast to an integer type of the counter of a counted loop whose bounds are both constants, or
+// of arithmetic that follows it (followsCounter), where the value may be one there that the type does not hold, at the
+// first such value, and says whether it did, as maxon does: the counter takes every value of its interval, so the cast can
+// only fail on some trip. The span is the one
 // the counter has at the cast, which a condition around it narrows; a loop with a bound not known, one that runs no trip
 // and one that counts to i64.max, whose step wraps, state no interval.
 function refusesCounterCast(mutates r Ranges, p ast.Project, ms ast.ModuleState, operand ast.NodeID, v Span, ty ast.TypeID) returns bool
-	if r.handlers.count() > 0 or r.probing or isDead(r, s: r.st) or v.isEmpty() or not typeHasKind(p, ms: ms, t: ty, kind: ast.TypeKind.intRange) or not countsByConstants(r, p: p, ms: ms, e: operand) 'notACounter'
+	if r.handlers.count() > 0 or r.probing or isDead(r, s: r.st) or v.isEmpty() or not typeHasKind(p, ms: ms, t: ty, kind: ast.TypeKind.intRange) or not followsCounter(r, p: p, ms: ms, e: operand) 'notACounter'
 		return false
 	end 'notACounter'
 	let t = typeSpan(ms.types, reads: p.types, t: ty)
@@ -1573,6 +1574,28 @@ function refusesCounterCast(mutates r Ranges, p ast.Project, ms ast.ModuleState,
 	rangeRaise(r, p: p, ms: ms, node: operand, code: diag.errTypeMismatch, msg: valueOutOfRange(p, ms: ms, value: outside.toString(), target: ty))
 	return true
 end 'refusesCounterCast'
+
+// followsCounter is whether e takes each end of its span on some trip of a counted loop whose bounds are constants: the
+// counter, its negation, or its sum, difference or product with constants, which maxon folds per trip.
+function followsCounter(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns bool
+	let k = ms.tree().kindOf(e)
+	if k == ast.NodeKind.unaryExpr 'unary'
+		return ast.unaryExprOp(ms.tree(), id: e) == "-" and followsCounter(r, p: p, ms: ms, e: ast.unaryExprE(ms.tree(), id: e))
+	end 'unary'
+	if k == ast.NodeKind.binaryExpr 'binary'
+		let op = ast.binaryExprOp(ms.tree(), id: e)
+		if op != "+" and op != "-" and op != "*" 'notAffine'
+			return false
+		end 'notAffine'
+		let left = ast.binaryExprL(ms.tree(), id: e)
+		let right = ast.binaryExprR(ms.tree(), id: e)
+		if foldsFromConstants(r, tree: ms.tree(), e: right) 'constantRight'
+			return followsCounter(r, p: p, ms: ms, e: left)
+		end 'constantRight'
+		return foldsFromConstants(r, tree: ms.tree(), e: left) and followsCounter(r, p: p, ms: ms, e: right)
+	end 'binary'
+	return countsByConstants(r, p: p, ms: ms, e: e)
+end 'followsCounter'
 
 // countsByConstants is whether e names the counter of a counted loop whose two bounds are constants and that runs a trip
 // without wrapping.

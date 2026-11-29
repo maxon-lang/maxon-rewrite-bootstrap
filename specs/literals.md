@@ -855,7 +855,7 @@ end 'echo'
 function main() returns ExitCode
 	let f = echo as Show
 	for i in 0 upto 2 'each'
-		print("{f(try i - 1 otherwise panic("out of range"))}\n")
+		print("{f(i - 1)}\n")
 	end 'each'
 	return 0
 end 'main'
