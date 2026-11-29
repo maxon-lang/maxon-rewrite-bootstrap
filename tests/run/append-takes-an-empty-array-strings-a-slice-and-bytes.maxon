@@ -1,0 +1,40 @@
+// append adds a copy of each element of another array of the same type in order, push one element: an empty array
+// appended adds nothing and one appended to takes every element; an array of Strings gets copies of its own, so the
+// source stays whole; a slice is an array like any other; and a ByteArray appends bytes.
+
+function joinedText(xs Array with String) returns String
+	var text = ""
+	for x in xs 'each'
+		text = "{text}{x},"
+	end 'each'
+	return text
+end 'joinedText'
+
+function main() returns ExitCode
+	var none = Array.create(0) as Array with Count
+	var counts = Array.create(0) as Array with Count
+	counts.push(1)
+	counts.push(2)
+	counts.append(none)
+	none.append(counts)
+	none.append(counts)
+	print("{counts.count()} {none.count()} {none[3]}\n")
+	var names = Array.create(0) as Array with String
+	names.push("a")
+	var more = Array.create(0) as Array with String
+	more.push("b")
+	more.push("c")
+	names.append(more)
+	more[0] = "z"
+	names.append(try more.slice(1, endIndex: 2) otherwise return 1)
+	print("{joinedText(names)} {joinedText(more)}\n")
+	var bytes = "ab".toByteArray()
+	bytes.append("cd".toByteArray())
+	bytes.append(try bytes.slice(0, endIndex: 2) otherwise return 2)
+	print("{String.from(bytes)}\n")
+	return 0
+end 'main'
+
+//> 2 4 2
+//> a,b,c,c, z,c,
+//> abcdab
