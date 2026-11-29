@@ -222,6 +222,10 @@ function requireImplements(mutates c Checker, p ast.Project, mutates ms ast.Modu
 		failAt(c, p: p, ms: ms, node: site, code: diag.errConformance, msg: "'{typeName}' says it implements {ifaceName}, but its method '{sigName}' adds a 'where' on the type's parameters, so '{typeName}' would implement {ifaceName} only for some instances: remove the 'where' from the method, or put the bound on the type", errs: errs)
 		return
 	end 'ownBounds'
+	if m != ast.noFunc and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).throwsUndeclared 'undeclaredThrows'
+		lacks.addWrong("{sigName}() cannot meet {ifaceName}'s requirement, whose 'throws' names no declared enum or union: name the error enum or union in {ifaceName}", fix: diag.Fix.none())
+		return
+	end 'undeclaredThrows'
 	let sigConv = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).selfConv
 	let sigError = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).errTy
 	let sigStatic = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).isStatic

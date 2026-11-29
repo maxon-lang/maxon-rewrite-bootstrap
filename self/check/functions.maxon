@@ -167,7 +167,7 @@ function declareFunctionSignature(mutates c Checker, p ast.Project, mutates ms a
 	end 'types'
 	let ret = returnOf(c, p: p, ms: ms, returnsRef: f.returnsRef, selfTy: selfTy, errs: errs)
 	if failedSince(errs, mark: mark) then return
-	let err = errorOf(c, p: p, ms: ms, site: f.id, throwsRef: f.throwsRef, specs: specs, errs: errs)
+	let err = errorOf(c, p: p, ms: ms, site: f.id, throwsRef: f.throwsRef, specs: specs, requirement: false, errs: errs)
 	if failedSince(errs, mark: mark) then return
 	let result = ast.parseResultConv(f.resultMode)
 	ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].result = result

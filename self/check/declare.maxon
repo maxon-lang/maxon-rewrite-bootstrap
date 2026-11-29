@@ -324,7 +324,7 @@ end 'returnOf'
 // errorOf is the error a function's 'throws' names, or none for a function that throws nothing. An error is an enum, whose
 // case comes back from a call in a register, or a union, whose box does. A clause that names neither is refused at the
 // function's name, as maxon does.
-function errorOf(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, site ast.NodeID, throwsRef ast.NodeID, specs ast.ParamSpecList, mutates errs diag.ErrorList) returns ast.TypeID
+function errorOf(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, site ast.NodeID, throwsRef ast.NodeID, specs ast.ParamSpecList, requirement bool, mutates errs diag.ErrorList) returns ast.TypeID
 	if throwsRef == 0 then return ast.noType
 	let off = offsetOf(c, p: p, ms: ms, node: site)
 	var unresolved = diag.ErrorList.create(0)
@@ -337,6 +337,10 @@ function errorOf(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, s
 		errs.append(unresolved)
 		return ast.noType
 	end 'sendError'
+	// A requirement's clause that names no error is refused at each method that meets it, as maxon refuses it.
+	if requirement and (t == ast.noType or (ast.typeKind(ms.types, reads: p.types, t: t) != ast.TypeKind.interfaceTy and not ast.isErrorType(ms.types, reads: p.types, t: t))) 'deferred'
+		return ast.noType
+	end 'deferred'
 	if t == ast.noType 'unresolved'
 		// A name that another module declares is written with its module, as any other type name is, which the error's fix does.
 		for missed in unresolved 'bare'
@@ -400,8 +404,9 @@ function declareSignature(mutates c Checker, p ast.Project, mutates ms ast.Modul
 	end 'types'
 	fn.retTy = returnOf(c, p: p, ms: ms, returnsRef: m.returnsRef, selfTy: selfTy, errs: errs)
 	if failedSince(errs, mark: mark) then return
-	fn.errTy = errorOf(c, p: p, ms: ms, site: m.id, throwsRef: m.throwsRef, specs: fn.params, errs: errs)
+	fn.errTy = errorOf(c, p: p, ms: ms, site: m.id, throwsRef: m.throwsRef, specs: fn.params, requirement: true, errs: errs)
 	if failedSince(errs, mark: mark) then return
+	fn.throwsUndeclared = m.throwsRef != 0 and fn.errTy == ast.noType
 	fn.result = ast.parseResultConv(m.resultMode)
 	ms.types.lists[ast.typeList(ms.types, t: it)][ast.typeIndex(ms.types, t: it)].sigs.push(ast.allocFunc(ms.funcs, module: c.modID, f: fn))
 end 'declareSignature'
