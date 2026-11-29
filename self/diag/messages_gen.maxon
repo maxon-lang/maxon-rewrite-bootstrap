@@ -1059,3 +1059,18 @@ end 'fieldOfScalar'
 export function memberOfNonStruct(member String, kind String) returns String
 	return "Unsupported: a member access '{member}' on a '{kind}' value — only a struct, a generic instance and the byte records (`String`, `Character`) carry members here"
 end 'memberOfNonStruct'
+
+// The text of errUnsupportedFeature for: Unsupported: a default value on field '{field}' of `type {typeName}`, whose declared type is the type parameter '{param}' — a default is produced by a function compiled ONCE from this type's shared body, where '{param}' is an opaque word, so nothing written there can produce a value of it, and each instantiation may bind it to a different type. Declare the field at a concrete type, or give it a value at every struct literal of '{typeName}'
+export function defaultOfOpaqueField(field String, typeName String, param String) returns String
+	return "Unsupported: a default value on field '{field}' of `type {typeName}`, whose declared type is the type parameter '{param}' — a default is produced by a function compiled ONCE from this type's shared body, where '{param}' is an opaque word, so nothing written there can produce a value of it, and each instantiation may bind it to a different type. Declare the field at a concrete type, or give it a value at every struct literal of '{typeName}'"
+end 'defaultOfOpaqueField'
+
+// The text of errUnsupportedFeature for: Unsupported: '{word}' outside a type declaration (`Self` names the type whose body encloses it, and there is none here)
+export function selfOutsideType(word String) returns String
+	return "Unsupported: '{word}' outside a type declaration (`Self` names the type whose body encloses it, and there is none here)"
+end 'selfOutsideType'
+
+// The text of errUnsupportedFeature for: Unsupported: a struct literal naming `enum`/`union` `{typeName}` — an enum/union declares no fields to write; a value of it is a CASE (`{typeName}.<case>`, or `Self.<case>` from inside its own body)
+export function literalOfCaseType(typeName String) returns String
+	return "Unsupported: a struct literal naming `enum`/`union` `{typeName}` — an enum/union declares no fields to write; a value of it is a CASE (`{typeName}.<case>`, or `Self.<case>` from inside its own body)"
+end 'literalOfCaseType'

@@ -1626,7 +1626,7 @@ function resolveNamedTypeRef(mutates c Checker, p ast.Project, mutates ms ast.Mo
 		end 'cstring'
 		if tName == "Self" 'slf'
 			if selfTy == ast.noType 'noS'
-				checkFail(c.modID, off: off, code: diag.errUnknownType, msg: "'Self' names a type only inside one", errs: errs)
+				checkFail(c.modID, off: off, code: diag.errUnsupportedFeature, msg: diag.selfOutsideType("Self"), errs: errs)
 				return ast.noType
 			end 'noS'
 			if hasArgs 'badA'

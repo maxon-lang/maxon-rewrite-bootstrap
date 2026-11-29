@@ -103,6 +103,9 @@ function checkFieldDefaults(mutates c Checker, p ast.Project, mutates ms ast.Mod
 		end 'none'
 		let defaultExpr = ast.typeEntry(ms.types, reads: p.types, t: tid).fields[i].defaultExpr
 		let fieldTy = ast.typeEntry(ms.types, reads: p.types, t: tid).fields[i].ty
+		if fieldTy == ast.noType 'refused'
+			continue 'each'
+		end 'refused'
 		enterContext(c, p: p, ms: ms, f: ast.noFunc, owner: selfTy, calls: true)
 		startUses(c, node: defaultExpr, inField: true)
 		let t = checkExpecting(c, p: p, ms: ms, e: defaultExpr, want: fieldTy, errs: errs)

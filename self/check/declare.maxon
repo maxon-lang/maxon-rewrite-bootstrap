@@ -422,7 +422,7 @@ function typeNamed(c Checker, p ast.Project, ms ast.ModuleState, name ast.NodeID
 	end 'ambiguous'
 	if spelling == "Self" 'selfName'
 		if c.owner == ast.noType 'noOwner'
-			checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: name), code: diag.errUnknownType, msg: "'Self' names a type only inside one", errs: errs)
+			checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: name), code: diag.errUnsupportedFeature, msg: diag.selfOutsideType("Self"), errs: errs)
 		end 'noOwner'
 		return c.owner
 	end 'selfName'
@@ -518,6 +518,9 @@ function defaultType(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	return ast.noType
 end 'defaultType'
 
+// defaultEqualsToValue is how far a field's default value starts after its `=`: the layout puts one space between them.
+let defaultEqualsToValue = 2 as Count
+
 // declareFieldDefaults gives each field that has a default the type its default has.
 function declareFieldDefaults(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, tid ast.TypeID, mutates errs diag.ErrorList)
 	let selfTy = ast.selfType(ms.types, reads: p.types, declTy: tid)
@@ -527,6 +530,14 @@ function declareFieldDefaults(mutates c Checker, p ast.Project, mutates ms ast.M
 			let mark = errs.count()
 			let defaultExpr = ast.typeEntry(ms.types, reads: p.types, t: tid).fields[i].defaultExpr
 			let t = defaultType(c, p: p, ms: ms, e: defaultExpr, selfTy: selfTy, errs: errs)
+			if not failedSince(errs, mark: mark) and kindOfType(p, ms: ms, t: t) == ast.TypeKind.typeParam 'opaque'
+				// A default of a field at a type parameter would be made once for every instance, where nothing makes a
+				// value of a type that each instance may bind otherwise. maxon reports it at the `=`, one space before the value.
+				let valueOff = exprOffset(c, p: p, ms: ms, node: defaultExpr) as Count
+				let equalsOff = try (valueOff - defaultEqualsToValue) as diag.U32 otherwise panic("a field's default starts before its '='")
+				let typeName = ast.typeName(ms.types, reads: p.types, t: tid)
+				checkFail(c.modID, off: equalsOff, code: diag.errUnsupportedFeature, msg: diag.defaultOfOpaqueField(ast.typeEntry(ms.types, reads: p.types, t: tid).fields[i].name, typeName: typeName, param: nameOfType(p, ms: ms, t: t)), errs: errs)
+			end 'opaque'
 			if failedSince(errs, mark: mark) 'refused'
 				// The field has no type: its uses are judged against none, as any expression's that an error refused.
 				ms.types.lists[ast.typeList(ms.types, t: tid)][ast.typeIndex(ms.types, t: tid)].fields[i].ty = ast.noType

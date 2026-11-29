@@ -15,6 +15,10 @@ function checkStructLit(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 	if typeHasKind(p, ms: ms, t: target, kind: ast.TypeKind.builtinArray) 'array'
 		return checkEmptyArrayLit(c, p: p, ms: ms, e: e, t: target, errs: errs)
 	end 'array'
+	if target != ast.noType and target == c.owner and (typeHasKind(p, ms: ms, t: target, kind: ast.TypeKind.enumTy) or typeHasKind(p, ms: ms, t: target, kind: ast.TypeKind.unionTy)) 'caseType'
+		checkFail(c.modID, off: off, code: diag.errUnsupportedFeature, msg: diag.literalOfCaseType(nameOfType(p, ms: ms, t: target)), errs: errs)
+		return ast.noType
+	end 'caseType'
 	if not typeHasKind(p, ms: ms, t: target, kind: ast.TypeKind.record) 'notRecord'
 		checkFail(c.modID, off: off, code: diag.errUnknownType, msg: "'{typeName}' is not a type with fields", errs: errs)
 		return ast.noType
