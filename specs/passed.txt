@@ -2277,6 +2277,7 @@ enum-full.md: enum-not-equal
 enum-full.md: enum-return-type
 enum-full.md: error.associated-value-positional-second-arg
 enum-full.md: error.associated-value-type-mismatch
+enum-full.md: error.associated-value-unknown-param
 enum-full.md: error.duplicate-case
 enum-full.md: error.duplicate-raw-value
 enum-full.md: error.enum-method-non-exported-cross-file
@@ -2390,6 +2391,7 @@ enum-nested-struct-backing.md: error.nested-struct-backing-leaf-type
 enum-nested-struct-backing.md: error.nested-struct-backing-missing-nested-field
 enum-nested-struct-backing.md: error.nested-struct-backing-scalar-for-record
 enum-nested-struct-backing.md: error.nested-struct-backing-tuple-field
+enum-nested-struct-backing.md: error.nested-struct-backing-unknown-nested-field
 enum-nested-struct-backing.md: error.nested-struct-backing-wrong-nested-type
 enum-nested-struct-backing.md: nested-struct-backing-basic
 enum-nested-struct-backing.md: nested-struct-backing-literal-form
@@ -2413,10 +2415,12 @@ enum-ordinal.md: enum-ordinal.ordinal-is-an-element-index
 enum-ordinal.md: enum-ordinal.rawvalue-of-an-integer-enum-is-a-full-range-int
 enum-ordinal.md: enum-ordinal.simple
 enum-ordinal.md: enum-ordinal.string-backed
+enum-struct-backing.md: error.struct-backing-duplicate-field
 enum-struct-backing.md: error.struct-backing-field-type
 enum-struct-backing.md: error.struct-backing-fromRawValue
 enum-struct-backing.md: error.struct-backing-missing-field
 enum-struct-backing.md: error.struct-backing-mixed
+enum-struct-backing.md: error.struct-backing-unknown-field
 enum-struct-backing.md: struct-backing-basic
 enum-struct-backing.md: struct-backing-enum-factory
 enum-struct-backing.md: struct-backing-enum-field
@@ -9655,8 +9659,11 @@ union-managed-payload.md: discard-on-a-borrowed-union-increfs-nothing
 union-managed-payload.md: error.fallthrough-into-a-borrowed-binding-arm
 union-managed-payload.md: error.fallthrough-into-a-managed-binding-arm
 union-managed-payload.md: error.fallthrough-into-a-scalar-binding-arm
+union-managed-payload.md: error.payload-duplicate-label
 union-managed-payload.md: error.payload-first-arg-named
+union-managed-payload.md: error.payload-missing-arg
 union-managed-payload.md: error.payload-second-arg-positional
+union-managed-payload.md: error.payload-unknown-label
 union-managed-payload.md: error.recursive-union-payload-is-still-a-cycle
 union-managed-payload.md: error.wrong-union-in-a-nested-union-payload
 union-managed-payload.md: fallthrough-into-a-bare-payload-carrying-arm
