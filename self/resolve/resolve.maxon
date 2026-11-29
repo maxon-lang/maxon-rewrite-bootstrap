@@ -81,9 +81,12 @@ type Resolver
 	// when the module first writes a member (libraryRead); a name leaves it once the module depends on those modules.
 	export var libraryMembers as LibraryMemberMap
 	export var libraryRead as bool
+	// aliasWalks are the typealiases of the module that a signature names, whose targets are held to that signature's surface
+	// once the module is resolved, when every typealias's target is.
+	export var aliasWalks as AliasWalkList
 
 	static function make(modID diag.ModuleID, consumes tree ast.Tree, consumes res ast.Resolution) returns Resolver
-		return Resolver{modID: modID, tree: tree, res: res, scopes: ScopeStack.create(0), fields: BoolStrMap.new(), typeParams: TypeParamMap.new(), members: ast.DeclRefIndex.new(), expandsMembers: false, extended: "", whenDepth: 0 as Count, inClosure: false, labels: OpenLabels.create(0), libraryMembers: LibraryMemberMap.new(), libraryRead: false}
+		return Resolver{modID: modID, tree: tree, res: res, scopes: ScopeStack.create(0), fields: BoolStrMap.new(), typeParams: TypeParamMap.new(), members: ast.DeclRefIndex.new(), expandsMembers: false, extended: "", whenDepth: 0 as Count, inClosure: false, labels: OpenLabels.create(0), libraryMembers: LibraryMemberMap.new(), libraryRead: false, aliasWalks: AliasWalkList.create(0)}
 	end 'make'
 end 'Resolver'
 
@@ -137,6 +140,13 @@ function isDeclVisible(r Resolver, p ast.Project, ref ast.DeclRef) returns bool
 	if ref.module == r.modID or ref.module == diag.stdlibID then return true
 	return ast.isVisibleFrom(p, v: ast.declLevel(p, ref: ref), owner: ref.module, from: r.modID)
 end 'isDeclVisible'
+
+// refuseHidden reports, at off, a name of the declaration ref, which the resolver's module cannot see; the check goes on, and
+// reports the module's other refusals beside it.
+function refuseHidden(r Resolver, p ast.Project, ref ast.DeclRef, off diag.U32, mutates errs diag.ErrorList)
+	pushErr(errs, modID: r.modID, off: off, code: diag.errNotExported, msg: hiddenMessage(r, p: p, ref: ref))
+	errs[try errs.count() - 1 otherwise panic("the hidden name was reported")].recovered = true
+end 'refuseHidden'
 
 // hiddenMessage is the message for naming, from the resolver's module, a declaration that isDeclVisible refused.
 function hiddenMessage(r Resolver, p ast.Project, ref ast.DeclRef) returns String
@@ -1071,6 +1081,15 @@ function resolveMemberExpr(mutates r Resolver, p ast.Project, ms ast.ModuleState
 		end 'keepBare'
 	end 'hasBare'
 	if not isModuleRoot(p, module: r.modID, name: headName) 'notRoot'
+		// A head that only another module's declaration short of the module's reach names is refused here, as the same name
+		// in a type is (E3008), so that the refusals of a module go together whatever else of it is refused.
+		if not p.modules[ast.modIndex(r.modID)].isLibrary 'program'
+			let hidden = hiddenInProgram(r, p: p, name: headName)
+			if hidden.isSome() and isRefType(p, ref: hidden.clone().unwrap()) 'type'
+				refuseHidden(r, p: p, ref: hidden.unwrap(), off: r.tree.startOf(cur), errs: errs)
+				return
+			end 'type'
+		end 'program'
 		recordUnbound(r, name: headName, off: r.tree.startOf(cur))
 		return
 	end 'notRoot'
@@ -1309,6 +1328,21 @@ type Surface
 	end 'make'
 end 'Surface'
 
+// AliasWalk is a typealias of the module that the signature of a surface names at position: what its target names is what
+// the signature names. depth is how many typealiases the walk went through to reach it.
+type AliasWalk
+	export var s as Surface
+	export var position as String
+	export var alias as ast.AliasDecl
+	export var depth as Count
+
+	static function make(s Surface, position String, alias ast.AliasDecl, depth Count) returns AliasWalk
+		return AliasWalk{s: s.clone(), position: position.clone(), alias: alias.clone(), depth: depth}
+	end 'make'
+end 'AliasWalk'
+
+typealias AliasWalkList = Array with AliasWalk
+
 function declSurface(r Resolver, d ast.Decl, consumes noun String) returns Surface
 	return Surface.make(d.level(), noun: noun, name: d.name(), at: r.tree.reportStartOf(d.nodeID()))
 end 'declSurface'
@@ -1347,33 +1381,83 @@ function signatureType(mutates r Resolver, p ast.Project, s Surface, position St
 end 'signatureType'
 
 function requireExposable(mutates r Resolver, p ast.Project, s Surface, position String, tr ast.NodeID, mutates errs diag.ErrorList)
+	requireExposableAt(r, p: p, s: s, position: position, tr: tr, depth: 0 as Count, errs: errs)
+end 'requireExposable'
+
+function requireExposableAt(mutates r Resolver, p ast.Project, s Surface, position String, tr ast.NodeID, depth Count, mutates errs diag.ErrorList)
 	let elemsRef = ast.typeRefElemsRef(r.tree, id: tr)
 	for i in 0 upto r.tree.listLen(elemsRef) 'elems'
-		requireExposable(r, p: p, s: s, position: position, tr: r.tree.listAt(elemsRef, index: i) as ast.NodeID, errs: errs)
+		requireExposableAt(r, p: p, s: s, position: position, tr: r.tree.listAt(elemsRef, index: i) as ast.NodeID, depth: depth, errs: errs)
 	end 'elems'
 	match r.res.decls.get(tr as Count) 'bound'
-		some(ref) then reportIfHiddenUnlessExpanded(r, p: p, s: s, position: position, ref: ref, errs: errs)
+		some(ref) then reportIfHiddenUnlessExpanded(r, p: p, s: s, position: position, ref: ref, depth: depth, errs: errs)
 		none then break
 	end 'bound'
 	let argsRef = ast.typeRefTypeArgsRef(r.tree, id: tr)
 	for i in 0 upto r.tree.listLen(argsRef) 'args'
-		requireExposable(r, p: p, s: s, position: position, tr: r.tree.listAt(argsRef, index: i) as ast.NodeID, errs: errs)
+		requireExposableAt(r, p: p, s: s, position: position, tr: r.tree.listAt(argsRef, index: i) as ast.NodeID, depth: depth, errs: errs)
 	end 'args'
-end 'requireExposable'
+end 'requireExposableAt'
 
-function reportIfHiddenUnlessExpanded(r Resolver, p ast.Project, s Surface, position String, ref ast.DeclRef, mutates errs diag.ErrorList)
-	if r.expandsMembers and ref.module == r.modID and ast.isNestedAlias(ast.declName(p, ref: ref)) then return
-	reportIfHidden(p, s: s, position: position, ref: ref, modID: r.modID, errs: errs)
+function reportIfHiddenUnlessExpanded(mutates r Resolver, p ast.Project, s Surface, position String, ref ast.DeclRef, depth Count, mutates errs diag.ErrorList)
+	if r.expandsMembers and ref.module == r.modID and ast.isNestedAlias(ast.declName(p, ref: ref)) 'expanded'
+		return
+	end 'expanded'
+	if reportIfHidden(p, s: s, position: position, ref: ref, modID: r.modID, errs: errs) 'reported'
+		return
+	end 'reported'
+	if ref.module == r.modID and depth < p.modules[ast.modIndex(r.modID)].decls.count() 'walks'
+		match ast.moduleDecl(p, ref: ref) 'alias'
+			aliasDecl(ad) then r.aliasWalks.push(AliasWalk.make(s, position: position, alias: ad, depth: depth + 1))
+			typeDecl(_) then break
+			enumDecl(_) then break
+			unionDecl(_) then break
+			interfaceDecl(_) then break
+			funcDecl(_) then break
+			constDecl(_) then break
+			extensionDecl(_) then break
+		end 'alias'
+	end 'walks'
 end 'reportIfHiddenUnlessExpanded'
 
-function reportIfHidden(p ast.Project, s Surface, position String, ref ast.DeclRef, modID diag.ModuleID, mutates errs diag.ErrorList)
+// walkAliases holds the targets of the typealiases that signatures name to those signatures' surfaces, and those of the
+// typealiases the targets name in turn.
+function walkAliases(mutates r Resolver, p ast.Project, mutates errs diag.ErrorList)
+	var i = 0 as Count
+	while i < r.aliasWalks.count() 'each'
+		walkAliasTarget(r, p: p, walk: r.aliasWalks[i].clone(), errs: errs)
+		i = i + 1
+	end 'each'
+end 'walkAliases'
+
+function walkAliasTarget(mutates r Resolver, p ast.Project, walk AliasWalk, mutates errs diag.ErrorList)
+	if walk.alias.instance != 0 'inst'
+		requireExposableAt(r, p: p, s: walk.s, position: walk.position, tr: walk.alias.instance, depth: walk.depth, errs: errs)
+	end 'inst'
+	if walk.alias.fn != 0 'fn'
+		let paramsRef = ast.funcTypeParamsRef(r.tree, id: walk.alias.fn)
+		for i in 0 upto r.tree.listLen(paramsRef) 'params'
+			requireExposableAt(r, p: p, s: walk.s, position: walk.position, tr: ast.funcTypeParamType(r.tree, id: r.tree.listAt(paramsRef, index: i) as ast.NodeID), depth: walk.depth, errs: errs)
+		end 'params'
+		let ret = ast.funcTypeReturns(r.tree, id: walk.alias.fn)
+		if ret != 0 'returns'
+			requireExposableAt(r, p: p, s: walk.s, position: walk.position, tr: ret, depth: walk.depth, errs: errs)
+		end 'returns'
+	end 'fn'
+end 'walkAliasTarget'
+
+// reportIfHidden reports the declaration ref where it is less visible than the surface, and is whether it is.
+function reportIfHidden(p ast.Project, s Surface, position String, ref ast.DeclRef, modID diag.ModuleID, mutates errs diag.ErrorList) returns bool
 	let level = ast.declLevel(p, ref: ref)
-	if level.ordinal >= s.tier.ordinal then return
+	if level.ordinal >= s.tier.ordinal 'wide'
+		return false
+	end 'wide'
 	let d = ast.moduleDecl(p, ref: ref)
 	let tName = d.name()
 	pushErr(errs, modID: modID, off: s.at, code: diag.errExposesHiddenType, msg: diag.exposesLessVisibleType(ast.visibilityWord(s.tier), noun: s.noun, name: ast.inModule(p, modID: modID, name: s.name), typeTier: ast.visibilityWord(level), typeNoun: typeNoun(d), typeName: tName, position: position))
 	// The signature still names the type it names, so the check of the modules that read it goes on beside the error.
 	errs[try errs.count() - 1 otherwise panic("the hidden type was reported")].recovered = true
+	return true
 end 'reportIfHidden'
 
 // typeNoun names the kind of a type declaration in a message.
@@ -1961,7 +2045,10 @@ export function resolveModule(mutates ms ast.ModuleState, p ast.Project, mutates
 		let d = p.modules[modIdx].decls[i].clone()
 		resolveTopDecl(r, p: p, ms: ms, d: d, errs: errs)
 	end 'eachD'
-	if p.modules[modIdx].isLibrary then refuseLibraryCollisions(r, p: p, errs: errs)
+	walkAliases(r, p: p, errs: errs)
+	if p.modules[modIdx].isLibrary 'library'
+		refuseLibraryCollisions(r, p: p, errs: errs)
+	end 'library'
 	noteCoreDependency(r, p: p)
 	ms.ownTree = exchange(r.tree, value: ast.Tree.new(modID, text: ""))
 	ms.resolution = exchange(r.res, value: ast.Resolution.new(modID))
