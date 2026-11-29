@@ -64,7 +64,7 @@ TcpListener.maxon net/net graduated
 helpers/tls/TlsAlert.maxon net/tls
 helpers/tls/TlsHandshakeWire.maxon net/tls
 helpers/tls/TlsCipherSuite.maxon net/tls
-helpers/tls/TlsRecordProtection.maxon net/tls
+helpers/tls/TlsRecordProtection.maxon net/tls graduated
 helpers/tls/TlsRecordLayer.maxon net/tls graduated
 helpers/tls/TlsHandshakeExtension.maxon net/tls
 helpers/tls/TlsHandshakeMessage.maxon net/tls

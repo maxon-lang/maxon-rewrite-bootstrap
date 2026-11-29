@@ -1,3 +1,9 @@
+// maxon's helpers/tls/TlsRecordProtection.maxon, written here: an opened record takes its plaintext as it is made
+// (TlsOpenedRecord.create, `consumes`), where the conversion copied it in, and the record layer moves it out
+// (takePlaintext) rather than copy it once more, since maxon's record shares its plaintext with its reader where a
+// value here has one owner; plaintext() gives a copy, as maxon's API says. The rest is the conversion's, and the names and
+// the behaviour are maxon's.
+
 /// The number of a record in one direction: the next one a record protection seals or opens.
 public typealias TlsSequenceNumber = int(0 to u64.max)
 
@@ -81,9 +87,15 @@ public type TlsOpenedRecord
 		return storedPlaintext.clone()
 	end 'plaintext'
 
-	export static function create(contentType TlsContentType, plaintext ByteArray) returns TlsOpenedRecord
-		return Self{contentType: contentType, storedPlaintext: plaintext.clone()}
+	export static function create(contentType TlsContentType, consumes plaintext ByteArray) returns TlsOpenedRecord
+		return Self{contentType: contentType, storedPlaintext: plaintext}
 	end 'create'
+
+	// takePlaintext is the record's plaintext, moved out of the record the record layer has done with, where plaintext()
+	// gives a copy of it.
+	export function takePlaintext(consumes self) returns ByteArray
+		return storedPlaintext
+	end 'takePlaintext'
 end 'TlsOpenedRecord'
 
 function tlsAead(kind TlsAeadKind, key ByteArray) returns aead.Aead

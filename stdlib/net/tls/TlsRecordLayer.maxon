@@ -2,8 +2,9 @@
 // `mutates` parameter of the interface TlsRecordOpener, which maxon monomorphizes for each argument, where minimaxon's
 // `mutates` parameter of an interface type takes only an interface value (README, "Where it differs from Maxon"), so here it
 // is generic over the protection, bounded by the interface. installStagedCipher moves the staged cipher out of its field
-// with `exchange` before it installs it, where maxon's installs the one it matched and empties the field after. The rest is
-// the conversion's, and the names and the behaviour are maxon's.
+// with `exchange` before it installs it, where maxon's installs the one it matched and empties the field after. accept moves
+// an opened record's plaintext out (TlsOpenedRecord.takePlaintext) and hands it on to the event that carries it, where maxon's
+// shares it. The rest is the conversion's, and the names and the behaviour are maxon's.
 
 let tlsHandshakeHeaderBytes = 4
 
@@ -268,11 +269,13 @@ public type TlsRecordInput
 
 	export function accept(mutates self, record ByteArray) returns TlsInboundEvent throws TlsHandshakeError
 		let opened = try reader.read(record)
-		return match opened.contentType 'contentType'
-			changeCipherSpec gives try acceptChangeCipherSpec(opened.plaintext())
-			alert gives try acceptAlert(opened.plaintext())
-			handshake gives try acceptHandshake(opened.plaintext())
-			applicationData gives try acceptApplicationData(opened.plaintext())
+		let contentType = opened.contentType
+		let body = opened.takePlaintext()
+		return match contentType 'contentType'
+			changeCipherSpec gives try acceptChangeCipherSpec(body)
+			alert gives try acceptAlert(body)
+			handshake gives try acceptHandshake(body)
+			applicationData gives try acceptApplicationData(body)
 		end 'contentType'
 	end 'accept'
 
@@ -400,11 +403,11 @@ public type TlsRecordInput
 		return TlsInboundEvent.handshakeData
 	end 'acceptHandshake'
 
-	function acceptApplicationData(mutates self, body ByteArray) returns TlsInboundEvent throws TlsHandshakeError
+	function acceptApplicationData(mutates self, consumes body ByteArray) returns TlsInboundEvent throws TlsHandshakeError
 		if not established or pendingBytes() != 0 'misplaced'
 			throw TlsHandshakeError.unexpectedMessage
 		end 'misplaced'
 		uselessRecords = 0
-		return TlsInboundEvent.applicationData(body.clone())
+		return TlsInboundEvent.applicationData(body)
 	end 'acceptApplicationData'
 end 'TlsRecordInput'
