@@ -314,7 +314,7 @@ end 'qualifyHint'
 // under it, when each such declaration is one that its visibility keeps from the module of the error, or "" when another
 // module declares none or one that the module could name qualified. That module names it from where the name is written,
 // as maxon refuses a declaration that its visibility does not reach (E3008).
-function hiddenElsewhere(mods ModuleList, e diag.CompileError) returns String
+export function hiddenElsewhere(mods ModuleList, e diag.CompileError) returns String
 	let m = e.site.module
 	if e.unqualified == "" or m == diag.stdlibID or modIndex(m) >= mods.count() or mods[modIndex(m)].isLibrary 'notProgram'
 		return ""

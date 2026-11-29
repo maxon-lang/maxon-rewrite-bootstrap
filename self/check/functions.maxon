@@ -158,6 +158,7 @@ function declareFunctionSignature(mutates c Checker, p ast.Project, mutates ms a
 	var specs = ast.ParamSpecList.create(0)
 	paramSpecs(c, p: p, ms: ms, params: f.params, selfTy: selfTy, specs: specs, errs: errs)
 	if failedSince(errs, mark: mark) 'badParams'
+		reportHiddenRest(c, p: p, ms: ms, params: f.params, from: try specs.count() + 1 otherwise specs.count(), returnsRef: f.returnsRef, selfTy: selfTy, errs: errs)
 		return
 	end 'badParams'
 	var types = ast.TypeIDList.create(0)
@@ -752,3 +753,21 @@ function declareAwaitError(mutates c Checker, p ast.Project, mutates ms ast.Modu
 	let made = ast.allocType(ms.types, module: c.modID, e: e)
 	ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].awaitErrTy = made
 end 'declareAwaitError'
+
+// reportHiddenRest reports, after a parameter of a signature was refused, each later type of it that names a declaration of
+// another module its visibility keeps from this one: maxon refuses every use of a hidden name (E3008), and such a refusal
+// tells nothing about the rest. Any other fault of the rest waits for the first to be fixed.
+function reportHiddenRest(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, params ast.ParamList, from Count, returnsRef ast.NodeID, selfTy ast.TypeID, mutates errs diag.ErrorList)
+	var rest = diag.ErrorList.create(0)
+	for i in from upto params.count() 'each'
+		_ = resolveTypeRef(c, p: p, ms: ms, tr: params[i].typeRef, selfTy: selfTy, errs: rest)
+	end 'each'
+	if returnsRef != 0 'returns'
+		_ = resolveTypeRef(c, p: p, ms: ms, tr: returnsRef, selfTy: selfTy, errs: rest)
+	end 'returns'
+	for e in rest 'kept'
+		if ast.hiddenElsewhere(p.modules, e: e) != "" 'hidden'
+			errs.push(e.clone())
+		end 'hidden'
+	end 'kept'
+end 'reportHiddenRest'
