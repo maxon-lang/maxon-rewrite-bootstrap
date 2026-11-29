@@ -106,7 +106,8 @@ var (
 	debugInfoChange = under("self/opt/", "self/ir/", "self/backend/", "self/mxdbg/", "self/debugger/", "cmd/gate/debuginfo.go")
 	// libraryChange is what the library's conversion reads: stdlib/ and the converter, builtins_gen.go's tables among it,
 	// which the library's conversion alone reads (libraryOnlyWhy), and the compiler's front end, whose diagnostics the
-	// conversion's fix applies to the converted library (a change of the checker's typing changes the casts the fix adds).
+	// conversion's fix applies to the converted library (a change of the checker's typing changes the casts the fix adds). A
+	// graduated file of stdlib/ counts too: the fix and the curves' generated tables compile the whole library.
 	libraryChange = under("stdlib/", "cmd/convert/", "self/check/", "self/resolve/", "self/ast/", "self/syntax/", "self/diag/", "self/project/", "self/driver/")
 	// generatorChange is a change to a generator (internal/) or to a file one reads outside it, or to a generated file itself:
 	// the inputs are the ones the generators of internal/ name by path.

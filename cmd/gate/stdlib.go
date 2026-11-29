@@ -12,11 +12,17 @@ import (
 )
 
 // stdlibListing is the file that names what is converted from maxon's standard library: a line is a file relative to
-// maxon's stdlib directory, the library module it goes to and, where two files of a module would share a name, the name it
-// takes. A module is written as its directory under stdlib/, in slashes, whole (`crypto/chacha`, `core`): the path of a
-// module that a group directory holds, never a group directory or the root, which hold no file. The same is the module
-// column of stdlib/split.txt (cmd/convert, --split) and of the listing that cmd/convert reads (--listing).
+// maxon's stdlib directory, the library module it goes to, where two files of a module would share a name the name it
+// takes, and, once the file is complete and edited by hand from then on, the word `graduated` (graduatedMarker). A module
+// is written as its directory under stdlib/, in slashes, whole (`crypto/chacha`, `core`): the path of a module that a group
+// directory holds, never a group directory or the root, which hold no file. The same is the module column of
+// stdlib/split.txt (cmd/convert, --split) and of the listing that cmd/convert reads (--listing), which takes a graduated
+// file as converted and present, as its rule for `export` needs.
 var stdlibListing = filepath.Join("stdlib", "files.txt")
+
+// graduatedMarker is the last word of a line of stdlibListing whose file has graduated: the regeneration neither converts
+// it nor compares it, and nothing but a programmer's hand changes it.
+const graduatedMarker = "graduated"
 
 // stdlibSplits is the table beside the listing of the declarations that go to another module than their file's (cmd/convert,
 // --split).
@@ -32,9 +38,10 @@ const maxonStdlibVariable = "MAXON_STDLIB"
 
 // stdlibEntry is one line of stdlib/files.txt.
 type stdlibEntry struct {
-	source string
-	module string
-	name   string
+	source    string
+	module    string
+	name      string
+	graduated bool
 }
 
 // target is the path of the converted file under stdlib/.
@@ -47,8 +54,12 @@ func readStdlibListing() ([]stdlibEntry, error) {
 	if err != nil {
 		return nil, err
 	}
+	return parseStdlibListing(string(text))
+}
+
+func parseStdlibListing(text string) ([]stdlibEntry, error) {
 	var entries []stdlibEntry
-	for line := range strings.SplitSeq(string(text), "\n") {
+	for line := range strings.SplitSeq(text, "\n") {
 		words := strings.Fields(line)
 		switch len(words) {
 		case 0:
@@ -60,8 +71,17 @@ func readStdlibListing() ([]stdlibEntry, error) {
 			return nil, fmt.Errorf("%s: '%s' is a file of the library's root, which holds none: name its module", stdlibListing, line)
 		}
 		e := stdlibEntry{source: filepath.FromSlash(words[0]), module: words[1], name: filepath.Base(words[0])}
-		if len(words) > 2 {
-			e.name = words[2]
+		rest := words[2:]
+		if n := len(rest); n > 0 && rest[n-1] == graduatedMarker {
+			e.graduated = true
+			rest = rest[:n-1]
+		}
+		switch len(rest) {
+		case 0:
+		case 1:
+			e.name = rest[0]
+		default:
+			return nil, fmt.Errorf("%s: '%s' has more than a file, a module, a name and %s", stdlibListing, line, graduatedMarker)
 		}
 		entries = append(entries, e)
 	}
@@ -69,10 +89,11 @@ func readStdlibListing() ([]stdlibEntry, error) {
 }
 
 // regenerateStdlib writes stdlib/ again from maxon's standard library: cmd/convert converts each file that stdlib/files.txt
-// names into its module, then the compiler's fix command applies the fixes of what minimaxon's language differences raise
-// in it, as for the spec tests (a `let` that is changed becomes a `var`, a name of another library module is qualified).
-// The files are never edited here, and a file of stdlib/ that no line names is minimaxon's own, which the run leaves alone,
-// but for the curves' tables, which the run computes with the converted library (combtables.go).
+// names and has not graduated into its module, then the compiler's fix command applies the fixes of what minimaxon's language
+// differences raise in it, as for the spec tests (a `let` that is changed becomes a `var`, a name of another library module is
+// qualified). The files are never edited here, and a file of stdlib/ that no line names is minimaxon's own, as is a graduated
+// one, which the run leaves alone, but for the curves' tables, which the run computes with the library, converted files and
+// graduated ones (combtables.go).
 // The compiler is bin/minimaxon, built first when it is not of the sources as they are (currentCompiler).
 func regenerateStdlib(h host, maxonStdlib string) error {
 	compiler, err := currentCompiler(h)
@@ -102,6 +123,9 @@ func convertStdlib(compiler, maxonStdlib string, say func(env []string, name str
 	}
 	converted := filepath.Join(scratch, "converted")
 	for _, e := range entries {
+		if e.graduated {
+			continue
+		}
 		if err := say(env, converter, "--out="+converted, "--split="+stdlibSplits, "--listing="+stdlibListing, filepath.Join(maxonStdlib, e.source)); err != nil {
 			return err
 		}
@@ -129,10 +153,48 @@ func convertStdlib(compiler, maxonStdlib string, say func(env []string, name str
 	if err := writeCombTablesStub(); err != nil {
 		return err
 	}
+	graduated, err := readGraduated(entries)
+	if err != nil {
+		return err
+	}
 	if err := say(env, compiler, "fix", "stdlib"); err != nil {
 		return err
 	}
+	// The fix compiles the whole library, graduated files among it, but a graduated file is a programmer's: what it would
+	// change in one is put back.
+	if err := restoreFiles(graduated); err != nil {
+		return err
+	}
 	return generateCombTables(compiler)
+}
+
+// readGraduated is the text of each graduated file of entries, by its path.
+func readGraduated(entries []stdlibEntry) (map[string][]byte, error) {
+	files := map[string][]byte{}
+	for _, e := range entries {
+		if !e.graduated {
+			continue
+		}
+		data, err := os.ReadFile(e.target())
+		if err != nil {
+			return nil, fmt.Errorf("%s names %s as graduated, which is not there: %w", stdlibListing, e.target(), err)
+		}
+		files[e.target()] = data
+	}
+	return files, nil
+}
+
+// restoreFiles writes each of files again where it differs from what is on disk.
+func restoreFiles(files map[string][]byte) error {
+	for path, data := range files {
+		current, err := os.ReadFile(path)
+		if err != nil || !bytes.Equal(current, data) {
+			if err := os.WriteFile(path, data, 0o644); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // movedHalves are the files called name that the conversion wrote below a directory of converted, which is the module's
@@ -162,9 +224,14 @@ func place(from, to string) error {
 }
 
 // checkStdlib fails when regenerating the library from maxon's differs from what is committed: it regenerates in place,
-// compares every file under stdlib/ with how it was, and puts every file back as it was, whatever the outcome.
+// compares every file under stdlib/ but the graduated ones with how it was, and puts every file back as it was, whatever the
+// outcome.
 func checkStdlib(h host, maxonStdlib string) (err error) {
 	compiler, err := currentCompiler(h)
+	if err != nil {
+		return err
+	}
+	entries, err := readStdlibListing()
 	if err != nil {
 		return err
 	}
@@ -184,14 +251,18 @@ func checkStdlib(h host, maxonStdlib string) (err error) {
 	if err != nil {
 		return err
 	}
+	graduated := map[string]bool{}
+	for _, e := range entries {
+		graduated[e.target()] = e.graduated
+	}
 	var differs []string
 	for path, data := range after {
-		if old, ok := before[path]; !ok || !bytes.Equal(old, data) {
+		if old, ok := before[path]; !graduated[path] && (!ok || !bytes.Equal(old, data)) {
 			differs = append(differs, path)
 		}
 	}
 	for path := range before {
-		if _, ok := after[path]; !ok {
+		if _, ok := after[path]; !ok && !graduated[path] {
 			differs = append(differs, path)
 		}
 	}

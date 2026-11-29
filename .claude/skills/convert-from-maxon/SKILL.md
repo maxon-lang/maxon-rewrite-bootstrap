@@ -13,6 +13,18 @@ from Maxon".
 Converted files are regenerated from the maxon repository and never hand-edited. A needed change goes to the tool (or,
 for a missing feature, to `self/`), then the file is regenerated.
 
+**Graduation.** Conversion is part of implementing a file, not an ongoing process. When a converted file of `stdlib/` is
+complete (it has every name of maxon's file that minimaxon can have, and what its specs still fail is outside it) it
+graduates, one group directory at a time: write `graduated` at the end of its line of `stdlib/files.txt`. From then on the
+file is hand-edited and the regeneration (`stdlib.ps1`, `gate stdlib`, the gate's "library regenerates") neither converts,
+writes nor compares it; keep its line in the listing, since `cmd/convert/visibility.go` reads the listing as the files
+converted and present, and a file that left it makes the files still converted over-export. Landing a graduation also
+deletes each conversion rule keyed to a type or function name whose last converted user has graduated (with its Go test),
+and the docs that describe it (README "The standard library", AGENTS.md); prove the library's IR is unchanged (`build
+<program> --emit-ir` before and after, on a program that reaches every module of the group) and that `gate specs` loses no
+test. A generated file of a graduated group (`crypto/curves/CombTables.maxon`) stays generated and compared. Never convert
+a graduated file again: to bring in what maxon changed, read maxon's file and edit the graduated one.
+
 ## Running the tool
 
 Go may not be on `PATH`; it is at `C:\Program Files\Go\bin`. The tool lays out what it converts with the compiler's
@@ -24,7 +36,7 @@ go run ./cmd/convert --out=C:\temp\conv C:\Users\Eric\Dev\maxon\stdlib\Array.max
 go run ./cmd/convert --check C:\Users\Eric\Dev\maxon\stdlib                          # each warning kind, its count and files
 ```
 
-`stdlib/` as a whole is regenerated from `stdlib/files.txt` by `.\stdlib.ps1 C:\Users\Eric\Dev\maxon\stdlib` (on Linux
+`stdlib/` as a whole, but for the files that have graduated, is regenerated from `stdlib/files.txt` by `.\stdlib.ps1 C:\Users\Eric\Dev\maxon\stdlib` (on Linux
 `go run ./cmd/gate stdlib <maxon's stdlib directory>`): it converts each listed file into its module (the module's directory
 under `stdlib/`, group directory included: `crypto/chacha`), then runs the
 compiler's `fix` over `stdlib/`. `gate stdlib --check <directory>` (the gate's step "library regenerates" when

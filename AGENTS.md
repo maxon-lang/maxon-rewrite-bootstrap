@@ -16,8 +16,12 @@ language subset, the pipeline, the packages and the IR; read it before changing 
   change made on purpose and recorded in that README section, never an accident of implementation. A language change
   gets no shim and no deprecation period.
 - **Reuse maxon's code and tests.** Pull code from the maxon repository with `cmd/convert` wherever it fits rather than
-  writing it again, and regenerate converted files instead of hand-editing them. Where maxon's code is not converted,
-  read it first and follow its behaviour, edge cases and names.
+  writing it again, and regenerate converted files instead of hand-editing them. Conversion is part of implementing a
+  file, not an ongoing process: once a converted file is complete in minimaxon it graduates (the word `graduated` ends
+  its line of `stdlib/files.txt`), leaves the conversion and is hand-edited from then on, and the regeneration neither
+  writes nor compares it (README, "The standard library"). Graduation goes one group directory of `stdlib/` at a time,
+  with the conversion's rules that only that group used. Where maxon's code is not converted, read it first and follow
+  its behaviour, edge cases and names.
 - **Assume the source being compiled is correct.** Modules' stages keep running in parallel, each waiting only for
   what it reads. A check that needs another module's results is deferred to the latest point where the answer is
   actually needed, and done there quickly: a call to a function the module does not declare is assumed to exist
@@ -63,7 +67,7 @@ from the seed (`bin\minimaxon.exe`), runs the Go tests, and then has it run `sel
 a distribution must be installed: the step fails without them and never skips), every spec test (failing when one that
 `specs/passed.txt` lists does not pass) and `fuzz`. Where maxon is checked out, `MAXON_STDLIB` naming its `stdlib`
 directory adds a step that fails when regenerating `stdlib/` (`.\stdlib.ps1 <that directory>`, `go run ./cmd/gate stdlib`)
-gives anything but what is committed.
+gives anything but what is committed (the files that have not graduated, and the curves' generated `CombTables.maxon`).
 `.\seed.ps1` renews the three seeds, Windows's, Linux's and macOS's, and is where each is held to reproducing itself (seed builds C1, C1 builds C2, C2
 builds a C3 identical to it).
 

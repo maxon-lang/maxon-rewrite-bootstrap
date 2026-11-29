@@ -16,29 +16,29 @@ helpers/sort/mergeSort.maxon collections/array
 helpers/sort/driftQuicksort.maxon collections/array
 helpers/sort/driftsort.maxon collections/array
 helpers/sort/pdqsort.maxon collections/array
-Random.maxon crypto/random
-Pem.maxon crypto/pem
+Random.maxon crypto/random graduated
+Pem.maxon crypto/pem graduated
 Base64.maxon text/base64
-Sha2.maxon crypto/sha2
-Hmac.maxon crypto/sha2
-Hkdf.maxon crypto/sha2
-helpers/crypto/Aead.maxon crypto/aead
-helpers/crypto/Aes.maxon crypto/aes
-helpers/crypto/AesBitsliced.maxon crypto/aes
-helpers/crypto/AesHardware.maxon crypto/aes
-helpers/crypto/AesGcmHardware.maxon crypto/aes
-AesGcm.maxon crypto/aes
-helpers/crypto/ChaCha20.maxon crypto/chacha
-helpers/crypto/Poly1305.maxon crypto/poly1305
-ChaCha20Poly1305.maxon crypto/poly1305
-Der.maxon crypto/der
-Rsa.maxon crypto/rsa
-helpers/crypto/LimbWorkspace.maxon crypto/curves
-helpers/crypto/FixedBaseComb.maxon crypto/curves
-helpers/crypto/CombCache.maxon crypto/curves
-Curve25519.maxon crypto/curves
-NistCurves.maxon crypto/curves
-X509.maxon crypto/x509
+Sha2.maxon crypto/sha2 graduated
+Hmac.maxon crypto/sha2 graduated
+Hkdf.maxon crypto/sha2 graduated
+helpers/crypto/Aead.maxon crypto/aead graduated
+helpers/crypto/Aes.maxon crypto/aes graduated
+helpers/crypto/AesBitsliced.maxon crypto/aes graduated
+helpers/crypto/AesHardware.maxon crypto/aes graduated
+helpers/crypto/AesGcmHardware.maxon crypto/aes graduated
+AesGcm.maxon crypto/aes graduated
+helpers/crypto/ChaCha20.maxon crypto/chacha graduated
+helpers/crypto/Poly1305.maxon crypto/poly1305 graduated
+ChaCha20Poly1305.maxon crypto/poly1305 graduated
+Der.maxon crypto/der graduated
+Rsa.maxon crypto/rsa graduated
+helpers/crypto/LimbWorkspace.maxon crypto/curves graduated
+helpers/crypto/FixedBaseComb.maxon crypto/curves graduated
+helpers/crypto/CombCache.maxon crypto/curves graduated
+Curve25519.maxon crypto/curves graduated
+NistCurves.maxon crypto/curves graduated
+X509.maxon crypto/x509 graduated
 Slot.maxon collections/cell Cell.maxon
 Clock.maxon system/clock
 Sleep.maxon system/sleep

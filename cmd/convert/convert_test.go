@@ -1007,6 +1007,27 @@ func TestConvertExportsWhatOtherModulesName(t *testing.T) {
 	}
 }
 
+// A graduated file is a line of the listing as any other: it is a file of its module for the rule of export.
+func TestLibraryListingTakesAGraduatedFileAsConverted(t *testing.T) {
+	listing := filepath.Join(t.TempDir(), "files.txt")
+	if err := os.WriteFile(listing, []byte("helpers/crypto/Aes.maxon crypto/aes graduated\nSlot.maxon collections/cell Cell.maxon graduated\nDer.maxon crypto/der\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	modules, err := readLibraryListing(listing)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{"helpers/crypto/Aes.maxon": "crypto/aes", "Slot.maxon": "collections/cell", "Der.maxon": "crypto/der"}
+	if len(modules) != len(want) {
+		t.Fatalf("got %v, want %v", modules, want)
+	}
+	for file, module := range want {
+		if modules[file] != module {
+			t.Errorf("%s: got module %q, want %q", file, modules[file], module)
+		}
+	}
+}
+
 // TestConvertDeclaresMaxonsSubprocessBesideTheBuiltIns: the types of maxon's Subprocess that minimaxon also builds in are
 // declared by the library under the prefix Mx, a method that calls a raw function the table lacks goes with the method
 // that calls it, and a cstring of a toString() views the path field, which outlives it.

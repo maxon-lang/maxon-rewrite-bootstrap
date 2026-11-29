@@ -60,7 +60,9 @@ behaviours (`--worker-counts=1,2,4`); `cmd/convert/`, `self/driver/skips*`, `std
 step; `cmd/convert/builtins_gen.go` alone counts for neither (the converter reads its tables only for the library's files,
 never for a spec, whichever row builtingen changed: `TestSpecConversionNeverReadsTheBuiltinTables`), and the plan's line says
 so; `stdlib/`, `cmd/convert/` or the front end (`self/check/`, `resolve/`, `ast/`, `syntax/`, `diag/`, `project/`, `driver/`,
-whose diagnostics the conversion's fix applies) adds the check that the library regenerates from maxon's; `self/opt/`, `self/ir/`,
+whose diagnostics the conversion's fix applies) adds the check that the library regenerates from maxon's (it converts the files
+of `stdlib/files.txt` that have not graduated and runs the curves' generated tables, so a hand edit of a graduated file in
+`stdlib/` still calls for it: `fix` and the tables compile the whole library); `self/opt/`, `self/ir/`,
 `self/backend/`, `self/mxdbg/` or `self/debugger/` adds the debug info. The run prints which steps it chose and the paths that
 called for them, then each step's time, then `gate time: total X min; slowest: ...`. Not in it, and named in one line:
 the cross-target lanes and compiles, fuzz and the cache. CI runs them. The

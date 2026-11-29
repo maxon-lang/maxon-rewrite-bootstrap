@@ -13,14 +13,18 @@ import (
 // library lets every other file of the library name its unmarked declarations. Here an unmarked declaration is the declaring
 // module's only, and the library is laid out in modules (stdlib/files.txt), so a declaration that a file of another module
 // names becomes `export`, which reaches the whole library and no program. A file that is not converted yet counts as another
-// module: it may land in any, and an export that its module did not need reaches nothing more.
+// module: it may land in any, and an export that its module did not need reaches nothing more. A file that has graduated
+// (the word at the end of its line of the listing, cmd/gate's graduatedMarker) is converted and present as it was, so it
+// stays in the listing: taking it out would turn it into a file not converted yet, and the converted files would export
+// declarations that only it names.
 
 // libraryListing maps each file of maxon's library that the listing names, by its path from the library's root in slashes, to
 // the library module it goes to; it is read from --listing and nil without it, which leaves the rule off.
 var libraryListing map[string]string
 
-// readLibraryListing reads stdlib/files.txt: a line is `file module [name]`, as cmd/gate's listing is, the module being its
-// directory under stdlib/ in slashes (`text/string`): two files are of one module when the words are equal.
+// readLibraryListing reads stdlib/files.txt: a line is `file module [name] [graduated]`, as cmd/gate's listing is, the module
+// being its directory under stdlib/ in slashes (`text/string`): two files are of one module when the words are equal. The
+// words after the module do not matter to the rule.
 func readLibraryListing(listing string) (map[string]string, error) {
 	text, err := os.ReadFile(listing)
 	if err != nil {
