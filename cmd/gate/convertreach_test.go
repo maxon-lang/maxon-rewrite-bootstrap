@@ -25,7 +25,7 @@ const (
 	libraryKind   = "sourceFile"
 )
 
-var builtinTables = []string{"builtinNames", "builtinMethods", "libraryRawMembers"}
+var builtinTables = []string{"builtinNames"}
 
 type converterSource struct {
 	// funcs are the declarations of each function name, and tableUsers the names of those that name a table.

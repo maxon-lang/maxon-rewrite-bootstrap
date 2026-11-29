@@ -7,8 +7,7 @@ import (
 
 // TestConvertLibraryHttpRules covers the rules maxon's HTTP files need: what runs a TLS session is left out, with what only it
 // reached; an arm on a case minimaxon's StreamError lacks goes; a merged region is the value itself; an open range pattern
-// takes the bounds of the matched parameter's typealias; a hand-written member goes; and a local named url is renamed, and a
-// parameter, a label and a member keep the name.
+// takes the bounds of the matched parameter's typealias; and a hand-written member goes.
 func TestConvertLibraryHttpRules(t *testing.T) {
 	cases := []struct{ name, file, in, want string }{
 		{
@@ -28,12 +27,6 @@ func TestConvertLibraryHttpRules(t *testing.T) {
 			file: "HttpClient.maxon",
 			in:   "public type HttpClient\n\tpublic static function send() returns Count\n\t\treturn 1\n\tend 'send'\nend 'HttpClient'\n",
 			want: "public type HttpClient\nend 'HttpClient'\n",
-		},
-		{
-			name: "a local named as a module is renamed in its function",
-			file: "L.maxon",
-			in:   "function f(request Request) returns String\n\tlet url = request.url()\n\treturn \"{url.path}\" + make(url: url)\nend 'f'\n",
-			want: "function f(request Request) returns String\n\tlet address = request.url()\n\treturn \"{address.path}\" + make(url: address)\nend 'f'\n",
 		},
 	}
 	root := filepath.Join(t.TempDir(), "stdlib")

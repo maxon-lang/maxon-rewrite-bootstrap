@@ -87,12 +87,9 @@ func convertProgram(file, src string, kind inputKind, names programNames) Result
 			exportMembersNamingHelpers(lines, helperTypes(root))
 			dropLiteralMarkers(lines)
 		}
-		rewriteBuiltinRecords(lines)
-		rewriteBuiltinParamTypes(lines)
 		dropBuiltinDeclarations(lines)
 		if libraryRoot(file) != "" {
 			keepProvidedDeclarations(file, lines)
-			dropUnprovidedMembers(lines)
 			// The sessions go first, so that what only a hand-written member calls is kept for the hand-written file.
 			dropTlsSessions(lines)
 			dropHandWrittenMembers(file, lines)
@@ -104,9 +101,6 @@ func convertProgram(file, src string, kind inputKind, names programNames) Result
 		}
 	}
 	rewriteTypeNames(lines)
-	if kind == sourceFile && libraryRoot(file) != "" {
-		renameLocalsHidingModules(lines)
-	}
 	renameLibraryTypes(lines, names.own)
 	if kind == specProgram && names.usesLibrarySubprocess {
 		renameProgramBesideBuiltins(lines, names.own)
@@ -122,7 +116,6 @@ func convertProgram(file, src string, kind inputKind, names programNames) Result
 	}
 	dropDiscardsOfExistingValues(lines, names, addWarn)
 	transformLines(lines, addWarn)
-	lines = rewriteFileEndings(lines)
 	if kind == sourceFile {
 		narrowStatusNumbers(lines)
 	}

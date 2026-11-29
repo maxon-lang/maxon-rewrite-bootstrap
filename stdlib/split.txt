@@ -1,5 +1,6 @@
-# The declarations of a converted file that belong to another library module than the file's own (cmd/convert --split,
-# cmd/convert/split.go): the conformances that make the built-in types meet an interface go to the module that declares the
+# The declarations of a converted file that belong to another library module than the file's own, which `cmd/convert --split`
+# moved while a file with a line here was converted. Each file named below has graduated (stdlib/files.txt), so nothing reads this
+# table any more and `cmd/convert --split` is gone: it is the record of the layout the conversions gave. The conformances that make the built-in types meet an interface go to the module that declares the
 # interfaces, the core, since a module sees `extension <built-in> implements I` only when the module that writes it declares
 # I; what the file keeps is the type's methods, in the module a programmer finds them by.
 #
@@ -12,6 +13,8 @@ Array.maxon | core | extension Array implements Hashable
 # String.maxon has graduated (stdlib/files.txt): no run applies this line. It records the layout the conversion gave the
 # file, whose conformance half core/String.maxon is edited by hand now.
 String.maxon | core | extension String implements
+# FilePath.maxon has graduated (stdlib/files.txt): no run applies this line. It records the layout the conversion gave the file,
+# whose conformance half core/FilePath.maxon is edited by hand now.
 FilePath.maxon | core | extension FilePath implements | canonicalForCompare comparisonSpelling equals hash
 # Subprocess.maxon has graduated (stdlib/files.txt): no run applies its line. It records the layout the conversion gave the
 # file: Process.isAlive and DescendantProcess name maxon's Pid, which Subprocess.maxon declares, and the subprocess module names the

@@ -699,18 +699,6 @@ func TestConvertLibraryRules(t *testing.T) {
 			want: "public type Table implements Hashable\n\texport typealias Slots = Array with Bay\n\n\texport static function make(slots Bay) returns Count\n\t\treturn 0\n\tend 'make'\n\n\tpublic function slot() returns Bay\n\t\treturn Bay.empty\n\tend 'slot'\nend 'Table'\n",
 		},
 		{
-			name: "a method of a built-in record that calls a raw function the table lacks goes with what only it reaches",
-			file: "FileInfo.maxon",
-			in:   "public let Limit = 65536\n\npublic let Kept = 1\n\npublic type FileInfo\n\tpublic static function dropped() returns Count\n\t\treturn Limit + helper(__Builtins.notProvided())\n\tend 'dropped'\n\n\tstatic function helper(n Count) returns Count\n\t\treturn n\n\tend 'helper'\n\n\tpublic static function keeps() returns Count\n\t\treturn Kept\n\tend 'keeps'\nend 'FileInfo'\n",
-			want: "public let Kept = 1\n\nextension FileInfo\n\tpublic static function keeps() returns Count\n\t\treturn Kept\n\tend 'keeps'\nend 'FileInfo'\n",
-		},
-		{
-			name: "an enum that minimaxon builds in is kept as an extension with its cases and conformance left out, and a function over a raw type the table lacks goes",
-			file: "File.maxon",
-			in:   "public enum FileReadError implements Error\n\tnotFound\n\tfailed  // the rest\n\n\tpublic function failure() returns FileFailure\n\t\treturn match self 'cause'\n\t\t\tnotFound gives FileFailure.notFound\n\t\t\tfailed gives FileFailure.failed\n\t\tend 'cause'\n\tend 'failure'\nend 'FileReadError'\n\npublic enum FileFailure\n\tnotFound\n\tfailed\nend 'FileFailure'\n\nfunction readFailureOf(cause __ManagedListError) returns FileReadError\n\treturn FileReadError.failed\nend 'readFailureOf'\n",
-			want: "extension FileReadError\n\tpublic function failure() returns FileFailure\n\t\treturn match self 'cause'\n\t\t\tnotFound gives FileFailure.notFound\n\t\t\tfailed gives FileFailure.failed\n\t\tend 'cause'\n\tend 'failure'\nend 'FileReadError'\n\npublic enum FileFailure\n\tnotFound\n\tfailed\nend 'FileFailure'\n",
-		},
-		{
 			name: "a file that minimaxon has only some declarations of keeps them alone, each with its comments",
 			file: "Testing.maxon",
 			in:   "/// The error.\npublic enum TestFailure implements Error\n\tassertion\nend 'TestFailure'\n\n// ─── a section ───\n\npublic type __TestReport\n\tpublic static function threw(file String)\n\t\tprintError(file)\n\tend 'threw'\nend '__TestReport'\n",
@@ -1013,25 +1001,6 @@ func TestLibraryListingTakesAGraduatedFileAsConverted(t *testing.T) {
 	}
 }
 
-// TestConvertDropsAMethodThatCallsADroppedMethod: a method that calls a raw function the table lacks goes with the method
-// that calls it.
-func TestConvertDropsAMethodThatCallsADroppedMethod(t *testing.T) {
-	root := filepath.Join(t.TempDir(), "stdlib")
-	in := "public type Runner\n\tpublic static function run() returns Count\n\t\treturn 0\n\tend 'run'\n\n" +
-		"\tpublic static function runKilled() returns Count\n\t\treturn __Builtins.subprocessKill(0)\n\tend 'runKilled'\nend 'Runner'\n\n" +
-		"public type Settings\n\tpublic function run() returns Count\n\t\treturn Runner.run()\n\tend 'run'\n\n" +
-		"\tpublic function runKilled() returns Count\n\t\treturn Runner.runKilled()\n\tend 'runKilled'\nend 'Settings'\n"
-	want := "public type Runner\n\tpublic static function run() returns Count\n\t\treturn 0\n\tend 'run'\nend 'Runner'\n\n" +
-		"public type Settings\n\tpublic function run() returns Count\n\t\treturn Runner.run()\n\tend 'run'\nend 'Settings'\n"
-	res := Convert(filepath.Join(root, "Runner.maxon"), in, sourceFile)
-	if len(res.Warnings) > 0 || !res.Formatted {
-		t.Fatalf("warnings %v, formatted %v:\n%s", res.Warnings, res.Formatted, res.Text)
-	}
-	if res.Text != want {
-		t.Fatalf("got:\n%q\nwant:\n%q", res.Text, want)
-	}
-}
-
 // TestConvertDropsRawBufferCasts: a cast of a raw buffer to the bare __ManagedMemory, with its capability word, is left out.
 func TestConvertDropsRawBufferCasts(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "stdlib")
@@ -1049,18 +1018,6 @@ func TestConvertPassesAByteArraysOwnBuffer(t *testing.T) {
 	in := "function fill(report ByteArray) returns Count\n\treturn __Builtins.processEndDescendants(report.managed.toCString(), 16)\nend 'fill'\n"
 	want := "function fill(report ByteArray) returns Count\n\treturn __Builtins.processEndDescendants(report.managed, 16)\nend 'fill'\n"
 	if got := Convert(filepath.Join(root, "Reader.maxon"), in, sourceFile).Text; got != want {
-		t.Errorf("got:\n%s\nwant:\n%s", got, want)
-	}
-}
-
-// TestConvertWritesFileInfoCreateWithTheFileCreatedTime: maxon's FileInfo.create takes the time a file was made as a Timestamp,
-// where the built-in's createdTime is a FileCreatedTime, and no other parameter or call changes.
-func TestConvertWritesFileInfoCreateWithTheFileCreatedTime(t *testing.T) {
-	root := filepath.Join(t.TempDir(), "stdlib")
-	in := "public type FileInfo\n\tpublic let size as FileSize\n\tpublic let modifiedTime as Timestamp\n\tpublic let createdTime as Timestamp\n\n" +
-		"\tpublic static function create(size FileSize, modifiedTime Timestamp, createdTime Timestamp) returns FileInfo\n\t\treturn FileInfo{size: size, modifiedTime: modifiedTime, createdTime: createdTime}\n\tend 'create'\nend 'FileInfo'\n"
-	want := "extension FileInfo\n\tpublic static function create(size FileSize, modifiedTime Timestamp, createdTime FileCreatedTime) returns FileInfo\n\t\treturn FileInfo{size: size, modifiedTime: modifiedTime, createdTime: createdTime}\n\tend 'create'\nend 'FileInfo'\n"
-	if got := Convert(filepath.Join(root, "File.maxon"), in, sourceFile).Text; got != want {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}
 }

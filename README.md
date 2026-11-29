@@ -156,7 +156,7 @@ programs as an artifact. The workflow reads the repository and writes nothing to
 | `minimaxon fmt [--check] <path>...` | put the `.maxon` files and the Maxon code blocks of the `.md` files under the paths in the one layout; `--check` changes nothing and exits 1 listing the files that are not in it (see "Layout" and "Changing the language") |
 | `minimaxon interp <file\|dir> [--seed=N] [--frees] [--race]` | development only: run under the tracking interpreter, which runs a frozen value, a cown and a behaviour, and reports a violation of the memory model; `--frees` lists the values freed, in order; `--race` runs the race oracle, which the test runner and `fuzz` always run |
 | `minimaxon fuzz [--seed=N] [--count=N] [--schedules=N] [--keep=DIR] [--native] [--proofs] [--concurrent] [--services] [--dump]` | development only: write random programs, check them and run them under the interpreter (`self/fuzz`), each staged in the library tier since it may write cowns and behaviours; `--native` also runs the executable of each that compiles and compares it with the interpreter; `--proofs` writes programs that aim at the range analysis's proofs instead; `--concurrent` programs of parallel loops, async lends and services, each under six schedules whose outputs must agree; `--services` runs the send graphs of up to four services under the interpreter's oracles of backpressure instead (see "Tests") |
-| `go run ./cmd/convert [--specs] [--write] [--check] [--out=DIR] [<path>...]` | convert existing Maxon `.maxon` source files to minimaxon syntax and layout, marking unsupported constructs with `// TODO` comments and warnings on stderr; `--check` writes nothing and prints each kind of warning with its count and files, most frequent first (run `minimaxon qualify` after converting a project of several modules); `--specs` converts maxon's spec files, which is how `specs/` is made. Formatting each converted snippet with the compiler's `fmt` is most of a conversion, so `--layout-cache=FILE --layout-key=KEY` keeps each snippet's layout in FILE and takes it from there while KEY is the one the file was written for, and `--layout-dir=DIR` has the compiler format the snippets from DIR, not from the directory of temporary files (on Windows reading files just written there took ten times as long); `gate specs` passes `bin\specs-layout.cache`, the digest of what `fmt` runs (`self/syntax`, `ast`, `diag`, `table`, `self/driver/fmt.maxon`, `runtime/`, `stdlib/`; a change to the checker is none of them) as the key, and `bin\specs-layout\` A source file's top-level declaration of a name that minimaxon has built in (`internal/builtingen`'s table, which writes `cmd/convert/builtins_gen.go`) is left out, with the comment above it, since the built-in is the declaration every other module uses; a spec test's program keeps one, as a program may declare such a name. A source file's declaration of a record type that minimaxon builds in and that has members the built-in lacks (`Clock`, `Directory`) is kept as an extension of the built-in, with the members the built-in declares and the fields left out, as is a declaration of an enum that minimaxon builds in and that has members the built-in lacks (the five `File` errors' `failure()`, `FileInfo`'s `create`), with its cases and its `implements Error` left out, and maxon's `WaitDeadlineMs` is written `Count` unless the file declares it (the library's Subprocess does, for its own `MxWaitDeadline`). The types of maxon's Subprocess that the compiler builds in too are declared by the library under the prefix `Mx` (`MxSubprocess`), and a spec test that runs a child through `Subprocess` names them so (see "Where it differs from Maxon"). A method or a top-level function that calls a raw function the table lacks, or names a raw type that it lacks (`__ManagedFileError`), is left out, and so is what only it reached, a method that calls one left out included. A capability word before a type argument (`Array with immutable Key`) is left out (see "Where it differs from Maxon"). A block that is the first operand inside brackets (`let n = (try f() otherwise 'e' ... end 'e') as T`, `xs.push(match x 'm' ... end 'm')`) is bound on lines of its own before the line, since minimaxon reads no line break inside brackets. It lays out what it converts with the compiler's `fmt`: the gate's, `bin\minimaxon.exe` in the repository, or the compiler the environment variable `MINIMAXON` names A library file's cast of a raw buffer to the bare `__ManagedMemory` (maxon's `as isolated __ManagedMemory`) is left out, since the row's buffer is one already, and a field, parameter or local that it names `stream` is written `which`, so that the library's `stream` module can qualify what it declares. |
+| `go run ./cmd/convert [--specs] [--write] [--check] [--out=DIR] [<path>...]` | convert existing Maxon `.maxon` source files to minimaxon syntax and layout, marking unsupported constructs with `// TODO` comments and warnings on stderr; `--check` writes nothing and prints each kind of warning with its count and files, most frequent first (run `minimaxon qualify` after converting a project of several modules); `--specs` converts maxon's spec files, which is how `specs/` is made. Formatting each converted snippet with the compiler's `fmt` is most of a conversion, so `--layout-cache=FILE --layout-key=KEY` keeps each snippet's layout in FILE and takes it from there while KEY is the one the file was written for, and `--layout-dir=DIR` has the compiler format the snippets from DIR, not from the directory of temporary files (on Windows reading files just written there took ten times as long); `gate specs` passes `bin\specs-layout.cache`, the digest of what `fmt` runs (`self/syntax`, `ast`, `diag`, `table`, `self/driver/fmt.maxon`, `runtime/`, `stdlib/`; a change to the checker is none of them) as the key, and `bin\specs-layout\` A source file's top-level declaration of a name that minimaxon has built in (`internal/builtingen`'s table, which writes `cmd/convert/builtins_gen.go`) is left out, with the comment above it, since the built-in is the declaration every other module uses; a spec test's program keeps one, as a program may declare such a name. Maxon's `WaitDeadlineMs` is written `Count` unless the file declares it (the library's Subprocess does, for its own `MxWaitDeadline`). The types of maxon's Subprocess that the compiler builds in too are declared by the library under the prefix `Mx` (`MxSubprocess`), and a spec test that runs a child through `Subprocess` names them so (see "Where it differs from Maxon"). A capability word before a type argument (`Array with immutable Key`) is left out (see "Where it differs from Maxon"). A block that is the first operand inside brackets (`let n = (try f() otherwise 'e' ... end 'e') as T`, `xs.push(match x 'm' ... end 'm')`) is bound on lines of its own before the line, since minimaxon reads no line break inside brackets. It lays out what it converts with the compiler's `fmt`: the gate's, `bin\minimaxon.exe` in the repository, or the compiler the environment variable `MINIMAXON` names A library file's cast of a raw buffer to the bare `__ManagedMemory` (maxon's `as isolated __ManagedMemory`) is left out, since the row's buffer is one already. |
 | `go run ./cmd/sample [-interval D] [-threads] [-top N] [-callers N] [-focus TEXT,...] [-o FILE] <exe> [arg...]` | profile an executable that `build --emit-map` made: runs it, samples its main thread's instruction pointer and its `rbp` frames (1 ms by default), and prints the functions by self and by total samples, with the callers of the top ones and of those whose symbol contains a `-focus` text, and the wall time; code outside the image (a Windows DLL) is charged to the function that called it, found by scanning the stack, and exits with the program's code |
 | `go run ./cmd/selfab [--base=REV] [--base-compiler=EXE] [--runs=N] [--full] [--note=TEXT]` | compare the self-build of two versions of the compiler: A (`--base`, a git revision, `HEAD` by default, checked out in a temporary worktree; or `--base-compiler`, a C1 made of its sources) and B (the working tree). Each is built as C1 by its own seed, copied with its C1 into a temporary directory (so the checkout is never touched) with a build cache of its own and built once to warm that cache; then N times (11 by default), a comment line no earlier run wrote is added to the end of one source file of the leaf module `driver` or of the low module `diag`, and the rebuild of `self/` is timed on both, interleaved with the order alternating. The tool prints, for each of the two modules, the medians, their ratio and the range of the ratio over the pairs of runs. `--full` times instead `<C1> build self` with the cache off (`MINIMAXON_CACHE=off`), after one run of each that is not counted. It also prints the share of a build that `--timings` gives the `bodies` and `verify` stages (the check of function bodies), and the count in the IR that `--emit-ir` writes (after the optimizer) of the `bounds` operations and of the calls of `rt.panicEmptySlot` (counted for both versions by the working tree's `ircount`), the run-time tests that a compiler made by each version still holds; the failures that a `try xs.get(i)` takes to its handler are not among them. `--note`, with `--full`, also prints a row for `docs/self-compile-times.md`. It takes the machine-wide lock and works on Windows, Linux and macOS |
 
@@ -373,7 +373,7 @@ which fail on a stale generated file; `runtime/`, `self/backend/`, `self/ir/`, `
 1, 2 and 4 workers; `cmd/convert/`, `self/driver/skips*`, `stdlib/`, `specs/`, or what `fix` writes them by (`self/driver/fix*.maxon`,
 `qualify.maxon`, `self/check/`, and `self/diag/codes.tsv` and `messages.tsv`, since a fix is chosen by its code) adds the regeneration of `specs/` (`gate specs`, from maxon's specs
 directory, which `--maxon-specs` or `MAXON_SPECS` names), except that `cmd/convert/builtins_gen.go`, which builtingen rewrites for any row of
-the table of built-ins (a runtime-only `__Raw` one too), counts for neither it nor `--interpret`: the converter consults its three maps only
+the table of built-ins (a runtime-only `__Raw` one too), counts for neither it nor `--interpret`: the converter consults its map of names only
 for a source file of maxon's library, never for a spec test (`TestSpecConversionNeverReadsTheBuiltinTables` holds it to that), and the plan
 says so on the step's line; after a regeneration the spec step replays the regeneration's saved results with `--require-passed`
 instead of running every test again (a listed test that stopped passing is `LOST` there, which the regeneration's record mode does not fail); `specs/`,
@@ -777,15 +777,14 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   conversion touches; maxon's `StringBuilder.maxon` is left out, since an interpolation builds a String here.
   `stdlib/files.txt` lists the files converted so far, each with the library module it goes to (its directory under
   `stdlib/`, group included) and, where two files of one module would share a name, the name it takes (`StringHash.maxon`), and the word `graduated` last on the line of a file that has graduated; `stdlib/split.txt`
-  lists the declarations of a converted file that go to another module than the file's (`cmd/convert --split`: the
-  conformance half of `Array.maxon` and `FilePath.maxon` is the core's, the methods stay; maxon's `Pid` went from
-  `Subprocess.maxon` to `system/process`, since `Process` names it and the
-  subprocess module names the process module), by the text its
-  first line starts with and, to move only some members of an extension, their names, so a split is a rule that a
-  regeneration repeats, and one that no longer fits its file fails. The lines for `String.maxon`, `Array.maxon` and
-  `Subprocess.maxon`, which have graduated, stay as the record of the layout their conversions gave (the conformance halves are
-  `stdlib/core/String.maxon` and `stdlib/core/Array.maxon`, the methods `stdlib/text/string/String.maxon` and
-  `stdlib/collections/array/Array.maxon`, and `Pid` is in `stdlib/system/process/Process.maxon`), and no run applies them any more. `.\stdlib.ps1 <maxon's stdlib directory>` (`go run
+  is the record of the declarations of a converted file that went to another module than the file's, which `cmd/convert --split`
+  moved while a file with such a line was converted (the conformance halves of `String.maxon`, `Array.maxon` and
+  `FilePath.maxon` are the core's, the methods stay; maxon's `Pid` went from `Subprocess.maxon` to `system/process`, since
+  `Process` names it and the subprocess module names the process module): each of those files has graduated, so no run reads
+  the table and the flag is gone. Its lines stay as the record of the layout the conversions gave (the conformance halves are
+  `stdlib/core/String.maxon`, `stdlib/core/Array.maxon` and `stdlib/core/FilePath.maxon`, the methods
+  `stdlib/text/string/String.maxon`, `stdlib/collections/array/Array.maxon` and `stdlib/system/filepath/FilePath.maxon`, and `Pid` is in
+  `stdlib/system/process/Process.maxon`). `.\stdlib.ps1 <maxon's stdlib directory>` (`go run
   ./cmd/gate stdlib`, on every host) regenerates them, then applies the compiler's `fix` to them as `specs.ps1` does to the
   spec tests (a `let` that is changed becomes a `var`, a name of another library module is qualified, and a call of a member
   that an extension of another library module adds makes the caller name that module, by a function that has a parameter of one of its types);
@@ -809,9 +808,13 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   with what is committed as before. The group `text/`
   has graduated too (`ascii`, `base64`, `characterset`, `json`, `string`, `unicode`: the 8 files `Ascii.maxon`,
   `Base64.maxon`, `CharacterSet.maxon`, `Json.maxon` with its `utf8.maxon` and `utf16.maxon`, `String.maxon` and
-  `Unicode.maxon`); what the group holds besides (`character`, `parsable`) was never converted, but for maxon's
-  `helpers/string/unicodeCategory.maxon` (in `text/characterset`) and `helpers/string/grapheme.maxon` (in `text/unicode`),
-  which are converted still. `String.maxon` is a pair, since its conversion was split: `text/string/String.maxon`
+  `Unicode.maxon`) and maxon's `helpers/string/unicodeCategory.maxon` (in `text/characterset`) and
+  `helpers/string/grapheme.maxon` (in `text/unicode`), each with every name of maxon's file (`unicodeGeneralCategory`, its
+  `GeneralCategory` and `GC_MASK_*`; `graphemeBreakProperty`, `isExtendedPictographic`, `findGraphemeEnd`, `findGraphemeStart`,
+  `countGraphemes`, `byteIndexToGraphemeIndex`, `graphemeOffsetToBytePos` and the state of the break rules); the generated
+  `unicodeCategory_gen.maxon` that `unicodeCategory.maxon` replaced is gone, and its tables are the ones `internal/textgen`
+  writes to `runtime/ucdtables_gen.maxon` for `__Builtins.ucdByteAt` and `ucdI64At` (see "Text"). What the group holds besides (`character`, `parsable`) was never converted.
+  `String.maxon` is a pair, since its conversion was split: `text/string/String.maxon`
   and the conformance half `core/String.maxon` graduate together, and what only survived the regeneration as files of its
   own is in the file of the type it extends: `String`'s `Comparable` and its iterator in `core/String.maxon`, `split` in
   `text/string/String.maxon` and `trim` by a `CharacterSet` in `text/characterset/CharacterSet.maxon`. The group
@@ -826,8 +829,8 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   `helpers/hash/Hash.maxon`), `Hasher.maxon`, `PrimitiveExtensions.maxon` and `StringHash.maxon` (maxon's
   `helpers/string/hash.maxon`), `_helpers/ByteOrder.maxon` (which `Hasher` and the crypto use) and `math/Math.maxon`: 7
   files, with `_helpers/slotScan.maxon`, the whole of `_helpers/`. What the root holds besides (`core/Character.maxon`,
-  `core/InitableFromArrayLiteral.maxon`, `services/`) was never converted. The group `system/` has graduated for the files
-  that are complete (`clock/Clock.maxon`, `sleep/Sleep.maxon`, `directory/Directory.maxon`, `process/Process.maxon`,
+  `core/InitableFromArrayLiteral.maxon`, `services/`) was never converted. The group `system/` has graduated, the files
+  that were complete first (`clock/Clock.maxon`, `sleep/Sleep.maxon`, `directory/Directory.maxon`, `process/Process.maxon`,
   `subprocess/Subprocess.maxon`, `file/fileWriter.maxon`, which is maxon's `helpers/file/fileWriter.maxon`, and
   `subprocess/osErrorCodes.maxon`, which is maxon's `helpers/file/osErrorCodes.maxon`: 7 files); what it holds besides (`console`, `stream`, `file/managedFile.maxon`,
   `file/fileStreamReader.maxon`, `subprocess/childOutputReader.maxon`) was never converted. `FileWriter`'s `close` that
@@ -861,21 +864,31 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   `ReadAttempt`) and `TcpListener.maxon` (`notifyAcceptable`, `tryAccept` and `AcceptAttempt`). What `net/` holds besides
   (`net/managedSocket.maxon`, `net/resolver.maxon`, `tls/Tls.maxon`, and the files of `http/` but `httpHelpers.maxon` and
   `HttpClient.maxon`) was never converted.
-  Every other file of the listing, 4 files in the `system/` and `net/` modules, is still converted, and so are the rules of
-  `cmd/convert` that act on them:
-  `file/File.maxon` (its `renameNew` is the built-in row, as `rename` is), `filepath/FilePath.maxon` with `core/FilePath.maxon`, its
-  core's half (the built-in record goes with it; `resolvedPhysically` calls the library's `__ManagedDirectory`, `filepath/managedDirectory.maxon`), `heap/HeapStats.maxon`
-  and `http/HttpClient.maxon` (TLS is
+  The last three files of `system/` have graduated as well, and each has every name of maxon's file that minimaxon can have,
+  or has it built in. `file/File.maxon` has maxon's `FileSource` (whose `close` is a destructor that throws), `openForWriting`,
+  `FileFailure`, the failure mappers and `File`'s `openRead` and `createText`; the five errors, `FileInfo`, `FileSize`,
+  `Timestamp`, `ByteArray`, `FilePermission` and `File`'s `readText`, `readBinary`, `writeText`, `writeBinary`, `exists`,
+  `delete`, `rename`, `renameNew` and `info` are the compiler's, so the file is an extension of each (the errors' `failure()`,
+  `FileInfo.create`, which takes a `FileCreatedTime`). `filepath/FilePath.maxon` with `core/FilePath.maxon`, its core's half
+  (`canonicalForCompare`, `comparisonSpelling`, `equals` and `hash`), is an extension of the built-in record, which has
+  `from`, `init` and `toString`; its `resolveFileURL` names its local `address` where maxon's is `url` (a module's name is not
+  read past a local of that spelling), and `resolvedPhysically` calls the library's `__ManagedDirectory`
+  (`filepath/managedDirectory.maxon`). `heap/HeapStats.maxon` has every reading of the heap's counters, and leaves out what has
+  no counterpart (see "Where it differs from Maxon"): `HeapCensusMode`, `SlabUsage`, `SlabCensus`, `slab()`, `census(mode)` and the raw
+  allocations. The rules of `cmd/convert` that acted on them went with them (`extendedBuiltinRecords`, `extendedBuiltinEnums`,
+  `builtinParamTypes`, `fileEndings`, `localsHidingModules`, `dropUnprovidedMembers` and the split machinery, `--split`). The one
+  file of the listing that is still converted is `http/HttpClient.maxon` (TLS is
   not brought over, so `secureTransportOver`, `clientHandshakeFault` and the TLS options are absent, and its `send` is written by
-  hand beside it in `http/clientSend.maxon`, which folds into it when it graduates). Of the rules, `extendedBuiltinRecords` keeps `File`, `FileInfo` and `FilePath` as extensions of
-  the built-in, `fileEndings` the `close` of `FileSource` as a destructor that throws, `localsHidingModules` writes `FilePath`'s local `url` as
-  `address`, and the HTTP client's are the TLS
+  hand beside it in `http/clientSend.maxon`, which folds into it when it graduates), with `Testing.maxon`, of which only `TestFailure` is
+  kept (`providedDeclarations`). The HTTP client's rules are the TLS
   rules (`tlsCases`, `tlsSessionTypes`), `handWrittenMembers`, `statuses.go`'s narrowing of the status numbers and the
   conversion of a `StringBuilder` that only gathers text into a String (`builders.go`), which the spec conversion uses as well.
-  What the spec conversion still uses of what `Subprocess.maxon` needed is the program's side of it: the five
+  What the spec conversion still uses of what the graduated files needed: the five
   types written with `Mx` where a program runs a child through the library (`libraryBesideBuiltins`, `besideBuiltinPrefix`,
   `libraryOnlySubprocessTypes`), `WaitDeadlineMs` as a `Count` (`typeNamesHere`), maxon's `withIterator()` loop as
-  `enumerated()` (`rewriteWithIterator`, which `FilePath.maxon` needs too) and a spawned type as a `service` (`spawnedTypeAfter`).
+  `enumerated()` (`rewriteWithIterator`), a spawned type as a `service` (`spawnedTypeAfter`), a buffer of bytes and the label of a
+  `readAppending` argument where a program names `__ManagedFile` or `__ManagedSocket` (`rewriteFileBuffers`) and the cast of a raw buffer
+  (`dropRawBufferCasts`).
   `Aes` and `AesGcm` take maxon's hardware backing (`AesHardware.maxon`,
   `AesGcmHardware.maxon`, on runtime/aes.maxon) where `__Builtins.cpuHasAes()` says the processor has the instructions, and
   `AesBitsliced` otherwise and in the interpreter; `Sha2`'s SHA-256 compresses its blocks by `__Builtins.sha256Blocks`
@@ -885,8 +898,7 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   here, and then writes it as a prefix from slot 0 before it reads it; the graduated sort files (`stdlib/collections/array/`)
   make the resize a `reserve`, and a function that stores to the scratch by index empties it first (`truncate(0)`) and
   pushes each element instead, as the conversion did. The conversion still does the same for an array that a program resizes and then fills from 0 in a loop over a counter, as some of maxon's
-  spec tests of the library tier do: the resize is a `truncate(0)` and a `reserve`, and each store a push. It leaves out a method that calls a raw function the table lacks, with the constants and
-  private methods that only such methods reach. maxon's `x.managed.toCString()`, the address of a byte array's own buffer
+  spec tests of the library tier do: the resize is a `truncate(0)` and a `reserve`, and each store a push. maxon's `x.managed.toCString()`, the address of a byte array's own buffer
   that a row writes into (a spec test of the managed buffer writes one), is `x.managed`, which the row takes `mutates` (`dropBufferCStrings`). The modules are layers, as a program's are: maxon's library names any of its declarations from any file, so
   the layout puts files that name each other in one module and each other module above the ones it names. Every program is
   compiled with it (`project.addLibrary`): its directories are modules after the program's, flagged `isLibrary`, the root's
@@ -5366,9 +5378,9 @@ records that have no fields (`internal/builtingen/table.go`), so a program calls
   is made with `FilePath.from`, or from a string literal with `FilePath from "text"`, which panics where `from` would throw.
   The rest of maxon's `FilePath` (`join`, `parent`, `filename`, `fileExtension`, `stem`, `normalize`, `resolve`,
   `relativeTo`, `isInside`, `startsWith`, `equals`, `hash`...) is maxon's, converted as an extension of the built-in record
-  (`stdlib/system/filepath/FilePath.maxon`), `resolvedPhysically` among them, over the library's `__ManagedDirectory.resolve`.
+  (`stdlib/system/filepath/FilePath.maxon`, which has graduated and is edited by hand), `resolvedPhysically` among them, over the library's `__ManagedDirectory.resolve`.
   The built-in record goes once a seed compiles the library's type: then its `from`, `init` and `toString` rows go, the
-  conversion writes the type rather than an extension, the OS rows (`File`, `Directory`, `Process.executablePath`,
+  file's extension becomes the type, the OS rows (`File`, `Directory`, `Process.executablePath`,
   `Subprocess.runInDirectory`, `FilePathArray`) find the library's `FilePath` by its name at the root, as a map literal finds
   `Map`, and `self/`'s `path.toString()` calls become interpolations.
 - **`Process`** is a built-in record with the rows above, and the library's `stdlib/system/process` (`Process.maxon`, graduated) extends
@@ -7199,8 +7211,8 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   `HeapStats` (module `heap`) gives the allocations made, freed and live and their bytes, for the running thread and the
   process, each heap counting its own thread's with a plain add and a reading summing the heaps, and `scavenge()`, a release
   pass of the page heap. The counts by tag are 0, as maxon's are outside a `--debugstream` build. `slab()`, `census(mode)`
-  and the raw allocations are left out (`cmd/convert` leaves out a library member that calls a `__Builtins` static
-  minimaxon does not provide), and the spec tests that read them are skipped with that reason.
+  and the raw allocations are left out, with `HeapCensusMode`, `SlabUsage` and `SlabCensus` (`stdlib/system/heap/HeapStats.maxon`
+  has graduated without them: it declares what minimaxon's heap counts), and the spec tests that read them are skipped with that reason.
 
 - `Cell` (`stdlib/collections/cell`) stores what `fill` and `replace` are given by a copy, as `Array.push` does, so those two take only a
   `Copyable` element (`where T implements Copyable`), where maxon's takes a unique value too and moves it in; `Directory.list`,

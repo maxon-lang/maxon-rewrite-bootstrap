@@ -143,8 +143,8 @@ var (
 	}})
 )
 
-// libraryOnlyTables is the file that builtingen writes from the table of built-ins, whose three maps (builtinNames,
-// builtinMethods, libraryRawMembers) the converter consults only for a source file of maxon's library (stdlib.ps1), never for
+// libraryOnlyTables is the file that builtingen writes from the table of built-ins, whose map (builtinNames)
+// the converter consults only for a source file of maxon's library (stdlib.ps1), never for
 // a spec test: a change of it, whichever row, writes the same specs/. TestSpecConversionNeverReadsTheBuiltinTables holds the
 // converter to that.
 const libraryOnlyTables = "cmd/convert/builtins_gen.go"

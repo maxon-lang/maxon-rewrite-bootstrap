@@ -7,14 +7,6 @@ import (
 	"testing"
 )
 
-func TestConvertFileEndingsAreDestructors(t *testing.T) {
-	in := "type FileSource\n\tlet file as __ManagedFile\n\n\tfunction read()\n\t\tfile.read()\n\tend 'read'\n\n\tfunction close()\n\t\tfile.close()\n\tend 'close'\nend 'FileSource'\n"
-	want := "type FileSource\n\tlet file as __ManagedFile\n\n\tfunction read()\n\t\tfile.read()\n\tend 'read'\n\n\tfunction close(destructs self) throws FileReadError\n\t\ttry file.close() otherwise (e) 'unclosed'\n\t\t\tthrow readFailureOf(e)\n\t\tend 'unclosed'\n\tend 'close'\nend 'FileSource'\n"
-	if got := Convert("test.maxon", in, sourceFile).Text; got != want {
-		t.Errorf("got:\n%s\nwant:\n%s", got, want)
-	}
-}
-
 func TestConvertFileBuffersAreBytes(t *testing.T) {
 	in := "function read(file __ManagedFile, most Count, managed __ManagedMemory) returns Count\n\tlet buffer = try __ManagedMemory.create(most, 1) otherwise 'made'\n\t\treturn 0\n\tend 'made'\n\treturn try file.readAppending(buffer, most) otherwise 0\nend 'read'\n"
 	got := Convert("test.maxon", in, sourceFile).Text
@@ -40,14 +32,6 @@ func TestFileBuffersAliasIsTheLibrarys(t *testing.T) {
 	}
 	if !strings.Contains(string(data), "typealias "+fileBuffersAlias+" = __ManagedMemory with Byte") {
 		t.Errorf("stdlib/system/file/managedFile.maxon declares no typealias %s of a buffer of bytes", fileBuffersAlias)
-	}
-}
-
-func TestConvertOrphanedMemberOfABuiltinRecordIsDropped(t *testing.T) {
-	in := "public type File\n\tpublic static function readText(path FilePath) returns String\n\t\treturn whole(path)\n\tend 'readText'\n\n\tpublic static function openRead(path FilePath) returns Count\n\t\treturn kept(path)\n\tend 'openRead'\n\n\tstatic function whole(path FilePath) returns String\n\t\treturn \"\"\n\tend 'whole'\n\n\tstatic function kept(path FilePath) returns Count\n\t\treturn 0\n\tend 'kept'\nend 'File'\n"
-	got := Convert("maxon/stdlib/File.maxon", in, sourceFile).Text
-	if strings.Contains(got, "function whole") || strings.Contains(got, "function readText") || !strings.Contains(got, "function kept") || !strings.Contains(got, "extension File") {
-		t.Errorf("want an extension of File without readText and whole, with kept:\n%s", got)
 	}
 }
 

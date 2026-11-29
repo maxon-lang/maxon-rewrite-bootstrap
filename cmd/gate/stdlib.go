@@ -16,17 +16,14 @@ import (
 // takes, and, once the file is complete and edited by hand from then on, the word `graduated` (graduatedMarker). A module
 // is written as its directory under stdlib/, in slashes, whole (`crypto/chacha`, `core`): the path of a module that a group
 // directory holds, never a group directory or the root, which hold no file. The same is the module column of
-// stdlib/split.txt (cmd/convert, --split) and of the listing that cmd/convert reads (--listing), which takes a graduated
-// file as converted and present, as its rule for `export` needs.
+// the listing that cmd/convert reads (--listing), which takes a graduated file as converted and present, as its rule for
+// `export` needs. stdlib/split.txt, which routed declarations of a file to other modules, is a record of the layout that
+// the conversion gave the files that have graduated, and no run reads it.
 var stdlibListing = filepath.Join("stdlib", "files.txt")
 
 // graduatedMarker is the last word of a line of stdlibListing whose file has graduated: the regeneration neither converts
 // it nor compares it, and nothing but a programmer's hand changes it.
 const graduatedMarker = "graduated"
-
-// stdlibSplits is the table beside the listing of the declarations that go to another module than their file's (cmd/convert,
-// --split).
-var stdlibSplits = filepath.Join("stdlib", "split.txt")
 
 // libraryRootModule is the listing's name for the library's root, which holds no file: what a file of it would be is a
 // module's. A group directory holds none either, so a line names a module and never a group.
@@ -126,28 +123,11 @@ func convertStdlib(compiler, maxonStdlib string, say func(env []string, name str
 		if e.graduated {
 			continue
 		}
-		if err := say(env, converter, "--out="+converted, "--split="+stdlibSplits, "--listing="+stdlibListing, filepath.Join(maxonStdlib, e.source)); err != nil {
+		if err := say(env, converter, "--out="+converted, "--listing="+stdlibListing, filepath.Join(maxonStdlib, e.source)); err != nil {
 			return err
 		}
 		if err := place(filepath.Join(converted, filepath.Base(e.source)), e.target()); err != nil {
 			return err
-		}
-		// What the split table moved out of the file is under the directory of its module, with the file's name.
-		moved, err := movedHalves(converted, filepath.Base(e.source))
-		if err != nil {
-			return err
-		}
-		for _, from := range moved {
-			module, err := filepath.Rel(converted, filepath.Dir(from))
-			if err != nil {
-				return err
-			}
-			if err := place(from, filepath.Join("stdlib", module, e.name)); err != nil {
-				return err
-			}
-			if err := os.RemoveAll(filepath.Dir(from)); err != nil {
-				return err
-			}
 		}
 	}
 	if err := writeCombTablesStub(); err != nil {
@@ -195,20 +175,6 @@ func restoreFiles(files map[string][]byte) error {
 		}
 	}
 	return nil
-}
-
-// movedHalves are the files called name that the conversion wrote below a directory of converted, which is the module's
-// that the split table sent them to, in the order of the paths.
-func movedHalves(converted, name string) ([]string, error) {
-	var found []string
-	err := filepath.WalkDir(converted, func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() || d.Name() != name || filepath.Dir(path) == converted {
-			return err
-		}
-		found = append(found, path)
-		return nil
-	})
-	return found, err
 }
 
 // place copies the converted file from to the path to under stdlib/.
