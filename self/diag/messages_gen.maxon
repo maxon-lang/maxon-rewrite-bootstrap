@@ -1099,3 +1099,8 @@ end 'zeroedNotALiteral'
 export function genericMethodOwnParams(typeName String) returns String
 	return "Unsupported: a method of the generic type '{typeName}' declaring type parameters of its own — declare it as a `static function` or on a type with no `uses` list"
 end 'genericMethodOwnParams'
+
+// The text of errUseAfterMove for: '{name}' is passed at two arguments of this call, and a unique value has one name; pass it once
+export function uniquePassedTwice(name String) returns String
+	return "'{name}' is passed at two arguments of this call, and a unique value has one name; pass it once"
+end 'uniquePassedTwice'

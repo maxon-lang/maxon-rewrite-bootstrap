@@ -226,3 +226,4 @@ noBoundRequirement	ErrUnsupportedFeature	Unsupported: no requirement named '{met
 mapColumnOtherKind	ErrUnsupportedFeature	Unsupported: this `Map`'s {noun} is {column} — got a '{got}' value
 zeroedNotALiteral	ErrUnsupportedFeature	Unsupported: 'zeroed:' takes the literal 'true' or 'false' — whether a type has a zero value is decided where 'create' is written
 genericMethodOwnParams	ErrUnsupportedFeature	Unsupported: a method of the generic type '{typeName}' declaring type parameters of its own — declare it as a `static function` or on a type with no `uses` list
+uniquePassedTwice	ErrUseAfterMove	'{name}' is passed at two arguments of this call, and a unique value has one name; pass it once

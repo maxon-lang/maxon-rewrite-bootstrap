@@ -621,6 +621,11 @@ function projectionConflict(mutates o Ownership, p ast.Project, mutates ms ast.M
 		fail(o, p: p, site: site, code: diag.errExclusivity, msg: "'{text}' is borrowed by a binding of an enclosing match on '{held}'; {advice}")
 		return
 	end 'match'
+	if k == OwnProjectionKind.projectArgument and text == held and lacksCap(o.c, p: p, ms: ms, wantCopy: true, t: pr.ty).missing 'unique'
+		// A value no copy can be made of has one name, and the call would hold it at two of its arguments.
+		fail(o, p: p, site: site, code: diag.errUseAfterMove, msg: diag.uniquePassedTwice(text))
+		return
+	end 'unique'
 	if k == OwnProjectionKind.projectArgument 'argument'
 		let advice = copyAdvice(o, p: p, ms: ms, t: pr.ty, ifCopyable: "pass a copy: '{held}.clone()'", fallback: "compute this first into a variable")
 		fail(o, p: p, site: site, code: diag.errExclusivity, msg: "'{text}' is borrowed by the argument '{held}', which the enclosing call holds while this runs; {advice}")
