@@ -48,6 +48,7 @@ aes-hardware.md: aes-hardware.matches-the-bitsliced-cipher
 aes-hardware.md: aes-hardware.nist-sp-800-38a-ctr-vectors
 aes-hardware.md: aes-hardware.xor-key-stream-matches-the-bitsliced-cipher
 aes.md: aes.a-call-that-writes-a-caller-buffer-stays-impure-on-every-target
+aes.md: aes.block-calls-write-into-a-caller-owned-array @x64-linux
 aes.md: aes.decrypt-block
 aes.md: aes.encrypt-block
 aes.md: aes.refuses-invalid-lengths
@@ -1706,6 +1707,7 @@ constants.md: assignment
 constants.md: auto-increment
 constants.md: basic-int
 constants.md: char-backed
+constants.md: char-comparison @x64-linux
 constants.md: char-rawvalue-function-param
 constants.md: comparison-with-int
 constants.md: error.duplicate-case
@@ -1754,6 +1756,7 @@ constants.md: raw-value-int-comparison
 constants.md: return-type
 constants.md: simple-enum-rawvalue
 constants.md: string-backed
+constants.md: string-comparison @x64-linux
 constants.md: string-interpolation
 constants.md: string-rawvalue-after-reassign
 constants.md: string-rawvalue-dynamic-comparison
@@ -2050,6 +2053,7 @@ diagnostic-type-names.md: error.an-instance-over-a-float-range-names-the-range-i
 diagnostic-type-names.md: error.an-int-and-a-struct-on-an-operator-name-the-struct
 diagnostic-type-names.md: error.an-int-and-a-union-on-an-operator-names-the-union
 diagnostic-type-names.md: error.an-int-at-a-bool-parameter-names-the-primitive
+diagnostic-type-names.md: error.an-otherwise-fallback-struct-against-a-float-result-names-the-struct @x64-linux
 diagnostic-type-names.md: error.comparing-a-ranged-alias-with-a-bool-names-the-alias
 diagnostic-type-names.md: error.comparing-a-struct-with-no-equals-names-the-struct
 diagnostic-type-names.md: error.comparing-two-different-structs-names-both-types
@@ -2566,8 +2570,10 @@ error-handling.md: error.otherwise-return-in-assignment
 error-handling.md: error.otherwise-return-managed-struct
 error-handling.md: error.otherwise-return-string
 error-handling.md: error.otherwise-throw
+error-handling.md: error.otherwise-type-mismatch @x64-linux
 error-handling.md: error.otherwise-value-managed-string
 error-handling.md: error.otherwise-value-managed-string-call
+error-handling.md: error.otherwise-wrong-struct @x64-linux
 error-handling.md: error.parse-throws-function-signature
 error-handling.md: error.propagate-error-to-caller
 error-handling.md: error.propagate-managed-return
@@ -2591,6 +2597,7 @@ error-handling.md: error.try-block-in-if
 error-handling.md: error.try-label-block-in-while
 error-handling.md: error.union-caught-cross-file-declared-in-the-forward-file
 error-handling.md: error.void-try-in-assignment
+error-handling.md: error.void-try-otherwise-value @x64-linux
 error-handling.md: throw-borrowed-union-co-owns
 error-handling.md: throw-borrowed-union-leaves-a-sibling-path-borrowing
 error-handling.md: throw-matching-the-declared-clause-is-untouched
@@ -6304,6 +6311,7 @@ nominal-typealias.md: error.mixed-alias-addition
 nominal-typealias.md: error.mixed-alias-comparison
 nominal-typealias.md: error.mixed-alias-min
 nominal-typealias.md: error.narrow-into-wide-parameter
+nominal-typealias.md: error.otherwise-across-aliases @x64-linux
 nominal-typealias.md: error.rebind-across-aliases
 nominal-typealias.md: error.same-name-and-range-across-three-files-is-three-types
 nominal-typealias.md: error.set-element-across-aliases
@@ -8650,6 +8658,7 @@ streaming-subprocess-nonblocking.md: streaming-subprocess-nonblocking.a-blank-li
 streaming-subprocess-nonblocking.md: streaming-subprocess-nonblocking.after-release-poll-exit-answers-running-and-a-read-answers-closed
 streaming-subprocess-nonblocking.md: streaming-subprocess-nonblocking.poll-exit-leaves-the-child-alive
 streaming-subprocess-nonblocking.md: streaming-subprocess-nonblocking.poll-exit-running-then-exited
+streaming-subprocess-nonblocking.md: streaming-subprocess-nonblocking.posix-the-ends-of-both-streams-are-latched-by-the-readers @x64-linux
 streaming-subprocess-nonblocking.md: streaming-subprocess-nonblocking.the-two-readers-do-not-cross
 strength-reduction.md: a-constant-divisor-gives-the-same-answer-as-a-runtime-one
 strength-reduction.md: a-signed-power-of-two-truncates-toward-zero
@@ -8693,6 +8702,7 @@ string-index.md: find-first-whole-string
 string-index.md: find-last-empty-needle-is-the-end
 string-index.md: find-last-on-non-ascii-text
 string-index.md: grapheme-index-is-not-a-byte-index
+string-index.md: index-before-steps-back-one-cluster @x64-linux
 string-index.md: index-equality-and-ordering-read-the-grapheme-index
 string-index.md: indices-and-slices-in-a-loop-do-not-leak
 string-index.md: search-in-an-empty-string

@@ -28,7 +28,9 @@ function main() returns ExitCode
 	try names.managed.set(2, value: "di") otherwise return 2
 	let tail = try names.managed.slice(1, endIndex: 3) otherwise return 3
 	print("{tail.length()} {show(names)}\n")
-	try names.managed.swap(0, j: 3) otherwise print("swap past the end throws\n")
+	try names.managed.swap(0, j: 3) otherwise 'pastEnd'
+		print("swap past the end throws\n")
+	end 'pastEnd'
 	let moved = try names.managed.remove(0) otherwise return 4
 	print("{moved} {names.managed.length()}\n")
 	names.managed.clear()

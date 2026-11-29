@@ -1665,6 +1665,9 @@ function checkTryJump(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 	end 'throw'
 end 'checkTryJump'
 
+// checkFallback types the otherwise value of the try e against the type of the call's result. A fallback that the result
+// does not take, by its kind or by its alias, is E3059 at the try, as maxon reports it, and so is a value that a call that
+// returns nothing is given.
 function checkFallback(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, fallback ast.NodeID, result ast.TypeID, want ast.TypeID, mutates errs diag.ErrorList) returns ast.TypeID
 	// A literal fallback is a value of the alias the call returns, as in maxon, so one outside its range is refused. Any
 	// other integer fallback with no type to take is joined with the result as a conditional's branches are, rather than
@@ -1677,6 +1680,10 @@ function checkFallback(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	if other == ast.noType 'failed'
 		return ast.noType
 	end 'failed'
+	if result == p.builtins.voidTy and other != p.builtins.neverTy 'void'
+		failAt(c, p: p, ms: ms, node: e, code: diag.errErrorTypeMismatch, msg: diag.voidTryFallback(), errs: errs)
+		return ast.noType
+	end 'void'
 	if typeIsNamedInt(ms.types, reads: p.types, t: result) and isConstInt(p, ms: ms, t: other) and fallbackIsPlainLiteral(p, ms: ms, c: c, fallback: fallback) 'literal'
 		let value = ast.typeEntry(ms.types, reads: p.types, t: other).minVal.clone()
 		if not intRangeHolds(ms.types, reads: p.types, dst: result, v: value) 'doesNotFit'
@@ -1684,7 +1691,12 @@ function checkFallback(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 			return ast.noType
 		end 'doesNotFit'
 	end 'literal'
-	return joinTypes(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: fallback), clash: Clash.other, a: result, b: other, errs: errs)
+	let off = offsetOf(c, p: p, ms: ms, node: e)
+	if (ast.isIntType(ms.types, reads: p.types, t: result) and ast.isFloatType(ms.types, reads: p.types, t: other)) or (ast.isFloatType(ms.types, reads: p.types, t: result) and ast.isIntType(ms.types, reads: p.types, t: other) and not isConstInt(p, ms: ms, t: other)) 'kind'
+		failJoin(c, p: p, ms: ms, off: off, clash: Clash.fallback, a: result, b: other, errs: errs)
+		return ast.noType
+	end 'kind'
+	return joinTypes(c, p: p, ms: ms, off: off, clash: Clash.fallback, a: result, b: other, errs: errs)
 end 'checkFallback'
 
 // fallbackIsPlainLiteral is whether a fallback is an integer literal, negated or not: the only fallback that maxon holds to

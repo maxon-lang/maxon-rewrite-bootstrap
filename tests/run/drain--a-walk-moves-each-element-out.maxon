@@ -57,7 +57,9 @@ function main() returns ExitCode
 	names = filled(3)
 	print("{firstLong(names)} {names.count()}\n")
 	names = filled(3)
-	try failing(names) otherwise print("failed\n")
+	try failing(names) otherwise 'failed'
+		print("failed\n")
+	end 'failed'
 	print("{names.count()}\n")
 	var records = Records.create(0)
 	records.push(Named.make("ada"))

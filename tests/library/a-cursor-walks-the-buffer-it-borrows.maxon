@@ -42,7 +42,9 @@ function main() returns ExitCode
 	try w.back() otherwise return 2
 	print("{w.name()} {try w.raw.peek(1) otherwise "none"}\n")
 	try w.advance() otherwise return 3
-	try w.advance() otherwise print("at the end\n")
+	try w.advance() otherwise 'atEnd'
+		print("at the end\n")
+	end 'atEnd'
 	return 0
 end 'main'
 

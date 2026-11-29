@@ -475,6 +475,16 @@ export function tryValueNeedsFallback() returns String
 	return "type mismatch: 'a `try` used for its value needs a value on the error path too, but this `otherwise` handler catches the error without producing one (`otherwise ignore`, or a handler block that runs off its end) — give it a fallback value with `otherwise <expr>`, or make every path of the handler terminate (`return`/`throw`/`break`/`continue`)'"
 end 'tryValueNeedsFallback'
 
+// The text of errErrorTypeMismatch for: type mismatch: 'otherwise type '{given}' does not match expected type '{expected}''
+export function otherwiseTypeMismatch(given String, expected String) returns String
+	return "type mismatch: 'otherwise type '{given}' does not match expected type '{expected}''"
+end 'otherwiseTypeMismatch'
+
+// The text of errErrorTypeMismatch for: type mismatch: 'a void `try` (its call returns nothing) cannot take an `otherwise <value>` fallback — the success path yields no value for the fallback to stand in for; use `otherwise ignore`, an `otherwise 'block' … end`, or a single-statement `otherwise return`/`throw`'
+export function voidTryFallback() returns String
+	return "type mismatch: 'a void `try` (its call returns nothing) cannot take an `otherwise <value>` fallback — the success path yields no value for the fallback to stand in for; use `otherwise ignore`, an `otherwise 'block' … end`, or a single-statement `otherwise return`/`throw`'"
+end 'voidTryFallback'
+
 // The text of errErrorTypeMismatch for: type mismatch: 'try propagates '{propagated}' but enclosing function throws '{enclosing}' — add 'otherwise' to convert'
 export function propagateMismatch(propagated String, enclosing String) returns String
 	return "type mismatch: 'try propagates '{propagated}' but enclosing function throws '{enclosing}' — add 'otherwise' to convert'"
