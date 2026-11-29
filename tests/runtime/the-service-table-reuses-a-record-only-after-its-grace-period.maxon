@@ -1,8 +1,9 @@
 // The service table (runtime/servicetable.maxon): a handle finds its record by its index, a service's end with no child
 // completes it, which steps its generation once, so a send through a handle of it fails as one to a stopped service even with its gate open, and so
 // does one whose service ends between its compare and its reserve, which finds the gate closed; a freed record is not
-// reused while another processor that was running when it was freed has not picked again (a spinner, in runtime code,
-// which nothing stops), and is reused once it has, with its next generation; and a record whose generation is the last
+// reused while another processor that was running when it was freed has not picked again (a spinner in the runtime's
+// holdProcessor, which the monitor never stops, where a spin in this file's own code, the program's, is stopped once its
+// slice is over and its processor picks), and is reused once it has, with its next generation; and a record whose generation is the last
 // is retired, never taken again. With one processor there is no other to wait for, and the record is reused at once.
 //> a handle finds its record: true
 //> live before its end: true, after: false
@@ -48,7 +49,7 @@ function main() returns ExitCode
 		spinner = greenSpawn(__Raw.codeAddress("testSpinner"))
 		greenSetArgument(spinner, index: 0, value: flags)
 		greenReady(spinner)
-		while __Raw.loadAcquire(flags, offset: spinningOffset) == 0 'started'
+		while __Raw.loadAcquire(flags, offset: spinningOffset) == unset 'started'
 			greenYield()
 		end 'started'
 	end 'spin'
@@ -59,7 +60,7 @@ function main() returns ExitCode
 	end 'early'
 	print("a freed record is reused while another processor has not picked: {early}\n")
 	if others 'stop'
-		__Raw.storeRelease(flags, offset: stopOffset, value: 1)
+		__Raw.storeRelease(flags, offset: stopOffset, value: set)
 		_ = greenAwait(spinner)
 	end 'stop'
 	var again = tableTake()
@@ -87,13 +88,9 @@ function main() returns ExitCode
 	return 0
 end 'main'
 
-// testSpinner holds its processor in runtime code, never picking, until it is told to stop.
+// testSpinner holds its processor, never picking, until it is told to stop.
 function testSpinner(g Count) returns Count
-	let flags = greenArgument(g, index: 0)
-	__Raw.storeRelease(flags, offset: spinningOffset, value: 1)
-	while __Raw.loadAcquire(flags, offset: stopOffset) == 0 'spin'
-		__Raw.spinPause()
-	end 'spin'
+	holdProcessor(greenArgument(g, index: 0), spinning: spinningOffset, stop: stopOffset)
 	return 0
 end 'testSpinner'
 
