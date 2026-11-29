@@ -39,7 +39,8 @@ function work() returns ExitCode
 	var started = Clock.nowNanos()
 	var counters = Counters.create(0)
 	for s in 0 upto services 'spawn'
-		counters.push(spawn Counter.create())
+		let counter = spawn Counter.create()
+		counters.push(counter.handle)
 	end 'spawn'
 	started = lap("spawn", since: started)
 	for r in 0 upto rounds 'rounds'

@@ -111,7 +111,8 @@ function main() returns ExitCode
 	_ = Directory.create(path(dir))
 	var pool = Writers.create(0)
 	for _ in 0 upto writers 'spawn'
-		pool.push(spawn Writer.create())
+		let writer = spawn Writer.create()
+		pool.push(writer.handle)
 	end 'spawn'
 	var label = 0 as Count
 	for w in pool 'send'
