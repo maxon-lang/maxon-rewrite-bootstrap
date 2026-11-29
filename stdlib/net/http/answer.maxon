@@ -437,8 +437,8 @@ end 'HttpCustomValue'
 
 /// A field's value (RFC 9110 §5.5): a common one, the content types each with its usual charset, or `text` with its text.
 /// `HttpFieldValue.of(text)` checks run-time text; `HttpFieldValue from "max-age=60"` is the door of a literal, which is not
-/// checked. Either gives the common case for text that is a common value exactly.
-public union HttpFieldValue implements core.Equatable, InitableFromStringLiteral
+/// checked. Either gives the common case for text that is a common value exactly, so a value compares and hashes by its case.
+public union HttpFieldValue implements core.Equatable, core.Hashable, InitableFromStringLiteral
 	/// `text/plain; charset=utf-8`.
 	plainText
 	/// `text/html; charset=utf-8`.
@@ -511,6 +511,22 @@ public union HttpFieldValue implements core.Equatable, InitableFromStringLiteral
 			noStore gives true
 		end 'mine'
 	end 'equals'
+
+	/// A hash that equal values share: a common value's text, or the text of another.
+	public function hash() returns core.HashValue
+		match self 'v'
+			text(spelled) then return spelled.text.hash()
+			plainText or
+			html or
+			css or
+			javascript or
+			json or
+			octetStream or
+			formUrlEncoded or
+			noCache or
+			noStore then return self.value().hash()
+		end 'v'
+	end 'hash'
 
 	// isText is whether this is a value of other text whose text is `text`.
 	function isText(text String) returns bool

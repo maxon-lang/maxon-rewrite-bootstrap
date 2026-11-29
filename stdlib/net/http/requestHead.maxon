@@ -133,6 +133,19 @@ public type RequestHead
 		return self.fields[try at * FieldWords + word otherwise panic("RequestHead: a field line's word")]
 	end 'fieldWord'
 
+	/// Whether the head has a field named `name`, matched as `field` matches it, in place: it makes no String, so it allocates
+	/// nothing.
+	public function hasField(name HttpFieldName) returns bool
+		let lines = self.fields.count() / FieldWords
+		for f in 0 upto lines 'each'
+			let at = f * FieldWords
+			if name.matchesAt(self.bytes, start: self.fields[at], upTo: self.fields[at + 1]) 'named'
+				return true
+			end 'named'
+		end 'each'
+		return false
+	end 'hasField'
+
 	/// The value of the field named `name`, matched as names are, without regard to case, against the bytes that came: a
 	/// common name against its spelling, a custom one against its text. The values of its lines are joined by ", " where it
 	/// has several (RFC 9110 §5.3).

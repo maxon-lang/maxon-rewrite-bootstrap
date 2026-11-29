@@ -3,20 +3,22 @@
 // name in any case, so a name has one representation: `HttpFieldName from "Content-Type"` is `.contentType`, and a custom
 // name equals and hashes as another of the same text in any case. A value is a union too, a common one where the text is
 // one exactly. A module-level `let` holds a common case, or a name from a literal, as maxon's `from` allows. A request's
-// head gives each name it came with as a case, read in place, so a handler matches on it; and `HttpFields.add` refuses, by
-// its case, each field the connection states: Content-Length, Connection, Transfer-Encoding and Date.
+// head gives each name it came with as a case, read in place, so a handler matches on it, and says whether it has a field
+// with no allocation; and `HttpFields.add` refuses, by its case, each field the connection states: Content-Length,
+// Connection, Transfer-Encoding and Date.
 //> common: Content-Type true
 //> from a literal, in any case: true true
 //> custom: X-Made-By equals x-made-by: true, same hash: true, equals a common one: false
 //> of a bad token: invalidName
 //> of run-time text: Accept true
-//> values: true false text/plain
+//> values: true false text/plain, same hash: true true
 //> every common name is its case from its spelling and from its lowercase: true
 //> 0 host example.com
 //> 1 content type text/plain
 //> 2 custom X-Trace first
 //> 3 accept text/plain
 //> looked up: text/plain, first, absent
+//> has: true true false, allocated nothing: true
 //> Date: statedByTheConnection
 //> Content-Length: statedByTheConnection
 //> X-Made-By: added
@@ -153,7 +155,8 @@ function main() returns ExitCode
 	print("of run-time text: {accept.name()} {accept.equals(HttpFieldName.accept)}\n")
 	let json = HttpFieldValue from "application/json"
 	let plain = HttpFieldValue from "text/plain"
-	print("values: {json.equals(Json)} {plain.equals(HttpFieldValue.plainText)} {plain.value()}\n")
+	let plainAgain = HttpFieldValue from "text/plain"
+	print("values: {json.equals(Json)} {plain.equals(HttpFieldValue.plainText)} {plain.value()}, same hash: {plain.hash() == plainAgain.hash()} {json.hash() == Json.hash()}\n")
 	print("every common name is its case from its spelling and from its lowercase: {roundTrips()}\n")
 	let raw = "GET / HTTP/1.1\r\nhost: example.com\r\ncontent-TYPE: text/plain\r\nX-Trace: first\r\nAccept: text/plain\r\n\r\n".toByteArray()
 	let head = match consumes parseRequestHead(raw, from: 0, maxHead: 32768, maxLine: 8192, maxFields: 100) 'head'
@@ -165,6 +168,15 @@ function main() returns ExitCode
 		print("{i} {described(head.fieldName(i))} {head.fieldValue(i).value()}\n")
 	end 'each'
 	print("looked up: {lookedUp(head.field(Kind))}, {lookedUp(head.field(Trace))}, {lookedUp(head.field(HttpFieldName.cookie))}\n")
+	let host = HttpFieldName.host
+	let cookie = HttpFieldName.cookie
+	let trace = Trace
+	let before = HeapStats.threadAllocations()
+	let hasHost = head.hasField(host)
+	let hasTrace = head.hasField(trace)
+	let hasCookie = head.hasField(cookie)
+	let after = HeapStats.threadAllocations()
+	print("has: {hasHost} {hasTrace} {hasCookie}, allocated nothing: {after == before}\n")
 	print("Date: {refusalOfAdding(HttpFieldName from "Date")}\n")
 	print("Content-Length: {refusalOfAdding(HttpFieldName.contentLength)}\n")
 	print("X-Made-By: {refusalOfAdding(madeBy)}\n")

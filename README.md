@@ -7016,7 +7016,8 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   handler matches on `head.fieldName(i)`), or `custom` with its text as it came, and the common case the value is exactly, or
   `text` with its text. So the walk allocates nothing and a request whose fields are never listed pays nothing for it (an
   iterator would be a record, a box of its own). `field(name)` takes an `HttpFieldName` and compares it with the bytes that
-  came, in place and without regard to case: a common one by its usual spelling, a custom one by its text. Framing is strict: a bare CR or LF,
+  came, in place and without regard to case: a common one by its usual spelling, a custom one by its text; `hasField(name)`
+  says whether there is one, compared the same way, and allocates nothing. Framing is strict: a bare CR or LF,
   an obs-fold, whitespace before a colon, a control byte in a value, two Content-Lengths, Content-Length beside
   Transfer-Encoding, an HTTP/1.1 request with no Host, any request with two, a Host that is not a host and an optional port
   (userinfo, a path, a list, whitespace or an empty value: RFC 9112 §3.2), and a method longer than 34 bytes, which is
@@ -7130,8 +7131,8 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   answer otherwise, and `from` from a literal, `HttpFieldName from "X-Made-By"`, which checks nothing and throws nothing.
   Each has one representation: text that spells a common name in any case is its case (`HttpFieldName from
   "Content-Type"` is `.contentType`), and a value that is a common one exactly is its case, so a part compares by `equals`
-  (`Equatable`; `==` of union values is `E3066`, as in maxon) and a name hashes (`Hashable`), a custom name without regard
-  to case. `name()` and `value()` give a common case's literal, which allocates nothing, or the custom text; the head
+  (`Equatable`; `==` of union values is `E3066`, as in maxon) and hashes (`Hashable`), a custom name without regard to
+  case, so either is a key of a `Map`. `name()` and `value()` give a common case's literal, which allocates nothing, or the custom text; the head
   writer writes those bytes. A module-level `let` holds a common case (`let Kind = HttpFieldName.contentType`) or a part written
   from a literal (`let MadeBy = HttpFieldName from "X-Made-By"`), which maxon's `from` allows there whatever `init` runs, so
   a handler names its parts as constants of its module. `HttpFields` keeps its fields in the order they were added and refuses, by the case, Content-Length,
