@@ -204,34 +204,43 @@ function headerPages(total Count) returns Count
 	return pagesFor(__Raw.wrappingAdd(arenaBitmapsOffset, right: try arenaBitmaps * (total shr bitsPerByteShift) otherwise panic("an arena past the address space")))
 end 'headerPages'
 
-// findRun is the first page of the lowest free run of count pages of an arena, or noPage. Whole words of the bitmap of
-// used pages are skipped when they are full and counted when they are empty.
+// findRun is the first page of the lowest free run of count pages of an arena, or noPage. It walks the bitmap of used
+// pages a run of equal bits at a time, not a page at a time: from a page that may be free it takes the lowest free bit of
+// the word for the start of a run, then the lowest used bit after it, or the end of the word, for the run's end (a run that
+// reaches the end of a word goes on in the next).
 function findRun(arena Count, count Count) returns Count
 	let total = __Raw.loadWord(arena, offset: arenaPagesOffset)
 	let used = bitmapOf(arena, bitmap: bitmapUsed)
 	var page = __Raw.loadWord(arena, offset: arenaHintOffset)
 	var start = page
 	var run = 0 as Count
+	var seeking = true
 	while page < total 'pages'
+		let bit = page and bitmapBitMask
 		let word = __Raw.loadWord(used, offset: bitmapWord(page))
-		if (page and bitmapBitMask) == 0 and word == allBits 'full'
-			page = __Raw.wrappingAdd(page, right: pagesPerBitmapWord)
-			start = page
-			run = 0
-		end 'full' else if (page and bitmapBitMask) == 0 and word == 0 'empty'
-			run = __Raw.wrappingAdd(run, right: pagesPerBitmapWord)
-			page = __Raw.wrappingAdd(page, right: pagesPerBitmapWord)
-		end 'empty' else if ((word shr (page and bitmapBitMask)) and 1) != 0 'usedPage'
-			page = __Raw.wrappingAdd(page, right: 1)
-			start = page
-			run = 0
-		end 'usedPage' else 'freePage'
-			run = __Raw.wrappingAdd(run, right: 1)
-			page = __Raw.wrappingAdd(page, right: 1)
-		end 'freePage'
-		if run >= count 'found'
-			return start
-		end 'found'
+		if seeking 'seek'
+			let freeBits = (word xor allBits) shr bit
+			if freeBits == 0 'none'
+				page = __Raw.wrappingAdd(page, right: __Raw.wrappingSub(pagesPerBitmapWord, right: bit))
+			end 'none' else 'some'
+				page = __Raw.wrappingAdd(page, right: __Builtins.trailingZeros(freeBits))
+				start = page
+				run = 0
+				seeking = false
+			end 'some'
+		end 'seek' else 'measure'
+			let usedBits = word shr bit
+			var span = __Raw.wrappingSub(pagesPerBitmapWord, right: bit)
+			if usedBits != 0 'ends'
+				span = __Builtins.trailingZeros(usedBits)
+				seeking = true
+			end 'ends'
+			run = __Raw.wrappingAdd(run, right: span)
+			page = __Raw.wrappingAdd(page, right: span)
+			if run >= count 'found'
+				return start
+			end 'found'
+		end 'measure'
 	end 'pages'
 	return noPage
 end 'findRun'
