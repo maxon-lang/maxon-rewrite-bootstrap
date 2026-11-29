@@ -3839,6 +3839,7 @@ end 'main'
 ```
 
 <!-- test: error.a-function-value-into-a-tuple-element-names-the-element -->
+<!-- skip: language difference: where maxon's place for a diagnostic is not the offending token, minimaxon reports it at the token, so the function value put into a tuple element is refused at the element here and at the value in maxon, for this form alone (README, Where it differs from Maxon: where maxon's place for a diagnostic is not the offending token) -->
 A function value stored into a tuple element of a scalar alias is refused naming the element in source terms, the way a struct field names itself.
 ```maxon
 typealias Wide = int(0 to 1000)

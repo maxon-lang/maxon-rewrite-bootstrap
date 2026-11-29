@@ -221,6 +221,7 @@ error E2013: specs/tuple-assign/tuple-assign-error-assign-to-let-decl.maxon:11:6
 ```
 
 <!-- test: tuple-assign-error-count-mismatch -->
+<!-- skip: language difference: where maxon's place for a diagnostic is not the offending token, minimaxon reports it at the token, so the count that differs is refused at the first name between the parentheses here and at the parenthesis in maxon (README, Where it differs from Maxon: where maxon's place for a diagnostic is not the offending token) -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 

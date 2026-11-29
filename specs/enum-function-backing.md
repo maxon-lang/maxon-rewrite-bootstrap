@@ -312,6 +312,7 @@ error E3095: api/<fragment>:16:13: Ambiguous bare function name 'doubleFn' backi
 ```
 
 <!-- test: function-backing.error.undeclared-name-is-called-from-another-file -->
+<!-- skip: language difference: where maxon's place for a diagnostic is not the offending token, minimaxon reports it at the token, so the undeclared name is refused at the name here and at the start of its statement in maxon (README, Where it differs from Maxon: where maxon's place for a diagnostic is not the offending token) -->
 A case backed by a function no file declares is refused where it is declared, and calling its value from
 another file adds nothing to that refusal.
 

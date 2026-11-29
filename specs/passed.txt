@@ -4573,6 +4573,7 @@ let-reassignment-only.md: error.a-var-bound-from-a-let-moves-it
 let-reassignment-only.md: error.reassigning-a-for-variable
 let-reassignment-only.md: error.reassigning-a-let-bound-to-a-record
 let-reassignment-only.md: error.reassigning-a-let-field-through-a-variable
+let-reassignment-only.md: error.reassigning-a-let-field-through-self @x64-windows,x64-linux
 let-reassignment-only.md: error.reassigning-a-let-local
 let-reassignment-only.md: error.reassigning-a-tuple-element-of-a-let
 let-union-payloads.md: a-let-payload-binding-goes-to-a-parameter-kept-in-a-let-payload
@@ -4671,6 +4672,7 @@ library-tier-surface.md: a-scalar-builtins-member-compiles-in-the-library-tier
 library-tier-surface.md: an-array-extension-that-uses-only-the-public-methods-compiles
 library-tier-surface.md: an-async-builtins-call-in-the-library-tier-is-not-a-spawnable-function
 library-tier-surface.md: error.a-builtins-call-is-refused-outside-the-library-tiers
+library-tier-surface.md: error.a-cstr-call-is-refused-outside-the-library-tiers @x64-windows,x64-linux
 library-tier-surface.md: error.a-cstring-type-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.a-managed-file-static-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.a-managed-memory-static-is-refused-outside-the-library-tiers

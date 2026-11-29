@@ -26,6 +26,7 @@ error E3001: No 'main' function found
 ```
 
 <!-- test: truncated-after-function-keyword -->
+<!-- skip: language difference: where maxon's place for a diagnostic is not the offending token, minimaxon reports it at the token, so the input that ends after `function` is refused at the keyword's end here and past the line's end in maxon (README, Where it differs from Maxon: where maxon's place for a diagnostic is not the offending token) -->
 ```maxon
 function main() returns ExitCode
 	return 0

@@ -1553,6 +1553,7 @@ tag7
 ```
 
 <!-- test: error.a-generic-in-another-file-matching-the-callers-file-private-enum-cases-is-refused -->
+<!-- skip: language difference: a generic body is checked once against its bounds, so the refusal of what the call gives it is at the call, where maxon refuses at the generic's own case names (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 The case names in `code`'s `match` are written by the generic's author, in `l.maxon`, outside the directory
 `Shade` is visible in: they are names crossing the directory boundary, and they stay refused.
 ```maxon

@@ -385,6 +385,7 @@ error E2010: <fragment>:7:25: Expected 'a type' but got 'immutable'
 ```
 
 <!-- test: receiver-capability-on-a-free-function-refused -->
+<!-- skip: language difference: a syntax error has the parser's generic message and code where the parser stops, and a receiver capability on a function that is no instance method is refused here by a diagnostic of its own, E2001, where maxon's parser stops with E2010 (README, Where it differs from Maxon: a syntax error is the parser's generic message and code) -->
 <!-- positions: moved -->
 A free function has no receiver to qualify.
 

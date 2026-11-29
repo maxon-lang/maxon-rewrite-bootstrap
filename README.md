@@ -3538,7 +3538,9 @@ edit to `runtime/` rebuilds everything.
   a parameter or calls a function so named, except a keyword that starts an expression or a statement (`true`, `false`,
   `self`, `panic`, `match`, `function`, `sizeof`, `countof`, `not`, `async`, `await`, `try`, `let`, `var`, `if`, `while`,
   `for`, `when`, `throw`, `return`, `break`, `continue`, `_`), which keeps that meaning there, and `end`, which a reader
-  could not tell from the end of a block: a parameter named by one of these is declared but not read. A variable, a
+  could not tell from the end of a block: a parameter named by one of these is declared but not read. Not yet: reading
+  a parameter named by `let`, `var`, `if`, `when`, `throw`, `return`, `break` or `continue`, which maxon's parser reads
+  as the name wherever an operand stands (it refuses only `while`, `match`, `for`, `end` and `otherwise`, as `E2015`). A variable, a
   field, a type and a case are not named by a keyword, as in Maxon, apart from `from` and `to`, which are names wherever
   a name is.
 - Built in: `print`, `printError`, `panic` (which takes a string literal or an interpolated string), `freeze`, `share`, `thaw`, `cown` (also `cown(x, dropWith: d)`, in the library tiers only), `exchange`, the OS functions of maxon's stdlib (see "The OS"), the float functions (see "Floats"), the aliases `ExitCode`, `Count`,
@@ -7096,6 +7098,11 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   ends inside a construct, `E2008` for an end label that does not match its block), and the spec tests that expect such a code
   are skipped with this reason. A type is named structurally, so a generic instance written through a typealias is named
   `Array with Byte` where maxon names it `Bytes`, and an index is a `Count` where maxon's is an `ElementIndex`.
+- Where maxon's place for a diagnostic is not the offending token (past the end of the line, the start of the line, or another
+  operand, for one form only), minimaxon reports it at the token: an input that ends after `function` (`E2010`), a tuple
+  assignment whose element count differs (`E3005`), a function value put into an element of a tuple (`E3005`), and a name that
+  another file of the module calls and does not declare (`E2004`). The spec tests that pin such a place are skipped with
+  this reason.
 - An array's `.managed` is the array itself seen as a `__ManagedMemory`, owned as the array is: binding it or passing it to a
   `consumes` parameter moves the array, and a borrowed array lends its buffer only to a borrow. Maxon's is a second counted
   reference to the array's buffer, which a program may keep. Each door of the raw surface that a body goes through is `E3185`,

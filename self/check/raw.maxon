@@ -61,7 +61,7 @@ end 'refusesRawLibraryType'
 // refusesRawCall refuses a call that a module outside the library tiers makes of a raw static function, of a raw member of a
 // type that is not raw (a door such as `SlotKey.fromWord`), or of a method of a type of the raw surface. Any other static
 // function of such a type is called on its name, which refusesRawType refused already.
-function refusesRawCall(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, target ast.FuncID, mutates errs diag.ErrorList) returns bool
+function refusesRawCall(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, target ast.FuncID, mutates errs diag.ErrorList) returns bool
 	if p.modules[c.modIdx].inLibraryTier() or writesSelfStop(ms, call: call, target: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).intrinsic) 'tier'
 		return false
 	end 'tier'
@@ -89,15 +89,31 @@ function refusesRawCall(c Checker, p ast.Project, ms ast.ModuleState, call ast.N
 	return false
 end 'refusesRawCall'
 
-function refuseRawMember(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, name String, door ast.RawSurface, mutates errs diag.ErrorList) returns bool
-	failAt(c, p: p, ms: ms, node: call, code: diag.errRawSurfaceOutsideLibrary, msg: diag.rawMemberOutsideLibrary("{name}()", what: door.what, instead: door.instead), errs: errs)
+function refuseRawMember(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, name String, door ast.RawSurface, mutates errs diag.ErrorList) returns bool
+	if not refusesArgumentFirst(c, p: p, ms: ms, call: call, errs: errs) 'sound'
+		failAt(c, p: p, ms: ms, node: call, code: diag.errRawSurfaceOutsideLibrary, msg: diag.rawMemberOutsideLibrary("{name}()", what: door.what, instead: door.instead), errs: errs)
+	end 'sound'
 	return true
 end 'refuseRawMember'
 
-function refuseRawCall(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, ownerName String, name String, instead String, mutates errs diag.ErrorList) returns bool
-	failAt(c, p: p, ms: ms, node: call, code: diag.errRawSurfaceOutsideLibrary, msg: diag.rawCallOutsideLibrary("{ownerName}.{name}", owner: ownerName, instead: instead), errs: errs)
+function refuseRawCall(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, ownerName String, name String, instead String, mutates errs diag.ErrorList) returns bool
+	if not refusesArgumentFirst(c, p: p, ms: ms, call: call, errs: errs) 'sound'
+		failAt(c, p: p, ms: ms, node: call, code: diag.errRawSurfaceOutsideLibrary, msg: diag.rawCallOutsideLibrary("{ownerName}.{name}", owner: ownerName, instead: instead), errs: errs)
+	end 'sound'
 	return true
 end 'refuseRawCall'
+
+// refusesArgumentFirst is whether an argument of a call that a module outside the library tiers makes of a raw door is refused
+// itself. Maxon types the arguments before it refuses the door, so a raw door in an argument, which stands earlier in the
+// source, is the one it reports.
+function refusesArgumentFirst(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, mutates errs diag.ErrorList) returns bool
+	let mark = errs.count()
+	let argsRef = ast.callExprArgsRef(ms.tree(), id: call)
+	for i in 0 upto ms.tree().listLen(argsRef) 'each'
+		_ = checkExpr(c, p: p, ms: ms, e: ast.argValue(ms.tree(), id: ms.tree().listAt(argsRef, index: i) as ast.NodeID), errs: errs)
+	end 'each'
+	return failedSince(errs, mark: mark)
+end 'refusesArgumentFirst'
 
 // checkViewMember types a view of a built-in generic value, `xs.managed`: the same value as an instance of the view's type
 // at the value's type arguments, which a module outside the library tiers may not read.

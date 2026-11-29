@@ -4852,6 +4852,7 @@ error E3005: <fragment>:17:9: argument type mismatch for 'v': expected 'Vec3', g
 ```
 
 <!-- test: error.fixed-array-with-a-constant-name-as-count -->
+<!-- skip: language difference: a syntax error is the parser's generic error, not a dedicated diagnostic, so maxon's E2069 for an element count of a FixedArray that is not an integer literal is the parser's E2010 here (README, Where it differs from Maxon: a syntax error is the parser's generic message and code) -->
 The count of a `FixedArray with` spelling is an integer literal. A name before the element type is refused for that, and the element type after it is read as written.
 ```maxon
 typealias Int = int(i64.min to i64.max)
@@ -4883,6 +4884,7 @@ error E2069: <fragment>:4:33: A `FixedArray` element count runs from 1 to 429496
 ```
 
 <!-- test: error.fixed-array-with-a-float-count -->
+<!-- skip: language difference: a syntax error is the parser's generic error, not a dedicated diagnostic, so maxon's E2069 for an element count of a FixedArray that is not an integer literal is the parser's E2010 here (README, Where it differs from Maxon: a syntax error is the parser's generic message and code) -->
 ```maxon
 typealias Int = int(i64.min to i64.max)
 

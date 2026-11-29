@@ -362,7 +362,9 @@ function assignToOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleSt
 			fail(o, p: p, site: site, code: diag.errAssignToImmutable, msg: "the field '{field}' belongs to a temporary value, so assigning it changes nothing; assign it on a variable")
 			return out
 		end 'temporary'
-		requireWritable(o, p: p, ms: ms, site: site, path: path)
+		// A field written through `self` that cannot be changed is refused at the field, as maxon places it, and any other place at the statement.
+		let writeSite = offsetOfOwn(o, p: p, ms: ms, node: target) if ms.tree().kindOf(ast.memberExprObj(ms.tree(), id: target)) == ast.NodeKind.selfExpr else site
+		requireWritable(o, p: p, ms: ms, site: writeSite, path: path)
 		requireUnlent(o, p: p, ms: ms, root: path.root, site: site, s: out)
 		match consumes assignPart(o, p: p, ms: ms, st: st, target: target, path: path, s: out) 'part'
 			some(next) then return next
