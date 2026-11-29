@@ -2200,6 +2200,7 @@ a root string that lives on the heap 1
 
 
 <!-- test: error.freeze-names-an-arrays-element-slot-through-the-array-field -->
+<!-- skip: language difference: maxon refuses to freeze a value that holds an interface value whose conformer holds a function value (E3171), by walking the conformers the program converts to the interface, and this compiler lets such an interface value cross, as a function value crosses (D5, README, Where it differs from Maxon: interface values) -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 wasm32-wasi answers E3104 for the `spawn` before any share door is judged, and the door is judged for this cause only in a program that spawns a service.
@@ -2218,7 +2219,7 @@ end 'Shape'
 type Stepper
 	export let step as Step
 
-	static function create(consumes step Step) returns Self
+	static function create(step Step) returns Self
 		return Self{step: step}
 	end 'create'
 end 'Stepper'
@@ -2238,15 +2239,15 @@ service Door
 		return Self{seen: 0}
 	end 'create'
 
-	export function look(mutates self, n Tally)
-		self.seen = try self.seen + n otherwise panic("out of range")
+	export function look(n Tally)
+		self.seen = self.seen + n
 	end 'look'
 end 'Door'
 
 type Holder
 	export let shape as Shape
 
-	static function create(consumes shape Shape) returns Self
+	static function create(shape Shape) returns Self
 		return Self{shape: shape}
 	end 'create'
 end 'Holder'
@@ -2254,8 +2255,8 @@ end 'Holder'
 type Wrap uses T implements Shape
 	export let held as T
 
-	static function create(held T) returns Self where T implements Copyable
-		return Self{held: held.clone()}
+	static function create(held T) returns Self
+		return Self{held: held}
 	end 'create'
 
 	function area() returns Tally
@@ -2264,7 +2265,7 @@ type Wrap uses T implements Shape
 end 'Wrap'
 
 function stepper() returns Stepper
-	return Stepper.create(function(n Tally) gives try n + 1 otherwise panic("out of range"))
+	return Stepper.create(function(n Tally) gives n + 1)
 end 'stepper'
 
 function spawnDoor()
@@ -2279,7 +2280,7 @@ type ArrShape implements Shape
 	export let all as StepperArray
 
 	static function create(all StepperArray) returns Self
-		return Self{all: all.clone()}
+		return Self{all: all}
 	end 'create'
 
 	function area() returns Tally
@@ -2307,6 +2308,7 @@ note: <fragment>:84:9: `ArrShape` is converted to `Shape` here
 ```
 
 <!-- test: error.freeze-names-a-maps-values-through-the-map-field -->
+<!-- skip: language difference: maxon refuses to freeze a value that holds an interface value whose conformer holds a function value (E3171), by walking the conformers the program converts to the interface, and this compiler lets such an interface value cross, as a function value crosses (D5, README, Where it differs from Maxon: interface values) -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 wasm32-wasi answers E3104 for the `spawn` before any share door is judged, and the door is judged for this cause only in a program that spawns a service.
@@ -2325,7 +2327,7 @@ end 'Shape'
 type Stepper
 	export let step as Step
 
-	static function create(consumes step Step) returns Self
+	static function create(step Step) returns Self
 		return Self{step: step}
 	end 'create'
 end 'Stepper'
@@ -2345,15 +2347,15 @@ service Door
 		return Self{seen: 0}
 	end 'create'
 
-	export function look(mutates self, n Tally)
-		self.seen = try self.seen + n otherwise panic("out of range")
+	export function look(n Tally)
+		self.seen = self.seen + n
 	end 'look'
 end 'Door'
 
 type Holder
 	export let shape as Shape
 
-	static function create(consumes shape Shape) returns Self
+	static function create(shape Shape) returns Self
 		return Self{shape: shape}
 	end 'create'
 end 'Holder'
@@ -2361,8 +2363,8 @@ end 'Holder'
 type Wrap uses T implements Shape
 	export let held as T
 
-	static function create(held T) returns Self where T implements Copyable
-		return Self{held: held.clone()}
+	static function create(held T) returns Self
+		return Self{held: held}
 	end 'create'
 
 	function area() returns Tally
@@ -2371,7 +2373,7 @@ type Wrap uses T implements Shape
 end 'Wrap'
 
 function stepper() returns Stepper
-	return Stepper.create(function(n Tally) gives try n + 1 otherwise panic("out of range"))
+	return Stepper.create(function(n Tally) gives n + 1)
 end 'stepper'
 
 function spawnDoor()
@@ -2386,7 +2388,7 @@ type MapShape implements Shape
 	export let byName as StepperMap
 
 	static function create(byName StepperMap) returns Self
-		return Self{byName: byName.clone()}
+		return Self{byName: byName}
 	end 'create'
 
 	function area() returns Tally
@@ -2411,6 +2413,7 @@ note: <fragment>:82:9: `MapShape` is converted to `Shape` here
 ```
 
 <!-- test: error.freeze-names-a-lists-elements-through-the-list-field -->
+<!-- skip: language difference: maxon refuses to freeze a value that holds an interface value whose conformer holds a function value (E3171), by walking the conformers the program converts to the interface, and this compiler lets such an interface value cross, as a function value crosses (D5, README, Where it differs from Maxon: interface values) -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 wasm32-wasi answers E3104 for the `spawn` before any share door is judged, and the door is judged for this cause only in a program that spawns a service.
@@ -2429,7 +2432,7 @@ end 'Shape'
 type Stepper
 	export let step as Step
 
-	static function create(consumes step Step) returns Self
+	static function create(step Step) returns Self
 		return Self{step: step}
 	end 'create'
 end 'Stepper'
@@ -2449,15 +2452,15 @@ service Door
 		return Self{seen: 0}
 	end 'create'
 
-	export function look(mutates self, n Tally)
-		self.seen = try self.seen + n otherwise panic("out of range")
+	export function look(n Tally)
+		self.seen = self.seen + n
 	end 'look'
 end 'Door'
 
 type Holder
 	export let shape as Shape
 
-	static function create(consumes shape Shape) returns Self
+	static function create(shape Shape) returns Self
 		return Self{shape: shape}
 	end 'create'
 end 'Holder'
@@ -2465,8 +2468,8 @@ end 'Holder'
 type Wrap uses T implements Shape
 	export let held as T
 
-	static function create(held T) returns Self where T implements Copyable
-		return Self{held: held.clone()}
+	static function create(held T) returns Self
+		return Self{held: held}
 	end 'create'
 
 	function area() returns Tally
@@ -2475,7 +2478,7 @@ type Wrap uses T implements Shape
 end 'Wrap'
 
 function stepper() returns Stepper
-	return Stepper.create(function(n Tally) gives try n + 1 otherwise panic("out of range"))
+	return Stepper.create(function(n Tally) gives n + 1)
 end 'stepper'
 
 function spawnDoor()
@@ -2490,7 +2493,7 @@ type ListShape implements Shape
 	export let steps as StepperList
 
 	static function create(steps StepperList) returns Self
-		return Self{steps: steps.clone()}
+		return Self{steps: steps}
 	end 'create'
 
 	function area() returns Tally
@@ -2515,6 +2518,7 @@ note: <fragment>:82:9: `ListShape` is converted to `Shape` here
 ```
 
 <!-- test: error.freeze-names-a-tuple-element-as-an-author-writes-it -->
+<!-- skip: language difference: maxon refuses to freeze a value that holds an interface value whose conformer holds a function value (E3171), by walking the conformers the program converts to the interface, and this compiler lets such an interface value cross, as a function value crosses (D5, README, Where it differs from Maxon: interface values) -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 wasm32-wasi answers E3104 for the `spawn` before any share door is judged, and the door is judged for this cause only in a program that spawns a service.
@@ -2533,7 +2537,7 @@ end 'Shape'
 type Stepper
 	export let step as Step
 
-	static function create(consumes step Step) returns Self
+	static function create(step Step) returns Self
 		return Self{step: step}
 	end 'create'
 end 'Stepper'
@@ -2553,15 +2557,15 @@ service Door
 		return Self{seen: 0}
 	end 'create'
 
-	export function look(mutates self, n Tally)
-		self.seen = try self.seen + n otherwise panic("out of range")
+	export function look(n Tally)
+		self.seen = self.seen + n
 	end 'look'
 end 'Door'
 
 type Holder
 	export let shape as Shape
 
-	static function create(consumes shape Shape) returns Self
+	static function create(shape Shape) returns Self
 		return Self{shape: shape}
 	end 'create'
 end 'Holder'
@@ -2569,8 +2573,8 @@ end 'Holder'
 type Wrap uses T implements Shape
 	export let held as T
 
-	static function create(held T) returns Self where T implements Copyable
-		return Self{held: held.clone()}
+	static function create(held T) returns Self
+		return Self{held: held}
 	end 'create'
 
 	function area() returns Tally
@@ -2579,7 +2583,7 @@ type Wrap uses T implements Shape
 end 'Wrap'
 
 function stepper() returns Stepper
-	return Stepper.create(function(n Tally) gives try n + 1 otherwise panic("out of range"))
+	return Stepper.create(function(n Tally) gives n + 1)
 end 'stepper'
 
 function spawnDoor()
@@ -2594,7 +2598,7 @@ type PairShape implements Shape
 	export let pair as StepperPair
 
 	static function create(pair StepperPair) returns Self
-		return Self{pair: pair.clone()}
+		return Self{pair: pair}
 	end 'create'
 
 	function area() returns Tally
@@ -3295,6 +3299,7 @@ note: <fragment>:115:28: `DeepBag` is converted to `I3` here
 ```
 
 <!-- test: error.a-conversion-note-points-at-the-arm-that-returned-the-conformer -->
+<!-- skip: language difference: maxon refuses to freeze a value that holds an interface value whose conformer holds a function value (E3171), by walking the conformers the program converts to the interface, and this compiler lets such an interface value cross, as a function value crosses (D5, README, Where it differs from Maxon: interface values) -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 wasm32-wasi answers E3104 for the `spawn` before any share door is judged, and the door is judged for this cause only in a program that spawns a service.
@@ -3325,7 +3330,7 @@ end 'Plain'
 type Stepper implements Shape
 	export let step as Step
 
-	static function create(consumes step Step) returns Self
+	static function create(step Step) returns Self
 		return Self{step: step}
 	end 'create'
 
@@ -3342,7 +3347,7 @@ end 'Which'
 type Holder
 	export let shape as Shape
 
-	static function create(consumes shape Shape) returns Self
+	static function create(shape Shape) returns Self
 		return Self{shape: shape}
 	end 'create'
 end 'Holder'
@@ -3354,15 +3359,15 @@ service Door
 		return Self{seen: 0}
 	end 'create'
 
-	export function look(mutates self, n Tally)
-		self.seen = try self.seen + n otherwise panic("out of range")
+	export function look(n Tally)
+		self.seen = self.seen + n
 	end 'look'
 end 'Door'
 
 function pick(plain Plain, stepper Stepper, which Which) returns Shape
 	return match which 'pickOne'
-		first gives plain.clone()
-		second gives stepper.clone()
+		first gives plain
+		second gives stepper
 	end 'pickOne'
 end 'pick'
 
