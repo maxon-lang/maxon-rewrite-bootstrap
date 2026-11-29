@@ -128,11 +128,11 @@ function fixtureFiles(main String) returns project.SourceFiles
 	var files = project.SourceFiles.create(0)
 	files.push(fixtureFile(project.joinPath(fixtureProgram, name: "main.maxon"), text: main))
 	files.push(fixtureFile(project.joinPath(project.joinPath(fixtureLibrary, name: "core"), name: "Core.maxon"), text: "export let One = 1\n"))
-	files.push(fixtureFile(project.joinPath(project.joinPath(fixtureLibrary, name: "used"), name: "Used.maxon"), text: "public function used() returns int\n\treturn chained.reach()\nend 'used'\n"))
-	files.push(fixtureFile(project.joinPath(project.joinPath(fixtureLibrary, name: "chained"), name: "Chained.maxon"), text: "public function reach() returns int\n\treturn 1\nend 'reach'\n\nexport let = 5\n"))
-	files.push(fixtureFile(project.joinPath(project.joinPath(fixtureLibrary, name: "stray"), name: "Stray.maxon"), text: "public function stray() returns int\n\treturn 2\nend 'stray'\n\nexport let = 6\n"))
-	files.push(fixtureFile(project.joinPath(project.joinPath(fixtureLibrary, name: "shapes"), name: "Shapes.maxon"), text: "public type Box\n\texport function size() returns int\n\t\treturn 1\n\tend 'size'\nend 'Box'\n\nextension Box\n\texport function area() returns int\n\t\treturn 2\n\tend 'area'\nend 'Box'\n\nexport let = 7\n"))
-	files.push(fixtureFile(project.joinPath(project.joinPath(fixtureLibrary, name: "loud"), name: "Loud.maxon"), text: "extension String\n\texport function shout() returns String\n\t\treturn self\n\tend 'shout'\nend 'String'\n\nexport let = 8\n"))
+	files.push(fixtureFile(project.joinPath(project.joinPath(fixtureLibrary, name: "used"), name: "Used.maxon"), text: "public function used() returns ExitCode\n\treturn chained.reach()\nend 'used'\n"))
+	files.push(fixtureFile(project.joinPath(project.joinPath(fixtureLibrary, name: "chained"), name: "Chained.maxon"), text: "public function reach() returns ExitCode\n\treturn 1\nend 'reach'\n\nexport let = 5\n"))
+	files.push(fixtureFile(project.joinPath(project.joinPath(fixtureLibrary, name: "stray"), name: "Stray.maxon"), text: "public function stray() returns ExitCode\n\treturn 2\nend 'stray'\n\nexport let = 6\n"))
+	files.push(fixtureFile(project.joinPath(project.joinPath(fixtureLibrary, name: "shapes"), name: "Shapes.maxon"), text: "public type Box\n\tpublic static function create() returns Box\n\t\treturn Box\{\}\n\tend 'create'\n\n\texport function size() returns ExitCode\n\t\treturn 1\n\tend 'size'\nend 'Box'\n\nextension Box\n\texport function area() returns ExitCode\n\t\treturn 2\n\tend 'area'\nend 'Box'\n\nexport let = 7\n"))
+	files.push(fixtureFile(project.joinPath(project.joinPath(fixtureLibrary, name: "loud"), name: "Loud.maxon"), text: "extension String\n\tpublic function shout() returns String\n\t\treturn self\n\tend 'shout'\nend 'String'\n\nexport let = 8\n"))
 	return files
 end 'fixtureFiles'
 
