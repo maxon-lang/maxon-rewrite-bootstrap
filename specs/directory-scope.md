@@ -584,6 +584,7 @@ error E3008: feature2/<fragment>:11:9: function 'helper' is not exported
 ```
 
 <!-- test: error.a-sibling-directory-whose-name-contains-a-dot-is-outside-the-subtree -->
+<!-- skip: language difference: a directory is a module, named by its path as a qualifier, so its name is an identifier (E3182), where maxon's directory is a scope whose name may hold a dot (README, Where it differs from Maxon: modules are Go's) -->
 `feature.extra/` is a SIBLING of `feature/`, not a subdirectory of it. Its `.`-joined namespace is
 `feature.extra`, which begins with `feature.` — so a subtree test asked on namespaces rather than on
 directories admits it, and the separator guard that catches `feature2/` walks straight past.
@@ -605,6 +606,7 @@ error E3008: feature.extra/<fragment>:11:9: function 'helper' is not exported
 ```
 
 <!-- test: error.a-dotted-directory-is-not-the-nested-directory-it-renders-like -->
+<!-- skip: language difference: a directory is a module, named by its path as a qualifier, so its name is an identifier (E3182), where maxon's directory is a scope whose name may hold a dot (README, Where it differs from Maxon: modules are Go's) -->
 `my.dir/` and `my/dir/` are different directories that render to the same `.`-joined namespace. The
 reader is in neither the declaring directory nor beneath it.
 ```maxon
@@ -625,6 +627,7 @@ error E3008: my/dir/<fragment>:11:9: function 'helper' is not exported
 ```
 
 <!-- test: a-directory-name-containing-a-dot-is-its-own-subtree -->
+<!-- skip: language difference: a directory is a module, named by its path as a qualifier, so its name is an identifier (E3182), where maxon's directory is a scope whose name may hold a dot (README, Where it differs from Maxon: modules are Go's) -->
 The converse of the two refusals above: a dot in a directory name costs the directory nothing. Its
 own subdirectory is inside its subtree exactly as any other subdirectory is.
 ```maxon
@@ -720,6 +723,7 @@ error E3008: other/<fragment>:10:10: type 'Color' is not exported
 ```
 
 <!-- test: error.an-unmarked-types-method-is-hidden-outside-the-subtree -->
+<!-- skip: language difference: a module holds a value of a type that its visibility keeps from it and uses the members of the type that are visible to it, where maxon refuses every use of the value (README, Where it differs from Maxon: a result may be less visible than its function) -->
 A value of an unmarked type that reached a file outside the subtree exposes none of the type's methods there.
 ```maxon
 // --- file: feature/box.maxon
@@ -758,6 +762,7 @@ error E3008: other/<fragment>:28:16: type 'Box' is not exported
 ```
 
 <!-- test: error.an-unmarked-type-is-unreachable-through-a-field-outside-the-subtree -->
+<!-- skip: language difference: a module holds a value of a type that its visibility keeps from it and uses the members of the type that are visible to it, where maxon refuses every use of the value (README, Where it differs from Maxon: a result may be less visible than its function) -->
 The TYPE's visibility outranks the FIELD's: `v` is exported, and the reader still cannot reach it,
 because it may not name `Box`.
 ```maxon

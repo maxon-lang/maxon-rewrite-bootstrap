@@ -599,6 +599,7 @@ error E3008: <fragment>:28:18: type 'Box' is not exported
 ```
 
 <!-- test: error.a-hidden-types-extension-method-is-refused-through-a-value -->
+<!-- skip: language difference: a module holds a value of a type that its visibility keeps from it and uses the members of the type that are visible to it, where maxon refuses every use of the value (README, Where it differs from Maxon: a result may be less visible than its function) -->
 An extension's exported method belongs to the type it extends, and is hidden with it.
 ```maxon
 // --- file: lib/lib.maxon
@@ -639,6 +640,7 @@ error E3008: <fragment>:30:18: type 'Inner' is not exported
 ```
 
 <!-- test: error.a-hidden-enums-method-is-refused-through-a-value -->
+<!-- skip: language difference: a module holds a value of a type that its visibility keeps from it and uses the members of the type that are visible to it, where maxon refuses every use of the value (README, Where it differs from Maxon: a result may be less visible than its function) -->
 <!-- positions: moved -->
 ```maxon
 // --- file: lib/lib.maxon
@@ -674,6 +676,7 @@ error E3008: <fragment>:24:12: type 'Mode' is not exported
 ```
 
 <!-- test: error.a-hidden-enums-accessor-is-refused-through-a-value -->
+<!-- skip: language difference: a module holds a value of a type that its visibility keeps from it and uses the members of the type that are visible to it, where maxon refuses every use of the value (README, Where it differs from Maxon: a result may be less visible than its function) -->
 A case's `name`, `ordinal` and `rawValue` are members of the enum, and are hidden with it.
 ```maxon
 // --- file: lib/lib.maxon
@@ -741,6 +744,7 @@ end 'main'
 ```
 
 <!-- test: error.a-hidden-interfaces-method-is-refused-through-a-value -->
+<!-- skip: language difference: a module holds a value of a type that its visibility keeps from it and uses the members of the type that are visible to it, where maxon refuses every use of the value (README, Where it differs from Maxon: a result may be less visible than its function) -->
 A value held at an interface the reading file may not name exposes none of that interface's requirements.
 ```maxon
 // --- file: lib/lib.maxon
@@ -783,6 +787,7 @@ error E3008: <fragment>:32:12: type 'Shape' is not exported
 ```
 
 <!-- test: error.a-hidden-types-to-string-is-refused-through-interpolation -->
+<!-- skip: language difference: a module holds a value of a type that its visibility keeps from it and uses the members of the type that are visible to it, where maxon refuses every use of the value (README, Where it differs from Maxon: a result may be less visible than its function) -->
 Interpolating a value calls its type's `toString`, which is hidden with the type.
 ```maxon
 // --- file: lib/lib.maxon
@@ -980,6 +985,7 @@ error E3008: <fragment>:56:2: type 'Seq' is not exported
 ```
 
 <!-- test: error.a-hidden-enum-is-refused-through-a-match -->
+<!-- skip: language difference: a module holds a value of a type that its visibility keeps from it and uses the members of the type that are visible to it, where maxon refuses every use of the value (README, Where it differs from Maxon: a result may be less visible than its function) -->
 <!-- positions: moved -->
 Matching a value reads its case, which is a member of the enum and hidden with it.
 ```maxon
@@ -1012,6 +1018,7 @@ error E3008: <fragment>:20:2: type 'Mode' is not exported
 ```
 
 <!-- test: error.a-hidden-unions-payload-is-refused-through-a-match-binding -->
+<!-- skip: language difference: a module holds a value of a type that its visibility keeps from it and uses the members of the type that are visible to it, where maxon refuses every use of the value (README, Where it differs from Maxon: a result may be less visible than its function) -->
 <!-- positions: moved -->
 ```maxon
 // --- file: lib/lib.maxon
@@ -1045,6 +1052,7 @@ error E3008: <fragment>:22:2: type 'Reading' is not exported
 ```
 
 <!-- test: error.a-hidden-enum-is-refused-through-interpolation -->
+<!-- skip: language difference: a module holds a value of a type that its visibility keeps from it and uses the members of the type that are visible to it, where maxon refuses every use of the value (README, Where it differs from Maxon: a result may be less visible than its function) -->
 Interpolating a case prints its name, which is a member of the enum and hidden with it.
 ```maxon
 // --- file: lib/lib.maxon
