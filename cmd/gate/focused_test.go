@@ -257,3 +257,18 @@ func TestParseFocused(t *testing.T) {
 		t.Fatal("an argument that the focused gate does not take was accepted")
 	}
 }
+
+// The test that runs git is a step of its own, which the focused gate runs when the real git commands (or the test) changed, and
+// not for a change of the rest of the gate, whose tests run on a fake of them.
+func TestFocusedRunsTheRealGitTestsForAChangeOfTheGitCommands(t *testing.T) {
+	for _, path := range []string{"cmd/gate/landgit.go", "cmd/gate/landgit_test.go"} {
+		if got := chosenNames(t, path); !slices.Contains(got, realGitStep) {
+			t.Errorf("%s chose %v, want %q", path, got, realGitStep)
+		}
+	}
+	for _, path := range []string{"cmd/gate/land.go", "cmd/gate/landlock.go", "cmd/gate/main.go", "README.md"} {
+		if got := chosenNames(t, path); slices.Contains(got, realGitStep) {
+			t.Errorf("%s chose %v, want no %q", path, got, realGitStep)
+		}
+	}
+}

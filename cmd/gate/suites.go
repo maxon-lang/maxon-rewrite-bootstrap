@@ -166,6 +166,10 @@ func (r suiteRun) steps() ([]laneStep, [][]string) {
 		{step{"Go tests", func() error {
 			return quiet([]string{converterCompilerVariable + "=" + r.compiler}, "go", "test", "./...")
 		}}, "checks"},
+		// The one test that runs git is built only with its tag, so that the Go tests above do not pay for it at each run.
+		{step{realGitStep, func() error {
+			return quiet(nil, "go", "test", "-tags="+realGitTag, "-run", realGitTests, "./cmd/gate")
+		}}, "checks"},
 		{step{"selftest", func() error { return mm("selftest") }}, "checks"},
 		// Nothing compiles the runtime's source until a program is built, so this is what holds it to the language and to the
 		// signatures the compiler calls, for each target, whose branches of the source differ.

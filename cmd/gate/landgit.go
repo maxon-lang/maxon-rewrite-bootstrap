@@ -59,6 +59,13 @@ const (
 	lockTrackingRef = "refs/remotes/" + landRemote + "/land-lock"
 )
 
+const (
+	// realGitTag builds the test that runs git (landgit_test.go), which realGitStep of the gate runs, and realGitTests selects it.
+	realGitTag   = "realgit"
+	realGitTests = "^TestLandGit"
+	realGitStep  = "real git tests"
+)
+
 // rebaseConflict is a rebase that stopped on files that the two sides changed, and was aborted.
 type rebaseConflict struct{ files []string }
 
@@ -71,11 +78,23 @@ func (c *rebaseConflict) Error() string {
 // resolves its path again when it checks the log against the cache, which made the Go tests' step wait a minute for the
 // hundreds of git commands of the landing's tests.
 var gitProgram = sync.OnceValue(func() string {
-	if path, err := exec.LookPath("git"); err == nil {
+	if path, err := exec.LookPath(gitCommand); err == nil {
 		return path
 	}
-	return "git"
+	return gitCommand
 })
+
+// gitCommand is git's name, which every command of the gate that runs git is given by (run, output and quiet resolve it once).
+const gitCommand = "git"
+
+// resolved is the program to start for a command named name: git is found once for the whole process, and any other name is
+// left to the start.
+func resolved(name string) string {
+	if name == gitCommand {
+		return gitProgram()
+	}
+	return name
+}
 
 // landGit runs git in a checkout, from which the landing's commands read their answers.
 type landGit struct {

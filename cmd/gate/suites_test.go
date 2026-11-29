@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -27,7 +28,7 @@ func TestNoLaneOfAnX64HostRunsArm64Linux(t *testing.T) {
 		if err != nil || why == "" {
 			t.Errorf("%s host (host-only %v): runsTarget gave %q, %v for arm64-linux, want a reason that it does not run them", h.target, h.hostOnly, why, err)
 		}
-		if _, why, err := faultRunner(h, "arm64-linux", "overflow"); err != nil || why == "" {
+		if _, why, err := faultRunner(h, "arm64-linux", testProgram(t)); err != nil || why == "" {
 			t.Errorf("%s host (host-only %v): the fault line of arm64-linux's program has a runner (%q, %v)", h.target, h.hostOnly, why, err)
 		}
 	}
@@ -67,7 +68,7 @@ func TestTheArm64LinuxJobReachesWhatOnlyItRuns(t *testing.T) {
 			t.Errorf("the step %q is in the lane %q, which the lanes %v of the arm64 job leave out", name, steps[i].lane, reached)
 		}
 	}
-	if _, why, err := faultRunner(h, "arm64-linux", "overflow"); err != nil || why != "" {
+	if _, why, err := faultRunner(h, "arm64-linux", testProgram(t)); err != nil || why != "" {
 		t.Errorf("an arm64 Linux host does not run the fault line of arm64-linux's program: %q, %v", why, err)
 	}
 }
@@ -80,4 +81,15 @@ func TestSpecToolsFindsTheLineOfPowerShellStarts(t *testing.T) {
 	if got := specTools.FindString("12 passed, 0 failed, 3 skipped\n"); got != "" {
 		t.Errorf("found %q in a run that started no PowerShell", got)
 	}
+}
+
+// testProgram is the path of the test's own executable, a program that exists, for a test that asks which command would run it:
+// a bare name is searched for in every directory of PATH, and `go test` logs each of those lookups and checks it at each run.
+func testProgram(t *testing.T) string {
+	t.Helper()
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return exe
 }

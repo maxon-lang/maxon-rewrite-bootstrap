@@ -88,8 +88,11 @@ var schedulerTest = trigger{about: "a program of tests/ that uses the scheduler"
 var (
 	// goTestsChange is what a Go test reads: Go, and the sources that internal/entryreads, cmd/convert's and internal/abigen's
 	// tests read from self/, runtime/ and stdlib/ (a stage rule of self/ is a Go test).
-	goTestsChange   = either(goChange, under("self/", "runtime/", "stdlib/"))
-	goChange        = either(under("internal/", "cmd/"), suffixed("any .go file", ".go"), trigger{about: "go.mod, go.sum", matches: func(p string) bool { return p == "go.mod" || p == "go.sum" }})
+	goTestsChange = either(goChange, under("self/", "runtime/", "stdlib/"))
+	goChange      = either(under("internal/", "cmd/"), suffixed("any .go file", ".go"), trigger{about: "go.mod, go.sum", matches: func(p string) bool { return p == "go.mod" || p == "go.sum" }})
+	// realGitChange is what the test that runs git reads: the real git commands of the landing and the test itself. The rest of
+	// the landing's code is tried on a fake of them.
+	realGitChange   = trigger{about: "cmd/gate/landgit.go, landgit_test.go", matches: func(p string) bool { return p == "cmd/gate/landgit.go" || p == "cmd/gate/landgit_test.go" }}
 	schedulerChange = either(under("runtime/", "self/backend/", "self/ir/", "self/interp/"), schedulerTest)
 	// conversionChange is what writes specs/: the converter and the skip table, stdlib/ and specs/ themselves, and fix as it
 	// rewrites a converted test: its driver files and the checker whose diagnostics it applies, a fix chosen by the code
@@ -148,6 +151,7 @@ var focusedRules = map[string]focusRule{
 	"vet":                        when(goChange),
 	"generators":                 when(generatorChange),
 	"Go tests":                   when(goTestsChange),
+	realGitStep:                  when(realGitChange),
 	"compiler from the seed":     always,
 	"envrun":                     always,
 	"layout":                     always,

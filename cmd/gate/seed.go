@@ -133,7 +133,7 @@ func stageSeed(h host, c0 string) error {
 
 // extractTree writes the files under path at a revision of the repository below dir, at their paths in the repository.
 func extractTree(revision, path, dir string) error {
-	cmd := exec.Command("git", "archive", "--format=tar", revision, path)
+	cmd := exec.Command(gitProgram(), "archive", "--format=tar", revision, path)
 	var archive, errs bytes.Buffer
 	cmd.Stdout = &archive
 	cmd.Stderr = &errs

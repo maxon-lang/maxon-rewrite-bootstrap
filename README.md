@@ -362,7 +362,7 @@ lists a rule by its name, and a test holds every rule to a step that exists. Alw
 (`test specs --require-passed`) and the proof that the compiler reproduces itself (C2 and C3 are the same bytes). By the paths changed since `--since` (the
 merge base with `origin/main` unless given) and in the working tree: Go (`internal/`, `cmd/`, any `.go` file) adds gofmt, `go fix`, `go vet ./...` for
 windows, linux and darwin and `go test ./...`, which `self/`, `runtime/` or `stdlib/` adds alone too, since Go tests read them
-(the stage rule of `internal/entryreads`); `internal/`, a generator's input outside it (`self/diag/codes.tsv`, `messages.tsv`,
+(the stage rule of `internal/entryreads`); `cmd/gate/landgit.go` or its test adds `real git tests` (`go test -tags=realgit`, the one test that runs git); `internal/`, a generator's input outside it (`self/diag/codes.tsv`, `messages.tsv`,
 `self/driver/skips.tsv`, `self/syntax/Maxon.g4`, `runtime/hashfold.maxon`, `runtime/textops.maxon`) or a `*_gen.*` file adds the generators,
 which fail on a stale generated file; `runtime/`, `self/backend/`, `self/ir/`, `self/interp/` or a test program that uses the scheduler adds the behaviours under
 1, 2 and 4 workers; `cmd/convert/`, `self/driver/skips*`, `stdlib/`, `specs/`, or what `fix` writes them by (`self/driver/fix*.maxon`,
@@ -412,9 +412,11 @@ command waits for the landing lock.
   once more; a second refusal ends the landing.
 - **`--dry-run`** is how to try it on the real origin: it takes and releases the lock once and pushes nothing to main.
 - **The tests** run the landing's logic on a fake of its git (`landRepo` in `cmd/gate/landgit.go`, `fakeRepo` in `landfake_test.go`), with an injected clock, so that
-  they start no process and open no file (`go test` logs every file a test touches and checks the log again at each run). One test (`landgit_test.go`) runs the real
-  git commands on a bare repository and a clone, to hold them to what the fake assumes: an empty lease does not create a ref that exists, a delete by a lease that is
-  not the ref's is refused, and a push to a main that moved is refused.
+  they start no process and open no file (`go test` logs every file a test touches and checks the log again at each run). One test (`landgit_test.go`, built only with
+  the tag `realgit`) runs the real git commands on a bare repository and a clone, to hold them to what the fake assumes: an empty lease does not create a ref that
+  exists, a delete by a lease that is not the ref's is refused, a push to a main that moved is refused, a rebase over a file both sides changed is aborted and names it,
+  and the lock's holder, the squash and the reads that choose the tier answer as the fake does. The gate's step `real git tests` (`go test -tags=realgit`) runs it in
+  every full gate and in CI, and in the focused gate when `cmd/gate/landgit.go` or the test changed.
 
 The suites (`cmd/gate`) group their steps in lanes that share nothing but the compiler and the checkout: `checks` (the Go tests, `selftest`, `check runtime`
 and `check stdlib`, `check self`, the layout and `fuzz`), `builds` (the benchmarks and `self` for arm64, the cache), `debug-info` (the debug info), `specs`, the

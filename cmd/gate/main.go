@@ -293,7 +293,7 @@ func (h host) compiler(name string) string {
 // run runs a command with the gate's standard streams, its standard input empty: a program that reads it would otherwise
 // wait until a deadline ends it.
 func run(env []string, name string, args ...string) error {
-	cmd := exec.Command(name, args...)
+	cmd := exec.Command(resolved(name), args...)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	cmd.Env = append(os.Environ(), env...)
@@ -305,7 +305,7 @@ func run(env []string, name string, args ...string) error {
 
 // output runs a command and gives what it wrote to both streams, and whether it exited 0.
 func output(env []string, dir string, name string, args ...string) (string, error) {
-	cmd := exec.Command(name, args...)
+	cmd := exec.Command(resolved(name), args...)
 	var out bytes.Buffer
 	cmd.Stdout = &out
 	cmd.Stderr = &out
