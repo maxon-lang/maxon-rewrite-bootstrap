@@ -1031,9 +1031,9 @@ function runtimeIndex(i ElementIndex) returns ElementIndex
 end 'runtimeIndex'
 
 function main() returns ExitCode
-	let v = Vec3.create()
+	var v = Vec3.create()
 	try FixedArray.set(v, index: runtimeIndex(1), value: 41) otherwise panic("set")
-	return (try FixedArray.get(v, index: runtimeIndex(1)) otherwise 0) + 1
+	return try (try FixedArray.get(v, index: runtimeIndex(1)) otherwise 0) + 1 otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

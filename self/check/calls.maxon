@@ -183,6 +183,44 @@ function callSibling(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	return callMember(c, p: p, ms: ms, call: call, callee: member, errs: errs)
 end 'callSibling'
 
+// callStaticSpelling types `Type.method(value, rest...)`, an instance method of the type nt named statically, as maxon does:
+// the first argument is the value it is called on, which is of that type, and the rest are the method's arguments, so the
+// call is `value.method(rest...)`. Each of the rest may carry its parameter's label, the first one too, as maxon writes them.
+function callStaticSpelling(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, nt ast.TypeID, method ast.FuncID, mutates errs diag.ErrorList) returns ast.TypeID
+	let callee = ast.callExprCallee(ms.tree(), id: call)
+	let args = ast.callExprArgsRef(ms.tree(), id: call)
+	let receiver = ast.argValue(ms.tree(), id: ms.tree().listAt(args, index: 0) as ast.NodeID)
+	var rest = ast.U32List.create(0)
+	for i in 1 upto ms.tree().listLen(args) 'rest'
+		rest.push(ms.tree().listAt(args, index: i))
+	end 'rest'
+	if rest.count() > 0 and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).params.count() > 0 'firstLabel'
+		let first = rest[0] as ast.NodeID
+		if ast.argLabel(ms.tree(), id: first) == ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).params[0].name 'ownLabel'
+			let bare = ast.newArg(ms.ownTree, start: ms.tree().startOf(first))
+			ast.setArgValue(ms.ownTree, id: bare, value: ast.argValue(ms.tree(), id: first))
+			rest[0] = bare as diag.U32
+		end 'ownLabel'
+	end 'firstLabel'
+	let member = ast.newMemberExpr(ms.ownTree, start: ms.tree().startOf(callee))
+	ast.setMemberExprObj(ms.ownTree, id: member, value: receiver)
+	ast.setMemberExprNameRef(ms.ownTree, id: member, ref: ast.memberExprNameRef(ms.tree(), id: callee))
+	let restRef = ms.ownTree.pushList(rest)
+	ast.setCallExprArgsRef(ms.ownTree, id: call, ref: restRef)
+	ast.setCallExprCallee(ms.ownTree, id: call, value: member)
+	let mark = errs.count()
+	let result = callMember(c, p: p, ms: ms, call: call, callee: member, errs: errs)
+	if failedSince(errs, mark: mark) 'failed'
+		return result
+	end 'failed'
+	let given = ast.nodeType(c.typing, node: receiver)
+	if ast.originOf(ms.types, reads: p.types, t: given) != ast.originOf(ms.types, reads: p.types, t: nt) 'otherType'
+		failAt(c, p: p, ms: ms, node: receiver, code: diag.errTypeMismatch, msg: diag.argTypeMismatch("'self'", expected: nameOfType(p, ms: ms, t: nt), got: nameOfType(p, ms: ms, t: given)), errs: errs)
+		return ast.noType
+	end 'otherType'
+	return result
+end 'callStaticSpelling'
+
 // refuseInstanceMethodWithoutReceiver is E3193: an instance method named where there is no value to call it on.
 function refuseInstanceMethodWithoutReceiver(c Checker, p ast.Project, ms ast.ModuleState, node ast.NodeID, owner ast.TypeID, name String, mutates errs diag.ErrorList) returns ast.TypeID
 	failAt(c, p: p, ms: ms, node: node, code: diag.errInstanceMethodWithoutReceiver, msg: diag.instanceMethodWithoutReceiver(name, owner: nameOfType(p, ms: ms, t: owner)), errs: errs)
@@ -749,6 +787,9 @@ function callOnType(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 		return callFunction(c, p: p, ms: ms, call: call, kind: ast.CallKind.callStatic, target: target, hasGiven: ast.typeEntry(ms.types, reads: p.types, t: nt).typeArgs.count() > 0, given: ast.typeEntry(ms.types, reads: p.types, t: nt).typeArgs.clone(), errs: errs)
 	end 'static'
 	if sm != ast.noFunc 'instance'
+		if ms.tree().listLen(ast.callExprArgsRef(ms.tree(), id: call)) > 0 'receiverFirst'
+			return callStaticSpelling(c, p: p, ms: ms, call: call, nt: nt, method: sm, errs: errs)
+		end 'receiverFirst'
 		return refuseInstanceMethodWithoutReceiver(c, p: p, ms: ms, node: ast.callExprCallee(ms.tree(), id: call), owner: nt, name: name, errs: errs)
 	end 'instance'
 	if name == fromRawValueMethod and ast.typeKind(ms.types, reads: p.types, t: nt) == ast.TypeKind.unionTy 'unionLookup'

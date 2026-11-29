@@ -3082,6 +3082,7 @@ fixed-array.md: set-out-of-bounds-throws
 fixed-array.md: set-over-a-live-managed-element-releases-it-once
 fixed-array.md: single-element
 fixed-array.md: the-growable-arrays-buffer-still-changes-its-length
+fixed-array.md: the-members-are-functions-and-answer-to-their-static-spelling
 fixed-array.md: with-iterator-walks-a-managed-fixed-array
 float-compare-branch.md: eq-ordered-else-edge-phi
 float-compare-branch.md: eq-ordered-then-edge-phi
@@ -6417,6 +6418,7 @@ pem.md: pem.encode-refuses-an-invalid-label
 per-instance-typealias.md: a-nested-pattern-alias-compares-and-prints-unsigned
 per-instance-typealias.md: an-extension-member-of-the-programs-wins-over-the-librarys-function-member
 per-instance-typealias.md: an-extension-member-of-the-programs-wins-over-the-librarys-generic-member
+per-instance-typealias.md: an-extension-that-declares-no-member-reads-the-librarys
 per-instance-typealias.md: an-interface-extension-member-of-the-programs-wins-for-a-plain-array-beside-a-conformer-that-sorts-last
 per-instance-typealias.md: an-interface-extension-member-of-the-programs-wins-over-the-librarys
 per-instance-typealias.md: an-interface-extension-member-of-the-programs-wins-over-the-librarys-on-the-programs-own-conformer
@@ -8053,6 +8055,7 @@ static-method-statement.md: static-method-statement.void-static-through-an-inner
 static-methods.md: export-static-method
 static-methods.md: static-method-basic
 static-methods.md: static-method-no-self
+static-named-instance-method.md: a-correctly-typed-receiver-argument-still-runs
 static-named-instance-method.md: an-ordinary-method-call-through-a-generic-instance-is-unaffected
 static-stride-specialization.md: a-byte-stamp-reads-with-the-byte-arm-alone
 static-stride-specialization.md: a-known-word-stride-reads-with-no-dispatch

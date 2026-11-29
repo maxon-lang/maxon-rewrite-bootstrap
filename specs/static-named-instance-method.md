@@ -91,7 +91,7 @@ type Adder
 	end 'create'
 
 	function bump() returns Num
-		return self.value + 1
+		return try self.value + 1 otherwise panic("out of range")
 	end 'bump'
 end 'Adder'
 

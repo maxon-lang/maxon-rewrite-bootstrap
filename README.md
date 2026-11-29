@@ -4521,7 +4521,8 @@ that reaches such a method where that module sees none is `E3017` when the modul
 Inside a type's methods, and in an extension's, a bare call `helper(...)` names the method `helper` of the enclosing type, as
 a bare field name names a field: an instance method is called on `self`, a static one on the type, and either outranks a
 function of the same name. A static method has no `self`, so a bare call of an instance method in it, and a call of one
-by its type's name (`Counter.bump()`), is `E3193`. A local variable of that name comes first, and a closure or a behaviour inside the
+by its type's name with no argument (`Counter.bump()`), is `E3193`; with arguments, the first is the value it is called on,
+of that type, and the rest are the method's (`Counter.bump(c, by: 1)` is `c.bump(by: 1)`), as in maxon. A local variable of that name comes first, and a closure or a behaviour inside the
 method does not see the method.
 
 An extension of a built-in generic type names its parameters as the built-in table does: `Element` for `Array` and

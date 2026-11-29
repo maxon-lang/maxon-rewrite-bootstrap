@@ -2351,9 +2351,9 @@ typealias Numbers = Array with Number
 
 function main() returns ExitCode
 	let xs = Numbers.create(0)
-	let zs = xs.spare()
+	var zs = xs.spare()
 	zs.push(4)
-	return zs.count() as ExitCode
+	return try zs.count() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
