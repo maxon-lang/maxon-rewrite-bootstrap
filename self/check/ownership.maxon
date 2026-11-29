@@ -85,18 +85,21 @@ export type OwnFact
 	// maybe is whether only some of the paths that joined here consumed the promise by an await, so the others still hold
 	// it: a later use of it is a use of a consumed promise, and a way out drops it.
 	export var maybe as bool
+	// said is whether a use of the moved value was reported, after which a value that must be ended stays moved and its
+	// later uses say nothing more.
+	export var said as bool
 
 	export static function make(local ast.LocalID, site diag.U32, kind OwnFactKind, consumes dest OwnDest) returns OwnFact
-		return OwnFact{local: local, site: site, kind: kind, dest: dest, moves: OwnMoves.create(0), moved: 0, aroundLoop: false, maybe: false}
+		return OwnFact{local: local, site: site, kind: kind, dest: dest, moves: OwnMoves.create(0), moved: 0, aroundLoop: false, maybe: false, said: false}
 	end 'make'
 
 	// movedAt is the fact of a whole local moved out into dest, at the expression e that a later use's fix copies, or 0.
 	export static function movedAt(local ast.LocalID, site diag.U32, e ast.NodeID, consumes dest OwnDest) returns OwnFact
-		return OwnFact{local: local, site: site, kind: OwnFactKind.factMoved, dest: dest, moves: OwnMoves.create(0), moved: e, aroundLoop: false, maybe: false}
+		return OwnFact{local: local, site: site, kind: OwnFactKind.factMoved, dest: dest, moves: OwnMoves.create(0), moved: e, aroundLoop: false, maybe: false, said: false}
 	end 'movedAt'
 
 	export static function partly(local ast.LocalID, site diag.U32, consumes moves OwnMoves) returns OwnFact
-		return OwnFact{local: local, site: site, kind: OwnFactKind.factPartlyMoved, dest: OwnDest.of(OwnDestKind.destVariable), moves: moves, moved: 0, aroundLoop: false, maybe: false}
+		return OwnFact{local: local, site: site, kind: OwnFactKind.factPartlyMoved, dest: OwnDest.of(OwnDestKind.destVariable), moves: moves, moved: 0, aroundLoop: false, maybe: false, said: false}
 	end 'partly'
 
 	export function isPartial() returns bool
@@ -234,7 +237,7 @@ function sameState(a OwnState, b OwnState) returns bool
 end 'sameState'
 
 function sameFact(a OwnFact, b OwnFact) returns bool
-	if a.local != b.local or a.kind != b.kind or a.site != b.site or a.dest.kind != b.dest.kind or a.dest.name != b.dest.name or a.maybe != b.maybe or a.moves.count() != b.moves.count() 'differ'
+	if a.local != b.local or a.kind != b.kind or a.site != b.site or a.dest.kind != b.dest.kind or a.dest.name != b.dest.name or a.maybe != b.maybe or a.said != b.said or a.moves.count() != b.moves.count() 'differ'
 		return false
 	end 'differ'
 	for i in 0 upto a.moves.count() 'each'

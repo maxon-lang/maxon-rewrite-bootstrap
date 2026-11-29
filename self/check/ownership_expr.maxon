@@ -13,6 +13,9 @@ function readRoot(mutates o Ownership, p ast.Project, ms ast.ModuleState, l ast.
 		return s
 	end 'held'
 	let fact = s.factOf(l)
+	if fact.said 'said'
+		return s
+	end 'said'
 	let name = o.c.typing.locals[l as Count].name.clone()
 	if fact.kind == OwnFactKind.factMoved and promiseUsedAgain(o, p: p, site: site, fact: fact) 'awaited'
 		return without(s, l: l)
@@ -24,6 +27,10 @@ function readRoot(mutates o Ownership, p ast.Project, ms ast.ModuleState, l ast.
 			let fix = movedCloneFix(ms.tree(), fact: fact)
 			failFixed(o, p: p, site: site, code: diag.errUseAfterMove, msg: diag.useOfMovedValue(name), fix: fix)
 		end 'later'
+		// A value that must be ended stays moved: given back, its scope's end would refuse to drop what the program moved.
+		if isObliged(o, l: l) 'obliged'
+			return saidOf(s, l: l)
+		end 'obliged'
 	end 'moved' else if fact.kind == OwnFactKind.factUninitialised 'uninitialised'
 		fail(o, p: p, site: site, code: diag.errUseBeforeInit, msg: "'{name}' has no value here; assign it on every path before reading it")
 	end 'uninitialised' else 'partly'
@@ -33,6 +40,26 @@ function readRoot(mutates o Ownership, p ast.Project, ms ast.ModuleState, l ast.
 	end 'partly'
 	return without(s, l: l)
 end 'readRoot'
+
+// saidOf is s with the use of the moved value in l reported.
+function saidOf(consumes s OwnState, l ast.LocalID) returns OwnState
+	var out = s
+	match out.find(l) 'fact'
+		some(j) then out.facts[j].said = true
+		none then panic("ownership: a moved local has no fact")
+	end 'fact'
+	return out
+end 'saidOf'
+
+// isObliged is whether the local holds a value that must be ended rather than dropped, which its scope's end requires.
+function isObliged(o Ownership, l ast.LocalID) returns bool
+	for ob in o.obliged 'each'
+		if ob.local == l 'found'
+			return true
+		end 'found'
+	end 'each'
+	return false
+end 'isObliged'
 
 // movedCloneFix is the fix of a use of a local after it moved into a consumes parameter, a field of a record literal or a
 // binding: a copy moved there instead, written where it moved, so the local keeps its value. The use after the move is
