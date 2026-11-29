@@ -247,16 +247,13 @@ func emitMaxonTypes(w *writer) {
 			fn, typ, sel = "termEffects", "TermKind", "kind"
 		}
 		w.p("// %s are what an operation does besides reading its operands and writing its result: a sum of effect bits.\nexport function %s(%s %s) returns Count\n", fn, fn, sel, typ)
-		for _, o := range ops {
-			if o.Term != term {
-				continue
-			}
+		emitDispatch(w, sel, opsOf(term), func(w *writer, o op) {
 			bits := 0
 			for _, e := range opEffects(o) {
 				bits |= 1 << effectBit(e)
 			}
 			w.p("\tif %s == %s '%s'\n\t\treturn %d\n\tend '%s'\n", sel, maxonConst(o), maxonCase(o), bits, maxonCase(o))
-		}
+		})
 		w.p("\tpanic(\"ir: an operation of no kind has no effects\")\nend '%s'\n\n", fn)
 	}
 }
@@ -430,7 +427,7 @@ func emitMaxonGetters(w *writer) {
 
 func emitMaxonQueries(w *writer) {
 	w.p("// instrDef is the register an instruction writes, if it writes one.\nexport function instrDef(x Instr) returns table.Option with Reg\n")
-	for _, o := range instrOps() {
+	emitDispatch(w, "x.op", instrOps(), func(w *writer, o op) {
 		w.p("\tif x.op == %s '%s'\n", maxonConst(o), maxonCase(o))
 		switch o.Result {
 		case valueResult:
@@ -441,11 +438,11 @@ func emitMaxonQueries(w *writer) {
 			w.p("\t\treturn table.Option.none\n")
 		}
 		w.p("\tend '%s'\n", maxonCase(o))
-	}
+	})
 	w.p("\tpanic(\"ir: an instruction has no opcode\")\nend 'instrDef'\n\n")
 
 	w.p("// instrFail is the block an instruction goes to when its check fails, if it has one.\nexport function instrFail(x Instr) returns table.Option with BlockID\n")
-	for _, o := range instrOps() {
+	emitDispatch(w, "x.op", instrOps(), func(w *writer, o op) {
 		w.p("\tif x.op == %s '%s'\n", maxonConst(o), maxonCase(o))
 		x, ok := failOperand(o)
 		switch {
@@ -457,23 +454,29 @@ func emitMaxonQueries(w *writer) {
 			w.p("\t\treturn table.Option.some(%s(x))\n", maxonGetter(o, x))
 		}
 		w.p("\tend '%s'\n", maxonCase(o))
-	}
+	})
 	w.p("\tpanic(\"ir: an instruction has no opcode\")\nend 'instrFail'\n\n")
 
-	w.p("// instrCanFail is whether an instruction has a block it goes to when its check fails, which instrFail gives.\nexport function instrCanFail(x Instr) returns bool\n\treturn match x.op 'op'\n")
-	w.p("\t\topNone gives false\n")
+	// Only the operations that have a check are asked of, and every other one is the answer at the end: a pass asks it of
+	// every instruction it visits, and nearly none can fail.
+	w.p("// instrCanFail is whether an instruction has a block it goes to when its check fails, which instrFail gives.\nexport function instrCanFail(x Instr) returns bool\n")
+	var checked []op
 	for _, o := range instrOps() {
-		x, ok := failOperand(o)
-		switch {
-		case !ok:
-			w.p("\t\t%s gives false\n", maxonCase(o))
-		case optional(x):
-			w.p("\t\t%s gives %s(x)\n", maxonCase(o), maxonHas(o, x))
-		default:
-			w.p("\t\t%s gives true\n", maxonCase(o))
+		if _, ok := failOperand(o); ok {
+			checked = append(checked, o)
 		}
 	}
-	w.p("\tend 'op'\nend 'instrCanFail'\n\n")
+	emitDispatch(w, "x.op", checked, func(w *writer, o op) {
+		x, _ := failOperand(o)
+		w.p("\tif x.op == %s '%s'\n", maxonConst(o), maxonCase(o))
+		if optional(x) {
+			w.p("\t\treturn %s(x)\n", maxonHas(o, x))
+		} else {
+			w.p("\t\treturn true\n")
+		}
+		w.p("\tend '%s'\n", maxonCase(o))
+	})
+	w.p("\treturn false\nend 'instrCanFail'\n\n")
 }
 
 func emitMaxonVisitors(w *writer) {
@@ -492,12 +495,9 @@ func emitMaxonVisitors(w *writer) {
 		}
 		w.p("end '%s'\n\n", iface)
 		w.p("// %s calls the method of the visitor for the %s of %s.\nexport function %s(mutates visitor V, f IrFunction, %s %s) uses V where V implements %s\n", dispatch, sel, v, dispatch, v, rec, iface)
-		for _, o := range ops {
-			if o.Term != term {
-				continue
-			}
+		emitDispatch(w, v+"."+sel, opsOf(term), func(w *writer, o op) {
 			w.p("\tif %s.%s == %s '%s'\n\t\tvisitor.visit%s(f, %s: %s)\n\t\treturn\n\tend '%s'\n", v, sel, maxonConst(o), maxonCase(o), o.Name, v, v, maxonCase(o))
-		}
+		})
 		w.p("\tpanic(\"ir: %s\")\nend '%s'\n\n", what, dispatch)
 	}
 }
@@ -697,10 +697,7 @@ func emitMaxonRegisters(w *writer) {
 			doc = "// termReads appends the registers a terminator reads to out, in the order of its operands: its value and the\n// arguments of its edges.\n"
 		}
 		w.p("%sexport function %s(f IrFunction, %s %s, mutates out RegList)\n", doc, fn, v, rec)
-		for _, o := range ops {
-			if o.Term != term {
-				continue
-			}
+		emitDispatch(w, v+"."+selectorOf(term), opsOf(term), func(w *writer, o op) {
 			w.p("\tif %s.%s == %s '%s'\n", v, recordSelector(o), maxonConst(o), maxonCase(o))
 			for _, x := range o.Operands {
 				g := maxonGetter(o, x)
@@ -714,12 +711,12 @@ func emitMaxonRegisters(w *writer) {
 				}
 			}
 			w.p("\t\treturn\n\tend '%s'\n", maxonCase(o))
-		}
+		})
 		w.p("\tpanic(\"ir: %s\")\nend '%s'\n\n", what, fn)
 	}
 
 	w.p("// instrWrites appends the registers an instruction writes to out: its result, and the error of a call that throws.\nexport function instrWrites(x Instr, mutates out RegList)\n")
-	for _, o := range instrOps() {
+	emitDispatch(w, "x.op", instrOps(), func(w *writer, o op) {
 		w.p("\tif x.op == %s '%s'\n", maxonConst(o), maxonCase(o))
 		switch o.Result {
 		case valueResult:
@@ -734,7 +731,7 @@ func emitMaxonRegisters(w *writer) {
 			}
 		}
 		w.p("\t\treturn\n\tend '%s'\n", maxonCase(o))
-	}
+	})
 	w.p("\tpanic(\"ir: an instruction has no opcode\")\nend 'instrWrites'\n\n")
 	emitMaxonRenames(w)
 	emitMaxonPools(w)
@@ -891,10 +888,7 @@ func emitMaxonRenames(w *writer) {
 			pools = "mutates args RegList, cases CaseList"
 		}
 		w.p("%sexport function %s(mutates %s %s, %s, names RegList)\n", doc, fn, v, rec, pools)
-		for _, o := range ops {
-			if o.Term != term {
-				continue
-			}
+		emitDispatch(w, v+"."+selectorOf(term), opsOf(term), func(w *writer, o op) {
 			w.p("\tif %s.%s == %s '%s'\n", v, recordSelector(o), maxonConst(o), maxonCase(o))
 			for _, x := range o.Operands {
 				g := maxonGetter(o, x)
@@ -908,7 +902,7 @@ func emitMaxonRenames(w *writer) {
 				}
 			}
 			w.p("\t\treturn\n\tend '%s'\n", maxonCase(o))
-		}
+		})
 		w.p("\tpanic(\"ir: %s\")\nend '%s'\n\n", what, fn)
 	}
 
@@ -921,6 +915,15 @@ func emitMaxonRenames(w *writer) {
 		}
 	}
 	w.p("\tpanic(\"ir: an instruction that names no slot is given one\")\nend 'setInstrSlot'\n\n")
+}
+
+// selectorOf is the field of a record of terminators when term is set, and of instructions otherwise, that says which
+// operation it is.
+func selectorOf(term bool) string {
+	if term {
+		return "kind"
+	}
+	return "op"
 }
 
 // recordSelector is the field of a record that says which operation it is.
