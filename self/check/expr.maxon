@@ -1166,6 +1166,12 @@ function checkCast(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 		if retags(ms.types, reads: p.types, a: src, b: target) 'identity'
 			return target
 		end 'identity'
+		if ast.isTupleType(ms.types, reads: p.types, t: src) and ast.isTupleType(ms.types, reads: p.types, t: target) 'tuple'
+			if checkTupleCast(c, p: p, ms: ms, off: off, src: src, target: target, errs: errs) 'converts'
+				return target
+			end 'converts'
+			return ast.noType
+		end 'tuple'
 		if ast.typeEntry(ms.types, reads: p.types, t: target).typeArgs.count() > 0 and not ast.typeEntry(ms.types, reads: p.types, t: target).isTuple 'container'
 			checkFailCaused(c.modID, off: off, code: diag.errCastTargetIsAContainer, msg: diag.castTargetIsAContainer(nameOfType(p, ms: ms, t: target), source: nameOfType(p, ms: ms, t: src)), cause: rawSurfaceCauseOfTypes(p, ms: ms, a: target, b: src), errs: errs)
 			return ast.noType
@@ -1198,6 +1204,44 @@ function checkCast(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 	failCast(c, p: p, ms: ms, off: off, src: src, target: target, errs: errs)
 	return ast.noType
 end 'checkCast'
+
+// checkTupleCast is whether a tuple of the type src converts to the tuple type target, as maxon's tuple casts do: element
+// by element, each a cast of its own, a number to another number type and a tuple to another tuple, and every other element
+// to a type it retags to.
+function checkTupleCast(c Checker, p ast.Project, ms ast.ModuleState, off diag.U32, src ast.TypeID, target ast.TypeID, mutates errs diag.ErrorList) returns bool
+	let n = ast.typeEntry(ms.types, reads: p.types, t: target).typeArgs.count()
+	let m = ast.typeEntry(ms.types, reads: p.types, t: src).typeArgs.count()
+	if m != n 'arity'
+		checkFail(c.modID, off: off, code: diag.errUnsafeCast, msg: diag.castFormsAValue("a tuple of {m} elements", target: "a tuple of {n} elements", remedy: "a tuple converts only to a tuple with the same number of elements"), errs: errs)
+		return false
+	end 'arity'
+	for i in 0 upto n 'each'
+		let a = ast.typeEntry(ms.types, reads: p.types, t: src).typeArgs[i]
+		let b = ast.typeEntry(ms.types, reads: p.types, t: target).typeArgs[i]
+		if retags(ms.types, reads: p.types, a: a, b: b) 'carried'
+			continue
+		end 'carried'
+		if ast.isTupleType(ms.types, reads: p.types, t: a) and ast.isTupleType(ms.types, reads: p.types, t: b) 'nested'
+			if not checkTupleCast(c, p: p, ms: ms, off: off, src: a, target: b, errs: errs) 'refused'
+				return false
+			end 'refused'
+			continue
+		end 'nested'
+		let toNumber = typeHasKind(p, ms: ms, t: b, kind: ast.TypeKind.intRange) or typeHasKind(p, ms: ms, t: b, kind: ast.TypeKind.floatRange)
+		let fromInteger = typeHasKind(p, ms: ms, t: a, kind: ast.TypeKind.intRange)
+		let fromNumber = fromInteger or typeHasKind(p, ms: ms, t: a, kind: ast.TypeKind.floatRange)
+		if toNumber and fromNumber and (fromInteger or typeHasKind(p, ms: ms, t: b, kind: ast.TypeKind.floatRange)) 'number'
+			continue
+		end 'number'
+		if ast.typeEntry(ms.types, reads: p.types, t: b).typeArgs.count() > 0 and not ast.isTupleType(ms.types, reads: p.types, t: b) 'container'
+			checkFail(c.modID, off: off, code: diag.errCastTargetIsAContainer, msg: diag.castTargetIsAContainer(nameOfType(p, ms: ms, t: b), source: nameOfType(p, ms: ms, t: a)), errs: errs)
+			return false
+		end 'container'
+		failCast(c, p: p, ms: ms, off: off, src: a, target: b, errs: errs)
+		return false
+	end 'each'
+	return true
+end 'checkTupleCast'
 
 // checkFamilyCast types a cast to the `Self` of a static function of an extension of a primitive family: a number of the
 // family converts to it, and which type `Self` is, so which values fit, is known only to each instance, so the range analysis

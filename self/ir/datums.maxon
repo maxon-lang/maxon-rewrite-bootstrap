@@ -295,10 +295,10 @@ function datumCast(mutates b DatumBuild, p ast.Project, ms ast.ModuleState, modu
 	if ast.typeKind(ms.types, reads: p.types, t: target) == ast.TypeKind.interfaceTy 'boxes'
 		return false
 	end 'boxes'
-	if ast.castRebrands(ms.types, reads: p.types, target: target) 'rebrand'
+	let source = exprType(p, module: module, node: inner)
+	if ast.castRebrands(ms.types, reads: p.types, src: source, target: target) 'rebrand'
 		return datumWord(b, p: p, ms: ms, module: module, e: inner, w: w)
 	end 'rebrand'
-	let source = exprType(p, module: module, node: inner)
 	if ast.typeKind(ms.types, reads: p.types, t: source) != ast.TypeKind.constInt or ast.typeKind(ms.types, reads: p.types, t: target) != ast.TypeKind.intRange 'notInteger'
 		return false
 	end 'notInteger'

@@ -419,18 +419,21 @@ function visitCastExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 		return lowerRecoveryCast(l, p: p, ms: ms, e: e, inner: inner, target: castTy)
 	end 'recovered'
 	let v = lowerExpr(l, p: p, ms: ms, e: inner)
-	if ast.castRebrands(ms.types, reads: p.types, target: castTy) 'rebrand'
+	var source = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: inner))
+	if ast.castRebrands(ms.types, reads: p.types, src: source, target: castTy) 'rebrand'
 		// The value is the operand's, which the ownership pass gave it; a cast to an interface is the box its operand was
 		// put in.
 		return v
 	end 'rebrand'
 	let fails = arithInfoAt(p, module: l.module, node: e).fails
 	let fail = overflowTo(l, p: p, ms: ms, fails: fails)
+	if ast.isTupleType(ms.types, reads: p.types, t: castTy) 'tuple'
+		return convertedTuple(l, p: p, ms: ms, site: siteOf(l, p: p, node: e), v: v, src: source, target: castTy, fails: fails, fail: fail)
+	end 'tuple'
 	if ast.typeKind(ms.types, reads: p.types, t: castTy) == ast.TypeKind.floatRange 'float'
 		return floatConverted(l, p: p, ms: ms, v: v, e: inner, target: castTy, fails: fails)
 	end 'float'
 	requireInt(p, ms: ms, t: castTy)
-	var source = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: inner))
 	if ast.familyOfSelf(ms.types, reads: p.types, t: written) != ast.noType and ast.typeKind(ms.types, reads: p.types, t: source) == ast.TypeKind.constInt 'constant'
 		// The checker could not tell whether a constant fits the instance's range, which the check against the widest
 		// integer does.
@@ -439,6 +442,54 @@ function visitCastExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 	fit(l, p: p, ms: ms, v: v, target: castTy, source: source, fails: fails, fail: fail)
 	return v
 end 'visitCastExpr'
+
+// convertedTuple is the tuple v of the type src converted to the tuple type target (ast.tupleConverts): a copy of it, the
+// numbers of whose elements are converted where they stand, as the two types hold every element in the same words. The
+// copy is in flight while an element's conversion can fail.
+function convertedTuple(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, site diag.Site, v Reg, src ast.TypeID, target ast.TypeID, fails Byte, fail BlockID) returns Reg
+	let copy = copyValue(l, p: p, ms: ms, site: site, v: v, t: src)
+	let mark = l.pending.count()
+	if owning(regKind(l, v: copy)) 'owned'
+		let ty = dropType(l, p: p, ms: ms, t: src)
+		l.pending.push(PendingDrop.ofReg(copy, ty: ty))
+	end 'owned'
+	convertElements(l, p: p, ms: ms, obj: copy, src: src, target: target, fails: fails, fail: fail)
+	popPending(l, n: mark)
+	return copy
+end 'convertedTuple'
+
+// convertElements converts the elements of the tuple of the type src at obj, which is the converted value's own, to the
+// element types of the tuple type target.
+function convertElements(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, obj Reg, src ast.TypeID, target ast.TypeID, fails Byte, fail BlockID)
+	for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: target).typeArgs.count() 'each'
+		let a = ast.typeEntry(ms.types, reads: p.types, t: src).typeArgs[i]
+		let b = ast.typeEntry(ms.types, reads: p.types, t: target).typeArgs[i]
+		let offset = recordFieldOffset(ms.types, reads: p.types, owner: src, index: i)
+		if ast.tupleConverts(ms.types, reads: p.types, src: a, target: b) 'nested'
+			let inner = newReg(l, kind: IrKind.kindScalar)
+			match holding(ms.types, reads: p.types, b: p.builtins, t: a, holder: Holder.inField(src, index: i)) 'holding'
+				heldInline(_) then emit(l, i: newFieldAddr(inner, obj: obj, offset: offset))
+				heldBox then emit(l, i: newLoadField(inner, obj: obj, offset: offset))
+				heldWord or
+				heldString or
+				heldPacked panic("ir: a tuple element of a tuple that is held neither in the tuple's words nor in a box")
+				heldAddress(_) panic("ir: a tuple element of a tuple that is held neither in the tuple's words nor in a box")
+			end 'holding'
+			convertElements(l, p: p, ms: ms, obj: inner, src: a, target: b, fails: fails, fail: fail)
+		end 'nested' else if a != b and ast.isFloatType(ms.types, reads: p.types, t: b) 'float'
+			let x = newReg(l, kind: IrKind.kindScalar)
+			emit(l, i: newLoadField(x, obj: obj, offset: offset))
+			let f = floatOfType(l, p: p, ms: ms, v: x, t: a)
+			let d = floatFitted(l, p: p, ms: ms, d: f, target: b, fails: fails)
+			emit(l, i: newStoreField(obj, offset: offset, src: d, borrow: false))
+		end 'float' else if a != b and ast.typeKind(ms.types, reads: p.types, t: b) == ast.TypeKind.intRange 'integer'
+			// An integer is the same word in either type, so the conversion only checks it.
+			let x = newReg(l, kind: IrKind.kindScalar)
+			emit(l, i: newLoadField(x, obj: obj, offset: offset))
+			fit(l, p: p, ms: ms, v: x, target: b, source: a, fails: fails, fail: fail)
+		end 'integer'
+	end 'each'
+end 'convertElements'
 
 function requireInt(p ast.Project, ms ast.ModuleState, t ast.TypeID)
 	if ast.typeKind(ms.types, reads: p.types, t: t) != ast.TypeKind.intRange 'range'

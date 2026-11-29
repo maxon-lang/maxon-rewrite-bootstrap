@@ -2078,12 +2078,39 @@ export function isFunctionType(tt TypeSlot, reads TypeTable, t TypeID) returns b
 	return t != noType and typeKind(tt, reads: reads, t: t) == TypeKind.funcTy
 end 'isFunctionType'
 
-// castRebrands is whether a cast to target changes only the type of its value: a cast to anything but a number converts
-// nothing, so its value is the operand's.
-export function castRebrands(tt TypeSlot, reads TypeTable, target TypeID) returns bool
+// castRebrands is whether a cast of a value of src to target changes only the type of its value: a cast to anything but a
+// number or a tuple that converts its elements converts nothing, so its value is the operand's.
+export function castRebrands(tt TypeSlot, reads TypeTable, src TypeID, target TypeID) returns bool
 	let k = typeKind(tt, reads: reads, t: target)
-	return k != TypeKind.intRange and k != TypeKind.floatRange
+	return k != TypeKind.intRange and k != TypeKind.floatRange and not tupleConverts(tt, reads: reads, src: src, target: target)
 end 'castRebrands'
+
+// tupleConverts is whether a cast of a tuple of the type src to the tuple type target converts a number of some element,
+// at any depth, to another number type, which makes a new tuple, as maxon's does.
+export function tupleConverts(tt TypeSlot, reads TypeTable, src TypeID, target TypeID) returns bool
+	if src == target or not isTupleType(tt, reads: reads, t: src) or not isTupleType(tt, reads: reads, t: target) 'notTuples'
+		return false
+	end 'notTuples'
+	let n = typeEntry(tt, reads: reads, t: target).typeArgs.count()
+	if typeEntry(tt, reads: reads, t: src).typeArgs.count() != n 'arity'
+		return false
+	end 'arity'
+	for i in 0 upto n 'each'
+		let a = typeEntry(tt, reads: reads, t: src).typeArgs[i]
+		let b = typeEntry(tt, reads: reads, t: target).typeArgs[i]
+		if a != b and isNumberKind(typeKind(tt, reads: reads, t: a)) and isNumberKind(typeKind(tt, reads: reads, t: b)) 'number'
+			return true
+		end 'number'
+		if tupleConverts(tt, reads: reads, src: a, target: b) 'nested'
+			return true
+		end 'nested'
+	end 'each'
+	return false
+end 'tupleConverts'
+
+function isNumberKind(k TypeKind) returns bool
+	return k == TypeKind.intRange or k == TypeKind.floatRange
+end 'isNumberKind'
 
 // castRecovers is whether a cast of a value of src to target takes a value out of an interface value: a cast of an interface
 // value to an interface is the value itself.

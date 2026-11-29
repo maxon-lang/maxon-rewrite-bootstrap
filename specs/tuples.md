@@ -4591,13 +4591,13 @@ type Holder
 		return Self{p: (1, 2, "abc")}
 	end 'create'
 
-	function swap()
+	function swap(mutates self)
 		self.p = (7, 8, "xyz")
 	end 'swap'
 end 'Holder'
 
 function main() returns ExitCode
-	let h = Holder.create()
+	var h = Holder.create()
 	let t = h.p as OtherTriple
 	h.swap()
 	let n = 5
@@ -4719,6 +4719,7 @@ Stack trace:
 ```
 
 <!-- test: a-call-result-cast-to-a-narrower-tuple-alias-panics-on-an-element-outside-it -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
 ```maxon
 typealias MyWord = int(0 to 100000)
 
@@ -4940,6 +4941,7 @@ error E3009: <fragment>:14:12: Cannot cast from enum to int
 ```
 
 <!-- test: a-try-call-result-cast-to-a-narrower-tuple-alias-panics-on-an-element-outside-it -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
 ```maxon
 typealias MyWord = int(0 to 100000)
 
@@ -4996,7 +4998,7 @@ typealias BigPair = (Big, Big)
 
 function main() returns ExitCode
 	var wide = (1 as Big, 2 as Big)
-	let narrow = wide as SmallPair
+	let narrow = try wide as SmallPair otherwise panic("out of range")
 	wide.0 = 5000
 	print("{narrow.0}\n")
 	let small = (1 as Small, 2 as Small)

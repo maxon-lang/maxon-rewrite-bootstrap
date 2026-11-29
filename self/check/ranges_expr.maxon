@@ -1206,6 +1206,9 @@ function castText(p ast.Project, ms ast.ModuleState, ty ast.TypeID) returns Stri
 	if ast.isFloatType(ms.types, reads: p.types, t: ty) 'float'
 		return "the value may not fit {nameOfType(p, ms: ms, t: ty)} ({floatRangeText(p, ms: ms, t: ty)}){operandFix("")}"
 	end 'float'
+	if ast.isTupleType(ms.types, reads: p.types, t: ty) 'tuple'
+		return "the value may not fit {nameOfType(p, ms: ms, t: ty)}: an element may lie outside the range of its element there{operandFix("")}"
+	end 'tuple'
 	return "the value may not fit {nameOfType(p, ms: ms, t: ty)} ({typeSpan(ms.types, reads: p.types, t: ty).lo.toString()} to {typeSpan(ms.types, reads: p.types, t: ty).hi.toString()}){operandFix("")}"
 end 'castText'
 
@@ -1488,7 +1491,11 @@ function rangeCastExpr(mutates r Ranges, p ast.Project, ms ast.ModuleState, e as
 		end 'converted'
 		return noSpan()
 	end 'ofFamily'
-	if ast.castRebrands(ms.types, reads: p.types, target: ty) 'rebrand'
+	if ast.tupleConverts(ms.types, reads: p.types, src: src, target: ty) 'tuple'
+		rangeFail(r, p: p, ms: ms, e: e, fails: tupleConversionFails(p, ms: ms, src: src, ty: ty), why: Unchecked.cast(ty))
+		return noSpan()
+	end 'tuple'
+	if ast.castRebrands(ms.types, reads: p.types, src: src, target: ty) 'rebrand'
 		return noSpan()
 	end 'rebrand'
 	return rangeConverted(r, p: p, ms: ms, e: e, v: v, src: typeOf(r, e: operand), ty: ty, why: Unchecked.cast(ty))
@@ -1522,6 +1529,24 @@ function rangeConverted(mutates r Ranges, p ast.Project, ms ast.ModuleState, e a
 	rangeFail(r, p: p, ms: ms, e: e, fails: conversionFails(p, ms: ms, v: v, src: src, ty: ty), why: why)
 	return reinterpreted(p, ms: ms, v: v, src: src, ty: ty).clamp(typeSpan(ms.types, reads: p.types, t: ty))
 end 'rangeConverted'
+
+// tupleConversionFails is how the conversion of a tuple of the type src to the tuple type ty can fail: as any of its
+// elements' conversions can, each taken over every value of its type.
+function tupleConversionFails(p ast.Project, ms ast.ModuleState, src ast.TypeID, ty ast.TypeID) returns Byte
+	var fails = ast.failNone
+	for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: ty).typeArgs.count() 'each'
+		let a = ast.typeEntry(ms.types, reads: p.types, t: src).typeArgs[i]
+		let b = ast.typeEntry(ms.types, reads: p.types, t: ty).typeArgs[i]
+		if ast.isTupleType(ms.types, reads: p.types, t: b) 'nested'
+			fails = fails or tupleConversionFails(p, ms: ms, src: a, ty: b)
+		end 'nested' else if a != b and ast.isFloatType(ms.types, reads: p.types, t: b) 'float'
+			fails = fails or floatConversionFails(p, ms: ms, src: a, dst: b)
+		end 'float' else if a != b and typeHasKind(p, ms: ms, t: b, kind: ast.TypeKind.intRange) 'integer'
+			fails = fails or conversionFails(p, ms: ms, v: typeSpan(ms.types, reads: p.types, t: a), src: a, ty: b)
+		end 'integer'
+	end 'each'
+	return fails
+end 'tupleConversionFails'
 
 // conversionFails is how the conversion of the values v of the integer type src to the integer type ty can fail.
 function conversionFails(p ast.Project, ms ast.ModuleState, v Span, src ast.TypeID, ty ast.TypeID) returns Byte

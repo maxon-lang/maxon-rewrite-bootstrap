@@ -19,6 +19,13 @@ function floatOf(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, v
 		emit(l, i: newIntToFloat(d, src: v, unsigned: false))
 		return d
 	end 'raw'
+	return floatOfType(l, p: p, ms: ms, v: v, t: t)
+end 'floatOf'
+
+// floatOfType is the double of the value v of the number type t: an integer constant is its double, and any other integer
+// converts.
+function floatOfType(mutates l Lowerer, p ast.Project, ms ast.ModuleState, v Reg, t ast.TypeID) returns Reg
+	let kind = ast.typeKind(ms.types, reads: p.types, t: t)
 	if kind == ast.TypeKind.constInt 'constant'
 		return konst(l, value: floatWord(ast.floatFromInt(ast.typeEntry(ms.types, reads: p.types, t: t).minVal)))
 	end 'constant'
@@ -31,7 +38,7 @@ function floatOf(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, v
 		return v
 	end 'float'
 	panic("lower: {ast.typeName(ms.types, reads: p.types, t: t)} is no number to make a float of")
-end 'floatOf'
+end 'floatOfType'
 
 function fBinOpOfText(op String) returns FBinOp
 	return match op 'op'
@@ -86,6 +93,11 @@ end 'floatNegation'
 // outside it, a double below the range, above it, or a NaN, fails with overflow.
 function floatConverted(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, v Reg, e ast.NodeID, target ast.TypeID, fails Byte) returns Reg
 	let d = floatOf(l, p: p, ms: ms, v: v, e: e)
+	return floatFitted(l, p: p, ms: ms, d: d, target: target, fails: fails)
+end 'floatConverted'
+
+// floatFitted is the double d checked against the range of the float type target, where fails says it may lie outside.
+function floatFitted(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, d Reg, target ast.TypeID, fails Byte) returns Reg
 	if (fails and (ast.failBelow or ast.failAbove)) == 0 'fits'
 		return d
 	end 'fits'
@@ -99,7 +111,7 @@ function floatConverted(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleS
 	emit(l, i: newFCmp(atMost, op: CmpOp.cmpLe, left: d, right: hi))
 	branchUnless(l, cond: atMost, fail: fail)
 	return d
-end 'floatConverted'
+end 'floatFitted'
 
 // floatArg is the double of the argument of a float function.
 function floatArg(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, args RegList) returns Reg

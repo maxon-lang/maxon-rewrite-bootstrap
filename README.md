@@ -6461,8 +6461,10 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   `.clone()`, and so does naming it in a `for (a, b) in xs` over a collection of them. A tuple of bare numbers has the ranges of
   its numbers (`(int(1 to 1), int(2 to 2))`, for the messages that name it), not `(int, int)`, and two tuple literals of
   different numbers are two types. The spelling `t._0` of an element that some of Maxon's specs use is written `t.0` by
-  `cmd/convert`. Not supported: a cast between tuple types (`E3009`, `E3226`), a tuple of a type parameter read by field in a
-  generic body, a one-element target list `(x) = e`,
+  `cmd/convert`. A cast between tuple types converts element by element, as maxon's does, into a new tuple (a copy, so the
+  operand stays its owner's), and one that may narrow an element fails with `overflow` as the element's cast would, so it
+  takes a `try` where maxon's traps at run time. Not supported: a cast that changes an element's capability (`E3226`), a
+  tuple of a type parameter read by field in a generic body, a one-element target list `(x) = e`,
   and the `E3064` lint on a tuple assignment of nothing but `_`.
 - **The debugger** is maxon's batch mode on x64 Windows only; its interactive REPL, which reads the commands from standard
   input, waits for a built-in that reads it (minimaxon has none yet), and `until`, `pause`, `detach`, the green-thread

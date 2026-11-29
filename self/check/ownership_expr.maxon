@@ -770,7 +770,7 @@ function visitExprOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleS
 			let moved = consume(o, p: p, ms: ms, e: operand, dest: OwnDest.of(OwnDestKind.destCast), s: s)
 			return failed(o, p: p, ms: ms, e: e, s: moved)
 		end 'interface'
-		if ast.castRebrands(ms.types, reads: p.types, target: ownType(o, node: e)) 'rebrand'
+		if ast.castRebrands(ms.types, reads: p.types, src: ownType(o, node: operand), target: ownType(o, node: e)) 'rebrand'
 			// The cast gives the same value, which the value it makes shares or takes over.
 			return consume(o, p: p, ms: ms, e: operand, dest: OwnDest.of(OwnDestKind.destCast), s: s)
 		end 'rebrand'
