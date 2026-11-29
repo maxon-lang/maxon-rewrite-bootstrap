@@ -145,7 +145,7 @@ export function utf8DecodeAt(s String, pos BytePos) returns Codepoint
 		let b1 = try s.byteAt(pos + 1) otherwise 'b1Err'
 			panic("utf8DecodeAt: 2-byte seq continuation out of bounds")
 		end 'b1Err'
-		return (try (b0 and Utf8TwoByteLeadMask) shl Utf8ContinuationShift otherwise panic("out of range")) or (b1 and Utf8ContinuationMask)
+		return (((b0 and Utf8TwoByteLeadMask) as Count) shl Utf8ContinuationShift) or ((b1 and Utf8ContinuationMask) as Count)
 	end 'two'
 	if b0 < 240 'three'
 		if not utf8WidthFits(s, pos: pos, width: 3) 'threeTruncated'
@@ -157,7 +157,7 @@ export function utf8DecodeAt(s String, pos BytePos) returns Codepoint
 		let b2 = try s.byteAt(pos + 2) otherwise 'b2Err'
 			panic("utf8DecodeAt: 3-byte seq byte 2 out of bounds")
 		end 'b2Err'
-		return (try (b0 and Utf8ThreeByteLeadMask) shl (Utf8ContinuationShift * 2) otherwise panic("out of range")) or (try (b1 and Utf8ContinuationMask) shl Utf8ContinuationShift otherwise panic("out of range")) or (b2 and Utf8ContinuationMask)
+		return (((b0 and Utf8ThreeByteLeadMask) as Count) shl (Utf8ContinuationShift * 2)) or (((b1 and Utf8ContinuationMask) as Count) shl Utf8ContinuationShift) or ((b2 and Utf8ContinuationMask) as Count)
 	end 'three'
 	if not utf8WidthFits(s, pos: pos, width: 4) 'fourTruncated'
 		return b0
@@ -171,7 +171,8 @@ export function utf8DecodeAt(s String, pos BytePos) returns Codepoint
 	let b3 = try s.byteAt(pos + 3) otherwise 'b3Err'
 		panic("utf8DecodeAt: 4-byte seq byte 3 out of bounds")
 	end 'b3Err'
-	return (try (b0 and Utf8FourByteLeadMask) shl (Utf8ContinuationShift * 3) otherwise panic("out of range")) or (try (b1 and Utf8ContinuationMask) shl (Utf8ContinuationShift * 2) otherwise panic("out of range")) or (try (b2 and Utf8ContinuationMask) shl Utf8ContinuationShift otherwise panic("out of range")) or (b3 and Utf8ContinuationMask)
+	let value = (((b0 and Utf8FourByteLeadMask) as Count) shl (Utf8ContinuationShift * 3)) or (((b1 and Utf8ContinuationMask) as Count) shl (Utf8ContinuationShift * 2)) or (((b2 and Utf8ContinuationMask) as Count) shl Utf8ContinuationShift) or ((b3 and Utf8ContinuationMask) as Count)
+	return try value as Codepoint otherwise panic("utf8DecodeAt: a 4-byte sequence decodes past U+10FFFF")
 end 'utf8DecodeAt'
 
 let Utf8LeadMarkers = ByteArray from [0x00, 0x00, 0xC0, 0xE0, 0xF0]

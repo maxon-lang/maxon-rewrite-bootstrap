@@ -7178,7 +7178,10 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   no element type); a test that uses a mapped operation as a tool runs.
 - **A shift past the width overflows.** `shl` whose result is past the range of its type fails with `overflow`, as `+`
   does (see "Checked arithmetic"), so `7 shl 65` is a failure a `try` handles, where maxon's gives 0. The spec tests that
-  shift past the width are skipped with that reason.
+  shift past the width are skipped with that reason. A shift is also done in its left operand's type: `b shl 10` of a
+  `Byte` 200 is past `Byte` and fails, where maxon's computes it in the 64-bit word and checks only the value's
+  destination. A wider destination does not make one operation wider, so a program that means the wider shift widens the
+  operand (`(b as Count) shl 10`); the spec tests that shift a narrow operand past its type are skipped with that reason.
 - **Signed arithmetic does not wrap.** `+`, `-`, `*` and unary `-` whose result is past the range of its type fail with
   `overflow` at the full word too, so `try a + b otherwise` of `int(i64.min to i64.max)` values handles `i64.max + 1`, where
   maxon's wraps it to `i64.min` as the instruction does. So is a cast between a signed and an unsigned integer type: `as`
