@@ -379,7 +379,7 @@ grandchild itself before it returns, because a descendant a case leaves running 
 	end 'holderExecutable'
 
 	function holderArguments() returns StringArray
-		let argv = StringArray.create(0)
+		var argv = StringArray.create(0)
 		argv.push("/c")
 		argv.push("start")
 		argv.push("/b")
@@ -398,7 +398,7 @@ grandchild itself before it returns, because a descendant a case leaves running 
 	end 'holderExecutable'
 
 	function holderArguments() returns StringArray
-		let argv = StringArray.create(0)
+		var argv = StringArray.create(0)
 		argv.push("-c")
 		argv.push("sleep 30 & exit 0")
 		return argv
@@ -414,16 +414,16 @@ function hasExited(child StreamingSubprocess) returns bool
 end 'hasExited'
 
 function main() returns ExitCode
-	let child = try StreamingSubprocess.spawn(holderExecutable(), arguments: holderArguments()) otherwise return 2
+	var child = try StreamingSubprocess.spawn(holderExecutable(), arguments: holderArguments()) otherwise return 2
 	child.closeStdin()
-	let pump = try ChildPump.of(child) otherwise return 3
+	var pump = try ChildPump.of(child) otherwise return 3
 	var streamsClosed = 0 as Count
 	while not hasExited(child) 'untilExit'
 		let event = pump.next(50)
 		match event 'event'
 			said or
 			silent then continue
-			closed then streamsClosed = streamsClosed + 1
+			closed then streamsClosed = try streamsClosed + 1 otherwise panic("out of range")
 			broke(_, reason) then panic("a stream of the child broke: {reason}")
 			exhausted then panic("the grandchild did not hold the child's output open")
 		end 'event'
@@ -451,7 +451,7 @@ anchor settles it as spent, nothing is written, and the program goes on.
 function main() returns ExitCode
 	#if os(Windows)
 		let exe = MxExecutable.path(try FilePath.from("C:/Windows/System32/cmd.exe") otherwise return 2)
-		let argv = StringArray.create(0)
+		var argv = StringArray.create(0)
 		argv.push("/c")
 		argv.push("findstr")
 		argv.push("x*")
@@ -459,9 +459,9 @@ function main() returns ExitCode
 		let exe = MxExecutable.path(try FilePath.from("/bin/cat") otherwise return 2)
 		let argv = StringArray.create(0)
 	#endif
-	let child = try StreamingSubprocess.spawn(exe, arguments: argv) otherwise return 3
-	let pump = try ChildPump.of(child) otherwise return 4
-	let feed = StdinFeed.afterLine("anchor", line: "late")
+	var child = try StreamingSubprocess.spawn(exe, arguments: argv) otherwise return 3
+	var pump = try ChildPump.of(child) otherwise return 4
+	var feed = StdinFeed.afterLine("anchor", line: "late")
 	child.closeStdin()
 	feed.offer(PumpEvent.said(StdioStream.stdout, text: "anchor"), child: child, pump: pump)
 	_ = try child.wait() otherwise return 5
@@ -488,11 +488,12 @@ function main() returns ExitCode
 	if CommandLine.args().count() > 1 'childMode'
 		print("ready\n")
 		sleep(1000)
-		let received = try Console.stdin().readToEnd() otherwise return 9
+		var streamReader = Console.stdin()
+		let received = try streamReader.readToEnd() otherwise return 9
 		print("{received.count()}\n")
 		return 0
 	end 'childMode'
-	let argv = StringArray.create(0)
+	var argv = StringArray.create(0)
 	argv.push("count")
 	var builder = ""
 	var filled = 0 as Count
@@ -536,7 +537,7 @@ function main() returns ExitCode
 		return 0
 	end 'childMode'
 	let exe = MxExecutable.path(try Process.executablePath() otherwise return 2)
-	let argv = StringArray.create(0)
+	var argv = StringArray.create(0)
 	argv.push("emit")
 	var builder = ""
 	var filled = 0 as Count
@@ -544,12 +545,12 @@ function main() returns ExitCode
 		builder = "{builder}x"
 		filled = filled + 1
 	end 'fill'
-	let child = try StreamingSubprocess.spawn(exe, arguments: argv) otherwise return 3
+	var child = try StreamingSubprocess.spawn(exe, arguments: argv) otherwise return 3
 	let pid = try child.processId() otherwise return 5
-	let pump = try ChildPump.of(child) otherwise return 4
-	let feed = StdinFeed.afterLine("anchor", line: builder)
+	var pump = try ChildPump.of(child) otherwise return 4
+	var feed = StdinFeed.afterLine("anchor", line: builder)
 	feed.offer(PumpEvent.said(StdioStream.stdout, text: "anchor"), child: child, pump: pump)
-	let capture = StreamCapture.create()
+	var capture = StreamCapture.create()
 	let tail = PumpTail.begin(2000, capMs: 10000).drainAndRelease(pump, child: child, into: capture)
 	var waitedMs = 0 as DurationMs
 	while Process.isAlive(pid) and waitedMs < ChildEndsWithinMs 'untilEnded'
@@ -679,11 +680,11 @@ function main() returns ExitCode
 		return 0
 	end 'childMode'
 	let exe = MxExecutable.path(try Process.executablePath() otherwise return 2)
-	let argv = StringArray.create(0)
+	var argv = StringArray.create(0)
 	argv.push("emit")
-	let child = try StreamingSubprocess.spawn(exe, arguments: argv) otherwise return 3
+	var child = try StreamingSubprocess.spawn(exe, arguments: argv) otherwise return 3
 	child.closeStdin()
-	let pump = try ChildPump.of(child) otherwise return 4
+	var pump = try ChildPump.of(child) otherwise return 4
 	var heard = ""
 	var pumping = true
 	while pumping 'pumping'
@@ -1029,7 +1030,7 @@ function shown(health OutputHealth) returns String
 end 'shown'
 
 function main() returns ExitCode
-	let capture = StreamCapture.create()
+	var capture = StreamCapture.create()
 	let before = shown(capture.health)
 	capture.heard(StdioStream.stdout, text: "kept")
 	capture.broken(StdioStream.stderr, reason: "first")

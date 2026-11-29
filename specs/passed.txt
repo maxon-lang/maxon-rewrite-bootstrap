@@ -8634,11 +8634,17 @@ store-detaches-before-it-stores.md: a-store-into-an-immortal-literal-never-reach
 store-detaches-before-it-stores.md: a-store-over-a-viewed-element-that-owes-a-destructor-releases-it
 store-detaches-before-it-stores.md: a-store-over-an-element-that-owes-a-destructor-releases-it
 store-detaches-before-it-stores.md: consecutive-stores-with-computed-words-land-in-order
+stream-reader.md: a-blank-line-passes-through-the-child-pump @arm64-macos
 stream-reader.md: a-child-output-read-after-release-answers-closed
 stream-reader.md: a-child-stderr-is-read-by-exact-count
 stream-reader.md: a-child-stdout-is-read-by-line-and-by-count-from-one-buffer
 stream-reader.md: a-child-stdout-is-read-line-by-line-then-ended
+stream-reader.md: a-feed-larger-than-the-pipe-reaches-a-child-that-reads-late @arm64-macos
 stream-reader.md: a-line-longer-than-the-cap-is-refused-and-consumes-nothing
+stream-reader.md: a-stdin-feed-whose-childs-stdin-the-owner-closed-settles-without-writing @arm64-macos
+stream-reader.md: a-stream-capture-keeps-the-first-failure-it-was-told-of @arm64-macos
+stream-reader.md: a-tail-reads-the-output-that-is-left-when-the-stdin-watch-finishes-first @arm64-macos
+stream-reader.md: releasing-a-child-whose-grandchild-holds-stdout-does-not-strand-the-reader @arm64-macos
 streaming-subprocess-env.md: streaming-subprocess-env.inherit-updating-reaches-the-streaming-child
 streaming-subprocess-nonblocking.md: streaming-subprocess-nonblocking.a-blank-line-is-a-line-and-not-the-end
 streaming-subprocess-nonblocking.md: streaming-subprocess-nonblocking.after-release-poll-exit-answers-running-and-a-read-answers-closed
@@ -9015,6 +9021,7 @@ subprocess.md: subprocess-a-child-that-writes-before-it-reads-gets-its-whole-std
 subprocess.md: subprocess-a-child-the-program-starts-keeps-the-default-sigpipe-action
 subprocess.md: subprocess-a-deadline-ends-the-grandchild-the-child-started
 subprocess.md: subprocess-a-detached-launch-of-a-directory-is-access-denied-not-a-job-refusal
+subprocess.md: subprocess-a-fed-child-run-that-exits-before-reading-ends-with-the-output-it-wrote @arm64-macos
 subprocess.md: subprocess-a-megabyte-fed-to-a-child-that-closes-its-stdin-after-a-pause-ends-in-the-childs-own-exit
 subprocess.md: subprocess-a-megabyte-fed-to-a-child-that-exits-unread-ends-in-the-childs-own-exit
 subprocess.md: subprocess-a-missing-redirect-file-is-spawn-failed
@@ -9062,6 +9069,7 @@ subprocess.md: subprocess-streaming-a-blank-line-is-not-the-end-of-the-stream
 subprocess.md: subprocess-streaming-a-direct-write-is-refused-while-a-payload-is-queued
 subprocess.md: subprocess-streaming-a-megabyte-written-to-a-child-that-has-exited-is-refused-as-ioFailed
 subprocess.md: subprocess-streaming-a-second-queued-payload-is-refused-while-the-first-is-pending
+subprocess.md: subprocess-streaming-a-stdin-feed-to-a-child-that-has-exited-settles @arm64-macos
 subprocess.md: subprocess-streaming-a-write-to-a-child-that-closed-its-stdin-and-went-on-running-is-refused
 subprocess.md: subprocess-streaming-a-write-to-a-child-that-has-exited-is-refused-as-ioFailed
 subprocess.md: subprocess-streaming-an-empty-queued-payload-still-refuses-a-direct-write

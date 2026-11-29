@@ -4367,9 +4367,9 @@ function main() returns ExitCode
 		let exe = MxExecutable.path(try FilePath.from("/bin/sh") otherwise return 2)
 		let argv = StringArray from ["-c", "exit 7"]
 	#endif
-	let child = try StreamingSubprocess.spawn(exe, arguments: argv) otherwise return 3
-	let pump = try ChildPump.of(child) otherwise return 4
-	let feed = StdinFeed.afterLine("anchor", line: "late")
+	var child = try StreamingSubprocess.spawn(exe, arguments: argv) otherwise return 3
+	var pump = try ChildPump.of(child) otherwise return 4
+	var feed = StdinFeed.afterLine("anchor", line: "late")
 	let code = try child.wait() otherwise return 5
 	feed.offer(PumpEvent.said(StdioStream.stdout, text: "anchor"), child: child, pump: pump)
 	pump.stop()
@@ -4403,9 +4403,9 @@ function main() returns ExitCode
 		builder = "{builder}x"
 		filled = filled + 1
 	end 'fill'
-	let child = try StreamingSubprocess.spawn(exe, arguments: argv) otherwise return 3
-	let pump = try ChildPump.of(child) otherwise return 4
-	let feed = StdinFeed.afterLine("anchor", line: builder)
+	var child = try StreamingSubprocess.spawn(exe, arguments: argv) otherwise return 3
+	var pump = try ChildPump.of(child) otherwise return 4
+	var feed = StdinFeed.afterLine("anchor", line: builder)
 	let code = try child.wait() otherwise return 5
 	feed.offer(PumpEvent.said(StdioStream.stdout, text: "anchor"), child: child, pump: pump)
 	pump.stop()
@@ -4432,7 +4432,7 @@ function main() returns ExitCode
 		print("ready\n")
 		return 7
 	end 'childMode'
-	let argv = StringArray.create(0)
+	var argv = StringArray.create(0)
 	argv.push("exits")
 	var builder = ""
 	var filled = 0 as Count
