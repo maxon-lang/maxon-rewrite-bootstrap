@@ -1176,7 +1176,7 @@ typealias TaskStates = Array with TaskState
 // tasks of the earliest phase that has any, by the state and the errors of each task; of a phase that reports the first
 // module only, those of the first module in module order that has any. A loop that the register allocator refuses in a
 // generic is refused once, however many modules' instances meet it.
-function keepEarliestErrors(mods ast.ModuleList, graph TaskGraph, states TaskStates, errors ErrorLists, earlier Count, mutates errs diag.ErrorList)
+function keepEarliestErrors(graph TaskGraph, states TaskStates, errors ErrorLists, earlier Count, mutates errs diag.ErrorList)
 	var failed = earlier > 0
 	var failedPhase = phaseOf(Stage.parse)
 	for t in 0 upto states.count() 'phases'
@@ -1221,12 +1221,7 @@ function keepEarliestErrors(mods ast.ModuleList, graph TaskGraph, states TaskSta
 		if reportsFirstModule(graph.tasks[t].stage) and t != reported 'notFirst'
 			continue 'tasks'
 		end 'notFirst'
-		let past = phaseOf(graph.tasks[t].stage) > failedPhase
 		for i in 0 upto errors[t].count() 'errors'
-			if past and errors[t][i].unqualified != "" and ast.namedElsewhere(mods, e: errors[t][i]) 'unfound'
-				// A bare name of another module's declaration, met past the module's failure, is reported once that is fixed.
-				continue 'errors'
-			end 'unfound'
 			if not refusedAlready(kept, e: errors[t][i]) 'new'
 				kept.push(errors[t][i].clone())
 			end 'new'

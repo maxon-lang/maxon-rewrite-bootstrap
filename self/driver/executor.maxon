@@ -466,7 +466,7 @@ function finishCompile(ctx frozen with Context, mutates station ProjectStation, 
 	end 'products' else if station.homes != ctx.compile.modules 'some'
 		panic("driver: the compile ends with {station.homes} of the modules' homes")
 	end 'some'
-	keepEarliestErrors(station.p.modules, graph: ctx.graph, states: station.states, errors: station.errors, earlier: station.earlier, errs: station.errs)
+	keepEarliestErrors(ctx.graph, states: station.states, errors: station.errors, earlier: station.earlier, errs: station.errs)
 	if station.timings.enabled 'report'
 		reportTimings(station.timings, p: station.p, goal: ctx.compile.goal, first: ctx.compile.first)
 	end 'report'

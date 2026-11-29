@@ -515,7 +515,7 @@ function runStages(mutates p ast.Project, from Stage, memory project.SourceFiles
 	if run.timings.enabled 'report'
 		reportTimings(run.timings, p: p, goal: goal, first: first)
 	end 'report'
-	keepEarliestErrors(p.modules, graph: run.graph, states: run.states, errors: run.errors, earlier: run.earlierErrors, errs: errs)
+	keepEarliestErrors(run.graph, states: run.states, errors: run.errors, earlier: run.earlierErrors, errs: errs)
 	endUnchecked(run, p: p)
 	endCheck(run)
 	return run
