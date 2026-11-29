@@ -119,11 +119,11 @@ type Facility struct {
 
 // Facilities are the parts of the library that some systems lack.
 var Facilities = []Facility{
-	// TLS is not brought over yet (README, "Where it differs from Maxon"): stdlib/net/tls has maxon's record layer and codecs,
-	// whose types a program may name, and declares the types of a session that the HTTP library names, which are named here,
-	// with maxon's sessions, so that a spec test that names one is skipped as unsupported.
+	// TLS is not brought over yet (README, "Where it differs from Maxon"): stdlib/net/tls has maxon's record layer, codecs and
+	// handshakes, whose types a program may name, and declares the types of a session that the HTTP library names, which are
+	// named here, with maxon's sessions, so that a spec test that names one is skipped as unsupported.
 	{Name: "TLS", Types: []string{
-		"TlsError", "TlsClientOptions", "TlsServerOptions", "TlsApplicationProtocol", "TlsIdentity", "TlsClient", "TlsListener", "TlsStream",
+		"TlsError", "TlsClientOptions", "TlsServerOptions", "TlsApplicationProtocol", "TlsClient", "TlsListener", "TlsStream",
 	}, Missing: []OS{Windows, Linux, MacOS}, Why: "TLS is not brought over yet"},
 }
 

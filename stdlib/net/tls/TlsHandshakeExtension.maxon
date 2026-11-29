@@ -112,7 +112,7 @@ public union TlsExtensionBlock
 	listed(extensions TlsExtensionArray)
 end 'TlsExtensionBlock'
 
-export enum TlsExtensionKind
+enum TlsExtensionKind
 	serverName = 0
 	maxFragmentLength = 1
 	statusRequest = 5
@@ -140,7 +140,7 @@ export enum TlsExtensionKind
 	keyShare = 51
 	renegotiationInfo = 65281
 
-	export function code() returns TlsExtensionType
+	function code() returns TlsExtensionType
 		return try self.rawValue as TlsExtensionType otherwise panic("out of range")
 	end 'code'
 
@@ -149,7 +149,7 @@ export enum TlsExtensionKind
 	end 'isDecodedInTls12ServerHello'
 end 'TlsExtensionKind'
 
-export function tlsIsTls12ServerHelloExtension(extensionType TlsExtensionType) returns bool
+function tlsIsTls12ServerHelloExtension(extensionType TlsExtensionType) returns bool
 	let kind = try TlsExtensionKind.fromRawValue(extensionType) otherwise return false
 	return kind.isDecodedInTls12ServerHello()
 end 'tlsIsTls12ServerHelloExtension'
@@ -179,10 +179,10 @@ enum TlsExtensionContext
 end 'TlsExtensionContext'
 
 type TlsRawExtension
-	export let extensionType as TlsExtensionType
+	let extensionType as TlsExtensionType
 	var storedData as ByteArray
 
-	export function data() returns ByteArray
+	function data() returns ByteArray
 		return storedData.clone()
 	end 'data'
 

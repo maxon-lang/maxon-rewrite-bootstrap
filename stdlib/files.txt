@@ -75,6 +75,20 @@ helpers/tls/TlsKeyExchange.maxon net/tls
 helpers/tls/Tls12Prf.maxon net/tls
 helpers/tls/Tls13KeySchedule.maxon net/tls
 helpers/tls/TlsTranscript.maxon net/tls
+helpers/tls/TlsSignatures.maxon net/tls
+helpers/tls/TlsSession.maxon net/tls graduated
+helpers/tls/TlsPeerAuthentication.maxon net/tls
+helpers/tls/TlsIdentity.maxon net/tls
+helpers/tls/TlsClientConfig.maxon net/tls
+helpers/tls/TlsServerConfig.maxon net/tls
+helpers/tls/Tls12Handshake.maxon net/tls
+helpers/tls/Tls12ClientFlow.maxon net/tls graduated
+helpers/tls/Tls12ServerFlow.maxon net/tls graduated
+helpers/tls/TlsClientHandshake.maxon net/tls graduated
+helpers/tls/TlsServerHandshake.maxon net/tls graduated
+helpers/tls/TlsReplay.maxon net/tls graduated
+helpers/tls/TlsClientReplay.maxon net/tls
+helpers/tls/TlsServerReplay.maxon net/tls
 helpers/http/httpHelpers.maxon net/http graduated
 HttpClient.maxon net/http
 Testing.maxon testing

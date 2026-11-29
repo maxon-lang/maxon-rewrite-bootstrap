@@ -64,12 +64,12 @@ public type Tls13Secrets
 	end 'create'
 end 'Tls13Secrets'
 
-export type Tls13HandshakeStage
+type Tls13HandshakeStage
 	var earlySecret as ByteArray
-	export var handshakeSecret as ByteArray
-	export var clientTrafficSecret as ByteArray
-	export var serverTrafficSecret as ByteArray
-	export var masterSecret as ByteArray
+	var handshakeSecret as ByteArray
+	var clientTrafficSecret as ByteArray
+	var serverTrafficSecret as ByteArray
+	var masterSecret as ByteArray
 
 	export static function create(earlySecret ByteArray, handshakeSecret ByteArray, clientTrafficSecret ByteArray, serverTrafficSecret ByteArray, masterSecret ByteArray) returns Tls13HandshakeStage
 		return Self{earlySecret: earlySecret.clone(), handshakeSecret: handshakeSecret.clone(), clientTrafficSecret: clientTrafficSecret.clone(), serverTrafficSecret: serverTrafficSecret.clone(), masterSecret: masterSecret.clone()}
@@ -77,8 +77,8 @@ export type Tls13HandshakeStage
 end 'Tls13HandshakeStage'
 
 type Tls13ApplicationStage
-	export var clientTrafficSecret as ByteArray
-	export var serverTrafficSecret as ByteArray
+	var clientTrafficSecret as ByteArray
+	var serverTrafficSecret as ByteArray
 	var exporterSecret as ByteArray
 
 	export static function create(clientTrafficSecret ByteArray, serverTrafficSecret ByteArray, exporterSecret ByteArray) returns Tls13ApplicationStage
@@ -148,7 +148,7 @@ public type Tls13KeySchedule
 		return Tls13Secrets.create(handshake.earlySecret, handshakeSecret: handshake.handshakeSecret, clientHandshakeTrafficSecret: handshake.clientTrafficSecret, serverHandshakeTrafficSecret: handshake.serverTrafficSecret, masterSecret: handshake.masterSecret, clientApplicationTrafficSecret0: application.clientTrafficSecret, serverApplicationTrafficSecret0: application.serverTrafficSecret, exporterMasterSecret: application.exporterSecret)
 	end 'keySchedule'
 
-	export static function handshakeStage(suite Tls13CipherSuite, sharedSecret ByteArray, helloHash ByteArray) returns Tls13HandshakeStage throws Tls13KeyScheduleError
+	static function handshakeStage(suite Tls13CipherSuite, sharedSecret ByteArray, helloHash ByteArray) returns Tls13HandshakeStage throws Tls13KeyScheduleError
 		if sharedSecret.count() == 0 'sharedSecret'
 			throw Tls13KeyScheduleError.invalidSharedSecretLength
 		end 'sharedSecret'
@@ -166,7 +166,7 @@ public type Tls13KeySchedule
 		return Tls13HandshakeStage.create(earlySecret, handshakeSecret: handshakeSecret, clientTrafficSecret: clientHandshake, serverTrafficSecret: serverHandshake, masterSecret: masterSecret)
 	end 'handshakeStage'
 
-	export static function applicationStage(suite Tls13CipherSuite, masterSecret ByteArray, serverFinishedHash ByteArray) returns Tls13ApplicationStage throws Tls13KeyScheduleError
+	static function applicationStage(suite Tls13CipherSuite, masterSecret ByteArray, serverFinishedHash ByteArray) returns Tls13ApplicationStage throws Tls13KeyScheduleError
 		try tls13RequireSecret(suite, secret: masterSecret)
 		try tls13RequireHash(suite, hash: serverFinishedHash)
 		let hash = suite.hashAlgorithm()

@@ -40,11 +40,11 @@ interface TlsRecordOpener
 	function open(mutates self, record ByteArray) returns TlsOpenedRecord throws TlsRecordError
 end 'TlsRecordOpener'
 
-export typealias TlsRecordVersion = int(0 to u16.max) implements TlsWireValue
+typealias TlsRecordVersion = int(0 to u16.max) implements TlsWireValue
 
 public let tlsRecordHeaderBytes = 5
 
-export let tlsRecordVersion = 0x0303
+let tlsRecordVersion = 0x0303
 
 public let tlsRecordTypeOffset = 0
 
@@ -96,8 +96,8 @@ end 'tlsAead'
 type TlsRecordState
 	var aead as aead.Aead
 	var kind as TlsAeadKind
-	export var iv as ByteArray
-	export var next as TlsSequenceNumber
+	var iv as ByteArray
+	var next as TlsSequenceNumber
 	var exhausted as bool
 
 	export static function create(kind TlsAeadKind, key ByteArray, iv ByteArray, sequenceNumber TlsSequenceNumber) returns TlsRecordState

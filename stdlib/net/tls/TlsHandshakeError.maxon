@@ -68,7 +68,7 @@ function tlsRecordFailure(failure TlsRecordError) returns TlsHandshakeError
 	end 'failure'
 end 'tlsRecordFailure'
 
-export function tlsVerifyFailure(failure x509.X509VerifyError) returns TlsHandshakeError
+function tlsVerifyFailure(failure x509.X509VerifyError) returns TlsHandshakeError
 	return match failure 'failure'
 		unknownAuthority gives TlsHandshakeError.unknownCa
 		expired or
@@ -86,7 +86,7 @@ export function tlsVerifyFailure(failure x509.X509VerifyError) returns TlsHandsh
 	end 'failure'
 end 'tlsVerifyFailure'
 
-export function tlsParseFailure(failure x509.X509Error) returns TlsHandshakeError
+function tlsParseFailure(failure x509.X509Error) returns TlsHandshakeError
 	return match failure 'failure'
 		unsupportedAlgorithm gives TlsHandshakeError.unsupportedCertificate
 		invalidEncoding or

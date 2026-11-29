@@ -22,7 +22,7 @@ let tls12RandomBytes = 32
 
 let tls12MasterSecretBytes = 48
 
-export let tls12VerifyDataBytes = 12
+let tls12VerifyDataBytes = 12
 
 let tls12MasterSecretLabel = "master secret"
 

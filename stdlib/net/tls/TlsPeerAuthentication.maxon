@@ -1,0 +1,70 @@
+public interface TlsPeerAuthenticator
+	function verifyChain(mutates self, leaf ByteArray, intermediates ByteArrays, host x509.X509VerifyHost) throws TlsHandshakeError
+	function verifySignature(scheme TlsSignatureScheme, key x509.X509PublicKey, message ByteArray, signature ByteArray) throws TlsHandshakeError
+	function authenticates() returns bool
+end 'TlsPeerAuthenticator'
+
+public union TlsVerificationTime
+	current
+	fixed(at UnixSeconds)
+
+	public function seconds() returns UnixSeconds
+		return match self 'time'
+			current gives clock.WallClock.nowUnixSeconds()
+			fixed(at) gives at
+		end 'time'
+	end 'seconds'
+end 'TlsVerificationTime'
+
+public union TlsPeerRefusal
+	none
+	refused(reason x509.X509VerifyError)
+end 'TlsPeerRefusal'
+
+public type TlsX509Peer implements TlsPeerAuthenticator
+	export let anchors as x509.X509RootPool
+	export var now as UnixSeconds
+	export var purpose as x509.X509Purpose
+	public var refusal as TlsPeerRefusal
+
+	public static function create(roots ByteArrays, now UnixSeconds, purpose x509.X509Purpose) returns TlsX509Peer
+		return Self{anchors: thaw(x509.X509RootPool.create(roots)), now: now, purpose: purpose, refusal: TlsPeerRefusal.none}
+	end 'create'
+
+	export static function trusting(anchors frozen with x509.X509RootPool, now UnixSeconds, purpose x509.X509Purpose) returns TlsX509Peer
+		return Self{anchors: thaw(anchors), now: now, purpose: purpose, refusal: TlsPeerRefusal.none}
+	end 'trusting'
+
+	function verifyChain(mutates self, leaf ByteArray, intermediates ByteArrays, host x509.X509VerifyHost) throws TlsHandshakeError
+		_ = try x509.X509.verifyUnder(leaf, intermediates: intermediates, anchors: freeze(anchors.clone()), host: host, now: now, purpose: purpose) otherwise (failure) 'refused'
+			refusal = TlsPeerRefusal.refused(failure)
+			throw tlsVerifyFailure(failure)
+		end 'refused'
+	end 'verifyChain'
+
+	function verifySignature(scheme TlsSignatureScheme, key x509.X509PublicKey, message ByteArray, signature ByteArray) throws TlsHandshakeError
+		try scheme.requireSignature(key, message: message, signature: signature)
+	end 'verifySignature'
+
+	function authenticates() returns bool
+		return true
+	end 'authenticates'
+end 'TlsX509Peer'
+
+function tlsVerifyCertificateVerify(session TlsSession, peer TlsPeerAuthenticator, signer TlsRole, key x509.X509PublicKey, offered TlsSignatureSchemeCodeArray, code TlsSignatureSchemeCode, signature ByteArray) throws TlsHandshakeError
+	let suite = try session.negotiatedSuite()
+	let scheme = try tlsRequireOfferedScheme(code, offered: offered, algorithm: key.algorithm, protocol: TlsProtocol.tls13)
+	let content = tlsCertificateVerifyContent(signer, transcriptHash: session.transcript.hash(suite.hashAlgorithm()))
+	try peer.verifySignature(scheme, key: key, message: content, signature: signature)
+end 'tlsVerifyCertificateVerify'
+
+function tlsAuthenticateChain(chain ByteArrays, host x509.X509VerifyHost, mutates peer TlsPeerAuthenticator, mutates session TlsSession) returns x509.Certificate throws TlsHandshakeError
+	let leafDer = try chain.first() otherwise throw TlsHandshakeError.decodeError
+	let leaf = try x509.X509.parse(leafDer) otherwise (failure) 'unparsed'
+		throw tlsParseFailure(failure)
+	end 'unparsed'
+	let intermediates = try chain.slice(1, endIndex: chain.count()) otherwise panic("tlsAuthenticateChain: a chain with a leaf has an intermediate range")
+	try peer.verifyChain(leafDer, intermediates: intermediates, host: host)
+	session.peerChain = chain.clone()
+	return leaf
+end 'tlsAuthenticateChain'

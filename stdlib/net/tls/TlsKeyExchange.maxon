@@ -1,19 +1,19 @@
-export enum TlsNamedGroup
+enum TlsNamedGroup
 	secp256r1 = 0x0017
 	x25519 = 0x001D
 
-	export function code() returns TlsGroupCode
+	function code() returns TlsGroupCode
 		return try self.rawValue as TlsGroupCode otherwise panic("out of range")
 	end 'code'
 
-	export function publicKey(privateKey ByteArray) returns ByteArray throws TlsHandshakeError
+	function publicKey(privateKey ByteArray) returns ByteArray throws TlsHandshakeError
 		return match self 'group'
 			secp256r1 gives try curves.EcdhP256.publicKey(privateKey) otherwise throw TlsHandshakeError.internalError
 			x25519 gives try curves.X25519.publicKey(privateKey) otherwise throw TlsHandshakeError.internalError
 		end 'group'
 	end 'publicKey'
 
-	export function sharedSecret(privateKey ByteArray, peerShare ByteArray) returns ByteArray throws TlsHandshakeError
+	function sharedSecret(privateKey ByteArray, peerShare ByteArray) returns ByteArray throws TlsHandshakeError
 		return match self 'group'
 			secp256r1 gives try sharedSecretP256(privateKey, peerShare: peerShare)
 			x25519 gives try sharedSecretX25519(privateKey, peerShare: peerShare)

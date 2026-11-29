@@ -139,15 +139,6 @@ export function missingFacility(name String, system TargetSystem) returns String
 	if system == TargetSystem.macos and name == "TlsApplicationProtocol" 'TlsApplicationProtocolmacOS'
 		return "TLS is not brought over yet"
 	end 'TlsApplicationProtocolmacOS'
-	if system == TargetSystem.windows and name == "TlsIdentity" 'TlsIdentityWindows'
-		return "TLS is not brought over yet"
-	end 'TlsIdentityWindows'
-	if system == TargetSystem.linux and name == "TlsIdentity" 'TlsIdentityLinux'
-		return "TLS is not brought over yet"
-	end 'TlsIdentityLinux'
-	if system == TargetSystem.macos and name == "TlsIdentity" 'TlsIdentitymacOS'
-		return "TLS is not brought over yet"
-	end 'TlsIdentitymacOS'
 	if system == TargetSystem.windows and name == "TlsClient" 'TlsClientWindows'
 		return "TLS is not brought over yet"
 	end 'TlsClientWindows'
@@ -185,7 +176,6 @@ export function facilityTypes() returns StringList
 	names.push("TlsClientOptions")
 	names.push("TlsServerOptions")
 	names.push("TlsApplicationProtocol")
-	names.push("TlsIdentity")
 	names.push("TlsClient")
 	names.push("TlsListener")
 	names.push("TlsStream")

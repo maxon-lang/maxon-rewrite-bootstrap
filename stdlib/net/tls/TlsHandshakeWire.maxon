@@ -9,7 +9,7 @@ enum TlsWireWidth
 	uint32 = 4
 end 'TlsWireWidth'
 
-export enum TlsLengthPrefix
+enum TlsLengthPrefix
 	uint8 = 1
 	uint16 = 2
 	uint24 = 3
@@ -42,7 +42,7 @@ let tlsAnyLength = 0
 let tlsNonEmpty = 1
 
 type TlsReader
-	export var bytes as ByteArray
+	var bytes as ByteArray
 	var position as ElementIndex
 	var limit as ElementIndex
 
@@ -54,11 +54,11 @@ type TlsReader
 		return try limit - position otherwise panic("out of range")
 	end 'remaining'
 
-	export function isAtEnd() returns bool
+	function isAtEnd() returns bool
 		return position == limit
 	end 'isAtEnd'
 
-	export function finish() throws TlsCodecError
+	function finish() throws TlsCodecError
 		if not isAtEnd() 'trailing'
 			throw TlsCodecError.decodeError
 		end 'trailing'
@@ -128,7 +128,7 @@ function appendUnsigned(mutates output ByteArray, value TlsWireValue, width TlsW
 	_helpers.appendOrderedWord(output, word: value as OrderedWord, width: try width.rawValue as _helpers.ByteWordWidth otherwise panic("out of range"), order: _helpers.ByteOrder.bigEndian)
 end 'appendUnsigned'
 
-export function appendVector(mutates output ByteArray, prefix TlsLengthPrefix, contents ByteArray) throws TlsEncodeError
+function appendVector(mutates output ByteArray, prefix TlsLengthPrefix, contents ByteArray) throws TlsEncodeError
 	if contents.count() > prefix.maximum() 'overflow'
 		throw TlsEncodeError.vectorTooLong
 	end 'overflow'

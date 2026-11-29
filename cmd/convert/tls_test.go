@@ -17,6 +17,12 @@ func TestConvertLibraryHttpRules(t *testing.T) {
 			want: "public union T\n\tplain(c Conn)\n\n\tpublic function n() returns Count\n\t\tmatch self 'm'\n\t\t\tplain(c) then return 1\n\t\tend 'm'\n\tend 'n'\nend 'T'\n\nfunction fault(cause StreamError) returns Count\n\treturn match cause 'c'\n\t\tclosed gives 1\n\tend 'c'\nend 'fault'\n",
 		},
 		{
+			name: "a function that names the trust store goes",
+			file: "P.maxon",
+			in:   "public function certificates(installed RootCertificates) returns Count\n\treturn 0\nend 'certificates'\n\npublic function kept() returns Count\n\treturn 1\nend 'kept'\n",
+			want: "public function kept() returns Count\n\treturn 1\nend 'kept'\n",
+		},
+		{
 			name: "a merge is its value, an open range its typealias's bound",
 			file: "R.maxon",
 			in:   "public typealias Number = int(100 to 999)\n\nfunction of(number Number, b ByteArray, part ByteArray) returns Count\n\tb.append(merge part)\n\treturn match number 'n'\n\t\tmin upto 200 gives 1\n\t\t200 to max gives 2\n\tend 'n'\nend 'of'\n",

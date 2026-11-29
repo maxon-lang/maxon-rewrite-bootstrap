@@ -12,8 +12,10 @@ import "slices"
 // an arm of a match of a parameter of the type on one is left out (HttpClient's clientReadFault on StreamError).
 var tlsCases = map[string][]string{"StreamError": {"secure"}}
 
-// tlsSessionTypes are maxon's types of a TLS session.
-var tlsSessionTypes = []string{"TlsStream", "TlsListener", "TlsClient"}
+// tlsSessionTypes are maxon's types of a TLS session, and those of its trust store (TrustStore.maxon), which the system's roots
+// will come from a service of their own and nothing here declares: what names one, as TlsPeerAuthentication's tlsCertificates
+// names RootCertificates, is left out as what runs a session is.
+var tlsSessionTypes = []string{"TlsStream", "TlsListener", "TlsClient", "TrustStore", "TrustStoreError", "RootCertificates"}
 
 // namesTlsSession reports whether the code names a TLS session type.
 func namesTlsSession(code []token) bool {

@@ -1,23 +1,23 @@
-export type TlsTranscript
+type TlsTranscript
 	var messages as ByteArray
 
 	export static function create() returns TlsTranscript
 		return Self{messages: ByteArray.create(0)}
 	end 'create'
 
-	export function append(mutates self, message ByteArray)
+	function append(mutates self, message ByteArray)
 		messages.append(message)
 	end 'append'
 
-	export function restartAsMessageHash(mutates self, suite Tls13CipherSuite)
+	function restartAsMessageHash(mutates self, suite Tls13CipherSuite)
 		messages = Tls13KeySchedule.messageHash(suite, clientHello: messages)
 	end 'restartAsMessageHash'
 
-	export function content() returns ByteArray
+	function content() returns ByteArray
 		return messages.clone()
 	end 'content'
 
-	export function hash(algorithm sha2.HashAlgorithm) returns ByteArray
+	function hash(algorithm sha2.HashAlgorithm) returns ByteArray
 		return sha2.sha2Once(algorithm, data: messages)
 	end 'hash'
 end 'TlsTranscript'
