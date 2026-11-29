@@ -177,7 +177,8 @@ function checkMatch(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 		return ast.noType
 	end 'clashed'
 	if state.result == ast.noType 'noArm'
-		return p.builtins.neverTy
+		failAt(c, p: p, ms: ms, node: core, code: diag.errUnsupportedFeature, msg: diag.matchExprWithoutValue(), errs: errs)
+		return ast.noType
 	end 'noArm'
 	return state.result
 end 'checkMatch'

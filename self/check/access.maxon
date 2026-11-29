@@ -595,9 +595,38 @@ function checkValueMember(mutates c Checker, p ast.Project, mutates ms ast.Modul
 		failAt(c, p: p, ms: ms, node: e, code: diag.errUnsupported, msg: "a method value is not supported by minimaxon; call the method", errs: errs)
 		return ast.noType
 	end 'method'
+	if refuseMemberOfNonRecord(c, p: p, ms: ms, e: e, t: t, member: member, errs: errs) 'nonRecord'
+		return ast.noType
+	end 'nonRecord'
 	failUnknownMember(c, p: p, ms: ms, node: e, t: t, msg: diag.unknownField(nameOfType(p, ms: ms, t: t), fieldName: member), errs: errs)
 	return ast.noType
 end 'checkValueMember'
+
+// refuseMemberOfNonRecord reports, in maxon's words, a member read of a value that has no fields at all: the receiver of a
+// method of an enum, a union or a primitive, a local of a number or a bool, and a function value.
+function refuseMemberOfNonRecord(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID, t ast.TypeID, member String, mutates errs diag.ErrorList) returns bool
+	let obj = ast.memberExprObj(ms.tree(), id: e)
+	let k = kindOfType(p, ms: ms, t: t)
+	let objOff = exprOffset(c, p: p, ms: ms, node: obj)
+	let scalar = k == ast.TypeKind.intRange or k == ast.TypeKind.constInt or k == ast.TypeKind.floatRange or k == ast.TypeKind.constFloat or k == ast.TypeKind.primBool
+	if ms.tree().kindOf(obj) == ast.NodeKind.selfExpr and (k == ast.TypeKind.enumTy or k == ast.TypeKind.unionTy) 'caseReceiver'
+		checkFail(c.modID, off: objOff, code: diag.errUnsupportedFeature, msg: diag.fieldOfCaseReceiver(nameOfType(p, ms: ms, t: t)), errs: errs)
+		return true
+	end 'caseReceiver'
+	if ms.tree().kindOf(obj) == ast.NodeKind.selfExpr and scalar 'primitiveReceiver'
+		checkFail(c.modID, off: objOff, code: diag.errUnsupportedFeature, msg: diag.fieldOfPrimitiveReceiver(castTargetWord(p, ms: ms, t: t)), errs: errs)
+		return true
+	end 'primitiveReceiver'
+	if ms.tree().kindOf(obj) == ast.NodeKind.nameExpr and scalar 'scalarName'
+		checkFail(c.modID, off: objOff, code: diag.errUnsupportedFeature, msg: diag.fieldOfScalar(ast.nameExprName(ms.tree(), id: obj), declared: castTargetWord(p, ms: ms, t: t)), errs: errs)
+		return true
+	end 'scalarName'
+	if k == ast.TypeKind.funcTy 'functionValue'
+		failAt(c, p: p, ms: ms, node: e, code: diag.errUnsupportedFeature, msg: diag.memberOfNonStruct(member, kind: "function"), errs: errs)
+		return true
+	end 'functionValue'
+	return false
+end 'refuseMemberOfNonRecord'
 
 // failUnknownMember refuses a member that the type t lacks, or, where an error refused a member of t's declaration
 // (ast.TypeEntry.refused), makes the use a consequence of that error, which halts the body.

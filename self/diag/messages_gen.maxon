@@ -1029,3 +1029,33 @@ end 'invalidCharacterLiteral'
 export function invalidDigitEscape(form String, text String, digits String, literal String) returns String
 	return "Invalid {form} escape '{text}': expected {digits} hex digits in {literal}"
 end 'invalidDigitEscape'
+
+// The text of errUnsupportedFeature for: Unsupported: a counted `for … in <lo> to|upto <hi>` range needs INTEGER bounds — got a '{kind}'. The loop variable is a counter stepped by 1, which no other domain has a meaning for; iterate a `float`/`String` by indexing an `Array` over it
+export function uncountableRangeBound(kind String) returns String
+	return "Unsupported: a counted `for … in <lo> to|upto <hi>` range needs INTEGER bounds — got a '{kind}'. The loop variable is a counter stepped by 1, which no other domain has a meaning for; iterate a `float`/`String` by indexing an `Array` over it"
+end 'uncountableRangeBound'
+
+// The text of errUnsupportedFeature for: Unsupported: a match EXPRESSION whose every arm diverges — each arm ends in `panic(…)` or `throws`, so no arm reaches the merge and there is no value to give the binding or expression around it. Write it as a match STATEMENT (`then panic(…)` arms need no value), or give at least one arm a `gives`
+export function matchExprWithoutValue() returns String
+	return "Unsupported: a match EXPRESSION whose every arm diverges — each arm ends in `panic(…)` or `throws`, so no arm reaches the merge and there is no value to give the binding or expression around it. Write it as a match STATEMENT (`then panic(…)` arms need no value), or give at least one arm a `gives`"
+end 'matchExprWithoutValue'
+
+// The text of errUnsupportedFeature for: Unsupported: a field access through `self` in a method of `enum`/`union` `{typeName}` — an enum/union declares no fields; a case's PAYLOAD is bound by a pattern (`match self 'k' … fail(reason) then …`), never read through the receiver
+export function fieldOfCaseReceiver(typeName String) returns String
+	return "Unsupported: a field access through `self` in a method of `enum`/`union` `{typeName}` — an enum/union declares no fields; a case's PAYLOAD is bound by a pattern (`match self 'k' … fail(reason) then …`), never read through the receiver"
+end 'fieldOfCaseReceiver'
+
+// The text of errUnsupportedFeature for: Unsupported: a field access through `self` in a method of `extension {typeName}` — a primitive IS its value and declares no fields, so `self` here is the {typeName} itself and has no members to read
+export function fieldOfPrimitiveReceiver(typeName String) returns String
+	return "Unsupported: a field access through `self` in a method of `extension {typeName}` — a primitive IS its value and declares no fields, so `self` here is the {typeName} itself and has no members to read"
+end 'fieldOfPrimitiveReceiver'
+
+// The text of errUnsupportedFeature for: Unsupported: a field access on '{name}', which is declared '{declared}' and not a struct type (only a struct has fields)
+export function fieldOfScalar(name String, declared String) returns String
+	return "Unsupported: a field access on '{name}', which is declared '{declared}' and not a struct type (only a struct has fields)"
+end 'fieldOfScalar'
+
+// The text of errUnsupportedFeature for: Unsupported: a member access '{member}' on a '{kind}' value — only a struct, a generic instance and the byte records (`String`, `Character`) carry members here
+export function memberOfNonStruct(member String, kind String) returns String
+	return "Unsupported: a member access '{member}' on a '{kind}' value — only a struct, a generic instance and the byte records (`String`, `Character`) carry members here"
+end 'memberOfNonStruct'

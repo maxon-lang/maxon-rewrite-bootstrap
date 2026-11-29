@@ -428,16 +428,28 @@ function checkFor(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 	end 'characters'
 	let lowerTy = integerized(c, p: p, ms: ms, e: lowerNode, t: checkedLower, other: checkedUpper)
 	let upperTy = integerized(c, p: p, ms: ms, e: upperNode, t: checkedUpper, other: lowerTy)
-	if not ast.isIntType(ms.types, reads: p.types, t: lowerTy) or not ast.isIntType(ms.types, reads: p.types, t: upperTy) 'notInts'
-		failAt(c, p: p, ms: ms, node: s, code: diag.errTypeMismatch, msg: "a range needs integer bounds, found {nameOfType(p, ms: ms, t: lowerTy)} and {nameOfType(p, ms: ms, t: upperTy)}", errs: errs)
+	if not ast.isIntType(ms.types, reads: p.types, t: lowerTy) 'lowerNotInt'
+		checkFail(c.modID, off: exprOffset(c, p: p, ms: ms, node: lowerNode), code: diag.errUnsupportedFeature, msg: diag.uncountableRangeBound(nameOfType(p, ms: ms, t: lowerTy)), errs: errs)
 		return
-	end 'notInts'
+	end 'lowerNotInt'
+	if not ast.isIntType(ms.types, reads: p.types, t: upperTy) 'upperNotInt'
+		checkFail(c.modID, off: rangeKeywordOffset(c, p: p, ms: ms, lower: lowerNode, upper: upperNode), code: diag.errUnsupportedFeature, msg: diag.uncountableRangeBound(nameOfType(p, ms: ms, t: upperTy)), errs: errs)
+		return
+	end 'upperNotInt'
 	let varType = forVariableType(c, p: p, ms: ms, s: s, lowerTy: lowerTy, upperTy: upperTy, errs: errs)
 	if varType == ast.noType 'badType'
 		return
 	end 'badType'
 	checkForBody(c, p: p, ms: ms, s: s, varType: varType, borrows: false, errs: errs)
 end 'checkFor'
+
+// rangeKeywordOffset is where the `to` or `upto` of a counted range stands, which is where maxon reports its end bound.
+function rangeKeywordOffset(c Checker, p ast.Project, ms ast.ModuleState, lower ast.NodeID, upper ast.NodeID) returns diag.U32
+	match ast.exprEnd(ms.tree(), e: lower) 'end'
+		some(finish) then return try ast.skipSpace(ms.tree().text, at: finish) as diag.U32 otherwise panic("a range ends past its module")
+		none then return exprOffset(c, p: p, ms: ms, node: upper)
+	end 'end'
+end 'rangeKeywordOffset'
 
 // checkForBody declares the variable of a for and checks the body it is in scope for. A variable that borrows is an
 // element the collection lends, as a match binding of a payload is.
