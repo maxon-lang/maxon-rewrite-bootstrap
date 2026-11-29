@@ -2246,6 +2246,7 @@ end 'main'
 ```
 
 <!-- test: subprocess-async-await -->
+<!-- skip: language difference: an async call lends its coroutine what it passes instead of sharing it, so it takes a local by reference, no temporary at a let parameter, at most eight argument words and a promise only at a consumes parameter, and its promise is tied to what it lent (README, Where it differs from Maxon: An async call lends its coroutine what it passes, instead of sharing it) -->
 <!-- unsupported-targets: wasm32-wasi -->
 Async round-trip: spawn `cmd /c echo hello` as a green thread via
 `async Subprocess.run(...)` and consume the result through `try await`.
@@ -2259,13 +2260,13 @@ across the green-thread entry to Win32.
 function main() returns ExitCode
 	#if os(Windows)
 		let exe = MxExecutable.name("cmd")
-		var argv = StringArray.create(0)
+		let argv = StringArray.create(0)
 		argv.push("/c")
 		argv.push("echo")
 		argv.push("hello")
 	#else
 		let exe = MxExecutable.path(try FilePath.from("/bin/echo") otherwise return 2)
-		var argv = StringArray.create(0)
+		let argv = StringArray.create(0)
 		argv.push("hello")
 	#endif
 	let p = async MxSubprocess.run(exe, arguments: argv)
@@ -2287,6 +2288,7 @@ end 'main'
 ```
 
 <!-- test: subprocess-async-multi -->
+<!-- skip: language difference: an async call lends its coroutine what it passes instead of sharing it, so it takes a local by reference, no temporary at a let parameter, at most eight argument words and a promise only at a consumes parameter, and its promise is tied to what it lent (README, Where it differs from Maxon: An async call lends its coroutine what it passes, instead of sharing it) -->
 <!-- unsupported-targets: wasm32-wasi -->
 Spawn four `async Subprocess.run(...)` calls back-to-back, store the
 promises in an array, then drain them in order. Each child is a
@@ -2311,10 +2313,10 @@ function main() returns ExitCode
 		let exe = MxExecutable.path(try FilePath.from("/bin/echo") otherwise return 7)
 	#endif
 	let count = 4
-	var promises = SubPArray.create(0)
+	let promises = SubPArray.create(0)
 	var i = 0 as FullRangeInt
 	while i < count 'spawn'
-		var argv = StringArray.create(0)
+		let argv = StringArray.create(0)
 		#if os(Windows)
 			argv.push("/c")
 			argv.push("echo")
@@ -2335,7 +2337,7 @@ function main() returns ExitCode
 		if r.exitCode() != 0 'check-exit'
 			return 5
 		end 'check-exit'
-		j = try j + 1 otherwise panic("out of range")
+		j = j + 1
 	end 'drain'
 	if j != count 'check-count'
 		return 6
@@ -2348,6 +2350,7 @@ end 'main'
 ```
 
 <!-- test: subprocess-async-parallel -->
+<!-- skip: language difference: an async call lends its coroutine what it passes instead of sharing it, so it takes a local by reference, no temporary at a let parameter, at most eight argument words and a promise only at a consumes parameter, and its promise is tied to what it lent (README, Where it differs from Maxon: An async call lends its coroutine what it passes, instead of sharing it) -->
 <!-- unsupported-targets: wasm32-wasi -->
 Spawn four `async Subprocess.run(...)` calls that each sleep ~1 second
 (`ping 127.0.0.1 -n 2` does one ping immediately, waits ~1s, then a
@@ -2384,7 +2387,7 @@ let ChildCount = 4
 let SpreadAllowanceInFirstCompletions = 2
 
 function sleepArgs() returns StringArray
-	var argv = StringArray.create(0)
+	let argv = StringArray.create(0)
 	#if os(Windows)
 		argv.push("/c")
 		argv.push("ping")
@@ -2403,7 +2406,7 @@ function main() returns ExitCode
 	#else
 		let exe = MxExecutable.path(try FilePath.from("/bin/sleep") otherwise return 7)
 	#endif
-	var promises = SubPArray.create(0)
+	let promises = SubPArray.create(0)
 	let start = Clock.nowMs()
 	var spawned = 0 as ChildTally
 	while spawned < ChildCount 'spawn'
@@ -2423,9 +2426,9 @@ function main() returns ExitCode
 			firstCompletion = completedAt
 		end 'isFirst'
 		lastCompletion = completedAt
-		awaited = try awaited + 1 otherwise panic("out of range")
+		awaited = awaited + 1
 	end 'drain'
-	if (try lastCompletion - firstCompletion otherwise panic("out of range")) >= (try firstCompletion * SpreadAllowanceInFirstCompletions otherwise panic("out of range")) 'check-overlap'
+	if lastCompletion - firstCompletion >= firstCompletion * SpreadAllowanceInFirstCompletions 'check-overlap'
 		return 4
 	end 'check-overlap'
 	return 0
