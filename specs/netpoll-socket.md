@@ -360,16 +360,30 @@ machine waits in the poller to decode the completion before the wait asks its de
 again"* does. A lost read therefore shows up as `heard=` with one timeout counted, not as a hang.
 ```maxon
 function main() returns ExitCode
-	let listener = try TcpListener.bind("127.0.0.1", port: 0) otherwise return 1
+	var listener = try TcpListener.bind("127.0.0.1", port: 0) otherwise return 1
 	let dialing = async TcpClient.connect("127.0.0.1", port: listener.port())
-	let peer = try listener.accept() otherwise 'cancelled3'
+	var peer = try listener.accept() otherwise 'cancelled3'
 		dialing.cancel()
+		try listener.close() otherwise ignore
 		return 1
 	end 'cancelled3'
-	let client = try await dialing otherwise return 1
-	_ = try peer.send("abc") otherwise return 1
+	var client = try await dialing otherwise 'listenerEnded'
+		try listener.close() otherwise ignore
+		try peer.close() otherwise ignore
+		return 1
+	end 'listenerEnded'
+	_ = try peer.send("abc") otherwise 'listenerEnded'
+		try listener.close() otherwise ignore
+		try peer.close() otherwise ignore
+		try client.close() otherwise ignore
+		return 1
+	end 'listenerEnded'
 	try peer.close() otherwise ignore
-	try client.setReadDeadline(1) otherwise return 1
+	try client.setReadDeadline(1) otherwise 'listenerEnded'
+		try listener.close() otherwise ignore
+		try client.close() otherwise ignore
+		return 1
+	end 'listenerEnded'
 	sleep(100)
 	var heard = ""
 	var timeouts = 0 as Count
@@ -380,7 +394,7 @@ function main() returns ExitCode
 			open = not chunk.isEmpty()
 		end 'got' else (e) 'failed'
 			match e 'why'
-				timedOut then timeouts = timeouts + 1
+				timedOut then timeouts = try timeouts + 1 otherwise panic("out of range")
 				failed or
 				closed or
 				secure then panic("unreachable: a read of a peer that sent and closed ends in its bytes, its close or its deadline")
@@ -389,6 +403,8 @@ function main() returns ExitCode
 		end 'failed'
 	end 'reading'
 	print("heard={heard} timeouts={timeouts}\n")
+	try listener.close() otherwise ignore
+	try client.close() otherwise ignore
 	return 0
 end 'main'
 ```
