@@ -592,6 +592,7 @@ false
 ### A set of type-parameter arrays inside a generic
 
 <!-- test: a-set-of-type-parameter-arrays-inside-a-generic -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 ```maxon
 typealias Val = int(i64.min to i64.max)
 

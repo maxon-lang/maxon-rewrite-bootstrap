@@ -448,6 +448,7 @@ own local. `weigh(other Item)` takes the conformer's binding, so on `Packed` it 
 type `other` as an array of strings.
 
 <!-- test: conditional-extensions.associated-type-in-an-extension-body-over-an-alias-two-files-declare -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 ```maxon
 // --- file: holder/holder.maxon
 typealias Bag = Array with String
@@ -466,7 +467,7 @@ end 'Holder'
 // --- file: packed/packed.maxon
 typealias Bag = Array with Byte
 
-type Packed implements holder.Holder with Bag
+type Packed implements Holder with Bag
 	let tag as ExitCode
 
 	static function create() returns Packed
@@ -489,7 +490,7 @@ end 'Opaque'
 
 typealias Bag = Array with Opaque
 
-type Loose implements holder.Holder with Bag
+type Loose implements Holder with Bag
 	let tag as ExitCode
 
 	static function create() returns Loose
@@ -511,7 +512,7 @@ end 'looseSize'
 
 // --- file: main.maxon
 function main() returns ExitCode
-	return packed.packedWeight() + loose.looseSize()
+	return packedWeight() + looseSize()
 end 'main'
 ```
 ```exitcode

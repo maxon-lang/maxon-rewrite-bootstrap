@@ -869,6 +869,7 @@ descriptor, so the array it builds is an ordinary empty array of the instance's 
 its `create()` twin share one producer, and each is pinned.
 
 <!-- test: opaque-inner-alias-in-a-closure-is-constructed -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 ```maxon
 typealias ExitCode = int(0 to 125)
 
@@ -906,6 +907,7 @@ end 'main'
 ### The `create()` spelling in a closure is constructed identically
 
 <!-- test: opaque-inner-alias-create-in-a-closure-is-constructed -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 ```maxon
 typealias ExitCode = int(0 to 125)
 

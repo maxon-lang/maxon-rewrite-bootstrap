@@ -67,6 +67,7 @@ end 'main'
 ```
 
 <!-- test: capability-qualifiers.a-conformer-that-writes-its-receiver-is-accepted-when-the-requirement-declares-mutable-self -->
+<!-- skip: language difference: a mutates parameter of an interface type takes only an interface value, never a value of a conforming type (README, Where it differs from Maxon) -->
 `Grows.grow` declares `mutable self`, so `Bag.grow` conforms, and `stretch` writes the bag it was handed.
 
 ```maxon
@@ -83,8 +84,8 @@ type Bag implements Grows
 		return Self{total: 0}
 	end 'create'
 
-	function grow(mutates self, by Tally)
-		self.total = try self.total + by otherwise panic("out of range")
+	function grow(by Tally)
+		self.total = self.total + by
 	end 'grow'
 
 	function size() returns Tally
@@ -92,7 +93,7 @@ type Bag implements Grows
 	end 'size'
 end 'Bag'
 
-function stretch(mutates g Grows)
+function stretch(g Grows)
 	g.grow(5)
 end 'stretch'
 

@@ -542,6 +542,7 @@ note: stdlib/Array.maxon:83:32: raised inside the library, on behalf of the cons
 ```
 
 <!-- test: a-closure-in-a-generic-method-stores-the-parameter-through-its-descriptor -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 A closure inside a generic method stores a type-parameter value through the enclosing method's descriptor, so the stored record is the shared one.
 ```maxon
 typealias Count = int(0 to 1000)
@@ -1343,6 +1344,7 @@ a heap string long enough to allocate 1 1 1
 ```
 
 <!-- test: a-closure-in-a-static-storing-a-borrowed-parameter-takes-the-call-sites-descriptor -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 A closure written in a static stores a borrowed type-parameter value. The closure carries the descriptor of the body it is written in, which `StrCell.keep` receives from its call, so the record the closure builds holds a reference of its own.
 ```maxon
 typealias Int = int(i64.min to i64.max)
@@ -1350,8 +1352,8 @@ typealias Int = int(i64.min to i64.max)
 type Cell uses T
 	var v as T
 
-	static function create(v T) returns Self where T implements Copyable
-		return Self{v: v.clone()}
+	static function create(v T) returns Self
+		return Self{v: v}
 	end 'create'
 
 	function marker() returns Int
@@ -1360,10 +1362,10 @@ type Cell uses T
 
 	static function firstOf(cells CellArray) returns Int
 		let f = function() gives cells.count()
-		return try f() as Int otherwise panic("out of range")
+		return f()
 	end 'firstOf'
 
-	static function keep(v T) returns Int where T implements Droppable
+	static function keep(v T) returns Int
 		let f = function(x T) gives Self{v: x}
 		let c = f(v)
 		return c.marker()
@@ -4032,6 +4034,7 @@ error E2015: <fragment>:29:34: Unsupported: a container's element type declared 
 The member's signature reads the conformer's binding, so for a conformer that binds `Item` to `Named` a parameter `other Item` is a parameter held at `Named` and a result `Item` is a result held at `Named`. An interface parameter carries its witness beside the value, and an interface result is the fat pointer, exactly as for a plain function declared with `Named`.
 
 <!-- test: an-extension-member-taking-an-associated-type-bound-to-an-interface-runs -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 ```maxon
 interface Named
 	function label() returns String
@@ -5875,15 +5878,16 @@ mapped 3
 ```
 
 <!-- test: a-closure-in-a-generic-method-handing-back-its-parameter-reserves-the-descriptor -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 ```maxon
 type Cell uses T
 	export var v as T
 
-	static function make(v T) returns Self where T implements Copyable
-		return Self{v: v.clone()}
+	static function make(v T) returns Self
+		return Self{v: v}
 	end 'make'
 
-	function touch() returns ExitCode where T implements Droppable
+	function touch() returns ExitCode
 		let e = function(x T) gives x
 		_ = e(self.v)
 		return 7

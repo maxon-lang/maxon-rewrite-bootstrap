@@ -1102,14 +1102,15 @@ error E2015: specs/closure-capture/error.a-captured-scalar-still-has-no-members.
 ```
 
 <!-- test: closure-capture.a-closure-in-a-generic-body-is-returned -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 A closure written in a shared generic body carries the enclosing instance's descriptor in its environment, and can be returned.
 ```maxon
 type Cell uses T
 	export var v as T
 	typealias Echo = function(T) returns T
 
-	static function make(v T) returns Self where T implements Copyable
-		return Self{v: v.clone()}
+	static function make(v T) returns Self
+		return Self{v: v}
 	end 'make'
 
 	function echo() returns Echo

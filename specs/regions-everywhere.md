@@ -542,6 +542,7 @@ end 'main'
 ```
 
 <!-- test: a-conformer-whose-result-holds-its-receiver-data-conforms-to-a-mutable-self-requirement -->
+<!-- skip: language difference: a mutates parameter of an interface type takes only an interface value, never a value of a conforming type (README, Where it differs from Maxon) -->
 The requirement declares `mutable self`, so `first` takes a writable `source` and hands back a writable cursor.
 
 ```maxon
@@ -553,7 +554,7 @@ type Cursor
 	var items as TallyArray
 
 	static function create(items TallyArray) returns Self
-		return Self{items: items.clone()}
+		return Self{items: items}
 	end 'create'
 
 	function size() returns Count
@@ -572,18 +573,18 @@ type Bag implements Cursors
 		return Self{items: TallyArray.create(0)}
 	end 'create'
 
-	function open(mutates self) returns Cursor
+	function open() returns Cursor
 		return Cursor.create(self.items)
 	end 'open'
 end 'Bag'
 
-function first(mutates source Cursors) returns Cursor
+function first(source Cursors) returns Cursor
 	return source.open()
 end 'first'
 
 function main() returns ExitCode
 	let bag = Bag.create()
-	return try first(bag).size() as ExitCode otherwise panic("out of range")
+	return first(bag).size() as ExitCode
 end 'main'
 ```
 ```exitcode

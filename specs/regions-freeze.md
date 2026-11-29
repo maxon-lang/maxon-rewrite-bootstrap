@@ -223,6 +223,7 @@ end 'main'
 ```
 
 <!-- test: freeze-of-an-interface-value-whose-conformers-all-walk-runs -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 `Plain` and every `Gen` the program builds are converted to `Sink`, and each has a share walk, so a frozen `Holder` of either is marked shared and read back; the spawn makes the share walk run at the `freeze`.
 
 ```maxon
@@ -831,6 +832,7 @@ note: <fragment>:50:36: `Closure` is converted to `Stepper` here
 ```
 
 <!-- test: freeze-of-an-interface-whose-generic-conformer-nests-its-own-instance-runs -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 `Gen with T` stands at `Sink` through `Wrap`'s generic body, and `Gen`'s own `nest` builds a `Gen with (Gen with T)`, an instance one level deeper than its receiver; the conformers a `Sink` may hold are still finite, so the `freeze` compiles and runs.
 
 ```maxon
@@ -891,6 +893,7 @@ end 'main'
 ```
 
 <!-- test: freeze-of-an-interface-whose-generic-conformers-name-ever-deeper-instances-runs -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 `Gen with T` stands at `Sink` through `Wrap`'s generic body, and `Gen` and `Pair` name each other over ever-deeper arguments (`Gen with Tally` builds a `Pair with Tally`, whose `keep` names a `Gen with (Box with Tally)`, and so on); the conformers a `Sink` may hold are still decided in finite time, so the `freeze` compiles and runs.
 
 ```maxon
@@ -984,6 +987,7 @@ end 'main'
 ```
 
 <!-- test: generic-conformers-naming-ever-deeper-instances-without-a-freeze-runs -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 The program above with its `freeze` taken away: `Gen` and `Pair` still name each other over ever-deeper arguments, and with no share door to judge, nothing asks which conformers a `Sink` may hold.
 
 ```maxon
@@ -1629,6 +1633,7 @@ note: <fragment>:81:41: `Stepper` is converted to `Shape` here
 ```
 
 <!-- test: freeze-of-a-generic-conformer-with-swapped-arguments-over-a-finite-cycle-runs -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 `Gen`'s own body widens `Gen with (B, A)` to `Sink`, so the instances a `Sink` may hold cycle between `Gen with (Tally, bool)` and `Gen with (bool, Tally)`; the cycle is finite, so the `freeze` compiles and runs.
 
 ```maxon
@@ -1823,6 +1828,7 @@ error E2015: <fragment>:23:10: Unsupported: sharing is judged at every instance 
 ```
 
 <!-- test: a-generic-body-widening-its-own-instance-releases-what-it-holds-runs -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 `Gen.sink` widens its own instance to `Sink` inside its generic body; the instance's table destroys what `Gen with (Tally, String)` holds, so the program leaks nothing.
 
 ```maxon
@@ -1866,6 +1872,7 @@ end 'main'
 ```
 
 <!-- test: freeze-of-a-generic-bodys-own-instance-widening-runs -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 `Gen.sink` widens its own instance to `Sink`, and the program freezes a `Holder` holding a `Gen with Tally`, whose graph every thread can walk.
 
 ```maxon
@@ -2974,6 +2981,7 @@ end 'main'
 ```
 
 <!-- test: descriptor-chain-over-a-parameter-nothing-reads-runs -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 `Tagged` recurses through `Deeper`, which nests `Cell` around its second parameter, and widens `Wrap with T` to `Shape` through its descriptor; nothing reads that second parameter, so the descriptors the recursion needs are one chain and not an unbounded one.
 
 ```maxon

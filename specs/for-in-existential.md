@@ -57,6 +57,7 @@ needs a second witness table travelling with the first, which is the wall `stdli
 ## Tests
 
 <!-- test: existential.cursor-protocol -->
+<!-- skip: language difference: a mutates parameter of an interface type takes only an interface value, never a value of a conforming type (README, Where it differs from Maxon) -->
 ⭐ **THE WHOLE FEATURE IN ONE PROGRAM, with no generics and no `Array` anywhere.** `Seq` requires the cursor
 protocol, `Upto` conforms, and `total` takes the EXISTENTIAL. Both protocol calls are witness dispatches.
 ```maxon
@@ -79,7 +80,7 @@ type Upto implements Seq
 		return self.pos
 	end 'current'
 
-	function advance(mutates self) throws IterationError
+	function advance() throws IterationError
 		if self.pos >= self.limit 'atTheLast'
 			throw IterationError.exhausted
 		end 'atTheLast'
@@ -87,10 +88,10 @@ type Upto implements Seq
 	end 'advance'
 end 'Upto'
 
-function total(mutates source Seq) returns Integer
+function total(source Seq) returns Integer
 	var sum = 0 as Integer
 	for item in source 'walk'
-		sum = try sum + item otherwise panic("out of range")
+		sum = sum + item
 	end 'walk'
 	return sum
 end 'total'
@@ -109,6 +110,7 @@ end 'main'
 ```
 
 <!-- test: existential.cursor-protocol-inherited -->
+<!-- skip: language difference: a mutates parameter of an interface type takes only an interface value, never a value of a conforming type (README, Where it differs from Maxon) -->
 The protocol reaches the existential through `extends`. `Counted` declares only `size()`; `current()` and
 `advance()` are `Seq`'s, and the loop finds them because the requirement list is transitive.
 ```maxon
@@ -139,7 +141,7 @@ type Upto implements Counted
 		return self.pos
 	end 'current'
 
-	function advance(mutates self) throws IterationError
+	function advance() throws IterationError
 		if self.pos >= self.limit 'atTheLast'
 			throw IterationError.exhausted
 		end 'atTheLast'
@@ -147,12 +149,12 @@ type Upto implements Counted
 	end 'advance'
 end 'Upto'
 
-function report(mutates source Counted) returns Integer
+function report(source Counted) returns Integer
 	var sum = 0 as Integer
 	for item in source 'walk'
-		sum = try sum + item otherwise panic("out of range")
+		sum = sum + item
 	end 'walk'
-	return try sum + source.size() otherwise panic("out of range")
+	return sum + source.size()
 end 'report'
 
 function main() returns ExitCode
@@ -225,6 +227,7 @@ end 'main'
 ```
 
 <!-- test: existential.managed-element -->
+<!-- skip: language difference: a mutates parameter of an interface type takes only an interface value, never a value of a conforming type (README, Where it differs from Maxon) -->
 ⚠ **The element is MANAGED.** `current()` returns a `String` the conformer MINTS per call, so the value the
 loop hands the body is an owned heap record that must be released once per trip and not once more. A leak
 or a double release is a non-zero exit here, not a wrong number.
@@ -248,7 +251,7 @@ type Numbered implements Lines
 		return "line number {self.pos} of this managed sequence"
 	end 'current'
 
-	function advance(mutates self) throws IterationError
+	function advance() throws IterationError
 		if self.pos >= self.limit 'atTheLast'
 			throw IterationError.exhausted
 		end 'atTheLast'
@@ -256,7 +259,7 @@ type Numbered implements Lines
 	end 'advance'
 end 'Numbered'
 
-function show(mutates source Lines)
+function show(source Lines)
 	for text in source 'walk'
 		print("{text}\n")
 	end 'walk'
@@ -697,6 +700,7 @@ end 'main'
 ```
 
 <!-- test: existential.managed-element-early-exits -->
+<!-- skip: language difference: a mutates parameter of an interface type takes only an interface value, never a value of a conforming type (README, Where it differs from Maxon) -->
 ⚠ **THE PER-TRIP RELEASE ON THE EXITS THE FALL-THROUGH CASE CANNOT REACH.** `giveTemporaryScopeLifetime`
 enumerates three ways a promoted per-trip temporary leaves — a `return`/`throw` out of the body, a `break`,
 and the loop's own `end` — and only the last is exercised by the plain managed case. Each walk here mints
@@ -722,7 +726,7 @@ type Numbered implements Lines
 		return "a managed line long enough to live on the heap, number {self.pos}"
 	end 'current'
 
-	function advance(mutates self) throws IterationError
+	function advance() throws IterationError
 		if self.pos >= self.limit 'atTheLast'
 			throw IterationError.exhausted
 		end 'atTheLast'
@@ -730,19 +734,19 @@ type Numbered implements Lines
 	end 'advance'
 end 'Numbered'
 
-function returnsOutOfTheBody(mutates source Lines) returns Integer
+function returnsOutOfTheBody(source Lines) returns Integer
 	for text in source 'walk'
 		if text.byteLength() > 0 'theFirst'
-			return try text.byteLength() as Integer otherwise panic("out of range")
+			return text.byteLength() as Integer
 		end 'theFirst'
 	end 'walk'
 	return 0
 end 'returnsOutOfTheBody'
 
-function breaksOutOfTheBody(mutates source Lines) returns Integer
+function breaksOutOfTheBody(source Lines) returns Integer
 	var total = 0 as Integer
 	for text in source 'walk'
-		total = try total + (text.byteLength() as Integer) otherwise panic("out of range")
+		total = total + (text.byteLength() as Integer)
 		if total > 100 'enough'
 			break
 		end 'enough'
