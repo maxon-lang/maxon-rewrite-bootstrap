@@ -52,6 +52,7 @@ var macosABI = []layoutConst{
 	{"macosFcntlSetNoSigpipe", 73, true, toRuntime, "F_SETNOSIGPIPE: a write to the fd whose reader has closed it fails with EPIPE and sends no SIGPIPE."},
 	{"macosFcntlFullFsync", 51, true, toRuntime, "F_FULLFSYNC: the file's data written to the device and the device's own cache flushed, which fsync does not promise on macOS."},
 	{"macosFcntlGetPath", 50, true, toRuntime, "F_GETPATH: the path an fd names, written into a buffer of MAXPATHLEN bytes."},
+	{"macosRenameExclusive", 4, true, toRuntime, "RENAME_EXCL: a renamex_np that fails with EEXIST where the destination is there."},
 	{"macosDirentNameOffset", 21, true, toRuntime, "where a struct dirent that readdir gives holds its name, zero-terminated, after d_ino, d_seekoff, d_reclen, d_namlen and d_type."},
 
 	// The errors told apart, which a call that fails leaves in errno.

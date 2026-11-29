@@ -1485,6 +1485,9 @@ let macosFcntlFullFsync = 51 as Count
 // macosFcntlGetPath is F_GETPATH: the path an fd names, written into a buffer of MAXPATHLEN bytes.
 let macosFcntlGetPath = 50 as Count
 
+// macosRenameExclusive is RENAME_EXCL: a renamex_np that fails with EEXIST where the destination is there.
+let macosRenameExclusive = 4 as Count
+
 // macosDirentNameOffset is where a struct dirent that readdir gives holds its name, zero-terminated, after d_ino, d_seekoff, d_reclen, d_namlen and d_type.
 let macosDirentNameOffset = 21 as Count
 

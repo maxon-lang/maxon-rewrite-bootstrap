@@ -790,15 +790,26 @@
 		endWithError(errorAddress, osError: osErrorOf(result), table: renameFailures())
 	end 'osRename'
 
-	// osRenameNew moves a file to a destination that must not be there, the check and the move one step: a link of the source
-	// at the destination, which fails EEXIST where it is there, then the unlink of the source, and, where that fails, the
-	// unlink of the link again, so a failure leaves the source where it was. It is the fallback of maxon's runtime, whose first
-	// call is renamex_np with RENAME_EXCL, which the seed does not bind; a link refuses a directory (EPERM), which renamex_np
-	// would move.
+	// osRenameNew moves a file to a destination that must not be there, the check and the move one step, as maxon's runtime
+	// does: renamex_np with RENAME_EXCL, which fails EEXIST where it is there and moves a directory too, and, where the file
+	// system refuses the flag (ENOTSUP or EINVAL, maxon's renameNoReplaceFallbackErrnos), a link and an unlink instead.
 	function osRenameNew(source String, destination String, errorAddress Count)
 		let oldPath = cPathOf(source)
 		let newPath = cPathOf(destination)
 		enterBlocking()
+		var result = checkedInt(__Raw.callImport3("renamex_np", arg1: oldPath, arg2: newPath, arg3: macosRenameExclusive))
+		if failed(result) and (errnoOf(result) == macosEnotsup or errnoOf(result) == macosEinval) 'unexclusive'
+			result = linkThenUnlink(oldPath, newPath: newPath)
+		end 'unexclusive'
+		exitBlocking()
+		free(oldPath)
+		free(newPath)
+		endWithError(errorAddress, osError: osErrorOf(result), table: renameFailures())
+	end 'osRenameNew'
+
+	// linkThenUnlink moves a file by a second name and the removal of the first, as maxon's runtime does where a file system
+	// refuses RENAME_EXCL, taking the second name away again where the first cannot be removed: 0 or -errno.
+	function linkThenUnlink(oldPath Count, newPath Count) returns Count
 		var result = checkedInt(__Raw.callImport2("link", arg1: oldPath, arg2: newPath))
 		if not failed(result) 'linked'
 			result = checkedInt(__Raw.callImport1("unlink", arg1: oldPath))
@@ -806,11 +817,8 @@
 				_ = __Raw.callImport1("unlink", arg1: newPath)
 			end 'unmoved'
 		end 'linked'
-		exitBlocking()
-		free(oldPath)
-		free(newPath)
-		endWithError(errorAddress, osError: osErrorOf(result), table: renameFailures())
-	end 'osRenameNew'
+		return result
+	end 'linkThenUnlink'
 
 	// directoryResolve is the physical path of the file that the bytes of a byte array name, as a new byte array: the file
 	// opened with O_EVTONLY, which asks no access to read it and opens a directory as it opens a file, every link along the
