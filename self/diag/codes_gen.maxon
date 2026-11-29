@@ -126,6 +126,9 @@ export let errBuiltinArgNamed = "E2067"
 // The count of a fixed array is not an integer literal from 1 to 4294967295.
 export let errFixedArrayCount = "E2069"
 
+// A __Builtins UCD table read names a table other than the one its intrinsic reads.
+export let errUcdTableLabelUnknown = "E2070"
+
 // A qualified name names a member its base does not declare.
 export let errUnknownStaticMember = "E2073"
 

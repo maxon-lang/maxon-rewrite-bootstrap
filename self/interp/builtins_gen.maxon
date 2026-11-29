@@ -1175,6 +1175,14 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		entryOsStdoutWantsColor(vm, f: f, x: x)
 		return
 	end 'rtOsStdoutWantsColor'
+	if symbol == ir.Rt.rtUcdByteAt 'rtUcdByteAt'
+		try entryUcdByteAt(vm, f: f, x: x)
+		return
+	end 'rtUcdByteAt'
+	if symbol == ir.Rt.rtUcdI64At 'rtUcdI64At'
+		try entryUcdI64At(vm, f: f, x: x)
+		return
+	end 'rtUcdI64At'
 	if symbol == ir.Rt.rtEntry or symbol == ir.Rt.rtAlloc or symbol == ir.Rt.rtFree or symbol == ir.Rt.rtCheckSimpleBytes 'internal0'
 		panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
 	end 'internal0'

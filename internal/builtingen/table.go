@@ -1384,6 +1384,13 @@ var tableFunctions = []function{
 	// The seeded hash of maxon's runtime, its software fold: hashSeed is the fold of no bytes under the process's secret,
 	// which a Hasher starts from; hashWord and hashBytes fold a word or the bytes of a span of an array under a seed;
 	// drawHashSeed draws a fresh secret from the system, or the next of the pinned process's sequence.
+	// ucdByteAt and ucdI64At are maxon's raw reads of its checked-in Unicode tables (specs/builtins-ucd.md), which its
+	// stdlib/helpers/string/unicodeCategory.maxon is written on: the General_Category byte of a BMP code point, indexed
+	// directly, and entry i of the sorted supplementary ranges, a range's first code point in bits 0 to 20, its last in bits
+	// 21 to 41 and its category in bits 42 to 46. The label is a string literal that names the table its intrinsic reads
+	// (checkUcdByteAtArgs); the tables are internal/textgen's, in runtime/unicode_gen.maxon.
+	{Owner: "Builtins", Name: "ucdByteAt", Static: true, Params: []string{"label String", "offset Natural"}, Result: "Byte", Intrinsic: "UcdByteAt", Instead: "unicodeGeneralCategory(cp)", Checked: true, OwnsOperands: true},
+	{Owner: "Builtins", Name: "ucdI64At", Static: true, Params: []string{"label String", "index FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "UcdI64At", Instead: "unicodeGeneralCategory(cp)", Checked: true, OwnsOperands: true},
 	// trailingZeros is the number of 0 bits of a word below its lowest 1 bit, and 64 for 0: the place of the first match
 	// in a word of matches, one instruction where the machine has one.
 	{Owner: "Builtins", Name: "trailingZeros", Static: true, Params: []string{"_ Count"}, Result: "Count", Intrinsic: "TrailingZeros", Instead: "a loop over the word's bits"},
@@ -1918,6 +1925,8 @@ var entries = []entry{
 	{"SubprocessResolveOnPath", "rt.subprocess.resolveOnPath", "Os", roleCall, "(name cstring) -> ByteArray: the path of the program that the name asks for, searched for as the system's own lookup does (PATH and PATHEXT on Windows, PATH on POSIX), or the name itself where none is found"},
 	{"OsReadStdin", "rt.os.readStdin", "Os", roleCall, "(most) -> ByteArray: up to most bytes of standard input, parking until one arrives; empty only at its end or a failure"},
 	{"OsStdoutWantsColor", "rt.os.stdoutWantsColor", "Os", roleCall, "() -> bool: whether standard output is a character device, NO_COLOR is unset and TERM is not dumb"},
+	{"UcdByteAt", "rt.ucd.byteAt", "Runtime", roleCall, "(offset) -> the General_Category byte of the BMP code point at offset"},
+	{"UcdI64At", "rt.ucd.i64At", "Runtime", roleCall, "(index) -> the packed supplementary General_Category range at index"},
 }
 
 // runtimeFunction is the function of the runtime's source (runtime/) that defines an entry, so that self links a call of
@@ -1967,6 +1976,8 @@ var runtimeFunctions = []runtimeFunction{
 	{"CharOfBytes", "charOfBytes(text String, from Count, length Count) String"},
 	{"StrByteAt", "stringByteAt(text String, index Count) Byte"},
 	{"StrView", "stringView(text String, from Count, length Count) String"},
+	{"UcdByteAt", "ucdBmpCategory(offset Count) Byte"},
+	{"UcdI64At", "ucdSuppEntry(index Count) Count"},
 	{"StrCount", "stringCount(text String) Count"},
 	{"StrGraphemeIndex", "stringGraphemeIndex(text String, bytePos Count) Count"},
 	{"StrGraphemeBytePos", "stringGraphemeBytePos(text String, from Count, count Count) Count"},

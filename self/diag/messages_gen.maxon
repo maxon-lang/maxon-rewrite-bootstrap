@@ -450,6 +450,11 @@ export function argArityMismatch(callee String, expected String, got String) ret
 	return "'{callee}' expects {expected} argument(s) but {got} were provided"
 end 'argArityMismatch'
 
+// The text of errUcdTableLabelUnknown for: '{intrinsic}' reads the compiler-owned table '{table}'; the label '{label}' names no table it can read
+export function ucdTableLabelUnknown(intrinsic String, table String, label String) returns String
+	return "'{intrinsic}' reads the compiler-owned table '{table}'; the label '{label}' names no table it can read"
+end 'ucdTableLabelUnknown'
+
 // The text of errCallUnknownArgLabel for: '{callee}' has no parameter named '{label}'
 export function argUnknownLabel(callee String, label String) returns String
 	return "'{callee}' has no parameter named '{label}'"

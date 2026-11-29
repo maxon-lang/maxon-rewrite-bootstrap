@@ -189,12 +189,33 @@ let strDeleteCode = 0x7F as Count
 
 // strTableDigit is the value of the character of the table at a position.
 function strTableDigit(at Count) returns Count
-	let character = strGraphemeTable.byteAt(at) as Count
+	return strDigitValue(strGraphemeTable.byteAt(at) as Count)
+end 'strTableDigit'
+
+// strDigitValue is the value of a character of a table of internal/textgen.
+function strDigitValue(character Count) returns Count
 	if character > strTableDigitEscape 'afterEscape'
 		return strSub(strSub(character, right: strTableDigitFirst), right: 1)
 	end 'afterEscape'
 	return strSub(character, right: strTableDigitFirst)
-end 'strTableDigit'
+end 'strDigitValue'
+
+// ucdBmpCategory is __Builtins.ucdByteAt: the General_Category byte of the BMP code point at offset, maxon's ucd_bmp.bin
+// indexed directly, which an offset past the plane panics on.
+function ucdBmpCategory(offset Count) returns Byte
+	return try strDigitValue(strUcdBmpTable.byteAt(offset) as Count) as Byte otherwise panic("a category of the BMP table is not a byte")
+end 'ucdBmpCategory'
+
+// ucdSuppEntry is __Builtins.ucdI64At: the entry at index of maxon's ucd_supp.bin, the sorted ranges of one category above
+// the BMP, which an index past the last panics on.
+function ucdSuppEntry(index Count) returns Count
+	let first = try index * strUcdSuppDigits otherwise panic("a supplementary entry past the table")
+	var value = 0 as Count
+	for i in 0 upto strUcdSuppDigits 'digits'
+		value = strAdd(try value shl strTableDigitBits otherwise panic("a supplementary entry overflows"), right: strDigitValue(strUcdSuppTable.byteAt(strAdd(first, right: i)) as Count))
+	end 'digits'
+	return value
+end 'ucdSuppEntry'
 
 // strTableEntry is the number of the entry of the table at an index: the first code point of a run of one class, shifted up
 // by strTableClassBits, and the class.

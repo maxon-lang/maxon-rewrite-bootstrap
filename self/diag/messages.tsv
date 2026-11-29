@@ -96,6 +96,7 @@ enumUnknownCase	ErrEnumUnknownCase	unknown {kindWord} case: '{caseName}'
 enumNoSuchRawValue	ErrEnumUnknownCase	no enum case with raw value '{value}': '{enumName}'
 enumWrongBindingCount	ErrEnumWrongBindingCount	wrong binding count: '{caseName}' expects {expected} associated value(s), got {got}
 argArityMismatch	ErrCallArgCountMismatch	'{callee}' expects {expected} argument(s) but {got} were provided
+ucdTableLabelUnknown	ErrUcdTableLabelUnknown	'{intrinsic}' reads the compiler-owned table '{table}'; the label '{label}' names no table it can read
 argUnknownLabel	ErrCallUnknownArgLabel	'{callee}' has no parameter named '{label}'
 argDuplicate	ErrCallDuplicateArg	duplicate argument for parameter '{paramName}' of '{callee}'
 throwingCallRequiresTry	ErrUncheckedFailure	throwing function requires try: '{name}'

@@ -211,3 +211,85 @@ function checkFloatToBitsArgs(mutates c Checker, p ast.Project, ms ast.ModuleSta
 		failAt(c, p: p, ms: ms, node: call, code: diag.errTypeMismatch, msg: "'__Builtins.floatToBits' requires an argument of type float, but its argument is int", errs: errs)
 	end 'integer'
 end 'checkFloatToBitsArgs'
+
+// checkUcdByteAtArgs holds the label of __Builtins.ucdByteAt to the table it reads, as maxon does (checkUcdTableLabel).
+function checkUcdByteAtArgs(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, ordered ast.NodeIDList, mutates errs diag.ErrorList)
+	checkUcdTableLabel(c, p: p, ms: ms, ordered: ordered, intrinsic: "__Builtins.ucdByteAt", table: "__ucd_bmp", errs: errs)
+end 'checkUcdByteAtArgs'
+
+// checkUcdI64AtArgs holds the label of __Builtins.ucdI64At to the table it reads, as ucdByteAt's is.
+function checkUcdI64AtArgs(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, ordered ast.NodeIDList, mutates errs diag.ErrorList)
+	checkUcdTableLabel(c, p: p, ms: ms, ordered: ordered, intrinsic: "__Builtins.ucdI64At", table: "__ucd_supp", errs: errs)
+end 'checkUcdI64AtArgs'
+
+// refusesShortUcdCall refuses a call of __Builtins.ucdByteAt or ucdI64At that stops before its second argument, where maxon,
+// which parses the arguments of the two itself, refuses it: at the ')' it found in place of the label (E2010) or, after a
+// label that names the table, of the ',' (E2010), and not with an arity diagnostic. A labelled first argument is left to the
+// label rule (E2052), which maxon asks first.
+function refusesShortUcdCall(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, intrinsic ast.Intrinsic, mutates errs diag.ErrorList) returns bool
+	var name = "__Builtins.ucdByteAt"
+	var table = "__ucd_bmp"
+	if intrinsic == ast.Intrinsic.intrUcdI64At 'supplementary'
+		name = "__Builtins.ucdI64At"
+		table = "__ucd_supp"
+	end 'supplementary' else if intrinsic != ast.Intrinsic.intrUcdByteAt 'other'
+		return false
+	end 'other'
+	let argsRef = ast.callExprArgsRef(ms.tree(), id: call)
+	let n = ms.tree().listLen(argsRef)
+	if n >= 2 'full'
+		return false
+	end 'full'
+	let close = closingParenOf(ms, call: call)
+	if n == 0 'empty'
+		checkFail(c.modID, off: close, code: diag.errExpectedToken, msg: diag.expectedToken("'string literal'", got: ")"), errs: errs)
+		return true
+	end 'empty'
+	let arg = ms.tree().listAt(argsRef, index: 0) as ast.NodeID
+	if ast.argLabel(ms.tree(), id: arg) != "" 'labelled'
+		return false
+	end 'labelled'
+	let mark = errs.count()
+	var ordered = ast.NodeIDList.create(0)
+	ordered.push(ast.argValue(ms.tree(), id: arg))
+	checkUcdTableLabel(c, p: p, ms: ms, ordered: ordered, intrinsic: name, table: table, errs: errs)
+	if not failedSince(errs, mark: mark) 'named'
+		checkFail(c.modID, off: close, code: diag.errExpectedToken, msg: diag.expectedToken("','", got: ")"), errs: errs)
+	end 'named'
+	return true
+end 'refusesShortUcdCall'
+
+// closingParenOf is where the ')' that ends a call is.
+function closingParenOf(ms ast.ModuleState, call ast.NodeID) returns diag.U32
+	let past = match ast.exprEnd(ms.tree(), e: call) 'end'
+		some(at) gives at
+		none gives panic("check: a call whose end no text holds")
+	end 'end'
+	return try (try past - 1 otherwise panic("check: a call that ends at the start")) as diag.U32 otherwise panic("check: a source position past a word")
+end 'closingParenOf'
+
+// checkUcdTableLabel refuses a UCD table label that is no string literal (E2010, as maxon's parser, which reads it off its
+// token), and one that names a table other than the one the intrinsic reads (E2070): the two tables stride differently, so
+// reading one with the other's stride gives only a wrong answer.
+function checkUcdTableLabel(mutates c Checker, p ast.Project, ms ast.ModuleState, ordered ast.NodeIDList, intrinsic String, table String, mutates errs diag.ErrorList)
+	let label = try ordered.get(0) otherwise panic("check: a UCD table read without its label")
+	if not isPlainStringLiteral(c, p: p, ms: ms, node: label) 'computed'
+		failAt(c, p: p, ms: ms, node: label, code: diag.errExpectedToken, msg: diag.expectedToken("'string literal'", got: firstWordOf(ms, node: label)), errs: errs)
+		return
+	end 'computed'
+	let text = ast.strPartsText(ms.tree(), partsRef: ast.strLitPartsRef(ms.tree(), id: label))
+	if text != table 'otherTable'
+		failAt(c, p: p, ms: ms, node: label, code: diag.errUcdTableLabelUnknown, msg: diag.ucdTableLabelUnknown(intrinsic, table: table, label: text), errs: errs)
+	end 'otherTable'
+end 'checkUcdTableLabel'
+
+// firstWordOf is the source text of the first token of a node as a parser that met it names it: its word, or its first
+// byte where it starts with none.
+function firstWordOf(ms ast.ModuleState, node ast.NodeID) returns String
+	let start = ms.tree().startOf(node) as Count
+	var past = ast.wordEnd(ms.tree().text, at: start)
+	if past == start and start < ms.tree().text.byteLength() 'punctuation'
+		past = start + 1
+	end 'punctuation'
+	return ms.tree().text.sliceBytes(start, endPos: past).clone()
+end 'firstWordOf'

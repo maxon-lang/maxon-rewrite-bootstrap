@@ -35,6 +35,24 @@ function entryStrGraphemeBytePos(mutates vm Vm, f ir.IrFunction, x ir.Instr) thr
 	giveCount(vm, x: x, n: stringGraphemeBytePos(text, from: countArg(vm, f: f, x: x, i: 1), count: countArg(vm, f: f, x: x, i: 2)))
 end 'entryStrGraphemeBytePos'
 
+// entryUcdByteAt is __Builtins.ucdByteAt, the runtime's ucdBmpCategory, which traps past the plane as the runtime panics.
+function entryUcdByteAt(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	let offset = countArg(vm, f: f, x: x, i: 0)
+	if offset >= strUcdBmpTable.byteLength() 'outside'
+		throw trap(vm, message: "string byte position out of bounds")
+	end 'outside'
+	giveCount(vm, x: x, n: ucdBmpCategory(offset) as Count)
+end 'entryUcdByteAt'
+
+// entryUcdI64At is __Builtins.ucdI64At, the runtime's ucdSuppEntry, which traps past the last entry as the runtime panics.
+function entryUcdI64At(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	let index = countArg(vm, f: f, x: x, i: 0)
+	if index >= strUcdSuppEntryCount 'outside'
+		throw trap(vm, message: "string byte position out of bounds")
+	end 'outside'
+	giveCount(vm, x: x, n: ucdSuppEntry(index))
+end 'entryUcdI64At'
+
 // entryStrCStr is the cstring of a String, which the interpreter tracks as it does any String: a copy of the text.
 function entryStrCStr(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let text = try stringArg(vm, f: f, x: x, i: 0, what: "a cstring")

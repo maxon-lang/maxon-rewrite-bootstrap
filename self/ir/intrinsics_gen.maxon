@@ -767,6 +767,12 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrBitsToFloat 'intrBitsToFloat'
 		return lowerBitsToFloat(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrBitsToFloat'
+	if op == ast.Intrinsic.intrUcdByteAt 'intrUcdByteAt'
+		return lowerUcdByteAt(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrUcdByteAt'
+	if op == ast.Intrinsic.intrUcdI64At 'intrUcdI64At'
+		return lowerUcdI64At(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrUcdI64At'
 	if op == ast.Intrinsic.intrTrailingZeros 'intrTrailingZeros'
 		return lowerTrailingZeros(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrTrailingZeros'
@@ -2023,6 +2029,12 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrBitsToFloat 'intrBitsToFloat'
 		return false
 	end 'intrBitsToFloat'
+	if op == ast.Intrinsic.intrUcdByteAt 'intrUcdByteAt'
+		return true
+	end 'intrUcdByteAt'
+	if op == ast.Intrinsic.intrUcdI64At 'intrUcdI64At'
+		return true
+	end 'intrUcdI64At'
 	if op == ast.Intrinsic.intrTrailingZeros 'intrTrailingZeros'
 		return false
 	end 'intrTrailingZeros'

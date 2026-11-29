@@ -1049,6 +1049,9 @@ function callFunction(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 	info.selfConv = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).selfConv
 	info.intrinsic = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).intrinsic
 	info.result = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).result
+	if refusesShortUcdCall(c, p: p, ms: ms, call: call, intrinsic: info.intrinsic, errs: errs) 'shortUcd'
+		return ast.noType
+	end 'shortUcd'
 	if info.intrinsic == ast.Intrinsic.intrFloatTrunc 'trunc'
 		return callTrunc(c, p: p, ms: ms, call: call, callee: callee, specs: specs, info: info, errs: errs)
 	end 'trunc'

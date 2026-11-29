@@ -59,6 +59,14 @@ function checkIntrinsicArgs(mutates c Checker, p ast.Project, mutates ms ast.Mod
 		checkFloatToBitsArgs(c, p: p, ms: ms, call: call, ordered: ordered, errs: errs)
 		return
 	end 'checkFloatToBits'
+	if op == ast.Intrinsic.intrUcdByteAt 'checkUcdByteAt'
+		checkUcdByteAtArgs(c, p: p, ms: ms, call: call, ordered: ordered, errs: errs)
+		return
+	end 'checkUcdByteAt'
+	if op == ast.Intrinsic.intrUcdI64At 'checkUcdI64At'
+		checkUcdI64AtArgs(c, p: p, ms: ms, call: call, ordered: ordered, errs: errs)
+		return
+	end 'checkUcdI64At'
 	if op == ast.Intrinsic.intrReadBigEndian 'checkReadBigEndian'
 		checkReadBigEndianArgs(c, p: p, ms: ms, call: call, ordered: ordered, errs: errs)
 		return

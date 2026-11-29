@@ -225,5 +225,10 @@ func generate() (string, error) {
 	fmt.Fprintf(&b, "let strTableEntryCount = %d as Count\n\n", entries)
 	b.WriteString("// strGraphemeTable is the table of the classes: one entry for each run of code points of one class.\n")
 	fmt.Fprintf(&b, "let strGraphemeTable = \"%s\"\n", table.String())
+	ucd, err := generateUcdTables()
+	if err != nil {
+		return "", err
+	}
+	b.WriteString(ucd)
 	return b.String(), nil
 }

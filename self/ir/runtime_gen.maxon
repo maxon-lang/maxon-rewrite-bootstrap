@@ -339,6 +339,8 @@ export enum Rt
 	rtSubprocessResolveOnPath
 	rtOsReadStdin
 	rtOsStdoutWantsColor
+	rtUcdByteAt
+	rtUcdI64At
 end 'Rt'
 
 // rtSymbol is the name the runtime defines a symbol by.
@@ -1351,6 +1353,12 @@ export function rtSymbol(r Rt) returns String
 	if r == Rt.rtOsStdoutWantsColor 'rtOsStdoutWantsColor'
 		return "runtime::osStdoutWantsColor"
 	end 'rtOsStdoutWantsColor'
+	if r == Rt.rtUcdByteAt 'rtUcdByteAt'
+		return "runtime::ucdBmpCategory"
+	end 'rtUcdByteAt'
+	if r == Rt.rtUcdI64At 'rtUcdI64At'
+		return "runtime::ucdSuppEntry"
+	end 'rtUcdI64At'
 	panic("ir: rtNone names no runtime symbol")
 end 'rtSymbol'
 
@@ -2364,6 +2372,12 @@ export function rtText(r Rt) returns String
 	if r == Rt.rtOsStdoutWantsColor 'rtOsStdoutWantsColor'
 		return "rt.os.stdoutWantsColor"
 	end 'rtOsStdoutWantsColor'
+	if r == Rt.rtUcdByteAt 'rtUcdByteAt'
+		return "rt.ucd.byteAt"
+	end 'rtUcdByteAt'
+	if r == Rt.rtUcdI64At 'rtUcdI64At'
+		return "rt.ucd.i64At"
+	end 'rtUcdI64At'
 	panic("ir: rtNone has no text")
 end 'rtText'
 
@@ -2706,6 +2720,8 @@ export function rtTexts() returns ast.StringList
 	texts.push("rt.subprocess.resolveOnPath")
 	texts.push("rt.os.readStdin")
 	texts.push("rt.os.stdoutWantsColor")
+	texts.push("rt.ucd.byteAt")
+	texts.push("rt.ucd.i64At")
 	return texts
 end 'rtTexts'
 
@@ -3719,6 +3735,12 @@ export function rtCode(r Rt) returns Count
 	if r == Rt.rtOsStdoutWantsColor 'rtOsStdoutWantsColor'
 		return 336
 	end 'rtOsStdoutWantsColor'
+	if r == Rt.rtUcdByteAt 'rtUcdByteAt'
+		return 337
+	end 'rtUcdByteAt'
+	if r == Rt.rtUcdI64At 'rtUcdI64At'
+		return 338
+	end 'rtUcdI64At'
 	panic("ir: rtNone has no number")
 end 'rtCode'
 
@@ -4061,6 +4083,8 @@ export function rtOf(code Count) returns Rt
 		334 gives Rt.rtSubprocessResolveOnPath
 		335 gives Rt.rtOsReadStdin
 		336 gives Rt.rtOsStdoutWantsColor
+		337 gives Rt.rtUcdByteAt
+		338 gives Rt.rtUcdI64At
 		default panic("ir: a number that is no runtime symbol")
 	end 'code'
 end 'rtOf'
@@ -5086,6 +5110,12 @@ export function rtUnit(r Rt) returns RtUnit
 	if r == Rt.rtOsStdoutWantsColor 'rtOsStdoutWantsColor'
 		return RtUnit.rtUnitOs
 	end 'rtOsStdoutWantsColor'
+	if r == Rt.rtUcdByteAt 'rtUcdByteAt'
+		return RtUnit.rtUnitRuntime
+	end 'rtUcdByteAt'
+	if r == Rt.rtUcdI64At 'rtUcdI64At'
+		return RtUnit.rtUnitRuntime
+	end 'rtUcdI64At'
 	panic("ir: rtNone is defined by no unit")
 end 'rtUnit'
 
@@ -6313,6 +6343,12 @@ export function rtFunctions(b ast.Builtins) returns RtFunctionList
 	fns.push(RtFunction.make(Rt.rtOsReadStdin, name: "osReadStdin", params: params312, result: b.countTy))
 	let params313 = RtParamList.create(0)
 	fns.push(RtFunction.make(Rt.rtOsStdoutWantsColor, name: "osStdoutWantsColor", params: params313, result: b.boolTy))
+	var params314 = RtParamList.create(0)
+	params314.push(RtParam.make(ast.Convention.convLet, name: "offset", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtUcdByteAt, name: "ucdBmpCategory", params: params314, result: b.byteTy))
+	var params315 = RtParamList.create(0)
+	params315.push(RtParam.make(ast.Convention.convLet, name: "index", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtUcdI64At, name: "ucdSuppEntry", params: params315, result: b.countTy))
 	return fns
 end 'rtFunctions'
 
@@ -6656,6 +6692,8 @@ export function rtGivesString(r Rt) returns bool
 		rtSubprocessLastErrorMessage or
 		rtSubprocessResolveOnPath or
 		rtOsReadStdin or
-		rtOsStdoutWantsColor gives false
+		rtOsStdoutWantsColor or
+		rtUcdByteAt or
+		rtUcdI64At gives false
 	end 'entry'
 end 'rtGivesString'
