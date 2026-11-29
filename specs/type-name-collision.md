@@ -1247,6 +1247,7 @@ end 'main'
 
 
 <!-- test: error.two-instantiations-compile-to-one-name -->
+<!-- skip: language difference: maxon refuses the program for one of its implementation limits (E3006: it names an instance by joining the base and its arguments with '_', which two instances can share), which this compiler does not share: an instance's link name writes its arguments in brackets (README, Where it differs from Maxon: Maxon's implementation limits are not refused) -->
 <!-- positions: moved -->
 No declared type is involved at all: the base name and the arguments are joined with `_`, and `_` is a
 legal character in a type name, so the join is **not injective**. `Pair with (Box_Int, Str)` and `Pair
@@ -1295,8 +1296,8 @@ type Pair uses A, B
 	export var first as A
 	export var second as B
 
-	static function create(first A, second B) returns Self where A implements Copyable, B implements Copyable
-		return Self{first: first.clone(), second: second.clone()}
+	static function create(first A, second B) returns Self
+		return Self{first: first, second: second}
 	end 'create'
 end 'Pair'
 

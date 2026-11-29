@@ -1726,6 +1726,7 @@ end 'main'
 ```
 
 <!-- test: error.a-requirement-return-alias-is-not-met-by-another-alias -->
+<!-- skip: language difference: every typealias of a generic instance is that one type, so a value carries no brand of its own -->
 <!-- positions: moved -->
 A requirement's return type is the alias it names, as a parameter's is: `Other` is a second alias of the
 same instance as `IntArray`, so a `make()` returning `Other` does not meet a requirement returning

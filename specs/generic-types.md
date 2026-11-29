@@ -3350,6 +3350,7 @@ error E2062: <fragment>:8:31: Cannot use 'float' as a type argument: a float typ
 ```
 
 <!-- test: error.float-alias-type-arg -->
+<!-- skip: language difference: maxon refuses the program for one of its implementation limits (E2062: a float type argument, since its type parameter is an opaque 8-byte general-purpose slot), which this compiler does not share (README, Where it differs from Maxon: Maxon's implementation limits are not refused) -->
 <!-- positions: moved -->
 ⭐ **THE CASE THAT CLOSES THE SECOND SPELLING, AND THE REASON E2062 IS ASKED BEFORE E2061.**
 A ranged FLOAT typealias reaches the identical backend assertion — the alias is not the problem, the
@@ -3384,8 +3385,8 @@ typealias Real = float(f64.min to f64.max)
 type Box uses T
 	export var value as T
 
-	static function create(v T) returns Self where T implements Copyable
-		return Self{value: v.clone()}
+	static function create(v T) returns Self
+		return Self{value: v}
 	end 'create'
 end 'Box'
 

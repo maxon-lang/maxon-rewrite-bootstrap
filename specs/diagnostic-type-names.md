@@ -567,14 +567,15 @@ error E3005: <fragment>:19:12: Operator '==' dispatches 'Box.equals', which retu
 ```
 
 <!-- test: error.a-generic-function-argument-of-an-instance-names-its-alias -->
+<!-- skip: language difference: maxon refuses the program for one of its implementation limits (E3181: a generic function's type parameter is inferred as a number, String, bool, Character, a type declaration or an enum, and a generic instance, whichever typealias names it, is none of these), which this compiler does not share: a type parameter takes any type (README, Where it differs from Maxon: Maxon's implementation limits are not refused) -->
 <!-- positions: moved -->
 ```maxon
 typealias Count = int(0 to 100)
 
 typealias Counts = Array with Count
 
-function ident(a T) uses T returns T where T implements Copyable
-	return a.clone()
+function ident(a T) uses T returns T
+	return a
 end 'ident'
 
 function main() returns ExitCode
@@ -1792,12 +1793,12 @@ end 'main'
 ```
 
 <!-- test: error.a-generic-function-argument-of-a-typealiased-reader-names-the-alias -->
-<!-- positions: moved -->
+<!-- skip: language difference: maxon refuses the program for one of its implementation limits (E3181: a generic function's type parameter is inferred as a number, String, bool, Character, a type declaration or an enum, and a generic instance, whichever typealias names it, is none of these), which this compiler does not share: a type parameter takes any type (README, Where it differs from Maxon: Maxon's implementation limits are not refused) -->
 `StdinReader` is a typealias of a generic instance, so it is none of the kinds a type parameter binds.
 
 ```maxon
-function same(value Item) uses Item returns Item where Item implements Copyable
-	return value.clone()
+function same(value Item) uses Item returns Item
+	return value
 end 'same'
 
 function main() returns ExitCode

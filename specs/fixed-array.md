@@ -4964,7 +4964,7 @@ typealias Buf = FixedArray with Int
 
 function main() returns ExitCode
 	let buf = Buf{}
-	return try buf.count() as ExitCode otherwise panic("out of range")
+	return buf.count() as ExitCode
 end 'main'
 ```
 ```maxoncstderr
@@ -4982,12 +4982,12 @@ type Holder
 
 	static function make() returns Int
 		let cells = Cells{}
-		return try cells.count() as Int otherwise panic("out of range")
+		return cells.count() as Int
 	end 'make'
 end 'Holder'
 
 function main() returns ExitCode
-	return try Holder.make() as ExitCode otherwise panic("out of range")
+	return Holder.make() as ExitCode
 end 'main'
 ```
 ```maxoncstderr

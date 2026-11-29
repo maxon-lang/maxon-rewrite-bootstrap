@@ -377,6 +377,7 @@ error E3196: specs/readonly-element-types/error.an-element-is-not-pushed-into-a-
 ```
 
 <!-- test: error.an-immutable-array-is-not-a-plain-array -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
 <!-- positions: moved -->
 An `Array with immutable T` is not accepted where an `Array with T` is declared.
 
@@ -401,7 +402,7 @@ end 'takesPlain'
 
 function main() returns ExitCode
 	var roster = Roster.create(0)
-	return try takesPlain(roster) as ExitCode otherwise panic("out of range")
+	return takesPlain(roster) as ExitCode
 end 'main'
 ```
 ```maxoncstderr
@@ -409,6 +410,7 @@ error E3005: specs/readonly-element-types/error.an-immutable-array-is-not-a-plai
 ```
 
 <!-- test: error.a-plain-array-is-not-an-immutable-array -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
 <!-- positions: moved -->
 And an `Array with T` is not accepted where an `Array with immutable T` is declared.
 
@@ -433,7 +435,7 @@ end 'takesRoster'
 
 function main() returns ExitCode
 	var plain = Plain.create(0)
-	return try takesRoster(plain) as ExitCode otherwise panic("out of range")
+	return takesRoster(plain) as ExitCode
 end 'main'
 ```
 ```maxoncstderr

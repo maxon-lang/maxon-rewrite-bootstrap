@@ -1659,6 +1659,7 @@ end 'main'
 ```
 
 <!-- test: a-nested-list-of-another-element-capability-is-another-type -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
 <!-- positions: moved -->
 `List with List with Box` and `List with List with immutable Box` differ in the inner element capability.
 
@@ -1682,7 +1683,7 @@ end 'Box'
 function main() returns ExitCode
 	var a = freeze(Box.create(1))
 	var inner = FrozenBoxList.create()
-	inner.append(thaw(a))
+	inner.append(a)
 	var nested = NestedBoxes.create()
 	nested.append(inner)
 	print("{nested.count()}\n")
@@ -2062,6 +2063,7 @@ error E3196: <fragment>:13:10: cannot store an immutable 'Box' into 'an item of 
 ```
 
 <!-- test: a-nested-array-of-another-capability-is-another-type -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
 <!-- positions: moved -->
 `Bag.Items` is `Array with Box` for `BoxBag`; an `Array with immutable Box` is a different type, so the argument is refused as a type mismatch.
 
@@ -2086,8 +2088,8 @@ type Bag uses T
 		return Self{items: Items.create(0)}
 	end 'create'
 
-	function absorb(mutates self, more Items) where T implements Droppable and Copyable
-		self.items = more.clone()
+	function absorb(more Items)
+		self.items = more
 	end 'absorb'
 
 	function size() returns Tally
@@ -2101,7 +2103,7 @@ function main() returns ExitCode
 	var bag = BoxBag.create()
 	var frozen = FrozenBoxes.create(0)
 	var pinned = freeze(Box.create(1))
-	frozen.push(thaw(pinned))
+	frozen.push(pinned)
 	bag.absorb(frozen)
 	print("{bag.size()}\n")
 	return 0

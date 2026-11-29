@@ -3086,6 +3086,7 @@ error E4006: specs/where-clauses/where-clauses.error.an-unconstrained-type-param
 ### Error: a closure in an instance method hashing a type-parameter array
 
 <!-- test: where-clauses.error.a-closure-in-an-instance-method-hashing-a-type-parameter-array -->
+<!-- skip: language difference: maxon refuses the program for one of its implementation limits (E2015), which this compiler's layout does not share: its argument slots, type arguments, byte strings, struct backings, try blocks and generic dispatch have no such bound (README, Where it differs from Maxon) -->
 <!-- positions: moved -->
 ```maxon
 typealias Val = int(i64.min to i64.max)
@@ -3094,8 +3095,8 @@ type Holder uses T where T implements Hashable and Equatable
 	export typealias Items = Array with T
 	var items as Items
 
-	static function create(items Items) returns Self where T implements Copyable
-		return Self{items: items.clone()}
+	static function create(items Items) returns Self
+		return Self{items: items}
 	end 'create'
 
 	function digest() returns HashValue

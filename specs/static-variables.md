@@ -981,6 +981,7 @@ error E3207: <fragment>:16:7: 'push' needs a writable receiver; 'pick' is immuta
 ```
 
 <!-- test: error.top-level-let-array-handed-back-as-a-map-miss-fallback -->
+<!-- skip: language difference: a frozen value has the type `frozen with T`, so arms, assignments and results that join frozen and fresh data have different types -->
 <!-- positions: moved -->
 And through a call whose `otherwise` fallback is the `let` array: `pick` hands back `Empty`'s own record
 whenever the lookup misses, so its result mixes frozen and mutable data and is read-only for the caller: the write through `var mine` is E3197.
@@ -1004,7 +1005,7 @@ function main() returns ExitCode
 	index.upsert(1, value: stored)
 	var mine = pick(index, k: 9)
 	mine.push(3)
-	return try Empty.count() as ExitCode otherwise panic("out of range")
+	return Empty.count() as ExitCode
 end 'main'
 ```
 ```maxoncstderr
