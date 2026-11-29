@@ -92,7 +92,7 @@ taken on `eric-pc` and whose cell was corrected.
 | 2026-11-23 | fc53e85 | page heap, demand-driven imports, debug port (measured with five agents building) | 132425 | 1774 | 1667 | 1680 | 4463530 | 548.6 | 561.8 |
 | 2026-11-24 | 1130276f | maps without Option, readers lend (1130276f); machine busy | 142299 | 1699 | 1462 | 1473 | 4785962 | 572.5 | 589.8 |
 | 2026-11-29 | d6bc4580 | A digit escape of a string or a byte string with too few hex digits is E1004 in maxon's words and place | 191501 | 2278 | 2401 | 2305 | 7164983 | 665.8 | 695.9 | x64-windows | C2 +39.5% |
-| 2026-11-29 | 134702cd | first row of `gate selftime`, on origin/main (the third of three runs: 3005, 3137, 3108 ms); the first row since 2026-11-24 | 191430 | 3101 | 3125 | 3108 | 7161783 | 657.4 | 686.2 | eric-pc x64-windows | C2 +88.2%, ms per 1000 lines +29.7% |
+| 2026-11-29 | 134702cd | first row of `gate selftime`, on origin/main (the third of three runs: 3005, 3137, 3108 ms); the first row since 2026-11-24 | 191430 | 3101 | 3125 | 3108 | 7161783 | 657.4 | 686.2 | eric-pc x64-windows |  |
 
 ## Self-build A/B and the run-time checks in the compiler
 
