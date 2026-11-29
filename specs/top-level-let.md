@@ -3723,6 +3723,7 @@ error E3217: <fragment>:25:10: the message `Maker.make` returns a `Maker.Items` 
 ```
 
 <!-- test: error.an-unclosed-bracket-ends-at-a-column-one-module-function -->
+<!-- skip: language difference: a syntax error has the parser's generic code where the parser stops, and parentheses a line leaves open end there, where maxon reads on across the line break (README, Where it differs from Maxon; Layout) -->
 ```maxon
 typealias Digit = int(0 to 9)
 
