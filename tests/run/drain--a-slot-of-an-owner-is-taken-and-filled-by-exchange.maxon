@@ -9,18 +9,18 @@
 export typealias Amount = int(0 to 1000000)
 
 service Worker
-	var id as Amount
+	var ident as Amount
 
 	static function create(id Amount) returns Self
-		return Self{id: id}
+		return Self{ident: id}
 	end 'create'
 
 	export function work()
-		print("worker {self.id} works\n")
+		print("worker {self.ident} works\n")
 	end 'work'
 
 	export function id() returns Amount
-		return self.id
+		return self.ident
 	end 'id'
 end 'Worker'
 
