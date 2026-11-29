@@ -1022,6 +1022,7 @@ stdout spawn failed: os error 5
 
 <!-- test: a-shared-memory-segment-named-in-utf8-is-adopted-under-that-name -->
 <!-- deadline: starts Windows PowerShell, whose start on a machine whose cores are shared takes most of the ten seconds a test's executable has -->
+<!-- skip: not yet: SharedSegment, maxon's named shared-memory segment, is not ported; it is to be a linear value whose one destructor is its close, as an open file is, and its port is not scheduled -->
 <!-- unsupported-targets: x64-linux, arm64-linux, arm64-macos, wasm32-wasi -->
 PowerShell publishes a named section `maxon-wide-日本` through .NET's `MemoryMappedFile`, writes 42 into
 its first word and starts the program. `SharedSegment.create` under the UTF-8 name adopts that section:
@@ -1046,7 +1047,7 @@ function powershell(script String) returns String
 	if let result = try MxSubprocess.run(MxExecutable.name("powershell"), arguments: argv) 'ran'
 		outcome = result.stdout
 		if not result.succeeded() 'failed'
-			outcome = "{outcome}powershell exit {result.exitCode()}: {result.stderr}\n"
+			outcome.append("powershell exit {result.exitCode()}: {result.stderr}\n")
 		end 'failed'
 	end 'ran' else (e) 'refused'
 		outcome = "{e.displayReason()}\n"

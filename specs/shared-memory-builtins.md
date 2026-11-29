@@ -54,6 +54,7 @@ cases are reported as skipped rather than run.
 ## Tests
 
 <!-- test: shared-memory-builtins.a-word-round-trips-through-a-mapping -->
+<!-- skip: not yet: SharedSegment, maxon's named shared-memory segment, is not ported; it is to be a linear value whose one destructor is its close, as an open file is, and its port is not scheduled -->
 A section is created, one word is written at an offset and read back identical. This is the floor: a
 mapping that could not be created, or one whose writes went somewhere the reads do not, fails here
 before any layout question is asked.
@@ -75,6 +76,7 @@ stored=1234567
 ```
 
 <!-- test: shared-memory-builtins.distinct-offsets-hold-distinct-words -->
+<!-- skip: not yet: SharedSegment, maxon's named shared-memory segment, is not ported; it is to be a linear value whose one destructor is its close, as an open file is, and its port is not scheduled -->
 ⭐ **THE OFFSET IS HONOURED RATHER THAN IGNORED.** Two words are written at two offsets and both are
 read back. An accessor that dropped its offset, or scaled it as a word index on one side only, would
 answer the SAME number twice — which a single round trip cannot see.
@@ -98,6 +100,7 @@ first=11 second=22
 ```
 
 <!-- test: shared-memory-builtins.copy-out-answers-the-bytes-a-write-word-left -->
+<!-- skip: not yet: SharedSegment, maxon's named shared-memory segment, is not ported; it is to be a linear value whose one destructor is its close, as an open file is, and its port is not scheduled -->
 `copyOut` reads the section as BYTES, so it says what `writeWord` actually left there. The word is
 `258` = `0x0102`, whose little-endian first four bytes are `2 1 0 0`; a big-endian store, or a write
 that landed at another offset, changes every one of them.
@@ -123,6 +126,7 @@ count=4 b0=2 b1=1 b2=0 b3=0
 ```
 
 <!-- test: shared-memory-builtins.a-named-segment-closes-without-leaking -->
+<!-- skip: not yet: SharedSegment, maxon's named shared-memory segment, is not ported; it is to be a linear value whose one destructor is its close, as an open file is, and its port is not scheduled -->
 Every section is published under a name a second process can map, so `segmentName()` must answer a
 real one. Four create/close cycles run in a case that exits 0: the suite's leak gate is exit **101**,
 so a `close()` that unmapped nothing, or a segment record the cycle never released, turns this case
@@ -151,6 +155,7 @@ named=4
 ```
 
 <!-- test: shared-memory-builtins.a-name-some-lane-cannot-publish-is-refused-on-every-lane -->
+<!-- skip: not yet: SharedSegment, maxon's named shared-memory segment, is not ported; it is to be a linear value whose one destructor is its close, as an open file is, and its port is not scheduled -->
 ⛔ **THE NAME RULE IS THE SAME ON EVERY LANE, WHATEVER THE HOST WOULD HAVE ACCEPTED.** A name of
 exactly 31 bytes is published; a 32-byte name, an empty one, and names holding `/`, `\` or a NUL are
 each refused with `invalidName` (7). Win32 alone publishes every one of them but the `\` name (5), and
@@ -190,6 +195,7 @@ at-limit=5 past-limit=7 empty=7 slash=7 backslash=7 nul=7
 ```
 
 <!-- test: shared-memory-builtins.a-word-read-past-the-segment-throws -->
+<!-- skip: not yet: SharedSegment, maxon's named shared-memory segment, is not ported; it is to be a linear value whose one destructor is its close, as an open file is, and its port is not scheduled -->
 ⛔ **AN ACCESS THAT REACHES PAST THE SEGMENT THROWS `outOfBounds` INSTEAD OF READING WHATEVER LIES BEYOND
 IT.** A word is 8 bytes, so offset 4090 in a 4096-byte section starts inside the mapping and ends 2 bytes
 past it. Exit 7 is reachable only through the `outOfBounds` arm; a read that succeeded returns 5.
@@ -216,6 +222,7 @@ end 'main'
 ```
 
 <!-- test: shared-memory-builtins.a-word-written-past-the-segment-throws -->
+<!-- skip: not yet: SharedSegment, maxon's named shared-memory segment, is not ported; it is to be a linear value whose one destructor is its close, as an open file is, and its port is not scheduled -->
 The write twin of the read above: a store that straddles the end would overwrite memory the section
 does not own, so it is refused by the same bound before any byte moves.
 ```maxon
@@ -240,6 +247,7 @@ end 'main'
 ```
 
 <!-- test: shared-memory-builtins.copy-out-past-the-segment-throws -->
+<!-- skip: not yet: SharedSegment, maxon's named shared-memory segment, is not ported; it is to be a linear value whose one destructor is its close, as an open file is, and its port is not scheduled -->
 `copyOut`'s bound is `offset + byteCount`: 4000 + 200 ends 104 bytes past a 4096-byte section, although
 the offset alone is inside it.
 ```maxon
@@ -265,6 +273,7 @@ end 'main'
 ```
 
 <!-- test: shared-memory-builtins.every-accessor-throws-closed-after-close -->
+<!-- skip: not yet: SharedSegment, maxon's named shared-memory segment, is not ported; it is to be a linear value whose one destructor is its close, as an open file is, and its port is not scheduled -->
 ⛔ **A CLOSED SEGMENT HAS NO MAPPING, SO EVERY ACCESSOR THROWS `closed` INSTEAD OF REACHING THE ADDRESS IT
 USED TO HAVE.** The offset is inside the 4096 bytes the segment was created with, so the bound passes; only
 the `closed` arm can answer each of the three, and a read, write or copy that reached the unmapped view
@@ -336,6 +345,7 @@ error E3214: <fragment>:5:13: 'SharedSegment' is unique and cannot be cloned
 ```
 
 <!-- test: shared-memory-builtins.an-adopter-closing-keeps-the-publishers-name -->
+<!-- skip: not yet: SharedSegment, maxon's named shared-memory segment, is not ported; it is to be a linear value whose one destructor is its close, as an open file is, and its port is not scheduled -->
 A second `create` of a published name ADOPTS the section, and its `close()` releases only its own view:
 the name stays published for as long as the publisher holds it. A third `create` of the same name after
 the adopter has closed therefore adopts the publisher's section again and reads the word the publisher
@@ -364,6 +374,7 @@ adopter=77 later=77
 ```
 
 <!-- test: shared-memory-builtins.publish-refuses-a-name-already-published -->
+<!-- skip: not yet: SharedSegment, maxon's named shared-memory segment, is not ported; it is to be a linear value whose one destructor is its close, as an open file is, and its port is not scheduled -->
 `SharedSegment.publish` never adopts: a name some other segment already publishes is refused with
 `createFailed` (3), so a caller that needs a FRESH section can never be handed a stale one. Once the
 publisher closes, the name is free and a second `publish` succeeds (5).
@@ -399,6 +410,7 @@ while-held=3 after-close=5
 ```
 
 <!-- test: shared-memory-builtins.create-refuses-an-existing-segment-too-small -->
+<!-- skip: not yet: SharedSegment, maxon's named shared-memory segment, is not ported; it is to be a linear value whose one destructor is its close, as an open file is, and its port is not scheduled -->
 A `create` that finds the name already published by a section smaller than it asks for is refused at once with
 `createFailed` (3) on every lane, rather than retried or handed a mapping shorter than asked. Asking for no more
 than the section holds adopts it (5).

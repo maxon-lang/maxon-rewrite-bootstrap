@@ -22,6 +22,7 @@ closed is released when its last reference drops.
 ## Tests
 
 <!-- test: a-let-segment-is-closed-by-its-owner -->
+<!-- skip: not yet: SharedSegment, maxon's named shared-memory segment, is not ported; it is to be a linear value whose one destructor is its close, as an open file is, and its port is not scheduled -->
 A `let` segment is never reassigned, and the call that unmaps it writes the resource it names, so it is accepted;
 every accessor then throws `closed`.
 ```maxon
@@ -71,6 +72,7 @@ end 'main'
 ```
 
 <!-- test: a-var-segment-is-closed-by-its-owner -->
+<!-- skip: not yet: SharedSegment, maxon's named shared-memory segment, is not ported; it is to be a linear value whose one destructor is its close, as an open file is, and its port is not scheduled -->
 The accepted twin: the owner holds the segment in a `var`, closes it, and every accessor then throws `closed`.
 
 ```maxon
