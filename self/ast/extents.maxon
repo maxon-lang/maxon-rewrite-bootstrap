@@ -184,7 +184,7 @@ export function jumpEnd(text String, at Count) returns Count
 end 'jumpEnd'
 
 // lineEnd is the newline that ends the line at at, or the end of the text.
-function lineEnd(text String, at Count) returns Count
+export function lineEnd(text String, at Count) returns Count
 	var i = at
 	while i < text.byteLength() and text.byteAt(i) != newlineByte 'line'
 		i = stepOn(i)

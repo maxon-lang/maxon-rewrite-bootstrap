@@ -106,6 +106,10 @@ let borrowedKeyword = "borrowed"
 
 let thenKeyword = "then"
 
+let ifKeyword = "if"
+
+let returnKeyword = "return"
+
 function fixOf(consumes kind String, consumes edits diag.FixEdits) returns diag.Fix
 	return diag.Fix.make(kind, edits: edits)
 end 'fixOf'
@@ -1045,6 +1049,12 @@ export function endingFix(t ast.Tree, at diag.U32, name String, call String, lab
 	end 'indent'
 	let indent = t.text.sliceBytes(lineStart, endPos: indentEnd).clone()
 	var edits = diag.FixEdits.create(0)
+	let before = table.blankTrimmed(t.text.sliceBytes(indentEnd, endPos: start), fromStart: false, fromEnd: true)
+	if before.startsWith("{ifKeyword} ") and before.endsWith(" {thenKeyword}") 'lineIf'
+		let thenAt = try indentEnd + before.byteLength() - thenKeyword.byteLength() otherwise panic("fixes: a then before its line")
+		let read = mentionsWord(t.text, from: start, until: ast.lineAfter(t.text, at: start), word: name)
+		return lineIfExitFix(t, at: at, thenAt: thenAt, indent: indent, call: call, label: unusedLabel(t, base: label, at: start), value: value if read else 0 as ast.NodeID, result: unusedName(locals, ids: ids, base: "{name}Result", skip: 0) if read else "")
+	end 'lineIf'
 	if mentionsWord(t.text, from: start, until: ast.lineAfter(t.text, at: start), word: name) 'used'
 		if indentEnd != start then return diag.Fix.none()
 		return returnedAfterFix(t, at: at, value: value, indent: indent, call: call, result: unusedName(locals, ids: ids, base: "{name}Result", skip: 0))
@@ -1055,6 +1065,49 @@ export function endingFix(t ast.Tree, at diag.U32, name String, call String, lab
 	end 'ownLine'
 	return handlerExitFix(t, at: at, indentEnd: indentEnd, indent: indent, calls: "{indent}\t{call}\n", label: label, kind: fixKindEnding, valueBegin: 0 as Count, result: "")
 end 'endingFix'
+
+// lineIfExitFix ends a value before the exit at at that is the statement of a single-line if, whose `then` starts at thenAt:
+// the if becomes its block form, named label, which holds the call that ends the value and then the exit, so that
+// `rewrite --single-line-if`, which folds a block of one statement, leaves it so. With a value, where the exit is a return
+// whose value reads the value ended, the return's value is taken into the local result first, the call follows and a return
+// gives result, where the line holds nothing past that value; an exit that reads the value any other way has no fix.
+function lineIfExitFix(t ast.Tree, at diag.U32, thenAt Count, indent String, call String, label String, value ast.NodeID, result String) returns diag.Fix
+	var edits = diag.FixEdits.create(0)
+	if result == "" 'plain'
+		edits.push(diag.FixEdit.make(t.module, begin: at32(thenAt), until: at, text: "'{label}'\n{indent}\t{call}\n{indent}\t"))
+		edits.push(diag.FixEdit.insert(t.module, at: at32(ast.lineEnd(t.text, at: at as Count)), text: "\n{indent}end '{label}'"))
+		return fixOf(fixKindEnding, edits: edits)
+	end 'plain'
+	if value == 0 or not t.text.sliceBytes(at as Count, endPos: ast.lineAfter(t.text, at: at as Count)).startsWith("{returnKeyword} ") then return diag.Fix.none()
+	let found = ast.exprExtent(t, e: value)
+	if not found.isSome() then return diag.Fix.none()
+	let extent = found.unwrap()
+	if table.blankTrimmed(t.text.sliceBytes(extent.until as Count, endPos: ast.lineAfter(t.text, at: at as Count)), fromStart: true, fromEnd: true) != "" then return diag.Fix.none()
+	edits.push(diag.FixEdit.make(t.module, begin: at32(thenAt), until: extent.begin, text: "'{label}'\n{indent}\t{letKeyword} {result} = "))
+	edits.push(diag.FixEdit.insert(t.module, at: extent.until, text: "\n{indent}\t{call}\n{indent}\t{returnKeyword} {result}\n{indent}end '{label}'"))
+	return fixOf(fixKindEnding, edits: edits)
+end 'lineIfExitFix'
+
+// unusedLabel is the label of the block that a single-line if at at becomes: base for the first single-line if of its function,
+// base with its place among them from 2 for a later one, so that fixes of one round name their blocks apart, and the first
+// number past that which the module's text writes nowhere, so that a block of an earlier round keeps its name too.
+function unusedLabel(t ast.Tree, base String, at Count) returns String
+	var place = 1 as Count
+	var line = ast.lineBegin(t.text, at: at)
+	while line > 0 'lines'
+		line = ast.lineBegin(t.text, at: line - 1)
+		let text = table.blankTrimmed(t.text.sliceBytes(line, endPos: ast.lineEnd(t.text, at: line)), fromStart: true, fromEnd: true)
+		if text.startsWith("function ") or text.contains(" function ") then break 'lines'
+		if text.startsWith("{ifKeyword} ") and text.contains(" {thenKeyword} ") then place = nextOf(place)
+	end 'lines'
+	var n = place
+	var label = base.clone() if n == 1 else "{base}{n}"
+	while t.text.contains("'{label}'") 'taken'
+		n = nextOf(n)
+		label = "{base}{n}"
+	end 'taken'
+	return label
+end 'unusedLabel'
 
 // handlerExitFix writes calls, lines of their own that end at a newline, before the exit at at that is the handler of a try
 // on its line (`otherwise return 1`), by making the handler a block named label that runs them and then leaves. With a

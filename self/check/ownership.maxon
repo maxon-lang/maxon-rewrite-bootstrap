@@ -871,15 +871,17 @@ type Ending
 	end 'make'
 end 'Ending'
 
-// endingFixFor is the fix of E3919 at a return, a break or a continue that leaves a local holding a value that cannot be
-// dropped: the call that ends the local, written before the exit (fixes.endingFix), where its type has one way to end it that
+// endingFixFor is the fix of E3919 at a return, a break, a continue or a throw that leaves a local holding a value that cannot
+// be dropped: the call that ends the local, written before the exit (fixes.endingFix), where its type has one way to end it that
 // takes nothing (endingOf). A call that throws is written `try ... otherwise ignore`, since the exit already says what the
 // function does next. A return whose value reads the local takes the value first, so the call ends what the value no longer
 // needs; a function that lends its result has no such value to take.
 function endingFixFor(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, site diag.U32, t ast.TypeID, d OwnDrop) returns diag.Fix
 	let exits = d.kind == OwnDropKind.dropReturn or d.kind == OwnDropKind.dropBreak or d.kind == OwnDropKind.dropContinue
-	if not exits or d.name == "" or d.name.contains(".") then return diag.Fix.none()
-	var value = o.exitValue
+	// A failure is an exit the fix can end the value before only where it is a throw statement, which leaves at its own words.
+	let thrown = d.kind == OwnDropKind.dropFailure and ms.tree().text.sliceBytes(site as Count, endPos: ast.lineEnd(ms.tree().text, at: site as Count)).startsWith("throw ")
+	if (not exits and not thrown) or d.name == "" or d.name.contains(".") then return diag.Fix.none()
+	var value = 0 as ast.NodeID if thrown else o.exitValue
 	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: o.fn).result == ast.ResultConv.resultBorrowed 'lent'
 		value = 0 as ast.NodeID
 	end 'lent'

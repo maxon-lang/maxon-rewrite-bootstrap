@@ -4679,13 +4679,15 @@ can say where it comes from and how to get it back. Every copy decision goes thr
   nothing on both or neither (a partly moved one is judged by what is left of it), else `E3919` at the move that happened on one path only (or at the declaration of a variable
   assigned on one path only). A path that ends in a trap needs no destructor, and a `while true` loop is left by its `break`s alone, so
   only they reach the code after it. In a generic body a `T` without the bound
-  is such a type, so code that lets a `T` die writes `where T implements Droppable`. At a `return`, a `break` or a
-  `continue` that leaves a local holding such a value, `minimaxon fix` (kind `ending`) writes the call that ends it before
+  is such a type, so code that lets a `T` die writes `where T implements Droppable`. At a `return`, a `break`, a
+  `continue` or a `throw` statement that leaves a local holding such a value, `minimaxon fix` (kind `ending`) writes the call that ends it before
   the exit, where its type has one way to end it that takes nothing: its one destructor without parameters, its `close`
   where it has other destructors without parameters too (a `TlsStream`'s `closeAfterDraining`), or, for a record without
   destructors, that of its one part that cannot be dropped (`h.file.close()`), a destructor that throws
   called `try ... otherwise ignore`. The exit's own line takes the call before it, and the handler of a `try` on one line
-  (`otherwise return 1`) becomes a block that ends the value and then leaves. A return whose own value reads the local
+  (`otherwise return 1`) becomes a block that ends the value and then leaves, as a single-line if does (`if c then return
+  1` becomes `if c 'tEnded'`, the call, the return and `end 'tEnded'`, a block of two statements, which `rewrite
+  --single-line-if` does not fold back; the label is numbered apart from the other blocks of its function). A return whose own value reads the local
   (`return exchange(listener)`) takes the value into a local first (`let listenerResult = exchange(listener)`), ends the
   value and returns the local, where the return's line holds nothing but that return and the function does not lend
   its result; any other exit that reads the local has no fix, since the call would end the value that the exit then
