@@ -76,10 +76,18 @@ end 'ErrorCause'
 // rawSurfacePrefix starts the name of each type of maxon's raw memory surface (`__ManagedMemory`, `__ManagedList`, `__ManagedFile`...).
 let rawSurfacePrefix = "__Managed"
 
+// literalMarkerPrefix starts, and literalMarkerSuffix ends, the name of each of maxon's literal markers (`BuiltinArrayLiteral`,
+// `BuiltinDictionaryLiteral`...), the interfaces by which a record over the raw memory surface takes the surface that a literal
+// makes; minimaxon's literals make its built-in types, so it declares none.
+let literalMarkerPrefix = "Builtin"
+
+let literalMarkerSuffix = "Literal"
+
 // rawSurfaceCause is the cause of an error about the name, which is rawSurface where it names a type of the raw memory surface or a
-// member of one, as `__ManagedMemory with Byte.setByte` does.
+// member of one, as `__ManagedMemory with Byte.setByte` does, or one of maxon's literal markers.
 export function rawSurfaceCause(name String) returns ErrorCause
 	if name.startsWith(rawSurfacePrefix) then return ErrorCause.rawSurface
+	if name.startsWith(literalMarkerPrefix) and name.endsWith(literalMarkerSuffix) then return ErrorCause.rawSurface
 	return ErrorCause.none
 end 'rawSurfaceCause'
 

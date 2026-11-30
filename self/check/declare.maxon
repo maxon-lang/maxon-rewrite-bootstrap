@@ -200,7 +200,7 @@ function refusesUnknownInterface(c Checker, p ast.Project, ms ast.ModuleState, i
 			diag.pushUnqualifiedErrorAt(errs, code: diag.errUnknownInterface, message: message, module: c.modID, offset: at, name: tName, at: ms.tree().startOf(tr))
 			return true
 		end 'bare'
-		checkFail(c.modID, off: at, code: diag.errUnknownInterface, msg: message, errs: errs)
+		checkFailCaused(c.modID, off: at, code: diag.errUnknownInterface, msg: message, cause: diag.rawSurfaceCause(tName), errs: errs)
 		return true
 	end 'each'
 	return false

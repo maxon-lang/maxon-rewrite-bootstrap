@@ -6793,7 +6793,9 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   pin them are skipped (`self/driver/skips.tsv`). The built-in map is gone: a map literal makes it by calling its static
   `init` with an array of the keys and one of the values, the type found by its name in the library's `map` module (`ast.libraryMapName`, `ast.libraryMapModule`)
   where maxon's compiler looks for the type that implements `BuiltinDictionaryLiteral`, which the conversion leaves out of
-  the header with the other literal markers (`Builtin*Literal`). maxon's `Map` has no subscript, `replace`, `isEmpty` or
+  the header with the other literal markers (`Builtin*Literal`). No literal marker is declared, so a program's record that
+  implements one, maxon's way of declaring a container of its own over the raw buffer that takes the array's surface, is
+  `E3015`, and the spec tests of such records are skipped with the raw memory surface's reason. maxon's `Map` has no subscript, `replace`, `isEmpty` or
   `dropEmpty`, which the built-in had, and a `SlotKey` is no key, since it is not `Hashable`. A payload-free enum is a key,
   as maxon makes it: the declare stage gives it `Hashable` and `Equatable`, with a `hash()` that is its ordinal and an
   `equals(other)` that compares the ordinals, unless it declares the method itself, in its body or in an extension of its
