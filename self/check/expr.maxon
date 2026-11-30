@@ -309,6 +309,11 @@ function checkNameExpr(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 			some(index) then return selfFieldType(c, p: p, ms: ms, e: e, rt: rt, name: name, index: index)
 			none then break
 		end 'field'
+		if ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: rt)).refused 'refused'
+			// The receiver's type lacks what an error refused, which may be the field the name reads.
+			diag.pushConsequence(errs, code: diag.errExpressionError, message: diag.undefinedVariable(name), module: c.modID, offset: off)
+			return ast.noType
+		end 'refused'
 	end 'inMethod' else if c.inClosure 'inClosure'
 		let mark = errs.count()
 		let fieldTy = closureSelfField(c, p: p, ms: ms, e: e, name: name, errs: errs)
