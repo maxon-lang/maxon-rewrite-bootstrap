@@ -466,13 +466,14 @@ export function collectionOf(code Byte) returns Collection
 end 'collectionOf'
 
 // VecBinOp is the operation of a VecBin on two 128-bit vectors: the bitwise xor, and and or, the sum of each
-// 32-bit lane (wrapping), and the bytes of Left picked by the bytes of Right (ShuffleBytes: a byte of Right below 16 gives
+// 32-bit lane and of each 64-bit lane (wrapping), and the bytes of Left picked by the bytes of Right (ShuffleBytes: a byte of Right below 16 gives
 // that byte of Left, and one of 128 or more gives 0; Right holds no other byte, where x64 and arm64 differ).
 export enum VecBinOp
 	vecXor
 	vecAnd
 	vecOr
 	vecAddLanes32
+	vecAddLanes64
 	vecShuffleBytes
 end 'VecBinOp'
 
@@ -482,6 +483,7 @@ export function vecBinOpText(v VecBinOp) returns String
 	if v == VecBinOp.vecAnd then return "and"
 	if v == VecBinOp.vecOr then return "or"
 	if v == VecBinOp.vecAddLanes32 then return "addlanes32"
+	if v == VecBinOp.vecAddLanes64 then return "addlanes64"
 	if v == VecBinOp.vecShuffleBytes then return "shufflebytes"
 	panic("ir: a VecBinOp with no text")
 end 'vecBinOpText'
@@ -492,7 +494,8 @@ export function vecBinOpCode(v VecBinOp) returns Byte
 	if v == VecBinOp.vecAnd then return 1 as Byte
 	if v == VecBinOp.vecOr then return 2 as Byte
 	if v == VecBinOp.vecAddLanes32 then return 3 as Byte
-	if v == VecBinOp.vecShuffleBytes then return 4 as Byte
+	if v == VecBinOp.vecAddLanes64 then return 4 as Byte
+	if v == VecBinOp.vecShuffleBytes then return 5 as Byte
 	panic("ir: a VecBinOp with no number")
 end 'vecBinOpCode'
 
@@ -503,7 +506,8 @@ export function vecBinOpOf(code Byte) returns VecBinOp
 		1 gives VecBinOp.vecAnd
 		2 gives VecBinOp.vecOr
 		3 gives VecBinOp.vecAddLanes32
-		4 gives VecBinOp.vecShuffleBytes
+		4 gives VecBinOp.vecAddLanes64
+		5 gives VecBinOp.vecShuffleBytes
 		default panic("ir: a number that is no VecBinOp")
 	end 'code'
 end 'vecBinOpOf'
@@ -6707,6 +6711,7 @@ export function printedOpNames() returns ast.StringList
 	names.push("throw")
 	names.push("trap")
 	names.push("vecaddlanes32")
+	names.push("vecaddlanes64")
 	names.push("vecaes")
 	names.push("vecaes.dec")
 	names.push("vecaes.declast")

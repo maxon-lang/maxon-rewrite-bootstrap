@@ -181,9 +181,9 @@ var enums = []enum{
 	{Name: "Collection", Prefix: "Collection", Doc: "Collection is the box a Length or a LoadByte reads: an array's or a byte array's, which share one layout, or a\n// string's.", Cases: []enumCase{
 		{"Array", "array", noCase}, {"String", "string", noCase},
 	}},
-	{Name: "VecBinOp", Prefix: "Vec", Doc: "VecBinOp is the operation of a VecBin on two 128-bit vectors: the bitwise xor, and and or, the sum of each\n// 32-bit lane (wrapping), and the bytes of Left picked by the bytes of Right (ShuffleBytes: a byte of Right below 16 gives\n// that byte of Left, and one of 128 or more gives 0; Right holds no other byte, where x64 and arm64 differ).", Cases: []enumCase{
+	{Name: "VecBinOp", Prefix: "Vec", Doc: "VecBinOp is the operation of a VecBin on two 128-bit vectors: the bitwise xor, and and or, the sum of each\n// 32-bit lane and of each 64-bit lane (wrapping), and the bytes of Left picked by the bytes of Right (ShuffleBytes: a byte of Right below 16 gives\n// that byte of Left, and one of 128 or more gives 0; Right holds no other byte, where x64 and arm64 differ).", Cases: []enumCase{
 		{"Xor", "xor", noCase}, {"And", "and", noCase}, {"Or", "or", noCase}, {"AddLanes32", "addlanes32", noCase},
-		{"ShuffleBytes", "shufflebytes", noCase},
+		{"AddLanes64", "addlanes64", noCase}, {"ShuffleBytes", "shufflebytes", noCase},
 	}},
 	{Name: "VecShiftOp", Prefix: "VecShift", Doc: "VecShiftOp is the operation of a VecShift: the whole vector shifted by Amount bytes toward its high or its low\n// end, zeros coming in, or each 64-bit lane or each 32-bit lane shifted by Amount bits.", Cases: []enumCase{
 		{"BytesUp", "bytesup", noCase}, {"BytesDown", "bytesdown", noCase},

@@ -90,6 +90,7 @@ var goSyntax = map[string]string{
 	"LdrQOff": "FMOVQ {disp}({base}), {dest}", "StrQOff": "FMOVQ {src}, {disp}({base})",
 	"OrrVec16": "VORR {right:v}.B16, {left:v}.B16, {dest:v}.B16", "EorVec16": "VEOR {right:v}.B16, {left:v}.B16, {dest:v}.B16",
 	"AndVec16": "VAND {right:v}.B16, {left:v}.B16, {dest:v}.B16", "AddVec4S": "VADD {right:v}.S4, {left:v}.S4, {dest:v}.S4",
+	"AddVec2D": "VADD {right:v}.D2, {left:v}.D2, {dest:v}.D2",
 	"TblVec16": "VTBL {right:v}.B16, [{left:v}.B16], {dest:v}.B16",
 	"ExtVec16": "VEXT {imm}, {right:v}.B16, {left:v}.B16, {dest:v}.B16",
 	"ShlVec2D": "VSHL {shift}, {src:v}.D2, {dest:v}.D2", "UshrVec2D": "VUSHR {shift:ushr}, {src:v}.D2, {dest:v}.D2",

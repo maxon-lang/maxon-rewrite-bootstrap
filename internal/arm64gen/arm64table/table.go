@@ -474,6 +474,7 @@ func vectorForms() []form {
 		three("EorVec16", "eor", 0x6E201C00),
 		three("AndVec16", "and", 0x4E201C00),
 		three("AddVec4S", "add", 0x4EA08400),
+		three("AddVec2D", "add", 0x4EE08400),
 		// tbl of one table register: each byte of right indexes left's bytes, and one past 15 gives 0.
 		three("TblVec16", "tbl", 0x4E000000),
 		{name: "ExtVec16", mnemonic: "ext", opcode: 0x6E000000, operands: []operand{

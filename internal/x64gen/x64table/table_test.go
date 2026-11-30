@@ -267,6 +267,7 @@ var literal = []struct {
 	{"PandRegReg", []int64{1, 2}, []byte{0x66, 0x0F, 0xDB, 0xCA}},
 	{"PorRegReg", []int64{1, 2}, []byte{0x66, 0x0F, 0xEB, 0xCA}},
 	{"PadddRegReg", []int64{1, 2}, []byte{0x66, 0x0F, 0xFE, 0xCA}},
+	{"PaddqRegReg", []int64{1, 2}, []byte{0x66, 0x0F, 0xD4, 0xCA}},
 	{"PshufbRegReg", []int64{1, 2}, []byte{0x66, 0x0F, 0x38, 0x00, 0xCA}},
 	// The memory forms, as LLVM's assembler encodes them: movups xmm1, [rax+rcx]; xmm9, [r13+r12+0x10]; movups [r10+r11],
 	// xmm9; pshufb xmm1 and xmm9, pxor xmm1 and paddd xmm9 with [rip+0].
@@ -277,6 +278,7 @@ var literal = []struct {
 	{"PshufbRegRip", []int64{9, 0}, []byte{0x66, 0x44, 0x0F, 0x38, 0x00, 0x0D, 0, 0, 0, 0}},
 	{"PxorRegRip", []int64{1, 0}, []byte{0x66, 0x0F, 0xEF, 0x0D, 0, 0, 0, 0}},
 	{"PadddRegRip", []int64{9, 0}, []byte{0x66, 0x44, 0x0F, 0xFE, 0x0D, 0, 0, 0, 0}},
+	{"PaddqRegRip", []int64{9, 0}, []byte{0x66, 0x44, 0x0F, 0xD4, 0x0D, 0, 0, 0, 0}},
 	{"PandRegRip", []int64{1, 0}, []byte{0x66, 0x0F, 0xDB, 0x0D, 0, 0, 0, 0}},
 	{"PorRegRip", []int64{1, 0}, []byte{0x66, 0x0F, 0xEB, 0x0D, 0, 0, 0, 0}},
 	{"PsrlqRegImm8", []int64{1, 8}, []byte{0x66, 0x0F, 0x73, 0xD1, 0x08}},

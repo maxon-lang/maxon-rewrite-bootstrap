@@ -918,6 +918,9 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrRawVectorAddLanes32 'intrRawVectorAddLanes32'
 		return lowerRawVectorAddLanes32(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrRawVectorAddLanes32'
+	if op == ast.Intrinsic.intrRawVectorAddLanes64 'intrRawVectorAddLanes64'
+		return lowerRawVectorAddLanes64(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVectorAddLanes64'
 	if op == ast.Intrinsic.intrRawVectorShuffleBytes 'intrRawVectorShuffleBytes'
 		return lowerRawVectorShuffleBytes(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrRawVectorShuffleBytes'
@@ -1458,6 +1461,7 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrRawVectorAnd then return false
 	if op == ast.Intrinsic.intrRawVectorOr then return false
 	if op == ast.Intrinsic.intrRawVectorAddLanes32 then return false
+	if op == ast.Intrinsic.intrRawVectorAddLanes64 then return false
 	if op == ast.Intrinsic.intrRawVectorShuffleBytes then return false
 	if op == ast.Intrinsic.intrRawVectorShiftBytesUp then return false
 	if op == ast.Intrinsic.intrRawVectorShiftBytesDown then return false

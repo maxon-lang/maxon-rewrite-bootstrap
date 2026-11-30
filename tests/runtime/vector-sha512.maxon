@@ -1,8 +1,10 @@
-// arm64's SHA-512 instructions (FEAT_SHA512: sha512h, sha512h2, sha512su0 and sha512su1) against FIPS 180-4: one block of
+// The 64-bit lane add, and arm64's SHA-512 instructions (FEAT_SHA512: sha512h, sha512h2, sha512su0 and sha512su1) against
+// FIPS 180-4: one block of
 // "abc" compressed as Go's arm64 routine (crypto/internal/fips140/sha512, sha512block_arm64.s) schedules them, its state in
 // five vectors that take turns, its schedule in eight, and the digest compared with the standard's. Only macOS's
 // processors are known to have them before the runtime probes for them; elsewhere the check is passed over. A vector is no
 // parameter, so the rounds read and write their vectors in memory.
+//> addLanes64 ok
 //> sha-512 abc ok
 
 let vectorBytes = 16 as Count
@@ -27,6 +29,9 @@ let laneReverseLow = 0x0001020304050607 as Count
 let laneReverseHigh = 0x08090A0B0C0D0E0F as Count
 
 function main() returns ExitCode
+	// The 64-bit lane add on every target (paddq, add .2d): each lane wraps alone, and no carry crosses into the other.
+	let sum = __Raw.vectorAddLanes64(__Raw.vectorOfWords(0xFFFFFFFFFFFFFFFF, high: 0x00000001FFFFFFFF), right: __Raw.vectorOfWords(1, high: 1))
+	testCheck("addLanes64", ok: __Raw.vectorWord(sum, lane: 0) == 0 and __Raw.vectorWord(sum, lane: 1) == 0x0000000200000000)
 	#if os(macOS)
 		testSha512()
 	#else
@@ -133,10 +138,7 @@ end 'test512Slot'
 
 // test512AddLanes stores at dst the sum of the vectors at left and right, lane by 64-bit lane, each wrapping.
 function test512AddLanes(dst Count, left Count, right Count)
-	let low = __Raw.wrappingAdd(__Raw.loadWord(left, offset: 0), right: __Raw.loadWord(right, offset: 0))
-	let high = __Raw.wrappingAdd(__Raw.loadWord(left, offset: 8), right: __Raw.loadWord(right, offset: 8))
-	__Raw.storeWord(dst, offset: 0, value: low)
-	__Raw.storeWord(dst, offset: 8, value: high)
+	__Raw.vectorStore(dst, offset: 0, value: __Raw.vectorAddLanes64(__Raw.vectorLoad(left, offset: 0), right: __Raw.vectorLoad(right, offset: 0)))
 end 'test512AddLanes'
 
 function testCheck(name String, ok bool)

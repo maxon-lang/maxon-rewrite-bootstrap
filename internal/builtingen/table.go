@@ -749,7 +749,7 @@ func rawFunctions() []function {
 		raw("stringOfWords", []string{"first Count", "second Count"}, "String", "RawStringOfWords"),
 		// The 128-bit vectors (the IR's vector operations): 16 bytes loaded from and stored at an address, which need no
 		// alignment, made of zeros or of two words (low, high), and a word taken out by its lane, 0 or 1. The bitwise
-		// operations, the sum of each 32-bit lane, and the bytes of left picked by those of right (a byte below 16 picks,
+		// operations, the sum of each 32-bit lane and of each 64-bit lane, and the bytes of left picked by those of right (a byte below 16 picks,
 		// one of 128 or more gives 0, and right holds no other). The shifts of the whole vector by bytes, 1 to 15, toward its
 		// high end (up) or its low end (down), of each 64-bit lane by bits, 1 to 63, and of each 32-bit lane by bits, 1 to 31. A lane
 		// and a shift are constants.
@@ -762,6 +762,7 @@ func rawFunctions() []function {
 		raw("vectorAnd", []string{"left Vector128", "right Vector128"}, "Vector128", "RawVectorAnd"),
 		raw("vectorOr", []string{"left Vector128", "right Vector128"}, "Vector128", "RawVectorOr"),
 		raw("vectorAddLanes32", []string{"left Vector128", "right Vector128"}, "Vector128", "RawVectorAddLanes32"),
+		raw("vectorAddLanes64", []string{"left Vector128", "right Vector128"}, "Vector128", "RawVectorAddLanes64"),
 		raw("vectorShuffleBytes", []string{"value Vector128", "picks Vector128"}, "Vector128", "RawVectorShuffleBytes"),
 		raw("vectorShiftBytesUp", []string{"value Vector128", "bytes Count"}, "Vector128", "RawVectorShiftBytesUp"),
 		raw("vectorShiftBytesDown", []string{"value Vector128", "bytes Count"}, "Vector128", "RawVectorShiftBytesDown"),

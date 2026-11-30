@@ -111,6 +111,10 @@ function lowerRawVectorAddLanes32(mutates l Lowerer, p ast.Project, ms ast.Modul
 	return vectorBin(l, op: VecBinOp.vecAddLanes32, args: args)
 end 'lowerRawVectorAddLanes32'
 
+function lowerRawVectorAddLanes64(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return vectorBin(l, op: VecBinOp.vecAddLanes64, args: args)
+end 'lowerRawVectorAddLanes64'
+
 function lowerRawVectorShuffleBytes(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	return vectorBin(l, op: VecBinOp.vecShuffleBytes, args: args)
 end 'lowerRawVectorShuffleBytes'
