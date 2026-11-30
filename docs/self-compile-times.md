@@ -238,6 +238,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | ae46bf36 | A method with a refused parameter is not held to an interface's requirement: its own error is reported | 176717 | 1962 | 1946 | 1890 | 7356663 | 674.0 | 698.2 | desky x64-windows |  | 1319 |
 | 2026-11-30 | 6e1a4761 | A payload-free enum's own hash or equals, in its body or an extension of its module, replaces the one it is given and is held to the requirement (E3130) | 176839 | 1893 | 1910 | 1867 | 7361591 | 667.1 | 691.8 | desky x64-windows |  | 1314 |
 | 2026-11-30 | c5869d22 | opt: an index proven at most the length less a constant is below the length by that constant, so the second test of a read of an ordered word after the library's fit test is decided and its branches fold away | 177188 | 2589 | 2660 | 2563 | 7374071 | 668.4 | 692.8 | eric-pc x64-windows |  | 1851 |
+| 2026-11-30 | 3f2f2c64 | An implements clause that names one of maxon's literal markers is refused for the raw memory surface, so the spec tests of a record that takes the array's surface by one are skipped with its reason | 177195 | 1874 | 1923 | 1893 | 7375159 | 674.4 | 699.7 | desky x64-windows |  | 1339 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
