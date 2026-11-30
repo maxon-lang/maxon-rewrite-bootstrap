@@ -17,6 +17,10 @@
 // maxLentWindow is the most instructions a lent copy's paths to its drops may hold, so the pass stays linear.
 let maxLentWindow = 256 as Count
 
+// maxDatumWindow is the most instructions a copy of a datum's paths to its drops may hold: they cross loops, whose bodies
+// the walk reads once each.
+let maxDatumWindow = 4096 as Count
+
 // noField is what fieldOf gives for an address that is not one of the base's fields.
 let noField = 0 as Count
 
@@ -59,7 +63,7 @@ export type Copies
 					let c = regIndex(f.instrs[k].dst)
 					let x = regIndex(ir.copySrc(f.instrs[k]))
 					if not involved[c] and not involved[x] 'free'
-						if self.lent(f, k: k) or self.moved(f, k: k) 'gone'
+						if self.lent(f, k: k) or self.moved(f, k: k) or self.datumLent(f, k: k) 'gone'
 							editor.remove(k)
 							repl[c] = ir.regOf(x)
 							involved[c] = true
@@ -217,6 +221,82 @@ export type Copies
 		return true
 	end 'lent'
 
+	// datumLent is whether the copy k copies a datum, the frozen words of a module constant, which nothing writes or frees,
+	// and is only lent, to an operation that keeps nothing or to a call, on every path to its drops: then it is the datum,
+	// wherever it is read, across clobbers and loops, as a `let` bound to a function that returns a module constant is. Every
+	// path from it to the function's end drops it, so no call took it (the caller drops no value a call takes), and so each
+	// call only borrowed it. Where it is, its drops are removed.
+	function datumLent(mutates self, f ir.IrFunction, k Count) returns bool
+		let copy = f.instrAt(k)
+		let x = regIndex(ir.copySrc(copy))
+		let at = self.countAt(defAt, i: x)
+		if at == 0 or f.instrAt(linkIndex(at)).op != ir.Opcode.opDatum then return false
+		let c = regIndex(copy.dst)
+		stamp = plusOne(stamp)
+		pendingBlock.clear()
+		pendingFrom.clear()
+		drops.clear()
+		let home = self.countAt(blockOf, i: k)
+		try visited.set(home, value: stamp) otherwise panic("opt: a block past the function's")
+		pendingBlock.push(home)
+		pendingFrom.push(plusOne(k))
+		var seen = 0 as Count
+		var budget = maxDatumWindow
+		while pendingBlock.count() > 0 'paths'
+			let b = pendingBlock.pop()
+			let from = try pendingFrom.pop() otherwise panic("opt: an empty walk")
+			let block = f.blockAt(b)
+			var dropped = false
+			for j in from upto block.endAt 'instrs'
+				if editor.isRemoved(j) then continue 'instrs'
+				if budget == 0 or j == k then return false
+				budget = budget - 1
+				let y = f.instrAt(j)
+				let n = self.readsOf(f, x: y, r: c)
+				if n > 0 'reads'
+					seen = try seen + n otherwise panic("opt: a count past memory")
+					if y.op == ir.Opcode.opDrop 'drop'
+						drops.push(j)
+						dropped = true
+						break 'instrs'
+					end 'drop'
+					if not lends(y) and not isCall(y) then return false
+				end 'reads'
+				let fail = ir.failTarget(y)
+				if fail != ir.noBlock then self.enterAny(f, t: ir.blockIndex(fail))
+			end 'instrs'
+			if not dropped 'onward'
+				regs.clear()
+				ir.termReads(f, t: block.term, out: regs)
+				if regs.contains(copy.dst) then return false
+				if block.term.kind == ir.TermKind.termRet or block.term.kind == ir.TermKind.termThrow then return false
+				successors.clear()
+				ir.visitTerm(successors, f: f, t: block.term)
+				let targets = successors.out.clone()
+				for t in targets 'edges'
+					self.enterAny(f, t: ir.blockIndex(t))
+				end 'edges'
+			end 'onward'
+		end 'paths'
+		if seen != self.countAt(reads, i: c) or drops.count() == 0 then return false
+		for d in drops 'drops'
+			editor.remove(d)
+		end 'drops'
+		return true
+	end 'datumLent'
+
+	// enterAny queues block t on the walk of a copy of a datum, once, by whichever edge reaches it first.
+	function enterAny(mutates self, f ir.IrFunction, t Count)
+		if self.countAt(visited, i: t) == stamp then return
+		try visited.set(t, value: stamp) otherwise panic("opt: a block past the function's")
+		pendingBlock.push(t)
+		pendingFrom.push(f.blockAt(t).first)
+	end 'enterAny'
+
+	function countAt(counts Array with Count, i Count) returns Count
+		return try counts.get(i) otherwise panic("opt: a place past the function's")
+	end 'countAt'
+
 	// enter queues block t on the walk of a lent copy, which only the walk's own edge may enter.
 	function enter(mutates self, f ir.IrFunction, t Count) returns bool
 		if preds[t] != 1 or visited[t] == stamp then return false
@@ -304,6 +384,14 @@ function lends(x ir.Instr) returns bool
 	if op == ir.Opcode.opCallRuntime then return ir.onlyReads(ir.callRuntimeSymbol(x))
 	return op == ir.Opcode.opLoadField or op == ir.Opcode.opFieldAddr or op == ir.Opcode.opLength or op == ir.Opcode.opElemLoad or op == ir.Opcode.opElemAddr or op == ir.Opcode.opBuffer or op == ir.Opcode.opCopy or op == ir.Opcode.opIsType
 end 'lends'
+
+// isCall is whether x calls a function of the program, which takes each operand as its parameter's convention says: a
+// borrow, or the value. A runtime entry is not one: an array's push or insert changes the box it is given, and one that only
+// reads lends (lends).
+function isCall(x ir.Instr) returns bool
+	let op = x.op
+	return op == ir.Opcode.opCall or op == ir.Opcode.opCallWitness or op == ir.Opcode.opCallValue
+end 'isCall'
 
 // holdsCopy is whether f copies anything.
 function holdsCopy(f ir.IrFunction) returns bool

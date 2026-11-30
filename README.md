@@ -2246,7 +2246,7 @@ what a later pass such as reference counting or an optimization changes.
   - **Copy elision** (`self/opt/copies.maxon`) runs before it: a copy that is only lent (read by an operation that keeps nothing,
     or by a runtime entry that only reads, `ir.onlyReads`) and dropped on every path, with no clobber and no drop of anything
     else between, is the value it copied, as a `let` bound to `Array.get` that is only compared is; and a copy of a field
-    that the field's assignment then drops is a move, as `let old = field.clone()` before `field = new` is.
+    that the field's assignment then drops is a move, as `let old = field.clone()` before `field = new` is. A copy of a datum, the frozen words of a module constant, that is only lent (to an operation that keeps nothing or to a call) and dropped on every path to the function's end is the datum, across clobbers and loops, since nothing writes or frees it and no call took it: a `let` bound to a function that returns a module constant reads the constant where it is.
   - **Switch lowering** (`self/opt/switches.maxon`) runs after the elements of arrays, so that the loads of one parameter or
     one field that the tests of a chain each made are one register: a chain of blocks that hold nothing but constants and the
     equality of one register with one of them, and a branch on it, with the false edge the one edge into the next, however it
