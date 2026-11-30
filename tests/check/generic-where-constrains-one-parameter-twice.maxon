@@ -8,10 +8,12 @@ end 'Named'
 
 type Box uses T where T implements Shape, T implements Named
 	var item as T
+
+	function describe() returns String
+		return "{self.item.name()} {self.item.area()}"
+	end 'describe'
 end 'Box'
 
 function main() returns ExitCode
 	return 0
 end 'main'
-
-// expect-error: E3006 at 9:43

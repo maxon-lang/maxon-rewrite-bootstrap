@@ -1306,12 +1306,14 @@ end 'boundCall'
 
 // uniqueBoundRequirement is the requirement named name that one of the bounds of the type parameter param declares, written at
 // node, or one whose sig is noFunc where none does. Two bounds that declare it are an error, since a witness dispatch
-// binds one table slot.
+// binds one table slot. The call has a receiver, so a static requirement is no candidate, as in maxon: the first one is
+// the answer only where every requirement of the name is static, for the caller to refuse.
 function uniqueBoundRequirement(mutates c Checker, p ast.Project, ms ast.ModuleState, node ast.NodeID, param ast.TypeID, bounds ast.TypeIDList, name String, mutates errs diag.ErrorList) returns ast.Requirement
 	var bound = ast.noType
 	var req = ast.Requirement.make(ast.noType, sig: ast.noFunc, bindings: ast.TypeIDList.create(0))
+	var firstStatic = ast.Requirement.make(ast.noType, sig: ast.noFunc, bindings: ast.TypeIDList.create(0))
 	for i in 0 upto bounds.count() 'candidates'
-		let named = requirementsNamed(p, ms: ms, iface: bounds[i], name: name)
+		let named = instanceRequirementsNamed(p, ms: ms, iface: bounds[i], name: name, firstStatic: firstStatic)
 		if named.count() > 1 'inheritedTwice'
 			failAt(c, p: p, ms: ms, node: node, code: diag.errAmbiguousBound, msg: "'{name}' taking {ast.funcEntry(ms.funcs, funcReads: p.funcs, f: named[0].sig).params.count()} argument(s) is provided by both {requirementText(p, ms: ms, req: named[0])} and {requirementText(p, ms: ms, req: named[1])} through the constraints on type parameter '{nameOfType(p, ms: ms, t: param)}' — a witness dispatch binds ONE table slot, and these are two, so there is nothing to choose by. Rename one requirement, or drop one of the constraints", errs: errs)
 			return req
@@ -1324,8 +1326,24 @@ function uniqueBoundRequirement(mutates c Checker, p ast.Project, ms ast.ModuleS
 		bound = bounds[i]
 		req = named[0].clone()
 	end 'candidates'
+	if req.sig == ast.noFunc then return firstStatic
 	return req
 end 'uniqueBoundRequirement'
+
+// instanceRequirementsNamed are the requirements named name of iface that take a receiver, and sets firstStatic to the
+// first static one of that name where it holds none yet.
+function instanceRequirementsNamed(p ast.Project, ms ast.ModuleState, iface ast.TypeID, name String, mutates firstStatic ast.Requirement) returns ast.RequirementList
+	let named = requirementsNamed(p, ms: ms, iface: iface, name: name)
+	var out = ast.RequirementList.create(0)
+	for i in 0 upto named.count() 'each'
+		if not ast.funcEntry(ms.funcs, funcReads: p.funcs, f: named[i].sig).isStatic 'instance'
+			out.push(named[i].clone())
+			continue 'each'
+		end 'instance'
+		if firstStatic.sig == ast.noFunc then firstStatic = named[i].clone()
+	end 'each'
+	return out
+end 'instanceRequirementsNamed'
 
 // boundOperatorCall types a comparison on two values of the type parameter param as maxon's: a call of the 'equals' (for
 // '==' and '!=') or the 'compare' (for an ordering) that a bound of it declares.

@@ -4216,6 +4216,7 @@ end 'main'
 ```
 
 <!-- test: where-clauses.error.a-static-reading-its-types-parameter-is-not-spawned -->
+<!-- skip: language difference: maxon refuses the program for one of its implementation limits (E2015), which this compiler's layout does not share: its argument slots, type arguments, byte strings, struct backings, try blocks and generic dispatch have no such bound (README, Where it differs from Maxon) -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 ```maxon

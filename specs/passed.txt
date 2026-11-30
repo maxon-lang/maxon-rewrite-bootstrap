@@ -10475,6 +10475,7 @@ where-clauses.md: where-clauses.error.operator-witness-wrong-formal-type-compara
 where-clauses.md: where-clauses.error.static-operator-witness
 where-clauses.md: where-clauses.error.static-requirement-through-type-param
 where-clauses.md: where-clauses.error.static-requirement-wrong-arity-at-call
+where-clauses.md: where-clauses.error.two-static-requirements-through-type-param @x64-windows,x64-linux
 where-clauses.md: where-clauses.error.witness-arg-missing-label
 where-clauses.md: where-clauses.error.witness-duplicate-label
 where-clauses.md: where-clauses.error.witness-too-few-args
@@ -10490,6 +10491,7 @@ where-clauses.md: where-clauses.multiple-interfaces
 where-clauses.md: where-clauses.self-returning-static-dispatches-on-its-own-value
 where-clauses.md: where-clauses.shared-ancestor-through-two-constraints
 where-clauses.md: where-clauses.shared-equatable-through-two-constraints
+where-clauses.md: where-clauses.static-and-instance-requirement-of-one-name @x64-windows,x64-linux
 where-clauses.md: where-clauses.static-calls-an-instance-method-that-forwards-to-a-hashing-sibling
 where-clauses.md: where-clauses.static-calls-an-instance-method-that-hashes-a-concrete-field
 where-clauses.md: where-clauses.static-hashing-a-type-parameter-value-dispatches-through-the-call-sites-tables
