@@ -225,7 +225,7 @@ func (r suiteRun) steps() ([]laneStep, [][]string) {
 		}}, "specs"},
 		// Test programs inherit stdin, so one that reads it would wait until the runner's deadline ends it: run gives none.
 		{step{"corpus", func() error {
-			return quiet(nil, r.compiler, slices.Concat([]string{"test"}, verifyFlags(r.h.target), r.testArgs)...)
+			return quiet(nil, r.compiler, slices.Concat([]string{"test", verifyIrFlag}, r.testArgs)...)
 		}}, "native"},
 		{step{"behaviours", func() error { return r.behaviours() }}, "native-behaviours"},
 	}
@@ -473,17 +473,14 @@ func assertWsl() error {
 
 // corpusFlags are what the corpus of another target than the host's adds.
 func corpusFlags(t string) []string {
-	return append([]string{"--target=" + t}, verifyFlags(t)...)
+	return []string{"--target=" + t, verifyIrFlag}
 }
 
-// verifyFlags are what the corpus of a target adds, the host's included: every program for arm64 is compiled with
-// --verify-ir, which holds arm64's selection and allocation to the invariants of every function.
-func verifyFlags(t string) []string {
-	if strings.HasPrefix(t, "arm64-") {
-		return []string{"--verify-ir"}
-	}
-	return nil
-}
+// verifyIrFlag is what every corpus of every target, the host's included, is compiled with: it holds the selection and the
+// allocation of every function to their invariants, which a target's native run of a program does not (x64's allocation of
+// stdlib.crypto.chacha::chaChaBlock broke one that no run could show). It costs about five seconds of a corpus of a minute and
+// a half.
+const verifyIrFlag = "--verify-ir"
 
 func (r suiteRun) otherCorpus(t string) error {
 	why, err := runsTarget(r.h, t)

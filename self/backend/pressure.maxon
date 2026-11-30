@@ -472,17 +472,21 @@ end 'isSpillCode'
 
 // checkPlacement holds spill code to where its value is wanted: an instruction that moves a value between a register and
 // its slot is either in a cold block or in loops that each define or read, through some register of that slot, the value
-// it moves. A spill slot stands for one value, so the registers stored to it or loaded from it are that value's pieces.
+// it moves. A spill slot stands for one value, so the registers stored to it or loaded from it are that value's pieces; a
+// register is the piece of every slot it is stored to or loaded from, as the value that a loop defines and reads after it
+// is, kept in a slot of its own by a split and in a memory parameter's by the edge that passes it on (params_memory.maxon).
 function checkPlacement(fn MirFunction, g MirGraph, convs Conventions, mutates problems NameList)
-	var slotOf = IndexList.create(0)
-	for i in 0 upto fn.vregCount() 'none'
-		slotOf.push(noDef)
-	end 'none'
+	var pieceReg = project.CountList.create(0)
+	var pieceSlot = project.CountList.create(0)
 	for k in 0 upto fn.instrs.count() 'instrs'
 		if isSpillCode(fn.instrs[k]) and isVirtual(fn.instrs[k].a) 'spill'
-			slotOf[vregIndex(fn.instrs[k].a)] = indexOfCount(spillSlotOf(fn.instrs[k]) as Count)
+			pieceReg.push(vregIndex(fn.instrs[k].a))
+			pieceSlot.push(spillSlotOf(fn.instrs[k]) as Count)
 		end 'spill'
 	end 'instrs'
+	var slotsStart = project.CountList.create(0)
+	var slotsList = project.CountList.create(0)
+	ir.buildCsr(pieceReg, targets: pieceSlot, nodes: fn.vregCount(), starts: slotsStart, list: slotsList)
 	var touchSlot = project.CountList.create(0)
 	var touchBlock = project.CountList.create(0)
 	var codeSlot = project.CountList.create(0)
@@ -491,7 +495,7 @@ function checkPlacement(fn MirFunction, g MirGraph, convs Conventions, mutates p
 	for o in 0 upto fn.order.count() 'blocks'
 		let b = fn.order[o] as Count
 		for p in 0 upto fn.blocks[b].paramCount 'params'
-			touch(slotOf, r: fn.blockParams[addCounts(fn.blocks[b].params, b: p)], b: b, slots: touchSlot, blocks: touchBlock)
+			touch(slotsStart, slotsList: slotsList, r: fn.blockParams[addCounts(fn.blocks[b].params, b: p)], b: b, slots: touchSlot, blocks: touchBlock)
 		end 'params'
 		for k in fn.blocks[b].first upto fn.blocks[b].endAt 'instrs'
 			if isSpillCode(fn.instrs[k]) 'code'
@@ -501,10 +505,10 @@ function checkPlacement(fn MirFunction, g MirGraph, convs Conventions, mutates p
 			end 'code'
 			ops.gather(fn, x: fn.instrs[k], convs: convs)
 			for u in 0 upto ops.readLen 'reads'
-				touch(slotOf, r: ops.reads[u], b: b, slots: touchSlot, blocks: touchBlock)
+				touch(slotsStart, slotsList: slotsList, r: ops.reads[u], b: b, slots: touchSlot, blocks: touchBlock)
 			end 'reads'
 			for d in 0 upto ops.writeLen 'writes'
-				touch(slotOf, r: ops.writes[d], b: b, slots: touchSlot, blocks: touchBlock)
+				touch(slotsStart, slotsList: slotsList, r: ops.writes[d], b: b, slots: touchSlot, blocks: touchBlock)
 			end 'writes'
 		end 'instrs'
 	end 'blocks'
@@ -543,12 +547,15 @@ function checkPlacement(fn MirFunction, g MirGraph, convs Conventions, mutates p
 	end 'slots'
 end 'checkPlacement'
 
-function touch(slotOf IndexList, r MReg, b Count, mutates slots Array with Count, mutates blocks Array with Count)
-	let s = slotOf[vregIndex(r)]
-	if s != noDef 'spilled'
-		slots.push(countOfIndex(s))
+// touch records that block b holds a piece of every slot the register r is stored to or loaded from.
+function touch(slotsStart project.CountList, slotsList project.CountList, r MReg, b Count, mutates slots Array with Count, mutates blocks Array with Count)
+	let v = vregIndex(r)
+	let first = try slotsStart.get(v) otherwise panic("backend: a register past the function's")
+	let endAt = try slotsStart.get(nextCount(v)) otherwise panic("backend: a register past the function's")
+	for e in first upto endAt 'slots'
+		slots.push(try slotsList.get(e) otherwise panic("backend: a slot of a register past the list"))
 		blocks.push(b)
-	end 'spilled'
+	end 'slots'
 end 'touch'
 
 // spillCodeCounts is how many spills, reloads and restores a spilled function has, all of them and those on a loop's

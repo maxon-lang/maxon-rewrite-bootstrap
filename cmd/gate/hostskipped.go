@@ -118,7 +118,7 @@ func stagePrograms(root, into string, units []string) error {
 }
 
 // hostSkippedProgramsCompile compiles the programs of the corpus that do not run on the host for every other target, with the
-// IR and the allocation of an arm64 program verified (corpusFlags), and runs none: the targets that list a program are left out
+// IR and the allocation of every program verified (corpusFlags), and runs none: the targets that list a program are left out
 // of that program's compile by the runner.
 func hostSkippedProgramsCompile(h host, compiler string, testArgs []string) error {
 	units, err := programsSkippedOn(corpusDir, h.target)
