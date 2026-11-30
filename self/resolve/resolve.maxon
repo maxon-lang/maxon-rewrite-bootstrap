@@ -63,6 +63,10 @@ type Resolver
 	// extensions of the module declare, by the name its code writes, which a bare name finds before the module's own
 	// declarations.
 	export var members as ast.DeclRefIndex
+	// fileAliases are the typealiases that the file of the declaration being resolved declares under a name that another file
+	// of the module declared first (E3061), which a bare name of the file finds before the module's own: each file's
+	// declaration is its own type, as in maxon, so the check goes on and tells the two apart.
+	export var fileAliases as ast.DeclRefIndex
 	// expandsMembers is whether a typealias of the body being resolved is the name of its target where a signature spells it,
 	// as in the requirements of an interface: the signature exposes the target, which the typealias's own declaration checks.
 	export var expandsMembers as bool
@@ -86,7 +90,7 @@ type Resolver
 	export var aliasWalks as AliasWalkList
 
 	static function make(modID diag.ModuleID, consumes tree ast.Tree, consumes res ast.Resolution) returns Resolver
-		return Resolver{modID: modID, tree: tree, res: res, scopes: ScopeStack.create(0), fields: BoolStrMap.new(), typeParams: TypeParamMap.new(), members: ast.DeclRefIndex.new(), expandsMembers: false, extended: "", whenDepth: 0 as Count, inClosure: false, labels: OpenLabels.create(0), libraryMembers: LibraryMemberMap.new(), libraryRead: false, aliasWalks: AliasWalkList.create(0)}
+		return Resolver{modID: modID, tree: tree, res: res, scopes: ScopeStack.create(0), fields: BoolStrMap.new(), typeParams: TypeParamMap.new(), members: ast.DeclRefIndex.new(), fileAliases: ast.DeclRefIndex.new(), expandsMembers: false, extended: "", whenDepth: 0 as Count, inClosure: false, labels: OpenLabels.create(0), libraryMembers: LibraryMemberMap.new(), libraryRead: false, aliasWalks: AliasWalkList.create(0)}
 	end 'make'
 end 'Resolver'
 
@@ -182,6 +186,8 @@ end 'noteDependency'
 function bareLookup(r Resolver, p ast.Project, name String) returns LookupResult
 	var memberSlot as Count
 	if r.members.find(name, slot: memberSlot) then return LookupResult.hit(r.members.valueAt(memberSlot).clone())
+	var fileSlot as Count
+	if r.fileAliases.find(name, slot: fileSlot) then return LookupResult.hit(r.fileAliases.valueAt(fileSlot).clone())
 	let ownIdx = ast.modIndex(r.modID)
 	var ownSlot as Count
 	if p.modules[ownIdx].names.find(name, slot: ownSlot) 'own'
@@ -2088,9 +2094,11 @@ export function resolveModule(mutates ms ast.ModuleState, p ast.Project, mutates
 	let modIdx = ast.modIndex(modID)
 	var r = Resolver.make(modID, tree: exchange(ms.ownTree, value: ast.Tree.new(modID, text: "")), res: exchange(ms.resolution, value: ast.Resolution.new(modID)))
 	let declCount = p.modules[modIdx].decls.count()
+	let shadowed = shadowedAliases(r, p: p)
 	for i in 0 upto declCount 'eachD'
 		r.typeParams = TypeParamMap.new()
 		let d = p.modules[modIdx].decls[i].clone()
+		if shadowed.count() > 0 then r.fileAliases = fileAliasesAt(r, p: p, shadowed: shadowed, offset: d.offset(r.tree))
 		resolveTopDecl(r, p: p, ms: ms, d: d, errs: errs)
 	end 'eachD'
 	walkAliases(r, p: p, errs: errs)
@@ -2099,6 +2107,47 @@ export function resolveModule(mutates ms ast.ModuleState, p ast.Project, mutates
 	ms.ownTree = exchange(r.tree, value: ast.Tree.new(modID, text: ""))
 	ms.resolution = exchange(r.res, value: ast.Resolution.new(modID))
 end 'resolveModule'
+
+// A ShadowedAlias is a typealias that a file declares under a name another file of its module declared first.
+type ShadowedAlias
+	export var file as Count
+	export var name as String
+	export var ordinal as ast.DeclOrdinal
+
+	static function make(file Count, consumes name String, ordinal ast.DeclOrdinal) returns ShadowedAlias
+		return ShadowedAlias{file: file, name: name, ordinal: ordinal}
+	end 'make'
+end 'ShadowedAlias'
+
+typealias ShadowedAliases = Array with ShadowedAlias
+
+// shadowedAliases are the typealiases at the top of the module that the module's table of names does not hold, as another
+// file declared their name first.
+function shadowedAliases(r Resolver, p ast.Project) returns ShadowedAliases
+	let m = ast.modIndex(r.modID)
+	var found = ShadowedAliases.create(0)
+	for i in 0 upto p.modules[m].decls.count() 'each'
+		if p.modules[m].decls[i].keyword() != "typealias" then continue 'each'
+		let name = p.modules[m].decls[i].name()
+		if ast.isNestedAlias(name) then continue 'each'
+		let ord = try i as ast.DeclOrdinal otherwise panic("too many decls")
+		let first = p.modules[m].names.get(name).unwrap() as Count
+		if first == i then continue 'each'
+		let file = ast.findFileIndex(p.modules[m].files, offset: p.modules[m].decls[i].offset(r.tree))
+		if file != ast.findFileIndex(p.modules[m].files, offset: p.modules[m].decls[first].offset(r.tree)) then found.push(ShadowedAlias.make(file, name: name, ordinal: ord))
+	end 'each'
+	return found
+end 'shadowedAliases'
+
+// fileAliasesAt are the shadowed typealiases of the file that holds offset, by their names (Resolver.fileAliases).
+function fileAliasesAt(r Resolver, p ast.Project, shadowed ShadowedAliases, offset diag.U32) returns ast.DeclRefIndex
+	let file = ast.findFileIndex(p.modules[ast.modIndex(r.modID)].files, offset: offset)
+	var index = ast.DeclRefIndex.new()
+	for s in shadowed 'each'
+		if s.file == file then index.insert(s.name.clone(), value: ast.DeclRef.make(r.modID, ordinal: s.ordinal))
+	end 'each'
+	return index
+end 'fileAliasesAt'
 
 export function resolveProject(mutates p ast.Project, mutates errs diag.ErrorList)
 	resolveFrom(p, first: 0, errs: errs)

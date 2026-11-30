@@ -1032,7 +1032,10 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   function or to a function whose bound it meets, and uses the members of the type that are visible to it (a member that
   is not is `E3008` or `E3014`). It cannot write the type's name (`E3008`), so no declaration of its own can name it in
   a signature or a field.
-- **One namespace per module:** a name declared twice across the module's files is `E3006`.
+- **One namespace per module:** a name declared twice across the module's files is `E3006`, and `E3061` where both are
+  typealiases. Two typealiases of one name in two files are each its file's own type to the file's code, as in maxon, so the
+  check goes on past `E3061` and a value of one at a place of the other is `E3005`, whose message names each with the file
+  that declares it (`'Small (declared in b.maxon)'`) and offers no cast.
 - **No import cycles:** module A depends on B when A names one of B's declarations. A cycle is `E2012`, reported at
   where the last module of the cycle names the first, the one that closes it, as maxon reports a cycle of constants. A module that the root names therefore cannot name `export.X`.
 - A directory whose name is not an identifier, or a top-level one named `export`, `stdlib`, `runtime` or

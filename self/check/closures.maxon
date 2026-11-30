@@ -59,14 +59,35 @@ function sameShape(p ast.Project, ms ast.ModuleState, a ast.TypeID, b ast.TypeID
 	return shapeFits(p, ms: ms, src: a, dst: b) and shapeFits(p, ms: ms, src: b, dst: a)
 end 'sameShape'
 
-// clashName is how a message names the function type t that it holds against other, as maxon's do: by its brand where
-// only the brands differ, and by its shape where more does. Any other type is named as always.
+// clashName is how a message names the type t that it holds against other, as maxon's do: a function type by its brand
+// where only the brands differ, and by its shape where more does, and a declared type that is spelled as other is with the
+// file that declares it (spelledAlike). Any other type is named as always.
 function clashName(p ast.Project, ms ast.ModuleState, t ast.TypeID, other ast.TypeID) returns String
 	if typeHasKind(p, ms: ms, t: t, kind: ast.TypeKind.funcTy) and typeHasKind(p, ms: ms, t: other, kind: ast.TypeKind.funcTy) and not sameShape(p, ms: ms, a: t, b: other) 'shapes'
 		return ast.funcShapeSpelling(ms.types, reads: p.types, t: t)
 	end 'shapes'
+	if spelledAlike(p, ms: ms, a: t, b: other) then return "{gotName(p, ms: ms, t: t)} (declared in {declFileName(p, ms: ms, t: t)})"
 	return gotName(p, ms: ms, t: t)
 end 'clashName'
+
+// spelledAlike is whether two types that the module declares, and that are not one type, are spelled alike, as two files
+// of the module that each declare a typealias of one name have them.
+function spelledAlike(p ast.Project, ms ast.ModuleState, a ast.TypeID, b ast.TypeID) returns bool
+	if a == b or not declaredHere(p, ms: ms, t: a) or not declaredHere(p, ms: ms, t: b) then return false
+	return gotName(p, ms: ms, t: a) == gotName(p, ms: ms, t: b)
+end 'spelledAlike'
+
+function declaredHere(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
+	let e = ast.typeEntry(ms.types, reads: p.types, t: t)
+	return e.hasDecl and e.decl.module == ms.module
+end 'declaredHere'
+
+// declFileName is the name of the file of the module that declares the type t, without its directory.
+function declFileName(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns String
+	let m = ast.modIndex(ms.module)
+	let off = p.modules[m].decls[ast.typeEntry(ms.types, reads: p.types, t: t).decl.ordinal as Count].offset(ms.tree())
+	return ast.fileNameOf(p.modules[m].files[ast.findFileIndex(p.modules[m].files, offset: off)].path).clone()
+end 'declFileName'
 
 // joinFunctions is the type of a conditional or a match whose values are function values: the brand where one value
 // has it and the other fits it, and either one where they fit each other. Two brands do not join.

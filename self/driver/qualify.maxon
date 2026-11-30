@@ -60,10 +60,11 @@ function projectQualifications(dir String, mutates errs diag.ErrorList) returns 
 		ast.locateAllErrors(p.modules, errs: errs)
 		return ProjectQualifications.new()
 	end 'loaded'
-	if errs.count() > 0 'broken'
+	if not allRecovered(errs) 'broken'
 		ast.locateAllErrors(p.modules, errs: errs)
 		return ProjectQualifications.new()
 	end 'broken'
+	errs = diag.ErrorList.create(0)
 	return loadedQualifications(p, first: 0)
 end 'projectQualifications'
 

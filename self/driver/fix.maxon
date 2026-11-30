@@ -453,7 +453,7 @@ function qualifyFirst(prog FixProgram, libraries FixLibraries) returns Choice
 	var p = fixProject(prog, libraries: libraries, options: options)
 	let first = p.modules.count()
 	loadFixing(p, prog: prog, errs: errs)
-	if errs.count() > 0 then return choice
+	if not allRecovered(errs) then return choice
 	if options.stagesInLibrary then stageInLibrary(p, first: first, module: options.stagedModule)
 	let found = loadedQualifications(p, first: first)
 	for file in found.files 'files'

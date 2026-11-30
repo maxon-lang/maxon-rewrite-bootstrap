@@ -763,6 +763,9 @@ function pushDuplicateDecl(m ast.ParsedModule, consumes dName String, dOff diag.
 	let aliasKeyword = "typealias"
 	if m.decls[ord as Count].keyword() == aliasKeyword and m.decls[prevOrd as Count].keyword() == aliasKeyword 'aliases'
 		diag.pushSiteError(errs, code: diag.errDuplicateTypeAlias, message: diag.duplicateAlias(dName), module: modID, offset: dOff)
+		// Each file's typealias is its own type to the file's code (resolve's Resolver.fileAliases), so the check goes on.
+		let prevFile = ast.findFileIndex(m.files, offset: m.decls[prevOrd as Count].offset(m.tree))
+		if ast.findFileIndex(m.files, offset: dOff) != prevFile then errs[try errs.count() - 1 otherwise panic("the typealias was reported")].recovered = true
 		return
 	end 'aliases'
 	diag.pushSiteError(errs, code: diag.errDuplicateDefinition, message: diag.duplicateDefinition(dName, keyword: m.decls[prevOrd as Count].keyword()), module: modID, offset: dOff)

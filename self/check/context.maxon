@@ -816,7 +816,7 @@ export function coerce(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		return false
 	end 'promise'
 	var fix = diag.Fix.none()
-	let integers = sk == ast.TypeKind.intRange and dk == ast.TypeKind.intRange and castNameable(p, ms: ms, target: target)
+	let integers = sk == ast.TypeKind.intRange and dk == ast.TypeKind.intRange and castNameable(p, ms: ms, target: target) and not spelledAlike(p, ms: ms, a: target, b: src)
 	if integers 'cast'
 		fix = castFix(ms.tree(), e: node, target: castTarget)
 	end 'cast' else 'frozen'

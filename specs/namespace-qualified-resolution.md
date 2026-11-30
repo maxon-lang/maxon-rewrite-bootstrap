@@ -2716,7 +2716,7 @@ export typealias Score = int(0 to 100)
 
 // --- file: app/main.maxon
 function main() returns ExitCode
-	return small()
+	return api.small()
 end 'main'
 ```
 ```maxoncstderr
