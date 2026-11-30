@@ -528,11 +528,11 @@ minimaxon's TLS 1.3 to ChaCha20, which crypto/tls cannot be held to. On the Mac 
 
 | | minimaxon | Go | Go / minimaxon |
 |---|---|---|---|
-| 64 MB loopback, TLS 1.3, defaults (both AES-128-GCM) | 2560 MB/s (941 before) | 2560 MB/s | 1.0× (2.8× before) |
-| 64 MB loopback, TLS 1.2, both held to ECDHE-ECDSA-AES128-GCM | 2206 MB/s (1015 before) | 2909 MB/s | 1.3× (2.6× before) |
-| 64 MB loopback, TLS 1.2, both held to ECDHE-ECDSA-CHACHA20-POLY1305 | 615 MB/s (247 on the portable rounds) | 800 MB/s | 1.3× (3.1× before) |
-| 64 MB loopback, TLS 1.3, ours held to CHACHA20 (Go takes no 1.3 suite) | 609 MB/s (248 on the portable rounds) | — | |
-| 1 GiB loopback, TLS 1.3, AES-128-GCM | 2708 MB/s (940 before) | — | |
+| 64 MB loopback, TLS 1.3, defaults (both AES-128-GCM) | 2782 MB/s (941 before) | 2560 MB/s | 0.9× (2.8× before) |
+| 64 MB loopback, TLS 1.2, both held to ECDHE-ECDSA-AES128-GCM | 2560 MB/s (1015 before) | 2666 MB/s | 1.0× (2.6× before) |
+| 64 MB loopback, TLS 1.2, both held to ECDHE-ECDSA-CHACHA20-POLY1305 | 633 MB/s (247 on the portable rounds) | 771 MB/s | 1.2× (3.1× before) |
+| 64 MB loopback, TLS 1.3, ours held to CHACHA20 (Go takes no 1.3 suite) | 640 MB/s (248 on the portable rounds) | — | |
+| 1 GiB loopback, TLS 1.3, AES-128-GCM | 2828 MB/s (2694 before the read path's copies, 940 before) | — | |
 | full handshakes a second, TLS 1.3 | 946 (270 before the curves' fields) | 3742 | 4.0× (13.9× before) |
 | full handshakes a second, TLS 1.2 | 879 (269 before the curves' fields) | 3560 | 4.1× (13.1× before) |
 
@@ -558,6 +558,16 @@ The "before" figures of the transfer had two causes, each about half the gap (1 
   without a copy (`TlsConnection.feedOwned`). A record through a TlsRecordWriter, AES-128-GCM, 16 KiB, best of 3: 4.27 to
   3.05 µs; opened by its protection: 2.92 to 2.71 µs; the AEAD alone seals in 2.05 µs. With both: 2,645-2,708 MB/s, with the
   coroutine and the copies fixed 1,390.
+- After that, the copies that `rt.copyBytes` made were 24% of the busy samples of a 1 GiB loopback (`sample`, the
+  callers by `debug --symbolize image=`), and nearly none of them were an array growing (`collectionMove`'s 33 of 698):
+  they were the data moved on. A read went into a chunk of its own and was appended to the connection's bytes after a
+  record that had not come whole (`feedOwned`); the plaintext went into the stream's backlog and out of it again for the
+  reader (`ByteBacklog.append`, `take`); and a TLS 1.3 seal cloned the plaintext, whose clone zeroed its buffer first
+  (`zeroRange`, 5%). Now a read appends to the connection's own bytes in place (`TcpClient.readSomeInto`, a blocking read
+  after the bytes a buffer holds; `TlsConnection.takeInbound`), a read whose backlog is empty takes the plaintext as it
+  came, and the seal's inner plaintext is made unzeroed. `rt.copyBytes` is 14% now, the copies left the record cut from the
+  connection's bytes, its body cut from its header for the AEAD, the open's output (the ciphertext the routine decrypts
+  in place) and the seal's (the plaintext it encrypts in place): 2,694 to 2,828 MB/s, best of 3.
 
 The records are 16 KiB whole (4,096 a way for 64 MB, 16,406 bytes on the wire; the server reads 2,087 chunks of 32 KiB), so
 `aesGhash`'s octet loop proper folds only the last octet and the tail of a record, 9 of its 1,025 blocks; its samples are

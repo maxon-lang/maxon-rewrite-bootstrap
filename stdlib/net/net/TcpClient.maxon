@@ -94,6 +94,20 @@ public type TcpClient implements stream.ByteSource
 		return ByteArray.init(managed)
 	end 'readSome'
 
+	// readSomeInto reads what comes into `buffer`, after the bytes it holds, waiting until some has, as readSome does: 0
+	// once the peer has ended its sending. The buffer grows to hold up to `most` more bytes where it must, and a read takes
+	// what its room holds. It is the library's, for TlsStream, which reads into its connection's own bytes.
+	export function readSomeInto(mutates self, mutates buffer ByteArray, most stream.ReadCapacity) returns BytePos throws stream.StreamError
+		let wanted = try buffer.count() + (most as Count) otherwise panic("TcpClient.readSomeInto: a buffer past memory")
+		let room = try buffer.capacity() as Count otherwise 0
+		if room < wanted then buffer.reserve(wanted as ElementIndex)
+		let received = try socket.recv(buffer.managed) otherwise 'recvErr'
+			if socket.timedOut() then throw stream.StreamError.timedOut
+			throw stream.StreamError.failed(ReceiveFailedReason)
+		end 'recvErr'
+		return received
+	end 'readSomeInto'
+
 	/// End a read that the peer leaves unanswered after `milliseconds`, with `StreamError.timedOut`.
 	/// `0` clears the deadline. It is measured from this call, not from the read that observes it.
 	public function setReadDeadline(mutates self, milliseconds SocketDeadlineMs) throws NetworkError

@@ -124,8 +124,8 @@ public type TlsStream implements stream.ByteSource
 			throw streamFaultOfTls(error)
 		end 'unshaken'
 		// What came with the records that ended the handshake, or before a close_notify, is taken before the socket is read.
-		unread.append(connection.takePlaintext())
-		while unread.unread() == 0 'waiting'
+		var came = connection.takePlaintext()
+		while unread.unread() == 0 and came.isEmpty() 'waiting'
 			if connection.session().hasPeerClosed() 'peerFinished'
 				let nothing = ByteArray.create(0) as ByteArray
 				return nothing
@@ -133,8 +133,12 @@ public type TlsStream implements stream.ByteSource
 			try pump() otherwise (error) 'unpumped'
 				throw streamFaultOfTls(error)
 			end 'unpumped'
-			unread.append(connection.takePlaintext())
+			came = connection.takePlaintext()
 		end 'waiting'
+		// The plaintext that came is given as it is where nothing waits before it and it fits: no copy into the backlog and
+		// out of it.
+		if unread.unread() == 0 and came.count() <= (most as Count) then return came
+		unread.append(came)
 		return unread.takeAtMost(most as BytePos)
 	end 'readSome'
 
@@ -340,10 +344,14 @@ public type TlsStream implements stream.ByteSource
 
 	// pump reads what comes next on the socket and gives it to the connection, then sends what that queued. A socket that
 	// ends while more is needed has cut the stream short.
+	// pump reads what came after the bytes of the record not yet whole, into the connection's own buffer, which it then
+	// gives back: the bytes are read where the connection cuts its records from, with no copy of them.
 	export function pump(mutates self) throws tlserror.TlsError
-		let chunk = try readChunk()
-		if chunk.isEmpty() then throw tlserror.TlsError.truncated
-		try connection.feedOwned(chunk) otherwise (cause) 'refused'
+		var buffer = connection.takeInbound()
+		let held = buffer.count()
+		try readChunkInto(buffer)
+		if buffer.count() == held then throw tlserror.TlsError.truncated
+		try connection.feedOwned(buffer) otherwise (cause) 'refused'
 			throw refuse(cause)
 		end 'refused'
 		try flush()
@@ -380,21 +388,20 @@ public type TlsStream implements stream.ByteSource
 		putBack(held)
 	end 'sendOn'
 
-	function readChunk(mutates self) returns ByteArray throws tlserror.TlsError
+	function readChunkInto(mutates self, mutates buffer ByteArray) throws tlserror.TlsError
 		match consumes exchange(transport, value: TlsTransport.closed) 'held'
-			open(socket) then return try readOn(socket)
+			open(socket) then try readOn(socket, buffer: buffer)
 			closed then throw tlserror.TlsError.closed
 		end 'held'
-	end 'readChunk'
+	end 'readChunkInto'
 
-	function readOn(mutates self, consumes socket net.TcpClient) returns ByteArray throws tlserror.TlsError
+	function readOn(mutates self, consumes socket net.TcpClient, mutates buffer ByteArray) throws tlserror.TlsError
 		var held = socket
-		let chunk = try held.readSome(tlsReadChunkBytes) otherwise (failure) 'unreadable'
+		_ = try held.readSomeInto(buffer, most: tlsReadChunkBytes) otherwise (failure) 'unreadable'
 			putBack(held)
 			throw readFailure(failure)
 		end 'unreadable'
 		putBack(held)
-		return chunk
 	end 'readOn'
 
 	function readFailure(failure stream.StreamError) returns tlserror.TlsError

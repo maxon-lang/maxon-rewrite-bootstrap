@@ -205,7 +205,9 @@ public type Tls13RecordProtection implements TlsRecordOpener
 			throw TlsRecordError.recordOverflow
 		end 'overflow'
 		try tlsRequireContent(contentType, plaintext: plaintext)
-		var inner = plaintext.clone()
+		// The inner plaintext is made unzeroed and the plaintext appended to it: a clone would zero its buffer first.
+		var inner = ByteArray.create(try plaintext.count() + 1 + paddingLength otherwise panic("out of range"), zeroed: false)
+		inner.append(plaintext)
 		inner.push(try contentType.rawValue as Byte otherwise panic("out of range"))
 		inner.resize(try inner.count() + paddingLength otherwise panic("out of range"))
 		let bodyBytes = try inner.count() + tlsTagBytes otherwise panic("out of range")

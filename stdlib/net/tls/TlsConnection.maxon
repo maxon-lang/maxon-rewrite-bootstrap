@@ -97,6 +97,16 @@ export type TlsConnection
 		end 'eachRecord'
 	end 'takeRecords'
 
+	// takeInbound gives the bytes that came and are not yet a whole record, which cutRecords keeps from the start of the
+	// buffer, so that a read can append to them in place and give the buffer back to feedOwned, which takes it whole.
+	export function takeInbound(mutates self) returns ByteArray
+		if consumed > 0 'compact'
+			inbound = tlsRecordPart(inbound, start: consumed, endIndex: inbound.count())
+			consumed = 0
+		end 'compact'
+		return exchange(inbound, value: ByteArray.create(0))
+	end 'takeInbound'
+
 	// takePlaintext is the application data that came, which it gives once.
 	export function takePlaintext(mutates self) returns ByteArray
 		return endpoint.session().takeReceived()
