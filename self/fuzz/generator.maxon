@@ -24,7 +24,6 @@ enum Kind
 	kSlotKey
 	kOption
 	kFrozen
-	kCown
 end 'Kind'
 
 // longTextTail makes a String literal or an interpolation longer than a String holds in its two words.
@@ -145,12 +144,9 @@ type Variable
 	var loop as Count
 	// frozen is how many enclosing match arms borrow from the variable.
 	var frozen as Count
-	// setParam marks a sets parameter, which a function owns once it has initialised it but which a behaviour cannot capture:
-	// the caller's variable receives it.
-	var setParam as bool
 
 	static function make(consumes name String, t Count, owned bool, mutable bool, loop Count) returns Variable
-		return Variable{name: name, t: t, owned: owned, mutable: mutable, moved: false, loop: loop, frozen: 0, setParam: false}
+		return Variable{name: name, t: t, owned: owned, mutable: mutable, moved: false, loop: loop, frozen: 0}
 	end 'make'
 end 'Variable'
 
@@ -219,16 +215,8 @@ type Generator
 	var carelessPercent as Count
 	// arraysOnly keeps a slot map out of the program, so that it also compiles to an executable.
 	var arraysOnly as bool
-	// sharing lets the program freeze values, make cowns and schedule behaviours.
+	// sharing lets the program freeze values and share them.
 	var sharing as bool
-	// quiet keeps a program that shares and runs natively too, an arraysOnly one, to an output and an exit code that do not
-	// depend on the schedule, which the executable's and the interpreter's differ in: only main's own statements print, and
-	// only they schedule behaviours, so the behaviours on each cown run in the order main scheduled them and what each
-	// computes is the same under every schedule. Only how much of main's output comes before a trap in a behaviour still
-	// depends on it.
-	var quiet as bool
-	// behaviours is how many behaviours enclose the statement being written.
-	var behaviours as Count
 	// sinsLeft is how many rules of sharing a targeted program still breaks on purpose. A careless program breaks them
 	// throughout and is nearly always refused for the first of many, so a program with a single sin is the one in which a rule
 	// that the checker lacks shows.
@@ -237,8 +225,7 @@ type Generator
 	var heldSin as bool
 	// inMain is set while the statements of main are written, which run: nothing is sure to call another function.
 	var inMain as bool
-	// tries is how many try blocks with a handler enclose the statement being written, in its own function: the body of a
-	// behaviour is not in the trys around its 'when'.
+	// tries is how many try blocks with a handler enclose the statement being written, in its own function.
 	var tries as Count
 	// sinning is set while the statement that is a targeted program's one sin is written.
 	var sinning as bool
@@ -253,7 +240,7 @@ type Generator
 		tys.push(Ty.make(Kind.kBool, name: "", args: CountList.create(0), src: "bool"))
 		tys.push(Ty.make(Kind.kString, name: "", args: CountList.create(0), src: "String"))
 		tys.push(Ty.make(Kind.kByte, name: "", args: CountList.create(0), src: "Small"))
-		return Generator{rng: Rand.new(seed), tys: tys, tyIndex: TyIndex.new(), records: RecordList.create(0), unions: UnionList.create(0), fns: FnList.create(0), aliases: CountList.create(0), out: StringList.create(0), indent: 0, labels: 0, names: 0, scopes: Scopes.create(0), vars: VarList.create(0), store: PlaceList.create(0), hasRet: false, ret: 0, loop: 0, budget: 0, guards: StringList.create(0), pendingInit: CountList.create(0), carelessPercent: 0, arraysOnly: false, sharing: false, quiet: false, behaviours: 0, sinsLeft: 0, heldSin: false, inMain: false, tries: 0, sinning: false, recent: 0, recentOK: false, mainAt: 0}
+		return Generator{rng: Rand.new(seed), tys: tys, tyIndex: TyIndex.new(), records: RecordList.create(0), unions: UnionList.create(0), fns: FnList.create(0), aliases: CountList.create(0), out: StringList.create(0), indent: 0, labels: 0, names: 0, scopes: Scopes.create(0), vars: VarList.create(0), store: PlaceList.create(0), hasRet: false, ret: 0, loop: 0, budget: 0, guards: StringList.create(0), pendingInit: CountList.create(0), carelessPercent: 0, arraysOnly: false, sharing: false, sinsLeft: 0, heldSin: false, inMain: false, tries: 0, sinning: false, recent: 0, recentOK: false, mainAt: 0}
 	end 'new'
 
 	// kindOf is the kind of a type.
@@ -393,22 +380,6 @@ type Generator
 	function line(mutates self, text String)
 		out.push("{tabs(indent)}{text}")
 	end 'line'
-
-	// say writes a statement that prints, as voiced has it.
-	function say(mutates self, statement String)
-		self.line(self.voiced(statement))
-	end 'say'
-
-	// voiced is a statement as the program writes it here: in a quiet program, one that prints anywhere but in main's own
-	// statements only evaluates the string it would print, and discards its length: a discard takes a value made by a call.
-	function voiced(statement String) returns String
-		let n = statement.byteLength()
-		if not quiet or (inMain and behaviours == 0) or not hasPrefix(statement, prefix: printCall) 'spoken'
-			return statement.clone()
-		end 'spoken'
-		let inner = statement.sliceBytes(printCall.byteLength(), endPos: try n - printClose.byteLength() otherwise panic("fuzz: a print shorter than its call"))
-		return "_ = {inner}.byteLength()"
-	end 'voiced'
 
 	function blank(mutates self)
 		out.push("")
@@ -757,7 +728,7 @@ type Generator
 			let value = self.owned(m.ret, depth: 2)
 			self.line("{kwReturn} {value}")
 		end 'returned'
-		if out.count() == start then self.say(printedText("m"))
+		if out.count() == start then self.line(printedText("m"))
 		self.pop()
 		self.indentLess()
 		self.line("{kwEnd} '{m.name}'")
@@ -1207,7 +1178,7 @@ type Generator
 		end 'collection'
 		if k == Kind.kOption then return self.optionExpr(t, depth: level)
 		if k == Kind.kSlotKey then return self.slotKeyExpr(t, depth: level)
-		if k == Kind.kFrozen or k == Kind.kCown then return self.sharedExpr(t, depth: level)
+		if k == Kind.kFrozen then return self.sharedExpr(t, depth: level)
 		panic("owned: unhandled type {tys[t].src}")
 	end 'owned'
 
@@ -1688,7 +1659,7 @@ type Generator
 	end 'guardedBegin'
 
 	function guardedEnd(mutates self, consumes mark GuardMark)
-		if out.count() == mark.start then self.say(printNothing)
+		if out.count() == mark.start then self.line(printNothing)
 		self.pop()
 		self.indentLess()
 		var lines = StringList.create(0)
@@ -1766,11 +1737,8 @@ type Generator
 					sins.push(Action.actHeldIndex)
 					sins.push(Action.actHeldInterpolation)
 				end 'held' else 'shared'
-					sins.push(Action.actBorrowedCapture)
-					sins.push(Action.actUseAfterCapture)
 					sins.push(Action.actFrozenAbuse)
 					sins.push(Action.actFrozenMethod)
-					sins.push(Action.actCownPeek)
 				end 'shared'
 				sinning = true
 				let order = rng.perm(sins.count())
@@ -1798,7 +1766,7 @@ type Generator
 				n = try n - weights[i].weight otherwise panic("fuzz: a weight past the draw")
 			end 'actions'
 		end 'tries'
-		self.say(printNothing)
+		self.line(printNothing)
 	end 'stmt'
 
 	// attempt writes a statement, or takes back what it wrote and says it could not.
@@ -1855,12 +1823,7 @@ type Generator
 			actFreeze then return self.actFreeze(depth)
 			actShare then return self.actShare(depth)
 			actThaw then return self.actThaw(depth)
-			actCown then return self.actCown(depth)
-			actWhen then return self.actWhen(depth)
 			actFrozenMethod then return self.actFrozenMethod(depth)
-			actCownPeek then return self.actCownPeek(depth)
-			actBorrowedCapture then return self.actBorrowedCapture(depth)
-			actUseAfterCapture then return self.actUseAfterCapture(depth)
 			actFrozenAbuse then return self.actFrozenAbuse(depth)
 			actHeldCompare then return self.actHeldCompare(depth)
 			actHeldIndex then return self.actHeldIndex(depth)
@@ -1879,7 +1842,7 @@ type Generator
 			self.stmt(depth)
 			i = i + 1
 		end 'statements'
-		if out.count() == start then self.say(printedText("."))
+		if out.count() == start then self.line(printedText("."))
 		self.pop()
 		self.indentLess()
 	end 'nonEmptyBlock'
@@ -1999,18 +1962,18 @@ type Generator
 		if n == 0 'string'
 			let found = self.place(tString, mutable: false)
 			if found.isSome() 'some'
-				self.say(printed(store[found.unwrap()].src))
+				self.line(printed(store[found.unwrap()].src))
 				return true
 			end 'some'
 		end 'string' else if n == 1 'bool'
 			let found = self.place(tBool, mutable: false)
 			if found.isSome() 'some'
-				self.say(printed(store[found.unwrap()].src))
+				self.line(printed(store[found.unwrap()].src))
 				return true
 			end 'some'
 		end 'bool'
 		let value = self.countExpr(2)
-		self.say(printed(value))
+		self.line(printed(value))
 		return true
 	end 'actPrint'
 
@@ -2184,7 +2147,7 @@ type Generator
 			self.stmt(lower(depth))
 			i = i + 1
 		end 'statements'
-		if out.count() == start then self.say(printed(index))
+		if out.count() == start then self.line(printed(index))
 		self.pop()
 		self.indentLess()
 		self.pop()
@@ -2265,8 +2228,7 @@ type Generator
 			for b in 0 upto pattern.bound.count() 'bound'
 				_ = self.declare(pattern.bound[b].name, t: pattern.bound[b].t, owned: false, mutable: false)
 			end 'bound'
-			let spoken = self.armAction(pattern.bound)
-			let action = self.voiced(spoken)
+			let action = self.armAction(pattern.bound)
 			self.line("{pattern.text} {kwThen} {action}")
 			states.push(self.moveState())
 			self.pop()
@@ -2350,7 +2312,7 @@ type Generator
 			self.elementStatement(v)
 			self.guardedEnd(mark)
 		end 'element' else if n < 7 'count'
-			self.say(printed("{name}.count()"))
+			self.line(printed("{name}.count()"))
 		end 'count' else if n < 8 and mutable 'put'
 			let value = self.owned(elem, depth: 2)
 			self.line("put({name}, x: {value})")
@@ -2386,7 +2348,7 @@ type Generator
 			let value = self.owned(elem, depth: 1)
 			self.line("overwrite({src}, value: {value})")
 		end 'overwrite' else if n < 5 and elem == tCount 'print'
-			self.say(printed(src))
+			self.line(printed(src))
 		end 'print' else 'other'
 			let ri = self.recordIndex(elem)
 			if ri.isSome() and mutable 'record'
@@ -2421,12 +2383,12 @@ type Generator
 	function elementCall(mutates self, v Count, elem Count)
 		let found = self.elementOf(v, mutable: false)
 		if not found.isSome() 'none'
-			self.say(printNothing)
+			self.line(printNothing)
 			return
 		end 'none'
 		let src = store[found.unwrap()].src.clone()
 		if elem == tCount or elem == tString 'printable'
-			self.say(printed(src))
+			self.line(printed(src))
 			return
 		end 'printable'
 		for f in 0 upto fns.count() 'fns'
@@ -2475,12 +2437,12 @@ type Generator
 			let handleT = self.slotKeyOf(elem)
 			let held = self.place(handleT, mutable: false)
 			if held.isSome() 'some'
-				self.say(printed("{name}.contains({store[held.unwrap()].src})"))
+				self.line(printed("{name}.contains({store[held.unwrap()].src})"))
 				return true
 			end 'some'
 			return false
 		end 'contains' else 'count'
-			self.say(printed("{name}.count()"))
+			self.line(printed("{name}.count()"))
 		end 'count'
 		return true
 	end 'actSlotMap'
@@ -2493,7 +2455,7 @@ type Generator
 		let mutable = vars[v].mutable and tys[vars[v].t].kind != Kind.kList
 		let found = self.elementOf(v, mutable: mutable)
 		if not found.isSome() 'none'
-			self.say(printNothing)
+			self.line(printNothing)
 			return
 		end 'none'
 		let src = store[found.unwrap()].src.clone()
@@ -2506,7 +2468,7 @@ type Generator
 			self.line("{kwLet} {name} = {src}.clone()")
 			_ = self.declare(name, t: elem, owned: true, mutable: false)
 		end 'copy' else if n < 3 and elem == tCount 'print'
-			self.say(printed(src))
+			self.line(printed(src))
 		end 'print' else 'clone'
 			self.line("_ = {src}.clone()")
 		end 'clone'
@@ -2549,7 +2511,7 @@ type Generator
 			self.elementStatement2(v)
 			self.guardedEnd(mark)
 		end 'element' else 'count'
-			self.say(printed("{name}.count()"))
+			self.line(printed("{name}.count()"))
 		end 'count'
 		return true
 	end 'actList'
@@ -2595,7 +2557,7 @@ type Generator
 			let handler = self.label()
 			self.line("{kwEnd} {label} {kwOtherwise} {handler}")
 			self.indentMore()
-			self.say(printedText("no element"))
+			self.line(printedText("no element"))
 			self.indentLess()
 			self.line("{kwEnd} {handler}")
 		end 'own'
@@ -2639,11 +2601,11 @@ type Generator
 	function readField(mutates self, name String, at String, field String, t Count)
 		let src = "({kwTry} {name}.get({at}) {kwOtherwise} panic(\"the list is empty\")).{field}"
 		if t == tCount or t == tByte or t == tString or t == tBool 'printed'
-			self.say(printed(src))
+			self.line(printed(src))
 		end 'printed' else if self.managed(t) 'copied'
 			self.line("_ = {src}.clone()")
 		end 'copied' else 'counted'
-			self.say(printed("{name}.count()"))
+			self.line(printed("{name}.count()"))
 		end 'counted'
 	end 'readField'
 
@@ -2788,7 +2750,6 @@ type Generator
 			if conv != "" then text = "{conv} "
 			parts.push("{text}{paramName} {tys[t].src}")
 			let v = self.declare(paramName, t: t, owned: conv == kwConsumes or conv == kwSets, mutable: conv == kwMutates or conv == kwSets)
-			vars[v].setParam = conv == kwSets
 			if conv == kwSets 'sets'
 				// A sets parameter starts with no value, and the function gives it one before it does anything else, except in a
 				// program that is careless about it.
@@ -2972,12 +2933,12 @@ type Generator
 	function bothElement(mutates self, v Count)
 		let found = self.elementOf(v, mutable: false)
 		if not found.isSome() 'none'
-			self.say(printNothing)
+			self.line(printNothing)
 			return
 		end 'none'
 		let p = found.unwrap()
 		if not self.managed(store[p].t) 'plain'
-			self.say(printNothing)
+			self.line(printNothing)
 			return
 		end 'plain'
 		_ = self.bothWith(p)
@@ -3047,20 +3008,20 @@ type Generator
 		let elem = self.elementTypeOf(t)
 		let found = self.elementOf(v, mutable: true)
 		if not found.isSome() 'none'
-			self.say(printNothing)
+			self.line(printNothing)
 			return
 		end 'none'
 		var target = store[found.unwrap()].src.clone()
 		if elem == tCount and tys[t].kind == Kind.kList 'whole'
 			// A list's element is assigned only through a field, since a try with a value on a failure covers no
 			// assignment's target (E2001).
-			self.say(printNothing)
+			self.line(printNothing)
 			return
 		end 'whole'
 		if elem != tCount 'record'
 			let ri = self.recordIndex(elem)
 			if not ri.isSome() 'plain'
-				self.say(printNothing)
+				self.line(printNothing)
 				return
 			end 'plain'
 			let r = ri.unwrap()
@@ -3073,7 +3034,7 @@ type Generator
 				end 'count'
 			end 'fields'
 			if not located 'missing'
-				self.say(printNothing)
+				self.line(printNothing)
 				return
 			end 'missing'
 		end 'record'
@@ -3188,7 +3149,7 @@ type Generator
 			for i in 0 upto seen.count() 'each'
 				let v = seen[i]
 				let kind = tys[vars[v].t].kind
-				if v == store[borrowed].root or vars[v].moved or not self.managed(vars[v].t) or vars[v].name == kwSelf or kind == Kind.kFrozen or kind == Kind.kCown 'skipped'
+				if v == store[borrowed].root or vars[v].moved or not self.managed(vars[v].t) or vars[v].name == kwSelf or kind == Kind.kFrozen 'skipped'
 					continue 'each'
 				end 'skipped'
 				if vars[v].mutable and vars[v].frozen == 0 'rebuild'
@@ -3300,11 +3261,11 @@ type Generator
 				let label = self.label()
 				self.line("{kwIf} {text} {label}")
 				self.indentMore()
-				self.say(printedText("eq"))
+				self.line(printedText("eq"))
 				self.indentLess()
 				self.line("{kwEnd} {label}")
 			end 'condition' else if n == 1 'printed'
-				self.say(printed(text))
+				self.line(printed(text))
 			end 'printed' else 'kept'
 				let name = self.fresh("v")
 				self.line("{kwLet} {name} = {text}")
@@ -3369,7 +3330,7 @@ type Generator
 		if n == 0 'printed'
 			let found = self.heldInterpolation(broken, elements: true)
 			if found.isSome() 'some'
-				self.say(printedText(found.unwrap()))
+				self.line(printedText(found.unwrap()))
 				wrote = true
 			end 'some'
 		end 'printed' else if n == 1 'kept'
@@ -3394,7 +3355,7 @@ type Generator
 				let label = self.label()
 				self.line("{kwIf} {found.unwrap()} {label}")
 				self.indentMore()
-				self.say(printedText("eq"))
+				self.line(printedText("eq"))
 				self.indentLess()
 				self.line("{kwEnd} {label}")
 				wrote = true
@@ -3457,7 +3418,7 @@ type Generator
 		let t = self.elementTypeOf(store[base].t)
 		if use == useRead 'read'
 			if t == tCount or t == tString 'printable'
-				self.say(printed(element))
+				self.line(printed(element))
 			end 'printable' else if self.chance(50) 'kept'
 				let name = self.fresh("v")
 				self.line("{kwLet} {name} = {element}.clone()")
@@ -3528,21 +3489,13 @@ type Generator
 		panic("ensureElement: not a collection: {tys[bt].src}")
 	end 'ensureElement'
 
-	// The part of the generator that writes frozen values, cowns and behaviours. A behaviour body is written as a function of its
-	// own: the generator hides the variables around it and exposes some of them by name, and whichever of those the body then
-	// mentions is what the behaviour captures. A program that is careless exposes a borrow, names a cown twice, reads a cown's
-	// value outside a behaviour, or changes the contents of a frozen value, to see that the checker refuses it.
+	// The part of the generator that writes frozen values. A program that is careless changes the contents of a frozen value, to see
+	// that the checker refuses it.
 	function frozenOf(mutates self, inner Count) returns Count
 		var args = CountList.create(0)
 		args.push(inner)
 		return self.internInstance(Kind.kFrozen, base: "frozen", args: args)
 	end 'frozenOf'
-
-	function cownOf(mutates self, inner Count) returns Count
-		var args = CountList.create(0)
-		args.push(inner)
-		return self.internInstance(Kind.kCown, base: "cown", args: args)
-	end 'cownOf'
 
 	// freezable is a type of a value that can be frozen: any that is not a plain value.
 	function freezable(mutates self) returns Count
@@ -3554,55 +3507,26 @@ type Generator
 		return managedList[self.pick(managedList.count())]
 	end 'freezable'
 
-	// cownable is the type of what a cown owns: a plain count, or a value of any type.
-	function cownable(mutates self) returns Count
-		let n = self.pick(10)
-		if n < 4 then return tCount
-		if n < 5 'frozen'
-			let inner = self.freezable()
-			return self.frozenOf(inner)
-		end 'frozen'
-		if n < 6 'cown'
-			let inner = self.cownable()
-			return self.cownOf(inner)
-		end 'cown'
-		return self.freezable()
-	end 'cownable'
-
+	// sharedType is a frozen value of a type that can be frozen.
 	function sharedType(mutates self) returns Count
-		if self.chance(50) 'frozen'
-			let inner = self.freezable()
-			return self.frozenOf(inner)
-		end 'frozen'
-		let inner = self.cownable()
-		return self.cownOf(inner)
+		let inner = self.freezable()
+		return self.frozenOf(inner)
 	end 'sharedType'
 
-	// sharedTypeBefore is a frozen value or a cown of a type declared earlier, for a field.
+	// sharedTypeBefore is a frozen value of a type declared earlier, for a field.
 	function sharedTypeBefore(mutates self) returns Count
 		var inner = self.elementTypeBefore()
-		if self.chance(50) 'frozen'
-			if self.scalar(inner) then inner = tString
-			return self.frozenOf(inner)
-		end 'frozen'
-		return self.cownOf(inner)
+		if self.scalar(inner) then inner = tString
+		return self.frozenOf(inner)
 	end 'sharedTypeBefore'
 
-	// sharedExpr is a new owner of a frozen value or a cown: a share of one that is in scope, or a new one.
+	// sharedExpr is a new owner of a frozen value: a share of one that is in scope, or a new one.
 	function sharedExpr(mutates self, t Count, depth Depth) returns String
 		let inner = tys[t].args[0]
 		let found = self.place(t, mutable: false)
 		if found.isSome() 'share'
 			if self.chance(35) then return "share({store[found.unwrap()].src})"
 		end 'share'
-		if tys[t].kind == Kind.kCown 'cown'
-			if inner == tCount 'count'
-				let value = self.countExpr(lower(depth))
-				return "cown({typed(Kind.kCount, value: value)})"
-			end 'count'
-			let value = self.owned(inner, depth: lower(depth))
-			return "cown({value})"
-		end 'cown'
 		let value = self.owned(inner, depth: lower(depth))
 		return "freeze({value})"
 	end 'sharedExpr'
@@ -3625,18 +3549,9 @@ type Generator
 		end 'fields'
 	end 'walkFrozen'
 
-	// sharingPreamble gives the statements a cown and a frozen value to work with, in a program that shares.
+	// sharingPreamble gives the statements a frozen value to work with, in a program that shares.
 	function sharingPreamble(mutates self)
 		if not sharing then return
-		let cowns = self.pickFrom(1, n: 3)
-		for _ in 0 upto cowns 'cowns'
-			let inner = self.cownable()
-			let t = self.cownOf(inner)
-			let name = self.fresh("k")
-			let value = self.sharedExpr(t, depth: 1)
-			self.line("{kwLet} {name} = {value}")
-			_ = self.declare(name, t: t, owned: true, mutable: false)
-		end 'cowns'
 		if self.chance(60) 'frozen'
 			let inner = self.freezable()
 			let t = self.frozenOf(inner)
@@ -3688,24 +3603,9 @@ type Generator
 		return true
 	end 'actFreeze'
 
-	function actCown(mutates self, depth Depth) returns bool
-		if not sharing then return false
-		let inner = self.cownable()
-		let t = self.cownOf(inner)
-		let name = self.fresh("k")
-		let value = self.sharedExpr(t, depth: 2)
-		self.line("{kwLet} {name} = {value}")
-		_ = self.declare(name, t: t, owned: true, mutable: false)
-		return true
-	end 'actCown'
-
-	// actShare makes another owner of a frozen value or a cown that is in scope.
+	// actShare makes another owner of a frozen value that is in scope.
 	function actShare(mutates self, depth Depth) returns bool
-		var found = CountList.create(0)
-		let frozen = self.varsOf(Kind.kFrozen)
-		found.append(frozen)
-		let cowns = self.varsOf(Kind.kCown)
-		found.append(cowns)
+		let found = self.varsOf(Kind.kFrozen)
 		if found.count() == 0 then return false
 		let v = found[self.pick(found.count())]
 		let name = self.fresh("sh")
@@ -3754,152 +3654,6 @@ type Generator
 		return false
 	end 'actFrozenMethod'
 
-	// actCownPeek, in a careless program, reads the value of a cown outside any behaviour.
-	function actCownPeek(mutates self, depth Depth) returns bool
-		if not self.sinful() then return false
-		if not self.chance(50) then return false
-		let cowns = self.varsOf(Kind.kCown)
-		if cowns.count() == 0 then return false
-		let v = cowns[self.pick(cowns.count())]
-		let name = vars[v].name.clone()
-		let inner = tys[vars[v].t].args[0]
-		let ri = self.recordIndex(inner)
-		var firstField = ""
-		var hasField = false
-		if ri.isSome() 'record'
-			let rec = ri.unwrap()
-			if records[rec].fields.count() > 0 'fields'
-				firstField = records[rec].fields[0].name.clone()
-				hasField = true
-			end 'fields'
-		end 'record'
-		if tys[inner].kind == Kind.kArray 'array'
-			self.say(printed("{name}.count()"))
-		end 'array' else if hasField 'field'
-			let read = self.fresh("r")
-			self.line("let {read} = {name}.{firstField}")
-		end 'field' else 'other'
-			self.line("_ = {name}.clone()")
-			self.line("_ = {name}.count()")
-		end 'other'
-		return true
-	end 'actCownPeek'
-
-	// actWhen writes a behaviour on one or two cowns, whose body is written as a function of its own.
-	function actWhen(mutates self, depth Depth) returns bool
-		if not sharing or depth <= 0 or behaviours >= 2 or (quiet and (behaviours > 0 or not inMain)) then return false
-		let cowns = self.varsOf(Kind.kCown)
-		if cowns.count() == 0 then return false
-		var operands = CountList.create(0)
-		operands.push(cowns[self.pick(cowns.count())])
-		if self.chance(40) and cowns.count() > 1 'second'
-			let other = cowns[self.pick(cowns.count())]
-			var distinct = other != operands[0]
-			if not distinct then distinct = self.adversarial()
-			if distinct then operands.push(other)
-		end 'second'
-		if self.adversarial() 'alias'
-			if self.chance(30) 'aliased'
-				// Two boundNames for one cown: the checker cannot tell, and the behaviour traps when it is scheduled.
-				let alias = self.fresh("al")
-				self.line("{kwLet} {alias} = share({vars[operands[0]].name})")
-				let cownT = vars[operands[0]].t
-				let aliasVar = self.declare(alias, t: cownT, owned: true, mutable: false)
-				operands.push(aliasVar)
-			end 'aliased'
-		end 'alias'
-		var exposures = ExposedList.create(0)
-		let seen = self.visible()
-		for i in 0 upto seen.count() 'each'
-			let v = seen[i]
-			if vars[v].moved 'moved'
-				if not self.careless() then continue 'each'
-			end 'moved'
-			var exposed = false
-			var skipped = false
-			if vars[v].name == kwSelf 'self'
-				if not self.careless() then skipped = true
-			end 'self'
-			if skipped then continue 'each'
-			if self.scalar(vars[v].t) 'scalar'
-				exposed = true
-			end 'scalar' else if vars[v].owned and not vars[v].setParam and vars[v].frozen == 0 and vars[v].loop == loop 'owner'
-				exposed = true
-			end 'owner' else if not vars[v].owned 'borrow'
-				exposed = self.careless()
-			end 'borrow'
-			if not exposed then continue 'each'
-			var mutable = vars[v].mutable
-			if mutable 'careless'
-				mutable = self.careless()
-				if mutable then mutable = self.chance(30)
-			end 'careless'
-			let inner = vars.count()
-			vars.push(Variable.make(vars[v].name.clone(), t: vars[v].t, owned: vars[v].owned or self.scalar(vars[v].t), mutable: mutable, loop: 0))
-			exposures.push(Exposed.make(v, inner: inner))
-		end 'each'
-		var boundNames = StringList.create(0)
-		var operandNames = StringList.create(0)
-		for i in 0 upto operands.count() 'operands'
-			boundNames.push(self.fresh("w"))
-			operandNames.push(vars[operands[i]].name.clone())
-		end 'operands'
-		let label = self.label()
-		self.line("{kwWhen} {joinStrings(operandNames, separator: ", ")} {kwAs} {joinStrings(boundNames, separator: ", ")} {label}")
-		let savedScopes = exchange(scopes, value: Scopes.create(0))
-		let savedHasRet = hasRet
-		let savedRet = ret
-		let savedLoop = loop
-		let savedBudget = budget
-		let savedGuards = exchange(guards, value: StringList.create(0))
-		var bodyScope = CountList.create(0)
-		for i in 0 upto exposures.count() 'exposed'
-			bodyScope.push(exposures[i].inner)
-		end 'exposed'
-		scopes.push(bodyScope)
-		hasRet = false
-		loop = 0
-		let allowance = self.pickFrom(2, n: 4)
-		budget = allowance
-		behaviours = try behaviours + 1 otherwise panic("fuzz: more behaviours than memory")
-		let outerTries = tries
-		tries = 0
-		self.indentMore()
-		self.push()
-		for i in 0 upto operands.count() 'bound'
-			let valueT = tys[vars[operands[i]].t].args[0]
-			_ = self.declare(boundNames[i], t: valueT, owned: false, mutable: true)
-		end 'bound'
-		let start = out.count()
-		while budget > 0 'body'
-			self.stmt(lower(depth))
-		end 'body'
-		if out.count() == start then self.say(printedText("w"))
-		var lines = StringList.create(0)
-		for i in start upto out.count() 'lines'
-			lines.push(out[i].clone())
-		end 'lines'
-		let body = joinStrings(lines, separator: "\n")
-		self.pop()
-		self.indentLess()
-		behaviours = try behaviours - 1 otherwise panic("fuzz: a behaviour below 0")
-		tries = outerTries
-		scopes = savedScopes
-		hasRet = savedHasRet
-		ret = savedRet
-		loop = savedLoop
-		budget = savedBudget
-		guards = savedGuards
-		self.line("{kwEnd} {label}")
-		for i in 0 upto exposures.count() 'captured'
-			let outer = exposures[i].outer
-			if mentions(body, name: vars[outer].name) and self.managed(vars[outer].t) and vars[outer].owned 'moved'
-				vars[outer].moved = true
-			end 'moved'
-		end 'captured'
-		return true
-	end 'actWhen'
-
 	// The actions below only write what the checker must refuse, and with the least else in the way, so a program that is accepted
 	// anyway has found a hole. They are written in careless programs, and once in a targeted one.
 	// sinful says whether a rule of sharing is broken on purpose here: anywhere in a careless program, and in a targeted one until
@@ -3907,65 +3661,6 @@ type Generator
 	function sinful() returns bool
 		return carelessPercent > 0 or (sinsLeft > 0 and not heldSin)
 	end 'sinful'
-
-	// aCown is a cown in scope for a behaviour that exists to hold one statement.
-	function aCown(mutates self) returns table.Option with Count
-		let cowns = self.varsOf(Kind.kCown)
-		if cowns.count() == 0 then return table.Option.none
-		return table.Option.some(cowns[self.pick(cowns.count())])
-	end 'aCown'
-
-	// holding writes a behaviour on a cown whose body is one statement.
-	function holding(mutates self, c Count, statement String)
-		let label = self.label()
-		let w = self.fresh("w")
-		self.line("{kwWhen} {vars[c].name} {kwAs} {w} {label}")
-		self.indentMore()
-		self.line(statement)
-		self.indentLess()
-		self.line("{kwEnd} {label}")
-	end 'holding'
-
-	// actBorrowedCapture has a behaviour use a variable that only borrows its value: a parameter that is not consumed, the
-	// receiver, or the access that an enclosing behaviour has to a cown's value.
-	function actBorrowedCapture(mutates self, depth Depth) returns bool
-		if not sharing or not self.sinful() or behaviours >= 2 then return false
-		let found = self.aCown()
-		if not found.isSome() then return false
-		let c = found.unwrap()
-		var borrowed = CountList.create(0)
-		let seen = self.visible()
-		for i in 0 upto seen.count() 'each'
-			let v = seen[i]
-			if not vars[v].owned and self.managed(vars[v].t) and not vars[v].moved and v != c then borrowed.push(v)
-		end 'each'
-		if borrowed.count() == 0 then return false
-		let v = borrowed[self.pick(borrowed.count())]
-		self.holding(c, statement: "_ = {vars[v].name}.clone()")
-		return true
-	end 'actBorrowedCapture'
-
-	// actUseAfterCapture uses a variable after a behaviour took it, which moved it away.
-	function actUseAfterCapture(mutates self, depth Depth) returns bool
-		if not sharing or not self.sinful() or behaviours >= 2 then return false
-		let found = self.aCown()
-		if not found.isSome() then return false
-		let c = found.unwrap()
-		var owners = CountList.create(0)
-		let seen = self.visible()
-		for i in 0 upto seen.count() 'each'
-			let v = seen[i]
-			if vars[v].owned and not vars[v].setParam and not vars[v].moved and self.managed(vars[v].t) and vars[v].frozen == 0 and vars[v].loop == loop and vars[v].name != kwSelf and v != c 'owner'
-				owners.push(v)
-			end 'owner'
-		end 'each'
-		if owners.count() == 0 then return false
-		let v = owners[self.pick(owners.count())]
-		self.holding(c, statement: "_ = {vars[v].name}.clone()")
-		self.line("_ = {vars[v].name}.clone()")
-		vars[v].moved = true
-		return true
-	end 'actUseAfterCapture'
 
 	// actFrozenAbuse changes a frozen value's contents, or takes them out of it, in one of the ways that is refused.
 	function actFrozenAbuse(mutates self, depth Depth) returns bool
@@ -4027,7 +3722,6 @@ type Generator
 		end 'untargeted'
 		let sharesNatively = self.chance(nativeSharingPrograms)
 		sharing = not arraysOnly or sharesNatively
-		quiet = arraysOnly and sharing
 		self.declareTypes()
 		self.writeTypes()
 		let functionCount = self.pickFrom(1, n: 4)
@@ -4036,12 +3730,6 @@ type Generator
 		end 'functions'
 		self.mainFunction()
 	end 'start'
-
-	// scheduleIndependent is whether the program's output and exit code are the same under every schedule: it schedules
-	// no behaviour, or it is quiet.
-	function scheduleIndependent() returns bool
-		return quiet or not sharing
-	end 'scheduleIndependent'
 
 	// finish is the program's text: the library, the typealiases of the instances the program names, and what it wrote.
 	function finish(library String) returns String

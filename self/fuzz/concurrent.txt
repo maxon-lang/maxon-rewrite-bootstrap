@@ -81,6 +81,25 @@ function sumOf(xs Nums) returns Num
 	return s
 end 'sumOf'
 
+// Table is a frozen value of the programs: its words and name are read by many threads at once, and the last share of it that
+// is dropped frees it.
+type Table
+	export var words as Nums
+	export var name as String
+
+	static function create(n Count, salt Num) returns Self
+		var words = Nums.create(0)
+		for i in 0 upto n 'each'
+			words.push(mix(numOf(i), v: salt))
+		end 'each'
+		return Self{words: words, name: "t{salt}"}
+	end 'create'
+end 'Table'
+
+function tableSum(t Table) returns Num
+	return mix(sumOf(t.words), v: numOf(t.name.byteLength()))
+end 'tableSum'
+
 function cellSum(cs Cells) returns Num
 	var s = 0 as Num
 	for c in cs 'each'
@@ -126,6 +145,11 @@ service Acc
 		self.sum = (self.sum + value) mod modulus
 		self.count = (self.count + 1) mod modulus
 	end 'add'
+
+	export function look(mutates self, table frozen with Table)
+		self.sum = (self.sum + tableSum(table)) mod modulus
+		self.count = (self.count + 1) mod modulus
+	end 'look'
 
 	export function total() returns Num
 		return mix(self.sum, v: self.count)

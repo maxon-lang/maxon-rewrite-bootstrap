@@ -340,11 +340,10 @@ type NativeCheck
 end 'NativeCheck'
 
 // compareNative compiles the program the interpreter just ran and runs the executable. A program that schedules behaviours
-// and was not written so that its output is the same under every schedule is skipped. One that was runs several times, and a run that ends in a trap may have printed more or
+// runs several times, and a run that ends in a trap may have printed more or
 // less of main's output first than the interpreter did, since a behaviour runs beside main: one output must be the start
 // of the other.
-function compareNative(shared SharedRuntime, source String, outcome GeneratedRun, scheduleIndependent bool) returns NativeCheck
-	if outcome.behaviours > 0 and not scheduleIndependent then return NativeCheck.agreed(false)
+function compareNative(shared SharedRuntime, source String, outcome GeneratedRun) returns NativeCheck
 	let exe = temporaryExecutable("fuzz.maxon", suffix: executableExtension(hostTarget()))
 	var options = Options.new()
 	options.countAllocations = true
@@ -648,7 +647,7 @@ function fuzzWorker(options FuzzOptions, library String) returns ExitCode
 				end 'plantRefused'
 			end 'planted'
 			if options.native 'native'
-				let check = compareNative(shared, source: source, outcome: outcome, scheduleIndependent: generated.scheduleIndependent)
+				let check = compareNative(shared, source: source, outcome: outcome)
 				if check.mismatch != "" 'mismatch'
 					fail(tally, options: options, seed: seed, source: source, message: "the executable and the interpreter differ: {check.mismatch}")
 				end 'mismatch' else if check.ran 'ran'

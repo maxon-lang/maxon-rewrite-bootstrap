@@ -1,7 +1,8 @@
 // The concurrency generator writes programs over what the race oracle and the oracles of backpressure check: parallel loops
 // of the three forms, whose bodies read what is around them, write their own element, call a mutates helper with it, throw
 // at some index, nest, await a coroutine of their own and send to a service; async calls that lend a local to be changed
-// or read until their await; and a service whose handler runs a loop of its own, mixed with records, strings and arrays.
+// or read until their await; a frozen value that the iterations of a loop read and share, and that is sent to a service as
+// the messages it makes; and a service whose handler runs a loop of its own, mixed with records, strings and arrays.
 // Unlike the main generator's, every program is written to be accepted, after the compiler's own fix pass takes out the
 // tries the analysis proves needless, so a refusal is the generator's fault or the checker's, and every program's output is
 // the same under every schedule and every count of workers: a loop's results land in its own elements and are read in
@@ -47,7 +48,9 @@ let pieceScaled = 7 as Count
 
 let pieceHelper = 8 as Count
 
-let pieceKinds = 9 as Count
+let pieceFrozen = 9 as Count
+
+let pieceKinds = 10 as Count
 
 type ConcGen
 	var rng as Rand
@@ -249,7 +252,9 @@ type ConcGen
 			self.line("h = mix(h, v: sumOf({s}))")
 		end 'scaled' else if kind == pieceHelper 'helper'
 			self.helperPiece()
-		end 'helper' else 'unknown'
+		end 'helper' else if kind == pieceFrozen 'frozen'
+			self.frozenPiece()
+		end 'frozen' else 'unknown'
 			panic("fuzz: {kind} is no kind of piece")
 		end 'unknown'
 	end 'piece'
@@ -348,6 +353,32 @@ type ConcGen
 		self.line("h = mix(h, v: cellSum({cs}))")
 	end 'helperPiece'
 
+	// frozenPiece freezes a table, which the iterations of a loop read and share on every worker and a few messages to the
+	// service carry, so that the last share dropped, wherever it is, frees it.
+	function frozenPiece(mutates self)
+		let table = self.fresh("tb")
+		let results = self.fresh("fr")
+		let loop = self.fresh("p")
+		let i = self.fresh("i")
+		let o = self.fresh("o")
+		let mine = self.fresh("mine")
+		let count = self.length()
+		let salt = self.literal()
+		self.line("{kwLet} {table} = freeze(Table.create({count}, salt: {salt}))")
+		let iterations = self.length()
+		self.line("{kwVar} {results} = Nums.filled({iterations}, value: 0)")
+		self.open("parallel {kwFor} ({i}, {o}) {kwIn} {results}.enumerated() '{loop}'")
+		self.line("{kwLet} {mine} = share({table})")
+		self.line("{o} = mix(numOf({i} {kwAs} Count), v: tableSum({mine}))")
+		self.close("{kwEnd} '{loop}'")
+		let sends = self.fresh("send")
+		let messages = self.length()
+		self.open("{kwFor} _ {kwIn} 0 {kwUpto} {messages} '{sends}'")
+		self.line("{kwTry} acc.look(share({table})) {kwOtherwise} panic(\"send\")")
+		self.close("{kwEnd} '{sends}'")
+		self.line("h = mix(h, v: mix(sumOf({results}), v: tableSum({table})))")
+	end 'frozenPiece'
+
 	function scenario(mutates self, k Count)
 		self.open("{kwFunction} scenario{k}() {kwReturns} Num")
 		let base = self.literal()
@@ -398,5 +429,5 @@ end 'ConcGen'
 export function generateConcurrent(seed Count, library String) returns GeneratedProgram
 	var g = ConcGen.new(seed)
 	g.start()
-	return GeneratedProgram.unplanted(g.finish(library), scheduleIndependent: true)
+	return GeneratedProgram.unplanted(g.finish(library))
 end 'generateConcurrent'

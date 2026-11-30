@@ -73,8 +73,6 @@ let kwUpto = "upto"
 
 let kwVar = "var"
 
-let kwWhen = "when"
-
 let kwWhile = "while"
 
 let kwWith = "with"
