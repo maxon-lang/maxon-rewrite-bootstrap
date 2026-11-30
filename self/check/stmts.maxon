@@ -761,14 +761,25 @@ end 'ProtocolCall'
 // protocolCall is the call of the method of that name that takes no arguments on a value of type t: the type's own, or
 // for a type parameter the requirement of its one bound that declares it; not found where there is none.
 function protocolCall(c Checker, p ast.Project, mutates ms ast.ModuleState, t ast.TypeID, name String) returns ProtocolCall
+	return protocolCallTaking(c, p: p, ms: ms, t: t, name: name, takesText: false)
+end 'protocolCall'
+
+// protocolCallTaking is protocolCall for a method that takes no arguments, or, where takesText says so, of a type's own method
+// that takes one String, as an interpolation with a specifier calls `toString(format)` of a FormattedStringable.
+function protocolCallTaking(c Checker, p ast.Project, mutates ms ast.ModuleState, t ast.TypeID, name String, takesText bool) returns ProtocolCall
+	if takesText then return ownProtocolCall(p, ms: ms, t: t, method: textArgumentMethod(p, ms: ms, t: t, name: name))
 	if ast.typeKind(ms.types, reads: p.types, t: t) == ast.TypeKind.typeParam 'bound'
 		return requirementProtocolCall(p, ms: ms, receiver: t, ifaces: boundsOfParam(p, ms: ms, boundedFn: c.boundedFn, paramTy: t), name: name, generic: true)
 	end 'bound'
 	if ast.typeKind(ms.types, reads: p.types, t: t) == ast.TypeKind.interfaceTy 'interface'
 		return requirementProtocolCall(p, ms: ms, receiver: t, ifaces: oneType(t), name: name, generic: false)
 	end 'interface'
+	return ownProtocolCall(p, ms: ms, t: t, method: zeroArgumentMethod(p, ms: ms, t: t, name: name))
+end 'protocolCallTaking'
+
+// ownProtocolCall is the call of a type's own method on a value of type t, or not found where method is none.
+function ownProtocolCall(p ast.Project, mutates ms ast.ModuleState, t ast.TypeID, method ast.FuncID) returns ProtocolCall
 	var out = ProtocolCall.none()
-	let method = zeroArgumentMethod(p, ms: ms, t: t, name: name)
 	if method == ast.noFunc then return out
 	out.found = true
 	out.fn = method
@@ -777,7 +788,7 @@ function protocolCall(c Checker, p ast.Project, mutates ms ast.ModuleState, t as
 	out.thrown = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).errTy
 	out.generic = isGeneric(p, ms: ms, f: method)
 	return out
-end 'protocolCall'
+end 'ownProtocolCall'
 
 // requirementProtocolCall is protocolCall for a value whose methods are reached through interfaces: a type parameter
 // through its bounds, called as a call written in the source is (boundCall), and an interface value through the table it
@@ -818,6 +829,17 @@ function zeroArgumentMethod(p ast.Project, ms ast.ModuleState, t ast.TypeID, nam
 	end 'unfit'
 	return method
 end 'zeroArgumentMethod'
+
+// textArgumentMethod is the instance method of that name of the nominal type t that takes one String, or none.
+function textArgumentMethod(p ast.Project, ms ast.ModuleState, t ast.TypeID, name String) returns ast.FuncID
+	if not typeIsNominal(ms.types, reads: p.types, t: t) then return ast.noFunc
+	let method = methodNamed(p, ms: ms, t: t, name: name)
+	if method == ast.noFunc or ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).isStatic or ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).params.count() != 1 'unfit'
+		return ast.noFunc
+	end 'unfit'
+	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).params[0].ty != p.builtins.stringTy then return ast.noFunc
+	return method
+end 'textArgumentMethod'
 
 function isGeneric(p ast.Project, ms ast.ModuleState, f ast.FuncID) returns bool
 	return ast.funcEntry(ms.funcs, funcReads: p.funcs, f: f).generics.count() > 0

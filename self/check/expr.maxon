@@ -154,10 +154,8 @@ function checkStrLit(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	for i in 0 upto count 'parts'
 		if ms.tree().strPartIsExpr(partsRef, index: i) 'interpolated'
 			let part = ms.tree().strPartExpr(partsRef, index: i)
-			let formatted = ms.tree().strPartFormat(partsRef, index: i).byteLength() > 0
-			if not checkInterpolation(c, p: p, ms: ms, part: part, formatted: formatted, errs: errs) 'bad'
-				return ast.noType
-			end 'bad'
+			let spec = ast.partFormatSpec(ms.tree(), partsRef: partsRef, index: i)
+			if not checkInterpolation(c, p: p, ms: ms, part: part, spec: spec, errs: errs) then return ast.noType
 		end 'interpolated'
 	end 'parts'
 	return p.builtins.stringTy
@@ -205,25 +203,25 @@ end 'interpolatesItself'
 let toStringMethod = "toString"
 
 // checkInterpolation checks a value interpolated into a string: a built-in type the interpolation writes itself, or a type
-// with a `toString()` that gives a String, which it calls (recorded in the hooks of the typing). A format written after it
-// is for the built-in types alone.
-function checkInterpolation(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, part ast.NodeID, formatted bool, mutates errs diag.ErrorList) returns bool
+// with a `toString()` that gives a String, which it calls (recorded in the hooks of the typing). A type's own `toString(format)`
+// takes the specifier written after the value, as maxon hands it to a FormattedStringable; the quoting specifier `q` leaves a
+// type with a `toString()` to that.
+function checkInterpolation(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, part ast.NodeID, spec ast.FormatSpec, mutates errs diag.ErrorList) returns bool
 	let typed = checkExpr(c, p: p, ms: ms, e: part, errs: errs)
 	if typed == ast.noType then return false
 	let t = ast.contentType(ms.types, reads: p.types, t: typed)
 	let off = offsetOf(c, p: p, ms: ms, node: part)
 	if not requireSigned64(c, off: off, t: t, p: p, ms: ms, errs: errs) then return false
 	if interpolatesItself(p, ms: ms, t: t) then return true
-	if not formatted 'hook'
-		let hook = protocolCall(c, p: p, ms: ms, t: t, name: toStringMethod)
-		if hook.found and hook.thrown == ast.noType and hook.result == p.builtins.stringTy 'text'
-			if not requireProtocolVisible(c, p: p, ms: ms, s: part, call: hook, errs: errs) then return false
-			c.waitNow = true
-			c.typing.hooks.insert(part as Count, value: hook.info.clone())
-			if hook.generic then recordUse(c, call: part)
-			return true
-		end 'text'
-	end 'hook'
+	let takesText = spec.present and not (spec.quotes and zeroArgumentMethod(p, ms: ms, t: t, name: toStringMethod) != ast.noFunc)
+	let hook = protocolCallTaking(c, p: p, ms: ms, t: t, name: toStringMethod, takesText: takesText)
+	if hook.found and hook.thrown == ast.noType and hook.result == p.builtins.stringTy 'text'
+		if not requireProtocolVisible(c, p: p, ms: ms, s: part, call: hook, errs: errs) then return false
+		c.waitNow = true
+		c.typing.hooks.insert(part as Count, value: hook.info.clone())
+		if hook.generic then recordUse(c, call: part)
+		return true
+	end 'text'
 	checkFail(c.modID, off: off, code: diag.errConformance, msg: diag.interpolatedWithoutText(nameOfType(p, ms: ms, t: t)), errs: errs)
 	return false
 end 'checkInterpolation'

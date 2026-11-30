@@ -8105,6 +8105,9 @@ self-field-struct-typed.md: a-let-field-base-is-written-through
 self-field-struct-typed.md: constructible-field-read
 self-field-struct-typed.md: constructible-field-write
 self-field-struct-typed.md: error.scalar-field-base-is-not-a-struct
+self-field-struct-typed.md: error.struct-typed-field-method-call @x64-windows,x64-linux
+self-field-struct-typed.md: error.struct-typed-field-read @x64-windows,x64-linux
+self-field-struct-typed.md: error.struct-typed-field-write @x64-windows,x64-linux
 self-field-struct-typed.md: managed-field-write-through-the-base
 self-keyword.md: self-explicit-access
 self-keyword.md: self-implicit-access
@@ -8915,8 +8918,10 @@ string-interpolation.md: quote-format-character
 string-interpolation.md: quote-format-character-braces
 string-interpolation.md: quote-format-control-escapes-spell-uppercase-hex-on-both-sides-of-9
 string-interpolation.md: quote-format-leaves-a-float-as-plain-interpolation
+string-interpolation.md: quote-format-leaves-a-stringable-type-as-plain-interpolation @x64-windows,x64-linux
 string-interpolation.md: quote-format-leaves-an-int-and-a-bool-as-plain-interpolation
 string-interpolation.md: quote-format-only-the-lowercase-q-quotes
+string-interpolation.md: quote-format-passes-q-to-a-formatted-stringable-type-as-its-specifier @x64-windows,x64-linux
 string-interpolation.md: quote-format-string-escapes
 string-interpolation.md: quote-format-string-escapes-braces
 string-interpolation.md: quote-format-string-passes-printable-text-through
@@ -8927,6 +8932,7 @@ string-interpolation.md: signed-value-still-renders-signed
 string-interpolation.md: simple-enum-interpolation
 string-interpolation.md: string-enum-interpolation
 string-interpolation.md: string-variable
+string-interpolation.md: stringable-format-spec @x64-windows,x64-linux
 string-interpolation.md: tab-interpolation
 string-interpolation.md: three-adjacent
 string-interpolation.md: unsigned-decimal-interpolation

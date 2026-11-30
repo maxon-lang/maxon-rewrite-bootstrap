@@ -5533,7 +5533,9 @@ the shortest text that reads back as it, with the sign before the fill and `inf`
 `[width]q` writes it as a literal with the escapes `\"`, `\\`, `\{`, `\}`, `\n`, `\r`, `\t` and `\u00XX` of the other control
 characters, padded on the left with spaces. A width or a precision past `u32.max` is `E2011`. The text is made by
 `formatInteger`, `formatPadded`, `formatQuoted` and `formatFixed` of `runtime/textops.maxon`, which the interpreter shares,
-from the exact decimal of the double that `ftoaExact` writes (`runtime/floats.maxon`, `ast.floatExactText`).
+from the exact decimal of the double that `ftoaExact` writes (`runtime/floats.maxon`, `ast.floatExactText`). A value of a type of the
+program is given the specifier by its own `toString(format String)` (a `FormattedStringable`), which the interpolation calls
+with the bytes of the specifier as they are written; `q` of a type whose `toString()` takes nothing calls that, as maxon does.
 
 ### Text
 
@@ -7185,8 +7187,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   the value without naming the type (see "Modules"). Maxon refuses it (`E3167`), as it does a parameter, a field, a payload,
   a `throws` clause, a `where` or `implements` clause and a typealias's target, which minimaxon still refuses. The spec tests
   that expect `E3167` on a result are skipped with that reason.
-- A format specifier (see "Format specifiers") reads the integers, floats and Strings, and leaves any other value as it is:
-  there is no `FormattedStringable`, so `{c:verbose}` of a type of the program is not interpolated. An empty specifier (`{x:}`) is no specifier.
+- An empty format specifier (`{x:}`) is no specifier, so a `FormattedStringable` is not given it.
 - A `get`, a `set` or a `remove` of an array at an index that the range analysis proves inside the count, and a `first`, a
   `last` or a `pop` of an array it proves is not empty, needs no `try` and runs with no check, where maxon's throws and needs one; a `try` around such an access alone is `E3944`, as is any `try` that covers nothing that can fail, whose
   `fix` (and so the conversion of maxon's code, `specs.ps1` and `stdlib.ps1`) removes the `try` with its handler: maxon's

@@ -1037,6 +1037,12 @@ end 'visitForCursor'
 // register of an operation that a built-in iterator's method lowers to in place. One that throws goes to exit when it
 // fails: the error is IterationError, which carries nothing to drop. resultTy is the type of the value the method gives.
 function protocolCall(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID, info ast.CallInfo, recv Reg, dst Reg, resultTy ast.TypeID, exit BlockID) returns Reg
+	return protocolCallWith(l, p: p, ms: ms, s: s, info: info, recv: recv, text: noReg, dst: dst, resultTy: resultTy, exit: exit)
+end 'protocolCall'
+
+// protocolCallWith is protocolCall that passes text after the receiver where it is a register: the specifier an
+// interpolation hands to a type's own `toString(format)`.
+function protocolCallWith(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID, info ast.CallInfo, recv Reg, text Reg, dst Reg, resultTy ast.TypeID, exit BlockID) returns Reg
 	var op = ast.Intrinsic.intrNone
 	if info.kind != ast.CallKind.callBound then op = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).intrinsic
 	if op != ast.Intrinsic.intrNone 'intrinsic'
@@ -1064,11 +1070,15 @@ function protocolCall(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 		if not lends then pushResultArea(l, p: p, ms: ms, args: rest, t: given)
 		let call = l.b.callWitness(dst, conv: receiverConv(info.selfConv), slot: slot, recv: recv, args: rest, err: err, sig: sig)
 		emit(l, i: call)
-	end 'table' else if not fails 'plain'
-		emitCall(l, p: p, ms: ms, dst: dst, target: target, args: argsOf1(recv))
-	end 'plain' else 'throwing'
-		emitThrowingCall(l, p: p, ms: ms, dst: dst, target: target, args: argsOf1(recv), err: err)
-	end 'throwing'
+	end 'table' else 'direct'
+		var args = argsOf1(recv)
+		if text != noReg then args.push(text)
+		if fails 'throwing'
+			emitThrowingCall(l, p: p, ms: ms, dst: dst, target: target, args: args, err: err)
+		end 'throwing' else 'plain'
+			emitCall(l, p: p, ms: ms, dst: dst, target: target, args: args)
+		end 'plain'
+	end 'direct'
 	if not fails then return dst
 	let ok = l.b.newBlock()
 	let zero = konst(l, value: 0 as Word)
@@ -1076,7 +1086,7 @@ function protocolCall(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 	l.b.terminate(l.cur, t: newBranch(failed, ifTrue: exit, ifFalse: ok))
 	l.cur = ok
 	return dst
-end 'protocolCall'
+end 'protocolCallWith'
 
 // lowerFunction is the IR of a function, or of an instance of a generic one. instances are the ones the function's module
 // needs, which every generic call in the body must be one of.

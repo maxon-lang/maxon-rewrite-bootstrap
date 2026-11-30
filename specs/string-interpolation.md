@@ -1954,7 +1954,7 @@ type Tagged implements FormattedStringable
 	end 'toString'
 
 	static function create(label String) returns Self
-		return Self{label: label}
+		return Self{label: label.clone()}
 	end 'create'
 end 'Tagged'
 

@@ -1573,11 +1573,18 @@ function strPart(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, p
 	end 'union'
 	if p.typings[l.mi].hooks.has(e as Count) 'hook'
 		let made = newReg(l, kind: IrKind.kindString)
-		let text = protocolCall(l, p: p, ms: ms, s: e, info: hookInfoAt(p, module: l.module, node: e), recv: v, dst: made, resultTy: p.builtins.stringTy, exit: l.cur.clone())
+		var format = noReg
+		if hookTakesText(p, ms: ms, info: hookInfoAt(p, module: l.module, node: e)) then format = strReg(l, value: p.modules[l.mi].tree.strPartFormat(partsRef, index: index).clone())
+		let text = protocolCallWith(l, p: p, ms: ms, s: e, info: hookInfoAt(p, module: l.module, node: e), recv: v, text: format, dst: made, resultTy: p.builtins.stringTy, exit: l.cur.clone())
 		return TextPart.make(text, owner: TextOwner.textFresh)
 	end 'hook'
 	panic("lower: cannot interpolate {ast.typeName(ms.types, reads: p.types, t: exprType(p, module: l.module, node: e))}")
 end 'strPart'
+
+// hookTakesText is whether the call an interpolation makes is of a type's own `toString(format)`, which takes the specifier.
+function hookTakesText(p ast.Project, ms ast.ModuleState, info ast.CallInfo) returns bool
+	return info.kind == ast.CallKind.callMethod and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).params.count() == 1
+end 'hookTakesText'
 
 // rawText is the text of an enum value whose cases write raw values, which is its raw value as the type of the raw value
 // writes it: the digits of an integer, the shortest spelling of a float, or the string itself.
