@@ -4,42 +4,65 @@ let hmacInnerPadByte = 0x36
 
 let hmacOuterPadByte = 0x5c
 
-// hmacOneShotBytes is the longest message whose SHA-256 MAC takes the one-shot path: the inner message is the block of the
-// masked key and then the message, which sha256HardwareOnce takes up to sha256OneShotBytes of.
-let hmacOneShotBytes = 183
-
 /// The full-length HMAC of `message` under `key`, for a key of any length.
 public function hmac(algorithm HashAlgorithm, key ByteArray, message ByteArray) returns ByteArray
-	let blockBytes = algorithm.blockBytes()
-	let blockKey = hmacBlockKey(algorithm, key: key, blockBytes: blockBytes)
-	// A short SHA-256 MAC, where the processor has the SHA instructions, hashes each of its two messages in one shot
-	// (sha256HardwareOnce): the masked key and then the message, and the masked key and then the inner digest.
-	if algorithm == HashAlgorithm.sha256 and message.count() <= hmacOneShotBytes and sha256HardwareAvailable() 'oneShot'
-		let inner = sha256HardwareOnce(hmacMaskedKey(blockKey, mask: hmacInnerPadByte, blockBytes: blockBytes), data: message)
-		return sha256HardwareOnce(hmacMaskedKey(blockKey, mask: hmacOuterPadByte, blockBytes: blockBytes), data: inner)
-	end 'oneShot'
-	var inner = Digest.create(algorithm)
-	inner.update(hmacMaskedKey(blockKey, mask: hmacInnerPadByte, blockBytes: blockBytes))
-	inner.update(message)
-	var outer = Digest.create(algorithm)
-	outer.update(hmacMaskedKey(blockKey, mask: hmacOuterPadByte, blockBytes: blockBytes))
-	outer.update(inner.finalize())
-	return outer.finalize()
+	return HmacKey.create(algorithm, key: key).mac(message)
 end 'hmac'
+
+// HmacKey is what every HMAC under one key starts from, as Go's hmac keeps it: the key's two masked blocks, and, for SHA-256
+// where the processor has the SHA instructions, the state of the inner and of the outer hash after its block, so that a MAC
+// of a short message is two compressions of its own, one of the message and one of the inner digest. A key used more than
+// once is made once (hkdfBlocks, TLS's key schedule, RFC 6979's nonce).
+export type HmacKey
+	export let algorithm as HashAlgorithm
+	let innerBlock as ByteArray
+	let outerBlock as ByteArray
+	let innerState as ByteArray
+	let outerState as ByteArray
+
+	export static function create(algorithm HashAlgorithm, key ByteArray) returns HmacKey
+		let blockBytes = algorithm.blockBytes()
+		let blockKey = hmacBlockKey(algorithm, key: key, blockBytes: blockBytes)
+		let innerBlock = hmacMaskedKey(blockKey, mask: hmacInnerPadByte, blockBytes: blockBytes)
+		let outerBlock = hmacMaskedKey(blockKey, mask: hmacOuterPadByte, blockBytes: blockBytes)
+		if algorithm == HashAlgorithm.sha256 and sha256HardwareAvailable() 'hardware'
+			let innerState = sha256HardwareAfterBlock(innerBlock)
+			let outerState = sha256HardwareAfterBlock(outerBlock)
+			return Self{algorithm: algorithm, innerBlock: innerBlock, outerBlock: outerBlock, innerState: innerState, outerState: outerState}
+		end 'hardware'
+		return Self{algorithm: algorithm, innerBlock: innerBlock, outerBlock: outerBlock, innerState: ByteArray.create(0), outerState: ByteArray.create(0)}
+	end 'create'
+
+	/// The HMAC of `message` under the key.
+	export function mac(message ByteArray) returns ByteArray
+		if self.innerState.count() != 0 and message.count() <= sha256OneShotBytes and sha256HardwareAvailable() 'oneShot'
+			let blockBytes = self.algorithm.blockBytes()
+			let inner = sha256HardwareFrom(self.innerState, consumed: blockBytes, prefix: ByteArray.create(0), data: message)
+			return sha256HardwareFrom(self.outerState, consumed: blockBytes, prefix: ByteArray.create(0), data: inner)
+		end 'oneShot'
+		var inner = Digest.create(self.algorithm)
+		inner.update(self.innerBlock)
+		inner.update(message)
+		var outer = Digest.create(self.algorithm)
+		outer.update(self.outerBlock)
+		outer.update(inner.finalize())
+		return outer.finalize()
+	end 'mac'
+end 'HmacKey'
 
 function hmacBlockKey(algorithm HashAlgorithm, key ByteArray, blockBytes HashBlockBytes) returns ByteArray
 	if key.count() <= blockBytes then return key.clone()
 	return sha2Once(algorithm, data: key)
 end 'hmacBlockKey'
 
+// hmacMaskedKey is the key's block masked: the block filled with the mask, then each of the key's bytes, which fit it, set to
+// itself masked.
 function hmacMaskedKey(key ByteArray, mask Byte, blockBytes HashBlockBytes) returns ByteArray
 	var masked = ByteArray.create(blockBytes, zeroed: false)
-	for byte in key 'eachKeyByte'
-		masked.push(byte xor mask)
+	masked.growFilled(blockBytes, value: mask)
+	for (index, byte) in key.enumerated() 'eachKeyByte'
+		try masked.set(index, value: byte xor mask) otherwise panic("hmac: a block key longer than its block")
 	end 'eachKeyByte'
-	while masked.count() < blockBytes 'zeroPadded'
-		masked.push(mask)
-	end 'zeroPadded'
 	return masked
 end 'hmacMaskedKey'
 

@@ -268,11 +268,14 @@ function nistSignatureEncoding(r WorkspaceLimbs, s WorkspaceLimbs) returns ByteA
 	return der.derElement(nistDerSequenceTag, contents: content)
 end 'nistSignatureEncoding'
 
-function nistNonceStep(hash sha2.HashAlgorithm, key ByteArray, value ByteArray, suffix ByteArray) returns (ByteArray, ByteArray)
+// nistNonceStep is one update of RFC 6979's K and V (section 3.2, steps d to g): K = HMAC_K(V || suffix), then V = HMAC_K(V)
+// under the new K, which is kept as an HmacKey, since the next V is taken under it too.
+function nistNonceStep(hash sha2.HashAlgorithm, key sha2.HmacKey, value ByteArray, suffix ByteArray) returns (sha2.HmacKey, ByteArray)
 	var keyed = value.clone()
 	keyed.append(suffix)
-	let nextKey = sha2.hmac(hash, key: key, message: keyed)
-	return (nextKey.clone(), sha2.hmac(hash, key: nextKey, message: value))
+	let nextKey = sha2.HmacKey.create(hash, key: key.mac(keyed))
+	let nextValue = nextKey.mac(value)
+	return (nextKey, nextValue)
 end 'nistNonceStep'
 
 type NistModulus
@@ -787,8 +790,9 @@ type NistCurve implements CombPoints
 	function deterministicSignature(key WorkspaceLimbs, privateKey ByteArray, message ByteArray) returns ByteArray
 		let hashed = digest(message)
 		let hashOctets = nistBytesFromLimbs(self.scalarField.reduceOnce(hashed))
-		var nonceKey = ByteArray.create(0)
-		nonceKey.growFilled(self.scalarBytes, value: nistZeroByte)
+		var zeros = ByteArray.create(0)
+		zeros.growFilled(self.scalarBytes, value: nistZeroByte)
+		var nonceKey = sha2.HmacKey.create(self.hash, key: zeros)
 		var nonceValue = ByteArray.create(0)
 		nonceValue.growFilled(self.scalarBytes, value: nistNonceOneByte)
 		for separator in ByteArray from [nistZeroByte, nistNonceOneByte] 'eachSeed'
@@ -798,7 +802,7 @@ type NistCurve implements CombPoints
 			(nonceKey, nonceValue) = nistNonceStep(self.hash, key: nonceKey, value: nonceValue, suffix: suffix)
 		end 'eachSeed'
 		while true 'eachCandidate'
-			nonceValue = sha2.hmac(self.hash, key: nonceKey, message: nonceValue)
+			nonceValue = nonceKey.mac(nonceValue)
 			let nonce = nistLimbsFromBytes(nonceValue, start: 0, count: self.scalarBytes)
 			if let accepted = try signature(nonce, key: key, hashed: hashed) 'accepted'
 				return accepted

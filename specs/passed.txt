@@ -6294,7 +6294,7 @@ nominal-generic-alias.md: error.a-cast-between-fixed-arrays-of-two-sizes-is-not-
 nominal-generic-alias.md: error.a-different-instance-returned-is-still-refused
 nominal-generic-alias.md: error.a-field-declared-with-a-qualified-alias-is-read-in-the-declaring-file
 nominal-generic-alias.md: error.a-field-declared-with-a-qualified-alias-wears-the-brand-it-names
-nominal-generic-alias.md: error.a-field-of-an-inner-alias-holds-that-alias-as-its-brand @x64-windows,x64-linux
+nominal-generic-alias.md: error.a-field-of-an-inner-alias-holds-that-alias-as-its-brand
 nominal-generic-alias.md: error.a-field-read-carries-the-fields-brand
 nominal-generic-alias.md: error.a-field-read-wears-the-brand-of-the-file-that-declared-the-field
 nominal-generic-alias.md: error.a-field-store-judges-the-value-against-the-brand-of-the-file-that-declared-the-field
@@ -10450,7 +10450,7 @@ where-clauses.md: where-clauses.a-static-ordering-element-reads-takes-the-call-s
 where-clauses.md: where-clauses.a-static-ordering-type-parameter-values-takes-the-call-sites-tables
 where-clauses.md: where-clauses.a-static-reading-a-witness-called-in-a-closure-passed-to-map
 where-clauses.md: where-clauses.a-static-takes-the-call-sites-tables-when-it-dispatches
-where-clauses.md: where-clauses.a-static-with-conditional-witnesses-called-in-a-closure-passed-to-map @x64-windows,x64-linux
+where-clauses.md: where-clauses.a-static-with-conditional-witnesses-called-in-a-closure-passed-to-map
 where-clauses.md: where-clauses.a-witness-only-static-called-through-self-from-an-instance-method
 where-clauses.md: where-clauses.and-violation
 where-clauses.md: where-clauses.concrete-static-beside-witness-dispatch

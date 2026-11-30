@@ -153,10 +153,11 @@ public type Tls13KeySchedule
 		let earlySecret = sha2.hkdfExtract(hash, salt: zeros, inputKeyMaterial: zeros)
 		let handshakeSalt = tls13Derive(hash, secret: earlySecret, label: tls13DerivedLabel, transcriptHash: emptyHash)
 		let handshakeSecret = sha2.hkdfExtract(hash, salt: handshakeSalt, inputKeyMaterial: sharedSecret)
-		let masterSalt = tls13Derive(hash, secret: handshakeSecret, label: tls13DerivedLabel, transcriptHash: emptyHash)
+		let handshakeKey = sha2.HmacKey.create(hash, key: handshakeSecret)
+		let masterSalt = tls13DeriveWith(handshakeKey, label: tls13DerivedLabel, transcriptHash: emptyHash)
 		let masterSecret = sha2.hkdfExtract(hash, salt: masterSalt, inputKeyMaterial: zeros)
-		let clientHandshake = tls13Derive(hash, secret: handshakeSecret, label: tls13ClientHandshakeLabel, transcriptHash: helloHash)
-		let serverHandshake = tls13Derive(hash, secret: handshakeSecret, label: tls13ServerHandshakeLabel, transcriptHash: helloHash)
+		let clientHandshake = tls13DeriveWith(handshakeKey, label: tls13ClientHandshakeLabel, transcriptHash: helloHash)
+		let serverHandshake = tls13DeriveWith(handshakeKey, label: tls13ServerHandshakeLabel, transcriptHash: helloHash)
 		return Tls13HandshakeStage.create(earlySecret, handshakeSecret: handshakeSecret, clientTrafficSecret: clientHandshake, serverTrafficSecret: serverHandshake, masterSecret: masterSecret)
 	end 'handshakeStage'
 
@@ -164,9 +165,10 @@ public type Tls13KeySchedule
 		try tls13RequireSecret(suite, secret: masterSecret)
 		try tls13RequireHash(suite, hash: serverFinishedHash)
 		let hash = suite.hashAlgorithm()
-		let clientApplication = tls13Derive(hash, secret: masterSecret, label: tls13ClientApplicationLabel, transcriptHash: serverFinishedHash)
-		let serverApplication = tls13Derive(hash, secret: masterSecret, label: tls13ServerApplicationLabel, transcriptHash: serverFinishedHash)
-		let exporter = tls13Derive(hash, secret: masterSecret, label: tls13ExporterLabel, transcriptHash: serverFinishedHash)
+		let masterKey = sha2.HmacKey.create(hash, key: masterSecret)
+		let clientApplication = tls13DeriveWith(masterKey, label: tls13ClientApplicationLabel, transcriptHash: serverFinishedHash)
+		let serverApplication = tls13DeriveWith(masterKey, label: tls13ServerApplicationLabel, transcriptHash: serverFinishedHash)
+		let exporter = tls13DeriveWith(masterKey, label: tls13ExporterLabel, transcriptHash: serverFinishedHash)
 		return Tls13ApplicationStage.create(clientApplication, serverTrafficSecret: serverApplication, exporterSecret: exporter)
 	end 'applicationStage'
 
@@ -174,8 +176,9 @@ public type Tls13KeySchedule
 	public static function trafficKeys(suite Tls13CipherSuite, trafficSecret ByteArray) returns Tls13TrafficKeys throws Tls13KeyScheduleError
 		try tls13RequireSecret(suite, secret: trafficSecret)
 		let hash = suite.hashAlgorithm()
-		let key = tls13Expand(hash, secret: trafficSecret, label: tls13KeyLabel, context: ByteArray.create(0), length: suite.keyBytes() as sha2.HkdfOutputLength)
-		let iv = tls13Expand(hash, secret: trafficSecret, label: tls13IvLabel, context: ByteArray.create(0), length: suite.ivBytes() as sha2.HkdfOutputLength)
+		let secretKey = sha2.HmacKey.create(hash, key: trafficSecret)
+		let key = tls13ExpandWith(secretKey, label: tls13KeyLabel, context: ByteArray.create(0), length: suite.keyBytes() as sha2.HkdfOutputLength)
+		let iv = tls13ExpandWith(secretKey, label: tls13IvLabel, context: ByteArray.create(0), length: suite.ivBytes() as sha2.HkdfOutputLength)
 		return Tls13TrafficKeys.create(key, iv: iv)
 	end 'trafficKeys'
 
@@ -214,7 +217,17 @@ function tls13Derive(hash sha2.HashAlgorithm, secret ByteArray, label String, tr
 	return tls13Expand(hash, secret: secret, label: label, context: transcriptHash, length: hash.digestBytes() as sha2.HkdfOutputLength)
 end 'tls13Derive'
 
+// tls13DeriveWith is tls13Derive under a secret made once into an HmacKey, for a secret derived from more than once.
+function tls13DeriveWith(key sha2.HmacKey, label String, transcriptHash ByteArray) returns ByteArray
+	return tls13ExpandWith(key, label: label, context: transcriptHash, length: key.algorithm.digestBytes() as sha2.HkdfOutputLength)
+end 'tls13DeriveWith'
+
 function tls13Expand(hash sha2.HashAlgorithm, secret ByteArray, label String, context ByteArray, length sha2.HkdfOutputLength) returns ByteArray
+	return tls13ExpandWith(sha2.HmacKey.create(hash, key: secret), label: label, context: context, length: length)
+end 'tls13Expand'
+
+// tls13ExpandWith is HKDF-Expand-Label (RFC 8446 section 7.1) under a secret made into an HmacKey.
+function tls13ExpandWith(key sha2.HmacKey, label String, context ByteArray, length sha2.HkdfOutputLength) returns ByteArray
 	let fullLabel = "{tls13LabelPrefix}{label}".toByteArray()
 	var info = ByteArray.create(0)
 	_helpers.appendOrderedWord(info, word: length as OrderedWord, width: tls13LengthFieldBytes, order: _helpers.ByteOrder.bigEndian)
@@ -222,5 +235,5 @@ function tls13Expand(hash sha2.HashAlgorithm, secret ByteArray, label String, co
 	info.append(fullLabel)
 	info.push(try context.count() as Byte otherwise panic("out of range"))
 	info.append(context)
-	return try sha2.hkdfExpand(hash, pseudoRandomKey: secret, info: info, length: length) otherwise panic("tls13Expand: a length the callers bounded was refused")
-end 'tls13Expand'
+	return try sha2.hkdfExpandWith(key, info: info, length: length) otherwise panic("tls13ExpandWith: a length the callers bounded was refused")
+end 'tls13ExpandWith'
