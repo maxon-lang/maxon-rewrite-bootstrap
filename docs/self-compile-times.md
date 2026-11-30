@@ -200,6 +200,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | 4ff603b8 | cown and when leave the language | 173196 | 2290 | 2259 | 1988 | 7254071 | 648.4 | 672.6 | desky x64-windows | C2 +6.5%, ms per 1000 lines +7.0% | 1347 |
 | 2026-11-30 | acf132ec | driver: a compile that fails on names the library hides is done once more with their modules | 173291 | 1450 | 1501 | 1301 | 6957352 | 650.7 | — | joyces-macbook-pro.local arm64-macos | C2 +3.6%, ms per 1000 lines +3.7% | 865 |
 | 2026-11-30 | 0f4e829e | A processor's first slice begins when the monitor first sees it, not at clock 0 | 173291 | 2759 | 2804 | 2569 | 7257655 | 642.6 | 669.3 | eric-pc x64-windows | C2 +3.9% | 1809 |
+| 2026-11-30 | 19faf15e | The brand doors ask for no brand of a value of no generic instance, and their long ifs are blocks | 173321 | 2043 | 2049 | 1932 | 7256311 | 652.8 | 678.0 | desky x64-windows |  | 1320 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
