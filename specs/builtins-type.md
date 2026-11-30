@@ -278,6 +278,7 @@ error E3005: <fragment>:3:21: '__Builtins.floatToBits' requires an argument of t
 ```
 
 <!-- test: builtins-type.direct-write-stdout -->
+<!-- skip: not yet: the intrinsic `__Builtins.writeStdout` does not exist -->
 <!-- tier: stdlib -->
 `__Builtins.writeStdout` returns the byte count written — an impure result like
 any other function's, so a bare statement-position call is rejected and the

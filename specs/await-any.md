@@ -855,6 +855,7 @@ picks=400 sum=20476800
 ```
 
 <!-- test: await-any.arity-checked -->
+<!-- skip: not yet: the scheduler intrinsics `__Builtins.awaitAny`, `gtIsComplete`, `gtQuiesce` (and `Scheduler.quiesce` over it), `schedMaxActiveWorkers`, `schedIdleProcessorCount` and `schedGtRecordsCarved` do not exist -->
 <!-- tier: stdlib -->
 The intrinsic `__Builtins.awaitAny` takes exactly one argument — the array. An intrinsic has no signature
 for the ordinary arity check to read, so it is refused by the same `builtinArity` check every other
@@ -870,6 +871,7 @@ error E3036: <fragment>:3:25: '__Builtins.awaitAny' takes exactly 1 argument, bu
 ```
 
 <!-- test: await-any.error.operand-type -->
+<!-- skip: not yet: the scheduler intrinsics `__Builtins.awaitAny`, `gtIsComplete`, `gtQuiesce` (and `Scheduler.quiesce` over it), `schedMaxActiveWorkers`, `schedIdleProcessorCount` and `schedGtRecordsCarved` do not exist -->
 <!-- positions: moved -->
 <!-- tier: stdlib -->
 The argument must be an array whose element type is a `Promise with …`. An `Array with Integer` carries

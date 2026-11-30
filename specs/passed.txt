@@ -741,8 +741,10 @@ async-promise-drop.md: async-promise-drop.error.a-coroutine-that-reads-a-promise
 async-promise-drop.md: async-promise-drop.error.a-promise-given-away-in-every-iteration-of-a-loop-is-used-after-its-move
 async-promise-drop.md: async-promise-drop.error.a-promise-given-away-inside-a-loop-that-may-not-run-is-refused
 async-promise-drop.md: async-promise-drop.error.a-promise-handed-to-an-awaiting-callee-is-consumed
+async-promise-drop.md: async-promise-drop.error.a-record-holding-a-promise-and-an-os-handle-handed-to-a-peeking-coroutine @x64-windows,x64-linux
 async-promise-drop.md: async-promise-drop.error.a-user-extension-cannot-redeclare-a-library-move-out-door
 async-promise-drop.md: async-promise-drop.error.an-alias-of-a-promise-given-away-cannot-be-awaited
+async-promise-drop.md: async-promise-drop.error.an-alias-of-a-promise-parameter-is-returned @x64-windows,x64-linux
 async-promise-drop.md: async-promise-drop.error.an-undeclared-async-callee-is-undefined-not-a-borrowed-promise
 async-promise-drop.md: async-promise-drop.error.await-then-reassign-nonpromise
 async-promise-drop.md: async-promise-drop.never-ran-drop-no-leak
@@ -2292,6 +2294,7 @@ end-labels.md: error.a-match-reuses-an-enclosing-blocks-label
 end-labels.md: error.a-method-end-label-names-another-method
 end-labels.md: error.a-method-named-like-its-type
 end-labels.md: error.a-nested-block-reuses-an-outer-blocks-label
+end-labels.md: error.a-stray-closer-in-a-value-function-is-named-before-its-missing-return @x64-windows,x64-linux
 end-labels.md: error.a-try-block-end-label-names-another-block
 end-labels.md: error.a-type-end-label-names-another-type
 end-labels.md: error.a-union-end-label-names-another-union
@@ -3448,6 +3451,7 @@ functions.md: unknown-function-awaited-under-try-with-a-fallback-value
 functions.md: unknown-function-is-a-closures-whole-body
 functions.md: unknown-function-result-after-a-managed-array-literal-element
 functions.md: unknown-function-result-as-a-condition
+functions.md: unknown-function-result-as-a-first-arm-give-beside-mismatched-known-arms @x64-windows,x64-linux
 functions.md: unknown-function-result-as-a-later-map-literal-value
 functions.md: unknown-function-result-as-a-match-arm-give
 functions.md: unknown-function-result-as-a-range-bound
@@ -3476,6 +3480,7 @@ functions.md: unknown-function-result-matched-by-case-names
 functions.md: unknown-function-result-matched-by-payload-cases
 functions.md: unknown-function-result-method-call
 functions.md: unknown-function-result-method-call-argument-calls-an-undefined-function
+functions.md: unknown-function-result-method-call-argument-names-an-undefined-variable @x64-windows,x64-linux
 functions.md: unknown-function-result-method-call-argument-var-may-be-written
 functions.md: unknown-function-result-method-call-arguments-each-call-an-undefined-function
 functions.md: unknown-function-result-method-call-labelled-first-argument
@@ -3504,9 +3509,12 @@ functions.md: unknown-function-result-returned-at-a-struct
 functions.md: unknown-function-result-returned-at-an-interface
 functions.md: unknown-function-result-stored-into-an-interface-field
 functions.md: unknown-function-result-thrown
+functions.md: unknown-function-result-untyped-closure-argument-calls-an-undefined-function @x64-windows,x64-linux
 functions.md: unknown-function-result-untyped-closure-argument-member-read
+functions.md: unknown-function-result-untyped-closure-argument-names-an-undefined-variable @x64-windows,x64-linux
 functions.md: unknown-function-result-untyped-closure-argument-with-two-parameters
 functions.md: unknown-function-result-untyped-closure-as-a-labelled-argument
+functions.md: unknown-function-result-untyped-closure-nested-in-a-declared-call-is-refused @x64-windows,x64-linux
 functions.md: unknown-function-spawn-stored
 functions.md: unknown-function-spawn-stored-as-throwing
 functions.md: unknown-function-under-bare-if-try
@@ -4427,6 +4435,7 @@ interface-dispatch.md: dispatch-with-print
 interface-dispatch.md: error.a-witness-argument-of-another-alias-is-refused
 interface-dispatch.md: error.a-witness-argument-of-another-instance-is-refused
 interface-dispatch.md: error.a-witness-argument-to-a-character-formal-is-refused
+interface-dispatch.md: error.interface-requirement-result-keeps-its-alias @x64-windows,x64-linux
 interface-dispatch.md: error.interface-return-of-a-nonconformer
 interface-dispatch.md: error.interface-return-of-a-nonconformer-at-two-returns-beside-an-owned-local
 interface-dispatch.md: error.non-conformer-stored-directly-in-an-interface-field
@@ -10496,6 +10505,7 @@ where-clauses.md: where-clauses.error.static-requirement-wrong-arity-at-call
 where-clauses.md: where-clauses.error.two-static-requirements-through-type-param
 where-clauses.md: where-clauses.error.witness-arg-missing-label
 where-clauses.md: where-clauses.error.witness-duplicate-label
+where-clauses.md: where-clauses.error.witness-return-keeps-the-requirements-alias @x64-windows,x64-linux
 where-clauses.md: where-clauses.error.witness-too-few-args
 where-clauses.md: where-clauses.error.witness-too-many-args
 where-clauses.md: where-clauses.error.witness-unknown-label

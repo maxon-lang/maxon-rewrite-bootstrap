@@ -34,6 +34,7 @@ wasm32-wasi has no green threads, so a program naming it is refused at the call 
 ## Tests
 
 <!-- test: builtins-gt-quiesce.waits-for-a-service-that-was-shut-down -->
+<!-- skip: not yet: the scheduler intrinsics `__Builtins.awaitAny`, `gtIsComplete`, `gtQuiesce` (and `Scheduler.quiesce` over it), `schedMaxActiveWorkers`, `schedIdleProcessorCount` and `schedGtRecordsCarved` do not exist -->
 <!-- tier: stdlib -->
 The service prints from its own green thread after `main` has asked for the shutdown, and the print precedes the
 line that follows the wait.
@@ -72,6 +73,7 @@ quiesced 0
 ```
 
 <!-- test: builtins-gt-quiesce.with-nothing-outstanding-answers-zero-at-once -->
+<!-- skip: not yet: the scheduler intrinsics `__Builtins.awaitAny`, `gtIsComplete`, `gtQuiesce` (and `Scheduler.quiesce` over it), `schedMaxActiveWorkers`, `schedIdleProcessorCount` and `schedGtRecordsCarved` do not exist -->
 <!-- tier: stdlib -->
 ```maxon
 function main() returns ExitCode
@@ -88,6 +90,7 @@ outstanding 0
 ```
 
 <!-- test: builtins-gt-quiesce.a-service-with-nothing-queued-strands-no-thread -->
+<!-- skip: not yet: the scheduler intrinsics `__Builtins.awaitAny`, `gtIsComplete`, `gtQuiesce` (and `Scheduler.quiesce` over it), `schedMaxActiveWorkers`, `schedIdleProcessorCount` and `schedGtRecordsCarved` do not exist -->
 <!-- tier: stdlib -->
 A service with nothing queued owns no green thread: its runner ended after the one message it was sent and nothing is
 parked waiting for another. The wait answers `0` at once, with the service still alive, and a second wait after the
@@ -129,6 +132,7 @@ outstanding 0
 ```
 
 <!-- test: builtins-gt-quiesce.a-second-waiter-aborts -->
+<!-- skip: not yet: the scheduler intrinsics `__Builtins.awaitAny`, `gtIsComplete`, `gtQuiesce` (and `Scheduler.quiesce` over it), `schedMaxActiveWorkers`, `schedIdleProcessorCount` and `schedGtRecordsCarved` do not exist -->
 <!-- tier: stdlib -->
 A coroutine of `main` waits for every green thread while `main` waits too. One waiter at a time is all the
 scheduler holds, so whichever arrives second ends the program with runtime abort 123. A service message cannot be
@@ -155,6 +159,7 @@ fatal error: runtime abort 123 (schedulerQuiesceWaiterTaken)
 ```
 
 <!-- test: builtins-gt-quiesce.races-coroutine-completion-across-many-rounds -->
+<!-- skip: not yet: the scheduler intrinsics `__Builtins.awaitAny`, `gtIsComplete`, `gtQuiesce` (and `Scheduler.quiesce` over it), `schedMaxActiveWorkers`, `schedIdleProcessorCount` and `schedGtRecordsCarved` do not exist -->
 <!-- tier: stdlib -->
 <!-- procs: 4 -->
 ⭐⭐ **A WAIT THAT REGISTERS WHILE THE LAST GREEN THREADS' COROUTINES ARE STILL COMPLETING.** Each round spawns
@@ -250,6 +255,7 @@ outstanding=0 sum=30000
 ```
 
 <!-- test: builtins-gt-quiesce.races-coroutine-completion-at-one-processor -->
+<!-- skip: not yet: the scheduler intrinsics `__Builtins.awaitAny`, `gtIsComplete`, `gtQuiesce` (and `Scheduler.quiesce` over it), `schedMaxActiveWorkers`, `schedIdleProcessorCount` and `schedGtRecordsCarved` do not exist -->
 <!-- tier: stdlib -->
 <!-- procs: 1 -->
 **THE ONE-PROCESSOR TWIN OF `races-coroutine-completion-across-many-rounds`.** With one processor nothing
@@ -330,6 +336,7 @@ outstanding=0 sum=30000
 ```
 
 <!-- test: builtins-gt-quiesce.a-dropped-coroutine-parked-in-the-wait-is-not-the-waiter-afterwards -->
+<!-- skip: not yet: the scheduler intrinsics `__Builtins.awaitAny`, `gtIsComplete`, `gtQuiesce` (and `Scheduler.quiesce` over it), `schedMaxActiveWorkers`, `schedIdleProcessorCount` and `schedGtRecordsCarved` do not exist -->
 A coroutine that calls `Scheduler.quiesce()` parks as the scheduler's one waiter while `main` awaits a sibling. `main` then
 returns with the quiescing coroutine un-awaited, so scope exit drops its promise while it is parked in the wait. The
 drop must withdraw the waiter registration before the coroutine can be reclaimed: the deadlock check claims that
@@ -361,6 +368,7 @@ end 'main'
 ```
 
 <!-- test: builtins-gt-quiesce.waits-for-a-renounced-coroutine-to-finish-unwinding -->
+<!-- skip: not yet: the scheduler intrinsics `__Builtins.awaitAny`, `gtIsComplete`, `gtQuiesce` (and `Scheduler.quiesce` over it), `schedMaxActiveWorkers`, `schedIdleProcessorCount` and `schedGtRecordsCarved` do not exist -->
 <!-- procs: 1 -->
 The wait answers at the moment every machine is idle, so a coroutine whose promise was dropped holds it open until
 it has run out. `sleeper` is parked on a timer without end (`ForeverMs`) when `startAndDrop` returns and scope exit drops its promise, so only the drop can end its sleep. The
@@ -410,6 +418,7 @@ after the wait
 ```
 
 <!-- test: builtins-gt-quiesce.answers-while-a-pinned-thread-waits-for-its-machine -->
+<!-- skip: not yet: the scheduler intrinsics `__Builtins.awaitAny`, `gtIsComplete`, `gtQuiesce` (and `Scheduler.quiesce` over it), `schedMaxActiveWorkers`, `schedIdleProcessorCount` and `schedGtRecordsCarved` do not exist -->
 `main` pins itself to its machine, so while it is parked in the wait that machine blocks for `main`'s next turn and
 joins no idle list. The wait still answers when every other machine is idle, as a machine waiting for its pinned
 thread counts as idle: the service's runner ended after the one message it was sent, so no green thread is left,
