@@ -170,6 +170,7 @@ taken on `eric-pc` and whose cell was corrected.
 | 2026-11-29 | 1ab238b6 | The event entry is 64 bytes on Linux and macOS and 128 on Windows, and is made a page at a time: an idle connection costs 64 bytes less of RSS on Linux | 193702 | 2605 | 2559 | 2459 | 7254071 | 640.5 | 661.3 | eric-pc x64-windows |  |
 | 2026-11-29 | 27fa572c | The interpreter has the service table's ended record, and every entry given a handle checks its generation in one place | 193733 | 2110 | 2090 | 1965 | 7254391 | 640.8 | 665.8 | desky x64-windows |  |
 | 2026-11-29 | 7ed8710f | The README's one Maxon example that the single-line form says the same is written in it | 182441 | 2259 | 2353 | 2124 | 7254391 | 639.9 | 662.4 | desky x64-windows | C2 +8.1%, ms per 1000 lines +14.8% |
+| 2026-11-29 | b50ac001 | The two https run tests write their single-statement ifs on one line | 182450 | 1413 | 1398 | 1276 | 6922024 | 648.1 | — | joyces-macbook-pro.local arm64-macos |  |
 
 ## Self-build A/B and the run-time checks in the compiler
 
