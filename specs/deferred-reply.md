@@ -300,7 +300,8 @@ end 'Parker'
 function main() returns ExitCode
 	let parker = spawn Parker.create()
 	let parked = try parker.park() otherwise panic("a running service with room takes the send")
-	parker.shutdown()
+	parker.handle.shutdown()
+	parker.wait()
 	try await parked otherwise (e) 'dropped'
 		match e 'why'
 			serviceStopped then return 3

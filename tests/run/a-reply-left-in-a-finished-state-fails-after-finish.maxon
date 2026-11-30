@@ -40,7 +40,8 @@ function main() returns ExitCode
 	let parker = spawn Parker.create()
 	let first = try parker.park() otherwise panic("a running service takes the send")
 	let second = try parker.park() otherwise panic("a running service takes the send")
-	parker.shutdown()
+	parker.handle.shutdown()
+	parker.wait()
 	let one = try await first otherwise "stopped"
 	let two = try await second otherwise "stopped"
 	print("first: {one}, second: {two}\n")
@@ -48,7 +49,8 @@ function main() returns ExitCode
 	let third = try other.park() otherwise panic("a running service takes the send")
 	let count = try other.parked() otherwise panic("a running service takes the send")
 	_ = try await count otherwise 0
-	other.stopNow()
+	other.handle.stopNow()
+	other.wait()
 	let three = try await third otherwise "stopped"
 	print("at once: {three}\n")
 	return 0

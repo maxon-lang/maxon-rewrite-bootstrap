@@ -234,7 +234,7 @@ let contextSyscallOffset = 88 as Count
 // contextSpinningOffset is where a thread's context holds 1 while it looks for work with no green thread to run (Go's m.spinning).
 let contextSpinningOffset = 96 as Count
 
-// contextDrainsOffset is where a thread's context holds 1 on the main thread while it runs the scheduler after main, whose search for work ends once no behaviour or green thread is left.
+// contextDrainsOffset is where a thread's context holds 1 on the main thread, which runs the scheduler while main runs as a green thread, and whose search for work ends, in an executable that counts its allocations, once main has returned and every processor is idle.
 let contextDrainsOffset = 104 as Count
 
 // contextSignalPendingOffset is where a thread's context holds 1 while a preemption the monitor sent it is not yet answered (Go's m.signalPending), on Linux and macOS; on Windows the thread's cycle count when the monitor last suspended it, which the thread must pass before the monitor suspends it again.
@@ -387,7 +387,7 @@ let schedStartedOffset = 24 as Count
 // schedExitSetOffset is where the scheduler's record holds 1 once Process.setExitCode has been called.
 let schedExitSetOffset = 32 as Count
 
-// schedExitCodeOffset is where the scheduler's record holds the code that Process.setExitCode set last, which the process ends with in place of main's.
+// schedExitCodeOffset is where the scheduler's record holds the code that Process.setExitCode set last, which the process ends with in place of main's when main returns.
 let schedExitCodeOffset = 40 as Count
 
 // schedRunqHeadOffset is where the scheduler's record holds the oldest green thread of the global run queue, linked through greenLinkOffset, under the lock.
@@ -428,6 +428,9 @@ let schedSlowedSendsOffset = 136 as Count
 
 // schedPreemptCountsOffset is where the scheduler's record holds 0, or when MAXON_COUNT_PREEMPTS is on the address of the record of the counts of preemption (preemptCount*), resolved before main runs.
 let schedPreemptCountsOffset = 144 as Count
+
+// schedMainEndedOffset is where the scheduler's record holds 1 once main has returned in an executable that counts its allocations: no green thread or behaviour starts after it, and the main thread's run of the scheduler ends once every processor is idle.
+let schedMainEndedOffset = 152 as Count
 
 // schedEventQueueOffset is where the scheduler's record holds the event queue: the completion port on Windows, the epoll fd on Linux.
 let schedEventQueueOffset = 160 as Count

@@ -99,7 +99,8 @@ function main() returns ExitCode
 	end 'clean' else 'leak'
 		print("{most} ticks, {dropped} dropped, {handled} of them handled, {grown} boxes more live than before\n")
 	end 'leak'
-	p.shutdown()
+	p.handle.shutdown()
+	p.wait()
 	await done
 	return 0
 end 'main'

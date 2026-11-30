@@ -44,10 +44,12 @@ function main() returns ExitCode
 	let child = spawn Child.create()
 	let childDone = child.stopped()
 	child.notifyStopped(parker.post(Parker.Message.told("the child stopped")))
-	child.shutdown()
+	child.handle.shutdown()
+	child.wait()
 	await childDone
 	let answer = try await parked otherwise "stopped"
 	print("the deferred reply: {answer}\n")
-	parker.shutdown()
+	parker.handle.shutdown()
+	parker.wait()
 	return 0
 end 'main'

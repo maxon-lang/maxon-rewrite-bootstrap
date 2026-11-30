@@ -111,13 +111,16 @@ function main() returns ExitCode
 	let reply = try echo.echo(42) otherwise panic("a running service takes the send")
 	let echoed = await reply
 	let stopped = second.stopped()
-	echo.shutdown()
-	second.shutdown()
+	echo.handle.shutdown()
+	echo.wait()
+	second.handle.shutdown()
+	second.wait()
 	await stopped
 	print("counter 2 stopped\n")
 	let third = spawnCounter(3, start: 7)
 	let thirdEnded = third.stopped()
-	third.stopNow()
+	third.handle.stopNow()
+	third.wait()
 	await thirdEnded
 	print("counter 3 stopped now\n")
 	print("echo {echoed}\n")
@@ -127,6 +130,7 @@ function main() returns ExitCode
 	keeper.wait()
 	let once = spawn Once.create()
 	try once.run() otherwise ignore
-	once.shutdown()
+	once.handle.shutdown()
+	once.wait()
 	return 0
 end 'main'

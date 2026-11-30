@@ -102,7 +102,8 @@ function main() returns ExitCode
 	let seen = try await shelf.seenCount() otherwise 0
 	let frozenCount = try await shelf.sharedCount() otherwise 0
 	print("{seen} {frozenCount}\n")
-	shelf.shutdown()
+	shelf.handle.shutdown()
+	shelf.wait()
 	return 0
 end 'main'
 

@@ -77,7 +77,9 @@ let rowsHandleSlack = 16 as Count
 let rowsNoHandle = 0xFFFFFFFFFFFFFFFF as Count
 
 function main() returns ExitCode
-	greenReady(greenSpawn(__Raw.codeAddress("rowsCoordinator")))
+	let started = greenSpawn(__Raw.codeAddress("rowsCoordinator"))
+	greenReady(started)
+	_ = greenAwait(started)
 	return 0
 end 'main'
 

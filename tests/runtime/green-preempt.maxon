@@ -15,7 +15,9 @@ let testSpinningOffset = 8 as Count
 let testRecordBytes = 16 as Count
 
 function main() returns ExitCode
-	greenReady(greenSpawn(__Raw.codeAddress("testCoordinator")))
+	let started = greenSpawn(__Raw.codeAddress("testCoordinator"))
+	greenReady(started)
+	_ = greenAwait(started)
 	return 0
 end 'main'
 

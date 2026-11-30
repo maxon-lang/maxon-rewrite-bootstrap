@@ -468,7 +468,8 @@ function main() returns ExitCode
 	let moved = try await plotter.shifted(delta) otherwise panic("main: a fresh plotter answers shifted")
 	let made = try await plotter.next() otherwise panic("main: a fresh plotter answers next")
 	let kept = try await plotter.pinned() otherwise panic("main: a fresh plotter answers pinned")
-	plotter.shutdown()
+	plotter.handle.shutdown()
+	plotter.wait()
 	print("{total} {moved} {made.x} {made.y} {kept.x} {kept.y}\n")
 	return 0
 end 'main'
@@ -532,7 +533,8 @@ function main() returns ExitCode
 	let compared = try await finder.compare(shared) otherwise panic("main: a fresh finder answers compare")
 	let newest = try await finder.latest() otherwise panic("main: a fresh finder answers latest")
 	let kept = try await finder.pinned() otherwise panic("main: a fresh finder answers pinned")
-	finder.shutdown()
+	finder.handle.shutdown()
+	finder.wait()
 	let newestWeight = match newest 'newest'
 		found(name) gives name.count()
 		missing gives 0
@@ -717,7 +719,8 @@ function main() returns ExitCode
 	let token = Token.create("secret")
 	try vault.deposit(token) otherwise panic("main: a fresh vault takes its first message")
 	let held = try await vault.read() otherwise panic("main: a fresh vault answers read")
-	vault.shutdown()
+	vault.handle.shutdown()
+	vault.wait()
 	print("{held}\n")
 	return 0
 end 'main'
@@ -964,7 +967,8 @@ end 'Store'
 
 function main() returns ExitCode
 	let store = spawn Store.create()
-	store.shutdown()
+	store.handle.shutdown()
+	store.wait()
 	return 0
 end 'main'
 ```
@@ -1242,7 +1246,8 @@ function main() returns ExitCode
 	let plotter = spawn Plotter.create()
 	let shape = Point.create(3, y: 4) as Point
 	let total = try await plotter.plot(shape) otherwise panic("main: a fresh plotter answers plot")
-	plotter.shutdown()
+	plotter.handle.shutdown()
+	plotter.wait()
 	print("{total}\n")
 	return 0
 end 'main'

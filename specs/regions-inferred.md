@@ -2807,7 +2807,8 @@ function main() returns ExitCode
 	let a = Box.create(3) as Box
 	try sink.take(a) otherwise panic("an open mailbox with room takes the send")
 	let total = try await sink.size() otherwise 0
-	sink.shutdown()
+	sink.handle.shutdown()
+	sink.wait()
 	print("{total}\n")
 	return 0
 end 'main'

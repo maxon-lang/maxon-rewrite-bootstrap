@@ -79,7 +79,8 @@ function startsChecked(negative bool) returns bool
 		end 'why'
 		return false
 	end 'start'
-	s.shutdown()
+	s.handle.shutdown()
+	s.wait()
 	return true
 end 'startsChecked'
 
@@ -104,7 +105,8 @@ function main() returns ExitCode
 	let worker = spawn Worker.create()
 	try worker.work(log.handle) otherwise ignore
 	try worker.work(log.handle) otherwise ignore
-	worker.shutdown()
+	worker.handle.shutdown()
+	worker.wait()
 	while (try await log.count() otherwise 0) < 2 'logging'
 		sleep(1)
 	end 'logging'

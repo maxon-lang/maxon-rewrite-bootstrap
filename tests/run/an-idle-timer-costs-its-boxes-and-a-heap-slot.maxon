@@ -52,7 +52,8 @@ function main() returns ExitCode
 	let w = spawn Idle.create()
 	let done = w.stopped()
 	hold(w, left: timers, before: HeapStats.process())
-	w.shutdown()
+	w.handle.shutdown()
+	w.wait()
 	await done
 	return 0
 end 'main'

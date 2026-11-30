@@ -202,9 +202,12 @@ function main() returns ExitCode
 	say(await fromTarget, n: n, toward: "another service")
 	let fromOwn = try own.report() otherwise panic("a send to a service that runs")
 	say(await fromOwn, n: n, toward: "their own service")
-	arms.shutdown()
-	own.shutdown()
-	target.shutdown()
+	arms.handle.shutdown()
+	arms.wait()
+	own.handle.shutdown()
+	own.wait()
+	target.handle.shutdown()
+	target.wait()
 	await armsDone
 	await ownDone
 	await targetDone

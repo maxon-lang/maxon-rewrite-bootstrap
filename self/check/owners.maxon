@@ -407,6 +407,30 @@ function spawnOf(t ast.Tree, e ast.NodeID) returns ast.NodeID
 	return e
 end 'spawnOf'
 
+// ownerEndUnwaited is an owner's `x.shutdown()` or `x.stopNow()` in a task, a statement of its own: the task goes on without
+// waiting for the end, and `main` returning after it would cut the service off, its queued messages unrun, so the rewrite
+// writes `x.handle.shutdown()` (or `stopNow()`) and `x.wait()`, as a task ends an owner (ownerEndsOf). Not E3919: the owner
+// is ended, and whether the task must wait is the program's to say.
+function ownerEndUnwaited(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, receiver ast.NodeID, member String)
+	if receiver == 0 or inServiceCode(o, p: p, ms: ms) or not reportsOwnersHere(o, p: p, linear: false) then return
+	let t = ms.tree()
+	if t.kindOf(receiver) != ast.NodeKind.nameExpr then return
+	let name = ast.nameExprName(t, id: receiver)
+	let site = offsetOfOwn(o, p: p, ms: ms, node: receiver)
+	let start = site as Count
+	let lineStart = lineStartOf(t.text, at: start)
+	let call = "{name}.{member}()"
+	let past = try start + call.byteLength() otherwise panic("owners: an end past its module")
+	if indentEndOf(t.text, lineStart: lineStart) != start or past > t.text.byteLength() or t.text.sliceBytes(start, endPos: past) != call then return
+	if past < t.text.byteLength() and t.text.byteAt(past) != newlineByte then return
+	let indent = t.text.sliceBytes(lineStart, endPos: start).clone()
+	let nameEnd = try start + name.byteLength() otherwise panic("owners: a name past its module")
+	var edits = diag.FixEdits.create(0)
+	edits.push(diag.FixEdit.insert(t.module, at: at32(nameEnd), text: ".{ast.serviceHandleMember}"))
+	edits.push(diag.FixEdit.insert(t.module, at: at32(past), text: "\n{indent}{name}.{ownerWaitMember}()"))
+	ownerFinding(o, p: p, site: site, msg: "'{call}' ends the owner in a task without waiting for the service's end, which the exit of 'main' would cut off: write '{name}.{ast.serviceHandleMember}.{member}()' and '{name}.{ownerWaitMember}()'", fix: fixOf(fixKindOwnerEnds.clone(), edits: edits), linear: false)
+end 'ownerEndUnwaited'
+
 // spawnDiscarded is the one-shot `_ = spawn W.f()`. In a service's code it is ended so; in a task the rewrite binds the owner,
 // whose ends the next round writes, since the exit of `main` would cut a one-shot off. Not E3919: a one-shot in a task is
 // a program's to write.

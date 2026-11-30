@@ -131,7 +131,8 @@ function main() returns ExitCode
 	print("/fields to a HEAD: {answerTo(port, request: "HEAD /fields HTTP/1.1\r\nHost: a\r\nX-Request: 3\r\nConnection: close\r\n\r\n")}\n")
 	serving.stop(1000)
 	print("counted: {try await tally.count() otherwise 0}\n")
-	tally.shutdown()
+	tally.handle.shutdown()
+	tally.wait()
 	print("stopped\n")
 	return 0
 end 'main'

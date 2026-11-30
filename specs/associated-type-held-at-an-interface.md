@@ -1131,7 +1131,8 @@ end 'pick'
 
 function main() returns ExitCode
 	let h = spawn Door.create()
-	h.shutdown()
+	h.handle.shutdown()
+	h.wait()
 	let held = freeze(Holder.create(pick(TallyBag.create(1))))
 	print("{held.cursor.current()}\n")
 	return 0
@@ -1383,7 +1384,8 @@ end 'viaB'
 
 function main() returns ExitCode
 	let door = spawn Door.create()
-	door.shutdown()
+	door.handle.shutdown()
+	door.wait()
 	let frozen = freeze(Holder.create(TextNest.create(1)))
 	print("{viaA(TextNest.create(1))} {viaB(TextNest.create(2))}\n")
 	return 0
@@ -1511,7 +1513,8 @@ end 'viaJ'
 
 function main() returns ExitCode
 	let door = spawn Door.create()
-	door.shutdown()
+	door.handle.shutdown()
+	door.wait()
 	let frozen = freeze(Holder.create(TextFoo.create("held", n: 1)))
 	print("{viaI(TextFoo.create("held", n: 1))} {viaJ(Other.create(2))}\n")
 	return 0
@@ -1611,7 +1614,8 @@ end 'viaA'
 
 function main() returns ExitCode
 	let door = spawn Door.create()
-	door.shutdown()
+	door.handle.shutdown()
+	door.wait()
 	let frozen = freeze(Holder.create(TextP.create(1)))
 	print("{viaA(TextP.create(1))}\n")
 	return 0
@@ -1714,7 +1718,8 @@ end 'pick'
 
 function main() returns ExitCode
 	let h = spawn Door.create()
-	h.shutdown()
+	h.handle.shutdown()
+	h.wait()
 	let small = freeze(Holder.create(pick(SmallOuter.create(1))))
 	let wide = freeze(Holder.create(pick(WideOuter.create(1))))
 	print("{small.cursor.current()} {wide.cursor.current()}\n")
@@ -1804,7 +1809,8 @@ end 'pick'
 
 function main() returns ExitCode
 	let h = spawn Door.create()
-	h.shutdown()
+	h.handle.shutdown()
+	h.wait()
 	let tally = freeze(Holder.create(pick(TallyOuter.create(1))))
 	let text = freeze(Holder.create(pick(TextOuter.create("a heap string long enough to allocate"))))
 	print("{tally.cursor.current()} {text.cursor.current()}\n")
@@ -1918,7 +1924,8 @@ end 'pick'
 
 function main() returns ExitCode
 	let h = spawn Door.create()
-	h.shutdown()
+	h.handle.shutdown()
+	h.wait()
 	let light = freeze(Holder.create(pick(LightOuter.create(1))))
 	let heavy = freeze(Holder.create(pick(HeavyOuter.create(1))))
 	print("{light.cursor.current()} {heavy.cursor.current()}\n")
@@ -2032,7 +2039,8 @@ end 'pick'
 
 function main() returns ExitCode
 	let h = spawn Door.create()
-	h.shutdown()
+	h.handle.shutdown()
+	h.wait()
 	let light = freeze(Holder.create(pick(LightOuter.create(1))))
 	let heavy = freeze(Holder.create(pick(HeavyOuter.create(1))))
 	print("{light.cursor.current()} {heavy.cursor.current()}\n")

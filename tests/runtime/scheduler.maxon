@@ -1,8 +1,8 @@
 // The scheduler without `when`: behaviour records made by hand, whose run is testRun. Each behaviour adds its depth to
 // its wave's tally and, above depth 0, schedules testFanOut children a level down from the thread it runs on, so each
 // root makes a known tree of behaviours. main, a green thread, parks until the last behaviour of the first wave readies
-// it and reports the wave; the second it leaves scheduled when it returns, so the entry's drain runs it, and the last of
-// its behaviours reports it and sets the exit code, which replaces main's. Run many times with MAXON_MAX_PROCS at 1, 2
+// it and reports the wave; it parks again for the second, the last of whose behaviours reports it, sets the exit code,
+// which replaces main's, and readies main. Run many times with MAXON_MAX_PROCS at 1, 2
 // and unset, it is what holds the queues and the parking to losing nothing.
 // expect-exit: 5
 //> wave 1: 174760 behaviours, depth sum 58232
@@ -48,7 +48,8 @@ function main() returns ExitCode
 	greenPark()
 	testReport(first)
 	free(first)
-	_ = testWave(reportedWave, waiter: 0)
+	_ = testWave(reportedWave, waiter: greenCurrent())
+	greenPark()
 	return 0
 end 'main'
 
@@ -84,7 +85,7 @@ function testSchedule(tally Count, depth Count)
 end 'testSchedule'
 
 // testRun is a behaviour: it counts itself, schedules its children, frees its record, and when it is the last of the
-// reported wave writes the tally and sets the exit code, and the last of the other readies main.
+// reported wave writes the tally and sets the exit code; the last of each readies main.
 function testRun(record Count)
 	let depth = __Raw.loadWord(record, offset: testDepthOffset)
 	let tally = __Raw.loadWord(record, offset: testTallyOffset)
@@ -99,8 +100,10 @@ function testRun(record Count)
 	if __Raw.atomicAdd(tally, offset: tallyRemainingOffset, value: stepDown) == 1 'last'
 		if __Raw.loadWord(tally, offset: tallyWaveOffset) == reportedWave 'reported'
 			testReport(tally)
+			let waiter = __Raw.loadWord(tally, offset: tallyWaiterOffset)
 			free(tally)
 			osSetExitCode(reportedExit)
+			greenReady(waiter)
 		end 'reported' else 'waited'
 			greenReady(__Raw.loadWord(tally, offset: tallyWaiterOffset))
 		end 'waited'

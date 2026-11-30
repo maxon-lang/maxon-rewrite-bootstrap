@@ -416,7 +416,8 @@ function idle(args Array with String) returns ExitCode
 	print("ready\n")
 	if not waitFor(input, want: "a") 'gone'
 		timers.dropEmpty()
-		sink.shutdown()
+		sink.handle.shutdown()
+		sink.wait()
 		return 1
 	end 'gone'
 	let heapBefore = HeapStats.process()
@@ -434,7 +435,8 @@ function idle(args Array with String) returns ExitCode
 		t.cancel()
 	end 'cancel'
 	let done = sink.stopped()
-	sink.shutdown()
+	sink.handle.shutdown()
+	sink.wait()
 	await done
 	return 0
 end 'idle'

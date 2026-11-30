@@ -104,7 +104,7 @@ function newGreen(context Count, code Count, kind Count) returns Count
 end 'newGreen'
 
 // greenSpawn makes a green thread that runs code, a function of one word, with the green thread itself, once it is
-// readied, and counts it among the live ones, so the program does not end before it has finished.
+// readied, and counts it among the live ones until it finishes.
 function greenSpawn(code Count) returns Count
 	let context = __Raw.threadContext()
 	startMonitor(schedulerOf(context))

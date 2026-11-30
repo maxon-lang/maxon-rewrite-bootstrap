@@ -112,8 +112,10 @@ function main() returns ExitCode
 		n.handle.shutdown()
 		n.wait()
 	end 'end'
-	a.shutdown()
-	b.shutdown()
+	a.handle.shutdown()
+	a.wait()
+	b.handle.shutdown()
+	b.wait()
 	await aDone
 	await bDone
 	return 0

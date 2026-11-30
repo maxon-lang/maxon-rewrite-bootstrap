@@ -200,6 +200,9 @@ test 'a service muted for good is named in the deadlock report'
 	b.schedule(secondFn, record: rRecord, captures: ir.regs2(xService, b: rService))
 	_ = b.runtime(ir.Rt.rtServiceReserve, kind: ir.IrKind.kindScalar, args: ir.regs1(rService))
 	b.schedule(thirdFn, record: rRecord, captures: ir.RegList.create(0))
+	// main waits for r's end, which never comes, as an owner's wait does: a main that returned would end the process instead.
+	let watch = b.runtime(ir.Rt.rtServiceStopped, kind: ir.IrKind.kindManaged, args: ir.regs1(rService))
+	awaitPromise(b, promise: watch)
 	let zero = b.konst(0)
 	let out = runSeed(p, main: b.ret(zero), seed: 0)
 	expectViolation("muted for good", out: out, kind: "deadlock", fragments: says("no thread can run and no timer is set", b: "is muted until", c: "catches up, which nothing left can make it do", d: ""))

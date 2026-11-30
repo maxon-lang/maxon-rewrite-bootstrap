@@ -40,6 +40,7 @@ function main() returns ExitCode
 		return 1
 	end 'hEnded'
 	_ = await try h.bump() otherwise panic("the mailbox has room")
-	h.shutdown()
+	h.handle.shutdown()
+	h.wait()
 	return 0
 end 'main'

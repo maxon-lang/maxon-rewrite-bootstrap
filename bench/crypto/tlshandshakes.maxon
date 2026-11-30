@@ -93,7 +93,8 @@ function run(label String, protocols TlsProtocolArray) throws TlsError
 		done = done + 1
 	end 'connecting'
 	let served = await server
-	acceptor.shutdown()
+	acceptor.handle.shutdown()
+	acceptor.wait()
 	if served != handshakes then panic("the server completed {served} of {handshakes} handshakes")
 	let elapsed = try (Clock.nowMs() - start) as Count otherwise panic("out of range")
 	let shown = 1 if elapsed == 0 else elapsed

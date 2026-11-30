@@ -53,7 +53,8 @@ function main() returns ExitCode
 		return 3
 	end 'logEnded'
 	let done = log.stopped()
-	log.shutdown()
+	log.handle.shutdown()
+	log.wait()
 	await done
 	print("by shutdown: {shown(path)}\n")
 	let again = try spawn Log.create(path) otherwise return 4

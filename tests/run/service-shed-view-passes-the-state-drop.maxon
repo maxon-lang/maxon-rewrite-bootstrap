@@ -46,7 +46,8 @@ function main() returns ExitCode
 		try sampler.sample(i) otherwise ignore
 	end 'samples'
 	let watch = sampler.stopped()
-	sampler.shutdown()
+	sampler.handle.shutdown()
+	sampler.wait()
 	let failed = (try await parked otherwise stopped) == stopped
 	await watch
 	print("parked failed: {failed}, watched\n")

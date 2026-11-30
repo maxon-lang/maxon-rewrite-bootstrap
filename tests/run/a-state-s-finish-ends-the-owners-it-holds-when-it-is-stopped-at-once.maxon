@@ -33,7 +33,8 @@ function main() returns ExitCode
 	let f = spawn Foreman.create()
 	try f.nothing() otherwise panic("a running service takes the send")
 	let done = f.stopped()
-	f.stopNow()
+	f.handle.stopNow()
+	f.wait()
 	await done
 	return 0
 end 'main'

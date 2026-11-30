@@ -187,7 +187,8 @@ function main() returns ExitCode
 	var step = Timer.notifyAfter(stepBudgetMs, message: dog.post(Watchdog.Message.stuck("making the FIFOs", child: 0, path: inbound.clone())))
 	let code = steps(dog, step: step, inbound: inbound, outbound: outbound, copy: copy)
 	step.cancel()
-	dog.shutdown()
+	dog.handle.shutdown()
+	dog.wait()
 	await dogEnded
 	_ = shell("rm -f '{inbound}' '{outbound}' '{copy}'")
 	return code

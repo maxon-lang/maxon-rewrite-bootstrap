@@ -103,7 +103,8 @@ function main() returns ExitCode
 	let serving = server.serve(freeze(Gate.create(auth)))
 	print("{exchanged(port, request: "GET / HTTP/1.1\r\nHost: a\r\nX-Token: good\r\n\r\nGET / HTTP/1.1\r\nHost: a\r\nX-Token: bad\r\nConnection: close\r\n\r\n")}\n")
 	print("checked: {try await auth.count() otherwise 0}\n")
-	auth.shutdown()
+	auth.handle.shutdown()
+	auth.wait()
 	await stopped
 	print("{exchanged(port, request: "GET / HTTP/1.1\r\nHost: a\r\nX-Token: good\r\nConnection: close\r\n\r\n")}\n")
 	serving.stop(1000)

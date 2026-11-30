@@ -41,7 +41,8 @@ function main() returns ExitCode
 	let third = try parker.park() otherwise panic("a running service takes the send")
 	let five = try await first otherwise panic("the reply was answered")
 	let six = try await second otherwise panic("the reply was answered")
-	parker.stopNow()
+	parker.handle.stopNow()
+	parker.wait()
 	var stopped = "answered"
 	try await third otherwise (e) 'failed'
 		match e 'why'

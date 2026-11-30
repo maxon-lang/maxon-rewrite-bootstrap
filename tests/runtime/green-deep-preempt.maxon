@@ -17,7 +17,9 @@ let testSpinsPerFrame = 2000 as Count
 let testExtraWorkers = 2 as Count
 
 function main() returns ExitCode
-	greenReady(greenSpawn(__Raw.codeAddress("testCoordinator")))
+	let started = greenSpawn(__Raw.codeAddress("testCoordinator"))
+	greenReady(started)
+	_ = greenAwait(started)
 	return 0
 end 'main'
 

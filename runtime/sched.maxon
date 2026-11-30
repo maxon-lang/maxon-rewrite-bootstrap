@@ -13,8 +13,8 @@
 // from a run queue gives it a green thread that runs the record's run with the record (execute), and the behaviours that
 // its release makes runnable after it on that green thread, a turn of them (runTurn). The
 // main thread is thread 0 with processor 0, made with the scheduler when mainRun starts main's green thread; it runs the
-// scheduler on its own stack until no behaviour or green thread is left. The program then ends with ExitProcess, which
-// ends the other threads wherever they are. A program whose code needs none of this is linked without the scheduler
+// scheduler on its own stack as every thread does. The process ends when main returns, with ExitProcess on the thread that
+// ran main's green thread (endProcess), which ends the other threads wherever they are. A program whose code needs none of this is linked without the scheduler
 // (self/backend/start.maxon), and its main thread's context never names one.
 
 // noScheduler is the scheduler field of a context before the scheduler is made, and for good in a program without it.
@@ -180,9 +180,9 @@ function setEntryLink(entry Count, next Count)
 	__Raw.storeWord(entry, offset: greenLinkOffset, value: next)
 end 'setEntryLink'
 
-// osSetExitCode is Process.setExitCode: the process ends with the last code set, in place of main's, when main has
-// returned and nothing is left. The code is read only then, after every behaviour has finished, so a plain store is
-// enough.
+// osSetExitCode is Process.setExitCode: the process ends with the last code set, in place of main's, when main returns. A
+// set that main is to see comes before something main waits for (a reply, an owner's wait), which orders it, so a plain
+// store is enough.
 function osSetExitCode(code Count)
 	let scheduler = schedulerOf(__Raw.threadContext())
 	__Raw.storeWord(scheduler, offset: schedExitCodeOffset, value: code)
@@ -203,9 +203,7 @@ function schedulerOf(context Count) returns Count
 	return makeScheduler(context)
 end 'schedulerOf'
 
-// schedDrain is what the entry stub calls after main: the main thread runs the scheduler until no behaviour or green
-// thread is left, and gives back the exit code, main's or the one set last. When nothing was ever made it returns at once.
-// The thread that returns from it ends the process, so it takes the exit claim, after which the monitor stops no thread.
+// schedDrain is called by no stub; it stays while the seed's table names it (runtime/README.md).
 function schedDrain(code Count) returns Count
 	let context = __Raw.threadContext()
 	let scheduler = __Raw.loadWord(context, offset: contextSchedulerOffset)
@@ -214,9 +212,10 @@ function schedDrain(code Count) returns Count
 	return exitCodeAfter(scheduler, code: code)
 end 'schedDrain'
 
-// drainScheduler has the main thread run the scheduler until no behaviour or green thread is left, and takes the exit
-// claim, since the thread that returns from it ends the process; where MAXON_COUNT_SLOWED_SENDS or MAXON_COUNT_PREEMPTS is
-// on, it writes the counts.
+// drainScheduler has the main thread run the scheduler, which in an executable that counts its allocations ends once main
+// has returned and every processor is idle (drainEnded), and takes the exit claim, since the thread that returns from it
+// ends the process; where MAXON_COUNT_SLOWED_SENDS or MAXON_COUNT_PREEMPTS is on, it writes the counts. In any other
+// executable it never returns: the thread that runs main's green thread ends the process (endProcess).
 function drainScheduler(context Count)
 	__Raw.storeWord(context, offset: contextDrainsOffset, value: set)
 	scheduleLoop(context)
@@ -227,8 +226,8 @@ function drainScheduler(context Count)
 	writePreemptCounts(__Raw.loadWord(context, offset: contextSchedulerOffset))
 end 'drainScheduler'
 
-// exitCodeAfter is the code the process ends with once the scheduler is drained: the one Process.setExitCode set last, or
-// else main's.
+// exitCodeAfter is the code the process ends with when main has returned: the one Process.setExitCode set last, or else
+// main's.
 function exitCodeAfter(scheduler Count, code Count) returns Count
 	if __Raw.loadWord(scheduler, offset: schedExitSetOffset) == set 'exitSet'
 		return __Raw.loadWord(scheduler, offset: schedExitCodeOffset)
@@ -237,7 +236,7 @@ function exitCodeAfter(scheduler Count, code Count) returns Count
 end 'exitCodeAfter'
 
 // regainProc gives the main thread a processor again after a drain, which may have ended with it stopped and holding none,
-// since main goes on to run as before: nothing is left, so every processor is idle or about to be.
+// since the entry goes on to count the boxes left: every processor is idle, and none takes work again.
 function regainProc(context Count)
 	let scheduler = __Raw.loadWord(context, offset: contextSchedulerOffset)
 	while __Raw.loadWord(context, offset: contextProcOffset) == noProc 'regain'
@@ -271,9 +270,9 @@ end 'workerMain'
 let workerLoop = 0 as Count
 
 // scheduleLoop is Go's schedule, on the thread's own stack: it finds a green thread and runs it until it switches back,
-// for good, or on the main thread after main until nothing is left. A thread that a green thread is pinned to runs that
-// one alone, and a green thread pinned to another thread is handed to it; while no green thread is pinned, neither is
-// read.
+// for good, or on the main thread of an executable that counts its allocations until its drain ends. A thread that a green
+// thread is pinned to runs that one alone, and a green thread pinned to another thread is handed to it; while no green
+// thread is pinned, neither is read.
 function scheduleLoop(context Count)
 	let scheduler = __Raw.loadWord(context, offset: contextSchedulerOffset)
 	while true 'schedule'
@@ -340,8 +339,9 @@ end 'startPinned'
 // findRunnable is Go's: the next green thread for the thread's processor, from its timers and the other processors' timers
 // that are due (stealTimers, before any queue), its run queue, the global run queue, the event queue and the other
 // processors' queues, or else the processor goes idle and the thread waits, in the event queue
-// when something is pending there, until it is handed a processor. It gives noGreen only on the main thread's drain,
-// once nothing is left. procInheritOffset of the processor it gave it for says whether it came from runnext (runqGet).
+// when something is pending there, until it is handed a processor. Once main has returned in an executable that counts its
+// allocations it takes nothing (idleAfterMain). It gives noGreen only on the main thread's drain, once that has ended.
+// procInheritOffset of the processor it gave it for says whether it came from runnext (runqGet).
 function findRunnable(context Count) returns Count
 	let scheduler = __Raw.loadWord(context, offset: contextSchedulerOffset)
 	while true 'top'
@@ -349,6 +349,12 @@ function findRunnable(context Count) returns Count
 		// The processor runs no green thread here: a scheduling point, which the service table's grace period counts.
 		stepProgress(proc)
 		__Raw.storeWord(proc, offset: procInheritOffset, value: unset)
+		if __Raw.loadWord(scheduler, offset: schedMainEndedOffset) == set 'mainEnded'
+			let started = startedAfterMain(scheduler, proc: proc)
+			if started != noGreen then return started
+			if idleAfterMain(context, scheduler: scheduler) then continue 'top'
+			return noGreen
+		end 'mainEnded'
 		if __Raw.loadWord(proc, offset: procSchedTickOffset) mod fairnessTicks == 0 and globalQueued(scheduler) 'fair'
 			lockScheduler(scheduler)
 			let fair = globalGet(scheduler, proc: proc, most: 1)
@@ -397,6 +403,45 @@ function findRunnable(context Count) returns Count
 	end 'top'
 	panic("the scheduler's search for work ended")
 end 'findRunnable'
+
+// startedAfterMain is the search for work once main has returned in an executable that counts its allocations: a green thread
+// that has started (it holds a stack), from the processor's queue or the global one, goes on until it finishes or parks, so
+// that a service's end that main waited for finishes before the count even where it was preempted or readied on its way;
+// a posted message to a service that has ended runs too, since its start only drops it (endedServiceMessage); any other entry
+// that has not started, a behaviour or a new green thread, is taken off the queues and never runs, and it stays counted as live. It gives noGreen once the queues hold no started green thread.
+function startedAfterMain(scheduler Count, proc Count) returns Count
+	while true 'take'
+		var entry = runqGet(proc)
+		if entry == noGreen and globalQueued(scheduler) 'global'
+			lockScheduler(scheduler)
+			entry = globalGet(scheduler, proc: proc, most: 1)
+			unlockScheduler(scheduler)
+		end 'global'
+		if entry == noGreen then return noGreen
+		if isBehaviourEntry(entry) 'behaviour'
+			if endedServiceMessage(__Raw.wrappingSub(entry, right: behaviourEntryTag)) then return entry
+		end 'behaviour' else if __Raw.loadWord(entry, offset: greenStackOffset) != noStack 'started'
+			return entry
+		end 'started'
+	end 'take'
+	panic("the search for started green threads ended")
+end 'startedAfterMain'
+
+// idleAfterMain is the search for work once main has returned in an executable that counts its allocations and no started
+// green thread is queued, where the process ends as an executable that does not count would, with what runs cut off: nothing
+// starts, and no timer or event is waited for. It says whether the thread was handed a processor again, and false on the main
+// thread once every processor is idle (drainEnded).
+function idleAfterMain(context Count, scheduler Count) returns bool
+	lockScheduler(scheduler)
+	let drained = idleProcPut(scheduler, proc: releaseProc(context))
+	unlockScheduler(scheduler)
+	if drained then endDrain(scheduler)
+	if __Raw.loadWord(context, offset: contextSpinningOffset) == set 'wasSpinning'
+		__Raw.storeWord(context, offset: contextSpinningOffset, value: unset)
+		_ = __Raw.atomicAdd(scheduler, offset: schedSpinningOffset, value: stepDown)
+	end 'wasSpinning'
+	return stopThread(context)
+end 'idleAfterMain'
 
 // mayStartSpinning is whether the thread may look for work on the other processors, which it marks itself as doing: Go
 // limits the spinning threads to half the busy processors, so that a burst of wakes does not have every idle thread
@@ -507,8 +552,8 @@ end 'waitInEventQueue'
 
 // eventsPending is whether a thread should wait in the event queue rather than stop: a timer is armed or a green thread waits
 // on an event entry. Once nothing is left (nothingLeft, exact with every processor idle) every entry left on a heap is
-// dead, since an armed timer and a sleeping green thread are live, and none is waited for: the drain's main thread, and the
-// threads that quiesceForCount waits to park, stop instead of waiting until a dead entry's when.
+// dead, since an armed timer and a sleeping green thread are live, and none is waited for: the threads that quiesceForCount
+// waits to park stop instead of waiting until a dead entry's when.
 function eventsPending(scheduler Count) returns bool
 	if nothingLeft(scheduler) then return false
 	return timersNext(scheduler) != noTimer or __Raw.loadAcquire(scheduler, offset: schedEventWaitersOffset) > 0
@@ -527,9 +572,9 @@ function eventsReadied(context Count, proc Count, list Count) returns Count
 end 'eventsReadied'
 
 // stopThread is Go's stopm: the thread, holding no processor, waits on the list of idle threads until a thread that
-// starts work hands it a processor (startThreadFor), which it takes. It says false on the main thread's drain when
-// nothing is left, which is checked under the lock that the last processor's idle put and endDrain take, so the end of
-// the last behaviour or green thread cannot be missed.
+// starts work hands it a processor (startThreadFor), which it takes. It says false on the main thread's drain once it has
+// ended (drainEnded), which is checked under the lock that the last processor's idle put and endDrain take, so the last
+// processor's idling cannot be missed.
 function stopThread(context Count) returns bool
 	let scheduler = __Raw.loadWord(context, offset: contextSchedulerOffset)
 	lockScheduler(scheduler)
@@ -552,26 +597,37 @@ function stopThread(context Count) returns bool
 	return true
 end 'stopThread'
 
-// drainEnded is whether the thread is the main thread after main and nothing is left, under the lock.
+// drainEnded is whether the thread is the main thread and its drain has ended, under the lock: main has returned in an
+// executable that counts its allocations and every processor is idle, so nothing runs and nothing starts again.
 function drainEnded(context Count, scheduler Count) returns bool
-	return __Raw.loadWord(context, offset: contextDrainsOffset) == set and nothingLeft(scheduler)
+	if __Raw.loadWord(context, offset: contextDrainsOffset) != set then return false
+	return __Raw.loadAcquire(scheduler, offset: schedMainEndedOffset) == set and allProcsIdle(scheduler)
 end 'drainEnded'
 
 // nothingLeft is Go's checkdead, under the lock: every processor is idle and no behaviour or green thread is live. With
 // every processor idle no thread runs a green thread, so no count changes, and their sum is exact; once it is 0 nothing is
 // left that could make one again.
 function nothingLeft(scheduler Count) returns bool
-	if __Raw.loadAcquire(scheduler, offset: schedIdleProcCountOffset) != procCount(scheduler) then return false
+	if not allProcsIdle(scheduler) then return false
+	return liveCount(scheduler) == 0
+end 'nothingLeft'
+
+function allProcsIdle(scheduler Count) returns bool
+	return __Raw.loadAcquire(scheduler, offset: schedIdleProcCountOffset) == procCount(scheduler)
+end 'allProcsIdle'
+
+// liveCount is the sum of the processors' counts of live behaviours and green threads, exact once every processor is idle.
+function liveCount(scheduler Count) returns Count
 	var live = 0 as Count
 	for i in 0 upto madeProcs(scheduler) 'procs'
 		live = __Raw.wrappingAdd(live, right: __Raw.loadWord(procAt(scheduler, index: i), offset: procLiveOffset))
 	end 'procs'
-	return live == 0
-end 'nothingLeft'
+	return live
+end 'liveCount'
 
-// endDrain is what the thread that puts the last processor on the idle list does once nothing is left: it wakes the main
+// endDrain is what the thread that puts the last processor on the idle list does once the drain has ended: it wakes the main
 // thread when it is stopped, taking it off the idle list, and breaks the event queue's wait, where the main thread may wait,
-// so that schedDrain returns.
+// so that drainScheduler returns.
 function endDrain(scheduler Count)
 	let main = __Raw.loadWord(scheduler, offset: schedMainThreadOffset)
 	lockScheduler(scheduler)
@@ -701,8 +757,7 @@ function releaseProc(context Count) returns Count
 end 'releaseProc'
 
 // idleProcPut is Go's pidleput, under the lock: the processor, whose queue is empty, joins the idle ones. It says whether
-// that leaves nothing on the main thread's drain (Go's checkdead after an M goes idle), for which the caller calls
-// endDrain once it has let the lock go.
+// that ends the main thread's drain (drainEnded), for which the caller calls endDrain once it has let the lock go.
 function idleProcPut(scheduler Count, proc Count) returns bool
 	__Raw.storeRelease(proc, offset: procStatusOffset, value: procIdle)
 	__Raw.storeRelease(proc, offset: procThreadOffset, value: noThread)
@@ -1405,8 +1460,9 @@ end 'requestedWorkers'
 // a processor or wakes it (takeThreadFor, endDrain, startPinned for a pinned one, and none is pinned). The monitor is no
 // thread of the list and its heap is not counted (startMonitor), and with nothing left it readies, wakes and starts nothing.
 //
-// The wait ends because every other thread reaches the idle list once the drain has ended, which nothingLeft decided under the
-// lock with every processor idle and no behaviour or green thread live. No live timer is left, since a sleep's timer is taken
+// The wait ends because every other thread reaches the idle list once the drain has ended with every processor idle and
+// mainRun has found no behaviour or green thread live (nothingLeft), and since main has ended no thread takes work again
+// (idleAfterMain). No live timer is left, since a sleep's timer is taken
 // off when it is due and a deadline's is made dead by its green thread before it goes on (eventWaitOnce), and the dead ones
 // left on the heaps, and the timers that only their slots hold, are swept first (sweepTimers), since the main thread holds a
 // processor again (regainProc), so nothingLeft is false for the others and eventsPending would keep one waiting in the
@@ -1416,7 +1472,7 @@ end 'requestedWorkers'
 // endDrain among it), which finds no work to take a processor for and goes on to stopThread; or in the event queue's wait,
 // which the break here ends, after which it finds no work and stops; or, at most, holding a processor it took after the
 // drain, with nothing to run. None is in a blocking call: a green thread in one is live until it finishes (finished's
-// stepLive), so the drain could not have ended; and none is stopped for its pinned green thread (stopPinned), which would be
+// stepLive), so nothing would have been left; and none is stopped for its pinned green thread (stopPinned), which would be
 // live too, and a green thread that finishes pinned is unpinned first (finished's unpinGreen). A thread started meanwhile
 // is on the list before it runs (initThread) and stops like the rest.
 function quiesceForCount(context Count)

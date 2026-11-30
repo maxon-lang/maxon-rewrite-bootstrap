@@ -447,8 +447,10 @@ function main() returns ExitCode
 	let second = try two.passes(frozen.clone(), rounds: 300) otherwise panic("main: a fresh reader accepts its only request")
 	let a = await first
 	let b = await second
-	one.shutdown()
-	two.shutdown()
+	one.handle.shutdown()
+	one.wait()
+	two.handle.shutdown()
+	two.wait()
 	print("{frozen.show()} {a} {b}\n")
 	return 0
 end 'main'
@@ -1777,7 +1779,8 @@ typealias TallyBox = Box with Tally
 
 function main() returns ExitCode
 	let d = spawn Door.create()
-	d.shutdown()
+	d.handle.shutdown()
+	d.wait()
 	let f = TallyBox.create(1).deeper()
 	print("{f.seen} {Plain.create().area()} {Stepper.create(function(n Tally) gives n).area()}\n")
 	return 0
@@ -2978,7 +2981,8 @@ end 'Holder'
 
 function main() returns ExitCode
 	let door = spawn Door.create()
-	door.shutdown()
+	door.handle.shutdown()
+	door.wait()
 	let held = freeze(Holder.create("a string long enough to be heap allocated, not inline"))
 	print("{held.shape.area()}\n")
 	return 0
@@ -3145,7 +3149,8 @@ end 'Door'
 
 function main() returns ExitCode
 	let door = spawn Door.create()
-	door.shutdown()
+	door.handle.shutdown()
+	door.wait()
 	print("{PlainFroze.run(Plain.create())}\n")
 	return 0
 end 'main'

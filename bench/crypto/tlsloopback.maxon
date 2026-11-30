@@ -102,7 +102,8 @@ function transfer(label String, protocols TlsProtocolArray, suites TlsCipherSuit
 	end 'writing'
 	client.close()
 	let received = await server
-	drainer.shutdown()
+	drainer.handle.shutdown()
+	drainer.wait()
 	let elapsed = try (Clock.nowMs() - start) as Count otherwise panic("out of range")
 	let shown = 1 if elapsed == 0 else elapsed
 	print("{label} suite {suiteCode(suite)} {((received / 1048576) * 1000 / shown)} MB/s ({received} bytes in {elapsed} ms)\n")

@@ -67,7 +67,8 @@ function main() returns ExitCode
 			serviceStopped(token) then token.end("refused", note: "")
 		end 'why'
 	end 'refused'
-	sink.shutdown()
+	sink.handle.shutdown()
+	sink.wait()
 	await stopped
 	print("{before + 1} handled\n")
 	return 0

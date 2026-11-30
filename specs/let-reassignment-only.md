@@ -711,7 +711,8 @@ function main() returns ExitCode
 	let cfg = freeze(Cfg.create(3))
 	let first = try await sink.take(cfg.clone()) otherwise 0
 	let second = try await sink.take(cfg.clone()) otherwise 0
-	sink.shutdown()
+	sink.handle.shutdown()
+	sink.wait()
 	print("{first} {second} {cfg.n}\n")
 	return 0
 end 'main'
@@ -825,7 +826,8 @@ function main() returns ExitCode
 	let sink = spawn Sink.create()
 	let point = Point.create(1, y: 2)
 	let n = try await sink.take(freeze(point)) otherwise 0
-	sink.shutdown()
+	sink.handle.shutdown()
+	sink.wait()
 	print("{n}\n")
 	return 0
 end 'main'

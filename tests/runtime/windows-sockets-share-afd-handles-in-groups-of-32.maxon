@@ -25,7 +25,9 @@ function testWord(index Count) returns Count
 end 'testWord'
 
 function main() returns ExitCode
-	greenReady(greenSpawn(__Raw.codeAddress("testGroups")))
+	let started = greenSpawn(__Raw.codeAddress("testGroups"))
+	greenReady(started)
+	_ = greenAwait(started)
 	return 0
 end 'main'
 

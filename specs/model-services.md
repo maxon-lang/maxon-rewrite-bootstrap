@@ -19954,6 +19954,7 @@ end 'main'
 ```
 
 <!-- test: model-hand-fa15-c21-unique-spawn -->
+<!-- skip: language difference: the process exits as soon as main returns, as Go's does, cutting off what still runs, where maxon drains its services after main, so a one-shot that main returns without waiting for never runs (README, Where it differs from Maxon: Services) -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `c21-unique-spawn` of redteamFA15.hand_fa15c, in capmodel `reggio/REPORTFA15.txt`.
 
 ```maxon
@@ -19975,14 +19976,14 @@ end 'Tk'
 service Sk
 	var t as Tk
 
-	static function create(consumes x Tk) returns Self
+	static function create(x Tk) returns Self
 		return Self{t: x}
 	end 'create'
 end 'Sk'
 
 function main() returns ExitCode
 	let u = UT.have(Tk.create(1)) as UT
-	match consumes u 'x1'
+	match u 'x1'
 		none then break
 		have(tV) then _ = spawn Sk.create(tV)
 	end 'x1'

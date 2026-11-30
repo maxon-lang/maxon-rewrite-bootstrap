@@ -9,7 +9,9 @@
 //> after 2000 ms: keepalive on, idle 2, interval 15, probes 9
 
 function main() returns ExitCode
-	greenReady(greenSpawn(__Raw.codeAddress("testKeepAlive")))
+	let started = greenSpawn(__Raw.codeAddress("testKeepAlive"))
+	greenReady(started)
+	_ = greenAwait(started)
 	return 0
 end 'main'
 

@@ -5785,7 +5785,6 @@ model-services.md: model-hand-ar-m11-cond-read-then-arm
 model-services.md: model-hand-ar-m6-cond-same-var-both-arms-sent
 model-services.md: model-hand-ar-m7-cond-arm-moves-and-reads
 model-services.md: model-hand-ar-m9-cond-nested-same
-model-services.md: model-hand-fa15-c21-unique-spawn
 model-services.md: model-hand-fa17-r-message
 model-services.md: model-hand-fa23-p2-call-stored-state
 model-services.md: model-hand-fa25-a-cond-in-loop-sent

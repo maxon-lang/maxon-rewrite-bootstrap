@@ -12,7 +12,9 @@ let testStops = 5 as Count
 let testDeadlineNanos = 4000000000 as Count
 
 function main() returns ExitCode
-	greenReady(greenSpawn(__Raw.codeAddress("testCoordinator")))
+	let started = greenSpawn(__Raw.codeAddress("testCoordinator"))
+	greenReady(started)
+	_ = greenAwait(started)
 	return 0
 end 'main'
 

@@ -11,7 +11,9 @@
 //> the IPv4 client's bytes: v4
 
 function main() returns ExitCode
-	greenReady(greenSpawn(__Raw.codeAddress("testDualStack")))
+	let started = greenSpawn(__Raw.codeAddress("testDualStack"))
+	greenReady(started)
+	_ = greenAwait(started)
 	return 0
 end 'main'
 

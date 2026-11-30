@@ -35,7 +35,8 @@ function main() returns ExitCode
 	let first = try await router.route(0, request: 5) otherwise 0
 	let second = try await router.route(1, request: 5) otherwise 0
 	print("{first} {second}\n")
-	router.shutdown()
+	router.handle.shutdown()
+	router.wait()
 	return 0
 end 'main'
 

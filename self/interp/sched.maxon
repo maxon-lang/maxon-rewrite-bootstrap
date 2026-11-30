@@ -421,27 +421,31 @@ function resumeThread(mutates job Interp, p ast.Project, modules backend.Functio
 	saveThread(job.m.vm)
 end 'resumeThread'
 
-// runScheduler executes the program: main first, then behaviours until none is left. A signal that ends the program (a trap, a
+// runScheduler executes the program: main first, with the behaviours and threads it starts, until main has returned. Then, as
+// the native count of allocations does, nothing starts and nothing that waits is woken, and the threads that run go on until
+// they finish or wait, so that a service's end that main waited for finishes. A signal that ends the program (a trap, a
 // violation, a timeout) ends it at once and is left in the Vm.
 function runScheduler(mutates job Interp, p ast.Project, modules backend.FunctionLists, paths CountLists)
 	job.m.vm.threads.push(Thread.new(job.m.vm.prog.mainFn, behaviour: 0))
 	while job.m.vm.fatal == fatalNone 'turns'
-		if timersSet(job.m.vm) then wakeDue(job.m.vm)
+		let ended = mainEnded(job.m.vm)
+		if timersSet(job.m.vm) and not ended then wakeDue(job.m.vm)
 		// The threads that can take the next step: every one that has not finished and waits for nothing and holds its strand,
-		// and every behaviour that has not started and holds the front of the queue of its service.
+		// and every behaviour that has not started and holds the front of the queue of its service; after main, only the
+		// threads that have begun and the posted messages to services that have ended.
 		var threadIds = project.CountList.create(0)
 		for t in 1 upto job.m.vm.threads.count() 'threads'
-			if not job.m.vm.threads[t].done and not job.m.vm.threads[t].parked and holdsTurn(job.m.vm, t: t) 'running'
-				threadIds.push(t)
-			end 'running'
+			if job.m.vm.threads[t].done or job.m.vm.threads[t].parked or not holdsTurn(job.m.vm, t: t) then continue 'threads'
+			if not ended or job.m.vm.threads[t].begun then threadIds.push(t)
 		end 'threads'
 		var startable = project.CountList.create(0)
 		for i in 0 upto job.m.vm.pending.count() 'pending'
 			let b = job.m.vm.pending[i]
-			if runnable(job.m.vm, b: b) then startable.push(b)
+			if (not ended or endedServiceMessage(job.m.vm, b: b)) and runnable(job.m.vm, b: b) then startable.push(b)
 		end 'pending'
 		let total = try threadIds.count() + startable.count() otherwise panic("interp: more threads than memory")
 		if total == 0 'none'
+			if ended then break 'turns'
 			if timersSet(job.m.vm) 'sleeping'
 				advanceClock(job.m.vm)
 				continue 'turns'
@@ -462,6 +466,22 @@ function runScheduler(mutates job Interp, p ast.Project, modules backend.Functio
 		resumeThread(job, p: p, modules: modules, paths: paths, t: t)
 	end 'turns'
 end 'runScheduler'
+
+// mainThread is main's thread, the first after the placeholder at 0.
+let mainThread = 1 as Count
+
+// mainEnded is whether main has returned and its thread finished, after which the process ends.
+function mainEnded(vm Vm) returns bool
+	return vm.threads.count() > mainThread and vm.threads[mainThread].done
+end 'mainEnded'
+
+// endedServiceMessage is whether behaviour b is a posted message to a service that has ended, which its start only drops, as
+// the runtime's of that name: no work main left, so it starts after main too.
+function endedServiceMessage(vm Vm, b Count) returns bool
+	if not vm.posted.isPosted(b) then return false
+	let at = try vm.h.oData.get(vm.posted.svc(b)) otherwise panic("interp: a service past the heap")
+	return armsEnded(vm.h.shareds[at])
+end 'endedServiceMessage'
 
 // waitsOn is whether something of the program has not run to its end: a thread that has not finished, a behaviour queued,
 // or one that backpressure keeps muted.

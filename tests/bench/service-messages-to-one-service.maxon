@@ -33,7 +33,8 @@ function work() returns ExitCode
 		end 'batch'
 		total = try await counter.total() otherwise panic("the service runs until it is shut down")
 	end 'batches'
-	counter.shutdown()
+	counter.handle.shutdown()
+	counter.wait()
 	print("{total}\n")
 	return 0
 end 'work'

@@ -126,12 +126,14 @@ function main() returns ExitCode
 	print("{first} {second} {third} {fourth} {none}\n")
 	let served = try await router.served() otherwise 0
 	print("{served}\n")
-	router.shutdown()
+	router.handle.shutdown()
+	router.wait()
 	let log = spawn Log.create()
 	try log.note(3) otherwise ignore
 	let log2 = spawn Log.create()
 	print("{Slow.make(1, log: log2.handle).audit(log)}\n")
-	log.shutdown()
+	log.handle.shutdown()
+	log.wait()
 	log2.handle.shutdown()
 	log2.wait()
 	return 0

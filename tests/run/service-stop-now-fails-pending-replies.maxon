@@ -68,7 +68,8 @@ function main() returns ExitCode
 	for i in 2 to 5 'queue'
 		queued.push(try o.work(i, note: "queued {i}") otherwise panic("a running service takes the send"))
 	end 'queue'
-	o.stopNow()
+	o.handle.stopNow()
+	o.wait()
 	var answered = 0 as Amount
 	for p in queued 'owner'
 		_ = try await p otherwise (e) 'failed'

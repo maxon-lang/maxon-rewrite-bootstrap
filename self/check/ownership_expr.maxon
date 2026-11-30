@@ -930,6 +930,8 @@ function callError(p ast.Project, ms ast.ModuleState, call ast.CallInfo) returns
 end 'callError'
 
 function userCall(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, site diag.U32, call ast.CallInfo, receiver ast.NodeID, consumes s OwnState) returns OwnState
+	if call.intrinsic == ast.Intrinsic.intrServiceOwnerShutdown then ownerEndUnwaited(o, p: p, ms: ms, receiver: receiver, member: ownerShutdownMember)
+	if call.intrinsic == ast.Intrinsic.intrServiceOwnerStopNow then ownerEndUnwaited(o, p: p, ms: ms, receiver: receiver, member: stopNowMethod)
 	return passArguments(o, p: p, ms: ms, site: site, call: call, receiver: receiver, fails: callError(p, ms: ms, call: call) != ast.noType, s: s)
 end 'userCall'
 

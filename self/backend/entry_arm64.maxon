@@ -86,7 +86,7 @@ function emitArm64LinuxRuntime(calls EntryCalls, options RuntimeOptions) returns
 	u.beginSection()
 	u.defineCode(ir.rtSymbol(ir.Rt.rtEntry))
 	emitArm64LinuxEntry(u, count: options.countAllocations)
-	emitStartRoutines(u, a: arm64Arch, calls: calls)
+	emitStartRoutines(u, a: arm64Arch, calls: calls, count: options.countAllocations)
 	u.beginSection()
 	u.defineCode(ir.rtSymbol(ir.Rt.rtThreadStart))
 	emitArm64ThreadStart(u)

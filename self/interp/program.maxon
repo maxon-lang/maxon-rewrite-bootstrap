@@ -121,6 +121,20 @@ export type Outcome
 	end 'new'
 end 'Outcome'
 
+// liveAtMainEnd is the end of a run whose main returned while what it started still had to run: queued messages, threads that
+// wait or have not begun. The process ends there, so they never run and what they hold is never freed, which is the program's
+// fault, as a leak is: main ends and waits for what it started (an owner's wait, an await) before it returns. What they hold
+// is not reported again as leaks, and the oracles of a run that ended are not asked.
+function liveAtMainEnd(mutates vm Vm)
+	var threads = 0 as Count
+	for t in 1 upto vm.threads.count() 'threads'
+		if not vm.threads[t].done then threads = try threads + 1 otherwise panic("interp: more threads than memory")
+	end 'threads'
+	let queued = try vm.pending.count() + mutedBehaviours(vm).count() otherwise panic("interp: more behaviours than memory")
+	let message = "main returned while {threads} threads and {queued} queued messages had still to run: main ends and waits for what it started before it returns"
+	vm.violations.push(Violation.make(leak, fn: 0, block: 0, instr: 0, message: message))
+end 'liveAtMainEnd'
+
 // leaks are the values still live when the program has ended, which no owner freed.
 function leaks(mutates vm Vm)
 	var count = 0 as Count
@@ -206,8 +220,8 @@ end 'run'
 // runChecked executes the program from main under the schedule of a seed. A run that goes on for more than stepLimit instructions,
 // or for more than deadlineMs milliseconds of real time (noDeadlineMs for none), is stopped. main is the first thread; a behaviour it
 // schedules is another, which runs once it has its service,
-// interleaved with the others where the seed says. The program ends when main has returned and every behaviour has run, with
-// main's exit code, unless a trap or a violation ends it sooner. The program's standard input is stdin, which then ends. races
+// interleaved with the others where the seed says. The program ends when main has returned, with main's exit code, unless a
+// trap or a violation ends it sooner; what main started and left to run is then a violation (liveAtMainEnd). The program's standard input is stdin, which then ends. races
 // runs the race oracle, which costs a run that forks about a tenth of its time, so only the test lanes and fuzz ask for it.
 function runChecked(p ast.Project, modules backend.FunctionLists, entry ast.FuncID, stepLimit Count, deadlineMs Count, workingDirectory String, seed ir.Word, wantFrees bool, races bool, stdin String) returns Outcome
 	var prog = Program.new()
@@ -225,8 +239,12 @@ function runChecked(p ast.Project, modules backend.FunctionLists, entry ast.Func
 	if job.m.vm.fatal == fatalNone 'finished'
 		out.exitCode = job.m.vm.mainExit
 		if job.m.vm.setExit then out.exitCode = job.m.vm.setExitValue
-		leaks(job.m.vm)
-		checkEnded(job.m.vm)
+		if waitsOn(job.m.vm) 'live'
+			liveAtMainEnd(job.m.vm)
+		end 'live' else 'ended'
+			leaks(job.m.vm)
+			checkEnded(job.m.vm)
+		end 'ended'
 	end 'finished' else if job.m.vm.fatal == fatalExit 'exited'
 		out.exitCode = job.m.vm.exitCode
 	end 'exited' else if job.m.vm.fatal == fatalTimeout 'timedOut'

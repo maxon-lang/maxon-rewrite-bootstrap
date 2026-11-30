@@ -111,7 +111,7 @@
 // sender listed on it so far (muteService), so whoever stays listed on a muted service was listed after its mute, and was
 // itself muted later still, when its handler ended. Around a cycle each mute would come after the next one's: none
 // closes, whatever the rule that made the receivers behind. Tasks wait on no one but a receiver. A muted behaviour stays
-// counted among the live ones, so the program does not end before it has run.
+// counted among the live ones.
 
 // The gate's flags, above every count of messages: serviceClosed once the service is shut down, serviceBehind while a
 // turn ended at turnBehaviours with messages queued, serviceMuted while a message of the service waits, its release kept,
@@ -895,7 +895,7 @@ function servicePostedStart(state Count, horizon Count) returns Count
 end 'servicePostedStart'
 
 // serviceNotifyStopped registers a posted record to be queued once a service has ended, as serviceStopped registers a watch's
-// cell: the entry's cell is the record tagged. A watch is not live: the watched service keeps the program alive, not the watch.
+// cell: the entry's cell is the record tagged. A watch is not live, as nothing but main keeps the process alive.
 function serviceNotifyStopped(given Count, record Count)
 	let handle = serviceRecord(given)
 	let scheduler = schedulerOf(__Raw.threadContext())
@@ -927,6 +927,14 @@ let armedEnded = 2 as Count
 function armedHasEnded(svc Count) returns bool
 	return (__Raw.loadAcquire(svc, offset: serviceArmedOffset) and armedEnded) != 0
 end 'armedHasEnded'
+
+// endedServiceMessage is whether a behaviour's record is a posted message to a service that has ended, which its start only
+// drops: an event that came as the service ended queued it (servicePostedStart). It is no work main left, so it runs where
+// nothing else starts after main (startedAfterMain).
+function endedServiceMessage(record Count) returns bool
+	let target = __Raw.loadWord(record, offset: recordWordOffset(0))
+	return target == endedServiceRecord() or armedHasEnded(target)
+end 'endedServiceMessage'
 
 function postedPrevOffset() returns Count
 	return recordWordOffset(2)

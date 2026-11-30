@@ -59,6 +59,7 @@ function main() returns ExitCode
 	count(witness)
 	let n = try await told otherwise 0
 	print("told: {n}\n")
-	witness.shutdown()
+	witness.handle.shutdown()
+	witness.wait()
 	return 0
 end 'main'

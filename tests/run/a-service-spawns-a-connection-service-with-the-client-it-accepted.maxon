@@ -45,7 +45,8 @@ function main() returns ExitCode
 	let port = listener.port()
 	let front = spawn Front.create(listener)
 	var peer = try TcpClient.connect("127.0.0.1", port: port) otherwise (e) 'connect'
-		front.shutdown()
+		front.handle.shutdown()
+		front.wait()
 		return 2
 	end 'connect'
 	try front.admit() otherwise panic("a send to a service that runs")
@@ -53,7 +54,8 @@ function main() returns ExitCode
 	print("the peer read: {String.from(got)}\n")
 	try peer.close() otherwise ignore
 	let stopped = front.stopped()
-	front.shutdown()
+	front.handle.shutdown()
+	front.wait()
 	await stopped
 	return 0
 end 'main'

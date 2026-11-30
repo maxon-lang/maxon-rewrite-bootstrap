@@ -67,12 +67,15 @@ function main() returns ExitCode
 	let early = spawn Sup.create(1)
 	let earlyDone = early.stopped()
 	try early.watch(c1.handle, id: 9) otherwise panic("a send to a service that runs")
-	early.shutdown()
+	early.handle.shutdown()
+	early.wait()
 	await earlyDone
 	try c1.work() otherwise panic("a send to a service that runs")
-	c1.shutdown()
+	c1.handle.shutdown()
+	c1.wait()
 	try c2.work() otherwise panic("a send to a service that runs")
-	c2.stopNow()
+	c2.handle.stopNow()
+	c2.wait()
 	await done
 	sup.handle.shutdown()
 	sup.wait()

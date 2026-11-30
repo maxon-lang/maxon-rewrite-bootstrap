@@ -1115,7 +1115,8 @@ function main() returns ExitCode
 	let sink = spawn Sink.create()
 	let first = try await sink.keep(freeze(Tok.create(Label))) otherwise panic("main: a fresh sink answers keep")
 	let second = try await sink.keep(freeze(Tok.create(Label))) otherwise panic("main: a fresh sink answers keep")
-	sink.shutdown()
+	sink.handle.shutdown()
+	sink.wait()
 	print("{first} {second} {Label.count()}\n")
 	return 0
 end 'main'
@@ -2137,7 +2138,8 @@ function main() returns ExitCode
 	let reading = Reading.create("five", amount: 5)
 	let first = try await meter.add(reading) otherwise panic("main: a fresh meter answers add")
 	let second = try await meter.add(Reading.create("seven", amount: 7)) otherwise panic("main: a fresh meter answers add")
-	meter.shutdown()
+	meter.handle.shutdown()
+	meter.wait()
 	print("{first} {second}\n")
 	return 0
 end 'main'

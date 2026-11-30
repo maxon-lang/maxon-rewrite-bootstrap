@@ -3413,7 +3413,8 @@ end 'Keeper'
 function launch(p Pair) returns Num
 	let k = spawn Keeper.create(p.clone())
 	let t = try await k.total() otherwise panic("the keeper is running")
-	k.shutdown()
+	k.handle.shutdown()
+	k.wait()
 	return t
 end 'launch'
 
@@ -3514,7 +3515,8 @@ export function second() returns ExitCode
 	let t = spawn Tally.create()
 	try t.take((3 as Num, 40 as Num)) otherwise panic("an open mailbox with room takes the send")
 	let sum = try await t.total() otherwise panic("the tally is running")
-	t.shutdown()
+	t.handle.shutdown()
+	t.wait()
 	return sum
 end 'second'
 
@@ -3594,7 +3596,8 @@ export function second() returns ExitCode
 	items.push(43 as Num)
 	try t.take(items) otherwise panic("an open mailbox with room takes the send")
 	let sum = try await t.total() otherwise panic("the tally is running")
-	t.shutdown()
+	t.handle.shutdown()
+	t.wait()
 	return sum
 end 'second'
 
@@ -3677,7 +3680,8 @@ function main() returns ExitCode
 	let t = spawn Tally.create()
 	try t.take(b.clone()) otherwise panic("an open mailbox with room takes the send")
 	let sum = try await t.total() otherwise panic("the tally is running")
-	t.shutdown()
+	t.handle.shutdown()
+	t.wait()
 	return try sum + b.0 - 3 otherwise panic("out of range")
 end 'main'
 ```

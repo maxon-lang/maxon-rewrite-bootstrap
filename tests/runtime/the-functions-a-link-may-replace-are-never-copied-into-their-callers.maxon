@@ -6,7 +6,7 @@
 // expect-ir: decideTracking calls descendantsTrackedAlways
 // expect-ir: descendantsBeforeStart calls descendantTracking
 // expect-ir: osEndDescendants calls descendantTracking
-// expect-ir: mainRun calls descendantsAtStart
+// expect-ir: runMainGreen calls descendantsAtStart
 //> tracked: false
 
 function main() returns ExitCode

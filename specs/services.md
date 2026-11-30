@@ -1006,7 +1006,8 @@ function main() returns ExitCode
 	try h.measure(Square.create(2)) otherwise panic("an open mailbox with room takes the send")
 	let total = try await h.total() otherwise panic("the service is running")
 	print("{total}\n")
-	h.shutdown()
+	h.handle.shutdown()
+	h.wait()
 	return 0
 end 'main'
 
@@ -1937,7 +1938,8 @@ function main() returns ExitCode
 	try h.push(1) otherwise panic("an open mailbox with room takes the send")
 	try h.push(2) otherwise panic("an open mailbox with room takes the send")
 	try h.read() otherwise panic("an open mailbox with room takes the send")
-	h.shutdown()
+	h.handle.shutdown()
+	h.wait()
 	return 0
 end 'main'
 
@@ -3225,7 +3227,8 @@ function main() returns ExitCode
 	try h.bump(by: 3) otherwise panic("an open mailbox with room takes the send")
 	let total = try await h.total() otherwise panic("the service is running")
 	print("total={total}\n")
-	h.shutdown()
+	h.handle.shutdown()
+	h.wait()
 	return 0
 end 'main'
 
@@ -3262,7 +3265,8 @@ function main() returns ExitCode
 	try h.bump(3) otherwise panic("an open mailbox with room takes the send")
 	let total = try await h.total() otherwise panic("the service is running")
 	print("total={total}\n")
-	h.shutdown()
+	h.handle.shutdown()
+	h.wait()
 	return 0
 end 'main'
 
@@ -12955,7 +12959,8 @@ function main() returns ExitCode
 		last = try await w.add(round) otherwise 0
 	end 'rounds'
 	print("total={last}\n")
-	w.shutdown()
+	w.handle.shutdown()
+	w.wait()
 	return 0
 end 'main'
 ```
@@ -13474,7 +13479,8 @@ function main() returns ExitCode
 	let worker = spawn Worker.create()
 	let report = try await worker.measure(21) otherwise panic("the worker is running")
 	print("{report.total}\n")
-	worker.shutdown()
+	worker.handle.shutdown()
+	worker.wait()
 	return 0
 end 'main'
 ```
@@ -13516,7 +13522,8 @@ function main() returns ExitCode
 	let worker = spawn Worker.create()
 	let report = try await worker.measure(21) otherwise panic("the worker is running")
 	print("{report.total}\n")
-	worker.shutdown()
+	worker.handle.shutdown()
+	worker.wait()
 	return 0
 end 'main'
 ```
@@ -13914,7 +13921,8 @@ end 'Greeter'
 function start(name String) returns String
 	let g = spawn Greeter.create(name.clone())
 	let text = try await g.greet() otherwise panic("the greeter is running")
-	g.shutdown()
+	g.handle.shutdown()
+	g.wait()
 	return text
 end 'start'
 
@@ -14074,7 +14082,8 @@ function main() returns ExitCode
 	let worker = spawn Worker.create()
 	let clock = try await worker.measure(21) otherwise panic("the worker is running")
 	print("{clock.ticks}\n")
-	worker.shutdown()
+	worker.handle.shutdown()
+	worker.wait()
 	return 0
 end 'main'
 ```
@@ -14120,7 +14129,8 @@ function main() returns ExitCode
 		return 1
 	end 'failed'
 	print("{value}\n")
-	calc.shutdown()
+	calc.handle.shutdown()
+	calc.wait()
 	return 0
 end 'main'
 ```
@@ -14407,7 +14417,8 @@ function main() returns ExitCode
 	let worker = spawn Worker.create()
 	let report = try await worker.measure(21) otherwise panic("the worker is running")
 	print("{report.total}\n")
-	worker.shutdown()
+	worker.handle.shutdown()
+	worker.wait()
 	return 0
 end 'main'
 ```
@@ -14763,7 +14774,8 @@ function main() returns ExitCode
 	let surveyor = spawn Surveyor.create(3)
 	let area = try await surveyor.measure() otherwise panic("the surveyor is running")
 	print("{area}\n")
-	surveyor.shutdown()
+	surveyor.handle.shutdown()
+	surveyor.wait()
 	return 0
 end 'main'
 ```
@@ -14810,7 +14822,8 @@ function main() returns ExitCode
 	let factory = spawn Factory.create()
 	let shape = try await factory.make(4) otherwise panic("the factory is running")
 	print("{shape.area()}\n")
-	factory.shutdown()
+	factory.handle.shutdown()
+	factory.wait()
 	return 0
 end 'main'
 ```
@@ -14867,7 +14880,8 @@ function main() returns ExitCode
 	try h.measure(shape) otherwise panic("a running service with room takes the send")
 	let total = try await h.total() otherwise panic("the service is running")
 	print("{total} {mine}\n")
-	h.shutdown()
+	h.handle.shutdown()
+	h.wait()
 	return 0
 end 'main'
 ```
@@ -14986,7 +15000,8 @@ function main() returns ExitCode
 	try h.measure(shape) otherwise panic("a running service with room takes the send")
 	let total = try await h.total() otherwise panic("the service is running")
 	print("{total}\n")
-	h.shutdown()
+	h.handle.shutdown()
+	h.wait()
 	return 0
 end 'main'
 ```
@@ -15039,7 +15054,8 @@ function main() returns ExitCode
 	_ = try factory.make(1234) otherwise panic("a running service with room takes the send")
 	let made = try await factory.count() otherwise panic("the factory is running")
 	print("{made}\n")
-	factory.shutdown()
+	factory.handle.shutdown()
+	factory.wait()
 	return 0
 end 'main'
 ```
@@ -15263,7 +15279,8 @@ function main() returns ExitCode
 	let sentArea = sent.area()
 	let n = try await h.combine(sent, scale: 10, b: labelOf(123)) otherwise panic("the calc is running")
 	print("{n} {sentArea}\n")
-	h.shutdown()
+	h.handle.shutdown()
+	h.wait()
 	return 0
 end 'main'
 ```
@@ -15415,7 +15432,8 @@ function main() returns ExitCode
 	let surveyor = spawn Surveyor.create(3)
 	let area = try await surveyor.measure() otherwise panic("the surveyor is running")
 	print("{area}\n")
-	surveyor.shutdown()
+	surveyor.handle.shutdown()
+	surveyor.wait()
 	return 0
 end 'main'
 ```
@@ -15656,7 +15674,8 @@ function main() returns ExitCode
 	let keeper = spawn Keeper.create()
 	let total = try await keeper.keep(Holder.create(Settings.create(true))) otherwise panic("the keeper is running")
 	print("{total}\n")
-	keeper.shutdown()
+	keeper.handle.shutdown()
+	keeper.wait()
 	return 0
 end 'main'
 ```
@@ -15814,7 +15833,8 @@ function main() returns ExitCode
 	let keeper = spawn Keeper.create()
 	let total = try await keeper.keep(Holder.create(Holder.create(Settings.create(true)).settings.clone())) otherwise panic("the keeper is running")
 	print("{total}\n")
-	keeper.shutdown()
+	keeper.handle.shutdown()
+	keeper.wait()
 	return 0
 end 'main'
 ```
@@ -15885,7 +15905,8 @@ function main() returns ExitCode
 	let mark = Namer.create("ab").name.byteLength() as Tally
 	let total = try await keeper.keep(Holder.create(try parseSettings(Namer.create("on").name) otherwise panic("the settings parse")), label: "{Namer.create("ab").name}cde") otherwise panic("the keeper is running")
 	print("{mark} {total}\n")
-	keeper.shutdown()
+	keeper.handle.shutdown()
+	keeper.wait()
 	return 0
 end 'main'
 ```
@@ -18778,7 +18799,8 @@ function main() returns ExitCode
 		return 1
 	end 'gEnded'
 	print("total={n}\n")
-	g.shutdown()
+	g.handle.shutdown()
+	g.wait()
 	return 0
 end 'main'
 ```
@@ -18867,8 +18889,10 @@ function main() returns ExitCode
 		return 2
 	end 'aEnded'
 	print("{first} {second}\n")
-	a.shutdown()
-	b.shutdown()
+	a.handle.shutdown()
+	a.wait()
+	b.handle.shutdown()
+	b.wait()
 	return 0
 end 'main'
 ```
@@ -18915,8 +18939,10 @@ function main() returns ExitCode
 		return 2
 	end 'aEnded'
 	print("{first} {second}\n")
-	a.shutdown()
-	b.shutdown()
+	a.handle.shutdown()
+	a.wait()
+	b.handle.shutdown()
+	b.wait()
 	return 0
 end 'main'
 ```
@@ -18967,7 +18993,8 @@ end 'Plot'
 function main() returns ExitCode
 	let p = spawn Plot.create(1, b: 0.5, shape: Square.create(2.0), c: 2, d: 1.5, e: 3, f: 2.5, g: 4, h: 3.5, i: 5)
 	try p.show() otherwise panic("an open mailbox with room takes the send")
-	p.shutdown()
+	p.handle.shutdown()
+	p.wait()
 	return 0
 end 'main'
 ```
@@ -19014,7 +19041,8 @@ function main() returns ExitCode
 		return 1
 	end 'gEnded'
 	print("state={n}\n")
-	g.shutdown()
+	g.handle.shutdown()
+	g.wait()
 	return 0
 end 'main'
 ```
@@ -19219,9 +19247,11 @@ function main() returns ExitCode
 	try 'starting'
 		let g = spawn Gate.create(true)
 		print("first started\n")
-		g.shutdown()
+		g.handle.shutdown()
+		g.wait()
 		let h = spawn Gate.create(false)
-		h.shutdown()
+		h.handle.shutdown()
+		h.wait()
 		print("unreachable\n")
 	end 'starting' otherwise (e) 'failed'
 		match e 'which'

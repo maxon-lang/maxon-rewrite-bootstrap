@@ -35,6 +35,10 @@ function mainSending(mutates p ast.Project, body ir.IrFunction, places Count) re
 	// A handle is a number; the behaviour names the service's record, as a send's does.
 	let record = b.runtime(ir.Rt.rtServiceRecord, kind: ir.IrKind.kindScalar, args: ir.regs1(svc))
 	b.schedule(body.clone(), record: record, captures: ir.RegList.create(0))
+	// The service is never ended, so main waits for its message by a sleep: the interpreter's clock moves only once nothing
+	// else can run, so main returns after the message has run, and the run's oracles see it.
+	let delay = b.konst(1)
+	_ = b.runtime(ir.Rt.rtSleep, kind: ir.IrKind.kindScalar, args: ir.regs1(delay))
 	let zero = b.konst(0)
 	return b.ret(zero)
 end 'mainSending'

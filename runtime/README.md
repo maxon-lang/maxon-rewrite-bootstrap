@@ -261,7 +261,9 @@ goroutine's is. Where it differs from Go, and why:
 - **Timers are one heap under the scheduler's lock**, as maxon keeps its timer store under `__sched_lock`, where Go 1.14
   keeps a heap per processor; the design's decision (`phase4/concurrency-design.md`, section 5).
 - **`main` is a green thread, as Go's is a goroutine, in a program that uses the scheduler.** The stub calls `mainRun` with
-  the code that calls `main`, which runs it on a green thread and the scheduler on the main thread until nothing is left.
+  the code that calls `main`, which runs it on a green thread and the scheduler on the main thread; the thread that runs `main`'s
+  green thread ends the process when it returns, as Go's does (`mainRunCounted`, in an executable that counts its allocations,
+  comes back to the entry instead once nothing new starts, to report what is still live or count the boxes).
   As Go's newproc wakes no thread before main has started, `main`'s green thread is queued on the main thread's processor
   with no thread woken for it (`queueReady`), so a program starts one thread of its own, the monitor's, until it makes work
   for more. A program whose code reaches no green thread is linked without any of this (root README, "Main with or without

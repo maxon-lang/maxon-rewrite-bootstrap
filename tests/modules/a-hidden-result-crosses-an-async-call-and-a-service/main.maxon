@@ -7,7 +7,8 @@ function main() returns ExitCode
 	let h = spawn vault.Keeper.create(9)
 	let c = try await h.fetch() otherwise panic("no")
 	print("{c.code}\n")
-	h.shutdown()
+	h.handle.shutdown()
+	h.wait()
 	return 0
 end 'main'
 

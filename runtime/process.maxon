@@ -229,7 +229,7 @@ function decideTracking() returns Count
 	return record
 end 'decideTracking'
 
-// descendantsAtExit runs the gate of a tracking that a token armed, once main and everything it started have finished.
+// descendantsAtExit runs the gate of a tracking that a token armed, once main has returned.
 function descendantsAtExit(scheduler Count)
 	let tracking = __Raw.loadAcquire(scheduler, offset: schedDescendantsOffset)
 	if tracking == trackOff then return
@@ -238,8 +238,8 @@ function descendantsAtExit(scheduler Count)
 end 'descendantsAtExit'
 
 // descendantsGate ends what the process left running and writes a framed line of each to standard error, in one write each so
-// that a child writing to the same stream cannot split it; the exit code is the program's. It runs on the main thread after the
-// scheduler has drained, so it waits by the thread's own sleep.
+// that a child writing to the same stream cannot split it; the exit code is the program's. It runs on the thread that ends the process
+// once main has returned, whatever else runs, so it waits by the thread's own sleep.
 function descendantsGate(tracking Count) returns Count
 	let report = alloc(gateReportBytes)
 	let needed = hostEndDescendants(tracking, report: report, capacity: gateReportBytes, greenThread: false)

@@ -73,7 +73,8 @@ function main() returns ExitCode
 	print("a cancelled timer never fired: {firesOf(w)} fires in all\n")
 	t.cancel()
 	early.cancel()
-	w.shutdown()
+	w.handle.shutdown()
+	w.wait()
 	await done
 	return 0
 end 'main'

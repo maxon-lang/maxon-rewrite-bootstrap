@@ -509,9 +509,12 @@ function main() returns ExitCode
 		back.wait()
 		return 1
 	end 'backEnded'
-	front.shutdown()
-	middle.shutdown()
-	back.shutdown()
+	front.handle.shutdown()
+	front.wait()
+	middle.handle.shutdown()
+	middle.wait()
+	back.handle.shutdown()
+	back.wait()
 	print("chain built\n")
 	return 0
 end 'main'

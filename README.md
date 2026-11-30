@@ -2802,7 +2802,9 @@ nothing.
 - **Counting allocations.** The runtime knows the heap boxes that are allocated and not freed in every executable, so the
   runtime is the same code whatever the build: each heap counts the slots it carves and the large boxes it holds, less those
   it frees, and the live boxes are the sum over the threads' heaps less the slots on their stacks and lists
-  (`runtime::liveBoxes`), so a box of a class costs no count; `checkLeaks` sums them when no behaviour is left.
+  (`runtime::liveBoxes`), so a box of a class costs no count; `checkLeaks` sums them once `main` has returned with nothing it
+  started left live (else the executable says how many behaviours and green threads `main` left and exits with 99, as a leak
+  does: `mainRunCounted`).
   `--count-allocations` changes the entry stub, which then passes `main`'s exit code to the runtime's `checkLeaks`, and the drop
   and the copy of a String, which check its ASCII bit (see "The ASCII bit"): when
   the count is not 0 the executable writes `leaked allocations: N` to standard error and exits with 99, in place of `main`'s
@@ -2858,8 +2860,9 @@ output and exit code are its own, a violation exits with 4 and a program that ou
   behaviour that can start, and a thread keeps the turn for a random number of instructions (up to 2, 8 or 64, chosen at random
   each time), so the schedules include interleavings at instruction granularity and long runs of one thread. What is simulated is
   the interleaving, which is where a data race would show. The seed draws from a PCG generator (`words.maxon`). The program ends
-  when `main` has returned and no behaviour, coroutine or message is left, with `main`'s exit code; a trap in any thread ends
-  it at once. `minimaxon interp --seed=N` runs the schedule of seed N, the test runner seeds 0 up to 20 (`// schedules:`).
+  when `main` has returned, with `main`'s exit code: after it nothing starts but a posted message to a service that has ended, nothing that waits is
+  woken, and the threads that have begun go on until they finish or wait, and a behaviour, coroutine or message still left is then a violation (main did not wait
+  for what it started), as the native count of allocations reports it; a trap in any thread ends it at once. `minimaxon interp --seed=N` runs the schedule of seed N, the test runner seeds 0 up to 20 (`// schedules:`).
 - **Strands, timers and services** (`strands.maxon`), as the runtime runs them. An async call makes a coroutine, a thread of
   the caller's strand (the first makes the caller the strand's root): a strand's members run one at a time, only the one
   that holds it takes turns, and it gives the strand to the member that waited first only where it waits, yields or
@@ -3487,7 +3490,7 @@ so the code at `run` must have released and freed what the behaviour holds by th
   into kernel32 or libSystem elsewhere, so the runtime brackets it and the monitor takes the processor instead (Go's
   sysretake). On Windows it holds the exit claim
   while a thread it stopped is suspended, which a thread that ends the process takes for good first (the runtime's
-  `exitProcess`, `schedDrain` and the stub's fault handler), so `ExitProcess` never meets a suspended thread (Go's
+  `exitProcess`, `drainScheduler` and the stub's fault handler), so `ExitProcess` never meets a suspended thread (Go's
   suspendLock).
 - **Timers and the event queue.** A sleeping green thread (`greenSleep`) is on one heap under the scheduler's lock; the thread
   that waits in the event queue waits until the earliest timer, and a new earlier one breaks its wait. The event queue is a
@@ -3543,9 +3546,11 @@ bracket costs a call to a `ret` around a write, and the scheduler's code is not 
   made, the main thread's context never names a scheduler, and a panic, a fault, the leak count (`liveBoxes`) and the exit
   read nothing of one. An empty program is about 5 KB, its code about 1.3 KB.
 - **With it**, `rt.runMain` calls the runtime's `mainRun` with the address of `rt.mainGreen`, and `main` runs as a green
-  thread, as Go runs it as a goroutine, so that it can wait: `mainRun` makes the green thread, has the main thread run the
-  scheduler until no behaviour or green thread is left (the last to finish wakes it), and gives back `main`'s code, or the
-  code that `Process.setExitCode` set last; then `ExitProcess` ends the other threads wherever they are. Its `main` may be
+  thread, as Go runs it as a goroutine, so that it can wait: `mainRun` makes the green thread and has the main thread run the
+  scheduler as every thread does, and when `main` returns, the thread that ran it ends the process with `main`'s code, or the
+  code that `Process.setExitCode` set last, and `ExitProcess` ends the other threads wherever they are, as Go's `exit` after
+  `main.main` does. In an executable that counts its allocations the stub calls `mainRunCounted` instead, which after `main`
+  starts nothing more and comes back to the entry once every processor is idle, to report what `main` left live or count the boxes. Its `main` may be
   preempted.
 
 `main` has the same stack in both: the main thread's is the 256 MB reserve of the executable's header on Windows and the
@@ -5889,6 +5894,18 @@ maxon's surface, on the records of the service table, behaviours and green threa
   handle's: the task waits with `o.wait()`, and only ownership is a tree. The one-shot `_ = spawn W.f()` is the spawn and a
   shutdown: a factory that runs on the service shuts it down as it ends, so the messages it sent run, and one that runs
   where the spawn is has the service shut down there (`lowerOneShot` in `self/ir/services.maxon`).
+- **The process exits when `main` returns, as Go's does.** Nothing else keeps it alive: a service, a queued or posted
+  message, a timer or ticker, a socket armed for an event or a green thread still live is cut off where it is, so `main` ends
+  its owners and waits for them (`x.handle.shutdown()` then `x.wait()`, or `serving.wait()` for a server) and awaits its
+  promises before it returns; a shutdown alone lets the process end before the queued messages run, and a one-shot
+  (`_ = spawn W.f()`) that has not run when `main` returns never does. The `finish` of a service still live does not run and
+  nothing it holds is dropped; the system closes its files and sockets. Every write has reached standard output and error
+  already, since they are unbuffered (a program's own buffer that a service holds is lost with it). The exit code is `main`'s,
+  or the one `Process.setExitCode` set last before `main` returned. A panic of another thread before the exit still ends the
+  process with 1. An executable that counts its allocations (every test's) starts nothing after `main` returns but the posted
+  messages to services that have ended, which their start only drops, and lets a green thread that has started go on until it
+  finishes or waits, then exits with 99 when `main` left a behaviour or green thread live, as a leak does;
+  the interpreter reports it as a violation. maxon drains its services' queues after `main` instead.
 - **A handle is an index and a generation** (`runtime/servicetable.maxon`): every service's record (its count, mailbox tail, ending and state, its gate and
   the words of its backpressure, 168 bytes) comes from the service table, whose segments are carved from the page heap
   and never go back to it, and a `T.handle` is one word, the record's index in the table and the record's generation above
@@ -6558,7 +6575,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   itself down the tree (see "Ownership"). Only a type that contains itself directly, or through a generic instance that
   grows without end, is `E4014`. maxon's spec tests of a cycle through a container are skipped with that reason.
 - **A service has one owner, which its scope ends, and its handles own nothing.** maxon counts a service's handles, ends it
-  when the last is dropped, and refuses a state that could reach its own handle (`E4014`, by a search of the whole program
+  when the last is dropped, lets `main` return while services run on, and refuses a state that could reach its own handle (`E4014`, by a search of the whole program
   through closures and generic instances). Here `spawn` gives a `T.owner` (see "Services"), a linear value as an open file
   is: never copied (`clone()` is `E3918`, naming `o.handle`), never crossing to another thread, never captured by a closure
   or boxed in an interface value, and never dropped: the scope that holds it ends it by `o.wait()` (until the service ends),
@@ -6567,7 +6584,9 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   fixed by binding the owner, and so is a bare `spawn W.f()` statement. The one-shot is a discard of the owner,
   `_ = spawn W.f()`: its service is shut down once it has run what it was sent; a discard of a value that holds an owner is
   `E3919`. `o.handle` gives handles, a word each, that keep nothing alive: a send through one to an ended service fails
-  `serviceStopped`, and `shutdown()` and `stopNow()` stay on every handle. A state may hold its own handle anywhere, so
+  `serviceStopped`, and `shutdown()` and `stopNow()` stay on every handle. As in Go, the process exits as soon as `main`
+  returns, so `main` ends its services and waits for them (`x.handle.shutdown()` and `x.wait()`) before it returns; maxon
+  drains its services' queues after `main` (its `__gt_drain_at_exit`). A state may hold its own handle anywhere, so
   `E4014` is only a type that contains itself, and maxon's spec tests of a cycle through a handle are skipped with the reason
   that a service's handle does not own it. Services that send to one another until
   nothing is left have no order in which they can be ended, so maxon's spec tests of such a cycle are skipped with that
@@ -6754,9 +6773,8 @@ the checker reports where Maxon's parser does, as it needs the type of the value
 - x64-linux: `FilePath.from` turns a backslash into a slash
   and refuses nothing on Linux, as maxon's does. A run of a program found on `PATH` looks for it as `execvp` does, in the run's
   own `PATH`; the run passes the child the run's environment.
-- `Process.setExitCode(code)` sets the code the process ends with when `main` has returned and no behaviour is left,
-  in place of `main`'s; the last code set wins. Maxon has none: its programs wait for their services with `await`, and a
-  behaviour, which nothing awaits, needs this to report the program's result.
+- `Process.setExitCode(code)` sets the code the process ends with when `main` returns, in place of `main`'s; the last
+  code set before `main` returns wins, so a message of a service that `main` waits for may set it. Maxon has none.
 - **There is no `acquire`, and no cown: a service is the unit of shared state.** maxon's `acquire a, b 'm' ... end 'm'`
   takes the states of several services on the caller at once and runs a block over them, through its runtime's acquire of
   several cowns (which its `CownTorture` drives). minimaxon does not have it, and will not: states that share an invariant
@@ -7465,7 +7483,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   no other green thread or service finishes, and an executable that counts its boxes reports no leak; what was written to
   standard output and error is out, since every write reaches them unbuffered. A statement that calls it ends its path as a
   `panic` does: code after it in its block is `E3071`, and a function that ends with it needs no return. The ordinary way to end
-  a program is still to return from `main`, with `Process.setExitCode` for the code when behaviours run after it. maxon's
+  a program is still to return from `main`, which ends the process at once, cutting off whatever else runs. maxon's
   library has none.
 - **There is no identity operator.** maxon's `a is b` and `a is not b` are not in the grammar, so after an operand `is`
   is a syntax error (`E2010`). A value has one owner here, so whether two names stand for one object says nothing a
@@ -7660,8 +7678,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   registration stays edge-triggered; an event delivers it without a green thread or a processor, onto the take's list where
   its service is idle and behind the behaviour ahead where it is not. An edge that came before the arm posts the message at
   once, and a message may come with nothing to take, which the first call answers. Every arm is live and holds a hold on its
-  service (the step's decisions 2 and 3), so a program ends once its sockets are closed or the services they would tell have
-  ended: a close takes the arm back, its message never handled (a record its event queued already finds the socket closed
+  service (the step's decisions 2 and 3), until its socket is closed or the service it would tell has ended: a close takes the arm back, its message never handled (a record its event queued already finds the socket closed
   as it starts, the socket kept until then), the end of a service takes back each arm of its armed list
   (`serviceArmedOffset`, one word a service), and a call that waits in an armed mode, `readSome`, `send` or `accept`, takes
   the arm back first (decision 5). A posted message takes no place in the gate (decision 6). The interpreter has no sockets.

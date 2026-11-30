@@ -40,7 +40,7 @@ function emitLinuxRuntime(calls EntryCalls, options RuntimeOptions) returns Code
 	u.beginSection()
 	u.defineCode(ir.rtSymbol(ir.Rt.rtEntry))
 	emitLinuxEntry(u, count: options.countAllocations)
-	emitStartRoutines(u, a: ast.TargetArch.x64, calls: calls)
+	emitStartRoutines(u, a: ast.TargetArch.x64, calls: calls, count: options.countAllocations)
 	u.beginSection()
 	u.defineCode(ir.rtSymbol(ir.Rt.rtThreadStart))
 	emitLinuxThreadStart(u)

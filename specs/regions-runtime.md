@@ -122,8 +122,10 @@ function main() returns ExitCode
 	let second = try two.passes(forest.clone(), rounds: 300) otherwise panic("main: a fresh reader accepts its only request")
 	let a = await first
 	let b = await second
-	one.shutdown()
-	two.shutdown()
+	one.handle.shutdown()
+	one.wait()
+	two.handle.shutdown()
+	two.wait()
 	print("{a} {b} {forest.total()}\n")
 	return 0
 end 'main'

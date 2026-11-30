@@ -259,7 +259,8 @@ function main() returns ExitCode
 		let value = try await reply otherwise 0
 		print("{position}: {value}\n")
 	end 'each'
-	calc.shutdown()
+	calc.handle.shutdown()
+	calc.wait()
 	return 0
 end 'main'
 ```

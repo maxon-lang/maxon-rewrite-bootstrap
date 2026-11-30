@@ -48,16 +48,19 @@ function main() returns ExitCode
 	let firstDone = first.stopped()
 	let firstHolder = spawn Holder.create(Timer.notifyAfter(30, message: first.post(Ticker.Message.tick)))
 	let firstHolderDone = firstHolder.stopped()
-	first.shutdown()
+	first.handle.shutdown()
+	first.wait()
 	await firstDone
 	let said = try firstHolder.resetSays() otherwise panic("a send to a service that runs")
 	print("shut down while armed: spent, its reset says {await said}\n")
-	firstHolder.shutdown()
+	firstHolder.handle.shutdown()
+	firstHolder.wait()
 	await firstHolderDone
 	let second = spawn Ticker.create()
 	let secondDone = second.stopped()
 	var mine = Timer.notifyAfter(30, message: second.post(Ticker.Message.tick))
-	second.stopNow()
+	second.handle.stopNow()
+	second.wait()
 	await secondDone
 	print("stopped at once while armed: spent, its reset says {mine.reset(10)}\n")
 	mine.cancel()
@@ -65,7 +68,8 @@ function main() returns ExitCode
 	let thirdDone = third.stopped()
 	let thirdHolder = spawn Holder.create(Timer.notifyAfter(30, message: third.post(Ticker.Message.tick)))
 	let thirdHolderDone = thirdHolder.stopped()
-	thirdHolder.shutdown()
+	thirdHolder.handle.shutdown()
+	thirdHolder.wait()
 	await thirdHolderDone
 	let before = try third.ticks() otherwise panic("a send to a service that runs")
 	let atTheFinish = try await before otherwise 2
@@ -74,7 +78,8 @@ function main() returns ExitCode
 	if (try await after otherwise 3) == atTheFinish 'same'
 		print("cancelled by a finish while armed: nothing told after the finish\n")
 	end 'same'
-	third.shutdown()
+	third.handle.shutdown()
+	third.wait()
 	await thirdDone
 	return 0
 end 'main'

@@ -53,11 +53,13 @@ end 'release'
 function main() returns ExitCode
 	let a = spawn Opener.create(Token.make(1))
 	let aStopped = a.stopped()
-	a.stopNow()
+	a.handle.stopNow()
+	a.wait()
 	await aStopped
 	let b = spawn Opener.create(Token.make(2))
 	let bStopped = b.stopped()
-	b.shutdown()
+	b.handle.shutdown()
+	b.wait()
 	await bStopped
 	let c = spawn Opener.create(Token.make(3))
 	let cStopped = c.stopped()
@@ -65,7 +67,8 @@ function main() returns ExitCode
 	await cStopped
 	let k = spawn Keeper.create(Token.make(4))
 	let kStopped = k.stopped()
-	k.shutdown()
+	k.handle.shutdown()
+	k.wait()
 	await kStopped
 	return 0
 end 'main'

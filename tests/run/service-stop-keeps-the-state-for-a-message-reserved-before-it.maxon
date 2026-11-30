@@ -57,7 +57,8 @@ function main() returns ExitCode
 	try c.pokeAll(parker.handle) otherwise panic("send")
 	try d.pokeAll(parker.handle) otherwise panic("send")
 	let watch = parker.stopped()
-	parker.shutdown()
+	parker.handle.shutdown()
+	parker.wait()
 	let failed = (try await parked otherwise stopped) == stopped
 	await watch
 	print("parked failed: {failed}, watched\n")

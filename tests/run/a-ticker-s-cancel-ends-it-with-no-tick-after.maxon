@@ -117,7 +117,8 @@ function main() returns ExitCode
 	end 'late'
 	let parked = try p.begin(3600000, count: 1) otherwise panic("a send to a service that runs")
 	_ = await parked
-	p.shutdown()
+	p.handle.shutdown()
+	p.wait()
 	await done
 	return 0
 end 'main'
