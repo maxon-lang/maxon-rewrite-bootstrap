@@ -3295,7 +3295,7 @@ are a `Count`:
 | `__Raw.copyBytes(source, target: t, count: n)` | copies `n` bytes from `source` to `t` with the copy routines' copy (`rCopyBytes`: Go's memmove plan on arm64, `rep movsb` on x64), which the entry stub's `rt.copyBytes` calls by the internal convention. The contract is the caller's to keep, and nothing checks it: `n` is above 0, so a caller that may have nothing to copy decides so with an `if` of its own and does not call; and the two places do not overlap, so it is no move within one buffer: an array's gaps move with the runtime's loops `copyForward` and `copyBackward`. The runtime's `copyBytes` calls it for a copy of more than 64 bytes (`longCopyBytes`) and runs `copyForward` for a shorter one, which a call would only slow (`tests/runtime/raw-copy-bytes.maxon` tests it) |
 | `__Raw.threadContext()` | the running thread's context: the word in the runtime's thread-local slot |
 | `__Raw.callCode1(code, arg1: a)` | calls the code at the address `code` with one word by the internal convention, as a behaviour's thunk is called with its record, and gives what it returns |
-| `__Raw.callHost0(code)` to `__Raw.callHost11(code, arg1: a, ..., arg11: k)` | calls the code at the address `code` with that many words by the host convention, Win64, as a DLL import is called: a function of a library that the import table does not name, which the runtime found by its name (`LoadLibraryA`, `GetProcAddress`); Windows only |
+| `__Raw.callHost0(code)` to `__Raw.callHost11(code, arg1: a, ..., arg11: k)` | calls the code at the address `code` with that many words by the host convention, as an import is called: a function of a library that the import table does not name, which the runtime found by its name; on Windows by Win64 (`LoadLibraryA`, `GetProcAddress`), and on arm64 macOS by AAPCS64 (`dlopen`, `dlsym`), the systems whose programs reach the system by imports; words only, no float argument |
 | `__Raw.threadStartAddress()` | the address of `rt.threadStart`: on Windows the code a thread that `CreateThread` makes starts at, and on Linux the routine that clones the worker's thread (see "Threads") |
 | `__Raw.codeAddress(name)` | the address of the code of the function of the module that `name`, a string literal, names (`E2004` otherwise, and `E3004` when there is none): what a `callCode1` calls, as a test of the scheduler builds a behaviour's `run` |
 | `__Raw.stackSwitchAddress()`, `greenStartAddress()`, `asyncPreemptAddress()` | the address of the entry stub's `rt.stackSwitch`, `rt.greenStart` and `rt.asyncPreempt` (see "Green threads") |
@@ -7687,6 +7687,13 @@ the checker reports where Maxon's parser does, as it needs the type of the value
     `trustStoreUnavailable` once it is dialled; a program gives a client or a listener its roots, maxon's
     `RootCertificates` (`stdlib/net/tls/RootCertificates.maxon`). A converted file of the library leaves out what names the
     trust store (`cmd/convert`, tls.go).
+    The system's trust is to be verified through the platform, as Go's is, by one intrinsic,
+    `__Builtins.platformVerifyChain` (`runtime/trust.maxon`), which takes the chain, the host and the time and answers the
+    platform's status; for now it answers `trustCannotAsk` on every system, and nothing calls it: macOS's routine
+    (Security.framework, opened with `dlopen` and found with `dlsym`) comes once the seed knows those imports, which the
+    runtime's call of them needs, since the seed compiles every function of the runtime; Windows' (crypt32, by
+    `LoadLibraryA` and `GetProcAddress`, which the seed knows) and Linux's (a bundle of roots read once) need nothing of the
+    seed.
   - maxon's `HttpTransport` is a union of a `TcpClient` and a `TlsStream`; here it is a record whose one field is that union
     with an empty case (`HttpTransportLink`), which each method takes out by an exchange, uses and puts back, since a method
     may not exchange its own `self` and a match may not take apart a value with destructors. `HttpTransport.plain` and

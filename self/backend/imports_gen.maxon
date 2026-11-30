@@ -97,6 +97,8 @@ export function macosImports() returns NameList
 	names.push("shm_unlink")
 	names.push("ftruncate")
 	names.push("link")
+	names.push("dlopen")
+	names.push("dlsym")
 	return names
 end 'macosImports'
 

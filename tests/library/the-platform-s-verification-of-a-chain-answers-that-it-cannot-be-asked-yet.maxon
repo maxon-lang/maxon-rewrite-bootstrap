@@ -1,0 +1,14 @@
+// __Builtins.platformVerifyChain, the platform's verification of a certificate chain (runtime/trust.maxon), answers
+// trustCannotAsk on every system until the platforms' routines come, and writes no chain back, so nothing is trusted
+// through the platform. Interpreted too: the interpreter answers the same.
+//> cannot ask: true, chain written: 0
+
+function main() returns ExitCode
+	var built = ByteArray.create(0)
+	var chain = ByteArray.create(0)
+	__Builtins.appendLittleEndian(chain, 3 as OrderedWord, 8)
+	chain.append(ByteArray from [0x30, 0x01, 0x00])
+	let status = __Builtins.platformVerifyChain(built, chain, ByteArray from [0x65, 0x78], 0)
+	print("cannot ask: {status == 0x8000000000000000}, chain written: {built.count()}\n")
+	return 0
+end 'main'

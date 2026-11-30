@@ -493,6 +493,8 @@ var layouts = []layoutConst{
 		"where the scheduler's record holds 1 once the soft open-file limit is raised from the one the process started with."},
 	{"schedWinsockOffset", 306, false, toRuntime,
 		"where the scheduler's record holds the address of the table of the sockets of Windows (windows_socket.maxon): the functions of ws2_32 and ntdll that its sockets call, found by name, and the groups of AFD handles that poll them, 0 until the first socket."},
+	{"schedTrustOffset", 307, false, toRuntime,
+		"where the scheduler's record holds the address of the table of the functions the platform's verification of a chain calls (trust.maxon), found once by name, 0 until the first verification: on macOS Security's and CoreFoundation's with dlsym (macos_trust.maxon, to come), on Windows crypt32's with GetProcAddress (to come); a process runs on one system, so one word serves each."},
 	{"schedWaitTimerOffset", 308, false, toRuntime,
 		"where the scheduler's record holds, on Windows, the high-resolution waitable timer that wakes the thread in the event queue's wait at the earliest timer's time (Go's m.waitIocpTimer), made with the record, 0 where the system makes none: GetQueuedCompletionStatusEx counts its timeout in the system's timer ticks, 15.6 ms by default."},
 	{"schedWaitPacketOffset", 309, false, toRuntime,

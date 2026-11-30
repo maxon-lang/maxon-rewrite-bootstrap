@@ -1432,6 +1432,10 @@ var tableFunctions = []function{
 	// a nonce or an output of the wrong size, a range outside its buffer, or a counter the data would wrap, ends the program.
 	{Owner: "Builtins", Name: "cpuHasChaCha", Static: true, Result: "Bool", Intrinsic: "CpuHasChaCha", Instead: "ChaCha20.xorKeyStream(key, nonce:, counter:, data:)"},
 	{Owner: "Builtins", Name: "chacha20Xor", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ElementIndex", "_ ByteBuffer", "_ ByteBuffer", "_ Count", "_ ByteBuffer"}, Intrinsic: "ChaCha20Xor", Instead: "ChaCha20.xorKeyStream(key, nonce:, counter:, data:)"},
+	// The platform's verification of a certificate chain (runtime/trust.maxon): on macOS, Security.framework's trust
+	// evaluation of the chain under the SSL policy, as Go's systemVerify asks it, which writes the chain the platform built
+	// into the output and answers 0 for a chain it trusts; elsewhere, and where the platform cannot be asked, trustCannotAsk.
+	{Owner: "Builtins", Name: "platformVerifyChain", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ByteBuffer", "_ ByteBuffer", "_ Count"}, Result: "Count", Intrinsic: "PlatformVerifyChain", Instead: "TlsClientOptions with the system's trust"},
 	{Owner: "Builtins", Name: "chacha20XorRange", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ElementIndex", "_ ElementIndex", "_ ByteBuffer", "_ ByteBuffer", "_ Count"}, Intrinsic: "ChaCha20XorRange", Instead: "ChaCha20.xorKeyStreamInPlace(key, nonce:, counter:, buffer:, from:, until:)"},
 	// The counters of the heap (runtime/heap.maxon) that maxon's HeapStats reads: the allocations, frees and bytes of the
 	// running thread's heap and of every thread's; mm* are the process's, since every allocation here is a managed box.
@@ -1724,6 +1728,7 @@ var entries = []entry{
 	{"Sha256Blocks", "rt.sha.blocks256", "Source", roleCall, "(state ByteArray, data ByteArray, at, blocks): the blocks of the data from at compressed into the state"},
 	{"CpuHasChaCha", "rt.chacha.cpuHas", "Source", roleCall, "() -> bool: whether the processor has the vector instructions of the ChaCha20 routine, which the first ask probes"},
 	{"ChaCha20Xor", "rt.chacha.xor", "Source", roleCall, "(output ByteArray, at, key, nonce, counter, data): the data XORed with the key stream, written from at"},
+	{"PlatformVerifyChain", "rt.trust.verifyChain", "Source", roleCall, "(output ByteArray, chain ByteArray, host ByteArray, at) -> status: the platform's verification of the chain, each certificate an 8-byte length and its DER, the leaf first, for the host (none when empty) at the Unix time at (the clock when 0), the chain it built written to the output the same way; 0 trusted, the platform's code negated otherwise, trustCannotAsk where it cannot be asked"},
 	{"ChaCha20XorRange", "rt.chacha.xorRange", "Source", roleCall, "(buffer ByteArray, from, until, key, nonce, counter): the bytes from from to until XORed in place with the key stream"},
 	{"BytesReadWord", "rt.bytes.readWord", "Source", roleCall, "(ByteArray, at, width, bigEndian, error) -> the width bytes from at as a word, the first the most significant where bigEndian; past the end sets the error to indexOutOfBounds"},
 	{"BytesAppendWord", "rt.bytes.appendWord", "Source", roleCall, "(ByteArray, word, width, bigEndian): appends the word's low width bytes, the most significant first where bigEndian"},
@@ -2078,6 +2083,7 @@ var runtimeFunctions = []runtimeFunction{
 	{"Sha256Blocks", "sha256Blocks(state Count, data Count, dataAt Count, blocks Count)"},
 	{"CpuHasChaCha", "cpuHasChaCha() Bool"},
 	{"ChaCha20Xor", "chacha20Xor(output Count, outputAt Count, key Count, nonce Count, counter Count, data Count)"},
+	{"PlatformVerifyChain", "platformVerifyChain(output Count, chain Count, host Count, at Count) Count"},
 	{"ChaCha20XorRange", "chacha20XorRange(buffer Count, from Count, until Count, key Count, nonce Count, counter Count)"},
 	{"BytesReadWord", "bytesReadWord(array Count, at Count, width Count, bigEndian Bool, errorAddress Count) Count"},
 	{"BytesAppendWord", "bytesAppendWord(array Count, word Count, width Count, bigEndian Bool)"},

@@ -121,6 +121,10 @@ var macosImports = []libSystemFunction{
 	{name: "shm_unlink"},
 	{name: "ftruncate"},
 	{name: "link"},
+	// The loader, which the platform's trust (runtime/macos_trust.maxon, to come) opens Security and CoreFoundation by, and finds
+	// their functions with.
+	{name: "dlopen"},
+	{name: "dlsym"},
 }
 
 // importsMaxon is self/backend/imports_gen.maxon: the library a PE imports from, and the libSystem functions a macOS

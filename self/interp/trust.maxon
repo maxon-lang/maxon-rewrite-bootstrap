@@ -1,0 +1,9 @@
+// The interpreter asks no platform to verify a chain: __Builtins.platformVerifyChain answers trustCannotAsk, as a target
+// with no platform verifier does, so the library refuses the system's trust with trustStoreUnavailable and never accepts.
+
+// interpTrustCannotAsk is runtime/trust.maxon's trustCannotAsk.
+let interpTrustCannotAsk = 0x8000000000000000 as Count
+
+function entryPlatformVerifyChain(mutates vm Vm, f ir.IrFunction, x ir.Instr)
+	giveNum(vm, x: x, n: ir.wordOfBits(interpTrustCannotAsk))
+end 'entryPlatformVerifyChain'
