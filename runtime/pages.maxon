@@ -146,9 +146,15 @@ function pageExtend(pages Count, run Count, count Count, more Count) returns boo
 	return true
 end 'pageExtend'
 
-// newPageHeap is the page heap of the process, its first arena, which holds the page heap's own words in its header.
+// newPageHeap is the page heap of the process, its first arena, which holds the page heap's own words in its header. Its last
+// release pass is taken to be its creation, so the first periodic pass (scavengeIfDue, pagesTick) comes a period after the
+// process starts, as each later one comes a period after the one before. From a clock word of zero the first page free of a
+// process made an aged pass at once, which aged the run it had just freed, so a HeapStats.scavenge() soon after gave back
+// pages that were free at no pass the program saw.
 function newPageHeap() returns Count
-	return newArena(0)
+	let pages = newArena(0)
+	__Raw.storeWord(pages, offset: pagesScavengedAtOffset, value: pagesClock(pages))
+	return pages
 end 'newPageHeap'
 
 // pagesTick is the monitor's part of the page heap: a release pass when one is due, read first without the lock, since a
