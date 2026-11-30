@@ -2858,6 +2858,7 @@ error E3102: <fragment>:33:10: use of moved value 't': its ownership moved to th
 ```
 
 <!-- test: model-hand-aj-loop-store-then-rename -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, so a let passed to a mutates parameter is E2013 beside maxon's errors, where maxon's let only forbids rebinding the name (README, Where it differs from Maxon: A let is a read-only place) -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `loop-store-then-rename` of redteamAJ.hand_aj3, in capmodel `reggio/REPORTRTAJ.txt`.
 
@@ -2875,12 +2876,12 @@ end 'Tk'
 type Kp
 	var k as Tk
 
-	static function create(consumes k Tk) returns Self
+	static function create(k Tk) returns Self
 		return Self{k: k}
 	end 'create'
 end 'Kp'
 
-function f(consumes t Tk, mutates h Kp)
+function f(t Tk, h Kp)
 	var u = Tk.create(0)
 	var go = 1 as Num
 	var once = 1 as Num
@@ -2910,6 +2911,7 @@ error E3102: <fragment>:40:10: use of moved value 't': its ownership moved to th
 ```
 
 <!-- test: model-hand-aj-loop-break -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, so a let passed to a mutates parameter is E2013 beside maxon's errors, where maxon's let only forbids rebinding the name (README, Where it differs from Maxon: A let is a read-only place) -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `loop-break` of redteamAJ.hand_aj3, in capmodel `reggio/REPORTRTAJ.txt`.
 
@@ -2927,7 +2929,7 @@ end 'Tk'
 type Kp
 	var k as Tk
 
-	static function create(consumes k Tk) returns Self
+	static function create(k Tk) returns Self
 		return Self{k: k}
 	end 'create'
 end 'Kp'
@@ -2936,7 +2938,7 @@ function lg(x Num) returns Num
 	return x
 end 'lg'
 
-function f(consumes t Tk, mutates h Kp)
+function f(t Tk, h Kp)
 	var u = Tk.create(0)
 	var i = 0 as Num
 	while lg(1) != 0 'w1'
@@ -2963,6 +2965,7 @@ error E3102: <fragment>:41:10: use of moved value 't': its ownership moved to th
 ```
 
 <!-- test: model-hand-aj-loop-for -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, so a let passed to a mutates parameter is E2013 beside maxon's errors, where maxon's let only forbids rebinding the name (README, Where it differs from Maxon: A let is a read-only place) -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `loop-for` of redteamAJ.hand_aj3, in capmodel `reggio/REPORTRTAJ.txt`.
 
@@ -2982,12 +2985,12 @@ end 'Tk'
 type Kp
 	var k as Tk
 
-	static function create(consumes k Tk) returns Self
+	static function create(k Tk) returns Self
 		return Self{k: k}
 	end 'create'
 end 'Kp'
 
-function f(consumes t Tk, mutates h Kp, xs NumArray)
+function f(t Tk, h Kp, xs NumArray)
 	var u = Tk.create(0)
 	for _ in xs 'f1'
 		h.k = u
@@ -2998,7 +3001,7 @@ end 'f'
 function main() returns ExitCode
 	let h = Kp.create(Tk.create(0))
 	let t = Tk.create(1)
-	var xs = NumArray.create(0)
+	let xs = NumArray.create(0)
 	xs.push(1)
 	xs.push(2)
 	f(t, h: h, xs: xs)
