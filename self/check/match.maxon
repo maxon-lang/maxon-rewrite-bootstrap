@@ -15,9 +15,11 @@ type MatchState
 	export var at as diag.U32
 	// clashed is whether two arms gave types that do not join, so the match gives no type.
 	export var clashed as bool
+	// brand is the brand of the arms joined so far (ast.Brand), which an arm of another brand does not join.
+	export var brand as ast.Brand
 
 	static function make(at diag.U32) returns MatchState
-		return MatchState{seen: BoolIntMap.new(), sawTrue: false, sawFalse: false, hasDefault: false, refusedOrder: false, refusedQualified: false, result: ast.noType, at: at, clashed: false}
+		return MatchState{seen: BoolIntMap.new(), sawTrue: false, sawFalse: false, hasDefault: false, refusedOrder: false, refusedQualified: false, result: ast.noType, at: at, clashed: false, brand: ast.noBrand}
 	end 'make'
 end 'MatchState'
 
@@ -318,6 +320,11 @@ function joinArm(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, v
 	let given = checkExpecting(c, p: p, ms: ms, e: value, want: expect, errs: errs)
 	let t = expectedInterface(c, p: p, ms: ms, node: value, t: given, expect: expect, errs: errs)
 	if t == ast.noType then return
+	if refusesJoinedBrand(c, p: p, ms: ms, joined: state.brand, value: value, clash: Clash.arms, off: state.at, errs: errs) 'brands'
+		state.clashed = true
+		return
+	end 'brands'
+	if state.brand == ast.noBrand then state.brand = brandOf(c, p: p, ms: ms, e: value)
 	if state.result == ast.noType 'first'
 		state.result = t
 		return

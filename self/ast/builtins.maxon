@@ -93,7 +93,9 @@ function registerMethodOn(mutates tt TypeSlot, reads TypeTable, mutates ft FuncS
 	fn.retTy = ret
 	fn.intrinsic = op
 	for i in 0 upto params.count() 'eachP'
-		fn.params.push(params[i].clone())
+		var spec = params[i].clone()
+		spec.takesSelf = not isStatic and spec.ty == fn.ownerTy
+		fn.params.push(spec)
 		fn.paramTypes.push(params[i].ty)
 	end 'eachP'
 	let fid = allocFunc(ft, module: diag.stdlibID, f: fn)

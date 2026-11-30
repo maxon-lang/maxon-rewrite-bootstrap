@@ -223,31 +223,33 @@ export type ParamSpec
 	// byteBuffer is whether a built-in's parameter of type ByteArray takes a FixedArray with Byte of any count as well, whose
 	// box is an array's: maxon's hardware crypto routines and hashBytes take either.
 	export var byteBuffer as bool
-	// brand is the typealias of a generic instance that the parameter's type is written with (Brand), or noBrand.
+	// brand is the typealias of a generic instance that the parameter's type is written with (Brand), or noBrand, and takesSelf
+	// whether the type is written `Self`, which takes the brand of the value the method is called on.
 	export var brand as Brand
+	export var takesSelf as bool
 
 	export static function make(consumes name String, ty TypeID, conv Convention) returns ParamSpec
-		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, brand: noBrand}
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, brand: noBrand, takesSelf: false}
 	end 'make'
 
 	export static function withDefault(consumes name String, ty TypeID, conv Convention, defaultExpr NodeID) returns ParamSpec
-		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: defaultExpr, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, brand: noBrand}
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: defaultExpr, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, brand: noBrand, takesSelf: false}
 	end 'withDefault'
 
 	export static function withCaseDefault(consumes name String, ty TypeID, conv Convention, defaultCase Count) returns ParamSpec
-		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, labelled: false, mayOmitLabel: false, hasCaseDefault: true, defaultCase: defaultCase, byteBuffer: false, brand: noBrand}
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, labelled: false, mayOmitLabel: false, hasCaseDefault: true, defaultCase: defaultCase, byteBuffer: false, brand: noBrand, takesSelf: false}
 	end 'withCaseDefault'
 
 	export static function labelledFirst(consumes name String, ty TypeID, conv Convention) returns ParamSpec
-		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, labelled: true, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, brand: noBrand}
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, labelled: true, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, brand: noBrand, takesSelf: false}
 	end 'labelledFirst'
 
 	export static function ofByteBuffer(consumes name String, ty TypeID, conv Convention) returns ParamSpec
-		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: true, brand: noBrand}
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: true, brand: noBrand, takesSelf: false}
 	end 'ofByteBuffer'
 
 	export static function omittingLabel(consumes name String, ty TypeID, conv Convention) returns ParamSpec
-		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, labelled: false, mayOmitLabel: true, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, brand: noBrand}
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, labelled: false, mayOmitLabel: true, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, brand: noBrand, takesSelf: false}
 	end 'omittingLabel'
 
 	// hasDefault is whether a call may leave the argument out.

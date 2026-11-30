@@ -101,10 +101,19 @@ function memberBrand(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID)
 end 'memberBrand'
 
 // brandsConflict is whether a value of brand got may not go where brand expected is declared, as maxon's: only where both
-// carry a brand and they are two typealiases. A value that carries none fits any brand, and any value fits a place of none.
-function brandsConflict(expected ast.Brand, got ast.Brand) returns bool
-	return expected != ast.noBrand and got != ast.noBrand and expected != got
+// carry a brand and they are two typealiases of one instance. A value that carries none fits any brand, and any value fits a place of none.
+function brandsConflict(p ast.Project, ms ast.ModuleState, expected ast.Brand, got ast.Brand) returns bool
+	if expected == ast.noBrand or got == ast.noBrand or expected == got then return false
+	return brandTarget(p, ms: ms, b: expected) == brandTarget(p, ms: ms, b: got)
 end 'brandsConflict'
+
+// brandTarget is the instance that the typealias of brand b names: two brands are told apart only where they name one.
+function brandTarget(p ast.Project, ms ast.ModuleState, b ast.Brand) returns ast.TypeID
+	return match ast.declType(p, ms: ms, ref: ast.brandDecl(b)) 'target'
+		some(t) gives t
+		none gives ast.noType
+	end 'target'
+end 'brandTarget'
 
 // brandName is how a message names the typealias of brand b.
 function brandName(p ast.Project, b ast.Brand) returns String
@@ -123,9 +132,9 @@ end 'brandSpelling'
 // refusesBrand refuses the value e at a place of brand expected that carries another brand (brandsConflict), which a cast
 // to the place's typealias re-brands at no cost, and is what fix writes. wrong says where the value goes, reported at at.
 function refusesBrand(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID, expected ast.Brand, wrong Mismatch, at diag.U32, mutates errs diag.ErrorList) returns bool
-	if not c.checksBrands or expected == ast.noBrand then return false
+	if expected == ast.noBrand then return false
 	let got = brandOf(c, p: p, ms: ms, e: e)
-	if not brandsConflict(expected, got: got) then return false
+	if not brandsConflict(p, ms: ms, expected: expected, got: got) then return false
 	let fix = castFix(ms.tree(), e: e, target: brandSpelling(c, p: p, b: expected))
 	checkFailFixed(c.modID, off: at, code: diag.errTypeMismatch, msg: wrong.words(brandName(p, b: expected), got: brandName(p, b: got), castable: false), fix: fix, errs: errs)
 	return true
@@ -135,7 +144,6 @@ end 'refusesBrand'
 // (refusesBrand). A variable of no brand takes the brand of the first value of one stored into it, in the order of the
 // source, as maxon's does, and keeps it.
 function refusesAssignedBrand(mutates c Checker, p ast.Project, ms ast.ModuleState, target ast.NodeID, value ast.NodeID, wrong Mismatch, at diag.U32, mutates errs diag.ErrorList) returns bool
-	if not c.checksBrands then return false
 	let k = ms.tree().kindOf(target)
 	if k == ast.NodeKind.memberExpr then return refusesBrand(c, p: p, ms: ms, e: value, expected: memberBrand(c, p: p, ms: ms, e: target), wrong: wrong, at: at, errs: errs)
 	if k != ast.NodeKind.nameExpr or not c.typing.names.has(target as Count) then return false
@@ -147,3 +155,36 @@ function refusesAssignedBrand(mutates c Checker, p ast.Project, ms ast.ModuleSta
 	end 'adopts'
 	return refusesBrand(c, p: p, ms: ms, e: value, expected: c.typing.locals[local].brand, wrong: wrong, at: at, errs: errs)
 end 'refusesAssignedBrand'
+
+// refusesJoinedBrand refuses the value of a branch, an arm or a fallback that carries another brand than the values it is
+// joined with (brandsConflict), as maxon refuses a merge of two brands. A match joins its arms one at a time: joined is the
+// brand of those before, which the arm's own brand becomes where they carried none (MatchState.brand).
+function refusesJoinedBrand(mutates c Checker, p ast.Project, ms ast.ModuleState, joined ast.Brand, value ast.NodeID, clash Clash, off diag.U32, mutates errs diag.ErrorList) returns bool
+	let got = brandOf(c, p: p, ms: ms, e: value)
+	if not brandsConflict(p, ms: ms, expected: joined, got: got) then return false
+	let a = brandName(p, b: joined)
+	let b = brandName(p, b: got)
+	match clash 'k'
+		arms then checkFail(c.modID, off: off, code: diag.errTypeMismatch, msg: diag.giveTypeMismatch(b, expected: a), errs: errs)
+		branches then checkFail(c.modID, off: off, code: diag.errMatchTypeMismatch, msg: diag.ternaryValueTypeMismatch(a, falseType: b), errs: errs)
+		fallback then checkFail(c.modID, off: off, code: diag.errErrorTypeMismatch, msg: diag.otherwiseTypeMismatch(b, expected: a), errs: errs)
+		other then checkFail(c.modID, off: off, code: diag.errTypeMismatch, msg: "the branches produce {a} and {b}", errs: errs)
+		operator(op) then panic("the operator '{op}' joins no brands")
+	end 'k'
+	return true
+end 'refusesJoinedBrand'
+
+// writesSelf is whether the type written at tr is `Self`.
+function writesSelf(t ast.Tree, tr ast.NodeID) returns bool
+	if tr == 0 or ast.typeRefIsTuple(t, id: tr) or t.listLen(ast.typeRefQualifierRef(t, id: tr)) > 0 then return false
+	return ast.typeRefName(t, id: tr) == "Self"
+end 'writesSelf'
+
+// paramBrand is the brand that the parameter spec of the function call calls takes: its own, or, for a `Self` parameter,
+// the brand of the value the method is called on, the left operand of a comparison.
+function paramBrand(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, spec ast.ParamSpec) returns ast.Brand
+	if spec.brand != ast.noBrand or not spec.takesSelf then return spec.brand
+	if ms.tree().kindOf(call) == ast.NodeKind.binaryExpr then return brandOf(c, p: p, ms: ms, e: ast.binaryExprL(ms.tree(), id: call))
+	if ms.tree().kindOf(call) == ast.NodeKind.callExpr then return receiverBrand(c, p: p, ms: ms, call: call)
+	return ast.noBrand
+end 'paramBrand'

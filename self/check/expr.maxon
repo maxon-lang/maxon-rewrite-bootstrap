@@ -998,7 +998,9 @@ function checkCond(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 	let off = offsetOf(c, p: p, ms: ms, node: e)
 	let thenGiven = expectedInterface(c, p: p, ms: ms, node: thenNode, t: thenTy, expect: expected, errs: errs)
 	let elseGiven = expectedInterface(c, p: p, ms: ms, node: elseNode, t: elseTy, expect: expected, errs: errs)
-	return joinTypes(c, p: p, ms: ms, off: off, clash: Clash.branches, a: thenGiven, b: elseGiven, errs: errs)
+	let joined = joinTypes(c, p: p, ms: ms, off: off, clash: Clash.branches, a: thenGiven, b: elseGiven, errs: errs)
+	if joined == ast.noType or refusesJoinedBrand(c, p: p, ms: ms, joined: brandOf(c, p: p, ms: ms, e: thenNode), value: elseNode, clash: Clash.branches, off: off, errs: errs) then return ast.noType
+	return joined
 end 'checkCond'
 
 // checkCast types a cast. The cast that is the default of a field is refused at the name of the field, as maxon places it, and a
@@ -1458,7 +1460,9 @@ function checkFallback(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		failJoin(c, p: p, ms: ms, off: off, clash: Clash.fallback, a: result, b: other, errs: errs)
 		return ast.noType
 	end 'kind'
-	return joinTypes(c, p: p, ms: ms, off: off, clash: Clash.fallback, a: result, b: other, errs: errs)
+	let joined = joinTypes(c, p: p, ms: ms, off: off, clash: Clash.fallback, a: result, b: other, errs: errs)
+	if joined == ast.noType or refusesJoinedBrand(c, p: p, ms: ms, joined: brandOf(c, p: p, ms: ms, e: ast.tryExprE(ms.tree(), id: e)), value: fallback, clash: Clash.fallback, off: off, errs: errs) then return ast.noType
+	return joined
 end 'checkFallback'
 
 // fallbackIsPlainLiteral is whether a fallback is an integer literal, negated or not: the only fallback that maxon holds to
