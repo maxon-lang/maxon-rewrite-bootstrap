@@ -965,11 +965,10 @@ error E3217: <fragment>:32:10: parameter `h` of the factory `Sink.create` is a `
 ```
 
 <!-- test: services.a-message-may-carry-a-value-at-an-interface-type -->
-<!-- skip: language difference: a message that calls through a function value or an interface, whose target the check cannot see, may wait on another party while it holds its service -->
 A value held at an interface type crosses a message whole: its witness names the conformer's own ownership
 walk and release, so the service becomes the one owner of the conformer and dispatches through it.
 ```maxon
-interface Shape
+interface Shape requires service
 	function area() returns Integer
 end 'Shape'
 
@@ -981,7 +980,7 @@ type Square implements Shape
 	end 'create'
 
 	function area() returns Integer
-		return self.side * self.side
+		return try self.side * self.side otherwise panic("out of range")
 	end 'area'
 end 'Square'
 
@@ -992,8 +991,8 @@ service Calc
 		return Self{count: 0}
 	end 'create'
 
-	export function measure(consumes s Shape)
-		self.count = self.count + s.area()
+	export function measure(mutates self, consumes s Shape)
+		self.count = try self.count + s.area() otherwise panic("out of range")
 	end 'measure'
 
 	export function total() returns Integer
@@ -13022,7 +13021,7 @@ total=4950 idleServicesHoldNoThread=true
 ```
 
 <!-- test: known-gap-a-promise-captured-by-a-closure-in-service-state-aborts-when-the-state-drops -->
-<!-- skip: language difference: a message that calls through a function value or an interface, whose target the check cannot see, may wait on another party while it holds its service -->
+<!-- skip: language difference: a message that calls through a function value, whose target the check cannot see, may wait on another party while it holds its service (E3221), where maxon counts the call as no wait -->
 ⚠ **A KNOWN GAP: THE STATE-FIELD REFUSAL SEES A PROMISE IN A FIELD'S TYPE, NOT ONE A CLOSURE CAPTURED.** `Keeper.size` is a
 function-typed field, so no `Promise` appears in the state's type and the build accepts it. The factory starts a coroutine,
 keeps its promise in a local array, and stores a closure that captures the array. The coroutine belongs to the strand that ran
@@ -14727,13 +14726,12 @@ error E3200: <fragment>:28:10: 'summarize(n)' is not isolated: only a clean call
 ```
 
 <!-- test: services.a-service-state-may-hold-a-value-at-an-interface-type -->
-<!-- skip: language difference: a message that calls through a function value or an interface, whose target the check cannot see, may wait on another party while it holds its service -->
 A service's own state may hold a value at an interface type: the `spawn` walks it through the conformer's
 witness, so the record the factory built crosses whole and dispatches on the service's green thread.
 ```maxon
 typealias Tally = int(0 to u64.max)
 
-interface Shape
+interface Shape requires service
 	function area() returns Tally
 end 'Shape'
 
@@ -14745,7 +14743,7 @@ type Square implements Shape
 	end 'create'
 
 	function area() returns Tally
-		return self.side * self.side
+		return try self.side * self.side otherwise panic("out of range")
 	end 'area'
 end 'Square'
 
@@ -14821,13 +14819,12 @@ end 'main'
 ```
 
 <!-- test: services.a-sent-interface-argument-crosses-through-its-witness -->
-<!-- skip: language difference: a message that calls through a function value or an interface, whose target the check cannot see, may wait on another party while it holds its service (E3221), where maxon counts the call as no wait -->
 A `let` binding held at an interface type is moved by the send, exactly as a `let` record is: the send walks it
 through its witness, and the service dispatches through it.
 ```maxon
 typealias Tally = int(0 to u64.max)
 
-interface Shape
+interface Shape requires service
 	function area() returns Tally
 end 'Shape'
 
@@ -14839,7 +14836,7 @@ type Square implements Shape
 	end 'create'
 
 	function area() returns Tally
-		return self.side * self.side
+		return try self.side * self.side otherwise panic("out of range")
 	end 'area'
 end 'Square'
 
@@ -14854,8 +14851,8 @@ service Calc
 		return Self{count: 0}
 	end 'create'
 
-	export function measure(consumes s Shape)
-		self.count = self.count + s.area()
+	export function measure(mutates self, consumes s Shape)
+		self.count = try self.count + s.area() otherwise panic("out of range")
 	end 'measure'
 
 	export function total() returns Tally
@@ -14943,12 +14940,11 @@ error E3200: <fragment>:52:13: 'shape' is not isolated: only a clean call, a `sw
 ```
 
 <!-- test: services.a-conformer-holding-a-string-crosses -->
-<!-- skip: language difference: a message that calls through a function value or an interface, whose target the check cannot see, may wait on another party while it holds its service (E3221), where maxon counts the call as no wait -->
 A conformer whose record holds a `String` is walked into that record as a field of it is, and crosses whole.
 ```maxon
 typealias Tally = int(0 to u64.max)
 
-interface Shape
+interface Shape requires service
 	function area() returns Tally
 end 'Shape'
 
@@ -14956,7 +14952,7 @@ type Label implements Shape
 	var text as String
 
 	static function create(text String) returns Self
-		return Self{text: text}
+		return Self{text: text.clone()}
 	end 'create'
 
 	function area() returns Tally
@@ -14975,8 +14971,8 @@ service Calc
 		return Self{count: 0}
 	end 'create'
 
-	export function measure(consumes s Shape)
-		self.count = self.count + s.area()
+	export function measure(mutates self, consumes s Shape)
+		self.count = try self.count + s.area() otherwise panic("out of range")
 	end 'measure'
 
 	export function total() returns Tally
@@ -15055,14 +15051,13 @@ end 'main'
 ```
 
 <!-- test: error.a-message-argument-that-does-not-implement-the-interface -->
-<!-- skip: language difference: a message that calls through a function value or an interface, whose target the check cannot see, may wait on another party while it holds its service (E3221), where maxon counts the call as no wait -->
 <!-- positions: moved -->
 A message argument at an interface-typed parameter widens as a call argument does, so a value whose type does
 not conform is refused.
 ```maxon
 typealias Tally = int(0 to u64.max)
 
-interface Shape
+interface Shape requires service
 	function area() returns Tally
 end 'Shape'
 
@@ -15207,14 +15202,13 @@ end 'main'
 ```
 
 <!-- test: services.interface-arguments-each-take-their-own-payload-slot -->
-<!-- skip: language difference: a message that calls through a function value or an interface, whose target the check cannot see, may wait on another party while it holds its service (E3221), where maxon counts the call as no wait -->
 Each interface-typed parameter of a message takes its witness half in the payload slot after its own, so a
 scalar parameter between two of them still reads its own slot, and a moved binding and a moved temporary cross in
 one send.
 ```maxon
 typealias Tally = int(0 to u64.max)
 
-interface Shape
+interface Shape requires service
 	function area() returns Tally
 end 'Shape'
 
@@ -15226,7 +15220,7 @@ type Square implements Shape
 	end 'create'
 
 	function area() returns Tally
-		return self.side * self.side
+		return try self.side * self.side otherwise panic("out of range")
 	end 'area'
 end 'Square'
 
@@ -15234,7 +15228,7 @@ type Label implements Shape
 	var text as String
 
 	static function create(text String) returns Self
-		return Self{text: text}
+		return Self{text: text.clone()}
 	end 'create'
 
 	function area() returns Tally
@@ -15257,9 +15251,9 @@ service Calc
 		return Self{calls: 0}
 	end 'create'
 
-	export function combine(consumes a Shape, scale Tally, consumes b Shape) returns Tally
-		self.calls = self.calls + 1
-		return a.area() * scale + b.area()
+	export function combine(mutates self, consumes a Shape, scale Tally, consumes b Shape) returns Tally
+		self.calls = try self.calls + 1 otherwise panic("out of range")
+		return try a.area() * scale + b.area() otherwise panic("out of range")
 	end 'combine'
 end 'Calc'
 
@@ -15278,7 +15272,7 @@ end 'main'
 ```
 
 <!-- test: borrow.a-handler-may-write-a-sent-interface-argument -->
-<!-- skip: language difference: a message that calls through a function value or an interface, whose target the check cannot see, may wait on another party while it holds its service (E3221), where maxon counts the call as no wait -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
 A handler may write an interface-typed parameter through its witness: the send moved the conformer to it.
 ```maxon
 typealias Tally = int(0 to u64.max)
@@ -15382,12 +15376,11 @@ end 'main'
 ```
 
 <!-- test: services.a-generic-conformer-crosses-inside-an-interface-value -->
-<!-- skip: language difference: a message that calls through a function value or an interface, whose target the check cannot see, may wait on another party while it holds its service -->
 A value held at an interface type whose conformer is an instance of a generic type crosses and dispatches.
 ```maxon
 typealias Tally = int(0 to u64.max)
 
-interface Shape
+interface Shape requires service
 	function area() returns Tally
 end 'Shape'
 
@@ -15395,12 +15388,12 @@ type Wrapper uses T implements Shape
 	var item as T
 	var side as Tally
 
-	static function create(item T, side Tally) returns Self
-		return Self{item: item, side: side}
+	static function create(item T, side Tally) returns Self where T implements Copyable
+		return Self{item: item.clone(), side: side}
 	end 'create'
 
 	function area() returns Tally
-		return self.side * self.side
+		return try self.side * self.side otherwise panic("out of range")
 	end 'area'
 end 'Wrapper'
 
@@ -17858,7 +17851,6 @@ end 'main'
 ```
 
 <!-- test: a-message-parameter-spelled-through-its-directory-as-a-struct-an-enum-and-an-interface -->
-<!-- skip: language difference: a message that calls through a function value or an interface, whose target the check cannot see, may wait on another party while it holds its service -->
 <!-- process: own -->
 Message parameters spelled `lib.Item`, `lib.Mode` and `lib.Named`, a struct, an enum and an interface declared in `lib/`, resolve through their declaring directory, so each message is sent, handled and answered: 3 + 10 + 5.
 ```maxon
@@ -17876,7 +17868,7 @@ export enum Mode
 	loud
 end 'Mode'
 
-export interface Named
+export interface Named requires service
 	function label() returns Count
 end 'Named'
 
@@ -17900,9 +17892,9 @@ service Store
 		return Self{seen: 0}
 	end 'create'
 
-	export function weigh(consumes item lib.Item) returns Count
+	export function weigh(mutates self, consumes item lib.Item) returns Count
 		let weight = item.weight
-		self.seen = self.seen + weight
+		self.seen = try self.seen + weight otherwise panic("out of range")
 		return self.seen
 	end 'weigh'
 
@@ -17920,7 +17912,10 @@ function main() returns ExitCode
 	let weighed = try await h.weigh(lib.Item.create(3)) otherwise panic("the store is open")
 	let loudness = try await h.volume(lib.Mode.loud) otherwise panic("the store is open")
 	let tagged = try await h.tag(lib.Plate.create(5)) otherwise panic("the store is open")
-	return (weighed + loudness + tagged) as ExitCode
+	let result = try (weighed + loudness + tagged) as ExitCode otherwise panic("out of range")
+	h.handle.shutdown()
+	h.wait()
+	return result
 end 'main'
 ```
 ```exitcode
@@ -18933,7 +18928,6 @@ end 'main'
 ```
 
 <!-- test: services.a-factory-takes-ten-arguments-of-mixed-kinds-on-the-service -->
-<!-- skip: language difference: a message that calls through a function value or an interface, whose target the check cannot see, may wait on another party while it holds its service -->
 Ten arguments — integers, floats and a value held at an interface type — travel to the service's thread in the order and
 register class the factory declares them in, and the interface value is released with its own witness.
 ```maxon
@@ -18941,7 +18935,7 @@ typealias Whole = int(i64.min to i64.max)
 
 typealias Area = float(f64.min to f64.max)
 
-interface Shape
+interface Shape requires service
 	function area() returns Area
 end 'Shape'
 
@@ -18962,7 +18956,7 @@ service Plot
 	var span as Area
 
 	static function create(a Whole, b Area, consumes shape Shape, c Whole, d Area, e Whole, f Area, g Whole, h Area, i Whole) returns Self
-		return Self{count: a + c + e + g + i, span: b + d + f + h + shape.area()}
+		return Self{count: try a + c + e + g + i otherwise panic("out of range"), span: b + d + f + h + shape.area()}
 	end 'create'
 
 	export function show()
@@ -19337,7 +19331,7 @@ refused
 ```
 
 <!-- test: services.a-throwing-factory-takes-ten-arguments-of-mixed-kinds-on-the-service -->
-<!-- skip: language difference: a message that calls through a function value or an interface, whose target the check cannot see, may wait on another party while it holds its service -->
+<!-- skip: language difference: a service has one owner, which the scope that holds it ends, and the conversion writes the end only where a local holds the owner: here a try statement whose handler runs off its end spawns it, and a binding of the owner would be a try used for its value with none on the error path -->
 The spawner's wait costs the start record nothing: ten arguments — integers, floats and a value held at an interface
 type — reach a throwing factory in the order and register class it declares them in, and one that fails releases the
 interface value with its own witness.

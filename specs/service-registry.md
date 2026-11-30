@@ -1275,7 +1275,7 @@ typealias Integer = int(i64.min to i64.max)
 ```
 
 <!-- test: error.an-await-cycle-through-a-second-implementer -->
-<!-- skip: language difference: a method that meets a requirement may wait, since a call through an interface or a function value is one that may, which a message that makes it may not, where maxon counts such a call as no wait and refuses the method (E3210) -->
+<!-- skip: language difference: a method that meets a requirement may wait on another party unless its interface requires service, where maxon refuses every requirement that waits (E3210), so what is left is the E3221 of the message that waits while it holds its service -->
 <!-- positions: moved -->
 `Innocent`, the first implementer of `Echo`, awaits nothing. `Relay`, the second, awaits `Bouncer`, and
 `Bouncer` awaits through an `Echo.handle`, which may hold a `Relay`, so the two could wait on each other. A

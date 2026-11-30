@@ -52,6 +52,8 @@ let fixKindFreeze = "freeze"
 
 let fixKindArm = "arm"
 
+export let fixKindRequiresService = "requires service"
+
 // fixPanicText is what the panic of a try that a fix writes says: the failure it stands for, which the program never
 // expected.
 let fixPanicText = "out of range"
@@ -1334,3 +1336,39 @@ function boundEdits(t ast.Tree, place ast.BoundPlace, param String, bound String
 	edits.push(diag.FixEdit.insert(t.module, at: at32(place.at), text: text))
 	return edits
 end 'boundEdits'
+
+// requiresServiceFix declares the interface iface as requiring service, at the end of the first line of its declaration,
+// after its extends and where clauses, in the module of the program that declares it: what E3221 names for a holder that
+// calls through it. An interface of the library or the runtime is not the program's to change.
+export function requiresServiceFix(p ast.Project, ms ast.ModuleState, iface ast.TypeID) returns diag.Fix
+	let entry = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: iface))
+	if not entry.hasDecl or entry.requiresService then return diag.Fix.none()
+	let m = ast.modIndex(entry.decl.module)
+	if p.modules[m].isLibrary or p.modules[m].isRuntime or p.modules[m].isCompiler then return diag.Fix.none()
+	match p.modules[m].decls[entry.decl.ordinal as Count] 'declared'
+		interfaceDecl(d) then return requiresServiceHeaderFix(p.modules[m].tree, decl: d.id)
+		typeDecl(_) then return diag.Fix.none()
+		funcDecl(_) then return diag.Fix.none()
+		constDecl(_) then return diag.Fix.none()
+		enumDecl(_) then return diag.Fix.none()
+		unionDecl(_) then return diag.Fix.none()
+		aliasDecl(_) then return diag.Fix.none()
+		extensionDecl(_) then return diag.Fix.none()
+	end 'declared'
+end 'requiresServiceFix'
+
+// requiresServiceHeaderFix writes 'requires service' at the end of the header of the interface declared at decl, before a
+// comment that ends the line.
+function requiresServiceHeaderFix(t ast.Tree, decl ast.NodeID) returns diag.Fix
+	var at = t.startOf(decl) as Count
+	let size = t.text.byteLength()
+	while at < size and t.text.byteAt(at) != newlineByte and not holdsAt(t.text, at: at, word: "//") 'header'
+		at = at + 1
+	end 'header'
+	while at > 0 and (t.text.byteAt(at - 1) == spaceByte or t.text.byteAt(at - 1) == tabByte or t.text.byteAt(at - 1) == carriageReturnByte) 'blank'
+		at = at - 1
+	end 'blank'
+	var edits = diag.FixEdits.create(0)
+	edits.push(diag.FixEdit.insert(t.module, at: at32(at), text: " {fixKindRequiresService}"))
+	return fixOf(fixKindRequiresService, edits: edits)
+end 'requiresServiceHeaderFix'

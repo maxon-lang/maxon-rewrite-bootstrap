@@ -342,6 +342,7 @@ error E4014: <fragment>:19:6: type 'Ping' reaches a service handle that reaches 
 ```
 
 <!-- test: a-service-holding-an-interface-implemented-by-a-generic-over-its-own-handle-is-refused -->
+<!-- skip: language difference: a service has one owner, which the scope that holds it ends, and the conversion writes the end only where a local holds the owner: here a holder keeps it, a field of an owned value, an element or a service's state, or what its handle was handed on to (README, Where it differs from Maxon: Services) -->
 <!-- positions: moved -->
 `Echo` holds a `Sink`, and `Box with Echo.handle` implements `Sink`: the interface field may hold a `Box` whose type argument is `Echo`'s handle, so the walk substitutes the argument of the generic conformer.
 ```maxon
@@ -392,7 +393,7 @@ error E4014: <fragment>:23:6: type 'Echo' reaches a service handle that reaches 
 ```
 
 <!-- test: a-function-typed-field-is-accepted-when-no-closure-captures-a-handle-that-reaches-its-service -->
-<!-- skip: language difference: a message that calls through a function value or an interface, whose target the check cannot see, may wait on another party while it holds its service -->
+<!-- skip: language difference: a message that calls through a function value, whose target the check cannot see, may wait on another party while it holds its service (E3221), where maxon counts the call as no wait -->
 <!-- procs: 1 -->
 <!-- preempt: off -->
 `Echo` keeps a function value, and a closure elsewhere captures a handle to `Logger`, a service whose state holds no function value: the function field reaches `Logger` and `Logger` reaches nothing back.

@@ -188,10 +188,12 @@ end 'causeSkipLine'
 typealias Flags = Array with bool
 
 // Kept is what fix leaves alone in a test that expects a compile error and that minimaxon refuses with the code it expects:
-// the errors the test expects, as diagnosticPlaces writes them, and every diagnostic but a missing try and an owner of a service
-// left unended. The check reports every missing try of a function, so where maxon's test has one that it is about and a later
-// operation that maxon checks at run time, both are reported, and only the second gets its try; and maxon's test lets its
-// services run on past main, whose ends the conversion writes as it does in a test that runs. A diagnostic is an expected one when it names the
+// the errors the test expects, as diagnosticPlaces writes them, and every diagnostic but a missing try, an owner of a service
+// left unended and a message that calls through an interface that does not require service. The check reports every missing
+// try of a function, so where maxon's test has one that it is about and a later operation that maxon checks at run time, both
+// are reported, and only the second gets its try; maxon's test lets its services run on past main, whose ends the conversion
+// writes as it does in a test that runs; and maxon's message may call through any interface, which is one that requires
+// service here. A diagnostic is an expected one when it names the
 // expected place, or only its line where the test's positions are moved, whose columns are not minimaxon's; an expectation
 // that names no place keeps every error of its code.
 type Kept
@@ -216,7 +218,7 @@ type Kept
 
 	// leaves is whether fix leaves the diagnostic alone: it is no missing try, or it is one the test expects.
 	function leaves(e diag.CompileError) returns bool
-		if e.code != diag.errUncheckedFailure and not isOwnerFix(e.fix) then return true
+		if e.code != diag.errUncheckedFailure and not isOwnerFix(e.fix) and e.fix.kind != check.fixKindRequiresService then return true
 		let got = diagnosticPlaces(diagnosticText(e, sections: sections))
 		for want in places 'places'
 			if got == want or hasPrefix(got, prefix: "{want}{placeEnd}") then return true

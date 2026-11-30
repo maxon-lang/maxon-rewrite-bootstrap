@@ -6264,7 +6264,10 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   a service's messages on one runner, up to 64 a turn; here each is its own behaviour on the one cown.
 - **Holders never wait** (`E3221`): a message or a factory of a `service` the module declares, or of a `type` it spawns, that keeps a reply, starts a
   service whose factory throws, calls through a function value or an interface, whose target the check cannot see (an
-  interface that requires service excepted), or calls a function that may do one of these, is refused, so services never wait on each other in a cycle. A function of
+  interface that requires service excepted), or calls a function that may do one of these, is refused, so services never wait on each other in a cycle. Where
+  what it cannot see is a call through an interface that the program declares, the error names the interface and `fix` declares it
+  `requires service` after its `extends` and `where` clauses (`check.requiresServiceFix`), which holds its conformers' methods to a
+  message's rules in their place (the bullet "An interface that requires service"). A function of
   another module is judged by what its module's check published (`ast.Typing.waiting`), one that published nothing as one
   that may wait; a `service` is held to the rule at its declaration, in its own module, and a `type` of another module that this one
   spawns here, at the spawn. **A function value passed as an argument is judged where it is written**, with no marker on

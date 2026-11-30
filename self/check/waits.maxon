@@ -37,8 +37,10 @@ export type WaitFact
 	export var partyWaits as bool
 	// blind is whether a call of the function is one the check cannot see into (a function value, an interface that does not
 	// require service), which partyWaits counts as a wait on another party; a method that meets a requirement of an
-	// interface that requires service is refused for it apart from a reply it waits on (requirements.maxon).
+	// interface that requires service is refused for it apart from a reply it waits on (requirements.maxon); blindVia is the
+	// interface of its first call through one, none where all are through function values.
 	export var blind as bool
+	export var blindVia as ast.TypeID
 	export var sends as UnpolicedSends
 	// params are the function-valued parameters the function calls itself, and passes the function values it passes to its
 	// calls that are not written there, which each call of it, and each of those calls, judges by what it is given.
@@ -49,7 +51,7 @@ export type WaitFact
 	export var named as ast.FuncIDList
 
 	export static function make(waits bool, consumes calls WaitCallList, consumes bounds ast.BoundCallList) returns WaitFact
-		return WaitFact{waits: waits, calls: calls, bounds: bounds, partyWaits: false, blind: false, sends: UnpolicedSends.create(0), params: ast.ParamIndexList.create(0), passes: PassedValues.create(0), named: ast.FuncIDList.create(0)}
+		return WaitFact{waits: waits, calls: calls, bounds: bounds, partyWaits: false, blind: false, blindVia: ast.noType, sends: UnpolicedSends.create(0), params: ast.ParamIndexList.create(0), passes: PassedValues.create(0), named: ast.FuncIDList.create(0)}
 	end 'make'
 end 'WaitFact'
 
@@ -108,22 +110,30 @@ export enum PartyCause
 	otherModule
 end 'PartyCause'
 
-// PartyWhy is the first cause the wait inference found since it was cleared, and the function it was found in: a method that
-// meets a requirement of an interface that requires service is refused for it in words that name it (requirements.maxon).
+// PartyWhy is the first cause the wait inference found since it was cleared, the function it was found in, and for a call
+// the check cannot see that goes through an interface, that interface: a method that meets a requirement of an interface
+// that requires service is refused for it in words that name it (requirements.maxon), and a holder is told to declare the
+// interface as requiring service (services.maxon).
 export type PartyWhy
 	export var cause as PartyCause
 	export var at as ast.FuncID
+	export var via as ast.TypeID
 
 	export static function none() returns PartyWhy
-		return PartyWhy{cause: PartyCause.noCause, at: ast.noFunc}
+		return PartyWhy{cause: PartyCause.noCause, at: ast.noFunc, via: ast.noType}
 	end 'none'
 
 	export function note(mutates self, found PartyCause, place ast.FuncID)
+		self.noteVia(found, place: place, through: ast.noType)
+	end 'note'
+
+	export function noteVia(mutates self, found PartyCause, place ast.FuncID, through ast.TypeID)
 		if self.cause == PartyCause.noCause 'first'
 			self.cause = found
 			self.at = place
+			self.via = through
 		end 'first'
-	end 'note'
+	end 'noteVia'
 end 'PartyWhy'
 
 export typealias WaitFacts = table.IntMap with WaitFact
@@ -147,6 +157,7 @@ function startWaits(mutates c Checker)
 	c.waitNow = false
 	c.partyWaitNow = false
 	c.blindNow = false
+	c.blindViaNow = ast.noType
 	c.waitCalls = WaitCallList.create(0)
 	c.waitBounds = ast.BoundCallList.create(0)
 	c.waitSends = UnpolicedSends.create(0)
@@ -161,6 +172,7 @@ function finishWaits(mutates c Checker)
 	var fact = WaitFact.make(c.waitNow, calls: exchange(c.waitCalls, value: WaitCallList.create(0)), bounds: exchange(c.waitBounds, value: ast.BoundCallList.create(0)))
 	fact.partyWaits = c.partyWaitNow
 	fact.blind = c.blindNow
+	fact.blindVia = c.blindViaNow
 	fact.sends = exchange(c.waitSends, value: UnpolicedSends.create(0))
 	fact.params = exchange(c.waitParams, value: ast.ParamIndexList.create(0))
 	fact.passes = exchange(c.waitPasses, value: PassedValues.create(0))
@@ -199,7 +211,7 @@ function noteCallWaits(mutates c Checker, p ast.Project, ms ast.ModuleState, cal
 			c.waitNow = true
 			return
 		end 'service'
-		noteBoundCall(c, p: p, ms: ms, call: call, receiver: receiver)
+		noteBoundCall(c, p: p, ms: ms, call: call, receiver: receiver, via: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: requirement).ownerTy)
 		return
 	end 'bound'
 	if k != ast.CallKind.callFunction and k != ast.CallKind.callStatic and k != ast.CallKind.callMethod then return
@@ -360,11 +372,12 @@ end 'passesUnseen'
 
 // noteBoundCall notes a call through a bound of a type parameter: it may wait, as an unknown may, and what it waits for is
 // judged at each instance's type argument. A receiver that is no type parameter of the function stays an unknown.
-function noteBoundCall(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, receiver ast.TypeID)
+function noteBoundCall(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, receiver ast.TypeID, via ast.TypeID)
 	c.waitNow = true
 	let callee = ast.callExprCallee(ms.tree(), id: call)
 	let param = ast.contentType(ms.types, reads: p.types, t: receiver)
 	if ms.tree().kindOf(callee) != ast.NodeKind.memberExpr or ast.typeKind(ms.types, reads: p.types, t: param) != ast.TypeKind.typeParam 'unknown'
+		if c.blindViaNow == ast.noType and via != ast.noType and ast.typeKind(ms.types, reads: p.types, t: via) == ast.TypeKind.interfaceTy then c.blindViaNow = via
 		c.partyWaitNow = true
 		c.blindNow = true
 		return
@@ -484,7 +497,7 @@ function waitingAt(c Checker, p ast.Project, ms ast.ModuleState, fid ast.FuncID,
 	if not c.waits.find(fid as Count, slot: slot) then return ast.Waiting.waitsNever
 	let fact = c.waits.valueAt(slot)
 	if fact.partyWaits 'party'
-		walk.why.note(PartyCause.callUnseen if fact.blind else PartyCause.replyKept, place: fid)
+		walk.why.noteVia(PartyCause.callUnseen if fact.blind else PartyCause.replyKept, place: fid, through: fact.blindVia)
 		return ast.Waiting.waitsOnParty
 	end 'party'
 	if passesUnseen(c, p: p, ms: ms, fact: fact, walk: walk) 'passesUnseen'

@@ -1149,7 +1149,7 @@ error E3222: <fragment>:29:7: Cannot pass a value as 'sink', which is declared a
 ```
 
 <!-- test: error.a-reply-holder-cannot-be-returned-as-an-interface-value -->
-<!-- skip: language difference: a message that calls through a function value or an interface, whose target the check cannot see, may wait on another party while it holds its service (E3221), where maxon counts the call as no wait -->
+<!-- skip: language difference: a message that calls through an interface that does not require service may wait on another party while it holds its service (E3221), where maxon counts the call as no wait, and the fix that declares the interface 'requires service' does not reach it, since the error the test expects is of an earlier stage of the check, past which a check for the fixes does not run -->
 <!-- positions: moved -->
 The same holds at a `return` into an interface-typed result.
 ```maxon
@@ -1197,7 +1197,7 @@ error E3222: <fragment>:19:2: Cannot return a value from 'wrap' as the interface
 ```
 
 <!-- test: error.a-reply-holder-cannot-be-stored-in-an-interface-field -->
-<!-- skip: language difference: a message that calls through a function value or an interface, whose target the check cannot see, may wait on another party while it holds its service (E3221), where maxon counts the call as no wait -->
+<!-- skip: language difference: a message that calls through an interface that does not require service may wait on another party while it holds its service (E3221), where maxon counts the call as no wait, and the fix that declares the interface 'requires service' does not reach it, since the error the test expects is of an earlier stage of the check, past which a check for the fixes does not run -->
 <!-- positions: moved -->
 The same holds at a store into an interface-typed field.
 ```maxon

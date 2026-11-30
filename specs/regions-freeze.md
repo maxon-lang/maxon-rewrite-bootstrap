@@ -385,7 +385,6 @@ frozen-tag-with-a-heap-string:2 cell-tag-with-a-heap-string:2 1000 1000
 ```
 
 <!-- test: a-frozen-interface-holder-is-read-by-two-services -->
-<!-- skip: language difference: a message that calls through a function value or an interface, whose target the check cannot see, may wait on another party while it holds its service -->
 <!-- procs: 4 -->
 The same frozen `Holder` is handed `immutable` to two services, which read it three hundred times each at once, so every read of the `Labeled` and its `String` and array steps counts both strands hold; a spawned service is what makes the witness tables carry the walk that marks the graph shared.
 
@@ -394,7 +393,7 @@ typealias Tally = int(0 to 1000000)
 
 typealias TallyArray = Array with Tally
 
-interface Labeled
+interface Labeled requires service
 	function label() returns String
 end 'Labeled'
 
@@ -403,10 +402,10 @@ type Tag implements Labeled
 	let marks as TallyArray
 
 	static function create(name String) returns Self
-		let marks = TallyArray.create(0)
+		var marks = TallyArray.create(0)
 		marks.push(1)
 		marks.push(2)
-		return Self{name: name, marks: marks}
+		return Self{name: name.clone(), marks: marks}
 	end 'create'
 
 	function label() returns String
@@ -417,7 +416,7 @@ end 'Tag'
 type Holder
 	let item as Labeled
 
-	static function create(item Labeled) returns Self
+	static function create(consumes item Labeled) returns Self
 		return Self{item: item}
 	end 'create'
 
@@ -444,8 +443,8 @@ function main() returns ExitCode
 	let frozen = freeze(Holder.create(Tag.create("frozen-tag-with-a-heap-string")))
 	let one = spawn Reader.create()
 	let two = spawn Reader.create()
-	let first = try one.passes(frozen, rounds: 300) otherwise panic("main: a fresh reader accepts its only request")
-	let second = try two.passes(frozen, rounds: 300) otherwise panic("main: a fresh reader accepts its only request")
+	let first = try one.passes(frozen.clone(), rounds: 300) otherwise panic("main: a fresh reader accepts its only request")
+	let second = try two.passes(frozen.clone(), rounds: 300) otherwise panic("main: a fresh reader accepts its only request")
 	let a = await first
 	let b = await second
 	one.shutdown()
