@@ -1090,7 +1090,7 @@ end 'namesReservedSurface'
 // makes, which no fix writes to a range that no alias names.
 function uncheckedFix(p ast.Project, ms ast.ModuleState, t ast.Tree, why Unchecked, site ast.NodeID) returns diag.Fix
 	return match why 'why'
-		returned(ty, value) gives returnFix(t, e: value, target: nameOfType(p, ms: ms, t: ty)) if castNameable(p, ms: ms, target: ty) else diag.Fix.none()
+		returned(ty, value) gives integerReturnFix(p, ms: ms, e: value, target: ty)
 		call(_) gives tryFix(t, e: site)
 		index(_, _) gives tryFix(t, e: site)
 		access(_, _, _) gives tryFix(t, e: site)
@@ -1126,10 +1126,9 @@ end 'coveringFix'
 // armsReturnFix converts each of the values of a match's arms that may not fit the type ty that a return converts the match
 // to, as returnFix converts the value of a return.
 function armsReturnFix(p ast.Project, ms ast.ModuleState, arms ast.U32List, ty ast.TypeID) returns diag.Fix
-	if not castNameable(p, ms: ms, target: ty) then return diag.Fix.none()
 	var edits = diag.FixEdits.create(0)
 	for i in 0 upto arms.count() 'arms'
-		let one = returnFix(ms.tree(), e: arms[i] as ast.NodeID, target: nameOfType(p, ms: ms, t: ty))
+		let one = integerReturnFix(p, ms: ms, e: arms[i] as ast.NodeID, target: ty)
 		if not one.isSome() then return diag.Fix.none()
 		edits.append(one.edits)
 	end 'arms'

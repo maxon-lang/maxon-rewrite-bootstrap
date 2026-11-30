@@ -952,7 +952,7 @@ function checkLet(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 		var fix = diag.Fix.none()
 		let alias = operandAlias(c, p: p, ms: ms, e: initNode)
 		if typeIsAnonInt(ms.types, reads: p.types, t: t) and alias != ast.noType 'named'
-			fix = returnFix(ms.tree(), e: initNode, target: nameOfType(p, ms: ms, t: alias))
+			fix = integerReturnFix(p, ms: ms, e: initNode, target: alias)
 		end 'named'
 		checkFailFixed(c.modID, off: exprOffset(c, p: p, ms: ms, node: initNode), code: diag.errExpressionError, msg: diag.varStartsFromBareNumber(), fix: fix, errs: errs)
 		bindLet(c, p: p, ms: ms, s: s, name: name, t: ast.noType, isVar: isVar, off: off, errs: errs)

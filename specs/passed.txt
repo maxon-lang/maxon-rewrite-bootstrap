@@ -10450,6 +10450,7 @@ where-clauses.md: where-clauses.a-static-ordering-element-reads-takes-the-call-s
 where-clauses.md: where-clauses.a-static-ordering-type-parameter-values-takes-the-call-sites-tables
 where-clauses.md: where-clauses.a-static-reading-a-witness-called-in-a-closure-passed-to-map
 where-clauses.md: where-clauses.a-static-takes-the-call-sites-tables-when-it-dispatches
+where-clauses.md: where-clauses.a-static-with-conditional-witnesses-called-in-a-closure-passed-to-map @x64-windows,x64-linux
 where-clauses.md: where-clauses.a-witness-only-static-called-through-self-from-an-instance-method
 where-clauses.md: where-clauses.and-violation
 where-clauses.md: where-clauses.concrete-static-beside-witness-dispatch
