@@ -575,7 +575,7 @@ function forElement(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	if elem == ast.noType then return ast.noType
 	// A cursor whose current() lends its element lends it to the variable, as an array's loop does.
 	lent = iterationOf(c, s: s).current.result == ast.ResultConv.resultBorrowed and ast.isManagedType(ms.types, reads: p.types, t: elem)
-	return elem
+	return walkedElement(c, p: p, ms: ms, source: source, elem: elem)
 end 'forElement'
 
 // enumeratedMethod is the call that a for walks a collection through with the index of each element, `for (i, x) in

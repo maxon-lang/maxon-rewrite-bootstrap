@@ -4484,6 +4484,7 @@ interface-extensions.md: extension-with-self
 interface-extensions.md: extension-with-substitution-dependent-closure
 interface-extensions.md: interface-extensions.a-conformers-own-declaration-still-shadows-an-extensions
 interface-extensions.md: interface-extensions.a-payload-free-enum-keeps-the-hash-and-equals-the-compiler-grants
+interface-extensions.md: iterable-extension-methods-run-on-a-map-and-a-set @x64-windows,x64-linux
 interface-extensions.md: stdlib-map-on-array
 interface-extensions.md: stdlib-map-on-map
 interface-extensions.md: stdlib-map-on-map-with-function

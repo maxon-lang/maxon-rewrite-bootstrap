@@ -80,12 +80,18 @@ end 'checkArrayLit'
 
 // isLibraryMap is whether t is an instance of the standard library's Map, the type of a map literal.
 function isLibraryMap(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
+	return isLibraryType(p, ms: ms, t: t, module: ast.libraryMapModule, name: ast.libraryMapName)
+end 'isLibraryMap'
+
+// isLibraryType is whether t is an instance of the standard library's type of that name, declared in its module of that
+// name.
+function isLibraryType(p ast.Project, ms ast.ModuleState, t ast.TypeID, module String, name String) returns bool
 	let origin = ast.originOf(ms.types, reads: p.types, t: t)
-	return match consumes ast.libraryModuleNamed(p, name: ast.libraryMapModule) 'library'
-		some(holder) gives ast.typeEntry(ms.types, reads: p.types, t: origin).decl.module == holder and ast.typeEntry(ms.types, reads: p.types, t: origin).name == ast.libraryMapName
+	return match consumes ast.libraryModuleNamed(p, name: module) 'library'
+		some(holder) gives ast.typeEntry(ms.types, reads: p.types, t: origin).decl.module == holder and ast.typeEntry(ms.types, reads: p.types, t: origin).name == name
 		none gives false
 	end 'library'
-end 'isLibraryMap'
+end 'isLibraryType'
 
 // mapInitName is the static function of the library's Map that a map literal calls, maxon's: it reads the keys and the
 // values from two buffers, in the order they are written, into a new map.

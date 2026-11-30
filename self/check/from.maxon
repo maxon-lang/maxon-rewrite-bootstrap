@@ -73,6 +73,52 @@ function growableElement(p ast.Project, mutates ms ast.ModuleState, element ast.
 	return ast.internIntRange(ms.types, reads: p.types, aliasName: "", minVal: ast.I128.i64Min(), maxVal: ast.I128.i64Max(), inferred: true)
 end 'growableElement'
 
+// walkedElement is the type that a for binds each element of source to, where the collection's elements are of type
+// elem. A let bound to the library's Set or List written from a literal of bare numbers, whose element growableElement
+// widened to the full range, gives the range the literal's numbers span: a let is never written, and a Set or a List can
+// change only through a `mutates` or `consumes` use, which a let refuses (README, "Primitives"). The collection keeps its
+// full-range type, so every other use reads it as before. Any other source gives elem.
+function walkedElement(c Checker, p ast.Project, mutates ms ast.ModuleState, source ast.NodeID, elem ast.TypeID) returns ast.TypeID
+	let e = ast.through(ms.tree(), e: source)
+	if ms.tree().kindOf(e) != ast.NodeKind.nameExpr or not c.typing.names.has(e as Count) then return elem
+	if nameInfoOf(c.typing, node: e).kind != ast.NameKind.nameLocal then return elem
+	let literal = grownLiteral(c, p: p, ms: ms, local: nameInfoOf(c.typing, node: e).local)
+	if literal == 0 then return elem
+	let elemsRef = ast.collectionLitExprElemsRef(ms.tree(), id: literal)
+	var lo = ast.I128.zero()
+	var hi = ast.I128.zero()
+	for i in 0 upto ms.tree().listLen(elemsRef) 'each'
+		let number = ms.tree().listAt(elemsRef, index: i) as ast.NodeID
+		if ms.tree().kindOf(number) != ast.NodeKind.intLit then return elem
+		var value = ast.intLitMagnitude(ms.tree(), id: number)
+		if ast.intLitNegative(ms.tree(), id: number) then value = value.neg()
+		if i == 0 or value.lt(lo) then lo = value.clone()
+		if i == 0 or value.gt(hi) then hi = value.clone()
+	end 'each'
+	let spanned = ast.internIntRange(ms.types, reads: p.types, aliasName: "", minVal: lo, maxVal: hi, inferred: true)
+	if growableElement(p, ms: ms, element: spanned) != elem then return elem
+	return spanned
+end 'walkedElement'
+
+// grownLiteral is the array literal that the local is a let of the library's Set or List written from, `let s = Set from
+// [1, 2]`, and 0 where it is no such let. A closure's capture of the let reads the let.
+function grownLiteral(c Checker, p ast.Project, ms ast.ModuleState, local ast.LocalID) returns ast.NodeID
+	let entry = try c.typing.locals.get(local as Count) otherwise panic("check: a name reads a local that is not declared")
+	if entry.isCapture 'captured'
+		let outer = capturedFrom(c, inner: local)
+		return grownLiteral(c, p: p, ms: ms, local: outer) if outer != ast.noLocal else 0 as ast.NodeID
+	end 'captured'
+	if entry.isVar or entry.isParam or entry.definedAt == 0 or ms.tree().kindOf(entry.definedAt) != ast.NodeKind.letStmt then return 0 as ast.NodeID
+	if not isLibraryType(p, ms: ms, t: entry.ty, module: ast.librarySetModule, name: ast.librarySetName) and not isLibraryType(p, ms: ms, t: entry.ty, module: ast.libraryListModule, name: ast.libraryListName) 'other'
+		return 0 as ast.NodeID
+	end 'other'
+	let init = ast.through(ms.tree(), e: ast.letStmtInit(ms.tree(), id: entry.definedAt))
+	if init == 0 or ms.tree().kindOf(init) != ast.NodeKind.fromExpr then return 0 as ast.NodeID
+	let value = ast.fromExprValue(ms.tree(), id: init)
+	if ms.tree().kindOf(value) != ast.NodeKind.collectionLitExpr or ms.tree().listLen(ast.collectionLitExprValuesRef(ms.tree(), id: value)) > 0 then return 0 as ast.NodeID
+	return value
+end 'grownLiteral'
+
 // checkFromFixedArray types a fixed array written from an array literal: an array of the element its head states, or of
 // the one the elements give, whose count is the literal's. A head that states a count takes a literal of as many elements.
 function checkFromFixedArray(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, ty ast.TypeID, value ast.NodeID, mutates errs diag.ErrorList) returns ast.TypeID

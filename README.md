@@ -5217,7 +5217,13 @@ takes another). The elements are moved into the array `init` takes, `Set` and a 
 type comes from the head where it states the type's arguments (`Codes from [5, 6]` over `typealias Codes = Set with Code`),
 and over the bare name of a generic type from the literal's elements, through the type argument that `with Element` names
 (`Set from ["a", "b"]` is a `Set with String`; bare numbers take `FullRangeInt`, as in a bare `List from`), so a type
-whose other arguments the literal leaves open is `E3179`. The empty literal gives no element, here as for an array
+whose other arguments the literal leaves open is `E3179`. The variable of a `for` over a `let` bound to the bare `Set from`
+or `List from` of integer literals, and the element of its `enumerated()`, takes the range the numbers span instead
+(`for x in s` over `let s = Set from [1, 2]` binds an `int(1 to 2)`, which adds to a `Count` with a `try` where the
+full range is `E3005`): a `let` is never written, and the library's `Set` and `List` change only through a `mutates` or
+`consumes` use, which a `let` refuses, so every element is one of the literal's. The collection keeps `FullRangeInt`, so
+every other use of it is as before, and over a `var`, an element the head states by an alias or a literal of other expressions the variable is of
+the collection's element. The empty literal gives no element, here as for an array
 (`E2015`). A type is written from a string literal, `Type from "text"`, which is `Type.init("text")`:
 the type says `implements InitableFromStringLiteral` (`E3005`, "Type 'T' does not conform to InitableFromStringLiteral",
 at the type's name, when it does not) and declares `static function init(value String) returns Self`. `FilePath` is one:
@@ -7381,6 +7387,11 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   `Small`, `E3005`, where maxon's full-range value reaches `show` and fails its range check at run time), and a literal
   above `i64.max` fits the parameter (`id(0xFFFFFFFFFFFFFFFF)`, where maxon refuses the literal, `E2011`). The spec tests
   that pin those two are skipped with that reason.
+- **A `for` over a `let` Set or List of bare numbers binds the range they span** (see "Primitives", "`Type from
+  value`"): over `let s = Set from [1, 2]`, `total + x` adds a `Count` and an `int(1 to 2)`, which takes a `try` for the
+  sum's overflow (`E3057`), where maxon's element is the full-range integer and its sum is checked at run time. Over a `var`,
+  or a literal with a negative number, the element still has no 64-bit word in common with a `Count` (`E3005`), where
+  maxon accepts the sum with its run-time check.
 - **A range that names no alias is a type.** A `let` of a number whose range only the analysis gives
   (`let m = try 1 shl k otherwise panic(...)`) has that range, as any unnamed range does, where maxon refuses a `let` of a
   number whose range it cannot know (`E2004`) and asks for a cast. The spec test that pins it is skipped with that reason.

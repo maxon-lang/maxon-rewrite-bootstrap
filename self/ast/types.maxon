@@ -2688,6 +2688,12 @@ end 'leadingParams'
 // that implements BuiltinDictionaryLiteral (README, "Where it differs from Maxon").
 export let libraryMapName = "Map"
 
+// librarySetName and libraryListName are the standard library's Set and List (its librarySetModule and libraryListModule),
+// whose `init` from a literal holds exactly the literal's elements.
+export let librarySetName = "Set"
+
+export let libraryListName = "List"
+
 // libraryRangeName and libraryOpenRangeName are the types a range value makes, `a to b` and `a upto b`, the standard
 // library's (its libraryRangeModule), as maxon's are.
 export let libraryRangeName = "Range"

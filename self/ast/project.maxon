@@ -865,6 +865,10 @@ export let libraryCoreModule = "core"
 
 export let libraryMapModule = "map"
 
+export let librarySetModule = "set"
+
+export let libraryListModule = "list"
+
 export let libraryRangeModule = "range"
 
 export let libraryHelpersModule = "_helpers"
