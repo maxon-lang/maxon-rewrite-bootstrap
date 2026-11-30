@@ -6414,16 +6414,16 @@ extension Field
 end 'Field'
 
 function buildFields(n Integer) returns FieldArray
-	let out = FieldArray.create(0)
+	var out = FieldArray.create(0)
 	out.push(Field.create(n))
 	return out
 end 'buildFields'
 
 function main() returns ExitCode
-	let s = SmallArray.create(0)
+	var s = SmallArray.create(0)
 	s.push(3)
 	let f = Field.create(1)
-	return (f.runIt(buildFields) + (s.count() as Integer)) as ExitCode
+	return try (f.runIt(buildFields) + (s.count() as Integer)) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

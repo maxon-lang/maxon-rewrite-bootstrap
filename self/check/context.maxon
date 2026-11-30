@@ -1428,6 +1428,12 @@ function failUnknownType(c Checker, p ast.Project, ms ast.ModuleState, tr ast.No
 		diag.pushUnqualifiedError(errs, code: code, message: message, module: c.modID, offset: off, name: tName.clone())
 		return
 	end 'bare'
+	if c.failedBefore 'refused'
+		// The resolve refuses a qualified name that it finds no visible declaration for (E3008, E2073), which is why the check
+		// finds none.
+		diag.pushConsequence(errs, code: code, message: message, module: c.modID, offset: off)
+		return
+	end 'refused'
 	checkFailCaused(c.modID, off: off, code: code, msg: message, cause: diag.rawSurfaceCause(tName), errs: errs)
 end 'failUnknownType'
 

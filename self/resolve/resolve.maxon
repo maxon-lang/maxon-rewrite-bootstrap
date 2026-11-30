@@ -1845,7 +1845,9 @@ function resolveExtensionDecl(mutates r Resolver, p ast.Project, ms ast.ModuleSt
 	r.extended = ast.extensionOwnerName(r.tree, xd: xd)
 	for i in 0 upto xd.aliases.count() 'aliases'
 		let a = xd.aliases[i].clone()
-		let surface = Surface.make(ast.visibilityOf(a.visibility), noun: "typealias", name: ast.nestedAliasName(ast.extensionOwnerName(r.tree, xd: xd), name: a.name), at: r.tree.reportStartOf(a.id))
+		// maxon holds the target of a top-level typealias alone to its visibility (E3167), and an extension's alias is a member
+		// of the type it extends, so its target is resolved as an unexported alias's is.
+		let surface = Surface.make(ast.Visibility.unexported, noun: "typealias", name: ast.nestedAliasName(ast.extensionOwnerName(r.tree, xd: xd), name: a.name), at: r.tree.reportStartOf(a.id))
 		resolveAliasDecl(r, p: p, ad: a, s: surface, errs: errs)
 	end 'aliases'
 	for i in 0 upto xd.statics.count() 'statics'

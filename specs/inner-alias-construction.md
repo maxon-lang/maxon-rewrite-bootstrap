@@ -528,12 +528,12 @@ typealias ExitCode = int(0 to 125)
 type Wrapped uses T
 	let value as T
 
-	static function create(value T) returns Self
-		return Self{value: value}
+	static function create(value T) returns Self where T implements Copyable
+		return Self{value: value.clone()}
 	end 'create'
 
-	function get() returns T
-		return value
+	function get() returns T where T implements Copyable
+		return value.clone()
 	end 'get'
 end 'Wrapped'
 
@@ -544,7 +544,7 @@ end 'Tagged'
 export extension Tagged
 	export typealias WrappedTag = Wrapped with Tag
 
-	function wrapped() returns WrappedTag
+	function wrapped() returns WrappedTag where Tag implements Droppable and Copyable
 		return WrappedTag.create(self.tag())
 	end 'wrapped'
 end 'Tagged'
