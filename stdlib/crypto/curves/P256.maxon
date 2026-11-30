@@ -27,7 +27,7 @@ let p256AllOnes = u64.max as WorkspaceLimb
 
 let p256Coordinates = 3
 
-// The scalar's 32-bit limbs, each a chunk of the comb: its table j holds the multiples of 2^(32j) G.
+// The 32-bit limbs of a scalar as NistCurve holds it.
 let p256ScalarChunks = 8
 
 // p's words, the lowest first: all ones, 2^32 - 1, 0 and 2^64 - 2^32 + 1.
@@ -49,7 +49,7 @@ let p256N3 = 0xFFFFFFFF00000000 as WorkspaceLimb
 let p256NInverse = 0xCCD1C8AAEE00BC4F as WorkspaceLimb
 
 // The slots of a workspace, each four words: the constants of the field, an inversion's values, the points of a
-// multiplication and the temporaries of the point formulas, then the comb's tables.
+// multiplication and the temporaries of the point formulas, then a table of a point's multiples.
 let p256OneSlot = 0
 
 let p256UnitSlot = 1
@@ -1397,18 +1397,111 @@ function p256Affine(mutates ws WorkspaceLimbs, point Count) returns (bool, NistA
 	return (atInfinity == p256Zero, (p256Limbs(p256FieldRead(ws, slot: x)), p256Limbs(p256FieldRead(ws, slot: y))))
 end 'p256Affine'
 
+// The generator's window tables, Go's layout for P-256 without its assembly (nistec's p256.go): table w, for w from 0 to
+// 63, holds j 16^w G for j from 0 to 15, each a projective point and the identity at 0, so that k G is the sum over the
+// windows of the entry its 4 bits pick, with no doubling. They are generated once (CombTables.maxon), and read where they
+// are: a multiplication copies only the 12 words of the entry it adds.
+let p256WindowCount = 64
+
+let p256WindowEntries = 16
+
+let p256WindowBits = 4
+
+let p256WindowsPerLimb = 8
+
+let p256WindowsPerLimbShift = 3
+
+let p256WindowInLimbMask = 7 as WorkspaceLimb
+
+let p256WindowMask = 0xF as WorkspaceLimb
+
+// p256EntryWords is the words of one entry, a point's three coordinates; p256TableWords those of one window's table.
+let p256EntryWords = p256Coordinates * p256WordCount
+
+let p256TableWords = p256WindowEntries * p256EntryWords
+
+// p256BuildGeneratorTable is the 64 window tables, one after another, as CombTables.maxon holds them: each built from its
+// window's base 16^w G, which four doublings take to the next window's.
 function p256BuildGeneratorTable() returns WorkspaceLimbs
-	var ws = p256Workspace(try p256TableSlot + p256Comb().tableSlots() otherwise panic("out of range"))
+	let comb = p256Comb()
+	var ws = p256Workspace(try p256TableSlot + comb.tableSlots() otherwise panic("out of range"))
 	p256LoadPoint(ws, slot: p256PointBSlot, x: p256GeneratorX(), y: p256GeneratorY())
-	return p256Comb().buildChunkTables(ws, points: P256Points.create(), scratch: p256TableSlot, base: p256PointBSlot)
+	var packed = WorkspaceLimbs.create(p256WindowCount * p256TableWords, zeroed: false)
+	for _ in 0 upto p256WindowCount 'eachWindow'
+		comb.buildTable(ws, points: P256Points.create(), table: p256TableSlot, base: p256PointBSlot)
+		for slot in 0 upto comb.tableSlots() 'eachSlot'
+			packed.append(p256Slots().read(ws, slot: try p256TableSlot + slot otherwise panic("out of range")))
+		end 'eachSlot'
+		for _ in 0 upto p256WindowBits 'eachDoubling'
+			p256DoublePoint(ws, result: p256PointBSlot, p: p256PointBSlot)
+		end 'eachDoubling'
+	end 'eachWindow'
+	return packed
 end 'p256BuildGeneratorTable'
 
-// p256BaseMultiple is k G for a scalar k of eight 32-bit limbs, by the comb over the generator's tables.
+// p256GeneratorDigit is window w's 4 bits of a scalar of eight 32-bit limbs, the lowest first.
+function p256GeneratorDigit(scalar WorkspaceLimbs, window Count) returns WorkspaceLimb
+	let limb = workspaceLimbAt(scalar, index: window shr p256WindowsPerLimbShift)
+	return (limb shr (((window as WorkspaceLimb) and p256WindowInLimbMask) * p256WindowBits)) and p256WindowMask
+end 'p256GeneratorDigit'
+
+// p256LookupEntry loads into dst the entry of window's table that digit picks, reading every entry of the table and
+// keeping the one whose index equals digit by a mask, so that which one it was takes no time of its own.
+function p256LookupEntry(mutates ws WorkspaceLimbs, dst Count, table WorkspaceLimbs, window Count, digit WorkspaceLimb)
+	let target = try dst * p256WordCount otherwise panic("out of range")
+	for index in 0 upto p256EntryWords 'eachClear'
+		workspaceLimbPut(ws, index: try target + index otherwise panic("out of range"), value: p256Zero)
+	end 'eachClear'
+	let first = try window * p256TableWords otherwise panic("out of range")
+	for entry in 0 upto p256WindowEntries 'eachEntry'
+		let mask = limbEqualMask(entry as WorkspaceLimb, b: digit)
+		let origin = try first + entry * p256EntryWords otherwise panic("out of range")
+		for index in 0 upto p256EntryWords 'eachWord'
+			let at = try target + index otherwise panic("out of range")
+			workspaceLimbPut(ws, index: at, value: workspaceLimbAt(ws, index: at) or (workspaceLimbAt(table, index: try origin + index otherwise panic("out of range")) and mask))
+		end 'eachWord'
+	end 'eachEntry'
+end 'p256LookupEntry'
+
+// p256CopyEntry loads into dst the entry of window's table at digit, read where it is: for a verification's scalars,
+// which are public.
+function p256CopyEntry(mutates ws WorkspaceLimbs, dst Count, table WorkspaceLimbs, window Count, digit WorkspaceLimb)
+	let target = try dst * p256WordCount otherwise panic("out of range")
+	let origin = try window * p256TableWords + (digit as Count) * p256EntryWords otherwise panic("out of range")
+	for index in 0 upto p256EntryWords 'eachWord'
+		workspaceLimbPut(ws, index: try target + index otherwise panic("out of range"), value: workspaceLimbAt(table, index: try origin + index otherwise panic("out of range")))
+	end 'eachWord'
+end 'p256CopyEntry'
+
+// p256BaseMultiplyInto leaves k G in result, projective, for a scalar k of eight 32-bit limbs: the sum over the 64 windows
+// of the entry each one's digit picks from its table, each by the masked lookup and the complete addition, so that its
+// time is the same for every k.
+function p256BaseMultiplyInto(mutates ws WorkspaceLimbs, scalar WorkspaceLimbs, result Count)
+	let table = combTable(CombCurve.p256)
+	p256LookupEntry(ws, dst: result, table: table, window: 0, digit: p256GeneratorDigit(scalar, window: 0))
+	for window in 1 upto p256WindowCount 'eachWindow'
+		p256LookupEntry(ws, dst: p256LookedSlot, table: table, window: window, digit: p256GeneratorDigit(scalar, window: window))
+		p256AddPoints(ws, result: result, p: result, q: p256LookedSlot)
+	end 'eachWindow'
+end 'p256BaseMultiplyInto'
+
+// p256BaseMultiplyPublicInto is p256BaseMultiplyInto for a public scalar, a verification's u1: it adds the entry of each
+// window whose digit is not 0, read where it is, so its time depends on the scalar.
+function p256BaseMultiplyPublicInto(mutates ws WorkspaceLimbs, scalar WorkspaceLimbs, result Count)
+	let table = combTable(CombCurve.p256)
+	p256LoadIdentity(ws, slot: result)
+	for window in 0 upto p256WindowCount 'eachWindow'
+		let digit = p256GeneratorDigit(scalar, window: window)
+		if digit == p256Zero then continue 'eachWindow'
+		p256CopyEntry(ws, dst: p256LookedSlot, table: table, window: window, digit: digit)
+		p256AddPoints(ws, result: result, p: result, q: p256LookedSlot)
+	end 'eachWindow'
+end 'p256BaseMultiplyPublicInto'
+
+// p256BaseMultiple is k G for a scalar k of eight 32-bit limbs, by the generator's window tables.
 function p256BaseMultiple(scalar WorkspaceLimbs) returns NistAffinePoint
-	let comb = p256Comb()
-	var ws = p256Workspace(try p256TableSlot + comb.chunkCount * comb.tableSlots() otherwise panic("out of range"))
-	comb.loadChunkTables(ws, firstSlot: p256TableSlot, packed: combTable(CombCurve.p256))
-	comb.multiply(ws, points: P256Points.create(), table: p256TableSlot, scalars: comb.chunks(scalar), looked: p256LookedSlot, result: p256PointASlot)
+	var ws = p256Workspace(p256TableSlot)
+	p256BaseMultiplyInto(ws, scalar: scalar, result: p256PointASlot)
 	let (_, point) = p256Affine(ws, point: p256PointASlot)
 	return point
 end 'p256BaseMultiple'
@@ -1606,25 +1699,23 @@ function p256WindowDigits(scalar WorkspaceLimbs) returns WorkspaceLimbs
 end 'p256WindowDigits'
 
 // p256DoubleMultiple is u1 G + u2 Q, and whether it is the identity, for a verification, whose scalars and point are public,
-// so that it may take its time by them: u1 G by the comb over the generator's precomputed tables, each window's entry added
-// where its digit is not 0 (FixedBaseComb.multiplyPublic), and u2 Q by its signed windows of 5 bits (p256WindowDigits) over a
+// so that it may take its time by them: u1 G by the generator's window tables, each window's entry added where its digit
+// is not 0 (p256BaseMultiplyPublicInto), and u2 Q by its signed windows of 5 bits (p256WindowDigits) over a
 // table of the odd multiples Q to 15Q, in Jacobian coordinates, whose doubling for a = -3 takes about half the complete
 // doubling's time; the sum is taken to projective coordinates and added to u1 G by the complete addition. The scalars are
 // eight 32-bit limbs, the lowest first.
 function p256DoubleMultiple(first WorkspaceLimbs, second WorkspaceLimbs, point NistAffinePoint) returns (bool, NistAffinePoint)
-	let comb = p256Comb()
 	let points = P256Points.create()
-	let windowTable = try p256TableSlot + comb.chunkCount * comb.tableSlots() otherwise panic("out of range")
+	let windowTable = p256TableSlot
 	let twice = try windowTable + p256VerifyEntries * p256Coordinates otherwise panic("out of range")
 	let negated = try twice + p256Coordinates otherwise panic("out of range")
 	let zero = try negated + p256Coordinates otherwise panic("out of range")
 	var ws = p256Workspace(try zero + 1 otherwise panic("out of range"))
-	comb.loadChunkTables(ws, firstSlot: p256TableSlot, packed: combTable(CombCurve.p256))
-	comb.multiplyPublic(ws, points: points, table: p256TableSlot, scalars: comb.chunks(first), result: p256PointASlot)
+	p256BaseMultiplyPublicInto(ws, scalar: first, result: p256PointASlot)
 	p256LoadPoint(ws, slot: windowTable, x: p256Words(point.0), y: p256Words(point.1))
 	p256JacobianDouble(ws, result: twice, p: windowTable)
 	for entry in 1 upto p256VerifyEntries 'eachEntry'
-		let slot = try windowTable + entry * p256Coordinates otherwise panic("out of range")
+		let slot = windowTable + entry * p256Coordinates
 		p256JacobianAdd(ws, result: slot, p: slot - p256Coordinates, q: twice)
 	end 'eachEntry'
 	let digits = p256WindowDigits(second)

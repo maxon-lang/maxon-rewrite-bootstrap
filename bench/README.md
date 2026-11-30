@@ -640,6 +640,14 @@ and 0.13 s before verify's Jacobian windows). The one-shot digest's 11 µs was w
 Go's figures are its own primitives timed the same way (crypto/ecdh, crypto/ecdsa, crypto/hmac on this Mac); its server is
 held to X25519 (`CurvePreferences`), so it makes no P-256 key share.
 
+P-256's fixed base, stage 1 (the generator's tables in Go's purego layout: 64 window tables of j 16^w G, j from 0 to 15,
+so k G is 64 masked lookups and complete additions with no doubling, read from the generated tables where they are, where
+the comb took 32 complete doublings and 64 additions over 8 tables copied into its workspace each call). Measured in one
+session, main and the change and Go alternated, on a busier Mac than the table's (Go's handshake 315 µs there, 279 here):
+`EcdhP256.publicKey` 76.5 to 60.0 µs, ECDSA sign 90.3 to 73.2 µs (Go 20.4), verify 180.7 to 168.3 µs (Go 48.6, its u1 G by
+the same tables, the zero digits skipped), and the TLS 1.3 handshake, best of 3 of 2,000, 735 to 705 µs of CPU (Go 315).
+The dudect check of k G (tests/library, by hand): t = -1.08.
+
 Neither sampling profiler gives this split here. `sample` of a `--debug-info` build (two runs of 7 s, 8,622 busy samples)
 put 43% of the busy samples in the digests (`runtime::shaCompress` 17%, `Digest.finalize` 10%, `hmac` 9%), 22% in
 allocation and copies (`runtime::alloc` 5%, `free` 4%, `collectionExtend`, `collectionReserve`), 15% in `read`, and 4% in
