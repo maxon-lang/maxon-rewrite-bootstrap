@@ -532,7 +532,7 @@ minimaxon's TLS 1.3 to ChaCha20, which crypto/tls cannot be held to. On the Mac 
 | 64 MB loopback, TLS 1.2, both held to ECDHE-ECDSA-AES128-GCM | 2461 MB/s (1015 before) | 2909 MB/s | 1.2× (2.6× before) |
 | 64 MB loopback, TLS 1.2, both held to ECDHE-ECDSA-CHACHA20-POLY1305 | 615 MB/s (247 on the portable rounds) | 771 MB/s | 1.3× (3.1× before) |
 | 64 MB loopback, TLS 1.3, ours held to CHACHA20 (Go takes no 1.3 suite) | 615 MB/s (248 on the portable rounds) | — | |
-| 1 GiB loopback, TLS 1.3, AES-128-GCM | 2884 MB/s (2844 before the open in place, 2694 before the read path's copies, 940 before) | — | |
+| 1 GiB loopback, TLS 1.3, AES-128-GCM | 2805 MB/s (2852 with the two-pass open in place, 2844 before it, 2694 before the read path's copies, 940 before; the sender bounds it, below) | — | |
 | full handshakes a second, TLS 1.3 | 1287 (270 before the curves' fields) | 3742 | 2.9× (13.9× before) |
 | full handshakes a second, TLS 1.2 | 1249 (269 before the curves' fields) | 3560 | 2.9× (13.1× before) |
 
@@ -572,11 +572,17 @@ The "before" figures of the transfer had two causes, each about half the gap (1 
   `TlsEndpoint.receiveIn`, and the protection opens it there, `Tls13RecordProtection.openIn` on the AEAD's `openInPlace`):
   the record's and the body's slices and the open's output are gone, and the plaintext cut out of the record is the one
   copy. `rt.copyBytes` went from 12.7% to 10.5% of the busy samples of an 8 GiB transfer (two `sample`s of 2 s), and the 1
-  GiB row from 2,844 to 2,884 MB/s, best of 3 alternated runs. The open in place checks the tag before it writes a byte, so
-  its GHASH is a pass of its own ahead of the counter mode (`aesGhash`, 15.5%) where the copying open stitched the two
-  (`aesCtrOctets`, 41.9% to 32.1%). ChaCha20's rows are within their runs' spread (TLS 1.3 609 before, 615 after; TLS 1.2
-  621, 615): its open in place is about 1.6 µs cheaper a 16 KiB record (16.8 µs against 18.4, its Poly1305 reading the
-  record's range where it lies, `poly1305AeadTag`, rather than a padded copy), and the seal, unchanged, is the slower side.
+  GiB row from 2,844 to 2,884 MB/s, best of 3 alternated runs. That open checked the tag before it wrote a byte, so its
+  GHASH was a pass of its own ahead of the counter mode (`aesGhash`, 15.5%), where the copying open stitched the two.
+- The open in place is now one pass, as Go's assembly is: the counter mode with GHASH stitched in, each octet hashed before
+  it is decrypted where it lies, and a tag that does not match zeroes the range (`aesGcmRangePass`); ChaCha20-Poly1305
+  hashes and decrypts a 4 KiB stretch at a time (`Poly1305Aead`). Against the two-pass open (bf47ea0a), best of 3: an
+  AES-128-GCM open of a 16 KiB record 2,495 to 1,692 ns, and ChaCha20-Poly1305's 16.87 to 16.95 µs, its Poly1305 and its
+  key stream already reading the range where it lies. In an 8 GiB transfer (two `sample`s of 2 s) `aesGhash` went from
+  17.5% of the busy samples to 0.3% and the receiver's samples under `cutRecords` from 1,115 to 685, now below the
+  sender's 889 under `writeFragments`; `rt.copyBytes` is 9.0% (9.4% before). The transfer is the sender's now, its seal and
+  its socket writes, so the 1 GiB row stays where it was (best of 3 alternated runs, 2,852 before, 2,805 after): the open's
+  saving shows as the receiver waiting in `read` (10.5% to 17.8%). ChaCha20's rows are within their runs' spread.
 
 The records are 16 KiB whole (4,096 a way for 64 MB, 16,406 bytes on the wire; the server reads 2,087 chunks of 32 KiB), so
 `aesGhash`'s octet loop proper folds only the last octet and the tail of a record, 9 of its 1,025 blocks; its samples are
