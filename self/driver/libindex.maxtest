@@ -1,37 +1,45 @@
-// parsedWords are the words that reach a library module by what its parse declared: its top-level names, and the names of
-// the exported members of its extensions of a type that it does not declare, which the scan of project.scanModule reads from
-// the text instead.
+// parsedWords are the words that reach a library module by what its parse declared: its top-level names that it marks
+// public or export, and the words of the exported members of its extensions of a type that it does not declare, which the
+// scan of project.scanModule reads from the text instead.
 function parsedWords(module ast.Module) returns ast.StringList
 	var words = ast.StringList.create(0)
-	for i in 0 upto module.names.capacity() 'names'
-		if table.mapSlotOccupied(module.names.stateAt(i)) and isPlainName(module.names.keyAt(i)) 'occupied'
-			words.push(module.names.keyAt(i).clone())
-		end 'occupied'
-	end 'names'
 	for decl in module.decls 'decls'
 		match decl 'd'
 			extensionDecl(xd) then addForeignMembers(words, module: module, extension: xd)
-			funcDecl(_) then break
-			constDecl(_) then break
-			typeDecl(_) then break
-			enumDecl(_) then break
-			unionDecl(_) then break
-			aliasDecl(_) then break
-			interfaceDecl(_) then break
+			funcDecl(_) then addVisibleName(words, decl: decl)
+			constDecl(_) then addVisibleName(words, decl: decl)
+			typeDecl(_) then addVisibleName(words, decl: decl)
+			enumDecl(_) then addVisibleName(words, decl: decl)
+			unionDecl(_) then addVisibleName(words, decl: decl)
+			aliasDecl(_) then addVisibleName(words, decl: decl)
+			interfaceDecl(_) then addVisibleName(words, decl: decl)
 		end 'd'
 	end 'decls'
 	return words
 end 'parsedWords'
 
-// addForeignMembers adds the exported members and typealiases of an extension of the module to words, unless it extends a
-// type that the module declares.
+// addVisibleName adds the name of a top-level declaration to words where it is marked public or export and is a name a
+// program writes, which a static let's key, `Owner.name`, is not.
+function addVisibleName(mutates words ast.StringList, decl ast.Decl)
+	let name = decl.name()
+	if isPlainName(name) and ast.visibilityOf(decl.visibility()) != ast.Visibility.unexported then words.push(name)
+end 'addVisibleName'
+
+// addForeignMembers adds the words of the exported members of an extension of the module to words, unless it extends a type
+// that the module declares: a method's name, and the extended type's name for a static function, a static let or a
+// typealias (libscan.maxon).
 function addForeignMembers(mutates words ast.StringList, module ast.Module, extension ast.ExtensionDecl)
-	if module.names.has(ast.extensionOwnerName(module.tree, xd: extension)) then return
-	for name in ast.Decl.extensionDecl(extension.clone()).memberNames() 'names'
-		words.push(name.clone())
-	end 'names'
+	let owner = ast.extensionOwnerName(module.tree, xd: extension)
+	if module.names.has(owner) then return
+	for method in extension.methods 'methods'
+		if ast.visibilityOf(method.visibility) == ast.Visibility.unexported then continue 'methods'
+		words.push(owner.clone() if method.isStatic else method.name.clone())
+	end 'methods'
+	for member in extension.statics 'statics'
+		if ast.visibilityOf(member.visibility) != ast.Visibility.unexported then words.push(owner.clone())
+	end 'statics'
 	for alias in extension.aliases 'aliases'
-		if ast.visibilityOf(alias.visibility) != ast.Visibility.unexported then words.push(alias.name.clone())
+		if ast.visibilityOf(alias.visibility) != ast.Visibility.unexported then words.push(owner.clone())
 	end 'aliases'
 end 'addForeignMembers'
 

@@ -4,10 +4,15 @@
 // The scan reads those words and no others, so a module that nothing reaches is never lexed, and a file with an error in it
 // is no error until the module is reached.
 //
-// A module is reached by a word of a program in two ways only: a name that the module declares at the top level, which is
-// how a program names a type, a function or a constant of it; and the name of an exported member of an extension of a type
-// that the module does not declare (a built-in type, or a type of another module), which a program calls without naming the
-// module. The members of a type that the module declares are no words: a program that has a value of the type got it from a
+// A module is reached by a word of a program in two ways only: a name that the module declares at the top level and marks
+// public or export, which is how a program names a type, a function or a constant of it (one with no mark is the module's
+// own, which no program can name, so a program's local or a built-in that shares its name, `exchange`, reaches nothing); and an exported member of an extension of a type that the
+// module does not declare (a built-in type, or a type of another module), which a program calls without naming the module.
+// A method of a value is that method's name, which the program writes after the value and a dot. A static member, a static
+// function or let or a typealias, is the name of the type it extends: a program writes it after the type's name
+// (`FilePath.create`), or bare in an extension of its own of the type, which writes that name too, so the name is the word
+// that reaches the module, where the member's name (`create`) would reach it from every program that calls a create of any
+// type. The members of a type that the module declares are no words: a program that has a value of the type got it from a
 // module that names this one (or wrote the type's name, which is a top-level name), so the module is reached already.
 // The module also names the library modules that its text writes before a dot and a name, by the last name of the module's path
 // or by the whole path, comments and strings read as code, and the core, which every module depends on (resolve.noteCoreDependency). The scan counts the
@@ -93,9 +98,11 @@ end 'LibraryHeads'
 
 // LibraryScan is what the scan of the files of one library module found, or that a file could not be read.
 export type LibraryScan
+	// names are the module's top-level names, and visibleNames those of them that it marks public or export.
 	var names as ast.StringList
-	// extensionMembers are the exported members of the module's extensions, and owners the type that the extension of each
-	// extends, by the name it writes.
+	var visibleNames as ast.StringList
+	// extensionMembers are the words of the exported members of the module's extensions (a method's name, or the extended
+	// type's for a static member), and owners the type that the extension of each extends, by the name it writes.
 	var extensionMembers as ast.StringList
 	var owners as ast.StringList
 	// owner is the type that the extension whose lines are being read extends.
@@ -112,7 +119,7 @@ export type LibraryScan
 		for _ in heads.heads 'modules'
 			named.push(false)
 		end 'modules'
-		var scan = LibraryScan{names: ast.StringList.create(0), extensionMembers: ast.StringList.create(0), owners: ast.StringList.create(0), owner: "", named: named, readable: true, texts: SourceFiles.create(0)}
+		var scan = LibraryScan{names: ast.StringList.create(0), visibleNames: ast.StringList.create(0), extensionMembers: ast.StringList.create(0), owners: ast.StringList.create(0), owner: "", named: named, readable: true, texts: SourceFiles.create(0)}
 		match heads.core.clone() 'core'
 			some(k) then scan.markNamed(k)
 			none then break
@@ -120,18 +127,21 @@ export type LibraryScan
 		return scan
 	end 'of'
 
-	// words are the words that reach the module, each once: its top-level names, and the exported members of its extensions of
-	// a type that it does not declare.
+	// words are the words that reach the module, each once: its top-level names that it marks public or export, and the words
+	// of the exported members of its extensions of a type that it does not declare.
 	export function words() returns ast.StringList
 		var declared = NameSet.new()
-		var words = ast.StringList.create(0)
 		for name in names 'names'
-			if not declared.has(name) 'new'
-				declared.insert(name.clone(), value: 1)
+			if not declared.has(name) then declared.insert(name.clone(), value: 1)
+		end 'names'
+		var words = ast.StringList.create(0)
+		var seen = NameSet.new()
+		for name in visibleNames 'visible'
+			if not seen.has(name) 'new'
+				seen.insert(name.clone(), value: 1)
 				words.push(name.clone())
 			end 'new'
-		end 'names'
-		var seen = NameSet.new()
+		end 'visible'
 		var place = 0 as Count
 		for member in extensionMembers 'members'
 			let extended = try owners.get(place) otherwise panic("project: an extension member without its type")
@@ -209,7 +219,8 @@ export type LibraryScan
 	function declarationAt(mutates self, text String, from Count, stop Count) returns bool
 		var at = from
 		var keywordEnd = wordEnd(text, at: at, stop: stop)
-		if wordIs(text, at: at, endAt: keywordEnd, word: "export") or wordIs(text, at: at, endAt: keywordEnd, word: "public") 'visibility'
+		let visible = wordIs(text, at: at, endAt: keywordEnd, word: "export") or wordIs(text, at: at, endAt: keywordEnd, word: "public")
+		if visible 'visibility'
 			at = wordAfter(text, endAt: keywordEnd, stop: stop)
 			keywordEnd = wordEnd(text, at: at, stop: stop)
 		end 'visibility'
@@ -221,14 +232,15 @@ export type LibraryScan
 		end 'extension'
 		if nameEnd > nameAt and declaresName(text, at: at, endAt: keywordEnd) 'declares'
 			names.push(text.sliceBytes(nameAt, endPos: nameEnd).clone())
+			if visible then visibleNames.push(text.sliceBytes(nameAt, endPos: nameEnd).clone())
 		end 'declares'
 		return false
 	end 'declarationAt'
 
 	// memberAt reads the line of a member of an extension, from to stop: a method that it exports is a word that reaches the
-	// module where the type it extends is no type of the module, and so are a static let and a typealias, which a program's
-	// extension of the type names bare. A member that has no visibility is the declaring module's own, which no other module
-	// names.
+	// module where the type it extends is no type of the module, and a static function, a static let and a typealias that it
+	// exports make the extended type's name that word, since a program names them after it or in an extension of it. A member
+	// that has no visibility is the declaring module's own, which no other module names.
 	function memberAt(mutates self, text String, from Count, stop Count)
 		var at = from
 		var keywordEnd = wordEnd(text, at: at, stop: stop)
@@ -246,10 +258,15 @@ export type LibraryScan
 		let nameAt = wordAfter(text, endAt: keywordEnd, stop: stop)
 		let nameEnd = wordEnd(text, at: nameAt, stop: stop)
 		if nameEnd == nameAt then return
-		if wordIs(text, at: at, endAt: keywordEnd, word: "function") or wordIs(text, at: at, endAt: keywordEnd, word: "typealias") or (isStatic and wordIs(text, at: at, endAt: keywordEnd, word: "let")) 'member'
+		let isAlias = wordIs(text, at: at, endAt: keywordEnd, word: "typealias")
+		let isFunction = wordIs(text, at: at, endAt: keywordEnd, word: "function")
+		if isAlias or (isStatic and (isFunction or wordIs(text, at: at, endAt: keywordEnd, word: "let"))) 'static'
+			extensionMembers.push(owner.clone())
+			owners.push(owner.clone())
+		end 'static' else if isFunction 'method'
 			extensionMembers.push(text.sliceBytes(nameAt, endPos: nameEnd).clone())
 			owners.push(owner.clone())
-		end 'member'
+		end 'method'
 	end 'memberAt'
 
 	// noteQualifier marks the library module that the text names right before the dot at dot and a name, where a name stands
