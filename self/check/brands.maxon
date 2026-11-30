@@ -231,7 +231,7 @@ function refusesJoinedBrand(mutates c Checker, p ast.Project, ms ast.ModuleState
 	let a = brandName(p, b: joined)
 	let b = brandName(p, b: got)
 	match clash 'k'
-		arms then checkFail(c.modID, off: off, code: diag.errTypeMismatch, msg: diag.giveTypeMismatch(b, expected: a), errs: errs)
+		arms then failArms(c, off: off, got: b, expected: a, errs: errs)
 		branches then checkFail(c.modID, off: off, code: diag.errMatchTypeMismatch, msg: diag.ternaryValueTypeMismatch(a, falseType: b), errs: errs)
 		fallback then checkFail(c.modID, off: off, code: diag.errErrorTypeMismatch, msg: diag.otherwiseTypeMismatch(b, expected: a), errs: errs)
 		other then checkFail(c.modID, off: off, code: diag.errTypeMismatch, msg: "the branches produce {a} and {b}", errs: errs)

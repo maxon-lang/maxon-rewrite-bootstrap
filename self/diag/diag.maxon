@@ -114,6 +114,9 @@ export type CompileError
 	// refused nothing they read, as a syntax error the parse went on past with the next declaration, or a signature that names
 	// a type less visible than itself.
 	export var recovered as bool
+	// provisional is whether maxon raises the error only in its semantic check, which never reaches a body its parser abandoned:
+	// a halting error in the same body drops it (dropProvisionalSince).
+	export var provisional as bool
 	// unqualified is a bare name that the error did not find, when the message goes on to name the other modules that declare it.
 	export var unqualified as String
 	// unqualifiedAt is where that name is written, which the error's site may not be: the site of a cast's unknown type is its 'as'.
@@ -122,15 +125,15 @@ export type CompileError
 	export var cause as ErrorCause
 
 	export static function at(consumes code String, consumes message String, consumes file String, line Count, col Count) returns CompileError
-		return CompileError{code: code, message: message, file: file, line: line, col: col, site: Site.make(0 as ModuleID, offset: 0 as U32), located: true, placed: true, consequence: false, goesOn: false, halts: false, recovered: false, unqualified: "", unqualifiedAt: 0 as U32, fix: Fix.none(), cause: ErrorCause.none}
+		return CompileError{code: code, message: message, file: file, line: line, col: col, site: Site.make(0 as ModuleID, offset: 0 as U32), located: true, placed: true, consequence: false, goesOn: false, halts: false, recovered: false, provisional: false, unqualified: "", unqualifiedAt: 0 as U32, fix: Fix.none(), cause: ErrorCause.none}
 	end 'at'
 
 	export static function atSite(consumes code String, consumes message String, consumes site Site) returns CompileError
-		return CompileError{code: code, message: message, file: "", line: 0 as Count, col: 0 as Count, site: site, located: false, placed: true, consequence: false, goesOn: false, halts: false, recovered: false, unqualified: "", unqualifiedAt: 0 as U32, fix: Fix.none(), cause: ErrorCause.none}
+		return CompileError{code: code, message: message, file: "", line: 0 as Count, col: 0 as Count, site: site, located: false, placed: true, consequence: false, goesOn: false, halts: false, recovered: false, provisional: false, unqualified: "", unqualifiedAt: 0 as U32, fix: Fix.none(), cause: ErrorCause.none}
 	end 'atSite'
 
 	export static function unplaced(consumes code String, consumes message String) returns CompileError
-		return CompileError{code: code, message: message, file: "", line: 0 as Count, col: 0 as Count, site: Site.make(0 as ModuleID, offset: 0 as U32), located: true, placed: false, consequence: false, goesOn: false, halts: false, recovered: false, unqualified: "", unqualifiedAt: 0 as U32, fix: Fix.none(), cause: ErrorCause.none}
+		return CompileError{code: code, message: message, file: "", line: 0 as Count, col: 0 as Count, site: Site.make(0 as ModuleID, offset: 0 as U32), located: true, placed: false, consequence: false, goesOn: false, halts: false, recovered: false, provisional: false, unqualified: "", unqualifiedAt: 0 as U32, fix: Fix.none(), cause: ErrorCause.none}
 	end 'unplaced'
 
 	export function format() returns String
@@ -185,6 +188,14 @@ export function pushConsequence(mutates errs ErrorList, consumes code String, co
 	e.consequence = true
 	errs.push(e)
 end 'pushConsequence'
+
+// dropProvisionalSince makes each provisional error after mark a consequence, for a body that halted before maxon's semantic
+// check could raise it.
+export function dropProvisionalSince(mutates errs ErrorList, mark Count)
+	for i in mark upto errs.count() 'each'
+		if errs[i].provisional then errs[i].consequence = true
+	end 'each'
+end 'dropProvisionalSince'
 
 // haltsSince is whether an error after the first mark of errs ends the check of the body it is in: a consequence of an error
 // already reported that does not go on, or an error of a code that halts (codeHalts).

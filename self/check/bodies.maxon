@@ -244,6 +244,7 @@ function checkFunction(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		startWaits(c)
 	end 'failed'
 	if c.halted 'halted'
+		diag.dropProvisionalSince(errs, mark: mark)
 		finishFunction(c, node: f.id)
 		return
 	end 'halted'

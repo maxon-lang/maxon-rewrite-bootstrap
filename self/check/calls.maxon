@@ -375,6 +375,8 @@ function unknownFunction(c Checker, p ast.Project, ms ast.ModuleState, call ast.
 	let off = offsetOf(c, p: p, ms: ms, node: call)
 	if qualifiers == 0 'bare'
 		diag.pushUnqualifiedError(errs, code: diag.errUnknownFunction, message: undefinedFunctionText(name), module: c.modID, offset: off, name: name.clone())
+		let last = try errs.count() - 1 otherwise panic("the unknown function was reported")
+		errs[last].provisional = true
 		return ast.noType
 	end 'bare'
 	checkFailFixed(c.modID, off: off, code: diag.errUnknownFunction, msg: undefinedFunctionText(name), fix: fix, errs: errs)
@@ -676,7 +678,11 @@ function checkArgsAlone(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 	let argsRef = ast.callExprArgsRef(ms.tree(), id: call)
 	for ai in 0 upto ms.tree().listLen(argsRef) 'args'
 		let value = ast.argValue(ms.tree(), id: ms.tree().listAt(argsRef, index: ai) as ast.NodeID)
-		if not leavesParamTypes(ms.tree(), e: value) then _ = checkExpr(c, p: p, ms: ms, e: value, errs: errs)
+		if leavesParamTypes(ms.tree(), e: value) 'unoffered'
+			checkUnofferedClosure(c, p: p, ms: ms, e: value, errs: errs)
+		end 'unoffered' else 'typed'
+			_ = checkExpr(c, p: p, ms: ms, e: value, errs: errs)
+		end 'typed'
 	end 'args'
 end 'checkArgsAlone'
 

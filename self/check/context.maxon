@@ -878,13 +878,20 @@ export union Clash
 	other
 end 'Clash'
 
+// failArms reports match arms that give types no one type holds, which maxon's parser throws at, so the body halts there.
+function failArms(c Checker, off diag.U32, got String, expected String, mutates errs diag.ErrorList)
+	checkFail(c.modID, off: off, code: diag.errTypeMismatch, msg: diag.giveTypeMismatch(got, expected: expected), errs: errs)
+	let reported = try errs.count() - 1 otherwise panic("the mismatch was reported")
+	errs[reported].halts = true
+end 'failArms'
+
 // failAlias reports two different integer aliases where one type is needed.
 function failAlias(c Checker, p ast.Project, ms ast.ModuleState, off diag.U32, clash Clash, l ast.TypeID, r ast.TypeID, mutates errs diag.ErrorList)
 	let lName = ast.typeName(ms.types, reads: p.types, t: l)
 	let rName = ast.typeName(ms.types, reads: p.types, t: r)
 	match clash 'k'
 		operator(op) then checkFail(c.modID, off: off, code: diag.errTypeMismatch, msg: diag.operandAliasMismatch(op, left: lName, right: rName), errs: errs)
-		arms then checkFail(c.modID, off: off, code: diag.errTypeMismatch, msg: diag.giveTypeMismatch(rName, expected: lName), errs: errs)
+		arms then failArms(c, off: off, got: rName, expected: lName, errs: errs)
 		branches then checkFail(c.modID, off: off, code: diag.errMatchTypeMismatch, msg: diag.ternaryValueTypeMismatch(lName, falseType: rName), errs: errs)
 		fallback then checkFail(c.modID, off: off, code: diag.errErrorTypeMismatch, msg: diag.otherwiseTypeMismatch(rName, expected: lName), errs: errs)
 		other then checkFail(c.modID, off: off, code: diag.errTypeMismatch, msg: "the operands are {lName} and {rName}; cast one so both are the same type", errs: errs)
@@ -894,7 +901,7 @@ end 'failAlias'
 // failJoin reports two types that no one type holds, of which the first came before the second.
 function failJoin(c Checker, p ast.Project, ms ast.ModuleState, off diag.U32, clash Clash, a ast.TypeID, b ast.TypeID, mutates errs diag.ErrorList)
 	match clash 'k'
-		arms then checkFail(c.modID, off: off, code: diag.errTypeMismatch, msg: diag.giveTypeMismatch(clashName(p, ms: ms, t: b, other: a), expected: clashName(p, ms: ms, t: a, other: b)), errs: errs)
+		arms then failArms(c, off: off, got: clashName(p, ms: ms, t: b, other: a), expected: clashName(p, ms: ms, t: a, other: b), errs: errs)
 		branches then checkFail(c.modID, off: off, code: diag.errMatchTypeMismatch, msg: diag.ternaryValueTypeMismatch(clashName(p, ms: ms, t: a, other: b), falseType: clashName(p, ms: ms, t: b, other: a)), errs: errs)
 		fallback then checkFail(c.modID, off: off, code: diag.errErrorTypeMismatch, msg: diag.otherwiseTypeMismatch(clashName(p, ms: ms, t: b, other: a), expected: clashName(p, ms: ms, t: a, other: b)), errs: errs)
 		other then checkFail(c.modID, off: off, code: diag.errTypeMismatch, msg: "the branches produce {clashName(p, ms: ms, t: a, other: b)} and {clashName(p, ms: ms, t: b, other: a)}", errs: errs)
