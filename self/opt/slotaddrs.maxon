@@ -29,7 +29,7 @@ export type SlotAddrs
 	// promote makes loads and stores of the slots of f whose address only word and byte reads and writes of their own kind
 	// name, and gives whether it made any.
 	export function promote(mutates self, mutates f ir.IrFunction) returns bool
-		if not self.findAddresses(f) then return false
+		if f.slots.count() == 0 or not self.findAddresses(f) then return false
 		self.findUses(f)
 		var any = false
 		for v in 0 upto kept.count() 'slots'

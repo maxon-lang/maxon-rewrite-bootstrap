@@ -2062,8 +2062,9 @@ what a later pass such as reference counting or an optimization changes.
   alone) becomes loads and stores of the slot, the `addr` a constant for the fold to remove, and SSA construction runs again
   and makes the slot registers, so a `var` that an inlined helper updates is a register as one the caller updated itself
   (`tests/ir/a-local-an-inlined-helper-mutates-stays-in-a-register.maxon`). A slot whose address goes to a call that stays,
-  a store, a block's argument, a return or a field address stays in the frame. P-256's field multiply in `mutates` helpers
-  (`bench/inline-cases`) went from 56 to 38 ns on x64 Windows.
+  a store, a block's argument, a return or a field address stays in the frame. P-256's field multiply written with `mutates`
+  word helpers went from 56 to 38 ns on x64 Windows, and X25519, whose field multiply accumulates through `mutates`
+  helpers, from 6,557 to 7,782 operations a second.
 - **Boxes made slots** (`self/opt/boxes.maxon`): after the copies into a function, each box it allocates (a record's,
   once the copy of its factory is in the caller) that nothing but reads, writes and moves out of its fields (a `moveat` of a
   `fieldaddr` that nothing else reads, which becomes a `moveslot`) and its drops names,
