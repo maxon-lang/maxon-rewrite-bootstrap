@@ -489,7 +489,7 @@ On the Mac (arm64-macos, M-series, best of 3), after 2cd8b340:
 | AES-128-GCM open, 64 B | 1967 MB/s (32.3 M ops/s) | 1186 MB/s (19.2 M ops/s) |
 | SHA-256, 16 KiB | 2782 MB/s | 2708 MB/s |
 | SHA-512, 16 KiB | 330 MB/s | 404 MB/s |
-| ChaCha20-Poly1305 seal, 16 KiB | 45 MB/s | 290 MB/s |
+| ChaCha20-Poly1305 seal, 16 KiB | 45 MB/s | 864 MB/s (310 on the portable rounds) |
 | HKDF-SHA-256, 32 B | 510,204 ops/s | 542,005 ops/s |
 | X25519 ECDH | 2,836 ops/s | 2,541 ops/s |
 | P-256 ECDH | 940 ops/s | 1,365 ops/s |
@@ -530,8 +530,8 @@ minimaxon's TLS 1.3 to ChaCha20, which crypto/tls cannot be held to. On the Mac 
 |---|---|---|---|
 | 64 MB loopback, TLS 1.3, defaults (both AES-128-GCM) | 2560 MB/s (941 before) | 2560 MB/s | 1.0× (2.8× before) |
 | 64 MB loopback, TLS 1.2, both held to ECDHE-ECDSA-AES128-GCM | 2206 MB/s (1015 before) | 2909 MB/s | 1.3× (2.6× before) |
-| 64 MB loopback, TLS 1.2, both held to ECDHE-ECDSA-CHACHA20-POLY1305 | 258 MB/s (127 before) | 800 MB/s | 3.1× (6.2× before) |
-| 64 MB loopback, TLS 1.3, ours held to CHACHA20 (Go takes no 1.3 suite) | 247 MB/s (126 before) | — | |
+| 64 MB loopback, TLS 1.2, both held to ECDHE-ECDSA-CHACHA20-POLY1305 | 615 MB/s (247 on the portable rounds) | 800 MB/s | 1.3× (3.1× before) |
+| 64 MB loopback, TLS 1.3, ours held to CHACHA20 (Go takes no 1.3 suite) | 609 MB/s (248 on the portable rounds) | — | |
 | 1 GiB loopback, TLS 1.3, AES-128-GCM | 2708 MB/s (940 before) | — | |
 | full handshakes a second, TLS 1.3 | 270 | 3747 | 13.9× |
 | full handshakes a second, TLS 1.2 | 269 | 3535 | 13.1× |
@@ -562,9 +562,12 @@ the stitched GHASH of `aesCtrOctets`, which a `--debug-info` build's lines give 
 service: 21 asks and 209 signals in 0.57 s, most of them asks again of a thread that has not yet taken its stop.
 
 Where the time goes (`sample` of a `--debug-info` build, symbolized with `minimaxon debug --symbolize`):
-- The transfer, with the same suite: the ChaCha20 key stream, `chaChaXorBlock` and `ChaCha20.xorKeyStream`, about 40% of
-  the samples. It is a portable loop over 32-bit words where Go's is NEON assembly; the primitive alone seals at 290 MB/s
-  (the crypto table above). The TLS 1.3 row also differs in suite: Go uses the AES instructions, which we have (AES-GCM
+- The transfer, with the same suite: the ChaCha20 key stream. It ran on a portable loop over 32-bit words, where Go's is
+  NEON assembly, and now runs four blocks at a time on the vectors (`runtime/chacha.maxon`, `__Builtins.chacha20Xor`): the key
+  stream alone 1,240 MB/s at 16 KiB, Poly1305 3,790 MB/s (64-bit limbs with `mulHigh`), so a seal is three quarters ChaCha20.
+  A quarter round's rotations by 12 and 7 are two masked shifts of the 64-bit lanes here; the shifts of 32-bit lanes
+  (`__Raw.vectorShiftLanes32Left`/`Right`, which the seed does not know yet) make them one each way, which measured 1,460 MB/s
+  for the key stream, 992 MB/s for the seal and 653 MB/s for the TLS 1.2 loopback, once the seed is renewed. The TLS 1.3 row also differs in suite: Go uses the AES instructions, which we have (AES-GCM
   above runs at 8 GB/s) but do not prefer, since the default suites list ChaCha20 first.
 - A handshake: the curves, the CPU's samples being X25519's field squaring (`feSquareTimes`, 42%) and P-256's inversion and
   Montgomery loads (`NistModulus.inverted`, `loadMontgomery`, `nistLimbsFromBytes`, 35%): four X25519 operations and an

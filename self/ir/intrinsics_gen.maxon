@@ -663,6 +663,8 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrAesGcmOpen then return lowerAesGcmOpen(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrCpuHasSha then return lowerCpuHasSha(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrSha256Blocks then return lowerSha256Blocks(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrCpuHasChaCha then return lowerCpuHasChaCha(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrChaCha20Xor then return lowerChaCha20Xor(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrHeapProcessAllocs 'intrHeapProcessAllocs'
 		return lowerHeapProcessAllocs(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrHeapProcessAllocs'
@@ -911,6 +913,12 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrRawVectorShiftLanesRight 'intrRawVectorShiftLanesRight'
 		return lowerRawVectorShiftLanesRight(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrRawVectorShiftLanesRight'
+	if op == ast.Intrinsic.intrRawVectorShiftLanes32Left 'intrRawVectorShiftLanes32Left'
+		return lowerRawVectorShiftLanes32Left(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVectorShiftLanes32Left'
+	if op == ast.Intrinsic.intrRawVectorShiftLanes32Right 'intrRawVectorShiftLanes32Right'
+		return lowerRawVectorShiftLanes32Right(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVectorShiftLanes32Right'
 	if op == ast.Intrinsic.intrRawVectorShuffleDwords 'intrRawVectorShuffleDwords'
 		return lowerRawVectorShuffleDwords(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrRawVectorShuffleDwords'
@@ -1319,6 +1327,8 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrAesGcmOpen then return false
 	if op == ast.Intrinsic.intrCpuHasSha then return false
 	if op == ast.Intrinsic.intrSha256Blocks then return false
+	if op == ast.Intrinsic.intrCpuHasChaCha then return false
+	if op == ast.Intrinsic.intrChaCha20Xor then return false
 	if op == ast.Intrinsic.intrHeapProcessAllocs then return false
 	if op == ast.Intrinsic.intrHeapProcessLive then return false
 	if op == ast.Intrinsic.intrHeapProcessBytes then return false
@@ -1415,6 +1425,8 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrRawVectorShiftBytesDown then return false
 	if op == ast.Intrinsic.intrRawVectorShiftLanesLeft then return false
 	if op == ast.Intrinsic.intrRawVectorShiftLanesRight then return false
+	if op == ast.Intrinsic.intrRawVectorShiftLanes32Left then return false
+	if op == ast.Intrinsic.intrRawVectorShiftLanes32Right then return false
 	if op == ast.Intrinsic.intrRawVectorShuffleDwords then return false
 	if op == ast.Intrinsic.intrRawVectorAlignBytes then return false
 	if op == ast.Intrinsic.intrRawVectorBlendWords then return false

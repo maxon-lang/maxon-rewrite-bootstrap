@@ -509,12 +509,14 @@ export function vecBinOpOf(code Byte) returns VecBinOp
 end 'vecBinOpOf'
 
 // VecShiftOp is the operation of a VecShift: the whole vector shifted by Amount bytes toward its high or its low
-// end, zeros coming in, or each 64-bit lane shifted by Amount bits.
+// end, zeros coming in, or each 64-bit lane or each 32-bit lane shifted by Amount bits.
 export enum VecShiftOp
 	vecShiftBytesUp
 	vecShiftBytesDown
 	vecShiftLanesLeft
 	vecShiftLanesRight
+	vecShiftLanes32Left
+	vecShiftLanes32Right
 end 'VecShiftOp'
 
 // vecShiftOpText is how the printer writes a VecShiftOp.
@@ -523,6 +525,8 @@ export function vecShiftOpText(v VecShiftOp) returns String
 	if v == VecShiftOp.vecShiftBytesDown then return "bytesdown"
 	if v == VecShiftOp.vecShiftLanesLeft then return "lanesleft"
 	if v == VecShiftOp.vecShiftLanesRight then return "lanesright"
+	if v == VecShiftOp.vecShiftLanes32Left then return "lanes32left"
+	if v == VecShiftOp.vecShiftLanes32Right then return "lanes32right"
 	panic("ir: a VecShiftOp with no text")
 end 'vecShiftOpText'
 
@@ -532,6 +536,8 @@ export function vecShiftOpCode(v VecShiftOp) returns Byte
 	if v == VecShiftOp.vecShiftBytesDown then return 1 as Byte
 	if v == VecShiftOp.vecShiftLanesLeft then return 2 as Byte
 	if v == VecShiftOp.vecShiftLanesRight then return 3 as Byte
+	if v == VecShiftOp.vecShiftLanes32Left then return 4 as Byte
+	if v == VecShiftOp.vecShiftLanes32Right then return 5 as Byte
 	panic("ir: a VecShiftOp with no number")
 end 'vecShiftOpCode'
 
@@ -542,6 +548,8 @@ export function vecShiftOpOf(code Byte) returns VecShiftOp
 		1 gives VecShiftOp.vecShiftBytesDown
 		2 gives VecShiftOp.vecShiftLanesLeft
 		3 gives VecShiftOp.vecShiftLanesRight
+		4 gives VecShiftOp.vecShiftLanes32Left
+		5 gives VecShiftOp.vecShiftLanes32Right
 		default panic("ir: a number that is no VecShiftOp")
 	end 'code'
 end 'vecShiftOpOf'
@@ -1499,7 +1507,7 @@ export function newVecBin(dst Reg, op VecBinOp, left Reg, right Reg) returns Ins
 	return r
 end 'newVecBin'
 
-// VecShift is the vector Src shifted by Op by Amount, a constant: 1 to 15 bytes, or 1 to 63 bits.
+// VecShift is the vector Src shifted by Op by Amount, a constant: 1 to 15 bytes, 1 to 63 bits of a 64-bit lane, or 1 to 31 of a 32-bit one.
 export function newVecShift(dst Reg, op VecShiftOp, src Reg, amount Count) returns Instr
 	var r = Instr.make(Opcode.opVecShift)
 	r.dst = dst
@@ -6680,6 +6688,8 @@ export function printedOpNames() returns ast.StringList
 	names.push("vecbytesup")
 	names.push("vecclmul")
 	names.push("vecconst")
+	names.push("veclanes32left")
+	names.push("veclanes32right")
 	names.push("veclanesleft")
 	names.push("veclanesright")
 	names.push("vecload")
