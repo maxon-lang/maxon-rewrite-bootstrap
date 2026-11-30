@@ -174,6 +174,7 @@ taken on `eric-pc` and whose cell was corrected.
 | 2026-11-29 | 1b31a7ff | A service's completion steps its generation by an atomic exchange, so a watch registered as it completes is never lost | 182450 | 1995 | 1965 | 1926 | 7254775 | 633.3 | 656.3 | desky x64-windows |  |
 | 2026-11-29 | d77b045c | specs/ regenerated for the two native rows of tls-stream | 182452 | 1418 | 1394 | 1292 | 6922152 | 644.4 | — | joyces-macbook-pro.local arm64-macos |  |
 | 2026-11-29 | 9ba3dcca | specs/ regenerated: the arms of a match past a socket leave after it, and three tls-interop tests pass | 182513 | 1422 | 1405 | 1283 | 6927912 | 647.9 | — | joyces-macbook-pro.local arm64-macos |  |
+| 2026-11-29 | 15418cee | specs/ regenerated for stream-reader's close-notify skip | 182514 | 1386 | 1409 | 1279 | 6928040 | 641.5 | — | joyces-macbook-pro.local arm64-macos |  |
 
 ## Self-build A/B and the run-time checks in the compiler
 
