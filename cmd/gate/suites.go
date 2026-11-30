@@ -94,6 +94,14 @@ type suiteRun struct {
 // symbolizes) and so is a lane of an arm64 Linux host too (armLinuxLanes), the one host that runs arm64-linux's executables.
 const debugInfoLane = "debug-info"
 
+// fuzzLane is the lane of the fuzz steps, and crossLane the lane of the compiles for the targets whose executables the host
+// does not run. Each needs nothing but the compiler, and each takes minutes, so CI runs each as a job of its own (the parts
+// of the gate, main.go) and a run at once gives each a process.
+const (
+	fuzzLane  = "fuzz"
+	crossLane = "cross"
+)
+
 // laneStep is a step and the lane it runs in.
 type laneStep struct {
 	step
@@ -137,6 +145,14 @@ func suites(h host, compilerPath string, args []string) error {
 		for _, s := range steps {
 			if s.lane != "prelude" && !slices.Contains(h.lanes, s.lane) {
 				skip(s.name, h.lanesWhy)
+			}
+		}
+	}
+	if h.part != "" && run.lane == "" {
+		fmt.Printf("%s runs the part %s of the gate only: %s\n", h.target, h.part, partWhy)
+		for _, s := range steps {
+			if s.lane != "prelude" && !partRuns(h.part, s.lane) && (h.lanes == nil || slices.Contains(h.lanes, s.lane)) {
+				skip(s.name, partWhy)
 			}
 		}
 	}
@@ -189,16 +205,16 @@ func (r suiteRun) steps() ([]laneStep, [][]string) {
 		{step{"layout", func() error { return mm("fmt", "--check", "self", "runtime", "tests", "stdlib") }}, "checks"},
 		// Every program the generator writes that the checker accepts must run clean under the interpreter: a violation is a
 		// hole in the checker.
-		{step{"fuzz", func() error { return mm("fuzz") }}, "checks"},
+		{step{"fuzz", func() error { return mm("fuzz") }}, fuzzLane},
 		// The proof generator's programs aim at the range analysis's proofs of access and arithmetic: an access the analysis proved
 		// that lies outside its array is a violation under the interpreter, and the executable must print what the interpreter does.
-		{step{"fuzz proofs", func() error { return mm("fuzz", "--proofs", "--native", "--count="+proofSeeds) }}, "checks"},
+		{step{"fuzz proofs", func() error { return mm("fuzz", "--proofs", "--native", "--count="+proofSeeds) }}, fuzzLane},
 		// Every run of the services lane's send graphs must keep the interpreter's oracles of backpressure.
-		{step{"fuzz services", func() error { return mm("fuzz", "--services", "--count="+serviceGraphs) }}, "checks"},
+		{step{"fuzz services", func() error { return mm("fuzz", "--services", "--count="+serviceGraphs) }}, fuzzLane},
 		// The concurrency generator's programs, parallel loops, async lends and services, are accepted by construction and give
 		// one output under every schedule: under the race oracle and the oracles of backpressure, under six schedules of the
 		// interpreter and natively, the outputs must agree.
-		{step{"fuzz concurrent", func() error { return mm("fuzz", "--concurrent", "--native", "--count="+concurrentSeeds) }}, "checks"},
+		{step{"fuzz concurrent", func() error { return mm("fuzz", "--concurrent", "--native", "--count="+concurrentSeeds) }}, fuzzLane},
 		{step{"benchmarks compile", func() error { return benchmarksCompile(r.compiler, r.testArgs) }}, "builds"},
 		{step{"self compiles for arm64", func() error { return selfCompilesForArm64(r.compiler) }}, "builds"},
 		{step{"cache", func() error { return cacheTest(r.h, r.compiler) }}, "builds"},
@@ -216,14 +232,14 @@ func (r suiteRun) steps() ([]laneStep, [][]string) {
 	// otherwise show only on that host.
 	for _, t := range foreignTargets(r.h) {
 		steps = append(steps,
-			laneStep{step{"compiles for " + t, func() error { return compilesFor(r.h, r.compiler, t, r.testArgs) }}, "builds"},
-			laneStep{step{"self tests compile for " + t, func() error { return selfTestsCompileFor(r.compiler, t) }}, "builds"})
+			laneStep{step{"compiles for " + t, func() error { return compilesFor(r.h, r.compiler, t, r.testArgs) }}, crossLane},
+			laneStep{step{"self tests compile for " + t, func() error { return selfTestsCompileFor(r.compiler, t) }}, crossLane})
 	}
 	// The conversion writes specs/, which the other lanes read: it runs before any of them.
 	if r.recordSpecs != "" {
 		steps = append(steps, laneStep{step{"specs conversion", func() error { return convertSpecsIfStale(r.compiler, r.recordSpecs, false) }}, "prelude"})
 	}
-	first := []string{"checks", "builds", debugInfoLane, "specs", "native"}
+	first := []string{"checks", fuzzLane, "builds", crossLane, debugInfoLane, "specs", "native"}
 	second := []string{"native-behaviours"}
 	for _, t := range targets {
 		// arm64-linux's executables run only on an arm64 Linux host, whose native lanes they are (armLinuxLanes), and the
@@ -246,6 +262,12 @@ func (r suiteRun) steps() ([]laneStep, [][]string) {
 	if r.h.lanes != nil {
 		keep := func(lanes []string) []string {
 			return slices.DeleteFunc(lanes, func(l string) bool { return !slices.Contains(r.h.lanes, l) })
+		}
+		first, second = keep(first), keep(second)
+	}
+	if r.h.part != "" {
+		keep := func(lanes []string) []string {
+			return slices.DeleteFunc(lanes, func(l string) bool { return !partRuns(r.h.part, l) })
 		}
 		first, second = keep(first), keep(second)
 	}

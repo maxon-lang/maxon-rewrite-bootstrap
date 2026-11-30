@@ -43,6 +43,8 @@ const usage = `usage:
                                      specs/passed.txt; --host-only runs only the lanes of the host's own target and names each
                                      step it leaves out (CI's Windows runner has no WSL or Mac), and on Windows then also
                                      checks that the compiler reproduces itself
+  gate check --part=main|fuzz|cross  one part of the gate (also for gate suites): the fuzz steps, the compiles for the other
+                                     targets, or the rest; CI runs each as a job of its own (README, "Continuous integration")
   gate check --focused [--since=<rev>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]
                                      the landing gate: the steps of the gate that the paths changed since the revision (default: the
                                      merge base with origin/main) and the working tree call for, each timed (README, "Tests")
@@ -102,6 +104,16 @@ func gate() {
 	if (os.Args[1] == "check" || os.Args[1] == "suites") && slices.Contains(args, hostOnlyFlag) {
 		args = slices.DeleteFunc(slices.Clone(args), func(a string) bool { return a == hostOnlyFlag })
 		h = h.ownTargetOnly()
+	}
+	if os.Args[1] == "check" || os.Args[1] == "suites" {
+		part, rest, err := partOf(args)
+		if err != nil {
+			fail(err)
+		}
+		if part != "" && slices.Contains(rest, focusedFlag) {
+			fail(errors.New(partFlag + part + ": the focused gate runs the steps that the changes call for, not a part of the gate"))
+		}
+		args, h.part = rest, part
 	}
 	if h.seed == "" && os.Args[1] != "suites" {
 		fail(fmt.Errorf("%s: %s has no committed seed to build the compiler from; it runs the lanes of a compiler that another host built: gate suites <compiler> (README, \"Continuous integration\")", os.Args[1], h.target))
@@ -237,6 +249,59 @@ type host struct {
 	lanesWhy string
 	// hostOnly is whether the run is --host-only: it runs no other target's executables, and says so.
 	hostOnly bool
+	// part is the part of the gate that the run is limited to (partFlag), "" for all of it.
+	part string
+}
+
+// partFlag, with the name of a part after it, has `gate check` or `gate suites` run one part of the gate: CI runs the parts
+// as jobs of their own, in parallel, so that no job takes the sum of them (README, "Continuous integration"). The parts
+// together are the whole gate, each lane in exactly one of them: `fuzz` is the fuzz lane, `cross` the compiles for the targets
+// whose executables the host does not run, and `main` the rest. A part other than `main` skips the Go checks that come before
+// the suites (format, go fix, vet, the generators), which `main` runs, and builds the compiler from the seed. A run with no
+// part is the whole gate.
+const partFlag = "--part="
+
+// The parts of the gate.
+const (
+	partMain  = "main"
+	partFuzz  = "fuzz"
+	partCross = "cross"
+)
+
+// partNames are the parts, in the order CI's jobs list them.
+var partNames = []string{partMain, partFuzz, partCross}
+
+// partWhy is what a run says of each step it leaves out.
+const partWhy = "another part of the gate has this step (--part), and CI runs each part as a job of its own"
+
+// partRuns is whether a run of the part runs the steps of the lane: the part of no name runs every lane.
+func partRuns(part, lane string) bool {
+	switch part {
+	case "":
+		return true
+	case partFuzz:
+		return lane == fuzzLane
+	case partCross:
+		return lane == crossLane
+	}
+	return lane != fuzzLane && lane != crossLane
+}
+
+// partOf takes the part's flag out of the arguments and gives its name, "" when there is none, and an error for a name that is
+// no part's.
+func partOf(args []string) (string, []string, error) {
+	part := ""
+	rest := slices.DeleteFunc(slices.Clone(args), func(a string) bool {
+		if name, ok := strings.CutPrefix(a, partFlag); ok {
+			part = name
+			return true
+		}
+		return false
+	})
+	if part != "" && !slices.Contains(partNames, part) {
+		return "", nil, fmt.Errorf("%s%s: the parts are %s", partFlag, part, strings.Join(partNames, ", "))
+	}
+	return part, rest, nil
 }
 
 // hostOnlyFlag has a host run only the lanes of its own target, which is the gate of a host with no way to run the others'
@@ -250,7 +315,7 @@ const hostOnlyWhy = hostOnlyFlag + ": the other targets' executables run on othe
 
 // ownLanes are the lanes of the host's own target: the compiler's suites, the debug info, the specs and the corpus and the
 // behaviours reruns that run natively. A lane for another target is left out of a host-only run.
-var ownLanes = []string{"checks", "builds", debugInfoLane, "specs", "native", "native-behaviours"}
+var ownLanes = []string{"checks", fuzzLane, "builds", crossLane, debugInfoLane, "specs", "native", "native-behaviours"}
 
 // ownTargetOnly is the host as a host-only run has it.
 func (h host) ownTargetOnly() host {
@@ -266,7 +331,7 @@ func (h host) ownTargetOnly() host {
 // compiler's own suites, the debug info (whose fault line of an arm64-linux program only this host runs), and the corpus and
 // the reruns of the programs that schedule behaviours for arm64-linux. No other host runs arm64-linux's executables: the gate
 // uses no emulator.
-var armLinuxLanes = []string{"checks", debugInfoLane, "native", "native-behaviours"}
+var armLinuxLanes = []string{"checks", fuzzLane, debugInfoLane, "native", "native-behaviours"}
 
 func currentHost() (host, error) {
 	name, err := hosts.Target()

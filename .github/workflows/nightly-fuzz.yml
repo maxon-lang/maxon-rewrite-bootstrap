@@ -39,7 +39,7 @@ env:
 jobs:
   # The range, decided once so that both hosts run the same seeds, and the arm64 Linux compiler, which only a compiler built
   # from a seed can build, as arm64 Linux has no seed: the macOS seed builds self/, and that compiler builds itself for
-  # arm64-linux, as the linux-x64 job of ci.yml does.
+  # arm64-linux, as the arm64-compiler job of ci.yml does.
   prepare:
     runs-on: macos-latest
     timeout-minutes: 15

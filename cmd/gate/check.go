@@ -19,7 +19,7 @@ import (
 // renewed (gate seed), and by a host-only gate on Windows. Go builds and tests only the generators and the tools.
 func check(h host, testArgs []string) error {
 	compiler := h.compiler("minimaxon")
-	if err := runSteps(checkSteps(h, nil)); err != nil {
+	if err := runSteps(partChecks(h, checkSteps(h, nil))); err != nil {
 		return err
 	}
 	if err := suites(h, compiler, testArgs); err != nil {
@@ -50,11 +50,34 @@ func checkSteps(h host, vetFor []string) []step {
 		}},
 		{"vet", func() error { return vet(vetFor) }},
 		{"generators", checkGenerated},
-		{"compiler from the seed", func() error { return buildCompiler(h, bySeed) }},
+		{compilerFromSeedStep, func() error { return buildCompiler(h, bySeed) }},
 		// Needs maxon's checkout, which the gate cannot assume (maxonStdlibVariable).
 		{"library regenerates", func() error { return checkStdlibIfMaxon(h) }},
 	}
 }
+
+// partChecks are the steps before the suites that a run of a part of the gate runs: the part `main` and a run of the whole
+// gate run every one, any other part only builds the compiler from the seed, and names the steps it leaves out.
+func partChecks(h host, steps []step) []step {
+	if h.part == "" || h.part == partMain {
+		return steps
+	}
+	var kept []step
+	for _, s := range steps {
+		if s.name == compilerFromSeedStep {
+			kept = append(kept, s)
+		} else {
+			kept = append(kept, step{s.name, func() error {
+				skip(s.name, "the part "+partMain+" of the gate runs it")
+				return nil
+			}})
+		}
+	}
+	return kept
+}
+
+// compilerFromSeedStep is the step that builds bin/minimaxon, which every part of the gate needs.
+const compilerFromSeedStep = "compiler from the seed"
 
 // vet runs go vet for each of the systems, or for the host's own when there are none.
 func vet(systems []string) error {

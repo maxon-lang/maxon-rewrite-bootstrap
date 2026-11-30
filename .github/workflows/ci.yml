@@ -1,5 +1,5 @@
-# The gate on the hosts GitHub runs: x64 Linux and arm64 macOS run `./check.sh`, arm64 Linux, which has no seed, runs natively
-# the lanes of a compiler that the x64 Linux job cross-built, and x64 Windows runs the lanes of its own target
+# The gate on the hosts GitHub runs: x64 Linux runs `./check.sh` in three parts at once and arm64 macOS all of it, arm64 Linux, which
+# has no seed, runs natively the lanes of a compiler that another job cross-built, and x64 Windows runs the lanes of its own target
 # (`gate check --host-only`: the runner has no WSL distribution or Mac, and the run names each step it leaves out)
 # (README, "Continuous integration").
 name: ci
@@ -22,9 +22,11 @@ permissions:
   contents: read
 
 jobs:
+  # The x64 Linux gate is three jobs that run at once, each a part of it (cmd/gate, partFlag; a test holds that each part has a job
+  # here): the whole of it took 26 to 30 minutes in one job. The Go checks and the suites of the host's own target are `main`.
   linux-x64:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -32,10 +34,49 @@ jobs:
           go-version-file: go.mod
           # The module has no dependencies and so no go.sum; the build cache is keyed by go.mod instead.
           cache-dependency-path: go.mod
-      - name: Gate
-        run: ./check.sh
-      # The compiler the gate built (bin/minimaxon) builds itself for arm64 Linux; the arm64 job runs it, and finds runtime/
-      # and stdlib/ in its own checkout, as the compiler finds them by walking up from its executable.
+      - name: Gate, the part main
+        run: ./check.sh --part=main
+
+  # The fuzz steps.
+  linux-x64-fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.mod
+      - name: Gate, the part fuzz
+        run: ./check.sh --part=fuzz
+
+  # The compiles of the corpus and of the compiler's own tests for the targets that x64 Linux does not run.
+  linux-x64-cross:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.mod
+      - name: Gate, the part cross
+        run: ./check.sh --part=cross
+
+  # The compiler for the arm64 job, which has no seed: the seed builds the compiler of this commit (what `gate check` does first),
+  # and that compiler builds itself for arm64 Linux. The arm64 job runs it, and finds runtime/ and stdlib/ in its own checkout, as
+  # the compiler finds them by walking up from its executable. It does not wait for the gate: the workflow fails if the gate does.
+  arm64-compiler:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.mod
+      - name: Build the compiler from the seed
+        run: go run ./cmd/gate compiler
       - name: Cross-build the compiler for arm64 Linux
         env:
           MINIMAXON_CACHE: "off"
@@ -48,7 +89,7 @@ jobs:
           retention-days: 7
 
   linux-arm64:
-    needs: linux-x64
+    needs: arm64-compiler
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     steps:

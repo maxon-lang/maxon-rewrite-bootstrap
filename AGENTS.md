@@ -77,7 +77,8 @@ builds a C3 identical to it).
   `seed/minimaxon-arm64-macos` and the gate is the same `./check.sh`: every script runs `go run ./cmd/gate check`, which
   holds the one list of steps (README, "Building on Linux" and "Building on macOS"). A step is added or changed there, never
   in a script.
-- **CI** (`.github/workflows/ci.yml`, README, "Continuous integration") runs the Linux and macOS gates and, natively on GitHub's
+- **CI** (`.github/workflows/ci.yml`, README, "Continuous integration") runs the Linux gate (as three jobs at once, `--part=main`,
+  `--part=fuzz` and `--part=cross` of `./check.sh`) and the macOS gate and, natively on GitHub's
   arm64 Linux runner, the `arm64-linux` lanes (`go run ./cmd/gate suites <compiler>`) on every push; on GitHub's Windows runner, which has no
   WSL distribution or Mac, it runs the lanes of x64 Windows alone (`go run ./cmd/gate check --host-only`).
 - **A landing on `main` is `go run ./cmd/gate land`** (README, "Tests"; `.claude/skills/land`): the focused gate on the branch, then

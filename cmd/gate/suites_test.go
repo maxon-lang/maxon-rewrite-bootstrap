@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -70,6 +71,109 @@ func TestTheArm64LinuxJobReachesWhatOnlyItRuns(t *testing.T) {
 	}
 	if _, why, err := faultRunner(h, "arm64-linux", testProgram(t)); err != nil || why != "" {
 		t.Errorf("an arm64 Linux host does not run the fault line of arm64-linux's program: %q, %v", why, err)
+	}
+}
+
+// The parts of the gate (partFlag) are the whole of it, each lane in exactly one, and the steps that make CI's jobs long are
+// where the parts put them: the fuzz steps in `fuzz`, the compiles for the other targets in `cross`, everything else in `main`.
+func TestThePartsOfTheGateAreTheWholeOfIt(t *testing.T) {
+	macHost := host{target: "arm64-macos"}
+	hosts := []host{{target: "x64-linux"}, host{target: "x64-linux"}.ownTargetOnly(), macHost, host{target: "x64-windows"}.ownTargetOnly(), {target: "arm64-linux", lanes: armLinuxLanes}}
+	for _, h := range hosts {
+		steps, phases := suiteRun{h: h, compiler: "minimaxon"}.steps()
+		for _, lane := range slices.Concat(phases...) {
+			var runBy []string
+			for _, part := range partNames {
+				if partRuns(part, lane) {
+					runBy = append(runBy, part)
+				}
+			}
+			if len(runBy) != 1 {
+				t.Errorf("%s host (host-only %v): the lane %q is run by the parts %v, want one", h.target, h.hostOnly, lane, runBy)
+			}
+		}
+		inPart := func(part string) []string {
+			var names []string
+			for _, s := range steps {
+				if s.lane != "prelude" && partRuns(part, s.lane) && slices.Contains(slices.Concat(phases...), s.lane) {
+					names = append(names, s.name)
+				}
+			}
+			return names
+		}
+		// The arm64 job's lanes (armLinuxLanes) hold the fuzz steps too, since it runs them natively.
+		if got := inPart(partFuzz); !slices.Equal(got, []string{"fuzz", "fuzz proofs", "fuzz services", "fuzz concurrent"}) {
+			t.Errorf("%s host (host-only %v): the fuzz part is %v", h.target, h.hostOnly, got)
+		}
+		if h.armLinux() {
+			continue
+		}
+		var wantCross []string
+		for _, target := range foreignTargets(h) {
+			wantCross = append(wantCross, "compiles for "+target, "self tests compile for "+target)
+		}
+		if got := inPart(partCross); !slices.Equal(got, wantCross) {
+			t.Errorf("%s host (host-only %v): the cross part is %v, want %v", h.target, h.hostOnly, got, wantCross)
+		}
+		rest := inPart(partMain)
+		for _, want := range []string{"Go tests", "selftest", "self compiles for arm64", "benchmarks compile", "specs", "corpus", "behaviours"} {
+			if !slices.Contains(rest, want) {
+				t.Errorf("%s host (host-only %v): the main part has no step %q: %v", h.target, h.hostOnly, want, rest)
+			}
+		}
+		for _, name := range rest {
+			if strings.HasPrefix(name, "fuzz") || strings.HasPrefix(name, "compiles for ") || strings.HasPrefix(name, "self tests compile for ") {
+				t.Errorf("%s host (host-only %v): the main part has the step %q", h.target, h.hostOnly, name)
+			}
+		}
+	}
+}
+
+func TestPartOfTakesTheFlagOutOfTheArguments(t *testing.T) {
+	part, rest, err := partOf([]string{"--host-only", "--part=cross", "tests/run"})
+	if err != nil || part != partCross || !slices.Equal(rest, []string{"--host-only", "tests/run"}) {
+		t.Errorf("partOf gave %q, %v, %v", part, rest, err)
+	}
+	if part, rest, err := partOf([]string{"tests/run"}); err != nil || part != "" || !slices.Equal(rest, []string{"tests/run"}) {
+		t.Errorf("partOf of no flag gave %q, %v, %v", part, rest, err)
+	}
+	if _, _, err := partOf([]string{"--part=fast"}); err == nil || !strings.Contains(err.Error(), "the parts are main, fuzz, cross") {
+		t.Errorf("partOf of an unknown part gave %v", err)
+	}
+}
+
+// A part other than main leaves the Go checks to main, and still builds the compiler from the seed, which every part needs.
+func TestAPartOtherThanMainRunsOnlyTheCompilerFromTheSeed(t *testing.T) {
+	h := host{target: "x64-linux"}
+	all := checkSteps(h, nil)
+	for _, part := range []string{"", partMain} {
+		h.part = part
+		if got := partChecks(h, all); len(got) != len(all) {
+			t.Errorf("part %q: %d steps, want all %d", part, len(got), len(all))
+		}
+	}
+	h.part = partCross
+	got := partChecks(h, all)
+	if len(got) != len(all) {
+		t.Fatalf("the cross part has %d steps, want %d, each run or named as left out", len(got), len(all))
+	}
+	for i, s := range got {
+		if s.name != all[i].name {
+			t.Errorf("step %d is %q, want %q", i, s.name, all[i].name)
+		}
+	}
+}
+
+// CI runs every part of the gate on Linux, each as a job of its own: a part that no job runs is a check that no push makes.
+func TestCIRunsEveryPartOfTheGateOnLinux(t *testing.T) {
+	text, err := os.ReadFile(filepath.Join("..", "..", ".github", "workflows", "ci.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, part := range partNames {
+		if !strings.Contains(string(text), "./check.sh "+partFlag+part+"\n") {
+			t.Errorf(".github/workflows/ci.yml has no job that runs ./check.sh %s%s", partFlag, part)
+		}
 	}
 }
 

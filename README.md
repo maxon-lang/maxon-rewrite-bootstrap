@@ -106,12 +106,18 @@ unset or empty; a Mac never renews the seeds, but proves the macOS one when they
 
 ### Continuous integration
 
-`.github/workflows/ci.yml` runs on every push to `main`, `proven-access`, `cloud/**` and `eric-pc/**`, on every pull request and on demand, in four
-jobs. `linux-x64` (`ubuntu-latest`) runs `./check.sh`, the whole x64 Linux gate, then has the compiler the gate built
-(`bin/minimaxon`) build itself for `arm64-linux` and keeps that executable as an artifact. `linux-arm64` (`ubuntu-24.04-arm`,
+`.github/workflows/ci.yml` runs on every push to `main`, `proven-access`, `cloud/**` and `eric-pc/**`, on every pull request and on demand, in seven
+jobs. The x64 Linux gate is three of them that run at once, each a part of the gate (`--part=` of `gate check`, `partFlag` in `cmd/gate`; the parts together are the whole
+gate, each lane in exactly one, and a test holds that `ci.yml` runs every part): `linux-x64` (`ubuntu-latest`) runs `./check.sh --part=main`, the Go checks and every
+lane but the two others, `linux-x64-fuzz` runs `./check.sh --part=fuzz`, the four `fuzz` steps (the `fuzz` lane), and `linux-x64-cross` runs `./check.sh --part=cross`, the compiles of the corpus and of
+the compiler's own tests for `x64-windows`, `arm64-linux` and `arm64-macos` (`compiles for ...` and `self tests compile for ...`, the `cross` lane), which are about
+a third of the whole gate's time on this runner. A part other than `main` leaves out the Go checks before the suites (format, `go fix`, vet, the generators), names each step it leaves
+out, and builds the compiler from the seed. One job of the whole gate took 26 to 30 minutes and timed out at 30; the parts are expected to take about 11, 6 and 13, and `linux-x64` keeps the timeout of 40 that was set with the split until the runs show them. `arm64-compiler`
+(`ubuntu-latest`) builds the compiler from the seed (`go run ./cmd/gate compiler`), has it build itself for `arm64-linux`, and keeps that executable as an artifact; it
+does not wait for the gate, since the workflow fails if the gate does. `linux-arm64` (`ubuntu-24.04-arm`,
 GitHub's native arm64 Linux runner) starts when it has ended, and runs that compiler natively with
 `go run ./cmd/gate suites bin/minimaxon-arm64-linux`: arm64 Linux has no seed, so `gate check`, `build` and `compiler` refuse there,
-and `suites` runs the lanes in `armLinuxLanes` (`checks`, `debug-info`, `native` and `native-behaviours`: the compiler's own suites, the debug info, and the corpus and the
+and `suites` runs the lanes in `armLinuxLanes` (`checks`, `fuzz`, `debug-info`, `native` and `native-behaviours`: the compiler's own suites and fuzz, the debug info, and the corpus and the
 behaviours reruns for `arm64-linux` with `--verify-ir`), each step the same as on every other host, and the `debug-info` lane, the one that runs the fault line of an `arm64-linux` program. No host uses an emulator. The
 compiler finds `runtime/` and `stdlib/` by walking up from its executable, which sits in `bin/` of that job's checkout. `macos-arm64`
 (`macos-latest`) runs `./check.sh`, the arm64 macOS gate. `windows-x64` (`windows-latest`, two cores and a runner whose WSL has no distribution) runs `go run ./cmd/gate check --host-only`: the
@@ -126,7 +132,7 @@ protection off, so nothing scans the executables the gate builds; its git conver
 `.github/workflows/nightly-fuzz.yml` runs `fuzz --native` every night, and on demand over a range given as `start` and `count`, on
 arm64 macOS and arm64 Linux. By default a night runs 20,000 seeds from the days since 2026-01-01 times 20,000, so no two nights
 run the same seeds. Its `prepare` job (`macos-latest`) decides the range, which it prints in its log and summary, and builds the
-arm64 Linux compiler as `linux-x64` does in `ci.yml`. Then `macos-arm64` builds its compiler from the seed and `linux-arm64` takes
+arm64 Linux compiler as `arm64-compiler` does in `ci.yml`. Then `macos-arm64` builds its compiler from the seed and `linux-arm64` takes
 that one, and each runs `bash cmd/fuzzshards/run.sh bin/minimaxon <start> <count> --native`. The script splits the range into one
 `fuzz --seed=S --count=M --keep=DIR` process per core (`FUZZ_SHARDS`, `FUZZ_OUT`) and waits for all of them. It fails when one
 does, and names the lowest failing seed and the command that reproduces it in the job's summary. The job keeps the failing
@@ -426,8 +432,7 @@ here and not on main, with the reason. A landing that is pushed always prints it
 minutes after the push: `Landing time:` is followed by `Timing the build of self/ ...`, which says that the `Landed:` line follows. A timing that panics, or that an interrupt finds, is said on that line
 (`self compile time NOT recorded: the timing panicked: ...`, `... the landing was interrupted during the timing: ...`), and a tip that cannot be read after the push is `an unknown commit (...)` there. The `Landed:` line carries the time (`; self compile C2 <ms> ms on <machine> <target> (<ms> ms per 1000 lines of self/); its row is on main`) and,
 when it is marked, the watch in words: **a row is marked, and the line says `WATCH: ...`, when C2's time on this host is more than 3% over the median of this host's last five
-rows, or C2's time per thousand lines of `self/` is** (at least three rows are needed; the medians are of the machine's own rows, the whole Host cell, since the times of two machines are not comparable).
-The coordinator reads every `Landed:` line, so a drift too slow for the per-landing `cmd/selfab` (1.5% of noise) is seen by the landing that crosses it. CI does not run for a push that changes only the table (`paths-ignore` of `.github/workflows/ci.yml`).
+rows, or C2's time per thousand lines of `self/` is** (at least three rows are needed; the medians are of the machine's own rows, the whole Host cell, since the times of two machines are not comparable).The coordinator reads every `Landed:` line, so a drift too slow for the per-landing `cmd/selfab` (1.5% of noise) is seen by the landing that crosses it. CI does not run for a push that changes only the table (`paths-ignore` of `.github/workflows/ci.yml`).
 
 `selftime` (`go run ./cmd/gate selftime [--tree=<dir>] [--commit=<rev>] [--note=<text>] [--table=<file>]`, `.\selftime.ps1` on Windows) builds `self/` of the tree (the repository's own by default) with the host's seed (which makes C1),
 with C1 (which makes C2) and with C2 once more, each without the build cache and inside the tree, since the compilers find `runtime/` and `stdlib/` by walking up from their own executable, and
@@ -484,7 +489,8 @@ in the table. The gate lowers its own priority class, as it does for every comma
   every full gate and in CI, and in the focused gate when `cmd/gate/landgit.go` or the test changed.
 
 The suites (`cmd/gate`) group their steps in lanes that share nothing but the compiler and the checkout: `checks` (the Go tests, `selftest`, `check runtime`
-and `check stdlib`, `check self`, the layout and `fuzz`), `builds` (the benchmarks and `self` for arm64, the cache), `debug-info` (the debug info), `specs`, the
+and `check stdlib`, `check self` and the layout), `fuzz` (the four fuzz steps), `builds` (the benchmarks and `self` for arm64, the cache), `cross` (the compiles for the targets the host does not run; `--concurrent` gives
+`fuzz` and `cross` a process each), `debug-info` (the debug info), `specs`, the
 corpus of `native`, `x64-linux` and `mac` (the `x64-linux` lane first runs `selftest` with the compiler built for
 its target, since the host's `selftest` runs the code of the host's target alone, under WSL on Windows; the `mac` lane skips when the Mac's share does not answer within a
 few seconds), and the reruns of the programs that schedule behaviours of the first two
