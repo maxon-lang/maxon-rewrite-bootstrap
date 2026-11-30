@@ -15,8 +15,8 @@ extension String
 			return pieces
 		end 'whole'
 		var at = 0 as Count
-		while sliceBytes(at, endPos: length).contains(delimiter) 'pieces'
-			let found = try sliceBytes(at, endPos: length).findFirst(delimiter) otherwise panic("String.split: a delimiter that contains finds is found")
+		while true 'pieces'
+			let found = try sliceBytes(at, endPos: length).findFirst(delimiter) otherwise break
 			let stop = try at + found.bytePos() otherwise panic("String.split: a match lies inside the String")
 			pieces.push(sliceBytes(at, endPos: stop).clone())
 			at = try stop + delimiterLength otherwise panic("String.split: a match lies inside the String")

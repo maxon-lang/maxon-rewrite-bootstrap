@@ -5586,7 +5586,9 @@ directory to `runtime/unicode_gen.maxon` and `self/interp/unicode_gen.maxon`: a 
 of one class and its class, searched by halves, with the Hangul syllables computed from their place in the block. Maxon
 joins only the marks in a few ranges; here every Extend, SpacingMark and Prepend code point joins. The Indic conjunct rule
 GB9c is not implemented. `StringIndex` is `Equatable` and `Comparable` by its grapheme index alone
-(`stdlib/core/String.maxon`), and `String` has `split` (`stdlib/text/string`), as in maxon.
+(`stdlib/core/String.maxon`), and `String` has `split` (`stdlib/text/string`), as in maxon, but a piece is one `findFirst` of the rest of the string, not a `contains` and then a
+`findFirst`: a library function that asks whether a text holds a needle and then where searches twice, and a `replace` that returns a copy
+when nothing matches is not guarded by a scan (`FilePath.normalizeSeparators`).
 
 A `Character` is one grapheme cluster, written `'A'`, `'é'`, `'🎉'`, `'\''` or with a string's escapes but for `\{` and `\}`; a literal
 that is not one cluster, or has an escape it does not know, is `E2016`, and a malformed or surrogate escape is `E1004`. The

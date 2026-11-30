@@ -90,19 +90,6 @@ extension FilePath
 
 	/// Replace non-native separators with the platform-native separator.
 	static function normalizeSeparators(path String) returns String
-		let len = path.byteLength()
-		if len == 0 then return path.clone()
-		// Scan for any non-native separator byte
-		var hasOther = false
-		var i = 0 as BytePos
-		while i < len 'scan'
-			if path.byteAtOrPanic(i as Count) == otherSeparatorByte 'found'
-				hasOther = true
-				break
-			end 'found'
-			i = i + 1
-		end 'scan'
-		if not hasOther then return path.clone()
 		#if os(Windows)
 			return path.replace("/", with: "\\")
 		#else
