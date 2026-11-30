@@ -891,6 +891,7 @@ error E3008: more/<fragment>:13:23: typealias 'Arr' is not exported
 ```
 
 <!-- test: error.a-qualified-file-private-inner-alias-from-another-file-is-refused -->
+<!-- positions: moved -->
 Qualifying the name does not widen it. `Wrapper.Idx` is unmarked, so it is unmarked to `api/lib.maxon`
 however visible `Wrapper` is, and `app/main.maxon` cannot name it as `Wrapper.Idx` any more than bare.
 ```maxon
@@ -908,12 +909,12 @@ export type Wrapper
 end 'Wrapper'
 
 // --- file: app/main.maxon
-function g(i Wrapper.Idx) returns ExitCode
+function g(i api.Wrapper.Idx) returns ExitCode
 	return i as ExitCode
 end 'g'
 
 function main() returns ExitCode
-	return g(3) + Wrapper.make().code()
+	return g(3) + api.Wrapper.make().code()
 end 'main'
 ```
 ```maxoncstderr
@@ -1452,7 +1453,6 @@ error E3167: api/<fragment>:5:12: exported constant 'api.CAP' names unexported t
 ```
 
 <!-- test: error.an-exported-let-built-through-a-file-private-generic-alias-is-refused -->
-<!-- positions: moved -->
 The alias the initializer was spelled through is the binding's own spelling of its type. `Array with ExitCode` is
 nameable by anyone, `Tallies` is not, and the binding is read under that name.
 ```maxon
@@ -1463,7 +1463,7 @@ export let EMPTY = Tallies.create(0)
 
 // --- file: app/main.maxon
 function main() returns ExitCode
-	return try api.EMPTY.count() as ExitCode otherwise panic("out of range")
+	return api.EMPTY.count() as ExitCode
 end 'main'
 ```
 ```maxoncstderr
