@@ -90,36 +90,17 @@
 		free(action)
 	end 'initPreemption'
 
-	// preemptThread stops a thread on Linux: it sends it the preemption signal, unless one is not yet answered, as Go's
-	// preemptM does.
-	function preemptThread(scheduler Count, context Count, g Count)
-		if __Raw.compareExchange(context, offset: contextSignalPendingOffset, expected: unset, desired: set) != unset 'pending'
-			return
-		end 'pending'
-		stepCount(scheduler, offset: schedPreemptStopsOffset)
-		_ = __Raw.syscall3(linuxSysTgkill, arg1: __Raw.syscall0(linuxSysGetpid), arg2: __Raw.loadWord(context, offset: contextThreadOffset), arg3: linuxSigurg)
-	end 'preemptThread'
-
-	// preemptSignal is the code the preemption signal's handler calls (contextSignalCodeOffset) with the signal's context,
-	// on the thread's signal stack: Go's doSigPreempt, which makes the stopped code return into rt.asyncPreempt when it may
-	// be stopped there, and answers the signal.
-	function preemptSignal(signalContext Count)
-		let context = __Raw.threadContext()
-		let rip = __Raw.loadWord(signalContext, offset: linuxUcontextPcOffset)
-		let rsp = __Raw.loadWord(signalContext, offset: linuxUcontextSpOffset)
-		let g = __Raw.loadWord(context, offset: contextGreenOffset)
-		if stoppable(context, g: g, instruction: rip, stackPointer: rsp) 'stop'
-			// x64's rt.asyncPreempt returns through the word below the stack pointer, which the stop moves to it; arm64's,
-			// which keeps that word below the stack pointer it was stopped at, branches through it.
-			#if arch(arm64)
-				_ = resumeAt(g, instruction: rip, stackPointer: rsp)
-			#else
-				__Raw.storeWord(signalContext, offset: linuxUcontextSpOffset, value: resumeAt(g, instruction: rip, stackPointer: rsp))
-			#endif
-			__Raw.storeWord(signalContext, offset: linuxUcontextPcOffset, value: __Raw.asyncPreemptAddress())
-		end 'stop'
-		_ = __Raw.atomicExchange(context, offset: contextSignalPendingOffset, value: unset)
-	end 'preemptSignal'
+	// signalNanos is the monotonic clock in nanoseconds, read in the preemption signal's handler through the timespec of the
+	// thread's block, whose words the stopped code may be reading a clock through, so they are put back.
+	function signalNanos(context Count) returns Count
+		let time = __Raw.wrappingAdd(threadBlockSwitch(context), right: threadBlockClockOffset)
+		let seconds = __Raw.loadWord(time, offset: 0)
+		let nanos = __Raw.loadWord(time, offset: wordBytes)
+		let now = clockNanosInto(time)
+		__Raw.storeWord(time, offset: 0, value: seconds)
+		__Raw.storeWord(time, offset: wordBytes, value: nanos)
+		return now
+	end 'signalNanos'
 
 	// The calls that tests/runtime's programs stop a thread and sleep through, which name the thread's signal and its
 	// context as the runtime's preemption does on every system that signals: signalThread sends the preemption signal to

@@ -438,6 +438,9 @@ let schedCountsSlowedOffset = 128 as Count
 // schedSlowedSendsOffset is where the scheduler's record holds how many sends were slowed (serviceReserve found the receiver behind), stepped atomically, only while schedCountsSlowedOffset is 1.
 let schedSlowedSendsOffset = 136 as Count
 
+// schedPreemptCountsOffset is where the scheduler's record holds 0, or when MAXON_COUNT_PREEMPTS is on the address of the record of the counts of preemption (preemptCount*), resolved before main runs.
+let schedPreemptCountsOffset = 144 as Count
+
 // schedEventQueueOffset is where the scheduler's record holds the event queue: the completion port on Windows, the epoll fd on Linux.
 let schedEventQueueOffset = 160 as Count
 
@@ -483,7 +486,7 @@ let schedFreeStackCountOffset = 264 as Count
 // schedPinnedOffset is where the scheduler's record holds how many green threads are pinned to their threads, stepped atomically, so a scheduler with none never reads a green thread's pin.
 let schedPinnedOffset = 272 as Count
 
-// schedPreemptAsksOffset is where the scheduler's record holds how many times the monitor has asked a green thread to stop (preemptOne), once for each green thread it asks on one schedtick and not again for an ask it repeats to it, which only the monitor writes and the tests of its pace read.
+// schedPreemptAsksOffset is where the scheduler's record holds how many times the monitor has asked a green thread to stop (preemptOne), once a slice and not again for an ask it repeats on the slice's schedtick, to whichever green thread then runs, which only the monitor writes and the tests of its pace read.
 let schedPreemptAsksOffset = 280 as Count
 
 // schedForkLockOffset is where the scheduler's record holds the fork lock on Linux (Go's syscall.ForkLock): how many writes of a file and opens and closes of one open for writing hold it shared, with forkHeldBit set while a clone holds it or waits to; a futex word.
@@ -638,9 +641,6 @@ let procRunqSlots = 256 as Count
 
 // procAskGapOffset is where a processor holds how long the monitor waits before it asks again the green thread it asked to stop on the schedtick it saw last, 0 while it has not asked on that tick, which only the monitor reads and writes.
 let procAskGapOffset = 2192 as Count
-
-// procAskedGreenOffset is where a processor holds the green thread the monitor last asked to stop on the schedtick it saw last, so that an ask on that tick is an ask again only to that green thread and is counted for one that inherited the slice, which only the monitor reads and writes.
-let procAskedGreenOffset = 2200 as Count
 
 // procSliceAskedOffset is where a processor holds 1 while the monitor's ask to stop the slice it runs is not answered: left by the green thread that switched back with it, for the next green thread that inherits the slice to take as its own ask.
 let procSliceAskedOffset = 2208 as Count
@@ -830,6 +830,36 @@ let pooledStackNextOffset = 24 as Count
 
 // pooledStackBytes is the size of a pooled stack's record.
 let pooledStackBytes = 32 as Count
+
+// preemptCountAsksOffset is where the counts hold how many times the monitor asked a green thread to stop, an ask again among them (preemptOne).
+let preemptCountAsksOffset = 0 as Count
+
+// preemptCountSignalsOffset is where the counts hold how many times the monitor signalled or suspended a thread to stop its green thread.
+let preemptCountSignalsOffset = 8 as Count
+
+// preemptCountPendingOffset is where the counts hold how many asks sent nothing, since the thread had not answered the signal before or had not run since the last suspension.
+let preemptCountPendingOffset = 16 as Count
+
+// preemptCountStoppedOffset is where the counts hold how many stops of a thread made its green thread return into rt.asyncPreempt.
+let preemptCountStoppedOffset = 24 as Count
+
+// preemptCountUnaskedOffset is where the counts hold how many stops found the thread running no green thread, or one not asked to stop.
+let preemptCountUnaskedOffset = 32 as Count
+
+// preemptCountCallOffset is where the counts hold how many stops found the green thread in a call into the system that the runtime brackets.
+let preemptCountCallOffset = 40 as Count
+
+// preemptCountUnsafeOffset is where the counts hold how many stops found the green thread in code that may not be stopped: the runtime's, a routine, the stub or a DLL's, or its stack pointer out of its stack.
+let preemptCountUnsafeOffset = 48 as Count
+
+// preemptCountTakenOffset is where the counts hold how many asks the green threads took: by rt.asyncPreempt, at a message's start (honourAsk), or at the end of a behaviour of a turn.
+let preemptCountTakenOffset = 56 as Count
+
+// preemptCountStopNanosOffset is where the counts hold the nanoseconds the stops of threads took: the signal's handler on Linux and macOS, from the suspension to the resumption on Windows.
+let preemptCountStopNanosOffset = 64 as Count
+
+// preemptCountsBytes is the size of the counts of preemption.
+let preemptCountsBytes = 72 as Count
 
 // threadBlockClockOffset is where a thread's block holds a timespec, two words.
 let threadBlockClockOffset = 240 as Count

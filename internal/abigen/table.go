@@ -436,6 +436,8 @@ var layouts = []layoutConst{
 		"where the scheduler's record holds 1 when MAXON_COUNT_SLOWED_SENDS is on, so that each slowed send is counted in schedSlowedSendsOffset and the count is written at the end, resolved before main runs."},
 	{"schedSlowedSendsOffset", 17, false, toRuntime,
 		"where the scheduler's record holds how many sends were slowed (serviceReserve found the receiver behind), stepped atomically, only while schedCountsSlowedOffset is 1."},
+	{"schedPreemptCountsOffset", 18, false, toRuntime,
+		"where the scheduler's record holds 0, or when MAXON_COUNT_PREEMPTS is on the address of the record of the counts of preemption (preemptCount*), resolved before main runs."},
 	{"schedEventQueueOffset", 20, false, toRuntime,
 		"where the scheduler's record holds the event queue: the completion port on Windows, the epoll fd on Linux."},
 	{"schedEventBreakOffset", 21, false, toRuntime,
@@ -467,7 +469,7 @@ var layouts = []layoutConst{
 	{"schedPinnedOffset", 34, false, toRuntime,
 		"where the scheduler's record holds how many green threads are pinned to their threads, stepped atomically, so a scheduler with none never reads a green thread's pin."},
 	{"schedPreemptAsksOffset", 35, false, toRuntime,
-		"where the scheduler's record holds how many times the monitor has asked a green thread to stop (preemptOne), once for each green thread it asks on one schedtick and not again for an ask it repeats to it, which only the monitor writes and the tests of its pace read."},
+		"where the scheduler's record holds how many times the monitor has asked a green thread to stop (preemptOne), once a slice and not again for an ask it repeats on the slice's schedtick, to whichever green thread then runs, which only the monitor writes and the tests of its pace read."},
 	{"schedForkLockOffset", 36, false, toRuntime,
 		"where the scheduler's record holds the fork lock on Linux (Go's syscall.ForkLock): how many writes of a file and opens and closes of one open for writing hold it shared, with forkHeldBit set while a clone holds it or waits to; a futex word."},
 	{"schedPreemptStopsOffset", 37, false, toRuntime,
@@ -582,8 +584,6 @@ var layouts = []layoutConst{
 	// The monitor's word past the run queue, which it writes only while a green thread holds the processor past its slice.
 	{"procAskGapOffset", 274, false, toRuntime,
 		"where a processor holds how long the monitor waits before it asks again the green thread it asked to stop on the schedtick it saw last, 0 while it has not asked on that tick, which only the monitor reads and writes."},
-	{"procAskedGreenOffset", 275, false, toRuntime,
-		"where a processor holds the green thread the monitor last asked to stop on the schedtick it saw last, so that an ask on that tick is an ask again only to that green thread and is counted for one that inherited the slice, which only the monitor reads and writes."},
 	// The owner's words of the inherited slice (Go's inheritTime), which only the thread holding the processor reads and
 	// writes. procInheritOffset lives from the search for work to the start of what it found: findRunnable clears it each
 	// time round, on the processor it holds then, runqGet sets it only when it takes runnext, and scheduleLoop reads it right
@@ -748,6 +748,30 @@ var layouts = []layoutConst{
 		"where a pooled stack holds the next free stack of the list it is on."},
 	{"pooledStackBytes", 4, false, toRuntime,
 		"the size of a pooled stack's record."},
+
+	// The counts of preemption that MAXON_COUNT_PREEMPTS=on keeps (schedPreemptCountsOffset) and writes once the scheduler
+	// is drained, each stepped atomically: what the monitor asked and sent, what each stop of a thread found, and what the
+	// green threads took.
+	{"preemptCountAsksOffset", 0, false, toRuntime,
+		"where the counts hold how many times the monitor asked a green thread to stop, an ask again among them (preemptOne)."},
+	{"preemptCountSignalsOffset", 1, false, toRuntime,
+		"where the counts hold how many times the monitor signalled or suspended a thread to stop its green thread."},
+	{"preemptCountPendingOffset", 2, false, toRuntime,
+		"where the counts hold how many asks sent nothing, since the thread had not answered the signal before or had not run since the last suspension."},
+	{"preemptCountStoppedOffset", 3, false, toRuntime,
+		"where the counts hold how many stops of a thread made its green thread return into rt.asyncPreempt."},
+	{"preemptCountUnaskedOffset", 4, false, toRuntime,
+		"where the counts hold how many stops found the thread running no green thread, or one not asked to stop."},
+	{"preemptCountCallOffset", 5, false, toRuntime,
+		"where the counts hold how many stops found the green thread in a call into the system that the runtime brackets."},
+	{"preemptCountUnsafeOffset", 6, false, toRuntime,
+		"where the counts hold how many stops found the green thread in code that may not be stopped: the runtime's, a routine, the stub or a DLL's, or its stack pointer out of its stack."},
+	{"preemptCountTakenOffset", 7, false, toRuntime,
+		"where the counts hold how many asks the green threads took: by rt.asyncPreempt, at a message's start (honourAsk), or at the end of a behaviour of a turn."},
+	{"preemptCountStopNanosOffset", 8, false, toRuntime,
+		"where the counts hold the nanoseconds the stops of threads took: the signal's handler on Linux and macOS, from the suspension to the resumption on Windows."},
+	{"preemptCountsBytes", 9, false, toRuntime,
+		"the size of the counts of preemption."},
 
 	// A thread's block, which its context names: the switch record of its scheduler, the timespec its clock and sleeps go
 	// through on Linux, and the room the event queue writes its events into, so that neither allocates.

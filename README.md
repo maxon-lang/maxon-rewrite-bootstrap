@@ -3397,7 +3397,8 @@ so the code at `run` must have released and freed what the behaviour holds by th
 - **Stacks.** A green thread takes a stack from a pool when it first runs and gives it back when it finishes: a reserve of
   256 MB that the system commits a page at a time, with a guard page, never moved. A thread runs one by `rt.stackSwitch`
   from its own stack (its scheduler's, Go's g0), and the green thread comes back by the same switch with what it asks: to
-  park, to be requeued (a yield or a preemption, onto the global queue as Go's are), to wait for a processor it lost in a
+  park, to be requeued (a yield or a preemption, onto the global queue as Go's are, with a thread woken for an idle processor
+  unless the requeuing thread has nothing else to run and takes the green thread back at once), to wait for a processor it lost in a
   blocking call, or to finish, which its thread's scheduler then does on its own stack.
 - **The monitor** (Go's sysmon) is a thread of its own that holds no processor and allocates nothing. It wakes every 20 µs
   to 10 ms, the sleep short again only after it took a processor (Go's sysmon), and on Windows sleeps on a high-resolution
@@ -3417,7 +3418,12 @@ so the code at `run` must have released and freed what the behaviour holds by th
   processor within a few slices, a thread that takes its first ask costs one signal a slice, and one in a long call that
   no signal ends gets at most about 1,000 a second; a thread whose last ask is unanswered is not asked again (its signal
   pending, on Windows its cycle count unmoved since it was suspended, a suspension waiting for the system to run the
-  thread and spending that turn). A program's clock read is a system call on Linux (a signal that comes
+  thread and spending that turn). An executable run with `MAXON_COUNT_PREEMPTS=on` writes on standard error, once
+  everything has finished, a line of the counts of preemption (`preempt: asks N, first asks N, signals N, ...`): every ask
+  and the first of each slice, the signals or suspensions sent and the asks that sent none since one was unanswered, what
+  each stop found (stopped, a thread not asked, in a bracketed call, or in code that may not be stopped), the asks taken,
+  the processors retaken, the slices and the nanoseconds the stops took (a measurement aid; off, each count reads one
+  word). A program's clock read is a system call on Linux (a signal that comes
   during one is handled as it returns, in the runtime's code, so a loop of them takes about one ask in thousands) and a call
   into kernel32 or libSystem elsewhere, so the runtime brackets it and the monitor takes the processor instead (Go's
   sysretake). On Windows it holds the exit claim

@@ -215,7 +215,8 @@ function schedDrain(code Count) returns Count
 end 'schedDrain'
 
 // drainScheduler has the main thread run the scheduler until no behaviour or green thread is left, and takes the exit
-// claim, since the thread that returns from it ends the process; where MAXON_COUNT_SLOWED_SENDS is on, it writes the count.
+// claim, since the thread that returns from it ends the process; where MAXON_COUNT_SLOWED_SENDS or MAXON_COUNT_PREEMPTS is
+// on, it writes the counts.
 function drainScheduler(context Count)
 	__Raw.storeWord(context, offset: contextDrainsOffset, value: set)
 	scheduleLoop(context)
@@ -223,6 +224,7 @@ function drainScheduler(context Count)
 	regainProc(context)
 	takeExitClaim(context)
 	writeSlowedSends(__Raw.loadWord(context, offset: contextSchedulerOffset))
+	writePreemptCounts(__Raw.loadWord(context, offset: contextSchedulerOffset))
 end 'drainScheduler'
 
 // exitCodeAfter is the code the process ends with once the scheduler is drained: the one Process.setExitCode set last, or
@@ -1079,6 +1081,7 @@ function makeScheduler(mainContext Count) returns Count
 	__Raw.storeWord(scheduler, offset: schedIdleProcCountOffset, value: __Raw.wrappingSub(procs, right: 1))
 	__Raw.storeWord(scheduler, offset: schedPreemptOffOffset, value: set if preemptSwitchedOff() else unset)
 	__Raw.storeWord(scheduler, offset: schedCountsSlowedOffset, value: set if countsSlowedSends() else unset)
+	__Raw.storeWord(scheduler, offset: schedPreemptCountsOffset, value: newPreemptCounts())
 	newServiceTable(scheduler)
 	let main = makeProc(scheduler)
 	initThread(scheduler, context: mainContext)
@@ -1309,6 +1312,67 @@ function writeSlowedSends(scheduler Count)
 	writeHandle(handle, text: itoa(__Raw.loadAcquire(scheduler, offset: schedSlowedSendsOffset), unsigned: true))
 	writeHandle(handle, text: lineEnd)
 end 'writeSlowedSends'
+
+// MAXON_COUNT_PREEMPTS=on counts what the monitor's asks to stop a green thread did (the record of schedPreemptCountsOffset):
+// the asks, the signals or suspensions they sent, what each stop of a thread found, the asks the green threads took and the
+// time the stops took, and writes them with the slices on standard error once the scheduler is drained, to measure what
+// preemption costs a program. Off, each count reads one word.
+let countPreemptsVariable = "MAXON_COUNT_PREEMPTS"
+
+// newPreemptCounts is the record of the counts of preemption when MAXON_COUNT_PREEMPTS is on, and 0 when it is not.
+function newPreemptCounts() returns Count
+	var failed = 0 as Count
+	let text = osEnvironmentVariable(countPreemptsVariable, errorAddress: __Raw.addressOf(failed))
+	if failed != 0 or text != switchOn then return 0
+	return keep(preemptCountsBytes)
+end 'newPreemptCounts'
+
+// preemptCounts is the record of the counts of preemption, or 0 while they are not counted.
+function preemptCounts(scheduler Count) returns Count
+	return __Raw.loadWord(scheduler, offset: schedPreemptCountsOffset)
+end 'preemptCounts'
+
+// countPreempt adds to a count of preemption while they are counted.
+function countPreempt(scheduler Count, offset Count, value Count)
+	let counts = preemptCounts(scheduler)
+	if counts != 0 then _ = __Raw.atomicAdd(counts, offset: offset, value: value)
+end 'countPreempt'
+
+// writePreemptCounts writes the counts of preemption on standard error while they are counted.
+function writePreemptCounts(scheduler Count)
+	let counts = preemptCounts(scheduler)
+	if counts == 0 then return
+	let handle = standardError()
+	writeHandle(handle, text: "preempt: asks ")
+	writePreemptCount(handle, value: __Raw.loadAcquire(counts, offset: preemptCountAsksOffset))
+	writeHandle(handle, text: ", first asks ")
+	writePreemptCount(handle, value: __Raw.loadAcquire(scheduler, offset: schedPreemptAsksOffset))
+	writeHandle(handle, text: ", signals ")
+	writePreemptCount(handle, value: __Raw.loadAcquire(counts, offset: preemptCountSignalsOffset))
+	writeHandle(handle, text: ", pending ")
+	writePreemptCount(handle, value: __Raw.loadAcquire(counts, offset: preemptCountPendingOffset))
+	writeHandle(handle, text: ", stopped ")
+	writePreemptCount(handle, value: __Raw.loadAcquire(counts, offset: preemptCountStoppedOffset))
+	writeHandle(handle, text: ", unasked ")
+	writePreemptCount(handle, value: __Raw.loadAcquire(counts, offset: preemptCountUnaskedOffset))
+	writeHandle(handle, text: ", in a call ")
+	writePreemptCount(handle, value: __Raw.loadAcquire(counts, offset: preemptCountCallOffset))
+	writeHandle(handle, text: ", unsafe ")
+	writePreemptCount(handle, value: __Raw.loadAcquire(counts, offset: preemptCountUnsafeOffset))
+	writeHandle(handle, text: ", taken ")
+	writePreemptCount(handle, value: __Raw.loadAcquire(counts, offset: preemptCountTakenOffset))
+	writeHandle(handle, text: ", retakes ")
+	writePreemptCount(handle, value: __Raw.loadAcquire(scheduler, offset: schedRetakesOffset))
+	writeHandle(handle, text: ", slices ")
+	writePreemptCount(handle, value: procSum(scheduler, offset: procSchedTickOffset))
+	writeHandle(handle, text: ", stop ns ")
+	writePreemptCount(handle, value: __Raw.loadAcquire(counts, offset: preemptCountStopNanosOffset))
+	writeHandle(handle, text: lineEnd)
+end 'writePreemptCounts'
+
+function writePreemptCount(handle Count, value Count)
+	writeHandle(handle, text: itoa(value, unsigned: true))
+end 'writePreemptCount'
 
 // requestedWorkers is the count MAXON_MAX_PROCS asks for, or noRequest when it is unset or asks for none it may.
 function requestedWorkers() returns Count

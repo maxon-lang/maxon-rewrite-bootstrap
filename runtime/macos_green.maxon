@@ -52,22 +52,10 @@
 		_ = sysNanosleep(time, remaining: noRemaining)
 	end 'sleepMicros'
 
-	// preemptSignal is the code the preemption signal's handler calls (contextSignalCodeOffset) with the signal's context,
-	// on the thread's signal stack: Go's doSigPreempt, which makes the stopped code return into rt.asyncPreempt when it may
-	// be stopped there, and answers the signal. arm64's rt.asyncPreempt keeps the word it branches through below the stack
-	// pointer it was stopped at.
-	function preemptSignal(signalContext Count)
-		let context = __Raw.threadContext()
-		let pc = signalPcAddress(signalContext)
-		let rip = __Raw.loadWord(pc, offset: 0)
-		let rsp = __Raw.loadWord(signalSpAddress(signalContext), offset: 0)
-		let g = __Raw.loadWord(context, offset: contextGreenOffset)
-		if stoppable(context, g: g, instruction: rip, stackPointer: rsp) 'stop'
-			_ = resumeAt(g, instruction: rip, stackPointer: rsp)
-			__Raw.storeWord(pc, offset: 0, value: __Raw.asyncPreemptAddress())
-		end 'stop'
-		_ = __Raw.atomicExchange(context, offset: contextSignalPendingOffset, value: unset)
-	end 'preemptSignal'
+	// signalNanos is the monotonic clock in nanoseconds, as the preemption signal's handler reads it.
+	function signalNanos(context Count) returns Count
+		return monotonicNanos()
+	end 'signalNanos'
 
 	// mapReserve maps a stack's reserve of a number of bytes, whose pages the system commits as they are touched, and gives
 	// its address or -errno; guardPage makes its lowest page the guard, and unmapBlock gives a block back, each giving 0 or
@@ -129,16 +117,6 @@
 		end 'refused'
 		free(action)
 	end 'initPreemption'
-
-	// preemptThread stops a thread on macOS: it sends it the preemption signal, unless one is not yet answered, as Go's
-	// preemptM does.
-	function preemptThread(scheduler Count, context Count, g Count)
-		if __Raw.compareExchange(context, offset: contextSignalPendingOffset, expected: unset, desired: set) != unset 'pending'
-			return
-		end 'pending'
-		stepCount(scheduler, offset: schedPreemptStopsOffset)
-		signalThread(__Raw.loadWord(context, offset: contextThreadOffset))
-	end 'preemptThread'
 
 	// signalPcAddress and signalSpAddress are where the context of a signal holds the stopped code's program counter and
 	// stack pointer: in the record of the registers that the ucontext_t points at.

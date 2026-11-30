@@ -482,16 +482,21 @@ function parked(context Count, g Count)
 end 'parked'
 
 // requeue is Go's goschedImpl, for a yield, a preemption, and a green thread whose thread lost its processor in a blocking
-// call: the green thread goes to the global run queue, and a thread is woken for an idle processor. One that a ready made
+// call: the green thread goes to the global run queue, and a thread is woken for an idle processor, unless the thread
+// keeps its processor and has nothing else to run, its own queue and the global one empty: it takes the green thread
+// back itself at once, and a woken thread would only spin, or steal the green thread onto a cold core, for nothing (a
+// stop taken by a TLS transfer's writer cost it about 1 ms so, Go's wakep in goschedImpl). One that a ready made
 // notified while it ran stays so on the queue and when it runs again, as one that a ready finds on the queue is made so
 // (markReady): it may have read its condition before the ready and be about to park on it, which only the permit then ends.
 function requeue(context Count, g Count)
 	let scheduler = __Raw.loadWord(context, offset: contextSchedulerOffset)
 	_ = __Raw.compareExchange(g, offset: greenStatusOffset, expected: greenRunning, desired: greenRunnable)
+	let proc = __Raw.loadWord(context, offset: contextProcOffset)
 	lockScheduler(scheduler)
+	let alone = proc != noProc and runqEmpty(proc) and not globalQueued(scheduler)
 	globalPut(scheduler, g: g)
 	unlockScheduler(scheduler)
-	wakeProc(scheduler)
+	if not alone then wakeProc(scheduler)
 end 'requeue'
 
 // finished is Go's goexit0: the green thread's stack goes back to the pool, a behaviour's record is freed and an awaited
@@ -622,6 +627,7 @@ function runTurn(g Count)
 		let preempted = __Raw.loadAcquire(g, offset: greenPreemptOffset) == set
 		if ran >= turnBehaviours or preempted or __Raw.loadWord(g, offset: greenStrandOffset) != noGreen 'ended'
 			if ran >= turnBehaviours then markBehind(g, record: record)
+			if preempted then countPreempt(__Raw.loadWord(__Raw.threadContext(), offset: contextSchedulerOffset), offset: preemptCountTakenOffset, value: 1)
 			behaviourYields(record, preempted: preempted)
 			return
 		end 'ended'
@@ -819,6 +825,7 @@ end 'asyncPreempted'
 function stopAsked(context Count, g Count)
 	__Raw.storeWord(g, offset: greenPreemptOffset, value: unset)
 	stepCount(__Raw.loadWord(context, offset: contextProcOffset), offset: procPreemptsOffset)
+	countPreempt(__Raw.loadWord(context, offset: contextSchedulerOffset), offset: preemptCountTakenOffset, value: 1)
 	switchToScheduler(context, intent: intentPreempted)
 end 'stopAsked'
 
@@ -829,22 +836,30 @@ function honourAsk(context Count, g Count)
 	if __Raw.loadAcquire(g, offset: greenPreemptOffset) == set then stopAsked(context, g: g)
 end 'honourAsk'
 
-// stoppable is whether a thread the monitor has stopped (suspended on Windows, in the preemption signal's handler on
-// Linux), at an instruction and a stack pointer, may be made to return into rt.asyncPreempt: it runs a green thread that
-// the monitor asked to stop, it is not in a blocking call, the instruction is of the code that the link marks
+// stopFinding is what a thread the monitor has stopped (suspended on Windows, in the preemption signal's handler on Linux
+// and macOS), at an instruction and a stack pointer, was found doing, as the count of preemption it is counted in:
+// preemptCountStoppedOffset when it may be made to return into rt.asyncPreempt, which it may when it runs a green thread
+// that the monitor asked to stop, it is not in a call into the system, the instruction is of the code that the link marks
 // preemptible (the program's, never the runtime's, a routine, the stub or a DLL's), and the stack pointer is within the
 // green thread's stack, above its guard page.
-function stoppable(context Count, g Count, instruction Count, stackPointer Count) returns bool
-	if g == noGreen or __Raw.loadWord(context, offset: contextGreenOffset) != g then return false
-	if __Raw.loadAcquire(g, offset: greenPreemptOffset) != set or __Raw.loadWord(context, offset: contextSyscallOffset) != unset 'notAsked'
-		return false
-	end 'notAsked'
+function stopFinding(context Count, g Count, instruction Count, stackPointer Count) returns Count
+	if g == noGreen or __Raw.loadWord(context, offset: contextGreenOffset) != g then return preemptCountUnaskedOffset
+	if __Raw.loadAcquire(g, offset: greenPreemptOffset) != set then return preemptCountUnaskedOffset
+	if __Raw.loadWord(context, offset: contextSyscallOffset) != unset then return preemptCountCallOffset
 	let stack = __Raw.loadWord(g, offset: greenStackOffset)
-	if stack == noStack then return false
+	if stack == noStack then return preemptCountUnsafeOffset
 	let lowest = __Raw.wrappingAdd(__Raw.loadWord(stack, offset: pooledStackLowOffset), right: stackGuardBytes)
-	if stackPointer <= lowest or stackPointer > __Raw.loadWord(stack, offset: pooledStackHighOffset) then return false
-	return preemptibleAt(instruction)
-end 'stoppable'
+	if stackPointer <= lowest or stackPointer > __Raw.loadWord(stack, offset: pooledStackHighOffset) then return preemptCountUnsafeOffset
+	if not preemptibleAt(instruction) then return preemptCountUnsafeOffset
+	return preemptCountStoppedOffset
+end 'stopFinding'
+
+// countStop counts what a stop of a thread found and how long it took, from start on the clock of the stopping thread,
+// while the counts of preemption are on.
+function countStop(scheduler Count, finding Count, start Count, now Count)
+	countPreempt(scheduler, offset: finding, value: 1)
+	countPreempt(scheduler, offset: preemptCountStopNanosOffset, value: __Raw.wrappingSub(now, right: start))
+end 'countStop'
 
 // stackFloor is the lowest address of the running stack that code may write: a green thread's pooled stack above its
 // guard page, or 0 on a thread's own stack, which its system grows.
