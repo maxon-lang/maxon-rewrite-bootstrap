@@ -430,3 +430,21 @@ On the Mac (arm64-macos, M-series, best of 3), after 2cd8b340:
 
 Before 2cd8b340, AES-128-GCM gave 521 and 1530 MB/s at 16 KiB and 312 and 606 MB/s at 64 B: the library grew its output one
 zeroed byte at a time.
+
+### Loopback TLS
+
+`bench/crypto/tlsloopback.maxon` sends 64 MB of application data one way through a TlsStream over TCP on 127.0.0.1, in 16 KiB
+writes, a client to a server on an `async` green thread of the same program, once with TLS 1.3 and once with TLS 1.2, and
+prints the suite the handshake settled on, the MB/s and the time from the first write to the server's last read (a certificate
+for `localhost` on a P-256 key is written into the file). The public API cannot force a suite, and both sides prefer
+ChaCha20-Poly1305, so both runs measure it: 4867 (0x1303) is TLS_CHACHA20_POLY1305_SHA256, 52393 (0xCCA9)
+ECDHE-ECDSA-CHACHA20-POLY1305; AES-GCM over TLS is not measured. `bench/crypto/maxon/tlsloopback.maxon` is maxon's form; the
+minimaxon form is its conversion with the closes of the linear streams and listener written by hand where a failure leaves
+them. Built and run as above.
+
+On the Mac (arm64-macos, M-series, 3 runs each, every run within 2% of the others), after 59c0d838:
+
+| | maxon | minimaxon |
+|---|---|---|
+| TLS 1.3, TLS_CHACHA20_POLY1305_SHA256, 64 MB | 21 MB/s (3010 ms) | 130 MB/s (486-500 ms) |
+| TLS 1.2, ECDHE-ECDSA-CHACHA20-POLY1305, 64 MB | 21 MB/s (2989-2992 ms) | 129 MB/s (490-501 ms) |
