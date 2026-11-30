@@ -705,6 +705,13 @@ end 'requireMessage'
 // requireCrossingParams refuses a parameter of a factory or a message that does not take what crosses into the service:
 // one that borrows to change or initialise (mutates, sets), and one of a type that cannot cross.
 function requireCrossingParams(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, what String, fn ast.FuncID, mutates errs diag.ErrorList)
+	let mark = errs.count()
+	crossingParams(c, p: p, ms: ms, e: e, what: what, fn: fn, errs: errs)
+	if errs.count() != mark then c.crossingsRefused.insert(fn as Count, value: true)
+end 'requireCrossingParams'
+
+// crossingParams is requireCrossingParams's refusal of each parameter of fn that cannot cross.
+function crossingParams(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, what String, fn ast.FuncID, mutates errs diag.ErrorList)
 	for i in 0 upto ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).params.count() 'params'
 		let param = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).params[i].clone()
 		if param.conv != ast.Convention.convLet and param.conv != ast.Convention.convConsumes 'byAddress'
@@ -716,19 +723,7 @@ function requireCrossingParams(mutates c Checker, p ast.Project, mutates ms ast.
 			failAt(c, p: p, ms: ms, node: e, code: diag.errNotSendable, msg: "the parameter '{param.name}' of {what} takes a '{nameOfType(p, ms: ms, t: param.ty)}', which cannot cross into a service: {why}; send a value the service owns from then on, or share a 'frozen with T'", errs: errs)
 		end 'unsendable'
 	end 'params'
-end 'requireCrossingParams'
-
-// crossingRefused is whether a parameter of fn cannot cross into a service, which requireCrossingParams refuses where the
-// service is spawned: what fn does with it follows from that error.
-function crossingRefused(p ast.Project, mutates ms ast.ModuleState, fn ast.FuncID) returns bool
-	for i in 0 upto ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).params.count() 'params'
-		let param = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).params[i].clone()
-		if (param.conv != ast.Convention.convLet and param.conv != ast.Convention.convConsumes) or unsendable(p, ms: ms, t: param.ty) != "" 'refused'
-			return true
-		end 'refused'
-	end 'params'
-	return false
-end 'crossingRefused'
+end 'crossingParams'
 
 // unsendable is why a value of type t cannot cross into or out of a service, or "" when it can: the rule of what crosses
 // between threads, ast.unsendableToService.
@@ -802,7 +797,7 @@ function verifyHoldersOf(mutates c Checker, p ast.Project, mutates ms ast.Module
 		if not isMessage(p, ms: ms, method: method) and not factory and method != finish then continue 'methods'
 		var visited = BoolIntMap.new()
 		c.partyWhy = PartyWhy.none()
-		if not mayWaitOnParty(c, p: p, ms: ms, f: method, visited: visited) or (refusedEarlier(c, errs: errs) and crossingRefused(p, ms: ms, fn: method)) 'never'
+		if not mayWaitOnParty(c, p: p, ms: ms, f: method, visited: visited) or c.crossingsRefused.has(method as Count) 'never'
 			continue 'methods'
 		end 'never'
 		var kind = "factory" if factory and not isMessage(p, ms: ms, method: method) else "message"

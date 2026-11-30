@@ -127,10 +127,10 @@ function requireHandleMessages(mutates c Checker, p ast.Project, mutates ms ast.
 			none gives ast.noFunc
 		end 'own'
 		if not isMessage(p, ms: ms, method: method) 'notMessage'
-			if refusedEarlier(c, errs: errs) 'refused'
-				// An error reported before this one may be the conformance that refused the method, which says what it lacks.
+			if method == ast.noFunc or ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).refused 'conformance'
+				// The conformance refuses a requirement the state lacks, or whose signature an error refused, and says why.
 				continue 'requirements'
-			end 'refused'
+			end 'conformance'
 			checkFail(c.modID, off: off, code: diag.errNotAMessage, msg: "`interface {ifaceName}` requires `{name}`, and `service {stateName}` implements it, but not as an `export` instance method — so it is not a message of `{stateName}`, and `{ifaceName}.handle` cannot send it to every service behind it. Declare `{name}` on `{stateName}` as an `export` instance method", errs: errs)
 			continue 'requirements'
 		end 'notMessage'

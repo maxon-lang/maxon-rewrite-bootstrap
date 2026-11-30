@@ -5955,7 +5955,8 @@ maxon's surface, on the records of the service table, behaviours and green threa
   declaration); each message takes and gives only what crosses (`E3217`, `E3140`) at the message; a message or a factory takes a value
   that cannot be dropped only as `consumes` (`E3966`), a message that does names no policy but `Keep` (`E3967`), and a service that
   implements `StopsNow` has no such message (`E3969`; "A linear kind" below); no message or factory may wait
-  on another party (`E3221`, "Coroutines: async and await"); and the policies of its messages (`E3946` to `E3951`, `E3957`, see "Overload
+  on another party (`E3221`, "Coroutines: async and await"), unless the module's check refused what crosses into it (`E3217`),
+  whose wait follows from that refusal; and the policies of its messages (`E3946` to `E3951`, `E3957`, see "Overload
   policies") are read from the declaration whoever spawns it. A `spawn` of a `service` of another module checks nothing of it
   again: it only holds the factory it calls to what crosses (`E3217`, `E3140`). A service takes no type parameters yet
   (`E2015`). `service` is a reserved word (see "Where it differs from Maxon"). A `type` has no messages: `self.handle`, `self.stop()`,
