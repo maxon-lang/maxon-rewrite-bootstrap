@@ -225,6 +225,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | 80b35bbe | A body that loops is copied at a call outside any loop where its constants make a dispatch of a function it calls in a loop | 175695 | 2721 | 2641 | 2693 | 7395703 | 649.5 | 673.1 | eric-pc x64-windows | C2 +3.3% | 1875 |
 | 2026-11-30 | 3059e60d | A module named by its typealiases of instances alone is waited on by the aliases stage alone | 175921 | 2038 | 2229 | 1983 | 7408695 | 673.1 | 698.2 | desky x64-windows | C2 +3.2% | 1439 |
 | 2026-11-30 | 86fe0332 | An assignment through a directory's name names nothing (E2004), and two closure failures of recorded differences are skipped | 175941 | 2053 | 2094 | 2032 | 7409911 | 662.6 | 690.1 | desky x64-windows | C2 +5.7%, ms per 1000 lines +4.9% | 1448 |
+| 2026-11-30 | 06808efb | opt: carry pairs in either order, a plain sum as the word, chains lifted together (carries.maxon) | 176327 | 1658 | 1638 | 1614 | 7116840 | 660.5 | — | joyces-macbook-pro.local arm64-macos | C2 +23.3%, ms per 1000 lines +22.3% | 1001 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
