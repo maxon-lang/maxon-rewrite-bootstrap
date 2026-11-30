@@ -76,13 +76,15 @@ export type Unroller
 	var params as ir.RegList
 	// opened is the instructions of the loop that carryOutside put back after stores of their block's parameters.
 	var opened as Array with Count
+	// taken marks, by place, the header's parameters that another one is given on the way back (shiftChains).
+	var taken as Array with bool
 	var datums as Array with ir.Index
 	var tables as Array with ir.Index
 	// fits is, by register, whether it is a block parameter that every edge gives a value below 2^32 (findLowWordParams).
 	var fits as Array with bool
 
 	export static function new() returns Unroller
-		return Unroller{unrolled: 0, editor: Editor.new(), inLoop: Array.create(0), loopBlocks: Array.create(0), head: 0, latch: 0, entering: 0, backOnTrue: false, trips: 0, copies: 0, chained: false, known: Array.create(0), values: ir.WordList.create(0), nextKnown: Array.create(0), nextValues: ir.WordList.create(0), definedIn: Array.create(0), slotOf: Array.create(0), outside: ir.RegList.create(0), reads: ir.RegList.create(0), names: ir.RegList.create(0), params: ir.RegList.create(0), opened: Array.create(0), datums: Array.create(0), tables: Array.create(0), fits: Array.create(0)}
+		return Unroller{unrolled: 0, editor: Editor.new(), inLoop: Array.create(0), loopBlocks: Array.create(0), head: 0, latch: 0, entering: 0, backOnTrue: false, trips: 0, copies: 0, chained: false, known: Array.create(0), values: ir.WordList.create(0), nextKnown: Array.create(0), nextValues: ir.WordList.create(0), definedIn: Array.create(0), slotOf: Array.create(0), outside: ir.RegList.create(0), reads: ir.RegList.create(0), names: ir.RegList.create(0), params: ir.RegList.create(0), opened: Array.create(0), taken: Array.create(0), datums: Array.create(0), tables: Array.create(0), fits: Array.create(0)}
 	end 'new'
 
 	// unroll unrolls one loop of f that runs a constant number of times, if f has one, and gives whether it did. f is in SSA
@@ -150,19 +152,49 @@ export type Unroller
 	// repeated as many times as the longest chain of such parameters is long: round k of the copies then reads what round
 	// k - 1 made, and the way back moves nothing. It sets copies to one fewer than the factor, the least one that is at
 	// least that long, divides trips, and keeps the copies within maxUnrolledInstrs; the loop then runs trips / factor times.
+	// Where several chains each start with a value the body makes (the working words of SHA-2: a and e), the register that a
+	// chain's new value takes is the one that another chain's last word leaves, so the registers go round all the chains and
+	// the way back moves them unless the factor is as long as the chains are together: it starts there when that fits.
 	function splits(mutates self, f ir.IrFunction, size Count) returns bool
 		let depth = self.shiftDepth(f)
 		if depth < minSplitFactor then return false
+		let together = try depth * self.shiftChains(f) otherwise maxSplitFactor + 1
+		if self.splitsBy(together, size: size) then return true
 		var factor = depth
 		while factor <= maxSplitFactor 'factors'
-			if (try trips mod factor otherwise 1) == 0 and (try size * factor otherwise maxUnrolledInstrs + 1) <= maxUnrolledInstrs 'fits'
-				copies = try factor - 1 otherwise panic("opt: a factor of no copies")
-				return true
-			end 'fits'
+			if self.splitsBy(factor, size: size) then return true
 			factor = plusOne(factor)
 		end 'factors'
 		return false
 	end 'splits'
+
+	// splitsBy is whether the loop's body is repeated factor times in it, which it is where factor divides trips and the
+	// copies are within maxUnrolledInstrs and maxSplitFactor, and sets copies to one fewer.
+	function splitsBy(mutates self, factor Count, size Count) returns bool
+		if factor <= 1 or factor > maxSplitFactor or trips mod factor != 0 then return false
+		if (try size * factor otherwise maxUnrolledInstrs + 1) > maxUnrolledInstrs then return false
+		copies = prevCount(factor)
+		return true
+	end 'splitsBy'
+
+	// shiftChains is how many of the header's parameters are given a value of the body on the way back and are taken by
+	// another parameter, which each start a chain of shiftDepth.
+	function shiftChains(mutates self, f ir.IrFunction) returns Count
+		let pc = f.blockAt(head).paramCount
+		let t = f.blockAt(latch).term.clone()
+		var back = ir.branchFalseArgsStart(t)
+		if backOnTrue then back = ir.branchTrueArgsStart(t)
+		ir.resetFlags(taken, n: pc)
+		for i in 0 upto pc 'params'
+			let source = self.passedFrom(f, back: back, i: i)
+			if source != pc then setFlag(taken, i: source, v: true)
+		end 'params'
+		var chains = 0 as Count
+		for i in 0 upto pc 'heads'
+			if boolAt(taken, i: i) and self.passedFrom(f, back: back, i: i) == pc then chains = plusOne(chains)
+		end 'heads'
+		return chains
+	end 'shiftChains'
 
 	// shiftDepth is the length of the longest chain of the header's parameters in which each is given the one before it on
 	// the way back, a cycle of them counting as long as it is.
