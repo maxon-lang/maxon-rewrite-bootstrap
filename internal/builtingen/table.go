@@ -1800,7 +1800,6 @@ var entries = []entry{
 	{"FrozenFreeze", "rt.frozen.freeze", "Shared", roleCall, "(value) -> frozen: moves the value into a new box with a count of 1; the backend stores a String's word after it"},
 	{"FrozenGet", "rt.frozen.get", "Shared", roleCall, "(frozen) -> what it holds, lent: an immutable borrow, valid while the frozen value is; the backend writes it in place, a load that leaves the count alone"},
 	{"Share", "rt.share", "Shared", roleCall, "(frozen or cown) -> the same box: another owner, with the count raised by 1 in one locked step"},
-	{"CownNew", "rt.cown.new", "Shared", roleCall, "(value) -> cown: moves the value into a new cown with a count of 1; the instruction's Routine, when it has one, ends the value instead of a drop, and the backend passes its code's address, or 0, as a second word"},
 
 	{"BytesNew", "rt.bytes.new", "Bytes", roleCall, "() -> ByteArray"},
 	{"BytesLen", "rt.bytes.len", "Bytes", roleCall, "(ByteArray) -> count"},
@@ -2125,7 +2124,6 @@ var runtimeFunctions = []runtimeFunction{
 	{"FrozenFreeze", "frozenFreeze(value Count) Count"},
 	{"FrozenGet", "frozenGet(frozen Count) Count"},
 	{"Share", "share(box Count) Count"},
-	{"CownNew", "cownNew(value Count, ending Count) Count"},
 	{"ArrayNew", "arrayNew() Count"},
 	{"ArrayLen", "arrayLength(array Count) Count"},
 	{"ArrayElem", "arrayElem(array Count, index Count) Count"},

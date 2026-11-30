@@ -38,13 +38,9 @@ function describeThread(vm Vm, t Count) returns String
 	return "{name} (behaviour #{vm.behaviours.seq[b]})"
 end 'describeThread'
 
-// runnable is whether a behaviour is first in the queue of each cown it names.
+// runnable is whether a behaviour is first in the queue of its service.
 function runnable(vm Vm, b Count) returns bool
-	for i in 0 upto vm.behaviours.cowns[b].count() 'cowns'
-		let c = vm.behaviours.cowns[b][i]
-		if vm.h.shareds[vm.h.oData[c]].queue[0] != b then return false
-	end 'cowns'
-	return true
+	return vm.h.shareds[vm.h.oData[vm.behaviours.services[b]]].queue[0] == b
 end 'runnable'
 
 // A value belongs to the thread, the cown or the frozen value that owns it, found by following its owners up to a frame's
@@ -146,35 +142,25 @@ function requireMutable(mutates vm Vm, c Count, o Count) throws Halt
 	end 'frozen'
 end 'requireMutable'
 
-// schedule is a `when`: the behaviour joins the queue of each cown it names and holds a count on each until it has run.
+// schedule is a message's `when`: the behaviour joins the queue of its service and holds a count on it until it has run.
 function schedule(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
-	let cowns = try behaviourCowns(vm, f: f, x: x)
+	let svc = try behaviourService(vm, f: f, x: x)
 	let b = try addBehaviour(vm, f: f, x: x)
-	noteMessage(vm, b: b, cowns: cowns)
-	vm.behaviours.cowns.push(cowns)
+	noteMessage(vm, b: b, svc: svc)
+	vm.behaviours.services.push(svc)
 	queueBehaviour(vm, b: b, posted: false)
 end 'schedule'
 
-// behaviourCowns are the cowns a `when` names, each live and named once.
-function behaviourCowns(mutates vm Vm, f ir.IrFunction, x ir.Instr) returns project.CountList throws Halt
+// behaviourService is the service a `when` names, which is live.
+function behaviourService(mutates vm Vm, f ir.IrFunction, x ir.Instr) returns Count throws Halt
 	vm.tracking = true
 	vm.concurrent = true
-	let cownsStart = ir.whenCownsStart(x)
-	let cownsCount = ir.whenCownsCount(x)
-	var cowns = project.CountList.create(0)
-	for i in 0 upto cownsCount 'cowns'
-		let r = f.args[try cownsStart + i otherwise panic("interp: a cown past the pool")]
-		let o = try live(vm, o: vm.ref(r), what: "a behaviour's cown")
-		if vm.h.oKind[o] != kindCown then panic("interp: a behaviour names {objectText(vm, o: o)}, which is not a cown")
-		for j in 0 upto cowns.count() 'twice'
-			if cowns[j] == o then throw trap(vm, message: "a behaviour names the same cown twice")
-		end 'twice'
-		cowns.push(o)
-	end 'cowns'
-	return cowns
-end 'behaviourCowns'
+	let o = try live(vm, o: vm.ref(ir.whenServiceRecord(f, x: x)), what: "a behaviour's service")
+	if vm.h.oKind[o] != kindCown then panic("interp: a behaviour names {objectText(vm, o: o)}, which is not a service")
+	return o
+end 'behaviourService'
 
-// addBehaviour makes the row of the behaviour a `when` makes, with what it captured, whose cowns its caller then adds.
+// addBehaviour makes the row of the behaviour a `when` makes, with what it captured, whose service its caller then adds.
 function addBehaviour(mutates vm Vm, f ir.IrFunction, x ir.Instr) returns Count throws Halt
 	let body = vm.prog.fnChildren[vm.curFn][ir.whenBody(f, x: x)]
 	let capturesStart = ir.whenCapturesStart(x)
@@ -209,14 +195,11 @@ function addBehaviour(mutates vm Vm, f ir.IrFunction, x ir.Instr) returns Count 
 	return b
 end 'addBehaviour'
 
-// queueBehaviour queues behaviour b on each cown it names, in the order behaviours were queued, and among those that have not
-// started. A `when` takes a count on each cown now; a posted record took its own when it was made, and is counted among the
+// queueBehaviour queues behaviour b on its service, in the order behaviours were queued, and among those that have not
+// started. A `when` takes a count on the service now; a posted record took its own when it was made, and is counted among the
 // posted messages its service holds queued (posted), which a sender's mark counts.
 function queueBehaviour(mutates vm Vm, b Count, posted bool)
-	let cowns = vm.behaviours.cowns[b].clone()
-	for c in cowns 'queues'
-		queueOn(vm.h.shareds[vm.h.oData[c]], b: b, posted: posted)
-	end 'queues'
+	queueOn(vm.h.shareds[vm.h.oData[vm.behaviours.services[b]]], b: b, posted: posted)
 	vm.pending.push(b)
 end 'queueBehaviour'
 
@@ -229,7 +212,7 @@ function queueOn(mutates d SharedData, b Count, posted bool)
 	d.queue.push(b)
 end 'queueOn'
 
-// beginBehaviour starts the thread of a behaviour that has every cown it named. The body takes access to each cown's value, and
+// beginBehaviour starts the thread of a behaviour that holds its service. The body takes access to the service's state, and
 // then what was captured. The thread's frame is made when it first has the turn.
 function beginBehaviour(mutates vm Vm, b Count) returns Count
 	vm.behaviours.started[b] = true
@@ -241,13 +224,11 @@ function beginBehaviour(mutates vm Vm, b Count) returns Count
 	end 'pending'
 	let t = vm.threads.count()
 	vm.threads.push(Thread.new(vm.behaviours.body[b], behaviour: b))
-	for i in 0 upto vm.behaviours.cowns[b].count() 'cowns'
-		vm.h.shareds[vm.h.oData[vm.behaviours.cowns[b][i]]].running = b
-	end 'cowns'
+	vm.h.shareds[vm.h.oData[vm.behaviours.services[b]]].running = b
 	return t
 end 'beginBehaviour'
 
-// finishBehaviour releases the cowns of a behaviour that has run, unless backpressure mutes it (keepMuted).
+// finishBehaviour releases the service of a behaviour that has run, unless backpressure mutes it (keepMuted).
 function finishBehaviour(mutates vm Vm, b Count) throws Halt
 	let svc = vm.threads[vm.cur].svc
 	if mutes(vm, b: b, svc: svc) 'muted'
@@ -258,24 +239,20 @@ function finishBehaviour(mutates vm Vm, b Count) throws Halt
 	try releaseBehaviour(vm, b: b, svc: svc)
 end 'finishBehaviour'
 
-// releaseBehaviour gives back the cowns of a behaviour: the next behaviour in each queue may now start, and the count the
-// behaviour held on each is given back, which frees a cown that nothing else refers to. service is the service whose message
+// releaseBehaviour gives back the service of a behaviour: the next behaviour in its queue may now start, and the count the
+// behaviour held on it is given back, which frees a service that nothing else refers to. svc is the service whose message
 // the behaviour is, or 0, whose turn the release counts (countTurn).
 function releaseBehaviour(mutates vm Vm, b Count, svc Count) throws Halt
-	for i in 0 upto vm.behaviours.cowns[b].count() 'cowns'
-		let c = vm.behaviours.cowns[b][i]
-		let at = vm.h.oData[c]
-		if vm.h.shareds[at].queue[0] != b 'order'
-			panic("interp: a behaviour finished that was not first in the queue of its cown")
-		end 'order'
-		try vm.h.shareds[at].queue.remove(0) otherwise ignore
-		vm.h.shareds[at].running = 0
-		if c == svc 'message'
-			try countTurn(vm, svc: c)
-			try endedIfClosed(vm, svc: c)
-		end 'message'
-		try unref(vm, o: c)
-	end 'cowns'
+	let c = vm.behaviours.services[b]
+	let at = vm.h.oData[c]
+	if vm.h.shareds[at].queue[0] != b then panic("interp: a behaviour finished that was not first in the queue of its service")
+	try vm.h.shareds[at].queue.remove(0) otherwise ignore
+	vm.h.shareds[at].running = 0
+	if c == svc 'message'
+		try countTurn(vm, svc: c)
+		try endedIfClosed(vm, svc: c)
+	end 'message'
+	try unref(vm, o: c)
 end 'releaseBehaviour'
 
 // FunctionJob is work to do on a function that is found by where it is in the program: the function is a borrow of the lists
@@ -372,12 +349,10 @@ function beginFrame(mutates vm Vm, t Count) throws Halt
 	clearArguments(vm)
 	let b = vm.threads[t].behaviour
 	if b != 0 'behaviour'
-		for i in 0 upto vm.behaviours.cowns[b].count() 'cowns'
-			let cown = vm.behaviours.cowns[b][i]
-			let cell = vm.h.field(cown, i: 0)
-			vm.argN.push(try vm.h.oVersion[cown] as ir.Word otherwise panic("interp: a version past a word"))
-			vm.argR.push(try 0 - (cell as ir.Word) otherwise panic("interp: a handle past a word"))
-		end 'cowns'
+		let svc = vm.behaviours.services[b]
+		let cell = vm.h.field(svc, i: 0)
+		vm.argN.push(try vm.h.oVersion[svc] as ir.Word otherwise panic("interp: a version past a word"))
+		vm.argR.push(try 0 - (cell as ir.Word) otherwise panic("interp: a handle past a word"))
 		for i in 0 upto vm.behaviours.capturesN[b].count() 'captures'
 			vm.argN.push(vm.behaviours.capturesN[b][i])
 			vm.argR.push(vm.behaviours.capturesR[b][i])

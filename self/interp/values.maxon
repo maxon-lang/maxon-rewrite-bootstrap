@@ -60,7 +60,7 @@ function kindName(kind Count) returns String
 		2 gives "array"
 		3 gives "empty case"
 		6 gives "frozen value"
-		7 gives "cown"
+		7 gives "service"
 		8 gives "byte array"
 		9 gives "function value"
 		10 gives "promise"

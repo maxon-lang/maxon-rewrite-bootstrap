@@ -400,7 +400,7 @@ let markPolicyUnit = 0x100000000 as Count
 let noHorizon = 0 as Count
 
 function markOffset() returns Count
-	return cownOffset(1, index: 1)
+	return recordWordOffset(1)
 end 'markOffset'
 
 // messageOffset is where a behaviour's message, its case and its arguments, starts: after its mark.
@@ -488,7 +488,7 @@ end 'policyOfMark'
 
 // recordAfter is the record of the behaviour queued after one on a service, which is queued already.
 function recordAfter(record Count) returns Count
-	let slot = requestSlot(record, index: 0)
+	let slot = requestSlot(record)
 	var next = __Raw.loadAcquire(slot, offset: requestNextOffset)
 	while next == notQueued 'link'
 		__Raw.spinPause()
@@ -825,7 +825,7 @@ end 'setPostedMark'
 // last hold is gone, the record may be another service's or free, and the posted record is moved to the table's ended record
 // (endedServiceRecord) instead, where it is dropped as one posted to a service that has ended is, its handler never run.
 function servicePostedHold(record Count, given Count) returns Count
-	let at = cownOffset(1, index: 0)
+	let at = recordWordOffset(0)
 	let svc = __Raw.loadWord(record, offset: at)
 	if serviceLive(svc, given: given) and holdTaken(svc) then return record
 	let ended = endedServiceRecord()
@@ -845,7 +845,7 @@ function holdTaken(svc Count) returns bool
 	return false
 end 'holdTaken'
 
-// postedQueue queues a posted record on its service, as acquireOne queues a message, on a thread that holds a processor.
+// postedQueue queues a posted record on its service, as cownAcquire queues a message, on a thread that holds a processor.
 function postedQueue(record Count)
 	if postedEnqueue(record) then schedPush(record)
 end 'postedQueue'
@@ -855,21 +855,13 @@ end 'postedQueue'
 // ahead, whose release takes a hold for this one as it hands the cown on, so this one's is given back first, before the link,
 // while the behaviour ahead still holds one, so the count never reaches 0 here.
 function postedEnqueue(record Count) returns bool
-	let cown = __Raw.loadWord(record, offset: cownOffset(1, index: 0))
+	let cown = __Raw.loadWord(record, offset: recordWordOffset(0))
 	// Counted before it is linked, as a send's place is, so a mark read meanwhile counts it (slowedMark).
 	_ = __Raw.atomicAdd(cown, offset: servicePostedOffset, value: 1)
-	let slot = requestSlot(record, index: 0)
-	__Raw.storeWord(slot, offset: requestCownOffset, value: cown)
-	__Raw.storeWord(slot, offset: requestOwnerOffset, value: record)
-	__Raw.storeWord(slot, offset: requestNextOffset, value: notQueued)
-	__Raw.storeWord(slot, offset: requestBlockedOffset, value: queued)
-	let prev = __Raw.atomicExchange(cown, offset: cownTailOffset, value: slot)
+	let prev = queueOn(record, svc: cown)
 	if prev == notQueued then return true
 	_ = __Raw.atomicAdd(cown, offset: cownCountOffset, value: stepDown)
-	while __Raw.loadAcquire(prev, offset: requestBlockedOffset) == queuing 'wait'
-		__Raw.spinPause()
-	end 'wait'
-	__Raw.storeRelease(prev, offset: requestNextOffset, value: slot)
+	linkBehind(prev, record: record)
 	return false
 end 'postedEnqueue'
 
@@ -952,26 +944,26 @@ function armedHasEnded(svc Count) returns bool
 end 'armedHasEnded'
 
 function postedPrevOffset() returns Count
-	return cownOffset(1, index: 2)
+	return recordWordOffset(2)
 end 'postedPrevOffset'
 
 function postedNextOffset() returns Count
-	return cownOffset(1, index: 3)
+	return recordWordOffset(3)
 end 'postedNextOffset'
 
 // postedSocketOffset is where a posted record armed on a socket holds the socket, and postedSlotOffset the state word it is
 // armed in, the entry's address plus its mode's offset. A record a timer was armed with holds the timer in the socket's word
 // (postedTimerOffset), and postedOnTimer in its mark says which.
 function postedSocketOffset() returns Count
-	return cownOffset(1, index: 4)
+	return recordWordOffset(4)
 end 'postedSocketOffset'
 
 function postedTimerOffset() returns Count
-	return cownOffset(1, index: 4)
+	return recordWordOffset(4)
 end 'postedTimerOffset'
 
 function postedSlotOffset() returns Count
-	return cownOffset(1, index: 5)
+	return recordWordOffset(5)
 end 'postedSlotOffset'
 
 function lockArmed(svc Count) returns Count
@@ -1074,13 +1066,8 @@ end 'clearPostedMark'
 // on an Apple M3, with the same instructions run.
 function armedDelivered(record Count, list Count) returns Count
 	_ = __Raw.atomicAdd(schedulerOf(__Raw.threadContext()), offset: schedEventWaitersOffset, value: stepDown)
-	let cown = __Raw.loadWord(record, offset: cownOffset(1, index: 0))
-	let slot = requestSlot(record, index: 0)
-	__Raw.storeWord(slot, offset: requestCownOffset, value: cown)
-	__Raw.storeWord(slot, offset: requestOwnerOffset, value: record)
-	__Raw.storeWord(slot, offset: requestNextOffset, value: notQueued)
-	__Raw.storeWord(slot, offset: requestBlockedOffset, value: queued)
-	let prev = __Raw.atomicExchange(cown, offset: cownTailOffset, value: slot)
+	let cown = __Raw.loadWord(record, offset: recordWordOffset(0))
+	let prev = queueOn(record, svc: cown)
 	if prev == notQueued 'idle'
 		let entry = behaviourEntry(record)
 		setEntryLink(entry, next: list)
@@ -1088,10 +1075,7 @@ function armedDelivered(record Count, list Count) returns Count
 	end 'idle'
 	setPostedMark(record, bit: postedExcessLive)
 	_ = __Raw.atomicAdd(cown, offset: cownCountOffset, value: stepDown)
-	while __Raw.loadAcquire(prev, offset: requestBlockedOffset) == queuing 'wait'
-		__Raw.spinPause()
-	end 'wait'
-	__Raw.storeRelease(prev, offset: requestNextOffset, value: slot)
+	linkBehind(prev, record: record)
 	return list
 end 'armedDelivered'
 
@@ -1159,7 +1143,7 @@ end 'giveWatches'
 // watchedBy is whether a watch is a posted one that tells the service: a record whose cown it is.
 function watchedBy(watch Count, svc Count) returns bool
 	let cell = __Raw.loadWord(watch, offset: watchCellOffset)
-	return (cell and postedTag) != 0 and __Raw.loadWord(__Raw.wrappingSub(cell, right: postedTag), offset: cownOffset(1, index: 0)) == svc
+	return (cell and postedTag) != 0 and __Raw.loadWord(__Raw.wrappingSub(cell, right: postedTag), offset: recordWordOffset(0)) == svc
 end 'watchedBy'
 
 // unwatch is the cancel of a watch's promise: its entry, if no end took it yet, is taken off and its cell given.
@@ -1217,7 +1201,7 @@ function messageOf(g Count) returns Count
 end 'messageOf'
 
 function isMessageOf(record Count, svc Count) returns bool
-	return __Raw.loadWord(record, offset: behaviourCownCountOffset) == 1 and __Raw.loadWord(record, offset: cownOffset(1, index: 0)) == svc
+	return __Raw.loadWord(record, offset: recordWordOffset(0)) == svc
 end 'isMessageOf'
 
 // listService lists a sender on a receiver that is behind, once, however many such receivers it sends to: it stays listed
@@ -1355,9 +1339,9 @@ function drainsOn(svc Count, record Count) returns bool
 	return (gate and serviceBehind) != 0 or (gate and serviceQueued) >= turnBehaviours or __Raw.loadAcquire(svc, offset: serviceMutedOffset) > mutedLock
 end 'drainsOn'
 
-// queueEmpty is whether no message is queued, or being queued, after a behaviour of one cown.
+// queueEmpty is whether no message is queued, or being queued, after a behaviour.
 function queueEmpty(record Count) returns bool
-	let slot = requestSlot(record, index: 0)
+	let slot = requestSlot(record)
 	return __Raw.loadAcquire(slot, offset: requestNextOffset) == notQueued and __Raw.loadAcquire(__Raw.loadWord(slot, offset: requestCownOffset), offset: cownTailOffset) == slot
 end 'queueEmpty'
 
@@ -1423,7 +1407,7 @@ end 'muteService'
 // release counting as its service's own messages' do, so one that empties the queue makes the service catch up, which a
 // task parked on the service while it was muted waits for; and the rest of the list its unmute was handed is unmuted.
 function behaviourResumed(record Count)
-	let svc = __Raw.loadWord(record, offset: cownOffset(1, index: 0))
+	let svc = __Raw.loadWord(record, offset: recordWordOffset(0))
 	let rest = __Raw.loadWord(svc, offset: serviceLinkOffset)
 	__Raw.storeWord(svc, offset: serviceLinkOffset, value: noSender)
 	releaseCowns(record, svc: svc)
@@ -1732,7 +1716,7 @@ end 'servicePostedTake'
 // the record of a number of bytes for its next post, its first word those bytes, or the record is freed where the service
 // keeps one already.
 function servicePostedPark(record Count, bytes Count)
-	let handle = __Raw.loadWord(record, offset: cownOffset(1, index: 0))
+	let handle = __Raw.loadWord(record, offset: recordWordOffset(0))
 	__Raw.storeWord(record, offset: 0, value: bytes)
 	if __Raw.compareExchange(handle, offset: serviceSpareOffset, expected: noSpare, desired: record) != noSpare 'kept'
 		free(record)

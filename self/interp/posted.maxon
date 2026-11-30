@@ -235,15 +235,13 @@ function timerDue(vm Vm, ms Count) returns ir.Word
 	return try vm.clockNanos + sleepNanos(ms) otherwise panic("interp: a timer past the end of the clock")
 end 'timerDue'
 
-// makePosted is a `when` that gives its record: the record of a posted message to the one service it names, which is not
+// makePosted is a `when` that gives its record: the record of a posted message to its service, which is not
 // queued, and which takes its count on the service at rt.service.postedNew.
 function makePosted(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
-	let cowns = try behaviourCowns(vm, f: f, x: x)
-	if cowns.count() != 1 then panic("interp: a posted record names {cowns.count()} cowns, not its service")
-	let svc = cowns.first()
+	let svc = try behaviourService(vm, f: f, x: x)
 	let b = try addBehaviour(vm, f: f, x: x)
 	vm.posted.made(b, svc: svc)
-	vm.behaviours.cowns.push(cowns)
+	vm.behaviours.services.push(svc)
 	vm.setNum(x.dst, n: try b as ir.Word otherwise panic("interp: a behaviour past a word"))
 end 'makePosted'
 
@@ -283,9 +281,7 @@ function entryServicePostedHold(mutates vm Vm, f ir.IrFunction, x ir.Instr) thro
 			panic("interp: a posted record made for one service is held through the handle of another")
 		end 'other'
 		try vm.posted.services.set(record, value: svc) otherwise panic("interp: no posted record {record}")
-		var cowns = project.CountList.create(0)
-		cowns.push(svc)
-		vm.behaviours.cowns[record] = cowns
+		vm.behaviours.services[record] = svc
 	end 'moved'
 	addOwner(vm, svc: svc)
 	giveNum(vm, x: x, n: argNum(vm, f: f, x: x, i: 0))

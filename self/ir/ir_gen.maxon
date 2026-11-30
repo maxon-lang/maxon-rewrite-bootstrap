@@ -1737,14 +1737,15 @@ export function newCallRuntime(dst Reg, symbol Rt, argsStart Reg, argsCount Reg,
 	return r
 end 'newCallRuntime'
 
-// When schedules the behaviour Body on the cowns Cowns, capturing Captures. One that gives a register only makes
-// its record, which it gives, for the runtime to queue later: a message the runtime posts (README, "Stops").
-export function newWhen(dst Reg, body Count, cownsStart Reg, cownsCount Reg, capturesCount Index) returns Instr
+// When schedules the behaviour Body, a message, on the record of its service, the one register of
+// Service, capturing Captures. One that gives a register only makes its record, which it gives, for the runtime to queue
+// later: a message the runtime posts (README, "Stops").
+export function newWhen(dst Reg, body Count, serviceStart Reg, serviceCount Reg, capturesCount Index) returns Instr
 	var r = Instr.make(Opcode.opWhen)
 	r.dst = dst
 	r.imm = try body as Word otherwise panic("ir: when body is out of range")
-	r.a = cownsStart
-	r.b = cownsCount
+	r.a = serviceStart
+	r.b = serviceCount
 	r.c = capturesCount
 	return r
 end 'newWhen'
@@ -3014,21 +3015,21 @@ export function whenBody(f IrFunction, x Instr) returns Count
 	return try x.imm as Count otherwise panic("ir: when body is out of range")
 end 'whenBody'
 
-// whenCownsStart is where the cowns of a When start in their pool.
-export function whenCownsStart(x Instr) returns Count
-	if x.op != Opcode.opWhen then wrongInstr("whenCownsStart", found: x.op)
-	return try x.a as Count otherwise panic("ir: when cowns is out of range")
-end 'whenCownsStart'
+// whenServiceStart is where the service of a When start in their pool.
+export function whenServiceStart(x Instr) returns Count
+	if x.op != Opcode.opWhen then wrongInstr("whenServiceStart", found: x.op)
+	return try x.a as Count otherwise panic("ir: when service is out of range")
+end 'whenServiceStart'
 
-// whenCownsCount is how many cowns a When has.
-export function whenCownsCount(x Instr) returns Count
-	if x.op != Opcode.opWhen then wrongInstr("whenCownsCount", found: x.op)
-	return try x.b as Count otherwise panic("ir: when cowns is out of range")
-end 'whenCownsCount'
+// whenServiceCount is how many service a When has.
+export function whenServiceCount(x Instr) returns Count
+	if x.op != Opcode.opWhen then wrongInstr("whenServiceCount", found: x.op)
+	return try x.b as Count otherwise panic("ir: when service is out of range")
+end 'whenServiceCount'
 
 // whenCapturesStart is where the captures of a When start in their pool.
 export function whenCapturesStart(x Instr) returns Count
-	return try whenCownsStart(x) + whenCownsCount(x) otherwise panic("ir: when captures is out of range")
+	return try whenServiceStart(x) + whenServiceCount(x) otherwise panic("ir: when captures is out of range")
 end 'whenCapturesStart'
 
 // whenCapturesCount is how many captures a When has.
@@ -4002,7 +4003,7 @@ export function instrReads(f IrFunction, x Instr, mutates out RegList)
 						return
 					end 'opCallRuntime'
 					if x.op == Opcode.opWhen 'opWhen'
-						f.regsInto(whenCownsStart(x), count: whenCownsCount(x), out: out)
+						f.regsInto(whenServiceStart(x), count: whenServiceCount(x), out: out)
 						f.regsInto(whenCapturesStart(x), count: whenCapturesCount(x), out: out)
 						return
 					end 'opWhen'
@@ -4854,7 +4855,7 @@ export function renameInstrReads(mutates x Instr, mutates args RegList, names Re
 						return
 					end 'opCallRuntime'
 					if x.op == Opcode.opWhen 'opWhen'
-						renameRegs(args, start: whenCownsStart(x), count: whenCownsCount(x), names: names)
+						renameRegs(args, start: whenServiceStart(x), count: whenServiceCount(x), names: names)
 						renameRegs(args, start: whenCapturesStart(x), count: whenCapturesCount(x), names: names)
 						return
 					end 'opWhen'
@@ -5024,7 +5025,7 @@ export function instrPool(x Instr, sets start Count, sets count Count) returns b
 		return true
 	end 'opCallRuntime'
 	if x.op == Opcode.opWhen 'opWhen'
-		start = whenCownsStart(x)
+		start = whenServiceStart(x)
 		count = try whenCapturesStart(x) + whenCapturesCount(x) - start otherwise panic("ir: a range of args past memory")
 		return true
 	end 'opWhen'
@@ -6455,7 +6456,7 @@ export function instrText(p ast.Project, tt ast.TypeSlot, reads ast.TypeTable, f
 		return text
 	end 'opCallRuntime'
 	if x.op == Opcode.opWhen 'opWhen'
-		return "{resultText(x.dst)}when {f.bodyName(whenBody(f, x: x))} cowns [{f.regsText(whenCownsStart(x), count: whenCownsCount(x))}] captures [{f.regsText(whenCapturesStart(x), count: whenCapturesCount(x))}]"
+		return "{resultText(x.dst)}when {f.bodyName(whenBody(f, x: x))} service [{f.regsText(whenServiceStart(x), count: whenServiceCount(x))}] captures [{f.regsText(whenCapturesStart(x), count: whenCapturesCount(x))}]"
 	end 'opWhen'
 	if x.op == Opcode.opAsync 'opAsync'
 		return "{resultText(x.dst)}async {funcSymbol(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, fid: asyncCallee(f, x: x))}({f.regsText(asyncArgsStart(x), count: asyncArgsCount(x))})"

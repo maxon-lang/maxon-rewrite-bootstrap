@@ -703,10 +703,6 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryShare(vm, f: f, x: x)
 		return
 	end 'rtShare'
-	if symbol == ir.Rt.rtCownNew 'rtCownNew'
-		try entryCownNew(vm, f: f, x: x)
-		return
-	end 'rtCownNew'
 	if symbol == ir.Rt.rtBytesNew 'rtBytesNew'
 		entryBytesNew(vm, f: f, x: x)
 		return

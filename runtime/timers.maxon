@@ -804,7 +804,7 @@ function timerArm(context Count, timer Count, record Count, due Count, period Co
 	let entry = __Raw.wrappingAdd(timer, right: timerEntryTag)
 	setPostedMark(record, bit: postedOnTimer)
 	__Raw.storeWord(record, offset: postedTimerOffset(), value: timer)
-	if not armedListAdd(__Raw.loadWord(record, offset: cownOffset(1, index: 0)), record: record) 'ended'
+	if not armedListAdd(__Raw.loadWord(record, offset: recordWordOffset(0)), record: record) 'ended'
 		// The service has ended (armedEnded): the record, never listed and so seen by no end, is cancelled; it leaves the timer
 		// as it was and names it no more, and is queued at once, so its thunk drops what it holds and nothing runs.
 		clearPostedMark(record, bit: postedOnTimer)

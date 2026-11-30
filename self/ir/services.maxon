@@ -36,7 +36,7 @@ function spawnService(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 	let handle = newService(l, p: p, ms: ms, site: site, state: empty, stateTy: exprType(p, module: l.module, node: call))
 	let body = lowerServiceBody(l, p: p, ms: ms, c: c, handleTy: handleTy, factory: true, cell: false, pendingSlot: ast.noPendingSlot, shot: shot)
 	let record = recordOf(l, p: p, site: site, handle: handle)
-	emitWhen(l, behaviour: body, cowns: argsOf1(record), captures: captures)
+	emitWhen(l, behaviour: body, serviceRecord: record, captures: captures)
 	popPending(l, n: mark)
 	return handle
 end 'spawnService'
@@ -101,7 +101,7 @@ function sendMessage(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleStat
 		behaviourCaptures.push(reply)
 	end 'kept'
 	let body = lowerServiceBody(l, p: p, ms: ms, c: c, handleTy: handleTy, factory: false, cell: c.info.replyKept, pendingSlot: ast.noPendingSlot, shot: ast.noFunc)
-	emitWhen(l, behaviour: body, cowns: argsOf1(status), captures: behaviourCaptures)
+	emitWhen(l, behaviour: body, serviceRecord: status, captures: behaviourCaptures)
 	popPending(l, n: mark)
 	if reply == noReg then return konst(l, value: 0 as Word)
 	return reply
@@ -254,7 +254,7 @@ function lowerPolicySend(mutates l Lowerer, p ast.Project, mutates ms ast.Module
 	end 'kept'
 	let body = lowerServiceBody(l, p: p, ms: ms, c: c, handleTy: handleTy, factory: false, cell: c.info.replyKept, pendingSlot: ast.noPendingSlot, shot: ast.noFunc)
 	let record = recordOf(l, p: p, site: site, handle: handle)
-	emitWhen(l, behaviour: body, cowns: argsOf1(record), captures: behaviourCaptures)
+	emitWhen(l, behaviour: body, serviceRecord: record, captures: behaviourCaptures)
 	l.b.terminate(l.cur, t: newJump(done))
 	if pending != noBlock 'replace'
 		l.cur = pending
@@ -425,7 +425,7 @@ function replacePending(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleS
 	var marked = RegList.create(0)
 	addMark(l, p: p, ms: ms, handler: c.info.fn, captures: marked)
 	let record = recordOf(l, p: p, site: site, handle: handle)
-	emitWhen(l, behaviour: body, cowns: argsOf1(record), captures: marked)
+	emitWhen(l, behaviour: body, serviceRecord: record, captures: marked)
 	l.b.terminate(l.cur, t: newJump(done))
 end 'replacePending'
 
@@ -564,10 +564,7 @@ function lowerServiceBody(mutates l Lowerer, p ast.Project, mutates ms ast.Modul
 	var body = inner.b.finish()
 	body.stringParams = strings
 	l.instances = exchange(inner.instances, value: InstanceSet.new())
-	var cowns = ast.TypeIDList.create(0)
-	cowns.push(handleTy)
-	body.cownTypes = cowns
-	body.serviceCowns = 1
+	body.serviceType = handleTy
 	l.b.f.usesArrays = l.b.f.usesArrays or body.usesArrays
 	l.b.f.usesBytes = l.b.f.usesBytes or body.usesBytes
 	l.b.f.usesOs = l.b.f.usesOs or body.usesOs
@@ -766,16 +763,13 @@ function endState(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, 
 	inner.b.terminate(inner.cur, t: newRet(zero))
 	var lowered = inner.b.finish()
 	l.instances = exchange(inner.instances, value: InstanceSet.new())
-	var cowns = ast.TypeIDList.create(0)
-	cowns.push(handleTy)
-	lowered.cownTypes = cowns
-	lowered.serviceCowns = 1
+	lowered.serviceType = handleTy
 	l.b.f.usesArrays = l.b.f.usesArrays or lowered.usesArrays
 	l.b.f.usesBytes = l.b.f.usesBytes or lowered.usesBytes
 	l.b.f.usesOs = l.b.f.usesOs or lowered.usesOs
 	let index = l.b.body(lowered)
 	let record = recordOf(l, p: p, site: site, handle: handle)
-	emitWhen(l, behaviour: index, cowns: argsOf1(record), captures: captures)
+	emitWhen(l, behaviour: index, serviceRecord: record, captures: captures)
 end 'endState'
 
 // The state of a service that can hold a Reply or whose type implements Ends is ended, by its finish or else its drop, by
@@ -1141,7 +1135,7 @@ function postedRecord(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 	captures.push(message)
 	let made = newReg(l, kind: IrKind.kindScalar)
 	let record = recordOf(l, p: p, site: site, handle: watcher)
-	let instr = l.b.postedWhenInstr(made, behaviour: body, cowns: argsOf1(record), captures: captures)
+	let instr = l.b.postedWhenInstr(made, behaviour: body, serviceRecord: record, captures: captures)
 	emit(l, i: instr)
 	return entry(l, p: p, site: site, symbol: Rt.rtServicePostedHold, kind: IrKind.kindScalar, args: argsOf2(made, b: watcher))
 end 'postedRecord'
@@ -1200,10 +1194,7 @@ function lowerPostedBody(mutates l Lowerer, p ast.Project, mutates ms ast.Module
 	inner.b.terminate(inner.cur, t: newRet(zero))
 	var made = inner.b.finish()
 	l.instances = exchange(inner.instances, value: InstanceSet.new())
-	var cowns = ast.TypeIDList.create(0)
-	cowns.push(applyType(l, p: p, ms: ms, t: watcherTy))
-	made.cownTypes = cowns
-	made.serviceCowns = 1
+	made.serviceType = applyType(l, p: p, ms: ms, t: watcherTy)
 	l.b.f.usesArrays = l.b.f.usesArrays or made.usesArrays
 	l.b.f.usesBytes = l.b.f.usesBytes or made.usesBytes
 	l.b.f.usesOs = l.b.f.usesOs or made.usesOs

@@ -391,7 +391,7 @@ function free(mutates vm Vm, o Count) throws Halt
 		let n = vm.h.cellN[first]
 		let r = vm.h.cellR[first]
 		if vm.h.refOf(first) != 0 'holds'
-			_ = try release(vm, c: first, what: "freeing a cown")
+			_ = try release(vm, c: first, what: "freeing a service")
 			vm.endingFn.push(ending)
 			vm.endingN.push(n)
 			vm.endingR.push(r)

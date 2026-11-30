@@ -1172,10 +1172,6 @@ function emitCallRuntime(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 		sel.loadInto(result, base: argAt(fn, start: start, index: 0), disp: offset)
 		return
 	end 'load'
-	if symbol == ir.Rt.rtCownNew 'cown'
-		emitCownNew(sel, fn: fn, ins: ins)
-		return
-	end 'cown'
 	if symbol == ir.Rt.rtServiceEnding 'ending'
 		emitServiceEnding(sel, fn: fn, ins: ins)
 		return
@@ -1333,20 +1329,6 @@ function emitElemAddrAt(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	sel.copy(result, src: at)
 end 'emitElemAddrAt'
 
-// cownNew passes the entry the value and the address of the code of the destructor that ends it, or 0 when it is dropped.
-function emitCownNew(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
-	let routine = match ir.callRuntimeRoutine(fn, x: ins) 'routine'
-		some(r) gives sel.address(sel.calleeSymbol(r))
-		none gives sel.constant(0)
-	end 'routine'
-	let value = fn.args[ir.callRuntimeArgsStart(ins)]
-	sel.addArg(vregOf(value), float: false)
-	sel.addArg(routine, float: false)
-	sel.callSymbol(ir.rtSymbol(ir.Rt.rtCownNew))
-	sel.takeResult(ins.dst, float: false)
-	sel.storeSecondWord(fn, value: value, holder: ins.dst, offset: cownValueOffset)
-end 'emitCownNew'
-
 // emitServiceEnding passes the entry the service and the address of the code of its state type's finish.
 function emitServiceEnding(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	let routine = match ir.callRuntimeRoutine(fn, x: ins) 'routine'
@@ -1400,26 +1382,25 @@ function emitBox(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	sel.fillBox(fn, box: box, table: ir.boxTable(fn, x: ins), value: ir.boxValue(ins))
 end 'emitBox'
 
-// emitWhen makes a behaviour's record and hands it to the runtime's acquire: the thunk of its body, how many cowns it
-// names, and then, after the request slots that the acquire fills in, the cowns in source order and the captures, a
-// word each. The record holds the behaviour's captures from here on, and the runtime adds the behaviour's own hold on
-// each cown.
+// emitWhen makes a message's behaviour record and hands it to the runtime's acquire: the thunk of its body, the count of
+// cowns the record's layout holds (one), and then, after the request slot that the acquire fills in, the record of the
+// service and the captures, a word each. The record holds the behaviour's captures from here on, and the runtime adds the
+// behaviour's own hold on the service.
 function emitWhen(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
-	let cowns = ir.whenCownsCount(ins)
 	let index = ir.whenBody(fn, x: ins)
-	let words = try cowns + ir.whenCapturesCount(ins) otherwise panic("backend: a behaviour past memory")
-	if fn.bodies[index].paramCount != words or fn.bodies[index].cownTypes.count() != cowns 'shape'
-		panic("backend: a behaviour's body does not take its cowns' values and its captures, which its thunk passes it")
+	let captures = ir.whenCapturesCount(ins)
+	let params = try captures + 1 otherwise panic("backend: a behaviour past memory")
+	if fn.bodies[index].paramCount != params or fn.bodies[index].serviceType == ast.noType 'shape'
+		panic("backend: a behaviour's body does not take its service's state and its captures, which its thunk passes it")
 	end 'shape'
-	let start = behaviourWordsOffset(cowns)
-	let first = ir.whenCownsStart(ins)
-	var slots = 0 as Count
-	// A cown of a service is the record of the service table that its handle names, which the IR gave (rt.service.record).
-	var records = MRegList.create(0)
-	for i in 0 upto words 'width'
+	let start = behaviourWordsOffset()
+	let first = ir.whenCapturesStart(ins)
+	// The service is the record of the service table that its handle names, which the IR gave (rt.service.record).
+	let svc = vregOf(ir.whenServiceRecord(fn, x: ins))
+	var slots = 1 as Count
+	for i in 0 upto captures 'width'
 		let r = fn.args[try first + i otherwise panic("backend: an argument past the pool")]
 		slots = try slots + valueWordsOf(fn, r: r) otherwise panic("backend: a behaviour past memory")
-		if i < cowns then records.push(vregOf(r))
 	end 'width'
 	let bytes = try start + slots * wordBytes otherwise panic("backend: a behaviour past memory")
 	let posted = ins.dst != ir.noReg
@@ -1428,7 +1409,7 @@ function emitWhen(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 		record = vregOf(ins.dst)
 		// The room of a posted message's record is the service's to give: the record of its last delivery that has finished,
 		// which the thunk parked (rt.service.postedPark) with the size postedRecordBytes gives it, or a new box.
-		sel.addArg(try records.first() otherwise panic("backend: a posted message names no service"), float: false)
+		sel.addArg(svc, float: false)
 		let size = sel.constant(try bytes as FullRangeInt otherwise panic("backend: a box past memory"))
 		sel.addArg(size, float: false)
 		sel.callSymbol(ir.rtSymbol(ir.Rt.rtServicePostedTake))
@@ -1439,13 +1420,10 @@ function emitWhen(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	end 'temp'
 	let thunk = sel.address(thunkSymbol(bodySymbol(sel.fnSymbol, index: index)))
 	sel.store(record, disp: imm32Of(behaviourRunOffset), src: thunk)
-	sel.storeImm(record, disp: imm32Of(behaviourCownCountOffset), value: try cowns as Imm32 otherwise panic("backend: a behaviour past memory"))
-	var at = start
-	for held in records 'cowns'
-		sel.store(record, disp: imm32Of(at), src: held)
-		at = try at + wordBytes otherwise panic("backend: a behaviour past memory")
-	end 'cowns'
-	for i in cowns upto words 'words'
+	sel.storeImm(record, disp: imm32Of(behaviourCownCountOffset), value: 1)
+	sel.store(record, disp: imm32Of(start), src: svc)
+	var at = try start + wordBytes otherwise panic("backend: a behaviour past memory")
+	for i in 0 upto captures 'words'
 		let r = fn.args[try first + i otherwise panic("backend: an argument past the pool")]
 		sel.storeValue(record, disp: imm32Of(at), r: r, f: fn)
 		at = try at + valueWordsOf(fn, r: r) * wordBytes otherwise panic("backend: a behaviour past memory")
@@ -1857,10 +1835,10 @@ function thunkSymbol(body String) returns String
 	return "run {body}"
 end 'thunkSymbol'
 
-// behaviourWordsOffset is where the record of a behaviour of a count of cowns holds them, after its request slots, the
-// captures following them.
-export function behaviourWordsOffset(cowns Count) returns Count
-	return try behaviourSlotsOffset + cowns * requestSlotBytes otherwise panic("backend: a behaviour past memory")
+// behaviourWordsOffset is where the record of a message's behaviour holds its service, after its request slot, the
+// captures following it.
+export function behaviourWordsOffset() returns Count
+	return try behaviourSlotsOffset + requestSlotBytes otherwise panic("backend: a behaviour past memory")
 end 'behaviourWordsOffset'
 
 // isPostedBody is whether the body of f of an index is the behaviour of a posted message: a `when` that makes a record for
@@ -1872,9 +1850,9 @@ function isPostedBody(f ir.IrFunction, index Count) returns bool
 	return false
 end 'isPostedBody'
 
-// isBehaviourBody is whether a body is a behaviour's, which a `when` names at least one cown of, rather than a closure's.
+// isBehaviourBody is whether a body is a message's behaviour, which names its service, rather than a closure's.
 function isBehaviourBody(body ir.IrFunction) returns bool
-	return body.cownTypes.count() > 0
+	return body.serviceType != ast.noType
 end 'isBehaviourBody'
 
 // ownsCaptures is whether a closure of the body owns a value it captured, which its drop routine then drops.

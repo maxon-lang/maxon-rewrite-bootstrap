@@ -1,6 +1,7 @@
-// sleeper is a function that writes one word, sleeps for some milliseconds on the interpreter's clock, and writes another.
+// sleeper is a function that writes one word, sleeps for some milliseconds on the interpreter's clock, and writes another:
+// a message of a service where it takes the address of a state.
 function sleeper(mutates p ast.Project, name String, convs ir.ConvList, before String, ms ir.Word, after String) returns ir.IrFunction
-	var b = Fn.new(p, name: name, convs: convs)
+	var b = message(p, name: name, convs: convs) if convs.count() > 0 else Fn.new(p, name: name, convs: convs)
 	if before != "" then b.write(before)
 	let delay = b.konst(ms)
 	_ = b.runtime(ir.Rt.rtSleep, kind: ir.IrKind.kindScalar, args: ir.regs1(delay))
@@ -73,9 +74,9 @@ test 'a coroutine runs once its caller waits'
 	end 'seeds'
 end 'a coroutine runs once its caller waits'
 
-// sleepyMain schedules two behaviours on disjoint cowns, each of which writes, sleeps and writes again.
+// sleepyMain sends a message to each of two services, each of which writes, sleeps and writes again.
 function sleepyMain(mutates p ast.Project, left ir.IrFunction, right ir.IrFunction) returns ir.IrFunction
-	return twoCownMain(p, left: left, right: right)
+	return twoServiceMain(p, left: left, right: right)
 end 'sleepyMain'
 
 // The schedule is a function of the seed: one seed gives one interleaving each time, and the seeds between them give
@@ -181,7 +182,7 @@ test 'a service muted for good is named in the deadlock report'
 	let x = second.param(1, kind: ir.IrKind.kindScalar)
 	let r = second.param(2, kind: ir.IrKind.kindScalar)
 	let xRecord = second.runtime(ir.Rt.rtServiceRecord, kind: ir.IrKind.kindScalar, args: ir.regs1(x))
-	second.schedule(xFn, cowns: ir.regs1(xRecord), captures: ir.regs1(r))
+	second.schedule(xFn, record: xRecord, captures: ir.regs1(r))
 	let reply = second.runtime(ir.Rt.rtReplyNew, kind: ir.IrKind.kindManaged, args: ir.RegList.create(0))
 	awaitPromise(second, promise: reply)
 	let secondZero = second.konst(0)
@@ -194,11 +195,11 @@ test 'a service muted for good is named in the deadlock report'
 	let xState = b.alloc(1)
 	let xService = b.runtime(ir.Rt.rtServiceNew, kind: ir.IrKind.kindScalar, args: ir.regs1(xState))
 	_ = b.runtime(ir.Rt.rtServiceReserve, kind: ir.IrKind.kindScalar, args: ir.regs1(rService))
-	b.schedule(firstFn, cowns: ir.regs1(rRecord), captures: ir.RegList.create(0))
+	b.schedule(firstFn, record: rRecord, captures: ir.RegList.create(0))
 	_ = b.runtime(ir.Rt.rtServiceReserve, kind: ir.IrKind.kindScalar, args: ir.regs1(rService))
-	b.schedule(secondFn, cowns: ir.regs1(rRecord), captures: ir.regs2(xService, b: rService))
+	b.schedule(secondFn, record: rRecord, captures: ir.regs2(xService, b: rService))
 	_ = b.runtime(ir.Rt.rtServiceReserve, kind: ir.IrKind.kindScalar, args: ir.regs1(rService))
-	b.schedule(thirdFn, cowns: ir.regs1(rRecord), captures: ir.RegList.create(0))
+	b.schedule(thirdFn, record: rRecord, captures: ir.RegList.create(0))
 	let zero = b.konst(0)
 	let out = runSeed(p, main: b.ret(zero), seed: 0)
 	expectViolation("muted for good", out: out, kind: "deadlock", fragments: says("no thread can run and no timer is set", b: "is muted until", c: "catches up, which nothing left can make it do", d: ""))

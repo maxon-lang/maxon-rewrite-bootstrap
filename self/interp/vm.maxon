@@ -352,13 +352,13 @@ end 'Promises'
 
 typealias Threads = Array with Thread
 
-// Behaviour columns, by the id of the behaviour, from 1: a scheduled `when`, its body, what it captured, the cowns it
+// Behaviour columns, by the id of the behaviour, from 1: a message's behaviour, its body, what it captured, the service it
 // waits for, and how backpressure mutes it (strands.maxon): whether it is kept muted and the service it waits on.
 type Behaviours
 	var body as project.CountList
 	var capturesN as WordLists
 	var capturesR as WordLists
-	var cowns as CountLists
+	var services as project.CountList
 	var seq as project.CountList
 	var started as BoolList
 	var mute as project.CountList
@@ -370,11 +370,11 @@ type Behaviours
 	var handled as project.CountList
 
 	static function new() returns Behaviours
-		var b = Behaviours{body: project.CountList.create(0), capturesN: WordLists.create(0), capturesR: WordLists.create(0), cowns: CountLists.create(0), seq: project.CountList.create(0), started: BoolList.create(0), mute: project.CountList.create(0), mutedOn: project.CountList.create(0), pair: project.CountList.create(0), pairSeq: project.CountList.create(0), handled: project.CountList.create(0)}
+		var b = Behaviours{body: project.CountList.create(0), capturesN: WordLists.create(0), capturesR: WordLists.create(0), services: project.CountList.create(0), seq: project.CountList.create(0), started: BoolList.create(0), mute: project.CountList.create(0), mutedOn: project.CountList.create(0), pair: project.CountList.create(0), pairSeq: project.CountList.create(0), handled: project.CountList.create(0)}
 		b.body.push(0)
 		b.capturesN.push(ir.WordList.create(0))
 		b.capturesR.push(ir.WordList.create(0))
-		b.cowns.push(project.CountList.create(0))
+		b.services.push(0)
 		b.seq.push(0)
 		b.started.push(false)
 		b.mute.push(0)

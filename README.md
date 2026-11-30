@@ -2547,8 +2547,8 @@ nothing inside a frozen value either, since dropping it is the string's drop.
 
 **The engine under services.** A service's message runs as a **behaviour** of Verona's behaviour-oriented concurrency
 (Cheeseman et al., OOPSLA 2023) on the service's record, the runtime's cown, whose value is the state (see "Services").
-Every send, reply, factory run, stop and posted message lowers to one instruction, `when body cowns [%record] captures
-[%a, %b]` (`self/ir/services.maxon`), which a program does not write. Each capture is a value that moves in: a managed one
+Every send, reply, factory run, stop and posted message lowers to one instruction, `when body service [%record]
+captures [%a, %b]` (`self/ir/services.maxon`), which a program does not write. Each capture is a value that moves in: a managed one
 was moved out of its owner by the instruction before, so it is in flight. **The body is a function of its own**, in
 `IrFunction.bodies` of the function around it and printed after it: its parameters are the address of the state, as a
 `mutates` parameter has, then the captures, which it owns as a `consumes` parameter does and drops at its end. It returns
@@ -2556,10 +2556,11 @@ nothing, and nothing waits for it. Its name is the enclosing function's with `$w
 are made (`ast.behaviourName`).
 
 The instruction allocates the behaviour's **record** (`backend.emitWhen`; layouts `behaviour*Offset` and `request*Offset`
-of `internal/abigen`): `pending`, `run` (the address of the body's thunk), `n` (how many cowns it names, which a service's
-message makes 1), `n` request slots `{cown, next, blocked, owner}` that the runtime fills in, then the cowns and the
-captures, a word each, which move into the record. It hands the record to `rt.cown.acquire` (`runtime/cown.maxon`): the
-slot is exchanged into the record's `tail`, and the behaviour is runnable at once when the service was idle, or else
+of `internal/abigen`): `pending`, `run` (the address of the body's thunk), a count word that is always 1 and a request
+slot `{cown, next, blocked, owner}` (of which the runtime fills in the cown, the next and the owner: the count and the
+blocked word go with the next renewal of the seeds, whose code writes them), then the service's record and the captures,
+a word each, which move into the record. It hands the record to `rt.cown.acquire` (`runtime/cown.maxon`): the slot is
+exchanged into the service's `tail`, and the behaviour is runnable at once when the service was idle, or else
 when the release of the behaviour ahead of it finds it linked. There is no lock word: a service's mailbox is the chain of
 request slots. The **thunk** (`run <body>`, `backend.emitBehaviourThunk`, written with each behaviour body) calls the body
 with the address of the state and the captures; then `rt.behaviour.release` hands the service to the slot linked after it

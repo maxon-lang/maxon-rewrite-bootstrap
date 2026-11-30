@@ -34,7 +34,7 @@ function mainSending(mutates p ast.Project, body ir.IrFunction, places Count) re
 	end 'places'
 	// A handle is a number; the behaviour names the service's record, as a send's does.
 	let record = b.runtime(ir.Rt.rtServiceRecord, kind: ir.IrKind.kindScalar, args: ir.regs1(svc))
-	b.schedule(body.clone(), cowns: ir.regs1(record), captures: ir.RegList.create(0))
+	b.schedule(body.clone(), record: record, captures: ir.RegList.create(0))
 	let zero = b.konst(0)
 	return b.ret(zero)
 end 'mainSending'

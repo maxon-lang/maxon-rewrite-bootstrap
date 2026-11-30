@@ -243,14 +243,14 @@ function entryStrView(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	giveRef(vm, x: x, o: made)
 end 'entryStrView'
 
-// newShared makes a frozen value or a cown that owns a value the entry takes, with one owner: the reference it returns.
+// newShared makes a frozen value that owns a value the entry takes, with one owner: the reference it returns.
 function newShared(mutates vm Vm, f ir.IrFunction, kind Count, src ir.Reg, what String) returns Count throws Halt
 	let box = newSharedBox(vm, kind: kind)
 	try store(vm, f: f, c: vm.h.field(box, i: 0), src: src, what: what)
 	return box
 end 'newShared'
 
-// shared is a frozen value or a cown an entry works on.
+// shared is a frozen value an entry works on.
 function shared(mutates vm Vm, o Count, kind Count, what String) returns Count throws Halt
 	let live = try live(vm, o: o, what: what)
 	if vm.h.oKind[live] != kind then panic("interp: {what} expects a {kindName(kind)}, found {objectText(vm, o: live)}")
@@ -263,15 +263,8 @@ function entryFrozenFreeze(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Ha
 	giveRef(vm, x: x, o: o)
 end 'entryFrozenFreeze'
 
-function entryCownNew(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
-	vm.tracking = true
-	let cown = try newShared(vm, f: f, kind: kindCown, src: argAt(f, x: x, i: 0), what: "the new cown")
-	giveEnding(vm, f: f, x: x, cown: cown)
-	giveRef(vm, x: x, o: cown)
-end 'entryCownNew'
-
-// giveEnding gives a cown, or a service, the function of the instruction's Routine, where it has one, which ends its value
-// in place of its drop when the cown is freed.
+// giveEnding gives a service the function of the instruction's Routine, where it has one, which ends its state in place of
+// its drop when the service's record is freed.
 function giveEnding(mutates vm Vm, f ir.IrFunction, x ir.Instr, cown Count)
 	match consumes ir.callRuntimeRoutine(f, x: x) 'routine'
 		some(routine) then vm.h.shareds[vm.h.oData[cown]].ending = functionOf(vm, id: routine)
@@ -295,7 +288,7 @@ end 'entryFrozenGet'
 function entryShare(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let o = try live(vm, o: argRef(vm, f: f, x: x, i: 0), what: "a share")
 	if not vm.h.isShared(o) 'notShared'
-		panic("interp: a share of {objectText(vm, o: o)}, which is not a frozen value or a cown")
+		panic("interp: a share of {objectText(vm, o: o)}, which is not a frozen value or a service")
 	end 'notShared'
 	let at = vm.h.oData[o]
 	vm.h.shareds[at].count = try vm.h.shareds[at].count + 1 otherwise panic("interp: a count past a word")

@@ -332,19 +332,19 @@ export type Builder
 		return newAsync(dst, callee: at, argsStart: start, argsCount: regOf(args.count()))
 	end 'asyncInstr'
 
-	// whenInstr schedules a behaviour that body added.
-	export function whenInstr(mutates self, behaviour Count, cowns RegList, captures RegList) returns Instr
-		let start = self.arguments(cowns)
+	// whenInstr schedules a behaviour that body added on serviceRecord, the record of its service.
+	export function whenInstr(mutates self, behaviour Count, serviceRecord Reg, captures RegList) returns Instr
+		let start = self.arguments(argsOf1(serviceRecord))
 		f.args.append(captures)
-		return newWhen(noReg, body: behaviour, cownsStart: start, cownsCount: regOf(cowns.count()), capturesCount: indexOf(captures.count()))
+		return newWhen(noReg, body: behaviour, serviceStart: start, serviceCount: regOf(1), capturesCount: indexOf(captures.count()))
 	end 'whenInstr'
 
 	// postedWhenInstr makes the record of a posted message's behaviour that body added, which it gives in dst: no acquire
 	// queues it.
-	export function postedWhenInstr(mutates self, dst Reg, behaviour Count, cowns RegList, captures RegList) returns Instr
-		let start = self.arguments(cowns)
+	export function postedWhenInstr(mutates self, dst Reg, behaviour Count, serviceRecord Reg, captures RegList) returns Instr
+		let start = self.arguments(argsOf1(serviceRecord))
 		f.args.append(captures)
-		return newWhen(dst, body: behaviour, cownsStart: start, cownsCount: regOf(cowns.count()), capturesCount: indexOf(captures.count()))
+		return newWhen(dst, body: behaviour, serviceStart: start, serviceCount: regOf(1), capturesCount: indexOf(captures.count()))
 	end 'postedWhenInstr'
 
 	// table adds the table of an interface value to the function, once however many boxes name it.

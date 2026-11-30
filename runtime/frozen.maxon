@@ -1,4 +1,4 @@
-// Frozen values and cowns: boxes with a count of owners that threads share, so the count is only ever stepped by a locked
+// Frozen values: boxes with a count of owners that threads share, so the count is only ever stepped by a locked
 // operation. Dropping an owner is each type's drop routine (self/backend/routines.maxon), since what the box holds is
 // dropped by the routine of its type, which only the compiler knows.
 
@@ -19,15 +19,14 @@ function frozenGet(frozen Count) returns Count
 	return __Raw.loadWord(frozen, offset: frozenValueOffset)
 end 'frozenGet'
 
-// share makes another owner of a frozen value or a cown, whose counts are at the same place.
+// share makes another owner of a frozen value.
 function share(box Count) returns Count
 	_ = __Raw.atomicAdd(box, offset: frozenCountOffset, value: firstOwner)
 	return box
 end 'share'
 
-// cownNew moves a value into a new cown that no behaviour waits for. ending is the address of the destructor that ends
-// the value in place of its drop, or 0. The cown has room for a String's two words, the second of which the code that
-// makes one stores itself.
+// cownNew is the seed's rt.cown.new, which no program calls any more: the seed's compiler refuses a runtime that does not
+// declare every entry of its table, so it stays until the seeds are renewed (seed/README.md).
 function cownNew(value Count, ending Count) returns Count
 	let cown = alloc(cownBytes)
 	__Raw.storeWord(cown, offset: cownCountOffset, value: firstOwner)

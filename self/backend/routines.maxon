@@ -1219,21 +1219,19 @@ function parameterWords(count Count, strings ir.FloatMask) returns Count
 	return words
 end 'parameterWords'
 
-// emitBehaviourThunk writes the thunk that the scheduler runs a behaviour's record with, once the behaviour holds every
-// cown it names: it calls the body with the address of each cown's value and then each capture, words in the general
+// emitBehaviourThunk writes the thunk that the scheduler runs a message's behaviour record with, once the behaviour holds
+// its service: it calls the body with the address of the service's state and then each capture, words in the general
 // registers, as a behaviour's body takes them whatever their types, and which the body drops as it drops a consumes
-// parameter; has the runtime hand each cown to the behaviour queued after it; drops the behaviour's
-// hold on each cown, in source order as the interpreter does, which may end a cown and run its destructor on this
-// thread; and frees the record. The scheduler counts the behaviour finished when the thunk returns. A behaviour that the
-// runtime mutes keeps its cowns, its holds and its record: the thunk returns at once, and the runtime runs the thunk's
-// finish (emitBehaviourFinish) with the record once the behaviour is unmuted.
+// parameter; has the runtime hand the service to the behaviour queued after it; drops the behaviour's hold on the
+// service, which may end the service on this thread; and frees the record. The scheduler counts the behaviour finished
+// when the thunk returns. A behaviour that the runtime mutes keeps its service, its hold and its record: the thunk returns
+// at once, and the runtime runs the thunk's finish (emitBehaviourFinish) with the record once the behaviour is unmuted.
 //
 // The thunk of a posted message's behaviour (posted) parks the record on its service in place of the free, for the service's
 // next post to take (runtime/service.maxon, "The reused posted record").
 export function emitBehaviourThunk(mutates u CodeUnit, p ast.Project, mutates ms ast.ModuleState, symbol String, body ir.IrFunction, bodySymbol String, instance bool, posted bool)
 	let a = p.target.arch
-	let cowns = body.cownTypes.count()
-	let start = behaviourWordsOffset(cowns)
+	let start = behaviourWordsOffset()
 	emitBehaviourFinish(u, p: p, ms: ms, symbol: finishSymbol(symbol), body: body, instance: instance, posted: posted)
 	u.beginSection()
 	u.defineFunction(symbol, instance: instance)
@@ -1247,11 +1245,11 @@ export function emitBehaviourThunk(mutates u CodeUnit, p ast.Project, mutates ms
 	var w = words
 	while w > inRegisters 'stack'
 		w = prevCount(w)
-		loadBehaviourWord(u, a: a, start: start, index: w, cowns: cowns)
+		loadBehaviourWord(u, a: a, start: start, index: w)
 		rPassArg(u, a: a, slot: try w - inRegisters otherwise panic("routines: a word on the stack below the registers"), src: rThunkWord)
 	end 'stack'
 	for i in 0 upto inRegisters 'registers'
-		loadBehaviourArg(u, a: a, start: start, index: i, cowns: cowns)
+		loadBehaviourArg(u, a: a, start: start, index: i)
 	end 'registers'
 	rCallSymbol(u, a: a, symbol: bodySymbol)
 	rCloseArgs(u, a: a, count: pushed)
@@ -1267,8 +1265,8 @@ export function emitBehaviourThunk(mutates u CodeUnit, p ast.Project, mutates ms
 end 'emitBehaviourThunk'
 
 // emitBehaviourFinish writes the finish of a behaviour's thunk, which the runtime runs with the record of a behaviour it
-// muted once the behaviour is unmuted: the runtime hands each cown the behaviour kept to the behaviour queued after it,
-// and the finish drops the holds and frees the record, as the thunk does for a behaviour that was not muted.
+// muted once the behaviour is unmuted: the runtime hands the service the behaviour kept to the behaviour queued after it,
+// and the finish drops the hold and frees the record, as the thunk does for a behaviour that was not muted.
 function emitBehaviourFinish(mutates u CodeUnit, p ast.Project, mutates ms ast.ModuleState, symbol String, body ir.IrFunction, instance bool, posted bool)
 	let a = p.target.arch
 	u.beginSection()
@@ -1276,12 +1274,12 @@ function emitBehaviourFinish(mutates u CodeUnit, p ast.Project, mutates ms ast.M
 	routinePrologue(u, a: a, locals: 1 as Count if posted else 0 as Count)
 	rLoad(u, a: a, dst: rWork, base: rFrame, disp: routineArg)
 	callRuntimeWithWork(u, a: a, entry: ir.Rt.rtBehaviourResumed)
-	endHoldsAndRecord(u, a: a, p: p, ms: ms, body: body, start: behaviourWordsOffset(body.cownTypes.count()), posted: posted)
+	endHoldsAndRecord(u, a: a, p: p, ms: ms, body: body, start: behaviourWordsOffset(), posted: posted)
 	routineEpilogue(u, a: a)
 end 'emitBehaviourFinish'
 
 // endHoldsAndRecord ends a behaviour that has run, in a routine whose argument is its record: dropHoldsAndRecord, or for a
-// posted message's, whose one cown is its service, parkHoldAndRecord.
+// posted message's, parkHoldAndRecord.
 function endHoldsAndRecord(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates ms ast.ModuleState, body ir.IrFunction, start Count, posted bool)
 	if posted 'posted'
 		parkHoldAndRecord(u, a: a, p: p, ms: ms, body: body, start: start)
@@ -1294,10 +1292,7 @@ end 'endHoldsAndRecord'
 // record into it, the runtime parks the record on the service (rt.service.postedPark) while the record's hold keeps the
 // service, and the hold is dropped last, which may free the service and the record it kept.
 function parkHoldAndRecord(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates ms ast.ModuleState, body ir.IrFunction, start Count)
-	if body.cownTypes.count() != 1 'one'
-		panic("routines: a posted message's behaviour names other cowns than its service")
-	end 'one'
-	let serviceTy = body.cownTypes.first()
+	let serviceTy = body.serviceType
 	rLoad(u, a: a, dst: rSecond, base: rFrame, disp: routineArg)
 	rLoad(u, a: a, dst: rWork, base: rSecond, disp: imm32Of(start))
 	rStore(u, a: a, base: rFrame, disp: routineLocal0, src: rWork)
@@ -1326,7 +1321,7 @@ end 'dropServiceHold'
 // postedRecordBytes is the size of the record of a behaviour of the body: its header and request slots, and a word for each
 // word the body takes, a String's two, as its thunk loads them and as the `when` that makes it sizes it.
 function postedRecordBytes(body ir.IrFunction) returns Count
-	return try behaviourWordsOffset(body.cownTypes.count()) + parameterWords(body.paramCount, strings: body.stringParams) * wordBytes otherwise panic("routines: a behaviour past memory")
+	return try behaviourWordsOffset() + parameterWords(body.paramCount, strings: body.stringParams) * wordBytes otherwise panic("routines: a behaviour past memory")
 end 'postedRecordBytes'
 
 // finishSymbol is the link name of the finish of the thunk of a link name.
@@ -1334,20 +1329,12 @@ function finishSymbol(thunk String) returns String
 	return "finish {thunk}"
 end 'finishSymbol'
 
-// dropHoldsAndRecord drops a behaviour's hold on each cown, in source order as the interpreter does, which may end a cown
-// and run its destructor on this thread, and frees the record, which is the routine's argument.
+// dropHoldsAndRecord drops a behaviour's hold on its service, which may end the service on this thread, and frees the
+// record, which is the routine's argument.
 function dropHoldsAndRecord(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates ms ast.ModuleState, body ir.IrFunction, start Count)
-	var bit = 1 as Count
-	for i in 0 upto body.cownTypes.count() 'holds'
-		rLoad(u, a: a, dst: rSecond, base: rFrame, disp: routineArg)
-		rLoad(u, a: a, dst: rWork, base: rSecond, disp: imm32Of(try start + i * wordBytes otherwise panic("routines: a behaviour past memory")))
-		if (body.serviceCowns and bit) != 0 'service'
-			dropServiceHold(u, a: a, p: p, ms: ms, ty: body.cownTypes[i])
-		end 'service' else 'cown'
-			routineCall(u, a: a, p: p, ms: ms, kind: RoutineKind.dropRoutine, ty: body.cownTypes[i])
-		end 'cown'
-		bit = try bit * 2 otherwise 0 as Count
-	end 'holds'
+	rLoad(u, a: a, dst: rSecond, base: rFrame, disp: routineArg)
+	rLoad(u, a: a, dst: rWork, base: rSecond, disp: imm32Of(start))
+	dropServiceHold(u, a: a, p: p, ms: ms, ty: body.serviceType)
 	freeArgument(u, a: a)
 end 'dropHoldsAndRecord'
 
@@ -1475,17 +1462,17 @@ function coroutineWordDisp(index Count) returns Imm32
 end 'coroutineWordDisp'
 
 // loadBehaviourWord loads into thunkWord the word of a behaviour's record, which thunkBase holds, that is the body's
-// argument at index, which the body takes on the stack: the address of the value of each cown, and then each capture.
-function loadBehaviourWord(mutates u CodeUnit, a ast.TargetArch, start Count, index Count, cowns Count)
+// argument at index, which the body takes on the stack: the address of the service's state, and then each capture.
+function loadBehaviourWord(mutates u CodeUnit, a ast.TargetArch, start Count, index Count)
 	rLoad(u, a: a, dst: rThunkWord, base: rThunkBase, disp: behaviourWordDisp(start, index: index))
-	if index < cowns then rAddImm(u, a: a, dst: rThunkWord, imm: imm32Of(cownValueOffset))
+	if index == 0 then rAddImm(u, a: a, dst: rThunkWord, imm: imm32Of(cownValueOffset))
 end 'loadBehaviourWord'
 
 // loadBehaviourArg loads the word of a behaviour's record at index into the register the body takes it in, its word
 // argument of the same index.
-function loadBehaviourArg(mutates u CodeUnit, a ast.TargetArch, start Count, index Count, cowns Count)
+function loadBehaviourArg(mutates u CodeUnit, a ast.TargetArch, start Count, index Count)
 	rLoadArgWord(u, a: a, index: index, base: rThunkBase, disp: behaviourWordDisp(start, index: index))
-	if index < cowns then rAddImmArg(u, a: a, index: index, imm: imm32Of(cownValueOffset))
+	if index == 0 then rAddImmArg(u, a: a, index: index, imm: imm32Of(cownValueOffset))
 end 'loadBehaviourArg'
 
 // behaviourWordDisp is where a behaviour's record holds the word of its body's argument at index.

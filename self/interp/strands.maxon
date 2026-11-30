@@ -56,7 +56,7 @@ function sameStrand(vm Vm, a Count, b Count) returns bool
 	return familyRoot(vm, t: a) == familyRoot(vm, t: b)
 end 'sameStrand'
 
-// behaviourOf is the behaviour whose cowns a thread may touch: its family root's.
+// behaviourOf is the behaviour whose service's state a thread may touch: its family root's.
 function behaviourOf(vm Vm, t Count) returns Count
 	return vm.threads[familyRoot(vm, t: t)].behaviour
 end 'behaviourOf'
@@ -822,7 +822,7 @@ function messageOf(vm Vm, t Count) returns Count
 end 'messageOf'
 
 function isMessageOf(vm Vm, b Count, svc Count) returns bool
-	return vm.behaviours.cowns[b].count() == 1 and vm.behaviours.cowns[b][0] == svc
+	return vm.behaviours.services[b] == svc
 end 'isMessageOf'
 
 // mutes is whether behaviour b, a message of service that has run, is muted as its handler ends: its service is listed on

@@ -514,8 +514,8 @@ export function emitCallRuntime(mutates l Lowerer, dst Reg, symbol Rt, args RegL
 	emit(l, i: instr)
 end 'emitCallRuntime'
 
-function emitWhen(mutates l Lowerer, behaviour Count, cowns RegList, captures RegList)
-	let instr = l.b.whenInstr(behaviour, cowns: cowns, captures: captures)
+function emitWhen(mutates l Lowerer, behaviour Count, serviceRecord Reg, captures RegList)
+	let instr = l.b.whenInstr(behaviour, serviceRecord: serviceRecord, captures: captures)
 	emit(l, i: instr)
 end 'emitWhen'
 

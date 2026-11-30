@@ -187,9 +187,9 @@ end 'noteReserved'
 
 // noteMessage tags behaviour b, which the thread that runs schedules, as the message of the send it took a place for, if b is
 // that service's.
-function noteMessage(mutates vm Vm, b Count, cowns project.CountList)
+function noteMessage(mutates vm Vm, b Count, svc Count)
 	let to = exchange(vm.threads[vm.cur].sendTo, value: 0)
-	if to == 0 or cowns.count() != 1 or cowns[0] != to then return
+	if to == 0 or svc != to then return
 	var from = taskSender(vm.cur)
 	let svc = messageOf(vm, t: vm.cur)
 	if svc != 0 then from = serviceSender(svc)
