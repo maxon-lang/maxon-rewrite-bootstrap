@@ -361,10 +361,11 @@ function free(mutates vm Vm, o Count) throws Halt
 			throw violation(vm, kind: countWrong, message: message)
 		end 'referenced'
 	end 'shared'
-	vm.h.oFreed[o] = true
-	vm.h.oFreedAt[o] = vm.site()
-	vm.h.oOwner[o] = 0
-	vm.frees.push(o)
+	if keepsRecord(vm, o: o) 'record'
+		vm.h.shareds[vm.h.oData[o]].released = true
+	end 'record' else 'freed'
+		markFreed(vm, o: o)
+	end 'freed'
 	let kind = vm.h.oKind[o]
 	let data = vm.h.oData[o]
 	if kind == kindString or kind == kindBytes then return
@@ -427,6 +428,14 @@ function free(mutates vm Vm, o Count) throws Halt
 	end 'reply'
 	panic("interp: unknown object kind {kind}")
 end 'free'
+
+// markFreed is where an object stops being live, which every free of one goes through.
+function markFreed(mutates vm Vm, o Count)
+	vm.h.oFreed[o] = true
+	vm.h.oFreedAt[o] = vm.site()
+	vm.h.oOwner[o] = 0
+	vm.frees.push(o)
+end 'markFreed'
 
 // freeCell frees what a place owns, as part of freeing the object the place belongs to.
 function freeCell(mutates vm Vm, c Count) throws Halt

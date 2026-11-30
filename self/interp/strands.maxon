@@ -293,10 +293,7 @@ end 'settleDrops'
 function freePromise(mutates vm Vm, o Count)
 	let row = vm.h.oData[o]
 	raceJoin(vm, row: row)
-	vm.h.oFreed[o] = true
-	vm.h.oFreedAt[o] = vm.site()
-	vm.h.oOwner[o] = 0
-	vm.frees.push(o)
+	markFreed(vm, o: o)
 end 'freePromise'
 
 // promiseArg is the promise an entry is given, which must be live and the thread's to use.
@@ -477,6 +474,20 @@ function handleOf(vm Vm, svc Count) returns ir.Word
 	let at = vm.h.oData[svc]
 	return try ir.wordOfBits(vm.h.shareds[at].tableIndex) + ir.wordOfBits(vm.h.shareds[at].generation) * handleGenerationUnit otherwise panic("interp: a handle past a word")
 end 'handleOf'
+
+// keepsRecord is whether the free of an object at its last drop ends only its state and leaves its record live: a service
+// that has not completed, whose record the runtime gives back to the table only once it has both completed and had its last
+// drop (servicetable.maxon, serviceFreed and serviceCompleted), so that a handle still live, an owner's wait among them, finds
+// it until its completion (completed) frees it.
+function keepsRecord(vm Vm, o Count) returns bool
+	if vm.h.oKind[o] != kindCown then return false
+	let at = vm.h.oData[o]
+	let index = vm.h.shareds[at].tableIndex
+	return index < vm.services.count() and vm.services[index] == o and vm.h.shareds[at].generation == firstGeneration
+end 'keepsRecord'
+
+// firstGeneration is the generation a service is made with (SharedData.new), which its completion steps.
+let firstGeneration = 1 as Count
 
 // serviceAt is the service of the handle an entry is given as its argument i, stale or not.
 function serviceAt(vm Vm, f ir.IrFunction, x ir.Instr, i Count) returns Count
@@ -984,6 +995,7 @@ function completed(mutates vm Vm, svc Count)
 		end 'rows'
 		givePostedWatches(vm, svc: s)
 		let parent = vm.h.shareds[at].parent
+		if vm.h.shareds[at].released then markFreed(vm, o: s)
 		s = 0
 		if parent != 0 'parented'
 			let pa = vm.h.oData[parent]
