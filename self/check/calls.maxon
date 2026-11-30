@@ -67,6 +67,10 @@ let reservedPrefix = "__"
 // result is a number, an enum or a bool is the constant evaluator's refusal, as maxon words it, and any other is the refusal of
 // a call at module level, which says what a constant may call.
 function refuseConstantCall(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, callee ast.NodeID, mutates errs diag.ErrorList)
+	if c.owner != ast.noType and ms.tree().kindOf(callee) == ast.NodeKind.nameExpr and namesInstanceSibling(c, p: p, ms: ms, callee: callee) 'noReceiver'
+		_ = refuseInstanceMethodWithoutReceiver(c, p: p, ms: ms, node: callee, owner: c.owner, name: ast.nameExprName(ms.tree(), id: callee).clone(), errs: errs)
+		return
+	end 'noReceiver'
 	var scratch = diag.ErrorList.create(0)
 	c.allowCalls = true
 	startUses(c, node: call, inField: false)
@@ -78,9 +82,20 @@ function refuseConstantCall(mutates c Checker, p ast.Project, mutates ms ast.Mod
 		checkFail(c.modID, off: ms.tree().reportStartOf(call), code: diag.errNonConstantInitializer, msg: diag.constantCallNotConstant(name), errs: errs)
 		return
 	end 'scalar'
+	if refusesCallee(scratch) 'callee'
+		errs.push(scratch[0].clone())
+		return
+	end 'callee'
 	let written = writtenCallee(c, p: p, ms: ms, callee: callee, errs: errs)
 	checkFail(c.modID, off: exprOffset(c, p: p, ms: ms, node: call), code: diag.errModuleLetCallsFunction, msg: "the initializer of '{c.constName}' calls '{written}': a raw value calls nothing but a static `create`-style function whose body is one `return Self\{...\}` of its parameters and constants, and a module-level or static `let` initializer calls nothing but such a function, `create` of an Array or a FixedArray and a case of a union, so write a literal, or build the value where it is used", errs: errs)
 end 'refuseConstantCall'
+
+// refusesCallee is whether the first error of typing a call is that it names no function that the module sees, which maxon
+// reports before what a constant may call.
+function refusesCallee(found diag.ErrorList) returns bool
+	let first = try found.get(0) otherwise return false
+	return first.code == diag.errUnknownFunction or first.code == diag.errNotExported
+end 'refusesCallee'
 
 // isConstantResult is whether a value of type t is a number, an enum or a bool, which a constant may hold.
 function isConstantResult(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
@@ -165,15 +180,30 @@ end 'siblingMethod'
 // staticSibling is the static function of the enclosing type that a bare name in the initializer of one of its static lets
 // stands for, or none.
 function staticSibling(c Checker, p ast.Project, ms ast.ModuleState, callee ast.NodeID) returns ast.FuncID
+	let fid = constantSibling(c, p: p, ms: ms, callee: callee)
+	if fid == ast.noFunc or not ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).isStatic then return ast.noFunc
+	return fid
+end 'staticSibling'
+
+// constantSibling is the method of the enclosing type that a bare name in the initializer of one of its static lets names,
+// static or not, or none.
+function constantSibling(c Checker, p ast.Project, ms ast.ModuleState, callee ast.NodeID) returns ast.FuncID
 	if c.constName == "" or typeHasKind(p, ms: ms, t: c.owner, kind: ast.TypeKind.typeParam) or typeHasKind(p, ms: ms, t: c.owner, kind: ast.TypeKind.interfaceTy) 'none'
 		return ast.noFunc
 	end 'none'
 	match consumes methodLookup(c, p: p, ms: ms, t: c.owner, name: ast.nameExprName(ms.tree(), id: callee)) 'lookup'
-		found(fid) then return fid if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).isStatic else ast.noFunc
+		found(fid) then return fid
 		absent then return ast.noFunc
 		ambiguous(_, _) then return ast.noFunc
 	end 'lookup'
-end 'staticSibling'
+end 'constantSibling'
+
+// namesInstanceSibling is whether a bare name in the initializer of a static let names an instance method of its type, which
+// has no value there to be called on.
+function namesInstanceSibling(c Checker, p ast.Project, ms ast.ModuleState, callee ast.NodeID) returns bool
+	let fid = constantSibling(c, p: p, ms: ms, callee: callee)
+	return fid != ast.noFunc and not ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).isStatic
+end 'namesInstanceSibling'
 
 // callSibling types a bare call of a method of the enclosing type: `helper()` is `self.helper()`, and a static method is
 // called as `Self.helper()`. A static method has no `self`, so a bare call of an instance method in it has no receiver.
