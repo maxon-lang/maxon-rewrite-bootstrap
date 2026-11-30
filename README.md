@@ -7536,6 +7536,8 @@ the checker reports where Maxon's parser does, as it needs the type of the value
     `closed`), takes it out for each use and puts it back, and closes it at once where maxon's does (a refusal, a failed
     handshake), the slot left closed; a constructor closes the socket it was given before it throws. A spec test's program
     closes a stream or a listener as it closes a socket (`cmd/convert`, sockets.go).
+  A stream that maxon lets die is closed by its close here, which sends close_notify, where maxon's dropped stream closes
+  its socket without one, so a peer that maxon's test shows a truncation sees a clean end instead.
   - maxon's stream reads why the peer refused the other side's chain from the `TlsX509Peer` it shares with its handshake;
     here the stream asks its endpoint (`TlsEndpoint.peerRefusal(mutates self)`), which takes its peer out, casts it back to
     the `TlsX509Peer` it is (a cast takes the value out of an interface value), reads the refusal, and ends the handshake:
