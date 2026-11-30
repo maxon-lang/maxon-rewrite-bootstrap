@@ -118,10 +118,13 @@ function staticBaseBrand(p ast.Project, ms ast.ModuleState, call ast.NodeID) ret
 	return typeNameBrand(p, ms: ms, node: ast.memberExprObj(ms.tree(), id: callee))
 end 'staticBaseBrand'
 
-// memberBrand is the brand of a read of a field, as the field is declared.
+// memberBrand is the brand of a read of a field, as the field is declared, and of a view, the view of its value's brand.
 function memberBrand(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns ast.Brand
 	var slot as Count
 	if not c.typing.members.find(e as Count, slot: slot) then return ast.noBrand
+	if c.typing.members.valueAt(slot).kind == ast.MemberKind.memberView 'view'
+		return ast.viewBrand(brandOf(c, p: p, ms: ms, e: ast.memberExprObj(ms.tree(), id: e)))
+	end 'view'
 	if c.typing.members.valueAt(slot).kind != ast.MemberKind.memberField then return ast.noBrand
 	let owner = ast.originOf(ms.types, reads: p.types, t: c.typing.members.valueAt(slot).ownerTy)
 	let index = c.typing.members.valueAt(slot).fieldIndex
@@ -144,10 +147,13 @@ function brandTarget(p ast.Project, ms ast.ModuleState, b ast.Brand) returns ast
 	end 'target'
 end 'brandTarget'
 
-// brandName is how a message names the typealias of brand b.
+// brandName is how a message names the typealias of brand b, and a view by its type and the typealias it views.
 function brandName(p ast.Project, b ast.Brand) returns String
+	if ast.isViewBrand(b) then return "{viewTypeName} (the view of {ast.declName(p, ref: ast.brandDecl(b))})"
 	return ast.declName(p, ref: ast.brandDecl(b))
 end 'brandName'
+
+let viewTypeName = "__ManagedMemory"
 
 // brandSpelling is how the code of the module being checked writes the typealias of brand b: bare where the module or the
 // library declares it, and with its module otherwise.
@@ -166,7 +172,8 @@ function refusesBrand(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID
 	if expected == ast.noBrand then return false
 	let got = brandOf(c, p: p, ms: ms, e: e)
 	if not brandsConflict(p, ms: ms, expected: expected, got: got) then return false
-	let fix = castFix(ms.tree(), e: e, target: brandSpelling(c, p: p, b: expected))
+	var fix = diag.Fix.none()
+	if not ast.isViewBrand(expected) then fix = castFix(ms.tree(), e: e, target: brandSpelling(c, p: p, b: expected))
 	checkFailFixed(c.modID, off: at, code: diag.errTypeMismatch, msg: wrong.words(brandName(p, b: expected), got: brandName(p, b: got), castable: false), fix: fix, errs: errs)
 	return true
 end 'refusesBrand'

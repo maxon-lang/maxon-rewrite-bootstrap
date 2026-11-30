@@ -1747,9 +1747,24 @@ export function brandOfDecl(ref DeclRef) returns Brand
 	return ((module * brandSpan) + (ref.ordinal as Count)) as Brand
 end 'brandOfDecl'
 
+// viewSpan sets the bit that tells the brand of a view of a value (`xs.managed`) from the brand of the value itself, which
+// names the same typealias.
+let viewSpan = 4611686018427387904 as Count
+
+// viewBrand is the brand of a view of a value of brand b: another brand of the typealias, which only another view meets.
+export function viewBrand(b Brand) returns Brand
+	if b == noBrand or isViewBrand(b) then return b
+	return try ((b as Count) + viewSpan) as Brand otherwise panic("ast: the brand {b} has no view")
+end 'viewBrand'
+
+// isViewBrand is whether b is the brand of a view (viewBrand).
+export function isViewBrand(b Brand) returns bool
+	return (b as Count) >= viewSpan
+end 'isViewBrand'
+
 // brandDecl is the declaration of the typealias that b names.
 export function brandDecl(b Brand) returns DeclRef
-	let shifted = ((b as Count) / brandSpan) as FullRangeInt
+	let shifted = (((b as Count) mod viewSpan) / brandSpan) as FullRangeInt
 	let module = try (shifted - 2) as diag.ModuleID otherwise panic("ast: the brand {b} is of no module")
 	let ordinal = ((b as Count) mod brandSpan) as DeclOrdinal
 	return DeclRef.make(module, ordinal: ordinal)
