@@ -208,6 +208,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | 0b379929 | The runtime names the acquire for services and drops entries no compiler calls | 173522 | 1997 | 2008 | 1925 | 7266295 | 643.9 | 667.3 | desky x64-windows |  | 1347 |
 | 2026-11-30 | f635c1c5 | --verify-ir holds a register stored to two slots to both: the placement check of spill code took one slot for each register, and the gate verifies every target's corpus | 173529 | 2770 | 2820 | 2607 | 7266167 | 650.5 | 674.6 | eric-pc x64-windows |  | 1828 |
 | 2026-11-30 | 8e823c09 | gate: the spec tests that expect a compile error are held to the reach a user's program gets | 173565 | 2763 | 2754 | 2606 | 7266871 | 636.8 | 663.1 | eric-pc x64-windows |  | 1803 |
+| 2026-11-30 | f4f2b7df | bench/crypto/crypto.maxon is maxon's source converted again: the P-256 signature rows are in both | 173714 | 1478 | 1485 | 1294 | 6973864 | 653.5 | — | joyces-macbook-pro.local arm64-macos |  | 869 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
