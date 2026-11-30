@@ -242,6 +242,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | 52477816 | abigen: libSystem's poll is listed among macOS's imports, unused yet, so one renewal of the seed binds it | 177196 | 1349 | 1373 | 1325 | 7148392 | 676.3 | — | joyces-macbook-pro.local arm64-macos |  | 896 |
 | 2026-11-30 | e0b57148 | opt: a loop of several chains of working words is repeated by the chains' length together, so SHA-512's rounds leave no move on the way back | 177226 | 2600 | 2633 | 2604 | 7376439 | 664.2 | 690.0 | eric-pc x64-windows |  | 1858 |
 | 2026-11-30 | 186bd971 | The two curve25519 library tests lose the try on a factor that the bitwise spans now bound | 177280 | 1910 | 2110 | 1925 | 7378935 | 666.3 | 693.6 | desky x64-windows |  | 1353 |
+| 2026-11-30 | a6d8ceb2 | arm64: the SHA-512 instructions as __Raw intrinsics of the runtime's vectors, unused until the seed is renewed: vectorSha512H, vectorSha512H2, vectorSha512Su0 and vectorSha512Su1 (sha512h, sha512h2 and sha512su1 reading their third vector in v0, sha512su0), refused by x64's back end; tests/runtime/vector-sha512.maxon compresses FIPS 180-4's "abc" on them as Go's arm64 routine schedules it | 177403 | 1330 | 1346 | 1329 | 7155688 | 675.0 | — | joyces-macbook-pro.local arm64-macos |  | 892 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
