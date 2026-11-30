@@ -192,6 +192,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-29 | c7b66675 | debug --symbolize takes an offset from the image's start (image=0x...), as macOS's sample prints one, and takes the place of the code off it from the sidecar; the gate holds the form to the bare offset on every target | 173889 | 1418 | 1410 | 1240 | 6963624 | 647.2 | — | joyces-macbook-pro.local arm64-macos |  | 855 |
 | 2026-11-29 | cfb646a8 | A Windows connect is ConnectEx's, as Go's is, so no read of its outcome waits for Winsock | 173889 | 1972 | 2012 | 1866 | 7261175 | 649.5 | 673.7 | desky x64-windows |  | 1352 |
 | 2026-11-29 | c7e6d7b5 | README: a local the optimizer takes out of memory has no debug location, and the optimizer's two known limits of the promotions | 174080 | 3007 | 2824 | 2632 | 7293303 | 646.8 | 670.2 | eric-pc x64-windows | C2 +6.5% | 1864 |
+| 2026-11-29 | 0e800ef0 | An if of one simple statement is one line in the files landed since the last rewrite | 174127 | 2032 | 1993 | 1859 | 7298615 | 642.8 | 667.9 | desky x64-windows |  | 1345 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
