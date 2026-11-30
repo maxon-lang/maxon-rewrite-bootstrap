@@ -247,6 +247,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | 86227861 | SHA-256 on an x64 processor without SHA-NI takes a vector message-schedule tier | 177575 | 2605 | 2618 | 2622 | 7392695 | 657.5 | 680.5 | eric-pc x64-windows |  | 1859 |
 | 2026-11-30 | 169a4844 | vectors: __Raw.vectorAddLanes64, each 64-bit lane's wrapping sum (paddq on x64, add .2d on arm64), as vectorAddLanes32 is made; tests/runtime/vector-sha512.maxon checks it on every target and takes its SHA-512 block's lane adds from it | 177669 | 1354 | 1350 | 1326 | 7169640 | 673.7 | — | joyces-macbook-pro.local arm64-macos |  | 906 |
 | 2026-11-30 | 3835179a | The SSE SHA-256 tier zeroes its schedule sums before it frees the scratch | 177669 | 2569 | 2623 | 2560 | 7397047 | 655.6 | 686.6 | eric-pc x64-windows |  | 1839 |
+| 2026-11-30 | 20013d0d | macOS: a FIFO's read waits in a bounded poll, not a blocking read that can miss its writer's close | 177669 | 1349 | 1342 | 1338 | 7169640 | 676.6 | — | joyces-macbook-pro.local arm64-macos |  | 906 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
