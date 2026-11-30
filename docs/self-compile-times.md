@@ -57,10 +57,12 @@ than 3% over the median of that machine's last five rows (with at least three): 
 `self/` (`gate land` says it in words on its `Landed:` line). A row without a Host cell (written by `selftime.ps1` before the
 column existed) or with a target alone is the coordinator's machine, and is read as `coordinator x64-windows` (or `coordinator`
 and its target). The rows up to 2026-11-29 were taken on the coordinator's machine, except the row of 134702cd, which was
-taken on `eric-pc` and whose cell was corrected.
+taken on `eric-pc` and whose cell was corrected. Cached ms is C2 rebuilding `self/` with a warm build cache after one comment
+line is added to a source file of `check`, a module in the middle of the graph (best of three, in a copy of the tree with a cache
+of its own): what a change of one module costs; rows before 2026-11-29 have none, and the watch does not read it.
 
-| Date | Commit | Stage | `self/` lines | Seed ms | C1 ms | C2 ms | `.text` bytes | Peak MB | Commit MB | Host | Watch |
-|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|
+| Date | Commit | Stage | `self/` lines | Seed ms | C1 ms | C2 ms | `.text` bytes | Peak MB | Commit MB | Host | Watch | Cached ms |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|---:|
 | 2026-11-21 | 750979c | cutover: seed, Go compiler removed | 49378 | 7723 | 7850 | 7355 | — |
 | 2026-11-21 | 8cbb12d | fix command; specs at 2,251 | 50660 | 7972 | 7113 | 7132 | — |
 | 2026-11-21 | c840d38 | formatter selftests | 50743 | 7810 | 7145 | 7422 | — |

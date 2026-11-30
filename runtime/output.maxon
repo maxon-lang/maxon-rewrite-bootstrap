@@ -28,7 +28,7 @@ let leakExitCode = 99 as Count
 
 let leakMessage = "leaked allocations: "
 
-let leakMessageEnd = "\n"
+let lineEnd = "\n"
 
 #if os(Windows)
 	// noOverlapped is WriteFile's lpOverlapped for a handle that is written in order.
@@ -143,7 +143,7 @@ function checkLeaks(code Count) returns Count
 	let handle = standardError()
 	writeHandle(handle, text: leakMessage)
 	writeHandle(handle, text: itoa(live, unsigned: true))
-	writeHandle(handle, text: leakMessageEnd)
+	writeHandle(handle, text: lineEnd)
 	exitProcess(leakExitCode)
 	return code
 end 'checkLeaks'

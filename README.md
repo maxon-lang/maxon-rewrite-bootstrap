@@ -434,7 +434,9 @@ with C1 (which makes C2) and with C2 once more, each without the build cache and
 writes one row to `docs/self-compile-times.md` (`--table` names another file, `--commit` the revision the row is for, HEAD by default, `--note` its text, that commit's subject by
 default). The seed and C1 build once, and the time of C2 is the best of three builds, with its memory. A row has the date of the commit, its first eight digits, the note, the lines of `self/` that are not blank, the
 times of the seed, C1 and C2, the size in bytes of C2's code (`.text` of the PE file on Windows, `__text` of the Mach-O file on macOS, the first segment after the headers on Linux), the peaks
-of C2's memory and the host, which is the machine's name and its target (`eric-pc x64-windows`, `coordinator x64-windows`, `cloud x64-linux`), and the mark of the watch. The machine's name is the
+of C2's memory, the host, which is the machine's name and its target (`eric-pc x64-windows`, `coordinator x64-windows`, `cloud x64-linux`), the mark of the watch, and the
+cached rebuild: C2 rebuilding `self/` with a warm build cache after a comment line is added to a source file of `check`, the best of three, in a copy of the tree with a cache of its own
+(`internal/selftouch`, which `cmd/selfab` times its touches with too), which the watch does not read. The machine's name is the
 lowercased hostname (`os.Hostname`), or the value of `MAXON_SELFTIME_MACHINE` when that variable is set, which is how a cloud container, whose hostname changes, records as `cloud`. **Per OS:** the memory is the peak working set and the peak commit on Windows (`K32GetProcessMemoryInfo`), and the maximum resident set on Linux and macOS,
 which have no peak commit (its cell is `—`); the times are not comparable between machines, not even of one target. Rows with no Host cell (written by `selftime.ps1`) or with a target alone are the coordinator's machine and are read as `coordinator x64-windows`
 (or `coordinator <target>`). The watch's medians and the one row of a commit are by the whole Host cell, machine and target. The row replaces an earlier row of the same commit and host, and goes where its date puts it
@@ -5847,7 +5849,9 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   `runtime/service.maxon` derives each. A
   service is listed on one receiver at a time, so a second receiver that is behind gets its next
   handler after each unmute by the first. `h.mostQueued()`, in the library tier, is the most messages a slowed send to
-  the service found queued, exact once past 64, which tests hold the bound to. The interpreter models the same rules, with
+  the service found queued, exact once past 64, which tests hold the bound to. An executable run with
+  `MAXON_COUNT_SLOWED_SENDS=on` counts its slowed sends and writes `slowed sends: N` on standard error once everything has
+  finished (a measurement aid; off, which is any other value, a slowed send reads one word more and no other send anything). The interpreter models the same rules, with
   a turn of 1 to 4 messages drawn from the seed, and its deadlock report names each service muted with nothing left to
   unmute it. Its oracles of backpressure (`self/interp/oracles.maxon`) check every run that sends: every message whose send
   succeeded is handled exactly once; each sender's messages to a service (a service's from all its handlers, a task's) are

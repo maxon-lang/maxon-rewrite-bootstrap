@@ -233,6 +233,7 @@ function serviceReserve(given Count) returns Count
 		let seen = __Raw.compareExchange(handle, offset: serviceGateOffset, expected: gate, desired: desired)
 		if seen == gate 'taken'
 			if slowed 'behind'
+				countSlowedSend()
 				noteQueued(handle, queued: __Raw.wrappingAdd(gate and serviceQueued, right: 1))
 				senderSlowed(handle, parks: parks)
 			end 'behind'

@@ -11,13 +11,15 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"minimaxon/internal/selftouch"
 )
 
 // `gate selftime` records how long the compiler takes to build self/, so that the cost of the compiler's own build is on record
 // at every landing (`gate land` runs it after a push that changes the compiler, land.go) and not only when somebody remembers.
 // It builds self/ with the seed (C1), with C1 (C2) and with C2 once more, each without the build cache, and appends a row to
 // docs/self-compile-times.md. A row holds the lines of self/, the three wall times, the size of C2's code, the peaks of the
-// memory of C2's build and the host, which is the machine's name and its target: the times of two machines are not comparable, even of
+// memory of C2's build, the host and C2's rebuild with a warm cache after one module is touched (timeCachedRebuild), which is the machine's name and its target: the times of two machines are not comparable, even of
 // one target, and the watch (selftimewatch.go) compares a machine only with itself. The numbers are a record and not a benchmark, except that C2's time is the best of selfTimeRuns builds.
 
 const (
@@ -173,7 +175,7 @@ func measureSelfTime(ctx context.Context, h host, o selfTimeOptions, out io.Writ
 		return selfTimeRecord{}, err
 	}
 	defer os.RemoveAll(work)
-	builds, err := timeSelfBuilds(selfTimeTools{tree: o.tree, seed: filepath.Join(o.tree, h.seed), work: work, exe: h.exe, build: buildSelf, size: codeSize, out: out})
+	builds, err := timeSelfBuilds(selfTimeTools{tree: o.tree, seed: filepath.Join(o.tree, h.seed), work: work, exe: h.exe, build: buildSelf, size: codeSize, rebuild: timeCachedRebuild, out: out})
 	if err != nil {
 		return selfTimeRecord{}, err
 	}
@@ -186,6 +188,7 @@ type selfTimeTools struct {
 	tree, seed, work, exe string
 	build                 selfBuilder
 	size                  codeSizer
+	rebuild               cachedRebuilder
 	out                   io.Writer
 }
 
@@ -224,7 +227,47 @@ func timeSelfBuilds(t selfTimeTools) (selfTimeRecord, error) {
 	if record.textBytes, err = t.size(c2); err != nil {
 		return record, fmt.Errorf("selftime: %w", err)
 	}
+	cached, err := t.rebuild(t.tree, c2, t.out)
+	if err != nil {
+		fmt.Fprintf(t.out, "selftime: C2 does not rebuild self/ with its cache: %v\n", err)
+		return record, nil
+	}
+	record.cached = cached
 	return record, nil
+}
+
+// cachedRebuilder is the best time of the compiler rebuilding self/ of the tree with a warm build cache after one module's source
+// is touched.
+type cachedRebuilder func(tree, compiler string, out io.Writer) (time.Duration, error)
+
+// cachedModule is the module whose touch the Cached column times: one in the middle of the graph, which the back end and the
+// driver name and which names the front end, so that the rebuild compiles it again and links every module.
+const cachedModule = "check"
+
+// timeCachedRebuild builds self/ in a copy of the tree with a build cache of the copy's own, which fills it, then touches
+// cachedModule and builds again, selfTimeRuns times, and gives the fastest rebuild.
+func timeCachedRebuild(tree, compiler string, out io.Writer) (time.Duration, error) {
+	var log bytes.Buffer
+	copied, err := selftouch.New(tree, compiler, []string{cachedModule}, &log)
+	if err != nil {
+		return 0, err
+	}
+	defer copied.Remove()
+	if _, err := copied.Build(); err != nil {
+		return 0, fmt.Errorf("%w\n%s", err, log.String())
+	}
+	var best time.Duration
+	for run := 1; run <= selfTimeRuns; run++ {
+		rebuilt, err := copied.Touch(0)
+		if err != nil {
+			return 0, fmt.Errorf("%w\n%s", err, log.String())
+		}
+		fmt.Fprintf(out, "C2 rebuilds self/ with its cache after a touch of %s in %d ms (run %d of %d)\n", cachedModule, rebuilt.Milliseconds(), run, selfTimeRuns)
+		if run == 1 || rebuilt < best {
+			best = rebuilt
+		}
+	}
+	return best, nil
 }
 
 // buildSelf is the builder of a measurement: the compiler as a process, its wall time and the peaks of its memory.

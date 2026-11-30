@@ -432,6 +432,12 @@ let schedFreeGreensOffset = 112 as Count
 // schedFreeStacksOffset is where the scheduler's record holds the stacks that are free beyond what the processors keep, linked through pooledStackNextOffset, under the lock.
 let schedFreeStacksOffset = 120 as Count
 
+// schedCountsSlowedOffset is where the scheduler's record holds 1 when MAXON_COUNT_SLOWED_SENDS is on, so that each slowed send is counted in schedSlowedSendsOffset and the count is written at the end, resolved before main runs.
+let schedCountsSlowedOffset = 128 as Count
+
+// schedSlowedSendsOffset is where the scheduler's record holds how many sends were slowed (serviceReserve found the receiver behind), stepped atomically, only while schedCountsSlowedOffset is 1.
+let schedSlowedSendsOffset = 136 as Count
+
 // schedEventQueueOffset is where the scheduler's record holds the event queue: the completion port on Windows, the epoll fd on Linux.
 let schedEventQueueOffset = 160 as Count
 

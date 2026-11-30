@@ -20,9 +20,9 @@ const (
 	selfTimesPath = "docs/self-compile-times.md"
 	// selfTimesHeader is the header of the table that the rows are in, and the line that finds it. The separator row below it is
 	// not matched.
-	selfTimesHeader = "| Date | Commit | Stage | `self/` lines | Seed ms | C1 ms | C2 ms | `.text` bytes | Peak MB | Commit MB | Host | Watch |"
+	selfTimesHeader = "| Date | Commit | Stage | `self/` lines | Seed ms | C1 ms | C2 ms | `.text` bytes | Peak MB | Commit MB | Host | Watch | Cached ms |"
 	// selfTimesSeparator is the row below the header.
-	selfTimesSeparator = "|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|"
+	selfTimesSeparator = "|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|---:|"
 	// absentCell is a cell of a value that the row lacks: a compiler that did not build, a memory peak that the system does not give.
 	absentCell = "—"
 	// legacyMachine is the machine of a row whose Host cell names none, which is a row of the coordinator's: the rows before the
@@ -52,6 +52,7 @@ const (
 	cellCommitMB
 	cellHost
 	cellWatch
+	cellCached
 	cellCount
 )
 
@@ -76,6 +77,9 @@ type selfTimeRecord struct {
 	peakResident, peakCommit uint64
 	// watch is the cell of the Watch column: what rose over the median of the host's last rows, "" when nothing did.
 	watch string
+	// cached is the wall time of C2 rebuilding self/ with a warm build cache after one module's source is touched (the best of
+	// its runs, timeCachedRebuild), which the rows before the column lack.
+	cached time.Duration
 }
 
 func millisCell(d time.Duration) string {
@@ -119,6 +123,7 @@ func (r selfTimeRecord) row() string {
 		cellCommitMB: megabytesCell(r.peakCommit),
 		cellHost:     r.host,
 		cellWatch:    plainCell(r.watch),
+		cellCached:   millisCell(r.cached),
 	}
 	return cellSeparator + " " + strings.Join(cells[:], " "+cellSeparator+" ") + " " + cellSeparator
 }

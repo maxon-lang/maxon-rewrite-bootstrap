@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -22,8 +23,7 @@ const (
 	// shortRow is one of the first rows, which stop after C2's time and the dash of the code's size.
 	shortRow = "| 2026-11-21 | 750979c | cutover: seed, Go compiler removed | 49378 | 7723 | 7850 | 7355 | — |"
 	// tablePrefix is a file's text before the rows, and tableSuffix the text that follows them, which no operation changes.
-	tablePrefix = "# Compile time\n\n| Date | Commit | Stage | `self/` lines | Seed ms | C1 ms | C2 ms | `.text` bytes | Peak MB | Commit MB | Host | Watch |\n" +
-		"|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|\n"
+	tablePrefix = "# Compile time\n\n" + selfTimesHeader + "\n" + selfTimesSeparator + "\n"
 	tableSuffix = "\n## The next table\n\n| Date | Commit |\n|---|---|\n| 2026-11-24 | d1f764dd |\n"
 )
 
@@ -41,7 +41,8 @@ func tableOf(rows ...string) string {
 func TestSelfTimeRowHasTheHostAndWatchCells(t *testing.T) {
 	record := rowOf(hostCell("eric-mac", "arm64-macos"), "2026-11-29", "abcdef12", 190000, 2259*time.Millisecond)
 	record.watch = "C2 +4.1%"
-	want := "| 2026-11-29 | abcdef12 | note abcdef12 | 190000 | 2459 | 2309 | 2259 | 7000000 | 600.0 | 620.0 | eric-mac arm64-macos | C2 +4.1% |"
+	record.cached = 1534 * time.Millisecond
+	want := "| 2026-11-29 | abcdef12 | note abcdef12 | 190000 | 2459 | 2309 | 2259 | 7000000 | 600.0 | 620.0 | eric-mac arm64-macos | C2 +4.1% | 1534 |"
 	if got := record.row(); got != want {
 		t.Fatalf("the row is\n%s\nwant\n%s", got, want)
 	}
@@ -59,7 +60,7 @@ func TestSelfTimeRowHoldsWhatTheSystemDoesNotTellAsADash(t *testing.T) {
 	record := rowOf("cloud x64-linux", "2026-11-29", "abcdef12", 190000, 2000*time.Millisecond)
 	record.peakCommit, record.c1, record.c2, record.textBytes = 0, 0, 0, 0
 	record.note = "a | b\nc"
-	want := "| 2026-11-29 | abcdef12 | a / b c | 190000 | 2200 | — | — | — | 600.0 | — | cloud x64-linux |  |"
+	want := "| 2026-11-29 | abcdef12 | a / b c | 190000 | 2200 | — | — | — | 600.0 | — | cloud x64-linux |  | — |"
 	if got := record.row(); got != want {
 		t.Errorf("the row is\n%s\nwant\n%s", got, want)
 	}
@@ -440,8 +441,16 @@ func (b *builds) build(_, compiler, output string) (buildTime, error) {
 
 func (b *builds) tools(out *bytes.Buffer) selfTimeTools {
 	return selfTimeTools{tree: "tree", seed: filepath.Join("tree", "seed.exe"), work: "work", exe: ".exe", build: b.build, out: out,
-		size: func(string) (uint64, error) { return 7_100_000, nil }}
+		size: func(string) (uint64, error) { return 7_100_000, nil }, rebuild: b.rebuild}
 }
+
+// rebuild is the cached rebuild of a test: it notes the compiler and answers with cachedTime.
+func (b *builds) rebuild(_, compiler string, _ io.Writer) (time.Duration, error) {
+	b.calls = append(b.calls, filepath.Base(compiler)+" cached")
+	return cachedTime, nil
+}
+
+const cachedTime = 1500 * time.Millisecond
 
 func TestC2IsTheBestOfThreeBuildsWithItsOwnMemory(t *testing.T) {
 	b := &builds{script: map[string][]time.Duration{
@@ -454,11 +463,11 @@ func TestC2IsTheBestOfThreeBuildsWithItsOwnMemory(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []string{"seed.exe>c1.exe", "c1.exe>c2.exe", "c2.exe>c3.exe", "c2.exe>c3.exe", "c2.exe>c3.exe"}; !slices.Equal(b.calls, want) {
+	if want := []string{"seed.exe>c1.exe", "c1.exe>c2.exe", "c2.exe>c3.exe", "c2.exe>c3.exe", "c2.exe>c3.exe", "c2.exe cached"}; !slices.Equal(b.calls, want) {
 		t.Errorf("the builds are %v, want %v", b.calls, want)
 	}
-	if record.seed != 2000*time.Millisecond || record.c1 != 1800*time.Millisecond || record.c2 != 2100*time.Millisecond {
-		t.Errorf("the times are seed %v, C1 %v, C2 %v", record.seed, record.c1, record.c2)
+	if record.seed != 2000*time.Millisecond || record.c1 != 1800*time.Millisecond || record.c2 != 2100*time.Millisecond || record.cached != cachedTime {
+		t.Errorf("the times are seed %v, C1 %v, C2 %v, cached %v", record.seed, record.c1, record.c2, record.cached)
 	}
 	if record.peakResident != 2100<<20 || record.peakCommit != 2100<<21 || record.textBytes != 7_100_000 {
 		t.Errorf("the memory is %d and %d, the code %d: not those of the best build", record.peakResident, record.peakCommit, record.textBytes)

@@ -215,13 +215,14 @@ function schedDrain(code Count) returns Count
 end 'schedDrain'
 
 // drainScheduler has the main thread run the scheduler until no behaviour or green thread is left, and takes the exit
-// claim, since the thread that returns from it ends the process.
+// claim, since the thread that returns from it ends the process; where MAXON_COUNT_SLOWED_SENDS is on, it writes the count.
 function drainScheduler(context Count)
 	__Raw.storeWord(context, offset: contextDrainsOffset, value: set)
 	scheduleLoop(context)
 	__Raw.storeWord(context, offset: contextDrainsOffset, value: unset)
 	regainProc(context)
 	takeExitClaim(context)
+	writeSlowedSends(__Raw.loadWord(context, offset: contextSchedulerOffset))
 end 'drainScheduler'
 
 // exitCodeAfter is the code the process ends with once the scheduler is drained: the one Process.setExitCode set last, or
@@ -1077,6 +1078,7 @@ function makeScheduler(mainContext Count) returns Count
 	__Raw.storeWord(scheduler, offset: schedLastTakeOffset, value: 1)
 	__Raw.storeWord(scheduler, offset: schedIdleProcCountOffset, value: __Raw.wrappingSub(procs, right: 1))
 	__Raw.storeWord(scheduler, offset: schedPreemptOffOffset, value: set if preemptSwitchedOff() else unset)
+	__Raw.storeWord(scheduler, offset: schedCountsSlowedOffset, value: set if countsSlowedSends() else unset)
 	newServiceTable(scheduler)
 	let main = makeProc(scheduler)
 	initThread(scheduler, context: mainContext)
@@ -1265,7 +1267,7 @@ let preemptVariable = "MAXON_PREEMPT"
 
 let preemptOff = "off"
 
-let preemptOn = "on"
+let switchOn = "on"
 
 let preemptSwitchUnreadable = 116 as Count
 
@@ -1273,11 +1275,40 @@ let preemptSwitchUnreadable = 116 as Count
 function preemptSwitchedOff() returns bool
 	var failed = 0 as Count
 	let text = osEnvironmentVariable(preemptVariable, errorAddress: __Raw.addressOf(failed))
-	if failed != 0 or text == "" or text == preemptOn then return false
+	if failed != 0 or text == "" or text == switchOn then return false
 	if text == preemptOff then return true
 	runtimeAbort(preemptSwitchUnreadable, name: "schedulerPreemptSwitchUnreadable")
 	return false
 end 'preemptSwitchedOff'
+
+// MAXON_COUNT_SLOWED_SENDS=on counts the sends that found their receiver behind and were slowed (serviceReserve), and writes
+// the count on standard error once the scheduler is drained, to measure what backpressure costs a program's senders. Off, a
+// slowed send reads one word more, and a send that is not slowed nothing.
+let countSlowedVariable = "MAXON_COUNT_SLOWED_SENDS"
+
+let slowedSendsMessage = "slowed sends: "
+
+// countsSlowedSends is whether MAXON_COUNT_SLOWED_SENDS is on.
+function countsSlowedSends() returns bool
+	var failed = 0 as Count
+	let text = osEnvironmentVariable(countSlowedVariable, errorAddress: __Raw.addressOf(failed))
+	return failed == 0 and text == switchOn
+end 'countsSlowedSends'
+
+// countSlowedSend counts a slowed send while the count is on.
+function countSlowedSend()
+	let scheduler = __Raw.loadWord(__Raw.threadContext(), offset: contextSchedulerOffset)
+	if __Raw.loadWord(scheduler, offset: schedCountsSlowedOffset) == set then _ = __Raw.atomicAdd(scheduler, offset: schedSlowedSendsOffset, value: 1)
+end 'countSlowedSend'
+
+// writeSlowedSends writes the count of slowed sends on standard error while the count is on.
+function writeSlowedSends(scheduler Count)
+	if __Raw.loadWord(scheduler, offset: schedCountsSlowedOffset) != set then return
+	let handle = standardError()
+	writeHandle(handle, text: slowedSendsMessage)
+	writeHandle(handle, text: itoa(__Raw.loadAcquire(scheduler, offset: schedSlowedSendsOffset), unsigned: true))
+	writeHandle(handle, text: lineEnd)
+end 'writeSlowedSends'
 
 // requestedWorkers is the count MAXON_MAX_PROCS asks for, or noRequest when it is unset or asks for none it may.
 function requestedWorkers() returns Count
