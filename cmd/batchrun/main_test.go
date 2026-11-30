@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -53,8 +54,28 @@ func writesAFixedName() int {
 	if err != nil {
 		return 6
 	}
-	fmt.Printf("dir=%s own=%t temp=%t\n", dir, string(got) == mine, strings.EqualFold(filepath.Clean(os.TempDir()), filepath.Clean(dir)))
+	fmt.Printf("dir=%s own=%t temp=%t\n", dir, string(got) == mine, samePlace(os.TempDir(), dir))
 	return 0
+}
+
+// samePlace is whether two paths name the same directory. They are compared by the directory each resolves to, since one
+// directory has several names: on macOS the temporary directory is given under /var and the working directory is
+// reported under /private/var, which /var links to. A path that cannot be resolved is compared as it is cleaned. Only
+// Windows, whose file names do not differ by case, compares without regard to it; elsewhere two names that differ in case
+// are two directories.
+func samePlace(a, b string) bool {
+	a, b = resolved(a), resolved(b)
+	if runtime.GOOS == "windows" {
+		return strings.EqualFold(a, b)
+	}
+	return a == b
+}
+
+func resolved(path string) string {
+	if real, err := filepath.EvalSymlinks(path); err == nil {
+		return filepath.Clean(real)
+	}
+	return filepath.Clean(path)
 }
 
 // newStage is an empty stage, and the directory the test runs in, where a program that writes beside the batch would leave
