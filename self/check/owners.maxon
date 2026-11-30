@@ -375,7 +375,7 @@ function spawnStatement(mutates o Ownership, p ast.Project, mutates ms ast.Modul
 	let site = offsetOfOwn(o, p: p, ms: ms, node: e)
 	let start = indentEndOf(t.text, lineStart: lineStartOf(t.text, at: site as Count))
 	var fix = diag.Fix.none()
-	if startsWithWord(t.text, at: start, word: spawnWord) or startsWithWord(t.text, at: start, word: tryWord) 'alone'
+	if (startsWithWord(t.text, at: start, word: spawnWord) or startsWithWord(t.text, at: start, word: tryWord)) and (shot or not handlerFallsThrough(t, e: e)) 'alone'
 		var edits = diag.FixEdits.create(0)
 		if shot 'oneShot'
 			edits.push(diag.FixEdit.insert(t.module, at: at32(start), text: "{discardWord} = "))
@@ -384,7 +384,7 @@ function spawnStatement(mutates o Ownership, p ast.Project, mutates ms ast.Modul
 		end 'bound'
 		fix = fixOf(fixKindOwnerBinding.clone(), edits: edits)
 	end 'alone'
-	ownerFinding(o, p: p, site: site, msg: "this spawn statement leaves the owner of its service, '{ast.typeName(ms.types, reads: p.types, t: ownType(o, node: e))}', unended, and an owner ends its service and is never dropped: write '{discardWord} = spawn ...' for a one-shot, which is shut down once it has run what it was sent, or bind the owner with 'let' and end it", fix: fix, linear: true)
+	ownerFinding(o, p: p, site: site, msg: "this spawn statement leaves the owner of its service, '{ast.typeName(ms.types, reads: p.types, t: ownType(o, node: spawnOf(t, e: e)))}', unended, and an owner ends its service and is never dropped: write '{discardWord} = spawn ...' for a one-shot, which is shut down once it has run what it was sent, or bind the owner with 'let' and end it", fix: fix, linear: true)
 end 'spawnStatement'
 
 // isTriedSpawn is whether e is a try of a spawn (`try spawn W.f() otherwise ...`), which a statement leaves unended as it does
@@ -392,6 +392,20 @@ end 'spawnStatement'
 function isTriedSpawn(t ast.Tree, e ast.NodeID) returns bool
 	return t.kindOf(e) == ast.NodeKind.tryExpr and t.kindOf(ast.tryExprE(t, id: e)) == ast.NodeKind.spawnExpr
 end 'isTriedSpawn'
+
+// handlerFallsThrough is whether e is a try whose handler gives no owner where it ends, 'otherwise ignore' or a block that
+// runs off its end: bound with 'let', it would be a try used for its value that has none on the error path.
+function handlerFallsThrough(t ast.Tree, e ast.NodeID) returns bool
+	if t.kindOf(e) != ast.NodeKind.tryExpr then return false
+	return ast.tryExprIgnore(t, id: e) or (ast.tryExprHandler(t, id: e) != 0 and ast.tryHandlerFallsThrough(t, e: e))
+end 'handlerFallsThrough'
+
+// spawnOf is the spawn of e, a spawn or a try of one: the try of a statement whose handler is a block gives no owner, and
+// the spawn's own type is its owner's.
+function spawnOf(t ast.Tree, e ast.NodeID) returns ast.NodeID
+	if isTriedSpawn(t, e: e) then return ast.tryExprE(t, id: e)
+	return e
+end 'spawnOf'
 
 // spawnDiscarded is the one-shot `_ = spawn W.f()`. In a service's code it is ended so; in a task the rewrite binds the owner,
 // whose ends the next round writes, since the exit of `main` would cut a one-shot off. Not E3919: a one-shot in a task is
@@ -414,7 +428,7 @@ end 'spawnDiscarded'
 // spawnBindingName is the name of a new local that binds the owner that the spawn e gives: named after its service, a name
 // that no local of the function has and that the module's text does not write, the next of the function's bind fixes.
 function spawnBindingName(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns String
-	let state = ast.serviceState(ms.types, reads: p.types, t: ownType(o, node: e))
+	let state = ast.serviceState(ms.types, reads: p.types, t: ownType(o, node: spawnOf(ms.tree(), e: e)))
 	let skip = bindingsOffered(o)
 	bindingOffered(o)
 	return unusedWordName(ms.tree(), locals: o.c.typing.locals, ids: functionLocalIDs(o, p: p, ms: ms), base: bindingName(ast.typeName(ms.types, reads: p.types, t: state)), skip: skip)
