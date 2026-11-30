@@ -105,6 +105,10 @@ jobs:
       # An artifact keeps no file mode.
       - name: Make the compiler executable
         run: chmod +x bin/minimaxon-arm64-linux
+      # Whether the runner's processor has the SHA-512 instructions (HWCAP_SHA512), which decides whether the library's SHA-384 and
+      # SHA-512 take the hardware path (runtime/sha512.maxon) or the software one here.
+      - name: SHA-512 instructions
+        run: grep -o -m1 -w sha512 /proc/cpuinfo || echo "no sha512"
       # The compiler's own suites, the debug info (with the fault line of an arm64-linux program), and the corpus and the behaviours reruns for arm64-linux run natively (cmd/gate, armLinuxLanes); no gate lane uses an emulator.
       - name: Lanes
         run: go run ./cmd/gate suites bin/minimaxon-arm64-linux
