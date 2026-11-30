@@ -1679,8 +1679,8 @@ function applyTypeArgs(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		none then target = ast.noType
 	end 'dt'
 	if target == ast.noType 'unk'
-		if refusedEarlier(c, errs: errs) 'refused'
-			// The name is declared, and its declaration was refused, which its own error reported.
+		if ast.declIsType(p, ref: ref) 'refused'
+			// The name declares a type, which has none only where an error refused its declaration and reported why.
 			diag.pushConsequence(errs, code: diag.errUnknownType, message: diag.unknownType(tName), module: c.modID, offset: off)
 			return ast.noType
 		end 'refused'
