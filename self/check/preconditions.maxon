@@ -25,6 +25,7 @@ export function declarePreconditions(mutates c Checker, p ast.Project, mutates m
 	for i in 0 upto declared.count() 'functions'
 		declareBodyPreconditions(c, p: p, ms: ms, fid: declared[i], errs: errs)
 	end 'functions'
+	declareExtensionPreconditions(c, p: p, ms: ms, errs: errs)
 end 'declarePreconditions'
 
 function isInterfaceDecl(d ast.Decl) returns bool
@@ -81,11 +82,11 @@ function markStatingInterfaces(mutates c Checker, p ast.Project, mutates ms ast.
 end 'markStatingInterfaces'
 
 // declareBodyPreconditions lowers the leading 'requires' lines of the body of fid, and gives a method that meets a requirement
-// the requirement's, which it may not add to.
+// of an interface its type implements the requirement's, which it may not add to.
 function declareBodyPreconditions(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, fid ast.FuncID, mutates errs diag.ErrorList)
-	let body = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).bodyRef
-	let states = body != 0 and ms.tree().listLen(body) > 0 and ms.tree().kindOf(ms.tree().listAt(body, index: 0 as Count) as ast.NodeID) == ast.NodeKind.requiresStmt
+	let states = statesOwn(p, ms: ms, fid: fid)
 	if states 'own'
+		let body = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).bodyRef
 		let terms = lowerPreconditions(c, p: p, ms: ms, fid: fid, lines: body, errs: errs)
 		ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].preconditions = terms
 		if isMessage(p, ms: ms, method: fid) 'message'
@@ -99,21 +100,81 @@ function declareBodyPreconditions(mutates c Checker, p ast.Project, mutates ms a
 	for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: origin).conforms.count() 'interfaces'
 		let iface = ast.typeEntry(ms.types, reads: p.types, t: origin).conforms[i]
 		if not states and not ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: iface)).statesPreconditions then continue 'interfaces'
+		let sig = ifaceRequirement(p, ms: ms, iface: iface, name: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).name)
+		if sig != ast.noFunc 'meets'
+			meetRequirement(c, p: p, ms: ms, fid: fid, sig: sig, iface: iface, errs: errs)
+			return
+		end 'meets'
+	end 'interfaces'
+end 'declareBodyPreconditions'
+
+// statesOwn is whether the body of fid, a function of the module, starts with 'requires' lines.
+function statesOwn(p ast.Project, ms ast.ModuleState, fid ast.FuncID) returns bool
+	let body = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).bodyRef
+	return body != 0 and ms.tree().listLen(body) > 0 and ms.tree().kindOf(ms.tree().listAt(body, index: 0 as Count) as ast.NodeID) == ast.NodeKind.requiresStmt
+end 'statesOwn'
+
+// ifaceRequirement is the requirement called name of the interface iface, or of one it extends, or noFunc.
+function ifaceRequirement(p ast.Project, ms ast.ModuleState, iface ast.TypeID, name String) returns ast.FuncID
+	let reqs = ast.requirementsOf(ms.types, reads: p.types, iface: iface)
+	for r in 0 upto reqs.count() 'requirements'
+		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: reqs[r].sig).name == name then return reqs[r].sig
+	end 'requirements'
+	return ast.noFunc
+end 'ifaceRequirement'
+
+// meetRequirement gives fid, a method of the module that meets the requirement sig of the interface iface, the requirement's
+// lines, which a call through the interface proves: it refuses lines of the method's own, which no such call would prove.
+function meetRequirement(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, fid ast.FuncID, sig ast.FuncID, iface ast.TypeID, mutates errs diag.ErrorList)
+	if statesOwn(p, ms: ms, fid: fid) 'restated'
+		let ifaceName = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: iface)).name.clone()
+		let body = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).bodyRef
+		failAt(c, p: p, ms: ms, node: ms.tree().listAt(body, index: 0 as Count) as ast.NodeID, code: diag.errRequiresRestated, msg: "'{ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).name}' meets the requirement '{ifaceName}.{ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).name}', whose 'requires' lines it inherits and a caller through '{ifaceName}' proves: it may state none of its own; state the precondition on the requirement, or test the condition in the method", errs: errs)
+		return
+	end 'restated'
+	let inherited = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).preconditions.clone()
+	ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].preconditions = inherited
+end 'meetRequirement'
+
+// declareExtensionPreconditions holds each method that meets a requirement of an interface an extension of the module says
+// its type implements to the requirement's lines, as one of a type that says so itself is: a method of the module inherits
+// them; one of another module, whose lines were published before the extension was seen, may neither have lines nor meet a
+// requirement with some, since a call through the interface and a call of the method would prove different lines.
+function declareExtensionPreconditions(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, mutates errs diag.ErrorList)
+	for i in 0 upto ms.tables.extConformCount() 'conformances'
+		let owner = ms.tables.extConform(i).owner
+		let iface = ms.tables.extConform(i).iface
+		let site = ms.tables.extConform(i).site
 		let reqs = ast.requirementsOf(ms.types, reads: p.types, iface: iface)
 		for r in 0 upto reqs.count() 'requirements'
 			let sig = reqs[r].sig
-			if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).name != ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).name then continue 'requirements'
-			if states 'restated'
-				let ifaceName = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: iface)).name.clone()
-				failAt(c, p: p, ms: ms, node: ms.tree().listAt(body, index: 0 as Count) as ast.NodeID, code: diag.errRequiresRestated, msg: "'{ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).name}' meets the requirement '{ifaceName}.{ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).name}', whose 'requires' lines it inherits and a caller through '{ifaceName}' proves: it may state none of its own; state the precondition on the requirement, or test the condition in the method", errs: errs)
-				return
-			end 'restated'
-			let inherited = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).preconditions.clone()
-			ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].preconditions = inherited
-			return
+			let fid = meetingMethod(c, p: p, ms: ms, owner: owner, name: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).name)
+			if fid == ast.noFunc then continue 'requirements'
+			if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).module == c.modID 'own'
+				if statesOwn(p, ms: ms, fid: fid) or ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).preconditions.count() > 0 then meetRequirement(c, p: p, ms: ms, fid: fid, sig: sig, iface: iface, errs: errs)
+				continue 'requirements'
+			end 'own'
+			if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).preconditions.count() == 0 and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).preconditions.count() == 0 then continue 'requirements'
+			let ifaceName = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: iface)).name.clone()
+			let name = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).name.clone()
+			failAt(c, p: p, ms: ms, node: site, code: diag.errRequiresRestated, msg: "this extension makes '{name}', a method of another module, meet the requirement '{ifaceName}.{name}', but one of them states 'requires' lines, which the method's module published without the other's: a call through '{ifaceName}' and a call of the method would prove different lines; declare the conformance where the method is declared, or meet the requirement with a method of this extension", errs: errs)
 		end 'requirements'
-	end 'interfaces'
-end 'declareBodyPreconditions'
+	end 'conformances'
+end 'declareExtensionPreconditions'
+
+// meetingMethod is the method called name that a value of the type owner has: its type's own, else one an extension the
+// module sees adds, or noFunc.
+function meetingMethod(c Checker, p ast.Project, ms ast.ModuleState, owner ast.TypeID, name String) returns ast.FuncID
+	let own = methodNamed(p, ms: ms, t: owner, name: name)
+	if own != ast.noFunc then return own
+	let key = ast.extensionKey(p, ms: ms, t: owner)
+	if not key.isSome() then return ast.noFunc
+	return match ast.extensionMethod(p, ms: ms, from: c.modID, owner: key.unwrap(), name: name) 'lookup'
+		found(f) gives f
+		absent gives ast.noFunc
+		ambiguous(_, _) gives ast.noFunc
+	end 'lookup'
+end 'meetingMethod'
 
 // lowerPreconditions lowers the leading 'requires' statements of the list lines, the lines of fid's precondition. A line it
 // cannot lower is reported, and the precondition is then empty: nothing holds a call to it.
@@ -167,11 +228,19 @@ function lowerSide(p ast.Project, ms ast.ModuleState, fid ast.FuncID, e ast.Node
 			some(v) then return shiftedSide(lowerSide(p, ms: ms, fid: fid, e: ast.binaryExprL(t, id: e)), by: v.neg() if op == "-" else v)
 			none then break
 		end 'right'
+		match consumes constantSide(p, ms: ms, e: ast.binaryExprR(t, id: e)) 'rightConstant'
+			some(k) then return movedSide(lowerSide(p, ms: ms, fid: fid, e: ast.binaryExprL(t, id: e)), by: k.constant, move: ast.RequireMove.moveDown if op == "-" else ast.RequireMove.moveUp)
+			none then break
+		end 'rightConstant'
 		if op == "-" then return table.Option.none
-		return match consumes literalOf(t, e: ast.binaryExprL(t, id: e)) 'left'
-			some(v) gives shiftedSide(lowerSide(p, ms: ms, fid: fid, e: ast.binaryExprR(t, id: e)), by: v)
-			none gives table.Option.none
+		match consumes literalOf(t, e: ast.binaryExprL(t, id: e)) 'left'
+			some(v) then return shiftedSide(lowerSide(p, ms: ms, fid: fid, e: ast.binaryExprR(t, id: e)), by: v)
+			none then break
 		end 'left'
+		return match consumes constantSide(p, ms: ms, e: ast.binaryExprL(t, id: e)) 'leftConstant'
+			some(k) gives movedSide(lowerSide(p, ms: ms, fid: fid, e: ast.binaryExprR(t, id: e)), by: k.constant, move: ast.RequireMove.moveUp)
+			none gives table.Option.none
+		end 'leftConstant'
 	end 'sum'
 	let place = lowerPlace(p, ms: ms, fid: fid, e: e)
 	if not place.isSome() then return table.Option.none
@@ -195,6 +264,16 @@ function shiftedSide(consumes side table.Option with ast.RequireSide, by ast.I12
 		none gives table.Option.none
 	end 'side'
 end 'shiftedSide'
+
+// movedSide is side moved by the constant ref, which a side may be by one constant at most.
+function movedSide(consumes side table.Option with ast.RequireSide, by ast.DeclRef, move ast.RequireMove) returns table.Option with ast.RequireSide
+	if not side.isSome() then return table.Option.none
+	var out = side.unwrap()
+	if out.moved != ast.RequireMove.moveNone then return table.Option.none
+	out.moved = move
+	out.offset = by.clone()
+	return table.Option.some(out)
+end 'movedSide'
 
 function shiftSide(consumes s ast.RequireSide, by ast.I128) returns ast.RequireSide
 	var out = s

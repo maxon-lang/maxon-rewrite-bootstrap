@@ -2110,6 +2110,8 @@ function storeRequireSide(mutates w table.CacheWriter, v RequireSide)
 	w.flag(v.counted)
 	w.word64(v.ty as table.Word64)
 	storeI128(w, v: v.by)
+	w.word8(v.moved.ordinal as table.Word64)
+	storeDeclRef(w, v: v.offset)
 end 'storeRequireSide'
 
 extension RequireSide
@@ -2123,7 +2125,9 @@ extension RequireSide
 		let theCounted = r.flag()
 		let theTy = try (r.word64() as TypeID) otherwise panic("cache: a stored TypeID is out of its range")
 		let theBy = I128.cacheLoad(r)
-		return RequireSide{root: theRoot, param: theParam, constant: theConstant, depth: theDepth, first: theFirst, second: theSecond, counted: theCounted, ty: theTy, by: theBy}
+		let theMoved = RequireMove.allCases[r.word8() as Count]
+		let theOffset = DeclRef.cacheLoad(r)
+		return RequireSide{root: theRoot, param: theParam, constant: theConstant, depth: theDepth, first: theFirst, second: theSecond, counted: theCounted, ty: theTy, by: theBy, moved: theMoved, offset: theOffset}
 	end 'cacheLoad'
 end 'RequireSide'
 

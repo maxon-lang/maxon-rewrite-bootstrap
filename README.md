@@ -4080,12 +4080,14 @@ where `i < xs.count()`. A binary search, a reverse from both ends, two pointers 
 **A function may state preconditions** as `requires` lines before every other statement of its body, several lines all
 holding, each a conjunction like a loop invariant's: `<`, `<=`, `>`, `>=` or `==` between sides that are an integer parameter,
 an integer field of the receiver or of a parameter (two deep, `self.window.start`, or a bare field name in a method), the
-`count()` of an array parameter or field, or a constant, moved by a number or not (anything else is `E3975`):
+`count()` of an array parameter or field, or a constant, moved by a number, by a named constant (one at most), by both or by
+nothing (anything else is `E3975`); a constant's value is read where the line is proven, so the loop invariant's form and
+this one take it alike:
 
 ```maxon
 public function sealInPlace(mutates buffer ByteArray, from Count, until Count)
 	requires from <= until
-	requires until <= buffer.count() - 16
+	requires until <= buffer.count() - tagBytes
 	...
 end 'sealInPlace'
 ```
@@ -4099,10 +4101,22 @@ cannot prove is `E3976`, which names the comparison, its line, the function and 
 never evaluated: there is no check and no trap, and a function that states none costs a call nothing. A recursive call proves
 the lines its body knows. An `async` call proves them where it is made, as its arguments are taken there. A requirement of an
 interface states its lines indented under its signature; a method that meets it inherits them, its body knowing them and its
-callers, direct or through the interface, proving them, and may state none of its own (`E3977`). A function with
+callers, direct or through the interface, proving them, and may state none of its own (`E3977`), whether its type or an
+extension of its module says it implements the interface. An extension that makes a method of another module meet a
+requirement is refused (`E3977`) where either states lines: that module published the method's entry without the
+extension, so a call through the interface and a call of the method would prove different lines. A call through the
+interface proves the requirement's lines whatever conformance its value came by. A function with
 preconditions is not a function value and not a message of a service (`E3978`), since nothing would prove them there, and a
 `requires` line anywhere but at the start of a function's own body is `E3974`
 (`tests/run/a-function-s-requires-lines-are-proven-at-each-call-and-known-in-its-body.maxon`).
+
+A count is not narrowed by a test of itself: after `if buffer.count() >= 16`, `buffer.count() - 16` may still fail (`E3057`),
+so a guard written `if length <= buffer.count() - 16` does not compile. What proves `until <= buffer.count() - n` is a guard
+that compares the place with the count, `if until + n <= buffer.count()`, whose sum cannot fail where `until` has a bounded
+type (a record's length) or is known below the count: it records how far the count lies above `until`, which is the line.
+
+Not yet: a side that combines two places (`i + j`, `xs.count() - i`), a call other than `count()`, a function with
+preconditions as a function value or a message, and the lines shown where a method is hovered or documented.
 
 A divisor that is not 0 may still be -1, so a signed `a / b` needs `b > 0`, or `b != 0` and `b != -1`. Proven code is
 faster than it was before checked arithmetic, when every operation was checked.

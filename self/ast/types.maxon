@@ -459,6 +459,13 @@ export enum RequireRoot
 	requireParam
 end 'RequireRoot'
 
+// RequireMove is whether a side of a precondition is moved by a constant the line names, and which way.
+export enum RequireMove
+	moveNone
+	moveUp
+	moveDown
+end 'RequireMove'
+
 // RequireSide is a side of a comparison of a function's precondition in the terms of its declaration: a constant, or a place
 // of its receiver or of a parameter (the parameter itself, a field of it, or a field of that, or the count of the collection
 // there), moved by the constant by. ty is the type of the place's value, whose span is all a caller knows of it where it knows
@@ -473,18 +480,21 @@ export type RequireSide
 	export var counted as bool
 	export var ty as TypeID
 	export var by as I128
+	// moved says whether the side is moved by the constant offset too, as 'until + tagBytes' is, and which way.
+	export var moved as RequireMove
+	export var offset as DeclRef
 
 	export static function literal(consumes value I128) returns RequireSide
-		return RequireSide{root: RequireRoot.requireLiteral, param: 0 as Count, constant: DeclRef.make(0 as diag.ModuleID, ordinal: 0 as DeclOrdinal), depth: 0 as Count, first: 0 as Count, second: 0 as Count, counted: false, ty: noType, by: value}
+		return RequireSide{root: RequireRoot.requireLiteral, param: 0 as Count, constant: DeclRef.make(0 as diag.ModuleID, ordinal: 0 as DeclOrdinal), depth: 0 as Count, first: 0 as Count, second: 0 as Count, counted: false, ty: noType, by: value, moved: RequireMove.moveNone, offset: DeclRef.make(0 as diag.ModuleID, ordinal: 0 as DeclOrdinal)}
 	end 'literal'
 
 	export static function constantNamed(consumes ref DeclRef) returns RequireSide
-		return RequireSide{root: RequireRoot.requireConstant, param: 0 as Count, constant: ref, depth: 0 as Count, first: 0 as Count, second: 0 as Count, counted: false, ty: noType, by: I128.zero()}
+		return RequireSide{root: RequireRoot.requireConstant, param: 0 as Count, constant: ref, depth: 0 as Count, first: 0 as Count, second: 0 as Count, counted: false, ty: noType, by: I128.zero(), moved: RequireMove.moveNone, offset: DeclRef.make(0 as diag.ModuleID, ordinal: 0 as DeclOrdinal)}
 	end 'constantNamed'
 
 	// placed is the side that is the receiver (requireReceiver) or the parameter param itself, of the type ty.
 	export static function placed(root RequireRoot, param Count, ty TypeID) returns RequireSide
-		return RequireSide{root: root, param: param, constant: DeclRef.make(0 as diag.ModuleID, ordinal: 0 as DeclOrdinal), depth: 0 as Count, first: 0 as Count, second: 0 as Count, counted: false, ty: ty, by: I128.zero()}
+		return RequireSide{root: root, param: param, constant: DeclRef.make(0 as diag.ModuleID, ordinal: 0 as DeclOrdinal), depth: 0 as Count, first: 0 as Count, second: 0 as Count, counted: false, ty: ty, by: I128.zero(), moved: RequireMove.moveNone, offset: DeclRef.make(0 as diag.ModuleID, ordinal: 0 as DeclOrdinal)}
 	end 'placed'
 
 	// isPlace is whether the side names a place of the receiver or of a parameter.
