@@ -59,7 +59,7 @@ func checkSteps(h host, vetFor []string) []step {
 // partChecks are the steps before the suites that a run of a part of the gate runs: the part `main` and a run of the whole
 // gate run every one, any other part only builds the compiler from the seed, and names the steps it leaves out.
 func partChecks(h host, steps []step) []step {
-	if h.part == "" || h.part == partMain {
+	if partHas(h.part, partMain) {
 		return steps
 	}
 	var kept []step

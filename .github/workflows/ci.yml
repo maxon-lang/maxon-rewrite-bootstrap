@@ -1,4 +1,4 @@
-# The gate on the hosts GitHub runs: x64 Linux runs `./check.sh` in three parts at once and arm64 macOS all of it, arm64 Linux, which
+# The gate on the hosts GitHub runs: x64 Linux runs `./check.sh` in three parts at once and arm64 macOS in two, arm64 Linux, which
 # has no seed, runs natively the lanes of a compiler that another job cross-built, and x64 Windows runs the lanes of its own target
 # (`gate check --host-only`: the runner has no WSL distribution or Mac, and the run names each step it leaves out)
 # (README, "Continuous integration").
@@ -109,6 +109,8 @@ jobs:
       - name: Lanes
         run: go run ./cmd/gate suites bin/minimaxon-arm64-linux
 
+  # The arm64 macOS gate is two jobs that run at once (it took 28 to 29 minutes in one, against its timeout of 30): the part main
+  # with the fuzz steps, and the part cross.
   macos-arm64:
     runs-on: macos-latest
     timeout-minutes: 30
@@ -118,8 +120,20 @@ jobs:
         with:
           go-version-file: go.mod
           cache-dependency-path: go.mod
-      - name: Gate
-        run: ./check.sh
+      - name: Gate, the parts main and fuzz
+        run: ./check.sh --part=main,fuzz
+
+  macos-arm64-cross:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.mod
+      - name: Gate, the part cross
+        run: ./check.sh --part=cross
 
   windows-x64:
     runs-on: windows-latest

@@ -43,8 +43,8 @@ const usage = `usage:
                                      specs/passed.txt; --host-only runs only the lanes of the host's own target and names each
                                      step it leaves out (CI's Windows runner has no WSL or Mac), and on Windows then also
                                      checks that the compiler reproduces itself
-  gate check --part=main|fuzz|cross  one part of the gate (also for gate suites): the fuzz steps, the compiles for the other
-                                     targets, or the rest; CI runs each as a job of its own (README, "Continuous integration")
+  gate check --part=main|fuzz|cross  one part of the gate (also for gate suites; parts join with commas): the fuzz steps, the compiles
+                                     for the other targets, or the rest; CI runs each as a job of its own (README, "Continuous integration")
   gate check --focused [--since=<rev>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]
                                      the landing gate: the steps of the gate that the paths changed since the revision (default: the
                                      merge base with origin/main) and the working tree call for, each timed (README, "Tests")
@@ -258,7 +258,7 @@ type host struct {
 // together are the whole gate, each lane in exactly one of them: `fuzz` is the fuzz lane, `cross` the compiles for the targets
 // whose executables the host does not run, and `main` the rest. A part other than `main` skips the Go checks that come before
 // the suites (format, go fix, vet, the generators), which `main` runs, and builds the compiler from the seed. A run with no
-// part is the whole gate.
+// part is the whole gate, and parts joined by commas (`main,fuzz`) are run together.
 const partFlag = "--part="
 
 // The parts of the gate.
@@ -274,17 +274,34 @@ var partNames = []string{partMain, partFuzz, partCross}
 // partWhy is what a run says of each step it leaves out.
 const partWhy = "another part of the gate has this step (--part), and CI runs each part as a job of its own"
 
-// partRuns is whether a run of the part runs the steps of the lane: the part of no name runs every lane.
+// partRuns is whether a run of the part runs the steps of the lane: the part of no name runs every lane, and a list of parts
+// separated by commas (`--part=main,fuzz`, macOS's job: it has no job for the fuzz steps) runs the lanes of each.
 func partRuns(part, lane string) bool {
-	switch part {
-	case "":
+	if part == "" {
 		return true
-	case partFuzz:
-		return lane == fuzzLane
-	case partCross:
-		return lane == crossLane
 	}
-	return lane != fuzzLane && lane != crossLane
+	for name := range strings.SplitSeq(part, ",") {
+		switch name {
+		case partFuzz:
+			if lane == fuzzLane {
+				return true
+			}
+		case partCross:
+			if lane == crossLane {
+				return true
+			}
+		default:
+			if lane != fuzzLane && lane != crossLane {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// partHas is whether the run's part is, or lists, the named part; a run of no part has them all.
+func partHas(part, name string) bool {
+	return part == "" || slices.Contains(strings.Split(part, ","), name)
 }
 
 // partOf takes the part's flag out of the arguments and gives its name, "" when there is none, and an error for a name that is
@@ -298,8 +315,12 @@ func partOf(args []string) (string, []string, error) {
 		}
 		return false
 	})
-	if part != "" && !slices.Contains(partNames, part) {
-		return "", nil, fmt.Errorf("%s%s: the parts are %s", partFlag, part, strings.Join(partNames, ", "))
+	if part != "" {
+		for name := range strings.SplitSeq(part, ",") {
+			if !slices.Contains(partNames, name) {
+				return "", nil, fmt.Errorf("%s%s: the parts are %s, which a list of them joins with commas", partFlag, part, strings.Join(partNames, ", "))
+			}
+		}
 	}
 	return part, rest, nil
 }

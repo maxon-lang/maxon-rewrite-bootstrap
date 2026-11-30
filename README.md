@@ -106,7 +106,7 @@ unset or empty; a Mac never renews the seeds, but proves the macOS one when they
 
 ### Continuous integration
 
-`.github/workflows/ci.yml` runs on every push to `main`, `proven-access`, `cloud/**` and `eric-pc/**`, on every pull request and on demand, in seven
+`.github/workflows/ci.yml` runs on every push to `main`, `proven-access`, `cloud/**` and `eric-pc/**`, on every pull request and on demand, in eight
 jobs. The x64 Linux gate is three of them that run at once, each a part of the gate (`--part=` of `gate check`, `partFlag` in `cmd/gate`; the parts together are the whole
 gate, each lane in exactly one, and a test holds that `ci.yml` runs every part): `linux-x64` (`ubuntu-latest`) runs `./check.sh --part=main`, the Go checks and every
 lane but the two others, `linux-x64-fuzz` runs `./check.sh --part=fuzz`, the four `fuzz` steps (the `fuzz` lane), and `linux-x64-cross` runs `./check.sh --part=cross`, the compiles of the corpus and of
@@ -120,7 +120,8 @@ GitHub's native arm64 Linux runner) starts when it has ended, and runs that comp
 and `suites` runs the lanes in `armLinuxLanes` (`checks`, `fuzz`, `debug-info`, `native` and `native-behaviours`: the compiler's own suites and fuzz, the debug info, and the corpus and the
 behaviours reruns for `arm64-linux` with `--verify-ir`), each step the same as on every other host, and the `debug-info` lane, the one that runs the fault line of an `arm64-linux` program. No host uses an emulator. The
 compiler finds `runtime/` and `stdlib/` by walking up from its executable, which sits in `bin/` of that job's checkout. `macos-arm64`
-(`macos-latest`) runs `./check.sh`, the arm64 macOS gate. `windows-x64` (`windows-latest`, two cores and a runner whose WSL has no distribution) runs `go run ./cmd/gate check --host-only`: the
+(`macos-latest`) runs `./check.sh --part=main,fuzz` and `macos-arm64-cross` `./check.sh --part=cross`, the arm64 macOS gate in two jobs at once (it took 28 to 29 minutes in one, against its timeout of 30; the
+cross part is its compiles for `x64-windows` (with every spec test), `x64-linux` and `arm64-linux`, about 12 minutes, and `--part` takes parts joined by commas, so the fuzz steps stay with `main` and no job is added for them). `windows-x64` (`windows-latest`, two cores and a runner whose WSL has no distribution) runs `go run ./cmd/gate check --host-only`: the
 Windows gate on the lanes of x64 Windows alone. `--host-only` is a flag of the gate, not a second list of steps: the lanes of the other
 targets' executables (`x64-linux`'s corpus and behaviours under WSL, `arm64-macos`'s on the Mac) are left out, and the run
 names every step it leaves out, as `corpus on x64-linux: skipped on this host, --host-only: ...`, where a Windows machine without WSL

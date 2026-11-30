@@ -140,6 +140,16 @@ func TestPartOfTakesTheFlagOutOfTheArguments(t *testing.T) {
 	if _, _, err := partOf([]string{"--part=fast"}); err == nil || !strings.Contains(err.Error(), "the parts are main, fuzz, cross") {
 		t.Errorf("partOf of an unknown part gave %v", err)
 	}
+	if _, _, err := partOf([]string{"--part=main,fast"}); err == nil {
+		t.Error("partOf of a list with an unknown part gave no error")
+	}
+	// A list runs the lanes of each part, and the Go checks when main is in it.
+	if part, _, err := partOf([]string{"--part=main,fuzz"}); err != nil || !partRuns(part, fuzzLane) || !partRuns(part, "specs") || partRuns(part, crossLane) {
+		t.Errorf("--part=main,fuzz: %q, %v", part, err)
+	}
+	if !partHas("main,fuzz", partMain) || partHas("main,fuzz", partCross) || !partHas("", partCross) {
+		t.Error("partHas is wrong")
+	}
 }
 
 // A part other than main leaves the Go checks to main, and still builds the compiler from the seed, which every part needs.
@@ -174,6 +184,13 @@ func TestCIRunsEveryPartOfTheGateOnLinux(t *testing.T) {
 		if !strings.Contains(string(text), "./check.sh "+partFlag+part+"\n") {
 			t.Errorf(".github/workflows/ci.yml has no job that runs ./check.sh %s%s", partFlag, part)
 		}
+	}
+	// macOS has two jobs, the cross part and the rest of the gate, the fuzz steps with it: every part is run on it too.
+	if got := strings.Count(string(text), "./check.sh "+partFlag+partCross+"\n"); got != 2 {
+		t.Errorf("the cross part has %d jobs, want a Linux one and a macOS one", got)
+	}
+	if !strings.Contains(string(text), "./check.sh "+partFlag+partMain+","+partFuzz+"\n") {
+		t.Errorf(".github/workflows/ci.yml has no macOS job that runs ./check.sh %s%s,%s", partFlag, partMain, partFuzz)
 	}
 }
 
