@@ -215,6 +215,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | 3ffc2115 | check: a function's preconditions, stated with 'requires' lines at the start of its body | 174388 | 1902 | 1921 | 1902 | 7310007 | 647.1 | 672.3 | desky x64-windows |  | 1330 |
 | 2026-11-30 | ac0d17cb | x509: the manual bundle test says whether every root parsed, so it passes on any host, and gives the count on standard error | 174398 | 1323 | 1291 | 1310 | 7008680 | 661.0 | — | joyces-macbook-pro.local arm64-macos |  | 892 |
 | 2026-11-30 | 20b128ba | trust, stage 1: the imports, the scheduler's word and __Builtins.platformVerifyChain, answering trustCannotAsk | 174448 | 1340 | 1306 | 1302 | 7010984 | 655.3 | — | joyces-macbook-pro.local arm64-macos |  | 887 |
+| 2026-11-30 | 23c1e22e | check: a 'requires' side moved by a named constant, and lines inherited through an extension's conformance | 174555 | 1926 | 1911 | 1922 | 7319927 | 652.4 | 674.7 | desky x64-windows |  | 1399 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
