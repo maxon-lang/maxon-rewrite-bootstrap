@@ -244,6 +244,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | 186bd971 | The two curve25519 library tests lose the try on a factor that the bitwise spans now bound | 177280 | 1910 | 2110 | 1925 | 7378935 | 666.3 | 693.6 | desky x64-windows |  | 1353 |
 | 2026-11-30 | a6d8ceb2 | arm64: the SHA-512 instructions as __Raw intrinsics of the runtime's vectors, unused until the seed is renewed: vectorSha512H, vectorSha512H2, vectorSha512Su0 and vectorSha512Su1 (sha512h, sha512h2 and sha512su1 reading their third vector in v0, sha512su0), refused by x64's back end; tests/runtime/vector-sha512.maxon compresses FIPS 180-4's "abc" on them as Go's arm64 routine schedules it | 177403 | 1330 | 1346 | 1329 | 7155688 | 675.0 | — | joyces-macbook-pro.local arm64-macos |  | 892 |
 | 2026-11-30 | 80bb9c56 | specs regenerated | 177575 | 2023 | 2133 | 2020 | 7392695 | 679.5 | 703.3 | desky x64-windows | C2 +6.9%, ms per 1000 lines +6.5% | 1430 |
+| 2026-11-30 | 86227861 | SHA-256 on an x64 processor without SHA-NI takes a vector message-schedule tier | 177575 | 2605 | 2618 | 2622 | 7392695 | 657.5 | 680.5 | eric-pc x64-windows |  | 1859 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
