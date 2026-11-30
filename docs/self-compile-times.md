@@ -168,6 +168,7 @@ taken on `eric-pc` and whose cell was corrected.
 | 2026-11-29 | 7b5d9827 | The grace-period test holds its spinner's processor in the runtime's code, which the monitor never stops | 193772 | 2049 | 1980 | 1874 | 7257079 | 631.6 | 654.3 | desky x64-windows |  |
 | 2026-11-29 | bbf97ac3 | bench/crypto: 64 MB through a TlsStream over loopback TCP, maxon against minimaxon, with its table in bench/README.md | 193702 | 1397 | 1404 | 1294 | 6921256 | 642.1 | — | joyces-macbook-pro.local arm64-macos |  |
 | 2026-11-29 | 1ab238b6 | The event entry is 64 bytes on Linux and macOS and 128 on Windows, and is made a page at a time: an idle connection costs 64 bytes less of RSS on Linux | 193702 | 2605 | 2559 | 2459 | 7254071 | 640.5 | 661.3 | eric-pc x64-windows |  |
+| 2026-11-29 | 27fa572c | The interpreter has the service table's ended record, and every entry given a handle checks its generation in one place | 193733 | 2110 | 2090 | 1965 | 7254391 | 640.8 | 665.8 | desky x64-windows |  |
 
 ## Self-build A/B and the run-time checks in the compiler
 
