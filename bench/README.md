@@ -501,7 +501,8 @@ zeroed byte at a time.
 ### Loopback TLS
 
 `bench/crypto/tlsloopback.maxon` sends 64 MB of application data one way through a TlsStream over TCP on 127.0.0.1, in 16 KiB
-writes, a client to a server on an `async` green thread of the same program, once with TLS 1.3 and once with TLS 1.2, and
+writes, a client to a server that is a service of the same program (on a strand of its own, in parallel), once with TLS 1.3
+and once with TLS 1.2, and
 prints the suite the handshake settled on, the MB/s and the time from the first write to the server's last read (a certificate
 for `localhost` on a P-256 key is written into the file). The public API cannot force a suite, and both sides prefer
 ChaCha20-Poly1305, so both runs measure it: 4867 (0x1303) is TLS_CHACHA20_POLY1305_SHA256, 52393 (0xCCA9)
@@ -527,16 +528,38 @@ minimaxon's TLS 1.3 to ChaCha20, which crypto/tls cannot be held to. On the Mac 
 
 | | minimaxon | Go | Go / minimaxon |
 |---|---|---|---|
-| 64 MB loopback, TLS 1.3, defaults (both AES-128-GCM) | 941 MB/s | 2666 MB/s | 2.8× |
-| 64 MB loopback, TLS 1.2, both held to ECDHE-ECDSA-AES128-GCM | 1015 MB/s | 2666 MB/s | 2.6× |
-| 64 MB loopback, TLS 1.2, both held to ECDHE-ECDSA-CHACHA20-POLY1305 | 127 MB/s | 790 MB/s | 6.2× |
-| 64 MB loopback, TLS 1.3, ours held to CHACHA20 (Go takes no 1.3 suite) | 126 MB/s | — | |
+| 64 MB loopback, TLS 1.3, defaults (both AES-128-GCM) | 2560 MB/s (941 before) | 2560 MB/s | 1.0× (2.8× before) |
+| 64 MB loopback, TLS 1.2, both held to ECDHE-ECDSA-AES128-GCM | 2206 MB/s (1015 before) | 2909 MB/s | 1.3× (2.6× before) |
+| 64 MB loopback, TLS 1.2, both held to ECDHE-ECDSA-CHACHA20-POLY1305 | 258 MB/s (127 before) | 800 MB/s | 3.1× (6.2× before) |
+| 64 MB loopback, TLS 1.3, ours held to CHACHA20 (Go takes no 1.3 suite) | 247 MB/s (126 before) | — | |
+| 1 GiB loopback, TLS 1.3, AES-128-GCM | 2708 MB/s (940 before) | — | |
 | full handshakes a second, TLS 1.3 | 270 | 3747 | 13.9× |
 | full handshakes a second, TLS 1.2 | 269 | 3535 | 13.1× |
 
 Since the default suites follow the processor (AES-GCM first with the AES instructions), both sides settle on AES-128-GCM
 here; `tlsloopback` also holds each side to one suite with `setCipherSuites`. Before that, ours settled on ChaCha20 for
 TLS 1.3 at 135 MB/s, 19.7× behind Go's AES-GCM.
+
+The "before" figures had two causes, each about half the gap (1 GiB, TLS 1.3, AES-128-GCM, best of 3):
+- The server was an `async` call of main's, a coroutine of main's strand, so the client's seals and sends and the server's
+  reads and opens took turns on one thread (1.1 cores: real 1.03 s, user 0.75 s, sys 0.41 s), where Go's server goroutine runs on
+  a core of its own. `tlsloopback.maxon`'s server is now a service (`Drainer`), whose message reads on a strand of its own
+  while main writes: 940 to 1,855 MB/s. Go's side already ran its server on a goroutine of its own.
+- The record path copied each 16 KiB record about six times on its way out and nine on its way in. A record is now sealed
+  into its own bytes (`AesGcm.sealInto` behind `TlsRecordState.sealInto`, TLS 1.3 and 1.2), whole data that is one fragment
+  is sealed with no slice cut first, a writer's records and a session's received plaintext are moved out
+  (`exchange`) rather than cloned, the received plaintext is the opened record's own bytes, cut at the content type
+  (`truncate`), the first record to send is moved into an empty buffer, and a TlsStream's read is fed to its connection
+  without a copy (`TlsConnection.feedOwned`). A record through a TlsRecordWriter, AES-128-GCM, 16 KiB, best of 3: 4.27 to
+  3.05 µs; opened by its protection: 2.92 to 2.71 µs; the AEAD alone seals in 2.05 µs. With both: 2,645-2,708 MB/s, with the
+  coroutine and the copies fixed 1,390.
+
+The records are 16 KiB whole (4,096 a way for 64 MB, 16,406 bytes on the wire; the server reads 2,087 chunks of 32 KiB), so
+`aesGhash`'s octet loop proper folds only the last octet and the tail of a record, 9 of its 1,025 blocks; its samples are
+the stitched GHASH of `aesCtrOctets`, which a `--debug-info` build's lines give to `aesGhash`'s. The preemption counts
+(the scheduler's asks and signals, schedPreemptAsksOffset and schedPreemptStopsOffset, read by a probe that is not committed),
+1 GiB with the coroutine: 348 asks and 590 signals in 1.09 s, about 3.2 asks a 10 ms slice where the design is one; with the
+service: 21 asks and 209 signals in 0.57 s, most of them asks again of a thread that has not yet taken its stop.
 
 Where the time goes (`sample` of a `--debug-info` build, symbolized with `minimaxon debug --symbolize`):
 - The transfer, with the same suite: the ChaCha20 key stream, `chaChaXorBlock` and `ChaCha20.xorKeyStream`, about 40% of
