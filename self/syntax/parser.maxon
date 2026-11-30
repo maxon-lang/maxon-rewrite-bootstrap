@@ -1354,12 +1354,45 @@ function parsesDeclaration(mutates p Parser, mutates decls ast.DeclList) returns
 	try 'decl'
 		let d = parseDeclaration(p)
 		p.pass(TokenKind.newline, what: "the end of the line")
+		if refusesMisclosure(p, d: d) then return false
 		pushDecl(decls, t: p.tree, d: d, unionNames: p.unionNames)
 	end 'decl' otherwise 'refused'
 		return false
 	end 'refused'
 	return true
 end 'parsesDeclaration'
+
+// refusesMisclosure refuses a function or type that an end whose label is not its name closed before its body did, as maxon's
+// parser refuses the misclosure (E2008): the indented lines after it are the rest of the body, no error of their own, and the
+// declaration is abandoned with them. Whether it is one is read where the declaration ends, so a declaration pays one compare.
+function refusesMisclosure(mutates p Parser, d ast.Decl) returns bool
+	if not p.at(TokenKind.indent) then return false
+	let endRef = match d 'end'
+		funcDecl(f) gives f.endRef
+		typeDecl(td) gives td.endRef
+		constDecl(_) gives 0 as ast.NodeID
+		aliasDecl(_) gives 0 as ast.NodeID
+		enumDecl(_) gives 0 as ast.NodeID
+		unionDecl(_) gives 0 as ast.NodeID
+		extensionDecl(_) gives 0 as ast.NodeID
+		interfaceDecl(_) gives 0 as ast.NodeID
+	end 'end'
+	if endRef == 0 as ast.NodeID then return false
+	let label = match d 'label'
+		funcDecl(f) gives ast.sourceName(f)
+		typeDecl(td) gives td.name.clone()
+		constDecl(_) gives ""
+		aliasDecl(_) gives ""
+		enumDecl(_) gives ""
+		unionDecl(_) gives ""
+		extensionDecl(_) gives ""
+		interfaceDecl(_) gives ""
+	end 'label'
+	let got = ast.endLabelName(p.tree, id: endRef)
+	if got == label then return false
+	p.errors.push(p.src.errorAt(diag.errMismatchedEndLabel, message: diag.mismatchedEndLabel(label, got: got), file: p.fileNumber(), offset: p.tree.endKeywordStart(endRef) as Count))
+	return true
+end 'refusesMisclosure'
 
 // lexicalCodePrefix starts the codes of lexical errors, which the parse meets in the text it lexes as it goes, an
 // interpolation's.
