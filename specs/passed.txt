@@ -555,7 +555,7 @@ associated-types.md: error.extends.a-clause-binding-one-inherited-name-two-ways-
 associated-types.md: error.extends.no-sibling-conformance-leaves-the-inherited-name-unbound
 associated-types.md: error.extends.wrong-signature-under-an-inherited-binding-names-the-substituted-type
 associated-types.md: error.surplus-parenthesized-conformance-argument
-associated-types.md: error.two-alias-spellings-of-one-generic-instance-do-not-conform @x64-windows,x64-linux
+associated-types.md: error.two-alias-spellings-of-one-generic-instance-do-not-conform
 associated-types.md: error.w61.wrong-signature-under-an-expanded-alias-names-the-expanded-type
 associated-types.md: forward-interface-comma-still-opens-a-sibling-conformance
 associated-types.md: implicit-self-field-access
@@ -4372,9 +4372,9 @@ interface-conformance.md: conformance-no-interface
 interface-conformance.md: conformance-wrong-param-type
 interface-conformance.md: conformance-wrong-return-type
 interface-conformance.md: error.a-conformance-mismatch-over-a-contested-byte-array-names-it-in-source-form
-interface-conformance.md: error.a-requirement-return-alias-is-not-met-by-another-alias @x64-windows,x64-linux
+interface-conformance.md: error.a-requirement-return-alias-is-not-met-by-another-alias
 interface-conformance.md: error.an-impl-over-another-files-same-named-alias-of-another-range-does-not-conform
-interface-conformance.md: error.an-interface-requirement-over-another-files-same-instance-alias-is-not-met @x64-windows,x64-linux
+interface-conformance.md: error.an-interface-requirement-over-another-files-same-instance-alias-is-not-met
 interface-conformance.md: error.conformance-alias-crossing
 interface-conformance.md: error.implements-unknown-interface
 interface-conformance.md: error.instance-requirement-supplied-as-static-method
@@ -6231,7 +6231,7 @@ nested-typed-array-literal.md: nested-typed-array-literal-over-records
 nested-typed-array-literal.md: nested-typed-array-literal-the-same-brand-fits
 nested-typed-array-literal.md: nested-typed-array-literal-three-levels
 nested-typed-array-literal.md: nested-typed-array-literal.error.an-element-of-another-instance
-nested-typed-array-literal.md: nested-typed-array-literal.error.push-refuses-the-same-brand @x64-windows,x64-linux
+nested-typed-array-literal.md: nested-typed-array-literal.error.push-refuses-the-same-brand
 netpoll-idle.md: netpoll-idle.a-close-under-a-parked-accept-from-another-owner-is-refused
 netpoll-idle.md: netpoll-idle.an-earlier-timer-interrupts-a-later-wait
 netpoll-idle.md: netpoll-idle.an-idle-sleep-wakes-no-machine-at-one-processor
@@ -6296,7 +6296,7 @@ nominal-generic-alias.md: error.a-field-declared-with-a-qualified-alias-wears-th
 nominal-generic-alias.md: error.a-field-read-carries-the-fields-brand
 nominal-generic-alias.md: error.a-field-read-wears-the-brand-of-the-file-that-declared-the-field
 nominal-generic-alias.md: error.a-field-store-judges-the-value-against-the-brand-of-the-file-that-declared-the-field
-nominal-generic-alias.md: error.a-loop-over-rows-carries-the-element-brand @x64-windows,x64-linux
+nominal-generic-alias.md: error.a-loop-over-rows-carries-the-element-brand
 nominal-generic-alias.md: error.a-managed-buffer-of-one-brand-does-not-reach-another-brands-parameter
 nominal-generic-alias.md: error.a-qualified-generic-alias-parameter-is-a-rows-inside-its-body
 nominal-generic-alias.md: error.a-qualified-generic-alias-parameter-refuses-another-alias-of-its-instance
@@ -6306,22 +6306,22 @@ nominal-generic-alias.md: error.a-service-message-argument-of-another-brand-is-r
 nominal-generic-alias.md: error.a-trailing-doc-comment-keeps-a-fields-brand
 nominal-generic-alias.md: error.a-union-payload-read-carries-the-payloads-brand
 nominal-generic-alias.md: error.a-union-payload-read-wears-the-brand-of-the-file-that-declared-the-union
-nominal-generic-alias.md: error.a-view-binding-does-not-take-another-aliass-view @x64-windows,x64-linux
-nominal-generic-alias.md: error.a-view-join-does-not-merge-two-aliases-views @x64-windows,x64-linux
+nominal-generic-alias.md: error.a-view-binding-does-not-take-another-aliass-view
+nominal-generic-alias.md: error.a-view-join-does-not-merge-two-aliases-views
 nominal-generic-alias.md: error.an-adopted-brand-is-the-brand-every-later-read-has
 nominal-generic-alias.md: error.an-adopted-element-is-still-range-checked
-nominal-generic-alias.md: error.an-indirect-call-argument-of-another-brand-is-refused @x64-windows,x64-linux
+nominal-generic-alias.md: error.an-indirect-call-argument-of-another-brand-is-refused
 nominal-generic-alias.md: error.an-unbranded-var-adopts-the-brand-of-its-first-branded-store
 nominal-generic-alias.md: error.as-to-a-different-instance-is-still-refused
 nominal-generic-alias.md: error.branches-storing-different-brands-are-refused-at-the-second
 nominal-generic-alias.md: error.comparing-two-brands-of-one-instance-is-refused
 nominal-generic-alias.md: error.equals-with-another-brand-is-refused
-nominal-generic-alias.md: error.interface-impl-brand-must-match @x64-windows,x64-linux
+nominal-generic-alias.md: error.interface-impl-brand-must-match
 nominal-generic-alias.md: error.match-arms-across-brands
 nominal-generic-alias.md: error.otherwise-across-brands
 nominal-generic-alias.md: error.rebind-across-brands
 nominal-generic-alias.md: error.struct-literal-field-store-across-brands
-nominal-generic-alias.md: error.two-vars-each-first-storing-the-other-resolve-from-the-first-store-and-the-later-direct-store-is-refused @x64-windows,x64-linux
+nominal-generic-alias.md: error.two-vars-each-first-storing-the-other-resolve-from-the-first-store-and-the-later-direct-store-is-refused
 nominal-generic-alias.md: error.union-payload-across-brands
 nominal-generic-alias.md: error.xs-into-ys-parameter
 nominal-typealias.md: a-codepoint-count-compares-with-an-array-count
