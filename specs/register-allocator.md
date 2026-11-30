@@ -281,7 +281,7 @@ end 'compute'
 function main() returns ExitCode
 	let a = compute()
 	let b = compute()
-	return try ((try a + b otherwise panic("out of range")) and 125) as ExitCode otherwise panic("out of range")
+	return (try a + b otherwise panic("out of range")) and 125
 end 'main'
 ```
 ```exitcode
@@ -424,7 +424,7 @@ function main() returns ExitCode
 		end 'odd'
 		i = i + 1
 	end 'loop'
-	return try ((try even_sum + odd_sum + count otherwise panic("out of range")) and 125) as ExitCode otherwise panic("out of range")
+	return (try even_sum + odd_sum + count otherwise panic("out of range")) and 125
 end 'main'
 ```
 ```exitcode
@@ -662,7 +662,7 @@ function main() returns ExitCode
 		b = temp
 		i = i + 1
 	end 'loop'
-	return try (a and 125) as ExitCode otherwise panic("out of range")
+	return a and 125
 end 'main'
 ```
 ```exitcode
@@ -1075,7 +1075,7 @@ end 'lookup'
 function main() returns ExitCode
 	let a = try lookup(2) otherwise 0
 	let b = try lookup(99) otherwise 42
-	return try ((try a + b otherwise panic("out of range")) and 125) as ExitCode otherwise panic("out of range")
+	return (try a + b otherwise panic("out of range")) and 125
 end 'main'
 ```
 ```exitcode

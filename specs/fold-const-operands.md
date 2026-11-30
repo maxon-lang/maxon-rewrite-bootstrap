@@ -122,7 +122,7 @@ signed 32-bit immediate range keeps its register operand.
 function main() returns ExitCode
 	let cell = [37]
 	let x = try cell.get(0) otherwise 0
-	return try (x and -1) as ExitCode otherwise panic("out of range")
+	return (x and -1) as ExitCode
 end 'main'
 ```
 ```exitcode

@@ -178,7 +178,7 @@ function categoryOf(cp Codepoint) returns GeneralCategory
 			if cp > rangeEnd 'right'
 				lo = try mid + 1 otherwise panic("out of range")
 			end 'right' else 'found'
-				return try ((entry shr 42) and 31) as GeneralCategory otherwise panic("out of range")
+				return (entry shr 42) and 31
 			end 'found'
 		end 'notLeft'
 	end 'bsearch'

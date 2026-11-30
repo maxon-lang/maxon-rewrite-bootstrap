@@ -144,7 +144,7 @@ function oldFeMul(mutates ws WorkspaceLimbs, dst Count, a Count, b Count)
 		let last = column if column < oldTopColumn else oldTopColumn
 		var sum = oldZeroWord
 		for index in first to last 'eachTerm'
-			let factor = try ((index and (column - index) and oldOddLimbBit) + 1) as WorkspaceLimb otherwise panic("out of range")
+			let factor = ((index and (column - index) and oldOddLimbBit) + 1) as WorkspaceLimb
 			sum = sum + workspaceLimbAt(ws, index: try left + index otherwise panic("out of range")) * workspaceLimbAt(ws, index: try right + column - index otherwise panic("out of range")) * factor
 		end 'eachTerm'
 		workspaceLimbPut(ws, index: try wide + column otherwise panic("out of range"), value: sum)

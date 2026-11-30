@@ -361,7 +361,7 @@ end 'Words'
 function main() returns ExitCode
 	var words = Words.create()
 	words.slot = words.slot and 10
-	return try words.slot as ExitCode otherwise panic("out of range")
+	return words.slot as ExitCode
 end 'main'
 ```
 ```exitcode
@@ -388,7 +388,7 @@ function main() returns ExitCode
 	var words = Words.create()
 	words.operand = 10
 	words.slot = words.slot and words.operand
-	return try words.slot as ExitCode otherwise panic("out of range")
+	return words.slot as ExitCode
 end 'main'
 ```
 ```exitcode

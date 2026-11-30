@@ -55,9 +55,9 @@ function main() returns ExitCode
 	// Many distinct constants combined with the working values.
 	var total = 0 as Integer
 	total = total + (v1 and 255)
-	total = try total + (v2 and 61680) otherwise panic("out of range")
-	total = try total + (v3 and 1193046) otherwise panic("out of range")
-	total = try total + (v4 and 286265908) otherwise panic("out of range")
+	total = total + (v2 and 61680)
+	total = total + (v3 and 1193046)
+	total = total + (v4 and 286265908)
 	total = try total + (v1 or 256) otherwise panic("out of range")
 	total = try total + (v2 or 8192) otherwise panic("out of range")
 	total = try total + (v3 or 196608) otherwise panic("out of range")
@@ -71,7 +71,7 @@ function main() returns ExitCode
 	total = try total + (v3 - 1048576) otherwise panic("out of range")
 	total = try total + (v4 - 2097152) otherwise panic("out of range")
 	let masked = total and 255
-	return try masked as ExitCode otherwise panic("out of range")
+	return masked as ExitCode
 end 'main'
 ```
 ```exitcode
@@ -124,7 +124,7 @@ function main() returns ExitCode
 	acc = try acc + (v1 xor 21845) otherwise panic("out of range")
 	acc = try acc + (v2 + 1) otherwise panic("out of range")
 	let masked = acc and 255
-	return try masked as ExitCode otherwise panic("out of range")
+	return masked as ExitCode
 end 'main'
 ```
 ```exitcode
@@ -202,7 +202,7 @@ function main() returns ExitCode
 		i = i + 1
 	end 'loop'
 	let masked = total and 255
-	return try masked as ExitCode otherwise panic("out of range")
+	return masked as ExitCode
 end 'main'
 ```
 ```exitcode
@@ -278,7 +278,7 @@ function main() returns ExitCode
 	let cold = try c1 + c2 + c3 + c4 + c5 + c6 otherwise panic("out of range")
 	let total = try sum + cold otherwise panic("out of range")
 	let masked = total and 255
-	return try masked as ExitCode otherwise panic("out of range")
+	return masked as ExitCode
 end 'main'
 ```
 ```exitcode
@@ -364,7 +364,7 @@ function main() returns ExitCode
 	// (0..125 strict) exit-code ranges. The test gates on the
 	// deterministic value being produced, not on its specific bit width.
 	let masked = result and 127
-	return try masked as ExitCode otherwise panic("out of range")
+	return masked as ExitCode
 end 'main'
 ```
 ```exitcode
@@ -452,7 +452,7 @@ function main() returns ExitCode
 	let rotated = combine6(v3, b: v1, c: v2, d: v6, e: v4, f: v5)
 	let total = try reversed + rotated + v1 + v2 + v3 + v4 + v5 + v6 otherwise panic("out of range")
 	let masked = total and 127
-	return try masked as ExitCode otherwise panic("out of range")
+	return masked as ExitCode
 end 'main'
 ```
 ```exitcode

@@ -709,7 +709,7 @@ function main() returns ExitCode
 		hi = x
 	end 'rounds'
 	let (p, q) = pick(lo, a: hi, b: lo)
-	return try ((try p + q otherwise panic("out of range")) and 127) as ExitCode otherwise panic("out of range")
+	return ((try p + q otherwise panic("out of range")) and 127) as ExitCode
 end 'main'
 ```
 ```exitcode

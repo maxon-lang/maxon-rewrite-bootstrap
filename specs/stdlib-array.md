@@ -1111,7 +1111,7 @@ function main() returns ExitCode
 		sum = try sum + elem otherwise panic("out of range")
 	end 'drain'
 	// 10+20+30+40+50 = 150, masked to wasi exit range: 150 and 125 = 20
-	return try (sum and 125) as ExitCode otherwise panic("out of range")
+	return sum and 125
 end 'main'
 ```
 ```exitcode

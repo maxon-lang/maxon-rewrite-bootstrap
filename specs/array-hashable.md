@@ -1021,7 +1021,7 @@ function storageOf(values WideArray) returns ByteArray
 	var bytes = ByteArray.create(0)
 	for item in values 'eachElement'
 		for index in 0 upto 8 'eachByte'
-			bytes.push(try ((item shr (index * 8)) and 0xFF) as Byte otherwise panic("out of range"))
+			bytes.push(((item shr (index * 8)) and 0xFF) as Byte)
 		end 'eachByte'
 	end 'eachElement'
 	return bytes

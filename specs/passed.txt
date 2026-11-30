@@ -9555,6 +9555,7 @@ top-level-let.md: error.a-diagnostic-recorded-inside-one-method-hides-no-indepen
 top-level-let.md: error.a-failed-file-beside-a-same-named-function-reports-the-healthy-files-argument-mistake
 top-level-let.md: error.a-failed-file-beside-a-same-named-type-reports-the-healthy-files-mistake
 top-level-let.md: error.a-field-of-an-unknown-type-used-in-arithmetic-reports-only-the-unknown-type
+top-level-let.md: error.a-file-with-many-independent-refusals-reports-every-one @x64-windows,x64-linux
 top-level-let.md: error.a-fold-redone-after-a-refused-binding-with-an-explained-consequence-does-not-panic @x64-windows,x64-linux
 top-level-let.md: error.a-fold-redone-with-a-stdlib-body-demand-reports-only-the-width
 top-level-let.md: error.a-function-value-naming-a-function-with-an-abandoned-body-reports-only-the-syntax-error
