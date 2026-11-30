@@ -4,11 +4,11 @@
 // The scan reads those words and no others, so a module that nothing reaches is never lexed, and a file with an error in it
 // is no error until the module is reached.
 //
-// A module is reached by a word of a program in two ways only: a name that the module declares at the top level, which is
-// how a program names a type, a function or a constant of it, but for a function or a let with no visibility mark, the
-// module's own, which no program can name, so that a program's local or a built-in that shares its name (`exchange`, `moved`)
-// reaches nothing; a type with no mark is a word still, so that a program that names one is told it is hidden (E3008), as
-// maxon tells it, where a program names a type far less often by chance; and an exported member of an extension of a type that the
+// A module is reached by a word of a program in two ways only: a name that the module declares at the top level and marks
+// public or export, which is how a program names a type, a function or a constant of it (a name with no mark is the
+// module's own, which no program can name, so a program's local or a built-in that shares it, `exchange`, `Waiting`, reaches
+// nothing; a program that names one is told it is hidden, E3008, as maxon tells it, by hiddenNames, which only the
+// diagnostic of a name no module of the compile declares reads, never the reach); and an exported member of an extension of a type that the
 // module does not declare (a built-in type, or a type of another module), which a program calls without naming the module.
 // A method of a value is that method's name, which the program writes after the value and a dot. A static member, a static
 // function or let or a typealias, is the name of the type it extends: a program writes it after the type's name
@@ -101,8 +101,8 @@ end 'LibraryHeads'
 
 // LibraryScan is what the scan of the files of one library module found, or that a file could not be read.
 export type LibraryScan
-	// names are the module's top-level names, and reachingNames those of them that are words: all but its functions and
-	// lets that have no visibility mark.
+	// names are the module's top-level names, and reachingNames those of them that are words: those it marks public or
+	// export.
 	var names as ast.StringList
 	var reachingNames as ast.StringList
 	// extensionMembers are the words of the exported members of the module's extensions (a method's name, or the extended
@@ -131,8 +131,8 @@ export type LibraryScan
 		return scan
 	end 'of'
 
-	// words are the words that reach the module, each once: its top-level names but its unmarked functions and lets, and the
-	// words of the exported members of its extensions of a type that it does not declare.
+	// words are the words that reach the module, each once: its top-level names that it marks public or export, and the words
+	// of the exported members of its extensions of a type that it does not declare.
 	export function words() returns ast.StringList
 		var declared = NameSet.new()
 		for name in names 'names'
@@ -157,6 +157,21 @@ export type LibraryScan
 		end 'members'
 		return words
 	end 'words'
+
+	// hiddenNames are the module's top-level names that it does not mark public or export, which no program names: a
+	// diagnostic reads them to say that a name a program writes is hidden there (driver, hiddenInLibrary), and the reach
+	// never does.
+	export function hiddenNames() returns ast.StringList
+		var visible = NameSet.new()
+		for name in reachingNames 'visible'
+			if not visible.has(name) then visible.insert(name.clone(), value: 1)
+		end 'visible'
+		var hidden = ast.StringList.create(0)
+		for name in names 'names'
+			if not visible.has(name) then hidden.push(name.clone())
+		end 'names'
+		return hidden
+	end 'hiddenNames'
 
 	// namedModules are the modules among the heads, as the project's modules, that the files may name.
 	export function namedModules(heads LibraryHeads) returns CountList
@@ -236,8 +251,7 @@ export type LibraryScan
 		end 'extension'
 		if nameEnd > nameAt and declaresName(text, at: at, endAt: keywordEnd) 'declares'
 			names.push(text.sliceBytes(nameAt, endPos: nameEnd).clone())
-			let isValue = wordIs(text, at: at, endAt: keywordEnd, word: "function") or wordIs(text, at: at, endAt: keywordEnd, word: "let")
-			if visible or not isValue then reachingNames.push(text.sliceBytes(nameAt, endPos: nameEnd).clone())
+			if visible then reachingNames.push(text.sliceBytes(nameAt, endPos: nameEnd).clone())
 		end 'declares'
 		return false
 	end 'declarationAt'

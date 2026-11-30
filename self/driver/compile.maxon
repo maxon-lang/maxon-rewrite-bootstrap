@@ -413,9 +413,51 @@ function compileFrom(mutates p ast.Project, from Stage, memory project.SourceFil
 	if options.stagesInLibrary then stageInLibrary(p, first: first, module: options.stagedModule)
 	var run = runStages(p, from: from, memory: memory, first: first, goal: goalOf(output), makesProgram: output != "", output: output, options: options, ready: ready, errs: errs)
 	let generated = run.generated()
+	if errs.count() > 0 then hiddenInLibrary(p, errs: errs)
 	ast.locateAllErrors(p.modules, errs: errs)
 	return generated
 end 'compileFrom'
+
+// hiddenInLibrary makes each error of a program's module that a bare name is undeclared the error that maxon gives, that it
+// is hidden (E3008), where a module of the library declares the name with no visibility mark: the name is no word that
+// reaches the module (libscan.maxon), so the compile did not parse it, and only this, on the way to the diagnostics, reads
+// the names that the library hides, by a scan of the modules that it did not parse. A compile with no such error never scans
+// for them.
+function hiddenInLibrary(mutates p ast.Project, mutates errs diag.ErrorList)
+	var wanted = false
+	for e in errs 'wanted'
+		if e.unqualified != "" then wanted = true
+	end 'wanted'
+	if not wanted then return
+	let heads = project.LibraryHeads.of(p, first: 0)
+	var hidden = WordSet.new()
+	var m = 0 as Count
+	for module in p.modules 'modules'
+		if module.isLibrary and module.decls.count() == 0 'unparsed'
+			let scan = project.scanModule(module.filePaths, heads: heads, memory: project.SourceFiles.create(0))
+			for name in scan.hiddenNames() 'names'
+				if not hidden.has(name) then hidden.insert(name.clone(), value: m)
+			end 'names'
+		end 'unparsed'
+		m = after(m)
+	end 'modules'
+	for i in 0 upto errs.count() 'errors'
+		let name = errs[i].unqualified.clone()
+		if name == "" then continue 'errors'
+		let from = errs[i].site.module
+		if from == diag.stdlibID or ast.modIndex(from) >= p.modules.count() or p.modules[ast.modIndex(from)].isLibrary then continue 'errors'
+		let owner = match hidden.get(name) 'owner'
+			some(at) gives at
+			none gives p.modules.count()
+		end 'owner'
+		if owner < p.modules.count() 'hidden'
+			errs[i].code = diag.errNotExported.clone()
+			errs[i].message = ast.notVisible(p, name: name, v: ast.Visibility.unexported, owner: p.modules[owner].id, from: from)
+			errs[i].site.offset = errs[i].unqualifiedAt
+			errs[i].unqualified = ""
+		end 'hidden'
+	end 'errors'
+end 'hiddenInLibrary'
 
 // frontEnd checks the modules of p, which are parsed: the errors are those of the first stage that has any. makesProgram says
 // that the compile makes an executable, whose root needs a main even when it is the runtime's own project.

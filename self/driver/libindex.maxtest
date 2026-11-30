@@ -1,5 +1,5 @@
-// parsedWords are the words that reach a library module by what its parse declared: its top-level names but the functions
-// and lets that it does not mark public or export, and the words of the exported members of its extensions of a type that it does not declare, which the
+// parsedWords are the words that reach a library module by what its parse declared: its top-level names that it marks
+// public or export, and the words of the exported members of its extensions of a type that it does not declare, which the
 // scan of project.scanModule reads from the text instead.
 function parsedWords(module ast.Module) returns ast.StringList
 	var words = ast.StringList.create(0)
@@ -8,17 +8,17 @@ function parsedWords(module ast.Module) returns ast.StringList
 			extensionDecl(xd) then addForeignMembers(words, module: module, extension: xd)
 			funcDecl(_) then addVisibleName(words, decl: decl)
 			constDecl(_) then addVisibleName(words, decl: decl)
-			typeDecl(_) then addPlainName(words, name: decl.name())
-			enumDecl(_) then addPlainName(words, name: decl.name())
-			unionDecl(_) then addPlainName(words, name: decl.name())
-			aliasDecl(_) then addPlainName(words, name: decl.name())
-			interfaceDecl(_) then addPlainName(words, name: decl.name())
+			typeDecl(_) then addVisibleName(words, decl: decl)
+			enumDecl(_) then addVisibleName(words, decl: decl)
+			unionDecl(_) then addVisibleName(words, decl: decl)
+			aliasDecl(_) then addVisibleName(words, decl: decl)
+			interfaceDecl(_) then addVisibleName(words, decl: decl)
 		end 'd'
 	end 'decls'
 	return words
 end 'parsedWords'
 
-// addVisibleName adds the name of a top-level function or let to words where it is marked public or export (libscan.maxon).
+// addVisibleName adds the name of a top-level declaration to words where it is marked public or export (libscan.maxon).
 function addVisibleName(mutates words ast.StringList, decl ast.Decl)
 	if ast.visibilityOf(decl.visibility()) != ast.Visibility.unexported then addPlainName(words, name: decl.name())
 end 'addVisibleName'

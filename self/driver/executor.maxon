@@ -345,6 +345,7 @@ service ProjectStation
 			reportTimings(timings, p: p, goal: ctx.compile.goal, first: ctx.compile.first)
 		end 'report'
 		if trace.enabled() then trace.write(timingNames(p), graph: ctx.graph)
+		if errs.count() > 0 then hiddenInLibrary(p, errs: errs)
 		ast.locateAllErrors(p.modules, errs: errs)
 		let code = report(errs)
 		if ctx.compile.cache.enabled() then trimWhenDue(ctx.compile.cache)
