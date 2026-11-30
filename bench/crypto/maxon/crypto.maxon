@@ -53,6 +53,22 @@ function hashes(count Count) returns Count
 		check = check + (try sha512(data).get(0) otherwise 0) as Count
 	end 'sha512'
 	report("sha512-16384B", bytes: 16384 * count, operations: count, elapsed: (Clock.nowMs() - start512) as Count)
+	// The short digests and MACs of a handshake's transcript and key schedule.
+	let short = filled(32, value: 5)
+	let shortCount = count * 32
+	let startShort = Clock.nowMs()
+	for i in 0 upto shortCount 'sha256Short'
+		try short.set(0, value: (i mod 256) as Byte) otherwise return 0
+		check = check + (try sha256(short).get(0) otherwise 0) as Count
+	end 'sha256Short'
+	report("sha256-32B", bytes: 0, operations: shortCount, elapsed: (Clock.nowMs() - startShort) as Count)
+	let key = filled(32, value: 6)
+	let startMac = Clock.nowMs()
+	for i in 0 upto shortCount 'hmacShort'
+		try short.set(0, value: (i mod 256) as Byte) otherwise return 0
+		check = check + (try hmac(HashAlgorithm.sha256, key: key, message: short).get(0) otherwise 0) as Count
+	end 'hmacShort'
+	report("hmac-sha256-32B", bytes: 0, operations: shortCount, elapsed: (Clock.nowMs() - startMac) as Count)
 	return check
 end 'hashes'
 

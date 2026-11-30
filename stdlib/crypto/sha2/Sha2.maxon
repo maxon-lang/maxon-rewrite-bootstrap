@@ -352,15 +352,15 @@ public type Digest
 		finished = true
 		let blockBytes = algorithm.blockBytes()
 		let lengthBytes = algorithm.lengthFieldBytes()
+		// The padding is grown in one step to the block that leaves room for the length, and the pending bytes are moved out for
+		// the compression: the hash ends here, so they are not needed again.
 		pending.push(paddingMarkerByte)
-		while pending.count() mod blockBytes != blockBytes - lengthBytes 'pad'
-			pending.push(paddingFillByte)
-		end 'pad'
-		for _ in 0 upto (lengthBytes - messageLengthBytes) as Count 'uncountedHighBytes'
-			pending.push(paddingFillByte)
-		end 'uncountedHighBytes'
+		let filled = try pending.count() + lengthBytes otherwise panic("out of range")
+		let paddedBytes = try ((filled + blockBytes - 1) / blockBytes) * blockBytes otherwise panic("out of range")
+		pending.growFilled(try (paddedBytes - messageLengthBytes) as ElementIndex otherwise panic("out of range"), value: paddingFillByte)
 		_helpers.appendOrderedWord(pending, word: try (consumed * bitsPerByte) as OrderedWord otherwise panic("out of range"), width: messageLengthBytes, order: _helpers.ByteOrder.bigEndian)
-		compress(pending.clone(), blockOff: 0, blocks: pending.count() / blockBytes)
+		let padded = exchange(pending, value: ByteArray.create(0))
+		compress(padded, blockOff: 0, blocks: padded.count() / blockBytes)
 		if usesHardware() then loadHardwareState()
 		let digestBytes = algorithm.digestBytes()
 		let wordBytes = algorithm.wordBytes()
@@ -409,7 +409,21 @@ public type Digest
 	end 'loadHardwareState'
 end 'Digest'
 
+// sha256OneShotBytes is the longest message, its prefix included, that sha256HardwareOnce hashes: four blocks, the
+// padding's nine bytes at least in the last. A longer one is fed to a Digest, whose blocks are compressed from the
+// message where they lie, with no copy of the whole.
+let sha256OneShotBytes = 247
+
+let sha256OneShotBlockShift = 6
+
+let sha256PaddingBytes = 9
+
+// sha2Once is the digest of data. A short SHA-256 message, where the processor has the SHA instructions, is hashed in one
+// shot (sha256HardwareOnce); any other by a Digest.
 export function sha2Once(algorithm HashAlgorithm, data ByteArray) returns ByteArray
+	if algorithm == HashAlgorithm.sha256 and data.count() <= sha256OneShotBytes and sha256HardwareAvailable() 'oneShot'
+		return sha256HardwareOnce(ByteArray.create(0), data: data)
+	end 'oneShot'
 	var digest = Digest.create(algorithm)
 	digest.update(data)
 	return digest.finalize()
@@ -422,6 +436,34 @@ export function sha2OfMessages(algorithm HashAlgorithm, messages ByteArrays) ret
 	end 'eachMessage'
 	return digest.finalize()
 end 'sha2OfMessages'
+
+// sha256HardwareOnce is the SHA-256 digest of prefix and then data, together at most sha256OneShotBytes, by the
+// processor's rounds: the message and its padding are laid out once in a buffer of their own (the marker, the zeros grown
+// in one step, the length in bits), the blocks compressed by one call, and the digest read out of the state, a word at a
+// time. A Digest's fixed cost is what this leaves out: its state, its schedule and its pending bytes made, the message
+// buffered a byte at a time, the padding pushed a byte at a time with a division each, the pending bytes cloned for the
+// compression and the state read back word by word.
+export function sha256HardwareOnce(prefix ByteArray, data ByteArray) returns ByteArray
+	let length = try prefix.count() + data.count() otherwise panic("sha256HardwareOnce: a message past memory")
+	let blocks = try (length + sha256PaddingBytes + sha256BlockBytes - 1) shr sha256OneShotBlockShift otherwise panic("out of range")
+	let paddedBytes = try blocks shl sha256OneShotBlockShift otherwise panic("out of range")
+	var padded = ByteArray.create(paddedBytes as ElementIndex, zeroed: false)
+	padded.append(prefix)
+	padded.append(data)
+	padded.push(paddingMarkerByte)
+	padded.growFilled(try (paddedBytes - messageLengthBytes) as ElementIndex otherwise panic("out of range"), value: paddingFillByte)
+	_helpers.appendOrderedWord(padded, word: try (length * bitsPerByte) as OrderedWord otherwise panic("out of range"), width: messageLengthBytes, order: _helpers.ByteOrder.bigEndian)
+	var state = sha256HardwareInitialState(sha256InitialState())
+	#if arch(x64) or arch(arm64)
+		__Builtins.sha256Blocks(state, padded, 0, blocks)
+	#endif
+	var digest = ByteArray.create(sha256DigestBytes, zeroed: false)
+	for slot in 0 upto sha256StateWords 'eachWord'
+		let word = _helpers.readOrderedWord(state, off: slot * sha256WordBytes, width: sha256WordBytes, limit: state.count(), order: _helpers.ByteOrder.littleEndian)
+		_helpers.appendOrderedWord(digest, word: word, width: sha256WordBytes, order: _helpers.ByteOrder.bigEndian)
+	end 'eachWord'
+	return digest
+end 'sha256HardwareOnce'
 
 /// The 32-byte SHA-256 digest of `data`.
 public function sha256(data ByteArray) returns ByteArray

@@ -54,6 +54,22 @@ function hashes(count Count) returns Count
 		check = try check + (try sha512(data).get(0) otherwise 0) as Count otherwise panic("out of range")
 	end 'sha512'
 	report("sha512-16384B", bytes: try 16384 * count otherwise panic("out of range"), operations: count, elapsed: try (Clock.nowMs() - start512) as Count otherwise panic("out of range"))
+	// The short digests and MACs of a handshake's transcript and key schedule.
+	var short = filled(32, value: 5)
+	let shortCount = try count * 32 otherwise panic("out of range")
+	let startShort = Clock.nowMs()
+	for i in 0 upto shortCount 'sha256Short'
+		try short.set(0, value: (i mod 256) as Byte) otherwise return 0
+		check = try check + (try sha256(short).get(0) otherwise 0) as Count otherwise panic("out of range")
+	end 'sha256Short'
+	report("sha256-32B", bytes: 0, operations: shortCount, elapsed: try (Clock.nowMs() - startShort) as Count otherwise panic("out of range"))
+	let key = filled(32, value: 6)
+	let startMac = Clock.nowMs()
+	for i in 0 upto shortCount 'hmacShort'
+		try short.set(0, value: (i mod 256) as Byte) otherwise return 0
+		check = try check + (try hmac(HashAlgorithm.sha256, key: key, message: short).get(0) otherwise 0) as Count otherwise panic("out of range")
+	end 'hmacShort'
+	report("hmac-sha256-32B", bytes: 0, operations: shortCount, elapsed: try (Clock.nowMs() - startMac) as Count otherwise panic("out of range"))
 	return check
 end 'hashes'
 

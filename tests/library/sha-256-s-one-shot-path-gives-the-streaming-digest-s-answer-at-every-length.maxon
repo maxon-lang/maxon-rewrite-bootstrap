@@ -1,0 +1,65 @@
+// SHA-256's one-shot path (sha256HardwareOnce, by the processor's rounds, a message laid out once with its padding) gives
+// the digest of the software rounds fed through a Digest, for every message from 0 to 260 bytes, its 1,005 digests across each block's
+// boundary and past the 247 the path takes, cut between its prefix and its data three ways; and a SHA-256 HMAC, whose two
+// hashes take the path for a message up to 183 bytes, gives the HMAC made of the software Digest for every message from 0
+// to 200 bytes, under a key of 32 bytes and one of 100, which is hashed first. Native only: the software rounds of these
+// thousand digests take the interpreter past its deadline.
+// native-only
+//> digests 1005, differences 0
+//> macs 402, differences 0
+
+function message(length Count) returns ByteArray
+	var bytes = ByteArray.create(0)
+	for i in 0 upto length 'each'
+		bytes.push(((try i * 7 + 3 otherwise 0) and 0xFF) as Byte)
+	end 'each'
+	return bytes
+end 'message'
+
+function softwareDigest(prefix ByteArray, data ByteArray) returns ByteArray
+	var digest = Digest.build(HashAlgorithm.sha256, software: true)
+	digest.update(prefix)
+	digest.update(data)
+	return digest.finalize()
+end 'softwareDigest'
+
+function softwareMac(key ByteArray, data ByteArray) returns ByteArray
+	var blockKey = key.clone()
+	if key.count() > 64 then blockKey = softwareDigest(ByteArray.create(0), data: key)
+	var inner = ByteArray.create(0)
+	var outer = ByteArray.create(0)
+	for i in 0 upto 64 'pads'
+		let byte = try blockKey.get(i) otherwise 0
+		inner.push(byte xor 0x36)
+		outer.push(byte xor 0x5c)
+	end 'pads'
+	return softwareDigest(outer, data: softwareDigest(inner, data: data))
+end 'softwareMac'
+
+function main() returns ExitCode
+	var digests = 0 as Count
+	var differences = 0 as Count
+	for length in 0 to 260 'lengths'
+		let whole = message(length)
+		for cut in [0, length / 2, length] 'cuts'
+			let prefix = try whole.slice(0, endIndex: cut) otherwise panic("a cut inside the message")
+			let data = try whole.slice(cut, endIndex: length) otherwise panic("a cut inside the message")
+			if length > 247 then continue 'cuts'
+			digests = try digests + 1 otherwise 0
+			if not sha256HardwareOnce(prefix, data: data).equals(softwareDigest(prefix, data: data)) then differences = try differences + 1 otherwise 0
+		end 'cuts'
+		digests = try digests + 1 otherwise 0
+		if not sha256(whole).equals(softwareDigest(ByteArray.create(0), data: whole)) then differences = try differences + 1 otherwise 0
+	end 'lengths'
+	print("digests {digests}, differences {differences}\n")
+	var macs = 0 as Count
+	var macDifferences = 0 as Count
+	for length in 0 to 200 'macLengths'
+		for key in [message(32), message(100)] 'keys'
+			macs = try macs + 1 otherwise 0
+			if not hmac(HashAlgorithm.sha256, key: key, message: message(length)).equals(softwareMac(key, data: message(length))) then macDifferences = try macDifferences + 1 otherwise 0
+		end 'keys'
+	end 'macLengths'
+	print("macs {macs}, differences {macDifferences}\n")
+	return 0
+end 'main'

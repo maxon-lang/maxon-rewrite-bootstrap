@@ -4,10 +4,20 @@ let hmacInnerPadByte = 0x36
 
 let hmacOuterPadByte = 0x5c
 
+// hmacOneShotBytes is the longest message whose SHA-256 MAC takes the one-shot path: the inner message is the block of the
+// masked key and then the message, which sha256HardwareOnce takes up to sha256OneShotBytes of.
+let hmacOneShotBytes = 183
+
 /// The full-length HMAC of `message` under `key`, for a key of any length.
 public function hmac(algorithm HashAlgorithm, key ByteArray, message ByteArray) returns ByteArray
 	let blockBytes = algorithm.blockBytes()
 	let blockKey = hmacBlockKey(algorithm, key: key, blockBytes: blockBytes)
+	// A short SHA-256 MAC, where the processor has the SHA instructions, hashes each of its two messages in one shot
+	// (sha256HardwareOnce): the masked key and then the message, and the masked key and then the inner digest.
+	if algorithm == HashAlgorithm.sha256 and message.count() <= hmacOneShotBytes and sha256HardwareAvailable() 'oneShot'
+		let inner = sha256HardwareOnce(hmacMaskedKey(blockKey, mask: hmacInnerPadByte, blockBytes: blockBytes), data: message)
+		return sha256HardwareOnce(hmacMaskedKey(blockKey, mask: hmacOuterPadByte, blockBytes: blockBytes), data: inner)
+	end 'oneShot'
 	var inner = Digest.create(algorithm)
 	inner.update(hmacMaskedKey(blockKey, mask: hmacInnerPadByte, blockBytes: blockBytes))
 	inner.update(message)
