@@ -222,6 +222,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | cbca83d2 | A big-endian read of a constant width is two compares and branches and one 32-bit swap | 175413 | 2616 | 2639 | 2627 | 7372663 | 656.5 | 681.4 | eric-pc x64-windows |  | 1880 |
 | 2026-11-30 | d24f0304 | runtime: the process exits when main returns (E1) | 175485 | 1926 | 1970 | 1932 | 7378295 | 650.1 | 675.7 | desky x64-windows |  | 1362 |
 | 2026-11-30 | 1246a4f6 | tls: the macOS platform's verification of the system's trust (stage 2, after the seed renewal) | 175485 | 1358 | 1345 | 1314 | 7072424 | 667.6 | — | joyces-macbook-pro.local arm64-macos |  | 891 |
+| 2026-11-30 | 80b35bbe | A body that loops is copied at a call outside any loop where its constants make a dispatch of a function it calls in a loop | 175695 | 2721 | 2641 | 2693 | 7395703 | 649.5 | 673.1 | eric-pc x64-windows | C2 +3.3% | 1875 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
