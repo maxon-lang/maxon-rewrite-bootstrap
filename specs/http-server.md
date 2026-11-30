@@ -1802,12 +1802,17 @@ function trickle(consumes client TcpClient) returns String
 		_ = try client.send("a") otherwise return "send-failed"
 		try client.setReadDeadline(1) otherwise return "deadline-failed"
 		let answer = try client.readSome(ReadBufferBytes) otherwise (e) 'notYet'
+			var armLeaves1 = false
+			var armLeaves2 = false
+			var armResult2 = ""
 			match e 'cause'
-				timedOut then continue
+				timedOut then armLeaves1 = true
 				failed or
 				closed or
-				secure then return e.name
+				secure then (armLeaves2, armResult2) = (true, e.name)
 			end 'cause'
+			if armLeaves1 then continue
+			if armLeaves2 then return armResult2
 		end 'notYet'
 		try client.close() otherwise ignore
 		return statusCodeOf(String.from(answer))

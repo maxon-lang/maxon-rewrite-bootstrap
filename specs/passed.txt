@@ -9333,6 +9333,9 @@ tls-handshake.md: tls-handshake.reference-handshakes-the-canra-vectors-do-not-li
 tls-handshake.md: tls-handshake.reference-refusals-the-canra-vectors-do-not-list
 tls-handshake.md: tls-handshake.replay-rfc8448-and-openssl
 tls-handshake.md: tls-handshake.the-client-hello-the-config-builds
+tls-interop.md: tls-interop.listener-against-openssl-s_client-mutual-tls @arm64-macos
+tls-interop.md: tls-interop.listener-against-openssl-s_client-tls12 @arm64-macos
+tls-interop.md: tls-interop.listener-against-openssl-s_client-tls13 @arm64-macos
 tls-record.md: tls-record.a-tls13-suite-is-refused-by-tls12
 tls-record.md: tls-record.open-tls12
 tls-record.md: tls-record.open-tls13-1

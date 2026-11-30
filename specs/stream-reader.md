@@ -872,7 +872,7 @@ function sendsTwoLines(mutates listener TlsListener, closes bool) returns String
 		return "send: {describe(error)}"
 	end 'unsent'
 	if closes 'closing'
-		try stream.close() otherwise ignore
+		stream.close()
 		return "closed"
 	end 'closing'
 	stream.close()
@@ -890,10 +890,16 @@ function readsLines(options TlsClientOptions, port NetworkPort) returns String
 			reader.source.close()
 			return "heard [{heard}] then {failure(error)}"
 		end 'failed'
+		var armLeaves1 = false
+		var armResult1 = ""
 		match read 'read'
 			line(text) then heard = "{heard}{text};"
-			ended then return "heard [{heard}] then ended"
+			ended then (armLeaves1, armResult1) = (true, "heard [{heard}] then ended")
 		end 'read'
+		if armLeaves1 'readerEnded'
+			reader.source.close()
+			return armResult1
+		end 'readerEnded'
 	end 'reading'
 	panic("readsLines: the loop returns when the stream ends")
 end 'readsLines'
@@ -908,7 +914,7 @@ function main() returns ExitCode
 	let second = async sendsTwoLines(listener, closes: false)
 	let dropping = readsLines(client, port: boundPort)
 	print("{await second}: client {dropping}\n")
-	try listener.close() otherwise ignore
+	listener.close()
 	return 0
 end 'main'
 ```

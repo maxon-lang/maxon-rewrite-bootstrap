@@ -1643,11 +1643,22 @@ function exchange(label String, directory String, serverOptions TlsServerOptions
 		let peer = async serveOnce(listener)
 		let outcome = attemptClient(directory, port: listenerPort, options: clientOptions)
 		let server = await peer
+		var armLeaves1 = false
+		var armResult1 = ""
+		var armLeaves2 = false
 		match outcome 'outcome'
-			observed(client) then return "{label}: server[{server}] s_client[{client}]"
-			abandoned then continue
+			observed(client) then (armLeaves1, armResult1) = (true, "{label}: server[{server}] s_client[{client}]")
+			abandoned then armLeaves2 = true
 		end 'outcome'
-		try listener.close() otherwise ignore
+		if armLeaves1 'listenerEnded'
+			listener.close()
+			return armResult1
+		end 'listenerEnded'
+		if armLeaves2 'listenerEnded2'
+			listener.close()
+			continue
+		end 'listenerEnded2'
+		panic("unreachable: every arm of the match leaves")
 	end 'attempts'
 	return "{label}: s_client abandoned its own input in all {maxClientAttempts} attempts"
 end 'exchange'
@@ -1933,11 +1944,22 @@ function exchange(label String, directory String, serverOptions TlsServerOptions
 		let peer = async serveOnce(listener)
 		let outcome = attemptClient(directory, port: listenerPort, options: clientOptions)
 		let server = await peer
+		var armLeaves1 = false
+		var armResult1 = ""
+		var armLeaves2 = false
 		match outcome 'outcome'
-			observed(client) then return "{label}: server[{server}] s_client[{client}]"
-			abandoned then continue
+			observed(client) then (armLeaves1, armResult1) = (true, "{label}: server[{server}] s_client[{client}]")
+			abandoned then armLeaves2 = true
 		end 'outcome'
-		try listener.close() otherwise ignore
+		if armLeaves1 'listenerEnded'
+			listener.close()
+			return armResult1
+		end 'listenerEnded'
+		if armLeaves2 'listenerEnded2'
+			listener.close()
+			continue
+		end 'listenerEnded2'
+		panic("unreachable: every arm of the match leaves")
 	end 'attempts'
 	return "{label}: s_client abandoned its own input in all {maxClientAttempts} attempts"
 end 'exchange'
@@ -2236,11 +2258,22 @@ function exchange(label String, directory String, serverOptions TlsServerOptions
 		let peer = async serveOnce(listener)
 		let outcome = attemptClient(directory, port: listenerPort, options: clientOptions)
 		let server = await peer
+		var armLeaves1 = false
+		var armResult1 = ""
+		var armLeaves2 = false
 		match outcome 'outcome'
-			observed(client) then return "{label}: server[{server}] s_client[{client}]"
-			abandoned then continue
+			observed(client) then (armLeaves1, armResult1) = (true, "{label}: server[{server}] s_client[{client}]")
+			abandoned then armLeaves2 = true
 		end 'outcome'
-		try listener.close() otherwise ignore
+		if armLeaves1 'listenerEnded'
+			listener.close()
+			return armResult1
+		end 'listenerEnded'
+		if armLeaves2 'listenerEnded2'
+			listener.close()
+			continue
+		end 'listenerEnded2'
+		panic("unreachable: every arm of the match leaves")
 	end 'attempts'
 	return "{label}: s_client abandoned its own input in all {maxClientAttempts} attempts"
 end 'exchange'
