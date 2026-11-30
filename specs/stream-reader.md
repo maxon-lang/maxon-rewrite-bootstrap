@@ -778,24 +778,25 @@ server GET /one
 ```
 
 <!-- test: a-tls-stream-is-read-by-line-until-close-notify -->
+<!-- skip: language difference: a stream that maxon lets die is closed by its close here, which sends close_notify, so the peer sees a clean end where maxon's sees a truncation (README, Where it differs from Maxon: TLS) -->
 A reader over a `TlsStream` answers `ended` once the peer's close_notify arrives, after every line sent before it. A peer that drops its stream without closing ends the TCP connection with no close_notify, and the read that meets it throws `StreamError.secure(truncated)` rather than answering `ended`.
 ```maxon
 function digit(symbol Byte) returns Byte
 	if symbol >= 0x61 'letter'
 		return symbol - 0x57
 	end 'letter'
-	return try symbol - 0x30 otherwise panic("out of range")
+	return symbol - 0x30
 end 'digit'
 
 function fromHex(hex String) returns ByteArray
-	var bytes = ByteArray.create(0)
+	let bytes = ByteArray.create(0)
 	var high = 0 as Byte
 	var isHigh = true
 	for symbol in hex.bytes() 'eachSymbol'
 		if isHigh 'first'
 			high = digit(symbol)
 		end 'first' else 'second'
-			bytes.push(try high * 16 + digit(symbol) otherwise panic("out of range"))
+			bytes.push(high * 16 + digit(symbol))
 		end 'second'
 		isHigh = not isHigh
 	end 'eachSymbol'
@@ -844,7 +845,7 @@ function identityOf(chainHex String, keyHex String) returns TlsIdentity
 end 'identityOf'
 
 function trustedClient(rootHex String) returns TlsClientOptions
-	var options = TlsClientOptions.create()
+	let options = TlsClientOptions.create()
 	try options.setTrustedRoots(RootCertificates from [fromHex(rootHex)]) otherwise panic("the case's root was refused")
 	try options.setServerName("example.com") otherwise panic("the case's server name was refused")
 	options.setVerificationTime(1767225600)
@@ -852,7 +853,7 @@ function trustedClient(rootHex String) returns TlsClientOptions
 end 'trustedClient'
 
 function trustedServer(identity TlsIdentity) returns TlsServerOptions
-	var options = TlsServerOptions.create(identity)
+	let options = TlsServerOptions.create(identity)
 	options.setVerificationTime(1767225600)
 	return options
 end 'trustedServer'
@@ -864,18 +865,16 @@ let leafP256Hex = "3082015930820100a00302010202010a300a06082a8648ce3d040302300f3
 let keyP256Hex = "3041020100301306072a8648ce3d020106082a8648ce3d0301070427302502010104200f9999d9198528f9f986f8315fe0c7aaf7b2aef840198d77b859dc4f4a8c4a2b"
 
 function sendsTwoLines(mutates listener TlsListener, closes bool) returns String
-	var stream = try listener.accept() otherwise (error) 'refused'
+	let stream = try listener.accept() otherwise (error) 'refused'
 		return "accept: {describe(error)}"
 	end 'refused'
 	_ = try stream.send("first line\nsecond line\n") otherwise (error) 'unsent'
-		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	if closes 'closing'
-		stream.close()
+		try stream.close() otherwise ignore
 		return "closed"
 	end 'closing'
-	stream.close()
 	return "dropped"
 end 'sendsTwoLines'
 
@@ -883,29 +882,25 @@ function readsLines(options TlsClientOptions, port NetworkPort) returns String
 	let stream = try TlsClient.connect("127.0.0.1", port: port, options: options) otherwise (error) 'refused'
 		return "connect: {describe(error)}"
 	end 'refused'
-	var reader = StreamReader.over(stream)
+	let reader = StreamReader.over(stream)
 	var heard = ""
 	while true 'reading'
 		let read = try reader.readLine() otherwise (error) 'failed'
-			reader.source.close()
 			return "heard [{heard}] then {failure(error)}"
 		end 'failed'
 		var armLeaves1 = false
 		var armResult1 = ""
 		match read 'read'
-			line(text) then heard = "{heard}{text};"
+			line(text) then heard.append("{text};")
 			ended then (armLeaves1, armResult1) = (true, "heard [{heard}] then ended")
 		end 'read'
-		if armLeaves1 'readerEnded'
-			reader.source.close()
-			return armResult1
-		end 'readerEnded'
+		if armLeaves1 then return armResult1
 	end 'reading'
 	panic("readsLines: the loop returns when the stream ends")
 end 'readsLines'
 
 function main() returns ExitCode
-	var listener = try TlsListener.bind("127.0.0.1", port: 0, options: trustedServer(identityOf(leafP256Hex, keyHex: keyP256Hex))) otherwise return 1
+	let listener = try TlsListener.bind("127.0.0.1", port: 0, options: trustedServer(identityOf(leafP256Hex, keyHex: keyP256Hex))) otherwise return 1
 	let client = trustedClient(rootHex)
 	let boundPort = listener.port()
 	let first = async sendsTwoLines(listener, closes: true)
@@ -914,7 +909,7 @@ function main() returns ExitCode
 	let second = async sendsTwoLines(listener, closes: false)
 	let dropping = readsLines(client, port: boundPort)
 	print("{await second}: client {dropping}\n")
-	listener.close()
+	try listener.close() otherwise ignore
 	return 0
 end 'main'
 ```
