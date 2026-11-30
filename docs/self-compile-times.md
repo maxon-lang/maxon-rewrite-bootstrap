@@ -206,6 +206,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | 4abd3c38 | tests: the SHA-256 one-shot test runs sha256HardwareOnce only where the processor has SHA | 173523 | 2775 | 2895 | 2559 | 7266295 | 644.4 | 665.7 | eric-pc x64-windows | C2 +3.5% | 1820 |
 | 2026-11-30 | db4d9d13 | Names say service where only a service's record is left | 173522 | 1981 | 2055 | 1909 | 7266295 | 654.0 | 679.6 | desky x64-windows |  | 1335 |
 | 2026-11-30 | 0b379929 | The runtime names the acquire for services and drops entries no compiler calls | 173522 | 1997 | 2008 | 1925 | 7266295 | 643.9 | 667.3 | desky x64-windows |  | 1347 |
+| 2026-11-30 | f635c1c5 | --verify-ir holds a register stored to two slots to both: the placement check of spill code took one slot for each register, and the gate verifies every target's corpus | 173529 | 2770 | 2820 | 2607 | 7266167 | 650.5 | 674.6 | eric-pc x64-windows |  | 1828 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
