@@ -6810,7 +6810,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   `equals(other)` that compares the ordinals, unless it declares the method itself, in its body or in an extension of its
   own module, which is then held to the requirement as maxon's is (`E3130`, at the method's name), since a key hashes through
   it (`check/enums.maxon`); an extension of another module that declares one is `E3006`, as the conformance and its members
-  are the enum's module's. An enum of a module
+  are the enum's module's, where maxon accepts the method in any file. An enum of a module
   of the library other than its root, which the root depends on, is given neither.
 - **A `Map` or `Set` insert consumes what it stores.** maxon's `insert` and `upsert` take `key immutable Key` and keep it by a
   retain; here a value has one owner and a `String` no count, so a borrowed key that the table keeps would have to be
@@ -7408,8 +7408,8 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   runtime has no fault probe, so the name is free.
 - A generic type named without its type arguments where a type is written (`returns Inner` for `type Inner uses U`) is
   `E2056`, where maxon reads it as the bare base and refuses only a call on it that needs an instance (`E3162`). A static
-  called through a generic type's bare name that neither its arguments nor where its result goes fix is `E3162`, as in
-  maxon; a generic function that its call does not fix is `E3179`.
+  called through a generic type's bare name that neither its arguments nor where its result goes fix is `E3162` for every
+  such call, where maxon accepts one whose body never reads `T`; a generic function that its call does not fix is `E3179`.
 - **A folded constant that does not fit is refused at compile time.** A value the check knows, a constant folded from
   bare numbers among them (`let d = 2` then `return d - 3` where a `Count` is returned, or `show(0 - 1)` over a `Count`
   parameter), that the type of its use does not hold is `E3005`, "Value -1 is outside the range of 'Count'", where maxon
