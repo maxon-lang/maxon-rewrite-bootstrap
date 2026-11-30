@@ -450,3 +450,29 @@ On the Mac (arm64-macos, M-series, 3 runs each, every run within 2% of the other
 |---|---|---|
 | TLS 1.3, TLS_CHACHA20_POLY1305_SHA256, 64 MB | 21 MB/s (3010 ms) | 130 MB/s (486-500 ms) |
 | TLS 1.2, ECDHE-ECDSA-CHACHA20-POLY1305, 64 MB | 21 MB/s (2989-2992 ms) | 129 MB/s (490-501 ms) |
+
+### TLS against Go
+
+The same programs on both sides: `bench/crypto/tlsloopback.maxon` and `bench/crypto/tlshandshakes.maxon`, and Go's
+`bench/crypto/go/tlsloopback` and `bench/crypto/go/tlshandshakes` (crypto/tls; `go run ./bench/crypto/go/tlsloopback`),
+with one ECDSA P-256 certificate (`bench/crypto/go/tlscert`), X25519, client and server in one process over 127.0.0.1, and
+for the handshakes a new TCP connection each and no resumption. minimaxon's API forces no suite: it settles on ChaCha20 for
+both protocols. Go's TLS 1.3 settles on AES-128-GCM (crypto/tls takes no 1.3 suite), and its TLS 1.2 is run held to ours,
+ECDHE-ECDSA-CHACHA20-POLY1305, and to AES-128-GCM. On the Mac (arm64-macos, Go 1.27.4, best of 3), after 75c081ab:
+
+| | minimaxon | Go | Go / minimaxon |
+|---|---|---|---|
+| 64 MB loopback, TLS 1.2, ECDHE-ECDSA-CHACHA20-POLY1305 (both) | 137 MB/s | 790 MB/s | 5.8× |
+| 64 MB loopback, TLS 1.3 (ours CHACHA20, Go AES-128-GCM) | 135 MB/s | 2666 MB/s | 19.7× |
+| 64 MB loopback, TLS 1.2, Go held to AES-128-GCM | — | 2666 MB/s | |
+| full handshakes a second, TLS 1.3 | 270 | 3747 | 13.9× |
+| full handshakes a second, TLS 1.2 | 269 | 3535 | 13.1× |
+
+Where the time goes (`sample` of a `--debug-info` build, symbolized with `minimaxon debug --symbolize`):
+- The transfer, with the same suite: the ChaCha20 key stream, `chaChaXorBlock` and `ChaCha20.xorKeyStream`, about 40% of
+  the samples. It is a portable loop over 32-bit words where Go's is NEON assembly; the primitive alone seals at 290 MB/s
+  (the crypto table above). The TLS 1.3 row also differs in suite: Go uses the AES instructions, which we have (AES-GCM
+  above runs at 8 GB/s) but do not prefer, since the default suites list ChaCha20 first.
+- A handshake: the curves, the CPU's samples being X25519's field squaring (`feSquareTimes`, 42%) and P-256's inversion and
+  Montgomery loads (`NistModulus.inverted`, `loadMontgomery`, `nistLimbsFromBytes`, 35%): four X25519 operations and an
+  ECDSA sign and verify, portable limb arithmetic against Go's assembly. The rest of the process waits on the other side.
