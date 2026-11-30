@@ -202,6 +202,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | 0f4e829e | A processor's first slice begins when the monitor first sees it, not at clock 0 | 173291 | 2759 | 2804 | 2569 | 7257655 | 642.6 | 669.3 | eric-pc x64-windows | C2 +3.9% | 1809 |
 | 2026-11-30 | 19faf15e | The brand doors ask for no brand of a value of no generic instance, and their long ifs are blocks | 173321 | 2043 | 2049 | 1932 | 7256311 | 652.8 | 678.0 | desky x64-windows |  | 1320 |
 | 2026-11-30 | 817c6dfc | tests: the nested-typealias run test states its output | 173571 | 2003 | 2081 | 1853 | 7270903 | 648.0 | 673.4 | desky x64-windows |  | 1316 |
+| 2026-11-30 | 0dbe4a6c | The engine under services takes one service per behaviour | 173478 | 1977 | 2040 | 1853 | 7264503 | 653.2 | 677.3 | desky x64-windows |  | 1320 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
