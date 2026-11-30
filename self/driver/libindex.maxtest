@@ -1,5 +1,5 @@
-// parsedWords are the words that reach a library module by what its parse declared: its top-level names that it marks
-// public or export, and the words of the exported members of its extensions of a type that it does not declare, which the
+// parsedWords are the words that reach a library module by what its parse declared: its top-level names but the functions
+// and lets that it does not mark public or export, and the words of the exported members of its extensions of a type that it does not declare, which the
 // scan of project.scanModule reads from the text instead.
 function parsedWords(module ast.Module) returns ast.StringList
 	var words = ast.StringList.create(0)
@@ -8,38 +8,43 @@ function parsedWords(module ast.Module) returns ast.StringList
 			extensionDecl(xd) then addForeignMembers(words, module: module, extension: xd)
 			funcDecl(_) then addVisibleName(words, decl: decl)
 			constDecl(_) then addVisibleName(words, decl: decl)
-			typeDecl(_) then addVisibleName(words, decl: decl)
-			enumDecl(_) then addVisibleName(words, decl: decl)
-			unionDecl(_) then addVisibleName(words, decl: decl)
-			aliasDecl(_) then addVisibleName(words, decl: decl)
-			interfaceDecl(_) then addVisibleName(words, decl: decl)
+			typeDecl(_) then addPlainName(words, name: decl.name())
+			enumDecl(_) then addPlainName(words, name: decl.name())
+			unionDecl(_) then addPlainName(words, name: decl.name())
+			aliasDecl(_) then addPlainName(words, name: decl.name())
+			interfaceDecl(_) then addPlainName(words, name: decl.name())
 		end 'd'
 	end 'decls'
 	return words
 end 'parsedWords'
 
-// addVisibleName adds the name of a top-level declaration to words where it is marked public or export and is a name a
-// program writes, which a static let's key, `Owner.name`, is not.
+// addVisibleName adds the name of a top-level function or let to words where it is marked public or export (libscan.maxon).
 function addVisibleName(mutates words ast.StringList, decl ast.Decl)
-	let name = decl.name()
-	if isPlainName(name) and ast.visibilityOf(decl.visibility()) != ast.Visibility.unexported then words.push(name)
+	if ast.visibilityOf(decl.visibility()) != ast.Visibility.unexported then addPlainName(words, name: decl.name())
 end 'addVisibleName'
+
+// addPlainName adds a top-level name to words where it is a name a program writes, which a static let's key, `Owner.name`,
+// is not.
+function addPlainName(mutates words ast.StringList, consumes name String)
+	if isPlainName(name) then words.push(name)
+end 'addPlainName'
 
 // addForeignMembers adds the words of the exported members of an extension of the module to words, unless it extends a type
 // that the module declares: a method's name, and the extended type's name for a static function, a static let or a
-// typealias (libscan.maxon).
+// typealias, unless the type is a primitive, whose statics are their own names (libscan.maxon).
 function addForeignMembers(mutates words ast.StringList, module ast.Module, extension ast.ExtensionDecl)
 	let owner = ast.extensionOwnerName(module.tree, xd: extension)
 	if module.names.has(owner) then return
+	let primitive = owner == "int" or owner == "float" or owner == "bool" or owner == "bits"
 	for method in extension.methods 'methods'
 		if ast.visibilityOf(method.visibility) == ast.Visibility.unexported then continue 'methods'
-		words.push(owner.clone() if method.isStatic else method.name.clone())
+		words.push(owner.clone() if method.isStatic and not primitive else method.name.clone())
 	end 'methods'
 	for member in extension.statics 'statics'
-		if ast.visibilityOf(member.visibility) != ast.Visibility.unexported then words.push(owner.clone())
+		if ast.visibilityOf(member.visibility) != ast.Visibility.unexported then words.push(member.name.clone() if primitive else owner.clone())
 	end 'statics'
 	for alias in extension.aliases 'aliases'
-		if ast.visibilityOf(alias.visibility) != ast.Visibility.unexported then words.push(owner.clone())
+		if ast.visibilityOf(alias.visibility) != ast.Visibility.unexported then words.push(alias.name.clone() if primitive else owner.clone())
 	end 'aliases'
 end 'addForeignMembers'
 

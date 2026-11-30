@@ -40,7 +40,7 @@ end 'scanOfText'
 
 test 'a scan of a library file reads the names it declares, and the members that its extensions of other types export, in every branch of a directive'
 	let scan = scanOfText(scannedText("String"))
-	table.assertEqStr(wordsText(scan.words()), expected: "util area String branch ", label: "the words of a module whose extension is of String")
+	table.assertEqStr(wordsText(scan.words()), expected: "util Box area String branch ", label: "the words of a module whose extension is of String")
 	let named = scan.namedModules(libraryHeads())
 	if named.count() != 2 or not named.contains(10 as Count) or not named.contains(11 as Count) 'named'
 		panic("a file that writes chained.reach names {named.count()} modules, not the core and chained")
@@ -48,7 +48,7 @@ test 'a scan of a library file reads the names it declares, and the members that
 end 'a scan of a library file reads the names it declares, and the members that its extensions of other types export, in every branch of a directive'
 
 test 'a scan of a library file leaves out the members of the types it declares'
-	table.assertEqStr(wordsText(scanOfText(scannedText("Box")).words()), expected: "util ", label: "the words of a module whose extension is of its own type, which it does not mark")
+	table.assertEqStr(wordsText(scanOfText(scannedText("Box")).words()), expected: "util Box ", label: "the words of a module whose extension is of its own type")
 	let scan = scanOfText("export function plain() returns int\n\treturn 1\nend 'plain'\n")
 	let named = scan.namedModules(libraryHeads())
 	if named.count() != 1 or not named.contains(10 as Count) 'core'
@@ -63,10 +63,15 @@ test 'a static member of an extension of another type is reached by the type, wh
 	table.assertEqStr(wordsText(scan.words()), expected: "FilePath extension ", label: "the words of an extension with a static function, a typealias and a method")
 end 'a static member of an extension of another type is reached by the type, which a program writes to call it'
 
-test 'a top-level name with no mark is no word: no program can name it'
-	let scan = scanOfText("function moved() returns int\n\treturn 1\nend 'moved'\n\nlet exchange = 2\n\nexport type Kept\n\tvar n as int\nend 'Kept'\n\npublic enum Shown\n\tone\nend 'Shown'\n")
-	table.assertEqStr(wordsText(scan.words()), expected: "Kept Shown ", label: "the words of a module with names it does not mark")
-end 'a top-level name with no mark is no word: no program can name it'
+test 'a top-level function or let with no mark is no word, and a type with no mark is one'
+	let scan = scanOfText("function moved() returns int\n\treturn 1\nend 'moved'\n\nlet exchange = 2\n\ntype Hidden\n\tvar n as int\nend 'Hidden'\n\npublic enum Shown\n\tone\nend 'Shown'\n")
+	table.assertEqStr(wordsText(scan.words()), expected: "Hidden Shown ", label: "the words of a module with names it does not mark")
+end 'a top-level function or let with no mark is no word, and a type with no mark is one'
+
+test 'a static member of an extension of a primitive is its own name, which an alias of the primitive reaches'
+	let scan = scanOfText("extension int\n\tpublic static function fromString(text String) returns Self\n\t\treturn 0\n\tend 'fromString'\nend 'int'\n")
+	table.assertEqStr(wordsText(scan.words()), expected: "fromString ", label: "the words of an extension of int")
+end 'a static member of an extension of a primitive is its own name, which an alias of the primitive reaches'
 
 test 'a scan of a library file with a syntax error reads its declarations all the same'
 	let scan = scanOfText("public function stray() returns int\n\treturn 2\nend 'stray'\n\nexport let = 6\n")

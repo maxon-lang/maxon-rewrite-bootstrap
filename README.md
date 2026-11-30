@@ -944,12 +944,14 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   nothing (`project.scanModule`, `libscan.maxon`; the layout says what a line declares, since a declaration starts a line, its
   members are the lines one tab deeper and a branch of a `#if` is one tab deeper than its directives). The scan is a stage of
   each library module (`scan`), which waits for nothing and so runs beside the program's parses, and it gives the module the
-  words that reach it: its top-level names that it marks `public` or `export`, which is how a program names a type, a
-  function or a constant of it (a name with no mark is the module's own, so a program's local or a built-in that shares it,
-  `exchange`, reaches nothing), and the exported members of its extensions of a type that the module does not declare (a
+  words that reach it: its top-level names, which is how a program names a type, a function or a constant of it, but for a
+  function or a let with no visibility mark, the module's own, so that a program's local or a built-in that shares its name
+  (`exchange`) reaches nothing (a type with no mark is a word still, so that a program that names one is told it is hidden,
+  E3008, as maxon tells it), and the exported members of its extensions of a type that the module does not declare (a
   built-in type, or a type of another module), which a program calls without naming the module: a method by its name, and a
   static function, a static let or a typealias by the name of the type it extends, which a program writes to name it
-  (`FilePath.create`, where `create` would reach the module from every call of a create). The members of a type that the module declares are no words: a
+  (`FilePath.create`, where `create` would reach the module from every call of a create), but for a primitive's, which a
+  program names after an alias of the primitive (`Integer.fromString`). The members of a type that the module declares are no words: a
   program that has a value of the type got it from a module that names this one, or wrote the type's name. The lines of every
   branch of a `#if` count, whatever the target. The scan also gives the modules its source may name (each module whose
   qualifier's first name it writes before a dot and a name, comments included, and the core, a superset of what its resolve
