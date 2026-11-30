@@ -2,18 +2,29 @@
 // typealias it names at the top of a module where the typealias's target is an instance of a generic type, and noBrand for
 // any other type.
 export function brandOfTypeRef(p ast.Project, ms ast.ModuleState, tr ast.NodeID, t ast.TypeID) returns ast.Brand
+	return brandOfWrittenType(p, ms: ms, tr: tr, t: t, nested: false)
+end 'brandOfTypeRef'
+
+// brandOfFieldTypeRef is the brand that the type written at tr gives the field it declares: as brandOfTypeRef, and also a
+// typealias nested in a type's body, which in maxon brands a field declared with it and no other place.
+export function brandOfFieldTypeRef(p ast.Project, ms ast.ModuleState, tr ast.NodeID, t ast.TypeID) returns ast.Brand
+	return brandOfWrittenType(p, ms: ms, tr: tr, t: t, nested: true)
+end 'brandOfFieldTypeRef'
+
+function brandOfWrittenType(p ast.Project, ms ast.ModuleState, tr ast.NodeID, t ast.TypeID, nested bool) returns ast.Brand
 	if tr == 0 or not ast.mayCarryBrand(p.types, t: t) or ast.typeRefIsTuple(ms.tree(), id: tr) then return ast.noBrand
 	if ms.tree().listLen(ast.typeRefTypeArgsRef(ms.tree(), id: tr)) > 0 then return ast.noBrand
 	match ast.nodeDecl(p, ms: ms, node: tr as Count) 'decl'
-		some(ref) then return brandOfAlias(p, ms: ms, ref: ref)
+		some(ref) then return brandOfAlias(p, ms: ms, ref: ref, nested: nested)
 		none then return ast.noBrand
 	end 'decl'
-end 'brandOfTypeRef'
+end 'brandOfWrittenType'
 
 // brandOfAlias is the brand of the declaration ref where it is a typealias of an instance of a generic type at the top of a
-// module, and noBrand otherwise.
-function brandOfAlias(p ast.Project, ms ast.ModuleState, ref ast.DeclRef) returns ast.Brand
-	if not ast.declIsAlias(p, ref: ref) or ast.isNestedAlias(ast.declName(p, ref: ref)) then return ast.noBrand
+// module, or where nested, in a type's body, and noBrand otherwise.
+function brandOfAlias(p ast.Project, ms ast.ModuleState, ref ast.DeclRef, nested bool) returns ast.Brand
+	if not ast.declIsAlias(p, ref: ref) then return ast.noBrand
+	if not nested and ast.isNestedAlias(ast.declName(p, ref: ref)) then return ast.noBrand
 	let target = match ast.declType(p, ms: ms, ref: ref) 'target'
 		some(t) gives t
 		none gives ast.noType
@@ -27,7 +38,7 @@ end 'brandOfAlias'
 function declareElemBrand(p ast.Project, mutates ms ast.ModuleState, ad ast.AliasDecl, ref ast.DeclRef)
 	if ad.instance == 0 or ast.typeRefIsTuple(ms.tree(), id: ad.instance) then return
 	let args = ast.typeRefTypeArgsRef(ms.tree(), id: ad.instance)
-	if ms.tree().listLen(args) == 0 or brandOfAlias(p, ms: ms, ref: ref) == ast.noBrand then return
+	if ms.tree().listLen(args) == 0 or brandOfAlias(p, ms: ms, ref: ref, nested: false) == ast.noBrand then return
 	let target = brandTarget(p, ms: ms, b: ast.brandOfDecl(ref))
 	let elem = brandOfTypeRef(p, ms: ms, tr: ms.tree().listAt(args, index: 0) as ast.NodeID, t: ast.typeArgAt(ms.types, reads: p.types, t: target, index: 0))
 	if elem != ast.noBrand then ms.tables.setElemBrand(ref.ordinal, b: elem)
@@ -80,7 +91,7 @@ end 'nameBrand'
 function typeNameBrand(p ast.Project, ms ast.ModuleState, node ast.NodeID) returns ast.Brand
 	if node == 0 then return ast.noBrand
 	match ast.nodeDecl(p, ms: ms, node: node as Count) 'decl'
-		some(ref) then return brandOfAlias(p, ms: ms, ref: ref)
+		some(ref) then return brandOfAlias(p, ms: ms, ref: ref, nested: false)
 		none then return ast.noBrand
 	end 'decl'
 end 'typeNameBrand'
@@ -149,8 +160,8 @@ end 'brandTarget'
 
 // brandName is how a message names the typealias of brand b, and a view by its type and the typealias it views.
 function brandName(p ast.Project, b ast.Brand) returns String
-	if ast.isViewBrand(b) then return "{viewTypeName} (the view of {ast.declName(p, ref: ast.brandDecl(b))})"
-	return ast.declName(p, ref: ast.brandDecl(b))
+	if ast.isViewBrand(b) then return "{viewTypeName} (the view of {ast.nestedAliasMember(ast.declName(p, ref: ast.brandDecl(b)))})"
+	return ast.nestedAliasMember(ast.declName(p, ref: ast.brandDecl(b))).clone()
 end 'brandName'
 
 let viewTypeName = "__ManagedMemory"
@@ -159,7 +170,7 @@ let viewTypeName = "__ManagedMemory"
 // library declares it, and with its module otherwise.
 function brandSpelling(c Checker, p ast.Project, b ast.Brand) returns String
 	let ref = ast.brandDecl(b)
-	let name = ast.declName(p, ref: ref)
+	let name = ast.nestedAliasMember(ast.declName(p, ref: ref)).clone()
 	if ref.module == c.modID or ref.module == diag.stdlibID or p.modules[ast.modIndex(ref.module)].isLibrary 'bare'
 		return name
 	end 'bare'

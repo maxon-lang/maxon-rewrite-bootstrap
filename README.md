@@ -4427,7 +4427,7 @@ variable over a `Rows` and what `push` and `set` store into one carry that brand
 brand, which only a view through the same typealias meets. A call of a `let` bound to a named function takes that
 function's parameters' brands, and a method meets an interface's requirement only where the brands both declare agree
 (`E3016`). Only the check knows brands (`ast.Brand`, the handle of the typealias's declaration): the type table, the IR, the
-instance table and the code see the instance. A typealias in the body of a type or an extension gives no brand, as in maxon.
+instance table and the code see the instance. A typealias nested in the body of a type brands only a field declared with it, as in maxon: reading the field gives its brand and storing a value of another brand into it is refused, while a local, a parameter or a result written through it carries no brand.
 
 **What a closure captures.** A closure's body is a function of its own that sees the variables around it by capturing them when the closure is made. A closure
 never copies what it captures on its own:
