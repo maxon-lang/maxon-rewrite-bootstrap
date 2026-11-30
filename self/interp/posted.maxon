@@ -294,10 +294,22 @@ function postedDrop(mutates vm Vm, record Count)
 	postedQueue(vm, record: record)
 end 'postedDrop'
 
-// entryServicePostedHold gives a posted record its hold on its service.
+// entryServicePostedHold gives a posted record its hold on its service, as the runtime's servicePostedHold: where the handle it
+// was made through is stale, the service has completed, and the record is moved to the ended record, where it is dropped
+// unhandled.
 function entryServicePostedHold(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let record = recordArg(vm, f: f, x: x, i: 0)
-	addOwner(vm, svc: vm.posted.svc(record))
+	let svc = try handleService(vm, f: f, x: x, i: 1, what: "a posted message's service")
+	if svc != vm.posted.svc(record) 'moved'
+		if not isEndedRecord(vm, svc: svc) 'other'
+			panic("interp: a posted record made for one service is held through the handle of another")
+		end 'other'
+		try vm.posted.services.set(record, value: svc) otherwise panic("interp: no posted record {record}")
+		var cowns = CountList.create(0)
+		cowns.push(svc)
+		vm.behaviours.cowns[record] = cowns
+	end 'moved'
+	addOwner(vm, svc: svc)
 	giveNum(vm, x: x, n: argNum(vm, f: f, x: x, i: 0))
 end 'entryServicePostedHold'
 
@@ -313,7 +325,11 @@ end 'entryServicePostedCancel'
 function entryServicePostedStart(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let svc = stateService(vm, f: f, x: x, what: "rt.service.postedStart")
 	let b = try startMessage(vm, svc: svc, posted: true)
-	let horizon = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
+	var horizon = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
+	if isEndedRecord(vm, svc: svc) 'ended'
+		// A record moved to the ended record (entryServicePostedHold) is no horizon there: the ended record holds no pending words.
+		horizon = 0
+	end 'ended'
 	let at = try vm.h.oData.get(svc) otherwise panic("interp: a service past the heap")
 	let ends = postedStarts(vm.h.shareds[at], horizon: horizon, b: b)
 	vm.posted.clear(b, bit: postedListedBit)
@@ -348,11 +364,12 @@ end 'postedStarts'
 // registers a watch, and queues it at once where the handle is stale. The watch holds no count on the service it watches.
 function entryServiceNotifyStopped(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let record = recordArg(vm, f: f, x: x, i: 1)
-	if handleStale(vm, f: f, x: x, i: 0) 'completed'
+	let svc = try handleService(vm, f: f, x: x, i: 0, what: "a watch of a stop")
+	if isEndedRecord(vm, svc: svc) 'completed'
 		postedQueue(vm, record: record)
 		return
 	end 'completed'
-	vm.postedWatches.watched.push(serviceAt(vm, f: f, x: x, i: 0))
+	vm.postedWatches.watched.push(svc)
 	vm.postedWatches.records.push(record)
 end 'entryServiceNotifyStopped'
 

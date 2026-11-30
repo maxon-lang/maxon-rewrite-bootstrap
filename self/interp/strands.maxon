@@ -526,26 +526,48 @@ function serviceAt(vm Vm, f ir.IrFunction, x ir.Instr, i Count) returns Count
 	return vm.services[index]
 end 'serviceAt'
 
-// handleStale is whether the handle an entry is given as its argument i is of a service that has completed, which a send
-// finds stopped and a watch completed, and whose object may be freed.
-function handleStale(vm Vm, f ir.IrFunction, x ir.Instr, i Count) returns bool
-	return argNum(vm, f: f, x: x, i: i) != handleOf(vm, svc: serviceAt(vm, f: f, x: x, i: i))
-end 'handleStale'
+// handleService is the service of the handle an entry is given as its argument i, by the one check of its generation that
+// every entry given a handle makes, as every entry of the runtime's compares it before it reads the record: the live
+// service, or, where the handle is stale, the ended record (endedRecord), since the service has completed and its object may
+// be freed. A send to the ended record is stopped, a stop of it closes nothing, a watch of it is given at once and a post to
+// it is dropped unhandled, as on the runtime's.
+function handleService(mutates vm Vm, f ir.IrFunction, x ir.Instr, i Count, what String) returns Count throws Halt
+	let svc = serviceAt(vm, f: f, x: x, i: i)
+	if argNum(vm, f: f, x: x, i: i) != handleOf(vm, svc: svc) 'stale'
+		return endedRecord(vm)
+	end 'stale'
+	return try shared(vm, o: svc, kind: kindCown, what: what)
+end 'handleService'
 
-// handleArg is the live service of the handle an entry is given as its argument i.
-function handleArg(mutates vm Vm, f ir.IrFunction, x ir.Instr, i Count, what String) returns Count throws Halt
-	return try shared(vm, o: serviceAt(vm, f: f, x: x, i: i), kind: kindCown, what: what)
-end 'handleArg'
+// endedRecord is the interpreter's counterpart of the table's ended record (runtime/servicetable.maxon, newEndedRecord): a
+// service that has ended for good, in no entry of the table, so no handle names it, with no state, its mailbox closed, stopped
+// at once, its arms taken back and its own end done, and the life hold it never drops. It is never freed and is left out of
+// the leak check.
+function endedRecord(mutates vm Vm) returns Count
+	if vm.endedService == 0 'make'
+		let o = newSharedBox(vm, kind: kindCown)
+		vm.h.oImmortal[o] = true
+		let at = vm.h.oData[o]
+		vm.h.shareds[at].gate = serviceClosed
+		vm.h.shareds[at].stoppedNow = true
+		vm.h.shareds[at].armedEnded = true
+		vm.h.shareds[at].ownEnded = true
+		vm.endedService = o
+	end 'make'
+	return vm.endedService
+end 'endedRecord'
+
+// isEndedRecord is whether the service an entry found by its handle (handleService) is the ended record: the service has
+// completed.
+function isEndedRecord(vm Vm, svc Count) returns bool
+	return svc == vm.endedService
+end 'isEndedRecord'
 
 // entryServiceReserve takes a place in a service's mailbox for a message, unless the service is shut down, which it gives as
 // the case of SendError plus 1, and else gives the service's record (Vm.setRecord), and slows the sender of a service that is
 // behind or muted (senderSlowed).
 function entryServiceReserve(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
-	if handleStale(vm, f: f, x: x, i: 0) 'stale'
-		giveNum(vm, x: x, n: caseWord(ast.sendServiceStopped))
-		return
-	end 'stale'
-	let svc = try handleArg(vm, f: f, x: x, i: 0, what: "a send")
+	let svc = try handleService(vm, f: f, x: x, i: 0, what: "a send")
 	let at = vm.h.oData[svc]
 	let gate = vm.h.shareds[at].gate
 	if gate >= serviceClosed 'closed'
@@ -568,9 +590,10 @@ end 'entryServiceReserve'
 // reserve gives for a place taken (sendRecordFloor, self/ir/services.maxon), which the interpreter's records stand for.
 let recordWord = 4096 as ir.Word
 
-// entryServiceRecord gives the record of a service's handle, which the interpreter's handle is itself.
+// entryServiceRecord gives the record of a service's handle: the ended record where the handle is stale, which a posted record
+// made through it then names.
 function entryServiceRecord(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
-	let svc = try handleArg(vm, f: f, x: x, i: 0, what: "a service's record")
+	let svc = try handleService(vm, f: f, x: x, i: 0, what: "a service's record")
 	vm.setRecord(result(x), o: svc)
 end 'entryServiceRecord'
 
@@ -601,11 +624,7 @@ end 'entryServiceNewPending'
 // entryServiceTryReserve is the send of a kind with a policy: a place is taken as entryServiceReserve takes it while the
 // service is not behind, and while it is, none is, and the send asks the policy (sendBehind).
 function entryServiceTryReserve(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
-	if handleStale(vm, f: f, x: x, i: 0) 'stale'
-		giveNum(vm, x: x, n: caseWord(ast.sendServiceStopped))
-		return
-	end 'stale'
-	let svc = try handleArg(vm, f: f, x: x, i: 0, what: "a send")
+	let svc = try handleService(vm, f: f, x: x, i: 0, what: "a send")
 	let at = vm.h.oData[svc]
 	let gate = vm.h.shareds[at].gate
 	if gate >= serviceClosed 'closed'
@@ -638,11 +657,7 @@ end 'entryServiceTurn'
 // mark counts every place and the end waits for it.
 function entryServicePutPending(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let box = argRef(vm, f: f, x: x, i: 2)
-	if handleStale(vm, f: f, x: x, i: 0) 'stale'
-		giveRef(vm, x: x, o: box)
-		return
-	end 'stale'
-	let svc = try handleArg(vm, f: f, x: x, i: 0, what: "a send")
+	let svc = try handleService(vm, f: f, x: x, i: 0, what: "a send")
 	let slot = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
 	let at = vm.h.oData[svc]
 	let gate = vm.h.shareds[at].gate
@@ -676,11 +691,12 @@ end 'entryServiceTakePending'
 
 // entryServicePendingHeld gives whether a pending word holds a message.
 function entryServicePendingHeld(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
-	if handleStale(vm, f: f, x: x, i: 0) 'stale'
+	let svc = try handleService(vm, f: f, x: x, i: 0, what: "a send")
+	if isEndedRecord(vm, svc: svc) 'ended'
+		// The ended record holds no pending word.
 		giveFlag(vm, x: x, b: false)
 		return
-	end 'stale'
-	let svc = try handleArg(vm, f: f, x: x, i: 0, what: "a send")
+	end 'ended'
 	let slot = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
 	giveFlag(vm, x: x, b: vm.h.shareds[vm.h.oData[svc]].pending[slot] != 0)
 end 'entryServicePendingHeld'
@@ -969,11 +985,7 @@ end 'mutedBehaviours'
 // entryServiceShutdown gives whether it closed the service's mailbox, as the runtime's does: then the compiled code queues
 // the behaviour that ends the state, whose place the close took.
 function entryServiceShutdown(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
-	if handleStale(vm, f: f, x: x, i: 0) 'stale'
-		giveFlag(vm, x: x, b: false)
-		return
-	end 'stale'
-	let svc = try handleArg(vm, f: f, x: x, i: 0, what: "a shutdown")
+	let svc = try handleService(vm, f: f, x: x, i: 0, what: "a shutdown")
 	let closed = closeService(vm, svc: svc)
 	giveFlag(vm, x: x, b: closed)
 end 'entryServiceShutdown'
@@ -993,13 +1005,13 @@ end 'closeService'
 // finishes, listed on its service, which the completion of the service finishes, and at once where the handle is stale. Its
 // cancel finishes it and takes it off.
 function entryServiceStopped(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
-	let svc = serviceAt(vm, f: f, x: x, i: 0)
+	let svc = try handleService(vm, f: f, x: x, i: 0, what: "a watch of a stop")
 	let row = vm.promises.add(0)
 	vm.promises.started[row] = true
 	vm.promises.watches[row] = svc
 	let o = vm.h.newObject(kindPromise, site: vm.site())
 	vm.h.oData[o] = row
-	if handleStale(vm, f: f, x: x, i: 0) 'completed'
+	if isEndedRecord(vm, svc: svc) 'completed'
 		finishPromise(vm, row: row)
 	end 'completed' else 'watched'
 		vm.h.shareds[vm.h.oData[svc]].watchers.push(row)
@@ -1061,10 +1073,14 @@ end 'completed'
 // it counts until that one completes. A service that has completed already is not counted.
 function entryServiceAdopt(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let parent = messageOf(vm, t: vm.cur)
-	if parent == 0 or handleStale(vm, f: f, x: x, i: 0) 'none'
+	if parent == 0 'task'
 		return
-	end 'none'
-	let child = vm.h.oData[serviceAt(vm, f: f, x: x, i: 0)]
+	end 'task'
+	let svc = try handleService(vm, f: f, x: x, i: 0, what: "an adoption")
+	if isEndedRecord(vm, svc: svc) 'completed'
+		return
+	end 'completed'
+	let child = vm.h.oData[svc]
 	if vm.h.shareds[child].parent != 0 'twice'
 		panic("interp: a service adopted by a second parent: an owner is ended once")
 	end 'twice'
@@ -1100,11 +1116,7 @@ let stopStoppedWord = 1 as ir.Word
 let shedStoppedWord = 3 as ir.Word
 
 function entryServiceStopNow(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
-	if handleStale(vm, f: f, x: x, i: 0) 'stale'
-		giveFlag(vm, x: x, b: false)
-		return
-	end 'stale'
-	let svc = try handleArg(vm, f: f, x: x, i: 0, what: "a stop")
+	let svc = try handleService(vm, f: f, x: x, i: 0, what: "a stop")
 	let closed = try stopServiceNow(vm, svc: svc)
 	giveFlag(vm, x: x, b: closed)
 end 'entryServiceStopNow'
@@ -1220,7 +1232,7 @@ end 'entryServiceStateHeld'
 // entryServiceEnding gives a service whose state type implements Ends its finish, which ends the state in place of its drop
 // where the service is freed with the state still in it, as a cown's dropWith: destructor ends its value.
 function entryServiceEnding(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
-	let svc = try handleArg(vm, f: f, x: x, i: 0, what: "the ending of a service")
+	let svc = try handleService(vm, f: f, x: x, i: 0, what: "the ending of a service")
 	giveEnding(vm, f: f, x: x, cown: svc)
 end 'entryServiceEnding'
 

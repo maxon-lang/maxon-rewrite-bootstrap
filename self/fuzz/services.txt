@@ -13,7 +13,7 @@
 // that the service defers with reply.later() and parks in its state, which a settle answers; at the end it settles every
 // service and awaits them all: each is answered once, with a value, busy or serviceStopped, a deferred one parked in a service
 // that stopped by the drop of its state. main then ends the owners of the services: it shuts each down, and waits for each
-// to end.
+// to end, and last posts through their stale handles, a watch's message and a timer's, which are dropped unhandled.
 export typealias Amount = int(0 to 1000000)
 
 typealias Parked = Array with Reply with Amount
@@ -302,6 +302,9 @@ function main() returns ExitCode
 	for p in parks 'parks'
 		_ = try await p otherwise continue 'parks'
 	end 'parks'
+	let h0 = n0.handle
+	let h1 = n1.handle
+	let h2 = n2.handle
 	n0.handle.shutdown()
 	n1.handle.shutdown()
 	n2.handle.shutdown()
@@ -310,5 +313,9 @@ function main() returns ExitCode
 	n2.wait()
 	n1.wait()
 	n0.wait()
+	// Every handle is stale now: a watch and posts through them find their services ended, and the posts are dropped.
+	h1.notifyStopped(h0.post(Node.Message.settle))
+	let late = Timer.notifyAfter(1, message: h2.post(Node.Message.settle))
+	late.cancel()
 	return 0
 end 'main'

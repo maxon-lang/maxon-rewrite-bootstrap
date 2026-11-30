@@ -990,7 +990,8 @@ function servicePostedStart(state Count, horizon Count) returns Count
 	if (postedMark(record) and postedExcessLive) != 0 'excess'
 		stepLive(context, change: stepDown)
 	end 'excess'
-	if horizon != 0 and __Raw.loadWord(pendingBox(handle), offset: pendingOffset(__Raw.wrappingSub(horizon, right: 1))) == record 'horizon'
+	// A record moved to the ended record (servicePostedHold) is no horizon there: the ended record holds no pending words.
+	if horizon != 0 and handle != endedServiceRecord() and __Raw.loadWord(pendingBox(handle), offset: pendingOffset(__Raw.wrappingSub(horizon, right: 1))) == record 'horizon'
 		__Raw.storeWord(pendingBox(handle), offset: pendingOffset(__Raw.wrappingSub(horizon, right: 1)), value: noHorizon)
 	end 'horizon'
 	if closed or (postedMark(record) and postedCancelled) != 0 or stoppedNow(handle) or armedHasEnded(handle) or not serviceStateHeld(state) 'dropped'
