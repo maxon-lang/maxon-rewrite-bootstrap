@@ -1528,8 +1528,8 @@ end 'head'
 type Box uses T where T implements Maker
 	let item as T
 
-	static function create(item T) returns Self where T implements Copyable
-		return Self{item: item.clone()}
+	static function create(item T) returns Self
+		return Self{item: item}
 	end 'create'
 
 	function first() returns Integer
@@ -1540,7 +1540,7 @@ end 'Box'
 typealias BuilderBox = Box with Builder
 
 function main() returns ExitCode
-	return try BuilderBox.create(Builder.create(42)).first() as ExitCode otherwise panic("out of range")
+	return BuilderBox.create(Builder.create(42)).first() as ExitCode
 end 'main'
 ```
 ```maxoncstderr

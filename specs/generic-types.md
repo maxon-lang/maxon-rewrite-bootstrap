@@ -5344,6 +5344,7 @@ ok=11 err=1
 ```
 
 <!-- test: error.a-type-parameter-belongs-to-the-type-that-declares-it -->
+<!-- skip: language difference: a generic type written without its type arguments is refused where it is written (E2056), where maxon keeps a bare base that binds nothing and refuses a call on it that hands its parameters a value or needs a layout descriptor (E3162) (README, Where it differs from Maxon: a generic type is named with its arguments) -->
 <!-- positions: moved -->
 ⭐⭐ **`Array with U` IN ONE GENERIC TYPE AND `Array with V` IN ANOTHER ARE TWO TYPES, AND A DIAGNOSTIC
 MUST SAY WHICH.** A `typeParameter` is identified by a digest of `(declaring type, parameter name)`
@@ -5425,6 +5426,7 @@ error E3005: <fragment>:40:11: argument type mismatch for 'other': expected 'Num
 ```
 
 <!-- test: error.a-type-parameter-belongs-to-the-type-that-declares-it-swapped -->
+<!-- skip: language difference: a generic type written without its type arguments is refused where it is written (E2056), where maxon keeps a bare base that binds nothing and refuses a call on it that hands its parameters a value or needs a layout descriptor (E3162) (README, Where it differs from Maxon: a generic type is named with its arguments) -->
 <!-- positions: moved -->
 The RED-GATE CONTROL of the case above: the same program with the two type declarations exchanged, and
 the same pinned sentence, to the byte. `HoldA` is 14 lines and `HoldB` is 10 either way, so
@@ -6656,6 +6658,7 @@ refused
 ```
 
 <!-- test: a-generic-factory-pushes-a-copy-of-a-type-parameter-argument-it-also-reassigns -->
+<!-- skip: language difference: a generic type written without its type arguments is refused where it is written (E2056), where maxon keeps a bare base that binds nothing and refuses a call on it that hands its parameters a value or needs a layout descriptor (E3162) (README, Where it differs from Maxon: a generic type is named with its arguments) -->
 A generic factory that copies its `T` parameter into a local it reassigns and pushes the local into an array it builds owns neither the
 caller's cell nor a second reference to the pushed value: the caller's variable and the array each keep what
 they hold, and the leak gate is clean.
@@ -6974,6 +6977,7 @@ end 'main'
 ```
 
 <!-- test: a-generic-factory-stores-a-copy-of-a-type-parameter-argument-it-also-reassigns -->
+<!-- skip: language difference: a generic type written without its type arguments is refused where it is written (E2056), where maxon keeps a bare base that binds nothing and refuses a call on it that hands its parameters a value or needs a layout descriptor (E3162) (README, Where it differs from Maxon: a generic type is named with its arguments) -->
 A generic factory that copies its `T` parameter into a local it reassigns and then stores the local in the record it builds leaves the caller's
 variable and the record each holding their own reference, and the leak gate is clean.
 ```maxon

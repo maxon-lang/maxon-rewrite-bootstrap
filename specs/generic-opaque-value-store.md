@@ -1725,6 +1725,7 @@ end 'main'
 ```
 
 <!-- test: a-generic-types-own-name-literal-in-a-static-builds-like-self -->
+<!-- skip: language difference: a generic type written without its type arguments is refused where it is written (E2056), where maxon keeps a bare base that binds nothing and refuses a call on it that hands its parameters a value or needs a layout descriptor (E3162) (README, Where it differs from Maxon: a generic type is named with its arguments) -->
 A generic type's own name, written as a literal in its `Self`-returning static, builds the record exactly as `Self{}` does, field defaults included.
 ```maxon
 type Bag uses T
@@ -1849,6 +1850,7 @@ end 'main'
 ```
 
 <!-- test: a-generic-types-own-name-local-literal-is-served -->
+<!-- skip: language difference: a generic type written without its type arguments is refused where it is written (E2056), where maxon keeps a bare base that binds nothing and refuses a call on it that hands its parameters a value or needs a layout descriptor (E3162) (README, Where it differs from Maxon: a generic type is named with its arguments) -->
 A local bound to a literal spelled with the generic type's own name builds the record as `Self{…}` does.
 ```maxon
 type Bag uses T

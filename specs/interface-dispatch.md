@@ -4147,7 +4147,7 @@ function viaInterface(m Maker) returns Integer
 end 'viaInterface'
 
 function main() returns ExitCode
-	return try viaInterface(Builder.create(42)) as ExitCode otherwise panic("out of range")
+	return viaInterface(Builder.create(42)) as ExitCode
 end 'main'
 ```
 ```maxoncstderr
