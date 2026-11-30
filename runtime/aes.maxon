@@ -20,6 +20,13 @@ let featureHashAes = 16 as Count
 // That the vector instructions the ChaCha20 routine takes can run (chacha.maxon): SSSE3 and SSE4.1 on x64, NEON on arm64.
 let featureVectors = 32 as Count
 
+// That arm64's SHA-512 instructions can run (FEAT_SHA512, sha512.maxon), and that the probe has asked: on macOS the ask is a
+// sysctl, which allocates its name, so it is made on the first cpuHasSha512 alone (probeSha512) and not by the first hash,
+// whose allocations a program may count; elsewhere probeCpu answers it at once. x64 has none.
+let featureSha512 = 64 as Count
+
+let featureSha512Probed = 128 as Count
+
 #if arch(x64)
 	// cpuid's leaf 1 says in ecx (its register 2, written as a literal, which the lowering reads from the call) whether
 	// AES-NI, PCLMULQDQ, SSSE3 and SSE4.1 are there, and leaf 7 in ebx (its register 1) whether SHA is.
@@ -33,12 +40,15 @@ let featureVectors = 32 as Count
 
 	let cpuidShaBit = 0x20000000 as Count
 #else
-	// Linux gives the processor's features as the auxiliary vector's AT_HWCAP: AES and PMULL together, and SHA2.
+	// Linux gives the processor's features as the auxiliary vector's AT_HWCAP: AES and PMULL together, SHA2, and SHA512
+	// (HWCAP_SHA512, bit 21).
 	let auxHwcap = 16 as Count
 
 	let hwcapAes = 0x18 as Count
 
 	let hwcapSha2 = 0x40 as Count
+
+	let hwcapSha512 = 0x200000 as Count
 #endif
 
 let aesBlockBytes = 16 as Count
@@ -170,7 +180,7 @@ end 'cpuHasAes'
 
 #if arch(x64)
 	function probeCpu() returns Count
-		var found = featureProbed
+		var found = featureProbed or featureSha512Probed
 		let highest = __Raw.cpuid(0, subleaf: 0, register: 0)
 		if highest < cpuidFeatureLeaf then return found
 		let ecx = __Raw.cpuid(cpuidFeatureLeaf, subleaf: 0, register: 2)
@@ -187,7 +197,7 @@ end 'cpuHasAes'
 	#if os(Linux)
 		function probeCpu() returns Count
 			// NEON is part of every arm64 processor.
-			var found = featureProbed or featureVectors
+			var found = featureProbed or featureVectors or featureSha512Probed
 			var at = environment()
 			while __Raw.loadWord(at, offset: 0) != 0 'environment'
 				at = __Raw.wrappingAdd(at, right: wordBytes)
@@ -198,6 +208,7 @@ end 'cpuHasAes'
 					let hwcap = __Raw.loadWord(at, offset: wordBytes)
 					if (hwcap and hwcapAes) == hwcapAes then found = found or featureAes
 					if (hwcap and hwcapSha2) != 0 then found = found or featureSha
+					if (hwcap and hwcapSha512) != 0 then found = found or featureSha512
 				end 'hwcap'
 				at = __Raw.wrappingAdd(at, right: wordBytes * 2)
 			end 'auxiliary'
@@ -208,6 +219,18 @@ end 'cpuHasAes'
 		function probeCpu() returns Count
 			return featureProbed or featureAes or featureSha or featureVectors
 		end 'probeCpu'
+
+		// probeSha512 is whether the Mac has the SHA-512 instructions, as sysctl's hw.optional.arm.FEAT_SHA512 says (an int that
+		// is 1 where it does), with featureSha512Probed.
+		function probeSha512() returns Count
+			let name = cStringOf("hw.optional.arm.FEAT_SHA512")
+			var present = 0 as Count
+			var length = intBytes
+			let result = checkedInt(__Raw.callImport5("sysctlbyname", arg1: name, arg2: __Raw.addressOf(present), arg3: __Raw.addressOf(length), arg4: 0, arg5: 0))
+			free(name)
+			if failed(result) or (present and lowHalfMask) == 0 then return featureSha512Probed
+			return featureSha512Probed or featureSha512
+		end 'probeSha512'
 	#endif
 #endif
 

@@ -234,15 +234,36 @@ export function sha256HardwareAvailable() returns bool
 	#endif
 end 'sha256HardwareAvailable'
 
-function sha256HardwareInitialState(initial Sha2State) returns ByteArray
-	var bytes = ByteArray.create(sha256DigestBytes, zeroed: false)
+// sha512HardwareAvailable is whether SHA-512 and SHA-384 can compress on the processor's instructions: arm64's SHA-512
+// instructions (FEAT_SHA512), which x64 has none of.
+export function sha512HardwareAvailable() returns bool
+	#if arch(x64) or arch(arm64)
+		return __Builtins.cpuHasSha512()
+	#else
+		return false
+	#endif
+end 'sha512HardwareAvailable'
+
+// sha2HardwareAvailable is whether the algorithm can compress on the processor's instructions.
+function sha2HardwareAvailable(algorithm HashAlgorithm) returns bool
+	return match algorithm 'width'
+		sha256 gives sha256HardwareAvailable()
+		sha384 or
+		sha512 gives sha512HardwareAvailable()
+	end 'width'
+end 'sha2HardwareAvailable'
+
+// sha2HardwareInitialState is the state as the processor's rounds hold it: its eight words, each in wordBytes bytes, the
+// lowest first.
+function sha2HardwareInitialState(initial Sha2State, wordBytes Sha2WordBytes) returns ByteArray
+	var bytes = ByteArray.create(sha256StateWords * wordBytes, zeroed: false)
 	for word in initial 'eachWord'
-		_helpers.appendOrderedWord(bytes, word: word as OrderedWord, width: sha256WordBytes, order: _helpers.ByteOrder.littleEndian)
+		_helpers.appendOrderedWord(bytes, word: word as OrderedWord, width: wordBytes as _helpers.ByteWordWidth, order: _helpers.ByteOrder.littleEndian)
 	end 'eachWord'
 	return bytes
-end 'sha256HardwareInitialState'
+end 'sha2HardwareInitialState'
 
-// sha256HardwareInitialBytes is sha256HardwareInitialState of SHA-256's initial state: its eight words, each in four bytes,
+// sha256HardwareInitialBytes is sha2HardwareInitialState of SHA-256's initial state: its eight words, each in four bytes,
 // the lowest first, as the processor's rounds hold them.
 let sha256HardwareInitialBytes = ByteArray from [0x67, 0xe6, 0x09, 0x6a, 0x85, 0xae, 0x67, 0xbb, 0x72, 0xf3, 0x6e, 0x3c, 0x3a, 0xf5, 0x4f, 0xa5, 0x7f, 0x52, 0x0e, 0x51, 0x8c, 0x68, 0x05, 0x9b, 0xab, 0xd9, 0x83, 0x1f, 0x19, 0xcd, 0xe0, 0x5b]
 
@@ -316,8 +337,8 @@ public type Digest
 			sha384 gives sha384InitialState()
 			sha512 gives sha512InitialState()
 		end 'initial'
-		let hardware = algorithm == HashAlgorithm.sha256 and not software and sha256HardwareAvailable()
-		let hardwareState = sha256HardwareInitialState(initial) if hardware else ByteArray.create(0)
+		let hardware = not software and sha2HardwareAvailable(algorithm)
+		let hardwareState = sha2HardwareInitialState(initial, wordBytes: algorithm.wordBytes()) if hardware else ByteArray.create(0)
 		let pending = ByteArray.create((algorithm.blockBytes() * pendingCapacityBlocks) as ElementIndex, zeroed: false)
 		return Digest{algorithm: algorithm, state: initial, hardwareState: hardwareState, pending: pending, consumed: 0, finished: false}
 	end 'build'
@@ -394,7 +415,11 @@ public type Digest
 	function compress(mutates self, padded ByteArray, blockOff ElementIndex, blocks Count)
 		#if arch(x64) or arch(arm64)
 			if usesHardware() 'hardware'
-				__Builtins.sha256Blocks(hardwareState, padded, blockOff, blocks)
+				match algorithm 'instructions'
+					sha256 then __Builtins.sha256Blocks(hardwareState, padded, blockOff, blocks)
+					sha384 or
+					sha512 then __Builtins.sha512Blocks(hardwareState, padded, blockOff, blocks)
+				end 'instructions'
 				return
 			end 'hardware'
 		#endif
@@ -414,8 +439,9 @@ public type Digest
 	end 'compress'
 
 	function loadHardwareState(mutates self)
+		let wordBytes = algorithm.wordBytes()
 		for slot in 0 upto sha256StateWords 'eachWord'
-			let word = _helpers.readOrderedWord(hardwareState, off: slot * sha256WordBytes, width: sha256WordBytes, limit: hardwareState.count(), order: _helpers.ByteOrder.littleEndian) as Sha2Word
+			let word = _helpers.readOrderedWord(hardwareState, off: slot * wordBytes, width: wordBytes as _helpers.ByteWordWidth, limit: hardwareState.count(), order: _helpers.ByteOrder.littleEndian) as Sha2Word
 			state.set(slot, value: word)
 		end 'eachWord'
 	end 'loadHardwareState'

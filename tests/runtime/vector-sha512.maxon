@@ -1,8 +1,8 @@
 // The 64-bit lane add, and arm64's SHA-512 instructions (FEAT_SHA512: sha512h, sha512h2, sha512su0 and sha512su1) against
 // FIPS 180-4: one block of
 // "abc" compressed as Go's arm64 routine (crypto/internal/fips140/sha512, sha512block_arm64.s) schedules them, its state in
-// five vectors that take turns, its schedule in eight, and the digest compared with the standard's. Only macOS's
-// processors are known to have them before the runtime probes for them; elsewhere the check is passed over. A vector is no
+// five vectors that take turns, its schedule in eight, and the digest compared with the standard's, where the runtime's
+// probe finds the instructions (cpuHasSha512); elsewhere the check is passed over. A vector is no
 // parameter, so the rounds read and write their vectors in memory.
 //> addLanes64 ok
 //> sha-512 abc ok
@@ -32,16 +32,18 @@ function main() returns ExitCode
 	// The 64-bit lane add on every target (paddq, add .2d): each lane wraps alone, and no carry crosses into the other.
 	let sum = __Raw.vectorAddLanes64(__Raw.vectorOfWords(0xFFFFFFFFFFFFFFFF, high: 0x00000001FFFFFFFF), right: __Raw.vectorOfWords(1, high: 1))
 	testCheck("addLanes64", ok: __Raw.vectorWord(sum, lane: 0) == 0 and __Raw.vectorWord(sum, lane: 1) == 0x0000000200000000)
-	#if os(macOS)
-		testSha512()
-	#else
-		write(__Raw.loadWord(__Raw.stderrAddress(), offset: 0), text: "the processor is not known to have the SHA-512 instructions: the check is passed over\n")
-		testWrite("sha-512 abc ok\n")
+	#if arch(arm64)
+		if cpuHasSha512() 'instructions'
+			testSha512()
+			return 0
+		end 'instructions'
 	#endif
+	write(__Raw.loadWord(__Raw.stderrAddress(), offset: 0), text: "the processor has no SHA-512 instructions: the check is passed over\n")
+	testWrite("sha-512 abc ok\n")
 	return 0
 end 'main'
 
-#if os(macOS)
+#if arch(arm64)
 	function testSha512()
 		let state = alloc(test512StateBytes)
 		let saved = alloc(test512StateBytes)

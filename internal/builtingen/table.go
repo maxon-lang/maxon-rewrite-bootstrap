@@ -1435,6 +1435,11 @@ var tableFunctions = []function{
 	// little-endian words. A state of another size, or blocks past the end, ends the program.
 	{Owner: "Builtins", Name: "cpuHasSha", Static: true, Result: "Bool", Intrinsic: "CpuHasSha", Instead: "Digest.create(algorithm)"},
 	{Owner: "Builtins", Name: "sha256Blocks", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ByteBuffer", "_ ElementIndex", "_ Count"}, Intrinsic: "Sha256Blocks", Instead: "a Digest's update(bytes)"},
+	// SHA-512 on arm64's SHA-512 instructions (FEAT_SHA512), runtime/sha512.maxon, which SHA-384 shares: whether the processor
+	// has them (never on x64), and a count of 128-byte blocks of a buffer from an index compressed into a 64-byte state of
+	// eight little-endian words. A state of another size, or blocks past the end, ends the program.
+	{Owner: "Builtins", Name: "cpuHasSha512", Static: true, Result: "Bool", Intrinsic: "CpuHasSha512", Instead: "Digest.create(algorithm)"},
+	{Owner: "Builtins", Name: "sha512Blocks", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ByteBuffer", "_ ElementIndex", "_ Count"}, Intrinsic: "Sha512Blocks", Instead: "a Digest's update(bytes)"},
 	// ChaCha20 on the processor's vectors (runtime/chacha.maxon), minimaxon's own: whether the processor has the vector
 	// instructions it takes, and the data XORed with the key stream of a 32-byte key and a 12-byte nonce from a block counter,
 	// written into an output from an index, which may be the data itself, or XORed into a range of a buffer in place. A key,
@@ -1741,6 +1746,8 @@ var entries = []entry{
 	{"AesGcmOpenRange", "rt.aes.gcmOpenRange", "Source", roleCall, "(buffer ByteArray, from, until, key block, nonce, additional data) -> bool: whether the tag that ends the bytes from from to until is right, and only then their cipher text opened in place"},
 	{"CpuHasSha", "rt.sha.cpuHas", "Source", roleCall, "() -> bool: whether the processor has the SHA-256 instructions, which the first ask probes"},
 	{"Sha256Blocks", "rt.sha.blocks256", "Source", roleCall, "(state ByteArray, data ByteArray, at, blocks): the blocks of the data from at compressed into the state"},
+	{"CpuHasSha512", "rt.sha.cpuHas512", "Source", roleCall, "() -> bool: whether the processor has the SHA-512 instructions, which the first ask probes"},
+	{"Sha512Blocks", "rt.sha.blocks512", "Source", roleCall, "(state ByteArray, data ByteArray, at, blocks): the 128-byte blocks of the data from at compressed into the 64-byte state"},
 	{"CpuHasChaCha", "rt.chacha.cpuHas", "Source", roleCall, "() -> bool: whether the processor has the vector instructions of the ChaCha20 routine, which the first ask probes"},
 	{"ChaCha20Xor", "rt.chacha.xor", "Source", roleCall, "(output ByteArray, at, key, nonce, counter, data): the data XORed with the key stream, written from at"},
 	{"SystemRootsStatus", "rt.trust.rootsStatus", "Source", roleCall, "() -> status: the system roots' load's status, rootsUnloaded until a load"},
@@ -2100,6 +2107,8 @@ var runtimeFunctions = []runtimeFunction{
 	{"AesGcmOpenRange", "aesGcmOpenRange(buffer Count, from Count, until Count, keyBlock Count, nonce Count, additionalData Count) Bool"},
 	{"CpuHasSha", "cpuHasSha() Bool"},
 	{"Sha256Blocks", "sha256Blocks(state Count, data Count, dataAt Count, blocks Count)"},
+	{"CpuHasSha512", "cpuHasSha512() Bool"},
+	{"Sha512Blocks", "sha512Blocks(state Count, data Count, dataAt Count, blocks Count)"},
 	{"CpuHasChaCha", "cpuHasChaCha() Bool"},
 	{"ChaCha20Xor", "chacha20Xor(output Count, outputAt Count, key Count, nonce Count, counter Count, data Count)"},
 	{"SystemRootsStatus", "systemRootsStatus() Count"},

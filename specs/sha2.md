@@ -346,6 +346,7 @@ Stack trace:
 
 <!-- test: sha2.the-hardware-and-software-compressions-agree -->
 <!-- native: its interpreted run takes over 10 s (it is stopped at the run deadline), over the 2 s the gate may spend on one test: a million letters hashed twice in software -->
+<!-- skip: minimaxon compresses SHA-384 and SHA-512 on arm64's SHA-512 instructions where the processor has them (the README's Where it differs from Maxon), where the test asserts that they have no hardware compression -->
 <!-- tier: stdlib -->
 SHA-256 has two compressions: the SHA instructions (SHA-NI on x64, the ARMv8 SHA2 extension on arm64) where
 the CPU has them, and the portable one everywhere else. `Digest.create` takes the hardware one when it can,
@@ -358,20 +359,20 @@ typealias LengthList = Array with Count
 function toHex(bytes ByteArray) returns String
 	var text = ""
 	for byte in bytes 'eachByte'
-		text = "{text}{byte:02x}"
+		text.append("{byte:02x}")
 	end 'eachByte'
 	return text
 end 'toHex'
 
 function letters(count Count) returns ByteArray
-	var bytes = ByteArray.create(0)
+	let bytes = ByteArray.create(0)
 	for _ in 0 upto count 'eachLetter'
 		bytes.push(0x61)
 	end 'eachLetter'
 	return bytes
 end 'letters'
 
-function digestOf(mutates digest Digest, chunk ByteArray, times Count) returns String
+function digestOf(digest Digest, chunk ByteArray, times Count) returns String
 	for _ in 0 upto times 'eachChunk'
 		digest.update(chunk)
 	end 'eachChunk'
@@ -379,10 +380,8 @@ function digestOf(mutates digest Digest, chunk ByteArray, times Count) returns S
 end 'digestOf'
 
 function report(name String, chunk ByteArray, times Count)
-	var digest = Digest.create(HashAlgorithm.sha256)
-	let hardware = digestOf(digest, chunk: chunk, times: times)
-	var digest2 = Digest.build(HashAlgorithm.sha256, software: true)
-	let software = digestOf(digest2, chunk: chunk, times: times)
+	let hardware = digestOf(Digest.create(HashAlgorithm.sha256), chunk: chunk, times: times)
+	let software = digestOf(Digest.build(HashAlgorithm.sha256, software: true), chunk: chunk, times: times)
 	print("{name} [{hardware}] agree: {hardware == software}\n")
 end 'report'
 
@@ -407,12 +406,10 @@ function main() returns ExitCode
 	var disagreements = 0 as Count
 	for length in lengths 'eachLength'
 		let message = letters(length)
-		var digest = Digest.create(HashAlgorithm.sha256)
-		let hardware = digestOf(digest, chunk: message, times: 1)
-		var digest2 = Digest.build(HashAlgorithm.sha256, software: true)
-		let software = digestOf(digest2, chunk: message, times: 1)
+		let hardware = digestOf(Digest.create(HashAlgorithm.sha256), chunk: message, times: 1)
+		let software = digestOf(Digest.build(HashAlgorithm.sha256, software: true), chunk: message, times: 1)
 		if hardware != software 'differs'
-			disagreements = try disagreements + 1 otherwise panic("out of range")
+			disagreements = disagreements + 1
 		end 'differs'
 	end 'eachLength'
 	print("boundary disagreements={disagreements}\n")
