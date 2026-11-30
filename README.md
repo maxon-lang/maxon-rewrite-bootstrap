@@ -2148,7 +2148,17 @@ what a later pass such as reference counting or an optimization changes.
     run (and `maxTableSpan` of them) are a `switch.table`: a `switch` whose case values are consecutive from the first one's
     (the verifier holds it to that), the gaps the fallback's edge, which native code makes of an indexed jump (see "The machine
     IR"). **Tree**: the rest are halves of the runs, `cmp.lt` at the first value of the middle run, down to chains of
-    `maxRangeRuns`. A chain's tests keep the order of the source, an arm's runs together. The thresholds are measured on an
+    `maxRangeRuns`. A chain's tests keep the order of the source, an arm's runs together; a chain of at most `maxRangeRuns`
+    tests of one value each that none of the above serves is left as it is, and the pass looks for chains only in a function
+    with as many small blocks that end in a test for equality as a chain has beyond its first (`mayHoldSwitch`). No fold follows the
+    pass: the comparison that the branch of a lowered chain's first block was on, and the constants only it read, are removed
+    by the pass (`dropTest`), and the blocks no edge goes to any more are left out by the edit that writes the function. (A
+    fold and a jump threading after each function that the pass changed, and the rewrite of chains that it left the same, made
+    a self-build, `selfab --full` with 21 runs, 1.024 times as long, of which the pass's own phase was 28 ms of 9.7 s of task time, the
+    threading 53 ms and the fold 46 ms: the compilers that `selfab` times are built by the seed, so the forms are not in
+    their code, and what it measures is the pass's work on `self/`; now it is 1.008 times as long, pairs 0.981-1.028. A
+    compiler that holds the forms in its own code, with the pass off, builds `self/` 2.7% faster in wall time than one that does not.)
+    The thresholds are measured on an
     i7-8700 (x64 Windows), 20 million calls of a function of dense arms through a function value, `random` for values of an LCG,
     `cycle` for `i mod (n + 1)`, in nanoseconds a call: a chain at 3, 5, 8, 16 and 32 arms 15.7, 16.7, 17.6, 19.0, 21.1
     random and 8.9, 9.5, 10.0, 11.2 to 11.8, 13.5 cycle; a table 17.2 at 5, 18.0 at 8, 18.5 at 16 and 19.1 at 32 random and 9.0, 9.0, 9.1,

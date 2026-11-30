@@ -68,8 +68,9 @@ let noNextBlock = -1 as ir.Index
 function encodeAt(mutates u CodeUnit, fn MirFunction, mutates lay BlockLayout, k Count, stop Count, next ir.Index) returns Count
 	let after = nextCount(k)
 	if isEdgeJump(fn.instrs[k]) and lay.goesTo(fn, edge: refIndex(fn.instrs[k]), b: next) then return after
-	if isX64Form(fn.instrAt(k), form: X64Form.tableEntry) 'entry'
-		lay.tableEntries.push(lay.label(fn, edge: refIndex(fn.instrAt(k))) as LabelID)
+	let x = fn.instrAt(k)
+	if isX64Form(x, form: X64Form.tableEntry) 'entry'
+		lay.tableEntries.push(lay.label(fn, edge: refIndex(x)) as LabelID)
 		return after
 	end 'entry'
 	if after < stop 'pair'
@@ -88,8 +89,8 @@ function encodeAt(mutates u CodeUnit, fn MirFunction, mutates lay BlockLayout, k
 		encodeXorReg32Reg32(u.asm.code, dest: r, src: r)
 		return after
 	end 'zero'
-	encodeMachineInstr(u, fn: fn, lay: lay, x: fn.instrs[k])
-	if isX64Form(fn.instrAt(k), form: X64Form.jmpReg) 'table'
+	encodeMachineInstr(u, fn: fn, lay: lay, x: x)
+	if isX64Form(x, form: X64Form.jmpReg) 'table'
 		u.asm.writeTable(lay.tableLabel, entries: lay.tableEntries)
 		lay.tableEntries.clear()
 	end 'table'

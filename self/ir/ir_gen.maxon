@@ -1942,9 +1942,7 @@ end 'newBranchWith'
 // last, and otherwise jumps through the table. Its edges pass no arguments; newSwitchWith takes them.
 export function newSwitch(indexed bool, value Reg, casesFirst Index, casesCount Index, fallback BlockID) returns Term
 	var r = Term.make(TermKind.termSwitch)
-	if indexed 'indexed'
-		r.flags = r.flags or flagIndexed
-	end 'indexed'
+	if indexed then r.flags = r.flags or flagIndexed
 	r.value = value
 	r.first = casesFirst
 	r.count = casesCount
@@ -1958,9 +1956,7 @@ end 'newSwitch'
 // last, and otherwise jumps through the table.
 export function newSwitchWith(indexed bool, value Reg, casesFirst Index, casesCount Index, fallback BlockID, fallbackArgsStart Index, fallbackArgsCount Index) returns Term
 	var r = Term.make(TermKind.termSwitch)
-	if indexed 'indexed'
-		r.flags = r.flags or flagIndexed
-	end 'indexed'
+	if indexed then r.flags = r.flags or flagIndexed
 	r.value = value
 	r.first = casesFirst
 	r.count = casesCount
@@ -3285,9 +3281,7 @@ export function branchFalseArgsCount(t Term) returns Count
 end 'branchFalseArgsCount'
 
 export function switchIndexed(t Term) returns bool
-	if t.kind != TermKind.termSwitch 'kind'
-		wrongTerm("switchIndexed", found: t.kind)
-	end 'kind'
+	if t.kind != TermKind.termSwitch then wrongTerm("switchIndexed", found: t.kind)
 	return (t.flags and flagIndexed) != 0
 end 'switchIndexed'
 
@@ -6530,9 +6524,7 @@ export function termText(f IrFunction, t Term) returns String
 	end 'termBranch'
 	if t.kind == TermKind.termSwitch 'termSwitch'
 		var text = "switch"
-		if switchIndexed(t) 'indexed'
-			text = "{text}.table"
-		end 'indexed'
+		if switchIndexed(t) then text = "{text}.table"
 		text = "{text} %{switchValue(t)} [{f.casesText(switchCasesStart(t), count: switchCasesCount(t))}] default b{switchFallback(t)}"
 		if switchFallbackArgsCount(t) > 0 'fallbackArgs'
 			text = "{text}({f.regsText(switchFallbackArgsStart(t), count: switchFallbackArgsCount(t))})"

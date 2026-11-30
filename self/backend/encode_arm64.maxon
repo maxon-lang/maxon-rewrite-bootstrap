@@ -69,8 +69,9 @@ end 'arm64EncodeBlocks'
 function arm64EncodeAt(mutates u CodeUnit, fn MirFunction, mutates lay BlockLayout, k Count, stop Count, next ir.Index) returns Count
 	let after = nextCount(k)
 	if isEdgeJump(fn.instrs[k]) and lay.goesTo(fn, edge: refIndex(fn.instrs[k]), b: next) then return after
-	if isArm64Form(fn.instrAt(k), form: Arm64Form.tableEntry) 'entry'
-		lay.tableEntries.push(lay.label(fn, edge: refIndex(fn.instrAt(k))) as LabelID)
+	let x = fn.instrAt(k)
+	if isArm64Form(x, form: Arm64Form.tableEntry) 'entry'
+		lay.tableEntries.push(lay.label(fn, edge: refIndex(x)) as LabelID)
 		return after
 	end 'entry'
 	if not arm64IsEdgeBranch(fn.instrs[k]) 'other'
@@ -78,8 +79,8 @@ function arm64EncodeAt(mutates u CodeUnit, fn MirFunction, mutates lay BlockLayo
 			arm64EncodePair(u, first: fn.instrs[k], next: fn.instrs[after])
 			return nextCount(after)
 		end 'pair'
-		arm64EncodeInstr(u, fn: fn, lay: lay, x: fn.instrs[k])
-		if isArm64Form(fn.instrAt(k), form: Arm64Form.br) 'table'
+		arm64EncodeInstr(u, fn: fn, lay: lay, x: x)
+		if isArm64Form(x, form: Arm64Form.br) 'table'
 			u.asm.writeTable(lay.tableLabel, entries: lay.tableEntries)
 			lay.tableEntries.clear()
 		end 'table'

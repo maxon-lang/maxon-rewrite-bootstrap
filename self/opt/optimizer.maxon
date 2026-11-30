@@ -36,7 +36,7 @@ export enum OptPhase
 	expansion
 	// inlining is the leaves found, the order of the callees and the calls of leaves replaced.
 	inlining
-	// switches is the chains of tests of one register and the switches lowered (switches.maxon), with the fold it calls for.
+	// switches is the chains of tests of one register and the switches lowered (switches.maxon).
 	switches
 	// conversion is the if-conversion of conditional updates (select.maxon).
 	conversion
@@ -193,7 +193,7 @@ function refine(mutates o Optimizer, mutates f ir.IrFunction)
 		end 'kept'
 		o.lap(OptPhase.elements)
 	end 'elements'
-	if o.switches.lower(f) then threadAndFold(o, f: f, raises: true)
+	o.switches.lower(f)
 	o.lap(OptPhase.switches)
 	_ = o.copies.elide(f)
 	o.lap(OptPhase.copies)

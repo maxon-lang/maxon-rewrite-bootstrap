@@ -32,6 +32,10 @@ let minChainTests = 3 as Count
 // that the gaps take (4 bytes each) cost more than the tests of a tree.
 let tableSpanPerRun = 4 as Count
 
+// maxTestBlockInstrs is the most instructions of a block that a chain passes through, as mayHoldSwitch counts them: the
+// constants and the comparison, and what nothing reads, which is rare.
+let maxTestBlockInstrs = 6 as Count
+
 // SwitchMask is the bits of a mask of values, a bit for each of the bitTestSpan values.
 typealias SwitchMask = bits(64)
 
@@ -152,25 +156,50 @@ export type Switches
 		return Switches{editor: Editor.new(), reads: Array.create(0), definedAt: Array.create(0), isConst: Array.create(0), constant: ir.WordList.create(0), entries: Array.create(0), pure: Array.create(0), inner: Array.create(0), testsReg: Array.create(0), value: ir.noReg, arms: SwitchEdges.create(0), pool: ir.RegList.create(0), fallback: SwitchEdge.make(ir.noBlock, start: 0, count: 0), caseValue: ir.WordList.create(0), caseArm: Array.create(0), order: Array.create(0), scratch: Array.create(0), runs: SwitchRuns.create(0), regs: ir.RegList.create(0), none: ir.RegList.create(0), before: 0}
 	end 'new'
 
-	// lower lowers the chains and the switches of f, and gives whether it lowered any. f is in SSA form. A closure's or a
-	// behaviour's body is lowered by the call that refine makes on it.
-	export function lower(mutates self, mutates f ir.IrFunction) returns bool
-		if f.refusals.count() > 0 or f.blocks.count() == 0 or not mayHoldSwitch(f) then return false
+	// lower lowers the chains and the switches of f. f is in SSA form, and is left as the edit makes it, with no fold after:
+	// what the lowering leaves dead is removed by it (dropTest). A closure's or a behaviour's body is lowered by the call that
+	// refine makes on it.
+	export function lower(mutates self, mutates f ir.IrFunction)
+		if f.refusals.count() > 0 or f.blocks.count() == 0 or not mayHoldSwitch(f) then return
 		self.facts(f)
 		editor.begin(f)
 		let original = f.blocks.count()
-		var changed = false
 		for b in 0 upto original 'blocks'
 			if boolAt(inner, i: b) then continue 'blocks'
 			if not self.collect(f, head: b) then continue 'blocks'
 			self.before = b
 			if plusOne(b) < original then self.before = plusOne(b)
-			self.lowerCases(f, head: b)
-			changed = true
+			let tested = self.testOf(f, head: b)
+			if self.lowerCases(f, head: b) and tested != ir.noReg then self.dropTest(f, cond: tested)
 		end 'blocks'
 		editor.finish(f)
-		return changed
 	end 'lower'
+
+	// testOf is the register that the branch ending block head is on, and ir.noReg where the block ends in anything else.
+	function testOf(f ir.IrFunction, head Count) returns ir.Reg
+		let t = f.blockAt(head).term.clone()
+		if t.kind != ir.TermKind.termBranch then return ir.noReg
+		return ir.branchCond(t)
+	end 'testOf'
+
+	// dropTest removes the comparison that made cond, the register the branch of a block that was lowered was on, and the
+	// constants that only it read: nothing reads them once the block ends in the lowered code.
+	function dropTest(mutates self, f ir.IrFunction, cond ir.Reg)
+		if countAt(reads, i: regIndex(cond)) != 1 then return
+		let k = linkIndex(countAt(definedAt, i: regIndex(cond)))
+		let x = f.instrAt(k)
+		editor.remove(k)
+		self.release(ir.cmpLeft(x))
+		self.release(ir.cmpRight(x))
+	end 'dropTest'
+
+	// release notes that an instruction removed no longer reads r, and removes the const r is where nothing else does.
+	function release(mutates self, r ir.Reg)
+		let i = regIndex(r)
+		let n = countAt(reads, i: i)
+		setCount(reads, i: i, v: prevCount(n))
+		if n == 1 and boolAt(isConst, i: i) then editor.remove(linkIndex(countAt(definedAt, i: i)))
+	end 'release'
 
 	// facts finds what the pass reads of each register and block, and which blocks a chain passes through.
 	function facts(mutates self, f ir.IrFunction)
@@ -208,9 +237,7 @@ export type Switches
 			ir.termReads(f, t: block.term, out: regs)
 			self.countReads()
 			editor.loadEdges(f, b: b)
-			for target in editor.edges.out.clone() 'edges'
-				self.enter(target)
-			end 'edges'
+			self.enterEdges()
 		end 'blocks'
 		for b in 0 upto nBlocks 'pure'
 			setFlag(pure, i: b, v: self.isPure(f, b: b))
@@ -234,6 +261,14 @@ export type Switches
 			setCount(reads, i: i, v: plusOne(countAt(reads, i: i)))
 		end 'reads'
 	end 'countReads'
+
+	// enterEdges counts an entry for each block that the edges editor.loadEdges read go to.
+	function enterEdges(mutates self)
+		for target in editor.edges.out 'edges'
+			let t = ir.blockIndex(target)
+			setCount(entries, i: t, v: plusOne(countAt(entries, i: t)))
+		end 'edges'
+	end 'enterEdges'
 
 	function enter(mutates self, target ir.BlockID)
 		let t = ir.blockIndex(target)
@@ -270,7 +305,7 @@ export type Switches
 			end 'const' else if x.op == ir.Opcode.opCmp and ir.cmpOp(x) == ir.CmpOp.cmpEq and ir.branchCond(block.term) == x.dst and countAt(reads, i: regIndex(x.dst)) == 1 'compare'
 				compares = plusOne(compares)
 			end 'compare' else if removable(x) and x.dst != ir.noReg and countAt(reads, i: regIndex(x.dst)) == 0 'dead'
-				// Nothing reads it: the fold that follows the pass removes it.
+				// Nothing reads it: it goes with the block, which the lowered chain leaves unreached.
 				continue 'instrs'
 			end 'dead' else 'other'
 				return false
@@ -425,8 +460,9 @@ export type Switches
 		return true
 	end 'sameEdge'
 
-	// lowerCases lowers the switch that collect read, in block head.
-	function lowerCases(mutates self, mutates f ir.IrFunction, head Count)
+	// lowerCases lowers the switch that collect read, in block head, and gives whether it changed f: a chain of at most
+	// maxRangeRuns tests of one value each that nothing better serves is already the code the tests make, and is left as it is.
+	function lowerCases(mutates self, mutates f ir.IrFunction, head Count) returns bool
 		self.sortCases()
 		self.makeRuns()
 		let tested = value
@@ -435,8 +471,9 @@ export type Switches
 		if r == 0 'none'
 			self.jumpTo(f, block: head, e: fb)
 		end 'none' else if r >= minValueRuns and self.emitYielding(f, block: head, tested: tested, fb: fb) 'values'
-			return
+			return true
 		end 'values' else if r <= maxRangeRuns 'ranges'
+			if r == caseValue.count() and f.blockAt(head).term.kind != ir.TermKind.termSwitch then return false
 			self.emitTree(f, block: head, tested: tested, fb: fb, from: 0, upTo: r)
 		end 'ranges' else if self.masksFit() 'masks'
 			self.emitMasks(f, block: head, tested: tested, fb: fb)
@@ -445,6 +482,7 @@ export type Switches
 		end 'table' else 'tree'
 			self.emitTree(f, block: head, tested: tested, fb: fb, from: 0, upTo: r)
 		end 'tree'
+		return true
 	end 'lowerCases'
 
 	// emitYielding makes the code of block `block` of a switch whose every arm, and its fallback, only gives a constant, to the
@@ -527,7 +565,7 @@ export type Switches
 		for run in runs 'runs'
 			covered = sum(covered, b: plusOne(distanceOf(run.lo, toward: run.hi)))
 		end 'runs'
-		let one = self.constReg(f, block: cur, v: 1)
+		var one = ir.noReg
 		let each = self.armsOfRuns()
 		for a in 0 upto each.count() 'arms'
 			let arm = countAt(each, i: a)
@@ -536,6 +574,7 @@ export type Switches
 				self.jumpTo(f, block: cur, e: yes)
 				return
 			end 'last'
+			if one == ir.noReg then one = self.constReg(f, block: cur, v: 1)
 			var mask = 0 as SwitchMask
 			for run in runs 'runs'
 				if run.arm == arm 'own'
@@ -828,19 +867,26 @@ function sortByValue(mutates order Array with Count, mutates scratch Array with 
 	end 'copy'
 end 'sortByValue'
 
-// mayHoldSwitch is whether f has a Switch that is not indexed, or as many comparisons for equality as the shortest chain has
-// tests, which the facts of the pass, found for every function, need not be for one that has fewer.
+// mayHoldSwitch is whether f has a Switch that is not indexed, or the blocks that a chain of the fewest tests has beyond its
+// first: small blocks with no parameter that end in a branch and compare for equality. The facts of the pass, found for every
+// function, need not be for one that has fewer.
 function mayHoldSwitch(f ir.IrFunction) returns bool
-	var equalities = 0 as Count
-	for x in f.instrs 'instrs'
-		if x.op == ir.Opcode.opCmp and ir.cmpOp(x) == ir.CmpOp.cmpEq then equalities = plusOne(equalities)
-	end 'instrs'
-	if equalities >= minChainTests then return true
+	var tests = 0 as Count
 	for block in f.blocks 'blocks'
 		if block.term.kind == ir.TermKind.termSwitch and not ir.switchIndexed(block.term) then return true
+		if block.term.kind == ir.TermKind.termBranch and block.paramCount == 0 and sum(block.first, b: maxTestBlockInstrs) >= block.endAt and holdsEquality(f, block: block) then tests = plusOne(tests)
 	end 'blocks'
-	return false
+	return plusOne(tests) >= minChainTests
 end 'mayHoldSwitch'
+
+// holdsEquality is whether block has a comparison for equality.
+function holdsEquality(f ir.IrFunction, block ir.Block) returns bool
+	for k in block.first upto block.endAt 'instrs'
+		let x = f.instrAt(k)
+		if x.op == ir.Opcode.opCmp and ir.cmpOp(x) == ir.CmpOp.cmpEq then return true
+	end 'instrs'
+	return false
+end 'holdsEquality'
 
 // yieldOf is what the block an edge goes to does, if it only gives a constant: a block with no parameter that holds one const,
 // and returns it or jumps with it as the one argument. An edge that passes arguments does more.
