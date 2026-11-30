@@ -61,6 +61,13 @@ let maxBodyColdOps = 128 as Count
 // siteOps is the most a copy of a body adds at a call, Go's inlining budget (80 nodes).
 let siteOps = 80 as Count
 
+// minDispatchTests is how many branches and switches of a body its call's constants must decide for the body to be a
+// dispatch on them, as a function that picks its code by a width and an order is, and maxDispatchOps the most a copy of
+// such a body adds: what the constants leave is the code of one case and the fallback every case shares.
+let minDispatchTests = 3 as Count
+
+let maxDispatchOps = 160 as Count
+
 // callOps is what a call in a body costs beyond its own instruction: the moves of its arguments and its result.
 let callOps = 4 as Count
 
@@ -677,6 +684,8 @@ export type InlinePlan
 	var values as ir.WordList
 	var inFrame as Marks
 	var prunedCalls as bool
+	// decided is how many branches and switches of the callee the walk took the side of that its constants decide.
+	var decided as Count
 	var reached as Marks
 	var work as Array with Count
 	// scratch holds the registers an instruction reads, for unboxesResult.
@@ -693,7 +702,7 @@ export type InlinePlan
 	var addrObj as Array with Count
 
 	export static function new() returns InlinePlan
-		return InlinePlan{copies: Marks.create(0), loopOf: Array.create(0), flattens: Marks.create(0), loopOps: Array.create(0), constAt: Array.create(0), areaAt: Marks.create(0), known: Marks.create(0), values: ir.WordList.create(0), inFrame: Marks.create(0), prunedCalls: false, reached: Marks.create(0), work: Array.create(0), scratch: ir.RegList.create(0), copiesCalls: false, unboxesNext: false, readState: Array.create(0), readsFound: false, addrObj: Array.create(0)}
+		return InlinePlan{copies: Marks.create(0), loopOf: Array.create(0), flattens: Marks.create(0), loopOps: Array.create(0), constAt: Array.create(0), areaAt: Marks.create(0), known: Marks.create(0), values: ir.WordList.create(0), inFrame: Marks.create(0), prunedCalls: false, decided: 0, reached: Marks.create(0), work: Array.create(0), scratch: ir.RegList.create(0), copiesCalls: false, unboxesNext: false, readState: Array.create(0), readsFound: false, addrObj: Array.create(0)}
 	end 'new'
 end 'InlinePlan'
 
@@ -751,7 +760,8 @@ end 'planInlining'
 // chooseBody plans the copy of callee, a body, at the call k of f where the call makes it cheap, adds what the copy adds to
 // copied, and gives whether it does: where the loop the call is in is flattened; and where a loop holds the call (looped),
 // the call's constant arguments decide something in callee (passesConstant), so they decide on every iteration, and the
-// hot path they leave (prunedCost) is within siteOps and a leaf's size or a quarter smaller than the body; and where the
+// hot path they leave (prunedCost) is within siteOps and a leaf's size or a quarter smaller than the body, or, where they
+// decide at least minDispatchTests of its tests and the path is smaller than the body, within maxDispatchOps; and where the
 // callee returns a box of its own that f only reads and drops (unboxesResult), within siteOps. The bodies are
 // found before the expansion of the primitives, which may grow one past a body's size.
 function chooseBody(mutates o Optimizer, f ir.IrFunction, k Count, callee ir.IrFunction, looped bool, flattened bool, mutates copied Count) returns bool
@@ -785,8 +795,10 @@ function chooseBody(mutates o Optimizer, f ir.IrFunction, k Count, callee ir.IrF
 	end 'lent'
 	if not looped or not passesConstant(o.plan, f: f, call: f.instrs[k], callee: callee) then return false
 	let cost = prunedCost(o.plan, f: f, call: f.instrs[k], callee: callee)
-	let shrinks = cost <= maxLeafOps or sum(cost, b: sum(cost, b: sum(cost, b: cost))) <= sum(full, b: sum(full, b: full))
-	if cost > siteOps or not shrinks or sum(copied, b: cost) > maxCopiedOps then return false
+	let dispatches = o.plan.decided >= minDispatchTests and cost < full
+	let shrinks = cost <= maxLeafOps or sum(cost, b: sum(cost, b: sum(cost, b: cost))) <= sum(full, b: sum(full, b: full)) or dispatches
+	let budget = maxDispatchOps if dispatches else siteOps
+	if cost > budget or not shrinks or sum(copied, b: cost) > maxCopiedOps then return false
 	copied = sum(copied, b: cost)
 	o.plan.copies[k] = true
 	o.plan.copiesCalls = o.plan.copiesCalls or calls
@@ -895,6 +907,7 @@ function prunedCost(mutates plan InlinePlan, f ir.IrFunction, call ir.Instr, cal
 	plan.values.clear()
 	plan.inFrame.clear()
 	plan.prunedCalls = false
+	plan.decided = 0
 	for _ in 0 upto callee.regs.count() 'regs'
 		plan.known.push(false)
 		plan.values.push(0)
@@ -978,6 +991,7 @@ end 'reachTargets'
 // reachBranch reaches the side of the branch t that its condition takes where plan knows it, and both sides otherwise.
 function reachBranch(mutates plan InlinePlan, t ir.Term)
 	let c = regIndex(ir.branchCond(t))
+	if boolAt(plan.known, i: c) then plan.decided = sum(plan.decided, b: 1)
 	if not plan.known[c] or plan.values[c] != 0 then reachBlock(plan, b: ir.blockIndex(ir.branchIfTrue(t)))
 	if not plan.known[c] or plan.values[c] == 0 then reachBlock(plan, b: ir.blockIndex(ir.branchIfFalse(t)))
 end 'reachBranch'
@@ -985,6 +999,7 @@ end 'reachBranch'
 // reachSwitch reaches the case of the switch t that its value takes where plan knows it, and every case otherwise.
 function reachSwitch(mutates plan InlinePlan, callee ir.IrFunction, t ir.Term)
 	let v = regIndex(ir.switchValue(t))
+	if boolAt(plan.known, i: v) then plan.decided = sum(plan.decided, b: 1)
 	let start = ir.switchCasesStart(t)
 	var matched = false
 	for i in 0 upto ir.switchCasesCount(t) 'cases'

@@ -2070,7 +2070,9 @@ what a later pass such as reference counting or an optimization changes.
   guard, a branch or a switch on the parameter they are passed to), so they decide it on every iteration, measured by
   walking the body with the branches and switches that those constants decide taken (`prunedCost`), and the walk's hot
   path is at most `siteOps` (80, Go's budget) and a leaf's size or a quarter smaller than the body; the fold after the copy
-  removes what the constants decided. A call is copied too where the body returns only boxes it allocates and the caller
+  removes what the constants decided. Where the constants of a call in a loop decide at least `minDispatchTests` (3) of the
+  body's branches and switches, a body that picks its code by them (a width and an order) is copied up to `maxDispatchOps`
+  (160) when the walk leaves it smaller. A call is copied too where the body returns only boxes it allocates and the caller
   only reads the fields of what it gives, or moves them out, and drops it, within `siteOps`: the copy's box is then made slots (below). A
   function is planned and copied into again after each fold while its copies bring calls, up to
   `maxInlineRounds` (4) times, and its copies of bodies add at most `maxCopiedOps` (2000). The bodies are published with
