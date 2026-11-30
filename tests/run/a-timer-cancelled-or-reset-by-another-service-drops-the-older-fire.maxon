@@ -62,7 +62,7 @@ function isSet(xs Amounts, at Amount) returns bool
 end 'isSet'
 
 // The Sink handles every fire and holds what the holders did to each timer before the fire was handled.
-service Sink
+export service Sink
 	var handled as Amounts
 	var replacedHandled as Amounts
 	var cancelled as Amounts
@@ -139,7 +139,7 @@ service Sink
 end 'Sink'
 
 // A Holder takes the timers an Armer hands it and races their fires from its own turns.
-service Holder implements Ends
+export service Holder implements Ends
 	var held as Held
 	var sink as Sink.handle
 
@@ -194,7 +194,7 @@ service Holder implements Ends
 end 'Holder'
 
 // An Armer arms its share of the timers toward the sink and hands each to a holder as it is armed.
-service Armer
+export service Armer
 	var first as Amount
 
 	static function create(first Amount) returns Self

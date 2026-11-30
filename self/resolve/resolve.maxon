@@ -1403,7 +1403,7 @@ function requireExposableAt(mutates r Resolver, p ast.Project, s Surface, positi
 	end 'elems'
 	match r.res.decls.get(tr as Count) 'bound'
 		some(ref) then reportIfHiddenUnlessExpanded(r, p: p, s: s, position: position, ref: ref, depth: depth, errs: errs)
-		none then break
+		none then requireServiceExposable(r, p: p, s: s, position: position, tr: tr, errs: errs)
 	end 'bound'
 	let argsRef = ast.typeRefTypeArgsRef(r.tree, id: tr)
 	for i in 0 upto r.tree.listLen(argsRef) 'args'
@@ -1429,6 +1429,20 @@ function reportIfHiddenUnlessExpanded(mutates r Resolver, p ast.Project, s Surfa
 		end 'alias'
 	end 'walks'
 end 'reportIfHiddenUnlessExpanded'
+
+// requireServiceExposable refuses a service's handle or owner, written Service.handle or Service.owner, where the service is
+// less visible than the surface: each is its service's tier.
+function requireServiceExposable(r Resolver, p ast.Project, s Surface, position String, tr ast.NodeID, mutates errs diag.ErrorList)
+	let qualRef = ast.typeRefQualifierRef(r.tree, id: tr)
+	let member = ast.typeRefName(r.tree, id: tr)
+	if r.tree.listLen(qualRef) != 1 or (member != ast.serviceHandleMember and member != ast.serviceOwnerMember) 'notService'
+		return
+	end 'notService'
+	let owner = bareLookup(r, p: p, name: r.tree.nameAt(r.tree.listAt(qualRef, index: 0 as Count)))
+	if owner.found and owner.decl.module == r.modID 'own'
+		_ = reportIfHidden(p, s: s, position: position, ref: owner.decl, modID: r.modID, errs: errs)
+	end 'own'
+end 'requireServiceExposable'
 
 // walkAliases holds the targets of the typealiases that signatures name to those signatures' surfaces, and those of the
 // typealiases the targets name in turn.

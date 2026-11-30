@@ -28,7 +28,7 @@ function short(ms Amount) returns Amount
 	return 1
 end 'short'
 
-service Napper
+export service Napper
 	var rounds as Amount
 
 	static function create() returns Self
