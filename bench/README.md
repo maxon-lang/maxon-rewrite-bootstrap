@@ -577,3 +577,36 @@ Where the time goes (`sample` of a `--debug-info` build, symbolized with `minima
 - A handshake: the curves, the CPU's samples being X25519's field squaring (`feSquareTimes`, 42%) and P-256's inversion and
   Montgomery loads (`NistModulus.inverted`, `loadMontgomery`, `nistLimbsFromBytes`, 35%): four X25519 operations and an
   ECDSA sign and verify, portable limb arithmetic against Go's assembly. The rest of the process waits on the other side.
+
+#### Where a TLS 1.3 handshake's CPU goes, after the curves' own fields (main at 4864b0e1)
+
+A handshake of `tlshandshakes` (TLS 1.3, X25519, the ECDSA P-256 certificate, client and server in one process) costs
+1,040 µs of CPU, both sides together (2,000 handshakes: user 1.79 s, sys 0.29 s), where Go's costs 279 µs (8,000: user
+1.81 s, sys 0.42 s). Timed by a clock around each step (a measurement build, not committed), per handshake:
+
+| phase | calls | µs | Go's same work, µs | what would close it |
+|---|---|---|---|---|
+| key exchange, X25519 (publicKey 95 µs, sharedSecret 94 µs, each side one of each) | 4 | 378 | 106 (26.5 each) | the field: Fe25519 is 25 ns a multiplication, written in the shape the optimizer does not inline (bench/inline-cases: tuple returns, mutated locals); its one-word form would be about 10 ns |
+| key shares made and never sent: a P-256 key pair on each side | 2 | 129 | 0 | `TlsClientEntropy.fresh` and `TlsServerEntropy.fresh` make a key pair for every configured group (X25519 and P-256), where the client offers X25519 alone and the server uses one; make the public key only for the group used |
+| certificate verify, ECDSA P-256 (the client's CertificateVerify) | 1 | 195 | 40 | variable time is allowed here: an a = -3 Jacobian doubling in place of the complete formulas, a wider window for Q, and the field (19 ns a multiplication against Go's assembly) |
+| signature, ECDSA P-256 sign (the server's CertificateVerify) | 1 | 82 | 17 | the field, and a wider comb |
+| HMAC (HKDF's expansions and extractions, the Finished keys) | 49 | 44 | 10 (0.21 each) | the digest's fixed cost, 280 ns a digest against 40 ns: `Digest.finalize` pads a byte at a time with a division per byte, clones its pending bytes, and loads the hardware state word by word; a one-shot path for a message of one or two blocks |
+| X.509 parse (the server's identity and the client's root, again each handshake) | 3 | 22 | — | parse the configured certificates once, with the configuration |
+| transcript hash | 10 | 6 | — | the same digest cost |
+| record seal and open (AES-128-GCM, seven small records) | 7 | 1 | — | nothing |
+| the rest: the codecs and the state machines, allocation, the socket (sys alone 145) | | 183 | | |
+
+Go's figures are its own primitives timed the same way (crypto/ecdh, crypto/ecdsa, crypto/hmac on this Mac); its server is
+held to X25519 (`CurvePreferences`), so it makes no P-256 key share.
+
+Neither sampling profiler gives this split here. `sample` of a `--debug-info` build (two runs of 7 s, 8,622 busy samples)
+put 43% of the busy samples in the digests (`runtime::shaCompress` 17%, `Digest.finalize` 10%, `hmac` 9%), 22% in
+allocation and copies (`runtime::alloc` 5%, `free` 4%, `collectionExtend`, `collectionReserve`), 15% in `read`, and 4% in
+the curves, against the clock's 76% for the curves; Go's pprof of its own program put 81% in `syscall.rawsyscalln` and
+none above 10 ms in its curves. Both lean to the code around the system calls on this host. Two notes for whoever symbolizes
+`sample`'s output: the offsets that `sample` prints are from the image's start, and `debug --symbolize` takes offsets from
+the start of `__text`, which is 0x400 later on macOS, so 0x400 comes off each (without it, `Digest.finalize`'s padding
+loop names itself `Digest.loadHardwareState` and `shaCompress`'s samples a socket stub); and `runtime::shaCompress` is
+the hardware SHA-256 (its disassembly is `sha256h`, `sha256h2`, `sha256su0` and `sha256su1`, 16 of each round pair a block),
+about 20 ns a block. Five handshakes compress 1,610 blocks, one at a time, 322 a handshake, of 64 bytes each but for the
+transcript's (852 at most).
