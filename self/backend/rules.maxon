@@ -27,6 +27,9 @@ let vectorBytes = 16 as Count
 
 let laneShiftLimit = 64 as Count
 
+// lane32ShiftLimit is the most a 32-bit lane is shifted by, which ushr's field of 32-bit lanes takes the shift from.
+let lane32ShiftLimit = 32 as Count
+
 // arm64ExtUpPosition is the position of ext that shifts a vector up by n bytes: its bytes from 16 - n on, after n zeros.
 function arm64ExtUpPosition(n Count) returns Count
 	return try vectorBytes - n otherwise panic("backend: a vector shifted past its bytes")
@@ -36,6 +39,11 @@ end 'arm64ExtUpPosition'
 function arm64UshrField(n Count) returns Count
 	return try laneShiftLimit - n otherwise panic("backend: a lane shifted past its bits")
 end 'arm64UshrField'
+
+// arm64Ushr32Field is the field of ushr that shifts each 32-bit lane right by n bits.
+function arm64Ushr32Field(n Count) returns Count
+	return try lane32ShiftLimit - n otherwise panic("backend: a lane shifted past its bits")
+end 'arm64Ushr32Field'
 
 // imm8OfByte is the signed imm8 whose byte is a byte's (byteValues): the order of pshufd and the mask of pblendw are a
 // byte, which the encoder takes as the imm8 of the same bits.

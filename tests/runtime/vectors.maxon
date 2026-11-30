@@ -15,6 +15,8 @@
 //> shiftBytesDown ok
 //> shiftLanesLeft ok
 //> shiftLanesRight ok
+//> shiftLanes32Left ok
+//> shiftLanes32Right ok
 //> zero ok
 //> spilled ok
 
@@ -66,6 +68,12 @@ function main() returns ExitCode
 	let right = __Raw.vectorShiftLanesRight(v, bits: 8)
 	let low10 = __Raw.vectorWord(right, lane: 0)
 	let high10 = __Raw.vectorWord(right, lane: 1)
+	let left32 = __Raw.vectorShiftLanes32Left(v, bits: 8)
+	let low12 = __Raw.vectorWord(left32, lane: 0)
+	let high12 = __Raw.vectorWord(left32, lane: 1)
+	let right32 = __Raw.vectorShiftLanes32Right(v, bits: 8)
+	let low13 = __Raw.vectorWord(right32, lane: 0)
+	let high13 = __Raw.vectorWord(right32, lane: 1)
 	let zero = __Raw.vectorZero()
 	let low11 = __Raw.vectorWord(zero, lane: 0)
 	let high11 = __Raw.vectorWord(zero, lane: 1)
@@ -81,6 +89,8 @@ function main() returns ExitCode
 	testExpect("shiftBytesDown", low: low8, high: high8, wantLow: 0x0B0A090807060504, wantHigh: 0x001211100F0E0D0C)
 	testExpect("shiftLanesLeft", low: low9, high: high9, wantLow: 0x0908070605040300, wantHigh: 0x11100F0E0D0C0B00)
 	testExpect("shiftLanesRight", low: low10, high: high10, wantLow: 0x000A090807060504, wantHigh: 0x001211100F0E0D0C)
+	testExpect("shiftLanes32Left", low: low12, high: high12, wantLow: 0x0908070005040300, wantHigh: 0x11100F000D0C0B00)
+	testExpect("shiftLanes32Right", low: low13, high: high13, wantLow: 0x000A090800060504, wantHigh: 0x00121110000E0D0C)
 	testExpect("zero", low: low11, high: high11, wantLow: 0, wantHigh: 0)
 	testSpilled()
 	free(buffer)

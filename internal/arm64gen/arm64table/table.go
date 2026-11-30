@@ -445,8 +445,12 @@ const (
 	extImmBits   = 4
 	laneShiftAt  = 16
 	laneShiftBit = 6
+	// The field of a shift of each 32-bit lane, below the bit that says the lanes are 32 bits.
+	lane32ShiftBit = 5
 	// laneShiftLimit is the most a 64-bit lane is shifted by, which ushr's field takes the shift from.
 	laneShiftLimit = 64
+	// lane32ShiftLimit is the most a 32-bit lane is shifted by, which ushr's field of 32-bit lanes takes the shift from.
+	lane32ShiftLimit = 32
 	// vectorBytes is the size of a q register, the unit of its load's and store's scaled offset.
 	vectorBytes = 16
 	// dup's lane of 32 bits is the top two bits of its imm5, whose low three are 100.
@@ -476,6 +480,12 @@ func vectorForms() []form {
 			vec("dest", rdAt, write), vec("src", rnAt, read), imm("shift", laneShiftAt, laneShiftBit)}},
 		{name: "UshrVec2D", mnemonic: "ushr", opcode: 0x6F400400, operands: []operand{
 			vec("dest", rdAt, write), vec("src", rnAt, read), imm("shift", laneShiftAt, laneShiftBit)}},
+		// shl and ushr of each 32-bit lane: immh's top bit clear and the next set, the shift in the field below it, which
+		// for ushr holds 32 less the shift.
+		{name: "ShlVec4S", mnemonic: "shl", opcode: 0x4F205400, operands: []operand{
+			vec("dest", rdAt, write), vec("src", rnAt, read), imm("shift", laneShiftAt, lane32ShiftBit)}},
+		{name: "UshrVec4S", mnemonic: "ushr", opcode: 0x6F200400, operands: []operand{
+			vec("dest", rdAt, write), vec("src", rnAt, read), imm("shift", laneShiftAt, lane32ShiftBit)}},
 		// ins of a word into the high lane, which keeps the low one, and umov of the high lane into a word.
 		{name: "InsVecD1", mnemonic: "ins", opcode: 0x4E181C00, operands: []operand{vec("dest", rdAt, readWrite), reg("src", rnAt, read)}},
 		twoReg("UmovXD1", "umov", 0x4E183C00, reg("dest", rdAt, write), vec("src", rnAt, read)),

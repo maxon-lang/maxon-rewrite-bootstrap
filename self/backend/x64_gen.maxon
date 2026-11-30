@@ -1284,6 +1284,26 @@ export function encodePslldqRegImm8(mutates code ByteArray, dest X64Register, im
 	writeImm8(code, value: imm)
 end 'encodePslldqRegImm8'
 
+// psrld dest, imm: 66 0F 72 /2.
+export function encodePsrldRegImm8(mutates code ByteArray, dest X64Register, imm Imm8)
+	code.push(0x66)
+	emitRex(code, wide: false, regField: X64Register.rax, indexField: X64Register.rax, rmField: dest, force: false)
+	code.push(0x0F)
+	code.push(0x72)
+	writeModRmReg(code, regBits: 2, rm: dest)
+	writeImm8(code, value: imm)
+end 'encodePsrldRegImm8'
+
+// pslld dest, imm: 66 0F 72 /6.
+export function encodePslldRegImm8(mutates code ByteArray, dest X64Register, imm Imm8)
+	code.push(0x66)
+	emitRex(code, wide: false, regField: X64Register.rax, indexField: X64Register.rax, rmField: dest, force: false)
+	code.push(0x0F)
+	code.push(0x72)
+	writeModRmReg(code, regBits: 6, rm: dest)
+	writeImm8(code, value: imm)
+end 'encodePslldRegImm8'
+
 // pinsrq dest, src, imm: 66 REX.W 0F 3A 22 /r.
 export function encodePinsrqXmmRegImm8(mutates code ByteArray, dest X64Register, src X64Register, imm Imm8)
 	code.push(0x66)
@@ -1708,6 +1728,8 @@ export enum X64Form
 	psrldqRegImm8
 	psllqRegImm8
 	pslldqRegImm8
+	psrldRegImm8
+	pslldRegImm8
 	pinsrqXmmRegImm8
 	pextrqRegXmmImm8
 	pshufdRegRegImm8
@@ -1933,31 +1955,33 @@ export function encodeMachineForm(mutates code ByteArray, form FormID, a X64Regi
 		132 then encodePsrldqRegImm8(code, dest: a, imm: try imm as Imm8 otherwise panic("backend: the immediate of PsrldqRegImm8 does not fit it"))
 		133 then encodePsllqRegImm8(code, dest: a, imm: try imm as Imm8 otherwise panic("backend: the immediate of PsllqRegImm8 does not fit it"))
 		134 then encodePslldqRegImm8(code, dest: a, imm: try imm as Imm8 otherwise panic("backend: the immediate of PslldqRegImm8 does not fit it"))
-		135 then encodePinsrqXmmRegImm8(code, dest: a, src: c, imm: try imm as Imm8 otherwise panic("backend: the immediate of PinsrqXmmRegImm8 does not fit it"))
-		136 then encodePextrqRegXmmImm8(code, dest: a, src: b, imm: try imm as Imm8 otherwise panic("backend: the immediate of PextrqRegXmmImm8 does not fit it"))
-		137 then encodePshufdRegRegImm8(code, dest: a, src: b, imm: try imm as Imm8 otherwise panic("backend: the immediate of PshufdRegRegImm8 does not fit it"))
-		138 then encodePalignrRegRegImm8(code, dest: a, src: c, imm: try imm as Imm8 otherwise panic("backend: the immediate of PalignrRegRegImm8 does not fit it"))
-		139 then encodePblendwRegRegImm8(code, dest: a, src: c, imm: try imm as Imm8 otherwise panic("backend: the immediate of PblendwRegRegImm8 does not fit it"))
-		140 then encodeAesencRegReg(code, dest: a, src: c)
-		141 then encodeAesenclastRegReg(code, dest: a, src: c)
-		142 then encodeAesdecRegReg(code, dest: a, src: c)
-		143 then encodeAesdeclastRegReg(code, dest: a, src: c)
-		144 then encodeAesimcRegReg(code, dest: a, src: b)
-		145 then encodePclmulqdqRegRegImm8(code, dest: a, src: c, imm: try imm as Imm8 otherwise panic("backend: the immediate of PclmulqdqRegRegImm8 does not fit it"))
-		146 then encodeSha256rnds2RegReg(code, dest: a, src: c)
-		147 then encodeSha256msg1RegReg(code, dest: a, src: c)
-		148 then encodeSha256msg2RegReg(code, dest: a, src: c)
-		149 then encodeCpuid(code)
-		150 then encodeInt3(code)
-		151 then encodeNop1(code)
-		152 then encodeNop2(code)
-		153 then encodeNop3(code)
-		154 then encodeNop4(code)
-		155 then encodeNop5(code)
-		156 then encodeNop6(code)
-		157 then encodeNop7(code)
-		158 then encodeNop8(code)
-		159 then encodeNop9(code)
+		135 then encodePsrldRegImm8(code, dest: a, imm: try imm as Imm8 otherwise panic("backend: the immediate of PsrldRegImm8 does not fit it"))
+		136 then encodePslldRegImm8(code, dest: a, imm: try imm as Imm8 otherwise panic("backend: the immediate of PslldRegImm8 does not fit it"))
+		137 then encodePinsrqXmmRegImm8(code, dest: a, src: c, imm: try imm as Imm8 otherwise panic("backend: the immediate of PinsrqXmmRegImm8 does not fit it"))
+		138 then encodePextrqRegXmmImm8(code, dest: a, src: b, imm: try imm as Imm8 otherwise panic("backend: the immediate of PextrqRegXmmImm8 does not fit it"))
+		139 then encodePshufdRegRegImm8(code, dest: a, src: b, imm: try imm as Imm8 otherwise panic("backend: the immediate of PshufdRegRegImm8 does not fit it"))
+		140 then encodePalignrRegRegImm8(code, dest: a, src: c, imm: try imm as Imm8 otherwise panic("backend: the immediate of PalignrRegRegImm8 does not fit it"))
+		141 then encodePblendwRegRegImm8(code, dest: a, src: c, imm: try imm as Imm8 otherwise panic("backend: the immediate of PblendwRegRegImm8 does not fit it"))
+		142 then encodeAesencRegReg(code, dest: a, src: c)
+		143 then encodeAesenclastRegReg(code, dest: a, src: c)
+		144 then encodeAesdecRegReg(code, dest: a, src: c)
+		145 then encodeAesdeclastRegReg(code, dest: a, src: c)
+		146 then encodeAesimcRegReg(code, dest: a, src: b)
+		147 then encodePclmulqdqRegRegImm8(code, dest: a, src: c, imm: try imm as Imm8 otherwise panic("backend: the immediate of PclmulqdqRegRegImm8 does not fit it"))
+		148 then encodeSha256rnds2RegReg(code, dest: a, src: c)
+		149 then encodeSha256msg1RegReg(code, dest: a, src: c)
+		150 then encodeSha256msg2RegReg(code, dest: a, src: c)
+		151 then encodeCpuid(code)
+		152 then encodeInt3(code)
+		153 then encodeNop1(code)
+		154 then encodeNop2(code)
+		155 then encodeNop3(code)
+		156 then encodeNop4(code)
+		157 then encodeNop5(code)
+		158 then encodeNop6(code)
+		159 then encodeNop7(code)
+		160 then encodeNop8(code)
+		161 then encodeNop9(code)
 		default then panic("backend: a machine instruction of a form of no x64 form")
 	end 'form'
 end 'encodeMachineForm'

@@ -1,12 +1,14 @@
 // The __Raw vector intrinsics of the runtime's source: each is one vector operation of the IR on registers of kind
 // kindVector, which the back ends keep in xmm and q registers.
 
-// Where a vector intrinsic's constant may be: a lane, a shift by bytes and a shift of a 64-bit lane by bits.
+// Where a vector intrinsic's constant may be: a lane, a shift by bytes and a shift of a 64-bit or a 32-bit lane by bits.
 let vectorLanes = 2 as Count
 
 let vectorShiftBytesLimit = 16 as Count
 
 let vectorShiftBitsLimit = 64 as Count
+
+let vectorShift32BitsLimit = 32 as Count
 
 function vectorReg(mutates l Lowerer) returns Reg
 	return newReg(l, kind: IrKind.kindVector)
@@ -128,6 +130,14 @@ end 'lowerRawVectorShiftLanesLeft'
 function lowerRawVectorShiftLanesRight(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	return vectorShift(l, p: p, ms: ms, c: c, op: VecShiftOp.vecShiftLanesRight, args: args, limit: vectorShiftBitsLimit)
 end 'lowerRawVectorShiftLanesRight'
+
+function lowerRawVectorShiftLanes32Left(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return vectorShift(l, p: p, ms: ms, c: c, op: VecShiftOp.vecShiftLanes32Left, args: args, limit: vectorShift32BitsLimit)
+end 'lowerRawVectorShiftLanes32Left'
+
+function lowerRawVectorShiftLanes32Right(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return vectorShift(l, p: p, ms: ms, c: c, op: VecShiftOp.vecShiftLanes32Right, args: args, limit: vectorShift32BitsLimit)
+end 'lowerRawVectorShiftLanes32Right'
 
 // Where the constants of the shuffles, the carry-less product and cpuid may be: an order of 32-bit lanes and a mask of
 // 16-bit ones are a byte, pclmulqdq's lanes are the low bit of each of its two digits, and cpuid names one of four

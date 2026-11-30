@@ -1,0 +1,10 @@
+// ChaCha20 on the processor's vectors (__Builtins.cpuHasChaCha and chacha20Xor): each a call of its runtime entry, whose source
+// is runtime/chacha.maxon, with the call's arguments as they are.
+
+function lowerCpuHasChaCha(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtCpuHasChaCha, kind: IrKind.kindScalar, args: RegList.create(0))
+end 'lowerCpuHasChaCha'
+
+function lowerChaCha20Xor(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return cryptoEntryVoid(l, p: p, c: c, symbol: Rt.rtChaCha20Xor, args: args)
+end 'lowerChaCha20Xor'

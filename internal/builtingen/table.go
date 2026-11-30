@@ -756,7 +756,8 @@ func rawFunctions() []function {
 		// alignment, made of zeros or of two words (low, high), and a word taken out by its lane, 0 or 1. The bitwise
 		// operations, the sum of each 32-bit lane, and the bytes of left picked by those of right (a byte below 16 picks,
 		// one of 128 or more gives 0, and right holds no other). The shifts of the whole vector by bytes, 1 to 15, toward its
-		// high end (up) or its low end (down), and of each 64-bit lane by bits, 1 to 63. A lane and a shift are constants.
+		// high end (up) or its low end (down), of each 64-bit lane by bits, 1 to 63, and of each 32-bit lane by bits, 1 to 31. A lane
+		// and a shift are constants.
 		raw("vectorLoad", at, "Vector128", "RawVectorLoad"),
 		raw("vectorStore", append(slices.Clone(at), "value Vector128"), "", "RawVectorStore"),
 		raw("vectorZero", nil, "Vector128", "RawVectorZero"),
@@ -771,6 +772,8 @@ func rawFunctions() []function {
 		raw("vectorShiftBytesDown", []string{"value Vector128", "bytes Count"}, "Vector128", "RawVectorShiftBytesDown"),
 		raw("vectorShiftLanesLeft", []string{"value Vector128", "bits Count"}, "Vector128", "RawVectorShiftLanesLeft"),
 		raw("vectorShiftLanesRight", []string{"value Vector128", "bits Count"}, "Vector128", "RawVectorShiftLanesRight"),
+		raw("vectorShiftLanes32Left", []string{"value Vector128", "bits Count"}, "Vector128", "RawVectorShiftLanes32Left"),
+		raw("vectorShiftLanes32Right", []string{"value Vector128", "bits Count"}, "Vector128", "RawVectorShiftLanes32Right"),
 		// The shuffles by a constant: of the 32-bit lanes of one vector, lane i the one that bits 2i and 2i + 1 of order
 		// name (x64's pshufd); the 16 bytes from byte `bytes` on, 1 to 15, of low and then high (palignr, ext); and the 16-bit
 		// lanes of right where bit i of mask is set and of left where it is clear (pblendw).
@@ -1428,6 +1431,12 @@ var tableFunctions = []function{
 	// little-endian words. A state of another size, or blocks past the end, ends the program.
 	{Owner: "Builtins", Name: "cpuHasSha", Static: true, Result: "Bool", Intrinsic: "CpuHasSha", Instead: "Digest.create(algorithm)"},
 	{Owner: "Builtins", Name: "sha256Blocks", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ByteBuffer", "_ ElementIndex", "_ Count"}, Intrinsic: "Sha256Blocks", Instead: "a Digest's update(bytes)"},
+	// ChaCha20 on the processor's vectors (runtime/chacha.maxon), minimaxon's own: whether the processor has the vector
+	// instructions it takes, and the data XORed with the key stream of a 32-byte key and a 12-byte nonce from a block counter,
+	// written into an output from an index, which may be the data itself. A key, a nonce or an output of the wrong size, or a
+	// counter the data would wrap, ends the program.
+	{Owner: "Builtins", Name: "cpuHasChaCha", Static: true, Result: "Bool", Intrinsic: "CpuHasChaCha", Instead: "ChaCha20.xorKeyStream(key, nonce:, counter:, data:)"},
+	{Owner: "Builtins", Name: "chacha20Xor", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ElementIndex", "_ ByteBuffer", "_ ByteBuffer", "_ Count", "_ ByteBuffer"}, Intrinsic: "ChaCha20Xor", Instead: "ChaCha20.xorKeyStream(key, nonce:, counter:, data:)"},
 	// The counters of the heap (runtime/heap.maxon) that maxon's HeapStats reads: the allocations, frees and bytes of the
 	// running thread's heap and of every thread's; mm* are the process's, since every allocation here is a managed box.
 	// The counts by tag answer 0, as maxon's do outside a --debugstream build, and scavengeMemory runs a release pass of the
@@ -1715,6 +1724,8 @@ var entries = []entry{
 	{"AesGcmOpen", "rt.aes.gcmOpen", "Source", roleCall, "(output ByteArray, at, key block, nonce, additional data, sealed) -> bool: the plain text, and whether the tag is right"},
 	{"CpuHasSha", "rt.sha.cpuHas", "Source", roleCall, "() -> bool: whether the processor has the SHA-256 instructions, which the first ask probes"},
 	{"Sha256Blocks", "rt.sha.blocks256", "Source", roleCall, "(state ByteArray, data ByteArray, at, blocks): the blocks of the data from at compressed into the state"},
+	{"CpuHasChaCha", "rt.chacha.cpuHas", "Source", roleCall, "() -> bool: whether the processor has the vector instructions of the ChaCha20 routine, which the first ask probes"},
+	{"ChaCha20Xor", "rt.chacha.xor", "Source", roleCall, "(output ByteArray, at, key, nonce, counter, data): the data XORed with the key stream, written from at"},
 	{"BytesReadWord", "rt.bytes.readWord", "Source", roleCall, "(ByteArray, at, width, bigEndian, error) -> the width bytes from at as a word, the first the most significant where bigEndian; past the end sets the error to indexOutOfBounds"},
 	{"BytesAppendWord", "rt.bytes.appendWord", "Source", roleCall, "(ByteArray, word, width, bigEndian): appends the word's low width bytes, the most significant first where bigEndian"},
 	{"ServiceNew", "rt.service.new", "Source", roleCall, "(state) -> handle: a service, a cown that holds its state and its mailbox's gate, whose state the factory's behaviour stores when it is 0"},
@@ -2065,6 +2076,8 @@ var runtimeFunctions = []runtimeFunction{
 	{"AesGcmOpen", "aesGcmOpen(output Count, outputAt Count, keyBlock Count, nonce Count, additionalData Count, sealed Count) Bool"},
 	{"CpuHasSha", "cpuHasSha() Bool"},
 	{"Sha256Blocks", "sha256Blocks(state Count, data Count, dataAt Count, blocks Count)"},
+	{"CpuHasChaCha", "cpuHasChaCha() Bool"},
+	{"ChaCha20Xor", "chacha20Xor(output Count, outputAt Count, key Count, nonce Count, counter Count, data Count)"},
 	{"BytesReadWord", "bytesReadWord(array Count, at Count, width Count, bigEndian Bool, errorAddress Count) Count"},
 	{"BytesAppendWord", "bytesAppendWord(array Count, word Count, width Count, bigEndian Bool)"},
 	{"ServiceNew", "serviceCreate(state Count) Count"},

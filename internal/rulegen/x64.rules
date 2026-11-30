@@ -236,6 +236,8 @@
 (vecShift.bytesdown x [n]) => (PsrldqRegImm8 x [n])
 (vecShift.lanesleft x [n]) => (PsllqRegImm8 x [n])
 (vecShift.lanesright x [n]) => (PsrlqRegImm8 x [n])
+(vecShift.lanes32left x [n]) => (PslldRegImm8 x [n])
+(vecShift.lanes32right x [n]) => (PsrldRegImm8 x [n])
 (vecShuffleDwords x [n]) => (PshufdRegRegImm8 r x [imm8OfByte(n)])
 (vecAlignBytes h l [n]) => (PalignrRegRegImm8 h l [n])
 (vecBlendWords x y [n]) => (PblendwRegRegImm8 x y [imm8OfByte(n)])

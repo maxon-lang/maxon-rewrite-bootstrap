@@ -383,6 +383,14 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entrySha256Blocks(vm, f: f, x: x)
 		return
 	end 'rtSha256Blocks'
+	if symbol == ir.Rt.rtCpuHasChaCha 'rtCpuHasChaCha'
+		entryCpuHasChaCha(vm, f: f, x: x)
+		return
+	end 'rtCpuHasChaCha'
+	if symbol == ir.Rt.rtChaCha20Xor 'rtChaCha20Xor'
+		try entryChaCha20Xor(vm, f: f, x: x)
+		return
+	end 'rtChaCha20Xor'
 	if symbol == ir.Rt.rtBytesReadWord 'rtBytesReadWord'
 		try entryBytesReadWord(vm, f: f, x: x)
 		return

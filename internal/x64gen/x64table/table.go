@@ -745,6 +745,8 @@ func sseForms() []form {
 		packedShift("PsrldqRegImm8", "psrldq", 3),
 		packedShift("PsllqRegImm8", "psllq", 6),
 		packedShift("PslldqRegImm8", "pslldq", 7),
+		packedShift32("PsrldRegImm8", "psrld", 2),
+		packedShift32("PslldRegImm8", "pslld", 6),
 		{
 			name: "PinsrqXmmRegImm8", mnemonic: "pinsrq", operands: []operand{xmm("dest", fieldReg, readWrite), reg("src", fieldRM, read), imm8()},
 			prefix: []byte{operandSizePrefix}, rexW: true, opcode: []byte{opcodeHigh, 0x3A, 0x22}, modrm: modOperands, effects: noEffects,
@@ -840,6 +842,14 @@ func packedShift(name, mnemonic string, digit int) form {
 	return form{
 		name: name, mnemonic: mnemonic, operands: []operand{xmm("dest", fieldRM, readWrite), imm8()},
 		prefix: []byte{operandSizePrefix}, opcode: []byte{opcodeHigh, 0x73}, modrm: modDigit, digit: digit, effects: noEffects,
+	}
+}
+
+// packedShift32 is a shift of SSE2 by an immediate of each 32-bit lane by bits, 66 0F 72 /digit ib.
+func packedShift32(name, mnemonic string, digit int) form {
+	return form{
+		name: name, mnemonic: mnemonic, operands: []operand{xmm("dest", fieldRM, readWrite), imm8()},
+		prefix: []byte{operandSizePrefix}, opcode: []byte{opcodeHigh, 0x72}, modrm: modDigit, digit: digit, effects: noEffects,
 	}
 }
 

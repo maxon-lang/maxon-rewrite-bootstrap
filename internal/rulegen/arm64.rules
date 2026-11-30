@@ -239,6 +239,8 @@ r:(bin.mul.unsigned.checked x y [f]) => (MulRegReg r x y) (UmulhRegReg h x y) (C
 (vecShift.bytesdown x [n]) => (FmovDX z sp) (ExtVec16 r x z [n])
 (vecShift.lanesleft x [n]) => (ShlVec2D r x [n])
 (vecShift.lanesright x [n]) => (UshrVec2D r x [arm64UshrField(n)])
+(vecShift.lanes32left x [n]) => (ShlVec4S r x [n])
+(vecShift.lanes32right x [n]) => (UshrVec4S r x [arm64Ushr32Field(n)])
 // pshufd and pblendw have no one instruction: dup, ext or tbl by the order, and the mask's bits (emitArm64ShuffleDwords,
 // emitArm64BlendWords). x64's AES rounds are aese or aesd with a zero key, aesmc or aesimc, and then the key's eor.
 (vecShuffleDwords) => (emitArm64ShuffleDwords)

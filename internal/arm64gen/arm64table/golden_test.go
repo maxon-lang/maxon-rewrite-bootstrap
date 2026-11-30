@@ -93,6 +93,7 @@ var goSyntax = map[string]string{
 	"TblVec16": "VTBL {right:v}.B16, [{left:v}.B16], {dest:v}.B16",
 	"ExtVec16": "VEXT {imm}, {right:v}.B16, {left:v}.B16, {dest:v}.B16",
 	"ShlVec2D": "VSHL {shift}, {src:v}.D2, {dest:v}.D2", "UshrVec2D": "VUSHR {shift:ushr}, {src:v}.D2, {dest:v}.D2",
+	"ShlVec4S": "VSHL {shift}, {src:v}.S4, {dest:v}.S4", "UshrVec4S": "VUSHR {shift:ushr32}, {src:v}.S4, {dest:v}.S4",
 	"InsVecD1": "VMOV {src}, {dest:v}.D[1]", "UmovXD1": "VMOV {src:v}.D[1], {dest}",
 	"DupVec4SLane": "VDUP {src:v}.S[{lane:count}], {dest:v}.S4",
 	"AeseVec":      "AESE {src:v}.B16, {dest:v}.B16", "AesdVec": "AESD {src:v}.B16, {dest:v}.B16",
@@ -156,6 +157,9 @@ func goText(c goldenCase) string {
 			case "ushr":
 				// ushr's field holds 64 less the shift.
 				return fmt.Sprintf("$%d", laneShiftLimit-v)
+			case "ushr32":
+				// ushr's field of 32-bit lanes holds 32 less the shift.
+				return fmt.Sprintf("$%d", lane32ShiftLimit-v)
 			case "double":
 				// The point makes the assembler read the number as a float.
 				text := strconv.FormatFloat(expandFPImm(v), 'f', -1, 64)

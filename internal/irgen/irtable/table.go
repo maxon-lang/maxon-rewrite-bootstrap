@@ -185,9 +185,10 @@ var enums = []enum{
 		{"Xor", "xor", noCase}, {"And", "and", noCase}, {"Or", "or", noCase}, {"AddLanes32", "addlanes32", noCase},
 		{"ShuffleBytes", "shufflebytes", noCase},
 	}},
-	{Name: "VecShiftOp", Prefix: "VecShift", Doc: "VecShiftOp is the operation of a VecShift: the whole vector shifted by Amount bytes toward its high or its low\n// end, zeros coming in, or each 64-bit lane shifted by Amount bits.", Cases: []enumCase{
+	{Name: "VecShiftOp", Prefix: "VecShift", Doc: "VecShiftOp is the operation of a VecShift: the whole vector shifted by Amount bytes toward its high or its low\n// end, zeros coming in, or each 64-bit lane or each 32-bit lane shifted by Amount bits.", Cases: []enumCase{
 		{"BytesUp", "bytesup", noCase}, {"BytesDown", "bytesdown", noCase},
 		{"LanesLeft", "lanesleft", noCase}, {"LanesRight", "lanesright", noCase},
+		{"Lanes32Left", "lanes32left", noCase}, {"Lanes32Right", "lanes32right", noCase},
 	}},
 	{Name: "VecAesOp", Prefix: "VecAes", Doc: "VecAesOp is the round of a VecAes, as x64's AES instructions do it: Enc is ShiftRows, SubBytes and MixColumns\n// and then the key's exclusive or, EncLast the same without MixColumns, and Dec and DecLast their inverses (InvShiftRows,\n// InvSubBytes, InvMixColumns, the key), which arm64 makes of aese and aesd with a zero key, aesmc or aesimc and an eor.", Cases: []enumCase{
 		{"Enc", "enc", noCase}, {"EncLast", "enclast", noCase}, {"Dec", "dec", noCase}, {"DecLast", "declast", noCase},
@@ -399,7 +400,7 @@ var ops = []op{
 	{Name: "VecBin", Eval: noEval, Doc: "VecBin is Left Op Right on two vectors.", Result: valueResult,
 		Operands: []operand{{Name: "Op", Kind: kEnum, Field: fSub, Enum: "VecBinOp"}, reg("Left", fA), reg("Right", fB)},
 		Text:     "vec{Op} {Left}, {Right}"},
-	{Name: "VecShift", Eval: noEval, Doc: "VecShift is the vector Src shifted by Op by Amount, a constant: 1 to 15 bytes, or 1 to 63 bits.",
+	{Name: "VecShift", Eval: noEval, Doc: "VecShift is the vector Src shifted by Op by Amount, a constant: 1 to 15 bytes, 1 to 63 bits of a 64-bit lane, or 1 to 31 of a 32-bit one.",
 		Result: valueResult, Operands: []operand{{Name: "Op", Kind: kEnum, Field: fSub, Enum: "VecShiftOp"}, reg("Src", fA), num("Amount")},
 		Text: "vec{Op} {Src}, {Amount}"},
 	{Name: "VecShuffleDwords", Eval: noEval, Doc: "VecShuffleDwords gives the vector whose 32-bit lane i is lane (Order >> 2i) & 3 of Src, Order a constant\n// below 256: x64's pshufd.",
