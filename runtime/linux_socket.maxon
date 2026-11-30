@@ -95,7 +95,7 @@
 		return __Raw.syscall4(linuxSysAccept4, arg1: fd, arg2: noPeer, arg3: noPeer, arg4: socketFlags)
 	end 'acceptCall'
 
-	function connectCall(fd Count, name Count, length Count) returns Count
+	function connectCall(fd Count, name Count, length Count, attempt Count) returns Count
 		return __Raw.syscall3(linuxSysConnect, arg1: fd, arg2: name, arg3: length)
 	end 'connectCall'
 

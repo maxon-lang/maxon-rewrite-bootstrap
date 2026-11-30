@@ -9,10 +9,11 @@
 // Every operation makes its call first and waits on the entry only while the call would wait (EAGAIN), then makes it again,
 // as Go's FD.Read and FD.Accept do; a call that a signal broke off (EINTR) is made again at once. So bytes the kernel holds are
 // given even past a deadline that has passed, and a wait's end says only that the socket may be ready. A connect that has not
-// ended at once (EINPROGRESS) waits for the socket to be writable, then reads the pending error (SO_ERROR) and, where there is
-// none, asks for the peer (getpeername) before it says the socket is connected, as Go's netFD.connect does: a wake of the
-// event queue may come before the connect has ended. The socket is registered after its connect is started, and a listener
-// after its listen, as Go's are.
+// ended at once (EINPROGRESS) waits for the socket to be writable, then asks how the connect went (connectOutcome): on Linux and
+// macOS it reads the pending error (SO_ERROR) and, where there is none, asks for the peer (getpeername) before it says the socket is
+// connected, as Go's netFD.connect does, since a wake of the event queue may come before the connect has ended; on Windows the connect
+// is ConnectEx's, as Go's is, and its OVERLAPPED says (windows_socket.maxon). The socket is registered after its connect is started,
+// and a listener after its listen, as Go's are.
 //
 // A listener has a backlog of 128, as maxon's has, binds a port that a connection still holds in TIME_WAIT, as Go's does
 // (listenerOptions: SO_REUSEADDR on Linux and macOS, nothing on Windows, which binds so by itself), and one of IPv6's wildcard,
@@ -257,7 +258,8 @@ function socketConnect(address Count, port Count, ms Count, errorAddress Count) 
 		return 0
 	end 'unopened'
 	let name = sockaddrOf(address, length: length, port: port)
-	let started = connectCall(fd, name: name, length: sockaddrBytes(length))
+	let attempt = connectAttemptMake()
+	let started = connectCall(fd, name: name, length: sockaddrBytes(length), attempt: attempt)
 	free(name)
 	var pending = false
 	if failed(started) 'unconnected'
@@ -266,6 +268,7 @@ function socketConnect(address Count, port Count, ms Count, errorAddress Count) 
 			pending = true
 		end 'inProgress' else 'refused'
 			if errno != eisconn 'failedConnect'
+				connectAttemptEnd(fd, attempt: attempt)
 				closeFd(fd)
 				failWith(errorAddress, errorCase: socketConnectFailed)
 				return 0
@@ -274,18 +277,22 @@ function socketConnect(address Count, port Count, ms Count, errorAddress Count) 
 	end 'unconnected'
 	let socket = socketOf(fd)
 	if socket == 0 'unregistered'
+		connectAttemptEnd(fd, attempt: attempt)
 		failWith(errorAddress, errorCase: socketConnectFailed)
 		return 0
 	end 'unregistered'
 	if pending 'wait'
-		let failure = connectEnded(socket, deadline: deadline)
+		let failure = connectEnded(socket, deadline: deadline, attempt: attempt)
+		connectAttemptEnd(fd, attempt: attempt)
 		if failure != 0 'ended'
 			var unclosed = 0 as Count
 			socketClose(socket, errorAddress: __Raw.addressOf(unclosed))
 			failWith(errorAddress, errorCase: __Raw.wrappingSub(failure, right: 1))
 			return 0
 		end 'ended'
-	end 'wait'
+	end 'wait' else 'atOnce'
+		connectAttemptEnd(fd, attempt: attempt)
+	end 'atOnce'
 	connectedOptions(fd)
 	succeed(errorAddress)
 	return socket
@@ -293,20 +300,15 @@ end 'socketConnect'
 
 // connectEnded waits for the connect of a socket that is in progress to end, until a deadline, and gives 0 once it is
 // connected, or 1 plus the case it failed with: Go's netFD.connect after its first call.
-function connectEnded(socket Count, deadline Count) returns Count
+function connectEnded(socket Count, deadline Count, attempt Count) returns Count
 	let fd = __Raw.loadWord(socket, offset: socketFdOffset)
 	let entry = __Raw.loadWord(socket, offset: socketEntryOffset)
 	while true 'wait'
 		let status = eventWait(entry, mode: eventWrite, deadline: deadline)
 		if status == eventExpired then return __Raw.wrappingAdd(socketTimedOutCase, right: 1)
 		if status != eventReady then return __Raw.wrappingAdd(socketConnectFailed, right: 1)
-		let pending = pendingError(fd)
-		if pending == eisconn then return 0
-		if pending == 0 'none'
-			// The event queue may wake the wait before the connect has ended: only a peer says it has.
-			if connectedToPeer(fd) then return 0
-			continue 'wait'
-		end 'none'
+		let pending = connectOutcome(fd, attempt: attempt)
+		if pending == 0 then return 0
 		if pending != einprogress and pending != ealready and pending != eintr 'refused'
 			return __Raw.wrappingAdd(socketConnectFailed, right: 1)
 		end 'refused'
@@ -578,6 +580,29 @@ end 'sockaddrBytes'
 function systemFamily(length Count) returns Count
 	return afInet if length == ipv4AddressBytes else afInet6
 end 'systemFamily'
+
+#if os(Linux) or os(macOS)
+	// noConnectAttempt is the attempt of a connect on Linux and macOS, which keep nothing for one: the socket's pending error says how it went.
+	let noConnectAttempt = 0 as Count
+
+	function connectAttemptMake() returns Count
+		return noConnectAttempt
+	end 'connectAttemptMake'
+
+	function connectAttemptEnd(fd Count, attempt Count)
+	end 'connectAttemptEnd'
+
+	// connectOutcome is how a connect that was in progress went once the socket was writable: 0 where it is connected, EINPROGRESS
+	// where it is not yet, and otherwise the error it failed with. The event queue may wake the wait before the connect has ended,
+	// so a socket with no error pending is connected only once it has a peer.
+	function connectOutcome(fd Count, attempt Count) returns Count
+		let pending = pendingError(fd)
+		if pending == eisconn then return 0
+		if pending != 0 then return pending
+		if connectedToPeer(fd) then return 0
+		return einprogress
+	end 'connectOutcome'
+#endif
 
 // pendingError is the error a socket has pending, which reading clears, or the errno of the read where it failed.
 function pendingError(fd Count) returns Count

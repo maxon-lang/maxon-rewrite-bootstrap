@@ -94,6 +94,26 @@
 
 	let initialRtoBytes = 4 as Count
 
+	// SIO_GET_EXTENSION_FUNCTION_POINTER, and WSAID_CONNECTEX ({25a207b9-ddf3-4660-8ee9-76e58c74063e}) as the two words of its
+	// bytes, which it is asked for: ConnectEx is not exported by name.
+	let sioGetExtensionFunctionPointer = 0xC8000006 as Count
+
+	let connectExGuidLow = 0x4660DDF325A207B9 as Count
+
+	let connectExGuidHigh = 0x3E06748CE576E98E as Count
+
+	let guidBytes = 16 as Count
+
+	// SOL_SOCKET's SO_UPDATE_CONNECT_CONTEXT, which gives a socket that ConnectEx connected the state that connect gives, so that the
+	// calls that read it (getpeername, getsockname, shutdown) work.
+	let solSocketLevel = 0xFFFF as Count
+
+	let soUpdateConnectContext = 0x7010 as Count
+
+	// econnrefused is the failure a connect that ConnectEx reports failed is told as, whatever NTSTATUS its OVERLAPPED holds:
+	// socketConnect tells every failure as connectFailed.
+	let econnrefused = 10061 as Count
+
 	// loopbackFirstByte starts every IPv4 loopback address; ipv6LoopbackLastWord is the last 8 bytes of ::1, read as a word.
 	let loopbackFirstByte = 127 as Byte
 
@@ -179,13 +199,16 @@
 
 	let ntCancelWaitPacketSlot = 224 as Count
 
+	// mswsock's ConnectEx, which WSAIoctl gives (connectExFind).
+	let connectExSlot = 232 as Count
+
 	// winsockGroupsOffset is where the table holds the first of the groups of AFD handles that have room for a socket, and
 	// winsockSpareGroupsOffset the first of the group records that are free, both under the scheduler's lock.
-	let winsockGroupsOffset = 232 as Count
+	let winsockGroupsOffset = 240 as Count
 
-	let winsockSpareGroupsOffset = 240 as Count
+	let winsockSpareGroupsOffset = 248 as Count
 
-	let winsockTableBytes = 248 as Count
+	let winsockTableBytes = 256 as Count
 
 	// winsockTable is the table of the process's sockets, which the first call makes: ws2_32 loaded and started, and the functions
 	// the sockets call found. A thread that is late with its own makes the same table, and its copy is given back.
@@ -247,8 +270,26 @@
 		let started = dword(__Raw.callHost2(__Raw.loadWord(table, offset: wsaStartupSlot), arg1: winsockVersion, arg2: data))
 		free(data)
 		if started != 0 then panic("the operating system has no sockets: WSAStartup failed")
+		connectExFind(table)
 		return table
 	end 'winsockMake'
+
+	// connectExFind keeps the address of ConnectEx in the table, which WSAIoctl gives for a socket, any socket: one is opened for it
+	// and closed.
+	function connectExFind(table Count)
+		let probe = __Raw.callHost6(__Raw.loadWord(table, offset: wsaSocketSlot), arg1: afInet, arg2: sockStream, arg3: ipprotoTcp, arg4: 0, arg5: 0, arg6: socketCreateFlags)
+		if probe == invalidSocket then panic("the operating system's sockets cannot open a socket to find ConnectEx")
+		let guid = alloc(guidBytes)
+		__Raw.storeWord(guid, offset: 0, value: connectExGuidLow)
+		__Raw.storeWord(guid, offset: wordBytes, value: connectExGuidHigh)
+		var address = 0 as Count
+		var returned = 0 as Count
+		let asked = dword(__Raw.callHost9(__Raw.loadWord(table, offset: wsaIoctlSlot), arg1: probe, arg2: sioGetExtensionFunctionPointer, arg3: guid, arg4: guidBytes, arg5: __Raw.addressOf(address), arg6: wordBytes, arg7: __Raw.addressOf(returned), arg8: 0, arg9: 0))
+		free(guid)
+		_ = __Raw.callHost1(__Raw.loadWord(table, offset: closesocketSlot), arg1: probe)
+		if asked != 0 or address == 0 then panic("the operating system's sockets lack the function ConnectEx")
+		__Raw.storeWord(table, offset: connectExSlot, value: address)
+	end 'connectExFind'
 
 	// libraryLoad loads a library by its name and gives its module, or 0.
 	function libraryLoad(name String) returns Count
@@ -385,10 +426,63 @@
 		return accepted
 	end 'acceptCall'
 
-	function connectCall(fd Count, name Count, length Count) returns Count
+	// connectCall starts the connect of a socket by ConnectEx, as Go's connect does on Windows, and gives 0 where it connected at
+	// once, -EINPROGRESS where it goes on, or -error. The attempt is its OVERLAPPED, which the kernel writes the outcome into
+	// (connectOutcome) and which is not given back before the call has ended (connectAttemptEnd). ConnectEx needs a bound socket,
+	// so the socket is bound to its family's wildcard address and a port the system picks, as Go binds it. Winsock's connect on a
+	// socket that does not wait is not used: once it has ended, the calls that read the connection (getsockopt's SO_ERROR,
+	// getpeername) wait for Winsock's own account of the connect, 10 ms to 25 ms in about one connect in fifty over the loopback,
+	// where a ConnectEx's outcome is in its OVERLAPPED when the socket polls writable.
+	function connectCall(fd Count, name Count, length Count, attempt Count) returns Count
 		if isLoopbackName(name, length: length) then failFastOnLoopback(fd)
-		return intResult(__Raw.callHost3(winsockFunction(connectSlot), arg1: fd, arg2: name, arg3: length))
+		let local = alloc(sockaddrRoomBytes)
+		zeroRange(local, from: 0, count: sockaddrRoomBytes as ZeroedBytes)
+		__Raw.storeWord16(local, offset: 0, value: __Raw.loadWord16(name, offset: 0))
+		let bound = intResult(__Raw.callHost3(winsockFunction(bindSlot), arg1: fd, arg2: local, arg3: length))
+		free(local)
+		if failed(bound) then return bound
+		__Raw.storeWord(attempt, offset: 0, value: statusPending)
+		if dword(__Raw.callHost7(winsockFunction(connectExSlot), arg1: fd, arg2: name, arg3: length, arg4: 0, arg5: 0, arg6: 0, arg7: attempt)) != 0 'connected'
+			return connectOutcome(fd, attempt: attempt)
+		end 'connected'
+		let started = lastError()
+		if errnoOf(started) == wsaIoPending then return __Raw.wrappingSub(0, right: einprogress)
+		__Raw.storeWord(attempt, offset: 0, value: statusSuccess)
+		return started
 	end 'connectCall'
+
+	// connectAttemptMake is the OVERLAPPED of a connect, zeroed, which says no call is going until connectCall makes one: no event,
+	// since the socket's poll says when the call may have ended.
+	function connectAttemptMake() returns Count
+		let attempt = alloc(overlappedBytes)
+		zeroRange(attempt, from: 0, count: overlappedBytes as ZeroedBytes)
+		return attempt
+	end 'connectAttemptMake'
+
+	// connectOutcome is how a ConnectEx went, by the status its OVERLAPPED holds: 0 where it connected, which then gives the socket
+	// connect's state (SO_UPDATE_CONNECT_CONTEXT), EINPROGRESS where it has not ended, and otherwise ECONNREFUSED.
+	function connectOutcome(fd Count, attempt Count) returns Count
+		let status = dword(__Raw.loadAcquire(attempt, offset: 0))
+		if status == statusPending then return einprogress
+		if status != statusSuccess then return econnrefused
+		_ = socketOptionWrite(fd, level: solSocketLevel, option: soUpdateConnectContext, value: 0, length: 0)
+		return 0
+	end 'connectOutcome'
+
+	// connectAttemptEnd gives an attempt back once its ConnectEx has ended: one that has not, which a deadline, a cancel or a close
+	// ended the wait of, is cancelled, and its end waited for in the blocking bracket, since the kernel writes into the OVERLAPPED
+	// until it has.
+	function connectAttemptEnd(fd Count, attempt Count)
+		if dword(__Raw.loadAcquire(attempt, offset: 0)) == statusPending 'going'
+			_ = __Raw.callImport2("CancelIoEx", arg1: fd, arg2: attempt)
+			var moved = 0 as Count
+			var flags = 0 as Count
+			enterBlocking()
+			_ = __Raw.callHost5(winsockFunction(wsaGetOverlappedResultSlot), arg1: fd, arg2: attempt, arg3: __Raw.addressOf(moved), arg4: 1, arg5: __Raw.addressOf(flags))
+			exitBlocking()
+		end 'going'
+		free(attempt)
+	end 'connectAttemptEnd'
 
 	// isLoopbackName is whether a sockaddr names the loopback: an IPv4 address that starts with 127, or ::1.
 	function isLoopbackName(name Count, length Count) returns bool

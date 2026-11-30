@@ -7936,6 +7936,9 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   A connect to the loopback (127/8 or `::1`) first sets `SIO_TCP_INITIAL_RTO` to no SYN retransmission, as Go's `net/fd_windows.go` does, so
   that a connect to a closed port fails at once: Windows sends the SYN again twice after the RST and the connect waits 2 s for it
   (a loopback loses no packet; before Windows 10 version 1709 the system refuses the call and the connect keeps its 2 s).
+  The connect itself is `ConnectEx`'s on a socket bound to its family's wildcard, as Go's is, its outcome read from its `OVERLAPPED`:
+  after Winsock's `connect` on a socket that does not wait, `getsockopt(SO_ERROR)` and `getpeername` wait 10 ms to 25 ms for Winsock's
+  account of the connect in about one loopback connect in fifty.
 - **Maxon's implementation limits are not refused.** Maxon refuses with `E2015` ("Unsupported: ...") programs that its own
   layout cannot carry: more than 64 argument slots or type arguments, a byte-string literal of a `Byte` wider than one byte, a
   struct-backed enum's `rawValue` read whole, a closure that calls a static dispatching through `where` constraints, a

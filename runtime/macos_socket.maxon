@@ -102,7 +102,7 @@
 		return accepted
 	end 'acceptCall'
 
-	function connectCall(fd Count, name Count, length Count) returns Count
+	function connectCall(fd Count, name Count, length Count, attempt Count) returns Count
 		return checkedInt(__Raw.callImport3("connect", arg1: fd, arg2: name, arg3: length))
 	end 'connectCall'
 
