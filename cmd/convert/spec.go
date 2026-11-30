@@ -81,8 +81,9 @@ type SpecResult struct {
 // become LF; a block's layout follows Convert.
 func ConvertSpec(file, src string) SpecResult {
 	text := strings.ReplaceAll(strings.TrimPrefix(src, utf8BOM), "\r\n", "\n")
-	lines := strings.Split(text, "\n")
-	c := specConverter{file: file}
+	rewritten, rewriteWarnings := rewriteInteropSpec(file, text)
+	lines := strings.Split(rewritten, "\n")
+	c := specConverter{file: file, warnings: rewriteWarnings}
 	inTests := false
 
 	for i := 0; i < len(lines); {

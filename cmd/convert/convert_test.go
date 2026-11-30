@@ -1027,3 +1027,28 @@ func TestConvertPassesAByteArraysOwnBuffer(t *testing.T) {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}
 }
+
+// The listener tests of tls-interop.md are rewritten to the listener speaking first (interop.go): each replacement is made
+// where it matches as often as it should, any other file is left as it is, and a file where one matches another number of
+// times is left whole, with a warning that names the replacement.
+func TestConvertInteropListenerSpeaksFirst(t *testing.T) {
+	var source, want strings.Builder
+	for _, r := range interopRewrites {
+		for range r.count {
+			source.WriteString(r.old + "\n<!-- between -->\n")
+			want.WriteString(r.new + "\n<!-- between -->\n")
+		}
+	}
+	got, warnings := rewriteInteropSpec("specs/tls-interop.md", source.String())
+	if len(warnings) != 0 || got != want.String() {
+		t.Fatalf("the rewrite was not made (warnings %v):\n%s", warnings, got)
+	}
+	if got, _ := rewriteInteropSpec("specs/tls-stream.md", source.String()); got != source.String() {
+		t.Errorf("another spec file was rewritten")
+	}
+	short := strings.Replace(source.String(), interopRewrites[0].old, "", 1)
+	got, warnings = rewriteInteropSpec("tls-interop.md", short)
+	if got != short || len(warnings) != 1 || !strings.Contains(warnings[0].Message, "rewrite 1 matches 0 times, not 1") {
+		t.Errorf("a changed file was rewritten, or warned %v", warnings)
+	}
+}

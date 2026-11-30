@@ -183,7 +183,10 @@ not, which never changes the exit code.
 (a git tree hash; another source is refused unless `--advance-source` moves the pin, `specs/README.md`), in maxon's own format: `<!-- test: name -->` and the
 fenced blocks ```` ```maxon ````, ```` ```exitcode ````, ```` ```stdout ````, ```` ```stderr ```` and ```` ```maxoncstderr ````. The tool
 rewrites only each test's `maxon` block (every `// --- file:` section of it) through the source conversion, and copies
-the rest, with line endings made LF. A test whose conversion warned, or whose source minimaxon cannot parse, carries one
+the rest, with line endings made LF. One file is rewritten first: `tls-interop.md`'s three listener tests have the listener send its line first and give
+`s_client` no input (`cmd/convert/interop.go`), where maxon's have `s_client` send a line from its standard input, which
+on Windows it reads only after its socket has been idle for a second; maxon's file stays as it is, and the rewrite warns
+and leaves the file whole if a replacement no longer matches. A test whose conversion warned, or whose source minimaxon cannot parse, carries one
 `<!-- skip: kind -->` line per kind of warning after its test marker; the runner skips and counts it, and every other test
 runs. `--check` over the specs, and the summary at the end of a conversion, give the tests converted cleanly and skipped and
 the kinds by tests blocked, most blocking first. Then `fix specs` applies the fixes that minimaxon's language differences

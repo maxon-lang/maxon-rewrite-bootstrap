@@ -21,8 +21,10 @@ connection, the echo, and how the connection ended.
   `-Verify 1`. A client that drops its stream instead of closing it sends no close_notify, and the server's output
   shows none, which is what makes the close_notify assertion mean something.
 - `TlsListener` against `openssl s_client`, which verifies the chain and the name (`-verify_return_error`,
-  `-verify_hostname`), sends `ping` and prints the answer. The listener ends its stream with `shutdownWrite` and
-  reads the client's close_notify as the end of the stream. Mutual TLS has `s_client` present the client leaf.
+  `-verify_hostname`) and prints the line the listener sends first. The listener ends its stream with `shutdownWrite`
+  and reads the client's close_notify as the end of the stream. Mutual TLS has `s_client` present the client leaf.
+  `s_client` is given no input: on Windows it reads redirected input only after its socket has been idle for a second,
+  which would cost each run a second.
 - `HttpClient` against `openssl s_server -www` and `-WWW` fetches the status page and a staged file over `https://localhost:<port>/`,
   verifying the chain and the name from the URL. These servers frame the body by the close of the connection. OpenSSL 3
   ends it with a close_notify and `HttpClient` returns the page; OpenSSL 1.1.1 closes the connection without one,
@@ -1388,7 +1390,7 @@ tls12 dropped: reply=gnip protocol=tls12 suite=tls12/ecdheEcdsaChaCha20Poly1305S
 
 <!-- test: tls-interop.listener-against-openssl-s_client-tls13 -->
 <!-- unsupported-targets: wasm32-wasi -->
-A `TlsListener` accepts a live `openssl s_client` over loopback in TLS 1.3 under each of the three suites, the client restricted to one with `-ciphersuites`. `s_client` verifies the server's chain and name (`-verify_return_error`, `-verify_hostname`, at the case's fixed time), sends `ping` and prints the answer; the listener ends its stream with `shutdownWrite` and reads the client's close_notify as the end of the stream. A line prints what the listener negotiated, how its stream ended, and the client's exit code, verification, negotiated suite and answer.
+A `TlsListener` accepts a live `openssl s_client` over loopback in TLS 1.3 under each of the three suites, the client restricted to one with `-ciphersuites`. `s_client` verifies the server's chain and name (`-verify_return_error`, `-verify_hostname`, at the case's fixed time) and prints the line the listener sends first; the listener ends its stream with `shutdownWrite` and reads the client's close_notify as the end of the stream. `s_client` is given no input, and `-ign_eof` keeps the end of that empty input from ending the connection before the listener's line arrives. A line prints what the listener negotiated and sent, how its stream ended, and the client's exit code, verification, negotiated suite and whether it printed the line.
 ```maxon
 function digit(symbol Byte) returns Byte
 	if symbol >= 0x61 'letter'
@@ -1499,6 +1501,10 @@ let maxClientAttempts = 5
 
 let abandonedInputMarker = "SSL_write:bad length"
 
+// The listener speaks first: on Windows `s_client` reads redirected input only after its socket has been idle for a
+// second, so a case that gave it input would wait a second a run.
+let greeting = "hello"
+
 function opensslExecutable() returns MxExecutable
 	let configured = try Process.environmentVariable("MAXON_OPENSSL") otherwise return MxExecutable.name("openssl")
 	let path = try FilePath.from(configured) otherwise panic("MAXON_OPENSSL is not a path")
@@ -1550,18 +1556,6 @@ function valueAfter(lines StringArray, prefix String) returns String
 	return "-"
 end 'valueAfter'
 
-function readLine(mutates stream TlsStream) returns String throws StreamError
-	var text = ""
-	while not text.endsWith("\n") 'reading'
-		let chunk = try stream.readSome(1024)
-		if chunk.isEmpty() 'ended'
-			return text
-		end 'ended'
-		text = "{text}{String.from(chunk)}"
-	end 'reading'
-	return text
-end 'readLine'
-
 function serveOnce(mutates listener TlsListener) returns String
 	var stream = try listener.accept() otherwise (error) 'refused'
 		return "accept: {describe(error)}"
@@ -1570,11 +1564,7 @@ function serveOnce(mutates listener TlsListener) returns String
 		stream.close()
 		return "deadline: {describe(error)}"
 	end 'unbounded'
-	let line = try readLine(stream) otherwise (error) 'unheard'
-		stream.close()
-		return "recv: {readFault(error)}"
-	end 'unheard'
-	_ = try stream.send("echo:{line}") otherwise (error) 'unsent'
+	_ = try stream.send("{greeting}\n") otherwise (error) 'unsent'
 		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
@@ -1590,7 +1580,7 @@ function serveOnce(mutates listener TlsListener) returns String
 		stream.close()
 		return "peers: {describe(error)}"
 	end 'unpresented'
-	let summary = "heard={line.trim()} protocol={protocol.name} suite={suiteName(suite)} peers={chain.count()}"
+	let summary = "sent={greeting} protocol={protocol.name} suite={suiteName(suite)} peers={chain.count()}"
 	try stream.shutdownWrite() otherwise (error) 'unshut'
 		stream.close()
 		return "{summary} shutdownWrite: {describe(error)}"
@@ -1619,7 +1609,7 @@ function attemptClient(directory String, port NetworkPort, options StringArray) 
 	end 'eachOption'
 	var configuration = Configuration.create(opensslExecutable())
 	configuration.arguments = arguments
-	configuration.standardInput = InputSource.bytes("ping\n")
+	configuration.standardInput = InputSource.none
 	configuration.deadline = MxWaitDeadline.within(probeTimeoutMs)
 	let result = try configuration.run() otherwise (error) 'failed'
 		return ClientOutcome.observed("s_client: {error.displayReason()}")
@@ -1628,11 +1618,11 @@ function attemptClient(directory String, port NetworkPort, options StringArray) 
 	for line in result.stdout.split("\n") 'eachLine'
 		lines.push(line.trim().clone())
 	end 'eachLine'
-	let replied = lines.contains("echo:ping")
-	if not replied and result.stderr.contains(abandonedInputMarker) 'abandoned'
+	let heard = lines.contains(greeting)
+	if not heard and result.stderr.contains(abandonedInputMarker) 'abandoned'
 		return ClientOutcome.abandoned
 	end 'abandoned'
-	return ClientOutcome.observed("exit={result.exitCode()} reply={replied} verification={valueAfter(lines, prefix: "Verification: ")} negotiated={valueAfter(lines, prefix: "New, ")}")
+	return ClientOutcome.observed("exit={result.exitCode()} heard={heard} verification={valueAfter(lines, prefix: "Verification: ")} negotiated={valueAfter(lines, prefix: "New, ")}")
 end 'attemptClient'
 
 function exchange(label String, directory String, serverOptions TlsServerOptions, clientOptions StringArray) returns String
@@ -1680,9 +1670,9 @@ function main() returns ExitCode
 end 'main'
 ```
 ```stdout
-TLS_AES_128_GCM_SHA256: server[heard=ping protocol=tls13 suite=tls13/aes128GcmSha256 peers=0 then ended] s_client[exit=0 reply=true verification=OK negotiated=TLSv1.3, Cipher is TLS_AES_128_GCM_SHA256]
-TLS_AES_256_GCM_SHA384: server[heard=ping protocol=tls13 suite=tls13/aes256GcmSha384 peers=0 then ended] s_client[exit=0 reply=true verification=OK negotiated=TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384]
-TLS_CHACHA20_POLY1305_SHA256: server[heard=ping protocol=tls13 suite=tls13/chaCha20Poly1305Sha256 peers=0 then ended] s_client[exit=0 reply=true verification=OK negotiated=TLSv1.3, Cipher is TLS_CHACHA20_POLY1305_SHA256]
+TLS_AES_128_GCM_SHA256: server[sent=hello protocol=tls13 suite=tls13/aes128GcmSha256 peers=0 then ended] s_client[exit=0 heard=true verification=OK negotiated=TLSv1.3, Cipher is TLS_AES_128_GCM_SHA256]
+TLS_AES_256_GCM_SHA384: server[sent=hello protocol=tls13 suite=tls13/aes256GcmSha384 peers=0 then ended] s_client[exit=0 heard=true verification=OK negotiated=TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384]
+TLS_CHACHA20_POLY1305_SHA256: server[sent=hello protocol=tls13 suite=tls13/chaCha20Poly1305Sha256 peers=0 then ended] s_client[exit=0 heard=true verification=OK negotiated=TLSv1.3, Cipher is TLS_CHACHA20_POLY1305_SHA256]
 ```
 ```exitcode
 0
@@ -1801,6 +1791,10 @@ let maxClientAttempts = 5
 
 let abandonedInputMarker = "SSL_write:bad length"
 
+// The listener speaks first: on Windows `s_client` reads redirected input only after its socket has been idle for a
+// second, so a case that gave it input would wait a second a run.
+let greeting = "hello"
+
 function opensslExecutable() returns MxExecutable
 	let configured = try Process.environmentVariable("MAXON_OPENSSL") otherwise return MxExecutable.name("openssl")
 	let path = try FilePath.from(configured) otherwise panic("MAXON_OPENSSL is not a path")
@@ -1852,18 +1846,6 @@ function valueAfter(lines StringArray, prefix String) returns String
 	return "-"
 end 'valueAfter'
 
-function readLine(mutates stream TlsStream) returns String throws StreamError
-	var text = ""
-	while not text.endsWith("\n") 'reading'
-		let chunk = try stream.readSome(1024)
-		if chunk.isEmpty() 'ended'
-			return text
-		end 'ended'
-		text = "{text}{String.from(chunk)}"
-	end 'reading'
-	return text
-end 'readLine'
-
 function serveOnce(mutates listener TlsListener) returns String
 	var stream = try listener.accept() otherwise (error) 'refused'
 		return "accept: {describe(error)}"
@@ -1872,11 +1854,7 @@ function serveOnce(mutates listener TlsListener) returns String
 		stream.close()
 		return "deadline: {describe(error)}"
 	end 'unbounded'
-	let line = try readLine(stream) otherwise (error) 'unheard'
-		stream.close()
-		return "recv: {readFault(error)}"
-	end 'unheard'
-	_ = try stream.send("echo:{line}") otherwise (error) 'unsent'
+	_ = try stream.send("{greeting}\n") otherwise (error) 'unsent'
 		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
@@ -1892,7 +1870,7 @@ function serveOnce(mutates listener TlsListener) returns String
 		stream.close()
 		return "peers: {describe(error)}"
 	end 'unpresented'
-	let summary = "heard={line.trim()} protocol={protocol.name} suite={suiteName(suite)} peers={chain.count()}"
+	let summary = "sent={greeting} protocol={protocol.name} suite={suiteName(suite)} peers={chain.count()}"
 	try stream.shutdownWrite() otherwise (error) 'unshut'
 		stream.close()
 		return "{summary} shutdownWrite: {describe(error)}"
@@ -1921,7 +1899,7 @@ function attemptClient(directory String, port NetworkPort, options StringArray) 
 	end 'eachOption'
 	var configuration = Configuration.create(opensslExecutable())
 	configuration.arguments = arguments
-	configuration.standardInput = InputSource.bytes("ping\n")
+	configuration.standardInput = InputSource.none
 	configuration.deadline = MxWaitDeadline.within(probeTimeoutMs)
 	let result = try configuration.run() otherwise (error) 'failed'
 		return ClientOutcome.observed("s_client: {error.displayReason()}")
@@ -1930,11 +1908,11 @@ function attemptClient(directory String, port NetworkPort, options StringArray) 
 	for line in result.stdout.split("\n") 'eachLine'
 		lines.push(line.trim().clone())
 	end 'eachLine'
-	let replied = lines.contains("echo:ping")
-	if not replied and result.stderr.contains(abandonedInputMarker) 'abandoned'
+	let heard = lines.contains(greeting)
+	if not heard and result.stderr.contains(abandonedInputMarker) 'abandoned'
 		return ClientOutcome.abandoned
 	end 'abandoned'
-	return ClientOutcome.observed("exit={result.exitCode()} reply={replied} verification={valueAfter(lines, prefix: "Verification: ")} negotiated={valueAfter(lines, prefix: "New, ")}")
+	return ClientOutcome.observed("exit={result.exitCode()} heard={heard} verification={valueAfter(lines, prefix: "Verification: ")} negotiated={valueAfter(lines, prefix: "New, ")}")
 end 'attemptClient'
 
 function exchange(label String, directory String, serverOptions TlsServerOptions, clientOptions StringArray) returns String
@@ -1992,12 +1970,12 @@ function main() returns ExitCode
 end 'main'
 ```
 ```stdout
-ECDHE-ECDSA-AES128-GCM-SHA256: server[heard=ping protocol=tls12 suite=tls12/ecdheEcdsaAes128GcmSha256 peers=0 then ended] s_client[exit=0 reply=true verification=OK negotiated=TLSv1.2, Cipher is ECDHE-ECDSA-AES128-GCM-SHA256]
-ECDHE-ECDSA-AES256-GCM-SHA384: server[heard=ping protocol=tls12 suite=tls12/ecdheEcdsaAes256GcmSha384 peers=0 then ended] s_client[exit=0 reply=true verification=OK negotiated=TLSv1.2, Cipher is ECDHE-ECDSA-AES256-GCM-SHA384]
-ECDHE-ECDSA-CHACHA20-POLY1305: server[heard=ping protocol=tls12 suite=tls12/ecdheEcdsaChaCha20Poly1305Sha256 peers=0 then ended] s_client[exit=0 reply=true verification=OK negotiated=TLSv1.2, Cipher is ECDHE-ECDSA-CHACHA20-POLY1305]
-ECDHE-RSA-AES128-GCM-SHA256: server[heard=ping protocol=tls12 suite=tls12/ecdheRsaAes128GcmSha256 peers=0 then ended] s_client[exit=0 reply=true verification=OK negotiated=TLSv1.2, Cipher is ECDHE-RSA-AES128-GCM-SHA256]
-ECDHE-RSA-AES256-GCM-SHA384: server[heard=ping protocol=tls12 suite=tls12/ecdheRsaAes256GcmSha384 peers=0 then ended] s_client[exit=0 reply=true verification=OK negotiated=TLSv1.2, Cipher is ECDHE-RSA-AES256-GCM-SHA384]
-ECDHE-RSA-CHACHA20-POLY1305: server[heard=ping protocol=tls12 suite=tls12/ecdheRsaChaCha20Poly1305Sha256 peers=0 then ended] s_client[exit=0 reply=true verification=OK negotiated=TLSv1.2, Cipher is ECDHE-RSA-CHACHA20-POLY1305]
+ECDHE-ECDSA-AES128-GCM-SHA256: server[sent=hello protocol=tls12 suite=tls12/ecdheEcdsaAes128GcmSha256 peers=0 then ended] s_client[exit=0 heard=true verification=OK negotiated=TLSv1.2, Cipher is ECDHE-ECDSA-AES128-GCM-SHA256]
+ECDHE-ECDSA-AES256-GCM-SHA384: server[sent=hello protocol=tls12 suite=tls12/ecdheEcdsaAes256GcmSha384 peers=0 then ended] s_client[exit=0 heard=true verification=OK negotiated=TLSv1.2, Cipher is ECDHE-ECDSA-AES256-GCM-SHA384]
+ECDHE-ECDSA-CHACHA20-POLY1305: server[sent=hello protocol=tls12 suite=tls12/ecdheEcdsaChaCha20Poly1305Sha256 peers=0 then ended] s_client[exit=0 heard=true verification=OK negotiated=TLSv1.2, Cipher is ECDHE-ECDSA-CHACHA20-POLY1305]
+ECDHE-RSA-AES128-GCM-SHA256: server[sent=hello protocol=tls12 suite=tls12/ecdheRsaAes128GcmSha256 peers=0 then ended] s_client[exit=0 heard=true verification=OK negotiated=TLSv1.2, Cipher is ECDHE-RSA-AES128-GCM-SHA256]
+ECDHE-RSA-AES256-GCM-SHA384: server[sent=hello protocol=tls12 suite=tls12/ecdheRsaAes256GcmSha384 peers=0 then ended] s_client[exit=0 heard=true verification=OK negotiated=TLSv1.2, Cipher is ECDHE-RSA-AES256-GCM-SHA384]
+ECDHE-RSA-CHACHA20-POLY1305: server[sent=hello protocol=tls12 suite=tls12/ecdheRsaChaCha20Poly1305Sha256 peers=0 then ended] s_client[exit=0 heard=true verification=OK negotiated=TLSv1.2, Cipher is ECDHE-RSA-CHACHA20-POLY1305]
 ```
 ```exitcode
 0
@@ -2116,6 +2094,10 @@ let maxClientAttempts = 5
 
 let abandonedInputMarker = "SSL_write:bad length"
 
+// The listener speaks first: on Windows `s_client` reads redirected input only after its socket has been idle for a
+// second, so a case that gave it input would wait a second a run.
+let greeting = "hello"
+
 function opensslExecutable() returns MxExecutable
 	let configured = try Process.environmentVariable("MAXON_OPENSSL") otherwise return MxExecutable.name("openssl")
 	let path = try FilePath.from(configured) otherwise panic("MAXON_OPENSSL is not a path")
@@ -2167,18 +2149,6 @@ function valueAfter(lines StringArray, prefix String) returns String
 	return "-"
 end 'valueAfter'
 
-function readLine(mutates stream TlsStream) returns String throws StreamError
-	var text = ""
-	while not text.endsWith("\n") 'reading'
-		let chunk = try stream.readSome(1024)
-		if chunk.isEmpty() 'ended'
-			return text
-		end 'ended'
-		text = "{text}{String.from(chunk)}"
-	end 'reading'
-	return text
-end 'readLine'
-
 function serveOnce(mutates listener TlsListener) returns String
 	var stream = try listener.accept() otherwise (error) 'refused'
 		return "accept: {describe(error)}"
@@ -2187,11 +2157,7 @@ function serveOnce(mutates listener TlsListener) returns String
 		stream.close()
 		return "deadline: {describe(error)}"
 	end 'unbounded'
-	let line = try readLine(stream) otherwise (error) 'unheard'
-		stream.close()
-		return "recv: {readFault(error)}"
-	end 'unheard'
-	_ = try stream.send("echo:{line}") otherwise (error) 'unsent'
+	_ = try stream.send("{greeting}\n") otherwise (error) 'unsent'
 		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
@@ -2207,7 +2173,7 @@ function serveOnce(mutates listener TlsListener) returns String
 		stream.close()
 		return "peers: {describe(error)}"
 	end 'unpresented'
-	let summary = "heard={line.trim()} protocol={protocol.name} suite={suiteName(suite)} peers={chain.count()}"
+	let summary = "sent={greeting} protocol={protocol.name} suite={suiteName(suite)} peers={chain.count()}"
 	try stream.shutdownWrite() otherwise (error) 'unshut'
 		stream.close()
 		return "{summary} shutdownWrite: {describe(error)}"
@@ -2236,7 +2202,7 @@ function attemptClient(directory String, port NetworkPort, options StringArray) 
 	end 'eachOption'
 	var configuration = Configuration.create(opensslExecutable())
 	configuration.arguments = arguments
-	configuration.standardInput = InputSource.bytes("ping\n")
+	configuration.standardInput = InputSource.none
 	configuration.deadline = MxWaitDeadline.within(probeTimeoutMs)
 	let result = try configuration.run() otherwise (error) 'failed'
 		return ClientOutcome.observed("s_client: {error.displayReason()}")
@@ -2245,11 +2211,11 @@ function attemptClient(directory String, port NetworkPort, options StringArray) 
 	for line in result.stdout.split("\n") 'eachLine'
 		lines.push(line.trim().clone())
 	end 'eachLine'
-	let replied = lines.contains("echo:ping")
-	if not replied and result.stderr.contains(abandonedInputMarker) 'abandoned'
+	let heard = lines.contains(greeting)
+	if not heard and result.stderr.contains(abandonedInputMarker) 'abandoned'
 		return ClientOutcome.abandoned
 	end 'abandoned'
-	return ClientOutcome.observed("exit={result.exitCode()} reply={replied} verification={valueAfter(lines, prefix: "Verification: ")} negotiated={valueAfter(lines, prefix: "New, ")}")
+	return ClientOutcome.observed("exit={result.exitCode()} heard={heard} verification={valueAfter(lines, prefix: "Verification: ")} negotiated={valueAfter(lines, prefix: "New, ")}")
 end 'attemptClient'
 
 function exchange(label String, directory String, serverOptions TlsServerOptions, clientOptions StringArray) returns String
@@ -2304,8 +2270,8 @@ function main() returns ExitCode
 end 'main'
 ```
 ```stdout
-tls13: server[heard=ping protocol=tls13 suite=tls13/chaCha20Poly1305Sha256 peers=1 then ended] s_client[exit=0 reply=true verification=OK negotiated=TLSv1.3, Cipher is TLS_CHACHA20_POLY1305_SHA256]
-tls12: server[heard=ping protocol=tls12 suite=tls12/ecdheEcdsaChaCha20Poly1305Sha256 peers=1 then ended] s_client[exit=0 reply=true verification=OK negotiated=TLSv1.2, Cipher is ECDHE-ECDSA-CHACHA20-POLY1305]
+tls13: server[sent=hello protocol=tls13 suite=tls13/chaCha20Poly1305Sha256 peers=1 then ended] s_client[exit=0 heard=true verification=OK negotiated=TLSv1.3, Cipher is TLS_CHACHA20_POLY1305_SHA256]
+tls12: server[sent=hello protocol=tls12 suite=tls12/ecdheEcdsaChaCha20Poly1305Sha256 peers=1 then ended] s_client[exit=0 heard=true verification=OK negotiated=TLSv1.2, Cipher is ECDHE-ECDSA-CHACHA20-POLY1305]
 ```
 ```exitcode
 0
