@@ -1,6 +1,7 @@
 // The minimaxon form of maxon/tlsloopback.maxon, converted by cmd/convert and fixed by minimaxon's fix, then by hand: the
 // client's options are built before the listener is bound, and each failure closes the streams and the listener it leaves,
-// since each is a linear value here (the fix writes no close at a bare try's throw).
+// since each is a linear value here (the fix writes no close at a bare try's throw), and the server is a service, on a strand
+// of its own, where maxon's is an async call on main's.
 // Bulk transfer over loopback TLS: 64 MB of application data one way, a client's TlsStream to a server's, over TCP on
 // 127.0.0.1, in 16 KiB writes. Each run does TLS 1.3 and TLS 1.2 with the default suites, then each held to ChaCha20 and to AES-128-GCM (setCipherSuites); whichever the handshake settles
 // on, and prints the suite, the MB/s and the time from the first write to the server's last read.
@@ -36,22 +37,36 @@ function fromHex(hex String) returns ByteArray
 	return bytes
 end 'fromHex'
 
-function drain(mutates listener TlsListener) returns Count throws TlsError
-	var stream = try listener.accept()
-	var received = 0 as Count
-	while true 'reading'
-		let chunk = try stream.readSome(65536) otherwise 'unread'
-			stream.close()
-			throw TlsError.recvFailed
-		end 'unread'
-		if chunk.isEmpty() 'ended'
-			break
-		end 'ended'
-		received = try received + chunk.count() otherwise panic("out of range")
-	end 'reading'
-	stream.close()
-	return received
-end 'drain'
+// Drainer is the server: a service, so that its reads and opens run on a strand of their own, in parallel with the client's
+// seals and writes on main's, as Go's server goroutine runs beside its client. It owns the listener, which its finish
+// closes.
+service Drainer implements Ends
+	var listener as TlsListener
+
+	static function create(consumes listener TlsListener) returns Self
+		return Self{listener: listener}
+	end 'create'
+
+	// drain accepts one connection and reads it to its close_notify, giving the bytes it read, or 0 where it failed.
+	export function drain(mutates self) returns Count
+		var stream = try self.listener.accept() otherwise return 0
+		var received = 0 as Count
+		while true 'reading'
+			let chunk = try stream.readSome(65536) otherwise 'unread'
+				stream.close()
+				return 0
+			end 'unread'
+			if chunk.isEmpty() then break
+			received = try received + chunk.count() otherwise panic("out of range")
+		end 'reading'
+		stream.close()
+		return received
+	end 'drain'
+
+	function finish(consumes self)
+		self.listener.close()
+	end 'finish'
+end 'Drainer'
 
 // suiteCode is the code point of the cipher suite the handshake settled on: 4865 (0x1301) is TLS_AES_128_GCM_SHA256, 4867
 // (0x1303) TLS_CHACHA20_POLY1305_SHA256, 52393 (0xCCA9) ECDHE-ECDSA-CHACHA20-POLY1305, 49195 (0xC02B) ECDHE-ECDSA-AES128-GCM.
@@ -72,38 +87,22 @@ function transfer(label String, protocols TlsProtocolArray, suites TlsCipherSuit
 	try options.setServerName("localhost")
 	try options.setProtocols(protocols)
 	if not suites.isEmpty() then try options.setCipherSuites(suites)
-	var listener = try TlsListener.bind("127.0.0.1", port: 0, options: serverOptions)
+	let listener = try TlsListener.bind("127.0.0.1", port: 0, options: serverOptions)
 	let port = listener.port()
-	let server = async drain(listener)
-	var client = try TlsClient.connect("127.0.0.1", port: port, options: options) otherwise (failure) 'refused'
-		server.cancel()
-		listener.close()
-		throw failure
-	end 'refused'
-	let suite = try client.cipherSuite() otherwise (failure) 'unsettled'
-		server.cancel()
-		client.close()
-		listener.close()
-		throw failure
-	end 'unsettled'
+	let drainer = spawn Drainer.create(listener)
+	let server = try drainer.drain() otherwise panic("the server takes its one message")
+	var client = try TlsClient.connect("127.0.0.1", port: port, options: options) otherwise panic("the client's handshake was refused")
+	let suite = try client.cipherSuite() otherwise panic("a stream whose handshake completed has a suite")
 	let chunk = ByteArray.create(chunkBytes)
 	let start = Clock.nowMs()
 	var sent = 0 as Count
 	while sent < totalBytes 'writing'
-		_ = try client.sendBytes(chunk) otherwise (failure) 'unsent'
-			server.cancel()
-			client.close()
-			listener.close()
-			throw failure
-		end 'unsent'
+		_ = try client.sendBytes(chunk) otherwise panic("a send on the loopback failed")
 		sent = sent + chunkBytes
 	end 'writing'
 	client.close()
-	let received = try await server otherwise (failure) 'undrained'
-		listener.close()
-		throw failure
-	end 'undrained'
-	listener.close()
+	let received = await server
+	drainer.shutdown()
 	let elapsed = try (Clock.nowMs() - start) as Count otherwise panic("out of range")
 	let shown = 1 if elapsed == 0 else elapsed
 	print("{label} suite {suiteCode(suite)} {((received / 1048576) * 1000 / shown)} MB/s ({received} bytes in {elapsed} ms)\n")
