@@ -384,6 +384,11 @@ func buildForms() []form {
 			name: "BswapReg", mnemonic: "bswap", operands: []operand{reg("dest", fieldOpcode, readWrite)},
 			rexW: true, opcode: []byte{opcodeHigh, 0xC8}, effects: noEffects,
 		},
+		// bswap of the low 32 bits, which clears the upper half: the bytes of a word that a 32-bit load read, in the other order.
+		form{
+			name: "Bswap32Reg", mnemonic: "bswap", operands: []operand{reg("dest", fieldOpcode, readWrite)},
+			opcode: []byte{opcodeHigh, 0xC8}, effects: noEffects,
+		},
 		form{
 			name: "TzcntRegReg", mnemonic: "tzcnt", operands: []operand{reg("dest", fieldReg, write), reg("src", fieldRM, read)},
 			prefix: []byte{repPrefix}, rexW: true, opcode: []byte{opcodeHigh, 0xBC}, modrm: modOperands, effects: flags,

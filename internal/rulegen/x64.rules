@@ -198,6 +198,9 @@
 (bin.xor x y) => (XorRegReg x y)
 // A constant count within the word shifts by it; any other count past the word branches to the result every bit
 // leaving gives.
+// The four bytes that a 32-bit load read, reversed and brought down (a big-endian word of 4 bytes), are the load's register
+// swapped as 32 bits, which leaves the upper half clear: no 64-bit swap and shift.
+(bin.shr.unsigned s:(byteSwap x:(loadRaw.32 _)) (const [c])) && c == bswapHighHalf and sel.fuses(fn, r: s) => (Bswap32Reg x)
 (bin.shl.!checked x (const [c])) && shiftsInWord(c) => (ShlRegImm8 x [c])
 (bin.shr.unsigned x (const [c])) && shiftsInWord(c) => (ShrRegImm8 x [c])
 (bin.shr.!unsigned x (const [c])) && shiftsInWord(c) => (SarRegImm8 x [c])

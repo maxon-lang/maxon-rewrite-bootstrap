@@ -209,6 +209,9 @@ r:(bin.mul.unsigned.checked x y [f]) => (MulRegReg r x y) (UmulhRegReg h x y) (C
 (bin.xor x y) => (EorRegReg r x y)
 // A constant count within the word shifts by it, a bitfield move; any other count past the word gives what every bit
 // leaving gives, which emitArm64Shift branches to, since lslv, lsrv and asrv count modulo the word.
+// The four bytes that a 32-bit load read, reversed and brought down (a big-endian word of 4 bytes), are the load's register
+// reversed as 32 bits, which leaves the upper half clear: no 64-bit reverse and shift.
+(bin.shr.unsigned s:(byteSwap x:(loadRaw.32 _)) (const [c])) && c == bswapHighHalf and sel.fuses(fn, r: s) => (RevWRegReg r x)
 (bin.shl.!checked x (const [c])) && shiftsInWord(c) => (UbfmRegReg r x [arm64LslImmr(c)] [arm64LslImms(c)])
 (bin.shr.unsigned x (const [c])) && shiftsInWord(c) => (UbfmRegReg r x [c] [arm64SignShift])
 (bin.shr.!unsigned x (const [c])) && shiftsInWord(c) => (SbfmRegReg r x [c] [arm64SignShift])

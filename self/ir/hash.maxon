@@ -78,17 +78,20 @@ function readOrderedWord(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c
 	let index = args[1]
 	let length = newReg(l, kind: IrKind.kindScalar)
 	emit(l, i: newLength(length, src: src, of: Collection.collectionArray))
-	// The index is below the length, which is below 2^63, so the index of the last byte does not wrap.
-	let lastOffset = konst(l, value: try (bytes - 1) as Word otherwise panic("lower: a width of a word past a word"))
-	let last = wrappingBin(l, op: BinOp.binAdd, a: index, b: lastOffset, kind: IrKind.kindScalar)
+	// Each test is a compare and a branch of its own, not a bool made of both: the first says the index is below the length,
+	// which is below 2^63, so the index of the last byte, the second test, does not wrap.
 	let firstInside = compare(l, op: CmpOp.cmpLt, a: index, b: length, unsigned: true)
-	let lastInside = compare(l, op: CmpOp.cmpLt, a: last, b: length, unsigned: true)
-	let inside = wrappingBin(l, op: BinOp.binAnd, a: firstInside, b: lastInside, kind: IrKind.kindScalar)
 	let result = l.b.f.newSlot(IrKind.kindScalar)
+	let testLast = l.b.newBlock()
 	let whole = l.b.newBlock()
 	let byEntry = l.b.newBlock()
 	let join = l.b.newBlock()
-	l.b.terminate(l.cur, t: newBranch(inside, ifTrue: whole, ifFalse: byEntry))
+	l.b.terminate(l.cur, t: newBranch(firstInside, ifTrue: testLast, ifFalse: byEntry))
+	l.cur = testLast
+	let lastOffset = konst(l, value: try (bytes - 1) as Word otherwise panic("lower: a width of a word past a word"))
+	let last = wrappingBin(l, op: BinOp.binAdd, a: index, b: lastOffset, kind: IrKind.kindScalar)
+	let lastInside = compare(l, op: CmpOp.cmpLt, a: last, b: length, unsigned: true)
+	l.b.terminate(l.cur, t: newBranch(lastInside, ifTrue: whole, ifFalse: byEntry))
 	l.cur = whole
 	let word = newReg(l, kind: IrKind.kindScalar)
 	emit(l, i: newLoadWord(word, src: src, index: index, width: rawWidthOfBytes(bytes)))

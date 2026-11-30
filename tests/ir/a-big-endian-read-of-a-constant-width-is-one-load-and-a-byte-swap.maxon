@@ -2,6 +2,9 @@
 // array, as a little-endian one is one load, and not the runtime's entry, which reads the bytes one at a time: SHA-256 reads
 // its words that way.
 // expect-ir: readBigEndianInOneAccess has 3 bswap
+// The two tests of its bytes, that the first and that the last are inside, are a compare and a branch each, not two bools
+// that an `and` joins and a third test branches on.
+// expect-ir: readBigEndianInOneAccess has no and
 
 function main() returns ExitCode
 	let digest = sha256(ByteArray.create(100))

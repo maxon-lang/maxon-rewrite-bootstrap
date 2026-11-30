@@ -23,6 +23,10 @@ function wordElementDisp(c ir.Word) returns ir.Word
 	return try c * wordBytes otherwise panic("backend: an element past the displacements")
 end 'wordElementDisp'
 
+// bswapHighHalf is the count of the shift that brings the four bytes of a word that a byte swap moved to its upper half
+// down.
+let bswapHighHalf = 32 as ir.Word
+
 // lowWordMask is the mask of a word's low 32 bits, which a 32-bit move applies on x64.
 let lowWordMask = 0xFFFFFFFF as ir.Word
 
