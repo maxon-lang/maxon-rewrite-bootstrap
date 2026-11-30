@@ -931,7 +931,7 @@ end 'readB'
 
 // --- file: app/main.maxon
 function main() returns ExitCode
-	return readA() + readB() + alpha.pick()
+	return alpha.readA() + beta.readB() + alpha.pick()
 end 'main'
 ```
 ```maxoncstderr

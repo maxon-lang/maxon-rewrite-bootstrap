@@ -157,6 +157,7 @@ end 'fromOther'
 
 
 <!-- test: error.exported-global-in-two-files-one-directory -->
+<!-- positions: moved -->
 The same refusal with both declarations in ONE directory, pinning that it is not a directory
 rule wearing a duplicate's clothes: a global's name is flat and project-wide, so the two files'
 relative position never enters into it.
@@ -169,7 +170,7 @@ export let LIMIT = 34
 
 // --- file: app/main.maxon
 function main() returns ExitCode
-	return LIMIT as ExitCode
+	return lib.LIMIT as ExitCode
 end 'main'
 ```
 ```maxoncstderr

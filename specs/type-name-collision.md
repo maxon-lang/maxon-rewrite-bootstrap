@@ -802,7 +802,7 @@ typealias L = int(0 to 30)
 
 // --- file: main.maxon
 function main() returns ExitCode
-	return fromA()
+	return a.fromA()
 end 'main'
 ```
 ```maxoncstderr

@@ -838,6 +838,7 @@ base64.md: base64.encode
 basics.md: main-no-return-type
 basics.md: main-takes-a-defaulted-parameter
 basics.md: main-takes-a-parameter
+basics.md: main-takes-a-parameter-and-returns-nothing @x64-windows,x64-linux
 basics.md: no-main
 basics.md: return-literal
 bitwise-operators.md: an-and-result-is-no-proof-of-a-low-bound-above-zero
@@ -2212,6 +2213,7 @@ duplicate-block-identifiers.md: duplicate-block-identifiers.multiple-nested
 duplicate-block-identifiers.md: duplicate-block-identifiers.nested-same-id
 duplicate-block-identifiers.md: duplicate-block-identifiers.sibling-same-id
 duplicate-functions.md: a-function-and-a-method-of-one-name-in-mutually-exclusive-if-branches-is-one-declaration
+duplicate-functions.md: error.a-duplicate-function-beside-an-undefined-call-in-another-function-reports-both @x64-windows,x64-linux
 duplicate-functions.md: error.a-field-and-a-method-of-one-name
 duplicate-functions.md: error.a-static-and-an-instance-method-of-one-name
 duplicate-functions.md: error.an-extension-method-of-a-name-the-type-already-declares
@@ -2763,6 +2765,7 @@ field-declared-unknown-type.md: param-unknown-type-unread
 field-declared-unknown-type.md: return-unknown-type
 field-declared-unknown-type.md: tuple-alias-element-unknown-type
 field-declared-unknown-type.md: tuple-element-unknown-type
+field-declared-unknown-type.md: tuple-element-unknown-type-at-each-declaration @x64-windows,x64-linux
 field-declared-unknown-type.md: tuple-element-unknown-type-in-a-field-and-a-parameter
 field-defaults.md: a-field-default-above-i64-max
 field-defaults.md: error.a-field-default-above-i64-max-into-a-signed-alias
@@ -3044,6 +3047,7 @@ first-class-functions.md: first-class-function.closure-as-argument
 first-class-functions.md: first-class-function.closure-in-variable
 first-class-functions.md: first-class-function.closure-inferred-enum-return-agrees
 first-class-functions.md: first-class-function.closure-into-alias-typed-param-accepted
+first-class-functions.md: first-class-function.error.cast-arity-mismatch @x64-windows,x64-linux
 first-class-functions.md: first-class-function.error.cast-param-type-mismatch
 first-class-functions.md: first-class-function.error.cast-return-type-mismatch
 first-class-functions.md: first-class-function.error.different-enum-param-into-function-param
@@ -9533,22 +9537,27 @@ top-level-let.md: cross-file-exported-cast-to-own-alias-declared-last
 top-level-let.md: cross-file-exported-reads-own-private-declared-first
 top-level-let.md: cross-file-exported-reads-own-private-declared-last
 top-level-let.md: cross-file-private-constant-name-collision
+top-level-let.md: error.a-body-reading-a-refused-global-keeps-its-own-independent-member-access @x64-windows,x64-linux
 top-level-let.md: error.a-call-through-a-module-function-value-in-a-constant-is-not-a-constant
 top-level-let.md: error.a-call-to-a-function-whose-body-failed-to-parse-reports-only-the-parse-error
 top-level-let.md: error.a-call-to-a-function-whose-head-failed-to-parse-reports-only-the-parse-error
 top-level-let.md: error.a-call-to-a-function-with-an-abandoned-body-from-a-conformer-reports-only-the-syntax-error
 top-level-let.md: error.a-call-to-a-refused-reserved-name-from-a-healthy-function-reports-only-the-refusal
+top-level-let.md: error.a-call-with-too-few-arguments-to-a-function-with-an-unknown-parameter-type-keeps-its-arity-error @x64-windows,x64-linux
 top-level-let.md: error.a-constant-derived-from-a-top-level-exit-code-constant-is-refused-where-a-ranged-alias-is-required
 top-level-let.md: error.a-constant-refused-for-an-unknown-type-leaves-another-files-use-of-it-unreported
 top-level-let.md: error.a-derived-exit-code-local-is-refused-where-a-ranged-alias-is-required
+top-level-let.md: error.a-diagnostic-recorded-inside-one-method-hides-no-independent-error-on-its-type @x64-windows,x64-linux
 top-level-let.md: error.a-failed-file-beside-a-same-named-function-reports-the-healthy-files-argument-mistake
 top-level-let.md: error.a-failed-file-beside-a-same-named-type-reports-the-healthy-files-mistake
 top-level-let.md: error.a-field-of-an-unknown-type-used-in-arithmetic-reports-only-the-unknown-type
+top-level-let.md: error.a-fold-redone-after-a-refused-binding-with-an-explained-consequence-does-not-panic @x64-windows,x64-linux
 top-level-let.md: error.a-fold-redone-with-a-stdlib-body-demand-reports-only-the-width
 top-level-let.md: error.a-function-value-naming-a-function-with-an-abandoned-body-reports-only-the-syntax-error
 top-level-let.md: error.a-function-whose-head-failed-to-parse-used-as-a-function-value-reports-only-the-parse-error
 top-level-let.md: error.a-generic-alias-written-only-in-a-file-that-fails-outright-reports-only-that-failure
 top-level-let.md: error.a-generic-alias-written-only-inside-an-abandoned-body-of-another-file-reports-only-the-syntax-error
+top-level-let.md: error.a-mismatched-argument-beside-an-unknown-parameter-type-keeps-its-own-error @x64-windows,x64-linux
 top-level-let.md: error.a-non-constant-initializer-beside-an-undefined-call-in-another-function-reports-both
 top-level-let.md: error.a-parameter-sharing-a-refused-globals-name-keeps-its-bodys-member-access
 top-level-let.md: error.a-parse-error-in-a-declaration-head-beside-an-undefined-call-in-another-function-reports-both
@@ -9561,10 +9570,12 @@ top-level-let.md: error.a-parse-error-in-one-function-beside-an-undefined-call-i
 top-level-let.md: error.a-program-that-folds-twice-with-an-explained-consequence-does-not-panic
 top-level-let.md: error.a-refused-call-inside-a-record-literal-in-a-function-body-reports-the-call-alone
 top-level-let.md: error.a-refused-extension-hides-a-call-to-its-own-member-on-the-extended-type
+top-level-let.md: error.a-refused-extension-keeps-a-method-miss-on-a-list-not-built-from-the-extended-type @x64-windows,x64-linux
 top-level-let.md: error.a-refused-extension-keeps-an-undefined-call-on-an-unrelated-type
 top-level-let.md: error.a-refused-global-keeps-a-wrong-arity-call-to-a-same-named-method
 top-level-let.md: error.a-refused-global-keeps-an-undefined-method-of-the-same-member-name
 top-level-let.md: error.a-refused-global-named-like-the-member-keeps-the-member-access
+top-level-let.md: error.a-refused-interface-extension-hides-a-call-to-its-member-on-a-conformer @x64-windows,x64-linux
 top-level-let.md: error.a-refused-member-typealias-after-a-method-refuses-the-whole-type
 top-level-let.md: error.a-result-of-a-function-returning-an-unknown-type-reports-only-the-unknown-type
 top-level-let.md: error.a-result-of-a-function-with-an-abandoned-body-stored-into-a-frozen-array-reports-only-the-syntax-error
@@ -9589,6 +9600,7 @@ top-level-let.md: error.an-undeclared-base-in-a-top-level-initializer-is-an-unde
 top-level-let.md: error.an-undeclared-base-inside-a-top-level-array-is-an-undefined-variable
 top-level-let.md: error.an-undefined-call-as-the-result-of-a-function-stored-into-a-frozen-array-reports-only-the-undefined-call
 top-level-let.md: error.an-unknown-type-name-no-declaration-reported-stays-reported-beside-one-that-was
+top-level-let.md: error.an-unknown-type-no-refused-declaration-names-is-still-reported-beside-a-refusal @x64-windows,x64-linux
 top-level-let.md: error.an-unneeded-cast-beside-an-independent-error-in-another-function-reports-only-the-error
 top-level-let.md: error.circular-dependency-cross-file
 top-level-let.md: error.file-private-constant-cross-file
