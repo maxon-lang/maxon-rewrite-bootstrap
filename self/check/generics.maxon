@@ -203,6 +203,14 @@ function requireCapabilities(mutates c Checker, p ast.Project, mutates ms ast.Mo
 	return true
 end 'requireCapabilities'
 
+// refusesAParameter is whether an error refused one of the parameters specs (ast.ParamSpec.refused).
+function refusesAParameter(specs ast.ParamSpecList) returns bool
+	for spec in specs 'each'
+		if spec.refused then return true
+	end 'each'
+	return false
+end 'refusesAParameter'
+
 // requireImplements files what an implementation lacks of one requirement: the requirement when the method is missing,
 // with the interface it comes from when it is inherited, and the method beside the requirement when its signature differs.
 function requireImplements(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, site ast.NodeID, nt ast.TypeID, own ast.TypeID, req ast.Requirement, inherited bool, conditional bool, mutates lacks Shortfall, mutates errs diag.ErrorList)
@@ -218,6 +226,9 @@ function requireImplements(mutates c Checker, p ast.Project, mutates ms ast.Modu
 	let mark = errs.count()
 	let m = methodOf(c, p: p, ms: ms, t: nt, name: sigName, node: site, errs: errs)
 	if failedSince(errs, mark: mark) then return
+	// A method a parameter of which an error refused may meet the requirement once it is mended: its error is the one
+	// reported.
+	if m != ast.noFunc and refusesAParameter(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m).params) then return
 	if m != ast.noFunc and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m).bounds.count() > 0 and not (conditional and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m).bounds.count() == ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m).conditionalBounds) 'ownBounds'
 		failAt(c, p: p, ms: ms, node: site, code: diag.errConformance, msg: "'{typeName}' says it implements {ifaceName}, but its method '{sigName}' adds a 'where' on the type's parameters, so '{typeName}' would implement {ifaceName} only for some instances: remove the 'where' from the method, or put the bound on the type", errs: errs)
 		return

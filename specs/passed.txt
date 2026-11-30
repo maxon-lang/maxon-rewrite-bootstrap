@@ -554,6 +554,7 @@ associated-types.md: error.existential-return-claim-cannot-be-resolved-in-the-de
 associated-types.md: error.extends.a-clause-binding-one-inherited-name-two-ways-is-refused
 associated-types.md: error.extends.no-sibling-conformance-leaves-the-inherited-name-unbound
 associated-types.md: error.extends.wrong-signature-under-an-inherited-binding-names-the-substituted-type
+associated-types.md: error.surplus-parenthesized-argument-on-unresolvable-interface @x64-windows,x64-linux
 associated-types.md: error.surplus-parenthesized-conformance-argument
 associated-types.md: error.two-alias-spellings-of-one-generic-instance-do-not-conform
 associated-types.md: error.w61.wrong-signature-under-an-expanded-alias-names-the-expanded-type
@@ -1627,6 +1628,7 @@ compiler-directives-positions.md: directives.unknown-os-argument-is-false
 compiler-directives-positions.md: error.dead-branch-lexically-invalid
 compiler-directives-positions.md: error.malformed-condition
 compiler-directives-positions.md: error.orphan-else
+compiler-directives-positions.md: error.refused-field-after-gated-first-field-poisons-the-type @x64-windows,x64-linux
 compiler-directives-positions.md: error.stray-endif
 compiler-directives-positions.md: error.trailing-condition-tokens
 compiler-directives-positions.md: error.unknown-predicate
@@ -9572,6 +9574,7 @@ top-level-let.md: error.a-refused-call-inside-a-record-literal-in-a-function-bod
 top-level-let.md: error.a-refused-extension-hides-a-call-to-its-own-member-on-the-extended-type
 top-level-let.md: error.a-refused-extension-keeps-a-method-miss-on-a-list-not-built-from-the-extended-type @x64-windows,x64-linux
 top-level-let.md: error.a-refused-extension-keeps-an-undefined-call-on-an-unrelated-type
+top-level-let.md: error.a-refused-extension-supplying-a-required-method-reports-only-the-refusal @x64-windows,x64-linux
 top-level-let.md: error.a-refused-global-keeps-a-wrong-arity-call-to-a-same-named-method
 top-level-let.md: error.a-refused-global-keeps-an-undefined-method-of-the-same-member-name
 top-level-let.md: error.a-refused-global-named-like-the-member-keeps-the-member-access
