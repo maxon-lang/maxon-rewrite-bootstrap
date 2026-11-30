@@ -1382,8 +1382,8 @@ function emitBox(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	sel.fillBox(fn, box: box, table: ir.boxTable(fn, x: ins), value: ir.boxValue(ins))
 end 'emitBox'
 
-// emitWhen makes a message's behaviour record and hands it to the runtime's acquire: the thunk of its body, the count word of
-// the record's layout (1), and then, after the request slot that the acquire fills in, the record of the
+// emitWhen makes a message's behaviour record and hands it to the runtime's acquire: the thunk of its body, and then, after
+// the request slot that the acquire fills in, the record of the
 // service and the captures, a word each. The record holds the behaviour's captures from here on, and the runtime adds the
 // behaviour's own hold on the service.
 function emitWhen(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
@@ -1420,7 +1420,6 @@ function emitWhen(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	end 'temp'
 	let thunk = sel.address(thunkSymbol(bodySymbol(sel.fnSymbol, index: index)))
 	sel.store(record, disp: imm32Of(behaviourRunOffset), src: thunk)
-	sel.storeImm(record, disp: imm32Of(behaviourCownCountOffset), value: 1)
 	sel.store(record, disp: imm32Of(start), src: svc)
 	var at = try start + wordBytes otherwise panic("backend: a behaviour past memory")
 	for i in 0 upto captures 'words'

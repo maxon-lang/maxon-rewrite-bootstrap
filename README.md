@@ -2573,10 +2573,9 @@ nothing, and nothing waits for it. Its name is the enclosing function's with `$w
 are made (`ast.behaviourName`).
 
 The instruction allocates the behaviour's **record** (`backend.emitWhen`; layouts `behaviour*Offset` and `request*Offset`
-of `internal/abigen`): `pending`, `run` (the address of the body's thunk), a count word that is always 1 and a request
-slot `{cown, next, blocked, owner}` (of which the runtime fills in the cown, the next and the owner: the count and the
-blocked word go with the next renewal of the seeds, whose code writes them), then the service's record and the captures,
-a word each, which move into the record. It hands the record to `rt.service.acquire` (`runtime/mailbox.maxon`): the slot is
+of `internal/abigen`): a link for the run queue, `run` (the address of the body's thunk) and a request slot
+`{service, next, owner}` that the runtime fills in, then the service's record and the captures, a word each, which move
+into the record. It hands the record to `rt.service.acquire` (`runtime/mailbox.maxon`): the slot is
 exchanged into the service's `tail`, and the behaviour is runnable at once when the service was idle, or else
 when the release of the behaviour ahead of it finds it linked. There is no lock word: a service's mailbox is the chain of
 request slots. The **thunk** (`run <body>`, `backend.emitBehaviourThunk`, written with each behaviour body) calls the body
@@ -6285,8 +6284,7 @@ maxon's surface, on the records of the service table, behaviours and green threa
   green thread's record that never runs, so `rt.async.await` awaits it as a coroutine. A behaviour's thunk ends with
   `rt.behaviour.release`, which hands the service on or keeps it while the behaviour is muted; then the runtime runs the
   thunk's finish (`finish run <body>`) once the behaviour is unmuted, which hands the service on through
-  `rt.behaviour.resumed` and drops the hold and the record as the thunk would have. The runtime keeps the entries the
-  seed's code calls (`cownAcquire` and `cownNew`) until the seeds are renewed.
+  `rt.behaviour.resumed` and drops the hold and the record as the thunk would have.
 - The interpreter runs services as the runtime does: a service is a record with its gate, each message a behaviour on it
   whose thread may sleep or await while it holds the service, and a reply a promise that the message's behaviour finishes. Its
   handle is the record itself, and the service's generation steps once at its end, after which a send through it fails as

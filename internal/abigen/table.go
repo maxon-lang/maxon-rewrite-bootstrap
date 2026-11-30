@@ -139,8 +139,6 @@ var layouts = []layoutConst{
 		"where a service's record holds the address of the code that ends its state in place of a drop (its `Ends` finish), or 0."},
 	{"serviceStateOffset", 3, false, toRuntime | toSelfBack,
 		"where a service's record holds its state, a word or a String's two: a message is given this field's address."},
-	{"cownBytes", 5, false, toRuntime | toSelfBack,
-		"the size of a cown."},
 	// A service is a cown with its mailbox's gate after the cown's words, so a behaviour, a share and a drop of the handle
 	// are a cown's.
 	{"serviceGateOffset", 5, false, toRuntime,
@@ -178,27 +176,20 @@ var layouts = []layoutConst{
 	{"serviceBytes", 21, false, toRuntime,
 		"the size of a service."},
 
-	// A behaviour's record: its header, its request slots in the order of their cowns' addresses, its cowns in the order
-	// the source names them, and its captures.
-	{"behaviourPendingOffset", 0, false, toRuntime | toSelfBack,
-		"where a behaviour's record holds how many cowns it still waits for, plus one while it is being queued, stepped atomically: it runs when that reaches 0."},
+	// A message's behaviour record: its header, its request slot, its service, and its captures.
 	{"behaviourLinkOffset", 0, false, toRuntime,
-		"where a runnable behaviour's record links to the next entry of the global run queue: the word of its pending count, which nothing reads once that has reached 0."},
+		"where a runnable behaviour's record links to the next entry of the global run queue."},
 	{"behaviourRunOffset", 1, false, toRuntime | toSelfBack,
 		"where a behaviour's record holds the address of its thunk, which is called with the record."},
-	{"behaviourCownCountOffset", 2, false, toRuntime | toSelfBack,
-		"where a behaviour's record holds how many cowns it names."},
-	{"behaviourSlotsOffset", 3, false, toRuntime | toSelfBack,
-		"where a behaviour's request slots begin, one for each cown; its cowns follow them, and its captures, a word each, follow those."},
+	{"behaviourSlotsOffset", 2, false, toRuntime | toSelfBack,
+		"where a behaviour's request slot begins; its service follows it, and its captures, a word each, follow that."},
 	{"requestServiceOffset", 0, false, toRuntime | toSelfBack,
 		"where a request slot holds the service it asks for."},
 	{"requestNextOffset", 1, false, toRuntime | toSelfBack,
-		"where a request slot holds the address of the slot queued on the same cown after it, or 0."},
-	{"requestBlockedOffset", 2, false, toRuntime | toSelfBack,
-		"where a request slot holds 1 while its behaviour is still being queued on its cowns, which a later slot waits out before it links itself."},
-	{"requestOwnerOffset", 3, false, toRuntime | toSelfBack,
+		"where a request slot holds the address of the slot queued on the same service after it, or 0."},
+	{"requestOwnerOffset", 2, false, toRuntime | toSelfBack,
 		"where a request slot holds the address of the record of its behaviour."},
-	{"requestSlotBytes", 4, false, toRuntime | toSelfBack,
+	{"requestSlotBytes", 3, false, toRuntime | toSelfBack,
 		"the size of a request slot."},
 
 	// A parallel loop's job (runtime/parallel.maxon): its header, then a part for each processor that takes chunks of it,

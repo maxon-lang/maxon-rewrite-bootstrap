@@ -16,7 +16,7 @@ let testRoots = 8 as Count
 
 // A test behaviour's record: the header that the scheduler reads, then its depth and the address of its wave's tally.
 // A constant cannot be computed from another file's, so main checks that the depth is where the header ends.
-let testDepthOffset = 24 as Count
+let testDepthOffset = 16 as Count
 
 let testTallyOffset = 32 as Count
 

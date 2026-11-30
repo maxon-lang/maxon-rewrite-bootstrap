@@ -4,9 +4,9 @@
 // word: the behaviours waiting on a service are a chain of their request slots (an MCS queue), the newest at the service's
 // tail. A behaviour runs when it is at the head of the chain, and it holds the service until its thunk releases it.
 //
-// The record the compiled code makes (layout rows in internal/abigen): pending, run, the count of cowns (always 1), one
-// request slot {service, next, blocked, owner}, the service, then the captures. The compiled code fills in run, the count, the
-// service and the captures; the acquire fills in the slot, so the protocol does not depend on the allocator giving zeroed
+// The record the compiled code makes (layout rows in internal/abigen): the run queue's link, run, one request slot
+// {service, next, owner}, the service, then the captures. The compiled code fills in run, the service and the captures;
+// the acquire fills in the slot, so the protocol does not depend on the allocator giving zeroed
 // memory.
 
 // notQueued is a slot's next, and a service's tail, when nothing is queued after it.
@@ -98,12 +98,6 @@ function handOn(record Count)
 	end 'turn'
 	schedPush(record)
 end 'handOn'
-
-// cownAcquire is the seed's rt.cown.acquire, which the code of a compiler built by the seed calls for each message: it stays
-// until the seeds are renewed (seed/README.md).
-function cownAcquire(record Count)
-	serviceAcquire(record)
-end 'cownAcquire'
 
 // requestSlot is the address of a behaviour's request slot.
 function requestSlot(record Count) returns Count

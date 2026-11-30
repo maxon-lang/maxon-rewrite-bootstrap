@@ -24,13 +24,3 @@ function share(box Count) returns Count
 	_ = __Raw.atomicAdd(box, offset: frozenCountOffset, value: firstOwner)
 	return box
 end 'share'
-
-// cownNew is the seed's rt.cown.new, which no program calls any more: the seed's compiler refuses a runtime that does not
-// declare every entry of its table, so it stays until the seeds are renewed (seed/README.md).
-function cownNew(value Count, ending Count) returns Count
-	let cown = alloc(cownBytes)
-	__Raw.storeWord(cown, offset: serviceCountOffset, value: firstOwner)
-	__Raw.storeWord(cown, offset: serviceEndingOffset, value: ending)
-	__Raw.storeWord(cown, offset: serviceStateOffset, value: value)
-	return cown
-end 'cownNew'

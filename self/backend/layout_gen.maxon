@@ -117,38 +117,26 @@ export let serviceEndingOffset = 16
 // serviceStateOffset is where a service's record holds its state, a word or a String's two: a message is given this field's address.
 export let serviceStateOffset = 24
 
-// cownBytes is the size of a cown.
-export let cownBytes = 40
-
 // serviceHandleOffset is where a service holds its handle, its index in the service table and its generation above it (servicetable.maxon), beside the gate on its line: a send through a handle that is not this word fails as a send to a stopped service, and the service's end adds a generation.
 export let serviceHandleOffset = 48
-
-// behaviourPendingOffset is where a behaviour's record holds how many cowns it still waits for, plus one while it is being queued, stepped atomically: it runs when that reaches 0.
-export let behaviourPendingOffset = 0
 
 // behaviourRunOffset is where a behaviour's record holds the address of its thunk, which is called with the record.
 export let behaviourRunOffset = 8
 
-// behaviourCownCountOffset is where a behaviour's record holds how many cowns it names.
-export let behaviourCownCountOffset = 16
-
-// behaviourSlotsOffset is where a behaviour's request slots begin, one for each cown; its cowns follow them, and its captures, a word each, follow those.
-export let behaviourSlotsOffset = 24
+// behaviourSlotsOffset is where a behaviour's request slot begins; its service follows it, and its captures, a word each, follow that.
+export let behaviourSlotsOffset = 16
 
 // requestServiceOffset is where a request slot holds the service it asks for.
 export let requestServiceOffset = 0
 
-// requestNextOffset is where a request slot holds the address of the slot queued on the same cown after it, or 0.
+// requestNextOffset is where a request slot holds the address of the slot queued on the same service after it, or 0.
 export let requestNextOffset = 8
 
-// requestBlockedOffset is where a request slot holds 1 while its behaviour is still being queued on its cowns, which a later slot waits out before it links itself.
-export let requestBlockedOffset = 16
-
 // requestOwnerOffset is where a request slot holds the address of the record of its behaviour.
-export let requestOwnerOffset = 24
+export let requestOwnerOffset = 16
 
 // requestSlotBytes is the size of a request slot.
-export let requestSlotBytes = 32
+export let requestSlotBytes = 24
 
 // contextSchedulerOffset is where a thread's context holds the address of the scheduler's record, 0 on the main thread until the first behaviour or green thread is made.
 export let contextSchedulerOffset = 0
