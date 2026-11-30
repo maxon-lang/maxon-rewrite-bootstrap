@@ -181,6 +181,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-29 | 30435573 | runtime/servicetable.maxon's one block if that landed since the rewrite is written in the single-line form | 171860 | 1989 | 2016 | 1877 | 7262775 | 639.0 | 663.5 | desky x64-windows | ms per 1000 lines +3.5% | 1368 |
 | 2026-11-29 | 9abfcaad | bench/README.md: ChaCha20-Poly1305 and the TLS ChaCha20 loopback on the vectors, against the portable rounds and Go | 172240 | 1494 | 1403 | 1286 | 6944296 | 641.9 | — | joyces-macbook-pro.local arm64-macos | ms per 1000 lines +6.6% | 884 |
 | 2026-11-29 | 15f1e21e | the stack's block ifs in the single-line form | 172029 | 2054 | 1976 | 1875 | 7270455 | 638.0 | 658.8 | desky x64-windows |  | 1419 |
+| 2026-11-29 | 643a5ec5 | The compiler's executor runs on services instead of cowns and behaviours | 172313 | 1961 | 1955 | 1933 | 7289015 | 640.0 | 663.1 | desky x64-windows |  | 1402 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
