@@ -7550,6 +7550,12 @@ the checker reports where Maxon's parser does, as it needs the type of the value
     takes, and which shuts its sending and reads what the peer still sends, for a bounded time, before it closes, so that
     the close does not reset what the peer has not read. Where a program lets a stream die, `minimaxon fix` writes its
     `close`, the one it picks where a type has more than one destructor that takes nothing.
+  - The interfaces a message reaches through `HttpClient.send` require service, where maxon's carry no such clause:
+    `TlsPeerAuthenticator`, `TlsClientHelloSource`, `TlsEndpoint`, `TlsRecordCipher`, `Aead` and `CombPoints` (the first two
+    of them declared by converted files, which `cmd/convert` gives the clause, tls.go). So a message may make an http or an
+    https request (`E3221` would refuse the calls through them as calls it cannot see), and a custom authenticator, or any
+    other type that implements one of them, may sleep and do I/O but may not wait on another party (`E3210`, `E3221`, `E3957`
+    at its conformance; see "An interface that requires service").
   - `HttpServer.bindTls` is not written yet: a connection of the server here is a service that reads its socket by
     readiness, without waiting (`readAvailableInto`), and sends a file by the system's `sendfile`, where a `TlsStream` reads
     and handshakes by waiting, as maxon's connections do on a green thread of their own.

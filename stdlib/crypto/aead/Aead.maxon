@@ -11,7 +11,7 @@ end 'AeadError'
 
 /// An authenticated cipher: `seal` encrypts and tags, `open` checks the tag and decrypts. A nonce must
 /// never be used twice under one key.
-public interface Aead
+public interface Aead requires service
 	/// The ciphertext of `plaintext` followed by the tag over it and `additionalData`.
 	function seal(nonce ByteArray, plaintext ByteArray, additionalData ByteArray) returns ByteArray throws AeadError
 	/// The plaintext of `sealed`, or `authenticationFailed` when its tag does not match; no plaintext is

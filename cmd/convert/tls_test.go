@@ -34,3 +34,14 @@ func TestConvertLibraryTrustStore(t *testing.T) {
 		})
 	}
 }
+
+// TestConvertLibraryTlsInterfacesRequireService covers the interfaces of maxon's TLS that a message reaches: each is declared
+// `requires service`, and another interface is left as it is.
+func TestConvertLibraryTlsInterfacesRequireService(t *testing.T) {
+	in := "public interface TlsPeerAuthenticator\n\tfunction authenticates() returns bool\nend 'TlsPeerAuthenticator'\n\npublic interface Other\n\tfunction n() returns Count\nend 'Other'\n"
+	want := "public interface TlsPeerAuthenticator requires service\n\tfunction authenticates() returns bool\nend 'TlsPeerAuthenticator'\n\npublic interface Other\n\tfunction n() returns Count\nend 'Other'\n"
+	res := Convert(filepath.Join(t.TempDir(), "stdlib", "P.maxon"), in, sourceFile)
+	if res.Text != want {
+		t.Fatalf("mismatch:\ngot:\n%q\nwant:\n%q", res.Text, want)
+	}
+}

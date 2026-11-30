@@ -37,7 +37,7 @@ union TlsConnectionHealth
 	broken(error TlsHandshakeError)
 end 'TlsConnectionHealth'
 
-public interface TlsEndpoint
+public interface TlsEndpoint requires service
 	function receive(mutates self, record ByteArray) throws TlsHandshakeError
 	function session(mutates self) returns borrowed TlsSession
 	function peerRefusal(mutates self) returns TlsPeerRefusal

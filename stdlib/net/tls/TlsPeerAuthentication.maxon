@@ -1,4 +1,4 @@
-public interface TlsPeerAuthenticator
+public interface TlsPeerAuthenticator requires service
 	function verifyChain(mutates self, leaf ByteArray, intermediates ByteArrays, host x509.X509VerifyHost) throws TlsHandshakeError
 	function verifySignature(scheme TlsSignatureScheme, key x509.X509PublicKey, message ByteArray, signature ByteArray) throws TlsHandshakeError
 	function authenticates() returns bool

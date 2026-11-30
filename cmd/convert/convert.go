@@ -91,6 +91,7 @@ func convertProgram(file, src string, kind inputKind, names programNames) Result
 		if libraryRoot(file) != "" {
 			keepProvidedDeclarations(file, lines)
 			dropTlsSessions(lines)
+			requireServiceOfTlsInterfaces(lines)
 		}
 		if root := libraryRoot(file); root != "" {
 			exportDeclarationsNamedElsewhere(lines, namedByOtherModules(root, file))

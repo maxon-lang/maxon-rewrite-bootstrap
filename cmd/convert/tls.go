@@ -110,3 +110,26 @@ func parameterTypes(code []token) (map[string]string, bool) {
 	}
 	return params, true
 }
+
+// serviceInterfaces are the interfaces of maxon's TLS that a converted library file declares and that a message reaches
+// through HttpClient.send, by their name: each is declared `requires service` here, which maxon's are not, so that a message
+// may make an https request (README, "Where it differs from Maxon"). The other interfaces on that path are hand-written.
+var serviceInterfaces = []string{"TlsPeerAuthenticator", "TlsClientHelloSource"}
+
+// requireServiceOfTlsInterfaces writes `requires service` after the header of each interface of serviceInterfaces.
+func requireServiceOfTlsInterfaces(lines []sourceLine) {
+	for i := range lines {
+		l := &lines[i]
+		if l.removed || l.indent != "" {
+			continue
+		}
+		at := skipModifiers(l.code)
+		if at+1 >= len(l.code) || l.code[at].text != "interface" || !slices.Contains(serviceInterfaces, l.code[at+1].text) {
+			continue
+		}
+		if slices.ContainsFunc(l.code, func(t token) bool { return t.text == "requires" }) {
+			continue
+		}
+		l.code = append(l.code, token{kind: tokIdent, text: "requires"}, token{kind: tokIdent, text: "service"})
+	}
+}

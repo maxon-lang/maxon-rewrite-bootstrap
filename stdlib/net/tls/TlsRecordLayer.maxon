@@ -43,7 +43,7 @@ export enum TlsInboundVersion
 	tls12
 end 'TlsInboundVersion'
 
-export interface TlsRecordCipher
+export interface TlsRecordCipher requires service
 	function seal(mutates self, contentType TlsContentType, plaintext ByteArray) returns ByteArray throws TlsRecordError
 	function open(mutates self, record ByteArray) returns TlsOpenedRecord throws TlsRecordError
 end 'TlsRecordCipher'

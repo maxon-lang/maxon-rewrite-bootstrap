@@ -148,7 +148,7 @@ function drawSecret(group TlsNamedGroup) returns TlsKeySecret throws TlsHandshak
 	end 'attempts'
 end 'drawSecret'
 
-public interface TlsClientHelloSource
+public interface TlsClientHelloSource requires service
 	function first(built ByteArray) returns ByteArray
 	function second(built ByteArray) returns ByteArray
 end 'TlsClientHelloSource'

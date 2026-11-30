@@ -1,4 +1,4 @@
-export interface CombPoints
+export interface CombPoints requires service
 	function addPoints(mutates ws WorkspaceLimbs, result Count, p Count, q Count)
 	function doublePoint(mutates ws WorkspaceLimbs, result Count, p Count)
 	function loadIdentity(mutates ws WorkspaceLimbs, slot Count)
