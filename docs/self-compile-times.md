@@ -194,6 +194,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-29 | c7e6d7b5 | README: a local the optimizer takes out of memory has no debug location, and the optimizer's two known limits of the promotions | 174080 | 3007 | 2824 | 2632 | 7293303 | 646.8 | 670.2 | eric-pc x64-windows | C2 +6.5% | 1864 |
 | 2026-11-29 | 0e800ef0 | An if of one simple statement is one line in the files landed since the last rewrite | 174127 | 2032 | 1993 | 1859 | 7298615 | 642.8 | 667.9 | desky x64-windows |  | 1345 |
 | 2026-11-29 | e222f7c0 | The fuzzers stop writing cowns and behaviours; --concurrent gains a frozen table | 173833 | 1932 | 2036 | 1853 | 7286263 | 654.5 | 680.3 | desky x64-windows |  | 1374 |
+| 2026-11-29 | d5e87165 | interp: a service's record lives until it has completed, not only until its last drop | 173853 | 2034 | 2131 | 1929 | 7286583 | 652.1 | 678.3 | desky x64-windows | C2 +3.4%, ms per 1000 lines +3.4% | 1417 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
