@@ -208,11 +208,6 @@ and the lines printed are those of one test after another. `specs.ps1` runs both
 never edited by hand, except that the runner writes `specs/passed.txt` (see "Tests").
 
 `--debug-info` (on `build`) writes the executable's debug info beside it, as `<out>.mxdbg`, and leaves the executable byte for byte the one a build without it makes; `--no-debug-info`, maxon's spelling, writes none, as a build does by default (see "Debug info").
-`--brands` (or `MINIMAXON_BRANDS=1` in the environment, which every compile of a run reads, the spec tests' and `fix`'s
-included) holds a value of a typealias of a generic instance to that typealias, as maxon's brands: two typealiases of one
-instance are one type under two brands, and a value of one reaches a place of the other only through `as`, which `fix`
-writes. It is off by default until the rule is enforced.
-
 `--emit-ir` writes the IR of every function beside the executable, as `<out>.ir`, in SSA form as instruction selection gets it, and `--emit-map` the map of its code,
 as `<out>.map`: a line per function and routine the link kept, in address order, with its RVA and size in hexadecimal
 and its symbol, which `cmd/sample` reads. A profile of `self/` is two commands:
@@ -4298,6 +4293,22 @@ brand, since a value it writes there fits the variable. A conditional of a brand
 brands it is `E2028`. A message names a function type by its brand where only the brands differ, and by its shape
 (`fn(Count) returns Count`) where more does, as Maxon's do.
 
+**Brands of generic instances.** A typealias of an instance of a generic type at the top of a module is a brand of the
+instance, as in Maxon: `typealias Xs = Array with Integer` and `typealias Ys = Array with Integer` are one type, with one
+layout and one compiled body, under two brands, and a value of one does not reach a place of the other (`E3005` at an
+argument, a store, a struct literal's field and a payload; `E2028` at a conditional, `E3005` at a match's arms and `E3059` at
+an `otherwise`) until `xs as Ys` re-brands it, which costs nothing and which `fix` writes. Every module's typealias and the
+library's are brands alike, whatever their visibility. A brand is compared only where the two typealiases name one instance.
+What carries one: a parameter, a field, a payload and a result as declared, a local as its value, a match binding as its
+payload, a `Self` result as its receiver (or the typealias of its static call), a `Self` parameter (`equals`' operand, the
+right side of `==`) as its receiver, and a cast as its target. A literal, an instance written out, a call of a function that
+declares no typealias and a merge of values of no brand carry none, and fit any brand; any value fits a place of no brand. A
+`var` of no brand takes the brand of its first branded store and keeps it, and `return` re-brands as it converts. Only the
+check knows brands (`ast.Brand`, the handle of the typealias's declaration): the type table, the IR, the instance table and
+the code see the instance. A typealias in the body of a type or an extension gives no brand, and neither do the elements of
+an instance (`Array with Xs`'s elements, read in a loop or stored by `push`), a buffer view or a function value's parameters:
+not yet.
+
 **What a closure captures.** A closure's body is a function of its own that sees the variables around it by capturing them when the closure is made. A closure
 never copies what it captures on its own:
 
@@ -7252,7 +7263,8 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   `E2010`, not the one that maxon names for the mistake (`E2004` for an expression that is missing, `E2007` for the input that
   ends inside a construct, `E2008` for an end label that does not match its block), and the spec tests that expect such a code
   are skipped with this reason. A type is named structurally, so a generic instance written through a typealias is named
-  `Array with Byte` where maxon names it `Bytes`, and an index is a `Count` where maxon's is an `ElementIndex`.
+  `Array with Byte` where maxon names it `Bytes` (but for two brands of one instance, which a message names by their
+  typealiases), and an index is a `Count` where maxon's is an `ElementIndex`.
 - Where maxon's place for a diagnostic is not the offending token (past the end of the line, the start of the line, or another
   operand, for one form only), minimaxon reports it at the token: an input that ends after `function` (`E2010`), a tuple
   assignment whose element count differs (`E3005`), a function value put into an element of a tuple (`E3005`), and a name that

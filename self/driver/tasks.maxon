@@ -702,7 +702,6 @@ function checkTask(c Compile, mutates work ModuleWork, stage Stage, known Known,
 	work.checkState.checker.failedBefore = failedBefore
 	work.checkState.checker.reportsAll = c.options.reportsAll
 	work.checkState.checker.reportsOwners = c.options.reportsOwners
-	work.checkState.checker.checksBrands = c.options.checksBrands
 	match stage 's'
 		scan then panic("driver: the scan is no stage of the check")
 		parse then panic("driver: the parse is no stage of the check")

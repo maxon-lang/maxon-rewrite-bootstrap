@@ -1068,7 +1068,7 @@ function declareLet(mutates c Checker, p ast.Project, ms ast.ModuleState, s ast.
 	let local = declareLocal(c, p: p, ms: ms, name: name, t: t, isVar: isVar, definedAt: s, off: off, errs: errs)
 	if local == ast.noLocal then return local
 	c.typing.nodeLocals.insert(s as Count, value: local)
-	if c.checksBrands and ms.tree().kindOf(s) == ast.NodeKind.letStmt then c.typing.locals[local as Count].brand = brandOf(c, p: p, ms: ms, e: ast.letStmtInit(ms.tree(), id: s))
+	if ms.tree().kindOf(s) == ast.NodeKind.letStmt then c.typing.locals[local as Count].brand = brandOf(c, p: p, ms: ms, e: ast.letStmtInit(ms.tree(), id: s))
 	return local
 end 'declareLet'
 

@@ -6,16 +6,6 @@ let emitIrFlag = "--emit-ir"
 
 let emitMapFlag = "--emit-map"
 
-let brandsFlag = "--brands"
-
-// brandsVariable names the environment variable that, set to 1, asks every compile of the run to check brands, the spec
-// tests' and fix's included.
-let brandsVariable = "MINIMAXON_BRANDS"
-
-function brandsAskedFor() returns bool
-	return (try Process.environmentVariable(brandsVariable) otherwise "") == "1"
-end 'brandsAskedFor'
-
 let verifyIrFlag = "--verify-ir"
 
 let timingsFlag = "--timings"
@@ -143,16 +133,13 @@ type Options
 	// reportsOwners makes the check report what the owner analysis finds (check.Checker.reportsOwners), as a fix that writes
 	// the ends of owners needs: `rewrite --owners` and the fix of the spec tests.
 	var reportsOwners as bool
-	// checksBrands makes the check hold a value of one typealias of a generic instance to that typealias, as maxon's brands
-	// (check.Checker.checksBrands), where `--brands` or brandsVariable asks for it, until the rule is enforced everywhere.
-	var checksBrands as bool
 	// reachesAlso are the library modules, by their paths below the library's root, that the compile reaches whatever the
 	// program writes: those that the retry of a failed compile adds, where it found a name the program wrote that they hide
 	// (hiddenModules). A compile with any is the retry, which is not retried.
 	var reachesAlso as ast.StringList
 
 	static function new() returns Options
-		return Options{emitIr: false, keepsIrText: false, verifyIr: false, emitMap: false, countAllocations: false, debugInfo: false, keepsLowered: false, timings: false, trace: "", reversesModules: false, verifiesReads: false, runsTests: false, testsUnder: "", includesManual: false, compilesTestsOnly: false, checksTests: false, cacheDir: "", compiler: table.Digest.none(), verifiesCache: false, speculates: false, target: hostTarget(), stagesInLibrary: false, stagedModule: "", sharesLibrary: false, reportsAll: false, reportsOwners: false, checksBrands: brandsAskedFor(), reachesAlso: ast.StringList.create(0)}
+		return Options{emitIr: false, keepsIrText: false, verifyIr: false, emitMap: false, countAllocations: false, debugInfo: false, keepsLowered: false, timings: false, trace: "", reversesModules: false, verifiesReads: false, runsTests: false, testsUnder: "", includesManual: false, compilesTestsOnly: false, checksTests: false, cacheDir: "", compiler: table.Digest.none(), verifiesCache: false, speculates: false, target: hostTarget(), stagesInLibrary: false, stagedModule: "", sharesLibrary: false, reportsAll: false, reportsOwners: false, reachesAlso: ast.StringList.create(0)}
 	end 'new'
 
 	// timesTasks is whether a compile reads the clock around each task, for --timings or --trace.
@@ -188,9 +175,7 @@ export function run(args Array with String) returns ExitCode
 			options.verifiesCache = true
 		end 'verifyCache' else if args[i] == testsFlag 'tests'
 			options.checksTests = true
-		end 'tests' else if args[i] == brandsFlag 'brands'
-			options.checksBrands = true
-		end 'brands' else if args[i] == timingsFlag 'timings'
+		end 'tests' else if args[i] == timingsFlag 'timings'
 			options.timings = true
 		end 'timings' else if hasPrefix(args[i], prefix: traceFlag) 'trace'
 			options.trace = args[i].sliceBytes(traceFlag.byteLength(), endPos: args[i].byteLength()).clone()
