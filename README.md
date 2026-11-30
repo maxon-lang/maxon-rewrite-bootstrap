@@ -230,7 +230,7 @@ in another order that still puts each after the modules it names: the modules th
 reverse of their usual order. The executable must be byte for byte the one a plain build makes, since nothing a module
 makes depends on when it runs. `--verify-reads` (development only) names the task, in the internal error, that reads a type or
 function entry its view of the project does not hold (each task of a module always runs in a view that holds only the
-products of the stages it waited on, as an executor of behaviours gives it); the output must be the same as without it
+products of the stages it waited on, as the executor of services gives it); the output must be the same as without it
 (`check.ps1` checks `self` with it). `--update-positions` makes `test` rewrite the `at L:C` of an
 `expect-error` whose code was reported at another place, and count the test as passed.
 
@@ -1319,7 +1319,7 @@ thread's context is `tpidr_el0`.
 ## Pipeline
 
 `self/driver/compile.maxon` runs the pipeline for `build`, `run`, `check`, the interpreter and the test runner as the task graph
-of "The modules phase" (`self/driver/graph.maxon`): the `build` and `check` commands as behaviours, on every core
+of "The modules phase" (`self/driver/graph.maxon`): the `build` and `check` commands as messages of services, on every core
 (`buildPath`, `self/driver/executor.maxon`), and `run`, the interpreter, the test runner and the tools that read the compile's
 result on one thread (`execute`; the test runner runs many such compiles at once, one per test, as behaviours: see "Tests");
 both make the same executable and the same diagnostics, whatever the number of workers. The
@@ -1501,19 +1501,26 @@ they were added: stage by stage, and within a stage in the module order (the dep
 for parse, resolve and emit), so every task's inputs have run when it starts; the interpreter, `run`, the test runner (whose
 tests run at once, each its own execute) and the tools that read what a compile made (`frontEnd`, `lowerLoaded`) use it, since
 they go on from the compile's result. The `build`
-and `check` commands run the tasks as behaviours (`startCompile`, `self/driver/executor.maxon`), on every core: each module
-the compile compiles has a cown that holds its work and the gate of each of its tasks (`Station`), and the project has one
-that holds the project, the gates of the tasks of the project and what became of every task (`ProjectStation`). A task that
-ends reports its state and errors on the project's cown, then sends each task that waits on it its outcome (`Arrival`, with
-the module's home or unit where the task is the program or the link) as a behaviour on that task's cown, which takes it in at
-the task's gate and runs the task there when its last input arrived; so a task's counter lives in its own cown and the decision
-is ordered by the cown, not by timing, and since a worker runs the behaviour it schedules next, a module's next stage stays on
-the core that has its data. The behaviours read one frozen context (`Context`: the compile, the graph and who waits on each
-task, and the cowns), which the order replaces by one of the graph it extended. The last task of the graph, a task of the
-project, ends the compile (`finishCompile`): every task reported before it, so it keeps the errors in task order, prints them
-and sets the code the process exits with (`Process.setExitCode`), which replaces `main`'s. Which tasks run depends only on
-their inputs, and every product only on the inputs of the task that made it, so `MAXON_MAX_PROCS=1` and every number of workers
-give the bytes and the diagnostics that `execute` gives.
+and `check` commands run the tasks as messages of services (`startCompile`, `self/driver/executor.maxon`), on every core: each
+module the compile compiles has a service whose state is its work and the gate of each of its tasks (`Station`), and the
+project has one whose state is the project, the gates of the tasks of the project and what became of every task
+(`ProjectStation`). A task that ends sends its state and errors to the project (`taskEnded`, whose handler only keeps them),
+then sends each task that waits on it its outcome (`Arrival`, with the module's home or unit where the task is the program or
+the link) in a message to that task's service (`arrive`), which takes it in at the task's gate and runs the task there when
+its last input arrived; so a task's counter lives in its own service and the decision is ordered by the service, not by
+timing. No send is awaited: a message sent from a message runs next on the processor that sent it, and one that a station
+sends itself (its module's next stage) runs in the same turn on the same green thread, so a module's next stage stays on the
+core that has its data, and the report goes first so that the last send, the work, is what runs next. The messages read one
+frozen context (`Context`: the compile, the graph and who waits on each task, and the services' handles), which the order
+replaces by one of the graph it extended. The compile's caller owns the services (`CompileRoot`, linear for the owners it
+holds), sends the first arrivals and waits. The last task of the graph, a task of the project, ends the compile
+(`finishCompile`): every task reported before it, so it keeps the errors in task order and prints them; where nothing is left
+to do it exits the process there, and else it keeps what the caller does next (`CompileEnd`: the exit code and the count of
+tests to run, or, where a module mispredicted its summary, to compile again) and ends a service that runs nothing
+(`CompileSignal`), which is what the caller waits for, since the compiler's own source has no library and so no
+`ReplyStopped` for a deferred reply to name. The caller then asks the project for that result, shuts every service down and
+waits for each. Which tasks run depends only on their inputs, and every product only on the inputs of the task that made it, so
+`MAXON_MAX_PROCS=1` and every number of workers give the bytes and the diagnostics that `execute` gives.
 
 ### Reading a module
 
@@ -5489,7 +5496,7 @@ interpreter's runs test.
 **Cowns and `when` are the library tiers' machinery.** A program keeps state that threads share in a service and sends it
 messages (see "Services"): states that share an invariant are one service, whose messages change them together. The cown
 type, a `cown(...)` call and a `when` are written only in the library tiers (`stdlib/`, `runtime/`, a test of
-`tests/library/`, and the compiler's own source, whose task graph runs on them, `self/driver/executor.maxon`); anywhere else
+`tests/library/`, and the compiler's own source, whose test runners run on them, `self/driver/runner.maxon` and `fixrun.maxon`); anywhere else
 each is `E3185`, the code of the raw surface, with a service named as what to write instead. Services are lowered onto
 them (see "Services", "In the IR"), and the rules below hold of the code that writes them. Frozen values (`freeze`,
 `share`, `thaw`, `frozen with T`) are a program's.

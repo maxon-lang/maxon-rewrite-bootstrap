@@ -13,9 +13,9 @@ function goalOf(output String) returns Goal
 	return Goal.instances
 end 'goalOf'
 
-// buildPath is compilePath for the compiler's build and check commands, whose compile runs as behaviours (startCompile), on
-// every core: the last of them prints the diagnostics and sets the code the process exits with, which replaces the one that
-// buildPath gives, unless the compile ended before its tasks began.
+// buildPath is compilePath for the compiler's build and check commands, whose compile runs as messages of services
+// (startCompile), on every core: the last of them prints the diagnostics and answers the code the process exits with, or
+// exits there where nothing is left to do.
 function buildPath(path String, output String, options Options) returns ExitCode
 	let trace = Trace.start(options.trace)
 	var errs = diag.ErrorList.create(0)
@@ -29,8 +29,10 @@ function buildPath(path String, output String, options Options) returns ExitCode
 	end 'found'
 end 'buildPath'
 
-// startDiscovered starts the compile of the modules of p that buildPath discovered, from first on, as behaviours; a compile of
-// tests first reads the files of tests of the modules it tests, and makes no program, whose main it does not look for.
+// startDiscovered compiles the modules of p that buildPath discovered, from first on, as messages of services, and runs the
+// tests it compiled where options say so; a compile of tests first reads the files of tests of the modules it tests, and
+// makes no program, whose main it does not look for. A compile that mispredicted is done again, taking no summary before it
+// is made.
 function startDiscovered(consumes p ast.Project, consumes memory project.SourceFiles, first Count, output String, options Options, consumes ready frozen with backend.UnitList, consumes errs diag.ErrorList, consumes trace Trace) returns ExitCode
 	var held = p
 	if options.runsTests and project.addTestFiles(held, first: first, under: options.testsUnder, includesManual: options.includesManual or options.compilesTestsOnly) == 0 'noTests'
@@ -38,13 +40,21 @@ function startDiscovered(consumes p ast.Project, consumes memory project.SourceF
 		return diagnosticsExitCode
 	end 'noTests'
 	if options.checksTests then project.addEveryTestFile(held, first: first)
+	let root = held.root.clone()
 	var traced = trace
 	traced.prepare()
-	startCompile(held, memory: memory, first: first, goal: goalOf(output), makesProgram: output != "" and not options.runsTests, output: output, options: options, ready: ready, errs: errs, trace: traced)
-	return compiledByBehaviours
+	let finished = startCompile(held, memory: memory, first: first, goal: goalOf(output), makesProgram: output != "" and not options.runsTests, output: output, options: options, ready: ready, errs: errs, trace: traced)
+	if finished.again 'again'
+		var again = options.clone()
+		again.speculates = false
+		return buildPath(root, output: output, options: again)
+	end 'again'
+	if finished.code != 0 or not options.runsTests then return finished.code
+	if options.compilesTestsOnly then return compiledTestExecutable(output, tests: finished.tests, under: options.testsUnder, target: options.target)
+	return runTestExecutable(output, tests: finished.tests, under: options.testsUnder, includesManual: options.includesManual)
 end 'startDiscovered'
 
-// compiledByBehaviours is the code a process whose compile runs as behaviours gives when main returns, which the last of them
+// compiledByBehaviours is the code a process whose work runs as behaviours gives when main returns, which the last of them
 // replaces.
 let compiledByBehaviours = 0 as ExitCode
 
