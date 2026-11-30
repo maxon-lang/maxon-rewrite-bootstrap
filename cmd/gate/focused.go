@@ -127,6 +127,11 @@ var (
 			return strings.HasPrefix(p, "self/driver/fix") || p == "self/driver/qualify.maxon" || p == "self/diag/codes.tsv" || p == "self/diag/messages.tsv"
 		}}), libraryOnlyWhy, libraryOnlyTables)
 	interpretChange = except(under("specs/", "stdlib/", "cmd/convert/", "self/interp/", "self/driver/"), libraryOnlyWhy, libraryOnlyTables)
+	// reachChange is the scan itself, which decides which modules of the library a program's compile parses: the scan of the
+	// library's files and its index. A change of one is held to every spec test compiled as a user's program is
+	// (specsUnsharedStep), where any other change is held to the ones that expect a compile error: the corpus compiles its
+	// ordinary programs that way already.
+	reachChange = under("self/project/libscan", "self/driver/libindex")
 	// debugInfoChange is what the debug info step proves: the code and the frames the back end gives the locals of a program,
 	// which an optimization that moves a value (a box made slots, a value made a register) changes, and the reader of the
 	// sidecar and the step itself.
@@ -188,6 +193,7 @@ var focusedRules = map[string]focusRule{
 	"benchmarks compile":         when(benchmarksChange),
 	hostSkippedStep:              when(hostSkippedChange),
 	"specs":                      always,
+	specsUnsharedStep:            always,
 	"compiler reproduces itself": always,
 	"behaviours":                 when(schedulerChange),
 	"debug info":                 when(debugInfoChange),
@@ -207,6 +213,15 @@ type focusedOptions struct {
 	maxonStdlib string
 	// interpret is whether the spec step runs the tests under the interpreter too.
 	interpret bool
+	// reach is whether the unshared spec step runs every test (reachChange), and not only those that expect a compile error.
+	reach bool
+}
+
+// withChanged sets the options that the changed paths decide.
+func (o focusedOptions) withChanged(changed []string) focusedOptions {
+	o.interpret = len(matching(changed, interpretChange)) > 0
+	o.reach = len(matching(changed, reachChange)) > 0
+	return o
 }
 
 // candidate is a step of the lists and what the focused gate makes of it.
@@ -222,7 +237,7 @@ type candidate struct {
 // reproduces itself.
 func focusedCandidates(h host, o focusedOptions) []candidate {
 	compiler := abs(h.compiler("minimaxon"))
-	run := suiteRun{h: h, compiler: compiler, onlyHostTarget: true, plainSpecs: !o.interpret}
+	run := suiteRun{h: h, compiler: compiler, onlyHostTarget: true, plainSpecs: !o.interpret, everySpecUnshared: o.reach}
 	var steps []step
 	steps = append(steps, checkSteps(h, vetSystems)...)
 	suiteSteps, _ := run.steps()
@@ -262,6 +277,9 @@ func plan(all []candidate, changed []string, o focusedOptions) (run []plannedSte
 			if c.name == "specs" {
 				why += specsInterpretWhy(changed, o.interpret)
 			}
+			if c.name == specsUnsharedStep {
+				why += specsUnsharedWhy(changed, o.reach)
+			}
 			run = append(run, plannedStep{c.step, why})
 		default:
 			hit, ignored := matching(changed, c.rule.when), exempted(changed, c.rule.when)
@@ -281,6 +299,13 @@ func specsInterpretWhy(changed []string, interpret bool) string {
 		return ", without --interpret: nothing under " + interpretChange.about + " changed" + ignored
 	}
 	return ", with --interpret: changed " + summarize(matching(changed, interpretChange)) + ignored
+}
+
+func specsUnsharedWhy(changed []string, reach bool) string {
+	if !reach {
+		return ", over the tests that expect a compile error: nothing under " + reachChange.about + " changed"
+	}
+	return ", over every test: changed " + summarize(matching(changed, reachChange))
 }
 
 // matching is the changed paths that the trigger's step reads.
@@ -456,7 +481,7 @@ func focusedGate(h host, args []string) error {
 	if err != nil {
 		return err
 	}
-	o.interpret = len(matching(changed, interpretChange)) > 0
+	o = o.withChanged(changed)
 	chosen, notNeeded, leftOut := plan(focusedCandidates(h, o), changed, o)
 	fmt.Printf("focused gate on %s since %s: %d changed paths\n", head(), shortRev(since), len(changed))
 	for _, p := range chosen {

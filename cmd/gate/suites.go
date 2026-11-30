@@ -88,6 +88,9 @@ type suiteRun struct {
 	onlyHostTarget bool
 	// plainSpecs has the spec step run without the interpreter (a focused gate's, when nothing it reads changed).
 	plainSpecs bool
+	// everySpecUnshared has the step that compiles the spec tests as a user's program is compiled run over every test, and not
+	// only over those that expect a compile error (a focused gate's, when the scan that decides the reach of a program changed).
+	everySpecUnshared bool
 }
 
 // debugInfoLane is the lane of the debug info step, which runs a program of the host's own target (the fault line that it
@@ -223,6 +226,9 @@ func (r suiteRun) steps() ([]laneStep, [][]string) {
 		{step{"specs", func() error {
 			return specsRequired(r.h, r.compiler, r.recordSpecs != "", !r.plainSpecs, !r.onlyHostTarget)
 		}}, "specs"},
+		// The step above compiles every test on one library that it parsed whole, which a run of a hundred tests or more does, so
+		// that the reach a user's program gets from the library's scan never applies to it: this one gives each test its own.
+		{step{specsUnsharedStep, func() error { return specsUnshared(r.compiler, r.everySpecUnshared) }}, "specs"},
 		// Test programs inherit stdin, so one that reads it would wait until the runner's deadline ends it: run gives none.
 		{step{"corpus", func() error {
 			return quiet(nil, r.compiler, slices.Concat([]string{"test", verifyIrFlag}, r.testArgs)...)
@@ -669,7 +675,7 @@ var (
 // list again in the same run, as `gate specs` does: the new passes are added, a listed test that the conversion now skips is
 // dropped (the line "DROPPED"), and a listed test that fails stays, so the gate fails on it until it is fixed.
 func specsRequired(h host, compiler string, record, interpret, namesScoped bool) error {
-	flags := []string{"--require-passed"}
+	flags := []string{specRequireFlag}
 	if record {
 		flags = append(flags, "--record-passed")
 	}
@@ -710,6 +716,52 @@ func specsRequired(h host, compiler string, record, interpret, namesScoped bool)
 	return nil
 }
 
+// specsUnsharedStep is the step that holds the spec tests to the reach that a user's program gets. The runner compiles the
+// library once for a run of sharedLibraryFromTests tests or more (the spec step), and then no test is compiled on the modules
+// that its own words reach: a change of what the library's scan reaches passed the whole run and failed the same file run alone.
+// This step has the runner give each test its own library (--no-shared-library) and holds the listed tests to pass, for the tests
+// that expect a compile error (--only-errors), where a module the reach lacks shows as an error that is missing or changed, and
+// for every test when everyTest, which the focused gate asks for when the scan that decides the reach changed (reachChange).
+const (
+	specsUnsharedStep   = "specs unshared"
+	specNoSharedFlag    = "--no-shared-library"
+	specOnlyErrorsFlag  = "--only-errors"
+	specsUnsharedPrefix = "specs unshared: "
+)
+
+// specsUnsharedArgs are the arguments of the runner for the step.
+func specsUnsharedArgs(everyTest bool) []string {
+	args := []string{"test", abs("specs"), specRequireFlag, specNoSharedFlag, "--env-runner=" + abs(envRunnerPath())}
+	if !everyTest {
+		args = append(args, specOnlyErrorsFlag)
+	}
+	return args
+}
+
+// specsUnshared runs the step: the runner's counts are printed, and a listed test that does not pass fails it (the line
+// "LOST file.md: test: what"). The results are not kept or replayed, which are of a run of every test on the shared library.
+func specsUnshared(compiler string, everyTest bool) error {
+	if err := gateSpecProcesses.buildEnvRunner(); err != nil {
+		return err
+	}
+	dir, err := scratchDir("minimaxon-specs-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(dir)
+	defer removeStepOutputsMatching(binDirName, specTestOutputs)
+	out, runErr := gateSpecProcesses.run(dir, compiler, specsUnsharedArgs(everyTest)...)
+	counts := specCounts.FindString(out)
+	if counts == "" {
+		return fmt.Errorf("%s\nthe spec runner printed no count", out)
+	}
+	if runErr != nil {
+		return fmt.Errorf("%s\n%s%s", strings.Join(specLost.FindAllString(out, -1), "\n"), specsUnsharedPrefix, counts)
+	}
+	fmt.Println(specsUnsharedPrefix + counts)
+	return nil
+}
+
 // A full spec run (--require-passed or --record-passed, and nothing else) keeps the result of every test in specResults
 // beside specStamp, the stamp of everything those results depend on, which is written only when the run ended and nothing
 // it depends on changed while it ran. A later full run whose stamp is the same takes the results from the file instead of
@@ -725,6 +777,9 @@ var (
 // specInterpretFlag has every spec test that passes run under the interpreter too, which fails it for a proven access out of
 // range: a read the checker proved in range, lowered with no check, that is out of range shows there and nowhere else.
 const specInterpretFlag = "--interpret"
+
+// specRequireFlag has the runner fail the run when a test of specs/passed.txt does not pass.
+const specRequireFlag = "--require-passed"
 
 // specSaveFlag and specReplayFlag are the runner's flags that keep the result of every test in a file and take the tests that
 // passed from one (saveResultsFlag and replayResultsFlag in self/driver/spec.maxon).

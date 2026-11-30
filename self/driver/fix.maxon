@@ -951,7 +951,7 @@ end 'fixSource'
 // isFixable is whether fix may change a spec test: one that the conversion did not skip, that runs a program rather than
 // being about a diagnostic, and whose block is the program alone.
 function isFixable(test SpecTest, text String) returns bool
-	return isFixableBlock(test, text: text) and not resultFence(test, base: compilerErrorFence, target: hostTarget()).isSome()
+	return isFixableBlock(test, text: text) and not expectsCompileError(test)
 end 'isFixable'
 
 // isFixableBlock is whether fix may change the block of a spec test: one that the conversion did not skip, and whose block

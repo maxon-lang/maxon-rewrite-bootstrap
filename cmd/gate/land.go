@@ -244,7 +244,7 @@ func (l *landing) underMachineLock(run func() error) error {
 func runLandTier(h host, check landCheck, o focusedOptions) error {
 	h = h.ownTargetOnly()
 	pinHashSeed()
-	o.interpret = len(matching(check.changed, interpretChange)) > 0
+	o = o.withChanged(check.changed)
 	if o.maxonStdlib != "" {
 		// The step is the full gate's, which reads the directory from the environment.
 		if err := os.Setenv(maxonStdlibVariable, o.maxonStdlib); err != nil {

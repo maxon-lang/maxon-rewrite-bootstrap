@@ -40,7 +40,7 @@ func TestEveryFocusedRuleNamesAStep(t *testing.T) {
 // The steps that a landing always runs are there whatever changed, and in the order of the lists.
 func TestFocusedAlwaysRunsTheCoreSteps(t *testing.T) {
 	got := chosenNames(t, "README.md")
-	want := []string{"compiler from the seed", "envrun", "selftest", "runtime", "stdlib", "self", "layout", singleLineIfStep, "specs", "corpus", "compiler reproduces itself"}
+	want := []string{"compiler from the seed", "envrun", "selftest", "runtime", "stdlib", "self", "layout", singleLineIfStep, "specs", specsUnsharedStep, "corpus", "compiler reproduces itself"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("a change of README.md chose %v, want %v", got, want)
 	}
@@ -283,6 +283,37 @@ func TestFocusedInterpretsSpecsOnlyForTheirInputs(t *testing.T) {
 	for path, want := range map[string]bool{"README.md": false, "runtime/x.maxon": false, "specs/ints.md": true, "stdlib/a/b.maxon": true, "cmd/convert/x.go": true, "self/interp/os.maxon": true, "self/driver/test.maxon": true} {
 		if got := len(matching([]string{path}, interpretChange)) > 0; got != want {
 			t.Errorf("%s: interprets %v, want %v", path, got, want)
+		}
+	}
+}
+
+// The step that compiles each spec test on its own reach is always run, over the tests that expect a compile error, and over every
+// test when the scan itself changed (libscan and the library's index), and not for the task that reaches the modules.
+func TestFocusedHoldsSpecsToTheReachOfAUsersProgram(t *testing.T) {
+	for path, want := range map[string]bool{"README.md": false, "self/driver/compile.maxon": false, "self/project/project.maxon": false, "self/driver/tasks.maxon": false, "self/project/libscan.maxon": true, "self/project/libscan.maxtest": true, "self/driver/libindex.maxon": true} {
+		changed := []string{path}
+		o := focusedOptions{}.withChanged(changed)
+		if o.reach != want {
+			t.Errorf("%s: reach %v, want %v", path, o.reach, want)
+		}
+		run, _, _ := plan(testCandidates(false), changed, o)
+		var why string
+		for _, p := range run {
+			if p.name == specsUnsharedStep {
+				why = p.why
+			}
+		}
+		if why == "" || strings.Contains(why, "over every test") != want {
+			t.Errorf("%s: the unshared spec step says %q, want it over every test: %v", path, why, want)
+		}
+	}
+	every, errorsOnly := specsUnsharedArgs(true), specsUnsharedArgs(false)
+	if slices.Contains(every, specOnlyErrorsFlag) || !slices.Contains(errorsOnly, specOnlyErrorsFlag) {
+		t.Errorf("the step's arguments are %v over every test and %v over the tests that expect an error", every, errorsOnly)
+	}
+	for _, args := range [][]string{every, errorsOnly} {
+		if !slices.Contains(args, specNoSharedFlag) || !slices.Contains(args, specRequireFlag) {
+			t.Errorf("the step's arguments %v do not hold the listed tests to pass on a library of their own", args)
 		}
 	}
 }

@@ -121,7 +121,7 @@ func classifyLanding(own, over []string, checked bool) (landTier, string) {
 var tierStepNames = map[landTier][]string{
 	tierLibrary:     {"compiler from the seed", "library regenerates", "Go tests"},
 	tierCompiler:    {"compiler from the seed", "library regenerates", "envrun", "Go tests", "corpus"},
-	tierRegenerated: {"compiler from the seed", "library regenerates", "envrun", "Go tests", "corpus", specsRegenerates, "specs"},
+	tierRegenerated: {"compiler from the seed", "library regenerates", "envrun", "Go tests", "corpus", specsRegenerates, "specs", specsUnsharedStep},
 }
 
 // tierSteps are the steps that the tier runs, chosen from the candidates of the focused gate, so that a step is defined once.

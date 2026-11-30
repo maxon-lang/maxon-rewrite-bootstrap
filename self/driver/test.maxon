@@ -534,7 +534,7 @@ type CorpusOptions
 end 'CorpusOptions'
 
 // testCommand is `test [dir|file.md] [--verbose] [--update-positions] [--behaviours] [--repeat=N] [--executables=N]
-// [--compile-only] [--manual] [--slowest=N] [--interpret] [--skip-passed] [--require-passed] [--record-passed] [--record-only=file.md] [--only-scoped-elsewhere] [--save-results=file] [--replay-results=file]`: the corpus is the given directory of programs, or the spec files at the given path, or
+// [--compile-only] [--manual] [--slowest=N] [--interpret] [--skip-passed] [--require-passed] [--record-passed] [--record-only=file.md] [--only-scoped-elsewhere] [--no-shared-library] [--only-errors] [--save-results=file] [--replay-results=file]`: the corpus is the given directory of programs, or the spec files at the given path, or
 // else the nearest tests directory from the executable's upward. With --update-positions a test whose expect-error got its
 // code at another place has the directive rewritten to that place, as after a change that only moves code, such as renaming
 // a keyword. --behaviours runs only the programs that schedule behaviours, natively, and --repeat makes N jobs of each program, which
@@ -628,7 +628,11 @@ function testCommand(rest CommandNames, given Options) returns ExitCode
 			options.recordOnly.push(afterPrefix(rest[i], prefix: recordOnlyFlag).clone())
 		end 'recordOnly' else if rest[i] == onlyScopedElsewhereFlag 'scopedElsewhere'
 			options.onlyScopedElsewhere = true
-		end 'scopedElsewhere' else if rest[i] == skipPassedFlag 'skip'
+		end 'scopedElsewhere' else if rest[i] == noSharedLibraryFlag 'unshared'
+			options.unshared = true
+		end 'unshared' else if rest[i] == onlyErrorsFlag 'onlyErrors'
+			options.onlyErrors = true
+		end 'onlyErrors' else if rest[i] == skipPassedFlag 'skip'
 			options.skipPassed = true
 		end 'skip' else if rest[i] == requirePassedFlag 'require'
 			options.requirePassed = true
@@ -645,16 +649,16 @@ function testCommand(rest CommandNames, given Options) returns ExitCode
 			hasPath = true
 		end 'path'
 	end 'arguments'
-	if (options.needsList() or resultsFlagged) and not (hasPath and isSpecPath(path)) 'listFlags'
-		printError("test: {recordPassedFlag}, {skipPassedFlag}, {requirePassedFlag}, {saveResultsFlag} and {replayResultsFlag} are for the spec files: name the specs directory\n")
+	if (options.needsList() or options.changesCompiles() or resultsFlagged) and not (hasPath and isSpecPath(path)) 'listFlags'
+		printError("test: {recordPassedFlag}, {skipPassedFlag}, {requirePassedFlag}, {saveResultsFlag}, {replayResultsFlag}, {noSharedLibraryFlag} and {onlyErrorsFlag} are for the spec files: name the specs directory\n")
 		return usageExitCode
 	end 'listFlags'
 	if options.recordOnly.count() > 0 and not options.record 'recordOnly'
 		printError("test: {recordOnlyFlag} narrows what {recordPassedFlag} adds: give {recordPassedFlag} too\n")
 		return usageExitCode
 	end 'recordOnly'
-	if resultsFlagged and (options.skipPassed or resultsPathless) 'results'
-		printError("test: {saveResultsFlag} and {replayResultsFlag} take the file of the results of every test: give it a path, and not {skipPassedFlag}\n")
+	if resultsFlagged and (options.skipPassed or options.onlyErrors or resultsPathless) 'results'
+		printError("test: {saveResultsFlag} and {replayResultsFlag} take the file of the results of every test: give it a path, and not {skipPassedFlag} or {onlyErrorsFlag}\n")
 		return usageExitCode
 	end 'results'
 	if hasPath and project.holdsModuleTests(path) 'modules'

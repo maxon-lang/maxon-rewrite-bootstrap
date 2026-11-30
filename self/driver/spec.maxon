@@ -103,6 +103,13 @@ let onlyScopedElsewhereFlag = "--only-scoped-elsewhere"
 // The flag that has each spec test run under the interpreter as well, which fails it for an access left unchecked whose check fails (interpretedViolations).
 let interpretFlag = "--interpret"
 
+// The flag that compiles each test on the library its own reach scans, as a user's program is compiled, however many tests the
+// run has (sharedLibraryFromTests).
+let noSharedLibraryFlag = "--no-shared-library"
+
+// The flag that leaves out every test that expects no compile error.
+let onlyErrorsFlag = "--only-errors"
+
 // The flags that keep the result of every test in a file, and that replay such a file instead of running the tests.
 let saveResultsFlag = "--save-results="
 
@@ -115,6 +122,8 @@ let passedListName = "passed.txt"
 let passedBeforeReason = "passed before (specs/passed.txt)"
 
 let notScopedElsewhereReason = "not a row that specs/passed.txt scopes to other targets"
+
+let expectsNoErrorReason = "expects no compile error"
 
 let newPrefix = "NEW"
 
@@ -174,11 +183,28 @@ type SpecOptions
 	// onlyScopedElsewhere runs only the tests of the rows that the list holds under a scope that leaves the run's target out
 	// (onlyScopedElsewhereFlag).
 	var onlyScopedElsewhere as bool
+	// unshared has every test compiled on the library that its own reach scans (noSharedLibraryFlag), where a run of
+	// sharedLibraryFromTests tests or more compiles the library once for all of them and so gives no test the reach that a
+	// program of a user has.
+	var unshared as bool
+	// onlyErrors runs only the tests that expect a compile error (onlyErrorsFlag).
+	var onlyErrors as bool
 
 	// new is a run that does what a bare `test specs` does.
 	static function new() returns SpecOptions
-		return SpecOptions{verbose: false, record: false, skipPassed: false, requirePassed: false, savePath: "", replayPath: "", recordOnly: ast.StringList.create(0), onlyScopedElsewhere: false}
+		return SpecOptions{verbose: false, record: false, skipPassed: false, requirePassed: false, savePath: "", replayPath: "", recordOnly: ast.StringList.create(0), onlyScopedElsewhere: false, unshared: false, onlyErrors: false}
 	end 'new'
+
+	// sharesLibraryFor is whether a run of that many tests compiles the standard library once for all of them: the one place
+	// that decides it.
+	function sharesLibraryFor(tests Count) returns bool
+		return tests >= sharedLibraryFromTests and not unshared
+	end 'sharesLibraryFor'
+
+	// changesCompiles is whether the run has a flag of the spec files that is not about the list or the kept results.
+	function changesCompiles() returns bool
+		return unshared or onlyErrors
+	end 'changesCompiles'
 
 	// saves is whether the run keeps the result of each test.
 	function saves() returns bool
@@ -1044,9 +1070,15 @@ type SpecRun
 		return self.passedBefore(key) or (options.onlyScopedElsewhere and not self.scopedElsewhere(key))
 	end 'leavesOutByList'
 
-	// leftOutReason is how the summary counts a test that leavesOutByList.
-	function leftOutReason(key String) returns String
-		if self.passedBefore(key) then return passedBeforeReason.clone()
+	// leavesOutNoError is whether the run leaves the test out because it expects no compile error (onlyErrorsFlag).
+	function leavesOutNoError(test SpecTest) returns bool
+		return options.onlyErrors and not expectsCompileError(test)
+	end 'leavesOutNoError'
+
+	// leftOutReason is how the summary counts a test that leavesOutByList or leavesOutNoError.
+	function leftOutReason(job SpecJob) returns String
+		if self.passedBefore(job.key) then return passedBeforeReason.clone()
+		if self.leavesOutNoError(job.test) then return expectsNoErrorReason.clone()
 		return notScopedElsewhereReason.clone()
 	end 'leftOutReason'
 
@@ -1094,7 +1126,7 @@ type SpecRun
 		let inList = listed.has(job.key)
 		let holds = held.has(job.key)
 		if job.listed 'known'
-			self.countSkip(self.leftOutReason(job.key))
+			self.countSkip(self.leftOutReason(job))
 			if inList then keptKeys.push(job.key.clone())
 		end 'known' else if result.outcome == TestOutcome.testManual 'byHand'
 			// Left out, and named in the summary: a test of the list stays in it and is not lost.
@@ -1446,7 +1478,7 @@ function runSpecs(path String, options SpecOptions, compiling CorpusOptions, wid
 		host = prepareCachedRuntime(hostTarget(), cacheDir: cacheDir, sharesLibrary: false, keepsLowered: false)
 	end 'foreign'
 	let target = corpus.target.clone()
-	let sharesLibrary = jobs.count() >= sharedLibraryFromTests and not corpus.verifiesIr
+	let sharesLibrary = options.sharesLibraryFor(jobs.count()) and not corpus.verifiesIr
 	return runJobs(prepareCachedRuntime(target, cacheDir: cacheDir, sharesLibrary: sharesLibrary, keepsLowered: corpus.interprets), host: host, jobs: jobs, files: files, corpus: corpus, verbose: options.verbose, scratch: Scratch.make("spec", suffix: executableExtension(target)), width: width, tally: Tally.spec(tally))
 end 'runSpecs'
 
@@ -1498,7 +1530,7 @@ function addSpecJobs(path String, file Count, tally SpecRun, kept ReplayedResult
 	let tests = parseSpec(text)
 	for i in 0 upto tests.count() 'tests'
 		let key = "{display}: {tests[i].name}"
-		let listed = tally.leavesOutByList(key)
+		let listed = tally.leavesOutByList(key) or tally.leavesOutNoError(tests[i])
 		let replayed = replayedResult(kept, at: jobs.count(), key: key, reruns: tally.rerunsUnlessPassed(key))
 		jobs.push(Job.spec(SpecJob.make(file, key: key, test: tests[i].clone(), listed: listed, byHand: tally.leavesOut(tests[i]), replayed: replayed)))
 	end 'tests'
@@ -1615,6 +1647,11 @@ function compileSpecSource(shared SharedRuntime, exe String, test SpecTest, sour
 	if options.sharesLibrary then return shared.withLibraryFunctions(compiled)
 	return compiled
 end 'compileSpecSource'
+
+// expectsCompileError is whether the test lists the compile errors it expects (a maxoncstderr block).
+function expectsCompileError(test SpecTest) returns bool
+	return resultFence(test, base: compilerErrorFence, target: hostTarget()).isSome()
+end 'expectsCompileError'
 
 // expectedCodes is the codes of the errors that the test's maxoncstderr block lists, in order, none when the test expects no
 // compile error.
