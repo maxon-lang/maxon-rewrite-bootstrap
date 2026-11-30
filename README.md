@@ -1949,7 +1949,10 @@ where each local is, `debug --symbolize` and `--dump-info`, which read it, and t
   of the other three targets is held by the dump alone. The sidecar is the only debug info any target writes (no PDB or
   CodeView, no DWARF); a closure's capture, and the locals and parameters of an inlined callee, are not described. Not yet:
   the locals of a function copied into its caller, at the copy (a function every call of which was copied has no locals of
-  its own in the sidecar), and a record whose box became a slot per field, which is optimized out.
+  its own in the sidecar), and a record whose box became a slot per field, which is optimized out. A local the optimizer
+  takes out of memory has no location, as any local promoted to registers: a box made a slot per field, a frame area made
+  a slot per word (a tuple or a record that a copied factory fills in place), and a slot whose address only a copied
+  `mutates` helper read and wrote.
 ## The IR
 
 The checker works on the AST, which mirrors what the author wrote. Everything after it works on the IR in `self/ir`, which is
@@ -2064,7 +2067,9 @@ what a later pass such as reference counting or an optimization changes.
   (`tests/ir/a-local-an-inlined-helper-mutates-stays-in-a-register.maxon`). A slot whose address goes to a call that stays,
   a store, a block's argument, a return or a field address stays in the frame. P-256's field multiply written with `mutates`
   word helpers went from 56 to 38 ns on x64 Windows, and X25519, whose field multiply accumulates through `mutates`
-  helpers, from 6,557 to 7,782 operations a second.
+  helpers, from 6,557 to 7,782 operations a second. Not yet: a pair returned in registers by a call that stays (it is
+  written to the frame area its caller lends, though the result registers of the convention could hold two words), and
+  any of these promotions (frame areas, boxes, slot addresses) in the bodies of closures and message handlers.
 - **Boxes made slots** (`self/opt/boxes.maxon`): after the copies into a function, each box it allocates (a record's,
   once the copy of its factory is in the caller) that nothing but reads, writes and moves out of its fields (a `moveat` of a
   `fieldaddr` that nothing else reads, which becomes a `moveslot`) and its drops names,
