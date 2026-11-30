@@ -131,16 +131,6 @@ function poly1305Finish(key ByteArray, h0 Poly1305Word, h1 Poly1305Word, h2 Poly
 	return tag
 end 'poly1305Finish'
 
-// poly1305AeadTag is ChaCha20-Poly1305's tag (RFC 8439 section 2.8) under the one-time key: of the additional data and the
-// text's bytes from from to until, each padded with zeros to a block, and then the block of their lengths, read where they
-// are, so that the text need not be copied out of its buffer.
-export function poly1305AeadTag(key ByteArray, additionalData ByteArray, text ByteArray, from ElementIndex, until ElementIndex) returns ByteArray
-	if from > until then panic("poly1305AeadTag: a range that ends before it starts")
-	var mac = Poly1305Aead.start(key, additionalData: additionalData)
-	mac.absorb(text, from: from, until: until)
-	return mac.tag(additionalData.count(), textBytes: until - from)
-end 'poly1305AeadTag'
-
 // Poly1305Aead is ChaCha20-Poly1305's tag made a part at a time: the additional data padded to a block, the text's ranges
 // in order, each but the last a whole number of blocks, the last padded, and the block of the lengths, so that an open may
 // hash a stretch of the ciphertext and decrypt it while it is at hand.

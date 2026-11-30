@@ -66,9 +66,18 @@ public type ChaCha20Poly1305 implements aead.Aead
 	public function sealInPlace(mutates buffer ByteArray, from ElementIndex, until ElementIndex, nonce ByteArray, additionalData ByteArray) throws aead.AeadError
 		try aead.aeadRequireNonce(nonce, nonceBytes: chaCha20Poly1305NonceBytes)
 		try aead.aeadRequireRange(buffer, from: from, until: until, room: chaCha20Poly1305TagBytes, limit: chaCha20Poly1305MaxPlaintextBytes)
-		applyInPlace(nonce, counter: chaCha20Poly1305FirstDataBlock, buffer: buffer, from: from, until: until)
-		let tag = poly1305AeadTag(oneTimeKey(nonce), additionalData: additionalData, text: buffer, from: from, until: until)
-		aead.aeadWriteAt(buffer, at: until, bytes: tag)
+		// One pass: each stretch of the plaintext is encrypted and then hashed while it is at hand.
+		var mac = Poly1305Aead.start(oneTimeKey(nonce), additionalData: additionalData)
+		var at = from
+		while at < until 'stretches'
+			var stretchEnd = try at + chaCha20Poly1305StretchBytes otherwise panic("out of range")
+			if stretchEnd > until then stretchEnd = until
+			let counter = try (chaCha20Poly1305FirstDataBlock + ((at - from) shr chaCha20Poly1305BlockShift)) as chacha.ChaCha20Counter otherwise panic("ChaCha20Poly1305: the counter of a range no longer than the limit")
+			applyInPlace(nonce, counter: counter, buffer: buffer, from: at, until: stretchEnd)
+			mac.absorb(buffer, from: at, until: stretchEnd)
+			at = stretchEnd
+		end 'stretches'
+		aead.aeadWriteAt(buffer, at: until, bytes: mac.tag(additionalData.count(), textBytes: try until - from otherwise panic("out of range")))
 	end 'sealInPlace'
 
 	/// Takes `buffer`'s bytes from `from` to `until` as a ciphertext followed by its 16-byte tag and
