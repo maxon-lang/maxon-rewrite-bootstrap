@@ -1,0 +1,29 @@
+// __Builtins.platformVerifyChain, the platform's verification of a certificate chain (runtime/trust.maxon), given a
+// certificate that is three bytes of nothing: Windows' crypt32 refuses to read it (CertCreateCertificateContext,
+// CRYPT_E_ASN1_BADTAG under the policy's tag, runtime/windows_trust.maxon), and every other system, and the interpreter,
+// answers that the platform cannot be asked (trustCannotAsk) for it; no chain is written back on any. A peer never gets
+// that far: the platform's peer parses each certificate the peer sent before it asks, as Go's handshake does, so a
+// malformed one is a bad_certificate, whatever the platform would answer. Interpreted too.
+//> the platform answers as its system does: true, chain written: 0
+//> a peer's certificate that does not parse: badCertificate true
+
+function main() returns ExitCode
+	var built = ByteArray.create(0)
+	var chain = ByteArray.create(0)
+	__Builtins.appendLittleEndian(chain, 3 as OrderedWord, 8)
+	chain.append(ByteArray from [0x30, 0x01, 0x00])
+	#if os(Windows)
+		let expected = 0x2008009310B as Count
+	#else
+		let expected = 0x8000000000000000 as Count
+	#endif
+	let status = __Builtins.platformVerifyChain(built, chain, ByteArray from [0x65, 0x78], 0)
+	print("the platform answers as its system does: {status == expected}, chain written: {built.count()}\n")
+	var peer = TlsX509Peer.overPlatform(0, purpose: X509Purpose.serverAuth) as TlsPeerAuthenticator
+	try peer.verifyChain(ByteArray from [0x30, 0x01, 0x00], intermediates: ByteArrays.create(0), host: X509VerifyHost.named("example.com")) otherwise (failure) 'refused'
+		print("a peer's certificate that does not parse: badCertificate {failure == TlsHandshakeError.badCertificate}\n")
+		return 0
+	end 'refused'
+	print("a peer's certificate that does not parse: accepted\n")
+	return 1
+end 'main'
