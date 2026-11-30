@@ -184,6 +184,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-29 | 643a5ec5 | The compiler's executor runs on services instead of cowns and behaviours | 172313 | 1961 | 1955 | 1933 | 7289015 | 640.0 | 663.1 | desky x64-windows |  | 1402 |
 | 2026-11-29 | 5b0b70bb | Switch lowering costs less: no fold after it, chains left as they are, a cheaper test for a function that may hold one | 173498 | 2667 | 2575 | 2436 | 7239927 | 651.7 | 676.2 | eric-pc x64-windows | ms per 1000 lines +6.8% | 1795 |
 | 2026-11-29 | 8d3ef79c | A preempted or yielding green thread alone on its processor wakes no thread, and MAXON_COUNT_PREEMPTS counts what preemption does | 173498 | 2041 | 2063 | 1886 | 7241335 | 648.1 | 680.8 | desky x64-windows |  | 1347 |
+| 2026-11-29 | 8de66981 | libscan: an unmarked type is a word still, and a primitive's static is its own name | 173522 | 1410 | 1444 | 1257 | 6945576 | 654.1 | — | joyces-macbook-pro.local arm64-macos | ms per 1000 lines +3.1% | 855 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
