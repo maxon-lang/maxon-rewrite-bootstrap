@@ -2133,7 +2133,8 @@ what a later pass such as reference counting or an optimization changes.
   tuple that a copy returns are registers, not a store and a load each. ChaCha20's block loop, whose quarter round returns
   four words, goes from 9.8 to 5.9 ns/B at 64 KiB.
 - **Slot addresses made slots** (`self/opt/slotaddrs.maxon`): after the copies into a function, each scalar slot whose
-  address (`addr`) only word and byte reads and writes of the slot's own kind name (`loadat`, `storeat`, `loadbyteat`,
+  address (`addr`) only word and byte reads and writes of the slot's own kind name, and each managed slot (a local array that
+  a helper reads or writes the elements of) whose address only `loadat`s name (`loadat`, `storeat`, `loadbyteat`,
   `storebyteat`: the places of a local that a `mutates` parameter lent, now read and written by the copy of the callee
   alone) becomes loads and stores of the slot, the `addr` a constant for the fold to remove, and SSA construction runs again
   and makes the slot registers, so a `var` that an inlined helper updates is a register as one the caller updated itself
@@ -2153,6 +2154,16 @@ what a later pass such as reference counting or an optimization changes.
   (`Label.checked("abc")`, `tests/ir/a-record-a-caller-only-reads-has-no-box.maxon`) that reads the record allocates
   nothing, and a `for` over `text.bytes()` walks the String in place: the view and the iterator are such boxes, and so is
   the box a record held in place is passed in to a `consumes` parameter, once the call is copied.
+- **Arrays made frame areas** (`self/opt/arrayframes.maxon`): after the boxes, each array or byte array that a function
+  makes (`rt.array.new`, `rt.bytes.new`) with a room of one constant count (the `reserve` that `create(n)` and a
+  `FixedArray`'s `create()` lower to) of at most `maxFrameArrayBytes` (1024) bytes of elements, that nothing but element
+  reads and writes, its length, a call of an entry that only reads, the one `fill` of at most the room and its drop name,
+  and whose elements have nothing to drop, is a frame area (`framearea`) of its three words and its buffer: the words are
+  written where the allocation was, the drop and the reserve go, and the fill, which finds its room, never moves the
+  buffer. An array that is passed to a call that stays (which may free it or replace it through the place it was lent),
+  stored, returned, pushed to or passed on as a block's argument stays on the heap. A SHA-2 digest's message schedule, whose
+  helpers are copied into `Digest.compress`, no longer allocates a box and a buffer for each compression
+  (`tests/ir/a-fixed-array-that-only-its-elements-name-is-a-frame-area.maxon`).
 - **The passes after inlining** run on each function of a module once every call of a leaf in it is replaced, in this
   order. What each may do with an operation is decided in one place, `opt.motionOf` (`self/opt/motion.maxon`), which names
   every operation: a constant, a pure operation, a division (pure but faulting on 0), a check, a read of memory that only

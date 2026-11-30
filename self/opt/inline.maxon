@@ -1536,6 +1536,10 @@ export function inlineModule(mutates o Optimizer, mutates fns ir.IrFunctionList,
 			threadAndFold(o, f: f, raises: true)
 			changed = true
 		end 'boxes'
+		if f.refusals.count() == 0 and o.frames.promote(f, tt: tt, types: types) 'arrays'
+			o.lap(OptPhase.inlining)
+			changed = true
+		end 'arrays'
 		if changed and ast.funcSlotOf(f.decl) == own.slot 'changed'
 			own.classify(f, place: i)
 			if not preemptible.all() and preemptible.holds(i) then ownPreemptible.classify(f, place: i)

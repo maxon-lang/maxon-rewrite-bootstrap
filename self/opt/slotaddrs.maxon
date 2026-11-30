@@ -7,10 +7,12 @@
 // write too, whose place holds a value of 0 to 255 in the low byte of a word that nothing else writes), each of them becomes
 // a load or a store of the slot, and the `addr` a constant that nothing reads, for the fold to remove; SSA construction then
 // makes the slot registers, so a local that a copy of a helper updates stays in a register, as one the caller updated itself.
+// A slot of a managed value (an array a helper only reads or writes the elements of) is made so where the address is only
+// read through, as the elements of a local array are, so that the array is a value the passes after it see.
 //
 // A slot is kept in the frame when its address goes anywhere else (a call that stays, a store of the address, a block's
-// argument, a return, a field's address), when a word read or written through it is of another kind than the slot, or when
-// it is no scalar's.
+// argument, a return, a field's address), when a word read or written through it is of another kind than the slot, when
+// it is no scalar's and no managed value's, or when a managed value is written through it.
 
 // noSlotAddr is what slotOfReg holds for a register that is no slot's address.
 let noSlotAddr = 0 as Count
@@ -75,7 +77,7 @@ export type SlotAddrs
 			if x.op == ir.Opcode.opSlotAddr 'addr'
 				let v = ir.slotAddrSlot(x)
 				setCount(slotOfReg, i: regIndex(x.dst), v: plusOne(v))
-				if slotKindOf(f, v: v) == ir.IrKind.kindScalar then setFlag(kept, i: v, v: false)
+				if slotKindOf(f, v: v) == ir.IrKind.kindScalar or slotKindOf(f, v: v) == ir.IrKind.kindManaged then setFlag(kept, i: v, v: false)
 			end 'addr'
 		end 'instrs'
 		return true
@@ -87,14 +89,14 @@ export type SlotAddrs
 		for k in 0 upto f.instrs.count() 'instrs'
 			let x = f.instrAt(k)
 			if x.op == ir.Opcode.opLoadAt 'load'
-				self.useWord(ir.loadAtAddr(x), kind: kindOf(f, r: x.dst))
+				self.useWord(f, addr: ir.loadAtAddr(x), kind: kindOf(f, r: x.dst), writes: false)
 			end 'load' else if x.op == ir.Opcode.opLoadByteAt 'loadByte'
-				self.useWord(ir.loadByteAtAddr(x), kind: kindOf(f, r: x.dst))
+				self.useWord(f, addr: ir.loadByteAtAddr(x), kind: kindOf(f, r: x.dst), writes: false)
 			end 'loadByte' else if x.op == ir.Opcode.opStoreAt 'store'
-				self.useWord(ir.storeAtAddr(x), kind: kindOf(f, r: ir.storeAtSrc(x)))
+				self.useWord(f, addr: ir.storeAtAddr(x), kind: kindOf(f, r: ir.storeAtSrc(x)), writes: true)
 				self.keepRead(ir.storeAtSrc(x))
 			end 'store' else if x.op == ir.Opcode.opStoreByteAt 'storeByte'
-				self.useWord(ir.storeByteAtAddr(x), kind: kindOf(f, r: ir.storeByteAtSrc(x)))
+				self.useWord(f, addr: ir.storeByteAtAddr(x), kind: kindOf(f, r: ir.storeByteAtSrc(x)), writes: true)
 				self.keepRead(ir.storeByteAtSrc(x))
 			end 'storeByte' else 'other'
 				reads.clear()
@@ -113,10 +115,13 @@ export type SlotAddrs
 		end 'terms'
 	end 'findUses'
 
-	// useWord keeps the slot whose address addr is when what is read or written through it is of another kind than a scalar.
-	function useWord(mutates self, addr ir.Reg, kind ir.IrKind)
+	// useWord keeps the slot whose address addr is when what is read or written through it is of another kind than the slot's,
+	// or is written and no scalar: a managed value that a write puts in the place drops the one it held, which a slot's store
+	// does not.
+	function useWord(mutates self, f ir.IrFunction, addr ir.Reg, kind ir.IrKind, writes bool)
 		let slot = countAt(slotOfReg, i: regIndex(addr))
-		if slot != noSlotAddr and kind != ir.IrKind.kindScalar then setFlag(kept, i: slot - 1, v: true)
+		if slot == noSlotAddr then return
+		if kind != slotKindOf(f, v: slot - 1) or (writes and kind != ir.IrKind.kindScalar) then setFlag(kept, i: slot - 1, v: true)
 	end 'useWord'
 
 	// keepRead keeps the slot whose address r is, which something reads as a value.

@@ -1,0 +1,233 @@
+// Arrays made frame areas: an array is a box of three words and a buffer, both on the heap, and a function that makes one
+// of a count it knows, `FixedArray.create()` or `Array.create(16)`, to read and write the elements of it and drop it, pays
+// two allocations, their frees and the drop's call every time it runs. Where nothing but the element accesses, the length
+// and the drop of an array that the function made name it, and its count is a constant that a reserve gave, the box and
+// its buffer are one frame area: the three words are written where the allocation was, with the buffer right after them,
+// and the drop and the reserve go. The fill that makes the elements stays, and finds the room it asks for, so it never
+// moves the buffer.
+//
+// An array is kept on the heap when its address goes anywhere else (a call that stays, a store, a block's argument, a
+// return), since a callee may free it, replace it through a place it was lent, or keep it, when a runtime entry that grows
+// or moves what it holds names it, when its elements have something to drop, when the reserve is not one constant or the
+// fill is more than the reserve, or when the elements take more than maxFrameArrayBytes.
+
+// maxFrameArrayBytes is the most bytes of elements that an array held in a frame has: the frame is the stack of a thread,
+// and an array that is any larger is more likely to be the larger part of it than a scratch that a loop reuses.
+let maxFrameArrayBytes = 1024 as Count
+
+// noFrameArray is what arrayOfReg holds for a register that is no array's box.
+let noFrameArray = 0 as Count
+
+export type ArrayFrames
+	// The arrays found, by the instruction that allocates each: how many elements its reserve gave (0 until it has one),
+	// how many the most that its fill adds, the bytes of an element, and whether it stays on the heap.
+	var allocAt as Array with Count
+	var reserved as Array with Count
+	var filled as Array with Count
+	var elementBytes as Array with Count
+	var kept as Array with bool
+	// By register: the array, plus 1, whose box it is, or noFrameArray; whether a const defines it and its value.
+	var arrayOfReg as Array with Count
+	var isConst as Array with bool
+	var constOf as Array with Count
+	var scratch as ir.RegList
+	var editor as Editor
+
+	export static function new() returns ArrayFrames
+		return ArrayFrames{allocAt: Array.create(0), reserved: Array.create(0), filled: Array.create(0), elementBytes: Array.create(0), kept: Array.create(0), arrayOfReg: Array.create(0), isConst: Array.create(0), constOf: Array.create(0), scratch: ir.RegList.create(0), editor: Editor.new()}
+	end 'new'
+
+	// promote makes a frame area of each array that f makes and that nothing but the reads of its elements and length and
+	// its drop name, the types of f read through tt and types, and gives whether it made any.
+	export function promote(mutates self, mutates f ir.IrFunction, tt ast.TypeSlot, types ast.TypeTable) returns bool
+		if not self.findArrays(f) then return false
+		self.findUses(f, tt: tt, types: types)
+		var any = false
+		for a in 0 upto allocAt.count() 'arrays'
+			self.settle(a)
+			any = any or not boolAt(kept, i: a)
+		end 'arrays'
+		if not any then return false
+		editor.begin(f)
+		for k in 0 upto f.instrs.count() 'rewrite'
+			let x = f.instrAt(k)
+			if x.op == ir.Opcode.opCallRuntime 'call'
+				let symbol = ir.callRuntimeSymbol(x)
+				if isNew(symbol) and self.promoted(x.dst) 'allocation'
+					self.place(f, k: k, dst: x.dst)
+				end 'allocation' else if isReserve(symbol) 'reserve'
+					scratch.clear()
+					ir.instrReads(f, x: x, out: scratch)
+					if self.promoted(regAt(scratch, i: 0)) then editor.remove(k)
+				end 'reserve'
+			end 'call' else if x.op == ir.Opcode.opDrop and self.promoted(ir.dropSrc(x)) 'drop'
+				editor.remove(k)
+			end 'drop'
+		end 'rewrite'
+		editor.finish(f)
+		return true
+	end 'promote'
+
+	// findArrays records the arrays that f allocates, and gives whether it has any.
+	function findArrays(mutates self, f ir.IrFunction) returns bool
+		allocAt.clear()
+		for k in 0 upto f.instrs.count() 'scan'
+			let x = f.instrAt(k)
+			if x.op == ir.Opcode.opCallRuntime and isNew(ir.callRuntimeSymbol(x)) then allocAt.push(k)
+		end 'scan'
+		if allocAt.count() == 0 then return false
+		reserved.clear()
+		filled.clear()
+		elementBytes.clear()
+		kept.clear()
+		ir.resetCounts(arrayOfReg, n: f.regs.count())
+		ir.resetFlags(isConst, n: f.regs.count())
+		ir.resetCounts(constOf, n: f.regs.count())
+		for a in 0 upto allocAt.count() 'arrays'
+			let x = f.instrAt(countAt(allocAt, i: a))
+			setCount(arrayOfReg, i: regIndex(x.dst), v: plusOne(a))
+			reserved.push(0)
+			filled.push(0)
+			elementBytes.push(ir.wordBytes if ir.callRuntimeSymbol(x) == ir.Rt.rtArrayNew else (1 as Count) shl ir.byteElementShift)
+			kept.push(false)
+		end 'arrays'
+		for k in 0 upto f.instrs.count() 'constants'
+			let x = f.instrAt(k)
+			if x.op == ir.Opcode.opConst and ir.constValue(x) >= 0 'constant'
+				setFlag(isConst, i: regIndex(x.dst), v: true)
+				setCount(constOf, i: regIndex(x.dst), v: try ir.constValue(x) as Count otherwise panic("opt: a constant below 0"))
+			end 'constant'
+		end 'constants'
+		return true
+	end 'findArrays'
+
+	// findUses keeps each array that an instruction or a terminator of f reads as anything but the array of an element
+	// access, a length, a drop of elements with nothing to drop, a call of an entry that only reads, or the reserve and
+	// the fill that give its room, and records what those give.
+	function findUses(mutates self, f ir.IrFunction, tt ast.TypeSlot, types ast.TypeTable)
+		for k in 0 upto f.instrs.count() 'instrs'
+			let x = f.instrAt(k)
+			if readsInPlace(x.op) then continue 'instrs'
+			scratch.clear()
+			ir.instrReads(f, x: x, out: scratch)
+			if x.op == ir.Opcode.opCallRuntime 'call'
+				let symbol = ir.callRuntimeSymbol(x)
+				if isReserve(symbol) then self.useReserve()
+				if isFill(symbol) then self.useFill()
+				if isReserve(symbol) or isFill(symbol) or leavesAlone(symbol) then continue 'instrs'
+			end 'call' else if x.op == ir.Opcode.opDrop 'drop'
+				if plainElements(f, x: x, tt: tt, types: types) then continue 'instrs'
+			end 'drop'
+			self.keepReads()
+		end 'instrs'
+		for b in 0 upto f.blocks.count() 'terms'
+			scratch.clear()
+			ir.termReads(f, t: f.blockAt(b).term, out: scratch)
+			self.keepReads()
+		end 'terms'
+	end 'findUses'
+
+	// useReserve records the count that a reserve of an array gives, which is the array's room: one constant, given once.
+	function useReserve(mutates self)
+		let a = countAt(arrayOfReg, i: regIndex(regAt(scratch, i: 0)))
+		if a == noFrameArray then return
+		let count = regAt(scratch, i: 1)
+		if not boolAt(isConst, i: regIndex(count)) or countAt(reserved, i: a - 1) != 0 'unknown'
+			setFlag(kept, i: a - 1, v: true)
+			return
+		end 'unknown'
+		setCount(reserved, i: a - 1, v: countAt(constOf, i: regIndex(count)))
+	end 'useReserve'
+
+	// useFill records the count that a fill of an array adds, which is one constant, given once.
+	function useFill(mutates self)
+		let a = countAt(arrayOfReg, i: regIndex(regAt(scratch, i: 0)))
+		if a == noFrameArray then return
+		let count = regAt(scratch, i: 1)
+		if not boolAt(isConst, i: regIndex(count)) or countAt(filled, i: a - 1) != 0 'unknown'
+			setFlag(kept, i: a - 1, v: true)
+			return
+		end 'unknown'
+		setCount(filled, i: a - 1, v: countAt(constOf, i: regIndex(count)))
+	end 'useFill'
+
+	// keepReads keeps each array whose box is among the registers in scratch.
+	function keepReads(mutates self)
+		for i in 0 upto scratch.count() 'reads'
+			let a = countAt(arrayOfReg, i: regIndex(regAt(scratch, i: i)))
+			if a != noFrameArray then setFlag(kept, i: a - 1, v: true)
+		end 'reads'
+	end 'keepReads'
+
+	// settle keeps array a on the heap where its room is not a constant that its elements fill the frame with in bounds.
+	function settle(mutates self, a Count)
+		let count = countAt(reserved, i: a)
+		if count == 0 or count > maxFrameArrayBytes or countAt(filled, i: a) > count 'unfit'
+			setFlag(kept, i: a, v: true)
+			return
+		end 'unfit'
+		let bytes = try count * countAt(elementBytes, i: a) otherwise panic("opt: a frame array past memory")
+		if bytes > maxFrameArrayBytes then setFlag(kept, i: a, v: true)
+	end 'settle'
+
+	// promoted is whether r is the box of an array that is made a frame area.
+	function promoted(r ir.Reg) returns bool
+		let a = countAt(arrayOfReg, i: regIndex(r))
+		return a != noFrameArray and not boolAt(kept, i: a - 1)
+	end 'promoted'
+
+	// place writes in place of the allocation k of the array whose box is dst the address of its frame area, the box's
+	// three words and the buffer after them.
+	function place(mutates self, mutates f ir.IrFunction, k Count, dst ir.Reg)
+		let a = try countAt(arrayOfReg, i: regIndex(dst)) - 1 otherwise panic("opt: an allocation that is no array's")
+		let count = countAt(reserved, i: a)
+		let bufferWords = try (count * countAt(elementBytes, i: a) + ir.wordBytes - 1) / ir.wordBytes otherwise panic("opt: a frame array past memory")
+		let words = ir.arrayHeaderBytes / ir.wordBytes + bufferWords
+		editor.replace(k, x: ir.newFrameArea(dst, words: words, box: f.newFrameBoxes(ir.frameAreaBoxes(words))))
+		try f.regs.set(regIndex(dst), value: ir.IrKind.kindScalar) otherwise panic("opt: an array's box past the function's registers")
+		let length = f.newReg(ir.IrKind.kindScalar)
+		let room = f.newReg(ir.IrKind.kindScalar)
+		let buffer = f.newReg(ir.IrKind.kindScalar)
+		editor.replace(k, x: ir.newConst(length, value: 0 as ir.Word))
+		editor.replace(k, x: ir.newStoreField(dst, offset: ir.arrayLengthOffset, src: length, borrow: false))
+		editor.replace(k, x: ir.newConst(room, value: try count as ir.Word otherwise panic("opt: a frame array past a word")))
+		editor.replace(k, x: ir.newStoreField(dst, offset: ir.arrayCapacityOffset, src: room, borrow: false))
+		editor.replace(k, x: ir.newFieldAddr(buffer, obj: dst, offset: ir.arrayHeaderBytes))
+		editor.replace(k, x: ir.newStoreField(dst, offset: ir.arrayDataOffset, src: buffer, borrow: false))
+	end 'place'
+end 'ArrayFrames'
+
+// isNew is whether the runtime entry symbol makes an array or a byte array.
+function isNew(symbol ir.Rt) returns bool
+	return symbol == ir.Rt.rtArrayNew or symbol == ir.Rt.rtBytesNew
+end 'isNew'
+
+// isReserve is whether the entry symbol makes room for the elements of an array or a byte array.
+function isReserve(symbol ir.Rt) returns bool
+	return symbol == ir.Rt.rtArrayReserve or symbol == ir.Rt.rtBytesReserve
+end 'isReserve'
+
+// isFill is whether the entry symbol appends copies of a word or a byte to an array or a byte array.
+function isFill(symbol ir.Rt) returns bool
+	return symbol == ir.Rt.rtArrayFill or symbol == ir.Rt.rtBytesFill
+end 'isFill'
+
+// leavesAlone is whether a call of the entry symbol leaves the box of an array it is given where it is, with its buffer:
+// it reads, or writes an element that is there.
+function leavesAlone(symbol ir.Rt) returns bool
+	return ir.onlyReads(symbol) or symbol == ir.Rt.rtBytesSet
+end 'leavesAlone'
+
+// readsInPlace is whether an instruction of the operation reads the array it names, if it does, only as the box that holds
+// its elements and its length.
+function readsInPlace(op ir.Opcode) returns bool
+	return op == ir.Opcode.opElemLoad or op == ir.Opcode.opElemAddr or op == ir.Opcode.opLength or op == ir.Opcode.opLoadByte or op == ir.Opcode.opLoadWord
+end 'readsInPlace'
+
+// plainElements is whether the drop x is of an array whose elements have nothing to drop, so that the box and the buffer
+// are all it frees.
+function plainElements(f ir.IrFunction, x ir.Instr, tt ast.TypeSlot, types ast.TypeTable) returns bool
+	let content = ast.contentType(tt, reads: types, t: ir.dropTy(f, x: x))
+	if ast.typeKind(tt, reads: types, t: content) != ast.TypeKind.builtinArray then return false
+	return not ir.holdsManaged(tt, reads: types, t: ast.typeArgAt(tt, reads: types, t: content, index: 0))
+end 'plainElements'

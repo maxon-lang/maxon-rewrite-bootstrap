@@ -77,13 +77,13 @@ var layouts = []layoutConst{
 		"how far the index of a byte of a byte array's buffer is shifted to its offset: none, a byte being 1 byte."},
 
 	// A byte array's box is an array's box, so its routines read the same offsets; only its buffer differs.
-	{"arrayLengthOffset", 0, false, toRuntime | toSelfBack,
+	{"arrayLengthOffset", 0, false, toRuntime | toSelfIR | toSelfBack,
 		"where the box of an array, and of a byte array, holds its length, a count of elements."},
-	{"arrayCapacityOffset", 1, false, toRuntime | toSelfBack,
+	{"arrayCapacityOffset", 1, false, toRuntime | toSelfIR | toSelfBack,
 		"where the box of an array, and of a byte array, holds its capacity, a count of elements."},
-	{"arrayDataOffset", 2, false, toRuntime | toSelfBack,
+	{"arrayDataOffset", 2, false, toRuntime | toSelfIR | toSelfBack,
 		"where the box of an array, and of a byte array, holds the address of its buffer, which has a word of 8 bytes to an element of an array and a byte to an element of a byte array."},
-	{"arrayHeaderBytes", 3, false, toRuntime | toSelfBack,
+	{"arrayHeaderBytes", 3, false, toRuntime | toSelfIR | toSelfBack,
 		"the size of the box of an array and of a byte array."},
 
 	// A closure is a counted box: a function value is one word, the address of it, and copying the value shares the box.
