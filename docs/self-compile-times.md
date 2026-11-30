@@ -204,6 +204,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | 817c6dfc | tests: the nested-typealias run test states its output | 173571 | 2003 | 2081 | 1853 | 7270903 | 648.0 | 673.4 | desky x64-windows |  | 1316 |
 | 2026-11-30 | 0dbe4a6c | The engine under services takes one service per behaviour | 173478 | 1977 | 2040 | 1853 | 7264503 | 653.2 | 677.3 | desky x64-windows |  | 1320 |
 | 2026-11-30 | 4abd3c38 | tests: the SHA-256 one-shot test runs sha256HardwareOnce only where the processor has SHA | 173523 | 2775 | 2895 | 2559 | 7266295 | 644.4 | 665.7 | eric-pc x64-windows | C2 +3.5% | 1820 |
+| 2026-11-30 | db4d9d13 | Names say service where only a service's record is left | 173522 | 1981 | 2055 | 1909 | 7266295 | 654.0 | 679.6 | desky x64-windows |  | 1335 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
