@@ -68,6 +68,9 @@ let cseConstantTag = 2863311530 as Count
 export type Cse
 	// merged is how many instructions the pass removed, over every function it was given.
 	export var merged as Count
+	// decided is how many comparisons the pass decided from the indexes proven below lengths, which a fold then removes the
+	// branches of, over every function it was given.
+	export var decided as Count
 	var editor as Editor
 	// By segment: the version of memory it starts and ends with, and of the memory outside the elements of arrays.
 	var entry as Array with Count
@@ -101,12 +104,15 @@ export type Cse
 	var learnedMarks as Array with Count
 	// The indexes proven below lengths on the path, each beside its length, which the walk forgets back to a mark as it
 	// leaves the segment that proved them.
+	// provenSlack is how far below the length each index is, at least 1: an index below its length by n has index + (n - 1)
+	// below it as well.
 	var provenIndex as ir.RegList
 	var provenLength as ir.RegList
+	var provenSlack as Array with Count
 	var provenMarks as Array with Count
 
 	export static function new() returns Cse
-		return Cse{merged: 0, editor: Editor.new(), entry: Array.create(0), exit: Array.create(0), outsideEntry: Array.create(0), outsideExit: Array.create(0), versions: 0, repl: ir.RegList.create(0), replaced: false, slotInstr: Array.create(0), slotVersion: Array.create(0), slotStamp: Array.create(0), stamp: 0, mask: 0, filled: Array.create(0), stack: Array.create(0), cursor: Array.create(0), marks: Array.create(0), regs: ir.RegList.create(0), constant: Array.create(0), constantValue: Array.create(0), known: Array.create(0), learned: ir.RegList.create(0), learnedMarks: Array.create(0), provenIndex: ir.RegList.create(0), provenLength: ir.RegList.create(0), provenMarks: Array.create(0)}
+		return Cse{provenSlack: Array.create(0), decided: 0, merged: 0, editor: Editor.new(), entry: Array.create(0), exit: Array.create(0), outsideEntry: Array.create(0), outsideExit: Array.create(0), versions: 0, repl: ir.RegList.create(0), replaced: false, slotInstr: Array.create(0), slotVersion: Array.create(0), slotStamp: Array.create(0), stamp: 0, mask: 0, filled: Array.create(0), stack: Array.create(0), cursor: Array.create(0), marks: Array.create(0), regs: ir.RegList.create(0), constant: Array.create(0), constantValue: Array.create(0), known: Array.create(0), learned: ir.RegList.create(0), learnedMarks: Array.create(0), provenIndex: ir.RegList.create(0), provenLength: ir.RegList.create(0), provenMarks: Array.create(0)}
 	end 'new'
 
 	// eliminate removes the redundant instructions of f, which is in SSA form and keeps the verifier's rules, and which
@@ -125,6 +131,7 @@ export type Cse
 		learnedMarks.clear()
 		provenIndex.clear()
 		provenLength.clear()
+		provenSlack.clear()
 		provenMarks.clear()
 		editor.begin(f)
 		self.walk(f, analysis: analysis, facts: facts)
@@ -297,6 +304,7 @@ export type Cse
 				while provenIndex.count() > provenMark 'unprove'
 					_ = provenIndex.pop()
 					_ = try provenLength.pop() otherwise panic("opt: an empty walk")
+					_ = try provenSlack.pop() otherwise panic("opt: an empty walk")
 				end 'unprove'
 				_ = stack.pop()
 				_ = try cursor.pop() otherwise panic("opt: an empty walk")
@@ -326,11 +334,12 @@ export type Cse
 		let lastOutside = facts.lastOutside[s]
 		for k in analysis.flow.segFirst[s] upto analysis.flow.segEnd[s] 'instrs'
 			if replaced then ir.renameInstrReads(f.instrs[k], args: f.args, names: repl)
-			if f.instrs[k].op == ir.Opcode.opBounds and self.provenBelow(ir.boundsIndex(f.instrs[k]), length: ir.boundsLength(f.instrs[k])) 'proven'
+			if opAt(f, k: k) == ir.Opcode.opBounds and self.provenBelow(f, index: ir.boundsIndex(f.instrAt(k)), length: ir.boundsLength(f.instrAt(k)), analysis: analysis) 'proven'
 				editor.remove(k)
 				merged = plusOne(merged)
 				continue 'instrs'
 			end 'proven'
+			if opAt(f, k: k) == ir.Opcode.opCmp then self.decideCompare(f, x: f.instrAt(k), analysis: analysis)
 			let m = motionOf(f.instrs[k])
 			if m == Motion.clobber 'clobber'
 				v = exit[s] if plusOne(k) == last else self.newVersion()
@@ -385,10 +394,93 @@ export type Cse
 		let below = self.comparedBelow(f, cond: cond, holds: holds, analysis: analysis)
 		if below.isSome() 'proves'
 			let pair = below.unwrap()
-			provenIndex.push(pair.index)
-			provenLength.push(pair.length)
+			self.prove(pair.index, length: pair.length, slack: 1)
 		end 'proves'
+		self.learnFits(f, cond: cond, holds: holds, analysis: analysis)
 	end 'learnBranch'
+
+	// prove records that index is below length by at least slack on the path.
+	function prove(mutates self, index ir.Reg, length ir.Reg, slack Count)
+		provenIndex.push(index)
+		provenLength.push(length)
+		provenSlack.push(slack)
+	end 'prove'
+
+	// learnFits proves an index below a length by a constant where the branch on cond says that a word of that many bytes
+	// fits: the index is at most the length less the constant, and the length is at least the constant on the path, so the
+	// subtraction does not wrap and index + (constant - 1) is below the length, as the check of a read of a word at the
+	// index is.
+	function learnFits(mutates self, f ir.IrFunction, cond ir.Reg, holds bool, analysis Analysis)
+		let x = self.definition(f, r: cond, analysis: analysis)
+		if not x.isSome() then return
+		let c = x.unwrap()
+		if not ir.cmpUnsigned(c) then return
+		let op = ir.cmpOp(c)
+		var index = ir.noReg
+		var limit = ir.noReg
+		if (op == ir.CmpOp.cmpLe and holds) or (op == ir.CmpOp.cmpGt and not holds) 'leftAtMost'
+			index = ir.cmpLeft(c)
+			limit = ir.cmpRight(c)
+		end 'leftAtMost' else if (op == ir.CmpOp.cmpGe and holds) or (op == ir.CmpOp.cmpLt and not holds) 'rightAtMost'
+			index = ir.cmpRight(c)
+			limit = ir.cmpLeft(c)
+		end 'rightAtMost' else 'other'
+			return
+		end 'other'
+		let d = self.definedBy(f, r: limit, op: ir.Opcode.opBin, analysis: analysis)
+		if not d.isSome() then return
+		let s = d.unwrap()
+		if ir.binOp(s) != ir.BinOp.binSub or not ir.binUnsigned(s) or ir.binHasFail(s) then return
+		let length = ir.binLeft(s)
+		let by = self.constantCount(ir.binRight(s))
+		if not by.isSome() then return
+		let slack = by.unwrap()
+		if slack == 0 or not self.knownAtLeast(f, length: length, least: slack, analysis: analysis) then return
+		self.prove(index, length: self.canon(length), slack: slack)
+	end 'learnFits'
+
+	// knownAtLeast is whether a comparison that holds on the path says length is at least least, as unsigned words.
+	function knownAtLeast(f ir.IrFunction, length ir.Reg, least Count, analysis Analysis) returns bool
+		for i in 0 upto learned.count() 'learned'
+			let r = regAt(learned, i: i)
+			let x = self.definition(f, r: r, analysis: analysis)
+			if not x.isSome() then continue 'learned'
+			let c = x.unwrap()
+			if not ir.cmpUnsigned(c) then continue 'learned'
+			let holds = countAt(known, i: regIndex(r)) == conditionHolds
+			let op = ir.cmpOp(c)
+			var big = ir.noReg
+			var small = ir.noReg
+			if (op == ir.CmpOp.cmpGe and holds) or (op == ir.CmpOp.cmpLt and not holds) 'leftAtLeast'
+				big = ir.cmpLeft(c)
+				small = ir.cmpRight(c)
+			end 'leftAtLeast' else if (op == ir.CmpOp.cmpLe and holds) or (op == ir.CmpOp.cmpGt and not holds) 'rightAtLeast'
+				big = ir.cmpRight(c)
+				small = ir.cmpLeft(c)
+			end 'rightAtLeast'
+			if big == ir.noReg or not self.sameOperand(self.canon(big), b: self.canon(length)) then continue 'learned'
+			let bound = self.constantCount(small)
+			if bound.isSome() and bound.unwrap() >= least then return true
+		end 'learned'
+		return false
+	end 'knownAtLeast'
+
+	// decideCompare makes the comparison x, which the walk is at, known where the indexes proven below lengths decide it: an
+	// unsigned index below its length is below it, and is not at or above it.
+	function decideCompare(mutates self, f ir.IrFunction, x ir.Instr, analysis Analysis)
+		if not ir.cmpUnsigned(x) or countAt(known, i: regIndex(x.dst)) != unknownCondition then return
+		let op = ir.cmpOp(x)
+		var fact = unknownCondition
+		if op == ir.CmpOp.cmpLt and self.provenBelow(f, index: ir.cmpLeft(x), length: ir.cmpRight(x), analysis: analysis) 'below'
+			fact = conditionHolds
+		end 'below' else if op == ir.CmpOp.cmpGe and self.provenBelow(f, index: ir.cmpLeft(x), length: ir.cmpRight(x), analysis: analysis) 'notAbove'
+			fact = conditionFails
+		end 'notAbove'
+		if fact == unknownCondition then return
+		setCount(known, i: regIndex(x.dst), v: fact)
+		learned.push(x.dst)
+		decided = plusOne(decided)
+	end 'decideCompare'
 
 	// learnParams proves each parameter of the block that s starts below a length where every edge into it gives a value
 	// below that length, and the length is defined in a segment that dominates s.
@@ -417,8 +509,7 @@ export type Cse
 				edges = plusOne(edges)
 			end 'edges'
 			if proven and edges > 0 and self.definedAbove(length, s: s, analysis: analysis) 'proves'
-				provenIndex.push(f.blockParam(b, i: j))
-				provenLength.push(self.canon(length))
+				self.prove(f.blockParam(b, i: j), length: self.canon(length), slack: 1)
 			end 'proves'
 		end 'params'
 	end 'learnParams'
@@ -513,12 +604,25 @@ export type Cse
 
 	// definition is the comparison that defines r, if one does.
 	function definition(f ir.IrFunction, r ir.Reg, analysis Analysis) returns table.Option with ir.Instr
+		return self.definedBy(f, r: r, op: ir.Opcode.opCmp, analysis: analysis)
+	end 'definition'
+
+	// definedBy is the instruction of the operation op that defines r, if one does.
+	function definedBy(f ir.IrFunction, r ir.Reg, op ir.Opcode, analysis Analysis) returns table.Option with ir.Instr
 		let at = analysis.flow.defs.instr[regIndex(r)]
 		if at == ir.noDef then return table.Option.none
-		let k = at as Count
-		if f.instrs[k].op != ir.Opcode.opCmp then return table.Option.none
-		return table.Option.some(f.instrs[k].clone())
-	end 'definition'
+		let x = f.instrAt(at as Count)
+		if x.op != op then return table.Option.none
+		return table.Option.some(x)
+	end 'definedBy'
+
+	// constantCount is the number that a constant gives r, if it gives one and it is no less than 0.
+	function constantCount(r ir.Reg) returns table.Option with Count
+		if not self.isConstant(r) then return table.Option.none
+		let word = try constantValue.get(regIndex(r)) otherwise panic("opt: a constant past the function's registers")
+		if word < 0 then return table.Option.none
+		return table.Option.some(word as Count)
+	end 'constantCount'
 
 	// canon is the register a read of r reads once the replacements found so far are made.
 	function canon(r ir.Reg) returns ir.Reg
@@ -526,11 +630,25 @@ export type Cse
 	end 'canon'
 
 	// provenBelow is whether the path to the segment being walked proved index below length.
-	function provenBelow(index ir.Reg, length ir.Reg) returns bool
+	// An index that is a sum of a proven one and a constant below the proven slack is proven too.
+	function provenBelow(f ir.IrFunction, index ir.Reg, length ir.Reg, analysis Analysis) returns bool
+		let named = self.canon(index)
+		var base = ir.noReg
+		var amount = 0 as Count
+		let found = self.definedBy(f, r: named, op: ir.Opcode.opBin, analysis: analysis)
+		if found.isSome() 'defined'
+			let sum = found.unwrap()
+			let by = self.constantCount(ir.binRight(sum))
+			if ir.binOp(sum) == ir.BinOp.binAdd and ir.binUnsigned(sum) and not ir.binHasFail(sum) and by.isSome() 'added'
+				base = self.canon(ir.binLeft(sum))
+				amount = by.unwrap()
+			end 'added'
+		end 'defined'
 		for i in 0 upto provenIndex.count() 'pairs'
-			if self.sameOperand(self.canon(provenIndex[i]), b: self.canon(index)) and self.sameOperand(self.canon(provenLength[i]), b: self.canon(length)) 'found'
-				return true
-			end 'found'
+			if not self.sameOperand(self.canon(regAt(provenLength, i: i)), b: self.canon(length)) then continue 'pairs'
+			let proven = self.canon(regAt(provenIndex, i: i))
+			if self.sameOperand(proven, b: named) then return true
+			if base != ir.noReg and self.sameOperand(proven, b: base) and amount < countAt(provenSlack, i: i) then return true
 		end 'pairs'
 		return false
 	end 'provenBelow'

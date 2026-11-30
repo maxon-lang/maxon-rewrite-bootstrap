@@ -2245,7 +2245,12 @@ what a later pass such as reference counting or an optimization changes.
     walk knows also proves an index below a length, as unsigned words: a branch's comparison on the side that says so,
     and a block parameter that every edge into it gives a value so proven below one length defined above the block, as a
     counted loop's index is at its header (below the length at the guard and at each iteration's test); a bounds check
-    of a proven index against its length goes with its failure block.
+    of a proven index against its length goes with its failure block. A branch on `index <= length - n` (`n` a constant,
+    no wrap) where the path also holds `length >= n` proves the index below the length by `n`, so `index + c` is below it for
+    each `c` under `n`; an unsigned `<` of such an index and the length is decided, and a fold after the pass removes the
+    branches it decided and the joins of constants they leave. A read of an ordered word that the library's fit test
+    (`readOrderedWord`) has passed is then one load and a byte swap with no second test: SHA-2's block read goes from 31 to 21
+    instructions a word.
   - **Elements kept in registers** (self/opt/elements.maxon): an innermost loop that holds nothing that can fail, no
     call and no store but of words to elements of one array at constant indices, which it reads only there, reads each
     such element once before the loop into a slot, works on the slots, and writes each element it wrote back on every way

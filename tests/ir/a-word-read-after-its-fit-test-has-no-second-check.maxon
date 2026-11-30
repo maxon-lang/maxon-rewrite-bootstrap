@@ -1,0 +1,16 @@
+// A read of an ordered word that the caller's test has found inside the array (the library tests that the length is at least
+// the width and that the index is at most the length less the width before it reads) is one load and a byte swap: the read's
+// own tests of its first and its last byte, and the flag that joins them to the panic for a word that is missing, follow
+// from it, since an index at most the length less n is below the length by n and index + (n - 1) is below it too.
+// SHA-2's compression reads the 16 words of a block that way; what is left of the unsigned `<` is the compression's loops
+// (6 before the proof, which two of the tests of each core's word read were).
+// expect-ir: Digest.compress has 2 cmp.lt
+
+function main() returns ExitCode
+	var wide = Digest.create(HashAlgorithm.sha512)
+	wide.update(ByteArray.create(300))
+	var narrow = Digest.create(HashAlgorithm.sha256)
+	narrow.update(ByteArray.create(300))
+	print("{wide.finalize().count()} {narrow.finalize().count()}\n")
+	return 0
+end 'main'

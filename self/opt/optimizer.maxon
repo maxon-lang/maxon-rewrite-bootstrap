@@ -183,8 +183,11 @@ function refine(mutates o Optimizer, mutates f ir.IrFunction)
 			o.lap(OptPhase.analyses)
 		end 'hoisted'
 	end 'loops'
+	let decidedBefore = o.cse.decided
 	o.cse.eliminate(f, analysis: o.analysis, facts: o.facts)
 	o.lap(OptPhase.cse)
+	// A test that a proven index decided leaves a join of constants and a branch on it, which the fold removes.
+	if o.cse.decided != decidedBefore then threadAndFold(o, f: f, raises: true)
 	if o.analysis.flow.retreatFrom.count() > 0 'elements'
 		o.analysis.dominators(f)
 		o.facts.find(f, flow: o.analysis.flow)
