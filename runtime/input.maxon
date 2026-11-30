@@ -22,9 +22,7 @@ let asciiCaseBit = 0x20 as Byte
 function osReadStdin(most Count) returns Count
 	let bytes = bytesNew()
 	let asked = most if most < stdinReadLimit else stdinReadLimit
-	if asked == 0 'nothing'
-		return bytes
-	end 'nothing'
+	if asked == 0 then return bytes
 	let room = collectionExtend(bytes, count: asked, elementBytes: byteBytes)
 	let got = readStandardInput(room, count: asked)
 	arrayShrink(bytes, length: got if got <= asked else 0)
@@ -34,32 +32,22 @@ end 'osReadStdin'
 // osStdoutWantsColor is maxon's three conditions, cheapest first: standard output is a character device (not redirected to a
 // file or a pipe), NO_COLOR is unset, and TERM is not dumb.
 function osStdoutWantsColor() returns bool
-	if not stdoutIsCharacterDevice() 'redirected'
-		return false
-	end 'redirected'
+	if not stdoutIsCharacterDevice() then return false
 	var unset = 0 as Count
 	_ = osEnvironmentVariable(noColorVariable, errorAddress: __Raw.addressOf(unset))
-	if unset == 0 'noColor'
-		return false
-	end 'noColor'
+	if unset == 0 then return false
 	unset = 0
 	let term = osEnvironmentVariable(termVariable, errorAddress: __Raw.addressOf(unset))
-	if unset != 0 'noTerm'
-		return true
-	end 'noTerm'
+	if unset != 0 then return true
 	return not isDumbTerm(term)
 end 'osStdoutWantsColor'
 
 // isDumbTerm is whether a TERM is dumb, in any case: every byte of dumb is a lowercase letter, so setting the case bit of
 // a byte matches exactly its two cases.
 function isDumbTerm(term String) returns bool
-	if term.byteLength() != dumbTerm.byteLength() 'length'
-		return false
-	end 'length'
+	if term.byteLength() != dumbTerm.byteLength() then return false
 	for i in 0 upto dumbTerm.byteLength() 'bytes'
-		if (term.byteAt(i) or asciiCaseBit) != dumbTerm.byteAt(i) 'differs'
-			return false
-		end 'differs'
+		if (term.byteAt(i) or asciiCaseBit) != dumbTerm.byteAt(i) then return false
 	end 'bytes'
 	return true
 end 'isDumbTerm'

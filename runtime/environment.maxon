@@ -27,9 +27,7 @@ end 'osEnvironmentEntry'
 
 // appendBytesOf adds the length bytes at an address after the bytes of a byte array.
 function appendBytesOf(bytes Count, address Count, length Count)
-	if length == 0 'empty'
-		return
-	end 'empty'
+	if length == 0 then return
 	copyBytes(address, target: collectionExtend(bytes, count: length, elementBytes: byteBytes), count: length)
 end 'appendBytesOf'
 
@@ -39,15 +37,11 @@ end 'appendBytesOf'
 	function appendEnvironmentEntry(bytes Count, index Count) returns Count
 		var at = environment()
 		for _ in 0 upto index 'skip'
-			if __Raw.loadWord(at, offset: 0) == 0 'pastTheEnd'
-				return environmentPastTheEnd
-			end 'pastTheEnd'
+			if __Raw.loadWord(at, offset: 0) == 0 then return environmentPastTheEnd
 			at = __Raw.wrappingAdd(at, right: wordBytes)
 		end 'skip'
 		let entry = __Raw.loadWord(at, offset: 0)
-		if entry == 0 'last'
-			return environmentPastTheEnd
-		end 'last'
+		if entry == 0 then return environmentPastTheEnd
 		appendBytesOf(bytes, address: entry, length: cLength(entry))
 		return environmentEntryFound
 	end 'appendEnvironmentEntry'
@@ -59,17 +53,13 @@ end 'appendBytesOf'
 	// zero unit, and the block by one more, so an entry is narrowed only once it is the one asked for.
 	function appendEnvironmentEntry(bytes Count, index Count) returns Count
 		let block = __Raw.callImport0("GetEnvironmentStringsW")
-		if block == 0 'unreadable'
-			return environmentUnreadable
-		end 'unreadable'
+		if block == 0 then return environmentUnreadable
 		var at = block
 		var found = environmentPastTheEnd
 		var entries = 0 as Count
 		while unitAt(at, index: 0) != 0 and found == environmentPastTheEnd 'walk'
 			let units = wideLength(at)
-			if units >= textUnitLimit 'outside'
-				panic("environment entry too long to convert")
-			end 'outside'
+			if units >= textUnitLimit then panic("environment entry too long to convert")
 			if entries == index 'wanted'
 				let room = alloc(units * maxUtf8BytesPerUnit)
 				appendBytesOf(bytes, address: room, length: utf8FromUtf16(at, units: units, dst: room))

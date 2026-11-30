@@ -123,18 +123,14 @@ function greenArgument(g Count, index Count) returns Count
 end 'greenArgument'
 
 function greenArgumentOffset(index Count) returns Count
-	if index >= greenArgWords 'past'
-		panic("a green thread has no argument of that index")
-	end 'past'
+	if index >= greenArgWords then panic("a green thread has no argument of that index")
 	return __Raw.wrappingAdd(greenArgsOffset, right: index * wordBytes)
 end 'greenArgumentOffset'
 
 // greenCurrent is the green thread the running thread runs.
 function greenCurrent() returns Count
 	let g = __Raw.loadWord(__Raw.threadContext(), offset: contextGreenOffset)
-	if g == noGreen 'off'
-		panic("a green thread's operation is called off a green thread")
-	end 'off'
+	if g == noGreen then panic("a green thread's operation is called off a green thread")
 	return g
 end 'greenCurrent'
 
@@ -154,9 +150,7 @@ function greenYield()
 	let context = __Raw.threadContext()
 	let g = greenCurrent()
 	let root = __Raw.loadWord(g, offset: greenStrandOffset)
-	if root != noGreen and strandYield(context, root: root, g: g) 'strand'
-		return
-	end 'strand'
+	if root != noGreen and strandYield(context, root: root, g: g) then return
 	switchToScheduler(context, intent: intentYield)
 end 'greenYield'
 
@@ -199,9 +193,7 @@ end 'isSelector'
 // wakeWaiter is what a finish does for the waiter it exchanged greenFinished for: a green thread is readied, and a
 // selector's green thread is, by the finish that claims it first; the finish then lets the selector go.
 function wakeWaiter(context Count, waiter Count)
-	if waiter == noGreen 'none'
-		return
-	end 'none'
+	if waiter == noGreen then return
 	if isSelector(waiter) 'selector'
 		let selector = __Raw.wrappingSub(waiter, right: selectorTag)
 		if __Raw.compareExchange(selector, offset: selectorDoneOffset, expected: unset, desired: set) == unset 'first'
@@ -215,9 +207,7 @@ end 'wakeWaiter'
 
 // releaseSelector lets a selector go, and frees it when nothing else holds it.
 function releaseSelector(selector Count)
-	if __Raw.atomicAdd(selector, offset: selectorRefsOffset, value: stepDown) == 1 'last'
-		free(selector)
-	end 'last'
+	if __Raw.atomicAdd(selector, offset: selectorRefsOffset, value: stepDown) == 1 then free(selector)
 end 'releaseSelector'
 
 // asyncAwaitAny is maxon's awaitAny of an array of promises: it gives the index of the first that has finished, a slot
@@ -226,9 +216,7 @@ end 'releaseSelector'
 // waiter. It consumes no promise. A promise that another waits for is a broken invariant, since only its owner awaits it.
 function asyncAwaitAny(array Count) returns Count
 	let found = completedIn(array)
-	if found != noneFinished 'already'
-		return found
-	end 'already'
+	if found != noneFinished then return found
 	let context = __Raw.threadContext()
 	let selector = alloc(selectorBytes)
 	__Raw.storeWord(selector, offset: selectorGreenOffset, value: greenCurrent())
@@ -239,18 +227,12 @@ function asyncAwaitAny(array Count) returns Count
 	var finishedEarly = false
 	for i in 0 upto n 'register'
 		let promise = promiseAt(array, index: i)
-		if promise == noGreen 'empty'
-			continue 'register'
-		end 'empty'
+		if promise == noGreen then continue 'register'
 		_ = __Raw.atomicAdd(selector, offset: selectorRefsOffset, value: 1)
 		let was = __Raw.compareExchange(promise, offset: greenWaiterOffset, expected: noGreen, desired: tagged)
-		if was == noGreen 'registered'
-			continue 'register'
-		end 'registered'
+		if was == noGreen then continue 'register'
 		_ = __Raw.atomicAdd(selector, offset: selectorRefsOffset, value: stepDown)
-		if was != greenFinished 'waited'
-			panic("a promise that awaitAny waits on has another waiter")
-		end 'waited'
+		if was != greenFinished then panic("a promise that awaitAny waits on has another waiter")
 		finishedEarly = true
 		break 'register'
 	end 'register'
@@ -267,9 +249,7 @@ function asyncAwaitAny(array Count) returns Count
 	end 'deregister'
 	releaseSelector(selector)
 	let after = completedIn(array)
-	if after == noneFinished 'none'
-		panic("awaitAny was woken with no promise finished")
-	end 'none'
+	if after == noneFinished then panic("awaitAny was woken with no promise finished")
 	return after
 end 'asyncAwaitAny'
 
@@ -301,9 +281,7 @@ end 'greenTake'
 // ready is Go's goready: a parked or new green thread goes to runnext of the running thread's processor, and a thread is
 // woken for an idle processor; a running one is notified instead.
 function ready(context Count, g Count)
-	if queueReady(context, g: g) 'queued'
-		wakeProc(__Raw.loadWord(context, offset: contextSchedulerOffset))
-	end 'queued'
+	if queueReady(context, g: g) then wakeProc(__Raw.loadWord(context, offset: contextSchedulerOffset))
 end 'ready'
 
 // queueReady is ready but for the wake: it queues a parked or new green thread on runnext of the running thread's
@@ -350,9 +328,7 @@ end 'markReady'
 // the strand to the next member that waits to run while it waits, and runs again only once it holds the strand.
 function park(context Count)
 	let g = __Raw.loadWord(context, offset: contextGreenOffset)
-	if g == noGreen 'off'
-		panic("a park off a green thread")
-	end 'off'
+	if g == noGreen then panic("a park off a green thread")
 	let root = __Raw.loadWord(g, offset: greenStrandOffset)
 	if root == noGreen 'alone'
 		parkGreen(context, g: g)
@@ -411,12 +387,8 @@ end 'takeGreenClockBack'
 
 function shiftGreenClock(context Count, ending bool)
 	let g = __Raw.loadWord(context, offset: contextGreenOffset)
-	if g == noGreen 'off'
-		return
-	end 'off'
-	if __Raw.loadWord(g, offset: greenCpuKeptOffset) == unset 'unkept'
-		return
-	end 'unkept'
+	if g == noGreen then return
+	if __Raw.loadWord(g, offset: greenCpuKeptOffset) == unset then return
 	let now = threadCpuTime(context)
 	let clock = __Raw.loadWord(g, offset: greenCpuClockOffset)
 	__Raw.storeWord(g, offset: greenCpuClockOffset, value: __Raw.wrappingSub(clock, right: now) if ending else __Raw.wrappingAdd(clock, right: now))
@@ -431,9 +403,7 @@ end 'shiftGreenClock'
 function osThreadCpuTicks() returns Count
 	let context = __Raw.threadContext()
 	let g = __Raw.loadWord(context, offset: contextGreenOffset)
-	if g == noGreen 'off'
-		return threadCpuTime(context)
-	end 'off'
+	if g == noGreen then return threadCpuTime(context)
 	if __Raw.loadWord(g, offset: greenCpuKeptOffset) == unset 'first'
 		__Raw.storeWord(g, offset: greenCpuClockOffset, value: 0)
 		__Raw.storeWord(g, offset: greenCpuKeptOffset, value: set)
@@ -471,9 +441,7 @@ function execute(context Count, entry Count, inherit bool)
 		_ = __Raw.compareExchange(g, offset: greenStatusOffset, expected: greenRunning, desired: greenNotified)
 	end 'permit'
 	__Raw.storeWord(g, offset: greenPreemptOffset, value: asked)
-	if __Raw.loadWord(g, offset: greenStackOffset) == noStack 'first'
-		giveStack(context, g: g)
-	end 'first'
+	if __Raw.loadWord(g, offset: greenStackOffset) == noStack then giveStack(context, g: g)
 	__Raw.storeWord(context, offset: contextGreenOffset, value: g)
 	switchStacks(context, from: threadBlockSwitch(context), onto: __Raw.wrappingAdd(g, right: greenSwitchOffset))
 	__Raw.storeWord(context, offset: contextGreenOffset, value: noGreen)
@@ -496,9 +464,7 @@ end 'execute'
 // greenOf is the green thread that runs a run queue's entry: the entry itself, or for a behaviour that starts, a green
 // thread made now that runs the record's run with the record, so a behaviour holds a green thread only once it runs.
 function greenOf(context Count, entry Count) returns Count
-	if not isBehaviourEntry(entry) 'green'
-		return entry
-	end 'green'
+	if not isBehaviourEntry(entry) then return entry
 	let record = __Raw.wrappingSub(entry, right: behaviourEntryTag)
 	let g = newGreen(context, code: __Raw.loadWord(record, offset: behaviourRunOffset), kind: greenBehaviour)
 	__Raw.storeWord(g, offset: greenArgOffset, value: record)
@@ -544,18 +510,14 @@ function finished(context Count, g Count)
 	__Raw.storeWord(g, offset: greenStackOffset, value: noStack)
 	putFreeStack(scheduler, proc: proc, stack: stack)
 	__Raw.storeWord(g, offset: greenStatusOffset, value: greenDead)
-	if __Raw.loadWord(g, offset: greenLockedOffset) != noThread 'pinned'
-		unpinGreen(g)
-	end 'pinned'
+	if __Raw.loadWord(g, offset: greenLockedOffset) != noThread then unpinGreen(g)
 	let root = __Raw.loadWord(g, offset: greenStrandOffset)
 	if __Raw.loadWord(g, offset: greenKindOffset) == greenBehaviour 'behaviour'
 		putFreeGreen(scheduler, proc: proc, g: g)
 	end 'behaviour' else 'awaited'
 		wakeWaiter(context, waiter: __Raw.atomicExchange(g, offset: greenWaiterOffset, value: greenFinished))
 	end 'awaited'
-	if root != noGreen and root != g 'member'
-		strandRelease(context, root: root, g: g)
-	end 'member'
+	if root != noGreen and root != g then strandRelease(context, root: root, g: g)
 	stepLive(context, change: stepDown)
 end 'finished'
 
@@ -567,9 +529,7 @@ end 'finished'
 function schedPin() returns bool
 	let context = __Raw.threadContext()
 	let g = __Raw.loadWord(context, offset: contextGreenOffset)
-	if g == noGreen 'off'
-		return true
-	end 'off'
+	if g == noGreen then return true
 	let pins = __Raw.loadWord(g, offset: greenPinsOffset)
 	if pins == 0 'first'
 		__Raw.storeWord(g, offset: greenLockedOffset, value: context)
@@ -586,17 +546,11 @@ end 'schedPin'
 // scheduler the link puts its single-thread form in its place (self/backend/start.maxon), which keeps the depth itself.
 function schedUnpin()
 	let g = __Raw.loadWord(__Raw.threadContext(), offset: contextGreenOffset)
-	if g == noGreen 'off'
-		pinUnheld()
-	end 'off'
+	if g == noGreen then pinUnheld()
 	let pins = __Raw.loadWord(g, offset: greenPinsOffset)
-	if pins == 0 'none'
-		pinUnheld()
-	end 'none'
+	if pins == 0 then pinUnheld()
 	__Raw.storeWord(g, offset: greenPinsOffset, value: __Raw.wrappingSub(pins, right: 1))
-	if pins == 1 'last'
-		unpinGreen(g)
-	end 'last'
+	if pins == 1 then unpinGreen(g)
 end 'schedUnpin'
 
 // pinNotHeld is maxon's message for an unpin by a green thread that holds no pin.
@@ -611,9 +565,7 @@ end 'pinUnheld'
 // has the link's single-thread form in its place.
 function schedPinDepth() returns Count
 	let g = __Raw.loadWord(__Raw.threadContext(), offset: contextGreenOffset)
-	if g == noGreen 'off'
-		return 0
-	end 'off'
+	if g == noGreen then return 0
 	return __Raw.loadWord(g, offset: greenPinsOffset)
 end 'schedPinDepth'
 
@@ -624,9 +576,7 @@ let mainMachine = 1 as Count
 // same across a park.
 function schedCurrentMachine() returns Count
 	let context = __Raw.threadContext()
-	if __Raw.loadWord(context, offset: contextSchedulerOffset) == noScheduler 'oneThread'
-		return mainMachine
-	end 'oneThread'
+	if __Raw.loadWord(context, offset: contextSchedulerOffset) == noScheduler then return mainMachine
 	return __Raw.loadWord(threadBlockSwitch(context), offset: threadBlockMachineOffset)
 end 'schedCurrentMachine'
 
@@ -647,12 +597,8 @@ end 'unpinGreen'
 function greenMain(g Count)
 	let result = __Raw.callCode1(__Raw.loadWord(g, offset: greenCodeOffset), arg1: __Raw.loadWord(g, offset: greenArgOffset))
 	__Raw.storeWord(g, offset: greenResultOffset, value: result)
-	if __Raw.loadWord(g, offset: greenKindOffset) == greenBehaviour 'behaviour'
-		runTurn(g)
-	end 'behaviour'
-	if __Raw.loadWord(g, offset: greenStrandOffset) == g 'root'
-		strandRelease(__Raw.threadContext(), root: g, g: g)
-	end 'root'
+	if __Raw.loadWord(g, offset: greenKindOffset) == greenBehaviour then runTurn(g)
+	if __Raw.loadWord(g, offset: greenStrandOffset) == g then strandRelease(__Raw.threadContext(), root: g, g: g)
 	switchToScheduler(__Raw.threadContext(), intent: intentFinish)
 	panic("a finished green thread ran again")
 end 'greenMain'
@@ -671,15 +617,11 @@ function runTurn(g Count)
 	var ran = 1 as Count
 	while true 'turn'
 		let record = __Raw.loadWord(g, offset: greenHandedOffset)
-		if record == noBehaviour 'done'
-			return
-		end 'done'
+		if record == noBehaviour then return
 		__Raw.storeWord(g, offset: greenHandedOffset, value: noBehaviour)
 		let preempted = __Raw.loadAcquire(g, offset: greenPreemptOffset) == set
 		if ran >= turnBehaviours or preempted or __Raw.loadWord(g, offset: greenStrandOffset) != noGreen 'ended'
-			if ran >= turnBehaviours 'full'
-				markBehind(g, record: record)
-			end 'full'
+			if ran >= turnBehaviours then markBehind(g, record: record)
 			behaviourYields(record, preempted: preempted)
 			return
 		end 'ended'
@@ -729,9 +671,7 @@ function takeFreeGreen(scheduler Count, proc Count) returns Count
 		stepCount(scheduler, offset: schedRecycledOffset)
 	end 'shared'
 	unlockScheduler(scheduler)
-	if g != noGreen 'reused'
-		return g
-	end 'reused'
+	if g != noGreen then return g
 	_ = __Raw.atomicAdd(scheduler, offset: schedRecordsCarvedOffset, value: 1)
 	return carve(scheduler, bytes: greenBytes)
 end 'takeFreeGreen'
@@ -750,9 +690,7 @@ function putFreeGreen(scheduler Count, proc Count, g Count)
 	__Raw.storeWord(proc, offset: procFreeGreensOffset, value: g)
 	let kept = __Raw.wrappingAdd(__Raw.loadWord(proc, offset: procFreeGreenCountOffset), right: 1)
 	__Raw.storeWord(proc, offset: procFreeGreenCountOffset, value: kept)
-	if kept <= freeGreensKept 'few'
-		return
-	end 'few'
+	if kept <= freeGreensKept then return
 	lockScheduler(scheduler)
 	for i in 0 upto freeGreensKept / 2 'spill'
 		let spilled = __Raw.loadWord(proc, offset: procFreeGreensOffset)
@@ -779,9 +717,7 @@ function takeFreeStack(scheduler Count, proc Count) returns Count
 		__Raw.storeWord(scheduler, offset: schedFreeStackCountOffset, value: __Raw.wrappingSub(__Raw.loadWord(scheduler, offset: schedFreeStackCountOffset), right: 1))
 	end 'shared'
 	unlockScheduler(scheduler)
-	if shared != noStack 'reused'
-		return shared
-	end 'reused'
+	if shared != noStack then return shared
 	return newStack()
 end 'takeFreeStack'
 
@@ -797,9 +733,7 @@ function putFreeStack(scheduler Count, proc Count, stack Count)
 	__Raw.storeWord(proc, offset: procFreeStacksOffset, value: stack)
 	let kept = __Raw.wrappingAdd(__Raw.loadWord(proc, offset: procFreeStackCountOffset), right: 1)
 	__Raw.storeWord(proc, offset: procFreeStackCountOffset, value: kept)
-	if kept <= freeStacksKept 'few'
-		return
-	end 'few'
+	if kept <= freeStacksKept then return
 	var released = noStack
 	lockScheduler(scheduler)
 	for i in 0 upto freeStacksKept / 2 'spill'
@@ -834,9 +768,7 @@ end 'putFreeStack'
 // enterBlocking is Go's entersyscall: the processor is marked as in a blocking call, which the monitor may take it from.
 function enterBlocking()
 	let context = __Raw.threadContext()
-	if __Raw.loadWord(context, offset: contextGreenOffset) == noGreen 'off'
-		return
-	end 'off'
+	if __Raw.loadWord(context, offset: contextGreenOffset) == noGreen then return
 	let proc = __Raw.loadWord(context, offset: contextProcOffset)
 	__Raw.storeWord(context, offset: contextSyscallOffset, value: set)
 	stepCount(proc, offset: procSyscallsOffset)
@@ -849,9 +781,7 @@ end 'enterBlocking'
 // one, or else the green thread goes to the global run queue and the thread stops until it is handed a processor.
 function exitBlocking()
 	let context = __Raw.threadContext()
-	if __Raw.loadWord(context, offset: contextSyscallOffset) == unset 'unbracketed'
-		return
-	end 'unbracketed'
+	if __Raw.loadWord(context, offset: contextSyscallOffset) == unset then return
 	let proc = __Raw.loadWord(context, offset: contextProcOffset)
 	if __Raw.compareExchange(proc, offset: procStatusOffset, expected: procSyscall, desired: procRunning) == procSyscall 'kept'
 		__Raw.storeRelease(proc, offset: procThreadOffset, value: context)
@@ -896,9 +826,7 @@ end 'stopAsked'
 // the monitor asked to stop stops there. Messages that ready one another run almost wholly in the runtime's code, where no
 // asynchronous stop lands, and each on a green thread of its own, so without the check their slice would never end.
 function honourAsk(context Count, g Count)
-	if __Raw.loadAcquire(g, offset: greenPreemptOffset) == set 'asked'
-		stopAsked(context, g: g)
-	end 'asked'
+	if __Raw.loadAcquire(g, offset: greenPreemptOffset) == set then stopAsked(context, g: g)
 end 'honourAsk'
 
 // stoppable is whether a thread the monitor has stopped (suspended on Windows, in the preemption signal's handler on
@@ -907,20 +835,14 @@ end 'honourAsk'
 // preemptible (the program's, never the runtime's, a routine, the stub or a DLL's), and the stack pointer is within the
 // green thread's stack, above its guard page.
 function stoppable(context Count, g Count, instruction Count, stackPointer Count) returns bool
-	if g == noGreen or __Raw.loadWord(context, offset: contextGreenOffset) != g 'notRunning'
-		return false
-	end 'notRunning'
+	if g == noGreen or __Raw.loadWord(context, offset: contextGreenOffset) != g then return false
 	if __Raw.loadAcquire(g, offset: greenPreemptOffset) != set or __Raw.loadWord(context, offset: contextSyscallOffset) != unset 'notAsked'
 		return false
 	end 'notAsked'
 	let stack = __Raw.loadWord(g, offset: greenStackOffset)
-	if stack == noStack 'noStack'
-		return false
-	end 'noStack'
+	if stack == noStack then return false
 	let lowest = __Raw.wrappingAdd(__Raw.loadWord(stack, offset: pooledStackLowOffset), right: stackGuardBytes)
-	if stackPointer <= lowest or stackPointer > __Raw.loadWord(stack, offset: pooledStackHighOffset) 'offStack'
-		return false
-	end 'offStack'
+	if stackPointer <= lowest or stackPointer > __Raw.loadWord(stack, offset: pooledStackHighOffset) then return false
 	return preemptibleAt(instruction)
 end 'stoppable'
 
@@ -928,13 +850,9 @@ end 'stoppable'
 // guard page, or 0 on a thread's own stack, which its system grows.
 function stackFloor() returns Count
 	let g = __Raw.loadWord(__Raw.threadContext(), offset: contextGreenOffset)
-	if g == noGreen 'own'
-		return 0
-	end 'own'
+	if g == noGreen then return 0
 	let stack = __Raw.loadWord(g, offset: greenStackOffset)
-	if stack == noStack 'none'
-		return 0
-	end 'none'
+	if stack == noStack then return 0
 	return __Raw.wrappingAdd(__Raw.loadWord(stack, offset: pooledStackLowOffset), right: stackGuardBytes)
 end 'stackFloor'
 
@@ -946,9 +864,7 @@ function preemptibleAt(address Count) returns bool
 	let ranges = __Raw.loadWord(table, offset: 0)
 	var slot = __Raw.wrappingAdd(table, right: wordBytes)
 	for i in 0 upto ranges 'ranges'
-		if below <= __Raw.loadWord(slot, offset: 0) and below > __Raw.loadWord(slot, offset: wordBytes) 'inside'
-			return true
-		end 'inside'
+		if below <= __Raw.loadWord(slot, offset: 0) and below > __Raw.loadWord(slot, offset: wordBytes) then return true
 		slot = __Raw.wrappingAdd(slot, right: wordBytes + wordBytes)
 	end 'ranges'
 	return false
@@ -982,9 +898,7 @@ end 'resumeAt'
 	// commits a page more each time the stack reaches the guard, by the TEB's bounds that rt.stackSwitch moves with it.
 	function newStack() returns Count
 		let low = __Raw.callImport4("VirtualAlloc", arg1: 0, arg2: stackReserveBytes, arg3: memReserve, arg4: pageReadWrite)
-		if low == 0 'reserve'
-			panic("out of memory: no address space for a green thread's stack")
-		end 'reserve'
+		if low == 0 then panic("out of memory: no address space for a green thread's stack")
 		let high = __Raw.wrappingAdd(low, right: stackReserveBytes)
 		let committed = __Raw.wrappingSub(high, right: stackFirstCommitBytes)
 		if __Raw.callImport4("VirtualAlloc", arg1: committed, arg2: stackFirstCommitBytes, arg3: memCommit, arg4: pageReadWrite) == 0 'commit'

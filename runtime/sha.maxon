@@ -33,9 +33,7 @@ function sha256Blocks(state Count, data Count, dataAt Count, blocks Count)
 		runtimeFatal(aesWrongSize)
 		return
 	end 'outside'
-	if blocks == 0 'none'
-		return
-	end 'none'
+	if blocks == 0 then return
 	shaCompress(collectionData(state), source: collectionPlace(data, index: dataAt, elementBytes: byteBytes), blocks: blocks)
 end 'sha256Blocks'
 

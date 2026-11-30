@@ -192,9 +192,7 @@
 	function winsockTable() returns Count
 		let scheduler = schedulerOf(__Raw.threadContext())
 		let made = __Raw.loadAcquire(scheduler, offset: schedWinsockOffset)
-		if made != 0 'made'
-			return made
-		end 'made'
+		if made != 0 then return made
 		let table = winsockMake()
 		let first = __Raw.compareExchange(scheduler, offset: schedWinsockOffset, expected: 0, desired: table)
 		if first != 0 'lost'
@@ -248,9 +246,7 @@
 		zeroRange(data, from: 0, count: winsockDataBytes as ZeroedBytes)
 		let started = dword(__Raw.callHost2(__Raw.loadWord(table, offset: wsaStartupSlot), arg1: winsockVersion, arg2: data))
 		free(data)
-		if started != 0 'unstarted'
-			panic("the operating system has no sockets: WSAStartup failed")
-		end 'unstarted'
+		if started != 0 then panic("the operating system has no sockets: WSAStartup failed")
 		return table
 	end 'winsockMake'
 
@@ -281,9 +277,7 @@
 	// winsockFind finds a function of a loaded library by its name and keeps its address in a slot of the table.
 	function winsockFind(table Count, slot Count, module Count, name String)
 		let address = libraryFunction(module, name: name)
-		if address == 0 'missing'
-			panic("the operating system's sockets lack the function {name}")
-		end 'missing'
+		if address == 0 then panic("the operating system's sockets lack the function {name}")
 		__Raw.storeWord(table, offset: slot, value: address)
 	end 'winsockFind'
 
@@ -310,17 +304,13 @@
 	// intResult is what an int-returning function of ws2_32 gave, or -error where it failed (-1).
 	function intResult(result Count) returns Count
 		let low = dword(result)
-		if low == socketError 'failed'
-			return lastError()
-		end 'failed'
+		if low == socketError then return lastError()
 		return low
 	end 'intResult'
 
 	// socketResult is what a function of ws2_32 that gives a socket gave, or -error where it gave INVALID_SOCKET.
 	function socketResult(result Count) returns Count
-		if result == invalidSocket 'failed'
-			return lastError()
-		end 'failed'
+		if result == invalidSocket then return lastError()
 		return result
 	end 'socketResult'
 
@@ -332,9 +322,7 @@
 	// closeSocketHandle closes a socket and gives the error the system reported, or 0.
 	function closeSocketHandle(fd Count) returns Count
 		let result = intResult(__Raw.callHost1(winsockFunction(closesocketSlot), arg1: fd))
-		if failed(result) 'refused'
-			return errnoOf(result)
-		end 'refused'
+		if failed(result) then return errnoOf(result)
 		return 0
 	end 'closeSocketHandle'
 
@@ -385,9 +373,7 @@
 	function acceptCall(fd Count) returns Count
 		let accepted = socketResult(__Raw.callHost3(winsockFunction(acceptSlot), arg1: fd, arg2: noPeer, arg3: noPeer))
 		if failed(accepted) 'refused'
-			if errnoOf(accepted) == econnreset 'reset'
-				return __Raw.wrappingSub(0, right: econnaborted)
-			end 'reset'
+			if errnoOf(accepted) == econnreset then return __Raw.wrappingSub(0, right: econnaborted)
 			return accepted
 		end 'refused'
 		_ = __Raw.callImport3("SetHandleInformation", arg1: accepted, arg2: handleFlagInherit, arg3: 0)
@@ -400,9 +386,7 @@
 	end 'acceptCall'
 
 	function connectCall(fd Count, name Count, length Count) returns Count
-		if isLoopbackName(name, length: length) 'loopback'
-			failFastOnLoopback(fd)
-		end 'loopback'
+		if isLoopbackName(name, length: length) then failFastOnLoopback(fd)
 		return intResult(__Raw.callHost3(winsockFunction(connectSlot), arg1: fd, arg2: name, arg3: length))
 	end 'connectCall'
 
@@ -466,9 +450,7 @@
 		var base = 0 as Count
 		var returned = 0 as Count
 		let result = intResult(__Raw.callHost9(winsockFunction(wsaIoctlSlot), arg1: fd, arg2: sioBaseHandle, arg3: 0, arg4: 0, arg5: __Raw.addressOf(base), arg6: wordBytes, arg7: __Raw.addressOf(returned), arg8: 0, arg9: 0))
-		if failed(result) 'refused'
-			return 0
-		end 'refused'
+		if failed(result) then return 0
 		return base
 	end 'baseHandle'
 
@@ -525,9 +507,7 @@
 		end 'each'
 		var sent = 0 as Count
 		let result = intResult(__Raw.callHost7(winsockFunction(wsaSendSlot), arg1: fd, arg2: wsabufs, arg3: buffers, arg4: __Raw.addressOf(sent), arg5: 0, arg6: 0, arg7: 0))
-		if failed(result) 'refused'
-			return result
-		end 'refused'
+		if failed(result) then return result
 		return dword(sent)
 	end 'sendVectorCall'
 
@@ -580,20 +560,12 @@
 		if dword(__Raw.callImport2("GetFileSizeEx", arg1: file, arg2: __Raw.addressOf(size))) == 0 'unsized'
 			return __Raw.wrappingSub(0, right: einval)
 		end 'unsized'
-		if position >= size 'ended'
-			return 0
-		end 'ended'
+		if position >= size then return 0
 		var asked = (size - position) as Count
-		if asked > count 'fewer'
-			asked = count
-		end 'fewer'
-		if asked > transmitMostBytes 'slice'
-			asked = transmitMostBytes
-		end 'slice'
+		if asked > count then asked = count
+		if asked > transmitMostBytes then asked = transmitMostBytes
 		let moved = transmitOverlapped(fd, file: file, from: position, count: asked, deadline: deadline)
-		if failed(moved) 'refused'
-			return moved
-		end 'refused'
+		if failed(moved) then return moved
 		if dword(__Raw.callHost4(winsockFunction(setFilePointerExSlot), arg1: file, arg2: __Raw.wrappingAdd(position, right: moved), arg3: 0, arg4: fileBegin)) == 0 'unplaced'
 			return __Raw.wrappingSub(0, right: einval)
 		end 'unplaced'
@@ -611,13 +583,9 @@
 		let create = winsockFunction(ntCreateWaitPacketSlot)
 		let associate = winsockFunction(ntAssociateWaitPacketSlot)
 		let cancel = winsockFunction(ntCancelWaitPacketSlot)
-		if create == 0 or associate == 0 or cancel == 0 'unsupported'
-			return __Raw.wrappingSub(0, right: einval)
-		end 'unsupported'
+		if create == 0 or associate == 0 or cancel == 0 then return __Raw.wrappingSub(0, right: einval)
 		let event = __Raw.callImport4("CreateEventW", arg1: noEventAttributes, arg2: manualReset, arg3: startsUnset, arg4: noEventName)
-		if event == 0 'unevented'
-			return __Raw.wrappingSub(0, right: einval)
-		end 'unevented'
+		if event == 0 then return __Raw.wrappingSub(0, right: einval)
 		var packet = 0 as Count
 		if dword(__Raw.callHost3(create, arg1: __Raw.addressOf(packet), arg2: genericAll, arg3: 0)) != statusSuccess 'unpacketed'
 			closeHandle(event)
@@ -648,9 +616,7 @@
 		closeHandle(event)
 		eventUserFree(entry)
 		free(overlapped)
-		if failure != 0 'failed'
-			return failure
-		end 'failed'
+		if failure != 0 then return failure
 		return dword(moved)
 	end 'transmitOverlapped'
 
@@ -661,23 +627,17 @@
 			return 0
 		end 'completed'
 		let started = lastError()
-		if errnoOf(started) != wsaIoPending 'refused'
-			return started
-		end 'refused'
+		if errnoOf(started) != wsaIoPending then return started
 		var status = eventReady
 		while status == eventReady and dword(__Raw.loadAcquire(overlapped, offset: 0)) == statusPending 'going'
 			status = eventWait(entry, mode: eventRead, deadline: deadline)
 		end 'going'
-		if status == eventReady 'done'
-			return 0
-		end 'done'
+		if status == eventReady then return 0
 		_ = __Raw.callImport2("CancelIoEx", arg1: fd, arg2: overlapped)
 		enterBlocking()
 		_ = __Raw.callImport2("WaitForSingleObject", arg1: __Raw.loadWord(overlapped, offset: overlappedEventOffset), arg2: waitForever)
 		exitBlocking()
-		if status == eventExpired 'expired'
-			return transferExpired
-		end 'expired'
+		if status == eventExpired then return transferExpired
 		return __Raw.wrappingSub(0, right: econnaborted)
 	end 'transmitStarted'
 #endif

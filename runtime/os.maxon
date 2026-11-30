@@ -274,15 +274,9 @@ typealias FailureCase = int(0 to 255)
 #if os(Windows)
 	// failureOf is the failure that a Win32 error is.
 	function failureOf(win32 Count) returns Failure
-		if win32 == win32FileNotFound or win32 == win32PathNotFound 'missing'
-			return failureNotFound
-		end 'missing'
-		if win32 == win32AccessDenied 'denied'
-			return failureAccessDenied
-		end 'denied'
-		if win32 == win32SharingViolation 'busy'
-			return failureBusy
-		end 'busy'
+		if win32 == win32FileNotFound or win32 == win32PathNotFound then return failureNotFound
+		if win32 == win32AccessDenied then return failureAccessDenied
+		if win32 == win32SharingViolation then return failureBusy
 		if win32 == win32FileExists or win32 == win32DirNotEmpty or win32 == win32AlreadyExists 'exists'
 			return failureAlreadyExists
 		end 'exists'
@@ -383,16 +377,12 @@ function stringArrayPush(array Count, room Count, textLength Count)
 	let elementBytes = __Raw.stringSize()
 	let length = __Raw.loadWord(array, offset: osArrayLengthOffset)
 	let capacity = __Raw.loadWord(array, offset: osArrayCapacityOffset)
-	if length >= osArrayLimit 'outside'
-		panic("array too long to build")
-	end 'outside'
+	if length >= osArrayLimit then panic("array too long to build")
 	if length == capacity 'grow'
 		let grown = grownCapacity(capacity, required: length + 1)
 		let data = alloc(collectionBytes(grown, elementBytes: elementBytes))
 		let old = __Raw.loadWord(array, offset: osArrayDataOffset)
-		if length != 0 'some'
-			copyBytes(old, target: data, count: collectionBytes(length, elementBytes: elementBytes))
-		end 'some'
+		if length != 0 then copyBytes(old, target: data, count: collectionBytes(length, elementBytes: elementBytes))
 		free(old)
 		__Raw.storeWord(array, offset: osArrayDataOffset, value: data)
 		__Raw.storeWord(array, offset: osArrayCapacityOffset, value: grown)
@@ -405,9 +395,7 @@ end 'stringArrayPush'
 // pushBytes puts a new string of a copy of a number of bytes at an address at the end of an array of strings.
 function pushBytes(array Count, address Count, length Count)
 	let room = __Raw.stringRoom(length)
-	if length != 0 'some'
-		copyBytes(address, target: room, count: length)
-	end 'some'
+	if length != 0 then copyBytes(address, target: room, count: length)
 	stringArrayPush(array, room: room, textLength: length)
 end 'pushBytes'
 
@@ -435,9 +423,7 @@ let nanosPerFileTimeStep = 100 as Count
 	function osArgs() returns Count
 		let wideLine = __Raw.callImport0("GetCommandLineW")
 		let units = wideLength(wideLine)
-		if units >= textUnitLimit 'outside'
-			panic("command line too long to split")
-		end 'outside'
+		if units >= textUnitLimit then panic("command line too long to split")
 		let line = alloc(units * maxUtf8BytesPerUnit + 1)
 		let length = utf8FromUtf16(wideLine, units: units, dst: line)
 		let scratch = alloc(__Raw.wrappingAdd(length, right: wordBytes))
@@ -459,9 +445,7 @@ let nanosPerFileTimeStep = 100 as Count
 		var capacity = dword(__Raw.callImport3("GetEnvironmentVariableW", arg1: wideName, arg2: noBytes, arg3: 0))
 		var reads = 0 as Count
 		while capacity != 0 and reads < maxEnvironmentReads 'read'
-			if capacity >= textUnitLimit 'outside'
-				panic("environment variable too long to read")
-			end 'outside'
+			if capacity >= textUnitLimit then panic("environment variable too long to read")
 			let value = alloc(capacity * wideUnitBytes)
 			let units = dword(__Raw.callImport3("GetEnvironmentVariableW", arg1: wideName, arg2: value, arg3: capacity))
 			if units < capacity 'fits'
@@ -485,9 +469,7 @@ let nanosPerFileTimeStep = 100 as Count
 	// from the program's heap: its working memory is the runtime's own.
 	function osEnvironmentBytes(name String, room Count, capacity Count) returns Count
 		let nameLength = __Raw.stringLength(name)
-		if nameLength >= textUnitLimit 'outside'
-			panic("environment variable name too long to read")
-		end 'outside'
+		if nameLength >= textUnitLimit then panic("environment variable name too long to read")
 		let nameBytes = (nameLength + 1) * wideUnitBytes
 		let wideName = keep(nameBytes)
 		_ = utf16FromUtf8(__Raw.stringBytes(name), byteLength: nameLength, dst: wideName)
@@ -495,9 +477,7 @@ let nanosPerFileTimeStep = 100 as Count
 		var needed = dword(__Raw.callImport3("GetEnvironmentVariableW", arg1: wideName, arg2: noBytes, arg3: 0))
 		var reads = 0 as Count
 		while needed != 0 and reads < maxEnvironmentReads 'read'
-			if needed >= textUnitLimit 'outside'
-				panic("environment variable too long to read")
-			end 'outside'
+			if needed >= textUnitLimit then panic("environment variable too long to read")
 			let valueBytes = needed * wideUnitBytes
 			let blockBytes = valueBytes + needed * maxUtf8BytesPerUnit
 			let block = keep(blockBytes)
@@ -505,12 +485,8 @@ let nanosPerFileTimeStep = 100 as Count
 			if units < needed 'fits'
 				let staging = __Raw.wrappingAdd(block, right: valueBytes)
 				length = utf8FromUtf16(block, units: units, dst: staging)
-				if length > capacity 'long'
-					length = capacity
-				end 'long'
-				if length != 0 'some'
-					copyBytes(staging, target: room, count: length)
-				end 'some'
+				if length > capacity then length = capacity
+				if length != 0 then copyBytes(staging, target: room, count: length)
 				needed = 0
 			end 'fits' else 'grown'
 				needed = units
@@ -574,9 +550,7 @@ let nanosPerFileTimeStep = 100 as Count
 		var frequency = 0 as Count
 		_ = __Raw.callImport1("QueryPerformanceFrequency", arg1: __Raw.addressOf(frequency))
 		_ = __Raw.callImport1("QueryPerformanceCounter", arg1: __Raw.addressOf(ticks))
-		if frequency <= 0 'unreadable'
-			panic("the performance counter has no frequency")
-		end 'unreadable'
+		if frequency <= 0 then panic("the performance counter has no frequency")
 		let wholeSeconds = ticks / frequency
 		let remainder = ticks mod frequency
 		let wholeNanos = try wholeSeconds * nanosPerSecond otherwise panic("the monotonic clock is past a word of nanoseconds")
@@ -693,9 +667,7 @@ let nanosPerFileTimeStep = 100 as Count
 
 	// hasDevicePrefix is whether a zero-terminated UTF-16 path of units units begins \\?\ or \\.\.
 	function hasDevicePrefix(text Count, units Count) returns bool
-		if units < extendedPrefixUnits 'short'
-			return false
-		end 'short'
+		if units < extendedPrefixUnits then return false
 		let marker = unitAt(text, index: 2)
 		return unitAt(text, index: 0) == pathSeparator and unitAt(text, index: 1) == pathSeparator and (marker == questionMarkByte or marker == dotByte) and unitAt(text, index: 3) == pathSeparator
 	end 'hasDevicePrefix'
@@ -704,17 +676,11 @@ let nanosPerFileTimeStep = 100 as Count
 	// \\.\, widePathShare for two separators, widePathDrive for a letter, a colon and a separator, and otherwise
 	// widePathRelative.
 	function widePathRootOf(text Count, units Count) returns Count
-		if hasDevicePrefix(text, units: units) 'device'
-			return widePathDevice
-		end 'device'
-		if units < rootProbeUnits 'short'
-			return widePathRelative
-		end 'short'
+		if hasDevicePrefix(text, units: units) then return widePathDevice
+		if units < rootProbeUnits then return widePathRelative
 		let first = unitAt(text, index: 0)
 		let second = unitAt(text, index: 1)
-		if isSeparatorUnit(first) and isSeparatorUnit(second) 'share'
-			return widePathShare
-		end 'share'
+		if isSeparatorUnit(first) and isSeparatorUnit(second) then return widePathShare
 		if isLetterUnit(first) and second == driveColonByte and isSeparatorUnit(unitAt(text, index: 2)) 'drive'
 			return widePathDrive
 		end 'drive'
@@ -728,14 +694,10 @@ let nanosPerFileTimeStep = 100 as Count
 		var reads = 0 as Count
 		while needed != 0 and reads < maxPathReads 'read'
 			let capacity = __Raw.wrappingAdd(needed, right: slack)
-			if capacity >= textUnitLimit 'outside'
-				return 0
-			end 'outside'
+			if capacity >= textUnitLimit then return 0
 			let buffer = alloc(capacity * wideUnitBytes)
 			let written = dword(__Raw.callImport4("GetFullPathNameW", arg1: wide, arg2: capacity, arg3: buffer, arg4: 0))
-			if written != 0 and __Raw.wrappingAdd(written, right: slack) < capacity 'fits'
-				return buffer
-			end 'fits'
+			if written != 0 and __Raw.wrappingAdd(written, right: slack) < capacity then return buffer
 			free(buffer)
 			needed = __Raw.wrappingAdd(written, right: 1) if written != 0 else 0
 			reads = reads + 1
@@ -770,20 +732,14 @@ let nanosPerFileTimeStep = 100 as Count
 		let wide = wideOfBytes(source, length: pathExtentOf(source, length: length))
 		let units = wideLength(wide)
 		let root = widePathRootOf(wide, units: units)
-		if root == widePathDevice or (units < extendedPathThresholdUnits and root != widePathRelative) 'asIs'
-			return wide
-		end 'asIs'
+		if root == widePathDevice or (units < extendedPathThresholdUnits and root != widePathRelative) then return wide
 		let full = fullWidePath(wide, slack: extendedPrefixSlackUnits)
-		if full == 0 'unresolved'
-			return wide
-		end 'unresolved'
+		if full == 0 then return wide
 		free(wide)
 		let fullUnits = wideLength(full)
 		let fullRoot = widePathRootOf(full, units: fullUnits)
 		if fullUnits >= extendedPathThresholdUnits and fullRoot != widePathDevice 'extend'
-			if fullRoot == widePathRelative 'unextendable'
-				panic("a resolved path has no extended form")
-			end 'unextendable'
+			if fullRoot == widePathRelative then panic("a resolved path has no extended form")
 			extendWidePath(full, units: fullUnits, root: fullRoot)
 		end 'extend'
 		return full
@@ -845,9 +801,7 @@ let nanosPerFileTimeStep = 100 as Count
 		// A named pipe is opened overlapped, so that its reads and writes wait on the completion port (fileEntryOf).
 		let flags = fileFlagOverlapped if isPipePath(path, length: length) else fileAttributeNormal
 		let file = openWide(widePathOfBytes(path, length: length), access: access, share: share, disposition: disposition, flags: flags, win32Address: osErrorAddress)
-		if file == invalidHandle 'refused'
-			return 0
-		end 'refused'
+		if file == invalidHandle then return 0
 		return file
 	end 'openFileBytes'
 
@@ -858,9 +812,7 @@ let nanosPerFileTimeStep = 100 as Count
 	function closeFileHandle(file Count, writes bool) returns Count
 		var win32 = 0 as Count
 		enterBlocking()
-		if dword(__Raw.callImport1("CloseHandle", arg1: file)) == 0 'failed'
-			win32 = win32Error()
-		end 'failed'
+		if dword(__Raw.callImport1("CloseHandle", arg1: file)) == 0 then win32 = win32Error()
 		exitBlocking()
 		return win32
 	end 'closeFileHandle'
@@ -869,33 +821,21 @@ let nanosPerFileTimeStep = 100 as Count
 	// tells, before the open, so that openFileBytes opened it overlapped, and which the completion port takes; any other file
 	// has none. A pipe the port refuses cannot be read or written without an OVERLAPPED, so its open is unwaited.
 	function fileEntryOf(file Count, path Count, length Count, unwaitedAddress Count) returns Count
-		if not isPipePath(path, length: length) 'plain'
-			return noEntry
-		end 'plain'
+		if not isPipePath(path, length: length) then return noEntry
 		let entry = eventRegister(file)
-		if entry == noEntry 'refused'
-			__Raw.storeWord(unwaitedAddress, offset: 0, value: 1)
-		end 'refused'
+		if entry == noEntry then __Raw.storeWord(unwaitedAddress, offset: 0, value: 1)
 		return entry
 	end 'fileEntryOf'
 
 	// isPipePath is whether the bytes of a path name a named pipe, \\.\pipe\ and its name, either separator and any case of
 	// pipe, as Windows reads them.
 	function isPipePath(path Count, length Count) returns bool
-		if length <= pipePrefixBytes 'short'
-			return false
-		end 'short'
+		if length <= pipePrefixBytes then return false
 		for i in 0 upto pipePrefixBytes 'prefix'
 			var byte = __Raw.loadByte(path, offset: i)
-			if byte == otherSeparator 'slash'
-				byte = pathSeparator
-			end 'slash'
-			if byte >= asciiUpperA and byte <= asciiUpperZ 'upper'
-				byte = byte + asciiCaseOffset
-			end 'upper'
-			if byte != stringByteAt(pipePrefix, index: i) 'other'
-				return false
-			end 'other'
+			if byte == otherSeparator then byte = pathSeparator
+			if byte >= asciiUpperA and byte <= asciiUpperZ then byte = byte + asciiCaseOffset
+			if byte != stringByteAt(pipePrefix, index: i) then return false
 		end 'prefix'
 		return true
 	end 'isPipePath'
@@ -911,9 +851,7 @@ let nanosPerFileTimeStep = 100 as Count
 			win32 = dword(win32Error())
 		end 'failed'
 		exitBlocking()
-		if win32 == errorHandleEof or win32 == errorBrokenPipe 'end'
-			return 0
-		end 'end'
+		if win32 == errorHandleEof or win32 == errorBrokenPipe then return 0
 		if win32 != 0 'refused'
 			__Raw.storeWord(osErrorAddress, offset: 0, value: win32)
 			return 0
@@ -946,9 +884,7 @@ let nanosPerFileTimeStep = 100 as Count
 	function syncFileHandle(file Count) returns Count
 		var win32 = 0 as Count
 		enterBlocking()
-		if dword(__Raw.callImport1("FlushFileBuffers", arg1: file)) == 0 'failed'
-			win32 = win32Error()
-		end 'failed'
+		if dword(__Raw.callImport1("FlushFileBuffers", arg1: file)) == 0 then win32 = win32Error()
 		exitBlocking()
 		return win32
 	end 'syncFileHandle'
@@ -958,9 +894,7 @@ let nanosPerFileTimeStep = 100 as Count
 	function sizeOfFileHandle(file Count, sizeAddress Count) returns Count
 		var win32 = 0 as Count
 		enterBlocking()
-		if dword(__Raw.callImport2("GetFileSizeEx", arg1: file, arg2: sizeAddress)) == 0 'failed'
-			win32 = win32Error()
-		end 'failed'
+		if dword(__Raw.callImport2("GetFileSizeEx", arg1: file, arg2: sizeAddress)) == 0 then win32 = win32Error()
 		exitBlocking()
 		return win32
 	end 'sizeOfFileHandle'
@@ -981,9 +915,7 @@ let nanosPerFileTimeStep = 100 as Count
 	function openWide(widePath Count, access Count, share Count, disposition Count, flags Count, win32Address Count) returns Count
 		enterBlocking()
 		let file = __Raw.callImport7("CreateFileW", arg1: widePath, arg2: access, arg3: share, arg4: noSecurity, arg5: disposition, arg6: flags, arg7: noTemplate)
-		if file == invalidHandle 'failed'
-			__Raw.storeWord(win32Address, offset: 0, value: win32Error())
-		end 'failed'
+		if file == invalidHandle then __Raw.storeWord(win32Address, offset: 0, value: win32Error())
 		exitBlocking()
 		free(widePath)
 		return file
@@ -997,9 +929,7 @@ let nanosPerFileTimeStep = 100 as Count
 		enterBlocking()
 		let ok = __Raw.callImport5("ReadFile", arg1: input, arg2: room, arg3: count, arg4: __Raw.addressOf(got), arg5: noOverlapped)
 		exitBlocking()
-		if dword(ok) == 0 'failed'
-			return 0
-		end 'failed'
+		if dword(ok) == 0 then return 0
 		return dword(got)
 	end 'readStandardInput'
 
@@ -1023,9 +953,7 @@ let nanosPerFileTimeStep = 100 as Count
 		var sizeError = 0 as Count
 		enterBlocking()
 		let sized = dword(__Raw.callImport2("GetFileSizeEx", arg1: file, arg2: __Raw.addressOf(size))) != 0
-		if not sized 'unsized'
-			sizeError = win32Error()
-		end 'unsized'
+		if not sized then sizeError = win32Error()
 		exitBlocking()
 		if not sized 'sized'
 			closeHandle(file)
@@ -1066,9 +994,7 @@ let nanosPerFileTimeStep = 100 as Count
 	function writeFile(path String, data Count, length Count, executable bool) returns Count
 		var win32 = 0 as Count
 		let file = openFile(path, access: genericWrite, share: noSharing, disposition: createAlways, win32Address: __Raw.addressOf(win32))
-		if file == invalidHandle 'open'
-			return win32
-		end 'open'
+		if file == invalidHandle then return win32
 		var done = 0 as Count
 		enterBlocking()
 		while done < length and win32 == 0 'write'
@@ -1108,9 +1034,7 @@ end 'osWriteBinaryMode'
 function osReadText(path String, errorAddress Count) returns String
 	var length = 0 as Count
 	let room = readFileRoom(path, lengthAddress: __Raw.addressOf(length), errorAddress: errorAddress)
-	if __Raw.loadWord(errorAddress, offset: 0) != 0 'failed'
-		return noString()
-	end 'failed'
+	if __Raw.loadWord(errorAddress, offset: 0) != 0 then return noString()
 	return stringOfRoom(room, length: length)
 end 'osReadText'
 
@@ -1119,9 +1043,7 @@ end 'osReadText'
 function osReadBinary(path String, errorAddress Count) returns Count
 	var length = 0 as Count
 	let room = readFileRoom(path, lengthAddress: __Raw.addressOf(length), errorAddress: errorAddress)
-	if __Raw.loadWord(errorAddress, offset: 0) != 0 'failed'
-		return 0
-	end 'failed'
+	if __Raw.loadWord(errorAddress, offset: 0) != 0 then return 0
 	let bytes = bytesNew()
 	if length > 0 'some'
 		copyBytes(room, target: collectionExtend(bytes, count: length, elementBytes: byteBytes), count: length)
@@ -1201,9 +1123,7 @@ end 'osReadBinary'
 		let widePath = widePathOf(path)
 		var win32 = 0 as Count
 		enterBlocking()
-		if dword(__Raw.callImport1("DeleteFileW", arg1: widePath)) == 0 'failed'
-			win32 = win32Error()
-		end 'failed'
+		if dword(__Raw.callImport1("DeleteFileW", arg1: widePath)) == 0 then win32 = win32Error()
 		exitBlocking()
 		free(widePath)
 		endWithError(errorAddress, osError: win32, table: deleteFailures())
@@ -1214,9 +1134,7 @@ end 'osReadBinary'
 		let widePath = widePathOf(path)
 		var win32 = 0 as Count
 		enterBlocking()
-		if dword(__Raw.callImport1("RemoveDirectoryW", arg1: widePath)) == 0 'failed'
-			win32 = win32Error()
-		end 'failed'
+		if dword(__Raw.callImport1("RemoveDirectoryW", arg1: widePath)) == 0 then win32 = win32Error()
 		exitBlocking()
 		free(widePath)
 		endWithError(errorAddress, osError: win32, table: directoryDeleteFailures())
@@ -1225,9 +1143,7 @@ end 'osReadBinary'
 	// unixSecondsOf is the FILETIME at an offset of a record in Unix seconds, or 0 for a time before 1970.
 	function unixSecondsOf(record Count, offset Count) returns Count
 		let ticks = __Raw.loadWord(record, offset: offset)
-		if ticks < fileTimeTicksFrom1601To1970 'before'
-			return 0
-		end 'before'
+		if ticks < fileTimeTicksFrom1601To1970 then return 0
 		return (ticks - fileTimeTicksFrom1601To1970) / fileTimeTicksPerSecond
 	end 'unixSecondsOf'
 
@@ -1255,12 +1171,8 @@ end 'osReadBinary'
 		__Raw.storeWord(accessed, offset: 0, value: unixSecondsOf(findData, offset: findDataAccessedOffset))
 		let raw = dword(__Raw.loadWord(findData, offset: findDataAttributesOffset))
 		var flags = 0 as Count
-		if (raw and fileAttributeDirectory) != 0 'directory'
-			flags = flags or infoDirectoryFlag
-		end 'directory'
-		if (raw and fileAttributeReadOnly) != 0 'readOnly'
-			flags = flags or infoReadOnlyFlag
-		end 'readOnly'
+		if (raw and fileAttributeDirectory) != 0 then flags = flags or infoDirectoryFlag
+		if (raw and fileAttributeReadOnly) != 0 then flags = flags or infoReadOnlyFlag
 		__Raw.storeWord(attributes, offset: 0, value: flags)
 		let modified = unixSecondsOf(findData, offset: findDataModifiedOffset)
 		free(findData)
@@ -1273,9 +1185,7 @@ end 'osReadBinary'
 	function findFirst(widePattern Count, findData Count, win32Address Count) returns Count
 		enterBlocking()
 		let search = __Raw.callImport2("FindFirstFileW", arg1: widePattern, arg2: findData)
-		if search == invalidHandle 'failed'
-			__Raw.storeWord(win32Address, offset: 0, value: win32Error())
-		end 'failed'
+		if search == invalidHandle then __Raw.storeWord(win32Address, offset: 0, value: win32Error())
 		exitBlocking()
 		return search
 	end 'findFirst'
@@ -1338,9 +1248,7 @@ end 'osReadBinary'
 
 	// isDotEntry is whether the name of a directory entry is `.` or `..`, which a listing leaves out.
 	function isDotEntry(name Count, units Count) returns bool
-		if units == 1 'one'
-			return unitAt(name, index: 0) == dotByte
-		end 'one'
+		if units == 1 then return unitAt(name, index: 0) == dotByte
 		return units == 2 and unitAt(name, index: 0) == dotByte and unitAt(name, index: 1) == dotByte
 	end 'isDotEntry'
 
@@ -1350,17 +1258,11 @@ end 'osReadBinary'
 		let pathLength = __Raw.stringLength(path)
 		let pathBytes = __Raw.stringBytes(path)
 		let separate = pathLength != 0 and __Raw.loadByte(pathBytes, offset: __Raw.wrappingSub(pathLength, right: 1)) != pathSeparator
-		if units >= textUnitLimit 'outside'
-			panic("entry name too long to list")
-		end 'outside'
+		if units >= textUnitLimit then panic("entry name too long to list")
 		let bytes = __Raw.stringRoom(__Raw.wrappingAdd(__Raw.wrappingAdd(pathLength, right: 1), right: units * maxUtf8BytesPerUnit))
-		if pathLength != 0 'path'
-			copyBytes(pathBytes, target: bytes, count: pathLength)
-		end 'path'
+		if pathLength != 0 then copyBytes(pathBytes, target: bytes, count: pathLength)
 		var at = pathLength
-		if separate 'separator'
-			at = storeNextByte(bytes, offset: at, value: pathSeparator)
-		end 'separator'
+		if separate then at = storeNextByte(bytes, offset: at, value: pathSeparator)
 		at = __Raw.wrappingAdd(at, right: utf8FromUtf16(name, units: units, dst: __Raw.wrappingAdd(bytes, right: at)))
 		stringArrayPush(entries, room: bytes, textLength: at)
 	end 'pushEntryPath'
@@ -1384,9 +1286,7 @@ end 'osReadBinary'
 		var more = true
 		while more 'entries'
 			let units = wideLength(name)
-			if not isDotEntry(name, units: units) 'entry'
-				pushEntryPath(entries, path: path, name: name, units: units)
-			end 'entry'
+			if not isDotEntry(name, units: units) then pushEntryPath(entries, path: path, name: name, units: units)
 			enterBlocking()
 			more = dword(__Raw.callImport2("FindNextFileW", arg1: search, arg2: findData)) != 0
 			exitBlocking()

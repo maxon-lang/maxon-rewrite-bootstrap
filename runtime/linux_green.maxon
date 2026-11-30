@@ -30,9 +30,7 @@
 	// thread's (startThread).
 	function newStack() returns Count
 		let low = __Raw.syscall6(linuxSysMmap, arg1: 0, arg2: stackReserveBytes, arg3: linuxProtReadWrite, arg4: linuxMapAnonPrivate or linuxMapNoReserve, arg5: noFd, arg6: noMappingOffset)
-		if failed(low) 'unmapped'
-			panic("out of memory: no address space for a green thread's stack")
-		end 'unmapped'
+		if failed(low) then panic("out of memory: no address space for a green thread's stack")
 		if failed(__Raw.syscall3(linuxSysMprotect, arg1: low, arg2: stackGuardBytes, arg3: linuxProtNone)) 'unguarded'
 			panic("cannot guard a green thread's stack")
 		end 'unguarded'
@@ -147,9 +145,7 @@
 	// initEventQueue makes the epoll fd and the eventfd that breaks its wait.
 	function initEventQueue(scheduler Count)
 		let eventQueue = __Raw.syscall1(linuxSysEpollCreate1, arg1: linuxEpollCloexec)
-		if failed(eventQueue) 'eventQueue'
-			panic("cannot make the event queue")
-		end 'eventQueue'
+		if failed(eventQueue) then panic("cannot make the event queue")
 		__Raw.storeWord(scheduler, offset: schedEventQueueOffset, value: eventQueue)
 		let breaker = newEventfd()
 		__Raw.storeWord(scheduler, offset: schedEventBreakOffset, value: breaker)
@@ -158,9 +154,7 @@
 
 	function newEventfd() returns Count
 		let fd = __Raw.syscall2(linuxSysEventfd2, arg1: 0, arg2: linuxEventfdFlags)
-		if failed(fd) 'refused'
-			panic("cannot make an eventfd")
-		end 'refused'
+		if failed(fd) then panic("cannot make an eventfd")
 		return fd
 	end 'newEventfd'
 
@@ -192,9 +186,7 @@
 			let got = __Raw.syscall4(linuxSysEpollWait, arg1: __Raw.loadWord(scheduler, offset: schedEventQueueOffset), arg2: events, arg3: eventSlots, arg4: eventWaitArgument(context, delay: delay))
 		#endif
 		if failed(got) 'failed'
-			if errnoOf(got) == linuxEintr 'interrupted'
-				return noGreen
-			end 'interrupted'
+			if errnoOf(got) == linuxEintr then return noGreen
 			panic("the event queue's wait failed")
 		end 'failed'
 		var list = noGreen
@@ -280,9 +272,7 @@
 			return noEntry
 		end 'refused'
 		let entry = eventRegister(pidfd)
-		if entry == noEntry 'unregistered'
-			closeFd(pidfd)
-		end 'unregistered'
+		if entry == noEntry then closeFd(pidfd)
 		return entry
 	end 'processWatch'
 

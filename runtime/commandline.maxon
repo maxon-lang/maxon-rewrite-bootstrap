@@ -113,9 +113,7 @@ end 'needsQuotes'
 
 // quotedBound is the most bytes that quoting a text of a length writes: a byte is at most doubled, and the quotes are two.
 function quotedBound(length Count) returns Count
-	if length >= textUnitLimit 'outside'
-		panic("argument too long to quote")
-	end 'outside'
+	if length >= textUnitLimit then panic("argument too long to quote")
 	return length * 2 + emptyArgumentBytes
 end 'quotedBound'
 
@@ -130,9 +128,7 @@ function quoteArgument(source Count, length Count, dst Count) returns Count
 	end 'empty'
 	let inQuotes = needsQuotes(source, length: length)
 	var at = 0 as Count
-	if inQuotes 'open'
-		at = storeNextByte(dst, offset: at, value: quoteByte)
-	end 'open'
+	if inQuotes then at = storeNextByte(dst, offset: at, value: quoteByte)
 	var backslashes = 0 as Count
 	for i in 0 upto length 'each'
 		let byte = __Raw.loadByte(source, offset: i)

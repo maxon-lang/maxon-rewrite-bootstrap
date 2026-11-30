@@ -25,12 +25,8 @@
 	// thread's (startThread).
 	function newStack() returns Count
 		let low = mapReserve(stackReserveBytes)
-		if failed(low) 'unmapped'
-			panic("out of memory: no address space for a green thread's stack")
-		end 'unmapped'
-		if failed(guardPage(low)) 'unguarded'
-			panic("cannot guard a green thread's stack")
-		end 'unguarded'
+		if failed(low) then panic("out of memory: no address space for a green thread's stack")
+		if failed(guardPage(low)) then panic("cannot guard a green thread's stack")
 		return stackRecord(low, high: __Raw.wrappingAdd(low, right: stackReserveBytes), limit: low)
 	end 'newStack'
 
@@ -157,9 +153,7 @@
 	// initEventQueue makes the kqueue and the user event that breaks its wait.
 	function initEventQueue(scheduler Count)
 		let eventQueue = checkedInt(__Raw.callImport0("kqueue"))
-		if failed(eventQueue) 'eventQueue'
-			panic("cannot make the event queue")
-		end 'eventQueue'
+		if failed(eventQueue) then panic("cannot make the event queue")
 		__Raw.storeWord(scheduler, offset: schedEventQueueOffset, value: eventQueue)
 		changeUserEvent(eventQueue, ident: eventBreakKey, flags: macosEvAddClear, fflags: 0, key: eventBreakKey)
 	end 'initEventQueue'
@@ -196,9 +190,7 @@
 		let timeout = eventWaitArgument(context, delay: delay)
 		let got = checkedInt(__Raw.callImport6("kevent", arg1: __Raw.loadWord(scheduler, offset: schedEventQueueOffset), arg2: noChanges, arg3: 0, arg4: events, arg5: eventSlots, arg6: timeout))
 		if failed(got) 'failed'
-			if interrupted(got) 'interrupted'
-				return noGreen
-			end 'interrupted'
+			if interrupted(got) then return noGreen
 			panic("the event queue's wait failed")
 		end 'failed'
 		var list = noGreen
@@ -247,9 +239,7 @@
 	function processWatch(scheduler Count, process Count) returns Count
 		let entry = entryTake(scheduler, kind: entryKindProcess, handle: process)
 		let result = changeProcess(scheduler, entry: entry, flags: macosEvAddClear)
-		if not failed(result) 'watched'
-			return entry
-		end 'watched'
+		if not failed(result) then return entry
 		if errnoOf(result) == macosEsrch 'ended'
 			__Raw.storeRelease(entry, offset: eventRead, value: eventQueued)
 			return entry
@@ -263,12 +253,8 @@
 	// A filter still in place, after a wake that an event of the entry's last owner made, is only changed.
 	function processArm(entry Count) returns bool
 		let result = changeProcess(schedulerOf(__Raw.threadContext()), entry: entry, flags: macosEvAddClear)
-		if not failed(result) 'watched'
-			return true
-		end 'watched'
-		if errnoOf(result) != macosEsrch 'refused'
-			panic("the event queue refused to watch a child again")
-		end 'refused'
+		if not failed(result) then return true
+		if errnoOf(result) != macosEsrch then panic("the event queue refused to watch a child again")
 		return false
 	end 'processArm'
 

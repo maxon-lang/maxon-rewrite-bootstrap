@@ -210,9 +210,7 @@ end 'tableRelease'
 // that counts its allocations, once no other thread runs (quiesceForCount), so no send reads them.
 function sweepServiceTable(context Count)
 	let scheduler = __Raw.loadWord(context, offset: contextSchedulerOffset)
-	if scheduler == noScheduler 'oneThread'
-		return
-	end 'oneThread'
+	if scheduler == noScheduler then return
 	let table = __Raw.loadWord(scheduler, offset: schedServiceTableOffset)
 	freePendingOf(__Raw.loadWord(table, offset: svcTableReadyOffset))
 	freePendingOf(__Raw.loadWord(table, offset: svcTablePendingOffset))
@@ -234,16 +232,12 @@ end 'freePendingOf'
 function advanceGrace(table Count, scheduler Count)
 	let sealed = __Raw.loadWord(table, offset: svcTableSealedOffset)
 	if sealed != noServiceRecord 'sealed'
-		if not gracePassed(table, scheduler: scheduler) 'waits'
-			return
-		end 'waits'
+		if not gracePassed(table, scheduler: scheduler) then return
 		__Raw.storeWord(table, offset: svcTableReadyOffset, value: sealed)
 		__Raw.storeWord(table, offset: svcTableSealedOffset, value: noServiceRecord)
 	end 'sealed'
 	let pending = __Raw.loadWord(table, offset: svcTablePendingOffset)
-	if pending == noServiceRecord 'none'
-		return
-	end 'none'
+	if pending == noServiceRecord then return
 	__Raw.storeWord(table, offset: svcTablePendingOffset, value: noServiceRecord)
 	__Raw.storeWord(table, offset: svcTableSealedOffset, value: pending)
 	let made = madeProcs(scheduler)
@@ -286,9 +280,7 @@ function serviceOwnEnded(svc Count)
 		let seen = __Raw.compareExchange(svc, offset: serviceChildrenOffset, expected: word, desired: left)
 		if seen == word 'taken'
 			disarmArmed(svc)
-			if (left and serviceUnfinished) == 0 'complete'
-				serviceCompleted(svc)
-			end 'complete'
+			if (left and serviceUnfinished) == 0 then serviceCompleted(svc)
 			_ = __Raw.atomicAdd(svc, offset: cownCountOffset, value: stepDown)
 			return
 		end 'taken'
@@ -343,24 +335,16 @@ end 'serviceFreed'
 // is taken back off; the parent runs, so its own end is still to come and its word cannot reach completion here.
 function serviceAdopt(given Count)
 	let parent = runningService()
-	if parent == noService 'task'
-		return
-	end 'task'
+	if parent == noService then return
 	let child = serviceRecord(given)
-	if not serviceLive(child, given: given) 'ended'
-		return
-	end 'ended'
+	if not serviceLive(child, given: given) then return
 	var word = __Raw.loadAcquire(child, offset: serviceChildrenOffset)
-	if (word and serviceParented) != 0 'twice'
-		panic("a service adopted by a second parent: an owner is ended once")
-	end 'twice'
+	if (word and serviceParented) != 0 then panic("a service adopted by a second parent: an owner is ended once")
 	_ = __Raw.atomicAdd(parent, offset: serviceChildrenOffset, value: 1)
 	__Raw.storeWord(child, offset: serviceParentOffset, value: parent)
 	while (word and serviceUnfinished) != 0 'adopt'
 		let seen = __Raw.compareExchange(child, offset: serviceChildrenOffset, expected: word, desired: __Raw.wrappingAdd(word, right: serviceParented))
-		if seen == word 'adopted'
-			return
-		end 'adopted'
+		if seen == word then return
 		word = seen
 	end 'adopt'
 	_ = __Raw.atomicAdd(parent, offset: serviceChildrenOffset, value: stepDown)

@@ -154,9 +154,7 @@ let aesWrongSize = "a hardware crypto routine was handed a buffer or schedule of
 function cpuFeatures() returns Count
 	let at = __Raw.cpuFeaturesAddress()
 	let known = __Raw.loadWord(at, offset: 0)
-	if known != 0 'known'
-		return known
-	end 'known'
+	if known != 0 then return known
 	let found = probeCpu()
 	__Raw.storeWord(at, offset: 0, value: found)
 	return found
@@ -171,13 +169,9 @@ end 'cpuHasAes'
 	function probeCpu() returns Count
 		var found = featureProbed
 		let highest = __Raw.cpuid(0, subleaf: 0, register: 0)
-		if highest < cpuidFeatureLeaf 'old'
-			return found
-		end 'old'
+		if highest < cpuidFeatureLeaf then return found
 		let ecx = __Raw.cpuid(cpuidFeatureLeaf, subleaf: 0, register: 2)
-		if (ecx and cpuidAesBits) == cpuidAesBits 'aes'
-			found = found or featureAes
-		end 'aes'
+		if (ecx and cpuidAesBits) == cpuidAesBits then found = found or featureAes
 		if (ecx and cpuidVectorBaseline) == cpuidVectorBaseline and highest >= cpuidStructuredLeaf 'structured'
 			if (__Raw.cpuid(cpuidStructuredLeaf, subleaf: 0, register: 1) and cpuidShaBit) != 0 'sha'
 				found = found or featureSha
@@ -197,12 +191,8 @@ end 'cpuHasAes'
 			while __Raw.loadWord(at, offset: 0) != 0 'auxiliary'
 				if __Raw.loadWord(at, offset: 0) == auxHwcap 'hwcap'
 					let hwcap = __Raw.loadWord(at, offset: wordBytes)
-					if (hwcap and hwcapAes) == hwcapAes 'aes'
-						found = found or featureAes
-					end 'aes'
-					if (hwcap and hwcapSha2) != 0 'sha'
-						found = found or featureSha
-					end 'sha'
+					if (hwcap and hwcapAes) == hwcapAes then found = found or featureAes
+					if (hwcap and hwcapSha2) != 0 then found = found or featureSha
 				end 'hwcap'
 				at = __Raw.wrappingAdd(at, right: wordBytes * 2)
 			end 'auxiliary'
@@ -219,15 +209,9 @@ end 'cpuHasAes'
 // aesRoundsOf is the round count of round keys of a size, each keyBytes bytes (a schedule's pair of an encryption and a
 // decryption key, or a key block's one): 10, 12 or 14 rounds; any other size ends the program.
 function aesRoundsOf(bytes Count, keyBytes AesRoundKeyBytes) returns AesRounds
-	if bytes == (aesShortRounds + 1) * keyBytes 'short'
-		return aesShortRounds
-	end 'short'
-	if bytes == (aesMediumRounds + 1) * keyBytes 'medium'
-		return aesMediumRounds
-	end 'medium'
-	if bytes == (aesLongRounds + 1) * keyBytes 'long'
-		return aesLongRounds
-	end 'long'
+	if bytes == (aesShortRounds + 1) * keyBytes then return aesShortRounds
+	if bytes == (aesMediumRounds + 1) * keyBytes then return aesMediumRounds
+	if bytes == (aesLongRounds + 1) * keyBytes then return aesLongRounds
 	runtimeFatal(aesWrongSize)
 	return aesShortRounds
 end 'aesRoundsOf'
@@ -235,9 +219,7 @@ end 'aesRoundsOf'
 // aesRequireSpan ends the program unless the bytes from at lie inside the byte array.
 function aesRequireSpan(array Count, at Count, bytes Count)
 	let length = collectionLength(array)
-	if at > length or bytes > length - at 'outside'
-		runtimeFatal(aesWrongSize)
-	end 'outside'
+	if at > length or bytes > length - at then runtimeFatal(aesWrongSize)
 end 'aesRequireSpan'
 
 // aesBlocksBytes is the bytes of a count of blocks, aesWordsBytes of 32-bit words, and aesBitsOf the bits of a count of bytes: counts of what lies in
@@ -275,9 +257,7 @@ end 'aesLoadTail'
 function aesStoreTail(at Count, bytes Count, low Count, high Count)
 	var word = low
 	for i in 0 upto bytes 'bytes'
-		if i == aesHalfBlockBytes 'second'
-			word = high
-		end 'second'
+		if i == aesHalfBlockBytes then word = high
 		__Raw.storeByte(at, offset: i, value: (word and aesByteMask) as Byte)
 		word = word shr aesBitsPerByte
 	end 'bytes'
@@ -322,18 +302,14 @@ function aesExpandWords(encryption Count, key Count, keyWords AesKeyWords, words
 		if phase == 0 'rotated'
 			word = aesSubWord((word shr aesBitsPerByte) or ((word and aesByteBits) shl aesThreeBytesBits)) xor rcon
 			rcon = rcon shl 1
-			if rcon > aesByteBits 'reduced'
-				rcon = rcon xor aesFieldReduction
-			end 'reduced'
+			if rcon > aesByteBits then rcon = rcon xor aesFieldReduction
 		end 'rotated' else if keyWords == aesLongKeyWords and phase == aesSubstitutedPhase 'substituted'
 			word = aesSubWord(word)
 		end 'substituted'
 		let earlier = __Raw.loadWord32(encryption, offset: aesWordsBytes(__Raw.wrappingSub(i, right: keyWords as Count))) as AesBits
 		__Raw.storeWord32(encryption, offset: i * aesWordBytes, value: (earlier xor word) as Count)
 		phase = __Raw.wrappingAdd(phase, right: 1)
-		if phase == (keyWords as Count) 'wrapped'
-			phase = 0
-		end 'wrapped'
+		if phase == (keyWords as Count) then phase = 0
 	end 'expand'
 end 'aesExpandWords'
 
@@ -604,9 +580,7 @@ function aesCtrShort(keys Count, rounds AesRounds, nonceLow Count, nonceHigh Cou
 		__Raw.vectorStore(target, offset: 112, value: __Raw.vectorXor(s7, right: __Raw.vectorLoad(source, offset: 112)))
 	end 'whole7'
 	let tail = bytes and aesBlockMask
-	if tail == 0 'exact'
-		return
-	end 'exact'
+	if tail == 0 then return
 	var low = 0 as Count
 	var high = 0 as Count
 	if whole == 0 'lane0'
@@ -673,9 +647,7 @@ function aesCtrOctets(keys Count, rounds AesRounds, nonceLow Count, nonceHigh Co
 		next = __Raw.wrappingAdd(next, right: aesOctetBlocks) and aesWordMask
 		let hashing = mode == aesHashOpened or (mode == aesHashSealed and octet > 0)
 		var hashed = from
-		if mode == aesHashSealed 'sealed'
-			hashed = __Raw.wrappingSub(to, right: aesOctetBytes)
-		end 'sealed'
+		if mode == aesHashSealed then hashed = __Raw.wrappingSub(to, right: aesOctetBytes)
 		var low = __Raw.vectorZero()
 		var high = acc
 		var middle = acc
@@ -823,9 +795,7 @@ function aesGhash(table Count, data Count, bytes Count, mutates accLow Count, mu
 		var middle = __Raw.vectorZero()
 		for j in 0 upto aesOctetBlocks 'products'
 			var block = __Raw.vectorShuffleBytes(__Raw.vectorLoad(at, offset: aesBlocksBytes(j)), picks: reverse)
-			if j == 0 'first'
-				block = __Raw.vectorXor(block, right: acc)
-			end 'first'
+			if j == 0 then block = __Raw.vectorXor(block, right: acc)
 			let entry = j * (aesRoundKeyPairBytes as Count)
 			low = __Raw.vectorXor(low, right: __Raw.vectorClmul(block, right: __Raw.vectorLoad(table, offset: entry), select: 0x00))
 			high = __Raw.vectorXor(high, right: __Raw.vectorClmul(block, right: __Raw.vectorLoad(table, offset: entry), select: 0x11))
@@ -849,13 +819,9 @@ function aesGhash(table Count, data Count, bytes Count, mutates accLow Count, mu
 		var middle = __Raw.vectorZero()
 		for i in first upto blocks 'blocks'
 			var block = __Raw.vectorOfWords(tailLow, high: tailHigh)
-			if i < whole 'whole'
-				block = __Raw.vectorLoad(data, offset: aesBlocksBytes(i))
-			end 'whole'
+			if i < whole then block = __Raw.vectorLoad(data, offset: aesBlocksBytes(i))
 			block = __Raw.vectorShuffleBytes(block, picks: reverse)
-			if i == first 'folds'
-				block = __Raw.vectorXor(block, right: acc)
-			end 'folds'
+			if i == first then block = __Raw.vectorXor(block, right: acc)
 			let entry = ((__Raw.wrappingAdd(__Raw.wrappingSub(aesOctetBlocks, right: count), right: __Raw.wrappingSub(i, right: first)) as AesBits) shl aesTableEntryShift) as Count
 			low = __Raw.vectorXor(low, right: __Raw.vectorClmul(block, right: __Raw.vectorLoad(table, offset: entry), select: 0x00))
 			high = __Raw.vectorXor(high, right: __Raw.vectorClmul(block, right: __Raw.vectorLoad(table, offset: entry), select: 0x11))
@@ -990,9 +956,7 @@ function aesGcmPass(output Count, outputAt Count, keyBlock Count, nonce Count, a
 		return false
 	end 'long'
 	var outputBytes = length
-	if not opening 'tagged'
-		outputBytes = length + aesGcmTagBytes
-	end 'tagged'
+	if not opening then outputBytes = length + aesGcmTagBytes
 	aesRequireSpan(output, at: outputAt, bytes: outputBytes)
 	let region = collectionPlace(output, index: outputAt, elementBytes: byteBytes)
 	let sourceData = collectionData(source)
@@ -1019,9 +983,7 @@ function aesGcmPass(output Count, outputAt Count, keyBlock Count, nonce Count, a
 	let done = octets * aesOctetBytes
 	let restCounter = (aesGcmFirstDataCounter + octets * aesOctetBlocks) and aesWordMask
 	var mode = aesHashSealed
-	if opening 'opened'
-		mode = aesHashOpened
-	end 'opened'
+	if opening then mode = aesHashOpened
 	if octets > 0 'octets'
 		aesCtrOctets(keys, rounds: rounds, nonceLow: nonceLow, nonceHigh: nonceHigh, counter: aesGcmFirstDataCounter, source: sourceData, target: region, octets: octets, table: table, mode: mode, accLow: accLow, accHigh: accHigh)
 	end 'octets'
@@ -1055,8 +1017,6 @@ end 'aesGcmPass'
 // aesRegionsApart is whether a region written and a region read are the same bytes or share none, a region of no bytes
 // sharing none wherever it is.
 function aesRegionsApart(region Count, regionBytes Count, source Count, sourceBytes Count) returns bool
-	if regionBytes == 0 or sourceBytes == 0 or region == source 'trivially'
-		return true
-	end 'trivially'
+	if regionBytes == 0 or sourceBytes == 0 or region == source then return true
 	return __Raw.wrappingAdd(region, right: regionBytes) <= source or __Raw.wrappingAdd(source, right: sourceBytes) <= region
 end 'aesRegionsApart'

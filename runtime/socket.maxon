@@ -132,9 +132,7 @@ end 'socketTimedOut'
 
 // deadlineAfter is the deadline of a wait ms milliseconds from now, or eventNoDeadline for 0.
 function deadlineAfter(ms Count) returns Count
-	if ms == 0 'none'
-		return eventNoDeadline
-	end 'none'
+	if ms == 0 then return eventNoDeadline
 	return eventDeadline(try ms * nanosPerMilli otherwise panic("a socket's deadline is past the end of the clock"))
 end 'deadlineAfter'
 
@@ -165,9 +163,7 @@ function socketListen(address Count, port Count, errorAddress Count) returns Cou
 		failWith(errorAddress, errorCase: listenerBindFailed)
 		return 0
 	end 'unset'
-	if isIpv6Wildcard(address) 'dualStack'
-		_ = intOption(fd, level: ipprotoIpv6, option: ipv6V6only, value: 0)
-	end 'dualStack'
+	if isIpv6Wildcard(address) then _ = intOption(fd, level: ipprotoIpv6, option: ipv6V6only, value: 0)
 	let name = sockaddrOf(address, length: length, port: port)
 	let bound = socketBind(fd, name: name, length: sockaddrBytes(length))
 	free(name)
@@ -225,18 +221,12 @@ function socketAccept(socket Count, errorAddress Count) returns Count
 			return connection
 		end 'taken'
 		let errno = errnoOf(accepted)
-		if errno == eintr or errno == econnaborted 'again'
-			continue 'attempt'
-		end 'again'
+		if errno == eintr or errno == econnaborted then continue 'attempt'
 		if errno == eagain 'unready'
 			socketDisarm(socket, mode: eventRead, closing: false)
 			let status = eventWait(entry, mode: eventRead, deadline: __Raw.loadWord(socket, offset: socketReadDeadlineOffset))
-			if status == eventReady 'ready'
-				continue 'attempt'
-			end 'ready'
-			if status == eventExpired 'expired'
-				__Raw.storeWord(socket, offset: socketTimedOutOffset, value: set)
-			end 'expired'
+			if status == eventReady then continue 'attempt'
+			if status == eventExpired then __Raw.storeWord(socket, offset: socketTimedOutOffset, value: set)
 			failWith(errorAddress, errorCase: listenerAcceptFailed)
 			return 0
 		end 'unready'
@@ -308,21 +298,13 @@ function connectEnded(socket Count, deadline Count) returns Count
 	let entry = __Raw.loadWord(socket, offset: socketEntryOffset)
 	while true 'wait'
 		let status = eventWait(entry, mode: eventWrite, deadline: deadline)
-		if status == eventExpired 'expired'
-			return __Raw.wrappingAdd(socketTimedOutCase, right: 1)
-		end 'expired'
-		if status != eventReady 'ended'
-			return __Raw.wrappingAdd(socketConnectFailed, right: 1)
-		end 'ended'
+		if status == eventExpired then return __Raw.wrappingAdd(socketTimedOutCase, right: 1)
+		if status != eventReady then return __Raw.wrappingAdd(socketConnectFailed, right: 1)
 		let pending = pendingError(fd)
-		if pending == eisconn 'connected'
-			return 0
-		end 'connected'
+		if pending == eisconn then return 0
 		if pending == 0 'none'
 			// The event queue may wake the wait before the connect has ended: only a peer says it has.
-			if connectedToPeer(fd) 'peer'
-				return 0
-			end 'peer'
+			if connectedToPeer(fd) then return 0
 			continue 'wait'
 		end 'none'
 		if pending != einprogress and pending != ealready and pending != eintr 'refused'
@@ -423,22 +405,14 @@ function socketTransferBy(socket Count, mode Count, call Count, buffer Count, le
 				result = socketCall(fd, mode: mode, buffer: buffer, length: length)
 			end 'plain'
 		end 'one'
-		if not failed(result) 'moved'
-			return result
-		end 'moved'
+		if not failed(result) then return result
 		let errno = errnoOf(result)
-		if errno == eintr 'interrupted'
-			continue 'attempt'
-		end 'interrupted'
-		if errno != eagain 'refused'
-			return transferFailed
-		end 'refused'
+		if errno == eintr then continue 'attempt'
+		if errno != eagain then return transferFailed
 		socketDisarm(socket, mode: mode, closing: false)
 		let status = eventWait(entry, mode: mode, deadline: __Raw.loadWord(socket, offset: deadlineOffset))
 		if status != eventReady 'ended'
-			if status == eventExpired 'expired'
-				__Raw.storeWord(socket, offset: socketTimedOutOffset, value: set)
-			end 'expired'
+			if status == eventExpired then __Raw.storeWord(socket, offset: socketTimedOutOffset, value: set)
 			return transferOf(status)
 		end 'ended'
 	end 'attempt'
@@ -457,13 +431,9 @@ function socketSendPair(socket Count, first Count, at Count, second Count, error
 		return 0
 	end 'past'
 	var firstCount = (firstLength - at) as Count
-	if firstCount > socketMostBytes 'firstCapped'
-		firstCount = socketMostBytes
-	end 'firstCapped'
+	if firstCount > socketMostBytes then firstCount = socketMostBytes
 	var secondCount = collectionLength(second) as Count
-	if secondCount > socketMostBytes - firstCount 'secondCapped'
-		secondCount = socketMostBytes - firstCount
-	end 'secondCapped'
+	if secondCount > socketMostBytes - firstCount then secondCount = socketMostBytes - firstCount
 	let total = __Raw.wrappingAdd(firstCount, right: secondCount)
 	if total == 0 'nothing'
 		succeed(errorAddress)
@@ -528,9 +498,7 @@ function socketClose(socket Count, errorAddress Count)
 	socketDisarm(socket, mode: eventWrite, closing: true)
 	eventRelease(__Raw.loadWord(socket, offset: socketEntryOffset))
 	let osError = closeSocketHandle(__Raw.loadWord(socket, offset: socketFdOffset))
-	if __Raw.atomicAdd(socket, offset: socketPendingOffset, value: stepDown) == 1 'last'
-		free(socket)
-	end 'last'
+	if __Raw.atomicAdd(socket, offset: socketPendingOffset, value: stepDown) == 1 then free(socket)
 	if osError != 0 'refused'
 		failWith(errorAddress, errorCase: socketSendFailed)
 		return
@@ -589,9 +557,7 @@ end 'sockaddrOf'
 
 // isIpv6Wildcard is whether an address is IPv6's wildcard, ::, all 16 bytes 0.
 function isIpv6Wildcard(address Count) returns bool
-	if collectionLength(address) != ipv6AddressBytes 'four'
-		return false
-	end 'four'
+	if collectionLength(address) != ipv6AddressBytes then return false
 	let data = collectionData(address)
 	return __Raw.loadWord(data, offset: 0) == 0 and __Raw.loadWord(data, offset: wordBytes) == 0
 end 'isIpv6Wildcard'
@@ -618,9 +584,7 @@ function pendingError(fd Count) returns Count
 	var value = 0 as Count
 	var length = intBytes
 	let result = socketOptionRead(fd, level: solSocket, option: soError, value: __Raw.addressOf(value), lengthAddress: __Raw.addressOf(length))
-	if failed(result) 'refused'
-		return errnoOf(result)
-	end 'refused'
+	if failed(result) then return errnoOf(result)
 	return value and lowHalfMask
 end 'pendingError'
 
@@ -653,13 +617,9 @@ end 'intOption'
 // keepAliveAfter has a socket probe its peer once it has been idle for a number of seconds, or never for 0, and gives 0 or
 // -errno: the interval and the count of the probes stay as they were.
 function keepAliveAfter(fd Count, seconds Count) returns Count
-	if seconds == 0 'off'
-		return intOption(fd, level: solSocket, option: soKeepalive, value: 0)
-	end 'off'
+	if seconds == 0 then return intOption(fd, level: solSocket, option: soKeepalive, value: 0)
 	let idle = intOption(fd, level: ipprotoTcp, option: tcpKeepIdle, value: seconds)
-	if failed(idle) 'refused'
-		return idle
-	end 'refused'
+	if failed(idle) then return idle
 	return intOption(fd, level: solSocket, option: soKeepalive, value: 1)
 end 'keepAliveAfter'
 
@@ -701,9 +661,7 @@ function socketNotify(socket Count, mode Count, record Count)
 		postedQueue(record)
 		return
 	end 'ended'
-	if not eventArm(entry, mode: modeOffset, record: record) 'came'
-		postedQueue(record)
-	end 'came'
+	if not eventArm(entry, mode: modeOffset, record: record) then postedQueue(record)
 end 'socketNotify'
 
 // socketDisarm ends the arm of a mode of a socket, as its close and a call that waits in the mode do: a record still armed is
@@ -712,9 +670,7 @@ end 'socketNotify'
 function socketDisarm(socket Count, mode Count, closing bool)
 	let at = __Raw.wrappingAdd(socket, right: socketArmedOffset(mode))
 	let record = __Raw.loadAcquire(at, offset: 0)
-	if record == 0 or (record and socketArmedClosed) != 0 'none'
-		return
-	end 'none'
+	if record == 0 or (record and socketArmedClosed) != 0 then return
 	let entry = __Raw.loadWord(socket, offset: socketEntryOffset)
 	if eventDisarm(entry, mode: mode, record: record) 'disarmed'
 		__Raw.storeRelease(at, offset: 0, value: 0)
@@ -792,16 +748,10 @@ function socketTryCall(socket Count, mode Count, buffer Count, length Count) ret
 	let asked = length if length < socketMostBytes else socketMostBytes
 	while true 'attempt'
 		let result = socketCall(fd, mode: mode, buffer: buffer, length: asked)
-		if not failed(result) 'moved'
-			return result
-		end 'moved'
+		if not failed(result) then return result
 		let errno = errnoOf(result)
-		if errno == eintr 'interrupted'
-			continue 'attempt'
-		end 'interrupted'
-		if errno == eagain 'unready'
-			return socketWouldBlock
-		end 'unready'
+		if errno == eintr then continue 'attempt'
+		if errno == eagain then return socketWouldBlock
 		return transferFailed
 	end 'attempt'
 	return transferFailed
@@ -824,9 +774,7 @@ function socketTryAccept(socket Count, errorAddress Count) returns Count
 			return connection
 		end 'taken'
 		let errno = errnoOf(accepted)
-		if errno == eintr or errno == econnaborted 'again'
-			continue 'attempt'
-		end 'again'
+		if errno == eintr or errno == econnaborted then continue 'attempt'
 		if errno == eagain 'unready'
 			succeed(errorAddress)
 			return 0
@@ -846,9 +794,7 @@ end 'socketTryAccept'
 // socket no longer holds it, unless its close came first and waits for the record's start, which then reads it.
 function postedSocketDisarmed(record Count)
 	let socket = __Raw.loadWord(record, offset: postedSocketOffset())
-	if socket == 0 'none'
-		return
-	end 'none'
+	if socket == 0 then return
 	let at = armedWordOf(socket, record: record)
 	if __Raw.compareExchange(at, offset: 0, expected: record, desired: 0) == record 'taken'
 		__Raw.storeWord(record, offset: postedSocketOffset(), value: 0)
@@ -859,20 +805,14 @@ end 'postedSocketDisarmed'
 // says whether the socket was closed while the record was queued, which the last such start frees.
 function postedSocketStarts(record Count) returns bool
 	let socket = __Raw.loadWord(record, offset: postedSocketOffset())
-	if socket == 0 'none'
-		return false
-	end 'none'
+	if socket == 0 then return false
 	let at = armedWordOf(socket, record: record)
-	if __Raw.compareExchange(at, offset: 0, expected: record, desired: 0) == record 'held'
-		return false
-	end 'held'
+	if __Raw.compareExchange(at, offset: 0, expected: record, desired: 0) == record then return false
 	if __Raw.loadAcquire(at, offset: 0) != __Raw.wrappingAdd(record, right: socketArmedClosed) 'rearmed'
 		// The socket was armed again since: the word is another record's.
 		return false
 	end 'rearmed'
-	if __Raw.atomicAdd(socket, offset: socketPendingOffset, value: stepDown) == 1 'last'
-		free(socket)
-	end 'last'
+	if __Raw.atomicAdd(socket, offset: socketPendingOffset, value: stepDown) == 1 then free(socket)
 	return true
 end 'postedSocketStarts'
 

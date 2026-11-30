@@ -23,13 +23,9 @@ function concat(left String, right String) returns String
 	let leftLength = __Raw.stringLength(left)
 	let rightLength = __Raw.stringLength(right)
 	let length = __Raw.wrappingAdd(leftLength, right: rightLength)
-	if holdsInline(length) 'inline'
-		return inlineAppend(left, part: right)
-	end 'inline'
+	if holdsInline(length) then return inlineAppend(left, part: right)
 	let room = __Raw.stringRoom(length)
-	if leftLength != 0 'left'
-		copyBytes(__Raw.stringBytes(left), target: room, count: leftLength)
-	end 'left'
+	if leftLength != 0 then copyBytes(__Raw.stringBytes(left), target: room, count: leftLength)
 	if rightLength != 0 'right'
 		copyBytes(__Raw.stringBytes(right), target: __Raw.wrappingAdd(room, right: leftLength), count: rightLength)
 	end 'right'
@@ -39,9 +35,7 @@ end 'concat'
 // itoa is the decimal digits of a word, read as signed unless unsigned says otherwise, with a '-' before a negative one.
 function itoa(n Count, unsigned bool) returns String
 	let length = decimalLength(n, unsigned: unsigned)
-	if holdsInline(length) 'inline'
-		return inlineDecimal(n, unsigned: unsigned, length: length)
-	end 'inline'
+	if holdsInline(length) then return inlineDecimal(n, unsigned: unsigned, length: length)
 	let bytes = __Raw.stringRoom(length)
 	writeDecimal(bytes, n: n, unsigned: unsigned, length: length)
 	return __Raw.stringOf(bytes, length: length, ascii: true)
@@ -98,18 +92,14 @@ end 'writeDecimal'
 // the inline bit (inlineScratchWord), which only a join or an append holds, and each part is shifted in after the bytes
 // before.
 function stringJoinRoom(length Count) returns String
-	if holdsInline(length) 'inline'
-		return __Raw.stringOfWords(0, second: inlineScratchWord)
-	end 'inline'
+	if holdsInline(length) then return __Raw.stringOfWords(0, second: inlineScratchWord)
 	return __Raw.stringOf(__Raw.stringRoom(withSlack(length)), length: 0, ascii: true)
 end 'stringJoinRoom'
 
 // stringJoinPut is text with the bytes of part after its own, which text's buffer has room for.
 function stringJoinPut(text String, part String) returns String
 	let second = __Raw.stringSecondWord(text)
-	if second >= signBit 'inline'
-		return inlineAppend(text, part: part)
-	end 'inline'
+	if second >= signBit then return inlineAppend(text, part: part)
 	let partSecond = __Raw.stringSecondWord(part)
 	if partSecond >= signBit 'held'
 		// A part in its words is its two word stores: the room of a join, stringJoinRoom's or stringExtend's, always has the
@@ -165,9 +155,7 @@ function extendedRoom(bytes Count, length Count, owned bool, needed Count, fit C
 		return grownBox(bytes, held: 0, kept: length, bytes: grownCapacity(length, required: withSlack(needed)))
 	end 'literal'
 	let capacity = boxCapacity(bytes)
-	if fit <= capacity 'room'
-		return bytes
-	end 'room'
+	if fit <= capacity then return bytes
 	return grownBox(bytes, held: capacity, kept: length, bytes: grownCapacity(capacity, required: withSlack(needed)))
 end 'extendedRoom'
 
@@ -190,9 +178,7 @@ end 'stringExtend'
 // in another. A text that owns its buffer is longer than a String holds in its words, and so is grown then.
 function stringRelease(text String, owned bool, grown String)
 	let bytes = __Raw.stringFirstWord(text)
-	if owned and bytes != __Raw.stringFirstWord(grown) 'moved'
-		__Raw.freeStringRoom(bytes)
-	end 'moved'
+	if owned and bytes != __Raw.stringFirstWord(grown) then __Raw.freeStringRoom(bytes)
 end 'stringRelease'
 
 // stringSlackBytes is the room past a String's bytes that a buffer a join or an append grows is made with, so that a part
@@ -211,9 +197,7 @@ end 'withSlack'
 // word, and its rest where it has bytes past the first. It is small enough to be copied into its callers.
 function putPart(at Count, part String, count Count)
 	__Raw.storeWord(at, offset: 0, value: __Raw.stringFirstWord(part))
-	if count > wordBytes 'rest'
-		__Raw.storeWord(at, offset: wordBytes, value: inlineRest(part))
-	end 'rest'
+	if count > wordBytes then __Raw.storeWord(at, offset: wordBytes, value: inlineRest(part))
 end 'putPart'
 
 // stringAppend is text with part's bytes after its own: the append of one part, which may be a view of text's bytes.
@@ -235,9 +219,7 @@ function stringAppend(text String, owned bool, part String) returns String
 	let count = __Raw.stringLength(part)
 	let needed = try length + count otherwise panic("string size overflows")
 	if holdsInline(needed) 'inline'
-		if owned 'owned'
-			__Raw.freeStringRoom(__Raw.stringFirstWord(text))
-		end 'owned'
+		if owned then __Raw.freeStringRoom(__Raw.stringFirstWord(text))
 		return inlineAppend(text, part: part)
 	end 'inline'
 	let bytes = __Raw.stringBytes(text)
@@ -248,20 +230,14 @@ function stringAppend(text String, owned bool, part String) returns String
 		if count >= wordBytes 'words'
 			__Raw.storeWord(at, offset: 0, value: __Raw.stringFirstWord(part))
 			let over = __Raw.wrappingSub(count, right: wordBytes)
-			if over > 0 'rest'
-				__Raw.storeWord(at, offset: over, value: inlineLastWord(part, over: over))
-			end 'rest'
+			if over > 0 then __Raw.storeWord(at, offset: over, value: inlineLastWord(part, over: over))
 		end 'words' else 'short'
 			storeInline(at, part: part, count: count)
 		end 'short'
 	end 'held' else 'elsewhere'
-		if count != 0 'some'
-			copyBytes(__Raw.stringFirstWord(part), target: at, count: count)
-		end 'some'
+		if count != 0 then copyBytes(__Raw.stringFirstWord(part), target: at, count: count)
 	end 'elsewhere'
-	if owned and room != bytes 'moved'
-		__Raw.freeStringRoom(bytes)
-	end 'moved'
+	if owned and room != bytes then __Raw.freeStringRoom(bytes)
 	return __Raw.stringOf(room, length: needed, ascii: bothAscii(text, other: part))
 end 'stringAppend'
 
@@ -278,22 +254,16 @@ function streq(left String, right String) returns bool
 		return leftWord == rightWord and __Raw.stringFirstWord(left) == __Raw.stringFirstWord(right)
 	end 'inline'
 	let length = __Raw.stringLength(left)
-	if length != __Raw.stringLength(right) 'lengths'
-		return false
-	end 'lengths'
+	if length != __Raw.stringLength(right) then return false
 	let leftBytes = __Raw.stringBytes(left)
 	let rightBytes = __Raw.stringBytes(right)
 	if length >= wordBytes 'words'
 		var at = 0 as Count
 		while __Raw.wrappingAdd(at, right: wordBytes) <= length 'whole'
-			if __Raw.loadWord(leftBytes, offset: at) != __Raw.loadWord(rightBytes, offset: at) 'differ'
-				return false
-			end 'differ'
+			if __Raw.loadWord(leftBytes, offset: at) != __Raw.loadWord(rightBytes, offset: at) then return false
 			at = __Raw.wrappingAdd(at, right: wordBytes)
 		end 'whole'
-		if at == length 'exact'
-			return true
-		end 'exact'
+		if at == length then return true
 		let last = __Raw.wrappingSub(length, right: wordBytes)
 		return __Raw.loadWord(leftBytes, offset: last) == __Raw.loadWord(rightBytes, offset: last)
 	end 'words'
@@ -303,9 +273,7 @@ function streq(left String, right String) returns bool
 	end 'halves'
 	var at = 0 as Count
 	while at < length 'bytes'
-		if __Raw.loadByte(leftBytes, offset: at) != __Raw.loadByte(rightBytes, offset: at) 'differ'
-			return false
-		end 'differ'
+		if __Raw.loadByte(leftBytes, offset: at) != __Raw.loadByte(rightBytes, offset: at) then return false
 		at = __Raw.wrappingAdd(at, right: 1)
 	end 'bytes'
 	return true
@@ -318,21 +286,15 @@ end 'stringLength'
 
 // stringByteAt is the byte at an index of a string, which panics past the end.
 function stringByteAt(text String, index Count) returns Byte
-	if index >= __Raw.stringLength(text) 'outside'
-		panic("string byte position out of bounds")
-	end 'outside'
-	if isInline(text) 'inline'
-		return inlineByte(text, index: index)
-	end 'inline'
+	if index >= __Raw.stringLength(text) then panic("string byte position out of bounds")
+	if isInline(text) then return inlineByte(text, index: index)
 	return __Raw.loadByte(__Raw.stringFirstWord(text), offset: index)
 end 'stringByteAt'
 
 // stringOfBytes is a new string of a copy of a number of bytes at an address.
 function stringOfBytes(bytes Count, length Count) returns String
 	let room = __Raw.stringRoom(length)
-	if length != 0 'some'
-		copyBytes(bytes, target: room, count: length)
-	end 'some'
+	if length != 0 then copyBytes(bytes, target: room, count: length)
 	return stringOfRoom(room, length: length)
 end 'stringOfBytes'
 
@@ -368,9 +330,7 @@ function bytesAreSimple(bytes Count, length Count) returns bool
 	end 'words'
 	while at < length 'bytes'
 		let byte = __Raw.loadByte(bytes, offset: at)
-		if byte >= byteHighBit or byte == carriageReturn 'other'
-			return false
-		end 'other'
+		if byte >= byteHighBit or byte == carriageReturn then return false
 		at = __Raw.wrappingAdd(at, right: 1)
 	end 'bytes'
 	return true
@@ -434,12 +394,8 @@ function stringFromCString(cs String) returns String
 	while length < size and __Raw.loadByte(bytes, offset: length) != 0 'scan'
 		length = __Raw.wrappingAdd(length, right: 1)
 	end 'scan'
-	if length == 0 'empty'
-		return ""
-	end 'empty'
-	if holdsInline(length) 'short'
-		return stringView(cs, from: 0, length: length)
-	end 'short'
+	if length == 0 then return ""
+	if holdsInline(length) then return stringView(cs, from: 0, length: length)
 	let room = __Raw.stringRoom(length)
 	copyBytes(bytes, target: room, count: length)
 	return stringOfRoom(room, length: length)
@@ -454,9 +410,7 @@ end 'cStringOf'
 // cStringOfBytes is a new zero-terminated copy of a number of bytes at an address, which the caller frees.
 function cStringOfBytes(bytes Count, length Count) returns Count
 	let copy = alloc(__Raw.wrappingAdd(length, right: 1))
-	if length != 0 'some'
-		copyBytes(bytes, target: copy, count: length)
-	end 'some'
+	if length != 0 then copyBytes(bytes, target: copy, count: length)
 	return copy
 end 'cStringOfBytes'
 
@@ -464,9 +418,7 @@ end 'cStringOfBytes'
 function bytesHoldNul(bytes Count, length Count) returns bool
 	var i = 0 as Count
 	while i < length 'bytes'
-		if __Raw.loadByte(bytes, offset: i) == 0 'nul'
-			return true
-		end 'nul'
+		if __Raw.loadByte(bytes, offset: i) == 0 then return true
 		i = __Raw.wrappingAdd(i, right: 1)
 	end 'bytes'
 	return false
@@ -477,9 +429,7 @@ end 'bytesHoldNul'
 // names; a path that holds a NUL is the empty name instead, which names no file or directory, as maxon's runtime reads it. Every
 // system's path goes through this one, `cPathOfBytes` on Linux and macOS and `widePathOfBytes` on Windows.
 function pathExtentOf(bytes Count, length Count) returns Count
-	if bytesHoldNul(bytes, length: length) 'refused'
-		return 0
-	end 'refused'
+	if bytesHoldNul(bytes, length: length) then return 0
 	return length
 end 'pathExtentOf'
 

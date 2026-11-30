@@ -66,31 +66,19 @@ end 'strSub'
 
 // strSequenceLength is how many bytes the sequence that starts with the byte first has; a byte that continues one is its own.
 function strSequenceLength(first Byte) returns Count
-	if first < strLeadTwo 'single'
-		return 1
-	end 'single'
-	if first < strLeadThree 'two'
-		return 2
-	end 'two'
-	if first < strLeadFour 'three'
-		return 3
-	end 'three'
+	if first < strLeadTwo then return 1
+	if first < strLeadThree then return 2
+	if first < strLeadFour then return 3
 	return 4
 end 'strSequenceLength'
 
 // strCodePoint is the code point of the sequence of the given length at a position, whose bytes the string has.
 function strCodePoint(text String, at Count, length Count) returns Count
 	let first = text.byteAt(at) as Count
-	if length == 1 'single'
-		return first
-	end 'single'
+	if length == 1 then return first
 	var mask = strTwoByteMask
-	if length == 3 'three'
-		mask = strThreeByteMask
-	end 'three'
-	if length == 4 'four'
-		mask = strFourByteMask
-	end 'four'
+	if length == 3 then mask = strThreeByteMask
+	if length == 4 then mask = strFourByteMask
 	var code = first and mask
 	for i in 1 upto length 'continuations'
 		let next = text.byteAt(strAdd(at, right: i)) as Count
@@ -128,31 +116,21 @@ end 'strIsSurrogate'
 
 // strRankOfScalar is how many scalar values come before a scalar value.
 function strRankOfScalar(code Count) returns Count
-	if code > strSurrogateLast 'afterSurrogates'
-		return strSub(code, right: strSurrogateCount)
-	end 'afterSurrogates'
+	if code > strSurrogateLast then return strSub(code, right: strSurrogateCount)
 	return code
 end 'strRankOfScalar'
 
 // strScalarOfRank is the scalar value that rank of them come before.
 function strScalarOfRank(rank Count) returns Count
-	if rank >= strSurrogateFirst 'afterSurrogates'
-		return strAdd(rank, right: strSurrogateCount)
-	end 'afterSurrogates'
+	if rank >= strSurrogateFirst then return strAdd(rank, right: strSurrogateCount)
 	return rank
 end 'strScalarOfRank'
 
 // strEncodedLength is how many bytes UTF-8 spells a code point with.
 function strEncodedLength(code Count) returns Count
-	if code < strAsciiCodeLimit 'single'
-		return 1
-	end 'single'
-	if code < strTwoByteLimit 'two'
-		return 2
-	end 'two'
-	if code < strThreeByteLimit 'three'
-		return 3
-	end 'three'
+	if code < strAsciiCodeLimit then return 1
+	if code < strTwoByteLimit then return 2
+	if code < strThreeByteLimit then return 3
 	return 4
 end 'strEncodedLength'
 
@@ -161,12 +139,8 @@ end 'strEncodedLength'
 function strEncodedByte(code Count, length Count, index Count) returns Byte
 	let after = strSub(strSub(length, right: 1), right: index)
 	let bits = code shr (try strContinuationBits * after otherwise panic("a sequence past four bytes"))
-	if index > 0 'continuation'
-		return (strContinuationLead or (bits and strContinuationMask)) as Byte
-	end 'continuation'
-	if length == 1 'single'
-		return try bits as Byte otherwise panic("a code point past a byte")
-	end 'single'
+	if index > 0 then return (strContinuationLead or (bits and strContinuationMask)) as Byte
+	if length == 1 then return try bits as Byte otherwise panic("a code point past a byte")
 	var lead = strLeadFour as Count
 	var mask = strFourByteMask
 	if length == 2 'two'
@@ -196,9 +170,7 @@ end 'strTableDigit'
 
 // strDigitValue is the value of a character of a table of internal/textgen.
 function strDigitValue(character Count) returns Count
-	if character > strTableDigitEscape 'afterEscape'
-		return strSub(strSub(character, right: strTableDigitFirst), right: 1)
-	end 'afterEscape'
+	if character > strTableDigitEscape then return strSub(strSub(character, right: strTableDigitFirst), right: 1)
 	return strSub(character, right: strTableDigitFirst)
 end 'strDigitValue'
 
@@ -216,15 +188,9 @@ end 'strTableEntry'
 // strGraphemeClass is the class of a code point.
 function strGraphemeClass(code Count) returns StrGraphemeClass
 	if code < strAsciiCodeLimit 'ascii'
-		if code == strCarriageReturnCode 'carriageReturn'
-			return StrGraphemeClass.classCarriageReturn
-		end 'carriageReturn'
-		if code == strLineFeedCode 'lineFeed'
-			return StrGraphemeClass.classLineFeed
-		end 'lineFeed'
-		if code < strControlLimit or code == strDeleteCode 'control'
-			return StrGraphemeClass.classControl
-		end 'control'
+		if code == strCarriageReturnCode then return StrGraphemeClass.classCarriageReturn
+		if code == strLineFeedCode then return StrGraphemeClass.classLineFeed
+		if code < strControlLimit or code == strDeleteCode then return StrGraphemeClass.classControl
 		return StrGraphemeClass.classOther
 	end 'ascii'
 	if code >= strHangulSyllableFirst and code <= strHangulSyllableLast 'syllable'
@@ -269,56 +235,36 @@ end 'strHangulJoins'
 // strGraphemeEnd is the byte position where the cluster that starts at a position ends.
 function strGraphemeEnd(text String, start Count) returns Count
 	let size = text.byteLength()
-	if start >= size 'atEnd'
-		return size
-	end 'atEnd'
-	if strKnownSimple(text) 'simple'
-		return strAdd(start, right: 1)
-	end 'simple'
+	if start >= size then return size
+	if strKnownSimple(text) then return strAdd(start, right: 1)
 	let first = text.byteAt(start)
 	if first < strAsciiLimit and first != strCarriageReturn 'plain'
 		let following = strAdd(start, right: 1)
-		if following >= size or text.byteAt(following) < strAsciiLimit 'alone'
-			return following
-		end 'alone'
+		if following >= size or text.byteAt(following) < strAsciiLimit then return following
 	end 'plain'
 	var length = strSequenceLength(first)
-	if length > size - start 'truncated'
-		length = size - start
-	end 'truncated'
+	if length > size - start then length = size - start
 	var before = strGraphemeClass(strCodePoint(text, at: start, length: length))
 	var next = strAdd(start, right: length)
 	var indicators = 0 as Count
-	if before == StrGraphemeClass.classRegionalIndicator 'indicator'
-		indicators = 1
-	end 'indicator'
+	if before == StrGraphemeClass.classRegionalIndicator then indicators = 1
 	// pictures is 1 after a pictograph and the extensions that follow it, and 2 after the joiner that follows those.
 	var pictures = 0 as Count
-	if before == StrGraphemeClass.classPictographic 'picture'
-		pictures = 1
-	end 'picture'
+	if before == StrGraphemeClass.classPictographic then pictures = 1
 	while next < size 'cluster'
 		var step = strSequenceLength(text.byteAt(next))
-		if step > size - next 'cut'
-			step = size - next
-		end 'cut'
+		if step > size - next then step = size - next
 		let after = strGraphemeClass(strCodePoint(text, at: next, length: step))
 		if before == StrGraphemeClass.classCarriageReturn and after == StrGraphemeClass.classLineFeed 'crlf'
 			return strAdd(next, right: step)
 		end 'crlf'
-		if strIsBreakClass(before) or strIsBreakClass(after) 'broken'
-			return next
-		end 'broken'
+		if strIsBreakClass(before) or strIsBreakClass(after) then return next
 		var joined = strHangulJoins(before, after: after) or after == StrGraphemeClass.classExtend or after == StrGraphemeClass.classZeroWidthJoiner or after == StrGraphemeClass.classSpacingMark or before == StrGraphemeClass.classPrepend
-		if after == StrGraphemeClass.classPictographic and pictures == 2 'emoji'
-			joined = true
-		end 'emoji'
+		if after == StrGraphemeClass.classPictographic and pictures == 2 then joined = true
 		if after == StrGraphemeClass.classRegionalIndicator and before == StrGraphemeClass.classRegionalIndicator and indicators mod 2 == 1 'pair'
 			joined = true
 		end 'pair'
-		if not joined 'separate'
-			return next
-		end 'separate'
+		if not joined then return next
 		if after == StrGraphemeClass.classRegionalIndicator 'moreIndicators'
 			indicators = strAdd(indicators, right: 1)
 		end 'moreIndicators' else 'noIndicators'
@@ -342,9 +288,7 @@ end 'strGraphemeEnd'
 // stringCount is the number of grapheme clusters of a string.
 function stringCount(text String) returns Count
 	let size = text.byteLength()
-	if strKnownSimple(text) 'simple'
-		return size
-	end 'simple'
+	if strKnownSimple(text) then return size
 	var at = 0 as Count
 	var clusters = 0 as Count
 	while at < size 'each'
@@ -358,16 +302,12 @@ end 'stringCount'
 // carriage return, so that each grapheme cluster is one byte. A set ASCII bit says so; where it is clear the bytes are
 // scanned, which maxon, which keeps the answer in a field, never does.
 function stringSingleByteGraphemes(text String) returns bool
-	if strKnownSimple(text) 'simple'
-		return true
-	end 'simple'
+	if strKnownSimple(text) then return true
 	let size = text.byteLength()
 	var at = 0 as Count
 	while at < size 'each'
 		let byte = text.byteAt(at)
-		if byte >= strAsciiLimit or byte == strCarriageReturn 'other'
-			return false
-		end 'other'
+		if byte >= strAsciiLimit or byte == strCarriageReturn then return false
 		at = strAdd(at, right: 1)
 	end 'each'
 	return true
@@ -375,15 +315,11 @@ end 'stringSingleByteGraphemes'
 
 // stringIsAscii is maxon's String.isAscii: whether every byte is below 0x80, which a set ASCII bit says too.
 function stringIsAscii(text String) returns bool
-	if strKnownSimple(text) 'simple'
-		return true
-	end 'simple'
+	if strKnownSimple(text) then return true
 	let size = text.byteLength()
 	var at = 0 as Count
 	while at < size 'each'
-		if text.byteAt(at) >= strAsciiLimit 'other'
-			return false
-		end 'other'
+		if text.byteAt(at) >= strAsciiLimit then return false
 		at = strAdd(at, right: 1)
 	end 'each'
 	return true
@@ -391,9 +327,7 @@ end 'stringIsAscii'
 
 // stringGraphemeIndex is the number of clusters that start before a byte position.
 function stringGraphemeIndex(text String, bytePos Count) returns Count
-	if strKnownSimple(text) 'simple'
-		return bytePos if bytePos < text.byteLength() else text.byteLength()
-	end 'simple'
+	if strKnownSimple(text) then return bytePos if bytePos < text.byteLength() else text.byteLength()
 	var at = 0 as Count
 	var clusters = 0 as Count
 	while at < bytePos and at < text.byteLength() 'each'
@@ -407,12 +341,8 @@ end 'stringGraphemeIndex'
 function stringGraphemeBytePos(text String, from Count, count Count) returns Count
 	if strKnownSimple(text) 'simple'
 		let size = text.byteLength()
-		if from >= size 'past'
-			return from
-		end 'past'
-		if count >= strSub(size, right: from) 'end'
-			return size
-		end 'end'
+		if from >= size then return from
+		if count >= strSub(size, right: from) then return size
 		return strAdd(from, right: count)
 	end 'simple'
 	var at = from
@@ -428,9 +358,7 @@ end 'stringGraphemeBytePos'
 function strSequenceLengthAt(text String, at Count) returns Count
 	var length = strSequenceLength(text.byteAt(at))
 	let left = strSub(text.byteLength(), right: at)
-	if length > left 'cut'
-		length = left
-	end 'cut'
+	if length > left then length = left
 	return length
 end 'strSequenceLengthAt'
 
@@ -442,18 +370,14 @@ end 'stringCodePointAt'
 // stringCodePointNext is the byte position of the code point after the one at a position, plus 1, or 0 where there is none.
 function stringCodePointNext(text String, bytePos Count) returns Count
 	let next = strAdd(bytePos, right: strSequenceLengthAt(text, at: bytePos))
-	if next >= text.byteLength() 'last'
-		return 0
-	end 'last'
+	if next >= text.byteLength() then return 0
 	return strAdd(next, right: 1)
 end 'stringCodePointNext'
 
 // stringCodePointCount is the number of code points of a string.
 function stringCodePointCount(text String) returns Count
 	let size = text.byteLength()
-	if strKnownSimple(text) 'simple'
-		return size
-	end 'simple'
+	if strKnownSimple(text) then return size
 	var at = 0 as Count
 	var count = 0 as Count
 	while at < size 'each'
@@ -477,13 +401,9 @@ let strSurrogateSpan = 0x400 as Count
 // stringUtf16Unit is the UTF-16 code unit at a state.
 function stringUtf16Unit(text String, state Count) returns Count
 	let code = stringCodePointAt(text, bytePos: state / strUnitsPerStateStep)
-	if code < strSupplementaryFirst 'single'
-		return code
-	end 'single'
+	if code < strSupplementaryFirst then return code
 	let offset = strSub(code, right: strSupplementaryFirst)
-	if state mod strUnitsPerStateStep == 0 'lead'
-		return strAdd(strLeadSurrogateFirst, right: offset / strSurrogateSpan)
-	end 'lead'
+	if state mod strUnitsPerStateStep == 0 then return strAdd(strLeadSurrogateFirst, right: offset / strSurrogateSpan)
 	return strAdd(strTrailSurrogateFirst, right: offset mod strSurrogateSpan)
 end 'stringUtf16Unit'
 
@@ -494,25 +414,19 @@ function stringUtf16Next(text String, state Count) returns Count
 		return strAdd(state, right: 2)
 	end 'pair'
 	let next = stringCodePointNext(text, bytePos: bytePos)
-	if next == 0 'last'
-		return 0
-	end 'last'
+	if next == 0 then return 0
 	return strAdd(try strSub(next, right: 1) * strUnitsPerStateStep otherwise panic("a text position overflows"), right: 1)
 end 'stringUtf16Next'
 
 // stringUtf16Count is the number of UTF-16 code units of a string.
 function stringUtf16Count(text String) returns Count
 	let size = text.byteLength()
-	if strKnownSimple(text) 'simple'
-		return size
-	end 'simple'
+	if strKnownSimple(text) then return size
 	var at = 0 as Count
 	var count = 0 as Count
 	while at < size 'each'
 		count = strAdd(count, right: 1)
-		if stringCodePointAt(text, bytePos: at) >= strSupplementaryFirst 'pair'
-			count = strAdd(count, right: 1)
-		end 'pair'
+		if stringCodePointAt(text, bytePos: at) >= strSupplementaryFirst then count = strAdd(count, right: 1)
 		at = strAdd(at, right: strSequenceLengthAt(text, at: at))
 	end 'each'
 	return count
@@ -521,9 +435,7 @@ end 'stringUtf16Count'
 // strMatchesAt is whether the bytes of needle are the ones of text from a position, which the text has room for.
 function strMatchesAt(text String, at Count, needle String) returns bool
 	for i in 0 upto needle.byteLength() 'bytes'
-		if text.byteAt(strAdd(at, right: i)) != needle.byteAt(i) 'differ'
-			return false
-		end 'differ'
+		if text.byteAt(strAdd(at, right: i)) != needle.byteAt(i) then return false
 	end 'bytes'
 	return true
 end 'strMatchesAt'
@@ -533,25 +445,15 @@ end 'strMatchesAt'
 function stringFind(text String, needle String, from Count) returns Count
 	let size = text.byteLength()
 	let length = needle.byteLength()
-	if from > size 'past'
-		return 0
-	end 'past'
-	if length == 0 'empty'
-		return strAdd(from, right: 1)
-	end 'empty'
-	if length > size - from 'short'
-		return 0
-	end 'short'
+	if from > size then return 0
+	if length == 0 then return strAdd(from, right: 1)
+	if length > size - from then return 0
 	let firstByte = needle.byteAt(0)
-	if length > size 'longer'
-		return 0
-	end 'longer'
+	if length > size then return 0
 	let last = size - length
 	var at = from
 	while at <= last 'scan'
-		if text.byteAt(at) == firstByte and strMatchesAt(text, at: at, needle: needle) 'found'
-			return strAdd(at, right: 1)
-		end 'found'
+		if text.byteAt(at) == firstByte and strMatchesAt(text, at: at, needle: needle) then return strAdd(at, right: 1)
 		at = strAdd(at, right: 1)
 	end 'scan'
 	return 0
@@ -562,18 +464,12 @@ end 'stringFind'
 function stringFindLast(text String, needle String) returns Count
 	let size = text.byteLength()
 	let length = needle.byteLength()
-	if length == 0 'empty'
-		return strAdd(size, right: 1)
-	end 'empty'
-	if length > size 'short'
-		return 0
-	end 'short'
+	if length == 0 then return strAdd(size, right: 1)
+	if length > size then return 0
 	var candidates = (size - length + 1) as Count
 	while candidates > 0 'scan'
 		let at = candidates - 1
-		if strMatchesAt(text, at: at, needle: needle) 'found'
-			return candidates
-		end 'found'
+		if strMatchesAt(text, at: at, needle: needle) then return candidates
 		candidates = at
 	end 'scan'
 	return 0
@@ -583,13 +479,9 @@ end 'stringFindLast'
 function stringHasAffix(text String, affix String, atEnd bool) returns bool
 	let size = text.byteLength()
 	let length = affix.byteLength()
-	if length > size 'short'
-		return false
-	end 'short'
+	if length > size then return false
 	var at = 0 as Count
-	if atEnd 'end'
-		at = size - length
-	end 'end'
+	if atEnd then at = size - length
 	return strMatchesAt(text, at: at, needle: affix)
 end 'stringHasAffix'
 
@@ -621,9 +513,7 @@ end 'strIn'
 
 // strIsSpace is whether a code point is one of the whitespace and newline characters that trim removes.
 function strIsSpace(code Count) returns bool
-	if code < 0x80 'ascii'
-		return code == 32 or strIn(code, first: 9, last: 13)
-	end 'ascii'
+	if code < 0x80 then return code == 32 or strIn(code, first: 9, last: 13)
 	return code == 0x85 or code == 0xA0 or code == 0x1680 or strIn(code, first: 0x2000, last: 0x200A) or code == 0x2028 or code == 0x2029 or code == 0x202F or code == 0x205F or code == 0x3000
 end 'strIsSpace'
 
@@ -632,9 +522,7 @@ end 'strIsSpace'
 function strClusterIsSpace(text String, start Count, stop Count) returns bool
 	let length = strSequenceLength(text.byteAt(start))
 	let span = strSub(stop, right: start)
-	if span == 2 and text.byteAt(start) == strCarriageReturn 'pair'
-		return true
-	end 'pair'
+	if span == 2 and text.byteAt(start) == strCarriageReturn then return true
 	return span == length and strIsSpace(strCodePoint(text, at: start, length: length))
 end 'strClusterIsSpace'
 
@@ -658,9 +546,7 @@ function stringTrimLast(text String, from Count) returns Count
 	var last = from
 	while at < size 'scan'
 		let stop = strGraphemeEnd(text, start: at)
-		if not strClusterIsSpace(text, start: at, stop: stop) 'kept'
-			last = stop
-		end 'kept'
+		if not strClusterIsSpace(text, start: at, stop: stop) then last = stop
 		at = stop
 	end 'scan'
 	return last
@@ -742,13 +628,9 @@ function formatRepeated(unit String, count Count) returns String
 	var block = unit.clone()
 	var remaining = count
 	while remaining > 0 'halve'
-		if remaining mod 2 == 1 'take'
-			text = "{text}{block}"
-		end 'take'
+		if remaining mod 2 == 1 then text = "{text}{block}"
 		remaining = remaining / 2
-		if remaining > 0 'grow'
-			block = "{block}{block}"
-		end 'grow'
+		if remaining > 0 then block = "{block}{block}"
 	end 'halve'
 	return text
 end 'formatRepeated'
@@ -757,13 +639,9 @@ end 'formatRepeated'
 // and spaces fill before it.
 function formatField(sign String, digits String, width Count, zeroFill bool) returns String
 	let used = strAdd(sign.byteLength(), right: digits.byteLength())
-	if width <= used 'wideEnough'
-		return "{sign}{digits}"
-	end 'wideEnough'
+	if width <= used then return "{sign}{digits}"
 	let fill = strSub(width, right: used)
-	if zeroFill 'zeros'
-		return "{sign}{formatRepeated("0", count: fill)}{digits}"
-	end 'zeros'
+	if zeroFill then return "{sign}{formatRepeated("0", count: fill)}{digits}"
 	return "{formatRepeated(" ", count: fill)}{sign}{digits}"
 end 'formatField'
 
@@ -777,9 +655,7 @@ function formatInteger(n Count, radix Count, flags Count, width Count) returns S
 		magnitude = strAdd(not n, right: 1)
 	end 'negative'
 	var letters = fmtDigitsLower
-	if (flags and fmtUppercase) != 0 'upper'
-		letters = fmtDigitsUpper
-	end 'upper'
+	if (flags and fmtUppercase) != 0 then letters = fmtDigitsUpper
 	var digits = ""
 	var rest = magnitude
 	var more = true
@@ -790,9 +666,7 @@ function formatInteger(n Count, radix Count, flags Count, width Count) returns S
 		more = rest > 0
 	end 'places'
 	var sign = ""
-	if negative 'minus'
-		sign = "-"
-	end 'minus'
+	if negative then sign = "-"
 	return formatField(sign, digits: digits, width: width, zeroFill: (flags and fmtZeroFill) != 0)
 end 'formatInteger'
 
@@ -807,30 +681,14 @@ end 'formatPadded'
 
 // formatEscape is how a quoted text spells the byte b, or "" for a byte that is written as it is.
 function formatEscape(b Byte, single bool) returns String
-	if b == fmtBackslash 'backslash'
-		return "\\\\"
-	end 'backslash'
-	if single and b == fmtSingleQuote 'single'
-		return "\\'"
-	end 'single'
-	if not single and b == fmtDoubleQuote 'double'
-		return "\\\""
-	end 'double'
-	if not single and b == fmtOpenBrace 'open'
-		return "\\\{"
-	end 'open'
-	if not single and b == fmtCloseBrace 'close'
-		return "\\\}"
-	end 'close'
-	if b == fmtNewline 'newline'
-		return "\\n"
-	end 'newline'
-	if b == fmtReturn 'return'
-		return "\\r"
-	end 'return'
-	if b == fmtTab 'tab'
-		return "\\t"
-	end 'tab'
+	if b == fmtBackslash then return "\\\\"
+	if single and b == fmtSingleQuote then return "\\'"
+	if not single and b == fmtDoubleQuote then return "\\\""
+	if not single and b == fmtOpenBrace then return "\\\{"
+	if not single and b == fmtCloseBrace then return "\\\}"
+	if b == fmtNewline then return "\\n"
+	if b == fmtReturn then return "\\r"
+	if b == fmtTab then return "\\t"
 	if b < fmtFirstPrintable or b == fmtDelete 'control'
 		let high = (b as Count) / 16
 		let low = (b as Count) mod 16
@@ -843,9 +701,7 @@ end 'formatEscape'
 // literal spells, in a field of at least width columns that spaces fill before it.
 function formatQuoted(text String, single bool, width Count) returns String
 	var mark = "\""
-	if single 'singleMark'
-		mark = "'"
-	end 'singleMark'
+	if single then mark = "'"
 	let size = text.byteLength()
 	var quoted = ""
 	var done = 0 as Count
@@ -858,9 +714,7 @@ function formatQuoted(text String, single bool, width Count) returns String
 	end 'each'
 	quoted = "{mark}{quoted}{text.sliceBytes(done, endPos: size)}{mark}"
 	let columns = stringCount(quoted)
-	if width <= columns 'wideEnough'
-		return quoted
-	end 'wideEnough'
+	if width <= columns then return quoted
 	return "{formatRepeated(" ", count: strSub(width, right: columns))}{quoted}"
 end 'formatQuoted'
 
@@ -886,34 +740,22 @@ end 'formatIncremented'
 // formatFixed is a float written with exactly precision places after the point, from the exact decimal of its magnitude
 // (ftoaExact) rounded half to even, with a minus where it is negative. An infinity and a NaN have no places.
 function formatFixed(magnitude String, negative bool, precision Count) returns String
-	if magnitude == "nan" 'nan'
-		return "nan"
-	end 'nan'
+	if magnitude == "nan" then return "nan"
 	var sign = ""
-	if negative 'minus'
-		sign = "-"
-	end 'minus'
-	if magnitude == "inf" 'inf'
-		return "{sign}inf"
-	end 'inf'
+	if negative then sign = "-"
+	if magnitude == "inf" then return "{sign}inf"
 	let size = magnitude.byteLength()
 	var point = size
 	for i in 0 upto size 'find'
-		if magnitude.byteAt(i) == fmtPoint and point == size 'found'
-			point = i
-		end 'found'
+		if magnitude.byteAt(i) == fmtPoint and point == size then point = i
 	end 'find'
 	let whole = magnitude.sliceBytes(0, endPos: point)
 	var after = size
-	if point < size 'fraction'
-		after = strAdd(point, right: 1)
-	end 'fraction'
+	if point < size then after = strAdd(point, right: 1)
 	let fraction = magnitude.sliceBytes(after, endPos: size)
 	let places = fraction.byteLength()
 	if places <= precision 'exact'
-		if precision == 0 'none'
-			return "{sign}{whole}"
-		end 'none'
+		if precision == 0 then return "{sign}{whole}"
 		return "{sign}{whole}.{fraction}{formatRepeated("0", count: strSub(precision, right: places))}"
 	end 'exact'
 	let kept = fraction.sliceBytes(0, endPos: precision)
@@ -921,9 +763,7 @@ function formatFixed(magnitude String, negative bool, precision Count) returns S
 	var up = next > fmtFive
 	if next == fmtFive 'tie'
 		for i in strAdd(precision, right: 1) upto places 'below'
-			if fraction.byteAt(i) != fmtZeroDigit 'more'
-				up = true
-			end 'more'
+			if fraction.byteAt(i) != fmtZeroDigit then up = true
 		end 'below'
 		if not up 'even'
 			var last = fmtZeroDigit
@@ -936,12 +776,8 @@ function formatFixed(magnitude String, negative bool, precision Count) returns S
 		end 'even'
 	end 'tie'
 	var digits = "{whole}{kept}"
-	if up 'round'
-		digits = formatIncremented(digits)
-	end 'round'
-	if precision == 0 'wholeOnly'
-		return "{sign}{digits}"
-	end 'wholeOnly'
+	if up then digits = formatIncremented(digits)
+	if precision == 0 then return "{sign}{digits}"
 	let cut = strSub(digits.byteLength(), right: precision)
 	return "{sign}{digits.sliceBytes(0, endPos: cut)}.{digits.sliceBytes(cut, endPos: digits.byteLength())}"
 end 'formatFixed'

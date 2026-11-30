@@ -54,15 +54,9 @@ let aesHashQuarterMask = 0xFFFFFFFF as AesBits
 // aesHashSpan is the AES tier's fold of the count bytes at an address under a seed. Each class of length is a function of
 // its own, so that only the long ones save the vector registers their lanes take that a call keeps.
 function aesHashSpan(input Count, count Count, seed Count) returns Count
-	if count <= aesHashTailBytes 'tail'
-		return aesHashTail(input, count: count, seed: seed)
-	end 'tail'
-	if count <= aesHashPairBytes 'pair'
-		return aesHashPair(input, count: count, seed: seed)
-	end 'pair'
-	if count <= aesHashQuadBytes 'quad'
-		return aesHashQuad(input, count: count, seed: seed)
-	end 'quad'
+	if count <= aesHashTailBytes then return aesHashTail(input, count: count, seed: seed)
+	if count <= aesHashPairBytes then return aesHashPair(input, count: count, seed: seed)
+	if count <= aesHashQuadBytes then return aesHashQuad(input, count: count, seed: seed)
 	return aesHashOctets(input, count: count, seed: seed)
 end 'aesHashSpan'
 

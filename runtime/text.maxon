@@ -81,25 +81,19 @@ end 'byteAt'
 
 // unitAt is the UTF-16 unit at an index of a text at an address.
 function unitAt(address Count, index Count) returns Count
-	if index >= textUnitLimit 'outside'
-		panic("text too long to convert")
-	end 'outside'
+	if index >= textUnitLimit then panic("text too long to convert")
 	return __Raw.loadWord16(address, offset: index * wideUnitBytes)
 end 'unitAt'
 
 function storeUnit(address Count, index Count, value Count)
-	if index >= textUnitLimit 'outside'
-		panic("text too long to convert")
-	end 'outside'
+	if index >= textUnitLimit then panic("text too long to convert")
 	__Raw.storeWord16(address, offset: index * wideUnitBytes, value: value)
 end 'storeUnit'
 
 // continuationAt is whether the byte ahead of an index is in range lowest..highest, which a byte past the end never is.
 function continuationAt(source Count, index Count, ahead Count, byteLength Count, lowest Count, highest Count) returns bool
 	let position = __Raw.wrappingAdd(index, right: ahead)
-	if position >= byteLength 'truncated'
-		return false
-	end 'truncated'
+	if position >= byteLength then return false
 	let value = byteAt(source, offset: position)
 	return value >= lowest and value <= highest
 end 'continuationAt'
@@ -108,12 +102,8 @@ end 'continuationAt'
 // starts none: a stray continuation, an overlong or surrogate or out-of-range encoding, or a sequence cut short.
 function utf8SequenceWidth(source Count, index Count, byteLength Count) returns Count
 	let lead = byteAt(source, offset: index)
-	if lead < asciiLimit 'ascii'
-		return 1
-	end 'ascii'
-	if lead < twoByteLeadFloor 'strayOrOverlong'
-		return 0
-	end 'strayOrOverlong'
+	if lead < asciiLimit then return 1
+	if lead < twoByteLeadFloor then return 0
 	if lead < threeByteLead 'twoByte'
 		if continuationAt(source, index: index, ahead: 1, byteLength: byteLength, lowest: continuationFloor, highest: continuationCeiling) 'complete'
 			return 2
@@ -149,9 +139,7 @@ end 'payloadAt'
 // utf8Codepoint is the code point of the well-formed sequence of a width that starts at an index.
 function utf8Codepoint(source Count, index Count, width Count) returns Count
 	let lead = byteAt(source, offset: index)
-	if width == 1 'oneByte'
-		return lead
-	end 'oneByte'
+	if width == 1 then return lead
 	if width == 2 'twoByte'
 		return ((lead mod (twoByteLeadMask + 1)) * payloadSpan) + payloadAt(source, index: index, ahead: 1)
 	end 'twoByte'
@@ -183,9 +171,7 @@ end 'storeNextByte'
 // range, so that the stored value is known to fit a byte.
 function storeUtf8(dst Count, offset Count, codepoint Count) returns Count
 	var at = offset
-	if codepoint < asciiLimit 'oneByte'
-		return storeNextByte(dst, offset: at, value: codepoint mod asciiLimit)
-	end 'oneByte'
+	if codepoint < asciiLimit then return storeNextByte(dst, offset: at, value: codepoint mod asciiLimit)
 	if codepoint < twoByteCeiling 'twoByte'
 		at = storeNextByte(dst, offset: at, value: twoByteLead + (codepoint shr continuationPayloadBits) mod (twoByteLeadMask + 1))
 		return storeNextByte(dst, offset: at, value: continuationFloor + codepoint mod (continuationPayloadMask + 1))
@@ -264,9 +250,7 @@ end 'wideOf'
 
 // wideOfBytes is a new zero-terminated UTF-16 copy of the length bytes of UTF-8 text at an address, which the caller frees.
 function wideOfBytes(source Count, length Count) returns Count
-	if length >= textUnitLimit 'outside'
-		panic("text too long to convert")
-	end 'outside'
+	if length >= textUnitLimit then panic("text too long to convert")
 	let wide = alloc((length + 1) * wideUnitBytes)
 	_ = utf16FromUtf8(source, byteLength: length, dst: wide)
 	return wide
@@ -274,9 +258,7 @@ end 'wideOfBytes'
 
 // stringOfUnits is a new string of the UTF-8 form of a UTF-16 text.
 function stringOfUnits(source Count, units Count) returns String
-	if units >= textUnitLimit 'outside'
-		panic("text too long to convert")
-	end 'outside'
+	if units >= textUnitLimit then panic("text too long to convert")
 	let room = __Raw.stringRoom(units * maxUtf8BytesPerUnit)
 	let written = utf8FromUtf16(source, units: units, dst: room)
 	return stringOfRoom(room, length: written)

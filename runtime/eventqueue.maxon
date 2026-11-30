@@ -199,9 +199,7 @@ function eventProcessOrphan(entry Count, pid Count)
 			orphanReap(pid)
 			ended = true
 		end 'unwatched'
-		if ended and __Raw.atomicExchange(entry, offset: entryOrphanOffset, value: 0) != 0 'ours'
-			eventProcessFree(entry)
-		end 'ours'
+		if ended and __Raw.atomicExchange(entry, offset: entryOrphanOffset, value: 0) != 0 then eventProcessFree(entry)
 	#endif
 end 'eventProcessOrphan'
 
@@ -209,9 +207,7 @@ end 'eventProcessOrphan'
 	// takeOrphan is what the take of an event of an entry does where the entry's process was given up (eventProcessOrphan), and says
 	// whether the entry was one: it waits for the process, which the event says has ended or is ending, and gives the entry back.
 	function takeOrphan(scheduler Count, entry Count) returns bool
-		if __Raw.loadAcquire(entry, offset: entryOrphanOffset) == 0 'none'
-			return false
-		end 'none'
+		if __Raw.loadAcquire(entry, offset: entryOrphanOffset) == 0 then return false
 		let pid = __Raw.atomicExchange(entry, offset: entryOrphanOffset, value: 0)
 		if pid != 0 'claimed'
 			orphanReap(pid)
@@ -251,12 +247,8 @@ end 'eventWait'
 function eventWaitOnce(scheduler Count, g Count, entry Count, mode Count, deadline Count, ending bool) returns Count
 	let context = __Raw.threadContext()
 	if ending 'early'
-		if __Raw.loadAcquire(entry, offset: entryClosingOffset) == set 'closing'
-			return eventClosed
-		end 'closing'
-		if isCancelled(g) 'cancelled'
-			return eventCancelled
-		end 'cancelled'
+		if __Raw.loadAcquire(entry, offset: entryClosingOffset) == set then return eventClosed
+		if isCancelled(g) then return eventCancelled
 	end 'early'
 	if __Raw.compareExchange(entry, offset: mode, expected: eventQueued, desired: eventNobody) == eventQueued 'kept'
 		#if os(Windows)
@@ -264,18 +256,14 @@ function eventWaitOnce(scheduler Count, g Count, entry Count, mode Count, deadli
 		#endif
 		return eventReady
 	end 'kept'
-	if deadline != eventNoDeadline and deadline <= nanotime(context) 'past'
-		return eventExpired
-	end 'past'
+	if deadline != eventNoDeadline and deadline <= nanotime(context) then return eventExpired
 	#if os(Windows)
 		if ending and __Raw.loadWord(entry, offset: entryKindOffset) == entryKindSocket and not pollWant(entry, mode: mode) 'unpolled'
 			return eventClosed
 		end 'unpolled'
 	#endif
 	_ = __Raw.atomicExchange(g, offset: greenEventOffset, value: __Raw.wrappingAdd(entry, right: mode))
-	if deadline != eventNoDeadline 'timer'
-		_ = greenTimerArm(context, g: g, due: deadline, checkCancel: false)
-	end 'timer'
+	if deadline != eventNoDeadline then _ = greenTimerArm(context, g: g, due: deadline, checkCancel: false)
 	if __Raw.compareExchange(entry, offset: mode, expected: eventNobody, desired: g) == eventNobody 'wait'
 		// An eviction or a cancel that came before the state word was the green thread's found no waiter to ready, and is
 		// seen now: the green thread claims its own wake, or parks for the ready of the claim that came first.
@@ -302,21 +290,11 @@ function eventWaitOnce(scheduler Count, g Count, entry Count, mode Count, deadli
 	// An event that came is in the word whatever claimed the wake before or after it (it replaces the claim), and a wait that took
 	// it reports it, cancelled or not: a cancel that came after the event must not turn its completion into a cancel, which
 	// no completion would follow.
-	if state == eventQueued 'taken'
-		return eventTaken(entry, mode: mode, g: g, ending: ending)
-	end 'taken'
-	if ending and isCancelled(g) 'cancelledWait'
-		return eventCancelled
-	end 'cancelledWait'
-	if state == eventClaimedByDeadline 'expired'
-		return eventExpired
-	end 'expired'
-	if state == eventClaimedByClose 'closed'
-		return eventClosed
-	end 'closed'
-	if state == eventClaimedByCancel 'cancelled'
-		return eventCancelled
-	end 'cancelled'
+	if state == eventQueued then return eventTaken(entry, mode: mode, g: g, ending: ending)
+	if ending and isCancelled(g) then return eventCancelled
+	if state == eventClaimedByDeadline then return eventExpired
+	if state == eventClaimedByClose then return eventClosed
+	if state == eventClaimedByCancel then return eventCancelled
 	return eventReady
 end 'eventWaitOnce'
 
@@ -352,32 +330,22 @@ end 'parkOnEvent'
 // after its timer is cleared, both under its timer lock (greenTimerArm, greenTimerClear).
 function claimEventWake(g Count, claim Count) returns bool
 	let slot = __Raw.loadWord(g, offset: greenEventOffset)
-	if slot == 0 'none'
-		return true
-	end 'none'
+	if slot == 0 then return true
 	return __Raw.compareExchange(slot, offset: 0, expected: g, desired: claim) == g
 end 'claimEventWake'
 
 // claimWaiter readies the green thread that waits in a state word, once the claim of its wake is in it.
 function claimWaiter(context Count, slot Count, claim Count)
 	let waiter = __Raw.atomicAdd(slot, offset: 0, value: 0)
-	if waiter <= eventClaimedByCancel or isArmedWord(waiter) 'nobody'
-		return
-	end 'nobody'
-	if __Raw.compareExchange(slot, offset: 0, expected: waiter, desired: claim) == waiter 'claimed'
-		ready(context, g: waiter)
-	end 'claimed'
+	if waiter <= eventClaimedByCancel or isArmedWord(waiter) then return
+	if __Raw.compareExchange(slot, offset: 0, expected: waiter, desired: claim) == waiter then ready(context, g: waiter)
 end 'claimWaiter'
 
 // cancelEventWait ends the wait of a cancelled coroutine on an event entry, if it waits on one (asyncCancel).
 function cancelEventWait(context Count, g Count)
 	let slot = __Raw.atomicAdd(g, offset: greenEventOffset, value: 0)
-	if slot == 0 'none'
-		return
-	end 'none'
-	if __Raw.compareExchange(slot, offset: 0, expected: g, desired: eventClaimedByCancel) == g 'claimed'
-		ready(context, g: g)
-	end 'claimed'
+	if slot == 0 then return
+	if __Raw.compareExchange(slot, offset: 0, expected: g, desired: eventClaimedByCancel) == g then ready(context, g: g)
 end 'cancelEventWait'
 
 // eventQueuedInto is what an event of a mode of an entry does: the state word is signalled, and the green thread
@@ -395,12 +363,8 @@ function eventQueuedInto(entry Count, mode Count, list Count) returns Count
 		_ = __Raw.compareExchange(entry, offset: mode, expected: eventQueued, desired: eventNobody)
 		return armedDelivered(__Raw.wrappingSub(waiter, right: postedEntryTag), list: list)
 	end 'armedSince'
-	if waiter <= eventClaimedByCancel 'nobody'
-		return list
-	end 'nobody'
-	if not markReady(waiter) 'running'
-		return list
-	end 'running'
+	if waiter <= eventClaimedByCancel then return list
+	if not markReady(waiter) then return list
 	setEntryLink(waiter, next: list)
 	return waiter
 end 'eventQueuedInto'
@@ -459,9 +423,7 @@ function eventDisarm(entry Count, mode Count, record Count) returns bool
 	stepLive(context, change: stepDown)
 	_ = __Raw.atomicAdd(__Raw.loadWord(context, offset: contextSchedulerOffset), offset: schedEventWaitersOffset, value: stepDown)
 	#if os(Windows)
-		if __Raw.loadWord(entry, offset: entryKindOffset) == entryKindSocket 'socket'
-			pollDisarm(entry, mode: mode)
-		end 'socket'
+		if __Raw.loadWord(entry, offset: entryKindOffset) == entryKindSocket then pollDisarm(entry, mode: mode)
 	#endif
 	return true
 end 'eventDisarm'
@@ -470,9 +432,7 @@ end 'eventDisarm'
 // process's entries have a list of their own, since a notification that the system keeps for one of them may arrive after the
 // entry is free, and it would be taken for an event of another kind of entry if one of those were made of it.
 function freeListOf(kind Count) returns Count
-	if kind == entryKindProcess 'process'
-		return schedProcessEntryFreeOffset
-	end 'process'
+	if kind == entryKindProcess then return schedProcessEntryFreeOffset
 	return schedEntryFreeOffset
 end 'freeListOf'
 
@@ -485,9 +445,7 @@ function entryTake(scheduler Count, kind Count, handle Count) returns Count
 		__Raw.storeWord(scheduler, offset: list, value: __Raw.loadWord(entry, offset: entryLinkOffset))
 	end 'reused'
 	unlockScheduler(scheduler)
-	if entry == noEntry 'made'
-		entry = entryBlockMake(scheduler, list: list)
-	end 'made'
+	if entry == noEntry then entry = entryBlockMake(scheduler, list: list)
 	__Raw.storeWord(entry, offset: entryHandleOffset, value: handle)
 	__Raw.storeWord(entry, offset: entryClosingOffset, value: unset)
 	__Raw.storeWord(entry, offset: entryWaitingOffset, value: 0)
@@ -543,18 +501,14 @@ end 'eventWaitCut'
 // is never woken for early.
 function eventWaitArgument(context Count, delay Count) returns Count
 	#if os(macOS)
-		if delay == takeEventsForever 'forever'
-			return noTimeout
-		end 'forever'
+		if delay == takeEventsForever then return noTimeout
 		let cut = eventWaitCut(delay)
 		let timeout = __Raw.wrappingAdd(threadBlockSwitch(context), right: threadBlockClockOffset)
 		__Raw.storeWord(timeout, offset: 0, value: cut / nanosPerSecond)
 		__Raw.storeWord(timeout, offset: wordBytes, value: cut mod nanosPerSecond)
 		return timeout
 	#else
-		if delay == takeEventsForever 'forever'
-			return eventWaitForeverMillis
-		end 'forever'
+		if delay == takeEventsForever then return eventWaitForeverMillis
 		let cut = eventWaitCut(delay)
 		return __Raw.wrappingAdd(cut, right: nanosPerMilli - 1) / nanosPerMilli
 	#endif
@@ -666,9 +620,7 @@ end 'tookBreak'
 	// initEventQueue makes the completion port.
 	function initEventQueue(scheduler Count)
 		let port = __Raw.callImport4("CreateIoCompletionPort", arg1: invalidHandle, arg2: 0, arg3: 0, arg4: anyConcurrency)
-		if port == 0 'failed'
-			panic("cannot make the event queue's completion port")
-		end 'failed'
+		if port == 0 then panic("cannot make the event queue's completion port")
 		__Raw.storeWord(scheduler, offset: schedEventQueueOffset, value: port)
 		initWaitTimer(scheduler)
 	end 'initEventQueue'
@@ -709,13 +661,9 @@ end 'tookBreak'
 	// takes it back, timeEndPeriod, while every processor is idle; this runtime does not).
 	function askFineTimerTick()
 		let multimedia = libraryLoad("winmm.dll")
-		if multimedia == 0 'unloaded'
-			return
-		end 'unloaded'
+		if multimedia == 0 then return
 		let begin = libraryFunction(multimedia, name: "timeBeginPeriod")
-		if begin != 0 'found'
-			_ = __Raw.callHost1(begin, arg1: 1)
-		end 'found'
+		if begin != 0 then _ = __Raw.callHost1(begin, arg1: 1)
 	end 'askFineTimerTick'
 
 	// eventTimerQueue has the wait timer expire a delay of nanoseconds from now, as Go's netpollQueueTimer does: it cancels the
@@ -725,13 +673,9 @@ end 'tookBreak'
 	// system could not cancel yet, which a break that came with the timer's expiry leaves, or a call that failed).
 	function eventTimerQueue(scheduler Count, delay Count) returns bool
 		let packet = __Raw.loadWord(scheduler, offset: schedWaitPacketOffset)
-		if packet == 0 'none'
-			return false
-		end 'none'
+		if packet == 0 then return false
 		let cancelled = dword(__Raw.callHost2(__Raw.loadWord(scheduler, offset: schedWaitCancelOffset), arg1: packet, arg2: 1))
-		if cancelled != statusSuccess and cancelled != statusCancelled 'pending'
-			return false
-		end 'pending'
+		if cancelled != statusSuccess and cancelled != statusCancelled then return false
 		let timer = __Raw.loadWord(scheduler, offset: schedWaitTimerOffset)
 		var due = __Raw.wrappingSub(0, right: delay / waitTimerUnitNanos)
 		if __Raw.callImport6("SetWaitableTimer", arg1: timer, arg2: __Raw.addressOf(due), arg3: 0, arg4: 0, arg5: 0, arg6: 0) == 0 'unset'
@@ -754,9 +698,7 @@ end 'tookBreak'
 			return noGreen
 		end 'expired'
 		if __Raw.callImport6("GetQueuedCompletionStatusEx", arg1: __Raw.loadWord(scheduler, offset: schedEventQueueOffset), arg2: entries, arg3: eventSlots, arg4: __Raw.addressOf(got), arg5: wait, arg6: notAlertable) == 0 'none'
-			if dword(__Raw.callImport0("GetLastError")) == waitTimeout 'timedOut'
-				return noGreen
-			end 'timedOut'
+			if dword(__Raw.callImport0("GetLastError")) == waitTimeout then return noGreen
 			panic("the event queue's wait failed")
 		end 'none'
 		var list = noGreen
@@ -770,9 +712,7 @@ end 'tookBreak'
 					list = pollCompleted(__Raw.loadWord(entry, offset: windowsEntryOverlappedOffset), list: list)
 				end 'poll' else 'operation'
 					// The wait timer's expiry ends the wait and names no event: the thread looks at its timers.
-					if key != eventTimerKey 'event'
-						list = eventQueuedForCompletion(entry, key: key, list: list)
-					end 'event'
+					if key != eventTimerKey then list = eventQueuedForCompletion(entry, key: key, list: list)
 				end 'operation'
 			end 'completion'
 			entry = __Raw.wrappingAdd(entry, right: windowsEntryBytes)
@@ -796,14 +736,10 @@ end 'tookBreak'
 				__Raw.storeRelease(key, offset: processExitedWordOffset, value: set)
 				return eventQueuedInto(key, mode: eventRead, list: list)
 			end 'exited'
-			if message == jobMessageActiveProcessZero 'empty'
-				return eventQueuedInto(key, mode: eventRead, list: list)
-			end 'empty'
+			if message == jobMessageActiveProcessZero then return eventQueuedInto(key, mode: eventRead, list: list)
 			return list
 		end 'process'
-		if kind == entryKindUser 'user'
-			return eventQueuedInto(key, mode: eventRead, list: list)
-		end 'user'
+		if kind == entryKindUser then return eventQueuedInto(key, mode: eventRead, list: list)
 		if kind == entryKindHandle and overlapped == __Raw.wrappingAdd(key, right: entryWriteOverlappedOffset) 'write'
 			return eventQueuedInto(key, mode: eventWrite, list: list)
 		end 'write'
@@ -854,9 +790,7 @@ end 'tookBreak'
 
 	// overlappedOf is the OVERLAPPED of a mode of a handle's entry, as it is.
 	function overlappedOf(entry Count, mode Count) returns Count
-		if mode == eventWrite 'write'
-			return __Raw.wrappingAdd(entry, right: entryWriteOverlappedOffset)
-		end 'write'
+		if mode == eventWrite then return __Raw.wrappingAdd(entry, right: entryWriteOverlappedOffset)
 		return __Raw.wrappingAdd(entry, right: entryReadOverlappedOffset)
 	end 'overlappedOf'
 
@@ -874,9 +808,7 @@ end 'tookBreak'
 
 	// pendingMarkOf is the mark of a mode.
 	function pendingMarkOf(mode Count) returns Count
-		if mode == eventWrite 'write'
-			return writePendingMark
-		end 'write'
+		if mode == eventWrite then return writePendingMark
 		return readPendingMark
 	end 'pendingMarkOf'
 
@@ -886,9 +818,7 @@ end 'tookBreak'
 		while true 'change'
 			let old = __Raw.loadAcquire(entry, offset: entryPendingOffset)
 			let next = (old or mark) if marked else __Raw.wrappingSub(old or mark, right: mark)
-			if __Raw.compareExchange(entry, offset: entryPendingOffset, expected: old, desired: next) == old 'changed'
-				return
-			end 'changed'
+			if __Raw.compareExchange(entry, offset: entryPendingOffset, expected: old, desired: next) == old then return
 		end 'change'
 	end 'pendingMarked'
 
@@ -903,12 +833,8 @@ end 'tookBreak'
 	// operation that its OVERLAPPED still says is pending was not the one that completed: the event was one that an earlier
 	// operation of the entry left (a wake whose call finds nothing), and the operation is in flight yet.
 	function completionTaken(entry Count, mode Count)
-		if __Raw.loadWord(entry, offset: entryKindOffset) != entryKindHandle 'other'
-			return
-		end 'other'
-		if dword(__Raw.loadWord(overlappedOf(entry, mode: mode), offset: 0)) == overlappedPending 'stale'
-			return
-		end 'stale'
+		if __Raw.loadWord(entry, offset: entryKindOffset) != entryKindHandle then return
+		if dword(__Raw.loadWord(overlappedOf(entry, mode: mode), offset: 0)) == overlappedPending then return
 		pendingMarked(entry, mode: mode, marked: false)
 	end 'completionTaken'
 
@@ -927,9 +853,7 @@ end 'tookBreak'
 		while completed != eventReady 'completion'
 			completed = eventWaitOnce(scheduler, g: g, entry: entry, mode: mode, deadline: eventNoDeadline, ending: false)
 		end 'completion'
-		if dword(__Raw.loadWord(overlapped, offset: 0)) == statusCancelled 'cancelled'
-			return status
-		end 'cancelled'
+		if dword(__Raw.loadWord(overlapped, offset: 0)) == statusCancelled then return status
 		return eventReady
 	end 'cancelPending'
 
@@ -950,13 +874,9 @@ end 'tookBreak'
 	// is reported ready once the process itself has exited (processHasExited), whatever the rest of the tree does.
 	function processWatch(scheduler Count, process Count) returns Count
 		let id = dword(__Raw.callImport1("GetProcessId", arg1: process))
-		if id == 0 'unnamed'
-			return noEntry
-		end 'unnamed'
+		if id == 0 then return noEntry
 		let job = __Raw.callImport2("CreateJobObjectW", arg1: noSecurity, arg2: noName)
-		if job == 0 'refused'
-			return noEntry
-		end 'refused'
+		if job == 0 then return noEntry
 		let entry = entryTake(scheduler, kind: entryKindProcess, handle: job)
 		__Raw.storeWord(entry, offset: processIdWordOffset, value: id)
 		__Raw.storeRelease(entry, offset: processExitedWordOffset, value: unset)
@@ -995,9 +915,7 @@ end 'tookBreak'
 			held = dword(__Raw.callImport4("SetInformationJobObject", arg1: job, arg2: jobAssociateCompletionPort, arg3: record, arg4: wordBytes + wordBytes)) != 0
 			free(record)
 		end 'associate'
-		if held 'assign'
-			held = dword(__Raw.callImport2("AssignProcessToJobObject", arg1: job, arg2: process)) != 0
-		end 'assign'
+		if held then held = dword(__Raw.callImport2("AssignProcessToJobObject", arg1: job, arg2: process)) != 0
 		return held
 	end 'jobHolds'
 

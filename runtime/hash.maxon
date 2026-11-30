@@ -94,9 +94,7 @@ end 'drawHashSeed'
 function processHashState() returns Count
 	let context = __Raw.threadContext()
 	let state = __Raw.loadAcquire(context, offset: contextHashOffset)
-	if state != noBox 'found'
-		return state
-	end 'found'
+	if state != noBox then return state
 	return processHashStateFirst(context)
 end 'processHashState'
 
@@ -117,9 +115,7 @@ function processHashStateFirst(context Count) returns Count
 			state = made
 		end 'won'
 	end 'make'
-	if context != main 'cache'
-		__Raw.storeRelease(context, offset: contextHashOffset, value: state)
-	end 'cache'
+	if context != main then __Raw.storeRelease(context, offset: contextHashOffset, value: state)
 	return state
 end 'processHashStateFirst'
 
@@ -127,9 +123,7 @@ end 'processHashStateFirst'
 // runs then.
 function mainContext(context Count) returns Count
 	let scheduler = __Raw.loadWord(context, offset: contextSchedulerOffset)
-	if scheduler == noBox 'main'
-		return context
-	end 'main'
+	if scheduler == noBox then return context
 	return __Raw.loadWord(scheduler, offset: schedMainThreadOffset)
 end 'mainContext'
 
@@ -157,9 +151,7 @@ function makeHashState() returns Count
 	__Raw.storeWord(state, offset: hashSecretOffset, value: secret)
 	__Raw.storeWord(state, offset: hashTierOffset, value: tier)
 	var seed = hashEmptyFold(secret as HashWord) as Count
-	if tier == hashTierAes 'aes'
-		seed = aesHashSpan(0, count: 0, seed: secret)
-	end 'aes'
+	if tier == hashTierAes then seed = aesHashSpan(0, count: 0, seed: secret)
 	__Raw.storeWord(state, offset: hashSeedOffset, value: seed)
 	return state
 end 'makeHashState'
@@ -168,35 +160,23 @@ end 'makeHashState'
 // room; a name that is no tier, or a tier the processor cannot run, ends the process with maxon's message and exit code 1.
 function chooseHashTier(room Count) returns Count
 	var best = hashTierSoftware
-	if cpuHasAes() 'aes'
-		best = hashTierAes
-	end 'aes'
+	if cpuHasAes() then best = hashTierAes
 	let length = osEnvironmentBytes(hashTierVariable, room: room, capacity: hashPinBytes)
-	if length == 0 'unset'
-		return best
-	end 'unset'
-	if hashTierNamed(room, length: length, name: hashTierSoftwareName) 'software'
-		return hashTierSoftware
-	end 'software'
+	if length == 0 then return best
+	if hashTierNamed(room, length: length, name: hashTierSoftwareName) then return hashTierSoftware
 	if not hashTierNamed(room, length: length, name: hashTierAesName) 'unknown'
 		refuseHashTier(room, length: length, tail: hashTierUnknownTail)
 	end 'unknown'
-	if best != hashTierAes 'unavailable'
-		refuseHashTier(room, length: length, tail: hashTierUnavailableTail)
-	end 'unavailable'
+	if best != hashTierAes then refuseHashTier(room, length: length, tail: hashTierUnavailableTail)
 	return hashTierAes
 end 'chooseHashTier'
 
 // hashTierNamed is whether the length bytes at an address are a tier's name.
 function hashTierNamed(at Count, length Count, name String) returns bool
-	if length != __Raw.stringLength(name) 'length'
-		return false
-	end 'length'
+	if length != __Raw.stringLength(name) then return false
 	let bytes = __Raw.stringBytes(name)
 	for i in 0 upto length 'bytes'
-		if __Raw.loadByte(at, offset: i) != __Raw.loadByte(bytes, offset: i) 'differs'
-			return false
-		end 'differs'
+		if __Raw.loadByte(at, offset: i) != __Raw.loadByte(bytes, offset: i) then return false
 	end 'bytes'
 	return true
 end 'hashTierNamed'
@@ -206,9 +186,7 @@ function refuseHashTier(value Count, length Count, tail String)
 	let handle = standardError()
 	writeHandle(handle, text: hashTierRefusalPrefix)
 	var shown = length
-	if shown > hashSeedShownBytes 'long'
-		shown = hashSeedShownBytes
-	end 'long'
+	if shown > hashSeedShownBytes then shown = hashSeedShownBytes
 	writeHandle(handle, text: stringOfBytes(value, length: shown))
 	writeHandle(handle, text: tail)
 	exitProcess(hashSeedRefusalExitCode)
@@ -219,9 +197,7 @@ end 'refuseHashTier'
 // the word without it, which only sends the next hash to note it again.
 function hashTierIsAes() returns bool
 	let features = __Raw.loadWord(__Raw.cpuFeaturesAddress(), offset: 0)
-	if (features and featureHashChosen) != 0 'known'
-		return (features and featureHashAes) != 0
-	end 'known'
+	if (features and featureHashChosen) != 0 then return (features and featureHashAes) != 0
 	return noteHashTier()
 end 'hashTierIsAes'
 
@@ -229,9 +205,7 @@ end 'hashTierIsAes'
 function noteHashTier() returns bool
 	let aes = __Raw.loadWord(processHashState(), offset: hashTierOffset) == hashTierAes
 	var bits = featureHashChosen
-	if aes 'aes'
-		bits = bits or featureHashAes
-	end 'aes'
+	if aes then bits = bits or featureHashAes
 	let at = __Raw.cpuFeaturesAddress()
 	var was = __Raw.loadWord(at, offset: 0)
 	while __Raw.compareExchange(at, offset: 0, expected: was, desired: was or bits) != was 'note'
@@ -242,9 +216,7 @@ end 'noteHashTier'
 
 // hashTieredSpan is the fold of the count bytes at an address under a seed by the process's tier.
 function hashTieredSpan(input Count, count Count, seed Count) returns Count
-	if hashTierIsAes() 'aes'
-		return aesHashSpan(input, count: count, seed: seed)
-	end 'aes'
+	if hashTierIsAes() then return aesHashSpan(input, count: count, seed: seed)
 	return hashSpan(input as HashInput, count: count, seed: seed as HashWord) as Count
 end 'hashTieredSpan'
 
@@ -253,9 +225,7 @@ function refuseHashSeed(pin Count, length Count)
 	let handle = standardError()
 	writeHandle(handle, text: hashSeedRefusalPrefix)
 	var shown = length
-	if shown > hashSeedShownBytes 'long'
-		shown = hashSeedShownBytes
-	end 'long'
+	if shown > hashSeedShownBytes then shown = hashSeedShownBytes
 	writeHandle(handle, text: stringOfBytes(pin, length: shown))
 	writeHandle(handle, text: hashSeedRefusalTail)
 	exitProcess(hashSeedRefusalExitCode)
@@ -269,14 +239,10 @@ end 'refuseHashSeed'
 		copyBytes(__Raw.stringBytes(entropyLibrary), target: names, count: __Raw.stringLength(entropyLibrary))
 		copyBytes(__Raw.stringBytes(entropyFunction), target: __Raw.wrappingAdd(names, right: entropyFunctionOffset), count: __Raw.stringLength(entropyFunction))
 		let module = __Raw.callImport1("LoadLibraryA", arg1: names)
-		if module == 0 'noLibrary'
-			panic("the operating system refused to supply the entropy for a hash seed")
-		end 'noLibrary'
+		if module == 0 then panic("the operating system refused to supply the entropy for a hash seed")
 		let prng = __Raw.callImport2("GetProcAddress", arg1: module, arg2: __Raw.wrappingAdd(names, right: entropyFunctionOffset))
 		unkeep(names, bytes: entropyNamesBytes)
-		if prng == 0 'noFunction'
-			panic("the operating system refused to supply the entropy for a hash seed")
-		end 'noFunction'
+		if prng == 0 then panic("the operating system refused to supply the entropy for a hash seed")
 		if dword(__Raw.callHost2(prng, arg1: at, arg2: count)) == 0 'refused'
 			panic("the operating system refused to supply the entropy for a hash seed")
 		end 'refused'
@@ -312,9 +278,7 @@ end 'drawEntropy'
 // of the system's, and gives 0.
 function randomFill(array Count) returns Count
 	let length = collectionLength(array)
-	if length != 0 'bytes'
-		fillEntropy(collectionPlace(array, index: 0, elementBytes: byteBytes), count: length)
-	end 'bytes'
+	if length != 0 then fillEntropy(collectionPlace(array, index: 0, elementBytes: byteBytes), count: length)
 	return 0
 end 'randomFill'
 
@@ -326,12 +290,8 @@ end 'hashWord'
 // hashBytes is __Builtins.hashBytes: the fold of the count bytes of a byte array from an index under a seed.
 function hashBytes(array Count, at Count, count Count, seed Count) returns Count
 	let length = collectionLength(array)
-	if at > length or count > length - at 'outside'
-		panic("a hashed span reaches past the end of its array")
-	end 'outside'
-	if count == 0 'empty'
-		return hashTieredSpan(0, count: 0, seed: seed)
-	end 'empty'
+	if at > length or count > length - at then panic("a hashed span reaches past the end of its array")
+	if count == 0 then return hashTieredSpan(0, count: 0, seed: seed)
 	return hashTieredSpan(collectionPlace(array, index: at, elementBytes: byteBytes), count: count, seed: seed)
 end 'hashBytes'
 
@@ -340,12 +300,8 @@ end 'hashBytes'
 // entry to the same fold. All the bytes of a String that holds them in its words are hashed as its words (hashShortFold).
 function hashStringBytes(text String, at Count, count Count, seed Count) returns Count
 	let length = stringLength(text)
-	if at > length or count > length - at 'outside'
-		panic("a hashed span reaches past the end of its string")
-	end 'outside'
-	if count == 0 'empty'
-		return hashTieredSpan(0, count: 0, seed: seed)
-	end 'empty'
+	if at > length or count > length - at then panic("a hashed span reaches past the end of its string")
+	if count == 0 then return hashTieredSpan(0, count: 0, seed: seed)
 	if at == 0 and count == length and isInline(text) 'inline'
 		if hashTierIsAes() 'aes'
 			return aesHashShort(__Raw.stringFirstWord(text), rest: inlineRest(text), count: count, seed: seed)
@@ -353,9 +309,7 @@ function hashStringBytes(text String, at Count, count Count, seed Count) returns
 		return hashShortFold(__Raw.stringFirstWord(text) as HashWord, rest: inlineRest(text) as HashWord, count: count, seed: seed as HashWord) as Count
 	end 'inline'
 	let input = __Raw.wrappingAdd(__Raw.stringBytes(text), right: at)
-	if hashTierIsAes() 'aesSpan'
-		return aesHashSpan(input, count: count, seed: seed)
-	end 'aesSpan'
+	if hashTierIsAes() then return aesHashSpan(input, count: count, seed: seed)
 	return hashSpan(input as HashInput, count: count, seed: seed as HashWord) as Count
 end 'hashStringBytes'
 

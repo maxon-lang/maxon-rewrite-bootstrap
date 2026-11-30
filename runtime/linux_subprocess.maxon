@@ -98,13 +98,9 @@
 	// joinedPath is a new zero-terminated path of the bytes of a directory, a separator and a name.
 	function joinedPath(directory Count, directoryLength Count, name Count, nameLength Count) returns Count
 		let path = alloc(__Raw.wrappingAdd(__Raw.wrappingAdd(directoryLength, right: nameLength), right: 2))
-		if directoryLength != 0 'directory'
-			copyBytes(directory, target: path, count: directoryLength)
-		end 'directory'
+		if directoryLength != 0 then copyBytes(directory, target: path, count: directoryLength)
 		let at = storeNextByte(path, offset: directoryLength, value: slashByte)
-		if nameLength != 0 'name'
-			copyBytes(name, target: __Raw.wrappingAdd(path, right: at), count: nameLength)
-		end 'name'
+		if nameLength != 0 then copyBytes(name, target: __Raw.wrappingAdd(path, right: at), count: nameLength)
 		return path
 	end 'joinedPath'
 
@@ -113,15 +109,11 @@
 	// when there is none.
 	function programPath(name Count, nameLength Count) returns Count
 		for i in 0 upto nameLength 'separator'
-			if __Raw.loadByte(name, offset: i) == slashByte 'path'
-				return cStringOfBytes(name, length: nameLength)
-			end 'path'
+			if __Raw.loadByte(name, offset: i) == slashByte then return cStringOfBytes(name, length: nameLength)
 		end 'separator'
 		var unset = 0 as Count
 		let search = osEnvironmentVariable(searchPathVariable, errorAddress: __Raw.addressOf(unset))
-		if unset != 0 'noSearch'
-			return 0
-		end 'noSearch'
+		if unset != 0 then return 0
 		let searchBytes = __Raw.stringBytes(search)
 		let searchLength = __Raw.stringLength(search)
 		var start = 0 as Count
@@ -131,9 +123,7 @@
 				stop = stop + 1
 			end 'directory'
 			let candidate = joinedPath(__Raw.wrappingAdd(searchBytes, right: start), directoryLength: __Raw.wrappingSub(stop, right: start), name: name, nameLength: nameLength)
-			if isProgramAt(candidate) 'found'
-				return candidate
-			end 'found'
+			if isProgramAt(candidate) then return candidate
 			free(candidate)
 			start = __Raw.wrappingAdd(stop, right: 1)
 		end 'directories'
@@ -153,9 +143,7 @@
 		let output = fieldAt(run, offset: runOutputPipeOffset)
 		let errors = fieldAt(run, offset: runErrorPipeOffset)
 		let input = fieldAt(run, offset: runInputPipeOffset)
-		if not openRunPipes(wait, output: output, errors: errors, input: input, pipes: pipes) 'streams'
-			return false
-		end 'streams'
+		if not openRunPipes(wait, output: output, errors: errors, input: input, pipes: pipes) then return false
 		if failed(__Raw.syscall2(linuxSysPipe2, arg1: fieldAt(run, offset: runStatusPipeOffset), arg2: linuxOpenCloseOnExec)) 'status'
 			closeChildEnds(output, errors: errors, input: input, pipes: pipes)
 			closeOurEnds(wait)
@@ -201,9 +189,7 @@
 		end 'errors'
 		if directory != noDirectory 'directory'
 			let moved = __Raw.syscall1(linuxSysChdir, arg1: directory)
-			if failed(moved) 'unmoved'
-				failChild(run, errno: errnoOf(moved) or unmovedMark)
-			end 'unmoved'
+			if failed(moved) then failChild(run, errno: errnoOf(moved) or unmovedMark)
 		end 'directory'
 		restoreFileLimit(wordAt(run, offset: runFileLimitOffset))
 		failChildUnless(run, result: __Raw.syscall4(linuxSysRtSigprocmask, arg1: linuxSigSetMask, arg2: fieldAt(run, offset: runCloneMaskOffset), arg3: 0, arg4: linuxSignalMaskBytes))
@@ -215,17 +201,13 @@
 	// stream already (the run's own standard stream was closed, so that the fd it opened took the number), whose close-on-exec flag
 	// is cleared instead.
 	function placeFd(fd Count, at Count) returns Count
-		if fd == at 'placed'
-			return __Raw.syscall3(linuxSysFcntl, arg1: fd, arg2: linuxFcntlSetDescriptorFlags, arg3: 0)
-		end 'placed'
+		if fd == at then return __Raw.syscall3(linuxSysFcntl, arg1: fd, arg2: linuxFcntlSetDescriptorFlags, arg3: 0)
 		return __Raw.syscall3(linuxSysDup3, arg1: fd, arg2: at, arg3: noFlags)
 	end 'placeFd'
 
 	// failChildUnless is failChild for the result of a system call of the child that failed, which is -errno.
 	function failChildUnless(run Count, result Count)
-		if failed(result) 'failed'
-			failChild(run, errno: errnoOf(result))
-		end 'failed'
+		if failed(result) then failChild(run, errno: errnoOf(result))
 	end 'failChildUnless'
 
 	// failChild writes the errno of the step of the child that failed down the status pipe and exits.
@@ -248,13 +230,9 @@
 		let status = pipeFd(fieldAt(run, offset: runStatusPipeOffset), writeEnd: false)
 		while true 'read'
 			let got = __Raw.syscall3(linuxSysRead, arg1: status, arg2: fieldAt(run, offset: runExecErrnoOffset), arg3: wordBytes)
-			if failed(got) and errnoOf(got) == linuxEintr 'again'
-				continue 'read'
-			end 'again'
+			if failed(got) and errnoOf(got) == linuxEintr then continue 'read'
 			closeFd(status)
-			if got == wordBytes 'written'
-				return __Raw.loadWord(run, offset: runExecErrnoOffset)
-			end 'written'
+			if got == wordBytes then return __Raw.loadWord(run, offset: runExecErrnoOffset)
 			return 0
 		end 'read'
 		return 0
@@ -265,9 +243,7 @@
 		let status = fieldAt(fieldAt(run, offset: runWaitOffset), offset: waitStatusOffset)
 		while true 'wait'
 			let result = __Raw.syscall4(linuxSysWait4, arg1: pid, arg2: status, arg3: noWaitOptions, arg4: noUsage)
-			if not (failed(result) and errnoOf(result) == linuxEintr) 'done'
-				return __Raw.loadWord32(status, offset: 0)
-			end 'done'
+			if not (failed(result) and errnoOf(result) == linuxEintr) then return __Raw.loadWord32(status, offset: 0)
 		end 'wait'
 		return 0
 	end 'reap'
@@ -278,15 +254,9 @@
 		let status = fieldAt(wait, offset: waitStatusOffset)
 		while true 'wait'
 			let result = __Raw.syscall4(linuxSysWait4, arg1: child, arg2: status, arg3: options, arg4: noUsage)
-			if failed(result) and errnoOf(result) == linuxEintr 'again'
-				continue 'wait'
-			end 'again'
-			if failed(result) 'refused'
-				panic("cannot wait for a child that has not been waited for")
-			end 'refused'
-			if result == child 'ended'
-				markReaped(wait)
-			end 'ended'
+			if failed(result) and errnoOf(result) == linuxEintr then continue 'wait'
+			if failed(result) then panic("cannot wait for a child that has not been waited for")
+			if result == child then markReaped(wait)
 			return result == child
 		end 'wait'
 		return false
@@ -296,9 +266,7 @@
 	// not, and a pid that is not a child of this process, one that something else waited for, is gone.
 	function orphanEnded(pid Count) returns bool
 		let result = __Raw.syscall4(linuxSysWait4, arg1: pid, arg2: 0, arg3: waitNoHang, arg4: noUsage)
-		if failed(result) 'refused'
-			return errnoOf(result) != linuxEintr
-		end 'refused'
+		if failed(result) then return errnoOf(result) != linuxEintr
 		return result == pid
 	end 'orphanEnded'
 
@@ -307,9 +275,7 @@
 	function orphanReap(pid Count)
 		while true 'wait'
 			let result = __Raw.syscall4(linuxSysWait4, arg1: pid, arg2: 0, arg3: noWaitOptions, arg4: noUsage)
-			if not (failed(result) and errnoOf(result) == linuxEintr) 'done'
-				return
-			end 'done'
+			if not (failed(result) and errnoOf(result) == linuxEintr) then return
 		end 'wait'
 	end 'orphanReap'
 
@@ -342,9 +308,7 @@
 	// openStreamFile is the fd of the file that the bytes of a path name, open to read an existing file, or made or emptied for
 	// writing, closed on exec, or -errno.
 	function openStreamFile(path Count, length Count, forWrite bool) returns Count
-		if forWrite 'write'
-			return openPathBytes(path, length: length, flags: linuxOpenReplace, mode: linuxFileMode)
-		end 'write'
+		if forWrite then return openPathBytes(path, length: length, flags: linuxOpenReplace, mode: linuxFileMode)
 		return openPathBytes(path, length: length, flags: linuxOpenReadOnly, mode: 0)
 	end 'openStreamFile'
 
@@ -390,15 +354,9 @@
 	// fd of the file of one that is a file, the null device for one that is none or discarded, and noFd for one that the child
 	// inherits.
 	function streamFd(kind Count, collected Count, pipeEnd Count, nullFd Count, inherited Count, file Count, fileFd Count) returns Count
-		if kind == collected 'collected'
-			return pipeEnd
-		end 'collected'
-		if kind == inherited 'inherited'
-			return noFd
-		end 'inherited'
-		if kind == file 'file'
-			return fileFd
-		end 'file'
+		if kind == collected then return pipeEnd
+		if kind == inherited then return noFd
+		if kind == file then return fileFd
 		return nullFd
 	end 'streamFd'
 
@@ -409,9 +367,7 @@
 		let wait = fieldAt(run, offset: runWaitOffset)
 		let blob = wordAt(request, offset: requestArgvOffset)
 		let program = programPath(blob, nameLength: terminatedLength(blob))
-		if program == 0 'missing'
-			return systemFailure(failureStepProgram, code: linuxEnoent)
-		end 'missing'
+		if program == 0 then return systemFailure(failureStepProgram, code: linuxEnoent)
 		let pipes = pipesOf(request)
 		let inputKind = wordAt(request, offset: requestInputKindOffset)
 		let outputKind = wordAt(request, offset: requestOutputKindOffset)
@@ -451,9 +407,7 @@
 		let vector = argumentVector(blob, argc: wordAt(request, offset: requestArgcOffset))
 		let own = ownEnvironment(request)
 		var envp = environment()
-		if own != 0 'ownBlock'
-			envp = own
-		end 'ownBlock'
+		if own != 0 then envp = own
 		var start = noDirectory as Count
 		let directoryLength = wordAt(request, offset: requestDirectoryLengthOffset)
 		if directoryLength != 0 'directory'
@@ -465,25 +419,17 @@
 		holdForkAlone(lock)
 		_ = __Raw.syscall4(linuxSysRtSigprocmask, arg1: linuxSigSetMask, arg2: fieldAt(run, offset: runAllSignalsOffset), arg3: fieldAt(run, offset: runCloneMaskOffset), arg4: linuxSignalMaskBytes)
 		let pid = __Raw.syscall5(linuxSysClone, arg1: linuxCloneChildFlags, arg2: 0, arg3: 0, arg4: 0, arg5: 0)
-		if pid == 0 'child'
-			execChild(run, path: program, vector: vector, directory: start, envp: envp, writers: lock)
-		end 'child'
+		if pid == 0 then execChild(run, path: program, vector: vector, directory: start, envp: envp, writers: lock)
 		_ = __Raw.syscall4(linuxSysRtSigprocmask, arg1: linuxSigSetMask, arg2: fieldAt(run, offset: runCloneMaskOffset), arg3: 0, arg4: linuxSignalMaskBytes)
 		releaseForkAlone(lock)
 		exitBlocking()
-		if start != noDirectory 'started'
-			free(start)
-		end 'started'
-		if own != 0 'freeBlock'
-			free(own)
-		end 'freeBlock'
+		if start != noDirectory then free(start)
+		if own != 0 then free(own)
 		free(vector)
 		free(program)
 		closeChildEnds(fieldAt(run, offset: runOutputPipeOffset), errors: fieldAt(run, offset: runErrorPipeOffset), input: fieldAt(run, offset: runInputPipeOffset), pipes: pipes)
 		closeStreamFiles(files)
-		if nullFd != noFd 'closeNull'
-			closeFd(nullFd)
-		end 'closeNull'
+		if nullFd != noFd then closeFd(nullFd)
 		closeFd(pipeFd(fieldAt(run, offset: runStatusPipeOffset), writeEnd: true))
 		if failed(pid) 'spawn'
 			closeFd(pipeFd(fieldAt(run, offset: runStatusPipeOffset), writeEnd: false))

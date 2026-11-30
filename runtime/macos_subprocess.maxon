@@ -43,13 +43,9 @@
 	// joinedPath is a new zero-terminated path of the bytes of a directory, a separator and a name.
 	function joinedPath(directory Count, directoryLength Count, name Count, nameLength Count) returns Count
 		let path = alloc(__Raw.wrappingAdd(__Raw.wrappingAdd(directoryLength, right: nameLength), right: 2))
-		if directoryLength != 0 'directory'
-			copyBytes(directory, target: path, count: directoryLength)
-		end 'directory'
+		if directoryLength != 0 then copyBytes(directory, target: path, count: directoryLength)
 		let at = storeNextByte(path, offset: directoryLength, value: slashByte)
-		if nameLength != 0 'name'
-			copyBytes(name, target: __Raw.wrappingAdd(path, right: at), count: nameLength)
-		end 'name'
+		if nameLength != 0 then copyBytes(name, target: __Raw.wrappingAdd(path, right: at), count: nameLength)
 		return path
 	end 'joinedPath'
 
@@ -58,15 +54,11 @@
 	// when there is none.
 	function programPath(name Count, nameLength Count) returns Count
 		for i in 0 upto nameLength 'separator'
-			if __Raw.loadByte(name, offset: i) == slashByte 'path'
-				return cStringOfBytes(name, length: nameLength)
-			end 'path'
+			if __Raw.loadByte(name, offset: i) == slashByte then return cStringOfBytes(name, length: nameLength)
 		end 'separator'
 		var unset = 0 as Count
 		let search = osEnvironmentVariable(searchPathVariable, errorAddress: __Raw.addressOf(unset))
-		if unset != 0 'noSearch'
-			return 0
-		end 'noSearch'
+		if unset != 0 then return 0
 		let searchBytes = __Raw.stringBytes(search)
 		let searchLength = __Raw.stringLength(search)
 		var start = 0 as Count
@@ -76,9 +68,7 @@
 				stop = stop + 1
 			end 'directory'
 			let candidate = joinedPath(__Raw.wrappingAdd(searchBytes, right: start), directoryLength: __Raw.wrappingSub(stop, right: start), name: name, nameLength: nameLength)
-			if isProgramAt(candidate) 'found'
-				return candidate
-			end 'found'
+			if isProgramAt(candidate) then return candidate
 			free(candidate)
 			start = __Raw.wrappingAdd(stop, right: 1)
 		end 'directories'
@@ -96,9 +86,7 @@
 		let status = fieldAt(fieldAt(run, offset: runWaitOffset), offset: waitStatusOffset)
 		while true 'wait'
 			let result = waitChild(pid, status: status, options: noWaitOptions)
-			if not interrupted(result) 'done'
-				return __Raw.loadWord32(status, offset: 0)
-			end 'done'
+			if not interrupted(result) then return __Raw.loadWord32(status, offset: 0)
 		end 'wait'
 		return 0
 	end 'reap'
@@ -107,9 +95,7 @@
 	// not, and a pid that is not a child of this process, one that something else waited for, is gone.
 	function orphanEnded(pid Count) returns bool
 		let result = waitChild(pid, status: 0, options: waitNoHang)
-		if failed(result) 'refused'
-			return not interrupted(result)
-		end 'refused'
+		if failed(result) then return not interrupted(result)
 		return result == pid
 	end 'orphanEnded'
 
@@ -119,9 +105,7 @@
 	function orphanReap(pid Count)
 		while true 'wait'
 			let result = waitChild(pid, status: 0, options: noWaitOptions)
-			if not interrupted(result) 'done'
-				return
-			end 'done'
+			if not interrupted(result) then return
 		end 'wait'
 	end 'orphanReap'
 
@@ -141,12 +125,8 @@
 	// (processArm): one still running is reported when it exits, and one that the kqueue refuses has started to exit and is
 	// waited for, which returns as soon as it has ended.
 	function childExited(wait Count, child Count) returns bool
-		if isReaped(wait) or childWaited(wait, child: child, options: waitNoHang) 'ended'
-			return true
-		end 'ended'
-		if processArm(wordAt(wait, offset: waitProcessOffset)) 'watched'
-			return false
-		end 'watched'
+		if isReaped(wait) or childWaited(wait, child: child, options: waitNoHang) then return true
+		if processArm(wordAt(wait, offset: waitProcessOffset)) then return false
 		enterBlocking()
 		let waited = childWaited(wait, child: child, options: noWaitOptions)
 		exitBlocking()
@@ -159,15 +139,9 @@
 		let status = fieldAt(wait, offset: waitStatusOffset)
 		while true 'wait'
 			let result = waitChild(child, status: status, options: options)
-			if interrupted(result) 'again'
-				continue 'wait'
-			end 'again'
-			if failed(result) 'refused'
-				panic("cannot wait for a child that has not been waited for")
-			end 'refused'
-			if result == child 'ended'
-				markReaped(wait)
-			end 'ended'
+			if interrupted(result) then continue 'wait'
+			if failed(result) then panic("cannot wait for a child that has not been waited for")
+			if result == child then markReaped(wait)
 			return result == child
 		end 'wait'
 		return false
@@ -194,9 +168,7 @@
 	// openStreamFile is the fd of the file that the bytes of a path name, open to read an existing file, or made or emptied for
 	// writing, or -errno.
 	function openStreamFile(path Count, length Count, forWrite bool) returns Count
-		if forWrite 'write'
-			return openPathBytes(path, length: length, flags: macosOpenReplace, mode: macosFileMode)
-		end 'write'
+		if forWrite then return openPathBytes(path, length: length, flags: macosOpenReplace, mode: macosFileMode)
 		return openPathBytes(path, length: length, flags: macosOpenReadOnly, mode: 0)
 	end 'openStreamFile'
 
@@ -232,9 +204,7 @@
 		let wait = fieldAt(run, offset: runWaitOffset)
 		let blob = wordAt(request, offset: requestArgvOffset)
 		let program = programPath(blob, nameLength: terminatedLength(blob))
-		if program == 0 'missing'
-			return systemFailure(failureStepProgram, code: macosEnoent)
-		end 'missing'
+		if program == 0 then return systemFailure(failureStepProgram, code: macosEnoent)
 		let pipes = pipesOf(request)
 		let inputKind = wordAt(request, offset: requestInputKindOffset)
 		let outputKind = wordAt(request, offset: requestOutputKindOffset)
@@ -267,9 +237,7 @@
 		let vector = argumentVector(blob, argc: wordAt(request, offset: requestArgcOffset))
 		let own = ownEnvironment(request)
 		var envp = environment()
-		if own != 0 'ownBlock'
-			envp = own
-		end 'ownBlock'
+		if own != 0 then envp = own
 		var start = noDirectory as Count
 		let directoryLength = wordAt(request, offset: requestDirectoryLengthOffset)
 		if directoryLength != 0 'directory'
@@ -279,22 +247,14 @@
 		// posix_spawn gives a directory it cannot move to the not-found codes of a missing program, so a refusal is the directory's
 		// when the directory is not one.
 		var failedStep = failureStepProgram
-		if failed(pid) and start != noDirectory and not directoryAt(start) 'unmoved'
-			failedStep = failureStepDirectory
-		end 'unmoved'
-		if start != noDirectory 'started'
-			free(start)
-		end 'started'
-		if own != 0 'freeBlock'
-			free(own)
-		end 'freeBlock'
+		if failed(pid) and start != noDirectory and not directoryAt(start) then failedStep = failureStepDirectory
+		if start != noDirectory then free(start)
+		if own != 0 then free(own)
 		free(vector)
 		free(program)
 		closeChildEnds(fieldAt(run, offset: runOutputPipeOffset), errors: fieldAt(run, offset: runErrorPipeOffset), input: fieldAt(run, offset: runInputPipeOffset), pipes: pipes)
 		closeStreamFiles(files)
-		if nullFd != noFd 'closeNull'
-			closeFd(nullFd)
-		end 'closeNull'
+		if nullFd != noFd then closeFd(nullFd)
 		if failed(pid) 'spawn'
 			closeOurEnds(wait)
 			return systemFailure(failedStep, code: errnoOf(pid))
@@ -344,9 +304,7 @@
 	// firstFailure is the failure of the first call of a setup that failed: the failure so far, or else the error that the next call
 	// gave, which is 0 or an errno itself.
 	function firstFailure(failure Count, result Count) returns Count
-		if failure != 0 'failed'
-			return failure
-		end 'failed'
+		if failure != 0 then return failure
 		return intResult(result)
 	end 'firstFailure'
 
@@ -384,15 +342,11 @@
 			failure = firstFailure(failure, result: __Raw.callImport2("posix_spawnattr_setflags", arg1: attributes, arg2: macosSpawnCloexecDefault or macosSpawnSetPgroup))
 			failure = firstFailure(failure, result: __Raw.callImport2("posix_spawnattr_setpgroup", arg1: attributes, arg2: 0))
 		end 'attached'
-		if failure != 0 'refused'
-			return __Raw.wrappingSub(0, right: failure)
-		end 'refused'
+		if failure != 0 then return __Raw.wrappingSub(0, right: failure)
 		// posix_spawn writes a pid_t, 32 bits, into the word's lower half.
 		var pid = 0 as Count
 		let error = intResult(__Raw.callImport6("posix_spawn", arg1: __Raw.addressOf(pid), arg2: path, arg3: actions, arg4: attributes, arg5: vector, arg6: envp))
-		if error != 0 'spawn'
-			return __Raw.wrappingSub(0, right: error)
-		end 'spawn'
+		if error != 0 then return __Raw.wrappingSub(0, right: error)
 		return pid
 	end 'spawnWith'
 

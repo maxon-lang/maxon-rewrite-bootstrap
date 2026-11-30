@@ -40,9 +40,7 @@
 
 	// osErrorOf is the errno of a system call's result, or 0 when it did not fail.
 	function osErrorOf(result Count) returns Count
-		if failed(result) 'failed'
-			return errnoOf(result)
-		end 'failed'
+		if failed(result) then return errnoOf(result)
 		return 0
 	end 'osErrorOf'
 
@@ -53,9 +51,7 @@
 		while done < length 'write'
 			let written = sysWrite(fd, data: __Raw.wrappingAdd(data, right: done), length: length - done)
 			if failed(written) 'failed'
-				if interrupted(written) 'again'
-					continue 'write'
-				end 'again'
+				if interrupted(written) then continue 'write'
 				return errnoOf(written)
 			end 'failed'
 			done = __Raw.wrappingAdd(done, right: written)
@@ -107,9 +103,7 @@
 	// '='.
 	function namesEntry(entry Count, name Count, length Count) returns bool
 		for i in 0 upto length 'bytes'
-			if __Raw.loadByte(entry, offset: i) != __Raw.loadByte(name, offset: i) 'differs'
-				return false
-			end 'differs'
+			if __Raw.loadByte(entry, offset: i) != __Raw.loadByte(name, offset: i) then return false
 		end 'bytes'
 		return __Raw.loadByte(entry, offset: length) == equalsByte
 	end 'namesEntry'
@@ -146,16 +140,10 @@
 	// the program's heap.
 	function osEnvironmentBytes(name String, room Count, capacity Count) returns Count
 		let value = environmentValueOf(name)
-		if value == noBox 'unset'
-			return 0
-		end 'unset'
+		if value == noBox then return 0
 		var length = cLength(value)
-		if length > capacity 'long'
-			length = capacity
-		end 'long'
-		if length != 0 'some'
-			copyBytes(value, target: room, count: length)
-		end 'some'
+		if length > capacity then length = capacity
+		if length != 0 then copyBytes(value, target: room, count: length)
 		return length
 	end 'osEnvironmentBytes'
 
@@ -225,9 +213,7 @@
 	// that it creates; one that is there keeps its own.
 	function writeFile(path String, data Count, length Count, executable bool) returns Count
 		let fd = openReplacing(path, executable: executable)
-		if failed(fd) 'open'
-			return errnoOf(fd)
-		end 'open'
+		if failed(fd) then return errnoOf(fd)
 		enterBlocking()
 		let errno = writeAll(fd, data: data, length: length)
 		exitBlocking()
@@ -242,9 +228,7 @@
 	// Windows entry gives.
 	function secondsAt(record Count, offset Count) returns Count
 		let seconds = __Raw.loadWord(record, offset: offset)
-		if (seconds and negativeWordBit) != 0 'before'
-			return 0
-		end 'before'
+		if (seconds and negativeWordBit) != 0 then return 0
 		return seconds
 	end 'secondsAt'
 
@@ -292,9 +276,7 @@
 
 	// isDotName is whether the zero-terminated name of a directory entry is `.` or `..`, which a listing leaves out.
 	function isDotName(name Count) returns bool
-		if __Raw.loadByte(name, offset: 0) != dotEntryByte 'other'
-			return false
-		end 'other'
+		if __Raw.loadByte(name, offset: 0) != dotEntryByte then return false
 		let second = __Raw.loadByte(name, offset: 1)
 		return second == terminatorByte or (second == dotEntryByte and __Raw.loadByte(name, offset: 2) == terminatorByte)
 	end 'isDotName'
@@ -307,20 +289,12 @@
 		let nameLength = cLength(name)
 		let separate = pathLength != 0 and __Raw.loadByte(pathBytes, offset: pathLength - 1) != slashByte
 		var length = __Raw.wrappingAdd(pathLength, right: nameLength)
-		if separate 'separator'
-			length = __Raw.wrappingAdd(length, right: 1)
-		end 'separator'
+		if separate then length = __Raw.wrappingAdd(length, right: 1)
 		let bytes = __Raw.stringRoom(length)
-		if pathLength != 0 'path'
-			copyBytes(pathBytes, target: bytes, count: pathLength)
-		end 'path'
+		if pathLength != 0 then copyBytes(pathBytes, target: bytes, count: pathLength)
 		var at = pathLength
-		if separate 'slash'
-			at = storeNextByte(bytes, offset: at, value: slashByte)
-		end 'slash'
-		if nameLength != 0 'name'
-			copyBytes(name, target: __Raw.wrappingAdd(bytes, right: at), count: nameLength)
-		end 'name'
+		if separate then at = storeNextByte(bytes, offset: at, value: slashByte)
+		if nameLength != 0 then copyBytes(name, target: __Raw.wrappingAdd(bytes, right: at), count: nameLength)
 		stringArrayPush(entries, room: bytes, textLength: length)
 	end 'pushEntryPath'
 
@@ -344,9 +318,7 @@
 	// checked is what a libSystem function returned, or -errno where it failed, and checkedInt the same of one that
 	// returns an int.
 	function checked(result Count) returns Count
-		if result == failedCall 'failed'
-			return __Raw.wrappingSub(0, right: errno())
-		end 'failed'
+		if result == failedCall then return __Raw.wrappingSub(0, right: errno())
 		return result
 	end 'checked'
 
@@ -363,12 +335,8 @@
 		let path = cStringOf("/dev/null")
 		for fd in 0 upto 3 'fds'
 			let flags = checkedInt(__Raw.callImport3("fcntl", arg1: fd, arg2: macosFcntlGetFd, arg3: 0))
-			if not failed(flags) 'open'
-				continue 'fds'
-			end 'open'
-			if errnoOf(flags) != macosEbadf 'unchecked'
-				panic("cannot check a standard fd")
-			end 'unchecked'
+			if not failed(flags) then continue 'fds'
+			if errnoOf(flags) != macosEbadf then panic("cannot check a standard fd")
 			if checkedInt(__Raw.callImport3("open", arg1: path, arg2: macosOpenReadWrite, arg3: 0)) != fd 'unopened'
 				panic("cannot open the null device at a standard fd that is closed")
 			end 'unopened'
@@ -387,26 +355,16 @@
 	// the register undefined.
 	function intResult(result Count) returns Count
 		let low = result and lowHalf
-		if (low and intSignBit) != 0 'negative'
-			return low or highHalf
-		end 'negative'
+		if (low and intSignBit) != 0 then return low or highHalf
 		return low
 	end 'intResult'
 
 	// failureOf is the failure that an errno is, by the Win32 error that names the same failure on Windows.
 	function failureOf(errno Count) returns Failure
-		if errno == macosEnoent or errno == macosEnotdir 'missing'
-			return failureNotFound
-		end 'missing'
-		if errno == macosEacces or errno == macosEperm or errno == macosEisdir 'denied'
-			return failureAccessDenied
-		end 'denied'
-		if errno == macosEbusy or errno == macosEtxtbsy 'busy'
-			return failureBusy
-		end 'busy'
-		if errno == macosEexist or errno == macosEnotempty 'exists'
-			return failureAlreadyExists
-		end 'exists'
+		if errno == macosEnoent or errno == macosEnotdir then return failureNotFound
+		if errno == macosEacces or errno == macosEperm or errno == macosEisdir then return failureAccessDenied
+		if errno == macosEbusy or errno == macosEtxtbsy then return failureBusy
+		if errno == macosEexist or errno == macosEnotempty then return failureAlreadyExists
 		return failureOther
 	end 'failureOf'
 
@@ -535,18 +493,12 @@
 		exitBlocking()
 		let kind = statMode(stat) and macosModeTypeMask
 		free(stat)
-		if failed(statted) or not (kind == macosModeSocket or kind == macosModeCharacter) 'plain'
-			return noEntry
-		end 'plain'
+		if failed(statted) or not (kind == macosModeSocket or kind == macosModeCharacter) then return noEntry
 		let flags = intResult(__Raw.callImport3("fcntl", arg1: fd, arg2: macosFcntlGetFlags, arg3: 0))
-		if failed(flags) 'unflagged'
-			return noEntry
-		end 'unflagged'
+		if failed(flags) then return noEntry
 		_ = __Raw.callImport3("fcntl", arg1: fd, arg2: macosFcntlSetFlags, arg3: flags or macosOpenNonblock)
 		let entry = eventRegister(fd)
-		if entry == noEntry 'refused'
-			_ = __Raw.callImport3("fcntl", arg1: fd, arg2: macosFcntlSetFlags, arg3: flags)
-		end 'refused'
+		if entry == noEntry then _ = __Raw.callImport3("fcntl", arg1: fd, arg2: macosFcntlSetFlags, arg3: flags)
 		return entry
 	end 'fileEntryOf'
 
@@ -618,9 +570,7 @@
 		let result = checked(__Raw.callImport3("lseek", arg1: fd, arg2: 0, arg3: macosSeekCur))
 		let osError = osErrorOf(result)
 		exitBlocking()
-		if not failed(result) 'placed'
-			__Raw.storeWord(positionAddress, offset: 0, value: result)
-		end 'placed'
+		if not failed(result) then __Raw.storeWord(positionAddress, offset: 0, value: result)
 		return osError
 	end 'positionOfFileHandle'
 
@@ -665,9 +615,7 @@
 	// mappedPages maps zeroed pages that hold a number of bytes, at an address or where the system puts them.
 	function mappedPages(address Count, bytes Count, flags Count) returns Count
 		let block = checked(__Raw.callImport6("mmap", arg1: address, arg2: bytes, arg3: macosProtReadWrite, arg4: flags, arg5: noFd, arg6: noMappingOffset))
-		if failed(block) 'refused'
-			panic("out of memory: the system maps no more pages")
-		end 'refused'
+		if failed(block) then panic("out of memory: the system maps no more pages")
 		return block
 	end 'mappedPages'
 
@@ -813,9 +761,7 @@
 		var result = checkedInt(__Raw.callImport2("link", arg1: oldPath, arg2: newPath))
 		if not failed(result) 'linked'
 			result = checkedInt(__Raw.callImport1("unlink", arg1: oldPath))
-			if failed(result) 'unmoved'
-				_ = __Raw.callImport1("unlink", arg1: newPath)
-			end 'unmoved'
+			if failed(result) then _ = __Raw.callImport1("unlink", arg1: newPath)
 		end 'linked'
 		return result
 	end 'linkThenUnlink'
@@ -885,12 +831,8 @@
 		end 'failed'
 		let mode = statMode(stat)
 		var flags = 0 as Count
-		if (mode and macosModeTypeMask) == macosModeDirectory 'directory'
-			flags = flags or infoDirectoryFlag
-		end 'directory'
-		if (mode and macosModeOwnerWrite) == 0 'readOnly'
-			flags = flags or infoReadOnlyFlag
-		end 'readOnly'
+		if (mode and macosModeTypeMask) == macosModeDirectory then flags = flags or infoDirectoryFlag
+		if (mode and macosModeOwnerWrite) == 0 then flags = flags or infoReadOnlyFlag
 		__Raw.storeWord(size, offset: 0, value: statSize(stat))
 		__Raw.storeWord(created, offset: 0, value: secondsAt(stat, offset: macosStatCreatedOffset))
 		__Raw.storeWord(accessed, offset: 0, value: secondsAt(stat, offset: macosStatAccessedOffset))
@@ -928,9 +870,7 @@
 				listing = false
 			end 'done' else 'entry'
 				let name = __Raw.wrappingAdd(entry, right: macosDirentNameOffset)
-				if not isDotName(name) 'named'
-					pushEntryPath(entries, path: path, name: name)
-				end 'named'
+				if not isDotName(name) then pushEntryPath(entries, path: path, name: name)
 			end 'entry'
 		end 'entries'
 		_ = __Raw.callImport1("closedir", arg1: directory)
@@ -1004,9 +944,7 @@
 	// onlineProcessors is how many processors are online, as maxon's runtime counts them; 0 when libSystem does not say.
 	function onlineProcessors() returns Count
 		let count = __Raw.callImport1("sysconf", arg1: macosScNprocessorsOnln)
-		if count == failedCall 'uncounted'
-			return 0
-		end 'uncounted'
+		if count == failedCall then return 0
 		return count
 	end 'onlineProcessors'
 
@@ -1019,9 +957,7 @@
 		var filled = 0 as Count
 		while filled < count 'fill'
 			var request = __Raw.wrappingSub(count, right: filled)
-			if request > entropyRequestBytes 'capped'
-				request = entropyRequestBytes
-			end 'capped'
+			if request > entropyRequestBytes then request = entropyRequestBytes
 			if intResult(__Raw.callImport2("getentropy", arg1: __Raw.wrappingAdd(at, right: filled), arg2: request)) != 0 'refused'
 				panic("the operating system refused to supply the entropy for a hash seed")
 			end 'refused'
@@ -1038,9 +974,7 @@
 			got = sysRead(stdinFd, buffer: room, length: count)
 		end 'again'
 		exitBlocking()
-		if failed(got) 'failed'
-			return 0
-		end 'failed'
+		if failed(got) then return 0
 		return got
 	end 'readStandardInput'
 

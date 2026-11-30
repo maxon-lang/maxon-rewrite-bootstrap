@@ -61,12 +61,8 @@ let asciiT = 84 as Byte
 // has changed since the field was made; with no processor, formatted there alone.
 function osHttpDateInto(buffer Count, at Count)
 	let length = collectionLength(buffer)
-	if at > length 'past'
-		panic("httpDateInto: the Date field lies past the end of the buffer")
-	end 'past'
-	if length - at < httpDateBytes 'short'
-		panic("httpDateInto: the Date field's 29 bytes run past the end of the buffer")
-	end 'short'
+	if at > length then panic("httpDateInto: the Date field lies past the end of the buffer")
+	if length - at < httpDateBytes then panic("httpDateInto: the Date field's 29 bytes run past the end of the buffer")
 	let target = __Raw.wrappingAdd(collectionData(buffer), right: at)
 	let second = wallNanos() / nanosPerSecond
 	let proc = __Raw.loadWord(__Raw.threadContext(), offset: contextProcOffset)

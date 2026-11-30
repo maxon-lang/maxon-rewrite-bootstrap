@@ -45,9 +45,7 @@ let readMostLimit = 0x8000000000000000 as Count
 // (childDrop), or 0 for a word that names none.
 function streamingHold(handle Count) returns Count
 	let child = childHold(handle)
-	if child == 0 'none'
-		return 0
-	end 'none'
+	if child == 0 then return 0
 	if wordAt(child, offset: childModeOffset) != childStreaming 'attached'
 		childDrop(child)
 		return 0
@@ -65,12 +63,8 @@ end 'inputOf'
 
 // streamOf is the record of the child's output (streamOutputWord) or error, and 0 for another word.
 function streamOf(child Count, which Count) returns Count
-	if which == streamOutputWord 'output'
-		return fieldAt(childWait(child), offset: waitOutputOffset)
-	end 'output'
-	if which == streamErrorWord 'errors'
-		return fieldAt(childWait(child), offset: waitErrorOffset)
-	end 'errors'
+	if which == streamOutputWord then return fieldAt(childWait(child), offset: waitOutputOffset)
+	if which == streamErrorWord then return fieldAt(childWait(child), offset: waitErrorOffset)
 	return 0
 end 'streamOf'
 
@@ -98,9 +92,7 @@ function readStream(stream Count, most Count) returns Count
 			break 'fill'
 		end 'buffered'
 		let entry = wordAt(stream, offset: endEntryOffset)
-		if wordAt(stream, offset: streamStateOffset) != streamOpen or entry == noEntry 'ended'
-			break 'fill'
-		end 'ended'
+		if wordAt(stream, offset: streamStateOffset) != streamOpen or entry == noEntry then break 'fill'
 		let room = streamRoom(stream)
 		let asked = room if room < readMostBytes else readMostBytes
 		let got = eventTransfer(entry, mode: eventRead, buffer: __Raw.wrappingAdd(wordAt(stream, offset: streamTextOffset), right: length), length: asked, deadline: eventNoDeadline)
@@ -128,9 +120,7 @@ end 'readStream'
 // child; the stream's state (subprocessStdoutState) says which of the first, third and last it was.
 function subprocessReadAvailable(handle Count, stream Count, most Count) returns Count
 	let child = streamingHold(handle)
-	if child == 0 'none'
-		return bytesNew()
-	end 'none'
+	if child == 0 then return bytesNew()
 	let record = streamOf(child, which: stream)
 	var bytes = 0 as Count
 	if record == 0 or most == 0 or most >= readMostLimit 'nothing'
@@ -146,9 +136,7 @@ end 'subprocessReadAvailable'
 // word that names no live streaming child.
 function streamStateOf(handle Count, which Count) returns Count
 	let child = streamingHold(handle)
-	if child == 0 'none'
-		return streamNoSuchChild
-	end 'none'
+	if child == 0 then return streamNoSuchChild
 	let state = wordAt(streamOf(child, which: which), offset: streamStateOffset)
 	childDrop(child)
 	return state
@@ -165,21 +153,15 @@ end 'subprocessStderrState'
 // writeToInput writes the length bytes at an address to the child's input, parked while its pipe is full, and says whether it did
 // (stdinAccepted) or the input is closed or the child no longer reads it (stdinBroken).
 function writeToInput(input Count, address Count, length Count) returns Count
-	if wordAt(input, offset: endEntryOffset) == noEntry 'closed'
-		return stdinBroken
-	end 'closed'
+	if wordAt(input, offset: endEntryOffset) == noEntry then return stdinBroken
 	var done = 0 as Count
 	while done < length 'write'
 		let entry = wordAt(input, offset: endEntryOffset)
-		if entry == noEntry 'closedMeanwhile'
-			return stdinBroken
-		end 'closedMeanwhile'
+		if entry == noEntry then return stdinBroken
 		let left = __Raw.wrappingSub(length, right: done)
 		let asked = left if left < inputChunkBytes else inputChunkBytes
 		let wrote = eventTransfer(entry, mode: eventWrite, buffer: __Raw.wrappingAdd(address, right: done), length: asked, deadline: eventNoDeadline)
-		if wrote > asked 'stopped'
-			return stdinBroken
-		end 'stopped'
+		if wrote > asked then return stdinBroken
 		done = __Raw.wrappingAdd(done, right: wrote)
 	end 'write'
 	return stdinAccepted
@@ -189,14 +171,10 @@ end 'writeToInput'
 // queued for it refuses (stdinQueuePending).
 function writeStdin(handle Count, address Count, length Count) returns Count
 	let child = streamingHold(handle)
-	if child == 0 'none'
-		return noHandle
-	end 'none'
+	if child == 0 then return noHandle
 	let input = inputOf(child)
 	var answer = stdinQueuePending
-	if wordAt(input, offset: inputQueuedOffset) == 0 'unqueued'
-		answer = writeToInput(input, address: address, length: length)
-	end 'unqueued'
+	if wordAt(input, offset: inputQueuedOffset) == 0 then answer = writeToInput(input, address: address, length: length)
 	childDrop(child)
 	return answer
 end 'writeStdin'
@@ -222,17 +200,13 @@ end 'subprocessWriteStdinAll'
 // subprocessWriteStdinBytes is subprocessWriteStdinAll of the length bytes of the data, the NUL bytes among them. A length past
 // the data's is refused as a word that names no child.
 function subprocessWriteStdinBytes(handle Count, data String, length Count) returns Count
-	if length > __Raw.stringLength(data) 'past'
-		return noHandle
-	end 'past'
+	if length > __Raw.stringLength(data) then return noHandle
 	return writeStdin(handle, address: __Raw.stringBytes(data), length: length)
 end 'subprocessWriteStdinBytes'
 
 // pendingOf is how many bytes of the payload queued for an input are not written yet, 0 where none is queued.
 function pendingOf(input Count) returns Count
-	if wordAt(input, offset: inputQueuedOffset) == 0 'none'
-		return 0
-	end 'none'
+	if wordAt(input, offset: inputQueuedOffset) == 0 then return 0
 	return __Raw.wrappingSub(wordAt(input, offset: inputLengthOffset), right: wordAt(input, offset: inputDoneOffset))
 end 'pendingOf'
 
@@ -265,9 +239,7 @@ let stepFailed = 2 as Count
 			completionTaken(entry, mode: eventWrite)
 			__Raw.storeWord(input, offset: inputInflightOffset, value: 0)
 			__Raw.storeWord(input, offset: inputBlockedOffset, value: 0)
-			if status != statusSuccess 'failed'
-				return stepFailed
-			end 'failed'
+			if status != statusSuccess then return stepFailed
 			__Raw.storeWord(input, offset: inputDoneOffset, value: __Raw.wrappingAdd(wordAt(input, offset: inputDoneOffset), right: __Raw.loadWord(overlapped, offset: wordBytes)))
 			return stepMoved
 		end 'inFlight'
@@ -276,9 +248,7 @@ let stepFailed = 2 as Count
 		let asked = left if left < inputChunkBytes else inputChunkBytes
 		let started = __Raw.callImport5("WriteFile", arg1: __Raw.loadWord(entry, offset: entryHandleOffset), arg2: __Raw.wrappingAdd(wordAt(input, offset: inputTextOffset), right: done), arg3: dword(asked), arg4: 0, arg5: eventOverlapped(entry, mode: eventWrite))
 		if dword(started) == 0 'notDone'
-			if dword(win32Error()) != errorIoPending 'refused'
-				return stepFailed
-			end 'refused'
+			if dword(win32Error()) != errorIoPending then return stepFailed
 			operationStarted(entry, mode: eventWrite)
 			__Raw.storeWord(input, offset: inputInflightOffset, value: asked)
 			__Raw.storeWord(input, offset: inputBlockedOffset, value: set)
@@ -314,12 +284,8 @@ let stepFailed = 2 as Count
 			__Raw.storeWord(input, offset: inputDoneOffset, value: __Raw.wrappingAdd(done, right: result))
 			return stepMoved
 		end 'moved'
-		if errnoOf(result) == eintr 'interrupted'
-			return stepMoved
-		end 'interrupted'
-		if errnoOf(result) != eagain 'refused'
-			return stepFailed
-		end 'refused'
+		if errnoOf(result) == eintr then return stepMoved
+		if errnoOf(result) != eagain then return stepFailed
 		__Raw.storeWord(input, offset: inputBlockedOffset, value: set)
 		return stepBlocked
 	end 'writeStep'
@@ -341,9 +307,7 @@ end 'closeInput'
 // written out ends the turn by closing the input, which the child sees as the end of what it reads; one whose child no longer
 // reads, or whose input was closed, is dropped.
 function pushInput(input Count) returns Count
-	if wordAt(input, offset: inputQueuedOffset) == 0 'none'
-		return 0
-	end 'none'
+	if wordAt(input, offset: inputQueuedOffset) == 0 then return 0
 	let entry = wordAt(input, offset: endEntryOffset)
 	if entry == noEntry 'closed'
 		__Raw.storeRelease(input, offset: inputQueuedOffset, value: unset)
@@ -368,9 +332,7 @@ end 'pushInput'
 // is queued already, and -1 for an input that is closed, a length past the data's and a word that names no live streaming child.
 function subprocessQueueStdin(handle Count, data String, length Count) returns Count
 	let child = streamingHold(handle)
-	if child == 0 'none'
-		return noHandle
-	end 'none'
+	if child == 0 then return noHandle
 	let input = inputOf(child)
 	var answer = noHandle
 	if wordAt(input, offset: inputQueuedOffset) != 0 'queued'
@@ -399,9 +361,7 @@ end 'subprocessQueueStdin'
 // them.
 function subprocessPushStdin(handle Count) returns Count
 	let child = streamingHold(handle)
-	if child == 0 'none'
-		return noHandle
-	end 'none'
+	if child == 0 then return noHandle
 	let remaining = pushInput(inputOf(child))
 	childDrop(child)
 	return remaining
@@ -413,9 +373,7 @@ end 'subprocessPushStdin'
 // waits in a row, which no wait here needs.
 function subprocessAwaitStdinWritable(handle Count, passes Count) returns Count
 	let child = streamingHold(handle)
-	if child == 0 'none'
-		return noHandle
-	end 'none'
+	if child == 0 then return noHandle
 	let input = inputOf(child)
 	let entry = wordAt(input, offset: endEntryOffset)
 	if pendingOf(input) != 0 and entry != noEntry and wordAt(input, offset: inputBlockedOffset) != 0 'blocked'
@@ -430,9 +388,7 @@ end 'subprocessAwaitStdinWritable'
 // nothing for an input that is closed or a word that names no live streaming child.
 function subprocessCloseStdin(handle Count)
 	let child = streamingHold(handle)
-	if child == 0 'none'
-		return
-	end 'none'
+	if child == 0 then return
 	closeInput(inputOf(child))
 	childDrop(child)
 end 'subprocessCloseStdin'
@@ -488,13 +444,9 @@ end 'hasExited'
 // streaming child. It never waits and never ends the child.
 function subprocessPollExit(handle Count) returns Count
 	let child = streamingHold(handle)
-	if child == 0 'none'
-		return pollNoSuchChildAnswer
-	end 'none'
+	if child == 0 then return pollNoSuchChildAnswer
 	var answer = pollRunningAnswer
-	if hasExited(child) 'exited'
-		answer = exitCodeOf(wordAt(childWait(child), offset: waitStatusOffset))
-	end 'exited'
+	if hasExited(child) then answer = exitCodeOf(wordAt(childWait(child), offset: waitStatusOffset))
 	childDrop(child)
 	return answer
 end 'subprocessPollExit'
@@ -503,13 +455,9 @@ end 'subprocessPollExit'
 // Windows child always did), -1 while it runs and -5 for a word that names no live streaming child.
 function subprocessExitSignal(handle Count) returns Count
 	let child = streamingHold(handle)
-	if child == 0 'none'
-		return pollNoSuchChildAnswer
-	end 'none'
+	if child == 0 then return pollNoSuchChildAnswer
 	var answer = pollRunningAnswer
-	if hasExited(child) 'exited'
-		answer = signalOf(wordAt(childWait(child), offset: waitStatusOffset))
-	end 'exited'
+	if hasExited(child) then answer = signalOf(wordAt(childWait(child), offset: waitStatusOffset))
 	childDrop(child)
 	return answer
 end 'subprocessExitSignal'
@@ -517,9 +465,7 @@ end 'subprocessExitSignal'
 // evictEntryOf ends the waits on the event entry that a record holds, where it holds one.
 function evictEntryOf(record Count)
 	let entry = wordAt(record, offset: endEntryOffset)
-	if entry != noEntry 'open'
-		eventEvict(entry)
-	end 'open'
+	if entry != noEntry then eventEvict(entry)
 end 'evictEntryOf'
 
 // releaseStreaming gives back a streaming child that a word named: it takes the child out of the table, so that no call finds it,
@@ -527,9 +473,7 @@ end 'evictEntryOf'
 // child to have returned, ends a write of a queued payload that is in flight, closes its pipes and leaves the child where it still runs, as
 // maxon's release does, for the event queue to wait for once it ends (renounceRun), and frees what it held.
 function releaseStreaming(handle Count, child Count)
-	if handleFind(handle, kind: childKind, remove: true) == 0 'gone'
-		return
-	end 'gone'
+	if handleFind(handle, kind: childKind, remove: true) == 0 then return
 	let run = wordAt(child, offset: childRunOffset)
 	let wait = waitOf(run)
 	evictEntryOf(fieldAt(wait, offset: waitOutputOffset))
@@ -543,9 +487,7 @@ function releaseStreaming(handle Count, child Count)
 	renounceRun(run)
 	freeStream(fieldAt(wait, offset: waitOutputOffset))
 	freeStream(fieldAt(wait, offset: waitErrorOffset))
-	if wordAt(child, offset: childQueueOffset) != 0 'queue'
-		free(wordAt(child, offset: childQueueOffset))
-	end 'queue'
+	if wordAt(child, offset: childQueueOffset) != 0 then free(wordAt(child, offset: childQueueOffset))
 	free(run)
 	free(child)
 end 'releaseStreaming'

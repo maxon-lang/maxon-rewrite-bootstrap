@@ -215,16 +215,12 @@ end 'initServiceRecord'
 // that whoever reads the gate sees the place and that it is not queued at once (slowedMark).
 function serviceReserve(given Count) returns Count
 	let handle = serviceRecord(given)
-	if not serviceLive(handle, given: given) 'stale'
-		return sendStopped
-	end 'stale'
+	if not serviceLive(handle, given: given) then return sendStopped
 	var gate = __Raw.loadAcquire(handle, offset: serviceGateOffset)
 	var parks = false
 	var asked = false
 	while true 'gate'
-		if gate >= serviceClosed 'closed'
-			return sendStopped
-		end 'closed'
+		if gate >= serviceClosed then return sendStopped
 		let slowed = (gate and serviceSlowing) >= turnBehaviours
 		var desired = __Raw.wrappingAdd(gate, right: 1)
 		if slowed 'slowed'
@@ -232,9 +228,7 @@ function serviceReserve(given Count) returns Count
 				parks = sendParks()
 				asked = true
 			end 'ask'
-			if parks 'parks'
-				desired = __Raw.wrappingAdd(desired, right: serviceParkedUnit)
-			end 'parks'
+			if parks then desired = __Raw.wrappingAdd(desired, right: serviceParkedUnit)
 		end 'slowed'
 		let seen = __Raw.compareExchange(handle, offset: serviceGateOffset, expected: gate, desired: desired)
 		if seen == gate 'taken'
@@ -265,9 +259,7 @@ let sendBehind = 3 as Count
 // none, and its box may be freed: the record's last drop takes the box out of the record before it frees it.
 function servicePendingHeld(given Count, slot Count) returns bool
 	let handle = serviceRecord(given)
-	if not serviceLive(handle, given: given) 'stale'
-		return false
-	end 'stale'
+	if not serviceLive(handle, given: given) then return false
 	let box = pendingBox(handle)
 	return box != 0 and __Raw.loadAcquire(box, offset: pendingOffset(slot)) != 0
 end 'servicePendingHeld'
@@ -289,21 +281,13 @@ end 'pendingBox'
 // serviceTryReserve is serviceReserve while the service is not behind; while it is, it takes no place and gives sendBehind.
 function serviceTryReserve(given Count) returns Count
 	let handle = serviceRecord(given)
-	if not serviceLive(handle, given: given) 'stale'
-		return sendStopped
-	end 'stale'
+	if not serviceLive(handle, given: given) then return sendStopped
 	var gate = __Raw.loadAcquire(handle, offset: serviceGateOffset)
 	while true 'gate'
-		if gate >= serviceClosed 'closed'
-			return sendStopped
-		end 'closed'
-		if (gate and serviceSlowing) >= turnBehaviours 'behind'
-			return sendBehind
-		end 'behind'
+		if gate >= serviceClosed then return sendStopped
+		if (gate and serviceSlowing) >= turnBehaviours then return sendBehind
 		let seen = __Raw.compareExchange(handle, offset: serviceGateOffset, expected: gate, desired: __Raw.wrappingAdd(gate, right: 1))
-		if seen == gate 'taken'
-			return sendAccepted
-		end 'taken'
+		if seen == gate then return sendAccepted
 		gate = seen
 	end 'gate'
 	return sendAccepted
@@ -322,18 +306,12 @@ end 'serviceTurn'
 // sender: the message replaces any other of its kind that waits.
 function servicePlace(given Count) returns Count
 	let handle = serviceRecord(given)
-	if not serviceLive(handle, given: given) 'stale'
-		return sendStopped
-	end 'stale'
+	if not serviceLive(handle, given: given) then return sendStopped
 	var gate = __Raw.loadAcquire(handle, offset: serviceGateOffset)
 	while true 'gate'
-		if gate >= serviceClosed 'closed'
-			return sendStopped
-		end 'closed'
+		if gate >= serviceClosed then return sendStopped
 		let seen = __Raw.compareExchange(handle, offset: serviceGateOffset, expected: gate, desired: __Raw.wrappingAdd(gate, right: 1))
-		if seen == gate 'taken'
-			return sendAccepted
-		end 'taken'
+		if seen == gate then return sendAccepted
 		gate = seen
 	end 'gate'
 	return sendAccepted
@@ -353,9 +331,7 @@ let pendingPlacing = 1 as Count
 // empty where the place is refused. A send that finds the word claimed waits for the claimer's one exchange of the gate.
 function servicePutPending(given Count, slot Count, box Count) returns Count
 	let handle = serviceRecord(given)
-	if not serviceLive(handle, given: given) 'stale'
-		return box
-	end 'stale'
+	if not serviceLive(handle, given: given) then return box
 	let words = pendingBox(handle)
 	let offset = pendingOffset(slot)
 	while true 'word'
@@ -373,12 +349,8 @@ function servicePutPending(given Count, slot Count, box Count) returns Count
 					return 0
 				end 'claim'
 			end 'empty' else 'held'
-				if __Raw.loadAcquire(handle, offset: serviceGateOffset) >= serviceClosed 'closed'
-					return box
-				end 'closed'
-				if __Raw.compareExchange(words, offset: offset, expected: held, desired: box) == held 'replaced'
-					return held
-				end 'replaced'
+				if __Raw.loadAcquire(handle, offset: serviceGateOffset) >= serviceClosed then return box
+				if __Raw.compareExchange(words, offset: offset, expected: held, desired: box) == held then return held
 			end 'held'
 		end 'open'
 	end 'word'
@@ -388,9 +360,7 @@ end 'servicePutPending'
 function serviceTakePending(state Count, slot Count) returns Count
 	let handle = __Raw.wrappingSub(state, right: cownValueOffset)
 	let box = __Raw.atomicExchange(pendingBox(handle), offset: pendingOffset(slot), value: 0)
-	if box == 0 'empty'
-		panic("a pending message's behaviour found its word empty")
-	end 'empty'
+	if box == 0 then panic("a pending message's behaviour found its word empty")
 	return box
 end 'serviceTakePending'
 
@@ -399,13 +369,9 @@ end 'serviceTakePending'
 function serviceUnderLoad() returns bool
 	let context = __Raw.threadContext()
 	let g = __Raw.loadWord(context, offset: contextGreenOffset)
-	if g == noGreen 'off'
-		return false
-	end 'off'
+	if g == noGreen then return false
 	let svc = messageOf(g)
-	if svc == noService 'task'
-		return false
-	end 'task'
+	if svc == noService then return false
 	let gate = __Raw.loadAcquire(svc, offset: serviceGateOffset)
 	return gate < serviceClosed and (gate and serviceSlowing) >= turnBehaviours
 end 'serviceUnderLoad'
@@ -447,9 +413,7 @@ function runningRecord() returns Count
 end 'runningRecord'
 
 function markedShed(record Count) returns Count
-	if (__Raw.loadWord(record, offset: markOffset()) and markShed) != 0 'shed'
-		return shedDropped
-	end 'shed'
+	if (__Raw.loadWord(record, offset: markOffset()) and markShed) != 0 then return shedDropped
 	return shedRun
 end 'markedShed'
 
@@ -469,13 +433,9 @@ function serviceShedStart(state Count, slot Count) returns Count
 		__Raw.storeWord(pendingBox(handle), offset: pendingOffset(slot), value: noHorizon)
 		return markedShed(record)
 	end 'last'
-	if horizon != noHorizon 'seen'
-		return markedShed(record)
-	end 'seen'
+	if horizon != noHorizon then return markedShed(record)
 	let gate = __Raw.loadAcquire(handle, offset: serviceGateOffset)
-	if (gate and serviceBehind) != 0 or (gate and serviceQueued) >= turnBehaviours 'behind'
-		return shedDue
-	end 'behind'
+	if (gate and serviceBehind) != 0 or (gate and serviceQueued) >= turnBehaviours then return shedDue
 	return markedShed(record)
 end 'serviceShedStart'
 
@@ -498,19 +458,13 @@ function serviceViewOpen(state Count, slot Count, policy Count) returns Count
 	var n = 0 as Count
 	var record = first
 	while true 'count'
-		if policyOfMark(record) == policy 'mine'
-			n = __Raw.wrappingAdd(n, right: 1)
-		end 'mine'
-		if record == last 'end'
-			break 'count'
-		end 'end'
+		if policyOfMark(record) == policy then n = __Raw.wrappingAdd(n, right: 1)
+		if record == last then break 'count'
 		record = recordAfter(record)
 	end 'count'
 	let view = arrayNew()
 	var data = 0 as Count
-	if n > 0 'some'
-		data = alloc(try n * wordBytes otherwise panic("a view past memory"))
-	end 'some'
+	if n > 0 then data = alloc(try n * wordBytes otherwise panic("a view past memory"))
 	__Raw.storeWord(view, offset: arrayLengthOffset, value: n)
 	__Raw.storeWord(view, offset: arrayCapacityOffset, value: n)
 	__Raw.storeWord(view, offset: arrayDataOffset, value: data)
@@ -521,9 +475,7 @@ function serviceViewOpen(state Count, slot Count, policy Count) returns Count
 			__Raw.storeWord(data, offset: at, value: __Raw.wrappingAdd(record, right: messageOffset()))
 			at = __Raw.wrappingAdd(at, right: wordBytes)
 		end 'mine'
-		if record == last 'end'
-			break 'fill'
-		end 'end'
+		if record == last then break 'fill'
 		record = recordAfter(record)
 	end 'fill'
 	return view
@@ -561,9 +513,7 @@ end 'serviceViewClose'
 
 // viewRecord is the record of the message of a view at an index, which the library holds below the view's count.
 function viewRecord(view Count, index Count) returns Count
-	if index >= __Raw.loadWord(view, offset: arrayLengthOffset) 'past'
-		panic("a view's message past its count")
-	end 'past'
+	if index >= __Raw.loadWord(view, offset: arrayLengthOffset) then panic("a view's message past its count")
 	let message = __Raw.loadWord(__Raw.loadWord(view, offset: arrayDataOffset), offset: try index * wordBytes otherwise panic("a view past memory"))
 	return __Raw.wrappingSub(message, right: messageOffset())
 end 'viewRecord'
@@ -585,9 +535,7 @@ function noteQueued(handle Count, queued Count)
 	var most = __Raw.loadAcquire(handle, offset: serviceMostOffset)
 	while queued > most 'raise'
 		let seen = __Raw.compareExchange(handle, offset: serviceMostOffset, expected: most, desired: queued)
-		if seen == most 'done'
-			return
-		end 'done'
+		if seen == most then return
 		most = seen
 	end 'raise'
 end 'noteQueued'
@@ -631,9 +579,7 @@ function startCounted(handle Count, offset Count)
 	__Raw.storeRelease(handle, offset: serviceHandledOffset, value: handled)
 	_ = __Raw.atomicAdd(handle, offset: offset, value: stepDown)
 	if handled >= __Raw.loadWord(handle, offset: serviceReleaseAtOffset) 'passed'
-		if __Raw.loadAcquire(handle, offset: serviceWaitOffset) == waitNone 'free'
-			takeProgress(handle)
-		end 'free'
+		if __Raw.loadAcquire(handle, offset: serviceWaitOffset) == waitNone then takeProgress(handle)
 	end 'passed'
 end 'startCounted'
 
@@ -647,9 +593,7 @@ end 'cownRelease'
 // until that behaviour has started, and only its release, or a later message's, ends it. A stale handle's finds it ended.
 function shutdownCloses(given Count) returns bool
 	let handle = serviceRecord(given)
-	if not serviceLive(handle, given: given) 'stale'
-		return false
-	end 'stale'
+	if not serviceLive(handle, given: given) then return false
 	return shutdownRecord(handle)
 end 'shutdownCloses'
 
@@ -661,9 +605,7 @@ function shutdownRecord(handle Count) returns bool
 	var gate = __Raw.loadAcquire(handle, offset: serviceGateOffset)
 	while gate < serviceClosed 'gate'
 		let seen = __Raw.compareExchange(handle, offset: serviceGateOffset, expected: gate, desired: __Raw.wrappingAdd(gate, right: stopReserved))
-		if seen == gate 'done'
-			return true
-		end 'done'
+		if seen == gate then return true
 		gate = seen
 	end 'gate'
 	return false
@@ -686,9 +628,7 @@ let shedStopped = 3 as Count
 // marks it stopped at once, and the behaviour its shutdown queued ends the state.
 function stopNowCloses(given Count) returns bool
 	let handle = serviceRecord(given)
-	if not serviceLive(handle, given: given) 'stale'
-		return false
-	end 'stale'
+	if not serviceLive(handle, given: given) then return false
 	return stopNowRecord(handle)
 end 'stopNowCloses'
 
@@ -698,9 +638,7 @@ function stopNowRecord(handle Count) returns bool
 	while (gate and serviceStoppedNow) == 0 'gate'
 		var desired = __Raw.wrappingAdd(gate, right: serviceStoppedNow)
 		let closes = gate < serviceClosed
-		if closes 'open'
-			desired = __Raw.wrappingAdd(desired, right: stopReserved)
-		end 'open'
+		if closes then desired = __Raw.wrappingAdd(desired, right: stopReserved)
 		let seen = __Raw.compareExchange(handle, offset: serviceGateOffset, expected: gate, desired: desired)
 		if seen == gate 'done'
 			letSendersGo(handle)
@@ -724,9 +662,7 @@ end 'letSendersGo'
 // runningService is the service whose message the running green thread runs, or noService.
 function runningService() returns Count
 	let g = __Raw.loadWord(__Raw.threadContext(), offset: contextGreenOffset)
-	if g == noGreen 'off'
-		return noService
-	end 'off'
+	if g == noGreen then return noService
 	return messageOf(g)
 end 'runningService'
 
@@ -757,9 +693,7 @@ end 'serviceStateEnds'
 // serviceCurrent is the service whose message runs, on which its stop queues the behaviour that drops its state.
 function serviceCurrent() returns Count
 	let svc = runningService()
-	if svc == noService 'off'
-		return noService
-	end 'off'
+	if svc == noService then return noService
 	return handleOf(svc)
 end 'serviceCurrent'
 
@@ -773,17 +707,13 @@ end 'serviceEnding'
 
 function stopSelfCloses() returns bool
 	let svc = runningService()
-	if svc == noService 'off'
-		return false
-	end 'off'
+	if svc == noService then return false
 	return shutdownRecord(svc)
 end 'stopSelfCloses'
 
 function stopNowSelfCloses() returns bool
 	let svc = runningService()
-	if svc == noService 'off'
-		return false
-	end 'off'
+	if svc == noService then return false
 	return stopNowRecord(svc)
 end 'stopNowSelfCloses'
 
@@ -791,9 +721,7 @@ end 'stopNowSelfCloses'
 // it off a message (E3953), so a call that finds none is the compiler's fault.
 function serviceSelfHandle() returns Count
 	let svc = runningService()
-	if svc == noService 'off'
-		panic("self.handle off a message of its service")
-	end 'off'
+	if svc == noService then panic("self.handle off a message of its service")
 	return handleOf(svc)
 end 'serviceSelfHandle'
 
@@ -886,9 +814,7 @@ function setPostedMark(record Count, bit Count)
 	var mark = __Raw.loadAcquire(record, offset: markOffset())
 	while (mark and bit) == 0 'set'
 		let seen = __Raw.compareExchange(record, offset: markOffset(), expected: mark, desired: __Raw.wrappingAdd(mark, right: bit))
-		if seen == mark 'done'
-			return
-		end 'done'
+		if seen == mark then return
 		mark = seen
 	end 'set'
 end 'setPostedMark'
@@ -900,9 +826,7 @@ end 'setPostedMark'
 function servicePostedHold(record Count, given Count) returns Count
 	let at = cownOffset(1, index: 0)
 	let svc = __Raw.loadWord(record, offset: at)
-	if serviceLive(svc, given: given) and holdTaken(svc) 'held'
-		return record
-	end 'held'
+	if serviceLive(svc, given: given) and holdTaken(svc) then return record
 	let ended = endedServiceRecord()
 	_ = share(ended)
 	__Raw.storeWord(record, offset: at, value: ended)
@@ -914,9 +838,7 @@ function holdTaken(svc Count) returns bool
 	var count = __Raw.loadAcquire(svc, offset: cownCountOffset)
 	while count != 0 'count'
 		let seen = __Raw.compareExchange(svc, offset: cownCountOffset, expected: count, desired: __Raw.wrappingAdd(count, right: firstOwner))
-		if seen == count 'taken'
-			return true
-		end 'taken'
+		if seen == count then return true
 		count = seen
 	end 'count'
 	return false
@@ -924,9 +846,7 @@ end 'holdTaken'
 
 // postedQueue queues a posted record on its service, as acquireOne queues a message, on a thread that holds a processor.
 function postedQueue(record Count)
-	if postedEnqueue(record) 'idle'
-		schedPush(record)
-	end 'idle'
+	if postedEnqueue(record) then schedPush(record)
 end 'postedQueue'
 
 // postedEnqueue links a posted record on its service, and says whether the cown was idle, so that the caller makes it runnable.
@@ -943,9 +863,7 @@ function postedEnqueue(record Count) returns bool
 	__Raw.storeWord(slot, offset: requestNextOffset, value: notQueued)
 	__Raw.storeWord(slot, offset: requestBlockedOffset, value: queued)
 	let prev = __Raw.atomicExchange(cown, offset: cownTailOffset, value: slot)
-	if prev == notQueued 'idle'
-		return true
-	end 'idle'
+	if prev == notQueued then return true
 	_ = __Raw.atomicAdd(cown, offset: cownCountOffset, value: stepDown)
 	while __Raw.loadAcquire(prev, offset: requestBlockedOffset) == queuing 'wait'
 		__Raw.spinPause()
@@ -987,9 +905,7 @@ function servicePostedStart(state Count, horizon Count) returns Count
 		closed = postedSocketStarts(record)
 		armedListRemove(handle, record: record)
 	end 'other'
-	if (postedMark(record) and postedExcessLive) != 0 'excess'
-		stepLive(context, change: stepDown)
-	end 'excess'
+	if (postedMark(record) and postedExcessLive) != 0 then stepLive(context, change: stepDown)
 	// A record moved to the ended record (servicePostedHold) is no horizon there: the ended record holds no pending words.
 	if horizon != 0 and handle != endedServiceRecord() and __Raw.loadWord(pendingBox(handle), offset: pendingOffset(__Raw.wrappingSub(horizon, right: 1))) == record 'horizon'
 		__Raw.storeWord(pendingBox(handle), offset: pendingOffset(__Raw.wrappingSub(horizon, right: 1)), value: noHorizon)
@@ -1086,18 +1002,14 @@ function armedListAdd(svc Count, record Count) returns bool
 	setPostedMark(record, bit: postedArmedOnce)
 	__Raw.storeWord(record, offset: postedNextOffset(), value: head)
 	__Raw.storeWord(record, offset: postedPrevOffset(), value: 0)
-	if head != 0 'after'
-		__Raw.storeWord(head, offset: postedPrevOffset(), value: record)
-	end 'after'
+	if head != 0 then __Raw.storeWord(head, offset: postedPrevOffset(), value: record)
 	unlockArmed(svc, head: record)
 	return true
 end 'armedListAdd'
 
 // armedListRemove takes a record that was armed off the list of its service as it starts, where the end has not taken it off.
 function armedListRemove(svc Count, record Count)
-	if (postedMark(record) and postedArmedOnce) == 0 'never'
-		return
-	end 'never'
+	if (postedMark(record) and postedArmedOnce) == 0 then return
 	var head = lockArmed(svc)
 	if (postedMark(record) and postedListed) != 0 'listed'
 		clearPostedMark(record, bit: postedListed)
@@ -1108,9 +1020,7 @@ function armedListRemove(svc Count, record Count)
 		end 'inner' else 'first'
 			head = next
 		end 'first'
-		if next != 0 'before'
-			__Raw.storeWord(next, offset: postedPrevOffset(), value: prev)
-		end 'before'
+		if next != 0 then __Raw.storeWord(next, offset: postedPrevOffset(), value: prev)
 	end 'listed'
 	unlockArmed(svc, head: head)
 end 'armedListRemove'
@@ -1121,9 +1031,7 @@ end 'armedListRemove'
 // start takes too, and armedEnded is left in the word, so no arm is listed after. An end that comes again (a posted record
 // queued on the ended service ends it once more as it goes) finds none.
 function disarmArmed(svc Count)
-	if __Raw.loadAcquire(svc, offset: serviceArmedOffset) == armedEnded 'again'
-		return
-	end 'again'
+	if __Raw.loadAcquire(svc, offset: serviceArmedOffset) == armedEnded then return
 	let word = lockArmed(svc)
 	var record = word if (word and armedEnded) == 0 else __Raw.wrappingSub(word, right: armedEnded)
 	while record != 0 'records'
@@ -1150,9 +1058,7 @@ function clearPostedMark(record Count, bit Count)
 	var mark = __Raw.loadAcquire(record, offset: markOffset())
 	while (mark and bit) != 0 'clear'
 		let seen = __Raw.compareExchange(record, offset: markOffset(), expected: mark, desired: __Raw.wrappingSub(mark, right: bit))
-		if seen == mark 'done'
-			return
-		end 'done'
+		if seen == mark then return
 		mark = seen
 	end 'clear'
 end 'clearPostedMark'
@@ -1196,17 +1102,13 @@ end 'hasEnded'
 
 // endedIfClosed is what the release that leaves a closed service with no message does: the service has ended itself.
 function endedIfClosed(handle Count)
-	if hasEnded(handle) 'ended'
-		serviceOwnEnded(handle)
-	end 'ended'
+	if hasEnded(handle) then serviceOwnEnded(handle)
 end 'endedIfClosed'
 
 // giveEndWatches takes the watches of a service that has completed off the list, and gives each its cell.
 function giveEndWatches(handle Count)
 	let scheduler = __Raw.loadWord(__Raw.threadContext(), offset: contextSchedulerOffset)
-	if scheduler == 0 or __Raw.loadAcquire(scheduler, offset: schedWatchersOffset) == noWatch 'unwatched'
-		return
-	end 'unwatched'
+	if scheduler == 0 or __Raw.loadAcquire(scheduler, offset: schedWatchersOffset) == noWatch then return
 	giveWatches(takeWatches(scheduler, svc: handle, cell: noWatch))
 end 'giveEndWatches'
 
@@ -1279,9 +1181,7 @@ end 'stoppedNow'
 // was stopped at once.
 function serviceStopStart(state Count) returns Count
 	serviceStart(state)
-	if stoppedNow(__Raw.wrappingSub(state, right: cownValueOffset)) 'stopped'
-		return stopStopped
-	end 'stopped'
+	if stoppedNow(__Raw.wrappingSub(state, right: cownValueOffset)) then return stopStopped
 	return stopRun
 end 'serviceStopStart'
 
@@ -1301,25 +1201,17 @@ function senderSlowed(receiver Count, parks bool)
 		parkSender(context, receiver: receiver, g: g)
 		return
 	end 'task'
-	if g == noGreen 'off'
-		return
-	end 'off'
+	if g == noGreen then return
 	let sender = messageOf(g)
-	if sender != noService 'message'
-		listService(receiver, sender: sender)
-	end 'message'
+	if sender != noService then listService(receiver, sender: sender)
 end 'senderSlowed'
 
 // messageOf is the service whose message g runs, or noService for a task: a green thread that runs no behaviour, or one that
 // is no message of the service it last started one of.
 function messageOf(g Count) returns Count
-	if __Raw.loadWord(g, offset: greenKindOffset) != greenBehaviour 'task'
-		return noService
-	end 'task'
+	if __Raw.loadWord(g, offset: greenKindOffset) != greenBehaviour then return noService
 	let svc = __Raw.loadWord(g, offset: greenServiceOffset)
-	if svc == noService or not isMessageOf(__Raw.loadWord(g, offset: greenArgOffset), svc: svc) 'other'
-		return noService
-	end 'other'
+	if svc == noService or not isMessageOf(__Raw.loadWord(g, offset: greenArgOffset), svc: svc) then return noService
 	return svc
 end 'messageOf'
 
@@ -1333,9 +1225,7 @@ end 'isMessageOf'
 // listed sender to the receiver it is listed on moves its mark to that send's (markAgain), so that it is let go only once
 // the receiver has started all it sent while listed, as when the receiver had to empty.
 function listService(receiver Count, sender Count)
-	if sender == receiver 'self'
-		return
-	end 'self'
+	if sender == receiver then return
 	let wait = __Raw.loadAcquire(sender, offset: serviceWaitOffset)
 	if wait != waitNone 'listed'
 		if wait == waitListed and __Raw.loadAcquire(sender, offset: serviceOnOffset) == receiver 'again'
@@ -1404,9 +1294,7 @@ function ringMark(svc Count, newest Count) returns Count
 		return mark
 	end 'first'
 	let before = entryMark(newest)
-	if before > mark 'later'
-		mark = before
-	end 'later'
+	if before > mark then mark = before
 	return mark
 end 'ringMark'
 
@@ -1452,9 +1340,7 @@ end 'parkSender'
 // mute take the list under.
 function slowsSenders(svc Count) returns bool
 	let gate = __Raw.loadAcquire(svc, offset: serviceGateOffset)
-	if (gate and serviceStoppedNow) != 0 'stopped'
-		return false
-	end 'stopped'
+	if (gate and serviceStoppedNow) != 0 then return false
 	return (gate and (serviceBehind or serviceMuted)) != 0 or (gate and serviceQueued) >= turnBehaviours
 end 'slowsSenders'
 
@@ -1463,9 +1349,7 @@ end 'slowsSenders'
 // it. Its senders are slowed, so it passes on only what it holds, and it is muted once that is gone. The queue is read and
 // not the gate's count, which holds the message of a task parked at its send before it is queued.
 function drainsOn(svc Count, record Count) returns bool
-	if queueEmpty(record) 'drained'
-		return false
-	end 'drained'
+	if queueEmpty(record) then return false
 	let gate = __Raw.loadAcquire(svc, offset: serviceGateOffset)
 	return (gate and serviceBehind) != 0 or (gate and serviceQueued) >= turnBehaviours or __Raw.loadAcquire(svc, offset: serviceMutedOffset) > mutedLock
 end 'drainsOn'
@@ -1542,26 +1426,20 @@ function behaviourResumed(record Count)
 	let rest = __Raw.loadWord(svc, offset: serviceLinkOffset)
 	__Raw.storeWord(svc, offset: serviceLinkOffset, value: noSender)
 	releaseCowns(record, svc: svc)
-	if rest != noSender 'rest'
-		unmuteFrom(rest)
-	end 'rest'
+	if rest != noSender then unmuteFrom(rest)
 end 'behaviourResumed'
 
 // markBehind makes the service whose message a turn ran last behind, when the behaviour the turn hands on is its next
 // message: the turn ended at turnBehaviours with messages still queued.
 function markBehind(g Count, record Count)
 	let svc = __Raw.loadWord(g, offset: greenServiceOffset)
-	if svc != noService and isMessageOf(record, svc: svc) 'next'
-		setGateFlag(svc, flag: serviceBehind)
-	end 'next'
+	if svc != noService and isMessageOf(record, svc: svc) then setGateFlag(svc, flag: serviceBehind)
 end 'markBehind'
 
 // releasedIdle is what the release that empties a service's queue does: it catches up, and a closed one has ended.
 function releasedIdle(svc Count)
 	caughtUpIfSlowing(svc)
-	if __Raw.loadAcquire(svc, offset: serviceGateOffset) >= serviceClosed 'closed'
-		endedIfClosed(svc)
-	end 'closed'
+	if __Raw.loadAcquire(svc, offset: serviceGateOffset) >= serviceClosed then endedIfClosed(svc)
 end 'releasedIdle'
 
 // caughtUpIfSlowing is what the release that empties a service's queue does: the service is no longer behind, and its
@@ -1588,19 +1466,13 @@ end 'caughtUpIfSlowing'
 // are no longer parked, and no mark is left to reach.
 function ringTaken(svc Count, newest Count)
 	__Raw.storeRelease(svc, offset: serviceReleaseAtOffset, value: noMark)
-	if newest == noSender 'empty'
-		return
-	end 'empty'
+	if newest == noSender then return
 	var tasks = 0 as Count
 	var entry = newest
 	while true 'ring'
-		if (entry and senderService) == 0 'task'
-			tasks = __Raw.wrappingAdd(tasks, right: 1)
-		end 'task'
+		if (entry and senderService) == 0 then tasks = __Raw.wrappingAdd(tasks, right: 1)
 		entry = senderLink(entry)
-		if entry == newest 'round'
-			break 'ring'
-		end 'round'
+		if entry == newest then break 'ring'
 	end 'ring'
 	unparkPlaces(svc, n: tasks)
 end 'ringTaken'
@@ -1622,13 +1494,9 @@ function takeProgress(svc Count)
 	var entry = oldest
 	var tasks = 0 as Count
 	while entryMark(entry) <= handled 'passed'
-		if (entry and senderService) == 0 'task'
-			tasks = __Raw.wrappingAdd(tasks, right: 1)
-		end 'task'
+		if (entry and senderService) == 0 then tasks = __Raw.wrappingAdd(tasks, right: 1)
 		last = entry
-		if entry == newest 'all'
-			break 'passed'
-		end 'all'
+		if entry == newest then break 'passed'
 		entry = senderLink(entry)
 	end 'passed'
 	if last == noSender 'early'
@@ -1684,13 +1552,9 @@ function unmuteFrom(first Count)
 		end 'service' else 'task'
 			woken = __Raw.wrappingAdd(woken, right: 1)
 			__Raw.storeWord(entry, offset: greenMuteOffset, value: next if woken == turnBehaviours else noSender)
-			if markReady(entry) 'parked'
-				onGlobalQueue(context, entry: entry)
-			end 'parked'
+			if markReady(entry) then onGlobalQueue(context, entry: entry)
 		end 'task'
-		if queued and woken == turnBehaviours 'batch'
-			return
-		end 'batch'
+		if queued and woken == turnBehaviours then return
 		entry = next
 	end 'entries'
 end 'unmuteFrom'
@@ -1753,9 +1617,7 @@ function setGateFlag(svc Count, flag Count)
 	var gate = __Raw.loadAcquire(svc, offset: serviceGateOffset)
 	while (gate and flag) == 0 'set'
 		let seen = __Raw.compareExchange(svc, offset: serviceGateOffset, expected: gate, desired: __Raw.wrappingAdd(gate, right: flag))
-		if seen == gate 'done'
-			return
-		end 'done'
+		if seen == gate then return
 		gate = seen
 	end 'set'
 end 'setGateFlag'
@@ -1764,9 +1626,7 @@ function clearGateFlag(svc Count, flag Count)
 	var gate = __Raw.loadAcquire(svc, offset: serviceGateOffset)
 	while (gate and flag) != 0 'clear'
 		let seen = __Raw.compareExchange(svc, offset: serviceGateOffset, expected: gate, desired: __Raw.wrappingSub(gate, right: flag))
-		if seen == gate 'done'
-			return
-		end 'done'
+		if seen == gate then return
 		gate = seen
 	end 'clear'
 end 'clearGateFlag'
@@ -1851,13 +1711,9 @@ let noSpare = 0 as Count
 // servicePostedTake is the room of a posted message's record to a service, of a number of bytes, zeroed: the record the
 // service kept, where it kept one of the class of those bytes, and else a new box.
 function servicePostedTake(handle Count, bytes Count) returns Count
-	if __Raw.loadAcquire(handle, offset: serviceSpareOffset) == noSpare 'none'
-		return alloc(bytes)
-	end 'none'
+	if __Raw.loadAcquire(handle, offset: serviceSpareOffset) == noSpare then return alloc(bytes)
 	let kept = __Raw.atomicExchange(handle, offset: serviceSpareOffset, value: noSpare)
-	if kept == noSpare 'raced'
-		return alloc(bytes)
-	end 'raced'
+	if kept == noSpare then return alloc(bytes)
 	if __Raw.loadWord(kept, offset: 0) != bytes 'other'
 		free(kept)
 		return alloc(bytes)

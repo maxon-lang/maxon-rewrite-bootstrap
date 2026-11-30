@@ -34,22 +34,16 @@ let noDrop = 0 as Count
 // 0 when every index succeeded, else the error's word of the lowest index that failed. drop is the code that drops an
 // error's word that is not the loop's, or noDrop. part is the caller's area of partBytes, which a loop of one chunk runs in.
 function parallelRun(chunk Count, env Count, count Count, drop Count, part Count) returns Count
-	if count == 0 'empty'
-		return noError
-	end 'empty'
+	if count == 0 then return noError
 	let context = __Raw.threadContext()
 	let scheduler = __Raw.loadWord(context, offset: contextSchedulerOffset)
 	let waiter = __Raw.loadWord(context, offset: contextGreenOffset)
 	var procs = 1 as Count
-	if scheduler != noScheduler and waiter != noGreen 'scheduled'
-		procs = procCount(scheduler)
-	end 'scheduled'
+	if scheduler != noScheduler and waiter != noGreen then procs = procCount(scheduler)
 	var chunks = 1 as Count
 	if procs > 1 'split'
 		chunks = try procs * chunksPerProc otherwise count
-		if chunks > count 'few'
-			chunks = count
-		end 'few'
+		if chunks > count then chunks = count
 	end 'split'
 	let size = try (count + (chunks - 1)) / chunks otherwise count
 	chunks = try (count + (size - 1)) / size otherwise 1
@@ -60,9 +54,7 @@ function parallelRun(chunk Count, env Count, count Count, drop Count, part Count
 		return __Raw.callCode1(chunk, arg1: part)
 	end 'alone'
 	var helpers = __Raw.wrappingSub(procs, right: 1)
-	if helpers >= chunks 'fewChunks'
-		helpers = __Raw.wrappingSub(chunks, right: 1)
-	end 'fewChunks'
+	if helpers >= chunks then helpers = __Raw.wrappingSub(chunks, right: 1)
 	let parts = __Raw.wrappingAdd(helpers, right: 1)
 	let job = alloc(try jobHeaderBytes + parts * partBytes otherwise panic("a parallel loop's job is too large"))
 	__Raw.storeWord(job, offset: jobChunkCodeOffset, value: chunk)
@@ -82,13 +74,9 @@ function parallelRun(chunk Count, env Count, count Count, drop Count, part Count
 		__Raw.storeWord(part, offset: partRunOffset, value: __Raw.codeAddress("parallelHelper"))
 		__Raw.storeWord(part, offset: partJobOffset, value: job)
 		__Raw.storeWord(part, offset: partEnvOffset, value: env)
-		if h > 0 'helper'
-			behaviourQueued(context, record: part, next: false)
-		end 'helper'
+		if h > 0 then behaviourQueued(context, record: part, next: false)
 	end 'parts'
-	if helpers > 0 'wake'
-		wakeProc(scheduler)
-	end 'wake'
+	if helpers > 0 then wakeProc(scheduler)
 	takeChunks(job, part: partOf(job, index: 0))
 	// A caller that is not the last part parks for the last helper's ready even where it finds the count at 0 already: that
 	// helper readies it after its step, and a ready left untaken would wake the caller's next park, an await's.
@@ -115,9 +103,7 @@ function parallelHelper(part Count) returns Count
 	let job = __Raw.loadWord(part, offset: partJobOffset)
 	takeChunks(job, part: part)
 	let waiter = __Raw.loadWord(job, offset: jobWaiterOffset)
-	if __Raw.atomicAdd(job, offset: jobPendingOffset, value: stepDown) == 1 'last'
-		greenReady(waiter)
-	end 'last'
+	if __Raw.atomicAdd(job, offset: jobPendingOffset, value: stepDown) == 1 then greenReady(waiter)
 	return 0
 end 'parallelHelper'
 
@@ -130,23 +116,15 @@ function takeChunks(job Count, part Count)
 	let code = __Raw.loadWord(job, offset: jobChunkCodeOffset)
 	while true 'take'
 		let c = __Raw.atomicAdd(job, offset: jobNextOffset, value: 1)
-		if c >= chunks 'done'
-			return
-		end 'done'
+		if c >= chunks then return
 		let low = try c * size otherwise panic("a chunk past its loop")
-		if low > __Raw.loadWord(job, offset: jobFailIndexOffset) 'abandoned'
-			continue 'take'
-		end 'abandoned'
+		if low > __Raw.loadWord(job, offset: jobFailIndexOffset) then continue 'take'
 		var high = __Raw.wrappingAdd(low, right: size)
-		if high > count 'last'
-			high = count
-		end 'last'
+		if high > count then high = count
 		__Raw.storeWord(part, offset: partLowOffset, value: low)
 		__Raw.storeWord(part, offset: partHighOffset, value: high)
 		let word = __Raw.callCode1(code, arg1: part)
-		if word != noError 'failed'
-			chunkFailed(job, index: __Raw.loadWord(part, offset: partFailIndexOffset), word: word)
-		end 'failed'
+		if word != noError then chunkFailed(job, index: __Raw.loadWord(part, offset: partFailIndexOffset), word: word)
 	end 'take'
 end 'takeChunks'
 
@@ -162,7 +140,5 @@ function chunkFailed(job Count, index Count, word Count)
 	end 'lowest'
 	spinUnlock(job, offset: jobLockOffset)
 	let drop = __Raw.loadWord(job, offset: jobDropOffset)
-	if dropped != noError and drop != noDrop 'drop'
-		_ = __Raw.callCode1(drop, arg1: dropped)
-	end 'drop'
+	if dropped != noError and drop != noDrop then _ = __Raw.callCode1(drop, arg1: dropped)
 end 'chunkFailed'

@@ -18,23 +18,17 @@
 	// limit the process started with in the scheduler's record.
 	function raiseFileLimit(scheduler Count)
 		let original = __Raw.wrappingAdd(scheduler, right: schedFileLimitOffset)
-		if failed(readFileLimit(original)) 'unread'
-			return
-		end 'unread'
+		if failed(readFileLimit(original)) then return
 		let soft = __Raw.loadWord(original, offset: 0)
 		let hard = __Raw.loadWord(original, offset: fileLimitHardOffset)
 		let most = mostFilesPerProcess(hard)
-		if soft < 0 or most < 0 or soft >= most 'raised'
-			return
-		end 'raised'
+		if soft < 0 or most < 0 or soft >= most then return
 		let raised = alloc(fileLimitBytes)
 		__Raw.storeWord(raised, offset: 0, value: most)
 		__Raw.storeWord(raised, offset: fileLimitHardOffset, value: hard)
 		let result = writeFileLimit(raised)
 		free(raised)
-		if not failed(result) 'set'
-			__Raw.storeWord(scheduler, offset: schedFileLimitRaisedOffset, value: set)
-		end 'set'
+		if not failed(result) then __Raw.storeWord(scheduler, offset: schedFileLimitRaisedOffset, value: set)
 	end 'raiseFileLimit'
 #endif
 
@@ -58,12 +52,8 @@
 	// startingFileLimit is the struct rlimit that a child is given back before its execve, or 0 where the limit was not raised.
 	function startingFileLimit() returns Count
 		let scheduler = __Raw.loadWord(__Raw.threadContext(), offset: contextSchedulerOffset)
-		if scheduler == 0 'single'
-			return 0
-		end 'single'
-		if __Raw.loadWord(scheduler, offset: schedFileLimitRaisedOffset) != set 'unraised'
-			return 0
-		end 'unraised'
+		if scheduler == 0 then return 0
+		if __Raw.loadWord(scheduler, offset: schedFileLimitRaisedOffset) != set then return 0
 		return __Raw.wrappingAdd(scheduler, right: schedFileLimitOffset)
 	end 'startingFileLimit'
 
@@ -71,9 +61,7 @@
 	// before its execve: one raw call, which allocates nothing (execChild); a refusal leaves the child the raised one, as Go's
 	// child ignores it.
 	function restoreFileLimit(limit Count)
-		if limit != 0 'raised'
-			_ = writeFileLimit(limit)
-		end 'raised'
+		if limit != 0 then _ = writeFileLimit(limit)
 	end 'restoreFileLimit'
 #endif
 
@@ -95,9 +83,7 @@
 		var length = intBytes
 		let result = checkedInt(__Raw.callImport5("sysctlbyname", arg1: name, arg2: __Raw.addressOf(most), arg3: __Raw.addressOf(length), arg4: 0, arg5: 0))
 		free(name)
-		if failed(result) 'unread'
-			return hard
-		end 'unread'
+		if failed(result) then return hard
 		let perProcess = most and lowHalfMask
 		return perProcess if perProcess < hard else hard
 	end 'mostFilesPerProcess'

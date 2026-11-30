@@ -121,9 +121,7 @@ end 'hashPairStep'
 function hashSpan(input HashInput, count Count, seed HashWord) returns HashWord
 	let state = hashKeyedState(seed)
 	let n = count as HashWord
-	if count > hashPairBytes 'long'
-		return hashLongSpan(input, count: count, state: state)
-	end 'long'
+	if count > hashPairBytes then return hashLongSpan(input, count: count, state: state)
 	if count >= hashWordBytes 'words'
 		return hashFinish(hashLoadWord(input, at: 0), high: hashLoadWord(input, at: count - hashWordBytes), state: state, count: n)
 	end 'words'
@@ -170,9 +168,7 @@ end 'hashLongSpan'
 
 // hashIsSecretText is whether a text pins a secret: 16 hexadecimal digits, of either case.
 function hashIsSecretText(text String) returns bool
-	if text.byteLength() != hashSecretDigits 'length'
-		return false
-	end 'length'
+	if text.byteLength() != hashSecretDigits then return false
 	return hashIsSecretWords(hashDigitWordOfText(text, first: 0), high: hashDigitWordOfText(text, first: hashDigitsPerWord))
 end 'hashIsSecretText'
 
@@ -198,9 +194,7 @@ end 'hashDigitWordOfText'
 // hashDigitOfWords is the digit at an index of the 16 that two words hold, 8 to a word, the first in the low byte.
 function hashDigitOfWords(low HashWord, high HashWord, index Count) returns Byte
 	var word = low
-	if index >= hashDigitsPerWord 'second'
-		word = high
-	end 'second'
+	if index >= hashDigitsPerWord then word = high
 	let shift = ((index as HashWord) and hashDigitPlaceMask) * hashBitsPerByte
 	return ((word shr shift) and hashByteMask) as Byte
 end 'hashDigitOfWords'
@@ -208,9 +202,7 @@ end 'hashDigitOfWords'
 // hashIsSecretWords is whether two words hold 16 hexadecimal digits, of either case.
 function hashIsSecretWords(low HashWord, high HashWord) returns bool
 	for i in 0 upto hashSecretDigits 'digits'
-		if not hashIsDigit(hashDigitOfWords(low, high: high, index: i)) 'digit'
-			return false
-		end 'digit'
+		if not hashIsDigit(hashDigitOfWords(low, high: high, index: i)) then return false
 	end 'digits'
 	return true
 end 'hashIsSecretWords'
@@ -237,9 +229,7 @@ end 'hashIsDigit'
 
 // hashDigitValue is the value of a digit that hashIsDigit holds of.
 function hashDigitValue(c Byte) returns HashWord
-	if c >= hashDigitZero and c <= hashDigitNine 'decimal'
-		return (c - hashDigitZero) as HashWord
-	end 'decimal'
+	if c >= hashDigitZero and c <= hashDigitNine then return (c - hashDigitZero) as HashWord
 	return ((c or hashLetterCaseBit) - hashLetterFirst + hashLetterFirstValue) as HashWord
 end 'hashDigitValue'
 
@@ -248,9 +238,7 @@ let hashByteMask = 0xFF as HashWord
 // orderedWordShift is how far up the byte at an index of an ordered word of a width sits in the word, the first the most
 // significant where bigEndian: the ordered words of maxon's library, which a read assembles and an append splits.
 function orderedWordShift(index Count, width Count, bigEndian bool) returns HashWord
-	if bigEndian 'big'
-		return ((width as HashWord) - 1 - (index as HashWord)) * hashBitsPerByte
-	end 'big'
+	if bigEndian then return ((width as HashWord) - 1 - (index as HashWord)) * hashBitsPerByte
 	return (index as HashWord) * hashBitsPerByte
 end 'orderedWordShift'
 

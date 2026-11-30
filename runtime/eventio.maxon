@@ -20,12 +20,8 @@ let transferCancelled = 0xFFFFFFFFFFFFFFFC as Count
 
 // transferOf is the result of a transfer whose wait ended with a status other than eventReady.
 function transferOf(status Count) returns Count
-	if status == eventExpired 'expired'
-		return transferExpired
-	end 'expired'
-	if status == eventClosed 'closed'
-		return transferClosed
-	end 'closed'
+	if status == eventExpired then return transferExpired
+	if status == eventClosed then return transferClosed
 	return transferCancelled
 end 'transferOf'
 
@@ -44,26 +40,16 @@ let pipeEndBytes = 16 as Count
 	// eventTransfer reads up to length bytes of a handle into buffer, or writes them from it, for a mode, waiting for the
 	// handle, until a deadline (eventNoDeadline for none), as long as the call would wait (EAGAIN).
 	function eventTransfer(entry Count, mode Count, buffer Count, length Count, deadline Count) returns Count
-		if evicted(entry) 'evicted'
-			return transferClosed
-		end 'evicted'
+		if evicted(entry) then return transferClosed
 		let fd = __Raw.loadWord(entry, offset: entryHandleOffset)
 		while true 'attempt'
 			let result = transferCall(fd, mode: mode, buffer: buffer, length: length)
-			if not failed(result) 'moved'
-				return result
-			end 'moved'
+			if not failed(result) then return result
 			let errno = errnoOf(result)
-			if errno == eintr 'interrupted'
-				continue 'attempt'
-			end 'interrupted'
-			if errno != eagain 'refused'
-				return transferFailed
-			end 'refused'
+			if errno == eintr then continue 'attempt'
+			if errno != eagain then return transferFailed
 			let status = eventWait(entry, mode: mode, deadline: deadline)
-			if status != eventReady 'ended'
-				return transferOf(status)
-			end 'ended'
+			if status != eventReady then return transferOf(status)
 		end 'attempt'
 		return transferFailed
 	end 'eventTransfer'
@@ -81,9 +67,7 @@ let pipeEndBytes = 16 as Count
 
 	// transferCall is one read or write of an fd, its count or -errno.
 	function transferCall(fd Count, mode Count, buffer Count, length Count) returns Count
-		if mode == eventWrite 'write'
-			return writeWithoutSigpipe(fd, buffer: buffer, length: length)
-		end 'write'
+		if mode == eventWrite then return writeWithoutSigpipe(fd, buffer: buffer, length: length)
 		return __Raw.syscall3(linuxSysRead, arg1: fd, arg2: buffer, arg3: length)
 	end 'transferCall'
 
@@ -108,9 +92,7 @@ let pipeEndBytes = 16 as Count
 	// pipeMade makes a pipe with the flags into ends, its read end and then its write end, and says whether it did.
 	function pipeMade(ends Count, flags Count) returns bool
 		var pair = 0 as Count
-		if failed(__Raw.syscall2(linuxSysPipe2, arg1: __Raw.addressOf(pair), arg2: flags)) 'refused'
-			return false
-		end 'refused'
+		if failed(__Raw.syscall2(linuxSysPipe2, arg1: __Raw.addressOf(pair), arg2: flags)) then return false
 		__Raw.storeWord(ends, offset: 0, value: pair and lowHalfMask)
 		__Raw.storeWord(ends, offset: wordBytes, value: pair shr 32)
 		return true
@@ -125,9 +107,7 @@ let pipeEndBytes = 16 as Count
 	// and whose end the child uses does, both closing in a child that execs, the one the child's dup3 puts at its standard
 	// handle excepted. The child writes the pipe where childWrites is set.
 	function eventChildPipe(ends Count, childWrites bool) returns bool
-		if not pipeMade(ends, flags: linuxOpenCloseOnExec) 'refused'
-			return false
-		end 'refused'
+		if not pipeMade(ends, flags: linuxOpenCloseOnExec) then return false
 		let ours = __Raw.loadWord(ends, offset: 0 if childWrites else wordBytes)
 		let flags = __Raw.syscall2(linuxSysFcntl, arg1: ours, arg2: linuxFcntlGetFlags)
 		_ = __Raw.syscall3(linuxSysFcntl, arg1: ours, arg2: linuxFcntlSetFlags, arg3: flags or linuxOpenNonblock)
@@ -142,9 +122,7 @@ let pipeEndBytes = 16 as Count
 
 	// transferCall is one read or write of an fd, its count or -errno.
 	function transferCall(fd Count, mode Count, buffer Count, length Count) returns Count
-		if mode == eventWrite 'write'
-			return sysWrite(fd, data: buffer, length: length)
-		end 'write'
+		if mode == eventWrite then return sysWrite(fd, data: buffer, length: length)
 		return sysRead(fd, buffer: buffer, length: length)
 	end 'transferCall'
 
@@ -152,9 +130,7 @@ let pipeEndBytes = 16 as Count
 	// once its reader closed it fails with EPIPE, and sends no SIGPIPE.
 	function eventPipe(ends Count) returns bool
 		var pair = 0 as Count
-		if failed(checkedInt(__Raw.callImport1("pipe", arg1: __Raw.addressOf(pair)))) 'refused'
-			return false
-		end 'refused'
+		if failed(checkedInt(__Raw.callImport1("pipe", arg1: __Raw.addressOf(pair)))) then return false
 		let reader = pair and lowHalfMask
 		let writer = pair shr 32
 		nonblockingCloseOnExec(reader)
@@ -171,9 +147,7 @@ let pipeEndBytes = 16 as Count
 	// closed its end, as a child of a pipe does; this process's write end fails with EPIPE instead, as eventPipe's does.
 	function eventChildPipe(ends Count, childWrites bool) returns bool
 		var pair = 0 as Count
-		if failed(checkedInt(__Raw.callImport1("pipe", arg1: __Raw.addressOf(pair)))) 'refused'
-			return false
-		end 'refused'
+		if failed(checkedInt(__Raw.callImport1("pipe", arg1: __Raw.addressOf(pair)))) then return false
 		let reader = pair and lowHalfMask
 		let writer = pair shr 32
 		if childWrites 'output'
@@ -234,9 +208,7 @@ let pipeEndBytes = 16 as Count
 	// waited for until a deadline (eventNoDeadline for none). A read at the end of the data or of a pipe whose writer has closed
 	// it gives 0.
 	function eventTransfer(entry Count, mode Count, buffer Count, length Count, deadline Count) returns Count
-		if evicted(entry) 'evicted'
-			return transferClosed
-		end 'evicted'
+		if evicted(entry) then return transferClosed
 		let handle = __Raw.loadWord(entry, offset: entryHandleOffset)
 		let overlapped = eventOverlapped(entry, mode: mode)
 		var done = 0 as Count
@@ -248,24 +220,16 @@ let pipeEndBytes = 16 as Count
 		if dword(done) == 0 'notDone'
 			let error = dword(win32Error())
 			if error != errorIoPending 'refused'
-				if mode == eventRead and (error == errorBrokenPipe or error == errorHandleEof) 'end'
-					return 0
-				end 'end'
+				if mode == eventRead and (error == errorBrokenPipe or error == errorHandleEof) then return 0
 				return transferFailed
 			end 'refused'
 			operationStarted(entry, mode: mode)
 			let status = eventWait(entry, mode: mode, deadline: deadline)
-			if status != eventReady 'ended'
-				return transferOf(status)
-			end 'ended'
+			if status != eventReady then return transferOf(status)
 		end 'notDone'
 		let result = dword(__Raw.loadWord(overlapped, offset: 0))
-		if result == statusSuccess 'moved'
-			return __Raw.loadWord(overlapped, offset: wordBytes)
-		end 'moved'
-		if mode == eventRead and (result == statusEndOfFile or result == statusPipeBroken) 'end'
-			return 0
-		end 'end'
+		if result == statusSuccess then return __Raw.loadWord(overlapped, offset: wordBytes)
+		if mode == eventRead and (result == statusEndOfFile or result == statusPipeBroken) then return 0
 		return transferFailed
 	end 'eventTransfer'
 

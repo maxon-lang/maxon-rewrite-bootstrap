@@ -155,13 +155,9 @@
 	// a group of AFD handles cannot be had.
 	function eventRegisterSocket(socket Count) returns Count
 		let base = baseHandle(socket)
-		if base == 0 'unbased'
-			return noEntry
-		end 'unbased'
+		if base == 0 then return noEntry
 		let group = groupAcquire()
-		if group == 0 'ungrouped'
-			return noEntry
-		end 'ungrouped'
+		if group == 0 then return noEntry
 		let scheduler = schedulerOf(__Raw.threadContext())
 		let entry = entryTake(scheduler, kind: entryKindSocket, handle: socket)
 		__Raw.storeWord(entry, offset: pollBaseOffset, value: base)
@@ -195,12 +191,8 @@
 	// pollEventsOf is the events that a poll asks for the modes of a state word.
 	function pollEventsOf(state Count) returns Count
 		var events = afdLocalClose
-		if (state and pollWantRead) != 0 'read'
-			events = events or afdReadable
-		end 'read'
-		if (state and pollWantWrite) != 0 'write'
-			events = events or afdWritable
-		end 'write'
+		if (state and pollWantRead) != 0 then events = events or afdReadable
+		if (state and pollWantWrite) != 0 then events = events or afdWritable
 		return events
 	end 'pollEventsOf'
 
@@ -209,9 +201,7 @@
 	function pollWant(entry Count, mode Count) returns bool
 		let bit = pollWantOf(mode)
 		_ = pollStateChange(entry, add: bit, keeping: pollAll)
-		if pollKick(entry) 'kicked'
-			return true
-		end 'kicked'
+		if pollKick(entry) then return true
 		_ = pollStateChange(entry, add: 0, keeping: pollWithout(bit))
 		return false
 	end 'pollWant'
@@ -221,9 +211,7 @@
 	function pollUnwant(entry Count, mode Count)
 		let bit = pollWantOf(mode)
 		let old = pollStateChange(entry, add: 0, keeping: pollWithout(bit))
-		if (old and pollPending) != 0 and (old and pollWants) == bit 'idle'
-			pollCancel(entry)
-		end 'idle'
+		if (old and pollPending) != 0 and (old and pollWants) == bit then pollCancel(entry)
 	end 'pollUnwant'
 
 	// pollDisarm takes back the want of a mode of a socket's entry whose posted record was taken back, leaving a poll that is
@@ -237,14 +225,10 @@
 	function pollKick(entry Count) returns bool
 		while true 'kick'
 			let state = __Raw.loadAcquire(entry, offset: pollStateOffset)
-			if (state and pollClosing) != 0 or (state and pollWants) == 0 'nothing'
-				return true
-			end 'nothing'
+			if (state and pollClosing) != 0 or (state and pollWants) == 0 then return true
 			if (state and pollPending) != 0 'pending'
 				let wanted = pollEventsOf(state)
-				if (__Raw.loadWord32(entry, offset: pollEventsOffset) and wanted) != wanted 'narrow'
-					pollCancel(entry)
-				end 'narrow'
+				if (__Raw.loadWord32(entry, offset: pollEventsOffset) and wanted) != wanted then pollCancel(entry)
 				return true
 			end 'pending'
 			if __Raw.compareExchange(entry, offset: pollStateOffset, expected: state, desired: state or pollPending) == state 'taken'
@@ -303,23 +287,15 @@
 	// was cancelled or found nothing, and both where it failed, so that the call that waited makes its call and gives the error.
 	function pollReadyOf(entry Count) returns Count
 		let status = dword(__Raw.loadWord(entry, offset: pollStatusOffset))
-		if status == statusCancelled 'cancelled'
-			return 0
-		end 'cancelled'
-		if status != statusSuccess 'failed'
-			return pollWants
-		end 'failed'
+		if status == statusCancelled then return 0
+		if status != statusSuccess then return pollWants
 		if __Raw.loadWord32(entry, offset: __Raw.wrappingAdd(pollInfoOffset, right: afdHandleCountOffset)) == 0 'nothing'
 			return 0
 		end 'nothing'
 		let events = __Raw.loadWord32(entry, offset: pollEventsOffset)
 		var ready = 0 as Count
-		if (events and afdReadable) != 0 'read'
-			ready = ready or pollWantRead
-		end 'read'
-		if (events and afdWritable) != 0 'write'
-			ready = ready or pollWantWrite
-		end 'write'
+		if (events and afdReadable) != 0 then ready = ready or pollWantRead
+		if (events and afdWritable) != 0 then ready = ready or pollWantWrite
 		return ready
 	end 'pollReadyOf'
 
@@ -334,12 +310,8 @@
 		let telling = ready and state
 		if telling != 0 'tell'
 			_ = pollStateChange(entry, add: 0, keeping: pollWithout(telling))
-			if (telling and pollWantRead) != 0 'read'
-				told = eventQueuedInto(entry, mode: eventRead, list: told)
-			end 'read'
-			if (telling and pollWantWrite) != 0 'write'
-				told = eventQueuedInto(entry, mode: eventWrite, list: told)
-			end 'write'
+			if (telling and pollWantRead) != 0 then told = eventQueuedInto(entry, mode: eventRead, list: told)
+			if (telling and pollWantWrite) != 0 then told = eventQueuedInto(entry, mode: eventWrite, list: told)
 		end 'tell'
 		return pollNext(entry, list: told)
 	end 'pollCompleted'
@@ -352,22 +324,14 @@
 		while true 'next'
 			let state = __Raw.loadAcquire(entry, offset: pollStateOffset)
 			if (state and pollWants) != 0 and (state and pollClosing) == 0 'wanted'
-				if pollStart(entry, state: state) 'started'
-					return told
-				end 'started'
+				if pollStart(entry, state: state) then return told
 				_ = pollStateChange(entry, add: 0, keeping: pollWithout(pollWants))
-				if (state and pollWantRead) != 0 'read'
-					told = eventQueuedInto(entry, mode: eventRead, list: told)
-				end 'read'
-				if (state and pollWantWrite) != 0 'write'
-					told = eventQueuedInto(entry, mode: eventWrite, list: told)
-				end 'write'
+				if (state and pollWantRead) != 0 then told = eventQueuedInto(entry, mode: eventRead, list: told)
+				if (state and pollWantWrite) != 0 then told = eventQueuedInto(entry, mode: eventWrite, list: told)
 				continue 'next'
 			end 'wanted'
 			if __Raw.compareExchange(entry, offset: pollStateOffset, expected: state, desired: state and pollWithout(pollPending)) == state 'ended'
-				if (state and pollClosing) != 0 'closed'
-					pollClosed(schedulerOf(__Raw.threadContext()), entry: entry)
-				end 'closed'
+				if (state and pollClosing) != 0 then pollClosed(schedulerOf(__Raw.threadContext()), entry: entry)
 				return told
 			end 'ended'
 		end 'next'
@@ -385,16 +349,12 @@
 			if group != 0 'room'
 				let count = __Raw.wrappingAdd(__Raw.loadWord(group, offset: groupCountOffset), right: 1)
 				__Raw.storeWord(group, offset: groupCountOffset, value: count)
-				if count == afdGroupSockets 'full'
-					groupUnlink(table, group: group)
-				end 'full'
+				if count == afdGroupSockets then groupUnlink(table, group: group)
 				unlockScheduler(scheduler)
 				return group
 			end 'room'
 			unlockScheduler(scheduler)
-			if not groupMake(scheduler, table: table) 'refused'
-				return 0
-			end 'refused'
+			if not groupMake(scheduler, table: table) then return 0
 		end 'acquire'
 		return 0
 	end 'groupAcquire'
@@ -407,9 +367,7 @@
 			__Raw.storeWord(table, offset: winsockSpareGroupsOffset, value: __Raw.loadWord(group, offset: groupNextOffset))
 		end 'spare'
 		unlockScheduler(scheduler)
-		if group == 0 'carve'
-			group = carve(scheduler, bytes: groupBytes)
-		end 'carve'
+		if group == 0 then group = carve(scheduler, bytes: groupBytes)
 		let handle = afdOpen(scheduler)
 		lockScheduler(scheduler)
 		if handle == 0 'refused'
@@ -430,9 +388,7 @@
 		let first = __Raw.loadWord(table, offset: winsockGroupsOffset)
 		__Raw.storeWord(group, offset: groupPreviousOffset, value: 0)
 		__Raw.storeWord(group, offset: groupNextOffset, value: first)
-		if first != 0 'others'
-			__Raw.storeWord(first, offset: groupPreviousOffset, value: group)
-		end 'others'
+		if first != 0 then __Raw.storeWord(first, offset: groupPreviousOffset, value: group)
 		__Raw.storeWord(table, offset: winsockGroupsOffset, value: group)
 	end 'groupPush'
 
@@ -445,9 +401,7 @@
 		end 'middle' else 'first'
 			__Raw.storeWord(table, offset: winsockGroupsOffset, value: next)
 		end 'first'
-		if next != 0 'before'
-			__Raw.storeWord(next, offset: groupPreviousOffset, value: previous)
-		end 'before'
+		if next != 0 then __Raw.storeWord(next, offset: groupPreviousOffset, value: previous)
 		__Raw.storeWord(group, offset: groupPreviousOffset, value: 0)
 		__Raw.storeWord(group, offset: groupNextOffset, value: 0)
 	end 'groupUnlink'
@@ -473,9 +427,7 @@
 			end 'empty'
 		end 'room'
 		unlockScheduler(scheduler)
-		if handle != 0 'close'
-			closeHandle(handle)
-		end 'close'
+		if handle != 0 then closeHandle(handle)
 	end 'groupRelease'
 
 	// afdOpen opens an AFD handle (\Device\Afd) that completes its polls on the event queue, and gives it or 0.
@@ -492,9 +444,7 @@
 		let handle = __Raw.loadWord(block, offset: openHandleOffset)
 		free(block)
 		free(name)
-		if status != statusSuccess 'refused'
-			return 0
-		end 'refused'
+		if status != statusSuccess then return 0
 		let port = __Raw.loadWord(scheduler, offset: schedEventQueueOffset)
 		if __Raw.callImport4("CreateIoCompletionPort", arg1: handle, arg2: port, arg3: eventPollKey, arg4: anyConcurrency) == 0 or __Raw.callImport2("SetFileCompletionNotificationModes", arg1: handle, arg2: skipSetEvent) == 0 'unassociated'
 			closeHandle(handle)

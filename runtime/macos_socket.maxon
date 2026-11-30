@@ -62,9 +62,7 @@
 	// socketOpen opens a TCP socket of the family of an address of a length, and gives its fd or -errno.
 	function socketOpen(length Count) returns Count
 		let fd = checkedInt(__Raw.callImport3("socket", arg1: systemFamily(length), arg2: macosSockStream, arg3: 0))
-		if not failed(fd) 'opened'
-			socketFlags(fd)
-		end 'opened'
+		if not failed(fd) then socketFlags(fd)
 		return fd
 	end 'socketOpen'
 
@@ -100,9 +98,7 @@
 
 	function acceptCall(fd Count) returns Count
 		let accepted = checkedInt(__Raw.callImport3("accept", arg1: fd, arg2: noPeer, arg3: noPeer))
-		if not failed(accepted) 'taken'
-			socketFlags(accepted)
-		end 'taken'
+		if not failed(accepted) then socketFlags(accepted)
 		return accepted
 	end 'acceptCall'
 
@@ -124,9 +120,7 @@
 
 	// socketCall is one read or write of a connected socket, its count or -errno; a write raises no SIGPIPE (SO_NOSIGPIPE).
 	function socketCall(fd Count, mode Count, buffer Count, length Count) returns Count
-		if mode == eventWrite 'send'
-			return sysWrite(fd, data: buffer, length: length)
-		end 'send'
+		if mode == eventWrite then return sysWrite(fd, data: buffer, length: length)
 		return sysRead(fd, buffer: buffer, length: length)
 	end 'socketCall'
 
@@ -181,13 +175,9 @@
 		end 'unplaced'
 		var length = count
 		let result = checkedInt(__Raw.callImport6("sendfile", arg1: file, arg2: fd, arg3: from, arg4: __Raw.addressOf(length), arg5: 0, arg6: 0))
-		if length > 0 'sent'
-			_ = checked(__Raw.callImport3("lseek", arg1: file, arg2: length, arg3: macosSeekCur))
-		end 'sent'
+		if length > 0 then _ = checked(__Raw.callImport3("lseek", arg1: file, arg2: length, arg3: macosSeekCur))
 		exitBlocking()
-		if length > 0 or not failed(result) 'counted'
-			return length
-		end 'counted'
+		if length > 0 or not failed(result) then return length
 		return result
 	end 'sendFileCall'
 #endif

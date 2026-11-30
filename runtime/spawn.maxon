@@ -162,9 +162,7 @@ end 'reportRunFailure'
 // the failure in Win32's vocabulary on every system, as maxon's does.
 function lastErrorOf(failure Count) returns Count
 	var code = failureCodeOf(failure)
-	if failureClassOf(failure) == failureClassSystem 'system'
-		code = win32CodeOf(code)
-	end 'system'
+	if failureClassOf(failure) == failureClassSystem then code = win32CodeOf(code)
 	return failureWord(failureClassSystem, step: failureStepOf(failure), code: code)
 end 'lastErrorOf'
 
@@ -334,9 +332,7 @@ let retiredGeneration = 2147483648 as Count
 function handleTable() returns Count
 	let scheduler = schedulerOf(__Raw.threadContext())
 	let made = __Raw.loadAcquire(scheduler, offset: schedHandlesOffset)
-	if made != 0 'made'
-		return made
-	end 'made'
+	if made != 0 then return made
 	lockScheduler(scheduler)
 	var table = __Raw.loadWord(scheduler, offset: schedHandlesOffset)
 	if table == 0 'first'
@@ -356,9 +352,7 @@ function growSlots(table Count)
 	let capacity = __Raw.loadWord(table, offset: tableCapacityOffset)
 	let old = __Raw.loadWord(table, offset: tableSlotsOffset)
 	var grown = firstSlotCount
-	if capacity != 0 'doubled'
-		grown = try capacity * 2 otherwise panic("a table of more slots than memory")
-	end 'doubled'
+	if capacity != 0 then grown = try capacity * 2 otherwise panic("a table of more slots than memory")
 	let slots = keep(try grown * slotBytes otherwise panic("a table of more slots than memory"))
 	if capacity != 0 'moved'
 		let oldBytes = try capacity * slotBytes otherwise panic("a table of more slots than memory")
@@ -388,12 +382,8 @@ function handleInsert(record Count) returns Count
 		generation = __Raw.wrappingAdd(__Raw.loadWord(at, offset: slotGenerationOffset), right: 1)
 	end 'reused' else 'taken'
 		slot = __Raw.loadWord(table, offset: tableUsedOffset)
-		if slot > maxSlot 'full'
-			panic("the table of children holds more slots than a handle names")
-		end 'full'
-		if slot == __Raw.loadWord(table, offset: tableCapacityOffset) 'grow'
-			growSlots(table)
-		end 'grow'
+		if slot > maxSlot then panic("the table of children holds more slots than a handle names")
+		if slot == __Raw.loadWord(table, offset: tableCapacityOffset) then growSlots(table)
 		__Raw.storeWord(table, offset: tableUsedOffset, value: __Raw.wrappingAdd(slot, right: 1))
 	end 'taken'
 	let at = slotAddress(table, slot: slot)
@@ -436,9 +426,7 @@ function handleFindHolding(word Count, kind Count, remove bool, hold Count) retu
 		let held = __Raw.loadWord(at, offset: slotGenerationOffset)
 		if held == generation and held mod 2 == 1 and __Raw.loadWord(__Raw.loadWord(at, offset: slotRecordOffset), offset: 0) == kind 'live'
 			record = __Raw.loadWord(at, offset: slotRecordOffset)
-			if hold != holdNothing 'held'
-				_ = __Raw.atomicAdd(record, offset: hold, value: 1)
-			end 'held'
+			if hold != holdNothing then _ = __Raw.atomicAdd(record, offset: hold, value: 1)
 			if remove 'taken'
 				if generation < lastGeneration 'reusable'
 					__Raw.storeWord(at, offset: slotGenerationOffset, value: __Raw.wrappingAdd(generation, right: 1))
@@ -472,14 +460,10 @@ end 'terminatedLength'
 // blobHoldsTokens is whether the length bytes of a blob are exactly argc tokens, at least one, each ended by a NUL: a token that
 // holds a NUL of its own would be two, and a blob of fewer tokens than it says would be read past its end.
 function blobHoldsTokens(blob Count, length Count, argc Count) returns bool
-	if argc == 0 or length == 0 'none'
-		return false
-	end 'none'
+	if argc == 0 or length == 0 then return false
 	var tokens = 0 as Count
 	for i in 0 upto length 'bytes'
-		if __Raw.loadByte(blob, offset: i) == 0 'end'
-			tokens = __Raw.wrappingAdd(tokens, right: 1)
-		end 'end'
+		if __Raw.loadByte(blob, offset: i) == 0 then tokens = __Raw.wrappingAdd(tokens, right: 1)
 	end 'bytes'
 	return tokens == argc and __Raw.loadByte(blob, offset: __Raw.wrappingSub(length, right: 1)) == 0
 end 'blobHoldsTokens'
@@ -518,9 +502,7 @@ end 'fillArgvBlob'
 // environmentIsWhole is whether the words of an environment block that a caller made are a block: a buffer, empty or ended by a NUL,
 // as the entries of NAME=VALUE that each end in one and the NUL after the last are.
 function environmentIsWhole(env Count) returns bool
-	if env == 0 'none'
-		return false
-	end 'none'
+	if env == 0 then return false
 	let length = collectionLength(env)
 	return length == 0 or __Raw.loadByte(collectionData(env), offset: __Raw.wrappingSub(length, right: 1)) == 0
 end 'environmentIsWhole'
@@ -537,18 +519,10 @@ function spawnRefusal(argv Count, argc Count, cwd String, env Count, envInherit 
 	if envInherit > spawnEnvironmentParent or (envInherit == spawnEnvironmentBlock and not environmentIsWhole(env)) 'environment'
 		return refusedFailure(codeInvalidParameter)
 	end 'environment'
-	if stdinKind > spawnStdinHold 'inputKind'
-		return refusedFailure(codeInvalidParameter)
-	end 'inputKind'
-	if stdoutKind > spawnOutputFile or stderrKind > spawnOutputFile 'outputKind'
-		return refusedFailure(codeInvalidParameter)
-	end 'outputKind'
-	if (flags and spawnFlagsKnown) != flags 'flags'
-		return refusedFailure(codeInvalidParameter)
-	end 'flags'
-	if (flags and spawnFlagTraced) != 0 'unserved'
-		return refusedFailure(codeNotSupported)
-	end 'unserved'
+	if stdinKind > spawnStdinHold then return refusedFailure(codeInvalidParameter)
+	if stdoutKind > spawnOutputFile or stderrKind > spawnOutputFile then return refusedFailure(codeInvalidParameter)
+	if (flags and spawnFlagsKnown) != flags then return refusedFailure(codeInvalidParameter)
+	if (flags and spawnFlagTraced) != 0 then return refusedFailure(codeNotSupported)
 	// A detached child is never waited for, so no pipe of the caller's could be served or drained.
 	if (flags and spawnFlagDetach) != 0 and (stdinKind == spawnStdinBytes or stdinKind == spawnStdinHold or stdoutKind == spawnOutputCollect or stderrKind == spawnOutputCollect) 'piped'
 		return refusedFailure(codeInvalidParameter)
@@ -671,23 +645,17 @@ function spawnAnswer(request Count, held Count, mode Count) returns Count
 	let detached = isDetached(request)
 	free(request)
 	if failure != 0 'failed'
-		if held != 0 'kept'
-			free(held)
-		end 'kept'
+		if held != 0 then free(held)
 		free(run)
 		setLastError(lastErrorOf(failure))
-		if failureClassOf(failure) == failureClassBreakaway 'refused'
-			return detachRefused
-		end 'refused'
+		if failureClassOf(failure) == failureClassBreakaway then return detachRefused
 		return noHandle
 	end 'failed'
 	if detached 'detached'
 		let pid = wordAt(waitOf(run), offset: waitPidOffset)
 		noteDetached(pid)
 		free(run)
-		if held != 0 'input'
-			free(held)
-		end 'input'
+		if held != 0 then free(held)
 		return pid
 	end 'detached'
 	let wait = waitOf(run)
@@ -730,9 +698,7 @@ end 'subprocessSpawnStreaming'
 // subprocessGetPid is the process id that the spawn recorded for a child.
 function subprocessGetPid(handle Count) returns Count
 	let child = handleFind(handle, kind: childKind, remove: false)
-	if child == 0 'none'
-		return noHandle
-	end 'none'
+	if child == 0 then return noHandle
 	return wordAt(waitOf(wordAt(child, offset: childRunOffset)), offset: waitPidOffset)
 end 'subprocessGetPid'
 
@@ -760,9 +726,7 @@ function subprocessWaitCollect(handle Count, ms Count) returns Count
 	__Raw.storeWord(result, offset: resultKindOffset, value: resultKind)
 	if expired 'late'
 		var lateKind = resultTimedOut
-		if wordAt(wait, offset: waitSurvivedOffset) != 0 'survived'
-			lateKind = resultTreeNotEnded
-		end 'survived'
+		if wordAt(wait, offset: waitSurvivedOffset) != 0 then lateKind = resultTreeNotEnded
 		__Raw.storeWord(result, offset: resultStatusKindOffset, value: lateKind)
 		__Raw.storeWord(result, offset: resultStatusCodeOffset, value: killedCodeOf(status))
 	end 'late' else 'ended'
@@ -787,9 +751,7 @@ end 'takeStream'
 // resultWord is the word of a result at an offset, or 0 for a word that names none.
 function resultWord(result Count, offset Count) returns Count
 	let record = handleFind(result, kind: resultKind, remove: false)
-	if record == 0 'none'
-		return 0
-	end 'none'
+	if record == 0 then return 0
 	return wordAt(record, offset: offset)
 end 'resultWord'
 
@@ -809,9 +771,7 @@ end 'subprocessResultDurationMs'
 function resultText(result Count, offset Count) returns Count
 	let bytes = bytesNew()
 	let record = handleFind(result, kind: resultKind, remove: false)
-	if record == 0 'none'
-		return bytes
-	end 'none'
+	if record == 0 then return bytes
 	appendBytesOf(bytes, address: wordAt(record, offset: offset), length: wordAt(record, offset: __Raw.wrappingAdd(offset, right: wordBytes)))
 	return bytes
 end 'resultText'
@@ -827,9 +787,7 @@ end 'subprocessResultStderr'
 // subprocessResultRelease gives back a result and the text it owns; a word that names no result is skipped.
 function subprocessResultRelease(result Count)
 	let record = handleFind(result, kind: resultKind, remove: true)
-	if record == 0 'none'
-		return
-	end 'none'
+	if record == 0 then return
 	__Raw.freeStringRoom(wordAt(record, offset: resultOutputOffset))
 	__Raw.freeStringRoom(wordAt(record, offset: resultErrorOffset))
 	free(record)
@@ -887,9 +845,7 @@ end 'endTreeOf'
 // once the calls that use it have returned (releaseStreaming).
 function subprocessReleaseHandle(handle Count)
 	let child = handleFind(handle, kind: childKind, remove: false)
-	if child == 0 'none'
-		return
-	end 'none'
+	if child == 0 then return
 	if wordAt(child, offset: childModeOffset) == childStreaming 'streaming'
 		releaseStreaming(handle, child: child)
 		return
@@ -898,17 +854,11 @@ function subprocessReleaseHandle(handle Count)
 	if state == childCollecting or state == childEnding 'busy'
 		panic("subprocessReleaseHandle: the handle is released while a wait is parked on it")
 	end 'busy'
-	if handleFind(handle, kind: childKind, remove: true) == 0 'gone'
-		return
-	end 'gone'
+	if handleFind(handle, kind: childKind, remove: true) == 0 then return
 	let run = wordAt(child, offset: childRunOffset)
-	if state == childIdle 'abandoned'
-		renounceRun(run)
-	end 'abandoned'
+	if state == childIdle then renounceRun(run)
 	free(run)
-	if wordAt(child, offset: childInputOffset) != 0 'input'
-		free(wordAt(child, offset: childInputOffset))
-	end 'input'
+	if wordAt(child, offset: childInputOffset) != 0 then free(wordAt(child, offset: childInputOffset))
 	free(child)
 end 'subprocessReleaseHandle'
 
@@ -925,9 +875,7 @@ let errorMessagePrefix = "os error "
 function subprocessLastErrorMessage() returns Count
 	let bytes = bytesNew()
 	let code = failureCodeOf(subprocessLastErrorCode())
-	if code == 0 'clean'
-		return bytes
-	end 'clean'
+	if code == 0 then return bytes
 	let digits = itoa(code, unsigned: true)
 	appendBytesOf(bytes, address: __Raw.stringBytes(errorMessagePrefix), length: __Raw.stringLength(errorMessagePrefix))
 	appendBytesOf(bytes, address: __Raw.stringBytes(digits), length: __Raw.stringLength(digits))

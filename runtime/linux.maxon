@@ -57,26 +57,16 @@
 
 	// osErrorOf is the errno of a system call's result, or 0 when it did not fail.
 	function osErrorOf(result Count) returns Count
-		if failed(result) 'failed'
-			return errnoOf(result)
-		end 'failed'
+		if failed(result) then return errnoOf(result)
 		return 0
 	end 'osErrorOf'
 
 	// failureOf is the failure that an errno is, by the Win32 error that names the same failure on Windows.
 	function failureOf(errno Count) returns Failure
-		if errno == linuxEnoent or errno == linuxEnotdir 'missing'
-			return failureNotFound
-		end 'missing'
-		if errno == linuxEacces or errno == linuxEperm or errno == linuxEisdir 'denied'
-			return failureAccessDenied
-		end 'denied'
-		if errno == linuxEbusy or errno == linuxEtxtbsy 'busy'
-			return failureBusy
-		end 'busy'
-		if errno == linuxEexist or errno == linuxEnotempty 'exists'
-			return failureAlreadyExists
-		end 'exists'
+		if errno == linuxEnoent or errno == linuxEnotdir then return failureNotFound
+		if errno == linuxEacces or errno == linuxEperm or errno == linuxEisdir then return failureAccessDenied
+		if errno == linuxEbusy or errno == linuxEtxtbsy then return failureBusy
+		if errno == linuxEexist or errno == linuxEnotempty then return failureAlreadyExists
 		return failureOther
 	end 'failureOf'
 
@@ -87,9 +77,7 @@
 		while done < length 'write'
 			let written = __Raw.syscall3(linuxSysWrite, arg1: fd, arg2: __Raw.wrappingAdd(data, right: done), arg3: length - done)
 			if failed(written) 'failed'
-				if errnoOf(written) == linuxEintr 'again'
-					continue 'write'
-				end 'again'
+				if errnoOf(written) == linuxEintr then continue 'write'
 				return errnoOf(written)
 			end 'failed'
 			done = __Raw.wrappingAdd(done, right: written)
@@ -116,9 +104,7 @@
 	// memory of pages back by MADV_DONTNEED, after which they read zero.
 	function reservePages(bytes Count) returns Count
 		let block = __Raw.syscall6(linuxSysMmap, arg1: 0, arg2: bytes, arg3: linuxProtReadWrite, arg4: linuxMapAnonPrivate or linuxMapNoReserve, arg5: noFd, arg6: noMappingOffset)
-		if failed(block) 'refused'
-			panic("out of memory: the kernel maps no more pages")
-		end 'refused'
+		if failed(block) then panic("out of memory: the kernel maps no more pages")
 		return block
 	end 'reservePages'
 
@@ -164,12 +150,8 @@
 		let path = cStringOf("/dev/null")
 		for fd in 0 upto 3 'fds'
 			let flags = __Raw.syscall2(linuxSysFcntl, arg1: fd, arg2: linuxFcntlGetDescriptorFlags)
-			if not failed(flags) 'open'
-				continue 'fds'
-			end 'open'
-			if errnoOf(flags) != linuxEbadf 'unchecked'
-				panic("cannot check a standard fd")
-			end 'unchecked'
+			if not failed(flags) then continue 'fds'
+			if errnoOf(flags) != linuxEbadf then panic("cannot check a standard fd")
 			if __Raw.syscall4(linuxSysOpenat, arg1: atCwd(), arg2: path, arg3: linuxOpenReadWrite, arg4: 0) != fd 'unopened'
 				panic("cannot open the null device at a standard fd that is closed")
 			end 'unopened'
@@ -197,9 +179,7 @@
 	// '='.
 	function namesEntry(entry Count, name Count, length Count) returns bool
 		for i in 0 upto length 'bytes'
-			if __Raw.loadByte(entry, offset: i) != __Raw.loadByte(name, offset: i) 'differs'
-				return false
-			end 'differs'
+			if __Raw.loadByte(entry, offset: i) != __Raw.loadByte(name, offset: i) then return false
 		end 'bytes'
 		return __Raw.loadByte(entry, offset: length) == equalsByte
 	end 'namesEntry'
@@ -236,16 +216,10 @@
 	// the program's heap.
 	function osEnvironmentBytes(name String, room Count, capacity Count) returns Count
 		let value = environmentValueOf(name)
-		if value == noBox 'unset'
-			return 0
-		end 'unset'
+		if value == noBox then return 0
 		var length = cLength(value)
-		if length > capacity 'long'
-			length = capacity
-		end 'long'
-		if length != 0 'some'
-			copyBytes(value, target: room, count: length)
-		end 'some'
+		if length > capacity then length = capacity
+		if length != 0 then copyBytes(value, target: room, count: length)
 		return length
 	end 'osEnvironmentBytes'
 
@@ -305,9 +279,7 @@
 	// scheduler, which has no block and no bracket.
 	function blockClockNanos(context Count, clock Count) returns Count
 		let block = threadBlockSwitch(context)
-		if block == noThreadBlock 'alone'
-			return clockNanosOf(clock)
-		end 'alone'
+		if block == noThreadBlock then return clockNanosOf(clock)
 		return clockNanosFrom(clock, time: __Raw.wrappingAdd(block, right: threadBlockClockOffset))
 	end 'blockClockNanos'
 
@@ -514,14 +486,10 @@
 			return noEntry
 		end 'plain'
 		let flags = __Raw.syscall2(linuxSysFcntl, arg1: fd, arg2: linuxFcntlGetFlags)
-		if failed(flags) 'unflagged'
-			return noEntry
-		end 'unflagged'
+		if failed(flags) then return noEntry
 		_ = __Raw.syscall3(linuxSysFcntl, arg1: fd, arg2: linuxFcntlSetFlags, arg3: flags or linuxOpenNonblock)
 		let entry = eventRegister(fd)
-		if entry == noEntry 'refused'
-			_ = __Raw.syscall3(linuxSysFcntl, arg1: fd, arg2: linuxFcntlSetFlags, arg3: flags)
-		end 'refused'
+		if entry == noEntry then _ = __Raw.syscall3(linuxSysFcntl, arg1: fd, arg2: linuxFcntlSetFlags, arg3: flags)
 		return entry
 	end 'fileEntryOf'
 
@@ -580,9 +548,7 @@
 		enterBlocking()
 		let result = __Raw.syscall3(linuxSysLseek, arg1: fd, arg2: 0, arg3: linuxSeekCur)
 		exitBlocking()
-		if not failed(result) 'placed'
-			__Raw.storeWord(positionAddress, offset: 0, value: result)
-		end 'placed'
+		if not failed(result) then __Raw.storeWord(positionAddress, offset: 0, value: result)
 		return osErrorOf(result)
 	end 'positionOfFileHandle'
 
@@ -702,9 +668,7 @@
 			result = __Raw.syscall5(linuxSysLinkat, arg1: atCwd(), arg2: oldPath, arg3: atCwd(), arg4: newPath, arg5: noFlags)
 			if not failed(result) 'linked'
 				result = unlinkPath(oldPath)
-				if failed(result) 'unmoved'
-					_ = unlinkPath(newPath)
-				end 'unmoved'
+				if failed(result) then _ = unlinkPath(newPath)
 			end 'linked'
 		end 'noExclusiveRename'
 		exitBlocking()
@@ -804,9 +768,7 @@
 	// the Windows entry gives.
 	function secondsAt(record Count, offset Count) returns Count
 		let seconds = __Raw.loadWord(record, offset: offset)
-		if (seconds and negativeWordBit) != 0 'before'
-			return 0
-		end 'before'
+		if (seconds and negativeWordBit) != 0 then return 0
 		return seconds
 	end 'secondsAt'
 
@@ -843,12 +805,8 @@
 		end 'failed'
 		let mode = __Raw.loadWord32(record, offset: linuxStatModeOffset)
 		var flags = 0 as Count
-		if (mode and linuxModeTypeMask) == linuxModeDirectory 'directory'
-			flags = flags or infoDirectoryFlag
-		end 'directory'
-		if (mode and linuxModeOwnerWrite) == 0 'readOnly'
-			flags = flags or infoReadOnlyFlag
-		end 'readOnly'
+		if (mode and linuxModeTypeMask) == linuxModeDirectory then flags = flags or infoDirectoryFlag
+		if (mode and linuxModeOwnerWrite) == 0 then flags = flags or infoReadOnlyFlag
 		flags = flags or storeBirthTime(cPath, created: created)
 		free(cPath)
 		__Raw.storeWord(size, offset: 0, value: __Raw.loadWord(record, offset: linuxStatSizeOffset))
@@ -906,9 +864,7 @@
 
 	// isDotName is whether the zero-terminated name of a directory entry is `.` or `..`, which a listing leaves out.
 	function isDotName(name Count) returns bool
-		if __Raw.loadByte(name, offset: 0) != dotEntryByte 'other'
-			return false
-		end 'other'
+		if __Raw.loadByte(name, offset: 0) != dotEntryByte then return false
 		let second = __Raw.loadByte(name, offset: 1)
 		return second == terminatorByte or (second == dotEntryByte and __Raw.loadByte(name, offset: 2) == terminatorByte)
 	end 'isDotName'
@@ -921,20 +877,12 @@
 		let nameLength = cLength(name)
 		let separate = pathLength != 0 and __Raw.loadByte(pathBytes, offset: pathLength - 1) != slashByte
 		var length = __Raw.wrappingAdd(pathLength, right: nameLength)
-		if separate 'separator'
-			length = __Raw.wrappingAdd(length, right: 1)
-		end 'separator'
+		if separate then length = __Raw.wrappingAdd(length, right: 1)
 		let bytes = __Raw.stringRoom(length)
-		if pathLength != 0 'path'
-			copyBytes(pathBytes, target: bytes, count: pathLength)
-		end 'path'
+		if pathLength != 0 then copyBytes(pathBytes, target: bytes, count: pathLength)
 		var at = pathLength
-		if separate 'slash'
-			at = storeNextByte(bytes, offset: at, value: slashByte)
-		end 'slash'
-		if nameLength != 0 'name'
-			copyBytes(name, target: __Raw.wrappingAdd(bytes, right: at), count: nameLength)
-		end 'name'
+		if separate then at = storeNextByte(bytes, offset: at, value: slashByte)
+		if nameLength != 0 then copyBytes(name, target: __Raw.wrappingAdd(bytes, right: at), count: nameLength)
 		stringArrayPush(entries, room: bytes, textLength: length)
 	end 'pushEntryPath'
 
@@ -964,9 +912,7 @@
 				while at < filled 'records'
 					let record = __Raw.wrappingAdd(buffer, right: at)
 					let name = __Raw.wrappingAdd(record, right: linuxDirentNameOffset)
-					if not isDotName(name) 'entry'
-						pushEntryPath(entries, path: path, name: name)
-					end 'entry'
+					if not isDotName(name) then pushEntryPath(entries, path: path, name: name)
 					at = __Raw.wrappingAdd(at, right: __Raw.loadWord16(record, offset: linuxDirentLengthOffset))
 				end 'records'
 			end 'batch'
@@ -1020,18 +966,14 @@
 	// forkLock is the address of the fork lock, or noForkLock.
 	function forkLock() returns Count
 		let scheduler = __Raw.loadWord(__Raw.threadContext(), offset: contextSchedulerOffset)
-		if scheduler == 0 'single'
-			return noForkLock
-		end 'single'
+		if scheduler == 0 then return noForkLock
 		return __Raw.wrappingAdd(scheduler, right: schedForkLockOffset)
 	end 'forkLock'
 
 	// holdForkShared takes the fork lock as one of the holders that may hold it at once (a write of a file, the open or the
 	// close of a file open for writing), once no clone holds it or waits to.
 	function holdForkShared(lock Count)
-		if lock == noForkLock 'single'
-			return
-		end 'single'
+		if lock == noForkLock then return
 		while true 'take'
 			let state = __Raw.loadAcquire(lock, offset: 0)
 			if (state and forkHeldBit) != 0 'cloning'
@@ -1044,16 +986,12 @@
 
 	// releaseForkShared gives back a shared hold, and wakes a clone that waits for the last one to end.
 	function releaseForkShared(lock Count)
-		if lock == noForkLock 'single'
-			return
-		end 'single'
+		if lock == noForkLock then return
 		while true 'give'
 			let state = __Raw.loadAcquire(lock, offset: 0)
 			let left = __Raw.wrappingSub(state, right: 1)
 			if __Raw.compareExchange(lock, offset: 0, expected: state, desired: left) == state 'given'
-				if left == forkHeldBit 'last'
-					futexWakeAll(lock)
-				end 'last'
+				if left == forkHeldBit then futexWakeAll(lock)
 				return
 			end 'given'
 		end 'give'
@@ -1062,9 +1000,7 @@
 	// holdForkAlone takes the fork lock for a clone: it sets forkHeldBit, which keeps new shared holds out, and then waits for
 	// the shared holds there are to end.
 	function holdForkAlone(lock Count)
-		if lock == noForkLock 'single'
-			return
-		end 'single'
+		if lock == noForkLock then return
 		while true 'take'
 			let state = __Raw.loadAcquire(lock, offset: 0)
 			if (state and forkHeldBit) != 0 'cloning'
@@ -1075,18 +1011,14 @@
 		end 'take'
 		while true 'drain'
 			let state = __Raw.loadAcquire(lock, offset: 0)
-			if state == forkHeldBit 'drained'
-				return
-			end 'drained'
+			if state == forkHeldBit then return
 			futexWait(lock, value: state)
 		end 'drain'
 	end 'holdForkAlone'
 
 	// releaseForkAlone gives back a clone's hold, and wakes the shared holds and the clones that wait for it.
 	function releaseForkAlone(lock Count)
-		if lock == noForkLock 'single'
-			return
-		end 'single'
+		if lock == noForkLock then return
 		_ = __Raw.atomicExchange(lock, offset: 0, value: 0)
 		futexWakeAll(lock)
 	end 'releaseForkAlone'
@@ -1160,9 +1092,7 @@
 	// writers' list, with raw system calls, allocating nothing and taking no lock. A process with no scheduler has no list, and
 	// no file open for writing through an open file, whose open makes the scheduler.
 	function closeWriters(lock Count)
-		if lock == noForkLock 'single'
-			return
-		end 'single'
+		if lock == noForkLock then return
 		for index in 0 upto __Raw.loadWord(writersOf(lock), offset: schedWriterCountOffset) 'writers'
 			closeFd(__Raw.loadWord(writerSlot(lock, index: index), offset: 0))
 		end 'writers'
@@ -1173,17 +1103,13 @@
 	// word that the thread's fs points at (rt.threadStart).
 	function startThread(context Count)
 		let block = __Raw.syscall6(linuxSysMmap, arg1: 0, arg2: stackReserveBytes, arg3: linuxProtReadWrite, arg4: linuxMapAnonPrivate or linuxMapNoReserve, arg5: noFd, arg6: noMappingOffset)
-		if failed(block) 'unmapped'
-			panic("cannot map a worker thread's stack")
-		end 'unmapped'
+		if failed(block) then panic("cannot map a worker thread's stack")
 		if failed(__Raw.syscall3(linuxSysMprotect, arg1: block, arg2: linuxPageBytes, arg3: linuxProtNone)) 'unguarded'
 			panic("cannot guard a worker thread's stack")
 		end 'unguarded'
 		let top = __Raw.wrappingAdd(block, right: stackReserveBytes - 2 * wordBytes)
 		__Raw.storeWord(top, offset: 0, value: context)
-		if failed(__Raw.callCode1(__Raw.threadStartAddress(), arg1: top)) 'failed'
-			panic("cannot start a worker thread")
-		end 'failed'
+		if failed(__Raw.callCode1(__Raw.threadStartAddress(), arg1: top)) then panic("cannot start a worker thread")
 	end 'startThread'
 
 	// onlineProcessors is how many processors the process may run on, the bits of its affinity mask, which maxon's runtime
@@ -1216,9 +1142,7 @@
 			got = __Raw.syscall3(linuxSysRead, arg1: stdinFd, arg2: room, arg3: count)
 		end 'again'
 		exitBlocking()
-		if failed(got) 'failed'
-			return 0
-		end 'failed'
+		if failed(got) then return 0
 		return got
 	end 'readStandardInput'
 

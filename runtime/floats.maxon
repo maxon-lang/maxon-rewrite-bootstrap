@@ -95,9 +95,7 @@ function floatMulSmall(big Count, n Count, m FloatLimb) returns Count
 		floatSetLimb(big, i: i, v: t and floatLimbMask)
 		carry = (t / floatLimbBase) as FloatLimb
 	end 'each'
-	if carry == 0 'fits'
-		return n
-	end 'fits'
+	if carry == 0 then return n
 	floatSetLimb(big, i: n, v: carry as Count)
 	return __Raw.wrappingAdd(n, right: 1)
 end 'floatMulSmall'
@@ -201,31 +199,21 @@ end 'floatSignificant'
 // floatScaleOf is the scale of the exact decimal of count digits of m * 2^e: a negative e is that many places of 10.
 function floatScaleOf(count Count, e FullRangeInt) returns FullRangeInt
 	let digits = try count as FullRangeInt otherwise panic("runtime: a decimal past the word")
-	if e < 0 'fraction'
-		return digits + e
-	end 'fraction'
+	if e < 0 then return digits + e
 	return digits
 end 'floatScaleOf'
 
 // floatCompareDecimals is -1, 0 or 1 as the decimal of the na digits at a with the scale sa is below, at or above the
 // one of the nb digits at b with the scale sb. Both are positive with no zero leading.
 function floatCompareDecimals(a Count, na Count, sa FullRangeInt, b Count, nb Count, sb FullRangeInt) returns FullRangeInt
-	if sa != sb 'scales'
-		return -1 if sa < sb else 1
-	end 'scales'
+	if sa != sb then return -1 if sa < sb else 1
 	var i = 0 as Count
 	while i < na or i < nb 'each'
 		var da = 0 as Byte
 		var db = 0 as Byte
-		if i < na 'left'
-			da = __Raw.loadByte(a, offset: i)
-		end 'left'
-		if i < nb 'right'
-			db = __Raw.loadByte(b, offset: i)
-		end 'right'
-		if da != db 'differs'
-			return -1 if da < db else 1
-		end 'differs'
+		if i < na then da = __Raw.loadByte(a, offset: i)
+		if i < nb then db = __Raw.loadByte(b, offset: i)
+		if da != db then return -1 if da < db else 1
 		i = __Raw.wrappingAdd(i, right: 1)
 	end 'each'
 	return 0
@@ -234,19 +222,13 @@ end 'floatCompareDecimals'
 // floatRoundsUp is whether the count digits at d rounded to kept of them round up: half to even.
 function floatRoundsUp(d Count, count Count, kept Count) returns bool
 	let first = __Raw.loadByte(d, offset: kept)
-	if first != 5 'notHalf'
-		return first > 5
-	end 'notHalf'
+	if first != 5 then return first > 5
 	var i = __Raw.wrappingAdd(kept, right: 1)
 	while i < count 'tail'
-		if __Raw.loadByte(d, offset: i) != 0 'above'
-			return true
-		end 'above'
+		if __Raw.loadByte(d, offset: i) != 0 then return true
 		i = __Raw.wrappingAdd(i, right: 1)
 	end 'tail'
-	if kept == 0 'nothing'
-		return false
-	end 'nothing'
+	if kept == 0 then return false
 	return __Raw.loadByte(d, offset: kept - 1) mod 2 == 1
 end 'floatRoundsUp'
 
@@ -254,12 +236,8 @@ end 'floatRoundsUp'
 // carry out of the first digit leaves the one digit 1, and raises the scale, which carried says.
 function floatRounded(d Count, count Count, kept Count, cand Count, mutates carried bool) returns Count
 	carried = false
-	if kept != 0 'some'
-		copyBytes(d, target: cand, count: kept)
-	end 'some'
-	if kept >= count or not floatRoundsUp(d, count: count, kept: kept) 'down'
-		return floatSignificant(cand, count: kept)
-	end 'down'
+	if kept != 0 then copyBytes(d, target: cand, count: kept)
+	if kept >= count or not floatRoundsUp(d, count: count, kept: kept) then return floatSignificant(cand, count: kept)
 	var at = kept
 	while at > 0 'carry'
 		at = at - 1
@@ -278,15 +256,9 @@ end 'floatRounded'
 function ftoa(bits Count) returns String
 	let magnitude = bits and floatMagnitudeBits
 	let negative = bits >= floatSignMask and magnitude <= floatInfinity
-	if magnitude > floatInfinity 'nan'
-		return floatTextOf(negative, digits: 0, count: 0, scale: 0, word: "nan")
-	end 'nan'
-	if magnitude == floatInfinity 'inf'
-		return floatTextOf(negative, digits: 0, count: 0, scale: 0, word: "inf")
-	end 'inf'
-	if magnitude == 0 'zero'
-		return floatTextOf(negative, digits: 0, count: 0, scale: 0, word: "0.0")
-	end 'zero'
+	if magnitude > floatInfinity then return floatTextOf(negative, digits: 0, count: 0, scale: 0, word: "nan")
+	if magnitude == floatInfinity then return floatTextOf(negative, digits: 0, count: 0, scale: 0, word: "inf")
+	if magnitude == 0 then return floatTextOf(negative, digits: 0, count: 0, scale: 0, word: "0.0")
 	let scratch = alloc(floatScratchBytes)
 	let field = (magnitude shr floatFractionBits) and floatFieldMask
 	var m = magnitude and floatFractionMask
@@ -319,9 +291,7 @@ function ftoa(bits Count) returns String
 	let highCount = floatSignificant(high, count: highAll)
 	let inclusive = m mod 2 == 0
 	var longest = exactCount
-	if longest > floatRoundTripDigits 'cap'
-		longest = floatRoundTripDigits
-	end 'cap'
+	if longest > floatRoundTripDigits then longest = floatRoundTripDigits
 	var count = exactCount
 	var scale = exactScale
 	var digits = exact
@@ -329,9 +299,7 @@ function ftoa(bits Count) returns String
 		var carried = false
 		let n = floatRounded(exact, count: exactCount, kept: kept, cand: cand, carried: carried)
 		var s = exactScale
-		if carried 'raised'
-			s = try s + 1 otherwise panic("runtime: a scale past the word")
-		end 'raised'
+		if carried then s = try s + 1 otherwise panic("runtime: a scale past the word")
 		let lo = floatCompareDecimals(cand, na: n, sa: s, b: low, nb: lowCount, sb: lowScale)
 		let hi = floatCompareDecimals(cand, na: n, sa: s, b: high, nb: highCount, sb: highScale)
 		if (lo > 0 or (inclusive and lo == 0)) and (hi < 0 or (inclusive and hi == 0)) 'inside'
@@ -350,15 +318,9 @@ end 'ftoa'
 // with a fraction, or "inf" or "nan" for a double that is not finite.
 function ftoaExact(bits Count) returns String
 	let magnitude = bits and floatMagnitudeBits
-	if magnitude > floatInfinity 'nan'
-		return "nan"
-	end 'nan'
-	if magnitude == floatInfinity 'inf'
-		return "inf"
-	end 'inf'
-	if magnitude == 0 'zero'
-		return "0.0"
-	end 'zero'
+	if magnitude > floatInfinity then return "nan"
+	if magnitude == floatInfinity then return "inf"
+	if magnitude == 0 then return "0.0"
 	let scratch = alloc(floatScratchBytes)
 	let field = (magnitude shr floatFractionBits) and floatFieldMask
 	var m = magnitude and floatFractionMask

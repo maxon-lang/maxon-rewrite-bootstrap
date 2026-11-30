@@ -164,9 +164,7 @@ function releaseCowns(record Count, svc Count)
 		if next == notQueued 'last'
 			let cown = __Raw.loadWord(slot, offset: requestCownOffset)
 			if __Raw.compareExchange(cown, offset: cownTailOffset, expected: slot, desired: notQueued) == slot 'idle'
-				if cown == svc 'caughtUp'
-					releasedIdle(svc)
-				end 'caughtUp'
+				if cown == svc then releasedIdle(svc)
 				continue 'slots'
 			end 'idle'
 			while next == notQueued 'link'

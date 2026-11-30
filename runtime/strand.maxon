@@ -35,14 +35,10 @@ end 'strandQueue'
 // strandNext takes the first member of the strand's queue, under its lock, or gives noGreen when none waits.
 function strandNext(root Count) returns Count
 	let next = __Raw.loadWord(root, offset: greenStrandHeadOffset)
-	if next == noGreen 'none'
-		return noGreen
-	end 'none'
+	if next == noGreen then return noGreen
 	let after = __Raw.loadWord(next, offset: greenLinkOffset)
 	__Raw.storeWord(root, offset: greenStrandHeadOffset, value: after)
-	if after == noGreen 'last'
-		__Raw.storeWord(root, offset: greenStrandTailOffset, value: noGreen)
-	end 'last'
+	if after == noGreen then __Raw.storeWord(root, offset: greenStrandTailOffset, value: noGreen)
 	return next
 end 'strandNext'
 
@@ -56,9 +52,7 @@ function strandRelease(context Count, root Count, g Count)
 	let next = strandNext(root)
 	__Raw.storeWord(root, offset: greenStrandHolderOffset, value: next)
 	unlockStrand(root)
-	if next != noGreen 'hand'
-		ready(context, g: next)
-	end 'hand'
+	if next != noGreen then ready(context, g: next)
 end 'strandRelease'
 
 // strandAcquire has the member g, which a ready let run again, take the strand: at once when no member holds it, and else
@@ -71,9 +65,7 @@ function strandAcquire(root Count, g Count)
 		unlockStrand(root)
 		return
 	end 'free'
-	if holder == g 'held'
-		panic("a member of a strand takes the strand it holds")
-	end 'held'
+	if holder == g then panic("a member of a strand takes the strand it holds")
 	strandQueue(root, g: g)
 	unlockStrand(root)
 	waitForStrand(root, g: g)
@@ -150,9 +142,7 @@ end 'asyncWait'
 // (noGreen), as maxon's runtime does: the compiler refuses a second take of one slot it can see, and this is the one it
 // cannot.
 function requireHeld(promise Count)
-	if promise == noGreen 'empty'
-		runtimeAbort(promiseSlotConsumedTwice, name: "promiseSlotConsumedTwice")
-	end 'empty'
+	if promise == noGreen then runtimeAbort(promiseSlotConsumedTwice, name: "promiseSlotConsumedTwice")
 end 'requireHeld'
 
 // asyncError is what the function of a coroutine that asyncWait waited for failed with, 0 when it returned.
@@ -177,9 +167,7 @@ function asyncCancel(promise Count)
 	__Raw.storeRelease(promise, offset: greenCancelOffset, value: cancelled)
 	expireSleep(__Raw.threadContext(), g: promise)
 	cancelEventWait(__Raw.threadContext(), g: promise)
-	if isWatch(promise) 'watch'
-		unwatch(promise)
-	end 'watch'
+	if isWatch(promise) then unwatch(promise)
 end 'asyncCancel'
 
 // asyncComplete is whether the coroutine or the reply of a promise has finished, which its finish publishes by the exchange

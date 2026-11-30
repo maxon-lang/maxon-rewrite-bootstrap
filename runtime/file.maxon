@@ -205,9 +205,7 @@ end 'closeFailures'
 // its one owner is the caller.
 function fileClose(handle Count, errorAddress Count)
 	let entry = __Raw.loadWord(handle, offset: fileEntryOffset)
-	if entry != noEntry 'waits'
-		eventRelease(entry)
-	end 'waits'
+	if entry != noEntry then eventRelease(entry)
 	let osError = closeFileHandle(__Raw.loadWord(handle, offset: fileHandleOffset), writes: __Raw.loadWord(handle, offset: fileWritesOffset) != 0)
 	free(handle)
 	endWithError(errorAddress, osError: osError, table: closeFailures())

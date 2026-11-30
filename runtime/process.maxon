@@ -28,9 +28,7 @@ let highestProbedProcessId = 2147483647 as Count
 // osProcessIsAlive is whether a process of the id is running: false for 0 and for an id past what a host hands out, and for a
 // process that has ended, whether or not its parent has waited for it.
 function osProcessIsAlive(pid Count) returns bool
-	if pid == 0 or pid > highestProbedProcessId 'noProcessHasThisId'
-		return false
-	end 'noProcessHasThisId'
+	if pid == 0 or pid > highestProbedProcessId then return false
 	return processRunning(pid)
 end 'osProcessIsAlive'
 
@@ -39,9 +37,7 @@ function osExecutablePathBytes() returns Count
 	var failure = 0 as Count
 	let path = osExecutablePath(__Raw.addressOf(failure))
 	let bytes = bytesNew()
-	if failure == 0 'found'
-		bytesAppendStr(bytes, text: path)
-	end 'found'
+	if failure == 0 then bytesAppendStr(bytes, text: path)
 	return bytes
 end 'osExecutablePathBytes'
 
@@ -169,9 +165,7 @@ end 'descendantTracking'
 // a child whose start has not recorded it yet.
 function descendantsBeforeStart() returns Count
 	let tracking = descendantTracking(schedulerOfThread())
-	if tracking == trackOff or not hostHoldsStarts() 'unheld'
-		return 0
-	end 'unheld'
+	if tracking == trackOff or not hostHoldsStarts() then return 0
 	lockHostList(tracking)
 	__Raw.storeWord(tracking, offset: trackHostStartingOffset, value: __Raw.wrappingAdd(__Raw.loadWord(tracking, offset: trackHostStartingOffset), right: 1))
 	unlockHostList(tracking)
@@ -181,9 +175,7 @@ end 'descendantsBeforeStart'
 // descendantsAfterStart records the child that a start counted by descendantsBeforeStart made, when it made one, and takes the
 // start off the count.
 function descendantsAfterStart(tracking Count, pid Count, started bool)
-	if tracking == 0 'unheld'
-		return
-	end 'unheld'
+	if tracking == 0 then return
 	// The host's entry of the child is read before the lock, which a start holds only for loads and stores.
 	let entry = hostStartedEntry(pid) if started else 0
 	lockHostList(tracking)
@@ -223,9 +215,7 @@ end 'unlockHostList'
 function decideTracking() returns Count
 	var tokenLength = 0 as Count
 	let token = armedToken(__Raw.addressOf(tokenLength))
-	if token == 0 and not descendantsTrackedAlways() 'untracked'
-		return trackOff
-	end 'untracked'
+	if token == 0 and not descendantsTrackedAlways() then return trackOff
 	let record = keep(trackRecordBytes)
 	if token != 0 'armed'
 		__Raw.storeWord(record, offset: trackTokenOffset, value: token)
@@ -242,13 +232,9 @@ end 'decideTracking'
 // descendantsAtExit runs the gate of a tracking that a token armed, once main and everything it started have finished.
 function descendantsAtExit(scheduler Count)
 	let tracking = __Raw.loadAcquire(scheduler, offset: schedDescendantsOffset)
-	if tracking == trackOff 'untracked'
-		return
-	end 'untracked'
+	if tracking == trackOff then return
 	let gate = __Raw.loadWord(tracking, offset: trackGateOffset)
-	if gate != 0 'armed'
-		_ = __Raw.callCode1(gate, arg1: tracking)
-	end 'armed'
+	if gate != 0 then _ = __Raw.callCode1(gate, arg1: tracking)
 end 'descendantsAtExit'
 
 // descendantsGate ends what the process left running and writes a framed line of each to standard error, in one write each so
@@ -280,9 +266,7 @@ end 'descendantsGate'
 // fits in the capacity and the buffer's length, and gives the bytes the whole report needs, or endFailed.
 function osEndDescendants(buffer Count, capacity Count) returns Count
 	let tracking = descendantTracking(schedulerOfThread())
-	if tracking == trackOff 'untracked'
-		panic("Process.endDescendants: the program's descendants are not tracked")
-	end 'untracked'
+	if tracking == trackOff then panic("Process.endDescendants: the program's descendants are not tracked")
 	let length = collectionLength(buffer)
 	let room = capacity if capacity < length else length
 	return hostEndDescendants(tracking, report: collectionData(buffer), capacity: room, greenThread: true)
@@ -326,9 +310,7 @@ end 'foundPid'
 // foundHas is whether the list holds the process of an id.
 function foundHas(found Count, pid Count) returns bool
 	for i in 0 upto foundCount(found) 'entries'
-		if foundPid(found, index: i) == pid 'held'
-			return true
-		end 'held'
+		if foundPid(found, index: i) == pid then return true
 	end 'entries'
 	return false
 end 'foundHas'
@@ -383,9 +365,7 @@ end 'foundReport'
 	// after it has ended, one its parent has not waited for, has ended too.
 	function processRunning(pid Count) returns bool
 		let probe = signalProcess(pid, signal: probeSignal)
-		if failed(probe) and errnoOf(probe) == esrchErrno() 'gone'
-			return false
-		end 'gone'
+		if failed(probe) and errnoOf(probe) == esrchErrno() then return false
 		return not processEnded(pid)
 	end 'processRunning'
 
@@ -404,32 +384,24 @@ end 'foundReport'
 	// trackValue is the address of the value of the tracking's variable in the environment, or 0 where it is not set.
 	function trackValue() returns Count
 		let slot = environmentSlot(trackVariable)
-		if slot == 0 'unset'
-			return 0
-		end 'unset'
+		if slot == 0 then return 0
 		return __Raw.wrappingAdd(__Raw.loadWord(slot, offset: 0), right: __Raw.wrappingAdd(__Raw.stringLength(trackVariable), right: 1))
 	end 'trackValue'
 
 	// armedToken is a kept copy of the token of a value of the variable that arms the tracking, with its length, or 0.
 	function armedToken(lengthAddress Count) returns Count
 		let value = trackValue()
-		if value == 0 or __Raw.loadByte(value, offset: 0) != armedMark 'unarmed'
-			return 0
-		end 'unarmed'
+		if value == 0 or __Raw.loadByte(value, offset: 0) != armedMark then return 0
 		let length = cLength(__Raw.wrappingAdd(value, right: 1))
 		let token = keep(__Raw.wrappingAdd(length, right: 1))
-		if length != 0 'some'
-			copyBytes(__Raw.wrappingAdd(value, right: 1), target: token, count: length)
-		end 'some'
+		if length != 0 then copyBytes(__Raw.wrappingAdd(value, right: 1), target: token, count: length)
 		__Raw.storeWord(lengthAddress, offset: 0, value: length)
 		return token
 	end 'armedToken'
 
 	// hostSeal turns the token's mark into the inert one, in place in the environment's vector, which a child is started with.
 	function hostSeal(tracking Count, armed bool)
-		if armed 'token'
-			__Raw.storeByte(trackValue(), offset: 0, value: inertMark)
-		end 'token'
+		if armed then __Raw.storeByte(trackValue(), offset: 0, value: inertMark)
 	end 'hostSeal'
 
 	// The words of a process that hostListProcesses lists: its id, its parent's, its group's, set where it has ended, and set
@@ -460,9 +432,7 @@ end 'foundReport'
 	function endOwnGroupsBelow(group Count, signal Count)
 		var count = 0 as Count
 		let table = hostListProcesses(__Raw.addressOf(count))
-		if table == 0 'unlisted'
-			return
-		end 'unlisted'
+		if table == 0 then return
 		let marks = alloc(__Raw.wrappingAdd(count, right: 1))
 		for i in 0 upto count 'seed'
 			let member = __Raw.loadWord(listedAt(table, index: i), offset: listedGroupOffset) == group
@@ -497,9 +467,7 @@ end 'foundReport'
 
 	// listedMarked is whether the process of an id is one the walk has marked.
 	function listedMarked(table Count, marks Count, count Count, pid Count) returns bool
-		if pid == 0 'none'
-			return false
-		end 'none'
+		if pid == 0 then return false
 		for i in 0 upto count 'processes'
 			if __Raw.loadWord(listedAt(table, index: i), offset: listedPidOffset) == pid 'found'
 				return __Raw.loadByte(marks, offset: i) != 0
@@ -528,9 +496,7 @@ end 'foundReport'
 			let before = foundCount(found)
 			var unlisted = 0 as Count
 			found = adoptRound(tracking, found: found, greenThread: greenThread, unlistedAddress: __Raw.addressOf(unlisted))
-			if unlisted != 0 'unlisted'
-				complete = false
-			end 'unlisted'
+			if unlisted != 0 then complete = false
 			listing = unlisted == 0 and foundCount(found) != before
 		end 'rounds'
 		var i = foundCount(found)
@@ -603,29 +569,21 @@ end 'foundReport'
 		let path = cStringOf("/proc/{pid}/stat")
 		let fd = __Raw.syscall4(linuxSysOpenat, arg1: atCwd(), arg2: path, arg3: linuxOpenCloseOnExec, arg4: 0)
 		free(path)
-		if failed(fd) 'gone'
-			return unreadState
-		end 'gone'
+		if failed(fd) then return unreadState
 		let length = __Raw.syscall3(linuxSysRead, arg1: fd, arg2: buffer, arg3: statBytes)
 		closeFd(fd)
-		if failed(length) or length == 0 'unread'
-			return unreadState
-		end 'unread'
+		if failed(length) or length == 0 then return unreadState
 		var close = length
 		while close > 0 'paren'
 			close = close - 1
-			if __Raw.loadByte(buffer, offset: close) == closeParenByte 'found'
-				break 'paren'
-			end 'found'
+			if __Raw.loadByte(buffer, offset: close) == closeParenByte then break 'paren'
 		end 'paren'
 		var open = 0 as Count
 		while open < close and __Raw.loadByte(buffer, offset: open) != openParenByte 'open'
 			open = open + 1
 		end 'open'
 		let stateAt = __Raw.wrappingAdd(close, right: 2)
-		if close == 0 or stateAt >= length 'short'
-			return unreadState
-		end 'short'
+		if close == 0 or stateAt >= length then return unreadState
 		var parent = 0 as Count
 		var at = __Raw.wrappingAdd(stateAt, right: 2)
 		var digits = 0 as Count
@@ -709,9 +667,7 @@ end 'foundReport'
 	function startedHere(tracking Count, pid Count) returns bool
 		let children = __Raw.loadWord(tracking, offset: trackHostOffset)
 		for i in 0 upto __Raw.loadWord(tracking, offset: trackHostCountOffset) 'children'
-			if __Raw.loadWord(children, offset: entriesBytes(i, each: wordBytes)) == pid 'started'
-				return true
-			end 'started'
+			if __Raw.loadWord(children, offset: entriesBytes(i, each: wordBytes)) == pid then return true
 		end 'children'
 		return false
 	end 'startedHere'
@@ -723,9 +679,7 @@ end 'foundReport'
 	// does.
 	function reapAdoptedOrphans()
 		let tracking = descendantTracking(schedulerOfThread())
-		if tracking == trackOff 'untracked'
-			return
-		end 'untracked'
+		if tracking == trackOff then return
 		if __Raw.compareExchange(tracking, offset: trackHostLockOffset, expected: unlocked, desired: locked) != unlocked 'busy'
 			return
 		end 'busy'
@@ -778,9 +732,7 @@ end 'foundReport'
 		var at = 0 as Count
 		while __Raw.loadByte(name, offset: at) != terminatorByte 'digits'
 			let byte = __Raw.loadByte(name, offset: at)
-			if not isDigit(byte) or at >= decimalDigitsMax 'notANumber'
-				return 0
-			end 'notANumber'
+			if not isDigit(byte) or at >= decimalDigitsMax then return 0
 			pid = decimalStep(pid, digit: byte)
 			at = at + 1
 		end 'digits'
@@ -836,9 +788,7 @@ end 'foundReport'
 		free(statBuffer)
 		free(buffer)
 		closeFd(fd)
-		if not listed 'unlisted'
-			__Raw.storeWord(unlistedAddress, offset: 0, value: set)
-		end 'unlisted'
+		if not listed then __Raw.storeWord(unlistedAddress, offset: 0, value: set)
 		return list
 	end 'adoptRound'
 
@@ -850,9 +800,7 @@ end 'foundReport'
 		let directory = cStringOf(procDirectory)
 		let fd = __Raw.syscall4(linuxSysOpenat, arg1: atCwd(), arg2: directory, arg3: linuxOpenDirectory or linuxOpenCloseOnExec, arg4: 0)
 		free(directory)
-		if failed(fd) 'unopened'
-			return 0
-		end 'unopened'
+		if failed(fd) then return 0
 		var capacity = listedFirstCapacity
 		var table = alloc(entriesBytes(capacity, each: listedBytes))
 		var count = 0 as Count
@@ -916,9 +864,7 @@ end 'foundReport'
 		let buffer = alloc(linuxPathBytes)
 		let length = __Raw.syscall4(linuxSysReadlinkat, arg1: atCwd(), arg2: link, arg3: buffer, arg4: linuxPathBytes)
 		free(link)
-		if not failed(length) and length < linuxPathBytes 'read'
-			appendBytesOf(bytes, address: buffer, length: length)
-		end 'read'
+		if not failed(length) and length < linuxPathBytes then appendBytesOf(bytes, address: buffer, length: length)
 		free(buffer)
 		return bytes
 	end 'osProcessNamespace'
@@ -997,9 +943,7 @@ end 'foundReport'
 	function stateOf(pid Count) returns Byte
 		var count = 0 as Count
 		let block = allProcesses(__Raw.addressOf(count))
-		if block == 0 'unlisted'
-			return 0
-		end 'unlisted'
+		if block == 0 then return 0
 		var state = 0 as Byte
 		for i in 0 upto count 'processes'
 			let info = kinfoAt(block, index: i)
@@ -1030,9 +974,7 @@ end 'foundReport'
 	function hostListProcesses(countAddress Count) returns Count
 		var count = 0 as Count
 		let block = allProcesses(__Raw.addressOf(count))
-		if block == 0 'unlisted'
-			return 0
-		end 'unlisted'
+		if block == 0 then return 0
 		let table = alloc(entriesBytes(__Raw.wrappingAdd(count, right: 1), each: listedBytes))
 		for i in 0 upto count 'processes'
 			let info = kinfoAt(block, index: i)
@@ -1123,9 +1065,7 @@ end 'foundReport'
 	function confirmStopped(pid Count, greenThread bool)
 		for _ in 0 upto stopConfirmRounds 'looks'
 			let state = stateOf(pid)
-			if state == 0 or state == stateStopped or state == stateZombie 'settled'
-				return
-			end 'settled'
+			if state == 0 or state == stateStopped or state == stateZombie then return
 			descendantPause(greenThread)
 		end 'looks'
 	end 'confirmStopped'
@@ -1162,9 +1102,7 @@ end 'foundReport'
 	// cLengthWithin is the length of the zero-terminated text at an address, at most a number of bytes.
 	function cLengthWithin(address Count, most Count) returns Count
 		for i in 0 upto most 'bytes'
-			if __Raw.loadByte(address, offset: i) == terminatorByte 'end'
-				return i
-			end 'end'
+			if __Raw.loadByte(address, offset: i) == terminatorByte then return i
 		end 'bytes'
 		return most
 	end 'cLengthWithin'
@@ -1182,9 +1120,7 @@ end 'foundReport'
 		var size = uuidRoomBytes as Count
 		let result = intResult(__Raw.callImport5("sysctlbyname", arg1: name, arg2: room, arg3: __Raw.addressOf(size), arg4: 0, arg5: 0))
 		free(name)
-		if result == 0 'read'
-			appendBytesOf(bytes, address: room, length: cLengthWithin(room, most: size))
-		end 'read'
+		if result == 0 then appendBytesOf(bytes, address: room, length: cLengthWithin(room, most: size))
 		free(room)
 		return bytes
 	end 'osProcessNamespace'
@@ -1228,13 +1164,9 @@ end 'foundReport'
 	// none is one that is not this process's to open, and one that is opened has ended unless a wait for it times out, since an
 	// ended process stays openable while any handle of it is held.
 	function processRunning(pid Count) returns bool
-		if (pid and processIdGranuleMask) != 0 'notAProcessId'
-			return false
-		end 'notAProcessId'
+		if (pid and processIdGranuleMask) != 0 then return false
 		let process = __Raw.callImport3("OpenProcess", arg1: processQueryLimited or processSynchronize, arg2: 0, arg3: pid)
-		if process == 0 'unopened'
-			return win32Error() != errorInvalidParameter
-		end 'unopened'
+		if process == 0 then return win32Error() != errorInvalidParameter
 		let waited = dword(__Raw.callImport2("WaitForSingleObject", arg1: process, arg2: noWait))
 		closeHandle(process)
 		return waited == waitTimeout
@@ -1261,9 +1193,7 @@ end 'foundReport'
 	// leave; the record keeps the outer job.
 	function hostTrack(tracking Count) returns bool
 		let outer = __Raw.callImport2("CreateJobObjectW", arg1: noSecurity, arg2: noName)
-		if outer == 0 'unmade'
-			return false
-		end 'unmade'
+		if outer == 0 then return false
 		if dword(__Raw.callImport2("AssignProcessToJobObject", arg1: outer, arg2: thisProcessHandle)) == 0 'unassigned'
 			closeHandle(outer)
 			return false
@@ -1288,9 +1218,7 @@ end 'foundReport'
 
 	// hostSeal turns the token's mark into the inert one in the environment, which the processes this one starts are given.
 	function hostSeal(tracking Count, armed bool)
-		if not armed 'untokened'
-			return
-		end 'untokened'
+		if not armed then return
 		let token = stringOfBytes(__Raw.loadWord(tracking, offset: trackTokenOffset), length: __Raw.loadWord(tracking, offset: trackTokenLengthOffset))
 		let name = wideOf(trackVariable)
 		let value = wideOf("D{token}")
@@ -1309,9 +1237,7 @@ end 'foundReport'
 				return list
 			end 'listed'
 			free(list)
-			if win32Error() != errorMoreData 'refused'
-				return 0
-			end 'refused'
+			if win32Error() != errorMoreData then return 0
 			ids = __Raw.wrappingAdd(ids, right: ids)
 		end 'list'
 		return 0
@@ -1327,9 +1253,7 @@ end 'foundReport'
 		end 'unnamed'
 		var start = 0 as Count
 		for i in 0 upto (units and 0xFFFFFFFF) 'units'
-			if unitAt(room, index: i) == backslashUnit 'separator'
-				start = __Raw.wrappingAdd(i, right: 1)
-			end 'separator'
+			if unitAt(room, index: i) == backslashUnit then start = __Raw.wrappingAdd(i, right: 1)
 		end 'units'
 		let wideName = __Raw.wrappingAdd(room, right: entriesBytes(start, each: wideUnitBytes))
 		let narrow = __Raw.wrappingAdd(room, right: imagePathUnits * wideUnitBytes)
@@ -1357,13 +1281,9 @@ end 'foundReport'
 			var live = 0 as Count
 			for i in 0 upto __Raw.loadWord32(ids, offset: jobListedOffset) 'members'
 				let pid = __Raw.loadWord(ids, offset: __Raw.wrappingAdd(jobIdsOffset, right: entriesBytes(i, each: wordBytes)))
-				if pid == own 'self'
-					continue 'members'
-				end 'self'
+				if pid == own then continue 'members'
 				let process = __Raw.callImport3("OpenProcess", arg1: processTerminate or processQueryLimited or processSynchronize, arg2: 0, arg3: pid)
-				if process == 0 'gone'
-					continue 'members'
-				end 'gone'
+				if process == 0 then continue 'members'
 				var inJob = 0 as Count
 				let held = dword(__Raw.callImport3("IsProcessInJob", arg1: process, arg2: job, arg3: __Raw.addressOf(inJob))) != 0 and dword(inJob) != 0
 				if held and dword(__Raw.callImport2("WaitForSingleObject", arg1: process, arg2: noWait)) == waitTimeout 'running'
@@ -1384,9 +1304,7 @@ end 'foundReport'
 			free(ids)
 			first = false
 			listing = live != 0 and complete
-			if listing 'again'
-				descendantPause(greenThread)
-			end 'again'
+			if listing then descendantPause(greenThread)
 		end 'rounds'
 		free(room)
 		let needed = foundReport(found, report: report, capacity: capacity)

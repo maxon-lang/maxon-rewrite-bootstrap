@@ -52,9 +52,7 @@ end 'bytesRemove'
 // reserved for an empty one. The source's buffer is read after the room is made, since making it can move that buffer.
 function bytesAppend(array Count, other Count)
 	let count = collectionLength(other)
-	if count == 0 'empty'
-		return
-	end 'empty'
+	if count == 0 then return
 	let tail = collectionExtend(array, count: count, elementBytes: byteBytes)
 	copyBytes(collectionData(other), target: tail, count: count)
 end 'bytesAppend'
@@ -62,9 +60,7 @@ end 'bytesAppend'
 // bytesAppendStr adds the bytes of a string after the array's own. Nothing is reserved for an empty one.
 function bytesAppendStr(array Count, text String)
 	let count = stringLength(text)
-	if count == 0 'empty'
-		return
-	end 'empty'
+	if count == 0 then return
 	let tail = collectionExtend(array, count: count, elementBytes: byteBytes)
 	copyBytes(__Raw.stringBytes(text), target: tail, count: count)
 end 'bytesAppendStr'
@@ -72,9 +68,7 @@ end 'bytesAppendStr'
 // bytesFill appends count copies of a byte, as as many inserts at the end would: the room is made once and written in one
 // pass (fillBytes). create(n), resize and filled of a byte array are this one call.
 function bytesFill(array Count, count Count, value Byte)
-	if count == 0 'empty'
-		return
-	end 'empty'
+	if count == 0 then return
 	let at = collectionExtend(array, count: count, elementBytes: byteBytes)
 	fillBytes(at, count: count, value: value)
 end 'bytesFill'

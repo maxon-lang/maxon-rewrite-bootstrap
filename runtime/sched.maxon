@@ -124,9 +124,7 @@ end 'schedPush'
 function behaviourYields(record Count, preempted bool)
 	let context = __Raw.threadContext()
 	behaviourQueued(context, record: record, next: false)
-	if preempted 'preempted'
-		wakeProc(__Raw.loadWord(context, offset: contextSchedulerOffset))
-	end 'preempted'
+	if preempted then wakeProc(__Raw.loadWord(context, offset: contextSchedulerOffset))
 end 'behaviourYields'
 
 // behaviourQueued queues a behaviour that holds every cown it names on the processor of the running thread, whose context
@@ -201,9 +199,7 @@ end 'osExitAtOnce'
 // starts with none, and no other thread runs before the record is made.
 function schedulerOf(context Count) returns Count
 	let scheduler = __Raw.loadWord(context, offset: contextSchedulerOffset)
-	if scheduler != noScheduler 'made'
-		return scheduler
-	end 'made'
+	if scheduler != noScheduler then return scheduler
 	return makeScheduler(context)
 end 'schedulerOf'
 
@@ -213,9 +209,7 @@ end 'schedulerOf'
 function schedDrain(code Count) returns Count
 	let context = __Raw.threadContext()
 	let scheduler = __Raw.loadWord(context, offset: contextSchedulerOffset)
-	if scheduler == noScheduler 'nothing'
-		return code
-	end 'nothing'
+	if scheduler == noScheduler then return code
 	drainScheduler(context)
 	return exitCodeAfter(scheduler, code: code)
 end 'schedDrain'
@@ -286,17 +280,11 @@ function scheduleLoop(context Count)
 			continue 'schedule'
 		end 'pinned'
 		if __Raw.loadWord(context, offset: contextProcOffset) == noProc 'noProc'
-			if not stopThread(context) 'ended'
-				return
-			end 'ended'
+			if not stopThread(context) then return
 		end 'noProc'
 		let g = findRunnable(context)
-		if g == noGreen 'ended'
-			return
-		end 'ended'
-		if __Raw.loadWord(context, offset: contextSpinningOffset) == set 'spinning'
-			resetSpinning(context)
-		end 'spinning'
+		if g == noGreen then return
+		if __Raw.loadWord(context, offset: contextSpinningOffset) == set then resetSpinning(context)
 		if not isBehaviourEntry(g) and anyPinned(scheduler) and __Raw.loadWord(g, offset: greenLockedOffset) != noThread 'elsewhere'
 			startPinned(context, g: g)
 			continue 'schedule'
@@ -362,9 +350,7 @@ function findRunnable(context Count) returns Count
 			lockScheduler(scheduler)
 			let fair = globalGet(scheduler, proc: proc, most: 1)
 			unlockScheduler(scheduler)
-			if fair != noGreen 'found'
-				return fair
-			end 'found'
+			if fair != noGreen then return fair
 		end 'fair'
 		runTimers(context, proc: proc)
 		// The other processors' due timers too, before any queue: a sleep due on a processor that is idle, or whose thread
@@ -372,28 +358,20 @@ function findRunnable(context Count) returns Count
 		// search for work on any processor, never left on a heap that nobody runs.
 		_ = stealTimers(context, proc: proc)
 		let own = runqGet(proc)
-		if own != noGreen 'own'
-			return own
-		end 'own'
+		if own != noGreen then return own
 		if globalQueued(scheduler) 'global'
 			lockScheduler(scheduler)
 			let global = globalGet(scheduler, proc: proc, most: 0)
 			unlockScheduler(scheduler)
-			if global != noGreen 'found'
-				return global
-			end 'found'
+			if global != noGreen then return global
 		end 'global'
 		if __Raw.loadAcquire(scheduler, offset: schedEventWaitersOffset) > 0 and __Raw.loadAcquire(scheduler, offset: schedLastTakeOffset) != 0 'take'
 			let taken = eventsReadied(context, proc: proc, list: takeEvents(context, delay: takeEventsNoWait))
-			if taken != noGreen 'found'
-				return taken
-			end 'found'
+			if taken != noGreen then return taken
 		end 'take'
 		if mayStartSpinning(context, scheduler: scheduler) 'steal'
 			let stolen = stealWork(context, proc: proc)
-			if stolen != noGreen 'found'
-				return stolen
-			end 'found'
+			if stolen != noGreen then return stolen
 		end 'steal'
 		lockScheduler(scheduler)
 		if globalQueued(scheduler) 'late'
@@ -403,24 +381,16 @@ function findRunnable(context Count) returns Count
 		end 'late'
 		let drained = idleProcPut(scheduler, proc: releaseProc(context))
 		unlockScheduler(scheduler)
-		if drained 'drained'
-			endDrain(scheduler)
-		end 'drained'
+		if drained then endDrain(scheduler)
 		if __Raw.loadWord(context, offset: contextSpinningOffset) == set 'wasSpinning'
 			__Raw.storeWord(context, offset: contextSpinningOffset, value: unset)
 			_ = __Raw.atomicAdd(scheduler, offset: schedSpinningOffset, value: stepDown)
-			if takeProcForQueued(context, scheduler: scheduler) 'again'
-				continue 'top'
-			end 'again'
+			if takeProcForQueued(context, scheduler: scheduler) then continue 'top'
 		end 'wasSpinning'
 		if eventsPending(scheduler) and __Raw.atomicExchange(scheduler, offset: schedLastTakeOffset, value: 0) != 0 'wait'
-			if waitInEventQueue(context, scheduler: scheduler) 'handed'
-				continue 'top'
-			end 'handed'
+			if waitInEventQueue(context, scheduler: scheduler) then continue 'top'
 		end 'wait'
-		if not stopThread(context) 'ended'
-			return noGreen
-		end 'ended'
+		if not stopThread(context) then return noGreen
 	end 'top'
 	panic("the scheduler's search for work ended")
 end 'findRunnable'
@@ -429,14 +399,10 @@ end 'findRunnable'
 // limits the spinning threads to half the busy processors, so that a burst of wakes does not have every idle thread
 // steal at once.
 function mayStartSpinning(context Count, scheduler Count) returns bool
-	if __Raw.loadWord(context, offset: contextSpinningOffset) == set 'already'
-		return true
-	end 'already'
+	if __Raw.loadWord(context, offset: contextSpinningOffset) == set then return true
 	let busy = __Raw.wrappingSub(procCount(scheduler), right: __Raw.loadAcquire(scheduler, offset: schedIdleProcCountOffset))
 	let spinning = __Raw.loadAcquire(scheduler, offset: schedSpinningOffset)
-	if __Raw.wrappingAdd(spinning, right: spinning) >= busy 'enough'
-		return false
-	end 'enough'
+	if __Raw.wrappingAdd(spinning, right: spinning) >= busy then return false
 	__Raw.storeWord(context, offset: contextSpinningOffset, value: set)
 	_ = __Raw.atomicAdd(scheduler, offset: schedSpinningOffset, value: 1)
 	return true
@@ -452,9 +418,7 @@ function takeProcForQueued(context Count, scheduler Count) returns bool
 			lockScheduler(scheduler)
 			let proc = idleProcGet(scheduler)
 			unlockScheduler(scheduler)
-			if proc == noProc 'none'
-				return false
-			end 'none'
+			if proc == noProc then return false
 			acquireProc(context, proc: proc)
 			__Raw.storeWord(context, offset: contextSpinningOffset, value: set)
 			_ = __Raw.atomicAdd(scheduler, offset: schedSpinningOffset, value: 1)
@@ -492,9 +456,7 @@ function stealWork(context Count, proc Count) returns Count
 				end 'stolen'
 			end 'other'
 			victim = __Raw.wrappingAdd(victim, right: 1)
-			if victim == procs 'wrap'
-				victim = 0
-			end 'wrap'
+			if victim == procs then victim = 0
 		end 'victims'
 	end 'rounds'
 	return noGreen
@@ -545,17 +507,13 @@ end 'waitInEventQueue'
 // dead, since an armed timer and a sleeping green thread are live, and none is waited for: the drain's main thread, and the
 // threads that quiesceForCount waits to park, stop instead of waiting until a dead entry's when.
 function eventsPending(scheduler Count) returns bool
-	if nothingLeft(scheduler) 'drained'
-		return false
-	end 'drained'
+	if nothingLeft(scheduler) then return false
 	return timersNext(scheduler) != noTimer or __Raw.loadAcquire(scheduler, offset: schedEventWaitersOffset) > 0
 end 'eventsPending'
 
 // eventsReadied puts what a take that did not wait readied on the thread's processor and gives the first of it to run.
 function eventsReadied(context Count, proc Count, list Count) returns Count
-	if list == noGreen 'none'
-		return noGreen
-	end 'none'
+	if list == noGreen then return noGreen
 	var g = entryLink(list)
 	while g != noGreen 'rest'
 		let next = entryLink(g)
@@ -584,9 +542,7 @@ function stopThread(context Count) returns bool
 	waitStopped(context)
 	let proc = __Raw.atomicExchange(context, offset: contextNextProcOffset, value: noProc)
 	if proc == noProc 'unhanded'
-		if __Raw.loadWord(context, offset: contextDrainsOffset) == set 'drain'
-			return false
-		end 'drain'
+		if __Raw.loadWord(context, offset: contextDrainsOffset) == set then return false
 		panic("a thread was woken with no processor")
 	end 'unhanded'
 	acquireProc(context, proc: proc)
@@ -602,9 +558,7 @@ end 'drainEnded'
 // every processor idle no thread runs a green thread, so no count changes, and their sum is exact; once it is 0 nothing is
 // left that could make one again.
 function nothingLeft(scheduler Count) returns bool
-	if __Raw.loadAcquire(scheduler, offset: schedIdleProcCountOffset) != procCount(scheduler) 'busy'
-		return false
-	end 'busy'
+	if __Raw.loadAcquire(scheduler, offset: schedIdleProcCountOffset) != procCount(scheduler) then return false
 	var live = 0 as Count
 	for i in 0 upto madeProcs(scheduler) 'procs'
 		live = __Raw.wrappingAdd(live, right: __Raw.loadWord(procAt(scheduler, index: i), offset: procLiveOffset))
@@ -623,12 +577,8 @@ function endDrain(scheduler Count)
 		woken = true
 	end 'stopped'
 	unlockScheduler(scheduler)
-	if woken 'wake'
-		wakeThread(main)
-	end 'wake'
-	if __Raw.loadAcquire(scheduler, offset: schedLastTakeOffset) == 0 'waiting'
-		breakEventWait(scheduler)
-	end 'waiting'
+	if woken then wakeThread(main)
+	if __Raw.loadAcquire(scheduler, offset: schedLastTakeOffset) == 0 then breakEventWait(scheduler)
 end 'endDrain'
 
 // takeIdleThread takes a thread off the idle list, under the lock, and says whether it was on it.
@@ -671,9 +621,7 @@ function takeThreadFor(scheduler Count, proc Count, spinning bool) returns bool
 		p = idleProcGet(scheduler)
 		if p == noProc 'none'
 			unlockScheduler(scheduler)
-			if spinning 'uncount'
-				_ = __Raw.atomicAdd(scheduler, offset: schedSpinningOffset, value: stepDown)
-			end 'uncount'
+			if spinning then _ = __Raw.atomicAdd(scheduler, offset: schedSpinningOffset, value: stepDown)
 			return false
 		end 'none'
 	end 'any'
@@ -698,9 +646,7 @@ function wakeProc(scheduler Count)
 	if __Raw.loadAcquire(scheduler, offset: schedIdleProcCountOffset) == 0 or __Raw.loadAcquire(scheduler, offset: schedSpinningOffset) != 0 'busy'
 		return
 	end 'busy'
-	if __Raw.compareExchange(scheduler, offset: schedSpinningOffset, expected: 0, desired: 1) != 0 'another'
-		return
-	end 'another'
+	if __Raw.compareExchange(scheduler, offset: schedSpinningOffset, expected: 0, desired: 1) != 0 then return
 	startThreadFor(scheduler, proc: noProc, spinning: true)
 end 'wakeProc'
 
@@ -732,16 +678,12 @@ function handOffProc(scheduler Count, proc Count)
 	end 'eventQueue'
 	let drained = idleProcPut(scheduler, proc: proc)
 	unlockScheduler(scheduler)
-	if drained 'drained'
-		endDrain(scheduler)
-	end 'drained'
+	if drained then endDrain(scheduler)
 end 'handOffProc'
 
 // acquireProc is Go's acquirep: the thread holds the processor and runs its queues.
 function acquireProc(context Count, proc Count)
-	if proc == noProc 'none'
-		panic("a thread acquires no processor")
-	end 'none'
+	if proc == noProc then panic("a thread acquires no processor")
 	__Raw.storeWord(context, offset: contextProcOffset, value: proc)
 	__Raw.storeRelease(proc, offset: procThreadOffset, value: context)
 	__Raw.storeRelease(proc, offset: procStatusOffset, value: procRunning)
@@ -834,9 +776,7 @@ function runqPut(proc Count, g Count, next bool)
 		while true 'swap'
 			let old = __Raw.loadWord(proc, offset: procRunNextOffset)
 			if __Raw.compareExchange(proc, offset: procRunNextOffset, expected: old, desired: g) == old 'swapped'
-				if old == noGreen 'first'
-					return
-				end 'first'
+				if old == noGreen then return
 				put = old
 				break 'swap'
 			end 'swapped'
@@ -850,9 +790,7 @@ function runqPut(proc Count, g Count, next bool)
 			__Raw.storeRelease(proc, offset: procRunqTailOffset, value: __Raw.wrappingAdd(tail, right: 1))
 			return
 		end 'room'
-		if runqPutSlow(proc, g: put, head: head, tail: tail) 'spilled'
-			return
-		end 'spilled'
+		if runqPutSlow(proc, g: put, head: head, tail: tail) then return
 	end 'retry'
 end 'runqPut'
 
@@ -860,9 +798,7 @@ end 'runqPut'
 // a thief took from the ring meanwhile, which makes room.
 function runqPutSlow(proc Count, g Count, head Count, tail Count) returns bool
 	let half = procRunqSlots / 2
-	if __Raw.wrappingSub(tail, right: head) != procRunqSlots 'notFull'
-		panic("the run queue is not full")
-	end 'notFull'
+	if __Raw.wrappingSub(tail, right: head) != procRunqSlots then panic("the run queue is not full")
 	if __Raw.compareExchange(proc, offset: procRunqHeadOffset, expected: head, desired: __Raw.wrappingAdd(head, right: half)) != head 'lost'
 		return false
 	end 'lost'
@@ -896,9 +832,7 @@ function runqGet(proc Count) returns Count
 	while true 'take'
 		let head = __Raw.loadAcquire(proc, offset: procRunqHeadOffset)
 		let tail = __Raw.loadWord(proc, offset: procRunqTailOffset)
-		if head == tail 'empty'
-			return noGreen
-		end 'empty'
+		if head == tail then return noGreen
 		let g = __Raw.loadWord(runqSlot(proc, index: head), offset: 0)
 		if __Raw.compareExchange(proc, offset: procRunqHeadOffset, expected: head, desired: __Raw.wrappingAdd(head, right: 1)) == head 'taken'
 			return g
@@ -917,14 +851,10 @@ end 'runqEmpty'
 function runqSteal(proc Count, victim Count, takesNext bool) returns Count
 	let tail = __Raw.loadWord(proc, offset: procRunqTailOffset)
 	var n = runqGrab(victim, into: proc, at: tail, takesNext: takesNext)
-	if n == 0 'none'
-		return noGreen
-	end 'none'
+	if n == 0 then return noGreen
 	n = __Raw.wrappingSub(n, right: 1)
 	let g = __Raw.loadWord(runqSlot(proc, index: __Raw.wrappingAdd(tail, right: n)), offset: 0)
-	if n == 0 'one'
-		return g
-	end 'one'
+	if n == 0 then return g
 	let head = __Raw.loadAcquire(proc, offset: procRunqHeadOffset)
 	if __Raw.wrappingAdd(__Raw.wrappingSub(tail, right: head), right: n) >= procRunqSlots 'overflow'
 		panic("a steal overflows the thief's run queue")
@@ -945,9 +875,7 @@ function runqGrab(victim Count, into Count, at Count, takesNext bool) returns Co
 			if takesNext 'next'
 				let next = __Raw.loadWord(victim, offset: procRunNextOffset)
 				if next != noGreen 'queued'
-					if __Raw.loadAcquire(victim, offset: procStatusOffset) == procRunning 'running'
-						runNextBackoff()
-					end 'running'
+					if __Raw.loadAcquire(victim, offset: procStatusOffset) == procRunning then runNextBackoff()
 					if __Raw.compareExchange(victim, offset: procRunNextOffset, expected: next, desired: noGreen) != next 'moved'
 						continue 'grab'
 					end 'moved'
@@ -957,9 +885,7 @@ function runqGrab(victim Count, into Count, at Count, takesNext bool) returns Co
 			end 'next'
 			return 0
 		end 'empty'
-		if n > procRunqSlots / 2 'inconsistent'
-			continue 'grab'
-		end 'inconsistent'
+		if n > procRunqSlots / 2 then continue 'grab'
 		for i in 0 upto n 'copy'
 			let g = __Raw.loadWord(runqSlot(victim, index: __Raw.wrappingAdd(head, right: i)), offset: 0)
 			__Raw.storeWord(runqSlot(into, index: __Raw.wrappingAdd(at, right: i)), offset: 0, value: g)
@@ -1029,19 +955,11 @@ end 'globalPutList'
 // ring, at most a share per processor and half a ring, or most when it is not 0. The ring is empty, or most is 1.
 function globalGet(scheduler Count, proc Count, most Count) returns Count
 	let size = __Raw.loadWord(scheduler, offset: schedRunqSizeOffset)
-	if size == 0 'empty'
-		return noGreen
-	end 'empty'
+	if size == 0 then return noGreen
 	var n = __Raw.wrappingAdd(try size / procCount(scheduler) otherwise panic("a scheduler of no processor"), right: 1)
-	if n > size 'size'
-		n = size
-	end 'size'
-	if most > 0 and n > most 'most'
-		n = most
-	end 'most'
-	if n > procRunqSlots / 2 'half'
-		n = procRunqSlots / 2
-	end 'half'
+	if n > size then n = size
+	if most > 0 and n > most then n = most
+	if n > procRunqSlots / 2 then n = procRunqSlots / 2
 	__Raw.storeRelease(scheduler, offset: schedRunqSizeOffset, value: __Raw.wrappingSub(size, right: n))
 	let g = globalPop(scheduler)
 	for i in 1 upto n 'rest'
@@ -1055,9 +973,7 @@ function globalPop(scheduler Count) returns Count
 	let g = __Raw.loadWord(scheduler, offset: schedRunqHeadOffset)
 	let next = entryLink(g)
 	__Raw.storeWord(scheduler, offset: schedRunqHeadOffset, value: next)
-	if next == noGreen 'last'
-		__Raw.storeWord(scheduler, offset: schedRunqTailOffset, value: noGreen)
-	end 'last'
+	if next == noGreen then __Raw.storeWord(scheduler, offset: schedRunqTailOffset, value: noGreen)
 	return g
 end 'globalPop'
 
@@ -1228,9 +1144,7 @@ function carve(scheduler Count, bytes Count) returns Count
 	var next = __Raw.loadWord(scheduler, offset: schedCarveNextOffset)
 	if __Raw.wrappingAdd(next, right: bytes) > __Raw.loadWord(scheduler, offset: schedCarveEndOffset) or next == 0 'block'
 		var block = __Raw.loadWord(scheduler, offset: schedCarveBytesOffset)
-		if block == 0 'first'
-			block = firstCarveBlockBytes
-		end 'first'
+		if block == 0 then block = firstCarveBlockBytes
 		next = keep(block)
 		__Raw.storeWord(scheduler, offset: schedCarveEndOffset, value: __Raw.wrappingAdd(next, right: block))
 		if block < carveBlockBytes 'grow'
@@ -1248,18 +1162,14 @@ end 'carve'
 	// (setThreadIdentity).
 	function startThread(context Count)
 		let thread = __Raw.callImport6("CreateThread", arg1: noThreadAttributes, arg2: stackReserveBytes, arg3: __Raw.threadStartAddress(), arg4: context, arg5: stackSizeIsReservation, arg6: noThreadId)
-		if thread == 0 'failed'
-			panic("cannot start a thread")
-		end 'failed'
+		if thread == 0 then panic("cannot start a thread")
 		closeHandle(thread)
 	end 'startThread'
 
 	// newEvent is a thread's event: auto-reset, so that a wait consumes the wake that ended it, and unset.
 	function newEvent() returns Count
 		let event = __Raw.callImport4("CreateEventW", arg1: noEventAttributes, arg2: autoReset, arg3: startsUnset, arg4: noEventName)
-		if event == 0 'failed'
-			panic("cannot make a thread's event")
-		end 'failed'
+		if event == 0 then panic("cannot make a thread's event")
 		return event
 	end 'newEvent'
 #endif
@@ -1268,9 +1178,7 @@ end 'carve'
 // for.
 function workerCount() returns Count
 	let requested = requestedWorkers()
-	if requested != noRequest 'requested'
-		return requested
-	end 'requested'
+	if requested != noRequest then return requested
 	return machineCpuCount()
 end 'workerCount'
 
@@ -1282,9 +1190,7 @@ function machineCpuCount() returns Count
 	#else
 		let processors = onlineProcessors()
 	#endif
-	if processors < fewestWorkers 'uncounted'
-		return fewestWorkers
-	end 'uncounted'
+	if processors < fewestWorkers then return fewestWorkers
 	return processors
 end 'machineCpuCount'
 
@@ -1307,12 +1213,8 @@ end 'countParkWake'
 // witnesses, self/backend/start.maxon), so the record is there.
 function schedCounter(which Count) returns Count
 	let scheduler = schedulerOf(__Raw.threadContext())
-	if which == schedCounterSteals 'steals'
-		return procSum(scheduler, offset: procStealsOffset)
-	end 'steals'
-	if which == schedCounterRetakes 'retakes'
-		return __Raw.loadAcquire(scheduler, offset: schedRetakesOffset)
-	end 'retakes'
+	if which == schedCounterSteals then return procSum(scheduler, offset: procStealsOffset)
+	if which == schedCounterRetakes then return __Raw.loadAcquire(scheduler, offset: schedRetakesOffset)
 	if which == schedCounterMaxActiveWorkers 'workers'
 		// A thread that runs green threads never ends, so the most that ran at once is every one started (initThread).
 		return __Raw.loadAcquire(scheduler, offset: schedMachinesOffset)
@@ -1320,27 +1222,13 @@ function schedCounter(which Count) returns Count
 	if which == schedCounterRecycledThreads 'recycled'
 		return __Raw.wrappingAdd(procSum(scheduler, offset: procRecycledOffset), right: __Raw.loadAcquire(scheduler, offset: schedRecycledOffset))
 	end 'recycled'
-	if which == schedCounterTimerStarts 'timerStarts'
-		return __Raw.loadAcquire(scheduler, offset: schedTimerStartsOffset)
-	end 'timerStarts'
-	if which == schedCounterSyscalls 'syscalls'
-		return procSum(scheduler, offset: procSyscallsOffset)
-	end 'syscalls'
-	if which == schedCounterSlices 'slices'
-		return procSum(scheduler, offset: procSchedTickOffset)
-	end 'slices'
-	if which == schedCounterPreempts 'preempts'
-		return procSum(scheduler, offset: procPreemptsOffset)
-	end 'preempts'
-	if which == schedCounterParkWakes 'parkWakes'
-		return __Raw.loadAcquire(scheduler, offset: schedParkWakesOffset)
-	end 'parkWakes'
-	if which == schedCounterNetpollBlocks 'netpoll'
-		return procSum(scheduler, offset: procNetpollBlocksOffset)
-	end 'netpoll'
-	if which == schedCounterIdleProcessors 'idle'
-		return __Raw.loadAcquire(scheduler, offset: schedIdleProcCountOffset)
-	end 'idle'
+	if which == schedCounterTimerStarts then return __Raw.loadAcquire(scheduler, offset: schedTimerStartsOffset)
+	if which == schedCounterSyscalls then return procSum(scheduler, offset: procSyscallsOffset)
+	if which == schedCounterSlices then return procSum(scheduler, offset: procSchedTickOffset)
+	if which == schedCounterPreempts then return procSum(scheduler, offset: procPreemptsOffset)
+	if which == schedCounterParkWakes then return __Raw.loadAcquire(scheduler, offset: schedParkWakesOffset)
+	if which == schedCounterNetpollBlocks then return procSum(scheduler, offset: procNetpollBlocksOffset)
+	if which == schedCounterIdleProcessors then return __Raw.loadAcquire(scheduler, offset: schedIdleProcCountOffset)
 	if which == schedCounterThreadRecordsCarved 'carved'
 		return __Raw.loadAcquire(scheduler, offset: schedRecordsCarvedOffset)
 	end 'carved'
@@ -1350,9 +1238,7 @@ function schedCounter(which Count) returns Count
 		// not name, and the count of such inspections is 0.
 		return 0
 	end 'scanSteps'
-	if which == schedCounterGlobalPushes 'pushes'
-		return __Raw.loadAcquire(scheduler, offset: schedGlobalPushesOffset)
-	end 'pushes'
+	if which == schedCounterGlobalPushes then return __Raw.loadAcquire(scheduler, offset: schedGlobalPushesOffset)
 	panic("a scheduler count that no code names is read")
 end 'schedCounter'
 
@@ -1387,12 +1273,8 @@ let preemptSwitchUnreadable = 116 as Count
 function preemptSwitchedOff() returns bool
 	var failed = 0 as Count
 	let text = osEnvironmentVariable(preemptVariable, errorAddress: __Raw.addressOf(failed))
-	if failed != 0 or text == "" or text == preemptOn 'on'
-		return false
-	end 'on'
-	if text == preemptOff 'off'
-		return true
-	end 'off'
+	if failed != 0 or text == "" or text == preemptOn then return false
+	if text == preemptOff then return true
 	runtimeAbort(preemptSwitchUnreadable, name: "schedulerPreemptSwitchUnreadable")
 	return false
 end 'preemptSwitchedOff'
@@ -1401,32 +1283,20 @@ end 'preemptSwitchedOff'
 function requestedWorkers() returns Count
 	var failed = 0 as Count
 	let text = osEnvironmentVariable(maxProcsVariable, errorAddress: __Raw.addressOf(failed))
-	if failed != 0 'unset'
-		return noRequest
-	end 'unset'
+	if failed != 0 then return noRequest
 	let n = text.byteLength()
 	var i = 0 as Count
-	if n > 0 and text.byteAt(0) == plusSign 'sign'
-		i = 1
-	end 'sign'
-	if i == n 'noDigits'
-		return noRequest
-	end 'noDigits'
+	if n > 0 and text.byteAt(0) == plusSign then i = 1
+	if i == n then return noRequest
 	var count = 0 as Count
 	while i < n 'digits'
 		let c = text.byteAt(i)
-		if c < digitZero or c > digitNine 'notDigit'
-			return noRequest
-		end 'notDigit'
+		if c < digitZero or c > digitNine then return noRequest
 		count = try count * decimalBase + ((c - digitZero) as Count) otherwise return noRequest
-		if count > mostRequestedWorkers 'tooMany'
-			return noRequest
-		end 'tooMany'
+		if count > mostRequestedWorkers then return noRequest
 		i = __Raw.wrappingAdd(i, right: 1)
 	end 'digits'
-	if count < fewestWorkers 'tooFew'
-		return noRequest
-	end 'tooFew'
+	if count < fewestWorkers then return noRequest
 	return count
 end 'requestedWorkers'
 
@@ -1455,9 +1325,7 @@ end 'requestedWorkers'
 // is on the list before it runs (initThread) and stops like the rest.
 function quiesceForCount(context Count)
 	let scheduler = __Raw.loadWord(context, offset: contextSchedulerOffset)
-	if scheduler == noScheduler 'oneThread'
-		return
-	end 'oneThread'
+	if scheduler == noScheduler then return
 	sweepTimers(scheduler)
 	var parked = 0 as Count
 	while true 'quiesce'
@@ -1471,18 +1339,12 @@ function quiesceForCount(context Count)
 		var others = 0 as Count
 		thread = __Raw.loadWord(scheduler, offset: schedAllThreadsOffset)
 		while thread != noThread 'count'
-			if thread != context 'other'
-				others = __Raw.wrappingAdd(others, right: 1)
-			end 'other'
+			if thread != context then others = __Raw.wrappingAdd(others, right: 1)
 			thread = __Raw.loadWord(thread, offset: contextAllNextOffset)
 		end 'count'
 		unlockScheduler(scheduler)
-		if parked >= others 'parked'
-			return
-		end 'parked'
-		if __Raw.loadAcquire(scheduler, offset: schedLastTakeOffset) == 0 'waiting'
-			breakEventWait(scheduler)
-		end 'waiting'
+		if parked >= others then return
+		if __Raw.loadAcquire(scheduler, offset: schedLastTakeOffset) == 0 then breakEventWait(scheduler)
 		yieldThread()
 	end 'quiesce'
 end 'quiesceForCount'

@@ -42,9 +42,7 @@ end 'arrayRemove'
 // inserts at the end would, in one pass over the room (fillWords): create(n), resize and filled of an array of a scalar are
 // this one call.
 function arrayFill(array Count, count Count, word Count)
-	if count == 0 'empty'
-		return
-	end 'empty'
+	if count == 0 then return
 	let at = collectionExtend(array, count: count, elementBytes: wordBytes)
 	fillWords(at, bytes: collectionBytes(count, elementBytes: wordBytes), word: word)
 end 'arrayFill'
@@ -87,9 +85,7 @@ end 'stringsClose'
 
 // stringsFill appends count empty elements, whose words are 0.
 function stringsFill(array Count, count Count)
-	if count == 0 'empty'
-		return
-	end 'empty'
+	if count == 0 then return
 	let at = collectionExtend(array, count: count, elementBytes: __Raw.stringSize())
 	fillWords(at, bytes: collectionBytes(count, elementBytes: __Raw.stringSize()), word: 0)
 end 'stringsFill'
@@ -137,9 +133,7 @@ end 'recordsReserve'
 // recordsFill appends count zeroed elements, as as many recordsOpen at the end would: the room is made once and zeroed in
 // one pass.
 function recordsFill(array Count, count Count, bytes Count)
-	if count == 0 'empty'
-		return
-	end 'empty'
+	if count == 0 then return
 	let at = collectionExtend(array, count: count, elementBytes: bytes)
 	fillWords(at, bytes: collectionBytes(count, elementBytes: bytes), word: 0)
 end 'recordsFill'
@@ -153,9 +147,7 @@ end 'recordsShrink'
 // arrayShrink makes an array or a byte array a length that is not above its own, and keeps the buffer. The elements
 // above the length are the caller's to have moved out or dropped already, or need no drop.
 function arrayShrink(array Count, length Count)
-	if length > collectionLength(array) 'above'
-		panicIndex()
-	end 'above'
+	if length > collectionLength(array) then panicIndex()
 	__Raw.storeWord(array, offset: arrayLengthOffset, value: length)
 end 'arrayShrink'
 
@@ -164,9 +156,7 @@ end 'arrayShrink'
 // array itself: its buffer is read after the room is made, since making it can move that buffer, and the span lies below
 // the old length, so it never overlaps the room.
 function arrayAppendSpan(array Count, other Count, start Count, count Count, elementBytes Count)
-	if count == 0 'empty'
-		return
-	end 'empty'
+	if count == 0 then return
 	let tail = collectionExtend(array, count: count, elementBytes: elementBytes)
 	copyBytes(collectionPlace(other, index: start, elementBytes: elementBytes), target: tail, count: collectionBytes(count, elementBytes: elementBytes))
 end 'arrayAppendSpan'
@@ -181,9 +171,7 @@ end 'collectionData'
 
 // collectionElementAddress is where the element at an index is, which panics past the end.
 function collectionElementAddress(box Count, index Count, elementBytes Count) returns Count
-	if index >= collectionLength(box) 'outside'
-		panicIndex()
-	end 'outside'
+	if index >= collectionLength(box) then panicIndex()
 	return collectionPlace(box, index: index, elementBytes: elementBytes)
 end 'collectionElementAddress'
 
@@ -215,12 +203,8 @@ let easeDivisor = 4 as Count
 // grownCapacity is the capacity a buffer of a capacity grows to so that it holds a number of elements.
 function grownCapacity(current Count, required Count) returns Count
 	let doubled = try current + current otherwise panic("array size overflows")
-	if required > doubled 'ask'
-		return atLeastMinimum(required)
-	end 'ask'
-	if current < growthThreshold 'double'
-		return atLeastMinimum(doubled)
-	end 'double'
+	if required > doubled then return atLeastMinimum(required)
+	if current < growthThreshold then return atLeastMinimum(doubled)
 	var capacity = current
 	while capacity < required 'ease'
 		capacity = try capacity + (capacity + easeNumeratorScale * growthThreshold) / easeDivisor otherwise panic("array size overflows")
@@ -229,18 +213,14 @@ function grownCapacity(current Count, required Count) returns Count
 end 'grownCapacity'
 
 function atLeastMinimum(capacity Count) returns Count
-	if capacity < minimumCapacity 'floor'
-		return minimumCapacity
-	end 'floor'
+	if capacity < minimumCapacity then return minimumCapacity
 	return capacity
 end 'atLeastMinimum'
 
 // collectionReserve makes the buffer hold a number of elements, growing it by the growth policy.
 function collectionReserve(box Count, needed Count, elementBytes Count)
 	let capacity = __Raw.loadWord(box, offset: arrayCapacityOffset)
-	if needed <= capacity 'room'
-		return
-	end 'room'
+	if needed <= capacity then return
 	collectionMove(box, capacity: grownCapacity(capacity, required: needed), elementBytes: elementBytes)
 end 'collectionReserve'
 
@@ -274,15 +254,11 @@ end 'collectionExtend'
 // not past the length, so its subtraction does not wrap.
 function collectionOpenGap(box Count, index Count, elementBytes Count) returns Count
 	let length = collectionLength(box)
-	if index > length 'outside'
-		panicIndex()
-	end 'outside'
+	if index > length then panicIndex()
 	_ = collectionExtend(box, count: 1, elementBytes: elementBytes)
 	let at = collectionPlace(box, index: index, elementBytes: elementBytes)
 	let moving = collectionBytes(__Raw.wrappingSub(length, right: index), elementBytes: elementBytes)
-	if moving != 0 'follows'
-		copyBackward(at, target: __Raw.wrappingAdd(at, right: elementBytes), count: moving)
-	end 'follows'
+	if moving != 0 then copyBackward(at, target: __Raw.wrappingAdd(at, right: elementBytes), count: moving)
 	return at
 end 'collectionOpenGap'
 
@@ -301,9 +277,7 @@ function collectionCloseGap(box Count, index Count, elementBytes Count)
 	let at = collectionPlace(box, index: index, elementBytes: elementBytes)
 	let following = __Raw.wrappingSub(__Raw.wrappingSub(length, right: index), right: 1)
 	let moving = collectionBytes(following, elementBytes: elementBytes)
-	if moving != 0 'follows'
-		copyForward(__Raw.wrappingAdd(at, right: elementBytes), target: at, count: moving)
-	end 'follows'
+	if moving != 0 then copyForward(__Raw.wrappingAdd(at, right: elementBytes), target: at, count: moving)
 	__Raw.storeWord(box, offset: arrayLengthOffset, value: __Raw.wrappingSub(length, right: 1))
 end 'collectionCloseGap'
 
@@ -329,9 +303,7 @@ function fillWords(target Count, bytes Count, word Count)
 		__Raw.vectorStore(target, offset: at, value: block)
 		at = __Raw.wrappingAdd(at, right: fillStoreBytes)
 	end 'blocks'
-	if at < bytes 'word'
-		__Raw.storeWord(target, offset: at, value: word)
-	end 'word'
+	if at < bytes then __Raw.storeWord(target, offset: at, value: word)
 end 'fillWords'
 
 // fillStoreBytes is the size of a vector store of fillWords.

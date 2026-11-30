@@ -40,12 +40,8 @@ let nanosPerMicro = 1000 as Count
 
 // startMonitor starts the monitor's thread once, by whichever thread makes the first behaviour or green thread.
 function startMonitor(scheduler Count)
-	if __Raw.loadAcquire(scheduler, offset: schedStartedOffset) == set 'started'
-		return
-	end 'started'
-	if __Raw.compareExchange(scheduler, offset: schedStartedOffset, expected: unset, desired: set) != unset 'another'
-		return
-	end 'another'
+	if __Raw.loadAcquire(scheduler, offset: schedStartedOffset) == set then return
+	if __Raw.compareExchange(scheduler, offset: schedStartedOffset, expected: unset, desired: set) != unset then return
 	let context = keep(contextBytes)
 	__Raw.storeWord(context, offset: contextSchedulerOffset, value: scheduler)
 	__Raw.storeWord(context, offset: contextSchedSwitchOffset, value: keep(threadBlockBytes))
@@ -73,14 +69,10 @@ function monitorMain(context Count)
 		end 'busy' else if idle > monitorIdleRounds 'idle'
 			delay = __Raw.wrappingAdd(delay, right: delay)
 		end 'idle'
-		if delay > monitorLongestMicros 'longest'
-			delay = monitorLongestMicros
-		end 'longest'
+		if delay > monitorLongestMicros then delay = monitorLongestMicros
 		var sleep = delay
 		let napMicros = __Raw.wrappingAdd(nap, right: nanosPerMicro - 1) / nanosPerMicro
-		if napMicros < sleep 'reask'
-			sleep = napMicros
-		end 'reask'
+		if napMicros < sleep then sleep = napMicros
 		sleepMicros(context, micros: sleep)
 		let now = nanotime(context)
 		takeEventsIfStale(context, scheduler: scheduler, now: now)
@@ -105,16 +97,10 @@ end 'monitorMain'
 // puts what that readied on the global run queue, with a thread for each idle processor it can use.
 function takeEventsIfStale(context Count, scheduler Count, now Count)
 	let last = __Raw.loadAcquire(scheduler, offset: schedLastTakeOffset)
-	if last == 0 or __Raw.wrappingAdd(last, right: eventsStaleNanos) > now 'fresh'
-		return
-	end 'fresh'
-	if __Raw.compareExchange(scheduler, offset: schedLastTakeOffset, expected: last, desired: now) != last 'raced'
-		return
-	end 'raced'
+	if last == 0 or __Raw.wrappingAdd(last, right: eventsStaleNanos) > now then return
+	if __Raw.compareExchange(scheduler, offset: schedLastTakeOffset, expected: last, desired: now) != last then return
 	let list = takeEvents(context, delay: takeEventsNoWait)
-	if list == noGreen 'none'
-		return
-	end 'none'
+	if list == noGreen then return
 	var count = 0 as Count
 	var g = list
 	while g != noGreen 'count'
@@ -125,9 +111,7 @@ function takeEventsIfStale(context Count, scheduler Count, now Count)
 	globalPutList(scheduler, list: list)
 	unlockScheduler(scheduler)
 	for i in 0 upto count 'threads'
-		if __Raw.loadAcquire(scheduler, offset: schedIdleProcCountOffset) == 0 'busy'
-			return
-		end 'busy'
+		if __Raw.loadAcquire(scheduler, offset: schedIdleProcCountOffset) == 0 then return
 		startThreadFor(scheduler, proc: noProc, spinning: false)
 	end 'threads'
 end 'takeEventsIfStale'
@@ -163,9 +147,7 @@ function retake(scheduler Count, now Count, mutates nap Count) returns bool
 			end 'moved'
 			let helpers = __Raw.wrappingAdd(__Raw.loadAcquire(scheduler, offset: schedSpinningOffset), right: __Raw.loadAcquire(scheduler, offset: schedIdleProcCountOffset))
 			let young = __Raw.wrappingAdd(__Raw.loadWord(proc, offset: procSeenSyscallWhenOffset), right: syscallRetakeNanos) > now
-			if runqEmpty(proc) and helpers > 0 and young 'leave'
-				continue 'procs'
-			end 'leave'
+			if runqEmpty(proc) and helpers > 0 and young then continue 'procs'
 			if __Raw.compareExchange(proc, offset: procStatusOffset, expected: procSyscall, desired: procIdle) == procSyscall 'taken'
 				__Raw.storeWord(proc, offset: procSyscallTickOffset, value: __Raw.wrappingAdd(tick, right: 1))
 				stepCount(scheduler, offset: schedRetakesOffset)
@@ -194,36 +176,26 @@ end 'retake'
 function askAgain(scheduler Count, proc Count, now Count, mutates nap Count) returns bool
 	let gap = __Raw.loadWord(proc, offset: procAskGapOffset)
 	var wait = gap
-	if gap == 0 'unasked'
-		wait = preemptNanos
-	end 'unasked'
+	if gap == 0 then wait = preemptNanos
 	var due = __Raw.wrappingAdd(__Raw.loadWord(proc, offset: procSeenWhenOffset), right: wait)
 	var sliceOver = gap != 0
 	if due <= now 'due'
 		var next = 0 as Count
 		if preemptOne(scheduler, proc: proc, again: gap != 0) 'asked'
 			next = reaskFirstNanos
-			if gap != 0 'again'
-				next = __Raw.wrappingAdd(gap, right: gap)
-			end 'again'
-			if next > reaskLongestNanos 'longest'
-				next = reaskLongestNanos
-			end 'longest'
+			if gap != 0 then next = __Raw.wrappingAdd(gap, right: gap)
+			if next > reaskLongestNanos then next = reaskLongestNanos
 		end 'asked'
 		__Raw.storeWord(proc, offset: procAskGapOffset, value: next)
 		__Raw.storeWord(proc, offset: procSeenWhenOffset, value: now)
 		sliceOver = true
-		if next == 0 'unasked'
-			return sliceOver
-		end 'unasked'
+		if next == 0 then return sliceOver
 		due = __Raw.wrappingAdd(now, right: next)
 	end 'due' else if gap == 0 'slice'
 		return sliceOver
 	end 'slice'
 	let left = __Raw.wrappingSub(due, right: now)
-	if left < nap 'sooner'
-		nap = left
-	end 'sooner'
+	if left < nap then nap = left
 	return sliceOver
 end 'askAgain'
 
@@ -234,13 +206,9 @@ end 'askAgain'
 // another (runqGet) holds more than one, and each is asked once before it is asked again.
 function preemptOne(scheduler Count, proc Count, again bool) returns bool
 	let thread = __Raw.loadAcquire(proc, offset: procThreadOffset)
-	if thread == noThread 'none'
-		return false
-	end 'none'
+	if thread == noThread then return false
 	let g = __Raw.loadAcquire(thread, offset: contextGreenOffset)
-	if g == noGreen 'scheduler'
-		return false
-	end 'scheduler'
+	if g == noGreen then return false
 	__Raw.storeRelease(g, offset: greenPreemptOffset, value: set)
 	preemptThread(scheduler, context: thread, g: g)
 	if not again or __Raw.loadWord(proc, offset: procAskedGreenOffset) != g 'first'
@@ -258,14 +226,10 @@ end 'preemptOne'
 // takeExitClaim takes the exit claim for good for the running thread, waiting out a suspension the monitor has under way.
 function takeExitClaim(context Count)
 	let scheduler = __Raw.loadWord(context, offset: contextSchedulerOffset)
-	if scheduler == noScheduler 'oneThread'
-		return
-	end 'oneThread'
+	if scheduler == noScheduler then return
 	while true 'claim'
 		let holder = __Raw.compareExchange(scheduler, offset: schedExitClaimOffset, expected: noThread, desired: context)
-		if holder == noThread or holder == context 'held'
-			return
-		end 'held'
+		if holder == noThread or holder == context then return
 		__Raw.spinPause()
 	end 'claim'
 end 'takeExitClaim'
@@ -281,9 +245,7 @@ end 'takeExitClaim'
 	// last ask found it, so asking again would only keep a thread that a loaded machine runs seldom from ever running.
 	function preemptThread(scheduler Count, context Count, g Count)
 		let handle = __Raw.loadWord(context, offset: contextThreadOffset)
-		if handle == 0 or not ranSinceSuspended(context, handle: handle) 'unanswered'
-			return
-		end 'unanswered'
+		if handle == 0 or not ranSinceSuspended(context, handle: handle) then return
 		let monitor = __Raw.loadWord(scheduler, offset: schedMonitorOffset)
 		if __Raw.compareExchange(scheduler, offset: schedExitClaimOffset, expected: noThread, desired: monitor) != noThread 'exiting'
 			return
@@ -346,9 +308,7 @@ end 'takeExitClaim'
 			end 'set'
 		end 'precise'
 		var millis = (__Raw.wrappingAdd(micros, right: nanosPerMicro - 1) / nanosPerMicro) as Count
-		if millis == 0 'least'
-			millis = 1
-		end 'least'
+		if millis == 0 then millis = 1
 		_ = __Raw.callImport1("Sleep", arg1: millis)
 	end 'sleepMicros'
 

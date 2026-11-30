@@ -108,9 +108,7 @@ function pageAlloc(pages Count, count Count, zeroFrom Count, zeroTo Count) retur
 	takeRun(pages, arena: arena, first: first, count: count)
 	unlockPages(pages)
 	let run = pageAddress(arena, page: first)
-	if zeroEnd > zeroStart 'written'
-		zeroRange(run, from: zeroStart, count: zeroedSpan(zeroStart, to: zeroEnd))
-	end 'written'
+	if zeroEnd > zeroStart then zeroRange(run, from: zeroStart, count: zeroedSpan(zeroStart, to: zeroEnd))
 	return run
 end 'pageAlloc'
 
@@ -237,9 +235,7 @@ function findRun(arena Count, count Count) returns Count
 			end 'ends'
 			run = __Raw.wrappingAdd(run, right: span)
 			page = __Raw.wrappingAdd(page, right: span)
-			if run >= count 'found'
-				return start
-			end 'found'
+			if run >= count then return start
 		end 'measure'
 	end 'pages'
 	return noPage
@@ -263,9 +259,7 @@ function takeRun(pages Count, arena Count, first Count, count Count)
 	if first == __Raw.loadWord(arena, offset: arenaHintOffset) 'past'
 		__Raw.storeWord(arena, offset: arenaHintOffset, value: __Raw.wrappingAdd(first, right: count))
 	end 'past'
-	if released != 0 'grew'
-		releaseForGrowth(pages, grew: released)
-	end 'grew'
+	if released != 0 then releaseForGrowth(pages, grew: released)
 end 'takeRun'
 
 // releaseForGrowth is Go's scavenging when the heap grows: a run that committed pages the program did not hold grows what it
@@ -275,13 +269,9 @@ end 'takeRun'
 function releaseForGrowth(pages Count, grew Count)
 	let goal = __Raw.loadWord(pages, offset: pagesInUseOffset) / retainDivisor
 	let retained = __Raw.loadWord(pages, offset: pagesRetainedOffset)
-	if retained <= goal 'within'
-		return
-	end 'within'
+	if retained <= goal then return
 	var floor = goal as Count
-	if __Raw.wrappingSub(retained, right: goal) > grew 'part'
-		floor = __Raw.wrappingSub(retained, right: grew)
-	end 'part'
+	if __Raw.wrappingSub(retained, right: goal) > grew then floor = __Raw.wrappingSub(retained, right: grew)
 	releaseDown(pages, goal: floor, aged: false)
 end 'releaseForGrowth'
 
@@ -352,20 +342,14 @@ end 'releaseArena'
 // releasableCommitted is how many committed pages a group of releasePages pages from first gives back: those it holds when
 // every page of it is free and, where aged says so, was free at the last pass, and else none.
 function releasableCommitted(arena Count, first Count, aged bool) returns Count
-	if countBits(arena, bitmap: bitmapUsed, first: first, count: releasePages) != 0 'used'
-		return 0
-	end 'used'
-	if aged and countBits(arena, bitmap: bitmapRecent, first: first, count: releasePages) != 0 'recent'
-		return 0
-	end 'recent'
+	if countBits(arena, bitmap: bitmapUsed, first: first, count: releasePages) != 0 then return 0
+	if aged and countBits(arena, bitmap: bitmapRecent, first: first, count: releasePages) != 0 then return 0
 	return __Raw.wrappingSub(releasePages, right: countBits(arena, bitmap: bitmapReleased, first: first, count: releasePages))
 end 'releasableCommitted'
 
 // releaseRun gives back the pages of an arena from first to past, which are free, as released and clean.
 function releaseRun(pages Count, arena Count, first Count, past Count)
-	if first >= past 'none'
-		return
-	end 'none'
+	if first >= past then return
 	let count = __Raw.wrappingSub(past, right: first)
 	let committed = __Raw.wrappingSub(count, right: countBits(arena, bitmap: bitmapReleased, first: first, count: count))
 	releasePagesToSystem(pageAddress(arena, page: first), bytes: runBytes(count))
@@ -377,17 +361,13 @@ end 'releaseRun'
 // dirtyStart is the offset in the run at an arena's page first of the first byte from from on, before to, of a page that
 // is dirty, or to when there is none.
 function dirtyStart(arena Count, first Count, from Count, to Count) returns Count
-	if from >= to 'none'
-		return to
-	end 'none'
+	if from >= to then return to
 	var page = __Raw.wrappingAdd(first, right: from shr pageShift)
 	let past = __Raw.wrappingAdd(first, right: pagesFor(to))
 	while page < past 'pages'
 		if bitAt(arena, bitmap: bitmapDirty, page: page) 'dirty'
 			let start = runBytes(__Raw.wrappingSub(page, right: first))
-			if start < from 'inside'
-				return from
-			end 'inside'
+			if start < from then return from
 			return start
 		end 'dirty'
 		page = __Raw.wrappingAdd(page, right: 1)
@@ -398,18 +378,14 @@ end 'dirtyStart'
 // dirtyEnd is the offset in the run at an arena's page first just past the last byte before to, from from on, of a page
 // that is dirty, or from when there is none.
 function dirtyEnd(arena Count, first Count, from Count, to Count) returns Count
-	if from >= to 'none'
-		return from
-	end 'none'
+	if from >= to then return from
 	let lowest = __Raw.wrappingAdd(first, right: from shr pageShift)
 	var page = __Raw.wrappingAdd(first, right: pagesFor(to))
 	while page > lowest 'pages'
 		page = __Raw.wrappingSub(page, right: 1)
 		if bitAt(arena, bitmap: bitmapDirty, page: page) 'dirty'
 			let past = runBytes(__Raw.wrappingAdd(__Raw.wrappingSub(page, right: first), right: 1))
-			if past > to 'inside'
-				return to
-			end 'inside'
+			if past > to then return to
 			return past
 		end 'dirty'
 	end 'pages'
@@ -426,9 +402,7 @@ let zeroedNothing = "the runtime asked to zero no bytes: a caller of zeroRange f
 // zeroedSpan is the count of the bytes from an offset up to another, for zeroRange, where the caller has found there are some;
 // none ends the program, since it is the caller's logic error.
 function zeroedSpan(from Count, to Count) returns ZeroedBytes
-	if to <= from 'none'
-		runtimeFatal(zeroedNothing)
-	end 'none'
+	if to <= from then runtimeFatal(zeroedNothing)
 	return try __Raw.wrappingSub(to, right: from) as ZeroedBytes otherwise panic("runtime: a span to zero that is empty")
 end 'zeroedSpan'
 
@@ -498,9 +472,7 @@ end 'bitAt'
 
 // spanMask is the bits of a word from a bit on, count of them.
 function spanMask(bit Count, count Count) returns Count
-	if count == pagesPerBitmapWord 'whole'
-		return allBits
-	end 'whole'
+	if count == pagesPerBitmapWord then return allBits
 	let low = try lowestBit shl count otherwise panic("a mask past a word")
 	return try __Raw.wrappingSub(low, right: lowestBit) shl bit otherwise panic("a mask past a word")
 end 'spanMask'
@@ -513,9 +485,7 @@ function setBits(arena Count, bitmap Count, first Count, count Count, value bool
 	while page < past 'words'
 		let bit = page and bitmapBitMask
 		var span = __Raw.wrappingSub(pagesPerBitmapWord, right: bit)
-		if __Raw.wrappingAdd(page, right: span) > past 'short'
-			span = __Raw.wrappingSub(past, right: page)
-		end 'short'
+		if __Raw.wrappingAdd(page, right: span) > past then span = __Raw.wrappingSub(past, right: page)
 		let mask = spanMask(bit, count: span)
 		let at = bitmapWord(page)
 		let word = __Raw.loadWord(words, offset: at)
@@ -537,9 +507,7 @@ function countBits(arena Count, bitmap Count, first Count, count Count) returns 
 	while page < past 'words'
 		let bit = page and bitmapBitMask
 		var span = __Raw.wrappingSub(pagesPerBitmapWord, right: bit)
-		if __Raw.wrappingAdd(page, right: span) > past 'short'
-			span = __Raw.wrappingSub(past, right: page)
-		end 'short'
+		if __Raw.wrappingAdd(page, right: span) > past then span = __Raw.wrappingSub(past, right: page)
 		var word = __Raw.loadWord(words, offset: bitmapWord(page)) and spanMask(bit, count: span)
 		while word != 0 'bits'
 			word = word and __Raw.wrappingSub(word, right: 1)
@@ -599,9 +567,7 @@ end 'clearBitmap'
 
 	function reservePages(bytes Count) returns Count
 		let block = __Raw.callImport4("VirtualAlloc", arg1: 0, arg2: bytes, arg3: memReserve, arg4: pageReadWrite)
-		if block == 0 'refused'
-			panic("out of memory: the system reserves no more address space")
-		end 'refused'
+		if block == 0 then panic("out of memory: the system reserves no more address space")
 		return block
 	end 'reservePages'
 
