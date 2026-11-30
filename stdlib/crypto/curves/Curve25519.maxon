@@ -1,14 +1,6 @@
 /// X25519 key agreement (RFC 7748) and Ed25519 signing and signature verification (RFC 8032), over
 /// the field of integers modulo 2^255 - 19.
 /// @category Crypto
-typealias Curve25519LimbIndex = int(0 to 9) implements ElementIndex
-
-typealias Curve25519LimbWidth = int(25 to 26)
-
-typealias Curve25519LimbOffset = int(0 to 230) implements ElementIndex
-
-typealias Curve25519PendingBits = int(0 to 33)
-
 typealias Curve25519SquaringCount = int(1 to 100)
 
 typealias Curve25519ScalarBit = int(0 to 255)
@@ -36,9 +28,7 @@ let curve25519KeyBytes = 32
 
 let ed25519SignatureBytes = 64
 
-let curve25519LimbCount = 10
-
-let curve25519BitsPerByte = 8
+let curve25519LimbCount = 5
 
 let curve25519ByteShift = 3
 
@@ -49,10 +39,6 @@ let curve25519ReadBytes = 4
 let curve25519LastByte = 31
 
 let curve25519SignShift = 7
-
-let curve25519LimbStride = 25
-
-let curve25519OddLimbBit = 1
 
 let curve25519ScalarWordCount = 8
 
@@ -78,14 +64,6 @@ let ed25519SignatureScalarStart = 32
 
 let ed25519ExpandedSeedBytes = 64
 
-let curve25519EvenLimbWidth = 26
-
-let curve25519EvenLimbMask = 0x3FFFFFF as WorkspaceLimb
-
-let curve25519OddLimbMask = 0x1FFFFFF as WorkspaceLimb
-
-let curve25519ByteMask = 0xFF as WorkspaceLimb
-
 let curve25519AllOnes = u64.max as WorkspaceLimb
 
 let curve25519ZeroWord = 0 as WorkspaceLimb
@@ -110,10 +88,6 @@ let curve25519ZeroByte = 0 as Byte
 
 let curve25519SignMask = 0x7F as Byte
 
-let curve25519WideSlot = 0
-
-let curve25519TwiceSlot = 2
-
 let curve25519OneSlot = 3
 
 let curve25519ZeroSlot = 4
@@ -123,8 +97,6 @@ let curve25519CurveDSlot = 5
 let curve25519TwiceDSlot = 6
 
 let curve25519SqrtMinusOneSlot = 7
-
-let curve25519EncodeSlot = 8
 
 let curve25519PowerSlot = 10
 
@@ -159,12 +131,6 @@ let x25519Slots = 40
 let curve25519PowerTop = 10
 
 let curve25519PowerEleven = 2
-
-let curve25519ColumnCount = 19
-
-let curve25519FoldedColumns = 9
-
-let curve25519TopColumn = 9
 
 let ed25519ScalarSlotWidth = 18
 
@@ -217,35 +183,31 @@ function ed25519Comb() returns FixedBaseComb
 end 'ed25519Comb'
 
 function curve25519OneLimbs() returns WorkspaceLimbs
-	return WorkspaceLimbs from [1, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+	return WorkspaceLimbs from [1, 0, 0, 0, 0]
 end 'curve25519OneLimbs'
 
-function curve25519TwiceP() returns WorkspaceLimbs
-	return WorkspaceLimbs from [134217690, 67108862, 134217726, 67108862, 134217726, 67108862, 134217726, 67108862, 134217726, 67108862]
-end 'curve25519TwiceP'
-
 function ed25519CurveD() returns WorkspaceLimbs
-	return WorkspaceLimbs from [56195235, 13857412, 51736253, 6949390, 114729, 24766616, 60832955, 30306712, 48412415, 21499315]
+	return WorkspaceLimbs from [929955233495203, 466365720129213, 1662059464998953, 2033849074728123, 1442794654840575]
 end 'ed25519CurveD'
 
 function ed25519CurveTwiceD() returns WorkspaceLimbs
-	return WorkspaceLimbs from [45281625, 27714825, 36363642, 13898781, 229458, 15978800, 54557047, 27058993, 29715967, 9444199]
+	return WorkspaceLimbs from [1859910466990425, 932731440258426, 1072319116312658, 1815898335770999, 633789495995903]
 end 'ed25519CurveTwiceD'
 
 function ed25519SqrtMinusOne() returns WorkspaceLimbs
-	return WorkspaceLimbs from [34513072, 25610706, 9377949, 3500415, 12389472, 33281959, 41962654, 31548777, 326685, 11406482]
+	return WorkspaceLimbs from [1718705420411056, 234908883556509, 2233514472574048, 2117202627021982, 765476049583133]
 end 'ed25519SqrtMinusOne'
 
 function ed25519BaseX() returns WorkspaceLimbs
-	return WorkspaceLimbs from [52811034, 25909283, 16144682, 17082669, 27570973, 30858332, 40966398, 8378388, 20764389, 8758491]
+	return WorkspaceLimbs from [1738742601995546, 1146398526822698, 2070867633025821, 562264141797630, 587772402128613]
 end 'ed25519BaseX'
 
 function ed25519BaseY() returns WorkspaceLimbs
-	return WorkspaceLimbs from [40265304, 26843545, 13421772, 20132659, 26843545, 6710886, 53687091, 13421772, 40265318, 26843545]
+	return WorkspaceLimbs from [1801439850948184, 1351079888211148, 450359962737049, 900719925474099, 1801439850948198]
 end 'ed25519BaseY'
 
 function ed25519BaseT() returns WorkspaceLimbs
-	return WorkspaceLimbs from [28827043, 27438313, 39759291, 244362, 8635006, 11264893, 19351346, 13413597, 16611511, 27139452]
+	return WorkspaceLimbs from [1841354044333475, 16398895984059, 755974180946558, 900171276175154, 1821297809914039]
 end 'ed25519BaseT'
 
 function ed25519GroupOrder() returns WorkspaceLimbs
@@ -275,99 +237,174 @@ end 'curve25519BitOf'
 function curve25519Workspace(slots Count) returns WorkspaceLimbs
 	var ws = curve25519Slots().workspace(slots)
 	curve25519Slots().load(ws, slot: curve25519OneSlot, value: curve25519OneLimbs())
-	curve25519Slots().load(ws, slot: curve25519TwiceSlot, value: curve25519TwiceP())
 	curve25519Slots().load(ws, slot: curve25519CurveDSlot, value: ed25519CurveD())
 	curve25519Slots().load(ws, slot: curve25519TwiceDSlot, value: ed25519CurveTwiceD())
 	curve25519Slots().load(ws, slot: curve25519SqrtMinusOneSlot, value: ed25519SqrtMinusOne())
 	return ws
 end 'curve25519Workspace'
 
-function feLimbWidth(index Curve25519LimbIndex) returns Curve25519LimbWidth
-	return curve25519EvenLimbWidth - (index and curve25519OddLimbBit)
-end 'feLimbWidth'
+// The field of Curve25519, 2^255 - 19, as Go's edwards25519/field holds it: five limbs of 51 bits, l0 + l1 2^51 + ... +
+// l4 2^204, each a word of the workspace's slot. A product of two limbs is the 128 bits of the widening multiply (a word's
+// product and __Builtins.mulHigh), a column of five of them summed in two words by an add with carry, so a multiplication is
+// 25 products and a squaring 15; the limbs past 2^255 fold back times 19. A carry pass takes each limb down to 51 bits and
+// the carry out of the top limb back into the bottom one times 19, so what any operation gives has limbs below 2^52, which
+// the products' columns hold with room. Nothing branches on a value of the field.
 
-function feLimbMask(index Curve25519LimbIndex) returns WorkspaceLimb
-	return curve25519OddLimbMask if (index and curve25519OddLimbBit) == curve25519OddLimbBit else curve25519EvenLimbMask
-end 'feLimbMask'
+let fe51Mask = 0x7FFFFFFFFFFFF as WorkspaceLimb
 
-function feLimbOffset(index Curve25519LimbIndex) returns Curve25519LimbOffset
-	return try curve25519LimbStride * index + ((index + 1) shr 1) otherwise panic("out of range")
-end 'feLimbOffset'
+let fe51Bits = 51
 
-function feCarryPass(mutates ws WorkspaceLimbs, base ElementIndex) returns WorkspaceLimb
-	var carry = curve25519ZeroWord
-	for index in 0 upto curve25519LimbCount 'eachLimb'
-		let value = workspaceLimbAt(ws, index: try base + index otherwise panic("out of range")) + carry
-		carry = value shr feLimbWidth(index)
-		workspaceLimbPut(ws, index: try base + index otherwise panic("out of range"), value: value and feLimbMask(index))
-	end 'eachLimb'
-	return carry
-end 'feCarryPass'
+let feCarryUp = 13
 
-function feCarry(mutates ws WorkspaceLimbs, slot Count)
+let feWordBytes = 8
+
+// 2p in limbs, which a subtraction adds so that no limb goes below 0.
+let feTwiceLowLimb = 0xFFFFFFFFFFFDA as WorkspaceLimb
+
+let feTwiceLimb = 0xFFFFFFFFFFFFE as WorkspaceLimb
+
+function feLoad(ws WorkspaceLimbs, slot Count) returns (WorkspaceLimb, WorkspaceLimb, WorkspaceLimb, WorkspaceLimb, WorkspaceLimb)
 	let base = curve25519Offset(slot)
-	let overflow = feCarryPass(ws, base: base)
-	let low = workspaceLimbAt(ws, index: base) + overflow * curve25519WrapFactor
-	workspaceLimbPut(ws, index: base, value: low and curve25519EvenLimbMask)
-	workspaceLimbPut(ws, index: try base + 1 otherwise panic("out of range"), value: workspaceLimbAt(ws, index: try base + 1 otherwise panic("out of range")) + (low shr curve25519EvenLimbWidth))
-end 'feCarry'
+	return (workspaceLimbAt(ws, index: base), workspaceLimbAt(ws, index: try base + 1 otherwise panic("out of range")), workspaceLimbAt(ws, index: try base + 2 otherwise panic("out of range")), workspaceLimbAt(ws, index: try base + 3 otherwise panic("out of range")), workspaceLimbAt(ws, index: try base + 4 otherwise panic("out of range")))
+end 'feLoad'
+
+function feStore(mutates ws WorkspaceLimbs, slot Count, l0 WorkspaceLimb, l1 WorkspaceLimb, l2 WorkspaceLimb, l3 WorkspaceLimb, l4 WorkspaceLimb)
+	let base = curve25519Offset(slot)
+	workspaceLimbPut(ws, index: base, value: l0)
+	workspaceLimbPut(ws, index: try base + 1 otherwise panic("out of range"), value: l1)
+	workspaceLimbPut(ws, index: try base + 2 otherwise panic("out of range"), value: l2)
+	workspaceLimbPut(ws, index: try base + 3 otherwise panic("out of range"), value: l3)
+	workspaceLimbPut(ws, index: try base + 4 otherwise panic("out of range"), value: l4)
+end 'feStore'
+
+// feHigh is the high word of the 128-bit product of two words.
+function feHigh(a WorkspaceLimb, b WorkspaceLimb) returns WorkspaceLimb
+	return __Builtins.mulHigh(a as Count, b as Count) as WorkspaceLimb
+end 'feHigh'
+
+// feAccumulate adds the 128-bit product of a and b to the two words low and high.
+function feAccumulate(mutates low WorkspaceLimb, mutates high WorkspaceLimb, a WorkspaceLimb, b WorkspaceLimb)
+	let productLow = a * b
+	let carry = __Builtins.addCarryOut(low as Count, productLow as Count, 0) as WorkspaceLimb
+	low = low + productLow
+	high = high + feHigh(a, b: b) + carry
+end 'feAccumulate'
+
+// feShifted is the two words low and high shifted down by 51 bits, which a column's carry is.
+function feShifted(low WorkspaceLimb, high WorkspaceLimb) returns WorkspaceLimb
+	return (high shl feCarryUp) or (low shr fe51Bits)
+end 'feShifted'
+
+// feSettle stores the five columns, each 128 bits, as limbs: each column's bits past 51 go to the next one, the top's back
+// to the bottom times 19, and one more carry pass takes every limb below 2^52.
+function feSettle(mutates ws WorkspaceLimbs, dst Count, r0Low WorkspaceLimb, r0High WorkspaceLimb, r1Low WorkspaceLimb, r1High WorkspaceLimb, r2Low WorkspaceLimb, r2High WorkspaceLimb, r3Low WorkspaceLimb, r3High WorkspaceLimb, r4Low WorkspaceLimb, r4High WorkspaceLimb)
+	let c0 = feShifted(r0Low, high: r0High)
+	let c1 = feShifted(r1Low, high: r1High)
+	let c2 = feShifted(r2Low, high: r2High)
+	let c3 = feShifted(r3Low, high: r3High)
+	let c4 = feShifted(r4Low, high: r4High)
+	feCarried(ws, dst: dst, l0: (r0Low and fe51Mask) + c4 * curve25519WrapFactor, l1: (r1Low and fe51Mask) + c0, l2: (r2Low and fe51Mask) + c1, l3: (r3Low and fe51Mask) + c2, l4: (r4Low and fe51Mask) + c3)
+end 'feSettle'
+
+// feCarried stores five limbs after one carry pass: each limb's bits past 51 go to the next, the top's to the bottom times 19.
+function feCarried(mutates ws WorkspaceLimbs, dst Count, l0 WorkspaceLimb, l1 WorkspaceLimb, l2 WorkspaceLimb, l3 WorkspaceLimb, l4 WorkspaceLimb)
+	feStore(ws, slot: dst, l0: (l0 and fe51Mask) + (l4 shr fe51Bits) * curve25519WrapFactor, l1: (l1 and fe51Mask) + (l0 shr fe51Bits), l2: (l2 and fe51Mask) + (l1 shr fe51Bits), l3: (l3 and fe51Mask) + (l2 shr fe51Bits), l4: (l4 and fe51Mask) + (l3 shr fe51Bits))
+end 'feCarried'
 
 function feAdd(mutates ws WorkspaceLimbs, dst Count, a Count, b Count)
-	let target = curve25519Offset(dst)
-	let left = curve25519Offset(a)
-	let right = curve25519Offset(b)
-	for index in 0 upto curve25519LimbCount 'eachLimb'
-		workspaceLimbPut(ws, index: try target + index otherwise panic("out of range"), value: workspaceLimbAt(ws, index: try left + index otherwise panic("out of range")) + workspaceLimbAt(ws, index: try right + index otherwise panic("out of range")))
-	end 'eachLimb'
-	feCarry(ws, slot: dst)
+	let (a0, a1, a2, a3, a4) = feLoad(ws, slot: a)
+	let (b0, b1, b2, b3, b4) = feLoad(ws, slot: b)
+	feCarried(ws, dst: dst, l0: a0 + b0, l1: a1 + b1, l2: a2 + b2, l3: a3 + b3, l4: a4 + b4)
 end 'feAdd'
 
 function feSub(mutates ws WorkspaceLimbs, dst Count, a Count, b Count)
-	let target = curve25519Offset(dst)
-	let left = curve25519Offset(a)
-	let right = curve25519Offset(b)
-	let twice = curve25519Offset(curve25519TwiceSlot)
-	for index in 0 upto curve25519LimbCount 'eachLimb'
-		workspaceLimbPut(ws, index: try target + index otherwise panic("out of range"), value: workspaceLimbAt(ws, index: try left + index otherwise panic("out of range")) + workspaceLimbAt(ws, index: try twice + index otherwise panic("out of range")) - workspaceLimbAt(ws, index: try right + index otherwise panic("out of range")))
-	end 'eachLimb'
-	feCarry(ws, slot: dst)
+	let (a0, a1, a2, a3, a4) = feLoad(ws, slot: a)
+	let (b0, b1, b2, b3, b4) = feLoad(ws, slot: b)
+	feCarried(ws, dst: dst, l0: a0 + feTwiceLowLimb - b0, l1: a1 + feTwiceLimb - b1, l2: a2 + feTwiceLimb - b2, l3: a3 + feTwiceLimb - b3, l4: a4 + feTwiceLimb - b4)
 end 'feSub'
 
+// feMulSmall is a times a factor below 2^32: each limb's 128-bit product, its bits past 51 carried to the next limb.
 function feMulSmall(mutates ws WorkspaceLimbs, dst Count, a Count, factor WorkspaceLimb)
-	let target = curve25519Offset(dst)
-	let source = curve25519Offset(a)
-	for index in 0 upto curve25519LimbCount 'eachLimb'
-		workspaceLimbPut(ws, index: try target + index otherwise panic("out of range"), value: workspaceLimbAt(ws, index: try source + index otherwise panic("out of range")) * factor)
-	end 'eachLimb'
-	feCarry(ws, slot: dst)
+	let (a0, a1, a2, a3, a4) = feLoad(ws, slot: a)
+	feSettle(ws, dst: dst, r0Low: a0 * factor, r0High: feHigh(a0, b: factor), r1Low: a1 * factor, r1High: feHigh(a1, b: factor), r2Low: a2 * factor, r2High: feHigh(a2, b: factor), r3Low: a3 * factor, r3High: feHigh(a3, b: factor), r4Low: a4 * factor, r4High: feHigh(a4, b: factor))
 end 'feMulSmall'
 
 function feMul(mutates ws WorkspaceLimbs, dst Count, a Count, b Count)
-	let wide = curve25519Offset(curve25519WideSlot)
-	let left = curve25519Offset(a)
-	let right = curve25519Offset(b)
-	for column in 0 upto curve25519ColumnCount 'eachColumn'
-		let first = column - curve25519TopColumn if column > curve25519TopColumn else 0
-		let last = column if column < curve25519TopColumn else curve25519TopColumn
-		var sum = curve25519ZeroWord
-		for index in first to last 'eachTerm'
-			let factor = try ((index and (column - index) and curve25519OddLimbBit) + 1) as WorkspaceLimb otherwise panic("out of range")
-			sum = sum + workspaceLimbAt(ws, index: try left + index otherwise panic("out of range")) * workspaceLimbAt(ws, index: try right + column - index otherwise panic("out of range")) * factor
-		end 'eachTerm'
-		workspaceLimbPut(ws, index: try wide + column otherwise panic("out of range"), value: sum)
-	end 'eachColumn'
-	let target = curve25519Offset(dst)
-	for index in 0 upto curve25519FoldedColumns 'eachFold'
-		workspaceLimbPut(ws, index: try target + index otherwise panic("out of range"), value: workspaceLimbAt(ws, index: try wide + index otherwise panic("out of range")) + workspaceLimbAt(ws, index: try wide + index + curve25519LimbCount otherwise panic("out of range")) * curve25519WrapFactor)
-	end 'eachFold'
-	workspaceLimbPut(ws, index: try target + curve25519FoldedColumns otherwise panic("out of range"), value: workspaceLimbAt(ws, index: try wide + curve25519FoldedColumns otherwise panic("out of range")))
-	feCarry(ws, slot: dst)
+	let (a0, a1, a2, a3, a4) = feLoad(ws, slot: a)
+	let (b0, b1, b2, b3, b4) = feLoad(ws, slot: b)
+	let a1Wrapped = a1 * curve25519WrapFactor
+	let a2Wrapped = a2 * curve25519WrapFactor
+	let a3Wrapped = a3 * curve25519WrapFactor
+	let a4Wrapped = a4 * curve25519WrapFactor
+	var r0Low = a0 * b0
+	var r0High = feHigh(a0, b: b0)
+	feAccumulate(r0Low, high: r0High, a: a1Wrapped, b: b4)
+	feAccumulate(r0Low, high: r0High, a: a2Wrapped, b: b3)
+	feAccumulate(r0Low, high: r0High, a: a3Wrapped, b: b2)
+	feAccumulate(r0Low, high: r0High, a: a4Wrapped, b: b1)
+	var r1Low = a0 * b1
+	var r1High = feHigh(a0, b: b1)
+	feAccumulate(r1Low, high: r1High, a: a1, b: b0)
+	feAccumulate(r1Low, high: r1High, a: a2Wrapped, b: b4)
+	feAccumulate(r1Low, high: r1High, a: a3Wrapped, b: b3)
+	feAccumulate(r1Low, high: r1High, a: a4Wrapped, b: b2)
+	var r2Low = a0 * b2
+	var r2High = feHigh(a0, b: b2)
+	feAccumulate(r2Low, high: r2High, a: a1, b: b1)
+	feAccumulate(r2Low, high: r2High, a: a2, b: b0)
+	feAccumulate(r2Low, high: r2High, a: a3Wrapped, b: b4)
+	feAccumulate(r2Low, high: r2High, a: a4Wrapped, b: b3)
+	var r3Low = a0 * b3
+	var r3High = feHigh(a0, b: b3)
+	feAccumulate(r3Low, high: r3High, a: a1, b: b2)
+	feAccumulate(r3Low, high: r3High, a: a2, b: b1)
+	feAccumulate(r3Low, high: r3High, a: a3, b: b0)
+	feAccumulate(r3Low, high: r3High, a: a4Wrapped, b: b4)
+	var r4Low = a0 * b4
+	var r4High = feHigh(a0, b: b4)
+	feAccumulate(r4Low, high: r4High, a: a1, b: b3)
+	feAccumulate(r4Low, high: r4High, a: a2, b: b2)
+	feAccumulate(r4Low, high: r4High, a: a3, b: b1)
+	feAccumulate(r4Low, high: r4High, a: a4, b: b0)
+	feSettle(ws, dst: dst, r0Low: r0Low, r0High: r0High, r1Low: r1Low, r1High: r1High, r2Low: r2Low, r2High: r2High, r3Low: r3Low, r3High: r3High, r4Low: r4Low, r4High: r4High)
 end 'feMul'
 
+function feSquare(mutates ws WorkspaceLimbs, dst Count, a Count)
+	let (l0, l1, l2, l3, l4) = feLoad(ws, slot: a)
+	let l0Twice = l0 * 2
+	let l1Twice = l1 * 2
+	let l1Wrapped = l1 * 38
+	let l2Wrapped = l2 * 38
+	let l3Wrapped = l3 * 38
+	let l3Half = l3 * curve25519WrapFactor
+	let l4Half = l4 * curve25519WrapFactor
+	var r0Low = l0 * l0
+	var r0High = feHigh(l0, b: l0)
+	feAccumulate(r0Low, high: r0High, a: l1Wrapped, b: l4)
+	feAccumulate(r0Low, high: r0High, a: l2Wrapped, b: l3)
+	var r1Low = l0Twice * l1
+	var r1High = feHigh(l0Twice, b: l1)
+	feAccumulate(r1Low, high: r1High, a: l2Wrapped, b: l4)
+	feAccumulate(r1Low, high: r1High, a: l3Half, b: l3)
+	var r2Low = l0Twice * l2
+	var r2High = feHigh(l0Twice, b: l2)
+	feAccumulate(r2Low, high: r2High, a: l1, b: l1)
+	feAccumulate(r2Low, high: r2High, a: l3Wrapped, b: l4)
+	var r3Low = l0Twice * l3
+	var r3High = feHigh(l0Twice, b: l3)
+	feAccumulate(r3Low, high: r3High, a: l1Twice, b: l2)
+	feAccumulate(r3Low, high: r3High, a: l4Half, b: l4)
+	var r4Low = l0Twice * l4
+	var r4High = feHigh(l0Twice, b: l4)
+	feAccumulate(r4Low, high: r4High, a: l1Twice, b: l3)
+	feAccumulate(r4Low, high: r4High, a: l2, b: l2)
+	feSettle(ws, dst: dst, r0Low: r0Low, r0High: r0High, r1Low: r1Low, r1High: r1High, r2Low: r2Low, r2High: r2High, r3Low: r3Low, r3High: r3High, r4Low: r4Low, r4High: r4High)
+end 'feSquare'
+
 function feSquareTimes(mutates ws WorkspaceLimbs, dst Count, a Count, times Curve25519SquaringCount)
-	feMul(ws, dst: dst, a: a, b: a)
+	feSquare(ws, dst: dst, a: a)
 	for _ in 1 upto times 'eachSquaring'
-		feMul(ws, dst: dst, a: dst, b: dst)
+		feSquare(ws, dst: dst, a: dst)
 	end 'eachSquaring'
 end 'feSquareTimes'
 
@@ -383,11 +420,11 @@ function fePow2250Minus1(mutates ws WorkspaceLimbs, z Count)
 	let z2to100 = curve25519PowerSlot + 8
 	let z2to200 = curve25519PowerSlot + 9
 	let z2to250 = curve25519PowerSlot + 10
-	feMul(ws, dst: z2, a: z, b: z)
+	feSquare(ws, dst: z2, a: z)
 	feSquareTimes(ws, dst: z9, a: z2, times: 2)
 	feMul(ws, dst: z9, a: z9, b: z)
 	feMul(ws, dst: z11, a: z9, b: z2)
-	feMul(ws, dst: z2to5, a: z11, b: z11)
+	feSquare(ws, dst: z2to5, a: z11)
 	feMul(ws, dst: z2to5, a: z2to5, b: z9)
 	feSquareTimes(ws, dst: z2to10, a: z2to5, times: 5)
 	feMul(ws, dst: z2to10, a: z2to10, b: z2to5)
@@ -418,54 +455,57 @@ function fePowPMinus5Over8(mutates ws WorkspaceLimbs, dst Count, z Count)
 end 'fePowPMinus5Over8'
 
 function feDecode(mutates ws WorkspaceLimbs, slot Count, bytes ByteArray)
-	let base = curve25519Offset(slot)
-	for index in 0 upto curve25519LimbCount 'eachLimb'
-		let offset = feLimbOffset(index)
-		let window = curve25519ReadWord(bytes, first: offset shr curve25519ByteShift)
-		workspaceLimbPut(ws, index: try base + index otherwise panic("out of range"), value: (window shr (offset and curve25519ByteBitMask)) and feLimbMask(index))
-	end 'eachLimb'
+	let w0 = feReadWord(bytes, first: 0)
+	let w1 = feReadWord(bytes, first: feWordBytes)
+	let w2 = feReadWord(bytes, first: feWordBytes * 2)
+	let w3 = feReadWord(bytes, first: feWordBytes * 3)
+	feStore(ws, slot: slot, l0: w0 and fe51Mask, l1: ((w0 shr 51) or (w1 shl 13)) and fe51Mask, l2: ((w1 shr 38) or (w2 shl 26)) and fe51Mask, l3: ((w2 shr 25) or (w3 shl 39)) and fe51Mask, l4: (w3 shr 12) and fe51Mask)
 end 'feDecode'
 
+function feReadWord(bytes ByteArray, first ElementIndex) returns WorkspaceLimb
+	return (try __Builtins.readLittleEndian(bytes, first, feWordBytes) otherwise panic("curve25519: word index past the 32 bytes the caller checked")) as WorkspaceLimb
+end 'feReadWord'
+
+// feEncode is the 32 bytes of the value reduced below p: one more carry pass, then the quotient by p (0 or 1) is found by
+// adding 19 and carrying through, and 19 times it is added and carried with the top bits cut off, as Go's reduce does.
 function feEncode(mutates ws WorkspaceLimbs, slot Count) returns ByteArray
-	let probe = curve25519EncodeSlot
-	let reduced = curve25519EncodeSlot + 1
-	curve25519Slots().copy(ws, dst: probe, src: slot)
-	let probeBase = curve25519Offset(probe)
-	let reducedBase = curve25519Offset(reduced)
-	workspaceLimbPut(ws, index: probeBase, value: workspaceLimbAt(ws, index: probeBase) + curve25519WrapFactor)
-	let quotient = feCarryPass(ws, base: probeBase)
-	curve25519Slots().copy(ws, dst: reduced, src: slot)
-	workspaceLimbPut(ws, index: reducedBase, value: workspaceLimbAt(ws, index: reducedBase) + quotient * curve25519WrapFactor)
-	_ = feCarryPass(ws, base: reducedBase)
+	let (s0, s1, s2, s3, s4) = feLoad(ws, slot: slot)
+	let l0 = (s0 and fe51Mask) + (s4 shr fe51Bits) * curve25519WrapFactor
+	let l1 = (s1 and fe51Mask) + (s0 shr fe51Bits)
+	let l2 = (s2 and fe51Mask) + (s1 shr fe51Bits)
+	let l3 = (s3 and fe51Mask) + (s2 shr fe51Bits)
+	let l4 = (s4 and fe51Mask) + (s3 shr fe51Bits)
+	var quotient = (l0 + curve25519WrapFactor) shr fe51Bits
+	quotient = (l1 + quotient) shr fe51Bits
+	quotient = (l2 + quotient) shr fe51Bits
+	quotient = (l3 + quotient) shr fe51Bits
+	quotient = (l4 + quotient) shr fe51Bits
+	let r0 = l0 + quotient * curve25519WrapFactor
+	let r1 = l1 + (r0 shr fe51Bits)
+	let r2 = l2 + (r1 shr fe51Bits)
+	let r3 = l3 + (r2 shr fe51Bits)
+	let r4 = (l4 + (r3 shr fe51Bits)) and fe51Mask
 	var bytes = ByteArray.create(curve25519KeyBytes, zeroed: false)
-	var pending = curve25519ZeroWord
-	var pendingBits = 0 as Curve25519PendingBits
-	for index in 0 upto curve25519LimbCount 'eachLimb'
-		pending = pending or (workspaceLimbAt(ws, index: try reducedBase + index otherwise panic("out of range")) shl pendingBits)
-		pendingBits = try pendingBits + (feLimbWidth(index) as Curve25519PendingBits) otherwise panic("out of range")
-		while pendingBits >= curve25519BitsPerByte 'eachByte'
-			bytes.push((pending and curve25519ByteMask) as Byte)
-			pending = pending shr curve25519BitsPerByte
-			pendingBits = pendingBits - curve25519BitsPerByte
-		end 'eachByte'
-	end 'eachLimb'
-	bytes.push(try pending as Byte otherwise panic("out of range"))
+	feAppendWord(bytes, word: (r0 and fe51Mask) or ((r1 and fe51Mask) shl 51))
+	feAppendWord(bytes, word: ((r1 and fe51Mask) shr 13) or ((r2 and fe51Mask) shl 38))
+	feAppendWord(bytes, word: ((r2 and fe51Mask) shr 26) or ((r3 and fe51Mask) shl 25))
+	feAppendWord(bytes, word: ((r3 and fe51Mask) shr 39) or (r4 shl 12))
 	return bytes
 end 'feEncode'
+
+function feAppendWord(mutates bytes ByteArray, word WorkspaceLimb)
+	__Builtins.appendLittleEndian(bytes, word as OrderedWord, feWordBytes)
+end 'feAppendWord'
 
 function feEqual(mutates ws WorkspaceLimbs, a Count, b Count) returns bool
 	return feEncode(ws, slot: a).equals(feEncode(ws, slot: b))
 end 'feEqual'
 
 function feSwap(mutates ws WorkspaceLimbs, a Count, b Count, mask WorkspaceLimb)
-	let left = curve25519Offset(a)
-	let right = curve25519Offset(b)
-	for index in 0 upto curve25519LimbCount 'eachLimb'
-		let first = workspaceLimbAt(ws, index: try left + index otherwise panic("out of range"))
-		let second = workspaceLimbAt(ws, index: try right + index otherwise panic("out of range"))
-		workspaceLimbPut(ws, index: try left + index otherwise panic("out of range"), value: selectByMask(first, replacement: second, mask: mask))
-		workspaceLimbPut(ws, index: try right + index otherwise panic("out of range"), value: selectByMask(second, replacement: first, mask: mask))
-	end 'eachLimb'
+	let (a0, a1, a2, a3, a4) = feLoad(ws, slot: a)
+	let (b0, b1, b2, b3, b4) = feLoad(ws, slot: b)
+	feStore(ws, slot: a, l0: selectByMask(a0, replacement: b0, mask: mask), l1: selectByMask(a1, replacement: b1, mask: mask), l2: selectByMask(a2, replacement: b2, mask: mask), l3: selectByMask(a3, replacement: b3, mask: mask), l4: selectByMask(a4, replacement: b4, mask: mask))
+	feStore(ws, slot: b, l0: selectByMask(b0, replacement: a0, mask: mask), l1: selectByMask(b1, replacement: a1, mask: mask), l2: selectByMask(b2, replacement: a2, mask: mask), l3: selectByMask(b3, replacement: a3, mask: mask), l4: selectByMask(b4, replacement: a4, mask: mask))
 end 'feSwap'
 
 function x25519LadderStep(mutates ws WorkspaceLimbs)
@@ -482,9 +522,9 @@ function x25519LadderStep(mutates ws WorkspaceLimbs)
 	let difference = x25519ScratchSlot + 10
 	let product = x25519ScratchSlot + 11
 	feAdd(ws, dst: a, a: x25519X2Slot, b: x25519Z2Slot)
-	feMul(ws, dst: aa, a: a, b: a)
+	feSquare(ws, dst: aa, a: a)
 	feSub(ws, dst: b, a: x25519X2Slot, b: x25519Z2Slot)
-	feMul(ws, dst: bb, a: b, b: b)
+	feSquare(ws, dst: bb, a: b)
 	feSub(ws, dst: e, a: aa, b: bb)
 	feAdd(ws, dst: c, a: x25519X3Slot, b: x25519Z3Slot)
 	feSub(ws, dst: d, a: x25519X3Slot, b: x25519Z3Slot)
@@ -492,8 +532,8 @@ function x25519LadderStep(mutates ws WorkspaceLimbs)
 	feMul(ws, dst: cb, a: c, b: b)
 	feAdd(ws, dst: sum, a: da, b: cb)
 	feSub(ws, dst: difference, a: da, b: cb)
-	feMul(ws, dst: x25519X3Slot, a: sum, b: sum)
-	feMul(ws, dst: product, a: difference, b: difference)
+	feSquare(ws, dst: x25519X3Slot, a: sum)
+	feSquare(ws, dst: product, a: difference)
 	feMul(ws, dst: x25519Z3Slot, a: x25519X1Slot, b: product)
 	feMul(ws, dst: x25519X2Slot, a: aa, b: bb)
 	feMulSmall(ws, dst: product, a: e, factor: x25519A24)
@@ -533,6 +573,47 @@ function x25519Multiply(privateKey ByteArray, uCoordinate ByteArray) returns Byt
 	feMul(ws, dst: x25519ScratchSlot, a: x25519X2Slot, b: x25519ScratchSlot)
 	return feEncode(ws, slot: x25519ScratchSlot)
 end 'x25519Multiply'
+
+// curve25519FieldApply is one operation of the field on the values of two 32-byte encodings, each read as the field reads a
+// u-coordinate (its top bit dropped, a value past p taken as it is), and the encoding of the result, for the test that holds
+// the field to the one it replaced (tests/library): 0 a product, 1 a's square, 2 a sum, 3 a difference, 4 a's inverse,
+// 5 a times 121665 (the ladder's a24), 6 the square of a product and a sum, which reads limbs that are not reduced.
+export function curve25519FieldApply(op Count, a ByteArray, b ByteArray) returns ByteArray
+	var ws = curve25519Workspace(x25519Slots)
+	feDecode(ws, slot: x25519X1Slot, bytes: a)
+	feDecode(ws, slot: x25519X2Slot, bytes: b)
+	let r = x25519ScratchSlot
+	if op == 0 then feMul(ws, dst: r, a: x25519X1Slot, b: x25519X2Slot)
+	if op == 1 then feSquare(ws, dst: r, a: x25519X1Slot)
+	if op == 2 then feAdd(ws, dst: r, a: x25519X1Slot, b: x25519X2Slot)
+	if op == 3 then feSub(ws, dst: r, a: x25519X1Slot, b: x25519X2Slot)
+	if op == 4 then feInvert(ws, dst: r, z: x25519X1Slot)
+	if op == 5 then feMulSmall(ws, dst: r, a: x25519X1Slot, factor: x25519A24)
+	if op == 6 'chain'
+		feMul(ws, dst: x25519X3Slot, a: x25519X1Slot, b: x25519X2Slot)
+		feAdd(ws, dst: x25519Z3Slot, a: x25519X3Slot, b: x25519X1Slot)
+		feSquare(ws, dst: r, a: x25519Z3Slot)
+	end 'chain'
+	return feEncode(ws, slot: r)
+end 'curve25519FieldApply'
+
+// curve25519FieldTimes is the nanoseconds that `times` multiplications and then `times` squarings of the field take, each on
+// the result of the one before, for the field's bench (tests/library, curve25519-field-times, which runs by hand).
+export function curve25519FieldTimes(times Count) returns (Count, Count)
+	var ws = curve25519Workspace(x25519Slots)
+	feDecode(ws, slot: x25519X1Slot, bytes: x25519BasePoint())
+	feDecode(ws, slot: x25519X2Slot, bytes: curve25519ClampedScalar(x25519BasePoint()))
+	let start = Clock.nowNanos()
+	for _ in 0 upto times 'multiplications'
+		feMul(ws, dst: x25519X2Slot, a: x25519X2Slot, b: x25519X1Slot)
+	end 'multiplications'
+	let middle = Clock.nowNanos()
+	for _ in 0 upto times 'squarings'
+		feSquare(ws, dst: x25519X2Slot, a: x25519X2Slot)
+	end 'squarings'
+	let finish = Clock.nowNanos()
+	return (try (middle - start) as Count otherwise 0, try (finish - middle) as Count otherwise 0)
+end 'curve25519FieldTimes'
 
 function x25519BasePoint() returns ByteArray
 	var point = ByteArray.create(0)
@@ -713,15 +794,15 @@ function edwardsDecode(mutates ws WorkspaceLimbs, point Count, encoded ByteArray
 	feSub(ws, dst: u, a: yy, b: curve25519OneSlot)
 	feMul(ws, dst: v, a: yy, b: curve25519CurveDSlot)
 	feAdd(ws, dst: v, a: v, b: curve25519OneSlot)
-	feMul(ws, dst: v3, a: v, b: v)
+	feSquare(ws, dst: v3, a: v)
 	feMul(ws, dst: v3, a: v3, b: v)
-	feMul(ws, dst: v7, a: v3, b: v3)
+	feSquare(ws, dst: v7, a: v3)
 	feMul(ws, dst: v7, a: v7, b: v)
 	feMul(ws, dst: v7, a: u, b: v7)
 	fePowPMinus5Over8(ws, dst: power, z: v7)
 	feMul(ws, dst: point, a: u, b: v3)
 	feMul(ws, dst: point, a: point, b: power)
-	feMul(ws, dst: vxx, a: point, b: point)
+	feSquare(ws, dst: vxx, a: point)
 	feMul(ws, dst: vxx, a: v, b: vxx)
 	feSub(ws, dst: negated, a: curve25519ZeroSlot, b: u)
 	if feEqual(ws, a: vxx, b: negated) 'negated'
