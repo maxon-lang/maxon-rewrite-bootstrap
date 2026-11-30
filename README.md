@@ -2104,6 +2104,23 @@ what a later pass such as reference counting or an optimization changes.
   callee, with the comparisons of that address with 0 decided (`prunedCost`: it is never 0), is a leaf's size and calls
   nothing, in a loop or not: a helper that returns a pair is as cheap to call as one that returns a word, though the
   fallback that boxes the pair, which a caller that lends no area (an `async` call) takes, counts as a call of its body.
+  A call that passes a constant is also copied into a function with no loop that a loop of its own module calls
+  (`isCalledFromLoop`), where the copies leave nothing below the call: every call down the callee's tree is of a leaf or of
+  a body in turn, down to the rounds that are left (`copiedCost`, the test of a loop's flattening), so the function calls
+  nothing out of what the call brings, and the copies into it add at most `maxStraightOps` (8000). The function runs once
+  for each trip of that loop, so a kernel of field operations that passes slots as constants is the case: each slot's
+  offset folds into the reads and writes of the copy. Which functions a loop calls is found when a function asks, from the
+  loops (`Analysis` and `LoopFacts`) of the functions of its module that name it and of no others, since a call is copied
+  before the function that holds it is (`calleesFirst`) and analyzing the loops of every function of a module for
+  the answer cost about 1% of a build of `self`. X25519's ladder step (18 field operations) goes from 444 to 247 ns and
+  P-256's complete addition from 940 to 798 ns on x64 Windows, where the same functions written out by hand take 233 and
+  735 ns (`bench/inline-cases`; `tests/ir/a-straight-function-a-loop-calls-copies-the-field-operations-it-calls.maxon` and
+  `tests/ir/a-straight-addition-a-loop-calls-copies-its-wrappers-and-word-helpers.maxon`), and the compiler is 1% smaller
+  (8,161,280 to 8,082,944 bytes). Not yet: a kernel that a loop of another module calls keeps its calls, since the callers
+  are looked up in the function's own module (the summary that the inliner keeps for bodies would carry the fact across
+  modules); `p256FieldMultiply` (388 operations on its hot path) and `p256AddPoints` (315) are over `maxBodyOps`, so the 14
+  field multiplications of an addition and the addition itself stay calls (raising `maxBodyOps` to 600 made the addition
+  slower, 827 ns); and a function with a loop of its own has the rules of its loops alone.
 - **Frame areas made slots** (`self/opt/frameareas.maxon`): after the copies into a function, each frame area (the
   words a caller lends a function that returns a tuple in place) that nothing but reads and writes of its words names,
   whose words are each of one kind and no vector, and whose frame boxes no other area, string bytes or interface value

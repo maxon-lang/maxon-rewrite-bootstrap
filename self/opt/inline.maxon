@@ -80,6 +80,9 @@ let maxCopiedOps = 2000 as Count
 // maxLoopOps is the most the copies that flatten one loop add to it.
 let maxLoopOps = 1600 as Count
 
+// maxStraightOps is the most the copies into one function that has no loop add to it, over all the rounds.
+let maxStraightOps = 8000 as Count
+
 // noPlace is a function's place in Leaves.places when it is no leaf.
 let noPlace = 0 as Count
 
@@ -667,9 +670,9 @@ end 'findInlinee'
 
 // InlinePlan is what the inliner copies into one function, kept from one function to the next so that its arrays keep
 // their capacity: whether each instruction is a call that is copied; and what the choices read, found once a function
-// calls a body (findPlanFacts): for each block the innermost loop that holds it, for each loop whether its calls are all
-// copied (flattens) and what the copies add to it, and for each register the instruction plus 1 of the constant that
-// defines it, or noPlace, and whether a frame area's address is it.
+// calls a body (findPlanFacts): for each block the innermost loop that holds it and whether there is none (loopFree), for
+// each loop whether its calls are all copied (flattens) and what the copies add to it, and for each register the
+// instruction plus 1 of the constant that defines it, or noPlace, and whether a frame area's address is it.
 export type InlinePlan
 	var copies as Marks
 	var loopOf as Array with ir.Index
@@ -708,9 +711,23 @@ export type InlinePlan
 	var readsFound as bool
 	// addrObj is, for each register that a fieldaddr defines, the register plus 1 whose field's address it is, or noAddr.
 	var addrObj as Array with Count
+	// loopFree is whether f holds no loop of its own blocks.
+	var loopFree as bool
+	// The facts of isCalledFromLoop, for the functions of one module in turn: found once (callersFound), the chains of the
+	// functions that name each function in a call (callerHead by the callee's place in its table, callerNext and callerOf by
+	// the entry plus 1, which is a function's index in the module's list); for each function of the module whether its
+	// loops are analyzed; the functions asked about; and the functions that a loop is found to call. The last two are sets,
+	// each function at no place.
+	var callerHead as Array with Count
+	var callerNext as Array with Count
+	var callerOf as Array with Count
+	var analyzed as Marks
+	var queried as Leaves
+	var calledFromLoop as Leaves
+	var callersFound as bool
 
 	export static function new() returns InlinePlan
-		return InlinePlan{copies: Marks.create(0), loopOf: Array.create(0), flattens: Marks.create(0), loopOps: Array.create(0), constAt: Array.create(0), areaAt: Marks.create(0), known: Marks.create(0), values: ir.WordList.create(0), inFrame: Marks.create(0), prunedCalls: false, decided: 0, forwardable: false, argKnown: Marks.create(0), argValue: ir.WordList.create(0), seen: Marks.create(0), reached: Marks.create(0), work: Array.create(0), scratch: ir.RegList.create(0), copiesCalls: false, unboxesNext: false, readState: Array.create(0), readsFound: false, addrObj: Array.create(0)}
+		return InlinePlan{copies: Marks.create(0), loopOf: Array.create(0), flattens: Marks.create(0), loopOps: Array.create(0), constAt: Array.create(0), areaAt: Marks.create(0), known: Marks.create(0), values: ir.WordList.create(0), inFrame: Marks.create(0), prunedCalls: false, decided: 0, forwardable: false, argKnown: Marks.create(0), argValue: ir.WordList.create(0), seen: Marks.create(0), reached: Marks.create(0), work: Array.create(0), scratch: ir.RegList.create(0), copiesCalls: false, unboxesNext: false, readState: Array.create(0), readsFound: false, addrObj: Array.create(0), loopFree: false, callerHead: Array.create(0), callerNext: Array.create(0), callerOf: Array.create(0), analyzed: Marks.create(0), queried: Leaves.empty(), calledFromLoop: Leaves.empty(), callersFound: false}
 	end 'new'
 end 'InlinePlan'
 
@@ -743,7 +760,8 @@ function planInlining(mutates o Optimizer, f ir.IrFunction, own Leaves, ownFns i
 		end 'instrs'
 	end 'leaves'
 	if not bodies or not bodyCalls then return any
-	findPlanFacts(o, f: f, own: own, ownFns: ownFns, lowered: lowered, leaves: leaves, reads: reads, first: first, depth: try maxInlineRounds - round otherwise panic("opt: a round past the last"))
+	let depth = try maxInlineRounds - round otherwise panic("opt: a round past the last")
+	findPlanFacts(o, f: f, own: own, ownFns: ownFns, lowered: lowered, leaves: leaves, reads: reads, first: first, depth: depth)
 	for b in 0 upto f.blocks.count() 'bodies'
 		if isColdBlock(f, b: b) then continue 'bodies'
 		let l = o.plan.loopOf[b]
@@ -754,6 +772,10 @@ function planInlining(mutates o Optimizer, f ir.IrFunction, own Leaves, ownFns i
 			var list as Count
 			var place as Count
 			if findInlinee(f.instrs[k], f: f, own: own, leaves: leaves, reads: reads, first: first, fromOwn: fromOwn, list: list, place: place) == InlineKind.body 'body'
+				if chooseStraight(o, f: f, k: k, fromOwn: fromOwn, list: list, place: place, copied: copied, own: own, ownFns: ownFns, lowered: lowered, leaves: leaves, reads: reads, first: first, depth: depth) 'straight'
+					any = true
+					continue 'instrs'
+				end 'straight'
 				if fromOwn 'own'
 					any = chooseBody(o, f: f, k: k, callee: ownFns[place], looped: looped, flattened: flattened, copied: copied) or any
 					if o.plan.forwardable then any = chooseForwarded(o, f: f, k: k, callee: try ownFns.get(place) otherwise panic("opt: a function past the module's"), copied: copied, own: own, ownFns: ownFns, lowered: lowered, leaves: leaves, reads: reads, first: first) or any
@@ -819,6 +841,38 @@ function chooseBody(mutates o Optimizer, f ir.IrFunction, k Count, callee ir.IrF
 	o.plan.copiesCalls = o.plan.copiesCalls or calls
 	return true
 end 'chooseBody'
+
+// chooseStraight plans the copy of callee, a body, at the call k of f where f has no loop and a loop of f's module calls f
+// (isCalledFromLoop), so that f's own straight-line code runs once per trip of that loop: where the call passes a constant,
+// every call down the body's tree is of a leaf or of a body in turn (copiedCost), so that the copies leave f calling nothing
+// out of what this call brings, and what the copies of f add stays within maxStraightOps. A function that calls the field
+// operations of a curve a hundred times in a row is the case: each call's offsets are constants that fold once the call is
+// copied. It adds what the copy adds to copied and gives whether it plans the copy.
+function chooseStraight(mutates o Optimizer, f ir.IrFunction, k Count, fromOwn bool, list Count, place Count, mutates copied Count, own Leaves, ownFns ir.IrFunctionList, lowered LoweredLists, leaves LeavesList, reads Array with bool, first Count, depth Count) returns bool
+	if not o.plan.loopFree then return false
+	let call = f.instrAt(k)
+	if not passesAnyConstant(o.plan, f: f, call: call) then return false
+	if not isCalledFromLoop(o, f: f, ownFns: ownFns, slot: own.slot) then return false
+	// The copies below the call are charged to copied where later rounds copy them, one call at a time, so what the whole
+	// tree adds (tree) is only held to copiedCost's own bound.
+	var tree as Count
+	if not copiedCost(call, f: f, current: f.decl, own: own, ownFns: ownFns, lowered: lowered, leaves: leaves, reads: reads, first: first, depth: depth, cost: tree) then return false
+	var cost as Count
+	var cold as Count
+	var calls as bool
+	var measured as bool
+	if fromOwn 'own'
+		measured = measure(try ownFns.get(place) otherwise panic("opt: a function past the module's"), hot: cost, cold: cold, calls: calls)
+	end 'own' else 'named'
+		measured = measure(try (try lowered.get(list) otherwise panic("opt: a module past the lowered ones")).get(place) otherwise panic("opt: a function past the module's"), hot: cost, cold: cold, calls: calls)
+	end 'named'
+	if not measured then return false
+	if sum(copied, b: cost) > maxStraightOps then return false
+	copied = sum(copied, b: cost)
+	setFlag(o.plan.copies, i: k, v: true)
+	o.plan.copiesCalls = o.plan.copiesCalls or calls
+	return true
+end 'chooseStraight'
 
 // chooseForwarded plans the copy of callee, a body that chooseBody left (plan.forwardable: a body that may loop, called with a
 // constant that no loop makes decide something in it), at the call k of f, where the constants of the call only reach a
@@ -1115,11 +1169,12 @@ function findPlanFacts(mutates o Optimizer, f ir.IrFunction, own Leaves, ownFns 
 	end 'loops'
 	for b in 0 upto f.blocks.count() 'blocks'
 		if loops 'inLoop'
-			o.plan.loopOf.push(o.facts.loops.loopOf[o.analysis.flow.segBase[b]])
+			o.plan.loopOf.push(loopOfBlock(o, b: b))
 		end 'inLoop' else 'straight'
 			o.plan.loopOf.push(ir.noLoop)
 		end 'straight'
 	end 'blocks'
+	o.plan.loopFree = not loops or o.facts.loops.loopCount() == 0
 	for _ in 0 upto (o.facts.loops.loopCount() if loops else 0) 'loops'
 		o.plan.flattens.push(true)
 		o.plan.loopOps.push(0)
@@ -1154,6 +1209,11 @@ function findPlanFacts(mutates o Optimizer, f ir.IrFunction, own Leaves, ownFns 
 		if f.instrs[k].op == ir.Opcode.opFrameArea then setFlag(o.plan.areaAt, i: regIndex(f.instrs[k].dst), v: true)
 	end 'instrs'
 end 'findPlanFacts'
+
+// loopOfBlock is the innermost loop that holds block b of the function o.facts was last found for, or ir.noLoop.
+function loopOfBlock(o Optimizer, b Count) returns ir.Index
+	return o.facts.loops.loopAt(o.analysis.blockSeg(b))
+end 'loopOfBlock'
 
 // copiedCost is whether the call x of f, the function current is copied into, is of a leaf or of a body whose calls are in
 // turn within depth rounds of copies and maxLoopOps, and sets cost to what copying all of it adds.
@@ -1457,6 +1517,7 @@ export function inlineModule(mutates o Optimizer, mutates fns ir.IrFunctionList,
 		end 'raising'
 	end 'expand'
 	let order = calleesFirst(fns, slot: own.slot)
+	o.plan.callersFound = false
 	o.lap(OptPhase.inlining)
 	for n in 0 upto order.count() 'functions'
 		let i = order[n]
@@ -1486,6 +1547,85 @@ export function inlineModule(mutates o Optimizer, mutates fns ir.IrFunctionList,
 		refine(o, f: fns[i])
 	end 'refine'
 end 'inlineModule'
+
+// isCalledFromLoop is whether a loop of a function of the module, whose functions are ownFns and whose functions' slot is
+// slot, calls f. It finds the loops of the functions that call f and no others, since the analysis of a function's loops is
+// the cost, and keeps what it found for the next ask. Each function that calls f is found before a function that calls it
+// has been copied into (calleesFirst puts a function's callers after it), so its loops still hold the calls they hold in
+// the source. The analyses it runs leave o.analysis and o.facts for another function.
+function isCalledFromLoop(mutates o Optimizer, f ir.IrFunction, ownFns ir.IrFunctionList, slot Count) returns bool
+	if ast.funcSlotOf(f.decl) != slot then return false
+	if not o.plan.callersFound then findCallers(o, ownFns: ownFns, slot: slot)
+	if o.plan.queried.holds(f.decl) then return o.plan.calledFromLoop.holds(f.decl)
+	o.plan.queried.add(f.decl, place: noPlace)
+	var entry = firstCallerOf(o.plan, f: f.decl)
+	while entry != noPlace 'callers'
+		let at = entry - 1
+		let caller = countAt(o.plan.callerOf, i: at)
+		entry = countAt(o.plan.callerNext, i: at)
+		if boolAt(o.plan.analyzed, i: caller) then continue 'callers'
+		setFlag(o.plan.analyzed, i: caller, v: true)
+		findCalleesInLoops(o, g: try ownFns.get(caller) otherwise panic("opt: a function past the module's"), slot: slot)
+		if o.plan.calledFromLoop.holds(f.decl) then return true
+	end 'callers'
+	return false
+end 'isCalledFromLoop'
+
+// findCallers finds for each function of the module (slot) the functions of the module whose calls name it, as o.plan keeps
+// them (callerHead, callerNext, callerOf), and readies the sets of isCalledFromLoop for the module. It names a function
+// by every call of the pool of callees of each function, which is no more than the calls it holds.
+function findCallers(mutates o Optimizer, ownFns ir.IrFunctionList, slot Count)
+	o.plan.callerHead.clear()
+	o.plan.callerNext.clear()
+	o.plan.callerOf.clear()
+	o.plan.analyzed.clear()
+	o.plan.calledFromLoop = Leaves.of(slot)
+	o.plan.queried = Leaves.of(slot)
+	for i in 0 upto ownFns.count() 'functions'
+		o.plan.analyzed.push(false)
+		let g = ownFns.get(i)
+		for c in 0 upto g.callees.count() 'callees'
+			let callee = g.callees.get(c)
+			if ast.funcSlotOf(callee) == slot then addCaller(o.plan, callee: callee, caller: i)
+		end 'callees'
+	end 'functions'
+	o.plan.callersFound = true
+end 'findCallers'
+
+// addCaller puts the function of index caller first among those that name callee.
+function addCaller(mutates plan InlinePlan, callee ast.FuncID, caller Count)
+	let at = ast.funcPlaceOf(callee)
+	while plan.callerHead.count() <= at 'grow'
+		plan.callerHead.push(noPlace)
+	end 'grow'
+	plan.callerNext.push(countAt(plan.callerHead, i: at))
+	plan.callerOf.push(caller)
+	setCount(plan.callerHead, i: at, v: plan.callerOf.count())
+end 'addCaller'
+
+// firstCallerOf is the entry plus 1 of the first function that names f, or noPlace.
+function firstCallerOf(plan InlinePlan, f ast.FuncID) returns Count
+	let at = ast.funcPlaceOf(f)
+	if at >= plan.callerHead.count() then return noPlace
+	return countAt(plan.callerHead, i: at)
+end 'firstCallerOf'
+
+// findCalleesInLoops adds to o.plan.calledFromLoop the functions of the module (slot) that a loop of g calls. g is the
+// function being planned, with nothing in it, where it has no declaration.
+function findCalleesInLoops(mutates o Optimizer, g ir.IrFunction, slot Count)
+	if g.decl == ast.noFunc or not mayLoop(g) then return
+	o.analysis.dominators(g)
+	o.facts.find(g, flow: o.analysis.flow)
+	for b in 0 upto g.blocks.count() 'blocks'
+		if loopOfBlock(o, b: b) == ir.noLoop then continue 'blocks'
+		let block = g.blockAt(b)
+		for k in block.first upto block.endAt 'instrs'
+			if opAt(g, k: k) != ir.Opcode.opCall then continue 'instrs'
+			let callee = ir.callCallee(g, x: g.instrAt(k))
+			if ast.funcSlotOf(callee) == slot then o.plan.calledFromLoop.add(callee, place: noPlace)
+		end 'instrs'
+	end 'blocks'
+end 'findCalleesInLoops'
 
 // holdsRaising is whether f, or a body of its closures and behaviours, holds an instruction that a rule which may raise
 // register pressure could rewrite (pressure.rules), which only a fold past the source form applies.

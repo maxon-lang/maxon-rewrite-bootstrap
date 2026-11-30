@@ -150,6 +150,11 @@ export type GraphLoops
 		return header.count()
 	end 'loopCount'
 
+	// loopAt is the innermost loop that holds the node, or noLoop.
+	export function loopAt(node Count) returns Index
+		return try loopOf.get(node) otherwise panic("ir: node {node} past the graph's")
+	end 'loopAt'
+
 	// find finds the natural loop of each header, the nodes that reach one of its back edges without passing through it.
 	// A retreating edge whose target does not dominate its source would make the graph irreducible, which lowering cannot
 	// make: Maxon has no goto, every loop is entered at its header, and a failure edge or a break only leaves a loop.
