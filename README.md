@@ -3727,9 +3727,7 @@ enum AppError implements Error
 end 'AppError'
 
 function parseDigit(s String) returns Amount throws ParseError
-	if s.byteLength() == 0 'empty'
-		throw ParseError.empty
-	end 'empty'
+	if s.byteLength() == 0 then throw ParseError.empty
 	return match s 'digit'
 		"0" gives 0
 		"1" gives 1
