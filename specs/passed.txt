@@ -8727,6 +8727,7 @@ stdlib-user-shadows.md: stdlib-user-shadows.a-user-container-over-the-shadowed-n
 stdlib-user-shadows.md: stdlib-user-shadows.an-async-spawn-reaches-a-shadowed-library-type-by-its-qualified-name
 stdlib-user-shadows.md: stdlib-user-shadows.an-author-file-names-a-library-type-by-its-qualified-name
 stdlib-user-shadows.md: stdlib-user-shadows.an-authors-array-beside-an-extension-alias-leaves-the-librarys-alias-the-librarys
+stdlib-user-shadows.md: stdlib-user-shadows.an-enum-the-program-declares-may-declare-its-own-hash @x64-windows,x64-linux
 stdlib-user-shadows.md: stdlib-user-shadows.another-files-private-function-leaves-the-library-one-visible
 stdlib-user-shadows.md: stdlib-user-shadows.arithmetic-between-the-librarys-real-and-the-programs-own-real-is-refused
 stdlib-user-shadows.md: stdlib-user-shadows.both-declarations-serve-one-member-name-at-once
@@ -8736,6 +8737,7 @@ stdlib-user-shadows.md: stdlib-user-shadows.error.a-type-the-library-keeps-priva
 stdlib-user-shadows.md: stdlib-user-shadows.error.a-user-reserved-declaration-beside-a-shadow
 stdlib-user-shadows.md: stdlib-user-shadows.error.a-user-reserved-function-beside-a-shadow
 stdlib-user-shadows.md: stdlib-user-shadows.error.an-argument-at-the-moved-library-type-is-named-as-written
+stdlib-user-shadows.md: stdlib-user-shadows.error.an-enums-own-mismatched-hash-is-e3130 @x64-windows,x64-linux
 stdlib-user-shadows.md: stdlib-user-shadows.error.the-mint-is-not-reachable-from-user-code
 stdlib-user-shadows.md: stdlib-user-shadows.the-format-spec-path-control-under-an-uncontested-name
 stdlib-user-shadows.md: stdlib-user-shadows.the-format-spec-path-keeps-the-modules-alias

@@ -303,6 +303,9 @@ export let errWideningBindingDisagrees = "E3127"
 // An arm that binds a payload covers more than one case, so on another case's path the arm would read a value no pattern bound.
 export let errMatchArmPayloadBindingConflict = "E3129"
 
+// A method that a payload-free enum declares under the name of a requirement of Hashable or Equatable, which it implements without saying so, does not meet the requirement.
+export let errGrantedConformanceMember = "E3130"
+
 // A cast to an instance of a generic that the value's type does not retag to: the elements have a layout of their own.
 export let errCastTargetIsAContainer = "E3131"
 

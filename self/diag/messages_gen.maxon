@@ -1279,3 +1279,8 @@ end 'noCursorStatic'
 export function interfaceHasNoStaticValue(base String, noun String, member String) returns String
 	return "'{base}' is {noun}, so '{base}.{member}' names no value: a static member is read through a concrete type"
 end 'interfaceHasNoStaticValue'
+
+// The text of errGrantedConformanceMember for: `enum {enumName}` conforms to '{protocol}' automatically — an enum without associated values is `Hashable` and `Equatable` with no `implements` clause — and its '{method}' {why}, which does not implement {expected}. That member is what a `Map`/`Set` keyed by '{enumName}' hashes and compares through, so it must implement the requirement; rename it if it means something else
+export function grantedConformanceMemberMismatch(enumName String, protocol String, method String, why String, expected String) returns String
+	return "`enum {enumName}` conforms to '{protocol}' automatically — an enum without associated values is `Hashable` and `Equatable` with no `implements` clause — and its '{method}' {why}, which does not implement {expected}. That member is what a `Map`/`Set` keyed by '{enumName}' hashes and compares through, so it must implement the requirement; rename it if it means something else"
+end 'grantedConformanceMemberMismatch'

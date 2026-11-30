@@ -72,12 +72,14 @@ function followEdge(p ast.Project, mutates ms ast.ModuleState, edge String, held
 end 'followEdge'
 
 // checkConformance checks a declaration against each interface it says it implements: every method is there with the
-// signature the interface gives, so a bound that the declaration meets is never wrong at an instance.
-function checkConformance(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, site ast.NodeID, nt ast.TypeID, mutates errs diag.ErrorList)
+// signature the interface gives, so a bound that the declaration meets is never wrong at an instance. The interfaces granted,
+// which an enum is given rather than says, are judged member by member instead (checkGrantedKeys).
+function checkConformance(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, site ast.NodeID, nt ast.TypeID, granted ast.TypeIDList, mutates errs diag.ErrorList)
 	let orig = ast.originOf(ms.types, reads: p.types, t: nt)
 	let conforms = ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: orig).conforms)
 	var lacks = Shortfall.new()
 	for iface in conforms 'interfaces'
+		if granted.contains(iface) then continue 'interfaces'
 		let mark = errs.count()
 		checkInterface(c, p: p, ms: ms, site: site, nt: nt, iface: iface, conditions: ast.ParamBoundList.create(0), lacks: lacks, errs: errs)
 		if failedSince(errs, mark: mark) then return
@@ -277,8 +279,22 @@ function requireImplements(mutates c Checker, p ast.Project, mutates ms ast.Modu
 		lacks.addWrong("{sigName}() gives a value where {ifaceName} lends a place (expected {wanted})", fix: fix)
 		return
 	end 'lends'
-	lacks.addWrong("{signatureText(p, ms: ms, name: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m).name, isStatic: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m).isStatic, specs: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m).params, ret: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m).retTy, err: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m).errTy, result: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m).result, retBrand: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m).retBrand)} (expected {wanted})", fix: diag.Fix.none())
+	lacks.addWrong("{methodSignatureText(p, ms: ms, m: m)} (expected {wanted})", fix: diag.Fix.none())
 end 'requireImplements'
+
+// methodSignatureText is the signature of the method m as an incomplete implementation lists it.
+function methodSignatureText(p ast.Project, ms ast.ModuleState, m ast.FuncID) returns String
+	return signatureText(p, ms: ms, name: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m).name, isStatic: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m).isStatic, specs: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m).params, ret: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m).retTy, err: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m).errTy, result: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m).result, retBrand: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m).retBrand)
+end 'methodSignatureText'
+
+// requiredSignatureText is the signature that the requirement req asks of the type own, as requireImplements expects it.
+function requiredSignatureText(p ast.Project, mutates ms ast.ModuleState, req ast.Requirement, own ast.TypeID) returns String
+	let selfParams = requirementParams(p, ms: ms, iface: req.iface)
+	let bound = requirementBindings(own, req: req)
+	let specs = applySpecs(p, ms: ms, specs: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: req.sig).params.clone(), params: selfParams, args: bound)
+	let ret = ast.substituteType(ms.types, reads: p.types, t: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: req.sig).retTy, params: selfParams, args: bound)
+	return signatureText(p, ms: ms, name: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: req.sig).name, isStatic: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: req.sig).isStatic, specs: specs, ret: ret, err: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: req.sig).errTy, result: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: req.sig).result, retBrand: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: req.sig).retBrand)
+end 'requiredSignatureText'
 
 // witnessMatches is whether the method m, which meets a requirement for the type own, takes and gives what the requirement
 // does there. A method that an extension of an interface adds does at its instance for own.

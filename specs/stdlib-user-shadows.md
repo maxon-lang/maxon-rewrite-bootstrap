@@ -1641,7 +1641,7 @@ end 'Color'
 typealias SeenColors = Map with (Color, HashValue)
 
 function main() returns ExitCode
-	let seen = SeenColors.create()
+	var seen = SeenColors.create()
 	seen.upsert(Color.green, value: 7)
 	let found = try seen.get(Color.green) otherwise 0
 	print("{Color.green.hash()} {found}\n")

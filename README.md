@@ -6780,7 +6780,10 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   the header with the other literal markers (`Builtin*Literal`). maxon's `Map` has no subscript, `replace`, `isEmpty` or
   `dropEmpty`, which the built-in had, and a `SlotKey` is no key, since it is not `Hashable`. A payload-free enum is a key,
   as maxon makes it: the declare stage gives it `Hashable` and `Equatable`, with a `hash()` that is its ordinal and an
-  `equals(other)` that compares the ordinals, unless it declares the method itself (`check/enums.maxon`). An enum of a module
+  `equals(other)` that compares the ordinals, unless it declares the method itself, in its body or in an extension of its
+  own module, which is then held to the requirement as maxon's is (`E3130`, at the method's name), since a key hashes through
+  it (`check/enums.maxon`); an extension of another module that declares one is `E3006`, as the conformance and its members
+  are the enum's module's. An enum of a module
   of the library other than its root, which the root depends on, is given neither.
 - **A `Map` or `Set` insert consumes what it stores.** maxon's `insert` and `upsert` take `key immutable Key` and keep it by a
   retain; here a value has one owner and a `String` no count, so a borrowed key that the table keeps would have to be

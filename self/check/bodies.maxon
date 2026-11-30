@@ -25,7 +25,7 @@ function checkDeclBody(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	match p.modules[c.modIdx].decls[ord as Count].clone() 'k'
 		typeDecl(td) then checkRecordBody(c, p: p, ms: ms, td: td, tid: declTypeOf(p, ms: ms, ref: ref), errs: errs)
 		unionDecl(ud) then checkNominalBody(c, p: p, ms: ms, id: ud.id, tid: declTypeOf(p, ms: ms, ref: ref), errs: errs)
-		enumDecl(ed) then checkConformance(c, p: p, ms: ms, site: ed.id, nt: declTypeOf(p, ms: ms, ref: ref), errs: errs)
+		enumDecl(ed) then checkEnumBody(c, p: p, ms: ms, ed: ed, tid: declTypeOf(p, ms: ms, ref: ref), errs: errs)
 		funcDecl(_) then break
 		constDecl(_) then break
 		aliasDecl(_) then break
@@ -49,8 +49,18 @@ end 'checkRecordBody'
 // says.
 function checkNominalBody(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, id ast.NodeID, tid ast.TypeID, mutates errs diag.ErrorList)
 	checkCycle(c, p: p, ms: ms, site: id, t: tid, errs: errs)
-	checkConformance(c, p: p, ms: ms, site: id, nt: tid, errs: errs)
+	checkConformance(c, p: p, ms: ms, site: id, nt: tid, granted: ast.TypeIDList.create(0), errs: errs)
 end 'checkNominalBody'
+
+// checkEnumBody checks an enum against the interfaces it says it implements and the members it declares of those it was
+// given.
+function checkEnumBody(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, ed ast.EnumDecl, tid ast.TypeID, mutates errs diag.ErrorList)
+	let granted = grantedKeys(c, p: p, ms: ms, ed: ed, tid: tid)
+	let mark = errs.count()
+	checkGrantedKeys(c, p: p, ms: ms, ed: ed, tid: tid, granted: granted, errs: errs)
+	if failedSince(errs, mark: mark) then return
+	checkConformance(c, p: p, ms: ms, site: ed.id, nt: tid, granted: granted, errs: errs)
+end 'checkEnumBody'
 
 // checkFunctionsOf types the functions that the declaration at ord has: itself, or its methods.
 function checkFunctionsOf(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, ord ast.DeclOrdinal, isDeclared BoolIntMap, mutates errs diag.ErrorList)
