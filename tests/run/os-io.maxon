@@ -167,7 +167,7 @@ function main() returns ExitCode
 	print("path={pathError("a/b\\c.txt")}\n")
 	print("invalid={pathError("a?b")}\n")
 	let temp = try Process.environmentVariable("TEMP") otherwise panic("TEMP is not set")
-	let root = "{temp}\\minimaxon_os_io_test"
+	let root = "{temp}\\minimaxon_os_io_test_{Process.id()}"
 	let dir = "{root}\\nested"
 	let created = Directory.create(path(dir))
 	print("created={created} isDirectory={Directory.isDirectory(path(dir))}\n")
