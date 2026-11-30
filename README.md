@@ -2220,7 +2220,13 @@ what a later pass such as reference counting or an optimization changes.
     rounds. Each element is read or written in a segment that runs on every iteration before any way out, so the read
     before the loop reads an address the first iteration reads anyway; at most maxPromotedElements (32) per loop.
 
-  - **Copy elision** (`self/opt/copies.maxon`) runs last: a copy that is only lent (read by an operation that keeps nothing,
+  - **Carry pairs** (`self/opt/carries.maxon`) run after copy elision, last: each carry or borrow out is put just after its
+    word, the carry instruction of the same three words or, for an in of 0, an add (either order) or a subtract of its two
+    words that cannot fail, which becomes the word; the later of the two moves beside the earlier and reads its words. Then
+    what stands between the links of a chain (a constant, or a pure operation that is no carry instruction) goes above the
+    chain where it reads nothing the chain defines, so the backend's pairs and chains (`carry.sum` below) are found in a
+    source that writes the out first, as P-256's arithmetic does, or the word as `a + b`.
+  - **Copy elision** (`self/opt/copies.maxon`) runs before it: a copy that is only lent (read by an operation that keeps nothing,
     or by a runtime entry that only reads, `ir.onlyReads`) and dropped on every path, with no clobber and no drop of anything
     else between, is the value it copied, as a `let` bound to `Array.get` that is only compared is; and a copy of a field
     that the field's assignment then drops is a move, as `let old = field.clone()` before `field = new` is.
