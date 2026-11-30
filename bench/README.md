@@ -396,7 +396,9 @@ TLS_AES_128_GCM_SHA256. On the Mac (arm64-macos, Go 1.27.4; requests a second th
 | https requests a second, 64 kept connections | 211,931 | 207,398 | 1.02 |
 | https requests a second, 256 kept connections | 218,667 | 211,923 | 1.03 |
 | server CPU an https request, 64 connections | 13.9 µs | 17.3 µs | 0.80 |
-| bytes an idle https connection (RSS) | 10,240 | 32,309 | 0.32 |
+| bytes an idle https connection (RSS), before the handshake was dropped at its end (ChaCha20) | 10,240 | 32,309 | 0.32 |
+| bytes an idle https connection (RSS), after it, AES-128-GCM (both sides) | 5,546 | 32,309 | 0.17 |
+| bytes an idle https connection (RSS), after it, ours ChaCha20 | 4,444 | 32,309 | 0.14 |
 | bytes an idle http connection (RSS) | 2,261 | 20,640 | 0.11 |
 | new https connections a second, one client, each handshaken and sent a request | 579 | 3,192 | 0.18 |
 
@@ -408,15 +410,35 @@ TLS_AES_128_GCM_SHA256. On the Mac (arm64-macos, Go 1.27.4; requests a second th
   handshake row of the table above.
 
 What an idle https connection holds (the RSS a piece adds, built 2000 at a time in one process, `HeapStats.scavenge`d, the
-server's connection handshaken in memory against minimaxon's client, ChaCha20): the HTTP connection's own service, Wire and
-event entry, 2,261 (the plain lane); the TLS of the connection, 7,438, of which the handshake's two copies of the server's
-configuration (its own and its TLS 1.2 flow's, the certificate chain and the key with them) 2 × 1,286, the two copies of the
-handshake's entropy 2 × 720, and the rest of the unshaken handshake and session about 900, which together are 4,907 before a
-handshake; the handshake adds 2,531: the AEAD of each direction 2 × 163 (ChaCha20-Poly1305; 2 × 581 with AES-GCM), and the
-transcript of the handshake's messages, the traffic secrets, the session's fields and buffers about 2,200. The peer chain is
-empty without a client certificate (an empty array) and holds the client's chain, about 400 bytes of DER for a P-256
-certificate, with one. The remaining 500 of the 10,240 is what the server's reads and sends leave between the connection and
-the allocator's pages.
+server's connection handshaken in memory against minimaxon's client), measured before and after two changes:
+the TLS 1.2 flow, with its own copy of the server's configuration and entropy, made only once a hello settles
+on TLS 1.2, where every handshake made it beside the TLS 1.3 one; and the handshake dropped at its end, its session going on
+in a `TlsEstablishedEndpoint` without the transcript (`TlsConnection.settle`). The bench/idle lane is at 4000 connections.
+
+| bytes a connection | before, AES-128-GCM | before, ChaCha20 | after, AES-128-GCM | after, ChaCha20 |
+|---|---|---|---|---|
+| idle https connection, bench/idle lane (RSS) | 11,239 | 10,441 | 5,546 | 4,444 |
+| a connection's TLS, handshake begun (the server's flight sent, the client's Finished not come) | 8,224 | 7,348 | 6,348 | 5,447 |
+| a connection's TLS, established and idle | 8,232 | 7,331 | 2,949 | 2,088 |
+| a connection's TLS before any byte came | 4,759 | 4,784 | 2,859 | 2,859 |
+
+By holder: the HTTP connection's own service, Wire and event entry, 2,261 (the plain lane); a copy of the server's
+configuration (the certificate chain, the key and the lists of suites, groups and schemes), 1,286, and of the handshake's
+entropy, 696-720, of which a TLS 1.3 handshake now holds one each until it ends and an established connection none; the
+AEAD of each direction, 2 × 581 with AES-128-GCM (one key block of 432 bytes, below) and 2 × 139-229 with
+ChaCha20-Poly1305 (its 32-byte key; the reading varies between runs); the application traffic secrets that a KeyUpdate
+derives the next keys from, about 245 for the two; and the rest of the session that the connection keeps, its record layer,
+the negotiated suite and protocol, the ALPN choice and whether the peer was verified, about 1,400. The peer chain is an empty
+array without a client certificate, and with one the client's chain, 407 bytes of DER for a P-256 certificate like ours. The
+rest of the 4,444-5,546 is what the server's reads and sends leave between the connection and the allocator's pages.
+
+AES-128-GCM's key block (`AesGcmHardware.maxon`, `runtime/aes.maxon`) is 432 bytes: 256 of GHASH's table, the eight powers
+H^1 to H^8 of the hash subkey, each beside its Karatsuba half (the XOR of its two lanes), so that an octet of blocks folds
+with eight products, and the 176 bytes of the 11 round keys. The keys of the two directions differ, so no table is shared.
+A table of the powers alone, 128 bytes, each half made from its power as it is read, measured with bench/crypto/aes-gcm.maxon
+(best of 3, Apple M3): seal at 16 KiB 8,000 to 7,757 MB/s (-3%), open at 16 KiB 8,462 to 7,937 MB/s (-6%), seal at 64 B 950
+to 951 MB/s, open at 64 B 1,196 to 1,212 MB/s. It saves 128 bytes a direction and costs the 16 KiB speed, so it was not
+kept; four powers in place of eight would save the same 128 bytes and halve the products an octet folds at once.
 
 ## slice: copying a span of an array
 

@@ -2,7 +2,9 @@
 // (HttpServer.bindTls), answering every request with 200 and "Hello, world!", for `peer http` (bench/idle/peer) to open its
 // connections to, send one request on each and leave them idle, keep-alive, while it reads the server's memory.
 //
-//	httpserver <port> <connections> [tls]
+//	httpserver <port> <connections> [tls|chacha]
+//
+// `chacha` is tls held to TLS_CHACHA20_POLY1305_SHA256, where the default suites put AES-GCM first on AES hardware.
 //
 // It prints `listening <port> <pid>` and serves until it is killed. The certificate is for `localhost` on a P-256 key, as
 // bench/crypto/tlsloopback.maxon's; the peer does not verify it.
@@ -35,14 +37,17 @@ end 'Hello'
 function main() returns ExitCode
 	let args = CommandLine.args()
 	let port = try digits(args[1].clone() if args.count() > 1 else "0") as NetworkPort otherwise 0
-	let secure = args.count() > 3 and args[3] == "tls"
+	let secure = args.count() > 3 and (args[3] == "tls" or args[3] == "chacha")
+	let chacha = args.count() > 3 and args[3] == "chacha"
 	var config = ServerConfig.create()
 	config.idleTimeoutMs = 600000
 	var server = try HttpServer.bind("127.0.0.1", port: port) otherwise panic("httpserver: a server on the loopback")
 	if secure 'secure'
 		server.close()
 		let identity = try TlsIdentity.fromPem(certificatePem, key: keyPem) otherwise panic("httpserver: the certificate")
-		server = try HttpServer.bindTls("127.0.0.1", port: port, options: TlsServerOptions.create(identity)) otherwise panic("httpserver: a TLS server on the loopback")
+		var options = TlsServerOptions.create(identity)
+		if chacha then try options.setCipherSuites(TlsCipherSuiteArray from [TlsCipherSuite.tls13(Tls13CipherSuite.chaCha20Poly1305Sha256)]) otherwise panic("httpserver: ChaCha20")
+		server = try HttpServer.bindTls("127.0.0.1", port: port, options: options) otherwise panic("httpserver: a TLS server on the loopback")
 	end 'secure'
 	print("listening {server.port()} {Process.id()}\n")
 	let serving = server.serve(freeze(Hello.create()), config: config)

@@ -292,6 +292,7 @@ func httpLane(args []string) {
 	n := fs.Int("n", 4000, "connections")
 	port := fs.Int("port", 47003, "the server's port on 127.0.0.1")
 	secure := fs.Bool("tls", false, "connect over TLS")
+	mode := fs.String("mode", "tls", "the server's argument for TLS: tls, or chacha for a server held to ChaCha20")
 	label := fs.String("label", "httpserver", "the name of the lane in the report")
 	check(fs.Parse(args))
 	cmdline := fs.Args()
@@ -301,7 +302,7 @@ func httpLane(args []string) {
 	}
 	extra := []string{strconv.Itoa(*port), strconv.Itoa(*n)}
 	if *secure {
-		extra = append(extra, "tls")
+		extra = append(extra, *mode)
 	}
 	cmd := exec.Command(cmdline[0], append(cmdline[1:], extra...)...)
 	cmd.Stderr = os.Stderr

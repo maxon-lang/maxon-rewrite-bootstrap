@@ -7575,7 +7575,10 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   - `HttpServer.bindTls(host, port:, options:)` is maxon's, offering ALPN `http/1.1`, but its connections are this server's:
     each is the service that reads its socket by readiness, and its TLS a `TlsConnection` (`stdlib/net/tls/TlsConnection.maxon`,
     minimaxon's own), the record logic a `TlsStream` runs too, fed the bytes each read takes and giving the plaintext and the
-    records to send, so an idle TLS connection holds no green thread either. The handshake runs under the head deadline, a
+    records to send, so an idle TLS connection holds no green thread either. Once the handshake has ended, the connection drops it, its
+    configuration, entropy, peer and flows, and keeps the session alone, without the transcript (`TlsConnection.settle`,
+    `TlsEstablishedEndpoint`, which answers a KeyUpdate, a ticket and a HelloRequest as the handshakes do once connected); a
+    handshake makes its TLS 1.2 flow only once a hello settles on TLS 1.2. The handshake runs under the head deadline, a
     TLS failure sends its alert and closes, a peer's close_notify is the end of the connection, a linger and a close send a
     close_notify first, and a file is read in records of 16 KiB, sealed, and sent four records a write, where a plain
     connection sends it by `sendfile`. The listener is taken apart (`TlsListener.apart`, a `TlsListenerParts`), and its
