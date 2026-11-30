@@ -1203,6 +1203,7 @@ error E3208: <fragment>:18:15: 'pick' returns 'a' or 'b'; they must both be muta
 ```
 
 <!-- test: a-declared-clone-result-given-to-a-coroutine-ties-its-promise -->
+<!-- skip: language difference: maxon's Cloneable is met by the clone() every Copyable type has, and no type declares a clone() of its own (E3006), so a conformer's or an extension's clone is refused (README, Where it differs from Maxon: maxon's Cloneable) -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 `Ledger.clone` is declared by the author and shares `items`, so a coroutine started over its result still holds the data `live` writes: the promise is tied and may not be stored.
@@ -1437,6 +1438,7 @@ error E3207: <fragment>:34:20: 'bump' needs a writable receiver at line 12; the 
 ```
 
 <!-- test: the-clone-of-a-type-parameter-value-is-not-a-clean-input -->
+<!-- skip: language difference: maxon's Cloneable is met by the clone() every Copyable type has, and no type declares a clone() of its own (E3006), so a conformer's or an extension's clone is refused (README, Where it differs from Maxon: maxon's Cloneable) -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 `relay` is checked once for every `T`, and what the `clone` of a `T` hands back is not known to be a copy, so the promise of the `async` call over it is tied.
