@@ -7524,8 +7524,9 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   on each call, and the loop that dispatches a record's messages is the handshake's own; `TlsEndpoint.session()` lends the
   handshake's session to be changed (`function session(mutates self) returns borrowed TlsSession`, where maxon's returns the
   shared session), and so does an opened record its plaintext (`TlsOpenedRecord.plaintext() returns borrowed ByteArray`,
-  where maxon's returns the plaintext the record shares). The replays are generic over the endpoints, as a `mutates`
-  parameter of an interface type takes only an interface value here.
+  where maxon's returns the plaintext the record shares), and, for the same reason, `HttpTransport.security()` takes `mutates
+  self` where maxon's does not: it reads the stream's settled values, which a TlsStream gives only `mutates`. The replays
+  are generic over the endpoints, as a `mutates` parameter of an interface type takes only an interface value here.
   - A `TlsStream` and a `TlsListener` hold a socket, and are linear values as a socket is: `close()` ends them (`destructs
     self`), and throws nothing, as maxon's. A stream holds its socket in a slot it can empty (`TlsTransport`, `open` or
     `closed`), takes it out for each use and puts it back, and closes it at once where maxon's does (a refusal, a failed
