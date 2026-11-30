@@ -1,15 +1,24 @@
 #!/bin/bash
-# A batch of minimaxon's test runs, run on the machine of its target: every row of rows/ (an executable of bin/ and its
-# worker count) runs at least twice, with a 10 s deadline each. What each printed and how it ended goes to
-# ../../out/<batch>/out/, with the batch's stamp, for the Windows side to replay, and a summary to ../../out/<batch>.txt.
+# A batch of minimaxon's test runs, run on the machine of its target. The gate leaves the batch beside this script as one
+# archive, stage.tar: cmd/batchrun's binary, the executables of bin/ and the rows of rows/ (an executable of bin/ and its
+# worker count), and stamp.txt. The archive is unpacked into a new directory of this machine's own disk, outside the share (the
+# share costs time per file, and Spotlight and XProtect look at every file that lands on it), and every row there runs at least
+# twice, with a 10 s deadline each; the directory is removed after. What each printed and how it ended goes, with the batch's
+# stamp, into one archive for the Windows side to replay, ../../out/<batch>.tar, and a summary to ../../out/<batch>.txt.
 # Run it from anywhere: bash run.sh
 set -u
-cd "$(dirname "$0")"
-batch=$(basename "$(pwd)")
-out=../../out
+here=$(cd "$(dirname "$0")" && pwd)
+batch=$(basename "$here")
+out="$(cd "$here/../.." && pwd)/out"
 mkdir -p "$out"
 summary="$out/$batch.txt"
-chmod +x batchrun bin/*
+work=$(mktemp -d "${TMPDIR:-/tmp}/minimaxon-$batch.XXXXXX") || exit 1
+trap 'rm -rf "$work"' EXIT
+if ! tar -xf "$here/stage.tar" -C "$work"; then
+  echo "cannot unpack $here/stage.tar into $work" | tee "$summary"
+  exit 1
+fi
+cd "$work" || exit 1
 xattr -cr . 2>/dev/null
 {
   echo "== machine"; sw_vers 2>/dev/null; uname -a
@@ -18,7 +27,6 @@ xattr -cr . 2>/dev/null
     for f in bin/*; do codesign -v "$f" >/dev/null 2>&1 || { echo "-- $f"; codesign -vvv "$f" 2>&1 | head -5; }; done
   fi
 } > "$summary" 2>&1
-rm -rf out
 ./batchrun run -deadline 10s -repeat 2 . >> "$summary" 2>&1
 echo "batchrun exit $?" >> "$summary"
 {
@@ -33,8 +41,6 @@ echo "batchrun exit $?" >> "$summary"
     fi
   done
 } >> "$summary" 2>&1
-rm -rf "$out/$batch"
-mkdir -p "$out/$batch"
-cp -R out "$out/$batch/"
-cp stamp.txt "$out/$batch/"
+# Written beside the results and renamed over them, so the gate reads all of a batch's results or none.
+tar -cf "$out/$batch.tar.part" stamp.txt out && mv -f "$out/$batch.tar.part" "$out/$batch.tar" || exit 1
 echo "done: $summary"

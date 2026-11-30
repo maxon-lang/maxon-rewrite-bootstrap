@@ -10,30 +10,29 @@ import (
 	"time"
 )
 
-// macResultsIn is a directory standing in for the share's out\gate, with a stamp in it.
-func macResultsIn(t *testing.T) (results, stamp string) {
+// macResultsIn is the file standing in for the share's out\gate.tar, the Mac's results.
+func macResultsIn(t *testing.T) string {
 	t.Helper()
-	results = t.TempDir()
-	stamp = filepath.Join(results, macStampFile)
-	if err := os.WriteFile(stamp, []byte("rows\n"), 0o644); err != nil {
+	results := filepath.Join(t.TempDir(), macResultsFile)
+	if err := os.WriteFile(results, []byte("results"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	return results, stamp
+	return results
 }
 
-func TestAPassOfTheMacsResultsKeepsTheirStamp(t *testing.T) {
-	results, stamp := macResultsIn(t)
+func TestAPassOfTheMacsResultsKeepsThem(t *testing.T) {
+	results := macResultsIn(t)
 	if err := dropFailedResults(results, nil); err != nil {
 		t.Fatalf("a pass gave %v", err)
 	}
-	if _, err := os.Stat(stamp); err != nil {
-		t.Fatalf("a pass left the stamp %v", err)
+	if _, err := os.Stat(results); err != nil {
+		t.Fatalf("a pass left the results %v", err)
 	}
 }
 
-func TestAFailureOrATimeoutOfTheMacsResultsRemovesTheirStampAndSaysToRerun(t *testing.T) {
+func TestAFailureOrATimeoutOfTheMacsResultsRemovesThemAndSaysToRerun(t *testing.T) {
 	failure := errors.New("exit status 1")
-	results, stamp := macResultsIn(t)
+	results := macResultsIn(t)
 	err := dropFailedResults(results, failure)
 	if !errors.Is(err, failure) {
 		t.Fatalf("got %v, want the failure it replayed", err)
@@ -41,29 +40,28 @@ func TestAFailureOrATimeoutOfTheMacsResultsRemovesTheirStampAndSaysToRerun(t *te
 	if !strings.Contains(err.Error(), "run.sh") || !strings.Contains(err.Error(), "on the Mac") {
 		t.Errorf("the message %q does not say to run run.sh on the Mac", err)
 	}
-	if _, statErr := os.Stat(stamp); !os.IsNotExist(statErr) {
-		t.Errorf("the stamp is still there after a failure: %v", statErr)
+	if _, statErr := os.Stat(results); !os.IsNotExist(statErr) {
+		t.Errorf("the results are still there after a failure: %v", statErr)
 	}
-	// With no stamp to remove, as when the Mac's results went already, the failure is the same.
+	// With no results to remove, as when the Mac's results went already, the failure is the same.
 	if again := dropFailedResults(results, failure); !errors.Is(again, failure) {
-		t.Errorf("a failure with no stamp gave %v", again)
+		t.Errorf("a failure with no results gave %v", again)
 	}
 	if isShareTimeout(err) {
 		t.Errorf("%v would be taken for a share that stopped answering, and skipped", err)
 	}
 }
 
-func TestAFailureWhoseStampCannotBeRemovedIsStillTheLanesFailure(t *testing.T) {
+func TestAFailureWhoseResultsCannotBeRemovedIsStillTheLanesFailure(t *testing.T) {
 	failure := errors.New("exit status 124")
-	// A directory in place of the stamp: removing it fails with an error that is not "no such file".
-	results := t.TempDir()
-	stamp := filepath.Join(results, macStampFile)
-	if err := os.MkdirAll(filepath.Join(stamp, "inside"), 0o755); err != nil {
+	// A directory in place of the results: removing it fails with an error that is not "no such file".
+	results := filepath.Join(t.TempDir(), macResultsFile)
+	if err := os.MkdirAll(filepath.Join(results, "inside"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	err := dropFailedResults(results, failure)
 	if !errors.Is(err, failure) || !strings.Contains(err.Error(), "could not be removed") || !strings.Contains(err.Error(), "run.sh") {
-		t.Fatalf("got %v, want the failure, that the stamp stays, and to run run.sh", err)
+		t.Fatalf("got %v, want the failure, that the results stay, and to run run.sh", err)
 	}
 }
 

@@ -25,8 +25,8 @@ const robocopyFailed = 8
 // its own.
 const macAnswerTime = 3 * time.Second
 
-// macCopyTime bounds one robocopy to or from the share. The batches are the compiled corpus (a few hundred executables and
-// their rows) and, for the seed, the sources and one compiler: tens of megabytes, which a healthy share moves in seconds,
+// macCopyTime bounds one copy to or from the share: the corpus's archive and the Mac's results of it, each one file, and, for
+// the seed, the sources and one compiler by robocopy. They are tens of megabytes, which a healthy share moves in seconds,
 // so two minutes leaves room for a slow network and still ends a share that has stopped answering.
 const macCopyTime = 2 * time.Minute
 
@@ -75,6 +75,27 @@ func shareReadFile(path string) ([]byte, error) {
 	return shareDo("reading "+path, macAnswerTime, func() ([]byte, error) { return os.ReadFile(path) })
 }
 
+// shareReadResults reads the Mac's results archive, which is larger than a file that macAnswerTime is for.
+func shareReadResults(path string) ([]byte, error) {
+	return shareDo("reading "+path, macCopyTime, func() ([]byte, error) { return os.ReadFile(path) })
+}
+
+// shareWriteFile copies a local file to dst on the share. It lands whole or not at all (it is written beside dst and renamed
+// over it), so the Mac never unpacks half an archive.
+func shareWriteFile(src, dst string) error {
+	_, err := shareDo("copying "+src+" to "+dst, macCopyTime, func() (struct{}, error) {
+		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+			return struct{}{}, err
+		}
+		part := dst + ".part"
+		if err := copyFile(src, part); err != nil {
+			return struct{}{}, err
+		}
+		return struct{}{}, os.Rename(part, dst)
+	})
+	return err
+}
+
 // shareCopy runs robocopy for a copy to or from the share, and kills it when it passes macCopyTime.
 func shareCopy(src, dst, mode string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), macCopyTime)
@@ -107,8 +128,8 @@ func macUnavailable() string {
 // macLane runs the arm64-macos corpus on the Mac: the gate compiles every program and the reruns of those that schedule
 // behaviours, keeping each executable through cmd/batchrun, and when the share holds the Mac's results of exactly those
 // executables (the stamp of their rows), replays them through the test runner, which compares them, and fails on any
-// failure, which also removes the results' stamp, so that the next gate asks for a fresh run (dropFailedResults). Otherwise it
-// stages the batch at in\gate for the Mac session to run (bash ~/Dev/agents/minimaxon/in/gate/run.sh)
+// failure, which also removes the results file, so that the next gate asks for a fresh run (dropFailedResults). Otherwise it
+// stages the batch, as one archive, at in\gate for the Mac session to run (bash ~/Dev/agents/minimaxon/in/gate/run.sh)
 // and skips, as it does when the Mac cannot be reached: the Mac is not the gate's machine.
 func macLane(h host, compiler string, behavioursArgs, testArgs []string) error {
 	if !h.windows() {
@@ -145,22 +166,16 @@ func macRun(compiler string, behavioursArgs, testArgs []string) error {
 	if err != nil {
 		return err
 	}
-	results := filepath.Join(macShare, "out", "gate")
-	have, err := shareReadFile(filepath.Join(results, macStampFile))
+	results := filepath.Join(macShare, "out", macResultsFile)
+	have, err := shareReadResults(results)
 	if isShareTimeout(err) {
 		return err
 	}
-	if err == nil && strings.TrimRight(string(have), "\r\n") == stamp {
-		replay := filepath.Join(root, "results")
-		if err := shareCopy(filepath.Join(results, "out"), filepath.Join(replay, "out"), "/E"); err != nil {
-			return fmt.Errorf("mac lane: cannot copy the Mac's results from %s: %w", results, err)
-		}
+	// Results that are missing, unreadable or of another batch are no results: the batch is staged for the Mac to run again.
+	replay := filepath.Join(root, "results")
+	if err == nil && unpackResults(have, stamp, replay) == nil {
 		out, err := macCorpus(compiler, batchrun, replayMode, replay, behavioursArgs, testArgs)
-		for line := range strings.SplitSeq(out, "\n") {
-			if line != "" && !strings.HasPrefix(line, "PASS ") {
-				fmt.Println(line)
-			}
-		}
+		printReplay(out)
 		return dropFailedResults(results, err)
 	}
 	cmd := exec.Command("go", "build", "-o", filepath.Join(stage, "batchrun"), "./cmd/batchrun")
@@ -168,24 +183,30 @@ func macRun(compiler string, behavioursArgs, testArgs []string) error {
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("%s%w", out, err)
 	}
-	if err := copyFile(filepath.Join("cmd", "batchrun", "run.sh"), filepath.Join(stage, "run.sh")); err != nil {
+	archive := filepath.Join(root, macStageArchive)
+	if err := packBatch("mac lane", stage, stamp, archive); err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(stage, "stamp.txt"), []byte(stamp+"\n"), 0o644); err != nil {
-		return err
+	// The archive is the whole batch, so no row or executable of an older one is left for the Mac to run.
+	batch := filepath.Join(macShare, "in", macBatch)
+	if err := shareWriteFile(archive, filepath.Join(batch, macStageArchive)); err != nil {
+		return fmt.Errorf("mac lane: cannot stage the batch at %s: %w", batch, err)
 	}
-	// A mirror, so no row or executable of an older batch stays for the Mac to run: the share refuses some listings that a
-	// recursive delete makes, and robocopy's purge does not.
-	batch := filepath.Join(macShare, "in", "gate")
-	if err := shareCopy(stage, batch, "/MIR"); err != nil {
+	if err := shareWriteFile(filepath.Join("cmd", "batchrun", "run.sh"), filepath.Join(batch, "run.sh")); err != nil {
 		return fmt.Errorf("mac lane: cannot stage the batch at %s: %w", batch, err)
 	}
 	skip("corpus on arm64-macos", "the Mac has no results of this corpus: "+macRerunAdvice)
 	return nil
 }
 
-// macStampFile is the file of the Mac's results that names the batch they are of (cmd/batchrun/run.sh copies it there).
-const macStampFile = "stamp.txt"
+// printReplay shows what a replay printed, but for the programs that passed.
+func printReplay(out string) {
+	for line := range strings.SplitSeq(out, "\n") {
+		if line != "" && !strings.HasPrefix(line, "PASS ") {
+			fmt.Println(line)
+		}
+	}
+}
 
 // macRerunAdvice is what the gate asks of the Mac when its results are of no use.
 const macRerunAdvice = "run bash ~/Dev/agents/minimaxon/in/gate/run.sh on the Mac and the gate again"
@@ -193,20 +214,19 @@ const macRerunAdvice = "run bash ~/Dev/agents/minimaxon/in/gate/run.sh on the Ma
 // dropFailedResults is what a replay of the Mac's results ended with, replayed, made the lane's verdict: nil for a pass. A
 // failure or a timeout (a run that the Mac killed at its deadline replays as exit 124) is the Mac's answer for those rows,
 // which the results are keyed by alone (the digest of each executable and its worker count), so every gate would replay it
-// until someone ran run.sh again. The stamp of the results in results is removed, so that the next gate stages its batch and
-// asks for a fresh run, and the failure says to rerun run.sh on the Mac.
+// until someone ran run.sh again. The results file, results, is removed, so that the next gate stages its batch and asks for a
+// fresh run, and the failure says to rerun run.sh on the Mac.
 func dropFailedResults(results string, replayed error) error {
 	if replayed == nil {
 		return nil
 	}
-	stamp := filepath.Join(results, macStampFile)
-	_, err := shareDo("removing "+stamp, macAnswerTime, func() (struct{}, error) { return struct{}{}, os.Remove(stamp) })
+	_, err := shareDo("removing "+results, macAnswerTime, func() (struct{}, error) { return struct{}{}, os.Remove(results) })
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		// The failure stays the lane's, even when the share stopped answering: it is wrapped once, so a timeout of the removal
 		// is not taken for the lane's own and skipped (macLane).
-		return fmt.Errorf("%w\nthe Mac's results of this corpus hold a failure or a timeout, and their stamp %s could not be removed (%v): remove it, and %s", replayed, stamp, err, macRerunAdvice)
+		return fmt.Errorf("%w\nthe Mac's results of this corpus hold a failure or a timeout, and the file %s could not be removed (%v): remove it, and %s", replayed, results, err, macRerunAdvice)
 	}
-	return fmt.Errorf("%w\nthe Mac's results of this corpus hold a failure or a timeout: their stamp %s is removed, so the next gate asks for a fresh run; %s", replayed, stamp, macRerunAdvice)
+	return fmt.Errorf("%w\nthe Mac's results of this corpus hold a failure or a timeout: the file %s is removed, so the next gate asks for a fresh run; %s", replayed, results, macRerunAdvice)
 }
 
 // macCorpus runs the arm64-macos corpus and the reruns of the programs that schedule behaviours through cmd/batchrun in a

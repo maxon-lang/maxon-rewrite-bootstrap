@@ -318,21 +318,28 @@ what macOS's log says of a run that did not exit), and gives each run's result b
 bytes, the signature's size left out, since the signature names the file, and its worker count, which a deterministic
 compile gives again. The gate's step `corpus on arm64-macos` (`cmd/gate`) does it through the folder that Windows and
 the Mac both mount (`M:\agents\minimaxon\`, the Mac's `~/Dev/agents/minimaxon/`): it stages the corpus and its reruns
-under one, two and four workers, and replays them when `out\gate\` holds the Mac's results of exactly those rows (their
-stamp), failing on any failure; otherwise it leaves the batch at `in\gate\` with `cmd/batchrun/run.sh` for the Mac
-session to run, and prints a skip line, as it does when the folder is not mounted. The results are keyed by those rows
+under one, two and four workers, and replays them when `out\gate.tar` holds the Mac's results of exactly those rows (the
+`stamp.txt` in it, the names of the rows), failing on any failure; otherwise it leaves the batch at `in\gate\` with
+`cmd/batchrun/run.sh` for the Mac session to run, and prints a skip line, as it does when the folder is not mounted. The
+share costs time per file (a copy of the batch's two thousand files passed the two minutes a copy may take, though they are
+110 MB), so the batch is one file, `in\gate\stage.tar` (the gate writes it with `archive/tar`, which needs no tar on the
+machine; a file's mode is the executable bit of `batchrun` and of `bin/`, and its stamp is `stamp.txt` in it), and the
+Mac's results are one file, `out\gate.tar` (`stamp.txt`, then `out/`): `run.sh` unpacks the batch into a new directory
+of the Mac's own disk under `$TMPDIR`, outside the share, runs it there, removes the directory, and writes the results
+archive beside its summary `out\gate.txt`. Results of another stamp are refused, and the batch staged again. The results are keyed by those rows
 alone, so a replayed failure, or a run that the Mac killed at its deadline (it replays as exit 124), would fail every gate
-until `run.sh` ran again: when a replay fails, the gate removes the results' `stamp.txt` and says in the failure to rerun
+until `run.sh` ran again: when a replay fails, the gate removes `out\gate.tar` and says in the failure to rerun
 `run.sh` on the Mac, so the next gate stages the batch and skips until the Mac has run it. A replay that passes leaves the
-stamp. The staging and the replay are the same runs of the test runner, flag for flag, but that the staging says
+results. The staging and the replay are the same runs of the test runner, flag for flag, but that the staging says
 `--runner-records`: a run of a program ends the runs of it that the runner asks for at the first that fails, and every run
 of a recording does (it gives back no output), so without the flag each executable would be kept under its first worker
 count and its first repeat alone, and the replay, whose first run passes, would ask for the runs that were never kept. A
 recording runner asks for every run that a replay of results that pass asks for. `batchrun run` runs each row in a new empty
 working directory of its own, removed after it, so that two runs of programs that write a file of one name do not share it.
 `go run ./cmd/gate mac-loopback` is the step with this machine as the Mac (for the host's own target, whose executables
-it runs): it stages, runs the rows here with `batchrun run` and replays, and fails, with the number, when the replay asks for
-a run that the batch lacks.
+it runs): it stages, takes the batch through its archive (unpacked into a directory of its own, as `run.sh` does), runs
+the rows there with `batchrun run`, writes and reads the results archive and replays, and fails, with the number, when the
+replay asks for a run that the batch lacks.
 
 The executable is written by `macho.maxon`, after maxon's `MachOWriter.maxon`: a PIE `MH_EXECUTE` for arm64 with 16 KB
 pages, `__PAGEZERO` over the low 4 GB, `__TEXT` from the start of the file at 0x100000000 (the headers, `__text` and `__const`, the read-only data),
