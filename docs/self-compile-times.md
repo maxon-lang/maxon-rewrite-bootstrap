@@ -190,6 +190,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-29 | c2f2c232 | An extension's typealias is not held to E3167, and a qualified name the resolve refused is no second E3011 | 173811 | 2230 | 2456 | 2008 | 7258295 | 652.6 | 675.2 | desky x64-windows | C2 +6.5%, ms per 1000 lines +5.8% | 1369 |
 | 2026-11-29 | 2b703d6e | curves: P-256 verify's u1 G by the precomputed comb and u2 Q by a fixed window | 173869 | 1406 | 1418 | 1261 | 6962856 | 652.0 | — | joyces-macbook-pro.local arm64-macos |  | 861 |
 | 2026-11-29 | c7b66675 | debug --symbolize takes an offset from the image's start (image=0x...), as macOS's sample prints one, and takes the place of the code off it from the sidecar; the gate holds the form to the bare offset on every target | 173889 | 1418 | 1410 | 1240 | 6963624 | 647.2 | — | joyces-macbook-pro.local arm64-macos |  | 855 |
+| 2026-11-29 | cfb646a8 | A Windows connect is ConnectEx's, as Go's is, so no read of its outcome waits for Winsock | 173889 | 1972 | 2012 | 1866 | 7261175 | 649.5 | 673.7 | desky x64-windows |  | 1352 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
