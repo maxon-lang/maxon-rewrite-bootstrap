@@ -262,6 +262,12 @@ function nistDerEncodedInteger(value WorkspaceLimbs) returns ByteArray
 	return der.derElement(nistDerIntegerTag, contents: content)
 end 'nistDerEncodedInteger'
 
+function nistSignatureEncoding(r WorkspaceLimbs, s WorkspaceLimbs) returns ByteArray
+	var content = nistDerEncodedInteger(r)
+	content.append(nistDerEncodedInteger(s))
+	return der.derElement(nistDerSequenceTag, contents: content)
+end 'nistSignatureEncoding'
+
 function nistNonceStep(hash sha2.HashAlgorithm, key ByteArray, value ByteArray, suffix ByteArray) returns (ByteArray, ByteArray)
 	var keyed = value.clone()
 	keyed.append(suffix)
@@ -431,6 +437,8 @@ type NistCurve implements CombPoints
 	export let hash as sha2.HashAlgorithm
 	let cache as CombCurve
 	let comb as FixedBaseComb
+	// P-256 has arithmetic of its own (P256.maxon), whose fields keep their moduli as constants.
+	let ownArithmetic as bool
 
 	static function squaredOf(curve EcdsaCurve) returns CombModuli
 		let parameters = NistParameters.of(curve)
@@ -439,10 +447,14 @@ type NistCurve implements CombPoints
 
 	export static function of(curve EcdsaCurve) returns NistCurve
 		let parameters = NistParameters.of(curve)
-		let squared = combModuli(parameters.cache)
+		let ownArithmetic = match curve 'own'
+			p256 gives true
+			p384 gives false
+		end 'own'
+		let squared = CombModuli.create(zeroLimbs(0), order: zeroLimbs(0)) if ownArithmetic else combModuli(parameters.cache)
 		let primeField = NistModulus.create(parameters.primeHex)
 		let comb = FixedBaseComb.create(primeField.slots, pointSlots: nistCoordinates, chunkCount: primeField.slots.limbCount)
-		return NistCurve{primeField: primeField, scalarField: NistModulus.create(parameters.orderHex), primeSquared: squared.prime.clone(), orderSquared: squared.order.clone(), b: nistLimbsFromHex(parameters.bHex), generator: (nistLimbsFromHex(parameters.gxHex), nistLimbsFromHex(parameters.gyHex)), scalarBytes: parameters.scalarBytes, hash: parameters.hash, cache: parameters.cache, comb: comb}
+		return NistCurve{primeField: primeField, scalarField: NistModulus.create(parameters.orderHex), primeSquared: squared.prime.clone(), orderSquared: squared.order.clone(), b: nistLimbsFromHex(parameters.bHex), generator: (nistLimbsFromHex(parameters.gxHex), nistLimbsFromHex(parameters.gyHex)), scalarBytes: parameters.scalarBytes, hash: parameters.hash, cache: parameters.cache, comb: comb, ownArithmetic: ownArithmetic}
 	end 'of'
 
 	function tableAt(term Count) returns Count
@@ -590,6 +602,7 @@ type NistCurve implements CombPoints
 	end 'affine'
 
 	function multiplyAffine(scalar WorkspaceLimbs, point NistAffinePoint) returns NistAffinePoint
+		if self.ownArithmetic then return p256Multiple(scalar, point: point)
 		var ws = workspace(1)
 		loadPoint(ws, slot: nistPointBSlot, point: point)
 		self.comb.buildTable(ws, points: self, table: tableAt(0), base: nistPointBSlot)
@@ -598,6 +611,7 @@ type NistCurve implements CombPoints
 	end 'multiplyAffine'
 
 	function multiplyGenerator(scalar WorkspaceLimbs) returns NistAffinePoint
+		if self.ownArithmetic then return p256BaseMultiple(scalar)
 		var ws = workspace(self.comb.chunkCount)
 		self.comb.loadChunkTables(ws, firstSlot: nistTableSlot, packed: generatorTable())
 		self.comb.multiply(ws, points: self, table: nistTableSlot, scalars: self.comb.chunks(scalar), looked: nistLookedSlot, result: nistPointASlot)
@@ -646,6 +660,10 @@ type NistCurve implements CombPoints
 		let x = nistLimbsFromBytes(bytes, start: nistPointTagBytes, count: self.scalarBytes)
 		let y = nistLimbsFromBytes(bytes, start: nistPointTagBytes + self.scalarBytes, count: self.scalarBytes)
 		if not self.primeField.isBelow(x) or not self.primeField.isBelow(y) then throw NistRefusal.invalidEncoding
+		if self.ownArithmetic 'own'
+			if not p256OnCurve(x, y: y) then throw NistRefusal.invalidEncoding
+			return (x, y)
+		end 'own'
 		let field = self.primeField.clone()
 		var ws = workspace(0)
 		let xm = nistFirstFreeSlot
@@ -683,6 +701,12 @@ type NistCurve implements CombPoints
 	export function verifies(q NistAffinePoint, message ByteArray, rContent ByteArray, sContent ByteArray) returns bool
 		let r = try signatureScalar(rContent) otherwise return false
 		let s = try signatureScalar(sContent) otherwise return false
+		if self.ownArithmetic 'own'
+			let (first, second) = p256VerifyScalars(s, hashed: digest(message), r: r)
+			let (atInfinity, point) = p256DoubleMultiple(first, second: second, point: q)
+			if atInfinity then return false
+			return nistEqual(self.scalarField.reduceOnce(point.0), b: r)
+		end 'own'
 		let order = self.scalarField.clone()
 		var orderWs = order.workspace(nistFieldSlots, squared: self.orderSquared)
 		let sMontgomery = nistFirstFreeSlot
@@ -714,6 +738,11 @@ type NistCurve implements CombPoints
 		let (x, _) = multiplyGenerator(k)
 		let r = order.reduceOnce(x)
 		if nistIsZero(r) then throw NistRefusal.rejectedNonce
+		if self.ownArithmetic 'own'
+			let s = p256SignatureS(k, key: key, r: r, hashed: hashed)
+			if nistIsZero(s) then throw NistRefusal.rejectedNonce
+			return nistSignatureEncoding(r, s: s)
+		end 'own'
 		var ws = order.workspace(nistFieldSlots, squared: self.orderSquared)
 		let kMontgomery = nistFirstFreeSlot
 		let kInverse = nistFirstFreeSlot + 1
@@ -731,9 +760,7 @@ type NistCurve implements CombPoints
 		order.multiply(ws, dst: hashMontgomery, a: hashMontgomery, b: nistUnitSlot)
 		let s = order.slots.read(ws, slot: hashMontgomery)
 		if nistIsZero(s) then throw NistRefusal.rejectedNonce
-		var content = nistDerEncodedInteger(r)
-		content.append(nistDerEncodedInteger(s))
-		return der.derElement(nistDerSequenceTag, contents: content)
+		return nistSignatureEncoding(r, s: s)
 	end 'signature'
 
 	export function sign(privateKey ByteArray, message ByteArray) returns ByteArray throws EcdsaSignError
@@ -838,3 +865,27 @@ public type EcdsaP384
 		return try NistCurve.of(EcdsaCurve.p384).sign(privateKey, message: message)
 	end 'sign'
 end 'EcdsaP384'
+
+// p256ReferenceFieldApply is p256FieldApply (P256.maxon) on the generic field of 32-bit limbs that P-384 keeps, the
+// reference the test of P-256's own fields holds them to (tests/library).
+export function p256ReferenceFieldApply(order bool, op Count, a ByteArray, b ByteArray) returns ByteArray
+	let field = NistModulus.create(p256OrderHex if order else p256PrimeHex)
+	var ws = field.workspace(nistFieldSlots, squared: field.computeSquared())
+	let x = nistFirstFreeSlot
+	let y = nistFirstFreeSlot + 1
+	let r = nistFirstFreeSlot + 2
+	field.loadMontgomery(ws, slot: x, value: nistLimbsFromBytes(a, start: 0, count: p256ScalarBytes))
+	field.loadMontgomery(ws, slot: y, value: nistLimbsFromBytes(b, start: 0, count: p256ScalarBytes))
+	if op == 0 then field.multiply(ws, dst: r, a: x, b: y)
+	if op == 1 then field.multiply(ws, dst: r, a: x, b: x)
+	if op == 2 then field.add(ws, dst: r, a: x, b: y)
+	if op == 3 then field.subtract(ws, dst: r, a: x, b: y)
+	if op == 4 then field.inverted(ws, dst: r, a: x)
+	if op == 5 'chain'
+		field.multiply(ws, dst: r, a: x, b: y)
+		field.add(ws, dst: r, a: r, b: x)
+		field.multiply(ws, dst: r, a: r, b: r)
+	end 'chain'
+	field.multiply(ws, dst: r, a: r, b: nistUnitSlot)
+	return nistBytesFromLimbs(field.slots.read(ws, slot: r))
+end 'p256ReferenceFieldApply'

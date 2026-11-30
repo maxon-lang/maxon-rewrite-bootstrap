@@ -108,6 +108,28 @@ function exchanges(count Count) returns Count
 	return check
 end 'exchanges'
 
+function signatures(count Count) returns Count
+	let key = filled(32, value: 7)
+	let publicKey = try EcdhP256.publicKey(key) otherwise return 0
+	var message = filled(64, value: 3)
+	var check = 0 as Count
+	var signature = ByteArray.create(0)
+	let startSign = Clock.nowMs()
+	for i in 0 upto count 'sign'
+		try message.set(0, value: (i mod 256) as Byte) otherwise return 0
+		signature = try EcdsaP256.sign(key, message: message) otherwise return 0
+		check = try check + signature.count() otherwise panic("out of range")
+	end 'sign'
+	report("p256-sign", bytes: 0, operations: count, elapsed: try (Clock.nowMs() - startSign) as Count otherwise panic("out of range"))
+	let startVerify = Clock.nowMs()
+	for _ in 0 upto count 'verify'
+		let good = try Ecdsa.verify(EcdsaCurve.p256, publicKey: publicKey, message: message, signature: signature) otherwise false
+		if good then check = try check + 1 otherwise panic("out of range")
+	end 'verify'
+	report("p256-verify", bytes: 0, operations: count, elapsed: try (Clock.nowMs() - startVerify) as Count otherwise panic("out of range"))
+	return check
+end 'signatures'
+
 function verifies(count Count) returns Count
 	let key = fromHex(rsaPublicHex)
 	let signature = fromHex(rsaSignatureHex)
@@ -132,6 +154,7 @@ function main() returns ExitCode
 	check = try check + (try chacha(8192) otherwise return 1) otherwise panic("out of range")
 	check = try check + (try derive(200000) otherwise return 2) otherwise panic("out of range")
 	check = try check + exchanges(2000) otherwise panic("out of range")
+	check = try check + signatures(1000) otherwise panic("out of range")
 	check = try check + verifies(1000) otherwise panic("out of range")
 	print("check {check}\n")
 	return 0
