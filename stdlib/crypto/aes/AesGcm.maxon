@@ -112,7 +112,11 @@ function ghashReadWord(source ByteArray, at ElementIndex) returns GhashWord
 end 'ghashReadWord'
 
 function ghashBlockWords(data ByteArray, blockStart ElementIndex) returns GhashBlock
-	let limit = data.count()
+	return ghashBlockWordsUntil(data, blockStart: blockStart, limit: data.count())
+end 'ghashBlockWords'
+
+// ghashBlockWordsUntil is the block of the data's bytes from blockStart, a byte at or past limit read as zero.
+function ghashBlockWordsUntil(data ByteArray, blockStart ElementIndex, limit ElementIndex) returns GhashBlock
 	if (try blockStart + aesGcmBlockBytes otherwise panic("out of range")) <= limit 'whole'
 		let high = ghashReadWord(data, at: blockStart)
 		let low = ghashReadWord(data, at: try blockStart + aesGcmWordBytes otherwise panic("out of range"))
@@ -121,7 +125,7 @@ function ghashBlockWords(data ByteArray, blockStart ElementIndex) returns GhashB
 	let high = _helpers.readOrderedWord(data, off: blockStart, width: aesGcmWordBytes, limit: limit, order: _helpers.ByteOrder.bigEndian) as GhashWord
 	let low = _helpers.readOrderedWord(data, off: try blockStart + aesGcmWordBytes otherwise panic("out of range"), width: aesGcmWordBytes, limit: limit, order: _helpers.ByteOrder.bigEndian) as GhashWord
 	return (high, low)
-end 'ghashBlockWords'
+end 'ghashBlockWordsUntil'
 
 type GhashKey
 	export var h0 as GhashWord
@@ -181,6 +185,19 @@ type GhashKey
 		return (high, low)
 	end 'absorb'
 
+	// absorbRange is absorb of the data's bytes from from to until, read where they are.
+	function absorbRange(startHigh GhashWord, startLow GhashWord, data ByteArray, from ElementIndex, until ElementIndex) returns GhashBlock
+		var high = startHigh
+		var low = startLow
+		var blockStart = from
+		while blockStart < until 'eachBlock'
+			let (blockHigh, blockLow) = ghashBlockWordsUntil(data, blockStart: blockStart, limit: until)
+			(high, low) = multiply(high xor blockHigh, y0: low xor blockLow)
+			blockStart = try blockStart + aesGcmBlockBytes otherwise panic("out of range")
+		end 'eachBlock'
+		return (high, low)
+	end 'absorbRange'
+
 	export function finish(high GhashWord, low GhashWord, additionalBytes Count, ciphertextBytes Count) returns GhashBlock
 		return multiply(high xor (try (additionalBytes * aesGcmBitsPerByte) as GhashWord otherwise panic("out of range")), y0: low xor (try (ciphertextBytes * aesGcmBitsPerByte) as GhashWord otherwise panic("out of range")))
 	end 'finish'
@@ -239,6 +256,50 @@ type AesGcmSoftware
 		end 'refused'
 		return lanes
 	end 'applyBehindMask'
+
+	// sealInPlace seals buffer's bytes from from to until where they are and writes the tag from until, which the caller has
+	// made sure lie in the buffer: no copy is made.
+	export function sealInPlace(nonce ByteArray, mutates buffer ByteArray, from ElementIndex, until ElementIndex, additionalData ByteArray)
+		let (firstLane, secondLane) = applyBehindMaskInPlace(nonce, buffer: buffer, from: from, until: until)
+		let (tagHigh, tagLow) = authenticateRange(additionalData, buffer: buffer, from: from, until: until, firstLane: firstLane, secondLane: secondLane)
+		var tag = ByteArray.create(aesGcmTagBytes, zeroed: false)
+		ghashAppendTag(tag, high: tagHigh, low: tagLow)
+		aead.aeadWriteAt(buffer, at: until, bytes: tag)
+	end 'sealInPlace'
+
+	// openInPlace opens buffer's bytes from from to until, a ciphertext and its tag, where they are: the ciphertext is hashed,
+	// then decrypted where it lies, and a tag that does not match zeroes the bytes before it and throws authenticationFailed.
+	export function openInPlace(nonce ByteArray, mutates buffer ByteArray, from ElementIndex, until ElementIndex, additionalData ByteArray) throws aead.AeadError
+		let textEnd = try until - aesGcmTagBytes otherwise panic("AesGcm: the range holds a tag")
+		let (hashHigh, hashLow) = hashKey.absorbRange(ghashZeroWord, startLow: ghashZeroWord, data: additionalData, from: 0, until: additionalData.count())
+		let (textHigh, textLow) = hashKey.absorbRange(hashHigh, startLow: hashLow, data: buffer, from: from, until: textEnd)
+		let (digestHigh, digestLow) = hashKey.finish(textHigh, low: textLow, additionalBytes: additionalData.count(), ciphertextBytes: try textEnd - from otherwise panic("out of range"))
+		let (firstLane, secondLane) = applyBehindMaskInPlace(nonce, buffer: buffer, from: from, until: textEnd)
+		var expected = ByteArray.create(aesGcmTagBytes, zeroed: false)
+		ghashAppendTag(expected, high: digestHigh xor ghashReverseBytes(firstLane as GhashWord), low: digestLow xor ghashReverseBytes(secondLane as GhashWord))
+		let received = try buffer.slice(textEnd, endIndex: until) otherwise panic("AesGcm: the range holds a tag")
+		try aead.aeadRequireTag(expected, received: received) otherwise (failure) 'forged'
+			aead.aeadZeroRange(buffer, from: from, until: textEnd)
+			throw failure
+		end 'forged'
+	end 'openInPlace'
+
+	function applyBehindMaskInPlace(nonce ByteArray, mutates buffer ByteArray, from ElementIndex, until ElementIndex) returns AesPair
+		let lanes = try cipher.xorKeyStreamPastFirstBlockInPlace(nonce, counter: aesGcmTagMaskCounter, buffer: buffer, from: from, until: until) otherwise (failure) 'refused'
+			match failure 'reason'
+				invalidNonceLength then panic("AesGcm: xorKeyStreamPastFirstBlockInPlace refused a nonce that aeadRequireNonce accepted")
+				counterOverflow then panic("AesGcm: xorKeyStreamPastFirstBlockInPlace wrapped the block counter for data no longer than 2^36 - 32 bytes")
+			end 'reason'
+		end 'refused'
+		return lanes
+	end 'applyBehindMaskInPlace'
+
+	function authenticateRange(additionalData ByteArray, buffer ByteArray, from ElementIndex, until ElementIndex, firstLane AesWord, secondLane AesWord) returns GhashBlock
+		let (afterAdditionalHigh, afterAdditionalLow) = hashKey.absorbRange(ghashZeroWord, startLow: ghashZeroWord, data: additionalData, from: 0, until: additionalData.count())
+		let (afterCiphertextHigh, afterCiphertextLow) = hashKey.absorbRange(afterAdditionalHigh, startLow: afterAdditionalLow, data: buffer, from: from, until: until)
+		let (digestHigh, digestLow) = hashKey.finish(afterCiphertextHigh, low: afterCiphertextLow, additionalBytes: additionalData.count(), ciphertextBytes: try until - from otherwise panic("out of range"))
+		return (digestHigh xor ghashReverseBytes(firstLane as GhashWord), digestLow xor ghashReverseBytes(secondLane as GhashWord))
+	end 'authenticateRange'
 
 	export function authenticate(additionalData ByteArray, ciphertext ByteArray, firstLane AesWord, secondLane AesWord) returns GhashBlock
 		let (afterAdditionalHigh, afterAdditionalLow) = hashKey.absorb(ghashZeroWord, startLow: ghashZeroWord, data: additionalData)
@@ -345,12 +406,14 @@ public type AesGcm implements aead.Aead
 		end 'backing'
 	end 'sealInPlace'
 
-	/// Takes `buffer`'s bytes from `from` to `until` as a ciphertext followed by its 16-byte tag, checks the
-	/// tag before it writes any byte, and then decrypts the ciphertext where it is: the plaintext is left in
-	/// the bytes from `from` to `until` - 16, and the 16 bytes of the tag are unspecified. A range shorter
-	/// than a tag, or a tag that does not match, is `authenticationFailed`, one longer than the cipher takes
-	/// `plaintextTooLong`, and a nonce not of 12 bytes `invalidNonceLength`; on any error `buffer` is exactly
-	/// as given. The range is the caller's obligation (the rule of the offset forms, `aead.Aead`).
+	/// Takes `buffer`'s bytes from `from` to `until` as a ciphertext followed by its 16-byte tag and
+	/// decrypts the ciphertext where it is, in one pass with the tag's hash: the plaintext is left in the
+	/// bytes from `from` to `until` - 16, and the 16 bytes of the tag are unspecified. A tag that does not
+	/// match zeroes the bytes from `from` to `until` - 16 before `authenticationFailed` is thrown, so no
+	/// unauthenticated plaintext is given back and the ciphertext is lost. An error found before any byte
+	/// is written, a nonce not of 12 bytes (`invalidNonceLength`), a range shorter than a tag
+	/// (`authenticationFailed`) or longer than the cipher takes (`plaintextTooLong`), leaves `buffer`
+	/// exactly as given. The range is the caller's obligation (the rule of the offset forms, `aead.Aead`).
 	public function openInPlace(mutates buffer ByteArray, from ElementIndex, until ElementIndex, nonce ByteArray, additionalData ByteArray) throws aead.AeadError
 		try aead.aeadRequireNonce(nonce, nonceBytes: aesGcmNonceBytes)
 		try aead.aeadRequireRange(buffer, from: from, until: until, room: 0, limit: try aesGcmMaxPlaintextBytes + aesGcmTagBytes otherwise panic("out of range"))
@@ -364,18 +427,13 @@ public type AesGcm implements aead.Aead
 	end 'openInPlace'
 
 	// sealRangeSoftware and openRangeSoftware are the in-place forms on the bitsliced cipher, the path of a processor without
-	// the AES instructions and of the interpreter: the range is sealed or opened as a copy and written back, the open's only
-	// once its tag is right.
+	// the AES instructions and of the interpreter, on the bytes where they lie: no copy is made.
 	function sealRangeSoftware(mutates buffer ByteArray, from ElementIndex, until ElementIndex, software AesGcmSoftware, nonce ByteArray, additionalData ByteArray)
-		let plaintext = try buffer.slice(from, endIndex: until) otherwise panic("AesGcm: the range lies in the buffer")
-		aead.aeadWriteAt(buffer, at: from, bytes: software.seal(nonce, plaintext: plaintext, additionalData: additionalData))
+		software.sealInPlace(nonce, buffer: buffer, from: from, until: until, additionalData: additionalData)
 	end 'sealRangeSoftware'
 
 	function openRangeSoftware(mutates buffer ByteArray, from ElementIndex, until ElementIndex, software AesGcmSoftware, nonce ByteArray, additionalData ByteArray) throws aead.AeadError
-		let textEnd = try until - aesGcmTagBytes otherwise panic("AesGcm: the range holds a tag")
-		let ciphertext = try buffer.slice(from, endIndex: textEnd) otherwise panic("AesGcm: the range lies in the buffer")
-		let received = try buffer.slice(textEnd, endIndex: until) otherwise panic("AesGcm: the range lies in the buffer")
-		aead.aeadWriteAt(buffer, at: from, bytes: try software.open(nonce, ciphertext: ciphertext, received: received, additionalData: additionalData))
+		try software.openInPlace(nonce, buffer: buffer, from: from, until: until, additionalData: additionalData)
 	end 'openRangeSoftware'
 
 	#if arch(x64) or arch(arm64)

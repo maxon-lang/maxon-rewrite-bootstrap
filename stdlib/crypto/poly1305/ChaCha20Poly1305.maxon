@@ -19,6 +19,12 @@ let chaCha20Poly1305MaxPlaintextBytes = 274877906880
 
 let chaCha20Poly1305ZeroByte = 0 as Byte
 
+// An open in place hashes and decrypts its ciphertext in stretches of this many bytes, a whole number of ChaCha20's blocks
+// and of Poly1305's, each still in the cache when it is decrypted.
+let chaCha20Poly1305StretchBytes = 4096
+
+let chaCha20Poly1305BlockShift = 6
+
 function chaCha20Poly1305PadToBlock(mutates buffer ByteArray)
 	while buffer.count() mod chaCha20Poly1305PaddingBlockBytes != 0 'padding'
 		buffer.push(chaCha20Poly1305ZeroByte)
@@ -60,34 +66,50 @@ public type ChaCha20Poly1305 implements aead.Aead
 	public function sealInPlace(mutates buffer ByteArray, from ElementIndex, until ElementIndex, nonce ByteArray, additionalData ByteArray) throws aead.AeadError
 		try aead.aeadRequireNonce(nonce, nonceBytes: chaCha20Poly1305NonceBytes)
 		try aead.aeadRequireRange(buffer, from: from, until: until, room: chaCha20Poly1305TagBytes, limit: chaCha20Poly1305MaxPlaintextBytes)
-		applyInPlace(nonce, buffer: buffer, from: from, until: until)
+		applyInPlace(nonce, counter: chaCha20Poly1305FirstDataBlock, buffer: buffer, from: from, until: until)
 		let tag = poly1305AeadTag(oneTimeKey(nonce), additionalData: additionalData, text: buffer, from: from, until: until)
 		aead.aeadWriteAt(buffer, at: until, bytes: tag)
 	end 'sealInPlace'
 
-	/// Takes `buffer`'s bytes from `from` to `until` as a ciphertext followed by its 16-byte tag, checks the
-	/// tag before it writes any byte, and then decrypts the ciphertext where it is: the plaintext is left in
-	/// the bytes from `from` to `until` - 16, and the 16 bytes of the tag are unspecified. A range shorter
-	/// than a tag, or a tag that does not match, is `authenticationFailed`, one longer than the cipher takes
-	/// `plaintextTooLong`, and a nonce not of 12 bytes `invalidNonceLength`; on any error `buffer` is exactly
-	/// as given. The range is the caller's obligation (the rule of the offset forms, `aead.Aead`).
+	/// Takes `buffer`'s bytes from `from` to `until` as a ciphertext followed by its 16-byte tag and
+	/// decrypts the ciphertext where it is, in one pass with the tag's hash: the plaintext is left in the
+	/// bytes from `from` to `until` - 16, and the 16 bytes of the tag are unspecified. A tag that does not
+	/// match zeroes the bytes from `from` to `until` - 16 before `authenticationFailed` is thrown, so no
+	/// unauthenticated plaintext is given back and the ciphertext is lost. An error found before any byte
+	/// is written, a nonce not of 12 bytes (`invalidNonceLength`), a range shorter than a tag
+	/// (`authenticationFailed`) or longer than the cipher takes (`plaintextTooLong`), leaves `buffer`
+	/// exactly as given. The range is the caller's obligation (the rule of the offset forms, `aead.Aead`).
 	public function openInPlace(mutates buffer ByteArray, from ElementIndex, until ElementIndex, nonce ByteArray, additionalData ByteArray) throws aead.AeadError
 		try aead.aeadRequireNonce(nonce, nonceBytes: chaCha20Poly1305NonceBytes)
 		try aead.aeadRequireRange(buffer, from: from, until: until, room: 0, limit: try chaCha20Poly1305MaxPlaintextBytes + chaCha20Poly1305TagBytes otherwise panic("out of range"))
 		if (try until - from otherwise panic("out of range")) < chaCha20Poly1305TagBytes then throw aead.AeadError.authenticationFailed
 		let textEnd = try until - chaCha20Poly1305TagBytes otherwise panic("ChaCha20Poly1305: the range holds a tag")
-		let expected = poly1305AeadTag(oneTimeKey(nonce), additionalData: additionalData, text: buffer, from: from, until: textEnd)
+		// One pass: each stretch of the ciphertext is hashed and then decrypted while it is at hand, and a tag that does not
+		// match zeroes what was decrypted, so no unauthenticated plaintext is given back.
+		var mac = Poly1305Aead.start(oneTimeKey(nonce), additionalData: additionalData)
+		var at = from
+		while at < textEnd 'stretches'
+			var stretchEnd = try at + chaCha20Poly1305StretchBytes otherwise panic("out of range")
+			if stretchEnd > textEnd then stretchEnd = textEnd
+			mac.absorb(buffer, from: at, until: stretchEnd)
+			let counter = try (chaCha20Poly1305FirstDataBlock + ((at - from) shr chaCha20Poly1305BlockShift)) as chacha.ChaCha20Counter otherwise panic("ChaCha20Poly1305: the counter of a range no longer than the limit")
+			applyInPlace(nonce, counter: counter, buffer: buffer, from: at, until: stretchEnd)
+			at = stretchEnd
+		end 'stretches'
+		let expected = mac.tag(additionalData.count(), textBytes: try textEnd - from otherwise panic("out of range"))
 		let received = try buffer.slice(textEnd, endIndex: until) otherwise panic("ChaCha20Poly1305: the tag lies in the range")
-		try aead.aeadRequireTag(expected, received: received)
-		applyInPlace(nonce, buffer: buffer, from: from, until: textEnd)
+		try aead.aeadRequireTag(expected, received: received) otherwise (failure) 'forged'
+			aead.aeadZeroRange(buffer, from: from, until: textEnd)
+			throw failure
+		end 'forged'
 	end 'openInPlace'
 
 	function oneTimeKey(nonce ByteArray) returns ByteArray
 		return apply(nonce, counter: chaCha20Poly1305OneTimeKeyBlock, data: ByteArray.create(chaCha20Poly1305KeyBytes))
 	end 'oneTimeKey'
 
-	function applyInPlace(nonce ByteArray, mutates buffer ByteArray, from ElementIndex, until ElementIndex)
-		try chacha.ChaCha20.xorKeyStreamInPlace(key, nonce: nonce, counter: chaCha20Poly1305FirstDataBlock, buffer: buffer, from: from, until: until) otherwise (failure) 'refused'
+	function applyInPlace(nonce ByteArray, counter chacha.ChaCha20Counter, mutates buffer ByteArray, from ElementIndex, until ElementIndex)
+		try chacha.ChaCha20.xorKeyStreamInPlace(key, nonce: nonce, counter: counter, buffer: buffer, from: from, until: until) otherwise (failure) 'refused'
 			match failure 'reason'
 				invalidKeyLength then panic("ChaCha20Poly1305: xorKeyStreamInPlace refused a key that create accepted")
 				invalidNonceLength then panic("ChaCha20Poly1305: xorKeyStreamInPlace refused a nonce that aeadRequireNonce accepted")

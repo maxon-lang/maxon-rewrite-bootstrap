@@ -28,12 +28,14 @@ public interface Aead requires service
 	/// the cipher takes is `plaintextTooLong`, and on any error `buffer` is exactly as given. The range is
 	/// the caller's obligation (the rule of the offset forms, above).
 	function sealInPlace(mutates buffer ByteArray, from ElementIndex, until ElementIndex, nonce ByteArray, additionalData ByteArray) throws AeadError
-	/// Takes `buffer`'s bytes from `from` to `until` as a ciphertext followed by its 16-byte tag, checks the
-	/// tag before it writes any byte, and then decrypts the ciphertext where it is: the plaintext is left in
-	/// the bytes from `from` to `until` - 16, and the 16 bytes of the tag are unspecified. A range shorter
-	/// than a tag, or a tag that does not match, is `authenticationFailed`, and one longer than the cipher
-	/// takes `plaintextTooLong`; on any error `buffer` is exactly as given. The range is the caller's
-	/// obligation (the rule of the offset forms, above).
+	/// Takes `buffer`'s bytes from `from` to `until` as a ciphertext followed by its 16-byte tag and
+	/// decrypts the ciphertext where it is, in one pass with the tag's hash: the plaintext is left in the
+	/// bytes from `from` to `until` - 16, and the 16 bytes of the tag are unspecified. A tag that does not
+	/// match zeroes the bytes from `from` to `until` - 16 before `authenticationFailed` is thrown, so no
+	/// unauthenticated plaintext is given back and the ciphertext is lost. An error found before any byte
+	/// is written, a range shorter than a tag (`authenticationFailed`) or longer than the cipher takes
+	/// (`plaintextTooLong`), leaves `buffer` exactly as given. The range is the caller's obligation (the
+	/// rule of the offset forms, above).
 	function openInPlace(mutates buffer ByteArray, from ElementIndex, until ElementIndex, nonce ByteArray, additionalData ByteArray) throws AeadError
 end 'Aead'
 
@@ -66,6 +68,14 @@ export function aeadRequireRange(buffer ByteArray, from ElementIndex, until Elem
 	if from > until or until > buffer.count() or buffer.count() - until < room then panic("aead: an offset form was given a range outside its buffer, or with no room for the tag")
 	if until - from > limit then throw AeadError.plaintextTooLong
 end 'aeadRequireRange'
+
+// aeadZeroRange zeroes buffer's bytes from from to until, which lie in it: what an open in place leaves of a range whose tag
+// did not match, so that no unauthenticated plaintext is given back.
+export function aeadZeroRange(mutates buffer ByteArray, from ElementIndex, until ElementIndex)
+	for index in from upto until 'eachByte'
+		try buffer.set(index, value: 0) otherwise panic("aeadZeroRange: the range lies in the buffer")
+	end 'eachByte'
+end 'aeadZeroRange'
 
 // aeadWriteAt writes bytes over buffer's bytes from at, which lie in it.
 export function aeadWriteAt(mutates buffer ByteArray, at ElementIndex, bytes ByteArray)

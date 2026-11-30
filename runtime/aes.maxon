@@ -946,9 +946,9 @@ function aesGcmSealRange(buffer Count, from Count, until Count, keyBlock Count, 
 	__Raw.wipeStack(__Raw.calleeStackDepth(), floor: stackFloor())
 end 'aesGcmSealRange'
 
-// aesGcmOpenRange is __Builtins.aesGcmOpenRange: whether the last 16 bytes of the buffer's bytes from from to until are the
-// tag of those before them and of the additional data, and only where they are, the bytes before them opened where they
-// are: a tag that is wrong leaves every byte as it was. It wipes the pass's scratch as aesGcmSeal does.
+// aesGcmOpenRange is __Builtins.aesGcmOpenRange: the buffer's bytes from from to until - 16 opened where they are, and
+// whether the last 16 bytes are the tag of those before them and of the additional data; where they are not, the bytes
+// before them are zero. It wipes the pass's scratch as aesGcmSeal does.
 function aesGcmOpenRange(buffer Count, from Count, until Count, keyBlock Count, nonce Count, additionalData Count) returns bool
 	if from > until or until > collectionLength(buffer) or __Raw.wrappingSub(until, right: from) < aesGcmTagBytes 'range'
 		runtimeFatal(aesWrongSize)
@@ -960,9 +960,9 @@ function aesGcmOpenRange(buffer Count, from Count, until Count, keyBlock Count, 
 	return right
 end 'aesGcmOpenRange'
 
-// aesGcmRangePass is a seal or an open of the length bytes at region, in place, the tag after them: a seal hashes the cipher
-// text as aesGcmPass's does, in the same pass as the counter mode; an open hashes the cipher text first and compares the tag,
-// and runs the counter mode over the bytes only when the tag is right, so that a forgery writes nothing.
+// aesGcmRangePass is a seal or an open of the length bytes at region, in place, the tag after them, each one pass of the
+// counter mode with the hash of the cipher text stitched in, as aesGcmPass's: a seal hashes each octet after it is written,
+// an open before; an open whose tag does not match zeroes the bytes it decrypted.
 function aesGcmRangePass(region Count, length Count, keyBlock Count, nonce Count, additionalData Count, opening bool) returns bool
 	let keyBlockBytes = collectionLength(keyBlock)
 	if keyBlockBytes < aesGcmTableBytes or collectionLength(nonce) != aesGcmNonceBytes or length > aesGcmMaxMessageBytes 'sizes'
@@ -988,15 +988,18 @@ function aesGcmRangePass(region Count, length Count, keyBlock Count, nonce Count
 	let restCounter = (aesGcmFirstDataCounter + octets * aesOctetBlocks) and aesWordMask
 	let tagAt = __Raw.wrappingAdd(region, right: length)
 	if opening 'opening'
-		if length > 0 then aesGhash(table, data: region, bytes: length, accLow: accLow, accHigh: accHigh)
+		// One pass: each octet of cipher text is hashed and decrypted where it lies, its loads before its stores, and a tag
+		// that does not match zeroes what was decrypted, so no unauthenticated plain text is left.
+		if octets > 0 then aesCtrOctets(keys, rounds: rounds, nonceLow: nonceLow, nonceHigh: nonceHigh, counter: aesGcmFirstDataCounter, source: region, target: region, octets: octets, table: table, mode: aesHashOpened, accLow: accLow, accHigh: accHigh)
+		if rest > 0 'rest'
+			aesGhash(table, data: __Raw.wrappingAdd(region, right: done), bytes: rest, accLow: accLow, accHigh: accHigh)
+			aesCtrShort(keys, rounds: rounds, nonceLow: nonceLow, nonceHigh: nonceHigh, counter: restCounter, source: __Raw.wrappingAdd(region, right: done), target: __Raw.wrappingAdd(region, right: done), bytes: rest)
+		end 'rest'
 		aesGcmTag(table, additionalBytes: additionalBytes, textBytes: length, maskLow: maskLow, maskHigh: maskHigh, accLow: accLow, accHigh: accHigh)
 		let difference = (accLow xor __Raw.loadWord(tagAt, offset: 0)) or (accHigh xor __Raw.loadWord(tagAt, offset: aesHalfBlockBytes))
-		if difference != 0 then return false
-		var unusedLow = 0 as Count
-		var unusedHigh = 0 as Count
-		if octets > 0 then aesCtrOctets(keys, rounds: rounds, nonceLow: nonceLow, nonceHigh: nonceHigh, counter: aesGcmFirstDataCounter, source: region, target: region, octets: octets, table: table, mode: aesHashNone, accLow: unusedLow, accHigh: unusedHigh)
-		if rest > 0 then aesCtrShort(keys, rounds: rounds, nonceLow: nonceLow, nonceHigh: nonceHigh, counter: restCounter, source: __Raw.wrappingAdd(region, right: done), target: __Raw.wrappingAdd(region, right: done), bytes: rest)
-		return true
+		if difference == 0 then return true
+		if length > 0 then zeroRange(region, from: 0, count: zeroedSpan(0, to: length))
+		return false
 	end 'opening'
 	if octets > 0 then aesCtrOctets(keys, rounds: rounds, nonceLow: nonceLow, nonceHigh: nonceHigh, counter: aesGcmFirstDataCounter, source: region, target: region, octets: octets, table: table, mode: aesHashSealed, accLow: accLow, accHigh: accHigh)
 	if rest > 0 then aesCtrShort(keys, rounds: rounds, nonceLow: nonceLow, nonceHigh: nonceHigh, counter: restCounter, source: __Raw.wrappingAdd(region, right: done), target: __Raw.wrappingAdd(region, right: done), bytes: rest)

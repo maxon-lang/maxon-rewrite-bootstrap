@@ -304,6 +304,21 @@ type AesState
 		aesXorSlot(output, data: data, at: try at + 3 * aesBlockBytes otherwise panic("out of range"), low: self.q3, high: self.q7)
 	end 'xorBatch'
 
+	// xorBatchInPlace XORs the batch's four blocks of key stream into buffer's bytes from at, none at or past until.
+	function xorBatchInPlace(mutates buffer ByteArray, at ElementIndex, until ElementIndex)
+		aesXorSlotInPlace(buffer, at: at, until: until, low: self.q0, high: self.q4)
+		aesXorSlotInPlace(buffer, at: try at + aesBlockBytes otherwise panic("out of range"), until: until, low: self.q1, high: self.q5)
+		aesXorSlotInPlace(buffer, at: try at + 2 * aesBlockBytes otherwise panic("out of range"), until: until, low: self.q2, high: self.q6)
+		aesXorSlotInPlace(buffer, at: try at + 3 * aesBlockBytes otherwise panic("out of range"), until: until, low: self.q3, high: self.q7)
+	end 'xorBatchInPlace'
+
+	// xorBatchPastMaskInPlace is xorBatchPastMask into buffer's bytes from at, none at or past until.
+	function xorBatchPastMaskInPlace(mutates buffer ByteArray, at ElementIndex, until ElementIndex)
+		aesXorSlotInPlace(buffer, at: at, until: until, low: self.q1, high: self.q5)
+		aesXorSlotInPlace(buffer, at: try at + aesBlockBytes otherwise panic("out of range"), until: until, low: self.q2, high: self.q6)
+		aesXorSlotInPlace(buffer, at: try at + 2 * aesBlockBytes otherwise panic("out of range"), until: until, low: self.q3, high: self.q7)
+	end 'xorBatchPastMaskInPlace'
+
 	function xorBatchPastMask(mutates output ByteArray, data ByteArray)
 		aesXorSlot(output, data: data, at: 0, low: self.q1, high: self.q5)
 		aesXorSlot(output, data: data, at: aesBlockBytes, low: self.q2, high: self.q6)
@@ -665,6 +680,23 @@ function aesXorSlot(mutates output ByteArray, data ByteArray, at ElementIndex, l
 	aesXorLane(output, data: data, at: try at + aesLaneBytes otherwise panic("out of range"), lane: secondLane)
 end 'aesXorSlot'
 
+// aesXorSlotInPlace and aesXorLaneInPlace XOR a block's or a lane's key stream into buffer's bytes from at, none at or past
+// until, where they are.
+function aesXorSlotInPlace(mutates buffer ByteArray, at ElementIndex, until ElementIndex, low AesWord, high AesWord)
+	let (firstLane, secondLane) = aesSlotLanes(low, high: high)
+	aesXorLaneInPlace(buffer, at: at, until: until, lane: firstLane)
+	aesXorLaneInPlace(buffer, at: try at + aesLaneBytes otherwise panic("out of range"), until: until, lane: secondLane)
+end 'aesXorSlotInPlace'
+
+function aesXorLaneInPlace(mutates buffer ByteArray, at ElementIndex, until ElementIndex, lane AesWord)
+	for offset in 0 upto aesLaneBytes 'eachByte'
+		let index = try at + offset otherwise panic("out of range")
+		if index >= until then return
+		let pad = ((lane shr (offset * aesBitsPerByte)) and aesByteMask) as Byte
+		try buffer.set(index, value: (try buffer.get(index) otherwise panic("aes: the range lies in the buffer")) xor pad) otherwise panic("aes: the range lies in the buffer")
+	end 'eachByte'
+end 'aesXorLaneInPlace'
+
 function aesSetLane(mutates output ByteArray, at ElementIndex, lane AesWord)
 	for index in 0 upto aesLaneBytes 'eachByte'
 		let byte = ((lane shr (index * aesBitsPerByte)) and aesByteMask) as Byte
@@ -804,6 +836,28 @@ export type AesBitsliced
 		xorBatches(state, nonceLow: nonceLow, nonceMid: nonceMid, firstCounter: firstBlock, streamBlocks: streamBlocks, lead: aesMaskLeadBlocks, data: data, output: output, startBlock: aesBatchBlocks)
 		return firstBlockLanes
 	end 'xorKeyStreamPastFirstBlock'
+
+	// xorKeyStreamPastFirstBlockInPlace is xorKeyStreamPastFirstBlock of buffer's bytes from from to until, XORed where they
+	// are: no output is made.
+	export function xorKeyStreamPastFirstBlockInPlace(nonce ByteArray, counter AesCounter, mutates buffer ByteArray, from ElementIndex, until ElementIndex) returns AesPair throws AesKeyStreamError
+		if from > until then panic("aes: a range that ends before it starts")
+		let streamBlocks = try aesBlockCount(until - from) + aesMaskLeadBlocks otherwise panic("out of range")
+		let firstBlock = counter as Count
+		let (nonceLow, nonceMid) = try streamNonceWords(nonce, firstCounter: firstBlock, streamBlocks: streamBlocks)
+		var state = AesState.create()
+		encryptCounters(state, nonceLow: nonceLow, nonceMid: nonceMid, counter: firstBlock)
+		state.ortho()
+		state.xorBatchPastMaskInPlace(buffer, at: from, until: until)
+		let firstBlockLanes = state.lanes()
+		var done = aesBatchBlocks as Count
+		while done < streamBlocks 'eachBatch'
+			encryptCounters(state, nonceLow: nonceLow, nonceMid: nonceMid, counter: try firstBlock + done otherwise panic("out of range"))
+			state.ortho()
+			state.xorBatchInPlace(buffer, at: try from + ((done - aesMaskLeadBlocks) shl aesBlockShift) otherwise panic("out of range"), until: until)
+			done = try done + aesBatchBlocks otherwise panic("out of range")
+		end 'eachBatch'
+		return firstBlockLanes
+	end 'xorKeyStreamPastFirstBlockInPlace'
 
 	function streamNonceWords(nonce ByteArray, firstCounter Count, streamBlocks Count) returns AesPair throws AesKeyStreamError
 		if nonce.count() != aesNonceBytes then throw AesKeyStreamError.invalidNonceLength

@@ -1,6 +1,7 @@
 // The in-place forms of both AEADs against their copying forms: for every length from 0 to 300 at offsets 0, 1 and 13 of a
 // buffer with bytes after the tag's room, sealInPlace leaves seal's bytes in the range and the tag after it and no other byte
-// changed, and openInPlace opens them back to the plaintext; for AES-GCM on the processor's instructions where the
+// changed, and openInPlace opens them back to the plaintext, and with a tag changed throws and leaves the range zero and the
+// bytes around it as they were; for AES-GCM on the processor's instructions where the
 // processor has them (AesGcm.create) and on the bitsliced cipher (AesGcm.build), whose in-place bytes are the same; and the
 // ChaCha20 key stream XORed in place, on the vectors where the processor has them, is the portable rounds' at every length
 // and offset. Native only: the bitsliced cipher takes the interpreter seconds over these lengths, where the executable
@@ -42,6 +43,17 @@ function wrongAt(cipher Aead, offset Count, plain ByteArray, nonce ByteArray, ad
 	try cipher.openInPlace(buffer, from: offset, until: tagEnd, nonce: nonce, additionalData: additional) otherwise return 1
 	if not part(buffer, start: offset, endIndex: until).equals(plain) then return 1
 	if not part(buffer, start: tagEnd, endIndex: buffer.count()).equals(part(given, start: tagEnd, endIndex: given.count())) then return 1
+	// The same sealed bytes with the tag's first byte changed: the open throws and leaves the range it decrypted zero.
+	var forged = given.clone()
+	try cipher.sealInPlace(forged, from: offset, until: until, nonce: nonce, additionalData: additional) otherwise panic("sealed")
+	try forged.set(until, value: (try forged.get(until) otherwise panic("in range")) xor 0x80) otherwise panic("in range")
+	let before = forged.clone()
+	var refused = false
+	try cipher.openInPlace(forged, from: offset, until: tagEnd, nonce: nonce, additionalData: additional) otherwise 'forgedRefused'
+		refused = true
+	end 'forgedRefused'
+	if not refused or not part(forged, start: offset, endIndex: until).equals(ByteArray.create(plain.count())) then return 1
+	if not part(forged, start: 0, endIndex: offset).equals(part(before, start: 0, endIndex: offset)) or not part(forged, start: until, endIndex: forged.count()).equals(part(before, start: until, endIndex: before.count())) then return 1
 	return 0
 end 'wrongAt'
 

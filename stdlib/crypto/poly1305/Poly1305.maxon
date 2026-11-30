@@ -136,16 +136,41 @@ end 'poly1305Finish'
 // are, so that the text need not be copied out of its buffer.
 export function poly1305AeadTag(key ByteArray, additionalData ByteArray, text ByteArray, from ElementIndex, until ElementIndex) returns ByteArray
 	if from > until then panic("poly1305AeadTag: a range that ends before it starts")
-	let r0 = poly1305ReadHalf(key, off: 0, limit: poly1305KeyBytes) and poly1305LowClamp
-	let r1 = poly1305ReadHalf(key, off: poly1305HalfBlockBytes, limit: poly1305KeyBytes) and poly1305HighClamp
-	var lengths = ByteArray.create(poly1305BlockBytes, zeroed: false)
-	_helpers.appendOrderedWord(lengths, word: additionalData.count() as OrderedWord, width: poly1305HalfBlockBytes, order: _helpers.ByteOrder.littleEndian)
-	_helpers.appendOrderedWord(lengths, word: (until - from) as OrderedWord, width: poly1305HalfBlockBytes, order: _helpers.ByteOrder.littleEndian)
-	var (h0, h1, h2) = poly1305Absorb(r0, r1: r1, start0: poly1305ZeroWord, start1: poly1305ZeroWord, start2: poly1305ZeroWord, data: additionalData, from: 0, until: additionalData.count())
-	(h0, h1, h2) = poly1305Absorb(r0, r1: r1, start0: h0, start1: h1, start2: h2, data: text, from: from, until: until)
-	(h0, h1, h2) = poly1305Absorb(r0, r1: r1, start0: h0, start1: h1, start2: h2, data: lengths, from: 0, until: poly1305BlockBytes)
-	return poly1305Finish(key, h0: h0, h1: h1, h2: h2)
+	var mac = Poly1305Aead.start(key, additionalData: additionalData)
+	mac.absorb(text, from: from, until: until)
+	return mac.tag(additionalData.count(), textBytes: until - from)
 end 'poly1305AeadTag'
+
+// Poly1305Aead is ChaCha20-Poly1305's tag made a part at a time: the additional data padded to a block, the text's ranges
+// in order, each but the last a whole number of blocks, the last padded, and the block of the lengths, so that an open may
+// hash a stretch of the ciphertext and decrypt it while it is at hand.
+type Poly1305Aead
+	let key as ByteArray
+	let r0 as Poly1305Word
+	let r1 as Poly1305Word
+	var h0 as Poly1305Word
+	var h1 as Poly1305Word
+	var h2 as Poly1305Word
+
+	export static function start(key ByteArray, additionalData ByteArray) returns Poly1305Aead
+		let r0 = poly1305ReadHalf(key, off: 0, limit: poly1305KeyBytes) and poly1305LowClamp
+		let r1 = poly1305ReadHalf(key, off: poly1305HalfBlockBytes, limit: poly1305KeyBytes) and poly1305HighClamp
+		let (h0, h1, h2) = poly1305Absorb(r0, r1: r1, start0: poly1305ZeroWord, start1: poly1305ZeroWord, start2: poly1305ZeroWord, data: additionalData, from: 0, until: additionalData.count())
+		return Self{key: key.clone(), r0: r0, r1: r1, h0: h0, h1: h1, h2: h2}
+	end 'start'
+
+	export function absorb(mutates self, text ByteArray, from ElementIndex, until ElementIndex)
+		(h0, h1, h2) = poly1305Absorb(r0, r1: r1, start0: h0, start1: h1, start2: h2, data: text, from: from, until: until)
+	end 'absorb'
+
+	export function tag(additionalBytes Count, textBytes Count) returns ByteArray
+		var lengths = ByteArray.create(poly1305BlockBytes, zeroed: false)
+		_helpers.appendOrderedWord(lengths, word: additionalBytes as OrderedWord, width: poly1305HalfBlockBytes, order: _helpers.ByteOrder.littleEndian)
+		_helpers.appendOrderedWord(lengths, word: textBytes as OrderedWord, width: poly1305HalfBlockBytes, order: _helpers.ByteOrder.littleEndian)
+		let (f0, f1, f2) = poly1305Absorb(r0, r1: r1, start0: h0, start1: h1, start2: h2, data: lengths, from: 0, until: poly1305BlockBytes)
+		return poly1305Finish(key, h0: f0, h1: f1, h2: f2)
+	end 'tag'
+end 'Poly1305Aead'
 
 // poly1305Absorb is the accumulator h0, h1, h2 after the data's bytes from from to until, a block at a time, a short last
 // block padded with zeros to a whole one and read as a full one, as ChaCha20-Poly1305 pads each of its parts. Its block is
