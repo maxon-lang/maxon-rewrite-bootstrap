@@ -1425,7 +1425,11 @@ though its code goes on (`CompileError.halts`): an assignment of a value of anot
 refuses the type that declares it, as a refused field does, and a cycle of types (`E4014`) is reported once, at the first
 of its types. A use of a moved value (`E3102`) is all the ownership pass says of its site, as maxon says: a borrow found
 there too (`E3186`) is of a value that is gone, and a value that must be ended (one with a destructor) stays moved past
-such a use, so the end of its scope does not refuse to drop it (`E3919`). A clean body pays one compare of the error count per statement. A compile for `fix`
+such a use, so the end of its scope does not refuse to drop it (`E3919`). Some errors are provisional (`CompileError.provisional`): maxon raises them only in its semantic check, which a refusal of its
+parser keeps from running. A call of a function nothing declares (`E3004`) is dropped from a body that halted, and the ownership
+pass's dropped promise (`E3213`, `E3212`) and value that cannot be dropped (`E3919`) are dropped from a module whose pass found
+an error that halts, as a borrowed promise moved (`E3141`). A function or type that an end of another label closes
+before its body does is refused by the parser (`E2008`), the indented lines after it being the rest of its body. A clean body pays one compare of the error count per statement. A compile for `fix`
 (`Options.reportsAll`) halts nothing and runs no stage past a failure, so the first error it reports is the one to fix
 first. Lower and emit still run only on a program with no error. Which tasks run is decided by their
 inputs alone, never by what else has run, so it is the same for every executor and number of workers. Within a stage every
