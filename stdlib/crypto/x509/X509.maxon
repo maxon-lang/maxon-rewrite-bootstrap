@@ -28,7 +28,9 @@ public union X509VerifyHost
 	none
 end 'X509VerifyHost'
 
-/// A certificate's signature algorithm.
+/// A certificate's signature algorithm. `sha1WithRsaEncryption` and `unknown`, any other algorithm, parse, as
+/// in Go, so a certificate is not refused for an algorithm until its signature is checked, which refuses
+/// both (`X509VerifyError.unsupportedAlgorithm`): a trust anchor's own signature is never checked.
 public enum X509SignatureAlgorithm
 	ecdsaWithSha256
 	ecdsaWithSha384
@@ -39,6 +41,8 @@ public enum X509SignatureAlgorithm
 	rsassaPssSha384
 	rsassaPssSha512
 	ed25519
+	sha1WithRsaEncryption
+	unknown
 end 'X509SignatureAlgorithm'
 
 /// The algorithm of a certificate's public key.
@@ -251,6 +255,11 @@ let x509TrailingGapOffset = 2
 let x509OidEcdsaWithSha256 = ByteArray from [0x2A, 0x86, 0x48, 0xCE, 0x3D, 0x04, 0x03, 0x02]
 
 let x509OidEcdsaWithSha384 = ByteArray from [0x2A, 0x86, 0x48, 0xCE, 0x3D, 0x04, 0x03, 0x03]
+
+let x509OidSha1WithRsaEncryption = ByteArray from [0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x01, 0x01, 0x05]
+
+// 1.3.14.3.2.29, OIW's sha-1WithRSAEncryption, which some old certificates name for the same algorithm.
+let x509OidSha1WithRsaSignatureOiw = ByteArray from [0x2B, 0x0E, 0x03, 0x02, 0x1D]
 
 let x509OidSha256WithRsaEncryption = ByteArray from [0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x01, 0x01, 0x0B]
 
@@ -1123,8 +1132,11 @@ function x509SignatureField(inner ByteArray, outer ByteArray) returns X509Signat
 	if oid == x509OidRsassaPss 'pss'
 		return try x509PssAlgorithm(try parameters.get(0) otherwise throw X509Error.unsupportedAlgorithm)
 	end 'pss'
-	let algorithm = try x509PlainSignatureAlgorithm(oid)
-	let isRsa = algorithm == X509SignatureAlgorithm.sha256WithRsaEncryption or algorithm == X509SignatureAlgorithm.sha384WithRsaEncryption or algorithm == X509SignatureAlgorithm.sha512WithRsaEncryption
+	let algorithm = x509PlainSignatureAlgorithm(oid)
+	// An algorithm this library does not verify takes any parameters: the certificate parses, and its signature is refused
+	// where it is checked. One it knows takes the parameters its definition gives.
+	if algorithm == X509SignatureAlgorithm.unknown then return algorithm
+	let isRsa = algorithm == X509SignatureAlgorithm.sha1WithRsaEncryption or algorithm == X509SignatureAlgorithm.sha256WithRsaEncryption or algorithm == X509SignatureAlgorithm.sha384WithRsaEncryption or algorithm == X509SignatureAlgorithm.sha512WithRsaEncryption
 	if not parameters.isEmpty() and not (isRsa and x509IsNullParameters(parameters)) 'parameters'
 		throw X509Error.unsupportedAlgorithm
 	end 'parameters'
@@ -1135,14 +1147,17 @@ function x509IsNullParameters(parameters ByteArrays) returns bool
 	return parameters.count() == 1 and (parameters.get(0)) == x509ParametersNull
 end 'x509IsNullParameters'
 
-function x509PlainSignatureAlgorithm(oid ByteArray) returns X509SignatureAlgorithm throws X509Error
+// x509PlainSignatureAlgorithm is the algorithm a signature's OID names, `unknown` for one it does not name, as Go's
+// getSignatureAlgorithmFromAI never fails: parsing a certificate never fails on its signature's algorithm.
+function x509PlainSignatureAlgorithm(oid ByteArray) returns X509SignatureAlgorithm
 	if oid == x509OidEcdsaWithSha256 then return X509SignatureAlgorithm.ecdsaWithSha256
 	if oid == x509OidEcdsaWithSha384 then return X509SignatureAlgorithm.ecdsaWithSha384
 	if oid == x509OidSha256WithRsaEncryption then return X509SignatureAlgorithm.sha256WithRsaEncryption
 	if oid == x509OidSha384WithRsaEncryption then return X509SignatureAlgorithm.sha384WithRsaEncryption
 	if oid == x509OidSha512WithRsaEncryption then return X509SignatureAlgorithm.sha512WithRsaEncryption
 	if oid == x509OidEd25519 then return X509SignatureAlgorithm.ed25519
-	throw X509Error.unsupportedAlgorithm
+	if oid == x509OidSha1WithRsaEncryption or oid == x509OidSha1WithRsaSignatureOiw then return X509SignatureAlgorithm.sha1WithRsaEncryption
+	return X509SignatureAlgorithm.unknown
 end 'x509PlainSignatureAlgorithm'
 
 function x509HashAlgorithm(element ByteArray) returns sha2.HashAlgorithm throws X509Error
@@ -1713,6 +1728,9 @@ function x509CheckSignature(child Certificate, issuer Certificate) throws x509er
 		rsassaPssSha384 gives try x509VerifyRsa(key, hash: sha2.HashAlgorithm.sha384, isPss: true, message: message, signature: signature)
 		rsassaPssSha512 gives try x509VerifyRsa(key, hash: sha2.HashAlgorithm.sha512, isPss: true, message: message, signature: signature)
 		ed25519 gives try x509VerifyEd25519(key, message: message, signature: signature)
+		// Nothing verifies by SHA-1, as Go's CheckSignature refuses it (InsecureAlgorithmError), nor by an algorithm unknown.
+		sha1WithRsaEncryption or
+		unknown throws x509error.X509VerifyError.unsupportedAlgorithm
 	end 'verify'
 	if not isValid then throw x509error.X509VerifyError.badSignature
 end 'x509CheckSignature'

@@ -82,6 +82,7 @@ function tlsVerifyFailure(failure x509error.X509VerifyError) returns TlsHandshak
 		nameConstraintViolation or
 		badSignature or
 		signatureCheckLimitExceeded or
+		platformRefused or
 		invalidArgument gives TlsHandshakeError.badCertificate
 	end 'failure'
 end 'tlsVerifyFailure'

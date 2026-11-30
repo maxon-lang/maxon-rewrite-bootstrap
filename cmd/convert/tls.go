@@ -287,3 +287,24 @@ func withHandshakeGroups(c []token, groups string) []token {
 	}
 	return c
 }
+
+// addLibraryVerifyErrors puts the case of X509VerifyError that minimaxon adds to maxon's, platformRefused (README, "Where it
+// differs from Maxon"), into a library file's match that names each of maxon's: before the arm of invalidArgument that
+// follows signatureCheckLimitExceeded's, as TlsHandshakeError's tlsVerifyFailure has it, so it maps as that does.
+func addLibraryVerifyErrors(file string, lines []sourceLine) []sourceLine {
+	if libraryRoot(file) == "" {
+		return lines
+	}
+	var out []sourceLine
+	for i, l := range lines {
+		c := l.code
+		if !l.removed && i > 0 && len(c) >= 2 && c[0].text == "invalidArgument" && (c[1].text == "gives" || c[1].text == "then") {
+			p := lines[i-1].code
+			if len(p) == 2 && p[0].text == "signatureCheckLimitExceeded" && p[1].text == "or" {
+				out = append(out, written(l.indent+"platformRefused or", l.origLine)...)
+			}
+		}
+		out = append(out, l)
+	}
+	return out
+}

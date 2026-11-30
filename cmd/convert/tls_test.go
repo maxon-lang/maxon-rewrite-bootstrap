@@ -81,3 +81,17 @@ func TestConvertLibraryEntropyForHandshake(t *testing.T) {
 		})
 	}
 }
+
+// TestConvertLibraryVerifyErrors covers the case minimaxon adds to X509VerifyError: a library file's arm of invalidArgument
+// after signatureCheckLimitExceeded's takes platformRefused too, and a program's is left as it is.
+func TestConvertLibraryVerifyErrors(t *testing.T) {
+	in := "function f(e X509VerifyError) returns Count\n\treturn match e 'm'\n\t\tbadSignature or\n\t\tsignatureCheckLimitExceeded or\n\t\tinvalidArgument gives 1\n\tend 'm'\nend 'f'\n"
+	want := "function f(e X509VerifyError) returns Count\n\treturn match e 'm'\n\t\tbadSignature or\n\t\tsignatureCheckLimitExceeded or\n\t\tplatformRefused or\n\t\tinvalidArgument gives 1\n\tend 'm'\nend 'f'\n"
+	res := Convert(filepath.Join(t.TempDir(), "stdlib", "helpers", "tls", "TlsHandshakeError.maxon"), in, sourceFile)
+	if res.Text != want {
+		t.Fatalf("library: mismatch:\ngot:\n%q\nwant:\n%q", res.Text, want)
+	}
+	if res := Convert(filepath.Join(t.TempDir(), "p.maxon"), in, sourceFile); res.Text != in {
+		t.Fatalf("program: mismatch:\ngot:\n%q\nwant:\n%q", res.Text, in)
+	}
+}
