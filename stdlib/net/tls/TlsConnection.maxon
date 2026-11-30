@@ -37,6 +37,26 @@ export type TlsConnection
 			consumed = 0
 		end 'drained'
 		inbound.append(bytes)
+		try cutRecords()
+	end 'feed'
+
+	// feedOwned is feed of bytes the caller gives up, which become the bytes kept where none are, so a read's bytes are not
+	// copied before their records are cut out (TlsStream.pump).
+	export function feedOwned(mutates self, consumes bytes ByteArray) throws tlserror.TlsError
+		if failed then throw tlserror.TlsError.closed
+		if consumed == inbound.count() 'none'
+			inbound = bytes
+			consumed = 0
+			try cutRecords()
+			return
+		end 'none'
+		inbound.append(bytes)
+		try cutRecords()
+	end 'feedOwned'
+
+	// cutRecords gives every whole record kept to the endpoint, in order, and keeps the bytes of the one that has not come
+	// whole.
+	function cutRecords(mutates self) throws tlserror.TlsError
 		while (try inbound.count() - consumed otherwise panic("out of range")) >= tlsRecordHeaderBytes 'records'
 			try screenHeader()
 			let bodyBytes = _helpers.readOrderedWord(inbound, off: try consumed + tlsRecordLengthOffset otherwise panic("out of range"), width: tlsRecordFieldBytes, limit: inbound.count(), order: _helpers.ByteOrder.bigEndian) as Count
@@ -57,7 +77,7 @@ export type TlsConnection
 			inbound = tlsRecordPart(inbound, start: consumed, endIndex: inbound.count())
 			consumed = 0
 		end 'compact'
-	end 'feed'
+	end 'cutRecords'
 
 	// hasPartialRecord is whether bytes of a record that has not come whole are kept.
 	export function hasPartialRecord() returns bool
@@ -66,7 +86,13 @@ export type TlsConnection
 
 	// takeRecords appends to into every record queued to send: a handshake's flight, an alert, sealed data, a close_notify.
 	export function takeRecords(mutates self, mutates into ByteArray)
-		for record in endpoint.session().takeRecords() 'eachRecord'
+		var records = endpoint.session().takeRecords()
+		// One record to send, the bulk of a transfer, is moved into an empty into: no copy of it is made.
+		if records.count() == 1 and into.isEmpty() 'one'
+			into = records.pop()
+			return
+		end 'one'
+		for record in records 'eachRecord'
 			into.append(record)
 		end 'eachRecord'
 	end 'takeRecords'

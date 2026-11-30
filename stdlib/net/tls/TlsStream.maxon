@@ -343,7 +343,7 @@ public type TlsStream implements stream.ByteSource
 	export function pump(mutates self) throws tlserror.TlsError
 		let chunk = try readChunk()
 		if chunk.isEmpty() then throw tlserror.TlsError.truncated
-		try connection.feed(chunk) otherwise (cause) 'refused'
+		try connection.feedOwned(chunk) otherwise (cause) 'refused'
 			throw refuse(cause)
 		end 'refused'
 		try flush()

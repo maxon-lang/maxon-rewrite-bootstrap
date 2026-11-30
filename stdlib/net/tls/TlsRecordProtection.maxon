@@ -98,15 +98,22 @@ public type TlsOpenedRecord
 	end 'takePlaintext'
 end 'TlsOpenedRecord'
 
-function tlsAead(kind TlsAeadKind, key ByteArray) returns aead.Aead
+// TlsRecordAead is a record state's AEAD, by its kind, so that a record is sealed into the bytes of the record itself where
+// the AEAD writes into a buffer it is given (AesGcm.sealInto), with no sealed copy of its own to append.
+union TlsRecordAead
+	aesGcm(cipher aes.AesGcm)
+	chaCha20Poly1305(cipher poly1305.ChaCha20Poly1305)
+end 'TlsRecordAead'
+
+function tlsAead(kind TlsAeadKind, key ByteArray) returns TlsRecordAead
 	return match kind 'kind'
-		aesGcm gives try aes.AesGcm.create(key) otherwise panic("tlsAead: a key of the suite's length was refused")
-		chaCha20Poly1305 gives try poly1305.ChaCha20Poly1305.create(key) otherwise panic("tlsAead: a key of the suite's length was refused")
+		aesGcm gives TlsRecordAead.aesGcm(try aes.AesGcm.create(key) otherwise panic("tlsAead: a key of the suite's length was refused"))
+		chaCha20Poly1305 gives TlsRecordAead.chaCha20Poly1305(try poly1305.ChaCha20Poly1305.create(key) otherwise panic("tlsAead: a key of the suite's length was refused"))
 	end 'kind'
 end 'tlsAead'
 
 type TlsRecordState
-	var aead as aead.Aead
+	var aead as TlsRecordAead
 	var kind as TlsAeadKind
 	var iv as ByteArray
 	var next as TlsSequenceNumber
@@ -153,18 +160,29 @@ type TlsRecordState
 		return nonce
 	end 'xorNonce'
 
-	function seal(nonce ByteArray, plaintext ByteArray, additionalData ByteArray) returns ByteArray
-		return try aead.seal(nonce, plaintext: plaintext, additionalData: additionalData) otherwise panic("TlsRecordState: the AEAD refused a nonce or a plaintext this layer sized")
-	end 'seal'
+	// sealInto appends to record the sealed plaintext and its tag.
+	function sealInto(mutates record ByteArray, nonce ByteArray, plaintext ByteArray, additionalData ByteArray)
+		match aead 'aead'
+			aesGcm(cipher) then try cipher.sealInto(record, at: record.count(), nonce: nonce, plaintext: plaintext, additionalData: additionalData) otherwise panic("TlsRecordState: the AEAD refused a nonce or a plaintext this layer sized")
+			chaCha20Poly1305(cipher) then record.append(try cipher.seal(nonce, plaintext: plaintext, additionalData: additionalData) otherwise panic("TlsRecordState: the AEAD refused a nonce or a plaintext this layer sized"))
+		end 'aead'
+	end 'sealInto'
 
 	function open(nonce ByteArray, sealed ByteArray, additionalData ByteArray) returns ByteArray throws TlsRecordError
-		return try aead.open(nonce, sealed: sealed, additionalData: additionalData) otherwise (failure) 'refused'
+		return try openWith(nonce, sealed: sealed, additionalData: additionalData) otherwise (failure) 'refused'
 			match failure 'reason'
 				authenticationFailed then throw TlsRecordError.badRecordMac
 				default panic("TlsRecordState: the AEAD refused a nonce this layer sized")
 			end 'reason'
 		end 'refused'
 	end 'open'
+
+	function openWith(nonce ByteArray, sealed ByteArray, additionalData ByteArray) returns ByteArray throws aead.AeadError
+		return match aead 'aead'
+			aesGcm(cipher) gives try cipher.open(nonce, sealed: sealed, additionalData: additionalData)
+			chaCha20Poly1305(cipher) gives try cipher.open(nonce, sealed: sealed, additionalData: additionalData)
+		end 'aead'
+	end 'openWith'
 end 'TlsRecordState'
 
 /// One direction's TLS 1.3 record protection (RFC 8446 section 5): it seals or opens one record at
@@ -190,9 +208,12 @@ public type Tls13RecordProtection implements TlsRecordOpener
 		var inner = plaintext.clone()
 		inner.push(try contentType.rawValue as Byte otherwise panic("out of range"))
 		inner.resize(try inner.count() + paddingLength otherwise panic("out of range"))
-		let header = tlsRecordHeader(TlsContentType.applicationData, version: tlsRecordVersion, bodyBytes: try inner.count() + tlsTagBytes otherwise panic("out of range"))
-		var record = header.clone()
-		record.append(state.seal(state.xorNonce(sequenceNumber), plaintext: inner, additionalData: header))
+		let bodyBytes = try inner.count() + tlsTagBytes otherwise panic("out of range")
+		let header = tlsRecordHeader(TlsContentType.applicationData, version: tlsRecordVersion, bodyBytes: bodyBytes)
+		// The record is the header and then the sealed inner plaintext, which the AEAD writes into it: no sealed copy is made.
+		var record = ByteArray.create(try tlsRecordHeaderBytes + bodyBytes otherwise panic("out of range"), zeroed: false)
+		record.append(header)
+		state.sealInto(record, nonce: state.xorNonce(sequenceNumber), plaintext: inner, additionalData: header)
 		state.advance()
 		return record
 	end 'seal'
@@ -218,7 +239,10 @@ public type Tls13RecordProtection implements TlsRecordOpener
 		if typeIndex == 0 then throw TlsRecordError.unexpectedMessage
 		let contentType = try tlsProtectedType(tlsRecordByte(inner, offset: typeIndex - 1))
 		state.advance()
-		return TlsOpenedRecord.create(contentType, plaintext: tlsRecordPart(inner, start: 0, endIndex: typeIndex - 1))
+		// The content type and the padding are cut off the opened bytes where they are: no copy of the plaintext is made.
+		var plaintext = inner
+		plaintext.truncate(typeIndex - 1)
+		return TlsOpenedRecord.create(contentType, plaintext: plaintext)
 	end 'open'
 end 'Tls13RecordProtection'
 
@@ -242,11 +266,14 @@ public type Tls12RecordProtection implements TlsRecordOpener
 		if plaintext.count() > tlsMaxPlaintextBytes then throw TlsRecordError.recordOverflow
 		try tlsRequireContent(contentType, plaintext: plaintext)
 		let additionalData = tls12AdditionalData(sequenceNumber, contentType: contentType, plaintextBytes: plaintext.count())
-		var body = tls12ExplicitNonce(sequenceNumber, bytes: state.tls12ExplicitBytes())
-		let nonce = state.tls12Nonce(sequenceNumber, explicit: body)
-		body.append(state.seal(nonce, plaintext: plaintext, additionalData: additionalData))
-		var record = tlsRecordHeader(contentType, version: tlsRecordVersion, bodyBytes: body.count())
-		record.append(body)
+		let explicit = tls12ExplicitNonce(sequenceNumber, bytes: state.tls12ExplicitBytes())
+		let nonce = state.tls12Nonce(sequenceNumber, explicit: explicit)
+		let bodyBytes = try explicit.count() + plaintext.count() + tlsTagBytes otherwise panic("out of range")
+		// The record is the header, the explicit nonce and the sealed plaintext, which the AEAD writes into it.
+		var record = ByteArray.create(try tlsRecordHeaderBytes + bodyBytes otherwise panic("out of range"), zeroed: false)
+		record.append(tlsRecordHeader(contentType, version: tlsRecordVersion, bodyBytes: bodyBytes))
+		record.append(explicit)
+		state.sealInto(record, nonce: nonce, plaintext: plaintext, additionalData: additionalData)
 		state.advance()
 		return record
 	end 'seal'

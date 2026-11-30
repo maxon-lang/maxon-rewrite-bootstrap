@@ -116,6 +116,15 @@ public type TlsSession
 		end 'eachMessage'
 	end 'process'
 
+	// keepReceived keeps application data that came: the data itself where none is waiting, so a record's plaintext is not copied.
+	function keepReceived(mutates self, consumes data ByteArray)
+		if received.isEmpty() 'none'
+			received = data
+			return
+		end 'none'
+		received.append(data)
+	end 'keepReceived'
+
 	function isOpen() returns bool throws TlsHandshakeError
 		match health 'health'
 			broken(error) then throw error
@@ -125,9 +134,9 @@ public type TlsSession
 
 	function accept(mutates self, record ByteArray) returns bool throws TlsHandshakeError
 		let event = try input.accept(record)
-		match event 'event'
+		match consumes event 'event'
 			handshakeData then return true
-			applicationData(data) then received.append(data)
+			applicationData(data) then keepReceived(data)
 			closeNotify then closedByPeer = true
 			ignored then return false
 		end 'event'
@@ -161,9 +170,7 @@ public type TlsSession
 	end 'takeRecords'
 
 	public function takeReceived(mutates self) returns ByteArray
-		let taken = received.clone()
-		received.clear()
-		return taken
+		return exchange(received, value: ByteArray.create(0))
 	end 'takeReceived'
 
 	public function isConnected() returns bool

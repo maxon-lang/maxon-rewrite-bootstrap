@@ -163,9 +163,7 @@ export type TlsRecordWriter
 	end 'writeChangeCipherSpecOnce'
 
 	export function takeRecords(mutates self) returns ByteArrays
-		let taken = records.clone()
-		records.clear()
-		return taken
+		return exchange(records, value: ByteArrays.create(0))
 	end 'takeRecords'
 
 	function writeFragments(mutates self, contentType TlsContentType, data ByteArray) throws TlsHandshakeError
@@ -173,6 +171,14 @@ export type TlsRecordWriter
 		while true 'eachFragment'
 			var stop = try start + tlsMaxPlaintextBytes otherwise panic("out of range")
 			if stop > data.count() then stop = data.count()
+			// Data that is one fragment whole is sealed as it is, with no copy of it cut out first.
+			if start == 0 and stop == data.count() 'whole'
+				let whole = try cipher.seal(contentType, plaintext: data) otherwise (failure) 'refusedWhole'
+					throw tlsRecordFailure(failure)
+				end 'refusedWhole'
+				records.push(whole)
+				return
+			end 'whole'
 			let sealed = try cipher.seal(contentType, plaintext: tlsRecordPart(data, start: start, endIndex: stop)) otherwise (failure) 'refused'
 				throw tlsRecordFailure(failure)
 			end 'refused'
