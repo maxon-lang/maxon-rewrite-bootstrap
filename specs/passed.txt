@@ -2232,7 +2232,7 @@ duplicate-typealias.md: error.a-contested-function-alias-is-named-by-its-source-
 duplicate-typealias.md: error.non-exported-same-name-in-one-directory
 duplicate-typealias.md: error.two-file-private-exit-code-aliases-are-two-types
 duplicate-typealias.md: error.two-file-private-function-aliases-of-one-shape-are-two-types
-duplicate-typealias.md: error.two-file-private-generic-aliases-of-one-instance-are-two-types @x64-windows,x64-linux
+duplicate-typealias.md: error.two-file-private-generic-aliases-of-one-instance-are-two-types
 duplicate-typealias.md: error.two-functions-over-a-contested-generic-alias-do-not-merge
 duplicate-typealias.md: error.two-same-directory-private-aliases-with-a-declared-in-note-are-not-offered-a-cast
 duplicate-typealias.md: non-exported-same-name-crossfile
@@ -3243,7 +3243,7 @@ fixed-array.md: error.push-is-refused-off-the-declaration
 fixed-array.md: error.push-is-refused-on-a-runtime-sized-fixed-array
 fixed-array.md: error.remove-is-refused-off-the-declaration
 fixed-array.md: error.resize-is-refused-off-the-declaration
-fixed-array.md: error.same-size-aliases-are-two-brands @x64-windows,x64-linux
+fixed-array.md: error.same-size-aliases-are-two-brands
 fixed-array.md: error.set-at-a-constant-index-past-the-size-is-refused
 fixed-array.md: error.wrong-size-fixed-array-argument
 fixed-array.md: fixed-array.a-record-holding-fixed-arrays-crosses-to-a-service-and-back
@@ -3948,7 +3948,7 @@ generic-types.md: error.self-cycle-alias
 generic-types.md: error.self-cycle-alias-used
 generic-types.md: error.sizeof-of-undeclared-generic-base
 generic-types.md: error.struct-field-wrong-instance
-generic-types.md: error.two-aliases-one-instance-are-two-brands @x64-windows,x64-linux
+generic-types.md: error.two-aliases-one-instance-are-two-brands
 generic-types.md: error.type-parameter-arg-wrong-instance
 generic-types.md: error.type-parameter-arg-wrong-instance-bound
 generic-types.md: error.undeclared-generic-base-reaches-no-layout-query
@@ -4413,7 +4413,7 @@ interface-dispatch.md: dispatch-transitive-leak
 interface-dispatch.md: dispatch-void-method
 interface-dispatch.md: dispatch-with-method-args
 interface-dispatch.md: dispatch-with-print
-interface-dispatch.md: error.a-witness-argument-of-another-alias-is-refused @x64-windows,x64-linux
+interface-dispatch.md: error.a-witness-argument-of-another-alias-is-refused
 interface-dispatch.md: error.a-witness-argument-of-another-instance-is-refused
 interface-dispatch.md: error.a-witness-argument-to-a-character-formal-is-refused
 interface-dispatch.md: error.interface-return-of-a-nonconformer
@@ -6281,39 +6281,39 @@ nominal-generic-alias.md: an-inline-spelled-element-carries-no-brand
 nominal-generic-alias.md: an-unbranded-argument-fits-a-self-parameter
 nominal-generic-alias.md: an-unbranded-var-that-adopted-a-brand-reaches-that-brands-parameter
 nominal-generic-alias.md: an-xs-converts-at-a-ys-return
-nominal-generic-alias.md: error.a-bare-generic-alias-parameter-refuses-another-alias-of-its-instance @x64-windows,x64-linux
-nominal-generic-alias.md: error.a-call-result-of-a-qualified-return-wears-the-brand-it-names @x64-windows,x64-linux
-nominal-generic-alias.md: error.a-call-result-wears-the-brand-of-the-file-that-declared-the-callee @x64-windows,x64-linux
+nominal-generic-alias.md: error.a-bare-generic-alias-parameter-refuses-another-alias-of-its-instance
+nominal-generic-alias.md: error.a-call-result-of-a-qualified-return-wears-the-brand-it-names
+nominal-generic-alias.md: error.a-call-result-wears-the-brand-of-the-file-that-declared-the-callee
 nominal-generic-alias.md: error.a-cast-between-elements-of-two-ranges-is-refused
 nominal-generic-alias.md: error.a-cast-between-fixed-arrays-of-two-sizes-is-not-a-rebrand
 nominal-generic-alias.md: error.a-different-instance-returned-is-still-refused
-nominal-generic-alias.md: error.a-field-declared-with-a-qualified-alias-is-read-in-the-declaring-file @x64-windows,x64-linux
-nominal-generic-alias.md: error.a-field-declared-with-a-qualified-alias-wears-the-brand-it-names @x64-windows,x64-linux
-nominal-generic-alias.md: error.a-field-read-carries-the-fields-brand @x64-windows,x64-linux
-nominal-generic-alias.md: error.a-field-read-wears-the-brand-of-the-file-that-declared-the-field @x64-windows,x64-linux
-nominal-generic-alias.md: error.a-field-store-judges-the-value-against-the-brand-of-the-file-that-declared-the-field @x64-windows,x64-linux
+nominal-generic-alias.md: error.a-field-declared-with-a-qualified-alias-is-read-in-the-declaring-file
+nominal-generic-alias.md: error.a-field-declared-with-a-qualified-alias-wears-the-brand-it-names
+nominal-generic-alias.md: error.a-field-read-carries-the-fields-brand
+nominal-generic-alias.md: error.a-field-read-wears-the-brand-of-the-file-that-declared-the-field
+nominal-generic-alias.md: error.a-field-store-judges-the-value-against-the-brand-of-the-file-that-declared-the-field
 nominal-generic-alias.md: error.a-managed-buffer-of-one-brand-does-not-reach-another-brands-parameter
-nominal-generic-alias.md: error.a-qualified-generic-alias-parameter-is-a-rows-inside-its-body @x64-windows,x64-linux
-nominal-generic-alias.md: error.a-qualified-generic-alias-parameter-refuses-another-alias-of-its-instance @x64-windows,x64-linux
-nominal-generic-alias.md: error.a-self-parameter-of-a-declared-generic-takes-the-receivers-brand @x64-windows,x64-linux
-nominal-generic-alias.md: error.a-self-result-keeps-the-receivers-brand @x64-windows,x64-linux
-nominal-generic-alias.md: error.a-service-message-argument-of-another-brand-is-refused @x64-windows,x64-linux
-nominal-generic-alias.md: error.a-trailing-doc-comment-keeps-a-fields-brand @x64-windows,x64-linux
-nominal-generic-alias.md: error.a-union-payload-read-carries-the-payloads-brand @x64-windows,x64-linux
-nominal-generic-alias.md: error.a-union-payload-read-wears-the-brand-of-the-file-that-declared-the-union @x64-windows,x64-linux
-nominal-generic-alias.md: error.an-adopted-brand-is-the-brand-every-later-read-has @x64-windows,x64-linux
+nominal-generic-alias.md: error.a-qualified-generic-alias-parameter-is-a-rows-inside-its-body
+nominal-generic-alias.md: error.a-qualified-generic-alias-parameter-refuses-another-alias-of-its-instance
+nominal-generic-alias.md: error.a-self-parameter-of-a-declared-generic-takes-the-receivers-brand
+nominal-generic-alias.md: error.a-self-result-keeps-the-receivers-brand
+nominal-generic-alias.md: error.a-service-message-argument-of-another-brand-is-refused
+nominal-generic-alias.md: error.a-trailing-doc-comment-keeps-a-fields-brand
+nominal-generic-alias.md: error.a-union-payload-read-carries-the-payloads-brand
+nominal-generic-alias.md: error.a-union-payload-read-wears-the-brand-of-the-file-that-declared-the-union
+nominal-generic-alias.md: error.an-adopted-brand-is-the-brand-every-later-read-has
 nominal-generic-alias.md: error.an-adopted-element-is-still-range-checked
-nominal-generic-alias.md: error.an-unbranded-var-adopts-the-brand-of-its-first-branded-store @x64-windows,x64-linux
+nominal-generic-alias.md: error.an-unbranded-var-adopts-the-brand-of-its-first-branded-store
 nominal-generic-alias.md: error.as-to-a-different-instance-is-still-refused
-nominal-generic-alias.md: error.branches-storing-different-brands-are-refused-at-the-second @x64-windows,x64-linux
-nominal-generic-alias.md: error.comparing-two-brands-of-one-instance-is-refused @x64-windows,x64-linux
-nominal-generic-alias.md: error.equals-with-another-brand-is-refused @x64-windows,x64-linux
-nominal-generic-alias.md: error.match-arms-across-brands @x64-windows,x64-linux
-nominal-generic-alias.md: error.otherwise-across-brands @x64-windows,x64-linux
-nominal-generic-alias.md: error.rebind-across-brands @x64-windows,x64-linux
-nominal-generic-alias.md: error.struct-literal-field-store-across-brands @x64-windows,x64-linux
-nominal-generic-alias.md: error.union-payload-across-brands @x64-windows,x64-linux
-nominal-generic-alias.md: error.xs-into-ys-parameter @x64-windows,x64-linux
+nominal-generic-alias.md: error.branches-storing-different-brands-are-refused-at-the-second
+nominal-generic-alias.md: error.comparing-two-brands-of-one-instance-is-refused
+nominal-generic-alias.md: error.equals-with-another-brand-is-refused
+nominal-generic-alias.md: error.match-arms-across-brands
+nominal-generic-alias.md: error.otherwise-across-brands
+nominal-generic-alias.md: error.rebind-across-brands
+nominal-generic-alias.md: error.struct-literal-field-store-across-brands
+nominal-generic-alias.md: error.union-payload-across-brands
+nominal-generic-alias.md: error.xs-into-ys-parameter
 nominal-typealias.md: a-codepoint-count-compares-with-an-array-count
 nominal-typealias.md: a-json-array-length-is-a-count
 nominal-typealias.md: a-literal-decays-at-every-door
