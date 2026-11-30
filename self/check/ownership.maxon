@@ -898,8 +898,8 @@ end 'endingCall'
 let endingParts = 4 as Count
 
 // endingOf is the one way to end a value of type t that takes nothing: its one destructor without parameters (`.close()`),
-// or, for a record without destructors, the ending of its one part that cannot be dropped (`.file.close()`); none where
-// there is no single such way.
+// its `close` where it has others without parameters too (a TlsStream's closeAfterDraining), or, for a record without
+// destructors, the ending of its one part that cannot be dropped (`.file.close()`); none where there is no single such way.
 function endingOf(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, t ast.TypeID, depth Count) returns table.Option with Ending
 	if depth >= endingParts or ast.typeKind(ms.types, reads: p.types, t: t) != ast.TypeKind.record 'opaque'
 		return table.Option.none
@@ -908,16 +908,23 @@ function endingOf(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 	var ended = false
 	var nullary = ast.StringList.create(0)
 	var throwing = false
+	var closes = false
+	var closeThrows = false
 	for m in ast.typeEntry(ms.types, reads: p.types, t: orig).methods 'methods'
 		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m.func).isDestructor 'destructor'
 			ended = true
 			if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m.func).params.count() == 0 'nullary'
 				nullary.push(m.name.clone())
 				throwing = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m.func).errTy != ast.noType
+				if m.name == "close" 'close'
+					closes = true
+					closeThrows = throwing
+				end 'close'
 			end 'nullary'
 		end 'destructor'
 	end 'methods'
 	if ended 'destructors'
+		if nullary.count() > 1 and closes then return table.Option.some(Ending.make(".close()", fails: closeThrows))
 		if nullary.count() != 1 then return table.Option.none
 		for only in nullary 'only'
 			return table.Option.some(Ending.make(".{only}()", fails: throwing))

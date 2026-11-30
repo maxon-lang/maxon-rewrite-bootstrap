@@ -3,9 +3,9 @@
 // puts it back, and closes it at once where maxon's does (a refusal, a failed handshake), leaving the slot closed; a stream
 // is linear too, and its close ends it. maxon's stream holds the same peer as its handshake, to read back why the peer's
 // chain was refused, where here the handshake owns its peer alone and the stream asks the endpoint (TlsEndpoint.peerRefusal),
-// so establish and accepting take no peer; the accept settings are the listener's, lent (TlsListener.maxon). maxon's
-// closeAfterDraining, the close an HTTP transport of TLS takes, comes with that transport: a stream has one close, which the
-// compiler's fix writes where a program lets a stream die. The names, the API and the behaviour are maxon's.
+// so establish and accepting take no peer; the accept settings are the listener's, lent (TlsListener.maxon). A stream has
+// maxon's two closes as destructors, close and closeAfterDraining (an HTTP transport's, which lingers for the peer first),
+// and the compiler's fix writes close where a program lets a stream die. The names, the API and the behaviour are maxon's.
 
 /// TLS connections over sockets: the stream both `TlsClient` and `TlsListener` hand back.
 /// @category Network
@@ -225,6 +225,18 @@ public type TlsStream implements stream.ByteSource
 			closed then return
 		end 'held'
 	end 'close'
+
+	export function closeAfterDraining(destructs self)
+		if not closed 'open'
+			closed = true
+			announceClose()
+		end 'open'
+		var held = self.transport
+		match consumes held 'held'
+			open(socket) then tlsCloseSocket(socket, lingers: true)
+			closed then return
+		end 'held'
+	end 'closeAfterDraining'
 
 	// putBack puts the socket a use took out back in its slot, which the use left closed.
 	function putBack(mutates self, consumes socket net.TcpClient)
