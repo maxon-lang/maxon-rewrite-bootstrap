@@ -173,7 +173,8 @@ end 'refusesBrand'
 
 // refusesAssignedBrand refuses the value of an assignment to a variable or a field that carries another brand than the place
 // (refusesBrand). A variable of no brand takes the brand of the first value of one stored into it, in the order of the
-// source, as maxon's does, and keeps it.
+// source, as maxon's does, and keeps it. Where that first store is of another var of no brand yet, the brand is the one
+// that var settles on, which is known at the end of the function (resolveBrandLinks).
 function refusesAssignedBrand(mutates c Checker, p ast.Project, ms ast.ModuleState, target ast.NodeID, value ast.NodeID, wrong Mismatch, at diag.U32, mutates errs diag.ErrorList) returns bool
 	if not ast.mayCarryBrand(p.types, t: ast.nodeType(c.typing, node: value)) then return false
 	let k = ms.tree().kindOf(target)
@@ -186,6 +187,16 @@ function refusesAssignedBrand(mutates c Checker, p ast.Project, ms ast.ModuleSta
 	end 'notLocal'
 	let local = nameInfoOf(c.typing, node: target).local as Count
 	if c.typing.locals[local].brand == ast.noBrand 'adopts'
+		var slot as Count
+		if findLink(c, target: local as ast.LocalID, slot: slot) 'linked'
+			c.brandStores.push(BrandStore.make(local as ast.LocalID, value: value, wrong: wrong.clone(), at: at))
+			return false
+		end 'linked'
+		let source = unbrandedVar(c, e: value)
+		if source != ast.noLocal and source != local as ast.LocalID 'link'
+			c.brandLinks.push(BrandLink.make(local as ast.LocalID, source: source))
+			return false
+		end 'link'
 		c.typing.locals[local].brand = brandOf(c, p: p, ms: ms, e: value)
 		return false
 	end 'adopts'
@@ -257,3 +268,93 @@ function valueParamBrand(p ast.Project, ms ast.ModuleState, fn ast.FuncID, index
 	if fn == ast.noFunc or index >= ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).params.count() then return ast.noBrand
 	return ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).params[index].brand
 end 'valueParamBrand'
+
+enum LinkState
+	unresolved
+	resolving
+	resolved
+end 'LinkState'
+
+// BrandLink is a var of no brand, target, whose first store is of source, another var of no brand: its brand is the one
+// source settles on.
+export type BrandLink
+	var target as ast.LocalID
+	var source as ast.LocalID
+	var state as LinkState
+
+	static function make(target ast.LocalID, source ast.LocalID) returns Self
+		return Self{target: target, source: source, state: LinkState.unresolved}
+	end 'make'
+end 'BrandLink'
+
+export typealias BrandLinkList = Array with BrandLink
+
+// BrandStore is a store of value into the linked var target after its first, checked at the end of the function against
+// the brand the var settles on.
+export type BrandStore
+	var target as ast.LocalID
+	var value as ast.NodeID
+	var wrong as Mismatch
+	var at as diag.U32
+
+	static function make(target ast.LocalID, value ast.NodeID, consumes wrong Mismatch, at diag.U32) returns Self
+		return Self{target: target, value: value, wrong: wrong, at: at}
+	end 'make'
+end 'BrandStore'
+
+export typealias BrandStoreList = Array with BrandStore
+
+// unbrandedVar is the var that e names where it carries no brand yet, and noLocal otherwise.
+function unbrandedVar(c Checker, e ast.NodeID) returns ast.LocalID
+	if not c.typing.names.has(e as Count) then return ast.noLocal
+	let info = nameInfoOf(c.typing, node: e)
+	if info.kind != ast.NameKind.nameLocal or info.local == ast.noLocal then return ast.noLocal
+	if not c.typing.locals[info.local as Count].isVar or c.typing.locals[info.local as Count].brand != ast.noBrand then return ast.noLocal
+	return info.local
+end 'unbrandedVar'
+
+// findLink is whether the var target has a link in brandLinks, and sets slot to its index where it has.
+function findLink(c Checker, target ast.LocalID, sets slot Count) returns bool
+	for i in 0 upto c.brandLinks.count() 'links'
+		if c.brandLinks[i].target == target 'hit'
+			slot = i
+			return true
+		end 'hit'
+	end 'links'
+	slot = 0
+	return false
+end 'findLink'
+
+// resolveBrandLinks settles the brand of each linked var, in the order of their first stores, and checks the stores into
+// them against it, as maxon does: a var's first store carries the brand its source settles on, nothing where the source is
+// the var being settled, and then the var takes the brand of its first store that carries one.
+function resolveBrandLinks(mutates c Checker, p ast.Project, ms ast.ModuleState, mutates errs diag.ErrorList)
+	if c.brandLinks.count() == 0 then return
+	for i in 0 upto c.brandLinks.count() 'links'
+		let target = c.brandLinks[i].target
+		_ = settledBrand(c, p: p, ms: ms, local: target)
+	end 'links'
+	let stores = exchange(c.brandStores, value: BrandStoreList.create(0))
+	for store in stores 'stores'
+		_ = refusesBrand(c, p: p, ms: ms, e: store.value, expected: c.typing.locals[store.target as Count].brand, wrong: store.wrong, at: store.at, errs: errs)
+	end 'stores'
+	c.brandLinks = BrandLinkList.create(0)
+end 'resolveBrandLinks'
+
+// settledBrand is the brand the var local settles on (resolveBrandLinks).
+function settledBrand(mutates c Checker, p ast.Project, ms ast.ModuleState, local ast.LocalID) returns ast.Brand
+	var k as Count
+	if not findLink(c, target: local, slot: k) then return c.typing.locals[local as Count].brand
+	if c.brandLinks[k].state == LinkState.resolved then return c.typing.locals[local as Count].brand
+	if c.brandLinks[k].state == LinkState.resolving then return ast.noBrand
+	c.brandLinks[k].state = LinkState.resolving
+	let source = c.brandLinks[k].source
+	var b = settledBrand(c, p: p, ms: ms, local: source)
+	for store in c.brandStores 'stores'
+		if b != ast.noBrand then break 'stores'
+		if store.target == local then b = brandOf(c, p: p, ms: ms, e: store.value)
+	end 'stores'
+	c.typing.locals[local as Count].brand = b
+	c.brandLinks[k].state = LinkState.resolved
+	return b
+end 'settledBrand'

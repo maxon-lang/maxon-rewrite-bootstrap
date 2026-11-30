@@ -225,6 +225,7 @@ function checkFunction(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	c.functionBody = f.body
 	markPending(c)
 	checkBlock(c, p: p, ms: ms, body: f.body, errs: errs)
+	resolveBrandLinks(c, p: p, ms: ms, errs: errs)
 	if failedSince(errs, mark: mark) 'failed'
 		// The verify checks a body that the check found sound: what it left for the verify of one with an error would be
 		// judged against what the error refused.
