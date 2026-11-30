@@ -229,6 +229,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | a2cee304 | A declared clone in three spec tests is skipped for the recorded difference of maxon's Cloneable | 176335 | 2132 | 2099 | 1975 | 7425847 | 672.7 | 698.7 | desky x64-windows |  | 1472 |
 | 2026-11-30 | 899ae8e3 | arm64: a carry instruction's word that is the constant 0 reads the zero register | 176338 | 1703 | 1684 | 1711 | 7117352 | 659.2 | — | joyces-macbook-pro.local arm64-macos | C2 +30.8%, ms per 1000 lines +29.6% | 1022 |
 | 2026-11-30 | 0586727d | fmt: an interface's function with requires lines is set apart after another's lines too | 176353 | 2081 | 2011 | 1920 | 7426999 | 658.1 | 685.5 | desky x64-windows |  | 1395 |
+| 2026-11-30 | 685d2486 | A fix that converts a value to the anonymous 64-bit range names it FullRangeInt | 176358 | 1953 | 2005 | 1994 | 7426743 | 657.5 | 682.0 | desky x64-windows |  | 1436 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
