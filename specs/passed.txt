@@ -9341,9 +9341,24 @@ tls-record.md: tls-record.seal-tls12
 tls-record.md: tls-record.seal-tls13
 tls-record.md: tls-record.tls12-sequence-numbers
 tls-record.md: tls-record.tls13-sequence-numbers
+tls-stream.md: tls-stream.a-refused-stream-answers-closed-to-every-call @arm64-macos
+tls-stream.md: tls-stream.alpn-is-negotiated @arm64-macos
+tls-stream.md: tls-stream.alpn-is-negotiated-in-tls12 @arm64-macos
+tls-stream.md: tls-stream.an-identity-from-pem-serves-a-handshake @arm64-macos
+tls-stream.md: tls-stream.echo-tls12-only-client @arm64-macos
+tls-stream.md: tls-stream.echo-tls12-only-server @arm64-macos
+tls-stream.md: tls-stream.echo-tls13 @arm64-macos
+tls-stream.md: tls-stream.hostname-mismatch-is-refused @arm64-macos
 tls-stream.md: tls-stream.identities-accept-der-and-pem @arm64-macos
 tls-stream.md: tls-stream.identities-refuse-damaged-and-foreign-keys @arm64-macos
 tls-stream.md: tls-stream.input-that-is-not-tls-is-refused-before-its-body @arm64-macos
+tls-stream.md: tls-stream.mtls-refuses-an-untrusted-client-certificate @arm64-macos
+tls-stream.md: tls-stream.mtls-requested-accepts-anonymous @arm64-macos
+tls-stream.md: tls-stream.mtls-required-accepted @arm64-macos
+tls-stream.md: tls-stream.mtls-required-refuses-anonymous @arm64-macos
+tls-stream.md: tls-stream.server-key-types @arm64-macos
+tls-stream.md: tls-stream.untrusted-and-expired-certificates-are-refused @arm64-macos
+tls-stream.md: tls-stream.version-mismatch-is-refused @arm64-macos
 tls12-handshake-server.md: tls12-handshake-server.client-authentication
 tls12-handshake-server.md: tls12-handshake-server.client-authentication-errors
 tls12-handshake-server.md: tls12-handshake-server.client-flight-errors

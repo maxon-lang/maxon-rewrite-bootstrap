@@ -148,9 +148,17 @@ function serveEcho(mutates listener TlsListener) returns String
 		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
-	let peers = (try stream.peerCertificates() otherwise return "peerCertificates: unavailable").count()
-	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	try stream.close() otherwise ignore
+	let socketValue1 = try stream.peerCertificates() otherwise 'streamEnded'
+		stream.close()
+		return "peerCertificates: unavailable"
+	end 'streamEnded'
+	let peers = socketValue1.count()
+	let socketValue2 = try stream.protocol() otherwise 'streamEnded'
+		stream.close()
+		return "protocol: unavailable"
+	end 'streamEnded'
+	let version = socketValue2.name
+	stream.close()
 	return "served {heard} {version} peers={peers}"
 end 'serveEcho'
 
@@ -167,18 +175,22 @@ function clientTurn(options TlsClientOptions, port NetworkPort) returns String
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let reply = String.from(replyBytes)
-	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	let socketValue1 = try stream.cipherSuite() otherwise 'streamEnded'
+	let socketValue3 = try stream.protocol() otherwise 'streamEnded'
+		stream.close()
+		return "protocol: unavailable"
+	end 'streamEnded'
+	let version = socketValue3.name
+	let socketValue4 = try stream.cipherSuite() otherwise 'streamEnded'
 		stream.close()
 		return "cipherSuite: unavailable"
 	end 'streamEnded'
-	let suite = suiteName(socketValue1)
-	let socketValue2 = try stream.applicationProtocol() otherwise 'streamEnded'
+	let suite = suiteName(socketValue4)
+	let socketValue5 = try stream.applicationProtocol() otherwise 'streamEnded'
 		stream.close()
 		return "applicationProtocol: unavailable"
 	end 'streamEnded'
-	let alpn = alpnName(socketValue2)
-	try stream.close() otherwise ignore
+	let alpn = alpnName(socketValue5)
+	stream.close()
 	return "{reply} {version} {suite} alpn={alpn}"
 end 'clientTurn'
 
@@ -320,9 +332,17 @@ function serveEcho(mutates listener TlsListener) returns String
 		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
-	let peers = (try stream.peerCertificates() otherwise return "peerCertificates: unavailable").count()
-	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	try stream.close() otherwise ignore
+	let socketValue1 = try stream.peerCertificates() otherwise 'streamEnded'
+		stream.close()
+		return "peerCertificates: unavailable"
+	end 'streamEnded'
+	let peers = socketValue1.count()
+	let socketValue2 = try stream.protocol() otherwise 'streamEnded'
+		stream.close()
+		return "protocol: unavailable"
+	end 'streamEnded'
+	let version = socketValue2.name
+	stream.close()
 	return "served {heard} {version} peers={peers}"
 end 'serveEcho'
 
@@ -339,18 +359,22 @@ function clientTurn(options TlsClientOptions, port NetworkPort) returns String
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let reply = String.from(replyBytes)
-	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	let socketValue1 = try stream.cipherSuite() otherwise 'streamEnded'
+	let socketValue3 = try stream.protocol() otherwise 'streamEnded'
+		stream.close()
+		return "protocol: unavailable"
+	end 'streamEnded'
+	let version = socketValue3.name
+	let socketValue4 = try stream.cipherSuite() otherwise 'streamEnded'
 		stream.close()
 		return "cipherSuite: unavailable"
 	end 'streamEnded'
-	let suite = suiteName(socketValue1)
-	let socketValue2 = try stream.applicationProtocol() otherwise 'streamEnded'
+	let suite = suiteName(socketValue4)
+	let socketValue5 = try stream.applicationProtocol() otherwise 'streamEnded'
 		stream.close()
 		return "applicationProtocol: unavailable"
 	end 'streamEnded'
-	let alpn = alpnName(socketValue2)
-	try stream.close() otherwise ignore
+	let alpn = alpnName(socketValue5)
+	stream.close()
 	return "{reply} {version} {suite} alpn={alpn}"
 end 'clientTurn'
 
@@ -494,9 +518,17 @@ function serveEcho(mutates listener TlsListener) returns String
 		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
-	let peers = (try stream.peerCertificates() otherwise return "peerCertificates: unavailable").count()
-	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	try stream.close() otherwise ignore
+	let socketValue1 = try stream.peerCertificates() otherwise 'streamEnded'
+		stream.close()
+		return "peerCertificates: unavailable"
+	end 'streamEnded'
+	let peers = socketValue1.count()
+	let socketValue2 = try stream.protocol() otherwise 'streamEnded'
+		stream.close()
+		return "protocol: unavailable"
+	end 'streamEnded'
+	let version = socketValue2.name
+	stream.close()
 	return "served {heard} {version} peers={peers}"
 end 'serveEcho'
 
@@ -513,18 +545,22 @@ function clientTurn(options TlsClientOptions, port NetworkPort) returns String
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let reply = String.from(replyBytes)
-	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	let socketValue1 = try stream.cipherSuite() otherwise 'streamEnded'
+	let socketValue3 = try stream.protocol() otherwise 'streamEnded'
+		stream.close()
+		return "protocol: unavailable"
+	end 'streamEnded'
+	let version = socketValue3.name
+	let socketValue4 = try stream.cipherSuite() otherwise 'streamEnded'
 		stream.close()
 		return "cipherSuite: unavailable"
 	end 'streamEnded'
-	let suite = suiteName(socketValue1)
-	let socketValue2 = try stream.applicationProtocol() otherwise 'streamEnded'
+	let suite = suiteName(socketValue4)
+	let socketValue5 = try stream.applicationProtocol() otherwise 'streamEnded'
 		stream.close()
 		return "applicationProtocol: unavailable"
 	end 'streamEnded'
-	let alpn = alpnName(socketValue2)
-	try stream.close() otherwise ignore
+	let alpn = alpnName(socketValue5)
+	stream.close()
 	return "{reply} {version} {suite} alpn={alpn}"
 end 'clientTurn'
 
@@ -675,9 +711,17 @@ function serveEcho(mutates listener TlsListener) returns String
 		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
-	let peers = (try stream.peerCertificates() otherwise return "peerCertificates: unavailable").count()
-	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	try stream.close() otherwise ignore
+	let socketValue1 = try stream.peerCertificates() otherwise 'streamEnded'
+		stream.close()
+		return "peerCertificates: unavailable"
+	end 'streamEnded'
+	let peers = socketValue1.count()
+	let socketValue2 = try stream.protocol() otherwise 'streamEnded'
+		stream.close()
+		return "protocol: unavailable"
+	end 'streamEnded'
+	let version = socketValue2.name
+	stream.close()
 	return "served {heard} {version} peers={peers}"
 end 'serveEcho'
 
@@ -694,18 +738,22 @@ function clientTurn(options TlsClientOptions, port NetworkPort) returns String
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let reply = String.from(replyBytes)
-	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	let socketValue1 = try stream.cipherSuite() otherwise 'streamEnded'
+	let socketValue3 = try stream.protocol() otherwise 'streamEnded'
+		stream.close()
+		return "protocol: unavailable"
+	end 'streamEnded'
+	let version = socketValue3.name
+	let socketValue4 = try stream.cipherSuite() otherwise 'streamEnded'
 		stream.close()
 		return "cipherSuite: unavailable"
 	end 'streamEnded'
-	let suite = suiteName(socketValue1)
-	let socketValue2 = try stream.applicationProtocol() otherwise 'streamEnded'
+	let suite = suiteName(socketValue4)
+	let socketValue5 = try stream.applicationProtocol() otherwise 'streamEnded'
 		stream.close()
 		return "applicationProtocol: unavailable"
 	end 'streamEnded'
-	let alpn = alpnName(socketValue2)
-	try stream.close() otherwise ignore
+	let alpn = alpnName(socketValue5)
+	stream.close()
 	return "{reply} {version} {suite} alpn={alpn}"
 end 'clientTurn'
 
@@ -868,9 +916,17 @@ function serveEcho(mutates listener TlsListener) returns String
 		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
-	let peers = (try stream.peerCertificates() otherwise return "peerCertificates: unavailable").count()
-	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	try stream.close() otherwise ignore
+	let socketValue1 = try stream.peerCertificates() otherwise 'streamEnded'
+		stream.close()
+		return "peerCertificates: unavailable"
+	end 'streamEnded'
+	let peers = socketValue1.count()
+	let socketValue2 = try stream.protocol() otherwise 'streamEnded'
+		stream.close()
+		return "protocol: unavailable"
+	end 'streamEnded'
+	let version = socketValue2.name
+	stream.close()
 	return "served {heard} {version} peers={peers}"
 end 'serveEcho'
 
@@ -887,18 +943,22 @@ function clientTurn(options TlsClientOptions, port NetworkPort) returns String
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let reply = String.from(replyBytes)
-	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	let socketValue1 = try stream.cipherSuite() otherwise 'streamEnded'
+	let socketValue3 = try stream.protocol() otherwise 'streamEnded'
+		stream.close()
+		return "protocol: unavailable"
+	end 'streamEnded'
+	let version = socketValue3.name
+	let socketValue4 = try stream.cipherSuite() otherwise 'streamEnded'
 		stream.close()
 		return "cipherSuite: unavailable"
 	end 'streamEnded'
-	let suite = suiteName(socketValue1)
-	let socketValue2 = try stream.applicationProtocol() otherwise 'streamEnded'
+	let suite = suiteName(socketValue4)
+	let socketValue5 = try stream.applicationProtocol() otherwise 'streamEnded'
 		stream.close()
 		return "applicationProtocol: unavailable"
 	end 'streamEnded'
-	let alpn = alpnName(socketValue2)
-	try stream.close() otherwise ignore
+	let alpn = alpnName(socketValue5)
+	stream.close()
 	return "{reply} {version} {suite} alpn={alpn}"
 end 'clientTurn'
 
@@ -1057,9 +1117,17 @@ function serveEcho(mutates listener TlsListener) returns String
 		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
-	let peers = (try stream.peerCertificates() otherwise return "peerCertificates: unavailable").count()
-	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	try stream.close() otherwise ignore
+	let socketValue1 = try stream.peerCertificates() otherwise 'streamEnded'
+		stream.close()
+		return "peerCertificates: unavailable"
+	end 'streamEnded'
+	let peers = socketValue1.count()
+	let socketValue2 = try stream.protocol() otherwise 'streamEnded'
+		stream.close()
+		return "protocol: unavailable"
+	end 'streamEnded'
+	let version = socketValue2.name
+	stream.close()
 	return "served {heard} {version} peers={peers}"
 end 'serveEcho'
 
@@ -1076,18 +1144,22 @@ function clientTurn(options TlsClientOptions, port NetworkPort) returns String
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let reply = String.from(replyBytes)
-	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	let socketValue1 = try stream.cipherSuite() otherwise 'streamEnded'
+	let socketValue3 = try stream.protocol() otherwise 'streamEnded'
+		stream.close()
+		return "protocol: unavailable"
+	end 'streamEnded'
+	let version = socketValue3.name
+	let socketValue4 = try stream.cipherSuite() otherwise 'streamEnded'
 		stream.close()
 		return "cipherSuite: unavailable"
 	end 'streamEnded'
-	let suite = suiteName(socketValue1)
-	let socketValue2 = try stream.applicationProtocol() otherwise 'streamEnded'
+	let suite = suiteName(socketValue4)
+	let socketValue5 = try stream.applicationProtocol() otherwise 'streamEnded'
 		stream.close()
 		return "applicationProtocol: unavailable"
 	end 'streamEnded'
-	let alpn = alpnName(socketValue2)
-	try stream.close() otherwise ignore
+	let alpn = alpnName(socketValue5)
+	stream.close()
 	return "{reply} {version} {suite} alpn={alpn}"
 end 'clientTurn'
 
@@ -1247,9 +1319,17 @@ function serveEcho(mutates listener TlsListener) returns String
 		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
-	let peers = (try stream.peerCertificates() otherwise return "peerCertificates: unavailable").count()
-	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	try stream.close() otherwise ignore
+	let socketValue1 = try stream.peerCertificates() otherwise 'streamEnded'
+		stream.close()
+		return "peerCertificates: unavailable"
+	end 'streamEnded'
+	let peers = socketValue1.count()
+	let socketValue2 = try stream.protocol() otherwise 'streamEnded'
+		stream.close()
+		return "protocol: unavailable"
+	end 'streamEnded'
+	let version = socketValue2.name
+	stream.close()
 	return "served {heard} {version} peers={peers}"
 end 'serveEcho'
 
@@ -1266,18 +1346,22 @@ function clientTurn(options TlsClientOptions, port NetworkPort) returns String
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let reply = String.from(replyBytes)
-	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	let socketValue1 = try stream.cipherSuite() otherwise 'streamEnded'
+	let socketValue3 = try stream.protocol() otherwise 'streamEnded'
+		stream.close()
+		return "protocol: unavailable"
+	end 'streamEnded'
+	let version = socketValue3.name
+	let socketValue4 = try stream.cipherSuite() otherwise 'streamEnded'
 		stream.close()
 		return "cipherSuite: unavailable"
 	end 'streamEnded'
-	let suite = suiteName(socketValue1)
-	let socketValue2 = try stream.applicationProtocol() otherwise 'streamEnded'
+	let suite = suiteName(socketValue4)
+	let socketValue5 = try stream.applicationProtocol() otherwise 'streamEnded'
 		stream.close()
 		return "applicationProtocol: unavailable"
 	end 'streamEnded'
-	let alpn = alpnName(socketValue2)
-	try stream.close() otherwise ignore
+	let alpn = alpnName(socketValue5)
+	stream.close()
 	return "{reply} {version} {suite} alpn={alpn}"
 end 'clientTurn'
 
@@ -1457,9 +1541,17 @@ function serveEcho(mutates listener TlsListener) returns String
 		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
-	let peers = (try stream.peerCertificates() otherwise return "peerCertificates: unavailable").count()
-	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	try stream.close() otherwise ignore
+	let socketValue1 = try stream.peerCertificates() otherwise 'streamEnded'
+		stream.close()
+		return "peerCertificates: unavailable"
+	end 'streamEnded'
+	let peers = socketValue1.count()
+	let socketValue2 = try stream.protocol() otherwise 'streamEnded'
+		stream.close()
+		return "protocol: unavailable"
+	end 'streamEnded'
+	let version = socketValue2.name
+	stream.close()
 	return "served {heard} {version} peers={peers}"
 end 'serveEcho'
 
@@ -1476,18 +1568,22 @@ function clientTurn(options TlsClientOptions, port NetworkPort) returns String
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let reply = String.from(replyBytes)
-	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	let socketValue1 = try stream.cipherSuite() otherwise 'streamEnded'
+	let socketValue3 = try stream.protocol() otherwise 'streamEnded'
+		stream.close()
+		return "protocol: unavailable"
+	end 'streamEnded'
+	let version = socketValue3.name
+	let socketValue4 = try stream.cipherSuite() otherwise 'streamEnded'
 		stream.close()
 		return "cipherSuite: unavailable"
 	end 'streamEnded'
-	let suite = suiteName(socketValue1)
-	let socketValue2 = try stream.applicationProtocol() otherwise 'streamEnded'
+	let suite = suiteName(socketValue4)
+	let socketValue5 = try stream.applicationProtocol() otherwise 'streamEnded'
 		stream.close()
 		return "applicationProtocol: unavailable"
 	end 'streamEnded'
-	let alpn = alpnName(socketValue2)
-	try stream.close() otherwise ignore
+	let alpn = alpnName(socketValue5)
+	stream.close()
 	return "{reply} {version} {suite} alpn={alpn}"
 end 'clientTurn'
 
@@ -1665,9 +1761,17 @@ function serveEcho(mutates listener TlsListener) returns String
 		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
-	let peers = (try stream.peerCertificates() otherwise return "peerCertificates: unavailable").count()
-	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	try stream.close() otherwise ignore
+	let socketValue1 = try stream.peerCertificates() otherwise 'streamEnded'
+		stream.close()
+		return "peerCertificates: unavailable"
+	end 'streamEnded'
+	let peers = socketValue1.count()
+	let socketValue2 = try stream.protocol() otherwise 'streamEnded'
+		stream.close()
+		return "protocol: unavailable"
+	end 'streamEnded'
+	let version = socketValue2.name
+	stream.close()
 	return "served {heard} {version} peers={peers}"
 end 'serveEcho'
 
@@ -1684,18 +1788,22 @@ function clientTurn(options TlsClientOptions, port NetworkPort) returns String
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let reply = String.from(replyBytes)
-	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	let socketValue1 = try stream.cipherSuite() otherwise 'streamEnded'
+	let socketValue3 = try stream.protocol() otherwise 'streamEnded'
+		stream.close()
+		return "protocol: unavailable"
+	end 'streamEnded'
+	let version = socketValue3.name
+	let socketValue4 = try stream.cipherSuite() otherwise 'streamEnded'
 		stream.close()
 		return "cipherSuite: unavailable"
 	end 'streamEnded'
-	let suite = suiteName(socketValue1)
-	let socketValue2 = try stream.applicationProtocol() otherwise 'streamEnded'
+	let suite = suiteName(socketValue4)
+	let socketValue5 = try stream.applicationProtocol() otherwise 'streamEnded'
 		stream.close()
 		return "applicationProtocol: unavailable"
 	end 'streamEnded'
-	let alpn = alpnName(socketValue2)
-	try stream.close() otherwise ignore
+	let alpn = alpnName(socketValue5)
+	stream.close()
 	return "{reply} {version} {suite} alpn={alpn}"
 end 'clientTurn'
 
@@ -1853,9 +1961,17 @@ function serveEcho(mutates listener TlsListener) returns String
 		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
-	let peers = (try stream.peerCertificates() otherwise return "peerCertificates: unavailable").count()
-	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	try stream.close() otherwise ignore
+	let socketValue1 = try stream.peerCertificates() otherwise 'streamEnded'
+		stream.close()
+		return "peerCertificates: unavailable"
+	end 'streamEnded'
+	let peers = socketValue1.count()
+	let socketValue2 = try stream.protocol() otherwise 'streamEnded'
+		stream.close()
+		return "protocol: unavailable"
+	end 'streamEnded'
+	let version = socketValue2.name
+	stream.close()
 	return "served {heard} {version} peers={peers}"
 end 'serveEcho'
 
@@ -1872,18 +1988,22 @@ function clientTurn(options TlsClientOptions, port NetworkPort) returns String
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let reply = String.from(replyBytes)
-	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	let socketValue1 = try stream.cipherSuite() otherwise 'streamEnded'
+	let socketValue3 = try stream.protocol() otherwise 'streamEnded'
+		stream.close()
+		return "protocol: unavailable"
+	end 'streamEnded'
+	let version = socketValue3.name
+	let socketValue4 = try stream.cipherSuite() otherwise 'streamEnded'
 		stream.close()
 		return "cipherSuite: unavailable"
 	end 'streamEnded'
-	let suite = suiteName(socketValue1)
-	let socketValue2 = try stream.applicationProtocol() otherwise 'streamEnded'
+	let suite = suiteName(socketValue4)
+	let socketValue5 = try stream.applicationProtocol() otherwise 'streamEnded'
 		stream.close()
 		return "applicationProtocol: unavailable"
 	end 'streamEnded'
-	let alpn = alpnName(socketValue2)
-	try stream.close() otherwise ignore
+	let alpn = alpnName(socketValue5)
+	stream.close()
 	return "{reply} {version} {suite} alpn={alpn}"
 end 'clientTurn'
 
@@ -2506,9 +2626,17 @@ function serveEcho(mutates listener TlsListener) returns String
 		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
-	let peers = (try stream.peerCertificates() otherwise return "peerCertificates: unavailable").count()
-	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	try stream.close() otherwise ignore
+	let socketValue1 = try stream.peerCertificates() otherwise 'streamEnded'
+		stream.close()
+		return "peerCertificates: unavailable"
+	end 'streamEnded'
+	let peers = socketValue1.count()
+	let socketValue2 = try stream.protocol() otherwise 'streamEnded'
+		stream.close()
+		return "protocol: unavailable"
+	end 'streamEnded'
+	let version = socketValue2.name
+	stream.close()
 	return "served {heard} {version} peers={peers}"
 end 'serveEcho'
 
@@ -2525,18 +2653,22 @@ function clientTurn(options TlsClientOptions, port NetworkPort) returns String
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let reply = String.from(replyBytes)
-	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	let socketValue1 = try stream.cipherSuite() otherwise 'streamEnded'
+	let socketValue3 = try stream.protocol() otherwise 'streamEnded'
+		stream.close()
+		return "protocol: unavailable"
+	end 'streamEnded'
+	let version = socketValue3.name
+	let socketValue4 = try stream.cipherSuite() otherwise 'streamEnded'
 		stream.close()
 		return "cipherSuite: unavailable"
 	end 'streamEnded'
-	let suite = suiteName(socketValue1)
-	let socketValue2 = try stream.applicationProtocol() otherwise 'streamEnded'
+	let suite = suiteName(socketValue4)
+	let socketValue5 = try stream.applicationProtocol() otherwise 'streamEnded'
 		stream.close()
 		return "applicationProtocol: unavailable"
 	end 'streamEnded'
-	let alpn = alpnName(socketValue2)
-	try stream.close() otherwise ignore
+	let alpn = alpnName(socketValue5)
+	stream.close()
 	return "{reply} {version} {suite} alpn={alpn}"
 end 'clientTurn'
 
@@ -2693,9 +2825,17 @@ function serveEcho(mutates listener TlsListener) returns String
 		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
-	let peers = (try stream.peerCertificates() otherwise return "peerCertificates: unavailable").count()
-	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	try stream.close() otherwise ignore
+	let socketValue1 = try stream.peerCertificates() otherwise 'streamEnded'
+		stream.close()
+		return "peerCertificates: unavailable"
+	end 'streamEnded'
+	let peers = socketValue1.count()
+	let socketValue2 = try stream.protocol() otherwise 'streamEnded'
+		stream.close()
+		return "protocol: unavailable"
+	end 'streamEnded'
+	let version = socketValue2.name
+	stream.close()
 	return "served {heard} {version} peers={peers}"
 end 'serveEcho'
 
@@ -2712,18 +2852,22 @@ function clientTurn(options TlsClientOptions, port NetworkPort) returns String
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let reply = String.from(replyBytes)
-	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	let socketValue1 = try stream.cipherSuite() otherwise 'streamEnded'
+	let socketValue3 = try stream.protocol() otherwise 'streamEnded'
+		stream.close()
+		return "protocol: unavailable"
+	end 'streamEnded'
+	let version = socketValue3.name
+	let socketValue4 = try stream.cipherSuite() otherwise 'streamEnded'
 		stream.close()
 		return "cipherSuite: unavailable"
 	end 'streamEnded'
-	let suite = suiteName(socketValue1)
-	let socketValue2 = try stream.applicationProtocol() otherwise 'streamEnded'
+	let suite = suiteName(socketValue4)
+	let socketValue5 = try stream.applicationProtocol() otherwise 'streamEnded'
 		stream.close()
 		return "applicationProtocol: unavailable"
 	end 'streamEnded'
-	let alpn = alpnName(socketValue2)
-	try stream.close() otherwise ignore
+	let alpn = alpnName(socketValue5)
+	stream.close()
 	return "{reply} {version} {suite} alpn={alpn}"
 end 'clientTurn'
 
@@ -2869,9 +3013,17 @@ function serveEcho(mutates listener TlsListener) returns String
 		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
-	let peers = (try stream.peerCertificates() otherwise return "peerCertificates: unavailable").count()
-	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	try stream.close() otherwise ignore
+	let socketValue1 = try stream.peerCertificates() otherwise 'streamEnded'
+		stream.close()
+		return "peerCertificates: unavailable"
+	end 'streamEnded'
+	let peers = socketValue1.count()
+	let socketValue2 = try stream.protocol() otherwise 'streamEnded'
+		stream.close()
+		return "protocol: unavailable"
+	end 'streamEnded'
+	let version = socketValue2.name
+	stream.close()
 	return "served {heard} {version} peers={peers}"
 end 'serveEcho'
 
@@ -2888,18 +3040,22 @@ function clientTurn(options TlsClientOptions, port NetworkPort) returns String
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let reply = String.from(replyBytes)
-	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	let socketValue1 = try stream.cipherSuite() otherwise 'streamEnded'
+	let socketValue3 = try stream.protocol() otherwise 'streamEnded'
+		stream.close()
+		return "protocol: unavailable"
+	end 'streamEnded'
+	let version = socketValue3.name
+	let socketValue4 = try stream.cipherSuite() otherwise 'streamEnded'
 		stream.close()
 		return "cipherSuite: unavailable"
 	end 'streamEnded'
-	let suite = suiteName(socketValue1)
-	let socketValue2 = try stream.applicationProtocol() otherwise 'streamEnded'
+	let suite = suiteName(socketValue4)
+	let socketValue5 = try stream.applicationProtocol() otherwise 'streamEnded'
 		stream.close()
 		return "applicationProtocol: unavailable"
 	end 'streamEnded'
-	let alpn = alpnName(socketValue2)
-	try stream.close() otherwise ignore
+	let alpn = alpnName(socketValue5)
+	stream.close()
 	return "{reply} {version} {suite} alpn={alpn}"
 end 'clientTurn'
 
@@ -3756,9 +3912,17 @@ function serveEcho(mutates listener TlsListener) returns String
 		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
-	let peers = (try stream.peerCertificates() otherwise return "peerCertificates: unavailable").count()
-	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	try stream.close() otherwise ignore
+	let socketValue1 = try stream.peerCertificates() otherwise 'streamEnded'
+		stream.close()
+		return "peerCertificates: unavailable"
+	end 'streamEnded'
+	let peers = socketValue1.count()
+	let socketValue2 = try stream.protocol() otherwise 'streamEnded'
+		stream.close()
+		return "protocol: unavailable"
+	end 'streamEnded'
+	let version = socketValue2.name
+	stream.close()
 	return "served {heard} {version} peers={peers}"
 end 'serveEcho'
 
@@ -3775,18 +3939,22 @@ function clientTurn(options TlsClientOptions, port NetworkPort) returns String
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let reply = String.from(replyBytes)
-	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	let socketValue1 = try stream.cipherSuite() otherwise 'streamEnded'
+	let socketValue3 = try stream.protocol() otherwise 'streamEnded'
+		stream.close()
+		return "protocol: unavailable"
+	end 'streamEnded'
+	let version = socketValue3.name
+	let socketValue4 = try stream.cipherSuite() otherwise 'streamEnded'
 		stream.close()
 		return "cipherSuite: unavailable"
 	end 'streamEnded'
-	let suite = suiteName(socketValue1)
-	let socketValue2 = try stream.applicationProtocol() otherwise 'streamEnded'
+	let suite = suiteName(socketValue4)
+	let socketValue5 = try stream.applicationProtocol() otherwise 'streamEnded'
 		stream.close()
 		return "applicationProtocol: unavailable"
 	end 'streamEnded'
-	let alpn = alpnName(socketValue2)
-	try stream.close() otherwise ignore
+	let alpn = alpnName(socketValue5)
+	stream.close()
 	return "{reply} {version} {suite} alpn={alpn}"
 end 'clientTurn'
 
@@ -4534,8 +4702,10 @@ function serveEcho(mutates listener TlsListener) returns String
 	_ = try stream.send("echo:{heard}") otherwise (error) 'unsent'
 		return "send: {describe(error)}"
 	end 'unsent'
-	let peers = (try stream.peerCertificates() otherwise return "peerCertificates: unavailable").count()
-	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
+	let socketValue1 = try stream.peerCertificates() otherwise return "peerCertificates: unavailable"
+	let peers = socketValue1.count()
+	let socketValue2 = try stream.protocol() otherwise return "protocol: unavailable"
+	let version = socketValue2.name
 	try stream.close() otherwise ignore
 	return "served {heard} {version} peers={peers}"
 end 'serveEcho'
@@ -4551,11 +4721,12 @@ function clientTurn(options TlsClientOptions, port NetworkPort) returns String
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let reply = String.from(replyBytes)
-	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	let socketValue1 = try stream.cipherSuite() otherwise return "cipherSuite: unavailable"
-	let suite = suiteName(socketValue1)
-	let socketValue2 = try stream.applicationProtocol() otherwise return "applicationProtocol: unavailable"
-	let alpn = alpnName(socketValue2)
+	let socketValue3 = try stream.protocol() otherwise return "protocol: unavailable"
+	let version = socketValue3.name
+	let socketValue4 = try stream.cipherSuite() otherwise return "cipherSuite: unavailable"
+	let suite = suiteName(socketValue4)
+	let socketValue5 = try stream.applicationProtocol() otherwise return "applicationProtocol: unavailable"
+	let alpn = alpnName(socketValue5)
 	try stream.close() otherwise ignore
 	return "{reply} {version} {suite} alpn={alpn}"
 end 'clientTurn'
@@ -5105,9 +5276,17 @@ function serveEcho(mutates listener TlsListener) returns String
 		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
-	let peers = (try stream.peerCertificates() otherwise return "peerCertificates: unavailable").count()
-	let version = (try stream.protocol() otherwise return "protocol: unavailable").name
-	try stream.close() otherwise ignore
+	let socketValue1 = try stream.peerCertificates() otherwise 'streamEnded'
+		stream.close()
+		return "peerCertificates: unavailable"
+	end 'streamEnded'
+	let peers = socketValue1.count()
+	let socketValue2 = try stream.protocol() otherwise 'streamEnded'
+		stream.close()
+		return "protocol: unavailable"
+	end 'streamEnded'
+	let version = socketValue2.name
+	stream.close()
 	return "served {heard} {version} peers={peers}"
 end 'serveEcho'
 
