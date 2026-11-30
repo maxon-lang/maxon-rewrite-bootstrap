@@ -27,7 +27,7 @@
 
 let indexMagic = "minimaxon library names index"
 
-let indexFormat = 3 as Count
+let indexFormat = 4 as Count
 
 // indexMarginSeconds is the longest that a file system's time of last write may lag a write, which it rounds down by.
 let indexMarginSeconds = 2 as Count
@@ -315,7 +315,8 @@ function libraryWords(c Compile, known Known) returns WordSet
 	for product in known 'modules'
 		if c.laterAt(slot) 'library'
 			for word in product.words 'words'
-				if not all.has(word) then all.insert(word.clone(), value: 1)
+				let name = project.nameOfWord(word)
+				if not all.has(name) then all.insert(name, value: 1)
 			end 'words'
 		end 'library'
 		slot = after(slot)

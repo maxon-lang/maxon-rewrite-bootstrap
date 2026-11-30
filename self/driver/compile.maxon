@@ -419,7 +419,8 @@ function compileFrom(mutates p ast.Project, from Stage, memory project.SourceFil
 end 'compileFrom'
 
 // hiddenInLibrary makes each error of a program's module that a bare name is undeclared the error that maxon gives, that it
-// is hidden (E3008), where a module of the library declares the name with no visibility mark: the name is no word that
+// is hidden (E3008), where a module of the library declares the name with no visibility mark, or exports it to the library
+// alone and the program is not compiled in the library tier: the name is no word that
 // reaches the module (libscan.maxon), so the compile did not parse it, and only this, on the way to the diagnostics, reads
 // the names that the library hides, by a scan of the modules that it did not parse. A compile with no such error never scans
 // for them.
@@ -431,6 +432,7 @@ function hiddenInLibrary(mutates p ast.Project, mutates errs diag.ErrorList)
 	if not wanted then return
 	let heads = project.LibraryHeads.of(p, first: 0)
 	var hidden = WordSet.new()
+	var exported = WordSet.new()
 	var m = 0 as Count
 	for module in p.modules 'modules'
 		if module.isLibrary and module.decls.count() == 0 'unparsed'
@@ -438,6 +440,9 @@ function hiddenInLibrary(mutates p ast.Project, mutates errs diag.ErrorList)
 			for name in scan.hiddenNames() 'names'
 				if not hidden.has(name) then hidden.insert(name.clone(), value: m)
 			end 'names'
+			for name in scan.exportedNames() 'exports'
+				if not exported.has(name) then exported.insert(name.clone(), value: m)
+			end 'exports'
 		end 'unparsed'
 		m = after(m)
 	end 'modules'
@@ -446,13 +451,21 @@ function hiddenInLibrary(mutates p ast.Project, mutates errs diag.ErrorList)
 		if name == "" then continue 'errors'
 		let from = errs[i].site.module
 		if from == diag.stdlibID or ast.modIndex(from) >= p.modules.count() or p.modules[ast.modIndex(from)].isLibrary then continue 'errors'
-		let owner = match hidden.get(name) 'owner'
+		var level = ast.Visibility.unexported
+		var owner = match hidden.get(name) 'owner'
 			some(at) gives at
 			none gives p.modules.count()
 		end 'owner'
+		if owner == p.modules.count() and not p.modules[ast.modIndex(from)].stagedInLibrary 'export'
+			level = ast.Visibility.exported
+			owner = match exported.get(name) 'exporter'
+				some(at) gives at
+				none gives p.modules.count()
+			end 'exporter'
+		end 'export'
 		if owner < p.modules.count() 'hidden'
 			errs[i].code = diag.errNotExported.clone()
-			errs[i].message = ast.notVisible(p, name: name, v: ast.Visibility.unexported, owner: p.modules[owner].id, from: from)
+			errs[i].message = ast.notVisible(p, name: name, v: level, owner: p.modules[owner].id, from: from)
 			errs[i].site.offset = errs[i].unqualifiedAt
 			errs[i].unqualified = ""
 		end 'hidden'

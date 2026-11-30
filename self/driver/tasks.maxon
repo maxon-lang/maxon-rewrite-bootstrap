@@ -509,7 +509,7 @@ function reachedLibrary(c Compile, known Known, written WordSet) returns Placed
 	end 'core'
 	var slot = 0 as Count
 	for product in known 'written'
-		if c.laterAt(slot) and (not product.namesRead or writesAny(product.words, written: written)) 'reached'
+		if c.laterAt(slot) and (not product.namesRead or writesAny(product.words, written: written, libraryTier: c.options.stagesInLibrary)) 'reached'
 			try reached.set(slot, value: true) otherwise panic("driver: a slot past the compile's modules")
 		end 'reached'
 		slot = after(slot)
@@ -536,10 +536,15 @@ function reachedLibrary(c Compile, known Known, written WordSet) returns Placed
 	return reached
 end 'reachedLibrary'
 
-// writesAny is whether one of the words is among the written ones.
-function writesAny(words ast.StringList, written WordSet) returns bool
+// writesAny is whether one of the words is among the written ones: a word of an export to the library alone only where the
+// program is compiled in the library tier (libscan.maxon).
+function writesAny(words ast.StringList, written WordSet, libraryTier bool) returns bool
 	for word in words 'words'
-		if written.has(word) then return true
+		if project.isExportWord(word) 'exported'
+			if libraryTier and written.has(project.nameOfWord(word)) then return true
+		end 'exported' else if written.has(word) 'public'
+			return true
+		end 'public'
 	end 'words'
 	return false
 end 'writesAny'

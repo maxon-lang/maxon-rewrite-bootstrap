@@ -435,7 +435,14 @@ function refuseUndeclared(mutates r Resolver, p ast.Project, module diag.ModuleI
 		pushErr(errs, modID: r.modID, off: off, code: diag.errBaseNotGeneric, msg: diag.baseNotGeneric(written))
 		return 0 as Count
 	end 'base'
-	pushErr(errs, modID: r.modID, off: off, code: "E2073", msg: "module {modDisplayFor(p, modID: module)} declares no '{name}'")
+	let msg = "module {modDisplayFor(p, modID: module)} declares no '{name}'"
+	if module == diag.stdlibID 'library'
+		// The library's modules that the program does not reach are not parsed: the diagnostics look the name up among what
+		// they hide (driver, hiddenInLibrary), which needs the name.
+		diag.pushUnqualifiedError(errs, code: "E2073", message: msg, module: r.modID, offset: off, name: name.clone())
+		return 0 as Count
+	end 'library'
+	pushErr(errs, modID: r.modID, off: off, code: "E2073", msg: msg)
 	return 0 as Count
 end 'refuseUndeclared'
 

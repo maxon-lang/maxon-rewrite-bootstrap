@@ -20,7 +20,9 @@ end 'parsedWords'
 
 // addVisibleName adds the name of a top-level declaration to words where it is marked public or export (libscan.maxon).
 function addVisibleName(mutates words ast.StringList, decl ast.Decl)
-	if ast.visibilityOf(decl.visibility()) != ast.Visibility.unexported then addPlainName(words, name: decl.name())
+	let level = ast.visibilityOf(decl.visibility())
+	if level == ast.Visibility.everyone then addPlainName(words, name: decl.name())
+	if level == ast.Visibility.exported and isPlainName(decl.name()) then words.push("{project.exportMark}{decl.name()}")
 end 'addVisibleName'
 
 // addPlainName adds a top-level name to words where it is a name a program writes, which a static let's key, `Owner.name`,
@@ -37,16 +39,25 @@ function addForeignMembers(mutates words ast.StringList, module ast.Module, exte
 	if module.names.has(owner) then return
 	let primitive = owner == "int" or owner == "float" or owner == "bool" or owner == "bits"
 	for method in extension.methods 'methods'
-		if ast.visibilityOf(method.visibility) == ast.Visibility.unexported then continue 'methods'
-		words.push(owner.clone() if method.isStatic and not primitive else method.name.clone())
+		let level = ast.visibilityOf(method.visibility)
+		if level == ast.Visibility.unexported then continue 'methods'
+		words.push(markedWord(owner.clone() if method.isStatic and not primitive else method.name.clone(), level: level))
 	end 'methods'
 	for member in extension.statics 'statics'
-		if ast.visibilityOf(member.visibility) != ast.Visibility.unexported then words.push(member.name.clone() if primitive else owner.clone())
+		let level = ast.visibilityOf(member.visibility)
+		if level != ast.Visibility.unexported then words.push(markedWord(member.name.clone() if primitive else owner.clone(), level: level))
 	end 'statics'
 	for alias in extension.aliases 'aliases'
-		if ast.visibilityOf(alias.visibility) != ast.Visibility.unexported then words.push(alias.name.clone() if primitive else owner.clone())
+		let level = ast.visibilityOf(alias.visibility)
+		if level != ast.Visibility.unexported then words.push(markedWord(alias.name.clone() if primitive else owner.clone(), level: level))
 	end 'aliases'
 end 'addForeignMembers'
+
+// markedWord is the word of a name of the visibility level: an export's is marked (project.exportMark).
+function markedWord(consumes name String, level ast.Visibility) returns String
+	if level == ast.Visibility.exported then return "{project.exportMark}{name}"
+	return name
+end 'markedWord'
 
 function wordSetOf(words ast.StringList) returns WordSet
 	var set = WordSet.new()

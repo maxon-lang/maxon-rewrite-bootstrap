@@ -17,6 +17,10 @@
 // type. A static member of a primitive (`int`, `float`, `bool`, `bits`) is its own name still: a program writes it after an
 // alias of the primitive (`Integer.fromString`), whose declaration writes the primitive as a keyword or a range, no name. The members of a type that the module declares are no words: a program that has a value of the type got it from a
 // module that names this one (or wrote the type's name, which is a top-level name), so the module is reached already.
+// A word of a name or a member that the module marks export rather than public is written with exportMark before it: only a
+// program compiled in the library tier can name it (tests/library, a spec case staged there), so only such a program's
+// words reach it (driver, reachedLibrary), and a program of its own tier that names it is told it is hidden too
+// (exportedNames). A program's type of the name of an export of the library, `Conn`, so reaches nothing.
 // The module also names the library modules that its text writes before a dot and a name, by the last name of the module's path
 // or by the whole path, comments and strings read as code, and the core, which every module depends on (resolve.noteCoreDependency). The scan counts the
 // lines of every branch of a `#if`, whatever the target: a name that a branch left out for the target declares is a word
@@ -29,6 +33,9 @@ let newlineByte = 10 as Byte
 let spaceByte = 32 as Byte
 
 let hashByte = 35 as Byte
+
+// exportMark starts the word of a name that a module exports to the library alone (LibraryScan.words): no name holds it.
+export let exportMark = "^"
 
 // LibraryHead is how a text names a library module before a dot and a name: by the last name of its path (`chacha`), or by
 // the whole path (`crypto.chacha`), whose first name is the module's group.
@@ -163,8 +170,9 @@ export type LibraryScan
 	// never does.
 	export function hiddenNames() returns ast.StringList
 		var visible = NameSet.new()
-		for name in reachingNames 'visible'
-			if not visible.has(name) then visible.insert(name.clone(), value: 1)
+		for word in reachingNames 'visible'
+			let name = nameOfWord(word)
+			if not visible.has(name) then visible.insert(name, value: 1)
 		end 'visible'
 		var hidden = ast.StringList.create(0)
 		for name in names 'names'
@@ -172,6 +180,16 @@ export type LibraryScan
 		end 'names'
 		return hidden
 	end 'hiddenNames'
+
+	// exportedNames are the module's top-level names that it exports to the library alone, which a program of its own tier
+	// cannot name: the same diagnostic reads them, and the reach does not.
+	export function exportedNames() returns ast.StringList
+		var exported = ast.StringList.create(0)
+		for word in reachingNames 'reaching'
+			if isExportWord(word) then exported.push(nameOfWord(word))
+		end 'reaching'
+		return exported
+	end 'exportedNames'
 
 	// namedModules are the modules among the heads, as the project's modules, that the files may name.
 	export function namedModules(heads LibraryHeads) returns CountList
@@ -238,7 +256,8 @@ export type LibraryScan
 	function declarationAt(mutates self, text String, from Count, stop Count) returns bool
 		var at = from
 		var keywordEnd = wordEnd(text, at: at, stop: stop)
-		let visible = wordIs(text, at: at, endAt: keywordEnd, word: "export") or wordIs(text, at: at, endAt: keywordEnd, word: "public")
+		let exported = wordIs(text, at: at, endAt: keywordEnd, word: "export")
+		let visible = exported or wordIs(text, at: at, endAt: keywordEnd, word: "public")
 		if visible 'visibility'
 			at = wordAfter(text, endAt: keywordEnd, stop: stop)
 			keywordEnd = wordEnd(text, at: at, stop: stop)
@@ -251,7 +270,7 @@ export type LibraryScan
 		end 'extension'
 		if nameEnd > nameAt and declaresName(text, at: at, endAt: keywordEnd) 'declares'
 			names.push(text.sliceBytes(nameAt, endPos: nameEnd).clone())
-			if visible then reachingNames.push(text.sliceBytes(nameAt, endPos: nameEnd).clone())
+			if visible then reachingNames.push(wordOf(text.sliceBytes(nameAt, endPos: nameEnd).clone(), exported: exported))
 		end 'declares'
 		return false
 	end 'declarationAt'
@@ -263,7 +282,8 @@ export type LibraryScan
 	function memberAt(mutates self, text String, from Count, stop Count)
 		var at = from
 		var keywordEnd = wordEnd(text, at: at, stop: stop)
-		if not (wordIs(text, at: at, endAt: keywordEnd, word: "export") or wordIs(text, at: at, endAt: keywordEnd, word: "public")) 'private'
+		let exported = wordIs(text, at: at, endAt: keywordEnd, word: "export")
+		if not (exported or wordIs(text, at: at, endAt: keywordEnd, word: "public")) 'private'
 			return
 		end 'private'
 		at = wordAfter(text, endAt: keywordEnd, stop: stop)
@@ -282,7 +302,7 @@ export type LibraryScan
 		let isStaticLet = isStatic and wordIs(text, at: at, endAt: keywordEnd, word: "let")
 		if not (isFunction or isAlias or isStaticLet) then return
 		let byType = (isAlias or isStaticLet or isStatic) and not isPrimitive(owner)
-		extensionMembers.push(owner.clone() if byType else text.sliceBytes(nameAt, endPos: nameEnd).clone())
+		extensionMembers.push(wordOf(owner.clone() if byType else text.sliceBytes(nameAt, endPos: nameEnd).clone(), exported: exported))
 		owners.push(owner.clone())
 	end 'memberAt'
 
@@ -345,6 +365,23 @@ function addNew(mutates words ast.StringList, from ast.StringList, mutates seen 
 		end 'new'
 	end 'from'
 end 'addNew'
+
+// wordOf is the word of a name that a module marks export, exported, or public.
+function wordOf(consumes name String, exported bool) returns String
+	if exported then return "{exportMark}{name}"
+	return name
+end 'wordOf'
+
+// isExportWord is whether a word is that of a name that a module exports to the library alone.
+export function isExportWord(word String) returns bool
+	return word.byteLength() > 0 and word.byteAt(0) == exportMark.byteAt(0)
+end 'isExportWord'
+
+// nameOfWord is the name that a word stands for.
+export function nameOfWord(word String) returns String
+	if isExportWord(word) then return word.sliceBytes(1, endPos: word.byteLength()).clone()
+	return word.clone()
+end 'nameOfWord'
 
 // isPrimitive is whether an extension's type, as it writes it, is a primitive, whose aliases name it as a keyword or a range.
 function isPrimitive(owner String) returns bool
