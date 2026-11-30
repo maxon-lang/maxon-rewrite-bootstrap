@@ -370,6 +370,28 @@ end 'ModuleDep'
 
 export typealias ModuleDepList = Array with ModuleDep
 
+export typealias OrdinalList = Array with DeclOrdinal
+
+// ModuleIndexes are modules by their index in the project.
+export typealias ModuleIndexes = Array with Count
+
+export typealias ModuleAliasesMap = table.IntMap with OrdinalList
+
+// AliasReach is what a typealias of an instance at the top of a module names in its target: the other modules whose
+// declarations it names (modules), the module's own typealiases of instances it names (aliases), and whether it names any other
+// declaration of the module, or a name the resolve left to the check (local).
+export type AliasReach
+	export var modules as ModuleIndexes
+	export var aliases as OrdinalList
+	export var local as bool
+
+	export static function new() returns AliasReach
+		return AliasReach{modules: ModuleIndexes.create(0), aliases: OrdinalList.create(0), local: false}
+	end 'new'
+end 'AliasReach'
+
+export typealias AliasReachMap = table.IntMap with AliasReach
+
 export typealias NodeSlotMap = table.IntMap with Count
 
 // UnboundName is a name written without a module that no declaration of the module or built-in has: a name of another module
@@ -411,6 +433,13 @@ export type Resolution
 	export var extParams as NodeSlotMap
 	export var deps as ModuleDepList
 	export var depSeen as NodeBoolMap
+	// aliasDeps are, by a module of deps that the module names by typealiases of instances at its top alone, those typealiases.
+	export var aliasDeps as ModuleAliasesMap
+	// aliasReaches are, by the module's own typealiases of instances at its top, what each names, and extendsOwnTypes whether
+	// every extension of the module extends a type or an interface it declares: what a module that names it by such
+	// typealiases alone reads of it (stageReads).
+	export var aliasReaches as AliasReachMap
+	export var extendsOwnTypes as bool
 	export var captures as NodeStrListMap
 	export var unbound as UnboundNameList
 	export var memberRefs as MemberRefList
@@ -431,7 +460,7 @@ export type Resolution
 		let eps = NodeSlotMap.new()
 		let ds = NodeBoolMap.new()
 		let cm = NodeStrListMap.new()
-		return Resolution{module: module, decls: dm, modules: mm, becomeNames: bm, typeParams: tps, typeParamSlots: tpsm, extParams: eps, deps: ModuleDepList.create(0), depSeen: ds, captures: cm, unbound: UnboundNameList.create(0), memberRefs: MemberRefList.create(0), sendErrorRefs: MemberRefList.create(0), keys: NodeKeyNamesMap.new(), shadowingLocals: NodeStrMap.new()}
+		return Resolution{module: module, decls: dm, modules: mm, becomeNames: bm, typeParams: tps, typeParamSlots: tpsm, extParams: eps, deps: ModuleDepList.create(0), depSeen: ds, aliasDeps: ModuleAliasesMap.new(), aliasReaches: AliasReachMap.new(), extendsOwnTypes: true, captures: cm, unbound: UnboundNameList.create(0), memberRefs: MemberRefList.create(0), sendErrorRefs: MemberRefList.create(0), keys: NodeKeyNamesMap.new(), shadowingLocals: NodeStrMap.new()}
 	end 'new'
 
 	export function addTypeParam(mutates self, consumes tp TypeParam) returns Count
@@ -448,10 +477,53 @@ export type Resolution
 		decls.insert(node as Count, value: d)
 	end 'bindDecl'
 
+	// addDep records that the module names a declaration of dep, at offset, other than a typealias of an instance at the top of
+	// dep (addAliasDep).
 	export function addDep(mutates self, dep diag.ModuleID, offset diag.U32)
 		if dep == module or dep == diag.stdlibID then return
 		let key = dep as Count
+		if depSeen.has(key) 'seen'
+			if not aliasDeps.isEmpty() then _ = aliasDeps.remove(key)
+			return
+		end 'seen'
+		insertDep(dep, key: key, offset: offset)
+	end 'addDep'
+
+	// addAliasDep records that the module names the typealias of an instance at ordinal at the top of dep, at offset.
+	export function addAliasDep(mutates self, dep diag.ModuleID, offset diag.U32, ordinal DeclOrdinal)
+		if dep == module or dep == diag.stdlibID then return
+		let key = dep as Count
+		var slot as Count
+		if aliasDeps.find(key, slot: slot) 'aliases'
+			if aliasDeps.valueAt(slot).contains(ordinal) then return
+			var named = match consumes aliasDeps.remove(key) 'named'
+				some(list) gives list
+				none gives OrdinalList.create(0)
+			end 'named'
+			named.push(ordinal)
+			aliasDeps.insert(key, value: named)
+			return
+		end 'aliases'
 		if depSeen.has(key) then return
+		insertDep(dep, key: key, offset: offset)
+		var named = OrdinalList.create(0)
+		named.push(ordinal)
+		aliasDeps.insert(key, value: named)
+	end 'addAliasDep'
+
+	// namesWhole is whether the module names a declaration of dep other than a typealias of an instance at its top, so that what
+	// else of dep it names adds nothing to what it reads of dep.
+	export function namesWhole(dep diag.ModuleID) returns bool
+		let key = try dep as Count otherwise return false
+		return depSeen.has(key) and (aliasDeps.isEmpty() or not aliasDeps.has(key))
+	end 'namesWhole'
+
+	// noteAliasReach records what the typealias of an instance at ordinal at the top of the module names (AliasReach).
+	export function noteAliasReach(mutates self, ordinal DeclOrdinal, consumes reach AliasReach)
+		aliasReaches.insert(ordinal as Count, value: reach)
+	end 'noteAliasReach'
+
+	function insertDep(mutates self, dep diag.ModuleID, key Count, offset diag.U32)
 		depSeen.insert(key, value: true)
 		let entry = ModuleDep.make(dep, offset: offset)
 		deps.push(entry)
@@ -469,7 +541,7 @@ export type Resolution
 				break 'ins'
 			end 'done'
 		end 'ins'
-	end 'addDep'
+	end 'insertDep'
 end 'Resolution'
 
 export typealias NodeJumpMap = table.IntMap with NodeID

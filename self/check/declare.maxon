@@ -584,7 +584,7 @@ function declareDecl(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 		interfaceDecl(ifd) then declareInterfaceMembers(c, p: p, ms: ms, ifd: ifd, tid: declTypeOf(p, ms: ms, ref: ref), errs: errs)
 		extensionDecl(xd) then declareExtension(c, p: p, ms: ms, xd: xd, declared: declared, errs: errs)
 		constDecl(_) then break
-		aliasDecl(ad) then declareElemBrand(p, ms: ms, ad: ad, ref: ref)
+		aliasDecl(_) then break
 	end 'k'
 end 'declareDecl'
 

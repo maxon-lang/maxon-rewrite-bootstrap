@@ -583,6 +583,60 @@ end 'setDeclConst'
 
 typealias Reached = Array with bool
 
+// stageReads appends to reads the modules whose stages from the declare on the stages of module m wait on, and to shown those
+// whose public text stands for their summary in m's key and summary. A module that m names by typealiases of instances at its
+// top alone is read only for the types its aliases stage gives them, which m's aliases stage waits on, and for what the
+// declarations their targets name are, which their modules' stages make: m's stages wait on those modules instead, unless a
+// target names another declaration of the module, or the module extends a type or an interface it does not declare, which
+// code in m would see (README, "The modules phase").
+export function stageReads(p Project, m Count, mutates reads ModuleIndexes, mutates shown ModuleIndexes)
+	let res = try p.resolutions.get(m) otherwise panic("a module past the resolutions")
+	for dep in res.deps 'deps'
+		let d = modIndex(dep.module)
+		var slot as Count
+		if res.aliasDeps.find(try dep.module as Count otherwise panic("a module named by none of its handles"), slot: slot) 'aliases'
+			var reached = ModuleIndexes.create(0)
+			if aliasReach(p, module: d, aliases: res.aliasDeps.valueAt(slot), reached: reached) 'reach'
+				for k in reached 'reached'
+					pushModule(reads, m: k)
+				end 'reached'
+				shown.push(d)
+				continue 'deps'
+			end 'reach'
+		end 'aliases'
+		pushModule(reads, m: d)
+	end 'deps'
+end 'stageReads'
+
+// aliasReach appends to reached the modules whose declarations the targets of the typealiases aliases of module name, and of
+// the module's own typealiases of instances that they name, and is whether those targets name no other declaration of the
+// module and the module extends only types and interfaces it declares.
+function aliasReach(p Project, module Count, aliases OrdinalList, mutates reached ModuleIndexes) returns bool
+	let res = try p.resolutions.get(module) otherwise panic("a module past the resolutions")
+	if not res.extendsOwnTypes then return false
+	var pending = aliases.clone()
+	var visited = OrdinalList.create(0)
+	while pending.count() > 0 'aliases'
+		let ord = pending.pop()
+		if visited.contains(ord) then continue 'aliases'
+		visited.push(ord)
+		var slot as Count
+		if not res.aliasReaches.find(ord as Count, slot: slot) 'unrecorded'
+			panic("the typealias at ordinal {ord} of module {module}, which another module names, has no reach recorded by its resolve")
+		end 'unrecorded'
+		if res.aliasReaches.valueAt(slot).local then return false
+		for k in res.aliasReaches.valueAt(slot).modules 'modules'
+			pushModule(reached, m: k)
+		end 'modules'
+		pending.append(res.aliasReaches.valueAt(slot).aliases)
+	end 'aliases'
+	return true
+end 'aliasReach'
+
+function pushModule(mutates modules ModuleIndexes, m Count)
+	if not modules.contains(m) then modules.push(m)
+end 'pushModule'
+
 // moduleReads are the slots whose shapes the stages of module m read, of a compile of the modules from first on: those of
 // the modules it names, directly or through others, whose stages its own wait on, and of the modules an earlier compile
 // compiled, which are done.

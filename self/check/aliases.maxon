@@ -1,7 +1,5 @@
 typealias DeclRefList = Array with ast.DeclRef
 
-export typealias OrdinalList = Array with ast.DeclOrdinal
-
 let aliasUnvisited = 0 as Byte
 
 let aliasVisiting = 1 as Byte
@@ -13,18 +11,18 @@ type AliasWalk
 	// state is by the typealias's place among the module's declarations.
 	export var state as ByteArray
 	// path is the typealiases being visited, outermost first.
-	export var path as OrdinalList
+	export var path as ast.OrdinalList
 	// via is where the typealias being visited is named by the one that names it: where a cycle that it closes is reported.
 	export var via as diag.U32
 
 	static function make(declCount Count) returns AliasWalk
-		return AliasWalk{state: ByteArray.create(declCount), path: OrdinalList.create(0), via: 0 as diag.U32}
+		return AliasWalk{state: ByteArray.create(declCount), path: ast.OrdinalList.create(0), via: 0 as diag.U32}
 	end 'make'
 end 'AliasWalk'
 
 // positionIn is where the declaration at ord is among those of a path of declarations that is being visited, or the end
 // of the path where it is not.
-function positionIn(path OrdinalList, ord ast.DeclOrdinal) returns Count
+function positionIn(path ast.OrdinalList, ord ast.DeclOrdinal) returns Count
 	for i in 0 upto path.count() 'find'
 		if path[i] == ord then return i
 	end 'find'
@@ -33,7 +31,7 @@ end 'positionIn'
 
 // aliasCycle spells the loop that visiting the typealias at ord closes, from the first alias of path that is it: one
 // name for an alias that names itself, else each alias in turn and the first again.
-function aliasCycle(m ast.Module, path OrdinalList, ord ast.DeclOrdinal) returns String
+function aliasCycle(m ast.Module, path ast.OrdinalList, ord ast.DeclOrdinal) returns String
 	let first = positionIn(path, ord: ord)
 	var names = ast.StringList.create(0)
 	for i in first upto path.count() 'each'
@@ -48,22 +46,8 @@ function aliasCycle(m ast.Module, path OrdinalList, ord ast.DeclOrdinal) returns
 	return String.from(buf)
 end 'aliasCycle'
 
-// isInstanceAlias is whether the declaration is a typealias of an instance.
-function isInstanceAlias(p ast.Project, ref ast.DeclRef) returns bool
-	return match ast.moduleDecl(p, ref: ref) 'd'
-		aliasDecl(a) gives ast.aliasNamesInstance(a)
-		funcDecl(_) gives false
-		constDecl(_) gives false
-		typeDecl(_) gives false
-		enumDecl(_) gives false
-		unionDecl(_) gives false
-		interfaceDecl(_) gives false
-		extensionDecl(_) gives false
-	end 'd'
-end 'isInstanceAlias'
-
 function pushIfInstanceAlias(p ast.Project, consumes ref ast.DeclRef, off diag.U32, mutates out DeclRefList, mutates offs ast.U32List)
-	if isInstanceAlias(p, ref: ref) 'alias'
+	if ast.isInstanceAlias(p, ref: ref) 'alias'
 		out.push(ref)
 		offs.push(off)
 	end 'alias'
@@ -237,9 +221,11 @@ function declareVisitedAlias(mutates w AliasWalk, mutates c Checker, p ast.Proje
 		if not ast.declType(p, ms: ms, ref: dep).isSome() then return
 	end 'deps'
 	declareAlias(c, p: p, ms: ms, a: a, ref: ref, errs: errs)
+	declareElemBrand(p, ms: ms, ad: a, ref: ref)
 end 'declareVisitedAlias'
 
-// declareAliases gives each typealias of an instance that the module declares its type, after the typealiases it names.
+// declareAliases gives each typealias of an instance that the module declares its type, and the brand of its elements, after
+// the typealiases it names: all that a module that names it reads of it (ast.stageReads).
 // A typealias of another module that it names is done already: the module graph has no cycle, and the module's aliases
 // stage waits for those of the modules it names. The module's own go in source order, each after the ones it names, and
 // a typealias that names itself through others is refused.
@@ -249,7 +235,7 @@ export function declareAliases(mutates c Checker, p ast.Project, mutates ms ast.
 	var w = AliasWalk.make(p.modules[c.modIdx].decls.count())
 	for i in 0 upto p.modules[c.modIdx].decls.count() 'each'
 		let ord = try i as ast.DeclOrdinal otherwise panic("too many declarations")
-		if isInstanceAlias(p, ref: ast.DeclRef.make(c.modID, ordinal: ord)) and not ast.isRefusedExtensionAlias(ms.tables, ordinal: ord) 'alias'
+		if ast.isInstanceAlias(p, ref: ast.DeclRef.make(c.modID, ordinal: ord)) and not ast.isRefusedExtensionAlias(ms.tables, ordinal: ord) 'alias'
 			visitAlias(w, c: c, p: p, ms: ms, ord: ord, errs: errs)
 		end 'alias'
 	end 'each'

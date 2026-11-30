@@ -779,7 +779,7 @@ function inlineTask(c Compile, mutates work ModuleWork, m Count, known Known, in
 	optimizer.clock = exchange(timing.lower, value: table.PhaseClock.off())
 	inlineModule(c, work: work, p: view, ms: ms, m: m, known: known, fns: fns, optimizer: optimizer, timing: timing)
 	if c.cache.enabled() 'summary'
-		let summary = summaryOf(c, p: view, m: m, own: work.digests, leaves: leafDigest(view, ms: ms, fns: fns, leaves: work.leaves), summaries: summariesOf(known))
+		let summary = summaryOf(c, p: view, m: m, own: work.digests, leaves: leafDigest(view, ms: ms, fns: fns, leaves: work.leaves), summaries: summariesOf(known), shown: shownOf(known))
 		if (work.found.isSome() or work.speculated) and not summary.equals(work.digests.summary) 'differs'
 			if not c.cache.speculates 'fault'
 				panic("driver: module {m} ({work.home.path()}) makes another summary than the build cache's entry under its key holds, so its key leaves out something its summary reads")
@@ -787,7 +787,7 @@ function inlineTask(c Compile, mutates work ModuleWork, m Count, known Known, in
 			work.mispredicted = true
 		end 'differs'
 		if not work.found.isSome() 'kept'
-			writeSpeculation(c.cache.dir, key: speculationKey(c, p: view, m: m, own: work.digests, summaries: summariesOf(known)), summary: summary)
+			writeSpeculation(c.cache.dir, key: speculationKey(c, p: view, m: m, own: work.digests, summaries: summariesOf(known), shown: shownOf(known)), summary: summary)
 		end 'kept'
 		work.digests.summary = summary
 	end 'summary'
@@ -866,7 +866,7 @@ function emitModule(c Compile, mutates work ModuleWork, known Known, inputs ast.
 	var view as ast.Project
 	var ms = lendTask(c, work: work, stage: Stage.emit, lent: ast.Lent.tables, known: known, inputs: inputs, view: view)
 	if c.cache.enabled() and not work.found.isSome() 'probe'
-		work.key = keyOf(c, p: view, m: m, own: work.digests, summaries: summariesOf(known))
+		work.key = keyOf(c, p: view, m: m, own: work.digests, summaries: summariesOf(known), shown: shownOf(known))
 		work.found = readEntry(c.cache, key: work.key)
 		if work.found.isSome() and not c.cache.verifies 'hit'
 			work.unit = unitOf(work.found, dir: c.cache.dir, key: work.key)
@@ -903,16 +903,18 @@ type Relowering implements backend.SourceForms
 end 'Relowering'
 
 // Ordered is what the order decides: the order the stages that read the modules a module names visit them in, the modules
-// each names, by module, what the declarations of every module decide about the program's entry function, and how each
+// each names, by module, whose aliases stages its aliases stage waits on, and those whose stages its later stages wait on
+// (ast.stageReads), what the declarations of every module decide about the program's entry function, and how each
 // module's check starts, by its place among the modules the compile compiles.
 type Ordered
 	var order as check.ModuleOrder
 	var deps as ModuleDeps
+	var reads as ModuleDeps
 	var plan as check.EntryPlan
 	var starts as Array with CheckStart
 
-	static function make(consumes order check.ModuleOrder, consumes deps ModuleDeps, consumes plan check.EntryPlan, consumes starts Array with CheckStart) returns Ordered
-		return Ordered{order: order, deps: deps, plan: plan, starts: starts}
+	static function make(consumes order check.ModuleOrder, consumes deps ModuleDeps, consumes reads ModuleDeps, consumes plan check.EntryPlan, consumes starts Array with CheckStart) returns Ordered
+		return Ordered{order: order, deps: deps, reads: reads, plan: plan, starts: starts}
 	end 'make'
 end 'Ordered'
 
@@ -947,7 +949,7 @@ function orderedOf(c Compile, view ast.Project, graph project.Graph, known Known
 		start.checked = exchange(plans[slot].checked, value: FoundChecked.none)
 		starts.push(start)
 	end 'modules'
-	return Ordered.make(order, deps: moduleDeps(view), plan: plan, starts: starts)
+	return Ordered.make(order, deps: moduleDeps(view), reads: moduleStageReads(view), plan: plan, starts: starts)
 end 'orderedOf'
 
 // reachedModules is, by module of p, whether the compile compiles it past its resolve: every module of the program, or, in a
@@ -998,28 +1000,44 @@ function moduleDeps(p ast.Project) returns ModuleDeps
 	return deps
 end 'moduleDeps'
 
+// moduleStageReads are the modules whose stages each module's stages from the declare on wait on, by module (ast.stageReads).
+function moduleStageReads(p ast.Project) returns ModuleDeps
+	var reads = ModuleDeps.create(0)
+	for m in 0 upto p.modules.count() 'modules'
+		var stage = ast.ModuleIndexes.create(0)
+		var shown = ast.ModuleIndexes.create(0)
+		ast.stageReads(p, m: m, reads: stage, shown: shown)
+		var waited = TaskIDs.create(0)
+		for d in stage 'reads'
+			waited.push(d)
+		end 'reads'
+		reads.push(waited)
+	end 'modules'
+	return reads
+end 'moduleStageReads'
+
 // addCheckTasks adds the tasks of the check and of what the goal makes after it, in that order, to graph.
 function addCheckTasks(mutates graph TaskGraph, c Compile, ordered Ordered)
 	let first = c.first
 	graph.addModuleTasks(Stage.aliases, order: ordered.order, deps: ordered.deps, first: first)
-	graph.addModuleTasks(Stage.declare, order: ordered.order, deps: ordered.deps, first: first)
+	graph.addModuleTasks(Stage.declare, order: ordered.order, deps: ordered.reads, first: first)
 	let entry = graph.addSideTask(Stage.entry, also: TaskIDs.create(0))
-	graph.addModuleTasks(Stage.constantOrder, order: ordered.order, deps: ordered.deps, first: first)
-	graph.addModuleTasks(Stage.constants, order: ordered.order, deps: ordered.deps, first: first)
+	graph.addModuleTasks(Stage.constantOrder, order: ordered.order, deps: ordered.reads, first: first)
+	graph.addModuleTasks(Stage.constants, order: ordered.order, deps: ordered.reads, first: first)
 	if c.goal == Goal.declared then return
-	graph.addModuleTasks(Stage.bodies, order: ordered.order, deps: ordered.deps, first: first)
-	graph.addModuleTasks(Stage.verify, order: ordered.order, deps: ordered.deps, first: first)
+	graph.addModuleTasks(Stage.bodies, order: ordered.order, deps: ordered.reads, first: first)
+	graph.addModuleTasks(Stage.verify, order: ordered.order, deps: ordered.reads, first: first)
 	if not lowersOrFinds(c.goal) then return
 	var entries = TaskIDs.create(0)
 	entries.push(entry)
 	var ended = TaskIDs.create(0)
 	ended.push(graph.addSideTask(Stage.endCheck, also: entries))
-	graph.addModuleTasks(Stage.lower, order: ordered.order, deps: ordered.deps, first: first)
+	graph.addModuleTasks(Stage.lower, order: ordered.order, deps: ordered.reads, first: first)
 	if c.goal == Goal.lowered then return
-	if makesCode(c.goal) then graph.addModuleTasks(Stage.inline, order: ordered.order, deps: ordered.deps, first: first)
+	if makesCode(c.goal) then graph.addModuleTasks(Stage.inline, order: ordered.order, deps: ordered.reads, first: first)
 	graph.addProjectTask(Stage.program, also: ended)
 	if c.goal == Goal.instances then return
-	graph.addModuleTasks(Stage.emit, order: independentOrder(c), deps: ordered.deps, first: first)
+	graph.addModuleTasks(Stage.emit, order: independentOrder(c), deps: ordered.reads, first: first)
 	graph.addProjectTask(Stage.link, also: TaskIDs.create(0))
 end 'addCheckTasks'
 

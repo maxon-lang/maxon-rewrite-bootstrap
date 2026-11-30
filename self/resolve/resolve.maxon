@@ -4,10 +4,7 @@ typealias ScopeStack = Array with BoolStrMap
 
 typealias TypeParamMap = table.StringMap with Count
 
-// ModuleIndexes are modules by their index in the project.
-typealias ModuleIndexes = Array with Count
-
-typealias LibraryMemberMap = table.StringMap with ModuleIndexes
+typealias LibraryMemberMap = table.StringMap with ast.ModuleIndexes
 
 // OpenLabel is the label of a block or declaration that the resolver is inside of, and where it was written.
 type OpenLabel
@@ -168,14 +165,19 @@ function takeLookup(mutates r Resolver, p ast.Project, consumes lr LookupResult,
 		return table.Option.none
 	end 'err'
 	if not lr.found then return table.Option.none
-	noteDependency(r, ref: lr.decl, off: off)
+	noteDependency(r, p: p, ref: lr.decl, off: off)
 	return table.Option.some(lr.decl)
 end 'takeLookup'
 
 // noteDependency records that the module depends on the module that declares ref, which it names at off, unless that is
 // itself or the built-ins.
-function noteDependency(mutates r Resolver, ref ast.DeclRef, off diag.U32)
-	if ref.module != r.modID and ref.module != diag.stdlibID then r.res.addDep(ref.module, offset: off)
+function noteDependency(mutates r Resolver, p ast.Project, ref ast.DeclRef, off diag.U32)
+	if ref.module == r.modID or ref.module == diag.stdlibID or r.res.namesWhole(ref.module) then return
+	if ast.isModuleInstanceAlias(p, ref: ref) 'alias'
+		r.res.addAliasDep(ref.module, offset: off, ordinal: ref.ordinal)
+		return
+	end 'alias'
+	r.res.addDep(ref.module, offset: off)
 end 'noteDependency'
 
 // bareLookup looks up a name written without a module: a typealias of the type being resolved, else the module's own
@@ -457,7 +459,7 @@ function finishQualified(mutates r Resolver, p ast.Project, consumes ref ast.Dec
 		pushErr(errs, modID: r.modID, off: off, code: diag.errNotExported, msg: hiddenMessage(r, p: p, ref: ref))
 		return 0 as Count
 	end 'hid'
-	noteDependency(r, ref: ref, off: off)
+	noteDependency(r, p: p, ref: ref, off: off)
 	return used
 end 'finishQualified'
 
@@ -598,7 +600,7 @@ function resolveOwnSendError(mutates r Resolver, p ast.Project, tr ast.NodeID, o
 		pushErr(errs, modID: r.modID, off: off, code: diag.errUnknownType, msg: "no module '{owner}'")
 		return
 	end 'noOwner'
-	noteDependency(r, ref: lr.decl, off: off)
+	noteDependency(r, p: p, ref: lr.decl, off: off)
 	r.res.sendErrorRefs.push(ast.MemberRef.make(tr, owner: lr.decl.clone(), member: message.clone()))
 end 'resolveOwnSendError'
 
@@ -611,7 +613,7 @@ function resolveOwnTypeMember(mutates r Resolver, p ast.Project, tr ast.NodeID, 
 		diag.pushUnqualifiedErrorAt(errs, code: diag.errUnknownType, message: "no module '{owner}'", module: r.modID, offset: off, name: owner.clone(), at: off)
 		return
 	end 'noOwner'
-	noteDependency(r, ref: lr.decl, off: off)
+	noteDependency(r, p: p, ref: lr.decl, off: off)
 	r.res.memberRefs.push(ast.MemberRef.make(tr, owner: lr.decl.clone(), member: member.clone()))
 end 'resolveOwnTypeMember'
 
@@ -1054,7 +1056,7 @@ function resolveMemberExpr(mutates r Resolver, p ast.Project, ms ast.ModuleState
 				none then break
 			end 'static'
 			if rewritten 'done'
-				noteDependency(r, ref: bare.decl, off: r.tree.startOf(cur))
+				noteDependency(r, p: p, ref: bare.decl, off: r.tree.startOf(cur))
 				return
 			end 'done'
 		end 'typeHead'
@@ -1722,7 +1724,7 @@ function resolveEnumKeys(mutates r Resolver, p ast.Project, ed ast.EnumDecl)
 	let hashValue = libraryModuleLookup(r, p: p, module: coreModule, name: hashValueName)
 	if not hashable.found or not equatable.found or not hashValue.found then return
 	let off = r.tree.startOf(ed.id)
-	noteDependency(r, ref: hashable.decl, off: off)
+	noteDependency(r, p: p, ref: hashable.decl, off: off)
 	r.res.keys.insert(ed.id as Count, value: ast.KeyNames.make(hashable.decl.clone(), equatable: equatable.decl.clone(), hashValue: hashValue.decl.clone()))
 end 'resolveEnumKeys'
 
@@ -2002,7 +2004,7 @@ function noteLibraryMember(mutates r Resolver, p ast.Project, name String)
 	end 'declared'
 end 'noteLibraryMember'
 
-function addModuleDeps(mutates r Resolver, p ast.Project, modules ModuleIndexes)
+function addModuleDeps(mutates r Resolver, p ast.Project, modules ast.ModuleIndexes)
 	for i in 0 upto modules.count() 'modules'
 		r.res.addDep(p.modules[modules[i]].id, offset: 0)
 	end 'modules'
@@ -2022,7 +2024,7 @@ function libraryMembersOf(p ast.Project) returns LibraryMemberMap
 			if not conforms and not p.modules[m].decls[i].isExtension() then continue 'decls'
 			let names = p.modules[m].decls[i].memberNames()
 			for j in 0 upto names.count() 'names'
-				var modules = ModuleIndexes.create(0)
+				var modules = ast.ModuleIndexes.create(0)
 				match consumes members.remove(names[j]) 'seen'
 					some(earlier) then modules = earlier
 					none then break
@@ -2068,6 +2070,72 @@ function noteCoreDependency(mutates r Resolver, p ast.Project)
 	r.res.addDep(core.unwrap(), offset: 0 as diag.U32)
 end 'noteCoreDependency'
 
+// noteReadByOthers records what a module that names this one by its typealiases of instances alone reads of it through the
+// declaration d at ordinal (ast.stageReads): what the target of such a typealias names, and whether an extension extends a
+// type or an interface this module declares.
+function noteReadByOthers(mutates r Resolver, p ast.Project, d ast.Decl, ordinal ast.DeclOrdinal)
+	match d 'k'
+		aliasDecl(ad) then noteAliasReach(r, p: p, ad: ad, ordinal: ordinal)
+		extensionDecl(xd) then r.res.extendsOwnTypes = r.res.extendsOwnTypes and extendsOwnType(r, p: p, xd: xd)
+		funcDecl(_) then break
+		constDecl(_) then break
+		typeDecl(_) then break
+		enumDecl(_) then break
+		unionDecl(_) then break
+		interfaceDecl(_) then break
+	end 'k'
+end 'noteReadByOthers'
+
+// noteAliasReach records what the target of a typealias of an instance at the top of the module names. A function type is
+// held to name the module's own declarations, as its parts are not all resolved here.
+function noteAliasReach(mutates r Resolver, p ast.Project, ad ast.AliasDecl, ordinal ast.DeclOrdinal)
+	if ast.isNestedAlias(ad.name) or not ast.aliasNamesInstance(ad) then return
+	var reach = ast.AliasReach.new()
+	if ad.instance != 0 then reachOfTypeRef(r, p: p, tr: ad.instance, reach: reach)
+	if ad.fn != 0 then reach.local = true
+	r.res.noteAliasReach(ordinal, reach: reach)
+end 'noteAliasReach'
+
+// reachOfTypeRef adds to reach what the type written at tr names, in itself, its type arguments and its elements. A count is
+// a value, which the module's constants give, and a qualified name the resolve did not bind is one the check finds.
+function reachOfTypeRef(r Resolver, p ast.Project, tr ast.NodeID, mutates reach ast.AliasReach)
+	if ast.typeRefCount(r.tree, id: tr) != 0 then reach.local = true
+	match consumes r.res.decls.get(tr as Count) 'bound'
+		some(ref) then reachOfDecl(r, p: p, ref: ref, reach: reach)
+		none then reach.local = reach.local or r.tree.listLen(ast.typeRefQualifierRef(r.tree, id: tr)) > 0
+	end 'bound'
+	let argsRef = ast.typeRefTypeArgsRef(r.tree, id: tr)
+	for i in 0 upto r.tree.listLen(argsRef) 'args'
+		reachOfTypeRef(r, p: p, tr: r.tree.listAt(argsRef, index: i) as ast.NodeID, reach: reach)
+	end 'args'
+	let elemsRef = ast.typeRefElemsRef(r.tree, id: tr)
+	for i in 0 upto r.tree.listLen(elemsRef) 'elems'
+		reachOfTypeRef(r, p: p, tr: r.tree.listAt(elemsRef, index: i) as ast.NodeID, reach: reach)
+	end 'elems'
+end 'reachOfTypeRef'
+
+function reachOfDecl(r Resolver, p ast.Project, ref ast.DeclRef, mutates reach ast.AliasReach)
+	if ref.module == diag.stdlibID then return
+	if ref.module != r.modID 'other'
+		let m = ast.modIndex(ref.module)
+		if not reach.modules.contains(m) then reach.modules.push(m)
+		return
+	end 'other'
+	if not ast.isModuleInstanceAlias(p, ref: ref) 'local'
+		reach.local = true
+		return
+	end 'local'
+	if not reach.aliases.contains(ref.ordinal) then reach.aliases.push(ref.ordinal)
+end 'reachOfDecl'
+
+// extendsOwnType is whether the extension extends a type or an interface that the module declares.
+function extendsOwnType(r Resolver, p ast.Project, xd ast.ExtensionDecl) returns bool
+	return match consumes extendedDecl(r, xd: xd) 'extended'
+		some(ref) gives ref.module == r.modID and ast.declIsType(p, ref: ref) and not ast.declIsAlias(p, ref: ref)
+		none gives false
+	end 'extended'
+end 'extendsOwnType'
+
 export function resolveModule(mutates ms ast.ModuleState, p ast.Project, mutates errs diag.ErrorList)
 	let modID = ms.module
 	let modIdx = ast.modIndex(modID)
@@ -2079,6 +2147,7 @@ export function resolveModule(mutates ms ast.ModuleState, p ast.Project, mutates
 		let d = p.modules[modIdx].decls[i].clone()
 		if shadowed.count() > 0 then r.fileAliases = fileAliasesAt(r, p: p, shadowed: shadowed, offset: d.offset(r.tree))
 		resolveTopDecl(r, p: p, ms: ms, d: d, errs: errs)
+		noteReadByOthers(r, p: p, d: d, ordinal: try i as ast.DeclOrdinal otherwise panic("too many decls"))
 	end 'eachD'
 	walkAliases(r, p: p, errs: errs)
 	if p.modules[modIdx].isLibrary then refuseLibraryCollisions(r, p: p, errs: errs)

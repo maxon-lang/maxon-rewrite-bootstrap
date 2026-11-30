@@ -1450,7 +1450,14 @@ verify; a constant waits for the constants of the modules it names; a check read
 it reaches; the lower of a module reads of other modules only the typings of those it reaches, which its verify waited on,
 directly or through the verifies of the modules it names, so it waits for no other module's lower; the inline of a module
 reads the optimized code and the leaves of the modules it names, directly or through others (`markNamedClosure`, the set the cache's order
-checks and lowers for a module that is not settled, so none is a module the compile did not reach), whose calls it inlines. A lower that runs while the check of
+checks and lowers for a module that is not settled, so none is a module the compile did not reach), whose calls it inlines.
+A module that another names by its typealiases of instances at its top alone (`Resolution.aliasDeps`, which the resolve
+records) is read by that one only for the types its aliases stage gives them, and for what the declarations their targets name
+are: so the stages of the namer from the declare on wait, in place of that module's, on the stages of the modules those
+declarations belong to (`ast.stageReads`, from what the named module's resolve recorded of each target, `AliasReach`), and its
+key and summary take that module's shown text in place of its summary. A target that names another declaration of its own
+module, or a module that extends a type or an interface it does not declare, which code in the namer would see, is waited on
+whole. Naming a shared typealias of another module costs a module what naming its own does. A lower that runs while the check of
 a module it does not reach fails reports nothing, since the errors of the earliest stage are the ones reported. A task
 that waits for one that failed in its own stage still runs, as every module of a stage is visited; one whose inputs failed in
 an earlier stage, directly or through the tasks they waited on, or were skipped, does not (a module whose dependency failed
@@ -1749,14 +1756,15 @@ the directory `MINIMAXON_CACHE` names, or `%LOCALAPPDATA%\minimaxon\cache` when 
   copies (`publicDigest`): one that has no `uses` and stands in no `uses` type, no `interface` and no `extension`. The layout is
   part of the language, so a header is one line and its body the lines below it to the `end` at the header's indentation.
 - **The summary** of a module, made by its inline, is the digest of its shown text, of the IR of its leaves (`opt.findLeaves`; the
-  IR printer's text, which names functions and types by link name) and of the summaries of the modules it names: what another
+  IR printer's text, which names functions and types by link name) and of the summaries of the modules its stages wait on
+  (`ast.stageReads`, below in "The modules phase"), with the shown text of each module it names by typealiases of instances alone: what another
   module copies of it, its declarations, layouts, constants, generic and extension bodies and the leaves it inlines, and,
   folded in, what those depend on, so the leaf that an instance in the module copies from a module that only a module it
   names names is in its key with nothing added to the key (the inline reads the leaves of exactly the modules the summaries
   fold in). Editing any other body changes the module's key and not its summary.
 - **The key** of a module (`keyOf`) is the digest of the compile's base (the compiler's identity, the target,
-  `--count-allocations`, and for a program the runtime's source), the module's path, its source and the summary of each module it
-  names. Handles, the project's directory, the schedule and the number of workers are in no key.
+  `--count-allocations`, and for a program the runtime's source), the module's path, its source and the summaries and shown
+  texts the summary holds of other modules. Handles, the project's directory, the schedule and the number of workers are in no key.
 - **The runtime is not compiled where the cache holds its code.** Before any stage of the runtime's compile, `prepareRuntime`
   (`loadedRuntime`) reads the files of the runtime's directory, makes the digest of their source (`project.sourceDigest`, the one
   the parse makes) and looks for the entry under the key the runtime's own compile finds its unit under (`unitKeyHasher` of the

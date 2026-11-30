@@ -410,3 +410,23 @@ function limitOf(r I128Pair, member String) returns table.Option with I128
 	if member == "max" then return table.Option.some(r.hi.clone())
 	return table.Option.none
 end 'limitOf'
+
+// isInstanceAlias is whether the declaration is a typealias of an instance.
+export function isInstanceAlias(p Project, ref DeclRef) returns bool
+	return match moduleDecl(p, ref: ref) 'd'
+		aliasDecl(a) gives aliasNamesInstance(a)
+		funcDecl(_) gives false
+		constDecl(_) gives false
+		typeDecl(_) gives false
+		enumDecl(_) gives false
+		unionDecl(_) gives false
+		interfaceDecl(_) gives false
+		extensionDecl(_) gives false
+	end 'd'
+end 'isInstanceAlias'
+
+// isModuleInstanceAlias is whether the declaration is a typealias of an instance at the top of its module, not in a type's body
+// or an extension: one whose type the aliases stage of its module gives.
+export function isModuleInstanceAlias(p Project, ref DeclRef) returns bool
+	return isInstanceAlias(p, ref: ref) and not isNestedAlias(declName(p, ref: ref))
+end 'isModuleInstanceAlias'

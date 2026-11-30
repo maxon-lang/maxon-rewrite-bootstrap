@@ -20,14 +20,14 @@ export type ModuleState
 	// functions are the functions the declare stage declared, whose bodies the bodies stage types.
 	export var functions as ast.FuncIDList
 	// constants are the module's constants in the order they are typed.
-	export var constants as OrdinalList
+	export var constants as ast.OrdinalList
 	export var entryRole as EntryRole
 	// entry is the program's entry function, which the declare of the module whose role is entry finds.
 	export var entry as ast.FuncID
 
 	export static function make(consumes checker Checker, entryRole EntryRole) returns ModuleState
 		let module = checker.modID
-		return ModuleState{unit: ast.ModuleState.idle(module), checker: checker, paramsOk: ByteArray.create(0), functions: ast.FuncIDList.create(0), constants: OrdinalList.create(0), entryRole: entryRole, entry: ast.noFunc}
+		return ModuleState{unit: ast.ModuleState.idle(module), checker: checker, paramsOk: ByteArray.create(0), functions: ast.FuncIDList.create(0), constants: ast.OrdinalList.create(0), entryRole: entryRole, entry: ast.noFunc}
 	end 'make'
 end 'ModuleState'
 

@@ -9,11 +9,11 @@ let constDone = 2 as Byte
 type ConstOrder
 	// state is by the constant's place among the module's declarations.
 	export var state as ByteArray
-	export var order as OrdinalList
-	export var path as OrdinalList
+	export var order as ast.OrdinalList
+	export var path as ast.OrdinalList
 
 	static function make(declCount Count) returns ConstOrder
-		return ConstOrder{state: ByteArray.create(declCount), order: OrdinalList.create(0), path: OrdinalList.create(0)}
+		return ConstOrder{state: ByteArray.create(declCount), order: ast.OrdinalList.create(0), path: ast.OrdinalList.create(0)}
 	end 'make'
 end 'ConstOrder'
 
@@ -266,7 +266,7 @@ function constReadsOf(p ast.Project, ms ast.ModuleState, ref ast.DeclRef) return
 end 'constReadsOf'
 
 // constCycle spells the loop that visiting the constant at ord closes, from the first constant of path that is it.
-function constCycle(m ast.Module, path OrdinalList, ord ast.DeclOrdinal) returns String
+function constCycle(m ast.Module, path ast.OrdinalList, ord ast.DeclOrdinal) returns String
 	let first = positionIn(path, ord: ord)
 	var buf = ByteArray.create(0)
 	for i in first upto path.count() 'each'
@@ -307,12 +307,12 @@ end 'visitConst'
 // module that its value names, so that each is typed after them. The constants of other modules that it names are typed already, since the module graph has no cycle and
 // the module's constants wait for those of the modules it depends on. A constant that names itself through others is
 // refused, and then no constant of the module is ordered.
-export function constantOrder(c Checker, p ast.Project, ms ast.ModuleState, mutates errs diag.ErrorList) returns OrdinalList
+export function constantOrder(c Checker, p ast.Project, ms ast.ModuleState, mutates errs diag.ErrorList) returns ast.OrdinalList
 	var w = ConstOrder.make(p.modules[c.modIdx].decls.count())
 	for i in 0 upto p.modules[c.modIdx].decls.count() 'each'
 		let ord = try i as ast.DeclOrdinal otherwise panic("too many declarations")
 		if typedByConstants(p, ms: ms, ref: ast.DeclRef.make(c.modID, ordinal: ord)) 'constant'
-			if not visitConst(w, c: c, p: p, ms: ms, ord: ord, errs: errs) then return OrdinalList.create(0)
+			if not visitConst(w, c: c, p: p, ms: ms, ord: ord, errs: errs) then return ast.OrdinalList.create(0)
 		end 'constant'
 	end 'each'
 	return w.order.clone()
@@ -525,7 +525,7 @@ function declNoun(p ast.Project, ref ast.DeclRef) returns String
 end 'declNoun'
 
 // checkConstants types the module's constants and the raw values of its enums and unions in the order constantOrder gave.
-export function checkConstants(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, order OrdinalList, mutates errs diag.ErrorList)
+export function checkConstants(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, order ast.OrdinalList, mutates errs diag.ErrorList)
 	for i in 0 upto order.count() 'each'
 		let ref = ast.DeclRef.make(c.modID, ordinal: order[i])
 		match p.modules[c.modIdx].decls[order[i] as Count].clone() 'k'
