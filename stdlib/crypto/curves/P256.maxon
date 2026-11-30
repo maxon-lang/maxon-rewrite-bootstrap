@@ -30,17 +30,6 @@ let p256Coordinates = 3
 // The scalar's 32-bit limbs, each a chunk of the comb: its table j holds the multiples of 2^(32j) G.
 let p256ScalarChunks = 8
 
-// The fixed window of u2 Q in a verification: 64 windows of 4 bits, 8 to each 32-bit limb of the scalar.
-let p256Windows = 64
-
-let p256WindowBits = 4
-
-let p256WindowsPerLimbShift = 3
-
-let p256WindowInLimbMask = 7 as WorkspaceLimb
-
-let p256WindowMask = 0xF as WorkspaceLimb
-
 // p's words, the lowest first: all ones, 2^32 - 1, 0 and 2^64 - 2^32 + 1.
 let p256P0 = u64.max as WorkspaceLimb
 
@@ -1435,37 +1424,235 @@ function p256Multiple(scalar WorkspaceLimbs, point NistAffinePoint) returns Nist
 	return multiple
 end 'p256Multiple'
 
+// p256VerifyWidth is the width of the signed windows of a verification's u2 (p256WindowDigits): its digits are odd, from
+// -15 to 15, or 0, and Q's table holds the odd multiples Q, 3Q, ..., 15Q.
+let p256VerifyWidth = 5
+
+let p256VerifyEntries = 8
+
+// p256DigitPlaces is how many digits the signed windows of a scalar below 2^256 take: one more than its bits, where the top
+// window's carry lands, and a window's width of room above it.
+let p256DigitPlaces = 262
+
+// p256SlotIsZero is whether a slot holds 0, which a Jacobian point's Z is at the identity. A verification's values are
+// public, so it may branch on them.
+function p256SlotIsZero(ws WorkspaceLimbs, slot Count) returns bool
+	let base = p256Slots().offset(slot)
+	var any = p256Zero
+	for index in 0 upto p256WordCount 'eachWord'
+		any = any or workspaceLimbAt(ws, index: try base + index otherwise panic("out of range"))
+	end 'eachWord'
+	return any == p256Zero
+end 'p256SlotIsZero'
+
+// p256JacobianIdentity loads the identity in Jacobian coordinates, (1, 1, 0), whose projective form (X Z, Y, Z^3) is the
+// projective identity (0, 1, 0).
+function p256JacobianIdentity(mutates ws WorkspaceLimbs, slot Count)
+	p256Slots().copy(ws, dst: slot, src: p256OneSlot)
+	p256Slots().copy(ws, dst: try slot + 1 otherwise panic("out of range"), src: p256OneSlot)
+	p256Slots().clear(ws, slot: try slot + 2 otherwise panic("out of range"))
+end 'p256JacobianIdentity'
+
+// p256JacobianDouble is 2P in Jacobian coordinates for a = -3 (dbl-2001-b: 3 multiplications and 5 squarings, where the
+// complete doubling takes 8 and 3 and two by b), for a verification only: it is not complete, and takes the identity's
+// case by a branch. result may be p.
+function p256JacobianDouble(mutates ws WorkspaceLimbs, result Count, p Count)
+	let y = try p + 1 otherwise panic("out of range")
+	let z = try p + 2 otherwise panic("out of range")
+	if p256SlotIsZero(ws, slot: z) 'identity'
+		p256Slots().copyPoint(ws, dst: result, src: p, slotCount: p256Coordinates)
+		return
+	end 'identity'
+	let delta = p256TemporarySlot
+	let gamma = p256TemporarySlot + 1
+	let beta = p256TemporarySlot + 2
+	let alpha = p256TemporarySlot + 3
+	let sum = p256TemporarySlot + 4
+	let difference = p256TemporarySlot + 5
+	let x3 = p256TemporarySlot + 6
+	let z3 = p256TemporarySlot + 7
+	let work = p256TemporarySlot + 8
+	p256FieldSquare(ws, dst: delta, a: z)
+	p256FieldSquare(ws, dst: gamma, a: y)
+	p256FieldMultiply(ws, dst: beta, a: p, b: gamma)
+	p256FieldSubtract(ws, dst: difference, a: p, b: delta)
+	p256FieldAdd(ws, dst: sum, a: p, b: delta)
+	p256FieldMultiply(ws, dst: alpha, a: difference, b: sum)
+	p256FieldTriple(ws, dst: alpha, a: alpha)
+	p256FieldAdd(ws, dst: work, a: beta, b: beta)
+	p256FieldAdd(ws, dst: work, a: work, b: work)
+	p256FieldAdd(ws, dst: difference, a: work, b: work)
+	p256FieldSquare(ws, dst: x3, a: alpha)
+	p256FieldSubtract(ws, dst: x3, a: x3, b: difference)
+	p256FieldAdd(ws, dst: sum, a: y, b: z)
+	p256FieldSquare(ws, dst: z3, a: sum)
+	p256FieldSubtract(ws, dst: z3, a: z3, b: gamma)
+	p256FieldSubtract(ws, dst: z3, a: z3, b: delta)
+	p256FieldSubtract(ws, dst: work, a: work, b: x3)
+	p256FieldMultiply(ws, dst: work, a: alpha, b: work)
+	p256FieldSquare(ws, dst: gamma, a: gamma)
+	p256FieldAdd(ws, dst: gamma, a: gamma, b: gamma)
+	p256FieldAdd(ws, dst: gamma, a: gamma, b: gamma)
+	p256FieldAdd(ws, dst: gamma, a: gamma, b: gamma)
+	p256FieldSubtract(ws, dst: try result + 1 otherwise panic("out of range"), a: work, b: gamma)
+	p256Slots().copy(ws, dst: result, src: x3)
+	p256Slots().copy(ws, dst: try result + 2 otherwise panic("out of range"), src: z3)
+end 'p256JacobianDouble'
+
+// p256JacobianAdd is P + Q in Jacobian coordinates (add-2007-bl: 11 multiplications and 5 squarings), for a verification
+// only: the identity, P = Q and P = -Q take a branch of their own. result may be p.
+function p256JacobianAdd(mutates ws WorkspaceLimbs, result Count, p Count, q Count)
+	if p256SlotIsZero(ws, slot: try p + 2 otherwise panic("out of range")) 'pIdentity'
+		p256Slots().copyPoint(ws, dst: result, src: q, slotCount: p256Coordinates)
+		return
+	end 'pIdentity'
+	if p256SlotIsZero(ws, slot: try q + 2 otherwise panic("out of range")) 'qIdentity'
+		p256Slots().copyPoint(ws, dst: result, src: p, slotCount: p256Coordinates)
+		return
+	end 'qIdentity'
+	let z1z1 = p256TemporarySlot
+	let z2z2 = p256TemporarySlot + 1
+	let u1 = p256TemporarySlot + 2
+	let u2 = p256TemporarySlot + 3
+	let s1 = p256TemporarySlot + 4
+	let s2 = p256TemporarySlot + 5
+	let h = p256TemporarySlot + 6
+	let i = p256TemporarySlot + 7
+	let j = p256TemporarySlot + 8
+	let r = p256TemporarySlot + 9
+	let v = p256TemporarySlot + 10
+	let x3 = p256TemporarySlot + 11
+	let z3 = p256TemporarySlot + 12
+	let work = p256TemporarySlot + 13
+	let pz = try p + 2 otherwise panic("out of range")
+	let qz = try q + 2 otherwise panic("out of range")
+	p256FieldSquare(ws, dst: z1z1, a: pz)
+	p256FieldSquare(ws, dst: z2z2, a: qz)
+	p256FieldMultiply(ws, dst: u1, a: p, b: z2z2)
+	p256FieldMultiply(ws, dst: u2, a: q, b: z1z1)
+	p256FieldMultiply(ws, dst: s1, a: try p + 1 otherwise panic("out of range"), b: qz)
+	p256FieldMultiply(ws, dst: s1, a: s1, b: z2z2)
+	p256FieldMultiply(ws, dst: s2, a: try q + 1 otherwise panic("out of range"), b: pz)
+	p256FieldMultiply(ws, dst: s2, a: s2, b: z1z1)
+	p256FieldSubtract(ws, dst: h, a: u2, b: u1)
+	p256FieldSubtract(ws, dst: r, a: s2, b: s1)
+	if p256SlotIsZero(ws, slot: h) 'sameX'
+		if p256SlotIsZero(ws, slot: r) 'same'
+			p256JacobianDouble(ws, result: result, p: p)
+		end 'same' else 'opposite'
+			p256JacobianIdentity(ws, slot: result)
+		end 'opposite'
+		return
+	end 'sameX'
+	p256FieldAdd(ws, dst: i, a: h, b: h)
+	p256FieldSquare(ws, dst: i, a: i)
+	p256FieldMultiply(ws, dst: j, a: h, b: i)
+	p256FieldAdd(ws, dst: r, a: r, b: r)
+	p256FieldMultiply(ws, dst: v, a: u1, b: i)
+	p256FieldSquare(ws, dst: x3, a: r)
+	p256FieldSubtract(ws, dst: x3, a: x3, b: j)
+	p256FieldAdd(ws, dst: work, a: v, b: v)
+	p256FieldSubtract(ws, dst: x3, a: x3, b: work)
+	p256FieldAdd(ws, dst: work, a: pz, b: qz)
+	p256FieldSquare(ws, dst: work, a: work)
+	p256FieldSubtract(ws, dst: work, a: work, b: z1z1)
+	p256FieldSubtract(ws, dst: work, a: work, b: z2z2)
+	p256FieldMultiply(ws, dst: z3, a: work, b: h)
+	p256FieldSubtract(ws, dst: work, a: v, b: x3)
+	p256FieldMultiply(ws, dst: work, a: r, b: work)
+	p256FieldMultiply(ws, dst: s1, a: s1, b: j)
+	p256FieldAdd(ws, dst: s1, a: s1, b: s1)
+	p256FieldSubtract(ws, dst: try result + 1 otherwise panic("out of range"), a: work, b: s1)
+	p256Slots().copy(ws, dst: result, src: x3)
+	p256Slots().copy(ws, dst: try result + 2 otherwise panic("out of range"), src: z3)
+end 'p256JacobianAdd'
+
+// p256WindowDigits are a scalar's signed windows of p256VerifyWidth bits (its width-5 NAF), the lowest place first, one a
+// place, p256DigitPlaces of them: each is 0, or odd and from -15 to 15, held as its magnitude shifted left by one with the
+// sign in the low bit, and any two that are not 0 are at least a width apart, so that a scalar of 256 bits has some 43 of
+// them where a fixed window of 4 bits has 64. The scalar is eight 32-bit limbs, the lowest first; it is public.
+function p256WindowDigits(scalar WorkspaceLimbs) returns WorkspaceLimbs
+	var bits = zeroLimbs(p256DigitPlaces)
+	for place in 0 upto p256ScalarChunks * p256HalfBits 'eachBit'
+		let limb = workspaceLimbAt(scalar, index: place / p256HalfBits)
+		workspaceLimbPut(bits, index: place, value: (limb shr (place mod p256HalfBits) as WorkspaceLimb) and p256One)
+	end 'eachBit'
+	var digits = zeroLimbs(p256DigitPlaces)
+	var place = 0 as Count
+	while place < p256DigitPlaces - p256VerifyWidth 'eachPlace'
+		if workspaceLimbAt(bits, index: place) == p256Zero 'zero'
+			place = place + 1
+			continue 'eachPlace'
+		end 'zero'
+		var value = p256Zero
+		for offset in 0 upto p256VerifyWidth 'eachWindowBit'
+			value = value or (workspaceLimbAt(bits, index: place + offset) shl offset as WorkspaceLimb)
+			workspaceLimbPut(bits, index: place + offset, value: p256Zero)
+		end 'eachWindowBit'
+		if value > (p256One shl (p256VerifyWidth - 1) as WorkspaceLimb) 'negative'
+			workspaceLimbPut(digits, index: place, value: (((p256One shl p256VerifyWidth as WorkspaceLimb) - value) shl 1) or p256One)
+			var carried = place + p256VerifyWidth
+			while workspaceLimbAt(bits, index: carried) == p256One 'carry'
+				workspaceLimbPut(bits, index: carried, value: p256Zero)
+				carried = try carried + 1 otherwise panic("out of range")
+			end 'carry'
+			workspaceLimbPut(bits, index: carried, value: p256One)
+		end 'negative' else 'positive'
+			workspaceLimbPut(digits, index: place, value: value shl 1)
+		end 'positive'
+		place = place + p256VerifyWidth
+	end 'eachPlace'
+	return digits
+end 'p256WindowDigits'
+
 // p256DoubleMultiple is u1 G + u2 Q, and whether it is the identity, for a verification, whose scalars and point are public,
 // so that it may take its time by them: u1 G by the comb over the generator's precomputed tables, each window's entry added
-// where its digit is not 0 (FixedBaseComb.multiplyPublic), and u2 Q by a fixed window of 4 bits over a table of the
-// multiples 0 to 15 of Q built for it, from the top window down, its entry added where the digit is not 0. The scalars are
+// where its digit is not 0 (FixedBaseComb.multiplyPublic), and u2 Q by its signed windows of 5 bits (p256WindowDigits) over a
+// table of the odd multiples Q to 15Q, in Jacobian coordinates, whose doubling for a = -3 takes about half the complete
+// doubling's time; the sum is taken to projective coordinates and added to u1 G by the complete addition. The scalars are
 // eight 32-bit limbs, the lowest first.
 function p256DoubleMultiple(first WorkspaceLimbs, second WorkspaceLimbs, point NistAffinePoint) returns (bool, NistAffinePoint)
 	let comb = p256Comb()
 	let points = P256Points.create()
 	let windowTable = try p256TableSlot + comb.chunkCount * comb.tableSlots() otherwise panic("out of range")
-	var ws = p256Workspace(try windowTable + comb.tableSlots() otherwise panic("out of range"))
+	let twice = try windowTable + p256VerifyEntries * p256Coordinates otherwise panic("out of range")
+	let negated = try twice + p256Coordinates otherwise panic("out of range")
+	let zero = try negated + p256Coordinates otherwise panic("out of range")
+	var ws = p256Workspace(try zero + 1 otherwise panic("out of range"))
 	comb.loadChunkTables(ws, firstSlot: p256TableSlot, packed: combTable(CombCurve.p256))
 	comb.multiplyPublic(ws, points: points, table: p256TableSlot, scalars: comb.chunks(first), result: p256PointASlot)
-	p256LoadPoint(ws, slot: p256PointBSlot, x: p256Words(point.0), y: p256Words(point.1))
-	comb.buildTable(ws, points: points, table: windowTable, base: p256PointBSlot)
-	p256LoadIdentity(ws, slot: p256PointCSlot)
+	p256LoadPoint(ws, slot: windowTable, x: p256Words(point.0), y: p256Words(point.1))
+	p256JacobianDouble(ws, result: twice, p: windowTable)
+	for entry in 1 upto p256VerifyEntries 'eachEntry'
+		let slot = try windowTable + entry * p256Coordinates otherwise panic("out of range")
+		p256JacobianAdd(ws, result: slot, p: slot - p256Coordinates, q: twice)
+	end 'eachEntry'
+	let digits = p256WindowDigits(second)
 	var started = false
-	for step in 0 upto p256Windows 'eachWindow'
-		let window = (p256Windows - 1 - step) as WorkspaceLimb
-		let limb = workspaceLimbAt(second, index: (window shr p256WindowsPerLimbShift) as ElementIndex)
-		let digit = ((limb shr ((window and p256WindowInLimbMask) * p256WindowBits)) and p256WindowMask) as ElementIndex
-		if started 'doublings'
-			for _ in 0 upto p256WindowBits 'eachDoubling'
-				p256DoublePoint(ws, result: p256PointCSlot, p: p256PointCSlot)
-			end 'eachDoubling'
-		end 'doublings'
-		if digit != 0 'add'
-			p256AddPoints(ws, result: p256PointCSlot, p: p256PointCSlot, q: try windowTable + digit * p256Coordinates otherwise panic("out of range"))
-			started = true
-		end 'add'
-	end 'eachWindow'
-	p256AddPoints(ws, result: p256PointASlot, p: p256PointASlot, q: p256PointCSlot)
+	for step in 0 upto p256DigitPlaces 'eachPlace'
+		let digit = workspaceLimbAt(digits, index: p256DigitPlaces - 1 - step)
+		if started then p256JacobianDouble(ws, result: p256PointCSlot, p: p256PointCSlot)
+		if digit == p256Zero then continue 'eachPlace'
+		var entry = try windowTable + ((digit shr 2) as Count) * p256Coordinates otherwise panic("out of range")
+		if (digit and p256One) == p256One 'negative'
+			p256Slots().copyPoint(ws, dst: negated, src: entry, slotCount: p256Coordinates)
+			p256FieldSubtract(ws, dst: try negated + 1 otherwise panic("out of range"), a: zero, b: try entry + 1 otherwise panic("out of range"))
+			entry = negated
+		end 'negative'
+		if started 'add'
+			p256JacobianAdd(ws, result: p256PointCSlot, p: p256PointCSlot, q: entry)
+		end 'add' else 'first'
+			p256Slots().copyPoint(ws, dst: p256PointCSlot, src: entry, slotCount: p256Coordinates)
+		end 'first'
+		started = true
+	end 'eachPlace'
+	if started 'sum'
+		let z = try p256PointCSlot + 2 otherwise panic("out of range")
+		p256FieldMultiply(ws, dst: p256PointCSlot, a: p256PointCSlot, b: z)
+		p256FieldSquare(ws, dst: p256TemporarySlot, a: z)
+		p256FieldMultiply(ws, dst: z, a: p256TemporarySlot, b: z)
+		p256AddPoints(ws, result: p256PointASlot, p: p256PointASlot, q: p256PointCSlot)
+	end 'sum'
 	return p256Affine(ws, point: p256PointASlot)
 end 'p256DoubleMultiple'
 

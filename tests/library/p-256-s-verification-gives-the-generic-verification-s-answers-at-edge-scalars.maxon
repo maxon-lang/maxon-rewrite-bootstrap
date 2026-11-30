@@ -1,6 +1,6 @@
-// P-256's verification by its own arithmetic (the generator's comb, and a fixed window of Q's multiples) against the
-// generic field and the interleaved comb that P-384 uses (p256VerifyDigest), on signatures over a digest given as it
-// is, so that the scalars u1 = e / s and u2 = r / s can be made what the test wants: valid signatures whose u1 is 0, 1
+// P-256's verification by its own arithmetic (the generator's comb, and signed windows of 5 bits over Q's odd multiples)
+// against the generic field and the interleaved comb that P-384 uses (p256VerifyDigest), on signatures over a digest given
+// as it is, so that the scalars u1 = e / s and u2 = r / s can be made what the test wants: valid signatures whose u1 is 0, 1
 // or n - 1 or whose u2 is 1 or n - 1, each made from a nonce k and a key d by the arithmetic of the field of n
 // (p256FieldApply), each with its s changed by 1 too (the 3 whose k is n - 1 make u1 = n - 1 from a zero s, which both
 // refuse), and a grid of the digests 0, 1, 2, n - 1, n, n + 1 and 2^256 - 1, r and s at 0, 1, 2, n - 1 and n, and the

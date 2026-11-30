@@ -1,6 +1,7 @@
 // One ECDSA P-256 verification of a fixed NIST CAVP vector (ecdsa.md's verify-004, valid), so that P-256's own arithmetic, the
-// generator's comb and the fixed window of a verification, runs under the interpreter, where the ecdsa spec and the test of
-// edge scalars run native only: the vector, and the same one with the last byte of its signature changed, which fails.
+// generator's comb and the signed windows of Q in Jacobian coordinates of a verification, runs under the interpreter, where
+// the ecdsa spec and the test of edge scalars run native only: the vector, and the same one with the last byte of its
+// signature changed, which fails.
 //> valid true
 //> changed false
 
