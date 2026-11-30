@@ -421,6 +421,7 @@ end 'main'
 ```
 
 <!-- test: error.binding-contradicts-the-conformers -->
+<!-- skip: language difference: a binding of an associated type is said by the interface value's type, and no search is made over the conformers of the program for the binding they agree on (README, Where it differs from Maxon: E3119), so a written binding that no conformer shares is not refused (E3125) -->
 <!-- positions: moved -->
 ⭐⭐ **A WRITTEN BINDING IS A CLAIM, AND A FALSE ONE IS REFUSED RATHER THAN IGNORED.** The conformers bind
 `Element` to `Integer`; the use site writes `Text`. Nothing in the program could make that true — one
@@ -448,7 +449,7 @@ type Upto implements Seq with Integer
 		return self.pos
 	end 'current'
 
-	function advance(mutates self) throws IterationError
+	function advance() throws IterationError
 		if self.pos >= self.limit 'atTheLast'
 			throw IterationError.exhausted
 		end 'atTheLast'
@@ -458,10 +459,10 @@ end 'Upto'
 
 typealias TextSeq = Seq with Text
 
-function total(mutates source TextSeq) returns Integer
+function total(source TextSeq) returns Integer
 	var sum = 0 as Integer
 	for item in source 'walk'
-		sum = try sum + (item as Integer) otherwise panic("out of range")
+		sum = sum + (item as Integer)
 	end 'walk'
 	return sum
 end 'total'
