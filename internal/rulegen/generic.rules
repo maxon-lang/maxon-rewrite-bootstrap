@@ -74,6 +74,17 @@
 (bin.and (bin.xor (bin.shl.!checked x (const [k])) (bin.shr.unsigned x (const [j]))) (const [m]))
 	&& turnsLowWord(k, j: j, mask: m) and fitsLowWord(fn, defs: defs, r: x) => (rotateLeft32 x [k])
 
+// A turn of a word of 32 bits written through its doubled word, x or (x shl 32), as SHA-256's sigmas are: the doubled
+// word shifted right by n of 1 to 31 and masked to 32 bits is x turned right by n, again only where the bits of x above 32
+// are 0 (fitsLowWord), since the doubled word's bits above 32 are those of x or'ed with its low bits. The mask goes into
+// the operands of an xor that holds such a shift, so that each is masked alone, and a mask of a word that fits 32 bits
+// is the word.
+(bin.and (bin.shr.unsigned (bin.or x (bin.shl.!checked x (const [s]))) (const [n])) (const [m]))
+	&& doublesLowWord(s, n: n, mask: m) and fitsLowWord(fn, defs: defs, r: x) => (rotateLeft32 x [turnedLeftBy(n)])
+(bin.and (bin.xor a b) (const [m])) && isLowWordMask(m) and (turnsDoubledWord(fn, defs: defs, r: a) or turnsDoubledWord(fn, defs: defs, r: b))
+	=> (bin.xor (bin.and a (const [m])) (bin.and b (const [m])))
+(bin.and x (const [m])) && isLowWordMask(m) and fitsLowWord(fn, defs: defs, r: x) => x
+
 // Comparisons of a register with itself, and unsigned ones with 0 and with the largest word, -1.
 (cmp.eq x x) => (const [1])
 (cmp.ne x x) => (const [0])

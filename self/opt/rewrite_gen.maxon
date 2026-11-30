@@ -159,6 +159,14 @@ function rewriteBin(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates ou
 	if rule74v2(fn, at: at, defs: defs, out: out) then return true
 	if rule74v3(fn, at: at, defs: defs, out: out) then return true
 	if rule74v4(fn, at: at, defs: defs, out: out) then return true
+	if rule82(fn, at: at, defs: defs, out: out) then return true
+	if rule82v2(fn, at: at, defs: defs, out: out) then return true
+	if rule82v3(fn, at: at, defs: defs, out: out) then return true
+	if rule82v4(fn, at: at, defs: defs, out: out) then return true
+	if rule84(fn, at: at, defs: defs, out: out) then return true
+	if rule84v2(fn, at: at, defs: defs, out: out) then return true
+	if rule86(fn, at: at, defs: defs, out: out) then return true
+	if rule86v2(fn, at: at, defs: defs, out: out) then return true
 	if raises 'raises'
 		if raisingRule18(fn, at: at, defs: defs, out: out) then return true
 		if raisingRule20(fn, at: at, defs: defs, out: out) then return true
@@ -181,22 +189,22 @@ end 'rewriteBin'
 
 // rewriteCmp applies the rules of cmp.
 function rewriteCmp(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite, raises bool) returns bool
-	if rule78(fn, at: at, defs: defs, out: out) then return true
-	if rule79(fn, at: at, defs: defs, out: out) then return true
-	if rule80(fn, at: at, defs: defs, out: out) then return true
-	if rule81(fn, at: at, defs: defs, out: out) then return true
-	if rule82(fn, at: at, defs: defs, out: out) then return true
-	if rule83(fn, at: at, defs: defs, out: out) then return true
-	if rule84(fn, at: at, defs: defs, out: out) then return true
-	if rule85(fn, at: at, defs: defs, out: out) then return true
-	if rule86(fn, at: at, defs: defs, out: out) then return true
-	if rule87(fn, at: at, defs: defs, out: out) then return true
-	if rule88(fn, at: at, defs: defs, out: out) then return true
 	if rule89(fn, at: at, defs: defs, out: out) then return true
+	if rule90(fn, at: at, defs: defs, out: out) then return true
+	if rule91(fn, at: at, defs: defs, out: out) then return true
+	if rule92(fn, at: at, defs: defs, out: out) then return true
 	if rule93(fn, at: at, defs: defs, out: out) then return true
-	if rule93v2(fn, at: at, defs: defs, out: out) then return true
 	if rule94(fn, at: at, defs: defs, out: out) then return true
-	if rule94v2(fn, at: at, defs: defs, out: out) then return true
+	if rule95(fn, at: at, defs: defs, out: out) then return true
+	if rule96(fn, at: at, defs: defs, out: out) then return true
+	if rule97(fn, at: at, defs: defs, out: out) then return true
+	if rule98(fn, at: at, defs: defs, out: out) then return true
+	if rule99(fn, at: at, defs: defs, out: out) then return true
+	if rule100(fn, at: at, defs: defs, out: out) then return true
+	if rule104(fn, at: at, defs: defs, out: out) then return true
+	if rule104v2(fn, at: at, defs: defs, out: out) then return true
+	if rule105(fn, at: at, defs: defs, out: out) then return true
+	if rule105v2(fn, at: at, defs: defs, out: out) then return true
 	return false
 end 'rewriteCmp'
 
@@ -1315,68 +1323,321 @@ function rule74v4(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out 
 	return true
 end 'rule74v4'
 
-// generic.rules:78: (cmp.eq x x) => (const [1])
-function rule78(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	if ir.cmpOp(fn.instrs[at]) != ir.CmpOp.cmpEq then return false
-	let vX = ir.cmpLeft(fn.instrs[at])
-	if not sameValue(fn, defs: defs, a: ir.cmpRight(fn.instrs[at]), b: vX) then return false
-	out.pre.clear()
-	let dst = fn.instrs[at].dst
-	out.instr = ir.newConst(dst, value: 1)
-	out.kind = RewriteKind.rewriteToInstr
-	return true
-end 'rule78'
-
-// generic.rules:79: (cmp.ne x x) => (const [0])
-function rule79(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	if ir.cmpOp(fn.instrs[at]) != ir.CmpOp.cmpNe then return false
-	let vX = ir.cmpLeft(fn.instrs[at])
-	if not sameValue(fn, defs: defs, a: ir.cmpRight(fn.instrs[at]), b: vX) then return false
-	out.pre.clear()
-	let dst = fn.instrs[at].dst
-	out.instr = ir.newConst(dst, value: 0)
-	out.kind = RewriteKind.rewriteToInstr
-	return true
-end 'rule79'
-
-// generic.rules:80: (cmp.lt x x) => (const [0])
-function rule80(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	if ir.cmpOp(fn.instrs[at]) != ir.CmpOp.cmpLt then return false
-	let vX = ir.cmpLeft(fn.instrs[at])
-	if not sameValue(fn, defs: defs, a: ir.cmpRight(fn.instrs[at]), b: vX) then return false
-	out.pre.clear()
-	let dst = fn.instrs[at].dst
-	out.instr = ir.newConst(dst, value: 0)
-	out.kind = RewriteKind.rewriteToInstr
-	return true
-end 'rule80'
-
-// generic.rules:81: (cmp.le x x) => (const [1])
-function rule81(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	if ir.cmpOp(fn.instrs[at]) != ir.CmpOp.cmpLe then return false
-	let vX = ir.cmpLeft(fn.instrs[at])
-	if not sameValue(fn, defs: defs, a: ir.cmpRight(fn.instrs[at]), b: vX) then return false
-	out.pre.clear()
-	let dst = fn.instrs[at].dst
-	out.instr = ir.newConst(dst, value: 1)
-	out.kind = RewriteKind.rewriteToInstr
-	return true
-end 'rule81'
-
-// generic.rules:82: (cmp.gt x x) => (const [0])
+// generic.rules:82: (bin.and (bin.shr.unsigned (bin.or x (bin.shl.!checked x (const [s]))) (const [n])) (const [m])) && doublesLowWord(s, n: n, mask: m) and fitsLowWord(fn, defs: defs, r: x) => (rotateLeft32 x [turnedLeftBy(n)])
 function rule82(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	if ir.cmpOp(fn.instrs[at]) != ir.CmpOp.cmpGt then return false
-	let vX = ir.cmpLeft(fn.instrs[at])
-	if not sameValue(fn, defs: defs, a: ir.cmpRight(fn.instrs[at]), b: vX) then return false
+	if ir.binOp(fn.instrs[at]) != ir.BinOp.binAnd then return false
+	let reg1 = ir.binLeft(fn.instrs[at])
+	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opBin) then return false
+	let def2 = defOf(defs, r: reg1)
+	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binShr then return false
+	if not ir.binUnsigned(fn.instrs[def2]) then return false
+	let reg3 = ir.binLeft(fn.instrs[def2])
+	if not definedBy(fn, defs: defs, r: reg3, op: ir.Opcode.opBin) then return false
+	let def4 = defOf(defs, r: reg3)
+	if ir.binOp(fn.instrs[def4]) != ir.BinOp.binOr then return false
+	let vX = ir.binLeft(fn.instrs[def4])
+	let reg5 = ir.binRight(fn.instrs[def4])
+	if not definedBy(fn, defs: defs, r: reg5, op: ir.Opcode.opBin) then return false
+	let def6 = defOf(defs, r: reg5)
+	if ir.binOp(fn.instrs[def6]) != ir.BinOp.binShl then return false
+	if ir.binHasFail(fn.instrs[def6]) then return false
+	if not sameValue(fn, defs: defs, a: ir.binLeft(fn.instrs[def6]), b: vX) then return false
+	let reg7 = ir.binRight(fn.instrs[def6])
+	if not definedBy(fn, defs: defs, r: reg7, op: ir.Opcode.opConst) then return false
+	let def8 = defOf(defs, r: reg7)
+	let vS = ir.constValue(fn.instrs[def8])
+	let reg9 = ir.binRight(fn.instrs[def2])
+	if not definedBy(fn, defs: defs, r: reg9, op: ir.Opcode.opConst) then return false
+	let def10 = defOf(defs, r: reg9)
+	let vN = ir.constValue(fn.instrs[def10])
+	let reg11 = ir.binRight(fn.instrs[at])
+	if not definedBy(fn, defs: defs, r: reg11, op: ir.Opcode.opConst) then return false
+	let def12 = defOf(defs, r: reg11)
+	let vM = ir.constValue(fn.instrs[def12])
+	if not (doublesLowWord(vS, n: vN, mask: vM) and fitsLowWord(fn, defs: defs, r: vX)) then return false
 	out.pre.clear()
 	let dst = fn.instrs[at].dst
-	out.instr = ir.newConst(dst, value: 0)
+	out.instr = ir.newRotateLeft32(dst, src: vX, amount: turnedLeftBy(vN))
 	out.kind = RewriteKind.rewriteToInstr
 	return true
 end 'rule82'
 
-// generic.rules:83: (cmp.ge x x) => (const [1])
-function rule83(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+// generic.rules:82: (bin.and (bin.shr.unsigned (bin.or x (bin.shl.!checked x (const [s]))) (const [n])) (const [m])) && doublesLowWord(s, n: n, mask: m) and fitsLowWord(fn, defs: defs, r: x) => (rotateLeft32 x [turnedLeftBy(n)])
+// with the operands swapped: (bin.and (bin.shr.unsigned (bin.or (bin.shl.!checked x (const [s])) x) (const [n])) (const [m]))
+function rule82v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+	if ir.binOp(fn.instrs[at]) != ir.BinOp.binAnd then return false
+	let reg1 = ir.binLeft(fn.instrs[at])
+	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opBin) then return false
+	let def2 = defOf(defs, r: reg1)
+	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binShr then return false
+	if not ir.binUnsigned(fn.instrs[def2]) then return false
+	let reg3 = ir.binLeft(fn.instrs[def2])
+	if not definedBy(fn, defs: defs, r: reg3, op: ir.Opcode.opBin) then return false
+	let def4 = defOf(defs, r: reg3)
+	if ir.binOp(fn.instrs[def4]) != ir.BinOp.binOr then return false
+	let reg5 = ir.binLeft(fn.instrs[def4])
+	if not definedBy(fn, defs: defs, r: reg5, op: ir.Opcode.opBin) then return false
+	let def6 = defOf(defs, r: reg5)
+	if ir.binOp(fn.instrs[def6]) != ir.BinOp.binShl then return false
+	if ir.binHasFail(fn.instrs[def6]) then return false
+	let vX = ir.binLeft(fn.instrs[def6])
+	let reg7 = ir.binRight(fn.instrs[def6])
+	if not definedBy(fn, defs: defs, r: reg7, op: ir.Opcode.opConst) then return false
+	let def8 = defOf(defs, r: reg7)
+	let vS = ir.constValue(fn.instrs[def8])
+	if not sameValue(fn, defs: defs, a: ir.binRight(fn.instrs[def4]), b: vX) then return false
+	let reg9 = ir.binRight(fn.instrs[def2])
+	if not definedBy(fn, defs: defs, r: reg9, op: ir.Opcode.opConst) then return false
+	let def10 = defOf(defs, r: reg9)
+	let vN = ir.constValue(fn.instrs[def10])
+	let reg11 = ir.binRight(fn.instrs[at])
+	if not definedBy(fn, defs: defs, r: reg11, op: ir.Opcode.opConst) then return false
+	let def12 = defOf(defs, r: reg11)
+	let vM = ir.constValue(fn.instrs[def12])
+	if not (doublesLowWord(vS, n: vN, mask: vM) and fitsLowWord(fn, defs: defs, r: vX)) then return false
+	out.pre.clear()
+	let dst = fn.instrs[at].dst
+	out.instr = ir.newRotateLeft32(dst, src: vX, amount: turnedLeftBy(vN))
+	out.kind = RewriteKind.rewriteToInstr
+	return true
+end 'rule82v2'
+
+// generic.rules:82: (bin.and (bin.shr.unsigned (bin.or x (bin.shl.!checked x (const [s]))) (const [n])) (const [m])) && doublesLowWord(s, n: n, mask: m) and fitsLowWord(fn, defs: defs, r: x) => (rotateLeft32 x [turnedLeftBy(n)])
+// with the operands swapped: (bin.and (const [m]) (bin.shr.unsigned (bin.or x (bin.shl.!checked x (const [s]))) (const [n])))
+function rule82v3(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+	if ir.binOp(fn.instrs[at]) != ir.BinOp.binAnd then return false
+	let reg1 = ir.binLeft(fn.instrs[at])
+	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
+	let def2 = defOf(defs, r: reg1)
+	let vM = ir.constValue(fn.instrs[def2])
+	let reg3 = ir.binRight(fn.instrs[at])
+	if not definedBy(fn, defs: defs, r: reg3, op: ir.Opcode.opBin) then return false
+	let def4 = defOf(defs, r: reg3)
+	if ir.binOp(fn.instrs[def4]) != ir.BinOp.binShr then return false
+	if not ir.binUnsigned(fn.instrs[def4]) then return false
+	let reg5 = ir.binLeft(fn.instrs[def4])
+	if not definedBy(fn, defs: defs, r: reg5, op: ir.Opcode.opBin) then return false
+	let def6 = defOf(defs, r: reg5)
+	if ir.binOp(fn.instrs[def6]) != ir.BinOp.binOr then return false
+	let vX = ir.binLeft(fn.instrs[def6])
+	let reg7 = ir.binRight(fn.instrs[def6])
+	if not definedBy(fn, defs: defs, r: reg7, op: ir.Opcode.opBin) then return false
+	let def8 = defOf(defs, r: reg7)
+	if ir.binOp(fn.instrs[def8]) != ir.BinOp.binShl then return false
+	if ir.binHasFail(fn.instrs[def8]) then return false
+	if not sameValue(fn, defs: defs, a: ir.binLeft(fn.instrs[def8]), b: vX) then return false
+	let reg9 = ir.binRight(fn.instrs[def8])
+	if not definedBy(fn, defs: defs, r: reg9, op: ir.Opcode.opConst) then return false
+	let def10 = defOf(defs, r: reg9)
+	let vS = ir.constValue(fn.instrs[def10])
+	let reg11 = ir.binRight(fn.instrs[def4])
+	if not definedBy(fn, defs: defs, r: reg11, op: ir.Opcode.opConst) then return false
+	let def12 = defOf(defs, r: reg11)
+	let vN = ir.constValue(fn.instrs[def12])
+	if not (doublesLowWord(vS, n: vN, mask: vM) and fitsLowWord(fn, defs: defs, r: vX)) then return false
+	out.pre.clear()
+	let dst = fn.instrs[at].dst
+	out.instr = ir.newRotateLeft32(dst, src: vX, amount: turnedLeftBy(vN))
+	out.kind = RewriteKind.rewriteToInstr
+	return true
+end 'rule82v3'
+
+// generic.rules:82: (bin.and (bin.shr.unsigned (bin.or x (bin.shl.!checked x (const [s]))) (const [n])) (const [m])) && doublesLowWord(s, n: n, mask: m) and fitsLowWord(fn, defs: defs, r: x) => (rotateLeft32 x [turnedLeftBy(n)])
+// with the operands swapped: (bin.and (const [m]) (bin.shr.unsigned (bin.or (bin.shl.!checked x (const [s])) x) (const [n])))
+function rule82v4(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+	if ir.binOp(fn.instrs[at]) != ir.BinOp.binAnd then return false
+	let reg1 = ir.binLeft(fn.instrs[at])
+	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
+	let def2 = defOf(defs, r: reg1)
+	let vM = ir.constValue(fn.instrs[def2])
+	let reg3 = ir.binRight(fn.instrs[at])
+	if not definedBy(fn, defs: defs, r: reg3, op: ir.Opcode.opBin) then return false
+	let def4 = defOf(defs, r: reg3)
+	if ir.binOp(fn.instrs[def4]) != ir.BinOp.binShr then return false
+	if not ir.binUnsigned(fn.instrs[def4]) then return false
+	let reg5 = ir.binLeft(fn.instrs[def4])
+	if not definedBy(fn, defs: defs, r: reg5, op: ir.Opcode.opBin) then return false
+	let def6 = defOf(defs, r: reg5)
+	if ir.binOp(fn.instrs[def6]) != ir.BinOp.binOr then return false
+	let reg7 = ir.binLeft(fn.instrs[def6])
+	if not definedBy(fn, defs: defs, r: reg7, op: ir.Opcode.opBin) then return false
+	let def8 = defOf(defs, r: reg7)
+	if ir.binOp(fn.instrs[def8]) != ir.BinOp.binShl then return false
+	if ir.binHasFail(fn.instrs[def8]) then return false
+	let vX = ir.binLeft(fn.instrs[def8])
+	let reg9 = ir.binRight(fn.instrs[def8])
+	if not definedBy(fn, defs: defs, r: reg9, op: ir.Opcode.opConst) then return false
+	let def10 = defOf(defs, r: reg9)
+	let vS = ir.constValue(fn.instrs[def10])
+	if not sameValue(fn, defs: defs, a: ir.binRight(fn.instrs[def6]), b: vX) then return false
+	let reg11 = ir.binRight(fn.instrs[def4])
+	if not definedBy(fn, defs: defs, r: reg11, op: ir.Opcode.opConst) then return false
+	let def12 = defOf(defs, r: reg11)
+	let vN = ir.constValue(fn.instrs[def12])
+	if not (doublesLowWord(vS, n: vN, mask: vM) and fitsLowWord(fn, defs: defs, r: vX)) then return false
+	out.pre.clear()
+	let dst = fn.instrs[at].dst
+	out.instr = ir.newRotateLeft32(dst, src: vX, amount: turnedLeftBy(vN))
+	out.kind = RewriteKind.rewriteToInstr
+	return true
+end 'rule82v4'
+
+// generic.rules:84: (bin.and (bin.xor a b) (const [m])) && isLowWordMask(m) and (turnsDoubledWord(fn, defs: defs, r: a) or turnsDoubledWord(fn, defs: defs, r: b)) => (bin.xor (bin.and a (const [m])) (bin.and b (const [m])))
+function rule84(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+	if ir.binOp(fn.instrs[at]) != ir.BinOp.binAnd then return false
+	let reg1 = ir.binLeft(fn.instrs[at])
+	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opBin) then return false
+	let def2 = defOf(defs, r: reg1)
+	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binXor then return false
+	let vA = ir.binLeft(fn.instrs[def2])
+	let vB = ir.binRight(fn.instrs[def2])
+	let reg3 = ir.binRight(fn.instrs[at])
+	if not definedBy(fn, defs: defs, r: reg3, op: ir.Opcode.opConst) then return false
+	let def4 = defOf(defs, r: reg3)
+	let vM = ir.constValue(fn.instrs[def4])
+	if not (isLowWordMask(vM) and (turnsDoubledWord(fn, defs: defs, r: vA) or turnsDoubledWord(fn, defs: defs, r: vB))) 'm5'
+		return false
+	end 'm5'
+	out.pre.clear()
+	let dst = fn.instrs[at].dst
+	let new6 = fn.newReg(ir.IrKind.kindScalar)
+	out.pre.push(ir.newConst(new6, value: vM))
+	let new5 = fn.newReg(ir.IrKind.kindScalar)
+	out.pre.push(ir.newBin(new5, op: ir.BinOp.binAnd, left: vA, right: new6, unsigned: false, fail: ir.noBlock))
+	let new8 = fn.newReg(ir.IrKind.kindScalar)
+	out.pre.push(ir.newConst(new8, value: vM))
+	let new7 = fn.newReg(ir.IrKind.kindScalar)
+	out.pre.push(ir.newBin(new7, op: ir.BinOp.binAnd, left: vB, right: new8, unsigned: false, fail: ir.noBlock))
+	out.instr = ir.newBin(dst, op: ir.BinOp.binXor, left: new5, right: new7, unsigned: false, fail: ir.noBlock)
+	out.kind = RewriteKind.rewriteToInstr
+	return true
+end 'rule84'
+
+// generic.rules:84: (bin.and (bin.xor a b) (const [m])) && isLowWordMask(m) and (turnsDoubledWord(fn, defs: defs, r: a) or turnsDoubledWord(fn, defs: defs, r: b)) => (bin.xor (bin.and a (const [m])) (bin.and b (const [m])))
+// with the operands swapped: (bin.and (const [m]) (bin.xor a b))
+function rule84v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+	if ir.binOp(fn.instrs[at]) != ir.BinOp.binAnd then return false
+	let reg1 = ir.binLeft(fn.instrs[at])
+	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
+	let def2 = defOf(defs, r: reg1)
+	let vM = ir.constValue(fn.instrs[def2])
+	let reg3 = ir.binRight(fn.instrs[at])
+	if not definedBy(fn, defs: defs, r: reg3, op: ir.Opcode.opBin) then return false
+	let def4 = defOf(defs, r: reg3)
+	if ir.binOp(fn.instrs[def4]) != ir.BinOp.binXor then return false
+	let vA = ir.binLeft(fn.instrs[def4])
+	let vB = ir.binRight(fn.instrs[def4])
+	if not (isLowWordMask(vM) and (turnsDoubledWord(fn, defs: defs, r: vA) or turnsDoubledWord(fn, defs: defs, r: vB))) 'm5'
+		return false
+	end 'm5'
+	out.pre.clear()
+	let dst = fn.instrs[at].dst
+	let new6 = fn.newReg(ir.IrKind.kindScalar)
+	out.pre.push(ir.newConst(new6, value: vM))
+	let new5 = fn.newReg(ir.IrKind.kindScalar)
+	out.pre.push(ir.newBin(new5, op: ir.BinOp.binAnd, left: vA, right: new6, unsigned: false, fail: ir.noBlock))
+	let new8 = fn.newReg(ir.IrKind.kindScalar)
+	out.pre.push(ir.newConst(new8, value: vM))
+	let new7 = fn.newReg(ir.IrKind.kindScalar)
+	out.pre.push(ir.newBin(new7, op: ir.BinOp.binAnd, left: vB, right: new8, unsigned: false, fail: ir.noBlock))
+	out.instr = ir.newBin(dst, op: ir.BinOp.binXor, left: new5, right: new7, unsigned: false, fail: ir.noBlock)
+	out.kind = RewriteKind.rewriteToInstr
+	return true
+end 'rule84v2'
+
+// generic.rules:86: (bin.and x (const [m])) && isLowWordMask(m) and fitsLowWord(fn, defs: defs, r: x) => x
+function rule86(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+	if ir.binOp(fn.instrs[at]) != ir.BinOp.binAnd then return false
+	let vX = ir.binLeft(fn.instrs[at])
+	let reg1 = ir.binRight(fn.instrs[at])
+	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
+	let def2 = defOf(defs, r: reg1)
+	let vM = ir.constValue(fn.instrs[def2])
+	if not (isLowWordMask(vM) and fitsLowWord(fn, defs: defs, r: vX)) then return false
+	out.pre.clear()
+	out.kind = RewriteKind.rewriteToReg
+	out.reg = vX
+	return true
+end 'rule86'
+
+// generic.rules:86: (bin.and x (const [m])) && isLowWordMask(m) and fitsLowWord(fn, defs: defs, r: x) => x
+// with the operands swapped: (bin.and (const [m]) x)
+function rule86v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+	if ir.binOp(fn.instrs[at]) != ir.BinOp.binAnd then return false
+	let reg1 = ir.binLeft(fn.instrs[at])
+	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
+	let def2 = defOf(defs, r: reg1)
+	let vM = ir.constValue(fn.instrs[def2])
+	let vX = ir.binRight(fn.instrs[at])
+	if not (isLowWordMask(vM) and fitsLowWord(fn, defs: defs, r: vX)) then return false
+	out.pre.clear()
+	out.kind = RewriteKind.rewriteToReg
+	out.reg = vX
+	return true
+end 'rule86v2'
+
+// generic.rules:89: (cmp.eq x x) => (const [1])
+function rule89(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+	if ir.cmpOp(fn.instrs[at]) != ir.CmpOp.cmpEq then return false
+	let vX = ir.cmpLeft(fn.instrs[at])
+	if not sameValue(fn, defs: defs, a: ir.cmpRight(fn.instrs[at]), b: vX) then return false
+	out.pre.clear()
+	let dst = fn.instrs[at].dst
+	out.instr = ir.newConst(dst, value: 1)
+	out.kind = RewriteKind.rewriteToInstr
+	return true
+end 'rule89'
+
+// generic.rules:90: (cmp.ne x x) => (const [0])
+function rule90(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+	if ir.cmpOp(fn.instrs[at]) != ir.CmpOp.cmpNe then return false
+	let vX = ir.cmpLeft(fn.instrs[at])
+	if not sameValue(fn, defs: defs, a: ir.cmpRight(fn.instrs[at]), b: vX) then return false
+	out.pre.clear()
+	let dst = fn.instrs[at].dst
+	out.instr = ir.newConst(dst, value: 0)
+	out.kind = RewriteKind.rewriteToInstr
+	return true
+end 'rule90'
+
+// generic.rules:91: (cmp.lt x x) => (const [0])
+function rule91(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+	if ir.cmpOp(fn.instrs[at]) != ir.CmpOp.cmpLt then return false
+	let vX = ir.cmpLeft(fn.instrs[at])
+	if not sameValue(fn, defs: defs, a: ir.cmpRight(fn.instrs[at]), b: vX) then return false
+	out.pre.clear()
+	let dst = fn.instrs[at].dst
+	out.instr = ir.newConst(dst, value: 0)
+	out.kind = RewriteKind.rewriteToInstr
+	return true
+end 'rule91'
+
+// generic.rules:92: (cmp.le x x) => (const [1])
+function rule92(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+	if ir.cmpOp(fn.instrs[at]) != ir.CmpOp.cmpLe then return false
+	let vX = ir.cmpLeft(fn.instrs[at])
+	if not sameValue(fn, defs: defs, a: ir.cmpRight(fn.instrs[at]), b: vX) then return false
+	out.pre.clear()
+	let dst = fn.instrs[at].dst
+	out.instr = ir.newConst(dst, value: 1)
+	out.kind = RewriteKind.rewriteToInstr
+	return true
+end 'rule92'
+
+// generic.rules:93: (cmp.gt x x) => (const [0])
+function rule93(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+	if ir.cmpOp(fn.instrs[at]) != ir.CmpOp.cmpGt then return false
+	let vX = ir.cmpLeft(fn.instrs[at])
+	if not sameValue(fn, defs: defs, a: ir.cmpRight(fn.instrs[at]), b: vX) then return false
+	out.pre.clear()
+	let dst = fn.instrs[at].dst
+	out.instr = ir.newConst(dst, value: 0)
+	out.kind = RewriteKind.rewriteToInstr
+	return true
+end 'rule93'
+
+// generic.rules:94: (cmp.ge x x) => (const [1])
+function rule94(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
 	if ir.cmpOp(fn.instrs[at]) != ir.CmpOp.cmpGe then return false
 	let vX = ir.cmpLeft(fn.instrs[at])
 	if not sameValue(fn, defs: defs, a: ir.cmpRight(fn.instrs[at]), b: vX) then return false
@@ -1385,10 +1646,10 @@ function rule83(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Re
 	out.instr = ir.newConst(dst, value: 1)
 	out.kind = RewriteKind.rewriteToInstr
 	return true
-end 'rule83'
+end 'rule94'
 
-// generic.rules:84: (cmp.lt.unsigned x (const [0])) => (const [0])
-function rule84(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+// generic.rules:95: (cmp.lt.unsigned x (const [0])) => (const [0])
+function rule95(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
 	if ir.cmpOp(fn.instrs[at]) != ir.CmpOp.cmpLt then return false
 	if not ir.cmpUnsigned(fn.instrs[at]) then return false
 	let vX = ir.cmpLeft(fn.instrs[at])
@@ -1401,10 +1662,10 @@ function rule84(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Re
 	out.instr = ir.newConst(dst, value: 0)
 	out.kind = RewriteKind.rewriteToInstr
 	return true
-end 'rule84'
+end 'rule95'
 
-// generic.rules:85: (cmp.ge.unsigned x (const [0])) => (const [1])
-function rule85(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+// generic.rules:96: (cmp.ge.unsigned x (const [0])) => (const [1])
+function rule96(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
 	if ir.cmpOp(fn.instrs[at]) != ir.CmpOp.cmpGe then return false
 	if not ir.cmpUnsigned(fn.instrs[at]) then return false
 	let vX = ir.cmpLeft(fn.instrs[at])
@@ -1417,10 +1678,10 @@ function rule85(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Re
 	out.instr = ir.newConst(dst, value: 1)
 	out.kind = RewriteKind.rewriteToInstr
 	return true
-end 'rule85'
+end 'rule96'
 
-// generic.rules:86: (cmp.le.unsigned (const [0]) x) => (const [1])
-function rule86(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+// generic.rules:97: (cmp.le.unsigned (const [0]) x) => (const [1])
+function rule97(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
 	if ir.cmpOp(fn.instrs[at]) != ir.CmpOp.cmpLe then return false
 	if not ir.cmpUnsigned(fn.instrs[at]) then return false
 	let reg1 = ir.cmpLeft(fn.instrs[at])
@@ -1433,10 +1694,10 @@ function rule86(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Re
 	out.instr = ir.newConst(dst, value: 1)
 	out.kind = RewriteKind.rewriteToInstr
 	return true
-end 'rule86'
+end 'rule97'
 
-// generic.rules:87: (cmp.gt.unsigned (const [0]) x) => (const [0])
-function rule87(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+// generic.rules:98: (cmp.gt.unsigned (const [0]) x) => (const [0])
+function rule98(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
 	if ir.cmpOp(fn.instrs[at]) != ir.CmpOp.cmpGt then return false
 	if not ir.cmpUnsigned(fn.instrs[at]) then return false
 	let reg1 = ir.cmpLeft(fn.instrs[at])
@@ -1449,10 +1710,10 @@ function rule87(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Re
 	out.instr = ir.newConst(dst, value: 0)
 	out.kind = RewriteKind.rewriteToInstr
 	return true
-end 'rule87'
+end 'rule98'
 
-// generic.rules:88: (cmp.le.unsigned x (const [-1])) => (const [1])
-function rule88(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+// generic.rules:99: (cmp.le.unsigned x (const [-1])) => (const [1])
+function rule99(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
 	if ir.cmpOp(fn.instrs[at]) != ir.CmpOp.cmpLe then return false
 	if not ir.cmpUnsigned(fn.instrs[at]) then return false
 	let vX = ir.cmpLeft(fn.instrs[at])
@@ -1465,10 +1726,10 @@ function rule88(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Re
 	out.instr = ir.newConst(dst, value: 1)
 	out.kind = RewriteKind.rewriteToInstr
 	return true
-end 'rule88'
+end 'rule99'
 
-// generic.rules:89: (cmp.gt.unsigned x (const [-1])) => (const [0])
-function rule89(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+// generic.rules:100: (cmp.gt.unsigned x (const [-1])) => (const [0])
+function rule100(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
 	if ir.cmpOp(fn.instrs[at]) != ir.CmpOp.cmpGt then return false
 	if not ir.cmpUnsigned(fn.instrs[at]) then return false
 	let vX = ir.cmpLeft(fn.instrs[at])
@@ -1481,10 +1742,10 @@ function rule89(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Re
 	out.instr = ir.newConst(dst, value: 0)
 	out.kind = RewriteKind.rewriteToInstr
 	return true
-end 'rule89'
+end 'rule100'
 
-// generic.rules:93: (cmp.ne (frameArea) (const [0])) => (const [1])
-function rule93(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+// generic.rules:104: (cmp.ne (frameArea) (const [0])) => (const [1])
+function rule104(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
 	if ir.cmpOp(fn.instrs[at]) != ir.CmpOp.cmpNe then return false
 	let reg1 = ir.cmpLeft(fn.instrs[at])
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opFrameArea) then return false
@@ -1498,11 +1759,11 @@ function rule93(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Re
 	out.instr = ir.newConst(dst, value: 1)
 	out.kind = RewriteKind.rewriteToInstr
 	return true
-end 'rule93'
+end 'rule104'
 
-// generic.rules:93: (cmp.ne (frameArea) (const [0])) => (const [1])
+// generic.rules:104: (cmp.ne (frameArea) (const [0])) => (const [1])
 // with the operands swapped: (cmp.ne (const [0]) (frameArea))
-function rule93v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+function rule104v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
 	if ir.cmpOp(fn.instrs[at]) != ir.CmpOp.cmpNe then return false
 	let reg1 = ir.cmpLeft(fn.instrs[at])
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
@@ -1516,10 +1777,10 @@ function rule93v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out 
 	out.instr = ir.newConst(dst, value: 1)
 	out.kind = RewriteKind.rewriteToInstr
 	return true
-end 'rule93v2'
+end 'rule104v2'
 
-// generic.rules:94: (cmp.eq (frameArea) (const [0])) => (const [0])
-function rule94(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+// generic.rules:105: (cmp.eq (frameArea) (const [0])) => (const [0])
+function rule105(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
 	if ir.cmpOp(fn.instrs[at]) != ir.CmpOp.cmpEq then return false
 	let reg1 = ir.cmpLeft(fn.instrs[at])
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opFrameArea) then return false
@@ -1533,11 +1794,11 @@ function rule94(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Re
 	out.instr = ir.newConst(dst, value: 0)
 	out.kind = RewriteKind.rewriteToInstr
 	return true
-end 'rule94'
+end 'rule105'
 
-// generic.rules:94: (cmp.eq (frameArea) (const [0])) => (const [0])
+// generic.rules:105: (cmp.eq (frameArea) (const [0])) => (const [0])
 // with the operands swapped: (cmp.eq (const [0]) (frameArea))
-function rule94v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+function rule105v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
 	if ir.cmpOp(fn.instrs[at]) != ir.CmpOp.cmpEq then return false
 	let reg1 = ir.cmpLeft(fn.instrs[at])
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
@@ -1551,7 +1812,7 @@ function rule94v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out 
 	out.instr = ir.newConst(dst, value: 0)
 	out.kind = RewriteKind.rewriteToInstr
 	return true
-end 'rule94v2'
+end 'rule105v2'
 
 // pressure.rules:18: (bin.div.!unsigned x (const [c])) && signedPowerOfTwo(c) and c > 0 => (bin.shr (bin.add x (bin.shr.unsigned (bin.shr x (const [signPlace()])) (const [roundingShift(c)]))) (const [magnitudeLog2(c)]))
 function raisingRule18(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool

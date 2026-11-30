@@ -42,6 +42,75 @@ export function turnsLowWord(k ir.Word, j ir.Word, mask ir.Word) returns bool
 	return mask == lowWordBits and k > 0 and k < lowWordWidth and j == lowWordWidth - k
 end 'turnsLowWord'
 
+// isLowWordMask is whether mask keeps the low 32 bits of a word.
+export function isLowWordMask(mask ir.Word) returns bool
+	return mask == lowWordBits
+end 'isLowWordMask'
+
+// doublesLowWord is whether a word shifted left by s, or'ed with itself and shifted right by n, masked by mask, is a turn
+// of 32 bits right by n: the doubled word of the low 32 bits.
+export function doublesLowWord(s ir.Word, n ir.Word, mask ir.Word) returns bool
+	return isLowWordMask(mask) and s == lowWordWidth and n > 0 and n < lowWordWidth
+end 'doublesLowWord'
+
+// turnedLeftBy is the turn left of 32 bits that a turn right by n is.
+export function turnedLeftBy(n ir.Word) returns ir.Word
+	return try lowWordWidth - n otherwise panic("opt: a turn of 32 bits past the word")
+end 'turnedLeftBy'
+
+// turnsDoubledWord is whether the register r of f holds a logical shift right of a doubled word of 32 bits that fits them
+// (doublesLowWord), or an xor or an or of two registers one of which does, as far as maxFitDepth definitions down.
+export function turnsDoubledWord(f ir.IrFunction, defs ir.Defs, r ir.Reg) returns bool
+	return turnsDoubledWithin(f, defs: defs, r: r, depth: maxFitDepth)
+end 'turnsDoubledWord'
+
+function turnsDoubledWithin(f ir.IrFunction, defs ir.Defs, r ir.Reg, depth Count) returns bool
+	if depth == 0 or not definedBy(f, defs: defs, r: r, op: ir.Opcode.opBin) then return false
+	let x = f.instrAt(defOf(defs, r: r))
+	if ir.instrCanFail(x) then return false
+	let left = ir.binLeft(x)
+	let right = ir.binRight(x)
+	let below = depth - 1
+	return match ir.binOp(x) 'op'
+		binShr gives ir.binUnsigned(x) and shiftsDoubledWord(f, defs: defs, doubled: left, count: right)
+		binOr or
+		binXor gives turnsDoubledWithin(f, defs: defs, r: left, depth: below) or turnsDoubledWithin(f, defs: defs, r: right, depth: below)
+		binAdd or
+		binSub or
+		binMul or
+		binMulHi or
+		binDiv or
+		binMod or
+		binAnd or
+		binShl gives false
+	end 'op'
+end 'turnsDoubledWithin'
+
+// shiftsDoubledWord is whether doubled, shifted right by the constant count, is a turn right of the low 32 bits of a word
+// that fits them: doubled is that word or'ed with itself shifted left by 32.
+function shiftsDoubledWord(f ir.IrFunction, defs ir.Defs, doubled ir.Reg, count ir.Reg) returns bool
+	if not definedBy(f, defs: defs, r: count, op: ir.Opcode.opConst) then return false
+	let n = ir.constValue(f.instrAt(defOf(defs, r: count)))
+	if not definedBy(f, defs: defs, r: doubled, op: ir.Opcode.opBin) then return false
+	let joined = f.instrAt(defOf(defs, r: doubled))
+	if ir.binOp(joined) != ir.BinOp.binOr or ir.instrCanFail(joined) then return false
+	let first = ir.binLeft(joined)
+	let second = ir.binRight(joined)
+	return shiftsLeftBy32Of(f, defs: defs, shifted: second, word: first, count: n) or shiftsLeftBy32Of(f, defs: defs, shifted: first, word: second, count: n)
+end 'shiftsDoubledWord'
+
+// shiftsLeftBy32Of is whether shifted is word shifted left by 32, with word below 2^32, where count is the count of the
+// shift right that follows.
+function shiftsLeftBy32Of(f ir.IrFunction, defs ir.Defs, shifted ir.Reg, word ir.Reg, count ir.Word) returns bool
+	if not definedBy(f, defs: defs, r: shifted, op: ir.Opcode.opBin) then return false
+	let doubling = f.instrAt(defOf(defs, r: shifted))
+	if ir.binOp(doubling) != ir.BinOp.binShl or ir.instrCanFail(doubling) then return false
+	if not sameValue(f, defs: defs, a: ir.binLeft(doubling), b: word) then return false
+	let amount = ir.binRight(doubling)
+	if not definedBy(f, defs: defs, r: amount, op: ir.Opcode.opConst) then return false
+	return doublesLowWord(ir.constValue(f.instrAt(defOf(defs, r: amount))), n: count, mask: lowWordBits) and fitsLowWord(f, defs: defs, r: word)
+end 'shiftsLeftBy32Of'
+
 // fitsLowWord is whether the register r of f is below 2^32 wherever it is defined, as its definition shows: a constant
 // that is, an and with one, an or or an xor of two, a logical shift right by 32 or more, a byte, a turn of 32 bits, or a
 // block parameter that defs.lowWord says every edge in gives such a value. defs is where f defines each register. A read
