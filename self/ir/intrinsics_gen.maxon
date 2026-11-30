@@ -670,6 +670,15 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrSha256Blocks then return lowerSha256Blocks(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrCpuHasChaCha then return lowerCpuHasChaCha(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrChaCha20Xor then return lowerChaCha20Xor(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrSystemRootsStatus 'intrSystemRootsStatus'
+		return lowerSystemRootsStatus(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrSystemRootsStatus'
+	if op == ast.Intrinsic.intrSystemRootsLoad 'intrSystemRootsLoad'
+		return lowerSystemRootsLoad(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrSystemRootsLoad'
+	if op == ast.Intrinsic.intrSystemRootsFind 'intrSystemRootsFind'
+		return lowerSystemRootsFind(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrSystemRootsFind'
 	if op == ast.Intrinsic.intrPlatformVerifyChain 'intrPlatformVerifyChain'
 		return lowerPlatformVerifyChain(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrPlatformVerifyChain'
@@ -1341,6 +1350,9 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrSha256Blocks then return false
 	if op == ast.Intrinsic.intrCpuHasChaCha then return false
 	if op == ast.Intrinsic.intrChaCha20Xor then return false
+	if op == ast.Intrinsic.intrSystemRootsStatus then return false
+	if op == ast.Intrinsic.intrSystemRootsLoad then return false
+	if op == ast.Intrinsic.intrSystemRootsFind then return false
 	if op == ast.Intrinsic.intrPlatformVerifyChain then return false
 	if op == ast.Intrinsic.intrChaCha20XorRange then return false
 	if op == ast.Intrinsic.intrHeapProcessAllocs then return false

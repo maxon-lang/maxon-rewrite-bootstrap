@@ -1073,6 +1073,20 @@ function x509Tag(element ByteArray) returns Byte
 	return try element.get(0) otherwise panic("an element has an identifier octet")
 end 'x509Tag'
 
+// x509IssuerAndSubject is a certificate's raw issuer and subject, each its whole Name element as the certificate encodes it,
+// read by splitting its outer elements and its TBSCertificate's, with no parse of the rest: what a lookup of roots by their
+// subjects needs of each certificate a peer sent (stdlib/net/tls, TlsSystemRoots.maxon), at a fraction of X509.parse.
+export function x509IssuerAndSubject(der ByteArray) returns (ByteArray, ByteArray) throws X509Error
+	let top = try x509TopElements(der)
+	var x509Reader = X509Reader.over(try top.get(x509TbsPart) otherwise panic("a certificate has three elements"))
+	let fields = try x509Reader.sequenceElements()
+	let first = try fields.get(0) otherwise throw X509Error.invalidEncoding
+	let issuerAt = 3 if x509Tag(first) == x509TagVersion else 2
+	let issuer = try fields.get(issuerAt) otherwise throw X509Error.invalidEncoding
+	let subject = try fields.get(issuerAt + 2) otherwise throw X509Error.invalidEncoding
+	return (issuer, subject)
+end 'x509IssuerAndSubject'
+
 function x509TopElements(der ByteArray) returns ByteArrays throws X509Error
 	var input = X509Reader.over(der)
 	let certificate = try input.element()

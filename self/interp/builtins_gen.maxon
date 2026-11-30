@@ -399,6 +399,18 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryChaCha20Xor(vm, f: f, x: x)
 		return
 	end 'rtChaCha20Xor'
+	if symbol == ir.Rt.rtSystemRootsStatus 'rtSystemRootsStatus'
+		entrySystemRootsStatus(vm, f: f, x: x)
+		return
+	end 'rtSystemRootsStatus'
+	if symbol == ir.Rt.rtSystemRootsLoad 'rtSystemRootsLoad'
+		entrySystemRootsLoad(vm, f: f, x: x)
+		return
+	end 'rtSystemRootsLoad'
+	if symbol == ir.Rt.rtSystemRootsFind 'rtSystemRootsFind'
+		entrySystemRootsFind(vm, f: f, x: x)
+		return
+	end 'rtSystemRootsFind'
 	if symbol == ir.Rt.rtPlatformVerifyChain 'rtPlatformVerifyChain'
 		entryPlatformVerifyChain(vm, f: f, x: x)
 		return

@@ -1435,6 +1435,11 @@ var tableFunctions = []function{
 	// The platform's verification of a certificate chain (runtime/trust.maxon): on macOS, Security.framework's trust
 	// evaluation of the chain under the SSL policy, as Go's systemVerify asks it, which writes the chain the platform built
 	// into the output and answers 0 for a chain it trusts; elsewhere, and where the platform cannot be asked, trustCannotAsk.
+	// The system's roots on disk (runtime/trust_roots.maxon), as Go's lazy CertPool keeps them: one block for the process,
+	// set once, of the bundle's DER, the index of its certificates by their raw subjects, and the load's status.
+	{Owner: "Builtins", Name: "systemRootsStatus", Static: true, Result: "Count", Intrinsic: "SystemRootsStatus", Instead: "TlsClientOptions with the system's trust"},
+	{Owner: "Builtins", Name: "systemRootsLoad", Static: true, Params: []string{"_ ByteBuffer", "_ Count"}, Result: "Count", Intrinsic: "SystemRootsLoad", Instead: "TlsClientOptions with the system's trust"},
+	{Owner: "Builtins", Name: "systemRootsFind", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ByteBuffer"}, Result: "Count", Intrinsic: "SystemRootsFind", Instead: "TlsClientOptions with the system's trust"},
 	{Owner: "Builtins", Name: "platformVerifyChain", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ByteBuffer", "_ ByteBuffer", "_ Count"}, Result: "Count", Intrinsic: "PlatformVerifyChain", Instead: "TlsClientOptions with the system's trust"},
 	{Owner: "Builtins", Name: "chacha20XorRange", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ElementIndex", "_ ElementIndex", "_ ByteBuffer", "_ ByteBuffer", "_ Count"}, Intrinsic: "ChaCha20XorRange", Instead: "ChaCha20.xorKeyStreamInPlace(key, nonce:, counter:, buffer:, from:, until:)"},
 	// The counters of the heap (runtime/heap.maxon) that maxon's HeapStats reads: the allocations, frees and bytes of the
@@ -1728,6 +1733,9 @@ var entries = []entry{
 	{"Sha256Blocks", "rt.sha.blocks256", "Source", roleCall, "(state ByteArray, data ByteArray, at, blocks): the blocks of the data from at compressed into the state"},
 	{"CpuHasChaCha", "rt.chacha.cpuHas", "Source", roleCall, "() -> bool: whether the processor has the vector instructions of the ChaCha20 routine, which the first ask probes"},
 	{"ChaCha20Xor", "rt.chacha.xor", "Source", roleCall, "(output ByteArray, at, key, nonce, counter, data): the data XORed with the key stream, written from at"},
+	{"SystemRootsStatus", "rt.trust.rootsStatus", "Source", roleCall, "() -> status: the system roots' load's status, rootsUnloaded until a load"},
+	{"SystemRootsLoad", "rt.trust.rootsLoad", "Source", roleCall, "(der ByteArray, failure) -> status: the roots of the chain of DER, each an 8-byte length and its DER, indexed and kept once for the process, or the failure where none is; the status of whichever load was kept"},
+	{"SystemRootsFind", "rt.trust.rootsFind", "Source", roleCall, "(output ByteArray, subject ByteArray) -> count: the DER of every root whose raw subject is the bytes, each an 8-byte length and its DER, appended to the output"},
 	{"PlatformVerifyChain", "rt.trust.verifyChain", "Source", roleCall, "(output ByteArray, chain ByteArray, host ByteArray, at) -> status: the platform's verification of the chain, each certificate an 8-byte length and its DER, the leaf first, for the host (none when empty) at the Unix time at (the clock when 0), the chain it built written to the output the same way; 0 trusted, the platform's code negated otherwise, trustCannotAsk where it cannot be asked"},
 	{"ChaCha20XorRange", "rt.chacha.xorRange", "Source", roleCall, "(buffer ByteArray, from, until, key, nonce, counter): the bytes from from to until XORed in place with the key stream"},
 	{"BytesReadWord", "rt.bytes.readWord", "Source", roleCall, "(ByteArray, at, width, bigEndian, error) -> the width bytes from at as a word, the first the most significant where bigEndian; past the end sets the error to indexOutOfBounds"},
@@ -2083,6 +2091,9 @@ var runtimeFunctions = []runtimeFunction{
 	{"Sha256Blocks", "sha256Blocks(state Count, data Count, dataAt Count, blocks Count)"},
 	{"CpuHasChaCha", "cpuHasChaCha() Bool"},
 	{"ChaCha20Xor", "chacha20Xor(output Count, outputAt Count, key Count, nonce Count, counter Count, data Count)"},
+	{"SystemRootsStatus", "systemRootsStatus() Count"},
+	{"SystemRootsLoad", "systemRootsLoad(der Count, failure Count) Count"},
+	{"SystemRootsFind", "systemRootsFind(output Count, subject Count) Count"},
 	{"PlatformVerifyChain", "platformVerifyChain(output Count, chain Count, host Count, at Count) Count"},
 	{"ChaCha20XorRange", "chacha20XorRange(buffer Count, from Count, until Count, key Count, nonce Count, counter Count)"},
 	{"BytesReadWord", "bytesReadWord(array Count, at Count, width Count, bigEndian Bool, errorAddress Count) Count"},

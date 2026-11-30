@@ -1,6 +1,8 @@
 // maxon's stdlib/TlsClient.maxon, written here: the peer is the handshake's alone, so the stream takes none
-// (TlsStream.establish), the socket is closed before a failure is thrown, since a socket is a linear value here, and options that trust the system's roots, which are not brought over yet, refuse to connect with
-// trustStoreUnavailable (authenticator). The names, the API and the behaviour are maxon's but for that.
+// (TlsStream.establish), the socket is closed before a failure is thrown, since a socket is a linear value here, and options
+// that trust the system verify by its roots on disk where those are the system's trust, and refuse to connect with
+// trustStoreUnavailable where the platform's verification, not built yet, is (authenticator). The names, the API and the
+// behaviour are maxon's but for that.
 
 /// TLS client connections.
 /// @category Network
@@ -91,11 +93,12 @@ public type TlsClientOptions
 		return config
 	end 'configFor'
 
-	// The system's roots are not brought over yet (README, "Where it differs from Maxon"): options that trust them, the
-	// default, have no store to load, as maxon's whose store cannot be loaded, and say trustStoreUnavailable.
+	// The system's trust (TlsSystemRoots.maxon): its roots on disk, loaded once for the process, where they verify (Linux, or
+	// SSL_CERT_FILE or SSL_CERT_DIR set); the platform elsewhere, whose verification is not built yet; and a load that found
+	// no root, or a platform that cannot be asked, is trustStoreUnavailable, never an empty pool.
 	function authenticator() returns TlsX509Peer throws tlserror.TlsError
 		match trust 'trust'
-			system then throw tlserror.TlsError.trustStoreUnavailable
+			system then return try tlsSystemAuthenticator(verificationTime.seconds())
 			custom(pool) then return TlsX509Peer.trusting(pool, now: verificationTime.seconds(), purpose: x509.X509Purpose.serverAuth)
 		end 'trust'
 	end 'authenticator'

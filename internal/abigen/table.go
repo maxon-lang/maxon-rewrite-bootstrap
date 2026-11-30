@@ -524,6 +524,8 @@ var layouts = []layoutConst{
 	// The service table's two words start a line of the record's own (word 319 is left empty; 318 holds the descendants' tracking), which only the
 	// processors' addresses after them share: every handle's decode reads the directory, and the counters before it are
 	// stepped by every thread.
+	{"schedSystemRootsOffset", 319, false, toRuntime,
+		"where the scheduler's record holds the address of the system's roots on disk (trust_roots.maxon), a block kept for the process and set once by a compare-and-swap: the load's status, the index of its certificates by the hash of their raw subjects, and their DER; 0 until the first load."},
 	{"schedServiceDirectoryOffset", 320, false, toRuntime,
 		"where the scheduler's record holds the service table's directory, the address of each of its segments by its number, a word each, 0 until it is carved: a handle's index is found by one load of it and an offset in the segment."},
 	{"schedProcessorsOffset", 322, false, toRuntime,

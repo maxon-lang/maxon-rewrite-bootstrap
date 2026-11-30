@@ -6747,7 +6747,11 @@ the checker reports where Maxon's parser does, as it needs the type of the value
 - **There is no program-wide registry (`default`).** maxon's top-level `default Key = <expression>`, with `Key.current()`
   and `Key.register(x)`, declares a global service or value that any thread looks up. minimaxon has no globals of that kind:
   a program creates its services and passes their handles, explicitly, to whatever needs them. The spec tests that declare
-  a default are skipped with that reason.
+  a default are skipped with that reason. The library's one exception is the system's roots on disk: one block for the process, kept by the
+  runtime in a word of the scheduler's record (`schedSystemRootsOffset`), set once by a compare-and-swap by whichever
+  thread's load wins (the loser gives its own block back) and never changed or freed while the process runs; no program
+  names it, and it holds bytes, the roots' DER, their index and the load's status, not a value of the program, so the
+  leak check of `--count-allocations` does not count it (it is the runtime's kept memory, as the scheduler's tables are).
 - **`Scheduler.counters().timerScanSteps` is always 0.** maxon's cancel of a deadline walks its one timer heap for the
   entry, and the count is the entries that walk inspected. Here the timers are Go's heaps, one a processor, and a cancel
   leaves its entry dead where the entry's own index says (`timerCancel`, `greenTimerClear` in `runtime/timers.maxon`), so
@@ -7696,18 +7700,28 @@ the checker reports where Maxon's parser does, as it needs the type of the value
     here the stream asks its endpoint (`TlsEndpoint.peerRefusal(mutates self)`), which takes its peer out into a local,
     casts it back to the `TlsX509Peer` it is (a cast takes the value out of an interface value, and a failed cast of a
     local leaves it there), reads the refusal, and puts the peer back either way.
-  - The trust store is left out (`SystemRoots`, `TrustSource`, `TrustStore`): the system's roots will come from a service of
-    their own, and until then options that trust them, `TlsClientOptions.create()`'s, fail the connection with
-    `trustStoreUnavailable` once it is dialled; a program gives a client or a listener its roots, maxon's
-    `RootCertificates` (`stdlib/net/tls/RootCertificates.maxon`). A converted file of the library leaves out what names the
-    trust store (`cmd/convert`, tls.go).
-    The system's trust is to be verified through the platform, as Go's is, by one intrinsic,
-    `__Builtins.platformVerifyChain` (`runtime/trust.maxon`), which takes the chain, the host and the time and answers the
-    platform's status; for now it answers `trustCannotAsk` on every system, and nothing calls it: macOS's routine
-    (Security.framework, opened with `dlopen` and found with `dlsym`) comes once the seed knows those imports, which the
-    runtime's call of them needs, since the seed compiles every function of the runtime; Windows' (crypt32, by
-    `LoadLibraryA` and `GetProcAddress`, which the seed knows) and Linux's (a bundle of roots read once) need nothing of the
-    seed.
+  - maxon's trust store (`SystemRoots`, `TrustSource`, `TrustStore`) is left out; a converted file of the library leaves out
+    what names it (`cmd/convert`, tls.go), and a program gives a client or a listener its own roots as maxon's
+    `RootCertificates` (`stdlib/net/tls/RootCertificates.maxon`). Options that trust the system, `TlsClientOptions.create()`'s,
+    verify as Go 1.27 does (`stdlib/net/tls/TlsSystemRoots.maxon`):
+    - **On Linux, by the roots on disk**, which the first such connection loads: the first readable bundle of Go's list
+      (`/etc/ssl/certs/ca-certificates.crt` and the others of root_linux.go) and every file of `/etc/ssl/certs` and
+      `/etc/pki/tls/certs`, `SSL_CERT_FILE` in place of the bundles and `SSL_CERT_DIR` (directories apart by `:`) in place
+      of the directories, both read then only. A file that exists and cannot be read is the load's failure where no
+      certificate is found, and a missing one is not. The PEM certificates go to the runtime as DER, which indexes them by
+      a hash of their raw subjects (a walk of the DER, no X.509 parse) and keeps them for the process
+      (`runtime/trust_roots.maxon`, `__Builtins.systemRootsLoad`), as Go's lazy `CertPool` does. A handshake looks up the
+      roots that each certificate the peer sent names as its issuer or is the subject of (`systemRootsFind`, the raw
+      Names compared byte for byte after the hash), parses only those, and verifies over that pool
+      (`TlsX509Peer.overSystem`). A load that found no certificate is kept as its failure: every such connection then
+      fails with `trustStoreUnavailable`, never over an empty pool.
+    - **On macOS and Windows, by the platform**, unless `SSL_CERT_FILE` or `SSL_CERT_DIR` is set, which overrides it with
+      the roots on disk, as Go 1.27's does. The platform's verification is one intrinsic, `__Builtins.platformVerifyChain`
+      (`runtime/trust.maxon`), which for now answers `trustCannotAsk` on every system and nothing calls: macOS's routine
+      (Security.framework, opened with `dlopen` and found with `dlsym`) comes once the seed knows those imports, which the
+      runtime's call of them needs, since the seed compiles every function of the runtime; Windows' (crypt32, by
+      `LoadLibraryA` and `GetProcAddress`, which the seed knows) needs nothing of the seed. Until then options that trust
+      the system there, with neither variable set, fail the connection with `trustStoreUnavailable` once it is dialled.
   - maxon's `HttpTransport` is a union of a `TcpClient` and a `TlsStream`; here it is a record whose one field is that union
     with an empty case (`HttpTransportLink`), which each method takes out by an exchange, uses and puts back, since a method
     may not exchange its own `self` and a match may not take apart a value with destructors. `HttpTransport.plain` and

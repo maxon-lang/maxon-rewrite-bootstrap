@@ -1,6 +1,7 @@
 // HttpClient fetches an https URL over TLS: the client trusts the listener's self-signed root, given in its TLS options, and
-// the GET is answered. With the default options, which trust the system's roots, the fetch fails `tlsFailed`
-// (`trustStoreUnavailable`) until the system's roots are brought over; the listener's handshake then sees the connection end.
+// the GET is answered. With the default options, which trust the system's, the fetch fails `tlsFailed`: on Linux the roots on
+// disk do not hold the listener's self-signed one, and on macOS and Windows the platform's verification is not built yet
+// (`trustStoreUnavailable`); the listener's handshake then sees the connection end.
 // The certificate is for `localhost` on a P-256 key, as bench/crypto/tlsloopback.maxon's.
 // native-only
 //> https: ok Hello, world!
