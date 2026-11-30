@@ -135,7 +135,7 @@ type Tls12ClientFlow
 		let group = exchange.namedGroup
 		if not offer.scan.supportedGroups.contains(group) then throw TlsHandshakeError.illegalParameter
 		let named = try TlsNamedGroup.fromRawValue(group) otherwise throw TlsHandshakeError.illegalParameter
-		let secret = try entropy.secret(group) otherwise throw TlsHandshakeError.illegalParameter
+		let secret = try tlsSecretDrawn(entropy.keySecrets, group: group) otherwise throw TlsHandshakeError.illegalParameter
 		let scheme = try tlsRequireOfferedScheme(exchange.signatureScheme, offered: offer.scan.signatureSchemes, algorithm: key.algorithm, protocol: TlsProtocol.tls12)
 		try peer.verifySignature(scheme, key: key, message: try parameters.signedParameters(group, publicKey: exchange.publicKey()), signature: exchange.signature)
 		let shared = try named.sharedSecret(secret.privateKey, peerShare: exchange.publicKey())

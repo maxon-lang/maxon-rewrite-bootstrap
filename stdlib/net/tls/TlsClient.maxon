@@ -119,7 +119,7 @@ public type TlsClient
 			try socket.close() otherwise ignore
 			throw cause
 		end 'untrusted'
-		let entropy = try TlsClientEntropy.fresh(config) otherwise 'unseeded'
+		let entropy = try TlsClientEntropy.forHandshake(config) otherwise 'unseeded'
 			try socket.close() otherwise ignore
 			throw tlserror.TlsError.entropyUnavailable
 		end 'unseeded'

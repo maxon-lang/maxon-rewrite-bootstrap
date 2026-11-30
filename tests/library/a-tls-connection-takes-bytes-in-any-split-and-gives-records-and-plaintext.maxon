@@ -42,6 +42,12 @@ function fromHex(hex String) returns ByteArray
 	return bytes
 end 'fromHex'
 
+function filled(count Count, value Byte) returns ByteArray
+	var bytes = ByteArray.create(0)
+	bytes.growFilled(count, value: value)
+	return bytes
+end 'filled'
+
 // A time inside the certificate's validity, so the case does not depend on the clock.
 let verifiedAt = 1900000000
 
@@ -78,7 +84,11 @@ end 'fed'
 function main() returns ExitCode
 	let identity = try TlsIdentity.fromPem(certificatePem, key: keyPem) otherwise return 1
 	let config = TlsServerConfig.defaults(identity.chain.clone(), key: identity.key.clone())
-	let serverEntropy = try TlsServerEntropy.fresh(config) otherwise return 2
+	// The servers' entropy is given with its X25519 key pair, so that every server made from it answers one hello alike, as a
+	// listener's (forHandshake) would not: it draws the pair of the group it chooses when it takes the share, each server
+	// its own (tlsSecretDrawn).
+	let serverSecret = try TlsKeySecret.create(29, privateKey: filled(32, value: 5)) otherwise return 2
+	let serverEntropy = TlsServerEntropy.create(filled(32, value: 7), keySecrets: TlsKeySecretArray from [serverSecret], pssSalt: filled(64, value: 9))
 	let clientEntropy = try TlsClientEntropy.fresh(TlsClientConfig.defaults(X509VerifyHost.named("localhost"))) otherwise return 2
 	let (_, hello) = clientHello(clientEntropy)
 	let whole = fed(serverOver(config, entropy: serverEntropy), bytes: hello, step: hello.count())

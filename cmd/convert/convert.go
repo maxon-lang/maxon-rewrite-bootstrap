@@ -99,6 +99,7 @@ func convertProgram(file, src string, kind inputKind, names programNames) Result
 		if root := libraryRoot(file); root != "" {
 			exportDeclarationsNamedElsewhere(lines, namedByOtherModules(root, file))
 		}
+		lines = addHandshakeEntropy(file, lines)
 	}
 	rewriteTypeNames(lines)
 	renameLibraryTypes(lines, names.own)

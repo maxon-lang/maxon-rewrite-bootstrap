@@ -53,7 +53,7 @@ type Tls12ServerFlow
 
 	function begin(mutates self, raw ByteArray, hello TlsClientHello, scan TlsExtensionScan, mutates session TlsSession) throws TlsHandshakeError
 		let choice = try tls12Negotiate(config, hello: hello, scan: scan)
-		let secret = try entropy.secret(choice.group)
+		let secret = try tlsSecretDrawn(entropy.keySecrets, group: choice.group)
 		let parameters = Tls12Parameters.create(choice.suite, clientRandom: hello.random(), serverRandom: tls12ServerRandom(config, entropy: entropy), extendedMasterSecret: choice.extendedMasterSecret)
 		session.input.version = TlsInboundVersion.tls12
 		session.negotiation = TlsNegotiation.keyed12(choice.suite, group: choice.group)

@@ -533,8 +533,8 @@ minimaxon's TLS 1.3 to ChaCha20, which crypto/tls cannot be held to. On the Mac 
 | 64 MB loopback, TLS 1.2, both held to ECDHE-ECDSA-CHACHA20-POLY1305 | 633 MB/s (247 on the portable rounds) | 771 MB/s | 1.2× (3.1× before) |
 | 64 MB loopback, TLS 1.3, ours held to CHACHA20 (Go takes no 1.3 suite) | 640 MB/s (248 on the portable rounds) | — | |
 | 1 GiB loopback, TLS 1.3, AES-128-GCM | 2828 MB/s (2694 before the read path's copies, 940 before) | — | |
-| full handshakes a second, TLS 1.3 | 946 (270 before the curves' fields) | 3742 | 4.0× (13.9× before) |
-| full handshakes a second, TLS 1.2 | 879 (269 before the curves' fields) | 3560 | 4.1× (13.1× before) |
+| full handshakes a second, TLS 1.3 | 1287 (270 before the curves' fields) | 3742 | 2.9× (13.9× before) |
+| full handshakes a second, TLS 1.2 | 1249 (269 before the curves' fields) | 3560 | 2.9× (13.1× before) |
 
 Since the default suites follow the processor (AES-GCM first with the AES instructions), both sides settle on AES-128-GCM
 here; `tlsloopback` also holds each side to one suite with `setCipherSuites`. Before that, ours settled on ChaCha20 for
@@ -590,21 +590,24 @@ Where the time goes (`sample` of a `--debug-info` build, symbolized with `minima
 
 #### Where a TLS 1.3 handshake's CPU goes, after the curves' own fields (main at 4864b0e1)
 
-A handshake of `tlshandshakes` (TLS 1.3, X25519, the ECDSA P-256 certificate, client and server in one process) costs
+A handshake of `tlshandshakes` (TLS 1.3, X25519, the ECDSA P-256 certificate, client and server in one process) cost
 1,040 µs of CPU, both sides together (2,000 handshakes: user 1.79 s, sys 0.29 s), where Go's costs 279 µs (8,000: user
-1.81 s, sys 0.42 s). Timed by a clock around each step (a measurement build, not committed), per handshake:
+1.81 s, sys 0.42 s). Timed by a clock around each step (a measurement build, not committed), per handshake, then and now
+(the optimizer's promotions of d9e651bf and e0ef7092, then the client's and the listener's entropy drawing only the key pairs
+they send):
 
-| phase | calls | µs | Go's same work, µs | what would close it |
-|---|---|---|---|---|
-| key exchange, X25519 (publicKey 95 µs, sharedSecret 94 µs, each side one of each) | 4 | 378 | 106 (26.5 each) | the field: Fe25519 is 25 ns a multiplication, written in the shape the optimizer does not inline (bench/inline-cases: tuple returns, mutated locals); its one-word form would be about 10 ns |
-| key shares made and never sent: a P-256 key pair on each side | 2 | 129 | 0 | `TlsClientEntropy.fresh` and `TlsServerEntropy.fresh` make a key pair for every configured group (X25519 and P-256), where the client offers X25519 alone and the server uses one; make the public key only for the group used |
-| certificate verify, ECDSA P-256 (the client's CertificateVerify) | 1 | 195 | 40 | variable time is allowed here: an a = -3 Jacobian doubling in place of the complete formulas, a wider window for Q, and the field (19 ns a multiplication against Go's assembly) |
-| signature, ECDSA P-256 sign (the server's CertificateVerify) | 1 | 82 | 17 | the field, and a wider comb |
-| HMAC (HKDF's expansions and extractions, the Finished keys) | 49 | 44 | 10 (0.21 each) | the digest's fixed cost, 280 ns a digest against 40 ns: `Digest.finalize` pads a byte at a time with a division per byte, clones its pending bytes, and loads the hardware state word by word; a one-shot path for a message of one or two blocks |
-| X.509 parse (the server's identity and the client's root, again each handshake) | 3 | 22 | — | parse the configured certificates once, with the configuration |
-| transcript hash | 10 | 6 | — | the same digest cost |
-| record seal and open (AES-128-GCM, seven small records) | 7 | 1 | — | nothing |
-| the rest: the codecs and the state machines, allocation, the socket (sys alone 145) | | 183 | | |
+| phase | calls | µs | µs now | Go's same work, µs | what would close it |
+|---|---|---|---|---|---|
+| key exchange, X25519 (publicKey 95 µs, sharedSecret 94 µs, each side one of each; now 68 each) | 4 | 378 | 273 | 106 (26.5 each) | the field: Fe25519 is 25 ns a multiplication, written in the shape the optimizer does not inline (bench/inline-cases: tuple returns, mutated locals); its one-word form would be about 10 ns |
+| key shares made and never sent: a P-256 key pair on each side | 2 | 129 | 0 | 0 | done: the entropy a client and a listener make draws only the pairs they send (`forHandshake`, beside maxon's `fresh`; cmd/convert, addHandshakeEntropy), and another group's where it is needed (`tlsSecretDrawn`) |
+| certificate verify, ECDSA P-256 (the client's CertificateVerify) | 1 | 195 | 209 | 40 | variable time is allowed here: an a = -3 Jacobian doubling in place of the complete formulas, a wider window for Q, and the field (19 ns a multiplication against Go's assembly) |
+| signature, ECDSA P-256 sign (the server's CertificateVerify) | 1 | 82 | 89 | 17 | the field, and a wider comb |
+| HMAC (HKDF's expansions and extractions, the Finished keys) | 49 | 44 | 47 | 10 (0.21 each) | the digest's fixed cost, 280 ns a digest against 40 ns: `Digest.finalize` pads a byte at a time with a division per byte, clones its pending bytes, and loads the hardware state word by word; a one-shot path for a message of one or two blocks |
+| X.509 parse (the server's identity and the client's root, again each handshake) | 3 | 22 | 23 | — | parse the configured certificates once, with the configuration |
+| transcript hash | 10 | 6 | 6 | — | the same digest cost |
+| record seal and open (AES-128-GCM, seven small records) | 7 | 1 | 1 | — | nothing |
+| the rest: the codecs and the state machines, allocation, the socket (sys alone 145, now 150) | | 183 | 191 | | |
+| the whole handshake, CPU | | 1,040 | 840 | 279 | |
 
 Go's figures are its own primitives timed the same way (crypto/ecdh, crypto/ecdsa, crypto/hmac on this Mac); its server is
 held to X25519 (`CurvePreferences`), so it makes no P-256 key share.

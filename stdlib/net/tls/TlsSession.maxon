@@ -79,6 +79,20 @@ function tlsPeerRefusalOf(mutates peer TlsPeerAuthenticator) returns TlsPeerRefu
 	return refusal
 end 'tlsPeerRefusalOf'
 
+// tlsSecretDrawn is the key secret of the group: the one the entropy drew where it has one, and otherwise one drawn now
+// and kept there, so that what reads it again, the shared secret of the share it was sent in, reads the same. The entropy
+// a client or a listener makes draws only the key pairs it sends at once (forHandshake; cmd/convert,
+// addHandshakeEntropy): a group that a HelloRetryRequest asks for, the one a server chose or a TLS 1.2 peer's comes here.
+function tlsSecretDrawn(mutates secrets TlsKeySecretArray, group TlsGroupCode) returns TlsKeySecret throws TlsHandshakeError
+	for candidate in secrets 'eachSecret'
+		if candidate.group == group then return candidate.clone()
+	end 'eachSecret'
+	let named = try TlsNamedGroup.fromRawValue(group) otherwise throw TlsHandshakeError.internalError
+	let secret = try drawSecret(named)
+	secrets.push(secret.clone())
+	return secret
+end 'tlsSecretDrawn'
+
 interface TlsMessageHandler
 	function dispatch(mutates self, message ByteArray) throws TlsHandshakeError
 end 'TlsMessageHandler'

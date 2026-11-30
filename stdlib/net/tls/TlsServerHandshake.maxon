@@ -209,7 +209,7 @@ public type TlsServerHandshake implements TlsEndpoint, TlsMessageHandler
 	function acceptKeyShare(mutates self, choice TlsServerChoice, share TlsKeyShare) throws TlsHandshakeError
 		let suite = choice.suite
 		let named = try TlsNamedGroup.fromRawValue(share.group) otherwise throw TlsHandshakeError.internalError
-		let secret = try entropy.secret(share.group)
+		let secret = try tlsSecretDrawn(entropy.keySecrets, group: share.group)
 		let shared = try named.sharedSecret(secret.privateKey, peerShare: share.keyExchange())
 		try storedSession.input.requireKeyBoundary()
 		let serverExtensions = TlsExtensionArray from [TlsExtension.serverKeyShare(TlsKeyShare.create(share.group, keyExchange: secret.publicKey)), TlsExtension.selectedVersion(tlsTls13VersionCode)]

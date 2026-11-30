@@ -1,6 +1,10 @@
 package main
 
-import "slices"
+import (
+	"path/filepath"
+	"slices"
+	"strings"
+)
 
 // The trust store is not brought over yet (README, "Where it differs from Maxon"): maxon's library loads the system's roots
 // (SystemRoots, TrustSource, TrustStore), which will come from a service of their own here, and a program gives a client
@@ -202,4 +206,84 @@ func pinMaxonSuites(lines []sourceLine) []sourceLine {
 		out = append(out, pin...)
 	}
 	return out
+}
+
+// handshakeEntropyGroups are what each converted entropy's forHandshake draws a key pair for, by the file that declares the
+// entropy: the client its key shares' groups, which it sends, and the server none, since it uses the one group it chooses.
+var handshakeEntropyGroups = map[string]string{
+	"TlsClientConfig.maxon": "config . keyShareGroups",
+	"TlsServerConfig.maxon": "TlsGroupCodeArray . create ( 0 )",
+}
+
+// addHandshakeEntropy puts beside maxon's TlsClientEntropy.fresh and TlsServerEntropy.fresh, which draw a key pair for
+// every configured group (tlsFreshSecrets(config.groups)) as maxon's do, a copy of each for the library alone,
+// forHandshake, which draws only the pairs a handshake sends at once (handshakeEntropyGroups): the client and the listener
+// make their entropy with it, and a pair another group needs, a group a HelloRetryRequest asks for, the server's choice or
+// a TLS 1.2 peer's, is drawn where it is needed (tlsSecretDrawn, TlsSession.maxon). A handshake so makes no key pair it
+// does not send, and fresh is maxon's.
+func addHandshakeEntropy(file string, lines []sourceLine) []sourceLine {
+	groups, ok := handshakeEntropyGroups[filepath.Base(file)]
+	if !ok {
+		return lines
+	}
+	var out []sourceLine
+	for i := 0; i < len(lines); i++ {
+		out = append(out, lines[i])
+		c := lines[i].code
+		if lines[i].removed || len(c) < 4 || c[0].text != "public" || c[1].text != "static" || c[2].text != "function" || c[3].text != "fresh" {
+			continue
+		}
+		last := i
+		for last < len(lines) && !(len(lines[last].code) >= 2 && lines[last].code[0].text == "end" && lines[last].code[1].text == "'fresh'") {
+			last++
+		}
+		if last == len(lines) {
+			return lines
+		}
+		out = append(out, lines[i+1:last+1]...)
+		blank := sourceLine{blank: true, origLine: lines[last].origLine}
+		out = append(out, blank)
+		out = append(out, written(lines[i].indent+"// forHandshake is fresh with only the key pairs a handshake sends at once (cmd/convert, addHandshakeEntropy).", lines[i].origLine)...)
+		for k := i; k <= last; k++ {
+			copied := lines[k]
+			copied.code = append([]token{}, lines[k].code...)
+			cc := copied.code
+			for at := range cc {
+				switch {
+				case k == i && at == 0:
+					cc[at].text = "export"
+				case cc[at].text == "fresh":
+					cc[at].text = "forHandshake"
+				case cc[at].text == "'fresh'":
+					cc[at].text = "'forHandshake'"
+				}
+			}
+			copied.code = withHandshakeGroups(cc, groups)
+			out = append(out, copied)
+		}
+		i = last
+	}
+	return out
+}
+
+// withHandshakeGroups is the tokens of a line of fresh with its `tlsFreshSecrets(config.groups)` drawing the groups given.
+func withHandshakeGroups(c []token, groups string) []token {
+	for at := 0; at+5 < len(c); at++ {
+		if c[at].text != "tlsFreshSecrets" || c[at+1].text != "(" || c[at+2].text != "config" || c[at+3].text != "." || c[at+4].text != "groups" || c[at+5].text != ")" {
+			continue
+		}
+		var made []token
+		for text := range strings.FieldsSeq(groups) {
+			kind := tokIdent
+			switch {
+			case text == "0":
+				kind = tokInt
+			case text == "." || text == "(" || text == ")":
+				kind = c[at+3].kind
+			}
+			made = append(made, token{kind: kind, text: text, line: c[at].line})
+		}
+		return append(append(append([]token{}, c[:at+2]...), made...), c[at+5:]...)
+	}
+	return c
 }

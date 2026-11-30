@@ -56,3 +56,28 @@ func TestConvertLibraryDefaultSuitesFollowTheProcessor(t *testing.T) {
 		t.Fatalf("mismatch:\ngot:\n%q\nwant:\n%q", res.Text, want)
 	}
 }
+
+// TestConvertLibraryEntropyForHandshake covers the entropy of each side: maxon's fresh stays, and a copy for the library,
+// forHandshake, draws the client's key shares' pairs and the server's none; another file is left as it is.
+func TestConvertLibraryEntropyForHandshake(t *testing.T) {
+	fresh := "public type E\n\tpublic static function fresh(config C) returns E throws X\n\t\treturn Self{k: try tlsFreshSecrets(config.groups)}\n\tend 'fresh'\nend 'E'\n"
+	copy := func(groups string) string {
+		return "public type E\n\tpublic static function fresh(config C) returns E throws X\n\t\treturn Self{k: try tlsFreshSecrets(config.groups)}\n\tend 'fresh'\n\n" +
+			"\t// forHandshake is fresh with only the key pairs a handshake sends at once (cmd/convert, addHandshakeEntropy).\n" +
+			"\texport static function forHandshake(config C) returns E throws X\n\t\treturn Self{k: try tlsFreshSecrets(" + groups + ")}\n\tend 'forHandshake'\nend 'E'\n"
+	}
+	cases := []struct{ file, want string }{
+		{file: "TlsClientConfig.maxon", want: copy("config.keyShareGroups")},
+		{file: "TlsServerConfig.maxon", want: copy("TlsGroupCodeArray.create(0)")},
+		{file: "Other.maxon", want: fresh},
+	}
+	root := filepath.Join(t.TempDir(), "stdlib", "helpers", "tls")
+	for _, tc := range cases {
+		t.Run(tc.file, func(t *testing.T) {
+			res := Convert(filepath.Join(root, tc.file), fresh, sourceFile)
+			if res.Text != tc.want {
+				t.Fatalf("mismatch:\ngot:\n%q\nwant:\n%q", res.Text, tc.want)
+			}
+		})
+	}
+}

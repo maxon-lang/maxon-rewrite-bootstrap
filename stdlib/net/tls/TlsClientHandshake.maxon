@@ -241,13 +241,13 @@ public type TlsClientHandshake implements TlsEndpoint, TlsMessageHandler
 		phase = TlsClientPhase.awaitingRetriedServerHello(read.suite)
 	end 'acceptHelloRetryRequest'
 
-	function replacementShares(scan TlsExtensionScan) returns TlsKeyShareArray throws TlsHandshakeError
+	function replacementShares(mutates self, scan TlsExtensionScan) returns TlsKeyShareArray throws TlsHandshakeError
 		var shares = TlsKeyShareArray.create(0)
 		for group in scan.selectedGroups 'eachGroup'
 			if not offer.scan.supportedGroups.contains(group) or offer.shareGroups.contains(group) 'unusable'
 				throw TlsHandshakeError.illegalParameter
 			end 'unusable'
-			let secret = try entropy.secret(group)
+			let secret = try tlsSecretDrawn(entropy.keySecrets, group: group)
 			shares.push(TlsKeyShare.create(group, keyExchange: secret.publicKey))
 		end 'eachGroup'
 		return shares
