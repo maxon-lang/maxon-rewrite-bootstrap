@@ -12,6 +12,17 @@ function fitsImm32(c ir.Word) returns bool
 	return c >= imm32Min and c <= imm32Max
 end 'fitsImm32'
 
+// wordElementFits is whether the element of a word at the constant index c, c words past the buffer's start, is a
+// displacement of 32 bits.
+function wordElementFits(c ir.Word) returns bool
+	return c >= imm32Min / wordBytes and c <= imm32Max / wordBytes
+end 'wordElementFits'
+
+// wordElementDisp is the displacement of the element of a word at the constant index c, which fits (wordElementFits).
+function wordElementDisp(c ir.Word) returns ir.Word
+	return try c * wordBytes otherwise panic("backend: an element past the displacements")
+end 'wordElementDisp'
+
 // lowWordMask is the mask of a word's low 32 bits, which a 32-bit move applies on x64.
 let lowWordMask = 0xFFFFFFFF as ir.Word
 

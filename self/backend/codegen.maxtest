@@ -474,6 +474,53 @@ end 'codegen'
 
 // Two vector constants of the same words share one piece of the unit's read-only data, and each starts on a 16-byte
 // boundary, which the link keeps, so one aligned load reads it.
+// elementReader reads the element of a word at the constant index of the buffer it is given, and fieldReader the word
+// at the offset of the box.
+function elementReader(decl ast.FuncID, index ir.Word) returns ir.IrFunction
+	var b = ir.FnBuilder.new(decl, name: "reader", paramCount: 1)
+	let buffer = b.reg()
+	b.emit(ir.newLoadParam(buffer, param: 0))
+	let at = b.constant(index)
+	let element = b.reg()
+	b.emit(ir.newElemAt(element, data: buffer, index: at, shift: ir.wordElementShift))
+	b.finish(ir.newRet(element))
+	return b.f
+end 'elementReader'
+
+function fieldReader(decl ast.FuncID, offset Count) returns ir.IrFunction
+	var b = ir.FnBuilder.new(decl, name: "reader", paramCount: 1)
+	let box = b.reg()
+	b.emit(ir.newLoadParam(box, param: 0))
+	let word = b.reg()
+	b.emit(ir.newLoadField(word, obj: box, offset: offset))
+	b.finish(ir.newRet(word))
+	return b.f
+end 'fieldReader'
+
+// codeSize is the bytes of code that f is selected and encoded to.
+function codeSize(mutates p ast.Project, consumes f ir.IrFunction) returns Count
+	var ms = ast.lendProject(p)
+	var forms = AsWritten.new()
+	var clock = EmitClock.off()
+	var errs = diag.ErrorList.create(0)
+	let unit = emitModule(p, ms: ms, fns: ir.oneFunction(f), forms: forms, verifies: true, clock: clock, errs: errs)
+	ast.giveBack(p, ms: ms)
+	if errs.count() > 0 then panic("backend: a function of a test is refused: {errs[0].message}")
+	return unit.asm.code.count()
+end 'codeSize'
+
+// An element at a constant index is read at the access's own displacement: its constant is moved to no register, so the
+// read is as long as the read of a word at that offset of a box.
+test 'an element at a constant index is a displacement'
+	var p = ast.Project.new("self")
+	_ = ast.addModule(p, m: ast.Module.new(0 as diag.ModuleID, path: "", text: "", files: ast.FileSpanList.create(0)))
+	let element = addFunction(p, name: "element", errTy: ast.noType)
+	let field = addFunction(p, name: "field", errTy: ast.noType)
+	let elementBytes = codeSize(p, f: elementReader(element, index: 5))
+	let fieldBytes = codeSize(p, f: fieldReader(field, offset: 40))
+	if elementBytes != fieldBytes then panic("a read of the element at a constant index is {elementBytes} bytes of code, and of the word at its offset {fieldBytes}")
+end 'an element at a constant index is a displacement'
+
 test 'equal vector constants share one piece on a vector boundary'
 	var data = DataSection.new()
 	_ = data.wordOffset(5)

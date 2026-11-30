@@ -1322,7 +1322,7 @@ a line that starts with `&&` or `=>` goes on with the rule before it, and `//` s
   IR's dead code removal takes out (see "The machine IR"). So `x64.rules` fuses a comparison into the branch on it (`cmp`
   and `jcc`, `test` against 0, a constant as an immediate), takes a constant as an immediate where a form has one (`add`,
   `sub`, `and`, `or`, `xor`, `cmp`, the three-address `imul`, the shifts), makes an address that a load or a store alone
-  reads, a base plus a constant or plus a register, the access's own `[base + disp]` or `[base + index + disp]`, and
+  reads, a base plus a constant or plus a register, the access's own `[base + disp]` or `[base + index + disp]`, an element of a word at a constant index (an `elemat`, or an access of an `elemaddrat`) the displacement of the access with no register for the constant, and
   `emitBounds` compares an index with the length in the box where the check alone reads it.
 
 `rulegen` refuses, naming the rule and its line, a rule that names an operation, a case, a flag or an x64 form the tables do

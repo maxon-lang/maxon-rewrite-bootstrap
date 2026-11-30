@@ -66,7 +66,11 @@
 (storeRaw.64 a:(bin.add.!checked x (const [c])) v) && fitsImm32(c) and sel.fuses(fn, r: a) => (StoreBaseDispReg x [c] v)
 (storeRaw.64 a:(bin.add.!checked x y) v) && sel.fuses(fn, r: a) => (StoreBaseIndex1DispReg x y [0] v)
 // An element's address that only the access right after it reads is the buffer and the index scaled by the word: an
-// element of a word.
+// element of a word; at a constant index it is the access's displacement, and the constant is moved to no register.
+(loadAt a:(elemAddrAt d (const [c]) [s])) && s == wordElementShift and wordElementFits(c) and sel.fuses(fn, r: a) and sel.inXmm(ins.dst) => (MovsdRegBaseDisp r d [wordElementDisp(c)])
+(loadAt a:(elemAddrAt d (const [c]) [s])) && s == wordElementShift and wordElementFits(c) and sel.fuses(fn, r: a) => (LoadRegBaseDisp r d [wordElementDisp(c)])
+(storeAt a:(elemAddrAt d (const [c]) [s]) v) && s == wordElementShift and wordElementFits(c) and sel.fuses(fn, r: a) and sel.inXmm(v) => (MovsdBaseDispReg d [wordElementDisp(c)] v)
+(storeAt a:(elemAddrAt d (const [c]) [s]) v) && s == wordElementShift and wordElementFits(c) and sel.fuses(fn, r: a) => (StoreBaseDispReg d [wordElementDisp(c)] v)
 (loadAt a:(elemAddrAt d i [s])) && s == wordElementShift and sel.fuses(fn, r: a) and sel.inXmm(ins.dst) => (MovsdRegBaseIndex8Disp r d i [0])
 (loadAt a:(elemAddrAt d i [s])) && s == wordElementShift and sel.fuses(fn, r: a) => (LoadRegBaseIndex8Disp r d i [0])
 (storeAt a:(elemAddrAt d i [s]) v) && s == wordElementShift and sel.fuses(fn, r: a) and sel.inXmm(v) => (MovsdBaseIndex8DispReg d i [0] v)
@@ -128,6 +132,8 @@
 (strWord) => (emitStrWord)
 (strMake) => (emitStrMake)
 (elemAt) && isStringReg(fn, r: ins.dst) => (emitStringElemAt)
+(elemAt d (const [c]) [_]) && wordElementFits(c) and sel.inXmm(ins.dst) => (MovsdRegBaseDisp r d [wordElementDisp(c)])
+(elemAt d (const [c]) [_]) && wordElementFits(c) => (LoadRegBaseDisp r d [wordElementDisp(c)])
 (elemAt d i [_]) && sel.inXmm(ins.dst) => (MovsdRegBaseIndex8Disp r d i [0])
 (elemAt d i [_]) => (LoadRegBaseIndex8Disp r d i [0])
 (byteAt d i) => (MovzxRegByteBaseIndex1Disp r d i [0])
@@ -136,6 +142,7 @@
 (loadWord.16 s i) => (LoadRegBaseDisp d s [arrayDataOffset]) (LeaRegBaseIndex1Disp a d i [0]) (MovzxRegWordBaseDisp r a [0])
 (loadWord.32 s i) => (LoadRegBaseDisp d s [arrayDataOffset]) (LeaRegBaseIndex1Disp a d i [0]) (LoadReg32BaseDisp r a [0])
 (loadWord.64 s i) => (LoadRegBaseDisp d s [arrayDataOffset]) (LoadRegBaseIndex1Disp r d i [0])
+(elemAddrAt d (const [c]) [s]) && s == wordElementShift and wordElementFits(c) => (LeaRegBaseDisp r d [wordElementDisp(c)])
 (elemAddrAt d i [s]) && s == wordElementShift => (LeaRegBaseIndex8Disp r d i [0])
 (elemAddrAt) => (emitElemAddrAt)
 
