@@ -533,14 +533,19 @@ minimaxon's TLS 1.3 to ChaCha20, which crypto/tls cannot be held to. On the Mac 
 | 64 MB loopback, TLS 1.2, both held to ECDHE-ECDSA-CHACHA20-POLY1305 | 615 MB/s (247 on the portable rounds) | 800 MB/s | 1.3× (3.1× before) |
 | 64 MB loopback, TLS 1.3, ours held to CHACHA20 (Go takes no 1.3 suite) | 609 MB/s (248 on the portable rounds) | — | |
 | 1 GiB loopback, TLS 1.3, AES-128-GCM | 2708 MB/s (940 before) | — | |
-| full handshakes a second, TLS 1.3 | 270 | 3747 | 13.9× |
-| full handshakes a second, TLS 1.2 | 269 | 3535 | 13.1× |
+| full handshakes a second, TLS 1.3 | 946 (270 before the curves' fields) | 3742 | 4.0× (13.9× before) |
+| full handshakes a second, TLS 1.2 | 879 (269 before the curves' fields) | 3560 | 4.1× (13.1× before) |
 
 Since the default suites follow the processor (AES-GCM first with the AES instructions), both sides settle on AES-128-GCM
 here; `tlsloopback` also holds each side to one suite with `setCipherSuites`. Before that, ours settled on ChaCha20 for
 TLS 1.3 at 135 MB/s, 19.7× behind Go's AES-GCM.
 
-The "before" figures had two causes, each about half the gap (1 GiB, TLS 1.3, AES-128-GCM, best of 3):
+`tlshandshakes.maxon`'s server is a service of its own too (`Acceptor`), as Go's is a goroutine. Unlike the transfer, the
+handshake rate did not move with it (TLS 1.3 916-946 before and after): a handshake is flights each side waits for, so both
+programs use about one core, minimaxon real 4.39 s, user 3.63 s, sys 0.30 s for the two runs, Go real 1.09 s, user 0.89 s,
+sys 0.22 s.
+
+The "before" figures of the transfer had two causes, each about half the gap (1 GiB, TLS 1.3, AES-128-GCM, best of 3):
 - The server was an `async` call of main's, a coroutine of main's strand, so the client's seals and sends and the server's
   reads and opens took turns on one thread (1.1 cores: real 1.03 s, user 0.75 s, sys 0.41 s), where Go's server goroutine runs on
   a core of its own. `tlsloopback.maxon`'s server is now a service (`Drainer`), whose message reads on a strand of its own
