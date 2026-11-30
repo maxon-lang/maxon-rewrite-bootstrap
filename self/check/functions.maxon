@@ -226,8 +226,10 @@ function addMethod(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 		return
 	end 'clone'
 	if ast.typeEntry(ms.types, reads: p.types, t: nt).findField(m.name).isSome() 'field'
-		// The method is still declared, as maxon's is, so a call of it reports nothing more.
+		// The method is still declared, as maxon's is, so a call of it reports nothing more, and the type is refused, as a
+		// refused field refuses it: a use of a member it lacks is a consequence.
 		checkFail(c.modID, off: off, code: diag.errDuplicateDefinition, msg: diag.fieldAndMethod(m.name, typeName: ast.typeEntry(ms.types, reads: p.types, t: nt).name), errs: errs)
+		ms.types.lists[ast.typeList(ms.types, t: nt)][ast.typeIndex(ms.types, t: nt)].refused = true
 	end 'field'
 	if ast.typeEntry(ms.types, reads: p.types, t: nt).findMethod(m.name).isSome() 'dup'
 		checkFail(c.modID, off: off, code: diag.errDuplicateDefinition, msg: diag.duplicateMethod(m.name, typeName: ast.typeEntry(ms.types, reads: p.types, t: nt).name), errs: errs)
