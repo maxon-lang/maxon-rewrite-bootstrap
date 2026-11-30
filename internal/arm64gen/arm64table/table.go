@@ -512,6 +512,15 @@ func vectorForms() []form {
 		twoReg("Sha256su0Vec", "sha256su0", 0x5E282800, vec("dest", rdAt, readWrite), vec("src", rnAt, read)),
 		{name: "Sha256su1Vec", mnemonic: "sha256su1", opcode: 0x5E006000, operands: []operand{vec("dest", rdAt, readWrite), vec("src", rnAt, read)},
 			fixedUses: []string{"d0"}},
+		// The SHA-512 instructions (FEAT_SHA512), the same way: sha512h, sha512h2 and sha512su1 read their third vector in
+		// v0, and sha512su0 reads two.
+		{name: "Sha512hVec", mnemonic: "sha512h", opcode: 0xCE608000, operands: []operand{vec("dest", rdAt, readWrite), vec("src", rnAt, read)},
+			fixedUses: []string{"d0"}},
+		{name: "Sha512h2Vec", mnemonic: "sha512h2", opcode: 0xCE608400, operands: []operand{vec("dest", rdAt, readWrite), vec("src", rnAt, read)},
+			fixedUses: []string{"d0"}},
+		twoReg("Sha512su0Vec", "sha512su0", 0xCEC08000, vec("dest", rdAt, readWrite), vec("src", rnAt, read)),
+		{name: "Sha512su1Vec", mnemonic: "sha512su1", opcode: 0xCE608800, operands: []operand{vec("dest", rdAt, readWrite), vec("src", rnAt, read)},
+			fixedUses: []string{"d0"}},
 	}
 }
 

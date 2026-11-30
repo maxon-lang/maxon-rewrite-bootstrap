@@ -800,6 +800,14 @@ func rawFunctions() []function {
 		raw("vectorSha256H2", []string{"efgh Vector128", "abcd Vector128", "words Vector128"}, "Vector128", "RawVectorSha256H2"),
 		raw("vectorSha256Su0", []string{"first Vector128", "second Vector128"}, "Vector128", "RawVectorSha256Su0"),
 		raw("vectorSha256Su1", []string{"first Vector128", "third Vector128", "fourth Vector128"}, "Vector128", "RawVectorSha256Su1"),
+		// arm64's SHA-512 instructions (FEAT_SHA512), which only its back end has, in their operands' order: sha512h (Qd, the
+		// state's g and h with the round's words and constants added, Qn its f and g, Vm its d and e), sha512h2 (Qd that
+		// result, Qn the state's c and d, Vm its a and b), sha512su0 (Vd the schedule's two words it extends, Vn the next two)
+		// and sha512su1 (Vd sha512su0's result, Vn the schedule's words 14 and 15, Vm its words 9 and 10).
+		raw("vectorSha512H", []string{"gh Vector128", "fg Vector128", "de Vector128"}, "Vector128", "RawVectorSha512H"),
+		raw("vectorSha512H2", []string{"sum Vector128", "cd Vector128", "ab Vector128"}, "Vector128", "RawVectorSha512H2"),
+		raw("vectorSha512Su0", []string{"first Vector128", "second Vector128"}, "Vector128", "RawVectorSha512Su0"),
+		raw("vectorSha512Su1", []string{"first Vector128", "last Vector128", "middle Vector128"}, "Vector128", "RawVectorSha512Su1"),
 		// x64's cpuid of a leaf and a subleaf, the word of the register a constant names (0 eax, 1 ebx, 2 ecx, 3 edx), and
 		// the word of the data that the runtime keeps what it found of the processor's features in, 0 until it looks.
 		raw("cpuid", []string{"leaf Count", "subleaf Count", "register Count"}, "Count", "RawCpuid"),

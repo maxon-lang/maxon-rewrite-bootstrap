@@ -554,7 +554,7 @@ associated-types.md: error.existential-return-claim-cannot-be-resolved-in-the-de
 associated-types.md: error.extends.a-clause-binding-one-inherited-name-two-ways-is-refused
 associated-types.md: error.extends.no-sibling-conformance-leaves-the-inherited-name-unbound
 associated-types.md: error.extends.wrong-signature-under-an-inherited-binding-names-the-substituted-type
-associated-types.md: error.surplus-parenthesized-argument-on-unresolvable-interface @x64-windows,x64-linux
+associated-types.md: error.surplus-parenthesized-argument-on-unresolvable-interface
 associated-types.md: error.surplus-parenthesized-conformance-argument
 associated-types.md: error.two-alias-spellings-of-one-generic-instance-do-not-conform
 associated-types.md: error.w61.wrong-signature-under-an-expanded-alias-names-the-expanded-type
@@ -839,7 +839,7 @@ base64.md: base64.encode
 basics.md: main-no-return-type
 basics.md: main-takes-a-defaulted-parameter
 basics.md: main-takes-a-parameter
-basics.md: main-takes-a-parameter-and-returns-nothing @x64-windows,x64-linux
+basics.md: main-takes-a-parameter-and-returns-nothing
 basics.md: no-main
 basics.md: return-literal
 bitwise-operators.md: an-and-result-is-no-proof-of-a-low-bound-above-zero
@@ -1628,7 +1628,7 @@ compiler-directives-positions.md: directives.unknown-os-argument-is-false
 compiler-directives-positions.md: error.dead-branch-lexically-invalid
 compiler-directives-positions.md: error.malformed-condition
 compiler-directives-positions.md: error.orphan-else
-compiler-directives-positions.md: error.refused-field-after-gated-first-field-poisons-the-type @x64-windows,x64-linux
+compiler-directives-positions.md: error.refused-field-after-gated-first-field-poisons-the-type
 compiler-directives-positions.md: error.stray-endif
 compiler-directives-positions.md: error.trailing-condition-tokens
 compiler-directives-positions.md: error.unknown-predicate
@@ -2215,7 +2215,7 @@ duplicate-block-identifiers.md: duplicate-block-identifiers.multiple-nested
 duplicate-block-identifiers.md: duplicate-block-identifiers.nested-same-id
 duplicate-block-identifiers.md: duplicate-block-identifiers.sibling-same-id
 duplicate-functions.md: a-function-and-a-method-of-one-name-in-mutually-exclusive-if-branches-is-one-declaration
-duplicate-functions.md: error.a-duplicate-function-beside-an-undefined-call-in-another-function-reports-both @x64-windows,x64-linux
+duplicate-functions.md: error.a-duplicate-function-beside-an-undefined-call-in-another-function-reports-both
 duplicate-functions.md: error.a-field-and-a-method-of-one-name
 duplicate-functions.md: error.a-static-and-an-instance-method-of-one-name
 duplicate-functions.md: error.an-extension-method-of-a-name-the-type-already-declares
@@ -2767,7 +2767,7 @@ field-declared-unknown-type.md: param-unknown-type-unread
 field-declared-unknown-type.md: return-unknown-type
 field-declared-unknown-type.md: tuple-alias-element-unknown-type
 field-declared-unknown-type.md: tuple-element-unknown-type
-field-declared-unknown-type.md: tuple-element-unknown-type-at-each-declaration @x64-windows,x64-linux
+field-declared-unknown-type.md: tuple-element-unknown-type-at-each-declaration
 field-declared-unknown-type.md: tuple-element-unknown-type-in-a-field-and-a-parameter
 field-defaults.md: a-field-default-above-i64-max
 field-defaults.md: error.a-field-default-above-i64-max-into-a-signed-alias
@@ -3049,7 +3049,7 @@ first-class-functions.md: first-class-function.closure-as-argument
 first-class-functions.md: first-class-function.closure-in-variable
 first-class-functions.md: first-class-function.closure-inferred-enum-return-agrees
 first-class-functions.md: first-class-function.closure-into-alias-typed-param-accepted
-first-class-functions.md: first-class-function.error.cast-arity-mismatch @x64-windows,x64-linux
+first-class-functions.md: first-class-function.error.cast-arity-mismatch
 first-class-functions.md: first-class-function.error.cast-param-type-mismatch
 first-class-functions.md: first-class-function.error.cast-return-type-mismatch
 first-class-functions.md: first-class-function.error.different-enum-param-into-function-param
@@ -4490,7 +4490,7 @@ interface-extensions.md: extension-with-self
 interface-extensions.md: extension-with-substitution-dependent-closure
 interface-extensions.md: interface-extensions.a-conformers-own-declaration-still-shadows-an-extensions
 interface-extensions.md: interface-extensions.a-payload-free-enum-keeps-the-hash-and-equals-the-compiler-grants
-interface-extensions.md: iterable-extension-methods-run-on-a-map-and-a-set @x64-windows,x64-linux
+interface-extensions.md: iterable-extension-methods-run-on-a-map-and-a-set
 interface-extensions.md: stdlib-map-on-array
 interface-extensions.md: stdlib-map-on-map
 interface-extensions.md: stdlib-map-on-map-with-function
@@ -8727,7 +8727,7 @@ stdlib-user-shadows.md: stdlib-user-shadows.a-user-container-over-the-shadowed-n
 stdlib-user-shadows.md: stdlib-user-shadows.an-async-spawn-reaches-a-shadowed-library-type-by-its-qualified-name
 stdlib-user-shadows.md: stdlib-user-shadows.an-author-file-names-a-library-type-by-its-qualified-name
 stdlib-user-shadows.md: stdlib-user-shadows.an-authors-array-beside-an-extension-alias-leaves-the-librarys-alias-the-librarys
-stdlib-user-shadows.md: stdlib-user-shadows.an-enum-the-program-declares-may-declare-its-own-hash @x64-windows,x64-linux
+stdlib-user-shadows.md: stdlib-user-shadows.an-enum-the-program-declares-may-declare-its-own-hash
 stdlib-user-shadows.md: stdlib-user-shadows.another-files-private-function-leaves-the-library-one-visible
 stdlib-user-shadows.md: stdlib-user-shadows.arithmetic-between-the-librarys-real-and-the-programs-own-real-is-refused
 stdlib-user-shadows.md: stdlib-user-shadows.both-declarations-serve-one-member-name-at-once
@@ -8737,7 +8737,7 @@ stdlib-user-shadows.md: stdlib-user-shadows.error.a-type-the-library-keeps-priva
 stdlib-user-shadows.md: stdlib-user-shadows.error.a-user-reserved-declaration-beside-a-shadow
 stdlib-user-shadows.md: stdlib-user-shadows.error.a-user-reserved-function-beside-a-shadow
 stdlib-user-shadows.md: stdlib-user-shadows.error.an-argument-at-the-moved-library-type-is-named-as-written
-stdlib-user-shadows.md: stdlib-user-shadows.error.an-enums-own-mismatched-hash-is-e3130 @x64-windows,x64-linux
+stdlib-user-shadows.md: stdlib-user-shadows.error.an-enums-own-mismatched-hash-is-e3130
 stdlib-user-shadows.md: stdlib-user-shadows.error.the-mint-is-not-reachable-from-user-code
 stdlib-user-shadows.md: stdlib-user-shadows.the-format-spec-path-control-under-an-uncontested-name
 stdlib-user-shadows.md: stdlib-user-shadows.the-format-spec-path-keeps-the-modules-alias
@@ -9541,28 +9541,28 @@ top-level-let.md: cross-file-exported-cast-to-own-alias-declared-last
 top-level-let.md: cross-file-exported-reads-own-private-declared-first
 top-level-let.md: cross-file-exported-reads-own-private-declared-last
 top-level-let.md: cross-file-private-constant-name-collision
-top-level-let.md: error.a-body-reading-a-refused-global-keeps-its-own-independent-member-access @x64-windows,x64-linux
+top-level-let.md: error.a-body-reading-a-refused-global-keeps-its-own-independent-member-access
 top-level-let.md: error.a-call-through-a-module-function-value-in-a-constant-is-not-a-constant
 top-level-let.md: error.a-call-to-a-function-whose-body-failed-to-parse-reports-only-the-parse-error
 top-level-let.md: error.a-call-to-a-function-whose-head-failed-to-parse-reports-only-the-parse-error
 top-level-let.md: error.a-call-to-a-function-with-an-abandoned-body-from-a-conformer-reports-only-the-syntax-error
 top-level-let.md: error.a-call-to-a-refused-reserved-name-from-a-healthy-function-reports-only-the-refusal
-top-level-let.md: error.a-call-with-too-few-arguments-to-a-function-with-an-unknown-parameter-type-keeps-its-arity-error @x64-windows,x64-linux
+top-level-let.md: error.a-call-with-too-few-arguments-to-a-function-with-an-unknown-parameter-type-keeps-its-arity-error
 top-level-let.md: error.a-constant-derived-from-a-top-level-exit-code-constant-is-refused-where-a-ranged-alias-is-required
 top-level-let.md: error.a-constant-refused-for-an-unknown-type-leaves-another-files-use-of-it-unreported
 top-level-let.md: error.a-derived-exit-code-local-is-refused-where-a-ranged-alias-is-required
-top-level-let.md: error.a-diagnostic-recorded-inside-one-method-hides-no-independent-error-on-its-type @x64-windows,x64-linux
+top-level-let.md: error.a-diagnostic-recorded-inside-one-method-hides-no-independent-error-on-its-type
 top-level-let.md: error.a-failed-file-beside-a-same-named-function-reports-the-healthy-files-argument-mistake
 top-level-let.md: error.a-failed-file-beside-a-same-named-type-reports-the-healthy-files-mistake
 top-level-let.md: error.a-field-of-an-unknown-type-used-in-arithmetic-reports-only-the-unknown-type
-top-level-let.md: error.a-file-with-many-independent-refusals-reports-every-one @x64-windows,x64-linux
-top-level-let.md: error.a-fold-redone-after-a-refused-binding-with-an-explained-consequence-does-not-panic @x64-windows,x64-linux
+top-level-let.md: error.a-file-with-many-independent-refusals-reports-every-one
+top-level-let.md: error.a-fold-redone-after-a-refused-binding-with-an-explained-consequence-does-not-panic
 top-level-let.md: error.a-fold-redone-with-a-stdlib-body-demand-reports-only-the-width
 top-level-let.md: error.a-function-value-naming-a-function-with-an-abandoned-body-reports-only-the-syntax-error
 top-level-let.md: error.a-function-whose-head-failed-to-parse-used-as-a-function-value-reports-only-the-parse-error
 top-level-let.md: error.a-generic-alias-written-only-in-a-file-that-fails-outright-reports-only-that-failure
 top-level-let.md: error.a-generic-alias-written-only-inside-an-abandoned-body-of-another-file-reports-only-the-syntax-error
-top-level-let.md: error.a-mismatched-argument-beside-an-unknown-parameter-type-keeps-its-own-error @x64-windows,x64-linux
+top-level-let.md: error.a-mismatched-argument-beside-an-unknown-parameter-type-keeps-its-own-error
 top-level-let.md: error.a-non-constant-initializer-beside-an-undefined-call-in-another-function-reports-both
 top-level-let.md: error.a-parameter-sharing-a-refused-globals-name-keeps-its-bodys-member-access
 top-level-let.md: error.a-parse-error-in-a-declaration-head-beside-an-undefined-call-in-another-function-reports-both
@@ -9575,13 +9575,13 @@ top-level-let.md: error.a-parse-error-in-one-function-beside-an-undefined-call-i
 top-level-let.md: error.a-program-that-folds-twice-with-an-explained-consequence-does-not-panic
 top-level-let.md: error.a-refused-call-inside-a-record-literal-in-a-function-body-reports-the-call-alone
 top-level-let.md: error.a-refused-extension-hides-a-call-to-its-own-member-on-the-extended-type
-top-level-let.md: error.a-refused-extension-keeps-a-method-miss-on-a-list-not-built-from-the-extended-type @x64-windows,x64-linux
+top-level-let.md: error.a-refused-extension-keeps-a-method-miss-on-a-list-not-built-from-the-extended-type
 top-level-let.md: error.a-refused-extension-keeps-an-undefined-call-on-an-unrelated-type
-top-level-let.md: error.a-refused-extension-supplying-a-required-method-reports-only-the-refusal @x64-windows,x64-linux
+top-level-let.md: error.a-refused-extension-supplying-a-required-method-reports-only-the-refusal
 top-level-let.md: error.a-refused-global-keeps-a-wrong-arity-call-to-a-same-named-method
 top-level-let.md: error.a-refused-global-keeps-an-undefined-method-of-the-same-member-name
 top-level-let.md: error.a-refused-global-named-like-the-member-keeps-the-member-access
-top-level-let.md: error.a-refused-interface-extension-hides-a-call-to-its-member-on-a-conformer @x64-windows,x64-linux
+top-level-let.md: error.a-refused-interface-extension-hides-a-call-to-its-member-on-a-conformer
 top-level-let.md: error.a-refused-member-typealias-after-a-method-refuses-the-whole-type
 top-level-let.md: error.a-result-of-a-function-returning-an-unknown-type-reports-only-the-unknown-type
 top-level-let.md: error.a-result-of-a-function-with-an-abandoned-body-stored-into-a-frozen-array-reports-only-the-syntax-error
@@ -9606,7 +9606,7 @@ top-level-let.md: error.an-undeclared-base-in-a-top-level-initializer-is-an-unde
 top-level-let.md: error.an-undeclared-base-inside-a-top-level-array-is-an-undefined-variable
 top-level-let.md: error.an-undefined-call-as-the-result-of-a-function-stored-into-a-frozen-array-reports-only-the-undefined-call
 top-level-let.md: error.an-unknown-type-name-no-declaration-reported-stays-reported-beside-one-that-was
-top-level-let.md: error.an-unknown-type-no-refused-declaration-names-is-still-reported-beside-a-refusal @x64-windows,x64-linux
+top-level-let.md: error.an-unknown-type-no-refused-declaration-names-is-still-reported-beside-a-refusal
 top-level-let.md: error.an-unneeded-cast-beside-an-independent-error-in-another-function-reports-only-the-error
 top-level-let.md: error.circular-dependency-cross-file
 top-level-let.md: error.file-private-constant-cross-file
@@ -10493,7 +10493,7 @@ where-clauses.md: where-clauses.error.operator-witness-wrong-formal-type-compara
 where-clauses.md: where-clauses.error.static-operator-witness
 where-clauses.md: where-clauses.error.static-requirement-through-type-param
 where-clauses.md: where-clauses.error.static-requirement-wrong-arity-at-call
-where-clauses.md: where-clauses.error.two-static-requirements-through-type-param @x64-windows,x64-linux
+where-clauses.md: where-clauses.error.two-static-requirements-through-type-param
 where-clauses.md: where-clauses.error.witness-arg-missing-label
 where-clauses.md: where-clauses.error.witness-duplicate-label
 where-clauses.md: where-clauses.error.witness-too-few-args
@@ -10509,7 +10509,7 @@ where-clauses.md: where-clauses.multiple-interfaces
 where-clauses.md: where-clauses.self-returning-static-dispatches-on-its-own-value
 where-clauses.md: where-clauses.shared-ancestor-through-two-constraints
 where-clauses.md: where-clauses.shared-equatable-through-two-constraints
-where-clauses.md: where-clauses.static-and-instance-requirement-of-one-name @x64-windows,x64-linux
+where-clauses.md: where-clauses.static-and-instance-requirement-of-one-name
 where-clauses.md: where-clauses.static-calls-an-instance-method-that-forwards-to-a-hashing-sibling
 where-clauses.md: where-clauses.static-calls-an-instance-method-that-hashes-a-concrete-field
 where-clauses.md: where-clauses.static-hashing-a-type-parameter-value-dispatches-through-the-call-sites-tables

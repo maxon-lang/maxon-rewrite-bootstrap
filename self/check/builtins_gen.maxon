@@ -376,27 +376,30 @@ function checkIntrinsicArgs(mutates c Checker, p ast.Project, mutates ms ast.Mod
 	if op == ast.Intrinsic.intrRawVectorSha256H or op == ast.Intrinsic.intrRawVectorSha256H2 or op == ast.Intrinsic.intrRawVectorSha256Su0 or op == ast.Intrinsic.intrRawVectorSha256Su1 'signature94'
 		return
 	end 'signature94'
-	if op == ast.Intrinsic.intrRawCpuid or op == ast.Intrinsic.intrRawCpuFeaturesAddress or op == ast.Intrinsic.intrRawHeapAddress or op == ast.Intrinsic.intrRawStdoutAddress 'signature95'
+	if op == ast.Intrinsic.intrRawVectorSha512H or op == ast.Intrinsic.intrRawVectorSha512H2 or op == ast.Intrinsic.intrRawVectorSha512Su0 or op == ast.Intrinsic.intrRawVectorSha512Su1 'signature95'
 		return
 	end 'signature95'
-	if op == ast.Intrinsic.intrRawStderrAddress or op == ast.Intrinsic.intrRawAtomicAdd or op == ast.Intrinsic.intrRawAtomicExchange or op == ast.Intrinsic.intrRawCompareExchange 'signature96'
+	if op == ast.Intrinsic.intrRawCpuid or op == ast.Intrinsic.intrRawCpuFeaturesAddress or op == ast.Intrinsic.intrRawHeapAddress or op == ast.Intrinsic.intrRawStdoutAddress 'signature96'
 		return
 	end 'signature96'
-	if op == ast.Intrinsic.intrRawSpinPause or op == ast.Intrinsic.intrRawCopyBytes or op == ast.Intrinsic.intrRawThreadContext or op == ast.Intrinsic.intrRawCallCode 'signature97'
+	if op == ast.Intrinsic.intrRawStderrAddress or op == ast.Intrinsic.intrRawAtomicAdd or op == ast.Intrinsic.intrRawAtomicExchange or op == ast.Intrinsic.intrRawCompareExchange 'signature97'
 		return
 	end 'signature97'
-	if op == ast.Intrinsic.intrRawThreadStartAddress or op == ast.Intrinsic.intrRawStackSwitchAddress or op == ast.Intrinsic.intrRawGreenStartAddress or op == ast.Intrinsic.intrRawAsyncPreemptAddress 'signature98'
+	if op == ast.Intrinsic.intrRawSpinPause or op == ast.Intrinsic.intrRawCopyBytes or op == ast.Intrinsic.intrRawThreadContext or op == ast.Intrinsic.intrRawCallCode 'signature98'
 		return
 	end 'signature98'
-	if op == ast.Intrinsic.intrRawPreemptibleCodeAddress or op == ast.Intrinsic.intrRawCalleeStackDepth or op == ast.Intrinsic.intrRawWipeStack or op == ast.Intrinsic.intrRawStoreVectorRegisters 'signature99'
+	if op == ast.Intrinsic.intrRawThreadStartAddress or op == ast.Intrinsic.intrRawStackSwitchAddress or op == ast.Intrinsic.intrRawGreenStartAddress or op == ast.Intrinsic.intrRawAsyncPreemptAddress 'signature99'
 		return
 	end 'signature99'
-	if op == ast.Intrinsic.intrRawCallHost or op == ast.Intrinsic.intrRawSyscall or op == ast.Intrinsic.intrRawProcessStartAddress or op == ast.Intrinsic.intrRawPreemptHandlerAddress 'signature100'
+	if op == ast.Intrinsic.intrRawPreemptibleCodeAddress or op == ast.Intrinsic.intrRawCalleeStackDepth or op == ast.Intrinsic.intrRawWipeStack or op == ast.Intrinsic.intrRawStoreVectorRegisters 'signature100'
 		return
 	end 'signature100'
-	if op == ast.Intrinsic.intrRawSignalReturnAddress or op == ast.Intrinsic.intrEnumHash or op == ast.Intrinsic.intrEnumEquals or op == ast.Intrinsic.intrEnumFromRawValue 'signature101'
+	if op == ast.Intrinsic.intrRawCallHost or op == ast.Intrinsic.intrRawSyscall or op == ast.Intrinsic.intrRawProcessStartAddress or op == ast.Intrinsic.intrRawPreemptHandlerAddress 'signature101'
 		return
 	end 'signature101'
+	if op == ast.Intrinsic.intrRawSignalReturnAddress or op == ast.Intrinsic.intrEnumHash or op == ast.Intrinsic.intrEnumEquals or op == ast.Intrinsic.intrEnumFromRawValue 'signature102'
+		return
+	end 'signature102'
 	if op == ast.Intrinsic.intrEnumFromName then return
 	panic("check: {op.name} is no intrinsic")
 end 'checkIntrinsicArgs'

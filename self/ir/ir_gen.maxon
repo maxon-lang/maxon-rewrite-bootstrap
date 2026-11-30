@@ -661,8 +661,8 @@ export function carryOpOf(code Byte) returns CarryOp
 	end 'code'
 end 'carryOpOf'
 
-// VecShaOp is the SHA-256 instruction of a VecSha: x64's Rnds2, Msg1 and Msg2, and arm64's H, H2, Su0 and Su1, each
-// of which only its own back end selects, since the two instruction sets split the rounds and the schedule differently.
+// VecShaOp is the SHA-256 or SHA-512 instruction of a VecSha: x64's Rnds2, Msg1 and Msg2, arm64's H, H2, Su0 and Su1,
+// and arm64's SHA-512 H512, H2512, Su0512 and Su1512, each of which only its own back end selects, since the two instruction sets split the rounds and the schedule differently.
 export enum VecShaOp
 	vecShaRnds2
 	vecShaMsg1
@@ -671,6 +671,10 @@ export enum VecShaOp
 	vecShaH2
 	vecShaSu0
 	vecShaSu1
+	vecShaH512
+	vecShaH2512
+	vecShaSu0512
+	vecShaSu1512
 end 'VecShaOp'
 
 // vecShaOpText is how the printer writes a VecShaOp.
@@ -682,6 +686,10 @@ export function vecShaOpText(v VecShaOp) returns String
 	if v == VecShaOp.vecShaH2 then return "sha256h2"
 	if v == VecShaOp.vecShaSu0 then return "sha256su0"
 	if v == VecShaOp.vecShaSu1 then return "sha256su1"
+	if v == VecShaOp.vecShaH512 then return "sha512h"
+	if v == VecShaOp.vecShaH2512 then return "sha512h2"
+	if v == VecShaOp.vecShaSu0512 then return "sha512su0"
+	if v == VecShaOp.vecShaSu1512 then return "sha512su1"
 	panic("ir: a VecShaOp with no text")
 end 'vecShaOpText'
 
@@ -694,6 +702,10 @@ export function vecShaOpCode(v VecShaOp) returns Byte
 	if v == VecShaOp.vecShaH2 then return 4 as Byte
 	if v == VecShaOp.vecShaSu0 then return 5 as Byte
 	if v == VecShaOp.vecShaSu1 then return 6 as Byte
+	if v == VecShaOp.vecShaH512 then return 7 as Byte
+	if v == VecShaOp.vecShaH2512 then return 8 as Byte
+	if v == VecShaOp.vecShaSu0512 then return 9 as Byte
+	if v == VecShaOp.vecShaSu1512 then return 10 as Byte
 	panic("ir: a VecShaOp with no number")
 end 'vecShaOpCode'
 
@@ -707,6 +719,10 @@ export function vecShaOpOf(code Byte) returns VecShaOp
 		4 gives VecShaOp.vecShaH2
 		5 gives VecShaOp.vecShaSu0
 		6 gives VecShaOp.vecShaSu1
+		7 gives VecShaOp.vecShaH512
+		8 gives VecShaOp.vecShaH2512
+		9 gives VecShaOp.vecShaSu0512
+		10 gives VecShaOp.vecShaSu1512
 		default panic("ir: a number that is no VecShaOp")
 	end 'code'
 end 'vecShaOpOf'
@@ -6722,6 +6738,10 @@ export function printedOpNames() returns ast.StringList
 	names.push("vecsha.sha256rnds2")
 	names.push("vecsha.sha256su0")
 	names.push("vecsha.sha256su1")
+	names.push("vecsha.sha512h")
+	names.push("vecsha.sha512h2")
+	names.push("vecsha.sha512su0")
+	names.push("vecsha.sha512su1")
 	names.push("vecshufdwords")
 	names.push("vecshufflebytes")
 	names.push("vecstore")

@@ -1117,6 +1117,26 @@ export function encodeArm64Sha256su1Vec(mutates code ByteArray, dest Arm64Regist
 	arm64Emit(code, word: 0x5E006000 or arm64RegisterField(dest, at: 0) or arm64RegisterField(src, at: 5))
 end 'encodeArm64Sha256su1Vec'
 
+// sha512h dest, src: 0xCE608000.
+export function encodeArm64Sha512hVec(mutates code ByteArray, dest Arm64Register, src Arm64Register)
+	arm64Emit(code, word: 0xCE608000 or arm64RegisterField(dest, at: 0) or arm64RegisterField(src, at: 5))
+end 'encodeArm64Sha512hVec'
+
+// sha512h2 dest, src: 0xCE608400.
+export function encodeArm64Sha512h2Vec(mutates code ByteArray, dest Arm64Register, src Arm64Register)
+	arm64Emit(code, word: 0xCE608400 or arm64RegisterField(dest, at: 0) or arm64RegisterField(src, at: 5))
+end 'encodeArm64Sha512h2Vec'
+
+// sha512su0 dest, src: 0xCEC08000.
+export function encodeArm64Sha512su0Vec(mutates code ByteArray, dest Arm64Register, src Arm64Register)
+	arm64Emit(code, word: 0xCEC08000 or arm64RegisterField(dest, at: 0) or arm64RegisterField(src, at: 5))
+end 'encodeArm64Sha512su0Vec'
+
+// sha512su1 dest, src: 0xCE608800.
+export function encodeArm64Sha512su1Vec(mutates code ByteArray, dest Arm64Register, src Arm64Register)
+	arm64Emit(code, word: 0xCE608800 or arm64RegisterField(dest, at: 0) or arm64RegisterField(src, at: 5))
+end 'encodeArm64Sha512su1Vec'
+
 // ldar dest, [base]: 0xC8DFFC00.
 export function encodeArm64Ldar(mutates code ByteArray, dest Arm64Register, base Arm64Register)
 	arm64Emit(code, word: 0xC8DFFC00 or arm64RegisterField(dest, at: 0) or arm64RegisterField(base, at: 5))
@@ -1628,6 +1648,10 @@ export enum Arm64Form
 	sha256h2Vec
 	sha256su0Vec
 	sha256su1Vec
+	sha512hVec
+	sha512h2Vec
+	sha512su0Vec
+	sha512su1Vec
 	ldar
 	stlr
 	ldaxr
@@ -1855,24 +1879,28 @@ export function encodeArm64MachineForm(mutates code ByteArray, form FormID, a Ar
 		409 then encodeArm64Sha256h2Vec(code, dest: a, src: c)
 		410 then encodeArm64Sha256su0Vec(code, dest: a, src: c)
 		411 then encodeArm64Sha256su1Vec(code, dest: a, src: c)
-		412 then encodeArm64Ldar(code, dest: a, base: b)
-		413 then encodeArm64Stlr(code, src: a, base: b)
-		414 then encodeArm64Ldaxr(code, dest: a, base: b)
-		415 then encodeArm64Stlxr(code, status: a, src: b, base: c)
-		416 then encodeArm64CasalX0(code, src: a, base: b)
-		417 then encodeArm64Ldaddal(code, dest: a, src: b, base: c)
-		418 then encodeArm64Swpal(code, dest: a, src: b, base: c)
-		419 then encodeArm64DmbIsh(code)
-		420 then encodeArm64Isb(code)
-		421 then encodeArm64Yield(code)
-		422 then encodeArm64Nop(code)
-		423 then encodeArm64Brk(code, imm: try imm as Arm64Imm16 otherwise panic("backend: the immediate of Brk does not fit it"))
-		424 then encodeArm64Svc(code)
-		425 then encodeArm64MrsTpidr(code, dest: a)
-		426 then encodeArm64MrsTpidrro(code, dest: a)
-		427 then encodeArm64MsrTpidr(code, src: a)
-		428 then encodeArm64MrsNzcv(code, dest: a)
-		429 then encodeArm64MsrNzcv(code, src: a)
+		412 then encodeArm64Sha512hVec(code, dest: a, src: c)
+		413 then encodeArm64Sha512h2Vec(code, dest: a, src: c)
+		414 then encodeArm64Sha512su0Vec(code, dest: a, src: c)
+		415 then encodeArm64Sha512su1Vec(code, dest: a, src: c)
+		416 then encodeArm64Ldar(code, dest: a, base: b)
+		417 then encodeArm64Stlr(code, src: a, base: b)
+		418 then encodeArm64Ldaxr(code, dest: a, base: b)
+		419 then encodeArm64Stlxr(code, status: a, src: b, base: c)
+		420 then encodeArm64CasalX0(code, src: a, base: b)
+		421 then encodeArm64Ldaddal(code, dest: a, src: b, base: c)
+		422 then encodeArm64Swpal(code, dest: a, src: b, base: c)
+		423 then encodeArm64DmbIsh(code)
+		424 then encodeArm64Isb(code)
+		425 then encodeArm64Yield(code)
+		426 then encodeArm64Nop(code)
+		427 then encodeArm64Brk(code, imm: try imm as Arm64Imm16 otherwise panic("backend: the immediate of Brk does not fit it"))
+		428 then encodeArm64Svc(code)
+		429 then encodeArm64MrsTpidr(code, dest: a)
+		430 then encodeArm64MrsTpidrro(code, dest: a)
+		431 then encodeArm64MsrTpidr(code, src: a)
+		432 then encodeArm64MrsNzcv(code, dest: a)
+		433 then encodeArm64MsrNzcv(code, src: a)
 		default then panic("backend: a machine instruction of a form of no arm64 form")
 	end 'form'
 end 'encodeArm64MachineForm'

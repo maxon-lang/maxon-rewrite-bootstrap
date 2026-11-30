@@ -101,6 +101,8 @@ var goSyntax = map[string]string{
 	"PmullVec1Q": "VPMULL {right:v}.D1, {left:v}.D1, {dest:v}.Q1", "Pmull2Vec1Q": "VPMULL2 {right:v}.D2, {left:v}.D2, {dest:v}.Q1",
 	"Sha256hVec": "SHA256H V0.S4, {src:v}, {dest:v}", "Sha256h2Vec": "SHA256H2 V0.S4, {src:v}, {dest:v}",
 	"Sha256su0Vec": "SHA256SU0 {src:v}.S4, {dest:v}.S4", "Sha256su1Vec": "SHA256SU1 V0.S4, {src:v}.S4, {dest:v}.S4",
+	"Sha512hVec": "SHA512H V0.D2, {src:v}, {dest:v}", "Sha512h2Vec": "SHA512H2 V0.D2, {src:v}, {dest:v}",
+	"Sha512su0Vec": "SHA512SU0 {src:v}.D2, {dest:v}.D2", "Sha512su1Vec": "SHA512SU1 V0.D2, {src:v}.D2, {dest:v}.D2",
 	"Ldar": "LDAR ({base}), {dest}", "Stlr": "STLR {src}, ({base})", "Ldaxr": "LDAXR ({base}), {dest}",
 	"Stlxr": "STLXR {src}, ({base}), {status}", "CasalX0": "CASALD R0, ({base}), {src}",
 	"Ldaddal": "LDADDALD {src}, ({base}), {dest}", "Swpal": "SWPALD {src}, ({base}), {dest}",

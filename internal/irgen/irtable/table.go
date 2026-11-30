@@ -199,9 +199,10 @@ var enums = []enum{
 	{Name: "CarryOp", Prefix: "Carry", Doc: "CarryOp is what a Carry gives of Left + Right + Carry in, or of Left - Right - Borrow in: the word of the sum or\n// of the difference, or the carry or the borrow out of it, 0 or 1.", Cases: []enumCase{
 		{"Sum", "sum", noCase}, {"CarryOut", "carry", noCase}, {"Difference", "difference", noCase}, {"BorrowOut", "borrow", noCase},
 	}},
-	{Name: "VecShaOp", Prefix: "VecSha", Doc: "VecShaOp is the SHA-256 instruction of a VecSha: x64's Rnds2, Msg1 and Msg2, and arm64's H, H2, Su0 and Su1, each\n// of which only its own back end selects, since the two instruction sets split the rounds and the schedule differently.", Cases: []enumCase{
+	{Name: "VecShaOp", Prefix: "VecSha", Doc: "VecShaOp is the SHA-256 or SHA-512 instruction of a VecSha: x64's Rnds2, Msg1 and Msg2, arm64's H, H2, Su0 and Su1,\n// and arm64's SHA-512 H512, H2512, Su0512 and Su1512, each of which only its own back end selects, since the two instruction sets split the rounds and the schedule differently.", Cases: []enumCase{
 		{"Rnds2", "sha256rnds2", noCase}, {"Msg1", "sha256msg1", noCase}, {"Msg2", "sha256msg2", noCase},
 		{"H", "sha256h", noCase}, {"H2", "sha256h2", noCase}, {"Su0", "sha256su0", noCase}, {"Su1", "sha256su1", noCase},
+		{"H512", "sha512h", noCase}, {"H2512", "sha512h2", noCase}, {"Su0512", "sha512su0", noCase}, {"Su1512", "sha512su1", noCase},
 	}},
 }
 

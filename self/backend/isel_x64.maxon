@@ -608,7 +608,11 @@ function emitVecSha(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 		vecShaH or
 		vecShaH2 or
 		vecShaSu0 or
-		vecShaSu1 then emitArm64Operation(sel, fn: fn, ins: ins)
+		vecShaSu1 or
+		vecShaH512 or
+		vecShaH2512 or
+		vecShaSu0512 or
+		vecShaSu1512 then emitArm64Operation(sel, fn: fn, ins: ins)
 	end 'op'
 end 'emitVecSha'
 
