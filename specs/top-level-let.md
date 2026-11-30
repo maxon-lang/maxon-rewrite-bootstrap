@@ -2666,10 +2666,10 @@ error E3220: <fragment>:5:20: the initializer of 'Registry.seed' calls 'Registry
 The only `larger` is an unmarked generic in `other/`, so `main.maxon`, outside it, cannot name it.
 ```maxon
 // --- file: main.maxon
-let big = larger(1 as Integer, b: 2 as Integer)
+let big = larger(1 as other.Integer, b: 2 as other.Integer)
 
 function main() returns ExitCode
-	return (big + useLarger()) as ExitCode
+	return (big + other.useLarger()) as ExitCode
 end 'main'
 
 // --- file: other/other.maxon

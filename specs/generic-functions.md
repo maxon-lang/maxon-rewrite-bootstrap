@@ -643,6 +643,7 @@ end 'main'
 ```
 
 <!-- test: error.an-instance-cannot-reach-a-private-method-that-is-no-requirement -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 <!-- positions: moved -->
 ```maxon
 // --- file: lib.maxon
@@ -857,6 +858,7 @@ end 'main'
 ```
 
 <!-- test: error.an-instance-cannot-read-a-field-named-like-a-method-of-its-constraint -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 <!-- positions: moved -->
 What a constraint grants is its methods. A field of the same name is a member of the type, and is hidden with it.
 ```maxon

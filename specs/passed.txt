@@ -2233,6 +2233,7 @@ duplicate-typealias.md: error.non-exported-same-name-in-one-directory
 duplicate-typealias.md: error.two-file-private-exit-code-aliases-are-two-types
 duplicate-typealias.md: error.two-file-private-function-aliases-of-one-shape-are-two-types
 duplicate-typealias.md: error.two-functions-over-a-contested-generic-alias-do-not-merge
+duplicate-typealias.md: error.two-same-directory-private-aliases-with-a-declared-in-note-are-not-offered-a-cast @x64-windows,x64-linux
 duplicate-typealias.md: non-exported-same-name-crossfile
 duplicate-typealias.md: non-exported-same-name-different-range
 duplicate-typealias.md: non-exported-same-name-function-alias-as-a-field-type
@@ -9526,11 +9527,13 @@ top-level-let.md: error.a-result-of-a-function-with-an-abandoned-body-stored-int
 top-level-let.md: error.a-result-passed-through-a-wrapper-of-an-abandoned-function-stored-into-a-frozen-array-reports-only-the-syntax-error
 top-level-let.md: error.a-return-in-a-handler-block-of-a-top-level-let-names-the-initializer
 top-level-let.md: error.a-return-in-a-handler-block-of-a-top-level-record-let-names-the-initializer
+top-level-let.md: error.a-static-initializer-calling-a-sibling-instance-method-bare-has-no-receiver @x64-windows,x64-linux
 top-level-let.md: error.a-static-initializer-calling-a-sibling-static-is-not-a-constant
 top-level-let.md: error.a-static-initializer-calling-a-sibling-static-past-a-hidden-free-function-is-not-a-constant
 top-level-let.md: error.a-static-method-body-calling-a-sibling-instance-method-bare-has-no-receiver
 top-level-let.md: error.a-static-method-calling-a-sibling-past-a-same-named-constant-reports-the-siblings-defect
 top-level-let.md: error.a-top-level-exit-code-constant-is-refused-where-a-ranged-alias-is-required
+top-level-let.md: error.a-top-level-initializer-call-to-a-hidden-generic-is-not-exported @x64-windows,x64-linux
 top-level-let.md: error.a-top-level-tuple-literal-in-an-array-of-scalars
 top-level-let.md: error.a-tuple-literal-in-an-array-of-scalars-in-a-body
 top-level-let.md: error.a-type-name-of-a-refused-alias-written-in-a-healthy-body-reports-only-the-refusal

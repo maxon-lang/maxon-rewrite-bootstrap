@@ -218,9 +218,7 @@ export type Switches
 			let block = f.blockAt(b)
 			for k in block.first upto block.endAt 'instrs'
 				let x = f.instrAt(k)
-				if x.dst != ir.noReg 'defines'
-					setCount(definedAt, i: regIndex(x.dst), v: plusOne(k))
-				end 'defines'
+				if x.dst != ir.noReg then setCount(definedAt, i: regIndex(x.dst), v: plusOne(k))
 				if x.op == ir.Opcode.opConst 'const'
 					setFlag(isConst, i: regIndex(x.dst), v: true)
 					setWord(constant, i: regIndex(x.dst), v: ir.constValue(x))
@@ -229,9 +227,7 @@ export type Switches
 				ir.instrReads(f, x: x, out: regs)
 				self.countReads()
 				let fail = ir.failTarget(x)
-				if fail != ir.noBlock 'fails'
-					self.enter(fail)
-				end 'fails'
+				if fail != ir.noBlock then self.enter(fail)
 			end 'instrs'
 			regs.clear()
 			ir.termReads(f, t: block.term, out: regs)
@@ -249,9 +245,7 @@ export type Switches
 		end 'tested'
 		for b in 0 upto nBlocks 'inner'
 			let t = self.parseTest(f, b: b)
-			if t.valid and self.passesThrough(f, b: b, t: t) 'passes'
-				setFlag(inner, i: ir.blockIndex(t.no.target), v: true)
-			end 'passes'
+			if t.valid and self.passesThrough(f, b: b, t: t) then setFlag(inner, i: ir.blockIndex(t.no.target), v: true)
 		end 'inner'
 	end 'facts'
 
@@ -280,9 +274,7 @@ export type Switches
 	// once the chain is lowered.
 	function isPure(f ir.IrFunction, b Count) returns bool
 		let block = f.blockAt(b)
-		if block.paramCount != 0 or block.term.kind != ir.TermKind.termBranch 'shape'
-			return false
-		end 'shape'
+		if block.paramCount != 0 or block.term.kind != ir.TermKind.termBranch then return false
 		var compares = 0 as Count
 		var left = ir.noReg
 		var right = ir.noReg
@@ -299,9 +291,7 @@ export type Switches
 				var comparedBy = 0 as Count
 				if x.dst == left then comparedBy = plusOne(comparedBy)
 				if x.dst == right then comparedBy = plusOne(comparedBy)
-				if countAt(reads, i: regIndex(x.dst)) != comparedBy 'shared'
-					return false
-				end 'shared'
+				if countAt(reads, i: regIndex(x.dst)) != comparedBy then return false
 			end 'const' else if x.op == ir.Opcode.opCmp and ir.cmpOp(x) == ir.CmpOp.cmpEq and ir.branchCond(block.term) == x.dst and countAt(reads, i: regIndex(x.dst)) == 1 'compare'
 				compares = plusOne(compares)
 			end 'compare' else if removable(x) and x.dst != ir.noReg and countAt(reads, i: regIndex(x.dst)) == 0 'dead'
@@ -319,21 +309,13 @@ export type Switches
 	function parseTest(f ir.IrFunction, b Count) returns SwitchTest
 		let block = f.blockAt(b)
 		let t = block.term
-		if t.kind != ir.TermKind.termBranch 'branch'
-			return SwitchTest.none()
-		end 'branch'
+		if t.kind != ir.TermKind.termBranch then return SwitchTest.none()
 		let defined = countAt(definedAt, i: regIndex(ir.branchCond(t)))
-		if defined == 0 'param'
-			return SwitchTest.none()
-		end 'param'
+		if defined == 0 then return SwitchTest.none()
 		let k = linkIndex(defined)
-		if k < block.first or k >= block.endAt 'elsewhere'
-			return SwitchTest.none()
-		end 'elsewhere'
+		if k < block.first or k >= block.endAt then return SwitchTest.none()
 		let x = f.instrAt(k)
-		if x.op != ir.Opcode.opCmp or ir.cmpOp(x) != ir.CmpOp.cmpEq 'notEqual'
-			return SwitchTest.none()
-		end 'notEqual'
+		if x.op != ir.Opcode.opCmp or ir.cmpOp(x) != ir.CmpOp.cmpEq then return SwitchTest.none()
 		let left = regIndex(ir.cmpLeft(x))
 		let right = regIndex(ir.cmpRight(x))
 		var tested = ir.noReg
@@ -347,9 +329,7 @@ export type Switches
 		end 'leftConst' else 'neither'
 			return SwitchTest.none()
 		end 'neither'
-		if kindOf(f, r: tested) != ir.IrKind.kindScalar 'kind'
-			return SwitchTest.none()
-		end 'kind'
+		if kindOf(f, r: tested) != ir.IrKind.kindScalar then return SwitchTest.none()
 		let yes = SwitchEdge.make(ir.branchIfTrue(t), start: ir.branchTrueArgsStart(t), count: ir.branchTrueArgsCount(t))
 		let no = SwitchEdge.make(ir.branchIfFalse(t), start: ir.branchFalseArgsStart(t), count: ir.branchFalseArgsCount(t))
 		return SwitchTest.make(tested, constant: against, yes: yes, no: no)
@@ -359,9 +339,7 @@ export type Switches
 	// nothing, and that tests the register t does: where a chain goes on.
 	function passesThrough(f ir.IrFunction, b Count, t SwitchTest) returns bool
 		let next = ir.blockIndex(t.no.target)
-		if next == b or t.no.count != 0 or not boolAt(pure, i: next) or countAt(entries, i: next) != 1 'shape'
-			return false
-		end 'shape'
+		if next == b or t.no.count != 0 or not boolAt(pure, i: next) or countAt(entries, i: next) != 1 then return false
 		return countAt(testsReg, i: next) == plusOne(regIndex(t.value))
 	end 'passesThrough'
 
@@ -372,14 +350,10 @@ export type Switches
 		caseArm.clear()
 		arms.clear()
 		pool.clear()
-		if f.blockAt(head).term.kind == ir.TermKind.termSwitch 'switch'
-			return self.collectSwitch(f, head: head)
-		end 'switch'
+		if f.blockAt(head).term.kind == ir.TermKind.termSwitch then return self.collectSwitch(f, head: head)
 		var cur = head
 		var t = self.parseTest(f, b: cur)
-		if not t.valid 'notTest'
-			return false
-		end 'notTest'
+		if not t.valid then return false
 		value = t.value
 		while t.valid and t.value == value and not self.hasCase(t.constant) 'chain'
 			caseValue.push(t.constant)
@@ -387,9 +361,7 @@ export type Switches
 			caseArm.push(arm)
 			let kept = self.intern(f, e: t.no)
 			fallback = kept
-			if not self.passesThrough(f, b: cur, t: t) 'ends'
-				break 'chain'
-			end 'ends'
+			if not self.passesThrough(f, b: cur, t: t) then break 'chain'
 			cur = ir.blockIndex(t.no.target)
 			t = self.parseTest(f, b: cur)
 		end 'chain'
@@ -398,9 +370,7 @@ export type Switches
 
 	function hasCase(v ir.Word) returns bool
 		for c in caseValue 'cases'
-			if c == v 'same'
-				return true
-			end 'same'
+			if c == v then return true
 		end 'cases'
 		return false
 	end 'hasCase'
@@ -408,9 +378,7 @@ export type Switches
 	// collectSwitch reads the Switch that ends block head into the cases, the arms and the fallback.
 	function collectSwitch(mutates self, f ir.IrFunction, head Count) returns bool
 		let t = f.blockAt(head).term.clone()
-		if ir.switchIndexed(t) 'indexed'
-			return false
-		end 'indexed'
+		if ir.switchIndexed(t) then return false
 		value = ir.switchValue(t)
 		let first = ir.switchCasesStart(t)
 		for i in 0 upto ir.switchCasesCount(t) 'cases'
@@ -449,13 +417,9 @@ export type Switches
 
 	// sameEdge is whether two edges of the pool go to one block and pass the same registers.
 	function sameEdge(a SwitchEdge, other SwitchEdge) returns bool
-		if a.target != other.target or a.count != other.count 'differs'
-			return false
-		end 'differs'
+		if a.target != other.target or a.count != other.count then return false
 		for i in 0 upto a.count 'args'
-			if regAt(pool, i: sum(a.start, b: i)) != regAt(pool, i: sum(other.start, b: i)) 'argument'
-				return false
-			end 'argument'
+			if regAt(pool, i: sum(a.start, b: i)) != regAt(pool, i: sum(other.start, b: i)) then return false
 		end 'args'
 		return true
 	end 'sameEdge'
@@ -693,9 +657,7 @@ export type Switches
 		for o in order 'cases'
 			let v = wordAt(caseValue, i: o)
 			let arm = countAt(caseArm, i: o)
-			if self.sameEdge(edgeAt(arms, i: prevCount(arm)), other: fallback) 'fallback'
-				continue 'cases'
-			end 'fallback'
+			if self.sameEdge(edgeAt(arms, i: prevCount(arm)), other: fallback) then continue 'cases'
 			if runs.count() > 0 'previous'
 				var last = runs.pop()
 				if last.arm == arm and v == try last.hi + 1 otherwise panic("opt: a case past the largest word") 'extends'
@@ -712,9 +674,7 @@ export type Switches
 	// tableFits is whether the runs are served by an indexed jump: enough of them, close enough together.
 	function tableFits() returns bool
 		let r = runs.count()
-		if r < minTableRuns 'few'
-			return false
-		end 'few'
+		if r < minTableRuns then return false
 		return self.within(runAt(runs, i: 0).lo, high: runAt(runs, i: prevCount(r)).hi, limit: self.tableLimit())
 	end 'tableFits'
 
@@ -842,9 +802,7 @@ end 'Switches'
 
 // sortByValue sorts the places from from up to upTo of order by the values they name, through scratch: a merge sort, stable.
 function sortByValue(mutates order Array with Count, mutates scratch Array with Count, values ir.WordList, from Count, upTo Count)
-	if plusOne(from) >= upTo 'sorted'
-		return
-	end 'sorted'
+	if plusOne(from) >= upTo then return
 	while scratch.count() < upTo 'room'
 		scratch.push(0)
 	end 'room'

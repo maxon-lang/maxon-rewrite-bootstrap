@@ -783,9 +783,7 @@ export type Selector
 	// subtractWord is a register that a less a constant defines.
 	function subtractWord(mutates self, a MReg, value ir.Word) returns MReg
 		let negated = try 0 - (value as FullRangeInt) otherwise panic("backend: a constant past the word")
-		if negated >= imm32Min and negated <= imm32Max 'near'
-			return self.addImm(a, imm: negated as Imm32)
-		end 'near'
+		if negated >= imm32Min and negated <= imm32Max then return self.addImm(a, imm: negated as Imm32)
 		let c = self.constant(value as FullRangeInt)
 		return match arch 'arch'
 			x64 gives self.define(X64Form.subRegReg, b: a, c: c, aux: 0, imm: 0)

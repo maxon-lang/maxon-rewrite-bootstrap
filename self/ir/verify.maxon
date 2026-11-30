@@ -178,9 +178,7 @@ type Verifier
 					ok = false
 				end 'badArgs'
 			end 'edges'
-			if not self.indexedOk(f, b: b) 'badIndexed'
-				ok = false
-			end 'badIndexed'
+			if not self.indexedOk(f, b: b) then ok = false
 		end 'blocks'
 		return ok
 	end 'checkShape'
@@ -189,9 +187,7 @@ type Verifier
 	// case's up, in order, since its table is indexed by the value less the first.
 	function indexedOk(mutates self, f IrFunction, b Count) returns bool
 		let t = f.blockAt(b).term.clone()
-		if t.kind != TermKind.termSwitch or not switchIndexed(t) 'plain'
-			return true
-		end 'plain'
+		if t.kind != TermKind.termSwitch or not switchIndexed(t) then return true
 		if switchCasesCount(t) == 0 'empty'
 			self.problem("b{b} ends in an indexed switch with no case")
 			return false

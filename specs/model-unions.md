@@ -5992,6 +5992,7 @@ error E3102: <fragment>:29:9: use of moved value 'u': it was moved in an earlier
 ```
 
 <!-- test: model-hand-ai-l5-loop-arm-refill -->
+<!-- skip: language difference: a bare match and a let parameter lend a value, so it is still there after them, where maxon moves a noncopyable value at a bare match and at each argument -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `l5-loop-arm-refill` of redteamAI.hand_ai5, in capmodel `reggio/REPORTRTAI.txt`.
 

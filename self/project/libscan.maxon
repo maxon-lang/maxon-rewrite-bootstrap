@@ -283,9 +283,7 @@ export type LibraryScan
 		var at = from
 		var keywordEnd = wordEnd(text, at: at, stop: stop)
 		let exported = wordIs(text, at: at, endAt: keywordEnd, word: "export")
-		if not (exported or wordIs(text, at: at, endAt: keywordEnd, word: "public")) 'private'
-			return
-		end 'private'
+		if not (exported or wordIs(text, at: at, endAt: keywordEnd, word: "public")) then return
 		at = wordAfter(text, endAt: keywordEnd, stop: stop)
 		keywordEnd = wordEnd(text, at: at, stop: stop)
 		var isStatic = false
