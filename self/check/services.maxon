@@ -745,7 +745,7 @@ end 'unsendable'
 function holdsPromise(p ast.Project, mutates ms ast.ModuleState, t ast.TypeID, mutates visiting ast.TypeIDList) returns bool
 	let kind = ast.typeKind(ms.types, reads: p.types, t: t)
 	if kind == ast.TypeKind.builtinPromise then return true
-	if holdsType(visiting, t: t) or kind == ast.TypeKind.builtinCown or kind == ast.TypeKind.builtinService or kind == ast.TypeKind.builtinOwner 'elsewhere'
+	if holdsType(visiting, t: t) or kind == ast.TypeKind.builtinService or kind == ast.TypeKind.builtinOwner 'elsewhere'
 		return false
 	end 'elsewhere'
 	visiting.push(t)

@@ -362,7 +362,6 @@ stmt
     | whileStmt
     | forStmt
     | matchStmt
-    | whenStmt
     | {atTryBlock}? tryStmt
     | throwStmt
     | returnStmt
@@ -558,16 +557,6 @@ matchStmt
     : match=matchCore
     ;
 
-whenStmt
-    : 'when' cowns+=nameExpr (',' cowns+=nameExpr)* 'as' names+=Name (',' names+=Name)* label=Label
-      body=block
-      'end' end=endLabel?
-    ;
-
-@ast::WhenStmt {
-	Info Slot[When]
-}
-
 // Match
 
 matchCore
@@ -736,7 +725,7 @@ charLit
 // `end` is never read: a reader of the line could not tell it from the end of a block.
 nameExpr
     : name=(Name | 'Self' | 'export' | 'int' | Keyword | ~'true' | ~'false' | ~'self' | ~'panic' | ~'match' | ~'function' | ~'sizeof' | ~'countof'
-      | ~'not' | ~'async' | ~'await' | ~'try' | ~'let' | ~'var' | ~'if' | ~'while' | ~'for' | ~'parallel' | ~'when' | ~'throw'
+      | ~'not' | ~'async' | ~'await' | ~'try' | ~'let' | ~'var' | ~'if' | ~'while' | ~'for' | ~'parallel' | ~'throw'
       | ~'return' | ~'break' | ~'continue' | ~'_' | ~'end')
     ;
 

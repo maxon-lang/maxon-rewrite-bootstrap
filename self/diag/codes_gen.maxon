@@ -342,7 +342,7 @@ export let errBareGenericSubjectUnbound = "E3162"
 // A declaration's signature names a type less visible than the declaration.
 export let errExposesHiddenType = "E3167"
 
-// A value that more than one thread reaches, a frozen value or a cown's, holds what cannot cross between threads.
+// A frozen value, which every thread may read, holds what cannot cross between threads.
 export let errValueNotShareable = "E3171"
 
 // A service's handle becomes an interface handle while one of its messages takes, gives or fails with other than what the interface's requirement declares.
@@ -360,7 +360,7 @@ export let errBadModuleName = "E3182"
 // A field of a generic type holds that type again over a type built from its own parameters, so its instances never end.
 export let errGenericGrowsWithoutBound = "E3184"
 
-// A source file outside the library tiers names a part of the raw surface or of the library tiers' machinery: a __Builtins call, a .managed read, a __ManagedMemory type or a method of one, a cown or a when.
+// A source file outside the library tiers names a part of the raw surface or of the library tiers' machinery: a __Builtins call, a .managed read, or a __ManagedMemory type or a method of one.
 export let errRawSurfaceOutsideLibrary = "E3185"
 
 // An argument handed to a written parameter overlaps another operand of the call.
@@ -435,26 +435,11 @@ export let errInstantiationTooDeep = "E3906"
 // A type parameter, bound or 'implements' clause is declared where it is not allowed.
 export let errGenericDeclaration = "E3907"
 
-// A behaviour keeps a borrowed value, which it outlives.
-export let errBehaviourBorrow = "E3909"
-
 // 'freeze' is applied to a plain value that is copied freely.
 export let errFreezeScalar = "E3910"
 
-// 'share' or 'thaw' is given a value of the wrong kind: not a frozen value, or not a cown reference.
+// 'share' or 'thaw' is given a value that is not frozen.
 export let errShareTarget = "E3911"
-
-// A 'when' names something that is not a cown, or names and binds a different number of them.
-export let errWhenCowns = "E3912"
-
-// A 'when' names one cown twice.
-export let errWhenSameCown = "E3913"
-
-// A cown can reach itself, so a cycle of references would exist.
-export let errCownCycle = "E3914"
-
-// The value of a cown is used outside a behaviour that holds the cown.
-export let errCownAccess = "E3915"
 
 // A constraint names a type parameter its declaration does not have.
 export let errUnknownTypeParam = "E3916"

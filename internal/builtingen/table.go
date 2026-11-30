@@ -223,11 +223,6 @@ var builtinTypes = []builtinType{
 		Named: rawSurface{What: "the runtime's 128-bit vector type is nameable", Instead: "use the library's operations on byte arrays"},
 	}},
 	{Key: "Frozen", Name: "frozen", Params: []string{"T"}, Managed: true, Shared: true},
-	// Cown is the library tiers' machinery of services (README, "Immutable values, cowns and behaviours"): a program keeps
-	// shared state in a service, so naming the type, and making one, is a door of the raw surface.
-	{Key: "Cown", Name: "cown", Params: []string{"T"}, Managed: true, Shared: true, Raw: &rawType{
-		Named: rawSurface{What: "the cown type is nameable", Instead: "keep shared state in a service and send it messages"},
-	}},
 	// Promise is maxon's: what an async call gives, the coroutine it started, which an await consumes. `Promise with T` is of
 	// a function that throws nothing, and `Promise with (T, E)` of one that throws E, whose E is then void.
 	{Key: "Promise", Name: "Promise", Params: []string{"T", "E"}, Managed: true},
@@ -236,7 +231,7 @@ var builtinTypes = []builtinType{
 	// its drop, unanswered, fails the sender's await with ReplyStopped.serviceStopped.
 	{Key: "Reply", Name: "Reply", Params: []string{"T"}, Managed: true},
 	// Service is the handle of a service of the type T, which a program writes `T.handle`: a counted reference to the
-	// service's cown, whose value is the service's state.
+	// service's record, whose value is the service's state.
 	{Key: "Service", Name: "__ServiceHandle", Params: []string{"T"}, Managed: true, Shared: true, Raw: &rawType{
 		Named: rawSurface{What: "the handle type of a service is nameable by its built-in name", Instead: "write 'T.handle'"},
 	}},
@@ -1133,14 +1128,11 @@ var tableFunctions = []function{
 	{Owner: "StringIndex", Name: "bytePos", Result: "Count", Intrinsic: "StringIndexBytePos"},
 
 	// freeze takes a value and gives an immutable frozen value, which the last owner drops; share gives another owner
-	// of the same frozen value or cown, and is declared over any type because it takes either; thaw gives an owned
-	// copy of what a frozen value holds. cown is the constructor of the type of that name, so it is no name of its own:
-	// cown(x) calls CownNew, and cown(x, dropWith: d), whose content its destructor d ends, calls CownNewDropWith.
+	// of the same frozen value, and is declared over any type, which the checker narrows; thaw gives an owned copy of what
+	// a frozen value holds.
 	{Name: "freeze", Generic: "T Droppable", Params: []string{"consumes x T"}, Result: "Frozen with T", Intrinsic: "Freeze", Checked: true},
 	{Name: "share", Generic: "T", Params: []string{"x T"}, Result: "T", Intrinsic: "Share", Checked: true},
 	{Name: "thaw", Generic: "T Copyable", Params: []string{"x Frozen with T"}, Result: "T", Intrinsic: "Thaw", Checked: true},
-	{Name: "cown", Generic: "T Droppable", Params: []string{"consumes x T"}, Result: "Cown with T", Intrinsic: "Cown", Field: "CownNew"},
-	{Name: "cown", Generic: "T", Params: []string{"consumes x T"}, Result: "Cown with T", Intrinsic: "Cown", Field: "CownNewDropWith"},
 	// The float functions of maxon: trunc gives the integer toward zero and the others a float. Each takes a float of any
 	// range, and an integer constant, which converts. A parameter named _ is positional, as a maxon builtin's are.
 	{Name: "trunc", Params: []string{"_ Float"}, Result: "FullRangeInt", Intrinsic: "FloatTrunc"},
@@ -1556,7 +1548,7 @@ var units = []unit{
 	{Key: "Bytes", Doc: "the byte array unit, linked into a program that calls a byte array entry"},
 	{Key: "Os", Doc: "the OS unit, linked into a program that calls an OS entry"},
 	{Key: "Linker", Doc: "the linker, which defines the symbol itself"},
-	{Key: "Shared", Doc: "the frozen values and cowns, in the runtime's source (runtime/frozen.maxon)"},
+	{Key: "Shared", Doc: "the frozen values, in the runtime's source (runtime/frozen.maxon)"},
 	{Key: "Source", Doc: "the runtime's Maxon source (runtime/), which the compiler compiles with every program"},
 }
 

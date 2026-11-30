@@ -71,7 +71,7 @@ end 'requireResultHoldsNoReply'
 // callReplyLater types `reply.later()`: the reply of the message whose body it is a first-level `let` of, as a `Reply with R`,
 // a call of the built-in floor at the message's reply type.
 function callReplyLater(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, mutates errs diag.ErrorList) returns ast.TypeID
-	if c.inClosure or c.inBehaviour or c.rootFn == ast.noFunc 'notBody'
+	if c.inClosure or c.rootFn == ast.noFunc 'notBody'
 		return refuseReplyLater(c, p: p, ms: ms, call: call, why: "`reply.later()` is written in the body of a message, not in a closure or a default value", errs: errs)
 	end 'notBody'
 	let f = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.rootFn).clone()
@@ -149,7 +149,7 @@ end 'refuseReplyLater'
 
 // defersHere is whether the function whose body is checked defers its reply, which then returns no value and throws nothing.
 function defersHere(c Checker, p ast.Project, ms ast.ModuleState) returns bool
-	return c.rootFn != ast.noFunc and not c.inClosure and not c.inBehaviour and ast.defers(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.rootFn))
+	return c.rootFn != ast.noFunc and not c.inClosure and ast.defers(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.rootFn))
 end 'defersHere'
 
 // refuseDeferredReturn refuses a `return` with a value in a message that defers its reply.

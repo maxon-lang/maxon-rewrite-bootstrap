@@ -525,10 +525,6 @@ function rangeStmt(mutates r Ranges, p ast.Project, ms ast.ModuleState, s ast.No
 		_ = rangeMatch(r, p: p, ms: ms, core: ast.matchStmtMatch(ms.tree(), id: s), converts: ast.noType, unfit: unfit)
 		return
 	end 'match'
-	if k == ast.NodeKind.whenStmt 'when'
-		rangeWhenStmt(r, p: p, ms: ms, s: s)
-		return
-	end 'when'
 	if k == ast.NodeKind.tryStmt 'try'
 		rangeTryStmt(r, p: p, ms: ms, s: s)
 		return
@@ -851,19 +847,6 @@ function rangeRelateStart(mutates r Ranges, p ast.Project, ms ast.ModuleState, s
 		none then break
 	end 'gap'
 end 'rangeRelateStart'
-
-// rangeWhenStmt analyses the body of a behaviour as a function of its own: it runs later, so neither what is known here
-// nor a try around it reaches into it. A behaviour whose body the bodies check gave no function has nothing to follow.
-function rangeWhenStmt(mutates r Ranges, p ast.Project, ms ast.ModuleState, s ast.NodeID)
-	if r.probing 'probed'
-		r.probe.opaque = true
-		return
-	end 'probed'
-	match consumes r.typing.whens.get(s as Count) 'when'
-		some(info) then rangeFunction(r, p: p, ms: ms, fid: info.fn, behaviour: true)
-		none then break
-	end 'when'
-end 'rangeWhenStmt'
 
 // rangeEnterTry starts a try. One with a handler catches what it covers, and takes only the error takes if that is not
 // none; one without passes it to the try around it, and with none around it to the caller, which only a function that

@@ -251,9 +251,6 @@ function checkIndex(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	let typed = checkExpr(c, p: p, ms: ms, e: obj, errs: errs)
 	if typed == ast.noType then return ast.noType
 	let t = ast.contentType(ms.types, reads: p.types, t: typed)
-	if not requireNotCown(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: e), t: t, use: "reading an element", errs: errs) 'cown'
-		return ast.noType
-	end 'cown'
 	let k = kindOfType(p, ms: ms, t: t)
 	if k != ast.TypeKind.builtinArray 'notSubscriptable'
 		failAt(c, p: p, ms: ms, node: e, code: diag.errTypeMismatch, msg: "{nameOfType(p, ms: ms, t: t)} has no elements to index: only an array does", errs: errs)
@@ -315,7 +312,7 @@ function checkMember(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 		some(read) then return checkCaseRead(c, p: p, ms: ms, e: e, read: read, errs: errs)
 		none then break
 	end 'payloadCase'
-	if ms.tree().kindOf(obj) == ast.NodeKind.selfExpr and ast.memberExprName(ms.tree(), id: e) == selfHandleMember and not c.inClosure and not c.inBehaviour and c.fn != ast.noFunc and not ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.fn).hasReceiver 'staticHandle'
+	if ms.tree().kindOf(obj) == ast.NodeKind.selfExpr and ast.memberExprName(ms.tree(), id: e) == selfHandleMember and not c.inClosure and c.fn != ast.noFunc and not ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.fn).hasReceiver 'staticHandle'
 		return checkFactoryHandle(c, p: p, ms: ms, e: e, errs: errs)
 	end 'staticHandle'
 	if refuseStaticOfInterface(c, p: p, ms: ms, e: e, obj: obj, errs: errs) then return ast.noType
@@ -664,9 +661,6 @@ end 'unknownCase'
 function checkValueMember(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, t ast.TypeID, mutates errs diag.ErrorList) returns ast.TypeID
 	let member = ast.memberExprName(ms.tree(), id: e).clone()
 	let content = ast.contentType(ms.types, reads: p.types, t: t)
-	if not requireNotCown(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: e), t: content, use: "reading '{member}'", errs: errs) 'cown'
-		return ast.noType
-	end 'cown'
 	if typeHasKind(p, ms: ms, t: content, kind: ast.TypeKind.record) and ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: content)).findField(member).isSome() 'field'
 		return checkFieldMember(c, p: p, ms: ms, e: e, rt: content, member: member, errs: errs)
 	end 'field'

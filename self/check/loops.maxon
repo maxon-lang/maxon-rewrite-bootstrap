@@ -85,7 +85,6 @@ function effectsOfStmt(r Ranges, p ast.Project, ms ast.ModuleState, s ast.NodeID
 		breakStmt or
 		continueStmt then break
 		matchStmt then effectsOfMatch(r, p: p, ms: ms, core: ast.matchStmtMatch(ms.tree(), id: s), scans: scans)
-		whenStmt then scans.opaque()
 		none or
 		funcDecl or
 		param or
@@ -286,7 +285,6 @@ function effectsOfExpr(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID
 		breakStmt or
 		continueStmt or
 		matchStmt or
-		whenStmt or
 		matchCore or
 		matchArm or
 		pattern or

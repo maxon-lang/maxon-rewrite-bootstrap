@@ -399,10 +399,6 @@ function visitStmt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState,
 		visitThrowStmt(l, p: p, ms: ms, s: s)
 		return
 	end 'throwStmt'
-	if k == ast.NodeKind.whenStmt 'whenStmt'
-		visitWhenStmt(l, p: p, ms: ms, s: s)
-		return
-	end 'whenStmt'
 	panic("lower: the node {s} of kind {k.name} is no statement")
 end 'visitStmt'
 

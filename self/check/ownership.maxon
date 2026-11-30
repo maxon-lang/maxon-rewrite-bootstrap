@@ -18,7 +18,6 @@ export enum OwnDestKind
 	destResult
 	destElement
 	destLiteral
-	destBehaviour
 	destMatch
 	destDestructor
 	destClosure
@@ -55,7 +54,6 @@ export type OwnDest
 			destResult gives "the result of a conditional or match"
 			destElement gives "an element of '{name}'"
 			destLiteral gives "an element of a literal"
-			destBehaviour gives "a behaviour"
 			destMatch gives "a 'match consumes'"
 			destDestructor gives "a destructor"
 			destClosure gives "the closure that captures it"

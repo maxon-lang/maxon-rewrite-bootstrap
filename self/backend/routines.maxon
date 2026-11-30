@@ -359,10 +359,6 @@ function emitDrop(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates m
 		dropFrozen(u, a: a, p: p, ms: ms, ty: ty)
 		return
 	end 'frozen'
-	if kind == ast.TypeKind.builtinCown 'cown'
-		dropCown(u, a: a, p: p, ms: ms, ty: ty)
-		return
-	end 'cown'
 	if kind == ast.TypeKind.builtinService or kind == ast.TypeKind.builtinOwner 'service'
 		dropServiceRecord(u, a: a, p: p, ms: ms, ty: ty)
 		return
@@ -430,10 +426,6 @@ function emitCopy(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates m
 		copyShared(u, a: a, countOffset: frozenCountOffset)
 		return
 	end 'frozen'
-	if kind == ast.TypeKind.builtinCown 'cown'
-		copyShared(u, a: a, countOffset: cownCountOffset)
-		return
-	end 'cown'
 	if kind == ast.TypeKind.builtinCursor 'cursor'
 		copyCursor(u, a: a, p: p, ms: ms, ty: ty)
 		return
@@ -876,25 +868,10 @@ function dropFrozen(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates
 	routineEpilogue(u, a: a)
 end 'dropFrozen'
 
-// dropCown lets go of one owner of a cown: the last frees the cown and then ends its value, with the destructor it was
-// made with or else by the drop of the value's type, in the order the interpreter frees them. A destructor is given only
-// a value that is there.
-function dropCown(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates ms ast.ModuleState, ty ast.TypeID)
-	let done = u.asm.newLabel()
-	routinePrologue(u, a: a, locals: 3)
-	returnIfEmpty(u, a: a, done: done)
-	leaveUnlessLast(u, a: a, countOffset: cownCountOffset, done: done)
-	keepHeld(u, a: a, offset: cownValueOffset)
-	rLoad(u, a: a, dst: rWork, base: rSecond, disp: imm32Of(cownEndingOffset))
-	rStore(u, a: a, base: rFrame, disp: routineLocal2, src: rWork)
-	freeArgument(u, a: a)
-	endHeld(u, a: a, p: p, ms: ms, ty: ty, done: done)
-end 'dropCown'
-
 // dropServiceRecord is the drop routine of a service's handle type, which only dropServiceHold calls: a handle holds nothing,
 // and this is the last drop of the service's record, given the record, which a behaviour's thunk makes once the service has
 // ended itself (runtime/servicetable.maxon). The record's words are freed, and it goes back to the table once the service
-// has completed (rt.service.freed), and the state is ended as a cown's value is.
+// has completed (rt.service.freed), and the state is ended by its finish or its drop.
 function dropServiceRecord(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates ms ast.ModuleState, ty ast.TypeID)
 	let done = u.asm.newLabel()
 	routinePrologue(u, a: a, locals: 3)
@@ -907,7 +884,7 @@ function dropServiceRecord(mutates u CodeUnit, a ast.TargetArch, p ast.Project, 
 	endHeld(u, a: a, p: p, ms: ms, ty: ty, done: done)
 end 'dropServiceRecord'
 
-// endHeld ends the value that keepHeld kept of a cown or a service of type ty, whose destructor is in the third local: by
+// endHeld ends the value that keepHeld kept of a service of type ty, whose destructor is in the third local: by
 // that destructor where there is one and the value is there, and else by the drop of the value's type; then it returns.
 function endHeld(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates ms ast.ModuleState, ty ast.TypeID, done LabelID)
 	let dropped = u.asm.newLabel()

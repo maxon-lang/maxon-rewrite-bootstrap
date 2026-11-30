@@ -42,7 +42,6 @@ export enum TypeKind
 	builtinSlotKey
 	builtinVector128
 	builtinFrozen
-	builtinCown
 	builtinCursor
 	builtinGroups
 	builtinPromise
@@ -60,7 +59,6 @@ export enum TypeKind
 			builtinSlotKey gives true
 			builtinVector128 gives true
 			builtinFrozen gives true
-			builtinCown gives true
 			builtinCursor gives true
 			builtinGroups gives true
 			builtinPromise gives true
@@ -1591,7 +1589,6 @@ export function byteSize(tt TypeSlot, reads TypeTable, t TypeID) returns Count
 		builtinSlotKey gives sizeofWord
 		builtinVector128 gives sizeofVector
 		builtinFrozen gives sizeofWord
-		builtinCown gives sizeofWord
 		builtinCursor gives sizeofWord
 		builtinGroups gives sizeofWord
 		builtinPromise gives sizeofWord
@@ -1967,7 +1964,7 @@ end 'isUnsignedInt'
 export function isSharedType(tt TypeSlot, reads TypeTable, t TypeID) returns bool
 	if t == noType then return false
 	let k = typeKind(tt, reads: reads, t: t)
-	return k == TypeKind.builtinFrozen or k == TypeKind.builtinCown or k == TypeKind.builtinService
+	return k == TypeKind.builtinFrozen or k == TypeKind.builtinService
 end 'isSharedType'
 
 // isFunctionType is whether the type is a function type, whose values are closures that may hold borrows.
@@ -2054,7 +2051,6 @@ export function isManagedType(tt TypeSlot, reads TypeTable, t TypeID) returns bo
 		unionTy gives true
 		builtinArray gives true
 		builtinFrozen gives true
-		builtinCown gives true
 		builtinCursor gives true
 		builtinGroups gives true
 		builtinPromise gives true

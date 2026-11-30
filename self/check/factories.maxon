@@ -81,7 +81,7 @@ end 'deferredLocalOf'
 // deferredValueFor is the node that reads the field of a literal of the type rt from the factory's variable for it, or 0
 // where the factory gives the field no value, or the literal is not one of the factory's own type.
 function deferredValueFor(c Checker, rt ast.TypeID, field Count) returns ast.NodeID
-	if c.deferred.count() == 0 or c.inClosure or c.inBehaviour or rt != c.owner then return 0 as ast.NodeID
+	if c.deferred.count() == 0 or c.inClosure or rt != c.owner then return 0 as ast.NodeID
 	for d in c.deferred 'each'
 		if d.field == field then return d.node
 	end 'each'

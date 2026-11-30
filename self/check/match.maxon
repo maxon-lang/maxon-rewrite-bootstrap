@@ -57,7 +57,7 @@ function lookupLocal(c Checker, name String) returns ast.LocalID
 		i = i - 1
 		let found = lookupScopes(c.outers[i].scopes, name: name)
 		if found != ast.noLocal then return found
-		if not c.outers[i].hasBehaviour then break 'outers'
+		if not c.outers[i].closure then break 'outers'
 	end 'outers'
 	return ast.noLocal
 end 'lookupLocal'
@@ -101,15 +101,6 @@ function declareLocal(mutates c Checker, p ast.Project, ms ast.ModuleState, name
 	if id != ast.noLocal then c.nextSlot = try c.nextSlot + 1 otherwise panic("too many locals in one function")
 	return id
 end 'declareLocal'
-
-// requireNotCown refuses the use of a cown's value outside a behaviour that holds it. use says what is done with it.
-function requireNotCown(c Checker, p ast.Project, ms ast.ModuleState, off diag.U32, t ast.TypeID, use String, mutates errs diag.ErrorList) returns bool
-	if t != ast.noType and ast.typeKind(ms.types, reads: p.types, t: t) == ast.TypeKind.builtinCown 'cown'
-		checkFail(c.modID, off: off, code: diag.errCownAccess, msg: "{use} needs the value of a {nameOfType(p, ms: ms, t: t)}, which is touched only inside a behaviour that holds the cown: write 'when <name> as x' and use x", errs: errs)
-		return false
-	end 'cown'
-	return true
-end 'requireNotCown'
 
 function isFrozenType(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
 	return t != ast.noType and ast.typeKind(ms.types, reads: p.types, t: t) == ast.TypeKind.builtinFrozen
@@ -205,7 +196,6 @@ function checkSubject(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 		checkFail(c.modID, off: off, code: diag.errMoveOutOfField, msg: "the contents of a frozen value are shared with its other owners, so 'match consumes' cannot take them apart; match without 'consumes', or use 'thaw(...)' for an owned copy", errs: errs)
 		return false
 	end 'frozen'
-	if not requireNotCown(c, p: p, ms: ms, off: off, t: st, use: "matching on it", errs: errs) then return false
 	if not requireSigned64(c, off: off, t: st, p: p, ms: ms, errs: errs) then return false
 	let k = kindOfType(p, ms: ms, t: st)
 	if ast.isIntType(ms.types, reads: p.types, t: st) or st == p.builtins.stringTy or st == p.builtins.characterTy or st == p.builtins.boolTy or k == ast.TypeKind.enumTy or k == ast.TypeKind.unionTy 'matchable'
@@ -320,7 +310,6 @@ function blockStatementKeyword(kind ast.NodeKind) returns String
 	if kind == ast.NodeKind.whileStmt then return "while"
 	if kind == ast.NodeKind.forStmt then return "for"
 	if kind == ast.NodeKind.matchStmt then return "match"
-	if kind == ast.NodeKind.whenStmt then return "when"
 	return ""
 end 'blockStatementKeyword'
 

@@ -283,10 +283,6 @@ function visitSites(p ast.Project, mutates ms ast.ModuleState, module diag.Modul
 				end 'deepHook'
 			end 'static'
 		end 'hook'
-		if p.modules[ast.modIndex(module)].tree.kindOf(site) == ast.NodeKind.whenStmt 'behaviour'
-			requireCrossings(p, ms: ms, module: module, stmt: site, bindParams: bindParams, bindArgs: bindArgs, errs: errs)
-			continue 'each'
-		end 'behaviour'
 		let boxed = ast.boxedTo(p.typings[ast.modIndex(module)], node: site)
 		let boxedTy = ast.substituteType(ms.types, reads: p.types, t: boxedSource(p, module: module, node: site), params: bindParams, args: bindArgs)
 		if boxed != ast.noType and not standsForInterface(p, ms: ms, t: boxedTy) 'box'
@@ -300,7 +296,7 @@ function visitSites(p ast.Project, mutates ms ast.ModuleState, module diag.Modul
 		if not visitDefaults(p, ms: ms, module: module, info: info, bindParams: bindParams, bindArgs: bindArgs, bindWitnesses: bindWitnesses, found: found, errs: errs) 'deepDefault'
 			return false
 		end 'deepDefault'
-		if info.intrinsic == ast.Intrinsic.intrFreeze or info.intrinsic == ast.Intrinsic.intrCown 'shared'
+		if info.intrinsic == ast.Intrinsic.intrFreeze 'shared'
 			requireShareable(p, ms: ms, module: module, site: site, info: info, bindParams: bindParams, bindArgs: bindArgs, errs: errs)
 			continue 'each'
 		end 'shared'
@@ -368,25 +364,7 @@ function visitDefaults(p ast.Project, mutates ms ast.ModuleState, module diag.Mo
 	return true
 end 'visitDefaults'
 
-// requireCrossings refuses, in an instance of generic code, a value that the behaviour stmt takes and that cannot cross to
-// the thread that runs it at the instance's type arguments: the check judged every other capture where it was written.
-function requireCrossings(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, stmt ast.NodeID, bindParams ast.TypeIDList, bindArgs ast.TypeIDList, mutates errs diag.ErrorList)
-	let info = match consumes p.typings[ast.modIndex(module)].whens.get(stmt as Count) 'info'
-		some(found) gives found
-		none panic("a behaviour was recorded for its instances without a record of what it captures")
-	end 'info'
-	for i in 0 upto info.captures.count() 'captures'
-		let written = p.typings[ast.modIndex(module)].locals[info.captures[i].outerLocal as Count].ty
-		if not ast.mentionsTypeParam(ms.types, reads: p.types, t: written) then continue 'captures'
-		let t = ast.substituteType(ms.types, reads: p.types, t: written, params: bindParams, args: bindArgs)
-		let why = ast.unsendable(ms.types, reads: p.types, t: t)
-		if why != "" 'refused'
-			pushInstanceError(p, module: module, site: info.captures[i].refNode, code: diag.errBehaviourBorrow, message: ast.behaviourCrossingText(info.captures[i].name.clone(), why: why), errs: errs)
-		end 'refused'
-	end 'captures'
-end 'requireCrossings'
-
-// requireShareable refuses, in an instance of generic code, the value that a freeze or a cown at site is given when it
+// requireShareable refuses, in an instance of generic code, the value that a freeze at site is given when it
 // cannot cross between threads at the instance's type arguments: the check judged every other such value where it was
 // written (check.requireShareable).
 function requireShareable(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, info ast.CallInfo, bindParams ast.TypeIDList, bindArgs ast.TypeIDList, mutates errs diag.ErrorList)
@@ -395,7 +373,7 @@ function requireShareable(p ast.Project, mutates ms ast.ModuleState, module diag
 	let why = ast.unsendable(ms.types, reads: p.types, t: t)
 	if why != "" 'refused'
 		let name = ast.typeName(ms.types, reads: p.types, t: t)
-		pushInstanceError(p, module: module, site: arg, code: diag.errValueNotShareable, message: ast.sharedCrossingText(name, why: why, frozen: info.intrinsic == ast.Intrinsic.intrFreeze), errs: errs)
+		pushInstanceError(p, module: module, site: arg, code: diag.errValueNotShareable, message: ast.sharedCrossingText(name, why: why), errs: errs)
 	end 'refused'
 end 'requireShareable'
 

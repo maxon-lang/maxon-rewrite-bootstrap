@@ -73,7 +73,7 @@ type Resolver
 	// extended is the name of the type that the extension being resolved extends, and "" outside an extension: a bare name
 	// that nothing of the program declares may be a typealias that an extension of the library declares for it.
 	export var extended as String
-	// whenDepth is how many bodies of behaviours and closures enclose the code being resolved, each of which captures the
+	// whenDepth is how many bodies of closures enclose the code being resolved, each of which captures the
 	// names it uses from the one around it.
 	export var whenDepth as Count
 	// inClosure is whether the innermost of those bodies is a closure's.
@@ -829,9 +829,7 @@ function resolveStmt(mutates r Resolver, p ast.Project, ms ast.ModuleState, id a
 		popScope(r)
 	end 'sFor' else if k == ast.NodeKind.matchStmt 'sM'
 		resolveMatchCore(r, p: p, ms: ms, mc: ast.matchStmtMatch(r.tree, id: id), errs: errs)
-	end 'sM' else if k == ast.NodeKind.whenStmt 'sWhen'
-		resolveWhenStmt(r, p: p, ms: ms, id: id, errs: errs)
-	end 'sWhen' else if k == ast.NodeKind.tryStmt 'sTry'
+	end 'sM' else if k == ast.NodeKind.tryStmt 'sTry'
 		resolveTryStmt(r, p: p, ms: ms, id: id, errs: errs)
 	end 'sTry' else if k == ast.NodeKind.throwStmt 'sThrow'
 		resolveExpr(r, p: p, ms: ms, id: ast.throwStmtValue(r.tree, id: id), errs: errs)
@@ -857,32 +855,6 @@ function forNames(r Resolver, id ast.NodeID) returns ast.StringList
 	end 'each'
 	return names
 end 'forNames'
-
-function resolveWhenStmt(mutates r Resolver, p ast.Project, ms ast.ModuleState, id ast.NodeID, mutates errs diag.ErrorList)
-	checkEnd(r, label: ast.whenStmtLabel(r.tree, id: id), endNode: ast.whenStmtEnd(r.tree, id: id), errs: errs)
-	let cRef = ast.whenStmtCownsRef(r.tree, id: id)
-	let cLen = r.tree.listLen(cRef)
-	for i in 0 upto cLen 'cw'
-		let cNode = r.tree.listAt(cRef, index: i) as ast.NodeID
-		resolveNameExpr(r, p: p, id: cNode, errs: errs)
-	end 'cw'
-	let nRef = ast.whenStmtNamesRef(r.tree, id: id)
-	let nLen = r.tree.listLen(nRef)
-	var bNames = ast.StringList.create(0)
-	for i in 0 upto nLen 'nm'
-		bNames.push(r.tree.nameAt(r.tree.listAt(nRef, index: i)).clone())
-	end 'nm'
-	pushScopeList(r, names: bNames)
-	let outer = r.inClosure
-	r.inClosure = false
-	r.whenDepth = try r.whenDepth + 1 otherwise r.whenDepth
-	openBlock(r, p: p, labelRef: ast.whenStmtLabelRef(r.tree, id: id), errs: errs)
-	resolveBlock(r, p: p, ms: ms, listRef: ast.whenStmtBodyRef(r.tree, id: id), errs: errs)
-	closeBlock(r, labelRef: ast.whenStmtLabelRef(r.tree, id: id))
-	if r.whenDepth > 0 then r.whenDepth = r.whenDepth - 1
-	r.inClosure = outer
-	popScope(r)
-end 'resolveWhenStmt'
 
 function resolveTryStmt(mutates r Resolver, p ast.Project, ms ast.ModuleState, id ast.NodeID, mutates errs diag.ErrorList)
 	checkEnd(r, label: ast.tryStmtLabel(r.tree, id: id), endNode: ast.tryStmtEnd(r.tree, id: id), errs: errs)
@@ -1247,8 +1219,7 @@ function resolveExpr(mutates r Resolver, p ast.Project, ms ast.ModuleState, id a
 	end 'unk'
 end 'resolveExpr'
 
-// resolveClosureExpr resolves a closure, whose body sees its parameters and captures the names around it as the body of a
-// behaviour does.
+// resolveClosureExpr resolves a closure, whose body sees its parameters and captures the names around it.
 function resolveClosureExpr(mutates r Resolver, p ast.Project, ms ast.ModuleState, id ast.NodeID, mutates errs diag.ErrorList)
 	let paramsRef = ast.closureExprParamsRef(r.tree, id: id)
 	var names = ast.StringList.create(0)
@@ -1294,18 +1265,10 @@ end 'resolveTryHandler'
 function resolveCallExpr(mutates r Resolver, p ast.Project, ms ast.ModuleState, id ast.NodeID, mutates errs diag.ErrorList)
 	let callee = ast.callExprCallee(r.tree, id: id)
 	resolveExpr(r, p: p, ms: ms, id: callee, errs: errs)
-	var constructsCown = false
-	if r.tree.kindOf(callee) == ast.NodeKind.nameExpr 'nm'
-		match r.res.decls.get(callee as Count) 'd'
-			some(ref) then constructsCown = (ref.module == diag.stdlibID and ast.declName(p, ref: ref) == "cown")
-			none then break
-		end 'd'
-	end 'nm'
 	let argsRef = ast.callExprArgsRef(r.tree, id: id)
 	let n = r.tree.listLen(argsRef)
 	for i in 0 upto n 'each'
 		let aNode = r.tree.listAt(argsRef, index: i) as ast.NodeID
-		if constructsCown and ast.argLabel(r.tree, id: aNode) == ast.dropWithLabel then continue 'each'
 		resolveExpr(r, p: p, ms: ms, id: ast.argValue(r.tree, id: aNode), errs: errs)
 	end 'each'
 end 'resolveCallExpr'

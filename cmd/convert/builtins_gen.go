@@ -39,7 +39,6 @@ var builtinNames = map[string]bool{
 	"SlotKey":                   true,
 	"__Vector128":               true,
 	"frozen":                    true,
-	"cown":                      true,
 	"Promise":                   true,
 	"Reply":                     true,
 	"__ServiceHandle":           true,

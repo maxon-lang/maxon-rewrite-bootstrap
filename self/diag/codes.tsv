@@ -123,13 +123,13 @@ ErrRawIntrinsicOutsideRuntime	E3152	rawIntrinsicOutsideRuntimeTier	goes-on	A sou
 ErrReservedFunctionValue	E3155	reservedNameAsFunctionValue	goes-on	A name with the compiler's reserved '__' prefix that names no intrinsic is used as a value.
 ErrBareGenericSubjectUnbound	E3162	bareGenericSubjectUnbound	halts	A static function is called through the bare name of its generic type, and neither its arguments nor where its result goes fix the type's parameters.
 ErrExposesHiddenType	E3167	semanticSignatureTypeLessVisibleThanDeclaration	goes-on	A declaration's signature names a type less visible than the declaration.
-ErrValueNotShareable	E3171	registryValueNotShareable	goes-on	A value that more than one thread reaches, a frozen value or a cown's, holds what cannot cross between threads.
+ErrValueNotShareable	E3171	registryValueNotShareable	goes-on	A frozen value, which every thread may read, holds what cannot cross between threads.
 ErrHandleImplementerDisagrees	E3177	interfaceHandleImplementersDisagree	halts	A service's handle becomes an interface handle while one of its messages takes, gives or fails with other than what the interface's requirement declares.
 ErrAliasRangeDoesNotFit	E3178	aliasImplementsRangeDoesNotFit	halts	A typealias implements one whose range does not hold its own, or that is over another primitive or signedness.
 ErrCannotInfer	E3179	genericTypeParameterNotInferable	halts	A type parameter of a generic function is fixed by no argument.
 ErrBadModuleName	E3182	namespaceDirectoryNotNameable	halts	A directory of the program cannot be spelled as a module name.
 ErrGenericGrowsWithoutBound	E3184	genericTypeGrowsWithoutBound	halts	A field of a generic type holds that type again over a type built from its own parameters, so its instances never end.
-ErrRawSurfaceOutsideLibrary	E3185	rawSurfaceOutsideLibraryTier	goes-on	A source file outside the library tiers names a part of the raw surface or of the library tiers' machinery: a __Builtins call, a .managed read, a __ManagedMemory type or a method of one, a cown or a when.
+ErrRawSurfaceOutsideLibrary	E3185	rawSurfaceOutsideLibraryTier	goes-on	A source file outside the library tiers names a part of the raw surface or of the library tiers' machinery: a __Builtins call, a .managed read, or a __ManagedMemory type or a method of one.
 ErrExclusivity	E3186	argumentOverlapsWrittenParameter	goes-on	An argument handed to a written parameter overlaps another operand of the call.
 ErrComparisonMethodWrites	E3187	comparisonMethodWritesItsParameter	goes-on	A method that the comparison operators call (equals, compare) writes its operand or its receiver, which the operators pass by value.
 ErrReplyDropped	E3190	semanticServiceReplyDropped	halts	A message that replies is sent as a statement, so its reply is neither awaited, kept nor dropped on purpose.
@@ -154,13 +154,8 @@ ErrSetArgument	E3904	-	halts	An argument for a 'sets' parameter already has a va
 ErrInterfaceAsType	E3905	-	halts	An interface that cannot be the type of a value, since a requirement names Self or is static, names one.
 ErrInstantiationTooDeep	E3906	-	halts	A generic function instantiates itself with a type argument that grows without end.
 ErrGenericDeclaration	E3907	-	halts	A type parameter, bound or 'implements' clause is declared where it is not allowed.
-ErrBehaviourBorrow	E3909	-	halts	A behaviour keeps a borrowed value, which it outlives.
 ErrFreezeScalar	E3910	-	halts	'freeze' is applied to a plain value that is copied freely.
-ErrShareTarget	E3911	-	halts	'share' or 'thaw' is given a value of the wrong kind: not a frozen value, or not a cown reference.
-ErrWhenCowns	E3912	-	halts	A 'when' names something that is not a cown, or names and binds a different number of them.
-ErrWhenSameCown	E3913	-	halts	A 'when' names one cown twice.
-ErrCownCycle	E3914	-	halts	A cown can reach itself, so a cycle of references would exist.
-ErrCownAccess	E3915	-	halts	The value of a cown is used outside a behaviour that holds the cown.
+ErrShareTarget	E3911	-	halts	'share' or 'thaw' is given a value that is not frozen.
 ErrUnknownTypeParam	E3916	-	halts	A constraint names a type parameter its declaration does not have.
 ErrAliasTarget	E3917	-	halts	A typealias names something other than an integer range or a generic instance.
 ErrNotCopyable	E3918	-	halts	A value of a type that is not Copyable is copied.

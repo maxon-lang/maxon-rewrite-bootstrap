@@ -587,9 +587,6 @@ function storeCallInfo(mutates w table.CacheWriter, v CallInfo)
 	w.word64(v.method as table.Word64)
 	w.word64(v.unionTy as table.Word64)
 	w.word64(v.unionCase as table.Word64)
-	w.flag(v.hasDrop)
-	w.word64(v.dropFn as table.Word64)
-	storeArrayOfNodeID(w, v: v.dropOrdered)
 	w.word16(v.intrinsic.ordinal as table.Word64)
 	w.word8(v.result.ordinal as table.Word64)
 	w.word64(v.body as table.Word64)
@@ -608,14 +605,11 @@ extension CallInfo
 		let theMethod = try (r.word64() as FuncID) otherwise panic("cache: a stored FuncID is out of its range")
 		let theUnionTy = try (r.word64() as TypeID) otherwise panic("cache: a stored TypeID is out of its range")
 		let theUnionCase = r.word64() as Count
-		let theHasDrop = r.flag()
-		let theDropFn = try (r.word64() as FuncID) otherwise panic("cache: a stored FuncID is out of its range")
-		let theDropOrdered = loadArrayOfNodeID(r)
 		let theIntrinsic = Intrinsic.allCases[r.word16() as Count]
 		let theResult = ResultConv.allCases[r.word8() as Count]
 		let theBody = try (r.word64() as FuncID) otherwise panic("cache: a stored FuncID is out of its range")
 		let theReplyKept = r.flag()
-		return CallInfo{kind: theKind, fn: theFn, typeArgs: theTypeArgs, paramSpecs: theParamSpecs, selfConv: theSelfConv, receiverTy: theReceiverTy, ordered: theOrdered, method: theMethod, unionTy: theUnionTy, unionCase: theUnionCase, hasDrop: theHasDrop, dropFn: theDropFn, dropOrdered: theDropOrdered, intrinsic: theIntrinsic, result: theResult, body: theBody, replyKept: theReplyKept}
+		return CallInfo{kind: theKind, fn: theFn, typeArgs: theTypeArgs, paramSpecs: theParamSpecs, selfConv: theSelfConv, receiverTy: theReceiverTy, ordered: theOrdered, method: theMethod, unionTy: theUnionTy, unionCase: theUnionCase, intrinsic: theIntrinsic, result: theResult, body: theBody, replyKept: theReplyKept}
 	end 'cacheLoad'
 end 'CallInfo'
 
@@ -1815,45 +1809,6 @@ function loadIntMapOfWaiting(mutates r table.CacheReader) returns table.IntMap w
 	return table.IntMap.restored(states, keys: keys, values: values, length: length, used: used)
 end 'loadIntMapOfWaiting'
 
-function storeIntMapOfWhenInfo(mutates w table.CacheWriter, v table.IntMap with WhenInfo)
-	let slots = v.capacity()
-	w.word64(slots as table.Word64)
-	for i in 0 upto slots 'states'
-		w.word8(v.stateAt(i) as table.Word64)
-	end 'states'
-	for i in 0 upto slots 'entries'
-		if table.mapSlotOccupied(v.stateAt(i)) 'occupied'
-			w.word64(v.keyAt(i) as table.Word64)
-			storeWhenInfo(w, v: v.valueAt(i))
-		end 'occupied'
-	end 'entries'
-	w.word64(v.count() as table.Word64)
-	w.word64(v.usedSlots() as table.Word64)
-end 'storeIntMapOfWhenInfo'
-
-function loadIntMapOfWhenInfo(mutates r table.CacheReader) returns table.IntMap with WhenInfo
-	let slots = r.items()
-	var states = ByteArray.create(0)
-	for _ in 0 upto slots 'states'
-		states.push(try (r.word8() as Byte) otherwise panic("cache: a stored state of a map is no byte"))
-	end 'states'
-	var keys as Array with Count
-	keys = Array.create(0)
-	var values as Array with WhenInfo
-	values = Array.create(0)
-	for i in 0 upto slots 'entries'
-		if table.mapSlotOccupied(states[i] as Count) 'occupied'
-			keys.push(r.word64() as Count)
-			values.push(WhenInfo.cacheLoad(r))
-		end 'occupied' else 'free'
-			keys.push(0)
-		end 'free'
-	end 'entries'
-	let length = r.word64() as Count
-	let used = r.word64() as Count
-	return table.IntMap.restored(states, keys: keys, values: values, length: length, used: used)
-end 'loadIntMapOfWhenInfo'
-
 function storeIterationInfo(mutates w table.CacheWriter, v IterationInfo)
 	w.flag(v.hasFactory)
 	storeCallInfo(w, v: v.factory)
@@ -2317,7 +2272,6 @@ export function storeTyping(mutates w table.CacheWriter, v Typing)
 	storeIntMapOfStructLitInfo(w, v: v.structLits)
 	storeIntMapOfPatternInfo(w, v: v.patterns)
 	storeIntMapOfArmKind(w, v: v.arms)
-	storeIntMapOfWhenInfo(w, v: v.whens)
 	storeIntMapOfClosureInfo(w, v: v.closures)
 	storeIntMapOfIterationInfo(w, v: v.iterations)
 	storeIntMapOfCallInfo(w, v: v.hooks)
@@ -2359,7 +2313,6 @@ extension Typing
 		let theStructLits = loadIntMapOfStructLitInfo(r)
 		let thePatterns = loadIntMapOfPatternInfo(r)
 		let theArms = loadIntMapOfArmKind(r)
-		let theWhens = loadIntMapOfWhenInfo(r)
 		let theClosures = loadIntMapOfClosureInfo(r)
 		let theIterations = loadIntMapOfIterationInfo(r)
 		let theHooks = loadIntMapOfCallInfo(r)
@@ -2388,26 +2341,9 @@ extension Typing
 		let theUnseen = loadIntMapOfBool(r)
 		let theUnpoliced = loadIntMapOfFuncID(r)
 		let theDeclared = r.flag()
-		return Typing{module: theModule, types: theTypes, arith: theArith, names: theNames, members: theMembers, calls: theCalls, structLits: theStructLits, patterns: thePatterns, arms: theArms, whens: theWhens, closures: theClosures, iterations: theIterations, hooks: theHooks, jumps: theJumps, locals: theLocals, nodeLocals: theNodeLocals, indexes: theIndexes, drains: theDrains, expansions: theExpansions, funcLocals: theFuncLocals, funcUses: theFuncUses, fieldUses: theFieldUses, consumed: theConsumed, slotTakes: theSlotTakes, lendsPlace: theLendsPlace, lentTries: theLentTries, boxes: theBoxes, staticInstances: theStaticInstances, ownerHandles: theOwnerHandles, rawReads: theRawReads, subscripts: theSubscripts, mergedStops: theMergedStops, waiting: theWaiting, boundCalls: theBoundCalls, paramCalls: theParamCalls, unseen: theUnseen, unpoliced: theUnpoliced, declared: theDeclared}
+		return Typing{module: theModule, types: theTypes, arith: theArith, names: theNames, members: theMembers, calls: theCalls, structLits: theStructLits, patterns: thePatterns, arms: theArms, closures: theClosures, iterations: theIterations, hooks: theHooks, jumps: theJumps, locals: theLocals, nodeLocals: theNodeLocals, indexes: theIndexes, drains: theDrains, expansions: theExpansions, funcLocals: theFuncLocals, funcUses: theFuncUses, fieldUses: theFieldUses, consumed: theConsumed, slotTakes: theSlotTakes, lendsPlace: theLendsPlace, lentTries: theLentTries, boxes: theBoxes, staticInstances: theStaticInstances, ownerHandles: theOwnerHandles, rawReads: theRawReads, subscripts: theSubscripts, mergedStops: theMergedStops, waiting: theWaiting, boundCalls: theBoundCalls, paramCalls: theParamCalls, unseen: theUnseen, unpoliced: theUnpoliced, declared: theDeclared}
 	end 'cacheLoad'
 end 'Typing'
-
-function storeWhenInfo(mutates w table.CacheWriter, v WhenInfo)
-	w.word64(v.fn as table.Word64)
-	storeArrayOfTypeID(w, v: v.cowns)
-	storeArrayOfCapture(w, v: v.captures)
-	storeArrayOfFuncID(w, v: v.dropFuncs)
-end 'storeWhenInfo'
-
-extension WhenInfo
-	static function cacheLoad(mutates r table.CacheReader) returns WhenInfo
-		let theFn = try (r.word64() as FuncID) otherwise panic("cache: a stored FuncID is out of its range")
-		let theCowns = loadArrayOfTypeID(r)
-		let theCaptures = loadArrayOfCapture(r)
-		let theDropFuncs = loadArrayOfFuncID(r)
-		return WhenInfo{fn: theFn, cowns: theCowns, captures: theCaptures, dropFuncs: theDropFuncs}
-	end 'cacheLoad'
-end 'WhenInfo'
 
 function storeWitness(mutates w table.CacheWriter, v Witness)
 	w.word64(v.paramTy as table.Word64)

@@ -314,12 +314,6 @@ function checkNameExpr(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		let fieldTy = closureSelfField(c, p: p, ms: ms, e: e, name: name, errs: errs)
 		if fieldTy != ast.noType or failedSince(errs, mark: mark) then return fieldTy
 	end 'inClosure'
-	if c.inBehaviour 'behaviour'
-		match consumes selfFieldInBehaviour(c, p: p, ms: ms, name: name) 'selfField'
-			some(fieldTy) then return refuseBehaviourSelf(c, p: p, ms: ms, off: off, what: "the field '{name}'", t: fieldTy, errs: errs)
-			none then break
-		end 'selfField'
-	end 'behaviour'
 	match consumes ast.nodeDecl(p, ms: ms, node: e as Count) 'bound'
 		some(ref) then return checkDeclaredName(c, p: p, ms: ms, e: e, ref: ref, name: name, errs: errs)
 		none then break
@@ -437,10 +431,6 @@ end 'typeOfInstanceConstant'
 
 function checkSelfExpr(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, mutates errs diag.ErrorList) returns ast.TypeID
 	if c.inClosure then return closureReceiver(c, p: p, ms: ms, e: e, errs: errs)
-	if c.inBehaviour 'behaviour'
-		let owner = c.owner
-		return refuseBehaviourSelf(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: e), what: "'self'", t: owner, errs: errs)
-	end 'behaviour'
 	if c.fn == ast.noFunc or not ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.fn).hasReceiver 'outside'
 		checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: e), code: diag.errUnexpectedToken, msg: diag.selfOutsideInstanceMethod(), errs: errs)
 		return ast.noType
@@ -1215,7 +1205,6 @@ function castTargetIsRefused(p ast.Project, ms ast.ModuleState, target ast.TypeI
 		builtinSlotKey gives false
 		builtinVector128 gives true
 		builtinFrozen gives false
-		builtinCown gives false
 		builtinCursor gives false
 		builtinGroups gives false
 		builtinPromise gives false
@@ -1249,7 +1238,6 @@ function castKindWord(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns S
 		builtinSlotKey gives name
 		builtinVector128 gives name
 		builtinFrozen gives name
-		builtinCown gives name
 		builtinCursor gives name
 		builtinGroups gives name
 		builtinPromise gives name
@@ -1284,7 +1272,6 @@ function castTargetWord(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns
 		builtinSlotKey gives nameOfType(p, ms: ms, t: t)
 		builtinVector128 gives nameOfType(p, ms: ms, t: t)
 		builtinFrozen gives nameOfType(p, ms: ms, t: t)
-		builtinCown gives nameOfType(p, ms: ms, t: t)
 		builtinCursor gives nameOfType(p, ms: ms, t: t)
 		builtinGroups gives nameOfType(p, ms: ms, t: t)
 		builtinPromise gives nameOfType(p, ms: ms, t: t)

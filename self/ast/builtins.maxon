@@ -1,5 +1,3 @@
-export let dropWithLabel = "dropWith"
-
 // builtinVisibility is every built-in's: a built-in is named from everywhere, so a public signature of the standard library
 // names one as maxon's names its own public declarations.
 let builtinVisibility = "public"

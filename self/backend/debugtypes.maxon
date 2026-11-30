@@ -174,7 +174,6 @@ type DebugTypes
 			builtinSlotKey then self.begin(p, ms: ms, ref: ref, name: name, kind: mxdbg.MxdbgTypeKindPrimitive, size: wordSize, align: wordSize, flag: 0)
 			builtinVector128 then self.begin(p, ms: ms, ref: ref, name: name, kind: mxdbg.MxdbgTypeKindPrimitive, size: vectorSize, align: vectorSize, flag: 0)
 			builtinFrozen or
-			builtinCown or
 			builtinCursor or
 			builtinGroups or
 			builtinPromise or

@@ -194,10 +194,6 @@ function checkStmt(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 		checkJump(c, p: p, ms: ms, s: s, isBreak: false, errs: errs)
 		return
 	end 'continue'
-	if k == ast.NodeKind.whenStmt 'when'
-		checkBehaviour(c, p: p, ms: ms, s: s, errs: errs)
-		return
-	end 'when'
 	panic("the node {s} of kind {k.name} is no statement")
 end 'checkStmt'
 
@@ -546,9 +542,6 @@ function forElement(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	let typed = checkExpr(c, p: p, ms: ms, e: source, errs: errs)
 	if typed == ast.noType then return ast.noType
 	let t = ast.contentType(ms.types, reads: p.types, t: typed)
-	if not requireNotCown(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: source), t: t, use: "a 'for' over its elements", errs: errs) 'cown'
-		return ast.noType
-	end 'cown'
 	let kind = kindOfType(p, ms: ms, t: t)
 	if kind != ast.TypeKind.builtinArray and ast.forStmtIsParallel(ms.tree(), id: s) 'parallel'
 		refuseParallelSource(c, p: p, ms: ms, s: s, what: "walks {describeType(p, ms: ms, t: t)}", errs: errs)
@@ -878,7 +871,6 @@ function scalarTag(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns Stri
 		builtinSlotKey gives ""
 		builtinVector128 gives ""
 		builtinFrozen gives ""
-		builtinCown gives ""
 		builtinCursor gives ""
 		builtinGroups gives ""
 		builtinPromise gives ""
@@ -1195,10 +1187,6 @@ function checkReturn(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 			return
 		end 'closure'
 		if value != 0 'given'
-			if c.inBehaviour 'behaviour'
-				failAt(c, p: p, ms: ms, node: s, code: diag.errTypeMismatch, msg: "a behaviour returns nothing and nothing waits for it: pass a result on by scheduling another behaviour", errs: errs)
-				return
-			end 'behaviour'
 			failAt(c, p: p, ms: ms, node: s, code: diag.errTypeMismatch, msg: diag.returnValueFromVoid(fnName), errs: errs)
 		end 'given'
 		return

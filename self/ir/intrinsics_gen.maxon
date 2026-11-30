@@ -306,7 +306,6 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrFreeze then return lowerFreeze(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrShare then return lowerShare(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrThaw then return lowerThaw(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	if op == ast.Intrinsic.intrCown then return lowerCown(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrFloatTrunc then return lowerFloatTrunc(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrFloatRound then return lowerFloatRound(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrFloatFloor then return lowerFloatFloor(l, p: p, ms: ms, c: c, recv: recv, args: args)
@@ -1182,7 +1181,6 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrFreeze then return false
 	if op == ast.Intrinsic.intrShare then return false
 	if op == ast.Intrinsic.intrThaw then return false
-	if op == ast.Intrinsic.intrCown then return false
 	if op == ast.Intrinsic.intrFloatTrunc then return false
 	if op == ast.Intrinsic.intrFloatRound then return false
 	if op == ast.Intrinsic.intrFloatFloor then return false

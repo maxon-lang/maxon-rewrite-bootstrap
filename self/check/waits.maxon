@@ -259,7 +259,7 @@ end 'namedFunction'
 // isOwnParam is whether value names a parameter of the function being checked, outside a closure or a behaviour, whose own
 // parameters and captures are no parameters of it.
 function isOwnParam(c Checker, ms ast.ModuleState, value ast.NodeID) returns bool
-	if c.inClosure or c.inBehaviour or ms.tree().kindOf(value) != ast.NodeKind.nameExpr then return false
+	if c.inClosure or ms.tree().kindOf(value) != ast.NodeKind.nameExpr then return false
 	return match c.typing.names.get(value as Count) 'name'
 		some(info) gives info.kind == ast.NameKind.nameLocal and isPlainParam(c.typing.locals[info.local as Count])
 		none gives false

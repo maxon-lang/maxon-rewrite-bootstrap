@@ -6,7 +6,6 @@ function enterContext(mutates c Checker, p ast.Project, ms ast.ModuleState, f as
 	if f != ast.noFunc and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: f).bounds.count() > 0 then c.boundedFn = f
 	c.whens = 0 as Count
 	c.halted = false
-	c.inBehaviour = false
 	c.inClosure = false
 	c.outers = Array.create(0)
 	c.owner = owner

@@ -54,7 +54,6 @@ var reservedWords = map[string]bool{
 	"return":      true,
 	"break":       true,
 	"continue":    true,
-	"when":        true,
 	"match":       true,
 	"default":     true,
 	"or":          true,

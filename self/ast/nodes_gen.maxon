@@ -41,7 +41,6 @@ export enum NodeKind
 	breakStmt
 	continueStmt
 	matchStmt
-	whenStmt
 	matchCore
 	matchArm
 	pattern
@@ -130,7 +129,6 @@ export function isReserved(word String) returns bool
 		"return" or
 		"break" or
 		"continue" or
-		"when" or
 		"match" or
 		"default" or
 		"or" or
@@ -156,7 +154,6 @@ end 'isReserved'
 export type Slots
 	export var localSlots as diag.U32
 	export var jumpSlots as diag.U32
-	export var whenSlots as diag.U32
 	export var patternSlots as diag.U32
 	export var memberSlots as diag.U32
 	export var callSlots as diag.U32
@@ -166,7 +163,7 @@ export type Slots
 	export var closureSlots as diag.U32
 
 	export static function zero() returns Slots
-		return Slots{localSlots: 0 as diag.U32, jumpSlots: 0 as diag.U32, whenSlots: 0 as diag.U32, patternSlots: 0 as diag.U32, memberSlots: 0 as diag.U32, callSlots: 0 as diag.U32, arithSlots: 0 as diag.U32, nameSlots: 0 as diag.U32, structLitSlots: 0 as diag.U32, closureSlots: 0 as diag.U32}
+		return Slots{localSlots: 0 as diag.U32, jumpSlots: 0 as diag.U32, patternSlots: 0 as diag.U32, memberSlots: 0 as diag.U32, callSlots: 0 as diag.U32, arithSlots: 0 as diag.U32, nameSlots: 0 as diag.U32, structLitSlots: 0 as diag.U32, closureSlots: 0 as diag.U32}
 	end 'zero'
 end 'Slots'
 
@@ -182,10 +179,6 @@ export function numberSlots(tree Tree, mutates slots U32List) returns Slots
 			count.jumpSlots = try count.jumpSlots + 1 otherwise panic("slot overflow")
 			slots[id] = count.jumpSlots
 		end 'c_jumpSlots'
-		if k == NodeKind.whenStmt 'c_whenSlots'
-			count.whenSlots = try count.whenSlots + 1 otherwise panic("slot overflow")
-			slots[id] = count.whenSlots
-		end 'c_whenSlots'
 		if k == NodeKind.pattern 'c_patternSlots'
 			count.patternSlots = try count.patternSlots + 1 otherwise panic("slot overflow")
 			slots[id] = count.patternSlots
@@ -1468,57 +1461,6 @@ end 'matchStmtMatch'
 export function setMatchStmtMatch(mutates t Tree, id NodeID, value NodeID)
 	t.records[id as Count].a = value as diag.U32
 end 'setMatchStmtMatch'
-
-export function newWhenStmt(mutates t Tree, start diag.U32) returns NodeID
-	let id = t.alloc(NodeKind.whenStmt, start: start)
-	let blk = t.reserve(4 as Count)
-	t.records[id as Count].b = blk
-	return id
-end 'newWhenStmt'
-
-export function whenStmtCownsRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].a
-end 'whenStmtCownsRef'
-
-export function setWhenStmtCownsRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].a = ref
-end 'setWhenStmtCownsRef'
-
-export function whenStmtNamesRef(t Tree, id NodeID) returns diag.U32
-	return t.blockWordAt(id, offset: 0 as Count)
-end 'whenStmtNamesRef'
-
-export function setWhenStmtNamesRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.setBlockWordAt(id, offset: 0 as Count, value: ref)
-end 'setWhenStmtNamesRef'
-
-export function whenStmtLabel(t Tree, id NodeID) returns borrowed String
-	return t.labelAt(t.blockWordAt(id, offset: 1 as Count))
-end 'whenStmtLabel'
-
-export function whenStmtLabelRef(t Tree, id NodeID) returns diag.U32
-	return t.blockWordAt(id, offset: 1 as Count)
-end 'whenStmtLabelRef'
-
-export function setWhenStmtLabelRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.setBlockWordAt(id, offset: 1 as Count, value: ref)
-end 'setWhenStmtLabelRef'
-
-export function whenStmtBodyRef(t Tree, id NodeID) returns diag.U32
-	return t.blockWordAt(id, offset: 2 as Count)
-end 'whenStmtBodyRef'
-
-export function setWhenStmtBodyRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.setBlockWordAt(id, offset: 2 as Count, value: ref)
-end 'setWhenStmtBodyRef'
-
-export function whenStmtEnd(t Tree, id NodeID) returns NodeID
-	return t.blockWordAt(id, offset: 3 as Count) as NodeID
-end 'whenStmtEnd'
-
-export function setWhenStmtEnd(mutates t Tree, id NodeID, value NodeID)
-	t.setBlockWordAt(id, offset: 3 as Count, value: value as diag.U32)
-end 'setWhenStmtEnd'
 
 export function newMatchCore(mutates t Tree, start diag.U32) returns NodeID
 	let id = t.alloc(NodeKind.matchCore, start: start)

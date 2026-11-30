@@ -118,7 +118,6 @@ function isConstantResult(p ast.Project, ms ast.ModuleState, t ast.TypeID) retur
 		builtinSlotKey gives false
 		builtinVector128 gives false
 		builtinFrozen gives false
-		builtinCown gives false
 		builtinCursor gives false
 		builtinGroups gives false
 		builtinPromise gives false
@@ -163,7 +162,7 @@ end 'typeCall'
 // the parameter that stands for the type implementing it, whose methods are those of its bounds. The initializer of a static
 // let is written inside its type, so a bare name there stands for a static function of the type.
 function siblingMethod(c Checker, p ast.Project, ms ast.ModuleState, callee ast.NodeID, mutates errs diag.ErrorList) returns ast.FuncID
-	if c.owner == ast.noType or c.inBehaviour then return ast.noFunc
+	if c.owner == ast.noType then return ast.noFunc
 	if c.fn == ast.noFunc then return staticSibling(c, p: p, ms: ms, callee: callee)
 	let name = ast.nameExprName(ms.tree(), id: callee)
 	if ast.familyOfSelf(ms.types, reads: p.types, t: c.owner) != ast.noType 'ofFamily'
@@ -384,7 +383,7 @@ function unknownFunction(c Checker, p ast.Project, ms ast.ModuleState, call ast.
 	return ast.noType
 end 'unknownFunction'
 
-// callNamed types a call of a name that no local stands for: print, a function, or the cown type.
+// callNamed types a call of a name that no local stands for: print or a function.
 function callNamed(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, callee ast.NodeID, mutates errs diag.ErrorList) returns ast.TypeID
 	let name = ast.nameExprName(ms.tree(), id: callee).clone()
 	match consumes ast.nodeDecl(p, ms: ms, node: callee as Count) 'bound'
@@ -402,12 +401,6 @@ function callDeclared(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 	if fid != ast.noFunc 'function'
 		return callFunction(c, p: p, ms: ms, call: call, kind: ast.CallKind.callFunction, target: fid, hasGiven: false, given: ast.TypeIDList.create(0), errs: errs)
 	end 'function'
-	if typeHasKind(p, ms: ms, t: declaredTypeOrNone(p, ms: ms, ref: ref), kind: ast.TypeKind.builtinCown) 'cown'
-		if refusesRawType(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: call), t: declaredTypeOrNone(p, ms: ms, ref: ref), errs: errs) 'raw'
-			return ast.noType
-		end 'raw'
-		return cownCall(c, p: p, ms: ms, call: call, errs: errs)
-	end 'cown'
 	if ast.declIsConst(p, ref: ref) 'constant'
 		return callValue(c, p: p, ms: ms, call: call, callee: ast.callExprCallee(ms.tree(), id: call), errs: errs)
 	end 'constant'
@@ -877,9 +870,6 @@ function callOnValue(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	if ast.isOwnerType(ms.types, reads: p.types, t: content) 'owner'
 		return callOwner(c, p: p, ms: ms, call: call, owner: content, name: name, errs: errs)
 	end 'owner'
-	if not requireNotCown(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: call), t: content, use: "calling '{name}'", errs: errs) 'cown'
-		return ast.noType
-	end 'cown'
 	if typeHasKind(p, ms: ms, t: content, kind: ast.TypeKind.typeParam) 'parameter'
 		return boundCall(c, p: p, ms: ms, call: call, param: content, receiver: receiver, name: name, errs: errs)
 	end 'parameter'

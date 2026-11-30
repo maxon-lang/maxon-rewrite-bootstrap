@@ -2817,7 +2817,7 @@ func spaceBeforeParenKeyword(word string) bool {
 	case "if", "else", "while", "for", "in", "to", "upto", "return", "try", "otherwise",
 		"with", "and", "or", "xor", "not", "mod", "shl", "shr", "gives", "then",
 		"throw", "throws", "match", "as", "let", "var", "mutates", "consumes", "sets",
-		"returns", "where", "implements", "uses", "from", "await", "async", "when":
+		"returns", "where", "implements", "uses", "from", "await", "async":
 		return true
 	}
 	return false

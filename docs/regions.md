@@ -1,16 +1,16 @@
-# Memory model: owned values, runtime primitives and behaviours
+# Memory model: owned values, runtime primitives and services
 
 Status: steps 1 to 5 (layer 1 checks, generics, the primitives' signatures, the tracking interpreter with the
-program generator, and immutable values, cowns and behaviours, see "Steps") and native freeing are implemented in
-minimaxon; native code for `map`, `list`, `SlotMap`, frozen values and behaviours, are not. It combines published designs, each where it fits best:
+program generator, and immutable values with the rules of what crosses between threads, see "Steps") and native freeing
+are implemented in minimaxon, and so are services, frozen values and `parallel for` natively. It combines published designs, each where it fits best:
 
 - **Inside a green thread: owned values, as in Hylo's mutable value semantics.** Racordon et al.,
   "Implementation Strategies for Mutable Value Semantics" (JOT 2022), the Hylo language tour
   (docs.hylo-lang.org) and specification (github.com/hylo-lang/specification).
 - **Structures with internal pointers: runtime primitives**, as maxon already has (array, map, a linked list),
   plus a SlotMap with generational slot keys, after Rust's `slotmap`.
-- **Between threads: Verona's behaviours.** Cheeseman et al., "When Concurrency Matters: Behaviour-Oriented
-  Concurrency" (OOPSLA 2023).
+- **Between threads: services, run on Verona's behaviours.** Cheeseman et al., "When Concurrency Matters:
+  Behaviour-Oriented Concurrency" (OOPSLA 2023): each message of a service is a behaviour on that one service.
 
 Where a source leaves something open, or where following it would need a run-time check, this document says so
 and gives minimaxon's choice. Changes to the borrowed designs wait until they work here.
@@ -22,8 +22,8 @@ and gives minimaxon's choice. Changes to the borrowed designs wait until they wo
 - **Compile time only.** No check in a compiled program is part of the safety argument.
 - **No run-time overhead for data used within its own green thread.** No counting, no checks, no locks, no
   collector: every value is freed at a point the compiler knows. Costs are paid only where data crosses a thread:
-  a count when shared immutable data gains an owner in another thread, and scheduling when a behaviour acquires
-  cowns.
+  a count when shared immutable data gains an owner in another thread, and scheduling when a message is sent to a
+  service.
 - **Little trusted code.** The runtime primitives are the only code whose safety the compiler takes on trust, and
   there are few of them: a new data structure is built from them, not added to them.
 - **Follow the sources.** Each rule maps to a rule of one of the three designs, so their soundness arguments are
@@ -50,7 +50,7 @@ that the rules are Hylo's, not grown case by case. Hylo's own laws for projectio
 |---|---|---|
 | Inside a green thread | Every value has one owner; other access is a scoped borrow (Hylo) | when its owner dies, known statically |
 | Structures with internal pointers | Runtime primitives that own their elements; slot keys to elements are keys | an element when it is removed, exactly |
-| Between threads | Owned values move; immutable data is shared and counted; cowns and behaviours (Verona) | shared immutable data at its last owner |
+| Between threads | Owned values move; immutable data is shared and counted; services, whose messages are behaviours (Verona) | shared immutable data at its last owner |
 
 Why primitives and not Verona regions for lists and graphs: inside a region objects point to each other freely,
 so the compiler cannot tell when an unlinked node becomes unreachable; it is freed only with the whole region. A
@@ -333,18 +333,16 @@ A green thread runs in its own memory: the values it owns. Data reaches another 
 - **Moving** an owned value: isolated by construction, so nothing else points in. A slot key moved without its
   slot map finds nothing on the other side, since it is only a key.
 - **Sharing** an immutable value with `share` (counted).
-- **Cowns and behaviours.** A **cown** (concurrent owner) owns a value, which no thread touches directly; the cown
-  reference can be copied and shared freely. A **behaviour**, `when a, b as x, y … end`, names the cowns it needs
-  and runs once it has exclusive access to all of them; inside, `x` and `y` are `mutates` access to their values. It
-  captures only moved values, shared immutable values and cown references, returns nothing, and is not waited
-  for; a result is passed on by scheduling another behaviour. A behaviour's cowns are acquired together and
-  nothing blocks while holding one, so there is no deadlock. Behaviours on overlapping cowns run in the order they
-  were scheduled. Implemented in step 5; see "Choices made in step 5".
+- **Services.** State that threads share is a service's: only its messages touch it, one at a time, and each message is a
+  Verona behaviour on the one service, queued in the order it was sent and run once the service is free. A message's
+  arguments and its reply cross by the rule of what crosses (`ast.unsendable`): owned values move, frozen values are
+  shared, and nothing borrowed crosses. A program names no cown and writes no behaviour: one message holds one service,
+  and state that shares an invariant is one service, so nothing acquires two at once and nothing waits holding one.
 
 ### Choices made in step 5
 
 Where this document was open, minimaxon does the following. The rules and the error codes are in the README ("Immutable
-values, cowns and behaviours"); these are the decisions behind them.
+values", "Services"); these are the decisions behind them.
 
 -  **Immutability is a type.** `frozen with T` is a built-in generic type, and `freeze` a stdlib function that takes a
   `consumes T` and gives one. A type lets the checker tell an immutable value from its owner by what a name is declared
@@ -362,103 +360,25 @@ values, cowns and behaviours"); these are the decisions behind them.
 - **One count per frozen value, and no cycle.** A frozen value is made by giving up an owned tree, which is isolated
   (layer 1), so the objects inside it are the tree's, and the only counted values inside are ones that already existed.
   Nothing inside can change afterwards, so it can never be made to hold a value that is made later. The references
-  between frozen values, and from a frozen value to a cown, point to older ones, which makes counts a DAG. `freeze` of a
+  between frozen values point to older ones, which makes counts a DAG. `freeze` of a
   plain value is refused (`frozen with Count` has nothing to freeze); a generic instance may still hold a scalar, so the
   box and the entries take one.
-- **A cown is a counted reference, and a type may not reach itself through one.** A cown reference is another kind of
-  owner that `share` and `clone()` make, freed with the last one and with no behaviour holding the cown. The value of a
-  cown is mutable and a behaviour can store a cown reference in it, so unlike a frozen value it can make a cycle that
-  counting would never free. The step does not build a cycle collector, so a type that can reach itself through a cown
-  is refused (`E3914`), which makes every cycle of references impossible: a cycle of values has to be a cycle of types,
-  through at least one declaration, and through a cown if one of the references is. The cost is that a linked structure
-  of cowns names its next link by a slot key or a key. Verona leaves the cycle to a collector; if one is built, the check
-  goes.
--  **A behaviour is a function that captures by use.** Its body is checked as a function of its own, whose parameters
-  are the access to each cown's value (`mutates`) and then whatever it uses from the function around it, which it owns
-  like a `consumes` parameter. Capture is by variable and whole: a scalar is copied, and an owned value moves in at the
-  `when`, marked consumed so that the existing move check, `E3102`, covers a use after it and a use in the next
-  iteration of a loop. Frozen values and cown references are owned values here, so they move too, and keeping one is
-  `share` first, which the spec allows ("moved in, or shared explicitly") and extends to cown references, which it says
-  are "copied/moved in". An implicit copy would be a second way to count and would hide where a count rises; the cost is
-  a `let own = share(c)` before a `when` that uses a cown the enclosing code keeps. A borrow is refused (`E3909`), by
-  the check that a behaviour makes at the capture and, behind it, by the rule that nothing moves out of a borrow. `self`
-  and its fields are refused too, because the receiver is borrowed.
--  **The access names are `mutates` parameters.** `x` and `y` are borrows, so every rule about borrows keeps them inside
-  the body: they cannot be moved, returned, stored, passed as `consumes`, or captured by a behaviour inside (`clone()` is
-  the way out). They name different cowns, so exclusivity between them needs no rule of its own, except that one cown
-  named twice would make two names for one value.
--  **The same cown twice.** Naming one variable twice is `E3913`. Two variables that name one cown (`let b = share(a)`)
-  cannot be told apart by the checker, so a behaviour scheduled with the same cown twice traps, as an index out of range
-  does: a safe failure, never a race, but the one place where the safety of a program does not rest on the checker
-  alone. Verona de-duplicates the request at run time; giving the body two `mutates` names for one value would break the
-  law of exclusivity, so this step does not.
-- **The cowns of a `when` are names, not expressions.** In `when a, b as x, y` the word `as` after an expression is a
-  cast, so the grammar takes a name for each cown (a variable or a field of `self`), and a cown that lies deeper is
-  shared into a variable first. A name is only read: the behaviour takes a count of its own on each cown when it is
-  scheduled and gives it back when it has run, so the cown outlives the references of the code that scheduled it.
-- **Lowering.** A frozen value and a cown are boxes that more than one place owns (`rt.frozen.freeze`, `rt.frozen.get`,
-  `rt.share`, `rt.cown.new`), and a `when` is one instruction whose body is a function of its own, with the cowns first and
-  then the captures. Nothing of it was native at this step: the driver refused it with `E9900`, `freeze` alone included,
-  because green threads, a scheduler and atomic counts were not built and a frozen value with no thread to cross tested
-  none of the rules. They are native now, and `E9900` is gone.
-- **A scheduler that simulates the interleaving.** Verona's queues, as written: a behaviour is queued on each cown it
-  names when it is scheduled (one atomic step), and runs when it is first in all of its queues, so behaviours on a common
-  cown run in the order they were scheduled and nothing waits while holding a cown. Threads are stacks of frames handed the turn
-  one at a time, and the scheduler picks the next thread with a seeded generator from every thread that has started and every
+- **Lowering.** A frozen value is a box that more than one place owns (`rt.frozen.freeze`, `rt.frozen.get`, `rt.share`),
+  and a message is one instruction whose body is a function of its own, with the service's state first and then what
+  the message carries.
+- **A scheduler that simulates the interleaving.** Verona's queues, as written: a message's behaviour is queued on its
+  service when it is sent (one atomic step), and runs when it is first in the queue, so messages to one service run in
+  the order they were sent and nothing waits while holding a service. Threads are stacks of frames handed the turn one at
+  a time, and the scheduler picks the next thread with a seeded generator from every thread that has started and every
   behaviour that can start, and a thread keeps the turn for a random number of instructions (up to 2, 8 or 64), so a seed
   names one interleaving at instruction granularity and the same seed always gives it again. The test runner runs a
-  program that schedules behaviours under 20 seeds, and the generator under 3 or more.
-- **What the interpreter detects.** Who owns each value, found by following owners up to a frame's slot, the value of a
-  cown or the contents of a frozen value. A thread that touches a value of another thread, or the value of a cown while its
-  own behaviour does not hold the cown, is a data race; a change to anything in a frozen value is a violation; a count
-  that is wrong (a box freed while a place or a waiting behaviour holds it, or lowered below 0) is a violation, and a
-  frozen value or a cown that is still live when the program has ended, which a leaked reference or a cycle leaves, is a
-  leak. A value handed to a behaviour while its scheduler still owns it is a data race at the `when`. Not detected: a
-  race is found only on an interleaving that the seeds happen to try, and a value that is only read by two threads is not
-  a race, which is right; a read that races with a write is found when the schedule puts it between the two, which a
-  few thousand programs under several seeds make likely and no number makes certain.
-- **Checker holes found.** None: no program that the checker accepted broke a rule under the interpreter, in 85,000
-  generated programs (below). Two bugs, neither a hole, each with a test that failed first:
-  1. A method of a bound called on a frozen value (`f.area()` with `f` of `frozen with T`) reached instance resolution with
-     the frozen type as the receiver, which has no such method, and failed as an internal error. Found by hand while
-     writing the corpus; `Resolved` looks through a frozen receiver now, as the checker does
-     (`tests/run/frozen-bound-call.maxon`, and `totalFrozen` in the generator's library).
-  2. A `clone()` that no source wrote (an array filled with a value that has no native code, here a cown or a frozen
-     value, and since step 4 a slot map or a map) was lowered with no site to blame, so refusing it for the executable
-     crashed the driver. Found by the generator's comparison with executables; lowering names the call now
-     (`TestEveryRefusalNamesItsSite`).
--  **What the generator reaches.** Frozen values of records, unions, strings and arrays, held in variables (`let` and
-  `var`), fields and elements; cowns of counts, records, unions, strings, arrays, frozen values and other cowns; `share`
-  and `thaw`; behaviours on one or two cowns whose bodies are written like any function's, nested two deep, with
-  scalars, owners, frozen values and cown references captured; reads through a frozen value in fields, subscripts,
-  method calls, a bound's method, `match` and arguments for `let` parameters; and calls of generic functions with frozen
-  and cown arguments. About two programs in five are careless, breaking rules throughout, and two in five of the rest
-  break one rule of sharing once, which is what lets a missing rule show: a careless program is nearly always refused
-  for the first of many sins. Removing each of these checks from the checker makes the generator find a violation or an
-  internal error within 3,000 to 4,000 programs: a captured owner that is not moved, a captured borrow (with the
-  move-out-of-a-borrow rule behind it removed too, since it refuses the same program), a change to the contents of a
-  frozen value, a `mutates` or `consumes` method on one, a part taken out of one (with the field rule behind it removed
-  too), `x` taken as a `consumes` parameter, and `self` named in a behaviour. Removing only the refusal of a cown's
-  fields and methods finds nothing, because typing refuses them first, and the cycle rule is not reached, since the
-  generator declares no type that reaches itself; both have tests of their own.
-- **Results.** Three long runs with different seeds and generators of the day, every accepted program that schedules a
-  behaviour under 5 or 6 schedules:
-
-  | Programs | Accepted | Scheduling behaviours | Behaviours | Schedules each | Violations |
-  |---|---|---|---|---|---|
-  | 25,000 | 6,815 | 4,050 | 42,465 | 5 | 0 |
-  | 30,000 | 8,293 | 4,917 | 54,919 | 6 | 0 |
-  | 30,000 | 8,163 | 4,829 | 51,870 | 6 | 0 |
-
-  Between 800 and 1,000 of the accepted programs of a run end in a trap, as they do from step 4 on, and one in the last run
-  loops without end (a loop that doubles its own bound); neither is a violation. With `MINIMAXON_GEN_NATIVE=1`, 246 of
-  2,500 programs (the ones with no map, list, slot map, frozen value, cown or behaviour) also ran as executables with the
-  interpreter's output and exit code.
-- **Not covered.** A cycle of cowns, which the type rule refuses and the generator never builds, so the interpreter's leak
-  report for one is tested only on IR. The generator writes no `when` in a generic function, no behaviour more than two
-  deep, and only short bodies, so the interleavings are of a few instructions each. A race is found only on the
-  interleavings that the seeds try. A program that breaks a rule on a path it does not take, or after a trap, is not
-  caught by that run, as in step 4.
+  program that sends messages under 20 seeds, and the generator under 3 or more.
+- **What the interpreter detects.** Who owns each value, found by following owners up to a frame's slot, a service's
+  state or the contents of a frozen value. A thread that touches a value of another thread, or a service's state while it
+  runs no message of that service, is a data race; a change to anything in a frozen value is a violation; a count that is
+  wrong (a box freed while a place or a waiting message holds it, or lowered below 0) is a violation, and a frozen value
+  that is still live when the program has ended is a leak. Not detected: a race is found only on an interleaving that
+  the seeds happen to try, and a value that is only read by two threads is not a race, which is right.
 
 ## Generics
 
@@ -548,11 +468,11 @@ Where this document was open, minimaxon does the following.
 - **A tracking interpreter, for development only** (`self/interp`). It runs the IR and records every value's
   owner and every borrow a call is holding. It checks that nothing is used after it is freed, that everything is freed
   exactly once, that nothing is used after it moved, and that exclusivity holds. Since step 5 it also schedules
-  behaviours, tracks which thread, cown or frozen value owns each value, and counts the owners of a frozen value and a
-  cown. It is never part of a compiled program: if it fires on a program the compiler accepted, the checker has a hole.
+  services' messages, tracks which thread, service or frozen value owns each value, and counts the owners of a frozen
+  value. It is never part of a compiled program: if it fires on a program the compiler accepted, the checker has a hole.
   Done in steps 4 and 5.
 - **Generated programs** over the constructs the rules cover: every accepted program must run clean under the
-  interpreter, under several schedules when it schedules behaviours. Done in steps 4 and 5
+  interpreter, under several schedules when it sends messages. Done in steps 4 and 5
   (`self/fuzz`, which the `fuzz` command runs).
 - **The primitives get their own tests**, including stale slot keys after removal and slot reuse, since they are the
   trusted code.
@@ -575,14 +495,13 @@ implements the rules completely and the runtime only as far as testing them need
 4. The tracking interpreter and the program generator. The primitives run here, in the interpreter. **Done**, in `self/ir`
    (drops at owner death), `self/interp` (the interpreter, and the generator in its tests) and `self/driver` (the test
    runner runs every program under it); see "Choices made in step 4".
-5. The rules for behaviours: what a `when` may capture, cowns, `share`. The interpreter runs behaviours with a
-   simulated scheduler, in random orders, to test them. **Done**, in `self/check` (frozen contents as a path step,
-   captures, the cycle rule), `self/ir` (the boxes, `when`, the behaviour bodies) and `self/interp` (the
-   scheduler, owners by thread, counts); see "Choices made in step 5".
+5. The rules of what crosses between threads: frozen values, `share`, and what a message carries. The interpreter runs
+   messages with a simulated scheduler, in random orders, to test them. **Done**, in `self/check` (frozen contents as a
+   path step), `self/ir` (the boxes, the behaviour bodies of messages) and `self/interp` (the scheduler, owners by
+   thread, counts); see "Choices made in step 5".
 6. Native freeing: a move empties its source, a frame starts with its managed slots empty, and each drop and copy is a
    routine for its type, so a compiled program frees every value where its owner dies and a count of live boxes proves it
    (see "Choices made in step 6"). **Done**, in `self/backend` and `self/ir`.
 
-Not built here, because they teach nothing about soundness: green threads, a scheduler, atomic counts and cowns
-in generated code; native implementations of `map`, `list` and `SlotMap` (the array is native, since corpus programs need it).
+Not built here, because they teach nothing about soundness: native implementations of `map`, `list` and `SlotMap` (the array is native, since corpus programs need it).
 These belong to the full compiler.

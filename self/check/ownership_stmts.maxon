@@ -88,7 +88,6 @@ function visitStmtOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleS
 		leaveParallel(o, entered: entered)
 		return out
 	end 'for'
-	if k == ast.NodeKind.whenStmt then return whenStmtOwn(o, p: p, ms: ms, st: st, s: s)
 	if k == ast.NodeKind.matchStmt 'match'
 		let outer = o.leavingMatch
 		if armsAllLeave(ms.tree(), core: ast.matchStmtMatch(ms.tree(), id: st)) then o.leavingMatch = st
@@ -386,31 +385,6 @@ function consumeInto(mutates o Ownership, p ast.Project, mutates ms ast.ModuleSt
 	release(o, mark: held)
 	return out
 end 'consumeInto'
-
-// whenStmtOwn schedules a behaviour. The cowns it names are only read: the behaviour takes a count of its own on each
-// when it is scheduled. Each variable its body uses moves into it, so the enclosing function cannot use it again, and the
-// body is checked as a function of its own. A behaviour that the bodies check recorded nothing for was not typed, and
-// the behaviours pass that types it is the one that lets its body through.
-function whenStmtOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, st ast.NodeID, consumes s OwnState) returns OwnState
-	return match consumes o.c.typing.whens.get(st as Count) 'info'
-		some(behaviour) gives behaviourOwn(o, p: p, ms: ms, st: st, behaviour: behaviour, s: s)
-		none gives s
-	end 'info'
-end 'whenStmtOwn'
-
-function behaviourOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, st ast.NodeID, behaviour ast.WhenInfo, consumes s OwnState) returns OwnState
-	var out = s
-	let cowns = ast.whenStmtCownsRef(ms.tree(), id: st)
-	for i in 0 upto ms.tree().listLen(cowns) 'cowns'
-		let cn = ms.tree().listAt(cowns, index: i) as ast.NodeID
-		out = expr(o, p: p, ms: ms, e: cn, s: out)
-	end 'cowns'
-	for i in 0 upto behaviour.captures.count() 'captures'
-		out = consume(o, p: p, ms: ms, e: behaviour.captures[i].refNode, dest: OwnDest.of(OwnDestKind.destBehaviour), s: out)
-	end 'captures'
-	runNested(o, p: p, ms: ms, fid: behaviour.fn, body: ast.whenStmtBodyRef(ms.tree(), id: st), site: st, closureTy: ast.noType)
-	return out
-end 'behaviourOwn'
 
 // runNested checks the body of a behaviour or a closure, written at site, as a function of its own.
 function runNested(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, fid ast.FuncID, body diag.U32, site ast.NodeID, closureTy ast.TypeID)

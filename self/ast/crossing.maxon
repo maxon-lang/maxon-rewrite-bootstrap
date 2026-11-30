@@ -1,7 +1,7 @@
-// What may cross between green threads, which a behaviour's captures, a service's messages and replies, and the instances of
-// generic code that sends or schedules a value of a type parameter all go through (README, "Services"). It is decided by the
-// type alone: a value crosses by move, so the sender keeps no part of it, or it is shared and immutable, a frozen value or
-// a closure, whose counts are stepped atomically, and a cown or a handle lets only a behaviour touch its value. A value
+// What may cross between green threads, which a service's messages and replies, what is frozen, and the instances of
+// generic code that sends a value of a type parameter all go through (README, "Services"). It is decided by the type
+// alone: a value crosses by move, so the sender keeps no part of it, or it is shared and immutable, a frozen value or a
+// closure, whose counts are stepped atomically, and a handle lets only the service's messages touch its state. A value
 // that holds a borrow (README, "Borrowing values") does not cross, since the borrow ends with a frame of the sender, and a
 // promise does not, since its coroutine belongs to the strand that started it.
 
@@ -23,7 +23,6 @@ function holdsBorrowWithin(mutates tt TypeSlot, reads TypeTable, t TypeID, mutat
 		builtinArray gives argsHoldBorrow(tt, reads: reads, t: t, visiting: visiting)
 		builtinGroups gives argsHoldBorrow(tt, reads: reads, t: t, visiting: visiting)
 		builtinFrozen gives argsHoldBorrow(tt, reads: reads, t: t, visiting: visiting)
-		builtinCown gives argsHoldBorrow(tt, reads: reads, t: t, visiting: visiting)
 		builtinSlotKey gives false
 		builtinVector128 gives false
 		builtinPromise gives false
@@ -48,7 +47,7 @@ function holdsBorrowWithin(mutates tt TypeSlot, reads TypeTable, t TypeID, mutat
 end 'holdsBorrowWithin'
 
 // argsHoldBorrow is whether a type argument of a built-in instance holds a borrow: an element of a collection, or what a
-// frozen value or a cown holds.
+// frozen value holds.
 function argsHoldBorrow(mutates tt TypeSlot, reads TypeTable, t TypeID, mutates visiting TypeIDList) returns bool
 	let args = typeArgsOf(tt, reads: reads, t: t)
 	for i in 0 upto args.count() 'each'
@@ -77,8 +76,8 @@ function nominalHoldsBorrow(mutates tt TypeSlot, reads TypeTable, t TypeID, muta
 end 'nominalHoldsBorrow'
 
 // holdsReply is whether a value of the type t is or holds a Reply, the deferred reply of a message: a record with a field of
-// such a type, a union with such a payload, a tuple, a collection, a frozen value or a promise of such elements. A handle and a
-// cown hold another service's state, which is that service's, and a type parameter holds one only at an instance.
+// such a type, a union with such a payload, a tuple, a collection, a frozen value or a promise of such elements. A handle
+// names another service's state, which is that service's, and a type parameter holds one only at an instance.
 export function holdsReply(mutates tt TypeSlot, reads TypeTable, t TypeID) returns bool
 	var visiting = TypeIDList.create(0)
 	return holdsKindWithin(tt, reads: reads, t: t, kind: TypeKind.builtinReply, visiting: visiting)
@@ -105,7 +104,6 @@ function holdsKindWithin(mutates tt TypeSlot, reads TypeTable, t TypeID, kind Ty
 		builtinGroups gives argsHoldKind(tt, reads: reads, t: t, kind: kind, visiting: visiting)
 		builtinFrozen gives argsHoldKind(tt, reads: reads, t: t, kind: kind, visiting: visiting)
 		builtinPromise gives argsHoldKind(tt, reads: reads, t: t, kind: kind, visiting: visiting)
-		builtinCown gives false
 		builtinService gives false
 		builtinCursor gives false
 		builtinSlotKey gives false
@@ -159,8 +157,8 @@ function holdsTypeID(ts TypeIDList, t TypeID) returns bool
 end 'holdsTypeID'
 
 // unsendable is why a value of type t cannot cross to another green thread, or "" when it can. A scalar, a String, an enum,
-// a value that owns its parts and holds only parts that cross, a frozen value of one, a cown, a handle and a function value
-// cross. A function value crosses as a frozen value does: its closure owns what it captured and only reads it, or has one
+// a value that owns its parts and holds only parts that cross, a frozen value of one, a handle and a function value cross.
+// A function value crosses as a frozen value does: its closure owns what it captured and only reads it, or has one
 // owner where it changes it, its count is stepped atomically, and a closure that borrows never escapes (E3925) nor captures
 // a promise (E3141). A borrow ends with a frame of the sender; a promise belongs to the strand that started its coroutine.
 // A value at an interface type crosses, since what goes into its box is judged where it is put there (boxCrossingText), by
@@ -207,7 +205,6 @@ function unsendableWithin(mutates tt TypeSlot, reads TypeTable, t TypeID, functi
 		enumTy gives ""
 		builtinSlotKey gives ""
 		builtinVector128 gives ""
-		builtinCown gives ""
 		builtinService gives ""
 		builtinOwner gives "" if borrows else "'{name}' is the owner of a service, which stays with the scope that holds it and gives a '.handle' to send instead"
 		builtinReply gives ""
@@ -258,14 +255,10 @@ function argsUnsendable(mutates tt TypeSlot, reads TypeTable, t TypeID, function
 	return ""
 end 'argsUnsendable'
 
-// sharedCrossingText is the refusal of a value given to freeze, when frozen is set, or to a cown, whose type name cannot
-// cross between threads, why being the reason: a frozen value is read by every thread that holds it, and a cown's value
-// by the behaviours that run on it, on whichever thread runs them.
-export function sharedCrossingText(name String, why String, frozen bool) returns String
-	if frozen 'frozen'
-		return "'{name}' cannot be frozen: {why}; a frozen value is read by every thread at once, so it may hold only what crosses between threads. Hold that part in a service or a cown, or freeze a value without it"
-	end 'frozen'
-	return "'{name}' cannot be the value of a cown: {why}; a cown's value is used by its behaviours on whichever thread runs them, so it may hold only what crosses between threads. Keep that part out of the cown"
+// sharedCrossingText is the refusal of a value given to freeze whose type name cannot cross between threads, why being the
+// reason: a frozen value is read by every thread that holds it.
+export function sharedCrossingText(name String, why String) returns String
+	return "'{name}' cannot be frozen: {why}; a frozen value is read by every thread at once, so it may hold only what crosses between threads. Hold that part in a service, or freeze a value without it"
 end 'sharedCrossingText'
 
 // boxCrossingText is the refusal of a value put in an interface value that cannot cross between threads, why being the
@@ -274,9 +267,3 @@ end 'sharedCrossingText'
 export function boxCrossingText(name String, iface String, why String) returns String
 	return "a value of '{name}' cannot be put in a '{iface}' value, which crosses between threads with what it holds: {why}; keep it at '{name}'"
 end 'boxCrossingText'
-
-// behaviourCrossingText is the refusal of a value a behaviour takes that cannot cross to the thread that runs it, why being
-// the reason.
-export function behaviourCrossingText(name String, why String) returns String
-	return "the behaviour takes '{name}', and a behaviour runs on another thread, where only what a message may carry crosses: {why}; give it a value it owns from then on, or a 'frozen with T' to share"
-end 'behaviourCrossingText'

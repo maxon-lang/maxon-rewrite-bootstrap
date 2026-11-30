@@ -56,10 +56,6 @@ export function patternInfoAt(p ast.Project, module diag.ModuleID, node ast.Node
 	return p.typings[ast.modIndex(module)].patterns.expect(node as Count, what: "pattern")
 end 'patternInfoAt'
 
-export function whenInfoAt(p ast.Project, module diag.ModuleID, node ast.NodeID) returns borrowed ast.WhenInfo
-	return p.typings[ast.modIndex(module)].whens.expect(node as Count, what: "behaviour")
-end 'whenInfoAt'
-
 export function closureInfoAt(p ast.Project, module diag.ModuleID, node ast.NodeID) returns borrowed ast.ClosureInfo
 	return p.typings[ast.modIndex(module)].closures.expect(node as Count, what: "closure")
 end 'closureInfoAt'

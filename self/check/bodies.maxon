@@ -45,11 +45,10 @@ function checkRecordBody(mutates c Checker, p ast.Project, mutates ms ast.Module
 	end 'service'
 end 'checkRecordBody'
 
-// checkNominalBody checks a type or a union as a whole: that it does not contain itself, that a cown cannot reach itself
-// through it, and that it implements what it says.
+// checkNominalBody checks a type or a union as a whole: that it does not contain itself, and that it implements what it
+// says.
 function checkNominalBody(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, id ast.NodeID, tid ast.TypeID, mutates errs diag.ErrorList)
 	checkCycle(c, p: p, ms: ms, site: id, t: tid, errs: errs)
-	checkCownCycle(c, p: p, ms: ms, site: id, t: tid, errs: errs)
 	checkConformance(c, p: p, ms: ms, site: id, nt: tid, errs: errs)
 end 'checkNominalBody'
 

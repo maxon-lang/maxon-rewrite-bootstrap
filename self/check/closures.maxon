@@ -1,5 +1,5 @@
 // Function values: a function named without a call, a closure, and a call through a value of a function type. A closure's
-// body is checked as a function of its own, as a behaviour's is, which captures the variables around it.
+// body is checked as a function of its own, which captures the variables around it.
 
 // functionValue types a function named as a value: its type is its signature. A generic function, a method and one that
 // throws are not values, since a function type has no type parameters, no receiver and no error.
@@ -217,7 +217,7 @@ function enterClosure(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 	entry.isClosure = true
 	let fid = ast.allocFunc(ms.funcs, module: c.modID, f: entry)
 	c.whens = try c.whens + 1 otherwise panic("too many closures in one function")
-	let frame = enterNested(c, fid: fid, closure: true)
+	let frame = enterNested(c, fid: fid)
 	c.bFrames[frame].mutatesCaptures = mutating
 	let paramsRef = ast.closureExprParamsRef(ms.tree(), id: e)
 	var failedParam = false

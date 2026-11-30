@@ -34,13 +34,6 @@ function argSlot(index Count, label String, specs ast.ParamSpecList) returns tab
 	return table.Option.none
 end 'argSlot'
 
-// omittedIndex is the place among the arguments of the call of the argument that the call's ordering leaves out (the
-// 'dropWith:' of a cown), or none.
-function omittedIndex(c Checker, call ast.NodeID) returns table.Option with Count
-	if c.hasOmitted and c.omittedCall == call then return table.Option.some(c.omittedArgIdx)
-	return table.Option.none
-end 'omittedIndex'
-
 function argumentCount(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID) returns Count
 	return ms.tree().listLen(ast.callExprArgsRef(ms.tree(), id: call))
 end 'argumentCount'
@@ -60,9 +53,7 @@ function orderArgs(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID
 	var ordered = ast.NodeIDList.create(0)
 	let argsRef = ast.callExprArgsRef(ms.tree(), id: call)
 	let total = ms.tree().listLen(argsRef)
-	let skipped = omittedIndex(c, call: call)
-	var given = total
-	if skipped.isSome() then given = try total - 1 otherwise 0 as Count
+	let given = total
 	if given > specs.count() 'arity'
 		failArity(c, p: p, ms: ms, call: call, callee: callee, specs: specs, given: given, receivers: receivers, errs: errs)
 		return ordered
@@ -72,7 +63,6 @@ function orderArgs(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID
 	end 'slots'
 	var seen = 0 as Count
 	for ai in 0 upto total 'args'
-		if omittedAt(skipped, index: ai) then continue 'args'
 		let arg = ms.tree().listAt(argsRef, index: ai) as ast.NodeID
 		let label = ast.argLabel(ms.tree(), id: arg)
 		var slot = seen
@@ -122,13 +112,6 @@ function orderArgs(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID
 	end 'required'
 	return ordered
 end 'orderArgs'
-
-function omittedAt(skipped table.Option with Count, index Count) returns bool
-	return match skipped 'k'
-		some(at) gives at == index
-		none gives false
-	end 'k'
-end 'omittedAt'
 
 // checkedArgs orders a call's arguments and types them, before the parameters' types are known: a generic callee's type
 // arguments come from them.
@@ -502,10 +485,7 @@ end 'requireVisible'
 // the function's parameters once that module's signatures are known.
 function queuePending(mutates c Checker, call ast.NodeID, callee String, fn ast.FuncID, specs ast.ParamSpecList)
 	if c.hasUses then recordDefaults(c, call: call, specs: specs)
-	let skipped = omittedIndex(c, call: call)
-	var at = 0 as Count
-	if skipped.isSome() then at = c.omittedArgIdx
-	var pending = PendingCall.make(c.modID, callNode: call, calleeName: callee.clone(), fnID: fn, params: specs.clone(), hasOmittedArg: skipped.isSome(), omittedArgIdx: at)
+	var pending = PendingCall.make(c.modID, callNode: call, calleeName: callee.clone(), fnID: fn, params: specs.clone())
 	pending.hasUses = c.hasUses
 	pending.usesNode = c.usesNode
 	pending.usesField = c.usesField
@@ -523,9 +503,6 @@ export function verifyCalls(mutates c Checker, p ast.Project, mutates ms ast.Mod
 end 'verifyCalls'
 
 function verifyCall(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, pending PendingCall, mutates errs diag.ErrorList)
-	c.hasOmitted = pending.hasOmittedArg
-	c.omittedCall = pending.callNode
-	c.omittedArgIdx = pending.omittedArgIdx
 	// The arguments are bound in the function or the field default the call was checked in, as a call of the module's own is:
 	// a value boxed into an interface parameter is recorded there, and is no constant's.
 	let wasDead = c.dead
@@ -541,7 +518,6 @@ function verifyCall(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	keepVerifiedUses(c)
 	c.dead = wasDead
 	c.boundedFn = wasBounded
-	c.hasOmitted = false
 	if failedSince(errs, mark: mark) 'failed'
 		callsRefused(c, p: p, ms: ms, call: pending.callNode, target: pending.fnID, mark: mark, errs: errs)
 		return

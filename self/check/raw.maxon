@@ -2,8 +2,8 @@
 // They read and write memory past the ownership model's bookkeeping, so only a module of a library tier goes through one;
 // each refusal is at the door, in maxon's words, with what a program uses instead.
 
-// checksLibraryTier is whether the module being checked is in a library tier, which may go through the raw surface's doors
-// and write cowns and behaviours.
+// checksLibraryTier is whether the module being checked is in a library tier, which may go through the raw surface's
+// doors.
 function checksLibraryTier(c Checker, p ast.Project) returns bool
 	return p.modules[c.modIdx].inLibraryTier()
 end 'checksLibraryTier'

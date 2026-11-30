@@ -162,7 +162,7 @@ programs as an artifact. The workflow reads the repository and writes nothing to
 | `minimaxon qualify <dir>...` | write the module's path before each bare name of another module's declaration in the projects (see "Changing the language") |
 | `minimaxon rename [--prelude=f,...] [--rules=file] <rule>... <program>...` | rename a built-in type or rewrite the calls of a built-in method by the declaration the checker resolved, never by text: `Array.append=push`, `Array.insert=insert({at}, value: {item})`, `Array.pop.unwrap=try {call} otherwise panic("empty")`, and a free function's whole call: `readFile().unwrap=try File.readText({path}) otherwise panic("unread")` (the rules are in `self/driver/rename.maxon`) |
 | `minimaxon fmt [--check] <path>...` | put the `.maxon` files and the Maxon code blocks of the `.md` files under the paths in the one layout; `--check` changes nothing and exits 1 listing the files that are not in it (see "Layout" and "Changing the language") |
-| `minimaxon interp <file\|dir> [--seed=N] [--frees] [--race]` | development only: run under the tracking interpreter, which runs a frozen value, a cown and a behaviour, and reports a violation of the memory model; `--frees` lists the values freed, in order; `--race` runs the race oracle, which the test runner and `fuzz` always run |
+| `minimaxon interp <file\|dir> [--seed=N] [--frees] [--race]` | development only: run under the tracking interpreter, which runs frozen values, services and their messages, and reports a violation of the memory model; `--frees` lists the values freed, in order; `--race` runs the race oracle, which the test runner and `fuzz` always run |
 | `minimaxon fuzz [--seed=N] [--count=N] [--schedules=N] [--keep=DIR] [--native] [--proofs] [--concurrent] [--services] [--dump]` | development only: write random programs, check them and run them under the interpreter (`self/fuzz`), each staged in the library tier; `--native` also runs the executable of each that compiles and compares it with the interpreter; `--proofs` writes programs that aim at the range analysis's proofs instead; `--concurrent` programs of parallel loops, async lends and services, each under six schedules whose outputs must agree; `--services` runs the send graphs of up to four services under the interpreter's oracles of backpressure instead (see "Tests") |
 | `go run ./cmd/convert [--specs] [--write] [--check] [--out=DIR] [<path>...]` | convert existing Maxon `.maxon` source files to minimaxon syntax and layout, marking unsupported constructs with `// TODO` comments and warnings on stderr; `--check` writes nothing and prints each kind of warning with its count and files, most frequent first (run `minimaxon qualify` after converting a project of several modules); `--specs` converts maxon's spec files, which is how `specs/` is made. Formatting each converted snippet with the compiler's `fmt` is most of a conversion, so `--layout-cache=FILE --layout-key=KEY` keeps each snippet's layout in FILE and takes it from there while KEY is the one the file was written for, and `--layout-dir=DIR` has the compiler format the snippets from DIR, not from the directory of temporary files (on Windows reading files just written there took ten times as long); `gate specs` passes `bin\specs-layout.cache`, the digest of what `fmt` runs (`self/syntax`, `ast`, `diag`, `table`, `self/driver/fmt.maxon`, `runtime/`, `stdlib/`; a change to the checker is none of them) as the key, and `bin\specs-layout\` A source file's top-level declaration of a name that minimaxon has built in (`internal/builtingen`'s table, which writes `cmd/convert/builtins_gen.go`) is left out, with the comment above it, since the built-in is the declaration every other module uses; a spec test's program keeps one, as a program may declare such a name. Maxon's `WaitDeadlineMs` is written `Count` unless the file declares it (the library's Subprocess does, for its own `MxWaitDeadline`). The types of maxon's Subprocess that the compiler builds in too are declared by the library under the prefix `Mx` (`MxSubprocess`), and a spec test that runs a child through `Subprocess` names them so (see "Where it differs from Maxon"). A capability word before a type argument (`Array with immutable Key`) is left out (see "Where it differs from Maxon"). A block that is the first operand inside brackets (`let n = (try f() otherwise 'e' ... end 'e') as T`, `xs.push(match x 'm' ... end 'm')`) is bound on lines of its own before the line, since minimaxon reads no line break inside brackets. It lays out what it converts with the compiler's `fmt`: the gate's, `bin\minimaxon.exe` in the repository, or the compiler the environment variable `MINIMAXON` names A library file's cast of a raw buffer to the bare `__ManagedMemory` (maxon's `as isolated __ManagedMemory`) is left out, since the row's buffer is one already. |
 | `go run ./cmd/sample [-interval D] [-threads] [-top N] [-callers N] [-focus TEXT,...] [-o FILE] <exe> [arg...]` | profile an executable that `build --emit-map` made: runs it, samples its main thread's instruction pointer and its `rbp` frames (1 ms by default), and prints the functions by self and by total samples, with the callers of the top ones and of those whose symbol contains a `-focus` text, and the wall time; code outside the image (a Windows DLL) is charged to the function that called it, found by scanning the stack, and exits with the program's code |
@@ -584,7 +584,7 @@ directives say; the interpreter must also find no violation of the memory model,
 `--count-allocations`, must end with no heap box live (a program that traps skips that check). A program that schedules behaviours runs under 20 schedules of the interpreter
 (seeds 0 to 19), and every one must give the same stdout and exit code and no violation, as must the executable, whose
 workers schedule it as the machine does, so the directives of such a program must say an output that does not depend
-on the schedule: print only from behaviours that the cowns put in order, such as one chain, or behaviours on one cown.
+on the schedule: print only from messages that a service puts in order, such as one chain, or messages to one service.
 A program that schedules so many behaviours that 20 schedules of the interpreter would cost seconds says how many it
 runs under (`// schedules: N`).
 
@@ -606,15 +606,11 @@ which holds every program to the interpreter too, and then `test --behaviours --
 the programs are compiled once and each executable is run under each count in turn (twice each), with `cmd/envrun` giving the
 executable its `MAXON_MAX_PROCS` for itself alone (and `WSLENV` naming it, for WSL) and ending it a second before the runner's
 deadline, so the runner keeps its own width; so the gate runs each such program 8 times natively under four counts; it compiles only the
-programs that have one of the words `when`, `async`, `sleep` and `Scheduler` in a file, or are tests of the runtime, and
+programs that have one of the words `async`, `sleep`, `Scheduler`, `parallel`, `spawn`, `post`, `notifyAfter` and `Timer` in a file, or are tests of the runtime, and
 leaves out the rest uncounted. A soak
-is the same flags with `--repeat=300`, which runs 300 copies of each program under each count. A failure names the copy and the worker count. The stress
-programs, of `tests/library/` since a program does not name cowns, are `behaviours-over-a-ring-of-cowns` and `behaviours-on-one-to-eight-cowns-and-pushers-handing-off` (1 to 8
-cowns per `when` and per-sender order across hand-offs, after maxon's `cown-multi-torture` and
-`cown-handoff-torture`); the others named `a-…` and `behaviours-…` each hold one path of the runtime to it (a function
-value or a frozen value shared into behaviours on many workers, a cown's last owner dropped inside a behaviour while
-others hold it, a generic function's nested `when`, behaviours scheduled from behaviours to a depth, `Process.setExitCode`
-ordered by a cown).
+is the same flags with `--repeat=300`, which runs 300 copies of each program under each count. A failure names the copy and the worker count. Programs of
+`tests/library/` hold one path of the runtime each to it (a frozen value shared into messages to many services, services
+spawned from services to a depth, `Process.setExitCode` ordered by one service's messages).
 
 A program under `tests/library/` is staged in the library tier, as maxon's spec runner stages a case marked `tier: stdlib`,
 so it may go through the doors of maxon's raw surface (see "Modules"), the buffer cursor of "Borrowing values" among them;
@@ -1610,20 +1606,20 @@ made (kept in `Tree.strings`). Code reads and writes a record through the genera
 **Declarations are values.** The declarations (`@ast::Structs` in the grammar: functions, constants, the type declarations and
 what only they hold, such as parameters, fields, cases, bounds, type parameters, constraints and interface signatures) are
 structs, held in the `ast.Decl` union in `Module.decls`; each has the `NodeID` of its record, and holds `NodeID`s of the records
-it has and never a pointer to one. A function that checking makes, the body of a behaviour, has a `FuncEntry` and no
+it has and never a pointer to one. A function that checking makes, the body of a closure, has a `FuncEntry` and no
 declaration.
 
 **Resolution rewrites in place.** `a.b.c(x)` where `a.b` is a path of modules parses as members, and resolution makes the member
 that ends the path the name of the declaration, by changing its kind in place (`Tree.becomeName`): it keeps its `NodeID`, so the
-member of `c` above it still holds it, and the module has no node more than the parser made. A behaviour that takes a variable
-of the function around it moves the variable in through a node that stands for the name at the `when`
-(`Tree.appendCaptureRefs`, one copy of the name for each behaviour around it, after the last record). Resolution is the only
+member of `c` above it still holds it, and the module has no node more than the parser made. A closure that captures a variable
+of the function around it reads it through a node that stands for the name where the closure is made
+(`Tree.appendCaptureRefs`, one copy of the name for each closure around it, after the last record). Resolution is the only
 phase that adds a node, and every phase after it finds the tree complete.
 
 **Side tables.** A table is owned by the per-module result and filled by one phase. `Project.resolutions[m]` (`ast.Resolution`)
 is what resolve decided about module `m`: which declaration each name, struct literal and type reference names, which type
 parameter each type reference and constraint binds, the modules the module depends on (sorted by handle, each with the first
-place it is named), the variables each behaviour captures and the bare names no declaration has (`unbound`, which `qualify`
+place it is named), the variables each closure captures and the bare names no declaration has (`unbound`, which `qualify`
 reads). `Project.typings[m]` (`ast.Typing`) is what the check decided about the bodies. The type of every node is a flat array
 indexed by `NodeID` (`NodeTypes`, `noType` where nothing was recorded); the facts that only some kinds of node have are
 `table.IntMap`s keyed by `NodeID`:
@@ -1633,10 +1629,9 @@ indexed by `NodeID` (`NodeTypes`, `noType` where nothing was recorded); the fact
 | `arith` | a binary or unary operator, a cast | the operand and word types, and how the operation can fail, which the range analysis decides (`failOverflow`, `failDivZero`, `failShift`, `failRange`, `failBelow`, `failAbove`) |
 | `names` | a name written as an expression | what it stands for: a local, a constant, or a field of `self` |
 | `members` | a member access | the kind (field, enum case, union case, ...), the field, the case, the method |
-| `calls` | a call | the kind, the target `FuncID`, its type arguments, the parameters with their conventions, the arguments in the order of the parameters, the union and case a constructor builds, the destructor call of a `dropWith`, the intrinsic |
+| `calls` | a call | the kind, the target `FuncID`, its type arguments, the parameters with their conventions, the arguments in the order of the parameters, the union and case a constructor builds, the intrinsic |
 | `structLits` | a struct literal | the record type and the field values in order |
 | `patterns`, `arms` | a match pattern, a match arm | the case and a `LocalID` for each binding; the kind of arm |
-| `whens` | a `when` | the function the body became, the cowns and what it captures |
 | `iterations` | a `for` over a type with the iteration protocol | the calls of `createIterator()`, `current()` and `advance()`, and the cursor's type |
 | `indexes` | a `for (i, x) in xs.enumerated()` | the `LocalID` of `i`, which the lowering stores each pass's index in |
 | `drains` | a `for x in xs.drain()` | that the loop moves each element of the array out to its variable |
@@ -1645,7 +1640,7 @@ indexed by `NodeID` (`NodeTypes`, `noType` where nothing was recorded); the fact
 | `consumed` | an expression | set by the ownership pass where the value changes owner; lowering reads it and nothing else |
 | `funcUses`, `fieldUses` | a function, a field's default | the calls in it that need an instance of a generic, which `findInstances` follows, and the `for`s whose protocol calls do |
 
-The grammar's `Slot[Counter]` fields (`Local`, `Jump`, `When`, `Pattern`, and the members, calls, operators, names and struct
+The grammar's `Slot[Counter]` fields (`Local`, `Jump`, `Pattern`, and the members, calls, operators, names and struct
 literals) generate `numberSlots`, which numbers the nodes of each kind from 1 so that a table for those kinds could be a dense
 array; no table uses it yet. Reading an entry that does not exist (a node of a kind with no table, or an expression that was
 never typed) is an internal error and not a default.
@@ -2275,7 +2270,7 @@ what a later pass such as reference counting or an optimization changes.
 - A function's IR is made by an `ir.Builder`, which collects the instructions in the order they are emitted, whichever block
   they are for, and `finish` lays them out block after block (a block nothing reaches is dropped and the others are numbered
   from 0). A failure edge into a block that another edge also enters, such as the two guards of a cast that share one failure,
-  gets a block of its own at the end that jumps there, so the verifier's last rule holds of all lowered IR. A `when` body and a closure's body are each an `IrFunction` of its own in `bodies` of the function around it.
+  gets a block of its own at the end that jumps there, so the verifier's last rule holds of all lowered IR. A behaviour's body (a service's message) and a closure's body are each an `IrFunction` of its own in `bodies` of the function around it.
 - `--emit-ir` prints a module's IR (`ir.moduleIrText`).
 - **Spans.** A build that writes debug info (`Project.keepsSpans`) keeps the source position of each instruction in a column beside the
   instructions, `IrFunction.spans`, by instruction index, never in the record: one word, the module, the offset in its text and the
@@ -2305,7 +2300,7 @@ what a later pass such as reference counting or an optimization changes.
 | arithmetic | `bin` (add, sub, mul, div, mod, and, or, xor, shl, shr; `.u` for unsigned; checked ones have an `else` block), `cmp`, `neg`, `not`, `bswap` (the eight bytes reversed), `rotl` and `rotl32` (a word, or its low 32 bits with the rest 0, turned left by a constant: what `(x shl k) or (x shr (64 - k))` and the same of 32 bits masked to them fold to, the latter only of an `x` whose bits above 32 its definition shows are 0; `rol` on x64, `extr` on arm64), `ctz` (the count of trailing zeros, 64 of 0; `tzcnt` on x64, `rbit` then `clz` on arm64), `carry.sum`, `carry.carry`, `carry.difference` and `carry.borrow` (of `left + right + carry in`, or `left - right - borrow in`, an in that is not 0 counting as 1: the word, or the carry or borrow out, 0 or 1; `__Builtins.addWithCarry`, `addCarryOut`, `subtractWithBorrow` and `subtractBorrowOut`, library tier. A word and its out of the same three words later in the block are one `add`/`adc` or `sub`/`sbb` on x64 and `adds`/`adcs` or `subs`/`sbcs` on arm64, the out taken by `setb` or `cset`; a word whose in is the out of the pair just before it, with only constants between, reads it from the carry flag, so a chain is one add and then adds with carry; an in of 0 is a plain add, and any other is put in the flag by `neg` of a copy on x64 and a compare on arm64), `guard` |
 | collections | `length.array`, `length.string`, `bounds`, `elemaddr`, `elem`, `byte.array`, `byte.string`, `word.8` to `word.64`, and in a native build's passes after inlining `buffer`, `elemat`, `elemaddrat`, `byteat` (see "The primitives in the IR") |
 | floats | `fadd`, `fsub`, `fmul`, `fdiv`, `fcmp`, `fsqrt`, `fround`, `ffloor`, `fceil`, `itof` (`.u` for unsigned), `ftoi` (see "Floats") |
-| calls | `call`, `runtime` (a runtime entry, with the `routine` a cown's entry stores), `alloc`, `when`, `async` (see "Coroutines: async and await"), `callvalue` (see "Function values in the IR") |
+| calls | `call`, `runtime` (a runtime entry, with the `routine` it stores to call later), `alloc`, `when` (a service's message, see "Frozen values and the engine under services in the IR"), `async` (see "Coroutines: async and await"), `callvalue` (see "Function values in the IR") |
 | function values | `closure`, `funcvalue` (see "Function values in the IR") |
 | interface values | `box`, `framebox`, `callwitness`, `istype` (see "Interface values in the IR") |
 | ownership | `drop`, `dropslot`, `dropat`, `move`, `moveat`, `copy` (see "Drops") |
@@ -2416,8 +2411,8 @@ declared as an instance over its record's type parameters (`Wrapper with T`) is 
 info takes every one of its answers from it by matching on all of them; the lowering still asks `heldInPlace`,
 `inlineFieldWords` and `ast.packsByte` directly, and must agree with it.
 Every other holder keeps the value as a managed word, the address of a box of its words that it owns, as every record was
-held before: a payload, a half of a map's pair, a capture of a closure or a
-behaviour, an argument of a message, the contents of an interface value, a frozen value or a cown, and an argument that a
+held before: a payload, a half of a map's pair, a capture of a closure, an argument
+of a message, the contents of an interface value or of a frozen value, and an argument that a
 parameter consumes, since a callee may keep what it consumes past the caller's frame (a coroutine, a behaviour): the value
 goes into the holder as a copy of its words into a new box (`boxed`), is read from it as the box's address, which is the address of
 its words, and leaves it, by a remove, a take or the start of a function that consumes it, as a copy in a frame area and a
@@ -2529,58 +2524,49 @@ words, the length, the capacity and the address of its elements, which are 8-byt
 `rt.array.remove` hands the element it removes to the caller, who owns it. `rt.array.fill` appends a number of copies of a word that needs no copy of its own, and `rt.bytes.fill` of a byte, each making the room once and writing it in one pass, sixteen bytes to a store: an array of a scalar that `create(n)`, `resize`, `filled`, `growFilled` or `refill` makes or grows, and the words of a buffer of groups, are that one call, and so are the zeroed elements of an array of Strings (`rt.strs.fill`) or of records held in place (`rt.recs.fill`), whose zero is all zero bytes too (`ir.arrayFillZero`). Only an element that has a copy of its own (a String, a record, anything managed) is filled one copy at a time. `rt.array.shrink` sets the length of an array or a byte array and keeps the buffer: `clear` and `truncate` of an element that needs no drop are that one call, and of an element that owns something they drop each element in place, last first, in one loop in the IR (`arrayShrinkTo`), and then call it. A byte array has the same three words, with a buffer
 of one byte to an element; its copy and drop routines copy and free the buffer whole.
 
-### Frozen values, cowns and behaviours in the IR
+### Frozen values and the engine under services in the IR
 
-A frozen value and a cown are boxes with a count of owners, so they are the one kind of value that more than one place owns
+A frozen value is a box with a count of owners, so it is the one kind of value that more than one place owns
 (`internal/builtingen/table.go`):
 
 | Entry | Does |
 |---|---|
 | `rt.frozen.freeze(v)` | moves `v` into a new box with a count of 1 |
 | `rt.frozen.get(f)` | lends what `f` holds, valid while `f` is held: how every read through a frozen value begins |
-| `rt.share(f)` | the same box, with the count raised by 1: another owner, which is `share` and the `clone()` of a frozen value or a cown |
-| `rt.cown.new(v)` | moves `v` into a new cown with a count of 1; with `routine d` the cown also stores the destructor `d`, which ends `v` when the count reaches 0 instead of a drop |
+| `rt.share(f)` | the same box, with the count raised by 1: another owner, which is `share` and the `clone()` of a frozen value |
 
-Dropping an owner (`drop`, `dropslot`, `dropat` of a `frozen with T` or `cown with T`) lowers the count by 1, and the box is
-freed with what it holds when the count reaches 0. A scalar can be held (`cown with Count`, `frozen with T` with `T` a scalar in
-an instance of a generic).
+Dropping an owner (`drop`, `dropslot`, `dropat` of a `frozen with T`) lowers the count by 1, and the box is freed with what
+it holds when the count reaches 0. A scalar can be held (`frozen with T` with `T` a scalar in an instance of a generic).
 
-A `when` is one instruction, `when body cowns [%a, %b] captures [%c]`. The cowns are read, not moved, and each gains a count of
-its own for as long as the behaviour is waiting or running. Each capture is a value that moves in: a managed one was moved out
-of its owner by the instruction before, so it is in flight. **The body is a function of its own**, in `IrFunction.bodies` of
-the function around it and printed after it: its parameters are the access to each cown's value (an address, as a `mutates`
-parameter has), then the captures, which it owns as a `consumes` parameter does and drops at its end. It returns nothing, and
-nothing waits for it. Its name is the enclosing function's with `$when` and a number, in source order (`transfer$when0`,
-`swap[String]$when0` in an instance, `outer$when0$when0` for one inside another; `ast.behaviourName`), so a generic function that
-holds a behaviour has one for each instance, lowered with the instance's type arguments.
+**Native.** `rt.frozen.freeze` is a function of `runtime/frozen.maxon`: one allocation and the stores of the header and the
+value, whatever the value holds (layouts `frozen*Offset` of `internal/abigen`). `rt.frozen.get` is written in place by the
+backend, a load of the box's value that leaves the count alone, so a read or a borrow through a frozen value costs nothing
+more. `rt.share` (and the copy routine of `frozen with T` and of a function type, `backend.copyShared`) adds 1 to the count
+with one `lock xadd`. The drop routine of `frozen with T` (`backend.dropFrozen`) subtracts 1 with one `lock xadd`, and the
+owner that found 1 there frees the box and then drops the value with the drop routine of `T`. A string literal owns
+nothing inside a frozen value either, since dropping it is the string's drop.
 
-**Native.** All of it has native code. `rt.frozen.freeze` and `rt.cown.new` are functions of `runtime/frozen.maxon`: one allocation and
-the stores of the header and the value, whatever the value holds (layouts `frozen*Offset` and `cown*Offset` of
-`internal/abigen`). `rt.frozen.get` is written in place by the backend, a load of the box's value that leaves the count
-alone, so a read or a borrow through a frozen value costs nothing more. `rt.share` (and the copy routine of
-`frozen with T`, `cown with T` and a function type, `backend.copyShared`) adds 1 to the count with one `lock xadd`. The
-backend passes `rt.cown.new` the address of the code of the instruction's routine, or 0, as a second word, stored as the
-cown's `ending`. The drop routine of `frozen with T` and of `cown with T` (`backend.dropFrozen`, `dropCown`) subtracts 1
-with one `lock xadd`, and the owner that found 1 there frees the box and then ends the value, which is the order the
-interpreter frees them in: the cown's `ending` with the value when it has one and the value is there, else the drop
-routine of `T`. A string literal owns nothing inside a frozen value either, since dropping it is the string's drop.
+**The engine under services.** A service's message runs as a **behaviour** of Verona's behaviour-oriented concurrency
+(Cheeseman et al., OOPSLA 2023) on the service's record, the runtime's cown, whose value is the state (see "Services").
+Every send, reply, factory run, stop and posted message lowers to one instruction, `when body cowns [%record] captures
+[%a, %b]` (`self/ir/services.maxon`), which a program does not write. Each capture is a value that moves in: a managed one
+was moved out of its owner by the instruction before, so it is in flight. **The body is a function of its own**, in
+`IrFunction.bodies` of the function around it and printed after it: its parameters are the address of the state, as a
+`mutates` parameter has, then the captures, which it owns as a `consumes` parameter does and drops at its end. It returns
+nothing, and nothing waits for it. Its name is the enclosing function's with `$when` and a number, in the order the bodies
+are made (`ast.behaviourName`).
 
-A `when` allocates the behaviour's **record** (`backend.emitWhen`; layouts `behaviour*Offset` and `request*Offset`
-of `internal/abigen`): `pending`, `run` (the address of the body's thunk), `n` (how many cowns it names), `n` request slots
-`{cown, next, blocked, owner}` that the runtime fills in, then the cowns in source order and the captures, a word each,
-which move into the record. It hands the record to `rt.cown.acquire` (`runtime/cown.maxon`, Verona's two-phase protocol,
-Cheeseman et al., OOPSLA 2023): the slots are sorted by cown address (the same cown twice traps with
-`a behaviour names the same cown twice`, as the interpreter does), the behaviour takes a hold on each cown, and in
-address order each slot is exchanged into its cown's `tail`, waiting out a predecessor that is still queuing before it
-links behind it; once queued on all of them, one locked add on `pending` of the cowns acquired at once, plus 1 for the
-queuing, leaves it runnable or waiting for the releases of the behaviours ahead of it, and whoever brings `pending` to 0
-pushes it on its own thread's queue (`schedPush`). There is no lock word: a cown's queue is the chain of request slots.
-The **thunk** (`run <body>`, `backend.emitBehaviourThunk`, written with each behaviour body) calls the body with the
-address of each cown's `value` and the captures, which the body drops as it drops `consumes` parameters; then
-`rt.cown.release` hands each cown to the slot linked after it (or sets its `tail` back to 0 by a compare-exchange when
-none is), lowering that behaviour's `pending`; then the thunk drops the behaviour's hold on each cown in source order,
-which may end a cown and run its destructor on that worker, and frees the record. Behaviours that one thread schedules
-on one cown run in that order; behaviours on disjoint cowns run in parallel.
+The instruction allocates the behaviour's **record** (`backend.emitWhen`; layouts `behaviour*Offset` and `request*Offset`
+of `internal/abigen`): `pending`, `run` (the address of the body's thunk), `n` (how many cowns it names, which a service's
+message makes 1), `n` request slots `{cown, next, blocked, owner}` that the runtime fills in, then the cowns and the
+captures, a word each, which move into the record. It hands the record to `rt.cown.acquire` (`runtime/cown.maxon`): the
+slot is exchanged into the record's `tail`, and the behaviour is runnable at once when the service was idle, or else
+when the release of the behaviour ahead of it finds it linked. There is no lock word: a service's mailbox is the chain of
+request slots. The **thunk** (`run <body>`, `backend.emitBehaviourThunk`, written with each behaviour body) calls the body
+with the address of the state and the captures; then `rt.behaviour.release` hands the service to the slot linked after it
+(or sets its `tail` back to 0 by a compare-exchange when none is); then the thunk drops the behaviour's hold on the
+service, and frees the record. Messages that one thread sends to one service run in that order; messages to different
+services run in parallel.
 
 ### Function values in the IR
 
@@ -2609,7 +2595,7 @@ same box; dropping one subtracts 1, and the last runs the closure's drop routine
 the same two routines (`backend.dropClosure`, `copyClosure`), and the drop routine of a closure's captures is made with its
 body (`backend.emitCaptureDrop`), named `captures` and the body's symbol, since its types are the body's and no function
 type names them. Natively the count is stepped by one locked add (`lock xadd`), as a frozen value's is: a function value
-is immutable, so a copy of it may reach another thread, as the capture of a behaviour will.
+is immutable, so a copy of it may reach another thread, as the argument of a message will.
 
 ### Interface values in the IR
 
@@ -2659,7 +2645,7 @@ interpreter and native code free exactly there.
 | `drop %r T` | the value in a register: a temporary that nothing took, an element removed and discarded, the value given to `array.filled` |
 | `%r = move s2` | reads a slot and leaves it empty: a whole local that moves (a binding, a `consumes` argument, a return, a field, a branch of a conditional) |
 | `%r = moveat %a` | reads the value at an address and leaves it empty: the payload that leaves the box of a union that `match consumes` takes apart, the String that leaves each element of the array `Directory.list` gives, for the `FilePath` made of it to take its place, and the value that `exchange` takes from a place |
-| `%r = copy %s T` | a deep copy of the owned value in `%s`, which stays where it is: a new box for each record, union and array inside it, a new string for each string that is not a literal, and another owner of the same box for a frozen value or a cown |
+| `%r = copy %s T` | a deep copy of the owned value in `%s`, which stays where it is: a new box for each record, union and array inside it, a new string for each string that is not a literal, and another owner of the same box for a frozen value |
 
 `T` is the type with an instance's type arguments applied, so the backend can call the drop routine of that type. Dropping a value
 drops what it owns, deeply by type: the fields of a record, the payload of a union, the elements of a primitive. A borrow is never
@@ -2799,7 +2785,7 @@ nothing.
 
 ### The interpreter
 
-`self/interp` runs the IR of a whole program, with the primitives written in Maxon (an array; a frozen value and a cown, with
+`self/interp` runs the IR of a whole program, with the primitives written in Maxon (an array; a frozen value and a service's record, with
 their counts) and a simulated scheduler of
 behaviours, and tracks the heap as the memory model describes it. It is for tests and development: it is never part of a
 compiled program, and the driver reaches it only from `minimaxon interp`, the test runner and `fuzz`. It has no types; it works
@@ -2809,7 +2795,7 @@ output and exit code are its own, a violation exits with 4 and a program that ou
 
 - **What it records.** Every heap value's owner (the place that holds it) and whether it was freed; every address with the
   version of its structure; and the borrows that a call is waiting to use. A place has one owner, so storing a value that is
-  already owned is an error, and so is overwriting a value that the place owns. A frozen value and a cown have many owners: it
+  already owned is an error, and so is overwriting a value that the place owns. A frozen value and a service's record have many owners: it
   records the places that hold one, and a count. A cell (a place), an object (a value), a frame and a thread are handles that
   index the columns of the `Vm`. A frame that returns gives its handle to the next call and its slots to the next frame of
   its function, so a run holds what its running calls need and not every call it made; an address of a slot holds the
@@ -2835,8 +2821,8 @@ output and exit code are its own, a violation exits with 4 and a program that ou
   nothing. `test specs --interpret` (the gate's spec run passes it) runs each spec test that passes under the interpreter too, but for one that sets the processor count or the preemption (`<!-- procs: N -->`, `<!-- preempt: ... -->`), whose subject is the native scheduler, or one with a `<!-- native: reason -->` line (a compute-heavy library's, which the interpreter runs too slowly),
   compiled uncached since the cache keeps a library module as code, and fails it for a proven access out of range or a read of an empty slot alone: its output and exit code are the executable's to give, and the rules of the memory model are the corpus's to hold programs to. The interpreter
   acts in the directory it runs in, so the gate starts the run from a scratch directory
-- **Threads.** `main` is the first thread; a `when` makes a behaviour that is queued on each cown it names, in the order
-  behaviours were scheduled, and that becomes a thread once it is first in all of those queues. A thread is a stack of frames
+- **Threads.** `main` is the first thread; a message makes a behaviour that is queued on its service, in the order the
+  messages were sent, and that becomes a thread once it is first in that queue. A thread is a stack of frames
   that a loop runs only while the scheduler has given it the turn, so exactly one thread executes at any moment and a run is
   deterministic for a **seed**: the scheduler picks the next thread at random among every thread that has started and every
   behaviour that can start, and a thread keeps the turn for a random number of instructions (up to 2, 8 or 64, chosen at random
@@ -2851,7 +2837,7 @@ output and exit code are its own, a violation exits with 4 and a program that ou
   behaviour) are. A wait (an await, `awaitAny`, a sleep, the wait of a drop that cancelled a promise) parks the thread at its
   instruction, which runs again once the thread is readied and holds its strand. A promise is an object whose contents are
   a row of the Vm: what the coroutine's function or the message's handler gave, which the await takes, and its cancel,
-  which keeps a coroutine that has not started from calling its function and ends the sleep it is in. A service is a cown
+  which keeps a coroutine that has not started from calling its function and ends the sleep it is in. A service is a record
   with the runtime's gate (capacity, the messages sent and not started, closed), and its messages are behaviours. Time is a
   **simulated clock**: a sleep sets a timer on it, and when no thread can run the scheduler moves the clock to the earliest
   timer, so a run of sleeps takes no time and wakes threads in the order of their deadlines (those due at once in the order
@@ -2859,17 +2845,17 @@ output and exit code are its own, a violation exits with 4 and a program that ou
   its service that no send queued, queued by its timer's fire, a cancel or a watched service's end (`posted.maxon`): its start
   takes no place in the gate, a mark counts it while it is queued, and a cancel, a reset or a rearm drops a fire that is queued
   and has not started. Timers due at once fire in the order they are due, then in the order they were armed. Members of one
-  strand reach each other's data, and a coroutine reaches the cowns its root's behaviour holds.
+  strand reach each other's data, and a coroutine reaches the state its root's message holds.
   When no thread can run and no timer is set while a thread waits or a behaviour is queued, the run is a **deadlock**, reported
   as a violation that names each waiting thread and where it waits. The tests are in `strands.maxtest`.
-- **Who owns what.** A value belongs to the thread whose frame holds it, to the cown whose value it is part of, or to a frozen
-  value, found by following owners up to a slot, the value of a cown or the contents of a frozen value; a value that nothing
-  owns yet belongs to whoever holds it. Touching a value that belongs to another thread, or to a cown while the thread has no
-  behaviour that holds the cown, is a **data race**; changing anything that is part of a frozen value is a **change to a frozen
-  value**; and a frozen value or a cown whose count is wrong is a **reference count** violation (freed while a place or a waiting
-  behaviour still holds it, or lowered below 0). One that is still live at the end is a leak, as any value is. Handing a
-  behaviour a value that its scheduler still owns is a data race at the `when`. None of this is tracked until the first `freeze`,
-  `cown` or `when` runs, so a program without them pays a branch.
+- **Who owns what.** A value belongs to the thread whose frame holds it, to the service whose state it is part of, or to a
+  frozen value, found by following owners up to a slot, a service's state or the contents of a frozen value; a value that
+  nothing owns yet belongs to whoever holds it. Touching a value that belongs to another thread, or to a service while the
+  thread runs no message of it, is a **data race**; changing anything that is part of a frozen value is a **change to a frozen
+  value**; and a frozen value or a service's record whose count is wrong is a **reference count** violation (freed while a
+  place or a waiting message still holds it, or lowered below 0). One that is still live at the end is a leak, as any value
+  is. Handing a message a value that its sender still owns is a data race at the send. None of this is tracked until the
+  first `freeze`, send or spawn runs, so a program without them pays a branch.
 - **The race oracle** (`race.maxon`) checks the checker's claim that an accepted program has no data race inside one owner:
   a parallel loop's body writes only its own element, and a value lent to an async call is not used before the await. It
   is a vector-clock detector (FastTrack's): every read and write of a place by an instruction, and every change and read of
@@ -2884,12 +2870,12 @@ output and exit code are its own, a violation exits with 4 and a program that ou
   time (a parallel loop over a large array: 690 ms to 740 ms) and nothing otherwise, so the test runner, the spec run, the
   oracles of `fuzz` and `fuzz --services` run it and `interp` only with `--race`. The tests are in `race.maxtest`, on
   traces of accesses and on IR that uses a lent place before its await.
-- **A cown's destructor.** A count that reaches 0 can happen deep inside freeing a record or an array that holds the reference,
-  where a call cannot be made. The interpreter takes the value out of the cown, frees the cown, and appends (destructor, value) to
+- **A service's finish.** A count that reaches 0 can happen deep inside freeing a record or an array that holds the reference,
+  where a call cannot be made. The interpreter takes the state out of the service's record, frees the record, and appends (finish, state) to
   a list; once the instruction that dropped has finished, the thread that ran it calls the destructors in list order, which is
   the order of the frees, so it is deterministic (`interp --frees` lists them, on standard error).
 - **Traps** behave as the executable does: `rt.panic`, an index out of range, a stale slot key, a collection ended with `dropEmpty`
-  while it holds an element and a behaviour that names one cown twice write to standard error and exit with 1; the same
+  while it holds an element write to standard error and exit with 1; the same
   standard output and the same exit code. A program that uses what the native runtime does and the interpreter does not model
   (an array's capacity, deleting a directory, a child's input) ends the run as `unmodelled`, which `interp` exits with 6 and
   the corpus fails, and the spec run leaves as it is. A trap is not a violation (an index that a check rejects is a trap; one that no
@@ -3358,7 +3344,7 @@ scheduler"). A thread the runtime makes starts at `rt.threadStart`, which `Creat
 context: it saves the registers Win64 keeps that the internal convention does not (`rsi`, `rdi`) and the one it holds
 the context in (`rbx`), keeps the fault handler's stack (`SetThreadStackGuarantee`), stores the
 context with `TlsSetValue` and calls the runtime's `workerMain` with it. `abigen` also has the layouts of a frozen
-value's box, a cown and a behaviour's record with its request slots, the scheduler's record, a processor, a green thread's
+value's box, a service's record, a behaviour's record with its request slot, the scheduler's record, a processor, a green thread's
 record, a pooled stack and a thread's block.
 
 **Threads on Linux.** The context of a thread is the word that its `fs` points at, as maxon's runtime keeps its slot block: the entry
@@ -3507,7 +3493,7 @@ has exited, is then waited for, which returns at once.
 whether a program runs the scheduler (`SchedulerChoice`): it marks the live code from the entry as for a program of one
 thread, with each of the scheduler's routines that code outside it names linked to its single-thread form, and the
 program uses the scheduler when that code reaches `rt.stackSwitch`. Running a green thread and leaving one are the only
-switches of a stack, so a `when`, an `async` call, an `await`, `sleep`, `Scheduler.yield()`, a run of a child process (its pipes and its exit are waited for on green threads) and whatever comes to start
+switches of a stack, so a send, an `async` call, an `await`, `sleep`, `Scheduler.yield()`, a run of a child process (its pipes and its exit are waited for on green threads) and whatever comes to start
 or park a green thread reach it, in whichever function or module they are, and nothing else does: printing, files,
 the environment, allocation, `Process.setExitCode`, `Scheduler.processorCount()`, panics and the leak count
 do not. `Scheduler.counters()` is a witness of its own (`rt.schedCounter`): asking for the scheduler's counts installs it,
@@ -3651,7 +3637,7 @@ edit to `runtime/` rebuilds everything.
   whose type has maxon's iteration protocol (a type of the program, a type parameter through its bounds, an interface
   value through what its interface requires), `for (i, x) in xs.enumerated()` over any of these with the index of each element, `for (k, v) in m` over the library's `Map`, whose iterator lends each entry, and `for c in E.allCases` (see "Primitives"), `parallel for` over a range, an `Array` or its `enumerated()` (see "The parallel loop"), `match` as a statement or expression
   (case, literal, range and string patterns, `or` alternatives, `default`, `panic` arms, `default throws E`, and `stmt and fallthrough`), `break`/`continue`
-  with labels, `return`, `when` (a behaviour, in the library tiers only, see "Immutable values, cowns and behaviours"), `await p` of a promise of a
+  with labels, `return`, `await p` of a promise of a
   function that returns nothing, and a `try` block with or without a handler (see "Checked arithmetic").
 - `async f(args)` and `await p`, `Promise with T` and `Promise with (T, E)`, `sleep(ms)` and `Scheduler.yield()` (see
   "Coroutines: async and await").
@@ -3698,17 +3684,17 @@ edit to `runtime/` rebuilds everything.
   `static function int(...)`, `x.with(n)` and `Log.int(key, value: v)` are code. An operand may be one too, which reads
   a parameter or calls a function so named, except a keyword that starts an expression or a statement (`true`, `false`,
   `self`, `panic`, `match`, `function`, `sizeof`, `countof`, `not`, `async`, `await`, `try`, `let`, `var`, `if`, `while`,
-  `for`, `when`, `throw`, `return`, `break`, `continue`, `_`), which keeps that meaning there, and `end`, which a reader
+  `for`, `throw`, `return`, `break`, `continue`, `_`), which keeps that meaning there, and `end`, which a reader
   could not tell from the end of a block: a parameter named by one of these is declared but not read. Not yet: reading
-  a parameter named by `let`, `var`, `if`, `when`, `throw`, `return`, `break` or `continue`, which maxon's parser reads
+  a parameter named by `let`, `var`, `if`, `throw`, `return`, `break` or `continue`, which maxon's parser reads
   as the name wherever an operand stands (it refuses only `while`, `match`, `for`, `end` and `otherwise`, as `E2015`). A case of an enum or a union may be named by a keyword, as in Maxon: in the case list a
   keyword followed by the end of its line, a raw value or a payload is a case (`function`, `end`), where one followed by
   a name starts a method, an arm names it before `then`, `gives`, `or`, `panic` or its bindings, and the list and the arms
   are indented, so the `end` of the declaration or the match is never read as one. A variable, a field and a type are not
   named by a keyword, as in Maxon, apart from `from` and `to`, which are names wherever a name is.
-- Built in: `print`, `printError`, `panic` (which takes a string literal or an interpolated string), `freeze`, `share`, `thaw`, `cown` (also `cown(x, dropWith: d)`, in the library tiers only), `exchange`, the OS functions of maxon's stdlib (see "The OS"), the float functions (see "Floats"), the aliases `ExitCode`, `Count`,
+- Built in: `print`, `printError`, `panic` (which takes a string literal or an interpolated string), `freeze`, `share`, `thaw`, `exchange`, the OS functions of maxon's stdlib (see "The OS"), the float functions (see "Floats"), the aliases `ExitCode`, `Count`,
   `ElementIndex` (an index that a `Count` goes where one is taken, and the other way only by `as`), `FullRangeInt`, `FullRangeFloat`, `Byte`, `ByteArray` (`Array with Byte`), `ByteArrays` (`Array with ByteArray`), `StringArray` (`Array with String`), the limits of the sized integers as constants (`u64.max`, `i32.min`, ...), the `String` methods `byteLength()`, `byteAt(index)`, `sliceBytes(start, endPos: end)` and `toByteArray()` and the static `String.from(bytes)`, and maxon's `isEmpty`, `equals`, `append`, `count`, `contains`, `startsWith`, `endsWith`, `findFirst`, `findLast`, `startIndex`, `endIndex`, `slice`, `sliceLength`, `replace`, `replaceFirst`, `trim`, `trimStart`, `trimEnd`, `toLower` and `toUpper` with the type `StringIndex` (`charIndex()`, `bytePos()`) and the error `StringError`, the enums `ArithmeticError`, `ArrayError`, `MapError` and `IterationError`, the interface `Error`, and the generic types `Array`, `FixedArray`, `Map`, `List`, `SlotMap`, `SlotKey` (see "Primitives") with `sizeof(T)` and `countof(T)`,
-  `frozen` and `cown` (see "Immutable values, cowns and behaviours"). Every built-in is public, so a public signature names
+  `frozen` (see "Immutable values"). Every built-in is public, so a public signature names
   one. The rest of the stdlib is the library source of `stdlib/` (see "Modules"), and there is no `Option`: a
   program that wants one declares a generic union (`union Option uses T`).
 
@@ -4046,7 +4032,7 @@ itself, as in `if a > 5 and reset(a)`. Before a loop is walked, a scan of its bo
 every way the walk would see a place change, by the same classifier (`self/check/loops.maxon`): an assignment, a
 `mutates` or `sets` argument, a receiver a call takes to change (by its row's `Count` effect, or a change of everything
 in it), a closure made that captures a local to change it, a walk of a drain, in the loops nested in the body too; a
-call of a function value, an `await` and a `when` are opaque and forget whatever may be assigned. At the top, a local the
+call of a function value and an `await` are opaque and forget whatever may be assigned. At the top, a local the
 body writes has its type's span again; a count the body only grows keeps its lowest and the relations it lies above, one
 it only shrinks its highest and the relations it lies below; anything else the body touches, or that holds or lies inside
 what it touches, is forgotten. The effects are summed over every statement whatever path runs it, so what is kept holds
@@ -4207,7 +4193,7 @@ type-parameter type has one owner; every other access is a borrow that cannot ou
   word, lowered as before.
 - **A `let` bound to a borrowed result borrows it** (`check.bindsLent`): `let t = s.trim()` or `let e = entryOf(table)`
   binds the place, or the view (see "Text"), with no copy, and owns nothing, so nothing drops at its end. It is read as a
-  `let` parameter is: moving it anywhere is `E3900`, whose fix is `.clone()`, and a behaviour cannot take it (`E3909`). For
+  `let` parameter is: moving it anywhere is `E3900`, whose fix is `.clone()`. For
   its scope it holds what the call lends from, so changing or moving that is `E3186`, whose fix copies what the `let` is
   bound to. Each place lent must outlive the statement: one made there, such as `name().trim()`, is `E3927`, fixed the
   same way; a literal and a constant outlive it. A result lent from such a `let` lies in what the `let` holds, so it holds
@@ -4234,8 +4220,8 @@ type-parameter type has one owner; every other access is a borrow that cannot ou
   "Primitives"), and two places overlap when one is a prefix of the other (`a` and `a.f`; `a.f` and `a.g` do not;
   `a[i]` and `a[j]` do, for every index). An argument passed `mutates`, `consumes` or `sets`
   must not overlap any other argument of the call, receiver included (`E3186`). The rule applies to every
-  argument that names a place, scalars too, except that a value a `consumes` parameter copies (a scalar, a frozen value
-  or a cown) is read there as a `let` argument is, so `m.upsert(i, value: i)` is fine. An argument that is a borrowed place stays borrowed while the later
+  argument that names a place, scalars too, except that a value a `consumes` parameter copies (a scalar or a frozen
+  value) is read there as a `let` argument is, so `m.upsert(i, value: i)` is fine. An argument that is a borrowed place stays borrowed while the later
   arguments are evaluated, and so does the target of an assignment while its value is, so a call nested there that
   changes an overlapping place is refused too (`E3186`). An operand is evaluated to a value before a later operand's
   `mutates` access begins, left to right, so an operand that only reads the place first, `sum(s.byteLength(), b: put(s))`
@@ -4308,8 +4294,7 @@ brand, since a value it writes there fits the variable. A conditional of a brand
 brands it is `E2028`. A message names a function type by its brand where only the brands differ, and by its shape
 (`fn(Count) returns Count`) where more does, as Maxon's do.
 
-**What a closure captures.** A closure's body is a function of its own, checked as a behaviour's is (see "Immutable
-values, cowns and behaviours"), that sees the variables around it by capturing them when the closure is made. A closure
+**What a closure captures.** A closure's body is a function of its own that sees the variables around it by capturing them when the closure is made. A closure
 never copies what it captures on its own:
 
 | Captured | Effect |
@@ -4337,7 +4322,7 @@ an element, a call's result) holds none. A value that holds a borrow may be call
 (which ends with its scope, inside the scope of what it borrows), given on by a conditional or a cast, captured by a
 closure that does the same, and passed to a parameter that borrows it. Storing it in a field, an element or a payload,
 returning it, assigning it to a variable declared before it, passing it to `consumes`, copying it with `clone()`,
-capturing it in a behaviour (`when`), and passing it where a type parameter stands (a parameter whose declared type is a
+and passing it where a type parameter stands (a parameter whose declared type is a
 type parameter of the callee, whatever its convention: the generic code, checked once, may store, clone or return what it
 is given there) are `E3925` at the place it escapes, naming the captured borrow and the fix: clone the
 value into a local first (`let copy = value.clone()`) and capture that. `minimaxon fix` writes it for a borrowed parameter of
@@ -4532,8 +4517,7 @@ end 'wrap'
   are `E3114`) and what every type has: move and a borrow under any convention (a drop needs `Droppable`, see "Capabilities and
   destructors"). `clone()` only if the parameter is
   bounded by `Copyable` (`where T implements Copyable`, `E3918` otherwise). Nothing else: no field, no operator, no
-  `match`, no interpolation. A `T` has only its bounds, so copying it and letting it die each need one, and a `T` that
-  is not `Droppable` cannot go into a `cown` there, because it has no destructor to name.
+  `match`, no interpolation. A `T` has only its bounds, so copying it and letting it die each need one.
 -  **Ownership over `T`.** A value of a type parameter is owned, movable and not a scalar, whatever `T` is instantiated
   with, so every rule of "Ownership" applies to it unchanged and an instance cannot break what was checked once. Binding
   it, passing it to a `consumes` parameter, returning it or storing it moves it (`E3102` after); a `let` or `mutates`
@@ -4654,14 +4638,14 @@ end 'main'
   any instance is. A parameter written with an interface type is a value of it, whatever the argument: a method and a
   requirement take no type parameters of their own, so one mechanism serves functions, methods and requirements.
 - **Crossing.** An interface value crosses between threads as the value in its box does: it is frozen, sent in a message
-  or a reply, held by a cown, taken by a behaviour and read by the iterations of a `parallel for`. Putting a value in one
+  or a reply, and read by the iterations of a `parallel for`. Putting a value in one
   asks what a message's argument asks (`ast.unsendable`, see "Services"), so a value that holds a promise is `E3919`, as
   one that holds a borrow is `E3927`; what the box holds is judged there and never again, and a function value in it
   crosses, which a message can call only through the interface's methods (`E3221`, unless the interface requires service, see
   "Services"). A frozen interface value is read as
   any frozen value is: a call of a method whose receiver is `let` reads the frozen box and writes nothing. In generic
   code the check cannot see what a type parameter holds, so each instance is judged at its own type arguments where it
-  boxes a value of a type that mentions one (`ir.requireBoxCrossing`), as `freeze` and `cown` are, and refused there as
+  boxes a value of a type that mentions one (`ir.requireBoxCrossing`), as `freeze` is, and refused there as
   `E3919`.
 
 ### Tuples
@@ -4769,7 +4753,7 @@ A `Txn` has no copy and no drop, so every path that makes one ends it with `comm
 
 `Copyable` and `Droppable` are structural: a type never says it has one (`implements Copyable` on a declaration is
 `E3921`), it says what removes it. `Copyable` is lost by `is noncopyable` or by a part that lacks it; a part is a field,
-a union payload, an element of an `Array` or a `List`. A `frozen`, a `cown` and a
+a union payload, an element of an `Array` or a `List`. A `frozen` and a
 `SlotKey` have both whatever they hold, so the loss stops there. A generic type is judged per instance (`Box with Socket`
 is not `Copyable`, `Box with Count` is), and a type parameter has a capability only by bound; `Copyable` includes
 `Droppable`. A type that declares a destructor, a method whose receiver is `destructs self`, loses both, and so does
@@ -4789,7 +4773,7 @@ can say where it comes from and how to get it back. Every copy decision goes thr
   any number of times).
 - Built-ins state what they need as a bound on their signature, checked like any other (`E3017`): `thaw` needs a
   `Copyable` content because it copies it, and `array.filled` needs a `Copyable` element, a bound on the method that
-  `Array with T` adds to its own parameter. `freeze` and `cown(x)` need a `Droppable` content, because the last owner
+  `Array with T` adds to its own parameter. `freeze` needs a `Droppable` content, because the last owner
   drops it.
 - **An implicit drop needs `Droppable`.** These drop a value, and each is `E3919` when its type lacks `Droppable`: the end
   of a scope that still holds an owned local, a `consumes` parameter, a `consumes self` or a payload bound by `match
@@ -4822,13 +4806,6 @@ can say where it comes from and how to get it back. Every copy decision goes thr
   borrows the payload from `x`. Lowering moves each payload out of the box with `moveat` and drops the box alone.
 - `exchange(place, value: v)` moves `v` into a place (`mutates`) and gives back what was there, so a place that holds
   a value that cannot be dropped can still be replaced.
-- **A cown's content.** `cown(x)` drops the content with the last reference, so it needs `Droppable`. A content that has
-  destructors says how it ends instead: `cown(t, dropWith: rollback)` names a destructor of `t`'s type that takes
-  nothing else and returns nothing, as a method name (a method is not a function value), and the
-  thread that drops the last reference runs it. `dropWith:` on `Droppable` content has nothing to decide, and naming
-  anything but such a destructor is `E3921` too. This is the only place a destructor runs without being called.
-- **Behaviours.** The captures move into the body, so a captured value that is not `Droppable` is ended there like any
-  owned local.
 - **Closures.** A closure drops what it owns with its last copy, so a value it owns must be `Droppable` (`E3919`); what it
   borrows it does not drop.
 - A message that would have the reader write `.clone()` suggests it only for a type that has `Copyable`; for another it
@@ -5594,45 +5571,20 @@ records that have no fields (`internal/builtingen/table.go`), so a program calls
   the same rules. The interpreter runs the entries through the same OS functions of the compiler's own runtime
   (`self/interp/os.maxon`).
 
-### Immutable values, cowns and behaviours
+### Immutable values
 
-Layer 3 of [docs/regions.md](docs/regions.md), step 5: how data crosses between threads, after Verona's
-behaviour-oriented concurrency. A compiled program runs behaviours on worker threads (see "Frozen values, cowns and
-behaviours in the IR"); the interpreter runs them under a simulated scheduler, and the checker's rules are what the
-interpreter's runs test.
-
-**Cowns and `when` are the library tiers' machinery.** A program keeps state that threads share in a service and sends it
-messages (see "Services"): states that share an invariant are one service, whose messages change them together. The cown
-type, a `cown(...)` call and a `when` are written only in the library tiers (`stdlib/`, `runtime/`, a test of
-`tests/library/`, and the compiler's own source); anywhere else
-each is `E3185`, the code of the raw surface, with a service named as what to write instead. Services are lowered onto
-them (see "Services", "In the IR"), and the rules below hold of the code that writes them. Frozen values (`freeze`,
-`share`, `thaw`, `frozen with T`) are a program's.
-
-```
-type Account
-	export var balance as Count
-end 'Account'
-
-// library-tier code: a program keeps the accounts in one service, whose transfer is a message
-function transfer(from cown with Account, dest cown with Account, amount Count)
-	when from, dest as f, t 'move'
-		if f.balance >= amount 'enough'
-			f.balance = f.balance - amount
-			t.balance = t.balance + amount
-		end 'enough'
-	end 'move'
-end 'transfer'
-```
+Layer 3 of [docs/regions.md](docs/regions.md), step 5: how data crosses between threads. A value reaches another thread
+as the argument of a message or its reply (see "Services"), as what the iterations of a `parallel for` read (see "The
+parallel loop"), or frozen: an immutable value that any number of threads hold at once. A program keeps state that
+threads share in a service and sends it messages: states that share an invariant are one service, whose messages change
+them together. Services run on the runtime's engine of Verona's behaviour-oriented concurrency, one service to a
+message (see "Frozen values and the engine under services in the IR"), which a program does not name.
 
 | Written | Means |
 |---|---|
-| `freeze(x)` | takes `x` (`consumes`) and gives a `frozen with T`, an immutable value; `T` is not a plain value (`E3910`) and must be `Droppable`, because the last owner drops it (`E3017`), and what it holds crosses between threads (`ast.unsendable`, `E3171`), since every thread that holds the frozen value reads it |
-| `share(f)` | another owner of the frozen value or the cown that `f` (a `let` borrow) names; the count goes up by 1 |
+| `freeze(x)` | takes `x` (`consumes`) and gives a `frozen with T`, an immutable value; `T` is not a plain value (`E3910`) and must be `Droppable`, because the last owner drops it (`E3017`), and what it holds crosses between threads (`ast.unsendable`, `E3171`), since every thread that holds the frozen value reads it; in generic code each instance is judged at its own type arguments (`ir.requireShareable`) |
+| `share(f)` | another owner of the frozen value that `f` (a `let` borrow) names; the count goes up by 1 |
 | `thaw(f)` | an owned, mutable deep copy of what a frozen value holds, so `T` must be `Copyable` (`E3017`) |
-| `cown(x)` | takes `x` (`consumes`) and gives a `cown with T`, a reference to a cown that owns the value; `T` may be a plain value and must be `Droppable` (`E3017`), and crosses between threads (`E3171`), since its behaviours run on any thread; in generic code each instance is judged at its own type arguments (`ir.requireShareable`), as for `freeze` |
-| `cown(x, dropWith: d)` | the same for a `T` that has destructors: `d` names one that takes nothing else and returns nothing, and the last reference runs it on the value (`E3921`) |
-| `when a, b as x, y 'label'` … `end` | a behaviour: runs later, once it has exclusive access to the cowns `a` and `b`, with `mutates` access to their values as `x` and `y` |
 
 -  **Frozen values.** The contents are lent and never given: reading a field, calling a method whose receiver is `let`,
   subscripting, matching, interpolating, and passing the frozen value to a `let` parameter of the type it holds all see
@@ -5643,42 +5595,12 @@ end 'transfer'
   where `frozen with T` is wanted, or the reverse, is `E3005`, whose `fix` writes `freeze(...)`, or `thaw(...)` when the
   contents can be copied. A
   place's path gains a step into the contents (`self/check/paths.maxon`), and every rule about places, borrows and exclusivity applies
-  to it as it does to a field. `clone()` of a frozen value, of a cown reference, and of anything that holds one, is a
+  to it as it does to a field. `clone()` of a frozen value, and of anything that holds one, is a
   `share`: the copy is another owner of the same value, never a new value; `thaw` is how to get a mutable copy of the
   contents. There is **one count per frozen value**, however many objects it holds. A frozen value is built from a value
   that was owned (a tree) and given up by `freeze`, so what it holds is either part of that tree or a counted value that
   existed before it, and nothing can be added to it afterwards: counts form a DAG and no cycle of frozen values can
   exist. A string literal and a constant are immortal and uncounted.
-- **Cowns.** A `cown with T` is a counted reference: `share` and `clone()` make another, dropping one lowers the count, and
-  the cown and its value are freed when the last reference is gone and no behaviour holds it; a value with destructors is
-  ended by the one that `dropWith:` names instead (see "Capabilities and destructors"). The value is touched only in
-  a behaviour (`E3915` for a field, an element, a method, a match or an interpolation of a cown outside one). A type that
-  can reach itself through a cown, directly or through other types, is refused (`E3914`): a behaviour could store a
-  reference in the value, two cowns could refer to each other, and counting never frees a cycle. A slot key or a key
-  does the same job without the cycle.
--  **Behaviours.** `when` names its cowns, which are plain variables or fields of `self` (`as` would read as a cast
-  after an expression), and gives one name for each value; the cowns are only read, so naming one does not move it. The
-  body is a function of its own that sees the variables around it by capturing them: **a scalar is copied; an owned
-  value moves in at the `when`**, so using it afterwards is `E3102` (a loop that schedules a behaviour that takes a
-  variable declared outside it fails the same way); a frozen value and a cown reference are owned values too, so one
-  that the enclosing code keeps is shared first (`let own = share(f)`). The behaviour runs on another thread, so what it
-  takes crosses by the rule of a message's arguments (`ast.unsendable`, see "Services"): a promise is `E3909`, and in generic code each instance is judged at its own type arguments, where the lower finds
-  it (`ir.requireCrossings`). A borrow cannot be captured, because the
-  behaviour outlives it: a `let`, `mutates` or `sets` parameter, the receiver and its fields, a `match` binding, and `x`
-  or `y` of an enclosing behaviour are `E3909`, with the fix named (`share` for a shared value, `clone()` for the rest).
-  A captured value is not mutable in the body (it is moved into a `var` to change it), like a `consumes` parameter. `x`
-  and `y` are `mutates` parameters of the body, so they cannot escape: moving, returning, storing or passing them to
-  `consumes` is `E3900`, and `clone()` is the way out. A behaviour returns nothing and is not waited for (`return value`
-  is `E3005`); it may schedule more behaviours, and passing a result on is how a chain works. Naming one cown twice is
-  `E3913`, and a count of names that differs from the count of cowns is `E3912`, as is naming something that is not a
-  cown reference.
-- **The one run-time check.** Two different variables can name one cown (`let b = share(a)`), and the checker cannot
-  tell, so a behaviour that is scheduled with the same cown twice traps (exit 1, "names the same cown twice") instead of
-  giving two `mutates` names to one value. It is a trap, as an index out of range is, and never a race.
-- **Order.** A behaviour is queued on each cown it names when it is scheduled. It runs when it is first in all of those
-  queues, so behaviours that share a cown run in the order they were scheduled, behaviours on disjoint cowns have no
-  order, and a behaviour that names several cowns acquires them together: there is no lock to hold while waiting, so no
-  deadlock.
 
 ### Coroutines: async and await
 
@@ -5716,8 +5638,8 @@ maxon's surface, on the green threads of the runtime (see "Green threads"):
   inside a loop one started outside it `E3100` (the loop's paths meeting refuse it no second time). Where paths meet and an await or a cancel consumed it on only some of them, it is consumed for what comes after, as maxon's is: a use of it then is `E3142`, and a way out of its scope, which the other paths would take holding it, is `E3213` (`E3212` for a tied one). A promise whose call lent anything is **tied** to what it borrows: it is bound by the declaration
   of a local, which ends inside the scope of everything it borrows, and awaited there; returning it, storing it, passing
   it on or assigning it to a variable declared before it is `E3212`, and so is any drop of it unawaited (an exit, an assignment over it), as maxon's. A
-  closure that captures a promise is `E3141` (once: neither its tie nor its drop is refused again), and a behaviour that
-  does `E3909`: the coroutine belongs to its strand.
+  closure that captures a promise is `E3141` (once: neither its tie nor its drop is refused again): the coroutine belongs
+  to its strand.
 - **`p.cancel()`** consumes the promise as an await does, so it ends what a tied one borrows: the coroutine is marked
   (`rt.async.cancel`), so its thunk does not start a function that has not started, dropping what the function was given
   to own, and a sleep it is in or makes ends at once after a yield (`expireSleep` moves its timer to now), and so does a
@@ -5804,7 +5726,7 @@ Under the interpreter the loop is a seeded model of the runtime's: `rt.parallelR
 and makes 1 to 4 workers, each a thread that takes the next chunk in index order and runs it, which the scheduler
 interleaves as any threads, so iterations of different chunks run in an order the seed decides and a body whose result
 depended on the order would print another result under some seed. A worker belongs to the caller for the race rule
-and for the cowns its behaviour holds. The lowest index's error wins and a chunk taken past it is not run, as natively.
+and for the state its message holds. The lowest index's error wins and a chunk taken past it is not run, as natively.
 
 Not yet: parallel fors in the programs `fuzz` writes.
 
@@ -6118,7 +6040,7 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   `function finish(consumes self)`, which is no message: the service gives it the state once it has stopped, after the
   messages queued before the stop have run (the behaviour a stop queues, `endState` in `self/ir/services.maxon`), and, where a
   message whose send took its place before the stop runs after that behaviour, at that message's end, in place of the
-  state's drop (the service's ending word, which `rt.service.ending` sets at the spawn, as a cown's `dropWith:` destructor,
+  state's drop (the service's ending word, which `rt.service.ending` sets at the spawn,
   is the record's last drop's to call where no behaviour took the state out first). A state that cannot be dropped, one that holds an open
   file, a socket or another value with a destructor, is `E3956` unless its type implements `Ends` (at the declaration of a
   `service`, and of a `type` in its own module that it spawns; at the spawn of a `type` of another module): the service would drop what only a destructor may end. `minimaxon fix`
@@ -6274,7 +6196,7 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
 - **What crosses** is one predicate, `ast.unsendable` (`self/ast/crossing.maxon`), for every parameter of a message and of
   the factory, every reply and every error a message throws, at the message of a `service` and at the spawn of a `type`, and for what a behaviour takes: a scalar, a
   float, a `String`, an enum, a value that owns its parts and holds only what crosses, a `frozen with T` of such a value, a
-  cown, a handle, an interface value and a function value cross; a borrow, a promise, and anything that holds one do
+  handle, an interface value and a function value cross; a borrow, a promise, and anything that holds one do
   not (`E3217`, `E3140` for a reply). A function value crosses as a frozen value does: its closure owns what it
   captured and only reads it, or has one owner where it changes it, its count is atomic, and a closure that borrows never
   escapes (`E3925`) nor captures a promise (`E3141`). A service still refuses one, as maxon does (`E3217`,
@@ -6291,7 +6213,7 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   with 100,000 and 1,000,000 idle services spawned in a burst: about 95 bytes each on Windows (private bytes) and 93 on
   Linux (RssAnon) with every core; with one processor, where the spawner runs the whole burst before any factory, about
   180 bytes on Windows, the factories' records freed into the heap's classes, which keeps freed slots for reuse. maxon runs
-  a service's messages on one runner, up to 64 a turn; here each is its own behaviour on the one cown.
+  a service's messages on one runner, up to 64 a turn; here each is its own behaviour on the one service.
 - **Holders never wait** (`E3221`): a message or a factory of a `service` the module declares, or of a `type` it spawns, that keeps a reply, starts a
   service whose factory throws, calls through a function value or an interface, whose target the check cannot see (an
   interface that requires service excepted), or calls a function that may do one of these, is refused, so services never wait on each other in a cycle. Where
@@ -6639,7 +6561,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
 - **A copying door bounds its element Copyable.** A method of a collection that hands out a copy of an element (`get`,
   `first`, `last`, `append`, `filter`) takes the element type Copyable, so a promise there is refused by the bound
   (`E3017`), where maxon refuses it at the door (`E3141`). Both refuse the same programs.
-- **Frozen and fresh data are different types.** A frozen value has the type `frozen with T` (see "Immutable values, cowns and behaviours"), so a
+- **Frozen and fresh data are different types.** A frozen value has the type `frozen with T` (see "Immutable values"), so a
   match, a ternary, an assignment or a result that joins frozen and fresh data is a type error (`E3005`), where maxon gives
   the joined value the read-only side and refuses a write through it (`E3197`).
 - **An operand read before a write in the same statement is a value.** Operands are evaluated left to right, and an
@@ -6701,8 +6623,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   again, passed to a `let` parameter and bound to a `let` or a `var`, which holds the String it views for its scope and,
   for a `var`, may be given another view of it; storing it in a
   field or an element, returning it or passing it `consumes` (a service's message among them) is `E3901`
-  (`E3900` from a `let` that holds one, or where the String is itself borrowed), a behaviour taking a `let` that holds one
-  is `E3909`, and changing or moving the String while a `let` views it is `E3186`. Each names the copy, `.clone()`, which `fix` (that `specs.ps1` runs)
+  (`E3900` from a `let` that holds one, or where the String is itself borrowed), and changing or moving the String while a `let` views it is `E3186`. Each names the copy, `.clone()`, which `fix` (that `specs.ps1` runs)
   writes at the place the message names, so converted maxon code keeps its meaning with one copy where maxon made one.
 - **A `cstring` costs a copy in each row that takes one.** `cstring` and `String.cstr()` are the library tiers' (`E3185` elsewhere), as in
   maxon; `cstr()` is not mutating, as there. A `cstring` is the two words of the String it was made of, a type of its own whose
@@ -6727,10 +6648,13 @@ the checker reports where Maxon's parser does, as it needs the type of the value
 - `Process.setExitCode(code)` sets the code the process ends with when `main` has returned and no behaviour is left,
   in place of `main`'s; the last code set wins. Maxon has none: its programs wait for their services with `await`, and a
   behaviour, which nothing awaits, needs this to report the program's result.
-- **There is no `acquire`.** maxon's `acquire a, b 'm' ... end 'm'` takes the states of several services on the caller at
-  once and runs a block over them. minimaxon does not have it, and will not: states that share an invariant are one
-  service, whose message changes them together (a `Bank` that owns its accounts, with `transfer` a message), and an answer
-  comes back as a message or a `Reply`. The spec tests of an `acquire` block are skipped with that reason.
+- **There is no `acquire`, and no cown: a service is the unit of shared state.** maxon's `acquire a, b 'm' ... end 'm'`
+  takes the states of several services on the caller at once and runs a block over them, through its runtime's acquire of
+  several cowns (which its `CownTorture` drives). minimaxon does not have it, and will not: states that share an invariant
+  are one service, whose message changes them together (a `Bank` that owns its accounts, with `transfer` a message), and
+  an answer comes back as a message or a `Reply`. A program names no cown and writes no behaviour of its own: the runtime
+  runs each message as a behaviour on its one service (see "Frozen values and the engine under services in the IR"). The
+  spec tests of an `acquire` block, and of the acquire of several cowns, are skipped with that reason.
 - **There is no program-wide registry (`default`).** maxon's top-level `default Key = <expression>`, with `Key.current()`
   and `Key.register(x)`, declares a global service or value that any thread looks up. minimaxon has no globals of that kind:
   a program creates its services and passes their handles, explicitly, to whatever needs them. The spec tests that declare
@@ -6888,7 +6812,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   interface to extend `Copyable`, which an interface may do and a type may not. maxon has no way to get the value back;
   here `try x as Square` takes it out of the box and fails with `CastError.otherType`, an error of minimaxon's own, where
   the box holds another type. A `mutates` parameter of an interface type takes only an interface value. An interface value
-  crosses between threads (frozen, sent in a message or a reply, held by a cown, taken by a behaviour, read by a
+  crosses between threads (frozen, sent in a message or a reply, read by a
   `parallel for`) as the value in its box does, which is judged where it is put there (`ast.unsendable`, `E3919` for a
   promise, `E3927` for a borrow, and in generic code at each instance), where maxon walks the conformers the program
   converts to the interface at the doors that share it and refuses one that holds a function value (`E3171`, `E3217`,
@@ -6975,11 +6899,10 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   inline site), no local is a constant or a folded record, and a local's records say where it is held, not its lexical scope.
 - A compiled program frees each value where its owner dies, as the IR says (see "Drops" and "Native freeing"), with one
   free and no reference counting; Maxon counts references. A panic and a fault print no backtrace after their line
-  (the spec runner leaves maxon's `Stack trace:` lines out of what it compares). A frozen value, a cown and a function
-  value are the values with a count of owners, always stepped by one locked add, whatever the program. Behaviours run
+  (the spec runner leaves maxon's `Stack trace:` lines out of what it compares). A frozen value, a service's record and a
+  function value are the values with a count of owners, always stepped by one locked add, whatever the program. Messages run
   as green threads on Go's scheduler, as maxon's do (`runtime/sched.maxon`, `green.maxon`, `monitor.maxon`; see "The
-  scheduler"), with `MAXON_MAX_PROCS` and its acquire of several cowns in address order, which minimaxon does with no
-  lock per cown. Stacks never move, since a borrow is an
+  scheduler"), with `MAXON_MAX_PROCS`. Stacks never move, since a borrow is an
   address in a frame: a green thread's stack is a fixed reserve with a guard page, where maxon's grow by moving up to 1
   GiB. Preemption is asynchronous only, with no check in the compiled code, where maxon's prologues test a guard word:
   the monitor asks again a thread that did not take its ask, and the clocks a program reads are bracketed calls.
@@ -7095,11 +7018,10 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   move in, or are a `frozen with T` that both sides share, and nothing borrowed crosses. `cmd/convert` turns maxon's
   parameter `x isolated T` into `consumes x T` and `x immutable T` into `x frozen with T`, and `returns isolated T` and
   `returns immutable T` into `returns T` and `returns frozen with T`; a `let` parameter of a message is given its own
-  value, which the behaviour drops once the handler returns. What crosses is one rule (`ast.unsendable`), which a
-  behaviour's captures follow too, so `E3200`, `E3207` and `E3214` do not exist and a value that cannot cross is `E3217`
-  at the spawn, or `E3140` for a reply. What `freeze` and `cown` are given follows the same rule (`E3171`, maxon's code
-  for a value that cannot be shared), since a frozen value is read by every thread that holds it and a cown's value by
-  its behaviours. A message that calls through a function value or an interface is `E3221` (but for a function value
+  value, which the behaviour drops once the handler returns. What crosses is one rule (`ast.unsendable`), which
+  `freeze` and `parallel for` follow too, so `E3200`, `E3207` and `E3214` do not exist and a value that cannot cross is `E3217`
+  at the spawn, or `E3140` for a reply. What `freeze` is given follows the same rule (`E3171`, maxon's code
+  for a value that cannot be shared), since a frozen value is read by every thread that holds it. A message that calls through a function value or an interface is `E3221` (but for a function value
   passed to a call where it is written, a closure or a named function, which is judged there: "Services"), where
   maxon's inference counts such a call as no wait: the check cannot see what it runs, so it cannot show that the holder
   never waits on another party (the spec tests that run one are skipped with that reason), unless the interface says
@@ -7145,11 +7067,9 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   the stack the process started with.
 - No alias subtyping (an alias implementing another), characters, region capabilities (`isolated` and `immutable` of a
   local, a payload or a receiver, and `modify`), static fields, default parameters. The memory model of [docs/regions.md](docs/regions.md) is implemented: owned
-  values, the primitives, frozen values, cowns and behaviours (see "Ownership", "Primitives" and
-  "Immutable values, cowns and behaviours"), with an interpreter that runs all of it and a native backend that runs
-  all but the list. `freeze` is a function here, `when` is a statement of the library tiers that takes cowns and gives
-  names to their values (a program writes a service; cowns and `when` elsewhere are `E3185`),
-  and a frozen value is a type, `frozen with T`, where Maxon recovers immutability from facts about a value's history.
+  values, the primitives and frozen values (see "Ownership", "Primitives" and "Immutable values"), with an
+  interpreter that runs all of it and a native backend that runs all but the list. `freeze` is a function here, and a
+  frozen value is a type, `frozen with T`, where Maxon recovers immutability from facts about a value's history.
   The grammar has none of the rest, so each is a syntax error. Maxon's codes for the rules of its regions (`E3196`,
   `E3198` to `E3203`, `E3205` to `E3209`, `E3211`, `E3214`, `E3226`) are not raised, and the spec tests that expect one
   are skipped with that reason.
@@ -7391,7 +7311,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   `create`, `delete` and `currentPath` are built in over the runtime, not over `__ManagedDirectory`. `Json` was converted
   (`stdlib/text/json/Json.maxon`), with maxon's UTF-8 and UTF-16 helpers (`stdlib/text/json/utf8.maxon`, `stdlib/text/json/utf16.maxon`, in the same
   module, which read the surrogate constants of maxon's `Character.maxon`, declared by `stdlib/text/character`), and has graduated.
-- An operand is never `if`, `let`, `var`, `when`, `throw`, `return`, `break` or `continue`, which Maxon reads there as the
+- An operand is never `if`, `let`, `var`, `throw`, `return`, `break` or `continue`, which Maxon reads there as the
   name of a parameter or a function (`return 1 + if(5)`): each starts a statement here, so it keeps that meaning at the
   start of every operand, and a free function named by one cannot be called. A bare read of `while`, `for`, `match` or
   `end`, which Maxon refuses with `E2015`, is the parser's syntax error here.
