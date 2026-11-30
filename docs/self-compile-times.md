@@ -195,6 +195,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-29 | 0e800ef0 | An if of one simple statement is one line in the files landed since the last rewrite | 174127 | 2032 | 1993 | 1859 | 7298615 | 642.8 | 667.9 | desky x64-windows |  | 1345 |
 | 2026-11-29 | e222f7c0 | The fuzzers stop writing cowns and behaviours; --concurrent gains a frozen table | 173833 | 1932 | 2036 | 1853 | 7286263 | 654.5 | 680.3 | desky x64-windows |  | 1374 |
 | 2026-11-29 | d5e87165 | interp: a service's record lives until it has completed, not only until its last drop | 173853 | 2034 | 2131 | 1929 | 7286583 | 652.1 | 678.3 | desky x64-windows | C2 +3.4%, ms per 1000 lines +3.4% | 1417 |
+| 2026-11-29 | 3ee9acd1 | The page heap counts its creation as its last release pass, so a process's first page free no longer makes an aged pass at once: from a clock word of zero it aged the run just freed, and a first HeapStats.scavenge() gave back pages free at no pass the program saw, slab-sharding.a-parked-span-still-reaches-the-scavenger's exit 2 on macos-arm64 CI (caught by the probe of cloud/scavenger-probe, run 46372777237) | 173853 | 1446 | 1458 | 1297 | 6983336 | 656.6 | — | joyces-macbook-pro.local arm64-macos | C2 +3.2%, ms per 1000 lines +3.0% | 888 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
