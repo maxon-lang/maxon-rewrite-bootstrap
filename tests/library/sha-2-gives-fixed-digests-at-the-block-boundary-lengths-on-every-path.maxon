@@ -2,9 +2,11 @@
 // padding's marker and length field fall in the block, or push the message into one more) and of 1,000 (several blocks), against
 // digests fixed from Go's crypto/sha256 and crypto/sha512 (byte i of a message is i * 7 + 3 modulo 256), and the digests of
 // "abc" that FIPS 180-4 gives. Each is made five ways: by sha256, sha384 or sha512 (the processor's one-shot rounds for a short
-// SHA-256 message where it has the SHA instructions), by a Digest that takes the processor's rounds where it has them, fed the
-// whole and fed in three chunks, and by a Digest that is forced onto the software rounds, fed the whole and fed in three chunks,
-// so a processor with the SHA instructions runs every path and another runs the software ones.
+// SHA-256 message where the runtime has a tier for it), by a Digest that takes the runtime's tier where there is one, fed the
+// whole and fed in three chunks, and by a Digest that is forced onto the software rounds, fed the whole and fed in three chunks.
+// The runtime's tier is the SHA instructions where the processor has them and on x64 else the schedule on vectors
+// (SSSE3 and SSE4.1), so every x64 processor of today runs a tier beside the software rounds; which tier each processor
+// takes, and the two against each other, is tests/runtime/the-sse-sha-256-tier-gives-the-digests-the-sha-instructions-do.maxon's.
 //> sha256: 13 messages, 5 digests each, differences 0
 //> sha384: 13 messages, 5 digests each, differences 0
 //> sha512: 13 messages, 5 digests each, differences 0
