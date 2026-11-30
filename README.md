@@ -7765,12 +7765,15 @@ the checker reports where Maxon's parser does, as it needs the type of the value
       among them, `platformRefused`. On Windows it is crypt32's chain engine and SSL policy, in Go's order
       (`windows_trust.maxon`: `CertGetCertificateChain` asked for server authentication with the lower-quality chains, each
       chain's trust status, `CertVerifyCertificateChainPolicy`), reached by `LoadLibraryA` and `GetProcAddress`, which the
-      seed knows. On macOS
-      it is Security.framework's trust evaluation, which comes once the seed knows `dlopen` and `dlsym`, the imports the
-      runtime's call of it needs (the seed compiles every function of the runtime); until then the intrinsic answers
-      `trustCannotAsk` there, and a connection that asks fails with `trustStoreUnavailable`, never accepting the chain: the
-      peer keeps that it could not ask, which the connection reads with its refusal (`TlsPeerVerdict`, library-internal;
-      maxon's `TlsPeerRefusal` keeps its two cases).
+      seed knows. On macOS it is Security.framework's trust evaluation under the SSL policy, in Go's order
+      (`macos_trust.maxon`: Security and CoreFoundation opened with `dlopen` and their functions found with `dlsym`, the
+      imports the seed knows since its renewal; `SecTrustCreateWithCertificates`, `SecTrustSetVerifyDate`,
+      `SecTrustEvaluateWithError`, and the chain it built, `SecTrustCopyCertificateChain`). The verification time is a
+      CFDate, which `CFDateCreate` makes from a double, a float argument `__Raw.callHostN` does not pass, so it is read
+      from a binary property list of one date (`CFPropertyListCreateWithData`), whose double the runtime writes from the
+      Unix seconds. A platform that cannot be asked (its libraries or functions not found) fails the connection with
+      `trustStoreUnavailable`, never accepting the chain: the peer keeps that it could not ask, which the connection reads
+      with its refusal (`TlsPeerVerdict`, library-internal; maxon's `TlsPeerRefusal` keeps its two cases).
   - maxon's `HttpTransport` is a union of a `TcpClient` and a `TlsStream`; here it is a record whose one field is that union
     with an empty case (`HttpTransportLink`), which each method takes out by an exchange, uses and puts back, since a method
     may not exchange its own `self` and a match may not take apart a value with destructors. `HttpTransport.plain` and

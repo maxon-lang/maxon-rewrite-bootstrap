@@ -3,10 +3,9 @@
 // certificates, then each, leaf first, an 8-byte length and its DER.
 //
 // The platform's verification of a certificate chain, __Builtins.platformVerifyChain, which the library's peer of the
-// system's trust calls (stdlib/net/tls, TlsX509Peer.overPlatform): on Windows crypt32's chain engine (windows_trust.maxon);
-// on macOS Security.framework's trust evaluation, which is to come once the seed knows dlopen and dlsym (the seed compiles
-// every function of the runtime against its own imports); and elsewhere none. Where there is none every call answers
-// trustCannotAsk, so nothing is trusted through the platform. A chain, given and written back, is its certificates in order, the
+// system's trust calls (stdlib/net/tls, TlsX509Peer.overPlatform): on Windows crypt32's chain engine (windows_trust.maxon),
+// on macOS Security.framework's trust evaluation (macos_trust.maxon), whose dlopen and dlsym the seed must know, and
+// elsewhere none, where every call answers trustCannotAsk, so nothing is trusted through the platform. A chain, given and written back, is its certificates in order, the
 // leaf first, each an 8-byte little-endian length and its DER.
 
 // trustCannotAsk is the status of a verification the platform could not be asked for: its libraries or functions not found,
@@ -21,6 +20,10 @@ function platformVerifyChain(output Count, chain Count, host Count, at Count) re
 	#if os(Windows)
 		return windowsTrustVerify(output, chain: chain, host: host, at: at)
 	#else
-		return trustCannotAsk
+		#if os(macOS)
+			return macosTrustVerify(output, chain: chain, host: host, at: at)
+		#else
+			return trustCannotAsk
+		#endif
 	#endif
 end 'platformVerifyChain'
