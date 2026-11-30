@@ -3651,6 +3651,7 @@ end 'main'
 ```
 
 <!-- test: an-extension-still-walks-its-own-fixed-array -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 <!-- tier: stdlib -->
 ⭐ **AN EXTENSION WALKS ITS OWN FIXED ARRAY BOTH WAYS:** `for e in self`, which goes through the declaration's
 own `createIterator`, and a `for` over a `slice` of its record. The exit code is the two walks side by

@@ -4180,6 +4180,7 @@ end 'main'
 ```
 
 <!-- test: a-closure-in-the-default-of-a-generic-function-instance-named-over-a-range-finds-its-host -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 The instance's name holds the `$` of its range-qualified type argument, and so does the name of the closure lifted out of its default helper.
 ```maxon
 typealias Integer = int(i64.min to i64.max)

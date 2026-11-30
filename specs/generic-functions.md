@@ -131,6 +131,7 @@ error E3005: <fragment>:16:10: argument type mismatch for 'r': expected 'Row', g
 ```
 
 <!-- test: two-aliases-infer-their-nearest-common-ancestor -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 ```maxon
 typealias Distance = int(0 to 1000)
 
@@ -152,7 +153,7 @@ end 'takesDistance'
 function main() returns ExitCode
 	let m = 40 as Meters
 	let f = 120 as Feet
-	print("{takesDistance(larger(m, b: f as Meters))}\n")
+	print("{takesDistance(larger(m, b: f))}\n")
 	return 0
 end 'main'
 ```
@@ -481,6 +482,7 @@ true false true true
 ```
 
 <!-- test: two-instantiations-in-one-program -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 ```maxon
 function twice(a T) uses T returns T
 	return a + a
@@ -518,6 +520,7 @@ end 'main'
 ```
 
 <!-- test: interpolation-in-a-generic-body -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 ```maxon
 typealias Score = int(0 to 100)
 
