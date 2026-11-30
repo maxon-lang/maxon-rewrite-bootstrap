@@ -155,11 +155,12 @@ public type ChaCha20
 	end 'xorKeyStream'
 
 	// xorKeyStreamInPlace XORs the key stream into buffer's bytes from from to until where they are, as xorKeyStream gives
-	// it for those bytes; it refuses what xorKeyStream refuses, and a range outside buffer ends the program.
+	// it for those bytes; it refuses what xorKeyStream refuses, and the range lying in buffer is what it requires.
 	export static function xorKeyStreamInPlace(key ByteArray, nonce ByteArray, counter ChaCha20Counter, mutates buffer ByteArray, from ElementIndex, until ElementIndex) throws ChaCha20Error
+		requires from <= until
+		requires until <= buffer.count()
 		if key.count() != chaChaKeyBytes then throw ChaCha20Error.invalidKeyLength
 		if nonce.count() != chaChaNonceBytes then throw ChaCha20Error.invalidNonceLength
-		if from > until or until > buffer.count() then panic("ChaCha20: a range outside the buffer")
 		let blocks = (until - from + chaChaBlockBytes - 1) shr chaChaBlockShift
 		if (counter as Count) + blocks > chaChaCounterLimit then throw ChaCha20Error.counterOverflow
 		if __Builtins.cpuHasChaCha() 'vectors'

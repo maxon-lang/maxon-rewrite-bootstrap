@@ -397,7 +397,7 @@ public type AesGcm implements aead.Aead
 	/// as given. The range is the caller's obligation (the rule of the offset forms, `aead.Aead`).
 	public function sealInPlace(mutates buffer ByteArray, from ElementIndex, until ElementIndex, nonce ByteArray, additionalData ByteArray) throws aead.AeadError
 		try aead.aeadRequireNonce(nonce, nonceBytes: aesGcmNonceBytes)
-		try aead.aeadRequireRange(buffer, from: from, until: until, room: aesGcmTagBytes, limit: aesGcmMaxPlaintextBytes)
+		try aead.aeadRequireLength(from, until: until, limit: aesGcmMaxPlaintextBytes)
 		match backing 'backing'
 			bitsliced(software) then sealRangeSoftware(buffer, from: from, until: until, software: software, nonce: nonce, additionalData: additionalData)
 			#if arch(x64) or arch(arm64)
@@ -416,8 +416,8 @@ public type AesGcm implements aead.Aead
 	/// exactly as given. The range is the caller's obligation (the rule of the offset forms, `aead.Aead`).
 	public function openInPlace(mutates buffer ByteArray, from ElementIndex, until ElementIndex, nonce ByteArray, additionalData ByteArray) throws aead.AeadError
 		try aead.aeadRequireNonce(nonce, nonceBytes: aesGcmNonceBytes)
-		try aead.aeadRequireRange(buffer, from: from, until: until, room: 0, limit: try aesGcmMaxPlaintextBytes + aesGcmTagBytes otherwise panic("out of range"))
-		if (try until - from otherwise panic("out of range")) < aesGcmTagBytes then throw aead.AeadError.authenticationFailed
+		try aead.aeadRequireLength(from, until: until, limit: try aesGcmMaxPlaintextBytes + aesGcmTagBytes otherwise panic("out of range"))
+		if until - from < aesGcmTagBytes then throw aead.AeadError.authenticationFailed
 		match backing 'backing'
 			bitsliced(software) then try openRangeSoftware(buffer, from: from, until: until, software: software, nonce: nonce, additionalData: additionalData)
 			#if arch(x64) or arch(arm64)
