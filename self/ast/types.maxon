@@ -1759,6 +1759,15 @@ export function isBrandable(tt TypeSlot, reads TypeTable, t TypeID) returns bool
 	return e.typeArgs.count() > 0 and e.kind != TypeKind.funcTy and not e.isTuple
 end 'isBrandable'
 
+// mayCarryBrand is whether a value of type t may carry a brand, which only an instance of a generic type does: it reads the
+// handle alone, so that a place of any other type pays for no brand.
+export function mayCarryBrand(reads TypeTable, t TypeID) returns bool
+	let h = t as Count
+	if (h and structuralBit) == 0 then return false
+	let kind = reads.kinds[(h shr shapeKindShift) and shapeKindMask]
+	return kind != TypeKind.intRange and kind != TypeKind.constInt and kind != TypeKind.floatRange and kind != TypeKind.constFloat and kind != TypeKind.funcTy
+end 'mayCarryBrand'
+
 // FuncBrand is the typealias that makes a function type a brand of its own, as in maxon: a typealias at the top of a
 // module, whose values flow into no other alias of the same shape without a cast. key tells two declarations apart and
 // name is how the type is spelled; an empty key is no brand, the type of a closure, a named function and a typealias in a

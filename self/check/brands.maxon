@@ -1,7 +1,8 @@
-// brandOfTypeRef is the brand that the type written at tr gives the place it declares (ast.Brand): the typealias it names
-// at the top of a module where the typealias's target is an instance of a generic type, and noBrand for any other type.
-export function brandOfTypeRef(p ast.Project, ms ast.ModuleState, tr ast.NodeID) returns ast.Brand
-	if tr == 0 or ast.typeRefIsTuple(ms.tree(), id: tr) then return ast.noBrand
+// brandOfTypeRef is the brand that the type written at tr, which resolved to t, gives the place it declares (ast.Brand): the
+// typealias it names at the top of a module where the typealias's target is an instance of a generic type, and noBrand for
+// any other type.
+export function brandOfTypeRef(p ast.Project, ms ast.ModuleState, tr ast.NodeID, t ast.TypeID) returns ast.Brand
+	if tr == 0 or not ast.mayCarryBrand(p.types, t: t) or ast.typeRefIsTuple(ms.tree(), id: tr) then return ast.noBrand
 	if ms.tree().listLen(ast.typeRefTypeArgsRef(ms.tree(), id: tr)) > 0 then return ast.noBrand
 	match ast.nodeDecl(p, ms: ms, node: tr as Count) 'decl'
 		some(ref) then return brandOfAlias(p, ms: ms, ref: ref)
@@ -25,10 +26,10 @@ end 'brandOfAlias'
 // payload's as declared, a call's result as its function declares it, a `Self` result as its receiver's, and the target of a
 // cast to a typealias. A literal, an instance written out and a merge of values that carry none carry noBrand.
 function brandOf(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns ast.Brand
-	if e == 0 then return ast.noBrand
+	if e == 0 or not ast.mayCarryBrand(p.types, t: ast.nodeType(c.typing, node: e)) then return ast.noBrand
 	let k = ms.tree().kindOf(e)
 	if k == ast.NodeKind.nameExpr then return nameBrand(c, p: p, ms: ms, e: e)
-	if k == ast.NodeKind.castExpr then return brandOfTypeRef(p, ms: ms, tr: ast.castExprTarget(ms.tree(), id: e))
+	if k == ast.NodeKind.castExpr then return brandOfTypeRef(p, ms: ms, tr: ast.castExprTarget(ms.tree(), id: e), t: ast.nodeType(c.typing, node: e))
 	if k == ast.NodeKind.callExpr then return callBrand(c, p: p, ms: ms, call: e)
 	if k == ast.NodeKind.memberExpr then return memberBrand(c, p: p, ms: ms, e: e)
 	if k == ast.NodeKind.fromExpr then return typeNameBrand(p, ms: ms, node: ast.fromExprHead(ms.tree(), id: e))
@@ -160,6 +161,7 @@ end 'refusesAssignedBrand'
 // joined with (brandsConflict), as maxon refuses a merge of two brands. A match joins its arms one at a time: joined is the
 // brand of those before, which the arm's own brand becomes where they carried none (MatchState.brand).
 function refusesJoinedBrand(mutates c Checker, p ast.Project, ms ast.ModuleState, joined ast.Brand, value ast.NodeID, clash Clash, off diag.U32, mutates errs diag.ErrorList) returns bool
+	if joined == ast.noBrand then return false
 	let got = brandOf(c, p: p, ms: ms, e: value)
 	if not brandsConflict(p, ms: ms, expected: joined, got: got) then return false
 	let a = brandName(p, b: joined)
