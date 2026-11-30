@@ -210,6 +210,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | 8e823c09 | gate: the spec tests that expect a compile error are held to the reach a user's program gets | 173565 | 2763 | 2754 | 2606 | 7266871 | 636.8 | 663.1 | eric-pc x64-windows |  | 1803 |
 | 2026-11-30 | f4f2b7df | bench/crypto/crypto.maxon is maxon's source converted again: the P-256 signature rows are in both | 173714 | 1478 | 1485 | 1294 | 6973864 | 653.5 | — | joyces-macbook-pro.local arm64-macos |  | 869 |
 | 2026-11-30 | 79231f3c | The behaviour record loses its count word and blocked flag, and the seed's entries go | 173705 | 1941 | 1970 | 1901 | 7273271 | 651.0 | 675.7 | desky x64-windows |  | 1322 |
+| 2026-11-30 | 5d646cff | bench/README: the seal in place's rows | 173705 | 1333 | 1288 | 1301 | 6973608 | 654.8 | — | joyces-macbook-pro.local arm64-macos |  | 862 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
