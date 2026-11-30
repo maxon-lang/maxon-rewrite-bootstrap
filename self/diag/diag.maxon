@@ -197,6 +197,17 @@ export function dropProvisionalSince(mutates errs ErrorList, mark Count)
 	end 'each'
 end 'dropProvisionalSince'
 
+// dropProvisionalBeside makes each provisional error of errs a consequence where errs holds a shown error that halts: maxon's
+// parser threw there, so its semantic check, which raises the provisional ones, never ran.
+export function dropProvisionalBeside(mutates errs ErrorList)
+	for i in 0 upto errs.count() 'each'
+		if not errs[i].provisional and not errs[i].consequence and (errs[i].halts or codeHalts(errs[i].code)) 'refused'
+			dropProvisionalSince(errs, mark: 0 as Count)
+			return
+		end 'refused'
+	end 'each'
+end 'dropProvisionalBeside'
+
 // haltsSince is whether an error after the first mark of errs ends the check of the body it is in: a consequence of an error
 // already reported that does not go on, or an error of a code that halts (codeHalts).
 export function haltsSince(errs ErrorList, mark Count) returns bool

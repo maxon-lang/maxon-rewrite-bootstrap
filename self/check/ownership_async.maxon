@@ -282,14 +282,14 @@ function promiseDropped(mutates o Ownership, p ast.Project, ms ast.ModuleState, 
 	let tied = lendOf(s, holder: holder)
 	if holder != ast.noLocal and tied.isSome() 'tied'
 		let at = ast.locateTextOffset(ms.tree().text, files: p.modules[o.c.modIdx].files, offset: tied.unwrap().site)
-		fail(o, p: p, site: site, code: diag.errTiedPromise, msg: diag.tiedPromiseExit(name, line: "{at.line}", column: "{at.col}"))
+		failProvisional(o, p: p, site: site, code: diag.errTiedPromise, msg: diag.tiedPromiseExit(name, line: "{at.line}", column: "{at.col}"))
 		return
 	end 'tied'
 	if name == "" 'unnamed'
-		fail(o, p: p, site: site, code: diag.errPromiseDropped, msg: diag.promiseDroppedUnnamed())
+		failProvisional(o, p: p, site: site, code: diag.errPromiseDropped, msg: diag.promiseDroppedUnnamed())
 		return
 	end 'unnamed'
-	fail(o, p: p, site: site, code: diag.errPromiseDropped, msg: diag.promiseDroppedNamed(name))
+	failProvisional(o, p: p, site: site, code: diag.errPromiseDropped, msg: diag.promiseDroppedNamed(name))
 end 'promiseDropped'
 
 // cancelDoor names a promise's cancel, which consumes it as an await does, in a message about a later use of it.

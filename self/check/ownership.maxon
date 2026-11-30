@@ -676,6 +676,7 @@ function checkOwnership(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 		end 'k'
 	end 'functions'
 	errs = exchange(o.errs, value: diag.ErrorList.create(0))
+	if not o.c.reportsAll then diag.dropProvisionalBeside(errs)
 	o.c.ownersLinear = false
 	c = exchange(o.c, value: Checker.make(modID, typing: ast.Typing.new(modID)))
 end 'checkOwnership'
@@ -857,7 +858,11 @@ function requireDroppable(mutates o Ownership, p ast.Project, mutates ms ast.Mod
 		if not change.isSome() then change = endingFixFor(o, p: p, ms: ms, site: site, t: t, d: d)
 		var msg = "{d.text()}, but '{ast.typeName(ms.types, reads: p.types, t: t)}' cannot be dropped ({why}); {fix}, or end it with one of its destructors or move it on"
 		if not change.isSome() and exitsInArm(ms.tree(), site: site) then msg = "{msg}; a match arm holds one statement, so set a result in the arm and leave after the match, or call a function that ends the value"
-		failFixed(o, p: p, site: site, code: diag.errNotDroppable, msg: msg, fix: change)
+		// maxon finds a drop of what cannot be dropped in its semantic check, as it does a dropped promise.
+		var err = diag.CompileError.atSite(diag.errNotDroppable, message: msg, site: diag.Site.make(o.c.modID, offset: site))
+		err.fix = change
+		err.provisional = true
+		report(o, err: err)
 	end 'lacking'
 end 'requireDroppable'
 
@@ -1172,6 +1177,14 @@ function fail(mutates o Ownership, p ast.Project, site diag.U32, code String, co
 	let modID = o.c.modID
 	report(o, err: diag.CompileError.atSite(code.clone(), message: msg, site: diag.Site.make(modID, offset: site)))
 end 'fail'
+
+// failProvisional is fail for an error that maxon raises only in its semantic check, which a refusal of its parser keeps it from
+// reaching (diag.dropProvisionalBeside).
+function failProvisional(mutates o Ownership, p ast.Project, site diag.U32, code String, consumes msg String)
+	var err = diag.CompileError.atSite(code.clone(), message: msg, site: diag.Site.make(o.c.modID, offset: site))
+	err.provisional = true
+	report(o, err: err)
+end 'failProvisional'
 
 // failCaused is fail for an error that a tool tells apart from the others of its code by its cause.
 function failCaused(mutates o Ownership, p ast.Project, site diag.U32, code String, consumes msg String, cause diag.ErrorCause)
