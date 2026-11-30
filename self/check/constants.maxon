@@ -466,13 +466,9 @@ end 'refusesStaticLet'
 // declaration less visible than the constant: a reader of the constant would hold a value of a type it cannot name.
 function refuseHiddenConstantType(mutates c Checker, p ast.Project, ms ast.ModuleState, cd ast.ConstDecl, t ast.TypeID, mutates errs diag.ErrorList)
 	let tier = ast.visibilityOf(cd.visibility)
-	if tier == ast.Visibility.unexported 'unexported'
-		return
-	end 'unexported'
+	if tier == ast.Visibility.unexported then return
 	var hidden = hiddenDeclIn(p, ms: ms, t: t, tier: tier)
-	if not hidden.isSome() 'spelled'
-		hidden = hiddenSpelling(c, p: p, ms: ms, value: cd.value, t: t, tier: tier)
-	end 'spelled'
+	if not hidden.isSome() then hidden = hiddenSpelling(c, p: p, ms: ms, value: cd.value, t: t, tier: tier)
 	match hidden 'hidden'
 		some(ref) then checkFail(c.modID, off: ms.tree().reportStartOf(cd.id), code: diag.errExposesHiddenType, msg: diag.exposesLessVisibleType(ast.visibilityWord(tier), noun: "constant", name: ast.inModule(p, modID: c.modID, name: cd.name), typeTier: ast.visibilityWord(ast.declLevel(p, ref: ref)), typeNoun: declNoun(p, ref: ref), typeName: ast.declName(p, ref: ref), position: "in its type"), errs: errs)
 		none then break
@@ -498,29 +494,19 @@ end 'hiddenDeclIn'
 // hiddenSpelling is the typealias less visible than tier that a constant's value is built through, `Tallies.create(0)`, where
 // the value is of the alias's type: the alias is the constant's spelling of its type, as maxon reads it. It is none otherwise.
 function hiddenSpelling(mutates c Checker, p ast.Project, ms ast.ModuleState, value ast.NodeID, t ast.TypeID, tier ast.Visibility) returns table.Option with ast.DeclRef
-	if ms.tree().kindOf(value) != ast.NodeKind.callExpr 'notCall'
-		return table.Option.none
-	end 'notCall'
+	if ms.tree().kindOf(value) != ast.NodeKind.callExpr then return table.Option.none
 	let callee = ast.callExprCallee(ms.tree(), id: value)
-	if ms.tree().kindOf(callee) != ast.NodeKind.memberExpr 'notMember'
-		return table.Option.none
-	end 'notMember'
+	if ms.tree().kindOf(callee) != ast.NodeKind.memberExpr then return table.Option.none
 	let obj = ast.memberExprObj(ms.tree(), id: callee)
-	if ms.tree().kindOf(obj) != ast.NodeKind.nameExpr 'notNamed'
-		return table.Option.none
-	end 'notNamed'
+	if ms.tree().kindOf(obj) != ast.NodeKind.nameExpr then return table.Option.none
 	let ref = ast.nodeDecl(p, ms: ms, node: obj as Count)
-	if not ref.isSome() 'unbound'
-		return table.Option.none
-	end 'unbound'
+	if not ref.isSome() then return table.Option.none
 	let alias = ref.unwrap()
 	if alias.module == diag.stdlibID or ast.declLevel(p, ref: alias).ordinal >= tier.ordinal or declNoun(p, ref: alias) != "typealias" 'visible'
 		return table.Option.none
 	end 'visible'
 	var probe = diag.ErrorList.create(0)
-	if typeNamed(c, p: p, ms: ms, name: obj, errs: probe) != t 'otherType'
-		return table.Option.none
-	end 'otherType'
+	if typeNamed(c, p: p, ms: ms, name: obj, errs: probe) != t then return table.Option.none
 	return table.Option.some(alias)
 end 'hiddenSpelling'
 

@@ -1414,9 +1414,7 @@ end 'requireExposableAt'
 
 function reportIfHiddenUnlessExpanded(mutates r Resolver, p ast.Project, s Surface, position String, ref ast.DeclRef, depth Count, mutates errs diag.ErrorList)
 	let expanded = r.expandsMembers and ref.module == r.modID and ast.isNestedAlias(ast.declName(p, ref: ref))
-	if not expanded and reportIfHidden(p, s: s, position: position, ref: ref, modID: r.modID, errs: errs) 'reported'
-		return
-	end 'reported'
+	if not expanded and reportIfHidden(p, s: s, position: position, ref: ref, modID: r.modID, errs: errs) then return
 	if ref.module == r.modID and depth < p.modules[ast.modIndex(r.modID)].decls.count() 'walks'
 		match ast.moduleDecl(p, ref: ref) 'alias'
 			aliasDecl(ad) then r.aliasWalks.push(AliasWalk.make(s, position: position, alias: ad, depth: depth + 1))
@@ -1474,17 +1472,13 @@ end 'walkAliasTarget'
 // reportIfHidden reports the declaration ref where it is less visible than the surface, and is whether it is.
 function reportIfHidden(p ast.Project, s Surface, position String, ref ast.DeclRef, modID diag.ModuleID, mutates errs diag.ErrorList) returns bool
 	let level = ast.declLevel(p, ref: ref)
-	if level.ordinal >= s.tier.ordinal 'wide'
-		return false
-	end 'wide'
+	if level.ordinal >= s.tier.ordinal then return false
 	let d = ast.moduleDecl(p, ref: ref)
 	let tName = d.name()
 	let msg = diag.exposesLessVisibleType(ast.visibilityWord(s.tier), noun: s.noun, name: ast.inModule(p, modID: modID, name: s.name), typeTier: ast.visibilityWord(level), typeNoun: typeNoun(d), typeName: tName, position: position)
 	// A signature that names the type twice in one position, as a tuple of two of it does, is refused once, as maxon does.
 	for e in errs 'reported'
-		if e.site.offset == s.at and e.code == diag.errExposesHiddenType and e.message == msg 'again'
-			return true
-		end 'again'
+		if e.site.offset == s.at and e.code == diag.errExposesHiddenType and e.message == msg then return true
 	end 'reported'
 	pushErr(errs, modID: modID, off: s.at, code: diag.errExposesHiddenType, msg: msg)
 	// The signature still names the type it names, so the check of the modules that read it goes on beside the error.
@@ -2091,9 +2085,7 @@ export function resolveModule(mutates ms ast.ModuleState, p ast.Project, mutates
 		resolveTopDecl(r, p: p, ms: ms, d: d, errs: errs)
 	end 'eachD'
 	walkAliases(r, p: p, errs: errs)
-	if p.modules[modIdx].isLibrary 'library'
-		refuseLibraryCollisions(r, p: p, errs: errs)
-	end 'library'
+	if p.modules[modIdx].isLibrary then refuseLibraryCollisions(r, p: p, errs: errs)
 	noteCoreDependency(r, p: p)
 	ms.ownTree = exchange(r.tree, value: ast.Tree.new(modID, text: ""))
 	ms.resolution = exchange(r.res, value: ast.Resolution.new(modID))

@@ -256,7 +256,5 @@ export function sortErrors(mutates errs ErrorList)
 		end 'again'
 		kept.push(errs[i].clone())
 	end 'unique'
-	if kept.count() != n 'dropped'
-		errs = kept
-	end 'dropped'
+	if kept.count() != n then errs = kept
 end 'sortErrors'

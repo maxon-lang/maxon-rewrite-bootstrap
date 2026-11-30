@@ -2658,6 +2658,7 @@ export-keyword.md: error.duplicate-typealias-same-file
 export-keyword.md: error.hidden-alias-as-a-top-level-container-create
 export-keyword.md: error.hidden-alias-as-a-top-level-set-from-head
 export-keyword.md: error.hidden-function-alias-in-every-type-position
+export-keyword.md: error.hidden-generic-alias-in-every-type-position @x64-windows,x64-linux
 export-keyword.md: error.hidden-ranged-alias-in-every-type-position
 export-keyword.md: error.hidden-tuple-alias-in-every-type-position
 export-keyword.md: error.non-exported-enum-cross-file
@@ -4342,10 +4343,12 @@ inner-alias-construction.md: inner-alias-shadowing-another-type-wins-at-the-stat
 inner-alias-construction.md: inner-set-alias-create
 inner-alias-construction.md: managed-element-inner-array-alias
 inner-alias-construction.md: nongeneric-inner-array-alias
+inner-alias-construction.md: ranged-inner-alias-has-nothing-to-construct @x64-windows,x64-linux
 inner-alias-construction.md: self-literal-beside-an-inner-alias
 inner-alias-construction.md: top-level-alias-is-still-restricted
 inner-alias-construction.md: user-generic-inner-alias-create-is-the-cure
 inner-alias-construction.md: user-generic-inner-alias-keeps-e3076
+inner-alias-construction.md: written-field-on-a-container-alias-is-refused @x64-windows,x64-linux
 interface-conformance.md: a-type-implements-an-interface-named-through-its-directory
 interface-conformance.md: an-impl-spelling-the-requirements-alias-qualified-meets-it
 interface-conformance.md: an-interface-extends-an-interface-named-through-its-directory
@@ -4368,6 +4371,7 @@ interface-conformance.md: error.static-requirement-not-supplied-without-witness
 interface-conformance.md: error.static-requirement-supplied-as-instance-method
 interface-conformance.md: error.static-requirement-wrong-signature
 interface-conformance.md: error.throws-requirement-shadowed-by-a-user-enum-is-concrete
+interface-conformance.md: error.throws-unknown-requirement-type-is-not-abstract @x64-windows,x64-linux
 interface-conformance.md: error.throws-wider-than-concrete-requirement
 interface-conformance.md: interface-impl-ignore-param-name
 interface-conformance.md: interface-method-may-leave-a-required-parameter-unread
@@ -8362,14 +8366,21 @@ signature-type-visibility.md: an-unmarked-field-of-an-exported-type-read-in-its-
 signature-type-visibility.md: equal-tiers-are-legal
 signature-type-visibility.md: equal-tiers-are-legal-for-bindings
 signature-type-visibility.md: error.a-contested-function-alias-is-named-as-written
+signature-type-visibility.md: error.a-contested-generic-alias-is-judged-by-the-readers-own-declaration @x64-windows,x64-linux
 signature-type-visibility.md: error.a-file-private-tuple-alias-in-an-exported-signature-is-refused
+signature-type-visibility.md: error.a-function-alias-over-a-file-private-instance-element-is-refused @x64-windows,x64-linux
 signature-type-visibility.md: error.a-method-outranks-its-parameter-type
+signature-type-visibility.md: error.a-narrower-alias-as-an-instance-argument-in-an-interface-requirement-is-refused @x64-windows,x64-linux
 signature-type-visibility.md: error.a-public-let-of-an-unmarked-enum-is-refused
 signature-type-visibility.md: error.a-stdlib-internal-alias-is-not-nameable-from-user-code
 signature-type-visibility.md: error.a-user-name-containing-union-cases-is-still-checked
+signature-type-visibility.md: error.an-alias-walked-from-another-file-judges-its-components-in-its-own-file @x64-windows,x64-linux
 signature-type-visibility.md: error.an-export-function-throws-a-file-private-error
 signature-type-visibility.md: error.an-export-static-let-of-a-file-private-enum-type-is-refused
+signature-type-visibility.md: error.an-exported-alias-over-a-file-private-services-handle-is-refused @x64-windows,x64-linux
+signature-type-visibility.md: error.an-exported-enum-backed-by-a-file-private-record-is-refused @x64-windows,x64-linux
 signature-type-visibility.md: error.an-exported-enum-implementing-a-file-private-interface-is-refused
+signature-type-visibility.md: error.an-exported-extension-method-constrained-by-a-file-private-interface-is-refused @x64-windows,x64-linux
 signature-type-visibility.md: error.an-exported-field-of-a-file-private-enum-type-is-refused
 signature-type-visibility.md: error.an-exported-field-typed-by-a-contested-file-private-generic-alias-is-refused
 signature-type-visibility.md: error.an-exported-field-typed-by-a-tuple-of-a-contested-file-private-alias-is-refused
@@ -8378,15 +8389,18 @@ signature-type-visibility.md: error.an-exported-function-alias-over-a-file-priva
 signature-type-visibility.md: error.an-exported-generic-alias-over-a-file-private-enum-is-refused
 signature-type-visibility.md: error.an-exported-generic-function-constrained-by-a-file-private-interface-is-refused
 signature-type-visibility.md: error.an-exported-interface-extending-a-file-private-interface-is-refused
+signature-type-visibility.md: error.an-exported-let-built-through-a-file-private-generic-alias-is-refused @x64-windows,x64-linux
 signature-type-visibility.md: error.an-exported-let-cast-to-a-file-private-alias-is-refused
 signature-type-visibility.md: error.an-exported-let-of-a-file-private-enum-type-is-refused
 signature-type-visibility.md: error.an-exported-let-of-a-private-enum-beside-the-librarys-is-refused
 signature-type-visibility.md: error.an-exported-let-of-an-inferred-file-private-enum-is-refused
+signature-type-visibility.md: error.an-exported-tuple-alias-over-a-file-private-enum-is-refused @x64-windows,x64-linux
 signature-type-visibility.md: error.an-exported-type-binding-a-file-private-enum-in-its-implements-clause-is-refused
 signature-type-visibility.md: error.an-exported-type-constrained-by-a-file-private-interface-is-refused
 signature-type-visibility.md: error.an-exported-type-implementing-a-file-private-interface-is-refused
 signature-type-visibility.md: error.an-exported-union-case-payload-of-a-file-private-enum-type-is-refused
 signature-type-visibility.md: error.an-extension-in-another-file-naming-a-file-private-inner-alias-is-refused
+signature-type-visibility.md: error.an-interface-inner-alias-over-a-file-private-type-is-refused @x64-windows,x64-linux
 signature-type-visibility.md: error.an-unmarked-inner-alias-in-an-exported-signature-is-refused
 signature-type-visibility.md: exported-lets-of-scalar-string-and-array-types-are-legal
 sin.md: sin.basic
