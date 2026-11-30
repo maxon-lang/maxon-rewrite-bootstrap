@@ -7521,7 +7521,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   TlsError)`, and the stream module is below the tls module, whose streams are its sources. A program names them bare, as any
   public name of the library; the library's other modules write `tlserror.TlsError`. `TlsError`'s `certificateRejected`
   names the `x509` module's `X509VerifyError`.
-- **TLS is maxon's, but for its sockets, its peer's refusal, its system roots and an HTTPS server.** `stdlib/net/tls` has maxon's
+- **TLS is maxon's, but for its sockets, its peer's refusal, its system roots and an HTTPS server's connections.** `stdlib/net/tls` has maxon's
   record layer and codecs, converted from `helpers/tls` (the cipher suites, the record protections and the record layer,
   the handshake wire, extensions and messages, the transcript, the key exchange, the TLS 1.2 PRF and the TLS 1.3 key
   schedule; `TlsRecordLayer.maxon`, `TlsRecordProtection.maxon` and `TlsExtensionScan.maxon` written by hand from maxon's),
@@ -7566,9 +7566,14 @@ the checker reports where Maxon's parser does, as it needs the type of the value
     https request (`E3221` would refuse the calls through them as calls it cannot see), and a custom authenticator, or any
     other type that implements one of them, may sleep and do I/O but may not wait on another party (`E3210`, `E3221`, `E3957`
     at its conformance; see "An interface that requires service").
-  - `HttpServer.bindTls` is not written yet: a connection of the server here is a service that reads its socket by
-    readiness, without waiting (`readAvailableInto`), and sends a file by the system's `sendfile`, where a `TlsStream` reads
-    and handshakes by waiting, as maxon's connections do on a green thread of their own.
+  - `HttpServer.bindTls(host, port:, options:)` is maxon's, offering ALPN `http/1.1`, but its connections are this server's:
+    each is the service that reads its socket by readiness, and its TLS a `TlsConnection` (`stdlib/net/tls/TlsConnection.maxon`,
+    minimaxon's own), the record logic a `TlsStream` runs too, fed the bytes each read takes and giving the plaintext and the
+    records to send, so an idle TLS connection holds no green thread either. The handshake runs under the head deadline, a
+    TLS failure sends its alert and closes, a peer's close_notify is the end of the connection, a linger and a close send a
+    close_notify first, and a file is read in records of 16 KiB, sealed, and sent four records a write, where a plain
+    connection sends it by `sendfile`. The listener is taken apart (`TlsListener.apart`, a `TlsListenerParts`), and its
+    connections share its settings.
 - **The HTTP server is minimaxon's own design, not maxon's** (`stdlib/net/http`). `HttpServer.bind(host, port:)`
   gives a linear server that `close()` or `serve(handler, config:)` ends, `config` a `ServerConfig.create()` where it is left
   out; `serve` gives an `HttpServing`, which holds the owner of the accept loop, so it cannot be dropped: a program ends it

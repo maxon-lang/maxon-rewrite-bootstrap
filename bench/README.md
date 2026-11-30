@@ -375,6 +375,49 @@ written a byte at a time (`writeText`: a push and a byte read for each of its 12
 an append of a String's bytes to a ByteArray in one copy (the IR's arrayAppendText, which no built-in exposes) would take that
 back.
 
+### HTTPS against Go
+
+The library's HttpServer over TLS (`HttpServer.bindTls`) against Go's net/http over `tls.NewListener`, on the same
+certificate (`bench/crypto/go/tlscert`) with X25519 alone on both sides, the same server program shape (a handler that
+answers 200 and `Hello, world!`) and the same clients:
+- requests a second: `bench/http/hello.maxon <port> tls` and `gobench serve <port> tls`, each with 4 processors, driven by
+  `gobench load -tls` (4 processors) over kept connections, each handshaken once, 2 s of warmup and 5 s counted, 3
+  interleaved rounds;
+- an idle connection: `bench/idle/httpserver.maxon <port> <n> tls` and `peer gohttp <port> <n> tls`, driven by `peer http
+  -tls` (`bench/idle/peer`): 4000 connections, each handshaken, sent one GET, answered and left idle; the server's RSS before,
+  and 3.5 s after the last answer, when a minimaxon connection has given back the buffers of its request (`IdleBufferGraceMs`).
+  Without `-tls` the same lanes measure plain HTTP.
+
+Each side settles on its own suite: minimaxon's TLS_CHACHA20_POLY1305_SHA256 (its default prefers ChaCha20), Go's
+TLS_AES_128_GCM_SHA256. On the Mac (arm64-macos, Go 1.27.4; requests a second the median of 3 rounds), after 4675afdb:
+
+| | minimaxon | Go | minimaxon / Go |
+|---|---|---|---|
+| https requests a second, 64 kept connections | 211,931 | 207,398 | 1.02 |
+| https requests a second, 256 kept connections | 218,667 | 211,923 | 1.03 |
+| server CPU an https request, 64 connections | 13.9 µs | 17.3 µs | 0.80 |
+| bytes an idle https connection (RSS) | 10,240 | 32,309 | 0.32 |
+| bytes an idle http connection (RSS) | 2,261 | 20,640 | 0.11 |
+| new https connections a second, one client, each handshaken and sent a request | 579 | 3,192 | 0.18 |
+
+- At 64 and 256 connections both servers sit at the machine's plateau, as plain HTTP does (above).
+- An idle Go connection holds its goroutine's stack and the bufio reader and writer of net/http (4 KiB each), and over TLS
+  its crypto/tls Conn's buffers; a minimaxon one holds its service and its TLS state (below).
+- New connections are the handshake: the server's samples are the curves, X25519's field squaring (`feSquareTimes`) and
+  P-256's inversion (`NistModulus.inverted`, `loadMontgomery`), portable limb arithmetic against Go's assembly, as in the
+  handshake row of the table above.
+
+What an idle https connection holds (the RSS a piece adds, built 2000 at a time in one process, `HeapStats.scavenge`d, the
+server's connection handshaken in memory against minimaxon's client, ChaCha20): the HTTP connection's own service, Wire and
+event entry, 2,261 (the plain lane); the TLS of the connection, 7,438, of which the handshake's two copies of the server's
+configuration (its own and its TLS 1.2 flow's, the certificate chain and the key with them) 2 × 1,286, the two copies of the
+handshake's entropy 2 × 720, and the rest of the unshaken handshake and session about 900, which together are 4,907 before a
+handshake; the handshake adds 2,531: the AEAD of each direction 2 × 163 (ChaCha20-Poly1305; 2 × 581 with AES-GCM), and the
+transcript of the handshake's messages, the traffic secrets, the session's fields and buffers about 2,200. The peer chain is
+empty without a client certificate (an empty array) and holds the client's chain, about 400 bytes of DER for a P-256
+certificate, with one. The remaining 500 of the 10,240 is what the server's reads and sends leave between the connection and
+the allocator's pages.
+
 ## slice: copying a span of an array
 
 What `Array.slice` costs a byte, against Go's `make` and `copy` of the same.

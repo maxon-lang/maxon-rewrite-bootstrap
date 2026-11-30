@@ -7,6 +7,7 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"crypto/tls"
 	"flag"
 	"fmt"
 	"io"
@@ -19,6 +20,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"minimaxon/bench/crypto/go/tlscert"
 	"minimaxon/bench/procstat"
 )
 
@@ -55,6 +57,11 @@ func serve(args []string) {
 	if err != nil {
 		panic(err)
 	}
+	// "tls" serves HTTPS on the benchmarks' certificate, with X25519 alone (bench/crypto/go/tlscert).
+	if len(args) > 1 && args[1] == "tls" {
+		identity, _ := tlscert.Pair()
+		ln = tls.NewListener(ln, &tls.Config{Certificates: []tls.Certificate{identity}, CurvePreferences: []tls.CurveID{tls.X25519}})
+	}
 	fmt.Printf("listening %d\n", ln.Addr().(*net.TCPAddr).Port)
 	body := []byte(greeting)
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -88,7 +95,10 @@ func load(args []string) {
 	chunked := flags.Bool("chunked", false, "POST a 1 KiB body in four chunks on each request")
 	label := flags.String("label", "server", "the lane's name in the result line")
 	pid := flags.Int("pid", 0, "the server's process, whose CPU over the window is reported")
+	secure := flags.Bool("tls", false, "connect over TLS, trusting the benchmarks' certificate, with X25519 alone")
 	flags.Parse(args)
+	_, roots := tlscert.Pair()
+	var suite atomic.Value
 
 	request := []byte("GET / HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
 	if *closing {
@@ -131,6 +141,18 @@ func load(args []string) {
 					if *closing {
 						// Reset at the close, so that the many connections leave no port in TIME_WAIT behind them.
 						c.(*net.TCPConn).SetLinger(0)
+					}
+					if *secure {
+						t := tls.Client(c, &tls.Config{ServerName: "localhost", RootCAs: roots, CurvePreferences: []tls.CurveID{tls.X25519}})
+						if err := t.Handshake(); err != nil {
+							errors[i]++
+							report(err)
+							c.Close()
+							c = nil
+							continue
+						}
+						suite.Store(tls.CipherSuiteName(t.ConnectionState().CipherSuite))
+						c = t
 					}
 					reader = bufio.NewReaderSize(c, 4096)
 				}
@@ -190,6 +212,9 @@ func load(args []string) {
 		user, sys := after.UserSec-before.UserSec, after.SysSec-before.SysSec
 		cpu = fmt.Sprintf(" cpu=%.0f%% us/req=%.2f user/req=%.2f sys/req=%.2f", 100*(user+sys)/duration.Seconds(),
 			1e6*(user+sys)/float64(len(all)), 1e6*user/float64(len(all)), 1e6*sys/float64(len(all)))
+	}
+	if name, ok := suite.Load().(string); ok {
+		cpu += " suite=" + name
 	}
 	fmt.Printf("result %s conns=%d rps=%.0f p50=%.1f p99=%.1f errors=%d%s\n", *label, *conns,
 		float64(len(all))/duration.Seconds(), quantile(0.50), quantile(0.99), failed, cpu)

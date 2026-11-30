@@ -2,6 +2,9 @@
 //
 //	peer run [flags] -- <server> [args...]   start the server, open the connections, measure, end it
 //	peer goserver <port> <connections>      the Go baseline: a goroutine per connection doing conn.Read
+//	peer http [flags] -- <server> [args...]  the library's HttpServer, plain or with -tls over TLS: each connection
+//	                                         sends one GET, reads its answer and stays idle, kept alive
+//	peer gohttp <port> <connections> [tls]   Go's baseline for it: net/http's Server, over tls.NewListener for "tls"
 //
 // The server, minimaxon's (bench/idle/server.maxon) or the baseline, is started with its port and count appended to its
 // arguments. It prints "listening <port> <pid>", accepts a control connection, then the connections, writing "a" on the
@@ -13,11 +16,14 @@ package main
 
 import (
 	"bufio"
+	"crypto/tls"
 	"flag"
 	"fmt"
 	"io"
 	"math/rand/v2"
+	"minimaxon/bench/crypto/go/tlscert"
 	"minimaxon/bench/procstat"
+	"net/http"
 	"net"
 	"os"
 	"os/exec"
@@ -45,6 +51,10 @@ func main() {
 		run(os.Args[2:])
 	case "goserver":
 		goServer(os.Args[2:])
+	case "http":
+		httpLane(os.Args[2:])
+	case "gohttp":
+		goHTTPServer(os.Args[2:])
 	default:
 		fmt.Fprintln(os.Stderr, "peer: unknown command", os.Args[1])
 		os.Exit(2)
@@ -270,4 +280,128 @@ func measure(pid int) sample {
 	s, err := procstat.Measure(pid)
 	check(err)
 	return s
+}
+
+// httpLane measures what an idle connection of the library's HttpServer costs (bench/idle/httpserver.maxon): it starts the
+// server with its port, the count and, with -tls, "tls"; opens the connections, each over TLS where asked (the handshake
+// done, the certificate not verified), sends one GET on each and reads its answer, so each connection has been through a
+// request and waits for the next; and reads the server's memory before, after the connections, and once they have been idle
+// past the server's grace (1 s), when a connection has given back the buffers of its last request.
+func httpLane(args []string) {
+	fs := flag.NewFlagSet("http", flag.ExitOnError)
+	n := fs.Int("n", 4000, "connections")
+	port := fs.Int("port", 47003, "the server's port on 127.0.0.1")
+	secure := fs.Bool("tls", false, "connect over TLS")
+	label := fs.String("label", "httpserver", "the name of the lane in the report")
+	check(fs.Parse(args))
+	cmdline := fs.Args()
+	if len(cmdline) == 0 {
+		fmt.Fprintln(os.Stderr, "peer http: no server command")
+		os.Exit(2)
+	}
+	extra := []string{strconv.Itoa(*port), strconv.Itoa(*n)}
+	if *secure {
+		extra = append(extra, "tls")
+	}
+	cmd := exec.Command(cmdline[0], append(cmdline[1:], extra...)...)
+	cmd.Stderr = os.Stderr
+	out, err := cmd.StdoutPipe()
+	check(err)
+	check(cmd.Start())
+	child = cmd.Process
+	lines := bufio.NewReader(out)
+	first, err := lines.ReadString('\n')
+	check(err)
+	go io.Copy(os.Stdout, lines)
+	var listenPort, pid int
+	if _, err := fmt.Sscanf(first, "listening %d %d", &listenPort, &pid); err != nil {
+		fail("the server's first line: %q", first)
+	}
+	time.Sleep(time.Second)
+	before := measure(pid)
+	_, roots := tlscert.Pair()
+	suite := "none"
+	request := []byte("GET / HTTP/1.1\r\nHost: localhost\r\n\r\n")
+	answer := make([]byte, 4096)
+	conns := make([]net.Conn, 0, *n)
+	start := time.Now()
+	for len(conns) < *n {
+		dialer := net.Dialer{Timeout: 5 * time.Second, LocalAddr: sourceOf(len(conns))}
+		raw, err := dialer.Dial("tcp4", fmt.Sprintf("127.0.0.1:%d", listenPort))
+		if err != nil {
+			fail("connect %d: %v", len(conns), err)
+		}
+		c := raw
+		if *secure {
+			t := tls.Client(raw, &tls.Config{ServerName: "localhost", RootCAs: roots, CurvePreferences: []tls.CurveID{tls.X25519}})
+			if err := t.Handshake(); err != nil {
+				fail("handshake %d: %v", len(conns), err)
+			}
+			if len(conns) == 0 {
+				suite = tls.CipherSuiteName(t.ConnectionState().CipherSuite)
+			}
+			c = t
+		}
+		c.SetDeadline(time.Now().Add(5 * time.Second))
+		if _, err := c.Write(request); err != nil {
+			fail("a request on connection %d: %v", len(conns), err)
+		}
+		got := 0
+		for !strings.Contains(string(answer[:got]), "Hello, world!") {
+			k, err := c.Read(answer[got:])
+			if err != nil {
+				fail("an answer on connection %d: %v", len(conns), err)
+			}
+			got += k
+		}
+		c.SetDeadline(time.Time{})
+		conns = append(conns, c)
+	}
+	setup := time.Since(start)
+	time.Sleep(500 * time.Millisecond)
+	busy := measure(pid)
+	time.Sleep(3 * time.Second)
+	idled := measure(pid)
+	cmd.Process.Kill()
+	cmd.Wait()
+	for _, c := range conns {
+		if t, ok := c.(*tls.Conn); ok {
+			t.NetConn().(*net.TCPConn).SetLinger(0)
+		} else {
+			c.(*net.TCPConn).SetLinger(0)
+		}
+		c.Close()
+	}
+	perConn := func(a, b int64) float64 { return float64(b-a) * 1024 / float64(*n) }
+	fmt.Printf("RESULT label=%s os=%s n=%d tls=%v suite=%s\n", *label, runtime.GOOS, *n, *secure, suite)
+	fmt.Printf("  rss KB: before %d, after the requests %d, idle past the grace %d\n", before.RSSKB, busy.RSSKB, idled.RSSKB)
+	fmt.Printf("  bytes/conn (rss): %.0f after the requests, %.0f idle\n", perConn(before.RSSKB, busy.RSSKB), perConn(before.RSSKB, idled.RSSKB))
+	if before.FootprintKB > 0 {
+		fmt.Printf("  footprint KB: before %d, idle %d; bytes/conn %.0f idle\n", before.FootprintKB, idled.FootprintKB, perConn(before.FootprintKB, idled.FootprintKB))
+	}
+	fmt.Printf("  OS threads: before %d, idle %d\n", before.Threads, idled.Threads)
+	fmt.Printf("  setup: %.0f connections/s, each with its handshake and one request (%.3f s)\n", float64(*n)/setup.Seconds(), setup.Seconds())
+}
+
+// goHTTPServer is the baseline of the http lane: net/http's Server answering every request with 200 and "Hello, world!",
+// plain or, for "tls", over tls.NewListener on the benchmarks' certificate (bench/crypto/go/tlscert) with X25519 alone. It
+// prints "listening <port> <pid>" and serves until it is killed.
+func goHTTPServer(args []string) {
+	if len(args) < 2 {
+		fail("usage: peer gohttp <port> <connections> [tls]")
+	}
+	port, err := strconv.Atoi(args[0])
+	check(err)
+	listener, err := net.Listen("tcp4", fmt.Sprintf("127.0.0.1:%d", port))
+	check(err)
+	if len(args) > 2 && args[2] == "tls" {
+		identity, _ := tlscert.Pair()
+		listener = tls.NewListener(listener, &tls.Config{Certificates: []tls.Certificate{identity}, CurvePreferences: []tls.CurveID{tls.X25519}})
+	}
+	fmt.Printf("listening %d %d\n", port, os.Getpid())
+	server := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.Write([]byte("Hello, world!"))
+	}), IdleTimeout: 10 * time.Minute}
+	check(server.Serve(listener))
 }
