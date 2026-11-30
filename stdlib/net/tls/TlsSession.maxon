@@ -43,7 +43,7 @@ public interface TlsEndpoint requires service
 	// leaving those bytes as the open leaves them.
 	function receiveIn(mutates self, mutates buffer ByteArray, from ElementIndex, until ElementIndex) throws TlsHandshakeError
 	function session(mutates self) returns borrowed TlsSession
-	function peerRefusal(mutates self) returns TlsPeerRefusal
+	function peerRefusal(mutates self) returns TlsPeerVerdict
 end 'TlsEndpoint'
 
 // TlsPeerPlaceholder holds a handshake's place of its peer while tlsPeerRefusalOf has the peer out, which it is for no more
@@ -71,16 +71,23 @@ end 'TlsPeerPlaceholder'
 // moved out of its field into one (TlsPeerPlaceholder in its place for that moment), cast to the TlsX509Peer it is, read,
 // and put back; a peer of another type, which the failed cast leaves in the local, is put back as it was and refused
 // nothing. The handshake keeps its peer either way.
-function tlsPeerRefusalOf(mutates peer TlsPeerAuthenticator) returns TlsPeerRefusal
+function tlsPeerRefusalOf(mutates peer TlsPeerAuthenticator) returns TlsPeerVerdict
 	let held = exchange(peer, value: TlsPeerPlaceholder.create())
 	let x509 = try held as TlsX509Peer otherwise 'other'
 		peer = held
-		return TlsPeerRefusal.none
+		return TlsPeerVerdict.none
 	end 'other'
-	let refusal = x509.refusal.clone()
+	let verdict = TlsPeerVerdict.platformUnavailable if x509.platformUnavailable else tlsVerdictOf(x509.refusal)
 	peer = x509
-	return refusal
+	return verdict
 end 'tlsPeerRefusalOf'
+
+function tlsVerdictOf(refusal TlsPeerRefusal) returns TlsPeerVerdict
+	return match refusal 'refusal'
+		none gives TlsPeerVerdict.none
+		refused(reason) gives TlsPeerVerdict.refused(reason)
+	end 'refusal'
+end 'tlsVerdictOf'
 
 // tlsSecretDrawn is the key secret of the group: the one the entropy drew where it has one, and otherwise one drawn now
 // and kept there, so that what reads it again, the shared secret of the share it was sent in, reads the same. The entropy

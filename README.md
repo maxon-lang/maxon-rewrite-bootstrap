@@ -7719,16 +7719,21 @@ the checker reports where Maxon's parser does, as it needs the type of the value
       the roots on disk, as Go 1.27's does (`stdlib/net/tls/TlsPlatformTrust.maxon`, `TlsX509Peer.overPlatform`). The chain
       the peer sent goes to one intrinsic, `__Builtins.platformVerifyChain` (`runtime/trust.maxon`), with the host and the
       time (0 for the platform's clock, `setVerificationTime`'s otherwise), which answers the platform's status and the
-      chain it built; after a pass come Go's checks of that chain: no key Go distrusts (`distrustedSPKIHashes`), the leaf
-      names the host, every certificate allows the purpose. One mapping a system reads its status: an expired chain,
-      another host, a wrong usage and an unknown root as Go names them, and anything else, a revocation among them,
-      `platformRefused`. On Windows it is crypt32's chain engine and SSL policy, in Go's order (`windows_trust.maxon`:
-      `CertGetCertificateChain` asked for server authentication with the lower-quality chains, the chain's trust status,
-      `CertVerifyCertificateChainPolicy`), reached by `LoadLibraryA` and `GetProcAddress`, which the seed knows. On macOS
+      chains it passed; after a pass come Go's checks of them, each system's own: on Windows each chain's ECDSA signatures
+      re-checked by this library's code (CVE-2020-0601) and a chain holding a key Go distrusts (`distrustedSPKIHashes`)
+      dropped, the first left the answer; on macOS the chain holds no such key, its leaf names the host and every
+      certificate allows the purpose. One mapping a system reads its status, as Go's: on Windows the trust status compared
+      whole and the SSL policy's error (an expired chain, a wrong usage, another host) and every other status their default,
+      unknownAuthority; on macOS an expired chain, another host and an untrusted root, and every other code, a revocation
+      among them, `platformRefused`. On Windows it is crypt32's chain engine and SSL policy, in Go's order
+      (`windows_trust.maxon`: `CertGetCertificateChain` asked for server authentication with the lower-quality chains, each
+      chain's trust status, `CertVerifyCertificateChainPolicy`), reached by `LoadLibraryA` and `GetProcAddress`, which the
+      seed knows. On macOS
       it is Security.framework's trust evaluation, which comes once the seed knows `dlopen` and `dlsym`, the imports the
       runtime's call of it needs (the seed compiles every function of the runtime); until then the intrinsic answers
-      `trustCannotAsk` there, and a connection that asks fails with `trustStoreUnavailable` (`TlsPeerRefusal.platformUnavailable`),
-      never accepting the chain.
+      `trustCannotAsk` there, and a connection that asks fails with `trustStoreUnavailable`, never accepting the chain: the
+      peer keeps that it could not ask, which the connection reads with its refusal (`TlsPeerVerdict`, library-internal;
+      maxon's `TlsPeerRefusal` keeps its two cases).
   - maxon's `HttpTransport` is a union of a `TcpClient` and a `TlsStream`; here it is a record whose one field is that union
     with an empty case (`HttpTransportLink`), which each method takes out by an exchange, uses and puts back, since a method
     may not exchange its own `self` and a match may not take apart a value with destructors. `HttpTransport.plain` and

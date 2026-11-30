@@ -6,8 +6,9 @@
 // The leaf goes into a store in memory, and each intermediate after it; the engine builds the chain from the leaf's context
 // in that store, asked for the server-authentication usage, at the time given (a FILETIME) or the clock's, and gives the
 // lower-quality chains too. A chain passes where its trust status has no error and, for a host, the SSL policy finds none;
-// the first that passes, the best first, is written to the output, leaf first; where none does, the best chain's code is
-// the answer. Every object is freed on every path.
+// the output is the best chain's code and every chain that passes, the best first, for the library's checks of each after
+// the platform's (Go's re-check of its ECDSA signatures and of the keys it distrusts); the answer is 0 where one passed and
+// the best chain's code where none did. Every object is freed on every path.
 //
 // An answer that is not 0 or trustCannotAsk says where it came from in its high bits, which the library's mapping reads
 // (TlsPlatformPeer's Windows mapping): windowsTrustStatusTag over the chain's TrustStatus.dwErrorStatus bits, or
@@ -210,29 +211,36 @@
 		free(usages)
 		free(usage)
 		if (built and 0xFFFFFFFF) == 0 or context == 0 then return trustCannotAsk
+		// The output starts with the best chain's code, which the library answers with where its checks refuse every chain
+		// that passed here, as Go's topErr; then every chain that passes, the best first.
 		let name = windowsTrustServerName(host)
-		var status = windowsTrustJudge(table, output: output, context: context, name: name)
-		if status != 0 'lower'
-			let lower = __Raw.loadWord32(context, offset: windowsLowerQualityCountOffset) as Count
-			let lowerChains = __Raw.loadWord(context, offset: windowsLowerQualityOffset)
-			var index = 0 as Count
-			while index < lower 'chains'
-				let candidate = __Raw.loadWord(lowerChains, offset: windowsTrustWords(index))
-				if windowsTrustJudge(table, output: output, context: candidate, name: name) == 0 'passed'
-					status = 0
-					break 'chains'
-				end 'passed'
-				index = __Raw.wrappingAdd(index, right: 1)
-			end 'chains'
-		end 'lower'
+		let top = windowsTrustJudge(table, context: context, name: name)
+		__Raw.storeWord(collectionExtend(output, count: wordBytes, elementBytes: byteBytes), offset: 0, value: top)
+		var passed = 0 as Count
+		if top == 0 'best'
+			windowsTrustCopyChain(output, context: context)
+			passed = 1
+		end 'best'
+		let lower = __Raw.loadWord32(context, offset: windowsLowerQualityCountOffset) as Count
+		let lowerChains = __Raw.loadWord(context, offset: windowsLowerQualityOffset)
+		var index = 0 as Count
+		while index < lower 'chains'
+			let candidate = __Raw.loadWord(lowerChains, offset: windowsTrustWords(index))
+			if windowsTrustJudge(table, context: candidate, name: name) == 0 'passed'
+				windowsTrustCopyChain(output, context: candidate)
+				passed = __Raw.wrappingAdd(passed, right: 1)
+			end 'passed'
+			index = __Raw.wrappingAdd(index, right: 1)
+		end 'chains'
+		let status = 0 if passed != 0 else top
 		if name != 0 then free(name)
 		_ = __Raw.callHost1(windowsTrustCall(table, slot: windowsTrustFreeChainSlot), arg1: context)
 		return status
 	end 'windowsTrustOfLeaf'
 
 	// windowsTrustJudge is 0 for a chain whose trust status has no error and that the SSL policy passes for the name (none
-	// is asked where there is no name), and then writes it to the output; the tagged code otherwise.
-	function windowsTrustJudge(table Count, output Count, context Count, name Count) returns Count
+	// is asked where there is no name), Go's checkChainTrustStatus and checkChainSSLServerPolicy; the tagged code otherwise.
+	function windowsTrustJudge(table Count, context Count, name Count) returns Count
 		let errorStatus = __Raw.loadWord32(context, offset: windowsChainErrorStatusOffset) as Count
 		if errorStatus != 0 then return __Raw.wrappingAdd(windowsTrustStatusTag, right: errorStatus)
 		if name != 0 'named'
@@ -256,18 +264,22 @@
 			if (asked and 0xFFFFFFFF) == 0 then return trustCannotAsk
 			if failure != 0 then return __Raw.wrappingAdd(windowsPolicyTag, right: failure)
 		end 'named'
-		windowsTrustCopyChain(output, context: context)
 		return 0
 	end 'windowsTrustJudge'
 
-	// windowsTrustCopyChain writes the certificates of the chain's last simple chain, leaf first, into the output, each its
-	// length and its DER, for the library's checks after the platform's.
+	// windowsTrustCopyChain writes the certificates of the chain's last simple chain into the output, as Go's
+	// extractSimpleChain reads them: their count, then each, leaf first, its length and its DER, for the library's checks
+	// after the platform's.
 	function windowsTrustCopyChain(output Count, context Count)
 		let count = __Raw.loadWord32(context, offset: windowsChainCountOffset) as Count
-		if count == 0 then return
+		if count == 0 'none'
+			__Raw.storeWord(collectionExtend(output, count: wordBytes, elementBytes: byteBytes), offset: 0, value: 0)
+			return
+		end 'none'
 		let chains = __Raw.loadWord(context, offset: windowsChainsOffset)
 		let simple = __Raw.loadWord(chains, offset: windowsTrustWords(__Raw.wrappingSub(count, right: 1)))
 		let elements = __Raw.loadWord32(simple, offset: windowsSimpleElementCountOffset) as Count
+		__Raw.storeWord(collectionExtend(output, count: wordBytes, elementBytes: byteBytes), offset: 0, value: elements)
 		let list = __Raw.loadWord(simple, offset: windowsSimpleElementsOffset)
 		var index = 0 as Count
 		while index < elements 'elements'

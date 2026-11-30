@@ -252,7 +252,7 @@ type TlsEstablishedEndpoint implements TlsEndpoint
 		return storedSession
 	end 'session'
 
-	function peerRefusal(mutates self) returns TlsPeerRefusal
-		return TlsPeerRefusal.none
+	function peerRefusal(mutates self) returns TlsPeerVerdict
+		return TlsPeerVerdict.none
 	end 'peerRefusal'
 end 'TlsEstablishedEndpoint'

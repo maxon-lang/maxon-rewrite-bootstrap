@@ -1944,6 +1944,12 @@ export function x509VerifyHostname(certificate Certificate, host X509VerifyHost)
 	if not x509HostMatches(certificate, host: target) then throw x509error.X509VerifyError.hostnameMismatch
 end 'x509VerifyHostname'
 
+// x509CheckIssuerSignature refuses a child whose signature the issuer's key does not verify, by this library's own code: Go's
+// re-check of the ECDSA signatures of a chain Windows built (crypto/x509, root_windows.go, CVE-2020-0601).
+export function x509CheckIssuerSignature(child Certificate, issuer Certificate) throws x509error.X509VerifyError
+	try x509CheckSignature(child, issuer: issuer)
+end 'x509CheckIssuerSignature'
+
 function x509PeerHost(host X509VerifyHost, purpose X509Purpose) returns X509Host throws x509error.X509VerifyError
 	return match purpose 'purpose'
 		serverAuth gives try x509ServerHost(host)

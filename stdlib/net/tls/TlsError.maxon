@@ -45,7 +45,7 @@ end 'streamFaultOfTls'
 
 // A refusal is recorded only by the chain check, which ends the handshake, so a recorded one is
 // the cause.
-function tlsPublicFailure(failure TlsHandshakeError, session TlsSession, refusal TlsPeerRefusal) returns tlserror.TlsError
+function tlsPublicFailure(failure TlsHandshakeError, session TlsSession, refusal TlsPeerVerdict) returns tlserror.TlsError
 	match refusal 'refusal'
 		refused(reason) then return tlserror.TlsError.certificateRejected(reason)
 		platformUnavailable then return tlserror.TlsError.trustStoreUnavailable

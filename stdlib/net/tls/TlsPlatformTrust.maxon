@@ -1,10 +1,9 @@
 // minimaxon's own: the system's trust verified by the platform, as Go 1.27's systemVerify does on macOS and Windows
 // (crypto/x509, root_darwin.go and root_windows.go): the chain the peer sent goes to the platform's verifier
 // (__Builtins.platformVerifyChain; runtime/trust.maxon), which builds and judges its own chain for the host at the time
-// given, and answers the platform's status and the chain it built. After a platform's pass come Go's checks of that chain:
-// that no certificate of it holds a key Go distrusts, that the leaf names the host, and that every certificate allows the
-// purpose. A platform that cannot be asked refuses the chain, which the connection fails with as trustStoreUnavailable,
-// never accepting it.
+// given, and answers the platform's status and the chains it passed. After a platform's pass come Go's checks of them, the
+// system's own (tlsPlatformChecks). A platform that cannot be asked refuses the chain, which the connection fails with as
+// trustStoreUnavailable, never accepting it.
 
 // tlsPlatformCannotAsk is runtime/trust.maxon's trustCannotAsk.
 let tlsPlatformCannotAsk = 0x8000000000000000 as Count
@@ -20,12 +19,21 @@ union TlsPlatformOutcome implements Error
 	refused(failure x509error.X509VerifyError)
 end 'TlsPlatformOutcome'
 
+// tlsPlatformRefusal is the peer's refusal, maxon's, of an outcome: none where the platform could not be asked, which
+// tlsPlatformUnasked says.
 function tlsPlatformRefusal(outcome TlsPlatformOutcome) returns TlsPeerRefusal
 	return match outcome 'outcome'
-		unavailable gives TlsPeerRefusal.platformUnavailable
+		unavailable gives TlsPeerRefusal.none
 		refused(failure) gives TlsPeerRefusal.refused(failure)
 	end 'outcome'
 end 'tlsPlatformRefusal'
+
+function tlsPlatformUnasked(outcome TlsPlatformOutcome) returns bool
+	return match outcome 'outcome'
+		unavailable gives true
+		refused gives false
+	end 'outcome'
+end 'tlsPlatformUnasked'
 
 function tlsPlatformHandshakeFailure(outcome TlsPlatformOutcome) returns TlsHandshakeError
 	return match outcome 'outcome'
@@ -34,8 +42,10 @@ function tlsPlatformHandshakeFailure(outcome TlsPlatformOutcome) returns TlsHand
 	end 'outcome'
 end 'tlsPlatformHandshakeFailure'
 
+typealias TlsChainList = Array with ByteArrays
+
 // tlsPlatformVerify verifies the chain by the platform for the host at the time (0 for the platform's clock), then holds
-// the chain the platform built to Go's checks after a platform's pass.
+// the chains the platform passed to Go's checks after it, which differ by the system (tlsPlatformChecks).
 function tlsPlatformVerify(leaf ByteArray, intermediates ByteArrays, host x509.X509VerifyHost, time UnixSeconds, purpose x509.X509Purpose) throws TlsPlatformOutcome
 	var given = ByteArray.create(0)
 	tlsAppendDer(given, der: leaf)
@@ -46,19 +56,115 @@ function tlsPlatformVerify(leaf ByteArray, intermediates ByteArrays, host x509.X
 	let status = __Builtins.platformVerifyChain(built, given, tlsPlatformHostBytes(host), try time as Count otherwise 0)
 	if status == tlsPlatformCannotAsk then throw TlsPlatformOutcome.unavailable
 	if status != 0 then throw TlsPlatformOutcome.refused(tlsPlatformFailure(status))
-	let chain = tlsDerList(built)
-	if chain.isEmpty() then throw TlsPlatformOutcome.refused(x509error.X509VerifyError.platformRefused)
-	for der in chain 'eachCertificate'
-		let certificate = try x509.X509.parse(der) otherwise throw TlsPlatformOutcome.refused(x509error.X509VerifyError.invalidCertificate)
-		if tlsDistrustedKeys.contains(tlsHex(sha2.sha256(certificate.publicKey().der()))) then throw TlsPlatformOutcome.refused(x509error.X509VerifyError.invalidCertificate)
-		if not certificate.allows(purpose) then throw TlsPlatformOutcome.refused(x509error.X509VerifyError.incompatibleKeyUsage)
-	end 'eachCertificate'
-	if tlsPlatformHostBytes(host).isEmpty() then return
-	let first = try x509.X509.parse(chain.first()) otherwise throw TlsPlatformOutcome.refused(x509error.X509VerifyError.invalidCertificate)
-	try x509.x509VerifyHostname(first, host: host) otherwise (failure) 'otherHost'
+	let top = _helpers.readOrderedWord(built, off: 0, width: tlsDerLengthBytes, limit: built.count(), order: _helpers.ByteOrder.littleEndian) as Count
+	try tlsPlatformChecks(tlsChainsOf(built), top: top, host: host, purpose: purpose) otherwise (failure) 'refused'
 		throw TlsPlatformOutcome.refused(failure)
-	end 'otherHost'
+	end 'refused'
 end 'tlsPlatformVerify'
+
+// tlsPlatformChecks are Go's checks after the platform's pass, the system's own: Windows' of each chain it passed, macOS's
+// of the one chain it built.
+function tlsPlatformChecks(chains TlsChainList, top Count, host x509.X509VerifyHost, purpose x509.X509Purpose) throws x509error.X509VerifyError
+	#if os(Windows)
+		try tlsWindowsChecks(chains, top: top)
+	#else
+		try tlsMacosChecks(chains, host: host, purpose: purpose)
+	#endif
+end 'tlsPlatformChecks'
+
+// tlsWindowsChecks are Go's after crypt32's pass (root_windows.go, systemVerify and verifyChain): each chain that passed is
+// parsed, its ECDSA signatures re-checked by this library's own code (CVE-2020-0601: a root's curve could be spoofed to
+// crypt32), and dropped where it holds a key Go distrusts; the first left is the answer. Where none is, the best chain's
+// failure is: crypt32's, its check's, or, where it passed them all, that no chain is valid (invalidCertificate).
+function tlsWindowsChecks(chains TlsChainList, top Count) throws x509error.X509VerifyError
+	var topFailure = x509error.X509VerifyError.invalidCertificate
+	var topFailed = false
+	if top != 0 'topRefused'
+		topFailure = tlsWindowsFailure(top)
+		topFailed = true
+	end 'topRefused'
+	for (index, chain) in chains.enumerated() 'eachChain'
+		let certificates = try tlsParsedChain(chain) otherwise (failure) 'unparsed'
+			if index == 0 and top == 0 'best'
+				topFailure = failure
+				topFailed = true
+			end 'best'
+			continue 'eachChain'
+		end 'unparsed'
+		let signed = try tlsEcdsaSignaturesHold(certificates) otherwise (failure) 'unsigned'
+			if index == 0 and top == 0 'bestUnsigned'
+				topFailure = failure
+				topFailed = true
+			end 'bestUnsigned'
+			continue 'eachChain'
+		end 'unsigned'
+		if signed and not tlsHoldsDistrustedKey(certificates) then return
+	end 'eachChain'
+	if topFailed then throw topFailure
+	throw x509error.X509VerifyError.invalidCertificate
+end 'tlsWindowsChecks'
+
+// tlsMacosChecks are Go's after Security.framework's pass (root_darwin.go): the chain it built holds no key Go distrusts,
+// its leaf names the host, and every certificate allows the purpose.
+function tlsMacosChecks(chains TlsChainList, host x509.X509VerifyHost, purpose x509.X509Purpose) throws x509error.X509VerifyError
+	let chain = try chains.first() otherwise throw x509error.X509VerifyError.platformRefused
+	let certificates = try tlsParsedChain(chain)
+	if certificates.isEmpty() then throw x509error.X509VerifyError.platformRefused
+	if tlsHoldsDistrustedKey(certificates) then throw x509error.X509VerifyError.invalidCertificate
+	if not tlsPlatformHostBytes(host).isEmpty() then try x509.x509VerifyHostname(certificates.first(), host: host)
+	for certificate in certificates 'eachCertificate'
+		if not certificate.allows(purpose) then throw x509error.X509VerifyError.incompatibleKeyUsage
+	end 'eachCertificate'
+end 'tlsMacosChecks'
+
+typealias TlsCertificateList = Array with x509.Certificate
+
+function tlsParsedChain(chain ByteArrays) returns TlsCertificateList throws x509error.X509VerifyError
+	var certificates = TlsCertificateList.create(0)
+	for der in chain 'eachCertificate'
+		certificates.push(try x509.X509.parse(der) otherwise throw x509error.X509VerifyError.invalidCertificate)
+	end 'eachCertificate'
+	return certificates
+end 'tlsParsedChain'
+
+// tlsEcdsaSignaturesHold re-checks, by this library's code, the signature of each certificate whose issuer above it in the
+// chain has an ECDSA key, as Go does for a chain Windows built; true where each holds.
+function tlsEcdsaSignaturesHold(certificates TlsCertificateList) returns bool throws x509error.X509VerifyError
+	for index in 1 upto certificates.count() 'eachIssuer'
+		let issuer = certificates.get(index)
+		let algorithm = issuer.publicKey().algorithm
+		if algorithm != x509.X509KeyAlgorithm.ecP256 and algorithm != x509.X509KeyAlgorithm.ecP384 then continue 'eachIssuer'
+		try x509.x509CheckIssuerSignature(certificates.get(index - 1), issuer: issuer)
+	end 'eachIssuer'
+	return true
+end 'tlsEcdsaSignaturesHold'
+
+function tlsHoldsDistrustedKey(certificates TlsCertificateList) returns bool
+	for certificate in certificates 'eachCertificate'
+		if tlsDistrustedKeys.contains(tlsHex(sha2.sha256(certificate.publicKey().der()))) then return true
+	end 'eachCertificate'
+	return false
+end 'tlsHoldsDistrustedKey'
+
+// tlsChainsOf is the chains of the platform's output (runtime/trust.maxon): after its first word, each chain's count of
+// certificates, then each certificate's 8-byte length and its DER.
+function tlsChainsOf(built ByteArray) returns TlsChainList
+	var chains = TlsChainList.create(0)
+	var at = tlsDerLengthBytes as ElementIndex
+	while at < built.count() 'eachChain'
+		let count = _helpers.readOrderedWord(built, off: at, width: tlsDerLengthBytes, limit: built.count(), order: _helpers.ByteOrder.littleEndian) as Count
+		at = at + tlsDerLengthBytes
+		var chain = ByteArrays.create(0)
+		for _ in 0 upto count 'eachCertificate'
+			let size = _helpers.readOrderedWord(built, off: at, width: tlsDerLengthBytes, limit: built.count(), order: _helpers.ByteOrder.littleEndian) as Count
+			let start = try at + tlsDerLengthBytes otherwise panic("out of range")
+			chain.push(try built.slice(start, endIndex: try start + size otherwise panic("out of range")) otherwise panic("tlsChainsOf: the runtime writes whole certificates"))
+			at = try start + size otherwise panic("out of range")
+		end 'eachCertificate'
+		chains.push(chain)
+	end 'eachChain'
+	return chains
+end 'tlsChainsOf'
 
 // tlsPlatformHostBytes is the name the platform's SSL policy checks, its trailing dot cut off as Go's is, or none.
 function tlsPlatformHostBytes(host x509.X509VerifyHost) returns ByteArray
@@ -81,19 +187,6 @@ function tlsAppendDer(mutates list ByteArray, der ByteArray)
 	list.append(der)
 end 'tlsAppendDer'
 
-// tlsDerList is the certificates of a list the runtime wrote, each its 8-byte length and its DER.
-function tlsDerList(list ByteArray) returns ByteArrays
-	var certificates = ByteArrays.create(0)
-	var at = 0 as ElementIndex
-	while at < list.count() 'eachCertificate'
-		let size = _helpers.readOrderedWord(list, off: at, width: tlsDerLengthBytes, limit: list.count(), order: _helpers.ByteOrder.littleEndian) as Count
-		let start = at + tlsDerLengthBytes
-		certificates.push(try list.slice(start, endIndex: try start + size otherwise panic("out of range")) otherwise panic("tlsDerList: the runtime writes whole certificates"))
-		at = try start + size otherwise panic("out of range")
-	end 'eachCertificate'
-	return certificates
-end 'tlsDerList'
-
 function tlsHex(bytes ByteArray) returns String
 	var text = ""
 	for byte in bytes 'eachByte'
@@ -102,8 +195,8 @@ function tlsHex(bytes ByteArray) returns String
 	return text
 end 'tlsHex'
 
-// tlsPlatformFailure is the reason a platform's status gives, by the system's own codes; one mapping a system, as Go's
-// verifiers map theirs, and a status none names, a revocation among them, is platformRefused.
+// tlsPlatformFailure is the reason a platform's status gives, by the system's own codes: one mapping a system, each with
+// its Go verifier's default.
 function tlsPlatformFailure(status Count) returns x509error.X509VerifyError
 	#if os(Windows)
 		return tlsWindowsFailure(status)
@@ -113,7 +206,8 @@ function tlsPlatformFailure(status Count) returns x509error.X509VerifyError
 end 'tlsPlatformFailure'
 
 // tlsMacosFailure maps Security.framework's code, negated by the runtime (errSecCertificateExpired -67818 is 67818), as
-// Go's root_darwin.go does: an expired certificate, a host the chain does not name, and a chain to no trusted root.
+// Go's root_darwin.go does: an expired certificate, a host the chain does not name, and a chain to no trusted root; any other
+// code, a revocation among them, is Go's untyped default there, platformRefused.
 function tlsMacosFailure(status Count) returns x509error.X509VerifyError
 	if status == 67818 then return x509error.X509VerifyError.expired
 	if status == 67602 then return x509error.X509VerifyError.hostnameMismatch
@@ -121,25 +215,17 @@ function tlsMacosFailure(status Count) returns x509error.X509VerifyError
 	return x509error.X509VerifyError.platformRefused
 end 'tlsMacosFailure'
 
-// tlsWindowsFailure maps crypt32's answer, which the runtime tags by its source (windows_trust.maxon): the chain's
-// TrustStatus.dwErrorStatus bits (CERT_TRUST_*), or the SSL policy's dwError (an HRESULT, CERT_E_*), as Go's
-// root_windows.go does, but that a revocation, or a status it does not name, is platformRefused.
+// tlsWindowsFailure maps crypt32's answer, which the runtime tags by its source (windows_trust.maxon), exactly as Go's
+// root_windows.go does: the chain's TrustStatus.dwErrorStatus, compared whole as checkChainTrustStatus does
+// (CERT_TRUST_IS_NOT_TIME_VALID alone is expired, CERT_TRUST_IS_NOT_VALID_FOR_USAGE alone incompatibleKeyUsage), or the SSL
+// policy's dwError as checkChainSSLServerPolicy does (CERT_E_EXPIRED, CERT_E_CN_NO_MATCH); every other status, of either,
+// is their default, unknownAuthority.
 function tlsWindowsFailure(status Count) returns x509error.X509VerifyError
 	let code = status and 0xFFFFFFFF
 	let source = status shr 40
-	if source == 1 'trustStatus'
-		if (code and 0x00000001) != 0 then return x509error.X509VerifyError.expired
-		if (code and 0x00000010) != 0 then return x509error.X509VerifyError.incompatibleKeyUsage
-		// CERT_TRUST_IS_UNTRUSTED_ROOT, CERT_TRUST_IS_PARTIAL_CHAIN, CERT_TRUST_IS_NOT_SIGNATURE_VALID, CERT_TRUST_IS_CYCLIC.
-		if (code and 0x00010000) != 0 or (code and 0x00000020) != 0 or (code and 0x00000008) != 0 or (code and 0x00000080) != 0 then return x509error.X509VerifyError.unknownAuthority
-		return x509error.X509VerifyError.platformRefused
-	end 'trustStatus'
-	if source == 2 'policy'
-		// CERT_E_EXPIRED, CERT_E_CN_NO_MATCH, CERT_E_WRONG_USAGE, CERT_E_UNTRUSTEDROOT and CERT_E_CHAINING.
-		if code == 0x800B0101 then return x509error.X509VerifyError.expired
-		if code == 0x800B010F then return x509error.X509VerifyError.hostnameMismatch
-		if code == 0x800B0110 then return x509error.X509VerifyError.incompatibleKeyUsage
-		if code == 0x800B0109 or code == 0x800B010A then return x509error.X509VerifyError.unknownAuthority
-	end 'policy'
-	return x509error.X509VerifyError.platformRefused
+	if source == 1 and code == 0x00000001 then return x509error.X509VerifyError.expired
+	if source == 1 and code == 0x00000010 then return x509error.X509VerifyError.incompatibleKeyUsage
+	if source == 2 and code == 0x800B0101 then return x509error.X509VerifyError.expired
+	if source == 2 and code == 0x800B010F then return x509error.X509VerifyError.hostnameMismatch
+	return x509error.X509VerifyError.unknownAuthority
 end 'tlsWindowsFailure'

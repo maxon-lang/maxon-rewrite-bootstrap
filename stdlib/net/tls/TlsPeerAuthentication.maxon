@@ -19,10 +19,17 @@ end 'TlsVerificationTime'
 public union TlsPeerRefusal
 	none
 	refused(reason x509error.X509VerifyError)
-	// platformUnavailable is minimaxon's: the platform that verifies the system's trust could not be asked, which the
-	// connection fails with as trustStoreUnavailable, never accepting the chain.
-	platformUnavailable
 end 'TlsPeerRefusal'
+
+// TlsPeerVerdict is what the connection reads of a handshake's peer once it failed (TlsEndpoint.peerRefusal): the peer's
+// refusal, maxon's TlsPeerRefusal, or that the platform that verifies the system's trust could not be asked, which the
+// connection fails with as trustStoreUnavailable, never accepting the chain; library-internal, as Go's SystemRootsError is
+// its own error and no case of a refusal.
+union TlsPeerVerdict
+	none
+	refused(reason x509error.X509VerifyError)
+	platformUnavailable
+end 'TlsPeerVerdict'
 
 // TlsAnchorSource is where a TlsX509Peer's trust comes from: its pool, the system's roots on disk (TlsSystemRoots.maxon),
 // or the platform's verification of the chain (TlsPlatformTrust.maxon), Go's systemVerify.
@@ -43,30 +50,33 @@ public type TlsX509Peer implements TlsPeerAuthenticator
 	// chain by the names its certificates give, or the platform's verification of the chain at platformTime (0 for the clock).
 	export var source as TlsAnchorSource
 	export var platformTime as UnixSeconds
+	// platformUnavailable is whether the platform could not be asked to verify the chain (TlsPeerVerdict).
+	export var platformUnavailable as bool
 
 	public static function create(roots ByteArrays, now UnixSeconds, purpose x509.X509Purpose) returns TlsX509Peer
-		return Self{anchors: x509.X509RootPool.create(roots), now: now, purpose: purpose, refusal: TlsPeerRefusal.none, source: TlsAnchorSource.pool, platformTime: 0}
+		return Self{anchors: x509.X509RootPool.create(roots), now: now, purpose: purpose, refusal: TlsPeerRefusal.none, source: TlsAnchorSource.pool, platformTime: 0, platformUnavailable: false}
 	end 'create'
 
 	export static function trusting(anchors frozen with x509.X509RootPool, now UnixSeconds, purpose x509.X509Purpose) returns TlsX509Peer
-		return Self{anchors: anchors.clone(), now: now, purpose: purpose, refusal: TlsPeerRefusal.none, source: TlsAnchorSource.pool, platformTime: 0}
+		return Self{anchors: anchors.clone(), now: now, purpose: purpose, refusal: TlsPeerRefusal.none, source: TlsAnchorSource.pool, platformTime: 0, platformUnavailable: false}
 	end 'trusting'
 
 	// overSystem is the peer of the system's roots on disk, which the options' load has kept (tlsSystemRootsStatus).
 	export static function overSystem(now UnixSeconds, purpose x509.X509Purpose) returns TlsX509Peer
-		return Self{anchors: x509.X509RootPool.create(ByteArrays.create(0)), now: now, purpose: purpose, refusal: TlsPeerRefusal.none, source: TlsAnchorSource.systemRoots, platformTime: 0}
+		return Self{anchors: x509.X509RootPool.create(ByteArrays.create(0)), now: now, purpose: purpose, refusal: TlsPeerRefusal.none, source: TlsAnchorSource.systemRoots, platformTime: 0, platformUnavailable: false}
 	end 'overSystem'
 
 	// overPlatform is the peer that the platform's verification of each chain decides, at the time given, 0 for the
 	// platform's clock, then held to Go's checks after it (tlsPlatformVerify).
 	export static function overPlatform(time UnixSeconds, purpose x509.X509Purpose) returns TlsX509Peer
-		return Self{anchors: x509.X509RootPool.create(ByteArrays.create(0)), now: time, purpose: purpose, refusal: TlsPeerRefusal.none, source: TlsAnchorSource.platform, platformTime: time}
+		return Self{anchors: x509.X509RootPool.create(ByteArrays.create(0)), now: time, purpose: purpose, refusal: TlsPeerRefusal.none, source: TlsAnchorSource.platform, platformTime: time, platformUnavailable: false}
 	end 'overPlatform'
 
 	function verifyChain(mutates self, leaf ByteArray, intermediates ByteArrays, host x509.X509VerifyHost) throws TlsHandshakeError
 		if source == TlsAnchorSource.platform 'platform'
 			try tlsPlatformVerify(leaf, intermediates: intermediates, host: host, time: platformTime, purpose: purpose) otherwise (outcome) 'refusedByPlatform'
 				refusal = tlsPlatformRefusal(outcome)
+				platformUnavailable = tlsPlatformUnasked(outcome)
 				throw tlsPlatformHandshakeFailure(outcome)
 			end 'refusedByPlatform'
 			return

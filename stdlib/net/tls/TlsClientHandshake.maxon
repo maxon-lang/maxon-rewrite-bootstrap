@@ -116,7 +116,7 @@ public type TlsClientHandshake implements TlsEndpoint, TlsMessageHandler
 
 	// peerRefusal is why the peer refused the other side's chain, read from the peer, which the handshake keeps
 	// (tlsPeerRefusalOf).
-	function peerRefusal(mutates self) returns TlsPeerRefusal
+	function peerRefusal(mutates self) returns TlsPeerVerdict
 		return tlsPeerRefusalOf(peer)
 	end 'peerRefusal'
 
