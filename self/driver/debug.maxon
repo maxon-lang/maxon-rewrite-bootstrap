@@ -10,6 +10,10 @@ let dumpInfoFlag = "--dump-info"
 // ripPrefix starts the address of a fault line (`panic: ... at rip=0x...`), which --symbolize takes as it is.
 let ripPrefix = "rip="
 
+// imagePrefix starts an offset from the start of the image, as macOS's `sample` prints one (`load address ... + 0x720`), which
+// --symbolize takes to the code by the place of the code in the image.
+let imagePrefix = "image="
+
 let hexPrefix = "0x"
 
 let debugFailureExit = 1 as ExitCode
@@ -290,13 +294,14 @@ function symbolizeOffsets(reader mxdbg.MxdbgReader, args CommandNames) returns E
 end 'symbolizeOffsets'
 
 function unparsedOffset(spelled String) returns ExitCode
-	printError("Not a code offset: '{spelled}' (use decimal, 0x-prefixed hex, or rip=0x<address> of a fault line).\n")
+	printError("Not a code offset: '{spelled}' (use decimal, 0x-prefixed hex, image=0x<offset> from the image's start, or rip=0x<address> of a fault line).\n")
 	return debugFailureExit
 end 'unparsedOffset'
 
 // parseCodeOffset is the code offset spelled: a number, or a fault line's address, which the image's base and the place of
 // its code take it to.
 function parseCodeOffset(reader mxdbg.MxdbgReader, spelled String) returns table.Option with Count
+	if hasPrefix(spelled, prefix: imagePrefix) then return parseImageOffset(reader, spelled: spelled.sliceBytes(imagePrefix.byteLength(), endPos: spelled.byteLength()))
 	if not hasPrefix(spelled, prefix: ripPrefix) then return parseNumber(spelled)
 	var address = 0 as Count
 	var textRva = 0 as Count
@@ -312,6 +317,23 @@ function parseCodeOffset(reader mxdbg.MxdbgReader, spelled String) returns table
 	let offset = try address - codeStart otherwise return table.Option.none
 	return table.Option.some(offset)
 end 'parseCodeOffset'
+
+// parseImageOffset is the code offset of an offset from the start of the image: the offset less the place of the code in the
+// image, which a sampler's offset from the load address is (on macOS the code starts after the Mach-O header, 0x400 in).
+function parseImageOffset(reader mxdbg.MxdbgReader, spelled String) returns table.Option with Count
+	var offset = 0 as Count
+	var textRva = 0 as Count
+	match consumes parseNumber(spelled) 'offset'
+		some(o) then offset = o
+		none then return table.Option.none
+	end 'offset'
+	match consumes reader.figureCountNamed(mxdbg.ImageTextRvaFigureName) 'rva'
+		some(rva) then textRva = rva
+		none then return table.Option.none
+	end 'rva'
+	let code = try offset - textRva otherwise return table.Option.none
+	return table.Option.some(code)
+end 'parseImageOffset'
 
 let decimalRadix = 10 as Count
 

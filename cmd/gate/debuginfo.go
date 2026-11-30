@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -220,6 +221,9 @@ func debugInfo(h host, compiler string) error {
 				return fmt.Errorf("debug info: the locals of the program built for %s do not match %s", t, expected)
 			}
 		}
+		if err := imageOffsetsSymbolize(compiler, filepath.Join(root, "overflow-"+t+".exe")); err != nil {
+			return err
+		}
 		held, _ := output(nil, "", compiler, "debug", "--dump-info", filepath.Join(root, "holdings-"+t+".exe"), "functions", "types")
 		for _, expected := range holdingsExpected {
 			if !expected.MatchString(held) {
@@ -345,4 +349,28 @@ func pinnedImage(src, dst string) error {
 // wslPath is the path in WSL of a Windows path with a drive, C:\dir\file as /mnt/c/dir/file.
 func wslPath(path string) string {
 	return "/mnt/" + strings.ToLower(path[:1]) + strings.ReplaceAll(path[2:], `\`, "/")
+}
+
+// textRvaFigure is the line of a sidecar's layout that holds where the code starts in the image.
+var textRvaFigure = regexp.MustCompile(`ImageTextRva = (\d+)`)
+
+// imageOffsetsSymbolize holds --symbolize's image= form to its code offsets: an offset from the image's start, as macOS's
+// sample prints one, names what the code offset that the place of the code takes off it names, on every target.
+func imageOffsetsSymbolize(compiler, exe string) error {
+	layout, err := output(nil, "", compiler, "debug", "--dump-info", exe, "layout")
+	m := textRvaFigure.FindStringSubmatch(layout)
+	if err != nil || m == nil {
+		return fmt.Errorf("debug info: the layout of %s gives no ImageTextRva: %.200s", exe, layout)
+	}
+	rva, _ := strconv.Atoi(m[1])
+	const at = 0x10
+	bare, err := output(nil, "", compiler, "debug", "--symbolize", exe, fmt.Sprintf("0x%x", at))
+	if err != nil {
+		return fmt.Errorf("debug info: 0x%x of %s does not symbolize: %s", at, exe, bare)
+	}
+	image, err := output(nil, "", compiler, "debug", "--symbolize", exe, fmt.Sprintf("image=0x%x", rva+at))
+	if err != nil || image != bare {
+		return fmt.Errorf("debug info: image=0x%x of %s symbolizes to %q, not %q", rva+at, exe, image, bare)
+	}
+	return nil
 }

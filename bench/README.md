@@ -604,8 +604,8 @@ put 43% of the busy samples in the digests (`runtime::shaCompress` 17%, `Digest.
 allocation and copies (`runtime::alloc` 5%, `free` 4%, `collectionExtend`, `collectionReserve`), 15% in `read`, and 4% in
 the curves, against the clock's 76% for the curves; Go's pprof of its own program put 81% in `syscall.rawsyscalln` and
 none above 10 ms in its curves. Both lean to the code around the system calls on this host. Two notes for whoever symbolizes
-`sample`'s output: the offsets that `sample` prints are from the image's start, and `debug --symbolize` takes offsets from
-the start of `__text`, which is 0x400 later on macOS, so 0x400 comes off each (without it, `Digest.finalize`'s padding
+`sample`'s output: the offsets that `sample` prints are from the image's start, so pass them as `image=0x...` to
+`debug --symbolize`, which takes the place of `__text` (0x400 in on macOS) off each (a bare offset is from `__text`; without it, `Digest.finalize`'s padding
 loop names itself `Digest.loadHardwareState` and `shaCompress`'s samples a socket stub); and `runtime::shaCompress` is
 the hardware SHA-256 (its disassembly is `sha256h`, `sha256h2`, `sha256su0` and `sha256su1`, 16 of each round pair a block),
 about 20 ns a block. Five handshakes compress 1,610 blocks, one at a time, 322 a handshake, of 64 bytes each but for the
