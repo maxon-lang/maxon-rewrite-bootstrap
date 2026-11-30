@@ -381,7 +381,7 @@ function checkDeclaredName(mutates c Checker, p ast.Project, mutates ms ast.Modu
 	end 'const'
 	if ast.declIsConst(p, ref: ref) 'unvalued'
 		// The constant's declaration was refused, which its own error reported.
-		diag.pushConsequence(errs, code: diag.errExpressionError, message: "constant '{name}' has no value", module: c.modID, offset: off)
+		diag.pushQuietConsequence(errs, code: diag.errExpressionError, message: "constant '{name}' has no value", module: c.modID, offset: off)
 		return ast.noType
 	end 'unvalued'
 	return functionValue(c, p: p, ms: ms, e: e, ref: ref, name: name, errs: errs)
@@ -1174,8 +1174,10 @@ function checkFunctionCast(mutates c Checker, p ast.Project, mutates ms ast.Modu
 	let src = checkExpecting(c, p: p, ms: ms, e: operand, want: target, errs: errs)
 	if src == ast.noType then return ast.noType
 	if not typeHasKind(p, ms: ms, t: src, kind: ast.TypeKind.funcTy) or not shapeFits(p, ms: ms, src: src, dst: target) 'shape'
+		// The value is a function still, of the type the cast names, which the code after it is checked against, as maxon
+		// checks it.
 		failCast(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: e), src: src, target: target, errs: errs)
-		return ast.noType
+		return target
 	end 'shape'
 	return target
 end 'checkFunctionCast'

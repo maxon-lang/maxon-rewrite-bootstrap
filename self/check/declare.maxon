@@ -274,45 +274,72 @@ function conformedInterfaces(mutates c Checker, p ast.Project, mutates ms ast.Mo
 	return named
 end 'conformedInterfaces'
 
-// paramSpecs resolves a parameter list, which a function and an interface's method are both written with. It stops at
-// the first error.
+// paramSpecs resolves a parameter list, which a function and an interface's method are both written with, into one spec per
+// parameter. Of its faults the first is reported, and of the rest only the hidden names (keepHidden); a parameter that met a
+// fault is a refused spec.
 function paramSpecs(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, params ast.ParamList, selfTy ast.TypeID, mutates specs ast.ParamSpecList, mutates errs diag.ErrorList)
 	let mark = errs.count()
 	var names = ast.StringList.create(0)
 	for i in 0 upto params.count() 'names'
 		names.push(params[i].name.clone())
 	end 'names'
+	var rest = diag.ErrorList.create(0)
 	for i in 0 upto params.count() 'each'
-		let prm = params[i].clone()
-		let conv = ast.parseConvention(prm.convention)
-		let off = offsetOf(c, p: p, ms: ms, node: prm.id)
-		if prm.name == "_" and conv == ast.Convention.convSets 'anonymousSets'
-			checkFail(c.modID, off: off, code: diag.errSetNotInitialized, msg: "a 'sets' parameter must be named, so the function can initialise it", errs: errs)
-			return
-		end 'anonymousSets'
-		if prm.name != "_" and repeatsEarlier(names, index: i) 'dup'
-			checkFail(c.modID, off: off, code: diag.errDuplicateDefinition, msg: "parameter '{prm.name}' is declared twice", errs: errs)
-			return
-		end 'dup'
-		if prm.typeRef == 0 'untyped'
-			checkFail(c.modID, off: off, code: diag.errUnsupportedFeature, msg: diag.untypedParameter(prm.name.clone()), errs: errs)
-			return
-		end 'untyped'
-		let t = resolveTypeRef(c, p: p, ms: ms, tr: prm.typeRef, selfTy: selfTy, errs: errs)
-		if failedSince(errs, mark: mark) then return
-		if refusesHeldVector(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: prm.typeRef), t: t, place: "a parameter", errs: errs) 'vector'
-			return
-		end 'vector'
-		if prm.defaultRef != 0 and ast.isByAddress(conv) 'byAddress'
-			checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: prm.defaultRef), code: diag.errUnsupportedFeature, msg: "Unsupported: a default value on the {conv.keyword()} parameter '{prm.name}': it passes a place of the caller's, which a default is not", errs: errs)
-			return
-		end 'byAddress'
-		var spec = ast.ParamSpec.withDefault(prm.name.clone(), ty: t, conv: conv, defaultExpr: prm.defaultRef)
-		spec.brand = brandOfTypeRef(p, ms: ms, tr: prm.typeRef, t: t)
-		spec.takesSelf = writesSelf(ms.tree(), tr: prm.typeRef)
-		specs.push(spec)
+		if failedSince(errs, mark: mark) 'after'
+			specs.push(paramSpec(c, p: p, ms: ms, prm: params[i], index: i, names: names, selfTy: selfTy, errs: rest))
+		end 'after' else 'first'
+			specs.push(paramSpec(c, p: p, ms: ms, prm: params[i], index: i, names: names, selfTy: selfTy, errs: errs))
+		end 'first'
 	end 'each'
+	keepHidden(p, rest: rest, errs: errs)
 end 'paramSpecs'
+
+// keepHidden reports of rest, the faults of a signature after its first, each type that is unknown or names a declaration of
+// another module its visibility keeps from this one: maxon refuses every unknown type, and every use of a hidden name
+// (E3008), and such a refusal tells nothing about the rest. Any other fault of the rest waits for the first to be fixed.
+function keepHidden(p ast.Project, rest diag.ErrorList, mutates errs diag.ErrorList)
+	for e in rest 'kept'
+		if e.code == diag.errUnknownType or ast.hiddenElsewhere(p.modules, e: e) != "" then errs.push(e.clone())
+	end 'kept'
+end 'keepHidden'
+
+// paramSpec resolves the parameter prm, the one at index of a list whose names are names, or gives a refused spec where it
+// meets a fault.
+function paramSpec(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, prm ast.Param, index Count, names ast.StringList, selfTy ast.TypeID, mutates errs diag.ErrorList) returns ast.ParamSpec
+	let mark = errs.count()
+	let conv = ast.parseConvention(prm.convention)
+	let off = offsetOf(c, p: p, ms: ms, node: prm.id)
+	if prm.name == "_" and conv == ast.Convention.convSets 'anonymousSets'
+		checkFail(c.modID, off: off, code: diag.errSetNotInitialized, msg: "a 'sets' parameter must be named, so the function can initialise it", errs: errs)
+		return refusedSpec(prm, conv: conv)
+	end 'anonymousSets'
+	if prm.name != "_" and repeatsEarlier(names, index: index) 'dup'
+		checkFail(c.modID, off: off, code: diag.errDuplicateDefinition, msg: "parameter '{prm.name}' is declared twice", errs: errs)
+		return refusedSpec(prm, conv: conv)
+	end 'dup'
+	if prm.typeRef == 0 'untyped'
+		checkFail(c.modID, off: off, code: diag.errUnsupportedFeature, msg: diag.untypedParameter(prm.name.clone()), errs: errs)
+		return refusedSpec(prm, conv: conv)
+	end 'untyped'
+	let t = resolveTypeRef(c, p: p, ms: ms, tr: prm.typeRef, selfTy: selfTy, errs: errs)
+	if failedSince(errs, mark: mark) then return refusedSpec(prm, conv: conv)
+	if refusesHeldVector(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: prm.typeRef), t: t, place: "a parameter", errs: errs) then return refusedSpec(prm, conv: conv)
+	if prm.defaultRef != 0 and ast.isByAddress(conv) 'byAddress'
+		checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: prm.defaultRef), code: diag.errUnsupportedFeature, msg: "Unsupported: a default value on the {conv.keyword()} parameter '{prm.name}': it passes a place of the caller's, which a default is not", errs: errs)
+		return refusedSpec(prm, conv: conv)
+	end 'byAddress'
+	var spec = ast.ParamSpec.withDefault(prm.name.clone(), ty: t, conv: conv, defaultExpr: prm.defaultRef)
+	spec.brand = brandOfTypeRef(p, ms: ms, tr: prm.typeRef, t: t)
+	spec.takesSelf = writesSelf(ms.tree(), tr: prm.typeRef)
+	return spec
+end 'paramSpec'
+
+// refusedSpec is the spec of the parameter prm, written with the convention conv, whose fault refused it (ParamSpec.refused).
+function refusedSpec(prm ast.Param, conv ast.Convention) returns ast.ParamSpec
+	var spec = ast.ParamSpec.make(prm.name.clone(), ty: ast.noType, conv: conv)
+	spec.refused = true
+	return spec
+end 'refusedSpec'
 
 // returnOf is the type a function returns, which is void where it writes none.
 function returnOf(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, returnsRef ast.NodeID, selfTy ast.TypeID, mutates errs diag.ErrorList) returns ast.TypeID

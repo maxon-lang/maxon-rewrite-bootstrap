@@ -152,6 +152,7 @@ end 'checkArgExpecting'
 function bindOrdered(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, callee String, specs ast.ParamSpecList, ordered ast.NodeIDList, argsChecked bool, payload bool, mutates errs diag.ErrorList) returns bool
 	for i in 0 upto specs.count() 'each'
 		if ordered[i] == 0 then continue 'each'
+		if specs[i].refused then continue 'each'
 		if not argsChecked 'type'
 			if checkArgExpecting(c, p: p, ms: ms, call: call, e: ordered[i], want: specs[i].ty, errs: errs) == ast.noType 'failed'
 				return false

@@ -996,10 +996,10 @@ function callFunction(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 end 'callFunction'
 
 // callsRefused makes the errors that a call of target met since mark a consequence, where target's signature was refused
-// (ast.FuncEntry.refused): its entry may lack what its declaration writes, so the call is judged against what is unknown,
+// (ast.FuncEntry.refused) before its parameters were known (paramsKnown): its entry may lack what its declaration writes, so the call is judged against what is unknown,
 // and the error that refused the signature is the one reported. The body halts at the call.
 function callsRefused(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, target ast.FuncID, mark Count, mutates errs diag.ErrorList)
-	if not ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).refused then return
+	if not ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).refused or ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).paramsKnown then return
 	let code = errs[mark].code.clone()
 	let message = errs[mark].message.clone()
 	errs.truncate(mark)

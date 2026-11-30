@@ -156,22 +156,23 @@ function declareFunctionSignature(mutates c Checker, p ast.Project, mutates ms a
 	ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].selfConv = ast.parseConvention(f.receiver)
 	var specs = ast.ParamSpecList.create(0)
 	paramSpecs(c, p: p, ms: ms, params: f.params, selfTy: selfTy, specs: specs, errs: errs)
-	if failedSince(errs, mark: mark) 'badParams'
-		reportHiddenRest(c, p: p, ms: ms, params: f.params, from: try specs.count() + 1 otherwise specs.count(), returnsRef: f.returnsRef, selfTy: selfTy, errs: errs)
-		return
-	end 'badParams'
 	var types = ast.TypeIDList.create(0)
 	for i in 0 upto specs.count() 'types'
 		types.push(specs[i].ty)
 	end 'types'
+	ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].paramTypes = types
+	ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].paramsKnown = true
+	if failedSince(errs, mark: mark) 'badParams'
+		ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].params = specs
+		reportHiddenReturn(c, p: p, ms: ms, returnsRef: f.returnsRef, selfTy: selfTy, errs: errs)
+		return
+	end 'badParams'
 	let ret = returnOf(c, p: p, ms: ms, returnsRef: f.returnsRef, selfTy: selfTy, errs: errs)
-	if failedSince(errs, mark: mark) then return
-	let err = errorOf(c, p: p, ms: ms, site: f.id, throwsRef: f.throwsRef, specs: specs, requirement: false, errs: errs)
+	let err = ast.noType if failedSince(errs, mark: mark) else errorOf(c, p: p, ms: ms, site: f.id, throwsRef: f.throwsRef, specs: specs, requirement: false, errs: errs)
+	ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].params = specs
 	if failedSince(errs, mark: mark) then return
 	let result = ast.parseResultConv(f.resultMode)
 	ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].result = result
-	ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].params = specs
-	ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].paramTypes = types
 	if defersReply(c, p: p, ms: ms, f: f, nt: nt, ret: ret) 'deferred'
 		// Its senders await what the header declares; the function itself answers through its Reply.
 		ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].deferredTy = ret
@@ -311,7 +312,7 @@ function namesExitCode(consumes d ast.Decl) returns bool
 end 'namesExitCode'
 
 // checkMain checks the entry function that the module declares, which takes no parameters, returns an ExitCode and throws
-// nothing, and gives its function. It gives none after it reported why the function is not one.
+// nothing, and gives its function. It gives none after it reported each way the function is not one.
 export function checkMain(mutates c Checker, p ast.Project, ms ast.ModuleState, mutates errs diag.ErrorList) returns ast.FuncID
 	var f as ast.FuncDecl
 	match consumes mainDecl(p, modIdx: c.modIdx) 'found'
@@ -323,18 +324,11 @@ export function checkMain(mutates c Checker, p ast.Project, ms ast.ModuleState, 
 		return ast.noFunc
 	end 'abandoned'
 	let off = offsetOf(c, p: p, ms: ms, node: f.id)
-	if f.params.count() > 0 'params'
-		checkFail(c.modID, off: off, code: diag.errEntryTakesParameters, msg: diag.entryTakesParameters(entryFunction), errs: errs)
-		return ast.noFunc
-	end 'params'
-	if not returnsExitCode(c, p: p, ms: ms, f: f) 'returns'
-		checkFail(c.modID, off: off, code: diag.errMainWrongReturnType, msg: diag.entryWrongReturnType(entryFunction), errs: errs)
-		return ast.noFunc
-	end 'returns'
-	if f.throwsRef != 0 'throws'
-		checkFail(c.modID, off: off, code: diag.errMainCannotThrow, msg: diag.entryCannotThrow(entryFunction), errs: errs)
-		return ast.noFunc
-	end 'throws'
+	let mark = errs.count()
+	if not returnsExitCode(c, p: p, ms: ms, f: f) then checkFail(c.modID, off: off, code: diag.errMainWrongReturnType, msg: diag.entryWrongReturnType(entryFunction), errs: errs)
+	if f.params.count() > 0 then checkFail(c.modID, off: off, code: diag.errEntryTakesParameters, msg: diag.entryTakesParameters(entryFunction), errs: errs)
+	if f.throwsRef != 0 then checkFail(c.modID, off: off, code: diag.errMainCannotThrow, msg: diag.entryCannotThrow(entryFunction), errs: errs)
+	if errs.count() != mark then return ast.noFunc
 	return mainFuncOf(c, p: p, ms: ms, f: f)
 end 'checkMain'
 
@@ -730,18 +724,11 @@ function declareAwaitError(mutates c Checker, p ast.Project, mutates ms ast.Modu
 	ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].awaitErrTy = made
 end 'declareAwaitError'
 
-// reportHiddenRest reports, after a parameter of a signature was refused, each later type of it that names a declaration of
-// another module its visibility keeps from this one: maxon refuses every use of a hidden name (E3008), and such a refusal
-// tells nothing about the rest. Any other fault of the rest waits for the first to be fixed.
-function reportHiddenRest(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, params ast.ParamList, from Count, returnsRef ast.NodeID, selfTy ast.TypeID, mutates errs diag.ErrorList)
+// reportHiddenReturn reports, after a parameter of a signature was refused, the return type where it names a declaration
+// that is hidden from this module (keepHidden).
+function reportHiddenReturn(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, returnsRef ast.NodeID, selfTy ast.TypeID, mutates errs diag.ErrorList)
+	if returnsRef == 0 then return
 	var rest = diag.ErrorList.create(0)
-	for i in from upto params.count() 'each'
-		if params[i].typeRef != 0 'typed'
-			_ = resolveTypeRef(c, p: p, ms: ms, tr: params[i].typeRef, selfTy: selfTy, errs: rest)
-		end 'typed'
-	end 'each'
-	if returnsRef != 0 then _ = resolveTypeRef(c, p: p, ms: ms, tr: returnsRef, selfTy: selfTy, errs: rest)
-	for e in rest 'kept'
-		if ast.hiddenElsewhere(p.modules, e: e) != "" then errs.push(e.clone())
-	end 'kept'
-end 'reportHiddenRest'
+	_ = resolveTypeRef(c, p: p, ms: ms, tr: returnsRef, selfTy: selfTy, errs: rest)
+	keepHidden(p, rest: rest, errs: errs)
+end 'reportHiddenReturn'

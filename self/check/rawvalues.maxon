@@ -102,8 +102,9 @@ function rawValuesUntyped(p ast.Project, ms ast.ModuleState, t ast.TypeID) retur
 	return ast.typeEntry(ms.types, reads: p.types, t: orig).rawKind == ast.RawKind.value and ast.rawTypeOf(p, ms: ms, t: orig) == ast.noType
 end 'rawValuesUntyped'
 
+// failRawUntyped makes a use of the raw values of t, whose typing failed, a consequence of the error that refused them.
 function failRawUntyped(mutates c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID, t ast.TypeID, mutates errs diag.ErrorList) returns ast.TypeID
-	checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: e), code: diag.errExpressionError, msg: "the raw values of '{nameOfType(p, ms: ms, t: t)}' have no type", errs: errs)
+	diag.pushConsequence(errs, code: diag.errExpressionError, message: "the raw values of '{nameOfType(p, ms: ms, t: t)}' have no type", module: c.modID, offset: offsetOf(c, p: p, ms: ms, node: e))
 	return ast.noType
 end 'failRawUntyped'
 

@@ -865,6 +865,7 @@ function storeFuncEntry(mutates w table.CacheWriter, v FuncEntry)
 	w.word64(v.widens as table.Word64)
 	w.word64(v.widenedFrom as table.Word64)
 	w.flag(v.refused)
+	w.flag(v.paramsKnown)
 	w.flag(v.diverges)
 	w.flag(v.alwaysThrows)
 	w.flag(v.throwsUndeclared)
@@ -917,11 +918,12 @@ extension FuncEntry
 		let theWidens = try (r.word64() as FuncID) otherwise panic("cache: a stored FuncID is out of its range")
 		let theWidenedFrom = try (r.word64() as TypeID) otherwise panic("cache: a stored TypeID is out of its range")
 		let theRefused = r.flag()
+		let theParamsKnown = r.flag()
 		let theDiverges = r.flag()
 		let theAlwaysThrows = r.flag()
 		let theThrowsUndeclared = r.flag()
 		let thePreconditions = loadArrayOfRequireTerm(r)
-		return FuncEntry{id: theId, name: theName, visibility: theVisibility, hasDecl: theHasDecl, decl: theDecl, module: theModule, nodeID: theNodeID, isStatic: theIsStatic, isDestructor: theIsDestructor, hasReceiver: theHasReceiver, isClosure: theIsClosure, ownerTy: theOwnerTy, selfConv: theSelfConv, generics: theGenerics, bounds: theBounds, params: theParams, paramTypes: theParamTypes, retTy: theRetTy, retBrand: theRetBrand, result: theResult, lendsPlace: theLendsPlace, errTy: theErrTy, policy: thePolicy, policyWritten: thePolicyWritten, pendingSlot: thePendingSlot, policyField: thePolicyField, shedPolicy: theShedPolicy, awaitErrTy: theAwaitErrTy, sendErrTy: theSendErrTy, deferredTy: theDeferredTy, deferredErrTy: theDeferredErrTy, genericOrigin: theGenericOrigin, typeArgs: theTypeArgs, witnesses: theWitnesses, intrinsic: theIntrinsic, linkName: theLinkName, bodyRef: theBodyRef, isTest: theIsTest, extendedIface: theExtendedIface, conditionalBounds: theConditionalBounds, sendsTo: theSendsTo, widens: theWidens, widenedFrom: theWidenedFrom, refused: theRefused, diverges: theDiverges, alwaysThrows: theAlwaysThrows, throwsUndeclared: theThrowsUndeclared, preconditions: thePreconditions}
+		return FuncEntry{id: theId, name: theName, visibility: theVisibility, hasDecl: theHasDecl, decl: theDecl, module: theModule, nodeID: theNodeID, isStatic: theIsStatic, isDestructor: theIsDestructor, hasReceiver: theHasReceiver, isClosure: theIsClosure, ownerTy: theOwnerTy, selfConv: theSelfConv, generics: theGenerics, bounds: theBounds, params: theParams, paramTypes: theParamTypes, retTy: theRetTy, retBrand: theRetBrand, result: theResult, lendsPlace: theLendsPlace, errTy: theErrTy, policy: thePolicy, policyWritten: thePolicyWritten, pendingSlot: thePendingSlot, policyField: thePolicyField, shedPolicy: theShedPolicy, awaitErrTy: theAwaitErrTy, sendErrTy: theSendErrTy, deferredTy: theDeferredTy, deferredErrTy: theDeferredErrTy, genericOrigin: theGenericOrigin, typeArgs: theTypeArgs, witnesses: theWitnesses, intrinsic: theIntrinsic, linkName: theLinkName, bodyRef: theBodyRef, isTest: theIsTest, extendedIface: theExtendedIface, conditionalBounds: theConditionalBounds, sendsTo: theSendsTo, widens: theWidens, widenedFrom: theWidenedFrom, refused: theRefused, paramsKnown: theParamsKnown, diverges: theDiverges, alwaysThrows: theAlwaysThrows, throwsUndeclared: theThrowsUndeclared, preconditions: thePreconditions}
 	end 'cacheLoad'
 end 'FuncEntry'
 
@@ -2041,6 +2043,7 @@ function storeParamSpec(mutates w table.CacheWriter, v ParamSpec)
 	w.flag(v.byteBuffer)
 	w.word64(v.brand as table.Word64)
 	w.flag(v.takesSelf)
+	w.flag(v.refused)
 end 'storeParamSpec'
 
 extension ParamSpec
@@ -2056,7 +2059,8 @@ extension ParamSpec
 		let theByteBuffer = r.flag()
 		let theBrand = r.word64() as Brand
 		let theTakesSelf = r.flag()
-		return ParamSpec{name: theName, ty: theTy, conv: theConv, defaultExpr: theDefaultExpr, labelled: theLabelled, mayOmitLabel: theMayOmitLabel, hasCaseDefault: theHasCaseDefault, defaultCase: theDefaultCase, byteBuffer: theByteBuffer, brand: theBrand, takesSelf: theTakesSelf}
+		let theRefused = r.flag()
+		return ParamSpec{name: theName, ty: theTy, conv: theConv, defaultExpr: theDefaultExpr, labelled: theLabelled, mayOmitLabel: theMayOmitLabel, hasCaseDefault: theHasCaseDefault, defaultCase: theDefaultCase, byteBuffer: theByteBuffer, brand: theBrand, takesSelf: theTakesSelf, refused: theRefused}
 	end 'cacheLoad'
 end 'ParamSpec'
 
