@@ -3,15 +3,15 @@
 // puts it back, and closes it at once where maxon's does (a refusal, a failed handshake), leaving the slot closed; a stream
 // is linear too, and its close ends it. maxon's stream holds the same peer as its handshake, to read back why the peer's
 // chain was refused, where here the handshake owns its peer alone and the stream asks the endpoint (TlsEndpoint.peerRefusal),
-// so establish and accepting take no peer; the accept settings are the listener's, lent (TlsListener.maxon). A stream has
+// so establish and accepting take no peer; the accept settings are the listener's, lent (TlsListener.maxon). The records are
+// a TlsConnection's, which cuts, screens and bounds them as the HTTP server's connections do, and the stream reads and sends
+// them on its socket (pump, flush). A stream has
 // maxon's two closes as destructors, close and closeAfterDraining (an HTTP transport's, which lingers for the peer first),
 // and the compiler's fix writes close where a program lets a stream die. The names, the API and the behaviour are maxon's.
 
 /// TLS connections over sockets: the stream both `TlsClient` and `TlsListener` hand back.
 /// @category Network
 let tlsReadChunkBytes = 32768
-
-let tlsRecordMajorVersion = 3
 
 let tlsCloseNotifyDeadlineMs = 5000
 
@@ -47,9 +47,7 @@ end 'TlsHandshakePhase'
 /// `shutdownWrite` throws the same error, while reads go on.
 public type TlsStream implements stream.ByteSource
 	var transport as TlsTransport
-	var endpoint as TlsEndpoint
-	export var inbound as ByteArray
-	export var consumed as BytePos
+	var connection as TlsConnection
 	export var unread as stream.ByteBacklog
 	var writeClosed as bool
 	// A send that failed part-way may have cut a record, and anything written after it would reach the
@@ -72,21 +70,20 @@ public type TlsStream implements stream.ByteSource
 
 	static function accepting(consumes transport net.TcpClient, settings TlsAcceptSettings) returns TlsStream throws tlserror.TlsError
 		var socket = transport
-		let entropy = try TlsServerEntropy.fresh(settings.config) otherwise 'unseeded'
+		let connection = try TlsConnection.accepting(settings) otherwise (cause) 'refused'
 			try socket.close() otherwise ignore
-			throw tlserror.TlsError.entropyUnavailable
-		end 'unseeded'
-		let peer = TlsX509Peer.create(settings.clientRoots.clone(), now: settings.verificationTime.seconds(), purpose: x509.X509Purpose.clientAuth)
-		let endpoint = try TlsServerHandshake.create(settings.config.clone(), entropy: entropy, peer: peer) otherwise 'refused'
-			try socket.close() otherwise ignore
-			throw tlserror.TlsError.invalidConfiguration
+			throw cause
 		end 'refused'
-		return TlsStream.unshaken(socket, endpoint: endpoint, deadlineMs: settings.handshakeDeadlineMs)
+		return TlsStream.around(socket, connection: connection, deadlineMs: settings.handshakeDeadlineMs)
 	end 'accepting'
 
 	static function unshaken(consumes transport net.TcpClient, consumes endpoint TlsEndpoint, deadlineMs net.SocketDeadlineMs) returns TlsStream
-		return Self{transport: TlsTransport.open(transport), endpoint: endpoint, inbound: ByteArray.create(0), consumed: 0, unread: stream.ByteBacklog.create(), writeClosed: false, writeHealth: TlsWriteHealth.intact, closed: false, phase: TlsHandshakePhase.pending, handshakeDeadlineMs: deadlineMs, readDeadlineMs: net.NoDeadlineMs, writeDeadlineMs: net.NoDeadlineMs}
+		return TlsStream.around(transport, connection: TlsConnection.over(endpoint), deadlineMs: deadlineMs)
 	end 'unshaken'
+
+	static function around(consumes transport net.TcpClient, consumes connection TlsConnection, deadlineMs net.SocketDeadlineMs) returns TlsStream
+		return Self{transport: TlsTransport.open(transport), connection: connection, unread: stream.ByteBacklog.create(), writeClosed: false, writeHealth: TlsWriteHealth.intact, closed: false, phase: TlsHandshakePhase.pending, handshakeDeadlineMs: deadlineMs, readDeadlineMs: net.NoDeadlineMs, writeDeadlineMs: net.NoDeadlineMs}
+	end 'around'
 
 	/// Run the handshake if it has not run; returns at once when it has completed. `send`, `readSome` and
 	/// `shutdownWrite` run it first. A failure is thrown here, closes the connection, and every later
@@ -111,8 +108,8 @@ public type TlsStream implements stream.ByteSource
 		try requireWritable()
 		try handshake()
 		if data.isEmpty() then return 0
-		try endpoint.session().write(data) otherwise (failure) 'refused'
-			throw refuse(failure)
+		try connection.seal(data) otherwise (cause) 'refused'
+			throw refuse(cause)
 		end 'refused'
 		try flush()
 		return data.count() as BytePos
@@ -126,15 +123,17 @@ public type TlsStream implements stream.ByteSource
 		try handshake() otherwise (error) 'unshaken'
 			throw streamFaultOfTls(error)
 		end 'unshaken'
+		// What came with the records that ended the handshake, or before a close_notify, is taken before the socket is read.
+		unread.append(connection.takePlaintext())
 		while unread.unread() == 0 'waiting'
-			if endpoint.session().hasPeerClosed() 'peerFinished'
+			if connection.session().hasPeerClosed() 'peerFinished'
 				let nothing = ByteArray.create(0) as ByteArray
 				return nothing
 			end 'peerFinished'
 			try pump() otherwise (error) 'unpumped'
 				throw streamFaultOfTls(error)
 			end 'unpumped'
-			unread.append(endpoint.session().takeReceived())
+			unread.append(connection.takePlaintext())
 		end 'waiting'
 		return unread.takeAtMost(most as BytePos)
 	end 'readSome'
@@ -151,14 +150,14 @@ public type TlsStream implements stream.ByteSource
 	/// The cipher suite negotiated. Throws `handshakePending` until the handshake has completed.
 	public function cipherSuite(mutates self) returns TlsCipherSuite throws tlserror.TlsError
 		try requireHandshaken()
-		return try endpoint.session().negotiatedCipherSuite() otherwise panic("TlsStream.cipherSuite: a completed handshake negotiated a suite")
+		return try connection.session().negotiatedCipherSuite() otherwise panic("TlsStream.cipherSuite: a completed handshake negotiated a suite")
 	end 'cipherSuite'
 
 	/// The ALPN protocol negotiated, if any. Throws `handshakePending` until the handshake has
 	/// completed.
 	public function applicationProtocol(mutates self) returns TlsApplicationProtocol throws tlserror.TlsError
 		try requireHandshaken()
-		return match endpoint.session().alpn 'alpn'
+		return match connection.session().alpn 'alpn'
 			negotiated(name) gives TlsApplicationProtocol.negotiated(String.from(name))
 			absent gives TlsApplicationProtocol.unnegotiated
 		end 'alpn'
@@ -168,7 +167,7 @@ public type TlsStream implements stream.ByteSource
 	/// Throws `handshakePending` until the handshake has completed.
 	public function peerCertificates(mutates self) returns ByteArrays throws tlserror.TlsError
 		try requireHandshaken()
-		return endpoint.session().peerChain.clone()
+		return connection.session().peerChain.clone()
 	end 'peerCertificates'
 
 	/// Make a read still waiting `milliseconds` after this call throw `timedOut`; the stream stays
@@ -192,8 +191,8 @@ public type TlsStream implements stream.ByteSource
 	public function shutdownWrite(mutates self) throws tlserror.TlsError
 		try requireWritable()
 		try handshake()
-		try endpoint.session().close() otherwise (failure) 'refused'
-			throw refuse(failure)
+		try connection.sealNotify() otherwise (cause) 'refused'
+			throw refuse(cause)
 		end 'refused'
 		try flushWithinCloseDeadline()
 		writeClosed = true
@@ -257,7 +256,7 @@ public type TlsStream implements stream.ByteSource
 	function announceClose(mutates self)
 		if writeClosed or phase != TlsHandshakePhase.complete then return
 		try requireIntactWrites() otherwise return
-		try endpoint.session().close() otherwise ignore
+		try connection.sealNotify() otherwise ignore
 		try flushWithinCloseDeadline() otherwise ignore
 	end 'announceClose'
 
@@ -332,43 +331,38 @@ public type TlsStream implements stream.ByteSource
 		try applyReadDeadline(handshakeDeadlineMs.clone())
 		try applyWriteDeadline(handshakeDeadlineMs.clone())
 		try flush()
-		while not endpoint.session().isConnected() 'handshaking'
+		while not connection.session().isConnected() 'handshaking'
 			try pump()
 		end 'handshaking'
 		try applyReadDeadline(readDeadlineMs.clone())
 		try applyWriteDeadline(writeDeadlineMs.clone())
 	end 'completeHandshake'
 
+	// pump reads what comes next on the socket and gives it to the connection, then sends what that queued. A socket that
+	// ends while more is needed has cut the stream short.
 	export function pump(mutates self) throws tlserror.TlsError
-		let record = try nextRecord()
-		try endpoint.receive(record) otherwise (failure) 'refused'
-			throw refuse(failure)
+		let chunk = try readChunk()
+		if chunk.isEmpty() then throw tlserror.TlsError.truncated
+		try connection.feed(chunk) otherwise (cause) 'refused'
+			throw refuse(cause)
 		end 'refused'
 		try flush()
 	end 'pump'
 
-	// The alert the machine queued is flushed before the socket closes, so the peer reads it rather than a reset.
-	function refuse(mutates self, failure TlsHandshakeError) returns tlserror.TlsError
+	// refuse ends the stream for the connection's failure: the alert the connection queued is flushed before the socket
+	// closes, so the peer reads it rather than a reset.
+	function refuse(mutates self, consumes cause tlserror.TlsError) returns tlserror.TlsError
 		closed = true
 		try flushWithinCloseDeadline() otherwise ignore
 		closeTransport(true)
-		let refusal = endpoint.peerRefusal()
-		return tlsPublicFailure(failure, session: endpoint.session(), refusal: refusal)
+		return cause
 	end 'refuse'
 
-	function reject(mutates self, failure TlsHandshakeError) returns tlserror.TlsError
-		endpoint.session().abort(failure)
-		return refuse(failure)
-	end 'reject'
-
 	function flush(mutates self) throws tlserror.TlsError
-		let records = endpoint.session().takeRecords()
-		if records.isEmpty() then return
-		try requireIntactWrites()
 		var wire = ByteArray.create(0)
-		for record in records 'eachRecord'
-			wire.append(record)
-		end 'eachRecord'
+		connection.takeRecords(wire)
+		if wire.isEmpty() then return
+		try requireIntactWrites()
 		match consumes exchange(transport, value: TlsTransport.closed) 'held'
 			open(socket) then try sendOn(socket, wire: wire)
 			closed then throw tlserror.TlsError.closed
@@ -385,46 +379,6 @@ public type TlsStream implements stream.ByteSource
 		end 'refused'
 		putBack(held)
 	end 'sendOn'
-
-	// The bound is the largest body either version allows; the record layer applies the stricter TLS 1.3 limit.
-	function nextRecord(mutates self) returns ByteArray throws tlserror.TlsError
-		try fill(tlsRecordHeaderBytes)
-		try screenHeader()
-		let bodyBytes = _helpers.readOrderedWord(inbound, off: try consumed + tlsRecordLengthOffset otherwise panic("out of range"), width: tlsRecordFieldBytes, limit: inbound.count(), order: _helpers.ByteOrder.bigEndian) as Count
-		if bodyBytes > tlsMaxCiphertext12Bytes then throw reject(TlsHandshakeError.recordOverflow)
-		let recordBytes = tlsRecordHeaderBytes + bodyBytes
-		try fill(recordBytes)
-		let record = tlsRecordPart(inbound, start: consumed, endIndex: try consumed + recordBytes otherwise panic("out of range"))
-		consumed = try consumed + recordBytes otherwise panic("out of range")
-		if consumed == inbound.count() 'drained'
-			inbound.clear()
-			consumed = 0
-		end 'drained'
-		return record
-	end 'nextRecord'
-
-	// Runs before the body is awaited: input that is not TLS declares an arbitrary length and would stall the read.
-	function screenHeader(mutates self) throws tlserror.TlsError
-		let contentType = tlsRecordByte(inbound, offset: consumed + tlsRecordTypeOffset)
-		if contentType < TlsContentType.changeCipherSpec.rawValue or contentType > TlsContentType.applicationData.rawValue 'foreignContent'
-			throw reject(TlsHandshakeError.unexpectedMessage)
-		end 'foreignContent'
-		if tlsRecordByte(inbound, offset: try consumed + tlsRecordVersionOffset otherwise panic("out of range")) != tlsRecordMajorVersion 'foreignProtocol'
-			throw reject(TlsHandshakeError.protocolVersion)
-		end 'foreignProtocol'
-	end 'screenHeader'
-
-	export function fill(mutates self, needed Count) throws tlserror.TlsError
-		while (try inbound.count() - consumed otherwise panic("out of range")) < needed 'filling'
-			if consumed > 0 'compact'
-				inbound = tlsRecordPart(inbound, start: consumed, endIndex: inbound.count())
-				consumed = 0
-			end 'compact'
-			let chunk = try readChunk()
-			if chunk.isEmpty() then throw tlserror.TlsError.truncated
-			inbound.append(chunk)
-		end 'filling'
-	end 'fill'
 
 	function readChunk(mutates self) returns ByteArray throws tlserror.TlsError
 		match consumes exchange(transport, value: TlsTransport.closed) 'held'
