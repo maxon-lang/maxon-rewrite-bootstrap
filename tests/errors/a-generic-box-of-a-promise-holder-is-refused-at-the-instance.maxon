@@ -1,6 +1,6 @@
 // An interface value crosses between threads with what its box holds, so what is put in one must cross (ast.unsendable). In
 // generic code the check cannot see what a type parameter holds, so each instance is judged at its own type arguments
-// (ir.requireBoxCrossing), as what freeze and a cown are given is: a record that holds a promise, whose coroutine belongs to
+// (ir.requireBoxCrossing), as what freeze is given is: a record that holds a promise, whose coroutine belongs to
 // the strand that started it, is refused where the instance boxes it, and a value that crosses is boxed.
 typealias Tag = int(0 to 100)
 

@@ -1,4 +1,4 @@
-typealias DocCownArray = Array with (cown with Doc)
+typealias DocHandleArray = Array with DocHolder.handle
 
 type Doc
 	export var title as String
@@ -12,6 +12,26 @@ type Doc
 		return n
 	end 'read'
 end 'Doc'
+
+service DocHolder
+	var doc as Doc
+
+	static function create(consumes doc Doc) returns Self
+		return Self{doc: doc}
+	end 'create'
+
+	export function raise(mutates self, consumes note Doc, n Count)
+		self.doc.n = note.n if note.n > n else n
+	end 'raise'
+
+	export function lower(mutates self)
+		self.doc.n = 1
+	end 'lower'
+
+	export function link(mutates self, other DocHolder.handle)
+		try other.lower() otherwise ignore
+	end 'link'
+end 'DocHolder'
 
 function glance(d Doc) returns Count
 	return d.n
@@ -27,28 +47,21 @@ function sharedAndThawed(f frozen with Doc) returns Doc
 	return thaw(other)
 end 'sharedAndThawed'
 
-function copied(f frozen with Doc, c cown with Doc) returns frozen with Doc
+function copied(f frozen with Doc, c DocHolder.handle) returns frozen with Doc
 	let d = c.clone()
 	return f.clone()
 end 'copied'
 
-function schedule(c cown with Doc, consumes note Doc, n Count)
-	when c as x 'run'
-		x.n = note.n if note.n > n else n
-	end 'run'
+function schedule(c DocHolder.handle, consumes note Doc, n Count)
+	try c.raise(note, n: n) otherwise ignore
 end 'schedule'
 
-function nested(c cown with Doc, d cown with Doc)
-	let mine = share(d)
-	when c as x 'outer'
-		when mine as y 'inner'
-			y.n = 1
-		end 'inner'
-	end 'outer'
+function nested(c DocHolder.handle, d DocHolder.handle)
+	try c.link(d.clone()) otherwise ignore
 end 'nested'
 
-function filled(c cown with Doc) returns Array with (cown with Doc)
-	return DocCownArray.filled(2, value: share(c))
+function filled(c DocHolder.handle) returns Array with DocHolder.handle
+	return DocHandleArray.filled(2, value: c.clone())
 end 'filled'
 
 function main() returns ExitCode

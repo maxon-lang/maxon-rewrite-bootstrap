@@ -1,4 +1,3 @@
-// expect-error: E3102 at 36:10
 typealias CountArray = Array with Count
 
 type Doc
@@ -19,20 +18,24 @@ type Doc
 	end 'peek'
 end 'Doc'
 
-function zero(mutates x Count)
-	x = 0
-end 'zero'
+service Reader
+	static function create() returns Self
+		return Self{}
+	end 'create'
 
-function take(consumes d Doc)
-	let kept = d
-end 'take'
+	export function use(d frozen with Doc)
+		print("{d.title}")
+	end 'use'
+end 'Reader'
 
 function main() returns ExitCode
-	let c = cown(Doc.make("a"))
+	let reader = spawn Reader.create()
 	let f = freeze(Doc.make("b"))
-	when c as x 'use'
-		print("{f.title}")
-	end 'use'
+	try reader.use(f) otherwise ignore
 	print("{f.title}")
+	reader.handle.shutdown()
+	reader.wait()
 	return 0
 end 'main'
+
+// expect-error: E3102 at 35:10

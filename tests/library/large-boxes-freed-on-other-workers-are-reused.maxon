@@ -1,49 +1,64 @@
-// Large boxes, past the heap's size classes, made by behaviours on several workers and dropped by others: each behaviour
-// builds a string by doubling, whose larger halves are large boxes, and puts it in place of the cown's last one, which
+// Large boxes, past the heap's size classes, made by messages on several workers and dropped by others: each message
+// builds a string by doubling, whose larger halves are large boxes, and puts it in place of the service's last one, which
 // another worker may have made. A freed large block is kept by the thread that freed it and reused, and none is lost or
 // counted twice.
 //> 16384 16384 16384 16384
 
-type Text
-	export var s as String
+service Text
+	var s as String
 
-	static function make() returns Text
-		return Text{s: ""}
-	end 'make'
+	static function create() returns Self
+		return Self{s: ""}
+	end 'create'
+
+	export function grow(mutates self, seed Count, round Count)
+		var next = "{seed}{round mod 10}23456789abcdef"
+		for _ in 0 upto doublings 'double'
+			next = "{next}{next}"
+		end 'double'
+		self.s = next
+	end 'grow'
+
+	export function length() returns Count
+		return self.s.byteLength()
+	end 'length'
 end 'Text'
 
 let doublings = 10 as Count
 
 let rounds = 40 as Count
 
-function grow(c cown with Text, seed Count)
+function growText(text Text.handle, seed Count)
 	for r in 0 upto rounds 'each'
-		let mine = share(c)
-		when mine as t 'growBlock'
-			var next = "{seed}{r mod 10}23456789abcdef"
-			for _ in 0 upto doublings 'double'
-				next = "{next}{next}"
-			end 'double'
-			t.s = next
-		end 'growBlock'
+		try text.grow(seed, round: r) otherwise panic("a text runs until it is shut down")
 	end 'each'
-end 'grow'
+end 'growText'
 
-function lengths(a cown with Text, b cown with Text, c cown with Text, d cown with Text)
-	when a, b, c, d as w, x, y, z 'lengthsBlock'
-		print("{w.s.byteLength()} {x.s.byteLength()} {y.s.byteLength()} {z.s.byteLength()}\n")
-	end 'lengthsBlock'
+function lengths(a Text.handle, b Text.handle, c Text.handle, d Text.handle)
+	let w = try await a.length() otherwise 0
+	let x = try await b.length() otherwise 0
+	let y = try await c.length() otherwise 0
+	let z = try await d.length() otherwise 0
+	print("{w} {x} {y} {z}\n")
 end 'lengths'
 
 function main() returns ExitCode
-	let a = cown(Text.make())
-	let b = cown(Text.make())
-	let c = cown(Text.make())
-	let d = cown(Text.make())
-	grow(a, seed: 1)
-	grow(b, seed: 2)
-	grow(c, seed: 3)
-	grow(d, seed: 4)
-	lengths(a, b: b, c: c, d: d)
+	let a = spawn Text.create()
+	let b = spawn Text.create()
+	let c = spawn Text.create()
+	let d = spawn Text.create()
+	growText(a.handle, seed: 1)
+	growText(b.handle, seed: 2)
+	growText(c.handle, seed: 3)
+	growText(d.handle, seed: 4)
+	lengths(a.handle, b: b.handle, c: c.handle, d: d.handle)
+	a.handle.shutdown()
+	a.wait()
+	b.handle.shutdown()
+	b.wait()
+	c.handle.shutdown()
+	c.wait()
+	d.handle.shutdown()
+	d.wait()
 	return 0
 end 'main'
