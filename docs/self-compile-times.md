@@ -179,6 +179,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-29 | 15418cee | specs/ regenerated for stream-reader's close-notify skip | 182514 | 1386 | 1409 | 1279 | 6928040 | 641.5 | — | joyces-macbook-pro.local arm64-macos |  |
 | 2026-11-29 | 66dce71e | gate selftime records a cached rebuild of self/, and MAXON_COUNT_SLOWED_SENDS counts slowed sends | 182514 | 2069 | 2129 | 1940 | 7262775 | 631.6 | 662.2 | desky x64-windows |  | 1396 |
 | 2026-11-29 | 30435573 | runtime/servicetable.maxon's one block if that landed since the rewrite is written in the single-line form | 171860 | 1989 | 2016 | 1877 | 7262775 | 639.0 | 663.5 | desky x64-windows | ms per 1000 lines +3.5% | 1368 |
+| 2026-11-29 | 9abfcaad | bench/README.md: ChaCha20-Poly1305 and the TLS ChaCha20 loopback on the vectors, against the portable rounds and Go | 172240 | 1494 | 1403 | 1286 | 6944296 | 641.9 | — | joyces-macbook-pro.local arm64-macos | ms per 1000 lines +6.6% | 884 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
