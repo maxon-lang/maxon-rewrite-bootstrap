@@ -69,7 +69,9 @@ public type TlsServerOptions
 	end 'listenerConfig'
 end 'TlsServerOptions'
 
-type TlsAcceptSettings
+// TlsAcceptSettings is what a listener's connections share: the server's configuration, the roots of the clients it
+// authenticates, the handshake's deadline and the time their chains are checked at.
+export type TlsAcceptSettings
 	export let config as TlsServerConfig
 	let clientRoots as ByteArrays
 	let handshakeDeadlineMs as net.SocketDeadlineMs
@@ -120,4 +122,21 @@ public type TlsListener
 	public function close(destructs self)
 		try listener.close() otherwise ignore
 	end 'close'
+
+	// apart gives the listening socket and the settings its connections share, for a server that reads its connections by
+	// readiness (HttpServer.bindTls), which accepts on the socket and runs each connection's TLS as a TlsConnection.
+	export function apart(destructs self) returns TlsListenerParts
+		return TlsListenerParts.of(self.listener, settings: self.settings.clone())
+	end 'apart'
 end 'TlsListener'
+
+// TlsListenerParts is a TlsListener taken apart (TlsListener.apart): its listening socket, which the parts own, and the
+// settings its connections share.
+export type TlsListenerParts
+	export var listener as net.TcpListener
+	export var settings as TlsAcceptSettings
+
+	static function of(consumes listener net.TcpListener, consumes settings TlsAcceptSettings) returns TlsListenerParts
+		return TlsListenerParts{listener: listener, settings: settings}
+	end 'of'
+end 'TlsListenerParts'

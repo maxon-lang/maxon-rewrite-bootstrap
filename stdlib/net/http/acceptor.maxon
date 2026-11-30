@@ -59,6 +59,7 @@ export service Acceptor implements services.Ends
 	var listener as ListenerHold
 	let handler as frozen with HttpHandler
 	let config as frozen with ServerConfig
+	let security as frozen with ConnSecurity
 	var slots as ConnSlots
 	var freeSlots as SlotIndices
 	var openCount as Count
@@ -68,8 +69,8 @@ export service Acceptor implements services.Ends
 	var retry as AcceptorTimer
 	var deadline as AcceptorTimer
 
-	export static function create(consumes listener net.TcpListener, handler frozen with HttpHandler, config frozen with ServerConfig) returns Self
-		var state = Self{listener: ListenerHold.open(listener), handler: handler.clone(), config: config.clone(), slots: ConnSlots.create(0), freeSlots: SlotIndices.create(0), openCount: 0, listening: Listening.retrying, phase: AcceptorPhase.serving, retryMs: FirstAcceptRetryMs, retry: AcceptorTimer.none, deadline: AcceptorTimer.none}
+	export static function create(consumes listener net.TcpListener, handler frozen with HttpHandler, config frozen with ServerConfig, security frozen with ConnSecurity) returns Self
+		var state = Self{listener: ListenerHold.open(listener), handler: handler.clone(), config: config.clone(), security: security.clone(), slots: ConnSlots.create(0), freeSlots: SlotIndices.create(0), openCount: 0, listening: Listening.retrying, phase: AcceptorPhase.serving, retryMs: FirstAcceptRetryMs, retry: AcceptorTimer.none, deadline: AcceptorTimer.none}
 		// The factory runs as the service's first behaviour, so it starts accepting under the handle of the service it starts.
 		state.acceptWaiting(self.handle)
 		return state
@@ -186,7 +187,7 @@ export service Acceptor implements services.Ends
 	end 'atTheCap'
 
 	function admit(mutates self, consumes client net.TcpClient, me Acceptor.handle)
-		let conn = spawn Conn.create(client, handler: share(self.handler), config: share(self.config))
+		let conn = spawn Conn.create(client, handler: share(self.handler), config: share(self.config), security: share(self.security))
 		let slot = self.takeSlot()
 		// The end is posted to this service, so it comes after this message has put the owner in its slot.
 		conn.notifyStopped(me.post(Acceptor.Message.ended(slot)))

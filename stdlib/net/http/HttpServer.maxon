@@ -103,33 +103,68 @@ public type ServerConfig
 	end 'create'
 end 'ServerConfig'
 
+// ServerListener is what a server listens on: a socket whose connections are plain HTTP, or one whose connections run TLS
+// under the settings they share (HttpServer.bindTls).
+union ServerListener
+	plain(listener net.TcpListener)
+	secure(parts tls.TlsListenerParts)
+end 'ServerListener'
+
 /// A bound listener, not yet serving. It holds the listening socket, so it is ended by `serve` or `close`.
 public type HttpServer
-	var listener as net.TcpListener
+	var listener as ServerListener
 
 	/// Bind and begin listening. `port: 0` takes whichever free port the kernel gives, which `port()` reports.
 	public static function bind(host String, port NetworkPort) returns HttpServer throws net.NetworkError
-		return HttpServer{listener: try net.TcpListener.bind(host, port: port)}
+		return HttpServer{listener: ServerListener.plain(try net.TcpListener.bind(host, port: port))}
 	end 'bind'
+
+	/// Bind as `bind(host, port:)` does and serve HTTPS: each accepted connection runs the TLS handshake under
+	/// `options`, offering ALPN `http/1.1`, before its first request is read.
+	public static function bindTls(host String, port NetworkPort, options tls.TlsServerOptions) returns HttpServer throws tlserror.TlsError
+		var offering = options.clone()
+		try offering.setApplicationProtocols([HttpApplicationProtocol]) otherwise panic("HttpServer: `{HttpApplicationProtocol}` is a usable ALPN protocol name")
+		let listener = try tls.TlsListener.bind(host, port: port, options: offering)
+		return HttpServer{listener: ServerListener.secure(listener.apart())}
+	end 'bindTls'
 
 	/// The port this server is bound to: the one the kernel chose when `bind` was asked for `0`.
 	public function port() returns NetworkPort
-		return listener.port()
+		return match listener 'listener'
+			plain(socket) gives socket.port()
+			secure(parts) gives parts.listener.port()
+		end 'listener'
 	end 'port'
 
 	/// Serve the connections that come, each a service of its own under `config`, until `stop` on what this gives. Every
 	/// connection calls `handler`, which they share frozen, for each request it reads (`server.serve(freeze(Hello.create()))`).
 	public function serve(destructs self, consumes handler frozen with HttpHandler, config ServerConfig = ServerConfig.create()) returns HttpServing
 		let frozenConfig = freeze(config.clone())
-		let acceptor = spawn Acceptor.create(listener, handler: handler, config: frozenConfig)
-		return HttpServing.over(acceptor)
+		var held = self.listener
+		return match consumes held 'listener'
+			plain(socket) gives HttpServing.over(spawn Acceptor.create(socket, handler: handler, config: frozenConfig, security: freeze(ConnSecurity.plain)))
+			secure(parts) gives servingSecure(parts, handler: handler, config: frozenConfig)
+		end 'listener'
 	end 'serve'
 
 	/// Stop listening and release the port, serving nothing.
 	public function close(destructs self)
-		try listener.close() otherwise ignore
+		var held = self.listener
+		match consumes held 'listener'
+			plain(socket) then try socket.close() otherwise ignore
+			secure(parts) then closeParts(parts)
+		end 'listener'
 	end 'close'
 end 'HttpServer'
+
+function servingSecure(consumes parts tls.TlsListenerParts, consumes handler frozen with HttpHandler, consumes config frozen with ServerConfig) returns HttpServing
+	let security = freeze(ConnSecurity.secure(parts.settings.clone()))
+	return HttpServing.over(spawn Acceptor.create(parts.listener, handler: handler, config: config, security: security))
+end 'servingSecure'
+
+function closeParts(consumes parts tls.TlsListenerParts)
+	try parts.listener.close() otherwise ignore
+end 'closeParts'
 
 /// A server that serves. It holds the owner of the server's accept loop, so it cannot be dropped: `stop(deadlineMs)` or
 /// `wait()` ends it, and a program ends its serving with one of them before `main` returns.

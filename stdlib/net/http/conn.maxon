@@ -95,9 +95,21 @@ export service Conn implements services.Ends
 
 	// create is the connection of an accepted client, armed for its first request and its head deadline: the factory runs as
 	// the service's first behaviour, so what the arms post runs once its state is stored.
-	export static function create(consumes client net.TcpClient, handler frozen with HttpHandler, config frozen with ServerConfig) returns Self
-		var state = Self{socket: WireSlot.held(Wire.over(client)), handler: handler.clone(), config: config.clone(), arrived: ByteArray.create(0), consumed: 0, phase: ConnPhase.readingHead, pending: PendingHead.none, timer: ConnTimer.none, stopping: false, lingered: 0, waiting: Waiting.none, idleRestMs: 0, headDue: false}
+	export static function create(consumes client net.TcpClient, handler frozen with HttpHandler, config frozen with ServerConfig, security frozen with ConnSecurity) returns Self
+		var link = WireLink.plain
+		var refused = false
+		match security 'security'
+			plain then refused = false
+			secure(settings) then link = tlsLinkOf(settings, refused: refused)
+		end 'security'
+		var state = Self{socket: WireSlot.held(Wire.over(client, link: link)), handler: handler.clone(), config: config.clone(), arrived: ByteArray.create(0), consumed: 0, phase: ConnPhase.readingHead, pending: PendingHead.none, timer: ConnTimer.none, stopping: false, lingered: 0, waiting: Waiting.none, idleRestMs: 0, headDue: false}
 		var me = OwnHandle.held(self.handle)
+		// A connection whose TLS could not begin (no entropy) closes at once: its first behaviour is the timer's, as soon as can be.
+		if refused 'refused'
+			state.phase = ConnPhase.closed
+			state.arm(1, me: me)
+			return state
+		end 'refused'
 		state.arm(state.config.headDeadlineMs.clone(), me: me)
 		state.armReadable(me)
 		return state
@@ -118,11 +130,15 @@ export service Conn implements services.Ends
 		// A deferred answer runs on no timer of the connection's: the fire is of the phase before it.
 		if self.phase == ConnPhase.deferred then return
 		// An idle wait past its grace gives the buffer back and goes on for the rest of the wait.
+		if self.phase == ConnPhase.closed 'refused'
+			self.stop()
+			return
+		end 'refused'
 		if self.phase == ConnPhase.idle and self.idleRestMs > 0 'grace'
 			self.arrived = ByteArray.create(0)
 			self.consumed = 0
 			var wire = self.takeWire()
-			wire.out = ByteArray.create(0)
+			wire.giveBack()
 			self.putWire(wire)
 			var me = OwnHandle.held(self.handle)
 			let rest = self.idleRestMs
@@ -201,7 +217,7 @@ export service Conn implements services.Ends
 			var blocked = false
 			var ended = false
 			var wire = self.takeWire()
-			let got = try wire.client.readAvailableInto(self.arrived, most: ReadChunkBytes) otherwise net.ReadInto.ended
+			let got = wire.readInto(self.arrived, most: ReadChunkBytes, opens: self.phase != ConnPhase.lingering, writeDeadlineMs: self.config.writeDeadlineMs)
 			self.putWire(wire)
 			match got 'read'
 				read(count) then blocked = count < ReadChunkBytes
@@ -428,10 +444,7 @@ export service Conn implements services.Ends
 	// would reset the connection, and the reset can destroy the answer before the client reads it.
 	function linger(mutates self, mutates me OwnHandle)
 		var wire = self.takeWire()
-		var shut = true
-		try wire.client.shutdownWrite() otherwise 'failed'
-			shut = false
-		end 'failed'
+		let shut = wire.shutdownWrite(self.config.writeDeadlineMs)
 		self.putWire(wire)
 		if not shut 'gone'
 			self.close()
@@ -531,7 +544,7 @@ export service Conn implements services.Ends
 		end 'timer'
 		var slot = self.socket
 		match consumes slot 'wire'
-			held(wire) then try wire.client.close() otherwise ignore
+			held(wire) then closeWire(wire, writeDeadlineMs: self.config.writeDeadlineMs)
 			lent then panic("Conn.finish: the Wire is lent to the exchange of a handler that is answering")
 		end 'wire'
 	end 'finish'
@@ -560,3 +573,20 @@ function reasonOf(code StatusCode) returns String
 	if code.number() == ExpectationFailedStatus then return "Expectation Failed"
 	return reasonPhraseOf(code)
 end 'reasonOf'
+
+// ConnSecurity is what a server's connections run under: plain HTTP, or TLS under the settings its listener's connections
+// share (HttpServer.bindTls).
+export union ConnSecurity
+	plain
+	secure(settings tls.TlsAcceptSettings)
+end 'ConnSecurity'
+
+// tlsLinkOf is the secure link of an accepted connection, whose handshake runs as its records come; one that cannot begin
+// (no entropy) is refused, and the connection closes with nothing sent.
+function tlsLinkOf(settings tls.TlsAcceptSettings, mutates refused bool) returns WireLink
+	let connection = try tls.TlsConnection.accepting(settings) otherwise 'unbegun'
+		refused = true
+		return WireLink.plain
+	end 'unbegun'
+	return WireLink.secure(connection)
+end 'tlsLinkOf'
