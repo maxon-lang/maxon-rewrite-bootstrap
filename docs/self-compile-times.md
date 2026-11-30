@@ -233,6 +233,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | ed117630 | A function with no loop that a loop of its module calls copies the bodies it calls with a constant, where the copies leave nothing calling out below it | 176494 | 2630 | 2577 | 2549 | 7348279 | 657.9 | 680.3 | eric-pc x64-windows |  | 1841 |
 | 2026-11-30 | b86095ae | opt: a copy of a module constant that is only lent and dropped is the constant (copies.maxon, datumLent) | 176577 | 1375 | 1340 | 1317 | 7124520 | 666.5 | — | joyces-macbook-pro.local arm64-macos |  | 884 |
 | 2026-11-30 | 071b9c97 | A for over a let Set or List written from bare numbers binds the range the numbers span | 176632 | 1895 | 1945 | 1906 | 7353463 | 676.2 | 701.3 | desky x64-windows |  | 1345 |
+| 2026-11-30 | 915d8a22 | A type parameter that several constraints of a where name has the bounds of each, as maxon's, and a call on its value passes over the static requirements of the name | 176636 | 2123 | 2149 | 1964 | 7353655 | 667.6 | 690.3 | desky x64-windows |  | 1378 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
