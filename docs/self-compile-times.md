@@ -186,6 +186,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-29 | 8d3ef79c | A preempted or yielding green thread alone on its processor wakes no thread, and MAXON_COUNT_PREEMPTS counts what preemption does | 173498 | 2041 | 2063 | 1886 | 7241335 | 648.1 | 680.8 | desky x64-windows |  | 1347 |
 | 2026-11-29 | 8de66981 | libscan: an unmarked type is a word still, and a primitive's static is its own name | 173522 | 1410 | 1444 | 1257 | 6945576 | 654.1 | — | joyces-macbook-pro.local arm64-macos | ms per 1000 lines +3.1% | 855 |
 | 2026-11-29 | a1d1d6bf | The test runner and the fix runner run on services and parallel for, not cowns and when | 173643 | 2052 | 2132 | 1929 | 7252023 | 651.7 | 674.6 | desky x64-windows |  | 1385 |
+| 2026-11-29 | 36206cef | libscan: no unmarked name is a word, and a program that names one is told it is hidden | 173698 | 1390 | 1399 | 1248 | 6956968 | 651.1 | — | joyces-macbook-pro.local arm64-macos |  | 849 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
