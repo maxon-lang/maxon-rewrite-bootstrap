@@ -4123,6 +4123,7 @@ http-client.md: http-client.invalid-url
 http-client.md: http-client.repeated-response-headers-are-combined
 http-client.md: http-client.the-client-deadline-covers-the-whole-exchange
 http-client.md: http-client.the-default-port-follows-the-scheme
+http-tls.md: http-tls.binding-a-taken-port-throws-bindfailed @arm64-macos
 if-statements.md: else-if-chain-every-arm
 if-statements.md: error.mismatched-else-end-label
 if-statements.md: error.mismatched-if-end-label
