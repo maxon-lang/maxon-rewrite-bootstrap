@@ -11,8 +11,6 @@
 //> a missing directory for the output: spawnFailed
 //> every file was deleted: true
 
-typealias Arguments = Array with String
-
 let inputName = "mx-subprocess-files-input.txt"
 
 let outputName = "mx-subprocess-files-output.txt"

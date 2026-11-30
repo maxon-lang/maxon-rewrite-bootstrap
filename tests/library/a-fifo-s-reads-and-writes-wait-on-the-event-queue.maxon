@@ -20,8 +20,6 @@
 //> /dev/null: read 0, wrote 3
 typealias Bytes = __ManagedMemory with Byte
 
-typealias Arguments = Array with String
-
 let tries = 80 as Count
 
 let stepBudgetMs = 6000
@@ -39,8 +37,8 @@ service Watchdog
 	end 'stuck'
 end 'Watchdog'
 
-function shellArguments(script String) returns Arguments
-	var arguments = Arguments.create(0)
+function shellArguments(script String) returns StringArray
+	var arguments = StringArray.create(0)
 	arguments.push("-c")
 	arguments.push(script.clone())
 	return arguments

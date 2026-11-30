@@ -9,8 +9,6 @@
 // unsupported-targets: x64-windows
 // native-only
 //> every run ran
-typealias Arguments = Array with String
-
 typealias Writers = Array with Writer.owner
 
 // How many services write and run files at once, and how many files each writes and runs.
@@ -86,7 +84,7 @@ end 'path'
 // outcome runs the file and says how the run ended.
 function outcome(file FilePath) returns String
 	try 'run'
-		let out = Subprocess.run(Executable.path(file.clone()), arguments: Arguments.create(0))
+		let out = Subprocess.run(Executable.path(file.clone()), arguments: StringArray.create(0))
 		return "ran {out.exitCode()}"
 	end 'run' otherwise (e) 'failed'
 		match e 'kind'

@@ -7,8 +7,6 @@
 // unsupported-targets: x64-windows
 // native-only
 //> the reader got pong
-typealias Arguments = Array with String
-
 let watchMillis = 5000 as Milliseconds
 
 // A Writer writes to a FIFO through an open file, and says how it went.
@@ -56,8 +54,8 @@ service Watchdog
 	end 'watch'
 end 'Watchdog'
 
-function shellArguments(script String) returns Arguments
-	var arguments = Arguments.create(0)
+function shellArguments(script String) returns StringArray
+	var arguments = StringArray.create(0)
 	arguments.push("-c")
 	arguments.push(script.clone())
 	return arguments

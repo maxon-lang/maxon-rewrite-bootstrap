@@ -20,8 +20,6 @@
 //> termination: success=true code=0 failure=false code=3 signalled=false code=9
 //> both window options: exited 3
 
-typealias Arguments = Array with String
-
 let missingName = "mx-subprocess-no-such-program"
 
 // whatFailed runs the configuration and says how it failed, naming the name that a missing executable carries.

@@ -6,16 +6,14 @@
 //> above=true
 //> missing=spawnFailed
 
-typealias Arguments = Array with String
-
 // The host's program that prints the directory it runs in, its arguments, and the end of the line it prints.
 #if os(Windows)
 	let whereProgram = "cmd.exe"
 
 	let lineEnd = "\r\n"
 
-	function whereArguments() returns Arguments
-		var args = Arguments.create(0)
+	function whereArguments() returns StringArray
+		var args = StringArray.create(0)
 		args.push("/c")
 		args.push("cd")
 		return args
@@ -25,8 +23,8 @@ typealias Arguments = Array with String
 
 	let lineEnd = "\n"
 
-	function whereArguments() returns Arguments
-		return Arguments.create(0)
+	function whereArguments() returns StringArray
+		return StringArray.create(0)
 	end 'whereArguments'
 #endif
 

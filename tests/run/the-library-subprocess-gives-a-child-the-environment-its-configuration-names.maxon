@@ -14,8 +14,6 @@
 //> nul in a value: spawnFailed
 //> names that differ in case: as the system reads them=true
 
-typealias Arguments = Array with String
-
 // witness is a variable that every program has and a custom environment lacks.
 #if os(Windows)
 	let witness = "SystemRoot"
@@ -72,7 +70,7 @@ function whatHappens(executable MxExecutable, environment Environment) returns S
 end 'whatHappens'
 
 // variables is the map of the variables that the names and the values give, each name its value.
-function variables(entries Arguments) returns EnvMap
+function variables(entries StringArray) returns EnvMap
 	var vars = EnvMap.create()
 	var at = 0 as ElementIndex
 	while at < entries.count() 'each'
@@ -84,8 +82,8 @@ function variables(entries Arguments) returns EnvMap
 	return vars
 end 'variables'
 
-function entriesOf(first String, second String, third String, fourth String) returns Arguments
-	var entries = Arguments.create(0)
+function entriesOf(first String, second String, third String, fourth String) returns StringArray
+	var entries = StringArray.create(0)
 	entries.push(first.clone())
 	entries.push(second.clone())
 	if third != "" 'more'

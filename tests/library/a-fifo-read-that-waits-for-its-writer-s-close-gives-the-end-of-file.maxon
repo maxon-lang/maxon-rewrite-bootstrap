@@ -7,10 +7,8 @@
 //> read: 4 then 0: ping
 typealias Bytes = __ManagedMemory with Byte
 
-typealias Arguments = Array with String
-
-function shellArguments(script String) returns Arguments
-	var arguments = Arguments.create(0)
+function shellArguments(script String) returns StringArray
+	var arguments = StringArray.create(0)
 	arguments.push("-c")
 	arguments.push(script.clone())
 	return arguments

@@ -9,8 +9,6 @@
 //> quick=ran 0
 //> unbounded=ran 0
 
-typealias Arguments = Array with String
-
 // The host's shell, the flag that has it run a command, the end of the lines it prints, and a command that writes a line
 // to each stream and exits 3.
 #if os(Windows)
@@ -32,7 +30,7 @@ typealias Arguments = Array with String
 #endif
 
 // outcome runs a program under a deadline and says how it ended.
-function outcome(name String, arguments Arguments, deadline WaitDeadline) returns String
+function outcome(name String, arguments StringArray, deadline WaitDeadline) returns String
 	try 'run'
 		let out = Subprocess.runWithDeadline(Executable.name(name.clone()), arguments: arguments, deadline: deadline)
 		return "ran {out.exitCode()}"
@@ -55,7 +53,7 @@ end 'outcome'
 // pauseFor runs a program that waits a number of seconds: ping on Windows, which takes about a second for each of its
 // pings after the first, and sleep elsewhere.
 function pauseFor(seconds Count, deadline WaitDeadline) returns String
-	var args = Arguments.create(0)
+	var args = StringArray.create(0)
 	#if os(Windows)
 		let pings = try seconds + 1 otherwise panic("too many seconds")
 		args.push("-n")
@@ -86,8 +84,8 @@ end 'echoProgram'
 #if os(Windows)
 	let spacedLine = "\"a b\"\r\n"
 
-	function echoArguments() returns Arguments
-		var args = Arguments.create(0)
+	function echoArguments() returns StringArray
+		var args = StringArray.create(0)
 		args.push(shellRuns)
 		args.push("echo")
 		args.push("a b")
@@ -96,15 +94,15 @@ end 'echoProgram'
 #else
 	let spacedLine = "a b\n"
 
-	function echoArguments() returns Arguments
-		var args = Arguments.create(0)
+	function echoArguments() returns StringArray
+		var args = StringArray.create(0)
 		args.push("a b")
 		return args
 	end 'echoArguments'
 #endif
 
 function main() returns ExitCode
-	var script = Arguments.create(0)
+	var script = StringArray.create(0)
 	script.push(shellRuns)
 	script.push(failingScript)
 	let out = try Subprocess.run(Executable.name(shellName), arguments: script) otherwise panic("cannot run {shellName}")
@@ -113,7 +111,7 @@ function main() returns ExitCode
 	print("spaced={spaced.stdout == spacedLine} code={spaced.exitCode()} succeeded={spaced.succeeded()}\n")
 	let byPath = try Subprocess.run(echoProgram(true), arguments: echoArguments()) otherwise panic("cannot run echo by its path")
 	print("path={byPath.stdout == spaced.stdout}\n")
-	print("missing={outcome("minimaxon_no_such_exe_98765", arguments: Arguments.create(0), deadline: WaitDeadline.none)}\n")
+	print("missing={outcome("minimaxon_no_such_exe_98765", arguments: StringArray.create(0), deadline: WaitDeadline.none)}\n")
 	print("sleeper={pauseFor(10, deadline: WaitDeadline.within(300))}\n")
 	print("quick={pauseFor(0, deadline: WaitDeadline.within(30000))}\n")
 	print("unbounded={pauseFor(0, deadline: WaitDeadline.none)}\n")

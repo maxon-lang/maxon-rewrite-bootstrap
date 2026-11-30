@@ -61,8 +61,6 @@ let waitMs = 10000 as Count
 
 typealias Handles = Array with Count
 
-typealias Arguments = Array with String
-
 // word is the little-endian word of width bytes at an offset.
 function word(bytes Array with Byte, at Count, width Count) returns Count
 	var value = 0 as Count
@@ -160,7 +158,7 @@ end 'excepted'
 function drive() returns ExitCode
 	if not Scheduler.pinToMachine() then panic("no machine to pin to")
 	let me = try Process.executablePath() otherwise panic("no path of the program")
-	var arguments = Arguments.create(0)
+	var arguments = StringArray.create(0)
 	arguments.push("child")
 	var s = Session.make()
 	s.processId = try Debuggee.launch(Executable.path(me), arguments: arguments, outputToError: true) otherwise panic("the child cannot be started")

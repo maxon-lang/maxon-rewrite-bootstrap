@@ -10,8 +10,6 @@
 // threads hold meanwhile; a box that a reading of the clock allocates and frees (Linux's timespec) does not stay. With preemption on, main spins until it sees that, so the spin ends in milliseconds on an idle machine and
 // lasts as long as a loaded one runs the monitor late, up to a limit that only a failure reaches; with it off, main spins a
 // fixed time past the slice, since what it shows is that the message did not run. What main saw is the verdict.
-typealias Arguments = Array with String
-
 typealias Marks = Array with Count
 
 typealias MarkSets = Array with Marks
@@ -69,7 +67,7 @@ end 'child'
 
 function runChild(switch String)
 	let me = try Process.executablePath() otherwise panic("no executable path")
-	var script = Arguments.create(0)
+	var script = StringArray.create(0)
 	script.push("-c")
 	let kind = "child-on" if switch == "on" else "child"
 	script.push("MAXON_MAX_PROCS=1 MAXON_PREEMPT={switch} exec '{me.toString()}' {kind}")

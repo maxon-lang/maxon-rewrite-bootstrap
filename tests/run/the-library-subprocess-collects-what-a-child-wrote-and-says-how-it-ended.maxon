@@ -17,11 +17,9 @@
 //> deadline: timeout timedOut=true fired=true stdout=[partial] timed=true
 //> abnormal: true
 
-typealias Arguments = Array with String
-
 // childArguments are the arguments that make this program a child of a mode.
-function childArguments(mode String) returns Arguments
-	var arguments = Arguments.create(0)
+function childArguments(mode String) returns StringArray
+	var arguments = StringArray.create(0)
 	arguments.push("child")
 	arguments.push(mode.clone())
 	return arguments
@@ -93,7 +91,7 @@ end 'child'
 // abnormal is whether a child that ends other than by returning says how: the signal's number where the system has signals,
 // and the code it exited with where it has none.
 function abnormal() returns bool
-	var arguments = Arguments.create(0)
+	var arguments = StringArray.create(0)
 	#if os(Windows)
 		arguments.push("/c")
 		arguments.push("exit 9")

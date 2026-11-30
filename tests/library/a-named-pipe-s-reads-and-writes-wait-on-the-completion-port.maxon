@@ -10,13 +10,11 @@
 //> wrote: 4, the server got pong
 typealias Bytes = __ManagedMemory with Byte
 
-typealias Arguments = Array with String
-
 let tries = 200 as Count
 
 // serve runs a PowerShell script to its end and says how it ended.
 function serve(script String) returns String
-	var arguments = Arguments.create(0)
+	var arguments = StringArray.create(0)
 	arguments.push("-NoProfile")
 	arguments.push("-Command")
 	arguments.push(script.clone())
