@@ -1380,8 +1380,8 @@ function refusedList(path String, reason String) returns ExitCode
 	return diagnosticsExitCode
 end 'refusedList'
 
-// runSpecs runs the tests of the spec files at path as behaviours (startTests), which report the failures in the order of
-// the tests as they go and the counts at the end, and set the code the process exits with. A run that skips the passed tests
+// runSpecs runs the tests of the spec files at path on the lanes of a run (runJobs), which report the failures in the order
+// of the tests as they go and the counts at the end, and gives the code the process exits with. A run that skips the passed tests
 // leaves out those the list has; one that requires them fails when one of them does not pass; one that records writes the
 // list again, with the tests that passed in this run, and starts it when there is none. compiling says the target the tests
 // are compiled for and whether they are only compiled; a run that runs them is for the host.
@@ -1449,8 +1449,7 @@ function runSpecs(path String, options SpecOptions, compiling CorpusOptions, wid
 	end 'foreign'
 	let target = corpus.target.clone()
 	let sharesLibrary = jobs.count() >= sharedLibraryFromTests and not corpus.verifiesIr
-	startTests(prepareCachedRuntime(target, cacheDir: cacheDir, sharesLibrary: sharesLibrary, keepsLowered: corpus.interprets), host: host, jobs: jobs, files: files, corpus: corpus, verbose: options.verbose, scratch: Scratch.make("spec", suffix: executableExtension(target)), width: width, tally: Tally.spec(tally))
-	return compiledByBehaviours
+	return runJobs(prepareCachedRuntime(target, cacheDir: cacheDir, sharesLibrary: sharesLibrary, keepsLowered: corpus.interprets), host: host, jobs: jobs, files: files, corpus: corpus, verbose: options.verbose, scratch: Scratch.make("spec", suffix: executableExtension(target)), width: width, tally: Tally.spec(tally))
 end 'runSpecs'
 
 // sharedLibraryFromTests is how many tests a run names from which it compiles the standard library once for all of them

@@ -853,8 +853,7 @@ function fixCommand(rest CommandNames) returns ExitCode
 	end 'readable'
 	for i in 0 upto paths.count() 'specs'
 		if isSpecPath(paths[i]) 'spec'
-			startFixes(paths, checkOnly: checkOnly)
-			return compiledByBehaviours
+			return runFixes(paths, checkOnly: checkOnly)
 		end 'spec'
 	end 'specs'
 	var tally = FixTally.new()

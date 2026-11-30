@@ -54,10 +54,6 @@ function startDiscovered(consumes p ast.Project, consumes memory project.SourceF
 	return runTestExecutable(output, tests: finished.tests, under: options.testsUnder, includesManual: options.includesManual)
 end 'startDiscovered'
 
-// compiledByBehaviours is the code a process whose work runs as behaviours gives when main returns, which the last of them
-// replaces.
-let compiledByBehaviours = 0 as ExitCode
-
 // compileProject is compilePath's compile, which leaves the diagnostics in errs for the caller to report.
 function compileProject(path String, output String, options Options, mutates errs diag.ErrorList)
 	var p = projectFor(options)

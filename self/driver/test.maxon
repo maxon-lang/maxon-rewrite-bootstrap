@@ -728,8 +728,8 @@ function corpusRootOf(file String) returns table.Option with String
 	return table.Option.none
 end 'corpusRootOf'
 
-// runTests runs every program and project of the corpus in dir, as behaviours (startTests), which print a line for each in
-// the order of the files and the failures and the counts at the end, and set the code the process exits with. A path of one
+// runTests runs every program and project of the corpus in dir, on the lanes of a run (runJobs), which print a line for each in
+// the order of the files and the failures and the counts at the end, and give the code the process exits with. A path of one
 // program runs it alone, in the corpus that holds it, a program that is run by hand (runsManualDirective) included; a
 // directory leaves such programs out, unless it is given manualFlag, and the summary names them.
 function runTests(dir String, options CorpusOptions, width RunWidth) returns ExitCode
@@ -784,8 +784,7 @@ function runTests(dir String, options CorpusOptions, width RunWidth) returns Exi
 		end 'copies'
 	end 'tests'
 	let tests = jobs.count()
-	startTests(prepareSharedRuntime(options.target), host: SharedRuntime.none(), jobs: jobs, files: SpecFiles.create(0), corpus: options.clone(), verbose: options.verbose, scratch: Scratch.make("test", suffix: executableExtension(options.target)), width: width, tally: Tally.corpus(CorpusTally.make(tests, slowest: options.slowest, copies: options.copies)))
-	return compiledByBehaviours
+	return runJobs(prepareSharedRuntime(options.target), host: SharedRuntime.none(), jobs: jobs, files: SpecFiles.create(0), corpus: options.clone(), verbose: options.verbose, scratch: Scratch.make("test", suffix: executableExtension(options.target)), width: width, tally: Tally.corpus(CorpusTally.make(tests, slowest: options.slowest, copies: options.copies)))
 end 'runTests'
 
 // prepareSharedRuntime is the runtime of the target that every compile of a run of tests links with, checked and compiled

@@ -1,9 +1,10 @@
-// A run of fix over spec files fixes each test, and each program given beside them, as behaviours, so that the run uses every
-// core, as a run of tests does (runner.maxon). What every behaviour reads is frozen (FixBench): the runtimes, the skip table,
-// the spec files and the jobs. The board, a cown, holds a slot for the result of each job, starts jobs while fewer than the
-// window are under way, and takes each result in once every result before it was taken in: it prints what the fix said,
-// counts it, and writes a spec file when the last of its tests is taken in, so that the output and the files are those of a run
-// of one fix after another at any number of workers. The last result taken in prints the summary and sets the exit code.
+// A run of fix over spec files fixes each test, and each program given beside them, on the lanes of a parallel for, so that the
+// run uses every core, as a run of tests does (runner.maxon). What every lane reads is frozen (FixBench): the runtimes, the skip
+// table, the spec files, the jobs and the handle of the board. The board, a service, holds a slot for the result of each job,
+// starts jobs while fewer than the window are under way, gives each lane that asks (take) the next job, and takes each result
+// in once every result before it was taken in: it prints what the fix said, counts it, and writes a spec file when the last of
+// its tests is taken in, so that the output and the files are those of a run of one fix after another at any number of
+// workers. The last result taken in prints the summary and keeps the exit code, which the run gives once its lanes have ended.
 
 // FixJob is one fix of a run: a test of a spec file, or a program or project.
 union FixJob
@@ -38,7 +39,7 @@ end 'FixFile'
 
 typealias FixFiles = Array with FixFile
 
-// FixBench is what every behaviour of a run of fix reads, frozen.
+// FixBench is what every lane of a run of fix reads, frozen.
 type FixBench
 	var shared as SharedRuntimes
 	var libraries as FixLibraries
@@ -49,9 +50,9 @@ type FixBench
 	var unit as String
 	var scratch as Scratch
 	var window as Count
-	var board as cown with FixBoard
+	var board as FixBoard.handle
 
-	static function make(consumes shared SharedRuntimes, consumes libraries FixLibraries, consumes skips CodeSkips, consumes files FixFiles, consumes jobs FixJobs, checkOnly bool, consumes unit String, consumes scratch Scratch, window Count, consumes board cown with FixBoard) returns FixBench
+	static function make(consumes shared SharedRuntimes, consumes libraries FixLibraries, consumes skips CodeSkips, consumes files FixFiles, consumes jobs FixJobs, checkOnly bool, consumes unit String, consumes scratch Scratch, window Count, consumes board FixBoard.handle) returns FixBench
 		return FixBench{shared: shared, libraries: libraries, skips: skips, files: files, jobs: jobs, checkOnly: checkOnly, unit: unit, scratch: scratch, window: window, board: board}
 	end 'make'
 end 'FixBench'
@@ -60,44 +61,93 @@ typealias FixSlot = table.Option with FixResult
 
 typealias FixSlots = Array with FixSlot
 
-// FixBoard is what the cown of a run of fix holds: the slot of each job's result, the next job to start, how many are under
-// way, how many results were taken in, the tally, the edits of the spec file whose tests are being taken in, and the
-// executables that could not be deleted.
-type FixBoard
+// FixWork is what the board of a run of fix gives a lane that asks: the job at index, nothing for now, on which the lane rests
+// until the board has some, or the end of the run.
+union FixWork
+	fix(index Count)
+	rest
+	done
+end 'FixWork'
+
+// FixBoard is the service of a run of fix: its state is the slot of each job's result, the next job to start, how many are
+// under way, the started jobs that wait for a lane, the lanes that rest, how many results were taken in, the tally, the edits
+// of the spec file whose tests are being taken in, and the executables that could not be deleted.
+service FixBoard
 	var results as FixSlots
 	var next as Count
 	var underWay as Count
+	// starts are the jobs that were started and wait for a lane, in the order they started, from startsAt on.
+	var starts as CountList
+	var startsAt as Count
+	var resting as Resting
 	var taken as Count
 	var ended as bool
 	var tally as FixTally
 	var edits as syntax.Edits
 	var scratch as Scratch
+	// code is what the process exits with, once the run has ended.
+	var code as ExitCode
 
-	static function make(jobs Count, consumes scratch Scratch) returns FixBoard
+	static function create(jobs Count, consumes scratch Scratch) returns Self
 		var results = FixSlots.create(0)
 		for _ in 0 upto jobs 'slots'
 			results.push(table.Option.none)
 		end 'slots'
-		return FixBoard{results: results, next: 0, underWay: 0, taken: 0, ended: false, tally: FixTally.new(), edits: syntax.Edits.create(0), scratch: scratch}
-	end 'make'
+		return Self{results: results, next: 0, underWay: 0, starts: CountList.create(0), startsAt: 0, resting: Resting.new(), taken: 0, ended: false, tally: FixTally.new(), edits: syntax.Edits.create(0), scratch: scratch, code: 0}
+	end 'create'
 
-	// fill starts the jobs after the last one started while fewer than the window are under way.
-	function fill(mutates self, bench frozen with FixBench)
-		while next < results.count() and underWay < bench.window 'start'
-			let index = next
-			next = offsetBy(next, by: 1)
-			underWay = offsetBy(underWay, by: 1)
-			startFix(bench, index: index)
-		end 'start'
-		takeReady(bench)
-	end 'fill'
+	// start starts the first jobs of the run.
+	export function start(mutates self, bench frozen with FixBench)
+		fill(bench)
+	end 'start'
+
+	// take gives a lane that asks the next job, else nothing for now, or the end of the run.
+	export function take(mutates self) returns FixWork
+		if startsAt < starts.count() 'fix'
+			let index = starts.get(startsAt)
+			startsAt = offsetBy(startsAt, by: 1)
+			if startsAt == starts.count() 'drained'
+				starts = CountList.create(0)
+				startsAt = 0
+			end 'drained'
+			return FixWork.fix(index)
+		end 'fix'
+		if ended then return FixWork.done
+		return FixWork.rest
+	end 'take'
+
+	// rest keeps the signal of a lane that take had nothing for, until there is work for it, and ends it at once when there is
+	// some already.
+	export function rest(mutates self, consumes wake Signal.handle)
+		if ended or startsAt < starts.count() 'ready'
+			wake.shutdown()
+			return
+		end 'ready'
+		resting.add(wake)
+	end 'rest'
 
 	// settle takes in the result of the job at index, and starts the next.
-	function settle(mutates self, bench frozen with FixBench, index Count, consumes result FixResult)
+	export function settle(mutates self, bench frozen with FixBench, index Count, consumes result FixResult)
 		results[index] = table.Option.some(result)
 		underWay = try underWay - 1 otherwise panic("fix: a job ends that never started")
 		fill(bench)
 	end 'settle'
+
+	// exitCode is the code the process exits with, once the run has ended.
+	export function exitCode(mutates self) returns ExitCode
+		return code
+	end 'exitCode'
+
+	// fill starts the jobs after the last one started while fewer than the window are under way.
+	function fill(mutates self, bench frozen with FixBench)
+		while next < results.count() and underWay < bench.window 'start'
+			starts.push(next)
+			next = offsetBy(next, by: 1)
+			underWay = offsetBy(underWay, by: 1)
+			resting.wakeOne()
+		end 'start'
+		takeReady(bench)
+	end 'fill'
 
 	// takeReady takes in, in job order, the results that every result before them was taken in before, and ends the run with
 	// the last.
@@ -120,7 +170,8 @@ type FixBoard
 			ended = true
 			printFixSummary(tally, checkOnly: bench.checkOnly, unit: bench.unit)
 			scratch.finish()
-			Process.setExitCode(fixExitCode(tally, checkOnly: bench.checkOnly))
+			code = fixExitCode(tally, checkOnly: bench.checkOnly)
+			resting.wakeAll()
 		end 'last'
 	end 'takeReady'
 
@@ -139,9 +190,10 @@ type FixBoard
 	end 'takeSpecEdits'
 end 'FixBoard'
 
-// startFixes fixes the programs and the tests of the spec files at paths, in their order, as behaviours, and ends the run in
-// the last of them, which sets the code the process exits with.
-function startFixes(paths ast.StringList, checkOnly bool)
+// runFixes fixes the programs and the tests of the spec files at paths, in their order, on the lanes of a parallel for, and
+// gives the code the process exits with, which the last result the board took in left, once every lane and the board have
+// ended.
+function runFixes(paths ast.StringList, checkOnly bool) returns ExitCode
 	var files = FixFiles.create(0)
 	var jobs = FixJobs.create(0)
 	var unit = "programs"
@@ -174,29 +226,41 @@ function startFixes(paths ast.StringList, checkOnly bool)
 	var window = 0 as Count
 	window = try runWorkers() * testsPerWorker otherwise panic("fix: more workers than memory")
 	let scratch = Scratch.make("fix", suffix: executableExtension(hostTarget()))
-	let board = cown(FixBoard.make(jobs.count(), scratch: scratch.clone()))
-	let bench = freeze(FixBench.make(prepareSharedRuntimes(needed), libraries: prepareFixLibraries(checked), skips: codeSkipTable(), files: files, jobs: jobs, checkOnly: checkOnly, unit: unit, scratch: scratch, window: window, board: share(board)))
-	when board as b 'start'
-		b.fill(bench)
-	end 'start'
-end 'startFixes'
+	let board = spawn FixBoard.create(jobs.count(), scratch: scratch.clone())
+	let bench = freeze(FixBench.make(prepareSharedRuntimes(needed), libraries: prepareFixLibraries(checked), skips: codeSkipTable(), files: files, jobs: jobs, checkOnly: checkOnly, unit: unit, scratch: scratch, window: window, board: board.handle))
+	try board.start(share(bench)) otherwise panic("fix: the board ended before the run")
+	parallel for _ in 0 upto window 'lanes'
+		runFixLane(bench)
+	end 'lanes'
+	let code = await (try board.exitCode() otherwise panic("fix: the board ended before the run"))
+	board.handle.shutdown()
+	board.wait()
+	return code
+end 'runFixes'
 
-// startFix fixes the job at index on a lane of its own, and gives the board what it came to.
-function startFix(bench frozen with FixBench, index Count)
-	let k = share(bench)
-	let lane = cown(Lane.make(index))
-	when lane as l 'fix'
-		let result = fixJob(k, index: l.index)
-		settleFix(k, index: l.index, result: result)
-	end 'fix'
-end 'startFix'
+// runFixLane fixes the jobs that the board gives it, one after another, until the run has ended.
+function runFixLane(bench frozen with FixBench)
+	let board = bench.board.clone()
+	while true 'work'
+		match consumes await (try board.take() otherwise panic("fix: the board ended before the run")) 'given'
+			fix(index) then settleFix(bench, index: index, result: fixJob(bench, index: index))
+			rest then restFixLane(bench)
+			done then return
+		end 'given'
+	end 'work'
+end 'runFixLane'
+
+// restFixLane waits until the board has a job for the lane, or the run has ended.
+function restFixLane(bench frozen with FixBench)
+	let wake = spawn Signal.create()
+	let board = bench.board.clone()
+	try board.rest(wake.handle) otherwise panic("fix: the board ended before the run")
+	wake.wait()
+end 'restFixLane'
 
 function settleFix(bench frozen with FixBench, index Count, consumes result FixResult)
-	let k = share(bench)
-	let board = share(bench.board)
-	when board as b 'settle'
-		b.settle(k, index: index, result: result)
-	end 'settle'
+	let board = bench.board.clone()
+	try board.settle(share(bench), index: index, result: result) otherwise panic("fix: the board ended before the run")
 end 'settleFix'
 
 // fixJob is what the job at index comes to.

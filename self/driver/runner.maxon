@@ -1,10 +1,11 @@
 // The runner of a run of tests, of the corpus or of the spec files: each test is compiled, and run when it makes an executable,
-// as behaviours, so that the run uses every core. What every behaviour of the run reads is frozen (Bench): the runtime that
-// every compile shares, the tests, and how the run goes. The board, a cown, holds a slot for the result of each test, starts
-// tests while fewer than the window are under way, lets at most the cap of executables run at once, and takes each result in
-// once every test before it was taken in: it prints the tests' lines and counts them in test order, as a run of one test after
-// another does, so that the output is the same at any number of workers. The last result taken in ends the run, which prints
-// the summary and sets the code the process exits with.
+// on the lanes of a parallel for, so that the run uses every core. What every lane reads is frozen (Bench): the runtime that
+// every compile shares, the tests, how the run goes and the handle of the board. The board, a service, holds a slot for the
+// result of each test, starts tests while fewer than the window are under way, gives each lane that asks (take) the next test
+// to compile or executable to run, lets at most the cap of executables run at once, and takes each result in once every test
+// before it was taken in: it prints the tests' lines and counts them in test order, as a run of one test after another does,
+// so that the output is the same at any number of workers. The last result taken in ends the run, which prints the summary and
+// keeps the code the process exits with, which the run gives once its lanes have ended.
 
 // testsPerWorker is how many tests the run has under way for each worker: enough that a worker that waits on no executable
 // always has a compile to do, and few enough that the compiled tests that wait for their run stay few.
@@ -26,7 +27,7 @@ type RunWidth
 	var window as Count
 	var executables as Count
 
-	// of is the width of a run whose behaviours run on workers workers, with at most executables of the tests' executables
+	// of is the width of a run on workers workers, with at most executables of the tests' executables
 	// running at once, or the default for the workers when that is 0.
 	static function of(workers Count, executables Count) returns RunWidth
 		var cap = executables
@@ -47,7 +48,7 @@ function defaultExecutables(workers Count) returns Count
 	return half
 end 'defaultExecutables'
 
-// runWorkers is how many workers the runtime runs the run's behaviours on, as it counts them: the count MAXON_MAX_PROCS gives,
+// runWorkers is how many workers the runtime runs the run on, as it counts them: the count MAXON_MAX_PROCS gives,
 // else the machine's processors.
 function runWorkers() returns Count
 	return Scheduler.processorCount()
@@ -150,7 +151,7 @@ end 'SpecFile'
 
 typealias SpecFiles = Array with SpecFile
 
-// Bench is what every behaviour of a run of tests reads, frozen: the runtime that every compile shares, the host's runtime
+// Bench is what every lane of a run of tests reads, frozen: the runtime that every compile shares, the host's runtime
 // that a spec test compiled only, for another target, is compiled on again when it does not compile as it should (none
 // otherwise), the tests, the spec files they are tests of, how the run goes, where the executables are made, and the board.
 type Bench
@@ -162,9 +163,9 @@ type Bench
 	var verbose as bool
 	var scratch as Scratch
 	var width as RunWidth
-	var board as cown with Board
+	var board as Board.handle
 
-	static function make(consumes shared SharedRuntime, consumes host SharedRuntime, consumes jobs Jobs, consumes files SpecFiles, consumes corpus CorpusOptions, verbose bool, consumes scratch Scratch, width RunWidth, consumes board cown with Board) returns Bench
+	static function make(consumes shared SharedRuntime, consumes host SharedRuntime, consumes jobs Jobs, consumes files SpecFiles, consumes corpus CorpusOptions, verbose bool, consumes scratch Scratch, width RunWidth, consumes board Board.handle) returns Bench
 		return Bench{shared: shared, host: host, jobs: jobs, files: files, corpus: corpus, verbose: verbose, scratch: scratch, width: width.clone(), board: board}
 	end 'make'
 end 'Bench'
@@ -253,15 +254,42 @@ type SpecPending
 	end 'make'
 end 'SpecPending'
 
-// Lane is what the behaviours of one test run on: a cown of the test's own, which nothing else waits on, so that the test
-// runs beside every other.
-type Lane
-	var index as Count
+// Work is what the board gives a lane that asks: the test at index to compile, the run of a compiled test's executable,
+// nothing for now, on which the lane rests until the board has some, or the end of the run.
+union Work
+	compile(index Count)
+	run(value PendingRun)
+	rest
+	done
+end 'Work'
 
-	static function make(index Count) returns Lane
-		return Lane{index: index}
-	end 'make'
-end 'Lane'
+// Resting are the lanes that a board had no work for, each waiting until the board ends its signal: one is woken for each piece
+// of work that becomes ready, and every one at the end of the run, and a lane that is woken asks again.
+type Resting
+	var lanes as Array with Signal.handle
+
+	static function new() returns Resting
+		var lanes as Array with Signal.handle
+		lanes = Array.create(0)
+		return Resting{lanes: lanes}
+	end 'new'
+
+	function add(mutates self, consumes wake Signal.handle)
+		lanes.push(wake)
+	end 'add'
+
+	function wakeOne(mutates self)
+		if lanes.count() == 0 then return
+		let wake = lanes.pop()
+		wake.shutdown()
+	end 'wakeOne'
+
+	function wakeAll(mutates self)
+		while lanes.count() > 0 'lanes'
+			self.wakeOne()
+		end 'lanes'
+	end 'wakeAll'
+end 'Resting'
 
 // Tally is what the results of a run add up to, which the board keeps while it takes them in.
 union Tally
@@ -414,12 +442,13 @@ typealias SharedCompiles = table.IntMap with SharedCompile
 
 typealias SharingCounts = table.IntMap with Count
 
-// Board is what the cown of a run of tests holds: the slot of each test's result, the next test to start, how many are under
-// way and how many of their executables run, the tests that run alone and wait for the rest to end, the compiled tests that wait for their run,
-// how many results were taken in, the tally, and the executables that could not be deleted. The copies of a repeated program
-// after the first (Copies) start when the first has compiled, and take what it gave (compiles): a run of its executable, which
-// the board deletes once the last copy has ended (sharing), or its result.
-type Board
+// Board is the service of a run of tests: its state is the slot of each test's result, the next test to start, how many are
+// under way and how many of their executables run, the tests that run alone and wait for the rest to end, the started tests
+// that wait for a lane to compile them and the compiled tests that wait for their run, the lanes that rest, how many results
+// were taken in, the tally, and the executables that could not be deleted. The copies of a repeated program after the first
+// (Copies) start when the first has compiled, and take what it gave (compiles): a run of its executable, which the board
+// deletes once the last copy has ended (sharing), or its result.
+service Board
 	var results as ResultSlots
 	var compiles as SharedCompiles
 	var sharing as SharingCounts
@@ -431,19 +460,99 @@ type Board
 	// drains once for all of them and not once for each.
 	var deferred as CountList
 	var deferredAt as Count
+	// starts are the tests that were started and wait for a lane to compile them, in the order they started, from startsAt on.
+	var starts as CountList
+	var startsAt as Count
 	var waiting as PendingRuns
+	var resting as Resting
 	var taken as Count
 	var ended as bool
 	var tally as Tally
 	var scratch as Scratch
+	// code is what the process exits with, once the run has ended.
+	var code as ExitCode
 
-	static function make(tests Count, consumes tally Tally, consumes scratch Scratch) returns Board
+	static function create(tests Count, consumes tally Tally, consumes scratch Scratch) returns Self
 		var results = ResultSlots.create(0)
 		for _ in 0 upto tests 'slots'
 			results.push(table.Option.none)
 		end 'slots'
-		return Board{results: results, compiles: SharedCompiles.new(), sharing: SharingCounts.new(), next: 0, underWay: 0, running: 0, deferred: CountList.create(0), deferredAt: 0, waiting: PendingRuns.create(0), taken: 0, ended: false, tally: tally, scratch: scratch}
-	end 'make'
+		return Self{results: results, compiles: SharedCompiles.new(), sharing: SharingCounts.new(), next: 0, underWay: 0, running: 0, deferred: CountList.create(0), deferredAt: 0, starts: CountList.create(0), startsAt: 0, waiting: PendingRuns.create(0), resting: Resting.new(), taken: 0, ended: false, tally: tally, scratch: scratch, code: 0}
+	end 'create'
+
+	// start starts the first tests of the run.
+	export function start(mutates self, bench frozen with Bench)
+		fill(bench)
+	end 'start'
+
+	// take gives a lane that asks the next run of an executable that may start, else the next test to compile, else nothing
+	// for now, or the end of the run.
+	export function take(mutates self, bench frozen with Bench) returns Work
+		if self.mayRun(bench) 'run'
+			running = offsetBy(running, by: 1)
+			let at = earliestWaiting(waiting)
+			let last = try waiting.pop() otherwise panic("test: a run is taken that does not wait")
+			if at < waiting.count() then return Work.run(exchange(waiting[at], value: last))
+			return Work.run(last)
+		end 'run'
+		if startsAt < starts.count() 'compile'
+			let index = starts.get(startsAt)
+			startsAt = offsetBy(startsAt, by: 1)
+			if startsAt == starts.count() 'drained'
+				starts = CountList.create(0)
+				startsAt = 0
+			end 'drained'
+			return Work.compile(index)
+		end 'compile'
+		if ended then return Work.done
+		return Work.rest
+	end 'take'
+
+	// rest keeps the signal of a lane that take had nothing for, until there is work for it, and ends it at once when there is
+	// some already.
+	export function rest(mutates self, bench frozen with Bench, consumes wake Signal.handle)
+		if ended or startsAt < starts.count() or self.mayRun(bench) 'ready'
+			wake.shutdown()
+			return
+		end 'ready'
+		resting.add(wake)
+	end 'rest'
+
+	// staged takes in what the compile of the test at index gave.
+	export function staged(mutates self, bench frozen with Bench, index Count, consumes staged Staged)
+		match consumes staged 'stagedValue'
+			done(value) then self.stagedDone(bench, index: index, finished: value)
+			needsRun(value) then self.stagedRun(bench, index: index, pending: value)
+		end 'stagedValue'
+	end 'staged'
+
+	// released counts the end of an executable's run, which lets another start.
+	export function released(mutates self, bench frozen with Bench)
+		running = try running - 1 otherwise panic("test: an executable ends that never started")
+		if self.mayRun(bench) then resting.wakeOne()
+	end 'released'
+
+	// settle takes in what became of the test at index, and starts the next.
+	export function settle(mutates self, bench frozen with Bench, index Count, consumes finished Finished)
+		self.settled(bench, index: index, finished: finished)
+	end 'settle'
+
+	// exitCode is the code the process exits with, once the run has ended.
+	export function exitCode(mutates self) returns ExitCode
+		return code
+	end 'exitCode'
+
+	// mayRun is whether a compiled test waits for its run and fewer executables than the cap run.
+	function mayRun(bench frozen with Bench) returns bool
+		return running < bench.width.executables and waiting.count() > 0
+	end 'mayRun'
+
+	// queueCompile starts the test at index, which the next lane that asks compiles.
+	function queueCompile(mutates self, index Count)
+		underWay = offsetBy(underWay, by: 1)
+		starts.push(index)
+		resting.wakeOne()
+	end 'queueCompile'
 
 	// fill starts the tests after the last one started while fewer than the window are under way. A test that the run leaves
 	// out without compiling it is done as it is reached, and one that runs alone is put by until every test has been reached and
@@ -462,8 +571,7 @@ type Board
 				deferred.push(index)
 			end 'alone' else 'run'
 				sayStart(bench, index: index)
-				underWay = offsetBy(underWay, by: 1)
-				startJob(bench, index: index)
+				self.queueCompile(index)
 			end 'run'
 		end 'start'
 		startDeferred(bench)
@@ -484,8 +592,7 @@ type Board
 			return
 		end 'copy'
 		sayStart(bench, index: index)
-		underWay = offsetBy(underWay, by: 1)
-		startJob(bench, index: index)
+		self.queueCompile(index)
 	end 'startDeferred'
 
 	// store keeps the result of the test at index until it is taken in.
@@ -562,18 +669,10 @@ type Board
 		if bench.verbose then print(startLine(bench.jobs[index]))
 	end 'sayStart'
 
-	// staged takes in what the compile of the test at index gave.
-	function staged(mutates self, bench frozen with Bench, index Count, consumes staged Staged)
-		match consumes staged 'stagedValue'
-			done(value) then self.stagedDone(bench, index: index, finished: value)
-			needsRun(value) then self.stagedRun(bench, index: index, pending: value)
-		end 'stagedValue'
-	end 'staged'
-
 	// stagedDone takes in a test that ended with its compile: the copies of the program after the first end the same way.
 	function stagedDone(mutates self, bench frozen with Bench, index Count, consumes finished Finished)
 		self.shareEnded(bench, index: index, result: finished.result)
-		settle(bench, index: index, finished: finished)
+		self.settled(bench, index: index, finished: finished)
 	end 'stagedDone'
 
 	// stagedRun queues the run of a compiled test, and with it the runs of the copies of its program after the first.
@@ -583,33 +682,15 @@ type Board
 		self.startCopies(bench, first: index)
 	end 'stagedRun'
 
+	// queueRun keeps the run of a compiled test until a lane takes it, the earliest first, while fewer executables than the cap
+	// run.
 	function queueRun(mutates self, bench frozen with Bench, consumes pending PendingRun)
 		waiting.push(pending)
-		startRuns(bench)
+		if self.mayRun(bench) then resting.wakeOne()
 	end 'queueRun'
 
-	// startRuns starts the runs of the compiled tests that wait, the earliest first, while fewer executables than the cap run.
-	function startRuns(mutates self, bench frozen with Bench)
-		while running < bench.width.executables and waiting.count() > 0 'start'
-			let at = earliestWaiting(waiting)
-			running = offsetBy(running, by: 1)
-			let last = waiting.pop()
-			if at < waiting.count() 'inside'
-				startRun(bench, pending: exchange(waiting[at], value: last))
-			end 'inside' else 'last'
-				startRun(bench, pending: last)
-			end 'last'
-		end 'start'
-	end 'startRuns'
-
-	// released counts the end of an executable's run, which lets another start.
-	function released(mutates self, bench frozen with Bench)
-		running = try running - 1 otherwise panic("test: an executable ends that never started")
-		startRuns(bench)
-	end 'released'
-
-	// settle takes in what became of the test at index, and starts the next.
-	function settle(mutates self, bench frozen with Bench, index Count, consumes finished Finished)
+	// settled takes in what became of the test at index, and starts the next.
+	function settled(mutates self, bench frozen with Bench, index Count, consumes finished Finished)
 		var held = finished
 		match consumes exchange(held.left, value: LeftExecutable.none) 'left'
 			some(path) then scratch.left.push(path)
@@ -619,7 +700,7 @@ type Board
 		self.endCopy(bench, index: index)
 		underWay = try underWay - 1 otherwise panic("test: a test ends that never started")
 		fill(bench)
-	end 'settle'
+	end 'settled'
 
 	// takeReady takes in, in test order, the results that every result before them was taken in before, and ends the run
 	// with the last.
@@ -644,17 +725,16 @@ type Board
 		end 'tally'
 	end 'takeResult'
 
-	// finishRun prints the summary, deletes what executables it can that the tests could not, and sets the code the process
-	// exits with.
+	// finishRun prints the summary, deletes what executables it can that the tests could not, keeps the code the process exits
+	// with, and wakes every lane that rests, which then ends.
 	function finishRun(mutates self)
-		var code = 0 as ExitCode
 		match consumes exchange(tally, value: Tally.none) 'tally'
 			none then panic("test: the run ends with its tally out")
 			corpus(value) then code = value.finish()
 			spec(value) then code = finishSpecs(value)
 		end 'tally'
 		scratch.finish()
-		Process.setExitCode(code)
+		resting.wakeAll()
 	end 'finishRun'
 end 'Board'
 
@@ -736,59 +816,57 @@ function leftOutResult(job Job) returns TestResult
 	end 'job'
 end 'leftOutResult'
 
-// startTests runs the jobs as behaviours, files being the spec files they are tests of, and ends the run in the last of
-// them, which sets the code the process exits with. host is the host's runtime of a compile-only spec run for another
-// target (Bench), and none in any other run.
-function startTests(consumes shared SharedRuntime, consumes host SharedRuntime, consumes jobs Jobs, consumes files SpecFiles, consumes corpus CorpusOptions, verbose bool, consumes scratch Scratch, width RunWidth, consumes tally Tally)
-	let board = cown(Board.make(jobs.count(), tally: tally, scratch: scratch.clone()))
-	let bench = freeze(Bench.make(shared, host: host, jobs: jobs, files: files, corpus: corpus, verbose: verbose, scratch: scratch, width: width, board: share(board)))
-	when board as b 'start'
-		b.fill(bench)
-	end 'start'
-end 'startTests'
+// runJobs runs the jobs on the lanes of a parallel for, files being the spec files they are tests of, and gives the code the
+// process exits with, which the last result the board took in left, once every lane and the board have ended. host is the
+// host's runtime of a compile-only spec run for another target (Bench), and none in any other run.
+function runJobs(consumes shared SharedRuntime, consumes host SharedRuntime, consumes jobs Jobs, consumes files SpecFiles, consumes corpus CorpusOptions, verbose bool, consumes scratch Scratch, width RunWidth, consumes tally Tally) returns ExitCode
+	let board = spawn Board.create(jobs.count(), tally: tally, scratch: scratch.clone())
+	let lanes = width.window
+	let bench = freeze(Bench.make(shared, host: host, jobs: jobs, files: files, corpus: corpus, verbose: verbose, scratch: scratch, width: width, board: board.handle))
+	try board.start(share(bench)) otherwise panic("test: the board ended before the run")
+	parallel for _ in 0 upto lanes 'lanes'
+		runLane(bench)
+	end 'lanes'
+	let code = await (try board.exitCode() otherwise panic("test: the board ended before the run"))
+	board.handle.shutdown()
+	board.wait()
+	return code
+end 'runJobs'
 
-// startJob compiles the test at index on a lane of its own, and gives the board what the compile gave.
-function startJob(bench frozen with Bench, index Count)
-	let k = share(bench)
-	let lane = cown(Lane.make(index))
-	when lane as l 'compile'
-		let staged = stageJob(k, index: l.index)
-		reportStaged(k, index: l.index, staged: staged)
-	end 'compile'
-end 'startJob'
+// runLane compiles the tests and runs the executables that the board gives it, one after another, until the run has ended.
+function runLane(bench frozen with Bench)
+	let board = bench.board.clone()
+	while true 'work'
+		match consumes await (try board.take(share(bench)) otherwise panic("test: the board ended before the run")) 'given'
+			compile(index) then reportStaged(bench, index: index, staged: stageJob(bench, index: index))
+			run(pending) then runPending(bench, pending: pending)
+			rest then restLane(bench)
+			done then return
+		end 'given'
+	end 'work'
+end 'runLane'
+
+// restLane waits until the board has work for the lane, or the run has ended.
+function restLane(bench frozen with Bench)
+	let wake = spawn Signal.create()
+	let board = bench.board.clone()
+	try board.rest(share(bench), wake: wake.handle) otherwise panic("test: the board ended before the run")
+	wake.wait()
+end 'restLane'
 
 function reportStaged(bench frozen with Bench, index Count, consumes staged Staged)
-	let k = share(bench)
-	let board = share(bench.board)
-	when board as b 'staged'
-		b.staged(k, index: index, staged: staged)
-	end 'staged'
+	let board = bench.board.clone()
+	try board.staged(share(bench), index: index, staged: staged) otherwise panic("test: the board ended before the run")
 end 'reportStaged'
 
-// startRun runs the executable of a compiled test on a lane of its own, tells the board when it ended, and then what became of
-// the test.
-function startRun(bench frozen with Bench, consumes pending PendingRun)
-	let k = share(bench)
-	let lane = cown(Lane.make(pending.index()))
-	when lane as l 'run'
-		runPending(k, pending: pending)
-	end 'run'
-end 'startRun'
-
 function releaseExecutable(bench frozen with Bench)
-	let k = share(bench)
-	let board = share(bench.board)
-	when board as b 'released'
-		b.released(k)
-	end 'released'
+	let board = bench.board.clone()
+	try board.released(share(bench)) otherwise panic("test: the board ended before the run")
 end 'releaseExecutable'
 
 function settleJob(bench frozen with Bench, index Count, consumes finished Finished)
-	let k = share(bench)
-	let board = share(bench.board)
-	when board as b 'settle'
-		b.settle(k, index: index, finished: finished)
-	end 'settle'
+	let board = bench.board.clone()
+	try board.settle(share(bench), index: index, finished: finished) otherwise panic("test: the board ended before the run")
 end 'settleJob'
 
 // stageJob compiles the test at index, and checks what can be checked before its executable runs.

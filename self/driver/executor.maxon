@@ -366,9 +366,9 @@ type Context
 	var memory as frozen with project.SourceFiles
 	var stations as Array with Station.handle
 	var project as ProjectStation.handle
-	var signal as CompileSignal.handle
+	var signal as Signal.handle
 
-	static function make(consumes compile Compile, consumes graph TaskGraph, consumes memory frozen with project.SourceFiles, consumes stations Array with Station.handle, consumes project ProjectStation.handle, consumes signal CompileSignal.handle) returns Context
+	static function make(consumes compile Compile, consumes graph TaskGraph, consumes memory frozen with project.SourceFiles, consumes stations Array with Station.handle, consumes project ProjectStation.handle, consumes signal Signal.handle) returns Context
 		let dependents = graph.dependents()
 		return Context{compile: compile, graph: graph, dependents: dependents, memory: memory, stations: stations, project: project, signal: signal}
 	end 'make'
@@ -379,16 +379,17 @@ type Context
 	end 'extended'
 end 'Context'
 
-// CompileSignal is a service that runs nothing: the project ends it once the compile has ended (ProjectStation.answer), which
-// is what the compile's caller waits for, since the compiler's own source has no library, whose ReplyStopped a deferred reply
-// would name.
-service CompileSignal
+// Signal is a service that runs nothing: whoever holds its handle ends it to tell the one that waits on its owner that what
+// it waits for has come, as the project does once the compile has ended (ProjectStation.answer), and a board of tests when it
+// has work for a lane that rests (Resting). It stands for a deferred reply, since the compiler's own source has no library,
+// whose ReplyStopped that reply would name.
+service Signal
 	var unused as bool
 
 	static function create() returns Self
 		return Self{unused: false}
 	end 'create'
-end 'CompileSignal'
+end 'Signal'
 
 // CompileEnd is what the end of a compile gives its caller: whether the compile is to be done again (mispredicted), else the
 // code the process exits with and how many tests the executable it made holds, which the caller runs where it runs tests.
@@ -411,9 +412,9 @@ end 'CompileEnd'
 type CompileRoot
 	var stations as Array with Station.owner
 	var project as ProjectStation.owner
-	var signal as CompileSignal.owner
+	var signal as Signal.owner
 
-	static function of(consumes stations Array with Station.owner, consumes project ProjectStation.owner, consumes signal CompileSignal.owner) returns CompileRoot
+	static function of(consumes stations Array with Station.owner, consumes project ProjectStation.owner, consumes signal Signal.owner) returns CompileRoot
 		return CompileRoot{stations: stations, project: project, signal: signal}
 	end 'of'
 
@@ -462,7 +463,7 @@ function startCompile(consumes p ast.Project, consumes memory project.SourceFile
 	var timings = Timings.off()
 	if options.timings then timings = Timings.start(Stage.allCaseNames, modules: held.modules.count())
 	let station = spawn ProjectStation.create(held, ready: ready, errs: errs, makesProgram: makesProgram, modules: c.modules, timings: timings, trace: trace)
-	let signal = spawn CompileSignal.create()
+	let signal = spawn Signal.create()
 	let ctx = freeze(Context.make(c, graph: graph, memory: freeze(memory), stations: handles, project: station.handle, signal: signal.handle))
 	let root = CompileRoot.of(owners, project: station, signal: signal)
 	for t in 0 upto ctx.graph.tasks.count() 'tasks'

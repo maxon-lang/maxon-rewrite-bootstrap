@@ -202,7 +202,7 @@ pair of the table, or when the first code left after the fixes is one of the tab
 that Go's module rules keep from another module is refused before what maxon reports), and otherwise left as it was; a program that checks clean after the fixes is never skipped: it gets the fixes and a `<!-- positions: moved -->` line, and the test fails for the diagnostic that minimaxon lacks. A test whose first diagnostic left after the fixes has a cause that the table's `cause` rows name, and is not the
 code it expects, is skipped with that row's reason: a program that changes the collection its `for` walks (a loop holds
 the collection it walks), or a handler that binds a payload of `SendError` or `SubprocessError`. `fix` over spec files fixes
-each test as a behaviour, on every core, as the runner runs them (`self/driver/fixrun.maxon`); each check adds the test to a
+each test on the lanes of a parallel for, on every core, as the runner runs them (`self/driver/fixrun.maxon`); each check adds the test to a
 copy of the library checked once for its target, and the results are taken in in the order of the tests, so the files written
 and the lines printed are those of one test after another. `specs.ps1` runs both and then the new tests (see "Tests"); `specs/README.md` has the command, and the directory is
 never edited by hand, except that the runner writes `specs/passed.txt` (see "Tests").
@@ -564,11 +564,12 @@ at any depth, carry the directives. The runner (`self/driver/test.maxon`) compil
 must fail included, because some errors come after type checking (lowering refuses what has no native code yet), in
 the same process; the runtime is loaded, checked and compiled once per run and frozen, and each test is added to a copy of
 that project and linked with its code, which every compile only reads (`SharedRuntime` in `self/driver/compile.maxon`, which a run of many spec tests extends with the standard library, see `minimaxon test <specs-dir>`; the
-link lays the frozen units out between the program's own, `backend.LinkUnits`). The corpus and the spec tests run as
-behaviours, on every core (`self/driver/runner.maxon`): each test is compiled on a cown of its own, one execute of the task
-graph per test, and runs its executable there; the board, a cown, keeps a slot for each test's result, starts tests while
+link lays the frozen units out between the program's own, `backend.LinkUnits`). The corpus and the spec tests run on
+the lanes of a parallel for, on every core (`self/driver/runner.maxon`): a lane asks the board, a service, for work and is
+given a test to compile, one execute of the task graph per test, or a compiled test whose executable it runs, and rests on a
+signal the board ends when it has none to give; the board keeps a slot for each test's result, starts tests while
 fewer than twice the workers are under way, lets at most a cap of executables run at once (half the workers, at least 1 and
-at most 8, or `--executables=N`; a worker waits while the executable it started runs, so the cap keeps the others
+at most 8, or `--executables=N`; a lane waits while the executable it runs runs, so the cap keeps the others
 compiling, and the machine's load bounded, since each executable may start a worker per processor), and takes the results in, in the
 order of the tests, as soon as every one before them is in: the lines print as the run goes and are, with the summary, the
 same at any number of workers (`MAXON_MAX_PROCS`, which the executables inherit). A program under `tests/check/` is only
@@ -5572,7 +5573,7 @@ interpreter's runs test.
 **Cowns and `when` are the library tiers' machinery.** A program keeps state that threads share in a service and sends it
 messages (see "Services"): states that share an invariant are one service, whose messages change them together. The cown
 type, a `cown(...)` call and a `when` are written only in the library tiers (`stdlib/`, `runtime/`, a test of
-`tests/library/`, and the compiler's own source, whose test runners run on them, `self/driver/runner.maxon` and `fixrun.maxon`); anywhere else
+`tests/library/`, and the compiler's own source); anywhere else
 each is `E3185`, the code of the raw surface, with a service named as what to write instead. Services are lowered onto
 them (see "Services", "In the IR"), and the rules below hold of the code that writes them. Frozen values (`freeze`,
 `share`, `thaw`, `frozen with T`) are a program's.
