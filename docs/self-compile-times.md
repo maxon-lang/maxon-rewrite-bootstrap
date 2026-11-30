@@ -212,6 +212,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | 79231f3c | The behaviour record loses its count word and blocked flag, and the seed's entries go | 173705 | 1941 | 1970 | 1901 | 7273271 | 651.0 | 675.7 | desky x64-windows |  | 1322 |
 | 2026-11-30 | 5d646cff | bench/README: the seal in place's rows | 173705 | 1333 | 1288 | 1301 | 6973608 | 654.8 | — | joyces-macbook-pro.local arm64-macos |  | 862 |
 | 2026-11-30 | 1688758b | ChaCha20's rotations by 12 and 7 take the shifts of 32-bit lanes (__Raw.vectorShiftLanes32Left/Right), which the seeds renewed at 79231f3c know: a ChaCha20-Poly1305 seal of 16 KiB 847 -> 941 MB/s on arm64, the 64 MB loopback with ChaCha20 TLS 1.3 659 -> 727 MB/s and TLS 1.2 680 -> 744 MB/s (best of 3, alternated against main) | 173705 | 1305 | 1341 | 1301 | 6973608 | 647.5 | — | joyces-macbook-pro.local arm64-macos |  | 873 |
+| 2026-11-30 | 3ffc2115 | check: a function's preconditions, stated with 'requires' lines at the start of its body | 174388 | 1902 | 1921 | 1902 | 7310007 | 647.1 | 672.3 | desky x64-windows |  | 1330 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
