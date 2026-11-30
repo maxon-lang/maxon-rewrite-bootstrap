@@ -220,6 +220,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | 7e52b5d3 | specs/ regenerated: the two spec tests that read maxon's system roots as a list are skipped | 174667 | 1314 | 1323 | 1309 | 7020584 | 659.6 | — | joyces-macbook-pro.local arm64-macos |  | 892 |
 | 2026-11-30 | bc8277c4 | The Mac lane stages every run its replay asks for, and each batchrun row runs in a directory of its own | 174689 | 2680 | 2625 | 2634 | 7324535 | 649.9 | 674.1 | eric-pc x64-windows |  | 1859 |
 | 2026-11-30 | cbca83d2 | A big-endian read of a constant width is two compares and branches and one 32-bit swap | 175413 | 2616 | 2639 | 2627 | 7372663 | 656.5 | 681.4 | eric-pc x64-windows |  | 1880 |
+| 2026-11-30 | d24f0304 | runtime: the process exits when main returns (E1) | 175485 | 1926 | 1970 | 1932 | 7378295 | 650.1 | 675.7 | desky x64-windows |  | 1362 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
