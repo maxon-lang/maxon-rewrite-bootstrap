@@ -918,10 +918,11 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   `builtinParamTypes`, `fileEndings`, `localsHidingModules`, `dropUnprovidedMembers` and the split machinery, `--split`). `http/HttpClient.maxon` graduated last of the
   HTTP files, written by hand from maxon's (its `send` folded in from the `clientSend.maxon` that held it, and its https
   path, `secureTransportOver` and `clientHandshakeFault`, with it), and the rules that only it needed went with it
-  (`handWrittenMembers`, `statuses.go`'s narrowing of the status numbers, the merge and open-range rules of `tls.go`). What is
-  still converted is the TLS helpers of `net/tls` that `stdlib/files.txt` lists without `graduated`, and `Testing.maxon`, of
-  which only `TestFailure` is kept (`providedDeclarations`); the trust store's rule (`tlsSessionTypes`) stays for the files
-  of maxon's TLS that name it. The conversion of a `StringBuilder` that only gathers text into a String (`builders.go`) stays
+  (`handWrittenMembers`, `statuses.go`'s narrowing of the status numbers, the merge and open-range rules of `tls.go`). The
+  TLS helpers of `net/tls` graduated after it, the seventeen files of maxon's `helpers/tls` at once, and the rules that only
+  they needed went with them (the trust store's `dropTlsSessions`, `requireServiceOfTlsInterfaces`,
+  `orderSuitesByHardware`, `addHandshakeEntropy` and `addLibraryVerifyErrors`); `tls.go` keeps the spec conversion's
+  `pinMaxonSuites`. What is still converted is `Testing.maxon`, of which only `TestFailure` is kept (`providedDeclarations`). The conversion of a `StringBuilder` that only gathers text into a String (`builders.go`) stays
   for the spec conversion.
   What the spec conversion still uses of what the graduated files needed: the five
   types written with `Mx` where a program runs a child through the library (`libraryBesideBuiltins`, `besideBuiltinPrefix`,
@@ -6645,7 +6646,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   none of them.
 - **Poly1305 computes in limbs of 64 bits.** The library's `Poly1305.mac` is written for minimaxon, not converted (`stdlib/crypto/poly1305`, graduated, see "Modules"): three limbs of 64 bits, a 128-bit product by `__Builtins.mulHigh` and sums with their carries by `__Builtins.addWithCarry` and `addCarryOut` (chains of `adc`), which maxon does not have, where maxon's five limbs of 26 bits hold 16 words at once in the loop, more than x64's registers (`E5001`, which never spills). The tags are the same; only the time differs.
 - **A certificate whose signature algorithm cannot be verified parses, as in Go; it is refused where its signature is checked.** maxon's `X509.parse` refuses a certificate signed by an algorithm it does not verify (`X509Error.unsupportedAlgorithm`), which refuses a third of the roots of macOS's `/etc/ssl/cert.pem`, old roots that sign themselves with SHA-1. Here `X509SignatureAlgorithm` has `sha1WithRsaEncryption` (1.2.840.113549.1.1.5, and OIW's 1.3.14.3.2.29) and `unknown`, for any other algorithm, so parsing never fails on the algorithm, as Go's `getSignatureAlgorithmFromAI` does not; the parameters stay strict for the algorithms it knows (SHA-1 with RSA takes NULL or none), and `unknown` takes any. Checking a signature made by either refuses with `X509VerifyError.unsupportedAlgorithm`, as Go's `CheckSignature` refuses SHA-1, so nothing verifies by SHA-1; an anchor's own signature is never checked, so a chain may end in such a root. maxon's spec tests that parse a SHA-1 certificate as an error, or name every algorithm in a match, are skipped for it (`self/driver/skips.tsv`).
-- **`X509VerifyError` has a case of minimaxon's, `platformRefused`,** for a platform's verifier (the system's trust settings) refusing a chain for a status the enum does not name, a revocation among them, as Go's untyped default case does: macOS's verifier gives it, and Windows', as Go's, maps what it does not name to `unknownAuthority`. TLS maps it to `bad_certificate` (`tlsVerifyFailure`, by cmd/convert's `addLibraryVerifyErrors`), and maxon's spec tests whose match names every case are skipped for it.
+- **`X509VerifyError` has a case of minimaxon's, `platformRefused`,** for a platform's verifier (the system's trust settings) refusing a chain for a status the enum does not name, a revocation among them, as Go's untyped default case does: macOS's verifier gives it, and Windows', as Go's, maps what it does not name to `unknownAuthority`. TLS maps it to `bad_certificate` (`tlsVerifyFailure`), and maxon's spec tests whose match names every case are skipped for it.
 - **System trust is verified through the platform, as current Go does: there is no pool of system roots to read.** maxon's
   `TrustStore.systemRoots()` and the `SystemRoots` a default peer reads are left out: on macOS and Windows a chain under
   the system's trust is judged by the platform's verifier (`SecTrustEvaluateWithError`, crypt32's chain engine and SSL
@@ -7725,7 +7726,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
     (`tlsSuiteOrder.maxon`); a server on the default order serves a client that puts ChaCha20 first with ChaCha20, as Go's
     does. `TlsClientOptions.setCipherSuites` and `TlsServerOptions.setCipherSuites` (a `TlsCipherSuiteArray`, at least one)
     set the suites and their order, which maxon's options cannot; a spec test that prints the suite its handshake settled on
-    is given maxon's order so (`cmd/convert`, tls.go).
+    is given maxon's order so (`cmd/convert`, tls.go's `pinMaxonSuites`).
   - A `TlsStream` and a `TlsListener` hold a socket, and are linear values as a socket is: `close()` ends them (`destructs
     self`), and throws nothing, as maxon's. A stream holds its socket in a slot it can empty (`TlsTransport`, `open` or
     `closed`), takes it out for each use and puts it back, and closes it at once where maxon's does (a refusal, a failed
@@ -7737,8 +7738,8 @@ the checker reports where Maxon's parser does, as it needs the type of the value
     here the stream asks its endpoint (`TlsEndpoint.peerRefusal(mutates self)`), which takes its peer out into a local,
     casts it back to the `TlsX509Peer` it is (a cast takes the value out of an interface value, and a failed cast of a
     local leaves it there), reads the refusal, and puts the peer back either way.
-  - maxon's trust store (`SystemRoots`, `TrustSource`, `TrustStore`) is left out; a converted file of the library leaves out
-    what names it (`cmd/convert`, tls.go), and a program gives a client or a listener its own roots as maxon's
+  - maxon's trust store (`SystemRoots`, `TrustSource`, `TrustStore`) is left out; the library's TLS files leave out what
+    names it, and a program gives a client or a listener its own roots as maxon's
     `RootCertificates` (`stdlib/net/tls/RootCertificates.maxon`). Options that trust the system, `TlsClientOptions.create()`'s,
     verify as Go 1.27 does (`stdlib/net/tls/TlsSystemRoots.maxon`):
     - **On Linux, by the roots on disk**, which the first such connection loads: the first readable bundle of Go's list
@@ -7785,7 +7786,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
     `close`, the one it picks where a type has more than one destructor that takes nothing.
   - The interfaces a message reaches through `HttpClient.send` require service, where maxon's carry no such clause:
     `TlsPeerAuthenticator`, `TlsClientHelloSource`, `TlsEndpoint`, `TlsRecordCipher`, `Aead` and `CombPoints` (the first two
-    of them declared by converted files, which `cmd/convert` gives the clause, tls.go). So a message may make an http or an
+    of them declared in files brought over from maxon's, which add the clause). So a message may make an http or an
     https request (`E3221` would refuse the calls through them as calls it cannot see), and a custom authenticator, or any
     other type that implements one of them, may sleep and do I/O but may not wait on another party (`E3210`, `E3221`, `E3957`
     at its conformance; see "An interface that requires service").

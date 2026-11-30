@@ -49,9 +49,8 @@ the complete files of `system/` (`Clock.maxon`, `Sleep.maxon`, `Directory.maxon`
 `osErrorCodes.maxon`, `fileWriter.maxon`), and `net/` (`urlHelpers.maxon`, `URL.maxon`, `TcpClient.maxon`,
 `TcpListener.maxon`, `httpHelpers.maxon`), and so have `File.maxon`, `FilePath.maxon` (with `core/FilePath.maxon`,
 the core's half) and `HeapStats.maxon` of `system/`, and maxon's `helpers/string/unicodeCategory.maxon` and `helpers/string/grapheme.maxon` (in
-`text/characterset` and `text/unicode`; the generated `unicodeCategory_gen.maxon` that the first replaced is gone): `HttpClient.maxon` of `net/http/` has graduated too: what is still
-converted is the TLS helpers of `net/tls` that `files.txt` lists without `graduated`, and `Testing.maxon`, of which only `TestFailure` is kept
-(`providedDeclarations`). `split.txt`'s routes of the graduated
+`text/characterset` and `text/unicode`; the generated `unicodeCategory_gen.maxon` that the first replaced is gone): `HttpClient.maxon` of `net/http/` and the TLS helpers of `net/tls` (maxon's `helpers/tls`) have graduated too: what is still
+converted is `Testing.maxon`, of which only `TestFailure` is kept (`providedDeclarations`). `split.txt`'s routes of the graduated
 files (`String.maxon`, `Array.maxon`, `FilePath.maxon` and `Pid` out of `Subprocess.maxon`) stay as the record, and nothing reads them. A rule can have a user that coverage of the files only shows when
 the spec conversion is run too (`dropBufferCStrings`, which `Process.maxon` needed and a spec test still does, and
 `rewriteWithIterator`, which `Subprocess.maxon` needed and `FilePath.maxon` and many spec tests still do): run both.

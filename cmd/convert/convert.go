@@ -90,17 +90,10 @@ func convertProgram(file, src string, kind inputKind, names programNames) Result
 			dropLiteralMarkers(lines)
 		}
 		dropBuiltinDeclarations(lines)
-		if libraryRoot(file) != "" {
-			keepProvidedDeclarations(file, lines)
-			dropTlsSessions(lines)
-			requireServiceOfTlsInterfaces(lines)
-			orderSuitesByHardware(lines)
-		}
 		if root := libraryRoot(file); root != "" {
+			keepProvidedDeclarations(file, lines)
 			exportDeclarationsNamedElsewhere(lines, namedByOtherModules(root, file))
 		}
-		lines = addHandshakeEntropy(file, lines)
-		lines = addLibraryVerifyErrors(file, lines)
 	}
 	rewriteTypeNames(lines)
 	renameLibraryTypes(lines, names.own)
@@ -693,16 +686,6 @@ func topLevelEnd(lines []sourceLine, start int) int {
 		}
 	}
 	panic(fmt.Sprintf("line %d: the declaration has no end", lines[start].origLine))
-}
-
-// memberEnd is the line of the `end` that closes the member that line start opens, at its indentation.
-func memberEnd(lines []sourceLine, start int) int {
-	for k := start + 1; k < len(lines); k++ {
-		if len(lines[k].code) > 0 && lines[k].indent == lines[start].indent && lines[k].code[0].text == "end" {
-			return k
-		}
-	}
-	panic(fmt.Sprintf("line %d: the member has no end", lines[start].origLine))
 }
 
 // joinEndOtherwise joins old Maxon's `end 'label'\notherwise ...` onto one line as minimaxon requires.

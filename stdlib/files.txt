@@ -61,33 +61,33 @@ helpers/file/fileWriter.maxon system/file graduated
 File.maxon system/file graduated
 TcpClient.maxon net/net graduated
 TcpListener.maxon net/net graduated
-helpers/tls/TlsHandshakeWire.maxon net/tls
-helpers/tls/TlsCipherSuite.maxon net/tls
+helpers/tls/TlsHandshakeWire.maxon net/tls graduated
+helpers/tls/TlsCipherSuite.maxon net/tls graduated
 helpers/tls/TlsRecordProtection.maxon net/tls graduated
 helpers/tls/TlsRecordLayer.maxon net/tls graduated
-helpers/tls/TlsHandshakeExtension.maxon net/tls
-helpers/tls/TlsHandshakeMessage.maxon net/tls
-helpers/tls/TlsHandshakeError.maxon net/tls
-helpers/tls/TlsHandshakeMessages.maxon net/tls
+helpers/tls/TlsHandshakeExtension.maxon net/tls graduated
+helpers/tls/TlsHandshakeMessage.maxon net/tls graduated
+helpers/tls/TlsHandshakeError.maxon net/tls graduated
+helpers/tls/TlsHandshakeMessages.maxon net/tls graduated
 helpers/tls/TlsExtensionScan.maxon net/tls graduated
-helpers/tls/TlsKeyExchange.maxon net/tls
-helpers/tls/Tls12Prf.maxon net/tls
-helpers/tls/Tls13KeySchedule.maxon net/tls
-helpers/tls/TlsTranscript.maxon net/tls
-helpers/tls/TlsSignatures.maxon net/tls
+helpers/tls/TlsKeyExchange.maxon net/tls graduated
+helpers/tls/Tls12Prf.maxon net/tls graduated
+helpers/tls/Tls13KeySchedule.maxon net/tls graduated
+helpers/tls/TlsTranscript.maxon net/tls graduated
+helpers/tls/TlsSignatures.maxon net/tls graduated
 helpers/tls/TlsSession.maxon net/tls graduated
 helpers/tls/TlsPeerAuthentication.maxon net/tls graduated
-helpers/tls/TlsIdentity.maxon net/tls
-helpers/tls/TlsClientConfig.maxon net/tls
-helpers/tls/TlsServerConfig.maxon net/tls
-helpers/tls/Tls12Handshake.maxon net/tls
+helpers/tls/TlsIdentity.maxon net/tls graduated
+helpers/tls/TlsClientConfig.maxon net/tls graduated
+helpers/tls/TlsServerConfig.maxon net/tls graduated
+helpers/tls/Tls12Handshake.maxon net/tls graduated
 helpers/tls/Tls12ClientFlow.maxon net/tls graduated
 helpers/tls/Tls12ServerFlow.maxon net/tls graduated
 helpers/tls/TlsClientHandshake.maxon net/tls graduated
 helpers/tls/TlsServerHandshake.maxon net/tls graduated
 helpers/tls/TlsReplay.maxon net/tls graduated
-helpers/tls/TlsClientReplay.maxon net/tls
-helpers/tls/TlsServerReplay.maxon net/tls
+helpers/tls/TlsClientReplay.maxon net/tls graduated
+helpers/tls/TlsServerReplay.maxon net/tls graduated
 TlsError.maxon net/tls graduated
 TlsStream.maxon net/tls graduated
 TlsClient.maxon net/tls graduated

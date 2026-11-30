@@ -41,3 +41,26 @@ func keepProvidedDeclarations(file string, lines []sourceLine) {
 		}
 	}
 }
+
+// topLevelName is the name a top-level type, enum, union, typealias, constant or function that is not public declares, or "".
+// A public function is an entry point of the library, which keepProvidedDeclarations does not name.
+func topLevelName(toks []token) string {
+	i := skipModifiers(toks)
+	if i+1 >= len(toks) {
+		return ""
+	}
+	switch toks[i].text {
+	case "type", "enum", "union", "typealias", "let", "var":
+		return toks[i+1].text
+	case "function":
+		if !hasModifier(toks[:i], "public") {
+			return toks[i+1].text
+		}
+	}
+	return ""
+}
+
+// hasModifier says whether the modifiers of a declaration (the tokens before its word) include the word.
+func hasModifier(modifiers []token, word string) bool {
+	return slices.ContainsFunc(modifiers, func(t token) bool { return t.kind == tokIdent && t.text == word })
+}
