@@ -26,7 +26,7 @@ language subset, the pipeline, the packages and the IR; read it before changing 
   what it reads. A check that needs another module's results is deferred to the latest point where the answer is
   actually needed, and done there quickly: a call to a function the module does not declare is assumed to exist
   elsewhere until the call is resolved, and only then is a missing or mismatched function an error. Correct programs
-  pay nothing.
+  pay nothing. A failed declaration is marked, not fatal: the check goes on past it, and a use of it is a consequence.
 - **Keep the architecture.** Per-module stages scheduled by what they read, unions over closed sets of types, explicit
   passes, and data the program owns. A reference that is not an owner's hold on its part (a declaration, a caller, an
   instance, an IR block) is a handle or an index, never a shared pointer. No dependency outside the repository, and no
