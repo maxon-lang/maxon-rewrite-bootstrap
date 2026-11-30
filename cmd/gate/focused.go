@@ -179,6 +179,7 @@ var focusedRules = map[string]focusRule{
 	"compiler from the seed":     always,
 	"envrun":                     always,
 	"layout":                     always,
+	singleLineIfStep:             always,
 	"self":                       always,
 	"runtime":                    always,
 	"stdlib":                     always,

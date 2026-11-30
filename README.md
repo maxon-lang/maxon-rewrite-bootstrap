@@ -158,6 +158,7 @@ programs as an artifact. The workflow reads the repository and writes nothing to
 | `minimaxon rewrite --keyword=old=new <path>...` | rename a keyword by token in the `.maxon` files and the Markdown code under the paths (see "Changing the language") |
 | `minimaxon rewrite --services <path>...` | write `service` for the `type` of each type that a `spawn` in the programs under the paths starts (see "Changing the language") |
 | `minimaxon rewrite --owners <path>...` | write the ends of the owners of services that the programs under the paths leave unended (see "Changing the language") |
+| `minimaxon rewrite --single-line-if [--check] <path>...` | write as a single-line if each block if that says the same in that form (see "The subset"); `--check` writes nothing, names the file and line of each one and exits 1 when there is one |
 | `minimaxon ircount <file.ir> (op=NAME\|call=SYMBOL)...` | development only: print how many lines of an `--emit-ir` file are the operation NAME or a call of SYMBOL, as `op=bounds 3`; the counting of the corpus's IR expectations (see "Tests") |
 | `minimaxon qualify <dir>...` | write the module's path before each bare name of another module's declaration in the projects (see "Changing the language") |
 | `minimaxon rename [--prelude=f,...] [--rules=file] <rule>... <program>...` | rename a built-in type or rewrite the calls of a built-in method by the declaration the checker resolved, never by text: `Array.append=push`, `Array.insert=insert({at}, value: {item})`, `Array.pop.unwrap=try {call} otherwise panic("empty")`, and a free function's whole call: `readFile().unwrap=try File.readText({path}) otherwise panic("unread")` (the rules are in `self/driver/rename.maxon`) |
@@ -350,7 +351,7 @@ and "Building on macOS"). In
 order, it formats, `go fix`es and vets the Go of the generators and tools; runs the generators and fails if a generated
 file (`*_gen.*`) changed; has the host's seed build `bin\minimaxon.exe` (`bin/minimaxon` on Linux and macOS); and then runs the
 suites on it (`go run ./cmd/gate suites`), which run the Go tests of the generators and tools (`go test ./...`, with that compiler as
-`cmd/convert`'s formatter) and, with the compiler: `selftest`, `check runtime` for each target, `check self --tests` (the compiler's own source and its files of tests under the rules it has just been given), `fmt --check self runtime tests`, the corpus (`test`, with no standard
+`cmd/convert`'s formatter) and, with the compiler: `selftest`, `check runtime` for each target, `check self --tests` (the compiler's own source and its files of tests under the rules it has just been given), `fmt --check self runtime tests`, `rewrite --single-line-if --check self runtime stdlib` (no block if is left that the single-line form says the same), the corpus (`test`, with no standard
 input), the programs that schedule behaviours again under one, two and four workers (`test --behaviours --worker-counts=`, one compile for the
 counts; `behaviourWorkers` in `cmd/gate` names them), the same corpus and the same reruns for the `x64-linux` target (`test --target=x64-linux`, the
 executables run under WSL, to which `MAXON_MAX_PROCS` is passed by `WSLENV`; a machine with no WSL or no distribution fails these
@@ -371,7 +372,7 @@ them do, and on Windows ends with the proof that the compiler reproduces itself 
 `check.sh --focused`) is the gate of a landing, the one every machine and script calls: CI runs the full gate on main, and a landing runs on its rebased
 tip the steps that what it changed calls for. It is no list of steps of its own: `focusedRules` in `cmd/gate/focused.go` gives each step of the gate's
 lists a rule by its name, and a test holds every rule to a step that exists. Always: the compiler from the seed, `fmt --check self runtime tests stdlib`,
-`check self --tests --verify-reads`, `check runtime` and `check stdlib` for the host's target, `selftest`, the host corpus, the spec step
+`rewrite --single-line-if --check self runtime stdlib`, `check self --tests --verify-reads`, `check runtime` and `check stdlib` for the host's target, `selftest`, the host corpus, the spec step
 (`test specs --require-passed`) and the proof that the compiler reproduces itself (C2 and C3 are the same bytes). By the paths changed since `--since` (the
 merge base with `origin/main` unless given) and in the working tree: Go (`internal/`, `cmd/`, any `.go` file) adds gofmt, `go fix`, `go vet ./...` for
 windows, linux and darwin and `go test ./...`, which `self/`, `runtime/` or `stdlib/` adds alone too, since Go tests read them
@@ -3664,7 +3665,13 @@ edit to `runtime/` rebuilds everything.
   with no comment on those three lines, whose label no `break` or `continue` in it names, and whose single-line form is at most 120 columns wide, a tab of the indent taking four
   (`syntax.singleLineIfEdits`, `lineIfWidth`); it leaves every other if as it is, so a second run changes nothing.
   The single-line form is the one to write for such an if, by hand as by the rewrite: the code of `self/`, `runtime/` and
-  `stdlib/` keeps the block form only where the rewrite would.
+  `stdlib/` keeps the block form only where the rewrite would, and the gate holds it to that. `--check` runs the same rule
+  (`singleLineIfEditsOfFile` is the one place that decides, for the rewrite and for the check) and writes nothing: it prints
+  `block if  <file>:<line>` for each if the rewrite would write and exits 1 when there is one. It is not a part of `fmt
+  --check`, since `fmt` keeps either form as written and the corpus under `tests/` is laid out in both. The gate's step
+  `single-line ifs` (`cmd/gate/singlelineif.go`, in the focused gate too) runs it over `self runtime stdlib` and fails with
+  the command that fixes it, `bin\minimaxon.exe rewrite --single-line-if self runtime stdlib`; the converted files of
+  `stdlib/` are checked like the rest, since `cmd/convert` writes their ifs by the same rule.
   `cmd/convert` writes a converted source file's ifs by the same rule (`internal/lineif`, over the text `fmt` laid out), as
   every generator of `internal/` writes the Maxon it generates, so the rewrite finds nothing to do in a generated file; a
   converted spec test's program keeps maxon's block ifs, since the places its test compares are on maxon's lines.

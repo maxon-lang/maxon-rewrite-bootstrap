@@ -44,6 +44,7 @@ end 'splitRename'
 
 // rewriteCommand is the rewrite command: rest holds its name, --keyword=old=new and the paths.
 function rewriteCommand(rest CommandNames) returns ExitCode
+	if holdsCheckFlag(rest) and (rest.count() < 2 or rest.get(1) != singleLineIfFlag) then return usageFailure()
 	if rest.count() >= 3 and (rest.get(1) == servicesFlag or rest.get(1) == ownersFlag) 'rooted'
 		var roots = ast.StringList.create(0)
 		var at = 0 as Count
@@ -56,10 +57,18 @@ function rewriteCommand(rest CommandNames) returns ExitCode
 	end 'rooted'
 	if rest.count() >= 3 and rest.get(1) == singleLineIfFlag 'lineIf'
 		var paths = ast.StringList.create(0)
-		for i in 2 upto rest.count() 'paths'
-			paths.push(rest[i].clone())
+		var check = false
+		var at = 0 as Count
+		for argument in rest 'paths'
+			if at >= 2 and argument == checkFlag 'check'
+				check = true
+			end 'check' else if at >= 2 'path'
+				paths.push(argument.clone())
+			end 'path'
+			at = increment(at)
 		end 'paths'
-		return rewriteSingleLineIfs(paths)
+		if paths.count() == 0 then return usageFailure()
+		return rewriteSingleLineIfs(paths, check: check)
 	end 'lineIf'
 	if rest.count() < 3 or not hasPrefix(rest[1], prefix: keywordFlagPrefix) 'usage'
 		printError(usage())
@@ -75,6 +84,15 @@ function rewriteCommand(rest CommandNames) returns ExitCode
 		none gives usageFailure()
 	end 'rename'
 end 'rewriteCommand'
+
+// holdsCheckFlag is whether the arguments of a rewrite hold --check, which only `--single-line-if` reads: another rewrite
+// that took it for a path would say it cannot read it.
+function holdsCheckFlag(rest CommandNames) returns bool
+	for argument in rest 'arguments'
+		if argument == checkFlag then return true
+	end 'arguments'
+	return false
+end 'holdsCheckFlag'
 
 function usageFailure() returns ExitCode
 	printError(usage())
@@ -133,10 +151,45 @@ function renameKeyword(rename Rename, paths ast.StringList) returns ExitCode
 	return 0
 end 'renameKeyword'
 
+// singleLineIfEditsOfFile is the edits that write as single-line ifs the block ifs of the file, whose text is text, that say the
+// same in that form (syntax.singleLineIfEdits, and for a Markdown document its Maxon blocks). A file or a block that does not
+// parse has none, and is counted in skipped and named. The rewrite writes these edits and its check lists them, so the two
+// never differ.
+function singleLineIfEditsOfFile(file String, text String, mutates skipped Count) returns syntax.Edits
+	if endsWithText(file, suffix: markdownExtension) 'markdown'
+		let found = syntax.markdownSingleLineIfEdits(file, text: text)
+		if found.refused > 0 'refused'
+			print("skipped  {found.refused} Maxon blocks of {file} that do not parse\n")
+			skipped = try skipped + found.refused otherwise panic("rewrite: more skips than memory")
+		end 'refused'
+		return found.edits.clone()
+	end 'markdown'
+	var errs = diag.ErrorList.create(0)
+	var edits = syntax.Edits.create(0)
+	try 'parse'
+		edits = syntax.singleLineIfEdits(syntax.sourceOf(text.clone(), path: file), errs: errs)
+	end 'parse' otherwise 'refused'
+		print("skipped  {errs[0].format()}\n")
+		skipped = increment(skipped)
+		return syntax.Edits.create(0)
+	end 'refused'
+	return edits
+end 'singleLineIfEditsOfFile'
+
+// lineAtOffset is the line, counted from 1, that the byte at offset of text is on.
+function lineAtOffset(text String, offset Count) returns Count
+	var line = 1 as Count
+	for at in 0 upto offset 'bytes'
+		if text.byteAt(at) == newlineByte then line = increment(line)
+	end 'bytes'
+	return line
+end 'lineAtOffset'
+
 // rewriteSingleLineIfs is `rewrite --single-line-if`: it writes as a single-line if every block if of the .maxon and .maxtest
-// files and of the Maxon blocks of the .md files under paths that says the same in that form (syntax.singleLineIfEdits), and
-// reports the files and blocks it could not parse, which it leaves alone.
-function rewriteSingleLineIfs(paths ast.StringList) returns ExitCode
+// files and of the Maxon blocks of the .md files under paths that says the same in that form (singleLineIfEditsOfFile), and
+// reports the files and blocks it could not parse, which it leaves alone. With check it writes nothing: it names the line of
+// each block if it would write, and fails when there is one.
+function rewriteSingleLineIfs(paths ast.StringList, check bool) returns ExitCode
 	var files = ast.StringList.create(0)
 	if not collectSourceFilesOf(paths, files: files) then return diagnosticsExitCode
 	var rewritten = 0 as Count
@@ -145,31 +198,25 @@ function rewriteSingleLineIfs(paths ast.StringList) returns ExitCode
 	for file in files 'files'
 		let filePath = try FilePath.from(file) otherwise panic("rewrite: {file} is not a path")
 		let text = try File.readText(filePath) otherwise panic("rewrite: cannot read {file}")
-		var errs = diag.ErrorList.create(0)
-		var edits = syntax.Edits.create(0)
-		if endsWithText(file, suffix: markdownExtension) 'markdown'
-			let found = syntax.markdownSingleLineIfEdits(file, text: text)
-			if found.refused > 0 'refused'
-				print("skipped  {found.refused} Maxon blocks of {file} that do not parse\n")
-				skipped = try skipped + found.refused otherwise panic("rewrite: more skips than memory")
-			end 'refused'
-			edits = found.edits.clone()
-		end 'markdown' else 'maxon'
-			try 'parse'
-				edits = syntax.singleLineIfEdits(syntax.sourceOf(text.clone(), path: file), errs: errs)
-			end 'parse' otherwise 'refused'
-				print("skipped  {errs[0].format()}\n")
-				skipped = increment(skipped)
-				continue 'files'
-			end 'refused'
-		end 'maxon'
+		let edits = singleLineIfEditsOfFile(file, text: text, skipped: skipped)
 		if edits.count() == 0 then continue 'files'
+		rewritten = try rewritten + edits.count() otherwise panic("rewrite: more edits than memory")
+		changedFiles = increment(changedFiles)
+		if check 'listed'
+			for edit in edits 'lines'
+				print("block if  {file}:{lineAtOffset(text, offset: edit.begin)}\n")
+			end 'lines'
+			continue 'files'
+		end 'listed'
 		try File.writeText(filePath, content: syntax.applyEdits(text, edits: edits)) otherwise (e) 'refused'
 			ast.unwritableOutput(file, reason: ast.writeRefusal(e))
 		end 'refused'
-		rewritten = try rewritten + edits.count() otherwise panic("rewrite: more edits than memory")
-		changedFiles = increment(changedFiles)
 	end 'files'
+	if check 'checked'
+		print("{rewritten} block ifs in {changedFiles} files would be written as single-line ifs; {skipped} files or Markdown blocks could not be parsed and are listed above\n")
+		if rewritten > 0 then return diagnosticsExitCode
+		return 0
+	end 'checked'
 	print("wrote {rewritten} ifs as single-line ifs in {changedFiles} files; {skipped} files or Markdown blocks could not be parsed and are listed above\n")
 	return 0
 end 'rewriteSingleLineIfs'
