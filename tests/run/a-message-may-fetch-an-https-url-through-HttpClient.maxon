@@ -15,9 +15,7 @@ let totalBytes = 67108864
 let chunkBytes = 16384
 
 function digit(symbol Byte) returns Byte
-	if symbol >= 0x61 'letter'
-		return symbol - 0x57
-	end 'letter'
+	if symbol >= 0x61 then return symbol - 0x57
 	return try symbol - 0x30 otherwise panic("out of range")
 end 'digit'
 
