@@ -97,6 +97,18 @@ export type LibraryHeads
 		return LibraryHeads.make(modules, heads: heads, core: core)
 	end 'of'
 
+	// modulesAt are the places among the project's modules of the library modules whose paths below the library's root are
+	// among paths, in the heads' order.
+	export function modulesAt(paths ast.StringList) returns CountList
+		var places = CountList.create(0)
+		var ordinal = 0 as Count
+		for head in heads 'heads'
+			if paths.contains(head.path) then places.push(try modules.get(ordinal) otherwise panic("project: a head past the library's modules"))
+			ordinal = after(ordinal)
+		end 'heads'
+		return places
+	end 'modulesAt'
+
 	// coreModule is the core's place among the project's modules, if the library has one.
 	export function coreModule() returns table.Option with Count
 		return match core.clone() 'core'

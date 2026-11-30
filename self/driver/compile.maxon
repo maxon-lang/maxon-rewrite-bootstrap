@@ -44,6 +44,12 @@ function startDiscovered(consumes p ast.Project, consumes memory project.SourceF
 	var traced = trace
 	traced.prepare()
 	let finished = startCompile(held, memory: memory, first: first, goal: goalOf(output), makesProgram: output != "" and not options.runsTests, output: output, options: options, ready: ready, errs: errs, trace: traced)
+	if not finished.reachesAlso.isEmpty() 'retry'
+		// The compile failed on names that modules it did not reach hide: it is done again with them, once (hiddenModules).
+		var retried = options.clone()
+		retried.reachesAlso = finished.reachesAlso.clone()
+		return buildPath(root, output: output, options: retried)
+	end 'retry'
 	if finished.again 'again'
 		var again = options.clone()
 		again.speculates = false
@@ -411,12 +417,72 @@ end 'compileLoaded'
 // as far as the diagnostics, which it locates. With options.stagesInLibrary the program's modules are in the library tier.
 function compileFrom(mutates p ast.Project, from Stage, memory project.SourceFiles, first Count, ready frozen with backend.UnitList, output String, options Options, mutates errs diag.ErrorList) returns Generated
 	if options.stagesInLibrary then stageInLibrary(p, first: first, module: options.stagedModule)
+	// A compile from the parse that fails may be compiled once more, from the project as it was (hiddenModules).
+	let retries = from == Stage.parse and options.reachesAlso.isEmpty() and errs.count() == 0
+	var pristine = ast.Project.new("")
+	if retries then pristine = copyOfProject(p)
 	var run = runStages(p, from: from, memory: memory, first: first, goal: goalOf(output), makesProgram: output != "", output: output, options: options, ready: ready, errs: errs)
+	if retries 'retry'
+		let reaches = hiddenModules(p, errs: errs, found: run.errors)
+		if not reaches.isEmpty() 'again'
+			p = exchange(pristine, value: ast.Project.new(""))
+			errs = diag.ErrorList.create(0)
+			var again = options.clone()
+			again.reachesAlso = reaches
+			return compileFrom(p, from: from, memory: memory, first: first, ready: ready, output: output, options: again, errs: errs)
+		end 'again'
+	end 'retry'
 	let generated = run.generated()
 	if errs.count() > 0 then hiddenInLibrary(p, errs: errs)
 	ast.locateAllErrors(p.modules, errs: errs)
 	return generated
 end 'compileFrom'
+
+// hiddenModules are what the retry of a failed compile adds to its reach (Options.reachesAlso): the library modules, by their
+// paths below the library's root and in the project's order, that the compile did not parse and that declare a name an
+// error of a program's module found undeclared (an error of any stage that names it, `unqualified`), with no visibility mark,
+// or exported to the library alone where that module is not compiled in the library tier. Such a name is no word that
+// reaches its module (libscan.maxon), so the compile that reached the modules the program's words name reports it
+// undeclared, where maxon, which compiles every module, says that it is hidden (E3008); the retry, which parses the modules
+// too, says what maxon says, and its errors are the compile's. A compile with no such error retries nothing, and one that
+// is the retry already is not retried. The modules' names are read by a scan of their files, on the failed compile's way
+// only, and the reach of a compile that succeeds is never widened: what the retry reaches the retry alone does.
+function hiddenModules(p ast.Project, errs diag.ErrorList, found ErrorLists) returns ast.StringList
+	var reaches = ast.StringList.create(0)
+	var unmarked = WordSet.new()
+	var exports = WordSet.new()
+	undeclaredNames(p, errs: errs, unmarked: unmarked, exports: exports)
+	for list in found 'lists'
+		undeclaredNames(p, errs: list, unmarked: unmarked, exports: exports)
+	end 'lists'
+	if unmarked.count() == 0 then return reaches
+	let heads = project.LibraryHeads.of(p, first: 0)
+	for module in p.modules 'modules'
+		if not module.isLibrary or module.decls.count() != 0 then continue 'modules'
+		let scan = project.scanModule(module.filePaths, heads: heads, memory: project.SourceFiles.create(0))
+		var hides = false
+		for name in scan.hiddenNames() 'hidden'
+			if unmarked.has(name) then hides = true
+		end 'hidden'
+		for name in scan.exportedNames() 'exported'
+			if exports.has(name) then hides = true
+		end 'exported'
+		if hides then reaches.push(ast.libraryPathOf(module))
+	end 'modules'
+	return reaches
+end 'hiddenModules'
+
+// undeclaredNames adds the names that errs of a program's module found undeclared to unmarked, and to exports those of a
+// module that is not compiled in the library tier, which an export to the library alone is hidden from.
+function undeclaredNames(p ast.Project, errs diag.ErrorList, mutates unmarked WordSet, mutates exports WordSet)
+	for e in errs 'names'
+		if e.unqualified == "" then continue 'names'
+		let from = e.site.module
+		if from == diag.stdlibID or ast.modIndex(from) >= p.modules.count() or p.modules[ast.modIndex(from)].isLibrary then continue 'names'
+		if not unmarked.has(e.unqualified) then unmarked.insert(e.unqualified.clone(), value: 1)
+		if not p.modules[ast.modIndex(from)].stagedInLibrary and not exports.has(e.unqualified) then exports.insert(e.unqualified.clone(), value: 1)
+	end 'names'
+end 'undeclaredNames'
 
 // hiddenInLibrary makes each error of a program's module that a bare name is undeclared the error that maxon gives, that it
 // is hidden (E3008), where a module of the library declares the name with no visibility mark, or exports it to the library

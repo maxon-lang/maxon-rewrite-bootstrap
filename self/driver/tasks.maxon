@@ -507,6 +507,9 @@ function reachedLibrary(c Compile, known Known, written WordSet) returns Placed
 		some(core) then try reached.set(c.slotOf(core), value: true) otherwise panic("driver: the core is no module of the compile")
 		none then break
 	end 'core'
+	for forced in c.heads.modulesAt(c.options.reachesAlso) 'forced'
+		try reached.set(c.slotOf(forced), value: true) otherwise panic("driver: a module the retry reaches is no module of the compile")
+	end 'forced'
 	var slot = 0 as Count
 	for product in known 'written'
 		if c.laterAt(slot) and (not product.namesRead or writesAny(product.words, written: written, libraryTier: c.options.stagesInLibrary)) 'reached'

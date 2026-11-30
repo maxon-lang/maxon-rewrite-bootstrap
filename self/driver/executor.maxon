@@ -340,6 +340,14 @@ service ProjectStation
 		end 'products' else if homes != ctx.compile.modules 'some'
 			panic("driver: the compile ends with {homes} of the modules' homes")
 		end 'some'
+		// The retry reads the errors of every task, of every stage, before the compile keeps those of the earliest.
+		if ctx.compile.options.reachesAlso.isEmpty() and ctx.compile.begun == 0 and earlier == 0 'retry'
+			let reaches = hiddenModules(p, errs: errs, found: errors)
+			if not reaches.isEmpty() 'again'
+				answer(ctx, given: CompileEnd.retry(reaches))
+				return
+			end 'again'
+		end 'retry'
 		keepEarliestErrors(ctx.graph, states: states, errors: errors, earlier: earlier, errs: errs)
 		if timings.enabled then reportTimings(timings, p: p, goal: ctx.compile.goal, first: ctx.compile.first)
 		if trace.enabled() then trace.write(timingNames(p), graph: ctx.graph)
@@ -396,14 +404,20 @@ type CompileEnd
 	var again as bool
 	var code as ExitCode
 	var tests as Count
+	// reachesAlso are the library modules a failed compile is to be done again with (hiddenModules), or none.
+	var reachesAlso as ast.StringList
 
 	static function of(code ExitCode, tests Count) returns CompileEnd
-		return CompileEnd{again: false, code: code, tests: tests}
+		return CompileEnd{again: false, code: code, tests: tests, reachesAlso: ast.StringList.create(0)}
 	end 'of'
 
 	static function redo() returns CompileEnd
-		return CompileEnd{again: true, code: 0, tests: 0}
+		return CompileEnd{again: true, code: 0, tests: 0, reachesAlso: ast.StringList.create(0)}
 	end 'redo'
+
+	static function retry(consumes reaches ast.StringList) returns CompileEnd
+		return CompileEnd{again: false, code: 0, tests: 0, reachesAlso: reaches}
+	end 'retry'
 end 'CompileEnd'
 
 // CompileRoot owns the services of a compile, those of its modules, the project's and the signal of its end, until its caller

@@ -960,9 +960,13 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   function or a constant of it (a name with no mark is the module's own, so a program's local or a built-in that shares it,
   `exchange`, `Waiting`, reaches nothing; a program that names one is told it is hidden, E3008, as maxon tells it, by a scan
   of the library's unparsed modules for the names they hide, which only a compile with an error of an undeclared name makes,
-  on the way to its diagnostics, `driver.hiddenInLibrary`, and which never decides the reach; a name marked `export`
+  on the way to its diagnostics, and which never decides the reach of a compile that succeeds; a name marked `export`
   reaches the module only from a program compiled in the library tier, `tests/library` or a spec case staged there, since
-  only such a program can name it, and a program of its own tier that names one is told so the same way), and the exported members of its extensions of a type that the module does not declare (a
+  only such a program can name it, and a program of its own tier that names one is told so the same way: a compile that
+  fails with an undeclared name that a module it did not reach hides, in an error of any stage, is done once more with
+  every such module added to its reach, `Options.reachesAlso`, from the project as it was before the first, and the
+  retry's errors, which are maxon's, are the compile's, `driver.hiddenModules`; the modules the retry reaches change no key
+  of the build cache, and the failed compile writes no entry), and the exported members of its extensions of a type that the module does not declare (a
   built-in type, or a type of another module), which a program calls without naming the module: a method by its name, and a
   static function, a static let or a typealias by the name of the type it extends, which a program writes to name it
   (`FilePath.create`, where `create` would reach the module from every call of a create), but for a primitive's, which a
