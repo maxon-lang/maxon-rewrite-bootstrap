@@ -5718,7 +5718,10 @@ maxon's surface, on the green threads of the runtime (see "Green threads"):
   or a wait for a child's exit (`cancelEventWait` claims its wake, as a deadline does; the call answers as a cancelled
   transfer, and on Windows its overlapped operation is cancelled and its completion waited for first). A call that blocks
   its thread instead, outside the event queue (a regular file's read or write on every system, a FIFO's on macOS, as Go's
-  `os.File` keeps them), is not interrupted: the cancel waits for it to return. The cancel then waits for the coroutine
+  `os.File` keeps them), is not interrupted: the cancel waits for it to return. An open of a FIFO that a signal breaks off
+  is made again (`openPathBytes`, as Go's `os.OpenFile` on macOS, golang.org/issue/11180), so a writer that opens, writes,
+  closes and exits between the signal and the retry leaves the retried open of the reader waiting for a writer that
+  will not come, as Go's does. The cancel then waits for the coroutine
   as an await does and drops what its function gave, a value or an error. `p.isComplete()` is whether the
   coroutine or the reply has finished (`rt.async.complete`), which neither waits nor consumes the promise.
   So every coroutine ends before the frames that lent it anything do, and its borrows are those frames' own.
