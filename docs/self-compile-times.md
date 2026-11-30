@@ -227,6 +227,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | 86fe0332 | An assignment through a directory's name names nothing (E2004), and two closure failures of recorded differences are skipped | 175941 | 2053 | 2094 | 2032 | 7409911 | 662.6 | 690.1 | desky x64-windows | C2 +5.7%, ms per 1000 lines +4.9% | 1448 |
 | 2026-11-30 | 06808efb | opt: carry pairs in either order, a plain sum as the word, chains lifted together (carries.maxon) | 176327 | 1658 | 1638 | 1614 | 7116840 | 660.5 | — | joyces-macbook-pro.local arm64-macos | C2 +23.3%, ms per 1000 lines +22.3% | 1001 |
 | 2026-11-30 | a2cee304 | A declared clone in three spec tests is skipped for the recorded difference of maxon's Cloneable | 176335 | 2132 | 2099 | 1975 | 7425847 | 672.7 | 698.7 | desky x64-windows |  | 1472 |
+| 2026-11-30 | 899ae8e3 | arm64: a carry instruction's word that is the constant 0 reads the zero register | 176338 | 1703 | 1684 | 1711 | 7117352 | 659.2 | — | joyces-macbook-pro.local arm64-macos | C2 +30.8%, ms per 1000 lines +29.6% | 1022 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
