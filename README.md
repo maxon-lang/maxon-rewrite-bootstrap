@@ -7650,7 +7650,10 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   schedule; `TlsRecordLayer.maxon`, `TlsRecordProtection.maxon` and `TlsExtensionScan.maxon` written by hand from maxon's),
   its handshakes (the signatures, the identities, the peer's authentication, the client's and the server's configurations,
   the TLS 1.3 and TLS 1.2 handshakes of both sides and the replays that drive them), and `TlsStream`, `TlsClient` and
-  `TlsListener`, written by hand from maxon's. The session, the two handshakes and the two TLS 1.2 flows are written by hand:
+  `TlsListener`, written by hand from maxon's. The peer's authentication (`TlsPeerAuthentication.maxon`) is written by hand
+  too: a `TlsX509Peer` holds its roots as a pool frozen once (`frozen with X509RootPool`), which the client's options and a
+  listener's settings parse when they are given the roots and every connection's peer shares, where maxon's peer parses
+  them for each connection. The session, the two handshakes and the two TLS 1.2 flows are written by hand:
   maxon's handshake and its TLS 1.2 flow share one session and one peer, which here the handshake owns and lends to the flow
   on each call, and the loop that dispatches a record's messages is the handshake's own; `TlsEndpoint.session()` lends the
   handshake's session to be changed (`function session(mutates self) returns borrowed TlsSession`, where maxon's returns the

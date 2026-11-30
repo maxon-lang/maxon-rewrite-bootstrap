@@ -21,22 +21,24 @@ public union TlsPeerRefusal
 	refused(reason x509error.X509VerifyError)
 end 'TlsPeerRefusal'
 
+// TlsX509Peer holds its roots as a pool frozen once, which the options that trust them and every connection they make
+// share: a connection's peer neither parses its roots nor copies the pool, and its verification reads the pool as it is.
 public type TlsX509Peer implements TlsPeerAuthenticator
-	export let anchors as x509.X509RootPool
+	export let anchors as frozen with x509.X509RootPool
 	export var now as UnixSeconds
 	export var purpose as x509.X509Purpose
 	public var refusal as TlsPeerRefusal
 
 	public static function create(roots ByteArrays, now UnixSeconds, purpose x509.X509Purpose) returns TlsX509Peer
-		return Self{anchors: thaw(x509.X509RootPool.create(roots)), now: now, purpose: purpose, refusal: TlsPeerRefusal.none}
+		return Self{anchors: x509.X509RootPool.create(roots), now: now, purpose: purpose, refusal: TlsPeerRefusal.none}
 	end 'create'
 
 	export static function trusting(anchors frozen with x509.X509RootPool, now UnixSeconds, purpose x509.X509Purpose) returns TlsX509Peer
-		return Self{anchors: thaw(anchors), now: now, purpose: purpose, refusal: TlsPeerRefusal.none}
+		return Self{anchors: anchors.clone(), now: now, purpose: purpose, refusal: TlsPeerRefusal.none}
 	end 'trusting'
 
 	function verifyChain(mutates self, leaf ByteArray, intermediates ByteArrays, host x509.X509VerifyHost) throws TlsHandshakeError
-		_ = try x509.X509.verifyUnder(leaf, intermediates: intermediates, anchors: freeze(anchors.clone()), host: host, now: now, purpose: purpose) otherwise (failure) 'refused'
+		_ = try x509.X509.verifyUnder(leaf, intermediates: intermediates, anchors: anchors, host: host, now: now, purpose: purpose) otherwise (failure) 'refused'
 			refusal = TlsPeerRefusal.refused(failure)
 			throw tlsVerifyFailure(failure)
 		end 'refused'

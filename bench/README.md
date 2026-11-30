@@ -594,20 +594,20 @@ A handshake of `tlshandshakes` (TLS 1.3, X25519, the ECDSA P-256 certificate, cl
 1,040 µs of CPU, both sides together (2,000 handshakes: user 1.79 s, sys 0.29 s), where Go's costs 279 µs (8,000: user
 1.81 s, sys 0.42 s). Timed by a clock around each step (a measurement build, not committed), per handshake, then and now
 (the optimizer's promotions of d9e651bf and e0ef7092, then the client's and the listener's entropy drawing only the key pairs
-they send):
+they send, then the roots parsed once):
 
 | phase | calls | µs | µs now | Go's same work, µs | what would close it |
 |---|---|---|---|---|---|
-| key exchange, X25519 (publicKey 95 µs, sharedSecret 94 µs, each side one of each; now 68 each) | 4 | 378 | 273 | 106 (26.5 each) | the field: Fe25519 is 25 ns a multiplication, written in the shape the optimizer does not inline (bench/inline-cases: tuple returns, mutated locals); its one-word form would be about 10 ns |
+| key exchange, X25519 (publicKey 95 µs, sharedSecret 94 µs, each side one of each; now 65 each) | 4 | 378 | 258 | 106 (26.5 each) | the field: Fe25519 is 25 ns a multiplication, written in the shape the optimizer does not inline (bench/inline-cases: tuple returns, mutated locals); its one-word form would be about 10 ns |
 | key shares made and never sent: a P-256 key pair on each side | 2 | 129 | 0 | 0 | done: the entropy a client and a listener make draws only the pairs they send (`forHandshake`, beside maxon's `fresh`; cmd/convert, addHandshakeEntropy), and another group's where it is needed (`tlsSecretDrawn`) |
-| certificate verify, ECDSA P-256 (the client's CertificateVerify) | 1 | 195 | 209 | 40 | variable time is allowed here: an a = -3 Jacobian doubling in place of the complete formulas, a wider window for Q, and the field (19 ns a multiplication against Go's assembly) |
-| signature, ECDSA P-256 sign (the server's CertificateVerify) | 1 | 82 | 89 | 17 | the field, and a wider comb |
-| HMAC (HKDF's expansions and extractions, the Finished keys) | 49 | 44 | 47 | 10 (0.21 each) | the digest's fixed cost, 280 ns a digest against 40 ns: `Digest.finalize` pads a byte at a time with a division per byte, clones its pending bytes, and loads the hardware state word by word; a one-shot path for a message of one or two blocks |
-| X.509 parse (the server's identity and the client's root, again each handshake) | 3 | 22 | 23 | — | parse the configured certificates once, with the configuration |
+| certificate verify, ECDSA P-256 (the client's CertificateVerify) | 1 | 195 | 197 | 40 | variable time is allowed here: an a = -3 Jacobian doubling in place of the complete formulas, a wider window for Q, and the field (19 ns a multiplication against Go's assembly) |
+| signature, ECDSA P-256 sign (the server's CertificateVerify) | 1 | 82 | 83 | 17 | the field, and a wider comb |
+| HMAC (HKDF's expansions and extractions, the Finished keys) | 49 | 44 | 44 | 10 (0.21 each) | the digest's fixed cost, 280 ns a digest against 40 ns: `Digest.finalize` pads a byte at a time with a division per byte, clones its pending bytes, and loads the hardware state word by word; a one-shot path for a message of one or two blocks |
+| X.509 parse (the client's root, again each handshake, and the server's leaf twice; now the leaf alone) | 3, now 2 | 22 | 14 | — | done for the roots: the client's options and a listener's settings parse them once into a frozen pool that each connection's peer shares. The leaf is parsed by `tlsAuthenticateChain` and again by `X509.verifyUnder`; giving the second its parse changes the `TlsPeerAuthenticator` interface, which the converted replay's peer implements. The server's identity is parsed once already, with its options; its configuration is cloned twice a connection, at 159 ns a clone |
 | transcript hash | 10 | 6 | 6 | — | the same digest cost |
 | record seal and open (AES-128-GCM, seven small records) | 7 | 1 | 1 | — | nothing |
-| the rest: the codecs and the state machines, allocation, the socket (sys alone 145, now 150) | | 183 | 191 | | |
-| the whole handshake, CPU | | 1,040 | 840 | 279 | |
+| the rest: the codecs and the state machines, allocation, the socket (sys alone 145, now 145) | | 183 | 182 | | |
+| the whole handshake, CPU | | 1,040 | 785 | 279 | |
 
 Go's figures are its own primitives timed the same way (crypto/ecdh, crypto/ecdsa, crypto/hmac on this Mac); its server is
 held to X25519 (`CurvePreferences`), so it makes no P-256 key share.

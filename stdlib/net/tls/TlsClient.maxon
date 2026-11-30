@@ -6,7 +6,8 @@
 /// @category Network
 union TlsTrust
 	system
-	custom(roots ByteArrays)
+	// custom holds the roots a program gave, parsed once into a pool that every connection of the options shares.
+	custom(pool frozen with x509.X509RootPool)
 end 'TlsTrust'
 
 union TlsServerName
@@ -32,7 +33,7 @@ public type TlsClientOptions
 	/// The DER roots a server chain must end in, in place of the system's.
 	public function setTrustedRoots(mutates self, roots RootCertificates) throws tlserror.TlsError
 		if roots.isEmpty() then throw tlserror.TlsError.invalidConfiguration
-		trust = TlsTrust.custom(tlsCertificates(roots))
+		trust = TlsTrust.custom(x509.X509RootPool.create(tlsCertificates(roots)))
 	end 'setTrustedRoots'
 
 	/// The name to verify and send in place of the host.
@@ -95,7 +96,7 @@ public type TlsClientOptions
 	function authenticator() returns TlsX509Peer throws tlserror.TlsError
 		match trust 'trust'
 			system then throw tlserror.TlsError.trustStoreUnavailable
-			custom(roots) then return TlsX509Peer.create(roots, now: verificationTime.seconds(), purpose: x509.X509Purpose.serverAuth)
+			custom(pool) then return TlsX509Peer.trusting(pool, now: verificationTime.seconds(), purpose: x509.X509Purpose.serverAuth)
 		end 'trust'
 	end 'authenticator'
 end 'TlsClientOptions'

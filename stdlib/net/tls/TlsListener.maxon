@@ -75,15 +75,16 @@ public type TlsServerOptions
 end 'TlsServerOptions'
 
 // TlsAcceptSettings is what a listener's connections share: the server's configuration, the roots of the clients it
-// authenticates, the handshake's deadline and the time their chains are checked at.
+// authenticates, parsed once into a pool that each connection's peer shares, the handshake's deadline and the time their
+// chains are checked at.
 export type TlsAcceptSettings
 	export let config as TlsServerConfig
-	let clientRoots as ByteArrays
+	let clientRoots as frozen with x509.X509RootPool
 	let handshakeDeadlineMs as net.SocketDeadlineMs
 	let verificationTime as TlsVerificationTime
 
 	public static function create(consumes config TlsServerConfig, clientRoots ByteArrays, handshakeDeadlineMs net.SocketDeadlineMs, verificationTime TlsVerificationTime) returns Self
-		return Self{config: config, clientRoots: clientRoots.clone(), handshakeDeadlineMs: handshakeDeadlineMs, verificationTime: verificationTime.clone()}
+		return Self{config: config, clientRoots: x509.X509RootPool.create(clientRoots), handshakeDeadlineMs: handshakeDeadlineMs, verificationTime: verificationTime.clone()}
 	end 'create'
 end 'TlsAcceptSettings'
 

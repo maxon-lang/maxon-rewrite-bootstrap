@@ -76,7 +76,7 @@ helpers/tls/Tls13KeySchedule.maxon net/tls
 helpers/tls/TlsTranscript.maxon net/tls
 helpers/tls/TlsSignatures.maxon net/tls
 helpers/tls/TlsSession.maxon net/tls graduated
-helpers/tls/TlsPeerAuthentication.maxon net/tls
+helpers/tls/TlsPeerAuthentication.maxon net/tls graduated
 helpers/tls/TlsIdentity.maxon net/tls
 helpers/tls/TlsClientConfig.maxon net/tls
 helpers/tls/TlsServerConfig.maxon net/tls
