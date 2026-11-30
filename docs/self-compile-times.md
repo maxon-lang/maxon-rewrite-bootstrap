@@ -235,6 +235,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | 071b9c97 | A for over a let Set or List written from bare numbers binds the range the numbers span | 176632 | 1895 | 1945 | 1906 | 7353463 | 676.2 | 701.3 | desky x64-windows |  | 1345 |
 | 2026-11-30 | 915d8a22 | A type parameter that several constraints of a where name has the bounds of each, as maxon's, and a call on its value passes over the static requirements of the name | 176636 | 2123 | 2149 | 1964 | 7353655 | 667.6 | 690.3 | desky x64-windows |  | 1378 |
 | 2026-11-30 | a883f68b | specs regenerated for the refusal marks | 176700 | 1985 | 1984 | 1880 | 7355895 | 668.1 | 694.6 | desky x64-windows |  | 1332 |
+| 2026-11-30 | ae46bf36 | A method with a refused parameter is not held to an interface's requirement: its own error is reported | 176717 | 1962 | 1946 | 1890 | 7356663 | 674.0 | 698.2 | desky x64-windows |  | 1319 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
