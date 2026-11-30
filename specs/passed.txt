@@ -3046,7 +3046,7 @@ first-class-functions.md: first-class-function.error.different-enum-param-into-u
 first-class-functions.md: first-class-function.error.different-enum-return-into-function-param
 first-class-functions.md: first-class-function.error.generic-instance-returned-through-alias-refuses-a-different-instance
 first-class-functions.md: first-class-function.error.generic-instance-returned-through-alias-refuses-a-different-instance-either-order
-first-class-functions.md: first-class-function.error.generic-instance-through-an-extension-body-alias-refuses-a-different-instance @x64-windows,x64-linux
+first-class-functions.md: first-class-function.error.generic-instance-through-an-extension-body-alias-refuses-a-different-instance
 first-class-functions.md: first-class-function.error.indirect-call-arg-type-mismatch
 first-class-functions.md: first-class-function.error.indirect-call-too-few-args
 first-class-functions.md: first-class-function.error.int-function-into-enum-function-type
@@ -3081,7 +3081,7 @@ first-class-functions.md: first-class-function.function-value-into-int-local-err
 first-class-functions.md: first-class-function.function-value-returned-as-int-errors
 first-class-functions.md: first-class-function.generic-instance-parameter-through-alias-is-identified-by-type-not-by-intern-order
 first-class-functions.md: first-class-function.generic-instance-returned-through-alias-is-identified-by-type-not-by-intern-order
-first-class-functions.md: first-class-function.generic-instance-returned-through-an-extension-body-alias-is-identified-by-type-not-by-intern-order @x64-windows,x64-linux
+first-class-functions.md: first-class-function.generic-instance-returned-through-an-extension-body-alias-is-identified-by-type-not-by-intern-order
 first-class-functions.md: first-class-function.indirect-call-arity-13
 first-class-functions.md: first-class-function.indirect-call-arity-14
 first-class-functions.md: first-class-function.indirect-call-arity-20
@@ -3907,10 +3907,10 @@ generic-types.md: error.a-field-reaching-its-owner-through-a-held-container-nest
 generic-types.md: error.a-nested-datatype-is-refused-rather-than-instantiated-forever
 generic-types.md: error.a-wrong-arity-alias-field-read-in-a-generic-body-still-reports-the-arity-error
 generic-types.md: error.a-wrong-arity-alias-field-read-reports-only-the-arity-error
-generic-types.md: error.a-wrong-arity-alias-in-a-conditional-extension-no-conformer-meets-reports-the-arity-error @x64-windows,x64-linux
+generic-types.md: error.a-wrong-arity-alias-in-a-conditional-extension-no-conformer-meets-reports-the-arity-error
 generic-types.md: error.a-wrong-arity-alias-in-a-type-reports-the-arity-error-instead-of-panicking
-generic-types.md: error.a-wrong-arity-alias-in-an-extension-of-an-interface-nothing-implements-reports-the-arity-error @x64-windows,x64-linux
-generic-types.md: error.a-wrong-arity-extension-alias-every-conformer-overrides-still-reports-the-arity-error @x64-windows,x64-linux
+generic-types.md: error.a-wrong-arity-alias-in-an-extension-of-an-interface-nothing-implements-reports-the-arity-error
+generic-types.md: error.a-wrong-arity-extension-alias-every-conformer-overrides-still-reports-the-arity-error
 generic-types.md: error.a-wrong-arity-instance-inside-a-field-reports-the-arity-error
 generic-types.md: error.a-wrong-arity-top-level-alias-used-by-a-function-reports-the-arity-error-instead-of-panicking
 generic-types.md: error.bare-float-type-arg-on-a-buffer-base
@@ -4343,7 +4343,7 @@ inner-alias-construction.md: error.an-inner-ranged-alias-has-no-static-create
 inner-alias-construction.md: error.an-inner-ranged-alias-takes-no-from
 inner-alias-construction.md: error.inner-set-alias-literal-keeps-e3076
 inner-alias-construction.md: extension-body-inner-alias-builds-the-container
-inner-alias-construction.md: extension-body-user-generic-inner-alias-create @x64-windows,x64-linux
+inner-alias-construction.md: extension-body-user-generic-inner-alias-create
 inner-alias-construction.md: generic-body-user-generic-inner-alias-create
 inner-alias-construction.md: inner-alias-shadowing-another-type-wins-at-the-static-door
 inner-alias-construction.md: inner-set-alias-create
@@ -7469,7 +7469,7 @@ regions-everywhere.md: a-function-value-throwing-a-clone-of-its-parameter-conver
 regions-everywhere.md: a-result-through-a-writable-interface-value-is-writable
 regions-everywhere.md: a-var-written-through-and-passed-to-a-reading-function-is-accepted
 regions-everywhere.md: a-write-through-a-let-bound-to-ordinary-data-is-legal
-regions-freeze.md: a-frozen-interface-holder-is-read-by-two-services @x64-windows,x64-linux
+regions-freeze.md: a-frozen-interface-holder-is-read-by-two-services
 regions-freeze.md: a-string-conformer-widened-to-a-share-reached-interface-runs
 regions-freeze.md: clone-in-a-generic-body-of-a-record-that-holds-itself-through-an-array-runs
 regions-freeze.md: freeze-door-in-a-generic-body-naming-an-instance-over-an-unread-parameter-runs
@@ -8114,7 +8114,7 @@ services.md: a-handle-read-out-of-an-array-survives-a-second-send
 services.md: a-handler-that-awaits-its-coroutine-before-it-returns-leaves-nothing-in-flight
 services.md: a-long-backlog-of-string-messages-keeps-fifo-order
 services.md: a-long-queue-refilled-after-it-drained-keeps-fifo-order
-services.md: a-message-parameter-spelled-through-its-directory-as-a-struct-an-enum-and-an-interface @x64-windows,x64-linux
+services.md: a-message-parameter-spelled-through-its-directory-as-a-struct-an-enum-and-an-interface
 services.md: a-message-that-spawns-a-service-keeps-that-services-unsent-messages-alive
 services.md: a-message-throws-and-the-handler-error-merges-with-the-send-errors
 services.md: a-message-with-a-defaulted-first-parameter-may-name-it
@@ -8176,7 +8176,7 @@ services.md: error.a-factory-that-fills-a-promise-array-the-state-keeps-is-refus
 services.md: error.a-factory-that-starts-a-promise-the-state-keeps-is-refused
 services.md: error.a-generic-service-argument-from-an-undefined-call-is-the-only-report
 services.md: error.a-handle-of-another-service-is-refused
-services.md: error.a-message-argument-that-does-not-implement-the-interface @x64-windows,x64-linux
+services.md: error.a-message-argument-that-does-not-implement-the-interface
 services.md: error.a-message-that-awaits-a-peer-of-its-own-type-is-refused
 services.md: error.a-message-that-calls-a-waiting-closure-is-refused
 services.md: error.a-message-that-starts-a-waiting-coroutine-is-refused
@@ -8222,15 +8222,15 @@ services.md: reply-discarded-is-dropped-clean
 services.md: send-and-await-a-reply
 services.md: services.a-cell-resident-var-read-after-a-send-is-use-after-move
 services.md: services.a-cell-resident-var-sent-to-a-service-is-moved
-services.md: services.a-conformer-holding-a-string-crosses @x64-windows,x64-linux
-services.md: services.a-factory-takes-ten-arguments-of-mixed-kinds-on-the-service @x64-windows,x64-linux
+services.md: services.a-conformer-holding-a-string-crosses
+services.md: services.a-factory-takes-ten-arguments-of-mixed-kinds-on-the-service
 services.md: services.a-factory-with-defaults-and-labels-runs-on-the-service
 services.md: services.a-factorys-prints-follow-the-spawners-until-the-spawner-waits
-services.md: services.a-generic-conformer-crosses-inside-an-interface-value @x64-windows,x64-linux
+services.md: services.a-generic-conformer-crosses-inside-an-interface-value
 services.md: services.a-handle-bound-to-a-local-then-pushed-is-freed-once
 services.md: services.a-message-argument-built-by-a-delegating-factory-crosses-once
 services.md: services.a-message-argument-built-from-a-temporarys-field-crosses-once
-services.md: services.a-message-may-carry-a-value-at-an-interface-type @x64-windows,x64-linux
+services.md: services.a-message-may-carry-a-value-at-an-interface-type
 services.md: services.a-reply-a-sibling-builds-in-a-local-is-fresh
 services.md: services.a-reply-built-by-a-free-function-is-fresh
 services.md: services.a-reply-built-by-a-sibling-method-is-fresh
@@ -8238,10 +8238,10 @@ services.md: services.a-reply-built-by-a-user-type-named-like-a-stdlib-type-is-f
 services.md: services.a-reply-forwarded-to-a-sibling-crosses
 services.md: services.a-reply-may-be-a-value-at-an-interface-type
 services.md: services.a-send-inside-a-larger-expression-releases-only-what-its-arguments-built
-services.md: services.a-sent-interface-argument-crosses-through-its-witness @x64-windows,x64-linux
+services.md: services.a-sent-interface-argument-crosses-through-its-witness
 services.md: services.a-service-replies-with-a-connection-it-accepted
 services.md: services.a-service-replies-with-a-connection-it-dialled
-services.md: services.a-service-state-may-hold-a-value-at-an-interface-type @x64-windows,x64-linux
+services.md: services.a-service-state-may-hold-a-value-at-an-interface-type
 services.md: services.a-spawn-starts-the-factory-it-names-on-the-service
 services.md: services.a-text-field-read-through-a-view-is-sent-as-a-value
 services.md: services.a-throwing-factory-in-a-try-block-routes-to-the-block-handler
@@ -8260,7 +8260,7 @@ services.md: services.an-otherwise-merge-of-two-fresh-records-is-sent
 services.md: services.error.a-cell-resident-var-a-closure-only-reads-cannot-be-sent
 services.md: services.error.a-message-that-spawns-a-throwing-factory-is-refused
 services.md: services.error.an-immutable-record-no-view-reaches-is-moved-by-the-send
-services.md: services.interface-arguments-each-take-their-own-payload-slot @x64-windows,x64-linux
+services.md: services.interface-arguments-each-take-their-own-payload-slot
 services.md: shutdown-drains-what-is-queued
 services.md: shutdown-resolves-pending-replies
 services.md: spawn-is-not-a-keyword
@@ -8388,7 +8388,7 @@ signature-type-visibility.md: error.a-function-alias-over-a-file-private-instanc
 signature-type-visibility.md: error.a-method-outranks-its-parameter-type
 signature-type-visibility.md: error.a-narrower-alias-as-an-instance-argument-in-an-interface-requirement-is-refused
 signature-type-visibility.md: error.a-public-let-of-an-unmarked-enum-is-refused
-signature-type-visibility.md: error.a-qualified-file-private-inner-alias-from-another-file-is-refused @x64-windows,x64-linux
+signature-type-visibility.md: error.a-qualified-file-private-inner-alias-from-another-file-is-refused
 signature-type-visibility.md: error.a-stdlib-internal-alias-is-not-nameable-from-user-code
 signature-type-visibility.md: error.a-user-name-containing-union-cases-is-still-checked
 signature-type-visibility.md: error.an-alias-walked-from-another-file-judges-its-components-in-its-own-file

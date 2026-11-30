@@ -85,6 +85,24 @@ export type FixedBaseComb
 		self.slots.loadPacked(ws, firstSlot: firstSlot, packed: packed, slotCount: try self.chunkCount * tableSlots() otherwise panic("out of range"))
 	end 'loadChunkTables'
 
+	// multiplyPublic is multiply for scalars that are public, as a verification's are: it adds each window's entry of a
+	// table where the digit is not 0, read where it is, so its time depends on the scalars, and it skips the masked lookup.
+	export function multiplyPublic(mutates ws WorkspaceLimbs, points CombPoints, table Count, scalars CombScalars, result Count)
+		let digits = windowDigits(scalars)
+		points.loadIdentity(ws, slot: result)
+		var cursor = 0 as ElementIndex
+		while cursor < digits.count() 'eachWindow'
+			for _ in 0 upto combWindowBits 'eachDoubling'
+				points.doublePoint(ws, result: result, p: result)
+			end 'eachDoubling'
+			for term in 0 upto scalars.count() 'eachTerm'
+				let digit = workspaceLimbAt(digits, index: cursor) as ElementIndex
+				if digit != 0 then points.addPoints(ws, result: result, p: result, q: try table + term * tableSlots() + digit * self.pointSlots otherwise panic("out of range"))
+				cursor = try cursor + 1 otherwise panic("out of range")
+			end 'eachTerm'
+		end 'eachWindow'
+	end 'multiplyPublic'
+
 	export function multiply(mutates ws WorkspaceLimbs, points CombPoints, table Count, scalars CombScalars, looked Count, result Count)
 		let digits = windowDigits(scalars)
 		points.loadIdentity(ws, slot: result)
