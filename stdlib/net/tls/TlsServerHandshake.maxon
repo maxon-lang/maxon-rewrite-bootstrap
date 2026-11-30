@@ -165,7 +165,7 @@ public type TlsServerHandshake implements TlsEndpoint, TlsMessageHandler
 	end 'negotiate'
 
 	function chooseSuite(hello TlsClientHello) returns Tls13CipherSuite throws TlsHandshakeError
-		for code in config.cipherSuites 'eachSuite'
+		for code in tlsServerSuiteOrder(config.cipherSuites, offered: hello.cipherSuites()) 'eachSuite'
 			let suite = try Tls13CipherSuite.fromRawValue(code) otherwise continue
 			if hello.cipherSuites().contains(code) then return suite
 		end 'eachSuite'

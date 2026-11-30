@@ -499,17 +499,22 @@ On the Mac (arm64-macos, M-series, 3 runs each, every run within 2% of the other
 The same programs on both sides: `bench/crypto/tlsloopback.maxon` and `bench/crypto/tlshandshakes.maxon`, and Go's
 `bench/crypto/go/tlsloopback` and `bench/crypto/go/tlshandshakes` (crypto/tls; `go run ./bench/crypto/go/tlsloopback`),
 with one ECDSA P-256 certificate (`bench/crypto/go/tlscert`), X25519, client and server in one process over 127.0.0.1, and
-for the handshakes a new TCP connection each and no resumption. minimaxon's API forces no suite: it settles on ChaCha20 for
-both protocols. Go's TLS 1.3 settles on AES-128-GCM (crypto/tls takes no 1.3 suite), and its TLS 1.2 is run held to ours,
-ECDHE-ECDSA-CHACHA20-POLY1305, and to AES-128-GCM. On the Mac (arm64-macos, Go 1.27.4, best of 3), after 75c081ab:
+for the handshakes a new TCP connection each and no resumption. Both sides' defaults settle on AES-128-GCM on
+this processor; TLS 1.2 is also run with both held to one suite (minimaxon's setCipherSuites, Go's CipherSuites), and
+minimaxon's TLS 1.3 to ChaCha20, which crypto/tls cannot be held to. On the Mac (arm64-macos, Go 1.27.4, best of 3):
 
 | | minimaxon | Go | Go / minimaxon |
 |---|---|---|---|
-| 64 MB loopback, TLS 1.2, ECDHE-ECDSA-CHACHA20-POLY1305 (both) | 137 MB/s | 790 MB/s | 5.8× |
-| 64 MB loopback, TLS 1.3 (ours CHACHA20, Go AES-128-GCM) | 135 MB/s | 2666 MB/s | 19.7× |
-| 64 MB loopback, TLS 1.2, Go held to AES-128-GCM | — | 2666 MB/s | |
+| 64 MB loopback, TLS 1.3, defaults (both AES-128-GCM) | 941 MB/s | 2666 MB/s | 2.8× |
+| 64 MB loopback, TLS 1.2, both held to ECDHE-ECDSA-AES128-GCM | 1015 MB/s | 2666 MB/s | 2.6× |
+| 64 MB loopback, TLS 1.2, both held to ECDHE-ECDSA-CHACHA20-POLY1305 | 127 MB/s | 790 MB/s | 6.2× |
+| 64 MB loopback, TLS 1.3, ours held to CHACHA20 (Go takes no 1.3 suite) | 126 MB/s | — | |
 | full handshakes a second, TLS 1.3 | 270 | 3747 | 13.9× |
 | full handshakes a second, TLS 1.2 | 269 | 3535 | 13.1× |
+
+Since the default suites follow the processor (AES-GCM first with the AES instructions), both sides settle on AES-128-GCM
+here; `tlsloopback` also holds each side to one suite with `setCipherSuites`. Before that, ours settled on ChaCha20 for
+TLS 1.3 at 135 MB/s, 19.7× behind Go's AES-GCM.
 
 Where the time goes (`sample` of a `--debug-info` build, symbolized with `minimaxon debug --symbolize`):
 - The transfer, with the same suite: the ChaCha20 key stream, `chaChaXorBlock` and `ChaCha20.xorKeyStream`, about 40% of

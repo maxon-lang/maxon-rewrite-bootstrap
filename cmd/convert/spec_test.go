@@ -285,3 +285,18 @@ func TestConvertSpecLeavesTheArmsOfAnElseWhereTheIfLetsSocketIsNotHeld(t *testin
 		t.Errorf("the arms of an else where the if let's socket is not held were hoisted:\n%s", res.Text)
 	}
 }
+
+// TestConvertSpecPinsMaxonsSuitesWhereAProgramReadsTheSuite covers a spec test that prints the cipher suite its handshake
+// settled on: each TlsClientOptions and TlsServerOptions it makes is given maxon's order, ChaCha20 first, and a let becomes a
+// var to take it. A program that reads no suite keeps the defaults.
+func TestConvertSpecPinsMaxonsSuitesWhereAProgramReadsTheSuite(t *testing.T) {
+	in := "function main() returns ExitCode\n\tlet options = TlsClientOptions.create()\n\tlet suite = try stream.cipherSuite() otherwise return 1\n\treturn 0\nend 'main'\n"
+	res := Convert(filepath.Join(t.TempDir(), "spec.maxon"), in, specProgram)
+	if !strings.Contains(res.Text, "var options = TlsClientOptions.create()\n\ttry options.setCipherSuites(TlsCipherSuiteArray from [TlsCipherSuite.tls13(Tls13CipherSuite.chaCha20Poly1305Sha256)") {
+		t.Fatalf("maxon's suites were not pinned:\n%s", res.Text)
+	}
+	plain := "function main() returns ExitCode\n\tlet options = TlsClientOptions.create()\n\treturn 0\nend 'main'\n"
+	if res := Convert(filepath.Join(t.TempDir(), "spec.maxon"), plain, specProgram); strings.Contains(res.Text, "setCipherSuites") {
+		t.Fatalf("a program that reads no suite was pinned:\n%s", res.Text)
+	}
+}

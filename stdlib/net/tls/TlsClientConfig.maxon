@@ -17,8 +17,6 @@ let tlsUncompressedPointFormat = 0
 
 let tlsLegacyVersion = 0x0303
 
-let tlsDefaultCipherSuites = TlsCipherSuiteCodeArray from [0x1303, 0x1301, 0x1302, 0xCCA9, 0xCCA8, 0xC02B, 0xC02F, 0xC02C, 0xC030]
-
 let tlsDefaultGroups = TlsGroupCodeArray from [0x001D, 0x0017]
 
 let tlsDefaultKeyShareGroups = TlsGroupCodeArray from [0x001D]
@@ -97,7 +95,7 @@ public type TlsClientConfig
 	end 'create'
 
 	public static function defaults(peerName x509.X509VerifyHost) returns TlsClientConfig
-		return Self{peerName: peerName.clone(), protocols: TlsProtocolArray from [TlsProtocol.tls13, TlsProtocol.tls12], cipherSuites: tlsDefaultCipherSuites.clone(), groups: tlsDefaultGroups.clone(), keyShareGroups: tlsDefaultKeyShareGroups.clone(), signatureAlgorithms: tlsClientDefaultSignatureAlgorithms.clone(), applicationProtocols: TlsProtocolNameArray.create(0), identity: TlsClientIdentity.anonymous}
+		return Self{peerName: peerName.clone(), protocols: TlsProtocolArray from [TlsProtocol.tls13, TlsProtocol.tls12], cipherSuites: tlsDefaultCipherSuites(), groups: tlsDefaultGroups.clone(), keyShareGroups: tlsDefaultKeyShareGroups.clone(), signatureAlgorithms: tlsClientDefaultSignatureAlgorithms.clone(), applicationProtocols: TlsProtocolNameArray.create(0), identity: TlsClientIdentity.anonymous}
 	end 'defaults'
 end 'TlsClientConfig'
 

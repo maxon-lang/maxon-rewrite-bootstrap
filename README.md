@@ -7535,6 +7535,12 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   where maxon's returns the plaintext the record shares), and, for the same reason, `HttpTransport.security()` takes `mutates
   self` where maxon's does not: it reads the stream's settled values, which a TlsStream gives only `mutates`. The replays
   are generic over the endpoints, as a `mutates` parameter of an interface type takes only an interface value here.
+  - The default cipher suites follow the processor, as Go's and BoringSSL's do: AES-GCM first where it has the AES
+    instructions and the carry-less product, ChaCha20 first otherwise, where maxon's put ChaCha20 first everywhere
+    (`tlsSuiteOrder.maxon`); a server on the default order serves a client that puts ChaCha20 first with ChaCha20, as Go's
+    does. `TlsClientOptions.setCipherSuites` and `TlsServerOptions.setCipherSuites` (a `TlsCipherSuiteArray`, at least one)
+    set the suites and their order, which maxon's options cannot; a spec test that prints the suite its handshake settled on
+    is given maxon's order so (`cmd/convert`, tls.go).
   - A `TlsStream` and a `TlsListener` hold a socket, and are linear values as a socket is: `close()` ends them (`destructs
     self`), and throws nothing, as maxon's. A stream holds its socket in a slot it can empty (`TlsTransport`, `open` or
     `closed`), takes it out for each use and puts it back, and closes it at once where maxon's does (a refusal, a failed

@@ -45,3 +45,14 @@ func TestConvertLibraryTlsInterfacesRequireService(t *testing.T) {
 		t.Fatalf("mismatch:\ngot:\n%q\nwant:\n%q", res.Text, want)
 	}
 }
+
+// TestConvertLibraryDefaultSuitesFollowTheProcessor covers the default cipher suites of maxon's TLS: the converted constant
+// is left out, with its comment, and each clone of it becomes a call of the library's function that orders them.
+func TestConvertLibraryDefaultSuitesFollowTheProcessor(t *testing.T) {
+	in := "// The suites.\nlet tlsDefaultCipherSuites = TlsCipherSuiteCodeArray from [0x1303, 0x1301]\n\nfunction make() returns TlsCipherSuiteCodeArray\n\treturn tlsDefaultCipherSuites.clone()\nend 'make'\n"
+	want := "function make() returns TlsCipherSuiteCodeArray\n\treturn tlsDefaultCipherSuites()\nend 'make'\n"
+	res := Convert(filepath.Join(t.TempDir(), "stdlib", "P.maxon"), in, sourceFile)
+	if res.Text != want {
+		t.Fatalf("mismatch:\ngot:\n%q\nwant:\n%q", res.Text, want)
+	}
+}

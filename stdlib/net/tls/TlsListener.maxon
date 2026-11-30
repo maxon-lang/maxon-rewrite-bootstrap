@@ -26,6 +26,11 @@ public type TlsServerOptions
 		settings.protocols = try tlsCheckedProtocols(protocols)
 	end 'setProtocols'
 
+	/// The cipher suites to accept, in order of preference, in place of the defaults; at least one.
+	public function setCipherSuites(mutates self, suites TlsCipherSuiteArray) throws tlserror.TlsError
+		settings.cipherSuites = try tlsCheckedCipherSuites(suites)
+	end 'setCipherSuites'
+
 	/// The ALPN protocols, in order of preference.
 	public function setApplicationProtocols(mutates self, names StringArray) throws tlserror.TlsError
 		settings.applicationProtocols = try tlsCheckedProtocolNames(names)

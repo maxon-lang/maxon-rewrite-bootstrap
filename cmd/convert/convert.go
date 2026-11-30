@@ -92,6 +92,7 @@ func convertProgram(file, src string, kind inputKind, names programNames) Result
 			keepProvidedDeclarations(file, lines)
 			dropTlsSessions(lines)
 			requireServiceOfTlsInterfaces(lines)
+			orderSuitesByHardware(lines)
 		}
 		if root := libraryRoot(file); root != "" {
 			exportDeclarationsNamedElsewhere(lines, namedByOtherModules(root, file))
@@ -115,6 +116,7 @@ func convertProgram(file, src string, kind inputKind, names programNames) Result
 	transformLines(lines, addWarn)
 	if kind == specProgram {
 		lines = rewriteSocketEndings(lines, names.expectsError)
+		lines = pinMaxonSuites(lines)
 	}
 	rewriteFileBuffers(lines)
 	warnIdentityOperators(lines, addWarn)

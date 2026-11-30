@@ -159,7 +159,7 @@ function tls12Negotiate(config TlsServerConfig, hello TlsClientHello, scan TlsEx
 end 'tls12Negotiate'
 
 function tls12ChooseSuite(config TlsServerConfig, hello TlsClientHello) returns Tls12CipherSuite throws TlsHandshakeError
-	for code in config.cipherSuites 'eachSuite'
+	for code in tlsServerSuiteOrder(config.cipherSuites, offered: hello.cipherSuites()) 'eachSuite'
 		let suite = try Tls12CipherSuite.fromRawValue(code) otherwise continue
 		if hello.cipherSuites().contains(code) and tlsSuiteFitsKey(suite, algorithm: config.key.algorithm()) 'usable'
 			return suite
