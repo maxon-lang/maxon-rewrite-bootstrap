@@ -79,7 +79,11 @@ function chachaWrong() returns Count
 			var buffer = bytesFor(6, count: offset as Count)
 			buffer.append(data)
 			buffer.append(bytesFor(3, count: 4))
-			try ChaCha20.xorKeyStreamInPlace(key, nonce: nonce, counter: 1, buffer: buffer, from: offset as Count, until: offset as Count + length) otherwise panic("streamed")
+			let start = offset as Count
+			let finish = start + length
+			// The range is what xorKeyStreamInPlace requires; the test proves it here, as a caller must.
+			if start > finish or finish > buffer.count() then panic("the buffer holds the range")
+			try ChaCha20.xorKeyStreamInPlace(key, nonce: nonce, counter: 1, buffer: buffer, from: start, until: finish) otherwise panic("streamed")
 			if not part(buffer, start: offset as Count, endIndex: offset as Count + length).equals(expected) or not part(buffer, start: 0, endIndex: offset as Count).equals(bytesFor(6, count: offset as Count)) then wrong = try wrong + 1 otherwise panic("out of range")
 		end 'eachOffset'
 	end 'eachLength'
