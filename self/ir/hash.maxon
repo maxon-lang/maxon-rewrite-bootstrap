@@ -70,7 +70,7 @@ end 'lowerAppendLittleEndian'
 // readOrderedWord reads the width bytes at an index of an array as a word, which fails with indexOutOfBounds when they are
 // not all inside it. A word of a constant width of 1, 2, 4 or 8 bytes is read whole where its bytes are inside the array,
 // which every target reads little-endian and unaligned, a big-endian one with its bytes then reversed (orderedBytes), and
-// the entry reads every other and fails.
+// fails where they are not, with no call and no slot, so that the read is a leaf; the entry reads every other word.
 function readOrderedWord(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, args RegList, bigEndian bool) returns Reg
 	let bytes = constantWordBytes(p, ms: ms, module: l.module, e: c.ordered[2])
 	if bytes == 0 then return readOrderedWordByEntry(l, p: p, ms: ms, c: c, args: args, bigEndian: bigEndian)
@@ -81,28 +81,14 @@ function readOrderedWord(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c
 	// Each test is a compare and a branch of its own, not a bool made of both: the first says the index is below the length,
 	// which is below 2^63, so the index of the last byte, the second test, does not wrap.
 	let firstInside = compare(l, op: CmpOp.cmpLt, a: index, b: length, unsigned: true)
-	let result = l.b.f.newSlot(IrKind.kindScalar)
-	let testLast = l.b.newBlock()
-	let whole = l.b.newBlock()
-	let byEntry = l.b.newBlock()
-	let join = l.b.newBlock()
-	l.b.terminate(l.cur, t: newBranch(firstInside, ifTrue: testLast, ifFalse: byEntry))
-	l.cur = testLast
+	failUnless(l, p: p, ms: ms, cond: firstInside, errorCase: ast.errorIndexOutOfBounds)
 	let lastOffset = konst(l, value: try (bytes - 1) as Word otherwise panic("lower: a width of a word past a word"))
 	let last = wrappingBin(l, op: BinOp.binAdd, a: index, b: lastOffset, kind: IrKind.kindScalar)
 	let lastInside = compare(l, op: CmpOp.cmpLt, a: last, b: length, unsigned: true)
-	l.b.terminate(l.cur, t: newBranch(lastInside, ifTrue: whole, ifFalse: byEntry))
-	l.cur = whole
+	failUnless(l, p: p, ms: ms, cond: lastInside, errorCase: ast.errorIndexOutOfBounds)
 	let word = newReg(l, kind: IrKind.kindScalar)
 	emit(l, i: newLoadWord(word, src: src, index: index, width: rawWidthOfBytes(bytes)))
-	let ordered = orderedBytes(l, word: word, bytes: bytes, bigEndian: bigEndian)
-	emit(l, i: newStoreSlot(result, src: ordered, borrow: false))
-	goTo(l, target: join)
-	l.cur = byEntry
-	let read = readOrderedWordByEntry(l, p: p, ms: ms, c: c, args: args, bigEndian: bigEndian)
-	emit(l, i: newStoreSlot(result, src: read, borrow: false))
-	goTo(l, target: join)
-	return fetch(l, slot: result)
+	return orderedBytes(l, word: word, bytes: bytes, bigEndian: bigEndian)
 end 'readOrderedWord'
 
 // orderedBytes is word, the bytes low bytes of a little-endian read, in the order the read names: as it is, or reversed
