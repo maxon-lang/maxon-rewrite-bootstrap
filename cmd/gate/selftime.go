@@ -121,8 +121,8 @@ func selfTimeMain(h host, args []string) error {
 		return err
 	}
 	fmt.Println(record.row())
-	if watch.marked() {
-		fmt.Println(watch.words)
+	if text := watch.text(); text != "" {
+		fmt.Println(text)
 	}
 	return nil
 }

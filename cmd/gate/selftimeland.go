@@ -47,8 +47,8 @@ func (l *landing) timeSelfBuild(ctx context.Context, subject string) string {
 		return "; self compile time NOT recorded, the table is not written: " + firstLine(err)
 	}
 	words := fmt.Sprintf("; self compile C2 %d ms on %s (%.1f ms per 1000 lines of self/)", record.c2.Milliseconds(), record.host, record.millisPerThousandLines())
-	if watch.marked() {
-		words += "; " + watch.words
+	if text := watch.text(); text != "" {
+		words += "; " + text
 	}
 	message := fmt.Sprintf("Self compile time of %s: C2 %d ms on %s", record.commit, record.c2.Milliseconds(), record.host)
 	if err := l.git.commitSelfTimes(ctx, message); err != nil {

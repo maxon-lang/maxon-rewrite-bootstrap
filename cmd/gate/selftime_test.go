@@ -285,16 +285,56 @@ func TestWatchMarksATimeMoreThanThreePercentOverTheMedian(t *testing.T) {
 
 func TestWatchMarksATimePerThousandLinesThatRoseWhileTheTimeDidNot(t *testing.T) {
 	history := []selfTimeRecord{flat(2000), flat(2000), flat(2000)}
-	smaller := flat(2000)
-	smaller.lines = 180000 // 5.6% fewer lines for the same time: 5.9% more per line
+	smaller := flat(2040)
+	smaller.lines = 185000 // 2.6% fewer lines, within the rows' 3%, and 2% more time: 4.8% more per line
 	got := watched(t, smaller, history...)
-	if !got.marked() || strings.Contains(got.cell, "C2 +") || !strings.Contains(got.cell, "ms per 1000 lines +5.") {
+	if !got.marked() || strings.Contains(got.cell, "C2 +") || !strings.Contains(got.cell, "ms per 1000 lines +4.8") {
 		t.Errorf("the cell is %q", got.cell)
 	}
 	bigger := flat(2050)
-	bigger.lines = 200000 // slower by 2.5% but over more lines: faster per line
+	bigger.lines = 195000 // slower by 2.5% but over 2.6% more lines: faster per line
 	if got := watched(t, bigger, history...); got.marked() {
 		t.Errorf("a time within 3%% over more lines was marked: %q", got.cell)
+	}
+}
+
+// The comparison per line is made only with rows of about this many lines of self/: a drop of the line count, as 9ca14809's 6%,
+// has the watch say it skipped that comparison, and C2's time keeps its rule.
+func TestWatchComparesTheTimePerLineOnlyWithRowsOfAboutTheSameLines(t *testing.T) {
+	history := []selfTimeRecord{flat(2000), flat(2000), flat(2000), flat(2000), flat(2000)}
+	withLines := func(ms, lines int) selfTimeRecord {
+		r := flat(ms)
+		r.lines = lines
+		return r
+	}
+	// Lines steady: the time per line is watched as it is, and 2.5% fewer lines for 2.5% more time is 5.1% more per line.
+	steady := watched(t, withLines(2050, 185250), history...)
+	if !steady.marked() || strings.Contains(steady.cell, "C2 +") || !strings.Contains(steady.cell, "ms per 1000 lines +5.1") || steady.note != "" {
+		t.Errorf("steady lines: the cell is %q, the note %q", steady.cell, steady.note)
+	}
+	// A 6.3% drop of the lines with C2 faster: nothing is marked, and the line says the per-line watch was skipped.
+	dropped := watched(t, withLines(1900, 178000), history...)
+	if dropped.marked() || dropped.note != "line count changed, per-line watch skipped" || dropped.text() != dropped.note {
+		t.Errorf("a drop of the lines: marked %v (%q), the note %q", dropped.marked(), dropped.cell, dropped.note)
+	}
+	// C2 4% over, lines steady: marked, and over both.
+	slow := watched(t, flat(2080), history...)
+	if !slow.marked() || slow.cell != "C2 +4.0%, ms per 1000 lines +4.0%" || slow.note != "" {
+		t.Errorf("C2 4%% over: the cell is %q, the note %q", slow.cell, slow.note)
+	}
+	// C2 4% over after a drop of the lines: marked for C2 alone, and its words say the per-line watch was skipped.
+	both := watched(t, withLines(2080, 178000), history...)
+	if both.cell != "C2 +4.0%" || !strings.Contains(both.words, "WATCH: C2 took 2080 ms, 4.0% over the median 2000 ms") || !strings.Contains(both.words, "line count changed, per-line watch skipped") {
+		t.Errorf("C2 4%% over after a drop: the cell is %q, the words %q", both.cell, both.words)
+	}
+	// Rows of the old size count when three of the last five are of about the new size: two such rows are not enough.
+	mixed := []selfTimeRecord{withLines(2000, 178000), withLines(2000, 178000), flat(2000), flat(2000), flat(2000)}
+	if got := watched(t, withLines(2000, 178000), mixed...); got.note == "" {
+		t.Errorf("two rows of the new size were compared per line: %+v", got)
+	}
+	mixed[2].lines = 178000
+	if got := watched(t, withLines(2000, 178000), mixed...); got.note != "" || got.marked() {
+		t.Errorf("three rows of the new size were not compared per line: %+v", got)
 	}
 }
 

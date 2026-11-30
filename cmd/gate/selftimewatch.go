@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 	"time"
@@ -19,6 +20,15 @@ const (
 	watchMinRows = 3
 	// watchPercent is how far over the median C2's time, or C2's time per thousand lines of self/, may be before the row is marked.
 	watchPercent = 3.0
+	// watchLinesPercent is how far from the row's line count another row's may be for the two to be compared per line: the time
+	// of a build follows the size of self/, so a row of a much smaller or larger self/ says little of the time per line: 9ca14809
+	// dropped 6% of the lines, and the median per line of the rows before it is of a self/ that is gone.
+	watchLinesPercent = 3.0
+	// watchMinLineRows is how many of the last watchRows rows must have a line count within watchLinesPercent of the row's for the
+	// time per line to be compared; with fewer, only C2's time is, and the row says that the per-line watch was skipped.
+	watchMinLineRows = 3
+	// perLineSkipped is what the watch says of a row whose line count no longer matches the rows before it.
+	perLineSkipped = "line count changed, per-line watch skipped"
 	// linesPerThousand is what the lines of self/ are divided by for the time per thousand lines.
 	linesPerThousand = 1000
 )
@@ -40,9 +50,20 @@ type selfTimeWatch struct {
 	cell string
 	// words say the same in a sentence, which the landing's line carries.
 	words string
+	// note is what the watch did not do, said for a row that it did not mark too: the per-line watch skipped.
+	note string
 }
 
 func (w selfTimeWatch) marked() bool { return w.cell != "" }
+
+// text is what the landing's line and the output of `gate selftime` say of the watch: its words when the row is marked (which
+// carry the note), the note alone when only that is to be said, and nothing otherwise.
+func (w selfTimeWatch) text() string {
+	if w.marked() {
+		return w.words
+	}
+	return w.note
+}
 
 // median is the middle of the values, the mean of the two in the middle for an even count. It is 0 for none.
 func median(values []float64) float64 {
@@ -61,7 +82,10 @@ func median(values []float64) float64 {
 func percentOver(value, base float64) float64 { return (value/base - 1) * 100 }
 
 // watchSelfTime compares the record with the last watchRows rows of its machine that have a C2 time and lines, in the order the
-// table has them, leaving out the row of the record's own commit, which the record replaces.
+// table has them, leaving out the row of the record's own commit, which the record replaces. C2's time is compared with the median
+// of all of them. The time per thousand lines is compared only with the rows whose line count is within watchLinesPercent of the
+// record's, and only when watchMinLineRows of them are: after a change of the size of self/ the rows before it are of another
+// size, and the watch then says it skipped the per-line comparison, where C2's time is still held to its rule.
 func watchSelfTime(rows []selfTimeRow, record selfTimeRecord) selfTimeWatch {
 	if record.c2 == 0 || record.lines == 0 {
 		return selfTimeWatch{}
@@ -79,26 +103,36 @@ func watchSelfTime(rows []selfTimeRow, record selfTimeRecord) selfTimeWatch {
 	var times, perThousand []float64
 	for _, row := range history {
 		times = append(times, row.c2)
-		perThousand = append(perThousand, row.c2/(float64(row.lines)/linesPerThousand))
+		if math.Abs(percentOver(float64(row.lines), float64(record.lines))) <= watchLinesPercent {
+			perThousand = append(perThousand, row.c2/(float64(row.lines)/linesPerThousand))
+		}
 	}
 	c2, perKiloline := record.millis(), record.millisPerThousandLines()
-	medianTime, medianPer := median(times), median(perThousand)
-	timeRise, perRise := percentOver(c2, medianTime), percentOver(perKiloline, medianPer)
+	medianTime := median(times)
+	timeRise := percentOver(c2, medianTime)
 
 	var cells, words []string
 	if timeRise > watchPercent {
 		cells = append(cells, fmt.Sprintf("C2 +%.1f%%", timeRise))
 		words = append(words, fmt.Sprintf("C2 took %.0f ms, %.1f%% over the median %.0f ms", c2, timeRise, medianTime))
 	}
-	if perRise > watchPercent {
+	note := ""
+	if len(perThousand) < watchMinLineRows {
+		note = perLineSkipped
+	} else if medianPer := median(perThousand); percentOver(perKiloline, medianPer) > watchPercent {
+		perRise := percentOver(perKiloline, medianPer)
 		cells = append(cells, fmt.Sprintf("ms per 1000 lines +%.1f%%", perRise))
-		words = append(words, fmt.Sprintf("C2 took %.1f ms per 1000 lines of self/, %.1f%% over the median %.1f", perKiloline, perRise, medianPer))
+		words = append(words, fmt.Sprintf("C2 took %.1f ms per 1000 lines of self/, %.1f%% over the median %.1f of the %d rows of about this many lines", perKiloline, perRise, medianPer, len(perThousand)))
 	}
 	if len(cells) == 0 {
-		return selfTimeWatch{}
+		return selfTimeWatch{note: note}
+	}
+	if note != "" {
+		words = append(words, note)
 	}
 	return selfTimeWatch{
 		cell:  strings.Join(cells, ", "),
 		words: fmt.Sprintf("WATCH: %s (medians of the last %d rows of %s, over %.0f%% is marked)", strings.Join(words, "; "), len(history), record.host, watchPercent),
+		note:  note,
 	}
 }
