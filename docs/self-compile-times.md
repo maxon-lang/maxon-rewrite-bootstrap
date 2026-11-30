@@ -197,6 +197,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-29 | d5e87165 | interp: a service's record lives until it has completed, not only until its last drop | 173853 | 2034 | 2131 | 1929 | 7286583 | 652.1 | 678.3 | desky x64-windows | C2 +3.4%, ms per 1000 lines +3.4% | 1417 |
 | 2026-11-29 | 3ee9acd1 | The page heap counts its creation as its last release pass, so a process's first page free no longer makes an aged pass at once: from a clock word of zero it aged the run just freed, and a first HeapStats.scavenge() gave back pages free at no pass the program saw, slab-sharding.a-parked-span-still-reaches-the-scavenger's exit 2 on macos-arm64 CI (caught by the probe of cloud/scavenger-probe, run 46372777237) | 173853 | 1446 | 1458 | 1297 | 6983336 | 656.6 | — | joyces-macbook-pro.local arm64-macos | C2 +3.2%, ms per 1000 lines +3.0% | 888 |
 | 2026-11-29 | ada9c6c3 | tests: a child's arguments are the library's StringArray, as Configuration.arguments is declared | 174065 | 2350 | 3957 | 1937 | 7297399 | 651.0 | 675.2 | desky x64-windows | C2 +3.8%, ms per 1000 lines +3.7% | 1403 |
+| 2026-11-30 | 4ff603b8 | cown and when leave the language | 173196 | 2290 | 2259 | 1988 | 7254071 | 648.4 | 672.6 | desky x64-windows | C2 +6.5%, ms per 1000 lines +7.0% | 1347 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
