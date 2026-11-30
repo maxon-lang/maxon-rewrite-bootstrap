@@ -270,9 +270,11 @@ function callValue(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 		return ast.noType
 	end 'notFunction'
 	let n = ast.funcParamCount(ms.types, reads: p.types, t: t)
+	let named = functionOfValue(c, p: p, ms: ms, e: callee)
 	var specs = ast.ParamSpecList.create(0)
 	for i in 0 upto n 'params'
 		specs.push(ast.ParamSpec.make("{i + 1}", ty: ast.funcParamType(ms.types, reads: p.types, t: t, index: i), conv: ast.funcParamConv(ms.types, reads: p.types, t: t, index: i)))
+		if named != ast.noFunc then specs[i].brand = valueParamBrand(p, ms: ms, fn: named, index: i)
 	end 'params'
 	let argsRef = ast.callExprArgsRef(ms.tree(), id: call)
 	let given = ms.tree().listLen(argsRef)

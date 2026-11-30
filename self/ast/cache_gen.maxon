@@ -1883,6 +1883,7 @@ function storeLocalEntry(mutates w table.CacheWriter, v LocalEntry)
 	w.word8(v.captureConv.ordinal as table.Word64)
 	w.word64(v.slot as table.Word64)
 	w.word64(v.brand as table.Word64)
+	w.word64(v.fn as table.Word64)
 end 'storeLocalEntry'
 
 extension LocalEntry
@@ -1902,7 +1903,8 @@ extension LocalEntry
 		let theCaptureConv = Convention.allCases[r.word8() as Count]
 		let theSlot = try (r.int64() as SlotIndex) otherwise panic("cache: a stored SlotIndex is out of its range")
 		let theBrand = r.word64() as Brand
-		return LocalEntry{id: theId, name: theName, ty: theTy, isVar: theIsVar, isParam: theIsParam, isSelf: theIsSelf, projected: theProjected, paramIndex: theParamIndex, conv: theConv, definedAt: theDefinedAt, deferredField: theDeferredField, isCapture: theIsCapture, captureConv: theCaptureConv, slot: theSlot, brand: theBrand}
+		let theFn = try (r.word64() as FuncID) otherwise panic("cache: a stored FuncID is out of its range")
+		return LocalEntry{id: theId, name: theName, ty: theTy, isVar: theIsVar, isParam: theIsParam, isSelf: theIsSelf, projected: theProjected, paramIndex: theParamIndex, conv: theConv, definedAt: theDefinedAt, deferredField: theDeferredField, isCapture: theIsCapture, captureConv: theCaptureConv, slot: theSlot, brand: theBrand, fn: theFn}
 	end 'cacheLoad'
 end 'LocalEntry'
 

@@ -1072,6 +1072,7 @@ function declareLet(mutates c Checker, p ast.Project, ms ast.ModuleState, s ast.
 	c.typing.nodeLocals.insert(s as Count, value: local)
 	if ms.tree().kindOf(s) == ast.NodeKind.letStmt 'let'
 		c.typing.locals[local as Count].brand = brandOf(c, p: p, ms: ms, e: ast.letStmtInit(ms.tree(), id: s))
+		if not isVar then c.typing.locals[local as Count].fn = functionOfValue(c, p: p, ms: ms, e: ast.letStmtInit(ms.tree(), id: s))
 	end 'let'
 	return local
 end 'declareLet'
