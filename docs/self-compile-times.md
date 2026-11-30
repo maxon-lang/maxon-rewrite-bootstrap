@@ -240,6 +240,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | c5869d22 | opt: an index proven at most the length less a constant is below the length by that constant, so the second test of a read of an ordered word after the library's fit test is decided and its branches fold away | 177188 | 2589 | 2660 | 2563 | 7374071 | 668.4 | 692.8 | eric-pc x64-windows |  | 1851 |
 | 2026-11-30 | 3f2f2c64 | An implements clause that names one of maxon's literal markers is refused for the raw memory surface, so the spec tests of a record that takes the array's surface by one are skipped with its reason | 177195 | 1874 | 1923 | 1893 | 7375159 | 674.4 | 699.7 | desky x64-windows |  | 1339 |
 | 2026-11-30 | 52477816 | abigen: libSystem's poll is listed among macOS's imports, unused yet, so one renewal of the seed binds it | 177196 | 1349 | 1373 | 1325 | 7148392 | 676.3 | — | joyces-macbook-pro.local arm64-macos |  | 896 |
+| 2026-11-30 | e0b57148 | opt: a loop of several chains of working words is repeated by the chains' length together, so SHA-512's rounds leave no move on the way back | 177226 | 2600 | 2633 | 2604 | 7376439 | 664.2 | 690.0 | eric-pc x64-windows |  | 1858 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
