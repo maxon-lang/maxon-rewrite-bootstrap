@@ -90,11 +90,7 @@ func convertProgram(file, src string, kind inputKind, names programNames) Result
 		dropBuiltinDeclarations(lines)
 		if libraryRoot(file) != "" {
 			keepProvidedDeclarations(file, lines)
-			// The sessions go first, so that what only a hand-written member calls is kept for the hand-written file.
 			dropTlsSessions(lines)
-			dropHandWrittenMembers(file, lines)
-			dropLibraryMerges(lines)
-			closeOpenRanges(lines)
 		}
 		if root := libraryRoot(file); root != "" {
 			exportDeclarationsNamedElsewhere(lines, namedByOtherModules(root, file))
@@ -116,9 +112,6 @@ func convertProgram(file, src string, kind inputKind, names programNames) Result
 	}
 	dropDiscardsOfExistingValues(lines, names, addWarn)
 	transformLines(lines, addWarn)
-	if kind == sourceFile {
-		narrowStatusNumbers(lines)
-	}
 	if kind == specProgram {
 		lines = rewriteSocketEndings(lines, names.expectsError)
 	}

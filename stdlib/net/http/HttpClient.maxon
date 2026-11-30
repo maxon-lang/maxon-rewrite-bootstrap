@@ -1,3 +1,9 @@
+// maxon's stdlib/HttpClient.maxon, written here. A socket and a TLS stream are linear values here, which every path closes,
+// where maxon's close when they die: send closes its transport on each path, and secureTransportOver hands the connection to
+// the handshake, which closes it where it fails (TlsClient.over). An informational status (1xx) is never a response's here,
+// so HttpStatusNumber starts at 200, where maxon's starts at 100 (README, "Where it differs from Maxon"). The names, the
+// behaviour and the messages are maxon's.
+
 /// HTTP/1.1 client for making HTTP and HTTPS requests.
 /// @category Network
 /// HTTP client errors. `tlsFailed` carries the `TlsError` of a handshake or a TLS session that failed.
@@ -297,6 +303,31 @@ end 'HttpClientLimits'
 /// A response body is framed by `Transfer-Encoding`, then `Content-Length`, and is otherwise read
 /// until the server closes the connection; over TLS that close must be a close_notify.
 public type HttpClient
+	/// Send an HTTP request and return the response. Throws `timedOut` past `limits.timeoutMs` and
+	/// `bodyTooLarge` past `limits.maxBodyBytes`. An https URL is fetched over TLS under `tls`, and
+	/// a failure of its handshake or session is `tlsFailed`.
+	public static function send(request HttpRequest, limits HttpClientLimits = HttpClientLimits.create(), tls tls.TlsClientOptions = tls.TlsClientOptions.create()) returns HttpResponse throws HttpError
+		let start = Clock.nowMs()
+		let target = try httpConnectTargetOf(request.url())
+		let rawRequest = httpBuildRequest(request, target: target)
+		let connectBudgetMs = try remainingBudget(start, timeoutMs: limits.timeoutMs)
+		let client = try net.TcpClient.connect(target.host, port: target.port, deadlineMs: connectBudgetMs) otherwise (cause) 'connFail'
+			throw HttpError.timedOut if cause == net.NetworkError.timedOut else HttpError.connectFailed
+		end 'connFail'
+		var transport = try transportOver(client, target: target, tls: tls, start: start, timeoutMs: limits.timeoutMs)
+		try boundByTheDeadline(transport, start: start, timeoutMs: limits.timeoutMs) otherwise (cause) 'spent'
+			transport.close()
+			throw cause
+		end 'spent'
+		var inbound = stream.StreamReader.over(transport)
+		let response = try exchangeOver(inbound, request: request, rawRequest: rawRequest, limits: limits) otherwise (cause) 'failed'
+			inbound.source.close()
+			throw cause
+		end 'failed'
+		inbound.source.close()
+		return response
+	end 'send'
+
 	/// Perform an HTTP GET request.
 	public static function get(url String) returns HttpResponse throws HttpError
 		let request = try HttpRequest.create(HttpMethod.get, url: url)
@@ -357,6 +388,56 @@ function clientWriteFault(cause HttpTransportFault) returns HttpError
 	end 'which'
 end 'clientWriteFault'
 
+function clientHandshakeFault(error tlserror.TlsError) returns HttpError
+	return match error 'error'
+		timedOut or
+		handshakeTimedOut gives HttpError.timedOut
+		resolveFailed or
+		connectFailed or
+		bindFailed or
+		acceptFailed or
+		acceptInterrupted or
+		sendFailed or
+		recvFailed or
+		connectionClosed or
+		truncated or
+		closed or
+		handshakePending or
+		trustStoreUnavailable or
+		entropyUnavailable or
+		invalidConfiguration or
+		invalidCertificate or
+		invalidPrivateKey or
+		invalidPem or
+		certificateRejected or
+		protocolError or
+		peerAlert or
+		peerAlertUnrecognised gives HttpError.tlsFailed(error.clone())
+	end 'error'
+end 'clientHandshakeFault'
+
+function transportOver(consumes client net.TcpClient, target HttpConnectTarget, tls tls.TlsClientOptions, start InstantMs, timeoutMs HttpExchangeDeadlineMs) returns HttpTransport throws HttpError
+	match target.scheme 'scheme'
+		http then return HttpTransport.plain(client)
+		https then return try secureTransportOver(client, target: target, tls: tls, start: start, timeoutMs: timeoutMs)
+	end 'scheme'
+end 'transportOver'
+
+// The handshake closes the connection where it fails, and so does a budget already spent.
+function secureTransportOver(consumes client net.TcpClient, target HttpConnectTarget, tls tls.TlsClientOptions, start InstantMs, timeoutMs HttpExchangeDeadlineMs) returns HttpTransport throws HttpError
+	var options = tls.clone()
+	try options.setApplicationProtocols([HttpApplicationProtocol]) otherwise panic("HttpClient: `{HttpApplicationProtocol}` is a usable ALPN protocol name")
+	let budgetMs = try remainingBudget(start, timeoutMs: timeoutMs) otherwise (cause) 'spent'
+		try client.close() otherwise ignore
+		throw cause
+	end 'spent'
+	options.capHandshakeDeadline(budgetMs)
+	let stream = try tls.TlsClient.over(client, host: target.host, options: options) otherwise (error) 'refused'
+		throw clientHandshakeFault(error)
+	end 'refused'
+	return HttpTransport.secure(stream)
+end 'secureTransportOver'
+
 function exchangeOver(mutates inbound HttpTransportReader, request HttpRequest, rawRequest String, limits HttpClientLimits) returns HttpResponse throws HttpError
 	try inbound.source.send(rawRequest) otherwise (cause) 'sendFail'
 		throw clientWriteFault(cause)
@@ -369,6 +450,14 @@ function remainingBudget(start InstantMs, timeoutMs HttpExchangeDeadlineMs) retu
 	if leftMs == 0 then throw HttpError.timedOut
 	return try leftMs as net.SocketDeadlineMs otherwise panic("out of range")
 end 'remainingBudget'
+
+// A `TcpClient` deadline counts from the call that sets it, so both are set once, to what is left of the
+// exchange's budget.
+function boundByTheDeadline(mutates transport HttpTransport, start InstantMs, timeoutMs HttpExchangeDeadlineMs) throws HttpError
+	let remainingMs = try remainingBudget(start, timeoutMs: timeoutMs)
+	try transport.setReadDeadline(remainingMs) otherwise panic("HttpClient: a connection it just opened is not closed")
+	try transport.setWriteDeadline(remainingMs) otherwise panic("HttpClient: a connection it just opened is not closed")
+end 'boundByTheDeadline'
 
 function exceedsCap(cap HttpBodyCap, bodyBytes BytePos) returns bool
 	return match cap 'which'

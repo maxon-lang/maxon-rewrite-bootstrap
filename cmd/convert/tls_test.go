@@ -5,10 +5,8 @@ import (
 	"testing"
 )
 
-// TestConvertLibraryHttpRules covers the rules maxon's HTTP files need: what runs a TLS session is left out, with what only it
-// reached; a merged region is the value itself; an open range pattern
-// takes the bounds of the matched parameter's typealias; and a hand-written member goes.
-func TestConvertLibraryHttpRules(t *testing.T) {
+// TestConvertLibraryTrustStore covers what names a trust store in a library file: it is left out, with what only it reached.
+func TestConvertLibraryTrustStore(t *testing.T) {
 	cases := []struct{ name, file, in, want string }{
 		{
 			name: "a trust store's case, its arms and the functions that name it go",
@@ -21,18 +19,6 @@ func TestConvertLibraryHttpRules(t *testing.T) {
 			file: "P.maxon",
 			in:   "public function certificates(installed TrustStore) returns Count\n\treturn 0\nend 'certificates'\n\npublic function kept() returns Count\n\treturn 1\nend 'kept'\n",
 			want: "public function kept() returns Count\n\treturn 1\nend 'kept'\n",
-		},
-		{
-			name: "a merge is its value, an open range its typealias's bound",
-			file: "R.maxon",
-			in:   "public typealias Number = int(100 to 999)\n\nfunction of(number Number, b ByteArray, part ByteArray) returns Count\n\tb.append(merge part)\n\treturn match number 'n'\n\t\tmin upto 200 gives 1\n\t\t200 to max gives 2\n\tend 'n'\nend 'of'\n",
-			want: "public typealias Number = int(100 to 999)\n\nfunction of(number Number, b ByteArray, part ByteArray) returns Count\n\tb.append(part)\n\treturn match number 'n'\n\t\t100 upto 200 gives 1\n\t\t200 to 999 gives 2\n\tend 'n'\nend 'of'\n",
-		},
-		{
-			name: "a hand-written member goes",
-			file: "HttpClient.maxon",
-			in:   "public type HttpClient\n\tpublic static function send() returns Count\n\t\treturn 1\n\tend 'send'\nend 'HttpClient'\n",
-			want: "public type HttpClient\nend 'HttpClient'\n",
 		},
 	}
 	root := filepath.Join(t.TempDir(), "stdlib")

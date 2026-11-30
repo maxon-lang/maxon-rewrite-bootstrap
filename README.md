@@ -882,13 +882,14 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   (`filepath/managedDirectory.maxon`). `heap/HeapStats.maxon` has every reading of the heap's counters, and leaves out what has
   no counterpart (see "Where it differs from Maxon"): `HeapCensusMode`, `SlabUsage`, `SlabCensus`, `slab()`, `census(mode)` and the raw
   allocations. The rules of `cmd/convert` that acted on them went with them (`extendedBuiltinRecords`, `extendedBuiltinEnums`,
-  `builtinParamTypes`, `fileEndings`, `localsHidingModules`, `dropUnprovidedMembers` and the split machinery, `--split`). The one
-  file of the listing that is still converted is `http/HttpClient.maxon` (TLS is
-  not brought over, so `secureTransportOver`, `clientHandshakeFault` and the TLS options are absent, and its `send` is written by
-  hand beside it in `http/clientSend.maxon`, which folds into it when it graduates), with `Testing.maxon`, of which only `TestFailure` is
-  kept (`providedDeclarations`). The HTTP client's rules are the TLS
-  rules (`tlsCases`, `tlsSessionTypes`), `handWrittenMembers`, `statuses.go`'s narrowing of the status numbers and the
-  conversion of a `StringBuilder` that only gathers text into a String (`builders.go`), which the spec conversion uses as well.
+  `builtinParamTypes`, `fileEndings`, `localsHidingModules`, `dropUnprovidedMembers` and the split machinery, `--split`). `http/HttpClient.maxon` graduated last of the
+  HTTP files, written by hand from maxon's (its `send` folded in from the `clientSend.maxon` that held it, and its https
+  path, `secureTransportOver` and `clientHandshakeFault`, with it), and the rules that only it needed went with it
+  (`handWrittenMembers`, `statuses.go`'s narrowing of the status numbers, the merge and open-range rules of `tls.go`). What is
+  still converted is the TLS helpers of `net/tls` that `stdlib/files.txt` lists without `graduated`, and `Testing.maxon`, of
+  which only `TestFailure` is kept (`providedDeclarations`); the trust store's rule (`tlsSessionTypes`) stays for the files
+  of maxon's TLS that name it. The conversion of a `StringBuilder` that only gathers text into a String (`builders.go`) stays
+  for the spec conversion.
   What the spec conversion still uses of what the graduated files needed: the five
   types written with `Mx` where a program runs a child through the library (`libraryBesideBuiltins`, `besideBuiltinPrefix`,
   `libraryOnlySubprocessTypes`), `WaitDeadlineMs` as a `Count` (`typeNamesHere`), maxon's `withIterator()` loop as
@@ -4680,8 +4681,9 @@ can say where it comes from and how to get it back. Every copy decision goes thr
   only they reach the code after it. In a generic body a `T` without the bound
   is such a type, so code that lets a `T` die writes `where T implements Droppable`. At a `return`, a `break` or a
   `continue` that leaves a local holding such a value, `minimaxon fix` (kind `ending`) writes the call that ends it before
-  the exit, where its type has one way to end it that takes nothing: its one destructor without parameters, or, for a
-  record without destructors, that of its one part that cannot be dropped (`h.file.close()`), a destructor that throws
+  the exit, where its type has one way to end it that takes nothing: its one destructor without parameters, its `close`
+  where it has other destructors without parameters too (a `TlsStream`'s `closeAfterDraining`), or, for a record without
+  destructors, that of its one part that cannot be dropped (`h.file.close()`), a destructor that throws
   called `try ... otherwise ignore`. The exit's own line takes the call before it, and the handler of a `try` on one line
   (`otherwise return 1`) becomes a block that ends the value and then leaves. A return whose own value reads the local
   (`return exchange(listener)`) takes the value into a local first (`let listenerResult = exchange(listener)`), ends the
@@ -7511,7 +7513,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   TlsError)`, and the stream module is below the tls module, whose streams are its sources. A program names them bare, as any
   public name of the library; the library's other modules write `tlserror.TlsError`. `TlsError`'s `certificateRejected`
   names the `x509` module's `X509VerifyError`.
-- **TLS is maxon's, but for its sockets, its peer's refusal, its system roots and https.** `stdlib/net/tls` has maxon's
+- **TLS is maxon's, but for its sockets, its peer's refusal, its system roots and an HTTPS server.** `stdlib/net/tls` has maxon's
   record layer and codecs, converted from `helpers/tls` (the cipher suites, the record protections and the record layer,
   the handshake wire, extensions and messages, the transcript, the key exchange, the TLS 1.2 PRF and the TLS 1.3 key
   schedule; `TlsRecordLayer.maxon`, `TlsRecordProtection.maxon` and `TlsExtensionScan.maxon` written by hand from maxon's),
@@ -7538,10 +7540,18 @@ the checker reports where Maxon's parser does, as it needs the type of the value
     `trustStoreUnavailable` once it is dialled; a program gives a client or a listener its roots, maxon's
     `RootCertificates` (`stdlib/net/tls/RootCertificates.maxon`). A converted file of the library leaves out what names the
     trust store (`cmd/convert`, tls.go).
-  - An `https` URL is refused with `HttpError.unsupportedScheme`, once its connection is made, where maxon's would begin its
-    handshake: the HTTP transport here is a plain connection, and one that holds either a `TcpClient` or a `TlsStream` is not
-    written yet (HttpClient's https path is left out with its hand-written members, `cmd/convert`, handwritten.go). The
-    `tlsFailed` cases of `HttpError` and `HttpServerError` are kept, for when it comes.
+  - maxon's `HttpTransport` is a union of a `TcpClient` and a `TlsStream`; here it is a record whose one field is that union
+    with an empty case (`HttpTransportLink`), which each method takes out by an exchange, uses and puts back, since a method
+    may not exchange its own `self` and a match may not take apart a value with destructors. `HttpTransport.plain` and
+    `HttpTransport.secure` make one, as maxon's cases do; its `close` and `closeAfterDraining` are its destructors, and
+    `security()` is `mutates`, as a `TlsStream`'s settled values are.
+  - A `TlsStream` has maxon's two closes as its destructors: `close`, and `closeAfterDraining`, which an HTTP transport
+    takes, and which shuts its sending and reads what the peer still sends, for a bounded time, before it closes, so that
+    the close does not reset what the peer has not read. Where a program lets a stream die, `minimaxon fix` writes its
+    `close`, the one it picks where a type has more than one destructor that takes nothing.
+  - `HttpServer.bindTls` is not written yet: a connection of the server here is a service that reads its socket by
+    readiness, without waiting (`readAvailableInto`), and sends a file by the system's `sendfile`, where a `TlsStream` reads
+    and handshakes by waiting, as maxon's connections do on a green thread of their own.
 - **The HTTP server is minimaxon's own design, not maxon's** (`stdlib/net/http`). `HttpServer.bind(host, port:)`
   gives a linear server that `close()` or `serve(handler, config:)` ends, `config` a `ServerConfig.create()` where it is left
   out; `serve` gives an `HttpServing`, which holds the owner of the accept loop, so it cannot be dropped: a program ends it

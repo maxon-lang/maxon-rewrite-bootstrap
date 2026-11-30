@@ -46,12 +46,11 @@ declare, delete the entries, and prove that converting what stays (each file of 
 `collections/` have graduated, and so have the files at the library's root (the `core`'s `Interfaces.maxon`, `Hash.maxon`,
 `Hasher.maxon`, `PrimitiveExtensions.maxon` and `StringHash.maxon`, `_helpers/ByteOrder.maxon` and `math/Math.maxon`), and
 the complete files of `system/` (`Clock.maxon`, `Sleep.maxon`, `Directory.maxon`, `Process.maxon`, `Subprocess.maxon`,
-`osErrorCodes.maxon`, `fileWriter.maxon`), and `net/` but for `HttpClient.maxon` (`urlHelpers.maxon`, `URL.maxon`, `TcpClient.maxon`,
+`osErrorCodes.maxon`, `fileWriter.maxon`), and `net/` (`urlHelpers.maxon`, `URL.maxon`, `TcpClient.maxon`,
 `TcpListener.maxon`, `httpHelpers.maxon`), and so have `File.maxon`, `FilePath.maxon` (with `core/FilePath.maxon`,
 the core's half) and `HeapStats.maxon` of `system/`, and maxon's `helpers/string/unicodeCategory.maxon` and `helpers/string/grapheme.maxon` (in
-`text/characterset` and `text/unicode`; the generated `unicodeCategory_gen.maxon` that the first replaced is gone): what is still
-converted is `HttpClient.maxon` of `net/http/` (its
-`send` is written by hand in `clientSend.maxon`, which folds into it when it graduates) and `Testing.maxon`, of which only `TestFailure` is kept
+`text/characterset` and `text/unicode`; the generated `unicodeCategory_gen.maxon` that the first replaced is gone): `HttpClient.maxon` of `net/http/` has graduated too: what is still
+converted is the TLS helpers of `net/tls` that `files.txt` lists without `graduated`, and `Testing.maxon`, of which only `TestFailure` is kept
 (`providedDeclarations`). `split.txt`'s routes of the graduated
 files (`String.maxon`, `Array.maxon`, `FilePath.maxon` and `Pid` out of `Subprocess.maxon`) stay as the record, and nothing reads them. A rule can have a user that coverage of the files only shows when
 the spec conversion is run too (`dropBufferCStrings`, which `Process.maxon` needed and a spec test still does, and
