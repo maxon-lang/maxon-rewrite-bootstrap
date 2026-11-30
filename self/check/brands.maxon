@@ -22,6 +22,17 @@ function brandOfAlias(p ast.Project, ms ast.ModuleState, ref ast.DeclRef) return
 	return ast.brandOfDecl(ref)
 end 'brandOfAlias'
 
+// declareElemBrand records the brand of the elements of the typealias ad, which ref declares, where it is a brand whose
+// instance writes its element through a typealias that is one (ast.ModuleTables.elemBrands).
+function declareElemBrand(p ast.Project, mutates ms ast.ModuleState, ad ast.AliasDecl, ref ast.DeclRef)
+	if ad.instance == 0 or ast.typeRefIsTuple(ms.tree(), id: ad.instance) then return
+	let args = ast.typeRefTypeArgsRef(ms.tree(), id: ad.instance)
+	if ms.tree().listLen(args) == 0 or brandOfAlias(p, ms: ms, ref: ref) == ast.noBrand then return
+	let target = brandTarget(p, ms: ms, b: ast.brandOfDecl(ref))
+	let elem = brandOfTypeRef(p, ms: ms, tr: ms.tree().listAt(args, index: 0) as ast.NodeID, t: ast.typeArgAt(ms.types, reads: p.types, t: target, index: 0))
+	if elem != ast.noBrand then ms.tables.setElemBrand(ref.ordinal, b: elem)
+end 'declareElemBrand'
+
 // brandOf is the brand that the value of the expression e carries, as maxon's values carry theirs: a local's, a field's or a
 // payload's as declared, a call's result as its function declares it, a `Self` result as its receiver's, and the target of a
 // cast to a typealias. A literal, an instance written out and a merge of values that carry none carry noBrand.
@@ -41,6 +52,13 @@ function brandOf(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID) ret
 	if k == ast.NodeKind.tryExpr then return brandOf(c, p: p, ms: ms, e: ast.tryExprE(ms.tree(), id: e))
 	return ast.noBrand
 end 'brandOf'
+
+// elemBrand is the brand of the elements of the value of collection, whose elements are of type elem: the brand its
+// typealias records for them (ast.elemBrandOf).
+function elemBrand(c Checker, p ast.Project, ms ast.ModuleState, collection ast.NodeID, elem ast.TypeID) returns ast.Brand
+	if not ast.mayCarryBrand(p.types, t: elem) then return ast.noBrand
+	return ast.elemBrandOf(p, ms: ms, b: brandOf(c, p: p, ms: ms, e: collection))
+end 'elemBrand'
 
 // joinBrands is the brand of a merge of a value of brand a and one of brand b: the one that either carries, where the other
 // carries none or the same.
@@ -199,13 +217,26 @@ function writesSelf(t ast.Tree, tr ast.NodeID) returns bool
 	return ast.typeRefName(t, id: tr) == "Self"
 end 'writesSelf'
 
-// paramBrand is the brand that the parameter spec of the function call calls takes: its own, or, for a `Self` parameter,
-// the brand of the value the method is called on, the left operand of a comparison.
+// paramBrand is the brand that the parameter spec of the function call calls takes: its own, for a `Self` parameter the
+// brand of the value the method is called on, the left operand of a comparison, and for the element an array's built-in
+// takes, the brand of the receiver's elements.
 function paramBrand(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, spec ast.ParamSpec) returns ast.Brand
-	if spec.brand != ast.noBrand or not spec.takesSelf then return spec.brand
+	if spec.brand != ast.noBrand then return spec.brand
+	if not spec.takesSelf then return elementParamBrand(c, p: p, ms: ms, call: call, spec: spec)
 	if ms.tree().kindOf(call) == ast.NodeKind.binaryExpr 'operator'
 		return brandOf(c, p: p, ms: ms, e: ast.binaryExprL(ms.tree(), id: call))
 	end 'operator'
 	if ms.tree().kindOf(call) == ast.NodeKind.callExpr then return receiverBrand(c, p: p, ms: ms, call: call)
 	return ast.noBrand
 end 'paramBrand'
+
+// elementParamBrand is the brand of the elements of the array that the built-in call is made on, where spec is the element
+// it takes (`push`, `set`).
+function elementParamBrand(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, spec ast.ParamSpec) returns ast.Brand
+	if not ast.mayCarryBrand(p.types, t: spec.ty) or ms.tree().kindOf(call) != ast.NodeKind.callExpr or not takesElement(c, p: p, ms: ms, call: call, spec: spec) then return ast.noBrand
+	let callee = ast.callExprCallee(ms.tree(), id: call)
+	if ms.tree().kindOf(callee) != ast.NodeKind.memberExpr then return ast.noBrand
+	let receiver = ast.memberExprObj(ms.tree(), id: callee)
+	if ast.originOf(ms.types, reads: p.types, t: ast.contentType(ms.types, reads: p.types, t: ast.nodeType(c.typing, node: receiver))) != p.builtins.arrayOrigin then return ast.noBrand
+	return ast.elemBrandOf(p, ms: ms, b: brandOf(c, p: p, ms: ms, e: receiver))
+end 'elementParamBrand'

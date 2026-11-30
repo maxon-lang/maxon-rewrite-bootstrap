@@ -375,7 +375,7 @@ function checkFor(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 			failAt(c, p: p, ms: ms, node: s, code: diag.errTypeMismatch, msg: "a range of characters needs bounds of one code point each", errs: errs)
 			return
 		end 'cluster'
-		checkForBody(c, p: p, ms: ms, s: s, varType: p.builtins.characterTy, borrows: false, errs: errs)
+		checkForBody(c, p: p, ms: ms, s: s, varType: p.builtins.characterTy, borrows: false, brand: ast.noBrand, errs: errs)
 		return
 	end 'characters'
 	let lowerTy = integerized(c, p: p, ms: ms, e: lowerNode, t: checkedLower, other: checkedUpper)
@@ -390,7 +390,7 @@ function checkFor(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 	end 'upperNotInt'
 	let varType = forVariableType(c, p: p, ms: ms, s: s, lowerTy: lowerTy, upperTy: upperTy, errs: errs)
 	if varType == ast.noType then return
-	checkForBody(c, p: p, ms: ms, s: s, varType: varType, borrows: false, errs: errs)
+	checkForBody(c, p: p, ms: ms, s: s, varType: varType, borrows: false, brand: ast.noBrand, errs: errs)
 end 'checkFor'
 
 // rangeKeywordOffset is where the `to` or `upto` of a counted range stands, which is where maxon reports its end bound.
@@ -402,8 +402,8 @@ function rangeKeywordOffset(c Checker, p ast.Project, ms ast.ModuleState, lower 
 end 'rangeKeywordOffset'
 
 // checkForBody declares the variable of a for and checks the body it is in scope for. A variable that borrows is an
-// element the collection lends, as a match binding of a payload is.
-function checkForBody(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID, varType ast.TypeID, borrows bool, mutates errs diag.ErrorList)
+// element the collection lends, as a match binding of a payload is. brand is the brand of the elements.
+function checkForBody(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID, varType ast.TypeID, borrows bool, brand ast.Brand, mutates errs diag.ErrorList)
 	enterForBody(c, p: p, ms: ms, s: s)
 	let destructures = ms.tree().listLen(ast.forStmtVarsRef(ms.tree(), id: s)) > 0
 	var local = ast.noLocal
@@ -416,6 +416,7 @@ function checkForBody(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 	end 'single'
 	if local != ast.noLocal 'declared'
 		c.typing.locals[local as Count].projected = borrows
+		if not destructures then c.typing.locals[local as Count].brand = brand
 		c.typing.nodeLocals.insert(s as Count, value: local)
 		checkStmts(c, p: p, ms: ms, body: ast.forStmtBodyRef(ms.tree(), id: s), errs: errs)
 		if destructures then putStepsBeforeBody(c, p: p, ms: ms, s: s, steps: bound)
@@ -531,7 +532,7 @@ function checkForEach(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 	var lent as bool
 	let elem = forElement(c, p: p, ms: ms, s: s, source: source, lent: lent, errs: errs)
 	if elem == ast.noType then return
-	checkForBody(c, p: p, ms: ms, s: s, varType: elem, borrows: lent, errs: errs)
+	checkForBody(c, p: p, ms: ms, s: s, varType: elem, borrows: lent, brand: elemBrand(c, p: p, ms: ms, collection: source, elem: elem), errs: errs)
 end 'checkForEach'
 
 // forElement types the collection source that the for s walks and gives the type of the element each pass binds, or none,
@@ -604,7 +605,8 @@ function checkDrain(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	end 'notArray'
 	ast.setForStmtFrom(ms.ownTree, id: s, value: receiver)
 	c.typing.drains.insert(s as Count, value: true)
-	checkForBody(c, p: p, ms: ms, s: s, varType: typeElemType(p, ms: ms, ownerTy: t), borrows: false, errs: errs)
+	let elem = typeElemType(p, ms: ms, ownerTy: t)
+	checkForBody(c, p: p, ms: ms, s: s, varType: elem, borrows: false, brand: elemBrand(c, p: p, ms: ms, collection: receiver, elem: elem), errs: errs)
 end 'checkDrain'
 
 // checkEnumerated types `for (i, x) in xs.enumerated()`: the for over the elements of xs, which also binds the index of

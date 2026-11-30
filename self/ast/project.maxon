@@ -57,6 +57,8 @@ export typealias NodeFuncMap = table.IntMap with FuncID
 
 export typealias OrdinalConstMap = table.IntMap with ConstValue
 
+export typealias OrdinalBrandMap = table.IntMap with Brand
+
 export typealias TypeRawMap = table.IntMap with TypeID
 
 export typealias FuncLocalsMap = table.IntMap with Count
@@ -332,6 +334,22 @@ export type ModuleTables
 		open[k].memberDecls.insert(node as Count, value: d)
 	end 'bindMemberDecl'
 
+	export function elemBrand(ord DeclOrdinal) returns Brand
+		var k = partCount()
+		while k > 0 'parts'
+			k = k - 1
+			if part(k).elemBrands.isEmpty() then continue 'parts'
+			var slot as Count
+			if part(k).elemBrands.find(ord as Count, slot: slot) then return part(k).elemBrands.valueAt(slot)
+		end 'parts'
+		return noBrand
+	end 'elemBrand'
+
+	export function setElemBrand(mutates self, ord DeclOrdinal, b Brand)
+		let k = written()
+		open[k].elemBrands.insert(ord as Count, value: b)
+	end 'setElemBrand'
+
 	export function pushExtMethod(mutates self, consumes e ExtMethod)
 		let k = written()
 		open[k].extMethods.push(e)
@@ -434,9 +452,13 @@ type TablesPart
 	// memberDecls are the typealiases that the types written Owner.member are bound to, and the static lets that the values
 	// written so are, by their node, which a check stage finds after the resolve, as an extension of Owner may add them.
 	var memberDecls as NodeDeclMap
+	// elemBrands are the brands of the elements of the typealiases of instances that write their element through a branded
+	// typealias, `typealias Rows = Array with Row`, by the typealias's ordinal: the brand of a value read out of or stored
+	// into a value of the typealias, which the instance cannot hold, as brands share instances.
+	var elemBrands as OrdinalBrandMap
 
 	static function new() returns Self
-		return Self{declTypes: TypeIDList.create(0), paramTypes: NodeTypeMap.new(), declFuncs: FuncIDList.create(0), nodeFuncs: NodeFuncMap.new(), declConsts: OrdinalConstMap.new(), rawTypes: TypeRawMap.new(), localsAt: FuncLocalsMap.new(), funcLocals: FuncLocalsList.create(0), extMethods: ExtMethodList.create(0), extAliases: ExtAliasList.create(0), extConforms: ExtConformList.create(0), memberDecls: NodeDeclMap.new()}
+		return Self{declTypes: TypeIDList.create(0), paramTypes: NodeTypeMap.new(), declFuncs: FuncIDList.create(0), nodeFuncs: NodeFuncMap.new(), declConsts: OrdinalConstMap.new(), rawTypes: TypeRawMap.new(), localsAt: FuncLocalsMap.new(), funcLocals: FuncLocalsList.create(0), extMethods: ExtMethodList.create(0), extAliases: ExtAliasList.create(0), extConforms: ExtConformList.create(0), memberDecls: NodeDeclMap.new(), elemBrands: OrdinalBrandMap.new()}
 	end 'new'
 
 	function setDeclType(mutates self, ord DeclOrdinal, t TypeID)
@@ -493,6 +515,16 @@ export function declType(p Project, ms ModuleState, ref DeclRef) returns table.O
 	p.modules[modIndex(ref.module)].tables.requireHeld()
 	return p.modules[modIndex(ref.module)].tables.declType(ref.ordinal)
 end 'declType'
+
+// elemBrandOf is the brand of the elements of a value of brand b (ModuleTables.elemBrands), noBrand where they carry none.
+export function elemBrandOf(p Project, ms ModuleState, b Brand) returns Brand
+	if b == noBrand then return noBrand
+	let ref = brandDecl(b)
+	if ref.module == diag.stdlibID then return p.stdlib.tables.elemBrand(ref.ordinal)
+	if ref.module == ms.module then return ms.tables.elemBrand(ref.ordinal)
+	p.modules[modIndex(ref.module)].tables.requireHeld()
+	return p.modules[modIndex(ref.module)].tables.elemBrand(ref.ordinal)
+end 'elemBrandOf'
 
 export function setDeclType(mutates ms ModuleState, ref DeclRef, t TypeID)
 	requireOwn(ms, module: ref.module)

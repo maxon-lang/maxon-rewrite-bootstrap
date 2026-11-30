@@ -1224,6 +1224,45 @@ function loadIntMapOfBool(mutates r table.CacheReader) returns table.IntMap with
 	return table.IntMap.restored(states, keys: keys, values: values, length: length, used: used)
 end 'loadIntMapOfBool'
 
+function storeIntMapOfBrand(mutates w table.CacheWriter, v table.IntMap with Brand)
+	let slots = v.capacity()
+	w.word64(slots as table.Word64)
+	for i in 0 upto slots 'states'
+		w.word8(v.stateAt(i) as table.Word64)
+	end 'states'
+	for i in 0 upto slots 'entries'
+		if table.mapSlotOccupied(v.stateAt(i)) 'occupied'
+			w.word64(v.keyAt(i) as table.Word64)
+			w.word64(v.valueAt(i) as table.Word64)
+		end 'occupied'
+	end 'entries'
+	w.word64(v.count() as table.Word64)
+	w.word64(v.usedSlots() as table.Word64)
+end 'storeIntMapOfBrand'
+
+function loadIntMapOfBrand(mutates r table.CacheReader) returns table.IntMap with Brand
+	let slots = r.items()
+	var states = ByteArray.create(0)
+	for _ in 0 upto slots 'states'
+		states.push(try (r.word8() as Byte) otherwise panic("cache: a stored state of a map is no byte"))
+	end 'states'
+	var keys as Array with Count
+	keys = Array.create(0)
+	var values as Array with Brand
+	values = Array.create(0)
+	for i in 0 upto slots 'entries'
+		if table.mapSlotOccupied(states[i] as Count) 'occupied'
+			keys.push(r.word64() as Count)
+			values.push(r.word64() as Brand)
+		end 'occupied' else 'free'
+			keys.push(0)
+		end 'free'
+	end 'entries'
+	let length = r.word64() as Count
+	let used = r.word64() as Count
+	return table.IntMap.restored(states, keys: keys, values: values, length: length, used: used)
+end 'loadIntMapOfBrand'
+
 function storeIntMapOfCallInfo(mutates w table.CacheWriter, v table.IntMap with CallInfo)
 	let slots = v.capacity()
 	w.word64(slots as table.Word64)
@@ -2120,6 +2159,7 @@ function storeTablesPart(mutates w table.CacheWriter, v TablesPart)
 	storeArrayOfExtAlias(w, v: v.extAliases)
 	storeArrayOfExtConform(w, v: v.extConforms)
 	storeIntMapOfDeclRef(w, v: v.memberDecls)
+	storeIntMapOfBrand(w, v: v.elemBrands)
 end 'storeTablesPart'
 
 extension TablesPart
@@ -2136,7 +2176,8 @@ extension TablesPart
 		let theExtAliases = loadArrayOfExtAlias(r)
 		let theExtConforms = loadArrayOfExtConform(r)
 		let theMemberDecls = loadIntMapOfDeclRef(r)
-		return TablesPart{declTypes: theDeclTypes, paramTypes: theParamTypes, declFuncs: theDeclFuncs, nodeFuncs: theNodeFuncs, declConsts: theDeclConsts, rawTypes: theRawTypes, localsAt: theLocalsAt, funcLocals: theFuncLocals, extMethods: theExtMethods, extAliases: theExtAliases, extConforms: theExtConforms, memberDecls: theMemberDecls}
+		let theElemBrands = loadIntMapOfBrand(r)
+		return TablesPart{declTypes: theDeclTypes, paramTypes: theParamTypes, declFuncs: theDeclFuncs, nodeFuncs: theNodeFuncs, declConsts: theDeclConsts, rawTypes: theRawTypes, localsAt: theLocalsAt, funcLocals: theFuncLocals, extMethods: theExtMethods, extAliases: theExtAliases, extConforms: theExtConforms, memberDecls: theMemberDecls, elemBrands: theElemBrands}
 	end 'cacheLoad'
 end 'TablesPart'
 
