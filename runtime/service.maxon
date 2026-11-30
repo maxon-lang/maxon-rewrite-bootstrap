@@ -558,17 +558,6 @@ function serviceStart(state Count)
 	honourAsk(context, g: g)
 end 'serviceStart'
 
-// serviceNew, serviceTaken and cownRelease are the entries that the code of the seed's compiler calls (seed/README.md),
-// whose thunks cannot keep a release: a mailbox's capacity is ignored, and a message names no service, so none of that code
-// is muted or makes a service behind.
-function serviceNew(state Count, capacity Count) returns Count
-	return serviceCreate(state)
-end 'serviceNew'
-
-function serviceTaken(state Count)
-	startCounted(__Raw.wrappingSub(state, right: serviceStateOffset), offset: serviceGateOffset)
-end 'serviceTaken'
-
 // startCounted is what the holder of a service does as one of its messages starts: the count of started messages steps,
 // and then the count the message was among, the gate's for a sent one or servicePostedOffset for a posted one, steps down,
 // so that a mark read from the counts and then the started count is never short (slowedMark). A start that brings the
@@ -583,10 +572,6 @@ function startCounted(handle Count, offset Count)
 		if __Raw.loadAcquire(handle, offset: serviceWaitOffset) == waitNone then takeProgress(handle)
 	end 'passed'
 end 'startCounted'
-
-function cownRelease(record Count)
-	releaseService(record, svc: noService)
-end 'cownRelease'
 
 // shutdownCloses closes the mailbox once: the bit stays set, and the messages queued before it still run. It answers whether
 // it closed it, and so whether the compiled code is to queue the behaviour that ends the service's state (ir.endState):
@@ -845,7 +830,7 @@ function holdTaken(svc Count) returns bool
 	return false
 end 'holdTaken'
 
-// postedQueue queues a posted record on its service, as cownAcquire queues a message, on a thread that holds a processor.
+// postedQueue queues a posted record on its service, as serviceAcquire queues a message, on a thread that holds a processor.
 function postedQueue(record Count)
 	if postedEnqueue(record) then schedPush(record)
 end 'postedQueue'

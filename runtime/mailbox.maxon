@@ -15,7 +15,7 @@ let notQueued = 0 as Count
 // behaviourHold is the count of owners a behaviour holds on its service until it has run.
 let behaviourHold = 1 as Count
 
-// cownAcquire queues a message's behaviour on its service. It is runnable at once when the service was idle, and else when
+// serviceAcquire queues a message's behaviour on its service. It is runnable at once when the service was idle, and else when
 // the release of the behaviour ahead finds it linked, which only that release does (releaseService).
 //
 // Its hold on the service is taken by whoever makes it runnable: here when the service was idle, and else by that
@@ -23,7 +23,7 @@ let behaviourHold = 1 as Count
 // count. Until then the service is kept by the behaviour at the head of its queue, which holds it until its release has
 // taken the hold of the one after it, and while this runs by its life hold, which its own end cannot drop while the send's
 // place in its gate is taken (servicetable.maxon).
-function cownAcquire(record Count)
+function serviceAcquire(record Count)
 	let svc = __Raw.loadWord(record, offset: recordWordOffset(0))
 	let prev = queueOn(record, svc: svc)
 	if prev == notQueued 'idle'
@@ -32,7 +32,7 @@ function cownAcquire(record Count)
 		return
 	end 'idle'
 	linkBehind(prev, record: record)
-end 'cownAcquire'
+end 'serviceAcquire'
 
 // queueOn fills in a record's request slot for its service svc and exchanges it into the service's tail, giving the slot it
 // found there, or notQueued when the service was idle. The exchange is a full fence on every target, which publishes the
@@ -98,6 +98,12 @@ function handOn(record Count)
 	end 'turn'
 	schedPush(record)
 end 'handOn'
+
+// cownAcquire is the seed's rt.cown.acquire, which the code of a compiler built by the seed calls for each message: it stays
+// until the seeds are renewed (seed/README.md).
+function cownAcquire(record Count)
+	serviceAcquire(record)
+end 'cownAcquire'
 
 // requestSlot is the address of a behaviour's request slot.
 function requestSlot(record Count) returns Count

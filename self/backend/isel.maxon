@@ -1433,7 +1433,7 @@ function emitWhen(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 		return
 	end 'posted'
 	sel.addArg(record, float: false)
-	sel.callSymbol(ir.rtSymbol(ir.Rt.rtCownAcquire))
+	sel.callSymbol(ir.rtSymbol(ir.Rt.rtServiceAcquire))
 end 'emitWhen'
 
 // emitAsync starts a coroutine: the runtime makes its green thread with the address of the thunk of the function, the

@@ -87,7 +87,7 @@ export enum Rt
 	rtEnterBlocking
 	rtExitBlocking
 	rtExitClaim
-	rtCownAcquire
+	rtServiceAcquire
 	rtBehaviourRelease
 	rtServicePostedTake
 	rtServiceRecord
@@ -435,7 +435,7 @@ export function rtSymbol(r Rt) returns String
 	if r == Rt.rtEnterBlocking then return "runtime::enterBlocking"
 	if r == Rt.rtExitBlocking then return "runtime::exitBlocking"
 	if r == Rt.rtExitClaim then return "runtime::takeExitClaim"
-	if r == Rt.rtCownAcquire then return "runtime::cownAcquire"
+	if r == Rt.rtServiceAcquire then return "runtime::serviceAcquire"
 	if r == Rt.rtBehaviourRelease then return "runtime::behaviourRelease"
 	if r == Rt.rtServicePostedTake then return "runtime::servicePostedTake"
 	if r == Rt.rtServiceRecord then return "runtime::serviceRecord"
@@ -784,7 +784,7 @@ export function rtText(r Rt) returns String
 	if r == Rt.rtEnterBlocking then return "rt.enterBlocking"
 	if r == Rt.rtExitBlocking then return "rt.exitBlocking"
 	if r == Rt.rtExitClaim then return "rt.exitClaim"
-	if r == Rt.rtCownAcquire then return "rt.cown.acquire"
+	if r == Rt.rtServiceAcquire then return "rt.service.acquire"
 	if r == Rt.rtBehaviourRelease then return "rt.behaviour.release"
 	if r == Rt.rtServicePostedTake then return "rt.service.postedTake"
 	if r == Rt.rtServiceRecord then return "rt.service.record"
@@ -1134,7 +1134,7 @@ export function rtTexts() returns ast.StringList
 	texts.push("rt.enterBlocking")
 	texts.push("rt.exitBlocking")
 	texts.push("rt.exitClaim")
-	texts.push("rt.cown.acquire")
+	texts.push("rt.service.acquire")
 	texts.push("rt.behaviour.release")
 	texts.push("rt.service.postedTake")
 	texts.push("rt.service.record")
@@ -1483,7 +1483,7 @@ export function rtCode(r Rt) returns Count
 	if r == Rt.rtEnterBlocking then return 82
 	if r == Rt.rtExitBlocking then return 83
 	if r == Rt.rtExitClaim then return 84
-	if r == Rt.rtCownAcquire then return 85
+	if r == Rt.rtServiceAcquire then return 85
 	if r == Rt.rtBehaviourRelease then return 86
 	if r == Rt.rtServicePostedTake then return 87
 	if r == Rt.rtServiceRecord then return 88
@@ -1833,7 +1833,7 @@ export function rtOf(code Count) returns Rt
 		82 gives Rt.rtEnterBlocking
 		83 gives Rt.rtExitBlocking
 		84 gives Rt.rtExitClaim
-		85 gives Rt.rtCownAcquire
+		85 gives Rt.rtServiceAcquire
 		86 gives Rt.rtBehaviourRelease
 		87 gives Rt.rtServicePostedTake
 		88 gives Rt.rtServiceRecord
@@ -2194,7 +2194,7 @@ export function rtUnit(r Rt) returns RtUnit
 	if r == Rt.rtEnterBlocking then return RtUnit.rtUnitSource
 	if r == Rt.rtExitBlocking then return RtUnit.rtUnitSource
 	if r == Rt.rtExitClaim then return RtUnit.rtUnitSource
-	if r == Rt.rtCownAcquire then return RtUnit.rtUnitSource
+	if r == Rt.rtServiceAcquire then return RtUnit.rtUnitSource
 	if r == Rt.rtBehaviourRelease then return RtUnit.rtUnitSource
 	if r == Rt.rtServicePostedTake then return RtUnit.rtUnitSource
 	if r == Rt.rtServiceRecord then return RtUnit.rtUnitSource
@@ -2729,7 +2729,7 @@ export function rtFunctions(b ast.Builtins) returns RtFunctionList
 	fns.push(RtFunction.make(Rt.rtExitClaim, name: "takeExitClaim", params: params62, result: b.voidTy))
 	var params63 = RtParamList.create(0)
 	params63.push(RtParam.make(ast.Convention.convLet, name: "record", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtCownAcquire, name: "cownAcquire", params: params63, result: b.voidTy))
+	fns.push(RtFunction.make(Rt.rtServiceAcquire, name: "serviceAcquire", params: params63, result: b.voidTy))
 	var params64 = RtParamList.create(0)
 	params64.push(RtParam.make(ast.Convention.convLet, name: "record", ty: b.countTy))
 	params64.push(RtParam.make(ast.Convention.convLet, name: "finish", ty: b.countTy))
@@ -3811,7 +3811,7 @@ export function rtGivesString(r Rt) returns bool
 		rtEnterBlocking or
 		rtExitBlocking or
 		rtExitClaim or
-		rtCownAcquire or
+		rtServiceAcquire or
 		rtBehaviourRelease or
 		rtServicePostedTake or
 		rtServiceRecord or
