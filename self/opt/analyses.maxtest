@@ -1,9 +1,7 @@
 function countsText(a Array with Count) returns String
 	var text = ""
 	for i in 0 upto a.count() 'each'
-		if i > 0 'gap'
-			text = "{text} "
-		end 'gap'
+		if i > 0 then text = "{text} "
 		text = "{text}{a[i]}"
 	end 'each'
 	return text
@@ -13,9 +11,7 @@ end 'countsText'
 function idomText(flow ir.Flow) returns String
 	var text = ""
 	for s in 0 upto flow.segCount() 'each'
-		if s > 0 'gap'
-			text = "{text} "
-		end 'gap'
+		if s > 0 then text = "{text} "
 		if flow.reached[s] 'reached'
 			text = "{text}{flow.idom[s]}"
 		end 'reached' else 'dead'
@@ -29,18 +25,12 @@ end 'idomText'
 function frontText(a Analysis) returns String
 	var text = ""
 	for s in 0 upto a.flow.segCount() 'each'
-		if s > 0 'gap'
-			text = "{text} "
-		end 'gap'
+		if s > 0 then text = "{text} "
 		let first = a.frontStart[s]
 		let stop = a.frontStart[s + 1]
-		if first == stop 'empty'
-			text = "{text}-"
-		end 'empty'
+		if first == stop then text = "{text}-"
 		for e in first upto stop 'members'
-			if e > first 'comma'
-				text = "{text},"
-			end 'comma'
+			if e > first then text = "{text},"
 			text = "{text}{a.front[e]}"
 		end 'members'
 	end 'each'
@@ -48,17 +38,13 @@ function frontText(a Analysis) returns String
 end 'frontText'
 
 function expectText(label String, what String, got String, want String)
-	if got != want 'differs'
-		panic("{label}: the {what} is '{got}', not '{want}'")
-	end 'differs'
+	if got != want then panic("{label}: the {what} is '{got}', not '{want}'")
 end 'expectText'
 
 // expectAnalysis requires the verifier to keep the function and its analyses to come out as written.
 function expectAnalysis(label String, p ast.Project, f ir.IrFunction, rpo String, idom String, front String, depth String, counts String)
 	let problems = ir.verifyIr(p, tt: ast.TypeSlot.none(), reads: p.types, ft: ast.FuncSlot.none(), funcReads: p.funcs, f: f)
-	if problems.count() > 0 'refused'
-		panic("{label}: the verifier refuses it: {problems[0]}")
-	end 'refused'
+	if problems.count() > 0 then panic("{label}: the verifier refuses it: {problems[0]}")
 	var a = Analysis.new()
 	a.analyze(f)
 	expectText(label, what: "reverse postorder", got: countsText(a.flow.order), want: rpo)

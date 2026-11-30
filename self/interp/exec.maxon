@@ -17,9 +17,7 @@ end 'copyToReg'
 // writes no other constant there.
 function execConst(mutates vm Vm, f ir.IrFunction, x ir.Instr)
 	if isManaged(f, r: x.dst) 'none'
-		if x.imm != 0 'value'
-			panic("interp: a managed register is given the number {x.imm}")
-		end 'value'
+		if x.imm != 0 then panic("interp: a managed register is given the number {x.imm}")
 		let none = noneObject(vm)
 		vm.setRef(x.dst, o: none)
 		return
@@ -41,9 +39,7 @@ function execLoadSlot(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let slot = ir.loadSlotSlot(x)
 	let c = slotCell(vm, slot: slot)
 	raceCell(vm, c: c, write: false)
-	if ir.owning(f.slots[slot]) 'managed'
-		_ = try live(vm, o: vm.h.refOf(c), what: "a read of the slot")
-	end 'managed'
+	if ir.owning(f.slots[slot]) then _ = try live(vm, o: vm.h.refOf(c), what: "a read of the slot")
 	copyToReg(vm, dst: x.dst, c: c)
 end 'execLoadSlot'
 
@@ -139,9 +135,7 @@ end 'execFieldAddr'
 function addressIsValid(vm Vm, c Count, version ir.Word) returns bool
 	let holder = vm.h.cellHolder[c]
 	if holder != 0 'held'
-		if vm.h.oFreed[holder] 'freed'
-			return false
-		end 'freed'
+		if vm.h.oFreed[holder] then return false
 		if vm.h.oVersion[holder] != (try version as Count otherwise panic("interp: a version below 0")) 'stale'
 			return false
 		end 'stale'
@@ -152,9 +146,7 @@ end 'addressIsValid'
 // slotHolds is whether the cell c, if it is a slot, is still the slot that an address with the version was taken of: its
 // frame has not returned, and its block of slots was not given to another frame of its function since, whose epoch differs.
 function slotHolds(vm Vm, c Count, version ir.Word) returns bool
-	if vm.h.cellFrame[c] == 0 'noSlot'
-		return true
-	end 'noSlot'
+	if vm.h.cellFrame[c] == 0 then return true
 	let frame = slotFrame(vm, c: c)
 	return frame != 0 and (try vm.fr.epoch[frame] as ir.Word otherwise panic("interp: an epoch past a word")) == version
 end 'slotHolds'
@@ -181,25 +173,17 @@ end 'requireValid'
 // target is the cell an address names, which must still be there.
 function target(mutates vm Vm, addr ir.Reg, what String) returns Count throws Halt
 	let a = vm.address(addr)
-	if a == 0 'never'
-		throw violation(vm, kind: movedUse, message: "{what} uses an address that was never taken")
-	end 'never'
+	if a == 0 then throw violation(vm, kind: movedUse, message: "{what} uses an address that was never taken")
 	let version = vm.num(addr)
-	if not addressIsValid(vm, c: a, version: version) 'invalid'
-		try requireValid(vm, c: a, version: version, what: what)
-	end 'invalid'
-	if vm.tracking 'tracking'
-		try requireReachableCell(vm, c: a, what: what)
-	end 'tracking'
+	if not addressIsValid(vm, c: a, version: version) then try requireValid(vm, c: a, version: version, what: what)
+	if vm.tracking then try requireReachableCell(vm, c: a, what: what)
 	return a
 end 'target'
 
 function execLoadAt(mutates vm Vm, x ir.Instr) throws Halt
 	let c = try target(vm, addr: ir.loadAtAddr(x), what: "a read through an address")
 	raceCell(vm, c: c, write: false)
-	if ir.loadAtFilled(x) 'filled'
-		try requireFilledCell(vm, c: c, what: "a read of an element through its address")
-	end 'filled'
+	if ir.loadAtFilled(x) then try requireFilledCell(vm, c: c, what: "a read of an element through its address")
 	copyToReg(vm, dst: x.dst, c: c)
 end 'execLoadAt'
 
@@ -306,16 +290,12 @@ function execTrailingZeros(mutates vm Vm, x ir.Instr)
 end 'execTrailingZeros'
 
 function execGuard(mutates vm Vm, x ir.Instr)
-	if not ir.evalGuard(ir.guardKind(x), a: vm.num(x.a), bound: ir.guardBound(x)) 'failed'
-		vm.failTo = x.c as ir.Word
-	end 'failed'
+	if not ir.evalGuard(ir.guardKind(x), a: vm.num(x.a), bound: ir.guardBound(x)) then vm.failTo = x.c as ir.Word
 end 'execGuard'
 
 function execAlloc(mutates vm Vm, x ir.Instr)
 	var words = (ir.allocBytes(x) / wordBytes) as Count
-	if words == 0 'empty'
-		words = 1
-	end 'empty'
+	if words == 0 then words = 1
 	let o = newBox(vm, words: words)
 	vm.setRef(x.dst, o: o)
 end 'execAlloc'
@@ -410,18 +390,12 @@ end 'checkArgument'
 // must not reach any place that another argument reaches. The arguments are the ones in argN and argR. An argument that is a
 // value of no tracked storage, a scalar or a string in the executable or a shared value, reaches nothing.
 function requireDisjoint(mutates vm Vm, callee Count, count Count) throws Halt
-	if count < 2 'few'
-		return
-	end 'few'
+	if count < 2 then return
 	var reaches = 0 as Count
 	for i in 0 upto count 'each'
-		if vm.argR[i] != 0 'reaching'
-			reaches = try reaches + 1 otherwise panic("interp: more arguments than memory")
-		end 'reaching'
+		if vm.argR[i] != 0 then reaches = try reaches + 1 otherwise panic("interp: more arguments than memory")
 	end 'each'
-	if reaches < 2 'alone'
-		return
-	end 'alone'
+	if reaches < 2 then return
 	for j in 1 upto count 'second'
 		for i in 0 upto j 'first'
 			let ai = argumentCell(vm, i: i)
@@ -440,9 +414,7 @@ end 'requireDisjoint'
 // argumentCell is the cell that an argument has the address of, or 0: a cell is always reached by the callee as one it may change.
 function argumentCell(vm Vm, i Count) returns Count
 	let word = vm.argR[i]
-	if word < 0 'address'
-		return try (0 - word) as Count otherwise panic("interp: an address past a word")
-	end 'address'
+	if word < 0 then return try (0 - word) as Count otherwise panic("interp: an address past a word")
 	return 0
 end 'argumentCell'
 
@@ -452,9 +424,7 @@ function argumentObject(vm Vm, i Count) returns Count
 	let word = vm.argR[i]
 	if word > 0 'object'
 		let o = word as Count
-		if not vm.h.oImmortal[o] and not vm.h.isShared(o) 'tracked'
-			return o
-		end 'tracked'
+		if not vm.h.oImmortal[o] and not vm.h.isShared(o) then return o
 	end 'object'
 	return 0
 end 'argumentObject'
@@ -479,9 +449,7 @@ function execCall(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let call = vm.curIdx
 	closeWindows(vm, call: call)
 	var err = -1 as ir.Word
-	if ir.callHasErrReg(x) 'throws'
-		err = x.imm
-	end 'throws'
+	if ir.callHasErrReg(x) then err = x.imm
 	vm.post = true
 	try enterFrame(vm, fn: callee, dst: x.dst as ir.Word, err: err)
 end 'execCall'
@@ -497,9 +465,7 @@ function execCallValue(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	end 'notClosure'
 	let callee = try vm.h.cellN[vm.h.field(o, i: closureFnWord)] as Count otherwise panic("interp: a closure that calls no function")
 	var first = 1 as Count
-	if vm.prog.fnTakesClosure[callee] 'closure'
-		first = 0
-	end 'closure'
+	if vm.prog.fnTakesClosure[callee] then first = 0
 	clearArguments(vm)
 	for i in first upto count 'args'
 		let r = f.args[try start + i otherwise panic("interp: an argument past the pool")]
@@ -532,9 +498,7 @@ function execClosure(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		if owned[i] 'owned'
 			try store(vm, f: f, c: c, src: r, what: "the capture of a closure")
 		end 'owned' else 'held'
-			if isManaged(f, r: r) 'managed'
-				_ = try live(vm, o: vm.ref(r), what: "a value a closure borrows")
-			end 'managed'
+			if isManaged(f, r: r) then _ = try live(vm, o: vm.ref(r), what: "a value a closure borrows")
 			let at = vm.regAt(r)
 			vm.h.cellN[c] = vm.regN[at]
 			vm.h.cellR[c] = vm.regR[at]
@@ -580,9 +544,7 @@ end 'execBox'
 // allocation, so nothing frees it, and it ends with its frame.
 function execFrameBox(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let src = ir.frameBoxValue(x)
-	if isManaged(f, r: src) 'lent'
-		_ = try live(vm, o: vm.ref(src), what: "a value that an interface value borrows")
-	end 'lent'
+	if isManaged(f, r: src) then _ = try live(vm, o: vm.ref(src), what: "a value that an interface value borrows")
 	let at = ir.frameBoxBox(x)
 	if vm.fr.boxes[vm.top][at] == 0 'first'
 		let made = newBox(vm, words: ir.ifaceBoxBytes / wordBytes)
@@ -657,9 +619,7 @@ function execCallWitness(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let call = vm.curIdx
 	closeWindows(vm, call: call)
 	var err = -1 as ir.Word
-	if ir.callWitnessHasErrReg(x) 'throws'
-		err = x.imm
-	end 'throws'
+	if ir.callWitnessHasErrReg(x) then err = x.imm
 	vm.post = true
 	try enterFrame(vm, fn: callee, dst: x.dst as ir.Word, err: err)
 end 'execCallWitness'

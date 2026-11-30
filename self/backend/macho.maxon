@@ -360,16 +360,10 @@ function chainNext(fixups CountList, index Count) returns Count
 		panic("macho: a chained fixup at {at}, which is not a multiple of {dyldChainedNextStride}")
 	end 'aligned'
 	let following = sum(index, b: 1)
-	if following >= fixups.count() 'last'
-		return 0
-	end 'last'
+	if following >= fixups.count() then return 0
 	let next = fixups[following]
-	if next <= at 'order'
-		panic("macho: the chained fixups at {at} and {next} are out of order")
-	end 'order'
-	if next / machoPageBytes != at / machoPageBytes 'otherPage'
-		return 0
-	end 'otherPage'
+	if next <= at then panic("macho: the chained fixups at {at} and {next} are out of order")
+	if next / machoPageBytes != at / machoPageBytes then return 0
 	let distance = next - at
 	return distance / dyldChainedNextStride
 end 'chainNext'
@@ -517,9 +511,7 @@ function log2Of(alignment Count) returns Count
 		n = sum(n, b: 1)
 		power = product(power, b: 2)
 	end 'bits'
-	if power != alignment 'power'
-		panic("macho: an alignment of {alignment}, not a power of two")
-	end 'power'
+	if power != alignment then panic("macho: an alignment of {alignment}, not a power of two")
 	return n
 end 'log2Of'
 
@@ -538,9 +530,7 @@ typealias MachOCommands = Array with MachOCommand
 
 // machoCommandsOf reads the load commands of a file that buildMachOImage laid out.
 function machoCommandsOf(file ByteArray) returns MachOCommands
-	if readU32(file, at: 0) != mhMagic64 'magic'
-		panic("macho: not a 64-bit Mach-O file")
-	end 'magic'
+	if readU32(file, at: 0) != mhMagic64 then panic("macho: not a 64-bit Mach-O file")
 	var out = MachOCommands.create(0)
 	var at = machHeaderSize
 	for _ in 0 upto readU32(file, at: mhNcmdsField) 'commands'
@@ -556,9 +546,7 @@ end 'machoCommandsOf'
 
 function machoCommandOfKind(commands MachOCommands, kind Count) returns MachOCommand
 	for i in 0 upto commands.count() 'commands'
-		if commands[i].kind == kind 'found'
-			return commands[i].clone()
-		end 'found'
+		if commands[i].kind == kind then return commands[i].clone()
 	end 'commands'
 	panic("macho: no load command {kind}")
 end 'machoCommandOfKind'
@@ -577,9 +565,7 @@ function machoNameAt(file ByteArray, at Count) returns String
 	var name = ByteArray.create(0)
 	for i in 0 upto machoNameFieldBytes 'bytes'
 		let c = file[sum(at, b: i)]
-		if c == 0 'end'
-			break 'bytes'
-		end 'end'
+		if c == 0 then break 'bytes'
 		name.push(c)
 	end 'bytes'
 	return String.from(name)

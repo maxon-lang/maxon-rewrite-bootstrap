@@ -3,9 +3,7 @@
 
 // isPowerOfTwo is whether c is 1, 2, 4 and so on.
 export function isPowerOfTwo(c ir.Word) returns bool
-	if c <= 0 'small'
-		return false
-	end 'small'
+	if c <= 0 then return false
 	return (c and lowBits(c)) == 0
 end 'isPowerOfTwo'
 
@@ -60,9 +58,7 @@ end 'fitsLowWord'
 // keeps its parameters, which never hold a value.
 function findLowWordParams(f ir.IrFunction, defs ir.Defs, mutates params Array with bool, mutates edges ir.SuccessorVisitor)
 	ir.resetFlags(params, n: f.regs.count())
-	if f.blockParams.count() == 0 'none'
-		return
-	end 'none'
+	if f.blockParams.count() == 0 then return
 	for b in 1 upto f.blocks.count() 'blocks'
 		for i in 0 upto f.blocks[b].paramCount 'params'
 			params[regIndex(f.blockParam(b, i: i))] = true
@@ -97,12 +93,8 @@ end 'shiftsRight'
 // fitsWithin is fitsLowWord following at most depth definitions, with params the block parameters taken to fit.
 function fitsWithin(f ir.IrFunction, defs ir.Defs, params Array with bool, r ir.Reg, depth Count) returns bool
 	let i = regIndex(r)
-	if depth == 0 or not defs.defined[i] 'unknown'
-		return false
-	end 'unknown'
-	if defs.instr[i] == ir.noDef 'param'
-		return i < params.count() and params[i]
-	end 'param'
+	if depth == 0 or not defs.defined[i] then return false
+	if defs.instr[i] == ir.noDef then return i < params.count() and params[i]
 	let at = defOf(defs, r: r)
 	let op = f.instrs[at].op
 	if op == ir.Opcode.opConst 'const'
@@ -112,9 +104,7 @@ function fitsWithin(f ir.IrFunction, defs ir.Defs, params Array with bool, r ir.
 	if op == ir.Opcode.opRotateLeft32 or op == ir.Opcode.opByteAt or op == ir.Opcode.opLoadByte or op == ir.Opcode.opLoadByteAt 'byte'
 		return true
 	end 'byte'
-	if op != ir.Opcode.opBin or ir.instrCanFail(f.instrs[at]) 'other'
-		return false
-	end 'other'
+	if op != ir.Opcode.opBin or ir.instrCanFail(f.instrs[at]) then return false
 	let left = ir.binLeft(f.instrs[at])
 	let right = ir.binRight(f.instrs[at])
 	let below = depth - 1
@@ -135,9 +125,7 @@ end 'fitsWithin'
 
 // shiftsOutHigh is whether r of f is a constant count of a shift right of at least 32.
 function shiftsOutHigh(f ir.IrFunction, defs ir.Defs, r ir.Reg) returns bool
-	if not definedBy(f, defs: defs, r: r, op: ir.Opcode.opConst) 'notConst'
-		return false
-	end 'notConst'
+	if not definedBy(f, defs: defs, r: r, op: ir.Opcode.opConst) then return false
 	let c = ir.constValue(f.instrs[defOf(defs, r: r)])
 	return c >= lowWordWidth and c < wordWidth
 end 'shiftsOutHigh'

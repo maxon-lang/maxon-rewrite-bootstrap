@@ -72,9 +72,7 @@ function prepareProgram(mutates prog Program, mutates paths CountLists, p ast.Pr
 	for m in 0 upto modules.count() 'modules'
 		for k in 0 upto modules[m].count() 'functions'
 			let decl = modules[m][k].decl
-			if prog.fnByFunc.has(decl as Count) 'again'
-				continue 'functions'
-			end 'again'
+			if prog.fnByFunc.has(decl as Count) then continue 'functions'
 			let fi = prog.symbols.count()
 			var path = CountList.create(0)
 			path.push(m)
@@ -127,15 +125,11 @@ end 'Outcome'
 function leaks(mutates vm Vm)
 	var count = 0 as Count
 	for o in 1 upto vm.h.oKind.count() 'objects'
-		if vm.h.oFreed[o] or vm.h.oImmortal[o] 'gone'
-			continue 'objects'
-		end 'gone'
+		if vm.h.oFreed[o] or vm.h.oImmortal[o] then continue 'objects'
 		count = try count + 1 otherwise panic("interp: more leaks than memory")
 		if count <= maxLeaksReported 'reported'
 			var owner = "no owner holds it"
-			if vm.h.oOwner[o] != 0 'owned'
-				owner = "owned by {cellText(vm, c: vm.h.oOwner[o])}"
-			end 'owned'
+			if vm.h.oOwner[o] != 0 then owner = "owned by {cellText(vm, c: vm.h.oOwner[o])}"
 			let message = "{objectText(vm, o: o)} is still live at the end of the program, and {owner}"
 			vm.violations.push(Violation.make(leak, fn: 0, block: 0, instr: 0, message: message))
 		end 'reported'
@@ -187,9 +181,7 @@ function violationText(p ast.Project, modules ModuleFunctions, paths CountLists,
 			place = "function {name}, block b{v.block}, instruction #{v.instr}"
 		end 'instruction'
 		let text = codeAt(p, modules: modules, paths: paths, fi: v.fn, block: v.block, pc: v.instr)
-		if text != "" 'code'
-			code = " (`{text}`)"
-		end 'code'
+		if text != "" then code = " (`{text}`)"
 	end 'placed'
 	var message = v.message.clone()
 	if v.takenAt != 0 'taken'
@@ -205,9 +197,7 @@ export function run(p ast.Project, modules ModuleFunctions, entry ast.FuncID, st
 	let out = runChecked(p, modules: modules, entry: entry, stepLimit: stepLimit, deadlineMs: deadlineMs, workingDirectory: workingDirectory, seed: seed, wantFrees: wantFrees, races: races, stdin: stdin)
 	if out.oracleFailures.count() > 0 'failed'
 		var input = ""
-		if stdin != "" 'input'
-			input = " with the standard input {goQuote(stdin)}"
-		end 'input'
+		if stdin != "" then input = " with the standard input {goQuote(stdin)}"
 		panic("interp: under the schedule of seed {seed}{input}: {out.oracleFailures[0]}")
 	end 'failed'
 	return out
@@ -234,9 +224,7 @@ function runChecked(p ast.Project, modules ModuleFunctions, entry ast.FuncID, st
 	out.behaviours = job.m.vm.scheduled
 	if job.m.vm.fatal == fatalNone 'finished'
 		out.exitCode = job.m.vm.mainExit
-		if job.m.vm.setExit 'set'
-			out.exitCode = job.m.vm.setExitValue
-		end 'set'
+		if job.m.vm.setExit then out.exitCode = job.m.vm.setExitValue
 		leaks(job.m.vm)
 		checkEnded(job.m.vm)
 	end 'finished' else if job.m.vm.fatal == fatalExit 'exited'

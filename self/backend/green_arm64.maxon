@@ -15,18 +15,10 @@ let arm64SwitchGeneralCount = 11
 
 // arm64SwitchGeneralRegister is the general register a switch record holds in slot.
 function arm64SwitchGeneralRegister(slot Count) returns Arm64Register
-	if slot == 0 'x19'
-		return Arm64Register.x19
-	end 'x19'
-	if slot == 1 'x29'
-		return arm64FramePointer
-	end 'x29'
-	if slot == 2 'x20'
-		return Arm64Register.x20
-	end 'x20'
-	if slot < arm64SwitchGeneralCount 'rest'
-		return arm64RegisterOf((slot + 18) as RegNum)
-	end 'rest'
+	if slot == 0 then return Arm64Register.x19
+	if slot == 1 then return arm64FramePointer
+	if slot == 2 then return Arm64Register.x20
+	if slot < arm64SwitchGeneralCount then return arm64RegisterOf((slot + 18) as RegNum)
 	panic("backend: a switch record has no slot {slot} for an arm64 general register")
 end 'arm64SwitchGeneralRegister'
 
@@ -35,9 +27,7 @@ let arm64SwitchFirstExtra = 6
 
 // arm64SwitchGeneralDisp is where a switch record holds the general register of a slot.
 function arm64SwitchGeneralDisp(slot Count) returns FullRangeInt
-	if slot < arm64SwitchFirstExtra 'x64Slots'
-		return arm64Disp(switchRbxOffset + slot * wordBytes)
-	end 'x64Slots'
+	if slot < arm64SwitchFirstExtra then return arm64Disp(switchRbxOffset + slot * wordBytes)
 	return arm64Disp(try switchXmmOffset + (slot - arm64SwitchFirstExtra) * wordBytes otherwise panic("backend: a switch record past memory"))
 end 'arm64SwitchGeneralDisp'
 
@@ -120,9 +110,7 @@ function emitArm64StackWipe(mutates u CodeUnit)
 			end 'first'
 		end 'changed'
 	end 'vectors'
-	if not anyZeroed 'none'
-		panic("backend: the internal convention lets a call change no vector register")
-	end 'none'
+	if not anyZeroed then panic("backend: the internal convention lets a call change no vector register")
 	let floorReady = u.asm.newLabel()
 	let blocks = u.asm.newLabel()
 	let blocksDone = u.asm.newLabel()

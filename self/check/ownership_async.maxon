@@ -38,31 +38,23 @@ export typealias OwnLends = Array with OwnLend
 function withLendsOf(consumes s OwnState, other OwnState) returns OwnState
 	var out = s
 	for i in 0 upto other.lends.count() 'each'
-		if not hasLend(out.lends, lend: other.lends[i]) 'new'
-			out.lends.push(other.lends[i].clone())
-		end 'new'
+		if not hasLend(out.lends, lend: other.lends[i]) then out.lends.push(other.lends[i].clone())
 	end 'each'
 	return out
 end 'withLendsOf'
 
 function hasLend(lends OwnLends, lend OwnLend) returns bool
 	for i in 0 upto lends.count() 'each'
-		if lends[i].same(lend) 'hit'
-			return true
-		end 'hit'
+		if lends[i].same(lend) then return true
 	end 'each'
 	return false
 end 'hasLend'
 
 // sameLends is whether two states lend the same places.
 function sameLends(a OwnLends, b OwnLends) returns bool
-	if a.count() != b.count() 'counts'
-		return false
-	end 'counts'
+	if a.count() != b.count() then return false
 	for i in 0 upto a.count() 'each'
-		if not hasLend(b, lend: a[i]) 'missing'
-			return false
-		end 'missing'
+		if not hasLend(b, lend: a[i]) then return false
 	end 'each'
 	return true
 end 'sameLends'
@@ -70,14 +62,10 @@ end 'sameLends'
 // withoutLends is s with the lends of holder gone: its promise was awaited, or its local's scope ended.
 function withoutLends(consumes s OwnState, holder ast.LocalID) returns OwnState
 	var out = s
-	if out.lends.count() == 0 'none'
-		return out
-	end 'none'
+	if out.lends.count() == 0 then return out
 	var kept = OwnLends.create(0)
 	for i in 0 upto out.lends.count() 'each'
-		if out.lends[i].holder != holder 'other'
-			kept.push(out.lends[i].clone())
-		end 'other'
+		if out.lends[i].holder != holder then kept.push(out.lends[i].clone())
 	end 'each'
 	out.lends = kept
 	return out
@@ -91,9 +79,7 @@ end 'holdsLends'
 // lendOf is the first lend that holder holds, which says where its async call is.
 function lendOf(s OwnState, holder ast.LocalID) returns table.Option with OwnLend
 	for i in 0 upto s.lends.count() 'each'
-		if s.lends[i].holder == holder 'hit'
-			return table.Option.some(s.lends[i].clone())
-		end 'hit'
+		if s.lends[i].holder == holder then return table.Option.some(s.lends[i].clone())
 	end 'each'
 	return table.Option.none
 end 'lendOf'
@@ -102,9 +88,7 @@ end 'lendOf'
 function bindLends(consumes s OwnState, holder ast.LocalID) returns OwnState
 	var out = s
 	for i in 0 upto out.lends.count() 'each'
-		if out.lends[i].holder == ast.noLocal 'pending'
-			out.lends[i].holder = holder
-		end 'pending'
+		if out.lends[i].holder == ast.noLocal then out.lends[i].holder = holder
 	end 'each'
 	return out
 end 'bindLends'
@@ -131,9 +115,7 @@ end 'asyncExprOwn'
 
 // lendArgument lends the coroutine of the async call at site the argument arg of the parameter spec, as spec takes it.
 function lendArgument(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, arg ast.NodeID, spec ast.ParamSpec, site diag.U32, consumes s OwnState) returns OwnState
-	if s.dead 'dead'
-		return s
-	end 'dead'
+	if s.dead then return s
 	let t = ownType(o, node: arg)
 	let argSite = offsetOfOwn(o, p: p, ms: ms, node: arg)
 	return match spec.conv 'conv'
@@ -153,9 +135,7 @@ end 'refuseSetsArgument'
 // lendToRead lends a place passed to a let parameter to be read; a scalar is a copy, and a temporary would be dropped
 // while the coroutine reads it, which a string literal, in the executable for good, is not.
 function lendToRead(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, arg ast.NodeID, t ast.TypeID, name String, site diag.U32, consumes s OwnState) returns OwnState
-	if not isManagedOwn(p, ms: ms, t: t) 'copied'
-		return s
-	end 'copied'
+	if not isManagedOwn(p, ms: ms, t: t) then return s
 	let argSite = offsetOfOwn(o, p: p, ms: ms, node: arg)
 	if ast.isPromiseType(ms.types, reads: p.types, t: t) 'promise'
 		fail(o, p: p, site: argSite, code: diag.errPromiseBorrowed, msg: "this argument is a promise, and the parameter '{name}' only reads it, while a promise has one owner that awaits it: pass it to a parameter that takes it ('consumes'), or await it and pass the result")
@@ -165,9 +145,7 @@ function lendToRead(mutates o Ownership, p ast.Project, mutates ms ast.ModuleSta
 	if path.isPlace() 'place'
 		return lend(o, p: p, ms: ms, root: path.root, exclusive: false, site: site, argSite: argSite, s: s)
 	end 'place'
-	if ms.tree().kindOf(arg) == ast.NodeKind.strLit and not hasInterpolation(ms.tree(), e: arg) 'literal'
-		return s
-	end 'literal'
+	if ms.tree().kindOf(arg) == ast.NodeKind.strLit and not hasInterpolation(ms.tree(), e: arg) then return s
 	fail(o, p: p, site: argSite, code: diag.errUnsupportedFeature, msg: "the coroutine of this `async` call reads its argument to '{name}' until the promise is awaited, and the argument is a value the statement makes and drops: bind it to a local first ('let x = ...') and pass that, or take it 'consumes'")
 	return s
 end 'lendToRead'
@@ -176,9 +154,7 @@ end 'lendToRead'
 function hasInterpolation(tree ast.Tree, e ast.NodeID) returns bool
 	let parts = ast.strLitPartsRef(tree, id: e)
 	for i in 0 upto tree.strPartCount(parts) 'each'
-		if tree.strPartIsExpr(parts, index: i) 'expr'
-			return true
-		end 'expr'
+		if tree.strPartIsExpr(parts, index: i) then return true
 	end 'each'
 	return false
 end 'hasInterpolation'
@@ -189,9 +165,7 @@ end 'hasInterpolation'
 // lent it to the function. Nothing else is lent: an element, a frozen value, a capture or a field of self.
 function lendToChange(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, arg ast.NodeID, site diag.U32, consumes s OwnState) returns OwnState
 	let path = pathOf(o, p: p, ms: ms, e: arg)
-	if not path.isPlace() 'fresh'
-		return s
-	end 'fresh'
+	if not path.isPlace() then return s
 	let root = o.c.typing.locals[path.root as Count].clone()
 	let argSite = offsetOfOwn(o, p: p, ms: ms, node: arg)
 	let changes = root.conv == ast.Convention.convMutates if root.isParam else root.isVar
@@ -223,9 +197,7 @@ end 'lend'
 // takePending ends the lends of the async call e, whose promise goes to dest: a binding, which bindLends gives them to, an
 // await, after which nothing is borrowed, or anything else, which a tied promise may not go to.
 function takePending(mutates o Ownership, p ast.Project, ms ast.ModuleState, e ast.NodeID, dest OwnDest, consumes s OwnState) returns OwnState
-	if dest.kind == OwnDestKind.destBinding or not hasPending(s) 'kept'
-		return s
-	end 'kept'
+	if dest.kind == OwnDestKind.destBinding or not hasPending(s) then return s
 	if dest.kind != OwnDestKind.destAwait 'escapes'
 		fail(o, p: p, site: offsetOfOwn(o, p: p, ms: ms, node: e), code: diag.errTiedPromise, msg: diag.tiedPromiseEscapes())
 	end 'escapes'
@@ -234,9 +206,7 @@ end 'takePending'
 
 function hasPending(s OwnState) returns bool
 	for i in 0 upto s.lends.count() 'each'
-		if s.lends[i].holder == ast.noLocal 'pending'
-			return true
-		end 'pending'
+		if s.lends[i].holder == ast.noLocal then return true
 	end 'each'
 	return false
 end 'hasPending'
@@ -244,18 +214,14 @@ end 'hasPending'
 // endPending ends what a statement's async call lent that no binding took: its promise was dropped, which is refused on
 // its own (E3213).
 function endPending(consumes s OwnState) returns OwnState
-	if s.lends.count() == 0 'none'
-		return s
-	end 'none'
+	if s.lends.count() == 0 then return s
 	return withoutLends(s, holder: ast.noLocal)
 end 'endPending'
 
 // releaseHolder ends the lends of the promise in the local root, which moves to dest: an await ends them; anything else
 // gives away a tied promise.
 function releaseHolder(mutates o Ownership, p ast.Project, root ast.LocalID, site diag.U32, dest OwnDest, consumes s OwnState) returns OwnState
-	if not holdsLends(s, holder: root) 'untied'
-		return s
-	end 'untied'
+	if not holdsLends(s, holder: root) then return s
 	if dest.kind != OwnDestKind.destAwait 'escapes'
 		fail(o, p: p, site: site, code: diag.errTiedPromise, msg: diag.tiedPromiseEscapes())
 	end 'escapes'
@@ -332,9 +298,7 @@ let cancelDoor = "cancel"
 // promiseUsedAgain is E3142 for a use of a promise an await consumed, and E3100 for an await of a promise started outside
 // the loop it is awaited in, which its next iteration would await again.
 function promiseUsedAgain(mutates o Ownership, p ast.Project, site diag.U32, fact OwnFact) returns bool
-	if fact.dest.kind != OwnDestKind.destAwait 'moved'
-		return false
-	end 'moved'
+	if fact.dest.kind != OwnDestKind.destAwait then return false
 	if site <= fact.site 'loop'
 		fail(o, p: p, site: site, code: diag.errPromiseAlreadyAwaited, msg: diag.promiseAwaitedAgain())
 		return true
@@ -354,9 +318,7 @@ function requireNoPromiseCaptured(mutates o Ownership, p ast.Project, ms ast.Mod
 		fail(o, p: p, site: site, code: diag.errPromiseBorrowed, msg: "the closure captures '{name}', the owner of a service, which ends its service once and stays with the scope that holds it: capture a handle of it, 'let h = {name}.{ast.serviceHandleMember}', and send through that")
 		return false
 	end 'owner'
-	if not ast.isPromiseType(ms.types, reads: p.types, t: ownType(o, node: ref)) 'notPromise'
-		return true
-	end 'notPromise'
+	if not ast.isPromiseType(ms.types, reads: p.types, t: ownType(o, node: ref)) then return true
 	fail(o, p: p, site: site, code: diag.errPromiseBorrowed, msg: "the closure captures the promise '{name}', and its body may run any number of times, so no run of it may give the promise away: await it in the function that started it, or hand the closure what it needs as a parameter")
 	return false
 end 'requireNoPromiseCaptured'

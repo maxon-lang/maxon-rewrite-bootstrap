@@ -108,9 +108,7 @@ let zeroDigit = 48 as Byte
 // stampBuildId writes the build ID into the field of the image's file, when it has one.
 export function stampBuildId(mutates file ByteArray)
 	let at = buildIdField(file)
-	if at == noBuildIdField 'none'
-		return
-	end 'none'
+	if at == noBuildIdField then return
 	var h = table.Hasher.new()
 	h.addBytes(file)
 	let digits = h.digest().hex()
@@ -128,14 +126,10 @@ function buildIdField(file ByteArray) returns Count
 	let width = prefix.byteLength()
 	let first = prefix.byteAt(0)
 	let n = file.count()
-	if n < sum(width, b: buildIdDigits) 'short'
-		return noBuildIdField
-	end 'short'
+	if n < sum(width, b: buildIdDigits) then return noBuildIdField
 	let last = try n - width - buildIdDigits otherwise return noBuildIdField
 	for i in 0 upto sum(last, b: 1) 'scan'
-		if file[i] != first 'other'
-			continue 'scan'
-		end 'other'
+		if file[i] != first then continue 'scan'
 		var matches = true
 		for k in 1 upto width 'prefix'
 			if file[sum(i, b: k)] != prefix.byteAt(k) 'differs'
@@ -143,9 +137,7 @@ function buildIdField(file ByteArray) returns Count
 				break 'prefix'
 			end 'differs'
 		end 'prefix'
-		if not matches 'next'
-			continue 'scan'
-		end 'next'
+		if not matches then continue 'scan'
 		let digits = sum(i, b: width)
 		var zeros = true
 		for k in 0 upto buildIdDigits 'zeros'
@@ -154,9 +146,7 @@ function buildIdField(file ByteArray) returns Count
 				break 'zeros'
 			end 'digit'
 		end 'zeros'
-		if zeros 'found'
-			return digits
-		end 'found'
+		if zeros then return digits
 	end 'scan'
 	return noBuildIdField
 end 'buildIdField'

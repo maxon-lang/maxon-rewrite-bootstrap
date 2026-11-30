@@ -44,13 +44,9 @@ export type Threader
 	export function thread(mutates self, mutates f ir.IrFunction) returns bool
 		var changed = false
 		for i in 0 upto f.bodies.count() 'bodies'
-			if self.thread(f.bodies[i]) 'body'
-				changed = true
-			end 'body'
+			if self.thread(f.bodies[i]) then changed = true
 		end 'bodies'
-		if f.refusals.count() > 0 or not holdsEmptyBlock(f) 'none'
-			return changed
-		end 'none'
+		if f.refusals.count() > 0 or not holdsEmptyBlock(f) then return changed
 		var again = true
 		var rounds = 0 as Count
 		while again and rounds < maxThreadRounds 'rounds'
@@ -64,9 +60,7 @@ export type Threader
 					break 'blocks'
 				end 'forwarder'
 			end 'blocks'
-			if not any 'nothing'
-				return changed
-			end 'nothing'
+			if not any then return changed
 			for p in 0 upto f.blocks.count() 'blocks'
 				let hoisted = self.hoist(f, p: p)
 				if self.threadEdges(f, p: p) or hoisted 'moved'
@@ -82,13 +76,9 @@ export type Threader
 	// place of its jump, so that p may become a forwarder whose edges in can be threaded. What the branch reads is defined
 	// in a block other than u that dominates u, so it dominates p too: a path to p and p's jump make a path to u.
 	function hoist(mutates self, mutates f ir.IrFunction, p Count) returns bool
-		if f.blocks[p].term.kind != ir.TermKind.termJump or ir.jumpArgsCount(f.blocks[p].term) != 0 'notJump'
-			return false
-		end 'notJump'
+		if f.blocks[p].term.kind != ir.TermKind.termJump or ir.jumpArgsCount(f.blocks[p].term) != 0 then return false
 		let u = ir.blockIndex(ir.jumpTarget(f.blocks[p].term))
-		if u == p or not tests[u] 'notTest'
-			return false
-		end 'notTest'
+		if u == p or not tests[u] then return false
 		f.blocks[p].term = f.blocks[u].term.clone()
 		// The facts of p were found for its jump, and an edge threaded through p as a block that passes would take the
 		// branch's first target as its jump's. p is no block to thread through until the next round finds its facts again.
@@ -146,9 +136,7 @@ export type Threader
 	// leaves for the fold to remove: an edge that a threading moved off them left them unread.
 	function holdsNothingRead(f ir.IrFunction, b Count) returns bool
 		for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
-			if f.instrs[k].op != ir.Opcode.opConst or reads[regIndex(f.instrs[k].dst)] != 0 'read'
-				return false
-			end 'read'
+			if f.instrs[k].op != ir.Opcode.opConst or reads[regIndex(f.instrs[k].dst)] != 0 then return false
 		end 'instrs'
 		return true
 	end 'holdsNothingRead'
@@ -163,26 +151,18 @@ export type Threader
 	// forwarder is whether block b holds nothing but a branch on one of its parameters, and its branch is all that reads
 	// its parameters.
 	function forwarder(mutates self, f ir.IrFunction, b Count) returns bool
-		if f.blocks[b].first != f.blocks[b].endAt or f.blocks[b].term.kind != ir.TermKind.termBranch 'shape'
-			return false
-		end 'shape'
+		if f.blocks[b].first != f.blocks[b].endAt or f.blocks[b].term.kind != ir.TermKind.termBranch then return false
 		let cond = regIndex(ir.branchCond(f.blocks[b].term))
-		if paramOf[cond] != plusOne(b) 'notParam'
-			return false
-		end 'notParam'
+		if paramOf[cond] != plusOne(b) then return false
 		regs.clear()
 		ir.termReads(f, t: f.blocks[b].term, out: regs)
 		for i in 0 upto f.blocks[b].paramCount 'params'
 			let r = f.blockParam(b, i: i)
 			var here = 0 as Count
 			for j in 0 upto regs.count() 'termReads'
-				if regs[j] == r 'same'
-					here = plusOne(here)
-				end 'same'
+				if regs[j] == r then here = plusOne(here)
 			end 'termReads'
-			if here != reads[regIndex(r)] 'readElsewhere'
-				return false
-			end 'readElsewhere'
+			if here != reads[regIndex(r)] then return false
 		end 'params'
 		return true
 	end 'forwarder'
@@ -191,9 +171,7 @@ export type Threader
 	// the count from start of f.args that e would pass: two edges of one branch into one block would need their arguments
 	// set apart, and two that pass the same are one jump to the fold.
 	function shared(f ir.IrFunction, e Count, target ir.BlockID, start Count, count Count) returns bool
-		if count == 0 'none'
-			return false
-		end 'none'
+		if count == 0 then return false
 		for i in 0 upto editor.edges.out.count() 'edges'
 			if i != e and editor.edges.out[i] == target and not sameEdgeArgs(f, a: editor.edges.argsStart[i], b: start, count: count) 'other'
 				return true
@@ -223,16 +201,12 @@ export type Threader
 				changed = true
 				continue 'edges'
 			end 'passes'
-			if t == p or not forwards[t] 'other'
-				continue 'edges'
-			end 'other'
+			if t == p or not forwards[t] then continue 'edges'
 			let term = f.blocks[t].term.clone()
 			let at = paramAt[regIndex(ir.branchCond(term))]
 			let passed = regIndex(f.args[sum(editor.edges.argsStart[e], b: at)])
 			let decided = self.decidedBy(f, p: p, e: e, passed: passed)
-			if decided == undecided 'unknown'
-				continue 'edges'
-			end 'unknown'
+			if decided == undecided then continue 'edges'
 			var target = ir.branchIfFalse(term)
 			var start = ir.branchFalseArgsStart(term)
 			var count = ir.branchFalseArgsCount(term)
@@ -241,9 +215,7 @@ export type Threader
 				start = ir.branchTrueArgsStart(term)
 				count = ir.branchTrueArgsCount(term)
 			end 'taken'
-			if target == editor.edges.out[e] 'itself'
-				continue 'edges'
-			end 'itself'
+			if target == editor.edges.out[e] then continue 'edges'
 			moved.clear()
 			for i in 0 upto count 'args'
 				let r = f.args[sum(start, b: i)]
@@ -265,9 +237,7 @@ export type Threader
 			threaded = plusOne(threaded)
 			changed = true
 		end 'edges'
-		if changed 'store'
-			editor.storeEdges(f, b: p)
-		end 'store'
+		if changed then editor.storeEdges(f, b: p)
 		return changed
 	end 'threadEdges'
 
@@ -276,9 +246,7 @@ export type Threader
 	// circuit `a or b` passes its first operand on the edge where it holds, and `a and b` where it fails, to a block that
 	// branches on what it was given, which is how such a test becomes the branches on its operands alone.
 	function decidedBy(f ir.IrFunction, p Count, e Count, passed Count) returns Count
-		if isConst[passed] 'constant'
-			return decidedTrue if value[passed] != 0 else decidedFalse
-		end 'constant'
+		if isConst[passed] then return decidedTrue if value[passed] != 0 else decidedFalse
 		if f.blocks[p].term.kind != ir.TermKind.termBranch or regIndex(ir.branchCond(f.blocks[p].term)) != passed 'other'
 			return undecided
 		end 'other'
@@ -299,9 +267,7 @@ let trueEdge = 0 as Count
 // holdsEmptyBlock is whether a block of f holds no instruction, which every block the pass threads through is.
 function holdsEmptyBlock(f ir.IrFunction) returns bool
 	for b in 0 upto f.blocks.count() 'blocks'
-		if f.blocks[b].first == f.blocks[b].endAt 'empty'
-			return true
-		end 'empty'
+		if f.blocks[b].first == f.blocks[b].endAt then return true
 	end 'blocks'
 	return false
 end 'holdsEmptyBlock'
@@ -309,9 +275,7 @@ end 'holdsEmptyBlock'
 // sameEdgeArgs is whether the count arguments of f.args from a are those from b.
 function sameEdgeArgs(f ir.IrFunction, a Count, b Count, count Count) returns bool
 	for i in 0 upto count 'each'
-		if f.args[sum(a, b: i)] != f.args[sum(b, b: i)] 'differs'
-			return false
-		end 'differs'
+		if f.args[sum(a, b: i)] != f.args[sum(b, b: i)] then return false
 	end 'each'
 	return true
 end 'sameEdgeArgs'

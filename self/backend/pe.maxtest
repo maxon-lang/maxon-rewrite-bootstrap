@@ -1,8 +1,6 @@
 function hexDigit(c Byte) returns Count
 	let value = c as Count
-	if value >= 65 'upper'
-		return value - 55
-	end 'upper'
+	if value >= 65 then return value - 55
 	return try value - 48 otherwise panic("not a hex digit")
 end 'hexDigit'
 
@@ -106,9 +104,7 @@ end 'hexOf'
 
 function expectEncoded(code ByteArray, expected String, label String)
 	let got = hexOf(code)
-	if got != expected 'mismatch'
-		panic("{label}: expected {expected}, got {got}")
-	end 'mismatch'
+	if got != expected then panic("{label}: expected {expected}, got {got}")
 end 'expectEncoded'
 
 // The bytes are those the Go compiler's assembler wrote for the same instructions, which internal/x64gen keeps and checks.

@@ -15,13 +15,9 @@ export type OwnMove
 
 	// covers is whether the move takes the place named by fields, or a place that contains it.
 	export function covers(other PathSteps) returns bool
-		if fields.count() > other.count() 'deeper'
-			return false
-		end 'deeper'
+		if fields.count() > other.count() then return false
 		for i in 0 upto fields.count() 'each'
-			if not fields[i].sameField(other[i]) 'apart'
-				return false
-			end 'apart'
+			if not fields[i].sameField(other[i]) then return false
 		end 'each'
 		return true
 	end 'covers'
@@ -29,13 +25,9 @@ export type OwnMove
 	// overlapsPath is whether the move and the place share storage: one contains the other.
 	export function overlapsPath(path AccessPath) returns bool
 		var n = fields.count()
-		if path.steps.count() < n 'shorter'
-			n = path.steps.count()
-		end 'shorter'
+		if path.steps.count() < n then n = path.steps.count()
 		for i in 0 upto n 'each'
-			if not path.steps[i].sameField(fields[i]) 'apart'
-				return false
-			end 'apart'
+			if not path.steps[i].sameField(fields[i]) then return false
 		end 'each'
 		return true
 	end 'overlapsPath'
@@ -55,9 +47,7 @@ end 'moveText'
 
 function coveredBy(moves OwnMoves, m OwnMove) returns bool
 	for i in 0 upto moves.count() 'each'
-		if moves[i].covers(m.fields) 'covered'
-			return true
-		end 'covered'
+		if moves[i].covers(m.fields) then return true
 	end 'each'
 	return false
 end 'coveredBy'
@@ -81,23 +71,15 @@ function mergeFacts(a OwnFact, b OwnFact) returns OwnFact
 		whole.maybe = a.maybe or (b.maybe and not b.isPartial())
 		return whole
 	end 'aWhole'
-	if not b.isPartial() 'bWhole'
-		return b.clone()
-	end 'bWhole'
+	if not b.isPartial() then return b.clone()
 	var extra = OwnMoves.create(0)
 	for i in 0 upto b.moves.count() 'each'
-		if not coveredBy(a.moves, m: b.moves[i]) 'new'
-			extra.push(b.moves[i].clone())
-		end 'new'
+		if not coveredBy(a.moves, m: b.moves[i]) then extra.push(b.moves[i].clone())
 	end 'each'
-	if extra.count() == 0 'same'
-		return a.clone()
-	end 'same'
+	if extra.count() == 0 then return a.clone()
 	var moves = OwnMoves.create(0)
 	for i in 0 upto a.moves.count() 'kept'
-		if not coveredBy(extra, m: a.moves[i]) 'keep'
-			moves.push(a.moves[i].clone())
-		end 'keep'
+		if not coveredBy(extra, m: a.moves[i]) then moves.push(a.moves[i].clone())
 	end 'kept'
 	moves.append(extra)
 	return OwnFact.partly(a.local, site: a.site, moves: moves)
@@ -106,9 +88,7 @@ end 'mergeFacts'
 // requireMayTakeApart is E3922: a move of a part, or a 'match consumes', takes t apart, which a type with destructors
 // only allows inside its own destructors, so that no value of it ends without one.
 function requireMayTakeApart(mutates o Ownership, p ast.Project, ms ast.ModuleState, site diag.U32, t ast.TypeID, what String) returns bool
-	if not hasDestructorOn(p, ms: ms, t: t) 'plain'
-		return true
-	end 'plain'
+	if not hasDestructorOn(p, ms: ms, t: t) then return true
 	let receiver = selfLocalOf(o, p: p, ms: ms)
 	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: o.fn).isDestructor and o.c.typing.locals[receiver as Count].ty == t 'own'
 		return true
@@ -147,9 +127,7 @@ function movePart(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState
 	if s.hasPartial(path.root) 'earlier'
 		let fact = s.factOf(path.root)
 		for i in 0 upto fact.moves.count() 'each'
-			if not m.covers(fact.moves[i].fields) 'kept'
-				moves.push(fact.moves[i].clone())
-			end 'kept'
+			if not m.covers(fact.moves[i].fields) then moves.push(fact.moves[i].clone())
 		end 'each'
 	end 'earlier'
 	moves.insert(0, value: m)
@@ -161,12 +139,8 @@ end 'movePart'
 // local has lost none of its fields, and the caller then reads the local as a whole.
 function readPart(mutates o Ownership, p ast.Project, ms ast.ModuleState, e ast.NodeID, s OwnState) returns bool
 	let path = pathOf(o, p: p, ms: ms, e: e)
-	if not path.isPlace() or path.crossesElement() 'notPart'
-		return false
-	end 'notPart'
-	if not s.hasPartial(path.root) 'whole'
-		return false
-	end 'whole'
+	if not path.isPlace() or path.crossesElement() then return false
+	if not s.hasPartial(path.root) then return false
 	let fact = s.factOf(path.root)
 	for i in 0 upto fact.moves.count() 'each'
 		if fact.moves[i].overlapsPath(path) 'gone'
@@ -182,12 +156,8 @@ end 'readPart'
 // it a value again, and the local is whole once it has them all. The old value of a field that is partly gone is
 // dropped in its remaining parts. It is none when the local has lost nothing that the assignment touches.
 function assignPart(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, st ast.NodeID, target ast.NodeID, path AccessPath, s OwnState) returns table.Option with OwnState
-	if o.partials == 0 or s.dead or path.crossesElement() 'notPart'
-		return table.Option.none
-	end 'notPart'
-	if not s.hasPartial(path.root) 'whole'
-		return table.Option.none
-	end 'whole'
+	if o.partials == 0 or s.dead or path.crossesElement() then return table.Option.none
+	if not s.hasPartial(path.root) then return table.Option.none
 	let fact = s.factOf(path.root)
 	let site = offsetOfOwn(o, p: p, ms: ms, node: st)
 	var kept = OwnMoves.create(0)
@@ -215,9 +185,7 @@ function assignPart(mutates o Ownership, p ast.Project, mutates ms ast.ModuleSta
 			return table.Option.some(s.clone())
 		end 'untouched'
 	end 'kept'
-	if kept.count() == 0 'whole'
-		return table.Option.some(without(s.clone(), l: path.root))
-	end 'whole'
+	if kept.count() == 0 then return table.Option.some(without(s.clone(), l: path.root))
 	return table.Option.some(withFact(s.clone(), fact: OwnFact.partly(path.root, site: fact.site, moves: kept)))
 end 'assignPart'
 
@@ -237,9 +205,7 @@ function requireRemainder(mutates o Ownership, p ast.Project, mutates ms ast.Mod
 			var gone = false
 			var inside = OwnMoves.create(0)
 			for i in 0 upto moves.count() 'moves'
-				if moves[i].fields[depth].field != fi 'other'
-					continue 'moves'
-				end 'other'
+				if moves[i].fields[depth].field != fi then continue 'moves'
 				if moves[i].fields.count() == try depth + 1 otherwise depth 'exact'
 					gone = true
 				end 'exact' else 'deeper'
@@ -277,9 +243,7 @@ function requireHeld(mutates o Ownership, p ast.Project, mutates ms ast.ModuleSt
 		end 'held'
 		return
 	end 'promise'
-	if s.isEmptied(AccessPath.at(ob.local)) 'empty'
-		return
-	end 'empty'
+	if s.isEmptied(AccessPath.at(ob.local)) then return
 	var gone = emptiedMoves(s, l: ob.local)
 	if s.hasPartial(ob.local) 'partly'
 		let fact = s.factOf(ob.local)
@@ -295,9 +259,7 @@ end 'requireHeld'
 // lostOnOnePath is E3919 for what the path with the fact lost and the other path still holds: the merged state says it
 // is gone, so nothing would drop it where the other path holds it, unless what it holds can be dropped.
 function lostOnOnePath(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, ob OwnObliged, lost OwnState, other OwnState)
-	if not lost.has(ob.local) 'kept'
-		return
-	end 'kept'
+	if not lost.has(ob.local) then return
 	let fact = lost.factOf(ob.local)
 	let hasOther = other.has(ob.local)
 	let name = o.c.typing.locals[ob.local as Count].name.clone()
@@ -307,13 +269,9 @@ function lostOnOnePath(mutates o Ownership, p ast.Project, mutates ms ast.Module
 			var inside = OwnMoves.create(0)
 			if hasOther 'other'
 				let otherFact = other.factOf(ob.local)
-				if not otherFact.isPartial() or coveredBy(otherFact.moves, m: fact.moves[i]) 'alsoGone'
-					continue 'each'
-				end 'alsoGone'
+				if not otherFact.isPartial() or coveredBy(otherFact.moves, m: fact.moves[i]) then continue 'each'
 				for j in 0 upto otherFact.moves.count() 'within'
-					if fact.moves[i].covers(otherFact.moves[j].fields) 'in'
-						inside.push(otherFact.moves[j].clone())
-					end 'in'
+					if fact.moves[i].covers(otherFact.moves[j].fields) then inside.push(otherFact.moves[j].clone())
 				end 'within'
 			end 'other'
 			let m = fact.moves[i].clone()

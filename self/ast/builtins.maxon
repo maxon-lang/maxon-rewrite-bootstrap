@@ -127,9 +127,7 @@ function registerStdFunc(mutates ft FuncSlot, funcReads FuncTable, mutates std P
 		_ = std.declare(Decl.funcDecl(fd))
 	end 'addStd'
 	let fid = allocFunc(ft, module: diag.stdlibID, f: fn)
-	if declareInStd 'regMap'
-		funcMap.insert(name, value: fid)
-	end 'regMap'
+	if declareInStd then funcMap.insert(name, value: fid)
 	return fid
 end 'registerStdFunc'
 
@@ -237,11 +235,7 @@ end 'initBuiltins'
 // primitiveMethod is the built-in method of that name of a primitive whose methods the table gives, String or Character, or none:
 // such a type has no declaration to hold them.
 export function primitiveMethod(b Builtins, t TypeID, name String) returns table.Option with FuncID
-	if t == b.stringTy 'string'
-		return b.stringMethods.get(name)
-	end 'string'
-	if t == b.characterTy 'character'
-		return b.characterMethods.get(name)
-	end 'character'
+	if t == b.stringTy then return b.stringMethods.get(name)
+	if t == b.characterTy then return b.characterMethods.get(name)
 	return table.Option.none
 end 'primitiveMethod'

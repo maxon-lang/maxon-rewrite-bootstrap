@@ -7,12 +7,8 @@
 // than Keep, which may refuse it with busy, and SendError, only "stopped", otherwise.
 function sendErrorOf(p ast.Project, ms ast.ModuleState, handler ast.FuncID) returns ast.TypeID
 	let entry = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: handler)
-	if entry.sendErrTy != ast.noType 'gives'
-		return entry.sendErrTy
-	end 'gives'
-	if ast.answersBusy(entry, voidTy: p.builtins.voidTy) 'busy'
-		return p.builtins.sendBusyErrorTy
-	end 'busy'
+	if entry.sendErrTy != ast.noType then return entry.sendErrTy
+	if ast.answersBusy(entry, voidTy: p.builtins.voidTy) then return p.builtins.sendBusyErrorTy
 	return p.builtins.sendErrorTy
 end 'sendErrorOf'
 
@@ -33,9 +29,7 @@ end 'holdsDestructor'
 function linearParam(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, f ast.FuncID) returns table.Option with ast.ParamSpec
 	let params = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: f).params.clone()
 	for param in params 'params'
-		if holdsDestructor(c, p: p, ms: ms, t: param.ty) 'lacks'
-			return table.Option.some(param.clone())
-		end 'lacks'
+		if holdsDestructor(c, p: p, ms: ms, t: param.ty) then return table.Option.some(param.clone())
 	end 'params'
 	return table.Option.none
 end 'linearParam'
@@ -129,9 +123,7 @@ end 'declaredFunc'
 
 // noteSend notes a send of the function being checked, of a kind whose declaration names no policy.
 function noteSend(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, kind ast.FuncID)
-	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: declaredFunc(p, ms: ms, f: kind)).policyWritten 'named'
-		return
-	end 'named'
+	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: declaredFunc(p, ms: ms, f: kind)).policyWritten then return
 	c.waitSends.push(UnpolicedSend.make(call, kind: kind, via: ast.noFunc))
 	c.sendsUnpoliced = true
 end 'noteSend'
@@ -141,18 +133,14 @@ end 'noteSend'
 function noteForeignSends(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, callee ast.FuncID)
 	let fid = declaredFunc(p, ms: ms, f: callee)
 	let module = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).module
-	if module == c.modID or module == diag.stdlibID 'own'
-		return
-	end 'own'
+	if module == c.modID or module == diag.stdlibID then return
 	c.waitSends.push(UnpolicedSend.make(call, kind: ast.noFunc, via: fid))
 end 'noteForeignSends'
 
 // publishedKind is a kind with no policy that f sends, as f's module published, or noFunc where it sends none.
 function publishedKind(p ast.Project, ms ast.ModuleState, f ast.FuncID) returns ast.FuncID
 	let module = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: f).module
-	if module == diag.stdlibID 'std'
-		return ast.noFunc
-	end 'std'
+	if module == diag.stdlibID then return ast.noFunc
 	return ast.unpolicedKindOf(typingOf(p, module: module), f: f)
 end 'publishedKind'
 
@@ -160,9 +148,7 @@ end 'publishedKind'
 // call of another module's function that makes it; and, for a posted kind of another module, whose sends that module
 // checked, at the post.
 function verifyFirstHops(c Checker, p ast.Project, ms ast.ModuleState, mutates errs diag.ErrorList)
-	if c.posted.count() == 0 'none'
-		return
-	end 'none'
+	if c.posted.count() == 0 then return
 	var reported = BoolIntMap.new()
 	for posted in c.posted 'posted'
 		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: posted.kind).module == c.modID 'own'
@@ -180,9 +166,7 @@ function walkFirstHops(c Checker, p ast.Project, ms ast.ModuleState, posted ast.
 	var hops = UnpolicedSends.create(0)
 	unpolicedSendsOf(c, p: p, ms: ms, f: f, visited: visited, found: hops)
 	for hop in hops 'hops'
-		if reported.has(hop.node as Count) 'seen'
-			continue 'hops'
-		end 'seen'
+		if reported.has(hop.node as Count) then continue 'hops'
 		reported.insert(hop.node as Count, value: true)
 		checkFail(c.modID, off: ms.tree().reportStartOf(hop.node), code: diag.errPolicyFedFromOutside, msg: fedFromOutside(p, ms: ms, kind: hop.kind, posted: posted, via: hop.via), errs: errs)
 	end 'hops'
@@ -193,20 +177,14 @@ end 'walkFirstHops'
 // sends one, the function called, by what its module published.
 function unpolicedSendsOf(c Checker, p ast.Project, ms ast.ModuleState, f ast.FuncID, mutates visited BoolIntMap, mutates found UnpolicedSends)
 	let fid = declaredFunc(p, ms: ms, f: f)
-	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).module != c.modID or visited.has(fid as Count) 'done'
-		return
-	end 'done'
+	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).module != c.modID or visited.has(fid as Count) then return
 	visited.insert(fid as Count, value: true)
 	var slot as Count
-	if not c.waits.find(fid as Count, slot: slot) 'unchecked'
-		return
-	end 'unchecked'
+	if not c.waits.find(fid as Count, slot: slot) then return
 	let fact = c.waits.valueAt(slot)
 	for send in fact.sends 'sends'
 		let kind = send.kind if send.kind != ast.noFunc else publishedKind(p, ms: ms, f: send.via)
-		if kind != ast.noFunc 'unpoliced'
-			found.push(UnpolicedSend.make(send.node, kind: kind, via: send.via))
-		end 'unpoliced'
+		if kind != ast.noFunc then found.push(UnpolicedSend.make(send.node, kind: kind, via: send.via))
 	end 'sends'
 	for call in fact.calls 'calls'
 		unpolicedSendsOf(c, p: p, ms: ms, f: call.callee, visited: visited, found: found)
@@ -217,9 +195,7 @@ end 'unpolicedSendsOf'
 // module published: a kind with no policy it sends, if any.
 function reportForeign(c Checker, p ast.Project, ms ast.ModuleState, node ast.NodeID, posted ast.FuncID, via ast.FuncID, mutates reported BoolIntMap, mutates errs diag.ErrorList)
 	let kind = publishedKind(p, ms: ms, f: via)
-	if kind == ast.noFunc or reported.has(node as Count) 'clean'
-		return
-	end 'clean'
+	if kind == ast.noFunc or reported.has(node as Count) then return
 	reported.insert(node as Count, value: true)
 	checkFail(c.modID, off: ms.tree().reportStartOf(node), code: diag.errPolicyFedFromOutside, msg: fedFromOutside(p, ms: ms, kind: kind, posted: posted, via: via), errs: errs)
 end 'reportForeign'
@@ -228,9 +204,7 @@ end 'reportForeign'
 function funcTitle(p ast.Project, ms ast.ModuleState, f ast.FuncID) returns String
 	let owner = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: f).ownerTy
 	let name = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: f).name.clone()
-	if owner == ast.noType 'free'
-		return name
-	end 'free'
+	if owner == ast.noType then return name
 	return "{ast.typeName(ms.types, reads: p.types, t: owner)}.{name}"
 end 'funcTitle'
 
@@ -256,15 +230,11 @@ end 'fedFromOutside'
 // call it makes, which the check of a module whose posted kind's handler calls one reads. A module that sends none
 // publishes nothing.
 function publishUnpoliced(mutates c Checker, p ast.Project, ms ast.ModuleState, functions ast.FuncIDList)
-	if not c.sendsUnpoliced and not callsUnpoliced(c, p: p, ms: ms, functions: functions) 'none'
-		return
-	end 'none'
+	if not c.sendsUnpoliced and not callsUnpoliced(c, p: p, ms: ms, functions: functions) then return
 	for f in functions 'functions'
 		var visited = BoolIntMap.new()
 		let kind = unpolicedKind(c, p: p, ms: ms, f: f, visited: visited)
-		if kind != ast.noFunc 'some'
-			ast.publishUnpolicedKind(c.typing, f: f, kind: kind)
-		end 'some'
+		if kind != ast.noFunc then ast.publishUnpolicedKind(c.typing, f: f, kind: kind)
 	end 'functions'
 end 'publishUnpoliced'
 
@@ -283,13 +253,9 @@ end 'unpolicedKind'
 function callsUnpoliced(c Checker, p ast.Project, ms ast.ModuleState, functions ast.FuncIDList) returns bool
 	for f in functions 'functions'
 		var slot as Count
-		if not c.waits.find(f as Count, slot: slot) 'unchecked'
-			continue 'functions'
-		end 'unchecked'
+		if not c.waits.find(f as Count, slot: slot) then continue 'functions'
 		for send in c.waits.valueAt(slot).sends 'sends'
-			if send.via != ast.noFunc and publishedKind(p, ms: ms, f: send.via) != ast.noFunc 'some'
-				return true
-			end 'some'
+			if send.via != ast.noFunc and publishedKind(p, ms: ms, f: send.via) != ast.noFunc then return true
 		end 'sends'
 	end 'functions'
 	return false

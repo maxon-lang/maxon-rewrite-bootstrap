@@ -10,9 +10,7 @@ end 'enterTry'
 // enterPropagating starts a try that passes its failures to the caller, and gives whether it added a handler: inside
 // another try, its failures go to that one's.
 function enterPropagating(mutates l Lowerer) returns bool
-	if l.handlers.count() > 0 'inside'
-		return false
-	end 'inside'
+	if l.handlers.count() > 0 then return false
 	l.handlers.push(TryHandler.make(true, target: noBlock, depth: 0 as Count, mark: 0 as Count, pending: 0 as Count, binding: noSlot))
 	return true
 end 'enterPropagating'
@@ -138,26 +136,20 @@ function visitThrowStmt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleS
 	let errDrop = errorDropType(l, p: p, ms: ms, t: thrown)
 	let stub = failureBiased(l, p: p, ms: ms, errorCase: 0 as Count, err: err, errDrop: errDrop, bias: errorBias(ms.types, reads: p.types, t: applied))
 	seal(l, t: newJump(stub))
-	if added 'leave'
-		leaveTry(l)
-	end 'leave'
+	if added then leaveTry(l)
 end 'visitThrowStmt'
 
 // errorDropType is the type that drops the error of the type t, which is noType for an enum: its errors are numbers.
 export function errorDropType(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, t ast.TypeID) returns ast.TypeID
 	let ty = dropType(l, p: p, ms: ms, t: t)
-	if not errorInBox(ms.types, reads: p.types, t: ty) 'word'
-		return ast.noType
-	end 'word'
+	if not errorInBox(ms.types, reads: p.types, t: ty) then return ast.noType
 	return errorBoxType(ms, p: p, t: ty)
 end 'errorDropType'
 
 // errorBoxType is the type of the box that a thrown error of the union t is: the union's own, or the one-element tuple that
 // holds a union in the null form (errorWrapped).
 export function errorBoxType(mutates ms ast.ModuleState, p ast.Project, t ast.TypeID) returns ast.TypeID
-	if not errorWrapped(ms.types, reads: p.types, t: t) 'own'
-		return t
-	end 'own'
+	if not errorWrapped(ms.types, reads: p.types, t: t) then return t
 	var elems = ast.TypeIDList.create(0)
 	elems.push(t)
 	return ast.tupleType(ms.types, reads: p.types, elems: elems)
@@ -166,9 +158,7 @@ end 'errorBoxType'
 // wrappedError is the error that a throw of value, of the union t, hands on: the value, or the box of one word that holds it
 // where its 0 would say no failure.
 function wrappedError(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, value Reg, t ast.TypeID) returns Reg
-	if not errorWrapped(ms.types, reads: p.types, t: t) 'own'
-		return value
-	end 'own'
+	if not errorWrapped(ms.types, reads: p.types, t: t) then return value
 	let box = newReg(l, kind: IrKind.kindManaged)
 	emit(l, i: newAlloc(box, bytes: boxBytes(1, tagged: false)))
 	emit(l, i: newStoreField(box, offset: fieldOffset(0, tagged: false), src: value, borrow: false))
@@ -178,9 +168,7 @@ end 'wrappedError'
 // unwrappedError is the value of the error err, whose box is of the type errDrop, that a handler binds: the union held in the
 // box of one word that wrappedError made, which is freed, or err itself.
 function unwrappedError(mutates l Lowerer, p ast.Project, ms ast.ModuleState, err Reg, errDrop ast.TypeID) returns Reg
-	if not ast.isTupleType(ms.types, reads: p.types, t: errDrop) 'own'
-		return err
-	end 'own'
+	if not ast.isTupleType(ms.types, reads: p.types, t: errDrop) then return err
 	let addr = newReg(l, kind: IrKind.kindScalar)
 	emit(l, i: newFieldAddr(addr, obj: err, offset: fieldOffset(0, tagged: false)))
 	let v = newReg(l, kind: IrKind.kindManaged)
@@ -192,9 +180,7 @@ end 'unwrappedError'
 // tryBindingSlot is the slot of the error that the handler of the try at node names, noSlot for one that names none.
 function tryBindingSlot(l Lowerer, p ast.Project, node ast.NodeID) returns Index
 	let local = localOfNode(p, module: l.module, node: node)
-	if local == ast.noLocal 'none'
-		return noSlot
-	end 'none'
+	if local == ast.noLocal then return noSlot
 	return indexOf(slotOf(localEntry(p, module: l.fnModule, id: local)))
 end 'tryBindingSlot'
 
@@ -203,9 +189,7 @@ function visitTryStmt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 	if not ast.tryStmtHasOtherwise(p.modules[l.mi].tree, id: s) 'plain'
 		let added = enterPropagating(l)
 		lowerBlock(l, p: p, ms: ms, ref: ast.tryStmtBodyRef(p.modules[l.mi].tree, id: s))
-		if added 'leave'
-			leaveTry(l)
-		end 'leave'
+		if added then leaveTry(l)
 		return
 	end 'plain'
 	let handler = l.b.newBlock()
@@ -282,9 +266,7 @@ function visitTryExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 		goTo(l, target: join)
 		return konst(l, value: 0 as Word)
 	end 'handler'
-	if ast.isLentTry(p.typings[l.mi], e: e) 'lent'
-		return lentTry(l, p: p, ms: ms, e: e)
-	end 'lent'
+	if ast.isLentTry(p.typings[l.mi], e: e) then return lentTry(l, p: p, ms: ms, e: e)
 	let typ = exprType(p, module: l.module, node: e)
 	let result = l.b.f.newSlot(kindOf(l, p: p, ms: ms, t: typ))
 	let other = l.b.newBlock()
@@ -358,9 +340,7 @@ function lowerThroughAs(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleS
 	if ast.propagates(p.modules[l.mi].tree, e: t) 'propagates'
 		let added = enterPropagating(l)
 		let v = coveredBy(l, p: p, ms: ms, t: t, place: place)
-		if added 'leave'
-			leaveTry(l)
-		end 'leave'
+		if added then leaveTry(l)
 		return v
 	end 'propagates'
 	let exit = l.b.newBlock()
@@ -398,9 +378,7 @@ end 'lowerThroughAs'
 // coveredBy is the value, or for place the address, of the expression the try t covers.
 function coveredBy(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, t ast.NodeID, place bool) returns Reg
 	let covered = ast.tryExprE(p.modules[l.mi].tree, id: t)
-	if place 'address'
-		return address(l, p: p, ms: ms, e: covered)
-	end 'address'
+	if place then return address(l, p: p, ms: ms, e: covered)
 	return lowerExpr(l, p: p, ms: ms, e: covered)
 end 'coveredBy'
 

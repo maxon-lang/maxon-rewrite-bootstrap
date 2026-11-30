@@ -47,9 +47,7 @@ end 'checkStructLit'
 // of the first field it gives, and at the type name of a literal that gives none.
 function restrictionOffset(c Checker, p ast.Project, ms ast.ModuleState, literal ast.NodeID) returns diag.U32
 	let fieldsRef = ast.structLitExprFieldsRef(ms.tree(), id: literal)
-	if ms.tree().listLen(fieldsRef) == 0 'none'
-		return offsetOf(c, p: p, ms: ms, node: literal)
-	end 'none'
+	if ms.tree().listLen(fieldsRef) == 0 then return offsetOf(c, p: p, ms: ms, node: literal)
 	return offsetOf(c, p: p, ms: ms, node: ms.tree().listAt(fieldsRef, index: 0) as ast.NodeID)
 end 'restrictionOffset'
 
@@ -63,9 +61,7 @@ function literalAliasDeclaredInOwner(c Checker, p ast.Project, ms ast.ModuleStat
 end 'literalAliasDeclaredInOwner'
 
 function aliasDeclaredInOwner(c Checker, p ast.Project, ms ast.ModuleState, ref ast.DeclRef) returns bool
-	if ref.module != c.modID or c.owner == ast.noType 'elsewhere'
-		return false
-	end 'elsewhere'
+	if ref.module != c.modID or c.owner == ast.noType then return false
 	var owner = c.owner
 	if ast.typeKind(ms.types, reads: p.types, t: owner) == ast.TypeKind.typeParam and ast.typeEntry(ms.types, reads: p.types, t: owner).bounds.count() > 0 'ofInterface'
 		owner = ast.typeEntry(ms.types, reads: p.types, t: owner).bounds[0].ifaceTy
@@ -150,9 +146,7 @@ function checkLiteralField(mutates c Checker, p ast.Project, mutates ms ast.Modu
 	end 'twice'
 	let fieldTy = ast.fieldType(ms.types, reads: p.types, owner: rt, index: index)
 	let t = checkExpecting(c, p: p, ms: ms, e: value, want: fieldTy, errs: errs)
-	if t == ast.noType 'badValue'
-		return false
-	end 'badValue'
+	if t == ast.noType then return false
 	if c.inRawValue 'backing'
 		var probe = diag.ErrorList.create(0)
 		if not coerce(c, p: p, ms: ms, node: value, at: offsetOf(c, p: p, ms: ms, node: sf), src: t, target: fieldTy, wrong: Mismatch.assignment("field '{name}'", bare: "field '{name}'"), errs: probe) 'mistyped'
@@ -184,9 +178,7 @@ function checkTupleLit(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	for i in 0 upto count 'each'
 		let node = ms.tree().listAt(elemsRef, index: i) as ast.NodeID
 		var wanted = ast.noType
-		if given.count() == count 'hasWanted'
-			wanted = given[i]
-		end 'hasWanted'
+		if given.count() == count then wanted = given[i]
 		let t = checkTupleElement(c, p: p, ms: ms, node: node, wanted: wanted, want: want, index: i, wide: wide, errs: errs)
 		if t == ast.noType 'failed'
 			c.literalWide = wide
@@ -204,9 +196,7 @@ end 'checkTupleLit'
 // checkTupleElement types one element of a tuple literal and gives the type it has in the tuple.
 function checkTupleElement(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, node ast.NodeID, wanted ast.TypeID, want ast.TypeID, index Count, wide bool, mutates errs diag.ErrorList) returns ast.TypeID
 	let t = checkExpecting(c, p: p, ms: ms, e: node, want: wanted, errs: errs)
-	if t == ast.noType 'failed'
-		return ast.noType
-	end 'failed'
+	if t == ast.noType then return ast.noType
 	let off = offsetOf(c, p: p, ms: ms, node: node)
 	if t == p.builtins.voidTy or t == p.builtins.neverTy 'noValue'
 		checkFail(c.modID, off: off, code: diag.errTypeMismatch, msg: "an element of a tuple is an expression with no value", errs: errs)
@@ -227,9 +217,7 @@ end 'checkTupleElement'
 function tupleElementType(p ast.Project, mutates ms ast.ModuleState, t ast.TypeID, wide bool) returns ast.TypeID
 	let held = bareRange(p, ms: ms, t: t)
 	if wide and typeIsAnonInt(ms.types, reads: p.types, t: held) 'word'
-		if rangeHi(ms.types, reads: p.types, t: held).gt(ast.I128.i64Max()) 'unsigned'
-			return p.builtins.anonU64Ty
-		end 'unsigned'
+		if rangeHi(ms.types, reads: p.types, t: held).gt(ast.I128.i64Max()) then return p.builtins.anonU64Ty
 		return p.builtins.anon64Ty
 	end 'word'
 	return held
@@ -248,9 +236,7 @@ end 'declaredTypeOrNone'
 function checkIndex(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, mutates errs diag.ErrorList) returns ast.TypeID
 	let obj = ast.indexExprObj(ms.tree(), id: e)
 	let typed = checkExpr(c, p: p, ms: ms, e: obj, errs: errs)
-	if typed == ast.noType 'failed'
-		return ast.noType
-	end 'failed'
+	if typed == ast.noType then return ast.noType
 	let t = ast.contentType(ms.types, reads: p.types, t: typed)
 	if not requireNotCown(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: e), t: t, use: "reading an element", errs: errs) 'cown'
 		return ast.noType
@@ -269,9 +255,7 @@ function checkIndex(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	let arg = ms.tree().listAt(argsRef, index: 0 as Count) as ast.NodeID
 	let indexTy = typeIndexType(p, ms: ms, ownerTy: t)
 	let argTy = checkExpecting(c, p: p, ms: ms, e: arg, want: indexTy, errs: errs)
-	if argTy == ast.noType 'badIndex'
-		return ast.noType
-	end 'badIndex'
+	if argTy == ast.noType then return ast.noType
 	if not coerce(c, p: p, ms: ms, node: arg, at: exprOffset(c, p: p, ms: ms, node: arg), src: argTy, target: indexTy, wrong: Mismatch.expectedGot, errs: errs) 'badType'
 		return ast.noType
 	end 'badType'
@@ -280,14 +264,10 @@ end 'checkIndex'
 
 // checkMember types 'Type.case' and the members that an enum or a union value has.
 function checkMember(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, mutates errs diag.ErrorList) returns ast.TypeID
-	if c.typing.members.has(e as Count) 'typed'
-		return ast.nodeType(c.typing, node: e)
-	end 'typed'
+	if c.typing.members.has(e as Count) then return ast.nodeType(c.typing, node: e)
 	let obj = ast.memberExprObj(ms.tree(), id: e)
 	let param = typeParamNamed(c, p: p, ms: ms, e: obj)
-	if param != ast.noType 'parameter'
-		return memberOfTypeParam(c, p: p, ms: ms, e: e, param: param, errs: errs)
-	end 'parameter'
+	if param != ast.noType then return memberOfTypeParam(c, p: p, ms: ms, e: e, param: param, errs: errs)
 	let primitive = primitiveNamed(c, p: p, ms: ms, e: obj)
 	if primitive != ast.noType 'primitive'
 		let mark = errs.count()
@@ -295,18 +275,14 @@ function checkMember(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 			some(ref) then return readTypeStatic(c, p: p, ms: ms, e: e, obj: obj, nt: primitive, ref: ref, errs: errs)
 			none then break
 		end 'static'
-		if failedSince(errs, mark: mark) 'ambiguous'
-			return ast.noType
-		end 'ambiguous'
+		if failedSince(errs, mark: mark) then return ast.noType
 		return refusePrimitiveMember(c, p: p, ms: ms, e: e, obj: obj, primitive: primitive, errs: errs)
 	end 'primitive'
 	var named = nestedTypeNamed(c, p: p, ms: ms, e: obj)
 	if ms.tree().kindOf(obj) == ast.NodeKind.nameExpr 'headIsName'
 		let mark = errs.count()
 		named = typeNamed(c, p: p, ms: ms, name: obj, errs: errs)
-		if failedSince(errs, mark: mark) 'failed'
-			return ast.noType
-		end 'failed'
+		if failedSince(errs, mark: mark) then return ast.noType
 		if named == ast.noType and refuseInterfaceStatic(c, p: p, ms: ms, e: e, obj: obj, errs: errs) 'interface'
 			return ast.noType
 		end 'interface'
@@ -315,9 +291,7 @@ function checkMember(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 			named = ast.familyOfSelf(ms.types, reads: p.types, t: named)
 		end 'familySelf'
 	end 'headIsName'
-	if named != ast.noType 'typeMember'
-		return checkTypeMember(c, p: p, ms: ms, e: e, obj: obj, nt: named, errs: errs)
-	end 'typeMember'
+	if named != ast.noType then return checkTypeMember(c, p: p, ms: ms, e: e, obj: obj, nt: named, errs: errs)
 	if ms.tree().kindOf(obj) == ast.NodeKind.nameExpr 'headIsSized'
 		match consumes ast.sizedLimitValue(ast.nameExprName(ms.tree(), id: obj), member: ast.memberExprName(ms.tree(), id: e)) 'limit'
 			some(v) then return checkLimitMember(c, p: p, ms: ms, e: e, value: v)
@@ -331,13 +305,9 @@ function checkMember(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	if ms.tree().kindOf(obj) == ast.NodeKind.selfExpr and ast.memberExprName(ms.tree(), id: e) == selfHandleMember and not c.inClosure and not c.inBehaviour and c.fn != ast.noFunc and not ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.fn).hasReceiver 'staticHandle'
 		return checkFactoryHandle(c, p: p, ms: ms, e: e, errs: errs)
 	end 'staticHandle'
-	if refuseStaticOfInterface(c, p: p, ms: ms, e: e, obj: obj, errs: errs) 'interface'
-		return ast.noType
-	end 'interface'
+	if refuseStaticOfInterface(c, p: p, ms: ms, e: e, obj: obj, errs: errs) then return ast.noType
 	let typed = checkExpr(c, p: p, ms: ms, e: obj, errs: errs)
-	if typed == ast.noType 'badObj'
-		return ast.noType
-	end 'badObj'
+	if typed == ast.noType then return ast.noType
 	return checkValueMember(c, p: p, ms: ms, e: e, t: typed, errs: errs)
 end 'checkMember'
 
@@ -345,17 +315,13 @@ end 'checkMember'
 // names no value: a static is read through a concrete type. It is whether obj names such a type.
 function refuseInterfaceStatic(mutates c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID, obj ast.NodeID, mutates errs diag.ErrorList) returns bool
 	let base = ast.nameExprName(ms.tree(), id: obj)
-	if lookupLocal(c, name: base) != ast.noLocal 'local'
-		return false
-	end 'local'
+	if lookupLocal(c, name: base) != ast.noLocal then return false
 	var noun = ""
 	match consumes ast.nodeDecl(p, ms: ms, node: obj as Count) 'bound'
 		some(ref) then noun = interfaceNoun(p, ms: ms, ref: ref)
 		none then return false
 	end 'bound'
-	if noun == "" 'other'
-		return false
-	end 'other'
+	if noun == "" then return false
 	checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: e), code: diag.errUnknownStaticMember, msg: diag.memberThroughNoValue(base.clone(), noun: noun, member: ast.memberExprName(ms.tree(), id: e).clone()), errs: errs)
 	return true
 end 'refuseInterfaceStatic'
@@ -364,12 +330,8 @@ end 'refuseInterfaceStatic'
 // declares neither.
 function interfaceNoun(p ast.Project, ms ast.ModuleState, consumes ref ast.DeclRef) returns String
 	let kind = ast.declKindOf(p, ref: ref)
-	if kind == ast.DeclKind.interfaceDecl 'interface'
-		return "an interface"
-	end 'interface'
-	if kind != ast.DeclKind.aliasDecl 'notAlias'
-		return ""
-	end 'notAlias'
+	if kind == ast.DeclKind.interfaceDecl then return "an interface"
+	if kind != ast.DeclKind.aliasDecl then return ""
 	match ast.declType(p, ms: ms, ref: ref) 'dt'
 		some(t) then return "an interface instance" if t != ast.noType and ast.typeKind(ms.types, reads: p.types, t: t) == ast.TypeKind.interfaceTy else ""
 		none then return ""
@@ -403,9 +365,7 @@ function refusePrimitiveMember(mutates c Checker, p ast.Project, ms ast.ModuleSt
 	let off = offsetOf(c, p: p, ms: ms, node: e)
 	let mark = errs.count()
 	let method = methodOf(c, p: p, ms: ms, t: primitive, name: member, node: e, errs: errs)
-	if failedSince(errs, mark: mark) 'ambiguous'
-		return ast.noType
-	end 'ambiguous'
+	if failedSince(errs, mark: mark) then return ast.noType
 	if method == ast.noFunc 'absent'
 		if not refuseMissingStatic(c, p: p, ms: ms, off: off, t: primitive, spelled: writtenType(c, p: p, ms: ms, obj: obj), member: member, called: false, errs: errs) 'owned'
 			checkFail(c.modID, off: off, code: diag.errUnknownStaticMember, msg: diag.noStaticMember(nameOfType(p, ms: ms, t: primitive), member: member), errs: errs)
@@ -421,9 +381,7 @@ end 'refusePrimitiveMember'
 function failMethodRead(mutates c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID, obj ast.NodeID, method ast.FuncID, mutates errs diag.ErrorList)
 	let member = ast.memberExprName(ms.tree(), id: e)
 	let off = offsetOf(c, p: p, ms: ms, node: e)
-	if not requireVisible(c, p: p, ms: ms, node: e, target: method, errs: errs) 'hidden'
-		return
-	end 'hidden'
+	if not requireVisible(c, p: p, ms: ms, node: e, target: method, errs: errs) then return
 	let spelled = "{writtenType(c, p: p, ms: ms, obj: obj)}.{member}"
 	if c.assigned == e 'assigned'
 		checkFail(c.modID, off: off, code: diag.errAssignToImmutable, msg: diag.methodAssigned(spelled), errs: errs)
@@ -462,9 +420,7 @@ function checkTypeMember(mutates c Checker, p ast.Project, mutates ms ast.Module
 	var named = nt
 	if k == ast.TypeKind.unionTy and ast.typeEntry(ms.types, reads: p.types, t: nt).typeParams.count() > 0 and ast.typeEntry(ms.types, reads: p.types, t: nt).findCase(member).isSome() 'inferred'
 		named = instantiateInferred(c, p: p, ms: ms, obj: obj, ut: nt, member: member, errs: errs)
-		if named == ast.noType 'cannotInfer'
-			return ast.noType
-		end 'cannotInfer'
+		if named == ast.noType then return ast.noType
 	end 'inferred'
 	let mark = errs.count()
 	let isCase = (k == ast.TypeKind.enumTy or k == ast.TypeKind.unionTy) and ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: named)).findCase(member).isSome()
@@ -477,14 +433,10 @@ function checkTypeMember(mutates c Checker, p ast.Project, mutates ms ast.Module
 			some(ref) then return readTypeStatic(c, p: p, ms: ms, e: e, obj: obj, nt: named, ref: ref, errs: errs)
 			none then break
 		end 'static'
-		if failedSince(errs, mark: mark) 'ambiguousStatic'
-			return ast.noType
-		end 'ambiguousStatic'
+		if failedSince(errs, mark: mark) then return ast.noType
 	end 'notCase'
 	_ = requireInstance(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: obj), nt: named, errs: errs)
-	if failedSince(errs, mark: mark) 'generic'
-		return ast.noType
-	end 'generic'
+	if failedSince(errs, mark: mark) then return ast.noType
 	if (k == ast.TypeKind.enumTy or k == ast.TypeKind.unionTy) and (member == allCasesMember or member == allCaseNamesMember) 'caseList'
 		return checkCaseListMember(c, p: p, ms: ms, e: e, obj: obj, member: member, nt: named, errs: errs)
 	end 'caseList'
@@ -492,9 +444,7 @@ function checkTypeMember(mutates c Checker, p ast.Project, mutates ms ast.Module
 		return checkCaseMember(c, p: p, ms: ms, e: e, member: member, nt: named, errs: errs)
 	end 'cases'
 	let method = methodOf(c, p: p, ms: ms, t: named, name: member, node: e, errs: errs)
-	if failedSince(errs, mark: mark) 'ambiguous'
-		return ast.noType
-	end 'ambiguous'
+	if failedSince(errs, mark: mark) then return ast.noType
 	if method != ast.noFunc and not requireVisible(c, p: p, ms: ms, node: e, target: method, errs: errs) 'hiddenMethod'
 		return ast.noType
 	end 'hiddenMethod'
@@ -518,9 +468,7 @@ end 'checkTypeMember'
 // Two that the module sees are ambiguous, which it refuses at e.
 function extensionStaticOf(mutates c Checker, p ast.Project, ms ast.ModuleState, nt ast.TypeID, member String, e ast.NodeID, mutates errs diag.ErrorList) returns table.Option with ast.DeclRef
 	let key = ast.extensionKey(p, ms: ms, t: nt)
-	if not key.isSome() 'unextended'
-		return table.Option.none
-	end 'unextended'
+	if not key.isSome() then return table.Option.none
 	match consumes ast.extensionStatic(p, ms: ms, from: c.modID, owner: key.unwrap(), name: member) 'lookup'
 		found(ref) then return table.Option.some(ref)
 		ambiguous(first, second) then failAmbiguousStatic(c, p: p, ms: ms, e: e, nt: nt, member: member, first: first, second: second, errs: errs)
@@ -540,9 +488,7 @@ end 'failAmbiguousStatic'
 function bodyStaticOf(p ast.Project, ms ast.ModuleState, nt ast.TypeID, member String) returns table.Option with ast.DeclRef
 	let origin = ast.originOf(ms.types, reads: p.types, t: nt)
 	let k = ast.typeKind(ms.types, reads: p.types, t: origin)
-	if k != ast.TypeKind.record and k != ast.TypeKind.enumTy and k != ast.TypeKind.unionTy 'noBody'
-		return table.Option.none
-	end 'noBody'
+	if k != ast.TypeKind.record and k != ast.TypeKind.enumTy and k != ast.TypeKind.unionTy then return table.Option.none
 	let ref = ast.typeEntry(ms.types, reads: p.types, t: origin).decl.clone()
 	let statics = ast.moduleDecl(p, ref: ref).staticLets()
 	for i in 0 upto statics.count() 'each'
@@ -593,9 +539,7 @@ function readTypeStatic(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 		failBareInstanceStatic(c, p: p, ms: ms, off: off, qualified: "{nameOfType(p, ms: ms, t: instanceOf)}.{member}", origin: instanceOf, errs: errs)
 		return ast.noType
 	end 'bare'
-	if instanceOf != ast.noType 'perInstance'
-		c.typing.staticInstances.insert(e as Count, value: nt)
-	end 'perInstance'
+	if instanceOf != ast.noType then c.typing.staticInstances.insert(e as Count, value: nt)
 	if ms.readsSharedTree() 'constant'
 		c.deferredNames.push(e)
 		c.deferredHeads.push(obj)
@@ -679,9 +623,7 @@ function checkCaseMember(mutates c Checker, p ast.Project, ms ast.ModuleState, e
 	let off = offsetOf(c, p: p, ms: ms, node: e)
 	let isEnum = kindOfType(p, ms: ms, t: nt) == ast.TypeKind.enumTy
 	var word = unionWord
-	if isEnum 'enumKind'
-		word = enumWord
-	end 'enumKind'
+	if isEnum then word = enumWord
 	let orig = ast.originOf(ms.types, reads: p.types, t: nt)
 	var caseIndex = 0 as Count
 	match consumes ast.typeEntry(ms.types, reads: p.types, t: orig).findCase(member) 'found'
@@ -693,9 +635,7 @@ function checkCaseMember(mutates c Checker, p ast.Project, ms ast.ModuleState, e
 		return ast.noType
 	end 'payload'
 	var kind = ast.MemberKind.memberUnionCase
-	if isEnum 'enumCase'
-		kind = ast.MemberKind.memberEnumCase
-	end 'enumCase'
+	if isEnum then kind = ast.MemberKind.memberEnumCase
 	var info = ast.MemberInfo.make(kind, ownerTy: nt)
 	info.enumCase = caseIndex
 	c.typing.members.insert(e as Count, value: info)
@@ -744,9 +684,7 @@ function checkValueMember(mutates c Checker, p ast.Project, mutates ms ast.Modul
 		failAt(c, p: p, ms: ms, node: e, code: diag.errUnsupported, msg: "a method value is not supported by minimaxon; call the method", errs: errs)
 		return ast.noType
 	end 'method'
-	if refuseMemberOfNonRecord(c, p: p, ms: ms, e: e, t: t, member: member, errs: errs) 'nonRecord'
-		return ast.noType
-	end 'nonRecord'
+	if refuseMemberOfNonRecord(c, p: p, ms: ms, e: e, t: t, member: member, errs: errs) then return ast.noType
 	failUnknownMember(c, p: p, ms: ms, node: e, t: t, msg: diag.unknownField(nameOfType(p, ms: ms, t: t), fieldName: member), errs: errs)
 	return ast.noType
 end 'checkValueMember'
@@ -832,9 +770,7 @@ function builtinMemberType(mutates c Checker, p ast.Project, mutates ms ast.Modu
 	if member == "ordinal" 'ordinal'
 		result = p.builtins.countTy
 		kind = ast.MemberKind.memberUnionOrdinal
-		if isEnum 'enumOrdinal'
-			kind = ast.MemberKind.memberEnumOrdinal
-		end 'enumOrdinal'
+		if isEnum then kind = ast.MemberKind.memberEnumOrdinal
 	end 'ordinal' else if member == "rawValue" 'raw'
 		kind = ast.MemberKind.memberUnionRaw
 		var caseKind = ast.MemberKind.memberUnionCase
@@ -843,13 +779,9 @@ function builtinMemberType(mutates c Checker, p ast.Project, mutates ms ast.Modu
 			caseKind = ast.MemberKind.memberEnumCase
 		end 'enumRaw'
 		result = rawValueType(p, ms: ms, t: t)
-		if result == ast.noType 'untyped'
-			return failRawUntyped(c, p: p, ms: ms, e: e, t: t, errs: errs)
-		end 'untyped'
+		if result == ast.noType then return failRawUntyped(c, p: p, ms: ms, e: e, t: t, errs: errs)
 		let constant = caseRawConstant(c, p: p, ms: ms, e: ast.memberExprObj(ms.tree(), id: e), kind: caseKind)
-		if constant != ast.noType 'constant'
-			result = constant
-		end 'constant'
+		if constant != ast.noType then result = constant
 	end 'raw' else if isEnum 'enumName'
 		kind = ast.MemberKind.memberEnumName
 	end 'enumName'
@@ -864,9 +796,7 @@ function rawValueType(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns a
 	if ast.typeEntry(ms.types, reads: p.types, t: orig).rawKind == ast.RawKind.value 'value'
 		return ast.rawTypeOf(p, ms: ms, t: orig)
 	end 'value'
-	if ast.typeEntry(ms.types, reads: p.types, t: orig).rawKind == ast.RawKind.string 'string'
-		return p.builtins.stringTy
-	end 'string'
+	if ast.typeEntry(ms.types, reads: p.types, t: orig).rawKind == ast.RawKind.string then return p.builtins.stringTy
 	if ast.typeEntry(ms.types, reads: p.types, t: orig).rawKind == ast.RawKind.float 'float'
 		return p.builtins.fullRangeFloatTy
 	end 'float'
@@ -895,8 +825,6 @@ function instantiateInferred(mutates c Checker, p ast.Project, mutates ms ast.Mo
 	let callee = "{nameOfType(p, ms: ms, t: ut)}.{member}"
 	let mark = errs.count()
 	let args = inferRest(c, p: p, ms: ms, node: obj, callee: callee, params: params, args: openArgs(params.count()), spans: openArgs(params.count()), result: own, code: diag.errCannotInfer, cause: diag.ErrorCause.none, errs: errs)
-	if failedSince(errs, mark: mark) 'cannotInfer'
-		return ast.noType
-	end 'cannotInfer'
+	if failedSince(errs, mark: mark) then return ast.noType
 	return instantiateGeneric(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: obj), orig: ut, args: args, errs: errs)
 end 'instantiateInferred'

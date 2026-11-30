@@ -32,8 +32,6 @@ end 'testSymbol'
 
 // sourceName is the name a function is written with: the prose of a test, and the name of any other function.
 export function sourceName(f FuncDecl) returns String
-	if f.testName != "" 'test'
-		return f.testName.clone()
-	end 'test'
+	if f.testName != "" then return f.testName.clone()
 	return f.name.clone()
 end 'sourceName'

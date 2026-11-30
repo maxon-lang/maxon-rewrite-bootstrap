@@ -287,12 +287,8 @@ type Generator
 	// typeExpr is a type written as an expression, to call a static function or name a case on it. An instance of a generic type
 	// is written through a typealias, which the program declares before its other declarations.
 	function typeExpr(mutates self, t Count) returns String
-		if tys[t].args.count() == 0 and not containsText(tys[t].name, needle: " ") 'plain'
-			return tys[t].src.clone()
-		end 'plain'
-		if tys[t].alias != "" 'named'
-			return tys[t].alias.clone()
-		end 'named'
+		if tys[t].args.count() == 0 and not containsText(tys[t].name, needle: " ") then return tys[t].src.clone()
+		if tys[t].alias != "" then return tys[t].alias.clone()
 		let name = "I{aliases.count()}"
 		tys[t].alias = name.clone()
 		aliases.push(t)
@@ -325,9 +321,7 @@ type Generator
 	// intern is the one type that has the given source, which is made from the pieces when there is none yet.
 	function intern(mutates self, kind Kind, consumes name String, consumes args CountList, consumes src String) returns Count
 		let found = tyIndex.get(src)
-		if found.isSome() 'known'
-			return found.unwrap()
-		end 'known'
+		if found.isSome() then return found.unwrap()
 		let id = tys.count()
 		tyIndex.insert(src.clone(), value: id)
 		tys.push(Ty.make(kind, name: name, args: args, src: src))
@@ -444,22 +438,16 @@ type Generator
 
 	function anyType(mutates self) returns Count
 		if sharing 'shared'
-			if self.chance(14) 'chosen'
-				return self.sharedType()
-			end 'chosen'
+			if self.chance(14) then return self.sharedType()
 		end 'shared'
 		let managedList = self.managedTypes()
 		let n = self.pick(10)
 		if n < 2 'scalar'
 			let which = self.pick(3)
-			if which == 2 'flag'
-				return tBool
-			end 'flag'
+			if which == 2 then return tBool
 			return tCount
 		end 'scalar'
-		if n < 6 'managed'
-			return managedList[self.pick(managedList.count())]
-		end 'managed'
+		if n < 6 then return managedList[self.pick(managedList.count())]
 		if n < 7 'array'
 			let inner = self.elementType()
 			return self.arrayOf(inner)
@@ -473,26 +461,18 @@ type Generator
 			return self.slotMapOf(inner)
 		end 'pool'
 		let inner = self.elementType()
-		if self.pick(2) == 0 'list'
-			return self.listOf(inner)
-		end 'list'
+		if self.pick(2) == 0 then return self.listOf(inner)
 		return self.arrayOf(inner)
 	end 'anyType'
 
 	// elementType is a type an array, a slot map or an option holds.
 	function elementType(mutates self) returns Count
 		if sharing 'shared'
-			if self.chance(7) 'chosen'
-				return self.sharedType()
-			end 'chosen'
+			if self.chance(7) then return self.sharedType()
 		end 'shared'
 		let n = self.pick(10)
-		if n < 3 'count'
-			return tCount
-		end 'count'
-		if n < 5 'string'
-			return tString
-		end 'string'
+		if n < 3 then return tCount
+		if n < 5 then return tString
 		let managedList = self.managedTypes()
 		return managedList[self.pick(managedList.count())]
 	end 'elementType'
@@ -500,9 +480,7 @@ type Generator
 	// recordIndex is the index of the record that declares t, when t is a record.
 	function recordIndex(t Count) returns table.Option with Count
 		for i in 0 upto records.count() 'each'
-			if records[i].t == t 'found'
-				return table.Option.some(i)
-			end 'found'
+			if records[i].t == t then return table.Option.some(i)
 		end 'each'
 		return table.Option.none
 	end 'recordIndex'
@@ -513,9 +491,7 @@ type Generator
 
 	function unionIndex(t Count) returns table.Option with Count
 		for i in 0 upto unions.count() 'each'
-			if unions[i].t == t 'found'
-				return table.Option.some(i)
-			end 'found'
+			if unions[i].t == t then return table.Option.some(i)
 		end 'each'
 		return table.Option.none
 	end 'unionIndex'
@@ -542,9 +518,7 @@ type Generator
 			end 'fields'
 			records.push(rec)
 			var wantsUnion = i == 0
-			if not wantsUnion 'draw'
-				wantsUnion = self.chance(40)
-			end 'draw'
+			if not wantsUnion then wantsUnion = self.chance(40)
 			if wantsUnion 'union'
 				let made = self.newUnion(unions.count())
 				unions.push(made)
@@ -552,9 +526,7 @@ type Generator
 		end 'records'
 		for which in 0 upto 2 'boxes'
 			var name = "Box {kwWith} Count"
-			if which == 1 'string'
-				name = "Box {kwWith} String"
-			end 'string'
+			if which == 1 then name = "Box {kwWith} String"
 			let t = self.internNamed(Kind.kRecord, name: name)
 			let item = self.boxed(name)
 			var rec = Record.new(t)
@@ -566,9 +538,7 @@ type Generator
 			for k in 0 upto records[i].fields.count() 'params'
 				let fieldT = records[i].fields[k].t
 				var conv = ""
-				if self.managed(fieldT) 'managed'
-					conv = kwConsumes.clone()
-				end 'managed'
+				if self.managed(fieldT) then conv = kwConsumes.clone()
 				records[i].makeParams.push(Param.make("p{k}", t: fieldT, conv: conv))
 			end 'params'
 		end 'makes'
@@ -584,32 +554,20 @@ type Generator
 	end 'declareTypes'
 
 	function boxed(name String) returns Count
-		if containsText(name, needle: "String") 'string'
-			return tString
-		end 'string'
+		if containsText(name, needle: "String") then return tString
 		return tCount
 	end 'boxed'
 
 	// fieldType is the type of a field: only types declared before it, so records never contain themselves.
 	function fieldType(mutates self) returns Count
 		if sharing 'shared'
-			if self.chance(9) 'chosen'
-				return self.sharedTypeBefore()
-			end 'chosen'
+			if self.chance(9) then return self.sharedTypeBefore()
 		end 'shared'
 		let n = self.pick(17)
-		if n < 3 'count'
-			return tCount
-		end 'count'
-		if n < 6 'small'
-			return tByte
-		end 'small'
-		if n < 7 'bool'
-			return tBool
-		end 'bool'
-		if n < 9 'string'
-			return tString
-		end 'string'
+		if n < 3 then return tCount
+		if n < 6 then return tByte
+		if n < 7 then return tBool
+		if n < 9 then return tString
 		if n < 10 'array'
 			let inner = self.elementTypeBefore()
 			return self.arrayOf(inner)
@@ -635,21 +593,13 @@ type Generator
 
 	function elementTypeBefore(mutates self) returns Count
 		let n = self.pick(10)
-		if n < 4 'count'
-			return tCount
-		end 'count'
-		if n < 6 'string'
-			return tString
-		end 'string'
+		if n < 4 then return tCount
+		if n < 6 then return tString
 		var declared = CountList.create(0)
 		for i in 0 upto records.count() 'each'
-			if not self.isBox(records[i].t) 'plain'
-				declared.push(records[i].t)
-			end 'plain'
+			if not self.isBox(records[i].t) then declared.push(records[i].t)
 		end 'each'
-		if declared.count() == 0 'none'
-			return tString
-		end 'none'
+		if declared.count() == 0 then return tString
 		return declared[self.pick(declared.count())]
 	end 'elementTypeBefore'
 
@@ -674,16 +624,12 @@ type Generator
 		for i in 0 upto records.count() 'records'
 			let t = records[i].t
 			let name = tys[t].name.clone()
-			if name == "Meter" or hasPrefix(name, prefix: "Box") 'skipped'
-				continue 'records'
-			end 'skipped'
+			if name == "Meter" or hasPrefix(name, prefix: "Box") then continue 'records'
 			self.line("{kwType} {name}")
 			self.indentMore()
 			for k in 0 upto records[i].fields.count() 'fields'
 				var introducer = kwLet.clone()
-				if records[i].fields[k].isVar 'var'
-					introducer = kwVar.clone()
-				end 'var'
+				if records[i].fields[k].isVar then introducer = kwVar.clone()
 				let fieldName = records[i].fields[k].name.clone()
 				let fieldSrc = tys[records[i].fields[k].t].src.clone()
 				self.line("{kwExport} {introducer} {fieldName} {kwAs} {fieldSrc}")
@@ -708,9 +654,7 @@ type Generator
 	end 'writeTypes'
 
 	function caseSignature(c CaseDecl) returns String
-		if c.payload.count() == 0 'bare'
-			return c.name.clone()
-		end 'bare'
+		if c.payload.count() == 0 then return c.name.clone()
 		var parts = StringList.create(0)
 		for i in 0 upto c.payload.count() 'each'
 			parts.push("{c.payload[i].name} {tys[c.payload[i].t].src}")
@@ -727,16 +671,12 @@ type Generator
 		for i in 0 upto records[ri].fields.count() 'each'
 			let fieldT = records[ri].fields[i].t
 			var conv = ""
-			if self.managed(fieldT) 'managed'
-				conv = "{kwConsumes} "
-			end 'managed'
+			if self.managed(fieldT) then conv = "{kwConsumes} "
 			params.push("{conv}p{i} {tys[fieldT].src}")
 			inits.push("{records[ri].fields[i].name}: p{i}")
 		end 'each'
 		// A function in a declaration has a blank line before it, unless it is the body's first line.
-		if records[ri].fields.count() > 0 'blank'
-			self.blank()
-		end 'blank'
+		if records[ri].fields.count() > 0 then self.blank()
 		self.line("{kwStatic} {kwFunction} make({joinStrings(params, separator: ", ")}) {kwReturns} {typeName}")
 		self.indentMore()
 		self.line("{kwReturn} {typeName}\{{joinStrings(inits, separator: ", ")}\}")
@@ -785,16 +725,12 @@ type Generator
 	function method(mutates self, ri Count, m Fn)
 		let t = records[ri].t
 		var parts = StringList.create(0)
-		if m.recv != "" 'receiver'
-			parts.push("{m.recv} {kwSelf}")
-		end 'receiver'
+		if m.recv != "" then parts.push("{m.recv} {kwSelf}")
 		for i in 0 upto m.params.count() 'params'
 			parts.push("{m.params[i].name} {tys[m.params[i].t].src}")
 		end 'params'
 		var header = "{kwFunction} {m.name}({joinStrings(parts, separator: ", ")})"
-		if m.hasRet 'ret'
-			header = "{header} {kwReturns} {tys[m.ret].src}"
-		end 'ret'
+		if m.hasRet then header = "{header} {kwReturns} {tys[m.ret].src}"
 		self.line(header)
 		let savedScopes = exchange(scopes, value: Scopes.create(0))
 		let savedHasRet = hasRet
@@ -821,9 +757,7 @@ type Generator
 			let value = self.owned(m.ret, depth: 2)
 			self.line("{kwReturn} {value}")
 		end 'returned'
-		if out.count() == start 'empty'
-			self.say(printedText("m"))
-		end 'empty'
+		if out.count() == start then self.say(printedText("m"))
 		self.pop()
 		self.indentLess()
 		self.line("{kwEnd} '{m.name}'")
@@ -875,9 +809,7 @@ type Generator
 
 	function restoreMoves(mutates self, state MoveState)
 		for v in 0 upto state.count() 'each'
-			if state[v] != stateAbsent 'known'
-				vars[v].moved = state[v] == stateMoved
-			end 'known'
+			if state[v] != stateAbsent then vars[v].moved = state[v] == stateMoved
 		end 'each'
 	end 'restoreMoves'
 
@@ -888,9 +820,7 @@ type Generator
 			let v = seen[i]
 			var moved = false
 			for s in 0 upto states.count() 'states'
-				if v < states[s].count() and states[s][v] == stateMoved 'path'
-					moved = true
-				end 'path'
+				if v < states[s].count() and states[s][v] == stateMoved then moved = true
 			end 'states'
 			vars[v].moved = moved
 		end 'each'
@@ -934,9 +864,7 @@ type Generator
 
 	// accepts is whether the types a walk looks for include t.
 	function accepts(a Accept, t Count) returns bool
-		if a.collection 'collections'
-			return self.isCollection(t)
-		end 'collections'
+		if a.collection then return self.isCollection(t)
 		return t == a.want
 	end 'accepts'
 
@@ -950,20 +878,14 @@ type Generator
 	// walk is the places in and under p whose type accept takes.
 	function walk(mutates self, mutates found CountList, p Count, accept Accept, depth Count)
 		let pt = store[p].t
-		if self.accepts(accept, t: pt) 'accepted'
-			found.push(p)
-		end 'accepted'
-		if depth == 0 'bottom'
-			return
-		end 'bottom'
+		if self.accepts(accept, t: pt) then found.push(p)
+		if depth == 0 then return
 		if tys[pt].kind == Kind.kFrozen 'frozen'
 			self.walkFrozen(found, p: p, accept: accept, depth: depth)
 			return
 		end 'frozen'
 		let ri = self.recordIndex(pt)
-		if not ri.isSome() 'plain'
-			return
-		end 'plain'
+		if not ri.isSome() then return
 		let r = ri.unwrap()
 		let src = store[p].src.clone()
 		let outerMutable = store[p].mutable
@@ -985,20 +907,14 @@ type Generator
 		let seen = self.visible()
 		for i in 0 upto seen.count() 'each'
 			let v = seen[i]
-			if vars[v].moved and not careless 'moved'
-				continue 'each'
-			end 'moved'
-			if mutable and (not vars[v].mutable or (vars[v].frozen > 0 and not careless)) 'unchangeable'
-				continue 'each'
-			end 'unchangeable'
+			if vars[v].moved and not careless then continue 'each'
+			if mutable and (not vars[v].mutable or (vars[v].frozen > 0 and not careless)) then continue 'each'
 			let rootMutable = vars[v].mutable and (vars[v].frozen == 0 or careless)
 			let root = self.wholeOf(v, mutable: rootMutable)
 			var walked = CountList.create(0)
 			self.walk(walked, p: root, accept: accept, depth: 3)
 			for k in 0 upto walked.count() 'walked'
-				if mutable and not store[walked[k]].mutable 'readOnly'
-					continue 'walked'
-				end 'readOnly'
+				if mutable and not store[walked[k]].mutable then continue 'walked'
 				found.push(walked[k])
 			end 'walked'
 		end 'each'
@@ -1012,9 +928,7 @@ type Generator
 
 	function place(mutates self, want Count, mutable bool) returns table.Option with Count
 		let ps = self.places(want, mutable: mutable)
-		if ps.count() == 0 'none'
-			return table.Option.none
-		end 'none'
+		if ps.count() == 0 then return table.Option.none
 		return table.Option.some(ps[self.pick(ps.count())])
 	end 'place'
 
@@ -1026,12 +940,8 @@ type Generator
 			let v = seen[i]
 			if vars[v].owned and not vars[v].moved and vars[v].t == want 'candidate'
 				var allowed = vars[v].frozen == 0 and vars[v].loop == loop
-				if not allowed 'draw'
-					allowed = self.careless()
-				end 'draw'
-				if allowed 'give'
-					found.push(v)
-				end 'give'
+				if not allowed then allowed = self.careless()
+				if allowed then found.push(v)
 			end 'candidate'
 		end 'each'
 		return found
@@ -1040,33 +950,23 @@ type Generator
 	// Expressions
 	function countExpr(mutates self, depth Depth) returns String
 		var leaf = depth <= 0
-		if not leaf 'draw'
-			leaf = self.chance(40)
-		end 'draw'
+		if not leaf then leaf = self.chance(40)
 		if leaf 'leaf'
 			let found = self.place(tCount, mutable: false)
 			if found.isSome() 'some'
 				let p = found.unwrap()
-				if self.chance(60) 'use'
-					return store[p].src.clone()
-				end 'use'
+				if self.chance(60) then return store[p].src.clone()
 			end 'some'
 			return literal(self.pick(10))
 		end 'leaf'
 		let n = self.pick(12)
-		if n < 3 'arithmetic'
-			return self.arithmetic(depth)
-		end 'arithmetic'
+		if n < 3 then return self.arithmetic(depth)
 		if n < 7 'collection'
 			let c = self.countOfCollection()
-			if c.isSome() 'some'
-				return c.unwrap()
-			end 'some'
+			if c.isSome() then return c.unwrap()
 		end 'collection' else if n < 9 'call'
 			let c = self.callReturning(tCount, depth: depth)
-			if c.isSome() 'some'
-				return c.unwrap()
-			end 'some'
+			if c.isSome() then return c.unwrap()
 		end 'call' else if n < 10 'conditional'
 			return self.condExpr(tCount, depth: depth)
 		end 'conditional'
@@ -1078,20 +978,14 @@ type Generator
 	// variable needs, so the operation is on Count and not on constants or a loop's range, whose result would be a signed word.
 	function arithmetic(mutates self, depth Depth) returns String
 		let found = self.place(tCount, mutable: false)
-		if not found.isSome() 'none'
-			return literal(self.pick(10))
-		end 'none'
+		if not found.isSome() then return literal(self.pick(10))
 		let p = found.unwrap()
 		let op = arithmeticOp(self.pick(5))
 		let left = "({store[p].src} {kwAs} Count)"
 		var right = self.countExpr(lower(depth))
-		if (op == "/" or op == "mod") and right == literal(0) 'zero'
-			right = literal(1)
-		end 'zero'
+		if (op == "/" or op == "mod") and right == literal(0) then right = literal(1)
 		if tries > 0 'inTry'
-			if self.chance(50) 'bare'
-				return "({left} {op} {right})"
-			end 'bare'
+			if self.chance(50) then return "({left} {op} {right})"
 		end 'inTry'
 		let fallback = literal(self.pick(10))
 		return "({kwTry} {left} {op} {right} {kwOtherwise} {fallback})"
@@ -1102,37 +996,25 @@ type Generator
 		let seen = self.visible()
 		for i in 0 upto seen.count() 'each'
 			let v = seen[i]
-			if vars[v].moved 'moved'
-				continue 'each'
-			end 'moved'
-			if self.isCollection(vars[v].t) 'collection'
-				found.push("{vars[v].name}.count()")
-			end 'collection'
+			if vars[v].moved then continue 'each'
+			if self.isCollection(vars[v].t) then found.push("{vars[v].name}.count()")
 		end 'each'
-		if found.count() == 0 'none'
-			return table.Option.none
-		end 'none'
+		if found.count() == 0 then return table.Option.none
 		return table.Option.some(found[self.pick(found.count())].clone())
 	end 'countOfCollection'
 
 	function boolExpr(mutates self, depth Depth) returns String
 		var leaf = depth <= 0
-		if not leaf 'draw'
-			leaf = self.chance(30)
-		end 'draw'
+		if not leaf then leaf = self.chance(30)
 		if leaf 'leaf'
 			if self.chance(30) 'literal'
-				if self.pick(2) == 0 'yes'
-					return kwTrue.clone()
-				end 'yes'
+				if self.pick(2) == 0 then return kwTrue.clone()
 				return kwFalse.clone()
 			end 'literal'
 			let found = self.place(tBool, mutable: false)
 			if found.isSome() 'some'
 				let p = found.unwrap()
-				if self.chance(60) 'use'
-					return store[p].src.clone()
-				end 'use'
+				if self.chance(60) then return store[p].src.clone()
 			end 'some'
 			let left = self.countExpr(0)
 			let right = self.countExpr(0)
@@ -1153,35 +1035,25 @@ type Generator
 		if n < 5 'junction'
 			let left = self.boolExpr(below)
 			var op = kwAnd.clone()
-			if self.pick(2) == 1 'or'
-				op = kwOr.clone()
-			end 'or'
+			if self.pick(2) == 1 then op = kwOr.clone()
 			let right = self.boolExpr(below)
 			return "({left}) {op} ({right})"
 		end 'junction'
 		if n < 6 'query'
 			let c = self.queryExpr()
-			if c.isSome() 'some'
-				return c.unwrap()
-			end 'some'
+			if c.isSome() then return c.unwrap()
 		end 'query' else if n < 7 'call'
 			let c = self.callReturning(tBool, depth: depth)
-			if c.isSome() 'some'
-				return c.unwrap()
-			end 'some'
+			if c.isSome() then return c.unwrap()
 		end 'call' else if n < 8 'held'
 			let interpolation = self.chance(35)
 			let broken = self.heldBroken()
 			if interpolation 'interpolation'
 				let c = self.heldInterpolationCompare(broken, elements: false)
-				if c.isSome() 'some'
-					return c.unwrap()
-				end 'some'
+				if c.isSome() then return c.unwrap()
 			end 'interpolation' else 'compare'
 				let c = self.heldCompare(broken, elements: false)
-				if c.isSome() 'some'
-					return c.unwrap()
-				end 'some'
+				if c.isSome() then return c.unwrap()
 			end 'compare'
 		end 'held'
 		return kwTrue.clone()
@@ -1193,18 +1065,14 @@ type Generator
 		let seen = self.visible()
 		for i in 0 upto seen.count() 'each'
 			let v = seen[i]
-			if vars[v].moved 'moved'
-				continue 'each'
-			end 'moved'
+			if vars[v].moved then continue 'each'
 			if self.isCollection(vars[v].t) 'collection'
 				found.push("{vars[v].name}.isEmpty()")
 			end 'collection' else if tys[vars[v].t].kind == Kind.kOption 'option'
 				found.push("{vars[v].name}.isSome()")
 			end 'option'
 		end 'each'
-		if found.count() == 0 'none'
-			return table.Option.none
-		end 'none'
+		if found.count() == 0 then return table.Option.none
 		return table.Option.some(found[self.pick(found.count())].clone())
 	end 'queryExpr'
 
@@ -1215,17 +1083,13 @@ type Generator
 			let found = self.place(t, mutable: false)
 			if found.isSome() 'borrowed'
 				let p = found.unwrap()
-				if not store[p].whole 'part'
-					return table.Option.some(store[p].src.clone())
-				end 'part'
+				if not store[p].whole then return table.Option.some(store[p].src.clone())
 			end 'borrowed'
 			let seen = self.visible()
 			for i in 0 upto seen.count() 'locals'
 				let v = seen[i]
 				if vars[v].t == t and not vars[v].owned 'borrow'
-					if self.chance(50) 'taken'
-						return table.Option.some(vars[v].name.clone())
-					end 'taken'
+					if self.chance(50) then return table.Option.some(vars[v].name.clone())
 				end 'borrow'
 			end 'locals'
 			let c = self.collectionOf(t)
@@ -1278,55 +1142,37 @@ type Generator
 	// owned is an expression of type t whose value the receiver owns: it is fresh, a copy, or a variable moved.
 	function owned(mutates self, t Count, depth Depth) returns String
 		var level = depth
-		if level < 0 'clamp'
-			level = 0
-		end 'clamp'
+		if level < 0 then level = 0
 		let k = tys[t].kind
-		if k == Kind.kCount 'count'
-			return self.countExpr(level)
-		end 'count'
-		if k == Kind.kBool 'bool'
-			return self.boolExpr(level)
-		end 'bool'
-		if k == Kind.kByte 'small'
-			return self.smallExpr(level)
-		end 'small'
+		if k == Kind.kCount then return self.countExpr(level)
+		if k == Kind.kBool then return self.boolExpr(level)
+		if k == Kind.kByte then return self.smallExpr(level)
 		let below = lower(level)
 		if level > 0 'storage'
 			if self.chance(15) 'drawn'
 				let s = self.ownedFromStorage(t)
-				if s.isSome() 'some'
-					return s.unwrap()
-				end 'some'
+				if s.isSome() then return s.unwrap()
 			end 'drawn'
 		end 'storage'
 		if level > 0 'call'
 			if self.chance(12) 'drawn'
 				let c = self.callReturning(t, depth: level)
-				if c.isSome() 'some'
-					return c.unwrap()
-				end 'some'
+				if c.isSome() then return c.unwrap()
 			end 'drawn'
 		end 'call'
 		if level > 0 'conditional'
-			if self.chance(8) and k != Kind.kSlotKey 'drawn'
-				return self.condExpr(t, depth: level)
-			end 'drawn'
+			if self.chance(8) and k != Kind.kSlotKey then return self.condExpr(t, depth: level)
 		end 'conditional'
 		if k == Kind.kString 'string'
 			let n = self.pick(6)
-			if n < 2 'literal'
-				return quoted("s{self.pick(5)}{self.textTail()}")
-			end 'literal'
+			if n < 2 then return quoted("s{self.pick(5)}{self.textTail()}")
 			if n < 4 'interpolated'
 				let c = self.countExpr(below)
 				return quoted("{braced(c)}x{self.textTail()}")
 			end 'interpolated'
 			if n < 5 'storage'
 				let s = self.ownedFromStorage(t)
-				if s.isSome() 'some'
-					return s.unwrap()
-				end 'some'
+				if s.isSome() then return s.unwrap()
 			end 'storage'
 			return quoted("s{self.pick(5)}")
 		end 'string'
@@ -1340,9 +1186,7 @@ type Generator
 		end 'union'
 		if k == Kind.kArray 'array'
 			let n = self.pick(6)
-			if n < 2 'empty'
-				return "{self.typeExpr(t)}.create(0)"
-			end 'empty'
+			if n < 2 then return "{self.typeExpr(t)}.create(0)"
 			if n < 4 'filled'
 				let typeText = self.typeExpr(t)
 				let count = self.pick(4)
@@ -1351,29 +1195,19 @@ type Generator
 				return "{typeText}.filled({count}, value: {value})"
 			end 'filled'
 			let s = self.ownedFromStorage(t)
-			if s.isSome() 'some'
-				return s.unwrap()
-			end 'some'
+			if s.isSome() then return s.unwrap()
 			return "{self.typeExpr(t)}.create(0)"
 		end 'array'
 		if k == Kind.kSlotMap or k == Kind.kList 'collection'
 			if self.chance(30) 'storage'
 				let s = self.ownedFromStorage(t)
-				if s.isSome() 'some'
-					return s.unwrap()
-				end 'some'
+				if s.isSome() then return s.unwrap()
 			end 'storage'
 			return "{self.typeExpr(t)}.create()"
 		end 'collection'
-		if k == Kind.kOption 'option'
-			return self.optionExpr(t, depth: level)
-		end 'option'
-		if k == Kind.kSlotKey 'handle'
-			return self.slotKeyExpr(t, depth: level)
-		end 'handle'
-		if k == Kind.kFrozen or k == Kind.kCown 'shared'
-			return self.sharedExpr(t, depth: level)
-		end 'shared'
+		if k == Kind.kOption then return self.optionExpr(t, depth: level)
+		if k == Kind.kSlotKey then return self.slotKeyExpr(t, depth: level)
+		if k == Kind.kFrozen or k == Kind.kCown then return self.sharedExpr(t, depth: level)
 		panic("owned: unhandled type {tys[t].src}")
 	end 'owned'
 
@@ -1381,9 +1215,7 @@ type Generator
 	function smallExpr(mutates self, depth Depth) returns String
 		if depth > 0 and self.chance(30) 'place'
 			let found = self.place(tByte, mutable: false)
-			if found.isSome() 'some'
-				return store[found.unwrap()].src.clone()
-			end 'some'
+			if found.isSome() then return store[found.unwrap()].src.clone()
 		end 'place'
 		return literal(self.pick(201))
 	end 'smallExpr'
@@ -1405,9 +1237,7 @@ type Generator
 		let c = self.pick(unions[ui].cases.count())
 		let name = tys[unions[ui].t].name.clone()
 		let caseName = unions[ui].cases[c].name.clone()
-		if unions[ui].cases[c].payload.count() == 0 'bare'
-			return "{name}.{caseName}"
-		end 'bare'
+		if unions[ui].cases[c].payload.count() == 0 then return "{name}.{caseName}"
 		var params = ParamList.create(0)
 		for i in 0 upto unions[ui].cases[c].payload.count() 'each'
 			params.push(Param.make(unions[ui].cases[c].payload[i].name.clone(), t: unions[ui].cases[c].payload[i].t, conv: kwConsumes.clone()))
@@ -1433,9 +1263,7 @@ type Generator
 		let elem = tys[t].args[0]
 		let below = lower(depth)
 		let n = self.pick(8)
-		if n < 2 'none'
-			return "{self.typeExpr(t)}.none"
-		end 'none'
+		if n < 2 then return "{self.typeExpr(t)}.none"
 		if n < 4 'some'
 			let typeText = self.typeExpr(t)
 			let value = self.owned(elem, depth: below)
@@ -1459,9 +1287,7 @@ type Generator
 			end 'array'
 		end 'first'
 		let s = self.ownedFromStorage(t)
-		if s.isSome() 'storage'
-			return s.unwrap()
-		end 'storage'
+		if s.isSome() then return s.unwrap()
 		return "{self.typeExpr(t)}.none"
 	end 'optionExpr'
 
@@ -1471,9 +1297,7 @@ type Generator
 		let below = lower(depth)
 		if self.chance(40) 'held'
 			let p = self.place(t, mutable: false)
-			if p.isSome() 'some'
-				return store[p.unwrap()].src.clone()
-			end 'some'
+			if p.isSome() then return store[p.unwrap()].src.clone()
 		end 'held'
 		let poolT = self.slotMapOf(elem)
 		let pool = self.place(poolT, mutable: true)
@@ -1485,9 +1309,7 @@ type Generator
 			end 'insert'
 		end 'pool'
 		let again = self.place(t, mutable: false)
-		if again.isSome() 'again'
-			return store[again.unwrap()].src.clone()
-		end 'again'
+		if again.isSome() then return store[again.unwrap()].src.clone()
 		return self.freshSlotKey(elem, depth: depth)
 	end 'slotKeyExpr'
 
@@ -1519,9 +1341,7 @@ type Generator
 	// initial value of a binding.
 	function matchExpr(mutates self, t Count, depth Depth) returns String
 		let subject = self.matchSubject()
-		if not subject.isSome() 'none'
-			return self.owned(t, depth: lower(depth))
-		end 'none'
+		if not subject.isSome() then return self.owned(t, depth: lower(depth))
 		let found = subject.unwrap()
 		let armList = self.armsOf(found.t)
 		let label = self.label()
@@ -1575,9 +1395,7 @@ type Generator
 				candidates.push(Subject.make(vars[v].name.clone(), t: tys[vars[v].t].args[0]))
 			end 'frozen'
 		end 'each'
-		if candidates.count() == 0 'none'
-			return table.Option.none
-		end 'none'
+		if candidates.count() == 0 then return table.Option.none
 		return table.Option.some(candidates[self.pick(candidates.count())].clone())
 	end 'matchSubject'
 
@@ -1599,9 +1417,7 @@ type Generator
 
 	// armPattern is a case pattern with a fresh name for each payload field, or an underscore for some.
 	function armPattern(mutates self, a Arm) returns Pattern
-		if a.payload.count() == 0 'bare'
-			return Pattern.make(a.name.clone(), bound: ParamList.create(0))
-		end 'bare'
+		if a.payload.count() == 0 then return Pattern.make(a.name.clone(), bound: ParamList.create(0))
 		var bound = ParamList.create(0)
 		var patternNames = StringList.create(0)
 		for i in 0 upto a.payload.count() 'each'
@@ -1621,25 +1437,17 @@ type Generator
 	function callReturning(mutates self, t Count, depth Depth) returns table.Option with String
 		var candidates = CountList.create(0)
 		for i in 0 upto fns.count() 'each'
-			if fns[i].hasRet and fns[i].ret == t 'returns'
-				candidates.push(i)
-			end 'returns'
+			if fns[i].hasRet and fns[i].ret == t then candidates.push(i)
 		end 'each'
 		if t == tCount 'count'
 			if self.chance(30) 'library'
 				let s = self.libraryCount(depth)
-				if s.isSome() 'some'
-					return s
-				end 'some'
+				if s.isSome() then return s
 			end 'library'
 			let m = self.methodCall(tCount, depth: depth)
-			if m.isSome() 'method'
-				return m
-			end 'method'
+			if m.isSome() then return m
 		end 'count'
-		if candidates.count() == 0 'none'
-			return self.libraryCall(t, depth: depth)
-		end 'none'
+		if candidates.count() == 0 then return self.libraryCall(t, depth: depth)
 		let f = candidates[self.pick(candidates.count())]
 		let name = fns[f].name.clone()
 		let params = fns[f].params.clone()
@@ -1657,12 +1465,8 @@ type Generator
 		var roots = earlier.clone()
 		for i in 0 upto params.count() 'each'
 			let arg = self.argument(params[i].clone(), depth: depth, earlier: roots)
-			if not arg.isSome() 'failed'
-				return table.Option.none
-			end 'failed'
-			if recentOK 'placed'
-				roots.push(store[recent].root)
-			end 'placed'
+			if not arg.isSome() then return table.Option.none
+			if recentOK then roots.push(store[recent].root)
 			if i == 0 'first'
 				parts.push(arg.unwrap())
 			end 'first' else 'labelled'
@@ -1680,9 +1484,7 @@ type Generator
 		let name = fns[fi].name.clone()
 		for i in 1 upto params.count() 'each'
 			let arg = self.argument(params[i].clone(), depth: depth, earlier: CountList.create(0))
-			if not arg.isSome() 'failed'
-				return table.Option.none
-			end 'failed'
+			if not arg.isSome() then return table.Option.none
 			parts.push("{params[i].name}: {arg.unwrap()}")
 		end 'each'
 		return table.Option.some("{name}({joinStrings(parts, separator: ", ")})")
@@ -1693,9 +1495,7 @@ type Generator
 	function pickOverlapping(mutates self, ps CountList, picked Count, earlier CountList) returns Count
 		for i in 0 upto ps.count() 'each'
 			let want = earlier[self.pick(earlier.count())]
-			if store[ps[i]].root == want 'found'
-				return ps[i]
-			end 'found'
+			if store[ps[i]].root == want then return ps[i]
 		end 'each'
 		return picked
 	end 'pickOverlapping'
@@ -1707,22 +1507,16 @@ type Generator
 		if p.conv == kwMutates 'mutates'
 			let candidates = self.places(p.t, mutable: true)
 			let ps = self.notSelf(candidates)
-			if ps.count() == 0 'none'
-				return table.Option.none
-			end 'none'
+			if ps.count() == 0 then return table.Option.none
 			var pl = ps[self.pick(ps.count())]
 			if earlier.count() > 0 'earlier'
-				if self.adversarial() 'adversarial'
-					pl = self.pickOverlapping(ps, picked: pl, earlier: earlier)
-				end 'adversarial'
+				if self.adversarial() then pl = self.pickOverlapping(ps, picked: pl, earlier: earlier)
 			end 'earlier'
 			recent = pl
 			recentOK = true
 			return table.Option.some(store[pl].src.clone())
 		end 'mutates'
-		if p.conv == kwConsumes 'consumes'
-			return table.Option.some(self.owned(p.t, depth: lower(depth)))
-		end 'consumes'
+		if p.conv == kwConsumes then return table.Option.some(self.owned(p.t, depth: lower(depth)))
 		if p.conv == kwSets 'sets'
 			// A variable with no value, which the call gives one.
 			let name = self.fresh("v")
@@ -1737,9 +1531,7 @@ type Generator
 			if ps.count() > 0 'some'
 				var pl = ps[self.pick(ps.count())]
 				if earlier.count() > 0 'earlier'
-					if self.adversarial() 'adversarial'
-						pl = self.pickOverlapping(ps, picked: pl, earlier: earlier)
-					end 'adversarial'
+					if self.adversarial() then pl = self.pickOverlapping(ps, picked: pl, earlier: earlier)
 				end 'earlier'
 				recent = pl
 				recentOK = true
@@ -1753,26 +1545,18 @@ type Generator
 	function methodCall(mutates self, t Count, depth Depth) returns table.Option with String
 		var recs = CountList.create(0)
 		for i in 0 upto records.count() 'each'
-			if records[i].methods.count() > 0 'methods'
-				recs.push(i)
-			end 'methods'
+			if records[i].methods.count() > 0 then recs.push(i)
 		end 'each'
-		if recs.count() == 0 'none'
-			return table.Option.none
-		end 'none'
+		if recs.count() == 0 then return table.Option.none
 		let ri = recs[self.pick(recs.count())]
 		let mi = self.pick(records[ri].methods.count())
 		let m = records[ri].methods[mi].clone()
-		if not m.hasRet or m.ret != t or m.params.count() > 0 'mismatch'
-			return table.Option.none
-		end 'mismatch'
+		if not m.hasRet or m.ret != t or m.params.count() > 0 then return table.Option.none
 		let rt = records[ri].t
 		if m.recv == kwConsumes 'consumes'
 			let moves = self.movable(rt)
 			var fresh = moves.count() == 0
-			if not fresh 'draw'
-				fresh = not self.chance(60)
-			end 'draw'
+			if not fresh then fresh = not self.chance(60)
 			if fresh 'fresh'
 				let value = self.recordExpr(ri, depth: lower(depth))
 				return table.Option.some("{value}.{m.name}()")
@@ -1782,9 +1566,7 @@ type Generator
 			return table.Option.some("{vars[v].name}.{m.name}()")
 		end 'consumes'
 		let found = self.place(rt, mutable: false)
-		if found.isSome() 'place'
-			return table.Option.some("{store[found.unwrap()].src}.{m.name}()")
-		end 'place'
+		if found.isSome() then return table.Option.some("{store[found.unwrap()].src}.{m.name}()")
 		return table.Option.none
 	end 'methodCall'
 
@@ -1800,9 +1582,7 @@ type Generator
 		end 'meters'
 		let counts = self.arrayOf(tCount)
 		let a = self.place(counts, mutable: true)
-		if a.isSome() 'array'
-			return table.Option.some("shrink({store[a.unwrap()].src})")
-		end 'array'
+		if a.isSome() then return table.Option.some("shrink({store[a.unwrap()].src})")
 		if sharing 'sharing'
 			let frozen = self.varsOf(Kind.kFrozen)
 			for i in 0 upto frozen.count() 'each'
@@ -1829,13 +1609,9 @@ type Generator
 			let elemT = tys[t].args[0]
 			let arrayT = self.arrayOf(elemT)
 			let a = self.place(arrayT, mutable: false)
-			if a.isSome() 'array'
-				return table.Option.some("firstOf({store[a.unwrap()].src})")
-			end 'array'
+			if a.isSome() then return table.Option.some("firstOf({store[a.unwrap()].src})")
 		end 'option'
-		if not self.managed(t) 'scalar'
-			return table.Option.none
-		end 'scalar'
+		if not self.managed(t) then return table.Option.none
 		let n = self.pick(4)
 		if n == 0 'keep'
 			let value = self.owned(t, depth: below)
@@ -1849,9 +1625,7 @@ type Generator
 		end 'pass2'
 		if n == 2 'dup'
 			let p = self.place(t, mutable: false)
-			if p.isSome() 'some'
-				return table.Option.some("dup({store[p.unwrap()].src})")
-			end 'some'
+			if p.isSome() then return table.Option.some("dup({store[p.unwrap()].src})")
 		end 'dup'
 		return table.Option.none
 	end 'libraryCall'
@@ -1875,41 +1649,29 @@ type Generator
 		let seen = self.visible()
 		for i in 0 upto seen.count() 'each'
 			let v = seen[i]
-			if vars[v].moved or vars[v].frozen > 0 'unusable'
-				continue 'each'
-			end 'unusable'
+			if vars[v].moved or vars[v].frozen > 0 then continue 'each'
 			let k = tys[vars[v].t].kind
 			if k == Kind.kArray or k == Kind.kList 'sequence'
-				if tys[vars[v].t].args[0] == t 'element'
-					found.push(v)
-				end 'element'
+				if tys[vars[v].t].args[0] == t then found.push(v)
 			end 'sequence'
 		end 'each'
-		if found.count() == 0 'none'
-			return table.Option.none
-		end 'none'
+		if found.count() == 0 then return table.Option.none
 		return table.Option.some(found[self.pick(found.count())])
 	end 'collectionOf'
 
 	// notSelf leaves out 'self' itself: a method's receiver cannot be passed as a mutates argument, and a field of it can.
 	function notSelf(mutates self, ps CountList) returns CountList
-		if self.careless() 'careless'
-			return ps.clone()
-		end 'careless'
+		if self.careless() then return ps.clone()
 		var found = CountList.create(0)
 		for i in 0 upto ps.count() 'each'
-			if store[ps[i]].src != kwSelf 'other'
-				found.push(ps[i])
-			end 'other'
+			if store[ps[i]].src != kwSelf then found.push(ps[i])
 		end 'each'
 		return found
 	end 'notSelf'
 
 	// adversarial says whether to try an overlap that the checker should refuse, in a program that does so.
 	function adversarial(mutates self) returns bool
-		if carelessPercent > 0 'careless'
-			return self.chance(40)
-		end 'careless'
+		if carelessPercent > 0 then return self.chance(40)
 		return false
 	end 'adversarial'
 
@@ -1926,9 +1688,7 @@ type Generator
 	end 'guardedBegin'
 
 	function guardedEnd(mutates self, consumes mark GuardMark)
-		if out.count() == mark.start 'empty'
-			self.say(printNothing)
-		end 'empty'
+		if out.count() == mark.start then self.say(printNothing)
 		self.pop()
 		self.indentLess()
 		var lines = StringList.create(0)
@@ -1967,9 +1727,7 @@ type Generator
 	// elementPlace is a place for an element of a collection variable, with the guard that the element exists among its guards.
 	// Nothing is written for it, so a caller that does not use the place leaves no guard behind.
 	function elementPlace(mutates self, v Count, mutable bool) returns table.Option with Count
-		if vars[v].moved or (mutable and (not vars[v].mutable or vars[v].frozen > 0)) 'unusable'
-			return table.Option.none
-		end 'unusable'
+		if vars[v].moved or (mutable and (not vars[v].mutable or vars[v].frozen > 0)) then return table.Option.none
 		let name = vars[v].name.clone()
 		let t = vars[v].t
 		let k = tys[t].kind
@@ -2034,9 +1792,7 @@ type Generator
 			var n = self.pick(total)
 			for i in 0 upto weights.count() 'actions'
 				if n < weights[i].weight 'chosen'
-					if self.attempt(weights[i].action, depth: depth) 'written'
-						return
-					end 'written'
+					if self.attempt(weights[i].action, depth: depth) then return
 					break 'actions'
 				end 'chosen'
 				n = try n - weights[i].weight otherwise panic("fuzz: a weight past the draw")
@@ -2123,28 +1879,20 @@ type Generator
 			self.stmt(depth)
 			i = i + 1
 		end 'statements'
-		if out.count() == start 'empty'
-			self.say(printedText("."))
-		end 'empty'
+		if out.count() == start then self.say(printedText("."))
 		self.pop()
 		self.indentLess()
 	end 'nonEmptyBlock'
 
 	function actDeclare(mutates self, depth Depth) returns bool
 		let t = self.anyType()
-		if tys[t].kind == Kind.kSlotKey 'handle'
-			return false
-		end 'handle'
+		if tys[t].kind == Kind.kSlotKey then return false
 		let name = self.fresh("v")
 		let isVar = self.chance(55)
 		var keyword = kwLet.clone()
-		if isVar 'var'
-			keyword = kwVar.clone()
-		end 'var'
+		if isVar then keyword = kwVar.clone()
 		var init = self.owned(t, depth: 2)
-		if tys[t].kind == Kind.kCount 'count'
-			init = "{literal(self.pick(10))} {kwAs} Count"
-		end 'count'
+		if tys[t].kind == Kind.kCount then init = "{literal(self.pick(10))} {kwAs} Count"
 		self.line("{keyword} {name} = {init}")
 		_ = self.declare(name, t: t, owned: true, mutable: isVar)
 		return true
@@ -2152,9 +1900,7 @@ type Generator
 
 	function actUninit(mutates self, depth Depth) returns bool
 		let t = self.anyType()
-		if tys[t].kind == Kind.kSlotKey 'handle'
-			return false
-		end 'handle'
+		if tys[t].kind == Kind.kSlotKey then return false
 		let name = self.fresh("v")
 		self.line("{kwVar} {name} {kwAs} {tys[t].src}")
 		let v = self.declare(name, t: t, owned: true, mutable: true)
@@ -2189,22 +1935,14 @@ type Generator
 
 	function actAssign(mutates self, depth Depth) returns bool
 		let t = self.anyType()
-		if tys[t].kind == Kind.kSlotKey 'handle'
-			return false
-		end 'handle'
+		if tys[t].kind == Kind.kSlotKey then return false
 		let found = self.place(t, mutable: true)
-		if not found.isSome() 'none'
-			return false
-		end 'none'
+		if not found.isSome() then return false
 		let p = found.unwrap()
-		if store[p].src == kwSelf 'self'
-			return false
-		end 'self'
+		if store[p].src == kwSelf then return false
 		let value = self.owned(t, depth: 2)
 		self.line("{store[p].src} = {value}")
-		if store[p].whole 'whole'
-			vars[store[p].root].moved = false
-		end 'whole'
+		if store[p].whole then vars[store[p].root].moved = false
 		return true
 	end 'actAssign'
 
@@ -2217,20 +1955,14 @@ type Generator
 				recs.append(ps)
 			end 'fields'
 		end 'records'
-		if recs.count() == 0 'none'
-			return false
-		end 'none'
+		if recs.count() == 0 then return false
 		let p = recs[self.pick(recs.count())]
 		let ri = self.recordIndex(store[p].t).unwrap()
 		var assignable = CountList.create(0)
 		for k in 0 upto records[ri].fields.count() 'fields'
-			if records[ri].fields[k].isVar 'var'
-				assignable.push(k)
-			end 'var'
+			if records[ri].fields[k].isVar then assignable.push(k)
 		end 'fields'
-		if assignable.count() == 0 'none'
-			return false
-		end 'none'
+		if assignable.count() == 0 then return false
 		let f = assignable[self.pick(assignable.count())]
 		let fieldName = records[ri].fields[f].name.clone()
 		let fieldT = records[ri].fields[f].t
@@ -2248,9 +1980,7 @@ type Generator
 				movable.push(v)
 			end 'movable'
 		end 'each'
-		if movable.count() == 0 'none'
-			return false
-		end 'none'
+		if movable.count() == 0 then return false
 		let v = movable[self.pick(movable.count())]
 		let name = self.fresh("v")
 		if self.chance(30) 'copy'
@@ -2287,9 +2017,7 @@ type Generator
 	// actDiscard binds an owned value to a name that nothing reads, so it is dropped where its scope ends.
 	function actDiscard(mutates self, depth Depth) returns bool
 		let t = self.anyType()
-		if tys[t].kind == Kind.kSlotKey or self.scalar(t) 'unusable'
-			return false
-		end 'unusable'
+		if tys[t].kind == Kind.kSlotKey or self.scalar(t) then return false
 		let value = self.owned(t, depth: 2)
 		let name = self.fresh("d")
 		self.line("let {name} = {value}")
@@ -2297,17 +2025,13 @@ type Generator
 	end 'actDiscard'
 
 	function actCall(mutates self, depth Depth) returns bool
-		if fns.count() == 0 'none'
-			return false
-		end 'none'
+		if fns.count() == 0 then return false
 		let f = self.pick(fns.count())
 		let name = fns[f].name.clone()
 		let params = fns[f].params.clone()
 		let returnsValue = fns[f].hasRet
 		let text = self.callText(name, params: params, depth: 2)
-		if not text.isSome() 'failed'
-			return false
-		end 'failed'
+		if not text.isSome() then return false
 		self.writeCall(text.unwrap(), hasValue: returnsValue)
 		return true
 	end 'actCall'
@@ -2324,14 +2048,10 @@ type Generator
 	// actMatchLet binds the value of a match, whose arms each give an owned value.
 	function actMatchLet(mutates self, depth Depth) returns bool
 		let t = self.anyType()
-		if tys[t].kind == Kind.kSlotKey or depth <= 0 'unusable'
-			return false
-		end 'unusable'
+		if tys[t].kind == Kind.kSlotKey or depth <= 0 then return false
 		let name = self.fresh("v")
 		let text = self.matchExpr(t, depth: 2)
-		if not hasPrefix(text, prefix: "{kwMatch} ") 'plain'
-			return false
-		end 'plain'
+		if not hasPrefix(text, prefix: "{kwMatch} ") then return false
 		self.line("{kwLet} {name} = {text}")
 		_ = self.declare(name, t: t, owned: true, mutable: false)
 		return true
@@ -2340,13 +2060,9 @@ type Generator
 	function actMethod(mutates self, depth Depth) returns bool
 		var recs = CountList.create(0)
 		for i in 0 upto records.count() 'records'
-			if records[i].methods.count() > 0 'methods'
-				recs.push(i)
-			end 'methods'
+			if records[i].methods.count() > 0 then recs.push(i)
 		end 'records'
-		if recs.count() == 0 'none'
-			return false
-		end 'none'
+		if recs.count() == 0 then return false
 		let ri = recs[self.pick(recs.count())]
 		let mi = self.pick(records[ri].methods.count())
 		let m = records[ri].methods[mi].clone()
@@ -2355,26 +2071,20 @@ type Generator
 		var root = 0 as Count
 		if m.recv == kwMutates 'mutates'
 			let found = self.place(rt, mutable: true)
-			if not found.isSome() 'none'
-				return false
-			end 'none'
+			if not found.isSome() then return false
 			let p = found.unwrap()
 			receiver = store[p].src.clone()
 			root = store[p].root
 		end 'mutates' else if m.recv == kwConsumes 'consumes'
 			let moves = self.movable(rt)
-			if moves.count() == 0 'none'
-				return false
-			end 'none'
+			if moves.count() == 0 then return false
 			let v = moves[self.pick(moves.count())]
 			vars[v].moved = true
 			receiver = vars[v].name.clone()
 			root = v
 		end 'consumes' else 'reads'
 			let found = self.place(rt, mutable: false)
-			if not found.isSome() 'none'
-				return false
-			end 'none'
+			if not found.isSome() then return false
 			let p = found.unwrap()
 			receiver = store[p].src.clone()
 			root = store[p].root
@@ -2382,17 +2092,13 @@ type Generator
 		var earlier = CountList.create(0)
 		earlier.push(root)
 		let text = self.callTextRoots("{receiver}.{m.name}", params: m.params.clone(), depth: 2, earlier: earlier)
-		if not text.isSome() 'failed'
-			return false
-		end 'failed'
+		if not text.isSome() then return false
 		self.writeCall(text.unwrap(), hasValue: m.hasRet)
 		return true
 	end 'actMethod'
 
 	function actIf(mutates self, depth Depth) returns bool
-		if depth <= 0 'shallow'
-			return false
-		end 'shallow'
+		if depth <= 0 then return false
 		let label = self.label()
 		let test = self.boolExpr(2)
 		self.line("{kwIf} {test} {label}")
@@ -2417,9 +2123,7 @@ type Generator
 	// actTry writes a try block, whose body may hold bare arithmetic, and its handler. The handler starts wherever the body
 	// failed, so it takes what the body moved as moved.
 	function actTry(mutates self, depth Depth) returns bool
-		if depth <= 0 'shallow'
-			return false
-		end 'shallow'
+		if depth <= 0 then return false
 		let label = self.label()
 		self.line("{kwTry} {label}")
 		let state = self.moveState()
@@ -2438,9 +2142,7 @@ type Generator
 	end 'actTry'
 
 	function actWhile(mutates self, depth Depth) returns bool
-		if depth <= 0 'shallow'
-			return false
-		end 'shallow'
+		if depth <= 0 then return false
 		let counter = self.fresh("v")
 		self.line("{kwVar} {counter} = 0 {kwAs} Count")
 		_ = self.declare(counter, t: tCount, owned: true, mutable: false)
@@ -2458,9 +2160,7 @@ type Generator
 	end 'actWhile'
 
 	function actFor(mutates self, depth Depth) returns bool
-		if depth <= 0 'shallow'
-			return false
-		end 'shallow'
+		if depth <= 0 then return false
 		let label = self.label()
 		let index = self.fresh("i")
 		var bound = "{self.pickFrom(1, n: 3)}"
@@ -2468,9 +2168,7 @@ type Generator
 		for i in 0 upto seen.count() 'each'
 			let v = seen[i]
 			if tys[vars[v].t].kind == Kind.kArray and not vars[v].moved 'array'
-				if self.chance(40) 'bounded'
-					bound = "{vars[v].name}.count()"
-				end 'bounded'
+				if self.chance(40) then bound = "{vars[v].name}.count()"
 			end 'array'
 		end 'each'
 		self.line("{kwFor} {index} {kwIn} 0 {kwUpto} {bound} {label}")
@@ -2486,9 +2184,7 @@ type Generator
 			self.stmt(lower(depth))
 			i = i + 1
 		end 'statements'
-		if out.count() == start 'empty'
-			self.say(printed(index))
-		end 'empty'
+		if out.count() == start then self.say(printed(index))
 		self.pop()
 		self.indentLess()
 		self.pop()
@@ -2498,9 +2194,7 @@ type Generator
 	end 'actFor'
 
 	function actLoopJump(mutates self, depth Depth) returns bool
-		if loop == 0 'outside'
-			return false
-		end 'outside'
+		if loop == 0 then return false
 		let label = self.label()
 		let test = self.boolExpr(1)
 		self.line("{kwIf} {test} {label}")
@@ -2516,13 +2210,9 @@ type Generator
 	end 'actLoopJump'
 
 	function actReturn(mutates self, depth Depth) returns bool
-		if depth <= 0 or not hasRet 'unusable'
-			return false
-		end 'unusable'
+		if depth <= 0 or not hasRet then return false
 		if loop > 0 'looping'
-			if self.chance(50) 'skipped'
-				return false
-			end 'skipped'
+			if self.chance(50) then return false
 		end 'looping'
 		let label = self.label()
 		let test = self.boolExpr(1)
@@ -2540,9 +2230,7 @@ type Generator
 
 	function actMatch(mutates self, depth Depth) returns bool
 		let found = self.matchSubject()
-		if not found.isSome() or depth <= 0 'unusable'
-			return false
-		end 'unusable'
+		if not found.isSome() or depth <= 0 then return false
 		let subject = found.unwrap()
 		var rooted = false
 		var root = 0 as Count
@@ -2566,9 +2254,7 @@ type Generator
 	function matchOn(mutates self, subject String, rooted bool, root Count, arms ArmList)
 		let label = self.label()
 		self.line("{kwMatch} {subject} {label}")
-		if rooted 'freezing'
-			vars[root].frozen = try vars[root].frozen + 1 otherwise panic("fuzz: more borrows than memory")
-		end 'freezing'
+		if rooted then vars[root].frozen = try vars[root].frozen + 1 otherwise panic("fuzz: more borrows than memory")
 		let state = self.moveState()
 		var states = MoveStates.create(0)
 		self.indentMore()
@@ -2587,9 +2273,7 @@ type Generator
 		end 'arms'
 		self.indentLess()
 		self.mergeMoves(states)
-		if rooted 'thawing'
-			vars[root].frozen = try vars[root].frozen - 1 otherwise panic("fuzz: a borrow below 0")
-		end 'thawing'
+		if rooted then vars[root].frozen = try vars[root].frozen - 1 otherwise panic("fuzz: a borrow below 0")
 		self.line("{kwEnd} {label}")
 	end 'matchOn'
 
@@ -2598,17 +2282,13 @@ type Generator
 		let order = rng.shuffled(bound.count())
 		for i in 0 upto order.count() 'each'
 			let b = bound[order[i]].clone()
-			if b.t == tCount or b.t == tString 'printable'
-				return printed(b.name)
-			end 'printable'
+			if b.t == tCount or b.t == tString then return printed(b.name)
 			if self.managed(b.t) 'managed'
 				if self.chance(50) 'assigned'
 					let target = self.place(b.t, mutable: true)
 					if target.isSome() 'some'
 						let p = target.unwrap()
-						if store[p].src != kwSelf 'other'
-							return "{store[p].src} = {b.name}.clone()"
-						end 'other'
+						if store[p].src != kwSelf then return "{store[p].src} = {b.name}.clone()"
 					end 'some'
 					return "_ = {b.name}.clone()"
 				end 'assigned'
@@ -2623,26 +2303,18 @@ type Generator
 		let seen = self.visible()
 		for i in 0 upto seen.count() 'each'
 			let v = seen[i]
-			if vars[v].moved or vars[v].frozen > 0 'unusable'
-				continue 'each'
-			end 'unusable'
+			if vars[v].moved or vars[v].frozen > 0 then continue 'each'
 			for k in 0 upto kinds.count() 'kinds'
-				if tys[vars[v].t].kind == kinds[k] 'match'
-					found.push(v)
-				end 'match'
+				if tys[vars[v].t].kind == kinds[k] then found.push(v)
 			end 'kinds'
 		end 'each'
-		if found.count() == 0 'none'
-			return table.Option.none
-		end 'none'
+		if found.count() == 0 then return table.Option.none
 		return table.Option.some(found[self.pick(found.count())])
 	end 'collectionVar'
 
 	function actArray(mutates self, depth Depth) returns bool
 		let found = self.collectionVar(kindsOf(Kind.kArray))
-		if not found.isSome() 'none'
-			return false
-		end 'none'
+		if not found.isSome() then return false
 		let v = found.unwrap()
 		let name = vars[v].name.clone()
 		let t = vars[v].t
@@ -2654,9 +2326,7 @@ type Generator
 			self.line("{name}.push({value})")
 		end 'push' else if n < 3 and mutable 'insert'
 			var at = "0"
-			if self.pick(2) == 1 'end'
-				at = "{name}.count()"
-			end 'end'
+			if self.pick(2) == 1 then at = "{name}.count()"
 			let value = self.owned(elem, depth: 2)
 			self.line("{name}.insert({at}, value: {value})")
 		end 'insert' else if n < 4 and mutable 'remove'
@@ -2737,14 +2407,10 @@ type Generator
 	function actElement(mutates self, depth Depth) returns bool
 		// An element of one collection passed with an argument that may change another, or the same one.
 		let found = self.collectionVar(allCollections())
-		if not found.isSome() 'none'
-			return false
-		end 'none'
+		if not found.isSome() then return false
 		let v = found.unwrap()
 		let elem = self.elementTypeOf(vars[v].t)
-		if tys[elem].kind == Kind.kSlotKey 'handle'
-			return false
-		end 'handle'
+		if tys[elem].kind == Kind.kSlotKey then return false
 		let mark = self.guardedBegin()
 		self.elementCall(v, elem: elem)
 		self.guardedEnd(mark)
@@ -2778,13 +2444,9 @@ type Generator
 
 	function actSlotMap(mutates self, depth Depth) returns bool
 		let found = self.collectionVar(kindsOf(Kind.kSlotMap))
-		if not found.isSome() 'none'
-			return false
-		end 'none'
+		if not found.isSome() then return false
 		let v = found.unwrap()
-		if not vars[v].mutable 'immutable'
-			return false
-		end 'immutable'
+		if not vars[v].mutable then return false
 		let name = vars[v].name.clone()
 		let elem = tys[vars[v].t].args[0]
 		let n = self.pick(6)
@@ -2855,21 +2517,15 @@ type Generator
 	// or prints the count.
 	function actList(mutates self, depth Depth) returns bool
 		let found = self.collectionVar(kindsOf(Kind.kList))
-		if not found.isSome() 'none'
-			return false
-		end 'none'
+		if not found.isSome() then return false
 		let v = found.unwrap()
-		if not vars[v].mutable 'immutable'
-			return false
-		end 'immutable'
+		if not vars[v].mutable then return false
 		let name = vars[v].name.clone()
 		let element = tys[vars[v].t].args[0]
 		let n = self.pick(10)
 		if n < 2 'add'
 			var adder = "append"
-			if self.pick(2) == 1 'prepend'
-				adder = "prepend"
-			end 'prepend'
+			if self.pick(2) == 1 then adder = "prepend"
 			let value = self.owned(element, depth: 2)
 			self.line("{name}.{adder}({value})")
 		end 'add' else if n < 3 'insert'
@@ -2888,9 +2544,7 @@ type Generator
 			self.line("{kwLet} {kept} = {kwTry} {name}.{taker} {kwOtherwise} {fallback}")
 			_ = self.declare(kept, t: element, owned: true, mutable: false)
 		end 'take' else if n < 9 'element'
-			if n < 5 and self.lentWrite(v) 'written'
-				return true
-			end 'written'
+			if n < 5 and self.lentWrite(v) then return true
 			let mark = self.guardedBegin()
 			self.elementStatement2(v)
 			self.guardedEnd(mark)
@@ -2908,34 +2562,24 @@ type Generator
 	function lentWrite(mutates self, v Count) returns bool
 		let elem = tys[vars[v].t].args[0]
 		let ri = self.recordIndex(elem)
-		if not ri.isSome() 'plain'
-			return false
-		end 'plain'
+		if not ri.isSome() then return false
 		let r = ri.unwrap()
 		var assignable = CountList.create(0)
 		var smalls = CountList.create(0)
 		for k in 0 upto records[r].fields.count() 'fields'
 			if records[r].fields[k].isVar 'var'
 				assignable.push(k)
-				if records[r].fields[k].t == tByte 'small'
-					smalls.push(k)
-				end 'small'
+				if records[r].fields[k].t == tByte then smalls.push(k)
 			end 'var'
 		end 'fields'
-		if assignable.count() == 0 'none'
-			return false
-		end 'none'
+		if assignable.count() == 0 then return false
 		var f = assignable[self.pick(assignable.count())]
-		if smalls.count() > 0 and self.chance(80) 'small'
-			f = smalls[self.pick(smalls.count())]
-		end 'small'
+		if smalls.count() > 0 and self.chance(80) then f = smalls[self.pick(smalls.count())]
 		let fieldName = records[r].fields[f].name.clone()
 		let fieldT = records[r].fields[f].t
 		let name = vars[v].name.clone()
 		var at = "0"
-		if self.pick(2) == 1 'middle'
-			at = "{name}.count() / 2"
-		end 'middle'
+		if self.pick(2) == 1 then at = "{name}.count() / 2"
 		let mark = self.guardedBegin()
 		guards.push("{name}.count() > 0")
 		let value = self.owned(fieldT, depth: 2)
@@ -3012,9 +2656,7 @@ type Generator
 				boxes.append(ps)
 			end 'box'
 		end 'records'
-		if boxes.count() == 0 'none'
-			return false
-		end 'none'
+		if boxes.count() == 0 then return false
 		let p = boxes[self.pick(boxes.count())]
 		let ri = self.recordIndex(store[p].t).unwrap()
 		let item = records[ri].fields[0].t
@@ -3046,25 +2688,17 @@ type Generator
 			end 'some'
 		end 'grow' else if n == 1 'overwrite'
 			let t = self.anyType()
-			if tys[t].kind == Kind.kSlotKey 'handle'
-				return false
-			end 'handle'
+			if tys[t].kind == Kind.kSlotKey then return false
 			let a = self.place(t, mutable: true)
-			if not a.isSome() 'none'
-				return false
-			end 'none'
+			if not a.isSome() then return false
 			let p = a.unwrap()
-			if store[p].src == kwSelf 'self'
-				return false
-			end 'self'
+			if store[p].src == kwSelf then return false
 			let value = self.owned(t, depth: 1)
 			self.line("overwrite({store[p].src}, value: {value})")
 			return true
 		end 'overwrite' else if n == 2 'keep'
 			let t = self.anyType()
-			if tys[t].kind == Kind.kSlotKey or not self.managed(t) 'unusable'
-				return false
-			end 'unusable'
+			if tys[t].kind == Kind.kSlotKey or not self.managed(t) then return false
 			let name = self.fresh("v")
 			let value = self.owned(t, depth: 2)
 			self.line("{kwLet} {name} = keep({self.typedOf(t, value: value)})")
@@ -3072,9 +2706,7 @@ type Generator
 			return true
 		end 'keep' else 'pass2'
 			let t = self.anyType()
-			if tys[t].kind == Kind.kSlotKey 'handle'
-				return false
-			end 'handle'
+			if tys[t].kind == Kind.kSlotKey then return false
 			let name = self.fresh("v")
 			let first = self.owned(t, depth: 1)
 			let second = self.owned(t, depth: 1)
@@ -3116,9 +2748,7 @@ type Generator
 					borrowed.push(v)
 				end 'borrowed'
 			end 'each'
-			if borrowed.count() == 0 'none'
-				return false
-			end 'none'
+			if borrowed.count() == 0 then return false
 			let chosen = borrowed[self.pick(borrowed.count())]
 			let b = vars[chosen].name.clone()
 			let x = self.countExpr(lower(depth))
@@ -3136,9 +2766,7 @@ type Generator
 		if self.chance(60) 'returns'
 			hasFnRet = true
 			fnRet = self.anyType()
-			if tys[fnRet].kind == Kind.kSlotKey 'handle'
-				fnRet = tCount
-			end 'handle'
+			if tys[fnRet].kind == Kind.kSlotKey then fnRet = tCount
 		end 'returns'
 		let paramCount = self.pick(4)
 		var parts = StringList.create(0)
@@ -3150,22 +2778,14 @@ type Generator
 		let second = self.anyType()
 		for i in 0 upto paramCount 'params'
 			var t = first
-			if self.pick(2) == 1 'second'
-				t = second
-			end 'second'
-			if tys[t].kind == Kind.kSlotKey 'handle'
-				t = tCount
-			end 'handle'
+			if self.pick(2) == 1 then t = second
+			if tys[t].kind == Kind.kSlotKey then t = tCount
 			var conv = convention(self.pick(5))
-			if self.scalar(t) and conv == kwConsumes 'scalar'
-				conv = ""
-			end 'scalar'
+			if self.scalar(t) and conv == kwConsumes then conv = ""
 			let paramName = "a{i}"
 			params.push(Param.make(paramName.clone(), t: t, conv: conv.clone()))
 			var text = ""
-			if conv != "" 'conv'
-				text = "{conv} "
-			end 'conv'
+			if conv != "" then text = "{conv} "
 			parts.push("{text}{paramName} {tys[t].src}")
 			let v = self.declare(paramName, t: t, owned: conv == kwConsumes or conv == kwSets, mutable: conv == kwMutates or conv == kwSets)
 			vars[v].setParam = conv == kwSets
@@ -3177,9 +2797,7 @@ type Generator
 			end 'sets'
 		end 'params'
 		var header = "{kwFunction} {name}({joinStrings(parts, separator: ", ")})"
-		if hasFnRet 'ret'
-			header = "{header} {kwReturns} {tys[fnRet].src}"
-		end 'ret'
+		if hasFnRet then header = "{header} {kwReturns} {tys[fnRet].src}"
 		self.line(header)
 		hasRet = hasFnRet
 		ret = fnRet
@@ -3196,9 +2814,7 @@ type Generator
 				vars[v].moved = false
 			end 'initialised'
 		end 'sets'
-		if self.chance(60) 'preamble'
-			self.preamble()
-		end 'preamble'
+		if self.chance(60) then self.preamble()
 		while budget > 0 'body'
 			self.stmt(3)
 		end 'body'
@@ -3274,9 +2890,7 @@ type Generator
 			elem = self.elementType()
 			if self.chance(60) 'writable'
 				let found = self.writableRecord()
-				if found.isSome() 'some'
-					elem = found.unwrap()
-				end 'some'
+				if found.isSome() then elem = found.unwrap()
 			end 'writable'
 			let l = self.fresh("v")
 			let lt = self.listOf(elem)
@@ -3303,19 +2917,11 @@ type Generator
 					small = small or records[i].fields[k].t == tByte
 				end 'var'
 			end 'fields'
-			if assignable 'assignable'
-				found.push(records[i].t)
-			end 'assignable'
-			if small 'small'
-				smalls.push(records[i].t)
-			end 'small'
+			if assignable then found.push(records[i].t)
+			if small then smalls.push(records[i].t)
 		end 'records'
-		if smalls.count() > 0 and self.chance(85) 'small'
-			return table.Option.some(smalls[self.pick(smalls.count())])
-		end 'small'
-		if found.count() == 0 'none'
-			return table.Option.none
-		end 'none'
+		if smalls.count() > 0 and self.chance(85) then return table.Option.some(smalls[self.pick(smalls.count())])
+		if found.count() == 0 then return table.Option.none
 		return table.Option.some(found[self.pick(found.count())])
 	end 'writableRecord'
 
@@ -3325,9 +2931,7 @@ type Generator
 		let seen = self.visible()
 		for i in 0 upto seen.count() 'each'
 			let v = seen[i]
-			if vars[v].moved or not self.managed(vars[v].t) or (mutable and not vars[v].mutable) 'unusable'
-				continue 'each'
-			end 'unusable'
+			if vars[v].moved or not self.managed(vars[v].t) or (mutable and not vars[v].mutable) then continue 'each'
 			let name = vars[v].name.clone()
 			if name != kwSelf or not mutable 'whole'
 				found.push(self.addPlace(Place.new(name.clone(), t: vars[v].t, root: v, mutable: false, whole: true)))
@@ -3343,9 +2947,7 @@ type Generator
 				end 'fields'
 			end 'record'
 		end 'each'
-		if found.count() == 0 'none'
-			return table.Option.none
-		end 'none'
+		if found.count() == 0 then return table.Option.none
 		return table.Option.some(found[self.pick(found.count())])
 	end 'anyPlace'
 
@@ -3363,9 +2965,7 @@ type Generator
 			end 'element'
 		end 'collection'
 		let borrowed = self.anyPlace(false)
-		if not borrowed.isSome() 'none'
-			return false
-		end 'none'
+		if not borrowed.isSome() then return false
 		return self.bothWith(borrowed.unwrap())
 	end 'actBoth'
 
@@ -3386,9 +2986,7 @@ type Generator
 	function bothWith(mutates self, borrowed Count) returns bool
 		let wantMutable = not self.careless()
 		let found = self.anyPlace(wantMutable)
-		if not found.isSome() 'none'
-			return false
-		end 'none'
+		if not found.isSome() then return false
 		var changed = found.unwrap()
 		let adversarial = self.adversarial()
 		if adversarial 'adversarial'
@@ -3404,9 +3002,7 @@ type Generator
 		var sameRoot = store[borrowed].root == store[changed].root
 		if sameRoot 'overlap'
 			let again = self.adversarial()
-			if not again 'refuse'
-				return false
-			end 'refuse'
+			if not again then return false
 		end 'overlap'
 		let borrowedSrc = store[borrowed].src.clone()
 		if self.chance(50) 'both'
@@ -3422,13 +3018,9 @@ type Generator
 	// actSet declares a variable with no value and has a function that takes it as a sets parameter initialise it.
 	function actSet(mutates self, depth Depth) returns bool
 		let t = self.anyType()
-		if tys[t].kind == Kind.kSlotKey 'handle'
-			return false
-		end 'handle'
+		if tys[t].kind == Kind.kSlotKey then return false
 		let found = self.place(t, mutable: false)
-		if not found.isSome() 'none'
-			return false
-		end 'none'
+		if not found.isSome() then return false
 		let p = found.unwrap()
 		let name = self.fresh("v")
 		self.line("{kwVar} {name} {kwAs} {tys[t].src}")
@@ -3441,13 +3033,9 @@ type Generator
 	// taken before the value is computed, so the store would land where the element used to be.
 	function actTargetHold(mutates self, depth Depth) returns bool
 		let found = self.collectionVar(allCollections())
-		if not found.isSome() 'none'
-			return false
-		end 'none'
+		if not found.isSome() then return false
 		let v = found.unwrap()
-		if not vars[v].mutable or carelessPercent == 0 'unusable'
-			return false
-		end 'unusable'
+		if not vars[v].mutable or carelessPercent == 0 then return false
 		let mark = self.guardedBegin()
 		self.targetHold(v)
 		self.guardedEnd(mark)
@@ -3512,18 +3100,14 @@ type Generator
 	// heldBroken says whether the call written now changes or consumes the place it is held across: often in a careless program,
 	// and once in a targeted one, by the statement that is its sin.
 	function heldBroken(mutates self) returns bool
-		if carelessPercent > 0 'careless'
-			return self.chance(heldBrokenPercent)
-		end 'careless'
+		if carelessPercent > 0 then return self.chance(heldBrokenPercent)
 		return heldSin and sinning
 	end 'heldBroken'
 
 	// indexTypeOf is the type of what a subscript of the collection takes.
 	function indexTypeOf(mutates self, t Count) returns Count
 		let k = tys[t].kind
-		if k == Kind.kArray 'array'
-			return tCount
-		end 'array'
+		if k == Kind.kArray then return tCount
 		if k == Kind.kSlotMap 'handled'
 			let pooledT = tys[t].args[0]
 			return self.slotKeyOf(pooledT)
@@ -3535,23 +3119,17 @@ type Generator
 	// element of a collection variable, so that a place can lie behind a subscript.
 	function pathPlaces(mutates self, accept Accept, mutable bool, elements bool) returns CountList
 		var found = self.placesWhere(accept, mutable: mutable)
-		if not elements 'plain'
-			return found
-		end 'plain'
+		if not elements then return found
 		let seen = self.visible()
 		for i in 0 upto seen.count() 'each'
 			let v = seen[i]
 			let changeable = vars[v].mutable
 			let first = self.elementPlace(v, mutable: changeable)
-			if not first.isSome() 'none'
-				continue 'each'
-			end 'none'
+			if not first.isSome() then continue 'each'
 			var walked = CountList.create(0)
 			self.walk(walked, p: first.unwrap(), accept: accept, depth: 2)
 			for k in 0 upto walked.count() 'walked'
-				if not mutable or store[walked[k]].mutable 'taken'
-					found.push(walked[k])
-				end 'taken'
+				if not mutable or store[walked[k]].mutable then found.push(walked[k])
 			end 'walked'
 		end 'each'
 		return found
@@ -3583,9 +3161,7 @@ type Generator
 		if broken 'broken'
 			for i in 0 upto path.count() 'each'
 				let q = path[i]
-				if not store[q].mutable or store[q].src == kwSelf 'unchangeable'
-					continue 'each'
-				end 'unchangeable'
+				if not store[q].mutable or store[q].src == kwSelf then continue 'each'
 				calls.push(Sibling.make(SiblingKind.rebuild, src: store[q].src.clone(), name: "", v: 0))
 				if tys[store[q].t].kind == Kind.kArray 'array'
 					calls.push(Sibling.make(SiblingKind.erase, src: store[q].src.clone(), name: "", v: 0))
@@ -3618,24 +3194,14 @@ type Generator
 				if vars[v].mutable and vars[v].frozen == 0 'rebuild'
 					calls.push(Sibling.make(SiblingKind.rebuild, src: vars[v].name.clone(), name: "", v: 0))
 				end 'rebuild'
-				if self.movesFrom(v) 'moves'
-					calls.push(Sibling.make(SiblingKind.swallow, src: "", name: "", v: v))
-				end 'moves'
+				if self.movesFrom(v) then calls.push(Sibling.make(SiblingKind.swallow, src: "", name: "", v: v))
 			end 'each'
 		end 'reading'
-		if calls.count() == 0 'none'
-			return table.Option.none
-		end 'none'
+		if calls.count() == 0 then return table.Option.none
 		let c = calls[self.pick(calls.count())].clone()
-		if c.kind == SiblingKind.rebuild 'rebuild'
-			return table.Option.some("rebuildReturning({c.src}, result: {result})")
-		end 'rebuild'
-		if c.kind == SiblingKind.erase 'erase'
-			return table.Option.some("eraseReturning({c.src}, result: {result})")
-		end 'erase'
-		if c.kind == SiblingKind.mutatingMethod 'mutating'
-			return table.Option.some("{c.src}.{c.name}()")
-		end 'mutating'
+		if c.kind == SiblingKind.rebuild then return table.Option.some("rebuildReturning({c.src}, result: {result})")
+		if c.kind == SiblingKind.erase then return table.Option.some("eraseReturning({c.src}, result: {result})")
+		if c.kind == SiblingKind.mutatingMethod then return table.Option.some("{c.src}.{c.name}()")
 		if c.kind == SiblingKind.swallow 'swallow'
 			vars[c.v].moved = true
 			// The variable is typed, as look's place is, so that a match or a conditional of literals fixes T.
@@ -3653,9 +3219,7 @@ type Generator
 		let wantT = vars[v].t
 		let moves = self.movable(wantT)
 		for i in 0 upto moves.count() 'each'
-			if moves[i] == v 'found'
-				return true
-			end 'found'
+			if moves[i] == v then return true
 		end 'each'
 		return false
 	end 'movesFrom'
@@ -3663,18 +3227,14 @@ type Generator
 	// textTail is what a String literal ends with: nothing, or bytes enough that the String is past the 15 that it holds in
 	// its two words, so that it owns its bytes, and its drops and copies free and allocate them.
 	function textTail(mutates self) returns String
-		if self.chance(halfTheTime) 'long'
-			return longTextTail
-		end 'long'
+		if self.chance(halfTheTime) then return longTextTail
 		return ""
 	end 'textTail'
 
 	// stringMethod is the method of a record that gives a String and has the convention, if there is one.
 	function stringMethod(t Count, recv String) returns table.Option with String
 		let ri = self.recordIndex(t)
-		if not ri.isSome() 'plain'
-			return table.Option.none
-		end 'plain'
+		if not ri.isSome() then return table.Option.none
 		let r = ri.unwrap()
 		for i in 0 upto records[r].methods.count() 'each'
 			let m = records[r].methods[i].clone()
@@ -3689,25 +3249,17 @@ type Generator
 	// written inside a condition has no guard to put elements behind, so it takes none.
 	function heldCompare(mutates self, broken bool, elements bool) returns table.Option with String
 		var accept = Accept.of(tString)
-		if self.chance(15) 'counts'
-			accept = Accept.of(tCount)
-		end 'counts'
+		if self.chance(15) then accept = Accept.of(tCount)
 		let candidates = self.pathPlaces(accept, mutable: false, elements: elements)
-		if candidates.count() == 0 'none'
-			return table.Option.none
-		end 'none'
+		if candidates.count() == 0 then return table.Option.none
 		let left = candidates[self.pick(candidates.count())]
 		let later = self.laterOperand(left, broken: broken)
-		if not later.isSome() 'missing'
-			return table.Option.none
-		end 'missing'
+		if not later.isSome() then return table.Option.none
 		for i in 0 upto store[left].guards.count() 'guards'
 			guards.push(store[left].guards[i].clone())
 		end 'guards'
 		var op = "=="
-		if self.pick(2) == 1 'differs'
-			op = "!="
-		end 'differs'
+		if self.pick(2) == 1 then op = "!="
 		if not vars[store[left].root].moved 'held'
 			if self.chance(20) 'swapped'
 				// The call is evaluated first, so the place is read after whatever it did, which is only a legal read when the
@@ -3721,23 +3273,15 @@ type Generator
 	function laterOperand(mutates self, left Count, broken bool) returns table.Option with String
 		var result = quoted("s{self.pick(3)}")
 		let leftT = store[left].t
-		if leftT == tCount 'count'
-			result = typed(Kind.kCount, value: literal(self.pick(3)))
-		end 'count'
+		if leftT == tCount then result = typed(Kind.kCount, value: literal(self.pick(3)))
 		let n = self.pick(10)
-		if n < 6 'sibling'
-			return self.siblingCall(left, t: leftT, result: result, broken: broken)
-		end 'sibling'
+		if n < 6 then return self.siblingCall(left, t: leftT, result: result, broken: broken)
 		if n < 8 and leftT == tString 'call'
 			let c = self.callReturning(tString, depth: 2)
-			if c.isSome() 'some'
-				return c
-			end 'some'
+			if c.isSome() then return c
 		end 'call' else if n < 9 'place'
 			let p = self.place(leftT, mutable: false)
-			if p.isSome() 'some'
-				return table.Option.some(store[p.unwrap()].src.clone())
-			end 'some'
+			if p.isSome() then return table.Option.some(store[p.unwrap()].src.clone())
 		end 'place'
 		return table.Option.some(result)
 	end 'laterOperand'
@@ -3777,13 +3321,9 @@ type Generator
 	// comes first leaves nothing borrowed.
 	function heldInterpolation(mutates self, broken bool, elements bool) returns table.Option with String
 		var accept = Accept.of(tString)
-		if self.chance(15) 'counts'
-			accept = Accept.of(tCount)
-		end 'counts'
+		if self.chance(15) then accept = Accept.of(tCount)
 		let candidates = self.pathPlaces(accept, mutable: false, elements: elements)
-		if candidates.count() == 0 'none'
-			return table.Option.none
-		end 'none'
+		if candidates.count() == 0 then return table.Option.none
 		let left = candidates[self.pick(candidates.count())]
 		var call as table.Option with String
 		call = table.Option.none
@@ -3797,35 +3337,25 @@ type Generator
 			call = self.siblingCall(left, t: tString, result: result, broken: broken)
 			haveCall = call.isSome()
 		end 'sibling'
-		if not haveCall 'missing'
-			return table.Option.none
-		end 'missing'
+		if not haveCall then return table.Option.none
 		for i in 0 upto store[left].guards.count() 'guards'
 			guards.push(store[left].guards[i].clone())
 		end 'guards'
 		let callText = call.unwrap()
 		let leftSrc = store[left].src.clone()
 		if not vars[store[left].root].moved 'held'
-			if self.chance(15) 'swapped'
-				return table.Option.some("{braced(callText)}{braced(leftSrc)}")
-			end 'swapped'
+			if self.chance(15) then return table.Option.some("{braced(callText)}{braced(leftSrc)}")
 		end 'held'
-		if self.chance(15) 'spaced'
-			return table.Option.some("{braced(leftSrc)} {braced(callText)}")
-		end 'spaced'
+		if self.chance(15) then return table.Option.some("{braced(leftSrc)} {braced(callText)}")
 		return table.Option.some("{braced(leftSrc)}{braced(callText)}")
 	end 'heldInterpolation'
 
 	// heldInterpolationCompare compares such a string with a literal.
 	function heldInterpolationCompare(mutates self, broken bool, elements bool) returns table.Option with String
 		let found = self.heldInterpolation(broken, elements: elements)
-		if not found.isSome() 'none'
-			return table.Option.none
-		end 'none'
+		if not found.isSome() then return table.Option.none
 		var op = "=="
-		if self.pick(2) == 1 'differs'
-			op = "!="
-		end 'differs'
+		if self.pick(2) == 1 then op = "!="
 		let which = self.pick(3)
 		return table.Option.some("\"{found.unwrap()}\" {op} \"s{which}\"")
 	end 'heldInterpolationCompare'
@@ -3886,31 +3416,21 @@ type Generator
 		end 'kinds'
 		for i in 0 upto all.count() 'each'
 			let p = all[i]
-			if use == useMatch and not self.isUnion(self.elementTypeOf(store[p].t)) 'unmatched'
-				continue 'each'
-			end 'unmatched'
+			if use == useMatch and not self.isUnion(self.elementTypeOf(store[p].t)) then continue 'each'
 			byKind[collectionSlot(tys[store[p].t].kind)].push(p)
 		end 'each'
 		var kinds = CountList.create(0)
 		for k in 0 upto collectionKinds 'present'
-			if byKind[k].count() > 0 'some'
-				kinds.push(k)
-			end 'some'
+			if byKind[k].count() > 0 then kinds.push(k)
 		end 'present'
-		if kinds.count() == 0 'none'
-			return false
-		end 'none'
+		if kinds.count() == 0 then return false
 		var bases = byKind[kinds[self.pick(kinds.count())]].clone()
 		var nested = CountList.create(0)
 		for i in 0 upto bases.count() 'each'
-			if store[bases[i]].hasParent 'nested'
-				nested.push(bases[i])
-			end 'nested'
+			if store[bases[i]].hasParent then nested.push(bases[i])
 		end 'each'
 		if nested.count() > 0 'prefer'
-			if self.chance(75) 'chosen'
-				bases = nested
-			end 'chosen'
+			if self.chance(75) then bases = nested
 		end 'prefer'
 		let base = bases[self.pick(bases.count())]
 		let mark = self.guardedBegin()
@@ -3924,18 +3444,14 @@ type Generator
 			guards.push(store[base].guards[i].clone())
 		end 'guards'
 		let ensured = self.ensureElement(base)
-		if not ensured.isSome() 'none'
-			return false
-		end 'none'
+		if not ensured.isSome() then return false
 		let access = ensured.unwrap()
 		var index = access.index.clone()
 		if self.chance(80) 'sibling'
 			let baseT = store[base].t
 			let indexT = self.indexTypeOf(baseT)
 			let call = self.siblingCall(base, t: indexT, result: access.result, broken: broken)
-			if call.isSome() 'some'
-				index = call.unwrap()
-			end 'some'
+			if call.isSome() then index = call.unwrap()
 		end 'sibling'
 		let element = "{store[base].src}[{index}]"
 		let t = self.elementTypeOf(store[base].t)
@@ -3952,9 +3468,7 @@ type Generator
 		end 'read' else if use == useAssign 'assign'
 			let field = self.countField(t)
 			var viaField = false
-			if field.isSome() 'candidate'
-				viaField = self.chance(40)
-			end 'candidate'
+			if field.isSome() then viaField = self.chance(40)
 			if viaField 'field'
 				let count = self.countExpr(0)
 				self.line("{element}.{field.unwrap()} = {typed(Kind.kCount, value: count)}")
@@ -4043,9 +3557,7 @@ type Generator
 	// cownable is the type of what a cown owns: a plain count, or a value of any type.
 	function cownable(mutates self) returns Count
 		let n = self.pick(10)
-		if n < 4 'count'
-			return tCount
-		end 'count'
+		if n < 4 then return tCount
 		if n < 5 'frozen'
 			let inner = self.freezable()
 			return self.frozenOf(inner)
@@ -4070,9 +3582,7 @@ type Generator
 	function sharedTypeBefore(mutates self) returns Count
 		var inner = self.elementTypeBefore()
 		if self.chance(50) 'frozen'
-			if self.scalar(inner) 'scalar'
-				inner = tString
-			end 'scalar'
+			if self.scalar(inner) then inner = tString
 			return self.frozenOf(inner)
 		end 'frozen'
 		return self.cownOf(inner)
@@ -4083,9 +3593,7 @@ type Generator
 		let inner = tys[t].args[0]
 		let found = self.place(t, mutable: false)
 		if found.isSome() 'share'
-			if self.chance(35) 'shared'
-				return "share({store[found.unwrap()].src})"
-			end 'shared'
+			if self.chance(35) then return "share({store[found.unwrap()].src})"
 		end 'share'
 		if tys[t].kind == Kind.kCown 'cown'
 			if inner == tCount 'count'
@@ -4103,9 +3611,7 @@ type Generator
 	// one.
 	function walkFrozen(mutates self, mutates found CountList, p Count, accept Accept, depth Count)
 		let ri = self.recordIndex(tys[store[p].t].args[0])
-		if not ri.isSome() 'plain'
-			return
-		end 'plain'
+		if not ri.isSome() then return
 		let r = ri.unwrap()
 		let src = store[p].src.clone()
 		let below = try depth - 1 otherwise panic("fuzz: a walk below its depth")
@@ -4113,9 +3619,7 @@ type Generator
 			let fieldName = records[r].fields[k].name.clone()
 			let fieldT = records[r].fields[k].t
 			var changeable = records[r].fields[k].isVar
-			if changeable 'draw'
-				changeable = self.careless()
-			end 'draw'
+			if changeable then changeable = self.careless()
 			let q = self.inside(p, src: "{src}.{fieldName}", t: fieldT, mutable: changeable)
 			self.walk(found, p: q, accept: accept, depth: below)
 		end 'fields'
@@ -4123,9 +3627,7 @@ type Generator
 
 	// sharingPreamble gives the statements a cown and a frozen value to work with, in a program that shares.
 	function sharingPreamble(mutates self)
-		if not sharing 'plain'
-			return
-		end 'plain'
+		if not sharing then return
 		let cowns = self.pickFrom(1, n: 3)
 		for _ in 0 upto cowns 'cowns'
 			let inner = self.cownable()
@@ -4148,9 +3650,7 @@ type Generator
 			// A frozen record gives the careless statements something to change.
 			var candidates = CountList.create(0)
 			for i in 0 upto records.count() 'records'
-				if records[i].fields.count() > 0 and not self.isBox(records[i].t) 'record'
-					candidates.push(records[i].t)
-				end 'record'
+				if records[i].fields.count() > 0 and not self.isBox(records[i].t) then candidates.push(records[i].t)
 			end 'records'
 			let picked = candidates[self.pick(candidates.count())]
 			let t = self.frozenOf(picked)
@@ -4169,21 +3669,15 @@ type Generator
 			let v = seen[i]
 			if tys[vars[v].t].kind == k 'kind'
 				var holds = not vars[v].moved
-				if not holds 'careless'
-					holds = self.careless()
-				end 'careless'
-				if holds 'kept'
-					found.push(v)
-				end 'kept'
+				if not holds then holds = self.careless()
+				if holds then found.push(v)
 			end 'kind'
 		end 'each'
 		return found
 	end 'varsOf'
 
 	function actFreeze(mutates self, depth Depth) returns bool
-		if not sharing 'plain'
-			return false
-		end 'plain'
+		if not sharing then return false
 		let inner = self.freezable()
 		let t = self.frozenOf(inner)
 		let name = self.fresh("z")
@@ -4195,9 +3689,7 @@ type Generator
 	end 'actFreeze'
 
 	function actCown(mutates self, depth Depth) returns bool
-		if not sharing 'plain'
-			return false
-		end 'plain'
+		if not sharing then return false
 		let inner = self.cownable()
 		let t = self.cownOf(inner)
 		let name = self.fresh("k")
@@ -4214,9 +3706,7 @@ type Generator
 		found.append(frozen)
 		let cowns = self.varsOf(Kind.kCown)
 		found.append(cowns)
-		if found.count() == 0 'none'
-			return false
-		end 'none'
+		if found.count() == 0 then return false
 		let v = found[self.pick(found.count())]
 		let name = self.fresh("sh")
 		self.line("{kwLet} {name} = share({vars[v].name})")
@@ -4228,9 +3718,7 @@ type Generator
 	// actThaw copies what a frozen value holds into an owned value, which can then change.
 	function actThaw(mutates self, depth Depth) returns bool
 		let frozen = self.varsOf(Kind.kFrozen)
-		if frozen.count() == 0 'none'
-			return false
-		end 'none'
+		if frozen.count() == 0 then return false
 		let v = frozen[self.pick(frozen.count())]
 		let name = self.fresh("v")
 		self.line("{kwVar} {name} = thaw({vars[v].name})")
@@ -4247,29 +3735,19 @@ type Generator
 		for i in 0 upto order.count() 'each'
 			let v = all[order[i]]
 			let ri = self.recordIndex(tys[vars[v].t].args[0])
-			if not ri.isSome() 'plain'
-				continue 'each'
-			end 'plain'
+			if not ri.isSome() then continue 'each'
 			let rec = ri.unwrap()
-			if records[rec].methods.count() == 0 'bare'
-				continue 'each'
-			end 'bare'
+			if records[rec].methods.count() == 0 then continue 'each'
 			let methodCount = records[rec].methods.count()
 			let mi = self.pick(methodCount)
 			let m = records[rec].methods[mi].clone()
 			var abuse = self.sinful()
-			if abuse 'draw'
-				abuse = self.chance(60)
-			end 'draw'
-			if (m.recv != "" or m.params.count() > 0) and not abuse 'refused'
-				continue 'each'
-			end 'refused'
+			if abuse then abuse = self.chance(60)
+			if (m.recv != "" or m.params.count() > 0) and not abuse then continue 'each'
 			var earlier = CountList.create(0)
 			earlier.push(v)
 			let text = self.callTextRoots("{vars[v].name}.{m.name}", params: m.params.clone(), depth: 2, earlier: earlier)
-			if not text.isSome() 'failed'
-				continue 'each'
-			end 'failed'
+			if not text.isSome() then continue 'each'
 			self.writeCall(text.unwrap(), hasValue: m.hasRet)
 			return true
 		end 'each'
@@ -4278,16 +3756,10 @@ type Generator
 
 	// actCownPeek, in a careless program, reads the value of a cown outside any behaviour.
 	function actCownPeek(mutates self, depth Depth) returns bool
-		if not self.sinful() 'virtuous'
-			return false
-		end 'virtuous'
-		if not self.chance(50) 'skipped'
-			return false
-		end 'skipped'
+		if not self.sinful() then return false
+		if not self.chance(50) then return false
 		let cowns = self.varsOf(Kind.kCown)
-		if cowns.count() == 0 'none'
-			return false
-		end 'none'
+		if cowns.count() == 0 then return false
 		let v = cowns[self.pick(cowns.count())]
 		let name = vars[v].name.clone()
 		let inner = tys[vars[v].t].args[0]
@@ -4315,24 +3787,16 @@ type Generator
 
 	// actWhen writes a behaviour on one or two cowns, whose body is written as a function of its own.
 	function actWhen(mutates self, depth Depth) returns bool
-		if not sharing or depth <= 0 or behaviours >= 2 or (quiet and (behaviours > 0 or not inMain)) 'unusable'
-			return false
-		end 'unusable'
+		if not sharing or depth <= 0 or behaviours >= 2 or (quiet and (behaviours > 0 or not inMain)) then return false
 		let cowns = self.varsOf(Kind.kCown)
-		if cowns.count() == 0 'none'
-			return false
-		end 'none'
+		if cowns.count() == 0 then return false
 		var operands = CountList.create(0)
 		operands.push(cowns[self.pick(cowns.count())])
 		if self.chance(40) and cowns.count() > 1 'second'
 			let other = cowns[self.pick(cowns.count())]
 			var distinct = other != operands[0]
-			if not distinct 'draw'
-				distinct = self.adversarial()
-			end 'draw'
-			if distinct 'taken'
-				operands.push(other)
-			end 'taken'
+			if not distinct then distinct = self.adversarial()
+			if distinct then operands.push(other)
 		end 'second'
 		if self.adversarial() 'alias'
 			if self.chance(30) 'aliased'
@@ -4349,20 +3813,14 @@ type Generator
 		for i in 0 upto seen.count() 'each'
 			let v = seen[i]
 			if vars[v].moved 'moved'
-				if not self.careless() 'kept'
-					continue 'each'
-				end 'kept'
+				if not self.careless() then continue 'each'
 			end 'moved'
 			var exposed = false
 			var skipped = false
 			if vars[v].name == kwSelf 'self'
-				if not self.careless() 'hidden'
-					skipped = true
-				end 'hidden'
+				if not self.careless() then skipped = true
 			end 'self'
-			if skipped 'skipSelf'
-				continue 'each'
-			end 'skipSelf'
+			if skipped then continue 'each'
 			if self.scalar(vars[v].t) 'scalar'
 				exposed = true
 			end 'scalar' else if vars[v].owned and not vars[v].setParam and vars[v].frozen == 0 and vars[v].loop == loop 'owner'
@@ -4370,15 +3828,11 @@ type Generator
 			end 'owner' else if not vars[v].owned 'borrow'
 				exposed = self.careless()
 			end 'borrow'
-			if not exposed 'refused'
-				continue 'each'
-			end 'refused'
+			if not exposed then continue 'each'
 			var mutable = vars[v].mutable
 			if mutable 'careless'
 				mutable = self.careless()
-				if mutable 'draw'
-					mutable = self.chance(30)
-				end 'draw'
+				if mutable then mutable = self.chance(30)
 			end 'careless'
 			let inner = vars.count()
 			vars.push(Variable.make(vars[v].name.clone(), t: vars[v].t, owned: vars[v].owned or self.scalar(vars[v].t), mutable: mutable, loop: 0))
@@ -4420,9 +3874,7 @@ type Generator
 		while budget > 0 'body'
 			self.stmt(lower(depth))
 		end 'body'
-		if out.count() == start 'empty'
-			self.say(printedText("w"))
-		end 'empty'
+		if out.count() == start then self.say(printedText("w"))
 		var lines = StringList.create(0)
 		for i in start upto out.count() 'lines'
 			lines.push(out[i].clone())
@@ -4459,9 +3911,7 @@ type Generator
 	// aCown is a cown in scope for a behaviour that exists to hold one statement.
 	function aCown(mutates self) returns table.Option with Count
 		let cowns = self.varsOf(Kind.kCown)
-		if cowns.count() == 0 'none'
-			return table.Option.none
-		end 'none'
+		if cowns.count() == 0 then return table.Option.none
 		return table.Option.some(cowns[self.pick(cowns.count())])
 	end 'aCown'
 
@@ -4479,25 +3929,17 @@ type Generator
 	// actBorrowedCapture has a behaviour use a variable that only borrows its value: a parameter that is not consumed, the
 	// receiver, or the access that an enclosing behaviour has to a cown's value.
 	function actBorrowedCapture(mutates self, depth Depth) returns bool
-		if not sharing or not self.sinful() or behaviours >= 2 'unusable'
-			return false
-		end 'unusable'
+		if not sharing or not self.sinful() or behaviours >= 2 then return false
 		let found = self.aCown()
-		if not found.isSome() 'none'
-			return false
-		end 'none'
+		if not found.isSome() then return false
 		let c = found.unwrap()
 		var borrowed = CountList.create(0)
 		let seen = self.visible()
 		for i in 0 upto seen.count() 'each'
 			let v = seen[i]
-			if not vars[v].owned and self.managed(vars[v].t) and not vars[v].moved and v != c 'borrowed'
-				borrowed.push(v)
-			end 'borrowed'
+			if not vars[v].owned and self.managed(vars[v].t) and not vars[v].moved and v != c then borrowed.push(v)
 		end 'each'
-		if borrowed.count() == 0 'none'
-			return false
-		end 'none'
+		if borrowed.count() == 0 then return false
 		let v = borrowed[self.pick(borrowed.count())]
 		self.holding(c, statement: "_ = {vars[v].name}.clone()")
 		return true
@@ -4505,13 +3947,9 @@ type Generator
 
 	// actUseAfterCapture uses a variable after a behaviour took it, which moved it away.
 	function actUseAfterCapture(mutates self, depth Depth) returns bool
-		if not sharing or not self.sinful() or behaviours >= 2 'unusable'
-			return false
-		end 'unusable'
+		if not sharing or not self.sinful() or behaviours >= 2 then return false
 		let found = self.aCown()
-		if not found.isSome() 'none'
-			return false
-		end 'none'
+		if not found.isSome() then return false
 		let c = found.unwrap()
 		var owners = CountList.create(0)
 		let seen = self.visible()
@@ -4521,9 +3959,7 @@ type Generator
 				owners.push(v)
 			end 'owner'
 		end 'each'
-		if owners.count() == 0 'none'
-			return false
-		end 'none'
+		if owners.count() == 0 then return false
 		let v = owners[self.pick(owners.count())]
 		self.holding(c, statement: "_ = {vars[v].name}.clone()")
 		self.line("_ = {vars[v].name}.clone()")
@@ -4533,21 +3969,15 @@ type Generator
 
 	// actFrozenAbuse changes a frozen value's contents, or takes them out of it, in one of the ways that is refused.
 	function actFrozenAbuse(mutates self, depth Depth) returns bool
-		if not self.sinful() 'virtuous'
-			return false
-		end 'virtuous'
+		if not self.sinful() then return false
 		let all = self.varsOf(Kind.kFrozen)
 		let order = rng.shuffled(all.count())
 		for i in 0 upto order.count() 'each'
 			let v = all[order[i]]
 			let ri = self.recordIndex(tys[vars[v].t].args[0])
-			if not ri.isSome() 'plain'
-				continue 'each'
-			end 'plain'
+			if not ri.isSome() then continue 'each'
 			let rec = ri.unwrap()
-			if records[rec].fields.count() == 0 'bare'
-				continue 'each'
-			end 'bare'
+			if records[rec].fields.count() == 0 then continue 'each'
 			let f = self.pick(records[rec].fields.count())
 			let fieldName = records[rec].fields[f].name.clone()
 			let fieldT = records[rec].fields[f].t
@@ -4555,34 +3985,24 @@ type Generator
 			let target = "{vars[v].name}.{fieldName}"
 			let n = self.pick(5)
 			if n == 0 'assign'
-				if not fieldVar 'fixed'
-					continue 'each'
-				end 'fixed'
+				if not fieldVar then continue 'each'
 				let value = self.owned(fieldT, depth: 1)
 				self.line("{target} = {value}")
 			end 'assign' else if n == 1 'push'
-				if tys[fieldT].kind != Kind.kArray 'plain'
-					continue 'each'
-				end 'plain'
+				if tys[fieldT].kind != Kind.kArray then continue 'each'
 				let pushedT = tys[fieldT].args[0]
 				let value = self.owned(pushedT, depth: 1)
 				self.line("{target}.push({value})")
 			end 'push' else if n == 2 'bump'
-				if fieldT != tCount 'plain'
-					continue 'each'
-				end 'plain'
+				if fieldT != tCount then continue 'each'
 				self.line("bump({target})")
 			end 'bump' else if n == 3 'take'
-				if not self.managed(fieldT) 'plain'
-					continue 'each'
-				end 'plain'
+				if not self.managed(fieldT) then continue 'each'
 				let name = self.fresh("v")
 				self.line("{kwLet} {name} = {target}")
 				_ = self.declare(name, t: fieldT, owned: true, mutable: false)
 			end 'take' else 'consume'
-				if not self.managed(fieldT) 'plain'
-					continue 'each'
-				end 'plain'
+				if not self.managed(fieldT) then continue 'each'
 				self.line("consume({target})")
 			end 'consume'
 			return true
@@ -4650,9 +4070,7 @@ type Generator
 		var head = StringList.create(0)
 		var at = 0 as Count
 		for text in out 'lines'
-			if at > mainAt 'past'
-				break 'lines'
-			end 'past'
+			if at > mainAt then break 'lines'
 			head.push(text.clone())
 			at = try at + 1 otherwise panic("fuzz: more lines than memory")
 		end 'lines'

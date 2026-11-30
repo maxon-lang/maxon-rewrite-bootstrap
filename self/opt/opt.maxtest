@@ -1,29 +1,19 @@
 function expectRewrittenToReg(mutates f ir.IrFunction, defs ir.Defs, at Count, want ir.Reg, label String)
 	var out = Rewrite.new()
-	if not rewriteInstr(f, at: at, defs: defs, out: out, raises: true) 'none'
-		panic("{label}: no rule rewrites it")
-	end 'none'
-	if out.kind != RewriteKind.rewriteToReg or out.reg != want 'differs'
-		panic("{label}: it is not rewritten to %{want}")
-	end 'differs'
+	if not rewriteInstr(f, at: at, defs: defs, out: out, raises: true) then panic("{label}: no rule rewrites it")
+	if out.kind != RewriteKind.rewriteToReg or out.reg != want then panic("{label}: it is not rewritten to %{want}")
 end 'expectRewrittenToReg'
 
 function expectKept(mutates f ir.IrFunction, defs ir.Defs, at Count, label String)
 	var out = Rewrite.new()
-	if rewriteInstr(f, at: at, defs: defs, out: out, raises: true) 'some'
-		panic("{label}: a rule rewrites it")
-	end 'some'
+	if rewriteInstr(f, at: at, defs: defs, out: out, raises: true) then panic("{label}: a rule rewrites it")
 end 'expectKept'
 
 // expectRewrittenToInstr runs the rules on the instruction at and gives what they rewrite it to.
 function expectRewrittenToInstr(mutates f ir.IrFunction, defs ir.Defs, at Count, label String) returns Rewrite
 	var out = Rewrite.new()
-	if not rewriteInstr(f, at: at, defs: defs, out: out, raises: true) 'none'
-		panic("{label}: no rule rewrites it")
-	end 'none'
-	if out.kind != RewriteKind.rewriteToInstr 'differs'
-		panic("{label}: it is not rewritten to an instruction")
-	end 'differs'
+	if not rewriteInstr(f, at: at, defs: defs, out: out, raises: true) then panic("{label}: no rule rewrites it")
+	if out.kind != RewriteKind.rewriteToInstr then panic("{label}: it is not rewritten to an instruction")
 	return out
 end 'expectRewrittenToInstr'
 
@@ -114,12 +104,8 @@ test 'a vector of two constant words folds to a vector constant'
 	var constants = 0 as Count
 	var words = 0 as Count
 	for k in 0 upto f.instrs.count() 'instrs'
-		if f.instrs[k].op == ir.Opcode.opVecConst 'constant'
-			constants = constants + 1
-		end 'constant'
-		if f.instrs[k].op == ir.Opcode.opVecFromWords 'words'
-			words = words + 1
-		end 'words'
+		if f.instrs[k].op == ir.Opcode.opVecConst then constants = constants + 1
+		if f.instrs[k].op == ir.Opcode.opVecFromWords then words = words + 1
 	end 'instrs'
 	if constants != 1 or words != 1 'differs'
 		panic("{constants} vector constants and {words} vectors of words, not one of each")

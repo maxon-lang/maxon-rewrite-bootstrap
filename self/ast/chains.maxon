@@ -24,9 +24,7 @@ end 'leftChain'
 // nextOperator takes the innermost operator out of a chain that leftChain made, which is the first to process, and then
 // the one around it, until the chain is empty and e, the outermost, is the last.
 export function nextOperator(mutates chain NodeList, e NodeID) returns NodeID
-	if chain.count() == 0 'outermost'
-		return e
-	end 'outermost'
+	if chain.count() == 0 then return e
 	return chain.pop()
 end 'nextOperator'
 

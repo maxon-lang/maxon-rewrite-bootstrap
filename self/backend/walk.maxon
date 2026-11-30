@@ -56,9 +56,7 @@ export type LayoutWalk
 	end 'finish'
 
 	function open(mutates self, mutates fn MirFunction, k Count, written Count)
-		if at == fn.order.count() 'none'
-			return
-		end 'none'
+		if at == fn.order.count() then return
 		let b = self.block(fn)
 		if fn.blocks[b].first != k 'apart'
 			panic("backend: block {b} of the layout starts at {fn.blocks[b].first}, not after the one before it at {k}")

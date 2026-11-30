@@ -55,16 +55,10 @@ end 'ReplayedRead'
 // same inputs. A test that is run by hand has no result to give.
 function replayedResult(kept ReplayedResults, at Count, key String, reruns bool) returns ResultSlot
 	let keptKey = try kept.keys.get(at) otherwise return table.Option.none
-	if keptKey != key 'other'
-		return table.Option.none
-	end 'other'
+	if keptKey != key then return table.Option.none
 	let result = try kept.results.get(at) otherwise return table.Option.none
-	if result.outcome == TestOutcome.testManual 'byHand'
-		return table.Option.none
-	end 'byHand'
-	if result.outcome != TestOutcome.testPassed and reruns 'again'
-		return table.Option.none
-	end 'again'
+	if result.outcome == TestOutcome.testManual then return table.Option.none
+	if result.outcome != TestOutcome.testPassed and reruns then return table.Option.none
 	return table.Option.some(result.clone())
 end 'replayedResult'
 
@@ -77,44 +71,26 @@ function replayRefusal(jobs Jobs, kept ReplayedResults) returns table.Option wit
 	for i in 0 upto jobs.count() 'each'
 		let key = specJobKey(jobs.get(i))
 		let keptKey = kept.keys.get(i)
-		if keptKey != key 'key'
-			return table.Option.some("the results hold {keptKey} where the run has {key}")
-		end 'key'
+		if keptKey != key then return table.Option.some("the results hold {keptKey} where the run has {key}")
 	end 'each'
 	return table.Option.none
 end 'replayRefusal'
 
 // resultTag is the tag of a line for the outcome of a test. A test that the run left out has no result to keep.
 function resultTag(outcome TestOutcome) returns String
-	if outcome == TestOutcome.testPassed 'passed'
-		return passedTag
-	end 'passed'
-	if outcome == TestOutcome.testFailed 'failed'
-		return failedTag
-	end 'failed'
-	if outcome == TestOutcome.testUnsupported 'unsupported'
-		return unsupportedTag
-	end 'unsupported'
-	if outcome == TestOutcome.testManual 'manual'
-		return manualTag
-	end 'manual'
+	if outcome == TestOutcome.testPassed then return passedTag
+	if outcome == TestOutcome.testFailed then return failedTag
+	if outcome == TestOutcome.testUnsupported then return unsupportedTag
+	if outcome == TestOutcome.testManual then return manualTag
 	panic("test: the result of a test that the run left out is not kept")
 end 'resultTag'
 
 // resultOf is the result that a line's tag and detail stand for, or nothing for a tag no line has.
 function resultOf(tag String, consumes detail String) returns table.Option with TestResult
-	if tag == passedTag 'passed'
-		return table.Option.some(TestResult.passed())
-	end 'passed'
-	if tag == failedTag 'failed'
-		return table.Option.some(TestResult.failed(detail))
-	end 'failed'
-	if tag == unsupportedTag 'unsupported'
-		return table.Option.some(TestResult.unsupported(detail))
-	end 'unsupported'
-	if tag == manualTag 'manual'
-		return table.Option.some(TestResult.manual())
-	end 'manual'
+	if tag == passedTag then return table.Option.some(TestResult.passed())
+	if tag == failedTag then return table.Option.some(TestResult.failed(detail))
+	if tag == unsupportedTag then return table.Option.some(TestResult.unsupported(detail))
+	if tag == manualTag then return table.Option.some(TestResult.manual())
 	return table.Option.none
 end 'resultOf'
 
@@ -155,9 +131,7 @@ function unescapedField(text String) returns table.Option with String
 			at = offsetBy(at, by: 1)
 		end 'plain' else 'escape'
 			let escaped = offsetBy(at, by: 1)
-			if escaped >= n 'dangling'
-				return table.Option.none
-			end 'dangling'
+			if escaped >= n then return table.Option.none
 			let e = text.byteAt(escaped)
 			if e == backslashByte 'backslash'
 				out.push(backslashByte)
@@ -206,13 +180,9 @@ end 'writeResults'
 // readReplayedResults reads the file of results at path, or says why it is not a whole one that a run wrote.
 function readReplayedResults(path String) returns ReplayedRead
 	let text = project.readTextFile(path)
-	if not text.isSome() 'missing'
-		return ReplayedRead.unreadable("{path} cannot be read")
-	end 'missing'
+	if not text.isSome() then return ReplayedRead.unreadable("{path} cannot be read")
 	let lines = splitLines(text.unwrap())
-	if lines.count() < resultsFrameLines 'short'
-		return ReplayedRead.unreadable("{path} is not a file of results")
-	end 'short'
+	if lines.count() < resultsFrameLines then return ReplayedRead.unreadable("{path} is not a file of results")
 	let tests = try lines.count() - resultsFrameLines otherwise panic("test: a file of results has fewer lines than its frame")
 	let trailerAt = try lines.count() - 2 otherwise panic("test: a file of results has no trailer")
 	if lines[0] != resultsHeader or lines[trailerAt] != "{resultsTrailerPrefix}{tests}" or lines[trailerAt + 1] != "" 'whole'

@@ -214,9 +214,7 @@ export type Asm
 	// them.
 	export function endLabels(mutates self)
 		for i in 0 upto labels.count() 'each'
-			if labels[i].last != 0 'unbound'
-				panic("backend: a branch goes to a label that was never bound")
-			end 'unbound'
+			if labels[i].last != 0 then panic("backend: a branch goes to a label that was never bound")
 		end 'each'
 		if farBranches.count() != 0 'far'
 			panic("backend: a conditional branch past the reach of its field that was not written again")
@@ -331,9 +329,7 @@ export type DataSection
 	// symbol, put there once however often it is asked for.
 	export function stackDepthOffset(mutates self, symbol String) returns Count
 		for i in 0 upto depths.count() 'known'
-			if depths[i].symbol == symbol 'same'
-				return depths[i].pos
-			end 'same'
+			if depths[i].symbol == symbol then return depths[i].pos
 		end 'known'
 		let at = self.startPiece(true)
 		for _ in 0 upto wordBytes 'room'
@@ -362,9 +358,7 @@ export type DataSection
 	// vectorAlignment boundary, put there once however often it is asked for.
 	export function vectorOffset(mutates self, low Count, high Count) returns Count
 		for i in 0 upto vectorAts.count() 'known'
-			if vectorLows[i] == low and vectorHighs[i] == high 'same'
-				return vectorAts[i]
-			end 'same'
+			if vectorLows[i] == low and vectorHighs[i] == high then return vectorAts[i]
 		end 'known'
 		while bytes.count() mod vectorAlignment != 0 'pad'
 			bytes.push(0)
@@ -421,9 +415,7 @@ export type DataSection
 		end 'known'
 		let at = self.startPiece(true)
 		bytes.append(text.toByteArray())
-		if text.byteLength() == 0 'empty'
-			bytes.push(0)
-		end 'empty'
+		if text.byteLength() == 0 then bytes.push(0)
 		literals.insert(text.clone(), value: at)
 		return at
 	end 'textOffset'
@@ -519,9 +511,7 @@ export type CodeUnit
 	// unitSpan is a span of the function being written with its site named among the unit's.
 	function unitSpan(s ir.Word) returns ir.Word
 		let site = ir.spanSite(s)
-		if s == ir.noSpan or site == ir.ownBody 'own'
-			return s
-		end 'own'
+		if s == ir.noSpan or site == ir.ownBody then return s
 		return ir.withSite(s, site: try siteBase + site otherwise panic("backend: an inline site past memory"))
 	end 'unitSpan'
 
@@ -534,9 +524,7 @@ export type CodeUnit
 	// noteSpan says that the code written from at on is the span's, of the function being written: a row where it differs
 	// from the row before, the first at the function's start, and one in place of a row at at, whose code was none.
 	export function noteSpan(mutates self, span ir.Word, at Count)
-		if span == ir.noSpan 'none'
-			return
-		end 'none'
+		if span == ir.noSpan then return
 		let s = self.unitSpan(span)
 		if opensRows 'first'
 			opensRows = false
@@ -545,9 +533,7 @@ export type CodeUnit
 			return
 		end 'first'
 		let last = try lineOffsets.count() - 1 otherwise panic("backend: a row after none")
-		if lineSpans[last] == s 'same'
-			return
-		end 'same'
+		if lineSpans[last] == s then return
 		if lineOffsets[last] == at 'empty'
 			lineSpans[last] = s
 			return

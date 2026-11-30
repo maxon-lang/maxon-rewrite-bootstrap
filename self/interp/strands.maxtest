@@ -1,9 +1,7 @@
 // sleeper is a function that writes one word, sleeps for some milliseconds on the interpreter's clock, and writes another.
 function sleeper(mutates p ast.Project, name String, convs ir.ConvList, before String, ms ir.Word, after String) returns ir.IrFunction
 	var b = Fn.new(p, name: name, convs: convs)
-	if before != "" 'before'
-		b.write(before)
-	end 'before'
+	if before != "" then b.write(before)
 	let delay = b.konst(ms)
 	_ = b.runtime(ir.Rt.rtSleep, kind: ir.IrKind.kindScalar, args: ir.regs1(delay))
 	b.write(after)
@@ -94,15 +92,11 @@ test 'a seed decides the interleaving of threads that sleep'
 		let mainTwo = sleepyMain(p, left: left, right: right)
 		let first = runSeed(p, main: mainOne, seed: seedOfTest(seed))
 		let second = runSeed(p, main: mainTwo, seed: seedOfTest(seed))
-		if first.violations.count() != 0 'violated'
-			panic("seed {seed}: {first.violations[0]}")
-		end 'violated'
+		if first.violations.count() != 0 then panic("seed {seed}: {first.violations[0]}")
 		if first.stdout != second.stdout or first.steps != second.steps 'differs'
 			panic("seed {seed} gave {first.stdout} and {second.stdout}")
 		end 'differs'
-		if first.stdout.byteLength() != 12 'lost'
-			panic("seed {seed} gave {first.stdout}")
-		end 'lost'
+		if first.stdout.byteLength() != 12 then panic("seed {seed} gave {first.stdout}")
 		if first.stdout.sliceBytes(0, endPos: 3) == "L1;" 'left'
 			leftFirst = try leftFirst + 1 otherwise panic("count")
 		end 'left' else 'right'
@@ -110,13 +104,9 @@ test 'a seed decides the interleaving of threads that sleep'
 		end 'right'
 		var seen = false
 		for i in 0 upto outputs.count() 'known'
-			if outputs[i] == first.stdout 'same'
-				seen = true
-			end 'same'
+			if outputs[i] == first.stdout then seen = true
 		end 'known'
-		if not seen 'new'
-			outputs.push(first.stdout.clone())
-		end 'new'
+		if not seen then outputs.push(first.stdout.clone())
 	end 'seeds'
 	if leftFirst == 0 or rightFirst == 0 or outputs.count() < 3 'few'
 		panic("the seeds gave {outputs.count()} interleavings, left first {leftFirst} times and right first {rightFirst} times")

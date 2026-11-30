@@ -57,18 +57,14 @@ export typealias TextParts = Array with TextPart
 
 // textOf is the String register of a part that is text: a literal's made where it is asked for.
 function textOf(mutates l Lowerer, p ast.Project, part TextPart) returns Reg
-	if part.known 'literal'
-		return strReg(l, value: p.modules[l.mi].tree.strPartText(part.partsRef, index: part.index))
-	end 'literal'
+	if part.known then return strReg(l, value: p.modules[l.mi].tree.strPartText(part.partsRef, index: part.index))
 	return part.value
 end 'textOf'
 
 // joinParts is a new String of the texts of the parts in order. A lone String part that is no borrow is the String itself,
 // a lone integer is its digits, and two Strings are joined by the one entry that measures, allocates and copies both.
 function joinParts(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, parts TextParts) returns Reg
-	if parts.count() == 1 and parts[0].isText() 'whole'
-		return parts[0].value
-	end 'whole'
+	if parts.count() == 1 and parts[0].isText() then return parts[0].value
 	var joined = noReg
 	if parts.count() == 1 'digits'
 		let unsigned = flag(l, on: parts[0].unsigned)
@@ -126,9 +122,7 @@ end 'total'
 function putParts(mutates l Lowerer, p ast.Project, text Reg, parts TextParts, lengths RegList) returns Reg
 	var joined = text
 	for i in 0 upto parts.count() 'parts'
-		if parts[i].known and parts[i].length == 0 'empty'
-			continue 'parts'
-		end 'empty'
+		if parts[i].known and parts[i].length == 0 then continue 'parts'
 		if parts[i].isText() 'text'
 			let part = textOf(l, p: p, part: parts[i])
 			joined = runtime(l, symbol: Rt.rtStrJoinPut, kind: IrKind.kindManaged, args: argsOf2(joined, b: part))
@@ -155,20 +149,14 @@ end 'dropFresh'
 // than one part whose first is target itself, a String read with no format.
 function appendsTo(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, target ast.NodeID, value ast.NodeID) returns bool
 	let literal = ast.through(p.modules[l.mi].tree, e: value)
-	if p.modules[l.mi].tree.kindOf(literal) != ast.NodeKind.strLit 'other'
-		return false
-	end 'other'
+	if p.modules[l.mi].tree.kindOf(literal) != ast.NodeKind.strLit then return false
 	let partsRef = ast.strLitPartsRef(p.modules[l.mi].tree, id: literal)
 	if p.modules[l.mi].tree.strPartCount(partsRef) < 2 or not p.modules[l.mi].tree.strPartIsExpr(partsRef, index: 0 as Count) 'shape'
 		return false
 	end 'shape'
-	if p.modules[l.mi].tree.strPartFormat(partsRef, index: 0 as Count).byteLength() > 0 'formatted'
-		return false
-	end 'formatted'
+	if p.modules[l.mi].tree.strPartFormat(partsRef, index: 0 as Count).byteLength() > 0 then return false
 	let applied = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: target))
-	if ast.contentType(ms.types, reads: p.types, t: applied) != p.builtins.stringTy 'notString'
-		return false
-	end 'notString'
+	if ast.contentType(ms.types, reads: p.types, t: applied) != p.builtins.stringTy then return false
 	return samePlace(l, p: p, a: target, b: p.modules[l.mi].tree.strPartExpr(partsRef, index: 0 as Count))
 end 'appendsTo'
 
@@ -178,15 +166,11 @@ function samePlace(mutates l Lowerer, p ast.Project, a ast.NodeID, b ast.NodeID)
 	let x = ast.through(p.modules[l.mi].tree, e: a)
 	let y = ast.through(p.modules[l.mi].tree, e: b)
 	let k = p.modules[l.mi].tree.kindOf(x)
-	if k != p.modules[l.mi].tree.kindOf(y) 'kinds'
-		return false
-	end 'kinds'
+	if k != p.modules[l.mi].tree.kindOf(y) then return false
 	if k == ast.NodeKind.nameExpr 'name'
 		let n = nameInfoAt(p, module: l.module, node: x)
 		let m = nameInfoAt(p, module: l.module, node: y)
-		if n.kind == ast.NameKind.nameLocal and m.kind == ast.NameKind.nameLocal 'local'
-			return n.local == m.local
-		end 'local'
+		if n.kind == ast.NameKind.nameLocal and m.kind == ast.NameKind.nameLocal then return n.local == m.local
 		if n.kind == ast.NameKind.nameSelfField and m.kind == ast.NameKind.nameSelfField 'field'
 			return n.fieldIndex == m.fieldIndex and n.local == m.local
 		end 'field'
@@ -220,18 +204,14 @@ function sameIndex(mutates l Lowerer, p ast.Project, a ast.NodeID, b ast.NodeID)
 	let x = ast.through(p.modules[l.mi].tree, e: a)
 	let y = ast.through(p.modules[l.mi].tree, e: b)
 	let k = p.modules[l.mi].tree.kindOf(x)
-	if k != p.modules[l.mi].tree.kindOf(y) 'kinds'
-		return false
-	end 'kinds'
+	if k != p.modules[l.mi].tree.kindOf(y) then return false
 	if k == ast.NodeKind.intLit 'literal'
 		return ast.intLitNegative(p.modules[l.mi].tree, id: x) == ast.intLitNegative(p.modules[l.mi].tree, id: y) and ast.intLitMagnitude(p.modules[l.mi].tree, id: x).eq(ast.intLitMagnitude(p.modules[l.mi].tree, id: y))
 	end 'literal'
 	if k == ast.NodeKind.nameExpr 'name'
 		let n = nameInfoAt(p, module: l.module, node: x)
 		let m = nameInfoAt(p, module: l.module, node: y)
-		if n.kind != ast.NameKind.nameLocal or m.kind != ast.NameKind.nameLocal or n.local != m.local 'local'
-			return false
-		end 'local'
+		if n.kind != ast.NameKind.nameLocal or m.kind != ast.NameKind.nameLocal or n.local != m.local then return false
 		return not localEntry(p, module: l.fnModule, id: n.local).isVar
 	end 'name'
 	return false
@@ -268,17 +248,11 @@ end 'lowerAppend'
 
 // localSlot is the slot of the local that target names, where the local lives in one of the function's own.
 function localSlot(mutates l Lowerer, p ast.Project, target ast.NodeID) returns table.Option with Count
-	if p.modules[l.mi].tree.kindOf(target) != ast.NodeKind.nameExpr 'other'
-		return table.Option.none
-	end 'other'
+	if p.modules[l.mi].tree.kindOf(target) != ast.NodeKind.nameExpr then return table.Option.none
 	let name = nameInfoAt(p, module: l.module, node: target)
-	if name.kind != ast.NameKind.nameLocal 'notLocal'
-		return table.Option.none
-	end 'notLocal'
+	if name.kind != ast.NameKind.nameLocal then return table.Option.none
 	let loc = localEntry(p, module: l.fnModule, id: name.local)
-	if isByRef(loc) 'byRef'
-		return table.Option.none
-	end 'byRef'
+	if isByRef(loc) then return table.Option.none
 	return table.Option.some(slotOf(loc))
 end 'localSlot'
 

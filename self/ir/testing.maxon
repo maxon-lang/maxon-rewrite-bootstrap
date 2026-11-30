@@ -14,9 +14,7 @@ end 'convs0'
 
 export function expectIr(label String, got String, want ast.StringList)
 	let text = linesText(want)
-	if got != text 'differs'
-		panic("{label}: the IR is\n{got}but it should be\n{text}")
-	end 'differs'
+	if got != text then panic("{label}: the IR is\n{got}but it should be\n{text}")
 end 'expectIr'
 
 export function interpFunction(mutates p ast.Project, name String, convs ConvList) returns ast.FuncID

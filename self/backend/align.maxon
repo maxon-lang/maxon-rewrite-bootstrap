@@ -53,9 +53,7 @@ let longestNop = 9 as Count
 // line fewer, and 0 otherwise.
 function fitLine(offset Count, bytes Count) returns Count
 	let padding = paddingTo(offset, alignment: codeLineBytes)
-	if linesSpanned(offset, bytes: bytes) > linesSpanned(0, bytes: bytes) 'saves'
-		return padding
-	end 'saves'
+	if linesSpanned(offset, bytes: bytes) > linesSpanned(0, bytes: bytes) then return padding
 	return 0
 end 'fitLine'
 
@@ -68,9 +66,7 @@ end 'linesSpanned'
 // paddingTo is how many bytes take offset up to the next multiple of alignment.
 function paddingTo(offset Count, alignment Count) returns Count
 	let over = try offset mod alignment otherwise panic("backend: an alignment of 0")
-	if over == 0 'aligned'
-		return 0
-	end 'aligned'
+	if over == 0 then return 0
 	return try alignment - over otherwise panic("backend: a remainder past its divisor")
 end 'paddingTo'
 
@@ -106,9 +102,7 @@ function encodeTraps(mutates code ByteArray, arch ast.TargetArch, bytes Count)
 end 'encodeTraps'
 
 function encodeBrks(mutates code ByteArray, bytes Count)
-	if bytes mod arm64WordBytes != 0 'part'
-		panic("link: a gap between arm64 sections of a part of a word")
-	end 'part'
+	if bytes mod arm64WordBytes != 0 then panic("link: a gap between arm64 sections of a part of a word")
 	for _ in 0 upto bytes / arm64WordBytes 'words'
 		encodeArm64Brk(code, imm: 0)
 	end 'words'

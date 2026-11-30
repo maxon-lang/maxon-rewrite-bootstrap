@@ -54,12 +54,8 @@ end 'refuse'
 // or a literal alike.
 function textCharacter(src Source, mutates errs diag.ErrorList, file Count, at Count, limit Count) returns Count throws SyntaxError
 	let c = src.text.byteAt(at)
-	if c == byteTab 'tab'
-		return after(at)
-	end 'tab'
-	if c == byteCR and after(at) < limit and src.text.byteAt(after(at)) == byteNewline 'lineEnd'
-		return after(at)
-	end 'lineEnd'
+	if c == byteTab then return after(at)
+	if c == byteCR and after(at) < limit and src.text.byteAt(after(at)) == byteNewline then return after(at)
 	if (c as Count) < utf8Max1 'control'
 		throw refuse(src, errs: errs, code: diag.errControlCharacter, message: "control character {codepointText(c as Count)}; a file holds no control character but a tab, a newline and a carriage return before a newline: remove it, or write it in a literal as {escapeText(c as Count)}", file: file, at: at)
 	end 'control'
@@ -82,9 +78,7 @@ function strayCharacter(src Source, mutates errs diag.ErrorList, file Count, sta
 	let c = src.text.byteAt(start)
 	if c >= byteSpace and c < byteDelete 'ascii'
 		var code = diag.errUnexpectedToken
-		if isStrayCharacter(c) 'stray'
-			code = diag.errUnexpectedCharacter
-		end 'stray'
+		if isStrayCharacter(c) then code = diag.errUnexpectedCharacter
 		return refuse(src, errs: errs, code: code, message: "unexpected character '{runeAt(src.text, at: start, limit: limit)}'; remove it, or move it into a string literal or a comment", file: file, at: start)
 	end 'ascii'
 	if start == (src.files[file].start as Count) and startsWithByteOrderMark(src.text, at: start, limit: limit) 'byteOrderMark'
@@ -105,9 +99,7 @@ let strayCharacters = "?;|&$%~^`"
 
 function isStrayCharacter(c Byte) returns bool
 	for i in 0 upto strayCharacters.byteLength() 'each'
-		if strayCharacters.byteAt(i) == c 'found'
-			return true
-		end 'found'
+		if strayCharacters.byteAt(i) == c then return true
 	end 'each'
 	return false
 end 'isStrayCharacter'

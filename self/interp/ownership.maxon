@@ -1,13 +1,9 @@
 // siteText is a place in a function, for a report.
 function siteText(vm Vm, site Count) returns String
-	if site == 0 'start'
-		return "the start of the program"
-	end 'start'
+	if site == 0 then return "the start of the program"
 	let name = vm.prog.symbols[siteFn(site)].clone()
 	let pc = sitePc(site)
-	if pc < 0 'terminator'
-		return "{name} b{siteBlock(site)}, terminator"
-	end 'terminator'
+	if pc < 0 then return "{name} b{siteBlock(site)}, terminator"
 	return "{name} b{siteBlock(site)} #{pc}"
 end 'siteText'
 
@@ -15,43 +11,31 @@ end 'siteText'
 function objectText(vm Vm, o Count) returns String
 	let kind = vm.h.oKind[o]
 	let made = siteText(vm, site: vm.h.oAlloc[o])
-	if kind == kindString 'string'
-		return "string#{o} {goQuote(vm.h.texts[vm.h.oData[o]])} (made in {made})"
-	end 'string'
+	if kind == kindString then return "string#{o} {goQuote(vm.h.texts[vm.h.oData[o]])} (made in {made})"
 	return "{kindName(kind)}#{o} (made in {made})"
 end 'objectText'
 
 // cellText is a place, for a report.
 function cellText(vm Vm, c Count) returns String
-	if vm.h.cellHolder[c] != 0 'part'
-		return "a part of {objectText(vm, o: vm.h.cellHolder[c])}"
-	end 'part'
-	if vm.h.cellFrame[c] != 0 'slot'
-		return "slot s{vm.h.cellIndex[c]} of {vm.prog.symbols[slotFunction(vm, c: c)]}"
-	end 'slot'
+	if vm.h.cellHolder[c] != 0 then return "a part of {objectText(vm, o: vm.h.cellHolder[c])}"
+	if vm.h.cellFrame[c] != 0 then return "slot s{vm.h.cellIndex[c]} of {vm.prog.symbols[slotFunction(vm, c: c)]}"
 	return "a place"
 end 'cellText'
 
 // regionText is storage that a borrow, or a change, concerns: a cell, with whatever it holds, or an object.
 function regionText(vm Vm, c Count, o Count) returns String
-	if c != 0 'cell'
-		return cellText(vm, c: c)
-	end 'cell'
+	if c != 0 then return cellText(vm, c: c)
 	return objectText(vm, o: o)
 end 'regionText'
 
 function ownerText(vm Vm, o Count) returns String
-	if vm.h.oOwner[o] == 0 'none'
-		return "no one"
-	end 'none'
+	if vm.h.oOwner[o] == 0 then return "no one"
 	return cellText(vm, c: vm.h.oOwner[o])
 end 'ownerText'
 
 // freeLabel names a freed value in the order of frees: a string by its text, anything else by its kind.
 function freeLabel(vm Vm, o Count) returns String
-	if vm.h.oKind[o] == kindString 'string'
-		return "string {goQuote(vm.h.texts[vm.h.oData[o]])}"
-	end 'string'
+	if vm.h.oKind[o] == kindString then return "string {goQuote(vm.h.texts[vm.h.oData[o]])}"
 	return kindName(vm.h.oKind[o])
 end 'freeLabel'
 
@@ -119,9 +103,7 @@ function live(mutates vm Vm, o Count, what String) returns Count throws Halt
 		throw violation(vm, kind: movedUse, message: "{what} uses a value that was moved out or never assigned")
 	end 'moved'
 	try requireLive(vm, o: o, what: what)
-	if vm.tracking 'tracking'
-		try requireReachable(vm, o: o, what: what)
-	end 'tracking'
+	if vm.tracking then try requireReachable(vm, o: o, what: what)
 	return o
 end 'live'
 
@@ -245,9 +227,7 @@ end 'noneObject'
 
 // nullOf is the handle a comparison sees of the object o: 0 for the empty case, which native code holds as 0.
 function nullOf(vm Vm, o Count) returns Count
-	if o != 0 and o == vm.h.none 'none'
-		return 0
-	end 'none'
+	if o != 0 and o == vm.h.none then return 0
 	return o
 end 'nullOf'
 
@@ -310,15 +290,11 @@ end 'store'
 // the place holds none.
 function release(mutates vm Vm, c Count, what String) returns Count throws Halt
 	let o = vm.h.refOf(c)
-	if o == 0 'empty'
-		return 0
-	end 'empty'
+	if o == 0 then return 0
 	try requireWritable(vm, c: c, what: what)
 	vm.h.cellN[c] = 0
 	vm.h.cellR[c] = 0
-	if vm.h.oImmortal[o] 'immortal'
-		return o
-	end 'immortal'
+	if vm.h.oImmortal[o] then return o
 	if vm.h.oFreed[o] 'freed'
 		let message = "{what}: {objectText(vm, o: o)} was freed at {siteText(vm, site: vm.h.oFreedAt[o])} but {cellText(vm, c: c)} still holds it"
 		throw violation(vm, kind: useAfterFree, message: message)
@@ -341,9 +317,7 @@ function drop(mutates vm Vm, o Count) throws Halt
 	if isConstant(vm, o: o) 'constant'
 		throw violation(vm, kind: ownership, message: "{objectText(vm, o: o)} is a constant of the executable, which is never dropped")
 	end 'constant'
-	if vm.h.oImmortal[o] 'immortal'
-		return
-	end 'immortal'
+	if vm.h.oImmortal[o] then return
 	if vm.h.isShared(o) 'shared'
 		try unref(vm, o: o)
 		return
@@ -372,9 +346,7 @@ function unref(mutates vm Vm, o Count) throws Halt
 		let message = "the count of {objectText(vm, o: o)} fell below 0"
 		throw violation(vm, kind: countWrong, message: message)
 	end 'below'
-	if vm.h.shareds[at].count == 0 'last'
-		try free(vm, o: o)
-	end 'last'
+	if vm.h.shareds[at].count == 0 then try free(vm, o: o)
 end 'unref'
 
 function free(mutates vm Vm, o Count) throws Halt
@@ -395,9 +367,7 @@ function free(mutates vm Vm, o Count) throws Halt
 	vm.frees.push(o)
 	let kind = vm.h.oKind[o]
 	let data = vm.h.oData[o]
-	if kind == kindString or kind == kindBytes 'flat'
-		return
-	end 'flat'
+	if kind == kindString or kind == kindBytes then return
 	if kind == kindBox 'box'
 		for i in 0 upto vm.h.oSize[o] 'fields'
 			try freeCell(vm, c: vm.h.field(o, i: i))
@@ -478,12 +448,8 @@ end 'freeCell'
 
 // dropCell drops what a place owns, if it owns anything, and leaves it empty.
 function dropCell(mutates vm Vm, c Count) throws Halt
-	if vm.h.refOf(c) == 0 'empty'
-		return
-	end 'empty'
+	if vm.h.refOf(c) == 0 then return
 	try changed(vm, c: c, o: 0)
 	let o = try release(vm, c: c, what: "a drop")
-	if o != 0 'owned'
-		try drop(vm, o: o)
-	end 'owned'
+	if o != 0 then try drop(vm, o: o)
 end 'dropCell'

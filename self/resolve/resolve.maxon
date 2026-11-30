@@ -96,9 +96,7 @@ function pushErr(mutates errs diag.ErrorList, modID diag.ModuleID, off diag.U32,
 end 'pushErr'
 
 function checkEnd(r Resolver, label String, endNode ast.NodeID, mutates errs diag.ErrorList)
-	if endNode == 0 'none'
-		return
-	end 'none'
+	if endNode == 0 then return
 	let got = ast.endLabelName(r.tree, id: endNode)
 	if got != label 'bad'
 		let off = r.tree.endKeywordStart(endNode)
@@ -122,9 +120,7 @@ end 'openLabel'
 // openBlock is openLabel for a block whose header holds its label, given by ref. A block with no label opens nothing, and so
 // does not need closeLabel.
 function openBlock(mutates r Resolver, p ast.Project, labelRef diag.U32, mutates errs diag.ErrorList)
-	if labelRef == 0 'none'
-		return
-	end 'none'
+	if labelRef == 0 then return
 	openLabel(r, p: p, name: r.tree.labelAt(labelRef).clone(), at: r.tree.labelStart(labelRef), errs: errs)
 end 'openBlock'
 
@@ -134,15 +130,11 @@ end 'closeLabel'
 
 // closeBlock ends the block that openBlock started, when its header had a label.
 function closeBlock(mutates r Resolver, labelRef diag.U32)
-	if labelRef != 0 'labelled'
-		closeLabel(r)
-	end 'labelled'
+	if labelRef != 0 then closeLabel(r)
 end 'closeBlock'
 
 function isDeclVisible(r Resolver, p ast.Project, ref ast.DeclRef) returns bool
-	if ref.module == r.modID or ref.module == diag.stdlibID 'ownOrStd'
-		return true
-	end 'ownOrStd'
+	if ref.module == r.modID or ref.module == diag.stdlibID then return true
 	return ast.isVisibleFrom(p, v: ast.declLevel(p, ref: ref), owner: ref.module, from: r.modID)
 end 'isDeclVisible'
 
@@ -152,9 +144,7 @@ function hiddenMessage(r Resolver, p ast.Project, ref ast.DeclRef) returns Strin
 end 'hiddenMessage'
 
 function modDisplayFor(p ast.Project, modID diag.ModuleID) returns String
-	if modID == diag.stdlibID 'std'
-		return p.stdlib.display()
-	end 'std'
+	if modID == diag.stdlibID then return p.stdlib.display()
 	return p.modules[ast.modIndex(modID)].display()
 end 'modDisplayFor'
 
@@ -163,9 +153,7 @@ function takeLookup(mutates r Resolver, p ast.Project, consumes lr LookupResult,
 		pushErr(errs, modID: r.modID, off: off, code: lr.errCode, msg: lr.errMsg)
 		return table.Option.none
 	end 'err'
-	if not lr.found 'none'
-		return table.Option.none
-	end 'none'
+	if not lr.found then return table.Option.none
 	noteDependency(r, ref: lr.decl, off: off)
 	return table.Option.some(lr.decl)
 end 'takeLookup'
@@ -173,9 +161,7 @@ end 'takeLookup'
 // noteDependency records that the module depends on the module that declares ref, which it names at off, unless that is
 // itself or the built-ins.
 function noteDependency(mutates r Resolver, ref ast.DeclRef, off diag.U32)
-	if ref.module != r.modID and ref.module != diag.stdlibID 'dep'
-		r.res.addDep(ref.module, offset: off)
-	end 'dep'
+	if ref.module != r.modID and ref.module != diag.stdlibID then r.res.addDep(ref.module, offset: off)
 end 'noteDependency'
 
 // bareLookup looks up a name written without a module: a typealias of the type being resolved, else the module's own
@@ -185,9 +171,7 @@ end 'noteDependency'
 // names they declare, which every resolve waits for, and the declarations of the modules it names.
 function bareLookup(r Resolver, p ast.Project, name String) returns LookupResult
 	var memberSlot as Count
-	if r.members.find(name, slot: memberSlot) 'member'
-		return LookupResult.hit(r.members.valueAt(memberSlot).clone())
-	end 'member'
+	if r.members.find(name, slot: memberSlot) then return LookupResult.hit(r.members.valueAt(memberSlot).clone())
 	let ownIdx = ast.modIndex(r.modID)
 	var ownSlot as Count
 	if p.modules[ownIdx].names.find(name, slot: ownSlot) 'own'
@@ -203,9 +187,7 @@ function bareLookup(r Resolver, p ast.Project, name String) returns LookupResult
 			none then break
 		end 'hidden'
 		let member = libraryLookup(r, p: p, name: ast.nestedAliasName(r.extended, name: name))
-		if member.found 'libraryMember'
-			return member
-		end 'libraryMember'
+		if member.found then return member
 	end 'extension'
 	return libraryLookup(r, p: p, name: name)
 end 'bareLookup'
@@ -218,18 +200,12 @@ end 'bareLookup'
 // captures a name of the program, which the module then writes qualified. That is asked only of a name the library has, so a
 // program pays for it only where it names the library.
 function libraryLookup(r Resolver, p ast.Project, name String) returns LookupResult
-	if p.modules[ast.modIndex(r.modID)].isLibrary 'library'
-		return LookupResult.miss()
-	end 'library'
+	if p.modules[ast.modIndex(r.modID)].isLibrary then return LookupResult.miss()
 	for m in 0 upto p.modules.count() 'modules'
-		if not p.modules[m].isLibrary 'program'
-			continue 'modules'
-		end 'program'
+		if not p.modules[m].isLibrary then continue 'modules'
 		let hit = libraryModuleLookup(r, p: p, module: p.modules[m].id, name: name)
 		if hit.found 'visible'
-			if programDeclares(r, p: p, name: name) 'program'
-				return LookupResult.miss()
-			end 'program'
+			if programDeclares(r, p: p, name: name) then return LookupResult.miss()
 			return hit
 		end 'visible'
 	end 'modules'
@@ -241,9 +217,7 @@ end 'libraryLookup'
 // it. Otherwise it is a miss.
 function hiddenInLibrary(r Resolver, p ast.Project, name String) returns LookupResult
 	for m in 0 upto p.modules.count() 'modules'
-		if not p.modules[m].isLibrary 'program'
-			continue 'modules'
-		end 'program'
+		if not p.modules[m].isLibrary then continue 'modules'
 		match p.modules[m].names.get(name) 'declared'
 			some(ord) then return hiddenLibraryDecl(r, p: p, ref: ast.DeclRef.make(p.modules[m].id, ordinal: ord))
 			none then continue 'modules'
@@ -253,9 +227,7 @@ function hiddenInLibrary(r Resolver, p ast.Project, name String) returns LookupR
 end 'hiddenInLibrary'
 
 function hiddenLibraryDecl(r Resolver, p ast.Project, ref ast.DeclRef) returns LookupResult
-	if programDeclares(r, p: p, name: ast.declName(p, ref: ref)) 'program'
-		return LookupResult.miss()
-	end 'program'
+	if programDeclares(r, p: p, name: ast.declName(p, ref: ref)) then return LookupResult.miss()
 	return LookupResult.fail(diag.errNotExported.clone(), msg: hiddenMessage(r, p: p, ref: ref))
 end 'hiddenLibraryDecl'
 
@@ -263,12 +235,8 @@ end 'hiddenLibraryDecl'
 // sees it.
 function programDeclares(r Resolver, p ast.Project, name String) returns bool
 	for m in 0 upto p.modules.count() 'modules'
-		if p.modules[m].isLibrary or p.modules[m].id == r.modID 'skip'
-			continue 'modules'
-		end 'skip'
-		if declaresVisibly(r, p: p, module: p.modules[m].id, name: name) 'seen'
-			return true
-		end 'seen'
+		if p.modules[m].isLibrary or p.modules[m].id == r.modID then continue 'modules'
+		if declaresVisibly(r, p: p, module: p.modules[m].id, name: name) then return true
 	end 'modules'
 	return false
 end 'programDeclares'
@@ -277,13 +245,9 @@ end 'programDeclares'
 // module does not see it, when none makes one that it sees: a typealias that an extension of another directory declares
 // without exporting it hides the library's of that name, as maxon refuses it (E3008) rather than reading the library's.
 function hiddenInProgram(r Resolver, p ast.Project, name String) returns table.Option with ast.DeclRef
-	if programDeclares(r, p: p, name: name) 'seen'
-		return table.Option.none
-	end 'seen'
+	if programDeclares(r, p: p, name: name) then return table.Option.none
 	for m in 0 upto p.modules.count() 'modules'
-		if p.modules[m].isLibrary or p.modules[m].id == r.modID 'skip'
-			continue 'modules'
-		end 'skip'
+		if p.modules[m].isLibrary or p.modules[m].id == r.modID then continue 'modules'
 		match p.modules[m].names.get(name) 'declared'
 			some(ord) then return table.Option.some(ast.DeclRef.make(p.modules[m].id, ordinal: ord))
 			none then break
@@ -303,53 +267,39 @@ end 'declaresVisibly'
 // libraryModuleLookup is libraryLookup in the one library module module.
 function libraryModuleLookup(r Resolver, p ast.Project, module diag.ModuleID, name String) returns LookupResult
 	var slot as Count
-	if not p.modules[ast.modIndex(module)].names.find(name, slot: slot) 'undeclared'
-		return LookupResult.miss()
-	end 'undeclared'
+	if not p.modules[ast.modIndex(module)].names.find(name, slot: slot) then return LookupResult.miss()
 	return visibleHit(r, p: p, ref: ast.DeclRef.make(module, ordinal: p.modules[ast.modIndex(module)].names.valueAt(slot)))
 end 'libraryModuleLookup'
 
 // visibleHit is the lookup that found ref, when the module sees it, and a miss otherwise.
 function visibleHit(r Resolver, p ast.Project, consumes ref ast.DeclRef) returns LookupResult
-	if not isDeclVisible(r, p: p, ref: ref) 'hidden'
-		return LookupResult.miss()
-	end 'hidden'
+	if not isDeclVisible(r, p: p, ref: ref) then return LookupResult.miss()
 	return LookupResult.hit(ref)
 end 'visibleHit'
 
 // bareLookupAt is bareLookup that records a name it does not find, written at off, as unbound.
 function bareLookupAt(mutates r Resolver, p ast.Project, name String, off diag.U32) returns LookupResult
 	let found = bareLookup(r, p: p, name: name)
-	if not found.found and not found.hasErr 'unbound'
-		recordUnbound(r, name: name, off: off)
-	end 'unbound'
+	if not found.found and not found.hasErr then recordUnbound(r, name: name, off: off)
 	return found
 end 'bareLookupAt'
 
 // recordUnbound notes a bare name that nothing declares, unless it names a primitive type, which declares nothing.
 function recordUnbound(mutates r Resolver, name String, off diag.U32)
-	if not isPrimTypeName(name) 'named'
-		r.res.unbound.push(ast.UnboundName.make(name.clone(), offset: off))
-	end 'named'
+	if not isPrimTypeName(name) then r.res.unbound.push(ast.UnboundName.make(name.clone(), offset: off))
 end 'recordUnbound'
 
 // isModuleRoot is whether name may start a qualified name written in module: `export`, `stdlib`, a child of the root that its
 // qualified names start from, or in the library the last name of a module's path (ast.startsQualifiedName).
 function isModuleRoot(p ast.Project, module diag.ModuleID, name String) returns bool
-	if name == ast.rootQualifier or name == ast.stdlibQualifier 'special'
-		return true
-	end 'special'
+	if name == ast.rootQualifier or name == ast.stdlibQualifier then return true
 	return ast.startsQualifiedName(p, module: module, name: name)
 end 'isModuleRoot'
 
 // qualifiedStart is the module that the qualified name head.rest, written in module, starts in.
 function qualifiedStart(p ast.Project, module diag.ModuleID, head String, rest ast.StringList) returns ast.QualifiedHead
-	if head == ast.stdlibQualifier 'std'
-		return ast.QualifiedHead.module(diag.stdlibID)
-	end 'std'
-	if head == ast.rootQualifier 'root'
-		return ast.QualifiedHead.module(ast.qualifierRoot(p, module: module))
-	end 'root'
+	if head == ast.stdlibQualifier then return ast.QualifiedHead.module(diag.stdlibID)
+	if head == ast.rootQualifier then return ast.QualifiedHead.module(ast.qualifierRoot(p, module: module))
 	return ast.qualifiedHead(p, module: module, head: head, rest: rest)
 end 'qualifiedStart'
 
@@ -367,23 +317,17 @@ function walkQualified(p ast.Project, start diag.ModuleID, rest ast.StringList) 
 	var curMod = start
 	var i = 0 as Count
 	while i < rest.count() 'walk'
-		if curMod == diag.stdlibID 'inStd'
-			break 'walk'
-		end 'inStd'
+		if curMod == diag.stdlibID then break 'walk'
 		let segName = rest[i].clone()
 		let cIdx = ast.modIndex(curMod)
-		if p.modules[cIdx].names.has(segName) 'hitDecl'
-			break 'walk'
-		end 'hitDecl'
+		if p.modules[cIdx].names.has(segName) then break 'walk'
 		match p.modules[cIdx].findChild(segName) 'sub'
 			some(nextMod) then curMod = nextMod
 			none then break 'walk'
 		end 'sub'
 		i = i + 1
 	end 'walk'
-	if i == rest.count() 'isMod'
-		return QualifiedEnd.modules
-	end 'isMod'
+	if i == rest.count() then return QualifiedEnd.modules
 	let targetName = rest[i].clone()
 	match declaredIn(p, module: curMod, name: targetName) 'found'
 		some(ord) then return QualifiedEnd.declares(ast.DeclRef.make(curMod, ordinal: ord), passed: i)
@@ -404,29 +348,19 @@ end 'walkQualified'
 function libraryDeclaring(p ast.Project, name String) returns table.Option with ast.DeclRef
 	var hidden = table.Option.none as table.Option with ast.DeclRef
 	for m in 0 upto p.modules.count() 'modules'
-		if not p.modules[m].isLibrary 'program'
-			continue 'modules'
-		end 'program'
+		if not p.modules[m].isLibrary then continue 'modules'
 		var slot as Count
-		if not p.modules[m].names.find(name, slot: slot) 'elsewhere'
-			continue 'modules'
-		end 'elsewhere'
+		if not p.modules[m].names.find(name, slot: slot) then continue 'modules'
 		let ref = ast.DeclRef.make(p.modules[m].id, ordinal: p.modules[m].names.valueAt(slot))
-		if ast.declLevel(p, ref: ref) == ast.Visibility.everyone 'public'
-			return table.Option.some(ref)
-		end 'public'
-		if not hidden.isSome() 'first'
-			hidden = table.Option.some(ref)
-		end 'first'
+		if ast.declLevel(p, ref: ref) == ast.Visibility.everyone then return table.Option.some(ref)
+		if not hidden.isSome() then hidden = table.Option.some(ref)
 	end 'modules'
 	return hidden
 end 'libraryDeclaring'
 
 // declaredIn is the declaration that the module, or the built-ins, declares by name.
 function declaredIn(p ast.Project, module diag.ModuleID, name String) returns table.Option with ast.DeclOrdinal
-	if module == diag.stdlibID 'stdGet'
-		return p.stdlib.names.get(name)
-	end 'stdGet'
+	if module == diag.stdlibID then return p.stdlib.names.get(name)
 	return p.modules[ast.modIndex(module)].names.get(name)
 end 'declaredIn'
 
@@ -439,9 +373,7 @@ end 'nameOffset'
 // declaredOffset is where a qualified name is reported when it reaches the declaration ref that is refused: a type at the start
 // of the qualified name, and any other declaration at its own name, as maxon places them.
 function declaredOffset(p ast.Project, ref ast.DeclRef, offs ast.U32List, place Count, headOff diag.U32) returns diag.U32
-	if isRefType(p, ref: ref) 'type'
-		return headOff
-	end 'type'
+	if isRefType(p, ref: ref) then return headOff
 	return nameOffset(offs, place: place, headOff: headOff)
 end 'declaredOffset'
 
@@ -582,9 +514,7 @@ function reportUnknownTP(mutates r Resolver, c ast.Constraint, owner String, ofE
 end 'reportUnknownTP'
 
 function resolveTypeRef(mutates r Resolver, p ast.Project, tr ast.NodeID, mutates errs diag.ErrorList)
-	if tr == 0 'nil'
-		return
-	end 'nil'
+	if tr == 0 then return
 	if ast.typeRefIsTuple(r.tree, id: tr) 'tuple'
 		let elemsRef = ast.typeRefElemsRef(r.tree, id: tr)
 		for i in 0 upto r.tree.listLen(elemsRef) 'elems'
@@ -630,9 +560,7 @@ function resolveTypeRef(mutates r Resolver, p ast.Project, tr ast.NodeID, mutate
 	path.push(tName.clone())
 	offs.push(off)
 	let used = qualifiedLookup(r, p: p, head: firstQual, headOff: off, rest: path, offs: offs, applied: r.tree.listLen(ast.typeRefTypeArgsRef(r.tree, id: tr)) > 0, errs: errs)
-	if used == 0 'failed'
-		return
-	end 'failed'
+	if used == 0 then return
 	match consumes qualifiedDeclRef(p, module: r.modID, head: firstQual, rest: path) 'hit'
 		some(decl) then checkAndBindTypeDecl(r, p: p, tr: tr, decl: decl, used: used, path: path, qualRef: qualRef, tName: tName, off: off, errs: errs)
 		none then break
@@ -664,9 +592,7 @@ function resolveOwnTypeMember(mutates r Resolver, p ast.Project, tr ast.NodeID, 
 end 'resolveOwnTypeMember'
 
 function resolveUnqualDeclType(mutates r Resolver, p ast.Project, tr ast.NodeID, tName String, off diag.U32, mutates errs diag.ErrorList)
-	if isPrimTypeName(tName) 'prim'
-		return
-	end 'prim'
+	if isPrimTypeName(tName) then return
 	let lr = bareLookupAt(r, p: p, name: tName, off: off)
 	match consumes takeLookup(r, p: p, lr: lr, off: off, errs: errs) 'hit'
 		some(ref) then checkTypeKindAndBind(r, p: p, tr: tr, ref: ref, tName: tName, off: off, errs: errs)
@@ -683,9 +609,7 @@ function checkTypeKindAndBind(mutates r Resolver, p ast.Project, tr ast.NodeID, 
 end 'checkTypeKindAndBind'
 
 function isRefType(p ast.Project, ref ast.DeclRef) returns bool
-	if ref.module == diag.stdlibID 'std'
-		return p.stdlib.decls[ref.ordinal as Count].isType()
-	end 'std'
+	if ref.module == diag.stdlibID then return p.stdlib.decls[ref.ordinal as Count].isType()
 	return p.modules[ast.modIndex(ref.module)].decls[ref.ordinal as Count].isType()
 end 'isRefType'
 
@@ -707,9 +631,7 @@ function checkAndBindTypeDecl(mutates r Resolver, p ast.Project, tr ast.NodeID, 
 		var qBuf = ByteArray.create(0)
 		let qLen = r.tree.listLen(qualRef)
 		for i in 0 upto qLen 'each'
-			if i > 0 'd'
-				qBuf.push(46 as Byte)
-			end 'd'
+			if i > 0 then qBuf.push(46 as Byte)
 			qBuf.append(r.tree.nameAt(r.tree.listAt(qualRef, index: i)).toByteArray())
 		end 'each'
 		pushErr(errs, modID: r.modID, off: off, code: diag.errUnknownType, msg: "'{String.from(qBuf)}.{tName}' is not a type")
@@ -747,9 +669,7 @@ end 'bindLocalName'
 
 function isNameBound(r Resolver, name String) returns bool
 	for i in 0 upto r.scopes.count() 'sc'
-		if r.scopes[i].has(name) 'hit'
-			return true
-		end 'hit'
+		if r.scopes[i].has(name) then return true
 	end 'sc'
 	return r.fields.has(name)
 end 'isNameBound'
@@ -773,9 +693,7 @@ end 'resolvesDeclMember'
 // library's entries are complete before every resolve, and they hold built-in members that its declarations do not write.
 function typeHasStatic(p ast.Project, ms ast.ModuleState, ref ast.DeclRef, td ast.TypeDecl, memberName String) returns bool
 	for i in 0 upto td.methods.count() 'each'
-		if td.methods[i].isStatic and td.methods[i].name == memberName 'hit'
-			return true
-		end 'hit'
+		if td.methods[i].isStatic and td.methods[i].name == memberName then return true
 	end 'each'
 	match stdlibEntry(p, ms: ms, ref: ref) 'dt'
 		some(tid) then return ast.typeEntry(ms.types, reads: p.types, t: tid).findMethod(memberName).isSome()
@@ -785,18 +703,14 @@ end 'typeHasStatic'
 
 function enumHasCase(p ast.Project, ms ast.ModuleState, ref ast.DeclRef, ed ast.EnumDecl, memberName String) returns bool
 	for i in 0 upto ed.cases.count() 'each'
-		if ed.cases[i].name == memberName 'hit'
-			return true
-		end 'hit'
+		if ed.cases[i].name == memberName then return true
 	end 'each'
 	return stdlibHasCase(p, ms: ms, ref: ref, memberName: memberName)
 end 'enumHasCase'
 
 function unionHasCase(p ast.Project, ms ast.ModuleState, ref ast.DeclRef, ud ast.UnionDecl, memberName String) returns bool
 	for i in 0 upto ud.cases.count() 'each'
-		if ud.cases[i].name == memberName 'hit'
-			return true
-		end 'hit'
+		if ud.cases[i].name == memberName then return true
 	end 'each'
 	return stdlibHasCase(p, ms: ms, ref: ref, memberName: memberName)
 end 'unionHasCase'
@@ -810,9 +724,7 @@ end 'stdlibHasCase'
 
 // stdlibEntry is the type of ref where the standard library declares it, whose entry is complete before any resolve.
 function stdlibEntry(p ast.Project, ms ast.ModuleState, ref ast.DeclRef) returns table.Option with ast.TypeID
-	if ref.module != diag.stdlibID 'user'
-		return table.Option.none
-	end 'user'
+	if ref.module != diag.stdlibID then return table.Option.none
 	return ast.declType(p, ms: ms, ref: ref)
 end 'stdlibEntry'
 
@@ -827,9 +739,7 @@ function resolveBlock(mutates r Resolver, p ast.Project, ms ast.ModuleState, lis
 end 'resolveBlock'
 
 function resolveStmt(mutates r Resolver, p ast.Project, ms ast.ModuleState, id ast.NodeID, mutates errs diag.ErrorList)
-	if id == 0 'nil'
-		return
-	end 'nil'
+	if id == 0 then return
 	let k = r.tree.kindOf(id)
 	if k == ast.NodeKind.letStmt 'sLet'
 		let initNode = ast.letStmtInit(r.tree, id: id)
@@ -903,9 +813,7 @@ function resolveStmt(mutates r Resolver, p ast.Project, ms ast.ModuleState, id a
 		resolveExpr(r, p: p, ms: ms, id: ast.throwStmtValue(r.tree, id: id), errs: errs)
 	end 'sThrow' else if k == ast.NodeKind.returnStmt 'sRet'
 		let rv = ast.returnStmtValue(r.tree, id: id)
-		if rv != 0 'rv'
-			resolveExpr(r, p: p, ms: ms, id: rv, errs: errs)
-		end 'rv'
+		if rv != 0 then resolveExpr(r, p: p, ms: ms, id: rv, errs: errs)
 	end 'sRet' else if not (k == ast.NodeKind.breakStmt or k == ast.NodeKind.continueStmt) 'unk'
 		// A break and a continue name nothing.
 		panic("resolveStmt: unexpected node kind")
@@ -947,9 +855,7 @@ function resolveWhenStmt(mutates r Resolver, p ast.Project, ms ast.ModuleState, 
 	openBlock(r, p: p, labelRef: ast.whenStmtLabelRef(r.tree, id: id), errs: errs)
 	resolveBlock(r, p: p, ms: ms, listRef: ast.whenStmtBodyRef(r.tree, id: id), errs: errs)
 	closeBlock(r, labelRef: ast.whenStmtLabelRef(r.tree, id: id))
-	if r.whenDepth > 0 'dec'
-		r.whenDepth = r.whenDepth - 1
-	end 'dec'
+	if r.whenDepth > 0 then r.whenDepth = r.whenDepth - 1
 	r.inClosure = outer
 	popScope(r)
 end 'resolveWhenStmt'
@@ -963,9 +869,7 @@ function resolveTryStmt(mutates r Resolver, p ast.Project, ms ast.ModuleState, i
 		checkEnd(r, label: ast.tryStmtHandlerLabel(r.tree, id: id), endNode: ast.tryStmtHandlerEnd(r.tree, id: id), errs: errs)
 		let bnd = ast.tryStmtBinding(r.tree, id: id).clone()
 		var bs = ast.StringList.create(0)
-		if bnd != "" 'hasB'
-			bs.push(bnd)
-		end 'hasB'
+		if bnd != "" then bs.push(bnd)
 		pushScopeList(r, names: bs)
 		openBlock(r, p: p, labelRef: ast.tryStmtHandlerLabelRef(r.tree, id: id), errs: errs)
 		resolveBlock(r, p: p, ms: ms, listRef: ast.tryStmtHandlerRef(r.tree, id: id), errs: errs)
@@ -981,9 +885,7 @@ function resolveIfTryStmt(mutates r Resolver, p ast.Project, ms ast.ModuleState,
 	checkEnd(r, label: ast.ifTryStmtElseLabel(r.tree, id: id), endNode: ast.ifTryStmtElseEnd(r.tree, id: id), errs: errs)
 	resolveExpr(r, p: p, ms: ms, id: ast.ifTryStmtCall(r.tree, id: id), errs: errs)
 	var bound = ast.StringList.create(0)
-	if ast.ifTryStmtName(r.tree, id: id) != "" 'named'
-		bound.push(ast.ifTryStmtName(r.tree, id: id).clone())
-	end 'named'
+	if ast.ifTryStmtName(r.tree, id: id) != "" then bound.push(ast.ifTryStmtName(r.tree, id: id).clone())
 	pushScopeList(r, names: bound)
 	openBlock(r, p: p, labelRef: ast.ifTryStmtLabelRef(r.tree, id: id), errs: errs)
 	resolveBlock(r, p: p, ms: ms, listRef: ast.ifTryStmtThenRef(r.tree, id: id), errs: errs)
@@ -991,9 +893,7 @@ function resolveIfTryStmt(mutates r Resolver, p ast.Project, ms ast.ModuleState,
 	popScope(r)
 	if ast.ifTryStmtHasElse(r.tree, id: id) 'else'
 		var failed = ast.StringList.create(0)
-		if ast.ifTryStmtErrName(r.tree, id: id) != "" 'named'
-			failed.push(ast.ifTryStmtErrName(r.tree, id: id).clone())
-		end 'named'
+		if ast.ifTryStmtErrName(r.tree, id: id) != "" then failed.push(ast.ifTryStmtErrName(r.tree, id: id).clone())
 		pushScopeList(r, names: failed)
 		openBlock(r, p: p, labelRef: ast.ifTryStmtElseLabelRef(r.tree, id: id), errs: errs)
 		resolveBlock(r, p: p, ms: ms, listRef: ast.ifTryStmtElseRef(r.tree, id: id), errs: errs)
@@ -1023,13 +923,9 @@ function resolveMatchCore(mutates r Resolver, p ast.Project, ms ast.ModuleState,
 		end 'eachPat'
 		pushScopeList(r, names: bNames)
 		let act = ast.matchArmAction(r.tree, id: arm)
-		if act != 0 'act'
-			resolveStmt(r, p: p, ms: ms, id: act, errs: errs)
-		end 'act'
+		if act != 0 then resolveStmt(r, p: p, ms: ms, id: act, errs: errs)
 		let val = ast.matchArmValue(r.tree, id: arm)
-		if val != 0 'val'
-			resolveExpr(r, p: p, ms: ms, id: val, errs: errs)
-		end 'val'
+		if val != 0 then resolveExpr(r, p: p, ms: ms, id: val, errs: errs)
 		popScope(r)
 	end 'eachArm'
 	closeBlock(r, labelRef: ast.matchCoreLabelRef(r.tree, id: mc))
@@ -1058,9 +954,7 @@ end 'resolveLibraryType'
 
 function resolveNameExpr(mutates r Resolver, p ast.Project, id ast.NodeID, mutates errs diag.ErrorList)
 	let n = ast.nameExprName(r.tree, id: id).clone()
-	if n == "Self" 's'
-		return
-	end 's'
+	if n == "Self" then return
 	if n == ast.rootQualifier 'root'
 		pushErr(errs, modID: r.modID, off: r.tree.startOf(id), code: diag.errExpressionError, msg: "'export' is the root module, not a value: name one of its declarations, as in 'export.limit'")
 		return
@@ -1143,9 +1037,7 @@ function resolveMemberExpr(mutates r Resolver, p ast.Project, ms ast.ModuleState
 		resolveExpr(r, p: p, ms: ms, id: ast.memberExprObj(r.tree, id: id), errs: errs)
 		return
 	end 'bound'
-	if shadowed 'shadowed'
-		r.res.shadowingLocals.insert(segs[0].node as Count, value: headName.clone())
-	end 'shadowed'
+	if shadowed then r.res.shadowingLocals.insert(segs[0].node as Count, value: headName.clone())
 	let bare = bareLookup(r, p: p, name: headName)
 	if bare.hasErr and not shadowed and r.extended == "" and not isModuleRoot(p, module: r.modID, name: headName) 'refused'
 		// The head names a declaration of the library the module cannot see, a type short of public: the refusal is the one a
@@ -1190,9 +1082,7 @@ function resolveMemberExpr(mutates r Resolver, p ast.Project, ms ast.ModuleState
 	end 'cp'
 	let headOff = r.tree.startOf(cur)
 	let used = qualifiedLookup(r, p: p, head: headName, headOff: headOff, rest: names, offs: offs, applied: false, errs: errs)
-	if used == 0 'fail'
-		return
-	end 'fail'
+	if used == 0 then return
 	match consumes qualifiedDeclRef(p, module: r.modID, head: headName, rest: names) 'hit'
 		some(target) then rewriteMemberToName(r, targetNode: segs[used - 1].node, headNode: cur, targetDecl: target)
 		none then break
@@ -1203,9 +1093,7 @@ end 'resolveMemberExpr'
 // module head: a value cannot qualify a type, so the qualifier names the module, as it does wherever a type is written. The
 // check refuses the name where the local's own type has a member T too (E3964, checkShadowedQualifier).
 function namesModuleTypeMember(mutates r Resolver, p ast.Project, head String, segs SegmentList) returns bool
-	if segs.count() < 2 or not isModuleRoot(p, module: r.modID, name: head) 'noModule'
-		return false
-	end 'noModule'
+	if segs.count() < 2 or not isModuleRoot(p, module: r.modID, name: head) then return false
 	var rest = ast.StringList.create(0)
 	rest.push(segs[0].name.clone())
 	match consumes qualifiedDeclRef(p, module: r.modID, head: head, rest: rest) 'decl'
@@ -1239,9 +1127,7 @@ function resolveChain(mutates r Resolver, p ast.Project, ms ast.ModuleState, id 
 end 'resolveChain'
 
 function resolveExpr(mutates r Resolver, p ast.Project, ms ast.ModuleState, id ast.NodeID, mutates errs diag.ErrorList)
-	if id == 0 'nil'
-		return
-	end 'nil'
+	if id == 0 then return
 	let k = r.tree.kindOf(id)
 	if k == ast.NodeKind.selfExpr and r.inClosure and isNameBound(r, name: ast.receiverName) 'capturedSelf'
 		r.tree.becomeSelfName(id)
@@ -1283,24 +1169,16 @@ function resolveExpr(mutates r Resolver, p ast.Project, ms ast.ModuleState, id a
 	end 'cnd' else if k == ast.NodeKind.tryExpr 'tryE'
 		resolveExpr(r, p: p, ms: ms, id: ast.tryExprE(r.tree, id: id), errs: errs)
 		let val = ast.tryFallback(r.tree, e: id)
-		if val != 0 'v'
-			resolveExpr(r, p: p, ms: ms, id: val, errs: errs)
-		end 'v'
+		if val != 0 then resolveExpr(r, p: p, ms: ms, id: val, errs: errs)
 		let handler = ast.tryExprHandler(r.tree, id: id)
-		if handler != 0 'handler'
-			resolveTryHandler(r, p: p, ms: ms, id: id, errs: errs)
-		end 'handler'
+		if handler != 0 then resolveTryHandler(r, p: p, ms: ms, id: id, errs: errs)
 		let ret = ast.tryExprRet(r.tree, id: id)
 		if ret != 0 'rt'
 			let rv = ast.returnStmtValue(r.tree, id: ret)
-			if rv != 0 'rv'
-				resolveExpr(r, p: p, ms: ms, id: rv, errs: errs)
-			end 'rv'
+			if rv != 0 then resolveExpr(r, p: p, ms: ms, id: rv, errs: errs)
 		end 'rt'
 		let thr = ast.tryExprThr(r.tree, id: id)
-		if thr != 0 'th'
-			resolveExpr(r, p: p, ms: ms, id: ast.throwStmtValue(r.tree, id: thr), errs: errs)
-		end 'th'
+		if thr != 0 then resolveExpr(r, p: p, ms: ms, id: ast.throwStmtValue(r.tree, id: thr), errs: errs)
 	end 'tryE' else if k == ast.NodeKind.callExpr 'call'
 		resolveCallExpr(r, p: p, ms: ms, id: id, errs: errs)
 	end 'call' else if k == ast.NodeKind.structLitExpr 'slit'
@@ -1344,23 +1222,17 @@ function resolveClosureExpr(mutates r Resolver, p ast.Project, ms ast.ModuleStat
 	for i in 0 upto r.tree.listLen(paramsRef) 'params'
 		let param = r.tree.listAt(paramsRef, index: i) as ast.NodeID
 		let tr = ast.closureParamType(r.tree, id: param)
-		if tr != 0 'typed'
-			resolveTypeRef(r, p: p, tr: tr, errs: errs)
-		end 'typed'
+		if tr != 0 then resolveTypeRef(r, p: p, tr: tr, errs: errs)
 		names.push(ast.closureParamName(r.tree, id: param).clone())
 	end 'params'
 	let ret = ast.closureExprReturns(r.tree, id: id)
-	if ret != 0 'returns'
-		resolveTypeRef(r, p: p, tr: ret, errs: errs)
-	end 'returns'
+	if ret != 0 then resolveTypeRef(r, p: p, tr: ret, errs: errs)
 	pushScopeList(r, names: names)
 	let outer = r.inClosure
 	r.inClosure = true
 	r.whenDepth = try r.whenDepth + 1 otherwise r.whenDepth
 	resolveBlock(r, p: p, ms: ms, listRef: ast.closureExprBodyRef(r.tree, id: id), errs: errs)
-	if r.whenDepth > 0 'dec'
-		r.whenDepth = r.whenDepth - 1
-	end 'dec'
+	if r.whenDepth > 0 then r.whenDepth = r.whenDepth - 1
 	r.inClosure = outer
 	popScope(r)
 end 'resolveClosureExpr'
@@ -1378,9 +1250,7 @@ function resolveTryHandler(mutates r Resolver, p ast.Project, ms ast.ModuleState
 	checkEnd(r, label: ast.handlerBlockLabel(r.tree, id: handler), endNode: ast.handlerBlockEnd(r.tree, id: handler), errs: errs)
 	var bs = ast.StringList.create(0)
 	let bound = ast.tryExprValue(r.tree, id: id)
-	if bound != 0 'binds'
-		bs.push(ast.nameExprName(r.tree, id: bound).clone())
-	end 'binds'
+	if bound != 0 then bs.push(ast.nameExprName(r.tree, id: bound).clone())
 	pushScopeList(r, names: bs)
 	openBlock(r, p: p, labelRef: ast.handlerBlockLabelRef(r.tree, id: handler), errs: errs)
 	resolveBlock(r, p: p, ms: ms, listRef: ast.handlerBlockBodyRef(r.tree, id: handler), errs: errs)
@@ -1402,9 +1272,7 @@ function resolveCallExpr(mutates r Resolver, p ast.Project, ms ast.ModuleState, 
 	let n = r.tree.listLen(argsRef)
 	for i in 0 upto n 'each'
 		let aNode = r.tree.listAt(argsRef, index: i) as ast.NodeID
-		if constructsCown and ast.argLabel(r.tree, id: aNode) == ast.dropWithLabel 'skipDW'
-			continue 'each'
-		end 'skipDW'
+		if constructsCown and ast.argLabel(r.tree, id: aNode) == ast.dropWithLabel then continue 'each'
 		resolveExpr(r, p: p, ms: ms, id: ast.argValue(r.tree, id: aNode), errs: errs)
 	end 'each'
 end 'resolveCallExpr'
@@ -1453,16 +1321,12 @@ end 'methodSurface'
 // fieldTypeAt is where the type of a field, or of a union case's payload, that is less visible than its holder is reported: at
 // the type, and at the name of the declaration that holds it when the type is a tuple, as maxon's one anchor does.
 function fieldTypeAt(r Resolver, tRef ast.NodeID, declAt diag.U32) returns diag.U32
-	if ast.typeRefIsTuple(r.tree, id: tRef) 'tuple'
-		return declAt
-	end 'tuple'
+	if ast.typeRefIsTuple(r.tree, id: tRef) then return declAt
 	return r.tree.startOf(tRef)
 end 'fieldTypeAt'
 
 function narrower(a ast.Visibility, b ast.Visibility) returns ast.Visibility
-	if a.ordinal < b.ordinal 'a'
-		return a
-	end 'a'
+	if a.ordinal < b.ordinal then return a
 	return b
 end 'narrower'
 
@@ -1498,17 +1362,13 @@ function requireExposable(mutates r Resolver, p ast.Project, s Surface, position
 end 'requireExposable'
 
 function reportIfHiddenUnlessExpanded(r Resolver, p ast.Project, s Surface, position String, ref ast.DeclRef, mutates errs diag.ErrorList)
-	if r.expandsMembers and ref.module == r.modID and ast.isNestedAlias(ast.declName(p, ref: ref)) 'expanded'
-		return
-	end 'expanded'
+	if r.expandsMembers and ref.module == r.modID and ast.isNestedAlias(ast.declName(p, ref: ref)) then return
 	reportIfHidden(p, s: s, position: position, ref: ref, modID: r.modID, errs: errs)
 end 'reportIfHiddenUnlessExpanded'
 
 function reportIfHidden(p ast.Project, s Surface, position String, ref ast.DeclRef, modID diag.ModuleID, mutates errs diag.ErrorList)
 	let level = ast.declLevel(p, ref: ref)
-	if level.ordinal >= s.tier.ordinal 'wide'
-		return
-	end 'wide'
+	if level.ordinal >= s.tier.ordinal then return
 	let d = ast.moduleDecl(p, ref: ref)
 	let tName = d.name()
 	pushErr(errs, modID: modID, off: s.at, code: diag.errExposesHiddenType, msg: diag.exposesLessVisibleType(ast.visibilityWord(s.tier), noun: s.noun, name: ast.inModule(p, modID: modID, name: s.name), typeTier: ast.visibilityWord(level), typeNoun: typeNoun(d), typeName: tName, position: position))
@@ -1600,9 +1460,7 @@ function resolveFuncDecl(mutates r Resolver, p ast.Project, ms ast.ModuleState, 
 	for i in 0 upto f.params.count() 'pNames'
 		bindLocalName(r, name: f.params[i].name.clone())
 	end 'pNames'
-	if hasReceiver 'receiver'
-		bindLocalName(r, name: ast.receiverName)
-	end 'receiver'
+	if hasReceiver then bindLocalName(r, name: ast.receiverName)
 	resolveBlock(r, p: p, ms: ms, listRef: f.body, errs: errs)
 	popScope(r)
 	closeLabel(r)
@@ -1642,17 +1500,13 @@ function resolveTopDecl(mutates r Resolver, p ast.Project, ms ast.ModuleState, d
 		interfaceDecl(ifd) then resolveInterfaceDecl(r, p: p, ms: ms, ifd: ifd, errs: errs)
 		extensionDecl(xd) then resolveExtensionDecl(r, p: p, ms: ms, xd: xd, s: declSurface(r, d: d, noun: "extension"), errs: errs)
 	end 'k'
-	if labelled 'close'
-		closeLabel(r)
-	end 'close'
+	if labelled then closeLabel(r)
 end 'resolveTopDecl'
 
 // resolveTopAlias resolves a typealias of the module, except one a type's body declares, which its type resolves with the
 // type's parameters in scope.
 function resolveTopAlias(mutates r Resolver, p ast.Project, ad ast.AliasDecl, s Surface, mutates errs diag.ErrorList)
-	if not ast.isNestedAlias(ad.name) 'topLevel'
-		resolveAliasDecl(r, p: p, ad: ad, s: s, errs: errs)
-	end 'topLevel'
+	if not ast.isNestedAlias(ad.name) then resolveAliasDecl(r, p: p, ad: ad, s: s, errs: errs)
 end 'resolveTopAlias'
 
 // resolveTopConst resolves a constant of the module, except a static let that a type's body declares, which its type resolves
@@ -1692,9 +1546,7 @@ function resolveTypeDecl(mutates r Resolver, p ast.Project, ms ast.ModuleState, 
 			signatureType(r, p: p, s: fs, position: "in its type", tr: tRef, errs: errs)
 		end 'ht'
 		let dExpr = td.fields[i].defaultRef
-		if dExpr != 0 'hd'
-			resolveStandaloneExpr(r, p: p, ms: ms, e: dExpr, errs: errs)
-		end 'hd'
+		if dExpr != 0 then resolveStandaloneExpr(r, p: p, ms: ms, e: dExpr, errs: errs)
 	end 'flds'
 	let emptyFields = BoolStrMap.new()
 	for i in 0 upto td.methods.count() 'meths'
@@ -1741,9 +1593,7 @@ end 'resolveNestedAliases'
 
 // resolveRawValue resolves the value that a case writes after '=', where it is not a literal: a literal names nothing.
 function resolveRawValue(mutates r Resolver, p ast.Project, ms ast.ModuleState, raw ast.NodeID, mutates errs diag.ErrorList)
-	if raw != 0 'written'
-		resolveStandaloneExpr(r, p: p, ms: ms, e: raw, errs: errs)
-	end 'written'
+	if raw != 0 then resolveStandaloneExpr(r, p: p, ms: ms, e: raw, errs: errs)
 end 'resolveRawValue'
 
 function resolveEnumDecl(mutates r Resolver, p ast.Project, ms ast.ModuleState, ed ast.EnumDecl, s Surface, mutates errs diag.ErrorList)
@@ -1768,20 +1618,14 @@ end 'resolveEnumDecl'
 // none, and so does the library's helper module, which the core depends on.
 function resolveEnumKeys(mutates r Resolver, p ast.Project, ed ast.EnumDecl)
 	let core = ast.libraryModuleNamed(p, name: ast.libraryCoreModule)
-	if not core.isSome() 'none'
-		return
-	end 'none'
+	if not core.isSome() then return
 	let helpers = ast.libraryModuleNamed(p, name: ast.libraryHelpersModule)
-	if helpers.isSome() and r.modID == helpers.unwrap() 'helper'
-		return
-	end 'helper'
+	if helpers.isSome() and r.modID == helpers.unwrap() then return
 	let coreModule = core.unwrap()
 	let hashable = libraryModuleLookup(r, p: p, module: coreModule, name: hashableName)
 	let equatable = libraryModuleLookup(r, p: p, module: coreModule, name: equatableName)
 	let hashValue = libraryModuleLookup(r, p: p, module: coreModule, name: hashValueName)
-	if not hashable.found or not equatable.found or not hashValue.found 'absent'
-		return
-	end 'absent'
+	if not hashable.found or not equatable.found or not hashValue.found then return
 	let off = r.tree.startOf(ed.id)
 	noteDependency(r, ref: hashable.decl, off: off)
 	r.res.keys.insert(ed.id as Count, value: ast.KeyNames.make(hashable.decl.clone(), equatable: equatable.decl.clone(), hashValue: hashValue.decl.clone()))
@@ -1794,9 +1638,7 @@ let equatableName = "Equatable"
 let hashValueName = "HashValue"
 
 function resolveUnionDecl(mutates r Resolver, p ast.Project, ms ast.ModuleState, ud ast.UnionDecl, s Surface, mutates errs diag.ErrorList)
-	if not ast.isMessageUnion(ud.name) 'written'
-		checkEnd(r, label: ud.name, endNode: ud.endRef, errs: errs)
-	end 'written'
+	if not ast.isMessageUnion(ud.name) then checkEnd(r, label: ud.name, endNode: ud.endRef, errs: errs)
 	let outer = enterTypeParams(r, p: p, owner: ud.name, s: s, params: ud.typeParams, constraints: ud.whereList, errs: errs)
 	resolveConforms(r, p: p, s: s, conforms: ud.conforms, errs: errs)
 	for i in 0 upto ud.cases.count() 'cs'
@@ -1820,17 +1662,13 @@ end 'resolveUnionDecl'
 
 // extendedDecl is the declaration an extension extends, when its target names one.
 function extendedDecl(r Resolver, xd ast.ExtensionDecl) returns table.Option with ast.DeclRef
-	if xd.isInt 'integer'
-		return table.Option.none
-	end 'integer'
+	if xd.isInt then return table.Option.none
 	return r.res.decls.get(xd.target as Count)
 end 'extendedDecl'
 
 // extendedName is the name an extension's end label repeats: the extended type's, whether or not it is qualified.
 function extendedName(r Resolver, xd ast.ExtensionDecl) returns String
-	if xd.isInt 'integer'
-		return "int"
-	end 'integer'
+	if xd.isInt then return "int"
 	return ast.typeRefName(r.tree, id: xd.target).clone()
 end 'extendedName'
 
@@ -1878,9 +1716,7 @@ end 'declaredFieldNames'
 function resolveExtensionDecl(mutates r Resolver, p ast.Project, ms ast.ModuleState, xd ast.ExtensionDecl, s Surface, mutates errs diag.ErrorList)
 	let name = extendedName(r, xd: xd)
 	checkEnd(r, label: name, endNode: xd.endRef, errs: errs)
-	if not xd.isInt 'target'
-		resolveTypeRef(r, p: p, tr: xd.target, errs: errs)
-	end 'target'
+	if not xd.isInt then resolveTypeRef(r, p: p, tr: xd.target, errs: errs)
 	let outer = cloneTypeParamMap(r.typeParams)
 	var fieldNames = BoolStrMap.new()
 	match consumes extendedDecl(r, xd: xd) 'extended'
@@ -1964,21 +1800,15 @@ function enterExtendedMembers(mutates r Resolver, p ast.Project, xd ast.Extensio
 		var tp = ast.newTypeParam(r.tree, start: r.tree.startOf(xd.target))
 		tp.name = params[i].name.clone()
 		let slot = r.res.addTypeParam(tp.clone())
-		if i == 0 'first'
-			r.res.extParams.insert(xd.id as Count, value: slot)
-		end 'first'
+		if i == 0 then r.res.extParams.insert(xd.id as Count, value: slot)
 		r.typeParams.insert(params[i].name.clone(), value: slot)
 	end 'params'
 	return extensionFieldNames(p, ref: ref)
 end 'enterExtendedMembers'
 
 function resolveAliasDecl(mutates r Resolver, p ast.Project, ad ast.AliasDecl, s Surface, mutates errs diag.ErrorList)
-	if ad.instance != 0 'inst'
-		signatureType(r, p: p, s: s, position: "in its target", tr: ad.instance, errs: errs)
-	end 'inst'
-	if ad.parent != 0 'parent'
-		signatureType(r, p: p, s: s, position: "in its implements clause", tr: ad.parent, errs: errs)
-	end 'parent'
+	if ad.instance != 0 then signatureType(r, p: p, s: s, position: "in its target", tr: ad.instance, errs: errs)
+	if ad.parent != 0 then signatureType(r, p: p, s: s, position: "in its implements clause", tr: ad.parent, errs: errs)
 	if ad.fn != 0 'fn'
 		let paramsRef = ast.funcTypeParamsRef(r.tree, id: ad.fn)
 		for i in 0 upto r.tree.listLen(paramsRef) 'params'
@@ -1986,9 +1816,7 @@ function resolveAliasDecl(mutates r Resolver, p ast.Project, ad ast.AliasDecl, s
 			signatureType(r, p: p, s: s, position: "in its parameter {i + 1}", tr: tr, errs: errs)
 		end 'params'
 		let ret = ast.funcTypeReturns(r.tree, id: ad.fn)
-		if ret != 0 'returns'
-			signatureType(r, p: p, s: s, position: "in its result", tr: ret, errs: errs)
-		end 'returns'
+		if ret != 0 then signatureType(r, p: p, s: s, position: "in its result", tr: ret, errs: errs)
 	end 'fn'
 end 'resolveAliasDecl'
 
@@ -2018,18 +1846,12 @@ end 'resolveInterfaceDecl'
 function refuseLibraryCollisions(mutates r Resolver, p ast.Project, mutates errs diag.ErrorList)
 	let own = ast.modIndex(r.modID)
 	for i in 0 upto p.modules[own].decls.count() 'decls'
-		if p.modules[own].decls[i].isExtension() 'extension'
-			continue 'decls'
-		end 'extension'
+		if p.modules[own].decls[i].isExtension() then continue 'decls'
 		let ref = ast.DeclRef.make(r.modID, ordinal: try i as ast.DeclOrdinal otherwise panic("too many declarations"))
-		if ast.declLevel(p, ref: ref) != ast.Visibility.everyone 'notPublic'
-			continue 'decls'
-		end 'notPublic'
+		if ast.declLevel(p, ref: ref) != ast.Visibility.everyone then continue 'decls'
 		let name = ast.declName(p, ref: ref)
 		for m in 0 upto own 'earlier'
-			if not p.modules[m].isLibrary 'program'
-				continue 'earlier'
-			end 'program'
+			if not p.modules[m].isLibrary then continue 'earlier'
 			match p.modules[m].names.get(name) 'declared'
 				some(ord) then refuseCollision(r, p: p, ref: ref, other: ast.DeclRef.make(p.modules[m].id, ordinal: ord), errs: errs)
 				none then break
@@ -2039,9 +1861,7 @@ function refuseLibraryCollisions(mutates r Resolver, p ast.Project, mutates errs
 end 'refuseLibraryCollisions'
 
 function refuseCollision(mutates r Resolver, p ast.Project, ref ast.DeclRef, other ast.DeclRef, mutates errs diag.ErrorList)
-	if ast.declLevel(p, ref: other) != ast.Visibility.everyone 'notPublic'
-		return
-	end 'notPublic'
+	if ast.declLevel(p, ref: other) != ast.Visibility.everyone then return
 	let name = ast.declName(p, ref: ref)
 	pushErr(errs, modID: r.modID, off: r.tree.startOf(ast.declNodeID(p, ref: ref)), code: diag.errDuplicateDefinition, msg: "'{name}' is public in {ast.describeModule(p, modID: other.module)} too, and a program names every public declaration of the standard library bare; rename one of them or make it 'export'")
 end 'refuseCollision'
@@ -2079,14 +1899,10 @@ end 'addModuleDeps'
 function libraryMembersOf(p ast.Project) returns LibraryMemberMap
 	var members = LibraryMemberMap.new()
 	for m in 0 upto p.modules.count() 'modules'
-		if not p.modules[m].isLibrary 'program'
-			continue 'modules'
-		end 'program'
+		if not p.modules[m].isLibrary then continue 'modules'
 		let conforms = givesConformance(p.modules[m])
 		for i in 0 upto p.modules[m].decls.count() 'decls'
-			if not conforms and not p.modules[m].decls[i].isExtension() 'ownType'
-				continue 'decls'
-			end 'ownType'
+			if not conforms and not p.modules[m].decls[i].isExtension() then continue 'decls'
 			let names = p.modules[m].decls[i].memberNames()
 			for j in 0 upto names.count() 'names'
 				var modules = ModuleIndexes.create(0)
@@ -2094,9 +1910,7 @@ function libraryMembersOf(p ast.Project) returns LibraryMemberMap
 					some(earlier) then modules = earlier
 					none then break
 				end 'seen'
-				if not modules.contains(m) 'new'
-					modules.push(m)
-				end 'new'
+				if not modules.contains(m) then modules.push(m)
 				members.insert(names[j], value: modules)
 			end 'names'
 		end 'decls'
@@ -2118,9 +1932,7 @@ function givesConformance(m ast.Module) returns bool
 			aliasDecl(_) gives false
 			interfaceDecl(_) gives false
 		end 'd'
-		if conforms 'conforms'
-			return true
-		end 'conforms'
+		if conforms then return true
 	end 'decls'
 	return false
 end 'givesConformance'
@@ -2132,16 +1944,10 @@ end 'givesConformance'
 // the core names, the helpers, is left out, and a name of another module in the core is E2012 where it is written.
 function noteCoreDependency(mutates r Resolver, p ast.Project)
 	let core = ast.libraryModuleNamed(p, name: ast.libraryCoreModule)
-	if not core.isSome() 'none'
-		return
-	end 'none'
+	if not core.isSome() then return
 	let helpers = ast.libraryModuleNamed(p, name: ast.libraryHelpersModule)
-	if helpers.isSome() and helpers.unwrap() == r.modID 'helpers'
-		return
-	end 'helpers'
-	if ast.isRuntimeModule(p, modID: r.modID) 'runtime'
-		return
-	end 'runtime'
+	if helpers.isSome() and helpers.unwrap() == r.modID then return
+	if ast.isRuntimeModule(p, modID: r.modID) then return
 	r.res.addDep(core.unwrap(), offset: 0 as diag.U32)
 end 'noteCoreDependency'
 
@@ -2155,9 +1961,7 @@ export function resolveModule(mutates ms ast.ModuleState, p ast.Project, mutates
 		let d = p.modules[modIdx].decls[i].clone()
 		resolveTopDecl(r, p: p, ms: ms, d: d, errs: errs)
 	end 'eachD'
-	if p.modules[modIdx].isLibrary 'library'
-		refuseLibraryCollisions(r, p: p, errs: errs)
-	end 'library'
+	if p.modules[modIdx].isLibrary then refuseLibraryCollisions(r, p: p, errs: errs)
 	noteCoreDependency(r, p: p)
 	ms.ownTree = exchange(r.tree, value: ast.Tree.new(modID, text: ""))
 	ms.resolution = exchange(r.res, value: ast.Resolution.new(modID))

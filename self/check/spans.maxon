@@ -78,9 +78,7 @@ export type ArithSpan
 end 'ArithSpan'
 
 function absI128(v ast.I128) returns ast.I128
-	if v.isNeg() 'neg'
-		return v.neg()
-	end 'neg'
+	if v.isNeg() then return v.neg()
 	return v.clone()
 end 'absI128'
 
@@ -92,9 +90,7 @@ end 'saturated'
 // pow2 is 2 to the power n, and 1 for an n below 0, as for a count of no bits.
 function pow2(n ast.I128) returns ast.I128
 	var out = ast.I128.one()
-	if n.isNeg() 'negative'
-		return out
-	end 'negative'
+	if n.isNeg() then return out
 	for _ in 0 upto n.lo 'double'
 		out = out.add(out)
 	end 'double'
@@ -129,9 +125,7 @@ function nonZeroParts(s Span) returns SpanList
 	if s.lo.isNeg() 'neg'
 		parts.push(Span.make(s.lo.clone(), hi: ast.minI128(s.hi, b: ast.I128.fromInt(-1 as FullRangeInt))))
 	end 'neg'
-	if s.hi.gt(ast.I128.zero()) 'pos'
-		parts.push(Span.make(ast.maxI128(s.lo, b: ast.I128.one()), hi: s.hi.clone()))
-	end 'pos'
+	if s.hi.gt(ast.I128.zero()) then parts.push(Span.make(ast.maxI128(s.lo, b: ast.I128.one()), hi: s.hi.clone()))
 	return parts
 end 'nonZeroParts'
 
@@ -140,12 +134,8 @@ end 'nonZeroParts'
 function remainders(l Span, d Span) returns Span
 	let m = ast.maxI128(absI128(d.lo), b: absI128(d.hi)).sub(ast.I128.one())
 	var out = Span.make(ast.I128.zero(), hi: ast.I128.zero())
-	if l.hi.gt(ast.I128.zero()) 'above'
-		out.hi = ast.minI128(l.hi, b: m)
-	end 'above'
-	if l.lo.isNeg() 'below'
-		out.lo = ast.maxI128(l.lo, b: m.neg())
-	end 'below'
+	if l.hi.gt(ast.I128.zero()) then out.hi = ast.minI128(l.hi, b: m)
+	if l.lo.isNeg() then out.lo = ast.maxI128(l.lo, b: m.neg())
 	return out
 end 'remainders'
 
@@ -162,37 +152,25 @@ end 'allOnesCovering'
 // shifted is the span of the exact result of a shift by the counts that are not negative: a left shift multiplies by a
 // power of two, which past the word saturates as a product does, and a right shift moves toward 0.
 function shifted(left bool, l Span, count Span) returns Span
-	if not left 'right'
-		return Span.make(ast.minI128(l.lo, b: ast.I128.zero()), hi: ast.maxI128(l.hi, b: ast.I128.zero()))
-	end 'right'
+	if not left then return Span.make(ast.minI128(l.lo, b: ast.I128.zero()), hi: ast.maxI128(l.hi, b: ast.I128.zero()))
 	let maxShift = ast.I128.fromCount(maxExactShift)
 	var lo = ast.maxI128(count.lo, b: ast.I128.zero())
 	let hi = ast.minI128(count.hi, b: maxShift)
-	if hi.lt(lo) 'clamped'
-		lo = hi.clone()
-	end 'clamped'
+	if hi.lt(lo) then lo = hi.clone()
 	var exact = corners(MonotonicOp.multiply, l: l, r: Span.make(pow2(lo), hi: pow2(hi)))
 	if count.hi.gt(maxShift) 'wide'
 		// A count past the word moves any bit that is not 0 out of it.
-		if l.hi.gt(ast.I128.zero()) 'up'
-			exact.hi = ast.maxI128(exact.hi, b: saturated())
-		end 'up'
-		if l.lo.isNeg() 'down'
-			exact.lo = ast.minI128(exact.lo, b: saturated().neg())
-		end 'down'
+		if l.hi.gt(ast.I128.zero()) then exact.hi = ast.maxI128(exact.hi, b: saturated())
+		if l.lo.isNeg() then exact.lo = ast.minI128(exact.lo, b: saturated().neg())
 	end 'wide'
 	return exact
 end 'shifted'
 
 function divisionSpan(op String, l Span, r Span) returns ArithSpan
 	var fails = ast.failNone
-	if r.has(ast.I128.zero()) 'zero'
-		fails = ast.failDivZero
-	end 'zero'
+	if r.has(ast.I128.zero()) then fails = ast.failDivZero
 	let parts = nonZeroParts(r)
-	if parts.count() == 0 'noDivisor'
-		return ArithSpan.make(Span.make(ast.I128.one(), hi: ast.I128.zero()), fails: fails)
-	end 'noDivisor'
+	if parts.count() == 0 then return ArithSpan.make(Span.make(ast.I128.one(), hi: ast.I128.zero()), fails: fails)
 	var out = divisionPart(op, l: l, part: parts[0])
 	for i in 1 upto parts.count() 'rest'
 		out = out.unionWith(divisionPart(op, l: l, part: parts[i]))
@@ -201,16 +179,12 @@ function divisionSpan(op String, l Span, r Span) returns ArithSpan
 end 'divisionSpan'
 
 function divisionPart(op String, l Span, part Span) returns Span
-	if op == "/" 'quotient'
-		return corners(MonotonicOp.quotient, l: l, r: part)
-	end 'quotient'
+	if op == "/" then return corners(MonotonicOp.quotient, l: l, r: part)
 	return remainders(l, d: part)
 end 'divisionPart'
 
 function bitwiseSpan(op String, l Span, r Span, word Span) returns ArithSpan
-	if l.lo.isNeg() or r.lo.isNeg() 'signed'
-		return ArithSpan.make(word.clone(), fails: ast.failNone)
-	end 'signed'
+	if l.lo.isNeg() or r.lo.isNeg() then return ArithSpan.make(word.clone(), fails: ast.failNone)
 	if op == "and" 'and'
 		return ArithSpan.make(Span.make(ast.I128.zero(), hi: ast.minI128(l.hi, b: r.hi)), fails: ast.failNone)
 	end 'and'
@@ -220,27 +194,15 @@ end 'bitwiseSpan'
 // arithmetic is the span of the exact result of an operator on operands of spans l and r, and how it fails beyond the
 // result's range: a divisor that may be 0, or a shift count that may be negative. word is the word it computes in.
 export function arithmetic(op String, l Span, r Span, word Span) returns ArithSpan
-	if op == "+" 'add'
-		return ArithSpan.make(Span.make(l.lo.add(r.lo), hi: l.hi.add(r.hi)), fails: ast.failNone)
-	end 'add'
-	if op == "-" 'sub'
-		return ArithSpan.make(Span.make(l.lo.sub(r.hi), hi: l.hi.sub(r.lo)), fails: ast.failNone)
-	end 'sub'
-	if op == "*" 'mul'
-		return ArithSpan.make(corners(MonotonicOp.multiply, l: l, r: r), fails: ast.failNone)
-	end 'mul'
-	if op == "/" or op == "mod" 'div'
-		return divisionSpan(op, l: l, r: r)
-	end 'div'
+	if op == "+" then return ArithSpan.make(Span.make(l.lo.add(r.lo), hi: l.hi.add(r.hi)), fails: ast.failNone)
+	if op == "-" then return ArithSpan.make(Span.make(l.lo.sub(r.hi), hi: l.hi.sub(r.lo)), fails: ast.failNone)
+	if op == "*" then return ArithSpan.make(corners(MonotonicOp.multiply, l: l, r: r), fails: ast.failNone)
+	if op == "/" or op == "mod" then return divisionSpan(op, l: l, r: r)
 	if op == "shl" or op == "shr" 'shift'
 		var fails = ast.failNone
-		if r.lo.isNeg() 'negative'
-			fails = ast.failShift
-		end 'negative'
+		if r.lo.isNeg() then fails = ast.failShift
 		return ArithSpan.make(shifted(op == "shl", l: l, count: r), fails: fails)
 	end 'shift'
-	if op == "and" or op == "or" or op == "xor" 'bits'
-		return bitwiseSpan(op, l: l, r: r, word: word)
-	end 'bits'
+	if op == "and" or op == "or" or op == "xor" then return bitwiseSpan(op, l: l, r: r, word: word)
 	panic("ranges: unknown operator '{op}'")
 end 'arithmetic'

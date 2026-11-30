@@ -36,9 +36,7 @@ function lowerExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState,
 	let branches = isBranching(p.modules[l.mi].tree.kindOf(e))
 	if ast.typeKind(ms.types, reads: p.types, t: ty) == ast.TypeKind.constInt and not branches 'constant'
 		let c = konst(l, value: wordOf(ast.typeEntry(ms.types, reads: p.types, t: ty).minVal))
-		if boxes 'boxedConstant'
-			return lowerBoxed(l, p: p, ms: ms, e: e, v: c, ty: ty, iface: iface)
-		end 'boxedConstant'
+		if boxes then return lowerBoxed(l, p: p, ms: ms, e: e, v: c, ty: ty, iface: iface)
 		return c
 	end 'constant'
 	if ast.typeKind(ms.types, reads: p.types, t: ty) == ast.TypeKind.constFloat and not branches 'floatConstant'
@@ -50,25 +48,17 @@ function lowerExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState,
 	if isViewExpr(l, p: p, e: e) 'view'
 		return lowerExpr(l, p: p, ms: ms, e: ast.memberExprObj(p.modules[l.mi].tree, id: e))
 	end 'view'
-	if p.typings[l.mi].slotTakes.has(e as Count) 'slot'
-		return takeFromSlot(l, p: p, ms: ms, e: e, ty: ty)
-	end 'slot'
+	if p.typings[l.mi].slotTakes.has(e as Count) then return takeFromSlot(l, p: p, ms: ms, e: e, ty: ty)
 	let mark = l.pending.count()
 	var v = visitExpr(l, p: p, ms: ms, e: e)
 	popPending(l, n: mark)
-	if p.typings[l.mi].rawReads.has(e as Count) 'raw'
-		return rawValueOf(l, p: p, ms: ms, t: applied, index: v)
-	end 'raw'
+	if p.typings[l.mi].rawReads.has(e as Count) then return rawValueOf(l, p: p, ms: ms, t: applied, index: v)
 	let ownerHandle = p.typings[l.mi].ownerHandles.getOr(e as Count, fallback: ast.noType)
 	if ownerHandle != ast.noType 'ownerHandle'
 		return lentHandle(l, p: p, ms: ms, e: e, owner: v, handle: ownerHandle, iface: iface)
 	end 'ownerHandle'
-	if boxes 'boxed'
-		return lowerBoxed(l, p: p, ms: ms, e: e, v: v, ty: ty, iface: iface)
-	end 'boxed'
-	if not owning(regKind(l, v: v)) 'scalar'
-		return v
-	end 'scalar'
+	if boxes then return lowerBoxed(l, p: p, ms: ms, e: e, v: v, ty: ty, iface: iface)
+	if not owning(regKind(l, v: v)) then return v
 	let consumed = isConsumed(p, module: l.module, node: e)
 	v = settle(l, p: p, ms: ms, e: e, v: v, ty: ty, consumed: consumed)
 	if consumed and not isImmortal(l, p: p, e: e) 'inFlight'
@@ -117,15 +107,11 @@ end 'slotAddress'
 function settle(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, v Reg, ty ast.TypeID, consumed bool) returns Reg
 	if readsDatum(l, p: p, ms: ms, e: e) 'constant'
 		// The executable's data is never written or dropped, so whatever takes the value takes a copy of it.
-		if consumed 'owned'
-			return copyValue(l, p: p, ms: ms, site: siteOf(l, p: p, node: e), v: v, t: ty)
-		end 'owned'
+		if consumed then return copyValue(l, p: p, ms: ms, site: siteOf(l, p: p, node: e), v: v, t: ty)
 		return v
 	end 'constant'
 	if not ast.isStorage(p.modules[l.mi].tree, typing: p.typings[l.mi], node: e) 'fresh'
-		if not consumed and not isImmortal(l, p: p, e: e) 'temporary'
-			ownTemp(l, p: p, ms: ms, v: v, t: ty)
-		end 'temporary'
+		if not consumed and not isImmortal(l, p: p, e: e) then ownTemp(l, p: p, ms: ms, v: v, t: ty)
 		return v
 	end 'fresh'
 	if consumed and ast.sharesOnCopy(ms.types, reads: p.types, t: ty) 'shared'
@@ -146,9 +132,7 @@ function readsDatum(mutates l Lowerer, p ast.Project, ms ast.ModuleState, e ast.
 		let name = nameInfoAt(p, module: l.module, node: through)
 		return name.kind == ast.NameKind.nameConst and name.refit == 0 and constantDatum(p, ms: ms, name: name).isSome()
 	end 'name'
-	if k != ast.NodeKind.memberExpr 'notMember'
-		return false
-	end 'notMember'
+	if k != ast.NodeKind.memberExpr then return false
 	let member = memberInfoAt(p, module: l.module, node: through)
 	var owner = member.ownerTy
 	if member.kind == ast.MemberKind.memberEnumRaw or member.kind == ast.MemberKind.memberUnionRaw 'raw'
@@ -175,24 +159,14 @@ end 'isBranching'
 
 function visitExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns Reg
 	let k = p.modules[l.mi].tree.kindOf(e)
-	if k == ast.NodeKind.intLit 'intLit'
-		return konst(l, value: wordOf(ast.intLitValue(p.modules[l.mi].tree, id: e)))
-	end 'intLit'
-	if k == ast.NodeKind.floatLit 'floatLit'
-		return konst(l, value: floatWord(ast.floatLitBits(p.modules[l.mi].tree, id: e)))
-	end 'floatLit'
+	if k == ast.NodeKind.intLit then return konst(l, value: wordOf(ast.intLitValue(p.modules[l.mi].tree, id: e)))
+	if k == ast.NodeKind.floatLit then return konst(l, value: floatWord(ast.floatLitBits(p.modules[l.mi].tree, id: e)))
 	if k == ast.NodeKind.boolLit 'boolLit'
-		if ast.boolLitValue(p.modules[l.mi].tree, id: e) 'true'
-			return konst(l, value: 1 as Word)
-		end 'true'
+		if ast.boolLitValue(p.modules[l.mi].tree, id: e) then return konst(l, value: 1 as Word)
 		return konst(l, value: 0 as Word)
 	end 'boolLit'
-	if k == ast.NodeKind.strLit 'strLit'
-		return visitStrLit(l, p: p, ms: ms, e: e)
-	end 'strLit'
-	if k == ast.NodeKind.byteStrLit 'byteStrLit'
-		return visitByteStrLit(l, p: p, ms: ms, e: e)
-	end 'byteStrLit'
+	if k == ast.NodeKind.strLit then return visitStrLit(l, p: p, ms: ms, e: e)
+	if k == ast.NodeKind.byteStrLit then return visitByteStrLit(l, p: p, ms: ms, e: e)
 	if k == ast.NodeKind.charLit 'charLit'
 		if ast.isIntType(ms.types, reads: p.types, t: exprType(p, module: l.module, node: e)) 'codepoint'
 			// A literal beside an integer is its code point (check.integerized).
@@ -203,72 +177,34 @@ function visitExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState,
 		emit(l, i: instr)
 		return d
 	end 'charLit'
-	if k == ast.NodeKind.nameExpr 'nameExpr'
-		return visitNameExpr(l, p: p, ms: ms, e: e)
-	end 'nameExpr'
+	if k == ast.NodeKind.nameExpr then return visitNameExpr(l, p: p, ms: ms, e: e)
 	if k == ast.NodeKind.selfExpr 'selfExpr'
-		if l.selfOwner != noSlot 'owned'
-			return ownedRead(l, p: p, ms: ms, slot: slotIndex(l.selfOwner), e: e)
-		end 'owned'
+		if l.selfOwner != noSlot then return ownedRead(l, p: p, ms: ms, slot: slotIndex(l.selfOwner), e: e)
 		return selfReg(l, p: p, ms: ms)
 	end 'selfExpr'
-	if k == ast.NodeKind.binaryExpr 'binaryExpr'
-		return visitBinaryExpr(l, p: p, ms: ms, e: e)
-	end 'binaryExpr'
-	if k == ast.NodeKind.unaryExpr 'unaryExpr'
-		return visitUnaryExpr(l, p: p, ms: ms, e: e)
-	end 'unaryExpr'
-	if k == ast.NodeKind.condExpr 'condExpr'
-		return visitCondExpr(l, p: p, ms: ms, e: e)
-	end 'condExpr'
-	if k == ast.NodeKind.castExpr 'castExpr'
-		return visitCastExpr(l, p: p, ms: ms, e: e)
-	end 'castExpr'
-	if k == ast.NodeKind.fromExpr 'fromExpr'
-		return visitFromExpr(l, p: p, ms: ms, e: e)
-	end 'fromExpr'
-	if k == ast.NodeKind.rangeExpr 'rangeExpr'
-		return visitRangeExpr(l, p: p, ms: ms, e: e)
-	end 'rangeExpr'
-	if k == ast.NodeKind.memberExpr 'memberExpr'
-		return visitMemberExpr(l, p: p, ms: ms, e: e)
-	end 'memberExpr'
-	if k == ast.NodeKind.tryExpr 'tryExpr'
-		return visitTryExpr(l, p: p, ms: ms, e: e)
-	end 'tryExpr'
-	if k == ast.NodeKind.panicExpr 'panicExpr'
-		return visitPanicExpr(l, p: p, ms: ms, e: e)
-	end 'panicExpr'
-	if k == ast.NodeKind.callExpr 'callExpr'
-		return visitCallExpr(l, p: p, ms: ms, node: e)
-	end 'callExpr'
+	if k == ast.NodeKind.binaryExpr then return visitBinaryExpr(l, p: p, ms: ms, e: e)
+	if k == ast.NodeKind.unaryExpr then return visitUnaryExpr(l, p: p, ms: ms, e: e)
+	if k == ast.NodeKind.condExpr then return visitCondExpr(l, p: p, ms: ms, e: e)
+	if k == ast.NodeKind.castExpr then return visitCastExpr(l, p: p, ms: ms, e: e)
+	if k == ast.NodeKind.fromExpr then return visitFromExpr(l, p: p, ms: ms, e: e)
+	if k == ast.NodeKind.rangeExpr then return visitRangeExpr(l, p: p, ms: ms, e: e)
+	if k == ast.NodeKind.memberExpr then return visitMemberExpr(l, p: p, ms: ms, e: e)
+	if k == ast.NodeKind.tryExpr then return visitTryExpr(l, p: p, ms: ms, e: e)
+	if k == ast.NodeKind.panicExpr then return visitPanicExpr(l, p: p, ms: ms, e: e)
+	if k == ast.NodeKind.callExpr then return visitCallExpr(l, p: p, ms: ms, node: e)
 	if k == ast.NodeKind.structLitExpr or k == ast.NodeKind.tupleExpr 'structLitExpr'
 		return visitStructLitExpr(l, p: p, ms: ms, e: e)
 	end 'structLitExpr'
-	if k == ast.NodeKind.indexExpr 'indexExpr'
-		return visitIndexExpr(l, p: p, ms: ms, e: e)
-	end 'indexExpr'
-	if k == ast.NodeKind.collectionLitExpr 'collectionLitExpr'
-		return visitCollectionLitExpr(l, p: p, ms: ms, e: e)
-	end 'collectionLitExpr'
+	if k == ast.NodeKind.indexExpr then return visitIndexExpr(l, p: p, ms: ms, e: e)
+	if k == ast.NodeKind.collectionLitExpr then return visitCollectionLitExpr(l, p: p, ms: ms, e: e)
 	if k == ast.NodeKind.matchExpr 'matchExpr'
 		return lowerMatch(l, p: p, ms: ms, core: ast.matchExprMatch(p.modules[l.mi].tree, id: e), resultType: exprType(p, module: l.module, node: e))
 	end 'matchExpr'
-	if k == ast.NodeKind.closureExpr 'closureExpr'
-		return visitClosureExpr(l, p: p, ms: ms, e: e)
-	end 'closureExpr'
-	if k == ast.NodeKind.asyncExpr 'asyncExpr'
-		return visitAsyncExpr(l, p: p, ms: ms, e: e)
-	end 'asyncExpr'
-	if k == ast.NodeKind.spawnExpr 'spawnExpr'
-		return visitSpawnExpr(l, p: p, ms: ms, e: e)
-	end 'spawnExpr'
-	if k == ast.NodeKind.awaitExpr 'awaitExpr'
-		return visitAwaitExpr(l, p: p, ms: ms, e: e)
-	end 'awaitExpr'
-	if k == ast.NodeKind.typeQueryExpr 'typeQueryExpr'
-		return visitTypeQueryExpr(l, p: p, ms: ms, e: e)
-	end 'typeQueryExpr'
+	if k == ast.NodeKind.closureExpr then return visitClosureExpr(l, p: p, ms: ms, e: e)
+	if k == ast.NodeKind.asyncExpr then return visitAsyncExpr(l, p: p, ms: ms, e: e)
+	if k == ast.NodeKind.spawnExpr then return visitSpawnExpr(l, p: p, ms: ms, e: e)
+	if k == ast.NodeKind.awaitExpr then return visitAwaitExpr(l, p: p, ms: ms, e: e)
+	if k == ast.NodeKind.typeQueryExpr then return visitTypeQueryExpr(l, p: p, ms: ms, e: e)
 	panic("lower: the node {e} of kind {k.name} is no expression")
 end 'visitExpr'
 
@@ -319,9 +255,7 @@ end 'isField'
 function isImmortal(mutates l Lowerer, p ast.Project, e ast.NodeID) returns bool
 	let through = ast.through(p.modules[l.mi].tree, e: e)
 	let k = p.modules[l.mi].tree.kindOf(through)
-	if k == ast.NodeKind.charLit 'character'
-		return true
-	end 'character'
+	if k == ast.NodeKind.charLit then return true
 	if k == ast.NodeKind.strLit 'str'
 		return p.modules[l.mi].tree.strIsPlain(ast.strLitPartsRef(p.modules[l.mi].tree, id: through))
 	end 'str'
@@ -511,22 +445,14 @@ end 'visitPanicExpr'
 
 function visitNameExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns Reg
 	let name = nameInfoAt(p, module: l.module, node: e)
-	if name.refit != 0 'refit'
-		return refitLiteral(l, p: p, ms: ms, e: e, literal: name.refit)
-	end 'refit'
+	if name.refit != 0 then return refitLiteral(l, p: p, ms: ms, e: e, literal: name.refit)
 	if name.kind == ast.NameKind.nameLocal 'local'
 		let loc = localEntry(p, module: l.fnModule, id: name.local)
-		if not loc.isParam 'variable'
-			return ownedRead(l, p: p, ms: ms, slot: slotOf(loc), e: e)
-		end 'variable'
-		if loc.isCapture and not isByRef(loc) 'captured'
-			return captureRead(l, p: p, ms: ms, loc: loc)
-		end 'captured'
+		if not loc.isParam then return ownedRead(l, p: p, ms: ms, slot: slotOf(loc), e: e)
+		if loc.isCapture and not isByRef(loc) then return captureRead(l, p: p, ms: ms, loc: loc)
 		if not isByRef(loc) 'byValue'
 			let owner = ownerOf(l, id: name.local, isSelf: loc.isSelf)
-			if owner != noSlot 'owned'
-				return ownedRead(l, p: p, ms: ms, slot: slotIndex(owner), e: e)
-			end 'owned'
+			if owner != noSlot then return ownedRead(l, p: p, ms: ms, slot: slotIndex(owner), e: e)
 			return paramReg(l, index: loc.paramIndex, kind: kindOf(l, p: p, ms: ms, t: loc.ty))
 		end 'byValue'
 		let d = newReg(l, kind: kindOf(l, p: p, ms: ms, t: loc.ty))
@@ -554,9 +480,7 @@ function visitNameExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 		end 'datum'
 		return exprIn(l, p: p, ms: ms, e: constantExpr(p, name: name))
 	end 'const'
-	if name.kind == ast.NameKind.nameFunc 'function'
-		return functionValue(l, fn: name.func)
-	end 'function'
+	if name.kind == ast.NameKind.nameFunc then return functionValue(l, fn: name.func)
 	panic("lower: unresolved name '{ast.nameExprName(p.modules[l.mi].tree, id: e)}'")
 end 'visitNameExpr'
 
@@ -612,13 +536,9 @@ function address(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e
 		let name = nameInfoAt(p, module: l.module, node: e)
 		if name.kind == ast.NameKind.nameLocal 'local'
 			let loc = localEntry(p, module: l.fnModule, id: name.local)
-			if isByRef(loc) 'byRef'
-				return refAddress(l, p: p, ms: ms, loc: loc)
-			end 'byRef'
+			if isByRef(loc) then return refAddress(l, p: p, ms: ms, loc: loc)
 			let element = parallelElementPlace(l, p: p, ms: ms, local: name.local, slot: slotOf(loc))
-			if element != noReg 'element'
-				return element
-			end 'element'
+			if element != noReg then return element
 			placeSlot(l, slot: slotOf(loc))
 			let d = newReg(l, kind: IrKind.kindScalar)
 			emit(l, i: newSlotAddr(d, slot: slotOf(loc)))
@@ -648,9 +568,7 @@ function address(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e
 			return fieldPlace(l, p: p, ms: ms, owner: owner, index: member.fieldIndex, t: exprType(p, module: l.module, node: e), addr: d)
 		end 'field'
 	end 'member'
-	if k == ast.NodeKind.indexExpr 'index'
-		return elemPlace(l, p: p, ms: ms, e: e)
-	end 'index'
+	if k == ast.NodeKind.indexExpr then return elemPlace(l, p: p, ms: ms, e: e)
 	if k == ast.NodeKind.tryExpr and ast.isTransparent(p.modules[l.mi].tree, e: e) 'try'
 		return lowerThroughAs(l, p: p, ms: ms, t: e, place: true)
 	end 'try'
@@ -724,9 +642,7 @@ function lowerCall(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState,
 	end 'intrinsic'
 	let places = l.writeBacks.count()
 	var recv = noReg
-	if c.receiver != 0 'receiver'
-		recv = lowerRead(l, p: p, ms: ms, e: c.receiver)
-	end 'receiver'
+	if c.receiver != 0 then recv = lowerRead(l, p: p, ms: ms, e: c.receiver)
 	return callOn(l, p: p, ms: ms, c: c, recv: recv, mark: mark, places: places)
 end 'lowerCall'
 
@@ -735,16 +651,12 @@ end 'lowerCall'
 function lowerOperatorCall(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, op String, left Reg) returns Reg
 	var info = callInfoAt(p, module: l.module, node: e)
 	var sig = info.fn
-	if info.kind == ast.CallKind.callBound 'bound'
-		sig = info.method
-	end 'bound'
+	if info.kind == ast.CallKind.callBound then sig = info.method
 	let ordering = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).retTy
 	let ordered = info.ordered.clone()
 	let c = CallSite.make(e, info: info.clone(), receiver: ast.binaryExprL(p.modules[l.mi].tree, id: e), ordered: ordered)
 	let result = operatorCallResult(l, p: p, ms: ms, c: c, left: left)
-	if op == "==" 'equal'
-		return result
-	end 'equal'
+	if op == "==" then return result
 	if op == "!=" 'notEqual'
 		let zero = konst(l, value: 0 as Word)
 		return compare(l, op: CmpOp.cmpEq, a: result, b: zero, unsigned: true)
@@ -752,12 +664,8 @@ function lowerOperatorCall(mutates l Lowerer, p ast.Project, mutates ms ast.Modu
 	// a < b is lessThan and a <= b is not greaterThan, and so on.
 	var test = CmpOp.cmpEq
 	var caseName = ast.orderingLessThan
-	if op == "<=" or op == ">=" 'inclusive'
-		test = CmpOp.cmpNe
-	end 'inclusive'
-	if op == ">" or op == "<=" 'greater'
-		caseName = ast.orderingGreaterThan
-	end 'greater'
+	if op == "<=" or op == ">=" then test = CmpOp.cmpNe
+	if op == ">" or op == "<=" then caseName = ast.orderingGreaterThan
 	let ordinal = ast.orderingCase(ms.types, reads: p.types, t: ordering, name: caseName)
 	let tested = konst(l, value: try ordinal as Word otherwise panic("lower: an Ordering has more cases than a word holds"))
 	return compare(l, op: test, a: result, b: tested, unsigned: true)
@@ -768,9 +676,7 @@ end 'lowerOperatorCall'
 function operatorCallResult(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, left Reg) returns Reg
 	let op = c.info.intrinsic
 	if c.info.kind != ast.CallKind.callBound and op != ast.Intrinsic.intrNone 'builtIn'
-		if ownsOperands(op) 'owns'
-			panic("lower: the built-in {op.name} that a comparison calls lowers its own operands")
-		end 'owns'
+		if ownsOperands(op) then panic("lower: the built-in {op.name} that a comparison calls lowers its own operands")
 		let mark = l.pending.count()
 		var args = RegList.create(0)
 		args.push(lowerExpr(l, p: p, ms: ms, e: c.ordered[0]))
@@ -787,18 +693,14 @@ end 'operatorCallResult'
 // method lowers: in place, on the receiver and the arguments already lowered from base on.
 function lowerBuiltinWitness(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, target ast.FuncID, recv Reg, base Count, mark Count) returns Reg
 	let op = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).intrinsic
-	if ownsOperands(op) 'owns'
-		panic("lower: the built-in {op.name} meets a requirement but lowers its own operands")
-	end 'owns'
+	if ownsOperands(op) then panic("lower: the built-in {op.name} meets a requirement but lowers its own operands")
 	var info = c.info.clone()
 	info.fn = target
 	info.kind = ast.CallKind.callMethod
 	let site = CallSite.make(c.node, info: info, receiver: c.receiver, ordered: c.ordered.clone())
 	var args = RegList.create(0)
 	var first = base
-	if recv != noReg 'receiver'
-		first = succ(base)
-	end 'receiver'
+	if recv != noReg then first = succ(base)
 	for i in first upto l.args.count() 'args'
 		args.push(l.args[i])
 	end 'args'
@@ -815,9 +717,7 @@ function callOn(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c 
 	let kind = c.info.kind
 	let iface = witnessInterface(p, ms: ms, module: l.module, receiver: c.receiver, info: c.info, bindParams: l.bindParams, bindArgs: l.bindArgs)
 	var target = ast.noFunc
-	if iface == ast.noType 'direct'
-		target = callee(l, p: p, ms: ms, node: node, info: c.info, receiver: c.receiver)
-	end 'direct'
+	if iface == ast.noType then target = callee(l, p: p, ms: ms, node: node, info: c.info, receiver: c.receiver)
 	let base = l.args.count()
 	if recv != noReg and c.receiver != 0 and c.info.selfConv == ast.Convention.convConsumes and iface == ast.noType 'consumedReceiver'
 		let held = boxed(l, p: p, ms: ms, v: recv, t: exprType(p, module: l.module, node: c.receiver))
@@ -843,9 +743,7 @@ function callOn(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c 
 	end 'plain' else 'throwing'
 		var errKind = IrKind.kindScalar
 		let errApplied = applyType(l, p: p, ms: ms, t: errTy)
-		if errorInBox(ms.types, reads: p.types, t: errApplied) 'union'
-			errKind = IrKind.kindManaged
-		end 'union'
+		if errorInBox(ms.types, reads: p.types, t: errApplied) then errKind = IrKind.kindManaged
 		let err = newReg(l, kind: errKind)
 		emitCallOf(l, p: p, ms: ms, c: c, iface: iface, dst: dst, target: target, args: argsSince(l, base: base), err: err)
 		popArgs(l, n: base)
@@ -862,9 +760,7 @@ function callOn(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c 
 		l.b.terminate(l.cur, t: newBranch(failed, ifTrue: stub, ifFalse: ok))
 		l.cur = ok
 	end 'throwing'
-	if dst == noReg 'none'
-		return konst(l, value: 0 as Word)
-	end 'none'
+	if dst == noReg then return konst(l, value: 0 as Word)
 	return dst
 end 'callOn'
 
@@ -904,9 +800,7 @@ function requirementSignature(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	var args = 0 as FloatMask
 	for i in 0 upto c.info.paramSpecs.count() 'params'
 		let t = applyType(l, p: p, ms: ms, t: c.info.paramSpecs[i].ty)
-		if passesFloat(p, ms: ms, conv: c.info.paramSpecs[i].conv, t: t) 'float'
-			args = args or floatBit(i + 1)
-		end 'float'
+		if passesFloat(p, ms: ms, conv: c.info.paramSpecs[i].conv, t: t) then args = args or floatBit(i + 1)
 	end 'params'
 	let lends = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.info.method).result == ast.ResultConv.resultBorrowed
 	let result = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: c.node))
@@ -949,18 +843,14 @@ function visitCallExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 		let text = lowerExpr(l, p: p, ms: ms, e: c.ordered[0])
 		let handle = newReg(l, kind: IrKind.kindScalar)
 		var symbol = Rt.rtStderr
-		if kind == ast.CallKind.callPrint 'out'
-			symbol = Rt.rtStdout
-		end 'out'
+		if kind == ast.CallKind.callPrint then symbol = Rt.rtStdout
 		emit(l, i: newLoadGlobal(handle, symbol: symbol))
 		emitCallRuntime(l, dst: noReg, symbol: Rt.rtWrite, args: argsOf2(handle, b: text), routine: ast.noFunc)
 		return konst(l, value: 0 as Word)
 	end 'print'
 	if kind == ast.CallKind.callFunction or kind == ast.CallKind.callStatic or kind == ast.CallKind.callMethod or kind == ast.CallKind.callBound 'call'
 		let result = lowerCall(l, p: p, ms: ms, c: c)
-		if not lendsByAddressAt(l, p: p, ms: ms, node: node) 'value'
-			return result
-		end 'value'
+		if not lendsByAddressAt(l, p: p, ms: ms, node: node) then return result
 		// A place lent to be changed is the address of its word, and of a value held in place the address of its words, which
 		// is its value.
 		return match held(l, p: p, ms: ms, t: exprType(p, module: l.module, node: node)) 'holding'
@@ -972,9 +862,7 @@ function visitCallExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 			heldPacked gives panic("ir: a variable that holds words of its own or a byte of a buffer")
 		end 'holding'
 	end 'call'
-	if kind == ast.CallKind.callSend 'send'
-		return lowerSend(l, p: p, ms: ms, c: c)
-	end 'send'
+	if kind == ast.CallKind.callSend then return lowerSend(l, p: p, ms: ms, c: c)
 	if kind == ast.CallKind.callValue 'value'
 		let closure = lowerRead(l, p: p, ms: ms, e: ast.callExprCallee(p.modules[l.mi].tree, id: node))
 		let base = l.args.count()
@@ -989,9 +877,7 @@ function visitCallExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 		emit(l, i: instr)
 		popArgs(l, n: base)
 		writeBack(l, p: p, ms: ms, mark: places)
-		if dst == noReg 'none'
-			return konst(l, value: 0 as Word)
-		end 'none'
+		if dst == noReg then return konst(l, value: 0 as Word)
 		return dst
 	end 'value'
 	if kind == ast.CallKind.callCopy 'copy'
@@ -1032,9 +918,7 @@ function lowerDefault(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 	let savedArgs = exchange(l.bindArgs, value: args)
 	setModule(l, m: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).module)
 	var v = lowerConverted(l, p: p, ms: ms, e: spec.defaultExpr, target: spec.ty)
-	if spec.conv == ast.Convention.convConsumes 'consumed'
-		v = boxed(l, p: p, ms: ms, v: v, t: spec.ty)
-	end 'consumed'
+	if spec.conv == ast.Convention.convConsumes then v = boxed(l, p: p, ms: ms, v: v, t: spec.ty)
 	setModule(l, m: saved)
 	l.bindParams = savedParams
 	l.bindArgs = savedArgs
@@ -1066,9 +950,7 @@ end 'pushOrderedArgs'
 function argValue(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, index Count) returns Reg
 	let v = lowerConverted(l, p: p, ms: ms, e: c.ordered[index], target: c.info.paramSpecs[index].ty)
 	let t = exprRefType(l, p: p, ms: ms, e: ExprRef.make(l.module, node: c.ordered[index]))
-	if c.info.paramSpecs[index].conv != ast.Convention.convConsumes 'lent'
-		return v
-	end 'lent'
+	if c.info.paramSpecs[index].conv != ast.Convention.convConsumes then return v
 	return match held(l, p: p, ms: ms, t: t) 'holding'
 		heldAddress(words) gives consumedBox(l, p: p, ms: ms, v: v, words: words, t: t)
 		heldWord gives v
@@ -1091,12 +973,8 @@ end 'consumedBox'
 // callResult is the register a call gives its value in, or noReg for a call that returns nothing.
 function callResult(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, node ast.NodeID) returns Reg
 	let callTy = exprType(p, module: l.module, node: node)
-	if callTy == p.builtins.voidTy 'none'
-		return noReg
-	end 'none'
-	if lendsByAddressAt(l, p: p, ms: ms, node: node) 'place'
-		return newReg(l, kind: IrKind.kindScalar)
-	end 'place'
+	if callTy == p.builtins.voidTy then return noReg
+	if lendsByAddressAt(l, p: p, ms: ms, node: node) then return newReg(l, kind: IrKind.kindScalar)
 	return newReg(l, kind: kindOf(l, p: p, ms: ms, t: callTy))
 end 'callResult'
 
@@ -1223,13 +1101,9 @@ end 'storeNewHeld'
 function exprRefType(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ExprRef) returns ast.TypeID
 	let ty = exprType(p, module: e.module, node: e.node)
 	let iface = ast.boxedTo(p.typings[ast.modIndex(e.module)], node: e.node)
-	if iface == ast.noType 'own'
-		return ty
-	end 'own'
+	if iface == ast.noType then return ty
 	let applied = applyType(l, p: p, ms: ms, t: ty)
-	if standsForInterface(p, ms: ms, t: applied) 'own'
-		return ty
-	end 'own'
+	if standsForInterface(p, ms: ms, t: applied) then return ty
 	return iface
 end 'exprRefType'
 
@@ -1252,9 +1126,7 @@ function copyValue(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState,
 		heldInline(_) panic("ir: a variable that holds words of its own or a byte of a buffer")
 		heldPacked panic("ir: a variable that holds words of its own or a byte of a buffer")
 	end 'holding'
-	if not owning(kindOfType(p, ms: ms, t: ty)) 'scalar'
-		return v
-	end 'scalar'
+	if not owning(kindOfType(p, ms: ms, t: ty)) then return v
 	let d = newReg(l, kind: kindOfType(p, ms: ms, t: ty))
 	emitCopy(l, dst: d, src: v, ty: ty)
 	return d
@@ -1286,9 +1158,7 @@ function nullCaseWord(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 end 'nullCaseWord'
 
 function nicheCaseWord(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, t ast.TypeID, caseIndex Count, values ExprRefList) returns Reg
-	if caseIndex == payloadCase(ms.types, reads: p.types, t: t) 'payload'
-		return exprIn(l, p: p, ms: ms, e: values[0])
-	end 'payload'
+	if caseIndex == payloadCase(ms.types, reads: p.types, t: t) then return exprIn(l, p: p, ms: ms, e: values[0])
 	return konst(l, value: unionNicheWord(ms.types, reads: p.types, t: t))
 end 'nicheCaseWord'
 
@@ -1297,9 +1167,7 @@ end 'nicheCaseWord'
 function tagReg(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, t ast.TypeID, v Reg) returns Reg
 	let applied = applyType(l, p: p, ms: ms, t: t)
 	let form = unionForm(ms.types, reads: p.types, t: applied)
-	if form == UnionForm.unionCases 'cases'
-		return v
-	end 'cases'
+	if form == UnionForm.unionCases then return v
 	if form == UnionForm.unionNiche 'niche'
 		let niche = konst(l, value: unionNicheWord(ms.types, reads: p.types, t: applied))
 		if emptyCase(ms.types, reads: p.types, t: applied) == 1 'emptySecond'
@@ -1324,9 +1192,7 @@ end 'tagReg'
 function unionPayload(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, t ast.TypeID, v Reg, caseIndex Count, index Count, kind IrKind) returns Reg
 	let applied = applyType(l, p: p, ms: ms, t: t)
 	let form = unionForm(ms.types, reads: p.types, t: applied)
-	if form == UnionForm.unionNiche or form == UnionForm.unionNull 'word'
-		return v
-	end 'word'
+	if form == UnionForm.unionNiche or form == UnionForm.unionNull then return v
 	let d = newReg(l, kind: kind)
 	emit(l, i: newLoadField(d, obj: v, offset: payloadOffset(ms.types, reads: p.types, owner: applied, caseIndex: caseIndex, index: index)))
 	return d
@@ -1355,9 +1221,7 @@ function visitMemberExpr(mutates l Lowerer, p ast.Project, mutates ms ast.Module
 		loadField(l, p: p, ms: ms, d: d, obj: base, e: e, offset: offset, h: h)
 		return d
 	end 'field'
-	if kind == ast.MemberKind.memberView 'view'
-		return visitExpr(l, p: p, ms: ms, e: obj)
-	end 'view'
+	if kind == ast.MemberKind.memberView then return visitExpr(l, p: p, ms: ms, e: obj)
 	if kind == ast.MemberKind.memberSelfHandle 'selfHandle'
 		return entry(l, p: p, site: siteOf(l, p: p, node: e), symbol: Rt.rtServiceSelfHandle, kind: IrKind.kindScalar, args: RegList.create(0))
 	end 'selfHandle'
@@ -1374,9 +1238,7 @@ function visitMemberExpr(mutates l Lowerer, p ast.Project, mutates ms ast.Module
 	if kind == ast.MemberKind.memberAllCases or kind == ast.MemberKind.memberAllCaseNames 'caseList'
 		return lowerCaseList(l, p: p, ms: ms, e: e, member: member)
 	end 'caseList'
-	if kind == ast.MemberKind.memberEnumOrdinal 'ordinal'
-		return lowerExpr(l, p: p, ms: ms, e: obj)
-	end 'ordinal'
+	if kind == ast.MemberKind.memberEnumOrdinal then return lowerExpr(l, p: p, ms: ms, e: obj)
 	if kind == ast.MemberKind.memberEnumName 'enumName'
 		let v = lowerExpr(l, p: p, ms: ms, e: obj)
 		return names(l, index: v, names: caseNames(p, ms: ms, t: exprType(p, module: l.module, node: obj)))
@@ -1423,9 +1285,7 @@ function lowerCaseRead(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 		let origin = ast.typeEntry(ms.types, reads: p.types, t: member.ownerTy).effectiveOrigin()
 		return strReg(l, value: ast.typeEntry(ms.types, reads: p.types, t: origin).cases[member.enumCase].name.clone())
 	end 'name'
-	if member.kind == ast.MemberKind.memberCaseOrdinal 'ordinal'
-		return index
-	end 'ordinal'
+	if member.kind == ast.MemberKind.memberCaseOrdinal then return index
 	if member.kind == ast.MemberKind.memberCaseRaw 'raw'
 		return rawValueOf(l, p: p, ms: ms, t: member.ownerTy, index: index)
 	end 'raw'
@@ -1635,9 +1495,7 @@ end 'visitByteStrLit'
 // it, because the literal's value is its own.
 function visitStrLit(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns Reg
 	let partsRef = ast.strLitPartsRef(p.modules[l.mi].tree, id: e)
-	if p.modules[l.mi].tree.strIsPlain(partsRef) 'plain'
-		return strReg(l, value: plainText(l, p: p, e: e))
-	end 'plain'
+	if p.modules[l.mi].tree.strIsPlain(partsRef) then return strReg(l, value: plainText(l, p: p, e: e))
 	let mark = l.pending.count()
 	var parts = TextParts.create(0)
 	textParts(l, p: p, ms: ms, partsRef: partsRef, from: 0 as Count, parts: parts)
@@ -1662,9 +1520,7 @@ function textParts(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState,
 			continue 'parts'
 		end 'nested'
 		let part = strPart(l, p: p, ms: ms, partsRef: partsRef, index: i)
-		if part.owner == TextOwner.textFresh 'fresh'
-			l.pending.push(PendingDrop.ofReg(part.value, ty: p.builtins.stringTy))
-		end 'fresh'
+		if part.owner == TextOwner.textFresh then l.pending.push(PendingDrop.ofReg(part.value, ty: p.builtins.stringTy))
 		parts.push(part)
 	end 'parts'
 end 'textParts'
@@ -1680,20 +1536,12 @@ function strPart(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, p
 	let kind = ast.typeKind(ms.types, reads: p.types, t: t)
 	let spec = ast.partFormatSpec(p.modules[l.mi].tree, partsRef: partsRef, index: index)
 	if ast.textPartBorrows(p.builtins, tt: ms.types, reads: p.types, t: t, spec: spec) 'borrowed'
-		if t == p.builtins.filePathTy 'path'
-			return TextPart.make(pathText(l, path: v), owner: TextOwner.textBorrowed)
-		end 'path'
-		if isImmortal(l, p: p, e: e) 'immortal'
-			return TextPart.make(v, owner: TextOwner.textImmortal)
-		end 'immortal'
+		if t == p.builtins.filePathTy then return TextPart.make(pathText(l, path: v), owner: TextOwner.textBorrowed)
+		if isImmortal(l, p: p, e: e) then return TextPart.make(v, owner: TextOwner.textImmortal)
 		return TextPart.make(v, owner: TextOwner.textBorrowed)
 	end 'borrowed'
-	if t == p.builtins.stringTy 'quoted'
-		return quotedText(l, v: v, spec: spec)
-	end 'quoted'
-	if t == p.builtins.characterTy 'character'
-		return characterText(l, p: p, ms: ms, v: v, spec: spec)
-	end 'character'
+	if t == p.builtins.stringTy then return quotedText(l, v: v, spec: spec)
+	if t == p.builtins.characterTy then return characterText(l, p: p, ms: ms, v: v, spec: spec)
 	if t == p.builtins.boolTy 'bool'
 		var texts = ast.StringList.create(0)
 		texts.push("false")
@@ -1706,9 +1554,7 @@ function strPart(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, p
 	if (kind == ast.TypeKind.constFloat or kind == ast.TypeKind.floatRange) and spec.present 'formattedFloat'
 		return formattedFloat(l, p: p, ms: ms, v: v, spec: spec)
 	end 'formattedFloat'
-	if kind == ast.TypeKind.constInt 'constant'
-		return TextPart.decimal(v, unsigned: false)
-	end 'constant'
+	if kind == ast.TypeKind.constInt then return TextPart.decimal(v, unsigned: false)
 	if kind == ast.TypeKind.intRange 'int'
 		return TextPart.decimal(v, unsigned: ast.isUnsignedInt(ms.types, reads: p.types, t: t))
 	end 'int'
@@ -1738,18 +1584,12 @@ end 'strPart'
 function rawText(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, t ast.TypeID, index Reg, spec ast.FormatSpec) returns TextPart
 	let raw = rawValueOf(l, p: p, ms: ms, t: t, index: index)
 	let kind = ast.typeEntry(ms.types, reads: p.types, t: t).rawKind
-	if kind == ast.RawKind.string 'string'
-		return TextPart.make(raw, owner: TextOwner.textImmortal)
-	end 'string'
+	if kind == ast.RawKind.string then return TextPart.make(raw, owner: TextOwner.textImmortal)
 	if kind == ast.RawKind.float 'float'
-		if spec.present 'floatSpec'
-			return formattedFloat(l, p: p, ms: ms, v: raw, spec: spec)
-		end 'floatSpec'
+		if spec.present then return formattedFloat(l, p: p, ms: ms, v: raw, spec: spec)
 		return TextPart.make(runtime(l, symbol: Rt.rtFtoa, kind: IrKind.kindManaged, args: argsOf1(raw)), owner: TextOwner.textFresh)
 	end 'float'
-	if spec.present 'intSpec'
-		return formattedInt(l, p: p, v: raw, signed: true, spec: spec)
-	end 'intSpec'
+	if spec.present then return formattedInt(l, p: p, v: raw, signed: true, spec: spec)
 	return TextPart.decimal(raw, unsigned: false)
 end 'rawText'
 
@@ -1850,23 +1690,17 @@ function lowerOperator(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 		goTo(l, target: frame.join)
 		return load(l, slot: frame.result)
 	end 'logical'
-	if p.typings[l.mi].calls.has(e as Count) 'method'
-		return lowerOperatorCall(l, p: p, ms: ms, e: e, op: op, left: left)
-	end 'method'
+	if p.typings[l.mi].calls.has(e as Count) then return lowerOperatorCall(l, p: p, ms: ms, e: e, op: op, left: left)
 	let arith = arithInfoAt(p, module: l.module, node: e)
 	if arith.operand == p.builtins.stringTy 'string'
 		let b = lowerExpr(l, p: p, ms: ms, e: right)
 		let eq = runtime(l, symbol: Rt.rtStreq, kind: IrKind.kindScalar, args: argsOf2(left, b: b))
-		if op == "!=" 'ne'
-			return flip(l, boolean: eq)
-		end 'ne'
+		if op == "!=" then return flip(l, boolean: eq)
 		return eq
 	end 'string'
 	if arith.operand == p.builtins.characterTy 'character'
 		let other = lowerExpr(l, p: p, ms: ms, e: right)
-		if op == "==" 'eq'
-			return characterEquals(l, left: left, right: other)
-		end 'eq'
+		if op == "==" then return characterEquals(l, left: left, right: other)
 		if op == "!=" 'ne'
 			let eq = characterEquals(l, left: left, right: other)
 			return flip(l, boolean: eq)
@@ -1878,9 +1712,7 @@ function lowerOperator(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 		return floatOperator(l, p: p, ms: ms, e: e, op: op, left: left, right: c)
 	end 'float'
 	let unsigned = ast.isUnsignedInt(ms.types, reads: p.types, t: arith.operand)
-	if isCmpOpText(op) 'cmp'
-		return compare(l, op: cmpOpOfText(op), a: left, b: c, unsigned: unsigned)
-	end 'cmp'
+	if isCmpOpText(op) then return compare(l, op: cmpOpOfText(op), a: left, b: c, unsigned: unsigned)
 	let d = newReg(l, kind: IrKind.kindScalar)
 	let binOp = binOpOfText(op)
 	let fails = arith.fails
@@ -1894,9 +1726,7 @@ function lowerOperator(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 	end 'shift'
 	let overflow = overflowTo(l, p: p, ms: ms, fails: fails)
 	var wordFail = noBlock
-	if hasFail(fails, flag: ast.failOverflow) 'wordFail'
-		wordFail = overflow
-	end 'wordFail'
+	if hasFail(fails, flag: ast.failOverflow) then wordFail = overflow
 	emit(l, i: newBin(d, op: binOp, left: left, right: c, unsigned: unsigned or signFree(l, p: p, ms: ms, op: binOp, e: e), fail: wordFail))
 	let ty = exprType(p, module: l.module, node: e)
 	if ast.typeKind(ms.types, reads: p.types, t: ty) == ast.TypeKind.intRange 'range'
@@ -1910,9 +1740,7 @@ end 'lowerOperator'
 // rather than the adjustment a negative dividend needs. The word the checker computes in is signed wherever an operand's
 // type is narrower than u64, so it is the operands' own types that say.
 function signFree(l Lowerer, p ast.Project, mutates ms ast.ModuleState, op BinOp, e ast.NodeID) returns bool
-	if op != BinOp.binDiv and op != BinOp.binMod and op != BinOp.binShr 'signed'
-		return false
-	end 'signed'
+	if op != BinOp.binDiv and op != BinOp.binMod and op != BinOp.binShr then return false
 	let left = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: ast.binaryExprL(p.modules[l.mi].tree, id: e)))
 	let right = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: ast.binaryExprR(p.modules[l.mi].tree, id: e)))
 	return neverNegative(p, ms: ms, t: left) and neverNegative(p, ms: ms, t: right)
@@ -1921,18 +1749,14 @@ end 'signFree'
 // neverNegative is whether every value of the integer type t, a range or a constant, is at least 0.
 function neverNegative(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
 	let kind = ast.typeKind(ms.types, reads: p.types, t: t)
-	if kind != ast.TypeKind.intRange and kind != ast.TypeKind.constInt 'notInt'
-		return false
-	end 'notInt'
+	if kind != ast.TypeKind.intRange and kind != ast.TypeKind.constInt then return false
 	return not ast.typeEntry(ms.types, reads: p.types, t: t).minVal.isNeg()
 end 'neverNegative'
 
 // overflowTo is where an operation that can fail as fails says goes when its result does not fit, or noBlock when it
 // always fits.
 function overflowTo(mutates l Lowerer, p ast.Project, ms ast.ModuleState, fails Byte) returns BlockID
-	if (fails and (ast.failOverflow or ast.failBelow or ast.failAbove)) == 0 'fits'
-		return noBlock
-	end 'fits'
+	if (fails and (ast.failOverflow or ast.failBelow or ast.failAbove)) == 0 then return noBlock
 	return failure(l, p: p, ms: ms, errorCase: ast.errorOverflow, err: noReg, errDrop: ast.noType)
 end 'overflowTo'
 
@@ -1948,12 +1772,8 @@ function visitUnaryExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleS
 	let operand = ast.unaryExprE(p.modules[l.mi].tree, id: e)
 	let v = lowerExpr(l, p: p, ms: ms, e: operand)
 	let ty = exprType(p, module: l.module, node: e)
-	if op == "not" and ty == p.builtins.boolTy 'boolean'
-		return flip(l, boolean: v)
-	end 'boolean'
-	if ast.isFloatType(ms.types, reads: p.types, t: ty) 'float'
-		return floatNegation(l, v: v)
-	end 'float'
+	if op == "not" and ty == p.builtins.boolTy then return flip(l, boolean: v)
+	if ast.isFloatType(ms.types, reads: p.types, t: ty) then return floatNegation(l, v: v)
 	let fails = arithInfoAt(p, module: l.module, node: e).fails
 	let overflow = overflowTo(l, p: p, ms: ms, fails: fails)
 	let d = newReg(l, kind: IrKind.kindScalar)
@@ -1961,9 +1781,7 @@ function visitUnaryExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleS
 		emit(l, i: newNot(d, src: v))
 	end 'not' else 'neg'
 		var wordFail = noBlock
-		if hasFail(fails, flag: ast.failOverflow) 'wordFail'
-			wordFail = overflow
-		end 'wordFail'
+		if hasFail(fails, flag: ast.failOverflow) then wordFail = overflow
 		emit(l, i: newNeg(d, src: v, fail: wordFail))
 	end 'neg'
 	requireInt(p, ms: ms, t: ty)
@@ -1984,9 +1802,7 @@ end 'rangeCheck'
 // fit checks that a value of the type source is in the range of target, which goes to fail when it is not. It checks only
 // the bounds that fails says the value may be past, below or above: the range analysis proved the others.
 function fit(mutates l Lowerer, p ast.Project, ms ast.ModuleState, v Reg, target ast.TypeID, source ast.TypeID, fails Byte, fail BlockID)
-	if ast.typeKind(ms.types, reads: p.types, t: source) == ast.TypeKind.constInt 'constant'
-		return
-	end 'constant'
+	if ast.typeKind(ms.types, reads: p.types, t: source) == ast.TypeKind.constInt then return
 	requireInt(p, ms: ms, t: source)
 	let tMin = ast.typeEntry(ms.types, reads: p.types, t: target).minVal.clone()
 	let tMax = ast.typeEntry(ms.types, reads: p.types, t: target).maxVal.clone()
@@ -1994,9 +1810,7 @@ function fit(mutates l Lowerer, p ast.Project, ms ast.ModuleState, v Reg, target
 	let sMax = ast.typeEntry(ms.types, reads: p.types, t: source).maxVal.clone()
 	let targetUnsigned = ast.isUnsignedInt(ms.types, reads: p.types, t: target)
 	let sourceUnsigned = ast.isUnsignedInt(ms.types, reads: p.types, t: source)
-	if tMin.le(sMin) and tMax.ge(sMax) and targetUnsigned == sourceUnsigned 'covers'
-		return
-	end 'covers'
+	if tMin.le(sMin) and tMax.ge(sMax) and targetUnsigned == sourceUnsigned then return
 	let below = hasFail(fails, flag: ast.failBelow)
 	let above = hasFail(fails, flag: ast.failAbove)
 	if targetUnsigned 'toUnsigned'
@@ -2014,9 +1828,7 @@ function fit(mutates l Lowerer, p ast.Project, ms ast.ModuleState, v Reg, target
 	var srcMax = sMax.clone()
 	if sourceUnsigned and sMax.gt(ast.I128.i64Max()) 'wide'
 		// A value past i64.max reads as negative in a signed word.
-		if above 'aboveWord'
-			emit(l, i: newGuard(v, kind: GuardKind.guardNonNegative, bound: 0 as Word, fail: fail))
-		end 'aboveWord'
+		if above then emit(l, i: newGuard(v, kind: GuardKind.guardNonNegative, bound: 0 as Word, fail: fail))
 		srcMax = ast.I128.i64Max()
 	end 'wide'
 	if below and tMin.gt(sMin) 'low'

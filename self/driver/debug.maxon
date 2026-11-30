@@ -33,9 +33,7 @@ let millisPerSecond = 1000 as Count
 // `debug --batch --commands=<cmd;...|@file> [--stop-timeout=<seconds>] <exe> [-- <program args>...]`, or a conversation, the
 // same without --batch and --commands, whose commands are read from standard input.
 function debugCommand(args CommandNames) returns ExitCode
-	if args.count() >= 2 and args[1] == batchFlag 'batch'
-		return debugSession(args, from: 2, batch: true)
-	end 'batch'
+	if args.count() >= 2 and args[1] == batchFlag then return debugSession(args, from: 2, batch: true)
 	if args.count() >= 2 and args[1] != symbolizeFlag and args[1] != dumpInfoFlag 'conversation'
 		return debugSession(args, from: 1, batch: false)
 	end 'conversation'
@@ -115,27 +113,19 @@ let decimalPoint = 46 as Byte
 function secondsAsMillis(spelled String) returns table.Option with Count
 	var point = spelled.byteLength()
 	for i in 0 upto spelled.byteLength() 'point'
-		if spelled.byteAt(i) == decimalPoint and point == spelled.byteLength() 'found'
-			point = i
-		end 'found'
+		if spelled.byteAt(i) == decimalPoint and point == spelled.byteLength() then point = i
 	end 'point'
 	let whole = spelled.sliceBytes(0, endPos: point)
 	var fraction = "" if point == spelled.byteLength() else spelled.sliceBytes(sumCounts(point, b: 1), endPos: spelled.byteLength()).clone()
-	if fraction.byteLength() > 3 'tooFine'
-		fraction = fraction.sliceBytes(0, endPos: 3).clone()
-	end 'tooFine'
+	if fraction.byteLength() > 3 then fraction = fraction.sliceBytes(0, endPos: 3).clone()
 	while fraction.byteLength() < 3 'pad'
 		fraction = "{fraction}0"
 	end 'pad'
 	let seconds = (parseNumber(whole) if whole != "" else table.Option.some(0 as Count))
 	let millis = parseNumber(fraction)
-	if not seconds.isSome() or not millis.isSome() 'bad'
-		return table.Option.none
-	end 'bad'
+	if not seconds.isSome() or not millis.isSome() then return table.Option.none
 	let total = try seconds.unwrap() * millisPerSecond + millis.unwrap() otherwise return table.Option.none
-	if total == 0 'zero'
-		return table.Option.none
-	end 'zero'
+	if total == 0 then return table.Option.none
 	return table.Option.some(total)
 end 'secondsAsMillis'
 
@@ -145,9 +135,7 @@ function refuseDebug(exe String, reason String) returns ExitCode
 end 'refuseDebug'
 
 function debugWith(reader mxdbg.MxdbgReader, args CommandNames) returns ExitCode
-	if args[1] == symbolizeFlag 'symbolize'
-		return symbolizeOffsets(reader, args: args)
-	end 'symbolize'
+	if args[1] == symbolizeFlag then return symbolizeOffsets(reader, args: args)
 	return dumpInfo(reader, args: args)
 end 'debugWith'
 
@@ -177,9 +165,7 @@ function sidecarWalkFault(exe String) returns table.Option with String
 end 'sidecarWalkFault'
 
 function walkFault(reader mxdbg.MxdbgReader) returns table.Option with String
-	if reader.typeCount() == 0 'noTypes'
-		return table.Option.some("the sidecar describes no type")
-	end 'noTypes'
+	if reader.typeCount() == 0 then return table.Option.some("the sidecar describes no type")
 	var next = 0 as Count
 	for i in 0 upto reader.functionCount() 'functions'
 		if reader.funcLocalFirst(i) != next 'apart'
@@ -224,9 +210,7 @@ function codeOfImage(image ByteArray, reader mxdbg.MxdbgReader) returns table.Op
 		end 'placed'
 	end 'pe'
 	let finish = try start + bytes otherwise return table.Option.none
-	if finish > image.count() 'short'
-		return table.Option.none
-	end 'short'
+	if finish > image.count() then return table.Option.none
 	var code = ByteArray.create(0)
 	for i in start upto finish 'bytes'
 		code.push(image[i])
@@ -280,9 +264,7 @@ function littleEndian(image ByteArray, at Count, bytes Count) returns Count
 	while i > 0 'bytes'
 		i = i - 1
 		let place = sumCounts(at, b: i)
-		if place >= image.count() 'past'
-			return 0
-		end 'past'
+		if place >= image.count() then return 0
 		v = try (v shl debugByteBits) or (image[place] as Count) otherwise panic("debug: a word past 64 bits")
 	end 'bytes'
 	return v
@@ -315,9 +297,7 @@ end 'unparsedOffset'
 // parseCodeOffset is the code offset spelled: a number, or a fault line's address, which the image's base and the place of
 // its code take it to.
 function parseCodeOffset(reader mxdbg.MxdbgReader, spelled String) returns table.Option with Count
-	if not hasPrefix(spelled, prefix: ripPrefix) 'offset'
-		return parseNumber(spelled)
-	end 'offset'
+	if not hasPrefix(spelled, prefix: ripPrefix) then return parseNumber(spelled)
 	var address = 0 as Count
 	var textRva = 0 as Count
 	match consumes parseNumber(spelled.sliceBytes(ripPrefix.byteLength(), endPos: spelled.byteLength())) 'address'
@@ -357,9 +337,7 @@ function parseNumber(spelled String) returns table.Option with Count
 		radix = hexRadix
 		at = hexPrefix.byteLength()
 	end 'hex'
-	if at >= spelled.byteLength() 'empty'
-		return table.Option.none
-	end 'empty'
+	if at >= spelled.byteLength() then return table.Option.none
 	var value = 0 as Count
 	for i in at upto spelled.byteLength() 'digits'
 		let c = spelled.byteAt(i)
@@ -371,9 +349,7 @@ function parseNumber(spelled String) returns table.Option with Count
 		end 'lower' else if c >= upperA and c <= upperF 'upper'
 			digit = sumCounts((c - upperA) as Count, b: letterDigitBase)
 		end 'upper'
-		if digit >= radix 'notDigit'
-			return table.Option.none
-		end 'notDigit'
+		if digit >= radix then return table.Option.none
 		value = try value * radix + digit otherwise return table.Option.none
 	end 'digits'
 	return table.Option.some(value)
@@ -383,9 +359,7 @@ end 'parseNumber'
 // code is in, innermost first, `  inlined leaf called at app.maxon:40:3`.
 function symbolized(reader mxdbg.MxdbgReader, offset Count) returns String
 	let fn = reader.functionAt(offset)
-	if not fn.isSome() 'outside'
-		return "{hexOffset(offset)}  <no line>\n"
-	end 'outside'
+	if not fn.isSome() then return "{hexOffset(offset)}  <no line>\n"
 	let f = fn.unwrap()
 	var line = "<no line>"
 	match reader.rowAt(f, offset: offset) 'row'
@@ -400,9 +374,7 @@ function symbolized(reader mxdbg.MxdbgReader, offset Count) returns String
 		out.append("  inlined {reader.siteName(s)} called at {reader.place(reader.siteCallFile(s), line: reader.siteCallLine(s), column: reader.siteCallColumn(s))}\n".toByteArray())
 		let parent = reader.siteParent(s)
 		site = table.Option.none
-		if parent != mxdbg.MxdbgNoInlineSite 'nested'
-			site = table.Option.some(parent as Count)
-		end 'nested'
+		if parent != mxdbg.MxdbgNoInlineSite then site = table.Option.some(parent as Count)
 	end 'sites'
 	return String.from(out)
 end 'symbolized'
@@ -445,9 +417,7 @@ function dumpInfo(reader mxdbg.MxdbgReader, args CommandNames) returns ExitCode
 		end 'unknown'
 		sections.push(args[i].clone())
 	end 'named'
-	if sections.count() == 0 'all'
-		sections = dumpSectionNames()
-	end 'all'
+	if sections.count() == 0 then sections = dumpSectionNames()
 	var out = ByteArray.create(0)
 	for i in 0 upto sections.count() 'sections'
 		out.append(dumpSection(reader, name: sections[i]).toByteArray())
@@ -471,9 +441,7 @@ end 'dumpSectionNames'
 function isDumpSection(name String) returns bool
 	let names = dumpSectionNames()
 	for i in 0 upto names.count() 'names'
-		if names[i] == name 'known'
-			return true
-		end 'known'
+		if names[i] == name then return true
 	end 'names'
 	return false
 end 'isDumpSection'
@@ -510,9 +478,7 @@ function dumpSection(reader mxdbg.MxdbgReader, name String) returns String
 		out.append("  inline sites ({reader.siteCount()}):\n".toByteArray())
 		for i in 0 upto reader.siteCount() 'sites'
 			var parent = ""
-			if reader.siteParent(i) != mxdbg.MxdbgNoInlineSite 'nested'
-				parent = "  in [{reader.siteParent(i)}]"
-			end 'nested'
+			if reader.siteParent(i) != mxdbg.MxdbgNoInlineSite then parent = "  in [{reader.siteParent(i)}]"
 			out.append("    [{i}] {reader.siteName(i)}  called at {reader.place(reader.siteCallFile(i), line: reader.siteCallLine(i), column: reader.siteCallColumn(i))}{parent}  origin={mxdbg.mxdbgOriginName(reader.siteOrigin(i))}\n".toByteArray())
 		end 'sites'
 		out.append("  inline ranges ({reader.rangeCount()}):\n".toByteArray())
@@ -548,24 +514,16 @@ function localLine(reader mxdbg.MxdbgReader, k Count, arch ast.TargetArch) retur
 		place = backend.registerName(arch, number: try value as Count otherwise panic("debug: a register below 0"))
 	end 'register'
 	var marks = ""
-	if (reader.localFlags(k) and mxdbg.MxdbgLocalFlagIndirect) != 0 'indirect'
-		marks = " *"
-	end 'indirect'
-	if (reader.localFlags(k) and mxdbg.MxdbgLocalFlagSecondWord) != 0 'second'
-		marks = "{marks} (second word)"
-	end 'second'
-	if (reader.localFlags(k) and mxdbg.MxdbgLocalFlagByRef) != 0 'byRef'
-		marks = "{marks} (by reference)"
-	end 'byRef'
+	if (reader.localFlags(k) and mxdbg.MxdbgLocalFlagIndirect) != 0 then marks = " *"
+	if (reader.localFlags(k) and mxdbg.MxdbgLocalFlagSecondWord) != 0 then marks = "{marks} (second word)"
+	if (reader.localFlags(k) and mxdbg.MxdbgLocalFlagByRef) != 0 then marks = "{marks} (by reference)"
 	return "        {reader.localName(k)}  [{hexOffset(reader.localStart(k))}, {hexOffset(reader.localEnd(k))})  {place}{marks}  : {reader.typeName(reader.localType(k) as Count)}\n"
 end 'localLine'
 
 // typeLines are a type and its fields as maxon's dump has them: the element of an array first, then each field at its offset.
 function typeLines(reader mxdbg.MxdbgReader, i Count) returns String
 	var signed = ""
-	if (reader.typeFlags(i) and mxdbg.MxdbgTypeFlagSigned) != 0 'signed'
-		signed = " signed"
-	end 'signed'
+	if (reader.typeFlags(i) and mxdbg.MxdbgTypeFlagSigned) != 0 then signed = " signed"
 	var out = ByteArray.create(0)
 	out.append("    [{i}] {reader.typeName(i)}  {mxdbg.mxdbgTypeKindName(reader.typeKind(i))}{signed}  size={reader.typeSize(i)} align={reader.typeAlign(i)}  fields={reader.typeFieldCount(i)}\n".toByteArray())
 	if reader.typeElement(i) != mxdbg.MxdbgNoElementType 'element'
@@ -579,9 +537,7 @@ end 'typeLines'
 
 // typeNameHeld is the name of the type i, marked where its entry is of a record held in place among its holder's words.
 function typeNameHeld(reader mxdbg.MxdbgReader, i Count) returns String
-	if mxdbg.mxdbgTypeKindIsInPlace(reader.typeKind(i)) 'inPlace'
-		return "{reader.typeName(i)} (in place)"
-	end 'inPlace'
+	if mxdbg.mxdbgTypeKindIsInPlace(reader.typeKind(i)) then return "{reader.typeName(i)} (in place)"
 	return reader.typeName(i)
 end 'typeNameHeld'
 
@@ -599,12 +555,8 @@ end 'archOfTriple'
 // lineFlagTags are the flags of a row as maxon's dump spells them.
 function lineFlagTags(flags mxdbg.MxdbgIndex) returns String
 	var tags = ""
-	if (flags and mxdbg.MxdbgLineFlagStatement) != 0 'statement'
-		tags = "statement"
-	end 'statement'
-	if (flags and mxdbg.MxdbgLineFlagLineEntry) != 0 'entry'
-		tags = "line-entry" if tags == "" else "{tags}, line-entry"
-	end 'entry'
+	if (flags and mxdbg.MxdbgLineFlagStatement) != 0 then tags = "statement"
+	if (flags and mxdbg.MxdbgLineFlagLineEntry) != 0 then tags = "line-entry" if tags == "" else "{tags}, line-entry"
 	return "" if tags == "" else "  [{tags}]"
 end 'lineFlagTags'
 
@@ -653,9 +605,7 @@ function functionSource(p ast.Project, ms ast.ModuleState, fid ast.FuncID) retur
 	end 'instance'
 	let module = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: origin).module
 	let node = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: origin).nodeID
-	if module < 0 or node == 0 or p.modules[ast.modIndex(module)].files.count() == 0 'synthetic'
-		return SourceRange.none()
-	end 'synthetic'
+	if module < 0 or node == 0 or p.modules[ast.modIndex(module)].files.count() == 0 then return SourceRange.none()
 	let m = ast.modIndex(module)
 	let file = ast.findFileIndex(p.modules[m].files, offset: p.modules[m].tree.startOf(node))
 	return declaredSource(p.modules[m].tree.text, module: module, start: p.modules[m].tree.startOf(node) as Count, fileEnd: p.modules[m].files[file].endOff as Count)
@@ -670,14 +620,10 @@ function declaredSource(text String, module diag.ModuleID, start Count, fileEnd 
 	let lineEnd = endOfLine(text, at: lineStart, finish: fileEnd)
 	let tabs = indentOf(text, at: lineStart, lineEnd: lineEnd)
 	let content = afterModifiers(text, at: try lineStart + tabs otherwise panic("debug: a line past memory"), lineEnd: lineEnd)
-	if not isFunctionHeader(text, at: content) 'notDeclared'
-		return SourceRange.none()
-	end 'notDeclared'
+	if not isFunctionHeader(text, at: content) then return SourceRange.none()
 	let after = try lineEnd + 1 otherwise panic("debug: a line past memory")
 	var finish = bodyEnd(text, after: after, finish: fileEnd, tabs: tabs)
-	if finish == after 'noEnd'
-		finish = fileEnd
-	end 'noEnd'
+	if finish == after then finish = fileEnd
 	return SourceRange.make(module, start: try lineStart as diag.U32 otherwise panic("debug: an offset past 32 bits"), finish: try finish as diag.U32 otherwise panic("debug: an offset past 32 bits"))
 end 'declaredSource'
 
@@ -699,18 +645,14 @@ function verifyFunctionSpans(p ast.Project, ms ast.ModuleState, f ir.IrFunction,
 	end 'kept'
 	for b in 0 upto f.bodies.count() 'bodies'
 		var body = functionSource(p, ms: ms, fid: f.bodies[b].decl)
-		if not body.held 'closure'
-			body = own.clone()
-		end 'closure'
+		if not body.held then body = own.clone()
 		verifyFunctionSpans(p, ms: ms, f: f.bodies[b], own: body)
 	end 'bodies'
 end 'verifyFunctionSpans'
 
 // verifySpan holds one span of f to the source it is in: own for its own body's, and sources[s] for site s's.
 function verifySpan(p ast.Project, f ir.IrFunction, own SourceRange, sources SourceRangeList, span ir.Word, what String)
-	if span == ir.noSpan or p.modules[ast.modIndex(ir.spanModule(span))].files.count() == 0 'unplaced'
-		return
-	end 'unplaced'
+	if span == ir.noSpan or p.modules[ast.modIndex(ir.spanModule(span))].files.count() == 0 then return
 	let field = ir.spanSite(span)
 	let inlined = field != ir.ownBody
 	let held = sources[ir.pred(field)].held if inlined else own.held

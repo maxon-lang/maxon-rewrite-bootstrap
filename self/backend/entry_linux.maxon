@@ -76,9 +76,7 @@ function emitLinuxEntry(mutates u CodeUnit, count bool)
 	emitSignalStack(u)
 	emitFaultActions(u)
 	u.asm.callSymbol(runMainSymbol)
-	if count 'leaks'
-		callRuntime(u, entry: ir.Rt.rtCheckLeaks, arg: resultWord())
-	end 'leaks'
+	if count then callRuntime(u, entry: ir.Rt.rtCheckLeaks, arg: resultWord())
 	u.asm.mov(rdi, src: resultWord())
 	stubSyscall(u, number: linuxSysExitGroup)
 	emitStubPanic(u, at: unpublished, message: tlsUnpublished)

@@ -10,13 +10,9 @@ export function arrange(mutates xs Array with T, mutates source Array with Count
 		try taken.set(source[t], value: true) otherwise panic("table: an order that names an element past the end of its list")
 	end 'listed'
 	for k in 0 upto xs.count() 'unlisted'
-		if not (try taken.get(k) otherwise panic("table: an element past the end of its flags")) 'dropped'
-			source.push(k)
-		end 'dropped'
+		if not (try taken.get(k) otherwise panic("table: an element past the end of its flags")) then source.push(k)
 	end 'unlisted'
-	if source.count() != xs.count() 'twice'
-		panic("table: an order that names an element twice")
-	end 'twice'
+	if source.count() != xs.count() then panic("table: an order that names an element twice")
 	for start in 0 upto source.count() 'cycles'
 		var at = start
 		var from = source[at]

@@ -20,9 +20,7 @@ end 'declaredExtendedType'
 
 // extendedType is the type an extension extends, or none after it reported why it extends nothing.
 function extendedType(mutates c Checker, p ast.Project, ms ast.ModuleState, xd ast.ExtensionDecl, mutates errs diag.ErrorList) returns ast.TypeID
-	if xd.isInt 'integer'
-		return p.builtins.anon64Ty
-	end 'integer'
+	if xd.isInt then return p.builtins.anon64Ty
 	let name = ast.typeRefName(ms.tree(), id: xd.target)
 	let off = offsetOf(c, p: p, ms: ms, node: xd.target)
 	match consumes ast.nodeDecl(p, ms: ms, node: xd.target as Count) 'bound'
@@ -30,18 +28,10 @@ function extendedType(mutates c Checker, p ast.Project, ms ast.ModuleState, xd a
 		none then break
 	end 'bound'
 	let unqualified = ms.tree().listLen(ast.typeRefQualifierRef(ms.tree(), id: xd.target)) == 0
-	if unqualified and name == "bool" 'boolean'
-		return p.builtins.boolTy
-	end 'boolean'
-	if unqualified and name == "String" 'string'
-		return p.builtins.stringTy
-	end 'string'
-	if unqualified and name == "Character" 'character'
-		return p.builtins.characterTy
-	end 'character'
-	if unqualified and name == "float" 'float'
-		return p.builtins.anonFloatTy
-	end 'float'
+	if unqualified and name == "bool" then return p.builtins.boolTy
+	if unqualified and name == "String" then return p.builtins.stringTy
+	if unqualified and name == "Character" then return p.builtins.characterTy
+	if unqualified and name == "float" then return p.builtins.anonFloatTy
 	failUnknownType(c, p: p, ms: ms, tr: xd.target, errs: errs)
 	return ast.noType
 end 'extendedType'
@@ -113,9 +103,7 @@ end 'addExtensionMethod'
 function declareExtension(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, xd ast.ExtensionDecl, mutates declared ast.FuncIDList, mutates errs diag.ErrorList)
 	let mark = errs.count()
 	let nt = extendedType(c, p: p, ms: ms, xd: xd, errs: errs)
-	if failedSince(errs, mark: mark) 'failed'
-		return
-	end 'failed'
+	if failedSince(errs, mark: mark) then return
 	bindExtensionParams(c, p: p, ms: ms, xd: xd, nt: nt)
 	if ast.typeKind(ms.types, reads: p.types, t: nt) == ast.TypeKind.interfaceTy 'ofInterface'
 		declareInterfaceExtension(c, p: p, ms: ms, xd: xd, iface: nt, declared: declared, errs: errs)
@@ -124,21 +112,15 @@ function declareExtension(mutates c Checker, p ast.Project, mutates ms ast.Modul
 	let key = ast.extensionKey(p, ms: ms, t: nt).unwrap()
 	let interfaces = conformedInterfaces(c, p: p, ms: ms, interfaces: xd.conforms, capabilities: false, selfTy: nt, errs: errs)
 	var conditions = ast.ParamBoundList.create(0)
-	if interfaces.count() > 0 'conditional'
-		conditions = extensionConditions(c, p: p, ms: ms, xd: xd, errs: errs)
-	end 'conditional'
+	if interfaces.count() > 0 then conditions = extensionConditions(c, p: p, ms: ms, xd: xd, errs: errs)
 	for iface in interfaces 'conforms'
 		ms.tables.pushExtConform(ast.ExtConform.make(key, iface: iface, site: xd.id, conditions: conditions.clone()))
 	end 'conforms'
-	if failedSince(errs, mark: mark) 'badConforms'
-		return
-	end 'badConforms'
+	if failedSince(errs, mark: mark) then return
 	let familySelf = familySelfParam(c, p: p, ms: ms, xd: xd, family: nt)
 	for i in 0 upto xd.methods.count() 'methods'
 		var owner = nt
-		if xd.methods[i].isStatic and familySelf != ast.noType 'static'
-			owner = familySelf
-		end 'static'
+		if xd.methods[i].isStatic and familySelf != ast.noType then owner = familySelf
 		addExtensionMethod(c, p: p, ms: ms, xd: xd, method: xd.methods[i].clone(), nt: owner, key: key, declared: declared, errs: errs)
 	end 'methods'
 end 'declareExtension'
@@ -162,16 +144,12 @@ end 'extensionConditions'
 // it to the family's full type, and one through a typealias of the family to the alias, so that `Port.fromString(text)`
 // returns a `Port`. The parameter is bounded by the family alone, so the body converts into it with `as` and does no more.
 function familySelfParam(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, xd ast.ExtensionDecl, family ast.TypeID) returns ast.TypeID
-	if not isFamilyType(p, t: family) 'other'
-		return ast.noType
-	end 'other'
+	if not isFamilyType(p, t: family) then return ast.noType
 	var hasStatic = false
 	for i in 0 upto xd.methods.count() 'methods'
 		hasStatic = hasStatic or xd.methods[i].isStatic
 	end 'methods'
-	if not hasStatic 'none'
-		return ast.noType
-	end 'none'
+	if not hasStatic then return ast.noType
 	let selfParam = ast.allocType(ms.types, module: c.modID, e: ast.TypeEntry.make(ast.TypeKind.typeParam, name: "Self"))
 	ms.types.lists[ast.typeList(ms.types, t: selfParam)][ast.typeIndex(ms.types, t: selfParam)].family = family
 	return selfParam
@@ -208,12 +186,8 @@ export function checkExtensionConformances(mutates c Checker, p ast.Project, mut
 			found(_) then break
 			absent then panic("the conformance of an extension of {ast.typeName(ms.types, reads: p.types, t: entry.owner)} is not seen from its own module")
 		end 'source'
-		if failedSince(errs, mark: mark) 'ambiguous'
-			continue 'each'
-		end 'ambiguous'
-		if not requireOnceInModule(c, p: p, ms: ms, index: i, errs: errs) 'twice'
-			continue 'each'
-		end 'twice'
+		if failedSince(errs, mark: mark) then continue 'each'
+		if not requireOnceInModule(c, p: p, ms: ms, index: i, errs: errs) then continue 'each'
 		var lacks = Shortfall.new()
 		checkInterface(c, p: p, ms: ms, site: entry.site, nt: entry.owner, iface: entry.iface, conditions: entry.conditions, lacks: lacks, errs: errs)
 		failIncomplete(c, p: p, ms: ms, site: entry.site, typeName: ast.typeName(ms.types, reads: p.types, t: entry.owner), lacks: lacks, errs: errs)
@@ -271,17 +245,11 @@ end 'verifyExtensionStatic'
 // bodyDeclaresValue is whether the declaration of the type owner has a field, a case or a static let of that name.
 function bodyDeclaresValue(p ast.Project, ms ast.ModuleState, owner ast.TypeID, name String) returns bool
 	let entry = ast.typeEntry(ms.types, reads: p.types, t: owner)
-	if entry.findField(name).isSome() or entry.findCase(name).isSome() 'member'
-		return true
-	end 'member'
-	if not entry.hasDecl 'undeclared'
-		return false
-	end 'undeclared'
+	if entry.findField(name).isSome() or entry.findCase(name).isSome() then return true
+	if not entry.hasDecl then return false
 	let statics = ast.moduleDecl(p, ref: entry.decl).staticLets()
 	for i in 0 upto statics.count() 'each'
-		if statics[i].name == name 'hit'
-			return true
-		end 'hit'
+		if statics[i].name == name then return true
 	end 'each'
 	return false
 end 'bodyDeclaresValue'
@@ -315,14 +283,10 @@ export function declareExtensionAliases(mutates c Checker, p ast.Project, mutate
 end 'declareExtensionAliases'
 
 function declareAliasesOfExtension(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, xd ast.ExtensionDecl, mutates errs diag.ErrorList)
-	if xd.aliases.count() == 0 and xd.statics.count() == 0 'none'
-		return
-	end 'none'
+	if xd.aliases.count() == 0 and xd.statics.count() == 0 then return
 	let mark = errs.count()
 	var nt = extendedType(c, p: p, ms: ms, xd: xd, errs: errs)
-	if failedSince(errs, mark: mark) 'failed'
-		nt = ast.noType
-	end 'failed'
+	if failedSince(errs, mark: mark) then nt = ast.noType
 	var key = ast.noType
 	if nt != ast.noType 'extended'
 		bindExtensionParams(c, p: p, ms: ms, xd: xd, nt: nt)
@@ -351,9 +315,7 @@ end 'declareAliasesOfExtension'
 // extensionAliasKey is the type that the typealiases of an extension of nt are filed under, as its methods are: an interface
 // itself, whose associated types they name as its methods do, and the extension key of any other type.
 function extensionAliasKey(p ast.Project, ms ast.ModuleState, nt ast.TypeID) returns ast.TypeID
-	if ast.typeKind(ms.types, reads: p.types, t: nt) == ast.TypeKind.interfaceTy 'interface'
-		return nt
-	end 'interface'
+	if ast.typeKind(ms.types, reads: p.types, t: nt) == ast.TypeKind.interfaceTy then return nt
 	return ast.extensionKey(p, ms: ms, t: nt).unwrap()
 end 'extensionAliasKey'
 
@@ -401,9 +363,7 @@ end 'bindMemberRefs'
 function bindMemberRef(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, ref ast.MemberRef, mutates errs diag.ErrorList)
 	let off = ms.tree().startOf(ref.node)
 	let ownerName = ast.declName(p, ref: ref.owner)
-	if isHandleRef(p, ref: ref) 'handle'
-		return
-	end 'handle'
+	if isHandleRef(p, ref: ref) then return
 	if ast.declKindOf(p, ref: ref.owner) == ast.DeclKind.interfaceDecl 'interface'
 		checkFail(c.modID, off: off, code: diag.errUnknownType, msg: diag.unknownType("{ownerName}.{ref.member}"), errs: errs)
 		return
@@ -420,9 +380,7 @@ end 'bindMemberRef'
 // a type, so an interface names no owner.
 function isHandleRef(p ast.Project, ref ast.MemberRef) returns bool
 	let kind = ast.declKindOf(p, ref: ref.owner)
-	if ref.member == ast.serviceOwnerMember 'owner'
-		return kind == ast.DeclKind.typeDecl
-	end 'owner'
+	if ref.member == ast.serviceOwnerMember then return kind == ast.DeclKind.typeDecl
 	return ref.member == ast.serviceHandleMember and (kind == ast.DeclKind.typeDecl or kind == ast.DeclKind.interfaceDecl)
 end 'isHandleRef'
 

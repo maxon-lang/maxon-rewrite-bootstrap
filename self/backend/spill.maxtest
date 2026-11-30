@@ -44,16 +44,12 @@ function spillUnder(label String, mutates fn MirFunction, convs Conventions) ret
 		panic("{label}: refused with E5001: {pressureRefusalMessage(result.refusals[0], place: label, target: "x64")}")
 	end 'refused'
 	let problems = verifyPressureUnder(fn, convs: convs)
-	if problems.count() > 0 'problems'
-		panic("{label}: {problems[0]}")
-	end 'problems'
+	if problems.count() > 0 then panic("{label}: {problems[0]}")
 	return result
 end 'spillUnder'
 
 function expectCount(label String, what String, got Count, want Count)
-	if got != want 'differs'
-		panic("{label}: {got} {what}, not {want}")
-	end 'differs'
+	if got != want then panic("{label}: {got} {what}, not {want}")
 end 'expectCount'
 
 // expectSpillCode requires a spilled function's spills and reloads, in all and on the hot path, and its restores.
@@ -119,9 +115,7 @@ function loopExpected(shape LoopShape) returns ExitCode
 	for j in 0 upto shape.idle 'idle'
 		sum = wrapAdd(sum, b: idleStart(j))
 	end 'idle'
-	if shape.coldUse 'coldUse'
-		sum = wrapAdd(sum, b: coldUseValue)
-	end 'coldUse'
+	if shape.coldUse then sum = wrapAdd(sum, b: coldUseValue)
 	return exitOf(sum)
 end 'loopExpected'
 
@@ -144,9 +138,7 @@ function mirShapedLoop(symbol String, shape LoopShape) returns MirFunction
 		idle.push(mirValue(fn, n: idleStart(j)))
 	end 'idle'
 	var coldValue = noMReg
-	if shape.coldUse 'coldValue'
-		coldValue = mirValue(fn, n: coldUseValue)
-	end 'coldValue'
+	if shape.coldUse then coldValue = mirValue(fn, n: coldUseValue)
 	let bound = mirValue(fn, n: spillIterations as FullRangeInt)
 	var args = MRegList.create(0)
 	args.push(mirConst(fn, value: 0))
@@ -217,17 +209,13 @@ function mirShapedLoop(symbol String, shape LoopShape) returns MirFunction
 	for j in 0 upto idle.count() 'idleSum'
 		total = mirAdd(fn, left: total, right: idle[j])
 	end 'idleSum'
-	if shape.coldUse 'coldSum'
-		total = mirAdd(fn, left: total, right: coldValue)
-	end 'coldSum'
+	if shape.coldUse then total = mirAdd(fn, left: total, right: coldValue)
 	mirReturnMasked(fn, value: total)
 	if (shape.call and shape.coldCall) or shape.coldUse 'coldBlock'
 		_ = fn.startBlock()
 		fn.blocks[cold as Count].likelihood = Likelihood.cold
 		var extra = mirConst(fn, value: 0)
-		if shape.call 'call'
-			extra = mirCallDouble(fn, value: i)
-		end 'call'
+		if shape.call then extra = mirCallDouble(fn, value: i)
 		if shape.coldUse 'use'
 			let junk = mirAdd(fn, left: coldValue, right: coldValue)
 			let none = mirDef(fn, form: chooseAndRegImm(0), b: junk, c: noMReg, imm: 0)
@@ -255,9 +243,7 @@ end 'mirShapedLoop'
 // nextAcc is the accumulator whose half accumulator j adds: the next one, the first after the last.
 function nextAcc(j Count, accs Count) returns Count
 	let next = nextOf(j)
-	if next == accs 'wrap'
-		return 0
-	end 'wrap'
+	if next == accs then return 0
 	return next
 end 'nextAcc'
 
@@ -271,9 +257,7 @@ end 'nextOf'
 
 // accRead is the current value of accumulator j: its register, or a reload of its slot.
 function accRead(mutates fn MirFunction, current MRegList, j Count, registers Count) returns MReg
-	if j < registers 'register'
-		return current[j]
-	end 'register'
+	if j < registers then return current[j]
 	let v = mirGpr(fn)
 	fn.emit(newReload(v, slot: try (j - registers) as SpillSlot otherwise panic("a slot below 0")))
 	return v
@@ -293,15 +277,11 @@ function runSpilledLoop(mutates p ast.Project, label String, shape LoopShape, sp
 	let entry = addFunction(p, name: "main", errTy: ast.noType)
 	var fn = mirShapedLoop(ast.funcLinkName(p, fid: entry), shape: shape)
 	var convs = Conventions.make(ast.Target.windowsX64())
-	if shape.keepsNothing 'nothing'
-		convs = Conventions.keeping(ast.Target.windowsX64(), calleeSaved: 0)
-	end 'nothing'
+	if shape.keepsNothing then convs = Conventions.keeping(ast.Target.windowsX64(), calleeSaved: 0)
 	let result = spillUnder(label, fn: fn, convs: convs)
 	expectSpillCode(label, fn: fn, spills: spills, reloads: reloads, hotSpills: hotSpills, hotReloads: hotReloads, restores: restores)
 	var fns = oneMir(fn)
-	if shape.call 'callee'
-		fns.push(mirDouble())
-	end 'callee'
+	if shape.call then fns.push(mirDouble())
 	runSpilledMir(p, fns: fns, entry: entry, name: "minimaxon_spill_{label}.exe", expectedCode: loopExpected(shape))
 	return result
 end 'runSpilledLoop'
@@ -311,9 +291,7 @@ function refusalOfShape(label String, shape LoopShape) returns PressureRefusal
 	var fn = mirShapedLoop("refused", shape: shape)
 	var s = Spiller.new(ast.Target.windowsX64())
 	let result = spillFunction(fn, s: s, rule: HotLoops.refuse)
-	if result.refusals.count() != 1 'one'
-		panic("{label}: {result.refusals.count()} refusals, not one")
-	end 'one'
+	if result.refusals.count() != 1 then panic("{label}: {result.refusals.count()} refusals, not one")
 	return result.refusals[0].clone()
 end 'refusalOfShape'
 
@@ -377,9 +355,7 @@ function testSpillRefusal(mutates p ast.Project)
 	expectCount("press", what: "values that must go", got: r.needed, want: 6)
 	let text = pressureRefusalMessage(r, place: "press.maxon:3", target: "x64")
 	let want = "the loop at press.maxon:3 needs 5 more register(s) than are available: 19 values must be held in general-purpose registers at once inside this loop, but x64 has only 14; remove 6 of them from the loop, for example by holding them in an array that the loop indexes"
-	if text != want 'message'
-		panic("press: the message is '{text}'")
-	end 'message'
+	if text != want then panic("press: the message is '{text}'")
 	let short = refusalOfShape("press5", shape: LoopShape.make(16, memory: 5, idle: 0))
 	expectCount("press5", what: "values that must go", got: short.needed, want: 1)
 	// With six in memory it fits, and spilling adds nothing to the spill code written by hand: six stores before the
@@ -695,9 +671,7 @@ function testSpillScale()
 	var fn = mirScale(scaleSegments, straight: scaleStraight)
 	var s = Spiller.new(ast.Target.windowsX64())
 	let result = spillFunction(fn, s: s, rule: HotLoops.refuse)
-	if result.refusals.count() > 0 'refused'
-		panic("scale: refused")
-	end 'refused'
+	if result.refusals.count() > 0 then panic("scale: refused")
 	// Each segment's straight-line code holds six values over the pool, which cost a store and a reload each; a round
 	// that spills them all and one that finds nothing left are all it takes.
 	let over = try scaleStraight - x64Pool otherwise panic("a pool past the values")
@@ -705,9 +679,7 @@ function testSpillScale()
 	expectCount("scale", what: "reloads", got: result.reloads, want: scaleSegments * over)
 	expectCount("scale", what: "rounds", got: result.rounds, want: 2)
 	let problems = verifyPressureUnder(fn, convs: s.convs)
-	if problems.count() > 0 'problems'
-		panic("scale: {problems[0]}")
-	end 'problems'
+	if problems.count() > 0 then panic("scale: {problems[0]}")
 end 'testSpillScale'
 
 // A panic's message in a cold block, built of interpolated calls while the strings of the earlier ones are live, panicked

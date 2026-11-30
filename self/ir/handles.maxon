@@ -24,9 +24,7 @@ function handleTable(p ast.Project, mutates ms ast.ModuleState, module diag.Modu
 		ambiguous(first, second) then pushInstanceError(p, module: module, site: site, code: diag.errAmbiguousConformance, message: ast.ambiguousConformanceText(p, from: module, typeName: stateName, ifaceName: ifaceName, first: first, second: second), errs: errs)
 		absent then pushInstanceError(p, module: module, site: site, code: diag.errTypeMismatch, message: diag.notConforming(stateName, iface: ifaceName), errs: errs)
 	end 'source'
-	if errs.count() > mark 'refused'
-		return table.Option.none
-	end 'refused'
+	if errs.count() > mark then return table.Option.none
 	let origin = ast.typeEntry(ms.types, reads: p.types, t: state).effectiveOrigin()
 	let declaring = ast.declaringModuleIn(ms.types, reads: p.types, t: state)
 	let ifaceLink = ast.typeLinkNameIn(p, tt: ms.types, reads: p.types, t: iface)
@@ -65,9 +63,7 @@ end 'handleTable'
 function stubReply(p ast.Project, mutates ms ast.ModuleState, sig ast.FuncID) returns ast.TypeID
 	let ret = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).retTy
 	let thrown = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).errTy
-	if (ret == ast.noType or ret == p.builtins.voidTy) and thrown == ast.noType 'none'
-		return p.builtins.voidTy
-	end 'none'
+	if (ret == ast.noType or ret == p.builtins.voidTy) and thrown == ast.noType then return p.builtins.voidTy
 	var args = ast.TypeIDList.create(0)
 	args.push(p.builtins.voidTy if ret == ast.noType else ret)
 	args.push(p.builtins.voidTy if thrown == ast.noType else thrown)
@@ -80,13 +76,9 @@ end 'stubReply'
 function interfaceSlot(p ast.Project, ms ast.ModuleState, handleTy ast.TypeID, sig ast.FuncID, kept bool) returns Count
 	let iface = ast.serviceState(ms.types, reads: p.types, t: handleTy)
 	let requirements = ast.requirementsOf(ms.types, reads: p.types, iface: iface).count()
-	if sig == ast.noFunc 'shutdown'
-		return requirements
-	end 'shutdown'
+	if sig == ast.noFunc then return requirements
 	let slot = ast.requirementSlot(ms.types, reads: p.types, iface: iface, sig: sig)
-	if kept 'keeps'
-		return slot
-	end 'keeps'
+	if kept then return slot
 	return try requirements + 1 + slot otherwise panic("ir: a table past a word")
 end 'interfaceSlot'
 
@@ -99,16 +91,12 @@ function lowerInterfaceSend(mutates l Lowerer, p ast.Project, mutates ms ast.Mod
 	popArgs(l, n: base)
 	let reply = stubReply(p, ms: ms, sig: c.info.fn)
 	var dst = noReg
-	if reply != p.builtins.voidTy and c.info.replyKept 'replies'
-		dst = newReg(l, kind: IrKind.kindManaged)
-	end 'replies'
+	if reply != p.builtins.voidTy and c.info.replyKept then dst = newReg(l, kind: IrKind.kindManaged)
 	let err = newReg(l, kind: IrKind.kindScalar)
 	var floats = 0 as FloatMask
 	for i in 0 upto c.info.paramSpecs.count() 'params'
 		let t = applyType(l, p: p, ms: ms, t: c.info.paramSpecs[i].ty)
-		if passesFloat(p, ms: ms, conv: c.info.paramSpecs[i].conv, t: t) 'float'
-			floats = floats or floatBit(i + 1)
-		end 'float'
+		if passesFloat(p, ms: ms, conv: c.info.paramSpecs[i].conv, t: t) then floats = floats or floatBit(i + 1)
 	end 'params'
 	let slot = interfaceSlot(p, ms: ms, handleTy: handleTy, sig: c.info.fn, kept: c.info.replyKept)
 	let call = l.b.callWitness(dst, conv: ReceiverConv.receiverLent, slot: slot, recv: box, args: args, err: err, sig: FloatSignature.make(floats, result: false))
@@ -121,9 +109,7 @@ function lowerInterfaceSend(mutates l Lowerer, p ast.Project, mutates ms ast.Mod
 	let stopped = failure(l, p: p, ms: ms, errorCase: 0 as Count, err: err, errDrop: ast.noType)
 	l.b.terminate(l.cur, t: newBranch(failed, ifTrue: stopped, ifFalse: ok))
 	l.cur = ok
-	if dst == noReg 'none'
-		return konst(l, value: 0 as Word)
-	end 'none'
+	if dst == noReg then return konst(l, value: 0 as Word)
 	return dst
 end 'lowerInterfaceSend'
 
@@ -140,13 +126,9 @@ end 'lowerInterfaceShutdown'
 // handleOf is the handle of the service's own type that recv, the receiver of a method of every handle, is or holds: an
 // interface handle's box holds it as its value.
 function handleOf(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg) returns Reg
-	if c.receiver == 0 'unwritten'
-		return recv
-	end 'unwritten'
+	if c.receiver == 0 then return recv
 	let handleTy = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: c.receiver))
-	if not ast.isInterfaceHandle(ms.types, reads: p.types, t: handleTy) 'own'
-		return recv
-	end 'own'
+	if not ast.isInterfaceHandle(ms.types, reads: p.types, t: handleTy) then return recv
 	let held = newReg(l, kind: IrKind.kindScalar)
 	emit(l, i: newLoadField(held, obj: recv, offset: ifaceValueOffset))
 	return held

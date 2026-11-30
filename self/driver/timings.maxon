@@ -130,9 +130,7 @@ end 'Timings'
 // compile that ran none.
 function phasesReport(title String, clock table.PhaseClock, names TimingNames) returns String
 	let whole = clock.total()
-	if whole == 0 'none'
-		return ""
-	end 'none'
+	if whole == 0 then return ""
 	var text = "\n{title}\n{row("phase", time: "ms", share: "%")}{rule()}"
 	for i in 0 upto clock.nanos.count() 'phases'
 		text = "{text}{row(names[i], time: millisText(clock.nanos[i]), share: shareText(clock.nanos[i], whole: whole))}"
@@ -143,9 +141,7 @@ end 'phasesReport'
 // rangesReport is the line for the time of the range analysis, which the verify stage's holds, or nothing for a compile
 // that ran none.
 function rangesReport(nanos Count, whole Count) returns String
-	if nanos == 0 'none'
-		return ""
-	end 'none'
+	if nanos == 0 then return ""
 	return "\n{row("ranges (within verify)", time: millisText(nanos), share: shareText(nanos, whole: whole))}"
 end 'rangesReport'
 
@@ -160,9 +156,7 @@ end 'timingNames'
 
 function isListed(listed TimeTotals, module Count) returns bool
 	for i in 0 upto listed.count() 'each'
-		if listed[i] == module 'same'
-			return true
-		end 'same'
+		if listed[i] == module then return true
 	end 'each'
 	return false
 end 'isListed'
@@ -175,9 +169,7 @@ end 'millisText'
 
 // shareText is the part of whole that nanos is, as a percentage to a tenth.
 function shareText(nanos Count, whole Count) returns String
-	if whole == 0 'empty'
-		return "0.0%"
-	end 'empty'
+	if whole == 0 then return "0.0%"
 	let scaled = try nanos * permilleOfWhole otherwise panic("driver: a time passes a word when its share is taken")
 	let permille = scaled / whole
 	return "{permille / permillePerPercent}.{permille mod permillePerPercent}%"
@@ -194,17 +186,13 @@ function rule() returns String
 end 'rule'
 
 function padRight(text String, width Count) returns String
-	if text.byteLength() >= width 'full'
-		return text.clone()
-	end 'full'
+	if text.byteLength() >= width then return text.clone()
 	let missing = try width - text.byteLength() otherwise panic("driver: a column is narrower than its text")
 	return "{text}{repeated(missing, unit: " ")}"
 end 'padRight'
 
 function padLeft(text String, width Count) returns String
-	if text.byteLength() >= width 'full'
-		return text.clone()
-	end 'full'
+	if text.byteLength() >= width then return text.clone()
 	let missing = try width - text.byteLength() otherwise panic("driver: a column is narrower than its text")
 	return "{repeated(missing, unit: " ")}{text}"
 end 'padLeft'

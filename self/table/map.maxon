@@ -127,16 +127,12 @@ export type StringMap uses V
 	export function find(key String, sets slot Count) returns bool
 		let cap = states.count()
 		slot = cap
-		if cap == 0 'empty'
-			return false
-		end 'empty'
+		if cap == 0 then return false
 		let mask = cap - 1
 		var idx = hashString(key) and mask
 		for _ in 0 upto cap 'probe'
 			let st = states[idx]
-			if st == SlotState.empty 'miss'
-				return false
-			end 'miss'
+			if st == SlotState.empty then return false
 			if st == SlotState.occupied and keys[idx] == key 'hit'
 				slot = idx
 				return true
@@ -155,25 +151,19 @@ export type StringMap uses V
 	// and valueAt.
 	export function get(key String) returns Option with V where V implements Copyable
 		var slot as Count
-		if self.find(key, slot: slot) 'hit'
-			return Option.some(vals.lendSlot(slot).clone())
-		end 'hit'
+		if self.find(key, slot: slot) then return Option.some(vals.lendSlot(slot).clone())
 		return Option.none
 	end 'get'
 
 	// getOr is a copy of the value of key, or of fallback where the map holds none.
 	export function getOr(key String, fallback V) returns V where V implements Copyable
 		var slot as Count
-		if self.find(key, slot: slot) 'hit'
-			return vals.lendSlot(slot).clone()
-		end 'hit'
+		if self.find(key, slot: slot) then return vals.lendSlot(slot).clone()
 		return fallback.clone()
 	end 'getOr'
 
 	function grow(mutates self, newCap Count) where V implements Droppable
-		if newCap == 0 'zero'
-			return
-		end 'zero'
+		if newCap == 0 then return
 		var nextStates = States.filled(newCap, value: SlotState.empty)
 		var nextKeys = Strings.filled(newCap, value: "")
 		var nextVals as __SlotArray with V
@@ -206,31 +196,23 @@ export type StringMap uses V
 			self.grow(cap + cap)
 		end 'needGrow'
 		let curCap = states.count()
-		if curCap == 0 'noCap'
-			return
-		end 'noCap'
+		if curCap == 0 then return
 		let mask = curCap - 1
 		var idx = hashString(key) and mask
 		var firstDeleted = curCap
 		for _ in 0 upto curCap 'probe'
 			let st = states[idx]
-			if st == SlotState.empty 'stop'
-				break 'probe'
-			end 'stop'
+			if st == SlotState.empty then break 'probe'
 			if st == SlotState.occupied and keys[idx] == key 'replace'
 				try vals.clearSlot(idx) otherwise panic("table: an occupied slot of a map holds no value")
 				vals.fillSlot(idx, value: value)
 				return
 			end 'replace'
-			if st == SlotState.deleted and firstDeleted == curCap 'mark'
-				firstDeleted = idx
-			end 'mark'
+			if st == SlotState.deleted and firstDeleted == curCap then firstDeleted = idx
 			idx = (try idx + 1 otherwise 0 as Count) and mask
 		end 'probe'
 		let target = firstDeleted if firstDeleted < curCap else idx
-		if states[target] == SlotState.empty 'bumpUsed'
-			used = try used + 1 otherwise used
-		end 'bumpUsed'
+		if states[target] == SlotState.empty then used = try used + 1 otherwise used
 		states[target] = SlotState.occupied
 		keys[target] = key.clone()
 		vals.fillSlot(target, value: value)
@@ -305,16 +287,12 @@ export type IntMap uses V
 	export function find(key Count, sets slot Count) returns bool
 		let cap = states.count()
 		slot = cap
-		if cap == 0 'empty'
-			return false
-		end 'empty'
+		if cap == 0 then return false
 		let mask = cap - 1
 		var idx = hashCount(key) and mask
 		for _ in 0 upto cap 'probe'
 			let st = states[idx]
-			if st == SlotState.empty 'miss'
-				return false
-			end 'miss'
+			if st == SlotState.empty then return false
 			if st == SlotState.occupied and keys[idx] == key 'hit'
 				slot = idx
 				return true
@@ -333,9 +311,7 @@ export type IntMap uses V
 	// what the map should have held, for the panic.
 	export function expect(key Count, what String) returns borrowed V
 		var slot as Count
-		if not self.find(key, slot: slot) 'missing'
-			panic("table: no {what} was recorded for key {key}")
-		end 'missing'
+		if not self.find(key, slot: slot) then panic("table: no {what} was recorded for key {key}")
 		return vals.lendSlot(slot)
 	end 'expect'
 
@@ -343,25 +319,19 @@ export type IntMap uses V
 	// and valueAt.
 	export function get(key Count) returns Option with V where V implements Copyable
 		var slot as Count
-		if self.find(key, slot: slot) 'hit'
-			return Option.some(vals.lendSlot(slot).clone())
-		end 'hit'
+		if self.find(key, slot: slot) then return Option.some(vals.lendSlot(slot).clone())
 		return Option.none
 	end 'get'
 
 	// getOr is a copy of the value of key, or of fallback where the map holds none.
 	export function getOr(key Count, fallback V) returns V where V implements Copyable
 		var slot as Count
-		if self.find(key, slot: slot) 'hit'
-			return vals.lendSlot(slot).clone()
-		end 'hit'
+		if self.find(key, slot: slot) then return vals.lendSlot(slot).clone()
 		return fallback.clone()
 	end 'getOr'
 
 	function grow(mutates self, newCap Count) where V implements Droppable
-		if newCap == 0 'zero'
-			return
-		end 'zero'
+		if newCap == 0 then return
 		var nextStates = States.filled(newCap, value: SlotState.empty)
 		var nextKeys = Counts.filled(newCap, value: 0 as Count)
 		var nextVals as __SlotArray with V
@@ -394,31 +364,23 @@ export type IntMap uses V
 			self.grow(cap + cap)
 		end 'needGrow'
 		let curCap = states.count()
-		if curCap == 0 'noCap'
-			return
-		end 'noCap'
+		if curCap == 0 then return
 		let mask = curCap - 1
 		var idx = hashCount(key) and mask
 		var firstDeleted = curCap
 		for _ in 0 upto curCap 'probe'
 			let st = states[idx]
-			if st == SlotState.empty 'stop'
-				break 'probe'
-			end 'stop'
+			if st == SlotState.empty then break 'probe'
 			if st == SlotState.occupied and keys[idx] == key 'replace'
 				try vals.clearSlot(idx) otherwise panic("table: an occupied slot of a map holds no value")
 				vals.fillSlot(idx, value: value)
 				return
 			end 'replace'
-			if st == SlotState.deleted and firstDeleted == curCap 'mark'
-				firstDeleted = idx
-			end 'mark'
+			if st == SlotState.deleted and firstDeleted == curCap then firstDeleted = idx
 			idx = (try idx + 1 otherwise 0 as Count) and mask
 		end 'probe'
 		let target = firstDeleted if firstDeleted < curCap else idx
-		if states[target] == SlotState.empty 'bumpUsed'
-			used = try used + 1 otherwise used
-		end 'bumpUsed'
+		if states[target] == SlotState.empty then used = try used + 1 otherwise used
 		states[target] = SlotState.occupied
 		keys[target] = key
 		vals.fillSlot(target, value: value)

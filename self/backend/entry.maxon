@@ -105,9 +105,7 @@ end 'emitGreenRoutines'
 // callRuntime calls an entry of the runtime by the internal convention with the word a register holds as its one
 // argument. The entries the stub calls take one word each: main's exit code, the thread's context or the message.
 function callRuntime(mutates u CodeUnit, entry ir.Rt, arg X64Register)
-	if arg != argWord() 'move'
-		u.asm.mov(argWord(), src: arg)
-	end 'move'
+	if arg != argWord() then u.asm.mov(argWord(), src: arg)
 	u.asm.callSymbol(ir.rtSymbol(entry))
 end 'callRuntime'
 
@@ -130,9 +128,7 @@ function emitEntry(mutates u CodeUnit, count bool)
 	let pastTheTeb = u.asm.newLabel()
 	emitTlsSetup(u, pastTheTeb: pastTheTeb)
 	u.asm.callSymbol(runMainSymbol)
-	if count 'leaks'
-		callRuntime(u, entry: ir.Rt.rtCheckLeaks, arg: resultWord())
-	end 'leaks'
+	if count then callRuntime(u, entry: ir.Rt.rtCheckLeaks, arg: resultWord())
 	u.asm.mov(x64WindowsHostArg(0), src: resultWord())
 	u.asm.callImport("ExitProcess")
 	u.asm.bind(pastTheTeb)
@@ -168,9 +164,7 @@ end 'emitTlsStore'
 function threadContextRegister() returns X64Register
 	let kept = x64InternalCalleeSaved() and x64WindowsHostCalleeSaved() and classMask(x64Arch, class: RegClass.gpr)
 	for r in 0 upto x64FirstVector 'registers'
-		if maskHas(kept, number: regNumOfCount(r)) 'kept'
-			return x64RegisterOf(regNumOfCount(r))
-		end 'kept'
+		if maskHas(kept, number: regNumOfCount(r)) then return x64RegisterOf(regNumOfCount(r))
 	end 'registers'
 	panic("backend: no general register that both conventions keep")
 end 'threadContextRegister'
@@ -200,9 +194,7 @@ function emitThreadRestores(mutates u CodeUnit)
 	var r = x64FirstVector as Count
 	while r > 0 'saved'
 		r = prevCount(r)
-		if maskHas(threadSaves(), number: regNumOfCount(r)) 'restore'
-			u.asm.pop(x64RegisterOf(regNumOfCount(r)))
-		end 'restore'
+		if maskHas(threadSaves(), number: regNumOfCount(r)) then u.asm.pop(x64RegisterOf(regNumOfCount(r)))
 	end 'saved'
 end 'emitThreadRestores'
 

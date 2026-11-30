@@ -231,26 +231,18 @@ function a64Allocated(mutates u CodeUnit, consumes f MirFunction)
 	let target = ast.Target.make(ast.TargetArch.arm64, system: ast.TargetSystem.linux)
 	var s = Spiller.under(Conventions.make(target))
 	let label = fn.symbol.clone()
-	if spillFunction(fn, s: s, rule: HotLoops.refuse).refusals.count() > 0 'refused'
-		panic("{label}: refused with E5001")
-	end 'refused'
+	if spillFunction(fn, s: s, rule: HotLoops.refuse).refusals.count() > 0 then panic("{label}: refused with E5001")
 	let problems = verifyPressureUnder(fn, convs: Conventions.make(target))
-	if problems.count() > 0 'problems'
-		panic("{label}: {problems[0]}")
-	end 'problems'
+	if problems.count() > 0 then panic("{label}: {problems[0]}")
 	var c = Colourer.new(ast.TargetArch.arm64)
 	_ = colourFunction(fn, s: s, c: c)
 	let wrong = checkColouring(fn, s: s, c: c)
-	if wrong.count() > 0 'wrong'
-		panic("{label}: {wrong[0]}")
-	end 'wrong'
+	if wrong.count() > 0 then panic("{label}: {wrong[0]}")
 	var lay = BlockLayout.new()
 	let before = u.asm.code.count()
 	encodeArm64Function(u, fn: fn, instance: false, start: functionAlignment, lay: lay)
 	let written = try u.asm.code.count() - before otherwise panic("{label}: the code shrank")
-	if written == 0 or written mod arm64WordBytes != 0 'words'
-		panic("{label}: encoded to no whole instruction words")
-	end 'words'
+	if written == 0 or written mod arm64WordBytes != 0 then panic("{label}: encoded to no whole instruction words")
 end 'a64Allocated'
 
 test 'arm64 machine ir'
@@ -328,7 +320,5 @@ test 'arm64 branch relaxation'
 	encodeArm64Ret(tail)
 	a64ExpectWords(u.asm.code, at: backAt, expected: tail, label: "the far b.eq")
 	let size = try backAt + tail.count() otherwise panic("the far function past memory")
-	if u.asm.code.count() != size 'length'
-		panic("the far function is {u.asm.code.count()} bytes, and {size} were expected")
-	end 'length'
+	if u.asm.code.count() != size then panic("the far function is {u.asm.code.count()} bytes, and {size} were expected")
 end 'arm64 branch relaxation'

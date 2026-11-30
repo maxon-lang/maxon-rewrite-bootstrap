@@ -138,7 +138,5 @@ test 'a relay whose handler sends many leaves its consumer without a bound'
 	if d.sendsPerHandler(serviceSender(7), to: 8) != 3 or queueBound(d, svc: 8, turn: turn).isSome() 'stated'
 		panic("the consumer of a relay whose handler sends three messages has a bound")
 	end 'stated'
-	if not queueBound(d, svc: 7, turn: turn).isSome() 'relay'
-		panic("the relay lost its own bound")
-	end 'relay'
+	if not queueBound(d, svc: 7, turn: turn).isSome() then panic("the relay lost its own bound")
 end 'a relay whose handler sends many leaves its consumer without a bound'

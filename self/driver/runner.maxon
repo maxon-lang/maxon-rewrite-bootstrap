@@ -30,14 +30,10 @@ type RunWidth
 	// running at once, or the default for the workers when that is 0.
 	static function of(workers Count, executables Count) returns RunWidth
 		var cap = executables
-		if cap == 0 'default'
-			cap = defaultExecutables(workers)
-		end 'default'
+		if cap == 0 then cap = defaultExecutables(workers)
 		var window = 0 as Count
 		window = try workers * testsPerWorker otherwise panic("test: more workers than memory")
-		if window < cap 'wider'
-			window = cap
-		end 'wider'
+		if window < cap then window = cap
 		return RunWidth{window: window, executables: cap}
 	end 'of'
 end 'RunWidth'
@@ -46,12 +42,8 @@ end 'RunWidth'
 // mostExecutables.
 function defaultExecutables(workers Count) returns Count
 	let half = workers / workersPerExecutable
-	if half < 1 'one'
-		return 1
-	end 'one'
-	if half > mostExecutables 'most'
-		return mostExecutables
-	end 'most'
+	if half < 1 then return 1
+	if half > mostExecutables then return mostExecutables
 	return half
 end 'defaultExecutables'
 
@@ -137,9 +129,7 @@ type SpecJob
 	// leftOutResult is the result of a test that the run leaves out: one that is run by hand is counted and named, one whose result
 	// is replayed has it, and any other is not counted.
 	function leftOutResult() returns TestResult
-		if byHand and not listed 'manual'
-			return TestResult.manual()
-		end 'manual'
+		if byHand and not listed then return TestResult.manual()
 		return match replayed 'replayed'
 			some(result) gives result.clone()
 			none gives TestResult.leftOut()
@@ -326,17 +316,11 @@ type CorpusTally
 		end 'failures'
 		let passed = try tests - failures.count() - unsupported - leftOut - byHand.count() otherwise panic("test: more failures than tests")
 		var manual = ""
-		if byHand.count() > 0 'byHand'
-			manual = ", {byHand.count()} manual, left out: {joinWith(byHand, separator: ", ")}"
-		end 'byHand'
+		if byHand.count() > 0 then manual = ", {byHand.count()} manual, left out: {joinWith(byHand, separator: ", ")}"
 		print("{passed} passed, {failures.count()} failed, {unsupported} not yet supported{manual}\n")
-		if copies > 1 'repeated'
-			print("{copies} runs of each, {failures.count()} failed runs\n")
-		end 'repeated'
+		if copies > 1 then print("{copies} runs of each, {failures.count()} failed runs\n")
 		slowest.report()
-		if failures.count() == 0 'clean'
-			return 0
-		end 'clean'
+		if failures.count() == 0 then return 0
 		return diagnosticsExitCode
 	end 'finish'
 end 'CorpusTally'
@@ -371,37 +355,27 @@ type Slowest
 
 	// note keeps the time of the test called name when it passed after a run of its executable.
 	function note(mutates self, name String, result TestResult)
-		if shown == 0 or result.outcome != TestOutcome.testPassed or result.runs == 0 'untimed'
-			return
-		end 'untimed'
+		if shown == 0 or result.outcome != TestOutcome.testPassed or result.runs == 0 then return
 		timings.push(TestTiming.make(name.clone(), runNanos: result.runNanos / result.runs, runs: result.runs, interpretedNanos: result.interpretedNanos))
 	end 'note'
 
 	// report prints the slowest tests, the one with the longest run first, with the time of a run in milliseconds, and, for a run
 	// that interpreted what it ran, the tests whose interpretation took longest and how many took over 2 and over 5 seconds.
 	function report()
-		if shown == 0 or timings.count() == 0 'none'
-			return
-		end 'none'
+		if shown == 0 or timings.count() == 0 then return
 		print("\nslowest tests, by milliseconds a run of the executable took (runs; milliseconds of the interpreter):\n")
 		self.list(false)
 		var over2 = 0 as Count
 		var over5 = 0 as Count
 		for slow in timings 'each'
-			if slow.interpretedNanos > overTwoSeconds 'two'
-				over2 = offsetBy(over2, by: 1)
-			end 'two'
-			if slow.interpretedNanos > overFiveSeconds 'five'
-				over5 = offsetBy(over5, by: 1)
-			end 'five'
+			if slow.interpretedNanos > overTwoSeconds then over2 = offsetBy(over2, by: 1)
+			if slow.interpretedNanos > overFiveSeconds then over5 = offsetBy(over5, by: 1)
 		end 'each'
 		var longest = 0 as Count
 		for slow in timings 'longest'
 			longest = maxCount(longest, b: slow.interpretedNanos)
 		end 'longest'
-		if longest == 0 'uninterpreted'
-			return
-		end 'uninterpreted'
+		if longest == 0 then return
 		print("\nslowest tests, by milliseconds the interpreter took (runs; milliseconds of the interpreter): {over2} over 2 s, {over5} over 5 s\n")
 		self.list(true)
 	end 'report'
@@ -421,9 +395,7 @@ type Slowest
 					found = true
 				end 'slower'
 			end 'each'
-			if not found 'all'
-				return
-			end 'all'
+			if not found then return
 			listed.push(at)
 			let slow = try timings.get(at) otherwise return
 			print("{millisText(slow.runNanos)} ms a run ({slow.runs}; {millisText(slow.interpretedNanos)})  {slow.name}\n")
@@ -485,9 +457,7 @@ type Board
 				sayStart(bench, index: index)
 				self.store(index, result: leftOutResult(bench.jobs[index]))
 			end 'leftOut' else if copiesOf(bench, index: index).copy > 1 'copy'
-				if runsAloneAt(bench, index: index) 'aloneCopy'
-					deferred.push(index)
-				end 'aloneCopy'
+				if runsAloneAt(bench, index: index) then deferred.push(index)
 			end 'copy' else if runsAlone(bench.jobs[index]) 'alone'
 				deferred.push(index)
 			end 'alone' else 'run'
@@ -503,9 +473,7 @@ type Board
 	// startDeferred starts the next test that runs alone, once nothing else is under way: no compile and no executable of another
 	// test goes on beside it, and the test after it waits for it to end.
 	function startDeferred(mutates self, bench frozen with Bench)
-		if next < results.count() or underWay > 0 or deferredAt >= deferred.count() 'busy'
-			return
-		end 'busy'
+		if next < results.count() or underWay > 0 or deferredAt >= deferred.count() then return
 		let index = deferred.get(deferredAt)
 		deferredAt = offsetBy(deferredAt, by: 1)
 		if copiesOf(bench, index: index).copy > 1 'copy'
@@ -551,9 +519,7 @@ type Board
 	// startCopies starts the copies after the first, which is at first, unless the program runs alone, which starts them in
 	// their turn. The first copy's compile is in compiles.
 	function startCopies(mutates self, bench frozen with Bench, first Count)
-		if runsAloneAt(bench, index: first) 'alone'
-			return
-		end 'alone'
+		if runsAloneAt(bench, index: first) then return
 		for k in 1 upto copiesOf(bench, index: first).copies 'copies'
 			self.startCopy(bench, index: offsetBy(first, by: k))
 		end 'copies'
@@ -562,9 +528,7 @@ type Board
 	// shareEnded keeps the result of the compile of the first copy of a repeated program, which ended without a run, for its other
 	// copies, and starts them.
 	function shareEnded(mutates self, bench frozen with Bench, index Count, result TestResult)
-		if copiesOf(bench, index: index).copies < 2 'single'
-			return
-		end 'single'
+		if copiesOf(bench, index: index).copies < 2 then return
 		compiles.insert(index, value: SharedCompile.ended(result.clone()))
 		self.startCopies(bench, first: index)
 	end 'shareEnded'
@@ -573,9 +537,7 @@ type Board
 	// it, and the count of the copies that use it.
 	function shareRun(mutates self, bench frozen with Bench, index Count, pending PendingRun)
 		let copies = copiesOf(bench, index: index).copies
-		if copies < 2 'single'
-			return
-		end 'single'
+		if copies < 2 then return
 		match pending 'pending'
 			corpus(value) then compiles.insert(index, value: SharedCompile.built(SharedExecutable.make(value.exe.clone(), expect: value.expect.clone())))
 			spec(_) then return
@@ -586,9 +548,7 @@ type Board
 	// endCopy counts the end of a copy that ran the executable of a repeated program, and deletes the executable with the last.
 	function endCopy(mutates self, bench frozen with Bench, index Count)
 		let first = copiesOf(bench, index: index).first
-		if not sharing.has(first) 'unshared'
-			return
-		end 'unshared'
+		if not sharing.has(first) then return
 		let left = try sharing.getOr(first, fallback: 0) - 1 otherwise 0 as Count
 		if left > 0 'others'
 			sharing.insert(first, value: left)
@@ -599,9 +559,7 @@ type Board
 	end 'endCopy'
 
 	function sayStart(bench frozen with Bench, index Count)
-		if bench.verbose 'say'
-			print(startLine(bench.jobs[index]))
-		end 'say'
+		if bench.verbose then print(startLine(bench.jobs[index]))
 	end 'sayStart'
 
 	// staged takes in what the compile of the test at index gave.
@@ -704,9 +662,7 @@ end 'Board'
 function earliestWaiting(waiting PendingRuns) returns Count
 	var at = 0 as Count
 	for i in 1 upto waiting.count() 'each'
-		if waiting[i].index() < waiting[at].index() 'earlier'
-			at = i
-		end 'earlier'
+		if waiting[i].index() < waiting[at].index() then at = i
 	end 'each'
 	return at
 end 'earliestWaiting'
@@ -860,9 +816,7 @@ function runCompiledProgram(bench frozen with Bench, consumes pending CorpusPend
 		result = interpretedAfter(result, compiled: pending.compiled, expect: pending.expect)
 	end 'interpreted'
 	var finished = Finished.make(result)
-	if not pending.shared 'own'
-		finished.left = discarded(pending.exe)
-	end 'own'
+	if not pending.shared then finished.left = discarded(pending.exe)
 	settleJob(bench, index: pending.index, finished: finished)
 end 'runCompiledProgram'
 
@@ -904,8 +858,6 @@ end 'keepingTimes'
 // doneBuilt is a test that is done once compiled, whose executable at exe is deleted where the compile made it (built).
 function doneBuilt(consumes result TestResult, exe String, built bool) returns Staged
 	var finished = Finished.make(result)
-	if built 'built'
-		finished.left = discarded(exe)
-	end 'built'
+	if built then finished.left = discarded(exe)
 	return Staged.done(finished)
 end 'doneBuilt'

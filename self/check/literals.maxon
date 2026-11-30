@@ -65,17 +65,13 @@ function checkArrayLit(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	let elemsRef = ast.collectionLitExprElemsRef(ms.tree(), id: e)
 	let given = expectedArgs(p, ms: ms, want: want, kind: ast.TypeKind.builtinArray)
 	var elems = Column.open("'value'")
-	if given.count() == 1 and given[0] != ast.noType 'stated'
-		elems = Column.fixedTo(given[0], label: "'value'")
-	end 'stated'
+	if given.count() == 1 and given[0] != ast.noType then elems = Column.fixedTo(given[0], label: "'value'")
 	for i in 0 upto ms.tree().listLen(elemsRef) 'each'
 		if not addToColumn(c, p: p, ms: ms, col: elems, node: ms.tree().listAt(elemsRef, index: i) as ast.NodeID, errs: errs) 'bad'
 			return ast.noType
 		end 'bad'
 	end 'each'
-	if not fitJoinedColumn(c, p: p, ms: ms, col: elems, ref: elemsRef, errs: errs) 'unjoined'
-		return ast.noType
-	end 'unjoined'
+	if not fitJoinedColumn(c, p: p, ms: ms, col: elems, ref: elemsRef, errs: errs) then return ast.noType
 	var args = ast.TypeIDList.create(0)
 	args.push(columnType(p, ms: ms, col: elems, wide: wide))
 	let origin = p.builtins.arrayOrigin
@@ -98,9 +94,7 @@ let mapInitName = "init"
 // mapBoundOffset is where a map literal's type arguments are refused where a key or a value does not satisfy the bounds of the
 // map: at its first key, as maxon places it, or at the literal where it has none.
 function mapBoundOffset(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID, keysRef diag.U32) returns diag.U32
-	if ms.tree().listLen(keysRef) == 0 'empty'
-		return offsetOf(c, p: p, ms: ms, node: e)
-	end 'empty'
+	if ms.tree().listLen(keysRef) == 0 then return offsetOf(c, p: p, ms: ms, node: e)
 	return exprOffset(c, p: p, ms: ms, node: ms.tree().listAt(keysRef, index: 0) as ast.NodeID)
 end 'mapBoundOffset'
 
@@ -140,9 +134,7 @@ function checkMapLit(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	args.push(columnType(p, ms: ms, col: values, wide: wide))
 	let off = mapBoundOffset(c, p: p, ms: ms, e: e, keysRef: keysRef)
 	let t = instantiateGeneric(c, p: p, ms: ms, off: off, orig: origin, args: args, errs: errs)
-	if t == ast.noType 'refused'
-		return ast.noType
-	end 'refused'
+	if t == ast.noType then return ast.noType
 	let init = methodNamed(p, ms: ms, t: t, name: mapInitName)
 	if init == ast.noFunc or not ast.funcEntry(ms.funcs, funcReads: p.funcs, f: init).isStatic 'noInit'
 		failAt(c, p: p, ms: ms, node: e, code: diag.errExpressionError, msg: "a map literal makes the standard library's '{ast.libraryMapName}' through its static '{mapInitName}', which it does not declare", errs: errs)
@@ -183,9 +175,7 @@ function checkRangeExpr(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 	for i in 0 upto rangeBounds 'bounds'
 		let bound = bounds[i]
 		let bt = checkExpecting(c, p: p, ms: ms, e: bound, want: specs[i].ty, errs: errs)
-		if bt == ast.noType 'failed'
-			return ast.noType
-		end 'failed'
+		if bt == ast.noType then return ast.noType
 		if not coerce(c, p: p, ms: ms, node: bound, at: exprOffset(c, p: p, ms: ms, node: bound), src: bt, target: specs[i].ty, wrong: Mismatch.argument(argumentLabel(specs[i].name), element: false), errs: errs) 'wrong'
 			return ast.noType
 		end 'wrong'
@@ -201,13 +191,9 @@ end 'checkRangeExpr'
 // addToColumn types an element and folds its type into the column, which gives whether it could.
 function addToColumn(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, mutates col Column, node ast.NodeID, mutates errs diag.ErrorList) returns bool
 	var wanted = col.ty
-	if not col.fixed and ast.isIntType(ms.types, reads: p.types, t: col.ty) 'integers'
-		wanted = ast.noType
-	end 'integers'
+	if not col.fixed and ast.isIntType(ms.types, reads: p.types, t: col.ty) then wanted = ast.noType
 	let t = checkExpecting(c, p: p, ms: ms, e: node, want: wanted, errs: errs)
-	if t == ast.noType 'failed'
-		return false
-	end 'failed'
+	if t == ast.noType then return false
 	let off = offsetOf(c, p: p, ms: ms, node: node)
 	if t == p.builtins.voidTy or t == p.builtins.neverTy 'noValue'
 		checkFail(c.modID, off: off, code: diag.errTypeMismatch, msg: "an element of a literal is an expression with no value", errs: errs)
@@ -277,9 +263,7 @@ end 'articled'
 // fitJoinedColumn fits each element of the column, the list ref, to the column's type where constants of different ranges
 // joined there, and gives whether every one fits.
 function fitJoinedColumn(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, col Column, ref diag.U32, mutates errs diag.ErrorList) returns bool
-	if not col.joined 'plain'
-		return true
-	end 'plain'
+	if not col.joined then return true
 	for i in 0 upto ms.tree().listLen(ref) 'each'
 		let node = ms.tree().listAt(ref, index: i) as ast.NodeID
 		if not coerce(c, p: p, ms: ms, node: node, at: exprOffset(c, p: p, ms: ms, node: node), src: ast.nodeType(c.typing, node: node), target: col.ty, wrong: Mismatch.argument(col.label.clone(), element: true), errs: errs) 'unfit'
@@ -314,9 +298,7 @@ function columnType(p ast.Project, mutates ms ast.ModuleState, col Column, wide 
 		return col.ty
 	end 'named'
 	if wide 'word'
-		if rangeHi(ms.types, reads: p.types, t: col.ty).gt(ast.I128.i64Max()) 'unsigned'
-			return p.builtins.anonU64Ty
-		end 'unsigned'
+		if rangeHi(ms.types, reads: p.types, t: col.ty).gt(ast.I128.i64Max()) then return p.builtins.anonU64Ty
 		return p.builtins.anon64Ty
 	end 'word'
 	return ast.internIntRange(ms.types, reads: p.types, aliasName: "", minVal: rangeLo(ms.types, reads: p.types, t: col.ty), maxVal: rangeHi(ms.types, reads: p.types, t: col.ty), inferred: true)
@@ -325,12 +307,8 @@ end 'columnType'
 // bareRange is the range that a bare number spans, which a column of elements holds in place of the number; any other type
 // is its own.
 function bareRange(p ast.Project, mutates ms ast.ModuleState, t ast.TypeID) returns ast.TypeID
-	if isConstFloat(p, ms: ms, t: t) 'float'
-		return p.builtins.anonFloatTy
-	end 'float'
-	if not isConstInt(p, ms: ms, t: t) 'other'
-		return t
-	end 'other'
+	if isConstFloat(p, ms: ms, t: t) then return p.builtins.anonFloatTy
+	if not isConstInt(p, ms: ms, t: t) then return t
 	return ast.internIntRange(ms.types, reads: p.types, aliasName: "", minVal: rangeLo(ms.types, reads: p.types, t: t), maxVal: rangeHi(ms.types, reads: p.types, t: t), inferred: true)
 end 'bareRange'
 
@@ -343,9 +321,7 @@ function holdsBareNumbers(p ast.Project, ms ast.ModuleState, t ast.TypeID) retur
 	end 'other'
 	for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: t).typeArgs.count() 'args'
 		let arg = ast.typeEntry(ms.types, reads: p.types, t: t).typeArgs[i]
-		if typeIsAnonInt(ms.types, reads: p.types, t: arg) or holdsBareNumbers(p, ms: ms, t: arg) 'bare'
-			return true
-		end 'bare'
+		if typeIsAnonInt(ms.types, reads: p.types, t: arg) or holdsBareNumbers(p, ms: ms, t: arg) then return true
 	end 'args'
 	return false
 end 'holdsBareNumbers'

@@ -69,9 +69,7 @@ function visitParallelFor(mutates l Lowerer, p ast.Project, mutates ms ast.Modul
 	var paramKinds = IrKindList.create(0)
 	for k in 0 upto params.count() 'kinds'
 		var kind = IrKind.kindScalar
-		if params[k] != noSlot 'read'
-			kind = slotKind(chunk, slot: slotIndex(params[k]))
-		end 'read'
+		if params[k] != noSlot then kind = slotKind(chunk, slot: slotIndex(params[k]))
 		paramKinds.push(kind)
 	end 'kinds'
 	chunk.cur = entry
@@ -93,9 +91,7 @@ function visitParallelFor(mutates l Lowerer, p ast.Project, mutates ms ast.Modul
 	let body = finishChunk(l, chunk: chunk)
 	let bodyIndex = l.b.body(body)
 	var envReg = konst(l, value: 0 as Word)
-	if at > 0 'environment'
-		envReg = newArea(l, words: at / wordBytes)
-	end 'environment'
+	if at > 0 then envReg = newArea(l, words: at / wordBytes)
 	at = 0
 	for k in 0 upto captures.count() 'store'
 		let v = load(l, slot: captures[k])
@@ -128,9 +124,7 @@ function visitParallelFor(mutates l Lowerer, p ast.Project, mutates ms ast.Modul
 		let failedLoop = compare(l, op: CmpOp.cmpNe, a: word, b: zero, unsigned: true)
 		let added = enterPropagating(l)
 		let stub = failureBiased(l, p: p, ms: ms, errorCase: 0 as Count, err: word, errDrop: errorDrop, bias: errorBias)
-		if added 'leave'
-			leaveTry(l)
-		end 'leave'
+		if added then leaveTry(l)
 		let after = l.b.newBlock()
 		l.b.terminate(l.cur, t: newBranch(failedLoop, ifTrue: stub, ifFalse: after))
 		l.cur = after
@@ -156,9 +150,7 @@ function rangeStart(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState
 	let zero = konst(l, value: 0 as Word)
 	emit(l, i: newStoreSlot(count, src: zero, borrow: false))
 	var pastOp = CmpOp.cmpGe
-	if inclusive 'inclusive'
-		pastOp = CmpOp.cmpGt
-	end 'inclusive'
+	if inclusive then pastOp = CmpOp.cmpGt
 	let empty = compare(l, op: pastOp, a: from, b: to, unsigned: unsigned)
 	let some = l.b.newBlock()
 	let join = l.b.newBlock()
@@ -273,9 +265,7 @@ function chunkLowerer(mutates l Lowerer, p ast.Project, ms ast.ModuleState, oute
 		_ = c.b.f.newSlot(l.b.f.slots[k])
 	end 'slots'
 	for k in 0 upto l.slotWords.count() 'placed'
-		if l.slotWords[k] > 0 'inPlace'
-			placeLocal(c, slot: k, words: l.slotWords[k])
-		end 'inPlace'
+		if l.slotWords[k] > 0 then placeLocal(c, slot: k, words: l.slotWords[k])
 	end 'placed'
 	c.ownerSlots = l.ownerSlots.clone()
 	c.selfOwner = l.selfOwner
@@ -304,9 +294,7 @@ function chunkParam(mutates l Lowerer, index Count, kind IrKind) returns Reg
 	while l.chunk.paramSlots.count() <= index 'grow'
 		l.chunk.paramSlots.push(noSlot)
 	end 'grow'
-	if l.chunk.paramSlots[index] == noSlot 'first'
-		l.chunk.paramSlots[index] = indexOf(l.b.f.newSlot(kind))
-	end 'first'
+	if l.chunk.paramSlots[index] == noSlot then l.chunk.paramSlots[index] = indexOf(l.b.f.newSlot(kind))
 	let d = newReg(l, kind: kind)
 	emit(l, i: newLoadSlot(d, slot: slotIndex(l.chunk.paramSlots[index])))
 	return d
@@ -342,19 +330,13 @@ function capturedSlots(instrs InstrList, outerSlots Count) returns Array with Co
 			slot = slotAddrSlot(instrs[k])
 		end 'address' else if op == Opcode.opStoreSlot 'store'
 			let target = storeSlotSlot(instrs[k])
-			if target < outerSlots 'outer'
-				stored[target] = true
-			end 'outer'
+			if target < outerSlots then stored[target] = true
 		end 'store'
-		if slot < outerSlots 'outer'
-			read[slot] = true
-		end 'outer'
+		if slot < outerSlots then read[slot] = true
 	end 'instrs'
 	var captured = Array.create(0) as Array with Count
 	for k in 0 upto outerSlots 'slots'
-		if read[k] and not stored[k] 'captured'
-			captured.push(k)
-		end 'captured'
+		if read[k] and not stored[k] then captured.push(k)
 	end 'slots'
 	return captured
 end 'capturedSlots'

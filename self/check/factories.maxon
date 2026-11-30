@@ -19,14 +19,10 @@ end 'isDeferringFactory'
 // declareDeferredFields makes the variable of each field that the body of the factory f gives with `self.field = value`,
 // and turns each such target into a name of it.
 function declareDeferredFields(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, f ast.FuncDecl, fid ast.FuncID, mutates errs diag.ErrorList)
-	if f.endRef == 0 or not isDeferringFactory(p, ms: ms, fid: fid) 'plain'
-		return
-	end 'plain'
+	if f.endRef == 0 or not isDeferringFactory(p, ms: ms, fid: fid) then return
 	for n in (f.id as Count) upto (f.endRef as Count) 'nodes'
 		let id = n as ast.NodeID
-		if ms.tree().kindOf(id) != ast.NodeKind.assignStmt 'other'
-			continue 'nodes'
-		end 'other'
+		if ms.tree().kindOf(id) != ast.NodeKind.assignStmt then continue 'nodes'
 		let target = ast.assignStmtTarget(ms.tree(), id: id)
 		if ms.tree().kindOf(target) == ast.NodeKind.memberExpr and ms.tree().kindOf(ast.memberExprObj(ms.tree(), id: target)) == ast.NodeKind.selfExpr 'selfField'
 			declareDeferredTarget(c, p: p, ms: ms, target: target, errs: errs)
@@ -77,9 +73,7 @@ end 'declareDeferredLocal'
 // deferredLocalOf is the variable of the field of the factory being checked, or none where it gives the field no value.
 function deferredLocalOf(c Checker, field Count) returns ast.LocalID
 	for d in c.deferred 'each'
-		if d.field == field 'found'
-			return d.local
-		end 'found'
+		if d.field == field then return d.local
 	end 'each'
 	return ast.noLocal
 end 'deferredLocalOf'
@@ -87,13 +81,9 @@ end 'deferredLocalOf'
 // deferredValueFor is the node that reads the field of a literal of the type rt from the factory's variable for it, or 0
 // where the factory gives the field no value, or the literal is not one of the factory's own type.
 function deferredValueFor(c Checker, rt ast.TypeID, field Count) returns ast.NodeID
-	if c.deferred.count() == 0 or c.inClosure or c.inBehaviour or rt != c.owner 'none'
-		return 0 as ast.NodeID
-	end 'none'
+	if c.deferred.count() == 0 or c.inClosure or c.inBehaviour or rt != c.owner then return 0 as ast.NodeID
 	for d in c.deferred 'each'
-		if d.field == field 'found'
-			return d.node
-		end 'found'
+		if d.field == field then return d.node
 	end 'each'
 	return 0 as ast.NodeID
 end 'deferredValueFor'
@@ -106,9 +96,7 @@ end 'isDeferredLocal'
 
 // isDeferredTarget is whether the target of an assignment is the name that declareDeferredTarget made of `self.field`.
 function isDeferredTarget(c Checker, node ast.NodeID) returns bool
-	if not c.typing.names.has(node as Count) 'unnamed'
-		return false
-	end 'unnamed'
+	if not c.typing.names.has(node as Count) then return false
 	let info = nameInfoOf(c.typing, node: node)
 	return info.kind == ast.NameKind.nameLocal and isDeferredLocal(c, local: info.local)
 end 'isDeferredTarget'

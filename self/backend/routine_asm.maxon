@@ -412,9 +412,7 @@ end 'arm64CopySecond'
 // arm64PairDisp is the offset of pair k from a base, or before an end base the offset of pair k of the last of them.
 function arm64PairDisp(k Count, of Count, fromEnd bool) returns Imm32
 	let at = try k * arm64PairBytes otherwise panic("backend: a pair's offset past its field")
-	if not fromEnd 'start'
-		return try at as Imm32 otherwise panic("backend: a pair's offset past its field")
-	end 'start'
+	if not fromEnd then return try at as Imm32 otherwise panic("backend: a pair's offset past its field")
 	let span = try of * arm64PairBytes otherwise panic("backend: a pair's offset past its field")
 	return try ((at as FullRangeInt) - (span as FullRangeInt)) as Imm32 otherwise panic("backend: a pair's offset past its field")
 end 'arm64PairDisp'
@@ -580,9 +578,7 @@ function rPassArg(mutates u CodeUnit, a ast.TargetArch, slot Count, src RoutineR
 end 'rPassArg'
 
 function rCloseArgs(mutates u CodeUnit, a ast.TargetArch, count Count)
-	if count == 0 'none'
-		return
-	end 'none'
+	if count == 0 then return
 	match a 'arch'
 		x64 then u.asm.addImm(rsp, imm: imm32Of(try count * wordBytes otherwise panic("routines: a call past memory")))
 		arm64 then u.asm.arm64AddImm(Arm64Register.sp, src: Arm64Register.sp, value: arm64Disp(arm64ArgRoom(count)))

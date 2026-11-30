@@ -178,13 +178,9 @@ function lengthMotion(x ir.Instr) returns Motion
 end 'lengthMotion'
 
 function binMotion(x ir.Instr) returns Motion
-	if ir.instrCanFail(x) 'checked'
-		return Motion.check
-	end 'checked'
+	if ir.instrCanFail(x) then return Motion.check
 	let op = ir.binOp(x)
-	if op == ir.BinOp.binDiv or op == ir.BinOp.binMod 'faults'
-		return Motion.divides
-	end 'faults'
+	if op == ir.BinOp.binDiv or op == ir.BinOp.binMod then return Motion.divides
 	return Motion.pure
 end 'binMotion'
 
@@ -210,12 +206,8 @@ export function readsBeyondElements(f ir.IrFunction, defs ir.Defs, x ir.Instr) r
 	if op == ir.Opcode.opLength or op == ir.Opcode.opBuffer or op == ir.Opcode.opElemAddr or op == ir.Opcode.opLoadSlot 'box'
 		return true
 	end 'box'
-	if op == ir.Opcode.opLoadAt 'at'
-		return outsideElements(f, defs: defs, r: ir.loadAtAddr(x))
-	end 'at'
-	if op == ir.Opcode.opLoadField 'field'
-		return outsideElements(f, defs: defs, r: ir.loadFieldObj(x))
-	end 'field'
+	if op == ir.Opcode.opLoadAt then return outsideElements(f, defs: defs, r: ir.loadAtAddr(x))
+	if op == ir.Opcode.opLoadField then return outsideElements(f, defs: defs, r: ir.loadFieldObj(x))
 	// A vector is loaded from any address the runtime's source computes, an array's buffer among them.
 	if op == ir.Opcode.opElemLoad or op == ir.Opcode.opElemAt or op == ir.Opcode.opLoadByte or op == ir.Opcode.opLoadWord or op == ir.Opcode.opByteAt or op == ir.Opcode.opLoadByteAt or op == ir.Opcode.opVecLoad 'element'
 		return false
@@ -233,9 +225,7 @@ end 'outsideElements'
 // definingOp is the operation of the instruction of f that defines r, or opNone for a block parameter.
 function definingOp(f ir.IrFunction, defs ir.Defs, r ir.Reg) returns ir.Opcode
 	let at = defs.instr[regIndex(r)]
-	if at == ir.noDef 'param'
-		return ir.Opcode.opNone
-	end 'param'
+	if at == ir.noDef then return ir.Opcode.opNone
 	return f.instrs[at as Count].op
 end 'definingOp'
 
@@ -249,22 +239,16 @@ end 'keyed'
 // insert, a reservation of room), the place that box was read from; or noReg, for any other x or a box that was not read
 // from a place. defs is where f defines each register.
 export function boxWritePlace(f ir.IrFunction, defs ir.Defs, x ir.Instr) returns ir.Reg
-	if x.op != ir.Opcode.opCallRuntime 'other'
-		return ir.noReg
-	end 'other'
+	if x.op != ir.Opcode.opCallRuntime then return ir.noReg
 	let symbol = ir.callRuntimeSymbol(x)
 	if symbol != ir.Rt.rtBytesInsert and symbol != ir.Rt.rtBytesAppendWord and symbol != ir.Rt.rtBytesReserve and symbol != ir.Rt.rtArrayInsert and symbol != ir.Rt.rtArrayReserve 'entry'
 		return ir.noReg
 	end 'entry'
 	let box = f.args[ir.callRuntimeArgsStart(x)]
 	let at = defs.instr[regIndex(box)]
-	if at == ir.noDef 'param'
-		return ir.noReg
-	end 'param'
+	if at == ir.noDef then return ir.noReg
 	let read = at as Count
-	if f.instrs[read].op != ir.Opcode.opLoadAt 'computed'
-		return ir.noReg
-	end 'computed'
+	if f.instrs[read].op != ir.Opcode.opLoadAt then return ir.noReg
 	return ir.loadAtAddr(f.instrs[read])
 end 'boxWritePlace'
 

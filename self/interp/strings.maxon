@@ -48,18 +48,14 @@ end 'entryStrGraphemeBytePos'
 // entryUcdByteAt is __Builtins.ucdByteAt, the runtime's ucdBmpCategory, which traps past the plane as the runtime panics.
 function entryUcdByteAt(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let offset = countArg(vm, f: f, x: x, i: 0)
-	if offset >= strUcdBmpTable.byteLength() 'outside'
-		throw trap(vm, message: "string byte position out of bounds")
-	end 'outside'
+	if offset >= strUcdBmpTable.byteLength() then throw trap(vm, message: "string byte position out of bounds")
 	giveCount(vm, x: x, n: ucdBmpCategory(offset) as Count)
 end 'entryUcdByteAt'
 
 // entryUcdI64At is __Builtins.ucdI64At, the runtime's ucdSuppEntry, which traps past the last entry as the runtime panics.
 function entryUcdI64At(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let index = countArg(vm, f: f, x: x, i: 0)
-	if index >= strUcdSuppEntryCount 'outside'
-		throw trap(vm, message: "string byte position out of bounds")
-	end 'outside'
+	if index >= strUcdSuppEntryCount then throw trap(vm, message: "string byte position out of bounds")
 	giveCount(vm, x: x, n: ucdSuppEntry(index))
 end 'entryUcdI64At'
 

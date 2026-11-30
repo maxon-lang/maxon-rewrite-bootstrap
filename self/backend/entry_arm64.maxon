@@ -62,9 +62,7 @@ end 'arm64LinuxStubNumber'
 // requireArm64StubConventions holds the system's calls to the registers the stub passes their words and takes their
 // result in, which are Linux's system call's.
 function requireArm64StubConventions(system ast.TargetSystem)
-	if system != ast.TargetSystem.macos 'kernel'
-		return
-	end 'kernel'
+	if system != ast.TargetSystem.macos then return
 	for i in 0 upto arm64LinuxSyscallArgCount 'words'
 		if arm64HostArg(system, index: i) != arm64StubArg(i) 'apart'
 			panic("backend: the stub passes a word of a macOS call in a register its host convention does not")
@@ -195,9 +193,7 @@ function emitArm64LinuxEntry(mutates u CodeUnit, count bool)
 	emitArm64SignalStack(u, system: ast.TargetSystem.linux)
 	emitArm64FaultActions(u)
 	u.asm.arm64CallSymbol(runMainSymbol)
-	if count 'leaks'
-		u.asm.arm64CallSymbol(ir.rtSymbol(ir.Rt.rtCheckLeaks))
-	end 'leaks'
+	if count then u.asm.arm64CallSymbol(ir.rtSymbol(ir.Rt.rtCheckLeaks))
 	arm64StubSyscall(u, number: arm64LinuxSysExitGroup)
 	u.asm.bind(unmapped)
 	u.asm.arm64AddressData(arm64ArgWord(), dataOffset: u.data.textOffset(stackUnmapped))

@@ -8,9 +8,7 @@ let flagOff = 0 as Word
 let flagOn = 1 as Word
 
 function flag(mutates l Lowerer, on bool) returns Reg
-	if on 'on'
-		return konst(l, value: flagOn)
-	end 'on'
+	if on then return konst(l, value: flagOn)
 	return konst(l, value: flagOff)
 end 'flag'
 

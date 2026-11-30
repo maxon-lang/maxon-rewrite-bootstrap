@@ -37,24 +37,18 @@ type ColourCheck
 	end 'setContent'
 
 	function contentOf(mutates self, v Count, site String) returns Count
-		if not hasContent[v] 'none'
-			problems.push("{site}: virtual register {vregAt(v)} is read before it is defined")
-		end 'none'
+		if not hasContent[v] then problems.push("{site}: virtual register {vregAt(v)} is read before it is defined")
 		return content[v]
 	end 'contentOf'
 
 	// valueOf is the token an operand of the original holds.
 	function valueOf(mutates self, r MReg, site String) returns Count
-		if isVirtual(r) 'virtual'
-			return self.contentOf(vregIndex(r), site: site)
-		end 'virtual'
+		if isVirtual(r) then return self.contentOf(vregIndex(r), site: site)
 		return phys[countOfMReg(r)]
 	end 'valueOf'
 
 	function expect(mutates self, r Count, token Count, what String, site String)
-		if state[r] != token 'differs'
-			problems.push("{site}: register {r} does not hold {what}")
-		end 'differs'
+		if state[r] != token then problems.push("{site}: register {r} does not hold {what}")
 	end 'expect'
 
 	// enterBlock starts block b with the registers holding new tokens, its live values in their registers and its
@@ -174,27 +168,19 @@ type ColourCheck
 
 	// instruction checks the instruction y that the original x became, and runs both.
 	function instruction(mutates self, fn MirFunction, c Colourer, lv Liveness, convs Conventions, x MInstr, y MInstr, commuted bool, site String)
-		if x.ref == MRef.edge 'edge'
-			self.edge(fn, c: c, lv: lv, e: refIndex(x), site: site)
-		end 'edge'
+		if x.ref == MRef.edge then self.edge(fn, c: c, lv: lv, e: refIndex(x), site: site)
 		if x.kind == MKind.restore 'restore'
 			let token = self.contentOf(vregIndex(x.a), site: site)
 			state[countOfMReg(y.a)] = token
 			return
 		end 'restore'
 		var first = 0 as Count
-		if defines(x) 'defines'
-			first = 1
-		end 'defines'
+		if defines(x) then first = 1
 		var last = operandCount(x)
-		if isZeroIdiom(x) 'zero'
-			last = first
-		end 'zero'
+		if isZeroIdiom(x) then last = first
 		for i in first upto last 'uses'
 			var at = i
-			if commuted 'swap'
-				at = commutedSlot(i)
-			end 'swap'
+			if commuted then at = commutedSlot(i)
 			self.operand(operandAt(x, index: at), yr: operandAt(y, index: i), site: site)
 		end 'uses'
 		var fixed = implicitUses(x, fn: fn) and not reserved
@@ -212,9 +198,7 @@ type ColourCheck
 			state[r] = token
 			phys[r] = token
 		end 'fixedDefs'
-		if not defines(x) 'noDef'
-			return
-		end 'noDef'
+		if not defines(x) then return
 		var token = 0 as Count
 		if x.kind == MKind.copy 'copy'
 			token = self.valueOf(x.b, site: site)
@@ -231,12 +215,8 @@ end 'ColourCheck'
 // commutedSlot is the operand of a two-address instruction whose uses colouring swapped that slot i of the result
 // reads: the reused one (1) and the other use (2) trade places, and the definition (0) stays.
 function commutedSlot(i Count) returns Count
-	if i == 1 'reused'
-		return 2
-	end 'reused'
-	if i == 2 'other'
-		return 1
-	end 'other'
+	if i == 1 then return 2
+	if i == 2 then return 1
 	return i
 end 'commutedSlot'
 
@@ -256,9 +236,7 @@ export function checkColouring(fn MirFunction, s Spiller, c Colourer) returns Na
 					check.simulate(fn.instrs[j], site: site)
 				end 'inserted'
 			end 'out'
-			if c.outSelf[k] == noDef 'elided'
-				check.elided(fn, x: c.origInstrs[k], site: site)
-			end 'elided'
+			if c.outSelf[k] == noDef then check.elided(fn, x: c.origInstrs[k], site: site)
 		end 'instrs'
 	end 'blocks'
 	return check.problems

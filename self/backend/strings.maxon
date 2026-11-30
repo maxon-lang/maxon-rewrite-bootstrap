@@ -15,9 +15,7 @@ let ifaceWordOffset = ifaceValueOffset + stringWordOffset
 // executable's.
 function literalWord(text String) returns FullRangeInt
 	var word = try (text.byteLength() shl stringLengthShift) as FullRangeInt otherwise panic("backend: a literal past memory")
-	if holdsSimpleBytes(text) 'simple'
-		word = word or stringAsciiBit
-	end 'simple'
+	if holdsSimpleBytes(text) then word = word or stringAsciiBit
 	return word
 end 'literalWord'
 
@@ -26,9 +24,7 @@ end 'literalWord'
 function inlineTextWord(text String, from Count, count Count) returns FullRangeInt
 	var bits = 0 as Count
 	var shift = 0 as Count
-	if from > 0 'second'
-		shift = stringLengthShift
-	end 'second'
+	if from > 0 then shift = stringLengthShift
 	let until = try from + count otherwise panic("backend: a character past memory")
 	for i in from upto until 'bytes'
 		if i < text.byteLength() 'byte'
@@ -43,9 +39,7 @@ end 'inlineTextWord'
 // would make one grapheme cluster with: what a String's ASCII bit says (runtime::bytesAreSimple).
 function holdsSimpleBytes(text String) returns bool
 	for i in 0 upto text.byteLength() 'bytes'
-		if text.byteAt(i) >= asciiLimit or text.byteAt(i) == carriageReturnByte 'other'
-			return false
-		end 'other'
+		if text.byteAt(i) >= asciiLimit or text.byteAt(i) == carriageReturnByte then return false
 	end 'bytes'
 	return true
 end 'holdsSimpleBytes'
@@ -179,17 +173,13 @@ end 'Selector'
 
 // valueWordsOf is how many words the value in the IR register r of f takes in memory.
 function valueWordsOf(f ir.IrFunction, r ir.Reg) returns Count
-	if isStringReg(f, r: r) 'string'
-		return stringValueBytes / wordBytes
-	end 'string'
+	if isStringReg(f, r: r) then return stringValueBytes / wordBytes
 	return 1
 end 'valueWordsOf'
 
 // emitStringConst is the empty String, the only constant a String register is given: a slot read before its first store.
 function emitStringConst(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
-	if ir.constValue(ins) != 0 'value'
-		panic("backend: a String register given a constant other than the empty place")
-	end 'value'
+	if ir.constValue(ins) != 0 then panic("backend: a String register given a constant other than the empty place")
 	sel.constantInto(vregOf(ins.dst), value: 0)
 	sel.constantInto(sel.secondOf(ins.dst), value: 0)
 end 'emitStringConst'
@@ -377,9 +367,7 @@ let byteValueMask = 255 as FullRangeInt
 function inlineStringWord(text String) returns FullRangeInt
 	var word = inlineTextWord(text, from: wordBytes, count: stringInlineBytes - wordBytes)
 	word = word or (ir.wordOfBits((1 shl stringInlineShift) or (try text.byteLength() shl stringCountShift otherwise panic("backend: a literal longer than its words hold"))) as FullRangeInt)
-	if holdsSimpleBytes(text) 'simple'
-		word = word or stringAsciiBit
-	end 'simple'
+	if holdsSimpleBytes(text) then word = word or stringAsciiBit
 	return word
 end 'inlineStringWord'
 

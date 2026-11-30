@@ -41,9 +41,7 @@ export function policyMessage(p Project, mutates tt TypeSlot, reads TypeTable, t
 	for i in 0 upto typeEntry(tt, reads: reads, t: origin).conforms.count() 'conforms'
 		let c = typeEntry(tt, reads: reads, t: origin).conforms[i]
 		let bound = interfaceMessage(p, tt: tt, reads: reads, iface: c, bindings: typeArgsOf(tt, reads: reads, t: c))
-		if bound != noType 'found'
-			return substituteType(tt, reads: reads, t: bound, params: params, args: args)
-		end 'found'
+		if bound != noType then return substituteType(tt, reads: reads, t: bound, params: params, args: args)
 	end 'conforms'
 	return noType
 end 'policyMessage'
@@ -52,9 +50,7 @@ end 'policyMessage'
 // its own where it is OverloadPolicy, or that of an interface it extends.
 function interfaceMessage(p Project, mutates tt TypeSlot, reads TypeTable, iface TypeID, bindings TypeIDList) returns TypeID
 	if isLibraryServiceType(p, tt: tt, reads: reads, t: iface, name: overloadPolicyName) 'policy'
-		if bindings.count() == 0 'unbound'
-			return noType
-		end 'unbound'
+		if bindings.count() == 0 then return noType
 		return bindings[0]
 	end 'policy'
 	let orig = typeEntry(tt, reads: reads, t: iface).effectiveOrigin()
@@ -62,9 +58,7 @@ function interfaceMessage(p Project, mutates tt TypeSlot, reads TypeTable, iface
 		let parent = typeEntry(tt, reads: reads, t: orig).conforms[i]
 		let parentBindings = inheritedBindings(tt, reads: reads, child: orig, bindings: bindings, parent: parent)
 		let bound = interfaceMessage(p, tt: tt, reads: reads, iface: parent, bindings: parentBindings)
-		if bound != noType 'found'
-			return bound
-		end 'found'
+		if bound != noType then return bound
 	end 'parents'
 	return noType
 end 'interfaceMessage'
@@ -91,9 +85,7 @@ end 'nestedTypeOf'
 export function messageCase(tt TypeSlot, reads TypeTable, u TypeID, kind String) returns Count
 	let cases = typeEntry(tt, reads: reads, t: u).cases.count()
 	for i in 0 upto cases 'cases'
-		if typeEntry(tt, reads: reads, t: u).cases[i].name == kind 'hit'
-			return i
-		end 'hit'
+		if typeEntry(tt, reads: reads, t: u).cases[i].name == kind then return i
 	end 'cases'
 	panic("ast: '{kind}' is no case of the message union {typeEntry(tt, reads: reads, t: u).name}")
 end 'messageCase'
@@ -110,9 +102,7 @@ end 'isLibraryServiceType'
 // reachesLibraryInterface is whether the type have implements the interface of the library's service module of the name,
 // directly or through the interfaces it extends.
 export function reachesLibraryInterface(p Project, tt TypeSlot, reads TypeTable, have TypeID, name String) returns bool
-	if isLibraryServiceType(p, tt: tt, reads: reads, t: have, name: name) 'same'
-		return true
-	end 'same'
+	if isLibraryServiceType(p, tt: tt, reads: reads, t: have, name: name) then return true
 	let orig = typeEntry(tt, reads: reads, t: have).effectiveOrigin()
 	for i in 0 upto typeEntry(tt, reads: reads, t: orig).conforms.count() 'parents'
 		if reachesLibraryInterface(p, tt: tt, reads: reads, have: typeEntry(tt, reads: reads, t: orig).conforms[i], name: name) 'hit'
@@ -142,9 +132,7 @@ end 'pendingWords'
 // type carries its mark word, and every message's start may run the policies' shed.
 export function sheds(tt TypeSlot, reads TypeTable, ft FuncSlot, funcReads FuncTable, nt TypeID) returns bool
 	for m in typeEntry(tt, reads: reads, t: nt).methods 'methods'
-		if funcEntry(ft, funcReads: funcReads, f: m.func).shedPolicy != noShedPolicy 'shedding'
-			return true
-		end 'shedding'
+		if funcEntry(ft, funcReads: funcReads, f: m.func).shedPolicy != noShedPolicy then return true
 	end 'methods'
 	return false
 end 'sheds'
@@ -173,27 +161,21 @@ end 'defers'
 // replyTypeOf is the type of the reply a send of the message f gives its sender: what its header returns, which a message that
 // defers answers through its Reply.
 export function replyTypeOf(f FuncEntry) returns TypeID
-	if defers(f) 'deferred'
-		return f.deferredTy
-	end 'deferred'
+	if defers(f) then return f.deferredTy
 	return f.retTy
 end 'replyTypeOf'
 
 // replyErrorOf is the error the handler of the message f gives its reply: what its header throws, which for a message that
 // defers is ReplyStopped, the failure of a Reply dropped unanswered.
 export function replyErrorOf(f FuncEntry) returns TypeID
-	if defers(f) 'deferred'
-		return f.deferredErrTy
-	end 'deferred'
+	if defers(f) then return f.deferredErrTy
 	return f.errTy
 end 'replyErrorOf'
 
 // hasMessageCase is whether the message union u has a case for the message kind named so.
 export function hasMessageCase(tt TypeSlot, reads TypeTable, u TypeID, kind String) returns bool
 	for i in 0 upto typeEntry(tt, reads: reads, t: u).cases.count() 'cases'
-		if typeEntry(tt, reads: reads, t: u).cases[i].name == kind 'hit'
-			return true
-		end 'hit'
+		if typeEntry(tt, reads: reads, t: u).cases[i].name == kind then return true
 	end 'cases'
 	return false
 end 'hasMessageCase'
@@ -203,9 +185,7 @@ end 'hasMessageCase'
 export function hasGenericPolicy(tt TypeSlot, reads TypeTable, ft FuncSlot, funcReads FuncTable, nt TypeID) returns bool
 	for m in typeEntry(tt, reads: reads, t: nt).methods 'methods'
 		let policy = funcEntry(ft, funcReads: funcReads, f: m.func).policy
-		if policy != noType and typeEntry(tt, reads: reads, t: policy).typeArgs.count() > 0 'generic'
-			return true
-		end 'generic'
+		if policy != noType and typeEntry(tt, reads: reads, t: policy).typeArgs.count() > 0 then return true
 	end 'methods'
 	return false
 end 'hasGenericPolicy'
@@ -241,9 +221,7 @@ end 'ends'
 export function finishOf(tt TypeSlot, reads TypeTable, ft FuncSlot, funcReads FuncTable, nt TypeID) returns FuncID
 	let orig = typeEntry(tt, reads: reads, t: nt).effectiveOrigin()
 	for m in typeEntry(tt, reads: reads, t: orig).methods 'methods'
-		if m.name == finishName and not funcEntry(ft, funcReads: funcReads, f: m.func).isStatic 'hit'
-			return m.func
-		end 'hit'
+		if m.name == finishName and not funcEntry(ft, funcReads: funcReads, f: m.func).isStatic then return m.func
 	end 'methods'
 	return noFunc
 end 'finishOf'
@@ -258,9 +236,7 @@ end 'endsAtStop'
 // awaitErrorOf is the error an await of the reply of the message f fails with: the one the compiler made where the reply may
 // fail with more than the handler throws, and else the handler's own, or noType.
 export function awaitErrorOf(f FuncEntry) returns TypeID
-	if f.awaitErrTy != noType 'made'
-		return f.awaitErrTy
-	end 'made'
+	if f.awaitErrTy != noType then return f.awaitErrTy
 	return replyErrorOf(f)
 end 'awaitErrorOf'
 
@@ -268,9 +244,7 @@ end 'awaitErrorOf'
 export function awaitFailureCase(tt TypeSlot, reads TypeTable, f FuncEntry, name String) returns Count
 	let cases = typeEntry(tt, reads: reads, t: f.awaitErrTy).cases.count()
 	for i in 0 upto cases 'cases'
-		if typeEntry(tt, reads: reads, t: f.awaitErrTy).cases[i].name == name 'hit'
-			return i
-		end 'hit'
+		if typeEntry(tt, reads: reads, t: f.awaitErrTy).cases[i].name == name then return i
 	end 'cases'
 	panic("ast: the error of the await of '{f.name}' has no case '{name}'")
 end 'awaitFailureCase'

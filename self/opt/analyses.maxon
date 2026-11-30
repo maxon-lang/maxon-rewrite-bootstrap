@@ -80,18 +80,12 @@ export type Analysis
 			let s = flow.order[i]
 			let edgesIn = try flow.predStart[plusOne(s)] - flow.predStart[s] otherwise panic("opt: edges out of order")
 			var entering = edgesIn as Count
-			if s == 0 'entry'
-				entering = plusOne(entering)
-			end 'entry'
-			if entering < 2 'notJoin'
-				continue 'each'
-			end 'notJoin'
+			if s == 0 then entering = plusOne(entering)
+			if entering < 2 then continue 'each'
 			let mark = plusOne(s)
 			for e in flow.predStart[s] upto flow.predStart[plusOne(s)] 'preds'
 				var runner = flow.pred[e]
-				if not flow.reached[runner] 'dead'
-					continue 'preds'
-				end 'dead'
+				if not flow.reached[runner] then continue 'preds'
 				// The entry has no immediate dominator to stop at, so the walk to a join at the entry goes up to it.
 				while s == 0 or runner != flow.idom[s] 'up'
 					if stamp[runner] != mark 'new'
@@ -99,9 +93,7 @@ export type Analysis
 						pairFrom.push(runner)
 						pairTo.push(s)
 					end 'new'
-					if runner == 0 'top'
-						break 'up'
-					end 'top'
+					if runner == 0 then break 'up'
 					runner = flow.idom[runner]
 				end 'up'
 			end 'preds'
@@ -148,9 +140,7 @@ export type Analysis
 				let n = work.pop()
 				for e in flow.predStart[n] upto flow.predStart[plusOne(n)] 'preds'
 					let q = flow.pred[e]
-					if flow.reached[q] 'live'
-						self.admit(q, mark: mark)
-					end 'live'
+					if flow.reached[q] then self.admit(q, mark: mark)
 				end 'preds'
 			end 'members'
 		end 'each'
@@ -158,9 +148,7 @@ export type Analysis
 
 	// admit puts a segment in the loop that mark stamps, once.
 	function admit(mutates self, s Count, mark Count)
-		if stamp[s] == mark 'member'
-			return
-		end 'member'
+		if stamp[s] == mark then return
 		stamp[s] = mark
 		loopDepth[s] = plusOne(loopDepth[s])
 		work.push(s)

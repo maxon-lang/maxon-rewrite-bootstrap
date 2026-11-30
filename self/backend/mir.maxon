@@ -201,15 +201,9 @@ end 'refIndex'
 
 // operandAt and setOperand are register operand i of an instruction, in the order of its fields a, b and c.
 function operandAt(x MInstr, index Count) returns MReg
-	if index == 0 'a'
-		return x.a
-	end 'a'
-	if index == 1 'b'
-		return x.b
-	end 'b'
-	if index == 2 'c'
-		return x.c
-	end 'c'
+	if index == 0 then return x.a
+	if index == 1 then return x.b
+	if index == 2 then return x.c
 	panic("backend: a machine instruction has three register operands")
 end 'operandAt'
 
@@ -381,9 +375,7 @@ export type MirFunction
 	// gives: the IR's fixed slots come first, then the ones spilling gives out, numbered from fixedSlots, so that once
 	// spilling has run spillSlots counts both.
 	function slotsGiven() returns Count
-		if spillSlots < fixedSlots 'fixed'
-			return fixedSlots
-		end 'fixed'
+		if spillSlots < fixedSlots then return fixedSlots
 		return spillSlots
 	end 'slotsGiven'
 
@@ -413,17 +405,13 @@ export type MirFunction
 	// writing is the block being written: the last one in the order.
 	function writing() returns Count
 		let n = order.count()
-		if n == 0 'none'
-			panic("backend: no block is being written")
-		end 'none'
+		if n == 0 then panic("backend: no block is being written")
 		return order[n - 1] as Count
 	end 'writing'
 
 	// endBlock makes the instructions since the last block started its body.
 	export function endBlock(mutates self)
-		if order.count() > 0 'open'
-			blocks[self.writing()].endAt = instrs.count()
-		end 'open'
+		if order.count() > 0 then blocks[self.writing()].endAt = instrs.count()
 	end 'endBlock'
 
 	// addParam gives the block being written a parameter; its parameters are added before another block starts.
@@ -437,9 +425,7 @@ export type MirFunction
 	export function addBlockParam(mutates self, r MReg)
 		let last = self.writing()
 		let after = try blocks[last].params + blocks[last].paramCount otherwise panic("backend: more parameters than memory")
-		if after != blockParams.count() 'contiguous'
-			panic("backend: a block's parameters are added after another block's")
-		end 'contiguous'
+		if after != blockParams.count() then panic("backend: a block's parameters are added after another block's")
 		blockParams.push(r)
 		blocks[last].paramCount = try blocks[last].paramCount + 1 otherwise panic("backend: more parameters than memory")
 	end 'addBlockParam'
@@ -460,9 +446,7 @@ export type MirFunction
 
 	// addParallelCopy is a parallel copy of the pairs dsts[i] := srcs[i].
 	function addParallelCopy(mutates self, dsts MRegList, srcs MRegList) returns MInstr
-		if dsts.count() != srcs.count() 'paired'
-			panic("backend: a parallel copy with more targets than sources")
-		end 'paired'
+		if dsts.count() != srcs.count() then panic("backend: a parallel copy with more targets than sources")
 		var x = MInstr.make(MKind.parallelCopy, form: noForm, a: noMReg, b: noMReg, c: noMReg)
 		x.aux = try copies.count() as Imm32 otherwise panic("backend: more copies than an instruction names")
 		x.imm = try dsts.count() as FullRangeInt otherwise panic("backend: more copies than memory")
@@ -474,16 +458,12 @@ export type MirFunction
 
 	export function emit(mutates self, consumes x MInstr)
 		instrs.push(x)
-		if keepsSpans 'span'
-			spans.push(pos)
-		end 'span'
+		if keepsSpans then spans.push(pos)
 	end 'emit'
 
 	// spanAt is the span of instruction k, or ir.noSpan when the function keeps none.
 	export function spanAt(k Count) returns ir.Word
-		if not keepsSpans 'none'
-			return ir.noSpan
-		end 'none'
+		if not keepsSpans then return ir.noSpan
 		return spans[k]
 	end 'spanAt'
 
@@ -510,9 +490,7 @@ end 'copyCount'
 // keepSpan puts the span of instruction k of fn at the end of out, which a pass lays out beside the instructions it writes
 // again, when fn keeps spans.
 function keepSpan(mutates out ir.SpanList, fn MirFunction, k Count)
-	if fn.keepsSpans 'kept'
-		out.push(fn.spans[k])
-	end 'kept'
+	if fn.keepsSpans then out.push(fn.spans[k])
 end 'keepSpan'
 
 // padSpans gives the instructions a pass has added since the last whose span it kept, up to count of them, no span, when

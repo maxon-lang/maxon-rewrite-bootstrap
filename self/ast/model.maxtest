@@ -6,9 +6,7 @@ test 'i 128'
 	let diff = a.sub(b)
 	table.assertEqStr(diff.toString(), expected: "-142", label: "i128.sub")
 	table.assertEqStr(a.neg().toString(), expected: "42", label: "i128.neg")
-	if not a.lt(b) or b.le(a) or not sum.eq(I128.fromInt(58 as FullRangeInt)) 'cmp'
-		panic("i128 compare failed")
-	end 'cmp'
+	if not a.lt(b) or b.le(a) or not sum.eq(I128.fromInt(58 as FullRangeInt)) then panic("i128 compare failed")
 	let big = mulWide(I128.fromCount(10000000000 as Count), b: I128.fromCount(10000000000 as Count))
 	table.assertEqStr(big.toString(), expected: "100000000000000000000", label: "i128.mulWide")
 	let q = quoTrunc(big.neg(), b: I128.fromInt(10000000000 as FullRangeInt))
@@ -19,9 +17,7 @@ end 'i 128'
 
 test 'ast model'
 	var proj = Project.new("self")
-	if proj.stdlib.decls.count() < 20 'std'
-		panic("expected >= 20 stdlib decls")
-	end 'std'
+	if proj.stdlib.decls.count() < 20 then panic("expected >= 20 stdlib decls")
 	var args = TypeIDList.create(0)
 	args.push(proj.builtins.countTy)
 	var ms = lendProject(proj)
@@ -32,9 +28,7 @@ test 'ast model'
 	let arrArrCount = instantiateType(ms.types, reads: proj.types, origin: proj.builtins.arrayOrigin, args: nested)
 	table.assertEqStr(typeName(ms.types, reads: proj.types, t: arrArrCount), expected: "Array with (Array with Count)", label: "arrArrCount")
 	let arrArrCount2 = instantiateType(ms.types, reads: proj.types, origin: proj.builtins.arrayOrigin, args: nested)
-	if arrArrCount != arrArrCount2 'intern'
-		panic("type interning failed")
-	end 'intern'
+	if arrArrCount != arrArrCount2 then panic("type interning failed")
 	let fid = typeEntry(ms.types, reads: proj.types, t: proj.builtins.arrayOrigin).findMethod("push").unwrap()
 	let instFid = instantiateFunc(ms.funcs, funcReads: proj.funcs, tt: ms.types, reads: proj.types, origin: fid, args: args, witnesses: WitnessList.create(0))
 	giveBack(proj, ms: ms)

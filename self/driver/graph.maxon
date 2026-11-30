@@ -147,9 +147,7 @@ type TaskGraph
 			if readsNamedModules(stage) 'named'
 				for j in 0 upto deps[m].count() 'deps'
 					let d = deps[m][j]
-					if d >= first 'compiled'
-						inputs.push(namedTask(stage, module: d, by: m))
-					end 'compiled'
+					if d >= first then inputs.push(namedTask(stage, module: d, by: m))
 				end 'deps'
 			end 'named'
 			let inputCount = inputs.count() - firstInput
@@ -285,9 +283,7 @@ end 'readsNamedModules'
 // phaseOf is where a stage's errors stand in the order of the stages: the errors reported are those of the earliest phase
 // that has any. The entry check is the declare's.
 function phaseOf(stage Stage) returns Count
-	if stage == Stage.entry 'entry'
-		return Stage.declare.ordinal
-	end 'entry'
+	if stage == Stage.entry then return Stage.declare.ordinal
 	return stage.ordinal
 end 'phaseOf'
 
@@ -421,9 +417,7 @@ type Run
 	// generated is what the generate stage lowered, which is nothing when the check did not end without errors: the IR as
 	// lowered of a compile that keeps it or that makes no code.
 	function generated(mutates self) returns Generated
-		if not generates 'nothing'
-			return Generated.nothing()
-		end 'nothing'
+		if not generates then return Generated.nothing()
 		var modules = backend.FunctionLists.create(0)
 		for slot in 0 upto work.count() 'modules'
 			if compile.options.keepsLowered 'kept'
@@ -467,9 +461,7 @@ function compileOf(mutates p ast.Project, from Stage, first Count, goal Goal, ma
 	var indexSetup = IndexSetup.off()
 	var index = LibraryIndex.absent()
 	if from == Stage.parse 'parsing'
-		if libraryLater.contains(true) 'library'
-			heads = project.LibraryHeads.of(p, first: first)
-		end 'library'
+		if libraryLater.contains(true) then heads = project.LibraryHeads.of(p, first: first)
 		indexSetup = indexSetupOf(p, libraryLater: libraryLater, first: first, options: options, cache: cache)
 		index = readIndex(indexSetup)
 	end 'parsing'
@@ -493,9 +485,7 @@ end 'startGraph'
 function modulesOf(c Compile, order check.ModuleOrder, library bool) returns check.ModuleOrder
 	var kept = check.ModuleOrder.create(0)
 	for i in 0 upto order.count() 'modules'
-		if c.libraryLater[c.slotOf(ast.modIndex(order[i]))] == library 'kept'
-			kept.push(order[i])
-		end 'kept'
+		if c.libraryLater[c.slotOf(ast.modIndex(order[i]))] == library then kept.push(order[i])
 	end 'modules'
 	return kept
 end 'modulesOf'
@@ -509,15 +499,11 @@ function runStages(mutates p ast.Project, from Stage, memory project.SourceFiles
 	takeHomes(run, p: p)
 	run.started = Outcome.start(startedKnown(run.compile, works: run.work), failed: errs.count() > 0)
 	run.earlierErrors = errs.count()
-	if options.timings 'timed'
-		run.timings = Timings.start(Stage.allCaseNames, modules: p.modules.count())
-	end 'timed'
+	if options.timings then run.timings = Timings.start(Stage.allCaseNames, modules: p.modules.count())
 	startGraph(run.graph, c: run.compile, from: from)
 	execute(run, p: p, memory: memory, ready: ready, errs: errs)
 	putHomes(run, p: p)
-	if run.timings.enabled 'report'
-		reportTimings(run.timings, p: p, goal: goal, first: first)
-	end 'report'
+	if run.timings.enabled then reportTimings(run.timings, p: p, goal: goal, first: first)
 	keepEarliestErrors(run.graph, states: run.states, errors: run.errors, earlier: run.earlierErrors, errs: errs)
 	endUnchecked(run, p: p)
 	endCheck(run)
@@ -527,9 +513,7 @@ end 'runStages'
 // takeHomes takes what the tasks of each module the compile compiles write out of the project, into the run's work, so that
 // a task reads another module only in the products of its stages.
 function takeHomes(mutates run Run, mutates p ast.Project)
-	if run.homesOut 'out'
-		panic("driver: the modules' homes are taken twice")
-	end 'out'
+	if run.homesOut then panic("driver: the modules' homes are taken twice")
 	for slot in 0 upto run.compile.modules 'modules'
 		let home = ast.takeHome(p, module: run.compile.idOf(slot))
 		if slot < run.work.count() 'again'
@@ -543,9 +527,7 @@ end 'takeHomes'
 
 // putHomes gives the project back what takeHomes took, for a task of the project that reads it whole, or when the compile ends.
 function putHomes(mutates run Run, mutates p ast.Project)
-	if not run.homesOut 'in'
-		return
-	end 'in'
+	if not run.homesOut then return
 	for slot in 0 upto run.work.count() 'modules'
 		let module = run.work[slot].home.module
 		let home = exchange(run.work[slot].home, value: ast.ModuleHome.empty(module))
@@ -599,15 +581,11 @@ end 'execute'
 // outcomeBefore is what a task's inputs, which ran before it, gave it, merged; for a task that waits on nothing, what the
 // start of the compile gives.
 function outcomeBefore(run Run, task Count) returns Outcome
-	if run.graph.tasks[task].inputCount == 0 'started'
-		return run.started.copy()
-	end 'started'
+	if run.graph.tasks[task].inputCount == 0 then return run.started.copy()
 	var outcome = Outcome.none()
 	for k in 0 upto run.graph.tasks[task].inputCount 'inputs'
 		let input = run.graph.inputAt(task, k: k)
-		if input >= run.outcomes.count() 'early'
-			panic("driver: task {task} runs before its input {input}")
-		end 'early'
+		if input >= run.outcomes.count() then panic("driver: task {task} runs before its input {input}")
 		outcome.merge(run.outcomes[input])
 	end 'inputs'
 	return outcome
@@ -668,9 +646,7 @@ end 'startChecks'
 function programTask(mutates run Run, mutates p ast.Project, known Known, mutates errs diag.ErrorList)
 	putHomes(run, p: p)
 	run.irText = holdProgram(run.compile, p: p, known: known, errs: errs)
-	if run.compile.goal != Goal.instances 'emits'
-		takeHomes(run, p: p)
-	end 'emits'
+	if run.compile.goal != Goal.instances then takeHomes(run, p: p)
 end 'programTask'
 
 // linkTask is linkUnits on the project, which holds the modules' homes from then on, with each module's unit; a compile whose
@@ -702,9 +678,7 @@ end 'endCheck'
 // endUnchecked ends the check of each module whose verify did not run, when an error stopped the compile, so that the project,
 // which holds the modules' homes again, holds the typing of every module.
 function endUnchecked(mutates run Run, mutates p ast.Project)
-	if not run.checksStarted 'none'
-		return
-	end 'none'
+	if not run.checksStarted then return
 	for slot in 0 upto run.work.count() 'modules'
 		if not run.work[slot].checkEnded 'unended'
 			let typing = run.work[slot].endCheck(p, keepsTests: run.compile.options.runsTests)

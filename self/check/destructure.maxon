@@ -8,9 +8,7 @@
 // the receiver, and fields and elements of one at an index that is as simple.
 function isPurePlace(tree ast.Tree, typing ast.Typing, e ast.NodeID) returns bool
 	let k = tree.kindOf(e)
-	if k == ast.NodeKind.selfExpr 'receiver'
-		return true
-	end 'receiver'
+	if k == ast.NodeKind.selfExpr then return true
 	if k == ast.NodeKind.nameExpr 'name'
 		return match typing.names.get(e as Count) 'hit'
 			some(info) gives info.kind == ast.NameKind.nameLocal or info.kind == ast.NameKind.nameSelfField
@@ -81,15 +79,9 @@ end 'TupleSource'
 // of a local that borrows its value, a parameter that does not own its value or a receiver that does not.
 function placeLends(c Checker, tree ast.Tree, e ast.NodeID) returns bool
 	let k = tree.kindOf(e)
-	if k == ast.NodeKind.indexExpr 'element'
-		return true
-	end 'element'
-	if k == ast.NodeKind.memberExpr 'member'
-		return placeLends(c, tree: tree, e: ast.memberExprObj(tree, id: e))
-	end 'member'
-	if k == ast.NodeKind.selfExpr 'receiver'
-		return receiverLends(c)
-	end 'receiver'
+	if k == ast.NodeKind.indexExpr then return true
+	if k == ast.NodeKind.memberExpr then return placeLends(c, tree: tree, e: ast.memberExprObj(tree, id: e))
+	if k == ast.NodeKind.selfExpr then return receiverLends(c)
 	if k == ast.NodeKind.nameExpr 'name'
 		return match c.typing.names.get(e as Count) 'hit'
 			some(info) gives (info.kind == ast.NameKind.nameLocal and isBorrowed(c.typing.locals[info.local as Count])) or (info.kind == ast.NameKind.nameSelfField and (receiverLends(c) if info.local == ast.noLocal else isBorrowed(c.typing.locals[info.local as Count])))
@@ -111,9 +103,7 @@ end 'receiverLends'
 
 // lendsResult is whether the call at e gives a place that it borrows from its arguments, a tuple that is lent.
 function lendsResult(c Checker, tree ast.Tree, e ast.NodeID) returns bool
-	if tree.kindOf(e) != ast.NodeKind.callExpr 'notCall'
-		return false
-	end 'notCall'
+	if tree.kindOf(e) != ast.NodeKind.callExpr then return false
 	return ast.isProjectionCall(c.typing, call: e)
 end 'lendsResult'
 
@@ -122,9 +112,7 @@ end 'lendsResult'
 // there are names.
 function tupleSource(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID, value ast.NodeID, names Count, assignment bool, mutates syn ast.NodeIDList, mutates errs diag.ErrorList) returns table.Option with TupleSource
 	let t = checkExpr(c, p: p, ms: ms, e: value, errs: errs)
-	if t == ast.noType 'failed'
-		return table.Option.none
-	end 'failed'
+	if t == ast.noType then return table.Option.none
 	if not ast.isTupleType(ms.types, reads: p.types, t: t) 'notTuple'
 		failAt(c, p: p, ms: ms, node: s, code: diag.errUnsupportedFeature, msg: diag.destructureNonTuple(gotName(p, ms: ms, t: t)), errs: errs)
 		return table.Option.none
@@ -163,9 +151,7 @@ function bindElement(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	let bound = ast.newLetStmt(ms.ownTree, start: ms.tree().startOf(at))
 	ast.setLetStmtNameRef(ms.ownTree, id: bound, ref: ref)
 	ast.setLetStmtInit(ms.ownTree, id: bound, value: elem)
-	if isVar 'mutable'
-		ast.setLetStmtIsVar(ms.ownTree, id: bound)
-	end 'mutable'
+	if isVar then ast.setLetStmtIsVar(ms.ownTree, id: bound)
 	let t = ast.nodeType(c.typing, node: elem)
 	let name = ms.tree().nameAt(ref)
 	if isVar and (isConstInt(p, ms: ms, t: t) or typeIsAnonInt(ms.types, reads: p.types, t: t) or holdsBareNumbers(p, ms: ms, t: t)) 'bareNumber'
@@ -238,9 +224,7 @@ function assignElements(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 	for i in 0 upto ms.tree().listLen(targetsRef) 'each'
 		let at = ms.tree().listAt(targetsRef, index: i) as ast.NodeID
 		let ref = ast.assignTargetNameRef(ms.tree(), id: at)
-		if ms.tree().nameAt(ref) == "_" 'discard'
-			continue 'each'
-		end 'discard'
+		if ms.tree().nameAt(ref) == "_" then continue 'each'
 		let declares = ast.assignTargetIsLet(ms.tree(), id: at) or ast.assignTargetIsVar(ms.tree(), id: at)
 		if declares 'declare'
 			bindElement(c, p: p, ms: ms, source: source, index: i, at: at, ref: ref, isVar: ast.assignTargetIsVar(ms.tree(), id: at), syn: steps, errs: errs)

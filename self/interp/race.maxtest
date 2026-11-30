@@ -20,9 +20,7 @@ function forkedTwo() returns Clocks
 end 'forkedTwo'
 
 function expectRace(label String, got Count, want Count)
-	if got != want 'wrong'
-		panic("{label}: the access raced with thread {got}, wanted {want}")
-	end 'wrong'
+	if got != want then panic("{label}: the access raced with thread {got}, wanted {want}")
 end 'expectRace'
 
 test 'two workers that write one place race'
@@ -30,9 +28,7 @@ test 'two workers that write one place race'
 	var s = Shadow.new()
 	expectRace("left", got: s.access(place, t: left, write: true, clocks: c), want: 0)
 	expectRace("right", got: s.access(place, t: right, write: true, clocks: c), want: left)
-	if not s.otherWrote 'kind'
-		panic("the race is with a write")
-	end 'kind'
+	if not s.otherWrote then panic("the race is with a write")
 end 'two workers that write one place race'
 
 test 'workers that write their own places do not race'
@@ -49,9 +45,7 @@ test 'a read by one worker and a write by another race'
 	var s = Shadow.new()
 	expectRace("left reads", got: s.access(place, t: left, write: false, clocks: c), want: 0)
 	expectRace("right writes", got: s.access(place, t: right, write: true, clocks: c), want: left)
-	if s.otherWrote 'kind'
-		panic("the race is with a read")
-	end 'kind'
+	if s.otherWrote then panic("the race is with a read")
 end 'a read by one worker and a write by another race'
 
 test 'a write after reads of two workers races with one of them'
@@ -88,9 +82,7 @@ test 'a join orders what the joined thread and what it joined did'
 	c.join(left, k: right)
 	c.join(root, k: left)
 	expectRace("root reads", got: s.access(place, t: root, write: false, clocks: c), want: 0)
-	if c.active(root) 'open'
-		panic("a family whose forks are joined is still active")
-	end 'open'
+	if c.active(root) then panic("a family whose forks are joined is still active")
 end 'a join orders what the joined thread and what it joined did'
 
 test 'an access from another family starts the place again'
@@ -123,13 +115,9 @@ function lendingMain(mutates p ast.Project, writer ir.IrFunction, beforeAwait bo
 	let i = b.b.asyncInstr(d, target: writer.decl, args: ir.regs1(addr))
 	b.emit(i)
 	let one = b.konst(1)
-	if beforeAwait 'before'
-		b.store(s, v: one)
-	end 'before'
+	if beforeAwait then b.store(s, v: one)
 	awaitPromise(b, promise: d)
-	if not beforeAwait 'after'
-		b.store(s, v: one)
-	end 'after'
+	if not beforeAwait then b.store(s, v: one)
 	return b.ret(zero)
 end 'lendingMain'
 

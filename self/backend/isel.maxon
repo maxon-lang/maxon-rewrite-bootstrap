@@ -232,18 +232,12 @@ export type Selector
 	// place; the dead code removal leaves it out.
 	function fuses(f ir.IrFunction, r ir.Reg) returns bool
 		let d = defs[regIndex(r)]
-		if d == noDefAt or readCount[regIndex(r)] != 1 'apart'
-			return false
-		end 'apart'
+		if d == noDefAt or readCount[regIndex(r)] != 1 then return false
 		var k = irAt
 		while k > f.blocks[irBlock].first 'back'
 			k = prevCount(k)
-			if k == (d as Count) 'found'
-				return true
-			end 'found'
-			if f.instrs[k].op != ir.Opcode.opConst 'between'
-				return false
-			end 'between'
+			if k == (d as Count) then return true
+			if f.instrs[k].op != ir.Opcode.opConst then return false
 		end 'back'
 		return false
 	end 'fuses'
@@ -252,17 +246,13 @@ export type Selector
 	// being selected: a length of it earlier in the same block defines index, and nothing between writes memory or calls
 	// (the IR table's effects), so nothing between can have changed the length.
 	function knownLength(f ir.IrFunction, box ir.Reg, index ir.Reg) returns bool
-		if not self.definedBy(f, r: index, op: ir.Opcode.opLength) 'other'
-			return false
-		end 'other'
+		if not self.definedBy(f, r: index, op: ir.Opcode.opLength) then return false
 		let d = self.defOf(index)
 		if ir.lengthSrc(f.instrs[d]) != box or ir.lengthOf(f.instrs[d]) != ir.Collection.collectionArray or d < f.blocks[irBlock].first or d >= irAt 'elsewhere'
 			return false
 		end 'elsewhere'
 		for k in nextCount(d) upto irAt 'between'
-			if (ir.opEffects(f.instrs[k].op) and (ir.effectWrites or ir.effectCalls)) != 0 'changes'
-				return false
-			end 'changes'
+			if (ir.opEffects(f.instrs[k].op) and (ir.effectWrites or ir.effectCalls)) != 0 then return false
 		end 'between'
 		return true
 	end 'knownLength'
@@ -278,9 +268,7 @@ export type Selector
 	// before it and gave its word.
 	function pairedLow(f ir.IrFunction) returns bool
 		for k in f.blocks[irBlock].first upto irAt 'before'
-			if pairsWith(f, block: irBlock, low: k, high: irAt) 'paired'
-				return true
-			end 'paired'
+			if pairsWith(f, block: irBlock, low: k, high: irAt) then return true
 		end 'before'
 		return false
 	end 'pairedLow'
@@ -301,9 +289,7 @@ export type Selector
 	// first half was selected before it and gave its word.
 	function carryPaired(f ir.IrFunction) returns bool
 		for k in f.blocks[irBlock].first upto irAt 'before'
-			if carryPairsWith(f, defs: defs, block: irBlock, word: k, out: irAt) 'paired'
-				return true
-			end 'paired'
+			if carryPairsWith(f, defs: defs, block: irBlock, word: k, out: irAt) then return true
 		end 'before'
 		return false
 	end 'carryPaired'
@@ -313,14 +299,10 @@ export type Selector
 	// the instruction before it defines that word and pairs with the one before that, so the flags still hold it.
 	function carryChained(f ir.IrFunction) returns bool
 		let out = self.beforeConstants(f, at: irAt)
-		if out == noInstrBefore 'start'
-			return false
-		end 'start'
+		if out == noInstrBefore then return false
 		let carryIn = f.args[carryArgAt(f.instrs[irAt], index: carryInArg)]
 		let d = defs[regIndex(carryIn)]
-		if d == noDefAt or (d as Count) != out 'apart'
-			return false
-		end 'apart'
+		if d == noDefAt or (d as Count) != out then return false
 		let word = self.beforeConstants(f, at: out)
 		return word != noInstrBefore and carryPairsWith(f, defs: defs, block: irBlock, word: word, out: out)
 	end 'carryChained'
@@ -331,9 +313,7 @@ export type Selector
 		var k = at
 		while k > f.blocks[irBlock].first 'back'
 			k = prevCount(k)
-			if f.instrs[k].op != ir.Opcode.opConst 'found'
-				return k
-			end 'found'
+			if f.instrs[k].op != ir.Opcode.opConst then return k
 		end 'back'
 		return noInstrBefore
 	end 'beforeConstants'
@@ -395,18 +375,14 @@ export type Selector
 	// resultOf is the register an instruction's result is defined in: its register's, or a new one for a result that the
 	// IR does not keep.
 	function resultOf(mutates self, r ir.Reg) returns MReg
-		if r == ir.noReg 'none'
-			return self.newTemp()
-		end 'none'
+		if r == ir.noReg then return self.newTemp()
 		return vregOf(r)
 	end 'resultOf'
 
 	// definedBy is whether an instruction of the opcode op defines the register r.
 	function definedBy(f ir.IrFunction, r ir.Reg, op ir.Opcode) returns bool
 		let at = defs[regIndex(r)]
-		if at == noDefAt 'parameter'
-			return false
-		end 'parameter'
+		if at == noDefAt then return false
 		return f.instrs[at as Count].op == op
 	end 'definedBy'
 
@@ -426,9 +402,7 @@ export type Selector
 			let r = f.args[try start + i otherwise panic("backend: an argument past the pool")]
 			args.push(vregOf(r))
 			let word = second[regIndex(r)]
-			if word != noMReg 'string'
-				args.push(word)
-			end 'string'
+			if word != noMReg then args.push(word)
 		end 'args'
 		return Referent.make(MRef.edge, aux: mir.addEdge(blockOf(target), args: args))
 	end 'edgeTo'
@@ -500,17 +474,13 @@ export type Selector
 	function addValue(mutates self, r ir.Reg, float bool)
 		self.addArg(vregOf(r), float: float)
 		let word = second[regIndex(r)]
-		if word != noMReg 'string'
-			self.addArg(word, float: false)
-		end 'string'
+		if word != noMReg then self.addArg(word, float: false)
 	end 'addValue'
 
 	// secondOf is the second word of the String in the IR register r.
 	function secondOf(r ir.Reg) returns MReg
 		let word = second[regIndex(r)]
-		if word == noMReg 'none'
-			panic("backend: in {fnSymbol}, the second word of register {r}, which holds no String")
-		end 'none'
+		if word == noMReg then panic("backend: in {fnSymbol}, the second word of register {r}, which holds no String")
 		return word
 	end 'secondOf'
 
@@ -526,17 +496,13 @@ export type Selector
 			let k = paramAtPosition(at, count: f.paramCount, closure: closureBody)
 			starts.push(paramFloats.count())
 			paramFloats.push(ir.isFloatAt(f.floatParams, place: k))
-			if ir.isFloatAt(f.stringParams, place: k) 'string'
-				paramFloats.push(false)
-			end 'string'
+			if ir.isFloatAt(f.stringParams, place: k) then paramFloats.push(false)
 		end 'order'
 		for k in 0 upto f.paramCount 'params'
 			let start = starts[paramPosition(k, count: f.paramCount, closure: closureBody)]
 			paramWordAt.push(wordPositions.count())
 			wordPositions.push(start)
-			if ir.isFloatAt(f.stringParams, place: k) 'string'
-				wordPositions.push(nextCount(start))
-			end 'string'
+			if ir.isFloatAt(f.stringParams, place: k) then wordPositions.push(nextCount(start))
 		end 'params'
 	end 'paramWords'
 
@@ -562,9 +528,7 @@ export type Selector
 		if dst != ir.noReg 'kept'
 			self.copy(vregOf(dst), src: physOfNumber(internalResult(arch, float: float)))
 			let word = second[regIndex(dst)]
-			if word != noMReg 'string'
-				self.copy(word, src: physOfNumber(internalSecondResultOf(arch)))
-			end 'string'
+			if word != noMReg then self.copy(word, src: physOfNumber(internalSecondResultOf(arch)))
 		end 'kept'
 	end 'takeResult'
 
@@ -632,9 +596,7 @@ export type Selector
 	function addParamOf(mutates self, r ir.Reg)
 		mir.addBlockParam(vregOf(r))
 		let word = second[regIndex(r)]
-		if word != noMReg 'string'
-			mir.addBlockParam(word)
-		end 'string'
+		if word != noMReg then mir.addBlockParam(word)
 	end 'addParamOf'
 
 	// inBounds goes to slow unless the index is below the length the box holds at lengthOffset. The comparison is
@@ -769,9 +731,7 @@ export type Selector
 			power = power + power
 			shift = nextCount(shift)
 		end 'power'
-		if power == words 'shifted'
-			return self.elementAddress(base, index: index, shift: shift)
-		end 'shifted'
+		if power == words then return self.elementAddress(base, index: index, shift: shift)
 		let scaled = match arch 'arch'
 			x64 gives self.x64MulImm(index, value: words)
 			arm64 gives self.arm64MulImm(index, value: words)
@@ -974,13 +934,9 @@ end 'carryGivesWord'
 // carryPartner is, where instruction at of block b is a sum or a difference of words, the first carry or borrow out of
 // the same three words after it in the block: the two results of one add or subtract.
 function carryPartner(f ir.IrFunction, defs DefAtList, block Count, at Count) returns PartnerAt
-	if f.instrs[at].op != ir.Opcode.opCarry 'other'
-		return PartnerAt.none
-	end 'other'
+	if f.instrs[at].op != ir.Opcode.opCarry then return PartnerAt.none
 	let op = ir.carryOp(f.instrs[at])
-	if not carryGivesWord(op) 'out'
-		return PartnerAt.none
-	end 'out'
+	if not carryGivesWord(op) then return PartnerAt.none
 	for k in nextCount(at) upto f.blocks[block].endAt 'after'
 		if f.instrs[k].op == ir.Opcode.opCarry and not carryGivesWord(ir.carryOp(f.instrs[k])) and carryAdds(ir.carryOp(f.instrs[k])) == carryAdds(op) and sameCarryWords(f, defs: defs, x: f.instrs[at], y: f.instrs[k]) 'same'
 			return PartnerAt.some(k)
@@ -1011,14 +967,10 @@ end 'sameCarryWords'
 
 // sameWord is whether the registers a and b hold one word: they are one register, or two constants of one value.
 function sameWord(f ir.IrFunction, defs DefAtList, a ir.Reg, b ir.Reg) returns bool
-	if a == b 'same'
-		return true
-	end 'same'
+	if a == b then return true
 	let da = defs[regIndex(a)]
 	let db = defs[regIndex(b)]
-	if da == noDefAt or db == noDefAt 'parameter'
-		return false
-	end 'parameter'
+	if da == noDefAt or db == noDefAt then return false
 	let x = da as Count
 	let y = db as Count
 	return f.instrs[x].op == ir.Opcode.opConst and f.instrs[y].op == ir.Opcode.opConst and ir.constValue(f.instrs[x]) == ir.constValue(f.instrs[y])
@@ -1047,9 +999,7 @@ function highPartner(f ir.IrFunction, block Count, low Count) returns PartnerAt
 		if isUnsignedProduct(f.instrs[k], op: ir.BinOp.binMulHi) 'high'
 			let l = ir.binLeft(f.instrs[k])
 			let r = ir.binRight(f.instrs[k])
-			if (l == a and r == c) or (l == c and r == a) 'same'
-				return PartnerAt.some(k)
-			end 'same'
+			if (l == a and r == c) or (l == c and r == a) then return PartnerAt.some(k)
 		end 'high'
 	end 'after'
 	return PartnerAt.none
@@ -1172,9 +1122,7 @@ function emitCallRuntime(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	end 'stringAscii'
 	if symbol == ir.Rt.rtArrayLen or symbol == ir.Rt.rtBytesLen or symbol == ir.Rt.rtFrozenGet 'load'
 		var offset = imm32Of(arrayLengthOffset)
-		if symbol == ir.Rt.rtFrozenGet 'frozen'
-			offset = imm32Of(frozenValueOffset)
-		end 'frozen'
+		if symbol == ir.Rt.rtFrozenGet then offset = imm32Of(frozenValueOffset)
 		if isStringReg(fn, r: ins.dst) 'string'
 			sel.loadString(ins.dst, base: argAt(fn, start: start, index: 0), disp: offset)
 			return
@@ -1376,9 +1324,7 @@ function emitClosure(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	let body = bodySymbol(sel.fnSymbol, index: index)
 	let count = ir.closureCapturesCount(ins)
 	var drop = ""
-	if ownsCaptures(fn.bodies[index]) 'owns'
-		drop = captureDropSymbol(body)
-	end 'owns'
+	if ownsCaptures(fn.bodies[index]) then drop = captureDropSymbol(body)
 	let box = vregOf(ins.dst)
 	sel.closureBox(box, code: body, drop: drop, captures: count)
 	let start = ir.closureCapturesStart(ins)
@@ -1432,9 +1378,7 @@ function emitWhen(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	for i in 0 upto words 'width'
 		let r = fn.args[try first + i otherwise panic("backend: an argument past the pool")]
 		slots = try slots + valueWordsOf(fn, r: r) otherwise panic("backend: a behaviour past memory")
-		if i < cowns 'cown'
-			records.push(vregOf(r))
-		end 'cown'
+		if i < cowns then records.push(vregOf(r))
 	end 'width'
 	let bytes = try start + slots * wordBytes otherwise panic("backend: a behaviour past memory")
 	let posted = ins.dst != ir.noReg
@@ -1555,12 +1499,8 @@ end 'emitSwitch'
 function emitRet(mutates sel Selector, fn ir.IrFunction, ins ir.Term)
 	let value = ir.retValue(ins)
 	sel.copy(physOfNumber(internalResult(sel.arch, float: sel.floatResult)), src: vregOf(value))
-	if isStringReg(fn, r: value) 'string'
-		sel.copy(physOfNumber(internalSecondResultOf(sel.arch)), src: sel.secondOf(value))
-	end 'string'
-	if sel.canThrow 'clear'
-		sel.zeroInto(physOfNumber(internalErrorOf(sel.arch)), float: false)
-	end 'clear'
+	if isStringReg(fn, r: value) then sel.copy(physOfNumber(internalSecondResultOf(sel.arch)), src: sel.secondOf(value))
+	if sel.canThrow then sel.zeroInto(physOfNumber(internalErrorOf(sel.arch)), float: false)
 	sel.leave()
 end 'emitRet'
 
@@ -1569,33 +1509,23 @@ function emitThrow(mutates sel Selector, fn ir.IrFunction, ins ir.Term)
 	sel.copy(physOfNumber(internalErrorOf(sel.arch)), src: vregOf(ir.throwErr(ins)))
 	let float = sel.floatResult
 	sel.zeroInto(physOfNumber(internalResult(sel.arch, float: float)), float: float)
-	if fn.stringResult 'string'
-		sel.zeroInto(physOfNumber(internalSecondResultOf(sel.arch)), float: false)
-	end 'string'
+	if fn.stringResult then sel.zeroInto(physOfNumber(internalSecondResultOf(sel.arch)), float: false)
 	sel.leave()
 end 'emitThrow'
 
 // paramPosition is where the internal convention passes parameter k of a function of count of them: in order, but for
 // the body of a closure, which takes the closure, its first parameter, last.
 function paramPosition(k Count, count Count, closure bool) returns Count
-	if not closure 'named'
-		return k
-	end 'named'
-	if k == 0 'closure'
-		return try count - 1 otherwise panic("backend: a closure's body with no parameters")
-	end 'closure'
+	if not closure then return k
+	if k == 0 then return try count - 1 otherwise panic("backend: a closure's body with no parameters")
 	return k - 1
 end 'paramPosition'
 
 // paramAtPosition is the parameter that the internal convention passes at a position, which paramPosition gives.
 function paramAtPosition(position Count, count Count, closure bool) returns Count
-	if not closure 'named'
-		return position
-	end 'named'
+	if not closure then return position
 	let last = try count - 1 otherwise panic("backend: a closure's body with no parameters")
-	if position == last 'closure'
-		return 0
-	end 'closure'
+	if position == last then return 0
 	return try position + 1 otherwise panic("backend: a parameter past the count")
 end 'paramAtPosition'
 
@@ -1648,9 +1578,7 @@ function selectFunction(mutates sel Selector, p ast.Project, mutates ms ast.Modu
 		sel.mir.pos = ir.noSpan
 		sel.makeDueWords(i, at: f.blocks[i].endAt)
 		selectTerminator(sel, fn: f, ins: f.blocks[i].term)
-		if f.blocks[i].term.kind == ir.TermKind.termTrap 'fails'
-			sel.mir.blocks[i].likelihood = Likelihood.cold
-		end 'fails'
+		if f.blocks[i].term.kind == ir.TermKind.termTrap then sel.mir.blocks[i].likelihood = Likelihood.cold
 	end 'blocks'
 	sel.mir.endBlock()
 	var mir = exchange(sel.mir, value: MirFunction.new("", canThrow: false, arch: sel.arch))
@@ -1660,14 +1588,10 @@ function selectFunction(mutates sel Selector, p ast.Project, mutates ms ast.Modu
 	end 'named'
 	legalizeClasses(mir)
 	sel.dead.remove(mir)
-	if f.keepsSpans 'copies'
-		followCopies(sel.harvest.named, dead: sel.dead)
-	end 'copies'
+	if f.keepsSpans then followCopies(sel.harvest.named, dead: sel.dead)
 	sel.allocator.spiller.clock.lap(EmitPhase.selection)
 	let refusals = sel.allocator.allocate(mir, rule: rule)
-	if refusals.count() > 0 or rule == HotLoops.test 'refused'
-		return refusals
-	end 'refused'
+	if refusals.count() > 0 or rule == HotLoops.test then return refusals
 	if f.keepsSpans 'sites'
 		if mir.spans.count() != mir.instrs.count() 'apart'
 			panic("backend: {symbol} keeps {mir.spans.count()} spans for {mir.instrs.count()} machine instructions")
@@ -1677,9 +1601,7 @@ function selectFunction(mutates sel Selector, p ast.Project, mutates ms ast.Modu
 		sel.harvest.harvest(f, fn: mir, s: sel.allocator.spiller, c: sel.allocator.colourer)
 	end 'sites'
 	encodeFunction(sel, fn: mir, instance: instance)
-	if f.keepsSpans 'locals'
-		sel.harvest.finish(sel.u, f: f, fn: mir, lay: sel.layout)
-	end 'locals'
+	if f.keepsSpans then sel.harvest.finish(sel.u, f: f, fn: mir, lay: sel.layout)
 	sel.spareInstrs = exchange(mir.instrs, value: MInstrList.create(0))
 	sel.allocator.spiller.clock.lap(EmitPhase.encoding)
 	return refusals
@@ -1790,9 +1712,7 @@ function selectOrRefuse(mutates sel Selector, p ast.Project, mutates ms ast.Modu
 		return
 	end 'vectorAcrossCall'
 	let refusals = selectFunction(sel, p: p, ms: ms, f: f, symbol: symbol, instance: instance, closure: closure, rule: HotLoops.refuse)
-	if refusals.count() == 0 'compiled'
-		return
-	end 'compiled'
+	if refusals.count() == 0 then return
 	if not source.asked 'ask'
 		source.found = forms.sourceOf(p, ms: ms, fns: fns, at: at)
 		source.asked = true
@@ -1825,9 +1745,7 @@ end 'selectBodyAt'
 function reportRefusals(p ast.Project, ms ast.ModuleState, f ir.IrFunction, refusals PressureRefusalList, mutates errs diag.ErrorList)
 	var origin = f.decl
 	let generic = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: f.decl).genericOrigin
-	if generic != ast.noFunc 'instance'
-		origin = generic
-	end 'instance'
+	if generic != ast.noFunc then origin = generic
 	let module = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: origin).module
 	let offset = p.modules[ast.modIndex(module)].tree.startOf(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: origin).nodeID)
 	let place = "'{ast.funcEntry(ms.funcs, funcReads: p.funcs, f: origin).name}'"
@@ -1877,9 +1795,7 @@ end 'behaviourWordsOffset'
 // the runtime to queue later names it, and its record is the runtime's to keep for its service's next post.
 function isPostedBody(f ir.IrFunction, index Count) returns bool
 	for x in f.instrs 'instrs'
-		if x.op == ir.Opcode.opWhen and x.dst != ir.noReg and ir.whenBody(f, x: x) == index 'posted'
-			return true
-		end 'posted'
+		if x.op == ir.Opcode.opWhen and x.dst != ir.noReg and ir.whenBody(f, x: x) == index then return true
 	end 'instrs'
 	return false
 end 'isPostedBody'
@@ -1892,9 +1808,7 @@ end 'isBehaviourBody'
 // ownsCaptures is whether a closure of the body owns a value it captured, which its drop routine then drops.
 function ownsCaptures(body ir.IrFunction) returns bool
 	for i in 0 upto body.captureOwned.count() 'captures'
-		if body.captureOwned[i] 'owned'
-			return true
-		end 'owned'
+		if body.captureOwned[i] then return true
 	end 'captures'
 	return false
 end 'ownsCaptures'
@@ -1930,9 +1844,7 @@ end 'selectFunctionTree'
 // functionStartOf is the boundary the functions of a module start on: runtimeAlignment in the runtime, and functionAlignment
 // in any other module, or in code of none, as a test's.
 function functionStartOf(p ast.Project, module diag.ModuleID) returns Count
-	if module >= 0 and ast.isRuntimeModule(p, modID: module) 'runtime'
-		return runtimeAlignment(p.target.arch)
-	end 'runtime'
+	if module >= 0 and ast.isRuntimeModule(p, modID: module) then return runtimeAlignment(p.target.arch)
 	return functionAlignment
 end 'functionStartOf'
 

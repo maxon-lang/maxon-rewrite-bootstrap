@@ -37,9 +37,7 @@ type Place
 
 	// fieldAt is the field the path takes at a depth below the place's own.
 	function fieldAt(i Count) returns Count
-		if i == 0 'first'
-			return first
-		end 'first'
+		if i == 0 then return first
 		return second
 	end 'fieldAt'
 
@@ -49,13 +47,9 @@ type Place
 
 	// holds is whether the storage of q is this place's or lies inside it, a count being in its collection's storage.
 	function holds(q Place) returns bool
-		if root != q.root or depth > q.depth 'apart'
-			return false
-		end 'apart'
+		if root != q.root or depth > q.depth then return false
 		for i in 0 upto depth as Count 'each'
-			if self.fieldAt(i) != q.fieldAt(i) 'differs'
-				return false
-			end 'differs'
+			if self.fieldAt(i) != q.fieldAt(i) then return false
 		end 'each'
 		return true
 	end 'holds'
@@ -70,9 +64,7 @@ typealias PlaceList = Array with Place
 
 // placeField is the place of a field of p, if p is not too deep to follow one.
 function placeField(p Place, field Count) returns table.Option with Place
-	if p.depth == placeDepth 'deep'
-		return table.Option.none
-	end 'deep'
+	if p.depth == placeDepth then return table.Option.none
 	var out = p.clone()
 	if p.depth == 0 'first'
 		out.first = field
@@ -85,9 +77,7 @@ end 'placeField'
 
 // placeCount is the place of the count of the collection at p.
 function placeCount(p Place) returns Place
-	if p.counted 'twice'
-		panic("ranges: a count has no count")
-	end 'twice'
+	if p.counted then panic("ranges: a count has no count")
 	var out = p.clone()
 	out.counted = true
 	return out
@@ -103,9 +93,7 @@ let maxElementCount = 4611686018427387904 as Count
 // changedIn is whether a place overlaps one of the places written from since on.
 function changedIn(p Place, written PlaceList, since Count) returns bool
 	for i in since upto written.count() 'each'
-		if p.overlaps(written[i]) 'overlaps'
-			return true
-		end 'overlaps'
+		if p.overlaps(written[i]) then return true
 	end 'each'
 	return false
 end 'changedIn'
@@ -193,13 +181,9 @@ type RangeState
 
 	// at is what is known of an integer place, if anything beyond its type.
 	function at(p Place) returns table.Option with Span
-		if p.isLocal() 'local'
-			return table.Option.some(spans[p.root].clone())
-		end 'local'
+		if p.isLocal() then return table.Option.some(spans[p.root].clone())
 		for i in 0 upto fields.count() 'each'
-			if fields[i].at.same(p) 'found'
-				return table.Option.some(fields[i].span.clone())
-			end 'found'
+			if fields[i].at.same(p) then return table.Option.some(fields[i].span.clone())
 		end 'each'
 		return table.Option.none
 	end 'at'
@@ -293,25 +277,19 @@ type RangeState
 				end 'second'
 			end 'fromHi'
 		end 'first'
-		if not found 'none'
-			return table.Option.none
-		end 'none'
+		if not found then return table.Option.none
 		return table.Option.some(best)
 	end 'least'
 
 	// knownSpan is what the state knows of a place that a relation names, for bounding another through it: a local's span
 	// is always held, and a count lies between 0 and maxElementCount where nothing else is known.
 	function knownSpan(p Place) returns table.Option with Span
-		if p.isLocal() 'local'
-			return table.Option.some(spans[p.root].clone())
-		end 'local'
+		if p.isLocal() then return table.Option.some(spans[p.root].clone())
 		match consumes self.at(p) 'known'
 			some(s) then return table.Option.some(s)
 			none then break
 		end 'known'
-		if p.counted 'count'
-			return table.Option.some(Span.make(ast.I128.zero(), hi: ast.I128.fromCount(maxElementCount)))
-		end 'count'
+		if p.counted then return table.Option.some(Span.make(ast.I128.zero(), hi: ast.I128.fromCount(maxElementCount)))
 		return table.Option.none
 	end 'knownSpan'
 
@@ -350,14 +328,10 @@ type RangeState
 	// sidesGap is the least that the place of hi lies above the place of lo along a chain of relations, 0 for one place, or
 	// none where either side has no place or no chain relates them.
 	function sidesGap(hi CompareSide, lo CompareSide) returns table.Option with ast.I128
-		if not hi.at.isSome() or not lo.at.isSome() 'constant'
-			return table.Option.none
-		end 'constant'
+		if not hi.at.isSome() or not lo.at.isSome() then return table.Option.none
 		let h = hi.place()
 		let l = lo.place()
-		if h.same(l) 'same'
-			return table.Option.some(ast.I128.zero())
-		end 'same'
+		if h.same(l) then return table.Option.some(ast.I128.zero())
 		return self.least(h, lo: l)
 	end 'sidesGap'
 
@@ -401,12 +375,8 @@ type RangeState
 	// relateMidpoint records what a place m that was just given a proven midpoint of low and high knows: m - low >= 0 and
 	// high - m >= 1, each only where m is not the place of the other side, which the write changed.
 	function relateMidpoint(mutates self, m Place, low Place, high Place)
-		if not m.overlaps(low) 'low'
-			self.relate(m, lo: low, gap: ast.I128.zero())
-		end 'low'
-		if not m.overlaps(high) 'high'
-			self.relate(high, lo: m, gap: ast.I128.one())
-		end 'high'
+		if not m.overlaps(low) then self.relate(m, lo: low, gap: ast.I128.zero())
+		if not m.overlaps(high) then self.relate(high, lo: m, gap: ast.I128.one())
 	end 'relateMidpoint'
 
 	// shiftPlace moves what is known of how p compares with other places by exactly by, as 'p = p + by' does where the sum is
@@ -414,27 +384,19 @@ type RangeState
 	function shiftPlace(mutates self, p Place, by ast.I128)
 		self.drop(Gone.apart(p.clone()))
 		for i in 0 upto relations.count() 'each'
-			if relations[i].hi.same(p) 'above'
-				relations[i].gap = relations[i].gap.add(by)
-			end 'above'
-			if relations[i].lo.same(p) 'below'
-				relations[i].gap = relations[i].gap.sub(by)
-			end 'below'
+			if relations[i].hi.same(p) then relations[i].gap = relations[i].gap.add(by)
+			if relations[i].lo.same(p) then relations[i].gap = relations[i].gap.sub(by)
 		end 'each'
 	end 'shiftPlace'
 
 	// drop forgets the fields and relations that name a place gone says is gone. A local's own span stays: whoever changed
 	// it sets the new one.
 	function drop(mutates self, gone Gone)
-		if fields.count() == 0 and relations.count() == 0 'nothing'
-			return
-		end 'nothing'
+		if fields.count() == 0 and relations.count() == 0 then return
 		var keptFields = 0 as Count
 		for i in 0 upto fields.count() 'fields'
 			if not gone.isGone(fields[i].at) 'stays'
-				if keptFields != i 'moves'
-					fields[keptFields] = fields[i].clone()
-				end 'moves'
+				if keptFields != i then fields[keptFields] = fields[i].clone()
 				keptFields = keptFields + 1
 			end 'stays'
 		end 'fields'
@@ -443,9 +405,7 @@ type RangeState
 		var keptRelations = 0 as Count
 		for i in 0 upto relations.count() 'relations'
 			if not gone.isGone(relations[i].hi) and not gone.isGone(relations[i].lo) 'stays'
-				if keptRelations != i 'moves'
-					relations[keptRelations] = relations[i].clone()
-				end 'moves'
+				if keptRelations != i then relations[keptRelations] = relations[i].clone()
 				keptRelations = keptRelations + 1
 			end 'stays'
 		end 'relations'
@@ -475,9 +435,7 @@ type RangeState
 	// count: a fact on the count that the effect cannot falsify stays, moved by an exact amount, and the others go, as does
 	// every fact on a place inside the collection that is not its count.
 	function affect(mutates self, holder Place, effect ast.CountEffect)
-		if dead 'dead'
-			return
-		end 'dead'
+		if dead then return
 		match effect 'effect'
 			countKeep then self.drop(Gone.besides(holder.clone()))
 			countGrow then self.widenCount(holder, grows: true)
@@ -508,9 +466,7 @@ type RangeState
 		for i in 0 upto fields.count() 'fields'
 			if fields[i].at.same(measure) 'count'
 				var moved = Span.make(ast.I128.zero(), hi: fields[i].span.hi.clone())
-				if grows 'grows'
-					moved = Span.make(fields[i].span.lo.clone(), hi: ast.I128.fromCount(maxElementCount))
-				end 'grows'
+				if grows then moved = Span.make(fields[i].span.lo.clone(), hi: ast.I128.fromCount(maxElementCount))
 				fields[i].span = moved
 			end 'count'
 		end 'fields'
@@ -518,9 +474,7 @@ type RangeState
 		for i in 0 upto relations.count() 'relations'
 			let falsified = relations[i].lo.same(measure) if grows else relations[i].hi.same(measure)
 			if not falsified 'stays'
-				if stay != i 'moves'
-					relations[stay] = relations[i].clone()
-				end 'moves'
+				if stay != i then relations[stay] = relations[i].clone()
 				stay = stay + 1
 			end 'stays'
 		end 'relations'
@@ -534,9 +488,7 @@ type RangeState
 	// A local the body writes has its type's span again, by wide; a count that only grows keeps its lowest and a relation it
 	// lies above, and one that only shrinks keeps its highest and a relation it lies below.
 	function keepThrough(mutates self, scans LoopScans, loop Count, mutable ByteArray, wide SpanList)
-		if dead 'dead'
-			return
-		end 'dead'
+		if dead then return
 		var opaque = false
 		for i in scans.loops[loop].first upto scans.loops[loop].past 'locals'
 			if scans.effects[i].opaque 'opaque'
@@ -548,9 +500,7 @@ type RangeState
 		end 'locals'
 		if opaque 'assignable'
 			for slot in 0 upto spans.count() 'slots'
-				if mutable[slot] != 0 'forgotten'
-					spans[slot] = wide[slot].clone()
-				end 'forgotten'
+				if mutable[slot] != 0 then spans[slot] = wide[slot].clone()
 			end 'slots'
 		end 'assignable'
 		var keptFields = 0 as Count
@@ -562,9 +512,7 @@ type RangeState
 				end 'grows' else if moves == ast.CountEffect.countShrink 'shrinks'
 					fields[i].span = Span.make(ast.I128.zero(), hi: fields[i].span.hi.clone())
 				end 'shrinks'
-				if keptFields != i 'moved'
-					fields[keptFields] = fields[i].clone()
-				end 'moved'
+				if keptFields != i then fields[keptFields] = fields[i].clone()
 				keptFields = keptFields + 1
 			end 'stays'
 		end 'fields'
@@ -572,9 +520,7 @@ type RangeState
 		var keptRelations = 0 as Count
 		for i in 0 upto relations.count() 'relations'
 			if risesOnly(scans.effectOn(loop, q: relations[i].hi, mutable: mutable)) and fallsOnly(scans.effectOn(loop, q: relations[i].lo, mutable: mutable)) 'stays'
-				if keptRelations != i 'moved'
-					relations[keptRelations] = relations[i].clone()
-				end 'moved'
+				if keptRelations != i then relations[keptRelations] = relations[i].clone()
 				keptRelations = keptRelations + 1
 			end 'stays'
 		end 'relations'
@@ -597,12 +543,8 @@ type RangeState
 			end 'count'
 		end 'fields'
 		for i in 0 upto relations.count() 'relations'
-			if relations[i].hi.same(measure) 'above'
-				relations[i].gap = relations[i].gap.add(by)
-			end 'above'
-			if relations[i].lo.same(measure) 'below'
-				relations[i].gap = relations[i].gap.sub(by)
-			end 'below'
+			if relations[i].hi.same(measure) then relations[i].gap = relations[i].gap.add(by)
+			if relations[i].lo.same(measure) then relations[i].gap = relations[i].gap.sub(by)
 		end 'relations'
 	end 'shiftCount'
 end 'RangeState'
@@ -653,9 +595,7 @@ type LoopScans
 	// find is the loop of the node s, if it was scanned.
 	function find(s ast.NodeID) returns table.Option with Count
 		for i in 0 upto loops.count() 'each'
-			if loops[i].node == s 'found'
-				return table.Option.some(i)
-			end 'found'
+			if loops[i].node == s then return table.Option.some(i)
 		end 'each'
 		return table.Option.none
 	end 'find'
@@ -699,18 +639,14 @@ type LoopScans
 		for i in loops[loop].first upto loops[loop].past 'effects'
 			var one = ast.CountEffect.countKeep
 			if effects[i].opaque 'opaque'
-				if mutable[q.root] != 0 'assignable'
-					one = ast.CountEffect.countChange
-				end 'assignable'
+				if mutable[q.root] != 0 then one = ast.CountEffect.countChange
 			end 'opaque' else if q.isCountOf(effects[i].at) 'count'
 				one = loopDirection(effects[i].effect)
 			end 'count' else if effects[i].at.overlaps(q) 'overlaps'
 				one = ast.CountEffect.countChange
 			end 'overlaps'
 			out = mergedDirection(out, b: one)
-			if out == ast.CountEffect.countChange 'any'
-				return out
-			end 'any'
+			if out == ast.CountEffect.countChange then return out
 		end 'effects'
 		return out
 	end 'effectOn'
@@ -731,12 +667,8 @@ end 'loopDirection'
 
 // mergedDirection is the way a place moves that moves the way a says and the way b says, in any order and number.
 function mergedDirection(a ast.CountEffect, b ast.CountEffect) returns ast.CountEffect
-	if a == ast.CountEffect.countKeep 'onlyB'
-		return b
-	end 'onlyB'
-	if b == ast.CountEffect.countKeep or a == b 'onlyA'
-		return a
-	end 'onlyA'
+	if a == ast.CountEffect.countKeep then return b
+	if b == ast.CountEffect.countKeep or a == b then return a
 	return ast.CountEffect.countChange
 end 'mergedDirection'
 
@@ -789,9 +721,7 @@ function narrowedSpan(cur Span, op String, other Span) returns Span
 		next = cur.clamp(other)
 		next.nonZero = cur.nonZero or other.excludesZero()
 	end 'eq' else if op == "!=" 'ne'
-		if not other.lo.eq(other.hi) 'many'
-			return next
-		end 'many'
+		if not other.lo.eq(other.hi) then return next
 		if other.lo.eq(cur.lo) 'atLow'
 			next.lo = cur.lo.add(ast.I128.one())
 		end 'atLow' else if other.lo.eq(cur.hi) 'atHigh'
@@ -807,9 +737,7 @@ end 'narrowedSpan'
 
 // betterGap is the larger of the best gap found so far and gap, or gap where none was found.
 function betterGap(found bool, best ast.I128, gap ast.I128) returns ast.I128
-	if not found 'first'
-		return gap.clone()
-	end 'first'
+	if not found then return gap.clone()
 	return ast.maxI128(best, b: gap)
 end 'betterGap'
 
@@ -818,9 +746,7 @@ let maxRelations = 32 as Count
 
 // shiftedSpan is the values of s moved by by.
 function shiftedSpan(s Span, by ast.I128) returns Span
-	if by.isZero() 'same'
-		return s.clone()
-	end 'same'
+	if by.isZero() then return s.clone()
 	return Span.make(s.lo.add(by), hi: s.hi.add(by))
 end 'shiftedSpan'
 
@@ -828,9 +754,7 @@ end 'shiftedSpan'
 // Only a sum computed exactly says anything of its operand: one that fails past its word never gets to the comparison, and
 // one computed modulo the word (exact is false) may have wrapped.
 function comparedGap(op String, dx ast.I128, dy ast.I128, exact bool) returns table.Option with ast.I128
-	if not exact and not (dx.isZero() and dy.isZero()) 'wraps'
-		return table.Option.none
-	end 'wraps'
+	if not exact and not (dx.isZero() and dy.isZero()) then return table.Option.none
 	return match consumes relationGap(op) 'gap'
 		some(g) gives table.Option.some(g.sub(dx).add(dy))
 		none gives table.Option.none
@@ -839,9 +763,7 @@ end 'comparedGap'
 
 // comparedSpan is what 'x + dx op y' leaves of x's span cur, where y's side has the span other, if the sum is exact.
 function comparedSpan(cur Span, op String, other Span, dx ast.I128, exact bool) returns table.Option with Span
-	if not exact and not dx.isZero() 'wraps'
-		return table.Option.none
-	end 'wraps'
+	if not exact and not dx.isZero() then return table.Option.none
 	return table.Option.some(narrowedSpan(cur, op: op, other: shiftedSpan(other, by: dx.neg())))
 end 'comparedSpan'
 
@@ -852,12 +774,8 @@ end 'rulesOut'
 
 // relationGap is how far 'x op y' puts x above y, for a comparison that bounds x - y from below.
 function relationGap(op String) returns table.Option with ast.I128
-	if op == ">" 'above'
-		return table.Option.some(ast.I128.one())
-	end 'above'
-	if op == ">=" or op == "==" 'atLeast'
-		return table.Option.some(ast.I128.zero())
-	end 'atLeast'
+	if op == ">" then return table.Option.some(ast.I128.one())
+	if op == ">=" or op == "==" then return table.Option.some(ast.I128.zero())
 	return table.Option.none
 end 'relationGap'
 
@@ -912,15 +830,9 @@ type States
 	function joined(mutates self, a Count, b Count) returns Count
 		let aDead = list[a].dead
 		let bDead = list[b].dead
-		if aDead and bDead 'neither'
-			return deadState
-		end 'neither'
-		if aDead 'onlyB'
-			return b
-		end 'onlyB'
-		if bDead or a == b 'onlyA'
-			return a
-		end 'onlyA'
+		if aDead and bDead then return deadState
+		if aDead then return b
+		if bDead or a == b then return a
 		let out = self.state(list[a].spans.count())
 		for i in 0 upto list[a].spans.count() 'spans'
 			let both = list[a].spans[i].unionWith(list[b].spans[i])

@@ -542,18 +542,14 @@ type Vm
 	// ref is the object a register holds, or 0.
 	function ref(r ir.Reg) returns Count
 		let word = regR[self.regAt(r)]
-		if word > 0 'positive'
-			return word as Count
-		end 'positive'
+		if word > 0 then return word as Count
 		return 0
 	end 'ref'
 
 	// address is the cell a register has the address of, or 0 for a register that is not an address.
 	function address(r ir.Reg) returns Count
 		let word = regR[self.regAt(r)]
-		if word < 0 'adr'
-			return try (0 - word) as Count otherwise panic("interp: an address past a word")
-		end 'adr'
+		if word < 0 then return try (0 - word) as Count otherwise panic("interp: an address past a word")
 		return 0
 	end 'address'
 
@@ -586,9 +582,7 @@ type Vm
 
 	// site is where the frame that runs is.
 	function site() returns Count
-		if top == 0 'none'
-			return 0
-		end 'none'
+		if top == 0 then return 0
 		return packSite(curFn, block: curBlock, pc: curPc)
 	end 'site'
 end 'Vm'

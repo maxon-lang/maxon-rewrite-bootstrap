@@ -43,9 +43,7 @@ end 'encodeArm64Function'
 function arm64EncodeBlocks(mutates u CodeUnit, fn MirFunction, mutates lay BlockLayout)
 	lay.site = 0
 	u.startRows()
-	if fn.keepsSpans 'code'
-		lay.startCode(fn, at: u.asm.pos())
-	end 'code'
+	if fn.keepsSpans then lay.startCode(fn, at: u.asm.pos())
 	for _ in 0 upto fn.blocks.count() 'labels'
 		_ = u.asm.newLabel()
 	end 'labels'
@@ -53,21 +51,15 @@ function arm64EncodeBlocks(mutates u CodeUnit, fn MirFunction, mutates lay Block
 		let b = lay.order[pos]
 		u.asm.bind(b as LabelID)
 		var next = noNextBlock
-		if pos + 1 < lay.order.count() 'follows'
-			next = lay.order[pos + 1] as ir.Index
-		end 'follows'
+		if pos + 1 < lay.order.count() then next = lay.order[pos + 1] as ir.Index
 		var k = fn.blocks[b as Count].first
 		while k < fn.blocks[b as Count].endAt 'instrs'
 			let at = u.asm.pos()
 			let encoded = k
 			k = arm64EncodeAt(u, fn: fn, lay: lay, k: k, stop: fn.blocks[b as Count].endAt, next: next)
-			if fn.keepsSpans 'rows'
-				noteSpans(u, fn: fn, lay: lay, from: encoded, upTo: k, at: at)
-			end 'rows'
+			if fn.keepsSpans then noteSpans(u, fn: fn, lay: lay, from: encoded, upTo: k, at: at)
 		end 'instrs'
-		if fn.keepsSpans 'end'
-			lay.codeEnd[b as Count] = u.asm.pos()
-		end 'end'
+		if fn.keepsSpans then lay.codeEnd[b as Count] = u.asm.pos()
 	end 'blocks'
 end 'arm64EncodeBlocks'
 
@@ -76,9 +68,7 @@ end 'arm64EncodeBlocks'
 // becomes one branch the other way, and two loads or two stores of adjacent words are one ldp or stp (arm64Pairs).
 function arm64EncodeAt(mutates u CodeUnit, fn MirFunction, mutates lay BlockLayout, k Count, stop Count, next ir.Index) returns Count
 	let after = nextCount(k)
-	if isEdgeJump(fn.instrs[k]) and lay.goesTo(fn, edge: refIndex(fn.instrs[k]), b: next) 'fallsThrough'
-		return after
-	end 'fallsThrough'
+	if isEdgeJump(fn.instrs[k]) and lay.goesTo(fn, edge: refIndex(fn.instrs[k]), b: next) then return after
 	if not arm64IsEdgeBranch(fn.instrs[k]) 'other'
 		if after < stop and arm64Pairs(fn.instrs[k], next: fn.instrs[after]) 'pair'
 			arm64EncodePair(u, first: fn.instrs[k], next: fn.instrs[after])
@@ -120,12 +110,8 @@ end 'arm64WordStore'
 // both registers after reading both words. Two stores always do.
 function arm64Pairs(x MInstr, next MInstr) returns bool
 	let loads = arm64WordLoad(x) and arm64WordLoad(next)
-	if not loads and not (arm64WordStore(x) and arm64WordStore(next)) 'kinds'
-		return false
-	end 'kinds'
-	if x.b != next.b 'bases'
-		return false
-	end 'bases'
+	if not loads and not (arm64WordStore(x) and arm64WordStore(next)) then return false
+	if x.b != next.b then return false
 	let low = x.aux if x.aux < next.aux else next.aux
 	let high = next.aux if x.aux < next.aux else x.aux
 	if (high as FullRangeInt) - (low as FullRangeInt) != arm64PairWordBytes or low < arm64PairLow or low > arm64PairHigh or (low as FullRangeInt) mod arm64PairWordBytes != 0 'offsets'
@@ -205,15 +191,11 @@ end 'arm64EncodeInstr'
 // caller's frame pointer and the return address stay in their registers, and a green thread stopped in it resumes with
 // both, as rt.asyncPreempt keeps every register.
 function arm64NeedsFrame(fn MirFunction) returns bool
-	if fn.slotsGiven() > 0 or fn.savedRegs != 0 or fn.outgoingBytes != 0 or fn.incomingStack 'kept'
-		return true
-	end 'kept'
+	if fn.slotsGiven() > 0 or fn.savedRegs != 0 or fn.outgoingBytes != 0 or fn.incomingStack then return true
 	let fp = arm64PhysReg(arm64FramePointer)
 	let lr = arm64PhysReg(arm64LinkRegister)
 	for k in 0 upto fn.instrs.count() 'instrs'
-		if arm64UsesFrame(fn.instrs[k], fp: fp, lr: lr) 'uses'
-			return true
-		end 'uses'
+		if arm64UsesFrame(fn.instrs[k], fp: fp, lr: lr) then return true
 	end 'instrs'
 	return false
 end 'arm64NeedsFrame'
@@ -233,9 +215,7 @@ end 'arm64UsesFrame'
 
 // arm64EncodeCopy moves a register to another of its class.
 function arm64EncodeCopy(mutates u CodeUnit, x MInstr)
-	if x.a == x.b 'same'
-		return
-	end 'same'
+	if x.a == x.b then return
 	match classOfNumber(arm64Arch, number: physicalNumber(x.a)) 'class'
 		gpr then encodeArm64MovRegReg(u.asm.code, dest: arm64GeneralRegister(x.a), src: arm64GeneralRegister(x.b))
 		xmm then encodeArm64OrrVec16(u.asm.code, dest: arm64VectorRegister(x.a), left: arm64VectorRegister(x.b), right: arm64VectorRegister(x.b))
@@ -279,9 +259,7 @@ end 'arm64EncodeVectorAccess'
 // arm64OperandRegister is register operand i of a form as its encoder takes it, of the class the form names it, or x0
 // for one the form does not have, which its encoder does not read.
 function arm64OperandRegister(x MInstr, index Count, count Count) returns Arm64Register
-	if index >= count 'absent'
-		return Arm64Register.x0
-	end 'absent'
+	if index >= count then return Arm64Register.x0
 	let r = operandAt(x, index: index)
 	return match operandClass(x.form, index: index) 'class'
 		gpr gives arm64GeneralRegister(r)
@@ -292,24 +270,16 @@ end 'arm64OperandRegister'
 // arm64FixupKindOf is the kind of the fixup of a form's patched field: the distance of a branch, an adrp's pages, or the
 // low bits of an address after one, in words for the load and the store of a word and in 16 bytes for the load of a vector.
 function arm64FixupKindOf(x MInstr) returns FixupKind
-	if isArm64Form(x, form: Arm64Form.b) or isArm64Form(x, form: Arm64Form.bl) 'far'
-		return FixupKind.branch26
-	end 'far'
+	if isArm64Form(x, form: Arm64Form.b) or isArm64Form(x, form: Arm64Form.bl) then return FixupKind.branch26
 	if isArm64Form(x, form: Arm64Form.bCond) or isArm64Form(x, form: Arm64Form.cbz) or isArm64Form(x, form: Arm64Form.cbnz) 'near'
 		return FixupKind.branch19
 	end 'near'
-	if isArm64Form(x, form: Arm64Form.adrp) 'page'
-		return FixupKind.page21
-	end 'page'
-	if isArm64Form(x, form: Arm64Form.addPageOff) 'bytes'
-		return FixupKind.pageOffset12
-	end 'bytes'
+	if isArm64Form(x, form: Arm64Form.adrp) then return FixupKind.page21
+	if isArm64Form(x, form: Arm64Form.addPageOff) then return FixupKind.pageOffset12
 	if isArm64Form(x, form: Arm64Form.ldr64PageOff) or isArm64Form(x, form: Arm64Form.str64PageOff) or isArm64Form(x, form: Arm64Form.ldrDPageOff) 'words'
 		return FixupKind.pageOffset12Word
 	end 'words'
-	if isArm64Form(x, form: Arm64Form.ldrQPageOff) 'vectors'
-		return FixupKind.pageOffset12Vector
-	end 'vectors'
+	if isArm64Form(x, form: Arm64Form.ldrQPageOff) then return FixupKind.pageOffset12Vector
 	panic("backend: an arm64 form with a field a reference patches of no fixup kind")
 end 'arm64FixupKindOf'
 
@@ -366,9 +336,7 @@ end 'arm64FrameSize'
 // registers the function's values were given kept above the slots, and for a function that takes arguments on the stack,
 // their address, its caller's stack pointer, in arm64IncomingBase. A leaf with no frame has no prologue.
 function arm64EncodeFrameSetup(mutates u CodeUnit, fn MirFunction, framed bool)
-	if not framed 'leaf'
-		return
-	end 'leaf'
+	if not framed then return
 	let size = arm64FrameSize(fn)
 	let sp = Arm64Register.sp
 	if fn.outgoingBytes == 0 and size <= arm64PreIndexReach 'pair'
@@ -382,9 +350,7 @@ function arm64EncodeFrameSetup(mutates u CodeUnit, fn MirFunction, framed bool)
 			rest = rest - arm64ProbeBytes
 		end 'pages'
 		u.asm.arm64AddImm(sp, src: sp, value: arm64Negated(arm64Disp(rest)))
-		if size > arm64ProbeBytes 'last'
-			encodeArm64Str64Off(u.asm.code, src: arm64ZeroRegister, base: sp, disp: 0)
-		end 'last'
+		if size > arm64ProbeBytes then encodeArm64Str64Off(u.asm.code, src: arm64ZeroRegister, base: sp, disp: 0)
 		u.asm.arm64AddImm(arm64Scratch, src: sp, value: arm64Disp(fn.outgoingBytes))
 		encodeArm64Stp64(u.asm.code, first: arm64FramePointer, second: arm64LinkRegister, base: arm64Scratch, disp: 0)
 		u.asm.arm64Mov(arm64FramePointer, src: arm64Scratch)
@@ -410,9 +376,7 @@ end 'arm64SaveCallee'
 // arm64EncodeFrameTeardown loads back the callee-saved registers and the frame record, and gives the frame back: the stack
 // pointer is the frame's bottom at every epilogue. A leaf with no frame has nothing to give back.
 function arm64EncodeFrameTeardown(mutates u CodeUnit, fn MirFunction, framed bool)
-	if not framed 'leaf'
-		return
-	end 'leaf'
+	if not framed then return
 	arm64SaveCallee(u, fn: fn, load: true)
 	let size = arm64FrameSize(fn)
 	let sp = Arm64Register.sp

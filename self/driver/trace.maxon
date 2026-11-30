@@ -43,9 +43,7 @@ export type Trace
 
 	// start is the trace of a compile that begins now, written to path, or off where path is empty.
 	static function start(path String) returns Trace
-		if path == "" 'off'
-			return Trace.off()
-		end 'off'
+		if path == "" then return Trace.off()
 		let now = Clock.nowNanos() as Count
 		return Trace{path: path.clone(), origin: now, prepared: now, spans: TraceSpans.create(0)}
 	end 'start'
@@ -56,9 +54,7 @@ export type Trace
 
 	// prepare marks the end of what the compile did before its tasks.
 	function prepare(mutates self)
-		if enabled() 'on'
-			prepared = Clock.nowNanos() as Count
-		end 'on'
+		if enabled() then prepared = Clock.nowNanos() as Count
 	end 'prepare'
 
 	// add keeps task, of stage of module, which ran from start for nanos.
@@ -127,9 +123,7 @@ end 'Trace'
 function taskArgs(graph TaskGraph, task Count) returns String
 	var inputs = ""
 	for k in 0 upto graph.tasks[task].inputCount 'inputs'
-		if k > 0 'comma'
-			inputs = "{inputs},"
-		end 'comma'
+		if k > 0 then inputs = "{inputs},"
 		inputs = "{inputs}{graph.inputAt(task, k: k)}"
 	end 'inputs'
 	return ",\"args\":\{\"task\":{task},\"inputs\":[{inputs}]\}"

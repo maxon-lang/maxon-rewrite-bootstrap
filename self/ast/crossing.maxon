@@ -14,9 +14,7 @@ export function holdsBorrow(mutates tt TypeSlot, reads TypeTable, t TypeID) retu
 end 'holdsBorrow'
 
 function holdsBorrowWithin(mutates tt TypeSlot, reads TypeTable, t TypeID, mutates visiting TypeIDList) returns bool
-	if t == noType 'none'
-		return false
-	end 'none'
+	if t == noType then return false
 	return match typeKind(tt, reads: reads, t: t) 'k'
 		builtinCursor gives true
 		typeParam gives typeEntry(tt, reads: reads, t: t).mayBorrow
@@ -54,9 +52,7 @@ end 'holdsBorrowWithin'
 function argsHoldBorrow(mutates tt TypeSlot, reads TypeTable, t TypeID, mutates visiting TypeIDList) returns bool
 	let args = typeArgsOf(tt, reads: reads, t: t)
 	for i in 0 upto args.count() 'each'
-		if holdsBorrowWithin(tt, reads: reads, t: args[i], visiting: visiting) 'holds'
-			return true
-		end 'holds'
+		if holdsBorrowWithin(tt, reads: reads, t: args[i], visiting: visiting) then return true
 	end 'each'
 	return false
 end 'argsHoldBorrow'
@@ -64,23 +60,17 @@ end 'argsHoldBorrow'
 // nominalHoldsBorrow is whether a field of a record, a tuple's element among them, or a payload of a union holds a borrow,
 // at the instance's type arguments. A type that contains itself is looked at once.
 function nominalHoldsBorrow(mutates tt TypeSlot, reads TypeTable, t TypeID, mutates visiting TypeIDList) returns bool
-	if holdsTypeID(visiting, t: t) 'again'
-		return false
-	end 'again'
+	if holdsTypeID(visiting, t: t) then return false
 	visiting.push(t)
 	let orig = originOf(tt, reads: reads, t: t)
 	for fi in 0 upto typeEntry(tt, reads: reads, t: orig).fields.count() 'fields'
 		let field = fieldType(tt, reads: reads, owner: t, index: fi)
-		if holdsBorrowWithin(tt, reads: reads, t: field, visiting: visiting) 'field'
-			return true
-		end 'field'
+		if holdsBorrowWithin(tt, reads: reads, t: field, visiting: visiting) then return true
 	end 'fields'
 	for ci in 0 upto typeEntry(tt, reads: reads, t: orig).cases.count() 'cases'
 		for pi in 0 upto typeEntry(tt, reads: reads, t: orig).cases[ci].payload.count() 'payload'
 			let payload = payloadType(tt, reads: reads, owner: t, caseIndex: ci, index: pi)
-			if holdsBorrowWithin(tt, reads: reads, t: payload, visiting: visiting) 'held'
-				return true
-			end 'held'
+			if holdsBorrowWithin(tt, reads: reads, t: payload, visiting: visiting) then return true
 		end 'payload'
 	end 'cases'
 	return false
@@ -102,14 +92,10 @@ end 'holdsOwner'
 
 // holdsKindWithin is whether a value of the type t is or holds a value of the built-in kind, a Reply or an owner.
 function holdsKindWithin(mutates tt TypeSlot, reads TypeTable, t TypeID, kind TypeKind, mutates visiting TypeIDList) returns bool
-	if t == noType or holdsTypeID(visiting, t: t) 'none'
-		return false
-	end 'none'
+	if t == noType or holdsTypeID(visiting, t: t) then return false
 	visiting.push(t)
 	let k = typeKind(tt, reads: reads, t: t)
-	if k == kind 'found'
-		return true
-	end 'found'
+	if k == kind then return true
 	return match k 'k'
 		builtinReply gives false
 		builtinOwner gives false
@@ -145,9 +131,7 @@ end 'holdsKindWithin'
 function argsHoldKind(mutates tt TypeSlot, reads TypeTable, t TypeID, kind TypeKind, mutates visiting TypeIDList) returns bool
 	let args = typeArgsOf(tt, reads: reads, t: t)
 	for i in 0 upto args.count() 'each'
-		if holdsKindWithin(tt, reads: reads, t: args[i], kind: kind, visiting: visiting) 'holds'
-			return true
-		end 'holds'
+		if holdsKindWithin(tt, reads: reads, t: args[i], kind: kind, visiting: visiting) then return true
 	end 'each'
 	return false
 end 'argsHoldKind'
@@ -156,16 +140,12 @@ function partsHoldKind(mutates tt TypeSlot, reads TypeTable, t TypeID, kind Type
 	let orig = originOf(tt, reads: reads, t: t)
 	for fi in 0 upto typeEntry(tt, reads: reads, t: orig).fields.count() 'fields'
 		let field = fieldType(tt, reads: reads, owner: t, index: fi)
-		if holdsKindWithin(tt, reads: reads, t: field, kind: kind, visiting: visiting) 'field'
-			return true
-		end 'field'
+		if holdsKindWithin(tt, reads: reads, t: field, kind: kind, visiting: visiting) then return true
 	end 'fields'
 	for ci in 0 upto typeEntry(tt, reads: reads, t: orig).cases.count() 'cases'
 		for pi in 0 upto typeEntry(tt, reads: reads, t: orig).cases[ci].payload.count() 'payload'
 			let payload = payloadType(tt, reads: reads, owner: t, caseIndex: ci, index: pi)
-			if holdsKindWithin(tt, reads: reads, t: payload, kind: kind, visiting: visiting) 'held'
-				return true
-			end 'held'
+			if holdsKindWithin(tt, reads: reads, t: payload, kind: kind, visiting: visiting) then return true
 		end 'payload'
 	end 'cases'
 	return false
@@ -173,9 +153,7 @@ end 'partsHoldKind'
 
 function holdsTypeID(ts TypeIDList, t TypeID) returns bool
 	for i in 0 upto ts.count() 'each'
-		if ts[i] == t 'hit'
-			return true
-		end 'hit'
+		if ts[i] == t then return true
 	end 'each'
 	return false
 end 'holdsTypeID'
@@ -209,9 +187,7 @@ export function unsendableToService(mutates tt TypeSlot, reads TypeTable, t Type
 end 'unsendableToService'
 
 function unsendableWithin(mutates tt TypeSlot, reads TypeTable, t TypeID, functions bool, borrows bool, mutates visiting TypeIDList) returns String
-	if holdsTypeID(visiting, t: t) 'again'
-		return ""
-	end 'again'
+	if holdsTypeID(visiting, t: t) then return ""
 	if not borrows and holdsBorrow(tt, reads: reads, t: t) 'borrow'
 		return "'{typeName(tt, reads: reads, t: t)}' holds a borrow, which ends before the other thread runs"
 	end 'borrow'
@@ -257,18 +233,14 @@ function partsUnsendable(mutates tt TypeSlot, reads TypeTable, t TypeID, functio
 		for i in 0 upto typeEntry(tt, reads: reads, t: orig).fields.count() 'fields'
 			let field = fieldType(tt, reads: reads, owner: t, index: i)
 			why = unsendableWithin(tt, reads: reads, t: field, functions: functions, borrows: borrows, visiting: visiting)
-			if why != "" 'found'
-				break 'fields'
-			end 'found'
+			if why != "" then break 'fields'
 		end 'fields'
 	end 'record' else 'union'
 		for ci in 0 upto typeEntry(tt, reads: reads, t: orig).cases.count() 'cases'
 			for pi in 0 upto typeEntry(tt, reads: reads, t: orig).cases[ci].payload.count() 'payload'
 				let part = payloadType(tt, reads: reads, owner: t, caseIndex: ci, index: pi)
 				why = unsendableWithin(tt, reads: reads, t: part, functions: functions, borrows: borrows, visiting: visiting)
-				if why != "" 'found'
-					break 'cases'
-				end 'found'
+				if why != "" then break 'cases'
 			end 'payload'
 		end 'cases'
 	end 'union'
@@ -281,9 +253,7 @@ function argsUnsendable(mutates tt TypeSlot, reads TypeTable, t TypeID, function
 	let args = typeEntry(tt, reads: reads, t: t).typeArgs.clone()
 	for i in 0 upto args.count() 'args'
 		let why = unsendableWithin(tt, reads: reads, t: args[i], functions: functions, borrows: borrows, visiting: visiting)
-		if why != "" 'found'
-			return why
-		end 'found'
+		if why != "" then return why
 	end 'args'
 	return ""
 end 'argsUnsendable'

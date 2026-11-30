@@ -95,9 +95,7 @@ export type WindowsHost
 				return HostLaunch.refused("the program was started and never reported its creation")
 			end 'none'
 			host.note(event)
-			if word(event, at: eventCodeAt, width: dwordBytes) == debugEventCreateProcess 'process'
-				host.created(event)
-			end 'process'
+			if word(event, at: eventCodeAt, width: dwordBytes) == debugEventCreateProcess then host.created(event)
 			host.release()
 		end 'created'
 		return HostLaunch.launched(host)
@@ -139,18 +137,14 @@ export type WindowsHost
 	// handleOf is the handle of a thread the host was told of, 0 for one it was not.
 	export function handleOf(id Count) returns Count
 		for i in 0 upto threadIds.count() 'threads'
-			if threadIds[i] == id 'found'
-				return threadHandles[i]
-			end 'found'
+			if threadIds[i] == id then return threadHandles[i]
 		end 'threads'
 		return 0
 	end 'handleOf'
 
 	// release answers the event that waits, handing an exception the debugger did not take on to the program.
 	export function release(mutates self)
-		if not pending 'none'
-			return
-		end 'none'
+		if not pending then return
 		pending = false
 		let disposition = DebugDisposition.unhandled if pendingUnhandled else DebugDisposition.handled
 		_ = Debuggee.continueEvent(pendingProcess, thread: pendingThread, disposition: disposition)
@@ -167,9 +161,7 @@ export type WindowsHost
 		while true 'pump'
 			self.release()
 			let event = Debuggee.waitEvent(budgetMs)
-			if event.count() == 0 'none'
-				return HostEvent.timedOut
-			end 'none'
+			if event.count() == 0 then return HostEvent.timedOut
 			self.note(event)
 			let code = word(event, at: eventCodeAt, width: dwordBytes)
 			let thread = word(event, at: eventThreadIdAt, width: dwordBytes)
@@ -193,9 +185,7 @@ export type WindowsHost
 					end 'loader'
 					return HostEvent.breakpoint(thread, address: address)
 				end 'trap'
-				if exception == exceptionSingleStep 'step'
-					return HostEvent.singleStep(thread, address: address)
-				end 'step'
+				if exception == exceptionSingleStep then return HostEvent.singleStep(thread, address: address)
 				return HostEvent.fault(thread, code: exception, address: address)
 			end 'exception'
 		end 'pump'
@@ -224,18 +214,14 @@ export type WindowsHost
 	// context is the registers of a thread, or none.
 	export function context(thread Count) returns table.Option with ByteArray
 		let handle = self.handleOf(thread)
-		if handle == 0 'unknown'
-			return table.Option.none
-		end 'unknown'
+		if handle == 0 then return table.Option.none
 		let bytes = try Debuggee.readContext(handle) otherwise return table.Option.none
 		return table.Option.some(bytes)
 	end 'context'
 
 	export function setContext(thread Count, context ByteArray) returns bool
 		let handle = self.handleOf(thread)
-		if handle == 0 'unknown'
-			return false
-		end 'unknown'
+		if handle == 0 then return false
 		try Debuggee.writeContext(handle, context: context) otherwise return false
 		return true
 	end 'setContext'
@@ -246,9 +232,7 @@ export type WindowsHost
 			some(bytes) gives bytes
 			none gives ByteArray.create(0)
 		end 'read'
-		if context.count() == 0 'unread'
-			return false
-		end 'unread'
+		if context.count() == 0 then return false
 		putWord(context, at: contextRipAt, value: address)
 		return self.setContext(thread, context: context)
 	end 'setProgramCounter'
@@ -259,9 +243,7 @@ export type WindowsHost
 			some(bytes) gives bytes
 			none gives ByteArray.create(0)
 		end 'read'
-		if context.count() == 0 'unread'
-			return false
-		end 'unread'
+		if context.count() == 0 then return false
 		let flags = word(context, at: contextFlagsAt, width: dwordBytes)
 		let changed = flags or trapFlag if armed else flags and (trapFlag xor 0xFFFFFFFF)
 		putDword(context, at: contextFlagsAt, value: changed)
@@ -271,9 +253,7 @@ export type WindowsHost
 	// holdOthers suspends every thread but one, for a step of that one; letOthersGo resumes them.
 	export function holdOthers(mutates self, thread Count)
 		for i in 0 upto threadIds.count() 'threads'
-			if threadIds[i] != thread and Debuggee.suspend(threadHandles[i]) 'held'
-				suspended.push(threadHandles[i])
-			end 'held'
+			if threadIds[i] != thread and Debuggee.suspend(threadHandles[i]) then suspended.push(threadHandles[i])
 		end 'threads'
 	end 'holdOthers'
 
@@ -286,9 +266,7 @@ export type WindowsHost
 
 	// terminate ends the program, whose end the next wait reports.
 	export function terminate(mutates self)
-		if ended 'gone'
-			return
-		end 'gone'
+		if ended then return
 		_ = Debuggee.terminate(process, exitCode: terminatedExitCode)
 	end 'terminate'
 end 'WindowsHost'

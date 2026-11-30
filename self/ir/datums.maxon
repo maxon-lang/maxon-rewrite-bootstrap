@@ -107,9 +107,7 @@ end 'rawSymbol'
 // constantDatum is the datum of the constant a name stands for, or none when the constant is read as it is lowered: its
 // value is a number, a string or a function, or is not known before the program runs.
 function constantDatum(p ast.Project, ms ast.ModuleState, name ast.NameInfo) returns table.Option with Datum
-	if isInstanceConstant(p, ms: ms, ref: name.decl) 'perInstance'
-		return table.Option.none
-	end 'perInstance'
+	if isInstanceConstant(p, ms: ms, ref: name.decl) then return table.Option.none
 	return datumOf(p, ms: ms, symbol: constantSymbol(p, ref: name.decl), e: constantExpr(p, name: name))
 end 'constantDatum'
 
@@ -125,9 +123,7 @@ end 'isInstanceConstant'
 // rawDatums are the datums of the raw values of the cases of an enum or a union, in the order of the cases, or none when
 // a case's raw value is not one: then every case's is built where it is read, so a read has one owner whichever case it is.
 function rawDatums(p ast.Project, ms ast.ModuleState, origin ast.TypeID) returns table.Option with DatumList
-	if ast.typeEntry(ms.types, reads: p.types, t: origin).rawKind != ast.RawKind.value 'notBuilt'
-		return table.Option.none
-	end 'notBuilt'
+	if ast.typeEntry(ms.types, reads: p.types, t: origin).rawKind != ast.RawKind.value then return table.Option.none
 	let module = ast.typeEntry(ms.types, reads: p.types, t: origin).decl.module
 	var out = DatumList.create(0)
 	for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: origin).cases.count() 'each'
@@ -153,9 +149,7 @@ end 'pushFound'
 function datumOf(p ast.Project, ms ast.ModuleState, consumes symbol String, e ExprRef) returns table.Option with Datum
 	var b = DatumBuild.make(symbol)
 	var w = DatumWord.make(DatumPart.scalar, value: 0 as Word)
-	if not datumWord(b, p: p, ms: ms, module: e.module, e: e.node, w: w) 'unknown'
-		return table.Option.none
-	end 'unknown'
+	if not datumWord(b, p: p, ms: ms, module: e.module, e: e.node, w: w) then return table.Option.none
 	if w.part != DatumPart.box 'notBox'
 		// A number is a constant of the code, and a string a literal, which the executable holds already.
 		return table.Option.none
@@ -172,9 +166,7 @@ end 'wordAt'
 // before the program runs, which leaves the constant to be built where it is read.
 function datumWord(mutates b DatumBuild, p ast.Project, ms ast.ModuleState, module diag.ModuleID, e ast.NodeID, mutates w DatumWord) returns bool
 	let mi = ast.modIndex(module)
-	if ast.boxedTo(p.typings[mi], node: e) != ast.noType or p.typings[mi].rawReads.has(e as Count) 'boxed'
-		return false
-	end 'boxed'
+	if ast.boxedTo(p.typings[mi], node: e) != ast.noType or p.typings[mi].rawReads.has(e as Count) then return false
 	let ty = exprType(p, module: module, node: e)
 	let tk = ast.typeKind(ms.types, reads: p.types, t: ty)
 	let k = p.modules[mi].tree.kindOf(e)
@@ -195,23 +187,17 @@ function datumWord(mutates b DatumBuild, p ast.Project, ms ast.ModuleState, modu
 		return true
 	end 'floatLit'
 	if k == ast.NodeKind.boolLit 'boolLit'
-		if ast.boolLitValue(p.modules[mi].tree, id: e) 'true'
-			w = DatumWord.make(DatumPart.scalar, value: 1 as Word)
-		end 'true'
+		if ast.boolLitValue(p.modules[mi].tree, id: e) then w = DatumWord.make(DatumPart.scalar, value: 1 as Word)
 		return true
 	end 'boolLit'
 	if k == ast.NodeKind.strLit 'strLit'
 		let partsRef = ast.strLitPartsRef(p.modules[mi].tree, id: e)
-		if not p.modules[mi].tree.strIsPlain(partsRef) 'interpolates'
-			return false
-		end 'interpolates'
+		if not p.modules[mi].tree.strIsPlain(partsRef) then return false
 		w = DatumWord.make(DatumPart.text, value: wordAt(b.d.texts.count()))
 		b.d.texts.push(ast.strPartsText(p.modules[mi].tree, partsRef: partsRef))
 		return true
 	end 'strLit'
-	if k == ast.NodeKind.nameExpr 'nameExpr'
-		return datumName(b, p: p, ms: ms, module: module, e: e, w: w)
-	end 'nameExpr'
+	if k == ast.NodeKind.nameExpr then return datumName(b, p: p, ms: ms, module: module, e: e, w: w)
 	if k == ast.NodeKind.memberExpr 'memberExpr'
 		let member = memberInfoAt(p, module: module, node: e)
 		if member.kind == ast.MemberKind.memberEnumCase 'enumCase'
@@ -224,12 +210,8 @@ function datumWord(mutates b DatumBuild, p ast.Project, ms ast.ModuleState, modu
 		// A field, a raw value or a name read off another value is read where the constant is.
 		return false
 	end 'memberExpr'
-	if k == ast.NodeKind.castExpr 'castExpr'
-		return datumCast(b, p: p, ms: ms, module: module, e: e, w: w)
-	end 'castExpr'
-	if k == ast.NodeKind.callExpr 'callExpr'
-		return datumCall(b, p: p, ms: ms, module: module, e: e, w: w)
-	end 'callExpr'
+	if k == ast.NodeKind.castExpr then return datumCast(b, p: p, ms: ms, module: module, e: e, w: w)
+	if k == ast.NodeKind.callExpr then return datumCall(b, p: p, ms: ms, module: module, e: e, w: w)
 	if k == ast.NodeKind.structLitExpr or k == ast.NodeKind.tupleExpr 'structLitExpr'
 		let lit = structLitInfoAt(p, module: module, node: e)
 		if ast.typeKind(ms.types, reads: p.types, t: lit.ty) == ast.TypeKind.builtinArray 'emptyArray'
@@ -252,9 +234,7 @@ function datumWord(mutates b DatumBuild, p ast.Project, ms ast.ModuleState, modu
 	if k == ast.NodeKind.fromExpr 'fromExpr'
 		// An array written `Type from [...]` is the literal built as that type (visitFromExpr); any other type is built by
 		// its init, which runs code.
-		if not ast.isLiteralCollection(ms.types, reads: p.types, t: ty) 'init'
-			return false
-		end 'init'
+		if not ast.isLiteralCollection(ms.types, reads: p.types, t: ty) then return false
 		return datumArray(b, p: p, ms: ms, module: module, tree: p.modules[mi].tree, e: ast.fromExprValue(p.modules[mi].tree, id: e), ty: ty, w: w)
 	end 'fromExpr'
 	if k == ast.NodeKind.byteStrLit or k == ast.NodeKind.charLit or k == ast.NodeKind.selfExpr or k == ast.NodeKind.binaryExpr or k == ast.NodeKind.unaryExpr or k == ast.NodeKind.asyncExpr or k == ast.NodeKind.awaitExpr or k == ast.NodeKind.spawnExpr or k == ast.NodeKind.condExpr or k == ast.NodeKind.rangeExpr or k == ast.NodeKind.tryExpr or k == ast.NodeKind.panicExpr or k == ast.NodeKind.indexExpr or k == ast.NodeKind.matchExpr or k == ast.NodeKind.closureExpr or k == ast.NodeKind.typeQueryExpr 'perUse'
@@ -292,9 +272,7 @@ function datumCast(mutates b DatumBuild, p ast.Project, ms ast.ModuleState, modu
 	let mi = ast.modIndex(module)
 	let inner = ast.castExprE(p.modules[mi].tree, id: e)
 	let target = exprType(p, module: module, node: e)
-	if ast.typeKind(ms.types, reads: p.types, t: target) == ast.TypeKind.interfaceTy 'boxes'
-		return false
-	end 'boxes'
+	if ast.typeKind(ms.types, reads: p.types, t: target) == ast.TypeKind.interfaceTy then return false
 	let source = exprType(p, module: module, node: inner)
 	if ast.castRebrands(ms.types, reads: p.types, src: source, target: target) 'rebrand'
 		return datumWord(b, p: p, ms: ms, module: module, e: inner, w: w)
@@ -321,16 +299,12 @@ function datumCall(mutates b DatumBuild, p ast.Project, ms ast.ModuleState, modu
 	if info.kind == ast.CallKind.callUnionCtor 'ctor'
 		var values = ExprRefList.create(0)
 		for i in 0 upto info.ordered.count() 'each'
-			if info.ordered[i] == 0 'defaulted'
-				return false
-			end 'defaulted'
+			if info.ordered[i] == 0 then return false
 			values.push(ExprRef.make(module, node: info.ordered[i]))
 		end 'each'
 		return datumRecord(b, p: p, ms: ms, t: exprType(p, module: module, node: e), tag: indexOf(info.unionCase), module: module, values: values, w: w)
 	end 'ctor'
-	if info.kind != ast.CallKind.callStatic 'notFactory'
-		return false
-	end 'notFactory'
+	if info.kind != ast.CallKind.callStatic then return false
 	let fn = info.fn
 	if isArrayCreate(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).intrinsic) 'create'
 		return datumArrayCreate(b, p: p, ms: ms, module: module, e: e, info: info, op: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).intrinsic, w: w)
@@ -338,31 +312,21 @@ function datumCall(mutates b DatumBuild, p ast.Project, ms ast.ModuleState, modu
 	let fm = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).module
 	let fmi = ast.modIndex(fm)
 	let body = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).bodyRef
-	if p.modules[fmi].tree.listLen(body) != 1 'statements'
-		return false
-	end 'statements'
+	if p.modules[fmi].tree.listLen(body) != 1 then return false
 	let s = p.modules[fmi].tree.listAt(body, index: 0) as ast.NodeID
-	if p.modules[fmi].tree.kindOf(s) != ast.NodeKind.returnStmt 'notReturn'
-		return false
-	end 'notReturn'
+	if p.modules[fmi].tree.kindOf(s) != ast.NodeKind.returnStmt then return false
 	let value = ast.returnStmtValue(p.modules[fmi].tree, id: s)
-	if value == 0 or p.modules[fmi].tree.kindOf(value) != ast.NodeKind.structLitExpr 'notLiteral'
-		return false
-	end 'notLiteral'
+	if value == 0 or p.modules[fmi].tree.kindOf(value) != ast.NodeKind.structLitExpr then return false
 	var params = ast.LocalIDList.create(0)
 	var args = DatumWordList.create(0)
 	for i in 0 upto info.ordered.count() 'each'
 		let arg = info.ordered[i]
-		if arg == 0 'defaulted'
-			return false
-		end 'defaulted'
+		if arg == 0 then return false
 		if ast.isFloatType(ms.types, reads: p.types, t: info.paramSpecs[i].ty) and ast.isIntType(ms.types, reads: p.types, t: exprType(p, module: module, node: arg)) 'converted'
 			return false
 		end 'converted'
 		var a = DatumWord.make(DatumPart.scalar, value: 0 as Word)
-		if not datumWord(b, p: p, ms: ms, module: module, e: arg, w: a) 'unknown'
-			return false
-		end 'unknown'
+		if not datumWord(b, p: p, ms: ms, module: module, e: arg, w: a) then return false
 		params.push(ast.paramLocal(p, ms: ms, f: fn, index: i))
 		args.push(a)
 	end 'each'
@@ -418,14 +382,10 @@ function datumRecord(mutates b DatumBuild, p ast.Project, ms ast.ModuleState, t 
 	let at = b.d.boxes.count()
 	b.d.boxes.push(DatumBox.make(DatumShape.words, first: 0, count: 0))
 	var parts = DatumWordList.create(0)
-	if tagged 'tag'
-		parts.push(DatumWord.make(DatumPart.scalar, value: tag as Word))
-	end 'tag'
+	if tagged then parts.push(DatumWord.make(DatumPart.scalar, value: tag as Word))
 	for i in 0 upto values.count() 'each'
 		var v = DatumWord.make(DatumPart.scalar, value: 0 as Word)
-		if not datumWord(b, p: p, ms: ms, module: values[i].module, e: values[i].node, w: v) 'unknown'
-			return false
-		end 'unknown'
+		if not datumWord(b, p: p, ms: ms, module: values[i].module, e: values[i].node, w: v) then return false
 		parts.push(v)
 	end 'each'
 	let start = 1 as Count if tagged else 0 as Count
@@ -443,9 +403,7 @@ end 'datumRecord'
 // a list are built where they are read. The literal e is of the module, whose tree is tree.
 function datumArray(mutates b DatumBuild, p ast.Project, ms ast.ModuleState, module diag.ModuleID, tree ast.Tree, e ast.NodeID, ty ast.TypeID, mutates w DatumWord) returns bool
 	var shape = DatumShape.array
-	if not datumArrayShape(p, ms: ms, ty: ty, shape: shape) 'built'
-		return false
-	end 'built'
+	if not datumArrayShape(p, ms: ms, ty: ty, shape: shape) then return false
 	let elemsRef = ast.collectionLitExprElemsRef(tree, id: e)
 	var parts = DatumWordList.create(0)
 	for i in 0 upto tree.listLen(elemsRef) 'each'
@@ -462,13 +420,9 @@ end 'datumArray'
 // in the buffer and which the data lays out as boxes.
 function datumArrayShape(p ast.Project, ms ast.ModuleState, ty ast.TypeID, mutates shape DatumShape) returns bool
 	let bt = ast.contentType(ms.types, reads: p.types, t: ty)
-	if ast.typeKind(ms.types, reads: p.types, t: bt) != ast.TypeKind.builtinArray 'notArray'
-		return false
-	end 'notArray'
+	if ast.typeKind(ms.types, reads: p.types, t: bt) != ast.TypeKind.builtinArray then return false
 	let elem = ast.typeArgAt(ms.types, reads: p.types, t: bt, index: 0)
-	if ast.typeKind(ms.types, reads: p.types, t: elem) == ast.TypeKind.typeParam 'built'
-		return false
-	end 'built'
+	if ast.typeKind(ms.types, reads: p.types, t: elem) == ast.TypeKind.typeParam then return false
 	match holding(ms.types, reads: p.types, b: p.builtins, t: elem, holder: Holder.inElement) 'way'
 		heldInline(_) then return false
 		heldPacked then shape = DatumShape.bytes
@@ -484,9 +438,7 @@ end 'datumArrayShape'
 // known before the program runs.
 function pushDatumElement(mutates b DatumBuild, p ast.Project, ms ast.ModuleState, module diag.ModuleID, e ast.NodeID, shape DatumShape, mutates parts DatumWordList) returns bool
 	var v = DatumWord.make(DatumPart.scalar, value: 0 as Word)
-	if not datumWord(b, p: p, ms: ms, module: module, e: e, w: v) 'unknown'
-		return false
-	end 'unknown'
+	if not datumWord(b, p: p, ms: ms, module: module, e: e, w: v) then return false
 	if shape == DatumShape.bytes and v.part != DatumPart.scalar 'notByte'
 		panic("ir: an element of a packed array constant is no number")
 	end 'notByte'
@@ -560,9 +512,7 @@ end 'createArgument'
 // none of.
 function datumArrayOf(mutates b DatumBuild, p ast.Project, ms ast.ModuleState, module diag.ModuleID, ty ast.TypeID, count Count, value ast.NodeID, capacity Count, mutates w DatumWord) returns bool
 	var shape = DatumShape.array
-	if not datumArrayShape(p, ms: ms, ty: ty, shape: shape) 'built'
-		return false
-	end 'built'
+	if not datumArrayShape(p, ms: ms, ty: ty, shape: shape) then return false
 	var n = count
 	if value == 0 and not hasZero(p, ms: ms, t: ast.typeArgAt(ms.types, reads: p.types, t: ast.contentType(ms.types, reads: p.types, t: ty), index: 0)) 'noZero'
 		n = 0
@@ -582,9 +532,7 @@ end 'datumArrayOf'
 // datumElementBytes is how many bytes an element of an array of the type ty takes in its buffer: a byte where it packs, a
 // String's two words, or a word.
 function datumElementBytes(p ast.Project, ms ast.ModuleState, ty ast.TypeID, shape DatumShape) returns Count
-	if shape == DatumShape.bytes 'packed'
-		return 1
-	end 'packed'
+	if shape == DatumShape.bytes then return 1
 	let elem = ast.typeArgAt(ms.types, reads: p.types, t: ast.contentType(ms.types, reads: p.types, t: ty), index: 0)
 	match holding(ms.types, reads: p.types, b: p.builtins, t: elem, holder: Holder.inElement) 'way'
 		heldString then return stringValueBytes

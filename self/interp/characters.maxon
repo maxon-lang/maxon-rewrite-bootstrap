@@ -85,12 +85,8 @@ function entryCharOfBytes(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Hal
 	let from = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
 	let length = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 2))
 	let total = text.byteLength()
-	if from > total 'outside'
-		throw trap(vm, message: "a character's bytes reach past the end of its string")
-	end 'outside'
-	if length > total - from 'past'
-		throw trap(vm, message: "a character's bytes reach past the end of its string")
-	end 'past'
+	if from > total then throw trap(vm, message: "a character's bytes reach past the end of its string")
+	if length > total - from then throw trap(vm, message: "a character's bytes reach past the end of its string")
 	giveText(vm, x: x, text: text.sliceBytes(from, endPos: try from + length otherwise panic("interp: a span checked inside its string is not")).clone())
 end 'entryCharOfBytes'
 

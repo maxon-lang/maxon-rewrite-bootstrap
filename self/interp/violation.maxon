@@ -122,8 +122,6 @@ function goQuote(text String) returns String
 end 'goQuote'
 
 function hexDigit(n Byte) returns Byte
-	if n < 10 'digit'
-		return (48 + n) as Byte
-	end 'digit'
+	if n < 10 then return (48 + n) as Byte
 	return try (87 + n) as Byte otherwise panic("interp: a digit past a byte")
 end 'hexDigit'

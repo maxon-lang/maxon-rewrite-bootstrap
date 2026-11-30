@@ -365,9 +365,7 @@ end 'termOfTheTestSum'
 
 test 'a test body lowers an operation that can fail'
 	let sum = termOfTheTestSum() + termOfTheTestSum()
-	if sum != 6 'sum'
-		panic("3 and 3 make 6")
-	end 'sum'
+	if sum != 6 then panic("3 and 3 make 6")
 end 'a test body lowers an operation that can fail'
 
 test 'an operation with no result defines no register'

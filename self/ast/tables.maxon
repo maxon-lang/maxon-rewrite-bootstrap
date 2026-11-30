@@ -196,9 +196,7 @@ export type IterationInfo
 	// calls are the calls a loop makes, the factory first where there is one.
 	export function calls() returns CallInfoList
 		var out = CallInfoList.create(0)
-		if hasFactory 'factory'
-			out.push(factory.clone())
-		end 'factory'
+		if hasFactory then out.push(factory.clone())
 		out.push(current.clone())
 		out.push(advance.clone())
 		return out
@@ -331,9 +329,7 @@ export type NodeTypes
 	end 'new'
 
 	export function at(key Count) returns TypeID
-		if key >= entries.count() 'past'
-			return noType
-		end 'past'
+		if key >= entries.count() then return noType
 		return entries[key]
 	end 'at'
 
@@ -341,9 +337,7 @@ export type NodeTypes
 	// panic.
 	export function expect(key Count, what String) returns TypeID
 		let t = self.at(key)
-		if t == noType 'untyped'
-			panic("ast: no type was recorded for the {what} at node {key}")
-		end 'untyped'
+		if t == noType then panic("ast: no type was recorded for the {what} at node {key}")
 		return t
 	end 'expect'
 
@@ -471,13 +465,9 @@ export type Resolution
 	end 'bindDecl'
 
 	export function addDep(mutates self, dep diag.ModuleID, offset diag.U32)
-		if dep == module or dep == diag.stdlibID 'skip'
-			return
-		end 'skip'
+		if dep == module or dep == diag.stdlibID then return
 		let key = dep as Count
-		if depSeen.has(key) 'dup'
-			return
-		end 'dup'
+		if depSeen.has(key) then return
 		depSeen.insert(key, value: true)
 		let entry = ModuleDep.make(dep, offset: offset)
 		deps.push(entry)

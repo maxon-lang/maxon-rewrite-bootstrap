@@ -20,22 +20,16 @@ function funcSymbol(p ast.Project, tt ast.TypeSlot, reads ast.TypeTable, ft ast.
 		return name
 	end 'free'
 	let ownerName = ast.typeName(tt, reads: reads, t: owner)
-	if ast.typeEntry(tt, reads: reads, t: owner).typeArgs.count() > 0 'instance'
-		return "({ownerName}).{name}"
-	end 'instance'
+	if ast.typeEntry(tt, reads: reads, t: owner).typeArgs.count() > 0 then return "({ownerName}).{name}"
 	return "{ownerName}.{name}"
 end 'funcSymbol'
 
 // argSlot is the parameter that the index-th argument given stands for: one without a label by its place, every other by its
 // label. It is none for a label that names no parameter.
 function argSlot(index Count, label String, specs ast.ParamSpecList) returns table.Option with Count
-	if label == "" 'positional'
-		return table.Option.some(index)
-	end 'positional'
+	if label == "" then return table.Option.some(index)
 	for j in 0 upto specs.count() 'each'
-		if specs[j].name == label 'named'
-			return table.Option.some(j)
-		end 'named'
+		if specs[j].name == label then return table.Option.some(j)
 	end 'each'
 	return table.Option.none
 end 'argSlot'
@@ -43,9 +37,7 @@ end 'argSlot'
 // omittedIndex is the place among the arguments of the call of the argument that the call's ordering leaves out (the
 // 'dropWith:' of a cown), or none.
 function omittedIndex(c Checker, call ast.NodeID) returns table.Option with Count
-	if c.hasOmitted and c.omittedCall == call 'omitted'
-		return table.Option.some(c.omittedArgIdx)
-	end 'omitted'
+	if c.hasOmitted and c.omittedCall == call then return table.Option.some(c.omittedArgIdx)
 	return table.Option.none
 end 'omittedIndex'
 
@@ -70,9 +62,7 @@ function orderArgs(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID
 	let total = ms.tree().listLen(argsRef)
 	let skipped = omittedIndex(c, call: call)
 	var given = total
-	if skipped.isSome() 'skips'
-		given = try total - 1 otherwise 0 as Count
-	end 'skips'
+	if skipped.isSome() then given = try total - 1 otherwise 0 as Count
 	if given > specs.count() 'arity'
 		failArity(c, p: p, ms: ms, call: call, callee: callee, specs: specs, given: given, receivers: receivers, errs: errs)
 		return ordered
@@ -82,9 +72,7 @@ function orderArgs(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID
 	end 'slots'
 	var seen = 0 as Count
 	for ai in 0 upto total 'args'
-		if omittedAt(skipped, index: ai) 'left'
-			continue 'args'
-		end 'left'
+		if omittedAt(skipped, index: ai) then continue 'args'
 		let arg = ms.tree().listAt(argsRef, index: ai) as ast.NodeID
 		let label = ast.argLabel(ms.tree(), id: arg)
 		var slot = seen
@@ -147,19 +135,11 @@ end 'omittedAt'
 function checkedArgs(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, callee String, specs ast.ParamSpecList, receivers Count, mutates errs diag.ErrorList) returns ast.NodeIDList
 	let mark = errs.count()
 	let ordered = orderArgs(c, p: p, ms: ms, call: call, callee: callee, specs: specs, receivers: receivers, errs: errs)
-	if failedSince(errs, mark: mark) 'badOrder'
-		return ordered
-	end 'badOrder'
-	if c.hasUses 'inBody'
-		recordDefaults(c, call: call, specs: specs)
-	end 'inBody'
+	if failedSince(errs, mark: mark) then return ordered
+	if c.hasUses then recordDefaults(c, call: call, specs: specs)
 	for i in 0 upto ordered.count() 'each'
-		if ordered[i] == 0 'defaulted'
-			continue 'each'
-		end 'defaulted'
-		if checkExpr(c, p: p, ms: ms, e: ordered[i], errs: errs) == ast.noType 'failed'
-			return ordered
-		end 'failed'
+		if ordered[i] == 0 then continue 'each'
+		if checkExpr(c, p: p, ms: ms, e: ordered[i], errs: errs) == ast.noType then return ordered
 	end 'each'
 	return ordered
 end 'checkedArgs'
@@ -168,12 +148,8 @@ end 'checkedArgs'
 function bindArgs(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, callee String, specs ast.ParamSpecList, receivers Count, argsChecked bool, payload bool, mutates errs diag.ErrorList) returns ast.NodeIDList
 	let mark = errs.count()
 	let ordered = orderArgs(c, p: p, ms: ms, call: call, callee: callee, specs: specs, receivers: receivers, errs: errs)
-	if failedSince(errs, mark: mark) 'badOrder'
-		return ordered
-	end 'badOrder'
-	if c.hasUses 'inBody'
-		recordDefaults(c, call: call, specs: specs)
-	end 'inBody'
+	if failedSince(errs, mark: mark) then return ordered
+	if c.hasUses then recordDefaults(c, call: call, specs: specs)
 	_ = bindOrdered(c, p: p, ms: ms, call: call, callee: callee, specs: specs, ordered: ordered, argsChecked: argsChecked, payload: payload, errs: errs)
 	return ordered
 end 'bindArgs'
@@ -192,9 +168,7 @@ end 'checkArgExpecting'
 // unless it was typed already, and tells whether every one passed.
 function bindOrdered(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, callee String, specs ast.ParamSpecList, ordered ast.NodeIDList, argsChecked bool, payload bool, mutates errs diag.ErrorList) returns bool
 	for i in 0 upto specs.count() 'each'
-		if ordered[i] == 0 'defaulted'
-			continue 'each'
-		end 'defaulted'
+		if ordered[i] == 0 then continue 'each'
 		if not argsChecked 'type'
 			if checkArgExpecting(c, p: p, ms: ms, call: call, e: ordered[i], want: specs[i].ty, errs: errs) == ast.noType 'failed'
 				return false
@@ -222,17 +196,13 @@ end 'recordDefaults'
 // takesElement is whether the parameter spec of the call is one that takes an element of the collection a built-in is
 // called on: a built-in's parameter declared with the collection's type parameter.
 function takesElement(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, spec ast.ParamSpec) returns bool
-	if not c.typing.calls.has(call as Count) 'unrecorded'
-		return false
-	end 'unrecorded'
+	if not c.typing.calls.has(call as Count) then return false
 	let fn = c.typing.calls.expect(call as Count, what: "call").fn
 	if fn == ast.noFunc or c.typing.calls.expect(call as Count, what: "call").intrinsic == ast.Intrinsic.intrNone 'declared'
 		return false
 	end 'declared'
 	for declared in ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).params 'each'
-		if declared.name == spec.name 'named'
-			return typeHasKind(p, ms: ms, t: declared.ty, kind: ast.TypeKind.typeParam)
-		end 'named'
+		if declared.name == spec.name then return typeHasKind(p, ms: ms, t: declared.ty, kind: ast.TypeKind.typeParam)
 	end 'each'
 	return false
 end 'takesElement'
@@ -251,9 +221,7 @@ function refusesUnwritable(c Checker, p ast.Project, ms ast.ModuleState, call as
 		failAt(c, p: p, ms: ms, node: call, code: diag.errAssignToImmutable, msg: diag.expressionToWrittenParam(param), errs: errs)
 		return true
 	end 'computed'
-	if k != ast.NodeKind.nameExpr 'notName'
-		return false
-	end 'notName'
+	if k != ast.NodeKind.nameExpr then return false
 	let local = match c.typing.names.get(value as Count) 'info'
 		some(info) gives info.local if info.kind == ast.NameKind.nameLocal else ast.noLocal
 		none gives ast.noLocal
@@ -281,9 +249,7 @@ end 'refusesUnwritable'
 // where they can be copied.
 function coerceArg(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, value ast.NodeID, callee String, spec ast.ParamSpec, payload bool, mutates errs diag.ErrorList) returns bool
 	let t = ast.nodeType(c.typing, node: value)
-	if spec.byteBuffer and fixedBytes(p, ms: ms, t: t) 'fixedBytes'
-		return true
-	end 'fixedBytes'
+	if spec.byteBuffer and fixedBytes(p, ms: ms, t: t) then return true
 	let temporary = ast.isMutatingFunction(ms.types, reads: p.types, t: spec.ty) and not ast.isStorage(ms.tree(), typing: c.typing, node: value)
 	if ast.isByAddress(spec.conv) and not temporary 'byAddress'
 		// A function value of the same shape is the place, under a brand or none, as funcFits allows either way.
@@ -310,9 +276,7 @@ function coerceArg(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 	if lendsContents(p, ms: ms, t: t, want: spec.ty) 'frozen'
 		if spec.conv != ast.Convention.convLet 'keeps'
 			var fix = diag.Fix.none()
-			if not lacksCap(c, p: p, ms: ms, wantCopy: true, t: spec.ty).missing 'copyable'
-				fix = thawFix(ms.tree(), e: value)
-			end 'copyable'
+			if not lacksCap(c, p: p, ms: ms, wantCopy: true, t: spec.ty).missing then fix = thawFix(ms.tree(), e: value)
 			checkFailFixed(c.modID, off: offsetOf(c, p: p, ms: ms, node: value), code: diag.errFrozenChange, msg: "the {spec.conv.keyword()} parameter '{spec.name}' of '{callee}' would change or keep the contents of a frozen value, which are immutable and shared; pass an owned copy: 'thaw(...)'", fix: fix, errs: errs)
 			return false
 		end 'keeps'
@@ -327,18 +291,14 @@ end 'coerceArg'
 // argumentOffset is where an argument that does not fit its parameter is refused, as maxon places it: at the name that the call
 // calls, and at the `(` of a call of a function value, which names no function.
 function argumentOffset(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, spec ast.ParamSpec) returns diag.U32
-	if isPositional(spec.name) 'value'
-		return ms.tree().startOf(call)
-	end 'value'
+	if isPositional(spec.name) then return ms.tree().startOf(call)
 	return offsetOf(c, p: p, ms: ms, node: call)
 end 'argumentOffset'
 
 // fixedBytes is whether a type is a FixedArray of bytes, of any count (an argument after the element), which a built-in's byte buffer takes as it takes a
 // ByteArray: both are an array's box.
 function fixedBytes(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
-	if t == ast.noType or ast.originOf(ms.types, reads: p.types, t: t) != p.builtins.fixedArrayOrigin 'notFixed'
-		return false
-	end 'notFixed'
+	if t == ast.noType or ast.originOf(ms.types, reads: p.types, t: t) != p.builtins.fixedArrayOrigin then return false
 	let entry = ast.typeEntry(ms.types, reads: p.types, t: t)
 	return entry.typeArgs.count() > 0 and sameType(ms.types, reads: p.types, a: entry.typeArgs[0], b: p.builtins.byteTy)
 end 'fixedBytes'
@@ -354,9 +314,7 @@ end 'isPositional'
 
 // argumentLabel is how a message names the parameter that an argument goes to: its name in quotes, or its place for the parameter of a\n// function value, which has no name.
 function argumentLabel(name String) returns String
-	if isPositional(name) 'positional'
-		return name.clone()
-	end 'positional'
+	if isPositional(name) then return name.clone()
 	return "'{name}'"
 end 'argumentLabel'
 
@@ -371,18 +329,14 @@ end 'nameable'
 
 function indexOfType(types ast.TypeIDList, t ast.TypeID) returns table.Option with Count
 	for i in 0 upto types.count() 'each'
-		if types[i] == t 'hit'
-			return table.Option.some(i)
-		end 'hit'
+		if types[i] == t then return table.Option.some(i)
 	end 'each'
 	return table.Option.none
 end 'indexOfType'
 
 // unifyType fixes the type parameters that the type of an argument gives, where the parameter's type mentions them.
 function unifyType(p ast.Project, ms ast.ModuleState, param ast.TypeID, arg ast.TypeID, params ast.TypeIDList, mutates args ast.TypeIDList)
-	if param == ast.noType or arg == ast.noType 'none'
-		return
-	end 'none'
+	if param == ast.noType or arg == ast.noType then return
 	let kind = ast.typeKind(ms.types, reads: p.types, t: param)
 	if kind == ast.TypeKind.typeParam 'parameter'
 		match consumes indexOfType(params, t: param) 'index'
@@ -399,16 +353,12 @@ function unifyType(p ast.Project, ms ast.ModuleState, param ast.TypeID, arg ast.
 end 'unifyType'
 
 function fixArg(p ast.Project, ms ast.ModuleState, arg ast.TypeID, index Count, mutates args ast.TypeIDList)
-	if args[index] == ast.noType and nameable(p, ms: ms, t: arg) 'open'
-		args[index] = arg
-	end 'open'
+	if args[index] == ast.noType and nameable(p, ms: ms, t: arg) then args[index] = arg
 end 'fixArg'
 
 function unifyAll(p ast.Project, ms ast.ModuleState, param ast.TypeIDList, arg ast.TypeIDList, params ast.TypeIDList, mutates args ast.TypeIDList)
 	for i in 0 upto param.count() 'each'
-		if i < arg.count() 'both'
-			unifyType(p, ms: ms, param: param[i], arg: arg[i], params: params, args: args)
-		end 'both'
+		if i < arg.count() then unifyType(p, ms: ms, param: param[i], arg: arg[i], params: params, args: args)
 	end 'each'
 end 'unifyAll'
 
@@ -417,15 +367,11 @@ end 'unifyAll'
 function unifyBounds(p ast.Project, mutates ms ast.ModuleState, params ast.TypeIDList, mutates args ast.TypeIDList)
 	for i in 0 upto params.count() 'each'
 		let arg = args[i]
-		if arg == ast.noType or not typeIsNominal(ms.types, reads: p.types, t: arg) 'open'
-			continue 'each'
-		end 'open'
+		if arg == ast.noType or not typeIsNominal(ms.types, reads: p.types, t: arg) then continue 'each'
 		let bounds = ast.typeEntry(ms.types, reads: p.types, t: params[i]).bounds.clone()
 		for bi in 0 upto bounds.count() 'bounds'
 			let bound = bounds[bi].ifaceTy
-			if ast.typeEntry(ms.types, reads: p.types, t: bound).typeArgs.count() == 0 'plain'
-				continue 'bounds'
-			end 'plain'
+			if ast.typeEntry(ms.types, reads: p.types, t: bound).typeArgs.count() == 0 then continue 'bounds'
 			let declared = conformanceTo(p, ms: ms, t: arg, iface: ast.originOf(ms.types, reads: p.types, t: bound))
 			if declared != ast.noType 'found'
 				unifyAll(p, ms: ms, param: ast.typeEntry(ms.types, reads: p.types, t: bound).typeArgs.clone(), arg: ast.typeEntry(ms.types, reads: p.types, t: declared).typeArgs.clone(), params: params, args: args)
@@ -448,9 +394,7 @@ end 'openArgs'
 function infer(c Checker, p ast.Project, mutates ms ast.ModuleState, node ast.NodeID, callee String, params ast.TypeIDList, specs ast.ParamSpecList, ordered ast.NodeIDList, result ast.TypeID, code String, cause diag.ErrorCause, mutates errs diag.ErrorList) returns ast.TypeIDList
 	var args = openArgs(params.count())
 	for i in 0 upto specs.count() 'each'
-		if ordered[i] == 0 'defaulted'
-			continue 'each'
-		end 'defaulted'
+		if ordered[i] == 0 then continue 'each'
 		unifyType(p, ms: ms, param: specs[i].ty, arg: ast.nodeType(c.typing, node: ordered[i]), params: params, args: args)
 	end 'each'
 	unifyBounds(p, ms: ms, params: params, args: args)
@@ -484,9 +428,7 @@ function literalSpan(c Checker, p ast.Project, mutates ms ast.ModuleState, param
 			continue 'args'
 		end 'unrelated'
 		let given = ast.nodeType(c.typing, node: node)
-		if declared != param 'inside'
-			return ast.noType
-		end 'inside'
+		if declared != param then return ast.noType
 		if isConstFloat(p, ms: ms, t: given) 'float'
 			floats = floats + 1
 			continue 'args'
@@ -497,20 +439,12 @@ function literalSpan(c Checker, p ast.Project, mutates ms ast.ModuleState, param
 		// A literal is its value, and a value of an unnamed range, arithmetic or a call that literals fixed, its range.
 		let least = rangeLo(ms.types, reads: p.types, t: given)
 		let most = rangeHi(ms.types, reads: p.types, t: given)
-		if integers == 0 or least.lt(low) 'lower'
-			low = least.clone()
-		end 'lower'
-		if integers == 0 or most.gt(high) 'higher'
-			high = most.clone()
-		end 'higher'
+		if integers == 0 or least.lt(low) then low = least.clone()
+		if integers == 0 or most.gt(high) then high = most.clone()
 		integers = integers + 1
 	end 'args'
-	if floats > 0 'floats'
-		return p.builtins.fullRangeFloatTy if integers == 0 else ast.noType
-	end 'floats'
-	if integers == 0 or (low.isNeg() and high.gt(ast.I128.i64Max())) 'noRange'
-		return ast.noType
-	end 'noRange'
+	if floats > 0 then return p.builtins.fullRangeFloatTy if integers == 0 else ast.noType
+	if integers == 0 or (low.isNeg() and high.gt(ast.I128.i64Max())) then return ast.noType
 	return ast.internIntRange(ms.types, reads: p.types, aliasName: "", minVal: low, maxVal: high, inferred: true)
 end 'literalSpan'
 
@@ -518,15 +452,11 @@ end 'literalSpan'
 // open from the bare literals given them, spans (literalSpan).
 function inferRest(c Checker, p ast.Project, ms ast.ModuleState, node ast.NodeID, callee String, params ast.TypeIDList, args ast.TypeIDList, spans ast.TypeIDList, result ast.TypeID, code String, cause diag.ErrorCause, mutates errs diag.ErrorList) returns ast.TypeIDList
 	var filled = args.clone()
-	if c.expect != ast.noType 'expected'
-		unifyType(p, ms: ms, param: result, arg: c.expect, params: params, args: filled)
-	end 'expected'
+	if c.expect != ast.noType then unifyType(p, ms: ms, param: result, arg: c.expect, params: params, args: filled)
 	var chosen = ast.TypeIDList.create(0)
 	for i in 0 upto filled.count() 'each'
 		var arg = filled.get(i)
-		if arg == ast.noType 'literals'
-			arg = try spans.get(i) otherwise ast.noType
-		end 'literals'
+		if arg == ast.noType then arg = try spans.get(i) otherwise ast.noType
 		if arg == ast.noType 'open'
 			checkFailCaused(c.modID, off: offsetOf(c, p: p, ms: ms, node: node), code: code.clone(), msg: "the type argument '{ast.typeEntry(ms.types, reads: p.types, t: params[i]).name}' of '{callee}' is fixed neither by the arguments nor by where the result goes: pass an argument whose type names it, use the result where its type is declared (a return, an argument, an assignment), or call it through a typealias of the instance", cause: cause, errs: errs)
 			return filled
@@ -562,9 +492,7 @@ function requireVisible(c Checker, p ast.Project, ms ast.ModuleState, node ast.N
 	end 'declared'
 	let owner = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).module
 	let level = ast.visibilityOf(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).visibility)
-	if ast.isVisibleFrom(p, v: level, owner: owner, from: c.modID) 'visible'
-		return true
-	end 'visible'
+	if ast.isVisibleFrom(p, v: level, owner: owner, from: c.modID) then return true
 	failAt(c, p: p, ms: ms, node: node, code: diag.errNotExported, msg: ast.notVisible(p, name: funcSymbol(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, f: target), v: level, owner: owner, from: c.modID), errs: errs)
 	return false
 end 'requireVisible'
@@ -572,14 +500,10 @@ end 'requireVisible'
 // queuePending leaves a call of a function that another module declares to the verify phase, which binds its arguments to
 // the function's parameters once that module's signatures are known.
 function queuePending(mutates c Checker, call ast.NodeID, callee String, fn ast.FuncID, specs ast.ParamSpecList)
-	if c.hasUses 'inBody'
-		recordDefaults(c, call: call, specs: specs)
-	end 'inBody'
+	if c.hasUses then recordDefaults(c, call: call, specs: specs)
 	let skipped = omittedIndex(c, call: call)
 	var at = 0 as Count
-	if skipped.isSome() 'omitted'
-		at = c.omittedArgIdx
-	end 'omitted'
+	if skipped.isSome() then at = c.omittedArgIdx
 	var pending = PendingCall.make(c.modID, callNode: call, calleeName: callee.clone(), fnID: fn, params: specs.clone(), hasOmittedArg: skipped.isSome(), omittedArgIdx: at)
 	pending.hasUses = c.hasUses
 	pending.usesNode = c.usesNode
@@ -630,9 +554,7 @@ end 'verifyCall'
 function keepVerifiedUses(mutates c Checker)
 	let wasInside = c.hasUses
 	c.hasUses = false
-	if not wasInside or c.recorded.count() == 0 'none'
-		return
-	end 'none'
+	if not wasInside or c.recorded.count() == 0 then return
 	var kept = ast.NodeIDList.create(0)
 	if c.usesField 'field'
 		match consumes c.typing.fieldUses.get(c.usesNode as Count) 'earlier'

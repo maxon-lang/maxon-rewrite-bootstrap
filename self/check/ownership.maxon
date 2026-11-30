@@ -132,9 +132,7 @@ export type OwnState
 	// isEmptied is whether the place is an array that a drain left empty.
 	export function isEmptied(path AccessPath) returns bool
 		for i in 0 upto emptied.count() 'each'
-			if samePath(emptied[i], b: path) 'hit'
-				return true
-			end 'hit'
+			if samePath(emptied[i], b: path) then return true
 		end 'each'
 		return false
 	end 'isEmptied'
@@ -142,9 +140,7 @@ export type OwnState
 	// find is the index of the fact of a local, or the count of facts when it has none.
 	export function find(l ast.LocalID) returns table.Option with Count
 		for i in 0 upto facts.count() 'each'
-			if facts[i].local == l 'hit'
-				return table.Option.some(i)
-			end 'hit'
+			if facts[i].local == l then return table.Option.some(i)
 		end 'each'
 		return table.Option.none
 	end 'find'
@@ -173,9 +169,7 @@ end 'OwnState'
 // withFact is the state with a local's fact set.
 function withFact(consumes s OwnState, consumes fact OwnFact) returns OwnState
 	var out = s
-	if out.dead 'dead'
-		return out
-	end 'dead'
+	if out.dead then return out
 	for i in 0 upto out.facts.count() 'each'
 		if out.facts[i].local == fact.local 'same'
 			out.facts[i] = fact
@@ -193,9 +187,7 @@ end 'withFact'
 // without is the state with a local's fact gone: the local holds its value again.
 function without(consumes s OwnState, l ast.LocalID) returns OwnState
 	var out = s
-	if out.dead 'dead'
-		return out
-	end 'dead'
+	if out.dead then return out
 	match out.find(l) 'hit'
 		some(i) then _ = try out.facts.remove(i) otherwise panic("ownership: a fact vanished")
 		none then break
@@ -206,9 +198,7 @@ end 'without'
 // emptiedAt is the state where the drain of the place path has left it empty.
 function emptiedAt(consumes s OwnState, path AccessPath) returns OwnState
 	var out = s
-	if out.dead or out.isEmptied(path) 'known'
-		return out
-	end 'known'
+	if out.dead or out.isEmptied(path) then return out
 	out.emptied.push(path.clone())
 	return out
 end 'emptiedAt'
@@ -230,21 +220,15 @@ end 'unemptied'
 // onlyFields is whether a place is a local or fields of one, which a state can say is emptied.
 function onlyFields(path AccessPath) returns bool
 	for i in 0 upto path.steps.count() 'each'
-		if path.steps[i].kind != StepKind.stepField 'other'
-			return false
-		end 'other'
+		if path.steps[i].kind != StepKind.stepField then return false
 	end 'each'
 	return true
 end 'onlyFields'
 
 function samePath(a AccessPath, b AccessPath) returns bool
-	if a.root != b.root or a.steps.count() != b.steps.count() 'differ'
-		return false
-	end 'differ'
+	if a.root != b.root or a.steps.count() != b.steps.count() then return false
 	for i in 0 upto a.steps.count() 'each'
-		if not a.steps[i].sameField(b.steps[i]) 'apart'
-			return false
-		end 'apart'
+		if not a.steps[i].sameField(b.steps[i]) then return false
 	end 'each'
 	return true
 end 'samePath'
@@ -263,17 +247,11 @@ end 'emptiedMoves'
 // mergeOwn is what two paths say: a local that holds nothing on either path holds nothing where they meet, a place that a
 // coroutine borrows on either path is borrowed where they meet, and an array is empty where they meet only if it is on both.
 function mergeOwn(consumes a OwnState, consumes b OwnState) returns OwnState
-	if b.dead 'bDead'
-		return a
-	end 'bDead'
-	if a.dead 'aDead'
-		return b
-	end 'aDead'
+	if b.dead then return a
+	if a.dead then return b
 	var common = AccessPaths.create(0)
 	for i in 0 upto a.emptied.count() 'each'
-		if b.isEmptied(a.emptied[i]) 'both'
-			common.push(a.emptied[i].clone())
-		end 'both'
+		if b.isEmptied(a.emptied[i]) then common.push(a.emptied[i].clone())
 	end 'each'
 	var out = mergeHeld(a, b: b)
 	out.emptied = common
@@ -282,16 +260,10 @@ end 'mergeOwn'
 
 function mergeHeld(consumes a OwnState, consumes b OwnState) returns OwnState
 	var out = a
-	if b.lends.count() > 0 'lends'
-		out = withLendsOf(out, other: b)
-	end 'lends'
-	if b.facts.count() == 0 'bClean'
-		return out
-	end 'bClean'
+	if b.lends.count() > 0 then out = withLendsOf(out, other: b)
+	if b.facts.count() == 0 then return out
 	if out.facts.count() == 0 'aClean'
-		if out.lends.count() == 0 'unlent'
-			return b
-		end 'unlent'
+		if out.lends.count() == 0 then return b
 		var other = b
 		other.lends = exchange(out.lends, value: OwnLends.create(0))
 		return other
@@ -311,14 +283,10 @@ function sameState(a OwnState, b OwnState) returns bool
 		return false
 	end 'differ'
 	for i in 0 upto a.emptied.count() 'emptied'
-		if not b.isEmptied(a.emptied[i]) 'apart'
-			return false
-		end 'apart'
+		if not b.isEmptied(a.emptied[i]) then return false
 	end 'emptied'
 	for i in 0 upto a.facts.count() 'each'
-		if not sameFact(a.facts[i], b: b.facts[i]) 'fact'
-			return false
-		end 'fact'
+		if not sameFact(a.facts[i], b: b.facts[i]) then return false
 	end 'each'
 	return true
 end 'sameState'
@@ -526,9 +494,7 @@ export type OwnBorrows
 			self.capture = other.capture
 			self.closure = other.closure
 		end 'first'
-		if self.mutableName == "" 'firstMutable'
-			self.mutableName = other.mutableName.clone()
-		end 'firstMutable'
+		if self.mutableName == "" then self.mutableName = other.mutableName.clone()
 		for i in 0 upto other.roots.count() 'each'
 			roots.push(other.roots[i])
 			mutable.push(other.mutable[i])
@@ -730,9 +696,7 @@ function checkIfDeclaredOwn(mutates o Ownership, p ast.Project, mutates ms ast.M
 end 'checkIfDeclaredOwn'
 
 function checkIfListed(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, f ast.FuncDecl, fid ast.FuncID, isDeclared BoolIntMap)
-	if not isDeclared.has(fid as Count) 'notListed'
-		return
-	end 'notListed'
+	if not isDeclared.has(fid as Count) then return
 	var sites = ast.NodeIDList.create(0)
 	for i in 0 upto f.params.count() 'params'
 		sites.push(f.params[i].id)
@@ -757,9 +721,7 @@ end 'checkParamValues'
 // here on.
 function checkFunctionOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, fid ast.FuncID, body diag.U32, paramSites ast.NodeIDList)
 	o.c.boundedFn = ast.noFunc
-	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).bounds.count() > 0 'bounded'
-		o.c.boundedFn = fid
-	end 'bounded'
+	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).bounds.count() > 0 then o.c.boundedFn = fid
 	o.guarded = fid if isGuardedMethod(p, ms: ms, from: o.c.modID, f: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid)) else ast.noFunc
 	run(o, p: p, ms: ms, fid: fid, body: body, paramSites: paramSites)
 end 'checkFunctionOwn'
@@ -821,9 +783,7 @@ end 'run'
 // withDeferredFields is the state at the start of a static factory, where each field that it gives with `self.field = value`
 // holds nothing: a literal that takes the field must follow an assignment on every path (structLitOwn).
 function withDeferredFields(o Ownership, p ast.Project, ms ast.ModuleState, consumes s OwnState) returns OwnState
-	if not isDeferringFactory(p, ms: ms, fid: o.fn) 'plain'
-		return s
-	end 'plain'
+	if not isDeferringFactory(p, ms: ms, fid: o.fn) then return s
 	var out = s
 	for l in functionLocalIDs(o, p: p, ms: ms) 'locals'
 		if isDeferredLocal(o.c, local: l) 'deferred'
@@ -849,9 +809,7 @@ end 'selfLocalOf'
 
 // fieldHolderOf is the local whose field a bare field name reads: the receiver, or what a closure in a method captured of it.
 function fieldHolderOf(o Ownership, p ast.Project, ms ast.ModuleState, name ast.NameInfo) returns ast.LocalID
-	if name.local != ast.noLocal 'captured'
-		return name.local
-	end 'captured'
+	if name.local != ast.noLocal then return name.local
 	return selfLocalOf(o, p: p, ms: ms)
 end 'fieldHolderOf'
 
@@ -880,9 +838,7 @@ end 'oblige'
 
 // requireDroppable is E3919: a value of type t is dropped implicitly, which only a type with Droppable allows.
 function requireDroppable(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, site diag.U32, t ast.TypeID, d OwnDrop)
-	if not isManagedOwn(p, ms: ms, t: t) 'scalar'
-		return
-	end 'scalar'
+	if not isManagedOwn(p, ms: ms, t: t) then return
 	if ast.isPromiseType(ms.types, reads: p.types, t: t) 'promise'
 		promiseDropped(o, p: p, ms: ms, site: site, holder: ast.noLocal, name: d.name, d: d, s: OwnState.clean())
 		return
@@ -900,9 +856,7 @@ function requireDroppable(mutates o Ownership, p ast.Project, mutates ms ast.Mod
 		end 'owner'
 		let fix = lackFixText(ms.types, reads: p.types, info: l, capName: "Droppable")
 		var change = lackBoundFix(p, ms: ms, fn: o.fn, info: l, capName: "Droppable")
-		if not change.isSome() 'ending'
-			change = endingFixFor(o, p: p, ms: ms, site: site, t: t, d: d)
-		end 'ending'
+		if not change.isSome() then change = endingFixFor(o, p: p, ms: ms, site: site, t: t, d: d)
 		failFixed(o, p: p, site: site, code: diag.errNotDroppable, msg: "{d.text()}, but '{ast.typeName(ms.types, reads: p.types, t: t)}' cannot be dropped ({why}); {fix}, or end it with one of its destructors or move it on", fix: change)
 	end 'lacking'
 end 'requireDroppable'
@@ -924,9 +878,7 @@ end 'Ending'
 // needs; a function that lends its result has no such value to take.
 function endingFixFor(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, site diag.U32, t ast.TypeID, d OwnDrop) returns diag.Fix
 	let exits = d.kind == OwnDropKind.dropReturn or d.kind == OwnDropKind.dropBreak or d.kind == OwnDropKind.dropContinue
-	if not exits or d.name == "" or d.name.contains(".") 'notLocal'
-		return diag.Fix.none()
-	end 'notLocal'
+	if not exits or d.name == "" or d.name.contains(".") then return diag.Fix.none()
 	var value = o.exitValue
 	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: o.fn).result == ast.ResultConv.resultBorrowed 'lent'
 		value = 0 as ast.NodeID
@@ -938,9 +890,7 @@ function endingFixFor(mutates o Ownership, p ast.Project, mutates ms ast.ModuleS
 end 'endingFixFor'
 
 function endingCall(name String, ending Ending) returns String
-	if ending.fails 'fails'
-		return "try {name}{ending.path} otherwise ignore"
-	end 'fails'
+	if ending.fails then return "try {name}{ending.path} otherwise ignore"
 	return "{name}{ending.path}"
 end 'endingCall'
 
@@ -968,9 +918,7 @@ function endingOf(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 		end 'destructor'
 	end 'methods'
 	if ended 'destructors'
-		if nullary.count() != 1 'ambiguous'
-			return table.Option.none
-		end 'ambiguous'
+		if nullary.count() != 1 then return table.Option.none
 		for only in nullary 'only'
 			return table.Option.some(Ending.make(".{only}()", fails: throwing))
 		end 'only'
@@ -985,9 +933,7 @@ function endingOf(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 			partType = fTy
 		end 'linear'
 	end 'fields'
-	if parts.count() != 1 'parts'
-		return table.Option.none
-	end 'parts'
+	if parts.count() != 1 then return table.Option.none
 	for part in parts 'part'
 		match consumes endingOf(c, p: p, ms: ms, t: partType, depth: depth + 1) 'inner'
 			some(ending) then return table.Option.some(Ending.make(".{part}{ending.path}", fails: ending.fails))
@@ -1014,21 +960,15 @@ end 'requireTemporaryDroppable'
 // requireEnded checks the obliged locals from index from on at a place where they are dropped: each must hold nothing.
 // The scope's end reports at the declaration, an exit at its own statement.
 function requireEnded(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, from Count, s OwnState, site diag.U32, kind OwnDropKind)
-	if s.dead 'dead'
-		return
-	end 'dead'
+	if s.dead then return
 	var owners = ast.LocalIDList.create(0)
 	var ownersAt = site
 	for i in from upto o.obliged.count() 'each'
 		let ob = o.obliged[i].clone()
 		var at = site
-		if kind == OwnDropKind.dropScopeEnd 'scope'
-			at = ob.site
-		end 'scope'
+		if kind == OwnDropKind.dropScopeEnd then at = ob.site
 		if isOwnerArrayLocal(o, p: p, ms: ms, l: ob.local) and not s.has(ob.local) and not s.isEmptied(AccessPath.at(ob.local)) 'ownerArray'
-			if owners.count() == 0 'firstArray'
-				ownersAt = at
-			end 'firstArray'
+			if owners.count() == 0 then ownersAt = at
 			owners.push(ob.local)
 			continue 'each'
 		end 'ownerArray'
@@ -1036,18 +976,14 @@ function requireEnded(mutates o Ownership, p ast.Project, mutates ms ast.ModuleS
 			if not s.has(ob.local) and handsOn(o, l: ob.local) 'kept'
 				ownerHandedOn(o, p: p, ms: ms, l: ob.local, site: at, kind: kind)
 			end 'kept' else if not s.has(ob.local) 'held'
-				if owners.count() == 0 'first'
-					ownersAt = at
-				end 'first'
+				if owners.count() == 0 then ownersAt = at
 				owners.push(ob.local)
 			end 'held'
 			continue 'each'
 		end 'owner'
 		requireHeld(o, p: p, ms: ms, site: at, ob: ob, s: s, kind: kind)
 	end 'each'
-	if owners.count() > 0 'unended'
-		ownersLeft(o, p: p, ms: ms, owners: owners, site: ownersAt, kind: kind)
-	end 'unended'
+	if owners.count() > 0 then ownersLeft(o, p: p, ms: ms, owners: owners, site: ownersAt, kind: kind)
 end 'requireEnded'
 
 // strip removes the facts of the obliged locals from index from on, so none outlives its local.
@@ -1062,9 +998,7 @@ end 'strip'
 
 // endScope ends the scope that started at mark: its obliged locals must hold nothing.
 function endScope(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, mark Count, consumes s OwnState) returns OwnState
-	if o.obliged.count() == mark 'none'
-		return s
-	end 'none'
+	if o.obliged.count() == mark then return s
 	requireEnded(o, p: p, ms: ms, from: mark, s: s, site: 0 as diag.U32, kind: OwnDropKind.dropScopeEnd)
 	let out = strip(o, from: mark, s: s)
 	truncate(o.obliged, mark: mark)
@@ -1084,9 +1018,7 @@ end 'endBlockScope'
 // leave is a jump out of the scopes above from: their obliged locals must hold nothing, and their facts do not travel on
 // to where the jump lands.
 function leave(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, from Count, consumes s OwnState, site diag.U32, kind OwnDropKind) returns OwnState
-	if o.obliged.count() == from 'none'
-		return s
-	end 'none'
+	if o.obliged.count() == from then return s
 	requireEnded(o, p: p, ms: ms, from: from, s: s, site: site, kind: kind)
 	return strip(o, from: from, s: s)
 end 'leave'
@@ -1114,9 +1046,7 @@ function joinPaths(mutates o Ownership, p ast.Project, mutates ms ast.ModuleStat
 			if inA == inB and (not inA or (not a.hasPartial(ob.local) and not b.hasPartial(ob.local))) 'agree'
 				continue 'each'
 			end 'agree'
-			if loopBack and not inA and isPromiseLocal(o, p: p, ms: ms, l: ob.local) 'refusedAtTheUse'
-				continue 'each'
-			end 'refusedAtTheUse'
+			if loopBack and not inA and isPromiseLocal(o, p: p, ms: ms, l: ob.local) then continue 'each'
 			if not loopBack and isPromiseLocal(o, p: p, ms: ms, l: ob.local) and (awaitedWhole(a, l: ob.local) or awaitedWhole(b, l: ob.local)) 'maybe'
 				awaitedOnSome.push(ob.local)
 				continue 'each'
@@ -1125,9 +1055,7 @@ function joinPaths(mutates o Ownership, p ast.Project, mutates ms ast.ModuleStat
 			lostOnOnePath(o, p: p, ms: ms, ob: ob, lost: b, other: a)
 		end 'each'
 	end 'obliged'
-	if loopBack 'back'
-		return mergeOwn(a, b: aroundLoop(b))
-	end 'back'
+	if loopBack then return mergeOwn(a, b: aroundLoop(b))
 	var out = mergeOwn(a, b: b)
 	for l in awaitedOnSome 'maybes'
 		match out.find(l) 'fact'
@@ -1140,9 +1068,7 @@ end 'joinPaths'
 
 // awaitedWhole is whether the path's state says an await or a cancel consumed the promise in the local l.
 function awaitedWhole(s OwnState, l ast.LocalID) returns bool
-	if not s.has(l) or s.hasPartial(l) 'held'
-		return false
-	end 'held'
+	if not s.has(l) or s.hasPartial(l) then return false
 	let fact = s.factOf(l)
 	return fact.kind == OwnFactKind.factMoved and fact.dest.kind == OwnDestKind.destAwait
 end 'awaitedWhole'
@@ -1187,27 +1113,21 @@ end 'disagreeWhole'
 // state. A use of a moved value is all that is said of its site, as maxon says: what else the use would do is of a value
 // that is gone. A compile for fix hears every error, whose fixes it makes together.
 function report(mutates o Ownership, consumes err diag.CompileError)
-	if not o.c.reportsAll and diag.haltsSince(o.errs, mark: o.errsMark) 'halted'
-		return
-	end 'halted'
+	if not o.c.reportsAll and diag.haltsSince(o.errs, mark: o.errsMark) then return
 	for i in 0 upto o.errs.count() 'each'
 		let sameSite = o.errs[i].site.module == err.site.module and o.errs[i].site.offset == err.site.offset
 		if sameSite and (o.errs[i].code == err.code or (not o.c.reportsAll and o.errs[i].code == diag.errUseAfterMove)) 'seen'
 			return
 		end 'seen'
 	end 'each'
-	if not o.c.reportsAll and err.code == diag.errUseAfterMove 'moved'
-		dropSaidOfSite(o, site: err.site)
-	end 'moved'
+	if not o.c.reportsAll and err.code == diag.errUseAfterMove then dropSaidOfSite(o, site: err.site)
 	o.errs.push(err)
 end 'report'
 
 // dropFindingsBesideErrors ends the check of a function: its owner findings join its errors unless it has errors of its own.
 function dropFindingsBesideErrors(mutates o Ownership)
 	let found = exchange(o.ownerFound, value: diag.ErrorList.create(0))
-	if o.errs.count() > o.errsMark 'erred'
-		return
-	end 'erred'
+	if o.errs.count() > o.errsMark then return
 	o.errs.append(found)
 end 'dropFindingsBesideErrors'
 
@@ -1222,9 +1142,7 @@ function dropSaidOfSite(mutates o Ownership, site diag.Site)
 		end 'said'
 		kept.push(o.errs[i].clone())
 	end 'each'
-	if dropped 'taken'
-		o.errs = kept
-	end 'taken'
+	if dropped then o.errs = kept
 end 'dropSaidOfSite'
 
 // lineOf is the line a site is on, for a message that says where a value was moved to.
@@ -1259,9 +1177,7 @@ end 'canCopy'
 // cloneFixIf is the fix that copies the place e, when its type can be copied, or else the bound that would let it be.
 function cloneFixIf(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, t ast.TypeID) returns diag.Fix
 	let lacking = lacksCap(o.c, p: p, ms: ms, wantCopy: true, t: t)
-	if lacking.missing 'noCopy'
-		return lackBoundFix(p, ms: ms, fn: o.fn, info: lacking, capName: "Copyable")
-	end 'noCopy'
+	if lacking.missing then return lackBoundFix(p, ms: ms, fn: o.fn, info: lacking, capName: "Copyable")
 	return cloneFix(ms.tree(), e: e)
 end 'cloneFixIf'
 
@@ -1281,9 +1197,7 @@ function frameOf(o Ownership, target ast.NodeID) returns Count
 	var i = o.frames.count()
 	while i > 0 'back'
 		i = i - 1
-		if o.frames[i].target == target 'hit'
-			return i
-		end 'hit'
+		if o.frames[i].target == target then return i
 	end 'back'
 	panic("ownership: a jump has no enclosing frame")
 end 'frameOf'
@@ -1324,9 +1238,7 @@ end 'isBorrowed'
 
 // requireSetsInitialised is checked wherever the function returns: each sets parameter holds a value by then.
 function requireSetsInitialised(mutates o Ownership, p ast.Project, s OwnState, site diag.U32)
-	if s.dead 'dead'
-		return
-	end 'dead'
+	if s.dead then return
 	for i in 0 upto o.setParams.count() 'each'
 		let l = o.setParams[i]
 		if s.has(l) 'uninitialised'
@@ -1338,9 +1250,7 @@ end 'requireSetsInitialised'
 
 // checkValueUnlessAbandoned checks the value of the constant cd, which has none where a syntax error abandoned it.
 function checkValueUnlessAbandoned(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, cd ast.ConstDecl)
-	if not ms.tree().isAbandoned(cd.id) 'valued'
-		checkValue(o, p: p, ms: ms, e: cd.value, name: cd.name)
-	end 'valued'
+	if not ms.tree().isAbandoned(cd.id) then checkValue(o, p: p, ms: ms, e: cd.value, name: cd.name)
 end 'checkValueUnlessAbandoned'
 
 // checkValues checks the expressions a declaration holds outside any function body: a constant's value and the default

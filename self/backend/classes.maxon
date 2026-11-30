@@ -54,9 +54,7 @@ export type ClassChoice
 	function join(mutates self, a ir.Reg, b ir.Reg)
 		let x = self.find(regIndex(a))
 		let y = self.find(regIndex(b))
-		if x == y 'same'
-			return
-		end 'same'
+		if x == y then return
 		parent[y] = x
 		weight[x] = try weight[x] + weight[y] otherwise panic("backend: a class weight past a word")
 		weight[y] = 0
@@ -89,9 +87,7 @@ export type ClassChoice
 	end 'weighFloat'
 
 	function wantsXmmIf(mutates self, r ir.Reg)
-		if r != ir.noReg 'there'
-			self.wantsXmm(r)
-		end 'there'
+		if r != ir.noReg then self.wantsXmm(r)
 	end 'wantsXmmIf'
 
 	// weighConversion has the float of a conversion want an xmm register, and the integer a general one.
@@ -250,9 +246,7 @@ export type ClassChoice
 		let returnsFloat = f.floatResult and f.blocks[b].term.kind == ir.TermKind.termRet
 		for i in 0 upto reads.count() 'reads'
 			let r = reads[i]
-			if f.blocks[b].term.kind == ir.TermKind.termRet 'returned'
-				_ = passedWord(f, r: r)
-			end 'returned'
+			if f.blocks[b].term.kind == ir.TermKind.termRet then _ = passedWord(f, r: r)
 			self.wantsClass(r, float: returnsFloat)
 		end 'reads'
 		edges.clear()
@@ -279,9 +273,7 @@ end 'passedWord'
 
 // classOfReg is the class of a register operand.
 function classOfReg(fn MirFunction, r MReg) returns RegClass
-	if isVirtual(r) 'virtual'
-		return fn.classes[vregIndex(r)]
-	end 'virtual'
+	if isVirtual(r) then return fn.classes[vregIndex(r)]
 	return classOfNumber(fn.arch, number: physicalNumber(r))
 end 'classOfReg'
 
@@ -301,23 +293,17 @@ end 'conversion'
 // between the classes becomes the move, through a new register where one side is fixed; and an edge's argument of the
 // other class than its parameter is moved before the branch, which movq leaves the flags of.
 function legalizeClasses(mutates fn MirFunction)
-	if not mixesClasses(fn) 'apart'
-		return
-	end 'apart'
+	if not mixesClasses(fn) then return
 	let old = exchange(fn.instrs, value: MInstrList.create(0))
 	var oldSpans = ir.SpanList.create(0)
-	if fn.keepsSpans 'spans'
-		oldSpans = exchange(fn.spans, value: ir.SpanList.create(0))
-	end 'spans'
+	if fn.keepsSpans then oldSpans = exchange(fn.spans, value: ir.SpanList.create(0))
 	for o in 0 upto fn.order.count() 'blocks'
 		let b = fn.order[o] as Count
 		let first = fn.blocks[b].first
 		let endAt = fn.blocks[b].endAt
 		fn.blocks[b].first = fn.instrs.count()
 		for k in first upto endAt 'instrs'
-			if fn.keepsSpans 'span'
-				fn.pos = oldSpans[k]
-			end 'span'
+			if fn.keepsSpans then fn.pos = oldSpans[k]
 			legalizeInstr(fn, x: old[k].clone())
 		end 'instrs'
 		fn.blocks[b].endAt = fn.instrs.count()
@@ -328,9 +314,7 @@ end 'legalizeClasses'
 // mixesClasses is whether some operand of fn has a register of another class than it names.
 function mixesClasses(fn MirFunction) returns bool
 	for k in 0 upto fn.instrs.count() 'instrs'
-		if not instrLegal(fn, x: fn.instrs[k]) 'mixed'
-			return true
-		end 'mixed'
+		if not instrLegal(fn, x: fn.instrs[k]) then return true
 	end 'instrs'
 	return false
 end 'mixesClasses'
@@ -350,13 +334,9 @@ end 'instrLegal'
 
 function targetLegal(fn MirFunction, x MInstr) returns bool
 	for i in 0 upto machineOperandCount(x.form) 'operands'
-		if classOfReg(fn, r: operandAt(x, index: i)) != operandClass(x.form, index: i) 'mixed'
-			return false
-		end 'mixed'
+		if classOfReg(fn, r: operandAt(x, index: i)) != operandClass(x.form, index: i) then return false
 	end 'operands'
-	if x.ref == MRef.edge 'edge'
-		return edgeLegal(fn, edge: refIndex(x))
-	end 'edge'
+	if x.ref == MRef.edge then return edgeLegal(fn, edge: refIndex(x))
 	return true
 end 'targetLegal'
 
@@ -365,9 +345,7 @@ function edgeLegal(fn MirFunction, edge Count) returns bool
 	for i in 0 upto fn.edges[edge].argCount 'args'
 		let arg = fn.edgeArgs[addCounts(fn.edges[edge].args, b: i)]
 		let param = fn.blockParams[addCounts(fn.blocks[target].params, b: i)]
-		if classOfReg(fn, r: arg) != classOfReg(fn, r: param) 'mixed'
-			return false
-		end 'mixed'
+		if classOfReg(fn, r: arg) != classOfReg(fn, r: param) then return false
 	end 'args'
 	return true
 end 'edgeLegal'
@@ -417,9 +395,7 @@ function legalizeTarget(mutates fn MirFunction, consumes x MInstr)
 		start = 1
 		let want = operandClass(y.form, index: 0)
 		if classOfReg(fn, r: y.a) != want 'mixed'
-			if not isVirtual(y.a) 'fixed'
-				panic("backend: a form defines a fixed register of the other class")
-			end 'fixed'
+			if not isVirtual(y.a) then panic("backend: a form defines a fixed register of the other class")
 			defined = y.a
 			temp = fn.newVReg(want)
 			y.a = temp
@@ -429,21 +405,15 @@ function legalizeTarget(mutates fn MirFunction, consumes x MInstr)
 		let r = operandAt(y, index: i)
 		let want = operandClass(y.form, index: i)
 		if classOfReg(fn, r: r) != want 'mixed'
-			if not isVirtual(r) 'fixed'
-				panic("backend: a form reads a fixed register of the other class")
-			end 'fixed'
+			if not isVirtual(r) then panic("backend: a form reads a fixed register of the other class")
 			let t = fn.newVReg(want)
 			fn.emit(conversion(fn, dst: t, src: r))
 			setOperand(y, index: i, r: t)
 		end 'mixed'
 	end 'uses'
-	if y.ref == MRef.edge 'edge'
-		legalizeEdge(fn, edge: refIndex(y))
-	end 'edge'
+	if y.ref == MRef.edge then legalizeEdge(fn, edge: refIndex(y))
 	fn.emit(y)
-	if temp != noMReg 'defined'
-		fn.emit(conversion(fn, dst: defined, src: temp))
-	end 'defined'
+	if temp != noMReg then fn.emit(conversion(fn, dst: defined, src: temp))
 end 'legalizeTarget'
 
 function legalizeEdge(mutates fn MirFunction, edge Count)

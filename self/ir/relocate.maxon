@@ -40,9 +40,7 @@ export function relocationInto(mutates dest IrFunction, from IrFunction, consume
 	for i in 0 upto from.cases.count() 'cases'
 		// A pass that writes a switch again leaves the cases of the old one in the pool, which name blocks that may be gone.
 		var target = noBlock
-		if named[i] 'named'
-			target = relocatedBlock(blocks, b: from.cases[i].target)
-		end 'named'
+		if named[i] then target = relocatedBlock(blocks, b: from.cases[i].target)
 		dest.cases.push(SwitchCase.make(from.cases[i].value, target: target, args: shiftedIndex(from.cases[i].args, by: args), argCount: from.cases[i].argCount))
 	end 'cases'
 	let slots = dest.slots.count()

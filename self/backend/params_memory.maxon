@@ -43,9 +43,7 @@ function paramsToMemory(mutates fn MirFunction, g MirGraph, convs Conventions) r
 			excess.push(over)
 		end 'classes'
 	end 'blocks'
-	if not any 'none'
-		return moved
-	end 'none'
+	if not any then return moved
 	let weights = useWeights(fn, g: g, convs: convs)
 	var memory = BoolList.create(0)
 	ir.resetFlags(memory, n: fn.vregCount())
@@ -70,9 +68,7 @@ function paramsToMemory(mutates fn MirFunction, g MirGraph, convs Conventions) r
 			end 'take'
 		end 'classes'
 	end 'choose'
-	if moved.values.count() > 0 'rewrite'
-		rewriteMemoryParams(fn, over: touched, memory: memory, slotOf: slotOf)
-	end 'rewrite'
+	if moved.values.count() > 0 then rewriteMemoryParams(fn, over: touched, memory: memory, slotOf: slotOf)
 	return moved
 end 'paramsToMemory'
 
@@ -108,9 +104,7 @@ function useWeights(fn MirFunction, g MirGraph, convs Conventions) returns Count
 end 'useWeights'
 
 function minCount(a Count, b Count) returns Count
-	if a < b 'a'
-		return a
-	end 'a'
+	if a < b then return a
 	return b
 end 'minCount'
 
@@ -120,9 +114,7 @@ function lightestParam(fn MirFunction, b Count, c Count, weights CountList, memo
 	var bestWeight = 0 as Count
 	for p in 0 upto fn.blocks[b].paramCount 'params'
 		let v = vregIndex(fn.blockParams[addCounts(fn.blocks[b].params, b: p)])
-		if memory[v] or classIndex(fn.classes[v]) != c 'skip'
-			continue 'params'
-		end 'skip'
+		if memory[v] or classIndex(fn.classes[v]) != c then continue 'params'
 		if best == noDef or weights[v] <= bestWeight 'lighter'
 			best = indexOfCount(v)
 			bestWeight = weights[v]
@@ -152,9 +144,7 @@ function rewriteMemoryParams(mutates fn MirFunction, over BoolList, memory BoolL
 		end 'blocks'
 		if x.ref == MRef.edge 'edge'
 			let edge = refIndex(x)
-			if over[fn.edges[edge].target as Count] 'stores'
-				storeMemoryArgs(fn, edge: edge, memory: memory, slotOf: slotOf)
-			end 'stores'
+			if over[fn.edges[edge].target as Count] then storeMemoryArgs(fn, edge: edge, memory: memory, slotOf: slotOf)
 		end 'edge'
 		padSpans(spans, fn: fn, count: fn.instrs.count())
 		fn.instrs.push(x)
@@ -167,9 +157,7 @@ function rewriteMemoryParams(mutates fn MirFunction, over BoolList, memory BoolL
 	end 'rest'
 	walk.finish(fn, k: k, written: fn.instrs.count())
 	padSpans(spans, fn: fn, count: fn.instrs.count())
-	if fn.keepsSpans 'spans'
-		fn.spans = spans
-	end 'spans'
+	if fn.keepsSpans then fn.spans = spans
 	for b in 0 upto fn.blocks.count() 'params'
 		if over[b] 'over'
 			let start = fn.blocks[b].params
@@ -188,16 +176,12 @@ end 'rewriteMemoryParams'
 
 // reloadsOf writes the reloads of the memory parameters of the block the walk has opened, where it is over its registers.
 function reloadsOf(mutates fn MirFunction, walk LayoutWalk, over BoolList, memory BoolList, slotOf CountList)
-	if not walk.inBlock(fn) 'none'
-		return
-	end 'none'
+	if not walk.inBlock(fn) then return
 	let b = walk.block(fn)
 	if over[b] 'reloads'
 		for p in 0 upto fn.blocks[b].paramCount 'params'
 			let r = fn.blockParams[addCounts(fn.blocks[b].params, b: p)]
-			if memory[vregIndex(r)] 'memory'
-				fn.instrs.push(newReload(r, slot: spillSlotOfCount(slotOf[vregIndex(r)])))
-			end 'memory'
+			if memory[vregIndex(r)] then fn.instrs.push(newReload(r, slot: spillSlotOfCount(slotOf[vregIndex(r)])))
 		end 'params'
 	end 'reloads'
 end 'reloadsOf'
@@ -216,9 +200,7 @@ function storeMemoryArgs(mutates fn MirFunction, edge Count, memory BoolList, sl
 			let copied = fn.newVReg(class)
 			fn.instrs.push(newCopy(copied, src: a))
 			for j in i upto count 'same'
-				if fn.edgeArgs[addCounts(args, b: j)] == a 'renamed'
-					fn.edgeArgs[addCounts(args, b: j)] = copied
-				end 'renamed'
+				if fn.edgeArgs[addCounts(args, b: j)] == a then fn.edgeArgs[addCounts(args, b: j)] = copied
 			end 'same'
 		end 'memory'
 	end 'own'
@@ -238,9 +220,7 @@ end 'storeMemoryArgs'
 
 function isParamOf(fn MirFunction, r MReg, b Count) returns bool
 	for p in 0 upto fn.blocks[b].paramCount 'params'
-		if fn.blockParams[addCounts(fn.blocks[b].params, b: p)] == r 'found'
-			return true
-		end 'found'
+		if fn.blockParams[addCounts(fn.blocks[b].params, b: p)] == r then return true
 	end 'params'
 	return false
 end 'isParamOf'

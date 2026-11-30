@@ -79,9 +79,7 @@ let rawSurfacePrefix = "__Managed"
 // rawSurfaceCause is the cause of an error about the name, which is rawSurface where it names a type of the raw memory surface or a
 // member of one, as `__ManagedMemory with Byte.setByte` does.
 export function rawSurfaceCause(name String) returns ErrorCause
-	if name.startsWith(rawSurfacePrefix) 'raw'
-		return ErrorCause.rawSurface
-	end 'raw'
+	if name.startsWith(rawSurfacePrefix) then return ErrorCause.rawSurface
 	return ErrorCause.none
 end 'rawSurfaceCause'
 
@@ -128,12 +126,8 @@ export type CompileError
 	end 'unplaced'
 
 	export function format() returns String
-		if not placed 'unplaced'
-			return "error {code}: {message}"
-		end 'unplaced'
-		if located 'loc'
-			return "error {code}: {file}:{line}:{col}: {message}"
-		end 'loc'
+		if not placed then return "error {code}: {message}"
+		if located then return "error {code}: {file}:{line}:{col}: {message}"
 		return "error {code}: module {site.module} offset {site.offset}: {message}"
 	end 'format'
 end 'CompileError'
@@ -144,15 +138,11 @@ export function stringLess(a String, b String) returns bool
 	let an = a.byteLength()
 	let bn = b.byteLength()
 	var lim = an
-	if bn < lim 'bmin'
-		lim = bn
-	end 'bmin'
+	if bn < lim then lim = bn
 	for i in 0 upto lim 'cmp'
 		let ca = a.byteAt(i)
 		let cb = b.byteAt(i)
-		if ca != cb 'diff'
-			return ca < cb
-		end 'diff'
+		if ca != cb then return ca < cb
 	end 'cmp'
 	return an < bn
 end 'stringLess'
@@ -203,9 +193,7 @@ end 'haltsSince'
 // already reported.
 export function shownSince(errs ErrorList, mark Count) returns bool
 	for i in mark upto errs.count() 'each'
-		if not errs[i].consequence 'shown'
-			return true
-		end 'shown'
+		if not errs[i].consequence then return true
 	end 'each'
 	return false
 end 'shownSince'
@@ -229,32 +217,18 @@ end 'pushLocatedError'
 // errorBefore is whether a is reported before b: in the order of their places, and an error about the program as a whole after
 // every error that has one, as maxon orders them.
 function errorBefore(a CompileError, b CompileError) returns bool
-	if a.placed != b.placed 'onePlaced'
-		return a.placed
-	end 'onePlaced'
+	if a.placed != b.placed then return a.placed
 	if a.located and b.located 'bothLoc'
-		if a.file != b.file 'fileCmp'
-			return stringLess(a.file, b: b.file)
-		end 'fileCmp'
-		if a.line != b.line 'lineCmp'
-			return a.line < b.line
-		end 'lineCmp'
-		if a.col != b.col 'colCmp'
-			return a.col < b.col
-		end 'colCmp'
+		if a.file != b.file then return stringLess(a.file, b: b.file)
+		if a.line != b.line then return a.line < b.line
+		if a.col != b.col then return a.col < b.col
 	end 'bothLoc' else if a.located != b.located 'oneLoc'
 		return a.located
 	end 'oneLoc' else 'siteCmp'
-		if a.site.module != b.site.module 'modCmp'
-			return a.site.module < b.site.module
-		end 'modCmp'
-		if a.site.offset != b.site.offset 'offCmp'
-			return a.site.offset < b.site.offset
-		end 'offCmp'
+		if a.site.module != b.site.module then return a.site.module < b.site.module
+		if a.site.offset != b.site.offset then return a.site.offset < b.site.offset
 	end 'siteCmp'
-	if a.code != b.code 'codeCmp'
-		return stringLess(a.code, b: b.code)
-	end 'codeCmp'
+	if a.code != b.code then return stringLess(a.code, b: b.code)
 	return stringLess(a.message, b: b.message)
 end 'errorBefore'
 

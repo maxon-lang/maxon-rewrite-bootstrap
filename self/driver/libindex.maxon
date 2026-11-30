@@ -89,9 +89,7 @@ end 'IndexSetup'
 // and time of last write of every file of the library, as the file system gives them, and off where it gives none or the
 // cache has no time of the file system's now (cache.now) to hold the files' times to.
 function indexSetupOf(p ast.Project, libraryLater Placed, first Count, options Options, cache CacheSetup) returns IndexSetup
-	if options.cacheDir == "" or options.emitIr or options.verifyIr 'off'
-		return IndexSetup.off()
-	end 'off'
+	if options.cacheDir == "" or options.emitIr or options.verifyIr then return IndexSetup.off()
 	var stamp = 0 as Count
 	match cache.now 'now'
 		some(t) then stamp = t
@@ -99,13 +97,9 @@ function indexSetupOf(p ast.Project, libraryLater Placed, first Count, options O
 	end 'now'
 	var any = false
 	for i in 0 upto libraryLater.count() 'later'
-		if libraryLater[i] 'library'
-			any = true
-		end 'library'
+		if libraryLater[i] then any = true
 	end 'later'
-	if not any 'program'
-		return IndexSetup.off()
-	end 'program'
+	if not any then return IndexSetup.off()
 	var h = table.Hasher.new()
 	h.addText(indexMagic)
 	h.addCount(indexFormat)
@@ -123,9 +117,7 @@ function indexSetupOf(p ast.Project, libraryLater Placed, first Count, options O
 				h.addText(file)
 				h.addCount(info.size as Count)
 				h.addCount(written)
-				if written > newest 'later'
-					newest = written
-				end 'later'
+				if written > newest then newest = written
 			end 'files'
 		end 'library'
 		m = after(m)
@@ -147,9 +139,7 @@ end 'indexPath'
 // readIndex is the index the cache holds under the setup's key, or an absent one when it holds none, or a file there that is
 // not a whole index of this layout under that key.
 function readIndex(setup IndexSetup) returns LibraryIndex
-	if not setup.enabled() 'off'
-		return LibraryIndex.absent()
-	end 'off'
+	if not setup.enabled() then return LibraryIndex.absent()
 	let path = try FilePath.from(indexPath(setup)) otherwise return LibraryIndex.absent()
 	let text = try File.readText(path) otherwise return LibraryIndex.absent()
 	markUsed(table.Option.some(setup.stamp), path: indexPath(setup), bytes: text)
@@ -161,9 +151,7 @@ function readIndex(setup IndexSetup) returns LibraryIndex
 	if r.broken or magic != indexMagic or format != indexFormat or not key.equals(setup.key) 'foreign'
 		return LibraryIndex.absent()
 	end 'foreign'
-	if not indexSettled(setup.newest, stamp: stamp) 'unsettled'
-		return LibraryIndex.absent()
-	end 'unsettled'
+	if not indexSettled(setup.newest, stamp: stamp) then return LibraryIndex.absent()
 	var modules = IndexedModules.create(0)
 	let count = r.items()
 	for _ in 0 upto count 'modules'
@@ -176,16 +164,12 @@ function readIndex(setup IndexSetup) returns LibraryIndex
 		let namedCount = r.items()
 		for _ in 0 upto namedCount 'named'
 			let ordinal = r.count()
-			if ordinal >= count 'past'
-				return LibraryIndex.absent()
-			end 'past'
+			if ordinal >= count then return LibraryIndex.absent()
 			named.push(ordinal)
 		end 'named'
 		modules.push(IndexedModule.make(words, named: named))
 	end 'modules'
-	if r.broken or not r.atEnd() 'broken'
-		return LibraryIndex.absent()
-	end 'broken'
+	if r.broken or not r.atEnd() then return LibraryIndex.absent()
 	return LibraryIndex.of(modules)
 end 'readIndex'
 
@@ -215,16 +199,12 @@ end 'writeIndex'
 // the words of each and the library modules it may name, as its scan found them. A module whose files could not be read
 // leaves the index unwritten.
 function writeIndexWhenMissing(c Compile, known Known)
-	if not c.indexSetup.enabled() or c.index.present 'kept'
-		return
-	end 'kept'
+	if not c.indexSetup.enabled() or c.index.present then return
 	var modules = IndexedModules.create(0)
 	var slot = 0 as Count
 	for product in known 'slots'
 		if c.laterAt(slot) 'library'
-			if not product.namesRead 'unread'
-				return
-			end 'unread'
+			if not product.namesRead then return
 			var named = project.CountList.create(0)
 			for m in product.named 'named'
 				named.push(libraryOrdinal(c, m: m))
@@ -269,13 +249,9 @@ function programWords(parsed ast.ParsedModule, library WordSet) returns ast.Stri
 			seen.insert(word.clone(), value: 1)
 			words.push(word.clone())
 		end 'new'
-		if word == ast.postMethodName 'post'
-			posts = true
-		end 'post'
+		if word == ast.postMethodName then posts = true
 	end 'names'
-	if posts 'posts'
-		words.push(postsMark.clone())
-	end 'posts'
+	if posts then words.push(postsMark.clone())
 	addLiteralWords(words, tree: parsed.tree)
 	return words
 end 'programWords'
@@ -318,18 +294,10 @@ function addLiteralWords(mutates words ast.StringList, tree ast.Tree)
 			spawns = true
 		end 'spawn'
 	end 'nodes'
-	if makesMap 'map'
-		words.push(ast.libraryMapName.clone())
-	end 'map'
-	if makesRange 'range'
-		words.push(ast.rangeTypeName(true))
-	end 'range'
-	if makesOpenRange 'openRange'
-		words.push(ast.rangeTypeName(false))
-	end 'openRange'
-	if spawns 'spawns'
-		words.push(spawnsMark.clone())
-	end 'spawns'
+	if makesMap then words.push(ast.libraryMapName.clone())
+	if makesRange then words.push(ast.rangeTypeName(true))
+	if makesOpenRange then words.push(ast.rangeTypeName(false))
+	if spawns then words.push(spawnsMark.clone())
 end 'addLiteralWords'
 
 typealias WordSet = table.StringMap with Count
@@ -347,9 +315,7 @@ function libraryWords(c Compile, known Known) returns WordSet
 	for product in known 'modules'
 		if c.laterAt(slot) 'library'
 			for word in product.words 'words'
-				if not all.has(word) 'new'
-					all.insert(word.clone(), value: 1)
-				end 'new'
+				if not all.has(word) then all.insert(word.clone(), value: 1)
 			end 'words'
 		end 'library'
 		slot = after(slot)

@@ -9,9 +9,7 @@
 
 // viewFieldOffset is where a field of a view or an iterator sits: the String it reads first, and the position after it.
 function viewFieldOffset(field Count) returns Count
-	if field == 0 'text'
-		return 0
-	end 'text'
+	if field == 0 then return 0
 	return stringValueBytes
 end 'viewFieldOffset'
 
@@ -142,9 +140,7 @@ function lowerViewMethod(mutates l Lowerer, p ast.Project, mutates ms ast.Module
 	if op == ast.Intrinsic.intrUtf16IteratorCurrent 'utf16Current'
 		return readUnit(l, iterator: recv, textField: ast.utf16IteratorTextField, positionField: ast.utf16IteratorPositionField, symbol: Rt.rtStrUtf16Unit)
 	end 'utf16Current'
-	if op == ast.Intrinsic.intrByteIteratorAdvance 'byteAdvance'
-		return byteStep(l, p: p, ms: ms, iterator: recv, exit: exit)
-	end 'byteAdvance'
+	if op == ast.Intrinsic.intrByteIteratorAdvance then return byteStep(l, p: p, ms: ms, iterator: recv, exit: exit)
 	if op == ast.Intrinsic.intrCodepointIteratorAdvance 'codepointAdvance'
 		return stepOn(l, p: p, ms: ms, iterator: recv, textField: ast.codepointIteratorTextField, positionField: ast.codepointIteratorPositionField, symbol: Rt.rtStrCodePointNext, exit: exit)
 	end 'codepointAdvance'

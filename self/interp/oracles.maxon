@@ -47,9 +47,7 @@ type Deliveries
 	// pairOf is the pair of a sender and a receiver, made at its first message.
 	function pairOf(mutates self, from Count, to Count) returns Count
 		for i in 1 upto sender.count() 'pairs'
-			if sender[i] == from and receiver[i] == to 'found'
-				return i
-			end 'found'
+			if sender[i] == from and receiver[i] == to then return i
 		end 'pairs'
 		sender.push(from)
 		receiver.push(to)
@@ -71,18 +69,14 @@ type Deliveries
 			by[pair] = from
 			run[pair] = 1
 		end 'first'
-		if run[pair] > most[pair] 'most'
-			most[pair] = run[pair]
-		end 'most'
+		if run[pair] > most[pair] then most[pair] = run[pair]
 		return sent[pair]
 	end 'send'
 
 	// sendsPerHandler is the most messages one behaviour of a sender sent to a receiver, 0 where it sent none.
 	function sendsPerHandler(from Count, to Count) returns Count
 		for i in 1 upto sender.count() 'pairs'
-			if sender[i] == from and receiver[i] == to 'found'
-				return most[i]
-			end 'found'
+			if sender[i] == from and receiver[i] == to then return most[i]
 		end 'pairs'
 		return 0
 	end 'sendsPerHandler'
@@ -99,9 +93,7 @@ type Deliveries
 	function sendersOf(to Count) returns CountList
 		var out = CountList.create(0)
 		for i in 1 upto receiver.count() 'pairs'
-			if receiver[i] == to 'found'
-				out.push(sender[i])
-			end 'found'
+			if receiver[i] == to then out.push(sender[i])
 		end 'pairs'
 		return out
 	end 'sendersOf'
@@ -110,9 +102,7 @@ type Deliveries
 	function receiversOf(from Count) returns CountList
 		var out = CountList.create(0)
 		for i in 1 upto sender.count() 'pairs'
-			if sender[i] == from 'found'
-				out.push(receiver[i])
-			end 'found'
+			if sender[i] == from then out.push(receiver[i])
 		end 'pairs'
 		return out
 	end 'receiversOf'
@@ -173,9 +163,7 @@ end 'isRelay'
 
 function onlyTasks(senders CountList) returns bool
 	for i in 0 upto senders.count() 'senders'
-		if not isTaskSender(senders[i]) 'service'
-			return false
-		end 'service'
+		if not isTaskSender(senders[i]) then return false
 	end 'senders'
 	return true
 end 'onlyTasks'
@@ -187,9 +175,7 @@ end 'oracleFails'
 
 // senderText names a sender for a report.
 function senderText(vm Vm, key Count) returns String
-	if isTaskSender(key) 'task'
-		return "the task {describeThread(vm, t: key / senderTag)}"
-	end 'task'
+	if isTaskSender(key) then return "the task {describeThread(vm, t: key / senderTag)}"
 	return objectText(vm, o: key / senderTag)
 end 'senderText'
 
@@ -203,14 +189,10 @@ end 'noteReserved'
 // that service's.
 function noteMessage(mutates vm Vm, b Count, cowns CountList)
 	let to = exchange(vm.threads[vm.cur].sendTo, value: 0)
-	if to == 0 or cowns.count() != 1 or cowns[0] != to 'other'
-		return
-	end 'other'
+	if to == 0 or cowns.count() != 1 or cowns[0] != to then return
 	var from = taskSender(vm.cur)
 	let svc = messageOf(vm, t: vm.cur)
-	if svc != 0 'service'
-		from = serviceSender(svc)
-	end 'service'
+	if svc != 0 then from = serviceSender(svc)
 	let pair = vm.deliveries.pairOf(from, to: to)
 	vm.behaviours.pair[b] = pair
 	vm.behaviours.pairSeq[b] = vm.deliveries.send(pair, from: vm.threads[vm.cur].behaviour)
@@ -235,9 +217,7 @@ end 'noteStopped'
 
 function noteDelivered(mutates vm Vm, b Count, verb String)
 	let pair = vm.behaviours.pair[b]
-	if pair == 0 'untagged'
-		return
-	end 'untagged'
+	if pair == 0 then return
 	vm.behaviours.handled[b] = try vm.behaviours.handled[b] + 1 otherwise panic("interp: a count past a word")
 	let what = "message {vm.behaviours.pairSeq[b]} of {senderText(vm, key: vm.deliveries.sender[pair])} to {objectText(vm, o: vm.deliveries.receiver[pair])} (behaviour #{vm.behaviours.seq[b]})"
 	if vm.behaviours.handled[b] > 1 'again'
@@ -267,9 +247,7 @@ function checkEnded(mutates vm Vm)
 	var seen = CountList.create(0)
 	for i in 1 upto vm.deliveries.receiver.count() 'pairs'
 		let svc = vm.deliveries.receiver[i]
-		if seen.contains(svc) 'again'
-			continue 'pairs'
-		end 'again'
+		if seen.contains(svc) then continue 'pairs'
 		seen.push(svc)
 		// A pending word holds one message at most, whose behaviour its sends queue without being slowed.
 		var words = vm.h.shareds[vm.h.oData[svc]].pending.count()
@@ -292,12 +270,8 @@ end 'checkEnded'
 function checkStalled(mutates vm Vm)
 	var held = mutedBehaviours(vm).count() > 0
 	for t in 1 upto vm.threads.count() 'threads'
-		if vm.threads[t].done or not vm.threads[t].parked 'free'
-			continue 'threads'
-		end 'free'
-		if not parkedAtSend(vm, t: t) 'waits'
-			return
-		end 'waits'
+		if vm.threads[t].done or not vm.threads[t].parked then continue 'threads'
+		if not parkedAtSend(vm, t: t) then return
 		held = true
 	end 'threads'
 	if held 'stuck'
@@ -309,9 +283,7 @@ end 'checkStalled'
 function parkedAtSend(vm Vm, t Count) returns bool
 	let key = taskSender(t)
 	for at in 0 upto vm.h.shareds.count() 'shareds'
-		if vm.h.shareds[at].senders.contains(key) 'listed'
-			return true
-		end 'listed'
+		if vm.h.shareds[at].senders.contains(key) then return true
 	end 'shareds'
 	return false
 end 'parkedAtSend'

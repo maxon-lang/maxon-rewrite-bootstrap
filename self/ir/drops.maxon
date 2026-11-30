@@ -52,9 +52,7 @@ end 'emitDrop'
 // value, and nothing again once it is moved from, and dropping an empty slot does nothing, so the drop needs no knowledge
 // of which path ran.
 export function ownLocal(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, slot Count, t ast.TypeID)
-	if not owning(kindOf(l, p: p, ms: ms, t: t)) 'scalar'
-		return
-	end 'scalar'
+	if not owning(kindOf(l, p: p, ms: ms, t: t)) then return
 	var i = l.scopes.count()
 	while i > 0 'scopes'
 		i = pred(i)

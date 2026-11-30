@@ -182,15 +182,11 @@ export type LibraryScan
 			let from = at
 			var stop = at
 			while stop < n and text.byteAt(stop) != newlineByte 'line'
-				if text.byteAt(stop) == dotByte 'dot'
-					self.noteQualifier(text, dot: stop, heads: heads)
-				end 'dot'
+				if text.byteAt(stop) == dotByte then self.noteQualifier(text, dot: stop, heads: heads)
 				stop = after(stop)
 			end 'line'
 			at = after(stop)
-			if stop == from or text.byteAt(from) == slashByte 'blank'
-				continue 'lines'
-			end 'blank'
+			if stop == from or text.byteAt(from) == slashByte then continue 'lines'
 			if text.byteAt(from) == hashByte 'directive'
 				if startsWithWord(text, at: from, stop: stop, word: "#if") 'open'
 					branches = after(branches)
@@ -249,9 +245,7 @@ export type LibraryScan
 		end 'static'
 		let nameAt = wordAfter(text, endAt: keywordEnd, stop: stop)
 		let nameEnd = wordEnd(text, at: nameAt, stop: stop)
-		if nameEnd == nameAt 'nameless'
-			return
-		end 'nameless'
+		if nameEnd == nameAt then return
 		if wordIs(text, at: at, endAt: keywordEnd, word: "function") or wordIs(text, at: at, endAt: keywordEnd, word: "typealias") or (isStatic and wordIs(text, at: at, endAt: keywordEnd, word: "let")) 'member'
 			extensionMembers.push(text.sliceBytes(nameAt, endPos: nameEnd).clone())
 			owners.push(owner.clone())
@@ -264,22 +258,16 @@ export type LibraryScan
 	// modules are not reached by every `text.` that is a local.
 	function noteQualifier(mutates self, text String, dot Count, heads LibraryHeads)
 		let next = after(dot)
-		if next >= text.byteLength() or not ast.isIdentByte(text.byteAt(next)) 'unnamed'
-			return
-		end 'unnamed'
+		if next >= text.byteLength() or not ast.isIdentByte(text.byteAt(next)) then return
 		var start = dot
 		while start > 0 and ast.isIdentByte(text.byteAt(before(start))) 'name'
 			start = before(start)
 		end 'name'
-		if start == dot or (start > 0 and text.byteAt(before(start)) == dotByte) 'qualified'
-			return
-		end 'qualified'
+		if start == dot or (start > 0 and text.byteAt(before(start)) == dotByte) then return
 		let first = text.sliceBytes(start, endPos: dot)
 		var ordinal = 0 as Count
 		for head in heads.heads 'heads'
-			if head.isNamedBy(text, start: start, first: first) 'named'
-				self.markNamed(ordinal)
-			end 'named'
+			if head.isNamedBy(text, start: start, first: first) then self.markNamed(ordinal)
 			ordinal = after(ordinal)
 		end 'heads'
 	end 'noteQualifier'
@@ -291,9 +279,7 @@ typealias NameSet = table.StringMap with Count
 function writesPath(text String, at Count, path String) returns bool
 	let n = text.byteLength()
 	let last = try at + path.byteLength() otherwise return false
-	if last >= n or text.sliceBytes(at, endPos: last) != path or text.byteAt(last) != dotByte 'differs'
-		return false
-	end 'differs'
+	if last >= n or text.sliceBytes(at, endPos: last) != path or text.byteAt(last) != dotByte then return false
 	let next = after(last)
 	return next < n and ast.isIdentByte(text.byteAt(next))
 end 'writesPath'
@@ -338,9 +324,7 @@ function extendedName(text String, from Count, stop Count) returns String
 	var start = from
 	var at = from
 	while at < stop and (ast.isIdentByte(text.byteAt(at)) or text.byteAt(at) == dotByte) 'name'
-		if text.byteAt(at) == dotByte 'dot'
-			start = after(at)
-		end 'dot'
+		if text.byteAt(at) == dotByte then start = after(at)
 		at = after(at)
 	end 'name'
 	return text.sliceBytes(start, endPos: at).clone()
@@ -373,9 +357,7 @@ end 'wordIs'
 // startsWithWord is whether the line from at to stop begins with the word, which ends where the line does or at a space.
 function startsWithWord(text String, at Count, stop Count, word String) returns bool
 	let last = try at + word.byteLength() otherwise return false
-	if last > stop or text.sliceBytes(at, endPos: last) != word 'differs'
-		return false
-	end 'differs'
+	if last > stop or text.sliceBytes(at, endPos: last) != word then return false
 	return last == stop or text.byteAt(last) == spaceByte
 end 'startsWithWord'
 

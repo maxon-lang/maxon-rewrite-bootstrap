@@ -34,9 +34,7 @@ end 'createForm'
 // writtenTypeOfCall is how the call names the type it calls create on.
 function writtenTypeOfCall(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, nt ast.TypeID) returns String
 	let obj = ast.memberExprObj(ms.tree(), id: ast.callExprCallee(ms.tree(), id: call))
-	if ms.tree().kindOf(obj) == ast.NodeKind.nameExpr 'named'
-		return ast.nameExprName(ms.tree(), id: obj).clone()
-	end 'named'
+	if ms.tree().kindOf(obj) == ast.NodeKind.nameExpr then return ast.nameExprName(ms.tree(), id: obj).clone()
 	return nameOfType(p, ms: ms, t: nt)
 end 'writtenTypeOfCall'
 
@@ -57,9 +55,7 @@ function callFixedArrayCreate(mutates c Checker, p ast.Project, mutates ms ast.M
 			failAt(c, p: p, ms: ms, node: call, code: diag.errFixedArrayCreateForm, msg: "'{written}' states its length in its type ({nameOfType(p, ms: ms, t: nt)}), so 'create' takes no length: write '{written}.create()' or '{written}.create(value: v)'", errs: errs)
 			return ast.noType
 		end 'length'
-		if form.hasValue 'filled'
-			target = p.builtins.fixedArrayCreateFilledFunc
-		end 'filled'
+		if form.hasValue then target = p.builtins.fixedArrayCreateFilledFunc
 	end 'stated' else 'runtimeSized'
 		if not form.hasLength 'noLength'
 			failAt(c, p: p, ms: ms, node: call, code: diag.errFixedArrayCreateForm, msg: "'{written}' states no length in its type, so 'create' needs one: write '{written}.create(n)'", errs: errs)
@@ -70,14 +66,10 @@ function callFixedArrayCreate(mutates c Checker, p ast.Project, mutates ms ast.M
 			return ast.noType
 		end 'other'
 		target = p.builtins.fixedArrayCreateCountedFunc
-		if form.hasValue 'filled'
-			target = p.builtins.fixedArrayCreateCountedFilledFunc
-		end 'filled'
+		if form.hasValue then target = p.builtins.fixedArrayCreateCountedFilledFunc
 	end 'runtimeSized'
 	let t = callFunction(c, p: p, ms: ms, call: call, kind: ast.CallKind.callStatic, target: target, hasGiven: ast.typeEntry(ms.types, reads: p.types, t: nt).typeArgs.count() > 0, given: ast.typeEntry(ms.types, reads: p.types, t: nt).typeArgs.clone(), errs: errs)
-	if t == ast.noType or stated 'done'
-		return t
-	end 'done'
+	if t == ast.noType or stated then return t
 	return constantLengthType(c, p: p, ms: ms, unsized: t, length: form.length, errs: errs)
 end 'callFixedArrayCreate'
 
@@ -85,9 +77,7 @@ end 'callFixedArrayCreate'
 // constant, which runs from 1 to the most a type states.
 function constantLengthType(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, unsized ast.TypeID, length ast.NodeID, mutates errs diag.ErrorList) returns ast.TypeID
 	let lt = ast.nodeType(c.typing, node: length)
-	if not isConstInt(p, ms: ms, t: lt) 'runtime'
-		return unsized
-	end 'runtime'
+	if not isConstInt(p, ms: ms, t: lt) then return unsized
 	let value = ast.typeEntry(ms.types, reads: p.types, t: lt).minVal.clone()
 	if value.isZero() or value.isNeg() or value.gt(ast.I128.fromCount(fixedArrayCountLimit)) 'outside'
 		failAt(c, p: p, ms: ms, node: length, code: diag.errFixedArrayCount, msg: "A `FixedArray` element count runs from 1 to {fixedArrayCountLimit}, and create's length is the constant {value.toString()}", errs: errs)
@@ -99,9 +89,7 @@ end 'constantLengthType'
 // refuseZeroedFixedArray refuses a fixed array whose slots start as zero, of an element that has no zero value.
 function refuseZeroedFixedArray(mutates c Checker, p ast.Project, ms ast.ModuleState, node ast.NodeID, call ast.NodeID, mutates errs diag.ErrorList)
 	let elem = callElement(c, call: call)
-	if hasZero(p, ms: ms, t: elem) 'zero'
-		return
-	end 'zero'
+	if hasZero(p, ms: ms, t: elem) then return
 	let name = nameOfType(p, ms: ms, t: elem)
 	if typeHasKind(p, ms: ms, t: elem, kind: ast.TypeKind.typeParam) 'parameter'
 		checkFailCaused(c.modID, off: offsetOf(c, p: p, ms: ms, node: node), code: diag.errZeroOutsideElement, msg: "'FixedArray.create' cannot publish slots of a type parameter: '{name}' may be instantiated with a type that has no zero value (a managed type, an enum or union whose raw values include no 0, or a ranged alias that excludes 0), and every slot is zero. Create it with 'create(value: v)', or hold the elements in an 'Array' and append with 'push(value)'", cause: diag.ErrorCause.fillsWithoutZero, errs: errs)
@@ -128,9 +116,7 @@ function readsReceiverCount(c Checker, p ast.Project, mutates ms ast.ModuleState
 	if c.owner == ast.noType or c.fn == ast.noFunc or not ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.fn).hasReceiver 'noReceiver'
 		return false
 	end 'noReceiver'
-	if ast.originOf(ms.types, reads: p.types, t: c.owner) != p.builtins.fixedArrayOrigin 'otherType'
-		return false
-	end 'otherType'
+	if ast.originOf(ms.types, reads: p.types, t: c.owner) != p.builtins.fixedArrayOrigin then return false
 	return t == ast.selfType(ms.types, reads: p.types, declTy: c.owner)
 end 'readsReceiverCount'
 
@@ -144,14 +130,10 @@ function checkTypeQuery(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 	c.bareNumbers = bare or ast.typeQueryExprOp(ms.tree(), id: e) == "sizeof"
 	let t = resolveTypeRef(c, p: p, ms: ms, tr: tr, selfTy: owner, errs: errs)
 	c.bareNumbers = bare
-	if t == ast.noType 'unknown'
-		return ast.noType
-	end 'unknown'
+	if t == ast.noType then return ast.noType
 	ast.setNodeType(c.typing, node: tr, ty: t)
 	if ast.typeQueryExprOp(ms.tree(), id: e) == "sizeof" 'sizeof'
-		if ast.mentionsTypeParam(ms.types, reads: p.types, t: t) 'generic'
-			return p.builtins.countTy
-		end 'generic'
+		if ast.mentionsTypeParam(ms.types, reads: p.types, t: t) then return p.builtins.countTy
 		return ast.internConstInt(ms.types, reads: p.types, val: ast.I128.fromCount(ast.byteSize(ms.types, reads: p.types, t: t)))
 	end 'sizeof'
 	if ast.originOf(ms.types, reads: p.types, t: t) != p.builtins.fixedArrayOrigin 'noCount'

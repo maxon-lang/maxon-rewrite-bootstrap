@@ -23,9 +23,7 @@ function lowerMatch(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState
 		let arm = p.modules[l.mi].tree.listAt(armsRef, index: a) as ast.NodeID
 		let patternsRef = ast.matchArmPatternsRef(p.modules[l.mi].tree, id: arm)
 		var body = carried
-		if body == noBlock 'fresh'
-			body = l.b.newBlock()
-		end 'fresh'
+		if body == noBlock then body = l.b.newBlock()
 		carried = noBlock
 		let next = l.b.newBlock()
 		let last = a + 1 == p.modules[l.mi].tree.listLen(armsRef)
@@ -58,9 +56,7 @@ function lowerMatch(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState
 		end 'panics' else 'other'
 			panic("lower: unhandled match arm kind")
 		end 'other'
-		if takesApart 'popApart'
-			popScope(l, p: p, ms: ms)
-		end 'popApart'
+		if takesApart then popScope(l, p: p, ms: ms)
 		if ast.matchArmFalls(p.modules[l.mi].tree, id: arm) and a + 1 < p.modules[l.mi].tree.listLen(armsRef) 'falls'
 			carried = l.b.newBlock()
 			goTo(l, target: carried)
@@ -69,14 +65,10 @@ function lowerMatch(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState
 		end 'leaves'
 		l.cur = next
 	end 'arms'
-	if not l.b.terminated(l.cur) 'open'
-		l.b.terminate(l.cur, t: newTrap())
-	end 'open'
+	if not l.b.terminated(l.cur) then l.b.terminate(l.cur, t: newTrap())
 	popJumps(l)
 	l.cur = join
-	if not hasResult 'noResult'
-		return konst(l, value: 0 as Word)
-	end 'noResult'
+	if not hasResult then return konst(l, value: 0 as Word)
 	return fetch(l, slot: result)
 end 'lowerMatch'
 
@@ -151,9 +143,7 @@ function takeApart(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState,
 			end 'named'
 		end 'bindings'
 	end 'patterns'
-	if not taken 'drop'
-		dropValue(l, p: p, ms: ms, v: subject, t: st)
-	end 'drop'
+	if not taken then dropValue(l, p: p, ms: ms, v: subject, t: st)
 end 'takeApart'
 
 function testPattern(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, pat ast.NodeID, st ast.TypeID, subject Reg, body BlockID)
@@ -186,18 +176,14 @@ function testPattern(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleStat
 		l.cur = upper
 		let hi = lowerExpr(l, p: p, ms: ms, e: ast.patternHigh(p.modules[l.mi].tree, id: pat))
 		var below = CmpOp.cmpLt
-		if ast.patternInclusive(p.modules[l.mi].tree, id: pat) 'inclusive'
-			below = CmpOp.cmpLe
-		end 'inclusive'
+		if ast.patternInclusive(p.modules[l.mi].tree, id: pat) then below = CmpOp.cmpLe
 		let atMost = characterOrder(l, op: below, left: subject, right: hi)
 		l.b.terminate(l.cur, t: newBranch(atMost, ifTrue: body, ifFalse: fail))
 	end 'characters' else if form == ast.PatternKind.patLiteral 'literal'
 		let valueNode = ast.patternValue(p.modules[l.mi].tree, id: pat)
 		var value = 0 as Word
 		if p.modules[l.mi].tree.kindOf(valueNode) == ast.NodeKind.boolLit 'bool'
-			if ast.boolLitValue(p.modules[l.mi].tree, id: valueNode) 'true'
-				value = 1
-			end 'true'
+			if ast.boolLitValue(p.modules[l.mi].tree, id: valueNode) then value = 1
 		end 'bool' else 'int'
 			value = constBits(p, ms: ms, t: exprType(p, module: l.module, node: valueNode))
 		end 'int'
@@ -207,9 +193,7 @@ function testPattern(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleStat
 	end 'literal' else if form == ast.PatternKind.patRange 'range'
 		let lo = constValueOf(p, ms: ms, t: exprType(p, module: l.module, node: ast.patternValue(p.modules[l.mi].tree, id: pat)))
 		var hi = constValueOf(p, ms: ms, t: exprType(p, module: l.module, node: ast.patternHigh(p.modules[l.mi].tree, id: pat)))
-		if not ast.patternInclusive(p.modules[l.mi].tree, id: pat) 'exclusive'
-			hi = hi.sub(ast.I128.one())
-		end 'exclusive'
+		if not ast.patternInclusive(p.modules[l.mi].tree, id: pat) then hi = hi.sub(ast.I128.one())
 		let upper = l.b.newBlock()
 		let loC = konst(l, value: wordOf(lo))
 		let geCmp = compare(l, op: CmpOp.cmpGe, a: subject, b: loC, unsigned: unsigned)

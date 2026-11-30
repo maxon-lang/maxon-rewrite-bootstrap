@@ -57,9 +57,7 @@ extension Selector
 		end 'sub'
 		if value > 0 and value < arm64WideImmediate 'split'
 			let high = self.arm64Define(Arm64Form.addRegImmHigh, b: src, c: noMReg, aux: 0, imm: value shr arm64Imm12Bits)
-			if (value and arm64Imm12Max) == 0 'whole'
-				return high
-			end 'whole'
+			if (value and arm64Imm12Max) == 0 then return high
 			return self.arm64Define(Arm64Form.addRegImm, b: high, c: noMReg, aux: 0, imm: value and arm64Imm12Max)
 		end 'split'
 		let held = self.constant(value)
@@ -172,9 +170,7 @@ extension Selector
 
 	function arm64LoadIndexedByte(mutates self, base MReg, index MReg, disp Imm32) returns MReg
 		var at = base
-		if disp != 0 'offset'
-			at = self.arm64AddConst(base, value: disp as FullRangeInt)
-		end 'offset'
+		if disp != 0 then at = self.arm64AddConst(base, value: disp as FullRangeInt)
 		return self.arm64Define(Arm64Form.ldrbIdx, b: at, c: index, aux: 0, imm: 0)
 	end 'arm64LoadIndexedByte'
 
@@ -263,9 +259,7 @@ extension Selector
 
 	// arm64TakeFrom puts what a register holds in dst, if the IR keeps it.
 	function arm64TakeFrom(mutates self, dst ir.Reg, r Arm64Register)
-		if dst != ir.noReg 'kept'
-			self.copy(vregOf(dst), src: arm64PhysReg(r))
-		end 'kept'
+		if dst != ir.noReg then self.copy(vregOf(dst), src: arm64PhysReg(r))
 	end 'arm64TakeFrom'
 
 	// arm64TakeParams loads the parameters the convention passes on the stack from where the prologue left their address,
@@ -325,9 +319,7 @@ extension Selector
 		let fp = arm64PhysReg(arm64FramePointer)
 		let zero = arm64PhysReg(arm64ZeroRegister)
 		for i in 0 upto f.slots.count() 'slots'
-			if ir.owning(f.slots[i]) 'managed'
-				self.arm64StoreWord(fp, disp: arm64SlotDisp(i), src: zero)
-			end 'managed'
+			if ir.owning(f.slots[i]) then self.arm64StoreWord(fp, disp: arm64SlotDisp(i), src: zero)
 			if f.slots[i] == ir.IrKind.kindString 'string'
 				self.arm64StoreWord(fp, disp: secondWordDisp(arm64SlotDisp(i)), src: zero)
 			end 'string'
@@ -400,9 +392,7 @@ export type WordSharing
 	// sharedOf is the register that holds the word of the constant register r, or noMReg where r writes it in place.
 	function sharedOf(r ir.Reg) returns MReg
 		let i = regIndex(r)
-		if i >= shared.count() 'none'
-			return noMReg
-		end 'none'
+		if i >= shared.count() then return noMReg
 		return shared[i]
 	end 'sharedOf'
 
@@ -420,9 +410,7 @@ export type WordSharing
 	// isDue is whether a word is to be made before the instruction at of block b.
 	function isDue(b Count, at Count) returns bool
 		for i in 0 upto dueAt.count() 'due'
-			if dueAt[i] == at and dueBlock[i] == b 'here'
-				return true
-			end 'here'
+			if dueAt[i] == at and dueBlock[i] == b then return true
 		end 'due'
 		return false
 	end 'isDue'
@@ -440,9 +428,7 @@ export type WordSharing
 		for e in 0 upto flow.retreatTo.count() 'loops'
 			let h = flow.retreatTo[e]
 			let latch = flow.retreatFrom[e]
-			if not flow.dominates(h, b: latch) 'irreducible'
-				continue 'loops'
-			end 'irreducible'
+			if not flow.dominates(h, b: latch) then continue 'loops'
 			let stamp = nextCount(e)
 			seen[h] = stamp
 			self.mark(h, h: h)
@@ -450,16 +436,12 @@ export type WordSharing
 			walk.push(latch)
 			while walk.count() > 0 'body'
 				let s = walk.pop()
-				if seen[s] == stamp 'reached'
-					continue 'body'
-				end 'reached'
+				if seen[s] == stamp then continue 'body'
 				seen[s] = stamp
 				self.mark(s, h: h)
 				for p in flow.predStart[s] upto flow.predStart[nextCount(s)] 'preds'
 					let from = flow.pred[p]
-					if flow.reached[from] and seen[from] != stamp 'enter'
-						walk.push(from)
-					end 'enter'
+					if flow.reached[from] and seen[from] != stamp then walk.push(from)
 				end 'preds'
 			end 'body'
 		end 'loops'
@@ -467,9 +449,7 @@ export type WordSharing
 
 	// mark puts the segment s in the loop whose header is h, unless a loop around that one holds it already.
 	function mark(mutates self, s Count, h Count)
-		if header[s] == noLoop or header[s] == h or flow.dominates(h, b: header[s]) 'outer'
-			header[s] = h
-		end 'outer'
+		if header[s] == noLoop or header[s] == h or flow.dominates(h, b: header[s]) then header[s] = h
 	end 'mark'
 
 	// addSite records that the constant instrs[k] writes a word that no one move sets.
@@ -489,9 +469,7 @@ export type WordSharing
 		ir.resetFlags(placed, n: siteAt.count())
 		ir.resetCounts(siteGroup, n: siteAt.count())
 		for i in 0 upto siteAt.count() 'words'
-			if placed[i] 'done'
-				continue 'words'
-			end 'done'
+			if placed[i] then continue 'words'
 			var at = noLoop
 			var sites = 0 as Count
 			for j in i upto siteAt.count() 'same'
@@ -515,9 +493,7 @@ export type WordSharing
 			end 'out'
 			if at == noLoop or (sites < 2 and not hoisted) 'inPlace'
 				for j in i upto siteAt.count() 'unname'
-					if siteGroup[j] == dueAt.count() and siteValue[j] == siteValue[i] 'word'
-						siteGroup[j] = noLoop
-					end 'word'
+					if siteGroup[j] == dueAt.count() and siteValue[j] == siteValue[i] then siteGroup[j] = noLoop
 				end 'unname'
 				continue 'words'
 			end 'inPlace'
@@ -532,9 +508,7 @@ export type WordSharing
 	function give(mutates self, f ir.IrFunction, g Count, held MReg)
 		dueReg[g] = held
 		for j in 0 upto siteAt.count() 'sites'
-			if siteGroup[j] == g 'site'
-				shared[regIndex(f.instrs[siteAt[j]].dst)] = held
-			end 'site'
+			if siteGroup[j] == g then shared[regIndex(f.instrs[siteAt[j]].dst)] = held
 		end 'sites'
 	end 'give'
 end 'WordSharing'
@@ -556,9 +530,7 @@ extension Selector
 				end 'ladder'
 			end 'constant'
 		end 'instrs'
-		if sharedWords.siteAt.count() == 0 'none'
-			return
-		end 'none'
+		if sharedWords.siteAt.count() == 0 then return
 		sharedWords.place(f)
 		for g in 0 upto sharedWords.dueAt.count() 'due'
 			let held = self.newTemp()
@@ -568,9 +540,7 @@ extension Selector
 
 	// makeDueWords writes the ladders of the words that WordSharing makes before the instruction at of block b.
 	function makeDueWords(mutates self, b Count, at Count)
-		if sharedWords.dueAt.count() == 0 or not sharedWords.isDue(b, at: at) 'none'
-			return
-		end 'none'
+		if sharedWords.dueAt.count() == 0 or not sharedWords.isDue(b, at: at) then return
 		for i in 0 upto sharedWords.dueAt.count() 'due'
 			if sharedWords.dueAt[i] == at and sharedWords.dueBlock[i] == b 'here'
 				let held = sharedWords.dueReg[i]
@@ -746,9 +716,7 @@ end 'requireArm64Import'
 // arm64FixedWords is how many of the count words of a call of a library function its convention passes as the named
 // ones: all of them but where the function is variadic and the system passes what is variadic on the stack.
 function arm64FixedWords(system ast.TargetSystem, name String, count Count) returns Count
-	if not arm64HostVariadicOnStack(system) 'registers'
-		return count
-	end 'registers'
+	if not arm64HostVariadicOnStack(system) then return count
 	let fixed = macosFixedWords(name, count: count)
 	if fixed > count 'short'
 		panic("backend: the runtime calls the variadic {name} with {count} words, fewer than its {fixed} fixed ones")
@@ -919,12 +887,8 @@ function emitArm64BlendWords(mutates sel Selector, fn ir.IrFunction, ins ir.Inst
 	var low = 0 as Count
 	var high = 0 as Count
 	for i in 0 upto wordLanesInWord 'lanes'
-		if ((mask shr i) and 1) != 0 'lowLane'
-			low = low or (wordLaneOnes shl (i * wordLaneBits))
-		end 'lowLane'
-		if ((mask shr (i + wordLanesInWord)) and 1) != 0 'highLane'
-			high = high or (wordLaneOnes shl (i * wordLaneBits))
-		end 'highLane'
+		if ((mask shr i) and 1) != 0 then low = low or (wordLaneOnes shl (i * wordLaneBits))
+		if ((mask shr (i + wordLanesInWord)) and 1) != 0 then high = high or (wordLaneOnes shl (i * wordLaneBits))
 	end 'lanes'
 	let lanes = arm64VectorOfWords(sel, low: low, high: high)
 	let differ = sel.newTempOf(RegClass.xmm)

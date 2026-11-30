@@ -27,18 +27,10 @@ end 'heldText'
 
 // rootLine declares the place a shape reads: a String, an array of them, a Box of one, an Option of one or a FilePath.
 function rootLine(root String) returns String
-	if root == "pls" 'text'
-		return "\t{kwVar} pls = {heldText()}"
-	end 'text'
-	if root == "pla" 'list'
-		return "\t{kwVar} pla = [{heldText()}]"
-	end 'list'
-	if root == "plb" 'box'
-		return "\t{kwVar} plb = Box.make({heldText()})"
-	end 'box'
-	if root == "plo" 'option'
-		return "\t{kwVar} plo = Option.some({heldText()})"
-	end 'option'
+	if root == "pls" then return "\t{kwVar} pls = {heldText()}"
+	if root == "pla" then return "\t{kwVar} pla = [{heldText()}]"
+	if root == "plb" then return "\t{kwVar} plb = Box.make({heldText()})"
+	if root == "plo" then return "\t{kwVar} plo = Option.some({heldText()})"
 	if root == "plf" 'path'
 		return "\t{kwVar} plf = {kwTry} FilePath.from({heldText()}) {kwOtherwise} panic({quoted("not a path")})"
 	end 'path'
@@ -110,9 +102,7 @@ end 'loopShape'
 function lineBreaks(text String) returns Count
 	var n = 0 as Count
 	for i in 0 upto text.byteLength() 'bytes'
-		if text.byteAt(i) == 10 'line'
-			n = try n + 1 otherwise panic("fuzz: more lines than memory")
-		end 'line'
+		if text.byteAt(i) == 10 then n = try n + 1 otherwise panic("fuzz: more lines than memory")
 	end 'bytes'
 	return n
 end 'lineBreaks'

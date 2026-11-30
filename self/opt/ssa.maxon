@@ -96,18 +96,12 @@ export type Ssa
 	// construct puts the function f, which keeps the verifier's rules, and the bodies of its behaviours and closures in
 	// SSA form. A function with a refusal is never compiled, so it is left as it is.
 	export function construct(mutates self, mutates f ir.IrFunction)
-		if f.refusals.count() > 0 'refused'
-			return
-		end 'refused'
+		if f.refusals.count() > 0 then return
 		for i in 0 upto f.bodies.count() 'bodies'
 			self.construct(f.bodies[i])
 		end 'bodies'
-		if f.keepsSpans 'names'
-			ir.slotNames(f, names: names)
-		end 'names'
-		if f.blocks.count() == 0 or not self.classify(f) 'nothing'
-			return
-		end 'nothing'
+		if f.keepsSpans then ir.slotNames(f, names: names)
+		if f.blocks.count() == 0 or not self.classify(f) then return
 		analysis.dominance(f)
 		if analysis.flow.predStart[1] > 0 'entryEntered'
 			self.splitEntry(f)
@@ -121,9 +115,7 @@ export type Ssa
 		self.collect(f)
 		self.place(f)
 		self.rename(f)
-		if f.keepsSpans 'named'
-			self.nameValues(f)
-		end 'named'
+		if f.keepsSpans then self.nameValues(f)
 		self.compact(f)
 	end 'construct'
 
@@ -181,9 +173,7 @@ export type Ssa
 	// requireKind keeps the slot v in the frame when the register r that it is read into or stored from is of another kind,
 	// since a register in its place would then change kind.
 	function requireKind(mutates self, f ir.IrFunction, v Count, r ir.Reg)
-		if f.regs[regIndex(r)] != f.slots[v] 'other'
-			promotable[v] = false
-		end 'other'
+		if f.regs[regIndex(r)] != f.slots[v] then promotable[v] = false
 	end 'requireKind'
 
 	// splitEntry gives a function whose entry is the target of an edge, a loop at its start, a new entry that only jumps to
@@ -239,9 +229,7 @@ export type Ssa
 
 	function noteUse(mutates self, v Count, s Count)
 		let mark = plusOne(s)
-		if not promotable[v] or defMark[v] == mark or useMark[v] == mark 'known'
-			return
-		end 'known'
+		if not promotable[v] or defMark[v] == mark or useMark[v] == mark then return
 		useMark[v] = mark
 		useFrom.push(v)
 		useTo.push(s)
@@ -249,9 +237,7 @@ export type Ssa
 
 	function noteDef(mutates self, v Count, s Count)
 		let mark = plusOne(s)
-		if not promotable[v] or defMark[v] == mark 'known'
-			return
-		end 'known'
+		if not promotable[v] or defMark[v] == mark then return
 		defMark[v] = mark
 		defFrom.push(v)
 		defTo.push(s)
@@ -322,9 +308,7 @@ export type Ssa
 			let d = work.pop()
 			for e in analysis.frontStart[d] upto analysis.frontStart[plusOne(d)] 'front'
 				let join = analysis.front[e]
-				if placed[join] == stamp or liveMark[join] != stamp 'skip'
-					continue 'front'
-				end 'skip'
+				if placed[join] == stamp or liveMark[join] != stamp then continue 'front'
 				placed[join] = stamp
 				let kind = f.slots[v]
 				let r = self.newReg(f, kind: kind)
@@ -411,9 +395,7 @@ export type Ssa
 		end 'instrs'
 		if not analysis.flow.endsInFailure(s) 'term'
 			ir.renameTermReads(f.blocks[b].term, args: f.args, cases: f.cases, names: repl)
-			if self.passesToParams(f, b: b) 'extend'
-				self.rebuildTerm(f, b: b)
-			end 'extend'
+			if self.passesToParams(f, b: b) then self.rebuildTerm(f, b: b)
 		end 'term'
 	end 'enter'
 
@@ -478,9 +460,7 @@ export type Ssa
 	// valueOf is the register that holds the value of the promoted slot v here.
 	function valueOf(mutates self, mutates f ir.IrFunction, v Count) returns ir.Reg
 		let r = cur[v]
-		if r != knownEmpty 'held'
-			return r
-		end 'held'
+		if r != knownEmpty then return r
 		if f.slots[v] == ir.IrKind.kindString 'string'
 			if zeroString == ir.noReg 'make'
 				let r = self.newReg(f, kind: ir.IrKind.kindString)
@@ -507,9 +487,7 @@ export type Ssa
 		successors.clear()
 		ir.visitTerm(successors, f: f, t: f.blocks[b].term)
 		for e in 0 upto successors.out.count() 'edges'
-			if self.placedAt(ir.blockIndex(successors.out[e])) > 0 'some'
-				return true
-			end 'some'
+			if self.placedAt(ir.blockIndex(successors.out[e])) > 0 then return true
 		end 'edges'
 		return false
 	end 'passesToParams'
@@ -563,9 +541,7 @@ export type Ssa
 	end 'rebuildTerm'
 
 	function targetOf(target ir.BlockID) returns ir.BlockID
-		if target == retargetFrom 'moved'
-			return retargetTo
-		end 'moved'
+		if target == retargetFrom then return retargetTo
 		return target
 	end 'targetOf'
 
@@ -611,15 +587,9 @@ export type Ssa
 		for b in 0 upto f.blocks.count() 'blocks'
 			let first = order.count()
 			if b == 0 'entry'
-				if zeroScalar != ir.noReg 'scalar'
-					placeZero(order, spans: spans, f: f, r: zeroScalar)
-				end 'scalar'
-				if zeroManaged != ir.noReg 'managed'
-					placeZero(order, spans: spans, f: f, r: zeroManaged)
-				end 'managed'
-				if zeroString != ir.noReg 'string'
-					placeZero(order, spans: spans, f: f, r: zeroString)
-				end 'string'
+				if zeroScalar != ir.noReg then placeZero(order, spans: spans, f: f, r: zeroScalar)
+				if zeroManaged != ir.noReg then placeZero(order, spans: spans, f: f, r: zeroManaged)
+				if zeroString != ir.noReg then placeZero(order, spans: spans, f: f, r: zeroString)
 			end 'entry'
 			for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
 				if keep[k] 'kept'

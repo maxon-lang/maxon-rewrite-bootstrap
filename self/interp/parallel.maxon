@@ -124,9 +124,7 @@ function startJob(mutates vm Vm, f ir.IrFunction, x ir.Instr, count Count) retur
 end 'startJob'
 
 function fewer(a Count, b Count) returns Count
-	if a < b 'a'
-		return a
-	end 'a'
+	if a < b then return a
 	return b
 end 'fewer'
 
@@ -144,13 +142,9 @@ function takeChunk(mutates vm Vm, t Count) returns bool
 		let c = vm.parallels.next[job]
 		vm.parallels.next[job] = try c + 1 otherwise panic("interp: a chunk past memory")
 		let low = try c * vm.parallels.size[job] otherwise panic("interp: a chunk past memory")
-		if low > vm.parallels.failIndex[job] 'abandoned'
-			continue 'take'
-		end 'abandoned'
+		if low > vm.parallels.failIndex[job] then continue 'take'
 		var high = (try low + vm.parallels.size[job] otherwise panic("interp: a chunk past memory")) as Count
-		if high > vm.parallels.count[job] 'last'
-			high = vm.parallels.count[job]
-		end 'last'
+		if high > vm.parallels.count[job] then high = vm.parallels.count[job]
 		let part = partOf(vm, t: t)
 		setPartWord(vm, part: part, offset: ir.partLowOffset, n: try low as ir.Word otherwise panic("interp: an index past a word"), r: 0)
 		setPartWord(vm, part: part, offset: ir.partHighOffset, n: try high as ir.Word otherwise panic("interp: an index past a word"), r: 0)
@@ -177,17 +171,13 @@ end 'enterChunk'
 // beginWorker starts a worker on its first chunk, or finishes it at once where none is left.
 function beginWorker(mutates vm Vm, t Count) throws Halt
 	vm.promises.started[vm.threads[t].promise] = true
-	if takeChunk(vm, t: t) 'taken'
-		try enterChunk(vm, t: t)
-	end 'taken'
+	if takeChunk(vm, t: t) then try enterChunk(vm, t: t)
 end 'beginWorker'
 
 // workerGoesOn keeps what a worker's chunk gave and starts it on the next chunk, and says whether it took one.
 function workerGoesOn(mutates vm Vm, t Count) returns bool throws Halt
 	try chunkFinished(vm, t: t)
-	if not takeChunk(vm, t: t) 'done'
-		return false
-	end 'done'
+	if not takeChunk(vm, t: t) then return false
 	try enterChunk(vm, t: t)
 	return true
 end 'workerGoesOn'
@@ -200,14 +190,10 @@ function chunkFinished(mutates vm Vm, t Count) throws Halt
 	let r = vm.threads[t].retR
 	vm.threads[t].retN = 0
 	vm.threads[t].retR = 0
-	if n == 0 and r <= 0 'succeeded'
-		return
-	end 'succeeded'
+	if n == 0 and r <= 0 then return
 	let index = try vm.h.cellN[vm.h.field(partOf(vm, t: t), i: ir.partFailIndexOffset / wordBytes)] as Count otherwise panic("interp: a failed index past a count")
 	var word = n
-	if r > 0 'union'
-		word = managedErrorMark
-	end 'union'
+	if r > 0 then word = managedErrorMark
 	var dropped = r
 	if index < vm.parallels.failIndex[job] 'lowest'
 		dropped = vm.parallels.failR[job]
@@ -215,7 +201,5 @@ function chunkFinished(mutates vm Vm, t Count) throws Halt
 		vm.parallels.failN[job] = word
 		vm.parallels.failR[job] = r
 	end 'lowest'
-	if dropped > 0 'drop'
-		try drop(vm, o: dropped as Count)
-	end 'drop'
+	if dropped > 0 then try drop(vm, o: dropped as Count)
 end 'chunkFinished'

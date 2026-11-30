@@ -40,9 +40,7 @@ function verifyRequirements(mutates c Checker, p ast.Project, ms ast.ModuleState
 	var sent = BoolIntMap.new()
 	for requirement in pending 'pending'
 		let method = declaredFunc(p, ms: ms, f: requirement.method)
-		if checked.has(method as Count) 'again'
-			continue 'pending'
-		end 'again'
+		if checked.has(method as Count) then continue 'pending'
 		checked.insert(method as Count, value: true)
 		verifyRequirement(c, p: p, ms: ms, requirement: requirement, method: method, sent: sent, errs: errs)
 	end 'pending'
@@ -76,9 +74,7 @@ function verifyRequirement(mutates c Checker, p ast.Project, ms ast.ModuleState,
 		var seen = BoolIntMap.new()
 		unpolicedSendsOf(c, p: p, ms: ms, f: method, visited: seen, found: unpoliced)
 		for send in unpoliced 'unpoliced'
-			if sent.has(send.node as Count) 'again'
-				continue 'unpoliced'
-			end 'again'
+			if sent.has(send.node as Count) then continue 'unpoliced'
 			sent.insert(send.node as Count, value: true)
 			checkFail(c.modID, off: ms.tree().reportStartOf(send.node), code: diag.errPolicyFedFromOutside, msg: "{held} from a source that cannot be slowed, and {sendWithoutPolicyText(p, ms: ms, kind: send.kind, via: send.via)}", errs: errs)
 		end 'unpoliced'
@@ -95,17 +91,13 @@ end 'verifyRequirement'
 function methodTitle(p ast.Project, ms ast.ModuleState, f ast.FuncID) returns String
 	let owner = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: f).ownerTy
 	let name = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: f).name.clone()
-	if owner == ast.noType 'free'
-		return name
-	end 'free'
+	if owner == ast.noType then return name
 	return "{ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: owner)).name}.{name}"
 end 'methodTitle'
 
 // inFunction says where a cause was found when it is not the method itself.
 function inFunction(p ast.Project, ms ast.ModuleState, method ast.FuncID, at ast.FuncID) returns String
-	if at == ast.noFunc or at == method 'itself'
-		return ""
-	end 'itself'
+	if at == ast.noFunc or at == method then return ""
 	return ", in '{methodTitle(p, ms: ms, f: at)}', which it calls"
 end 'inFunction'
 

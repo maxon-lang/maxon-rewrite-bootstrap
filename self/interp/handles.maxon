@@ -50,9 +50,7 @@ end 'entryFileOpenWriteExecutable'
 // the write, and the program cannot tell it from the exclusive open that the compiled entry makes. (A process outside the
 // program that makes the file between the two is not excluded, as it is by the compiled entry.) It gives the error word, or 0.
 function createEmpty(path FilePath) returns ir.Word
-	if File.exists(path) 'there'
-		return caseWord(ast.errorFileAlreadyExists)
-	end 'there'
+	if File.exists(path) then return caseWord(ast.errorFileAlreadyExists)
 	try 'create'
 		File.writeText(path, content: "")
 	end 'create' otherwise (e) 'failed'

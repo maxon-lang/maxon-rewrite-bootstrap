@@ -74,21 +74,13 @@ export type LoopFacts
 						place = at
 					end 'first'
 					lastClobber[s] = plusOne(k)
-					if not storesElement(f, defs: flow.defs, x: f.instrs[k]) 'outside'
-						lastOutside[s] = plusOne(k)
-					end 'outside'
+					if not storesElement(f, defs: flow.defs, x: f.instrs[k]) then lastOutside[s] = plusOne(k)
 				end 'clobber'
 			end 'instrs'
 			if flow.reached[s] 'marks'
-				if lastClobber[s] != noClobber 'any'
-					markLoops(loops, s: s, marks: clobbers)
-				end 'any'
-				if lastOutside[s] != noClobber 'outside'
-					markLoops(loops, s: s, marks: clobbersOutside)
-				end 'outside'
-				if state != noBoxWrites 'boxes'
-					self.markPlaces(f, defs: flow.defs, s: s, state: state, place: place)
-				end 'boxes'
+				if lastClobber[s] != noClobber then markLoops(loops, s: s, marks: clobbers)
+				if lastOutside[s] != noClobber then markLoops(loops, s: s, marks: clobbersOutside)
+				if state != noBoxWrites then self.markPlaces(f, defs: flow.defs, s: s, state: state, place: place)
 			end 'marks'
 		end 'segs'
 		self.members(flow)
@@ -136,9 +128,7 @@ export type LoopFacts
 		if x.op == ir.Opcode.opLoadAt and boxState[l] == oneBoxPlace and sameValue(f, defs: defs, a: ir.loadAtAddr(x), b: boxPlace[l]) 'place'
 			return false
 		end 'place'
-		if readsBeyondElements(f, defs: defs, x: x) 'outside'
-			return clobbersOutside[l]
-		end 'outside'
+		if readsBeyondElements(f, defs: defs, x: x) then return clobbersOutside[l]
 		return clobbers[l]
 	end 'clobbersFor'
 end 'LoopFacts'
@@ -149,9 +139,7 @@ function markLoops(loops ir.GraphLoops, s Count, mutates marks Array with bool)
 	var l = loops.loopOf[s]
 	while l != ir.noLoop 'up'
 		let at = l as Count
-		if marks[at] 'marked'
-			return
-		end 'marked'
+		if marks[at] then return
 		marks[at] = true
 		l = loops.parent[at]
 	end 'up'

@@ -123,13 +123,9 @@ end 'refusedRunSkipLine'
 // neither. A program that checks clean after the fixes has no left, so a code it expects that minimaxon never reports is
 // never skipped as a difference of a rule.
 function unreachedSkipLine(skips CodeSkips, expected table.Option with String, left String) returns table.Option with String
-	if left == "" 'clean'
-		return table.Option.none
-	end 'clean'
+	if left == "" then return table.Option.none
 	let pair = pairAfterFixes(skips, expected: expected, left: left)
-	if pair.isSome() 'paired'
-		return pair
-	end 'paired'
+	if pair.isSome() then return pair
 	for i in 0 upto skips.count() 'rows'
 		if skips[i].kind == CodeSkipKind.reportedFirst and skips[i].reported == left 'found'
 			return table.Option.some(skips[i].line.clone())
@@ -142,14 +138,10 @@ end 'unreachedSkipLine'
 // skipped for it, so fixing stops there instead of changing the program to reach another diagnostic.
 function haltCodes(skips CodeSkips, expected table.Option with String) returns ast.StringList
 	var codes = ast.StringList.create(0)
-	if not expected.isSome() 'none'
-		return codes
-	end 'none'
+	if not expected.isSome() then return codes
 	let code = expected.clone().unwrap()
 	for i in 0 upto skips.count() 'rows'
-		if skips[i].kind == CodeSkipKind.pair and skips[i].expected == code 'paired'
-			codes.push(skips[i].reported.clone())
-		end 'paired'
+		if skips[i].kind == CodeSkipKind.pair and skips[i].expected == code then codes.push(skips[i].reported.clone())
 	end 'rows'
 	return codes
 end 'haltCodes'
@@ -184,9 +176,7 @@ end 'namedSkipLine'
 // causeSkipLine is the skip line of a test whose first diagnostic left after the fixes has a cause that the table skips, or
 // nothing.
 function causeSkipLine(skips CodeSkips, cause diag.ErrorCause) returns table.Option with String
-	if cause == diag.ErrorCause.none 'none'
-		return table.Option.none
-	end 'none'
+	if cause == diag.ErrorCause.none then return table.Option.none
 	for i in 0 upto skips.count() 'rows'
 		if skips[i].kind == CodeSkipKind.byCause and skips[i].cause == cause 'found'
 			return table.Option.some(skips[i].line.clone())
@@ -226,17 +216,11 @@ type Kept
 
 	// leaves is whether fix leaves the diagnostic alone: it is no missing try, or it is one the test expects.
 	function leaves(e diag.CompileError) returns bool
-		if e.code != diag.errUncheckedFailure and not isOwnerFix(e.fix) 'other'
-			return true
-		end 'other'
+		if e.code != diag.errUncheckedFailure and not isOwnerFix(e.fix) then return true
 		let got = diagnosticPlaces(diagnosticText(e, sections: sections))
 		for want in places 'places'
-			if got == want or hasPrefix(got, prefix: "{want}{placeEnd}") 'same'
-				return true
-			end 'same'
-			if moved and withoutColumn(got) == withoutColumn(want) 'sameLine'
-				return true
-			end 'sameLine'
+			if got == want or hasPrefix(got, prefix: "{want}{placeEnd}") then return true
+			if moved and withoutColumn(got) == withoutColumn(want) then return true
 		end 'places'
 		return false
 	end 'leaves'
@@ -248,9 +232,7 @@ function withoutColumn(place String) returns String
 	while at > 0 and place.byteAt(at - 1) != colonByte 'colon'
 		at = at - 1
 	end 'colon'
-	if at == 0 or not place.contains(fragmentToken) 'unplaced'
-		return place.clone()
-	end 'unplaced'
+	if at == 0 or not place.contains(fragmentToken) then return place.clone()
 	return place.sliceBytes(0, endPos: at - 1).clone()
 end 'withoutColumn'
 
@@ -286,9 +268,7 @@ type FixProgram
 
 	function fileIndex(path String) returns table.Option with Count
 		for i in 0 upto files.count() 'files'
-			if files[i].path == path 'found'
-				return table.Option.some(i)
-			end 'found'
+			if files[i].path == path then return table.Option.some(i)
 		end 'files'
 		return table.Option.none
 	end 'fileIndex'
@@ -325,9 +305,7 @@ type FixOutcome
 
 	function anyChanged() returns bool
 		for i in 0 upto changed.count() 'each'
-			if changed[i] 'one'
-				return true
-			end 'one'
+			if changed[i] then return true
 		end 'each'
 		return false
 	end 'anyChanged'
@@ -338,9 +316,7 @@ end 'FixOutcome'
 // the first, since the program then checks the same for each.
 function fixTargets(candidates ast.TargetList, files project.SourceFiles) returns ast.TargetList
 	for i in 0 upto files.count() 'files'
-		if holdsText(files[i].text, needle: conditionalMark) 'conditional'
-			return candidates.clone()
-		end 'conditional'
+		if holdsText(files[i].text, needle: conditionalMark) then return candidates.clone()
 	end 'files'
 	var first = ast.TargetList.create(0)
 	first.push(candidates[0].clone())
@@ -382,9 +358,7 @@ end 'prepareFixLibraries'
 function knownTargetIndex(target ast.Target) returns Count
 	let known = ast.knownTargets()
 	for i in 0 upto known.count() 'targets'
-		if known[i].name() == target.name() 'found'
-			return i
-		end 'found'
+		if known[i].name() == target.name() then return i
 	end 'targets'
 	panic("fix: {target.name()} is no target of the compiler")
 end 'knownTargetIndex'
@@ -395,9 +369,7 @@ function checkFixing(prog FixProgram, libraries FixLibraries) returns diag.Error
 	for t in 0 upto prog.targets.count() 'targets'
 		let errs = checkFixingFor(prog, libraries: libraries, target: prog.targets[t])
 		for i in 0 upto errs.count() 'errors'
-			if not holdsError(all, e: errs[i]) 'new'
-				all.push(errs[i].clone())
-			end 'new'
+			if not holdsError(all, e: errs[i]) then all.push(errs[i].clone())
 		end 'errors'
 	end 'targets'
 	diag.sortErrors(all)
@@ -479,12 +451,8 @@ function qualifyFirst(prog FixProgram, libraries FixLibraries) returns Choice
 	var p = fixProject(prog, libraries: libraries, options: options)
 	let first = p.modules.count()
 	loadFixing(p, prog: prog, errs: errs)
-	if errs.count() > 0 'unloaded'
-		return choice
-	end 'unloaded'
-	if options.stagesInLibrary 'staged'
-		stageInLibrary(p, first: first, module: options.stagedModule)
-	end 'staged'
+	if errs.count() > 0 then return choice
+	if options.stagesInLibrary then stageInLibrary(p, first: first, module: options.stagedModule)
 	let found = loadedQualifications(p, first: first)
 	for file in found.files 'files'
 		for q in orderedByOffset(found.ofFile(file)) 'names'
@@ -492,23 +460,17 @@ function qualifyFirst(prog FixProgram, libraries FixLibraries) returns Choice
 			edit.file = file.clone()
 			edit.fileBegin = q.offset
 			edit.fileUntil = q.offset
-			if not holdsEdit(choice.edits, edit: edit) 'new'
-				choice.edits.push(edit)
-			end 'new'
+			if not holdsEdit(choice.edits, edit: edit) then choice.edits.push(edit)
 		end 'names'
 	end 'files'
-	if choice.edits.count() > 0 'any'
-		addKind(choice.kinds, kind: ast.fixKindQualify)
-	end 'any'
+	if choice.edits.count() > 0 then addKind(choice.kinds, kind: ast.fixKindQualify)
 	return choice
 end 'qualifyFirst'
 
 // holdsEdit is whether the edits have one that is the same change as edit.
 function holdsEdit(edits diag.FixEdits, edit diag.FixEdit) returns bool
 	for held in edits 'edits'
-		if sameEdit(held, b: edit) 'same'
-			return true
-		end 'same'
+		if sameEdit(held, b: edit) then return true
 	end 'edits'
 	return false
 end 'holdsEdit'
@@ -516,20 +478,12 @@ end 'holdsEdit'
 // editsMeet is whether two edits of one file cannot both be made: they replace text in common, or one inserts inside the
 // text the other replaces, or both insert at one place, which leaves their order open.
 function editsMeet(a diag.FixEdit, b diag.FixEdit) returns bool
-	if a.file != b.file 'files'
-		return false
-	end 'files'
+	if a.file != b.file then return false
 	let aInserts = a.fileBegin == a.fileUntil
 	let bInserts = b.fileBegin == b.fileUntil
-	if aInserts and bInserts 'inserts'
-		return a.fileBegin == b.fileBegin
-	end 'inserts'
-	if aInserts 'aInside'
-		return b.fileBegin < a.fileBegin and a.fileBegin < b.fileUntil
-	end 'aInside'
-	if bInserts 'bInside'
-		return a.fileBegin < b.fileBegin and b.fileBegin < a.fileUntil
-	end 'bInside'
+	if aInserts and bInserts then return a.fileBegin == b.fileBegin
+	if aInserts then return b.fileBegin < a.fileBegin and a.fileBegin < b.fileUntil
+	if bInserts then return a.fileBegin < b.fileBegin and b.fileBegin < a.fileUntil
 	return a.fileBegin < b.fileUntil and b.fileBegin < a.fileUntil
 end 'editsMeet'
 
@@ -551,17 +505,13 @@ type Choice
 	function fits(prog FixProgram, fix diag.Fix) returns bool
 		var repeated = 0 as Count
 		for i in 0 upto fix.edits.count() 'edits'
-			if not prog.fileIndex(fix.edits[i].file).isSome() 'outside'
-				return false
-			end 'outside'
+			if not prog.fileIndex(fix.edits[i].file).isSome() then return false
 			for j in 0 upto edits.count() 'chosen'
 				if sameEdit(fix.edits[i], b: edits[j]) 'same'
 					repeated = increment(repeated)
 					continue 'edits'
 				end 'same'
-				if editsMeet(fix.edits[i], b: edits[j]) 'meets'
-					return false
-				end 'meets'
+				if editsMeet(fix.edits[i], b: edits[j]) then return false
 			end 'chosen'
 		end 'edits'
 		return repeated == 0
@@ -584,9 +534,7 @@ end 'addKinds'
 
 function addKind(mutates kinds ast.StringList, kind String)
 	for i in 0 upto kinds.count() 'known'
-		if kinds[i] == kind 'same'
-			return
-		end 'same'
+		if kinds[i] == kind then return
 	end 'known'
 	kinds.push(kind.clone())
 end 'addKind'
@@ -611,12 +559,8 @@ function addFixes(mutates choice Choice, prog FixProgram, errs diag.ErrorList, e
 		if isExpectedCode(e.code, expected: expected) or (prog.kept.isActive() and prog.kept.leaves(e)) 'about'
 			continue 'errors'
 		end 'about'
-		if isEnding(e.fix) != endings 'later'
-			continue 'errors'
-		end 'later'
-		if e.fix.isSome() and isChosenKind(e.fix, only: only) and choice.fits(prog, fix: e.fix) 'fits'
-			choice.add(e.fix)
-		end 'fits'
+		if isEnding(e.fix) != endings then continue 'errors'
+		if e.fix.isSome() and isChosenKind(e.fix, only: only) and choice.fits(prog, fix: e.fix) then choice.add(e.fix)
 	end 'errors'
 end 'addFixes'
 
@@ -629,9 +573,7 @@ end 'isEnding'
 // diagnostic is the expected one: those of the expected code are left alone, as chooseFixes leaves them.
 function ownerFixesPast(prog FixProgram, errs diag.ErrorList, expected table.Option with String) returns Choice
 	var choice = Choice.new()
-	if not prog.endsOwners 'unasked'
-		return choice
-	end 'unasked'
+	if not prog.endsOwners then return choice
 	for e in errs 'errors'
 		if not isExpectedCode(e.code, expected: expected) and isOwnerFix(e.fix) and choice.fits(prog, fix: e.fix) 'owner'
 			choice.add(e.fix)
@@ -665,17 +607,13 @@ end 'isExpectedCode'
 function editsOfFile(edits diag.FixEdits, file String) returns syntax.Edits
 	var out = syntax.Edits.create(0)
 	for i in 0 upto edits.count() 'each'
-		if edits[i].file != file 'other'
-			continue 'each'
-		end 'other'
+		if edits[i].file != file then continue 'each'
 		out.push(syntax.Edit.make(edits[i].fileBegin, until: edits[i].fileUntil, replacement: edits[i].text.clone()))
 		var j = 0 as Count
 		j = try out.count() - 1 otherwise panic("fix: no edit after a push")
 		while j > 0 'shift'
 			let prev = j - 1
-			if out[j].begin >= out[prev].begin 'ordered'
-				break 'shift'
-			end 'ordered'
+			if out[j].begin >= out[prev].begin then break 'shift'
 			let moved = out[j].clone()
 			out[j] = out[prev].clone()
 			out[prev] = moved
@@ -691,9 +629,7 @@ function applyChoice(mutates prog FixProgram, choice Choice, mutates changed Fla
 	var files = prog.files.clone()
 	for i in 0 upto files.count() 'files'
 		let edits = editsOfFile(choice.edits, file: files[i].path)
-		if edits.count() == 0 'untouched'
-			continue 'files'
-		end 'untouched'
+		if edits.count() == 0 then continue 'files'
 		let edited = syntax.applyEdits(files[i].text, edits: edits)
 		var refusal = diag.ErrorList.create(0)
 		match syntax.formatSource(files[i].path, text: edited) 'layout'
@@ -764,9 +700,7 @@ function fixProgram(consumes prog FixProgram, libraries FixLibraries, expected t
 		if isExpectedCode(left, expected: expected) 'reached'
 			// The ends of owners are written past the expected error too: maxon's test lets its services run on past main.
 			let owned = ownerFixesPast(current, errs: errs, expected: expected)
-			if owned.edits.count() == 0 'settled'
-				break 'rounds'
-			end 'settled'
+			if owned.edits.count() == 0 then break 'rounds'
 			var ownedChanged = changed.clone()
 			if not applyChoice(current, choice: owned, changed: ownedChanged, said: said) 'undoneOwners'
 				broken = true
@@ -777,20 +711,14 @@ function fixProgram(consumes prog FixProgram, libraries FixLibraries, expected t
 			addKinds(kinds, added: owned.kinds)
 			continue 'rounds'
 		end 'reached'
-		if not watched.isSome() and holdsKind(watches, kind: left) 'watched'
-			watched = table.Option.some(left.clone())
-		end 'watched'
-		if expected.isSome() and not errs[0].fix.isSome() 'unfixable'
-			break 'rounds'
-		end 'unfixable'
+		if not watched.isSome() and holdsKind(watches, kind: left) then watched = table.Option.some(left.clone())
+		if expected.isSome() and not errs[0].fix.isSome() then break 'rounds'
 		if round == rounds 'last'
 			said = "{said}unended  fixing {current.name}: did not converge after {rounds} rounds, so it is left as it was\n"
 			return FixOutcome.make(original, changed: unchanged, kinds: ast.StringList.create(0), left: left, leftCause: leftCause, broken: broken, said: said, watched: watched, rounds: applied)
 		end 'last'
 		let choice = chooseFixes(current, errs: errs, expected: expected, only: only)
-		if choice.edits.count() == 0 'stuck'
-			break 'rounds'
-		end 'stuck'
+		if choice.edits.count() == 0 then break 'rounds'
 		var roundChanged = changed.clone()
 		if not applyChoice(current, choice: choice, changed: roundChanged, said: said) 'undone'
 			broken = true
@@ -823,12 +751,8 @@ type FixTally
 
 	function count(mutates self, outcome FixOutcome)
 		rounds = maxCount(rounds, b: outcome.rounds)
-		if outcome.broken 'broken'
-			broken = increment(broken)
-		end 'broken'
-		if outcome.left != "" 'left'
-			countIn(codes, counts: codeCounts, key: outcome.left, by: 1)
-		end 'left'
+		if outcome.broken then broken = increment(broken)
+		if outcome.left != "" then countIn(codes, counts: codeCounts, key: outcome.left, by: 1)
 	end 'count'
 
 	function countChange(mutates self, outcome FixOutcome)
@@ -885,22 +809,16 @@ function countsText(keys ast.StringList, counts CountList) returns String
 	end 'each'
 	var out = ByteArray.create(0)
 	for i in 0 upto order.count() 'join'
-		if i > 0 'separator'
-			out.append(", ".toByteArray())
-		end 'separator'
+		if i > 0 then out.append(", ".toByteArray())
 		out.append("{keys[order[i]]} {counts[order[i]]}".toByteArray())
 	end 'join'
-	if order.count() == 0 'none'
-		return "none"
-	end 'none'
+	if order.count() == 0 then return "none"
 	return String.from(out)
 end 'countsText'
 
 function printFixSummary(tally FixTally, checkOnly bool, unit String)
 	var verb = "fixed"
-	if checkOnly 'checking'
-		verb = "would fix"
-	end 'checking'
+	if checkOnly then verb = "would fix"
 	print("{verb} {tally.changed} {unit}, by kind of fix: {countsText(tally.kinds, counts: tally.kindCounts)}, in at most {tally.rounds} rounds of fixes\n")
 	if tally.trapSkips > 0 'traps'
 		print("skipped {tally.trapSkips} tests that expect maxon's run-time trap where a fix would add a try\n")
@@ -908,9 +826,7 @@ function printFixSummary(tally FixTally, checkOnly bool, unit String)
 	if tally.codeSkips > 0 'codes'
 		print("skipped {tally.codeSkips} tests whose codes or causes the skip table names: an expected error that minimaxon reports otherwise, or a program that it refuses, for a known reason\n")
 	end 'codes'
-	if tally.broken > 0 'broken'
-		print("{tally.broken} {unit} had a round undone because a fix left them unparsable\n")
-	end 'broken'
+	if tally.broken > 0 then print("{tally.broken} {unit} had a round undone because a fix left them unparsable\n")
 	print("left with a diagnostic that has no fix, by the code of the first: {countsText(tally.codes, counts: tally.codeCounts)}\n")
 end 'printFixSummary'
 
@@ -951,9 +867,7 @@ end 'fixCommand'
 
 // fixExitCode is the code a run of fix exits with: with check, whether it would change anything.
 function fixExitCode(tally FixTally, checkOnly bool) returns ExitCode
-	if checkOnly and tally.changed > 0 'differs'
-		return diagnosticsExitCode
-	end 'differs'
+	if checkOnly and tally.changed > 0 then return diagnosticsExitCode
 	return 0
 end 'fixExitCode'
 
@@ -971,9 +885,7 @@ type FixResult
 	end 'new'
 
 	function say(mutates self, text String)
-		if text != "" 'said'
-			out = "{out}{text}"
-		end 'said'
+		if text != "" then out = "{out}{text}"
 	end 'say'
 end 'FixResult'
 
@@ -1015,14 +927,10 @@ function fixProgramAt(path String, libraries FixLibraries, checkOnly bool) retur
 	let outcome = fixProgram(programAt(path), libraries: libraries, expected: table.Option.none, watches: ast.StringList.create(0), only: table.Option.none)
 	result.say(outcome.said)
 	result.tally.count(outcome)
-	if not outcome.anyChanged() 'unchanged'
-		return result
-	end 'unchanged'
+	if not outcome.anyChanged() then return result
 	result.tally.countChange(outcome)
 	for i in 0 upto outcome.files.count() 'files'
-		if not outcome.changed[i] 'untouched'
-			continue 'files'
-		end 'untouched'
+		if not outcome.changed[i] then continue 'files'
 		let file = outcome.files[i].path.clone()
 		if checkOnly 'listed'
 			result.say("would fix  {file}\n")
@@ -1050,9 +958,7 @@ end 'isFixable'
 // isFixableBlock is whether fix may change the block of a spec test: one that the conversion did not skip, and whose block
 // is the program alone.
 function isFixableBlock(test SpecTest, text String) returns bool
-	if test.skips.count() > 0 or not test.hasSource or test.sourceStart >= test.sourceFinish 'skipped'
-		return false
-	end 'skipped'
+	if test.skips.count() > 0 or not test.hasSource or test.sourceStart >= test.sourceFinish then return false
 	return not sourceHasOverlay(text.sliceBytes(test.sourceStart, endPos: test.sourceFinish))
 end 'isFixableBlock'
 
@@ -1129,9 +1035,7 @@ function fixTargetOf(test SpecTest) returns Count
 	let target = runTargets(test)[0].name()
 	let known = ast.knownTargets()
 	for i in 0 upto known.count() 'targets'
-		if known[i].name() == target 'found'
-			return i
-		end 'found'
+		if known[i].name() == target then return i
 	end 'targets'
 	panic("fix: {target} is no target of the compiler")
 end 'fixTargetOf'
@@ -1149,9 +1053,7 @@ function codeMismatchOf(shared SharedRuntimes, exe String, test SpecTest, text S
 		return table.Option.none
 	end 'unrun'
 	let expected = expectedFirstCode(test, text: text)
-	if not expected.isSome() 'noError'
-		return table.Option.none
-	end 'noError'
+	if not expected.isSome() then return table.Option.none
 	let source = text.sliceBytes(test.sourceStart, endPos: test.sourceFinish)
 	var errs = diag.ErrorList.create(0)
 	_ = compileSpecSource(shared[at], exe: exe, test: test, source: source, sections: splitSections(source), verifies: false, keepsLowered: false, errs: errs)
@@ -1159,9 +1061,7 @@ function codeMismatchOf(shared SharedRuntimes, exe String, test SpecTest, text S
 		left = discarded(exe)
 		return table.Option.none
 	end 'compiled'
-	if isExpectedCode(errs[0].code, expected: expected) 'agrees'
-		return table.Option.none
-	end 'agrees'
+	if isExpectedCode(errs[0].code, expected: expected) then return table.Option.none
 	return table.Option.some(CodeMismatch.make(expected.unwrap(), reported: errs[0].code.clone()))
 end 'codeMismatchOf'
 
@@ -1172,15 +1072,11 @@ function expectedRuleSkip(skips CodeSkips, file String, test SpecTest, text Stri
 		return table.Option.none
 	end 'unrun'
 	let named = namedSkipLine(skips, file: file, test: test.name)
-	if named.isSome() 'named'
-		return named
-	end 'named'
+	if named.isSome() then return named
 	let codes = expectedCodes(test, text: text)
 	for i in 0 upto codes.count() 'codes'
 		let line = expectedSkipLine(skips, expected: codes[i])
-		if line.isSome() 'found'
-			return line
-		end 'found'
+		if line.isSome() then return line
 	end 'codes'
 	return table.Option.none
 end 'expectedRuleSkip'
@@ -1191,20 +1087,12 @@ function fixSpecTestAt(shared SharedRuntimes, libraries FixLibraries, exe String
 	var result = FixResult.new()
 	var marks = ""
 	let byHand = testLine(skips, kind: CodeSkipKind.manualTest, file: display, test: test.name)
-	if byHand.isSome() and not test.manual 'manual'
-		marks = "{marks}{byHand.unwrap()}"
-	end 'manual'
+	if byHand.isSome() and not test.manual then marks = "{marks}{byHand.unwrap()}"
 	let nativeOnly = testLine(skips, kind: CodeSkipKind.nativeTest, file: display, test: test.name)
-	if nativeOnly.isSome() and not test.native 'native'
-		marks = "{marks}{nativeOnly.unwrap()}"
-	end 'native'
+	if nativeOnly.isSome() and not test.native then marks = "{marks}{nativeOnly.unwrap()}"
 	let slowTool = testLine(skips, kind: CodeSkipKind.deadlineTest, file: display, test: test.name)
-	if slowTool.isSome() and not test.longDeadline 'deadline'
-		marks = "{marks}{slowTool.unwrap()}"
-	end 'deadline'
-	if marks != "" 'marked'
-		result.edits.push(syntax.Edit.make(test.markerEnd, until: test.markerEnd, replacement: marks))
-	end 'marked'
+	if slowTool.isSome() and not test.longDeadline then marks = "{marks}{slowTool.unwrap()}"
+	if marks != "" then result.edits.push(syntax.Edit.make(test.markerEnd, until: test.markerEnd, replacement: marks))
 	let expectSkip = expectedRuleSkip(skips, file: display, test: test, text: text)
 	if expectSkip.isSome() 'ruleSkipped'
 		skipSpecTest(result, test: test, line: expectSkip.unwrap())
@@ -1231,9 +1119,7 @@ end 'fixSpecTestAt'
 // expects, as the runner compares it, so a try that would cover an expected error as well leaves the test as it was.
 function fixAroundExpected(libraries FixLibraries, test SpecTest, text String, display String, checkOnly bool, mutates result FixResult)
 	let fence = fenceText(test, text: text, base: compilerErrorFence, target: hostTarget())
-	if not fence.isSome() 'unexpected'
-		return
-	end 'unexpected'
+	if not fence.isSome() then return
 	let expected = fence.unwrap().clone()
 	let source = text.sliceBytes(test.sourceStart, endPos: test.sourceFinish)
 	let sections = splitSections(source)
@@ -1241,9 +1127,7 @@ function fixAroundExpected(libraries FixLibraries, test SpecTest, text String, d
 	prog.kept = Kept.of(test, expected: expected, display: display, sections: sections)
 	let outcome = fixProgram(prog, libraries: libraries, expected: table.Option.none, watches: ast.StringList.create(0), only: table.Option.none)
 	result.say(outcome.said)
-	if not outcome.anyChanged() 'unchanged'
-		return
-	end 'unchanged'
+	if not outcome.anyChanged() then return
 	let fixed = fixedBlock(source, sections: sections, outcome: outcome)
 	let fixedSections = splitSections(fixed)
 	let errs = checkFixing(specProgram(test, display: display, source: fixed, sections: fixedSections), libraries: libraries)
@@ -1251,9 +1135,7 @@ function fixAroundExpected(libraries FixLibraries, test SpecTest, text String, d
 		return
 	end 'disagrees'
 	result.tally.countChange(outcome)
-	if checkOnly 'listed'
-		result.say("would fix  {display}: {test.name}\n")
-	end 'listed'
+	if checkOnly then result.say("would fix  {display}: {test.name}\n")
 	result.edits.push(syntax.Edit.make(test.sourceStart, until: test.sourceFinish, replacement: fixed))
 end 'fixAroundExpected'
 
@@ -1326,30 +1208,22 @@ function fixSpecTest(libraries FixLibraries, test SpecTest, text String, display
 	if expected.isSome() and not isExpectedCode(outcome.left, expected: expected) 'unreached'
 		// Fixing that halts at the codes paired with the expected one goes through the same rounds, and says again what it
 		// undid when no such code stopped it first.
-		if not outcome.watched.isSome() 'sameRounds'
-			result.say(outcome.said)
-		end 'sameRounds'
+		if not outcome.watched.isSome() then result.say(outcome.said)
 		let unreached = unreachedSkipLine(skips, expected: expected, left: outcome.haltedLeft())
 		if unreached.isSome() 'skipped'
 			skipSpecTest(result, test: test, line: unreached.unwrap())
 			return
 		end 'skipped'
-		if outcome.left != "" 'refused'
-			return
-		end 'refused'
+		if outcome.left != "" then return
 	end 'unreached'
-	if not outcome.anyChanged() 'unchanged'
-		return
-	end 'unchanged'
+	if not outcome.anyChanged() then return
 	if holdsKind(outcome.kinds, kind: check.fixKindTry) and expectsTrap(test, text: text) 'trap'
 		result.tally.trapSkips = increment(result.tally.trapSkips)
 		result.edits.push(syntax.Edit.make(test.markerEnd, until: test.markerEnd, replacement: trapSkipLine))
 		return
 	end 'trap'
 	result.tally.countChange(outcome)
-	if checkOnly 'listed'
-		result.say("would fix  {display}: {test.name}\n")
-	end 'listed'
+	if checkOnly then result.say("would fix  {display}: {test.name}\n")
 	if expected.isSome() and not test.positionsMoved 'moved'
 		result.edits.push(syntax.Edit.make(test.markerEnd, until: test.markerEnd, replacement: positionsMovedLine))
 	end 'moved'
@@ -1358,9 +1232,7 @@ end 'fixSpecTest'
 
 function holdsKind(kinds ast.StringList, kind String) returns bool
 	for i in 0 upto kinds.count() 'each'
-		if kinds[i] == kind 'found'
-			return true
-		end 'found'
+		if kinds[i] == kind then return true
 	end 'each'
 	return false
 end 'holdsKind'

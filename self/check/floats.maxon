@@ -24,9 +24,7 @@ end 'typeIsAnonFloat'
 // float.
 function truncatedInteger(c Checker, p ast.Project, ms ast.ModuleState, arg ast.NodeID) returns ast.TypeID
 	let t = ast.nodeType(c.typing, node: arg)
-	if ast.isIntType(ms.types, reads: p.types, t: t) 'integer'
-		return t
-	end 'integer'
+	if ast.isIntType(ms.types, reads: p.types, t: t) then return t
 	return ast.noType
 end 'truncatedInteger'
 
@@ -35,12 +33,8 @@ end 'truncatedInteger'
 function callTrunc(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, callee String, specs ast.ParamSpecList, consumes info ast.CallInfo, mutates errs diag.ErrorList) returns ast.TypeID
 	let mark = errs.count()
 	let ordered = orderArgs(c, p: p, ms: ms, call: call, callee: callee, specs: specs, receivers: 0, errs: errs)
-	if failedSince(errs, mark: mark) 'badOrder'
-		return ast.noType
-	end 'badOrder'
-	if checkExpecting(c, p: p, ms: ms, e: ordered[0], want: ast.noType, errs: errs) == ast.noType 'badArg'
-		return ast.noType
-	end 'badArg'
+	if failedSince(errs, mark: mark) then return ast.noType
+	if checkExpecting(c, p: p, ms: ms, e: ordered[0], want: ast.noType, errs: errs) == ast.noType then return ast.noType
 	var typed = info
 	let integer = truncatedInteger(c, p: p, ms: ms, arg: ordered[0])
 	if integer != ast.noType 'identity'
@@ -50,18 +44,14 @@ function callTrunc(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 		return integer
 	end 'identity'
 	typed.ordered = bindArgs(c, p: p, ms: ms, call: call, callee: callee, specs: specs, receivers: 0, argsChecked: true, payload: false, errs: errs)
-	if failedSince(errs, mark: mark) 'failed'
-		return ast.noType
-	end 'failed'
+	if failedSince(errs, mark: mark) then return ast.noType
 	c.typing.calls.insert(call as Count, value: typed)
 	return p.builtins.fullRangeIntTy
 end 'callTrunc'
 
 // constantBits is the double of a constant: a float constant's, or an integer constant's converted.
 function constantBits(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns Count
-	if isConstFloat(p, ms: ms, t: t) 'float'
-		return ast.floatLowBits(ms.types, reads: p.types, t: t)
-	end 'float'
+	if isConstFloat(p, ms: ms, t: t) then return ast.floatLowBits(ms.types, reads: p.types, t: t)
 	return ast.floatFromInt(ast.typeEntry(ms.types, reads: p.types, t: t).minVal)
 end 'constantBits'
 
@@ -98,9 +88,7 @@ function floatMismatch(c Checker, p ast.Project, ms ast.ModuleState, node ast.No
 	let tName = ast.typeName(ms.types, reads: p.types, t: target)
 	let castable = typeIsAnonFloat(ms.types, reads: p.types, t: src) or ast.isIntType(ms.types, reads: p.types, t: src)
 	var fix = diag.Fix.none()
-	if castable 'cast'
-		fix = castFix(ms.tree(), e: node, target: tName)
-	end 'cast'
+	if castable then fix = castFix(ms.tree(), e: node, target: tName)
 	checkFailFixed(c.modID, off: at, code: diag.errTypeMismatch, msg: wrong.words(tName, got: gotName(p, ms: ms, t: src), castable: false), fix: fix, errs: errs)
 end 'floatMismatch'
 
@@ -124,9 +112,7 @@ function checkFloatOp(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 		checkFail(c.modID, off: off, code: diag.errTypeMismatch, msg: "'{op}' needs numbers, found {nameOfType(p, ms: ms, t: l)} and {nameOfType(p, ms: ms, t: r)}", errs: errs)
 		return ast.noType
 	end 'notNumbers'
-	if not requireOneFloatAlias(c, p: p, ms: ms, off: off, l: l, r: r, errs: errs) 'twoAliases'
-		return ast.noType
-	end 'twoAliases'
+	if not requireOneFloatAlias(c, p: p, ms: ms, off: off, l: l, r: r, errs: errs) then return ast.noType
 	setOperand(c, node: e, operand: p.builtins.anonFloatTy)
 	let lConst = isConstFloat(p, ms: ms, t: l) or isConstInt(p, ms: ms, t: l)
 	let rConst = isConstFloat(p, ms: ms, t: r) or isConstInt(p, ms: ms, t: r)
@@ -153,9 +139,7 @@ function checkFloatComparison(mutates c Checker, p ast.Project, ms ast.ModuleSta
 		checkFail(c.modID, off: off, code: diag.errTypeMismatch, msg: diag.comparisonTypeMismatch(nameOfType(p, ms: ms, t: l), right: nameOfType(p, ms: ms, t: r)), errs: errs)
 		return ast.noType
 	end 'notNumbers'
-	if not requireOneFloatAlias(c, p: p, ms: ms, off: off, l: l, r: r, errs: errs) 'twoAliases'
-		return ast.noType
-	end 'twoAliases'
+	if not requireOneFloatAlias(c, p: p, ms: ms, off: off, l: l, r: r, errs: errs) then return ast.noType
 	setOperand(c, node: e, operand: p.builtins.anonFloatTy)
 	return p.builtins.boolTy
 end 'checkFloatComparison'
@@ -180,9 +164,7 @@ function checkFloatCast(mutates c Checker, p ast.Project, ms ast.ModuleState, e 
 		end 'doesNotFit'
 		return target
 	end 'constant'
-	if isNumberType(p, ms: ms, t: src) 'number'
-		return target
-	end 'number'
+	if isNumberType(p, ms: ms, t: src) then return target
 	failCast(c, p: p, ms: ms, off: off, src: src, target: target, errs: errs)
 	return ast.noType
 end 'checkFloatCast'
@@ -190,25 +172,17 @@ end 'checkFloatCast'
 // convertsFloat is whether a value of src is converted to the float range dst where it is returned, as an 'as' would:
 // an integer or another float, which the range analysis checks.
 export function convertsFloat(p ast.Project, ms ast.ModuleState, src ast.TypeID, dst ast.TypeID) returns bool
-	if src == ast.noType or dst == ast.noType 'err'
-		return false
-	end 'err'
-	if ast.typeKind(ms.types, reads: p.types, t: dst) != ast.TypeKind.floatRange 'notFloat'
-		return false
-	end 'notFloat'
+	if src == ast.noType or dst == ast.noType then return false
+	if ast.typeKind(ms.types, reads: p.types, t: dst) != ast.TypeKind.floatRange then return false
 	let sk = ast.typeKind(ms.types, reads: p.types, t: src)
-	if sk != ast.TypeKind.floatRange and sk != ast.TypeKind.intRange 'notConverted'
-		return false
-	end 'notConverted'
+	if sk != ast.TypeKind.floatRange and sk != ast.TypeKind.intRange then return false
 	return not floatFits(p, ms: ms, src: src, dst: dst)
 end 'convertsFloat'
 
 // floatConversionFails is how a conversion of a value of src to the float range dst can fail: where the value may lie
 // outside it.
 export function floatConversionFails(p ast.Project, ms ast.ModuleState, src ast.TypeID, dst ast.TypeID) returns Byte
-	if ast.isFullFloatRange(ms.types, reads: p.types, t: dst) 'all'
-		return ast.failNone
-	end 'all'
+	if ast.isFullFloatRange(ms.types, reads: p.types, t: dst) then return ast.failNone
 	let sk = ast.typeKind(ms.types, reads: p.types, t: src)
 	if sk == ast.TypeKind.floatRange and ast.floatRangeCovers(ms.types, reads: p.types, dst: dst, src: src) 'covered'
 		return ast.failNone

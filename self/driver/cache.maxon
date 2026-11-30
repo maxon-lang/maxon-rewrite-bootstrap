@@ -50,32 +50,22 @@ let clockName = "clock"
 // cache off.
 function cacheDirectory() returns String
 	let named = try Process.environmentVariable(cacheVariable) otherwise ""
-	if named == cacheOff 'off'
-		return ""
-	end 'off'
+	if named == cacheOff then return ""
 	var dir = named.clone()
 	if dir == "" 'default'
 		let local = try Process.environmentVariable(localDataVariable) otherwise ""
-		if local == "" 'nowhere'
-			return ""
-		end 'nowhere'
+		if local == "" then return ""
 		dir = project.joinPath(local, name: defaultCacheFolder)
 	end 'default'
-	if not makeDirectories(dir) 'unmade'
-		return ""
-	end 'unmade'
+	if not makeDirectories(dir) then return ""
 	return dir
 end 'cacheDirectory'
 
 // makeDirectories makes dir and the directories above it that are not there, and is whether dir is there then.
 function makeDirectories(dir String) returns bool
-	if project.isDirectoryPath(dir) 'there'
-		return true
-	end 'there'
+	if project.isDirectoryPath(dir) then return true
 	let above = project.parentDir(dir)
-	if above != dir and above != "." and not makeDirectories(above) 'aboveUnmade'
-		return false
-	end 'aboveUnmade'
+	if above != dir and above != "." and not makeDirectories(above) then return false
 	let path = try FilePath.from(dir) otherwise return false
 	_ = Directory.create(path)
 	return project.isDirectoryPath(dir)
@@ -117,18 +107,14 @@ function builtId() returns table.Option with table.Digest
 		end 'letter' else 'other'
 			return table.Option.none
 		end 'other'
-		if c != 48 'nonzero'
-			any = true
-		end 'nonzero'
+		if c != 48 then any = true
 		if i < 16 'high'
 			hi = (hi shl 4) or v
 		end 'high' else 'low'
 			lo = (lo shl 4) or v
 		end 'low'
 	end 'digits'
-	if not any 'zeros'
-		return table.Option.none
-	end 'zeros'
+	if not any then return table.Option.none
 	return table.Option.some(table.Digest.make(hi, lo: lo))
 end 'builtId'
 
@@ -162,9 +148,7 @@ end 'CacheSetup'
 // cacheSetupOf is how a compile of the modules of p from first on, with options, uses the cache. A compile that writes the IR or
 // verifies it needs every module's, so it uses none.
 function cacheSetupOf(p ast.Project, first Count, options Options) returns CacheSetup
-	if options.cacheDir == "" or options.emitIr or options.verifyIr 'off'
-		return CacheSetup.off()
-	end 'off'
+	if options.cacheDir == "" or options.emitIr or options.verifyIr then return CacheSetup.off()
 	var h = table.Hasher.new()
 	h.addText(entryMagic)
 	h.addCount(entryFormat)
@@ -172,9 +156,7 @@ function cacheSetupOf(p ast.Project, first Count, options Options) returns Cache
 	h.addText(p.target.os())
 	h.addText(p.target.archText())
 	h.addBool(options.countAllocations)
-	if first > 0 and p.modules[0].isRuntime 'program'
-		h.addDigest(p.modules[0].sourceDigest)
-	end 'program'
+	if first > 0 and p.modules[0].isRuntime then h.addDigest(p.modules[0].sourceDigest)
 	return CacheSetup.make(options.cacheDir.clone(), base: h.digest(), verifies: options.verifiesCache, speculates: options.speculates and not options.verifiesCache, now: fileSystemNow(options.cacheDir))
 end 'cacheSetupOf'
 
@@ -236,9 +218,7 @@ end 'addPublicText'
 
 function inCopiedScope(copied Placed) returns bool
 	for i in 0 upto copied.count() 'scopes'
-		if copied[i] 'copied'
-			return true
-		end 'copied'
+		if copied[i] then return true
 	end 'scopes'
 	return false
 end 'inCopiedScope'
@@ -252,9 +232,7 @@ function bodyEnd(text String, after Count, finish Count, tabs Count) returns Cou
 		let indent = indentOf(text, at: at, lineEnd: lineEnd)
 		let start = try at + indent otherwise panic("driver: a line past memory")
 		if start < lineEnd and not startsWith(text, at: start, prefix: "//") and indent <= tabs 'shallow'
-			if indent == tabs and startsWith(text, at: start, prefix: "end '") and at > after 'end'
-				return at
-			end 'end'
+			if indent == tabs and startsWith(text, at: start, prefix: "end '") and at > after then return at
 			return after
 		end 'shallow'
 		at = try lineEnd + 1 otherwise panic("driver: a line past memory")
@@ -281,13 +259,9 @@ end 'indentOf'
 function startsWith(text String, at Count, prefix String) returns bool
 	let n = prefix.byteLength()
 	let left = try text.byteLength() - at otherwise 0
-	if left < n 'short'
-		return false
-	end 'short'
+	if left < n then return false
 	for i in 0 upto n 'bytes'
-		if text.byteAt(try at + i otherwise panic("driver: a line past memory")) != prefix.byteAt(i) 'differs'
-			return false
-		end 'differs'
+		if text.byteAt(try at + i otherwise panic("driver: a line past memory")) != prefix.byteAt(i) then return false
 	end 'bytes'
 	return true
 end 'startsWith'
@@ -324,9 +298,7 @@ end 'isFunctionHeader'
 function usesTypeParameters(text String, at Count, lineEnd Count) returns bool
 	var i = at
 	while i < lineEnd 'scan'
-		if startsWith(text, at: i, prefix: " uses ") 'uses'
-			return true
-		end 'uses'
+		if startsWith(text, at: i, prefix: " uses ") then return true
 		i = i + 1
 	end 'scan'
 	return false
@@ -520,14 +492,10 @@ function planModules(c Compile, p ast.Project, order check.ModuleOrder, known Kn
 	plans = Array.create(0)
 	for slot in 0 upto c.modules 'modules'
 		var reach = Reach.whole
-		if not reached[c.moduleOf(slot)] 'unreached'
-			reach = Reach.resolved
-		end 'unreached'
+		if not reached[c.moduleOf(slot)] then reach = Reach.resolved
 		plans.push(CachePlan.make(reach))
 	end 'modules'
-	if not c.cache.enabled() 'off'
-		return plans
-	end 'off'
+	if not c.cache.enabled() then return plans
 	var summaries = Summaries.create(0)
 	var settled = Placed.create(0)
 	for _ in 0 upto c.modules 'none'
@@ -558,9 +526,7 @@ function planModules(c Compile, p ast.Project, order check.ModuleOrder, known Kn
 	for slot in 0 upto c.modules 'unsettled'
 		let unsettled = reached[c.moduleOf(slot)] and not settled[slot]
 		checked.push(unsettled or c.cache.verifies)
-		if unsettled 'pending'
-			pending.push(c.moduleOf(slot))
-		end 'pending'
+		if unsettled then pending.push(c.moduleOf(slot))
 	end 'unsettled'
 	markNamedClosure(c, p: p, marked: checked, pending: pending)
 	for slot in 0 upto c.modules 'loaded'
@@ -568,9 +534,7 @@ function planModules(c Compile, p ast.Project, order check.ModuleOrder, known Kn
 			plans[slot].reach = Reach.loaded
 		end 'ready' else if settled[slot] and not c.cache.verifies 'restored'
 			plans[slot].checked = readChecked(c.cache, key: plans[slot].checkedKey)
-			if plans[slot].checked.isSome() 'found'
-				plans[slot].reach = Reach.restored
-			end 'found'
+			if plans[slot].checked.isSome() then plans[slot].reach = Reach.restored
 		end 'restored'
 	end 'loaded'
 	return plans
@@ -599,9 +563,7 @@ end 'markNamedClosure'
 function namedSettled(c Compile, p ast.Project, m Count, settled Placed, plans Array with CachePlan) returns bool
 	for j in 0 upto p.resolutions[m].deps.count() 'deps'
 		let d = ast.modIndex(p.resolutions[m].deps[j].module)
-		if d >= c.first and d != m and not settled[c.slotOf(d)] and not plans[c.slotOf(d)].speculated 'open'
-			return false
-		end 'open'
+		if d >= c.first and d != m and not settled[c.slotOf(d)] and not plans[c.slotOf(d)].speculated then return false
 	end 'deps'
 	return true
 end 'namedSettled'
@@ -610,9 +572,7 @@ end 'namedSettled'
 // writes or verifies the IR, which needs every module's, or writes debug info, whose lines a cached unit does not keep.
 function withCache(options Options) returns Options
 	var cached = options.clone()
-	if options.emitIr or options.verifyIr or options.debugInfo 'off'
-		return cached
-	end 'off'
+	if options.emitIr or options.verifyIr or options.debugInfo then return cached
 	cached.cacheDir = cacheDirectory()
 	if cached.cacheDir != "" 'on'
 		cached.compiler = compilerIdentity()
@@ -657,9 +617,7 @@ function readSpeculation(setup CacheSetup, key table.Digest) returns table.Optio
 	let magic = r.text()
 	let found = r.digest()
 	let summary = r.digest()
-	if r.broken or not r.atEnd() or magic != entryMagic or not found.equals(key) 'none'
-		return table.Option.none
-	end 'none'
+	if r.broken or not r.atEnd() or magic != entryMagic or not found.equals(key) then return table.Option.none
 	return table.Option.some(summary)
 end 'readSpeculation'
 
@@ -702,9 +660,7 @@ end 'fileTime'
 // fileSystemNow is the file system's time now, as the time of a file of the cache at dir that this process writes and
 // deletes, or none where it cannot: each call names its own (temporarySuffix), so two compiles never write one.
 function fileSystemNow(dir String) returns table.Option with Count
-	if dir == "" 'off'
-		return table.Option.none
-	end 'off'
+	if dir == "" then return table.Option.none
 	let path = project.joinPath(dir, name: "{clockName}{temporarySuffix()}")
 	let at = try FilePath.from(path) otherwise return table.Option.none
 	try File.writeText(at.clone(), content: "") otherwise return table.Option.none
@@ -734,9 +690,7 @@ function markUsed(at table.Option with Count, path String, bytes String)
 		some(t) then written = t
 		none then return
 	end 'w'
-	if needsRefresh(written, now: now) 'refresh'
-		writeWhole(path, bytes: bytes.toByteArray())
-	end 'refresh'
+	if needsRefresh(written, now: now) then writeWhole(path, bytes: bytes.toByteArray())
 end 'markUsed'
 
 // trimDue is whether a trim that was last done at stamp, where there was one, is due at now (trimIntervalSeconds).
@@ -771,9 +725,7 @@ function staleFiles(files CacheFiles, now Count, limit Count) returns ast.String
 	var stale = ast.StringList.create(0)
 	for i in 0 upto files.count() 'files'
 		let written = files[i].written
-		if isCacheFile(files[i].path) and now > written and now - written > limit 'stale'
-			stale.push(files[i].path.clone())
-		end 'stale'
+		if isCacheFile(files[i].path) and now > written and now - written > limit then stale.push(files[i].path.clone())
 	end 'files'
 	return stale
 end 'staleFiles'
@@ -820,9 +772,7 @@ function trimWhenDue(setup CacheSetup)
 		none then return
 	end 'n'
 	let stamp = project.joinPath(setup.dir, name: trimStampName)
-	if not trimDue(fileTime(stamp), now: now) 'early'
-		return
-	end 'early'
+	if not trimDue(fileTime(stamp), now: now) then return
 	let at = try FilePath.from(stamp) otherwise return
 	try File.writeText(at, content: "") otherwise return
 	_ = deleteAll(staleFiles(cacheFiles(setup.dir), now: now, limit: trimLimitSeconds))
@@ -1041,9 +991,7 @@ function restoreChecked(mutates work ModuleWork, dir String)
 			code.push(ir.IrFunction.new(decl, name: "", paramCount: 0 as Count))
 		end 'other'
 	end 'functions'
-	if r.broken or not r.atEnd() 'cut'
-		panic("driver: the build cache's entry {path} is damaged; delete it")
-	end 'cut'
+	if r.broken or not r.atEnd() then panic("driver: the build cache's entry {path} is damaged; delete it")
 	work.restored = Restored.make(checked, code: code, leaves: leaves)
 end 'restoreChecked'
 
@@ -1052,9 +1000,7 @@ end 'restoreChecked'
 // then holds the state to the entry found under that key: a difference is a fault of the key, which leaves out something the
 // state is made from.
 function keepChecked(c Compile, mutates work ModuleWork)
-	if work.checkedState.count() == 0 'none'
-		return
-	end 'none'
+	if work.checkedState.count() == 0 then return
 	if c.cache.verifies 'verify'
 		match readChecked(c.cache, key: work.checkedKey) 'found'
 			some(entry) then holdToChecked(entry, state: work.checkedState, path: work.home.path())

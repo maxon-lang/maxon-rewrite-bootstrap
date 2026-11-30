@@ -83,9 +83,7 @@ end 'checkIfDeclared'
 // refusedBefore stops at what an earlier stage of the check refused, which it reported, and panics with what where nothing
 // was refused.
 function refusedBefore(c Checker, what String)
-	if not c.failedBefore 'clean'
-		panic("{what}")
-	end 'clean'
+	if not c.failedBefore then panic("{what}")
 end 'refusedBefore'
 
 function checkWhenDeclared(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, f ast.FuncDecl, fid ast.FuncID, isDeclared BoolIntMap, mutates errs diag.ErrorList)
@@ -99,14 +97,10 @@ end 'checkWhenDeclared'
 function checkFieldDefaults(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, tid ast.TypeID, mutates errs diag.ErrorList)
 	let selfTy = ast.selfType(ms.types, reads: p.types, declTy: tid)
 	for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: tid).fields.count() 'each'
-		if not ast.typeEntry(ms.types, reads: p.types, t: tid).fields[i].hasDefault 'none'
-			continue 'each'
-		end 'none'
+		if not ast.typeEntry(ms.types, reads: p.types, t: tid).fields[i].hasDefault then continue 'each'
 		let defaultExpr = ast.typeEntry(ms.types, reads: p.types, t: tid).fields[i].defaultExpr
 		let fieldTy = ast.typeEntry(ms.types, reads: p.types, t: tid).fields[i].ty
-		if fieldTy == ast.noType 'refused'
-			continue 'each'
-		end 'refused'
+		if fieldTy == ast.noType then continue 'each'
 		enterContext(c, p: p, ms: ms, f: ast.noFunc, owner: selfTy, calls: true)
 		startUses(c, node: defaultExpr, inField: true)
 		c.defaultNode = defaultExpr
@@ -149,9 +143,7 @@ end 'reportPendingDefaults'
 function checkParamDefaults(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, f ast.FuncDecl, fid ast.FuncID, mutates errs diag.ErrorList)
 	for i in 0 upto f.params.count() 'each'
 		let defaultExpr = f.params[i].defaultRef
-		if defaultExpr == 0 'none'
-			continue 'each'
-		end 'none'
+		if defaultExpr == 0 then continue 'each'
 		let paramTy = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).paramTypes[i]
 		enterContext(c, p: p, ms: ms, f: ast.noFunc, owner: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).ownerTy, calls: true)
 		startUses(c, node: defaultExpr, inField: true)
@@ -174,9 +166,7 @@ end 'startUses'
 // finishUses keeps the calls recorded since startUses with the function or the field default they were made in.
 function finishUses(mutates c Checker)
 	c.hasUses = false
-	if c.recorded.count() == 0 'none'
-		return
-	end 'none'
+	if c.recorded.count() == 0 then return
 	if c.usesField 'field'
 		c.typing.fieldUses.insert(c.usesNode as Count, value: c.recorded.clone())
 		return
@@ -187,12 +177,8 @@ end 'finishUses'
 // recordUse notes a call that needs an instance of a generic, on the function or the field default being checked. Code
 // after the live statements of its block is never lowered, so its calls make no instance.
 function recordUse(mutates c Checker, call ast.NodeID)
-	if not c.hasUses 'outside'
-		panic("a call is checked outside a function or a field default")
-	end 'outside'
-	if c.dead 'dead'
-		return
-	end 'dead'
+	if not c.hasUses then panic("a call is checked outside a function or a field default")
+	if c.dead then return
 	noteCaller(c)
 	c.recorded.push(call)
 end 'recordUse'
@@ -203,12 +189,8 @@ function recordFieldUses(mutates c Checker, defaultExpr ast.NodeID)
 		// A constant is built where it is read, so the default runs there, as the rest of the constant's literal does.
 		return
 	end 'constant'
-	if not c.hasUses 'outside'
-		panic("a call is checked outside a function or a field default")
-	end 'outside'
-	if c.dead 'dead'
-		return
-	end 'dead'
+	if not c.hasUses then panic("a call is checked outside a function or a field default")
+	if c.dead then return
 	match consumes c.typing.fieldUses.get(defaultExpr as Count) 'defaultUses'
 		some(calls) then recordAll(c, calls: calls)
 		none then break
@@ -282,22 +264,16 @@ function lendsInSelf(c Checker, p ast.Project, ms ast.ModuleState, f ast.FuncDec
 	if ast.isStringType(ms.types, reads: p.types, t: entry.retTy) or ast.isTupleType(ms.types, reads: p.types, t: entry.retTy) or ast.typeKind(ms.types, reads: p.types, t: entry.retTy) == ast.TypeKind.builtinFrozen 'view'
 		return false
 	end 'view'
-	if meetsRequirement(p, ms: ms, owner: entry.ownerTy, name: entry.name) 'witness'
-		return false
-	end 'witness'
+	if meetsRequirement(p, ms: ms, owner: entry.ownerTy, name: entry.name) then return false
 	let from = ms.tree().startOf(f.id)
 	let until = ms.tree().startOf(f.endRef)
 	var lent = 0 as Count
 	for n in 1 upto ms.tree().records.count() 'nodes'
 		let id = try n as ast.NodeID otherwise panic("check: more nodes than a node id holds")
 		let at = ms.tree().startOf(id)
-		if at < from or at >= until or ms.tree().kindOf(id) != ast.NodeKind.returnStmt 'other'
-			continue 'nodes'
-		end 'other'
+		if at < from or at >= until or ms.tree().kindOf(id) != ast.NodeKind.returnStmt then continue 'nodes'
 		let value = ast.returnStmtValue(ms.tree(), id: id)
-		if value == 0 or not placeInSelf(c, p: p, ms: ms, e: value) 'notPlace'
-			return false
-		end 'notPlace'
+		if value == 0 or not placeInSelf(c, p: p, ms: ms, e: value) then return false
 		lent = try lent + 1 otherwise lent
 	end 'nodes'
 	return lent > 0
@@ -330,9 +306,7 @@ function placeInSelf(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID)
 				return false
 			end 'value'
 			let receiver = ast.callReceiver(ms.tree(), e: at, kind: info.kind)
-			if receiver == 0 'static'
-				return false
-			end 'static'
+			if receiver == 0 then return false
 			at = ast.through(ms.tree(), e: receiver)
 			steps = try steps + 1 otherwise steps
 		end 'call' else 'other'
@@ -350,9 +324,7 @@ function meetsRequirement(p ast.Project, ms ast.ModuleState, owner ast.TypeID, n
 	for i in 0 upto conforms.count() 'interfaces'
 		let reqs = ast.requirementsOf(ms.types, reads: p.types, iface: conforms[i])
 		for r in 0 upto reqs.count() 'requirements'
-			if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: reqs[r].sig).name == name 'met'
-				return true
-			end 'met'
+			if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: reqs[r].sig).name == name then return true
 		end 'requirements'
 	end 'interfaces'
 	return false
@@ -362,9 +334,7 @@ end 'meetsRequirement'
 function finishFunction(mutates c Checker, node ast.NodeID)
 	finishUses(c)
 	finishWaits(c)
-	if c.fnLocals.count() > 0 'locals'
-		c.typing.funcLocals.insert(node as Count, value: c.fnLocals.clone())
-	end 'locals'
+	if c.fnLocals.count() > 0 then c.typing.funcLocals.insert(node as Count, value: c.fnLocals.clone())
 end 'finishFunction'
 
 function declareReceiverAndParams(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, f ast.FuncDecl, fid ast.FuncID, mutates errs diag.ErrorList)
@@ -387,9 +357,7 @@ function declareReceiverAndParams(mutates c Checker, p ast.Project, mutates ms a
 			var entry = ast.LocalEntry.make(f.params[i].name.clone(), ty: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).paramTypes[i], isVar: false, isParam: true, conv: ast.parseConvention(f.params[i].convention), definedAt: f.params[i].id)
 			entry.paramIndex = index
 			let id = bindLocal(c, p: p, ms: ms, entry: entry, off: offsetOf(c, p: p, ms: ms, node: f.params[i].id), errs: errs)
-			if id == ast.noLocal 'failed'
-				return
-			end 'failed'
+			if id == ast.noLocal then return
 			ast.pushParamLocal(ms, f: fid, l: id)
 		end 'named' else 'anonymous'
 			ast.pushParamLocal(ms, f: fid, l: ast.noLocal)

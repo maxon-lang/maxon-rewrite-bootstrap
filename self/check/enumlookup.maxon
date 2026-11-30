@@ -30,9 +30,7 @@ function callEnumFromName(mutates c Checker, p ast.Project, mutates ms ast.Modul
 				none then break
 			end 'case'
 			var word = enumWord
-			if kindOfType(p, ms: ms, t: nt) == ast.TypeKind.unionTy 'union'
-				word = unionWord
-			end 'union'
+			if kindOfType(p, ms: ms, t: nt) == ast.TypeKind.unionTy then word = unionWord
 			failAt(c, p: p, ms: ms, node: call, code: diag.errEnumUnknownCase, msg: diag.enumUnknownCase(word, caseName: name), errs: errs)
 			return ast.noType
 		end 'literal'
@@ -52,9 +50,7 @@ function fromNameOfCase(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 		failAt(c, p: p, ms: ms, node: call, code: diag.errCallArgCountMismatch, msg: "wrong argument count: 'case '{ast.typeEntry(ms.types, reads: p.types, t: orig).cases[caseIndex].name}' requires {payloads} associated value(s)'", errs: errs)
 		return ast.noType
 	end 'arity'
-	if payloads == 0 'payloadFree'
-		return fromNameLookup(c, p: p, ms: ms, call: call, nt: nt, errs: errs)
-	end 'payloadFree'
+	if payloads == 0 then return fromNameLookup(c, p: p, ms: ms, call: call, nt: nt, errs: errs)
 	let mark = errs.count()
 	if checkExpecting(c, p: p, ms: ms, e: ast.argValue(ms.tree(), id: ms.tree().listAt(args, index: 0) as ast.NodeID), want: p.builtins.stringTy, errs: errs) == ast.noType 'badName'
 		return ast.noType
@@ -66,18 +62,14 @@ function fromNameOfCase(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 	let generic = ast.typeEntry(ms.types, reads: p.types, t: nt).typeParams.count() > 0
 	if generic 'generic'
 		for k in 0 upto ordered.count() 'each'
-			if checkExpr(c, p: p, ms: ms, e: ordered[k], errs: errs) == ast.noType 'failed'
-				return ast.noType
-			end 'failed'
+			if checkExpr(c, p: p, ms: ms, e: ordered[k], errs: errs) == ast.noType then return ast.noType
 		end 'each'
 	end 'generic' else 'plain'
 		let callee = "{nameOfType(p, ms: ms, t: nt)}.{fromNameMethod}"
 		let specs = payloadSpecs(p, ms: ms, ut: nt, caseIndex: caseIndex)
 		_ = bindOrdered(c, p: p, ms: ms, call: call, callee: callee, specs: specs, ordered: ordered, argsChecked: false, payload: true, errs: errs)
 	end 'plain'
-	if failedSince(errs, mark: mark) 'badPayload'
-		return ast.noType
-	end 'badPayload'
+	if failedSince(errs, mark: mark) then return ast.noType
 	return constructCase(c, p: p, ms: ms, call: call, ut: nt, caseIndex: caseIndex, ordered: ordered, bound: not generic, errs: errs)
 end 'fromNameOfCase'
 
@@ -87,9 +79,7 @@ function fromNameLookup(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 	specs.push(ast.ParamSpec.make(positionalName.clone(), ty: p.builtins.stringTy, conv: ast.Convention.convLet))
 	let mark = errs.count()
 	let ordered = bindArgs(c, p: p, ms: ms, call: call, callee: "{nameOfType(p, ms: ms, t: nt)}.{fromNameMethod}", specs: specs, receivers: 0, argsChecked: false, payload: false, errs: errs)
-	if failedSince(errs, mark: mark) 'badArgs'
-		return ast.noType
-	end 'badArgs'
+	if failedSince(errs, mark: mark) then return ast.noType
 	var info = ast.CallInfo.make(ast.CallKind.callStatic, fn: lookupFunction(c, p: p, ms: ms, call: call, nt: nt, name: fromNameMethod, given: p.builtins.stringTy, intrinsic: ast.Intrinsic.intrEnumFromName), receiverTy: ast.noType)
 	info.paramSpecs = specs
 	info.intrinsic = ast.Intrinsic.intrEnumFromName
@@ -116,9 +106,7 @@ function callEnumFromRawValue(mutates c Checker, p ast.Project, mutates ms ast.M
 	specs.push(ast.ParamSpec.make(positionalName.clone(), ty: ast.noType, conv: ast.Convention.convLet))
 	let mark = errs.count()
 	let ordered = orderArgs(c, p: p, ms: ms, call: call, callee: "{nameOfType(p, ms: ms, t: nt)}.{fromRawValueMethod}", specs: specs, receivers: 0, errs: errs)
-	if failedSince(errs, mark: mark) 'badOrder'
-		return ast.noType
-	end 'badOrder'
+	if failedSince(errs, mark: mark) then return ast.noType
 	var result = ast.noType
 	for arg in ordered 'argument'
 		result = typeRawValueArgument(c, p: p, ms: ms, call: call, nt: nt, arg: arg, ordered: ordered, errs: errs)
@@ -129,9 +117,7 @@ end 'callEnumFromRawValue'
 // typeRawValueArgument is callEnumFromRawValue for arg, the one argument of the call, which it records as the call's.
 function typeRawValueArgument(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, nt ast.TypeID, arg ast.NodeID, ordered ast.NodeIDList, mutates errs diag.ErrorList) returns ast.TypeID
 	let given = checkExpecting(c, p: p, ms: ms, e: arg, want: ast.noType, errs: errs)
-	if given == ast.noType 'badArgument'
-		return ast.noType
-	end 'badArgument'
+	if given == ast.noType then return ast.noType
 	let kind = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: nt)).rawKind
 	if not rawValueArgumentSuits(p, ms: ms, kind: kind, t: given) 'wrongDomain'
 		let expected = nameOfType(p, ms: ms, t: p.builtins.characterTy) if kind == ast.RawKind.value else kind.noun()
@@ -180,19 +166,13 @@ end 'rawValueArgumentSuits'
 // number is a constant here: the text of a String is looked up where the call runs.
 function requireConstantNamesCase(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, nt ast.TypeID, kind ast.RawKind, given ast.TypeID, mutates errs diag.ErrorList) returns bool
 	let givenKind = kindOfType(p, ms: ms, t: given)
-	if givenKind != ast.TypeKind.constInt and givenKind != ast.TypeKind.constFloat 'notConstant'
-		return true
-	end 'notConstant'
+	if givenKind != ast.TypeKind.constInt and givenKind != ast.TypeKind.constFloat then return true
 	let known = ast.typeEntry(ms.types, reads: p.types, t: given).minVal.clone()
 	for written in ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: nt)).cases 'eachCase'
-		if written.rawValue.eq(known) 'writesIt'
-			return true
-		end 'writesIt'
+		if written.rawValue.eq(known) then return true
 	end 'eachCase'
 	var shown = known.toString()
-	if kind == ast.RawKind.float 'float'
-		shown = ast.floatDiagnosticText(known.lo)
-	end 'float'
+	if kind == ast.RawKind.float then shown = ast.floatDiagnosticText(known.lo)
 	failAt(c, p: p, ms: ms, node: call, code: diag.errEnumUnknownCase, msg: diag.enumNoSuchRawValue(shown, enumName: nameOfType(p, ms: ms, t: nt)), errs: errs)
 	return false
 end 'requireConstantNamesCase'
@@ -205,18 +185,14 @@ function refuseFromRawValue(mutates c Checker, p ast.Project, mutates ms ast.Mod
 	let isUnion = kindOfType(p, ms: ms, t: nt) == ast.TypeKind.unionTy
 	if not isUnion and ast.typeEntry(ms.types, reads: p.types, t: orig).rawKind == ast.RawKind.value 'valued'
 		let raw = ast.rawTypeOf(p, ms: ms, t: orig)
-		if raw == ast.noType 'untyped'
-			return failRawUntyped(c, p: p, ms: ms, e: call, t: nt, errs: errs)
-		end 'untyped'
+		if raw == ast.noType then return failRawUntyped(c, p: p, ms: ms, e: call, t: nt, errs: errs)
 		if typeHasKind(p, ms: ms, t: raw, kind: ast.TypeKind.funcTy) 'functions'
 			failAt(c, p: p, ms: ms, node: call, code: diag.errUnsupportedFeature, msg: "'{fromRawValueMethod}' on enum '{nameOfType(p, ms: ms, t: nt)}', whose raw values are functions: a function is no literal that a case could be looked up by", errs: errs)
 			return ast.noType
 		end 'functions'
 	end 'valued'
 	var word = enumWord
-	if isUnion 'union'
-		word = unionWord
-	end 'union'
+	if isUnion then word = unionWord
 	let head = ast.memberExprObj(ms.tree(), id: ast.callExprCallee(ms.tree(), id: call))
 	checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: head), code: diag.errEnumUnknownCase, msg: diag.enumUnknownCase(word, caseName: fromRawValueMethod), errs: errs)
 	return ast.noType

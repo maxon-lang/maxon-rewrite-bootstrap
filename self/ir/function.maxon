@@ -236,9 +236,7 @@ export type IrFunction
 	// keepFloats puts in the float pool the mask of the call whose arguments start at start, the last of the pool's, if it
 	// passes a float.
 	export function keepFloats(mutates self, start Count, mask FloatMask)
-		if mask == 0 'words'
-			return
-		end 'words'
+		if mask == 0 then return
 		let kept = floatStarts.count()
 		if kept > 0 and floatStarts[kept - 1] >= start 'order'
 			panic("ir: a call's float signature kept before one whose arguments start later")
@@ -254,9 +252,7 @@ export type IrFunction
 		while low < high 'search'
 			let mid = low + (high - low) / 2
 			let at = floatStarts[mid]
-			if at == start 'found'
-				return floatMasks[mid]
-			end 'found'
+			if at == start then return floatMasks[mid]
 			if at < start 'above'
 				low = mid + 1
 			end 'above' else 'below'
@@ -316,9 +312,7 @@ export type IrFunction
 	// datumIndex is where the function holds the constant d, which it holds once however many reads name it.
 	export function datumIndex(mutates self, consumes d Datum) returns Count
 		for i in 0 upto datums.count() 'known'
-			if datums[i].symbol == d.symbol 'same'
-				return i
-			end 'same'
+			if datums[i].symbol == d.symbol then return i
 		end 'known'
 		let n = datums.count()
 		datums.push(d)
@@ -329,9 +323,7 @@ export type IrFunction
 	// it.
 	export function tableIndex(mutates self, consumes t WitnessTable) returns Count
 		for i in 0 upto tables.count() 'known'
-			if tables[i].symbol == t.symbol 'same'
-				return i
-			end 'same'
+			if tables[i].symbol == t.symbol then return i
 		end 'known'
 		let n = tables.count()
 		tables.push(t)
@@ -345,9 +337,7 @@ export type IrFunction
 	export function regsText(start Count, count Count) returns String
 		var b = ByteArray.create(0)
 		for i in 0 upto count 'each'
-			if i > 0 'sep'
-				b.append(", ".toByteArray())
-			end 'sep'
+			if i > 0 then b.append(", ".toByteArray())
 			let at = try start + i otherwise panic("ir: a register list is out of range")
 			b.append("%{args[at]}".toByteArray())
 		end 'each'
@@ -357,9 +347,7 @@ export type IrFunction
 	export function casesText(start Count, count Count) returns String
 		var b = ByteArray.create(0)
 		for i in 0 upto count 'each'
-			if i > 0 'sep'
-				b.append(", ".toByteArray())
-			end 'sep'
+			if i > 0 then b.append(", ".toByteArray())
 			let at = try start + i otherwise panic("ir: a case list is out of range")
 			b.append("{cases[at].value}: b{cases[at].target}".toByteArray())
 			if cases[at].argCount > 0 'args'
@@ -391,14 +379,10 @@ export type IrFunction
 
 	// blockHeader is how the printer writes a block's label: its number, and its parameters when it has any.
 	export function blockHeader(b Count) returns String
-		if blocks[b].paramCount == 0 'none'
-			return "b{b}"
-		end 'none'
+		if blocks[b].paramCount == 0 then return "b{b}"
 		var list = ByteArray.create(0)
 		for i in 0 upto blocks[b].paramCount 'each'
-			if i > 0 'sep'
-				list.append(", ".toByteArray())
-			end 'sep'
+			if i > 0 then list.append(", ".toByteArray())
 			list.append("%{self.blockParam(b, i: i)}".toByteArray())
 		end 'each'
 		return "b{b}({String.from(list)})"
@@ -430,9 +414,7 @@ end 'renameCaseArgs'
 
 // resultText is what comes before an operation that gives a value, and nothing for a call whose value nothing reads.
 export function resultText(dst Reg) returns String
-	if dst == noReg 'none'
-		return ""
-	end 'none'
+	if dst == noReg then return ""
 	return "%{dst} = "
 end 'resultText'
 
@@ -462,9 +444,7 @@ end 'quote'
 
 // symbol is the name of the function in the IR text and in a report.
 export function irSymbol(p ast.Project, tt ast.TypeSlot, reads ast.TypeTable, ft ast.FuncSlot, funcReads ast.FuncTable, f IrFunction) returns String
-	if f.name != "" 'named'
-		return f.name.clone()
-	end 'named'
+	if f.name != "" then return f.name.clone()
 	return funcSymbol(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, fid: f.decl)
 end 'irSymbol'
 
@@ -478,16 +458,12 @@ export function printIr(p ast.Project, tt ast.TypeSlot, reads ast.TypeTable, ft 
 	if f.slots.count() > 0 'slots'
 		putText(out, s: " slots [")
 		for i in 0 upto f.slots.count() 'each'
-			if i > 0 'sep'
-				putText(out, s: ", ")
-			end 'sep'
+			if i > 0 then putText(out, s: ", ")
 			putText(out, s: "s{i} {kindName(f.slots[i])}")
 		end 'each'
 		putText(out, s: "]")
 	end 'slots'
-	if f.frameBoxes > 0 'frameBoxes'
-		putText(out, s: " frame boxes {f.frameBoxes}")
-	end 'frameBoxes'
+	if f.frameBoxes > 0 then putText(out, s: " frame boxes {f.frameBoxes}")
 	putText(out, s: "\n")
 	for b in 0 upto f.blocks.count() 'blocks'
 		putText(out, s: "{f.blockHeader(b)}:\n")

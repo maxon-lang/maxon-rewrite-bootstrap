@@ -73,9 +73,7 @@ end 'lowerAppendLittleEndian'
 // the entry reads every other and fails.
 function readOrderedWord(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, args RegList, bigEndian bool) returns Reg
 	let bytes = constantWordBytes(p, ms: ms, module: l.module, e: c.ordered[2])
-	if bytes == 0 'entry'
-		return readOrderedWordByEntry(l, p: p, ms: ms, c: c, args: args, bigEndian: bigEndian)
-	end 'entry'
+	if bytes == 0 then return readOrderedWordByEntry(l, p: p, ms: ms, c: c, args: args, bigEndian: bigEndian)
 	let src = args[0]
 	let index = args[1]
 	let length = newReg(l, kind: IrKind.kindScalar)
@@ -107,14 +105,10 @@ end 'readOrderedWord'
 // orderedBytes is word, the bytes low bytes of a little-endian read, in the order the read names: as it is, or reversed
 // where bigEndian, by the swap of all eight and the shift of the bytes read down to the bottom.
 function orderedBytes(mutates l Lowerer, word Reg, bytes Count, bigEndian bool) returns Reg
-	if not bigEndian or bytes == 1 'asRead'
-		return word
-	end 'asRead'
+	if not bigEndian or bytes == 1 then return word
 	let swapped = newReg(l, kind: IrKind.kindScalar)
 	emit(l, i: newByteSwap(swapped, src: word))
-	if bytes == wordBytes 'whole'
-		return swapped
-	end 'whole'
+	if bytes == wordBytes then return swapped
 	let down = konst(l, value: try ((wordBytes - bytes) * 8) as Word otherwise panic("lower: a width of a word past a word"))
 	return wrappingBin(l, op: BinOp.binShr, a: swapped, b: down, kind: IrKind.kindScalar)
 end 'orderedBytes'
@@ -130,9 +124,7 @@ end 'readOrderedWordByEntry'
 // (1, 2, 4 or 8), and 0 otherwise.
 function constantWordBytes(p ast.Project, ms ast.ModuleState, module diag.ModuleID, e ast.NodeID) returns Count
 	let t = exprType(p, module: module, node: e)
-	if ast.typeKind(ms.types, reads: p.types, t: t) != ast.TypeKind.constInt 'notConstant'
-		return 0
-	end 'notConstant'
+	if ast.typeKind(ms.types, reads: p.types, t: t) != ast.TypeKind.constInt then return 0
 	let bytes = constBits(p, ms: ms, t: t)
 	if bytes == 1 or bytes == 2 or bytes == 4 or bytes == 8 'whole'
 		return try bytes as Count otherwise panic("lower: a width of a word past a word")
@@ -142,18 +134,10 @@ end 'constantWordBytes'
 
 // rawWidthOfBytes is the width of a load of 1, 2, 4 or 8 bytes.
 function rawWidthOfBytes(bytes Count) returns RawWidth
-	if bytes == 1 'byte'
-		return RawWidth.width8
-	end 'byte'
-	if bytes == 2 'half'
-		return RawWidth.width16
-	end 'half'
-	if bytes == 4 'word32'
-		return RawWidth.width32
-	end 'word32'
-	if bytes == 8 'word64'
-		return RawWidth.width64
-	end 'word64'
+	if bytes == 1 then return RawWidth.width8
+	if bytes == 2 then return RawWidth.width16
+	if bytes == 4 then return RawWidth.width32
+	if bytes == 8 then return RawWidth.width64
 	panic("lower: a load of {bytes} bytes has no width")
 end 'rawWidthOfBytes'
 
@@ -167,9 +151,7 @@ end 'appendOrderedWord'
 
 // orderFlag is the bool an ordered-word entry takes: whether the first byte is the most significant.
 function orderFlag(mutates l Lowerer, bigEndian bool) returns Reg
-	if bigEndian 'big'
-		return konst(l, value: 1 as Word)
-	end 'big'
+	if bigEndian then return konst(l, value: 1 as Word)
 	return konst(l, value: 0 as Word)
 end 'orderFlag'
 

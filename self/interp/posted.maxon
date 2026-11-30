@@ -66,9 +66,7 @@ type PostedRecords
 
 	function clear(mutates self, b Count, bit Count)
 		let mark = self.mark(b)
-		if (mark and bit) != 0 'held'
-			try marks.set(b, value: mark - bit) otherwise panic("interp: no posted record {b}")
-		end 'held'
+		if (mark and bit) != 0 then try marks.set(b, value: mark - bit) otherwise panic("interp: no posted record {b}")
 	end 'clear'
 
 	function svc(b Count) returns Count
@@ -157,17 +155,13 @@ type Timers
 
 	// lowerNext makes next no later than at.
 	function lowerNext(mutates self, at ir.Word)
-		if next == noTimer or at < next 'earlier'
-			next = at
-		end 'earlier'
+		if next == noTimer or at < next then next = at
 	end 'lowerNext'
 
 	// arm arms timer t with record at at: one that was armed already keeps its place on the list, as an entry on the
 	// runtime's heap is modified where it is.
 	function arm(mutates self, t Count, record Count, at ir.Word)
-		if self.armed(t) == 0 'fresh'
-			armedCount = try armedCount + 1 otherwise panic("interp: more timers than memory")
-		end 'fresh'
+		if self.armed(t) == 0 then armedCount = try armedCount + 1 otherwise panic("interp: more timers than memory")
 		try armedRecords.set(t, value: record) otherwise panic("interp: no timer {t}")
 		let listed = try onList.get(t) otherwise panic("interp: no timer {t}")
 		if not listed 'list'
@@ -194,15 +188,11 @@ type Timers
 			let at = self.when(t)
 			if self.armed(t) == 0 or at <= now 'off'
 				try onList.set(t, value: false) otherwise panic("interp: no timer {t}")
-				if self.armed(t) != 0 'due'
-					due.push(t)
-				end 'due'
+				if self.armed(t) != 0 then due.push(t)
 				continue 'timers'
 			end 'off'
 			kept.push(t)
-			if earliest == noTimer or at < earliest 'earlier'
-				earliest = at
-			end 'earlier'
+			if earliest == noTimer or at < earliest then earliest = at
 		end 'timers'
 		list = kept
 		next = earliest
@@ -212,9 +202,7 @@ type Timers
 			var at = sorted.count()
 			while at > 0 'back'
 				let before = try sorted.get(at - 1) otherwise panic("interp: a sorted timer past the list")
-				if self.when(before) <= self.when(t) 'placed'
-					break 'back'
-				end 'placed'
+				if self.when(before) <= self.when(t) then break 'back'
 				at = at - 1
 			end 'back'
 			sorted.insert(at, value: t)
@@ -226,9 +214,7 @@ type Timers
 	function earliest(mutates self) returns ir.Word
 		var at = noTimer
 		for t in list 'timers'
-			if self.armed(t) != 0 and (at == noTimer or self.when(t) < at) 'earlier'
-				at = self.when(t)
-			end 'earlier'
+			if self.armed(t) != 0 and (at == noTimer or self.when(t) < at) then at = self.when(t)
 		end 'timers'
 		next = at
 		return at
@@ -238,9 +224,7 @@ end 'Timers'
 // timerGrid is the next tick of a periodic timer whose last tick was at last: the first of last plus a whole number of periods
 // that is past now, or now for a period of 0 (runtime/timers.maxon's timerGrid).
 function timerGrid(last ir.Word, period ir.Word, now ir.Word) returns ir.Word
-	if period == 0 'once'
-		return now
-	end 'once'
+	if period == 0 then return now
 	let late = (try now - last otherwise panic("interp: a tick past the clock")) if now > last else 0
 	let skipped = late - late mod period
 	return try last + skipped + period otherwise panic("interp: a timer past the end of the clock")
@@ -255,9 +239,7 @@ end 'timerDue'
 // queued, and which takes its count on the service at rt.service.postedNew.
 function makePosted(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let cowns = try behaviourCowns(vm, f: f, x: x)
-	if cowns.count() != 1 'one'
-		panic("interp: a posted record names {cowns.count()} cowns, not its service")
-	end 'one'
+	if cowns.count() != 1 then panic("interp: a posted record names {cowns.count()} cowns, not its service")
 	let svc = cowns.first()
 	let b = try addBehaviour(vm, f: f, x: x)
 	vm.posted.made(b, svc: svc)
@@ -268,18 +250,14 @@ end 'makePosted'
 // recordArg is the posted record an entry is given as its argument i.
 function recordArg(vm Vm, f ir.IrFunction, x ir.Instr, i Count) returns Count
 	let b = ir.bitsOfWord(argNum(vm, f: f, x: x, i: i))
-	if not vm.posted.isPosted(b) 'notPosted'
-		panic("interp: {b} is no posted record")
-	end 'notPosted'
+	if not vm.posted.isPosted(b) then panic("interp: {b} is no posted record")
 	return b
 end 'recordArg'
 
 // timerArg is the timer an entry is given as its argument i.
 function timerArg(vm Vm, f ir.IrFunction, x ir.Instr, i Count) returns Count
 	let t = ir.bitsOfWord(argNum(vm, f: f, x: x, i: i))
-	if t == 0 or t >= vm.timers.whens.count() 'notTimer'
-		panic("interp: {t} is no timer")
-	end 'notTimer'
+	if t == 0 or t >= vm.timers.whens.count() then panic("interp: {t} is no timer")
 	return t
 end 'timerArg'
 
@@ -335,9 +313,7 @@ function entryServicePostedStart(mutates vm Vm, f ir.IrFunction, x ir.Instr) thr
 	vm.posted.clear(b, bit: postedListedBit)
 	if vm.posted.has(b, bit: postedOnTimerBit) 'timer'
 		let t = vm.posted.timer(b)
-		if vm.timers.inFlight(t) == b 'inFlight'
-			vm.timers.setInFlight(t, record: 0)
-		end 'inFlight'
+		if vm.timers.inFlight(t) == b then vm.timers.setInFlight(t, record: 0)
 	end 'timer'
 	let held = vm.h.refOf(vm.address(argAt(f, x: x, i: 0))) != 0
 	if ends or not held or vm.posted.has(b, bit: postedCancelledBit) 'dropped'
@@ -353,9 +329,7 @@ function postedStarts(mutates d SharedData, horizon Count, b Count) returns bool
 	if horizon != 0 'horizon'
 		let slot = horizon - 1
 		let held = try d.pending.get(slot) otherwise panic("interp: a horizon past the pending words")
-		if held == b 'mine'
-			try d.pending.set(slot, value: 0) otherwise panic("interp: a horizon past the pending words")
-		end 'mine'
+		if held == b then try d.pending.set(slot, value: 0) otherwise panic("interp: a horizon past the pending words")
 	end 'horizon'
 	return d.stoppedNow or d.armedEnded
 end 'postedStarts'
@@ -376,9 +350,7 @@ end 'entryServiceNotifyStopped'
 // givePostedWatches is what the completion of a service does to the watches that post: one that watches it is queued, and one whose
 // record tells it is dropped, its record cancelled, since nothing is told to a service that has ended.
 function givePostedWatches(mutates vm Vm, svc Count)
-	if vm.postedWatches.records.isEmpty() 'none'
-		return
-	end 'none'
+	if vm.postedWatches.records.isEmpty() then return
 	var watched = CountList.create(0)
 	var records = CountList.create(0)
 	var given = CountList.create(0)
@@ -407,14 +379,10 @@ end 'givePostedWatches'
 // that its timer fired or dropped already is queued and runs, or drops what it holds, as it starts. It is done once.
 function disarmArmed(mutates vm Vm, svc Count)
 	let at = try vm.h.oData.get(svc) otherwise panic("interp: a service past the heap")
-	if not armsEnd(vm.h.shareds[at]) 'again'
-		return
-	end 'again'
+	if not armsEnd(vm.h.shareds[at]) then return
 	var dropped = CountList.create(0)
 	for b in 1 upto vm.posted.marks.count() 'records'
-		if not vm.posted.has(b, bit: postedListedBit) or vm.posted.svc(b) != svc 'other'
-			continue 'records'
-		end 'other'
+		if not vm.posted.has(b, bit: postedListedBit) or vm.posted.svc(b) != svc then continue 'records'
 		vm.posted.clear(b, bit: postedListedBit)
 		if vm.posted.has(b, bit: postedOnTimerBit) and vm.timers.armed(vm.posted.timer(b)) == b 'armed'
 			vm.timers.disarm(vm.posted.timer(b))
@@ -428,9 +396,7 @@ end 'disarmArmed'
 
 // armsEnd marks a service's arms taken back for good, and says whether this is the first time.
 function armsEnd(mutates d SharedData) returns bool
-	if d.armedEnded 'again'
-		return false
-	end 'again'
+	if d.armedEnded then return false
 	d.armedEnded = true
 	return true
 end 'armsEnd'
@@ -479,9 +445,7 @@ function timerArm(mutates vm Vm, t Count, record Count, due ir.Word, period ir.W
 		end 'period'
 		vm.timers.arm(t, record: record, at: at)
 	end 'arm'
-	if dropped != 0 'dropped'
-		postedDrop(vm, record: dropped)
-	end 'dropped'
+	if dropped != 0 then postedDrop(vm, record: dropped)
 end 'timerArm'
 
 // timerDropInFlight drops the record of a timer's fire that is queued and has not started: its start drops what it holds.
@@ -496,9 +460,7 @@ end 'timerDropInFlight'
 // fireTimers queues the record of every armed timer that is due, in the order they are due: each timer is spent, and names
 // the record as in flight until it starts.
 function fireTimers(mutates vm Vm)
-	if vm.timers.next == noTimer or vm.timers.next > vm.clockNanos 'notDue'
-		return
-	end 'notDue'
+	if vm.timers.next == noTimer or vm.timers.next > vm.clockNanos then return
 	let now = vm.clockNanos
 	let due = vm.timers.takeDue(now)
 	for t in due 'due'

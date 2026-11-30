@@ -12,9 +12,7 @@ function useLocal(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 		requireParallelRead(c, p: p, ms: ms, use: use, local: own, errs: errs)
 		return own
 	end 'own'
-	if not c.inBehaviour and not c.inClosure 'plain'
-		return ast.noLocal
-	end 'plain'
+	if not c.inBehaviour and not c.inClosure then return ast.noLocal
 	let level = try c.outers.count() - 1 otherwise panic("a behaviour is checked with no function around it")
 	let behaviour = c.activeBehIdx
 	return captureFrom(c, p: p, ms: ms, behaviour: behaviour, level: level, use: use, name: name, errs: errs)
@@ -29,13 +27,9 @@ function captureFrom(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 		let enclosingBehaviour = c.outers[level].behIdx
 		outer = captureFrom(c, p: p, ms: ms, behaviour: enclosingBehaviour, level: enclosingLevel, use: use, name: name, errs: errs)
 	end 'enclosing'
-	if outer == ast.noLocal 'absent'
-		return ast.noLocal
-	end 'absent'
+	if outer == ast.noLocal then return ast.noLocal
 	for i in 0 upto c.bFrames[behaviour].capturedOuter.count() 'taken'
-		if c.bFrames[behaviour].capturedOuter[i] == outer 'again'
-			return c.bFrames[behaviour].capturedInner[i]
-		end 'again'
+		if c.bFrames[behaviour].capturedOuter[i] == outer then return c.bFrames[behaviour].capturedInner[i]
 	end 'taken'
 	if not c.bFrames[behaviour].isClosure and not requireCapturable(c, p: p, ms: ms, use: use, outer: outer, errs: errs) 'refused'
 		return ast.noLocal
@@ -70,9 +64,7 @@ function captureLocal(mutates c Checker, p ast.Project, ms ast.ModuleState, beha
 			conv = ast.Convention.convMutates
 			inner.conv = ast.Convention.convMutates
 			inner.isSelf = source.isSelf
-			if not source.isSelf 'byAddress'
-				inner.captureConv = ast.Convention.convMutates
-			end 'byAddress'
+			if not source.isSelf then inner.captureConv = ast.Convention.convMutates
 		end 'mutable' else if ast.isManagedType(ms.types, reads: p.types, t: source.ty) and borrowsValue(source) 'borrowed'
 			conv = ast.Convention.convLet
 		end 'borrowed' else if c.bFrames[behaviour].mutatesCaptures 'owned'
@@ -129,13 +121,9 @@ function requireCrossing(mutates c Checker, p ast.Project, mutates ms ast.Module
 		// The variable's declaration failed, and was refused there.
 		return true
 	end 'untyped'
-	if ast.mentionsTypeParam(ms.types, reads: p.types, t: t) 'generic'
-		return true
-	end 'generic'
+	if ast.mentionsTypeParam(ms.types, reads: p.types, t: t) then return true
 	let why = ast.unsendable(ms.types, reads: p.types, t: t)
-	if why == "" 'crosses'
-		return true
-	end 'crosses'
+	if why == "" then return true
 	failAt(c, p: p, ms: ms, node: use, code: diag.errBehaviourBorrow, msg: ast.behaviourCrossingText(name, why: why), errs: errs)
 	return false
 end 'requireCrossing'
@@ -151,9 +139,7 @@ end 'borrowsValue'
 function isAccess(c Checker, local ast.LocalID) returns bool
 	for i in 0 upto c.bFrames.count() 'frames'
 		for j in 0 upto c.bFrames[i].accesses.count() 'accesses'
-			if c.bFrames[i].accesses[j] == local 'hit'
-				return true
-			end 'hit'
+			if c.bFrames[i].accesses[j] == local then return true
 		end 'accesses'
 	end 'frames'
 	return false
@@ -175,12 +161,8 @@ function selfFieldInBehaviour(c Checker, p ast.Project, mutates ms ast.ModuleSta
 		return table.Option.none
 	end 'notMethod'
 	var rt = ast.noType
-	if ast.typeKind(ms.types, reads: p.types, t: c.owner) == ast.TypeKind.record 'record'
-		rt = c.owner
-	end 'record'
-	if rt == ast.noType 'noRecord'
-		return table.Option.none
-	end 'noRecord'
+	if ast.typeKind(ms.types, reads: p.types, t: c.owner) == ast.TypeKind.record then rt = c.owner
+	if rt == ast.noType then return table.Option.none
 	match consumes ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: rt)).findField(name) 'field'
 		some(index) then return table.Option.some(ast.fieldType(ms.types, reads: p.types, owner: rt, index: index))
 		none then return table.Option.none
@@ -203,9 +185,7 @@ function enterBehaviour(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 		var access = ast.LocalEntry.make(name.clone(), ty: values[i], isVar: false, isParam: true, conv: ast.Convention.convMutates, definedAt: stmt)
 		access.paramIndex = i
 		let id = bindLocal(c, p: p, ms: ms, entry: access, off: offsetOf(c, p: p, ms: ms, node: stmt), errs: errs)
-		if id == ast.noLocal 'unbound'
-			return false
-		end 'unbound'
+		if id == ast.noLocal then return false
 		c.bFrames[bi].accesses.push(id)
 	end 'accesses'
 	return true
@@ -256,9 +236,7 @@ function leaveBehaviour(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 			break 'generic'
 		end 'mentions'
 	end 'generic'
-	if c.fnLocals.count() > 0 'locals'
-		c.typing.funcLocals.insert(stmt as Count, value: c.fnLocals.clone())
-	end 'locals'
+	if c.fnLocals.count() > 0 then c.typing.funcLocals.insert(stmt as Count, value: c.fnLocals.clone())
 	let outer = try c.outers.pop() otherwise panic("a behaviour ended that was never begun")
 	restoreOuter(c, outer: outer)
 end 'leaveBehaviour'
@@ -303,9 +281,7 @@ function checkBehaviour(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 	for i in 0 upto cownCount 'cowns'
 		let cown = ms.tree().listAt(cownsRef, index: i) as ast.NodeID
 		let t = checkExpr(c, p: p, ms: ms, e: cown, errs: errs)
-		if t == ast.noType 'failed'
-			return
-		end 'failed'
+		if t == ast.noType then return
 		let name = ast.nameExprName(ms.tree(), id: cown)
 		if not typeHasKind(p, ms: ms, t: t, kind: ast.TypeKind.builtinCown) 'notCown'
 			failAt(c, p: p, ms: ms, node: cown, code: diag.errWhenCowns, msg: "'{name}' is {describeType(p, ms: ms, t: t)}, and a behaviour names cown references: make one with 'cown(value)'", errs: errs)
@@ -329,19 +305,13 @@ end 'checkBehaviour'
 function sameName(c Checker, a ast.NodeID, b ast.NodeID) returns bool
 	let x = nameInfoOf(c.typing, node: a)
 	let y = nameInfoOf(c.typing, node: b)
-	if x.kind != y.kind 'differ'
-		return false
-	end 'differ'
-	if x.kind == ast.NameKind.nameLocal 'local'
-		return x.local == y.local
-	end 'local'
+	if x.kind != y.kind then return false
+	if x.kind == ast.NameKind.nameLocal then return x.local == y.local
 	return x.kind == ast.NameKind.nameSelfField and x.fieldIndex == y.fieldIndex and x.local == y.local
 end 'sameName'
 
 function describeType(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns String
-	if isConstInt(p, ms: ms, t: t) 'integer'
-		return "an integer"
-	end 'integer'
+	if isConstInt(p, ms: ms, t: t) then return "an integer"
 	return "a {nameOfType(p, ms: ms, t: t)}"
 end 'describeType'
 
@@ -394,9 +364,7 @@ end 'checkThawArgs'
 
 // soleArg is the one argument of a sharing function, which binding the arguments to its signature has made sure of.
 function soleArg(ordered ast.NodeIDList) returns ast.NodeID
-	if ordered.count() != 1 'count'
-		panic("check: a sharing function given {ordered.count()} arguments")
-	end 'count'
+	if ordered.count() != 1 then panic("check: a sharing function given {ordered.count()} arguments")
 	return ordered[0]
 end 'soleArg'
 
@@ -423,9 +391,7 @@ function cownCall(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 	let newDropFn = p.builtins.cownNewDropWithFunc
 	if dropAt == 0 'plain'
 		let plain = callFunction(c, p: p, ms: ms, call: call, kind: ast.CallKind.callFunction, target: newFn, hasGiven: false, given: ast.TypeIDList.create(0), errs: errs)
-		if plain != ast.noType 'typed'
-			requireCownShareable(c, p: p, ms: ms, call: call, errs: errs)
-		end 'typed'
+		if plain != ast.noType then requireCownShareable(c, p: p, ms: ms, call: call, errs: errs)
 		return plain
 	end 'plain'
 	c.hasOmitted = true
@@ -459,9 +425,7 @@ function checkDropWith(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		none then panic("the cown at node {call} was typed without a record of what it calls")
 	end 'recorded'
 	let destructor = dropWithCall(c, p: p, ms: ms, call: call, arg: arg, content: argumentType(c, node: info.ordered[0]), errs: errs)
-	if destructor == ast.noFunc 'refused'
-		return
-	end 'refused'
+	if destructor == ast.noFunc then return
 	info.hasDrop = true
 	info.dropFn = destructor
 	c.typing.calls.insert(call as Count, value: info)
@@ -491,9 +455,7 @@ function dropWithCall(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 		failAt(c, p: p, ms: ms, node: arg, code: diag.errCapabilityMisuse, msg: "'{name}' is not a destructor of '{contentName}' that takes no other argument and returns nothing{dropWithCandidates(p, ms: ms, t: content)}", errs: errs)
 		return ast.noFunc
 	end 'notDestructor'
-	if not requireVisible(c, p: p, ms: ms, node: arg, target: method, errs: errs) 'hidden'
-		return ast.noFunc
-	end 'hidden'
+	if not requireVisible(c, p: p, ms: ms, node: arg, target: method, errs: errs) then return ast.noFunc
 	queueMethodBounds(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: call), method: method, args: ast.typeEntry(ms.types, reads: p.types, t: content).typeArgs.clone())
 	return method
 end 'dropWithCall'
@@ -527,9 +489,7 @@ function checkCownCycle(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 	let own = ast.selfType(ms.types, reads: p.types, declTy: t)
 	var path = ast.StringList.create(0)
 	var visited = BoolIntMap.new()
-	if not reachesThroughCown(p, ms: ms, from: own, target: own, via: false, path: path, visited: visited) 'acyclic'
-		return
-	end 'acyclic'
+	if not reachesThroughCown(p, ms: ms, from: own, target: own, via: false, path: path, visited: visited) then return
 	failAt(c, p: p, ms: ms, node: site, code: diag.errCownCycle, msg: "type '{nameOfType(p, ms: ms, t: t)}' can reach itself through a cown (via {ast.joinNames(path, sep: " -> ")}), so cowns could refer to each other and counting would never free them; store a slot key, or a key into a map, instead of the reference", errs: errs)
 end 'checkCownCycle'
 
@@ -577,9 +537,7 @@ end 'reachesThroughCown'
 function followHolding(p ast.Project, mutates ms ast.ModuleState, label String, held ast.TypeID, isCown bool, target ast.TypeID, via bool, mutates path ast.StringList, mutates visited BoolIntMap) returns bool
 	path.push(label.clone())
 	let next = via or isCown
-	if held == target and next 'found'
-		return true
-	end 'found'
+	if held == target and next then return true
 	if not ast.hasTypeDepthOverflow(ms.types, reads: p.types, t: held, depth: 0 as Count) 'bounded'
 		let key = (held as Count) * 2 + (1 if next else 0)
 		if not visited.has(key) 'unseen'

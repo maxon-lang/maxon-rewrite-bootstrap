@@ -15,9 +15,7 @@ end 'verifyIr'
 function verifyInto(p ast.Project, tt ast.TypeSlot, reads ast.TypeTable, ft ast.FuncSlot, funcReads ast.FuncTable, f IrFunction, mutates problems ast.StringList)
 	var v = Verifier.new(irSymbol(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, f: f))
 	v.run(f)
-	if v.problems.count() == 0 'whole'
-		v.checkFloats(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, f: f)
-	end 'whole'
+	if v.problems.count() == 0 then v.checkFloats(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, f: f)
 	problems.append(v.problems)
 	for i in 0 upto f.bodies.count() 'bodies'
 		verifyInto(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, f: f.bodies[i], problems: problems)
@@ -52,9 +50,7 @@ type Verifier
 			self.problem("the function has no blocks")
 			return
 		end 'empty'
-		if not self.checkShape(f) 'malformed'
-			return
-		end 'malformed'
+		if not self.checkShape(f) then return
 		if f.keepsSpans and f.spans.count() != f.instrs.count() 'spans'
 			self.problem("the function keeps {f.spans.count()} spans for {f.instrs.count()} instructions")
 		end 'spans'
@@ -76,9 +72,7 @@ type Verifier
 	function regsOk(mutates self, f IrFunction, regs RegList, block Count) returns bool
 		var ok = true
 		for i in 0 upto regs.count() 'each'
-			if not self.regOk(f, r: regs[i], block: block) 'bad'
-				ok = false
-			end 'bad'
+			if not self.regOk(f, r: regs[i], block: block) then ok = false
 		end 'each'
 		return ok
 	end 'regsOk'
@@ -156,16 +150,12 @@ type Verifier
 			for i in 0 upto f.blocks[b].paramCount 'params'
 				params.push(f.blockParam(b, i: i))
 			end 'params'
-			if not self.regsOk(f, regs: params, block: b) 'badParams'
-				ok = false
-			end 'badParams'
+			if not self.regsOk(f, regs: params, block: b) then ok = false
 			for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
 				var regs = RegList.create(0)
 				instrReads(f, x: f.instrs[k], out: regs)
 				instrWrites(f.instrs[k], out: regs)
-				if not self.regsOk(f, regs: regs, block: b) 'badRegs'
-					ok = false
-				end 'badRegs'
+				if not self.regsOk(f, regs: regs, block: b) then ok = false
 				let fail = failTarget(f.instrs[k])
 				if fail != noBlock and (fail < 0 or blockIndex(fail) >= n) 'badFail'
 					self.problem("an instruction of b{b} fails to b{fail}, which the function does not have")
@@ -174,9 +164,7 @@ type Verifier
 			end 'instrs'
 			var regs = RegList.create(0)
 			termReads(f, t: f.blocks[b].term, out: regs)
-			if not self.regsOk(f, regs: regs, block: b) 'badTermRegs'
-				ok = false
-			end 'badTermRegs'
+			if not self.regsOk(f, regs: regs, block: b) then ok = false
 			var next = SuccessorVisitor.new()
 			visitTerm(next, f: f, t: f.blocks[b].term)
 			for e in 0 upto next.out.count() 'edges'
@@ -240,9 +228,7 @@ type Verifier
 		end 'undefined'
 		let home = flow.defs.seg[i]
 		if home == seg 'sameSegment'
-			if flow.defs.place(r) >= key 'early'
-				self.problem("%{r} is used in b{block} before its definition")
-			end 'early'
+			if flow.defs.place(r) >= key then self.problem("%{r} is used in b{block} before its definition")
 			return
 		end 'sameSegment'
 		if not flow.reached[home] or not flow.dominates(home, b: seg) 'undominated'
@@ -254,9 +240,7 @@ type Verifier
 	// every path.
 	function checkReads(mutates self, f IrFunction)
 		for s in 0 upto flow.segCount() 'segs'
-			if not flow.reached[s] 'dead'
-				continue 'segs'
-			end 'dead'
+			if not flow.reached[s] then continue 'segs'
 			let b = flow.segBlock[s]
 			for k in flow.segFirst[s] upto flow.segEnd[s] 'instrs'
 				scratch.clear()
@@ -283,15 +267,11 @@ type Verifier
 		var reported as Array with bool
 		reported = Array.create(flow.segCount())
 		for s in 0 upto flow.segCount() 'segs'
-			if not flow.endsInFailure(s) 'term'
-				continue 'segs'
-			end 'term'
+			if not flow.endsInFailure(s) then continue 'segs'
 			let target = flow.succ[flow.succStart[s]]
 			let edgesIn = try flow.predStart[plusOne(target)] - flow.predStart[target] otherwise panic("ir: edges out of order")
 			var entering = edgesIn as Count
-			if target == 0 'entry'
-				entering = plusOne(entering)
-			end 'entry'
+			if target == 0 then entering = plusOne(entering)
 			if entering != 1 and not reported[target] 'shared'
 				reported[target] = true
 				self.problem("b{flow.segBlock[target]}, where an instruction of b{flow.segBlock[s]} fails to, has {entering} edges in: a block that an instruction's failure goes to has that edge as its only one")

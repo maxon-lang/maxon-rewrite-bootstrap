@@ -32,15 +32,11 @@ export type BlockWalk
 	// finish ends the blocks left once every old instruction was walked, k of them.
 	export function finish(mutates self, mutates f IrFunction, k Count, written Count)
 		self.reach(f, k: k, written: written)
-		if block < f.blocks.count() 'unwalked'
-			panic("ir: block {block} of a function holds instructions past the last")
-		end 'unwalked'
+		if block < f.blocks.count() then panic("ir: block {block} of a function holds instructions past the last")
 	end 'finish'
 
 	function open(mutates self, mutates f IrFunction, k Count, written Count)
-		if block == f.blocks.count() 'none'
-			return
-		end 'none'
+		if block == f.blocks.count() then return
 		if f.blocks[block].first != k 'apart'
 			panic("ir: block {block} of a function starts at {f.blocks[block].first}, not after the one before it at {k}")
 		end 'apart'

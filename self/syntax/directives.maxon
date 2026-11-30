@@ -60,30 +60,22 @@ end 'isDirective'
 
 function holdsDirective(toks Tokens) returns bool
 	for i in 0 upto toks.count() 'each'
-		if isDirective(toks[i].kind) 'directive'
-			return true
-		end 'directive'
+		if isDirective(toks[i].kind) then return true
 	end 'each'
 	return false
 end 'holdsDirective'
 
 // asciiLower is a letter in lower case, and any other byte as it is.
 function asciiLower(c Byte) returns Byte
-	if c >= byteUpperA and c <= byteUpperZ 'upper'
-		return ((c as Count) + caseDistance) as Byte
-	end 'upper'
+	if c >= byteUpperA and c <= byteUpperZ then return ((c as Count) + caseDistance) as Byte
 	return c
 end 'asciiLower'
 
 // equalsIgnoringCase is whether two words read alike apart from the case of their letters.
 function equalsIgnoringCase(a String, b String) returns bool
-	if a.byteLength() != b.byteLength() 'length'
-		return false
-	end 'length'
+	if a.byteLength() != b.byteLength() then return false
 	for i in 0 upto a.byteLength() 'each'
-		if asciiLower(a.byteAt(i)) != asciiLower(b.byteAt(i)) 'differs'
-			return false
-		end 'differs'
+		if asciiLower(a.byteAt(i)) != asciiLower(b.byteAt(i)) then return false
 	end 'each'
 	return true
 end 'equalsIgnoringCase'
@@ -121,9 +113,7 @@ type DirectiveWalker
 	// live is whether the token being read is part of the program. A formatting walk keeps every branch, since it only
 	// lays the code out.
 	function live() returns bool
-		if formatting or frames.count() == 0 'all'
-			return true
-		end 'all'
+		if formatting or frames.count() == 0 then return true
 		return frames[before(frames.count())].live
 	end 'live'
 
@@ -140,9 +130,7 @@ type DirectiveWalker
 
 	// atLineStart is whether the directive at a starts its line.
 	function atLineStart(a Count) returns bool
-		if a == 0 'first'
-			return true
-		end 'first'
+		if a == 0 then return true
 		return startsLine(self.kindAt(before(a)))
 	end 'atLineStart'
 
@@ -154,13 +142,9 @@ type DirectiveWalker
 		if self.kindAt(newline) != TokenKind.newline 'text'
 			throw self.refuse(diag.errExpectedToken, message: diag.expectedToken("the end of the line", got: self.describeAt(newline)), at: newline)
 		end 'text'
-		if formatting 'record'
-			lines.push(self.lineText(first, until: newline))
-		end 'record'
+		if formatting then lines.push(self.lineText(first, until: newline))
 		pos = after(newline)
-		if not opens 'closing'
-			return
-		end 'closing'
+		if not opens then return
 		if self.kindAt(pos) == TokenKind.indent 'branch'
 			pos = after(pos)
 			return
@@ -179,15 +163,9 @@ type DirectiveWalker
 
 	function describeAt(at Count) returns String
 		let kind = self.kindAt(at)
-		if kind == TokenKind.newline 'newline'
-			return newlineText
-		end 'newline'
-		if kind == TokenKind.fileEnd 'fileEnd'
-			return fileEndText
-		end 'fileEnd'
-		if kind == TokenKind.eof 'eof'
-			return eofText
-		end 'eof'
+		if kind == TokenKind.newline then return newlineText
+		if kind == TokenKind.fileEnd then return fileEndText
+		if kind == TokenKind.eof then return eofText
 		return self.textOf(at)
 	end 'describeAt'
 
@@ -330,20 +308,14 @@ type DirectiveWalker
 		if self.kindAt(pos) == TokenKind.lParen 'group'
 			pos = after(pos)
 			let inner = try self.condition()
-			if self.kindAt(pos) != TokenKind.rParen 'unclosed'
-				throw self.malformed()
-			end 'unclosed'
+			if self.kindAt(pos) != TokenKind.rParen then throw self.malformed()
 			pos = after(pos)
 			return inner
 		end 'group'
-		if self.kindAt(pos) != TokenKind.name 'noName'
-			throw self.malformed()
-		end 'noName'
+		if self.kindAt(pos) != TokenKind.name then throw self.malformed()
 		let nameAt = pos
 		pos = after(pos)
-		if self.kindAt(pos) != TokenKind.lParen 'noArgument'
-			throw self.malformed()
-		end 'noArgument'
+		if self.kindAt(pos) != TokenKind.lParen then throw self.malformed()
 		pos = after(pos)
 		let argKind = self.kindAt(pos)
 		if argKind != TokenKind.name and argKind != TokenKind.kw_true and argKind != TokenKind.kw_false 'badArgument'
@@ -351,9 +323,7 @@ type DirectiveWalker
 		end 'badArgument'
 		let argument = self.textOf(pos)
 		pos = after(pos)
-		if self.kindAt(pos) != TokenKind.rParen 'unclosedCall'
-			throw self.malformed()
-		end 'unclosedCall'
+		if self.kindAt(pos) != TokenKind.rParen then throw self.malformed()
 		pos = after(pos)
 		let name = self.textOf(nameAt)
 		if name == predicateOs 'os'
@@ -371,9 +341,7 @@ end 'DirectiveWalker'
 // with them. A formatting walk leaves every branch in, as the formatter lays the code of all of them out, and gives the text
 // of each directive line.
 export function resolveDirectives(src Source, consumes toks Tokens, target ast.Target, formatting bool, mutates errs diag.ErrorList) returns Resolved throws SyntaxError
-	if not holdsDirective(toks) 'none'
-		return Resolved.make(toks, lines: ast.StringList.create(0))
-	end 'none'
+	if not holdsDirective(toks) then return Resolved.make(toks, lines: ast.StringList.create(0))
 	var w = DirectiveWalker.make(src, raw: toks, target: target, formatting: formatting)
 	var failed = false
 	try 'walk'
@@ -384,8 +352,6 @@ export function resolveDirectives(src Source, consumes toks Tokens, target ast.T
 	while w.errors.count() > 0 'errors'
 		errs.push(w.errors.pop())
 	end 'errors'
-	if failed 'failed'
-		throw SyntaxError.refused
-	end 'failed'
+	if failed then throw SyntaxError.refused
 	return Resolved.make(exchange(w.out, value: Tokens.create(0)), lines: exchange(w.lines, value: ast.StringList.create(0)))
 end 'resolveDirectives'

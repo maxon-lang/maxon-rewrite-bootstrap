@@ -77,9 +77,7 @@ end 'lowerCharacterAsciiValue'
 // single quotes as maxon's is.
 function characterText(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, v Reg, spec ast.FormatSpec) returns TextPart
 	let text = runtime(l, symbol: Rt.rtCharToString, kind: IrKind.kindString, args: argsOf1(v))
-	if not spec.quotes 'plain'
-		return TextPart.make(text, owner: TextOwner.textFresh)
-	end 'plain'
+	if not spec.quotes then return TextPart.make(text, owner: TextOwner.textFresh)
 	let single = konst(l, value: 1 as Word)
 	let width = konst(l, value: countWord(spec.width))
 	let quoted = runtime(l, symbol: Rt.rtFmtQuoted, kind: IrKind.kindManaged, args: argsOf3(text, b: single, c: width))

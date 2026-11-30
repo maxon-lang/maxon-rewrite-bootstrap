@@ -26,9 +26,7 @@ end 'AliasWalk'
 // of the path where it is not.
 function positionIn(path OrdinalList, ord ast.DeclOrdinal) returns Count
 	for i in 0 upto path.count() 'find'
-		if path[i] == ord 'hit'
-			return i
-		end 'hit'
+		if path[i] == ord then return i
 	end 'find'
 	return path.count()
 end 'positionIn'
@@ -41,14 +39,10 @@ function aliasCycle(m ast.Module, path OrdinalList, ord ast.DeclOrdinal) returns
 	for i in first upto path.count() 'each'
 		names.push(m.decls[path[i] as Count].name())
 	end 'each'
-	if names.count() > 1 'again'
-		names.push(names[0].clone())
-	end 'again'
+	if names.count() > 1 then names.push(names[0].clone())
 	var buf = ByteArray.create(0)
 	for i in 0 upto names.count() 'join'
-		if i > 0 'sep'
-			buf.append(" -> ".toByteArray())
-		end 'sep'
+		if i > 0 then buf.append(" -> ".toByteArray())
 		buf.append(names[i].toByteArray())
 	end 'join'
 	return String.from(buf)
@@ -126,9 +120,7 @@ function funcTypeRefs(p ast.Project, ms ast.ModuleState, fn ast.NodeID) returns 
 		out.push(ast.funcTypeParamType(ms.tree(), id: ms.tree().listAt(paramsRef, index: i) as ast.NodeID))
 	end 'params'
 	let ret = ast.funcTypeReturns(ms.tree(), id: fn)
-	if ret != 0 'returns'
-		out.push(ret)
-	end 'returns'
+	if ret != 0 then out.push(ret)
 	return out
 end 'funcTypeRefs'
 
@@ -143,9 +135,7 @@ function declareFuncAlias(mutates c Checker, p ast.Project, mutates ms ast.Modul
 	for i in 0 upto ms.tree().listLen(paramsRef) 'params'
 		let param = ms.tree().listAt(paramsRef, index: i) as ast.NodeID
 		let t = resolveTypeRef(c, p: p, ms: ms, tr: ast.funcTypeParamType(ms.tree(), id: param), selfTy: selfTy, errs: errs)
-		if t == ast.noType 'failed'
-			return
-		end 'failed'
+		if t == ast.noType then return
 		params.push(t)
 		convs.push(ast.parseConvention(ast.funcTypeParamConvention(ms.tree(), id: param)))
 	end 'params'
@@ -153,9 +143,7 @@ function declareFuncAlias(mutates c Checker, p ast.Project, mutates ms ast.Modul
 	let ret = ast.funcTypeReturns(ms.tree(), id: a.fn)
 	if ret != 0 'returns'
 		result = resolveTypeRef(c, p: p, ms: ms, tr: ret, selfTy: selfTy, errs: errs)
-		if result == ast.noType 'failed'
-			return
-		end 'failed'
+		if result == ast.noType then return
 	end 'returns'
 	var shape = ast.FuncShape.make(convs, mutatesCaptures: ast.funcTypeCapturesRef(ms.tree(), id: a.fn) != 0)
 	if selfTy == ast.noType or ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: selfTy)).typeParams.count() == 0 'brand'
@@ -205,9 +193,7 @@ end 'declareAliasType'
 // others. Its own failure leaves it without a type, which the typealiases that name it find.
 function visitAlias(mutates w AliasWalk, mutates c Checker, p ast.Project, mutates ms ast.ModuleState, ord ast.DeclOrdinal, mutates errs diag.ErrorList)
 	let st = w.state[ord as Count]
-	if st == aliasDone 'done'
-		return
-	end 'done'
+	if st == aliasDone then return
 	if st == aliasVisiting 'cycle'
 		checkFail(c.modID, off: w.via, code: diag.errDependsOnItself, msg: diag.circularTypealias(aliasCycle(p.modules[c.modIdx], path: w.path, ord: ord)), errs: errs)
 		return
@@ -248,9 +234,7 @@ function declareVisitedAlias(mutates w AliasWalk, mutates c Checker, p ast.Proje
 			w.via = try offs.get(i) otherwise panic("a typealias is named at no place")
 			visitAlias(w, c: c, p: p, ms: ms, ord: dep.ordinal, errs: errs)
 		end 'own'
-		if not ast.declType(p, ms: ms, ref: dep).isSome() 'failed'
-			return
-		end 'failed'
+		if not ast.declType(p, ms: ms, ref: dep).isSome() then return
 	end 'deps'
 	declareAlias(c, p: p, ms: ms, a: a, ref: ref, errs: errs)
 end 'declareVisitedAlias'
@@ -287,9 +271,7 @@ end 'declareAliases'
 // signedness. The typealiases of the modules it names have their links already, so a chain that comes back to the
 // typealias is found within its module.
 function declareSupertype(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, a ast.AliasDecl, ref ast.DeclRef, mutates errs diag.ErrorList)
-	if a.parent == 0 'none'
-		return
-	end 'none'
+	if a.parent == 0 then return
 	var own = ast.noType
 	match ast.declType(p, ms: ms, ref: ref) 'own'
 		some(t) then own = t
@@ -346,12 +328,8 @@ end 'isRangedAlias'
 // rangePrimitiveName is the primitive a ranged alias is over, as maxon words it: an int range is unsigned when it holds
 // no negative value.
 function rangePrimitiveName(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns String
-	if ast.typeKind(ms.types, reads: p.types, t: t) == ast.TypeKind.floatRange 'float'
-		return "a `float` range"
-	end 'float'
-	if ast.typeEntry(ms.types, reads: p.types, t: t).minVal.isNeg() 'signed'
-		return "a signed `int` range"
-	end 'signed'
+	if ast.typeKind(ms.types, reads: p.types, t: t) == ast.TypeKind.floatRange then return "a `float` range"
+	if ast.typeEntry(ms.types, reads: p.types, t: t).minVal.isNeg() then return "a signed `int` range"
 	return "an unsigned `int` range"
 end 'rangePrimitiveName'
 

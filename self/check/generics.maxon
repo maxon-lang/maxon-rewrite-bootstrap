@@ -12,9 +12,7 @@ function checkCycle(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	if not reaches(p, ms: ms, from: own, target: own, path: path, members: members, visited: visited, growing: growing) 'finite'
 		return
 	end 'finite'
-	if c.cycled.has(own as Count) 'reported'
-		return
-	end 'reported'
+	if c.cycled.has(own as Count) then return
 	for m in members 'members'
 		c.cycled.insert(m as Count, value: true)
 	end 'members'
@@ -57,9 +55,7 @@ end 'reaches'
 function followEdge(p ast.Project, mutates ms ast.ModuleState, edge String, held ast.TypeID, target ast.TypeID, mutates path ast.StringList, mutates members ast.TypeIDList, mutates visited BoolIntMap, mutates growing bool) returns bool
 	path.push(edge.clone())
 	members.push(held)
-	if held == target 'found'
-		return true
-	end 'found'
+	if held == target then return true
 	if ast.hasTypeDepthOverflow(ms.types, reads: p.types, t: held, depth: 0 as Count) 'deep'
 		growing = true
 		return true
@@ -84,9 +80,7 @@ function checkConformance(mutates c Checker, p ast.Project, mutates ms ast.Modul
 	for iface in conforms 'interfaces'
 		let mark = errs.count()
 		checkInterface(c, p: p, ms: ms, site: site, nt: nt, iface: iface, conditions: ast.ParamBoundList.create(0), lacks: lacks, errs: errs)
-		if failedSince(errs, mark: mark) 'failed'
-			return
-		end 'failed'
+		if failedSince(errs, mark: mark) then return
 	end 'interfaces'
 	failIncomplete(c, p: p, ms: ms, site: site, typeName: ast.typeEntry(ms.types, reads: p.types, t: orig).name.clone(), lacks: lacks, errs: errs)
 end 'checkConformance'
@@ -108,18 +102,14 @@ type Shortfall
 	// interfaces of the type share, one extending the other, is recorded once.
 	function addWrong(mutates self, consumes text String, fix diag.Fix)
 		for i in 0 upto wrong.count() 'known'
-			if wrong[i] == text 'again'
-				return
-			end 'again'
+			if wrong[i] == text then return
 		end 'known'
 		wrong.push(text)
 		if not fix.isSome() 'none'
 			unfixed = try unfixed + 1 otherwise panic("generics: more methods than memory")
 			return
 		end 'none'
-		if kind == "" 'first'
-			kind = fix.kind.clone()
-		end 'first'
+		if kind == "" then kind = fix.kind.clone()
 		for i in 0 upto fix.edits.count() 'edits'
 			edits.push(fix.edits[i].clone())
 		end 'edits'
@@ -133,9 +123,7 @@ function failIncomplete(c Checker, p ast.Project, ms ast.ModuleState, site ast.N
 		failAt(c, p: p, ms: ms, node: site, code: diag.errConformance, msg: "{diag.missingMethods(typeName, count: "{lacks.missing.count()}")}\n{bulletLines(lacks.missing)}", errs: errs)
 	end 'missing' else if lacks.wrong.count() > 0 'wrong'
 		var fix = diag.Fix.none()
-		if lacks.unfixed == 0 'mended'
-			fix = diag.Fix.make(lacks.kind.clone(), edits: lacks.edits.clone())
-		end 'mended'
+		if lacks.unfixed == 0 then fix = diag.Fix.make(lacks.kind.clone(), edits: lacks.edits.clone())
 		checkFailFixed(c.modID, off: offsetOf(c, p: p, ms: ms, node: site), code: diag.errConformance, msg: "{diag.wrongSignatureMethods(typeName, count: "{lacks.wrong.count()}")}\n{bulletLines(lacks.wrong)}", fix: fix, errs: errs)
 	end 'wrong'
 end 'failIncomplete'
@@ -172,9 +160,7 @@ function checkInterface(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 	for req in reqs 'sigs'
 		let mark = errs.count()
 		requireImplements(c, p: p, ms: ms, site: site, nt: orig, own: own, req: req, inherited: req.iface != iface, conditional: conditional, lacks: lacks, errs: errs)
-		if failedSince(errs, mark: mark) 'failed'
-			return
-		end 'failed'
+		if failedSince(errs, mark: mark) then return
 	end 'sigs'
 end 'checkInterface'
 
@@ -182,9 +168,7 @@ end 'checkInterface'
 // of nt by an interface that extends what iface extends of Copyable and Droppable, so that every instance the conformance
 // holds for has it: an array is Cloneable where its element is.
 function conditionsGiveCapabilities(p ast.Project, ms ast.ModuleState, nt ast.TypeID, iface ast.TypeID, conditions ast.ParamBoundList) returns bool
-	if conditions.count() == 0 'unconditional'
-		return false
-	end 'unconditional'
+	if conditions.count() == 0 then return false
 	let copies = ast.reachesInterface(ms.types, reads: p.types, have: iface, want: p.builtins.copyableTy)
 	let drops = ast.reachesInterface(ms.types, reads: p.types, have: iface, want: p.builtins.droppableTy)
 	for param in ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: nt)).typeParams 'params'
@@ -196,9 +180,7 @@ function conditionsGiveCapabilities(p ast.Project, ms ast.ModuleState, nt ast.Ty
 				dropped = dropped or ast.reachesInterface(ms.types, reads: p.types, have: condition.ifaceTy, want: p.builtins.droppableTy)
 			end 'bounds'
 		end 'conditions'
-		if not copied or not dropped 'lacks'
-			return false
-		end 'lacks'
+		if not copied or not dropped then return false
 	end 'params'
 	return true
 end 'conditionsGiveCapabilities'
@@ -235,9 +217,7 @@ function requireImplements(mutates c Checker, p ast.Project, mutates ms ast.Modu
 	let ifaceName = ast.typeEntry(ms.types, reads: p.types, t: iface).name.clone()
 	let mark = errs.count()
 	let m = methodOf(c, p: p, ms: ms, t: nt, name: sigName, node: site, errs: errs)
-	if failedSince(errs, mark: mark) 'ambiguous'
-		return
-	end 'ambiguous'
+	if failedSince(errs, mark: mark) then return
 	if m != ast.noFunc and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m).bounds.count() > 0 and not (conditional and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m).bounds.count() == ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m).conditionalBounds) 'ownBounds'
 		failAt(c, p: p, ms: ms, node: site, code: diag.errConformance, msg: "'{typeName}' says it implements {ifaceName}, but its method '{sigName}' adds a 'where' on the type's parameters, so '{typeName}' would implement {ifaceName} only for some instances: remove the 'where' from the method, or put the bound on the type", errs: errs)
 		return
@@ -306,9 +286,7 @@ end 'witnessMatches'
 // meets only a requirement that lends one, and one that gives a value only one that gives a value, except where the value
 // is a scalar that is not a float, which a borrow of it is too.
 function meetsResult(p ast.Project, ms ast.ModuleState, have ast.ResultConv, want ast.ResultConv, t ast.TypeID) returns bool
-	if have == want 'same'
-		return true
-	end 'same'
+	if have == want then return true
 	return want == ast.ResultConv.resultBorrowed and not ast.isManagedType(ms.types, reads: p.types, t: t) and not ast.isFloatType(ms.types, reads: p.types, t: t)
 end 'meetsResult'
 
@@ -318,9 +296,7 @@ function requirementsNamed(p ast.Project, ms ast.ModuleState, iface ast.TypeID, 
 	let reqs = ast.requirementsOf(ms.types, reads: p.types, iface: iface)
 	var out = ast.RequirementList.create(0)
 	for i in 0 upto reqs.count() 'each'
-		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: reqs[i].sig).name == name 'hit'
-			out.push(reqs[i].clone())
-		end 'hit'
+		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: reqs[i].sig).name == name then out.push(reqs[i].clone())
 	end 'each'
 	return out
 end 'requirementsNamed'
@@ -380,13 +356,9 @@ end 'conformanceTo'
 // sameSpecs is whether two parameter lists take the same types under the same conventions, as maxon matches a conformer's
 // method to a requirement: the names a conformer gives its parameters are its own.
 function sameSpecs(a ast.ParamSpecList, b ast.ParamSpecList) returns bool
-	if a.count() != b.count() 'count'
-		return false
-	end 'count'
+	if a.count() != b.count() then return false
 	for i in 0 upto a.count() 'each'
-		if a[i].ty != b[i].ty or a[i].conv != b[i].conv 'differs'
-			return false
-		end 'differs'
+		if a[i].ty != b[i].ty or a[i].conv != b[i].conv then return false
 	end 'each'
 	return true
 end 'sameSpecs'
@@ -402,16 +374,10 @@ function signatureText(p ast.Project, ms ast.ModuleState, name String, isStatic 
 		end 'read'
 	end 'each'
 	var lent = ""
-	if result == ast.ResultConv.resultBorrowed 'lent'
-		lent = "borrowed "
-	end 'lent'
+	if result == ast.ResultConv.resultBorrowed then lent = "borrowed "
 	var text = "{name}({ast.joinNames(parts, sep: ", ")}) returns {lent}{nameOfType(p, ms: ms, t: ret)}"
-	if isStatic 'static'
-		text = "static {text}"
-	end 'static'
-	if err != ast.noType 'throws'
-		text = "{text} throws {nameOfType(p, ms: ms, t: err)}"
-	end 'throws'
+	if isStatic then text = "static {text}"
+	if err != ast.noType then text = "{text} throws {nameOfType(p, ms: ms, t: err)}"
 	return text
 end 'signatureText'
 
@@ -441,9 +407,7 @@ end 'verifyBounds'
 function requireCondition(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, bound PendingBound, mutates errs diag.ErrorList)
 	var refused = diag.ErrorList.create(0)
 	requireConforms(c, p: p, ms: ms, off: bound.off, arg: bound.argTy, iface: bound.ifaceTy, param: bound.paramTy, inFn: bound.inFn, errs: refused)
-	if refused.count() == 0 'met'
-		return
-	end 'met'
+	if refused.count() == 0 then return
 	if refused[0].code != diag.errBoundNotMet 'other'
 		errs.append(refused)
 		return
@@ -517,9 +481,7 @@ end 'requireConforms'
 // boundsExtend is whether one of the bounds is the interface iface or extends it.
 function boundsExtend(p ast.Project, ms ast.ModuleState, bounds ast.TypeIDList, iface ast.TypeID) returns bool
 	for i in 0 upto bounds.count() 'each'
-		if ast.extendsInterface(ms.types, reads: p.types, have: bounds[i], want: iface) 'hit'
-			return true
-		end 'hit'
+		if ast.extendsInterface(ms.types, reads: p.types, have: bounds[i], want: iface) then return true
 	end 'each'
 	return false
 end 'boundsExtend'
@@ -533,9 +495,7 @@ function requireDeclared(c Checker, p ast.Project, mutates ms ast.ModuleState, o
 		ambiguous(first, second) then failAmbiguousConformance(c, p: p, off: off, typeName: nameOfType(p, ms: ms, t: arg), ifaceName: spelled(c, p: p, ms: ms, iface: iface), first: first, second: second, errs: errs)
 		absent then break
 	end 'source'
-	if failedSince(errs, mark: mark) 'ambiguous'
-		return
-	end 'ambiguous'
+	if failedSince(errs, mark: mark) then return
 	let argName = nameOfType(p, ms: ms, t: arg)
 	let paramName = nameOfType(p, ms: ms, t: param)
 	let ifaceName = ast.typeEntry(ms.types, reads: p.types, t: iface).name.clone()
@@ -579,18 +539,14 @@ end 'failBindingDisagrees'
 
 // extensionTargetName is how an extension names the type t: an integer is `int`.
 function extensionTargetName(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns String
-	if ast.typeKind(ms.types, reads: p.types, t: t) == ast.TypeKind.intRange 'integer'
-		return "int"
-	end 'integer'
+	if ast.typeKind(ms.types, reads: p.types, t: t) == ast.TypeKind.intRange then return "int"
 	return ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: t)).name.clone()
 end 'extensionTargetName'
 
 // spelled is how code in this module names an interface: qualified when another module declares it.
 function spelled(c Checker, p ast.Project, ms ast.ModuleState, iface ast.TypeID) returns String
 	let name = ast.typeEntry(ms.types, reads: p.types, t: iface).name.clone()
-	if not ast.typeEntry(ms.types, reads: p.types, t: iface).hasDecl 'none'
-		return name
-	end 'none'
+	if not ast.typeEntry(ms.types, reads: p.types, t: iface).hasDecl then return name
 	let owner = ast.typeEntry(ms.types, reads: p.types, t: iface).decl.module
 	if owner != c.modID and owner != diag.stdlibID and p.modules[ast.modIndex(owner)].path != "" 'qualified'
 		return "{p.modules[ast.modIndex(owner)].path}.{name}"
@@ -604,12 +560,8 @@ function declarationWord(p ast.Project, ms ast.ModuleState, t ast.TypeID) return
 	if kind == ast.TypeKind.record 'record'
 		return "service" if ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: t)).isService else "type"
 	end 'record'
-	if kind == ast.TypeKind.enumTy 'enum'
-		return "enum"
-	end 'enum'
-	if kind == ast.TypeKind.unionTy 'union'
-		return "union"
-	end 'union'
+	if kind == ast.TypeKind.enumTy then return "enum"
+	if kind == ast.TypeKind.unionTy then return "union"
 	panic("{ast.typeName(ms.types, reads: p.types, t: t)} is not declared as a type, enum or union")
 end 'declarationWord'
 
@@ -634,8 +586,6 @@ function missingMethods(c Checker, p ast.Project, ms ast.ModuleState, t ast.Type
 			missing.push(name)
 		end 'lacking'
 	end 'each'
-	if missing.count() == 0 'none'
-		return ""
-	end 'none'
+	if missing.count() == 0 then return ""
 	return " and add the method(s) {ast.joinNames(missing, sep: ", ")}"
 end 'missingMethods'

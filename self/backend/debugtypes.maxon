@@ -98,15 +98,11 @@ type DebugTypes
 	end 'close'
 
 	function closeRef(mutates self, p ast.Project, mutates ms ast.ModuleState, ref Count)
-		if found.has(ref) 'known'
-			return
-		end 'known'
+		if found.has(ref) then return
 		pending.push(ref)
 		while pending.count() > 0 'work'
 			let next = pending.pop()
-			if found.has(next) 'described'
-				continue 'work'
-			end 'described'
+			if found.has(next) then continue 'work'
 			self.describe(p, ms: ms, ref: next)
 		end 'work'
 	end 'closeRef'
@@ -137,18 +133,14 @@ type DebugTypes
 		fieldNames.push(name)
 		fieldOffsets.push(offset)
 		fieldRefs.push(ref)
-		if not found.has(ref) 'more'
-			pending.push(ref)
-		end 'more'
+		if not found.has(ref) then pending.push(ref)
 	end 'addField'
 
 	function setElement(mutates self, ref Count)
 		let last = try keys.count() - 1 otherwise panic("backend: an element of no type")
 		elements[last] = ref
 		hasElement[last] = true
-		if not found.has(ref) 'more'
-			pending.push(ref)
-		end 'more'
+		if not found.has(ref) then pending.push(ref)
 	end 'setElement'
 
 	// describe adds the entry of ref, as minimaxon lays a value of it out.
@@ -245,9 +237,7 @@ type DebugTypes
 			let count = ast.typeEntry(ms.types, reads: p.types, t: origin).cases[c].payload.count()
 			if kind == mxdbg.MxdbgTypeKindUnion 'box'
 				let bytes = ir.caseBoxBytes(ms.types, reads: p.types, owner: t, caseIndex: c)
-				if bytes > size 'larger'
-					size = bytes
-				end 'larger'
+				if bytes > size then size = bytes
 			end 'box'
 			if count == 0 'none'
 				payloads.push(refOf(p.builtins.voidTy, inPlace: false))
@@ -304,14 +294,10 @@ type DebugTypes
 		for id in 0 upto order.count() 'types'
 			let at = order[id]
 			var element = mxdbg.MxdbgNoElementType
-			if hasElement[at] 'element'
-				element = self.idOfRef(elements[at])
-			end 'element'
+			if hasElement[at] then element = self.idOfRef(elements[at])
 			w.addType(names[at], kind: kinds[at], size: mxdbg.mxdbgWord(sizes[at]), align: mxdbg.mxdbgWord(aligns[at]), elementTypeId: element, flags: flags[at])
 			var stop = fieldNames.count()
-			if nextCount(at) < fieldFirst.count() 'next'
-				stop = fieldFirst[nextCount(at)]
-			end 'next'
+			if nextCount(at) < fieldFirst.count() then stop = fieldFirst[nextCount(at)]
 			for f in fieldFirst[at] upto stop 'fields'
 				w.addField(fieldNames[f], offset: mxdbg.mxdbgWord(fieldOffsets[f]), typeId: self.idOfRef(fieldRefs[f]))
 			end 'fields'
@@ -321,9 +307,7 @@ end 'DebugTypes'
 
 // sortByName sorts the places from up to to of order by their names, stably, through scratch: a merge sort.
 function sortByName(mutates order CountList, mutates scratch CountList, names ast.StringList, from Count, to Count)
-	if from >= to or nextCount(from) >= to 'sorted'
-		return
-	end 'sorted'
+	if from >= to or nextCount(from) >= to then return
 	let mid = from + (to - from) / 2
 	sortByName(order, scratch: scratch, names: names, from: from, to: mid)
 	sortByName(order, scratch: scratch, names: names, from: mid, to: to)
@@ -347,9 +331,7 @@ end 'sortByName'
 
 // unionKind is the debug kind of the union t: a box, or a word where the union is held as one (ir.UnionForm).
 function unionKind(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns mxdbg.MxdbgIndex
-	if ir.unionForm(ms.types, reads: p.types, t: t) == ir.UnionForm.unionBoxed 'box'
-		return mxdbg.MxdbgTypeKindUnion
-	end 'box'
+	if ir.unionForm(ms.types, reads: p.types, t: t) == ir.UnionForm.unionBoxed then return mxdbg.MxdbgTypeKindUnion
 	return mxdbg.MxdbgTypeKindUnionWord
 end 'unionKind'
 
@@ -363,15 +345,9 @@ function caseWord(p ast.Project, ms ast.ModuleState, t ast.TypeID, kind mxdbg.Mx
 		return caseIndex
 	end 'index'
 	let form = ir.unionForm(ms.types, reads: p.types, t: t)
-	if form == ir.UnionForm.unionNull 'null'
-		return 0
-	end 'null'
-	if form != ir.UnionForm.unionNiche 'cases'
-		return caseIndex
-	end 'cases'
+	if form == ir.UnionForm.unionNull then return 0
+	if form != ir.UnionForm.unionNiche then return caseIndex
 	let niche = ir.unionNicheWord(ms.types, reads: p.types, t: t)
-	if niche < 0 'negative'
-		return try (niche + wordOffsetModulus) as Count otherwise panic("backend: a niche past an offset")
-	end 'negative'
+	if niche < 0 then return try (niche + wordOffsetModulus) as Count otherwise panic("backend: a niche past an offset")
 	return niche as Count
 end 'caseWord'

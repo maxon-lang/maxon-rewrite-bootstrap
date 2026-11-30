@@ -43,9 +43,7 @@ end 'extensionKey'
 // methodIn is the method of that name that the module's extensions add to the type owner, or none.
 export function methodIn(tables ModuleTables, owner TypeID, name String) returns FuncID
 	for i in 0 upto tables.extMethodCount() 'each'
-		if tables.extMethod(i).owner == owner and tables.extMethod(i).name == name 'hit'
-			return tables.extMethod(i).func
-		end 'hit'
+		if tables.extMethod(i).owner == owner and tables.extMethod(i).name == name then return tables.extMethod(i).func
 	end 'each'
 	return noFunc
 end 'methodIn'
@@ -65,9 +63,7 @@ end 'aliasIn'
 // has no declaration, as Array, declares none.
 export function bodyAlias(p Project, ms ModuleState, t TypeID, member String) returns table.Option with DeclRef
 	let origin = originOf(ms.types, reads: p.types, t: t)
-	if not typeEntry(ms.types, reads: p.types, t: origin).hasDecl 'undeclared'
-		return table.Option.none
-	end 'undeclared'
+	if not typeEntry(ms.types, reads: p.types, t: origin).hasDecl then return table.Option.none
 	let owner = typeEntry(ms.types, reads: p.types, t: origin).decl.clone()
 	let key = nestedAliasName(typeEntry(ms.types, reads: p.types, t: origin).name, name: member)
 	var found as table.Option with DeclOrdinal
@@ -101,27 +97,21 @@ end 'aliasOfBody'
 // gives it no type: a type that the extension does not extend, or a name that is taken.
 export function isRefusedExtensionAlias(tables ModuleTables, ordinal DeclOrdinal) returns bool
 	for i in 0 upto tables.extAliasCount() 'each'
-		if tables.extAlias(i).ordinal == ordinal and tables.extAlias(i).extended == noType 'hit'
-			return true
-		end 'hit'
+		if tables.extAlias(i).ordinal == ordinal and tables.extAlias(i).extended == noType then return true
 	end 'each'
 	return false
 end 'isRefusedExtensionAlias'
 
 // extendedBy is the type that the extension adding the typealias or the static let at ref extends, whichever module writes it.
 export function extendedBy(p Project, ms ModuleState, ref DeclRef) returns TypeID
-	if ref.module == ms.module 'own'
-		return extendedIn(ms.tables, ref: ref)
-	end 'own'
+	if ref.module == ms.module then return extendedIn(ms.tables, ref: ref)
 	p.modules[modIndex(ref.module)].tables.requireHeld()
 	return extendedIn(p.modules[modIndex(ref.module)].tables, ref: ref)
 end 'extendedBy'
 
 function extendedIn(tables ModuleTables, ref DeclRef) returns TypeID
 	for i in 0 upto tables.extAliasCount() 'each'
-		if tables.extAlias(i).ordinal == ref.ordinal 'hit'
-			return tables.extAlias(i).extended
-		end 'hit'
+		if tables.extAlias(i).ordinal == ref.ordinal then return tables.extAlias(i).extended
 	end 'each'
 	panic("the declaration at ordinal {ref.ordinal} is added by no extension")
 end 'extendedIn'
@@ -129,9 +119,7 @@ end 'extendedIn'
 // isExtensionAlias is whether an extension of the module declares the typealias, or the static let, at the ordinal.
 export function isExtensionAlias(tables ModuleTables, ordinal DeclOrdinal) returns bool
 	for i in 0 upto tables.extAliasCount() 'each'
-		if tables.extAlias(i).ordinal == ordinal 'hit'
-			return true
-		end 'hit'
+		if tables.extAlias(i).ordinal == ordinal then return true
 	end 'each'
 	return false
 end 'isExtensionAlias'
@@ -140,9 +128,7 @@ end 'isExtensionAlias'
 // declaration, as t's type arguments bind them.
 function conformanceAt(p Project, mutates ms ModuleState, written TypeID, t TypeID) returns TypeID
 	let params = cloneTypeArgs(typeEntry(ms.types, reads: p.types, t: originOf(ms.types, reads: p.types, t: t)).typeParams)
-	if params.count() == 0 'plain'
-		return written
-	end 'plain'
+	if params.count() == 0 then return written
 	return substituteType(ms.types, reads: p.types, t: written, params: params, args: typeArgsOf(ms.types, reads: p.types, t: t))
 end 'conformanceAt'
 
@@ -168,9 +154,7 @@ export function seenInterfaces(p Project, ms ModuleState, from diag.ModuleID, t 
 		appendConformsOf(p, ms: ms, module: from, owner: owner, outside: false, out: written)
 		for i in 0 upto namedCount(p, ms: ms, module: from) 'deps'
 			let dep = namedModule(p, ms: ms, module: from, index: i)
-			if dep != from 'other'
-				appendConformsOf(p, ms: ms, module: dep, owner: owner, outside: true, out: written)
-			end 'other'
+			if dep != from then appendConformsOf(p, ms: ms, module: dep, owner: owner, outside: true, out: written)
 		end 'deps'
 		for entry in written 'written'
 			out.push(entry.iface)
@@ -192,9 +176,7 @@ end 'appendConformsInModule'
 // extends. A method of an interface outranks one of an interface it extends, as a type's own method outranks one an
 // extension adds; two that neither outranks are ambiguous. The standard library sees none.
 export function interfaceExtensionMethod(p Project, ms ModuleState, from diag.ModuleID, have TypeIDList, name String) returns MethodLookup
-	if from == diag.stdlibID or have.count() == 0 'none'
-		return MethodLookup.absent
-	end 'none'
+	if from == diag.stdlibID or have.count() == 0 then return MethodLookup.absent
 	var found = FuncIDList.create(0)
 	collectInterfaceMethodsOf(p, ms: ms, module: from, have: have, name: name, found: found)
 	for i in 0 upto namedCount(p, ms: ms, module: from) 'deps'
@@ -202,16 +184,10 @@ export function interfaceExtensionMethod(p Project, ms ModuleState, from diag.Mo
 	end 'deps'
 	var best = FuncIDList.create(0)
 	for i in 0 upto found.count() 'rank'
-		if not outranked(p, ms: ms, found: found, index: i) 'kept'
-			best.push(found[i])
-		end 'kept'
+		if not outranked(p, ms: ms, found: found, index: i) then best.push(found[i])
 	end 'rank'
-	if best.count() == 0 'absent'
-		return MethodLookup.absent
-	end 'absent'
-	if best.count() == 1 'one'
-		return MethodLookup.found(best[0])
-	end 'one'
+	if best.count() == 0 then return MethodLookup.absent
+	if best.count() == 1 then return MethodLookup.found(best[0])
 	return MethodLookup.ambiguous(best[0], second: best[1])
 end 'interfaceExtensionMethod'
 
@@ -227,9 +203,7 @@ end 'collectInterfaceMethods'
 // reachedBy is whether one of the interfaces have is an instance of the interface declaration want, or extends one.
 function reachedBy(tt TypeSlot, reads TypeTable, have TypeIDList, want TypeID) returns bool
 	for i in 0 upto have.count() 'each'
-		if reachesInterface(tt, reads: reads, have: have[i], want: want) 'hit'
-			return true
-		end 'hit'
+		if reachesInterface(tt, reads: reads, have: have[i], want: want) then return true
 	end 'each'
 	return false
 end 'reachedBy'
@@ -239,9 +213,7 @@ function outranked(p Project, ms ModuleState, found FuncIDList, index Count) ret
 	let mine = funcEntry(ms.funcs, funcReads: p.funcs, f: found[index]).extendedIface
 	for j in 0 upto found.count() 'others'
 		let theirs = funcEntry(ms.funcs, funcReads: p.funcs, f: found[j]).extendedIface
-		if theirs != mine and reachesInterface(ms.types, reads: p.types, have: theirs, want: mine) 'more'
-			return true
-		end 'more'
+		if theirs != mine and reachesInterface(ms.types, reads: p.types, have: theirs, want: mine) then return true
 	end 'others'
 	return false
 end 'outranked'
@@ -279,9 +251,7 @@ end 'interfaceExtensionArgs'
 // for an instance with the type arguments it was made for.
 export function interfaceExtensionSymbol(p Project, tt TypeSlot, reads TypeTable, ft FuncSlot, funcReads FuncTable, fid FuncID) returns String
 	let name = "{typeName(tt, reads: reads, t: funcEntry(ft, funcReads: funcReads, f: fid).extendedIface)}.{funcEntry(ft, funcReads: funcReads, f: fid).name}"
-	if funcEntry(ft, funcReads: funcReads, f: fid).typeArgs.count() == 0 'origin'
-		return name
-	end 'origin'
+	if funcEntry(ft, funcReads: funcReads, f: fid).typeArgs.count() == 0 then return name
 	var names = StringList.create(0)
 	for i in 0 upto funcEntry(ft, funcReads: funcReads, f: fid).typeArgs.count() 'args'
 		names.push(typeName(tt, reads: reads, t: funcEntry(ft, funcReads: funcReads, f: fid).typeArgs[i]))
@@ -308,9 +278,7 @@ end 'MethodLookup'
 // extensionMethod is what the name finds among the methods that extensions add to the type owner where code in the module
 // from sees them: its own module's, and the modules it names. The standard library sees none.
 export function extensionMethod(p Project, ms ModuleState, from diag.ModuleID, owner TypeID, name String) returns MethodLookup
-	if from == diag.stdlibID 'library'
-		return MethodLookup.absent
-	end 'library'
+	if from == diag.stdlibID then return MethodLookup.absent
 	var seen = methodOf(p, ms: ms, module: from, owner: owner, name: name)
 	for i in 0 upto namedCount(p, ms: ms, module: from) 'deps'
 		let hit = methodOf(p, ms: ms, module: namedModule(p, ms: ms, module: from, index: i), owner: owner, name: name)
@@ -320,9 +288,7 @@ export function extensionMethod(p Project, ms ModuleState, from diag.ModuleID, o
 			return MethodLookup.ambiguous(seen, second: hit)
 		end 'second'
 	end 'deps'
-	if seen == noFunc 'none'
-		return MethodLookup.absent
-	end 'none'
+	if seen == noFunc then return MethodLookup.absent
 	return MethodLookup.found(seen)
 end 'extensionMethod'
 
@@ -347,15 +313,11 @@ export function extensionStatic(p Project, ms ModuleState, from diag.ModuleID, o
 end 'extensionStatic'
 
 function extensionNested(p Project, ms ModuleState, from diag.ModuleID, owner TypeID, name String, isStatic bool) returns AliasLookup
-	if from == diag.stdlibID 'library'
-		return AliasLookup.absent
-	end 'library'
+	if from == diag.stdlibID then return AliasLookup.absent
 	var seen = aliasOf(p, ms: ms, module: from, owner: owner, name: name, isStatic: isStatic)
 	for i in 0 upto namedCount(p, ms: ms, module: from) 'deps'
 		let hit = aliasOf(p, ms: ms, module: namedModule(p, ms: ms, module: from, index: i), owner: owner, name: name, isStatic: isStatic)
-		if not hit.isSome() 'none'
-			continue 'deps'
-		end 'none'
+		if not hit.isSome() then continue 'deps'
 		if not seen.isSome() 'first'
 			seen = hit.clone()
 			continue 'deps'
@@ -418,12 +380,8 @@ export function conformanceSource(p Project, mutates ms ModuleState, from diag.M
 			end 'hit'
 		end 'deps'
 	end 'extensions'
-	if seen.count() == 0 'none'
-		return ConformanceLookup.absent
-	end 'none'
-	if seen.count() == 1 'one'
-		return ConformanceLookup.found(seen[0].clone())
-	end 'one'
+	if seen.count() == 0 then return ConformanceLookup.absent
+	if seen.count() == 1 then return ConformanceLookup.found(seen[0].clone())
 	return ConformanceLookup.ambiguous(seen[0].clone(), second: seen[1].clone())
 end 'conformanceSource'
 
@@ -447,9 +405,7 @@ end 'Widening'
 // it: one that says t implements iface, or else one that widens it (widening).
 export function boxConformance(p Project, mutates ms ModuleState, from diag.ModuleID, t TypeID, iface TypeID) returns ConformanceLookup
 	let exact = conformanceSource(p, ms: ms, from: from, t: t, iface: iface)
-	if not exact.isAbsent() 'declared'
-		return exact
-	end 'declared'
+	if not exact.isAbsent() then return exact
 	return match consumes widening(p, ms: ms, from: from, t: t, iface: iface) 'widened'
 		some(w) gives ConformanceLookup.found(w.source)
 		none gives ConformanceLookup.absent
@@ -476,13 +432,9 @@ export function widening(p Project, mutates ms ModuleState, from diag.ModuleID, 
 	for each in written 'each'
 		let have = conformanceAt(p, ms: ms, written: each, t: t)
 		let bound = conformerBindings(ms.types, reads: p.types, have: have, want: wantOrig)
-		if not bound.isSome() 'other'
-			continue 'each'
-		end 'other'
+		if not bound.isSome() then continue 'each'
 		let bindings = bound.unwrap()
-		if not bindingsWiden(p, ms: ms, from: from, bindings: bindings, want: iface) 'unmet'
-			continue 'each'
-		end 'unmet'
+		if not bindingsWiden(p, ms: ms, from: from, bindings: bindings, want: iface) then continue 'each'
 		match consumes widenedResults(p, ms: ms, t: t, wantOrig: wantOrig, bindings: bindings, want: iface) 'results'
 			widened(w) then return declaredWidening(p, ms: ms, from: from, t: t, have: have, results: w)
 			refused(_) then continue 'each'
@@ -530,13 +482,9 @@ export function wideningRefusal(p Project, mutates ms ModuleState, from diag.Mod
 	for each in seenInterfaces(p, ms: ms, from: from, t: t) 'each'
 		let have = conformanceAt(p, ms: ms, written: each, t: t)
 		let bound = conformerBindings(ms.types, reads: p.types, have: have, want: wantOrig)
-		if not bound.isSome() 'other'
-			continue 'each'
-		end 'other'
+		if not bound.isSome() then continue 'each'
 		let bindings = bound.unwrap()
-		if bindings.count() != wanted.count() or names.count() != wanted.count() 'count'
-			continue 'each'
-		end 'count'
+		if bindings.count() != wanted.count() or names.count() != wanted.count() then continue 'each'
 		if not heldOnly(ms.types, reads: p.types, bindings: bindings, wanted: wanted) 'otherwise'
 			if not disagreed 'firstDisagreement'
 				for i in 0 upto wanted.count() 'differs'
@@ -558,9 +506,7 @@ export function wideningRefusal(p Project, mutates ms ModuleState, from diag.Mod
 		for i in 0 upto wanted.count() 'positions'
 			let binding = bindings.get(i)
 			let heldAt = wanted.get(i)
-			if binding == heldAt 'same'
-				continue 'positions'
-			end 'same'
+			if binding == heldAt then continue 'positions'
 			if boxConformance(p, ms: ms, from: from, t: binding, iface: heldAt).isAbsent() 'unconforming'
 				return WideningRefusal.unconforming(typeName(ms.types, reads: p.types, t: names.get(i)), binding: binding, heldAt: heldAt)
 			end 'unconforming'
@@ -571,17 +517,13 @@ export function wideningRefusal(p Project, mutates ms ModuleState, from diag.Mod
 				heldIface = heldAt
 			end 'first'
 		end 'positions'
-		if not held 'same'
-			continue 'each'
-		end 'same'
+		if not held then continue 'each'
 		match consumes widenedResults(p, ms: ms, t: t, wantOrig: wantOrig, bindings: bindings, want: iface) 'results'
 			widened(_) then continue 'each'
 			refused(requirement) then return WideningRefusal.notAResult(heldName.clone(), binding: heldBinding, heldAt: heldIface, requirement: requirement)
 		end 'results'
 	end 'each'
-	if disagreed 'disagreement'
-		return WideningRefusal.disagrees(disName.clone(), binding: disBinding, claimed: disClaimed)
-	end 'disagreement'
+	if disagreed then return WideningRefusal.disagrees(disName.clone(), binding: disBinding, claimed: disClaimed)
 	return WideningRefusal.unrelated
 end 'wideningRefusal'
 
@@ -601,9 +543,7 @@ end 'heldOnly'
 // conformerBindings are the types the interface instance have binds for the associated types of the interface declaration
 // want, which it is an instance of or extends, or none.
 function conformerBindings(tt TypeSlot, reads TypeTable, have TypeID, want TypeID) returns table.Option with TypeIDList
-	if originOf(tt, reads: reads, t: have) == want 'same'
-		return table.Option.some(typeArgsOf(tt, reads: reads, t: have))
-	end 'same'
+	if originOf(tt, reads: reads, t: have) == want then return table.Option.some(typeArgsOf(tt, reads: reads, t: have))
 	return ancestorBindings(tt, reads: reads, have: have, want: want)
 end 'conformerBindings'
 
@@ -617,9 +557,7 @@ function bindingsWiden(p Project, mutates ms ModuleState, from diag.ModuleID, bi
 	for i in 0 upto wanted.count() 'each'
 		let bound = bindings.get(i)
 		let held = wanted.get(i)
-		if bound != held and boxConformance(p, ms: ms, from: from, t: bound, iface: held).isAbsent() 'unconforming'
-			return false
-		end 'unconforming'
+		if bound != held and boxConformance(p, ms: ms, from: from, t: bound, iface: held).isAbsent() then return false
 	end 'each'
 	return true
 end 'bindingsWiden'
@@ -692,18 +630,14 @@ export function declaresConformance(p Project, mutates ms ModuleState, t TypeID,
 	let args = typeArgsOf(ms.types, reads: p.types, t: t)
 	for i in 0 upto conforms.count() 'each'
 		let have = substituteType(ms.types, reads: p.types, t: conforms[i], params: params, args: args)
-		if extendsInterface(ms.types, reads: p.types, have: have, want: iface) 'hit'
-			return true
-		end 'hit'
+		if extendsInterface(ms.types, reads: p.types, have: have, want: iface) then return true
 	end 'each'
 	return false
 end 'declaresConformance'
 
 // describeConformance names a conformance of the type typeName in a message.
 export function describeConformance(p Project, c Conformance, typeName String) returns String
-	if c.inBody 'body'
-		return "the declaration of '{typeName}' in {describeModule(p, modID: c.module)}"
-	end 'body'
+	if c.inBody then return "the declaration of '{typeName}' in {describeModule(p, modID: c.module)}"
 	return "an extension in {describeModule(p, modID: c.module)}"
 end 'describeConformance'
 
@@ -743,9 +677,7 @@ end 'boundSlots'
 // reachesInterface is whether the interface have is an instance of the interface declaration want, or extends one.
 export function reachesInterface(tt TypeSlot, reads TypeTable, have TypeID, want TypeID) returns bool
 	let orig = typeEntry(tt, reads: reads, t: have).effectiveOrigin()
-	if orig == want 'same'
-		return true
-	end 'same'
+	if orig == want then return true
 	for i in 0 upto typeEntry(tt, reads: reads, t: orig).conforms.count() 'parents'
 		if reachesInterface(tt, reads: reads, have: typeEntry(tt, reads: reads, t: orig).conforms[i], want: want) 'hit'
 			return true
@@ -762,9 +694,7 @@ let witnessLinkWord = "using"
 // and else names the module of each.
 export function witnessSuffix(p Project, tt TypeSlot, reads TypeTable, ft FuncSlot, funcReads FuncTable, fid FuncID) returns String
 	let count = funcEntry(ft, funcReads: funcReads, f: fid).witnesses.count()
-	if count == 0 'none'
-		return ""
-	end 'none'
+	if count == 0 then return ""
 	let origin = funcEntry(ft, funcReads: funcReads, f: fid).genericOrigin
 	var foreign = false
 	var paths = StringList.create(0)
@@ -777,9 +707,7 @@ export function witnessSuffix(p Project, tt TypeSlot, reads TypeTable, ft FuncSl
 			end 'foreign'
 		end 'param'
 	end 'each'
-	if not foreign 'own'
-		return ""
-	end 'own'
+	if not foreign then return ""
 	return " {witnessLinkWord} {joinNames(paths, sep: ", ")}"
 end 'witnessSuffix'
 
@@ -826,9 +754,7 @@ end 'collectRequirements'
 // declare it (README, "Generics"). Unbound, child binds none of them either.
 export function inheritedBindings(tt TypeSlot, reads TypeTable, child TypeID, bindings TypeIDList, parent TypeID) returns TypeIDList
 	var out = TypeIDList.create(0)
-	if bindings.count() == 0 'unbound'
-		return out
-	end 'unbound'
+	if bindings.count() == 0 then return out
 	let childParams = typeEntry(tt, reads: reads, t: child).typeParams.clone()
 	let parentParams = typeEntry(tt, reads: reads, t: parent).typeParams.clone()
 	for i in 0 upto parentParams.count() 'each'
@@ -851,9 +777,7 @@ end 'inheritedBindings'
 // requirementIndex is the place of the requirement sig among reqs, or none.
 export function requirementIndex(reqs RequirementList, sig FuncID) returns table.Option with Count
 	for i in 0 upto reqs.count() 'each'
-		if reqs[i].sig == sig 'hit'
-			return table.Option.some(i)
-		end 'hit'
+		if reqs[i].sig == sig then return table.Option.some(i)
 	end 'each'
 	return table.Option.none
 end 'requirementIndex'
@@ -869,17 +793,13 @@ end 'requirementSlot'
 // namedCount is how many modules the module names, and namedModule the one at index: the module's own resolution is read
 // in the task's state, another's in the project.
 export function namedCount(p Project, ms ModuleState, module diag.ModuleID) returns Count
-	if module == ms.module 'own'
-		return resolutionOf(p, ms: ms).deps.count()
-	end 'own'
+	if module == ms.module then return resolutionOf(p, ms: ms).deps.count()
 	p.modules[modIndex(module)].tables.requireHeld()
 	return p.resolutions[modIndex(module)].deps.count()
 end 'namedCount'
 
 export function namedModule(p Project, ms ModuleState, module diag.ModuleID, index Count) returns diag.ModuleID
-	if module == ms.module 'own'
-		return resolutionOf(p, ms: ms).deps[index].module
-	end 'own'
+	if module == ms.module then return resolutionOf(p, ms: ms).deps[index].module
 	p.modules[modIndex(module)].tables.requireHeld()
 	return p.resolutions[modIndex(module)].deps[index].module
 end 'namedModule'
@@ -888,17 +808,13 @@ end 'namedModule'
 // another's in the project.
 
 function methodOf(p Project, ms ModuleState, module diag.ModuleID, owner TypeID, name String) returns FuncID
-	if module == ms.module 'own'
-		return methodIn(ms.tables, owner: owner, name: name)
-	end 'own'
+	if module == ms.module then return methodIn(ms.tables, owner: owner, name: name)
 	p.modules[modIndex(module)].tables.requireHeld()
 	return methodIn(p.modules[modIndex(module)].tables, owner: owner, name: name)
 end 'methodOf'
 
 function aliasOf(p Project, ms ModuleState, module diag.ModuleID, owner TypeID, name String, isStatic bool) returns table.Option with DeclRef
-	if module == ms.module 'own'
-		return aliasIn(module, tables: ms.tables, owner: owner, name: name, isStatic: isStatic)
-	end 'own'
+	if module == ms.module then return aliasIn(module, tables: ms.tables, owner: owner, name: name, isStatic: isStatic)
 	p.modules[modIndex(module)].tables.requireHeld()
 	return aliasIn(module, tables: p.modules[modIndex(module)].tables, owner: owner, name: name, isStatic: isStatic)
 end 'aliasOf'
@@ -930,9 +846,7 @@ end 'conformsOf'
 // a parameter of is checked against its own bounds, and so does a capability, which a type has by its parts and which the
 // type's instances are checked for where they are made.
 function conditionsMet(p Project, mutates ms ModuleState, from diag.ModuleID, conditions ParamBoundList, t TypeID) returns bool
-	if conditions.count() == 0 'unconditional'
-		return true
-	end 'unconditional'
+	if conditions.count() == 0 then return true
 	let params = cloneTypeArgs(typeEntry(ms.types, reads: p.types, t: originOf(ms.types, reads: p.types, t: t)).typeParams)
 	let args = typeArgsOf(ms.types, reads: p.types, t: t)
 	for condition in conditions 'each'
@@ -978,31 +892,23 @@ export function extensionHostOf(p Project, from diag.ModuleID, name String) retu
 	var hosts = 0 as Count
 	var host = from
 	for candidate in p.modules 'modules'
-		if not candidate.isLibrary or candidate.id == from 'other'
-			continue 'modules'
-		end 'other'
+		if not candidate.isLibrary or candidate.id == from then continue 'modules'
 		if addsMember(candidate, name: name) 'adds'
 			hosts = try hosts + 1 otherwise panic("extensions: more modules than memory")
 			host = candidate.id
 		end 'adds'
 	end 'modules'
-	if hosts == 1 'one'
-		return table.Option.some(host)
-	end 'one'
+	if hosts == 1 then return table.Option.some(host)
 	return table.Option.none
 end 'extensionHostOf'
 
 // addsMember is whether an extension of the module adds a member of the name.
 function addsMember(m Module, name String) returns bool
 	for decl in m.decls 'decls'
-		if not decl.isExtension() 'other'
-			continue 'decls'
-		end 'other'
+		if not decl.isExtension() then continue 'decls'
 		let names = decl.memberNames()
 		for member in names 'names'
-			if member == name 'hit'
-				return true
-			end 'hit'
+			if member == name then return true
 		end 'names'
 	end 'decls'
 	return false

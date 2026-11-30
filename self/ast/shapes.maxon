@@ -65,9 +65,7 @@ function shapeWordStep(h Count, w Count) returns Count
 end 'shapeWordStep'
 
 function shapeFlagStep(h Count, b bool) returns Count
-	if b 'set'
-		return shapeStep(h, w: 1 as Count)
-	end 'set'
+	if b then return shapeStep(h, w: 1 as Count)
 	return shapeStep(h, w: 0 as Count)
 end 'shapeFlagStep'
 
@@ -82,9 +80,7 @@ end 'shapeTextStep'
 
 function shapeI128Step(h Count, v I128) returns Count
 	let x = shapeWordStep(h, w: v.lo)
-	if v.hi < 0 'negative'
-		return shapeWordStep(shapeStep(x, w: 1 as Count), w: (-(v.hi + 1) as Count))
-	end 'negative'
+	if v.hi < 0 then return shapeWordStep(shapeStep(x, w: 1 as Count), w: (-(v.hi + 1) as Count))
 	return shapeWordStep(shapeStep(x, w: 0 as Count), w: v.hi as Count)
 end 'shapeI128Step'
 
@@ -141,9 +137,7 @@ end 'intRangeWord'
 
 function intRangeUnder(tt TypeSlot, reads TypeTable, word Count, aliasName String, minVal I128, maxVal I128, inferred bool) returns ShapeHit
 	var place as Count
-	if not findShape(tt, reads: reads, word: word, place: place) 'absent'
-		return ShapeHit.absent
-	end 'absent'
+	if not findShape(tt, reads: reads, word: word, place: place) then return ShapeHit.absent
 	let id = shapeID(word)
 	if shapeAt(tt, reads: reads, place: place).kind == TypeKind.intRange and shapeAt(tt, reads: reads, place: place).name == aliasName and shapeAt(tt, reads: reads, place: place).minVal.eq(minVal) and shapeAt(tt, reads: reads, place: place).maxVal.eq(maxVal) and shapeAt(tt, reads: reads, place: place).inferred == inferred 'same'
 		return ShapeHit.same(id, place: place)
@@ -158,9 +152,7 @@ end 'floatRangeWord'
 
 function floatRangeUnder(tt TypeSlot, reads TypeTable, word Count, aliasName String, lo Count, hi Count) returns ShapeHit
 	var place as Count
-	if not findShape(tt, reads: reads, word: word, place: place) 'absent'
-		return ShapeHit.absent
-	end 'absent'
+	if not findShape(tt, reads: reads, word: word, place: place) then return ShapeHit.absent
 	let id = shapeID(word)
 	if shapeAt(tt, reads: reads, place: place).kind == TypeKind.floatRange and shapeAt(tt, reads: reads, place: place).name == aliasName and shapeAt(tt, reads: reads, place: place).minVal.eq(I128.fromCount(lo)) and shapeAt(tt, reads: reads, place: place).maxVal.eq(I128.fromCount(hi)) 'same'
 		return ShapeHit.same(id, place: place)
@@ -174,9 +166,7 @@ end 'constIntWord'
 
 function constIntUnder(tt TypeSlot, reads TypeTable, word Count, val I128) returns ShapeHit
 	var place as Count
-	if not findShape(tt, reads: reads, word: word, place: place) 'absent'
-		return ShapeHit.absent
-	end 'absent'
+	if not findShape(tt, reads: reads, word: word, place: place) then return ShapeHit.absent
 	let id = shapeID(word)
 	if shapeAt(tt, reads: reads, place: place).kind == TypeKind.constInt and shapeAt(tt, reads: reads, place: place).minVal.eq(val) 'same'
 		return ShapeHit.same(id, place: place)
@@ -190,9 +180,7 @@ end 'constFloatWord'
 
 function constFloatUnder(tt TypeSlot, reads TypeTable, word Count, bits Count) returns ShapeHit
 	var place as Count
-	if not findShape(tt, reads: reads, word: word, place: place) 'absent'
-		return ShapeHit.absent
-	end 'absent'
+	if not findShape(tt, reads: reads, word: word, place: place) then return ShapeHit.absent
 	let id = shapeID(word)
 	if shapeAt(tt, reads: reads, place: place).kind == TypeKind.constFloat and shapeAt(tt, reads: reads, place: place).minVal.eq(I128.fromCount(bits)) 'same'
 		return ShapeHit.same(id, place: place)
@@ -214,9 +202,7 @@ end 'instanceWord'
 // instanceUnder looks up the instance of origin at args under word, which a test gives to make two instances clash.
 export function instanceUnder(tt TypeSlot, reads TypeTable, word Count, origin TypeID, args TypeIDList) returns ShapeHit
 	var place as Count
-	if not findShape(tt, reads: reads, word: word, place: place) 'absent'
-		return ShapeHit.absent
-	end 'absent'
+	if not findShape(tt, reads: reads, word: word, place: place) then return ShapeHit.absent
 	let id = shapeID(word)
 	if shapeAt(tt, reads: reads, place: place).origin == origin and shapeAt(tt, reads: reads, place: place).typeArgs.equals(args) 'same'
 		return ShapeHit.same(id, place: place)
@@ -239,9 +225,7 @@ end 'funcOriginWord'
 
 function funcOriginUnder(tt TypeSlot, reads TypeTable, word Count, shape FuncShape) returns ShapeHit
 	var place as Count
-	if not findShape(tt, reads: reads, word: word, place: place) 'absent'
-		return ShapeHit.absent
-	end 'absent'
+	if not findShape(tt, reads: reads, word: word, place: place) then return ShapeHit.absent
 	let id = shapeID(word)
 	if shapeAt(tt, reads: reads, place: place).kind == TypeKind.funcTy and shapeAt(tt, reads: reads, place: place).origin == noType and shapeAt(tt, reads: reads, place: place).paramConvs.equals(shape.convs) and shapeAt(tt, reads: reads, place: place).mutatesCaptures == shape.mutatesCaptures and shapeAt(tt, reads: reads, place: place).brandKey == shape.brand.key 'same'
 		return ShapeHit.same(id, place: place)
@@ -255,9 +239,7 @@ end 'tupleOriginWord'
 
 function tupleOriginUnder(tt TypeSlot, reads TypeTable, word Count, arity Count) returns ShapeHit
 	var place as Count
-	if not findShape(tt, reads: reads, word: word, place: place) 'absent'
-		return ShapeHit.absent
-	end 'absent'
+	if not findShape(tt, reads: reads, word: word, place: place) then return ShapeHit.absent
 	let id = shapeID(word)
 	if shapeAt(tt, reads: reads, place: place).isTuple and shapeAt(tt, reads: reads, place: place).origin == noType and shapeAt(tt, reads: reads, place: place).typeParams.count() == arity 'same'
 		return ShapeHit.same(id, place: place)
@@ -325,18 +307,14 @@ type ShapeIndex
 	// insert records the place of a structure the slot makes, which no slot it reads holds.
 	function insert(mutates self, word Count, place Count)
 		let at = self.room(word)
-		if cells[at] == word 'taken'
-			panic("internal error: the structure of the word {word} is made twice in one slot")
-		end 'taken'
+		if cells[at] == word then panic("internal error: the structure of the word {word} is made twice in one slot")
 		self.fill(at, word: word, place: place)
 	end 'insert'
 
 	// include records the place of a structure of a slot the slot reads, where the index finds it nowhere yet.
 	function include(mutates self, word Count, place Count)
 		let at = self.room(word)
-		if cells[at] != word 'new'
-			self.fill(at, word: word, place: place)
-		end 'new'
+		if cells[at] != word then self.fill(at, word: word, place: place)
 	end 'include'
 
 	// repoint records the place of the slot's own copy of a structure of a slot it reads, which the index may find there.

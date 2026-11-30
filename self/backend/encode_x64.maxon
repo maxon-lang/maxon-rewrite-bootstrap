@@ -31,9 +31,7 @@ end 'encodeX64Function'
 // pads nothing; otherwise it pads before the head of each loop as fitLine says.
 function encodeBlocks(mutates u CodeUnit, fn MirFunction, mutates lay BlockLayout, measure bool)
 	let notes = fn.keepsSpans and not measure
-	if notes 'code'
-		lay.startCode(fn, at: u.asm.pos())
-	end 'code'
+	if notes then lay.startCode(fn, at: u.asm.pos())
 	for _ in 0 upto fn.blocks.count() 'labels'
 		_ = u.asm.newLabel()
 	end 'labels'
@@ -48,25 +46,17 @@ function encodeBlocks(mutates u CodeUnit, fn MirFunction, mutates lay BlockLayou
 		end 'pad'
 		u.asm.bind(b as LabelID)
 		var next = noNextBlock
-		if pos + 1 < lay.order.count() 'follows'
-			next = lay.order[pos + 1] as ir.Index
-		end 'follows'
+		if pos + 1 < lay.order.count() then next = lay.order[pos + 1] as ir.Index
 		var k = fn.blocks[b as Count].first
 		while k < fn.blocks[b as Count].endAt 'instrs'
 			let at = u.asm.pos()
 			let encoded = k
 			k = encodeAt(u, fn: fn, lay: lay, k: k, stop: fn.blocks[b as Count].endAt, next: next)
-			if notes 'rows'
-				noteSpans(u, fn: fn, lay: lay, from: encoded, upTo: k, at: at)
-			end 'rows'
+			if notes then noteSpans(u, fn: fn, lay: lay, from: encoded, upTo: k, at: at)
 		end 'instrs'
-		if notes 'end'
-			lay.codeEnd[b as Count] = u.asm.pos()
-		end 'end'
+		if notes then lay.codeEnd[b as Count] = u.asm.pos()
 	end 'blocks'
-	if measure 'end'
-		lay.starts.push(u.sectionOffset())
-	end 'end'
+	if measure then lay.starts.push(u.sectionOffset())
 end 'encodeBlocks'
 
 // noNextBlock is the block after the last one laid out, which no branch goes to.
@@ -77,9 +67,7 @@ let noNextBlock = -1 as ir.Index
 // one branch the other way, and a copy and the addition of a constant to it, whose flags nothing reads, become one lea.
 function encodeAt(mutates u CodeUnit, fn MirFunction, lay BlockLayout, k Count, stop Count, next ir.Index) returns Count
 	let after = nextCount(k)
-	if isEdgeJump(fn.instrs[k]) and lay.goesTo(fn, edge: refIndex(fn.instrs[k]), b: next) 'fallsThrough'
-		return after
-	end 'fallsThrough'
+	if isEdgeJump(fn.instrs[k]) and lay.goesTo(fn, edge: refIndex(fn.instrs[k]), b: next) then return after
 	if after < stop 'pair'
 		if isEdgeBranch(fn.instrs[k]) and isEdgeJump(fn.instrs[after]) and lay.goesTo(fn, edge: refIndex(fn.instrs[k]), b: next) 'overJump'
 			encodeJccRel32(u.asm.code, cond: negated(fn.instrs[k].cond), rel: 0)
@@ -143,9 +131,7 @@ end 'encodeMachineInstr'
 // encodeCopy moves a register to another of its class: an xmm register whole, so the copy depends on nothing its target
 // held.
 function encodeCopy(mutates u CodeUnit, x MInstr)
-	if x.a == x.b 'same'
-		return
-	end 'same'
+	if x.a == x.b then return
 	match classOfNumber(x64Arch, number: physicalNumber(x.a)) 'class'
 		gpr then encodeMovRegReg(u.asm.code, dest: generalRegister(x.a), src: generalRegister(x.b))
 		xmm then encodeMovapsRegReg(u.asm.code, dest: vectorRegister(x.a), src: vectorRegister(x.b))
@@ -172,9 +158,7 @@ end 'encodeReload'
 // operandRegister is register operand i of a form as its encoder takes it, of the class the form names it, or rax for
 // one the form does not have, which its encoder does not read.
 function operandRegister(x MInstr, index Count, count Count) returns X64Register
-	if index >= count 'absent'
-		return X64Register.rax
-	end 'absent'
+	if index >= count then return X64Register.rax
 	let r = operandAt(x, index: index)
 	return match operandClass(x.form, index: index) 'class'
 		gpr gives generalRegister(r)
@@ -233,12 +217,8 @@ function encodeFrameSetup(mutates u CodeUnit, fn MirFunction, framed bool)
 			encodeStoreBaseDispReg(u.asm.code, base: X64Register.rsp, disp: 0, src: X64Register.rax)
 			frame = frame - machinePageSize
 		end 'pages'
-		if frame > 0 'rest'
-			encodeSubRegImm(u.asm.code, dest: X64Register.rsp, imm: imm32Of(frame))
-		end 'rest'
-		if probes 'last'
-			encodeStoreBaseDispReg(u.asm.code, base: X64Register.rsp, disp: 0, src: X64Register.rax)
-		end 'last'
+		if frame > 0 then encodeSubRegImm(u.asm.code, dest: X64Register.rsp, imm: imm32Of(frame))
+		if probes then encodeStoreBaseDispReg(u.asm.code, base: X64Register.rsp, disp: 0, src: X64Register.rax)
 	end 'frame'
 	for r in 0 upto x64FirstVector 'saved'
 		if maskHas(fn.savedRegs, number: regNumOfCount(r)) 'save'
@@ -258,9 +238,7 @@ end 'encodeFrameSetup'
 // registers it saves, and the general registers it pushes.
 function x64FrameSize(fn MirFunction, framed bool) returns Count
 	let saved = try maskCount(fn.savedRegs and classMask(x64Arch, class: RegClass.gpr)) * wordBytes otherwise panic("backend: a frame past memory")
-	if not framed 'leaf'
-		return saved
-	end 'leaf'
+	if not framed then return saved
 	return try wordBytes + alignUp(fn.frameBytes() + savedVectorBytes(fn) + saved, alignment: x64StackAlignment) otherwise panic("backend: a frame past memory")
 end 'x64FrameSize'
 
@@ -281,24 +259,18 @@ function encodeFrameTeardown(mutates u CodeUnit, fn MirFunction, framed bool)
 			encodePopReg(u.asm.code, reg: x64RegisterOf(regNumOfCount(r)))
 		end 'restore'
 	end 'saved'
-	if framed 'frame'
-		encodeLeave(u.asm.code)
-	end 'frame'
+	if framed then encodeLeave(u.asm.code)
 end 'encodeFrameTeardown'
 
 // needsFrame is whether a function needs a frame of its own: it has slots or spills, which are addressed from rbp, or it
 // calls, which needs rsp aligned, or it names rbp or rsp itself. Otherwise it is a leaf that keeps only the callee-saved
 // registers it was given.
 function needsFrame(fn MirFunction) returns bool
-	if fn.slotsGiven() > 0 or (fn.savedRegs and classMask(x64Arch, class: RegClass.xmm)) != 0 'slots'
-		return true
-	end 'slots'
+	if fn.slotsGiven() > 0 or (fn.savedRegs and classMask(x64Arch, class: RegClass.xmm)) != 0 then return true
 	let fp = x64PhysReg(rbp)
 	let sp = x64PhysReg(rsp)
 	for k in 0 upto fn.instrs.count() 'instrs'
-		if usesFrame(fn.instrs[k], fp: fp, sp: sp) 'uses'
-			return true
-		end 'uses'
+		if usesFrame(fn.instrs[k], fp: fp, sp: sp) then return true
 	end 'instrs'
 	return false
 end 'needsFrame'
@@ -321,9 +293,7 @@ end 'usesFrame'
 function namesFrame(x MInstr, fp MReg, other MReg) returns bool
 	for i in 0 upto operandCount(x) 'operands'
 		let r = operandAt(x, index: i)
-		if r == fp or r == other 'frame'
-			return true
-		end 'frame'
+		if r == fp or r == other then return true
 	end 'operands'
 	return false
 end 'namesFrame'

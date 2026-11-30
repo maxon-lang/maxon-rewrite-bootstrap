@@ -9,9 +9,7 @@ function loadParsed(path String, mutates errs diag.ErrorList) returns ast.Projec
 		some(pv) gives pv
 		none panic("{path}: cannot be loaded")
 	end 'pr'
-	if errs.count() > 0 'le'
-		panic("{path}: load error {errs[0].format()}")
-	end 'le'
+	if errs.count() > 0 then panic("{path}: load error {errs[0].format()}")
 	return p
 end 'loadParsed'
 
@@ -38,9 +36,7 @@ function expectDeclareError(path String, code String, line Count, col Count)
 	var p = loadParsed(path, errs: errs)
 	_ = declareProject(p, errs: errs)
 	ast.locateAllErrors(p.modules, errs: errs)
-	if errs.count() != 1 'count'
-		panic("{path}: expected the one error {code}, got {errs.count()}")
-	end 'count'
+	if errs.count() != 1 then panic("{path}: expected the one error {code}, got {errs.count()}")
 	if errs[0].code != code or errs[0].line != line or errs[0].col != col 'where'
 		panic("{path}: expected {code} at {line}:{col}, got {errs[0].format()}")
 	end 'where'

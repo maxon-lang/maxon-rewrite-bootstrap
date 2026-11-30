@@ -93,9 +93,7 @@ export type DebugEngine
 	// trapAt is the index of the trap at an offset, or none.
 	function trapAt(offset Count) returns table.Option with Count
 		for i in 0 upto traps.count() 'traps'
-			if traps[i].offset == offset 'found'
-				return table.Option.some(i)
-			end 'found'
+			if traps[i].offset == offset then return table.Option.some(i)
 		end 'traps'
 		return table.Option.none
 	end 'trapAt'
@@ -115,12 +113,8 @@ export type DebugEngine
 		end 'already'
 		let address = plus(textBase, by: offset)
 		let original = host.readMemory(address, count: 1)
-		if not original.isSome() 'unread'
-			return false
-		end 'unread'
-		if not host.writeMemory(address, bytes: trapBytes()) 'unwritable'
-			return false
-		end 'unwritable'
+		if not original.isSome() then return false
+		if not host.writeMemory(address, bytes: trapBytes()) then return false
 		traps.push(Trap.make(offset, saved: original.unwrap()[0], temporary: temporary))
 		return true
 	end 'plant'
@@ -129,18 +123,14 @@ export type DebugEngine
 	// holds it.
 	export function lift(mutates self, offset Count, temporary bool) returns bool
 		let held = self.trapAt(offset)
-		if not held.isSome() 'none'
-			return false
-		end 'none'
+		if not held.isSome() then return false
 		let i = held.unwrap()
 		if temporary 'temp'
 			traps[i].temporary = false
 		end 'temp' else 'user'
 			traps[i].user = false
 		end 'user'
-		if traps[i].user or traps[i].temporary 'still'
-			return true
-		end 'still'
+		if traps[i].user or traps[i].temporary then return true
 		var original = ByteArray.create(0)
 		original.push(traps[i].saved)
 		_ = host.writeMemory(plus(textBase, by: offset), bytes: original)
@@ -152,9 +142,7 @@ export type DebugEngine
 	export function clearEveryBreakpoint(mutates self)
 		var standing = CountList.create(0)
 		for i in 0 upto traps.count() 'traps'
-			if traps[i].user 'user'
-				standing.push(traps[i].offset)
-			end 'user'
+			if traps[i].user then standing.push(traps[i].offset)
 		end 'traps'
 		for i in 0 upto standing.count() 'lift'
 			_ = self.lift(standing[i], temporary: false)
@@ -205,9 +193,7 @@ export type DebugEngine
 			outcome = self.classify(event)
 			waiting = outcomeThread(outcome) != t and outcomeReason(outcome) == breakpointReason and self.putBack(outcomeThread(outcome), address: outcomeAddress(outcome))
 		end 'events'
-		if standing and not host.ended 'replant'
-			_ = host.writeMemory(pc, bytes: trapBytes())
-		end 'replant'
+		if standing and not host.ended then _ = host.writeMemory(pc, bytes: trapBytes())
 		host.letOthersGo()
 		return outcome
 	end 'stepInstruction'
@@ -215,9 +201,7 @@ export type DebugEngine
 	// putBack puts a thread that stopped at a trap back on it, to stop there again when it next runs, and says whether it
 	// did, so the wait goes on.
 	function putBack(st Count, address Count) returns bool
-		if not self.trapAt(minus(address, by: textBase)).isSome() 'notOurs'
-			return false
-		end 'notOurs'
+		if not self.trapAt(minus(address, by: textBase)).isSome() then return false
 		return host.setProgramCounter(st, address: address)
 	end 'putBack'
 
@@ -259,9 +243,7 @@ export type DebugEngine
 		var t = thread
 		while true 'run'
 			let first = self.stepOffTrap(t)
-			if first.isSome() 'stoppedOff'
-				return first.unwrap()
-			end 'stoppedOff'
+			if first.isSome() then return first.unwrap()
 			self.releaseFault()
 			let event = host.wait(budgetMs)
 			let outcome = self.classify(event)
@@ -279,26 +261,18 @@ export type DebugEngine
 			some(c) gives contextProgramCounter(c)
 			none gives 0
 		end 'read'
-		if not self.trapAt(minus(pc, by: textBase)).isSome() 'free'
-			return table.Option.none
-		end 'free'
+		if not self.trapAt(minus(pc, by: textBase)).isSome() then return table.Option.none
 		let outcome = self.stepInstruction(t)
-		if outcomeReason(outcome) == stepReason 'stepped'
-			return table.Option.none
-		end 'stepped'
+		if outcomeReason(outcome) == stepReason then return table.Option.none
 		return table.Option.some(outcome)
 	end 'stepOffTrap'
 
 	// isPassedReturnPoint is whether a stop is the return point reached by another frame than the step's, which the run
 	// goes on from; no breakpoint stands there.
 	function isPassedReturnPoint(st Count, why String, address Count) returns bool
-		if why != breakpointReason or returnSp == 0 'notReturn'
-			return false
-		end 'notReturn'
+		if why != breakpointReason or returnSp == 0 then return false
 		let offset = minus(address, by: textBase)
-		if offset != returnOffset or self.isUserTrap(offset) 'notReturn'
-			return false
-		end 'notReturn'
+		if offset != returnOffset or self.isUserTrap(offset) then return false
 		return self.stackPointerOf(st) != returnSp
 	end 'isPassedReturnPoint'
 
@@ -393,9 +367,7 @@ export type DebugEngine
 			return DebugReply.failed("'finish' needs a caller frame, and the stop is in the outermost frame")
 		end 'outermost'
 		let back = returnOf(host, reader: reader, textBase: textBase, frame: frames[0])
-		if not back.isSome() 'unwalkable'
-			return DebugReply.failed("the stopped frame's return cannot be found")
-		end 'unwalkable'
+		if not back.isSome() then return DebugReply.failed("the stopped frame's return cannot be found")
 		let r = back.unwrap()
 		let outcome = self.runToReturn(r.address, sp: r.sp)
 		return self.settle(outcome)
@@ -416,9 +388,7 @@ export type DebugEngine
 			some(c) gives c
 			none gives ByteArray.create(0)
 		end 'read'
-		if startContext.count() == 0 'unread'
-			return DebugReply.failed("the stopped thread's registers cannot be read")
-		end 'unread'
+		if startContext.count() == 0 then return DebugReply.failed("the stopped thread's registers cannot be read")
 		let startOffset = minus(contextProgramCounter(startContext), by: textBase)
 		let start = positionOf(reader, offset: startOffset)
 		let startDepth = siteDepth(reader, offset: startOffset)
@@ -426,9 +396,7 @@ export type DebugEngine
 		var frameTop = 0 as Count
 		if frames.count() > 0 'framed'
 			let back = returnOf(host, reader: reader, textBase: textBase, frame: frames[0])
-			if back.isSome() 'known'
-				frameTop = back.unwrap().sp
-			end 'known'
+			if back.isSome() then frameTop = back.unwrap().sp
 		end 'framed'
 		let deadline = plus(Clock.nowNanos() as Count, by: try budgetMs * nanosPerMilli otherwise budgetMs)
 		var left = false
@@ -439,9 +407,7 @@ export type DebugEngine
 			let beforePc = self.programCounter()
 			let t = thread
 			let outcome = self.stepInstruction(t)
-			if outcomeReason(outcome) != stepReason or outcomeThread(outcome) != t 'stop'
-				return self.settle(outcome)
-			end 'stop'
+			if outcomeReason(outcome) != stepReason or outcomeThread(outcome) != t then return self.settle(outcome)
 			let sp = self.stackPointerOf(thread)
 			let pc = self.programCounter()
 			let offset = minus(pc, by: textBase)
@@ -455,9 +421,7 @@ export type DebugEngine
 				end 'stepIn' else 'runOver'
 					let ret = host.readWord(sp)
 					let arrival = self.runToReturn(ret.unwrap(), sp: plus(sp, by: wordBytes))
-					if not isArrival(arrival) 'interrupted'
-						return self.settle(arrival)
-					end 'interrupted'
+					if not isArrival(arrival) then return self.settle(arrival)
 					thread = outcomeThread(arrival)
 					continue 'instructions'
 				end 'runOver'
@@ -476,14 +440,10 @@ export type DebugEngine
 				return self.resume()
 			end 'returned'
 			let here = positionOf(reader, offset: offset)
-			if here.line != start.line or here.file != start.file 'otherLine'
-				left = true
-			end 'otherLine'
+			if here.line != start.line or here.file != start.file then left = true
 			if isLineEntry(reader, offset: offset) and (left or here.line != start.line) 'entry'
 				let depth = siteDepth(reader, offset: offset)
-				if into or depth <= startDepth 'stops'
-					return self.settle(Outcome.arrived(thread))
-				end 'stops'
+				if into or depth <= startDepth then return self.settle(Outcome.arrived(thread))
 			end 'entry'
 		end 'instructions'
 		failedSession = true
@@ -494,9 +454,7 @@ export type DebugEngine
 	// instruction pushed it, so it was a call.
 	function calledFrom(before Count, sp Count) returns bool
 		let pushed = host.readWord(sp)
-		if not pushed.isSome() 'unread'
-			return false
-		end 'unread'
+		if not pushed.isSome() then return false
 		let ret = pushed.unwrap()
 		return ret > before and ret <= plus(before, by: longestInstruction)
 	end 'calledFrom'
@@ -519,9 +477,7 @@ export type DebugEngine
 
 	// terminate ends the program at the session's end, waiting for its end so that nothing is left running.
 	export function terminate(mutates self)
-		if state == ProgramState.ended 'gone'
-			return
-		end 'gone'
+		if state == ProgramState.ended then return
 		host.letOthersGo()
 		host.terminate()
 		var waiting = true
@@ -600,17 +556,9 @@ let integerOverflow = 0xC0000095 as Count
 
 // faultText is a fault as maxon's stop names it.
 export function faultText(code Count) returns String
-	if code == accessViolation 'access'
-		return "nil pointer or invalid memory access"
-	end 'access'
-	if code == stackOverflow 'overflow'
-		return "stack overflow"
-	end 'overflow'
-	if code == integerDivideByZero 'divide'
-		return "integer divide by zero"
-	end 'divide'
-	if code == integerOverflow 'integerOverflow'
-		return "integer overflow"
-	end 'integerOverflow'
+	if code == accessViolation then return "nil pointer or invalid memory access"
+	if code == stackOverflow then return "stack overflow"
+	if code == integerDivideByZero then return "integer divide by zero"
+	if code == integerOverflow then return "integer overflow"
 	return "hardware fault {hexWord(code)}"
 end 'faultText'

@@ -234,17 +234,13 @@ export type Colourer
 		if reuses(fn.instrs[k]) and isVirtual(fn.instrs[k].a) and isVirtual(fn.instrs[k].b) 'reuse'
 			self.pair(fn.instrs[k].a, b: fn.instrs[k].b)
 		end 'reuse'
-		if fn.instrs[k].ref != MRef.edge 'plain'
-			return
-		end 'plain'
+		if fn.instrs[k].ref != MRef.edge then return
 		let edge = refIndex(fn.instrs[k])
 		let target = fn.edges[edge].target as Count
 		for i in 0 upto fn.edges[edge].argCount 'args'
 			let arg = fn.edgeArgs[addCounts(fn.edges[edge].args, b: i)]
 			let param = fn.blockParams[addCounts(fn.blocks[target].params, b: i)]
-			if isVirtual(arg) 'virtual'
-				self.pair(arg, b: param)
-			end 'virtual'
+			if isVirtual(arg) then self.pair(arg, b: param)
 		end 'args'
 	end 'hintTarget'
 
@@ -256,18 +252,14 @@ export type Colourer
 	end 'pair'
 
 	function setLive(mutates self, v Count)
-		if live[v] 'already'
-			return
-		end 'already'
+		if live[v] then return
 		live[v] = true
 		livePos[v] = liveList.count()
 		liveList.push(v)
 	end 'setLive'
 
 	function clearLive(mutates self, v Count)
-		if not live[v] 'already'
-			return
-		end 'already'
+		if not live[v] then return
 		live[v] = false
 		let at = livePos[v]
 		let last = try liveList.pop() otherwise panic("backend: an empty live set")
@@ -413,13 +405,9 @@ export type Colourer
 	end 'isAtRisk'
 
 	function flag(mutates self, v Count)
-		if not self.isDisplaced(v) and not self.isAtRisk(v) 'calm'
-			return
-		end 'calm'
+		if not self.isDisplaced(v) and not self.isAtRisk(v) then return
 		for i in 0 upto flagged.count() 'flagged'
-			if flagged[i] == v 'known'
-				return
-			end 'known'
+			if flagged[i] == v then return
 		end 'flagged'
 		flagged.push(v)
 	end 'flag'
@@ -473,9 +461,7 @@ export type Colourer
 		var left = 0 as Count
 		for p in 0 upto fn.blocks[b].paramCount 'count'
 			let v = vregIndex(fn.blockParams[addCounts(fn.blocks[b].params, b: p)])
-			if lv.useStart[v] != lv.useStart[nextCount(v)] 'used'
-				left = nextCount(left)
-			end 'used'
+			if lv.useStart[v] != lv.useStart[nextCount(v)] then left = nextCount(left)
 		end 'count'
 		var room = 0 as Count
 		while left > 0 'levels'
@@ -509,9 +495,7 @@ export type Colourer
 			return
 		end 'opens'
 		if flagged.count() > 0 'flagged'
-			if fn.instrs[k].ref == MRef.edge 'branch'
-				self.reconcile(fn, b: b, k: k)
-			end 'branch'
+			if fn.instrs[k].ref == MRef.edge then self.reconcile(fn, b: b, k: k)
 			self.relocate(fn, b: b, k: k)
 		end 'flagged'
 		ops.load(lv, k: k)
@@ -521,9 +505,7 @@ export type Colourer
 		end 'uses'
 		for e in dieStart[k] upto dieStart[nextCount(k)] 'dying'
 			let v = dieList[e]
-			if not self.definedAt(v, k: k) 'used'
-				self.retire(v, k: k)
-			end 'used'
+			if not self.definedAt(v, k: k) then self.retire(v, k: k)
 		end 'dying'
 		throughAt[k] = busy or physBefore[k] or physAfter[k]
 		for d in 0 upto ops.writeLen 'defs'
@@ -536,17 +518,13 @@ export type Colourer
 		end 'defs'
 		for e in dieStart[k] upto dieStart[nextCount(k)] 'deadDefs'
 			let v = dieList[e]
-			if self.definedAt(v, k: k) 'dead'
-				self.retire(v, k: k)
-			end 'dead'
+			if self.definedAt(v, k: k) then self.retire(v, k: k)
 		end 'deadDefs'
 	end 'step'
 
 	function definedAt(v Count, k Count) returns bool
 		for d in 0 upto ops.writeLen 'defs'
-			if vregIndex(ops.writes[d]) == v 'found'
-				return true
-			end 'found'
+			if vregIndex(ops.writes[d]) == v then return true
 		end 'defs'
 		return false
 	end 'definedAt'
@@ -606,9 +584,7 @@ export type Colourer
 	// of its own and starts in a window in that register, which spilling counted as the one the definition shares.
 	function colourReuse(mutates self, mutates fn MirFunction, v Count, b Count, k Count, useMask RegMask)
 		let operand = vregIndex(fn.instrs[k].b)
-		if self.takeDying(fn, v: v, k: k, operand: operand) 'shared'
-			return
-		end 'shared'
+		if self.takeDying(fn, v: v, k: k, operand: operand) then return
 		if commutes(fn.instrs[k]) and isVirtual(fn.instrs[k].c) 'commutes'
 			if self.takeDying(fn, v: v, k: k, operand: vregIndex(fn.instrs[k].c)) 'swapped'
 				commuted[k] = true
@@ -676,9 +652,7 @@ export type Colourer
 	function bracketMask(v Count, k Count) returns RegMask
 		var mask = 0 as RegMask
 		for i in 0 upto openValue.count() 'open'
-			if not self.dies(v) or deathAt[v] > openEnd[i] 'past'
-				mask = mask or maskOfCount(openReg[i])
-			end 'past'
+			if not self.dies(v) or deathAt[v] > openEnd[i] then mask = mask or maskOfCount(openReg[i])
 		end 'open'
 		return mask
 	end 'bracketMask'
@@ -694,9 +668,7 @@ export type Colourer
 			free = self.repair(fn, v: v, b: b, k: k, want: want, reads: reads)
 		end 'stuck'
 		if free == 0 'elsewhere'
-			if operand != noDef and self.takeDyingAtRisk(v, k: k, operand: countOfIndex(operand)) 'reused'
-				return
-			end 'reused'
+			if operand != noDef and self.takeDyingAtRisk(v, k: k, operand: countOfIndex(operand)) then return
 			self.homeElsewhere(fn, v: v, b: b, k: k, avail: avail, atEntry: atEntry)
 			return
 		end 'elsewhere'
@@ -716,12 +688,8 @@ export type Colourer
 		let lent = self.bracketMask(v, k: k)
 		let unclaimed = allocatable(arch, class: class) and not (homes and not self.lentMask())
 		var pick = unclaimed and not forbid[v] and not lent
-		if pick == 0 'risky'
-			pick = unclaimed and not lent
-		end 'risky'
-		if pick == 0 'lent'
-			pick = unclaimed
-		end 'lent'
+		if pick == 0 then pick = unclaimed and not lent
+		if pick == 0 then pick = unclaimed
 		if pick == 0 'none'
 			panic("backend: virtual register {vregAt(v)} has no home at instruction {k}: more values are live there than its class has registers (homes {homes}, busy {busy}), which spilling rules out")
 		end 'none'
@@ -734,9 +702,7 @@ export type Colourer
 			self.occupy(v, r: h)
 		end 'home' else 'window'
 			var start = suits and not homes
-			if start == 0 'claimed'
-				start = suits
-			end 'claimed'
+			if start == 0 then start = suits
 			if start == 0 'none'
 				panic("backend: virtual register {vregAt(v)} has no free register at instruction {k}, which spilling rules out")
 			end 'none'
@@ -750,29 +716,19 @@ export type Colourer
 	// choose is the register v takes of the free ones: its fixed register, a partner's register, a partner's fixed
 	// register, then the lowest caller-saved one that the values defined in its life do not want.
 	function choose(v Count, free RegMask) returns Count
-		if (hint[v] and free) != 0 'fixed'
-			return lowestRegister(hint[v] and free)
-		end 'fixed'
+		if (hint[v] and free) != 0 then return lowestRegister(hint[v] and free)
 		for e in partnerStart[v] upto partnerStart[nextCount(v)] 'partners'
 			let p = partnerList[e]
-			if coloured[p] and (free and maskOfCount(reg[p])) != 0 'partner'
-				return reg[p]
-			end 'partner'
+			if coloured[p] and (free and maskOfCount(reg[p])) != 0 then return reg[p]
 		end 'partners'
 		for e in partnerStart[v] upto partnerStart[nextCount(v)] 'partnerHints'
 			let p = partnerList[e]
-			if (hint[p] and free) != 0 'partnerFixed'
-				return lowestRegister(hint[p] and free)
-			end 'partnerFixed'
+			if (hint[p] and free) != 0 then return lowestRegister(hint[p] and free)
 		end 'partnerHints'
 		var pref = free and callerSaved
-		if pref == 0 'calleeSaved'
-			pref = free
-		end 'calleeSaved'
+		if pref == 0 then pref = free
 		let calm = pref and not contested[v]
-		if calm != 0 'calm'
-			return lowestRegister(calm)
-		end 'calm'
+		if calm != 0 then return lowestRegister(calm)
 		return lowestRegister(pref)
 	end 'choose'
 
@@ -784,9 +740,7 @@ export type Colourer
 		while r < firstVirtual as Count 'registers'
 			let bit = maskOfCount(r)
 			if (homes and bit) != 0 and (lent and bit) == 0 'home'
-				if (busy and bit) == 0 or homeless[holder[r]] or reg[holder[r]] != r 'away'
-					foreign = foreign or bit
-				end 'away'
+				if (busy and bit) == 0 or homeless[holder[r]] or reg[holder[r]] != r then foreign = foreign or bit
 			end 'home'
 			r = nextCount(r)
 		end 'registers'
@@ -806,9 +760,7 @@ export type Colourer
 		queue.clear()
 		var r = 0 as Count
 		while r < firstVirtual as Count 'roots'
-			if maskHas(roots, number: regNumOfCount(r)) 'root'
-				queue.push(r)
-			end 'root'
+			if maskHas(roots, number: regNumOfCount(r)) then queue.push(r)
 			r = nextCount(r)
 		end 'roots'
 		var head = 0 as Count
@@ -823,9 +775,7 @@ export type Colourer
 				break 'search'
 			end 'free'
 			let w = holder[current]
-			if not self.movable(w, k: k) 'fixed'
-				continue 'search'
-			end 'fixed'
+			if not self.movable(w, k: k) then continue 'search'
 			let next = allocatable(arch, class: fn.classes[w]) and not self.windowMask(w, k: k) and not self.bracketMask(w, k: k) and not reads and not seen and not foreign
 			var s = 0 as Count
 			while s < firstVirtual as Count 'next'
@@ -837,9 +787,7 @@ export type Colourer
 				s = nextCount(s)
 			end 'next'
 		end 'search'
-		if not found 'hall'
-			return 0
-		end 'hall'
+		if not found then return 0
 		while not maskHas(roots, number: regNumOfCount(at)) 'moves'
 			let from = parent[at]
 			let w = holder[from]
@@ -893,17 +841,13 @@ export type Colourer
 		var through = busy or keep
 		for i in 0 upto flagged.count() 'flagged'
 			let w = flagged[i]
-			if not self.isPlaced(w) 'away'
-				continue 'flagged'
-			end 'away'
+			if not self.isPlaced(w) then continue 'flagged'
 			let r = loc[w]
 			if maskHas(physBefore[k], number: regNumOfCount(r)) or (not self.dyingAt(w, k: k) and maskHas(keep, number: regNumOfCount(r))) 'conflict'
 				moveValue.push(w)
 			end 'conflict'
 		end 'flagged'
-		if moveValue.count() == 0 'none'
-			return
-		end 'none'
+		if moveValue.count() == 0 then return
 		let moving = moveValue.count()
 		for j in 0 upto moving 'moves'
 			let w = moveValue[j]
@@ -911,12 +855,8 @@ export type Colourer
 			let room = allocatable(arch, class: fn.classes[w]) and not busy and not keep and not lent
 			if room != 0 'free'
 				var pick = room and not homes and not forbid[w]
-				if pick == 0 'claimed'
-					pick = room and not homes
-				end 'claimed'
-				if pick == 0 'any'
-					pick = room
-				end 'any'
+				if pick == 0 then pick = room and not homes
+				if pick == 0 then pick = room
 				self.moveInto(w, r: lowestRegister(pick))
 				continue 'moves'
 			end 'free'
@@ -980,9 +920,7 @@ export type Colourer
 
 	function isMoving(v Count) returns bool
 		for i in 0 upto moveValue.count() 'moving'
-			if moveValue[i] == v 'found'
-				return true
-			end 'found'
+			if moveValue[i] == v then return true
 		end 'moving'
 		return false
 	end 'isMoving'
@@ -1004,9 +942,7 @@ export type Colourer
 				self.vacate(from)
 			end 'away'
 		end 'flagged'
-		if moveValue.count() == 0 'none'
-			return
-		end 'none'
+		if moveValue.count() == 0 then return
 		let returning = moveValue.count()
 		for j in 0 upto returning 'home'
 			let w = moveValue[j]
@@ -1065,9 +1001,7 @@ export type Colourer
 
 	// closeWindow ends w's open window, if it has one, before the instruction at stop.
 	function closeWindow(mutates self, w Count, stop Count)
-		if openWin[w] == noDef 'none'
-			return
-		end 'none'
+		if openWin[w] == noDef then return
 		winTo[countOfIndex(openWin[w])] = stop
 		openWin[w] = noDef
 	end 'closeWindow'
@@ -1087,21 +1021,15 @@ export type Colourer
 		var w = winFirst[v]
 		while w != noDef 'windows'
 			let i = countOfIndex(w)
-			if winBlock[i] == b and winFrom[i] <= k and k < winTo[i] 'inside'
-				return winReg[i]
-			end 'inside'
+			if winBlock[i] == b and winFrom[i] <= k and k < winTo[i] then return winReg[i]
 			w = winNext[i]
 		end 'windows'
-		if not coloured[v] 'none'
-			panic("backend: virtual register {vregAt(v)} is read but has no register")
-		end 'none'
+		if not coloured[v] then panic("backend: virtual register {vregAt(v)} is read but has no register")
 		return reg[v]
 	end 'locAt'
 
 	function physAt(r MReg, b Count, k Count) returns MReg
-		if isVirtual(r) 'virtual'
-			return physOfCount(self.locAt(vregIndex(r), b: b, k: k))
-		end 'virtual'
+		if isVirtual(r) then return physOfCount(self.locAt(vregIndex(r), b: b, k: k))
 		return r
 	end 'physAt'
 
@@ -1145,9 +1073,7 @@ export type Colourer
 		if fn.keepsSpans 'spans'
 			var spans = ir.SpanList.filled(emitted.count(), value: ir.noSpan)
 			for k in 0 upto n 'kept'
-				if outSelf[k] != noDef 'placed'
-					spans[countOfIndex(outSelf[k])] = fn.spans[k]
-				end 'placed'
+				if outSelf[k] != noDef then spans[countOfIndex(outSelf[k])] = fn.spans[k]
 			end 'kept'
 			fn.spans = spans
 		end 'spans'
@@ -1222,9 +1148,7 @@ export type Colourer
 		for i in 0 upto copyCount(origInstrs[k]) 'pairs'
 			let at = addCounts(start, b: i)
 			let dst = fn.copies[at].dst
-			if isVirtual(dst) and not coloured[vregIndex(dst)] 'dead'
-				continue 'pairs'
-			end 'dead'
+			if isVirtual(dst) and not coloured[vregIndex(dst)] then continue 'pairs'
 			dsts.push(countOfMReg(self.physAt(dst, b: b, k: k)))
 			srcs.push(countOfMReg(self.physAt(fn.copies[at].src, b: b, k: k)))
 		end 'pairs'
@@ -1239,9 +1163,7 @@ export type Colourer
 		var srcs = CountList.create(0)
 		for i in 0 upto fn.edges[edge].argCount 'args'
 			let param = vregIndex(fn.blockParams[addCounts(fn.blocks[target].params, b: i)])
-			if not coloured[param] 'dead'
-				continue 'args'
-			end 'dead'
+			if not coloured[param] then continue 'args'
 			dsts.push(reg[param])
 			srcs.push(countOfMReg(self.physAt(fn.edgeArgs[addCounts(fn.edges[edge].args, b: i)], b: b, k: k)))
 		end 'args'
@@ -1262,9 +1184,7 @@ export type Colourer
 					used = used or maskOfMReg(fn.instrs[k].a)
 				end 'defines'
 			end 'writes'
-			if fn.instrs[k].kind == MKind.target 'fixed'
-				used = used or formWrites(fn.instrs[k].form)
-			end 'fixed'
+			if fn.instrs[k].kind == MKind.target then used = used or formWrites(fn.instrs[k].form)
 		end 'instrs'
 		return used and calleeSaved and not reservedMask(arch)
 	end 'savedRegisters'
@@ -1293,20 +1213,14 @@ end 'countOfMReg'
 
 // maskOfMReg is the register a physical operand names, as a mask, or none for an operand that is absent.
 function maskOfMReg(r MReg) returns RegMask
-	if isPhysical(r) 'physical'
-		return regBit(physicalNumber(r))
-	end 'physical'
-	if r == noMReg or isVirtual(r) 'none'
-		return 0
-	end 'none'
+	if isPhysical(r) then return regBit(physicalNumber(r))
+	if r == noMReg or isVirtual(r) then return 0
 	panic("backend: an operand that is neither a register nor absent")
 end 'maskOfMReg'
 
 // lowestRegister is the lowest-numbered register of a mask that holds one.
 function lowestRegister(mask RegMask) returns Count
-	if mask == 0 'empty'
-		panic("backend: the lowest register of an empty mask")
-	end 'empty'
+	if mask == 0 then panic("backend: the lowest register of an empty mask")
 	var m = mask
 	var r = 0 as Count
 	while (m and 1) == 0 'registers'
@@ -1355,17 +1269,13 @@ export type Allocator
 		end 'refused'
 		if verifies 'pressure'
 			let problems = verifyPressureUnder(fn, convs: spiller.convs)
-			if problems.count() > 0 'broken'
-				panic("backend: {fn.symbol} is spilled wrong: {problems[0]}")
-			end 'broken'
+			if problems.count() > 0 then panic("backend: {fn.symbol} is spilled wrong: {problems[0]}")
 			spiller.clock.lap(EmitPhase.verification)
 		end 'pressure'
 		_ = colourFunction(fn, s: spiller, c: colourer)
 		if verifies 'colouring'
 			let wrong = checkColouring(fn, s: spiller, c: colourer)
-			if wrong.count() > 0 'broken'
-				panic("backend: {fn.symbol} is coloured wrong: {wrong[0]}")
-			end 'broken'
+			if wrong.count() > 0 then panic("backend: {fn.symbol} is coloured wrong: {wrong[0]}")
 			spiller.clock.lap(EmitPhase.verification)
 		end 'colouring'
 		return PressureRefusalList.create(0)

@@ -25,20 +25,14 @@ type LineInput
 	function next(mutates self) returns table.Option with String
 		while true 'lines'
 			for i in 0 upto backlog.count() 'scan'
-				if backlog[i] == lineFeed 'found'
-					return table.Option.some(self.take(i, skipping: 1))
-				end 'found'
+				if backlog[i] == lineFeed then return table.Option.some(self.take(i, skipping: 1))
 			end 'scan'
 			if ended 'atEnd'
-				if backlog.count() == 0 'nothing'
-					return table.Option.none
-				end 'nothing'
+				if backlog.count() == 0 then return table.Option.none
 				return table.Option.some(self.take(backlog.count(), skipping: 0))
 			end 'atEnd'
 			let arrived = ByteArray.init(__Builtins.readStdin(stdinChunkBytes))
-			if arrived.isEmpty() 'end'
-				ended = true
-			end 'end'
+			if arrived.isEmpty() then ended = true
 			backlog.append(arrived)
 		end 'lines'
 		return table.Option.none
@@ -47,9 +41,7 @@ type LineInput
 	// take hands out the first length bytes as a line, dropping a CR at their end, and the skipped bytes after them.
 	function take(mutates self, length Count, skipping Count) returns String
 		var textLength = length
-		if length > 0 and backlog[length - 1] == carriageReturn 'carriageReturn'
-			textLength = length - 1
-		end 'carriageReturn'
+		if length > 0 and backlog[length - 1] == carriageReturn then textLength = length - 1
 		let text = String.from(try backlog.slice(0, endIndex: textLength) otherwise panic("debugger: a line past the input read"))
 		let rest = try length + skipping otherwise panic("debugger: a line past a count")
 		backlog = try backlog.slice(rest, endIndex: backlog.count()) otherwise panic("debugger: a line past the input read")
@@ -87,18 +79,14 @@ function driveRepl(consumes host WindowsHost, consumes reader mxdbg.MxdbgReader,
 	print(replPrompt)
 	while true 'lines'
 		let read = input.next()
-		if not read.isSome() 'endOfInput'
-			break 'lines'
-		end 'endOfInput'
+		if not read.isSome() then break 'lines'
 		let line = read.unwrap()
 		if table.blankTrimmed(line, fromStart: true, fromEnd: true) == "" 'nothingTyped'
 			print(replPrompt)
 			continue 'lines'
 		end 'nothingTyped'
 		printReplies(session.run(line))
-		if session.over 'quit'
-			break 'lines'
-		end 'quit'
+		if session.over then break 'lines'
 		print(replPrompt)
 	end 'lines'
 	print("\n")

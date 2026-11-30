@@ -32,15 +32,9 @@ let burstLimitCount = 3 as Count
 function describeThread(vm Vm, t Count) returns String
 	let name = vm.prog.symbols[vm.threads[t].name].clone()
 	let b = vm.threads[t].behaviour
-	if vm.threads[t].job != 0 'worker'
-		return "{name} (a worker of a parallel loop)"
-	end 'worker'
-	if vm.threads[t].promise != 0 'coroutine'
-		return "{name} (coroutine)"
-	end 'coroutine'
-	if b == 0 'main'
-		return name
-	end 'main'
+	if vm.threads[t].job != 0 then return "{name} (a worker of a parallel loop)"
+	if vm.threads[t].promise != 0 then return "{name} (coroutine)"
+	if b == 0 then return name
 	return "{name} (behaviour #{vm.behaviours.seq[b]})"
 end 'describeThread'
 
@@ -48,9 +42,7 @@ end 'describeThread'
 function runnable(vm Vm, b Count) returns bool
 	for i in 0 upto vm.behaviours.cowns[b].count() 'cowns'
 		let c = vm.behaviours.cowns[b][i]
-		if vm.h.shareds[vm.h.oData[c]].queue[0] != b 'waiting'
-			return false
-		end 'waiting'
+		if vm.h.shareds[vm.h.oData[c]].queue[0] != b then return false
 	end 'cowns'
 	return true
 end 'runnable'
@@ -85,40 +77,26 @@ function domainOfCell(vm Vm, c Count) returns Domain
 		let frame = slotFrame(vm, c: c)
 		// A slot of a frame that has returned belongs to no thread: nothing owns through it, since the frame dropped what its
 		// slots owned to return, and an address of it is stale (slotHolds).
-		if frame == 0 'returned'
-			return Domain.make(domainNone, thread: 0, cown: 0, settled: true)
-		end 'returned'
+		if frame == 0 then return Domain.make(domainNone, thread: 0, cown: 0, settled: true)
 		return Domain.make(domainThread, thread: vm.fr.thread[frame], cown: 0, settled: true)
 	end 'slot'
 	let holder = vm.h.cellHolder[c]
-	if holder == 0 'bare'
-		return Domain.make(domainNone, thread: 0, cown: 0, settled: true)
-	end 'bare'
-	if vm.h.oKind[holder] == kindFrozen 'frozen'
-		return Domain.make(domainFrozen, thread: 0, cown: 0, settled: true)
-	end 'frozen'
-	if vm.h.oKind[holder] == kindCown 'cown'
-		return Domain.make(domainCown, thread: 0, cown: holder, settled: true)
-	end 'cown'
+	if holder == 0 then return Domain.make(domainNone, thread: 0, cown: 0, settled: true)
+	if vm.h.oKind[holder] == kindFrozen then return Domain.make(domainFrozen, thread: 0, cown: 0, settled: true)
+	if vm.h.oKind[holder] == kindCown then return Domain.make(domainCown, thread: 0, cown: holder, settled: true)
 	return Domain.make(domainNone, thread: 0, cown: 0, settled: false)
 end 'domainOfCell'
 
 // domainOfObject is where an object belongs. A frozen value or a cown, which any thread may hold a reference to, belongs to no
 // one: it is what is inside that belongs to it.
 function domainOfObject(vm Vm, o Count) returns Domain
-	if vm.h.oImmortal[o] or vm.h.isShared(o) 'untracked'
-		return Domain.make(domainNone, thread: 0, cown: 0, settled: true)
-	end 'untracked'
+	if vm.h.oImmortal[o] or vm.h.isShared(o) then return Domain.make(domainNone, thread: 0, cown: 0, settled: true)
 	var at = o
 	while true 'owners'
 		let c = vm.h.oOwner[at]
-		if c == 0 'unowned'
-			return Domain.make(domainNone, thread: 0, cown: 0, settled: true)
-		end 'unowned'
+		if c == 0 then return Domain.make(domainNone, thread: 0, cown: 0, settled: true)
 		let d = domainOfCell(vm, c: c)
-		if d.settled 'ended'
-			return d
-		end 'ended'
+		if d.settled then return d
 		at = vm.h.cellHolder[c]
 	end 'owners'
 	panic("interp: the owners of an object do not end")
@@ -126,9 +104,7 @@ end 'domainOfObject'
 
 function domainOfPlace(vm Vm, c Count) returns Domain
 	let d = domainOfCell(vm, c: c)
-	if d.settled 'ended'
-		return d
-	end 'ended'
+	if d.settled then return d
 	return domainOfObject(vm, o: vm.h.cellHolder[c])
 end 'domainOfPlace'
 
@@ -163,9 +139,7 @@ end 'requireDomain'
 // requireMutable refuses a change to what is frozen.
 function requireMutable(mutates vm Vm, c Count, o Count) throws Halt
 	var d = domainOfObject(vm, o: o)
-	if c != 0 'place'
-		d = domainOfPlace(vm, c: c)
-	end 'place'
+	if c != 0 then d = domainOfPlace(vm, c: c)
 	if d.kind == domainFrozen 'frozen'
 		let message = "{regionText(vm, c: c, o: o)} is part of a frozen value, which nothing may change"
 		throw violation(vm, kind: immutability, message: message)
@@ -191,13 +165,9 @@ function behaviourCowns(mutates vm Vm, f ir.IrFunction, x ir.Instr) returns Coun
 	for i in 0 upto cownsCount 'cowns'
 		let r = f.args[try cownsStart + i otherwise panic("interp: a cown past the pool")]
 		let o = try live(vm, o: vm.ref(r), what: "a behaviour's cown")
-		if vm.h.oKind[o] != kindCown 'notCown'
-			panic("interp: a behaviour names {objectText(vm, o: o)}, which is not a cown")
-		end 'notCown'
+		if vm.h.oKind[o] != kindCown then panic("interp: a behaviour names {objectText(vm, o: o)}, which is not a cown")
 		for j in 0 upto cowns.count() 'twice'
-			if cowns[j] == o 'same'
-				throw trap(vm, message: "a behaviour names the same cown twice")
-			end 'same'
+			if cowns[j] == o then throw trap(vm, message: "a behaviour names the same cown twice")
 		end 'twice'
 		cowns.push(o)
 	end 'cowns'
@@ -282,13 +252,9 @@ function finishBehaviour(mutates vm Vm, b Count) throws Halt
 	let svc = vm.threads[vm.cur].svc
 	if mutes(vm, b: b, svc: svc) 'muted'
 		let kept = try keepMuted(vm, b: b, svc: svc)
-		if kept 'kept'
-			return
-		end 'kept'
+		if kept then return
 	end 'muted'
-	if svc != 0 and isMessageOf(vm, b: b, svc: svc) 'message'
-		drainsBehind(vm.h.shareds[vm.h.oData[svc]], turn: vm.turnLimit)
-	end 'message'
+	if svc != 0 and isMessageOf(vm, b: b, svc: svc) then drainsBehind(vm.h.shareds[vm.h.oData[svc]], turn: vm.turnLimit)
 	try releaseBehaviour(vm, b: b, svc: svc)
 end 'finishBehaviour'
 
@@ -430,9 +396,7 @@ function endThread(mutates vm Vm) returns bool
 	let t = vm.cur
 	if vm.threads[t].job != 0 and not vm.threads[t].finished 'worker'
 		let goesOn = try workerGoesOn(vm, t: t) otherwise return false
-		if goesOn 'next'
-			return true
-		end 'next'
+		if goesOn then return true
 	end 'worker'
 	if not vm.threads[t].finished 'last'
 		vm.threads[t].finished = true
@@ -462,9 +426,7 @@ end 'endThread'
 function runThread(mutates job Interp, p ast.Project, modules ModuleFunctions, paths CountLists)
 	while job.m.vm.fatal == fatalNone and not job.m.vm.yielded 'frames'
 		if job.m.vm.frames.count() == 0 'empty'
-			if not endThread(job.m.vm) 'ended'
-				return
-			end 'ended'
+			if not endThread(job.m.vm) then return
 			continue 'frames'
 		end 'empty'
 		let fi = job.m.vm.curFn
@@ -481,9 +443,7 @@ function resumeThread(mutates job Interp, p ast.Project, modules ModuleFunctions
 	let longest = burstLimit(which)
 	job.m.vm.burst = try 1 + job.m.vm.rng.intN(longest) otherwise panic("interp: a burst past memory")
 	job.m.vm.yielded = false
-	if not job.m.vm.threads[t].begun 'first'
-		try beginFrame(job.m.vm, t: t) otherwise return
-	end 'first'
+	if not job.m.vm.threads[t].begun then try beginFrame(job.m.vm, t: t) otherwise return
 	runThread(job, p: p, modules: modules, paths: paths)
 	saveThread(job.m.vm)
 end 'resumeThread'
@@ -493,9 +453,7 @@ end 'resumeThread'
 function runScheduler(mutates job Interp, p ast.Project, modules ModuleFunctions, paths CountLists)
 	job.m.vm.threads.push(Thread.new(job.m.vm.prog.mainFn, behaviour: 0))
 	while job.m.vm.fatal == fatalNone 'turns'
-		if timersSet(job.m.vm) 'timers'
-			wakeDue(job.m.vm)
-		end 'timers'
+		if timersSet(job.m.vm) then wakeDue(job.m.vm)
 		// The threads that can take the next step: every one that has not finished and waits for nothing and holds its strand,
 		// and every behaviour that has not started and holds the front of the queue of each cown it names.
 		var threadIds = CountList.create(0)
@@ -507,9 +465,7 @@ function runScheduler(mutates job Interp, p ast.Project, modules ModuleFunctions
 		var startable = CountList.create(0)
 		for i in 0 upto job.m.vm.pending.count() 'pending'
 			let b = job.m.vm.pending[i]
-			if runnable(job.m.vm, b: b) 'ready'
-				startable.push(b)
-			end 'ready'
+			if runnable(job.m.vm, b: b) then startable.push(b)
 		end 'pending'
 		let total = try threadIds.count() + startable.count() otherwise panic("interp: more threads than memory")
 		if total == 0 'none'
@@ -537,13 +493,9 @@ end 'runScheduler'
 // waitsOn is whether something of the program has not run to its end: a thread that has not finished, a behaviour queued,
 // or one that backpressure keeps muted.
 function waitsOn(vm Vm) returns bool
-	if vm.pending.count() > 0 or mutedBehaviours(vm).count() > 0 'queued'
-		return true
-	end 'queued'
+	if vm.pending.count() > 0 or mutedBehaviours(vm).count() > 0 then return true
 	for t in 1 upto vm.threads.count() 'threads'
-		if not vm.threads[t].done 'unfinished'
-			return true
-		end 'unfinished'
+		if not vm.threads[t].done then return true
 	end 'threads'
 	return false
 end 'waitsOn'

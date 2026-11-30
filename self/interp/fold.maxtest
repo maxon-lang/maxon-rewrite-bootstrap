@@ -7,9 +7,7 @@ function foldRun(label String, mutates p ast.Project, f ir.IrFunction, want ast.
 	fold.foldFunction(g, raises: true)
 	ir.expectIr(label, got: ir.irText(p, tt: ast.TypeSlot.none(), reads: p.types, ft: ast.FuncSlot.none(), funcReads: p.funcs, f: g), want: want)
 	let problems = ir.verifyIr(p, tt: ast.TypeSlot.none(), reads: p.types, ft: ast.FuncSlot.none(), funcReads: p.funcs, f: g)
-	if problems.count() > 0 'refused'
-		panic("{label}: the verifier refuses it: {problems[0]}")
-	end 'refused'
+	if problems.count() > 0 then panic("{label}: the verifier refuses it: {problems[0]}")
 	expectClean(label, out: runMain(p, main: g), exit: exit as ir.Word)
 	backend.runIr(p, fns: ir.oneFunction(g.clone()), entry: g.decl, count: false, name: "minimaxon_fold_{label}.exe", expectedCode: exit, expectedOutput: "")
 end 'foldRun'

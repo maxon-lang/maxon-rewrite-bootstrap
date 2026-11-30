@@ -76,9 +76,7 @@ export function renderLocals(host WindowsHost, reader mxdbg.MxdbgReader, f Count
 	var names = StringArray.create(0)
 	let first = reader.funcLocalFirst(f)
 	for k in first upto plus(first, by: reader.funcLocalCount(f)) 'locals'
-		if not names.contains(reader.localName(k)) 'new'
-			names.push(reader.localName(k))
-		end 'new'
+		if not names.contains(reader.localName(k)) then names.push(reader.localName(k))
 	end 'locals'
 	for i in 0 upto names.count() 'names'
 		let index = renderLocal(tree, host: host, reader: reader, f: f, offset: offset, reading: reading, name: names[i])
@@ -91,9 +89,7 @@ end 'renderLocals'
 export function hasLocal(reader mxdbg.MxdbgReader, f Count, name String) returns bool
 	let first = reader.funcLocalFirst(f)
 	for k in first upto plus(first, by: reader.funcLocalCount(f)) 'locals'
-		if reader.localName(k) == name 'found'
-			return true
-		end 'found'
+		if reader.localName(k) == name then return true
 	end 'locals'
 	return false
 end 'hasLocal'
@@ -109,9 +105,7 @@ export function renderLocal(mutates tree ValueTree, host WindowsHost, reader mxd
 	var optimizedOut = false
 	var typeId = 0 as Count
 	for k in first upto plus(first, by: reader.funcLocalCount(f)) 'locals'
-		if reader.localName(k) != name 'other'
-			continue 'locals'
-		end 'other'
+		if reader.localName(k) != name then continue 'locals'
 		typeId = reader.localType(k) as Count
 		if reader.localKind(k) == mxdbg.MxdbgLocKindOptimizedOut 'gone'
 			optimizedOut = true
@@ -127,16 +121,12 @@ export function renderLocal(mutates tree ValueTree, host WindowsHost, reader mxd
 	end 'locals'
 	let typeName = reader.typeName(typeId)
 	if not held.isSome() 'missing'
-		if optimizedOut 'gone'
-			return missing(tree, name: name, typeName: typeName, kind: "", reason: optimizedOutReason)
-		end 'gone'
+		if optimizedOut then return missing(tree, name: name, typeName: typeName, kind: "", reason: optimizedOutReason)
 		return missing(tree, name: name, typeName: "", kind: "", reason: notLiveHereReason)
 	end 'missing'
 	let record = held.unwrap()
 	let w1 = recordWord(host, record: record, reader: reader, reading: reading)
-	if not w1.isSome() 'unread'
-		return missing(tree, name: name, typeName: typeName, kind: "", reason: readFailedReason)
-	end 'unread'
+	if not w1.isSome() then return missing(tree, name: name, typeName: typeName, kind: "", reason: readFailedReason)
 	if (reader.localFlags(record) and mxdbg.MxdbgLocalFlagByRef) != 0 'byRef'
 		return renderTyped(tree, host: host, reader: reader, name: name, typeId: typeId, source: Source.memory(w1.unwrap()))
 	end 'byRef'
@@ -160,9 +150,7 @@ function recordWord(host WindowsHost, record Count, reader mxdbg.MxdbgReader, re
 	let kind = reader.localKind(record)
 	let value = reader.localValue(record)
 	if kind == mxdbg.MxdbgLocKindRegister 'register'
-		if value < 0 or value as Count >= registerFileSize 'notARegister'
-			return table.Option.none
-		end 'notARegister'
+		if value < 0 or value as Count >= registerFileSize then return table.Option.none
 		if value as Count >= generalRegisters 'vector'
 			return table.Option.some(contextVectorLow(reading.context, number: try value as Count - generalRegisters otherwise 0))
 		end 'vector'
@@ -208,9 +196,7 @@ function renderTyped(mutates tree ValueTree, host WindowsHost, reader mxdbg.Mxdb
 		return renderInPlace(tree, host: host, reader: reader, name: name, typeId: typeId, source: source)
 	end 'inPlace'
 	let read = firstWord(host, source: source)
-	if not read.isSome() 'unread'
-		return missing(tree, name: name, typeName: typeName, kind: kind, reason: readFailedReason)
-	end 'unread'
+	if not read.isSome() then return missing(tree, name: name, typeName: typeName, kind: kind, reason: readFailedReason)
 	let raw = read.unwrap()
 	if kindWord == mxdbg.MxdbgTypeKindPrimitive 'primitive'
 		if typeName == boolTypeName 'bool'
@@ -234,9 +220,7 @@ function renderTyped(mutates tree ValueTree, host WindowsHost, reader mxdbg.Mxdb
 		return rendered(tree, name: name, typeName: typeName, kind: kind, display: caseName(reader, typeId: typeId, tag: raw))
 	end 'enum'
 	if kindWord == mxdbg.MxdbgTypeKindStruct 'struct'
-		if raw == 0 'null'
-			return rendered(tree, name: name, typeName: typeName, kind: kind, display: nullDisplay)
-		end 'null'
+		if raw == 0 then return rendered(tree, name: name, typeName: typeName, kind: kind, display: nullDisplay)
 		return renderFields(tree, host: host, reader: reader, name: name, typeId: typeId, at: raw)
 	end 'struct'
 	if kindWord == mxdbg.MxdbgTypeKindUnion 'union'
@@ -249,9 +233,7 @@ function renderTyped(mutates tree ValueTree, host WindowsHost, reader mxdbg.Mxdb
 		return renderArray(tree, host: host, reader: reader, name: name, typeId: typeId, kind: kind, box: raw)
 	end 'array'
 	if kindWord == mxdbg.MxdbgTypeKindManagedRecord 'record'
-		if raw == 0 'null'
-			return rendered(tree, name: name, typeName: typeName, kind: kind, display: nullDisplay)
-		end 'null'
+		if raw == 0 then return rendered(tree, name: name, typeName: typeName, kind: kind, display: nullDisplay)
 		return rendered(tree, name: name, typeName: typeName, kind: kind, display: "<record {hexWord(raw)}>")
 	end 'record'
 	if kindWord == mxdbg.MxdbgTypeKindFunction 'function'
@@ -295,9 +277,7 @@ function renderString(mutates tree ValueTree, host WindowsHost, name String, typ
 	end 'inline'
 	let length = held.lengthWord shr stringLengthShift
 	let shown = length if length < mostTextBytes else mostTextBytes
-	if shown == 0 'empty'
-		return rendered(tree, name: name, typeName: typeName, kind: kind, display: "\"\" (len=0)")
-	end 'empty'
+	if shown == 0 then return rendered(tree, name: name, typeName: typeName, kind: kind, display: "\"\" (len=0)")
 	let bytes = host.readMemory(held.bytesAt, count: shown)
 	if not bytes.isSome() 'unreadText'
 		return missing(tree, name: name, typeName: typeName, kind: kind, reason: readFailedReason)
@@ -341,22 +321,16 @@ end 'stringWords'
 function stringWordsAt(host WindowsHost, address Count) returns table.Option with StringWords
 	let first = host.readWord(address)
 	let second = host.readWord(plus(address, by: wordBytes))
-	if not first.isSome() or not second.isSome() 'unread'
-		return table.Option.none
-	end 'unread'
+	if not first.isSome() or not second.isSome() then return table.Option.none
 	return table.Option.some(StringWords.make(first.unwrap(), lengthWord: second.unwrap()))
 end 'stringWordsAt'
 
 // renderUnion is the case a union's box holds, with its payload as a child.
 function renderUnion(mutates tree ValueTree, host WindowsHost, reader mxdbg.MxdbgReader, name String, typeId Count, kind String, box Count) returns Count
 	let typeName = reader.typeName(typeId)
-	if box == 0 'null'
-		return rendered(tree, name: name, typeName: typeName, kind: kind, display: nullDisplay)
-	end 'null'
+	if box == 0 then return rendered(tree, name: name, typeName: typeName, kind: kind, display: nullDisplay)
 	let read = host.readWord(box)
-	if not read.isSome() 'unread'
-		return missing(tree, name: name, typeName: typeName, kind: kind, reason: readFailedReason)
-	end 'unread'
+	if not read.isSome() then return missing(tree, name: name, typeName: typeName, kind: kind, reason: readFailedReason)
 	let tag = read.unwrap()
 	let first = reader.typeFieldFirst(typeId)
 	for k in first upto plus(first, by: reader.typeFieldCount(typeId)) 'cases'
@@ -390,9 +364,7 @@ function renderUnionWord(mutates tree ValueTree, host WindowsHost, reader mxdbg.
 			continue 'cases'
 		end 'carries'
 		var word = reader.fieldOffset(k) as Count
-		if word >= offsetSignBit 'negative'
-			word = word or highOffsetBits
-		end 'negative'
+		if word >= offsetSignBit then word = word or highOffsetBits
 		if word == raw 'this'
 			return rendered(tree, name: name, typeName: typeName, kind: kind, display: reader.fieldName(k))
 		end 'this'
@@ -414,9 +386,7 @@ end 'payloadChild'
 // renderArray is an array's length and its first elements as children.
 function renderArray(mutates tree ValueTree, host WindowsHost, reader mxdbg.MxdbgReader, name String, typeId Count, kind String, box Count) returns Count
 	let typeName = reader.typeName(typeId)
-	if box == 0 'null'
-		return rendered(tree, name: name, typeName: typeName, kind: kind, display: nullDisplay)
-	end 'null'
+	if box == 0 then return rendered(tree, name: name, typeName: typeName, kind: kind, display: nullDisplay)
 	let length = host.readWord(plus(box, by: arrayLengthAt))
 	let data = host.readWord(plus(box, by: arrayDataAt))
 	if not length.isSome() or not data.isSome() 'unread'
@@ -454,9 +424,7 @@ end 'renderElement'
 function caseName(reader mxdbg.MxdbgReader, typeId Count, tag Count) returns String
 	let first = reader.typeFieldFirst(typeId)
 	for k in first upto plus(first, by: reader.typeFieldCount(typeId)) 'cases'
-		if reader.fieldOffset(k) as Count == tag 'case'
-			return reader.fieldName(k)
-		end 'case'
+		if reader.fieldOffset(k) as Count == tag then return reader.fieldName(k)
 	end 'cases'
 	return "<tag {tag}>"
 end 'caseName'
@@ -465,9 +433,7 @@ let signBit = 0x8000000000000000 as Count
 
 // signedText is a word read as a signed integer.
 function signedText(raw Count) returns String
-	if raw < signBit 'positive'
-		return "{raw}"
-	end 'positive'
+	if raw < signBit then return "{raw}"
 	return "-{((0 as Word) - (raw as Word)) as Count}"
 end 'signedText'
 
@@ -486,9 +452,7 @@ let implicitBit = 0x10000000000000 as Count
 function floatText(raw Count) returns String
 	let exponent = (raw shr fractionBits) and exponentMask
 	let fraction = raw and fractionMask
-	if exponent == exponentMask 'special'
-		return "nan" if fraction != 0 else ("-inf" if raw >= signBit else "inf")
-	end 'special'
+	if exponent == exponentMask then return "nan" if fraction != 0 else ("-inf" if raw >= signBit else "inf")
 	let mantissa = fraction if exponent == 0 else fraction or implicitBit
 	var value = mantissa as FullRangeFloat
 	let biased = exponent if exponent > 0 else 1
@@ -505,18 +469,14 @@ function floatText(raw Count) returns String
 	for i in 0 upto down 'down'
 		value = value / 2.0
 	end 'down'
-	if raw >= signBit 'negative'
-		value = 0.0 - value
-	end 'negative'
+	if raw >= signBit then value = 0.0 - value
 	return "{value}"
 end 'floatText'
 
 // renderPath renders a local and then the field each dotted name after it names, maxon's `print` of a path.
 export function renderPath(host WindowsHost, reader mxdbg.MxdbgReader, f Count, offset Count, reading Reading, path String) returns table.Option with ValueTree
 	let parts = splitDots(path)
-	if parts.count() == 0 or not hasLocal(reader, f: f, name: parts[0]) 'unknown'
-		return table.Option.none
-	end 'unknown'
+	if parts.count() == 0 or not hasLocal(reader, f: f, name: parts[0]) then return table.Option.none
 	var tree = ValueTree.new()
 	var at = renderLocal(tree, host: host, reader: reader, f: f, offset: offset, reading: reading, name: parts[0])
 	for i in 1 upto parts.count() 'fields'
@@ -528,9 +488,7 @@ export function renderPath(host WindowsHost, reader mxdbg.MxdbgReader, f Count, 
 				found = true
 			end 'match'
 		end 'children'
-		if not found 'noField'
-			return table.Option.none
-		end 'noField'
+		if not found then return table.Option.none
 	end 'fields'
 	tree.nodes[at].name = path.clone()
 	tree.roots.push(at)

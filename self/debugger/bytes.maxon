@@ -17,9 +17,7 @@ export function word(bytes ByteArray, at Count, width Count) returns Count
 	while i > 0 'bytes'
 		i = i - 1
 		let place = try at + i otherwise panic("debugger: a byte past memory")
-		if place >= bytes.count() 'past'
-			return 0
-		end 'past'
+		if place >= bytes.count() then return 0
 		value = (value shl byteBits) or (bytes[place] as Word)
 	end 'bytes'
 	return value as Count

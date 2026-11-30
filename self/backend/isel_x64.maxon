@@ -115,9 +115,7 @@ extension Selector
 
 	// popWords takes the arguments of a call off the stack.
 	function popWords(mutates self, count Count)
-		if count == 0 'none'
-			return
-		end 'none'
+		if count == 0 then return
 		let sp = x64PhysReg(rsp)
 		let bytes = imm32Of(try count * wordBytes otherwise panic("backend: more arguments than memory"))
 		self.target(chooseAddRegImm(bytes), a: sp, b: sp, c: noMReg, aux: 0, imm: bytes as FullRangeInt)
@@ -125,9 +123,7 @@ extension Selector
 
 	// takeFrom puts what a register holds in dst, if the IR keeps it.
 	function takeFrom(mutates self, dst ir.Reg, r X64Register)
-		if dst != ir.noReg 'kept'
-			self.copy(vregOf(dst), src: x64PhysReg(r))
-		end 'kept'
+		if dst != ir.noReg then self.copy(vregOf(dst), src: x64PhysReg(r))
 	end 'takeFrom'
 
 	function x64TakeParams(mutates self, f ir.IrFunction)
@@ -171,13 +167,9 @@ extension Selector
 	function x64ZeroManagedSlots(mutates self, f ir.IrFunction)
 		var managed = 0 as Count
 		for i in 0 upto f.slots.count() 'count'
-			if ir.owning(f.slots[i]) 'managed'
-				managed = try managed + 1 otherwise panic("backend: more slots than memory")
-			end 'managed'
+			if ir.owning(f.slots[i]) then managed = try managed + 1 otherwise panic("backend: more slots than memory")
 		end 'count'
-		if managed == 0 'none'
-			return
-		end 'none'
+		if managed == 0 then return
 		let zero = x64PhysReg(rax)
 		self.target(X64Form.xorRegReg, a: zero, b: zero, c: zero, aux: 0, imm: 0)
 		let fp = x64PhysReg(rbp)
@@ -189,12 +181,8 @@ extension Selector
 			return
 		end 'string'
 		for i in 0 upto f.slots.count() 'inline'
-			if ir.owning(f.slots[i]) 'managed'
-				self.store(fp, disp: slotDisp(i), src: zero)
-			end 'managed'
-			if f.slots[i] == ir.IrKind.kindString 'string'
-				self.store(fp, disp: secondWordDisp(slotDisp(i)), src: zero)
-			end 'string'
+			if ir.owning(f.slots[i]) then self.store(fp, disp: slotDisp(i), src: zero)
+			if f.slots[i] == ir.IrKind.kindString then self.store(fp, disp: secondWordDisp(slotDisp(i)), src: zero)
 		end 'inline'
 	end 'x64ZeroManagedSlots'
 
@@ -213,9 +201,7 @@ extension Selector
 
 	function x64OrMaskInto(mutates self, dst MReg, src MReg, mask FullRangeInt)
 		var form = X64Form.orRegImm32
-		if mask >= -128 and mask <= 127 'byte'
-			form = X64Form.orRegImm8
-		end 'byte'
+		if mask >= -128 and mask <= 127 then form = X64Form.orRegImm8
 		self.target(form, a: dst, b: src, c: noMReg, aux: 0, imm: mask)
 	end 'x64OrMaskInto'
 
@@ -239,9 +225,7 @@ extension Selector
 		if shift == byteElementShift 'byte'
 			return self.define(X64Form.leaRegBaseIndex1Disp, b: base, c: index, aux: 0, imm: 0)
 		end 'byte'
-		if shift <= wordElementShift 'narrow'
-			panic("backend: an element narrower than a word has no element address")
-		end 'narrow'
+		if shift <= wordElementShift then panic("backend: an element narrower than a word has no element address")
 		let words = self.newTemp()
 		self.target(X64Form.shlRegImm8, a: words, b: index, c: noMReg, aux: 0, imm: try (shift - wordElementShift) as FullRangeInt otherwise panic("backend: a shift past the word"))
 		return self.define(X64Form.leaRegBaseIndex8Disp, b: base, c: words, aux: 0, imm: 0)
@@ -318,9 +302,7 @@ function emitSignedDivide(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 		sel.jumpWith(done, value: zero)
 	end 'zero' else 'negate'
 		let negated = sel.define(X64Form.negReg, b: x, c: noMReg, aux: 0, imm: 0)
-		if ir.binHasFail(ins) 'checked'
-			sel.failTo(MCond.overflow, block: ir.binFail(ins).unwrap())
-		end 'checked'
+		if ir.binHasFail(ins) then sel.failTo(MCond.overflow, block: ir.binFail(ins).unwrap())
 		sel.jumpWith(done, value: negated)
 	end 'negate'
 	sel.mir.writeBlock(divide)
@@ -571,9 +553,7 @@ function emitLoadParam(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	let w = sel.paramWordAt[ir.loadParamParam(ins)]
 	let result = sel.resultOf(ins.dst)
 	loadParamWord(sel, w: w, into: result, float: sel.inXmm(ins.dst))
-	if isStringReg(fn, r: ins.dst) 'string'
-		loadParamWord(sel, w: nextCount(w), into: sel.secondOf(ins.dst), float: false)
-	end 'string'
+	if isStringReg(fn, r: ins.dst) then loadParamWord(sel, w: nextCount(w), into: sel.secondOf(ins.dst), float: false)
 end 'emitLoadParam'
 
 // loadParamWord reads the word w of the parameters into a register.

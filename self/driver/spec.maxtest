@@ -15,9 +15,7 @@ end 'pathOf'
 function scratchTree(test String) returns FilePath
 	let root = pathOf(ast.temporaryPath("spec-cleanup-{Process.id()}-{test}"))
 	removeTree(root.toString())
-	if not Directory.create(root) 'made'
-		panic("the directory {root.toString()} cannot be made")
-	end 'made'
+	if not Directory.create(root) then panic("the directory {root.toString()} cannot be made")
 	return root
 end 'scratchTree'
 
@@ -43,14 +41,10 @@ test 'the cleanup of a run removes a directory that a test left unlistable'
 	let root = scratchTree("unlistable")
 	let denied = pathOf(project.joinPath(root.toString(), name: "denied"))
 	let inner = pathOf(project.joinPath(denied.toString(), name: "inner"))
-	if not Directory.create(inner) 'made'
-		panic("the directory {inner.toString()} cannot be made")
-	end 'made'
+	if not Directory.create(inner) then panic("the directory {inner.toString()} cannot be made")
 	writeFile(pathOf(project.joinPath(inner.toString(), name: "file")))
 	writeFile(pathOf(project.joinPath(root.toString(), name: "beside")))
-	if not denyListing(denied) 'denied'
-		panic("the listing of {denied.toString()} cannot be denied")
-	end 'denied'
+	if not denyListing(denied) then panic("the listing of {denied.toString()} cannot be denied")
 	removeTree(root.toString())
 	if Directory.isDirectory(root) 'left'
 		panic("the cleanup left {root.toString()}, which holds a directory that its test denied itself")
@@ -61,9 +55,7 @@ test 'the cleanup of a run that cannot remove an entry names it and removes the 
 	let root = scratchTree("stuck")
 	let stuckDirectory = pathOf(project.joinPath(root.toString(), name: "stuck"))
 	let stuck = pathOf(project.joinPath(stuckDirectory.toString(), name: "file"))
-	if not Directory.create(stuckDirectory) 'made'
-		panic("the directory {stuckDirectory.toString()} cannot be made")
-	end 'made'
+	if not Directory.create(stuckDirectory) then panic("the directory {stuckDirectory.toString()} cannot be made")
 	writeFile(stuck)
 	writeFile(pathOf(project.joinPath(root.toString(), name: "beside")))
 	var arguments = CommandNames.create(0)
@@ -83,9 +75,7 @@ test 'the cleanup of a run that cannot remove an entry names it and removes the 
 		release.push("755")
 		release.push(stuckDirectory.toString())
 	end 'elsewhere'
-	if not runTool(tool, arguments: arguments) 'held'
-		panic("{tool} cannot hold {stuck.toString()}")
-	end 'held'
+	if not runTool(tool, arguments: arguments) then panic("{tool} cannot hold {stuck.toString()}")
 	removeTree(root.toString())
 	// A hold that the user running the tests may go past (root deletes a file of a directory that is not writable) leaves nothing
 	// that the cleanup could not remove, so there is nothing to release and nothing to say of the removal that failed.
@@ -94,13 +84,9 @@ test 'the cleanup of a run that cannot remove an entry names it and removes the 
 		return
 	end 'unheld'
 	let besideGone = not File.exists(pathOf(project.joinPath(root.toString(), name: "beside")))
-	if not runTool(tool, arguments: release) 'released'
-		panic("{tool} cannot release {stuck.toString()}")
-	end 'released'
+	if not runTool(tool, arguments: release) then panic("{tool} cannot release {stuck.toString()}")
 	removeTree(root.toString())
-	if not besideGone 'beside'
-		panic("the cleanup left the file beside the one it could not remove")
-	end 'beside'
+	if not besideGone then panic("the cleanup left the file beside the one it could not remove")
 	if Directory.isDirectory(root) 'left'
 		panic("the cleanup left {root.toString()} when what held {stuck.toString()} was released")
 	end 'left'

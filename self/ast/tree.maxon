@@ -22,15 +22,9 @@ end 'Record'
 export typealias RecordList = Array with Record
 
 export function isIdentByte(b Byte) returns bool
-	if b >= 65 and b <= 90 'upper'
-		return true
-	end 'upper'
-	if b >= 97 and b <= 122 'lower'
-		return true
-	end 'lower'
-	if b >= 48 and b <= 57 'digit'
-		return true
-	end 'digit'
+	if b >= 65 and b <= 90 then return true
+	if b >= 97 and b <= 122 then return true
+	if b >= 48 and b <= 57 then return true
 	return b == 95
 end 'isIdentByte'
 
@@ -63,9 +57,7 @@ export type StrPartsBuilder
 	// run adds a run of the module's text, from offset to offset+length.
 	export function run(mutates self, offset diag.U32, length diag.U32)
 		let tag = try (length + partRunTag) as diag.U32 otherwise panic("a string part exceeds U32")
-		if tag >= partFormatTag 'long'
-			panic("a string part exceeds 2 GB")
-		end 'long'
+		if tag >= partFormatTag then panic("a string part exceeds 2 GB")
 		words.push(tag)
 		words.push(offset)
 	end 'run'
@@ -168,9 +160,7 @@ export type Tree
 
 	export function pushList(mutates self, items U32List) returns diag.U32
 		let n = items.count()
-		if n == 0 'empty'
-			return 0 as diag.U32
-		end 'empty'
+		if n == 0 then return 0 as diag.U32
 		let ref = try lists.count() as diag.U32 otherwise panic("AST list count exceeded U32")
 		let n32 = try n as diag.U32 otherwise panic("AST list length exceeded U32")
 		lists.push(n32)
@@ -181,9 +171,7 @@ export type Tree
 	end 'pushList'
 
 	export function listLen(ref diag.U32) returns Count
-		if ref == 0 'empty'
-			return 0 as Count
-		end 'empty'
+		if ref == 0 then return 0 as Count
 		return lists[ref as Count] as Count
 	end 'listLen'
 
@@ -193,9 +181,7 @@ export type Tree
 	end 'listAt'
 
 	export function nameAt(ref diag.U32) returns borrowed String
-		if ref == 0 'empty'
-			return text.sliceBytes(0, endPos: 0)
-		end 'empty'
+		if ref == 0 then return text.sliceBytes(0, endPos: 0)
 		let start = (ref - 1) as Count
 		var endPos = start
 		let n = text.byteLength()
@@ -206,9 +192,7 @@ export type Tree
 	end 'nameAt'
 
 	export function labelAt(ref diag.U32) returns borrowed String
-		if ref == 0 'empty'
-			return text.sliceBytes(0, endPos: 0)
-		end 'empty'
+		if ref == 0 then return text.sliceBytes(0, endPos: 0)
 		let start = (ref - 1) as Count
 		var endPos = start
 		let n = text.byteLength()
@@ -229,22 +213,12 @@ export type Tree
 	// reportStartOf is where a diagnostic about a node points, as maxon places it: a call at the name it calls (the last name of a
 	// qualified one), a member at its name, a declaration at its name, and any other node at its start.
 	export function reportStartOf(id NodeID) returns diag.U32
-		if isDeclarationKind(records[id as Count].kind) 'declaration'
-			return self.declNameStart(id)
-		end 'declaration'
-		if records[id as Count].kind == NodeKind.memberExpr 'memberName'
-			return self.memberNameStart(id)
-		end 'memberName'
-		if records[id as Count].kind != NodeKind.callExpr 'plain'
-			return records[id as Count].start
-		end 'plain'
+		if isDeclarationKind(records[id as Count].kind) then return self.declNameStart(id)
+		if records[id as Count].kind == NodeKind.memberExpr then return self.memberNameStart(id)
+		if records[id as Count].kind != NodeKind.callExpr then return records[id as Count].start
 		let callee = records[id as Count].a as Count
-		if records[callee].kind == NodeKind.memberExpr 'member'
-			return self.memberNameStart(callee as NodeID)
-		end 'member'
-		if records[callee].kind == NodeKind.nameExpr 'name'
-			return self.nameExprStart(callee as NodeID)
-		end 'name'
+		if records[callee].kind == NodeKind.memberExpr then return self.memberNameStart(callee as NodeID)
+		if records[callee].kind == NodeKind.nameExpr then return self.nameExprStart(callee as NodeID)
 		return records[callee].start
 	end 'reportStartOf'
 
@@ -304,13 +278,9 @@ export type Tree
 	end 'posOf'
 
 	export function wordAt(id NodeID, word Count) returns diag.U32
-		if word == 0 'w0'
-			return records[id as Count].a
-		end 'w0'
+		if word == 0 then return records[id as Count].a
 		let base = records[id as Count].b as Count
-		if word == 1 'w1'
-			return records[id as Count].b
-		end 'w1'
+		if word == 1 then return records[id as Count].b
 		let idx = try base + (word - 1) otherwise panic("AST word index overflow")
 		return lists[idx]
 	end 'wordAt'
@@ -353,9 +323,7 @@ export type Tree
 	// strPartFormat is the text of the format specifier of an interpolated part, and "" for a part that has none.
 	export function strPartFormat(partsRef diag.U32, index Count) returns borrowed String
 		let tag = self.listAt(partsRef, index: try index * 2 otherwise panic("strPart index"))
-		if tag < partFormatTag 'none'
-			return text.sliceBytes(0, endPos: 0)
-		end 'none'
+		if tag < partFormatTag then return text.sliceBytes(0, endPos: 0)
 		return strings[(tag - partFormatTag) as Count]
 	end 'strPartFormat'
 
@@ -368,9 +336,7 @@ export type Tree
 		let base = try index * 2 otherwise panic("strPart index")
 		let tag = self.listAt(partsRef, index: base)
 		let arg = self.listAt(partsRef, index: try base + 1 otherwise panic("strPart index"))
-		if tag == partDecodedTag 'decoded'
-			return strings[arg as Count]
-		end 'decoded'
+		if tag == partDecodedTag then return strings[arg as Count]
 		let n = try (tag - partRunTag) as Count otherwise panic("strPart raw tag")
 		let off = arg as Count
 		return text.sliceBytes(off, endPos: off + n)
@@ -379,9 +345,7 @@ export type Tree
 	export function strIsPlain(partsRef diag.U32) returns bool
 		let n = self.strPartCount(partsRef)
 		for i in 0 upto n 'chk'
-			if self.strPartIsExpr(partsRef, index: i) 'expr'
-				return false
-			end 'expr'
+			if self.strPartIsExpr(partsRef, index: i) then return false
 		end 'chk'
 		return true
 	end 'strIsPlain'
@@ -422,9 +386,7 @@ export type Tree
 
 	export function captureRef(useNode NodeID, depth Count) returns NodeID
 		let first = records[useNode as Count].b
-		if first == 0 'miss'
-			panic("missing capture ref")
-		end 'miss'
+		if first == 0 then panic("missing capture ref")
 		return try (first + (depth as diag.U32)) as NodeID otherwise panic("capture ref overflow")
 	end 'captureRef'
 end 'Tree'

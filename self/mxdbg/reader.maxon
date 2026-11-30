@@ -34,9 +34,7 @@ export type MxdbgReader
 
 	// parse reads a sidecar's bytes.
 	export static function parse(consumes image ByteArray) returns MxdbgParse
-		if not mxdbgMagicMatches(image) 'magic'
-			return MxdbgParse.refused("it is not a .mxdbg sidecar")
-		end 'magic'
+		if not mxdbgMagicMatches(image) then return MxdbgParse.refused("it is not a .mxdbg sidecar")
 		let version = readDword(image, offset: MxdbgOffVersion) as Count
 		if version != MxdbgFormatVersion 'version'
 			return MxdbgParse.refused("it is version {version} of the format, and this compiler reads version {MxdbgFormatVersion}")
@@ -96,9 +94,7 @@ export type MxdbgReader
 
 	// text is the pool's text of a name whose slice is at the words off and len.
 	function text(off MxdbgIndex, len MxdbgIndex) returns String
-		if len == 0 'empty'
-			return ""
-		end 'empty'
+		if len == 0 then return ""
 		let start = try self.pool + (off as Count) otherwise panic("mxdbg: a name past memory")
 		let stop = try start + (len as Count) otherwise panic("mxdbg: a name past memory")
 		if stop > try self.pool + self.poolSize otherwise panic("mxdbg: a pool past memory") 'past'
@@ -126,13 +122,9 @@ export type MxdbgReader
 
 	// buildIdMatches is whether the build id is the one whose bytes, in their order, are id.
 	export function buildIdMatches(id ByteArray) returns bool
-		if id.count() != buildIdLength 'length'
-			return false
-		end 'length'
+		if id.count() != buildIdLength then return false
 		for i in 0 upto buildIdLength 'bytes'
-			if image[MxdbgOffBuildId + buildIdLength - 1 - i] != id[i] 'differs'
-				return false
-			end 'differs'
+			if image[MxdbgOffBuildId + buildIdLength - 1 - i] != id[i] then return false
 		end 'bytes'
 		return true
 	end 'buildIdMatches'
@@ -406,9 +398,7 @@ export type MxdbgReader
 	// figureNamed is the layout figure of the name, or none.
 	export function figureNamed(name String) returns table.Option with MxdbgRecordFigure
 		for i in 0 upto figures.count 'figures'
-			if self.figureName(i) == name 'found'
-				return table.Option.some(self.figure(i))
-			end 'found'
+			if self.figureName(i) == name then return table.Option.some(self.figure(i))
 		end 'figures'
 		return table.Option.none
 	end 'figureNamed'
@@ -418,9 +408,7 @@ export type MxdbgReader
 		for i in 0 upto figures.count 'figures'
 			if self.figureName(i) == name 'found'
 				let figure = self.figure(i)
-				if figure < 0 'negative'
-					return table.Option.none
-				end 'negative'
+				if figure < 0 then return table.Option.none
 				return table.Option.some(figure as Count)
 			end 'found'
 		end 'figures'
@@ -459,9 +447,7 @@ export type MxdbgReader
 				hi = mid
 			end 'after'
 		end 'search'
-		if lo == first 'none'
-			return table.Option.none
-		end 'none'
+		if lo == first then return table.Option.none
 		return table.Option.some(try lo - 1 otherwise panic("mxdbg: a row before the first"))
 	end 'rowAt'
 
@@ -485,9 +471,7 @@ export type MxdbgReader
 
 	// place is file:line:column of a row, or of an inline site's call, by its file, line and column words.
 	export function place(file MxdbgIndex, line MxdbgIndex, column MxdbgIndex) returns String
-		if file == MxdbgNoSourceFile or file as Count >= files.count 'none'
-			return "<no source>"
-		end 'none'
+		if file == MxdbgNoSourceFile or file as Count >= files.count then return "<no source>"
 		return "{self.fileName(file as Count)}:{line}:{column}"
 	end 'place'
 end 'MxdbgReader'

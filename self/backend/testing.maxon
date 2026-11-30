@@ -60,9 +60,7 @@ export function runImageOutput(image Image, name String, expectedCode ExitCode) 
 	try writeImage(image, path: path) otherwise panic("cannot write {name}")
 	let out = try Subprocess.run(Executable.path(imageTempPath(name)), arguments: Array.create(0)) otherwise panic("cannot run {name}")
 	try File.delete(path) otherwise panic("cannot delete {name}")
-	if out.exitCode() != expectedCode 'code'
-		panic("{name}: expected exit code {expectedCode}, got {out.exitCode()}")
-	end 'code'
+	if out.exitCode() != expectedCode then panic("{name}: expected exit code {expectedCode}, got {out.exitCode()}")
 	return out
 end 'runImageOutput'
 
@@ -98,9 +96,7 @@ function windowsRuntimeUnit(count bool) returns CodeUnit
 	u.asm.loadSymbol(rcx, symbol: ir.rtSymbol(ir.Rt.rtHeap))
 	u.asm.movImm(rdx, imm: 8)
 	u.asm.callImport("HeapAlloc")
-	if count 'allocCount'
-		asmCountLive(u, delta: 1)
-	end 'allocCount'
+	if count then asmCountLive(u, delta: 1)
 	u.asm.mov(result, src: rax)
 	asmEpilogue(u)
 	u.defineCode(ir.rtSymbol(ir.Rt.rtFree))
@@ -109,9 +105,7 @@ function windowsRuntimeUnit(count bool) returns CodeUnit
 	u.asm.mov(r8, src: x64InternalArg(0))
 	u.asm.test(r8, right: r8)
 	u.asm.jcc(MCond.equal, label: freed)
-	if count 'freeCount'
-		asmCountLive(u, delta: -1)
-	end 'freeCount'
+	if count then asmCountLive(u, delta: -1)
 	u.asm.loadSymbol(rcx, symbol: ir.rtSymbol(ir.Rt.rtHeap))
 	u.asm.bitXor(rdx, src: rdx)
 	u.asm.callImport("HeapFree")
@@ -162,18 +156,14 @@ function linuxRuntimeUnit(count bool) returns CodeUnit
 	u.asm.movImm(r8, imm: noFile)
 	u.asm.movImm(r9, imm: noOffset)
 	stubSyscall(u, number: linuxSysMmap)
-	if count 'allocCount'
-		asmCountLive(u, delta: 1)
-	end 'allocCount'
+	if count then asmCountLive(u, delta: 1)
 	u.asm.mov(result, src: rax)
 	u.asm.ret()
 	u.defineCode(ir.rtSymbol(ir.Rt.rtFree))
 	let freed = u.asm.newLabel()
 	u.asm.test(x64InternalArg(0), right: x64InternalArg(0))
 	u.asm.jcc(MCond.equal, label: freed)
-	if count 'freeCount'
-		asmCountLive(u, delta: -1)
-	end 'freeCount'
+	if count then asmCountLive(u, delta: -1)
 	u.asm.bind(freed)
 	u.asm.ret()
 	u.defineCode(ir.rtSymbol(ir.Rt.rtWrite))
@@ -218,18 +208,14 @@ function arm64RuntimeUnit(system ast.TargetSystem, count bool) returns CodeUnit
 	u.asm.arm64MovImm(arm64StubArg(4), value: noFile)
 	u.asm.arm64MovImm(arm64StubArg(5), value: noOffset)
 	emitArm64StubCall(u, system: system, call: Arm64StubCall.stubMap)
-	if count 'allocCount'
-		arm64CountLive(u, delta: 1)
-	end 'allocCount'
+	if count then arm64CountLive(u, delta: 1)
 	u.asm.arm64Mov(result, src: arm64LinuxSyscallResult)
 	u.asm.arm64Leave()
 	u.asm.arm64Ret()
 	u.defineCode(ir.rtSymbol(ir.Rt.rtFree))
 	let freed = u.asm.newLabel()
 	u.asm.arm64BranchIfZero(arm64InternalArg(0), label: freed)
-	if count 'freeCount'
-		arm64CountLive(u, delta: -1)
-	end 'freeCount'
+	if count then arm64CountLive(u, delta: -1)
 	u.asm.bind(freed)
 	u.asm.arm64Ret()
 	u.defineCode(ir.rtSymbol(ir.Rt.rtWrite))

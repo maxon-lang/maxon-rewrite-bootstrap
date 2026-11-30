@@ -16,9 +16,7 @@ export function buildProgram(mutates p ast.Project, modules FunctionLists, ready
 		units.push(emitModule(p, ms: ms, fns: modules[i], forms: forms, verifies: true, clock: clock, errs: errs))
 	end 'modules'
 	ast.giveBack(p, ms: ms)
-	if errs.count() > 0 'refused'
-		panic("backend: a program built without the driver is refused: {errs[0].message}")
-	end 'refused'
+	if errs.count() > 0 then panic("backend: a program built without the driver is refused: {errs[0].message}")
 	return linkProgram(p, modules: units, ready: ready, entry: entry, options: options, mapsSymbols: mapsSymbols)
 end 'buildProgram'
 
@@ -56,17 +54,13 @@ end 'linkCalling'
 export function compileProgram(mutates p ast.Project, consumes modules UnitList, ready frozen with UnitList, entry ast.FuncID, tests ast.FuncIDList, options RuntimeOptions, out FilePath, symbolMap String) returns bool
 	var entries = tests.clone()
 	let runsTests = tests.count() > 0
-	if not runsTests 'main'
-		entries.push(entry)
-	end 'main'
+	if not runsTests then entries.push(entry)
 	var linked = linkCalling(p, modules: modules, ready: ready, entries: entries, exitsWithResult: not runsTests, options: options, mapsSymbols: symbolMap != "")
 	stampBuildId(linked.image.file)
 	try writeImage(linked.image, path: out) otherwise (e) 'image'
 		ast.unwritableOutput(out.toString(), reason: ast.writeRefusal(e))
 	end 'image'
-	if symbolMap != "" 'map'
-		ast.writeOutputText(symbolMap, content: linked.symbolMap)
-	end 'map'
+	if symbolMap != "" then ast.writeOutputText(symbolMap, content: linked.symbolMap)
 	if p.keepsSpans 'debugInfo'
 		try writeSidecar(p, lines: linked.lines, out: out) otherwise (e) 'sidecar'
 			ast.unwritableOutput(sidecarPathOf(out.toString()), reason: ast.writeRefusal(e))

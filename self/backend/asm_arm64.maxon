@@ -158,14 +158,10 @@ extension Asm
 			let low = try (magnitude and arm64Imm12Max) as Arm64Imm12 otherwise panic("backend: an immediate past 12 bits")
 			if value >= 0 'up'
 				encodeArm64AddRegImmHigh(code, dest: dst, src: src, imm: high)
-				if low != 0 'low'
-					encodeArm64AddRegImm(code, dest: dst, src: dst, imm: low)
-				end 'low'
+				if low != 0 then encodeArm64AddRegImm(code, dest: dst, src: dst, imm: low)
 			end 'up' else 'down'
 				encodeArm64SubRegImmHigh(code, dest: dst, src: src, imm: high)
-				if low != 0 'low'
-					encodeArm64SubRegImm(code, dest: dst, src: dst, imm: low)
-				end 'low'
+				if low != 0 then encodeArm64SubRegImm(code, dest: dst, src: dst, imm: low)
 			end 'down'
 			return
 		end 'split'
@@ -328,9 +324,7 @@ extension Asm
 	end 'arm64LoadSymbol'
 
 	export function arm64StoreSymbol(mutates self, symbol String, src Arm64Register)
-		if src == arm64AddressScratch 'scratch'
-			panic("backend: the stub stores the address scratch register through itself")
-		end 'scratch'
+		if src == arm64AddressScratch then panic("backend: the stub stores the address scratch register through itself")
 		encodeArm64Adrp(code, dest: arm64AddressScratch, pages: 0)
 		self.arm64NoteSymbol(FixupKind.page21, symbol: symbol)
 		encodeArm64Str64PageOff(code, src: src, base: arm64AddressScratch, offset: 0)

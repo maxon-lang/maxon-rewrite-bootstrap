@@ -42,17 +42,13 @@ type Clocks
 
 	// familyOf is the thread no one forked that t descends from.
 	function familyOf(t Count) returns Count
-		if t < family.count() and family[t] != 0 'forked'
-			return family[t]
-		end 'forked'
+		if t < family.count() and family[t] != 0 then return family[t]
 		return t
 	end 'familyOf'
 
 	// now is t's own clock, 1 for a thread that has neither forked nor been forked.
 	function now(t Count) returns Count
-		if t < clock.count() 'known'
-			return clock[t]
-		end 'known'
+		if t < clock.count() then return clock[t]
 		return 1
 	end 'now'
 
@@ -64,17 +60,13 @@ type Clocks
 
 	// knows is the clock of u that t has, 0 for none.
 	function knows(t Count, u Count) returns Count
-		if t >= otherT.count() 'unknown'
-			return 0
-		end 'unknown'
+		if t >= otherT.count() then return 0
 		var lo = 0 as Count
 		var hi = otherT[t].count()
 		while lo < hi 'search'
 			let mid = lo + (hi - lo) / 2
 			let at = otherT[t][mid]
-			if at == u 'found'
-				return otherC[t][mid]
-			end 'found'
+			if at == u then return otherC[t][mid]
 			if at < u 'above'
 				lo = mid + 1
 			end 'above' else 'below'
@@ -97,9 +89,7 @@ type Clocks
 			let mid = lo + (hi - lo) / 2
 			let at = otherT[t][mid]
 			if at == u 'found'
-				if otherC[t][mid] < c 'raise'
-					otherC[t][mid] = c
-				end 'raise'
+				if otherC[t][mid] < c then otherC[t][mid] = c
 				return
 			end 'found'
 			if at < u 'above'
@@ -135,9 +125,7 @@ type Clocks
 		let ts = otherT[k].clone()
 		let cs = otherC[k].clone()
 		for i in 0 upto ts.count() 'others'
-			if ts[i] != w 'other'
-				self.learn(w, u: ts[i], c: cs[i])
-			end 'other'
+			if ts[i] != w then self.learn(w, u: ts[i], c: cs[i])
 		end 'others'
 		let done = clock[k]
 		self.learn(w, u: k, c: done)
@@ -179,9 +167,7 @@ type Shadow
 
 	// clear forgets the history of a place that is taken again for a new value.
 	function clear(mutates self, at Count)
-		if at >= writeT.count() 'unseen'
-			return
-		end 'unseen'
+		if at >= writeT.count() then return
 		writeT[at] = 0
 		readT[at] = 0
 		self.clearReads(at)
@@ -198,18 +184,12 @@ type Shadow
 
 	// access records a read or a write of a place by t, and gives the thread of an earlier access that it races with, or 0.
 	function access(mutates self, at Count, t Count, write bool, clocks Clocks) returns Count
-		if at >= writeT.count() 'grow'
-			self.ensure(at)
-		end 'grow'
+		if at >= writeT.count() then self.ensure(at)
 		let now = clocks.now(t)
 		let w = writeT[at]
 		// The same thread's access again at the same clock adds nothing to what is known.
-		if w == t and writeC[at] == now 'again'
-			return 0
-		end 'again'
-		if not write and readT[at] == t and readC[at] == now 'reread'
-			return 0
-		end 'reread'
+		if w == t and writeC[at] == now then return 0
+		if not write and readT[at] == t and readC[at] == now then return 0
 		let f = clocks.familyOf(t)
 		if w != 0 and clocks.familyOf(w) != f 'otherFamily'
 			self.clear(at)
@@ -244,16 +224,12 @@ type Shadow
 		let r = reads[at]
 		if r != 0 and readsT[r].count() > 0 'list'
 			for i in 0 upto readsT[r].count() 'reads'
-				if not clocks.ordered(readsT[r][i], c: readsC[r][i], t: t) 'races'
-					return readsT[r][i]
-				end 'races'
+				if not clocks.ordered(readsT[r][i], c: readsC[r][i], t: t) then return readsT[r][i]
 			end 'reads'
 			return 0
 		end 'list'
 		let u = readT[at]
-		if u != 0 and not clocks.ordered(u, c: readC[at], t: t) 'races'
-			return u
-		end 'races'
+		if u != 0 and not clocks.ordered(u, c: readC[at], t: t) then return u
 		return 0
 	end 'readRacing'
 
@@ -310,9 +286,7 @@ end 'Race'
 
 // raceFork records that the thread that runs forked thread k, whose promise row is row.
 function raceFork(mutates vm Vm, k Count, row Count)
-	if not vm.race.enabled 'off'
-		return
-	end 'off'
+	if not vm.race.enabled then return
 	vm.race.on = true
 	vm.race.clocks.fork(vm.cur, k: k)
 	while vm.race.forked.count() <= row 'grow'
@@ -323,39 +297,29 @@ end 'raceFork'
 
 // raceJoin records that the thread that runs has what the coroutine or worker of promise row did, once.
 function raceJoin(mutates vm Vm, row Count)
-	if not vm.race.on or row >= vm.race.forked.count() or not vm.race.forked[row] 'notForked'
-		return
-	end 'notForked'
+	if not vm.race.on or row >= vm.race.forked.count() or not vm.race.forked[row] then return
 	vm.race.forked[row] = false
 	vm.race.clocks.join(vm.cur, k: vm.promises.thread[row])
 end 'raceJoin'
 
 // raceCell records a read or a write of the cell c by the thread that runs.
 function raceCell(mutates vm Vm, c Count, write bool)
-	if vm.race.on 'on'
-		raceAccess(vm, at: c, onCells: true, write: write)
-	end 'on'
+	if vm.race.on then raceAccess(vm, at: c, onCells: true, write: write)
 end 'raceCell'
 
 // raceStructure records a read or a change of the structure of the array o.
 function raceStructure(mutates vm Vm, o Count, write bool)
-	if vm.race.on 'on'
-		raceAccess(vm, at: o, onCells: false, write: write)
-	end 'on'
+	if vm.race.on then raceAccess(vm, at: o, onCells: false, write: write)
 end 'raceStructure'
 
 // raceFresh forgets the history of a cell that is taken again: a frame's slot or an element's place.
 function raceFresh(mutates vm Vm, c Count)
-	if vm.race.on 'on'
-		vm.race.cells.clear(c)
-	end 'on'
+	if vm.race.on then vm.race.cells.clear(c)
 end 'raceFresh'
 
 function raceAccess(mutates vm Vm, at Count, onCells bool, write bool)
 	let t = vm.cur
-	if vm.race.failed or not vm.race.clocks.active(t) 'quiet'
-		return
-	end 'quiet'
+	if vm.race.failed or not vm.race.clocks.active(t) then return
 	var other = 0 as Count
 	var otherWrote = false
 	if onCells 'cells'
@@ -365,14 +329,10 @@ function raceAccess(mutates vm Vm, at Count, onCells bool, write bool)
 		other = vm.race.objects.access(at, t: t, write: write, clocks: vm.race.clocks)
 		otherWrote = vm.race.objects.otherWrote
 	end 'objects'
-	if other == 0 'ordered'
-		return
-	end 'ordered'
+	if other == 0 then return
 	vm.race.failed = true
 	var place = "the structure of {objectText(vm, o: at)}"
-	if onCells 'cell'
-		place = cellText(vm, c: at)
-	end 'cell'
+	if onCells then place = cellText(vm, c: at)
 	let verb = "writes" if write else "reads"
 	let before = "wrote" if otherWrote else "read"
 	oracleFails(vm, oracle: oracleRace, found: "{describeThread(vm, t: t)} {verb} {place} at {siteText(vm, site: vm.site())}, which {describeThread(vm, t: other)} {before} with no fork, join or await between them")

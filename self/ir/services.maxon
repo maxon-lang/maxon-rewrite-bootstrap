@@ -103,9 +103,7 @@ function sendMessage(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleStat
 	let body = lowerServiceBody(l, p: p, ms: ms, c: c, handleTy: handleTy, factory: false, cell: c.info.replyKept, pendingSlot: ast.noPendingSlot, shot: ast.noFunc)
 	emitWhen(l, behaviour: body, cowns: argsOf1(status), captures: behaviourCaptures)
 	popPending(l, n: mark)
-	if reply == noReg 'none'
-		return konst(l, value: 0 as Word)
-	end 'none'
+	if reply == noReg then return konst(l, value: 0 as Word)
 	return reply
 end 'sendMessage'
 
@@ -264,9 +262,7 @@ function lowerPolicySend(mutates l Lowerer, p ast.Project, mutates ms ast.Module
 	end 'replace'
 	popPending(l, n: mark)
 	l.cur = done
-	if reply == noReg 'none'
-		return konst(l, value: 0 as Word)
-	end 'none'
+	if reply == noReg then return konst(l, value: 0 as Word)
 	return reply
 end 'lowerPolicySend'
 
@@ -462,9 +458,7 @@ function lowerServiceBody(mutates l Lowerer, p ast.Project, mutates ms ast.Modul
 	let params = fn.params.count()
 	let pending = pendingSlot != ast.noPendingSlot
 	var boxTy = ast.noType
-	if pending 'boxed'
-		boxTy = pendingType(l, p: p, ms: ms, handler: target)
-	end 'boxed'
+	if pending then boxTy = pendingType(l, p: p, ms: ms, handler: target)
 	let sheds = not factory and handlerSheds(p, ms: ms, handler: c.info.fn)
 	let stops = not factory and handlerStops(p, ms: ms, handler: c.info.fn)
 	// A message of a type with shedding kinds is given its mark word and its case before its arguments.
@@ -510,9 +504,7 @@ function lowerServiceBody(mutates l Lowerer, p ast.Project, mutates ms ast.Modul
 				emit(inner, i: newLoadField(v, obj: box, offset: offset))
 			end 'word'
 		end 'field' else 'param'
-			if kind == IrKind.kindString 'string'
-				strings = strings or floatBit(param)
-			end 'string'
+			if kind == IrKind.kindString then strings = strings or floatBit(param)
 			v = paramReg(inner, index: param, kind: kind)
 		end 'param'
 		args.push(v)
@@ -526,9 +518,7 @@ function lowerServiceBody(mutates l Lowerer, p ast.Project, mutates ms ast.Modul
 	end 'receiver'
 	let resultTy = applyType(l, p: p, ms: ms, t: fn.retTy)
 	var dst = noReg
-	if resultTy != p.builtins.voidTy 'value'
-		dst = newReg(inner, kind: kindOf(l, p: p, ms: ms, t: resultTy))
-	end 'value'
+	if resultTy != p.builtins.voidTy then dst = newReg(inner, kind: kindOf(l, p: p, ms: ms, t: resultTy))
 	let deferred = not factory and ast.defers(fn)
 	if deferred 'deferred'
 		// A handler that defers its reply takes its cell, or 0 where the sender dropped the reply, and answers through the Reply
@@ -543,9 +533,7 @@ function lowerServiceBody(mutates l Lowerer, p ast.Project, mutates ms ast.Modul
 	if fn.errTy != ast.noType 'throws'
 		var errKind = IrKind.kindScalar
 		let errApplied = applyType(l, p: p, ms: ms, t: fn.errTy)
-		if errorInBox(ms.types, reads: p.types, t: errApplied) 'union'
-			errKind = IrKind.kindManaged
-		end 'union'
+		if errorInBox(ms.types, reads: p.types, t: errApplied) then errKind = IrKind.kindManaged
 		err = newReg(inner, kind: errKind)
 		emitThrowingCall(inner, p: p, ms: ms, dst: dst, target: target, args: args, err: err)
 	end 'throws' else 'plain'
@@ -568,9 +556,7 @@ function lowerServiceBody(mutates l Lowerer, p ast.Project, mutates ms ast.Modul
 	end 'reply' else 'dropped'
 		dropReply(inner, p: p, ms: ms, l: l, dst: dst, resultTy: resultTy, err: err, errTy: fn.errTy)
 	end 'dropped'
-	if pending 'emptied'
-		emitDropReg(inner, src: box, ty: dropType(l, p: p, ms: ms, t: boxTy))
-	end 'emptied'
+	if pending then emitDropReg(inner, src: box, ty: dropType(l, p: p, ms: ms, t: boxTy))
 	dropStateIfLast(inner, l: l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), state: state, stateTy: ends)
 	if shot != ast.noFunc 'shot'
 		stopOwn(inner, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), body: shot, handleTy: handleTy, symbol: Rt.rtServiceStopSelf)
@@ -598,9 +584,7 @@ function dropReply(mutates inner Lowerer, p ast.Project, mutates ms ast.ModuleSt
 		valueDrop = dropType(l, p: p, ms: ms, t: resultTy)
 	end 'managed'
 	var errDrop = ast.noType
-	if err != noReg 'throws'
-		errDrop = errorDropType(l, p: p, ms: ms, t: errTy)
-	end 'throws'
+	if err != noReg then errDrop = errorDropType(l, p: p, ms: ms, t: errTy)
 	dropOutcome(inner, dst: dst, valueDrop: valueDrop, err: err, errDrop: errDrop)
 end 'dropReply'
 
@@ -609,14 +593,10 @@ end 'dropReply'
 // that cannot fail.
 export function dropOutcome(mutates l Lowerer, dst Reg, valueDrop ast.TypeID, err Reg, errDrop ast.TypeID)
 	if err == noReg 'plain'
-		if valueDrop != ast.noType 'value'
-			emitDropReg(l, src: dst, ty: valueDrop)
-		end 'value'
+		if valueDrop != ast.noType then emitDropReg(l, src: dst, ty: valueDrop)
 		return
 	end 'plain'
-	if valueDrop == ast.noType and errDrop == ast.noType 'scalars'
-		return
-	end 'scalars'
+	if valueDrop == ast.noType and errDrop == ast.noType then return
 	let failedBlock = l.b.newBlock()
 	let returned = l.b.newBlock()
 	let join = l.b.newBlock()
@@ -624,14 +604,10 @@ export function dropOutcome(mutates l Lowerer, dst Reg, valueDrop ast.TypeID, er
 	let failed = compare(l, op: CmpOp.cmpNe, a: err, b: zero, unsigned: false)
 	l.b.terminate(l.cur, t: newBranch(failed, ifTrue: failedBlock, ifFalse: returned))
 	l.cur = failedBlock
-	if errDrop != ast.noType 'unionError'
-		emitDropReg(l, src: err, ty: errDrop)
-	end 'unionError'
+	if errDrop != ast.noType then emitDropReg(l, src: err, ty: errDrop)
 	l.b.terminate(l.cur, t: newJump(join))
 	l.cur = returned
-	if valueDrop != ast.noType 'value'
-		emitDropReg(l, src: dst, ty: valueDrop)
-	end 'value'
+	if valueDrop != ast.noType then emitDropReg(l, src: dst, ty: valueDrop)
 	l.b.terminate(l.cur, t: newJump(join))
 	l.cur = join
 end 'dropOutcome'
@@ -738,13 +714,9 @@ end 'lowerOneShot'
 
 // stateFinish is the finish of the service state type stateTy where it implements Ends, and noFunc where it does not.
 function stateFinish(p ast.Project, mutates ms ast.ModuleState, stateTy ast.TypeID) returns ast.FuncID
-	if not ast.ends(p, tt: ms.types, reads: p.types, nt: stateTy) 'plain'
-		return ast.noFunc
-	end 'plain'
+	if not ast.ends(p, tt: ms.types, reads: p.types, nt: stateTy) then return ast.noFunc
 	let finish = ast.finishOf(ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, nt: stateTy)
-	if finish == ast.noFunc 'missing'
-		panic("ir: a service state that implements Ends has no finish")
-	end 'missing'
+	if finish == ast.noFunc then panic("ir: a service state that implements Ends has no finish")
 	return finish
 end 'stateFinish'
 
@@ -774,9 +746,7 @@ end 'endStateIf'
 
 // endState queues the behaviour of the function body that ends the state of the service of handle (endStateOf).
 function endState(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, site diag.Site, body ast.FuncID, handle Reg, handleTy ast.TypeID)
-	if body == ast.noFunc 'unnoted'
-		panic("ir: a stop of a service with no behaviour noted to end its state")
-	end 'unnoted'
+	if body == ast.noFunc then panic("ir: a stop of a service with no behaviour noted to end its state")
 	let stateTy = ast.serviceState(ms.types, reads: p.types, t: handleTy)
 	let name = behaviourBodyName(irSymbol(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, f: l.b.f), index: l.b.f.bodies.count())
 	var inner = Lowerer.new(exchange(l.instances, value: InstanceSet.new()))
@@ -821,22 +791,16 @@ end 'endState'
 // can hold no Reply and its type does not implement Ends: the record's last drop ends it then. A factory runs before any
 // message, and the behaviour its stop queues follows it.
 function endsState(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, handleTy ast.TypeID, factory bool) returns ast.TypeID
-	if factory 'factory'
-		return ast.noType
-	end 'factory'
+	if factory then return ast.noType
 	let stateTy = ast.serviceState(ms.types, reads: p.types, t: handleTy)
-	if not ast.endsAtStop(p, tt: ms.types, reads: p.types, nt: stateTy) 'plain'
-		return ast.noType
-	end 'plain'
+	if not ast.endsAtStop(p, tt: ms.types, reads: p.types, nt: stateTy) then return ast.noType
 	return stateTy
 end 'endsState'
 
 // dropStateIfLast ends the state of type stateTy at the address state, by its finish where its type implements Ends and else
 // by its drop, where the behaviour is its service's last, or does nothing for noType.
 function dropStateIfLast(mutates inner Lowerer, mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, site diag.Site, state Reg, stateTy ast.TypeID)
-	if stateTy == ast.noType 'kept'
-		return
-	end 'kept'
+	if stateTy == ast.noType then return
 	let last = entry(inner, p: p, site: site, symbol: Rt.rtServiceStateEnds, kind: IrKind.kindScalar, args: argsOf1(state))
 	let taken = inner.b.newBlock()
 	let done = inner.b.newBlock()
@@ -926,9 +890,7 @@ end 'serviceDecl'
 // shedding kinds, and its case of the type's message union second: the case and the arguments after it are the words of a
 // value of the union, which a view lends a policy's shed where the message waits.
 function addMark(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, handler ast.FuncID, mutates captures RegList)
-	if not handlerSheds(p, ms: ms, handler: handler) 'plain'
-		return
-	end 'plain'
+	if not handlerSheds(p, ms: ms, handler: handler) then return
 	let f = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: handler).clone()
 	let policy = try f.shedPolicy as Word otherwise panic("ir: a shedding policy past a word")
 	let mark = try policy * markPolicyUnit otherwise panic("ir: a mark past a word")
@@ -971,9 +933,7 @@ function startShedding(mutates inner Lowerer, mutates l Lowerer, p ast.Project, 
 	let notDue = inner.b.newBlock()
 	let run = inner.b.newBlock()
 	var dropped = noBlock
-	if mayShed 'drops'
-		dropped = inner.b.newBlock()
-	end 'drops'
+	if mayShed then dropped = inner.b.newBlock()
 	if stops 'stops'
 		let stopped = inner.b.newBlock()
 		let open = inner.b.newBlock()
@@ -1048,9 +1008,7 @@ function runSheds(mutates inner Lowerer, mutates l Lowerer, p ast.Project, mutat
 				break 'methods'
 			end 'this'
 		end 'methods'
-		if not found 'done'
-			return
-		end 'done'
+		if not found then return
 		runShed(inner, l: l, p: p, ms: ms, site: site, decl: decl, state: state, horizon: horizon, number: number, kind: rep)
 		number = try number + 1 otherwise panic("ir: more shedding policies than a word")
 	end 'policies'
@@ -1086,18 +1044,14 @@ function runShed(mutates inner Lowerer, mutates l Lowerer, p ast.Project, mutate
 		// A receiver is given as a value: the policy's words, or its box, which nothing but the call holds.
 		made = builtinRecord(inner, p: p, ms: ms, t: f.policy, values: RegList.create(0))
 		args.push(made)
-		if owning(regKind(inner, v: made)) 'boxed'
-			policyDrop = dropType(l, p: p, ms: ms, t: f.policy)
-		end 'boxed'
+		if owning(regKind(inner, v: made)) then policyDrop = dropType(l, p: p, ms: ms, t: f.policy)
 	end 'type'
 	args.push(pending)
 	emitCall(inner, p: p, ms: ms, dst: noReg, target: shed, args: args)
 	// The view's messages are lent, so it gives them up before it is dropped with the array that held them.
 	entryVoid(inner, p: p, site: site, symbol: Rt.rtServiceViewClose, args: argsOf1(view))
 	emitDropReg(inner, src: pending, ty: dropType(l, p: p, ms: ms, t: viewTy))
-	if policyDrop != ast.noType 'policy'
-		emitDropReg(inner, src: made, ty: policyDrop)
-	end 'policy'
+	if policyDrop != ast.noType then emitDropReg(inner, src: made, ty: policyDrop)
 end 'runShed'
 
 // fieldReceiver is the field at index of the record owner, of the type t, whose address is addr, as a method's receiver is
@@ -1232,9 +1186,7 @@ function lowerPostedBody(mutates l Lowerer, p ast.Project, mutates ms ast.Module
 		let kind = ast.typeEntry(ms.types, reads: p.types, t: messages).cases[i].name.clone()
 		// Only a kind that gives no reply can be posted (E3955): a replying kind's handler takes the cell of a reply no post
 		// has, so it is never dispatched to, and its tag, which no post makes, falls to the drop past the cases.
-		if not postedKind(p, ms: ms, decl: decl, kind: kind) 'replies'
-			continue 'cases'
-		end 'replies'
+		if not postedKind(p, ms: ms, decl: decl, kind: kind) then continue 'cases'
 		let handles = inner.b.newBlock()
 		let next = inner.b.newBlock()
 		let caseWord = konst(inner, value: try i as Word otherwise panic("ir: a case past a word"))

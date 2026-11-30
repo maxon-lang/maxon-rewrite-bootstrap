@@ -139,9 +139,7 @@ function bigMulAdd(mutates a Limbs, m Limb, add Limb)
 		a[i] = (t and limbMask) as Limb
 		carry = (t / limbBase) as Limb
 	end 'each'
-	if carry != 0 'grow'
-		a.push(carry)
-	end 'grow'
+	if carry != 0 then a.push(carry)
 	bigTrim(a)
 end 'bigMulAdd'
 
@@ -186,15 +184,11 @@ function bigShl(a Limbs, n Count) returns Limbs
 end 'bigShl'
 
 function bigCmp(a Limbs, b Limbs) returns FloatOrder
-	if a.count() != b.count() 'lengths'
-		return FloatOrder.less if a.count() < b.count() else FloatOrder.greater
-	end 'lengths'
+	if a.count() != b.count() then return FloatOrder.less if a.count() < b.count() else FloatOrder.greater
 	var i = a.count()
 	while i > 0 'down'
 		i = i - 1
-		if a[i] != b[i] 'differs'
-			return FloatOrder.less if a[i] < b[i] else FloatOrder.greater
-		end 'differs'
+		if a[i] != b[i] then return FloatOrder.less if a[i] < b[i] else FloatOrder.greater
 	end 'down'
 	return FloatOrder.equal
 end 'bigCmp'
@@ -204,9 +198,7 @@ function bigSub(mutates a Limbs, b Limbs)
 	var borrow = 0 as Limb
 	for i in 0 upto a.count() 'each'
 		var sub = borrow as Count
-		if i < b.count() 'part'
-			sub = sub + (b[i] as Count)
-		end 'part'
+		if i < b.count() then sub = sub + (b[i] as Count)
 		let ai = a[i] as Count
 		if ai >= sub 'fits'
 			a[i] = (ai - sub) as Limb
@@ -216,9 +208,7 @@ function bigSub(mutates a Limbs, b Limbs)
 			borrow = 1
 		end 'borrows'
 	end 'each'
-	if borrow != 0 'negative'
-		panic("floats: a subtraction went below 0")
-	end 'negative'
+	if borrow != 0 then panic("floats: a subtraction went below 0")
 	bigTrim(a)
 end 'bigSub'
 
@@ -228,12 +218,8 @@ function bigAdd(a Limbs, b Limbs) returns Limbs
 	var i = 0 as Count
 	while i < a.count() or i < b.count() 'each'
 		var t = carry as Count
-		if i < a.count() 'left'
-			t = t + (a[i] as Count)
-		end 'left'
-		if i < b.count() 'right'
-			t = t + (b[i] as Count)
-		end 'right'
+		if i < a.count() then t = t + (a[i] as Count)
+		if i < b.count() then t = t + (b[i] as Count)
 		out.push((t and limbMask) as Limb)
 		carry = (t / limbBase) as Limb
 		i = try i + 1 otherwise panic("floats: a sum is past the word")
@@ -245,9 +231,7 @@ end 'bigAdd'
 
 function bigBitLength(a Limbs) returns FullRangeInt
 	let n = a.count()
-	if n == 0 'zero'
-		return 0
-	end 'zero'
+	if n == 0 then return 0
 	var top = a[n - 1] as Count
 	var bits = try ((n - 1) * limbBits) as FullRangeInt otherwise panic("floats: a number is past the word")
 	while top != 0 'bits'
@@ -299,28 +283,18 @@ export function roundRatio(neg bool, num Limbs, den Limbs, exp2 FullRangeInt) re
 	try 'exponents'
 		e0 = bigBitLength(num) - bigBitLength(den)
 		if e0 >= 0 'up'
-			if bigCmp(num, b: bigShl(den, n: unsignedOf(e0))) == FloatOrder.less 'below'
-				e0 = e0 - 1
-			end 'below'
+			if bigCmp(num, b: bigShl(den, n: unsignedOf(e0))) == FloatOrder.less then e0 = e0 - 1
 		end 'up' else 'down'
-			if bigCmp(bigShl(num, n: negatedOf(e0)), b: den) == FloatOrder.less 'below'
-				e0 = e0 - 1
-			end 'below'
+			if bigCmp(bigShl(num, n: negatedOf(e0)), b: den) == FloatOrder.less then e0 = e0 - 1
 		end 'down'
 		e = e0 + exp2
-		if e < minNormalExponent 'subnormal'
-			p = e + unitExponent
-		end 'subnormal'
+		if e < minNormalExponent then p = e + unitExponent
 		k = p - 1 - e0
 	end 'exponents' otherwise 'past'
 		panic("floats: an exponent is past the word")
 	end 'past'
-	if e > maxExponent 'over'
-		return infinity(neg)
-	end 'over'
-	if p < 0 'under'
-		return signedZero(neg)
-	end 'under'
+	if e > maxExponent then return infinity(neg)
+	if p < 0 then return signedZero(neg)
 	let biasedExponent = e + exponentBias
 	var n = num.clone()
 	var d = den.clone()
@@ -351,9 +325,7 @@ export function roundRatio(neg bool, num Limbs, den Limbs, exp2 FullRangeInt) re
 			sig = implicitBit
 			biased = biased + 1
 		end 'carried'
-		if biased >= infiniteExponentField 'carriedOver'
-			return infinity(neg)
-		end 'carriedOver'
+		if biased >= infiniteExponentField then return infinity(neg)
 		let field = unsignedOf(biased)
 		bits = try (field shl significandBits) + (sig - implicitBit) otherwise panic("floats: a significand lost its leading bit")
 	end 'normal'
@@ -399,65 +371,43 @@ end 'exponentField'
 // significandOf and exponentOf take a finite double apart: its magnitude is significandOf(bits) * 2^exponentOf(bits).
 function significandOf(bits Count) returns Significand
 	let fraction = (bits and significandMask) as Significand
-	if exponentField(bits) == 0 'subnormal'
-		return fraction
-	end 'subnormal'
+	if exponentField(bits) == 0 then return fraction
 	return fraction + implicitBit
 end 'significandOf'
 
 function exponentOf(bits Count) returns BinaryExponent
 	let field = exponentField(bits)
-	if field == 0 'subnormal'
-		return leastExponent
-	end 'subnormal'
+	if field == 0 then return leastExponent
 	return field - unitExponent
 end 'exponentOf'
 
 // --- arithmetic ---
 
 export function floatFromInt(v I128) returns Count
-	if v.isZero() 'zero'
-		return 0
-	end 'zero'
+	if v.isZero() then return 0
 	return roundRatio(v.isNeg(), num: bigOf(v.magnitude()), den: bigOf(1), exp2: 0)
 end 'floatFromInt'
 
 export function floatAdd(a Count, b Count) returns Count
-	if floatIsNaN(a) or floatIsNaN(b) 'nan'
-		return quieted(a, b: b)
-	end 'nan'
+	if floatIsNaN(a) or floatIsNaN(b) then return quieted(a, b: b)
 	if floatIsInfinite(a) or floatIsInfinite(b) 'inf'
-		if floatIsInfinite(a) and floatIsInfinite(b) and a != b 'opposite'
-			return floatDefaultNaN
-		end 'opposite'
+		if floatIsInfinite(a) and floatIsInfinite(b) and a != b then return floatDefaultNaN
 		return a if floatIsInfinite(a) else b
 	end 'inf'
-	if floatIsZero(a) and floatIsZero(b) 'zeros'
-		return a and b
-	end 'zeros'
-	if floatIsZero(b) 'rightZero'
-		return a
-	end 'rightZero'
-	if floatIsZero(a) 'leftZero'
-		return b
-	end 'leftZero'
+	if floatIsZero(a) and floatIsZero(b) then return a and b
+	if floatIsZero(b) then return a
+	if floatIsZero(a) then return b
 	let ea = exponentOf(a)
 	let eb = exponentOf(b)
 	var e = ea
-	if eb < e 'lower'
-		e = eb
-	end 'lower'
+	if eb < e then e = eb
 	let ma = bigShl(bigOf((significandOf(a) as Count)), n: (ea - e) as Count)
 	let mb = bigShl(bigOf((significandOf(b) as Count)), n: (eb - e) as Count)
 	let na = floatIsNegative(a)
 	let nb = floatIsNegative(b)
-	if na == nb 'same'
-		return roundRatio(na, num: bigAdd(ma, b: mb), den: bigOf(1), exp2: e as FullRangeInt)
-	end 'same'
+	if na == nb then return roundRatio(na, num: bigAdd(ma, b: mb), den: bigOf(1), exp2: e as FullRangeInt)
 	let order = bigCmp(ma, b: mb)
-	if order == FloatOrder.equal 'cancel'
-		return 0
-	end 'cancel'
+	if order == FloatOrder.equal then return 0
 	if order == FloatOrder.greater 'leftLarger'
 		var diff = ma.clone()
 		bigSub(diff, b: mb)
@@ -469,53 +419,35 @@ export function floatAdd(a Count, b Count) returns Count
 end 'floatAdd'
 
 export function floatSub(a Count, b Count) returns Count
-	if floatIsNaN(b) 'nan'
-		return quieted(a, b: b)
-	end 'nan'
+	if floatIsNaN(b) then return quieted(a, b: b)
 	return floatAdd(a, b: floatNegate(b))
 end 'floatSub'
 
 export function floatMul(a Count, b Count) returns Count
-	if floatIsNaN(a) or floatIsNaN(b) 'nan'
-		return quieted(a, b: b)
-	end 'nan'
+	if floatIsNaN(a) or floatIsNaN(b) then return quieted(a, b: b)
 	let neg = floatIsNegative(a) != floatIsNegative(b)
 	if floatIsInfinite(a) or floatIsInfinite(b) 'inf'
-		if floatIsZero(a) or floatIsZero(b) 'invalid'
-			return floatDefaultNaN
-		end 'invalid'
+		if floatIsZero(a) or floatIsZero(b) then return floatDefaultNaN
 		return infinity(neg)
 	end 'inf'
-	if floatIsZero(a) or floatIsZero(b) 'zero'
-		return signedZero(neg)
-	end 'zero'
+	if floatIsZero(a) or floatIsZero(b) then return signedZero(neg)
 	let e = exponentOf(a) + exponentOf(b)
 	return roundRatio(neg, num: bigMul(bigOf((significandOf(a) as Count)), b: bigOf((significandOf(b) as Count))), den: bigOf(1), exp2: e as FullRangeInt)
 end 'floatMul'
 
 export function floatDiv(a Count, b Count) returns Count
-	if floatIsNaN(a) or floatIsNaN(b) 'nan'
-		return quieted(a, b: b)
-	end 'nan'
+	if floatIsNaN(a) or floatIsNaN(b) then return quieted(a, b: b)
 	let neg = floatIsNegative(a) != floatIsNegative(b)
 	if floatIsInfinite(a) 'infLeft'
-		if floatIsInfinite(b) 'invalid'
-			return floatDefaultNaN
-		end 'invalid'
+		if floatIsInfinite(b) then return floatDefaultNaN
 		return infinity(neg)
 	end 'infLeft'
-	if floatIsInfinite(b) 'infRight'
-		return signedZero(neg)
-	end 'infRight'
+	if floatIsInfinite(b) then return signedZero(neg)
 	if floatIsZero(b) 'byZero'
-		if floatIsZero(a) 'invalid'
-			return floatDefaultNaN
-		end 'invalid'
+		if floatIsZero(a) then return floatDefaultNaN
 		return infinity(neg)
 	end 'byZero'
-	if floatIsZero(a) 'zero'
-		return signedZero(neg)
-	end 'zero'
+	if floatIsZero(a) then return signedZero(neg)
 	let e = exponentOf(a) - exponentOf(b)
 	return roundRatio(neg, num: bigOf((significandOf(a) as Count)), den: bigOf((significandOf(b) as Count)), exp2: e as FullRangeInt)
 end 'floatDiv'
@@ -523,25 +455,15 @@ end 'floatDiv'
 // quieted is the NaN an operation on a NaN gives, as x64's: the first operand that is a NaN, with its quiet bit set.
 function quieted(a Count, b Count) returns Count
 	let quietBit = 2251799813685248 as Count
-	if floatIsNaN(a) 'left'
-		return a or quietBit
-	end 'left'
+	if floatIsNaN(a) then return a or quietBit
 	return b or quietBit
 end 'quieted'
 
 export function floatSqrt(a Count) returns Count
-	if floatIsNaN(a) 'nan'
-		return quieted(a, b: a)
-	end 'nan'
-	if floatIsZero(a) 'zero'
-		return a
-	end 'zero'
-	if floatIsNegative(a) 'negative'
-		return floatDefaultNaN
-	end 'negative'
-	if floatIsInfinite(a) 'inf'
-		return a
-	end 'inf'
+	if floatIsNaN(a) then return quieted(a, b: a)
+	if floatIsZero(a) then return a
+	if floatIsNegative(a) then return floatDefaultNaN
+	if floatIsInfinite(a) then return a
 	var m = bigOf((significandOf(a) as Count))
 	var e = exponentOf(a) as FullRangeInt
 	if e mod 2 != 0 'odd'
@@ -565,9 +487,7 @@ export function floatSqrt(a Count) returns Count
 		bit = halved(halved(bit))
 	end 'digits'
 	var twice = bigShl(root, n: 1)
-	if rest.count() > 0 'inexact'
-		bigMulAdd(twice, m: 1, add: 1)
-	end 'inexact'
+	if rest.count() > 0 then bigMulAdd(twice, m: 1, add: 1)
 	return roundRatio(false, num: twice, den: bigOf(1), exp2: e / 2 - s - 1)
 end 'floatSqrt'
 
@@ -586,13 +506,9 @@ function halved(a Limbs) returns Limbs
 end 'halved'
 
 export function floatCompare(a Count, b Count) returns FloatOrder
-	if floatIsNaN(a) or floatIsNaN(b) 'nan'
-		return FloatOrder.unordered
-	end 'nan'
+	if floatIsNaN(a) or floatIsNaN(b) then return FloatOrder.unordered
 	let c = floatKey(a).cmp(floatKey(b))
-	if c < 0 'less'
-		return FloatOrder.less
-	end 'less'
+	if c < 0 then return FloatOrder.less
 	return FloatOrder.greater if c > 0 else FloatOrder.equal
 end 'floatCompare'
 
@@ -600,9 +516,7 @@ end 'floatCompare'
 // zeros are one key.
 export function floatKey(bits Count) returns I128
 	let magnitude = I128.fromCount(bits and floatMagnitudeMask)
-	if floatIsNegative(bits) 'negative'
-		return magnitude.neg()
-	end 'negative'
+	if floatIsNegative(bits) then return magnitude.neg()
 	return magnitude
 end 'floatKey'
 
@@ -616,25 +530,17 @@ export function floatTrunc(bits Count) returns FullRangeInt
 	let m = (significandOf(bits) as Count)
 	var magnitude = 0 as Count
 	if e >= 0 'whole'
-		if e > 11 'past'
-			return indefinite
-		end 'past'
+		if e > 11 then return indefinite
 		magnitude = m shl (e as Count)
 	end 'whole' else 'fraction'
-		if e < -63 'tiny'
-			return 0
-		end 'tiny'
+		if e < -63 then return 0
 		magnitude = m shr ((-e) as Count)
 	end 'fraction'
 	if floatIsNegative(bits) 'negative'
-		if magnitude > 9223372036854775808 'below'
-			return indefinite
-		end 'below'
+		if magnitude > 9223372036854775808 then return indefinite
 		return (I128.fromCount(magnitude).neg()).toSigned()
 	end 'negative'
-	if magnitude > 9223372036854775807 'above'
-		return indefinite
-	end 'above'
+	if magnitude > 9223372036854775807 then return indefinite
 	return magnitude as FullRangeInt
 end 'floatTrunc'
 
@@ -646,13 +552,9 @@ export enum FloatRounding
 end 'FloatRounding'
 
 export function floatRound(bits Count, mode FloatRounding) returns Count
-	if floatIsNaN(bits) or floatIsInfinite(bits) or floatIsZero(bits) 'special'
-		return bits
-	end 'special'
+	if floatIsNaN(bits) or floatIsInfinite(bits) or floatIsZero(bits) then return bits
 	let e = exponentOf(bits)
-	if e >= 0 'whole'
-		return bits
-	end 'whole'
+	if e >= 0 then return bits
 	let m = (significandOf(bits) as Count)
 	let neg = floatIsNegative(bits)
 	var q = 0 as Count
@@ -675,12 +577,8 @@ export function floatRound(bits Count, mode FloatRounding) returns Count
 		down gives neg and rem != 0
 		up gives not neg and rem != 0
 	end 'm'
-	if up 'bump'
-		r = q + 1
-	end 'bump'
-	if r == 0 'zero'
-		return signedZero(neg)
-	end 'zero'
+	if up then r = q + 1
+	if r == 0 then return signedZero(neg)
 	return roundRatio(neg, num: bigOf(r), den: bigOf(1), exp2: 0)
 end 'floatRound'
 
@@ -729,20 +627,12 @@ export function floatFromText(text String) returns FloatParse
 			at = at + 1
 		end 'digits'
 	end 'exponent'
-	if negativeExponent 'negate'
-		exp10 = try -exp10 otherwise panic("floats: the exponent is clamped")
-	end 'negate'
-	if digits.count() == 0 'zero'
-		return FloatParse.bits(0)
-	end 'zero'
+	if negativeExponent then exp10 = try -exp10 otherwise panic("floats: the exponent is clamped")
+	if digits.count() == 0 then return FloatParse.bits(0)
 	let scale = try exp10 - fractionDigits otherwise panic("floats: the exponent is clamped")
 	let magnitude = try scale + (significant as FullRangeInt) otherwise panic("floats: a literal has too many digits")
-	if magnitude > overflowDecimalExponent 'over'
-		return FloatParse.overflow
-	end 'over'
-	if magnitude < underflowDecimalExponent 'under'
-		return FloatParse.bits(0)
-	end 'under'
+	if magnitude > overflowDecimalExponent then return FloatParse.overflow
+	if magnitude < underflowDecimalExponent then return FloatParse.bits(0)
 	var bits = 0 as Count
 	if scale >= 0 'whole'
 		var num = digits.clone()
@@ -753,9 +643,7 @@ export function floatFromText(text String) returns FloatParse
 		bigMulPow(den, base: 10, n: negatedOf(scale))
 		bits = roundRatio(false, num: digits, den: den, exp2: 0)
 	end 'fraction'
-	if floatIsInfinite(bits) 'rounded'
-		return FloatParse.overflow
-	end 'rounded'
+	if floatIsInfinite(bits) then return FloatParse.overflow
 	return FloatParse.bits(bits)
 end 'floatFromText'
 
@@ -824,22 +712,14 @@ function exactDecimal(m Limbs, e FullRangeInt) returns Decimal
 end 'exactDecimal'
 
 function decimalCmp(a Decimal, b Decimal) returns FloatOrder
-	if a.scale != b.scale 'scales'
-		return FloatOrder.less if a.scale < b.scale else FloatOrder.greater
-	end 'scales'
+	if a.scale != b.scale then return FloatOrder.less if a.scale < b.scale else FloatOrder.greater
 	var i = 0 as Count
 	while i < a.digits.count() or i < b.digits.count() 'each'
 		var da = 0 as Digit
 		var db = 0 as Digit
-		if i < a.digits.count() 'left'
-			da = a.digits[i]
-		end 'left'
-		if i < b.digits.count() 'right'
-			db = b.digits[i]
-		end 'right'
-		if da != db 'differs'
-			return FloatOrder.less if da < db else FloatOrder.greater
-		end 'differs'
+		if i < a.digits.count() then da = a.digits[i]
+		if i < b.digits.count() then db = b.digits[i]
+		if da != db then return FloatOrder.less if da < db else FloatOrder.greater
 		i = try i + 1 otherwise panic("floats: a decimal is past the word")
 	end 'each'
 	return FloatOrder.equal
@@ -847,16 +727,12 @@ end 'decimalCmp'
 
 // roundedToLength is the decimal rounded to kept significant digits, half to even on the digits it drops.
 function roundedToLength(d Decimal, kept Count) returns Decimal
-	if kept >= d.digits.count() 'whole'
-		return d.clone()
-	end 'whole'
+	if kept >= d.digits.count() then return d.clone()
 	var prefix = Digits.create(0)
 	for i in 0 upto kept 'copy'
 		prefix.push(d.digits[i])
 	end 'copy'
-	if not roundsUp(d.digits, kept: kept) 'down'
-		return Decimal.make(withoutTrailingZeros(prefix), scale: d.scale)
-	end 'down'
+	if not roundsUp(d.digits, kept: kept) then return Decimal.make(withoutTrailingZeros(prefix), scale: d.scale)
 	var at = kept
 	while at > 0 'carry'
 		at = at - 1
@@ -877,17 +753,11 @@ end 'roundedToLength'
 
 function roundsUp(digits Digits, kept Count) returns bool
 	let first = digits[kept]
-	if first != halfwayDigit 'notHalf'
-		return first > halfwayDigit
-	end 'notHalf'
+	if first != halfwayDigit then return first > halfwayDigit
 	for i in (try kept + 1 otherwise digits.count()) upto digits.count() 'tail'
-		if digits[i] != 0 'above'
-			return true
-		end 'above'
+		if digits[i] != 0 then return true
 	end 'tail'
-	if kept == 0 'nothing'
-		return false
-	end 'nothing'
+	if kept == 0 then return false
 	return digits[kept - 1] mod 2 == 1
 end 'roundsUp'
 
@@ -906,18 +776,14 @@ export function shortestDecimal(magnitude Count) returns Decimal
 	end 'closerBelow'
 	let inclusive = m mod 2 == 0
 	var longest = exact.digits.count()
-	if longest > roundTripDigits 'cap'
-		longest = roundTripDigits
-	end 'cap'
+	if longest > roundTripDigits then longest = roundTripDigits
 	for kept in 1 to longest 'lengths'
 		let candidate = roundedToLength(exact, kept: kept)
 		let lo = decimalCmp(candidate, b: low)
 		let hi = decimalCmp(candidate, b: high)
 		let aboveLow = lo == FloatOrder.greater or (inclusive and lo == FloatOrder.equal)
 		let belowHigh = hi == FloatOrder.less or (inclusive and hi == FloatOrder.equal)
-		if aboveLow and belowHigh 'inside'
-			return candidate
-		end 'inside'
+		if aboveLow and belowHigh then return candidate
 	end 'lengths'
 	return exact
 end 'shortestDecimal'
@@ -941,13 +807,9 @@ end 'zeros'
 // fixedDisplay is the decimal written with its point and no exponent.
 function fixedDisplay(d Decimal) returns String
 	let n = d.digits.count()
-	if d.scale <= 0 'leading'
-		return "0.{zeros(negatedOf(d.scale))}{digitText(d.digits, start: 0, stop: n)}"
-	end 'leading'
+	if d.scale <= 0 then return "0.{zeros(negatedOf(d.scale))}{digitText(d.digits, start: 0, stop: n)}"
 	let scale = d.scale as Count
-	if scale >= n 'trailing'
-		return "{digitText(d.digits, start: 0, stop: n)}{zeros(scale - n)}"
-	end 'trailing'
+	if scale >= n then return "{digitText(d.digits, start: 0, stop: n)}{zeros(scale - n)}"
 	return "{digitText(d.digits, start: 0, stop: scale)}.{digitText(d.digits, start: scale, stop: n)}"
 end 'fixedDisplay'
 
@@ -956,18 +818,10 @@ end 'fixedDisplay'
 export function floatText(bits Count) returns String
 	let magnitude = bits and floatMagnitudeMask
 	var sign = ""
-	if floatIsNegative(bits) and not floatIsNaN(bits) 'negative'
-		sign = "-"
-	end 'negative'
-	if floatIsNaN(bits) 'nan'
-		return "nan"
-	end 'nan'
-	if floatIsInfinite(bits) 'inf'
-		return "{sign}inf"
-	end 'inf'
-	if magnitude == 0 'zero'
-		return "{sign}0.0"
-	end 'zero'
+	if floatIsNegative(bits) and not floatIsNaN(bits) then sign = "-"
+	if floatIsNaN(bits) then return "nan"
+	if floatIsInfinite(bits) then return "{sign}inf"
+	if magnitude == 0 then return "{sign}0.0"
 	let d = shortestDecimal(magnitude)
 	if d.scale >= (try d.digits.count() as FullRangeInt otherwise panic("floats: a decimal is past the word")) 'whole'
 		return "{sign}{fixedDisplay(d)}.0"
@@ -979,15 +833,9 @@ end 'floatText'
 // a fraction, or "inf" or "nan" for a double that is not finite.
 export function floatExactText(bits Count) returns String
 	let magnitude = bits and floatMagnitudeMask
-	if floatIsNaN(bits) 'nan'
-		return "nan"
-	end 'nan'
-	if floatIsInfinite(bits) 'inf'
-		return "inf"
-	end 'inf'
-	if magnitude == 0 'zero'
-		return "0.0"
-	end 'zero'
+	if floatIsNaN(bits) then return "nan"
+	if floatIsInfinite(bits) then return "inf"
+	if magnitude == 0 then return "0.0"
 	let d = exactDecimal(bigOf(significandOf(magnitude) as Count), e: exponentOf(magnitude) as FullRangeInt)
 	if d.scale >= (try d.digits.count() as FullRangeInt otherwise panic("floats: a decimal is past the word")) 'whole'
 		return "{fixedDisplay(d)}.0"
@@ -999,22 +847,16 @@ end 'floatExactText'
 // notation past the scales from -3 to 17, and the bits of a double that is not finite.
 export function floatDiagnosticText(bits Count) returns String
 	let magnitude = bits and floatMagnitudeMask
-	if exponentField(bits) == infiniteExponentField 'notFinite'
-		return "0x{hexText(bits)}"
-	end 'notFinite'
+	if exponentField(bits) == infiniteExponentField then return "0x{hexText(bits)}"
 	let sign = "-" if floatIsNegative(bits) else ""
-	if magnitude == 0 'zero'
-		return "{sign}0"
-	end 'zero'
+	if magnitude == 0 then return "{sign}0"
 	let d = shortestDecimal(magnitude)
 	if d.scale > fixedMaxScale or d.scale < fixedMinScale 'scientific'
 		let rest = "" if d.digits.count() == 1 else ".{digitText(d.digits, start: 1, stop: d.digits.count())}"
 		let exponent = try d.scale - 1 otherwise panic("floats: a scale is past the word")
 		let exponentSign = "-" if exponent < 0 else "+"
 		var digits = "{exponent if exponent >= 0 else (try -exponent otherwise 0)}"
-		if digits.byteLength() < 2 'pad'
-			digits = "0{digits}"
-		end 'pad'
+		if digits.byteLength() < 2 then digits = "0{digits}"
 		return "{sign}{digitText(d.digits, start: 0, stop: 1)}{rest}E{exponentSign}{digits}"
 	end 'scientific'
 	return "{sign}{fixedDisplay(d)}"

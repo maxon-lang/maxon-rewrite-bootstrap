@@ -101,9 +101,7 @@ function boxInto(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, n
 		checkFail(c.modID, off: at, code: diag.errUnsupportedFeature, msg: "Unsupported: a constant of the interface type '{ifaceName}': a constant is read anew wherever it is named, and an interface value is the box of the value it holds; declare the constant at '{srcName}'", errs: errs)
 		return false
 	end 'outside'
-	if not holdable(c, p: p, ms: ms, at: at, src: src, iface: iface, errs: errs) 'refused'
-		return false
-	end 'refused'
+	if not holdable(c, p: p, ms: ms, at: at, src: src, iface: iface, errs: errs) then return false
 	// A try that passes its failure on gives its expression's value, which is what is put in the box.
 	let valueNode = ast.through(ms.tree(), e: node)
 	if not c.typing.boxes.has(valueNode as Count) 'first'
@@ -220,14 +218,10 @@ end 'requireHoldable'
 // interface, as in maxon.
 function checkInterfaceCast(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, operand ast.NodeID, target ast.TypeID, mutates errs diag.ErrorList) returns ast.TypeID
 	let src = checkExpecting(c, p: p, ms: ms, e: operand, want: target, errs: errs)
-	if src == ast.noType 'badSource'
-		return ast.noType
-	end 'badSource'
+	if src == ast.noType then return ast.noType
 	let off = offsetOf(c, p: p, ms: ms, node: e)
 	if typeHasKind(p, ms: ms, t: src, kind: ast.TypeKind.interfaceTy) 'interface'
-		if sameType(ms.types, reads: p.types, a: src, b: target) 'same'
-			return target
-		end 'same'
+		if sameType(ms.types, reads: p.types, a: src, b: target) then return target
 		checkFail(c.modID, off: off, code: diag.errUnsafeCast, msg: diag.castFormsAValue("interface '{nameOfType(p, ms: ms, t: src)}'", target: "interface '{nameOfType(p, ms: ms, t: target)}'", remedy: "an interface value converts to no other interface"), errs: errs)
 		return ast.noType
 	end 'interface'
@@ -263,9 +257,7 @@ function witnessCall(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 		let have = oneType(iface)
 		let mark = errs.count()
 		let extended = lookedUp(c, p: p, ms: ms, t: iface, name: name, node: call, lookup: ast.interfaceExtensionMethod(p, ms: ms, from: c.modID, have: have, name: name), errs: errs)
-		if failedSince(errs, mark: mark) 'ambiguous'
-			return ast.noType
-		end 'ambiguous'
+		if failedSince(errs, mark: mark) then return ast.noType
 		if extended != ast.noFunc 'extension'
 			return callInterfaceExtension(c, p: p, ms: ms, call: call, receiver: receiver, content: iface, method: extended, have: have, errs: errs)
 		end 'extension'
@@ -288,9 +280,7 @@ function witnessCall(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	var info = requirementCall(p, ms: ms, sig: sig, receiver: receiver, specs: specs)
 	let mark = errs.count()
 	info.ordered = bindArgs(c, p: p, ms: ms, call: call, callee: "{ifaceName}.{name}", specs: specs, receivers: 0, argsChecked: false, payload: false, errs: errs)
-	if failedSince(errs, mark: mark) 'badArgs'
-		return ast.noType
-	end 'badArgs'
+	if failedSince(errs, mark: mark) then return ast.noType
 	c.typing.calls.insert(call as Count, value: info)
 	return ast.substituteType(ms.types, reads: p.types, t: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).retTy, params: selfParams, args: selfArgs)
 end 'witnessCall'
@@ -301,9 +291,7 @@ end 'witnessCall'
 // type must say it.
 function unclaimedIn(mutates ms ast.ModuleState, p ast.Project, iface ast.TypeID, req ast.Requirement) returns String
 	let associated = ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: iface).typeParams)
-	if ast.originOf(ms.types, reads: p.types, t: iface) != iface or associated.count() == 0 'claimed'
-		return ""
-	end 'claimed'
+	if ast.originOf(ms.types, reads: p.types, t: iface) != iface or associated.count() == 0 then return ""
 	let params = requirementParams(p, ms: ms, iface: req.iface)
 	let args = requirementBindings(iface, req: req)
 	var named = oneType(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: req.sig).retTy)
@@ -312,9 +300,7 @@ function unclaimedIn(mutates ms ast.ModuleState, p ast.Project, iface ast.TypeID
 		named.push(spec.ty)
 	end 'params'
 	for t in named 'types'
-		if t == ast.noType 'none'
-			continue 'types'
-		end 'none'
+		if t == ast.noType then continue 'types'
 		let read = ast.substituteType(ms.types, reads: p.types, t: t, params: params, args: args)
 		for a in associated 'associated'
 			if ast.mentionsType(ms.types, reads: p.types, t: read, target: a) 'names'
@@ -329,8 +315,6 @@ end 'unclaimedIn'
 // carry its label whatever its default, as maxon binds a dispatch, since no conformer's declaration could refuse it.
 function dispatchedSpecs(consumes specs ast.ParamSpecList) returns ast.ParamSpecList
 	var named = specs
-	if named.count() > 0 'first'
-		named[0].labelled = true
-	end 'first'
+	if named.count() > 0 then named[0].labelled = true
 	return named
 end 'dispatchedSpecs'

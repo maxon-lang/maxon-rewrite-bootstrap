@@ -247,16 +247,12 @@ function linkAndRun(mutates p ast.Project, fns MirFunctionList, entry ast.FuncID
 	units.push(u)
 	let host = p.target.clone()
 	let runs = host.arch == ast.TargetArch.x64
-	if not runs 'foreign'
-		p.target = ast.Target.linuxX64()
-	end 'foreign'
+	if not runs then p.target = ast.Target.linuxX64()
 	var ready = UnitList.create(0)
 	ready.push(runtimeUnit(p.target, count: false))
 	let linked = linkProgram(p, modules: units, ready: freeze(ready), entry: entry, options: RuntimeOptions.make(false), mapsSymbols: false)
 	p.target = host
-	if runs 'run'
-		runImage(linked.image, name: name, expectedCode: expectedCode, expectedOutput: "")
-	end 'run'
+	if runs then runImage(linked.image, name: name, expectedCode: expectedCode, expectedOutput: "")
 end 'linkAndRun'
 
 function oneMir(consumes fn MirFunction) returns MirFunctionList
@@ -276,16 +272,12 @@ function testMachineForms()
 	for i in 0 upto x64Forms 'forms'
 		let form = try i as FormID otherwise panic("more forms than a FormID names")
 		let n = machineOperandCount(form)
-		if n > 3 'operands'
-			panic("x64 form {i} has {n} register operands")
-		end 'operands'
+		if n > 3 then panic("x64 form {i} has {n} register operands")
 		if reusesOperand(form) and (not definesOperand(form) or n < 2) 'reuse'
 			panic("x64 form {i} reuses an operand it does not have")
 		end 'reuse'
 		let fixed = fixedUses(form) or fixedDefs(form) or clobbers(form)
-		if (fixed and not file) != 0 'allocatable'
-			panic("x64 form {i} fixes a register no value can be given")
-		end 'allocatable'
+		if (fixed and not file) != 0 then panic("x64 form {i} fixes a register no value can be given")
 		for r in 0 upto x64RegisterFileSize 'registers'
 			let number = r as RegNum
 			if maskHas(fixed, number: number) and not maskHas(allocatable(x64Arch, class: classOfNumber(x64Arch, number: number)), number: number) 'class'
@@ -295,9 +287,7 @@ function testMachineForms()
 		if (fixedDefs(form) and clobbers(form)) != 0 'both'
 			panic("x64 form {i} both gives a result in a register and clobbers it")
 		end 'both'
-		if isCall(form) and clobbers(form) != 0 'call'
-			panic("x64 form {i} is a call with clobbers of its own")
-		end 'call'
+		if isCall(form) and clobbers(form) != 0 then panic("x64 form {i} is a call with clobbers of its own")
 	end 'forms'
 end 'testMachineForms'
 

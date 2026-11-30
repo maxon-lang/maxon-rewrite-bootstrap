@@ -33,14 +33,10 @@ function buildInfo(mutates vm Vm, f ir.IrFunction, fi Count)
 	end 'defs'
 	for bi in 0 upto f.blocks.count() 'blocks'
 		for k in f.blocks[bi].first upto f.blocks[bi].endAt 'instrs'
-			if f.instrs[k].op != ir.Opcode.opCall 'notCall'
-				continue 'instrs'
-			end 'notCall'
+			if f.instrs[k].op != ir.Opcode.opCall then continue 'instrs'
 			let argsStart = ir.callArgsStart(f.instrs[k])
 			let argsCount = ir.callArgsCount(f.instrs[k])
-			if argsCount < 2 'few'
-				continue 'instrs'
-			end 'few'
+			if argsCount < 2 then continue 'instrs'
 			let target = vm.prog.fnByFunc.get(ir.callCallee(f, x: f.instrs[k]) as Count)
 			let callee = match consumes target 'callee'
 				some(found) gives found
@@ -48,9 +44,7 @@ function buildInfo(mutates vm Vm, f ir.IrFunction, fi Count)
 			end 'callee'
 			let last = argsCount - 1
 			for i in 0 upto last 'args'
-				if ownsArgument(vm.prog.fnConvs[callee][i]) 'owned'
-					continue 'args'
-				end 'owned'
+				if ownsArgument(vm.prog.fnConvs[callee][i]) then continue 'args'
 				let arg = f.args[try argsStart + i otherwise panic("interp: an argument past the pool")]
 				let def = defOf[try arg as Count otherwise panic("interp: a register that does not exist")]
 				if def != 0 'defined'
@@ -88,9 +82,7 @@ function openWindow(mutates vm Vm, f ir.IrFunction, k Count, call Count, callBlo
 		cell = try (0 - word) as Count otherwise panic("interp: an address past a word")
 	end 'address' else if word > 0 'object'
 		let o = word as Count
-		if vm.h.oImmortal[o] or vm.h.isShared(o) 'untracked'
-			return
-		end 'untracked'
+		if vm.h.oImmortal[o] or vm.h.isShared(o) then return
 		obj = o
 	end 'object' else 'none'
 		return
@@ -127,9 +119,7 @@ end 'endWindows'
 
 // pathEnters is whether a path from the block start enters the block goal without entering the block avoid first.
 function pathEnters(f ir.IrFunction, start Count, goal Count, avoid Count) returns bool
-	if start == goal 'same'
-		return true
-	end 'same'
+	if start == goal then return true
 	var reached = BoolList.create(0)
 	for _ in 0 upto f.blocks.count() 'blocks'
 		reached.push(false)
@@ -176,9 +166,7 @@ end 'closeWindows'
 // changed is called wherever a place is written or a structure changes: no borrow that a call is waiting to use may reach it,
 // because the call would then use what moved.
 function changed(mutates vm Vm, c Count, o Count) throws Halt
-	if vm.tracking 'tracking'
-		try requireMutable(vm, c: c, o: o)
-	end 'tracking'
+	if vm.tracking then try requireMutable(vm, c: c, o: o)
 	for i in 0 upto vm.windows.count() 'windows'
 		if vm.h.overlaps(vm.windows[i].cell, ao: vm.windows[i].obj, bc: c, bo: o) 'overlap'
 			let prefix = "{regionText(vm, c: vm.windows[i].cell, o: vm.windows[i].obj)} is borrowed by an argument (`"

@@ -120,9 +120,7 @@ export type BlockLayout
 		end 'positions'
 		for pos in 0 upto order.count() 'blocks'
 			let b = order[pos] as Count
-			if fn.blocks[b].likelihood == Likelihood.cold 'cold'
-				continue 'blocks'
-			end 'cold'
+			if fn.blocks[b].likelihood == Likelihood.cold then continue 'blocks'
 			for k in fn.blocks[b].first upto fn.blocks[b].endAt 'instrs'
 				if fn.instrs[k].kind == MKind.target and fn.instrs[k].ref == MRef.edge 'branch'
 					let target = resolved[fn.edges[refIndex(fn.instrs[k])].target as Count] as Count
@@ -147,9 +145,7 @@ export type BlockLayout
 
 	// label is the label a branch along an edge goes to.
 	function label(fn MirFunction, edge Count) returns LabelID
-		if fn.edges[edge].argCount != 0 'arguments'
-			panic("backend: an edge keeps its arguments past allocation")
-		end 'arguments'
+		if fn.edges[edge].argCount != 0 then panic("backend: an edge keeps its arguments past allocation")
 		return resolved[fn.edges[edge].target as Count] as LabelID
 	end 'label'
 
@@ -202,12 +198,8 @@ export type BlockLayout
 			while k > fn.blocks[b].first 'instrs'
 				k = prevCount(k)
 				flagsLiveAfter[k] = live
-				if killsFlags(fn.instrs[k]) 'writes'
-					live = false
-				end 'writes'
-				if readsFlagsOf(fn.instrs[k]) 'reads'
-					live = true
-				end 'reads'
+				if killsFlags(fn.instrs[k]) then live = false
+				if readsFlagsOf(fn.instrs[k]) then live = true
 			end 'instrs'
 		end 'blocks'
 	end 'findFlags'
@@ -223,13 +215,9 @@ end 'isEdgeJump'
 function endsInTransfers(fn MirFunction) returns bool
 	for o in 0 upto fn.order.count() 'blocks'
 		let b = fn.order[o] as Count
-		if fn.blocks[b].endAt == fn.blocks[b].first 'empty'
-			return false
-		end 'empty'
+		if fn.blocks[b].endAt == fn.blocks[b].first then return false
 		let last = prevCount(fn.blocks[b].endAt)
-		if not transfers(fn.instrs[last]) 'falls'
-			return false
-		end 'falls'
+		if not transfers(fn.instrs[last]) then return false
 	end 'blocks'
 	return true
 end 'endsInTransfers'

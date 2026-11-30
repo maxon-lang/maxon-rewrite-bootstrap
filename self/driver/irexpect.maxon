@@ -173,9 +173,7 @@ function irFunctionTexts(irText String) returns IrFunctionTexts
 			current.lines.push(line.clone())
 		end 'body'
 	end 'lines'
-	if open 'last'
-		functions.push(current)
-	end 'last'
+	if open then functions.push(current)
 	return functions
 end 'irFunctionTexts'
 
@@ -183,9 +181,7 @@ end 'irFunctionTexts'
 function headerName(line String) returns borrowed String
 	let start = functionHeaderWord.byteLength()
 	let stop = findText(line, needle: paramsWord)
-	if not stop.isSome() 'malformed'
-		panic("test: the IR text has a function header with no params: {line}")
-	end 'malformed'
+	if not stop.isSome() then panic("test: the IR text has a function header with no params: {line}")
 	return line.sliceBytes(start, endPos: stop.unwrap())
 end 'headerName'
 
@@ -222,9 +218,7 @@ end 'opWord'
 
 // isOp is whether the word that a line starts its operation with is op, or begins with it and a dot: `add` is `add` and `add.u`.
 function isOp(word String, op String) returns bool
-	if word == op 'same'
-		return true
-	end 'same'
+	if word == op then return true
 	return hasPrefix(word, prefix: op) and word.byteLength() > op.byteLength() and word.byteAt(op.byteLength()) == dotByte
 end 'isOp'
 
@@ -242,9 +236,7 @@ end 'countOps'
 // isCallWord is whether an operation's name is that of one that names what it calls.
 function isCallWord(word String) returns bool
 	for call in callOpWords 'calls'
-		if word == call 'same'
-			return true
-		end 'same'
+		if word == call then return true
 	end 'calls'
 	return false
 end 'isCallWord'
@@ -266,9 +258,7 @@ end 'calleeWord'
 
 // opensArguments is whether the bracket at at opens an argument list: one that a register or a closing bracket follows.
 function opensArguments(line String, at Count) returns bool
-	if line.byteAt(at) != openParenByte 'bracket'
-		return false
-	end 'bracket'
+	if line.byteAt(at) != openParenByte then return false
 	let next = try at + 1 otherwise return false
 	return next >= line.byteLength() or line.byteAt(next) == percentByte or line.byteAt(next) == closeParenByte
 end 'opensArguments'
@@ -286,9 +276,7 @@ end 'countCalls'
 
 function namesFunction(functions IrFunctionTexts, name String) returns bool
 	for f in functions 'each'
-		if f.name == name 'same'
-			return true
-		end 'same'
+		if f.name == name then return true
 	end 'each'
 	return false
 end 'namesFunction'
@@ -296,9 +284,7 @@ end 'namesFunction'
 function isPrintedOp(op String) returns bool
 	let names = ir.printedOpNames()
 	for name in names 'each'
-		if name == op 'same'
-			return true
-		end 'same'
+		if name == op then return true
 	end 'each'
 	return false
 end 'isPrintedOp'
@@ -306,9 +292,7 @@ end 'isPrintedOp'
 function isRuntimeSymbol(symbol String) returns bool
 	let texts = ir.rtTexts()
 	for text in texts 'each'
-		if text == symbol 'same'
-			return true
-		end 'same'
+		if text == symbol then return true
 	end 'each'
 	return false
 end 'isRuntimeSymbol'
@@ -323,9 +307,7 @@ function checkIrClaims(expect Expectation, irText String) returns TestResult
 	let functions = irFunctionTexts(irText)
 	for text in expect.irClaims 'claims'
 		let result = checkIrClaimText(text, functions: functions)
-		if result.outcome != TestOutcome.testPassed 'failed'
-			return result
-		end 'failed'
+		if result.outcome != TestOutcome.testPassed then return result
 	end 'claims'
 	return TestResult.passed()
 end 'checkIrClaims'
@@ -347,9 +329,7 @@ function checkIrClaim(claim IrClaim, text String, functions IrFunctionTexts) ret
 			verdict = checkIrClaimOf(claim, f: f, text: text, functions: functions)
 		end 'named'
 	end 'functions'
-	if named == 0 'unknown'
-		return TestResult.failed("{expectIrPrefix} {text}: the IR has no function {claim.subject}")
-	end 'unknown'
+	if named == 0 then return TestResult.failed("{expectIrPrefix} {text}: the IR has no function {claim.subject}")
 	if named > 1 'ambiguous'
 		return TestResult.failed("{expectIrPrefix} {text}: the IR has {named} functions called {claim.subject}")
 	end 'ambiguous'

@@ -128,13 +128,9 @@ type ModuleWork
 		reach = held.reach
 		key = held.key
 		found = exchange(held.found, value: FoundEntry.none)
-		if found.isSome() 'found'
-			digests.summary = foundSummary(found)
-		end 'found'
+		if found.isSome() then digests.summary = foundSummary(found)
 		speculated = held.speculated
-		if speculated 'speculated'
-			digests.summary = held.summary.clone()
-		end 'speculated'
+		if speculated then digests.summary = held.summary.clone()
 		checkedKey = held.checkedKey
 		checkedFound = exchange(held.checked, value: FoundChecked.none)
 	end 'startCheck'
@@ -275,14 +271,10 @@ type Outcome
 			known = other.known.clone()
 		end 'first' else 'later'
 			for k in 0 upto known.count() 'modules'
-				if supersedes(other.known[k], than: known[k]) 'longer'
-					known[k] = share(other.known[k])
-				end 'longer'
+				if supersedes(other.known[k], than: known[k]) then known[k] = share(other.known[k])
 			end 'modules'
 		end 'later'
-		if other.failed 'failed'
-			noteFailure(other.failedPhase, module: other.failedModule, across: other.failedAcross)
-		end 'failed'
+		if other.failed then noteFailure(other.failedPhase, module: other.failedModule, across: other.failedAcross)
 		skipped = skipped or other.skipped
 		recovered = recovered or other.recovered
 	end 'merge'
@@ -290,9 +282,7 @@ type Outcome
 	// ended notes what a task of stage of module, or of the project where across says so, that ran found, and gives the task's
 	// state: a task whose every error refused nothing the check reads fails nothing (TaskState.recovered).
 	function ended(mutates self, found diag.ErrorList, stage Stage, module Count, across bool) returns TaskState
-		if found.count() == 0 'clean'
-			return TaskState.done
-		end 'clean'
+		if found.count() == 0 then return TaskState.done
 		if allRecovered(found) 'recovered'
 			recovered = true
 			return TaskState.recovered
@@ -310,9 +300,7 @@ type Outcome
 		end 'first' else 'more'
 			failedAcross = failedAcross or across or module != failedModule
 		end 'more'
-		if not failed or phase < failedPhase 'earlier'
-			failedPhase = phase
-		end 'earlier'
+		if not failed or phase < failedPhase then failedPhase = phase
 		failed = true
 	end 'noteFailure'
 
@@ -390,9 +378,7 @@ end 'taskView'
 // found.
 function entryOf(known Known) returns ast.FuncID
 	for k in 0 upto known.count() 'modules'
-		if known[k].entry != ast.noFunc 'found'
-			return known[k].entry
-		end 'found'
+		if known[k].entry != ast.noFunc then return known[k].entry
 	end 'modules'
 	return ast.noFunc
 end 'entryOf'
@@ -411,12 +397,8 @@ end 'testsOf'
 // from memory rather than disk.
 function moduleTask(c Compile, mutates work ModuleWork, stage Stage, m Count, known Known, failedBefore bool, memory project.SourceFiles, mutates timing TaskTiming, mutates errs diag.ErrorList) returns frozen with Product
 	if not runs(work.reach, stage: stage) 'beyond'
-		if work.reach == Reach.loaded and stage == Stage.bodies 'ends'
-			return endLoadedCheck(c, work: work, known: known)
-		end 'ends'
-		if work.reach == Reach.restored 'restored'
-			return restoredTask(c, work: work, stage: stage)
-		end 'restored'
+		if work.reach == Reach.loaded and stage == Stage.bodies then return endLoadedCheck(c, work: work, known: known)
+		if work.reach == Reach.restored then return restoredTask(c, work: work, stage: stage)
 		return share(known[c.slotOf(m)])
 	end 'beyond'
 	var inputs = inputsOf(c, known: known)
@@ -502,9 +484,7 @@ function reachedByProgram(c Compile, known Known, m Count) returns bool
 	for product in known 'modules'
 		if not c.laterAt(slot) 'program'
 			for word in product.words 'words'
-				if not written.has(word) 'new'
-					written.insert(word.clone(), value: 1)
-				end 'new'
+				if not written.has(word) then written.insert(word.clone(), value: 1)
 			end 'words'
 		end 'program'
 		slot = after(slot)
@@ -559,9 +539,7 @@ end 'reachedLibrary'
 // writesAny is whether one of the words is among the written ones.
 function writesAny(words ast.StringList, written WordSet) returns bool
 	for word in words 'words'
-		if written.has(word) 'written'
-			return true
-		end 'written'
+		if written.has(word) then return true
 	end 'words'
 	return false
 end 'writesAny'
@@ -573,12 +551,8 @@ function libraryOrdinal(c Compile, m Count) returns Count
 	var ordinal = 0 as Count
 	var at = 0 as Count
 	for later in c.libraryLater 'slots'
-		if at >= slot 'found'
-			break 'slots'
-		end 'found'
-		if later 'library'
-			ordinal = after(ordinal)
-		end 'library'
+		if at >= slot then break 'slots'
+		if later then ordinal = after(ordinal)
 		at = after(at)
 	end 'slots'
 	return ordinal
@@ -589,12 +563,8 @@ function libraryModuleAt(c Compile, ordinal Count) returns Count
 	var seen = 0 as Count
 	var slot = 0 as Count
 	for later in c.libraryLater 'slots'
-		if later and seen == ordinal 'found'
-			return c.moduleOf(slot)
-		end 'found'
-		if later 'library'
-			seen = after(seen)
-		end 'library'
+		if later and seen == ordinal then return c.moduleOf(slot)
+		if later then seen = after(seen)
 		slot = after(slot)
 	end 'slots'
 	panic("driver: the index names a library module that the compile has not")
@@ -667,9 +637,7 @@ end 'libraryLaterOf'
 // it does not reach, and compiles none of them (reachedModules). Where a module of the library was not parsed by this compile,
 // what it names is not known, and every module of the library resolves for a program that names one.
 function resolvesModule(c Compile, p ast.Project, known Known, m Count) returns bool
-	if not c.libraryLater[c.slotOf(m)] 'program'
-		return true
-	end 'program'
+	if not c.libraryLater[c.slotOf(m)] then return true
 	var reached = Placed.create(0)
 	for _ in 0 upto c.modules 'none'
 		reached.push(false)
@@ -677,9 +645,7 @@ function resolvesModule(c Compile, p ast.Project, known Known, m Count) returns 
 	var pending = TaskIDs.create(0)
 	for slot in 0 upto c.modules 'program'
 		let k = c.moduleOf(slot)
-		if p.modules[k].isLibrary 'library'
-			continue 'program'
-		end 'library'
+		if p.modules[k].isLibrary then continue 'program'
 		for j in 0 upto p.resolutions[k].deps.count() 'deps'
 			let d = ast.modIndex(p.resolutions[k].deps[j].module)
 			if d >= c.first and c.libraryLater[c.slotOf(d)] and not reached[c.slotOf(d)] 'library'
@@ -691,9 +657,7 @@ function resolvesModule(c Compile, p ast.Project, known Known, m Count) returns 
 	while pending.count() > 0 'closure'
 		let d = pending.pop()
 		let slot = c.slotOf(d)
-		if not known[slot].namesRead 'unread'
-			return true
-		end 'unread'
+		if not known[slot].namesRead then return true
 		for j in 0 upto known[slot].named.count() 'named'
 			let e = known[slot].named[j]
 			if e >= c.first and c.libraryLater[c.slotOf(e)] and not reached[c.slotOf(e)] 'new'
@@ -781,13 +745,9 @@ function lowerModule(c Compile, mutates work ModuleWork, known Known, inputs ast
 		opt.expandModule(work.kept)
 	end 'keep'
 	if not makesCode(c.goal) 'interpreted'
-		if not c.options.keepsLowered 'expand'
-			opt.expandModule(lowered)
-		end 'expand'
+		if not c.options.keepsLowered then opt.expandModule(lowered)
 	end 'interpreted' else if found.count() == 0 'optimize'
-		if c.options.verifyIr 'verifyLowered'
-			verifyFunctions(view, ms: ms, fns: lowered)
-		end 'verifyLowered'
+		if c.options.verifyIr then verifyFunctions(view, ms: ms, fns: lowered)
 		var optimizer = opt.Optimizer.new()
 		optimizer.clock = exchange(timing.lower, value: table.PhaseClock.off())
 		optimizer.lap(opt.OptPhase.lowering)
@@ -827,9 +787,7 @@ function inlineTask(c Compile, mutates work ModuleWork, m Count, known Known, in
 	timing.lower = exchange(optimizer.clock, value: table.PhaseClock.off())
 	work.code = freeze(fns)
 	let product = giveTask(work, ms: ms, stage: Stage.inline)
-	if keepsChecked(c, work: work) 'checked'
-		work.checkedState = checkedState(work)
-	end 'checked'
+	if keepsChecked(c, work: work) then work.checkedState = checkedState(work)
 	return product
 end 'inlineTask'
 
@@ -877,9 +835,7 @@ end 'inlineModule'
 // preemptibleFunctions says which of a module's functions are preemptible: all of a program's module's, and of the runtime's
 // only its tests'.
 function preemptibleFunctions(p ast.Project, ms ast.ModuleState, m Count, fns ir.IrFunctionList) returns opt.Preemptible
-	if not p.modules[m].isRuntime 'program'
-		return opt.Preemptible.every()
-	end 'program'
+	if not p.modules[m].isRuntime then return opt.Preemptible.every()
 	var marks as Array with bool
 	marks = Array.create(0)
 	for i in 0 upto fns.count() 'functions'
@@ -998,9 +954,7 @@ function reachedModules(c Compile, p ast.Project) returns Placed
 	end 'modules'
 	var pending = TaskIDs.create(0)
 	for m in 0 upto p.modules.count() 'tested'
-		if reached[m] 'holds'
-			pending.push(m)
-		end 'holds'
+		if reached[m] then pending.push(m)
 	end 'tested'
 	while pending.count() > 0 'closure'
 		let m = pending.pop()
@@ -1018,9 +972,7 @@ end 'reachedModules'
 // holdsTests is whether a module has a file of tests among its files, which only a compile of tests reads.
 function holdsTests(m ast.Module) returns bool
 	for i in 0 upto m.filePaths.count() 'files'
-		if project.endsWithMaxtest(m.filePaths[i]) 'test'
-			return true
-		end 'test'
+		if project.endsWithMaxtest(m.filePaths[i]) then return true
 	end 'files'
 	return false
 end 'holdsTests'
@@ -1046,29 +998,19 @@ function addCheckTasks(mutates graph TaskGraph, c Compile, ordered Ordered)
 	let entry = graph.addSideTask(Stage.entry, also: TaskIDs.create(0))
 	graph.addModuleTasks(Stage.constantOrder, order: ordered.order, deps: ordered.deps, first: first)
 	graph.addModuleTasks(Stage.constants, order: ordered.order, deps: ordered.deps, first: first)
-	if c.goal == Goal.declared 'declared'
-		return
-	end 'declared'
+	if c.goal == Goal.declared then return
 	graph.addModuleTasks(Stage.bodies, order: ordered.order, deps: ordered.deps, first: first)
 	graph.addModuleTasks(Stage.verify, order: ordered.order, deps: ordered.deps, first: first)
-	if not lowersOrFinds(c.goal) 'checked'
-		return
-	end 'checked'
+	if not lowersOrFinds(c.goal) then return
 	var entries = TaskIDs.create(0)
 	entries.push(entry)
 	var ended = TaskIDs.create(0)
 	ended.push(graph.addSideTask(Stage.endCheck, also: entries))
 	graph.addModuleTasks(Stage.lower, order: ordered.order, deps: ordered.deps, first: first)
-	if c.goal == Goal.lowered 'lowered'
-		return
-	end 'lowered'
-	if makesCode(c.goal) 'inline'
-		graph.addModuleTasks(Stage.inline, order: ordered.order, deps: ordered.deps, first: first)
-	end 'inline'
+	if c.goal == Goal.lowered then return
+	if makesCode(c.goal) then graph.addModuleTasks(Stage.inline, order: ordered.order, deps: ordered.deps, first: first)
 	graph.addProjectTask(Stage.program, also: ended)
-	if c.goal == Goal.instances 'instances'
-		return
-	end 'instances'
+	if c.goal == Goal.instances then return
 	graph.addModuleTasks(Stage.emit, order: independentOrder(c), deps: ordered.deps, first: first)
 	graph.addProjectTask(Stage.link, also: TaskIDs.create(0))
 end 'addCheckTasks'
@@ -1080,9 +1022,7 @@ function independentOrder(c Compile) returns check.ModuleOrder
 	for slot in 0 upto c.modules 'modules'
 		modules.push(c.idOf(slot))
 	end 'modules'
-	if not c.options.reversesModules 'kept'
-		return modules
-	end 'kept'
+	if not c.options.reversesModules then return modules
 	var reversed = check.ModuleOrder.create(0)
 	var i = modules.count()
 	while i > 0 'each'
@@ -1097,9 +1037,7 @@ typealias Placed = Array with bool
 // scheduled is the order the stages that read the modules a module names visit the modules in: order, or, for a compile
 // that reverses them, the order that puts each time the last module of order whose named modules are all placed.
 function scheduled(c Compile, p ast.Project, consumes order check.ModuleOrder) returns check.ModuleOrder
-	if not c.options.reversesModules 'kept'
-		return order
-	end 'kept'
+	if not c.options.reversesModules then return order
 	var placed = Placed.create(0)
 	for _ in 0 upto p.modules.count() 'none'
 		placed.push(false)
@@ -1117,9 +1055,7 @@ function scheduled(c Compile, p ast.Project, consumes order check.ModuleOrder) r
 				picked = true
 			end 'ready'
 		end 'latest'
-		if not picked 'stuck'
-			panic("driver: the modules of the order name one another")
-		end 'stuck'
+		if not picked then panic("driver: the modules of the order name one another")
 	end 'pick'
 	return result
 end 'scheduled'
@@ -1128,9 +1064,7 @@ end 'scheduled'
 function namedPlaced(p ast.Project, m Count, first Count, placed Placed) returns bool
 	for j in 0 upto p.resolutions[m].deps.count() 'deps'
 		let d = ast.modIndex(p.resolutions[m].deps[j].module)
-		if d >= first and not placed[d] 'waiting'
-			return false
-		end 'waiting'
+		if d >= first and not placed[d] then return false
 	end 'deps'
 	return true
 end 'namedPlaced'
@@ -1139,9 +1073,7 @@ end 'namedPlaced'
 function modulesFrom(order check.ModuleOrder, first Count) returns check.ModuleOrder
 	var kept = check.ModuleOrder.create(0)
 	for i in 0 upto order.count() 'each'
-		if ast.modIndex(order[i]) >= first 'new'
-			kept.push(order[i])
-		end 'new'
+		if ast.modIndex(order[i]) >= first then kept.push(order[i])
 	end 'each'
 	return kept
 end 'modulesFrom'
@@ -1153,26 +1085,18 @@ end 'modulesFrom'
 function holdProgram(c Compile, p ast.Project, known Known, mutates errs diag.ErrorList) returns String
 	let mark = errs.count()
 	checkRuntimeFunctions(p, first: c.first, errs: errs)
-	if c.goal == Goal.instances or errs.count() > mark 'nothingToMake'
-		return ""
-	end 'nothingToMake'
+	if c.goal == Goal.instances or errs.count() > mark then return ""
 	var lowered as opt.LoweredLists
 	lowered = Array.create(0)
 	for k in 0 upto known.count() 'modules'
 		lowered.push(share(known[k].code))
 	end 'modules'
 	var irText = ""
-	if c.goal == Goal.executable and c.options.emitIr 'emitIr'
-		writeIr(p, lowered: lowered, path: "{c.output}{irExtension}")
-	end 'emitIr'
-	if c.goal == Goal.executable and c.options.keepsIrText 'keepsIrText'
-		irText = programIrText(p, lowered: lowered)
-	end 'keepsIrText'
+	if c.goal == Goal.executable and c.options.emitIr then writeIr(p, lowered: lowered, path: "{c.output}{irExtension}")
+	if c.goal == Goal.executable and c.options.keepsIrText then irText = programIrText(p, lowered: lowered)
 	if c.goal == Goal.executable and c.options.verifyIr 'verifyIr'
 		verifyIr(p, lowered: lowered)
-		if p.keepsSpans 'spans'
-			verifySpans(p, lowered: lowered)
-		end 'spans'
+		if p.keepsSpans then verifySpans(p, lowered: lowered)
 	end 'verifyIr'
 	refusals(p, lowered: lowered, errs: errs)
 	return irText
@@ -1181,17 +1105,13 @@ end 'holdProgram'
 // linkUnits links the modules' units with the ready ones into the executable at the compile's output, and gives whether it
 // runs the scheduler. It reads the project whole, which holds the modules' homes.
 function linkUnits(c Compile, mutates p ast.Project, consumes units backend.UnitList, ready frozen with backend.UnitList, entry ast.FuncID, tests ast.FuncIDList) returns bool
-	if c.goal != Goal.executable 'goal'
-		panic("driver: a compile whose goal is {c.goal} links no executable")
-	end 'goal'
+	if c.goal != Goal.executable then panic("driver: a compile whose goal is {c.goal} links no executable")
 	let out = try FilePath.from(c.output) otherwise 'unnamed'
 		ast.unwritablePath(c.output)
 		return false
 	end 'unnamed'
 	var symbolMap = ""
-	if c.options.emitMap 'emitMap'
-		symbolMap = "{c.output}{mapExtension}"
-	end 'emitMap'
+	if c.options.emitMap then symbolMap = "{c.output}{mapExtension}"
 	return backend.compileProgram(p, modules: units, ready: ready, entry: entry, tests: tests, options: backend.RuntimeOptions.make(c.options.countAllocations), out: out, symbolMap: symbolMap)
 end 'linkUnits'
 
@@ -1218,9 +1138,7 @@ function keepEarliestErrors(graph TaskGraph, states TaskStates, errors ErrorList
 			end 'earliest'
 		end 'failed'
 	end 'phases'
-	if not failed and not recovered 'clean'
-		return
-	end 'clean'
+	if not failed and not recovered then return
 	var pastFailure = Placed.create(0)
 	for t in 0 upto states.count() 'past'
 		if states[t] == TaskState.failed and isModuleStage(graph.tasks[t].stage) and phaseOf(graph.tasks[t].stage) == failedPhase 'own'
@@ -1248,13 +1166,9 @@ function keepEarliestErrors(graph TaskGraph, states TaskStates, errors ErrorList
 		if not isReported(graph, states: states, task: t, phase: failedPhase, pastFailure: pastFailure) and states[t] != TaskState.recovered 'other'
 			continue 'tasks'
 		end 'other'
-		if reportsFirstModule(graph.tasks[t].stage) and t != reported 'notFirst'
-			continue 'tasks'
-		end 'notFirst'
+		if reportsFirstModule(graph.tasks[t].stage) and t != reported then continue 'tasks'
 		for i in 0 upto errors[t].count() 'errors'
-			if not refusedAlready(kept, e: errors[t][i]) 'new'
-				kept.push(errors[t][i].clone())
-			end 'new'
+			if not refusedAlready(kept, e: errors[t][i]) then kept.push(errors[t][i].clone())
 		end 'errors'
 	end 'tasks'
 	errs = kept
@@ -1263,18 +1177,14 @@ end 'keepEarliestErrors'
 // allRecovered is whether every error of found refused nothing a later stage reads (diag.CompileError.recovered).
 function allRecovered(found diag.ErrorList) returns bool
 	for e in found 'each'
-		if not e.recovered 'stopped'
-			return false
-		end 'stopped'
+		if not e.recovered then return false
 	end 'each'
 	return true
 end 'allRecovered'
 
 // refusedAlready is whether kept holds the register allocator's refusal e already, with its place and message.
 function refusedAlready(kept diag.ErrorList, e diag.CompileError) returns bool
-	if e.code != diag.errRegisterPressure 'other'
-		return false
-	end 'other'
+	if e.code != diag.errRegisterPressure then return false
 	for i in 0 upto kept.count() 'kept'
 		if kept[i].code == e.code and kept[i].site.module == e.site.module and kept[i].site.offset == e.site.offset and kept[i].message == e.message 'same'
 			return true
@@ -1286,13 +1196,9 @@ end 'refusedAlready'
 // isReported is whether a task failed in phase, the earliest that any did, or in a later stage of the check that ran past
 // a failure of its own module in it (checksPastFailure), which pastFailure says of each module.
 function isReported(graph TaskGraph, states TaskStates, task Count, phase Count, pastFailure Placed) returns bool
-	if states[task] != TaskState.failed 'clean'
-		return false
-	end 'clean'
+	if states[task] != TaskState.failed then return false
 	let stage = graph.tasks[task].stage
-	if phaseOf(stage) == phase 'earliest'
-		return true
-	end 'earliest'
+	if phaseOf(stage) == phase then return true
 	let m = graph.tasks[task].module
 	return phaseOf(stage) > phase and checksPastFailure(stage, failedPhase: phase) and m < pastFailure.count() and pastFailure[m]
 end 'isReported'

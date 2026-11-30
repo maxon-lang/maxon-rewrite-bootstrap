@@ -2,9 +2,7 @@
 // a bool. A managed value, a slot key, an enum (whose 0 is its first case, not its case of raw value 0) and a type parameter
 // have none.
 function hasZero(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
-	if t == p.builtins.boolTy 'bool'
-		return true
-	end 'bool'
+	if t == p.builtins.boolTy then return true
 	if typeHasKind(p, ms: ms, t: t, kind: ast.TypeKind.floatRange) 'float'
 		return ast.floatRangeHolds(ms.types, reads: p.types, t: t, bits: 0)
 	end 'float'
@@ -18,13 +16,9 @@ end 'hasZero'
 // unless n is the literal 0. A generic body is checked once, so an element of a type parameter has no zero there.
 function checkArrayCreateArgs(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, ordered ast.NodeIDList, mutates errs diag.ErrorList)
 	let count = ordered[0]
-	if ms.tree().kindOf(count) == ast.NodeKind.intLit and ast.intLitMagnitude(ms.tree(), id: count).isZero() 'empty'
-		return
-	end 'empty'
+	if ms.tree().kindOf(count) == ast.NodeKind.intLit and ast.intLitMagnitude(ms.tree(), id: count).isZero() then return
 	let elem = callElement(c, call: call)
-	if hasZero(p, ms: ms, t: elem) 'zero'
-		return
-	end 'zero'
+	if hasZero(p, ms: ms, t: elem) then return
 	let name = nameOfType(p, ms: ms, t: elem)
 	if typeHasKind(p, ms: ms, t: elem, kind: ast.TypeKind.typeParam) 'parameter'
 		checkFailCaused(c.modID, off: offsetOf(c, p: p, ms: ms, node: count), code: diag.errZeroOutsideElement, msg: "'create(n)' cannot publish zeroed slots of a type parameter: '{name}' may be instantiated with a type that has no zero value (a managed type, a slot key, an enum, or a ranged alias that excludes 0). Create it empty with 'create(0)' and append with 'push(value)'", cause: diag.ErrorCause.fillsWithoutZero, errs: errs)
@@ -50,9 +44,7 @@ end 'checkArrayCreateZeroedArgs'
 // the executable's import table, which the link fixes, so it is never computed.
 function checkRawCallImportArgs(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, ordered ast.NodeIDList, mutates errs diag.ErrorList)
 	let name = ordered[0]
-	if isPlainStringLiteral(c, p: p, ms: ms, node: name) 'literal'
-		return
-	end 'literal'
+	if isPlainStringLiteral(c, p: p, ms: ms, node: name) then return
 	failAt(c, p: p, ms: ms, node: name, code: diag.errExpressionError, msg: "a DLL import is named by a string literal, as in '__Raw.callImport1(\"ExitProcess\", arg1: code)'", errs: errs)
 end 'checkRawCallImportArgs'
 
@@ -82,9 +74,7 @@ end 'callElement'
 
 // enumFillCause is the cause of a refused zero-filled create of the element t: an enum's first case is no zero value here.
 function enumFillCause(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns diag.ErrorCause
-	if typeHasKind(p, ms: ms, t: t, kind: ast.TypeKind.enumTy) 'enumeration'
-		return diag.ErrorCause.fillsWithoutZero
-	end 'enumeration'
+	if typeHasKind(p, ms: ms, t: t, kind: ast.TypeKind.enumTy) then return diag.ErrorCause.fillsWithoutZero
 	return diag.ErrorCause.none
 end 'enumFillCause'
 
@@ -92,9 +82,7 @@ end 'enumFillCause'
 // element. It refuses the whole call, since n is not known to grow, which is why truncate exists.
 function checkArrayResizeArgs(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, ordered ast.NodeIDList, mutates errs diag.ErrorList)
 	let elem = callElement(c, call: call)
-	if hasZero(p, ms: ms, t: elem) 'zero'
-		return
-	end 'zero'
+	if hasZero(p, ms: ms, t: elem) then return
 	let name = nameOfType(p, ms: ms, t: elem)
 	if typeHasKind(p, ms: ms, t: elem, kind: ast.TypeKind.typeParam) 'parameter'
 		checkFailCaused(c.modID, off: offsetOf(c, p: p, ms: ms, node: call), code: diag.errZeroOutsideElement, msg: "'resize' cannot grow an array of a type parameter: '{name}' is instantiated with a type that has no zero value (a managed type, an enum or union whose raw values include no 0, or a ranged alias that excludes 0), so the grown slots are zero and zero is not a value of it. Append with 'push(value)' or 'growFilled(n, value:)'", cause: diag.ErrorCause.growsWithoutZero, errs: errs)
@@ -221,18 +209,14 @@ function refusesShortUcdCall(mutates c Checker, p ast.Project, ms ast.ModuleStat
 	end 'other'
 	let argsRef = ast.callExprArgsRef(ms.tree(), id: call)
 	let n = ms.tree().listLen(argsRef)
-	if n >= 2 'full'
-		return false
-	end 'full'
+	if n >= 2 then return false
 	let close = closingParenOf(ms, call: call)
 	if n == 0 'empty'
 		checkFail(c.modID, off: close, code: diag.errExpectedToken, msg: diag.expectedToken("'string literal'", got: ")"), errs: errs)
 		return true
 	end 'empty'
 	let arg = ms.tree().listAt(argsRef, index: 0) as ast.NodeID
-	if ast.argLabel(ms.tree(), id: arg) != "" 'labelled'
-		return false
-	end 'labelled'
+	if ast.argLabel(ms.tree(), id: arg) != "" then return false
 	let mark = errs.count()
 	var ordered = ast.NodeIDList.create(0)
 	ordered.push(ast.argValue(ms.tree(), id: arg))
@@ -272,8 +256,6 @@ end 'checkUcdTableLabel'
 function firstWordOf(ms ast.ModuleState, node ast.NodeID) returns String
 	let start = ms.tree().startOf(node) as Count
 	var past = ast.wordEnd(ms.tree().text, at: start)
-	if past == start and start < ms.tree().text.byteLength() 'punctuation'
-		past = start + 1
-	end 'punctuation'
+	if past == start and start < ms.tree().text.byteLength() then past = start + 1
 	return ms.tree().text.sliceBytes(start, endPos: past).clone()
 end 'firstWordOf'

@@ -220,9 +220,7 @@ end 'TestResult'
 
 function hasPrefix(text String, prefix String) returns bool
 	let n = prefix.byteLength()
-	if text.byteLength() < n 'short'
-		return false
-	end 'short'
+	if text.byteLength() < n then return false
 	return text.sliceBytes(0, endPos: n) == prefix
 end 'hasPrefix'
 
@@ -254,14 +252,10 @@ end 'trimSpace'
 // matchesAt is whether needle stands in text at the byte at.
 function matchesAt(text String, at Count, needle String) returns bool
 	let room = try text.byteLength() - at otherwise return false
-	if needle.byteLength() > room 'short'
-		return false
-	end 'short'
+	if needle.byteLength() > room then return false
 	for i in 0 upto needle.byteLength() 'bytes'
 		let position = try at + i otherwise return false
-		if text.byteAt(position) != needle.byteAt(i) 'differs'
-			return false
-		end 'differs'
+		if text.byteAt(position) != needle.byteAt(i) then return false
 	end 'bytes'
 	return true
 end 'matchesAt'
@@ -269,24 +263,18 @@ end 'matchesAt'
 // findText is where needle first stands in text.
 function findText(text String, needle String) returns table.Option with Count
 	for at in 0 upto text.byteLength() 'scan'
-		if matchesAt(text, at: at, needle: needle) 'found'
-			return table.Option.some(at)
-		end 'found'
+		if matchesAt(text, at: at, needle: needle) then return table.Option.some(at)
 	end 'scan'
 	return table.Option.none
 end 'findText'
 
 // parseCount is the number that text writes in decimal digits.
 function parseCount(text String) returns table.Option with Count
-	if text.byteLength() == 0 'empty'
-		return table.Option.none
-	end 'empty'
+	if text.byteLength() == 0 then return table.Option.none
 	var value = 0 as Count
 	for i in 0 upto text.byteLength() 'digits'
 		let c = text.byteAt(i)
-		if c < zeroByte or c > nineByte 'notDigit'
-			return table.Option.none
-		end 'notDigit'
+		if c < zeroByte or c > nineByte then return table.Option.none
 		let digit = (c - zeroByte) as Count
 		value = try value * decimalBase + digit otherwise return table.Option.none
 	end 'digits'
@@ -318,9 +306,7 @@ function readLines(path String) returns ast.StringList
 	let filePath = try FilePath.from(path) otherwise panic("test: {path} is not a path")
 	let content = try File.readText(filePath) otherwise panic("test: cannot read {path}")
 	var text = content.clone()
-	if hasByteOrderMark(text) 'bom'
-		text = text.sliceBytes(byteOrderMarkBytes, endPos: text.byteLength()).clone()
-	end 'bom'
+	if hasByteOrderMark(text) then text = text.sliceBytes(byteOrderMarkBytes, endPos: text.byteLength()).clone()
 	return splitLines(withoutCarriageReturns(text, loneToo: true))
 end 'readLines'
 
@@ -378,15 +364,11 @@ function applyDirective(mutates expect Expectation, mutates stdout ByteArray, mu
 		expect.exit = try n as ExitCode otherwise panic("test: {file}: malformed expect-exit")
 	end 'exit' else if hasPrefix(line, prefix: expectMemoryPrefix) 'memory'
 		let n = directiveNumber(afterPrefix(line, prefix: expectMemoryPrefix), file: file, directive: "memory-limit")
-		if n < 1 'zero'
-			panic("test: {file}: malformed memory-limit: write a number of megabytes")
-		end 'zero'
+		if n < 1 then panic("test: {file}: malformed memory-limit: write a number of megabytes")
 		expect.memoryLimitMB = n
 	end 'memory' else if hasPrefix(line, prefix: schedulesPrefix) 'schedules'
 		let n = directiveNumber(afterPrefix(line, prefix: schedulesPrefix), file: file, directive: "schedules")
-		if n < 1 'none'
-			panic("test: {file}: malformed schedules: write a number of schedules from 1")
-		end 'none'
+		if n < 1 then panic("test: {file}: malformed schedules: write a number of schedules from 1")
 		expect.schedules = n
 	end 'schedules' else if line == nativeOnlyDirective 'native'
 		expect.nativeOnly = true
@@ -436,9 +418,7 @@ function readExpectation(program String) returns Expectation
 		let lines = readLines(files[f])
 		for l in 0 upto lines.count() 'lines'
 			applyDirective(expect, stdout: stdout, stdin: stdin, line: trimLeft(lines[l]), file: files[f])
-			if not expect.mentionsConcurrency and mentionsConcurrency(lines[l]) 'concurrency'
-				expect.mentionsConcurrency = true
-			end 'concurrency'
+			if not expect.mentionsConcurrency and mentionsConcurrency(lines[l]) then expect.mentionsConcurrency = true
 		end 'lines'
 	end 'files'
 	expect.stdout = String.from(stdout)
@@ -465,16 +445,12 @@ end 'collectPrograms'
 
 // collectProjects adds the directories of modulesRoot, each a project.
 function collectProjects(modulesRoot String, mutates files ast.StringList)
-	if not project.isDirectoryPath(modulesRoot) 'none'
-		return
-	end 'none'
+	if not project.isDirectoryPath(modulesRoot) then return
 	let dirPath = try FilePath.from(modulesRoot) otherwise panic("test: {modulesRoot} is not a path")
 	let listed = try Directory.list(dirPath) otherwise panic("test: cannot read {modulesRoot}")
 	for i in 0 upto listed.count() 'entries'
 		let full = project.joinPath(modulesRoot, name: project.lastComponent(listed[i].toString()))
-		if project.isDirectoryPath(full) 'project'
-			files.push(full)
-		end 'project'
+		if project.isDirectoryPath(full) then files.push(full)
 	end 'entries'
 end 'collectProjects'
 
@@ -706,9 +682,7 @@ function testCommand(rest CommandNames, given Options) returns ExitCode
 			printError("test: no runner on {hostTarget().name()} starts the executables of {given.target.name()}, so its spec tests run on another host: {compileOnlyFlag} compiles them for {given.target.name()}\n")
 			return usageExitCode
 		end 'noRunner'
-		if runner.isSome() 'runs'
-			corpus.runner = runner.unwrap()
-		end 'runs'
+		if runner.isSome() then corpus.runner = runner.unwrap()
 		corpus.target = given.target.clone()
 		corpus.verifiesIr = given.verifyIr
 		return runSpecs(path, options: options, compiling: corpus, width: width)
@@ -729,12 +703,8 @@ function testCommand(rest CommandNames, given Options) returns ExitCode
 		return usageExitCode
 	end 'noRunner'
 	// A compile-only run starts no executable, so a target that nothing here runs may be compiled for.
-	if runner.isSome() 'runs'
-		corpus.runner = runner.unwrap()
-	end 'runs'
-	if hasPath 'given'
-		return runTests(path, options: corpus, width: width)
-	end 'given'
+	if runner.isSome() then corpus.runner = runner.unwrap()
+	if hasPath then return runTests(path, options: corpus, width: width)
 	return match consumes project.nearestDirectory(testsDirName) 'nearest'
 		some(dir) gives runTests(dir, options: corpus, width: width)
 		none gives usageError()
@@ -750,13 +720,9 @@ end 'usageError'
 function corpusRootOf(file String) returns table.Option with String
 	var dir = project.parentDir(file)
 	while true 'up'
-		if project.lastComponent(dir) == testsDirName 'found'
-			return table.Option.some(dir)
-		end 'found'
+		if project.lastComponent(dir) == testsDirName then return table.Option.some(dir)
 		let parent = project.parentDir(dir)
-		if parent == dir or parent == "." 'top'
-			return table.Option.none
-		end 'top'
+		if parent == dir or parent == "." then return table.Option.none
 		dir = parent
 	end 'up'
 	return table.Option.none
@@ -780,9 +746,7 @@ function runTests(dir String, options CorpusOptions, width RunWidth) returns Exi
 		root = holder.unwrap()
 		files.push(given.clone())
 	end 'single'
-	if not project.isDirectoryPath(root) 'missing'
-		panic("test: cannot read {root}")
-	end 'missing'
+	if not project.isDirectoryPath(root) then panic("test: cannot read {root}")
 	let modulesRoot = project.joinPath(root, name: modulesDir)
 	if not single 'directory'
 		collectPrograms(root, modulesRoot: modulesRoot, benchRoot: project.joinPath(root, name: benchDir), files: files)
@@ -812,9 +776,7 @@ function runTests(dir String, options CorpusOptions, width RunWidth) returns Exi
 		// With --repeat=N a program is N jobs, `name#1` to `name#N`, of which the first compiles and the others run its executable
 		// (Copies). A program that the run leaves out is left out once.
 		var copies = 1 as Count
-		if not (leftOut or byHand) 'repeated'
-			copies = options.copies
-		end 'repeated'
+		if not (leftOut or byHand) then copies = options.copies
 		let first = jobs.count()
 		for copy in 1 upto offsetBy(copies, by: 1) 'copies'
 			let copyName = "{name}#{copy}" if copies > 1 else name.clone()
@@ -847,9 +809,7 @@ function prepareCachedRuntime(target ast.Target, cacheDir String, sharesLibrary 
 	options.sharesLibrary = sharesLibrary
 	options.keepsLowered = keepsLowered
 	let shared = SharedRuntime.prepare(options, errs: errs)
-	if errs.count() > 0 'broken'
-		panic("test: the runtime does not compile: {joinErrors(errs)}")
-	end 'broken'
+	if errs.count() > 0 then panic("test: the runtime does not compile: {joinErrors(errs)}")
 	return shared
 end 'prepareCachedRuntime'
 
@@ -884,9 +844,7 @@ end 'compileForTest'
 function joinErrors(errs diag.ErrorList) returns String
 	var out = ByteArray.create(0)
 	for i in 0 upto errs.count() 'each'
-		if i > 0 'separator'
-			out.append("; ".toByteArray())
-		end 'separator'
+		if i > 0 then out.append("; ".toByteArray())
 		out.append(errs[i].format().toByteArray())
 	end 'each'
 	return String.from(out)
@@ -900,9 +858,7 @@ end 'positionText'
 // scheduler: one that is run, and has a word that every program that runs the scheduler has, or is a test of the
 // runtime, which may run it without one.
 function mayScheduleBehaviours(expect Expectation, file String) returns bool
-	if expect.errors.count() > 0 or expect.checkOnly or endsWithText(file, suffix: fixCaseExtension) 'notRun'
-		return false
-	end 'notRun'
+	if expect.errors.count() > 0 or expect.checkOnly or endsWithText(file, suffix: fixCaseExtension) then return false
 	return expect.runtimeTier or expect.mentionsConcurrency
 end 'mayScheduleBehaviours'
 
@@ -947,9 +903,7 @@ end 'holdsIrClaims'
 function checkTest(expect Expectation, file String, consumes compiled CompiledProgram, errs diag.ErrorList, index Count, exe String, options CorpusOptions) returns Staged
 	let built = errs.count() == 0
 	if expect.irTier 'ir'
-		if errs.count() > 0 'broken'
-			return doneBuilt(TestResult.failed(joinErrors(errs)), exe: exe, built: built)
-		end 'broken'
+		if errs.count() > 0 then return doneBuilt(TestResult.failed(joinErrors(errs)), exe: exe, built: built)
 		return doneBuilt(checkIrClaims(expect, irText: compiled.generated.irText), exe: exe, built: built)
 	end 'ir'
 	if expect.irClaims.count() > 0 and not expect.runtimeTier 'misplaced'
@@ -957,32 +911,22 @@ function checkTest(expect Expectation, file String, consumes compiled CompiledPr
 	end 'misplaced'
 	if built and holdsIrClaims(expect, target: options.target) 'claims'
 		let verdict = checkIrClaims(expect, irText: compiled.generated.irText)
-		if verdict.outcome != TestOutcome.testPassed 'broken'
-			return doneBuilt(verdict, exe: exe, built: built)
-		end 'broken'
+		if verdict.outcome != TestOutcome.testPassed then return doneBuilt(verdict, exe: exe, built: built)
 	end 'claims'
 	if expect.errors.count() > 0 'expected'
 		return doneBuilt(checkExpectedErrors(expect, file: file, errs: errs, updatePositions: options.updatePositions), exe: exe, built: built)
 	end 'expected'
-	if errs.count() > 0 'failed'
-		return doneBuilt(TestResult.failed(joinErrors(errs)), exe: exe, built: built)
-	end 'failed'
-	if expect.checkOnly 'checked'
-		return doneBuilt(TestResult.passed(), exe: exe, built: built)
-	end 'checked'
+	if errs.count() > 0 then return doneBuilt(TestResult.failed(joinErrors(errs)), exe: exe, built: built)
+	if expect.checkOnly then return doneBuilt(TestResult.passed(), exe: exe, built: built)
 	// The link says whether the program runs the scheduler, whatever it reached it by: a when, an async call, a sleep, or a
 	// test of the runtime's own.
 	let scheduling = compiled.generated.scheduled
 	if expect.saysScheduler and scheduling != expect.scheduled 'scheduler'
 		return doneBuilt(TestResult.failed("the link gave the program the scheduler: {scheduling}, and the program expects {expect.scheduled}"), exe: exe, built: built)
 	end 'scheduler'
-	if options.behavioursOnly and not scheduling 'unscheduled'
-		return doneBuilt(TestResult.leftOut(), exe: exe, built: built)
-	end 'unscheduled'
+	if options.behavioursOnly and not scheduling then return doneBuilt(TestResult.leftOut(), exe: exe, built: built)
 	var runs = 1 as Count
-	if scheduling 'repeated'
-		runs = options.repeats
-	end 'repeated'
+	if scheduling then runs = options.repeats
 	let interprets = not (expect.nativeOnly or options.behavioursOnly)
 	return Staged.needsRun(PendingRun.corpus(CorpusPending.make(index, exe: exe.clone(), expect: expect.clone(), compiled: compiled, runs: runs, interprets: interprets, shared: options.copies > 1)))
 end 'checkTest'
@@ -992,18 +936,14 @@ end 'checkTest'
 // pass says how long the runs took and how many they were.
 function runNativeRuns(exe String, expect Expectation, runs Count, options CorpusOptions) returns TestResult
 	var counts = options.workerCounts.clone()
-	if counts.count() == 0 'inherited'
-		counts.push(0)
-	end 'inherited'
+	if counts.count() == 0 then counts.push(0)
 	let started = Clock.nowNanos() as Count
 	for at in 0 upto counts.count() 'counts'
 		let workers = counts[at]
 		for run in 0 upto runs 'runs'
 			let result = runNative(exe, expect: expect, runner: options.runner, workers: workers, envRunner: options.envRunner)
 			if result.outcome == TestOutcome.testFailed 'failed'
-				if runs == 1 and workers == 0 'once'
-					return result
-				end 'once'
+				if runs == 1 and workers == 0 then return result
 				let count = "{workerCountVariable}={workers}" if workers > 0 else workerCountText()
 				return TestResult.failed("run {run + 1} of {runs}, {count}: {result.detail}")
 			end 'failed'
@@ -1032,9 +972,7 @@ function runInterpreted(compiled CompiledProgram, expect Expectation) returns Te
 	for schedule in 0 upto expect.schedules 'schedules'
 		let out = interp.run(compiled.p, modules: compiled.generated.modules, entry: compiled.generated.entry, stepLimit: interp.defaultStepLimit, deadlineMs: testRunDeadlineMs, workingDirectory: inheritedDirectory, seed: interp.seedOf(schedule), wantFrees: expect.frees.count() > 0, races: true, stdin: expect.stdin)
 		var atSeed = ""
-		if out.behaviours > 0 'scheduled'
-			atSeed = " under the schedule of seed {schedule}"
-		end 'scheduled'
+		if out.behaviours > 0 then atSeed = " under the schedule of seed {schedule}"
 		let code = interp.exitStatus(out.exitCode)
 		if out.violations.count() > 0 'violated'
 			return TestResult.failed("the interpreter found a violation of the memory model{atSeed}:\n{joinLines(out.violations)}")
@@ -1054,9 +992,7 @@ function runInterpreted(compiled CompiledProgram, expect Expectation) returns Te
 		if expect.frees.count() > 0 and not sameLines(out.frees, expected: expect.frees) 'frees'
 			return TestResult.failed("the interpreter freed in another order{atSeed}\n--- expected\n{joinLines(expect.frees)}\n--- actual\n{joinLines(out.frees)}")
 		end 'frees'
-		if out.behaviours == 0 'oneSchedule'
-			break 'schedules'
-		end 'oneSchedule'
+		if out.behaviours == 0 then break 'schedules'
 	end 'schedules'
 	return TestResult.passed()
 end 'runInterpreted'
@@ -1080,13 +1016,9 @@ end 'interpretedViolations'
 
 // sameLines is whether two lists hold the same lines in the same order.
 function sameLines(actual ast.StringList, expected ast.StringList) returns bool
-	if actual.count() != expected.count() 'counts'
-		return false
-	end 'counts'
+	if actual.count() != expected.count() then return false
 	for i in 0 upto actual.count() 'each'
-		if actual[i] != expected[i] 'differs'
-			return false
-		end 'differs'
+		if actual[i] != expected[i] then return false
 	end 'each'
 	return true
 end 'sameLines'
@@ -1095,9 +1027,7 @@ end 'sameLines'
 function checkExpectedErrors(expect Expectation, file String, errs diag.ErrorList, updatePositions bool) returns TestResult
 	for i in 0 upto expect.errors.count() 'directives'
 		let result = checkExpectedError(expect.errors[i], file: file, errs: errs, updatePositions: updatePositions)
-		if result.outcome != TestOutcome.testPassed 'notFound'
-			return result
-		end 'notFound'
+		if result.outcome != TestOutcome.testPassed then return result
 	end 'directives'
 	return TestResult.passed()
 end 'checkExpectedErrors'
@@ -1116,9 +1046,7 @@ function checkExpectedError(expected String, file String, errs diag.ErrorList, u
 		at = expected.sliceBytes(atStart, endPos: expected.byteLength()).clone()
 	end 'positioned'
 	for i in 0 upto errs.count() 'each'
-		if errs[i].code == code and (not hasAt or at == positionText(errs[i])) 'found'
-			return TestResult.passed()
-		end 'found'
+		if errs[i].code == code and (not hasAt or at == positionText(errs[i])) then return TestResult.passed()
 	end 'each'
 	if updatePositions and hasAt 'moving'
 		for i in 0 upto errs.count() 'moved'
@@ -1128,17 +1056,13 @@ function checkExpectedError(expected String, file String, errs diag.ErrorList, u
 			end 'sameCode'
 		end 'moved'
 	end 'moving'
-	if errs.count() == 0 'compiled'
-		return TestResult.failed("expected {expected}, but it compiled")
-	end 'compiled'
+	if errs.count() == 0 then return TestResult.failed("expected {expected}, but it compiled")
 	return TestResult.failed("expected {expected}, got: {joinErrors(errs)}")
 end 'checkExpectedError'
 
 // exitCodeText is an exit code as a signed number, as the system reports a crash.
 function exitCodeText(code ExitCode) returns String
-	if code >= signBit 'negative'
-		return "-{exitCodeRange - code}"
-	end 'negative'
+	if code >= signBit then return "-{exitCodeRange - code}"
 	return "{code}"
 end 'exitCodeText'
 
@@ -1199,9 +1123,7 @@ function startExecutable(executable Executable, arguments CommandNames, director
 	if directory == inheritedDirectory 'inherited'
 		return try __Builtins.runWithInput(executable, arguments: arguments, input: input, deadline: deadline)
 	end 'inherited'
-	if input != "" 'unsupported'
-		panic("test: a program that starts in the directory {directory} cannot be given standard input")
-	end 'unsupported'
+	if input != "" then panic("test: a program that starts in the directory {directory} cannot be given standard input")
 	let at = try FilePath.from(directory) otherwise panic("test: the working directory {directory} is not a path")
 	return try Subprocess.runInDirectory(executable, arguments: arguments, directory: at, deadline: deadline)
 end 'startExecutable'
@@ -1210,9 +1132,7 @@ end 'startExecutable'
 // of the directive is not enforced.
 function runNative(exe String, expect Expectation, runner TargetRunner, workers Count, envRunner String) returns TestResult
 	var environment = CommandNames.create(0)
-	if workers > 0 'counted'
-		environment.push("{workerCountVariable}={workers}")
-	end 'counted'
+	if workers > 0 then environment.push("{workerCountVariable}={workers}")
 	match consumes runExecutable(exe, runner: runner, directory: inheritedDirectory, environment: environment, envRunner: envRunner, input: expect.stdin, deadlineMs: testRunDeadlineMs) 'run'
 		ran(out) then return checkNativeOutput(out, exe: exe, expect: expect)
 		cannotStart(reason) then return TestResult.failed("cannot run {exe}: {reason}")
@@ -1235,19 +1155,13 @@ function stdoutTail(text String) returns String
 		let c = text.byteAt(at - 1)
 		if c == newlineByte and at < stop 'line'
 			lines = try lines + 1 otherwise lines
-			if lines == stdoutTailLines 'enough'
-				break 'back'
-			end 'enough'
+			if lines == stdoutTailLines then break 'back'
 		end 'line'
-		if (try stop - at otherwise 0) >= stdoutTailBytes and not isContinuationByte(text.byteAt(at)) 'full'
-			break 'back'
-		end 'full'
+		if (try stop - at otherwise 0) >= stdoutTailBytes and not isContinuationByte(text.byteAt(at)) then break 'back'
 		at = at - 1
 	end 'back'
 	let tail = trimSpace(text.sliceBytes(at, endPos: stop))
-	if tail.byteLength() == 0 'empty'
-		return ""
-	end 'empty'
+	if tail.byteLength() == 0 then return ""
 	return "{"..." if at > 0 else ""}{tail}"
 end 'stdoutTail'
 
@@ -1305,9 +1219,7 @@ end 'runFixTest'
 
 // specCaseCode is the code that a fix case of a spec test's program expects, or nothing for any other case.
 function specCaseCode(text String) returns table.Option with String
-	if not hasPrefix(text, prefix: specCasePrefix) 'plain'
-		return table.Option.none
-	end 'plain'
+	if not hasPrefix(text, prefix: specCasePrefix) then return table.Option.none
 	for line in splitLines(text) 'first'
 		return table.Option.some(line.sliceBytes(specCasePrefix.byteLength(), endPos: line.byteLength()).clone())
 	end 'first'
@@ -1317,9 +1229,7 @@ end 'specCaseCode'
 // fixedResult is whether the fixed program checks clean, or has the error that leaves names first, in at most fixCaseRounds
 // rounds, and its text is the wanted text of the file named expected.
 function fixedResult(outcome FixOutcome, expected String, leaves String, wanted String, actual String) returns TestResult
-	if outcome.left != leaves 'left'
-		return TestResult.failed("fixed, it still has an error {outcome.left}")
-	end 'left'
+	if outcome.left != leaves then return TestResult.failed("fixed, it still has an error {outcome.left}")
 	if outcome.rounds > fixCaseRounds 'slow'
 		return TestResult.failed("fixed in {outcome.rounds} rounds, more than {fixCaseRounds}")
 	end 'slow'

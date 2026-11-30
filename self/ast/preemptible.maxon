@@ -6,9 +6,7 @@
 // inliner copies no leaf that is not preemptible into a function that is, which would make the leaf's code preemptible.
 export function preemptibleFunction(p Project, ms ModuleState, fid FuncID) returns bool
 	let mi = modIndex(funcEntry(ms.funcs, funcReads: p.funcs, f: fid).module)
-	if not p.modules[mi].isRuntime 'program'
-		return true
-	end 'program'
+	if not p.modules[mi].isRuntime then return true
 	let offset = p.modules[mi].tree.startOf(funcEntry(ms.funcs, funcReads: p.funcs, f: fid).nodeID)
 	for i in 0 upto p.modules[mi].files.count() 'files'
 		if p.modules[mi].files[i].start <= offset and offset < p.modules[mi].files[i].endOff 'holds'
@@ -21,9 +19,7 @@ end 'preemptibleFunction'
 // directoryHolds is whether a path is of a file directly or deeper under a directory.
 function directoryHolds(dir String, path String) returns bool
 	let n = dir.byteLength()
-	if path.byteLength() <= n or path.sliceBytes(0, endPos: n) != dir 'outside'
-		return false
-	end 'outside'
+	if path.byteLength() <= n or path.sliceBytes(0, endPos: n) != dir then return false
 	let separator = path.byteAt(n)
 	return separator == slashByte or separator == backslashByte
 end 'directoryHolds'

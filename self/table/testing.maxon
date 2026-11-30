@@ -3,18 +3,14 @@
 // linker leaves them out of every executable but a compile of tests.
 
 export function assertEqStr(got String, expected String, label String)
-	if got != expected 'neq'
-		panic("{label}: expected '{expected}', got '{got}'")
-	end 'neq'
+	if got != expected then panic("{label}: expected '{expected}', got '{got}'")
 end 'assertEqStr'
 
 // contains is whether text has fragment in it.
 export function contains(text String, fragment String) returns bool
 	let n = text.byteLength()
 	let m = fragment.byteLength()
-	if m > n 'longer'
-		return false
-	end 'longer'
+	if m > n then return false
 	let last = n - m
 	for start in 0 upto try last + 1 otherwise last 'starts'
 		var same = true
@@ -24,9 +20,7 @@ export function contains(text String, fragment String) returns bool
 				break 'bytes'
 			end 'differs'
 		end 'bytes'
-		if same 'found'
-			return true
-		end 'found'
+		if same then return true
 	end 'starts'
 	return false
 end 'contains'

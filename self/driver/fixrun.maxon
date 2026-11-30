@@ -130,9 +130,7 @@ type FixBoard
 		for i in 0 upto result.edits.count() 'edits'
 			edits.push(result.edits[i].clone())
 		end 'edits'
-		if not job.last 'more'
-			return
-		end 'more'
+		if not job.last then return
 		if not bench.checkOnly and edits.count() > 0 'write'
 			let file = bench.files[job.file].path.clone()
 			writeFixed(file, text: syntax.applyEdits(bench.files[job.file].text, edits: edits))

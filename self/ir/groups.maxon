@@ -45,17 +45,13 @@ type Groups
 
 	// halfOffset is where a half is from the start of its pair's place in the group, which the control word comes before.
 	function halfOffset(index Word) returns Word
-		if index == firstHalf 'first'
-			return 1
-		end 'first'
+		if index == firstHalf then return 1
 		return try 1 + firstWords otherwise panic("ir: a pair past memory")
 	end 'halfOffset'
 
 	// half is the type of a pair's first half or its second.
 	function half(index Word) returns ast.TypeID
-		if index == firstHalf 'first'
-			return first
-		end 'first'
+		if index == firstHalf then return first
 		return second
 	end 'half'
 end 'Groups'
@@ -63,9 +59,7 @@ end 'Groups'
 // groupsOfCall is the buffer of groups a call makes or is made on.
 function groupsOfCall(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite) returns Groups
 	var node = c.receiver
-	if node == 0 'made'
-		node = c.node
-	end 'made'
+	if node == 0 then node = c.node
 	let bt = builtinOf(l, p: p, ms: ms, collection: exprType(p, module: l.module, node: node))
 	if ast.typeKind(ms.types, reads: p.types, t: bt) != ast.TypeKind.builtinGroups 'notGroups'
 		panic("lower: {ast.typeName(ms.types, reads: p.types, t: bt)} is not a buffer of groups")

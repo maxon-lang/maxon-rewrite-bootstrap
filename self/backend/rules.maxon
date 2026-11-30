@@ -41,9 +41,7 @@ end 'arm64UshrField'
 // byte, which the encoder takes as the imm8 of the same bits.
 function imm8OfByte(n Count) returns ir.Word
 	let b = try n as Byte otherwise panic("backend: an immediate past a byte")
-	if b as Count > imm8Max as Count 'negative'
-		return (b as ir.Word) - (byteValues as ir.Word)
-	end 'negative'
+	if b as Count > imm8Max as Count then return (b as ir.Word) - (byteValues as ir.Word)
 	return b as ir.Word
 end 'imm8OfByte'
 
@@ -238,9 +236,7 @@ let arm64FloatImmRepeatedAt = 6
 // arm64HoldsFloatImmediate is whether the bits of a double are a value that fmov's immediate holds.
 function arm64HoldsFloatImmediate(c ir.Word) returns bool
 	let word = c as Arm64Bits
-	if (word and arm64FloatLowMask) != 0 'fraction'
-		return false
-	end 'fraction'
+	if (word and arm64FloatLowMask) != 0 then return false
 	let repeated = (word shr arm64FloatRepeatedAt) and arm64FloatRepeatedMask
 	let inverse = (word shr arm64FloatInverseAt) and 1
 	return (repeated == arm64FloatRepeatedMask and inverse == 0) or (repeated == 0 and inverse == 1)
@@ -270,9 +266,7 @@ end 'arm64HoldsOffZero'
 // arm64ShiftedAddFactor is whether a factor is one more than a power of two past 1, so that a product by it is the operand
 // added to itself shifted left by arm64ShiftOfFactor.
 function arm64ShiftedAddFactor(c ir.Word) returns bool
-	if c <= 2 'small'
-		return false
-	end 'small'
+	if c <= 2 then return false
 	let below = (c - 1) as Arm64Bits
 	return (below and (below - 1)) == 0
 end 'arm64ShiftedAddFactor'
@@ -291,9 +285,7 @@ end 'arm64ShiftOfFactor'
 // for a word whose ladder writes none.
 function arm64LiveHalfword(c ir.Word) returns Count
 	for hw in 0 upto arm64LadderSteps 'halfwords'
-		if not arm64LadderSkips(c as FullRangeInt, hw: hw) 'live'
-			return hw
-		end 'live'
+		if not arm64LadderSkips(c as FullRangeInt, hw: hw) then return hw
 	end 'halfwords'
 	return 0
 end 'arm64LiveHalfword'
@@ -302,9 +294,7 @@ end 'arm64LiveHalfword'
 function arm64OneMove(c ir.Word) returns bool
 	var live = 0 as Count
 	for hw in 0 upto arm64LadderSteps 'halfwords'
-		if not arm64LadderSkips(c as FullRangeInt, hw: hw) 'live'
-			live = nextCount(live)
-		end 'live'
+		if not arm64LadderSkips(c as FullRangeInt, hw: hw) then live = nextCount(live)
 	end 'halfwords'
 	return live <= 1
 end 'arm64OneMove'

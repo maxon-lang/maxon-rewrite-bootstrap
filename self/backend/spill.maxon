@@ -355,9 +355,7 @@ export type Spiller
 		scan.reset(fn.vregCount(), arch: fn.arch, logs: false)
 		for o in 0 upto fn.order.count() 'blocks'
 			let b = fn.order[o] as Count
-			if not self.needsScan(b) 'unchanged'
-				continue 'blocks'
-			end 'unchanged'
+			if not self.needsScan(b) then continue 'blocks'
 			stale[b] = false
 			scan.scan(fn, g: graph, lv: lv, b: b)
 			for c in 0 upto classCount 'classes'
@@ -396,13 +394,9 @@ export type Spiller
 
 	// needsScan is whether the survey before left block b out of date: an edit changed it, or the values live out of it.
 	function needsScan(b Count) returns bool
-		if stale[b] 'edited'
-			return true
-		end 'edited'
+		if stale[b] then return true
 		for e in graph.succStart[b] upto graph.succStart[nextCount(b)] 'succs'
-			if liveChanged[graph.succ[e]] 'changed'
-				return true
-			end 'changed'
+			if liveChanged[graph.succ[e]] then return true
 		end 'succs'
 		return false
 	end 'needsScan'
@@ -415,9 +409,7 @@ export type Spiller
 	// overPool is whether some instruction of block b needs more registers of a class than the class has.
 	function overPool(b Count) returns bool
 		for c in 0 upto classCount 'classes'
-			if self.mostIn(b, c: c) > scan.pools[c] 'over'
-				return true
-			end 'over'
+			if self.mostIn(b, c: c) > scan.pools[c] then return true
 		end 'classes'
 		return false
 	end 'overPool'
@@ -432,9 +424,7 @@ export type Spiller
 
 	function defBlockOf(r MReg) returns Count
 		let v = vregIndex(r)
-		if v >= lv.vregCount() 'made'
-			return countOfIndex(madeBlock[v])
-		end 'made'
+		if v >= lv.vregCount() then return countOfIndex(madeBlock[v])
 		return countOfIndex(lv.defBlock[v])
 	end 'defBlockOf'
 
@@ -485,9 +475,7 @@ export type Spiller
 	// storeAtDef stores a value to its slot after its definition, once.
 	function storeAtDef(mutates self, fn MirFunction, rootReg MReg)
 		let v = vregIndex(rootReg)
-		if stored[v] 'done'
-			return
-		end 'done'
+		if stored[v] then return
 		stored[v] = true
 		let slot = self.slotFor(fn, rootReg: rootReg)
 		let b = countOfIndex(lv.defBlock[v])
@@ -532,9 +520,7 @@ export type Spiller
 	// would take the split's piece while its restore went on defining r, a bracket of two values.
 	function dropsBracket(mutates self, fn MirFunction, e Count, r MReg) returns bool
 		let k = lv.recordAt[lv.useList[e]]
-		if fn.instrs[k].kind != MKind.spill 'notSpill'
-			return false
-		end 'notSpill'
+		if fn.instrs[k].kind != MKind.spill then return false
 		let b = graph.blockAt[k]
 		for c in nextCount(k) upto fn.blocks[b].endAt 'close'
 			if fn.instrs[c].kind == MKind.restore and fn.instrs[c].a == r 'restore'
@@ -553,18 +539,12 @@ export type Spiller
 	// definition. Read from a reload of the slot, that store would write the slot's own unwritten contents, so it is
 	// deleted and the split stores r at its definition again, before its cut.
 	function takesUse(mutates self, fn MirFunction, e Count, r MReg) returns bool
-		if not self.names(fn, e: e, r: r) or self.dropsBracket(fn, e: e, r: r) 'notTaken'
-			return false
-		end 'notTaken'
+		if not self.names(fn, e: e, r: r) or self.dropsBracket(fn, e: e, r: r) then return false
 		let k = lv.recordAt[lv.useList[e]]
 		let rootReg = root[vregIndex(r)]
 		let v = vregIndex(rootReg)
-		if fn.instrs[k].kind != MKind.spill or slotOf[v] == noDef 'notStore'
-			return true
-		end 'notStore'
-		if spillSlotOf(fn.instrs[k]) != self.slotFor(fn, rootReg: rootReg) 'otherSlot'
-			return true
-		end 'otherSlot'
+		if fn.instrs[k].kind != MKind.spill or slotOf[v] == noDef then return true
+		if spillSlotOf(fn.instrs[k]) != self.slotFor(fn, rootReg: rootReg) then return true
 		deleted[k] = true
 		stored[v] = false
 		touchValue(touched, v: v)
@@ -593,12 +573,8 @@ export type Spiller
 				panic("backend: a split of a reload that is live out of its block")
 			end 'live'
 			for e in self.firstEntryFrom(owner, at: cutPos) upto self.usesEnd(owner) 'uses'
-				if self.entryAt(e) >= fn.blocks[cutBlock].endAt 'past'
-					break 'uses'
-				end 'past'
-				if self.takesUse(fn, e: e, r: r) 'mine'
-					reach.push(e)
-				end 'mine'
+				if self.entryAt(e) >= fn.blocks[cutBlock].endAt then break 'uses'
+				if self.takesUse(fn, e: e, r: r) then reach.push(e)
 			end 'uses'
 		end 'local' else 'walk'
 			self.reachUses(fn, v: v, r: r, cutBlock: cutBlock, cutPos: cutPos, region: region)
@@ -614,9 +590,7 @@ export type Spiller
 			let at = self.entryAt(e)
 			var x = graph.blockAt[at]
 			var run = runAfterCut as Count
-			if region == ir.noLoop and x == cutBlock and at < cutPos 'top'
-				run = runBeforeCut
-			end 'top'
+			if region == ir.noLoop and x == cutBlock and at < cutPos then run = runBeforeCut
 			var pos = at
 			var hoisted = false
 			var l = graph.loops.loopOf[x]
@@ -627,9 +601,7 @@ export type Spiller
 					break 'hoist'
 				end 'stays'
 				let last = prevCount(fn.blocks[pre].endAt)
-				if region == ir.noLoop and pre == cutBlock and last < cutPos 'beforeCut'
-					break 'hoist'
-				end 'beforeCut'
+				if region == ir.noLoop and pre == cutBlock and last < cutPos then break 'hoist'
 				x = pre
 				pos = last
 				hoisted = true
@@ -640,9 +612,7 @@ export type Spiller
 			var a = 0 as Count
 			if anchorStamp[key] == mark 'known'
 				a = anchorIndex[key]
-				if pos < anchorPos[a] 'earlier'
-					anchorPos[a] = pos
-				end 'earlier'
+				if pos < anchorPos[a] then anchorPos[a] = pos
 			end 'known' else 'new'
 				a = anchorBlock.count()
 				anchorStamp[key] = mark
@@ -681,9 +651,7 @@ export type Spiller
 			end 'reload'
 			if scanning != noBlock and b == countOfIndex(scanning) and pos >= cutPos 'later'
 				var cursor = self.usesEnd(owner)
-				if anchorEntry[a] != noDef 'uses'
-					cursor = countOfIndex(anchorEntry[a])
-				end 'uses'
+				if anchorEntry[a] != noDef then cursor = countOfIndex(anchorEntry[a])
 				self.pend(pos, r: piece, owner: owner, cursor: cursor, out: hoisted)
 			end 'later' else if scanning != noBlock and graph.rpo[b] > graph.rpo[countOfIndex(scanning)] 'wait'
 				dirty[b] = true
@@ -707,9 +675,7 @@ export type Spiller
 	end 'split'
 
 	function holdsCut(loop Count, cutBlock Count, region ir.Index) returns bool
-		if region != ir.noLoop 'region'
-			return graph.loopHolds(loop, b: graph.loops.header[countOfIndex(region)])
-		end 'region'
+		if region != ir.noLoop then return graph.loopHolds(loop, b: graph.loops.header[countOfIndex(region)])
 		return graph.loopHolds(loop, b: cutBlock)
 	end 'holdsCut'
 
@@ -722,9 +688,7 @@ export type Spiller
 		stack.clear()
 		if region != ir.noLoop 'region'
 			let head = graph.loops.header[countOfIndex(region)]
-			if liveMark[head] != mark 'notLive'
-				panic("backend: a split around a loop of a value not live into it")
-			end 'notLive'
+			if liveMark[head] != mark then panic("backend: a split around a loop of a value not live into it")
 			visit[head] = mark
 			stack.push(head)
 		end 'region' else 'point'
@@ -738,12 +702,8 @@ export type Spiller
 			let at = self.entryAt(e)
 			let b = graph.blockAt[at]
 			var reached = visit[b] == mark
-			if region == ir.noLoop and b == cutBlock 'cut'
-				reached = at >= cutPos or visit[b] == mark
-			end 'cut'
-			if reached and self.takesUse(fn, e: e, r: r) 'mine'
-				reach.push(e)
-			end 'mine'
+			if region == ir.noLoop and b == cutBlock then reached = at >= cutPos or visit[b] == mark
+			if reached and self.takesUse(fn, e: e, r: r) then reach.push(e)
 		end 'uses'
 	end 'reachUses'
 
@@ -762,25 +722,17 @@ export type Spiller
 	function dropIfUnused(mutates self, fn MirFunction, r MReg, owner Count)
 		let v = vregIndex(r)
 		var e = lv.useStart[owner]
-		if self.isMade(r) 'made'
-			e = self.firstEntryFrom(owner, at: fn.blocks[countOfIndex(madeBlock[v])].first)
-		end 'made'
+		if self.isMade(r) then e = self.firstEntryFrom(owner, at: fn.blocks[countOfIndex(madeBlock[v])].first)
 		while e < self.usesEnd(owner) 'uses'
-			if self.names(fn, e: e, r: r) 'used'
-				return
-			end 'used'
+			if self.names(fn, e: e, r: r) then return
 			e = nextCount(e)
 		end 'uses'
 		if self.isMade(r) 'piece'
-			if madeOut[v] 'out'
-				return
-			end 'out'
+			if madeOut[v] then return
 			cancelled[countOfIndex(madeInsert[v])] = true
 			return
 		end 'piece'
-		if self.isConstant(r) and lv.defAt[v] != noDef and not stored[v] 'constant'
-			deleted[countOfIndex(lv.defAt[v])] = true
-		end 'constant'
+		if self.isConstant(r) and lv.defAt[v] != noDef and not stored[v] then deleted[countOfIndex(lv.defAt[v])] = true
 		if lv.defAt[v] != noDef and fn.instrs[countOfIndex(lv.defAt[v])].kind == MKind.reload 'reload'
 			deleted[countOfIndex(lv.defAt[v])] = true
 		end 'reload'
@@ -881,9 +833,7 @@ export type Spiller
 
 	// placeWalked marks placed the block of the layout the walk has opened.
 	function placeWalked(mutates self, fn MirFunction, walk LayoutWalk)
-		if walk.inBlock(fn) 'block'
-			placed[walk.block(fn)] = true
-		end 'block'
+		if walk.inBlock(fn) then placed[walk.block(fn)] = true
 	end 'placeWalked'
 
 	// touchOperands marks touched the values the instruction at k reads and defines, which an edit removes.
@@ -951,18 +901,12 @@ export function spillFunction(mutates fn MirFunction, mutates s Spiller, rule Ho
 	end 'depth'
 	for level in 1 upto nextCount(maxDepth) 'levels'
 		s.analyze(fn)
-		if not loopTier(fn, s: s, level: level) 'fits'
-			break 'levels'
-		end 'fits'
-		if s.changed 'edits'
-			s.apply(fn)
-		end 'edits'
+		if not loopTier(fn, s: s, level: level) then break 'levels'
+		if s.changed then s.apply(fn)
 	end 'levels'
 	sweepRounds(fn, s: s, relief: Relief.constants)
 	sweepRounds(fn, s: s, relief: Relief.calls)
-	if fn.lengthened.count() > 0 'lengthened'
-		sweepRounds(fn, s: s, relief: Relief.lengthened)
-	end 'lengthened'
+	if fn.lengthened.count() > 0 then sweepRounds(fn, s: s, relief: Relief.lengthened)
 	if rule != HotLoops.spill 'test'
 		s.analyze(fn)
 		var over = BoolList.create(0)
@@ -972,9 +916,7 @@ export function spillFunction(mutates fn MirFunction, mutates s Spiller, rule Ho
 		end 'over'
 		s.result.refusals = refuseHotLoops(fn, g: s.graph, lv: s.lv, scan: s.scan, over: over)
 	end 'test'
-	if s.result.refusals.count() == 0 and rule != HotLoops.test 'fits'
-		sweepRounds(fn, s: s, relief: Relief.all)
-	end 'fits'
+	if s.result.refusals.count() == 0 and rule != HotLoops.test then sweepRounds(fn, s: s, relief: Relief.all)
 	fn.spillSlots = s.slots
 	s.clock.lap(EmitPhase.spilling)
 	return exchange(s.result, value: SpillResult.new())
@@ -986,22 +928,16 @@ function sweepRounds(mutates fn MirFunction, mutates s Spiller, relief Relief)
 		s.analyze(fn)
 		for o in 0 upto fn.order.count() 'blocks'
 			let b = fn.order[o] as Count
-			if s.dirty[b] 'waits'
-				continue 'blocks'
-			end 'waits'
+			if s.dirty[b] then continue 'blocks'
 			let needs = match relief 'relief'
 				constants or
 				lengthened gives s.graph.isHot(b) and s.overPool(b)
 				calls gives s.graph.isHot(b) and not s.blockFits[b]
 				all gives not s.blockFits[b]
 			end 'relief'
-			if needs 'swept'
-				relieveBlock(fn, s: s, b: b, relief: relief)
-			end 'swept'
+			if needs then relieveBlock(fn, s: s, b: b, relief: relief)
 		end 'blocks'
-		if not s.changed 'settled'
-			return
-		end 'settled'
+		if not s.changed then return
 		s.apply(fn)
 	end 'rounds'
 end 'sweepRounds'
@@ -1017,9 +953,7 @@ function loopTier(mutates fn MirFunction, mutates s Spiller, level Count) return
 	ir.resetCounts(s.loopEnd, n: loops)
 	for o in 0 upto fn.order.count() 'blocks'
 		let b = fn.order[o] as Count
-		if not s.graph.isHot(b) 'cold'
-			continue 'blocks'
-		end 'cold'
+		if not s.graph.isHot(b) then continue 'blocks'
 		let mostG = s.mostIn(b, c: 0)
 		let mostX = s.mostIn(b, c: 1)
 		var l = s.graph.loops.loopOf[b]
@@ -1034,15 +968,11 @@ function loopTier(mutates fn MirFunction, mutates s Spiller, level Count) return
 	end 'blocks'
 	for loop in 0 upto loops 'loops'
 		let head = s.graph.loops.header[loop]
-		if s.graph.loops.depth[head] != level 'level'
-			continue 'loops'
-		end 'level'
+		if s.graph.loops.depth[head] != level then continue 'loops'
 		for c in 0 upto classCount 'classes'
 			let pool = fullPool(fn.arch, class: classAt(c))
 			let most = s.loopMax[addCounts(pointSlots(loop), b: c)]
-			if most <= pool 'fits'
-				continue 'classes'
-			end 'fits'
+			if most <= pool then continue 'classes'
 			over = true
 			let excess = most - pool
 			var need = excess as Count
@@ -1061,32 +991,24 @@ end 'loopTier'
 function liveInto(s Spiller, r MReg, b Count) returns bool
 	let v = vregIndex(r)
 	for e in s.lv.valueLiveStart[v] upto s.lv.valueLiveStart[nextCount(v)] 'live'
-		if s.lv.valueLive[e] == b 'found'
-			return true
-		end 'found'
+		if s.lv.valueLive[e] == b then return true
 	end 'live'
 	return false
 end 'liveInto'
 
 // takeIdle splits need values of class c that loop holds idle around it, farthest next use after the loop first.
 function takeIdle(mutates fn MirFunction, mutates s Spiller, loop Count, c Count, need Count)
-	if need == 0 'none'
-		return
-	end 'none'
+	if need == 0 then return
 	let head = s.graph.loops.header[loop]
 	var candidates = MRegList.create(0)
 	var distance = CountList.create(0)
 	for e in s.lv.liveInStart[head] upto s.lv.liveInStart[nextCount(head)] 'live'
 		let v = s.lv.liveIn[e]
 		let r = vregAt(v)
-		if classIndex(fn.classes[v]) != c or hotIn(s, v: v, loop: loop) 'hot'
-			continue 'live'
-		end 'hot'
+		if classIndex(fn.classes[v]) != c or hotIn(s, v: v, loop: loop) then continue 'live'
 		var d = noDistance as Count
 		let after = s.firstEntryFrom(v, at: s.loopEnd[loop])
-		if after < s.usesEnd(v) 'used'
-			d = s.entryAt(after)
-		end 'used'
+		if after < s.usesEnd(v) then d = s.entryAt(after)
 		var at = candidates.count()
 		candidates.push(r)
 		distance.push(d)
@@ -1109,14 +1031,10 @@ end 'takeIdle'
 // hotIn is whether a value is defined or read on the hot path of a loop.
 function hotIn(s Spiller, v Count, loop Count) returns bool
 	let home = countOfIndex(s.lv.defBlock[v])
-	if s.graph.loopHolds(loop, b: home) and not s.graph.cold[home] 'defined'
-		return true
-	end 'defined'
+	if s.graph.loopHolds(loop, b: home) and not s.graph.cold[home] then return true
 	for e in s.lv.useStart[v] upto s.usesEnd(v) 'uses'
 		let b = s.graph.blockAt[s.entryAt(e)]
-		if s.graph.loopHolds(loop, b: b) and not s.graph.cold[b] 'read'
-			return true
-		end 'read'
+		if s.graph.loopHolds(loop, b: b) and not s.graph.cold[b] then return true
 	end 'uses'
 	return false
 end 'hotIn'
@@ -1135,9 +1053,7 @@ function relieveBlock(mutates fn MirFunction, mutates s Spiller, b Count, relief
 			break 'points'
 		end 'over'
 	end 'points'
-	if not over 'fits'
-		return
-	end 'fits'
+	if not over then return
 	s.blockMark = nextCount(s.blockMark)
 	for e in s.graph.succStart[b] upto s.graph.succStart[nextCount(b)] 'succs'
 		let succ = s.graph.succ[e]
@@ -1168,9 +1084,7 @@ function relieveBlock(mutates fn MirFunction, mutates s Spiller, b Count, relief
 		let i = k - first
 		s.bracketedNow.clear()
 		while s.pendPos.count() > 0 and s.pendPos[0] <= k 'pending'
-			if s.pendPos[0] < k 'missed'
-				panic("backend: a reload placed before the point the sweep is at")
-			end 'missed'
+			if s.pendPos[0] < k then panic("backend: a reload placed before the point the sweep is at")
 			let r = s.pendReg[0]
 			let owner = s.pendOwner[0]
 			let cursor = s.pendCursor[0]
@@ -1191,13 +1105,9 @@ function relieveBlock(mutates fn MirFunction, mutates s Spiller, b Count, relief
 		for u in 0 upto s.ops.readLen 'reads'
 			let r = s.ops.reads[u]
 			let v = vregIndex(r)
-			if s.readStamp[v] == s.readMark 'twice'
-				continue 'reads'
-			end 'twice'
+			if s.readStamp[v] == s.readMark then continue 'reads'
 			s.readStamp[v] = s.readMark
-			if s.inS[v] == noDef and s.deleted[k] 'gone'
-				continue 'reads'
-			end 'gone'
+			if s.inS[v] == noDef and s.deleted[k] then continue 'reads'
 			if s.inS[v] == noDef 'missing'
 				panic("backend: virtual register {r} is read in block {b} at instruction {k} where it is in no register")
 			end 'missing'
@@ -1256,9 +1166,7 @@ function relieveBlock(mutates fn MirFunction, mutates s Spiller, b Count, relief
 		let r = s.sReg[prevCount(s.sReg.count())]
 		leave(fn, s: s, r: r)
 	end 'clear'
-	if s.pendPos.count() > 0 'leftOver'
-		panic("backend: a reload past the end of block {b}")
-	end 'leftOver'
+	if s.pendPos.count() > 0 then panic("backend: a reload past the end of block {b}")
 end 'relieveBlock'
 
 // fitsUnder is whether the i-th instruction of the block the scan holds fits what the relief measures against.
@@ -1297,9 +1205,7 @@ end 'popPending'
 // enter puts a register in registers, walking owner's uses from cursor.
 function enter(fn MirFunction, mutates s Spiller, r MReg, owner Count, cursor Count, out bool)
 	let v = vregIndex(r)
-	if s.inS[v] != noDef 'twice'
-		panic("backend: virtual register {r} enters registers twice")
-	end 'twice'
+	if s.inS[v] != noDef then panic("backend: virtual register {r} enters registers twice")
 	s.inS[v] = indexOfCount(s.sReg.count())
 	s.sReg.push(r)
 	s.sOwner.push(owner)
@@ -1315,16 +1221,12 @@ function enterDefined(fn MirFunction, mutates s Spiller, r MReg, b Count, after 
 	let cursor = s.firstEntryFrom(v, at: after)
 	let inBlock = cursor < s.usesEnd(v) and s.entryAt(cursor) < fn.blocks[b].endAt
 	let out = s.outMark[v] == s.blockMark
-	if inBlock or out 'read'
-		enter(fn, s: s, r: r, owner: v, cursor: cursor, out: out)
-	end 'read'
+	if inBlock or out then enter(fn, s: s, r: r, owner: v, cursor: cursor, out: out)
 end 'enterDefined'
 
 function leave(fn MirFunction, mutates s Spiller, r MReg)
 	let v = vregIndex(r)
-	if s.inS[v] == noDef 'absent'
-		return
-	end 'absent'
+	if s.inS[v] == noDef then return
 	let at = countOfIndex(s.inS[v])
 	let last = prevCount(s.sReg.count())
 	if at != last 'move'
@@ -1356,9 +1258,7 @@ function makeRoom(mutates fn MirFunction, mutates s Spiller, b Count, k Count, i
 	var keptByCall = 0 as Count
 	if relief == Relief.calls and not call 'beforeCall'
 		callAfter = nextClobberingCall(fn, s: s, b: b, from: k if before else nextCount(k), class: classAt(c))
-		if callAfter == noDistance 'none'
-			return
-		end 'none'
+		if callAfter == noDistance then return
 		crossing = crossingCall(fn, s: s, c: c, callAt: callAfter)
 		keptByCall = maskCount(keptBy(fn.instrs[callAfter], convs: s.convs) and allocatable(fn.arch, class: classAt(c)))
 	end 'beforeCall'
@@ -1368,9 +1268,7 @@ function makeRoom(mutates fn MirFunction, mutates s Spiller, b Count, k Count, i
 	if relief == Relief.all or call 'measured'
 		free = s.scan.freeOfMask(c, mask: s.scan.physBefore[i] or s.scan.physAfter[i])
 		freeAcross = free
-		if not before 'across'
-			freeAcross = s.scan.freeAcrossAt(i, c: c)
-		end 'across'
+		if not before then freeAcross = s.scan.freeAcrossAt(i, c: c)
 	end 'measured'
 	let need = instrNeed(dying, writes: writes, shares: shares)
 	// A bracket closes in its own block: after k and the copies of what k leaves in its fixed registers, before the block ends.
@@ -1378,12 +1276,8 @@ function makeRoom(mutates fn MirFunction, mutates s Spiller, b Count, k Count, i
 	var t = across
 	while true 'over'
 		let held = try t - s.outCount[c] otherwise panic("backend: more values out of their registers than live")
-		if addCounts(held, b: need) <= free and held <= freeAcross 'fits'
-			return
-		end 'fits'
-		if callAfter != noDistance and crossing <= keptByCall 'keptAcross'
-			return
-		end 'keptAcross'
+		if addCounts(held, b: need) <= free and held <= freeAcross then return
+		if callAfter != noDistance and crossing <= keptByCall then return
 		let victim = pickVictim(fn, s: s, b: b, k: k, c: c, relief: relief, bracket: cold, before: before, callAfter: callAfter)
 		if victim == noMReg 'none'
 			match relief 'relief'
@@ -1408,9 +1302,7 @@ function makeRoom(mutates fn MirFunction, mutates s Spiller, b Count, k Count, i
 		leave(fn, s: s, r: victim)
 		s.split(fn, r: victim, cutBlock: b, cutPos: nextCount(k), region: ir.noLoop, scanning: indexOfCount(b))
 		t = prevCount(t)
-		if callAfter != noDistance 'crossed'
-			crossing = prevCount(crossing)
-		end 'crossed'
+		if callAfter != noDistance then crossing = prevCount(crossing)
 	end 'over'
 end 'makeRoom'
 
@@ -1437,9 +1329,7 @@ function crossingCall(fn MirFunction, s Spiller, c Count, callAt Count) returns 
 	var n = 0 as Count
 	for j in 0 upto s.sReg.count() 'members'
 		let v = vregIndex(s.sReg[j])
-		if classIndex(fn.classes[v]) == c and not s.fwdOut[v] and nextUseOf(s, j: j) > callAt 'crosses'
-			n = nextCount(n)
-		end 'crosses'
+		if classIndex(fn.classes[v]) == c and not s.fwdOut[v] and nextUseOf(s, j: j) > callAt then n = nextCount(n)
 	end 'members'
 	return n
 end 'crossingCall'
@@ -1447,9 +1337,7 @@ end 'crossingCall'
 // nextUseOf is where the j-th value in registers is next read, or noDistance where the layout does not show it.
 function nextUseOf(s Spiller, j Count) returns Count
 	let cursor = s.sCursor[j]
-	if cursor < s.usesEnd(s.sOwner[j]) 'next'
-		return s.entryAt(cursor)
-	end 'next'
+	if cursor < s.usesEnd(s.sOwner[j]) then return s.entryAt(cursor)
 	return noDistance
 end 'nextUseOf'
 
@@ -1457,17 +1345,13 @@ end 'nextUseOf'
 // of b's loop in the layout, that leaves a register of class holding nothing; or noDistance where there is none.
 function nextClobberingCall(fn MirFunction, s Spiller, b Count, from Count, class RegClass) returns Count
 	let found = clobberingCallIn(fn, s: s, b: b, from: from, class: class)
-	if found != noDistance or s.graph.loops.loopOf[b] == ir.noLoop 'here'
-		return found
-	end 'here'
+	if found != noDistance or s.graph.loops.loopOf[b] == ir.noLoop then return found
 	let loop = countOfIndex(s.graph.loops.loopOf[b])
 	for o in nextCount(s.graph.rpo[b]) upto fn.order.count() 'blocks'
 		let x = fn.order[o] as Count
 		if s.graph.loopHolds(loop, b: x) and not s.graph.cold[x] 'hot'
 			let call = clobberingCallIn(fn, s: s, b: x, from: fn.blocks[x].first, class: class)
-			if call != noDistance 'call'
-				return call
-			end 'call'
+			if call != noDistance then return call
 		end 'hot'
 	end 'blocks'
 	return noDistance
@@ -1503,19 +1387,11 @@ function pickVictim(fn MirFunction, mutates s Spiller, b Count, k Count, c Count
 	for j in 0 upto s.sReg.count() 'members'
 		let r = s.sReg[j]
 		let v = vregIndex(r)
-		if classIndex(fn.classes[v]) != c or s.readStamp[v] == s.readMark or s.fwdOut[v] 'busy'
-			continue 'members'
-		end 'busy'
-		if s.isMade(r) and s.madeOut[v] and not bracket 'hoisted'
-			continue 'members'
-		end 'hoisted'
+		if classIndex(fn.classes[v]) != c or s.readStamp[v] == s.readMark or s.fwdOut[v] then continue 'members'
+		if s.isMade(r) and s.madeOut[v] and not bracket then continue 'members'
 		let constant = s.isConstant(r)
-		if relief == Relief.constants and not constant 'kept'
-			continue 'members'
-		end 'kept'
-		if relief == Relief.lengthened and not isLengthened(fn, s: s, r: r) 'written'
-			continue 'members'
-		end 'written'
+		if relief == Relief.constants and not constant then continue 'members'
+		if relief == Relief.lengthened and not isLengthened(fn, s: s, r: r) then continue 'members'
 		var tier = tierPlain as Count
 		if constant 'constant'
 			tier = tierConstant
@@ -1531,9 +1407,7 @@ function pickVictim(fn MirFunction, mutates s Spiller, b Count, k Count, c Count
 		if (relief == Relief.constants or relief == Relief.lengthened) and not before and distance == nextCount(k) 'adjacent'
 			continue 'members'
 		end 'adjacent'
-		if callAfter != noDistance and distance <= callAfter 'beforeCall'
-			continue 'members'
-		end 'beforeCall'
+		if callAfter != noDistance and distance <= callAfter then continue 'members'
 		if best == noMReg or tier < bestTier or (tier == bestTier and (distance > bestDistance or (distance == bestDistance and r < best))) 'better'
 			best = r
 			bestTier = tier

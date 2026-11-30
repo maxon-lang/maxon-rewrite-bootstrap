@@ -128,12 +128,8 @@ export type Cse
 		provenMarks.clear()
 		editor.begin(f)
 		self.walk(f, analysis: analysis, facts: facts)
-		if not editor.changed 'none'
-			return
-		end 'none'
-		if replaced and f.keepsSpans 'bound'
-			ir.renameBound(f, repl: repl)
-		end 'bound'
+		if not editor.changed then return
+		if replaced and f.keepsSpans then ir.renameBound(f, repl: repl)
 		editor.finish(f)
 	end 'eliminate'
 
@@ -159,9 +155,7 @@ export type Cse
 
 	// sameOperand is whether two operand fields name one value: one register, or two that constants give the same number.
 	function sameOperand(a ir.Reg, b ir.Reg) returns bool
-		if a == b 'same'
-			return true
-		end 'same'
+		if a == b then return true
 		return self.isConstant(a) and self.isConstant(b) and constantValue[regIndex(a)] == constantValue[regIndex(b)]
 	end 'sameOperand'
 
@@ -179,9 +173,7 @@ export type Cse
 	// An operation that reads its operands from args (ir.instrPool) holds in its fields only where they are, so its
 	// operands are compared there.
 	function sameComputation(f ir.IrFunction, a ir.Instr, b ir.Instr) returns bool
-		if a.op != b.op or a.sub != b.sub or a.flags != b.flags or a.imm != b.imm 'differ'
-			return false
-		end 'differ'
+		if a.op != b.op or a.sub != b.sub or a.flags != b.flags or a.imm != b.imm then return false
 		var aStart as Count
 		var aCount as Count
 		if not ir.instrPool(a, start: aStart, count: aCount) 'fields'
@@ -190,13 +182,9 @@ export type Cse
 		var bStart as Count
 		var bCount as Count
 		_ = ir.instrPool(b, start: bStart, count: bCount)
-		if aCount != bCount 'lengths'
-			return false
-		end 'lengths'
+		if aCount != bCount then return false
 		for i in 0 upto aCount 'pooled'
-			if not self.sameOperand(f.args[sum(aStart, b: i)], b: f.args[sum(bStart, b: i)]) 'other'
-				return false
-			end 'other'
+			if not self.sameOperand(f.args[sum(aStart, b: i)], b: f.args[sum(bStart, b: i)]) then return false
 		end 'pooled'
 		return true
 	end 'sameComputation'
@@ -238,9 +226,7 @@ export type Cse
 			let head = facts.headerOf[s]
 			let looped = head != ir.noLoop
 			var v = agreedVersion(s, exits: exit, loopWrites: looped and facts.clobbers[loopIndex(head)], analysis: analysis, facts: facts)
-			if v == noVersion 'new'
-				v = self.newVersion()
-			end 'new'
+			if v == noVersion then v = self.newVersion()
 			entry[s] = v
 			exit[s] = v
 			if facts.clobberAt(s) != noClobber 'writes'
@@ -248,9 +234,7 @@ export type Cse
 				exit[s] = after
 			end 'writes'
 			var w = agreedVersion(s, exits: outsideExit, loopWrites: looped and facts.clobbersOutside[loopIndex(head)], analysis: analysis, facts: facts)
-			if w == noVersion 'newOutside'
-				w = self.newVersion()
-			end 'newOutside'
+			if w == noVersion then w = self.newVersion()
 			outsideEntry[s] = w
 			outsideExit[s] = w
 			if facts.lastOutside[s] != noClobber 'writesOutside'
@@ -334,18 +318,14 @@ export type Cse
 		if s != analysis.flow.segBase[analysis.flow.segBlock[s]] 'afterCheck'
 			// The check that ended the segment before this one passed here.
 			let k = try analysis.flow.segEnd[try s - 1 otherwise panic("opt: a segment before the first")] - 1 otherwise panic("opt: an empty segment ends in a check")
-			if not editor.isRemoved(k) and keyed(motionOf(f.instrs[k])) 'record'
-				self.record(f, k: k, v: noVersion)
-			end 'record'
+			if not editor.isRemoved(k) and keyed(motionOf(f.instrs[k])) then self.record(f, k: k, v: noVersion)
 		end 'afterCheck'
 		var v = entry[s]
 		var w = outsideEntry[s]
 		let last = facts.clobberAt(s)
 		let lastOutside = facts.lastOutside[s]
 		for k in analysis.flow.segFirst[s] upto analysis.flow.segEnd[s] 'instrs'
-			if replaced 'rename'
-				ir.renameInstrReads(f.instrs[k], args: f.args, names: repl)
-			end 'rename'
+			if replaced then ir.renameInstrReads(f.instrs[k], args: f.args, names: repl)
 			if f.instrs[k].op == ir.Opcode.opBounds and self.provenBelow(ir.boundsIndex(f.instrs[k]), length: ir.boundsLength(f.instrs[k])) 'proven'
 				editor.remove(k)
 				merged = plusOne(merged)
@@ -359,13 +339,9 @@ export type Cse
 				end 'outside'
 				continue 'instrs'
 			end 'clobber'
-			if not keyed(m) 'unkeyed'
-				continue 'instrs'
-			end 'unkeyed'
+			if not keyed(m) then continue 'instrs'
 			var seen = noVersion
-			if m == Motion.read 'read'
-				seen = w if readsBeyondElements(f, defs: analysis.flow.defs, x: f.instrs[k]) else v
-			end 'read'
+			if m == Motion.read then seen = w if readsBeyondElements(f, defs: analysis.flow.defs, x: f.instrs[k]) else v
 			let earlier = self.lookup(f, k: k, v: seen)
 			if earlier != noEntry 'redundant'
 				editor.remove(k)
@@ -387,9 +363,7 @@ export type Cse
 			let b = analysis.flow.segBlock[s]
 			ir.renameTermReads(f.blocks[b].term, args: f.args, cases: f.cases, names: repl)
 		end 'term'
-		if not analysis.flow.endsInFailure(s) 'decided'
-			self.takeKnownSide(f, b: analysis.flow.segBlock[s])
-		end 'decided'
+		if not analysis.flow.endsInFailure(s) then self.takeKnownSide(f, b: analysis.flow.segBlock[s])
 	end 'enter'
 
 	// learnBranch records what the branch into the segment s says of its condition, where s starts a block that the branch
@@ -399,17 +373,11 @@ export type Cse
 			return
 		end 'notOnlyEdge'
 		let p = analysis.flow.pred[analysis.flow.predStart[s]]
-		if analysis.flow.endsInFailure(p) 'failureEdge'
-			return
-		end 'failureEdge'
+		if analysis.flow.endsInFailure(p) then return
 		let from = analysis.flow.segBlock[p]
-		if f.blocks[from].term.kind != ir.TermKind.termBranch 'notBranch'
-			return
-		end 'notBranch'
+		if f.blocks[from].term.kind != ir.TermKind.termBranch then return
 		let cond = ir.branchCond(f.blocks[from].term)
-		if known[regIndex(cond)] != unknownCondition 'already'
-			return
-		end 'already'
+		if known[regIndex(cond)] != unknownCondition then return
 		let b = analysis.flow.segBlock[s]
 		let holds = ir.blockIndex(ir.branchIfTrue(f.blocks[from].term)) == b
 		known[regIndex(cond)] = conditionHolds if holds else conditionFails
@@ -426,18 +394,14 @@ export type Cse
 	// below that length, and the length is defined in a segment that dominates s.
 	function learnParams(mutates self, f ir.IrFunction, s Count, analysis Analysis)
 		let b = analysis.flow.segBlock[s]
-		if s == 0 or s != analysis.flow.segBase[b] or f.blocks[b].paramCount == 0 'noParams'
-			return
-		end 'noParams'
+		if s == 0 or s != analysis.flow.segBase[b] or f.blocks[b].paramCount == 0 then return
 		for j in 0 upto f.blocks[b].paramCount 'params'
 			var length = ir.noReg
 			var edges = 0 as Count
 			var proven = true
 			for e in analysis.flow.predStart[s] upto analysis.flow.predStart[plusOne(s)] 'edges'
 				let p = analysis.flow.pred[e]
-				if not analysis.flow.reached[p] 'unreached'
-					continue 'edges'
-				end 'unreached'
+				if not analysis.flow.reached[p] then continue 'edges'
 				let bound = self.edgeBound(f, p: p, to: b, j: j, analysis: analysis)
 				if not bound.isSome() 'unknown'
 					proven = false
@@ -462,13 +426,9 @@ export type Cse
 	// definedAbove is whether a constant gives r, or its definition is in a segment that dominates s and is not s, so that
 	// r holds one value wherever s is entered from.
 	function definedAbove(r ir.Reg, s Count, analysis Analysis) returns bool
-		if self.isConstant(r) 'constant'
-			return true
-		end 'constant'
+		if self.isConstant(r) then return true
 		let at = regIndex(self.canon(r))
-		if not analysis.flow.defs.defined[at] 'undefined'
-			return false
-		end 'undefined'
+		if not analysis.flow.defs.defined[at] then return false
 		let d = analysis.flow.defs.seg[at]
 		return d != s and analysis.flow.dominates(d, b: s)
 	end 'definedAbove'
@@ -478,23 +438,17 @@ export type Cse
 	// leaves such a branch, on the side where the branch's condition says so. Values are SSA registers, so what the
 	// branch compared holds all the way along.
 	function edgeBound(f ir.IrFunction, p Count, to Count, j Count, analysis Analysis) returns table.Option with ir.Reg
-		if analysis.flow.endsInFailure(p) 'failure'
-			return table.Option.none
-		end 'failure'
+		if analysis.flow.endsInFailure(p) then return table.Option.none
 		let from = analysis.flow.segBlock[p]
 		let arg = edgeArg(f, from: from, to: to, j: j)
-		if not arg.isSome() 'noArg'
-			return table.Option.none
-		end 'noArg'
+		if not arg.isSome() then return table.Option.none
 		var block = from
 		var into = to
 		for _ in 0 upto maxProofSteps 'back'
 			if f.blocks[block].term.kind == ir.TermKind.termBranch 'branch'
 				let yes = ir.blockIndex(ir.branchIfTrue(f.blocks[block].term))
 				let no = ir.blockIndex(ir.branchIfFalse(f.blocks[block].term))
-				if yes == no 'bothSides'
-					return table.Option.none
-				end 'bothSides'
+				if yes == no then return table.Option.none
 				return self.boundAt(f, cond: ir.branchCond(f.blocks[block].term), holds: yes == into, index: arg.unwrap(), analysis: analysis)
 			end 'branch'
 			let start = analysis.flow.segBase[block]
@@ -502,9 +456,7 @@ export type Cse
 				return table.Option.none
 			end 'notPassing'
 			let before = analysis.flow.pred[analysis.flow.predStart[start]]
-			if analysis.flow.endsInFailure(before) 'failureIn'
-				return table.Option.none
-			end 'failureIn'
+			if analysis.flow.endsInFailure(before) then return table.Option.none
 			into = block
 			block = analysis.flow.segBlock[before]
 		end 'back'
@@ -517,9 +469,7 @@ export type Cse
 		let below = self.comparedBelow(f, cond: cond, holds: holds, analysis: analysis)
 		if below.isSome() 'compared'
 			let pair = below.unwrap()
-			if self.sameOperand(self.canon(pair.index), b: self.canon(index)) 'same'
-				return table.Option.some(pair.length)
-			end 'same'
+			if self.sameOperand(self.canon(pair.index), b: self.canon(index)) then return table.Option.some(pair.length)
 		end 'compared'
 		if self.isConstant(index) and constantValue[regIndex(index)] == 0 'zero'
 			return self.nonZero(f, cond: cond, holds: holds, analysis: analysis)
@@ -531,13 +481,9 @@ export type Cse
 	// words, where it holds, or fails when holds is false.
 	function comparedBelow(f ir.IrFunction, cond ir.Reg, holds bool, analysis Analysis) returns table.Option with BelowPair
 		let x = self.definition(f, r: cond, analysis: analysis)
-		if not x.isSome() 'noCompare'
-			return table.Option.none
-		end 'noCompare'
+		if not x.isSome() then return table.Option.none
 		let c = x.unwrap()
-		if not ir.cmpUnsigned(c) 'signed'
-			return table.Option.none
-		end 'signed'
+		if not ir.cmpUnsigned(c) then return table.Option.none
 		let op = ir.cmpOp(c)
 		if (op == ir.CmpOp.cmpLt and holds) or (op == ir.CmpOp.cmpGe and not holds) 'leftBelow'
 			return table.Option.some(BelowPair.make(ir.cmpLeft(c), length: ir.cmpRight(c)))
@@ -552,14 +498,10 @@ export type Cse
 	// holds is false.
 	function nonZero(f ir.IrFunction, cond ir.Reg, holds bool, analysis Analysis) returns table.Option with ir.Reg
 		let x = self.definition(f, r: cond, analysis: analysis)
-		if not x.isSome() 'noCompare'
-			return table.Option.none
-		end 'noCompare'
+		if not x.isSome() then return table.Option.none
 		let c = x.unwrap()
 		let op = ir.cmpOp(c)
-		if not ((op == ir.CmpOp.cmpNe and holds) or (op == ir.CmpOp.cmpEq and not holds)) 'equality'
-			return table.Option.none
-		end 'equality'
+		if not ((op == ir.CmpOp.cmpNe and holds) or (op == ir.CmpOp.cmpEq and not holds)) then return table.Option.none
 		if self.isConstant(ir.cmpRight(c)) and constantValue[regIndex(ir.cmpRight(c))] == 0 'rightZero'
 			return table.Option.some(ir.cmpLeft(c))
 		end 'rightZero'
@@ -572,13 +514,9 @@ export type Cse
 	// definition is the comparison that defines r, if one does.
 	function definition(f ir.IrFunction, r ir.Reg, analysis Analysis) returns table.Option with ir.Instr
 		let at = analysis.flow.defs.instr[regIndex(r)]
-		if at == ir.noDef 'param'
-			return table.Option.none
-		end 'param'
+		if at == ir.noDef then return table.Option.none
 		let k = at as Count
-		if f.instrs[k].op != ir.Opcode.opCmp 'other'
-			return table.Option.none
-		end 'other'
+		if f.instrs[k].op != ir.Opcode.opCmp then return table.Option.none
 		return table.Option.some(f.instrs[k].clone())
 	end 'definition'
 
@@ -599,9 +537,7 @@ export type Cse
 
 	// takeKnownSide makes a branch of block b on a condition that the branches above it decided a jump to the side it takes.
 	function takeKnownSide(mutates self, mutates f ir.IrFunction, b Count)
-		if f.blocks[b].term.kind != ir.TermKind.termBranch 'notBranch'
-			return
-		end 'notBranch'
+		if f.blocks[b].term.kind != ir.TermKind.termBranch then return
 		let fact = known[regIndex(ir.branchCond(f.blocks[b].term))]
 		if fact == conditionHolds 'holds'
 			let jump = ir.newJumpWith(ir.branchIfTrue(f.blocks[b].term), argsStart: ir.indexOf(ir.branchTrueArgsStart(f.blocks[b].term)), argsCount: ir.indexOf(ir.branchTrueArgsCount(f.blocks[b].term)))
@@ -657,9 +593,7 @@ end 'BelowPair'
 // every one outside the loop) ends with the same one in exits and loopWrites says the loop it heads leaves it as it is;
 // otherwise it is noVersion, and s starts a new one.
 function agreedVersion(s Count, exits Array with Count, loopWrites bool, analysis Analysis, facts LoopFacts) returns Count
-	if s == 0 or loopWrites 'entry'
-		return noVersion
-	end 'entry'
+	if s == 0 or loopWrites then return noVersion
 	let head = facts.headerOf[s]
 	var v = noVersion
 	for e in analysis.flow.predStart[s] upto analysis.flow.predStart[plusOne(s)] 'preds'

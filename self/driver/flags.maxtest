@@ -10,9 +10,7 @@ test 'an argument that starts with a dash and is no flag of the command is named
 	removed.push("build")
 	removed.push("x.maxon")
 	removed.push("--no-cache")
-	if not firstUnknownFlag(removed).isSome() 'removedAccepted'
-		panic("flags: --no-cache is a flag of build")
-	end 'removedAccepted'
+	if not firstUnknownFlag(removed).isSome() then panic("flags: --no-cache is a flag of build")
 end 'an argument that starts with a dash and is no flag of the command is named'
 
 test 'the flags of a command, a lone dash and the program arguments are no unknown flag'
@@ -22,29 +20,21 @@ test 'the flags of a command, a lone dash and the program arguments are no unkno
 	build.push("-o")
 	build.push("out.exe")
 	build.push("-")
-	if firstUnknownFlag(build).isSome() 'buildRefused'
-		panic("flags: build refuses -o or a lone dash")
-	end 'buildRefused'
+	if firstUnknownFlag(build).isSome() then panic("flags: build refuses -o or a lone dash")
 	var tests = CommandNames.create(0)
 	tests.push("test")
 	tests.push("--repeat=3")
 	tests.push("--compile-only")
 	tests.push("tests")
-	if firstUnknownFlag(tests).isSome() 'testRefused'
-		panic("flags: test refuses its own flags")
-	end 'testRefused'
+	if firstUnknownFlag(tests).isSome() then panic("flags: test refuses its own flags")
 	var debug = CommandNames.create(0)
 	debug.push("debug")
 	debug.push("--batch")
 	debug.push("--")
 	debug.push("--anything")
-	if firstUnknownFlag(debug).isSome() 'programRefused'
-		panic("flags: debug refuses the program's arguments after --")
-	end 'programRefused'
+	if firstUnknownFlag(debug).isSome() then panic("flags: debug refuses the program's arguments after --")
 end 'the flags of a command, a lone dash and the program arguments are no unknown flag'
 
 function requireNamed(arg String, want String)
-	if arg != want 'differs'
-		panic("flags: the unknown flag is {arg}, not {want}")
-	end 'differs'
+	if arg != want then panic("flags: the unknown flag is {arg}, not {want}")
 end 'requireNamed'

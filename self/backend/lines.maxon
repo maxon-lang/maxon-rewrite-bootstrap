@@ -109,9 +109,7 @@ function describeUnit(mutates lines CodeLines, l LinkUnit, u CodeUnit)
 	var siteAt = SiteIndexes.filled(u.siteCallees.count(), value: noSite)
 	for r in 0 upto u.lineOffsets.count() 'used'
 		let s = containing(l.sectionStarts, offset: u.lineOffsets[r])
-		if s < sectionCount and l.liveCode[s] 'live'
-			useSite(siteAt, u: u, field: ir.spanSite(u.lineSpans[r]))
-		end 'live'
+		if s < sectionCount and l.liveCode[s] then useSite(siteAt, u: u, field: ir.spanSite(u.lineSpans[r]))
 	end 'used'
 	for t in 0 upto siteAt.count() 'sites'
 		if siteAt[t] != noSite 'kept'
@@ -134,9 +132,7 @@ function useSite(mutates siteAt SiteIndexes, u CodeUnit, field Count)
 	var at = field
 	while at != ir.ownBody 'up'
 		let t = ir.pred(at)
-		if siteAt[t] != noSite 'known'
-			return
-		end 'known'
+		if siteAt[t] != noSite then return
 		siteAt[t] = 0
 		at = ir.spanSite(u.siteCalls[t])
 	end 'up'
@@ -145,9 +141,7 @@ end 'useSite'
 // globalSpan is a span of a unit with its site field naming the site of the description it became.
 function globalSpan(siteAt SiteIndexes, span ir.Word) returns ir.Word
 	let field = ir.spanSite(span)
-	if span == ir.noSpan or field == ir.ownBody 'own'
-		return span
-	end 'own'
+	if span == ir.noSpan or field == ir.ownBody then return span
 	let global = try siteAt[ir.pred(field)] as Count otherwise panic("link: a row in a site the description left out")
 	return ir.withSite(span, site: ir.succ(global))
 end 'globalSpan'

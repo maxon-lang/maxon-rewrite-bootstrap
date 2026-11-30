@@ -36,18 +36,10 @@ function namePhrase(functionName String, lead String) returns String
 end 'namePhrase'
 
 function breakpointText(answer BreakAnswer) returns String
-	if answer.action == "ambiguous" 'ambiguous'
-		return "'{answer.target}' is ambiguous: it names {joined(answer.candidates)}"
-	end 'ambiguous'
-	if answer.action == "no-match" 'noMatch'
-		return "'{answer.target}' names no function"
-	end 'noMatch'
-	if answer.action == "refused" 'refused'
-		return "breakpoint at {answer.file}:{answer.line} refused ({answer.reason})"
-	end 'refused'
-	if answer.action == "no-code" 'noCode'
-		return "no code at {answer.file}:{answer.line}"
-	end 'noCode'
+	if answer.action == "ambiguous" then return "'{answer.target}' is ambiguous: it names {joined(answer.candidates)}"
+	if answer.action == "no-match" then return "'{answer.target}' names no function"
+	if answer.action == "refused" then return "breakpoint at {answer.file}:{answer.line} refused ({answer.reason})"
+	if answer.action == "no-code" then return "no code at {answer.file}:{answer.line}"
 	return "breakpoint {answer.action} at {answer.file}:{answer.line}{namePhrase(answer.functionName, lead: inFunctionLead)} ({answer.offsets.count()} site(s))"
 end 'breakpointText'
 
@@ -68,9 +60,7 @@ function appendStop(mutates lines StringArray, stop StopReport)
 end 'appendStop'
 
 function stopHeadline(stop StopReport) returns String
-	if stop.reason == trapReason 'trap'
-		return "trap at {stop.file}:{stop.line} ({hexWord(stop.offset)})"
-	end 'trap'
+	if stop.reason == trapReason then return "trap at {stop.file}:{stop.line} ({hexWord(stop.offset)})"
 	if stop.reason == faultReason 'fault'
 		return "fault at {stop.file}:{stop.line}{namePhrase(stop.functionName, lead: inFunctionLead)}: {stop.fault} ({hexWord(stop.offset)}); continuing ends the program"
 	end 'fault'

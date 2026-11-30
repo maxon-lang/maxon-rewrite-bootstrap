@@ -40,9 +40,7 @@ type Scratch
 		var first = ""
 		for i in 0 upto left.count() 'each'
 			if not deleteFile(left[i]) 'stuck'
-				if remaining == 0 'named'
-					first = left[i].clone()
-				end 'named'
+				if remaining == 0 then first = left[i].clone()
 				remaining = offsetBy(remaining, by: 1)
 			end 'stuck'
 		end 'each'
@@ -54,9 +52,7 @@ end 'Scratch'
 
 // discarded deletes the executable at exe if the system lets it, and is the path when it does not.
 function discarded(exe String) returns table.Option with String
-	if deleteFile(exe) 'deleted'
-		return table.Option.none
-	end 'deleted'
+	if deleteFile(exe) then return table.Option.none
 	return table.Option.some(exe.clone())
 end 'discarded'
 

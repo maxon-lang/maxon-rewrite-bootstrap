@@ -82,9 +82,7 @@ let terminatorPc = -1 as ir.Word
 
 function packSite(fn Count, block Count, pc ir.Word) returns Count
 	let after = try (pc + 1) as Count otherwise panic("interp: an instruction before the terminator")
-	if after > sitePcMask or block >= siteBlockShift 'wide'
-		panic("interp: a function too large to name a place in it")
-	end 'wide'
+	if after > sitePcMask or block >= siteBlockShift then panic("interp: a function too large to name a place in it")
 	return try (fn * siteFnShift) + (block * siteBlockShift) + after otherwise panic("interp: a site past a word")
 end 'packSite'
 
@@ -387,9 +385,7 @@ type Heap
 	// field is the cell of a box that an index names: a frozen value and a cown have the one, which holds their value, and a
 	// closure's words follow the first.
 	function field(o Count, i Count) returns Count
-		if oKind[o] == kindFrozen or oKind[o] == kindCown 'shared'
-			return shareds[oData[o]].cell
-		end 'shared'
+		if oKind[o] == kindFrozen or oKind[o] == kindCown then return shareds[oData[o]].cell
 		if oKind[o] == kindClosure 'closure'
 			return try shareds[oData[o]].cell + i otherwise panic("interp: a word past memory")
 		end 'closure'
@@ -398,35 +394,27 @@ type Heap
 
 	function refOf(c Count) returns Count
 		let r = cellR[c]
-		if r > 0 'ref'
-			return r as Count
-		end 'ref'
+		if r > 0 then return r as Count
 		return 0
 	end 'refOf'
 
 	// heldBy is whether a place is an owner of the object: the one owner of an ordinary value, or one of the many of a
 	// shared one.
 	function heldBy(o Count, c Count) returns bool
-		if self.isShared(o) 'shared'
-			return self.holds(o, c: c)
-		end 'shared'
+		if self.isShared(o) then return self.holds(o, c: c)
 		return oOwner[o] == c
 	end 'heldBy'
 
 	function holds(o Count, c Count) returns bool
 		let at = oData[o]
 		for i in 0 upto shareds[at].holders.count() 'each'
-			if shareds[at].holders[i] == c 'found'
-				return true
-			end 'found'
+			if shareds[at].holders[i] == c then return true
 		end 'each'
 		return false
 	end 'holds'
 
 	function addHolder(mutates self, o Count, c Count)
-		if not self.holds(o, c: c) 'new'
-			shareds[oData[o]].holders.push(c)
-		end 'new'
+		if not self.holds(o, c: c) then shareds[oData[o]].holders.push(c)
 	end 'addHolder'
 
 	function removeHolder(mutates self, o Count, c Count)
@@ -443,13 +431,9 @@ type Heap
 	function within(o Count, x Count) returns bool
 		var at = o
 		while at != 0 'owners'
-			if at == x 'same'
-				return true
-			end 'same'
+			if at == x then return true
 			let owner = oOwner[at]
-			if owner == 0 'top'
-				return false
-			end 'top'
+			if owner == 0 then return false
 			at = cellHolder[owner]
 		end 'owners'
 		return false
@@ -466,12 +450,8 @@ type Heap
 		if ac != 0 and bc != 0 'cells'
 			return ac == bc or self.inside(ac, x: self.refOf(bc)) or self.inside(bc, x: self.refOf(ac))
 		end 'cells'
-		if ac != 0 'first'
-			return self.inside(ac, x: bo) or (self.refOf(ac) != 0 and self.within(bo, x: self.refOf(ac)))
-		end 'first'
-		if bc != 0 'second'
-			return self.overlaps(bc, ao: bo, bc: ac, bo: ao)
-		end 'second'
+		if ac != 0 then return self.inside(ac, x: bo) or (self.refOf(ac) != 0 and self.within(bo, x: self.refOf(ac)))
+		if bc != 0 then return self.overlaps(bc, ao: bo, bc: ac, bo: ao)
 		return self.within(ao, x: bo) or self.within(bo, x: ao)
 	end 'overlaps'
 end 'Heap'

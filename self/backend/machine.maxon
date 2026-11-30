@@ -10,18 +10,14 @@ function reservedMask(arch ast.TargetArch) returns RegMask
 end 'reservedMask'
 
 export function classOfNumber(arch ast.TargetArch, number RegNum) returns RegClass
-	if (number as Count) < firstVectorOf(arch) 'general'
-		return RegClass.gpr
-	end 'general'
+	if (number as Count) < firstVectorOf(arch) then return RegClass.gpr
 	return RegClass.xmm
 end 'classOfNumber'
 
 // internalResult is the register, by its number in the register file, in which an architecture's internal convention
 // returns a result: a float's or a word's.
 function internalResult(arch ast.TargetArch, float bool) returns RegNum
-	if float 'float'
-		return internalFloatResultOf(arch)
-	end 'float'
+	if float then return internalFloatResultOf(arch)
 	return internalResultOf(arch)
 end 'internalResult'
 
@@ -81,12 +77,8 @@ end 'Conventions'
 // callConvention is the convention of a call instruction: a call through an import's slot is the host's, and the call
 // of the system call convention the kernel's.
 function callConvention(x MInstr) returns ConventionKind
-	if x.ref == MRef.importSlot 'import'
-		return ConventionKind.host
-	end 'import'
-	if isKernelCall(x.form) 'kernel'
-		return ConventionKind.syscall
-	end 'kernel'
+	if x.ref == MRef.importSlot then return ConventionKind.host
+	if isKernelCall(x.form) then return ConventionKind.syscall
 	return ConventionKind.internal
 end 'callConvention'
 
@@ -102,9 +94,7 @@ end 'newMachineCall'
 
 // callUses are the argument registers a call reads.
 function callUses(x MInstr) returns RegMask
-	if not isCall(x.form) 'other'
-		return 0
-	end 'other'
+	if not isCall(x.form) then return 0
 	return x.imm as RegMask
 end 'callUses'
 
@@ -178,9 +168,7 @@ end 'commutes'
 // two-address form's definition is a copy of b before it, so it may take only b's register, or c's where the form
 // commutes. Otherwise it needs a register beside every dying use's, which colouring gives it and pressure counts.
 function sharesDying(x MInstr, reusedDies bool, otherDies bool) returns bool
-	if not reuses(x) or not isVirtual(x.b) 'oneAddress'
-		return true
-	end 'oneAddress'
+	if not reuses(x) or not isVirtual(x.b) then return true
 	return reusedDies or (commutes(x) and isVirtual(x.c) and otherDies)
 end 'sharesDying'
 
@@ -202,16 +190,10 @@ end 'implicitUses'
 // returnUses are the registers a return of fn reads: its result's (both of a String's words), and its error's when it
 // throws.
 function returnUses(x MInstr, fn MirFunction) returns RegMask
-	if not isReturn(x.form) 'other'
-		return 0
-	end 'other'
+	if not isReturn(x.form) then return 0
 	var result = regBit(internalResult(fn.arch, float: fn.floatResult))
-	if fn.stringResult 'string'
-		result = result or regBit(internalSecondResultOf(fn.arch))
-	end 'string'
-	if fn.canThrow 'error'
-		return result or regBit(internalErrorOf(fn.arch))
-	end 'error'
+	if fn.stringResult then result = result or regBit(internalSecondResultOf(fn.arch))
+	if fn.canThrow then return result or regBit(internalErrorOf(fn.arch))
 	return result
 end 'returnUses'
 
@@ -237,9 +219,7 @@ function formWrites(form FormID) returns RegMask
 end 'formWrites'
 
 function callClobbers(x MInstr, convs Conventions) returns RegMask
-	if not isCall(x.form) 'other'
-		return 0
-	end 'other'
+	if not isCall(x.form) then return 0
 	return match callConvention(x) 'kind'
 		internal gives convs.internal.clobbered
 		host gives convs.host.clobbered

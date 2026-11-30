@@ -31,16 +31,12 @@ let hashTierVariable = "MAXON_HASH_TIER"
 // program, and so does a MAXON_HASH_TIER that names no tier or the AES tier, which the interpreter cannot run: its one tier
 // is the software fold.
 function makeHash(mutates vm Vm) throws Halt
-	if vm.hash.made 'made'
-		return
-	end 'made'
+	if vm.hash.made then return
 	let pin = try Process.environmentVariable(hashSeedVariable) otherwise ""
 	if pin.byteLength() > 0 'pinned'
 		if not hashIsSecretText(pin) 'malformed'
 			var shown = pin.byteLength()
-			if shown > hashSeedShownBytes 'long'
-				shown = hashSeedShownBytes
-			end 'long'
+			if shown > hashSeedShownBytes then shown = hashSeedShownBytes
 			vm.stderr.append("MAXON_HASH_SEED={pin.sliceBytes(0, endPos: shown)} is not a hash seed: expected 16 hexadecimal digits\n".toByteArray())
 			throw exitWith(vm, code: hashSeedRefusalExitCode)
 		end 'malformed'
@@ -52,13 +48,9 @@ function makeHash(mutates vm Vm) throws Halt
 	let tier = try Process.environmentVariable(hashTierVariable) otherwise ""
 	if tier.byteLength() > 0 and tier != "software" 'refused'
 		var shown = tier.byteLength()
-		if shown > hashSeedShownBytes 'long'
-			shown = hashSeedShownBytes
-		end 'long'
+		if shown > hashSeedShownBytes then shown = hashSeedShownBytes
 		var why = " is not a hash tier: expected aes or software\n"
-		if tier == "aes" 'unavailable'
-			why = " is not available on this host: its best hash tier is software\n"
-		end 'unavailable'
+		if tier == "aes" then why = " is not available on this host: its best hash tier is software\n"
 		vm.stderr.append("MAXON_HASH_TIER={tier.sliceBytes(0, endPos: shown)}{why}".toByteArray())
 		throw exitWith(vm, code: hashSeedRefusalExitCode)
 	end 'refused'
@@ -173,9 +165,7 @@ end 'entryHashStringBytes'
 // one that a compiled program holds in its two words, its first eight bytes and the rest, each zero past them, is hashed
 // as those words, and a longer one as its span.
 function hashWholeText(input HashInput, count Count, seed HashWord) returns HashWord
-	if count == 0 or count > ir.stringInlineBytes 'span'
-		return hashSpan(input, count: count, seed: seed)
-	end 'span'
+	if count == 0 or count > ir.stringInlineBytes then return hashSpan(input, count: count, seed: seed)
 	if count <= hashWordBytes 'one'
 		return hashShortFold(hashLoadBytes(input, at: 0, count: count), rest: 0, count: count, seed: seed)
 	end 'one'

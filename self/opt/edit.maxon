@@ -228,9 +228,7 @@ export type Editor
 	// function whose blocks hold their instructions in their order, leave every block reached and every number as it is,
 	// so the instructions that stay are moved down in place instead of copied (every copy of a record allocates).
 	export function finish(mutates self, mutates f ir.IrFunction)
-		if not changed 'none'
-			return
-		end 'none'
+		if not changed then return
 		if extras.count() == 0 and f.blocks.count() == original and not retargeted and inOrder(f) and not self.removesFailing(f) 'inPlace'
 			self.compact(f)
 			return
@@ -243,9 +241,7 @@ export type Editor
 	// removesFailing is whether an instruction that goes can fail, which leaves its failure block unreached.
 	function removesFailing(f ir.IrFunction) returns bool
 		for k in 0 upto f.instrs.count() 'instrs'
-			if removed[k] and ir.instrCanFail(f.instrs[k]) 'fails'
-				return true
-			end 'fails'
+			if removed[k] and ir.instrCanFail(f.instrs[k]) then return true
 		end 'instrs'
 		return false
 	end 'removesFailing'
@@ -293,9 +289,7 @@ export type Editor
 			let b = work.pop()
 			if b < original 'own'
 				for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
-					if not removed[k] 'kept'
-						self.reachTo(ir.failTarget(f.instrs[k]))
-					end 'kept'
+					if not removed[k] then self.reachTo(ir.failTarget(f.instrs[k]))
 					let instead = insteadHead[k]
 					self.reachChain(instead)
 				end 'instrs'
@@ -321,9 +315,7 @@ export type Editor
 	end 'reachChain'
 
 	function reachTo(mutates self, target ir.BlockID)
-		if target == ir.noBlock 'none'
-			return
-		end 'none'
+		if target == ir.noBlock then return
 		let t = ir.blockIndex(target)
 		if not reached[t] 'new'
 			reached[t] = true
@@ -450,9 +442,7 @@ export type Editor
 
 	function renumberFail(mutates self, mutates x ir.Instr)
 		let fail = ir.failTarget(x)
-		if fail != ir.noBlock 'fails'
-			ir.setFail(x, fail: newID[ir.blockIndex(fail)])
-		end 'fails'
+		if fail != ir.noBlock then ir.setFail(x, fail: newID[ir.blockIndex(fail)])
 	end 'renumberFail'
 
 	// renumberTerm is t with the blocks it names numbered again; a switch's cases are numbered again in their pool.
@@ -482,9 +472,7 @@ end 'Editor'
 function inOrder(f ir.IrFunction) returns bool
 	var at = 0 as Count
 	for b in 0 upto f.blocks.count() 'blocks'
-		if f.blocks[b].first != at 'apart'
-			return false
-		end 'apart'
+		if f.blocks[b].first != at then return false
 		at = f.blocks[b].endAt
 	end 'blocks'
 	return at == f.instrs.count()

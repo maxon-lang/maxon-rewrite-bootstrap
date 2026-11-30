@@ -30,9 +30,7 @@ type VectorCalls
 				index.push(f.regs.count())
 			end 'other'
 		end 'regs'
-		if vectors == 0 'none'
-			return false
-		end 'none'
+		if vectors == 0 then return false
 		liveIn.clear()
 		for i in 0 upto self.cell(f.blocks.count(), v: 0) 'cells'
 			liveIn.push(false)
@@ -43,9 +41,7 @@ type VectorCalls
 			var b = f.blocks.count()
 			while b > 0 'blocks'
 				b = b - 1
-				if self.walk(f, b: b) 'crossed'
-					return true
-				end 'crossed'
+				if self.walk(f, b: b) then return true
 				for v in 0 upto vectors 'store'
 					if live[v] and not liveIn[self.cell(b, v: v)] 'grew'
 						liveIn[self.cell(b, v: v)] = true
@@ -83,15 +79,11 @@ type VectorCalls
 			ir.instrWrites(f.instrs[k], out: writes)
 			for i in 0 upto writes.count() 'writes'
 				let at = index[regIndex(writes[i])]
-				if at < vectors 'vector'
-					live[at] = false
-				end 'vector'
+				if at < vectors then live[at] = false
 			end 'writes'
 			if (ir.opEffects(f.instrs[k].op) and ir.effectCalls) != 0 'call'
 				for v in 0 upto vectors 'held'
-					if live[v] 'live'
-						return true
-					end 'live'
+					if live[v] then return true
 				end 'held'
 			end 'call'
 			reads.clear()
@@ -100,9 +92,7 @@ type VectorCalls
 		end 'instrs'
 		for i in 0 upto f.blocks[b].paramCount 'params'
 			let at = index[regIndex(f.blockParam(b, i: i))]
-			if at < vectors 'vector'
-				live[at] = false
-			end 'vector'
+			if at < vectors then live[at] = false
 		end 'params'
 		return false
 	end 'walk'
@@ -114,18 +104,14 @@ type VectorCalls
 
 	function joinBlock(mutates self, target Count)
 		for v in 0 upto vectors 'join'
-			if liveIn[self.cell(target, v: v)] 'live'
-				live[v] = true
-			end 'live'
+			if liveIn[self.cell(target, v: v)] then live[v] = true
 		end 'join'
 	end 'joinBlock'
 
 	function markReads(mutates self)
 		for i in 0 upto reads.count() 'reads'
 			let at = index[regIndex(reads[i])]
-			if at < vectors 'vector'
-				live[at] = true
-			end 'vector'
+			if at < vectors then live[at] = true
 		end 'reads'
 	end 'markReads'
 end 'VectorCalls'

@@ -15,25 +15,13 @@ end 'Surface'
 
 // surfaceOf is the surface that the compiler provides on the type t, or none for a type that is declared.
 function surfaceOf(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns Surface
-	if t == p.builtins.stringTy 'string'
-		return Surface.string
-	end 'string'
-	if t == p.builtins.characterTy 'character'
-		return Surface.character
-	end 'character'
-	if t == p.builtins.stringIndexTy 'stringIndex'
-		return Surface.stringIndex
-	end 'stringIndex'
+	if t == p.builtins.stringTy then return Surface.string
+	if t == p.builtins.characterTy then return Surface.character
+	if t == p.builtins.stringIndexTy then return Surface.stringIndex
 	let origin = ast.originOf(ms.types, reads: p.types, t: t)
-	if origin == p.builtins.arrayOrigin 'array'
-		return Surface.array
-	end 'array'
-	if origin == p.builtins.managedMemoryOrigin 'buffer'
-		return Surface.buffer
-	end 'buffer'
-	if origin == p.builtins.managedMemoryCursorOrigin 'cursor'
-		return Surface.cursor
-	end 'cursor'
+	if origin == p.builtins.arrayOrigin then return Surface.array
+	if origin == p.builtins.managedMemoryOrigin then return Surface.buffer
+	if origin == p.builtins.managedMemoryCursorOrigin then return Surface.cursor
 	return Surface.none
 end 'surfaceOf'
 
@@ -70,12 +58,8 @@ end 'isPrimitiveReceiver'
 
 // primitiveFamilyName is the word that names the family of the number or bool t.
 function primitiveFamilyName(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns String
-	if ast.isIntType(ms.types, reads: p.types, t: t) 'integer'
-		return intFamily
-	end 'integer'
-	if ast.isFloatType(ms.types, reads: p.types, t: t) 'float'
-		return floatFamily
-	end 'float'
+	if ast.isIntType(ms.types, reads: p.types, t: t) then return intFamily
+	if ast.isFloatType(ms.types, reads: p.types, t: t) then return floatFamily
 	return boolName
 end 'primitiveFamilyName'
 
@@ -128,13 +112,9 @@ end 'missingStaticWords'
 // instance of one: an interface has no values of its own to read a member of, and a static of one is read through a concrete
 // type that implements it (E2073). It says whether it did.
 function refuseStaticOfInterface(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID, obj ast.NodeID, mutates errs diag.ErrorList) returns bool
-	if ms.tree().kindOf(obj) != ast.NodeKind.nameExpr 'notName'
-		return false
-	end 'notName'
+	if ms.tree().kindOf(obj) != ast.NodeKind.nameExpr then return false
 	let bound = ast.nodeDecl(p, ms: ms, node: obj as Count)
-	if not bound.isSome() 'unbound'
-		return false
-	end 'unbound'
+	if not bound.isSome() then return false
 	let ref = bound.unwrap()
 	let typed = ast.declType(p, ms: ms, ref: ref)
 	if not typed.isSome() or ast.typeKind(ms.types, reads: p.types, t: typed.unwrap()) != ast.TypeKind.interfaceTy 'notInterface'
@@ -159,13 +139,9 @@ end 'refuseStaticOfInterface'
 // type t and maxon refuses it as E2073, and says whether it did.
 function refuseStaticOfNamedType(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, t ast.TypeID, name String, mutates errs diag.ErrorList) returns bool
 	let callee = ast.callExprCallee(ms.tree(), id: call)
-	if ms.tree().kindOf(callee) != ast.NodeKind.memberExpr 'notMember'
-		return false
-	end 'notMember'
+	if ms.tree().kindOf(callee) != ast.NodeKind.memberExpr then return false
 	let head = ast.memberExprObj(ms.tree(), id: callee)
-	if ms.tree().kindOf(head) != ast.NodeKind.nameExpr 'notName'
-		return false
-	end 'notName'
+	if ms.tree().kindOf(head) != ast.NodeKind.nameExpr then return false
 	return refuseMissingStatic(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: call), t: t, spelled: writtenType(c, p: p, ms: ms, obj: head), member: name, called: true, errs: errs)
 end 'refuseStaticOfNamedType'
 
@@ -173,9 +149,7 @@ end 'refuseStaticOfNamedType'
 // (E2073), and says whether it did: the type has none to refuse it with where the library declares it.
 function refuseMissingStatic(c Checker, p ast.Project, ms ast.ModuleState, off diag.U32, t ast.TypeID, spelled String, member String, called bool, mutates errs diag.ErrorList) returns bool
 	let words = missingStaticWords(p, ms: ms, t: t, spelled: spelled, member: member)
-	if not words.isSome() 'owned'
-		return false
-	end 'owned'
+	if not words.isSome() then return false
 	var refusal = diag.CompileError.atSite(diag.errUnknownStaticMember, message: words.unwrap(), site: diag.Site.make(c.modID, offset: off))
 	if called 'call'
 		// A call may name a function that a library module adds to the type, which the fix of the call writes.

@@ -60,12 +60,8 @@ function pass(mutates gates Gates, graph TaskGraph, task Count, outcome Outcome)
 	gates[task].arrived = try gates[task].arrived + 1 otherwise panic("driver: more inputs than memory")
 	gates[task].outcome.merge(outcome)
 	var needed = graph.tasks[task].inputCount
-	if needed == 0 'started'
-		needed = 1
-	end 'started'
-	if gates[task].arrived > needed 'more'
-		panic("driver: task {task} is given more inputs than it waits on")
-	end 'more'
+	if needed == 0 then needed = 1
+	if gates[task].arrived > needed then panic("driver: task {task} is given more inputs than it waits on")
 	return gates[task].arrived == needed
 end 'pass'
 
@@ -220,9 +216,7 @@ function startCompile(consumes p ast.Project, consumes memory project.SourceFile
 	end 'modules'
 	let started = Outcome.start(known, failed: errs.count() > 0)
 	var timings = Timings.off()
-	if options.timings 'timed'
-		timings = Timings.start(Stage.allCaseNames, modules: held.modules.count())
-	end 'timed'
+	if options.timings then timings = Timings.start(Stage.allCaseNames, modules: held.modules.count())
 	let station = cown(ProjectStation.make(held, ready: ready, errs: errs, makesProgram: makesProgram, modules: c.modules, timings: timings, trace: trace))
 	let ctx = freeze(Context.make(c, graph: graph, memory: freeze(memory), stations: stations, project: station))
 	for t in 0 upto ctx.graph.tasks.count() 'tasks'
@@ -239,33 +233,25 @@ function arrive(ctx frozen with Context, task Count, consumes arrival Arrival)
 	if isModuleStage(ctx.graph.tasks[task].stage) 'ofModule'
 		let station = share(ctx.stations[ctx.compile.slotOf(ctx.graph.tasks[task].module)])
 		when station as s 'atStation'
-			if s.receive(k, task: task, arrival: arrival) 'ready'
-				runModule(k, station: s, task: task)
-			end 'ready'
+			if s.receive(k, task: task, arrival: arrival) then runModule(k, station: s, task: task)
 		end 'atStation'
 	end 'ofModule' else 'ofProject'
 		let station = share(ctx.project)
 		when station as s 'atStation'
-			if s.receive(k, task: task, arrival: arrival) 'ready'
-				runProject(k, station: s, task: task)
-			end 'ready'
+			if s.receive(k, task: task, arrival: arrival) then runProject(k, station: s, task: task)
 		end 'atStation'
 	end 'ofProject'
 end 'arrive'
 
 // clockIf is the clock's time where timed says the tasks are timed, which only then read it.
 function clockIf(timed bool) returns Count
-	if timed 'timed'
-		return Clock.nowNanos()
-	end 'timed'
+	if timed then return Clock.nowNanos()
 	return 0
 end 'clockIf'
 
 // elapsedIf is the time since started, which clockIf gave, where timed says the tasks are timed.
 function elapsedIf(timed bool, started Count) returns Count
-	if timed 'timed'
-		return try (Clock.nowNanos() as Count) - started otherwise panic("driver: the clock went backwards")
-	end 'timed'
+	if timed then return try (Clock.nowNanos() as Count) - started otherwise panic("driver: the clock went backwards")
 	return 0
 end 'elapsedIf'
 
@@ -428,9 +414,7 @@ end 'projectTask'
 // summary before it is made.
 function mispredicted(known Known) returns bool
 	for k in 0 upto known.count() 'modules'
-		if known[k].mispredicted 'differs'
-			return true
-		end 'differs'
+		if known[k].mispredicted then return true
 	end 'modules'
 	return false
 end 'mispredicted'
@@ -462,14 +446,10 @@ function finishCompile(ctx frozen with Context, mutates station ProjectStation, 
 	if station.timings.enabled 'report'
 		reportTimings(station.timings, p: station.p, goal: ctx.compile.goal, first: ctx.compile.first)
 	end 'report'
-	if station.trace.enabled() 'trace'
-		station.trace.write(timingNames(station.p), graph: ctx.graph)
-	end 'trace'
+	if station.trace.enabled() then station.trace.write(timingNames(station.p), graph: ctx.graph)
 	ast.locateAllErrors(station.p.modules, errs: station.errs)
 	let code = report(station.errs)
-	if ctx.compile.cache.enabled() 'trim'
-		trimWhenDue(ctx.compile.cache)
-	end 'trim'
+	if ctx.compile.cache.enabled() then trimWhenDue(ctx.compile.cache)
 	if code == 0 and ctx.compile.options.runsTests and ctx.compile.options.compilesTestsOnly 'compiledTests'
 		Process.setExitCode(compiledTestExecutable(ctx.compile.output, tests: testsOf(known).count(), under: ctx.compile.options.testsUnder, target: ctx.compile.options.target))
 		return

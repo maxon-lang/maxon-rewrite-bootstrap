@@ -81,9 +81,7 @@ type Formatter
 		let n = out.count()
 		let alone = n == 1 and out[0] == byteNewline
 		let doubled = n >= 2 and out[before(n)] == byteNewline and out[before(before(n))] == byteNewline
-		if not alone and not doubled 'unexpected'
-			panic("the formatter is asked to drop a blank line where there is none")
-		end 'unexpected'
+		if not alone and not doubled then panic("the formatter is asked to drop a blank line where there is none")
 		_ = try out.pop() otherwise panic("the formatter's output ran out while it dropped a blank line")
 	end 'dropBlankLine'
 
@@ -112,9 +110,7 @@ type Formatter
 	// replaceString rewrites the string literal t, the last token written, with each interpolation formatted: formatted
 	// holds the text of each of the string's interpolations, in order, and parts are its parts.
 	function replaceString(mutates self, source String, t Token, parts StrParts, formatted ast.StringList)
-		if formatted.count() == 0 'plain'
-			return
-		end 'plain'
+		if formatted.count() == 0 then return
 		var interpolations = Spans.create(0)
 		for i in 0 upto parts.count() 'each'
 			match parts[i] 'part'
@@ -154,9 +150,7 @@ export function formatSource(file String, text String) returns FormatResult
 	end 'lex' otherwise 'refused'
 		failed = true
 	end 'refused'
-	if failed 'lexError'
-		return FormatResult.refused(errs)
-	end 'lexError'
+	if failed then return FormatResult.refused(errs)
 	let src = sourceOf(normal.clone(), path: file)
 	var resolved = Resolved.make(Tokens.create(0), lines: ast.StringList.create(0))
 	try 'directives'
@@ -170,9 +164,7 @@ export function formatSource(file String, text String) returns FormatResult
 	p.formatting = true
 	p.layoutOnly = true
 	_ = parseProgram(p)
-	if p.errors.count() > 0 'syntaxErrors'
-		return FormatResult.refused(exchange(p.errors, value: diag.ErrorList.create(0)))
-	end 'syntaxErrors'
+	if p.errors.count() > 0 then return FormatResult.refused(exchange(p.errors, value: diag.ErrorList.create(0)))
 	let out = String.from(p.format.out)
 	verifyFormat(file, input: normal, toks: laidOut, out: out)
 	return FormatResult.formatted(out)
@@ -188,36 +180,26 @@ function normalizeLines(text String) returns String
 	end 'bom'
 	while at < length 'bytes'
 		let c = text.byteAt(at)
-		if not (c == byteCR and after(at) < length and text.byteAt(after(at)) == byteNewline) 'kept'
-			bytes.push(c)
-		end 'kept'
+		if not (c == byteCR and after(at) < length and text.byteAt(after(at)) == byteNewline) then bytes.push(c)
 		at = after(at)
 	end 'bytes'
-	if bytes.count() > 0 and bytes[before(bytes.count())] != byteNewline 'unended'
-		bytes.push(byteNewline)
-	end 'unended'
+	if bytes.count() > 0 and bytes[before(bytes.count())] != byteNewline then bytes.push(byteNewline)
 	return String.from(bytes)
 end 'normalizeLines'
 
 // tokenHolds is whether the text of t, a token of the source, holds the byte c.
 function tokenHolds(source String, t Token, c Byte) returns bool
 	for i in t.start as Count upto t.endOffset() 'each'
-		if source.byteAt(i) == c 'found'
-			return true
-		end 'found'
+		if source.byteAt(i) == c then return true
 	end 'each'
 	return false
 end 'tokenHolds'
 
 // sameTokenText is whether t, a token of source, and u, a token of other, read alike.
 function sameTokenText(source String, t Token, other String, u Token) returns bool
-	if t.length != u.length 'length'
-		return false
-	end 'length'
+	if t.length != u.length then return false
 	for i in 0 upto t.length as Count 'each'
-		if source.byteAt((t.start as Count) + i) != other.byteAt((u.start as Count) + i) 'differs'
-			return false
-		end 'differs'
+		if source.byteAt((t.start as Count) + i) != other.byteAt((u.start as Count) + i) then return false
 	end 'each'
 	return true
 end 'sameTokenText'
@@ -248,22 +230,16 @@ function verifyFormat(file String, input String, toks Tokens, out String)
 			var p = Parser.new(src, toks: exchange(resolved.toks, value: Tokens.create(0)), module: 0 as diag.ModuleID)
 			p.layoutOnly = true
 			_ = parseProgram(p)
-			if p.errors.count() > 0 'refused'
-				errs.push(p.errors.pop())
-			end 'refused'
+			if p.errors.count() > 0 then errs.push(p.errors.pop())
 		end 'check'
 	end 'parse'
-	if errs.count() > 0 'unparsed'
-		panic("the formatted {file} does not parse: {errs[0].format()}")
-	end 'unparsed'
+	if errs.count() > 0 then panic("the formatted {file} does not parse: {errs[0].format()}")
 	if again.count() != toks.count() 'count'
 		panic("formatting {file} changed its {toks.count()} tokens into {again.count()}")
 	end 'count'
 	for i in 0 upto toks.count() 'each'
 		let same = toks[i].kind == again[i].kind and (sameTokenText(input, t: toks[i], other: out, u: again[i]) or (toks[i].kind == TokenKind.string and tokenHolds(input, t: toks[i], c: byteLBrace)))
-		if not same 'changed'
-			panic("formatting {file} changed token {i}")
-		end 'changed'
+		if not same then panic("formatting {file} changed token {i}")
 	end 'each'
 end 'verifyFormat'
 
@@ -369,17 +345,11 @@ function scanSpans(text String, begin Count, until Count, mutates ranges CodeRan
 	var at = begin
 	while at < until 'spans'
 		let open = indexOfByte(text, c: byteBacktick, at: at, until: until)
-		if open == until 'noOpen'
-			return
-		end 'noOpen'
+		if open == until then return
 		let spanBegin = after(open)
 		let close = indexOfByte(text, c: byteBacktick, at: spanBegin, until: until)
-		if close == until 'noClose'
-			return
-		end 'noClose'
-		if close > spanBegin 'filled'
-			ranges.push(CodeRange.make(spanBegin, until: close, block: false))
-		end 'filled'
+		if close == until then return
+		if close > spanBegin then ranges.push(CodeRange.make(spanBegin, until: close, block: false))
 		at = after(close)
 	end 'spans'
 end 'scanSpans'
@@ -395,9 +365,7 @@ function scanMarkdown(text String, spans bool) returns CodeRanges
 		let first = indentEnd(text, begin: at, until: lineEnd)
 		if opensFence(text, at: first, until: lineEnd) 'fence'
 			var blockBegin = length
-			if after(lineEnd) < length 'block'
-				blockBegin = after(lineEnd)
-			end 'block'
+			if after(lineEnd) < length then blockBegin = after(lineEnd)
 			let closing = closingFence(text, begin: blockBegin)
 			if isMaxonFence(text, begin: after(after(after(first))), until: lineEnd) 'maxon'
 				found.push(CodeRange.make(blockBegin, until: closing.begin, block: true))
@@ -405,9 +373,7 @@ function scanMarkdown(text String, spans bool) returns CodeRanges
 			at = closing.until
 			continue 'lines'
 		end 'fence'
-		if spans 'inline'
-			scanSpans(text, begin: at, until: lineEnd, ranges: found)
-		end 'inline'
+		if spans then scanSpans(text, begin: at, until: lineEnd, ranges: found)
 		at = after(lineEnd)
 	end 'lines'
 	return found
@@ -422,9 +388,7 @@ function closingFence(text String, begin Count) returns Span
 	while at < length 'lines'
 		let lineEnd = lineEndAt(text, at: at)
 		var next = length
-		if lineEnd < length 'newline'
-			next = after(lineEnd)
-		end 'newline'
+		if lineEnd < length then next = after(lineEnd)
 		if opensFence(text, at: indentEnd(text, begin: at, until: next), until: next) 'fence'
 			return Span.make(at, until: next)
 		end 'fence'
@@ -468,20 +432,14 @@ function withLineEndsOf(block String, formatted String) returns String
 	let endsLine = length > 0 and block.byteAt(before(length)) == byteNewline
 	var crlf = false
 	for i in 1 upto length 'scan'
-		if block.byteAt(i) == byteNewline and block.byteAt(before(i)) == byteCR 'crlf'
-			crlf = true
-		end 'crlf'
+		if block.byteAt(i) == byteNewline and block.byteAt(before(i)) == byteCR then crlf = true
 	end 'scan'
 	var stop = formatted.byteLength()
-	if not endsLine and stop > 0 and formatted.byteAt(before(stop)) == byteNewline 'trim'
-		stop = before(stop)
-	end 'trim'
+	if not endsLine and stop > 0 and formatted.byteAt(before(stop)) == byteNewline then stop = before(stop)
 	var out = ByteArray.create(0)
 	for i in 0 upto stop 'each'
 		let c = formatted.byteAt(i)
-		if c == byteNewline and crlf 'break'
-			out.push(byteCR)
-		end 'break'
+		if c == byteNewline and crlf then out.push(byteCR)
 		out.push(c)
 	end 'each'
 	return String.from(out)

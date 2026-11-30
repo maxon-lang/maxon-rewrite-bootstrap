@@ -3,9 +3,7 @@ function enterContext(mutates c Checker, p ast.Project, ms ast.ModuleState, f as
 	c.fn = f
 	c.rootFn = f
 	c.boundedFn = ast.noFunc
-	if f != ast.noFunc and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: f).bounds.count() > 0 'bounded'
-		c.boundedFn = f
-	end 'bounded'
+	if f != ast.noFunc and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: f).bounds.count() > 0 then c.boundedFn = f
 	c.whens = 0 as Count
 	c.halted = false
 	c.inBehaviour = false
@@ -50,9 +48,7 @@ function newFuncEntry(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 	fn.alwaysThrows = ast.bodyAlwaysThrows(ms.tree(), f: f)
 	let fid = ast.allocFunc(ms.funcs, module: c.modID, f: fn)
 	ast.setNodeFunc(ms, module: c.modID, node: f.id, f: fid)
-	if ownerTy == ast.noType 'registered'
-		ast.setDeclFunc(ms, ref: ref, f: fid)
-	end 'registered'
+	if ownerTy == ast.noType then ast.setDeclFunc(ms, ref: ref, f: fid)
 	return fid
 end 'newFuncEntry'
 
@@ -76,9 +72,7 @@ function declareGenerics(mutates c Checker, p ast.Project, mutates ms ast.Module
 			end 'interface'
 		end 'self'
 		var own = ast.TypeIDList.create(0)
-		if not allocFunctionTypeParams(c, p: p, ms: ms, params: f.typeParams, generics: own, errs: errs) 'dup'
-			return
-		end 'dup'
+		if not allocFunctionTypeParams(c, p: p, ms: ms, params: f.typeParams, generics: own, errs: errs) then return
 		var bounds = ast.ParamBoundList.create(0)
 		let mark = errs.count()
 		for i in 0 upto f.whereList.count() 'cons'
@@ -86,9 +80,7 @@ function declareGenerics(mutates c Checker, p ast.Project, mutates ms ast.Module
 			let constrained = boundedParamOf(c, p: p, ms: ms, cs: cs)
 			for bi in 0 upto ms.tree().listLen(cs.bounds) 'bounds'
 				let iface = resolveBoundTypeRef(c, p: p, ms: ms, tr: ms.tree().listAt(cs.bounds, index: bi) as ast.NodeID, isBound: true, selfTy: ast.noType, errs: errs)
-				if failedSince(errs, mark: mark) 'failed'
-					return
-				end 'failed'
+				if failedSince(errs, mark: mark) then return
 				if own.contains(constrained) 'own'
 					declareParamBound(p, ms: ms, param: constrained, iface: iface)
 				end 'own' else 'type'
@@ -156,9 +148,7 @@ function declareFunctionSignature(mutates c Checker, p ast.Project, mutates ms a
 	end 'owned'
 	let mark = errs.count()
 	declareGenerics(c, p: p, ms: ms, f: f, fid: fid, nt: nt, errs: errs)
-	if failedSince(errs, mark: mark) 'badGenerics'
-		return
-	end 'badGenerics'
+	if failedSince(errs, mark: mark) then return
 	if nt != ast.noType and ast.typeKind(ms.types, reads: p.types, t: nt) == ast.TypeKind.enumTy and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).isDestructor 'enumDestructor'
 		let tName = ast.typeEntry(ms.types, reads: p.types, t: nt).name.clone()
 		checkFail(c.modID, off: off, code: diag.errDestructorMisuse, msg: "'{tName}' is an enum, whose values are plain numbers with nothing to end; remove 'destructs', or make '{tName}' a type or a union", errs: errs)
@@ -176,13 +166,9 @@ function declareFunctionSignature(mutates c Checker, p ast.Project, mutates ms a
 		types.push(specs[i].ty)
 	end 'types'
 	let ret = returnOf(c, p: p, ms: ms, returnsRef: f.returnsRef, selfTy: selfTy, errs: errs)
-	if failedSince(errs, mark: mark) 'badReturn'
-		return
-	end 'badReturn'
+	if failedSince(errs, mark: mark) then return
 	let err = errorOf(c, p: p, ms: ms, site: f.id, throwsRef: f.throwsRef, specs: specs, errs: errs)
-	if failedSince(errs, mark: mark) 'badThrows'
-		return
-	end 'badThrows'
+	if failedSince(errs, mark: mark) then return
 	let result = ast.parseResultConv(f.resultMode)
 	ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].result = result
 	ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].params = specs
@@ -198,9 +184,7 @@ function declareFunctionSignature(mutates c Checker, p ast.Project, mutates ms a
 		ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].errTy = err
 	end 'plain'
 	requireResultHoldsNoReply(c, p: p, ms: ms, f: f, nt: nt, ret: ret, errs: errs)
-	if f.isAnnotated 'policy'
-		placePolicy(c, p: p, ms: ms, f: f, fid: fid, nt: nt, errs: errs)
-	end 'policy'
+	if f.isAnnotated then placePolicy(c, p: p, ms: ms, f: f, fid: fid, nt: nt, errs: errs)
 	declared.push(fid)
 end 'declareFunctionSignature'
 
@@ -274,9 +258,7 @@ function entryOrdinal(p ast.Project, modIdx Count) returns table.Option with ast
 end 'entryOrdinal'
 
 function onlyIfFunction(p ast.Project, modIdx Count, ord ast.DeclOrdinal) returns table.Option with ast.DeclOrdinal
-	if functionOf(p.modules[modIdx].decls[ord as Count].clone()).isSome() 'function'
-		return table.Option.some(ord)
-	end 'function'
+	if functionOf(p.modules[modIdx].decls[ord as Count].clone()).isSome() then return table.Option.some(ord)
 	return table.Option.none
 end 'onlyIfFunction'
 
@@ -301,9 +283,7 @@ end 'functionOf'
 // returnsExitCode is whether the function returns a typealias named ExitCode whose range lies within the built-in one's,
 // which every target's exit status holds, as in maxon.
 function returnsExitCode(c Checker, p ast.Project, ms ast.ModuleState, f ast.FuncDecl) returns bool
-	if f.returnsRef == 0 'none'
-		return false
-	end 'none'
+	if f.returnsRef == 0 then return false
 	match consumes ast.nodeDecl(p, ms: ms, node: f.returnsRef as Count) 'bound'
 		some(ref) then return isExitCodeAlias(p, ms: ms, ref: ref)
 		none then return false
@@ -311,9 +291,7 @@ function returnsExitCode(c Checker, p ast.Project, ms ast.ModuleState, f ast.Fun
 end 'returnsExitCode'
 
 function isExitCodeAlias(p ast.Project, ms ast.ModuleState, ref ast.DeclRef) returns bool
-	if not namesExitCode(ast.moduleDecl(p, ref: ref).clone()) 'other'
-		return false
-	end 'other'
+	if not namesExitCode(ast.moduleDecl(p, ref: ref).clone()) then return false
 	let t = declaredTypeOrNone(p, ms: ms, ref: ref)
 	let builtin = p.builtins.exitCodeTy
 	return t == ast.noType or t == builtin or (ast.typeEntry(ms.types, reads: p.types, t: t).minVal.cmp(ast.typeEntry(ms.types, reads: p.types, t: builtin).minVal) >= 0 and ast.typeEntry(ms.types, reads: p.types, t: t).maxVal.cmp(ast.typeEntry(ms.types, reads: p.types, t: builtin).maxVal) <= 0)
@@ -372,9 +350,7 @@ export function entryOrder(p ast.Project, modIdx Count) returns String
 	var key = ByteArray.create(0)
 	for i in 0 upto path.byteLength() 'bytes'
 		var c = path.byteAt(i)
-		if c == backslashByte 'separator'
-			c = slashByte
-		end 'separator'
+		if c == backslashByte then c = slashByte
 		key.push(c)
 	end 'bytes'
 	return String.from(key)
@@ -436,9 +412,7 @@ function declarePolicy(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		at = offsetOf(c, p: p, ms: ms, node: f.policy)
 		policy = policyTypeOf(c, p: p, ms: ms, tr: f.policy, messages: messages, errs: errs)
 	end 'type'
-	if policy == ast.noType 'unresolved'
-		return
-	end 'unresolved'
+	if policy == ast.noType then return
 	let policyName = ast.typeName(ms.types, reads: p.types, t: policy)
 	if not ast.reachesLibraryInterface(p, tt: ms.types, reads: p.types, have: policy, name: ast.overloadPolicyName) 'notPolicy'
 		checkFail(c.modID, off: at, code: diag.errPolicyNotAPolicy, msg: "'{policyName}' is no overload policy: name one of Keep, Refuse, DropNewest, DropOldest, Latest and PerClientFair, or a type that implements 'OverloadPolicy with {serviceName}.Message'", errs: errs)
@@ -450,9 +424,7 @@ function declarePolicy(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		checkFail(c.modID, off: at, code: diag.errPolicyReadsOtherMessages, msg: "'{policyName}' reads the messages '{readName}', and '{name}' is a message of '{serviceName}', whose policy is lent its own: implement the policy 'with {serviceName}.Message', or name a library policy bare, as '@policy(DropOldest)', which reads the messages of the type that names it", errs: errs)
 		return
 	end 'otherMessages'
-	if ast.isLibraryServiceType(p, tt: ms.types, reads: p.types, t: policy, name: ast.keepPolicyName) 'keep'
-		return
-	end 'keep'
+	if ast.isLibraryServiceType(p, tt: ms.types, reads: p.types, t: policy, name: ast.keepPolicyName) then return
 	let linear = linearParam(c, p: p, ms: ms, f: fid)
 	if linear.isSome() 'linear'
 		checkFail(c.modID, off: at, code: diag.errLinearKindPolicy, msg: "'{policyName}' may throw away a message of '{name}' while '{serviceName}' is behind, and its parameter {linearText(p, ms: ms, param: linear.unwrap())} cannot be dropped, so a message thrown away would never end it: name '@policy(Keep)', the one policy that hands every message to its handler, or none", errs: errs)
@@ -481,9 +453,7 @@ function declarePolicy(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].policy = policy
 	ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].pendingSlot = slot
 	ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].policyField = field
-	if shedding 'shed'
-		numberShedPolicy(p, ms: ms, fid: fid, nt: nt, policy: policy, field: field)
-	end 'shed'
+	if shedding then numberShedPolicy(p, ms: ms, fid: fid, nt: nt, policy: policy, field: field)
 end 'declarePolicy'
 
 // policyTypeOf is the policy type that '@policy(T)' names: a generic policy written bare, as the library's are, is the
@@ -517,12 +487,8 @@ function numberShedPolicy(p ast.Project, mutates ms ast.ModuleState, fid ast.Fun
 	var most = ast.noShedPolicy
 	for m in ast.typeEntry(ms.types, reads: p.types, t: nt).methods 'methods'
 		let other = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m.func).clone()
-		if other.shedPolicy == ast.noShedPolicy 'none'
-			continue 'methods'
-		end 'none'
-		if other.shedPolicy > most 'most'
-			most = other.shedPolicy
-		end 'most'
+		if other.shedPolicy == ast.noShedPolicy then continue 'methods'
+		if other.shedPolicy > most then most = other.shedPolicy
 		if other.policyField == field and (field != ast.noPolicyField or other.policy == policy) 'same'
 			number = other.shedPolicy
 		end 'same'
@@ -574,9 +540,7 @@ function declareSendErrors(mutates c Checker, p ast.Project, mutates ms ast.Modu
 		made = false
 		for i in 0 upto p.modules[c.modIdx].decls.count() 'decls'
 			let nt = serviceTypeOfDecl(c, p: p, ms: ms, index: i)
-			if nt == ast.noType 'other'
-				continue 'decls'
-			end 'other'
+			if nt == ast.noType then continue 'decls'
 			for m in ast.typeEntry(ms.types, reads: p.types, t: nt).methods.clone() 'methods'
 				if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m.func).sendErrTy == ast.noType and isMessage(p, ms: ms, method: m.func) and linearParam(c, p: p, ms: ms, f: m.func).isSome() 'gives'
 					declareSendError(c, p: p, ms: ms, nt: nt, fid: m.func)
@@ -603,9 +567,7 @@ end 'declareSendErrors'
 function declareMessageErrors(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, mutates errs diag.ErrorList)
 	for i in 0 upto p.modules[c.modIdx].decls.count() 'decls'
 		let nt = serviceTypeOfDecl(c, p: p, ms: ms, index: i)
-		if nt == ast.noType 'notService'
-			continue 'decls'
-		end 'notService'
+		if nt == ast.noType then continue 'decls'
 		let stops = ast.stopsNow(p, tt: ms.types, reads: p.types, nt: nt)
 		for m in ast.typeEntry(ms.types, reads: p.types, t: nt).methods.clone() 'methods'
 			let f = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m.func).clone()
@@ -640,9 +602,7 @@ function sendErrorNamed(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 		return ast.noType
 	end 'unmade'
 	let made = madeSendError(p, ms: ms, nt: nt, message: ref.member)
-	if made != ast.noType 'made'
-		return made
-	end 'made'
+	if made != ast.noType then return made
 	if ref.owner.module == c.modID and not c.sendErrorsMade 'early'
 		return pendingSendError(c, p: p, ms: ms, nt: nt, message: ref.member, off: off)
 	end 'early'
@@ -653,9 +613,7 @@ end 'sendErrorNamed'
 // namesSendError is whether the type reference tr is written `Owner.message.sendError`.
 function namesSendError(p ast.Project, ms ast.ModuleState, tr ast.NodeID) returns bool
 	for ref in ast.resolutionOf(p, ms: ms).sendErrorRefs 'refs'
-		if ref.node == tr 'named'
-			return true
-		end 'named'
+		if ref.node == tr then return true
 	end 'refs'
 	return false
 end 'namesSendError'
@@ -673,9 +631,7 @@ end 'sendErrorTypeOf'
 // madeSendError is the error that the message of the service nt has made for its send, or noType where it has made none.
 function madeSendError(p ast.Project, ms ast.ModuleState, nt ast.TypeID, message String) returns ast.TypeID
 	let fid = methodNamed(p, ms: ms, t: nt, name: message)
-	if fid == ast.noFunc 'none'
-		return ast.noType
-	end 'none'
+	if fid == ast.noFunc then return ast.noType
 	return ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).sendErrTy
 end 'madeSendError'
 
@@ -685,9 +641,7 @@ function unknownSendError(p ast.Project, ms ast.ModuleState, nt ast.TypeID, mess
 	let owner = ast.typeName(ms.types, reads: p.types, t: nt)
 	let named = "{owner}.{message}.{ast.sendErrorSuffix}"
 	let fid = methodNamed(p, ms: ms, t: nt, name: message)
-	if fid == ast.noFunc 'absent'
-		return "Unknown type '{named}': '{owner}' declares no message '{message}'"
-	end 'absent'
+	if fid == ast.noFunc then return "Unknown type '{named}': '{owner}' declares no message '{message}'"
 	if not isMessage(p, ms: ms, method: fid) 'notMessage'
 		return "Unknown type '{named}': '{owner}.{message}' is no message, which is an 'export' instance function of a service"
 	end 'notMessage'
@@ -708,9 +662,7 @@ end 'pendingSendError'
 
 function findPendingSendError(c Checker, nt ast.TypeID, message String) returns table.Option with ast.TypeID
 	for pending in c.pendingSendErrors 'pending'
-		if pending.nt == nt and pending.message == message 'same'
-			return table.Option.some(pending.ty)
-		end 'same'
+		if pending.nt == nt and pending.message == message then return table.Option.some(pending.ty)
 	end 'pending'
 	return table.Option.none
 end 'findPendingSendError'
@@ -788,12 +740,8 @@ function reportHiddenRest(mutates c Checker, p ast.Project, mutates ms ast.Modul
 			_ = resolveTypeRef(c, p: p, ms: ms, tr: params[i].typeRef, selfTy: selfTy, errs: rest)
 		end 'typed'
 	end 'each'
-	if returnsRef != 0 'returns'
-		_ = resolveTypeRef(c, p: p, ms: ms, tr: returnsRef, selfTy: selfTy, errs: rest)
-	end 'returns'
+	if returnsRef != 0 then _ = resolveTypeRef(c, p: p, ms: ms, tr: returnsRef, selfTy: selfTy, errs: rest)
 	for e in rest 'kept'
-		if ast.hiddenElsewhere(p.modules, e: e) != "" 'hidden'
-			errs.push(e.clone())
-		end 'hidden'
+		if ast.hiddenElsewhere(p.modules, e: e) != "" then errs.push(e.clone())
 	end 'kept'
 end 'reportHiddenRest'

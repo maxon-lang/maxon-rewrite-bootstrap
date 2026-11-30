@@ -9,9 +9,7 @@ end 'compilePath'
 // goalOf is the goal of a compile with an output, an executable, and of one without, the diagnostics of a check, for which
 // it finds the instances and holds the runtime.
 function goalOf(output String) returns Goal
-	if output != "" 'makes'
-		return Goal.executable
-	end 'makes'
+	if output != "" then return Goal.executable
 	return Goal.instances
 end 'goalOf'
 
@@ -23,9 +21,7 @@ function buildPath(path String, output String, options Options) returns ExitCode
 	var errs = diag.ErrorList.create(0)
 	var p = projectFor(options)
 	let ready = runtimeFor(p, path: path, output: output, options: options, errs: errs)
-	if errs.count() > 0 'broken'
-		return report(errs)
-	end 'broken'
+	if errs.count() > 0 then return report(errs)
 	let first = p.modules.count()
 	match consumes project.discoverProjectInto(p, rootPath: path, errs: errs) 'found'
 		some(memory) then return startDiscovered(p, memory: memory, first: first, output: output, options: options, ready: ready, errs: errs, trace: trace)
@@ -41,9 +37,7 @@ function startDiscovered(consumes p ast.Project, consumes memory project.SourceF
 		printError("test: no module under {options.testsUnder} has a file of tests (.maxtest)\n")
 		return diagnosticsExitCode
 	end 'noTests'
-	if options.checksTests 'checkTests'
-		project.addEveryTestFile(held, first: first)
-	end 'checkTests'
+	if options.checksTests then project.addEveryTestFile(held, first: first)
 	var traced = trace
 	traced.prepare()
 	startCompile(held, memory: memory, first: first, goal: goalOf(output), makesProgram: output != "" and not options.runsTests, output: output, options: options, ready: ready, errs: errs, trace: traced)
@@ -58,9 +52,7 @@ let compiledByBehaviours = 0 as ExitCode
 function compileProject(path String, output String, options Options, mutates errs diag.ErrorList)
 	var p = projectFor(options)
 	let ready = runtimeFor(p, path: path, output: output, options: options, errs: errs)
-	if errs.count() > 0 'broken'
-		return
-	end 'broken'
+	if errs.count() > 0 then return
 	let first = p.modules.count()
 	match consumes project.discoverProjectInto(p, rootPath: path, errs: errs) 'found'
 		some(memory) then _ = compileDiscovered(p, memory: memory, first: first, ready: ready, output: output, options: options, errs: errs)
@@ -136,17 +128,13 @@ type SharedRuntime
 	// projectForProgram is a copy of the project for one program to be added to: the runtime's, or the runtime's and the
 	// library's where the program's options ask for the library (Options.sharesLibrary).
 	function projectForProgram(options Options) returns ast.Project
-		if options.sharesLibrary 'library'
-			return copyOfProject(library)
-		end 'library'
+		if options.sharesLibrary then return copyOfProject(library)
 		return copyOfProject(p)
 	end 'projectForProgram'
 
 	// readyFor is the code that a program compiled on projectForProgram(options) is linked with.
 	function readyFor(options Options) returns frozen with backend.UnitList
-		if options.sharesLibrary 'library'
-			return share(libraryReady)
-		end 'library'
+		if options.sharesLibrary then return share(libraryReady)
 		return share(ready)
 	end 'readyFor'
 
@@ -175,9 +163,7 @@ function prepareLibrary(mutates p ast.Project, mutates ready backend.UnitList, m
 		some(found) gives found
 		none gives ""
 	end 'found'
-	if dir == "" 'none'
-		return false
-	end 'none'
+	if dir == "" then return false
 	var errs = diag.ErrorList.create(0)
 	let first = p.modules.count()
 	let memory = match consumes project.discoverProjectInto(p, rootPath: dir, errs: errs) 'discovered'
@@ -185,13 +171,9 @@ function prepareLibrary(mutates p ast.Project, mutates ready backend.UnitList, m
 		none gives project.SourceFiles.create(0)
 	end 'discovered'
 	var run = runStages(p, from: Stage.parse, memory: memory, first: first, goal: Goal.units, makesProgram: false, output: "", options: libraryOptionsOf(options), ready: freeze(ready.clone()), errs: errs)
-	if errs.count() > 0 'failed'
-		return false
-	end 'failed'
+	if errs.count() > 0 then return false
 	let generated = run.generated()
-	if options.keepsLowered 'kept'
-		functions = generated.modules.clone()
-	end 'kept'
+	if options.keepsLowered then functions = generated.modules.clone()
 	var made = exchange(run.made, value: backend.UnitList.create(0))
 	for unit in made 'units'
 		ready.push(unit.clone())
@@ -224,9 +206,7 @@ type SharedLibrary
 			some(dir) then _ = compileLibrary(p, dir: dir, options: options, errs: errs)
 			none then break
 		end 'found'
-		if errs.count() > 0 'broken'
-			return table.Option.none
-		end 'broken'
+		if errs.count() > 0 then return table.Option.none
 		return table.Option.some(SharedLibrary{p: freeze(p)})
 	end 'prepare'
 
@@ -373,9 +353,7 @@ function loadedRuntime(mutates p ast.Project, options Options) returns table.Opt
 	var h = unitKeyHasher(setup.base, path: p.modules[0].path, source: digest)
 	let key = h.digest()
 	let found = readEntry(setup, key: key)
-	if not found.isSome() 'miss'
-		return table.Option.none
-	end 'miss'
+	if not found.isSome() then return table.Option.none
 	p.modules[0].sourceDigest = digest
 	var units = backend.UnitList.create(0)
 	units.push(unitOf(found, dir: setup.dir, key: key))
@@ -399,9 +377,7 @@ end 'runtimeOptionsOf'
 // runtimeUnits is prepareRuntime's compile of the runtime, which discoverRuntime put in p as the module at first, from its parse.
 function runtimeUnits(mutates p ast.Project, first Count, options Options, mutates errs diag.ErrorList) returns backend.UnitList
 	var run = runStages(p, from: Stage.parse, memory: project.SourceFiles.create(0), first: first, goal: Goal.units, makesProgram: false, output: "", options: runtimeOptionsOf(options), ready: noReadyUnits(), errs: errs)
-	if errs.count() > 0 'failed'
-		ast.locateAllErrors(p.modules, errs: errs)
-	end 'failed'
+	if errs.count() > 0 then ast.locateAllErrors(p.modules, errs: errs)
 	return exchange(run.made, value: backend.UnitList.create(0))
 end 'runtimeUnits'
 
@@ -428,9 +404,7 @@ end 'compileLoaded'
 // compileFrom is the compile of compileDiscovered and compileLoaded: with an output, to the executable there, and without one
 // as far as the diagnostics, which it locates. With options.stagesInLibrary the program's modules are in the library tier.
 function compileFrom(mutates p ast.Project, from Stage, memory project.SourceFiles, first Count, ready frozen with backend.UnitList, output String, options Options, mutates errs diag.ErrorList) returns Generated
-	if options.stagesInLibrary 'staged'
-		stageInLibrary(p, first: first, module: options.stagedModule)
-	end 'staged'
+	if options.stagesInLibrary then stageInLibrary(p, first: first, module: options.stagedModule)
 	var run = runStages(p, from: from, memory: memory, first: first, goal: goalOf(output), makesProgram: output != "", output: output, options: options, ready: ready, errs: errs)
 	let generated = run.generated()
 	ast.locateAllErrors(p.modules, errs: errs)

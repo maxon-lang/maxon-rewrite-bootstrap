@@ -25,16 +25,12 @@ export type PhaseClock
 
 	// restart drops the time since the last lap, which was of no phase.
 	export function restart(mutates self)
-		if enabled 'on'
-			last = Clock.nowNanos() as Count
-		end 'on'
+		if enabled then last = Clock.nowNanos() as Count
 	end 'restart'
 
 	// lap charges the time since the last lap to the phase at place at.
 	export function lap(mutates self, at Count)
-		if not enabled 'off'
-			return
-		end 'off'
+		if not enabled then return
 		let now = Clock.nowNanos() as Count
 		let elapsed = try now - last otherwise panic("table: the clock went backwards")
 		nanos[at] = try nanos[at] + elapsed otherwise panic("table: the time of a phase passes a word of nanoseconds")

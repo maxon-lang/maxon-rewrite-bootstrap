@@ -9,9 +9,7 @@ export function funcSymbol(p ast.Project, tt ast.TypeSlot, reads ast.TypeTable, 
 	end 'ofInterface'
 	if owner == ast.noType 'free'
 		let args = ast.funcEntry(ft, funcReads: funcReads, f: fid).typeArgs.count()
-		if args == 0 'plain'
-			return name
-		end 'plain'
+		if args == 0 then return name
 		return "{name}{argsText(tt, reads: reads, args: ast.funcEntry(ft, funcReads: funcReads, f: fid).typeArgs)}{ast.witnessSuffix(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, fid: fid)}"
 	end 'free'
 	let ownerName = ast.typeName(tt, reads: reads, t: owner)
@@ -31,9 +29,7 @@ function argsText(tt ast.TypeSlot, reads ast.TypeTable, args ast.TypeIDList) ret
 	var b = ByteArray.create(0)
 	b.push(91 as Byte)
 	for i in 0 upto args.count() 'each'
-		if i > 0 'sep'
-			b.append(", ".toByteArray())
-		end 'sep'
+		if i > 0 then b.append(", ".toByteArray())
 		b.append(ast.typeName(tt, reads: reads, t: args[i]).toByteArray())
 	end 'each'
 	b.push(93 as Byte)

@@ -147,9 +147,7 @@ end 'Options'
 // run is the compiler's command line; args holds the program's own name first, as CommandLine.args() gives it. The flags
 // may stand anywhere after it.
 export function run(args Array with String) returns ExitCode
-	if hasAbsentFlag(args) 'absentFlag'
-		return usageExitCode
-	end 'absentFlag'
+	if hasAbsentFlag(args) then return usageExitCode
 	var options = Options.new()
 	var rest = CommandNames.create(0)
 	for i in 1 upto args.count() 'flags'
@@ -203,66 +201,32 @@ export function run(args Array with String) returns ExitCode
 		printError("the argument '{unknown.unwrap()}' is not a flag of the command '{command}'\n{usage()}")
 		return usageExitCode
 	end 'unknownFlag'
-	if runsAtBackgroundPriority(command) 'background'
-		_ = Process.enterBackgroundPriority()
-	end 'background'
-	if endsChildrenWithItself(command) 'held'
-		_ = __Builtins.endChildrenWithProcess()
-	end 'held'
-	if command == "test" 'test'
-		return testCommand(rest, given: options)
-	end 'test'
-	if command == selftestCommandName 'selftest'
-		return selftestCommand(rest, given: options)
-	end 'selftest'
-	if command == "fuzz" 'fuzz'
-		return fuzzCommand(rest)
-	end 'fuzz'
-	if command == "rewrite" 'rewrite'
-		return rewriteCommand(rest)
-	end 'rewrite'
-	if command == "fix" 'fix'
-		return fixCommand(rest)
-	end 'fix'
-	if command == "qualify" 'qualify'
-		return qualifyCommand(rest)
-	end 'qualify'
-	if command == "rename" 'rename'
-		return renameCommand(rest)
-	end 'rename'
-	if command == "ircount" 'ircount'
-		return irCountCommand(rest)
-	end 'ircount'
-	if command == "cache" 'cache'
-		return cacheCommand(rest)
-	end 'cache'
-	if command == "debug" 'debug'
-		return debugCommand(rest)
-	end 'debug'
+	if runsAtBackgroundPriority(command) then _ = Process.enterBackgroundPriority()
+	if endsChildrenWithItself(command) then _ = __Builtins.endChildrenWithProcess()
+	if command == "test" then return testCommand(rest, given: options)
+	if command == selftestCommandName then return selftestCommand(rest, given: options)
+	if command == "fuzz" then return fuzzCommand(rest)
+	if command == "rewrite" then return rewriteCommand(rest)
+	if command == "fix" then return fixCommand(rest)
+	if command == "qualify" then return qualifyCommand(rest)
+	if command == "rename" then return renameCommand(rest)
+	if command == "ircount" then return irCountCommand(rest)
+	if command == "cache" then return cacheCommand(rest)
+	if command == "debug" then return debugCommand(rest)
 	if rest.count() < 2 'unnamed'
 		printError(usage())
 		return usageExitCode
 	end 'unnamed'
 	let path = rest[1].clone()
-	if command == "check" 'check'
-		return buildPath(path, output: "", options: options)
-	end 'check'
+	if command == "check" then return buildPath(path, output: "", options: options)
 	if command == "build" 'build'
 		var output = defaultOutput(path, suffix: executableExtension(options.target))
-		if rest.count() >= 4 and rest[2] == outputFlag 'named'
-			output = rest[3].clone()
-		end 'named'
+		if rest.count() >= 4 and rest[2] == outputFlag then output = rest[3].clone()
 		return buildPath(path, output: output, options: withCache(options))
 	end 'build'
-	if command == "run" 'runCommand'
-		return runProgram(path, options: options)
-	end 'runCommand'
-	if command == "fmt" 'fmt'
-		return formatCommand(rest)
-	end 'fmt'
-	if command == "interp" 'interp'
-		return interpCommand(rest)
-	end 'interp'
+	if command == "run" then return runProgram(path, options: options)
+	if command == "fmt" then return formatCommand(rest)
+	if command == "interp" then return interpCommand(rest)
 	printError(usage())
 	return usageExitCode
 end 'run'
@@ -337,12 +301,8 @@ end 'commandFlags'
 function takesFlag(flags CommandNames, arg String) returns bool
 	for i in 0 upto flags.count() 'flags'
 		let last = flags[i].byteAt(try flags[i].byteLength() - 1 otherwise 0)
-		if last == equalsByte and hasPrefix(arg, prefix: flags[i]) 'valued'
-			return true
-		end 'valued'
-		if arg == flags[i] 'named'
-			return true
-		end 'named'
+		if last == equalsByte and hasPrefix(arg, prefix: flags[i]) then return true
+		if arg == flags[i] then return true
 	end 'flags'
 	return false
 end 'takesFlag'
@@ -353,9 +313,7 @@ end 'takesFlag'
 function firstUnknownFlag(rest CommandNames) returns table.Option with String
 	let flags = commandFlags(rest[0])
 	for i in 1 upto rest.count() 'arguments'
-		if rest[i] == programArgumentsMark 'program'
-			break 'arguments'
-		end 'program'
+		if rest[i] == programArgumentsMark then break 'arguments'
 		if rest[i].byteLength() > 1 and rest[i].byteAt(0) == dashByte and not takesFlag(flags, arg: rest[i]) 'unknown'
 			return table.Option.some(rest[i].clone())
 		end 'unknown'
@@ -366,9 +324,7 @@ end 'firstUnknownFlag'
 function isAbsentCommand(name String) returns bool
 	let names = absentCommands()
 	for i in 0 upto names.count() 'each'
-		if names[i] == name 'found'
-			return true
-		end 'found'
+		if names[i] == name then return true
 	end 'each'
 	return false
 end 'isAbsentCommand'
@@ -400,12 +356,8 @@ function defaultOutput(path String, suffix String) returns String
 	while at > 0 'back'
 		let before = at - 1
 		let c = trimmed.byteAt(before)
-		if isSeparator(c) 'separator'
-			break 'back'
-		end 'separator'
-		if c == dotByte 'extension'
-			return "{trimmed.sliceBytes(0, endPos: before)}{suffix}"
-		end 'extension'
+		if isSeparator(c) then break 'back'
+		if c == dotByte then return "{trimmed.sliceBytes(0, endPos: before)}{suffix}"
 		at = before
 	end 'back'
 	return "{trimmed}{suffix}"
@@ -425,9 +377,7 @@ end 'isSeparator'
 function runProgram(path String, options Options) returns ExitCode
 	let exe = temporaryExecutable(path, suffix: executableExtension(options.target))
 	let built = compilePath(path, output: exe, options: options)
-	if built != 0 'failed'
-		return built
-	end 'failed'
+	if built != 0 then return built
 	let exePath = try FilePath.from(exe) otherwise panic("driver: the temporary executable has no path")
 	let out = try Subprocess.run(Executable.path(exePath.clone()), arguments: CommandNames.create(0)) otherwise panic("driver: cannot run {exe}")
 	print(out.stdout)
@@ -457,8 +407,6 @@ function report(mutates errs diag.ErrorList) returns ExitCode
 	for i in 0 upto errs.count() 'each'
 		printError("{errs[i].format()}\n")
 	end 'each'
-	if errs.count() == 0 'clean'
-		return 0
-	end 'clean'
+	if errs.count() == 0 then return 0
 	return diagnosticsExitCode
 end 'report'

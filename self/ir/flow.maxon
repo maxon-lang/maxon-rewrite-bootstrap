@@ -52,9 +52,7 @@ export type Defs
 	// place is where in its segment a register is defined: 0 for a block parameter, k + 1 for the instruction instrs[k].
 	export function place(r Reg) returns Count
 		let at = instr[regIndex(r)]
-		if at == noDef 'param'
-			return 0
-		end 'param'
+		if at == noDef then return 0
 		return plusOne(at as Count)
 	end 'place'
 end 'Defs'
@@ -151,9 +149,7 @@ export type Flow
 		for s in 0 upto self.segCount() 'segs'
 			for k in segFirst[s] upto segEnd[s] 'instrs'
 				var home = s
-				if failTarget(f.instrs[k]) != noBlock 'fails'
-					home = plusOne(s)
-				end 'fails'
+				if failTarget(f.instrs[k]) != noBlock then home = plusOne(s)
 				regs.clear()
 				instrWrites(f.instrs[k], out: regs)
 				for w in 0 upto regs.count() 'writes'

@@ -59,9 +59,7 @@ export type MxdbgWriter
 
 	// intern is the index of the name text: the empty one writes nothing to the pool.
 	function intern(mutates self, text String) returns MxdbgIndex
-		if text.byteLength() == 0 'empty'
-			return 0
-		end 'empty'
+		if text.byteLength() == 0 then return 0
 		match interned.get(text) 'held'
 			some(name) then return name
 			none then break
@@ -422,9 +420,7 @@ end 'sumOf'
 // one starts, or the table's end.
 function windowStop(firsts Words, i Count, total Count) returns Count
 	let next = sumOf(i, b: 1)
-	if next < firsts.count() 'next'
-		return firsts[next] as Count
-	end 'next'
+	if next < firsts.count() then return firsts[next] as Count
 	return total
 end 'windowStop'
 

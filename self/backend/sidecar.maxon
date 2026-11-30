@@ -53,9 +53,7 @@ export function writeSidecar(mutates p ast.Project, lines CodeLines, out FilePat
 		let call = lines.siteCalls[s]
 		let field = ir.spanSite(call)
 		var parent = mxdbg.MxdbgNoInlineSite
-		if field != ir.ownBody 'nested'
-			parent = mxdbg.mxdbgWord(ir.pred(field))
-		end 'nested'
+		if field != ir.ownBody then parent = mxdbg.mxdbgWord(ir.pred(field))
 		let place = SourcePlace.of(p, span: call, firstFile: firstFile)
 		w.addInlineSite(lines.siteCallees[s], parent: parent, callFileId: place.file, callLine: place.line, callColumn: place.column, origin: originOf(p, module: siteModules[s]))
 	end 'sites'
@@ -72,15 +70,9 @@ end 'writeSidecar'
 function writeLocal(mutates w mxdbg.MxdbgWriter, types DebugTypes, local DebugLocal)
 	var flags = 0 as mxdbg.MxdbgIndex
 	let placed = local.kind == mxdbg.MxdbgLocKindStackSlot or local.kind == mxdbg.MxdbgLocKindRegister
-	if placed and types.isAddressOfType(local.ty) 'indirect'
-		flags = flags or mxdbg.MxdbgLocalFlagIndirect
-	end 'indirect'
-	if local.byRef 'byRef'
-		flags = flags or mxdbg.MxdbgLocalFlagByRef
-	end 'byRef'
-	if local.second 'second'
-		flags = flags or mxdbg.MxdbgLocalFlagSecondWord
-	end 'second'
+	if placed and types.isAddressOfType(local.ty) then flags = flags or mxdbg.MxdbgLocalFlagIndirect
+	if local.byRef then flags = flags or mxdbg.MxdbgLocalFlagByRef
+	if local.second then flags = flags or mxdbg.MxdbgLocalFlagSecondWord
 	w.addLocal(local.name, locKind: local.kind, locValue: local.value, typeId: types.idOfType(local.ty), scopeStart: mxdbg.mxdbgWord(local.start), scopeEnd: mxdbg.mxdbgWord(local.stop), flags: flags, site: mxdbg.MxdbgNoInlineSite)
 end 'writeLocal'
 
@@ -88,12 +80,8 @@ end 'writeLocal'
 // its tier, runtime/<file> or the module's path and the file (stdlib/...), and one of the program relative to its root, which
 // the header names, when it is under it.
 function recordedPath(p ast.Project, m Count, path String) returns String
-	if p.modules[m].isRuntime 'runtime'
-		return "{ast.runtimeQualifier}{portableSeparator}{ast.fileNameOf(path)}"
-	end 'runtime'
-	if p.modules[m].isLibrary 'library'
-		return "{p.modules[m].path}{portableSeparator}{ast.fileNameOf(path)}"
-	end 'library'
+	if p.modules[m].isRuntime then return "{ast.runtimeQualifier}{portableSeparator}{ast.fileNameOf(path)}"
+	if p.modules[m].isLibrary then return "{p.modules[m].path}{portableSeparator}{ast.fileNameOf(path)}"
 	let root = p.root.byteLength()
 	if root > 0 and path.byteLength() > root and path.sliceBytes(0, endPos: root) == p.root and isSeparatorByte(path.byteAt(root)) 'underRoot'
 		return path.sliceBytes(ir.succ(root), endPos: path.byteLength()).clone()
@@ -129,9 +117,7 @@ type SourcePlace
 	var column as mxdbg.MxdbgIndex
 
 	static function of(p ast.Project, span ir.Word, firstFile CountList) returns SourcePlace
-		if span == ir.noSpan 'none'
-			return SourcePlace{file: mxdbg.MxdbgNoSourceFile, line: 0, column: 0}
-		end 'none'
+		if span == ir.noSpan then return SourcePlace{file: mxdbg.MxdbgNoSourceFile, line: 0, column: 0}
 		let m = ast.modIndex(ir.spanModule(span))
 		if m >= p.modules.count() or p.modules[m].files.count() == 0 'unheld'
 			return SourcePlace{file: mxdbg.MxdbgNoSourceFile, line: 0, column: 0}
@@ -157,9 +143,7 @@ function writeRows(mutates w mxdbg.MxdbgWriter, p ast.Project, lines CodeLines, 
 		let entersFunction = f != lastFunction
 		lastFunction = f
 		let place = SourcePlace.of(p, span: lines.rowSpans[r], firstFile: firstFile)
-		if place.file == mxdbg.MxdbgNoSourceFile 'unplaced'
-			continue 'rows'
-		end 'unplaced'
+		if place.file == mxdbg.MxdbgNoSourceFile then continue 'rows'
 		var flags = mxdbg.MxdbgLineFlagStatement
 		if entersFunction or place.file != lastFile or place.line != lastLine 'entry'
 			flags = flags or mxdbg.MxdbgLineFlagLineEntry
@@ -224,15 +208,9 @@ end 'noteSiteModule'
 
 // originOf is the origin of code of a module: the runtime's, the standard library's or the program's own.
 function originOf(p ast.Project, module diag.ModuleID) returns mxdbg.MxdbgOrigin
-	if module < 0 or ast.modIndex(module) >= p.modules.count() 'none'
-		return mxdbg.MxdbgOrigin.synthesized
-	end 'none'
+	if module < 0 or ast.modIndex(module) >= p.modules.count() then return mxdbg.MxdbgOrigin.synthesized
 	let m = ast.modIndex(module)
-	if p.modules[m].isRuntime 'runtime'
-		return mxdbg.MxdbgOrigin.runtime
-	end 'runtime'
-	if p.modules[m].isLibrary 'library'
-		return mxdbg.MxdbgOrigin.library
-	end 'library'
+	if p.modules[m].isRuntime then return mxdbg.MxdbgOrigin.runtime
+	if p.modules[m].isLibrary then return mxdbg.MxdbgOrigin.library
 	return mxdbg.MxdbgOrigin.authored
 end 'originOf'

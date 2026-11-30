@@ -37,13 +37,9 @@ end 'positionOf'
 // fileLabel is a file as the events name it: the path the sidecar records for it from the program's root, or the name of
 // a program built from one file, whose root is that file.
 export function fileLabel(reader mxdbg.MxdbgReader, file mxdbg.MxdbgIndex) returns String
-	if file == mxdbg.MxdbgNoSourceFile or file as Count >= reader.fileCount() 'none'
-		return ""
-	end 'none'
+	if file == mxdbg.MxdbgNoSourceFile or file as Count >= reader.fileCount() then return ""
 	let name = reader.fileName(file as Count)
-	if isAbsolute(name) 'absolute'
-		return baseName(name)
-	end 'absolute'
+	if isAbsolute(name) then return baseName(name)
 	return name
 end 'fileLabel'
 
@@ -60,9 +56,7 @@ export function baseName(path String) returns String
 	var at = path.byteLength()
 	while at > 0 'back'
 		let b = path.byteAt(at - 1)
-		if b == slashByte or b == backslashByte 'separator'
-			return path.sliceBytes(at, endPos: path.byteLength()).clone()
-		end 'separator'
+		if b == slashByte or b == backslashByte then return path.sliceBytes(at, endPos: path.byteLength()).clone()
 		at = at - 1
 	end 'back'
 	return path.clone()
@@ -72,13 +66,9 @@ end 'baseName'
 // is relative.
 export function sourcePath(reader mxdbg.MxdbgReader, file mxdbg.MxdbgIndex) returns String
 	let name = reader.fileName(file as Count)
-	if isAbsolute(name) 'absolute'
-		return name
-	end 'absolute'
+	if isAbsolute(name) then return name
 	let root = reader.sourceRoot()
-	if root.endsWith(".maxon") 'oneFile'
-		return "{directoryOf(root)}/{name}"
-	end 'oneFile'
+	if root.endsWith(".maxon") then return "{directoryOf(root)}/{name}"
 	return "{root}/{name}"
 end 'sourcePath'
 
@@ -97,9 +87,7 @@ let carriageReturnByte = 13 as Byte
 // sourceWindow is the lines of the file around a line, or none when the file cannot be read.
 export function sourceWindow(reader mxdbg.MxdbgReader, file mxdbg.MxdbgIndex, line Count) returns SourceLines
 	var window = SourceLines.create(0)
-	if file == mxdbg.MxdbgNoSourceFile or file as Count >= reader.fileCount() or line == 0 'none'
-		return window
-	end 'none'
+	if file == mxdbg.MxdbgNoSourceFile or file as Count >= reader.fileCount() or line == 0 then return window
 	let path = try FilePath.from(sourcePath(reader, file: file)) otherwise return window
 	let text = try File.readText(path) otherwise return window
 	var number = 1 as Count
@@ -111,9 +99,7 @@ export function sourceWindow(reader mxdbg.MxdbgReader, file mxdbg.MxdbgIndex, li
 		if i == text.byteLength() or text.byteAt(i) == newlineByte 'end'
 			if number >= first and number <= last and not (i == text.byteLength() and start == i) 'held'
 				var finish = i as Count
-				if finish > start and text.byteAt(finish - 1) == carriageReturnByte 'cr'
-					finish = finish - 1
-				end 'cr'
+				if finish > start and text.byteAt(finish - 1) == carriageReturnByte then finish = finish - 1
 				window.push(SourceLine.make(number, text: text.sliceBytes(start, endPos: finish).clone(), current: number == line))
 			end 'held'
 			number = try number + 1 otherwise number
@@ -147,9 +133,7 @@ export function siteDepth(reader mxdbg.MxdbgReader, offset Count) returns Count
 		depth = try depth + 1 otherwise depth
 		let parent = reader.siteParent(site.unwrap())
 		site = table.Option.none
-		if parent != mxdbg.MxdbgNoInlineSite 'nested'
-			site = table.Option.some(parent as Count)
-		end 'nested'
+		if parent != mxdbg.MxdbgNoInlineSite then site = table.Option.some(parent as Count)
 	end 'sites'
 	return depth
 end 'siteDepth'
@@ -157,13 +141,9 @@ end 'siteDepth'
 // isLineEntry is whether the code offset starts a row where control enters its line.
 export function isLineEntry(reader mxdbg.MxdbgReader, offset Count) returns bool
 	let f = reader.functionAt(offset)
-	if not f.isSome() 'outside'
-		return false
-	end 'outside'
+	if not f.isSome() then return false
 	let row = reader.rowAt(f.unwrap(), offset: offset)
-	if not row.isSome() 'before'
-		return false
-	end 'before'
+	if not row.isSome() then return false
 	let r = row.unwrap()
 	return reader.lineOffset(r) == offset and (reader.lineFlags(r) and mxdbg.MxdbgLineFlagLineEntry) != 0
 end 'isLineEntry'
@@ -220,14 +200,10 @@ end 'Return'
 // rbp is unwound through it once it is set, and a leaf with no frame by the registers it has pushed at the instruction it
 // stands on, which the bytes of its prologue and epilogue say.
 export function returnOf(host WindowsHost, reader mxdbg.MxdbgReader, textBase Count, frame PhysicalFrame) returns table.Option with Return
-	if not frame.top 'caller'
-		return callerReturn(host, fp: frame.fp)
-	end 'caller'
+	if not frame.top then return callerReturn(host, fp: frame.fp)
 	let offset = minus(frame.pc, by: textBase)
 	let found = reader.functionAt(offset)
-	if not found.isSome() 'outside'
-		return table.Option.none
-	end 'outside'
+	if not found.isSome() then return table.Option.none
 	let f = found.unwrap()
 	let start = reader.funcStart(f)
 	let code = match consumes host.readMemory(plus(textBase, by: start), count: minus(reader.funcEnd(f), by: start)) 'code'
@@ -235,19 +211,13 @@ export function returnOf(host WindowsHost, reader mxdbg.MxdbgReader, textBase Co
 		none gives ByteArray.create(0)
 	end 'code'
 	let at = minus(offset, by: start)
-	if code.count() == 0 or at >= code.count() 'unread'
-		return table.Option.none
-	end 'unread'
+	if code.count() == 0 or at >= code.count() then return table.Option.none
 	let framed = code.count() >= framedPrologueBytes and code[0] == pushRbp and code[1] == 0x48 and code[2] == 0x89 and code[3] == 0xE5
-	if at == 0 or code[at] == returnByte 'atEdge'
-		return returnAt(host, sp: frame.sp, pushes: 0, fp: frame.fp)
-	end 'atEdge'
+	if at == 0 or code[at] == returnByte then return returnAt(host, sp: frame.sp, pushes: 0, fp: frame.fp)
 	if framed 'framed'
 		if at == 1 'pushed'
 			let savedFp = host.readWord(frame.sp)
-			if not savedFp.isSome() 'unread'
-				return table.Option.none
-			end 'unread'
+			if not savedFp.isSome() then return table.Option.none
 			return returnAt(host, sp: frame.sp, pushes: 1, fp: savedFp.unwrap())
 		end 'pushed'
 		return callerReturn(host, fp: frame.fp)
@@ -262,9 +232,7 @@ export function returnOf(host WindowsHost, reader mxdbg.MxdbgReader, textBase Co
 	end 'prologue' else 'body'
 		let pops = popsBeforeReturn(code, at: at)
 		pushes = (reader.funcFrameSize(f) as Count) / wordBytes
-		if pops >= 0 'epilogue'
-			pushes = pops as Count
-		end 'epilogue'
+		if pops >= 0 then pushes = pops as Count
 	end 'body'
 	return returnAt(host, sp: frame.sp, pushes: pushes, fp: frame.fp)
 end 'returnOf'
@@ -281,9 +249,7 @@ function popsBeforeReturn(code ByteArray, at Count) returns FullRangeInt
 	var pops = 0 as FullRangeInt
 	while i < code.count() 'scan'
 		let b = code[i]
-		if b == returnByte 'ret'
-			return pops
-		end 'ret'
+		if b == returnByte then return pops
 		if b >= firstPop and b <= lastPop 'pop'
 			i = i + 1
 		end 'pop' else if b == rexB and i + 1 < code.count() and code[i + 1] >= firstPop and code[i + 1] <= lastPop 'popHigh'
@@ -301,22 +267,16 @@ end 'popsBeforeReturn'
 function returnAt(host WindowsHost, sp Count, pushes Count, fp Count) returns table.Option with Return
 	let slot = plus(sp, by: try pushes * wordBytes otherwise 0)
 	let address = host.readWord(slot)
-	if not address.isSome() 'unread'
-		return table.Option.none
-	end 'unread'
+	if not address.isSome() then return table.Option.none
 	return table.Option.some(Return.make(address.unwrap(), sp: plus(slot, by: wordBytes), fp: fp))
 end 'returnAt'
 
 // callerReturn is the return of a frame whose frame pointer is set: the saved one at it, the return address above.
 function callerReturn(host WindowsHost, fp Count) returns table.Option with Return
-	if fp == 0 'none'
-		return table.Option.none
-	end 'none'
+	if fp == 0 then return table.Option.none
 	let saved = host.readWord(fp)
 	let address = host.readWord(plus(fp, by: wordBytes))
-	if not saved.isSome() or not address.isSome() 'unread'
-		return table.Option.none
-	end 'unread'
+	if not saved.isSome() or not address.isSome() then return table.Option.none
 	return table.Option.some(Return.make(address.unwrap(), sp: plus(fp, by: frameRecordBytes), fp: saved.unwrap()))
 end 'callerReturn'
 
@@ -325,18 +285,12 @@ export function physicalFrames(host WindowsHost, reader mxdbg.MxdbgReader, textB
 	var frames = PhysicalFrames.create(0)
 	var frame = PhysicalFrame.make(contextProgramCounter(context), sp: contextRegister(context, number: stackPointerNumber), fp: contextRegister(context, number: framePointerNumber), top: true)
 	while frames.count() < mostFrames 'walk'
-		if not reader.functionAt(lookupOffset(frame, textBase: textBase)).isSome() 'outside'
-			return frames
-		end 'outside'
+		if not reader.functionAt(lookupOffset(frame, textBase: textBase)).isSome() then return frames
 		frames.push(frame.clone())
 		let back = returnOf(host, reader: reader, textBase: textBase, frame: frame)
-		if not back.isSome() 'end'
-			return frames
-		end 'end'
+		if not back.isSome() then return frames
 		let r = back.unwrap()
-		if r.sp <= frame.sp 'notUp'
-			return frames
-		end 'notUp'
+		if r.sp <= frame.sp then return frames
 		frame = PhysicalFrame.make(r.address, sp: r.sp, fp: r.fp, top: false)
 	end 'walk'
 	return frames
@@ -368,9 +322,7 @@ export function logicalFrames(reader mxdbg.MxdbgReader, textBase Count, physical
 			column = reader.siteCallColumn(s) as Count
 			let parent = reader.siteParent(s)
 			site = table.Option.none
-			if parent != mxdbg.MxdbgNoInlineSite 'nested'
-				site = table.Option.some(parent as Count)
-			end 'nested'
+			if parent != mxdbg.MxdbgNoInlineSite then site = table.Option.some(parent as Count)
 		end 'sites'
 		frames.push(Frame.make(frames.count(), functionName: reader.funcName(p.func.unwrap()), file: frameFile(reader, file: file), line: line, column: column, offset: offset, inlined: false))
 	end 'physical'
@@ -385,12 +337,8 @@ end 'frameFile'
 // innermostName is the function a position is in, the innermost inlined body's when it is in one.
 export function innermostName(reader mxdbg.MxdbgReader, offset Count) returns String
 	let site = reader.siteAt(offset)
-	if site.isSome() 'inlined'
-		return reader.siteName(site.unwrap())
-	end 'inlined'
+	if site.isSome() then return reader.siteName(site.unwrap())
 	let f = reader.functionAt(offset)
-	if f.isSome() 'function'
-		return reader.funcName(f.unwrap())
-	end 'function'
+	if f.isSome() then return reader.funcName(f.unwrap())
 	return ""
 end 'innermostName'

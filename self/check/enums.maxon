@@ -29,9 +29,7 @@ end 'giveKeysOf'
 // giveKeyMethod gives the enum tid the method name, which lowers to op, and the interface iface it meets, unless the enum
 // declares a method of that name.
 function giveKeyMethod(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, tid ast.TypeID, iface ast.TypeID, consumes name String, op ast.Intrinsic, ret ast.TypeID, consumes params ast.ParamSpecList)
-	if ast.typeEntry(ms.types, reads: p.types, t: tid).findMethod(name).isSome() 'declared'
-		return
-	end 'declared'
+	if ast.typeEntry(ms.types, reads: p.types, t: tid).findMethod(name).isSome() then return
 	var fn = ast.FuncEntry.make(name.clone(), visibility: publicVisibility.clone(), module: c.modID, nodeID: 0 as ast.NodeID)
 	fn.ownerTy = tid
 	fn.hasReceiver = true

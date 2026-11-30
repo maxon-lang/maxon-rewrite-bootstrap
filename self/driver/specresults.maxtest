@@ -15,9 +15,7 @@ function requireOutcome(got table.Option with TestOutcome, want TestOutcome, wha
 		some(outcome) gives outcome == want
 		none gives false
 	end 'outcome'
-	if not matches 'other'
-		panic("specresults: {what} does not replay the outcome it should")
-	end 'other'
+	if not matches then panic("specresults: {what} does not replay the outcome it should")
 end 'requireOutcome'
 
 test 'a test that passed is replayed, and one on the list that did not pass is run again'

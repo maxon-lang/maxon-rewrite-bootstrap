@@ -9,9 +9,7 @@ let scriptPrefix = "@"
 
 // batchCommands are the commands a `--commands=` spelling names: separated by `;`, or the lines of the file after `@`.
 export function batchCommands(spelling String) returns table.Option with StringArray
-	if not spelling.startsWith(scriptPrefix) 'written'
-		return table.Option.some(splitCommands(spelling))
-	end 'written'
+	if not spelling.startsWith(scriptPrefix) then return table.Option.some(splitCommands(spelling))
 	let path = try FilePath.from(spelling.sliceBytes(1, endPos: spelling.byteLength())) otherwise return table.Option.none
 	let body = try File.readText(path) otherwise return table.Option.none
 	return table.Option.some(splitCommands(body.replace("\r", with: "").replace("\n", with: commandSeparator)))
@@ -24,9 +22,7 @@ function splitCommands(spelling String) returns StringArray
 	for i in 0 upto limit 'bytes'
 		if i == spelling.byteLength() or spelling.byteAt(i) == 59 'end'
 			let piece = table.blankTrimmed(spelling.sliceBytes(start, endPos: i), fromStart: true, fromEnd: true)
-			if piece != "" 'command'
-				commands.push(piece.clone())
-			end 'command'
+			if piece != "" then commands.push(piece.clone())
 			start = i + 1
 		end 'end'
 	end 'bytes'
@@ -70,9 +66,7 @@ function driveBatch(consumes host WindowsHost, consumes reader mxdbg.MxdbgReader
 	end 'neverStopped'
 	var session = DebugSession.make(engine)
 	for i in 0 upto commands.count() 'commands'
-		if session.over 'quit'
-			break 'commands'
-		end 'quit'
+		if session.over then break 'commands'
 		let replies = session.run(commands[i])
 		for k in 0 upto replies.count() 'replies'
 			match consumes eventLine(replies[k].clone()) 'line'

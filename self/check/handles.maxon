@@ -70,12 +70,8 @@ end 'takesOwnerAsHandle'
 // checkHandleCast types `h as I.handle`, which makes the handle of a service an interface handle as where one is expected.
 function checkHandleCast(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, operand ast.NodeID, target ast.TypeID, mutates errs diag.ErrorList) returns ast.TypeID
 	let src = checkExpecting(c, p: p, ms: ms, e: operand, want: target, errs: errs)
-	if src == ast.noType 'badSource'
-		return ast.noType
-	end 'badSource'
-	if sameType(ms.types, reads: p.types, a: src, b: target) 'same'
-		return target
-	end 'same'
+	if src == ast.noType then return ast.noType
+	if sameType(ms.types, reads: p.types, a: src, b: target) then return target
 	let off = offsetOf(c, p: p, ms: ms, node: e)
 	if takesOwnerAsHandle(p, ms: ms, src: src, target: target) 'owner'
 		if not ownerIntoHandle(c, p: p, ms: ms, node: operand, at: off, src: src, target: target, wrong: Mismatch.expectedGot, errs: errs) 'refusedOwner'
@@ -187,20 +183,14 @@ function callInterfaceSend(mutates c Checker, p ast.Project, mutates ms ast.Modu
 	if replyWhy != "" 'reply'
 		failAt(c, p: p, ms: ms, node: call, code: diag.errReplyNotCarriable, msg: "the requirement '{ifaceName}.{name}' returns a '{nameOfType(p, ms: ms, t: reply)}', which cannot cross back to the sender: {replyWhy}", errs: errs)
 	end 'reply'
-	if failedSince(errs, mark: mark) 'uncrossing'
-		return ast.noType
-	end 'uncrossing'
+	if failedSince(errs, mark: mark) then return ast.noType
 	let result = callFunction(c, p: p, ms: ms, call: call, kind: ast.CallKind.callSend, target: sig, hasGiven: false, given: ast.TypeIDList.create(0), errs: errs)
-	if result == ast.noType 'failed'
-		return ast.noType
-	end 'failed'
+	if result == ast.noType then return ast.noType
 	var info = match consumes c.typing.calls.get(call as Count) 'info'
 		some(i) gives i
 		none panic("check: a send was typed without a record of what it calls")
 	end 'info'
-	if not requireNoFrozenContents(c, p: p, ms: ms, call: call, info: info, errs: errs) 'lent'
-		return ast.noType
-	end 'lent'
+	if not requireNoFrozenContents(c, p: p, ms: ms, call: call, info: info, errs: errs) then return ast.noType
 	movesEveryArgument(info)
 	info.receiverTy = handle
 	let thrown = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).errTy
@@ -208,9 +198,7 @@ function callInterfaceSend(mutates c Checker, p ast.Project, mutates ms ast.Modu
 	info.replyKept = replies and c.discardedSend != call
 	let kept = info.replyKept
 	c.typing.calls.insert(call as Count, value: info)
-	if not kept 'noReply'
-		return p.builtins.voidTy
-	end 'noReply'
+	if not kept then return p.builtins.voidTy
 	c.partyWaitNow = true
 	return replyPromise(c, p: p, ms: ms, call: call, reply: result, thrown: thrown, errs: errs)
 end 'callInterfaceSend'

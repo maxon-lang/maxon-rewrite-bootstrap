@@ -7,9 +7,7 @@ let rosterSeparator = ", "
 function targetNamed(name String) returns table.Option with ast.Target
 	let targets = ast.knownTargets()
 	for i in 0 upto targets.count() 'targets'
-		if targets[i].name() == name 'named'
-			return table.Option.some(targets[i].clone())
-		end 'named'
+		if targets[i].name() == name then return table.Option.some(targets[i].clone())
 	end 'targets'
 	return table.Option.none
 end 'targetNamed'
@@ -19,9 +17,7 @@ function targetRoster() returns String
 	let targets = ast.knownTargets()
 	var out = ByteArray.create(0)
 	for i in 0 upto targets.count() 'targets'
-		if i > 0 'separator'
-			out.append(rosterSeparator.toByteArray())
-		end 'separator'
+		if i > 0 then out.append(rosterSeparator.toByteArray())
 		out.append(targets[i].name().toByteArray())
 	end 'targets'
 	return String.from(out)
@@ -60,9 +56,7 @@ let wslSeparator = 0x2F as Byte
 // runnerFor is the runner of the target's executables on the system the compiler runs on, or none when there is none.
 function runnerFor(target ast.Target) returns table.Option with TargetRunner
 	let host = hostTarget()
-	if target.arch == host.arch and target.system == host.system 'native'
-		return table.Option.some(TargetRunner.native)
-	end 'native'
+	if target.arch == host.arch and target.system == host.system then return table.Option.some(TargetRunner.native)
 	return match host.system 'host'
 		windows gives runnerOnWindows(target)
 		linux or
@@ -81,9 +75,7 @@ function runnerOnWindows(target ast.Target) returns table.Option with TargetRunn
 end 'runnerOnWindows'
 
 function runnerOnWsl(target ast.Target) returns table.Option with TargetRunner
-	if target.arch == ast.TargetArch.x64 'x64'
-		return table.Option.some(TargetRunner.wsl)
-	end 'x64'
+	if target.arch == ast.TargetArch.x64 then return table.Option.some(TargetRunner.wsl)
 	return table.Option.none
 end 'runnerOnWsl'
 

@@ -115,24 +115,18 @@ end 'quoted'
 // hasPrefix is whether text begins with prefix.
 function hasPrefix(text String, prefix String) returns bool
 	let n = prefix.byteLength()
-	if text.byteLength() < n 'short'
-		return false
-	end 'short'
+	if text.byteLength() < n then return false
 	return text.sliceBytes(0, endPos: n) == prefix
 end 'hasPrefix'
 
 // textPosition is where needle first stands in text, when it does.
 function textPosition(text String, needle String) returns table.Option with Count
 	let n = needle.byteLength()
-	if text.byteLength() < n 'short'
-		return table.Option.none
-	end 'short'
+	if text.byteLength() < n then return table.Option.none
 	let last = (try text.byteLength() - n otherwise panic("fuzz: a needle longer than its text")) as Count
 	for at in 0 to last 'scan'
 		let finish = try at + n otherwise panic("fuzz: a needle past memory")
-		if text.sliceBytes(at, endPos: finish) == needle 'found'
-			return table.Option.some(at)
-		end 'found'
+		if text.sliceBytes(at, endPos: finish) == needle then return table.Option.some(at)
 	end 'scan'
 	return table.Option.none
 end 'textPosition'
@@ -146,9 +140,7 @@ end 'containsText'
 export function joinStrings(parts Array with String, separator String) returns String
 	var out = ByteArray.create(0)
 	for i in 0 upto parts.count() 'each'
-		if i > 0 'separate'
-			out.append(separator.toByteArray())
-		end 'separate'
+		if i > 0 then out.append(separator.toByteArray())
 		out.append(parts[i].toByteArray())
 	end 'each'
 	return String.from(out)
@@ -165,33 +157,23 @@ end 'tabs'
 
 // withoutTab is the line with its first tab taken off, when it has one.
 function withoutTab(line String) returns String
-	if line.byteLength() > 0 and line.byteAt(0) == 9 'tabbed'
-		return line.sliceBytes(1, endPos: line.byteLength()).clone()
-	end 'tabbed'
+	if line.byteLength() > 0 and line.byteAt(0) == 9 then return line.sliceBytes(1, endPos: line.byteLength()).clone()
 	return line.clone()
 end 'withoutTab'
 
 // mentions is whether the text names the variable: whether it stands there with no letter, digit or underscore on either side.
 function mentions(text String, name String) returns bool
 	let n = name.byteLength()
-	if text.byteLength() < n 'short'
-		return false
-	end 'short'
+	if text.byteLength() < n then return false
 	let last = (try text.byteLength() - n otherwise panic("fuzz: a name longer than its text")) as Count
 	for at in 0 to last 'scan'
 		let finish = try at + n otherwise panic("fuzz: a name past memory")
 		if text.sliceBytes(at, endPos: finish) == name 'candidate'
 			var before = false
-			if at > 0 'hasBefore'
-				before = isWordByte(text.byteAt(at - 1))
-			end 'hasBefore'
+			if at > 0 then before = isWordByte(text.byteAt(at - 1))
 			var after = false
-			if finish < text.byteLength() 'hasAfter'
-				after = isWordByte(text.byteAt(finish))
-			end 'hasAfter'
-			if not before and not after 'whole'
-				return true
-			end 'whole'
+			if finish < text.byteLength() then after = isWordByte(text.byteAt(finish))
+			if not before and not after then return true
 		end 'candidate'
 	end 'scan'
 	return false

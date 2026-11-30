@@ -13,9 +13,7 @@ let widenedWord = "widened to"
 // tableConcrete is the type whose table a value of the type t is boxed with: t itself, but an integer constant is a value
 // of the integer type that its extensions add methods to.
 function tableConcrete(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns ast.TypeID
-	if ast.typeKind(ms.types, reads: p.types, t: t) == ast.TypeKind.constInt 'constant'
-		return p.builtins.anon64Ty
-	end 'constant'
+	if ast.typeKind(ms.types, reads: p.types, t: t) == ast.TypeKind.constInt then return p.builtins.anon64Ty
 	return t
 end 'tableConcrete'
 
@@ -50,12 +48,8 @@ export function witnessTable(p ast.Project, mutates ms ast.ModuleState, module d
 			ambiguous(first, second) then pushInstanceError(p, module: module, site: site, code: diag.errAmbiguousConformance, message: ast.ambiguousConformanceText(p, from: module, typeName: concreteName, ifaceName: ifaceName, first: first, second: second), errs: errs)
 			absent then widened = widenedOrRefused(p, ms: ms, module: module, site: site, concrete: concrete, wanted: wanted, errs: errs)
 		end 'source'
-		if widened.isSome() 'widened'
-			conformance = widened.clone().unwrap().source.module
-		end 'widened'
-		if errs.count() > mark 'refused'
-			return table.Option.none
-		end 'refused'
+		if widened.isSome() then conformance = widened.clone().unwrap().source.module
+		if errs.count() > mark then return table.Option.none
 	end 'seen'
 	let reqs = ast.requirementsOf(ms.types, reads: p.types, iface: wanted)
 	var methods = ast.FuncIDList.create(0)
@@ -89,9 +83,7 @@ end 'witnessTable'
 // interface instance leaves out.
 function boundLinkName(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns String
 	let name = ast.typeLinkNameIn(p, tt: ms.types, reads: p.types, t: t)
-	if ast.typeKind(ms.types, reads: p.types, t: t) != ast.TypeKind.interfaceTy 'other'
-		return name
-	end 'other'
+	if ast.typeKind(ms.types, reads: p.types, t: t) != ast.TypeKind.interfaceTy then return name
 	var args = ast.StringList.create(0)
 	for arg in ast.typeArgsOf(ms.types, reads: p.types, t: t) 'args'
 		args.push(boundLinkName(p, ms: ms, t: arg))
@@ -114,14 +106,10 @@ end 'widenedOrRefused'
 // it refused one.
 function tableMethod(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, concrete ast.TypeID, name String, conformance diag.ModuleID, widened table.Option with ast.Widening, index Count, mutates errs diag.ErrorList) returns table.Option with ast.FuncID
 	let found = witnessFor(p, ms: ms, module: module, site: site, recv: concrete, name: name, conformance: conformance, errs: errs)
-	if not found.isSome() or not widened.isSome() 'asItIs'
-		return found
-	end 'asItIs'
+	if not found.isSome() or not widened.isSome() then return found
 	let w = widened.clone().unwrap()
 	let from = try w.from.get(index) otherwise panic("lower: a widening has no result for the requirement {index}")
-	if from == ast.noType 'unboxed'
-		return found
-	end 'unboxed'
+	if from == ast.noType then return found
 	let heldAt = try w.heldAt.get(index) otherwise panic("lower: a widening has no interface for the requirement {index}")
 	return widenedMethod(p, ms: ms, module: module, site: site, method: found.unwrap(), concrete: concrete, from: from, heldAt: heldAt, errs: errs)
 end 'tableMethod'
@@ -160,12 +148,8 @@ function lowerBoxed(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState
 	let table = tableOfBox(l, p: p, ms: ms, e: e, src: ty, iface: iface)
 	let consumed = isConsumed(p, module: l.module, node: e)
 	var value = v
-	if owning(regKind(l, v: v)) 'settle'
-		value = settle(l, p: p, ms: ms, e: e, v: v, ty: ty, consumed: consumed)
-	end 'settle'
-	if consumed 'inFlight'
-		return boxInFlight(l, p: p, ms: ms, table: table, value: value, ty: ty, iface: iface)
-	end 'inFlight'
+	if owning(regKind(l, v: v)) then value = settle(l, p: p, ms: ms, e: e, v: v, ty: ty, consumed: consumed)
+	if consumed then return boxInFlight(l, p: p, ms: ms, table: table, value: value, ty: ty, iface: iface)
 	let box = newReg(l, kind: IrKind.kindManaged)
 	let instr = l.b.frameBox(box, t: table, src: value)
 	emit(l, i: instr)
@@ -189,9 +173,7 @@ end 'boxInFlight'
 // is in flight until what takes it runs.
 function lentHandle(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, owner Reg, handle ast.TypeID, iface ast.TypeID) returns Reg
 	if not isConsumed(p, module: l.module, node: e) 'lent'
-		if iface == ast.noType 'plain'
-			return owner
-		end 'plain'
+		if iface == ast.noType then return owner
 		let box = newReg(l, kind: IrKind.kindManaged)
 		let lentTable = tableOfBox(l, p: p, ms: ms, e: e, src: handle, iface: iface)
 		let instr = l.b.frameBox(box, t: lentTable, src: owner)
@@ -259,18 +241,14 @@ end 'receiverConv'
 // witnessInterface is the interface of the value a call through a bound is made on, with the code's type parameters
 // bound, or none for a call that runs the method of a type the code knows.
 export function witnessInterface(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, receiver ast.NodeID, info ast.CallInfo, bindParams ast.TypeIDList, bindArgs ast.TypeIDList) returns ast.TypeID
-	if info.kind != ast.CallKind.callBound 'other'
-		return ast.noType
-	end 'other'
+	if info.kind != ast.CallKind.callBound then return ast.noType
 	return interfaceOfReceiver(p, ms: ms, t: exprType(p, module: module, node: receiver), bindParams: bindParams, args: bindArgs)
 end 'witnessInterface'
 
 // dispatchedInterface is witnessInterface for a call that no node of the source writes, which a for makes of the iteration
 // protocol: its receiver is a value of the type the call records.
 function dispatchedInterface(p ast.Project, mutates ms ast.ModuleState, info ast.CallInfo, bindParams ast.TypeIDList, bindArgs ast.TypeIDList) returns ast.TypeID
-	if info.kind != ast.CallKind.callBound 'other'
-		return ast.noType
-	end 'other'
+	if info.kind != ast.CallKind.callBound then return ast.noType
 	return interfaceOfReceiver(p, ms: ms, t: info.receiverTy, bindParams: bindParams, args: bindArgs)
 end 'dispatchedInterface'
 
@@ -279,9 +257,7 @@ end 'dispatchedInterface'
 function interfaceOfReceiver(p ast.Project, mutates ms ast.ModuleState, t ast.TypeID, bindParams ast.TypeIDList, args ast.TypeIDList) returns ast.TypeID
 	let received = ast.substituteType(ms.types, reads: p.types, t: t, params: bindParams, args: args)
 	let recv = ast.contentType(ms.types, reads: p.types, t: received)
-	if standsForInterface(p, ms: ms, t: recv) 'interface'
-		return recv
-	end 'interface'
+	if standsForInterface(p, ms: ms, t: recv) then return recv
 	return ast.noType
 end 'interfaceOfReceiver'
 
@@ -312,9 +288,7 @@ function lowerWidenStub(p ast.Project, mutates ms ast.ModuleState, fn ast.FuncID
 		emitCall(l, p: p, ms: ms, dst: v, target: stub.widens, args: args)
 	end 'plain' else 'throwing'
 		var errKind = IrKind.kindScalar
-		if errorInBox(ms.types, reads: p.types, t: stub.errTy) 'union'
-			errKind = IrKind.kindManaged
-		end 'union'
+		if errorInBox(ms.types, reads: p.types, t: stub.errTy) then errKind = IrKind.kindManaged
 		let err = newReg(l, kind: errKind)
 		emitThrowingCall(l, p: p, ms: ms, dst: v, target: stub.widens, args: args, err: err)
 		let ok = l.b.newBlock()

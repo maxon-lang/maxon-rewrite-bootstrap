@@ -78,13 +78,9 @@ export function temporaryDirectory() returns String
 	let system = hostSystem()
 	let variable = temporaryVariable(system)
 	let named = try Process.environmentVariable(variable) otherwise ""
-	if named != "" 'named'
-		return named
-	end 'named'
+	if named != "" then return named
 	let fallback = temporaryDefault(system)
-	if fallback == "" 'none'
-		panic("{variable} is not set, which names the directory of temporary files")
-	end 'none'
+	if fallback == "" then panic("{variable} is not set, which names the directory of temporary files")
 	return fallback
 end 'temporaryDirectory'
 

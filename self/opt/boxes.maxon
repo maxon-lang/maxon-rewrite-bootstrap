@@ -51,9 +51,7 @@ export type BoxSlots
 	// promote makes slots of the fields of each box that f allocates and that nothing but the reads and writes of its fields
 	// and its drops names, the types of f read through tt and reads, and gives whether it made any.
 	export function promote(mutates self, mutates f ir.IrFunction, tt ast.TypeSlot, reads ast.TypeTable, b ast.Builtins) returns bool
-		if not self.findBoxes(f) 'none'
-			return false
-		end 'none'
+		if not self.findBoxes(f) then return false
 		self.findParams(f)
 		self.findAddresses(f)
 		self.findUses(f, tt: tt, reads: reads, b: b)
@@ -62,13 +60,9 @@ export type BoxSlots
 		for x in 0 upto boxAlloc.count() 'boxes'
 			any = any or not kept[x]
 		end 'boxes'
-		if not any 'allKept'
-			return false
-		end 'allKept'
+		if not any then return false
 		for i in 0 upto partBox.count() 'slots'
-			if not kept[partBox[i]] 'promoted'
-				partSlot[i] = f.newSlot(partKind[i])
-			end 'promoted'
+			if not kept[partBox[i]] then partSlot[i] = f.newSlot(partKind[i])
 		end 'slots'
 		editor.begin(f)
 		for k in 0 upto f.instrs.count() 'rewrite'
@@ -91,9 +85,7 @@ export type BoxSlots
 					self.dropFields(f, k: k, box: ir.dropSrc(x), ty: ir.dropTy(f, x: x), tt: tt, reads: reads, b: b)
 				end 'promoted'
 			end 'drop' else if x.op == ir.Opcode.opFieldAddr 'address'
-				if self.addressPromoted(x.dst) 'promoted'
-					f.instrs[k] = ir.newConst(x.dst, value: 0)
-				end 'promoted'
+				if self.addressPromoted(x.dst) then f.instrs[k] = ir.newConst(x.dst, value: 0)
 			end 'address' else if x.op == ir.Opcode.opMoveAt 'moved'
 				let addr = regIndex(ir.moveAtAddr(x))
 				if self.addressPromoted(ir.moveAtAddr(x)) 'promoted'
@@ -120,9 +112,7 @@ export type BoxSlots
 				kept.push(false)
 			end 'alloc'
 		end 'scan'
-		if boxAlloc.count() == 0 'none'
-			return false
-		end 'none'
+		if boxAlloc.count() == 0 then return false
 		addrBox.clear()
 		addrOffset.clear()
 		for _ in 0 upto f.regs.count() 'regs'
@@ -156,9 +146,7 @@ export type BoxSlots
 				self.usePart(ir.loadFieldObj(x), offset: ir.loadFieldOffset(x), kind: f.regs[regIndex(x.dst)])
 			end 'load' else if x.op == ir.Opcode.opStoreField 'store'
 				self.usePart(ir.storeFieldObj(x), offset: ir.storeFieldOffset(x), kind: f.regs[regIndex(ir.storeFieldSrc(x))])
-				if ir.storeFieldBorrow(x) 'borrow'
-					self.keepRead(ir.storeFieldObj(x))
-				end 'borrow'
+				if ir.storeFieldBorrow(x) then self.keepRead(ir.storeFieldObj(x))
 				self.keepRead(ir.storeFieldSrc(x))
 			end 'store' else if x.op == ir.Opcode.opDrop 'drop'
 				self.useDrop(ir.dropSrc(x), ty: ir.dropTy(f, x: x), tt: tt, reads: reads, b: b)
@@ -201,13 +189,9 @@ export type BoxSlots
 					let arg = f.args[try edges.argsStart[e] + j otherwise panic("opt: an argument past memory")]
 					let param = f.blockParams[try f.blocks[target].params + j otherwise panic("opt: a parameter past memory")]
 					let box = boxOfReg[regIndex(arg)]
-					if box != noBox and boxOfReg[regIndex(param)] != box 'escapes'
-						kept[box - 1] = true
-					end 'escapes'
+					if box != noBox and boxOfReg[regIndex(param)] != box then kept[box - 1] = true
 					let field = addrBox[regIndex(arg)]
-					if field != noBox 'address'
-						kept[field - 1] = true
-					end 'address'
+					if field != noBox then kept[field - 1] = true
 				end 'args'
 			end 'edges'
 		end 'terms'
@@ -259,9 +243,7 @@ export type BoxSlots
 	function useDrop(mutates self, obj ir.Reg, ty ast.TypeID, tt ast.TypeSlot, reads ast.TypeTable, b ast.Builtins)
 		self.keepAddress(obj)
 		let box = boxOfReg[regIndex(obj)]
-		if box == noBox 'notBox'
-			return
-		end 'notBox'
+		if box == noBox then return
 		dropOffsets.clear()
 		dropTypes.clear()
 		if not ir.recordDrops(tt, reads: reads, b: b, t: ty, offsets: dropOffsets, types: dropTypes) 'more'
@@ -279,9 +261,7 @@ export type BoxSlots
 	function usePart(mutates self, obj ir.Reg, offset Count, kind ir.IrKind)
 		self.keepAddress(obj)
 		let box = boxOfReg[regIndex(obj)]
-		if box == noBox 'notBox'
-			return
-		end 'notBox'
+		if box == noBox then return
 		self.usePartOf(box - 1, offset: offset, kind: kind)
 	end 'usePart'
 
@@ -293,9 +273,7 @@ export type BoxSlots
 		end 'odd'
 		for i in 0 upto partBox.count() 'known'
 			if partBox[i] == x and partOffset[i] == offset 'same'
-				if partKind[i] != kind 'twoKinds'
-					kept[x] = true
-				end 'twoKinds'
+				if partKind[i] != kind then kept[x] = true
 				return
 			end 'same'
 		end 'known'
@@ -311,9 +289,7 @@ export type BoxSlots
 			if partKind[i] == ir.IrKind.kindString 'wide'
 				let next = try partOffset[i] + ir.wordBytes otherwise panic("opt: a field past memory")
 				for j in 0 upto partBox.count() 'others'
-					if partBox[j] == partBox[i] and partOffset[j] == next 'overlaps'
-						kept[partBox[i]] = true
-					end 'overlaps'
+					if partBox[j] == partBox[i] and partOffset[j] == next then kept[partBox[i]] = true
 				end 'others'
 			end 'wide'
 		end 'parts'
@@ -321,13 +297,9 @@ export type BoxSlots
 
 	// keepRead keeps the box whose address r is, which something reads as a value.
 	function keepRead(mutates self, r ir.Reg)
-		if r == ir.noReg 'none'
-			return
-		end 'none'
+		if r == ir.noReg then return
 		let box = boxOfReg[regIndex(r)]
-		if box != noBox 'box'
-			kept[box - 1] = true
-		end 'box'
+		if box != noBox then kept[box - 1] = true
 		self.keepAddress(r)
 	end 'keepRead'
 
@@ -335,9 +307,7 @@ export type BoxSlots
 	// words of a record held in place among the box's, whose fields a load or a store reaches through it.
 	function keepAddress(mutates self, r ir.Reg)
 		let field = addrBox[regIndex(r)]
-		if field != noBox 'address'
-			kept[field - 1] = true
-		end 'address'
+		if field != noBox then kept[field - 1] = true
 	end 'keepAddress'
 
 	// promoted is whether r is the address of a box that is made slots.
@@ -361,9 +331,7 @@ export type BoxSlots
 	// partOf is the field of the box x at offset bytes into it.
 	function partOf(x Count, offset Count) returns Count
 		for i in 0 upto partBox.count() 'parts'
-			if partBox[i] == x and partOffset[i] == offset 'found'
-				return i
-			end 'found'
+			if partBox[i] == x and partOffset[i] == offset then return i
 		end 'parts'
 		panic("opt: a field of a box that was not recorded")
 	end 'partOf'

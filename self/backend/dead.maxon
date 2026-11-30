@@ -46,14 +46,10 @@ export type DeadCode
 			var o = fn.order.count()
 			while o > 0 'blocks'
 				o = prevCount(o)
-				if self.sweepBlock(fn, b: fn.order[o] as Count) 'some'
-					any = true
-				end 'some'
+				if self.sweepBlock(fn, b: fn.order[o] as Count) then any = true
 			end 'blocks'
 		end 'rounds'
-		if any 'compact'
-			self.compact(fn)
-		end 'compact'
+		if any then self.compact(fn)
 	end 'remove'
 
 	// propagateCopies has every read of a virtual register that a copy of another one defines read that one instead: in
@@ -75,26 +71,18 @@ export type DeadCode
 				end 'sameClass'
 			end 'copy'
 		end 'copies'
-		if not any 'none'
-			return
-		end 'none'
+		if not any then return
 		for k in 0 upto fn.instrs.count() 'instrs'
 			var start = 0 as Count
-			if defines(fn.instrs[k]) 'defines'
-				start = 1
-			end 'defines'
+			if defines(fn.instrs[k]) then start = 1
 			for i in start upto operandCount(fn.instrs[k]) 'operands'
 				let r = operandAt(fn.instrs[k], index: i)
-				if isVirtual(r) 'virtual'
-					setOperand(fn.instrs[k], index: i, r: self.root(r))
-				end 'virtual'
+				if isVirtual(r) then setOperand(fn.instrs[k], index: i, r: self.root(r))
 			end 'operands'
 		end 'instrs'
 		for i in 0 upto fn.edgeArgs.count() 'args'
 			let r = fn.edgeArgs[i]
-			if isVirtual(r) 'virtual'
-				fn.edgeArgs[i] = self.root(r)
-			end 'virtual'
+			if isVirtual(r) then fn.edgeArgs[i] = self.root(r)
 		end 'args'
 	end 'propagateCopies'
 
@@ -115,9 +103,7 @@ export type DeadCode
 		end 'none'
 		for k in 0 upto fn.instrs.count() 'instrs'
 			self.countOperands(fn, x: fn.instrs[k], adds: true)
-			if defines(fn.instrs[k]) and isVirtual(fn.instrs[k].a) 'defines'
-				defAt[vregIndex(fn.instrs[k].a)] = k
-			end 'defines'
+			if defines(fn.instrs[k]) and isVirtual(fn.instrs[k].a) then defAt[vregIndex(fn.instrs[k].a)] = k
 		end 'instrs'
 	end 'countUses'
 
@@ -125,9 +111,7 @@ export type DeadCode
 	// false takes the reads back.
 	function countOperands(mutates self, fn MirFunction, x MInstr, adds bool)
 		var start = 0 as Count
-		if defines(x) 'defines'
-			start = 1
-		end 'defines'
+		if defines(x) then start = 1
 		for i in start upto operandCount(x) 'operands'
 			self.countRead(operandAt(x, index: i), adds: adds)
 		end 'operands'
@@ -149,17 +133,13 @@ export type DeadCode
 	end 'countOperands'
 
 	function countRead(mutates self, r MReg, adds bool)
-		if not isVirtual(r) 'physical'
-			return
-		end 'physical'
+		if not isVirtual(r) then return
 		let at = vregIndex(r)
 		if adds 'add'
 			readCount[at] = nextCount(readCount[at])
 		end 'add' else 'drop'
 			readCount[at] = prevCount(readCount[at])
-			if readCount[at] == 0 and defAt[at] != noDefinition and defAt[at] > sweepAt 'passed'
-				again = true
-			end 'passed'
+			if readCount[at] == 0 and defAt[at] != noDefinition and defAt[at] > sweepAt then again = true
 		end 'drop'
 	end 'countRead'
 
@@ -170,9 +150,7 @@ export type DeadCode
 		var k = fn.blocks[b].endAt
 		while k > fn.blocks[b].first 'instrs'
 			k = prevCount(k)
-			if dead[k] 'gone'
-				continue
-			end 'gone'
+			if dead[k] then continue
 			sweepAt = k
 			if self.isDead(fn.instrs[k], flagsLive: flagsLive) 'dead'
 				dead[k] = true
@@ -180,12 +158,8 @@ export type DeadCode
 				self.countOperands(fn, x: fn.instrs[k], adds: false)
 				continue
 			end 'dead'
-			if killsFlags(fn.instrs[k]) 'writes'
-				flagsLive = false
-			end 'writes'
-			if readsFlagsOf(fn.instrs[k]) 'reads'
-				flagsLive = true
-			end 'reads'
+			if killsFlags(fn.instrs[k]) then flagsLive = false
+			if readsFlagsOf(fn.instrs[k]) then flagsLive = true
 		end 'instrs'
 		return removed
 	end 'sweepBlock'
@@ -208,15 +182,11 @@ export type DeadCode
 	function isDeadTarget(x MInstr, flagsLive bool) returns bool
 		let form = x.form
 		if definesOperand(form) 'defines'
-			if not isVirtual(x.a) or readCount[vregIndex(x.a)] != 0 'read'
-				return false
-			end 'read'
+			if not isVirtual(x.a) or readCount[vregIndex(x.a)] != 0 then return false
 		end 'defines' else if not setsFlags(form) or flagsLive 'effect'
 			return false
 		end 'effect'
-		if setsFlags(form) and flagsLive 'flagsRead'
-			return false
-		end 'flagsRead'
+		if setsFlags(form) and flagsLive then return false
 		return not writesMemory(form) and not isCall(form) and not isReturn(form) and formWrites(form) == 0 and x.ref != MRef.edge and x.ref != MRef.importSlot
 	end 'isDeadTarget'
 
@@ -310,9 +280,7 @@ end 'findFlagsLiveIn'
 // flagsLiveOut is whether a block that branches along its edges to blocks of which liveIn says so leaves the flags read.
 function flagsLiveOut(fn MirFunction, b Count, liveIn BoolList) returns bool
 	for k in fn.blocks[b].first upto fn.blocks[b].endAt 'successors'
-		if fn.instrs[k].ref == MRef.edge and liveIn[fn.edges[refIndex(fn.instrs[k])].target as Count] 'reads'
-			return true
-		end 'reads'
+		if fn.instrs[k].ref == MRef.edge and liveIn[fn.edges[refIndex(fn.instrs[k])].target as Count] then return true
 	end 'successors'
 	return false
 end 'flagsLiveOut'

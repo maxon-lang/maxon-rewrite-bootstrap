@@ -88,9 +88,7 @@ export type RoutineSet
 	end 'new'
 
 	function known(kind RoutineKind, ty ast.TypeID) returns table.Option with String
-		if kind == RoutineKind.dropRoutine 'drop'
-			return dropSymbols.get(ty as Count)
-		end 'drop'
+		if kind == RoutineKind.dropRoutine then return dropSymbols.get(ty as Count)
 		return copySymbols.get(ty as Count)
 	end 'known'
 
@@ -144,9 +142,7 @@ end 'elementType'
 function anyManagedPayload(mutates tt ast.TypeSlot, reads ast.TypeTable, owner ast.TypeID, caseIndex Count) returns bool
 	for j in 0 upto ir.payloadsOf(tt, reads: reads, owner: owner, caseIndex: caseIndex) 'each'
 		let payloadTy = ast.payloadType(tt, reads: reads, owner: owner, caseIndex: caseIndex, index: j)
-		if ir.holdsManaged(tt, reads: reads, t: payloadTy) 'managed'
-			return true
-		end 'managed'
+		if ir.holdsManaged(tt, reads: reads, t: payloadTy) then return true
 	end 'each'
 	return false
 end 'anyManagedPayload'
@@ -171,17 +167,13 @@ function onlyFrees(p ast.Project, mutates ms ast.ModuleState, ty ast.TypeID) ret
 	let kind = ast.typeKind(ms.types, reads: p.types, t: ty)
 	if kind == ast.TypeKind.record 'record'
 		for i in 0 upto ir.fieldsOf(ms.types, reads: p.types, owner: ty) 'fields'
-			if fieldHoldsManaged(p, ms: ms, ty: ty, index: i) 'managed'
-				return false
-			end 'managed'
+			if fieldHoldsManaged(p, ms: ms, ty: ty, index: i) then return false
 		end 'fields'
 		return true
 	end 'record'
 	if kind == ast.TypeKind.unionTy 'union'
 		for i in 0 upto ir.casesOf(ms.types, reads: p.types, owner: ty) 'cases'
-			if anyManagedPayload(ms.types, reads: p.types, owner: ty, caseIndex: i) 'managed'
-				return false
-			end 'managed'
+			if anyManagedPayload(ms.types, reads: p.types, owner: ty, caseIndex: i) then return false
 		end 'cases'
 		return true
 	end 'union'
@@ -216,9 +208,7 @@ export function emitTypeRoutines(p ast.Project, mutates ms ast.ModuleState, unit
 		var start = 0 as Count
 		while start < pending.count() 'chunks'
 			var stop = (start + routinesPerUnit) as Count
-			if stop > pending.count() 'clamp'
-				stop = pending.count()
-			end 'clamp'
+			if stop > pending.count() then stop = pending.count()
 			var chunk = TypeRoutineList.create(0)
 			for i in start upto stop 'slice'
 				chunk.push(pending[i].clone())
@@ -466,9 +456,7 @@ function dropPromise(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutate
 	rLoad(u, a: a, dst: rWork, base: rFrame, disp: routineArg)
 	if errTy == ast.noType 'plain'
 		callRuntimeWithWork(u, a: a, entry: ir.Rt.rtAsyncAwait)
-		if managed 'value'
-			dropResult(u, a: a, p: p, ms: ms, ty: result)
-		end 'value'
+		if managed then dropResult(u, a: a, p: p, ms: ms, ty: result)
 	end 'plain' else 'throws'
 		callRuntimeWithWork(u, a: a, entry: ir.Rt.rtAsyncWait)
 		rLoad(u, a: a, dst: rWork, base: rFrame, disp: routineArg)
@@ -487,9 +475,7 @@ function dropPromise(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutate
 		end 'unionError'
 		rJump(u, a: a, label: done)
 		u.asm.bind(returned)
-		if managed 'value'
-			dropResult(u, a: a, p: p, ms: ms, ty: result)
-		end 'value'
+		if managed then dropResult(u, a: a, p: p, ms: ms, ty: result)
 	end 'throws'
 	u.asm.bind(done)
 	routineEpilogue(u, a: a)
@@ -643,9 +629,7 @@ function dropUnion(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates 
 	routinePrologue(u, a: a, locals: 0)
 	returnIfEmpty(u, a: a, done: done)
 	for i in 0 upto ir.casesOf(ms.types, reads: p.types, owner: ty) 'cases'
-		if not anyManagedPayload(ms.types, reads: p.types, owner: ty, caseIndex: i) 'plain'
-			continue 'cases'
-		end 'plain'
+		if not anyManagedPayload(ms.types, reads: p.types, owner: ty, caseIndex: i) then continue 'cases'
 		let next = u.asm.newLabel()
 		rLoad(u, a: a, dst: rWork, base: rFrame, disp: routineArg)
 		rLoad(u, a: a, dst: rWork, base: rWork, disp: imm32Of(ir.tagOffset))
@@ -707,9 +691,7 @@ end 'elementWay'
 
 function anyManagedColumn(tt ast.TypeSlot, reads ast.TypeTable, columns ast.TypeIDList) returns bool
 	for j in 0 upto columns.count() 'each'
-		if ir.holdsManaged(tt, reads: reads, t: columns[j]) 'managed'
-			return true
-		end 'managed'
+		if ir.holdsManaged(tt, reads: reads, t: columns[j]) then return true
 	end 'each'
 	return false
 end 'anyManagedColumn'
@@ -744,9 +726,7 @@ end 'columnStarts'
 // lengthWords is how many words of the buffer one of an array box's length counts: an element's, or one for a buffer of
 // groups, whose length counts words.
 function lengthWords(tt ast.TypeSlot, reads ast.TypeTable, ty ast.TypeID, stride Count) returns Count
-	if ast.typeKind(tt, reads: reads, t: ty) == ast.TypeKind.builtinGroups 'groups'
-		return 1
-	end 'groups'
+	if ast.typeKind(tt, reads: reads, t: ty) == ast.TypeKind.builtinGroups then return 1
 	return stride
 end 'lengthWords'
 
@@ -769,9 +749,7 @@ function dropArray(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates 
 	let columns = wordColumns(p, tt: ms.types, reads: p.types, ty: ty)
 	let starts = columnStarts(ms.types, reads: p.types, columns: columns)
 	let stride = starts[columns.count()]
-	if columns.count() == 1 and ast.isPromiseType(ms.types, reads: p.types, t: columns[0]) 'promises'
-		cancelElements(u, a: a)
-	end 'promises'
+	if columns.count() == 1 and ast.isPromiseType(ms.types, reads: p.types, t: columns[0]) then cancelElements(u, a: a)
 	if anyManagedColumn(ms.types, reads: p.types, columns: columns) 'managed'
 		let top = u.asm.newLabel()
 		let out = u.asm.newLabel()
@@ -893,9 +871,7 @@ function dropFrozen(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates
 	keepHeld(u, a: a, offset: frozenValueOffset)
 	freeArgument(u, a: a)
 	let held = heldType(ms.types, reads: p.types, owner: ty)
-	if ir.holdsManaged(ms.types, reads: p.types, t: held) 'managed'
-		dropKept(u, a: a, p: p, ms: ms, ty: held)
-	end 'managed'
+	if ir.holdsManaged(ms.types, reads: p.types, t: held) then dropKept(u, a: a, p: p, ms: ms, ty: held)
 	u.asm.bind(done)
 	routineEpilogue(u, a: a)
 end 'dropFrozen'
@@ -946,9 +922,7 @@ function endHeld(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates ms
 	rJump(u, a: a, label: done)
 	u.asm.bind(dropped)
 	let held = heldType(ms.types, reads: p.types, owner: ty)
-	if ir.holdsManaged(ms.types, reads: p.types, t: held) 'managed'
-		dropKept(u, a: a, p: p, ms: ms, ty: held)
-	end 'managed'
+	if ir.holdsManaged(ms.types, reads: p.types, t: held) then dropKept(u, a: a, p: p, ms: ms, ty: held)
 	u.asm.bind(done)
 	routineEpilogue(u, a: a)
 end 'endHeld'
@@ -1116,9 +1090,7 @@ function moveReceiverWordThroughFrame(mutates u CodeUnit, p ast.Project, ms ast.
 	methodFloats = Array.create(0)
 	for place in 0 upto places 'places'
 		methodFloats.push(ir.isFloatAt(sig.args, place: place) and not ir.isFloatAt(sig.strings, place: place))
-		if ir.isFloatAt(sig.strings, place: place) 'string'
-			methodFloats.push(false)
-		end 'string'
+		if ir.isFloatAt(sig.strings, place: place) then methodFloats.push(false)
 	end 'places'
 	for _ in 0 upto resultAreasOf(p, ms: ms, fid: fid) 'area'
 		methodFloats.push(false)
@@ -1171,12 +1143,8 @@ end 'moveReceiverWordThroughFrame'
 // callerArgOf is which argument of a call through an interface value, count of them, the method's argument k is: the
 // receiver's word, the method's second, is the call's last, and the method's others follow the receiver's first word.
 function callerArgOf(k Count, count Count) returns Count
-	if k == 0 'first'
-		return 0
-	end 'first'
-	if k == 1 'word'
-		return prevCount(count)
-	end 'word'
+	if k == 0 then return 0
+	if k == 1 then return prevCount(count)
 	return prevCount(k)
 end 'callerArgOf'
 
@@ -1232,9 +1200,7 @@ end 'wordsAfterReceiver'
 // reaches.
 function padEntry(mutates u CodeUnit, a ast.TargetArch, start Count)
 	let finish = try start + tableEntrySize(a) otherwise panic("routines: a table past memory")
-	if u.asm.pos() > finish 'long'
-		panic("routines: an entry of a table is longer than tableEntrySize")
-	end 'long'
+	if u.asm.pos() > finish then panic("routines: an entry of a table is longer than tableEntrySize")
 	while u.asm.pos() < finish 'pad'
 		rRet(u, a: a)
 	end 'pad'
@@ -1422,9 +1388,7 @@ export function emitAsyncThunk(mutates u CodeUnit, p ast.Project, mutates ms ast
 	floats = Array.create(0)
 	for i in 0 upto params 'floats'
 		floats.push(ir.isFloatAt(sig.args, place: i))
-		if ir.isFloatAt(sig.strings, place: i) 'string'
-			floats.push(false)
-		end 'string'
+		if ir.isFloatAt(sig.strings, place: i) then floats.push(false)
 	end 'floats'
 	// The area of a result held in place, which the async call gives as 0, so the function returns a box of it.
 	if ir.resultWords(ms.types, reads: p.types, b: p.builtins, f: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: callee)) > 0 'inPlace'
@@ -1459,12 +1423,8 @@ export function emitAsyncThunk(mutates u CodeUnit, p ast.Project, mutates ms ast
 	end 'registers'
 	rCallSymbol(u, a: a, symbol: calleeSymbol)
 	rCloseArgs(u, a: a, count: stacked)
-	if sig.result 'floatResult'
-		rResultFromFloat(u, a: a)
-	end 'floatResult'
-	if sig.stringResult 'stringResult'
-		boxResultString(u, a: a)
-	end 'stringResult'
+	if sig.result then rResultFromFloat(u, a: a)
+	if sig.stringResult then boxResultString(u, a: a)
 	rJump(u, a: a, label: join)
 	u.asm.bind(skip)
 	dropOwnedArguments(u, a: a, p: p, ms: ms, callee: callee)
@@ -1533,9 +1493,7 @@ end 'dropOwnedArguments'
 
 // coroutineWordDisp is where a coroutine holds its argument word at index.
 function coroutineWordDisp(index Count) returns Imm32
-	if index >= greenArgWords 'past'
-		panic("routines: a coroutine has no argument word of that index")
-	end 'past'
+	if index >= greenArgWords then panic("routines: a coroutine has no argument word of that index")
 	return imm32Of(greenArgsOffset + index * wordBytes)
 end 'coroutineWordDisp'
 
@@ -1543,18 +1501,14 @@ end 'coroutineWordDisp'
 // argument at index, which the body takes on the stack: the address of the value of each cown, and then each capture.
 function loadBehaviourWord(mutates u CodeUnit, a ast.TargetArch, start Count, index Count, cowns Count)
 	rLoad(u, a: a, dst: rThunkWord, base: rThunkBase, disp: behaviourWordDisp(start, index: index))
-	if index < cowns 'cown'
-		rAddImm(u, a: a, dst: rThunkWord, imm: imm32Of(cownValueOffset))
-	end 'cown'
+	if index < cowns then rAddImm(u, a: a, dst: rThunkWord, imm: imm32Of(cownValueOffset))
 end 'loadBehaviourWord'
 
 // loadBehaviourArg loads the word of a behaviour's record at index into the register the body takes it in, its word
 // argument of the same index.
 function loadBehaviourArg(mutates u CodeUnit, a ast.TargetArch, start Count, index Count, cowns Count)
 	rLoadArgWord(u, a: a, index: index, base: rThunkBase, disp: behaviourWordDisp(start, index: index))
-	if index < cowns 'cown'
-		rAddImmArg(u, a: a, index: index, imm: imm32Of(cownValueOffset))
-	end 'cown'
+	if index < cowns then rAddImmArg(u, a: a, index: index, imm: imm32Of(cownValueOffset))
 end 'loadBehaviourArg'
 
 // behaviourWordDisp is where a behaviour's record holds the word of its body's argument at index.
@@ -1599,9 +1553,7 @@ function dropString(mutates u CodeUnit, a ast.TargetArch, checks bool)
 	routinePrologue(u, a: a, locals: 1)
 	rStore(u, a: a, base: rFrame, disp: routineLocal0, src: rArgWord)
 	skipUnlessOwned(u, a: a, done: done)
-	if checks 'checks'
-		checkAsciiBit(u, a: a)
-	end 'checks'
+	if checks then checkAsciiBit(u, a: a)
 	freeArgument(u, a: a)
 	u.asm.bind(done)
 	routineEpilogue(u, a: a)
@@ -1789,9 +1741,7 @@ function copyString(mutates u CodeUnit, a ast.TargetArch, checks bool)
 	routinePrologue(u, a: a, locals: 2)
 	rStore(u, a: a, base: rFrame, disp: routineLocal0, src: rArgWord)
 	skipUnlessBits(u, a: a, bits: stringOwnedBit or stringViewBit, done: shared)
-	if checks 'checks'
-		checkAsciiBit(u, a: a)
-	end 'checks'
+	if checks then checkAsciiBit(u, a: a)
 	rMovImm(u, a: a, dst: rWork, imm: stringViewBit)
 	rLoad(u, a: a, dst: rSecond, base: rFrame, disp: routineLocal0)
 	rTest(u, a: a, left: rSecond, right: rWork)

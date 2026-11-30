@@ -125,24 +125,18 @@ export function sourceOf(p ast.Project, mutates ms ast.ModuleState, fns ir.IrFun
 	var f = ir.lowerFunction(p, ms: ms, fn: fns[at].decl, instances: instances)
 	var o = Optimizer.new()
 	optimizeFunction(o, f: f)
-	if not mayLoop(f) 'straight'
-		return table.Option.none
-	end 'straight'
+	if not mayLoop(f) then return table.Option.none
 	return table.Option.some(f)
 end 'sourceOf'
 
 // refine runs the passes that come after leaf inlining on f and the bodies of its closures and behaviours. A function
 // with a refusal is never compiled, so it is left as it is.
 function refine(mutates o Optimizer, mutates f ir.IrFunction)
-	if f.refusals.count() > 0 'refused'
-		return
-	end 'refused'
+	if f.refusals.count() > 0 then return
 	for i in 0 upto f.bodies.count() 'bodies'
 		refine(o, f: f.bodies[i])
 	end 'bodies'
-	if f.blocks.count() == 0 'empty'
-		return
-	end 'empty'
+	if f.blocks.count() == 0 then return
 	_ = o.converter.convert(f)
 	o.lap(OptPhase.conversion)
 	_ = o.buffers.split(f)

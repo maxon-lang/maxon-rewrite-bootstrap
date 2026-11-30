@@ -57,18 +57,14 @@ end 'giveAddress'
 // textIndex is where the contents of a string that must exist and be live are.
 function textIndex(mutates vm Vm, o Count, what String) returns Count throws Halt
 	let live = try live(vm, o: o, what: what)
-	if vm.h.oKind[live] != kindString 'notString'
-		panic("interp: {what} reads {objectText(vm, o: live)} as a string")
-	end 'notString'
+	if vm.h.oKind[live] != kindString then panic("interp: {what} reads {objectText(vm, o: live)} as a string")
 	return vm.h.oData[live]
 end 'textIndex'
 
 // collection is an object of a kind that an entry works on.
 function collection(mutates vm Vm, o Count, kind Count, what String) returns Count throws Halt
 	let live = try live(vm, o: o, what: what)
-	if vm.h.oKind[live] != kind 'wrongKind'
-		panic("interp: {what} expects a {kindName(kind)}, found {objectText(vm, o: live)}")
-	end 'wrongKind'
+	if vm.h.oKind[live] != kind then panic("interp: {what} expects a {kindName(kind)}, found {objectText(vm, o: live)}")
 	return live
 end 'collection'
 
@@ -199,9 +195,7 @@ function entryStrRelease(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let old = argRef(vm, f: f, x: x, i: 0)
 	_ = try textIndex(vm, o: old, what: "an extended string")
 	_ = try textIndex(vm, o: argRef(vm, f: f, x: x, i: 2), what: "an extended string")
-	if argNum(vm, f: f, x: x, i: 1) != 0 'owned'
-		try drop(vm, o: old)
-	end 'owned'
+	if argNum(vm, f: f, x: x, i: 1) != 0 then try drop(vm, o: old)
 end 'entryStrRelease'
 
 function entryStrAppend(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
@@ -234,9 +228,7 @@ end 'entryStrLen'
 function entryStrByteAt(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let at = try textIndex(vm, o: argRef(vm, f: f, x: x, i: 0), what: "a string byteAt")
 	let i = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
-	if i >= vm.h.texts[at].byteLength() 'outside'
-		throw trap(vm, message: "string byte position out of bounds")
-	end 'outside'
+	if i >= vm.h.texts[at].byteLength() then throw trap(vm, message: "string byte position out of bounds")
 	giveNum(vm, x: x, n: vm.h.texts[at].byteAt(i) as ir.Word)
 end 'entryStrByteAt'
 
@@ -261,9 +253,7 @@ end 'newShared'
 // shared is a frozen value or a cown an entry works on.
 function shared(mutates vm Vm, o Count, kind Count, what String) returns Count throws Halt
 	let live = try live(vm, o: o, what: what)
-	if vm.h.oKind[live] != kind 'wrongKind'
-		panic("interp: {what} expects a {kindName(kind)}, found {objectText(vm, o: live)}")
-	end 'wrongKind'
+	if vm.h.oKind[live] != kind then panic("interp: {what} expects a {kindName(kind)}, found {objectText(vm, o: live)}")
 	return live
 end 'shared'
 
@@ -397,9 +387,7 @@ end 'provenOutside'
 // outsideAccess is what an entry that reads or moves out an element does at an index past the end: the violation of a
 // proof that is wrong, for a call the checker proved (ir.callRuntimeProven), and the entry's trap otherwise.
 function outsideAccess(mutates vm Vm, x ir.Instr, what String, index Count, count Count) returns Halt
-	if ir.callRuntimeProven(x) 'proven'
-		return provenOutside(vm, what: what, index: index, count: count)
-	end 'proven'
+	if ir.callRuntimeProven(x) then return provenOutside(vm, what: what, index: index, count: count)
 	return trap(vm, message: indexOutOfRangeMessage)
 end 'outsideAccess'
 
@@ -467,9 +455,7 @@ function execElemLoad(mutates vm Vm, x ir.Instr) throws Halt
 	if ir.elemLoadFilled(x) 'filled'
 		try requireFilledCell(vm, c: c, what: "{what} at index {ir.bitsOfWord(vm.num(ir.elemLoadIndex(x)))}")
 	end 'filled'
-	if vm.tracking 'tracking'
-		try requireReachableCell(vm, c: c, what: what)
-	end 'tracking'
+	if vm.tracking then try requireReachableCell(vm, c: c, what: what)
 	raceCell(vm, c: c, write: false)
 	copyToReg(vm, dst: x.dst, c: c)
 end 'execElemLoad'
@@ -524,9 +510,7 @@ function entryArrayElem(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let a = try collection(vm, o: argRef(vm, f: f, x: x, i: 0), kind: kindArray, what: "an element address")
 	let i = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
 	let data = vm.h.oData[a]
-	if i >= vm.h.elements[data].count() 'outside'
-		throw trap(vm, message: indexOutOfRangeMessage)
-	end 'outside'
+	if i >= vm.h.elements[data].count() then throw trap(vm, message: indexOutOfRangeMessage)
 	raceStructure(vm, o: a, write: false)
 	let element = vm.h.elements[data][i]
 	giveAddress(vm, x: x, c: element)
@@ -536,9 +520,7 @@ function entryArrayInsert(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Hal
 	let a = try collection(vm, o: argRef(vm, f: f, x: x, i: 0), kind: kindArray, what: "an insert")
 	let i = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
 	let data = vm.h.oData[a]
-	if i > vm.h.elements[data].count() 'outside'
-		throw trap(vm, message: indexOutOfRangeMessage)
-	end 'outside'
+	if i > vm.h.elements[data].count() then throw trap(vm, message: indexOutOfRangeMessage)
 	let e = try moveIn(vm, f: f, holder: a, src: argAt(f, x: x, i: 2), what: "the insert")
 	try restructure(vm, o: a)
 	vm.h.elements[data].insert(i, value: e)
@@ -561,9 +543,7 @@ end 'entryArrayRemove'
 function entryArrayPop(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let a = try collection(vm, o: argRef(vm, f: f, x: x, i: 0), kind: kindArray, what: "a pop")
 	let data = vm.h.oData[a]
-	if vm.h.elements[data].count() == 0 'empty'
-		throw outsideAccess(vm, x: x, what: "a pop", index: 0, count: 0)
-	end 'empty'
+	if vm.h.elements[data].count() == 0 then throw outsideAccess(vm, x: x, what: "a pop", index: 0, count: 0)
 	try restructure(vm, o: a)
 	let e = try vm.h.elements[data].pop() otherwise panic("interp: an element that was there is gone")
 	try moveOutOfCollection(vm, x: x, c: e, what: "the pop")
@@ -581,9 +561,7 @@ function entryStrsOpen(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let a = try collection(vm, o: argRef(vm, f: f, x: x, i: 0), kind: kindArray, what: "an insert")
 	let i = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
 	let data = vm.h.oData[a]
-	if i > vm.h.elements[data].count() 'outside'
-		throw trap(vm, message: indexOutOfRangeMessage)
-	end 'outside'
+	if i > vm.h.elements[data].count() then throw trap(vm, message: indexOutOfRangeMessage)
 	try restructure(vm, o: a)
 	let e = elementPlace(vm, a: a)
 	vm.h.elements[data].insert(i, value: e)
@@ -595,9 +573,7 @@ function entryStrsClose(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let a = try collection(vm, o: argRef(vm, f: f, x: x, i: 0), kind: kindArray, what: "a remove")
 	let i = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
 	let data = vm.h.oData[a]
-	if i >= vm.h.elements[data].count() 'outside'
-		throw trap(vm, message: indexOutOfRangeMessage)
-	end 'outside'
+	if i >= vm.h.elements[data].count() then throw trap(vm, message: indexOutOfRangeMessage)
 	try restructure(vm, o: a)
 	let e = try vm.h.elements[data].remove(i) otherwise panic("interp: an element that was there is gone")
 	if vm.h.refOf(e) != 0 'held'
@@ -650,9 +626,7 @@ end 'entryRecsOpen'
 // gives the cell.
 function openRecord(mutates vm Vm, a Count, i Count, words Count) returns Count throws Halt
 	let data = vm.h.oData[a]
-	if i > vm.h.elements[data].count() 'outside'
-		throw trap(vm, message: indexOutOfRangeMessage)
-	end 'outside'
+	if i > vm.h.elements[data].count() then throw trap(vm, message: indexOutOfRangeMessage)
 	try restructure(vm, o: a)
 	let e = elementPlace(vm, a: a)
 	let box = newBox(vm, words: words)
@@ -678,9 +652,7 @@ function entryRecsClose(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let a = try collection(vm, o: argRef(vm, f: f, x: x, i: 0), kind: kindArray, what: "a remove")
 	let i = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
 	let data = vm.h.oData[a]
-	if i >= vm.h.elements[data].count() 'outside'
-		throw trap(vm, message: indexOutOfRangeMessage)
-	end 'outside'
+	if i >= vm.h.elements[data].count() then throw trap(vm, message: indexOutOfRangeMessage)
 	try restructure(vm, o: a)
 	let e = try vm.h.elements[data].remove(i) otherwise panic("interp: an element that was there is gone")
 	try dropCell(vm, c: e)
@@ -698,9 +670,7 @@ function entryRecsShrink(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let keep = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
 	let data = vm.h.oData[a]
 	let count = vm.h.elements[data].count()
-	if keep > count 'outside'
-		throw trap(vm, message: indexOutOfRangeMessage)
-	end 'outside'
+	if keep > count then throw trap(vm, message: indexOutOfRangeMessage)
 	if keep < count 'shorter'
 		try restructure(vm, o: a)
 		for i in keep upto count 'above'
@@ -748,9 +718,7 @@ function entryArrayShrink(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Hal
 	let keep = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
 	let data = vm.h.oData[a]
 	if vm.h.oKind[a] == kindBytes 'bytes'
-		if keep > vm.h.buffers[data].count() 'outside'
-			throw trap(vm, message: indexOutOfRangeMessage)
-		end 'outside'
+		if keep > vm.h.buffers[data].count() then throw trap(vm, message: indexOutOfRangeMessage)
 		if keep < vm.h.buffers[data].count() 'shorter'
 			try restructure(vm, o: a)
 			vm.h.buffers[data].truncate(keep)
@@ -759,15 +727,11 @@ function entryArrayShrink(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Hal
 	end 'bytes'
 	let array = try collection(vm, o: a, kind: kindArray, what: "a shrink")
 	let count = vm.h.elements[data].count()
-	if keep > count 'outside'
-		throw trap(vm, message: indexOutOfRangeMessage)
-	end 'outside'
+	if keep > count then throw trap(vm, message: indexOutOfRangeMessage)
 	if keep < count 'shorter'
 		try restructure(vm, o: array)
 		for i in keep upto count 'above'
-			if vm.h.refOf(vm.h.elements[data][i]) != 0 'owns'
-				panic("interp: a shrink leaves element {i} owning a value")
-			end 'owns'
+			if vm.h.refOf(vm.h.elements[data][i]) != 0 then panic("interp: a shrink leaves element {i} owning a value")
 			let element = vm.h.elements[data][i]
 			vm.h.givePlaceUp(array, c: element)
 		end 'above'
@@ -789,18 +753,14 @@ function entryBytesGet(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let b = try collection(vm, o: argRef(vm, f: f, x: x, i: 0), kind: kindBytes, what: "a byte read")
 	let i = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
 	let data = vm.h.oData[b]
-	if i >= vm.h.buffers[data].count() 'outside'
-		throw trap(vm, message: indexOutOfRangeMessage)
-	end 'outside'
+	if i >= vm.h.buffers[data].count() then throw trap(vm, message: indexOutOfRangeMessage)
 	giveNum(vm, x: x, n: vm.h.buffers[data][i] as ir.Word)
 end 'entryBytesGet'
 
 function entryBytesElem(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let b = try collection(vm, o: argRef(vm, f: f, x: x, i: 0), kind: kindBytes, what: "a byte address")
 	let i = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
-	if i >= vm.h.buffers[vm.h.oData[b]].count() 'outside'
-		throw trap(vm, message: indexOutOfRangeMessage)
-	end 'outside'
+	if i >= vm.h.buffers[vm.h.oData[b]].count() then throw trap(vm, message: indexOutOfRangeMessage)
 	let c = byteCell(vm, b: b, i: i)
 	giveAddress(vm, x: x, c: c)
 end 'entryBytesElem'
@@ -814,9 +774,7 @@ function entryBytesSet(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let b = try collection(vm, o: argRef(vm, f: f, x: x, i: 0), kind: kindBytes, what: "a byte write")
 	let i = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
 	let data = vm.h.oData[b]
-	if i >= vm.h.buffers[data].count() 'outside'
-		throw trap(vm, message: indexOutOfRangeMessage)
-	end 'outside'
+	if i >= vm.h.buffers[data].count() then throw trap(vm, message: indexOutOfRangeMessage)
 	try restructure(vm, o: b)
 	vm.h.buffers[data][i] = lowByte(argNum(vm, f: f, x: x, i: 2))
 end 'entryBytesSet'
@@ -825,9 +783,7 @@ function entryBytesInsert(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Hal
 	let b = try collection(vm, o: argRef(vm, f: f, x: x, i: 0), kind: kindBytes, what: "an insert")
 	let i = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
 	let data = vm.h.oData[b]
-	if i > vm.h.buffers[data].count() 'outside'
-		throw trap(vm, message: indexOutOfRangeMessage)
-	end 'outside'
+	if i > vm.h.buffers[data].count() then throw trap(vm, message: indexOutOfRangeMessage)
 	try restructure(vm, o: b)
 	vm.h.buffers[data].insert(i, value: lowByte(argNum(vm, f: f, x: x, i: 2)))
 end 'entryBytesInsert'
@@ -862,9 +818,7 @@ end 'appendBytes'
 function entryBytesFill(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let b = try collection(vm, o: argRef(vm, f: f, x: x, i: 0), kind: kindBytes, what: "a fill")
 	let count = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
-	if count == 0 'empty'
-		return
-	end 'empty'
+	if count == 0 then return
 	try restructure(vm, o: b)
 	appendBytes(vm, b: b, more: ByteArray.filled(count, value: lowByte(argNum(vm, f: f, x: x, i: 2))))
 end 'entryBytesFill'
@@ -881,13 +835,9 @@ function entryArrayAppendSpan(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws
 	let count = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 3))
 	let source = vm.h.oData[other]
 	let length = vm.h.buffers[source].count() if kind == kindBytes else vm.h.elements[source].count()
-	if count > length or start > length - count 'outside'
-		throw trap(vm, message: indexOutOfRangeMessage)
-	end 'outside'
+	if count > length or start > length - count then throw trap(vm, message: indexOutOfRangeMessage)
 	let stop = try start + count otherwise panic("interp: a span past memory")
-	if count == 0 'empty'
-		return
-	end 'empty'
+	if count == 0 then return
 	try restructure(vm, o: a)
 	if kind == kindBytes 'bytes'
 		let span = try vm.h.buffers[source].slice(start, endIndex: stop) otherwise panic("interp: a span that lies in the buffer is outside it")
@@ -928,18 +878,12 @@ function copyObject(mutates vm Vm, o Count) returns Count throws Halt
 		vm.h.shareds[data].count = try vm.h.shareds[data].count + 1 otherwise panic("interp: a count past a word")
 		return o
 	end 'shared'
-	if kind == kindNone 'none'
-		return o
-	end 'none'
+	if kind == kindNone then return o
 	if kind == kindString 'string'
-		if vm.h.oImmortal[o] 'immortal'
-			return o
-		end 'immortal'
+		if vm.h.oImmortal[o] then return o
 		return newString(vm, text: vm.h.texts[data].clone())
 	end 'string'
-	if kind == kindBytes 'bytes'
-		return newBytes(vm, buf: vm.h.buffers[data].clone())
-	end 'bytes'
+	if kind == kindBytes then return newBytes(vm, buf: vm.h.buffers[data].clone())
 	if kind == kindBox 'box'
 		let size = vm.h.oSize[o]
 		let out = newBox(vm, words: size)

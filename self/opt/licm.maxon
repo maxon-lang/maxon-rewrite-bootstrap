@@ -112,9 +112,7 @@ export type Licm
 			l = l - 1
 			self.fromLoop(f, l: l, analysis: analysis, facts: facts)
 		end 'loops'
-		if order.count() == 0 and guardBlock.count() == 0 'none'
-			return false
-		end 'none'
+		if order.count() == 0 and guardBlock.count() == 0 then return false
 		self.place(f, analysis: analysis, facts: facts)
 		return true
 	end 'hoist'
@@ -124,9 +122,7 @@ export type Licm
 		ir.resetCounts(home, n: n)
 		ir.resetCounts(witness, n: n)
 		for r in 0 upto n 'regs'
-			if analysis.flow.defs.defined[r] 'defined'
-				home[r] = analysis.flow.defs.seg[r]
-			end 'defined'
+			if analysis.flow.defs.defined[r] then home[r] = analysis.flow.defs.seg[r]
 		end 'regs'
 		ir.resetCounts(runsAt, n: f.instrs.count())
 		ir.resetCounts(target, n: f.instrs.count())
@@ -206,9 +202,7 @@ export type Licm
 					end 'stays'
 				end 'instrs'
 			end 'segs'
-			if not prefix 'ended'
-				break 'walk'
-			end 'ended'
+			if not prefix then break 'walk'
 			let next = self.prefixNext(f, b: b, l: l, analysis: analysis, facts: facts)
 			if next == ir.noBlock 'last'
 				walking = false
@@ -223,9 +217,7 @@ export type Licm
 		end 'guarded'
 		for m in facts.memberStart[l] upto facts.memberStart[plusOne(l)] 'members'
 			let s = facts.member[m]
-			if walked[analysis.flow.segBlock[s]] == mark 'walked'
-				continue 'members'
-			end 'walked'
+			if walked[analysis.flow.segBlock[s]] == mark then continue 'members'
 			let inner = facts.headerOf[s]
 			if inner != ir.noLoop and loopIndex(inner) != l 'innerHeader'
 				self.fromInner(f, inner: loopIndex(inner), l: l, analysis: analysis, facts: facts)
@@ -262,18 +254,12 @@ export type Licm
 		let t = f.blocks[b].term.clone()
 		if t.kind == ir.TermKind.termJump 'jump'
 			let to = ir.jumpTarget(t)
-			if self.prefixGoesTo(to, l: l, analysis: analysis, facts: facts) 'on'
-				return to
-			end 'on'
+			if self.prefixGoesTo(to, l: l, analysis: analysis, facts: facts) then return to
 			return ir.noBlock
 		end 'jump'
-		if t.kind != ir.TermKind.termBranch 'other'
-			return ir.noBlock
-		end 'other'
+		if t.kind != ir.TermKind.termBranch then return ir.noBlock
 		let c = ir.branchCond(t)
-		if facts.loops.holds(l, node: home[regIndex(c)]) 'varies'
-			return ir.noBlock
-		end 'varies'
+		if facts.loops.holds(l, node: home[regIndex(c)]) then return ir.noBlock
 		let ifTrue = ir.branchIfTrue(t)
 		let ifFalse = ir.branchIfFalse(t)
 		var contTrue = true
@@ -315,31 +301,19 @@ export type Licm
 	function onlyFails(mutates self, f ir.IrFunction, b ir.BlockID, l Count, analysis Analysis, facts LoopFacts) returns bool
 		var at = ir.blockIndex(b)
 		for _ in 0 upto maxFailPathSegments 'path'
-			if facts.loops.holds(l, node: analysis.flow.segBase[at]) 'inside'
-				return false
-			end 'inside'
+			if facts.loops.holds(l, node: analysis.flow.segBase[at]) then return false
 			for k in f.blocks[at].first upto f.blocks[at].endAt 'instrs'
-				if ir.failTarget(f.instrs[k]) != ir.noBlock 'fails'
-					return false
-				end 'fails'
+				if ir.failTarget(f.instrs[k]) != ir.noBlock then return false
 				regs.clear()
 				ir.instrReads(f, x: f.instrs[k], out: regs)
-				if not self.readsOutside(l, analysis: analysis, facts: facts) 'reads'
-					return false
-				end 'reads'
+				if not self.readsOutside(l, analysis: analysis, facts: facts) then return false
 			end 'instrs'
 			let t = f.blocks[at].term.clone()
-			if t.kind == ir.TermKind.termTrap 'trap'
-				return true
-			end 'trap'
-			if t.kind != ir.TermKind.termJump 'other'
-				return false
-			end 'other'
+			if t.kind == ir.TermKind.termTrap then return true
+			if t.kind != ir.TermKind.termJump then return false
 			regs.clear()
 			ir.termReads(f, t: t, out: regs)
-			if not self.readsOutside(l, analysis: analysis, facts: facts) 'args'
-				return false
-			end 'args'
+			if not self.readsOutside(l, analysis: analysis, facts: facts) then return false
 			at = ir.blockIndex(ir.jumpTarget(t))
 		end 'path'
 		return false
@@ -385,16 +359,12 @@ export type Licm
 		anyLeft[l] = true
 		hoisted = plusOne(hoisted)
 		let box = boxRead(x)
-		if box != ir.noReg 'witness'
-			witness[regIndex(box)] = mark
-		end 'witness'
+		if box != ir.noReg then witness[regIndex(box)] = mark
 		regs.clear()
 		ir.instrWrites(x, out: regs)
 		let outside = analysis.flow.idom[facts.loops.header[l]]
 		for i in 0 upto regs.count() 'writes'
-			if regs[i] != ir.noReg 'named'
-				home[regIndex(regs[i])] = outside
-			end 'named'
+			if regs[i] != ir.noReg then home[regIndex(regs[i])] = outside
 		end 'writes'
 		return true
 	end 'consider'
@@ -408,9 +378,7 @@ export type Licm
 	// as its address: instruction selection makes such a sum the access's own displacement (isel.maxon, Selector.fuses), so
 	// in the loop it costs nothing, and moved out of it it would hold a register through the whole loop.
 	function foldsIntoAccess(f ir.IrFunction, x ir.Instr, k Count, analysis Analysis, facts LoopFacts) returns bool
-		if x.op != ir.Opcode.opBin or ir.binOp(x) != ir.BinOp.binAdd or ir.binHasFail(x) 'other'
-			return false
-		end 'other'
+		if x.op != ir.Opcode.opBin or ir.binOp(x) != ir.BinOp.binAdd or ir.binHasFail(x) then return false
 		if not self.isConstant(f, r: ir.binRight(x), analysis: analysis, facts: facts) and not self.isConstant(f, r: ir.binLeft(x), analysis: analysis, facts: facts) 'variable'
 			return false
 		end 'variable'
@@ -419,18 +387,10 @@ export type Licm
 			return false
 		end 'apart'
 		let op = f.instrs[next].op
-		if op == ir.Opcode.opVecLoad 'vecLoad'
-			return ir.vecLoadAddr(f.instrs[next]) == x.dst
-		end 'vecLoad'
-		if op == ir.Opcode.opVecStore 'vecStore'
-			return ir.vecStoreAddr(f.instrs[next]) == x.dst
-		end 'vecStore'
-		if op == ir.Opcode.opLoadAt 'loadAt'
-			return ir.loadAtAddr(f.instrs[next]) == x.dst
-		end 'loadAt'
-		if op == ir.Opcode.opStoreAt 'storeAt'
-			return ir.storeAtAddr(f.instrs[next]) == x.dst
-		end 'storeAt'
+		if op == ir.Opcode.opVecLoad then return ir.vecLoadAddr(f.instrs[next]) == x.dst
+		if op == ir.Opcode.opVecStore then return ir.vecStoreAddr(f.instrs[next]) == x.dst
+		if op == ir.Opcode.opLoadAt then return ir.loadAtAddr(f.instrs[next]) == x.dst
+		if op == ir.Opcode.opStoreAt then return ir.storeAtAddr(f.instrs[next]) == x.dst
 		return false
 	end 'foldsIntoAccess'
 
@@ -450,9 +410,7 @@ export type Licm
 	// isConstant is whether an instruction that motion.maxon calls constant defines r.
 	function isConstant(f ir.IrFunction, r ir.Reg, analysis Analysis, facts LoopFacts) returns bool
 		let at = analysis.flow.defs.instr[regIndex(r)]
-		if at == ir.noDef 'param'
-			return false
-		end 'param'
+		if at == ir.noDef then return false
 		return motionOf(f.instrs[at as Count]) == Motion.constant
 	end 'isConstant'
 
@@ -460,31 +418,23 @@ export type Licm
 	// defined outside l, within maxFailPathSegments segments.
 	function failStaysOut(mutates self, f ir.IrFunction, x ir.Instr, l Count, analysis Analysis, facts LoopFacts) returns bool
 		let fail = analysis.flow.segBase[ir.blockIndex(ir.failTarget(x))]
-		if facts.loops.holds(l, node: fail) 'inside'
-			return false
-		end 'inside'
+		if facts.loops.holds(l, node: fail) then return false
 		stack.clear()
 		stack.push(fail)
 		var seen = 0 as Count
 		while stack.count() > 0 'walk'
 			let s = stack.pop()
 			seen = plusOne(seen)
-			if seen > maxFailPathSegments 'large'
-				return false
-			end 'large'
+			if seen > maxFailPathSegments then return false
 			for i in analysis.flow.segFirst[s] upto analysis.flow.segEnd[s] 'instrs'
 				regs.clear()
 				ir.instrReads(f, x: f.instrs[i], out: regs)
-				if not self.readsOutside(l, analysis: analysis, facts: facts) 'reads'
-					return false
-				end 'reads'
+				if not self.readsOutside(l, analysis: analysis, facts: facts) then return false
 			end 'instrs'
 			if not analysis.flow.endsInFailure(s) 'last'
 				regs.clear()
 				ir.termReads(f, t: f.blocks[analysis.flow.segBlock[s]].term, out: regs)
-				if not self.readsOutside(l, analysis: analysis, facts: facts) 'reads'
-					return false
-				end 'reads'
+				if not self.readsOutside(l, analysis: analysis, facts: facts) then return false
 			end 'last'
 			for c in analysis.domStart[s] upto analysis.domStart[plusOne(s)] 'children'
 				let child = analysis.domChild[c]
@@ -497,9 +447,7 @@ export type Licm
 	// readsOutside is whether every register in regs is defined outside loop l.
 	function readsOutside(l Count, analysis Analysis, facts LoopFacts) returns bool
 		for i in 0 upto regs.count() 'each'
-			if facts.loops.holds(l, node: home[regIndex(regs[i])]) 'inside'
-				return false
-			end 'inside'
+			if facts.loops.holds(l, node: home[regIndex(regs[i])]) then return false
 		end 'each'
 		return true
 	end 'readsOutside'
@@ -556,9 +504,7 @@ export type Licm
 		regs.clear()
 		ir.instrWrites(f.instrs[k], out: regs)
 		for i in 0 upto regs.count() 'writes'
-			if regs[i] != ir.noReg 'named'
-				f.lengthen(regs[i])
-			end 'named'
+			if regs[i] != ir.noReg then f.lengthen(regs[i])
 		end 'writes'
 		let into = chainBlock[sum(chainStart[l], b: chainOf[k])]
 		self.appendToPreheader(f, x: f.instrs[k].clone(), span: ir.spanAt(f, k: k), l: l, into: into, analysis: analysis, facts: facts)
@@ -614,9 +560,7 @@ export type Licm
 					stack.push(pb)
 					editor.loadEdges(f, b: pb)
 					for i in 0 upto editor.edges.out.count() 'count'
-						if editor.edges.out[i] == header 'in'
-							edges = plusOne(edges)
-						end 'in'
+						if editor.edges.out[i] == header then edges = plusOne(edges)
 					end 'count'
 				end 'new'
 			end 'entering'
@@ -655,9 +599,7 @@ export type Licm
 			let pb = stack[j]
 			editor.loadEdges(f, b: pb)
 			for i in 0 upto editor.edges.out.count() 'edges'
-				if editor.edges.out[i] == header 'in'
-					editor.edges.out[i] = made
-				end 'in'
+				if editor.edges.out[i] == header then editor.edges.out[i] = made
 			end 'edges'
 			editor.storeEdges(f, b: pb)
 		end 'enter'
@@ -666,9 +608,7 @@ export type Licm
 
 	function listed(b Count) returns bool
 		for i in 0 upto stack.count() 'each'
-			if stack[i] == b 'found'
-				return true
-			end 'found'
+			if stack[i] == b then return true
 		end 'each'
 		return false
 	end 'listed'
@@ -676,11 +616,7 @@ end 'Licm'
 
 // boxRead is the array whose box x reads the header of, or ir.noReg.
 function boxRead(x ir.Instr) returns ir.Reg
-	if x.op == ir.Opcode.opBuffer 'buffer'
-		return ir.bufferSrc(x)
-	end 'buffer'
-	if x.op == ir.Opcode.opLength and ir.lengthOf(x) == ir.Collection.collectionArray 'length'
-		return ir.lengthSrc(x)
-	end 'length'
+	if x.op == ir.Opcode.opBuffer then return ir.bufferSrc(x)
+	if x.op == ir.Opcode.opLength and ir.lengthOf(x) == ir.Collection.collectionArray then return ir.lengthSrc(x)
 	return ir.noReg
 end 'boxRead'

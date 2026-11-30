@@ -162,9 +162,7 @@ function emitMainGreen(mutates u CodeUnit, a ast.TargetArch, calls EntryCalls)
 	for i in 0 upto calls.symbols.count() 'calls'
 		rCallSymbol(u, a: a, symbol: calls.symbols[i])
 	end 'calls'
-	if not calls.exitsWithResult 'passed'
-		rMovImm(u, a: a, dst: rResult, imm: 0)
-	end 'passed'
+	if not calls.exitsWithResult then rMovImm(u, a: a, dst: rResult, imm: 0)
 	rLeaveStub(u, a: a)
 	rRet(u, a: a)
 end 'emitMainGreen'

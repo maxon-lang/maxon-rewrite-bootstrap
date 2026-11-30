@@ -37,26 +37,20 @@ export type FrameAreas
 	// promote makes slots of the words of each frame area of f that nothing but word reads and writes names, and gives
 	// whether it made any.
 	export function promote(mutates self, mutates f ir.IrFunction) returns bool
-		if not self.findAreas(f) 'none'
-			return false
-		end 'none'
+		if not self.findAreas(f) then return false
 		self.findUses(f)
 		var any = false
 		for a in 0 upto areaBox.count() 'areas'
 			any = any or not kept[a]
 		end 'areas'
-		if not any 'allKept'
-			return false
-		end 'allKept'
+		if not any then return false
 		for w in 0 upto wordSeen.count() 'words'
 			wordSlot.push(0)
 		end 'words'
 		for a in 0 upto areaBox.count() 'slots'
 			if not kept[a] 'promoted'
 				for w in wordStart[a] upto areaSum(wordStart[a], b: areaWords[a]) 'words'
-					if wordSeen[w] 'seen'
-						wordSlot[w] = f.newSlot(wordKind[w])
-					end 'seen'
+					if wordSeen[w] then wordSlot[w] = f.newSlot(wordKind[w])
 				end 'words'
 			end 'promoted'
 		end 'slots'
@@ -64,9 +58,7 @@ export type FrameAreas
 			let x = f.instrs[k].clone()
 			if x.op == ir.Opcode.opLoadField 'load'
 				let w = self.promotedWord(ir.loadFieldObj(x), offset: ir.loadFieldOffset(x))
-				if w.isSome() 'promoted'
-					f.instrs[k] = ir.newLoadSlot(x.dst, slot: wordSlot[w.unwrap()])
-				end 'promoted'
+				if w.isSome() then f.instrs[k] = ir.newLoadSlot(x.dst, slot: wordSlot[w.unwrap()])
 			end 'load' else if x.op == ir.Opcode.opStoreField 'store'
 				let w = self.promotedWord(ir.storeFieldObj(x), offset: ir.storeFieldOffset(x))
 				if w.isSome() 'promoted'
@@ -93,9 +85,7 @@ export type FrameAreas
 		for k in 0 upto f.instrs.count() 'scan'
 			found = found or f.instrs[k].op == ir.Opcode.opFrameArea
 		end 'scan'
-		if not found 'none'
-			return false
-		end 'none'
+		if not found then return false
 		for _ in 0 upto f.regs.count() 'regs'
 			areaOfReg.push(noArea)
 		end 'regs'
@@ -133,9 +123,7 @@ export type FrameAreas
 	// areaOf is the area of words words from frame box box, recorded when it is the first FrameArea that names it.
 	function areaOf(mutates self, box Count, words Count) returns Count
 		for a in 0 upto areaBox.count() 'known'
-			if areaBox[a] == box and areaWords[a] == words 'same'
-				return a
-			end 'same'
+			if areaBox[a] == box and areaWords[a] == words then return a
 		end 'known'
 		areaBox.push(box)
 		areaWords.push(words)
@@ -180,40 +168,30 @@ export type FrameAreas
 	// useWord records a read or a write of the word at offset bytes into the area whose address obj is, as kind.
 	function useWord(mutates self, obj ir.Reg, offset Count, kind ir.IrKind)
 		let area = areaOfReg[regIndex(obj)]
-		if area == noArea 'notArea'
-			return
-		end 'notArea'
+		if area == noArea then return
 		let a = area - 1
 		if offset mod ir.wordBytes != 0 or offset / ir.wordBytes >= areaWords[a] or kind == ir.IrKind.kindVector 'odd'
 			kept[a] = true
 			return
 		end 'odd'
 		let w = areaSum(wordStart[a], b: offset / ir.wordBytes)
-		if wordSeen[w] and wordKind[w] != kind 'twoKinds'
-			kept[a] = true
-		end 'twoKinds'
+		if wordSeen[w] and wordKind[w] != kind then kept[a] = true
 		wordSeen[w] = true
 		wordKind[w] = kind
 	end 'useWord'
 
 	// keepRead keeps the area whose address r is, which something reads as a value.
 	function keepRead(mutates self, r ir.Reg)
-		if r == ir.noReg 'none'
-			return
-		end 'none'
+		if r == ir.noReg then return
 		let area = areaOfReg[regIndex(r)]
-		if area != noArea 'area'
-			kept[area - 1] = true
-		end 'area'
+		if area != noArea then kept[area - 1] = true
 	end 'keepRead'
 
 	// promotedWord is the word of the areas that the word at offset bytes into the area obj is the address of is, where
 	// that area is made slots.
 	function promotedWord(obj ir.Reg, offset Count) returns table.Option with Count
 		let area = areaOfReg[regIndex(obj)]
-		if area == noArea or kept[area - 1] 'kept'
-			return table.Option.none
-		end 'kept'
+		if area == noArea or kept[area - 1] then return table.Option.none
 		return table.Option.some(areaSum(wordStart[area - 1], b: offset / ir.wordBytes))
 	end 'promotedWord'
 end 'FrameAreas'

@@ -74,9 +74,7 @@ end 'isArm64Form'
 // arm64GeneralRegister is the general register a physical operand names.
 function arm64GeneralRegister(r MReg) returns Arm64Register
 	let number = physicalNumber(r)
-	if (number as Count) >= arm64FirstVector 'vector'
-		panic("backend: a general operand in a d register")
-	end 'vector'
+	if (number as Count) >= arm64FirstVector then panic("backend: a general operand in a d register")
 	return arm64RegisterOf(number)
 end 'arm64GeneralRegister'
 
@@ -84,9 +82,7 @@ end 'arm64GeneralRegister'
 // which is how an encoder takes a d register.
 function arm64VectorRegister(r MReg) returns Arm64Register
 	let number = physicalNumber(r)
-	if (number as Count) < arm64FirstVector 'general'
-		panic("backend: a d operand in a general register")
-	end 'general'
+	if (number as Count) < arm64FirstVector then panic("backend: a d operand in a general register")
 	return arm64RegisterOf(try (number - arm64FirstVector) as RegNum otherwise panic("backend: a d register past the register file"))
 end 'arm64VectorRegister'
 

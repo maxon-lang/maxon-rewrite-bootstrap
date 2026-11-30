@@ -26,9 +26,7 @@ function expectCheckError(path String, code String, line Count, col Count)
 	var p = loadProjectAt(path, errs: errs)
 	_ = frontEnd(p, makesProgram: false, errs: errs)
 	ast.locateAllErrors(p.modules, errs: errs)
-	if errs.count() == 0 'none'
-		panic("{path}: expected {code}, got none")
-	end 'none'
+	if errs.count() == 0 then panic("{path}: expected {code}, got none")
 	if errs[0].code != code or errs[0].line != line or errs[0].col != col 'where'
 		panic("{path}: expected {code} at {line}:{col}, got {errs[0].format()}")
 	end 'where'

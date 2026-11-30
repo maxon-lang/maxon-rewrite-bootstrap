@@ -80,9 +80,7 @@ export type Checked
 	// add takes in the product of the check of the next module, in module order.
 	export function add(mutates self, consumes made ModuleChecked)
 		var held = made
-		if held.entry != ast.noFunc 'entry'
-			entry = held.entry
-		end 'entry'
+		if held.entry != ast.noFunc then entry = held.entry
 		functions.push(exchange(held.functions, value: ast.FuncIDList.create(0)))
 		callers.push(exchange(held.callers, value: ast.FuncIDList.create(0)))
 	end 'add'
@@ -109,12 +107,8 @@ end 'startModule'
 
 // entryRoleOf is what the declare of the module does about the program's entry function, which plan decided.
 export function entryRoleOf(plan EntryPlan, p ast.Project, modIdx Count) returns EntryRole
-	if not mayHoldEntry(plan, p: p, modIdx: modIdx) or not declaresEntry(p, modIdx: modIdx) 'none'
-		return EntryRole.none
-	end 'none'
-	if isModule(plan.module, modIdx: modIdx) 'entry'
-		return EntryRole.entry
-	end 'entry'
+	if not mayHoldEntry(plan, p: p, modIdx: modIdx) or not declaresEntry(p, modIdx: modIdx) then return EntryRole.none
+	if isModule(plan.module, modIdx: modIdx) then return EntryRole.entry
 	return EntryRole.second
 end 'entryRoleOf'
 
@@ -122,23 +116,17 @@ end 'entryRoleOf'
 function withoutTests(p ast.Project, ms ast.ModuleState, consumes functions ast.FuncIDList) returns ast.FuncIDList
 	var kept = ast.FuncIDList.create(0)
 	for i in 0 upto functions.count() 'each'
-		if not ast.funcEntry(ms.funcs, funcReads: p.funcs, f: functions[i]).isTest 'program'
-			kept.push(functions[i])
-		end 'program'
+		if not ast.funcEntry(ms.funcs, funcReads: p.funcs, f: functions[i]).isTest then kept.push(functions[i])
 	end 'each'
 	return kept
 end 'withoutTests'
 
 // withBodies is functions but those whose body a syntax error refused, which the check read nothing of.
 function withBodies(p ast.Project, ms ast.ModuleState, functions ast.FuncIDList) returns ast.FuncIDList
-	if ms.tree().refusedBodies.count() == 0 'whole'
-		return functions.clone()
-	end 'whole'
+	if ms.tree().refusedBodies.count() == 0 then return functions.clone()
 	var kept = ast.FuncIDList.create(0)
 	for f in functions 'each'
-		if not ms.tree().refusesBody(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: f).nodeID) 'read'
-			kept.push(f)
-		end 'read'
+		if not ms.tree().refusesBody(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: f).nodeID) then kept.push(f)
 	end 'each'
 	return kept
 end 'withBodies'
@@ -164,9 +152,7 @@ end 'endModule'
 
 // entryOf is the program's entry function where the module's declare found it, and none elsewhere.
 export function entryOf(state ModuleState) returns ast.FuncID
-	if state.entryRole == EntryRole.entry 'entry'
-		return state.entry
-	end 'entry'
+	if state.entryRole == EntryRole.entry then return state.entry
 	return ast.noFunc
 end 'entryOf'
 
@@ -174,9 +160,7 @@ end 'entryOf'
 function testsAmong(p ast.Project, ms ast.ModuleState, functions ast.FuncIDList) returns ast.FuncIDList
 	var tests = ast.FuncIDList.create(0)
 	for i in 0 upto functions.count() 'each'
-		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: functions[i]).isTest 'test'
-			tests.push(functions[i])
-		end 'test'
+		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: functions[i]).isTest then tests.push(functions[i])
 	end 'each'
 	return tests
 end 'testsAmong'
@@ -203,9 +187,7 @@ end 'moduleDeclare'
 // projectEntry is the part of the declare that is of no one module: the error of a program in which no module declares the
 // entry function.
 export function projectEntry(plan EntryPlan, mutates errs diag.ErrorList)
-	if plan.missing 'missing'
-		reportNoEntry(errs)
-	end 'missing'
+	if plan.missing then reportNoEntry(errs)
 end 'projectEntry'
 
 // firstEntryModule is the module whose entry function comes first in the order of the program's files, or none where no module
@@ -216,9 +198,7 @@ function firstEntryModule(plan EntryPlan, p ast.Project, order ModuleOrder) retu
 	var firstOrder = ""
 	for i in 0 upto order.count() 'each'
 		let m = ast.modIndex(order[i])
-		if not mayHoldEntry(plan, p: p, modIdx: m) or not declaresEntry(p, modIdx: m) 'noEntry'
-			continue 'each'
-		end 'noEntry'
+		if not mayHoldEntry(plan, p: p, modIdx: m) or not declaresEntry(p, modIdx: m) then continue 'each'
 		let order = entryOrder(p, modIdx: m)
 		if not found or diag.stringLess(order, b: firstOrder) 'earlier'
 			first = m
@@ -226,9 +206,7 @@ function firstEntryModule(plan EntryPlan, p ast.Project, order ModuleOrder) retu
 			found = true
 		end 'earlier'
 	end 'each'
-	if found 'some'
-		return table.Option.some(first)
-	end 'some'
+	if found then return table.Option.some(first)
 	return table.Option.none
 end 'firstEntryModule'
 
@@ -247,9 +225,7 @@ end 'mayHoldEntry'
 
 function holdsAnEntryModule(plan EntryPlan, p ast.Project, order ModuleOrder) returns bool
 	for i in 0 upto order.count() 'each'
-		if mayHoldEntry(plan, p: p, modIdx: ast.modIndex(order[i])) 'may'
-			return true
-		end 'may'
+		if mayHoldEntry(plan, p: p, modIdx: ast.modIndex(order[i])) then return true
 	end 'each'
 	return false
 end 'holdsAnEntryModule'
@@ -316,7 +292,5 @@ export function moduleVerify(mutates state ModuleState, p ast.Project, failedBef
 	if not failedBefore and not failedSince(errs, mark: mark) 'ownership'
 		checkOwnership(state.checker, p: p, ms: state.unit, functions: functions, errs: errs)
 	end 'ownership'
-	if not failedBefore and not failedSince(errs, mark: mark) 'needless'
-		errs.append(needless)
-	end 'needless'
+	if not failedBefore and not failedSince(errs, mark: mark) then errs.append(needless)
 end 'moduleVerify'

@@ -111,9 +111,7 @@ export type Hasher
 		word = word or ((byte as Word64) shl shift)
 		shift = shift + bitsPerByte
 		length = length + 1
-		if shift == 64 'full'
-			self.take()
-		end 'full'
+		if shift == 64 then self.take()
 	end 'addByte'
 
 	// addCount adds a count as its eight bytes, the low first.
@@ -192,9 +190,7 @@ export type Hasher
 
 	export function digest() returns Digest
 		var held = Hasher{a: a, b: b, word: word, shift: shift, length: length}
-		if held.shift != 0 'partial'
-			held.take()
-		end 'partial'
+		if held.shift != 0 then held.take()
 		return Digest.make(finish64(held.a xor (length * prime5)), lo: finish64(held.b + length * prime1))
 	end 'digest'
 end 'Hasher'

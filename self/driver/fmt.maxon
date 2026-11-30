@@ -27,9 +27,7 @@ end 'endsWithText'
 function holdsText(text String, needle String) returns bool
 	let length = text.byteLength()
 	let width = needle.byteLength()
-	if width > length 'short'
-		return false
-	end 'short'
+	if width > length then return false
 	let last = length - width
 	for at in 0 upto increment(last) 'starts'
 		if text.byteAt(at) == needle.byteAt(0 as Count) and text.sliceBytes(at, endPos: try at + width otherwise length) == needle 'found'
@@ -42,9 +40,7 @@ end 'holdsText'
 function expectsLayoutError(text String) returns bool
 	let codes = layoutErrorCodes()
 	for i in 0 upto codes.count() 'each'
-		if holdsText(text, needle: "{expectErrorPrefix} {codes[i]}") 'expected'
-			return true
-		end 'expected'
+		if holdsText(text, needle: "{expectErrorPrefix} {codes[i]}") then return true
 	end 'each'
 	return false
 end 'expectsLayoutError'
@@ -70,9 +66,7 @@ end 'collectSourceFiles'
 
 function collectSourceFilesBelow(path String, mutates files ast.StringList, isRoot bool)
 	if project.isDirectoryPath(path) 'directory'
-		if not isRoot and project.holdsIgnoreMarker(path) 'ignored'
-			return
-		end 'ignored'
+		if not isRoot and project.holdsIgnoreMarker(path) then return
 		let dir = try FilePath.from(path) otherwise panic("fmt: {path} is not a path")
 		let listed = try Directory.list(dir) otherwise panic("fmt: cannot list {path}")
 		for i in 0 upto listed.count() 'each'
@@ -85,9 +79,7 @@ end 'collectSourceFilesBelow'
 
 // isReadable is whether path names a directory, or a file that can be read.
 function isReadable(path String) returns bool
-	if project.isDirectoryPath(path) 'directory'
-		return true
-	end 'directory'
+	if project.isDirectoryPath(path) then return true
 	return match consumes project.readTextFile(path) 'read'
 		some(text) gives true
 		none gives false
@@ -110,9 +102,7 @@ end 'collectSourceFilesOf'
 
 function containsPath(paths ast.StringList, path String) returns bool
 	for i in 0 upto paths.count() 'each'
-		if paths[i] == path 'same'
-			return true
-		end 'same'
+		if paths[i] == path then return true
 	end 'each'
 	return false
 end 'containsPath'
@@ -141,9 +131,7 @@ end 'formatCommand'
 // error.
 function formatFiles(paths ast.StringList, check bool) returns ExitCode
 	var files = ast.StringList.create(0)
-	if not collectSourceFilesOf(paths, files: files) 'unreadable'
-		return diagnosticsExitCode
-	end 'unreadable'
+	if not collectSourceFilesOf(paths, files: files) then return diagnosticsExitCode
 	var changed = 0 as Count
 	var refused = 0 as Count
 	var layoutTests = 0 as Count
@@ -176,9 +164,7 @@ function formatFiles(paths ast.StringList, check bool) returns ExitCode
 				continue 'files'
 			end 'refusal'
 		end 'maxon'
-		if formatted == text 'same'
-			continue 'files'
-		end 'same'
+		if formatted == text then continue 'files'
 		changed = increment(changed)
 		if check 'listed'
 			print("not formatted  {path}\n")
@@ -188,12 +174,8 @@ function formatFiles(paths ast.StringList, check bool) returns ExitCode
 		print("formatted  {path}\n")
 	end 'files'
 	var verb = "formatted"
-	if check 'checking'
-		verb = "not formatted"
-	end 'checking'
+	if check then verb = "not formatted"
 	print("{changed} files {verb}, {refused} left alone because they do not parse, {layoutTests} skipped because they test the layout rules\n")
-	if failed or (check and changed > 0) 'failure'
-		return diagnosticsExitCode
-	end 'failure'
+	if failed or (check and changed > 0) then return diagnosticsExitCode
 	return 0
 end 'formatFiles'

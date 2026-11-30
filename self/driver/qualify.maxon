@@ -75,16 +75,12 @@ function loadedQualifications(mutates p ast.Project, first Count) returns Projec
 	resolve.resolveFrom(p, first: first, errs: ignored)
 	let ofLibrary = p.modules[ast.modIndex(p.rootModule)].isLibrary
 	for m in first upto p.modules.count() 'modules'
-		if p.modules[m].isLibrary and not ofLibrary 'library'
-			continue 'modules'
-		end 'library'
+		if p.modules[m].isLibrary and not ofLibrary then continue 'modules'
 		for i in 0 upto p.resolutions[m].unbound.count() 'names'
 			let name = p.resolutions[m].unbound[i].name.clone()
 			let offset = p.resolutions[m].unbound[i].offset
 			let owner = ast.owningModule(p.modules, m: p.modules[m].id, name: name)
-			if not owner.declared 'ours'
-				continue 'names'
-			end 'ours'
+			if not owner.declared then continue 'names'
 			if owner.qualifier == "" 'ambiguous'
 				let place = ast.locateModuleOffset(p.modules[m], offset: offset)
 				result.unplaced.push("{place.file}:{place.line}:{place.col}: '{name}' is declared by more than one module")
@@ -127,9 +123,7 @@ function applyQualifications(file String, items Qualifications) returns bool
 	var out = ByteArray.create(0)
 	var at = 0 as Count
 	for i in 0 upto sorted.count() 'each'
-		if i > 0 and sorted[i - 1].offset == sorted[i].offset 'same'
-			continue 'each'
-		end 'same'
+		if i > 0 and sorted[i - 1].offset == sorted[i].offset then continue 'each'
 		out.append(text.sliceBytes(at, endPos: sorted[i].offset).toByteArray())
 		out.append("{sorted[i].qualifier}.".toByteArray())
 		at = sorted[i].offset

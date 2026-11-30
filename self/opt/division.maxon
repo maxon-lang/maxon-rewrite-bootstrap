@@ -59,16 +59,12 @@ end 'Magic'
 
 // magnitudeOf is |c| as unsigned bits: i64.min's is 2^63.
 function magnitudeOf(c ir.Word) returns Count
-	if c >= 0 'positive'
-		return c as Count
-	end 'positive'
+	if c >= 0 then return c as Count
 	return ir.wrapSub(0, b: ir.bitsOfWord(c))
 end 'magnitudeOf'
 
 function isPowerOfTwoBits(m Count) returns bool
-	if m == 0 'zero'
-		return false
-	end 'zero'
+	if m == 0 then return false
 	return (m and (m - 1)) == 0
 end 'isPowerOfTwoBits'
 
@@ -170,9 +166,7 @@ end 'signedMultiplierWraps'
 // unsignedReduces is whether an unsigned division by c is a multiply: c is from 3 to 2^63 - 1 and no power of two. A c
 // of 2^63 or more, which a signed word holds as a negative number, goes into a dividend once or not at all.
 function unsignedReduces(c ir.Word) returns bool
-	if c < 0 'pastSigned'
-		return false
-	end 'pastSigned'
+	if c < 0 then return false
 	let m = c as Count
 	return m >= smallestReduced and not isPowerOfTwoBits(m)
 end 'unsignedReduces'

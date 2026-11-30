@@ -26,16 +26,12 @@ end 'parsedWords'
 // addForeignMembers adds the exported members and typealiases of an extension of the module to words, unless it extends a
 // type that the module declares.
 function addForeignMembers(mutates words ast.StringList, module ast.Module, extension ast.ExtensionDecl)
-	if module.names.has(ast.extensionOwnerName(module.tree, xd: extension)) 'own'
-		return
-	end 'own'
+	if module.names.has(ast.extensionOwnerName(module.tree, xd: extension)) then return
 	for name in ast.Decl.extensionDecl(extension.clone()).memberNames() 'names'
 		words.push(name.clone())
 	end 'names'
 	for alias in extension.aliases 'aliases'
-		if ast.visibilityOf(alias.visibility) != ast.Visibility.unexported 'seen'
-			words.push(alias.name.clone())
-		end 'seen'
+		if ast.visibilityOf(alias.visibility) != ast.Visibility.unexported then words.push(alias.name.clone())
 	end 'aliases'
 end 'addForeignMembers'
 
@@ -61,38 +57,28 @@ test 'the scan of the library finds every word that its parse declares'
 	var report = ""
 	var scanned = 0 as Count
 	for module in p.modules 'modules'
-		if not module.isLibrary 'program'
-			continue 'modules'
-		end 'program'
+		if not module.isLibrary then continue 'modules'
 		let scan = project.scanModule(module.filePaths, heads: heads, memory: project.SourceFiles.create(0))
 		let found = wordSetOf(scan.words())
 		let wanted = parsedWords(module)
 		let wantedSet = wordSetOf(wanted)
 		let isBranched = holdsBranch(module)
 		for word in wanted 'missing'
-			if not found.has(word) 'missed'
-				report = "{report}{module.path} misses {word}\n"
-			end 'missed'
+			if not found.has(word) then report = "{report}{module.path} misses {word}\n"
 		end 'missing'
 		for word in scan.words() 'extra'
-			if not wantedSet.has(word) and not isBranched 'extras'
-				report = "{report}{module.path} adds {word}\n"
-			end 'extras'
+			if not wantedSet.has(word) and not isBranched then report = "{report}{module.path} adds {word}\n"
 		end 'extra'
 		scanned = scanned + 1
 	end 'modules'
-	if scanned == 0 or report != "" 'differs'
-		panic("the scan of {scanned} modules differs from the parse:\n{report}")
-	end 'differs'
+	if scanned == 0 or report != "" then panic("the scan of {scanned} modules differs from the parse:\n{report}")
 end 'the scan of the library finds every word that its parse declares'
 
 // isPlainName is whether a key of a module's names is a name that a program may write, which a nested typealias's or static
 // let's key, `Owner.name`, is not.
 function isPlainName(key String) returns bool
 	for i in 0 upto key.byteLength() 'bytes'
-		if not ast.isIdentByte(key.byteAt(i)) 'other'
-			return false
-		end 'other'
+		if not ast.isIdentByte(key.byteAt(i)) then return false
 	end 'bytes'
 	return true
 end 'isPlainName'
@@ -105,9 +91,7 @@ function holdsBranch(module ast.Module) returns bool
 			some(held) gives held
 			none gives ""
 		end 'read'
-		if text.contains("#if") 'holds'
-			return true
-		end 'holds'
+		if text.contains("#if") then return true
 	end 'files'
 	return false
 end 'holdsBranch'
@@ -149,22 +133,16 @@ function compileWithLibrary(files project.SourceFiles) returns diag.ErrorList
 	var p = projectFor(options)
 	project.discoverFilesInto(p, rootPath: fixtureProgram, files: files, errs: errs)
 	project.addLibraryFiles(p, dir: fixtureLibrary, files: files, errs: errs)
-	if not p.library.isSome() 'library'
-		panic("the fixture library is not the library of the project")
-	end 'library'
+	if not p.library.isSome() then panic("the fixture library is not the library of the project")
 	_ = compileDiscovered(p, memory: files, first: 0, ready: noReadyUnits(), output: "", options: options, errs: errs)
 	return errs
 end 'compileWithLibrary'
 
 // expectErrorsOnlyIn fails unless errs holds an error and every one is in the file called name.
 function expectErrorsOnlyIn(errs diag.ErrorList, name String, what String)
-	if errs.count() == 0 'none'
-		panic("{what}: the library module with the error was not parsed")
-	end 'none'
+	if errs.count() == 0 then panic("{what}: the library module with the error was not parsed")
 	for e in errs 'errors'
-		if not project.endsWithText(e.file, suffix: name) 'elsewhere'
-			panic("{what}: unexpected error {e.format()}")
-		end 'elsewhere'
+		if not project.endsWithText(e.file, suffix: name) then panic("{what}: unexpected error {e.format()}")
 	end 'errors'
 end 'expectErrorsOnlyIn'
 
@@ -219,9 +197,7 @@ function reachedLibraryOf(files project.SourceFiles) returns String
 	end 'failed'
 	var reached = ""
 	for module in p.modules 'modules'
-		if module.isLibrary and module.decls.count() > 0 'parsed'
-			reached = "{reached} {module.path}"
-		end 'parsed'
+		if module.isLibrary and module.decls.count() > 0 then reached = "{reached} {module.path}"
 	end 'modules'
 	return reached
 end 'reachedLibraryOf'
@@ -231,7 +207,5 @@ test 'a small program reaches the library modules that its code names and no mor
 	files.push(fixtureFile(project.joinPath(fixtureProgram, name: "main.maxon"), text: "function main() returns ExitCode\n\tvar pieces = \"pear fig apple\".split(\" \")\n\tpieces.sort()\n\t// Map, sleep\n\tlet note = \"Random Console sha256 HeapStats\"\n\tprint(\"\{pieces.count()\} \{note\}\\n\")\n\treturn 0\nend 'main'\n"))
 	let reached = reachedLibraryOf(files)
 	let expected = " stdlib._helpers stdlib.collections.array stdlib.core stdlib.text.string"
-	if reached != expected 'differs'
-		panic("the program reaches{reached}, not{expected}")
-	end 'differs'
+	if reached != expected then panic("the program reaches{reached}, not{expected}")
 end 'a small program reaches the library modules that its code names and no more'

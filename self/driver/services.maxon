@@ -56,9 +56,7 @@ function reachesAll(mask Count, n Count) returns bool
 	while next < reached.count() 'walk'
 		let from = reached[next]
 		for to in 0 upto n 'edges'
-			if hasEdge(mask, a: from, b: to) and not reached.contains(to) 'new'
-				reached.push(to)
-			end 'new'
+			if hasEdge(mask, a: from, b: to) and not reached.contains(to) then reached.push(to)
 		end 'edges'
 		next = next + 1
 	end 'walk'
@@ -146,9 +144,7 @@ function sendGraphs() returns SendGraphs
 					mask = try mask + edges[i] otherwise panic("fuzz: a mask past a word")
 				end 'in'
 			end 'edges'
-			if reachesAll(mask, n: n) and isLeast(mask, orders: orders) 'kept'
-				out.push(SendGraph.make(n, mask: mask))
-			end 'kept'
+			if reachesAll(mask, n: n) and isLeast(mask, orders: orders) then out.push(SendGraph.make(n, mask: mask))
 		end 'graphs'
 	end 'sizes'
 	return out
@@ -156,9 +152,7 @@ end 'sendGraphs'
 
 function isLeast(mask Count, orders Orders) returns bool
 	for i in 0 upto orders.count() 'orders'
-		if renamed(mask, order: orders[i]) < mask 'smaller'
-			return false
-		end 'smaller'
+		if renamed(mask, order: orders[i]) < mask then return false
 	end 'orders'
 	return true
 end 'isLeast'
@@ -198,9 +192,7 @@ function servicesLane(options FuzzOptions, program String) returns ExitCode
 			let out = interp.run(p, modules: generated.modules, entry: generated.entry, stepLimit: laneStepLimit, deadlineMs: interp.noDeadlineMs, workingDirectory: inheritedDirectory, seed: interp.seedOf(seed), wantFrees: false, races: true, stdin: input)
 			if out.violations.count() > 0 or out.timedOut or out.exitCode != 0 'failed'
 				var report = "exit {out.exitCode}"
-				if out.timedOut 'timedOut'
-					report = "a timeout"
-				end 'timedOut'
+				if out.timedOut then report = "a timeout"
 				for i in 0 upto out.violations.count() 'each'
 					report = "{report}\n{out.violations[i]}"
 				end 'each'

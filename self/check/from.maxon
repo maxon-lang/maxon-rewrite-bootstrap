@@ -18,16 +18,12 @@ function checkFromExpr(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	if ms.tree().kindOf(head) == ast.NodeKind.nameExpr 'name'
 		let mark = errs.count()
 		ty = typeNamed(c, p: p, ms: ms, name: head, errs: errs)
-		if failedSince(errs, mark: mark) 'failed'
-			return ast.noType
-		end 'failed'
+		if failedSince(errs, mark: mark) then return ast.noType
 	end 'name'
 	if ty == ast.noType 'unnamed'
 		let mark = errs.count()
 		_ = checkExpr(c, p: p, ms: ms, e: head, errs: errs)
-		if failedSince(errs, mark: mark) 'undefined'
-			return ast.noType
-		end 'undefined'
+		if failedSince(errs, mark: mark) then return ast.noType
 		failAt(c, p: p, ms: ms, node: head, code: diag.errUnknownType, msg: "'{placeText(ms.tree(), e: head)}' names no type: 'from' follows the name of the type that is written from the value", errs: errs)
 		return ast.noType
 	end 'unnamed'
@@ -57,16 +53,10 @@ function checkFromCollection(mutates c Checker, p ast.Project, mutates ms ast.Mo
 	end 'fixed'
 	let bare = ast.typeEntry(ms.types, reads: p.types, t: ty).typeParams.count() > 0
 	var want = ast.noType
-	if not bare 'stated'
-		want = ty
-	end 'stated'
+	if not bare then want = ty
 	let literal = checkExpecting(c, p: p, ms: ms, e: value, want: want, errs: errs)
-	if literal == ast.noType 'failed'
-		return ast.noType
-	end 'failed'
-	if not bare 'given'
-		return ty
-	end 'given'
+	if literal == ast.noType then return ast.noType
+	if not bare then return ty
 	var args = ast.TypeIDList.create(0)
 	let element = ast.typeArgAt(ms.types, reads: p.types, t: literal, index: 0)
 	args.push(element if ast.originOf(ms.types, reads: p.types, t: ty) == p.builtins.arrayOrigin else growableElement(p, ms: ms, element: element))
@@ -95,9 +85,7 @@ function checkFromFixedArray(mutates c Checker, p ast.Project, mutates ms ast.Mo
 		want = instantiateGeneric(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: e), orig: arrayOrigin, args: args, errs: errs)
 	end 'stated'
 	let literal = checkExpecting(c, p: p, ms: ms, e: value, want: want, errs: errs)
-	if literal == ast.noType 'failed'
-		return ast.noType
-	end 'failed'
+	if literal == ast.noType then return ast.noType
 	let written = ms.tree().listLen(ast.collectionLitExprElemsRef(ms.tree(), id: value)) as Count
 	if ast.statesCount(ms.types, reads: p.types, t: ty) 'counted'
 		let count = ast.statedCount(ms.types, reads: p.types, t: ty)
@@ -112,9 +100,7 @@ function checkFromFixedArray(mutates c Checker, p ast.Project, mutates ms ast.Mo
 		var args = ast.TypeIDList.create(0)
 		args.push(ast.typeArgAt(ms.types, reads: p.types, t: literal, index: 0))
 		unsized = instantiateGeneric(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: e), orig: ty, args: args, errs: errs)
-		if unsized == ast.noType 'badElement'
-			return ast.noType
-		end 'badElement'
+		if unsized == ast.noType then return ast.noType
 	end 'bare'
 	return ast.countedType(ms.types, reads: p.types, unsized: unsized, count: written)
 end 'checkFromFixedArray'
@@ -124,9 +110,7 @@ end 'checkFromFixedArray'
 function conformedNamed(p ast.Project, ms ast.ModuleState, t ast.TypeID, name String) returns ast.TypeID
 	let conforms = ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: t)).conforms)
 	for i in 0 upto conforms.count() 'each'
-		if ast.typeEntry(ms.types, reads: p.types, t: conforms[i]).name == name 'named'
-			return conforms[i]
-		end 'named'
+		if ast.typeEntry(ms.types, reads: p.types, t: conforms[i]).name == name then return conforms[i]
 	end 'each'
 	return ast.noType
 end 'conformedNamed'
@@ -165,9 +149,7 @@ function checkFromArrayLiteral(mutates c Checker, p ast.Project, mutates ms ast.
 	var made = ty
 	var args = ast.cloneTypeArgs(ast.typeArgsOf(ms.types, reads: p.types, t: ty))
 	if ast.typeEntry(ms.types, reads: p.types, t: ty).typeParams.count() > 0 'bare'
-		if checkExpecting(c, p: p, ms: ms, e: value, want: ast.noType, errs: errs) == ast.noType 'badLiteral'
-			return ast.noType
-		end 'badLiteral'
+		if checkExpecting(c, p: p, ms: ms, e: value, want: ast.noType, errs: errs) == ast.noType then return ast.noType
 		args = openArgs(generics.count())
 		let element = growableElement(p, ms: ms, element: ast.typeArgAt(ms.types, reads: p.types, t: ast.nodeType(c.typing, node: value), index: 0))
 		match consumes indexOfType(generics, t: ast.typeArgAt(ms.types, reads: p.types, t: declared, index: 0)) 'elementParam'
@@ -176,13 +158,9 @@ function checkFromArrayLiteral(mutates c Checker, p ast.Project, mutates ms ast.
 		end 'elementParam'
 		let mark = errs.count()
 		args = inferRest(c, p: p, ms: ms, node: e, callee: "{name}.{initName}", params: generics, args: args, spans: openArgs(generics.count()), result: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: init).retTy, code: diag.errCannotInfer, cause: diag.ErrorCause.none, errs: errs)
-		if failedSince(errs, mark: mark) 'cannotInfer'
-			return ast.noType
-		end 'cannotInfer'
+		if failedSince(errs, mark: mark) then return ast.noType
 		made = instantiateGeneric(c, p: p, ms: ms, off: off, orig: ty, args: args, errs: errs)
-		if made == ast.noType 'refused'
-			return ast.noType
-		end 'refused'
+		if made == ast.noType then return ast.noType
 	end 'bare'
 	let given = applySpecs(p, ms: ms, specs: specs, params: generics, args: args)
 	let conformance = conformanceTo(p, ms: ms, t: made, iface: ast.originOf(ms.types, reads: p.types, t: declared))
@@ -193,9 +171,7 @@ function checkFromArrayLiteral(mutates c Checker, p ast.Project, mutates ms ast.
 		failAt(c, p: p, ms: ms, node: head, code: diag.errTypeMismatch, msg: "'{name}.{initName}' takes '{nameOfType(p, ms: ms, t: given[0].ty)}', where 'implements {arrayLiteralInterface}' states '{nameOfType(p, ms: ms, t: want)}'", errs: errs)
 		return ast.noType
 	end 'otherElement'
-	if checkExpecting(c, p: p, ms: ms, e: value, want: want, errs: errs) == ast.noType 'badElement'
-		return ast.noType
-	end 'badElement'
+	if checkExpecting(c, p: p, ms: ms, e: value, want: want, errs: errs) == ast.noType then return ast.noType
 	recordInitCall(c, p: p, ms: ms, e: e, init: init, args: args, specs: given, value: value)
 	return made
 end 'checkFromArrayLiteral'
@@ -252,9 +228,7 @@ function checkFromString(mutates c Checker, p ast.Project, mutates ms ast.Module
 		return ast.noType
 	end 'borrowed'
 	let stringTy = p.builtins.stringTy
-	if checkExpecting(c, p: p, ms: ms, e: value, want: stringTy, errs: errs) == ast.noType 'failed'
-		return ast.noType
-	end 'failed'
+	if checkExpecting(c, p: p, ms: ms, e: value, want: stringTy, errs: errs) == ast.noType then return ast.noType
 	let specs = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: init).params.clone()
 	recordInitCall(c, p: p, ms: ms, e: e, init: init, args: ast.TypeIDList.create(0), specs: specs, value: value)
 	return ty

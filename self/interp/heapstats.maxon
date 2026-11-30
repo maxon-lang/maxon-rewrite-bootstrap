@@ -41,9 +41,7 @@ end 'objectsMade'
 function objectsFreed(vm Vm) returns Count
 	var freed = 0 as Count
 	for i in 0 upto vm.h.oFreed.count() 'objects'
-		if vm.h.oFreed[i] 'freed'
-			freed = freed + 1
-		end 'freed'
+		if vm.h.oFreed[i] then freed = freed + 1
 	end 'objects'
 	return freed
 end 'objectsFreed'

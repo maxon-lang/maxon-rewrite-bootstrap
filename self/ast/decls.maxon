@@ -25,14 +25,10 @@ end 'DeclRef'
 function methodNamesOf(xd ExtensionDecl) returns StringList
 	var names = StringList.create(0)
 	for method in xd.methods 'methods'
-		if visibilityOf(method.visibility) != Visibility.unexported 'seen'
-			names.push(method.name.clone())
-		end 'seen'
+		if visibilityOf(method.visibility) != Visibility.unexported then names.push(method.name.clone())
 	end 'methods'
 	for member in xd.statics 'statics'
-		if visibilityOf(member.visibility) != Visibility.unexported 'seen'
-			names.push(member.name.clone())
-		end 'seen'
+		if visibilityOf(member.visibility) != Visibility.unexported then names.push(member.name.clone())
 	end 'statics'
 	return names
 end 'methodNamesOf'
@@ -46,9 +42,7 @@ end 'typeDeclKeyword'
 function typeMethodNamesOf(td TypeDecl) returns StringList
 	var names = StringList.create(0)
 	for method in td.methods 'methods'
-		if visibilityOf(method.visibility) != Visibility.unexported 'seen'
-			names.push(method.name.clone())
-		end 'seen'
+		if visibilityOf(method.visibility) != Visibility.unexported then names.push(method.name.clone())
 	end 'methods'
 	return names
 end 'typeMethodNamesOf'
@@ -253,15 +247,9 @@ export enum Visibility
 end 'Visibility'
 
 export function visibilityOf(modifier String) returns Visibility
-	if modifier == "" 'none'
-		return Visibility.unexported
-	end 'none'
-	if modifier == "export" 'exp'
-		return Visibility.exported
-	end 'exp'
-	if modifier == "public" 'pub'
-		return Visibility.everyone
-	end 'pub'
+	if modifier == "" then return Visibility.unexported
+	if modifier == "export" then return Visibility.exported
+	if modifier == "public" then return Visibility.everyone
 	panic("'{modifier}' is not a visibility modifier")
 end 'visibilityOf'
 
@@ -288,18 +276,14 @@ export function parentPath(path String) returns borrowed String
 	var i = path.byteLength()
 	while i > 0 'back'
 		i = i - 1
-		if path.byteAt(i) == 46 'dot'
-			return path.sliceBytes(0 as Count, endPos: i)
-		end 'dot'
+		if path.byteAt(i) == 46 then return path.sliceBytes(0 as Count, endPos: i)
 	end 'back'
 	return path.sliceBytes(0 as Count, endPos: 0 as Count)
 end 'parentPath'
 
 // isWithin is whether the module at path is the one at under or one under it.
 export function isWithin(path String, under String) returns bool
-	if under == "" or path == under 'same'
-		return true
-	end 'same'
+	if under == "" or path == under then return true
 	let n = under.byteLength()
 	return path.byteLength() > n and path.byteAt(n) == 46 and path.sliceBytes(0 as Count, endPos: n) == under
 end 'isWithin'
@@ -347,9 +331,7 @@ export type FileSpan
 		var lineStarts = LineStarts.create(0)
 		lineStarts.push(start as Count)
 		for pos in start as Count upto endOff as Count 'bytes'
-			if text.byteAt(pos) == newlineByte 'newline'
-				lineStarts.push(pos + 1)
-			end 'newline'
+			if text.byteAt(pos) == newlineByte then lineStarts.push(pos + 1)
 		end 'bytes'
 		return FileSpan{path: path, start: start, endOff: endOff, lineStarts: lineStarts}
 	end 'make'
@@ -390,9 +372,7 @@ export type LibraryLeaves
 	// find is the module that the last name names, when one module has it.
 	export function find(name String) returns table.Option with diag.ModuleID
 		for leaf in leaves 'each'
-			if leaf.name == name 'hit'
-				return table.Option.some(leaf.id)
-			end 'hit'
+			if leaf.name == name then return table.Option.some(leaf.id)
 		end 'each'
 		return table.Option.none
 	end 'find'
@@ -400,9 +380,7 @@ export type LibraryLeaves
 	// clashes is whether more than one module has the last name.
 	export function clashes(name String) returns bool
 		for clash in clashing 'each'
-			if clash == name 'hit'
-				return true
-			end 'hit'
+			if clash == name then return true
 		end 'each'
 		return false
 	end 'clashes'
@@ -452,30 +430,22 @@ export type Module
 	end 'new'
 
 	export function display() returns String
-		if id == diag.stdlibID 'std'
-			return "<stdlib>"
-		end 'std'
-		if path == "" 'rt'
-			return "root module"
-		end 'rt'
+		if id == diag.stdlibID then return "<stdlib>"
+		if path == "" then return "root module"
 		return path.clone()
 	end 'display'
 
 	// isQualifierRoot is whether the module is the root that its qualified names start from, which `export` names: the
 	// project's root, or the library's, which holds no file.
 	export function isQualifierRoot() returns bool
-		if isLibrary 'library'
-			return path == stdlibQualifier
-		end 'library'
+		if isLibrary then return path == stdlibQualifier
 		return path == ""
 	end 'isQualifierRoot'
 
 	// stageInLibrary puts a module of the program in the library tier, in the library module at the path module or in the
 	// library's root where it is "" (stagedInLibrary, stagedModule); a module of the library stays as it is.
 	export function stageInLibrary(mutates self, module String)
-		if isLibrary 'library'
-			return
-		end 'library'
+		if isLibrary then return
 		stagedInLibrary = true
 		stagedModule = module.clone()
 	end 'stageInLibrary'
@@ -487,9 +457,7 @@ export type Module
 
 	export function findChild(name String) returns table.Option with diag.ModuleID
 		for i in 0 upto childNames.count() 'each'
-			if childNames[i] == name 'hit'
-				return table.Option.some(childIDs[i])
-			end 'hit'
+			if childNames[i] == name then return table.Option.some(childIDs[i])
 		end 'each'
 		return table.Option.none
 	end 'findChild'
@@ -558,9 +526,7 @@ export type ParsedModule
 	end 'appendRawDecl'
 
 	export function indexDecl(mutates self, ord DeclOrdinal) returns table.Option with DeclOrdinal
-		if decls[ord as Count].isExtension() 'extension'
-			return table.Option.none
-		end 'extension'
+		if decls[ord as Count].isExtension() then return table.Option.none
 		let n = decls[ord as Count].name()
 		let prev = names.get(n)
 		match prev 'dup'
@@ -572,9 +538,7 @@ export type ParsedModule
 
 	export function declare(mutates self, consumes d Decl) returns bool
 		let n = d.name()
-		if names.has(n) 'dup'
-			return false
-		end 'dup'
+		if names.has(n) then return false
 		let ord = try decls.count() as DeclOrdinal otherwise panic("too many declarations")
 		names.insert(n, value: ord)
 		decls.push(d)

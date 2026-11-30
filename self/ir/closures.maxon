@@ -53,9 +53,7 @@ end 'functionValue'
 function captureRead(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, loc ast.LocalEntry) returns Reg
 	let closure = paramReg(l, index: 0, kind: IrKind.kindManaged)
 	var kind = IrKind.kindScalar
-	if loc.captureConv != ast.Convention.convMutates 'value'
-		kind = kindOf(l, p: p, ms: ms, t: loc.ty)
-	end 'value'
+	if loc.captureConv != ast.Convention.convMutates then kind = kindOf(l, p: p, ms: ms, t: loc.ty)
 	let d = newReg(l, kind: kind)
 	emit(l, i: newLoadField(d, obj: closure, offset: captureOffset(loc)))
 	return d
@@ -75,8 +73,6 @@ function refAddress(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState
 		emit(l, i: newFieldAddr(d, obj: closure, offset: captureOffset(loc)))
 		return d
 	end 'owned'
-	if loc.isCapture 'captured'
-		return captureRead(l, p: p, ms: ms, loc: loc)
-	end 'captured'
+	if loc.isCapture then return captureRead(l, p: p, ms: ms, loc: loc)
 	return paramReg(l, index: loc.paramIndex, kind: IrKind.kindScalar)
 end 'refAddress'

@@ -1,18 +1,12 @@
 function assertKind(tokens Tokens, index Count, expected TokenKind, label String)
-	if index >= tokens.count() 'oob'
-		panic("{label}: expected token at {index}, only {tokens.count()} tokens")
-	end 'oob'
+	if index >= tokens.count() then panic("{label}: expected token at {index}, only {tokens.count()} tokens")
 	let got = tokens[index].kind
-	if got != expected 'mismatch'
-		panic("{label}: token {index} expected {expected.name}, got {got.name}")
-	end 'mismatch'
+	if got != expected then panic("{label}: token {index} expected {expected.name}, got {got.name}")
 end 'assertKind'
 
 function assertText(tokens Tokens, src String, index Count, expected String, label String)
 	let got = tokens[index].text(src)
-	if got != expected 'mismatch'
-		panic("{label}: token {index} expected '{expected}', got '{got}'")
-	end 'mismatch'
+	if got != expected then panic("{label}: token {index} expected '{expected}', got '{got}'")
 end 'assertText'
 
 function expectOk(src String, label String) returns Tokens
@@ -30,9 +24,7 @@ function expectError(src String, expectedMessage String, label String)
 end 'expectError'
 
 function checkErrorMessage(got String, expected String, label String)
-	if got != expected 'mismatch'
-		panic("{label}: expected error '{expected}', got '{got}'")
-	end 'mismatch'
+	if got != expected then panic("{label}: expected error '{expected}', got '{got}'")
 end 'checkErrorMessage'
 
 test 'program'
@@ -110,9 +102,7 @@ function endsWithMaxon(name String) returns bool
 	let suffix = ".maxon"
 	let sn = suffix.byteLength()
 	let n = name.byteLength()
-	if n <= sn 'short'
-		return false
-	end 'short'
+	if n <= sn then return false
 	let start = n - sn
 	return name.sliceBytes(start, endPos: n) == suffix
 end 'endsWithMaxon'
@@ -139,9 +129,7 @@ end 'parseDirTests'
 
 test 'parser'
 	let declCount = parseDirTests("self")
-	if declCount < 30 'few'
-		panic("expected >= 30 decls across self, got {declCount}")
-	end 'few'
+	if declCount < 30 then panic("expected >= 30 decls across self, got {declCount}")
 	let interpSrc = "function f(x Count) returns String\n\treturn \"a=\{x + 1\}b\\n\"\nend 'f'\n"
 	match parseSource(0 as diag.ModuleID, path: "interp.maxon", src: interpSrc) 'ir'
 		ok(m) then checkInterpAst(m)
@@ -160,16 +148,12 @@ end 'declarationsOf'
 
 test 'a file of blanks declares nothing'
 	for text in ["", "\n", "\n\n\n", "   \n", "\t \n\n", "// Test: x\n   \n\n"] 'each'
-		if declarationsOf(text) != 0 'declared'
-			panic("a file of blanks declared something")
-		end 'declared'
+		if declarationsOf(text) != 0 then panic("a file of blanks declared something")
 	end 'each'
 end 'a file of blanks declares nothing'
 
 function checkInterpAst(m ast.ParsedModule)
-	if m.decls.count() != 1 'cnt'
-		panic("expected 1 decl in interp test")
-	end 'cnt'
+	if m.decls.count() != 1 then panic("expected 1 decl in interp test")
 end 'checkInterpAst'
 
 // functionNameColumn is where the name of a function begins after its keyword, which is where a declaration is located.
@@ -189,9 +173,7 @@ test 'positions and diag'
 		err(e) then panic("unexpected parseModuleFiles error: {e[0].format()}")
 		recovered(_, e) then panic("a parse that does not recover recovered: {e[0].format()}")
 	end 'r'
-	if m.decls.count() != 2 'd2'
-		panic("expected 2 decls, got {m.decls.count()}")
-	end 'd2'
+	if m.decls.count() != 2 then panic("expected 2 decls, got {m.decls.count()}")
 	let d0Off = m.decls[0].offset(m.tree)
 	let d1Off = m.decls[1].offset(m.tree)
 	var made = ast.Module.new(0 as diag.ModuleID, path: "m", text: "", files: ast.FileSpanList.create(0))

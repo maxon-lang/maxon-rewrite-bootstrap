@@ -46,9 +46,7 @@ export type ModuleState
 
 	// tree is the module's tree as the task's stage reads it.
 	export function tree() returns borrowed Tree
-		if sharesTree 'shared'
-			return sharedTree
-		end 'shared'
+		if sharesTree then return sharedTree
 		return ownTree
 	end 'tree'
 
@@ -185,9 +183,7 @@ export function lendHome(mutates home ModuleHome, reads Project, lent Lent, phas
 	end 'lent'
 	ms.tables = exchange(home.tables, value: ModuleTables.lentOut())
 	ms.tables.phase = phase.ordinal
-	if lent == Lent.resolution 'resolution'
-		ms.resolution = thaw(home.resolution)
-	end 'resolution'
+	if lent == Lent.resolution then ms.resolution = thaw(home.resolution)
 	return ms
 end 'lendHome'
 
@@ -202,9 +198,7 @@ export function returnHome(mutates home ModuleHome, consumes ms ModuleState)
 	var funcs = exchange(held.funcs, value: FuncSlot.none())
 	endFuncSegment(funcs)
 	home.funcs = funcs
-	if held.lent == Lent.none 'none'
-		return
-	end 'none'
+	if held.lent == Lent.none then return
 	if held.lent == Lent.source 'source'
 		held.source.takeParsed(exchange(held.parsed, value: ParsedModule.new(held.module, text: "", files: FileSpanList.create(0))))
 		home.record = exchange(held.source, value: Module.new(held.module, path: "", text: "", files: FileSpanList.create(0)))
@@ -274,13 +268,9 @@ export function publish(home ModuleHome, segments Count) returns ModuleProducts
 	let module = home.module
 	let record = home.record.viewOf(share(home.record.tree), parsed: segments >= Phase.resolve.ordinal, viewTables: home.tables.viewOf(segments))
 	var resolution = freeze(Resolution.new(module))
-	if segments >= Phase.aliases.ordinal 'resolved'
-		resolution = share(home.resolution)
-	end 'resolved'
+	if segments >= Phase.aliases.ordinal then resolution = share(home.resolution)
 	var typing = freeze(Typing.new(module))
-	if segments >= Phase.lower.ordinal 'verified'
-		typing = share(home.typing)
-	end 'verified'
+	if segments >= Phase.lower.ordinal then typing = share(home.typing)
 	return ModuleProducts.make(segments, types: typeListsSeen(home.types, waited: segments), funcs: funcListsSeen(home.funcs, waited: segments), record: record, resolution: resolution, typing: typing)
 end 'publish'
 
@@ -309,9 +299,7 @@ export function viewFrom(base Project, first Count, products Array with frozen w
 	end 'earlier'
 	for k in 0 upto products.count() 'compiled'
 		var record = products[k].record.clone()
-		if moduleSlot(record.id) == held 'own'
-			record.tables = ModuleTables.lentOut()
-		end 'own'
+		if moduleSlot(record.id) == held then record.tables = ModuleTables.lentOut()
 		modules.push(record)
 		resolutions.push(share(products[k].resolution))
 		typings.push(share(products[k].typing))
@@ -333,9 +321,7 @@ end 'resolutionOf'
 // it names.
 export function nodeDecl(p Project, ms ModuleState, node Count) returns table.Option with DeclRef
 	let bound = p.resolutions[modIndex(ms.module)].decls.get(node)
-	if bound.isSome() 'bound'
-		return bound
-	end 'bound'
+	if bound.isSome() then return bound
 	return ms.tables.memberDecl(node)
 end 'nodeDecl'
 

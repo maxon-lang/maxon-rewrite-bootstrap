@@ -26,9 +26,7 @@ function commentStarts(text String, toks Tokens) returns Offsets
 	for i in 0 upto toks.count() 'tokens'
 		let begin = toks[i].start as Count
 		addSlashes(text, begin: at, until: begin, starts: starts)
-		if toks[i].endOffset() > at 'covers'
-			at = toks[i].endOffset()
-		end 'covers'
+		if toks[i].endOffset() > at then at = toks[i].endOffset()
 	end 'tokens'
 	addSlashes(text, begin: at, until: text.byteLength(), starts: starts)
 	return starts
@@ -37,9 +35,7 @@ end 'commentStarts'
 // addSlashes adds to starts where each / of the text from begin until until is.
 function addSlashes(text String, begin Count, until Count, mutates starts Offsets)
 	for i in begin upto until 'bytes'
-		if text.byteAt(i) == byteSlash 'slash'
-			starts.push(i)
-		end 'slash'
+		if text.byteAt(i) == byteSlash then starts.push(i)
 	end 'bytes'
 end 'addSlashes'
 
@@ -62,12 +58,8 @@ end 'holdsOffset'
 // says the same there: a break or a continue that names the if's own label leaves the if, which has none in that form.
 function takesLine(t ast.Tree, s ast.NodeID, label String) returns bool
 	let kind = t.kindOf(s)
-	if kind == ast.NodeKind.breakStmt 'break'
-		return ast.breakStmtLabel(t, id: s) != label
-	end 'break'
-	if kind == ast.NodeKind.continueStmt 'continue'
-		return ast.continueStmtLabel(t, id: s) != label
-	end 'continue'
+	if kind == ast.NodeKind.breakStmt then return ast.breakStmtLabel(t, id: s) != label
+	if kind == ast.NodeKind.continueStmt then return ast.continueStmtLabel(t, id: s) != label
 	return kind == ast.NodeKind.throwStmt or kind == ast.NodeKind.returnStmt or kind == ast.NodeKind.discardStmt or kind == ast.NodeKind.assignStmt or kind == ast.NodeKind.exprStmt
 end 'takesLine'
 
@@ -76,9 +68,7 @@ end 'takesLine'
 function lineColumns(code String, tabs Count) returns Count
 	var columns = try tabs * tabColumns otherwise panic("an indent wider than memory")
 	for i in 0 upto code.byteLength() 'bytes'
-		if (code.byteAt(i) and continuationMask) != continuationBits 'starts'
-			columns = after(columns)
-		end 'starts'
+		if (code.byteAt(i) and continuationMask) != continuationBits then columns = after(columns)
 	end 'bytes'
 	return columns
 end 'lineColumns'
@@ -87,27 +77,19 @@ end 'lineColumns'
 // same, the if is not laid out as three lines alone, its header, its one statement and its end, with no comment on them, or
 // the single-line if would be wider than lineIfWidth.
 function lineIfEdit(t ast.Tree, id ast.NodeID, comments Offsets) returns table.Option with Edit
-	if ast.ifStmtIsLine(t, id: id) or ast.ifStmtHasElse(t, id: id) 'notBlock'
-		return table.Option.none
-	end 'notBlock'
+	if ast.ifStmtIsLine(t, id: id) or ast.ifStmtHasElse(t, id: id) then return table.Option.none
 	let thenRef = ast.ifStmtThenRef(t, id: id)
-	if t.listLen(thenRef) != 1 'notOne'
-		return table.Option.none
-	end 'notOne'
+	if t.listLen(thenRef) != 1 then return table.Option.none
 	let s = t.listAt(thenRef, index: 0) as ast.NodeID
 	let label = ast.ifStmtLabel(t, id: id)
-	if not takesLine(t, s: s, label: label) 'kind'
-		return table.Option.none
-	end 'kind'
+	if not takesLine(t, s: s, label: label) then return table.Option.none
 	let ifAt = t.startOf(id) as Count
 	var lineBegin = ifAt
 	while lineBegin > 0 and t.text.byteAt(before(lineBegin)) != byteNewline 'lineStart'
 		lineBegin = before(lineBegin)
 	end 'lineStart'
 	let indent = t.text.sliceBytes(lineBegin, endPos: ifAt)
-	if indentEnd(t.text, begin: lineBegin, until: ifAt) != ifAt 'notIndent'
-		return table.Option.none
-	end 'notIndent'
+	if indentEnd(t.text, begin: lineBegin, until: ifAt) != ifAt then return table.Option.none
 	let headerEnd = lineEndAt(t.text, at: ifAt)
 	let labelAt = t.labelStart(ast.ifStmtLabelRef(t, id: id)) as Count
 	if ast.labelEnd(t.text, at: labelAt) != trimSpaceUntil(t.text, begin: labelAt, until: headerEnd) or headerEnd >= t.text.byteLength() 'header'
@@ -115,29 +97,19 @@ function lineIfEdit(t ast.Tree, id ast.NodeID, comments Offsets) returns table.O
 	end 'header'
 	let stmtLine = after(headerEnd)
 	let stmtAt = t.startOf(s) as Count
-	if stmtAt < stmtLine or t.text.sliceBytes(stmtLine, endPos: stmtAt) != "{indent}\t" 'stmtLine'
-		return table.Option.none
-	end 'stmtLine'
+	if stmtAt < stmtLine or t.text.sliceBytes(stmtLine, endPos: stmtAt) != "{indent}\t" then return table.Option.none
 	let stmtEnd = lineEndAt(t.text, at: stmtAt)
-	if stmtEnd >= t.text.byteLength() 'last'
-		return table.Option.none
-	end 'last'
+	if stmtEnd >= t.text.byteLength() then return table.Option.none
 	let endLine = after(stmtEnd)
 	let endStop = trimSpaceUntil(t.text, begin: endLine, until: lineEndAt(t.text, at: endLine))
 	let closing = t.text.sliceBytes(endLine, endPos: endStop)
-	if closing != "{indent}{endWord}" and closing != "{indent}{endWord} '{label}'" 'end'
-		return table.Option.none
-	end 'end'
-	if holdsOffset(comments, begin: lineBegin, until: endStop) 'commented'
-		return table.Option.none
-	end 'commented'
+	if closing != "{indent}{endWord}" and closing != "{indent}{endWord} '{label}'" then return table.Option.none
+	if holdsOffset(comments, begin: lineBegin, until: endStop) then return table.Option.none
 	let condAt = try ifAt + ifWord.byteLength() otherwise panic("a source offset overflows")
 	let cond = t.text.sliceBytes(condAt, endPos: trimSpaceUntil(t.text, begin: condAt, until: labelAt))
 	let statement = t.text.sliceBytes(stmtAt, endPos: trimSpaceUntil(t.text, begin: stmtAt, until: stmtEnd))
 	let line = "{ifWord}{cond}{thenWord}{statement}"
-	if lineColumns(line, tabs: indent.byteLength()) > lineIfWidth 'long'
-		return table.Option.none
-	end 'long'
+	if lineColumns(line, tabs: indent.byteLength()) > lineIfWidth then return table.Option.none
 	return table.Option.some(Edit.make(lineBegin, until: endStop, replacement: "{indent}{line}"))
 end 'lineIfEdit'
 
@@ -175,9 +147,7 @@ export function markdownSingleLineIfEdits(file String, text String) returns Mark
 	var result = MarkdownEdits.new()
 	let ranges = scanMarkdown(text, spans: false)
 	for i in 0 upto ranges.count() 'ranges'
-		if not ranges[i].block 'span'
-			continue 'ranges'
-		end 'span'
+		if not ranges[i].block then continue 'ranges'
 		let begin = ranges[i].span.begin
 		var errs = diag.ErrorList.create(0)
 		var failed = false

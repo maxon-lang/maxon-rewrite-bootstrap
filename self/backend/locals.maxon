@@ -95,9 +95,7 @@ end 'namedValues'
 // nameRegister names the virtual registers of the IR register r, two for a String.
 function nameRegister(mutates named MNamedList, sel Selector, f ir.IrFunction, binding Count, r ir.Reg)
 	named.push(MNamed.inRegister(binding, reg: vregOf(r), word: firstWord))
-	if isStringReg(f, r: r) 'string'
-		named.push(MNamed.inRegister(binding, reg: sel.second[regIndex(r)], word: secondWord))
-	end 'string'
+	if isStringReg(f, r: r) then named.push(MNamed.inRegister(binding, reg: sel.second[regIndex(r)], word: secondWord))
 end 'nameRegister'
 
 // nameSlot names the words of a slot that stays in the frame, two for a String.
@@ -121,9 +119,7 @@ end 'nameLocal'
 // nameParam names the words of the parameter at place, when the binding is one: the register the prologue copied each into,
 // or where it is on the stack.
 function nameParam(mutates named MNamedList, sel Selector, f ir.IrFunction, binding Count, place Count)
-	if place == ir.noBinding or place >= sel.paramWordAt.count() 'none'
-		return
-	end 'none'
+	if place == ir.noBinding or place >= sel.paramWordAt.count() then return
 	let w = sel.paramWordAt[place]
 	nameParamWord(named, sel: sel, binding: binding, w: w, word: firstWord)
 	if ir.isFloatAt(f.stringParams, place: place) 'string'
@@ -147,9 +143,7 @@ end 'nameParamWord'
 function followCopies(mutates named MNamedList, dead DeadCode)
 	for i in 0 upto named.count() 'named'
 		let r = named[i].reg
-		if r != noMReg and isVirtual(r) and vregIndex(r) < dead.alias.count() 'copied'
-			named[i].reg = dead.root(r)
-		end 'copied'
+		if r != noMReg and isVirtual(r) and vregIndex(r) < dead.alias.count() then named[i].reg = dead.root(r)
 	end 'named'
 end 'followCopies'
 
@@ -246,15 +240,11 @@ type LocalHarvest
 		outHi.clear()
 		self.findFamilies(s, c: c)
 		for i in 0 upto named.count() 'groups'
-			if self.seenBefore(f, i: i) 'done'
-				continue 'groups'
-			end 'done'
+			if self.seenBefore(f, i: i) then continue 'groups'
 			let word = named[i].word
 			self.clearPieces()
 			for j in i upto named.count() 'members'
-				if not self.sameWord(f, a: i, b: j) 'other'
-					continue 'members'
-				end 'other'
+				if not self.sameWord(f, a: i, b: j) then continue 'members'
 				let binding = named[j].binding
 				let reg = named[j].reg
 				let disp = named[j].disp
@@ -277,9 +267,7 @@ type LocalHarvest
 	// described: the bindings of one name are one group, so that where two are live the one defined last is the name's.
 	function seenBefore(f ir.IrFunction, i Count) returns bool
 		for j in 0 upto i 'before'
-			if self.sameWord(f, a: j, b: i) 'same'
-				return true
-			end 'same'
+			if self.sameWord(f, a: j, b: i) then return true
 		end 'before'
 		return false
 	end 'seenBefore'
@@ -287,9 +275,7 @@ type LocalHarvest
 	// onlyFramed is whether every word of i's group is in the frame, so that each holds its name over the whole function.
 	function onlyFramed(f ir.IrFunction, i Count) returns bool
 		for j in i upto named.count() 'members'
-			if self.sameWord(f, a: i, b: j) and named[j].reg != noMReg 'register'
-				return false
-			end 'register'
+			if self.sameWord(f, a: i, b: j) and named[j].reg != noMReg then return false
 		end 'members'
 		return true
 	end 'onlyFramed'
@@ -384,9 +370,7 @@ type LocalHarvest
 	end 'clearPieces'
 
 	function addPiece(mutates self, b Count, lo Count, hi Count, member Count, key Count, binding Count, disp FullRangeInt)
-		if hi <= lo 'empty'
-			return
-		end 'empty'
+		if hi <= lo then return
 		pieceBinding.push(binding)
 		pieceBlock.push(b)
 		pieceLo.push(lo)
@@ -398,25 +382,17 @@ type LocalHarvest
 
 	// addFamily adds the pieces of the value in r: where it, or a reload of it, is live, and where its slot holds it.
 	function addFamily(mutates self, fn MirFunction, s Spiller, c Colourer, r MReg, binding Count)
-		if not isVirtual(r) 'physical'
-			return
-		end 'physical'
+		if not isVirtual(r) then return
 		let v = vregIndex(r)
-		if v >= s.lv.vregCount() or s.lv.defBlock[v] == noBlock or rootOf[v] != v 'gone'
-			return
-		end 'gone'
+		if v >= s.lv.vregCount() or s.lv.defBlock[v] == noBlock or rootOf[v] != v then return
 		let key = self.defKey(s, c: c, v: v)
 		self.addStretches(s, c: c, m: v, key: key, binding: binding)
 		for i in 0 upto reloads.count() 'reloads'
 			let m = reloads[i]
-			if rootOf[m] == v 'reload'
-				self.addStretches(s, c: c, m: m, key: key, binding: binding)
-			end 'reload'
+			if rootOf[m] == v then self.addStretches(s, c: c, m: m, key: key, binding: binding)
 		end 'reloads'
 		for slot in 0 upto slotValue.count() 'slots'
-			if slotValue[slot] == v 'spilled'
-				self.addSlotPieces(fn, s: s, c: c, slot: slot, key: key, binding: binding)
-			end 'spilled'
+			if slotValue[slot] == v then self.addSlotPieces(fn, s: s, c: c, slot: slot, key: key, binding: binding)
 		end 'slots'
 	end 'addFamily'
 
@@ -433,9 +409,7 @@ type LocalHarvest
 	// addStretches adds the stretches where the value m is live: after its definition in its block, and in each block it is
 	// live into, up to its last use there or the block's end when it is live out of it.
 	function addStretches(mutates self, s Spiller, c Colourer, m Count, key Count, binding Count)
-		if m >= c.coloured.count() or not c.coloured[m] 'uncoloured'
-			return
-		end 'uncoloured'
+		if m >= c.coloured.count() or not c.coloured[m] then return
 		mark = nextCount(mark)
 		for e in s.lv.valueLiveStart[m] upto s.lv.valueLiveStart[nextCount(m)] 'liveIn'
 			liveStamp[s.lv.valueLive[e]] = mark
@@ -456,9 +430,7 @@ type LocalHarvest
 
 	function stretchIn(mutates self, s Spiller, c Colourer, m Count, b Count, key Count, binding Count, defined bool)
 		var lo = c.origBlocks[b].first
-		if defined and s.lv.defAt[m] != noDef 'afterDef'
-			lo = nextCount(countOfIndex(s.lv.defAt[m]))
-		end 'afterDef'
+		if defined and s.lv.defAt[m] != noDef then lo = nextCount(countOfIndex(s.lv.defAt[m]))
 		var hi = lo
 		if self.liveOut(s, b: b) 'out'
 			hi = c.origBlocks[b].endAt
@@ -471,9 +443,7 @@ type LocalHarvest
 	// liveOut is whether the value whose live blocks liveStamp holds is live out of block b: into one of its successors.
 	function liveOut(s Spiller, b Count) returns bool
 		for e in s.graph.succStart[b] upto s.graph.succStart[nextCount(b)] 'succs'
-			if liveStamp[s.graph.succ[e]] == mark 'into'
-				return true
-			end 'into'
+			if liveStamp[s.graph.succ[e]] == mark then return true
 		end 'succs'
 		return false
 	end 'liveOut'
@@ -483,9 +453,7 @@ type LocalHarvest
 		var last = noValue
 		for i in 0 upto storeAt.count() 'stores'
 			let k = storeAt[i]
-			if storeSlot[i] == slot and k >= from and k < before and (last == noValue or k > last) 'later'
-				last = k
-			end 'later'
+			if storeSlot[i] == slot and k >= from and k < before and (last == noValue or k > last) then last = k
 		end 'stores'
 		return last
 	end 'lastStore'
@@ -511,9 +479,7 @@ type LocalHarvest
 		end 'reads'
 		while work.count() > 0 'walk'
 			let b = work.pop()
-			if stamp[b] == mark 'seen'
-				continue 'walk'
-			end 'seen'
+			if stamp[b] == mark then continue 'walk'
 			stamp[b] = mark
 			let store = self.lastStore(slot, from: c.origBlocks[b].first, before: c.origBlocks[b].endAt)
 			if store != noValue 'stored'
@@ -528,9 +494,7 @@ type LocalHarvest
 	function queuePreds(mutates self, s Spiller, b Count)
 		for e in s.graph.predStart[b] upto s.graph.predStart[nextCount(b)] 'preds'
 			let p = s.graph.pred[e]
-			if s.graph.reached[p] and stamp[p] != mark 'more'
-				work.push(p)
-			end 'more'
+			if s.graph.reached[p] and stamp[p] != mark then work.push(p)
 		end 'preds'
 	end 'queuePreds'
 
@@ -541,9 +505,7 @@ type LocalHarvest
 		pieceNext.clear()
 		for p in 0 upto pieceBlock.count() 'pieces'
 			let b = pieceBlock[p]
-			if blockHead[b] == noValue 'first'
-				blocks.push(b)
-			end 'first'
+			if blockHead[b] == noValue then blocks.push(b)
 			pieceNext.push(blockHead[b])
 			blockHead[b] = p
 		end 'pieces'
@@ -565,9 +527,7 @@ type LocalHarvest
 			for t in 1 upto points.count() 'spans'
 				let k = points[t - 1]
 				let best = self.bestPiece(c, b: b, k: k)
-				if best == noValue 'none'
-					continue 'spans'
-				end 'none'
+				if best == noValue then continue 'spans'
 				let m = pieceMember[best]
 				let binding = pieceBinding[best]
 				let disp = pieceDisp[best]
@@ -614,13 +574,9 @@ type LocalHarvest
 		while p != noValue 'pieces'
 			let at = p
 			p = pieceNext[at]
-			if k < pieceLo[at] or k >= pieceHi[at] 'outside'
-				continue 'pieces'
-			end 'outside'
+			if k < pieceLo[at] or k >= pieceHi[at] then continue 'pieces'
 			let m = pieceMember[at]
-			if m != noValue and self.inBracket(m, b: b, k: k) 'lent'
-				continue 'pieces'
-			end 'lent'
+			if m != noValue and self.inBracket(m, b: b, k: k) then continue 'pieces'
 			if best == noValue or pieceKey[at] > pieceKey[best] or (pieceKey[at] == pieceKey[best] and m != noValue and pieceMember[best] == noValue) 'better'
 				best = at
 			end 'better'
@@ -661,9 +617,7 @@ type LocalHarvest
 	function renumber(mutates self, fn MirFunction, c Colourer)
 		for i in 0 upto outBlock.count() 'records'
 			let b = outBlock[i]
-			if b == wholeFunction 'whole'
-				continue 'records'
-			end 'whole'
+			if b == wholeFunction then continue 'records'
 			outLo[i] = newIndex(c, k: outLo[i])
 			if outHi[i] == c.origBlocks[b].endAt 'end'
 				outHi[i] = fn.blocks[b].endAt
@@ -692,18 +646,14 @@ type LocalHarvest
 			var stop = functionEnd
 			if b != wholeFunction 'stretch'
 				start = notPlaced
-				if outLo[i] < lay.codeAt.count() 'placed'
-					start = lay.codeAt[outLo[i]]
-				end 'placed'
+				if outLo[i] < lay.codeAt.count() then start = lay.codeAt[outLo[i]]
 				if outHi[i] == fn.blocks[b].endAt 'blockEnd'
 					stop = lay.codeEnd[b]
 				end 'blockEnd' else 'inside'
 					stop = lay.codeAt[outHi[i]]
 				end 'inside'
 			end 'stretch'
-			if start == notPlaced or stop == notPlaced or start >= stop 'nowhere'
-				continue 'records'
-			end 'nowhere'
+			if start == notPlaced or stop == notPlaced or start >= stop then continue 'records'
 			let binding = outBinding[i]
 			placed[binding] = true
 			u.debugLocals.push(DebugLocal.make(f.debug[binding].name.clone(), ty: f.debug[binding].ty, kind: outKind[i], value: try outValue[i] as mxdbg.MxdbgRecordFigure otherwise panic("backend: a location past the sidecar's figure"), start: start, stop: stop, second: outWord[i] == secondWord, byRef: f.debug[binding].byRef))
@@ -720,9 +670,7 @@ end 'LocalHarvest'
 // namePlaced is whether a binding of f of the name has a place somewhere, which the name then is.
 function namePlaced(f ir.IrFunction, placed BoolList, name String) returns bool
 	for i in 0 upto f.debug.count() 'bindings'
-		if placed[i] and f.debug[i].kind == ir.DebugKind.debugLocal and f.debug[i].name == name 'placed'
-			return true
-		end 'placed'
+		if placed[i] and f.debug[i].kind == ir.DebugKind.debugLocal and f.debug[i].name == name then return true
 	end 'bindings'
 	return false
 end 'namePlaced'
@@ -730,9 +678,7 @@ end 'namePlaced'
 // settleRecords puts the records of one word of a binding, from from on, in the order of the code, and joins each to the one
 // before it where both say the same place and the code of one goes on into the other's.
 function settleRecords(mutates list DebugLocalList, from Count)
-	if list.count() <= from 'none'
-		return
-	end 'none'
+	if list.count() <= from then return
 	for i in nextCount(from) upto list.count() 'sort'
 		var j = i
 		while j > from and list[prevCount(j)].start > list[j].start 'back'
@@ -747,15 +693,11 @@ function settleRecords(mutates list DebugLocalList, from Count)
 		if kept > from 'joins'
 			let last = prevCount(kept)
 			if list[last].kind == list[i].kind and list[last].value == list[i].value and list[last].stop >= list[i].start 'same'
-				if list[i].stop > list[last].stop 'longer'
-					list[last].stop = list[i].stop
-				end 'longer'
+				if list[i].stop > list[last].stop then list[last].stop = list[i].stop
 				continue 'merge'
 			end 'same'
 		end 'joins'
-		if kept != i 'move'
-			list[kept] = list[i].clone()
-		end 'move'
+		if kept != i then list[kept] = list[i].clone()
 		kept = nextCount(kept)
 	end 'merge'
 	list.truncate(kept)
@@ -773,12 +715,8 @@ function prologueEndOf(fn MirFunction, lay BlockLayout, functionEnd Count) retur
 		for k in fn.blocks[b].first upto fn.blocks[b].endAt 'instrs'
 			if fn.instrs[k].kind == MKind.frameSetup 'setup'
 				let after = nextCount(k)
-				if after < fn.blocks[b].endAt and lay.codeAt[after] != notPlaced 'next'
-					return lay.codeAt[after]
-				end 'next'
-				if lay.codeEnd[b] != notPlaced 'end'
-					return lay.codeEnd[b]
-				end 'end'
+				if after < fn.blocks[b].endAt and lay.codeAt[after] != notPlaced then return lay.codeAt[after]
+				if lay.codeEnd[b] != notPlaced then return lay.codeEnd[b]
 			end 'setup'
 		end 'instrs'
 	end 'blocks'
@@ -803,24 +741,18 @@ export function framePointerNumber(arch ast.TargetArch) returns Count
 end 'framePointerNumber'
 
 function x64RegisterName(number Count) returns String
-	if number < x64FirstVector 'general'
-		return X64Register.allCases[number].name
-	end 'general'
+	if number < x64FirstVector then return X64Register.allCases[number].name
 	return "xmm{number - x64FirstVector}"
 end 'x64RegisterName'
 
 function arm64RegisterName(number Count) returns String
-	if number < arm64FirstVector 'general'
-		return Arm64Register.allCases[number].name
-	end 'general'
+	if number < arm64FirstVector then return Arm64Register.allCases[number].name
 	return "v{number - arm64FirstVector}"
 end 'arm64RegisterName'
 
 // sortCounts sorts the counts from from up to to of list in ascending order, through scratch: a merge sort.
 function sortCounts(mutates list CountList, mutates scratch CountList, from Count, to Count)
-	if from >= to or nextCount(from) >= to 'sorted'
-		return
-	end 'sorted'
+	if from >= to or nextCount(from) >= to then return
 	while scratch.count() < to 'room'
 		scratch.push(0)
 	end 'room'
@@ -851,9 +783,7 @@ function insertSorted(mutates list CountList, value Count)
 	while at > 0 and list[prevCount(at)] >= value 'back'
 		at = prevCount(at)
 	end 'back'
-	if at < list.count() and list[at] == value 'there'
-		return
-	end 'there'
+	if at < list.count() and list[at] == value then return
 	list.push(value)
 	var i = prevCount(list.count())
 	while i > at 'shift'

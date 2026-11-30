@@ -20,9 +20,7 @@ export type BufferSplit
 	// split splits the element accesses of f, and says whether it had one. Its instructions are held while the walk writes
 	// f's anew, and nothing between can fail or read f's instructions, so f is never left without them.
 	export function split(mutates self, mutates f ir.IrFunction) returns bool
-		if not accessesElement(f) 'none'
-			return false
-		end 'none'
+		if not accessesElement(f) then return false
 		var old = exchange(f.instrs, value: exchange(held, value: ir.InstrList.create(0)))
 		f.instrs.reserve(old.count())
 		spans.clear()
@@ -30,9 +28,7 @@ export type BufferSplit
 		var k = 0 as Count
 		for x in old.drain() 'instrs'
 			walk.reach(f, k: k, written: f.instrs.count())
-			if not splitInto(f, x: x) 'kept'
-				f.instrs.push(x)
-			end 'kept'
+			if not splitInto(f, x: x) then f.instrs.push(x)
 			if f.keepsSpans 'spans'
 				while spans.count() < f.instrs.count() 'span'
 					spans.push(f.spans[k])

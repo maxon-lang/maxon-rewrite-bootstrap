@@ -135,9 +135,7 @@ let noBacktraceReason = "not-walkable"
 
 function breakpointObject(answer BreakAnswer) returns String
 	var out = "\{\"event\":\"breakpoint\",\"action\":{jsonString(answer.action)}{functionField(answer.functionName)},\"file\":{jsonString(answer.file)},\"line\":{answer.line}"
-	if answer.offsets.count() > 0 'resolved'
-		out = "{out},\"offset\":{jsonString(hexWord(answer.offsets[0]))}"
-	end 'resolved'
+	if answer.offsets.count() > 0 then out = "{out},\"offset\":{jsonString(hexWord(answer.offsets[0]))}"
 	if answer.offsets.count() > 1 'several'
 		var spelled = StringArray.create(0)
 		for i in 0 upto answer.offsets.count() 'offsets'
@@ -145,20 +143,14 @@ function breakpointObject(answer BreakAnswer) returns String
 		end 'offsets'
 		out = "{out},\"offsets\":{stringArray(spelled)}"
 	end 'several'
-	if answer.candidates.count() > 0 'candidates'
-		out = "{out},\"candidates\":{stringArray(answer.candidates)}"
-	end 'candidates'
-	if answer.reason != "" 'reason'
-		out = "{out},\"reason\":{jsonString(answer.reason)}"
-	end 'reason'
+	if answer.candidates.count() > 0 then out = "{out},\"candidates\":{stringArray(answer.candidates)}"
+	if answer.reason != "" then out = "{out},\"reason\":{jsonString(answer.reason)}"
 	return "{out}\}"
 end 'breakpointObject'
 
 function stopObject(stop StopReport) returns String
 	var out = "\{\"event\":\"stop\",\"reason\":{jsonString(stop.reason)}"
-	if stop.fault != "" 'fault'
-		out = "{out},\"fault\":{jsonString(stop.fault)}"
-	end 'fault'
+	if stop.fault != "" then out = "{out},\"fault\":{jsonString(stop.fault)}"
 	out = "{out}{functionField(stop.functionName)},\"file\":{jsonString(stop.file)},\"line\":{stop.line},\"col\":{stop.column},\"offset\":{jsonString(hexWord(stop.offset))},\"machine\":{stop.machine}"
 	out = "{out},{listOrAbsence("source", list: sourceArray(stop.source), present: stop.source.count() > 0, reason: noSourceReason)}"
 	out = "{out},{listOrAbsence("backtrace", list: frameArray(stop.frames), present: stop.frames.count() > 0, reason: noBacktraceReason)}"
@@ -171,9 +163,7 @@ end 'functionField'
 
 // listOrAbsence is a list under its key, or null beside a `<key>Unavailable` reason, never [].
 function listOrAbsence(key String, list String, present bool, reason String) returns String
-	if present 'list'
-		return "\"{key}\":{list}"
-	end 'list'
+	if present then return "\"{key}\":{list}"
 	return "\"{key}\":null,\"{key}Unavailable\":{jsonString(reason)}"
 end 'listOrAbsence'
 
@@ -181,14 +171,10 @@ function frameArray(frames FrameList) returns String
 	var out = ByteArray.create(0)
 	out.push(openBracket)
 	for i in 0 upto frames.count() 'frames'
-		if i > 0 'comma'
-			out.push(comma)
-		end 'comma'
+		if i > 0 then out.push(comma)
 		let f = frames[i].clone()
 		var text = "\{\"frame\":{f.number},\"function\":{jsonString(f.functionName)},\"file\":{jsonString(f.file)},\"line\":{f.line},\"col\":{f.column},\"offset\":{jsonString(hexWord(f.offset))}"
-		if f.inlined 'inlined'
-			text = "{text},\"inlined\":true"
-		end 'inlined'
+		if f.inlined then text = "{text},\"inlined\":true"
 		out.append("{text}\}".toByteArray())
 	end 'frames'
 	out.push(closeBracket)
@@ -199,9 +185,7 @@ function sourceArray(lines SourceLines) returns String
 	var out = ByteArray.create(0)
 	out.push(openBracket)
 	for i in 0 upto lines.count() 'lines'
-		if i > 0 'comma'
-			out.push(comma)
-		end 'comma'
+		if i > 0 then out.push(comma)
 		out.append("\{\"line\":{lines[i].line},\"text\":{jsonString(lines[i].text)},\"current\":{lines[i].current}\}".toByteArray())
 	end 'lines'
 	out.push(closeBracket)
@@ -212,9 +196,7 @@ function valueArray(tree ValueTree, indices CountList) returns String
 	var out = ByteArray.create(0)
 	out.push(openBracket)
 	for i in 0 upto indices.count() 'values'
-		if i > 0 'comma'
-			out.push(comma)
-		end 'comma'
+		if i > 0 then out.push(comma)
 		out.append(valueObject(tree, index: indices[i]).toByteArray())
 	end 'values'
 	out.push(closeBracket)
@@ -224,12 +206,8 @@ end 'valueArray'
 function valueObject(tree ValueTree, index Count) returns String
 	let node = tree.nodes[index].clone()
 	var out = "\{\"name\":{jsonString(node.name)},\"type\":{jsonString(node.typeName)},\"kind\":{jsonString(node.kind)},\"display\":{jsonString(node.display)}"
-	if node.unavailable != "" 'unavailable'
-		out = "{out},\"unavailable\":{jsonString(node.unavailable)}"
-	end 'unavailable'
-	if node.children.count() > 0 'children'
-		out = "{out},\"children\":{valueArray(tree, indices: node.children)}"
-	end 'children'
+	if node.unavailable != "" then out = "{out},\"unavailable\":{jsonString(node.unavailable)}"
+	if node.children.count() > 0 then out = "{out},\"children\":{valueArray(tree, indices: node.children)}"
 	return "{out}\}"
 end 'valueObject'
 
@@ -237,9 +215,7 @@ function stringArray(values StringArray) returns String
 	var out = ByteArray.create(0)
 	out.push(openBracket)
 	for i in 0 upto values.count() 'values'
-		if i > 0 'comma'
-			out.push(comma)
-		end 'comma'
+		if i > 0 then out.push(comma)
 		out.append(jsonString(values[i]).toByteArray())
 	end 'values'
 	out.push(closeBracket)
@@ -261,21 +237,11 @@ let firstPrintable = 32 as Byte
 // shortEscape is the letter of the two-byte escape of a control byte, maxon's Json: backspace, form feed, newline,
 // carriage return and tab, or 0 for one with none.
 function shortEscape(b Byte) returns Byte
-	if b == 8 'backspace'
-		return 98
-	end 'backspace'
-	if b == 12 'formFeed'
-		return 102
-	end 'formFeed'
-	if b == 10 'newline'
-		return 110
-	end 'newline'
-	if b == 13 'carriageReturn'
-		return 114
-	end 'carriageReturn'
-	if b == 9 'tab'
-		return 116
-	end 'tab'
+	if b == 8 then return 98
+	if b == 12 then return 102
+	if b == 10 then return 110
+	if b == 13 then return 114
+	if b == 9 then return 116
 	return 0
 end 'shortEscape'
 

@@ -317,9 +317,7 @@ end 'regKind'
 // kindOfType is the kind of a value of a type in a register: for a value held in place, its address, which drops nothing.
 function kindOfType(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns IrKind
 	// A vector of the runtime's source is one register of its own kind, and only a local holds one.
-	if ast.typeKind(ms.types, reads: p.types, t: t) == ast.TypeKind.builtinVector128 'vector'
-		return IrKind.kindVector
-	end 'vector'
+	if ast.typeKind(ms.types, reads: p.types, t: t) == ast.TypeKind.builtinVector128 then return IrKind.kindVector
 	return match heldAs(p, ms: ms, t: t) 'holding'
 		heldWord gives IrKind.kindScalar
 		heldString gives IrKind.kindString
@@ -364,17 +362,13 @@ end 'pushArg'
 
 export function seal(mutates l Lowerer, consumes t Term)
 	let block = l.cur
-	if not l.b.terminated(block) 'open'
-		l.b.terminate(block, t: t)
-	end 'open'
+	if not l.b.terminated(block) then l.b.terminate(block, t: t)
 	l.cur = l.b.newBlock()
 end 'seal'
 
 export function goTo(mutates l Lowerer, target BlockID)
 	let block = l.cur
-	if not l.b.terminated(block) 'open'
-		l.b.terminate(block, t: newJump(target))
-	end 'open'
+	if not l.b.terminated(block) then l.b.terminate(block, t: newJump(target))
 	l.cur = target
 end 'goTo'
 
@@ -404,9 +398,7 @@ export function strReg(mutates l Lowerer, value String) returns Reg
 end 'strReg'
 
 export function paramReg(mutates l Lowerer, index Count, kind IrKind) returns Reg
-	if l.chunk.active 'chunk'
-		return chunkParam(l, index: index, kind: kind)
-	end 'chunk'
+	if l.chunk.active then return chunkParam(l, index: index, kind: kind)
 	let d = newReg(l, kind: kind)
 	emit(l, i: newLoadParam(d, param: index))
 	return d
@@ -428,9 +420,7 @@ end 'compare'
 // resultKind is the kind of what a call of a runtime entry gives: a String's whatever the caller asks, since a String is
 // two words and the entry's own signature says it gives one.
 function resultKind(symbol Rt, kind IrKind) returns IrKind
-	if rtGivesString(symbol) 'string'
-		return IrKind.kindString
-	end 'string'
+	if rtGivesString(symbol) then return IrKind.kindString
 	return kind
 end 'resultKind'
 
@@ -467,9 +457,7 @@ let i64MinWord = -9223372036854775808 as Word
 
 // wordOf is the number a 128-bit constant is, as a word: the low 64 bits, read as a signed number.
 function wordOf(v ast.I128) returns Word
-	if v.lo <= i64MaxCount 'low'
-		return v.lo as Word
-	end 'low'
+	if v.lo <= i64MaxCount then return v.lo as Word
 	let masked = (v.lo and i64MaxCount) as Word
 	return masked + i64MinWord
 end 'wordOf'

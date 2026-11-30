@@ -76,21 +76,11 @@ typealias Ops = Array with Op
 
 // quantityPlace is the place the analysis follows for a quantity.
 function quantityPlace(q Count) returns Place
-	if q == 0 'a'
-		return Place.local(0 as Count)
-	end 'a'
-	if q == 1 'countC'
-		return placeCount(Place.local(1 as Count))
-	end 'countC'
-	if q == 2 'countG'
-		return placeCount(placeField(Place.local(2 as Count), field: 0 as Count).unwrap())
-	end 'countG'
-	if q == atCollection 'atG'
-		return placeField(Place.local(2 as Count), field: 0 as Count).unwrap()
-	end 'atG'
-	if q == second 'n'
-		return Place.local(3 as Count)
-	end 'n'
+	if q == 0 then return Place.local(0 as Count)
+	if q == 1 then return placeCount(Place.local(1 as Count))
+	if q == 2 then return placeCount(placeField(Place.local(2 as Count), field: 0 as Count).unwrap())
+	if q == atCollection then return placeField(Place.local(2 as Count), field: 0 as Count).unwrap()
+	if q == second then return Place.local(3 as Count)
 	panic("rules: no quantity {q}")
 end 'quantityPlace'
 
@@ -106,9 +96,7 @@ end 'quantityPlaces'
 // quantityIn is the quantity a fact names, among places, as quantityOf tells it.
 function quantityIn(p Place, places PlaceList) returns Count
 	for q in 0 upto quantities 'each'
-		if places[q].samePath(p) and places[q].counted == p.counted 'found'
-			return q
-		end 'found'
+		if places[q].samePath(p) and places[q].counted == p.counted then return q
 	end 'each'
 	panic("rules: a fact names a place outside the universe")
 end 'quantityIn'
@@ -132,15 +120,9 @@ end 'storagePaths'
 
 // rootOf is the local a storage path starts at, by slot.
 function rootOf(path String) returns Count
-	if path.startsWith("a") 'a'
-		return 0 as Count
-	end 'a'
-	if path.startsWith("c") 'c'
-		return 1 as Count
-	end 'c'
-	if path.startsWith("n") 'n'
-		return 3 as Count
-	end 'n'
+	if path.startsWith("a") then return 0 as Count
+	if path.startsWith("c") then return 1 as Count
+	if path.startsWith("n") then return 3 as Count
 	return 2 as Count
 end 'rootOf'
 
@@ -157,24 +139,12 @@ function holderPaths() returns Strings
 end 'holderPaths'
 
 function holderPlace(h Count) returns Place
-	if h == 0 'a'
-		return Place.local(0 as Count)
-	end 'a'
-	if h == 1 'c'
-		return Place.local(1 as Count)
-	end 'c'
-	if h == 2 'cStorage'
-		return placeField(Place.local(1 as Count), field: 0 as Count).unwrap()
-	end 'cStorage'
-	if h == 3 'g'
-		return Place.local(2 as Count)
-	end 'g'
-	if h == 4 'g0'
-		return placeField(Place.local(2 as Count), field: 0 as Count).unwrap()
-	end 'g0'
-	if h == 5 'g1'
-		return placeField(Place.local(2 as Count), field: 1 as Count).unwrap()
-	end 'g1'
+	if h == 0 then return Place.local(0 as Count)
+	if h == 1 then return Place.local(1 as Count)
+	if h == 2 then return placeField(Place.local(1 as Count), field: 0 as Count).unwrap()
+	if h == 3 then return Place.local(2 as Count)
+	if h == 4 then return placeField(Place.local(2 as Count), field: 0 as Count).unwrap()
+	if h == 5 then return placeField(Place.local(2 as Count), field: 1 as Count).unwrap()
 	panic("rules: no holder {h}")
 end 'holderPlace'
 
@@ -187,9 +157,7 @@ end 'pathsOverlap'
 // same, which the test holds to telling them apart.
 function quantityOf(p Place) returns Count
 	for q in 0 upto quantities 'each'
-		if quantityPlace(q).samePath(p) and quantityPlace(q).counted == p.counted 'found'
-			return q
-		end 'found'
+		if quantityPlace(q).samePath(p) and quantityPlace(q).counted == p.counted then return q
 	end 'each'
 	panic("rules: a fact names a place outside the universe")
 end 'quantityOf'
@@ -216,23 +184,17 @@ end 'spanOf'
 
 // holdsIn is whether a valuation is one the state describes.
 function holdsIn(st RangeState, v Ints) returns bool
-	if st.dead 'dead'
-		return false
-	end 'dead'
+	if st.dead then return false
 	if not st.spans[0].has(ast.I128.fromCount(v[0])) or not st.spans[quantityPlace(second).root].has(ast.I128.fromCount(v[second])) 'local'
 		return false
 	end 'local'
 	for i in 0 upto st.fields.count() 'fields'
-		if not st.fields[i].span.has(ast.I128.fromCount(v[quantityOf(st.fields[i].at)])) 'field'
-			return false
-		end 'field'
+		if not st.fields[i].span.has(ast.I128.fromCount(v[quantityOf(st.fields[i].at)])) then return false
 	end 'fields'
 	for i in 0 upto st.relations.count() 'relations'
 		let hi = ast.I128.fromCount(v[quantityOf(st.relations[i].hi)])
 		let lo = ast.I128.fromCount(v[quantityOf(st.relations[i].lo)])
-		if hi.sub(lo).lt(st.relations[i].gap) 'relation'
-			return false
-		end 'relation'
+		if hi.sub(lo).lt(st.relations[i].gap) then return false
 	end 'relations'
 	return true
 end 'holdsIn'
@@ -240,9 +202,7 @@ end 'holdsIn'
 function quantityText(p Place) returns String
 	let names = storagePaths()
 	let q = quantityOf(p)
-	if not isCount(q) 'integer'
-		return names[q].clone()
-	end 'integer'
+	if not isCount(q) then return names[q].clone()
 	return "count({names[q]})"
 end 'quantityText'
 
@@ -252,9 +212,7 @@ function spanText(s Span) returns String
 end 'spanText'
 
 function stateText(st RangeState) returns String
-	if st.dead 'dead'
-		return "dead"
-	end 'dead'
+	if st.dead then return "dead"
 	var text = "a in {spanText(st.spans[0])}, n in {spanText(st.spans[quantityPlace(second).root])}"
 	for i in 0 upto st.fields.count() 'fields'
 		text = "{text}, {quantityText(st.fields[i].at)} in {spanText(st.fields[i].span)}"
@@ -318,9 +276,7 @@ function relationChoices(first Count, past Count) returns Ints
 	var out = Ints.create(0)
 	for hi in first upto past 'hi'
 		for lo in first upto past 'lo'
-			if hi != lo 'apart'
-				out.push(try hi * quantities + lo otherwise panic("rules: a quantity past the universe"))
-			end 'apart'
+			if hi != lo then out.push(try hi * quantities + lo otherwise panic("rules: a quantity past the universe"))
 		end 'lo'
 	end 'hi'
 	return out
@@ -425,9 +381,7 @@ function allOps() returns Ops
 	for x in 0 upto atCollection 'x'
 		for i in 0 upto cmps.count() 'cmp'
 			for y in 0 upto atCollection 'y'
-				if x != y 'apart'
-					out.push(Op.compare(x, op: cmps[i].clone(), y: y))
-				end 'apart'
+				if x != y then out.push(Op.compare(x, op: cmps[i].clone(), y: y))
 			end 'y'
 			for k in 0 upto universeTop + 2 'k'
 				out.push(Op.constant(x, op: cmps[i].clone(), k: k))
@@ -531,9 +485,7 @@ end 'collectionStates'
 // guardSide narrows x by 'x + dx op y + dy', as the walk's rangeCompareAt does: the relation the comparison records, then
 // x's span by other, the span of y's side as the walk's rangeSidePeek gives it.
 function guardSide(mutates st RangeState, x Place, dx ast.I128, op String, y table.Option with Place, dy ast.I128, exact bool, other Span)
-	if st.dead 'dead'
-		return
-	end 'dead'
+	if st.dead then return
 	match y 'y'
 		some(py) then relateShifted(st, x: x, dx: dx, op: op, y: py, dy: dy, exact: exact)
 		none then break
@@ -547,9 +499,7 @@ end 'guardSide'
 
 // refineGuarded gives x the span a guard leaves it, as the walk's rangeRefineAt does.
 function refineGuarded(mutates st RangeState, x Place, cur Span, next Span)
-	if next.same(cur) 'unchanged'
-		return
-	end 'unchanged'
+	if next.same(cur) then return
 	if rulesOut(next) 'never'
 		st.dead = true
 		return
@@ -567,9 +517,7 @@ end 'relateShifted'
 // sideSpan is the span of the side 'p + d' of a guard, as the walk's rangeOffsetSpan gives it: the place's moved by d, or
 // the type's where the sum may have wrapped.
 function sideSpan(st RangeState, p Place, d ast.I128, exact bool) returns Span
-	if not exact and not d.isZero() 'wraps'
-		return countSpan()
-	end 'wraps'
+	if not exact and not d.isZero() then return countSpan()
 	return shiftedSpan(spanOf(st, p: p), by: d)
 end 'sideSpan'
 
@@ -600,9 +548,7 @@ end 'applied'
 // is the twin, which moves the count by its exact step, and elsewhere the checked row, whose effect is true of both exits.
 function accessOn(mutates st RangeState, holder Count, index table.Option with Count, checked ast.Intrinsic, twin ast.Intrinsic)
 	var chosen = checked
-	if provenAccess(st, holder: holder, index: index, requirement: ast.intrinsicRequires(checked)) 'proven'
-		chosen = twin
-	end 'proven'
+	if provenAccess(st, holder: holder, index: index, requirement: ast.intrinsicRequires(checked)) then chosen = twin
 	affectHolder(st, holder: holder, effect: ast.intrinsicCountEffect(chosen))
 end 'accessOn'
 
@@ -619,9 +565,7 @@ end 'affectHolder'
 // isCollection is whether a holder is the storage of a count of the universe.
 function isCollection(holder Count) returns bool
 	for q in firstCount upto pastCounts 'counts'
-		if storagePaths()[q] == holderPaths()[holder] 'found'
-			return true
-		end 'found'
+		if storagePaths()[q] == holderPaths()[holder] then return true
 	end 'counts'
 	return false
 end 'isCollection'
@@ -629,9 +573,7 @@ end 'isCollection'
 // provenAccess is whether the state proves an access's requirement on the count of the collection at holder, as the walk's
 // rangeProves decides it: from the count's span less the index's, or, for an index, the count's least distance above it.
 function provenAccess(st RangeState, holder Count, index table.Option with Count, requirement ast.Precondition) returns bool
-	if st.dead 'dead'
-		return false
-	end 'dead'
+	if st.dead then return false
 	let count = placeCount(holderPlace(holder))
 	let known = spanOf(st, p: count)
 	return match index 'index'
@@ -652,9 +594,7 @@ end 'countAbove'
 // countQuantity is the quantity that is the count of the collection at holder.
 function countQuantity(holder Count) returns Count
 	for q in firstCount upto pastCounts 'counts'
-		if storagePaths()[q] == holderPaths()[holder] 'found'
-			return q
-		end 'found'
+		if storagePaths()[q] == holderPaths()[holder] then return q
 	end 'counts'
 	panic("rules: the holder {holder} is no collection")
 end 'countQuantity'
@@ -688,9 +628,7 @@ function bindShifted(mutates st RangeState, target Count, source Count, k FullRa
 	let ps = quantityPlace(source)
 	let by = ast.I128.fromInt(k)
 	var v = spanOf(st, p: ps)
-	if k != 0 'sum'
-		v = shiftedSpan(st.tightened(ps, cur: v), by: by)
-	end 'sum'
+	if k != 0 then v = shiftedSpan(st.tightened(ps, cur: v), by: by)
 	let within = v.clamp(countSpan())
 	if pt.same(ps) 'moved'
 		st.shiftPlace(pt, by: by)
@@ -699,9 +637,7 @@ function bindShifted(mutates st RangeState, target Count, source Count, k FullRa
 	end 'moved'
 	st.drop(Gone.overlapping(pt.clone()))
 	st.refine(pt, v: within)
-	if not ps.overlaps(pt) 'related'
-		st.equate(pt, w: ps, by: by)
-	end 'related'
+	if not ps.overlaps(pt) then st.equate(pt, w: ps, by: by)
 end 'bindShifted'
 
 // bindMidpoint gives the local quantity target the value 'low + (high - low) / 2', as the walk's rangeOperate and
@@ -746,9 +682,7 @@ end 'forgetRoots'
 function rootMask(mask Count) returns ByteArray
 	var mutable = ByteArray.create(quantities)
 	for i in 0 upto quantities 'roots'
-		if ((mask shr i) and 1) == 1 'assignable'
-			mutable[i] = 1
-		end 'assignable'
+		if ((mask shr i) and 1) == 1 then mutable[i] = 1
 	end 'roots'
 	return mutable
 end 'rootMask'
@@ -844,9 +778,7 @@ end 'concrete'
 // sumOf is v + d, computed exactly or modulo wrapWord.
 function sumOf(v Count, d FullRangeInt, wraps bool) returns FullRangeInt
 	let exactSum = try (v as FullRangeInt) + d otherwise panic("rules: a sum past the word")
-	if not wraps 'exact'
-		return exactSum
-	end 'exact'
+	if not wraps then return exactSum
 	let word = wrapWord as FullRangeInt
 	let r = exactSum mod word
 	return r + word if r < 0 else r
@@ -878,9 +810,7 @@ end 'effectOn'
 function writeOf(mutates out Reaches, holder String)
 	let paths = storagePaths()
 	for q in 0 upto quantities 'write'
-		if pathsOverlap(paths[q], y: holder) 'reached'
-			out[q] = anyValue()
-		end 'reached'
+		if pathsOverlap(paths[q], y: holder) then out[q] = anyValue()
 	end 'write'
 end 'writeOf'
 
@@ -888,9 +818,7 @@ end 'writeOf'
 function forgetOf(mutates out Reaches, mask Count)
 	let paths = storagePaths()
 	for q in 0 upto quantities 'forget'
-		if ((mask shr rootOf(paths[q])) and 1) == 1 'assignable'
-			out[q] = anyValue()
-		end 'assignable'
+		if ((mask shr rootOf(paths[q])) and 1) == 1 then out[q] = anyValue()
 	end 'forget'
 end 'forgetOf'
 
@@ -928,9 +856,7 @@ function checkProof(st RangeState, op Op, v Ints)
 end 'checkProof'
 
 function keepIf(mutates out Reaches, holds bool)
-	if not holds 'fails'
-		out[0] = Reach.nothing()
-	end 'fails'
+	if not holds then out[0] = Reach.nothing()
 end 'keepIf'
 
 // Universe is how far each quantity's values go: tops are the most a valuation before an operation gives it, and limits
@@ -974,9 +900,7 @@ function described(st RangeState, u Universe) returns Ints
 	var v = Ints.create(quantities)
 	var more = true
 	while more 'each'
-		if bounds.broken(v) == "" 'holds'
-			out.append(v)
-		end 'holds'
+		if bounds.broken(v) == "" then out.append(v)
 		more = nextValuation(v, lo: lo, hi: u.tops)
 	end 'each'
 	return out
@@ -1006,13 +930,9 @@ type Bounds
 
 	static function of(st RangeState, derive bool, places PlaceList) returns Bounds
 		var out = Bounds{dead: st.dead, qs: Ints.create(0), lows: Smalls.create(0), highs: Smalls.create(0), nonZero: ByteArray.create(0), his: Ints.create(0), los: Ints.create(0), gaps: Smalls.create(0), spanFacts: 0, gapFacts: 0}
-		if st.dead 'dead'
-			return out
-		end 'dead'
+		if st.dead then return out
 		for q in 0 upto quantities 'locals'
-			if isLocalQuantity(q) 'local'
-				out.addSpan(q, s: st.spans[quantityPlace(q).root])
-			end 'local'
+			if isLocalQuantity(q) then out.addSpan(q, s: st.spans[quantityPlace(q).root])
 		end 'locals'
 		for i in 0 upto st.fields.count() 'fields'
 			out.addSpan(quantityIn(st.fields[i].at, places: places), s: st.fields[i].span)
@@ -1022,9 +942,7 @@ type Bounds
 		end 'relations'
 		out.spanFacts = out.qs.count()
 		out.gapFacts = out.his.count()
-		if derive and st.relations.count() > 0 'derived'
-			out.derive(st, places: places)
-		end 'derived'
+		if derive and st.relations.count() > 0 then out.derive(st, places: places)
 		return out
 	end 'of'
 
@@ -1033,9 +951,7 @@ type Bounds
 			for lo in 0 upto quantities 'lo'
 				if hi != lo 'apart'
 					let found = st.least(places[hi], lo: places[lo])
-					if found.isSome() 'found'
-						self.addGap(hi, lo: lo, gap: found.unwrap())
-					end 'found'
+					if found.isSome() then self.addGap(hi, lo: lo, gap: found.unwrap())
 				end 'apart'
 			end 'lo'
 			self.addSpan(hi, s: st.tightened(places[hi], cur: spanOf(st, p: places[hi])))
@@ -1057,9 +973,7 @@ type Bounds
 
 	// broken says which bound v breaks, or is empty where it breaks none.
 	function broken(v Ints) returns String
-		if dead 'dead'
-			return " (no path)"
-		end 'dead'
+		if dead then return " (no path)"
 		for i in 0 upto qs.count() 'spans'
 			let x = signed(v[qs[i]])
 			if x < lows[i] or x > highs[i] or (x == 0 and nonZero[i] != 0) 'span'
@@ -1095,12 +1009,8 @@ end 'signed'
 
 // small is v within -claimLimit to claimLimit.
 function small(v ast.I128) returns FullRangeInt
-	if v.gt(ast.I128.fromInt(claimLimit)) 'above'
-		return claimLimit
-	end 'above'
-	if v.lt(ast.I128.fromInt(-claimLimit)) 'below'
-		return -claimLimit
-	end 'below'
+	if v.gt(ast.I128.fromInt(claimLimit)) then return claimLimit
+	if v.lt(ast.I128.fromInt(-claimLimit)) then return -claimLimit
 	return v.toSigned()
 end 'small'
 
@@ -1110,14 +1020,10 @@ function checkReached(before RangeState, op Op, from Ints, reaches Reaches, afte
 	var lo = Ints.create(quantities)
 	var hi = Ints.create(quantities)
 	for q in 0 upto quantities 'bounds'
-		if reaches[q].none 'cannot'
-			return
-		end 'cannot'
+		if reaches[q].none then return
 		lo[q] = reaches[q].lo
 		hi[q] = minCount(reaches[q].hi, b: u.limits[q])
-		if lo[q] > hi[q] 'outside'
-			return
-		end 'outside'
+		if lo[q] > hi[q] then return
 	end 'bounds'
 	var v = lo.clone()
 	var more = true
@@ -1219,9 +1125,7 @@ function relationPairs(qs Ints) returns Ints
 	var pairs = Ints.create(0)
 	for hi in 0 upto qs.count() 'hi'
 		for lo in 0 upto qs.count() 'lo'
-			if hi != lo 'apart'
-				pairs.push(relationPair(qs[hi], lo: qs[lo]))
-			end 'apart'
+			if hi != lo then pairs.push(relationPair(qs[hi], lo: qs[lo]))
 		end 'lo'
 	end 'hi'
 	return pairs
@@ -1381,9 +1285,7 @@ function relationOps() returns Ops
 		if isLocalQuantity(sides[t]) 'local'
 			for low in 0 upto qs.count() 'low'
 				for high in 0 upto qs.count() 'high'
-					if low != high 'apart'
-						out.push(Op.midpoint(sides[t], low: qs[low], high: qs[high]))
-					end 'apart'
+					if low != high then out.push(Op.midpoint(sides[t], low: qs[low], high: qs[high]))
 				end 'high'
 			end 'low'
 		end 'local'
@@ -1396,9 +1298,7 @@ end 'relationOps'
 function appendShifted(mutates out Ops, x Count, op String, y Count)
 	out.push(Op.compare(x, op: op.clone(), y: y))
 	for d in -2 upto 3 'left'
-		if d != 0 'offset'
-			out.push(Op.shifted(x, dx: d, op: op.clone(), y: y, dy: 0, wraps: false))
-		end 'offset'
+		if d != 0 then out.push(Op.shifted(x, dx: d, op: op.clone(), y: y, dy: 0, wraps: false))
 	end 'left'
 	out.push(Op.shifted(x, dx: 0, op: op.clone(), y: y, dy: 1, wraps: false))
 	out.push(Op.shifted(x, dx: 1, op: op.clone(), y: y, dy: 1, wraps: false))
@@ -1635,9 +1535,7 @@ function applyStatement(mutates ex Explorer, b BodyOp, set Ints, mutates out Int
 		let reaches = bodyReach(b, v: decoded(set[i]))
 		var runs = true
 		for q in 0 upto quantities 'bounds'
-			if q == atCollection 'held'
-				continue 'bounds'
-			end 'held'
+			if q == atCollection then continue 'bounds'
 			if reaches[q].none or reaches[q].lo > loopTop 'cannot'
 				runs = false
 				break 'bounds'
@@ -1777,9 +1675,7 @@ end 'itemText'
 function bodyText(items LoopItems) returns String
 	var text = ""
 	for i in 0 upto items.count() 'items'
-		if i > 0 'more'
-			text = "{text}; "
-		end 'more'
+		if i > 0 then text = "{text}; "
 		text = "{text}{itemText(items[i])}"
 	end 'items'
 	return "[{text}]"
@@ -1925,9 +1821,7 @@ function reachedFrom(mutates ex Explorer, items LoopItems, start Count) returns 
 			out.codes.push(set[i])
 			out.iterations.push(k)
 		end 'codes'
-		if k < loopIterations 'more'
-			set = ranBody(ex, items: items, set: set)
-		end 'more'
+		if k < loopIterations then set = ranBody(ex, items: items, set: set)
 	end 'iterations'
 	return out
 end 'reachedFrom'
@@ -2097,9 +1991,7 @@ function invariantComparisons() returns Strings
 	var out = Strings.create(0)
 	let cmps = comparisons()
 	for i in 0 upto cmps.count() 'each'
-		if cmps[i] != "!=" 'bounds'
-			out.push(cmps[i].clone())
-		end 'bounds'
+		if cmps[i] != "!=" then out.push(cmps[i].clone())
 	end 'each'
 	return out
 end 'invariantComparisons'
@@ -2110,9 +2002,7 @@ function checkClaims(st RangeState, values Ints, lefts ClaimSides, rights ClaimS
 	var v = Ints.create(quantities)
 	for x in 0 upto lefts.count() 'lefts'
 		for y in 0 upto rights.count() 'rights'
-			if isFixed(lefts[x]) and isFixed(rights[y]) 'constants'
-				continue 'rights'
-			end 'constants'
+			if isFixed(lefts[x]) and isFixed(rights[y]) then continue 'rights'
 			let sx = claimSide(st, side: lefts[x])
 			let sy = claimSide(st, side: rights[y])
 			for c in 0 upto cmps.count() 'cmps'
@@ -2139,8 +2029,6 @@ test 'a loop invariant is proven only where every value the state describes keep
 	let states = relationStates()
 	for s in 0 upto states.count() 'states'
 		let values = described(states[s], u: u)
-		if values.count() > 0 'reached'
-			checkClaims(states[s], values: values, lefts: lefts, rights: rights, cmps: cmps)
-		end 'reached'
+		if values.count() > 0 then checkClaims(states[s], values: values, lefts: lefts, rights: rights, cmps: cmps)
 	end 'states'
 end 'a loop invariant is proven only where every value the state describes keeps it'

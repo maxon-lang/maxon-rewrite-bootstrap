@@ -46,9 +46,7 @@ export function topoOrder(g Graph) returns ModIDList
 	for i in 0 upto n 'init'
 		let cnt = g.deps[i].count()
 		waiting.push(cnt)
-		if cnt == 0 'ready'
-			order.push(try i as diag.ModuleID otherwise panic("too many modules"))
-		end 'ready'
+		if cnt == 0 then order.push(try i as diag.ModuleID otherwise panic("too many modules"))
 	end 'init'
 	var next = 0 as Count
 	while next < order.count() 'kahn'
@@ -61,9 +59,7 @@ export function topoOrder(g Graph) returns ModIDList
 			if w > 0 'dec'
 				let nw = w - 1
 				waiting[depIdx] = nw
-				if nw == 0 'enqueue'
-					order.push(dependent)
-				end 'enqueue'
+				if nw == 0 then order.push(dependent)
 			end 'dec'
 		end 'notify'
 		next = next + 1
@@ -75,9 +71,7 @@ function edgeOffset(g Graph, fromMod diag.ModuleID, target diag.ModuleID) return
 	let fIdx = ast.modIndex(fromMod)
 	let n = g.deps[fIdx].count()
 	for i in 0 upto n 'each'
-		if g.deps[fIdx][i].module == target 'hit'
-			return g.deps[fIdx][i].offset
-		end 'hit'
+		if g.deps[fIdx][i].module == target then return g.deps[fIdx][i].offset
 	end 'each'
 	panic("graph: missing dependency edge")
 end 'edgeOffset'
@@ -85,9 +79,7 @@ end 'edgeOffset'
 export function checkAcyclic(g Graph, p ast.Project) returns table.Option with diag.CompileError
 	let n = g.deps.count()
 	let order = topoOrder(g)
-	if order.count() == n 'acyclic'
-		return table.Option.none
-	end 'acyclic'
+	if order.count() == n then return table.Option.none
 	var done = BoolList.create(0)
 	for _ in 0 upto n 'initDone'
 		done.push(false)
@@ -114,17 +106,13 @@ export function checkAcyclic(g Graph, p ast.Project) returns table.Option with d
 				break 'out'
 			end 'firstNotDone'
 		end 'out'
-		if not found 'broken'
-			panic("module left out of topological order has no incomplete dependency")
-		end 'broken'
+		if not found then panic("module left out of topological order has no incomplete dependency")
 		for at in 0 upto path.count() 'checkLoop'
 			if path[at] == nextMod 'cycleFound'
 				var msgBuf = ByteArray.create(0)
 				msgBuf.append("modules depend on each other in a cycle: ".toByteArray())
 				for k in at upto path.count() 'fmtCycle'
-					if k > at 'arr'
-						msgBuf.append(" -> ".toByteArray())
-					end 'arr'
+					if k > at then msgBuf.append(" -> ".toByteArray())
 					msgBuf.append(p.modules[ast.modIndex(path[k])].display().toByteArray())
 				end 'fmtCycle'
 				msgBuf.append(" -> ".toByteArray())

@@ -17,20 +17,14 @@ function colourChecked(label String, mutates fn MirFunction, calleeSaved RegMask
 		s.adopt(fn)
 	end 'adopt' else 'spill'
 		let result = spillFunction(fn, s: s, rule: HotLoops.refuse)
-		if result.refusals.count() > 0 'refused'
-			panic("{label}: refused with E5001")
-		end 'refused'
+		if result.refusals.count() > 0 then panic("{label}: refused with E5001")
 	end 'spill'
 	let problems = verifyPressureUnder(fn, convs: Conventions.keeping(ast.Target.windowsX64(), calleeSaved: calleeSaved))
-	if problems.count() > 0 'problems'
-		panic("{label}: {problems[0]}")
-	end 'problems'
+	if problems.count() > 0 then panic("{label}: {problems[0]}")
 	var c = Colourer.new(ast.TargetArch.x64)
 	let result = colourFunction(fn, s: s, c: c)
 	let wrong = checkColouring(fn, s: s, c: c)
-	if wrong.count() > 0 'wrong'
-		panic("{label}: {wrong[0]}")
-	end 'wrong'
+	if wrong.count() > 0 then panic("{label}: {wrong[0]}")
 	return result
 end 'colourChecked'
 
@@ -55,21 +49,15 @@ function loopCost(fn MirFunction, depth Count, skip CountList) returns LoopCost
 			continue 'blocks'
 		end 'other'
 		var next = b
-		if pos + 1 < fn.order.count() 'follows'
-			next = fn.order[pos + 1] as Count
-		end 'follows'
+		if pos + 1 < fn.order.count() then next = fn.order[pos + 1] as Count
 		for k in fn.blocks[b].first upto fn.blocks[b].endAt 'instrs'
 			let x = fn.instrs[k].clone()
 			if isX64Form(x, form: X64Form.jmpRel32) and x.ref == MRef.edge 'jump'
 				let edge = try x.aux as Count otherwise panic("an edge below 0")
-				if fn.edges[edge].target as Count == next 'falls'
-					continue 'instrs'
-				end 'falls'
+				if fn.edges[edge].target as Count == next then continue 'instrs'
 			end 'jump'
 			cost.instrs = nextOf(cost.instrs)
-			if x.kind == MKind.copy 'move'
-				cost.moves = nextOf(cost.moves)
-			end 'move'
+			if x.kind == MKind.copy then cost.moves = nextOf(cost.moves)
 			if x.kind == MKind.spill or x.kind == MKind.reload or x.kind == MKind.restore 'stack'
 				cost.stack = nextOf(cost.stack)
 			end 'stack'

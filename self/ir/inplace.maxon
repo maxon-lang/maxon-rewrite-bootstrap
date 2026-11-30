@@ -161,9 +161,7 @@ end 'elementCopy'
 // arrayHeld is the value v of the type t as the holder of the type holder keeps it: an array holds the words of a value
 // held in place itself, and every other holder a box of its own (boxed).
 function arrayHeld(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, v Reg, t ast.TypeID, holder ast.TypeID) returns Reg
-	if isArray(l, p: p, ms: ms, collection: holder) 'array'
-		return v
-	end 'array'
+	if isArray(l, p: p, ms: ms, collection: holder) then return v
 	return boxed(l, p: p, ms: ms, v: v, t: t)
 end 'arrayHeld'
 
@@ -200,9 +198,7 @@ end 'placeLocal'
 // localArea is the frame area of the local slot slot, which holds a value held in place of words words: the same words at
 // every store to the slot, so that the slot holds their address.
 function localArea(mutates l Lowerer, slot Count, words Count) returns Reg
-	if l.slotAreas[slot] == noArea 'first'
-		l.slotAreas[slot] = indexOf(l.b.f.newFrameBoxes(frameAreaBoxes(words)))
-	end 'first'
+	if l.slotAreas[slot] == noArea then l.slotAreas[slot] = indexOf(l.b.f.newFrameBoxes(frameAreaBoxes(words)))
 	let area = newReg(l, kind: IrKind.kindScalar)
 	emit(l, i: newFrameArea(area, words: words, box: slotIndex(l.slotAreas[slot])))
 	return area
@@ -219,9 +215,7 @@ end 'storeLocal'
 // placeSlot gives a local slot held in place the address of its frame area before a callee is given the slot's address,
 // which writes the words there: a sets parameter is given a slot that holds no value yet.
 function placeSlot(mutates l Lowerer, slot Count)
-	if slot >= l.slotWords.count() or l.slotWords[slot] == 0 'other'
-		return
-	end 'other'
+	if slot >= l.slotWords.count() or l.slotWords[slot] == 0 then return
 	let words = l.slotWords[slot]
 	let area = localArea(l, slot: slot, words: words)
 	emit(l, i: newStoreSlot(slot, src: area, borrow: true))
@@ -231,9 +225,7 @@ end 'placeSlot'
 // its arguments, a result held in place that it does not lend, and 0 otherwise. An instance has its types substituted, so
 // every call of it and its own body read the same count (as ast.lentTupleElements).
 export function resultWords(tt ast.TypeSlot, reads ast.TypeTable, b ast.Builtins, f ast.FuncEntry) returns Count
-	if f.result == ast.ResultConv.resultBorrowed or f.retTy == ast.noType 'none'
-		return 0
-	end 'none'
+	if f.result == ast.ResultConv.resultBorrowed or f.retTy == ast.noType then return 0
 	return match holding(tt, reads: reads, b: b, t: f.retTy, holder: Holder.inVariable) 'holding'
 		heldAddress(words) gives words
 		heldWord gives 0
@@ -248,8 +240,6 @@ end 'resultWords'
 // for the result, a lent tuple's (ast.lentTupleElements) or one held in place (resultWords): 1 or 0. Every convention that
 // places a function's words beyond its parameters counts it from here.
 export function resultAreas(tt ast.TypeSlot, reads ast.TypeTable, b ast.Builtins, f ast.FuncEntry) returns Count
-	if ast.lentTupleElements(tt, reads: reads, f: f) > 0 or resultWords(tt, reads: reads, b: b, f: f) > 0 'area'
-		return 1
-	end 'area'
+	if ast.lentTupleElements(tt, reads: reads, f: f) > 0 or resultWords(tt, reads: reads, b: b, f: f) > 0 then return 1
 	return 0
 end 'resultAreas'

@@ -75,9 +75,7 @@ function emitArm64MacosEntry(mutates u CodeUnit, count bool)
 	emitArm64SignalStack(u, system: host)
 	emitArm64MacosFaultActions(u)
 	u.asm.arm64CallSymbol(runMainSymbol)
-	if count 'leaks'
-		u.asm.arm64CallSymbol(ir.rtSymbol(ir.Rt.rtCheckLeaks))
-	end 'leaks'
+	if count then u.asm.arm64CallSymbol(ir.rtSymbol(ir.Rt.rtCheckLeaks))
 	emitArm64StubCall(u, system: host, call: Arm64StubCall.stubExit)
 	u.asm.bind(unmapped)
 	u.asm.arm64AddressData(arm64ArgWord(), dataOffset: u.data.textOffset(stackUnmapped))
@@ -163,9 +161,7 @@ end 'macosStubImport'
 export function macosImportIndex(name String) returns Count
 	let names = macosImports()
 	for i in 0 upto names.count() 'names'
-		if names[i] == name 'found'
-			return i
-		end 'found'
+		if names[i] == name then return i
 	end 'names'
 	panic("backend: the runtime calls the libSystem function {name}, which macosImports does not list")
 end 'macosImportIndex'
@@ -175,9 +171,7 @@ end 'macosImportIndex'
 function macosFixedWords(name String, count Count) returns Count
 	let variadics = macosVariadicImports()
 	for i in 0 upto variadics.count() 'variadics'
-		if variadics[i] == name 'variadic'
-			return macosVariadicFixedWords()[i]
-		end 'variadic'
+		if variadics[i] == name then return macosVariadicFixedWords()[i]
 	end 'variadics'
 	return count
 end 'macosFixedWords'

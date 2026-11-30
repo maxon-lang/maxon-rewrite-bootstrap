@@ -31,9 +31,7 @@ end 'unionRawCases'
 // constant of the program, typed by the constants stage in the order of the constants it reads and checked as the value of a
 // constant is; all the cases of a type write the same type, which is the type of its `.rawValue`.
 function checkTypeRawValues(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, tid ast.TypeID, cases RawCases, mutates errs diag.ErrorList)
-	if ast.typeEntry(ms.types, reads: p.types, t: tid).rawKind != ast.RawKind.value 'literals'
-		return
-	end 'literals'
+	if ast.typeEntry(ms.types, reads: p.types, t: tid).rawKind != ast.RawKind.value then return
 	let mark = errs.count()
 	var settled = ast.noType
 	var settledNoun = ""
@@ -45,9 +43,7 @@ function checkTypeRawValues(mutates c Checker, p ast.Project, mutates ms ast.Mod
 			noun = rawKindOf(p, ms: ms, raw: cases.raws[i]).noun()
 		end 'literal' else 'value'
 			t = checkRawValue(c, p: p, ms: ms, tid: tid, index: i, node: cases.nodes[i], raw: cases.raws[i], errs: errs)
-			if t == ast.noType 'failed'
-				continue 'each'
-			end 'failed'
+			if t == ast.noType then continue 'each'
 			noun = nameOfType(p, ms: ms, t: t)
 		end 'value'
 		if not hasSettled 'first'
@@ -58,9 +54,7 @@ function checkTypeRawValues(mutates c Checker, p ast.Project, mutates ms ast.Mod
 			checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: cases.nodes[i]), code: diag.errEnumRawValueTypeMismatch, msg: diag.rawValueTypeMismatch(settledNoun.clone(), got: noun), errs: errs)
 		end 'mismatch'
 	end 'each'
-	if not failedSince(errs, mark: mark) 'typed'
-		ast.setRawType(ms, t: tid, raw: settled)
-	end 'typed'
+	if not failedSince(errs, mark: mark) then ast.setRawType(ms, t: tid, raw: settled)
 end 'checkTypeRawValues'
 
 // checkRawValue types the value that the case at index writes as the value of a constant, and gives its type, or none after
@@ -103,9 +97,7 @@ end 'refuseBackingField'
 // rawValuesUntyped is whether t is an enum or a union whose raw values are values that have no type, since typing them failed.
 function rawValuesUntyped(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
 	let k = kindOfType(p, ms: ms, t: t)
-	if k != ast.TypeKind.enumTy and k != ast.TypeKind.unionTy 'notNominal'
-		return false
-	end 'notNominal'
+	if k != ast.TypeKind.enumTy and k != ast.TypeKind.unionTy then return false
 	let orig = ast.originOf(ms.types, reads: p.types, t: t)
 	return ast.typeEntry(ms.types, reads: p.types, t: orig).rawKind == ast.RawKind.value and ast.rawTypeOf(p, ms: ms, t: orig) == ast.noType
 end 'rawValuesUntyped'
@@ -151,9 +143,7 @@ end 'rawFieldType'
 // checkRawFieldMember types `value.field` for a field of the raw value of the enum or union value.
 function checkRawFieldMember(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, t ast.TypeID, index Count, mutates errs diag.ErrorList) returns ast.TypeID
 	let ft = rawFieldType(c, p: p, ms: ms, e: e, t: t, index: index, errs: errs)
-	if ft == ast.noType 'failed'
-		return ast.noType
-	end 'failed'
+	if ft == ast.noType then return ast.noType
 	var info = ast.MemberInfo.make(ast.MemberKind.memberRawField, ownerTy: t)
 	info.fieldIndex = index
 	c.typing.members.insert(e as Count, value: info)
@@ -174,13 +164,9 @@ end 'CaseRead'
 // payload, and none for any other expression. Making such a case needs its payload, so a member of it that its tag answers
 // (`Op.mul.latency`) is read without making one.
 function payloadCaseNamed(mutates c Checker, p ast.Project, ms ast.ModuleState, obj ast.NodeID) returns table.Option with CaseRead
-	if ms.tree().kindOf(obj) != ast.NodeKind.memberExpr 'notMember'
-		return table.Option.none
-	end 'notMember'
+	if ms.tree().kindOf(obj) != ast.NodeKind.memberExpr then return table.Option.none
 	let head = ast.memberExprObj(ms.tree(), id: obj)
-	if ms.tree().kindOf(head) != ast.NodeKind.nameExpr 'notName'
-		return table.Option.none
-	end 'notName'
+	if ms.tree().kindOf(head) != ast.NodeKind.nameExpr then return table.Option.none
 	var probe = diag.ErrorList.create(0)
 	let named = typeNamed(c, p: p, ms: ms, name: head, errs: probe)
 	if probe.count() > 0 or not typeHasKind(p, ms: ms, t: named, kind: ast.TypeKind.unionTy) or ast.typeEntry(ms.types, reads: p.types, t: named).typeParams.count() > 0 'notUnion'
@@ -193,9 +179,7 @@ function payloadCaseNamed(mutates c Checker, p ast.Project, ms ast.ModuleState, 
 end 'payloadCaseNamed'
 
 function payloadRead(p ast.Project, ms ast.ModuleState, t ast.TypeID, caseIndex Count) returns table.Option with CaseRead
-	if ast.typeEntry(ms.types, reads: p.types, t: t).cases[caseIndex].payload.count() == 0 'plain'
-		return table.Option.none
-	end 'plain'
+	if ast.typeEntry(ms.types, reads: p.types, t: t).cases[caseIndex].payload.count() == 0 then return table.Option.none
 	return table.Option.some(CaseRead.make(t, caseIndex: caseIndex))
 end 'payloadRead'
 
@@ -214,9 +198,7 @@ function checkCaseRead(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	end 'ordinal' else if member == "rawValue" 'raw'
 		kind = ast.MemberKind.memberCaseRaw
 		result = rawValueType(p, ms: ms, t: read.owner)
-		if result == ast.noType 'untyped'
-			return failRawUntyped(c, p: p, ms: ms, e: e, t: read.owner, errs: errs)
-		end 'untyped'
+		if result == ast.noType then return failRawUntyped(c, p: p, ms: ms, e: e, t: read.owner, errs: errs)
 	end 'raw' else 'field'
 		if rawValuesUntyped(p, ms: ms, t: read.owner) 'untyped'
 			return failRawUntyped(c, p: p, ms: ms, e: e, t: read.owner, errs: errs)
@@ -226,9 +208,7 @@ function checkCaseRead(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 			none then return caseNeedsPayload(c, p: p, ms: ms, e: e, read: read, errs: errs)
 		end 'backing'
 		result = rawFieldType(c, p: p, ms: ms, e: e, t: read.owner, index: fieldIndex, errs: errs)
-		if result == ast.noType 'failed'
-			return ast.noType
-		end 'failed'
+		if result == ast.noType then return ast.noType
 	end 'field'
 	var info = ast.MemberInfo.make(kind, ownerTy: read.owner)
 	info.enumCase = read.caseIndex

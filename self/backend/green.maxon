@@ -7,24 +7,12 @@
 // switchRbxOffset: those the internal convention keeps, which the code that calls the switch expects back as from any
 // call, and the frame pointer.
 function switchedStackRegister(slot Count) returns X64Register
-	if slot == 0 'rbx'
-		return X64Register.rbx
-	end 'rbx'
-	if slot == 1 'rbp'
-		return X64Register.rbp
-	end 'rbp'
-	if slot == 2 'r12'
-		return X64Register.r12
-	end 'r12'
-	if slot == 3 'r13'
-		return X64Register.r13
-	end 'r13'
-	if slot == 4 'r14'
-		return X64Register.r14
-	end 'r14'
-	if slot == 5 'r15'
-		return X64Register.r15
-	end 'r15'
+	if slot == 0 then return X64Register.rbx
+	if slot == 1 then return X64Register.rbp
+	if slot == 2 then return X64Register.r12
+	if slot == 3 then return X64Register.r13
+	if slot == 4 then return X64Register.r14
+	if slot == 5 then return X64Register.r15
 	panic("backend: a switch record has no slot {slot} for a general register")
 end 'switchedStackRegister'
 
@@ -202,9 +190,7 @@ function emitStackWipe(mutates u CodeUnit)
 			end 'first'
 		end 'changed'
 	end 'vectors'
-	if not anyZeroed 'none'
-		panic("backend: the internal convention lets a call change no xmm register")
-	end 'none'
+	if not anyZeroed then panic("backend: the internal convention lets a call change no xmm register")
 	let floorReady = u.asm.newLabel()
 	let blocks = u.asm.newLabel()
 	let blocksDone = u.asm.newLabel()
@@ -272,17 +258,13 @@ let vectorRegisters = 16
 // register as it was. Nothing writes below the stack pointer, so the return address's word holds nothing of the code's.
 function emitAsyncPreempt(mutates u CodeUnit, system ast.TargetSystem)
 	let vectorFile = try x64RegisterFileSize - x64FirstVector otherwise panic("backend: a register file of no xmm register")
-	if vectorFile != vectorRegisters 'files'
-		panic("backend: rt.asyncPreempt does not save every xmm register")
-	end 'files'
+	if vectorFile != vectorRegisters then panic("backend: rt.asyncPreempt does not save every xmm register")
 	let vectorBytes = imm32Of(try vectorRegisters * xmmSlotBytes otherwise panic("backend: a frame past 2 GiB"))
 	u.beginSection()
 	u.defineCode(ir.rtSymbol(ir.Rt.rtAsyncPreempt))
 	u.asm.pushFlags()
 	for r in 0 upto x64FirstVector 'push'
-		if x64RegisterOf(regNumOfCount(r)) != X64Register.rsp 'saved'
-			u.asm.push(x64RegisterOf(regNumOfCount(r)))
-		end 'saved'
+		if x64RegisterOf(regNumOfCount(r)) != X64Register.rsp then u.asm.push(x64RegisterOf(regNumOfCount(r)))
 	end 'push'
 	u.asm.subImm(X64Register.rsp, imm: vectorBytes)
 	for n in 0 upto vectorRegisters 'saveVectors'
@@ -299,9 +281,7 @@ function emitAsyncPreempt(mutates u CodeUnit, system ast.TargetSystem)
 	var r = x64FirstVector as Count
 	while r > 0 'pop'
 		r = prevCount(r)
-		if x64RegisterOf(regNumOfCount(r)) != X64Register.rsp 'saved'
-			u.asm.pop(x64RegisterOf(regNumOfCount(r)))
-		end 'saved'
+		if x64RegisterOf(regNumOfCount(r)) != X64Register.rsp then u.asm.pop(x64RegisterOf(regNumOfCount(r)))
 	end 'pop'
 	u.asm.popFlags()
 	u.asm.ret()

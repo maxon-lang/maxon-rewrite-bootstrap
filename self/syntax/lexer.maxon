@@ -183,20 +183,14 @@ function isAsciiHexDigit(c Byte) returns bool
 end 'isAsciiHexDigit'
 
 function hexDigit(ch Byte) returns Count
-	if isAsciiDigit(ch) 'digit'
-		return try (ch as Count) - (byteZero as Count) otherwise panic("a digit is below '0'")
-	end 'digit'
-	if ch >= byteLowerA 'lower'
-		return (ch as Count) - (byteLowerA as Count) + hexDigitValue
-	end 'lower'
+	if isAsciiDigit(ch) then return try (ch as Count) - (byteZero as Count) otherwise panic("a digit is below '0'")
+	if ch >= byteLowerA then return (ch as Count) - (byteLowerA as Count) + hexDigitValue
 	return try (ch as Count) - (byteUpperA as Count) + hexDigitValue otherwise panic("a hex digit is below 'A'")
 end 'hexDigit'
 
 // runeAt is the character at the offset, as a syntax error shows it.
 function runeAt(text String, at Count, limit Count) returns String
-	if at >= limit 'none'
-		return ""
-	end 'none'
+	if at >= limit then return ""
 	let n = runeLength(text, at: at, limit: limit)
 	if n == 0 'invalid'
 		var shown = ByteArray.create(0)
@@ -231,12 +225,8 @@ let utf8SecondBeforeF4 = 143 as Count
 // sequence: the rule Go's utf8.DecodeRune applies, so an error names a byte that starts no character as U+FFFD.
 function runeLength(text String, at Count, limit Count) returns Count
 	let lead = text.byteAt(at) as Count
-	if lead < utf8Max1 'ascii'
-		return 1 as Count
-	end 'ascii'
-	if lead < utf8LeadMin or lead >= utf8LeadPast 'badLead'
-		return 0 as Count
-	end 'badLead'
+	if lead < utf8Max1 then return 1 as Count
+	if lead < utf8LeadMin or lead >= utf8LeadPast then return 0 as Count
 	var n = 2 as Count
 	if lead >= utf8Lead4 'four'
 		n = 4 as Count
@@ -244,9 +234,7 @@ function runeLength(text String, at Count, limit Count) returns Count
 		n = 3 as Count
 	end 'three'
 	let stop = try at + n otherwise return 0 as Count
-	if stop > limit 'short'
-		return 0 as Count
-	end 'short'
+	if stop > limit then return 0 as Count
 	var low = utf8ContinuationTag
 	var high = utf8ContinuationLast
 	if lead == utf8Lead3 'e0'
@@ -260,9 +248,7 @@ function runeLength(text String, at Count, limit Count) returns Count
 	end 'f4'
 	for i in 1 upto n 'continuation'
 		let b = text.byteAt(try at + i otherwise return 0 as Count) as Count
-		if b < low or b > high 'outside'
-			return 0 as Count
-		end 'outside'
+		if b < low or b > high then return 0 as Count
 		low = utf8ContinuationTag
 		high = utf8ContinuationLast
 	end 'continuation'
@@ -315,9 +301,7 @@ function holdsNoCode(text String, from Count, until Count) returns bool
 			at = after(at)
 		end 'indent'
 		let c = text.byteAt(at)
-		if c != byteNewline and not (c == byteSlash and text.byteAt(after(at)) == byteSlash) 'code'
-			return false
-		end 'code'
+		if c != byteNewline and not (c == byteSlash and text.byteAt(after(at)) == byteSlash) then return false
 		while at < until and text.byteAt(at) != byteNewline 'rest'
 			at = after(at)
 		end 'rest'
@@ -376,9 +360,7 @@ type Lexer
 		codeFree = holdsNoCode(src.text, from: from, until: until)
 		while pos < limit 'lines'
 			try self.lineStart(src)
-			if pos < limit 'code'
-				try self.lexLine(src)
-			end 'code'
+			if pos < limit then try self.lexLine(src)
 		end 'lines'
 		let stop = limit
 		while indent > 0 'dedents'
@@ -419,18 +401,14 @@ type Lexer
 			end 'blank'
 			if ((c == byteSpace or c == byteCR) and lenient) or (c == byteSpace and codeFree) 'spaceLine'
 				let skipped = try self.skipSpaceLine(src)
-				if skipped 'whole'
-					continue 'lines'
-				end 'whole'
+				if skipped then continue 'lines'
 			end 'spaceLine'
 			let at = pos
 			if c == byteSpace 'space'
 				throw self.fail(src, message: "a line is indented with a space; indent with tabs only", at: at)
 			end 'space'
 			if c == byteSlash and src.text.byteAt(after(at)) == byteSlash 'comment'
-				if not lenient 'checked'
-					comments.push(lineBegin)
-				end 'checked'
+				if not lenient then comments.push(lineBegin)
 				let stop = try self.comment(src, start: at)
 				pos = after(stop)
 				continue 'lines'
@@ -462,9 +440,7 @@ type Lexer
 		var at = pos
 		var c = src.text.byteAt(at)
 		while c == byteSpace or c == byteTab or c == byteCR 'blanks'
-			if c == byteCR 'cr'
-				_ = try textCharacter(src, errs: errors, file: file, at: at, limit: limit)
-			end 'cr'
+			if c == byteCR then _ = try textCharacter(src, errs: errors, file: file, at: at, limit: limit)
 			at = after(at)
 			c = src.text.byteAt(at)
 		end 'blanks'
@@ -490,9 +466,7 @@ type Lexer
 			if c == byteQuote 'string'
 				i = after(i)
 				while i < limit and src.text.byteAt(i) != byteQuote and src.text.byteAt(i) != byteNewline 'text'
-					if src.text.byteAt(i) == byteBackslash 'escape'
-						i = after(i)
-					end 'escape'
+					if src.text.byteAt(i) == byteBackslash then i = after(i)
 					i = after(i)
 				end 'text'
 			end 'string' else if c == byteSlash and after(i) < limit and src.text.byteAt(after(i)) == byteSlash 'comment'
@@ -503,9 +477,7 @@ type Lexer
 				open = after(open)
 			end 'opens' else if c == byteRParen or c == byteRBrace 'closes'
 				open = before(open)
-				if open == 0 'closed'
-					return true
-				end 'closed'
+				if open == 0 then return true
 			end 'closes'
 			i = after(i)
 		end 'scan'
@@ -528,9 +500,7 @@ type Lexer
 		while stop < limit 'scan'
 			let c = src.text.byteAt(stop)
 			if c < byteSpace or c >= byteDelete 'checked'
-				if c == byteNewline 'end'
-					break 'scan'
-				end 'end'
+				if c == byteNewline then break 'scan'
 				stop = try textCharacter(src, errs: errors, file: file, at: stop, limit: limit)
 				continue 'scan'
 			end 'checked'
@@ -554,17 +524,13 @@ type Lexer
 			// whitespace goes through the DFA, whose whitespace case checks it.
 			if src.text.byteAt(start) == byteSpace and after(start) < limit and not (inline and start == begin) 'oneSpace'
 				let c = src.text.byteAt(after(start))
-				if c != byteSpace and c != byteTab and c != byteCR and c != byteNewline 'step'
-					start = after(start)
-				end 'step'
+				if c != byteSpace and c != byteTab and c != byteCR and c != byteNewline then start = after(start)
 			end 'oneSpace'
 			var state = dfaStart
 			var i = start
 			while i < limit 'run'
 				let next = dfaNext(state, class: dfaClass(src.text.byteAt(i)))
-				if next == 0 'dead'
-					break 'run'
-				end 'dead'
+				if next == 0 then break 'run'
 				state = next
 				i = after(i)
 			end 'run'
@@ -576,9 +542,7 @@ type Lexer
 					i = after(i)
 				end 'digits'
 			end 'integer'
-			if kind == TokenKind.noToken 'unfinished'
-				throw self.unfinished(src, state: state, start: start)
-			end 'unfinished'
+			if kind == TokenKind.noToken then throw self.unfinished(src, state: state, start: start)
 			if kind == TokenKind.whitespace or kind == TokenKind.lineComment 'skipped'
 				let resume = try self.skipped(src, kind: kind, start: start, stop: i)
 				pos = resume
@@ -607,16 +571,12 @@ type Lexer
 			end 'newline' else if kind == TokenKind.lParen or kind == TokenKind.lBrace 'open'
 				depth = after(depth)
 			end 'open' else if kind == TokenKind.rParen or kind == TokenKind.rBrace 'close'
-				if depth > 0 'nested'
-					depth = before(depth)
-				end 'nested'
+				if depth > 0 then depth = before(depth)
 			end 'close' else if kind == TokenKind.label or kind == TokenKind.testName 'label'
 				// A label's or a test name's token is the text between its quotes.
 				start = after(start)
 				i = before(i)
-				if kind == TokenKind.testName 'name'
-					try self.checkText(src, start: start, stop: i)
-				end 'name'
+				if kind == TokenKind.testName then try self.checkText(src, start: start, stop: i)
 			end 'label'
 			try self.emit(src, kind: kind, start: start, stop: i)
 		end 'tokens'
@@ -649,9 +609,7 @@ type Lexer
 			let n = tokens.count()
 			return n > 0 and tokens[before(n)].kind == TokenKind.dot
 		end 'float'
-		if kind != TokenKind.noToken 'token'
-			return false
-		end 'token'
+		if kind != TokenKind.noToken then return false
 		let first = src.text.byteAt(start)
 		return first >= byteZero and first <= byteNine and src.text.byteAt(before(stop)) == byteDot
 	end 'isIntegerBeforePoint'
@@ -663,9 +621,7 @@ type Lexer
 	// is no layout to correct.
 	function skipped(mutates self, src Source, kind TokenKind, start Count, stop Count) returns Count throws SyntaxError
 		if kind == TokenKind.whitespace 'space'
-			if not lenient 'strict'
-				throw self.badSpace(src, start: start, stop: stop)
-			end 'strict'
+			if not lenient then throw self.badSpace(src, start: start, stop: stop)
 			for at in start upto stop 'each'
 				if src.text.byteAt(at) == byteCR 'cr'
 					_ = try textCharacter(src, errs: errors, file: file, at: at, limit: limit)
@@ -731,12 +687,8 @@ type Lexer
 			return self.failWith(src, code: diag.errUnterminatedBlockComment, message: diag.unterminatedBlockComment(), at: start)
 		end 'blockComment'
 		let msg = dfaIncomplete(state)
-		if msg != "" 'named'
-			return self.fail(src, message: msg, at: start)
-		end 'named'
-		if state == dfaStart 'stray'
-			return strayCharacter(src, errs: errors, file: file, start: start, limit: limit)
-		end 'stray'
+		if msg != "" then return self.fail(src, message: msg, at: start)
+		if state == dfaStart then return strayCharacter(src, errs: errors, file: file, start: start, limit: limit)
 		// The start of a token that is not finished, as a '!' with no '=' after it, which maxon reads as a token its
 		// parser refuses.
 		let ch = runeAt(src.text, at: start, limit: limit)
@@ -747,9 +699,7 @@ end 'Lexer'
 // holdsQuote says whether a quote is among the bytes of text from begin up to until.
 function holdsQuote(text String, begin Count, until Count) returns bool
 	for at in begin upto until 'bytes'
-		if text.byteAt(at) == byteQuote 'quote'
-			return true
-		end 'quote'
+		if text.byteAt(at) == byteQuote then return true
 	end 'bytes'
 	return false
 end 'holdsQuote'
@@ -826,9 +776,7 @@ export function lex(text String) returns LexResult
 	end 'lexing' otherwise 'refused'
 		failed = true
 	end 'refused'
-	if failed 'error'
-		return LexResult.err(try errs.pop() otherwise panic("the lexer failed with no error"))
-	end 'error'
+	if failed then return LexResult.err(try errs.pop() otherwise panic("the lexer failed with no error"))
 	return LexResult.ok(toks)
 end 'lex'
 
@@ -845,9 +793,7 @@ export function readInteger(src Source, mutates errs diag.ErrorList, file Count,
 		end 'binary' else if prefix == byteLowerO 'octal'
 			radix = 8 as Count
 		end 'octal'
-		if radix != 10 'skip'
-			pos = after(after(pos))
-		end 'skip'
+		if radix != 10 then pos = after(after(pos))
 	end 'prefixed'
 	var value = 0 as Count
 	var digits = 0 as Count
@@ -858,9 +804,7 @@ export function readInteger(src Source, mutates errs diag.ErrorList, file Count,
 			continue 'digits'
 		end 'separator'
 		let d = hexDigit(ch)
-		if d >= radix 'past'
-			break 'digits'
-		end 'past'
+		if d >= radix then break 'digits'
 		try 'grow'
 			value = value * radix + d
 		end 'grow' otherwise 'tooLarge'
@@ -870,9 +814,7 @@ export function readInteger(src Source, mutates errs diag.ErrorList, file Count,
 		digits = after(digits)
 		pos = after(pos)
 	end 'digits'
-	if digits == 0 'none'
-		panic("the integer literal has no digits, but the lexer matched it")
-	end 'none'
+	if digits == 0 then panic("the integer literal has no digits, but the lexer matched it")
 	return ast.I128.fromCount(value)
 end 'readInteger'
 
@@ -925,17 +867,13 @@ type StringReader
 
 	// read reads the literal, returning its end.
 	function read(mutates self, src Source, mutates errs diag.ErrorList) returns Count throws SyntaxError
-		if bytes 'bytes'
-			return try self.readBytes(src, errs: errs)
-		end 'bytes'
+		if bytes then return try self.readBytes(src, errs: errs)
 		run = pos
 		var added = false
 		while pos < limit and src.text.byteAt(pos) != byteNewline 'chars'
 			let c = src.text.byteAt(pos)
 			if c == byteQuote 'close'
-				if pos > run or escaped or not added 'last'
-					self.flushText(src)
-				end 'last'
+				if pos > run or escaped or not added then self.flushText(src)
 				pos = after(pos)
 				return pos
 			end 'close' else if c == byteBackslash 'escape'
@@ -943,9 +881,7 @@ type StringReader
 			end 'escape' else if c == byteRBrace 'brace'
 				throw self.fail(src, errs: errs, message: "a '\}' in a string is written '\\\}'", at: pos)
 			end 'brace' else if c == byteLBrace 'interpolation'
-				if pos > run or escaped 'text'
-					self.flushText(src)
-				end 'text'
+				if pos > run or escaped then self.flushText(src)
 				try self.interpolation(src, errs: errs)
 				added = true
 			end 'interpolation' else if c < byteSpace or c >= byteDelete 'checked'
@@ -957,9 +893,7 @@ type StringReader
 				end 'kept'
 				pos = next
 			end 'checked' else 'plain'
-				if escaped 'kept'
-					buf.push(c)
-				end 'kept'
+				if escaped then buf.push(c)
 				pos = after(pos)
 			end 'plain'
 		end 'chars'
@@ -972,29 +906,21 @@ type StringReader
 		while pos < limit and src.text.byteAt(pos) != byteNewline 'chars'
 			let c = src.text.byteAt(pos)
 			if c == byteQuote 'close'
-				if collect 'collect'
-					parts.push(StrPart.text(String.from(buf), begin: run, raw: false))
-				end 'collect'
+				if collect then parts.push(StrPart.text(String.from(buf), begin: run, raw: false))
 				pos = after(pos)
 				return pos
 			end 'close' else if c == byteBackslash 'escape'
 				try self.escape(src, errs: errs)
 			end 'escape' else if c >= byteSpace and c < byteDelete 'ascii'
-				if collect 'keep'
-					buf.push(c)
-				end 'keep'
+				if collect then buf.push(c)
 				pos = after(pos)
 			end 'ascii' else 'checked'
 				let next = try textCharacter(src, errs: errs, file: file, at: pos, limit: limit)
 				let n = try next - pos otherwise panic("a character ends before it starts")
 				var cp = c as Count
-				if n > 1 'multibyte'
-					cp = codepointAt(src.text, at: pos, n: n)
-				end 'multibyte'
+				if n > 1 then cp = codepointAt(src.text, at: pos, n: n)
 				try self.requireByte(src, errs: errs, codepoint: cp)
-				if collect 'keep'
-					buf.push(try cp as Byte otherwise panic("a byte string character exceeds a byte"))
-				end 'keep'
+				if collect then buf.push(try cp as Byte otherwise panic("a byte string character exceeds a byte"))
 				pos = next
 			end 'checked'
 		end 'chars'
@@ -1033,15 +959,11 @@ type StringReader
 	end 'flushText'
 
 	function escape(mutates self, src Source, mutates errs diag.ErrorList) throws SyntaxError
-		if not escaped and collect and not bytes 'start'
-			buf = src.text.sliceBytes(run, endPos: pos).toByteArray()
-		end 'start'
+		if not escaped and collect and not bytes then buf = src.text.sliceBytes(run, endPos: pos).toByteArray()
 		escaped = true
 		pos = after(pos)
 		let at = pos
-		if pos >= limit or src.text.byteAt(pos) == byteNewline 'ended'
-			throw self.unterminated(src, errs: errs)
-		end 'ended'
+		if pos >= limit or src.text.byteAt(pos) == byteNewline then throw self.unterminated(src, errs: errs)
 		let e = src.text.byteAt(pos)
 		pos = after(pos)
 		var ch = 0 as Count
@@ -1130,9 +1052,7 @@ type StringReader
 			at = after(at)
 			found = after(found)
 		end 'hex'
-		if found == digits 'whole'
-			return
-		end 'whole'
+		if found == digits then return
 		let backslash = before(before(pos))
 		var shownEnd = pos
 		var shown = 0 as Count
@@ -1200,15 +1120,11 @@ type StringReader
 			end 'format' else if ch == byteQuote 'string'
 				pos = after(pos)
 				while pos < limit and src.text.byteAt(pos) != byteQuote and src.text.byteAt(pos) != byteNewline 'inner'
-					if src.text.byteAt(pos) == byteBackslash 'escaped'
-						pos = after(pos)
-					end 'escaped'
+					if src.text.byteAt(pos) == byteBackslash then pos = after(pos)
 					pos = after(pos)
 				end 'inner'
 			end 'string'
-			if not specified 'next'
-				pos = after(pos)
-			end 'next'
+			if not specified then pos = after(pos)
 		end 'scan'
 		if pos >= limit or src.text.byteAt(pos) != byteRBrace 'unterminated'
 			// A quote in what the brace opened was the string's own end, so the brace was meant as text, as maxon judges.
@@ -1224,9 +1140,7 @@ type StringReader
 			exprEnd = pos
 			specBegin = pos
 		end 'whole'
-		if collect 'collect'
-			parts.push(StrPart.expr(start, until: exprEnd, specBegin: specBegin, specUntil: pos))
-		end 'collect'
+		if collect then parts.push(StrPart.expr(start, until: exprEnd, specBegin: specBegin, specUntil: pos))
 		pos = after(pos)
 		run = pos
 	end 'interpolation'

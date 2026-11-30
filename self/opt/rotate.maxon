@@ -123,18 +123,12 @@ export type Rotator
 			return false
 		end 'shape'
 		let size = try f.blocks[hb].endAt - f.blocks[hb].first otherwise panic("opt: a block that ends before it starts")
-		if size > maxRotatedTest 'large'
-			return false
-		end 'large'
+		if size > maxRotatedTest then return false
 		for k in f.blocks[hb].first upto f.blocks[hb].endAt 'instrs'
-			if not self.copyable(f, k: k) 'stays'
-				return false
-			end 'stays'
+			if not self.copyable(f, k: k) then return false
 		end 'instrs'
 		let into = self.loopTarget(f, l: l, analysis: analysis, facts: facts)
-		if into == ir.noBlock 'noTest'
-			return false
-		end 'noTest'
+		if into == ir.noBlock then return false
 		if not self.oneWayIn(analysis.flow.segBase[ir.blockIndex(into)], analysis: analysis, facts: facts) 'joined'
 			return false
 		end 'joined'
@@ -148,9 +142,7 @@ export type Rotator
 	// value in the block alone.
 	function copyable(f ir.IrFunction, k Count) returns bool
 		let m = motionOf(f.instrs[k])
-		if not (m == Motion.constant or m == Motion.pure or m == Motion.divides or m == Motion.read) 'effect'
-			return false
-		end 'effect'
+		if not (m == Motion.constant or m == Motion.pure or m == Motion.divides or m == Motion.read) then return false
 		let dst = f.instrs[k].dst
 		return dst == ir.noReg or not readElsewhere[regIndex(dst)]
 	end 'copyable'
@@ -183,9 +175,7 @@ export type Rotator
 			let p = analysis.flow.pred[e]
 			if analysis.flow.reached[p] and facts.loops.holds(l, node: p) 'latch'
 				let b = analysis.flow.segBlock[p]
-				if analysis.flow.endsInFailure(p) or f.blocks[b].term.kind != ir.TermKind.termJump 'notJump'
-					return false
-				end 'notJump'
+				if analysis.flow.endsInFailure(p) or f.blocks[b].term.kind != ir.TermKind.termJump then return false
 				latches.push(b)
 			end 'latch'
 		end 'preds'
@@ -218,9 +208,7 @@ export type Rotator
 		for i in 0 upto count 'params'
 			let p = regIndex(f.blockParam(hb, i: i))
 			let tallied = sum(sum(self.readsOf(i, region: regionHeader), b: self.readsOf(i, region: regionLoop)), b: self.readsOf(i, region: regionExit))
-			if readCount[p] != tallied 'elsewhere'
-				ok = false
-			end 'elsewhere'
+			if readCount[p] != tallied then ok = false
 		end 'params'
 		self.markParams(f, hb: hb, mark: false)
 		return ok
@@ -354,9 +342,7 @@ export type Rotator
 
 	// addParams gives block b the registers in more as parameters after its own.
 	function addParams(mutates self, mutates f ir.IrFunction, b Count)
-		if more.count() == 0 'none'
-			return
-		end 'none'
+		if more.count() == 0 then return
 		let first = f.blockParams.count()
 		for i in 0 upto f.blocks[b].paramCount 'old'
 			let p = f.blockParam(b, i: i)
@@ -370,9 +356,7 @@ export type Rotator
 	// renameAs makes the reads in the region root dominates of the parameters exitParams or loopParams lists read the
 	// register in more in its place.
 	function renameAs(mutates self, mutates f ir.IrFunction, root Count, exit bool, analysis Analysis, facts LoopFacts)
-		if more.count() == 0 'none'
-			return
-		end 'none'
+		if more.count() == 0 then return
 		for i in 0 upto more.count() 'set'
 			let p = exitParams[i] if exit else loopParams[i]
 			names[regIndex(p)] = more[i]
@@ -400,9 +384,7 @@ export type Rotator
 	function countAs(mutates self, by bool)
 		for i in 0 upto regs.count() 'each'
 			let r = regIndex(regs[i])
-			if r >= counted 'new'
-				continue 'each'
-			end 'new'
+			if r >= counted then continue 'each'
 			if by 'more'
 				readCount[r] = plusOne(readCount[r])
 			end 'more' else 'fewer'
@@ -435,9 +417,7 @@ export type Rotator
 		regs.clear()
 		for k in f.blocks[hb].first upto f.blocks[hb].endAt 'copy'
 			var x = ir.renamedCopy(f, x: f.instrs[k].clone(), names: names)
-			if x.dst != ir.noReg 'value'
-				x.dst = names[regIndex(x.dst)]
-			end 'value'
+			if x.dst != ir.noReg then x.dst = names[regIndex(x.dst)]
 			ir.instrReads(f, x: x, out: regs)
 			editor.append(latch, x: x, span: ir.spanAt(f, k: k))
 		end 'copy'

@@ -112,9 +112,7 @@ type BlockScan
 
 	function setLive(mutates self, fn MirFunction, r MReg)
 		let v = vregIndex(r)
-		if liveStamp[v] == liveMark 'already'
-			return
-		end 'already'
+		if liveStamp[v] == liveMark then return
 		liveStamp[v] = liveMark
 		if logging 'listed'
 			livePos[v] = liveList.count()
@@ -126,9 +124,7 @@ type BlockScan
 
 	function clearLive(mutates self, fn MirFunction, r MReg)
 		let v = vregIndex(r)
-		if liveStamp[v] != liveMark 'already'
-			return
-		end 'already'
+		if liveStamp[v] != liveMark then return
 		liveStamp[v] = notLive
 		if logging 'listed'
 			let at = livePos[v]
@@ -193,17 +189,11 @@ type BlockScan
 			self.measure(i)
 			self.step(fn, x: fn.instrs[k], i: i)
 		end 'instrs'
-		if phys != 0 and b != 0 'fixedIn'
-			panic("backend: block {b} is entered with a fixed register holding a value")
-		end 'fixedIn'
+		if phys != 0 and b != 0 then panic("backend: block {b} is entered with a fixed register holding a value")
 		for c in 0 upto classCount 'classes'
-			if outCount[c] != 0 'open'
-				panic("backend: a bracket in block {b} that no spill opens")
-			end 'open'
+			if outCount[c] != 0 then panic("backend: a bracket in block {b} that no spill opens")
 		end 'classes'
-		if deadOpen != 0 'deadOpen'
-			panic("backend: a bracket in block {b} that no spill opens")
-		end 'deadOpen'
+		if deadOpen != 0 then panic("backend: a bracket in block {b} that no spill opens")
 	end 'scan'
 
 	// measure takes the i-th instruction's demand into the block's most, and whether it fits into the block's fits.
@@ -213,9 +203,7 @@ type BlockScan
 		let at = pointSlots(i)
 		for c in 0 upto classCount 'classes'
 			let d = demand[addCounts(at, b: c)]
-			if d > most[c] 'more'
-				most[c] = d
-			end 'more'
+			if d > most[c] then most[c] = d
 			if fits and (d > self.freeOfMask(c, mask: around) or kept[addCounts(at, b: c)] > self.freeOfMask(c, mask: across)) 'over'
 				fits = false
 			end 'over'
@@ -234,16 +222,12 @@ type BlockScan
 			let r = ops.writes[d]
 			let c = classIndex(fn.classes[vregIndex(r)])
 			writeCount[c] = nextCount(writeCount[c])
-			if self.isLive(r) 'live'
-				liveWriteCount[c] = nextCount(liveWriteCount[c])
-			end 'live'
+			if self.isLive(r) then liveWriteCount[c] = nextCount(liveWriteCount[c])
 		end 'writes'
 		for u in 0 upto ops.readLen 'reads'
 			let r = ops.reads[u]
 			let v = vregIndex(r)
-			if seen[v] == seenMark 'twice'
-				continue 'reads'
-			end 'twice'
+			if seen[v] == seenMark then continue 'reads'
 			seen[v] = seenMark
 			if liveStamp[v] != liveMark 'dies'
 				let c = classIndex(fn.classes[v])
@@ -271,22 +255,16 @@ type BlockScan
 		logF.push(writeCount[c])
 		for j in 0 upto liveList.count() 'live'
 			let r = liveList[j]
-			if classIndex(fn.classes[vregIndex(r)]) != c or self.writes(r) 'other'
-				continue 'live'
-			end 'other'
+			if classIndex(fn.classes[vregIndex(r)]) != c or self.writes(r) then continue 'live'
 			logReg.push(r)
 			logKind.push(acrossKind(self.readKind(fn, r: r, k: k)))
 		end 'live'
 		for u in 0 upto ops.readLen 'dying'
 			let r = ops.reads[u]
-			if self.isLive(r) or classIndex(fn.classes[vregIndex(r)]) != c or self.loggedHere(r) 'other'
-				continue 'dying'
-			end 'other'
+			if self.isLive(r) or classIndex(fn.classes[vregIndex(r)]) != c or self.loggedHere(r) then continue 'dying'
 			logReg.push(r)
 			var kind = entryLast as Count
-			if self.readKind(fn, r: r, k: k) == readOnlyCarried 'carried'
-				kind = entryLastCarried
-			end 'carried'
+			if self.readKind(fn, r: r, k: k) == readOnlyCarried then kind = entryLastCarried
 			logKind.push(kind)
 		end 'dying'
 		logStart.push(logReg.count())
@@ -295,9 +273,7 @@ type BlockScan
 	// loggedHere is whether the point being logged lists r already.
 	function loggedHere(r MReg) returns bool
 		for e in logStart[prevCount(logStart.count())] upto logReg.count() 'entries'
-			if logReg[e] == r 'found'
-				return true
-			end 'found'
+			if logReg[e] == r then return true
 		end 'entries'
 		return false
 	end 'loggedHere'
@@ -307,19 +283,13 @@ type BlockScan
 	function readKind(fn MirFunction, r MReg, k Count) returns Count
 		var kind = readNone as Count
 		for u in 0 upto ops.readLen 'reads'
-			if ops.reads[u] != r 'other'
-				continue 'reads'
-			end 'other'
+			if ops.reads[u] != r then continue 'reads'
 			let slot = ops.slots[u]
-			if slot < firstListUse or fn.instrs[k].ref != MRef.edge 'operand'
-				return readCounted
-			end 'operand'
+			if slot < firstListUse or fn.instrs[k].ref != MRef.edge then return readCounted
 			let edge = refIndex(fn.instrs[k])
 			let target = fn.edges[edge].target as Count
 			let param = fn.blockParams[addCounts(fn.blocks[target].params, b: slot - firstListUse)]
-			if webs[vregIndex(param)] != webs[vregIndex(r)] 'otherVariable'
-				return readCounted
-			end 'otherVariable'
+			if webs[vregIndex(param)] != webs[vregIndex(r)] then return readCounted
 			kind = readOnlyCarried
 		end 'reads'
 		return kind
@@ -327,9 +297,7 @@ type BlockScan
 
 	function writes(r MReg) returns bool
 		for d in 0 upto ops.writeLen 'written'
-			if ops.writes[d] == r 'found'
-				return true
-			end 'found'
+			if ops.writes[d] == r then return true
 		end 'written'
 		return false
 	end 'writes'
@@ -354,18 +322,14 @@ type BlockScan
 		end 'reads'
 		if x.kind == MKind.restore and not self.isLive(x.a) 'deadRestore'
 			let v = vregIndex(x.a)
-			if self.closesDead(v) 'twice'
-				panic("backend: a value restored twice in one bracket")
-			end 'twice'
+			if self.closesDead(v) then panic("backend: a value restored twice in one bracket")
 			self.markDead(v, open: true)
 			deadOpen = nextCount(deadOpen)
 			deadCode.push(addCounts(first, b: i))
 			deadValues.push(v)
 		end 'deadRestore' else if x.kind == MKind.restore 'restore'
 			let v = vregIndex(x.a)
-			if out[v] 'twice'
-				panic("backend: a value restored twice in one bracket")
-			end 'twice'
+			if out[v] then panic("backend: a value restored twice in one bracket")
 			out[v] = true
 			let c = classIndex(fn.classes[v])
 			outCount[c] = nextCount(outCount[c])
@@ -407,9 +371,7 @@ type BlockScan
 
 	// freeOfMask is how many registers of class c a mask of fixed registers leaves, counted only where it holds some.
 	function freeOfMask(c Count, mask RegMask) returns Count
-		if (mask and classMasks[c]) == 0 'none'
-			return pools[c]
-		end 'none'
+		if (mask and classMasks[c]) == 0 then return pools[c]
 		return maskCount(classMasks[c] and not mask)
 	end 'freeOfMask'
 
@@ -451,12 +413,8 @@ let readCounted = 1
 let readOnlyCarried = 2
 
 function acrossKind(read Count) returns Count
-	if read == readNone 'idle'
-		return entryIdle
-	end 'idle'
-	if read == readCounted 'read'
-		return entryRead
-	end 'read'
+	if read == readNone then return entryIdle
+	if read == readCounted then return entryRead
 	return entryCarried
 end 'acrossKind'
 
@@ -572,9 +530,7 @@ function checkPlacement(fn MirFunction, g MirGraph, convs Conventions, mutates p
 		for e in codeStart[s] upto codeStart[nextCount(s)] 'code'
 			let k = codeList[e]
 			let b = g.blockAt[k]
-			if g.cold[b] 'cold'
-				continue 'code'
-			end 'cold'
+			if g.cold[b] then continue 'code'
 			var l = g.loops.loopOf[b]
 			while l != ir.noLoop 'up'
 				let at = countOfIndex(l)
@@ -611,23 +567,17 @@ export type SpillCodeCounts
 
 	function countSpill(mutates self, hot bool)
 		spills = nextCount(spills)
-		if hot 'hot'
-			hotSpills = nextCount(hotSpills)
-		end 'hot'
+		if hot then hotSpills = nextCount(hotSpills)
 	end 'countSpill'
 
 	function countReload(mutates self, hot bool)
 		reloads = nextCount(reloads)
-		if hot 'hot'
-			hotReloads = nextCount(hotReloads)
-		end 'hot'
+		if hot then hotReloads = nextCount(hotReloads)
 	end 'countReload'
 
 	function countRestore(mutates self, hot bool)
 		restores = nextCount(restores)
-		if hot 'hot'
-			hotRestores = nextCount(hotRestores)
-		end 'hot'
+		if hot then hotRestores = nextCount(hotRestores)
 	end 'countRestore'
 end 'SpillCodeCounts'
 
@@ -688,21 +638,15 @@ end 'pressureRefusalMessage'
 // loop, a value still needs one at an instruction that reads it, for that instruction alone.
 function refuseHotLoops(fn MirFunction, g MirGraph, lv Liveness, mutates scan BlockScan, over BoolList) returns PressureRefusalList
 	var refusals = PressureRefusalList.create(0)
-	if not anyOver(over) 'fits'
-		return refusals
-	end 'fits'
+	if not anyOver(over) then return refusals
 	scan.reset(fn.vregCount(), arch: fn.arch, logs: true)
 	scan.webs = websOf(fn)
 	for o in 0 upto fn.order.count() 'blocks'
 		let b = fn.order[o] as Count
-		if over[b] 'over'
-			scan.scan(fn, g: g, lv: lv, b: b)
-		end 'over'
+		if over[b] then scan.scan(fn, g: g, lv: lv, b: b)
 	end 'blocks'
 	let points = scan.logBlock.count()
-	if points == 0 'fits'
-		return refusals
-	end 'fits'
+	if points == 0 then return refusals
 	var nestOf = CountList.create(0)
 	for p in 0 upto points 'nests'
 		nestOf.push(outermostLoop(g, b: scan.logBlock[p]))
@@ -710,9 +654,7 @@ function refuseHotLoops(fn MirFunction, g MirGraph, lv Liveness, mutates scan Bl
 	var done = BoolList.create(0)
 	ir.resetFlags(done, n: points)
 	for p in 0 upto points 'groups'
-		if done[p] 'grouped'
-			continue 'groups'
-		end 'grouped'
+		if done[p] then continue 'groups'
 		var group = CountList.create(0)
 		for q in p upto points 'members'
 			if not done[q] and nestOf[q] == nestOf[p] and scan.logClass[q] == scan.logClass[p] 'same'
@@ -736,25 +678,19 @@ end 'outermostLoop'
 // instrNeed is how many registers an instruction needs beside the values live across it, where it reads dying values for
 // the last time and defines writes: the larger, when a definition may take a dying value's register (shares), else both.
 function instrNeed(dying Count, writes Count, shares bool) returns Count
-	if shares 'shared'
-		return maxOf(dying, b: writes)
-	end 'shared'
+	if shares then return maxOf(dying, b: writes)
 	return addCounts(dying, b: writes)
 end 'instrNeed'
 
 function excessOf(t Count, d Count, f Count, pool Count) returns Count
 	let need = addCounts(t, b: maxOf(d, b: f))
-	if need > pool 'over'
-		return need - pool
-	end 'over'
+	if need > pool then return need - pool
 	return 0
 end 'excessOf'
 
 function anyOver(over BoolList) returns bool
 	for b in 0 upto over.count() 'blocks'
-		if over[b] 'over'
-			return true
-		end 'over'
+		if over[b] then return true
 	end 'blocks'
 	return false
 end 'anyOver'
@@ -852,21 +788,15 @@ function refusalOf(fn MirFunction, g MirGraph, lv Liveness, scan BlockScan, grou
 	while true 'choose'
 		var over = false
 		for i in 0 upto group.count() 'check'
-			if excessOf(t[i], d: d[i], f: scan.logF[group[i]], pool: pool) > 0 'over'
-				over = true
-			end 'over'
+			if excessOf(t[i], d: d[i], f: scan.logF[group[i]], pool: pool) > 0 then over = true
 		end 'check'
-		if not over 'fits'
-			break 'choose'
-		end 'fits'
+		if not over then break 'choose'
 		var best = 0 as Count
 		var found = false
 		var bestGain = 0 as Count
 		for j in 0 upto candidates.count() 'each'
 			let web = candidates[j]
-			if removed[web] 'gone'
-				continue 'each'
-			end 'gone'
+			if removed[web] then continue 'each'
 			var gain = 0 as Count
 			for i in 0 upto group.count() 'gain'
 				let p = group[i]
@@ -876,15 +806,9 @@ function refusalOf(fn MirFunction, g MirGraph, lv Liveness, scan BlockScan, grou
 				for e in scan.logStart[p] upto scan.logStart[nextCount(p)] 'entries'
 					if webs[vregIndex(scan.logReg[e])] == web 'member'
 						let kind = scan.logKind[e]
-						if kind == entryIdle or kind == entryRead or kind == entryCarried 'across'
-							freed = nextCount(freed)
-						end 'across'
-						if kind == entryRead 'loaded'
-							loaded = nextCount(loaded)
-						end 'loaded'
-						if kind == entryLastCarried 'handed'
-							handed = nextCount(handed)
-						end 'handed'
+						if kind == entryIdle or kind == entryRead or kind == entryCarried then freed = nextCount(freed)
+						if kind == entryRead then loaded = nextCount(loaded)
+						if kind == entryLastCarried then handed = nextCount(handed)
 					end 'member'
 				end 'entries'
 				if freed > 0 or handed > 0 'reduces'
@@ -899,9 +823,7 @@ function refusalOf(fn MirFunction, g MirGraph, lv Liveness, scan BlockScan, grou
 				found = true
 			end 'better'
 		end 'each'
-		if not found 'stuck'
-			break 'choose'
-		end 'stuck'
+		if not found then break 'choose'
 		removed[best] = true
 		chosen.push(vregAt(best))
 		for i in 0 upto group.count() 'apply'
@@ -909,15 +831,9 @@ function refusalOf(fn MirFunction, g MirGraph, lv Liveness, scan BlockScan, grou
 			for e in scan.logStart[p] upto scan.logStart[nextCount(p)] 'entries'
 				if webs[vregIndex(scan.logReg[e])] == best 'member'
 					let kind = scan.logKind[e]
-					if kind == entryIdle or kind == entryRead or kind == entryCarried 'across'
-						t[i] = prevCount(t[i])
-					end 'across'
-					if kind == entryRead 'loaded'
-						d[i] = nextCount(d[i])
-					end 'loaded'
-					if kind == entryLastCarried 'handed'
-						d[i] = prevCount(d[i])
-					end 'handed'
+					if kind == entryIdle or kind == entryRead or kind == entryCarried then t[i] = prevCount(t[i])
+					if kind == entryRead then d[i] = nextCount(d[i])
+					if kind == entryLastCarried then d[i] = prevCount(d[i])
 				end 'member'
 			end 'entries'
 		end 'apply'
@@ -935,9 +851,7 @@ end 'refusalOf'
 function readsInLoop(g MirGraph, lv Liveness, v Count, loop Count) returns Count
 	var n = 0 as Count
 	for e in lv.useStart[v] upto lv.useStart[nextCount(v)] 'uses'
-		if g.loopHolds(loop, b: g.blockAt[lv.recordAt[lv.useList[e]]]) 'inside'
-			n = nextCount(n)
-		end 'inside'
+		if g.loopHolds(loop, b: g.blockAt[lv.recordAt[lv.useList[e]]]) then n = nextCount(n)
 	end 'uses'
 	return n
 end 'readsInLoop'

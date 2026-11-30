@@ -171,8 +171,6 @@ function sha256Range(data ByteArray, start Count, stop Count) returns ByteArray
 			digest.push(((state[slot] shr shift) and sha256ByteMask) as Byte)
 		end 'wordBytes'
 	end 'eachWord'
-	if digest.count() != sha256DigestBytes 'size'
-		panic("sha256: a digest of {digest.count()} bytes")
-	end 'size'
+	if digest.count() != sha256DigestBytes then panic("sha256: a digest of {digest.count()} bytes")
 	return digest
 end 'sha256Range'

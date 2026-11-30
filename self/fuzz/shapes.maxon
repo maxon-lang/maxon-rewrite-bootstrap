@@ -46,9 +46,7 @@ end 'literal'
 // typed is a value of type t that names its type, so a call that infers its type arguments from it gets t: an integer expression
 // names no alias of its own.
 function typed(kind Kind, value String) returns String
-	if kind == Kind.kCount 'count'
-		return "({value}) {kwAs} Count"
-	end 'count'
+	if kind == Kind.kCount then return "({value}) {kwAs} Count"
 	return value.clone()
 end 'typed'
 
@@ -63,9 +61,7 @@ function convention(n Count) returns String
 end 'convention'
 
 function introducer(isVar bool) returns String
-	if isVar 'var'
-		return kwVar.clone()
-	end 'var'
+	if isVar then return kwVar.clone()
 	return kwLet.clone()
 end 'introducer'
 
@@ -97,13 +93,9 @@ function dedupe(items StringList) returns StringList
 	for i in 0 upto items.count() 'each'
 		var seen = false
 		for k in 0 upto out.count() 'known'
-			if out[k] == items[i] 'same'
-				seen = true
-			end 'same'
+			if out[k] == items[i] then seen = true
 		end 'known'
-		if not seen 'new'
-			out.push(items[i].clone())
-		end 'new'
+		if not seen then out.push(items[i].clone())
 	end 'each'
 	return out
 end 'dedupe'
@@ -122,15 +114,9 @@ end 'trimTrailingNewlines'
 let collectionKinds = 3 as Count
 
 function collectionSlot(kind Kind) returns Count
-	if kind == Kind.kArray 'array'
-		return 0
-	end 'array'
-	if kind == Kind.kSlotMap 'pool'
-		return 1
-	end 'pool'
-	if kind == Kind.kList 'list'
-		return 2
-	end 'list'
+	if kind == Kind.kArray then return 0
+	if kind == Kind.kSlotMap then return 1
+	if kind == Kind.kList then return 2
 	panic("fuzz: not a collection")
 end 'collectionSlot'
 

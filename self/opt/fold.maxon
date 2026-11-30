@@ -124,16 +124,12 @@ export type Fold
 	// with raises, which only IR past its source form may take (optimizer.maxon), it applies the rules that may raise register
 	// pressure too. A function with a refusal is never compiled, so it is left as it is.
 	export function foldFunction(mutates self, mutates f ir.IrFunction, raises bool)
-		if f.refusals.count() > 0 'refused'
-			return
-		end 'refused'
+		if f.refusals.count() > 0 then return
 		for i in 0 upto f.bodies.count() 'bodies'
 			self.foldFunction(f.bodies[i], raises: raises)
 		end 'bodies'
 		self.raising = raises
-		if f.blocks.count() == 0 'empty'
-			return
-		end 'empty'
+		if f.blocks.count() == 0 then return
 		instrsBefore = try instrsBefore + f.instrs.count() otherwise panic("opt: a count past memory")
 		self.start(f)
 		var settled = false
@@ -143,9 +139,7 @@ export type Fold
 		end 'converge'
 		self.markLive(f)
 		self.compact(f)
-		if f.keepsSpans 'bound'
-			self.renameBound(f)
-		end 'bound'
+		if f.keepsSpans then self.renameBound(f)
 		instrsAfter = try instrsAfter + f.instrs.count() otherwise panic("opt: a count past memory")
 	end 'foldFunction'
 
@@ -206,9 +200,7 @@ export type Fold
 					defs.instr[r] = ir.indexOf(k)
 				end 'writes'
 				let fail = ir.failTarget(f.instrs[k])
-				if fail != ir.noBlock 'fails'
-					self.addEdge(fail)
-				end 'fails'
+				if fail != ir.noBlock then self.addEdge(fail)
 			end 'instrs'
 			regs.clear()
 			ir.termReads(f, t: f.blocks[b].term, out: regs)
@@ -225,9 +217,7 @@ export type Fold
 				self.addEdge(operand)
 				var seen = false
 				for q in firstPair upto pairFrom.count() 'seen'
-					if pairTo[q] == t 'same'
-						seen = true
-					end 'same'
+					if pairTo[q] == t then seen = true
 				end 'seen'
 				if not seen 'new'
 					pairFrom.push(b)
@@ -236,18 +226,14 @@ export type Fold
 			end 'edges'
 		end 'blocks'
 		ir.resetFlags(lowParams, n: f.regs.count())
-		if shifts 'shifts'
-			findLowWordParams(f, defs: defs, params: lowParams, edges: successors)
-		end 'shifts'
+		if shifts then findLowWordParams(f, defs: defs, params: lowParams, edges: successors)
 		var none as Array with bool
 		none = Array.create(0)
 		let found = exchange(lowParams, value: none)
 		lowParams = exchange(defs.lowWord, value: found)
 		ir.buildCsr(pairTo, targets: pairFrom, nodes: blocks, starts: predStart, list: pred)
 		for b in 0 upto blocks 'unentered'
-			if livePreds[b] == 0 'none'
-				self.kill(b)
-			end 'none'
+			if livePreds[b] == 0 then self.kill(b)
 		end 'unentered'
 		self.drainDying(f)
 		for b in 0 upto blocks 'queue'
@@ -294,15 +280,11 @@ export type Fold
 		let t = ir.blockIndex(target)
 		livePreds[t] = try livePreds[t] - 1 otherwise panic("opt: an edge into b{t} is dropped twice")
 		self.queueParams(f, b: t)
-		if livePreds[t] == 0 'none'
-			self.kill(t)
-		end 'none'
+		if livePreds[t] == 0 then self.kill(t)
 	end 'dropEdge'
 
 	function kill(mutates self, b Count)
-		if blockDead[b] 'already'
-			return
-		end 'already'
+		if blockDead[b] then return
 		blockDead[b] = true
 		putCount(dying, at: dyingTop, v: b)
 		dyingTop = plusOne(dyingTop)
@@ -316,9 +298,7 @@ export type Fold
 			for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
 				if not dead[k] 'live'
 					let fail = ir.failTarget(f.instrs[k])
-					if fail != ir.noBlock 'fails'
-						self.dropEdge(f, target: fail)
-					end 'fails'
+					if fail != ir.noBlock then self.dropEdge(f, target: fail)
 				end 'live'
 			end 'instrs'
 			self.dropTermEdges(f, b: b)
@@ -351,19 +331,13 @@ export type Fold
 		let index = it / itemKinds
 		let kind = it mod itemKinds
 		if kind == itemInstr 'instr'
-			if queuedInstr[index] 'queued'
-				return
-			end 'queued'
+			if queuedInstr[index] then return
 			queuedInstr[index] = true
 		end 'instr' else if kind == itemTerm 'term'
-			if queuedTerm[index] 'queued'
-				return
-			end 'queued'
+			if queuedTerm[index] then return
 			queuedTerm[index] = true
 		end 'term' else 'param'
-			if queuedParam[index] 'queued'
-				return
-			end 'queued'
+			if queuedParam[index] then return
 			queuedParam[index] = true
 		end 'param'
 		putCount(queue, at: tail, v: it)
@@ -454,9 +428,7 @@ export type Fold
 	// learn records that r holds the constant v, and queues what reads it.
 	function learn(mutates self, r ir.Reg, v ir.Word)
 		let i = regIndex(r)
-		if known[i] 'already'
-			return
-		end 'already'
+		if known[i] then return
 		known[i] = true
 		value[i] = v
 		self.queueUses(r)
@@ -465,9 +437,7 @@ export type Fold
 	// copyOf records that r is read as v from here on: what reads r is queued, and joins the readers of v.
 	function copyOf(mutates self, r ir.Reg, v ir.Reg)
 		let root = self.find(v)
-		if root == r 'self'
-			return
-		end 'self'
+		if root == r then return
 		self.queueUses(r)
 		let i = regIndex(r)
 		repl[i] = root
@@ -485,13 +455,9 @@ export type Fold
 	end 'copyOf'
 
 	function visitInstr(mutates self, mutates f ir.IrFunction, k Count)
-		if dead[k] or blockDead[instrBlock[k]] 'gone'
-			return
-		end 'gone'
+		if dead[k] or blockDead[instrBlock[k]] then return
 		self.renameInstr(f, k: k)
-		if self.evaluate(f, k: k) 'evaluated'
-			return
-		end 'evaluated'
+		if self.evaluate(f, k: k) then return
 		self.applyRules(f, k: k)
 	end 'visitInstr'
 
@@ -505,49 +471,37 @@ export type Fold
 		if op == ir.Opcode.opBin 'bin'
 			let l = ir.binLeft(f.instrs[k])
 			let r = ir.binRight(f.instrs[k])
-			if not self.isKnown(l) or not self.isKnown(r) 'unknown'
-				return false
-			end 'unknown'
+			if not self.isKnown(l) or not self.isKnown(r) then return false
 			var result as ir.Word
 			let outcome = ir.evalBin(ir.binOp(f.instrs[k]), a: self.valueOf(l), b: self.valueOf(r), unsigned: ir.binUnsigned(f.instrs[k]), checked: ir.binHasFail(f.instrs[k]), value: result)
 			return self.settle(f, k: k, outcome: outcome, result: result)
 		end 'bin'
 		if op == ir.Opcode.opNeg 'neg'
 			let src = ir.negSrc(f.instrs[k])
-			if not self.isKnown(src) 'unknown'
-				return false
-			end 'unknown'
+			if not self.isKnown(src) then return false
 			var result as ir.Word
 			let outcome = ir.evalNeg(self.valueOf(src), checked: ir.negHasFail(f.instrs[k]), value: result)
 			return self.settle(f, k: k, outcome: outcome, result: result)
 		end 'neg'
 		if op == ir.Opcode.opGuard 'guard'
 			let src = ir.guardSrc(f.instrs[k])
-			if not self.isKnown(src) 'unknown'
-				return false
-			end 'unknown'
+			if not self.isKnown(src) then return false
 			self.decideCheck(f, k: k, holds: ir.evalGuard(ir.guardKind(f.instrs[k]), a: self.valueOf(src), bound: ir.guardBound(f.instrs[k])))
 			return true
 		end 'guard'
 		if op == ir.Opcode.opBounds 'bounds'
 			let index = ir.boundsIndex(f.instrs[k])
 			let length = ir.boundsLength(f.instrs[k])
-			if not self.isKnown(index) or not self.isKnown(length) 'unknown'
-				return false
-			end 'unknown'
+			if not self.isKnown(index) or not self.isKnown(length) then return false
 			self.decideCheck(f, k: k, holds: ir.evalBounds(self.valueOf(index), b: self.valueOf(length)))
 			return true
 		end 'bounds'
 		if op == ir.Opcode.opLength 'length'
-			if ir.lengthOf(f.instrs[k]) != ir.Collection.collectionString 'other'
-				return false
-			end 'other'
+			if ir.lengthOf(f.instrs[k]) != ir.Collection.collectionString then return false
 			return self.foldLiteralLength(f, k: k, text: ir.lengthSrc(f.instrs[k]))
 		end 'length'
 		if op == ir.Opcode.opCallRuntime 'call'
-			if ir.callRuntimeSymbol(f.instrs[k]) != ir.Rt.rtStrLen 'other'
-				return false
-			end 'other'
+			if ir.callRuntimeSymbol(f.instrs[k]) != ir.Rt.rtStrLen then return false
 			let text = f.args[ir.callRuntimeArgsStart(f.instrs[k])]
 			return self.foldLiteralLength(f, k: k, text: text)
 		end 'call'
@@ -562,46 +516,34 @@ export type Fold
 		if op == ir.Opcode.opCmp 'cmp'
 			let l = ir.cmpLeft(f.instrs[k])
 			let r = ir.cmpRight(f.instrs[k])
-			if not self.isKnown(l) or not self.isKnown(r) 'unknown'
-				return false
-			end 'unknown'
+			if not self.isKnown(l) or not self.isKnown(r) then return false
 			return self.fold(f, k: k, v: truth(ir.evalCmp(ir.cmpOp(f.instrs[k]), a: self.valueOf(l), b: self.valueOf(r), unsigned: ir.cmpUnsigned(f.instrs[k]))))
 		end 'cmp'
 		if op == ir.Opcode.opNot 'not'
 			let src = ir.notSrc(f.instrs[k])
-			if not self.isKnown(src) 'unknown'
-				return false
-			end 'unknown'
+			if not self.isKnown(src) then return false
 			return self.fold(f, k: k, v: ir.evalNot(self.valueOf(src)))
 		end 'not'
 		if op == ir.Opcode.opFBin 'fbin'
 			let l = ir.fBinLeft(f.instrs[k])
 			let r = ir.fBinRight(f.instrs[k])
-			if not self.isKnown(l) or not self.isKnown(r) 'unknown'
-				return false
-			end 'unknown'
+			if not self.isKnown(l) or not self.isKnown(r) then return false
 			return self.fold(f, k: k, v: ir.evalFBin(ir.fBinOp(f.instrs[k]), a: self.valueOf(l), b: self.valueOf(r)))
 		end 'fbin'
 		if op == ir.Opcode.opFCmp 'fcmp'
 			let l = ir.fCmpLeft(f.instrs[k])
 			let r = ir.fCmpRight(f.instrs[k])
-			if not self.isKnown(l) or not self.isKnown(r) 'unknown'
-				return false
-			end 'unknown'
+			if not self.isKnown(l) or not self.isKnown(r) then return false
 			return self.fold(f, k: k, v: truth(ir.evalFCmp(ir.fCmpOp(f.instrs[k]), a: self.valueOf(l), b: self.valueOf(r))))
 		end 'fcmp'
 		if op == ir.Opcode.opFUnary 'funary'
 			let src = ir.fUnarySrc(f.instrs[k])
-			if not self.isKnown(src) 'unknown'
-				return false
-			end 'unknown'
+			if not self.isKnown(src) then return false
 			return self.fold(f, k: k, v: ir.evalFUnary(ir.fUnaryOp(f.instrs[k]), a: self.valueOf(src)))
 		end 'funary'
 		if op == ir.Opcode.opIntToFloat 'itof'
 			let src = ir.intToFloatSrc(f.instrs[k])
-			if not self.isKnown(src) 'unknown'
-				return false
-			end 'unknown'
+			if not self.isKnown(src) then return false
 			return self.fold(f, k: k, v: ir.evalIntToFloat(self.valueOf(src), unsigned: ir.intToFloatUnsigned(f.instrs[k])))
 		end 'itof'
 		if op == ir.Opcode.opVecFromWords 'vector'
@@ -614,9 +556,7 @@ export type Fold
 		end 'vector'
 		if op == ir.Opcode.opFloatToInt 'ftoi'
 			let src = ir.floatToIntSrc(f.instrs[k])
-			if not self.isKnown(src) 'unknown'
-				return false
-			end 'unknown'
+			if not self.isKnown(src) then return false
 			return self.fold(f, k: k, v: ir.evalFloatToInt(self.valueOf(src)))
 		end 'ftoi'
 		return false
@@ -637,9 +577,7 @@ export type Fold
 	// would read it out of a word that holds it one of two ways.
 	function foldLiteralLength(mutates self, mutates f ir.IrFunction, k Count, text ir.Reg) returns bool
 		let src = self.find(text)
-		if not definedBy(f, defs: defs, r: src, op: ir.Opcode.opStr) 'unknown'
-			return false
-		end 'unknown'
+		if not definedBy(f, defs: defs, r: src, op: ir.Opcode.opStr) then return false
 		return self.fold(f, k: k, v: ir.wordOfBits(ir.strText(f, x: f.instrs[defOf(defs, r: src)]).byteLength()))
 	end 'foldLiteralLength'
 
@@ -687,9 +625,7 @@ export type Fold
 			if not dead[j] 'live'
 				dead[j] = true
 				let jFail = ir.failTarget(f.instrs[j])
-				if jFail != ir.noBlock 'fails'
-					self.dropEdge(f, target: jFail)
-				end 'fails'
+				if jFail != ir.noBlock then self.dropEdge(f, target: jFail)
 			end 'live'
 			self.killChain(anchorOf(j))
 		end 'after'
@@ -712,9 +648,7 @@ export type Fold
 
 	// applyRules rewrites the instruction k by the first rule of generic.rules that matches it.
 	function applyRules(mutates self, mutates f ir.IrFunction, k Count)
-		if not rewriteInstr(f, at: k, defs: defs, out: rewrite, raises: raising) 'none'
-			return
-		end 'none'
+		if not rewriteInstr(f, at: k, defs: defs, out: rewrite, raises: raising) then return
 		self.growRegs(f)
 		let oldFail = ir.failTarget(f.instrs[k])
 		let dst = f.instrs[k].dst
@@ -741,9 +675,7 @@ export type Fold
 		f.instrs[k] = rewrite.instr.clone()
 		let newFail = ir.failTarget(f.instrs[k])
 		if newFail != oldFail 'moved'
-			if newFail != ir.noBlock 'elsewhere'
-				panic("opt: a rule sends the failure of an instruction to another block")
-			end 'elsewhere'
+			if newFail != ir.noBlock then panic("opt: a rule sends the failure of an instruction to another block")
 			self.dropEdge(f, target: oldFail)
 			checksDecided = plusOne(checksDecided)
 		end 'moved'
@@ -803,9 +735,7 @@ export type Fold
 	// visitTerm folds a branch or a switch on a constant, and a branch whose two edges are the same, into a jump; then the
 	// parameters of where it goes are looked at again, since what it passes may have changed.
 	function visitTerm(mutates self, mutates f ir.IrFunction, b Count)
-		if blockDead[b] 'gone'
-			return
-		end 'gone'
+		if blockDead[b] then return
 		self.renameTerm(f, b: b)
 		let kind = f.blocks[b].term.kind
 		if kind == ir.TermKind.termBranch 'branch'
@@ -840,9 +770,7 @@ export type Fold
 				self.replaceTerm(f, b: b, t: ir.newJumpWith(target, argsStart: ir.indexOf(start), argsCount: ir.indexOf(count)))
 			end 'known'
 		end 'switch'
-		if f.blocks[b].term.kind != kind 'folded'
-			branchesFolded = plusOne(branchesFolded)
-		end 'folded'
+		if f.blocks[b].term.kind != kind then branchesFolded = plusOne(branchesFolded)
 		successors.clear()
 		ir.visitTerm(successors, f: f, t: f.blocks[b].term)
 		for e in 0 upto successors.out.count() 'edges'
@@ -852,9 +780,7 @@ export type Fold
 
 	function sameArgs(f ir.IrFunction, a Count, b Count, count Count) returns bool
 		for i in 0 upto count 'each'
-			if f.args[sum(a, b: i)] != f.args[sum(b, b: i)] 'differs'
-				return false
-			end 'differs'
+			if f.args[sum(a, b: i)] != f.args[sum(b, b: i)] then return false
 		end 'each'
 		return true
 	end 'sameArgs'
@@ -864,9 +790,7 @@ export type Fold
 	// different registers, it becomes a constant at the start of its block.
 	function visitParam(mutates self, mutates f ir.IrFunction, e Count)
 		let b = paramBlock[e]
-		if paramGone[e] or blockDead[b] 'gone'
-			return
-		end 'gone'
+		if paramGone[e] or blockDead[b] then return
 		let p = f.blockParams[e]
 		let i = try e - f.blocks[b].params otherwise panic("opt: a parameter before its block's")
 		var one = ir.noReg
@@ -876,34 +800,24 @@ export type Fold
 		self.edgesInto(f, b: b)
 		for edge in 0 upto into.count() 'edges'
 			let arg = self.find(f.args[sum(into[edge], b: i)])
-			if arg == p 'itself'
-				continue 'edges'
-			end 'itself'
+			if arg == p then continue 'edges'
 			if one == ir.noReg 'first'
 				one = arg
 				constant = self.isKnown(arg)
-				if constant 'value'
-					c = self.valueOf(arg)
-				end 'value'
+				if constant then c = self.valueOf(arg)
 			end 'first' else if arg != one 'another'
 				same = false
-				if not self.isKnown(arg) or self.valueOf(arg) != c 'differs'
-					constant = false
-				end 'differs'
+				if not self.isKnown(arg) or self.valueOf(arg) != c then constant = false
 			end 'another'
 		end 'edges'
-		if one == ir.noReg 'onlyItself'
-			return
-		end 'onlyItself'
+		if one == ir.noReg then return
 		if same 'trivial'
 			paramGone[e] = true
 			paramsRemoved = plusOne(paramsRemoved)
 			self.copyOf(p, v: one)
 			return
 		end 'trivial'
-		if not constant 'varies'
-			return
-		end 'varies'
+		if not constant then return
 		paramGone[e] = true
 		paramsRemoved = plusOne(paramsRemoved)
 		_ = self.insert(f, x: ir.newConst(p, value: c), b: b, anchor: b, span: ir.noSpan)
@@ -915,15 +829,11 @@ export type Fold
 		into.clear()
 		for at in predStart[b] upto predStart[plusOne(b)] 'preds'
 			let q = pred[at]
-			if blockDead[q] 'deadPred'
-				continue 'preds'
-			end 'deadPred'
+			if blockDead[q] then continue 'preds'
 			successors.clear()
 			ir.visitTerm(successors, f: f, t: f.blocks[q].term)
 			for edge in 0 upto successors.out.count() 'edges'
-				if ir.blockIndex(successors.out[edge]) == b 'into'
-					into.push(successors.argsStart[edge])
-				end 'into'
+				if ir.blockIndex(successors.out[edge]) == b then into.push(successors.argsStart[edge])
 			end 'edges'
 		end 'preds'
 	end 'edgesInto'
@@ -941,9 +851,7 @@ export type Fold
 			for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
 				if not dead[k] 'live'
 					let fail = ir.failTarget(f.instrs[k])
-					if fail != ir.noBlock 'fails'
-						self.reach(ir.blockIndex(fail))
-					end 'fails'
+					if fail != ir.noBlock then self.reach(ir.blockIndex(fail))
 				end 'live'
 			end 'instrs'
 			successors.clear()
@@ -964,9 +872,7 @@ export type Fold
 	end 'killUnreached'
 
 	function reach(mutates self, b Count)
-		if reached[b] 'seen'
-			return
-		end 'seen'
+		if reached[b] then return
 		reached[b] = true
 		putCount(walk, at: walkTop, v: b)
 		walkTop = plusOne(walkTop)
@@ -1005,15 +911,11 @@ export type Fold
 		zeroFlags(liveInstr, n: f.instrs.count())
 		marksTop = 0
 		for b in 0 upto blocks 'blocks'
-			if blockDead[b] 'gone'
-				continue 'blocks'
-			end 'gone'
+			if blockDead[b] then continue 'blocks'
 			self.blockOrder(f, b: b)
 			for i in 0 upto orderCount 'instrs'
 				let k = order[i]
-				if not dead[k] and not removable(f.instrs[k]) 'root'
-					self.markInstr(f, k: k)
-				end 'root'
+				if not dead[k] and not removable(f.instrs[k]) then self.markInstr(f, k: k)
 			end 'instrs'
 			let kind = f.blocks[b].term.kind
 			if kind == ir.TermKind.termBranch or kind == ir.TermKind.termSwitch or kind == ir.TermKind.termRet or kind == ir.TermKind.termThrow 'value'
@@ -1029,9 +931,7 @@ export type Fold
 				self.markInstr(f, k: def as Count)
 				continue 'marks'
 			end 'instr'
-			if paramOf[i] == 0 'none'
-				continue 'marks'
-			end 'none'
+			if paramOf[i] == 0 then continue 'marks'
 			let e = try paramOf[i] - 1 otherwise panic("opt: a parameter out of order")
 			let b = paramBlock[e]
 			let at = try e - f.blocks[b].params otherwise panic("opt: a parameter before its block's")
@@ -1043,12 +943,8 @@ export type Fold
 	end 'markLive'
 
 	function markInstr(mutates self, f ir.IrFunction, k Count)
-		if liveInstr[k] 'already'
-			return
-		end 'already'
-		if dead[k] 'gone'
-			panic("opt: a register of {f.name} is read whose instruction is gone")
-		end 'gone'
+		if liveInstr[k] then return
+		if dead[k] then panic("opt: a register of {f.name} is read whose instruction is gone")
 		liveInstr[k] = true
 		regs.clear()
 		ir.instrReads(f, x: f.instrs[k], out: regs)
@@ -1060,9 +956,7 @@ export type Fold
 
 	function markReg(mutates self, r ir.Reg)
 		let i = regIndex(r)
-		if regLive[i] 'already'
-			return
-		end 'already'
+		if regLive[i] then return
 		regLive[i] = true
 		putReg(marks, at: marksTop, v: r)
 		marksTop = plusOne(marksTop)
@@ -1092,9 +986,7 @@ export type Fold
 		var blockList = ir.BlockList.create(0)
 		var blockParams = ir.RegList.create(0)
 		for b in 0 upto blocks 'blocks'
-			if blockDead[b] 'gone'
-				continue 'blocks'
-			end 'gone'
+			if blockDead[b] then continue 'blocks'
 			let first = source.count()
 			self.blockOrder(f, b: b)
 			for i in 0 upto orderCount 'instrs'
@@ -1107,9 +999,7 @@ export type Fold
 			let firstParam = blockParams.count()
 			for i in 0 upto f.blocks[b].paramCount 'params'
 				let e = sum(f.blocks[b].params, b: i)
-				if self.keeps(f, e: e) 'kept'
-					blockParams.push(f.blockParams[e])
-				end 'kept'
+				if self.keeps(f, e: e) then blockParams.push(f.blockParams[e])
 			end 'params'
 			let term = self.newTerm(f, t: f.blocks[b].term.clone())
 			blockList.push(ir.Block.make(first, endAt: source.count(), params: firstParam, paramCount: blockParams.count() - firstParam, term: term))
@@ -1120,9 +1010,7 @@ export type Fold
 		for k in 0 upto kept 'renumber'
 			var x = exchange(f.instrs[k], value: spare)
 			let fail = ir.failTarget(x)
-			if fail != ir.noBlock 'fails'
-				ir.setFail(x, fail: newID[ir.blockIndex(fail)])
-			end 'fails'
+			if fail != ir.noBlock then ir.setFail(x, fail: newID[ir.blockIndex(fail)])
 			spare = exchange(f.instrs[k], value: x)
 		end 'renumber'
 		ir.takeSpans(f, laid: spans)

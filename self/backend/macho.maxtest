@@ -135,9 +135,7 @@ end 'machoRebasedPointers'
 function libSystemImports(count Count) returns NameList
 	var names = NameList.create(0)
 	names.push("_exit")
-	if count > 1 'write'
-		names.push("_write")
-	end 'write'
+	if count > 1 then names.push("_write")
 	return names
 end 'libSystemImports'
 
@@ -184,9 +182,7 @@ test 'mach o rebased'
 end 'mach o rebased'
 
 function expectValue(got Count, expected Count, label String)
-	if got != expected 'mismatch'
-		panic("{label}: expected {expected}, got {got}")
-	end 'mismatch'
+	if got != expected then panic("{label}: expected {expected}, got {got}")
 end 'expectValue'
 
 function readU32BE(bytes ByteArray, at Count) returns Count
@@ -309,9 +305,7 @@ function checkChainedFixups(file ByteArray, commands MachOCommands, dataOffset C
 	var rebases = DataPointerList.create(0)
 	for page in 0 upto pages 'pages'
 		let start = readU32(file, at: sum(seg, b: sum(22, b: product(page, b: 2)))) and 0xFFFF
-		if start == dyldChainedPtrStartNone 'none'
-			continue 'pages'
-		end 'none'
+		if start == dyldChainedPtrStartNone then continue 'pages'
 		var at = sum(sum(dataOffset, b: product(page, b: machoPageBytes)), b: start)
 		var next = 1 as Count
 		while next != 0 'chain'

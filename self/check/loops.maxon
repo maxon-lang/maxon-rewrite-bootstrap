@@ -11,9 +11,7 @@
 // rangeLoopTop makes the state at the top of the loop s from the state where the loop is entered: what the body may falsify
 // is forgotten, and the accumulators of the loops around keep their bounds.
 function rangeLoopTop(mutates r Ranges, p ast.Project, ms ast.ModuleState, s ast.NodeID)
-	if r.fn == ast.noFunc or isDead(r, s: r.st) 'nothing'
-		return
-	end 'nothing'
+	if r.fn == ast.noFunc or isDead(r, s: r.st) then return
 	let loop = rangeLoopOf(r, p: p, ms: ms, s: s)
 	rangeOwn(r)
 	let st = r.st
@@ -151,9 +149,7 @@ function effectsOfStmt(r Ranges, p ast.Project, ms ast.ModuleState, s ast.NodeID
 end 'effectsOfStmt'
 
 function effectsOfOptional(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID, mutates scans LoopScans)
-	if e != 0 'given'
-		effectsOfExpr(r, p: p, ms: ms, e: e, scans: scans)
-	end 'given'
+	if e != 0 then effectsOfExpr(r, p: p, ms: ms, e: e, scans: scans)
 end 'effectsOfOptional'
 
 function effectsOfSteps(r Ranges, p ast.Project, ms ast.ModuleState, s ast.NodeID, mutates scans LoopScans)
@@ -194,9 +190,7 @@ function effectsOfFor(r Ranges, p ast.Project, ms ast.ModuleState, s ast.NodeID,
 	let from = ast.forStmtFrom(ms.tree(), id: s)
 	effectsOfExpr(r, p: p, ms: ms, e: from, scans: scans)
 	effectsOfOptional(r, p: p, ms: ms, e: ast.forStmtTo(ms.tree(), id: s), scans: scans)
-	if walksDrain(r, s: s) 'drained'
-		effectsAt(r, p: p, ms: ms, e: from, effect: ast.CountEffect.countShrink, scans: scans)
-	end 'drained'
+	if walksDrain(r, s: s) then effectsAt(r, p: p, ms: ms, e: from, effect: ast.CountEffect.countShrink, scans: scans)
 	_ = effectsOfLoop(r, p: p, ms: ms, s: s, scans: scans)
 end 'effectsOfFor'
 
@@ -311,9 +305,7 @@ function effectsAt(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID, ef
 end 'effectsAt'
 
 function effectsOfMember(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID, mutates scans LoopScans)
-	if r.typing.names.has(e as Count) or ast.memberOfType(memberInfoOf(r, e: e).kind) 'name'
-		return
-	end 'name'
+	if r.typing.names.has(e as Count) or ast.memberOfType(memberInfoOf(r, e: e).kind) then return
 	effectsOfExpr(r, p: p, ms: ms, e: ast.memberExprObj(ms.tree(), id: e), scans: scans)
 end 'effectsOfMember'
 
@@ -331,18 +323,14 @@ end 'effectsOfIndex'
 function effectsOfCall(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID, mutates scans LoopScans)
 	let call = r.typing.calls.expect(e as Count, what: "call")
 	let receiver = ast.callReceiver(ms.tree(), e: e, kind: call.kind)
-	if receiver != 0 'receiver'
-		effectsOfExpr(r, p: p, ms: ms, e: receiver, scans: scans)
-	end 'receiver'
+	if receiver != 0 then effectsOfExpr(r, p: p, ms: ms, e: receiver, scans: scans)
 	if call.kind == ast.CallKind.callValue 'value'
 		effectsOfExpr(r, p: p, ms: ms, e: ast.callExprCallee(ms.tree(), id: e), scans: scans)
 		scans.opaque()
 	end 'value'
 	for i in 0 upto call.ordered.count() 'args'
 		let a = call.ordered[i]
-		if a != 0 'given'
-			effectsOfExpr(r, p: p, ms: ms, e: a, scans: scans)
-		end 'given'
+		if a != 0 then effectsOfExpr(r, p: p, ms: ms, e: a, scans: scans)
 		if argumentChanges(call, i: i) 'changes'
 			effectsAt(r, p: p, ms: ms, e: a, effect: ast.CountEffect.countChange, scans: scans)
 		end 'changes'
@@ -388,13 +376,9 @@ function effectsOfTry(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID,
 		effectsOfBlock(r, p: p, ms: ms, body: ast.handlerBlockBodyRef(ms.tree(), id: handler), scans: scans)
 	end 'handler'
 	let ret = ast.tryExprRet(ms.tree(), id: e)
-	if ret != 0 'return'
-		effectsOfStmt(r, p: p, ms: ms, s: ret, scans: scans)
-	end 'return'
+	if ret != 0 then effectsOfStmt(r, p: p, ms: ms, s: ret, scans: scans)
 	let thr = ast.tryExprThr(ms.tree(), id: e)
-	if thr != 0 'throw'
-		effectsOfStmt(r, p: p, ms: ms, s: thr, scans: scans)
-	end 'throw'
+	if thr != 0 then effectsOfStmt(r, p: p, ms: ms, s: thr, scans: scans)
 end 'effectsOfTry'
 
 function effectsOfStr(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID, mutates scans LoopScans)
@@ -435,9 +419,7 @@ end 'effectsOfSpawn'
 // effectsOfClosure notes each local a closure made in the body captures to change, which its calls change wherever they
 // run. Its body runs when it is called and changes nothing else the analysis follows.
 function effectsOfClosure(r Ranges, e ast.NodeID, mutates scans LoopScans)
-	if not r.typing.closures.has(e as Count) 'unchecked'
-		return
-	end 'unchecked'
+	if not r.typing.closures.has(e as Count) then return
 	effectsOfCaptures(r, captures: r.typing.closures.expect(e as Count, what: "closure").captures, scans: scans)
 end 'effectsOfClosure'
 
@@ -452,18 +434,14 @@ end 'effectsOfCaptures'
 // rangeInvariantForm is whether e is what a loop invariant may say: comparisons joined by 'and', each bounding the difference
 // of two sides ('!=' bounds none), a side being an integer place or a count, moved by a constant or not, or a constant.
 function rangeInvariantForm(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns bool
-	if ms.tree().kindOf(e) != ast.NodeKind.binaryExpr 'other'
-		return false
-	end 'other'
+	if ms.tree().kindOf(e) != ast.NodeKind.binaryExpr then return false
 	let op = ast.binaryExprOp(ms.tree(), id: e)
 	let l = ast.binaryExprL(ms.tree(), id: e)
 	let right = ast.binaryExprR(ms.tree(), id: e)
 	if op == "and" and typeOf(r, e: e) == p.builtins.boolTy 'conjunction'
 		return rangeInvariantForm(r, p: p, ms: ms, e: l) and rangeInvariantForm(r, p: p, ms: ms, e: right)
 	end 'conjunction'
-	if not isComparisonOp(op) or op == "!=" 'noBound'
-		return false
-	end 'noBound'
+	if not isComparisonOp(op) or op == "!=" then return false
 	return rangeSideOf(r, p: p, ms: ms, e: l, s: r.st).isSome() and rangeSideOf(r, p: p, ms: ms, e: right, s: r.st).isSome()
 end 'rangeInvariantForm'
 
@@ -475,9 +453,7 @@ end 'invariantFormText'
 // rangeSideOf is the side of a comparison that the integer expression e is, with the span its place has in the state s: a
 // constant, or a place moved by a constant whose sum is exact. A sum that may wrap says nothing of its place.
 function rangeSideOf(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID, s Count) returns table.Option with CompareSide
-	if not ast.isIntType(ms.types, reads: p.types, t: typeOf(r, e: e)) 'notInt'
-		return table.Option.none
-	end 'notInt'
+	if not ast.isIntType(ms.types, reads: p.types, t: typeOf(r, e: e)) then return table.Option.none
 	match consumes rangeConstantOf(r, p: p, ms: ms, e: e) 'constant'
 		some(c) then return table.Option.some(CompareSide.constant(c))
 		none then break
@@ -489,9 +465,7 @@ function rangeSideOf(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID, 
 end 'rangeSideOf'
 
 function rangeOffsetSide(r Ranges, p ast.Project, ms ast.ModuleState, o Offset, s Count) returns table.Option with CompareSide
-	if not o.exact 'wraps'
-		return table.Option.none
-	end 'wraps'
+	if not o.exact then return table.Option.none
 	let span = rangeSpanAt(r, p: p, ms: ms, s: s, place: o.at, t: typeOf(r, e: o.node))
 	return table.Option.some(CompareSide.placed(o.at.clone(), span: span, by: o.by.clone()))
 end 'rangeOffsetSide'
@@ -504,16 +478,12 @@ function rangeUnproven(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID
 	let right = ast.binaryExprR(ms.tree(), id: e)
 	if op == "and" 'conjunction'
 		let first = rangeUnproven(r, p: p, ms: ms, e: l, s: s)
-		if first != 0 'broken'
-			return first
-		end 'broken'
+		if first != 0 then return first
 		return rangeUnproven(r, p: p, ms: ms, e: right, s: s)
 	end 'conjunction'
 	let x = rangeSideOf(r, p: p, ms: ms, e: l, s: s).unwrap()
 	let y = rangeSideOf(r, p: p, ms: ms, e: right, s: s).unwrap()
-	if r.states.list[s].provesCompared(x, op: op, y: y) 'proven'
-		return 0 as ast.NodeID
-	end 'proven'
+	if r.states.list[s].provesCompared(x, op: op, y: y) then return 0 as ast.NodeID
 	return e
 end 'rangeUnproven'
 
@@ -521,13 +491,9 @@ end 'rangeUnproven'
 // not prove, at the node at, or at the comparison where at is 0. where says which point of the loop it is and how to keep
 // the invariant there.
 function rangeRequireInvariant(mutates r Ranges, p ast.Project, ms ast.ModuleState, loop ast.NodeID, at ast.NodeID, where String)
-	if r.probing or r.failed or isDead(r, s: r.st) 'unjudged'
-		return
-	end 'unjudged'
+	if r.probing or r.failed or isDead(r, s: r.st) then return
 	let broken = rangeUnproven(r, p: p, ms: ms, e: ast.whileStmtInvariant(ms.tree(), id: loop), s: r.st)
-	if broken == 0 'kept'
-		return
-	end 'kept'
+	if broken == 0 then return
 	let node = broken if at == 0 else at
 	rangeRaiseFixed(r, p: p, ms: ms, node: node, code: diag.errLoopInvariant, msg: "the loop invariant '{exprText(ms.tree(), e: broken)}' is not known {where}, or leave it out of 'requires'", fix: unrequireFix(ms.tree(), s: loop))
 end 'rangeRequireInvariant'

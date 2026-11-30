@@ -23,9 +23,7 @@ let stringCursorFields = 4 as Count
 
 // cursorWords is the number of words of the box of a cursor of the type t, which its drop and copy routines know too.
 export function cursorWords(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns Count
-	if ast.originOf(ms.types, reads: p.types, t: t) == p.builtins.stringCursorTy 'string'
-		return stringCursorFields
-	end 'string'
+	if ast.originOf(ms.types, reads: p.types, t: t) == p.builtins.stringCursorTy then return stringCursorFields
 	return cursorFields
 end 'cursorWords'
 
@@ -42,12 +40,8 @@ end 'cursorBuffer'
 // walkedOrigin is the type of the buffer that a buffer's or a slot array's cursor walks.
 function walkedOrigin(p ast.Project, ms ast.ModuleState, cursor ast.TypeID) returns ast.TypeID
 	let origin = ast.originOf(ms.types, reads: p.types, t: cursor)
-	if origin == p.builtins.managedMemoryCursorOrigin 'buffer'
-		return p.builtins.managedMemoryOrigin
-	end 'buffer'
-	if origin == p.builtins.slotArrayCursorOrigin 'slots'
-		return p.builtins.slotArrayOrigin
-	end 'slots'
+	if origin == p.builtins.managedMemoryCursorOrigin then return p.builtins.managedMemoryOrigin
+	if origin == p.builtins.slotArrayCursorOrigin then return p.builtins.slotArrayOrigin
 	panic("ir: a cursor that walks no buffer")
 end 'walkedOrigin'
 

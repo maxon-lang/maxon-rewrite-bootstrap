@@ -121,28 +121,16 @@ export let borrowedWord = "borrowed"
 
 // parseResultConv is the convention that the word after `returns` gives a function's result: none for an owned value.
 export function parseResultConv(word String) returns ResultConv
-	if word == "" 'owned'
-		return ResultConv.resultOwned
-	end 'owned'
-	if word == borrowedWord 'borrowed'
-		return ResultConv.resultBorrowed
-	end 'borrowed'
+	if word == "" then return ResultConv.resultOwned
+	if word == borrowedWord then return ResultConv.resultBorrowed
 	panic("ast: '{word}' is no convention of a result")
 end 'parseResultConv'
 
 export function parseConvention(kw String) returns Convention
-	if kw == "mutates" 'm'
-		return Convention.convMutates
-	end 'm'
-	if kw == "sets" 's'
-		return Convention.convSets
-	end 's'
-	if kw == "consumes" 'c'
-		return Convention.convConsumes
-	end 'c'
-	if kw == "destructs" 'd'
-		return Convention.convDestructs
-	end 'd'
+	if kw == "mutates" then return Convention.convMutates
+	if kw == "sets" then return Convention.convSets
+	if kw == "consumes" then return Convention.convConsumes
+	if kw == "destructs" then return Convention.convDestructs
 	return Convention.convLet
 end 'parseConvention'
 
@@ -158,9 +146,7 @@ export type FieldInfo
 
 	export static function make(consumes name String, ty TypeID, isVar bool, exported bool, hasDefault bool, defaultExpr NodeID, index Count) returns FieldInfo
 		var level = Visibility.unexported
-		if exported 'wide'
-			level = Visibility.exported
-		end 'wide'
+		if exported then level = Visibility.exported
 		return FieldInfo{name: name, ty: ty, isVar: isVar, exported: exported, level: level, hasDefault: hasDefault, defaultExpr: defaultExpr, index: index}
 	end 'make'
 end 'FieldInfo'
@@ -416,35 +402,27 @@ export type TypeEntry
 
 	export function findMethod(methodName String) returns table.Option with FuncID
 		for i in 0 upto methods.count() 'each'
-			if methods[i].name == methodName 'hit'
-				return table.Option.some(methods[i].func)
-			end 'hit'
+			if methods[i].name == methodName then return table.Option.some(methods[i].func)
 		end 'each'
 		return table.Option.none
 	end 'findMethod'
 
 	export function findField(fieldName String) returns table.Option with Count
 		for i in 0 upto fields.count() 'each'
-			if fields[i].name == fieldName 'hit'
-				return table.Option.some(i)
-			end 'hit'
+			if fields[i].name == fieldName then return table.Option.some(i)
 		end 'each'
 		return table.Option.none
 	end 'findField'
 
 	export function findCase(caseName String) returns table.Option with Count
 		for i in 0 upto cases.count() 'each'
-			if cases[i].name == caseName 'hit'
-				return table.Option.some(i)
-			end 'hit'
+			if cases[i].name == caseName then return table.Option.some(i)
 		end 'each'
 		return table.Option.none
 	end 'findCase'
 
 	export function effectiveOrigin() returns TypeID
-		if origin != noType 'inst'
-			return origin
-		end 'inst'
+		if origin != noType then return origin
 		return id
 	end 'effectiveOrigin'
 end 'TypeEntry'
@@ -677,29 +655,21 @@ export type TypeSlot
 	// listLength is how many entries the list l holds, none for a list past the slot's.
 	function listLength(l Count) returns Count
 		let n = sealed.count()
-		if l < n 'sealed'
-			return sealed[l].count()
-		end 'sealed'
-		if l >= listCount() 'past'
-			return 0
-		end 'past'
+		if l < n then return sealed[l].count()
+		if l >= listCount() then return 0
 		return lists[l - n].count()
 	end 'listLength'
 
 	// entryIn is the entry at index of the list l.
 	function entryIn(l Count, index Count) returns borrowed TypeEntry
 		let n = sealed.count()
-		if l < n 'sealed'
-			return sealed[l][index]
-		end 'sealed'
+		if l < n then return sealed[l][index]
 		return lists[l - n][index]
 	end 'entryIn'
 
 	// seal freezes the lists before upTo, which are complete, making the lists before it that the slot has none of yet.
 	function seal(mutates self, upTo Count)
-		if upTo <= sealed.count() 'sealed'
-			return
-		end 'sealed'
+		if upTo <= sealed.count() then return
 		let n = upTo - sealed.count()
 		var rest = TypeEntryLists.create(0)
 		for i in 0 upto lists.count() 'lists'
@@ -796,17 +766,13 @@ export type Inputs
 	// merge records that the task waited on what other says another task waited on.
 	export function merge(mutates self, other Inputs)
 		for s in 0 upto other.segments.count() 'slots'
-			if other.segments[s] != everySegment 'waited'
-				raise(s, count: other.segments[s])
-			end 'waited'
+			if other.segments[s] != everySegment then raise(s, count: other.segments[s])
 		end 'slots'
 	end 'merge'
 
 	// of is how many of the segments of slot, which has present, the task reads.
 	export function of(slot Count, present Count) returns Count
-		if slot >= segments.count() or segments[slot] > present 'whole'
-			return present
-		end 'whole'
+		if slot >= segments.count() or segments[slot] > present then return present
 		return segments[slot]
 	end 'of'
 end 'Inputs'
@@ -860,9 +826,7 @@ export let noneSlot = 65536 as Count
 // requireHeld stops the compile where a task makes or writes an entry of a slot other than the one it holds, held: which the
 // type of what it is given rules out, so that this is an internal error.
 function requireHeld(held Count, slot Count)
-	if slot != held 'foreign'
-		panic("an entry of slot {slot} is made or written by a task that holds slot {held}")
-	end 'foreign'
+	if slot != held then panic("an entry of slot {slot} is made or written by a task that holds slot {held}")
 end 'requireHeld'
 
 // requireOpen stops the compile where the task that writes segment phase of slot writes an entry of an earlier segment,
@@ -883,9 +847,7 @@ end 'requireVisible'
 
 // moduleSlot is the slot of the entries that module makes.
 export function moduleSlot(module diag.ModuleID) returns Count
-	if module == diag.stdlibID 'std'
-		return sharedSlot
-	end 'std'
+	if module == diag.stdlibID then return sharedSlot
 	return try modIndex(module) + 1 otherwise panic("a module past the slots of a handle")
 end 'moduleSlot'
 
@@ -926,9 +888,7 @@ end 'heldShapePlace'
 // the segment it writes or of a later one.
 export function typeList(tt TypeSlot, t TypeID) returns Count
 	var h = t as Count
-	if (h and structuralBit) != 0 'shape'
-		h = heldShapePlace(tt, word: h)
-	end 'shape'
+	if (h and structuralBit) != 0 then h = heldShapePlace(tt, word: h)
 	requireHeld(tt.slot, slot: handleSlot(h))
 	let list = handleList(h)
 	requireOpen(tt.slot, phase: tt.phase, segment: list / listsPerSegment)
@@ -938,9 +898,7 @@ end 'typeList'
 // typeIndex is the position of the type t in the list typeList gives.
 export function typeIndex(tt TypeSlot, t TypeID) returns Count
 	let h = t as Count
-	if (h and structuralBit) != 0 'shape'
-		return handleIndex(heldShapePlace(tt, word: h))
-	end 'shape'
+	if (h and structuralBit) != 0 then return handleIndex(heldShapePlace(tt, word: h))
 	requireHeld(tt.slot, slot: handleSlot(h))
 	return handleIndex(h)
 end 'typeIndex'
@@ -948,9 +906,7 @@ end 'typeIndex'
 // heldTypeEntry is the entry of the type t, of the slot tt that the task holds, in whichever segment it is.
 function heldTypeEntry(tt TypeSlot, t TypeID) returns borrowed TypeEntry
 	var h = t as Count
-	if (h and structuralBit) != 0 'shape'
-		h = heldShapePlace(tt, word: h)
-	end 'shape'
+	if (h and structuralBit) != 0 then h = heldShapePlace(tt, word: h)
 	requireHeld(tt.slot, slot: handleSlot(h))
 	return tt.entryIn(handleList(h), index: handleIndex(h))
 end 'heldTypeEntry'
@@ -958,9 +914,7 @@ end 'heldTypeEntry'
 // typeKind is the kind of the type t, which a structural type's handle holds, so that reading it reads no entry.
 export function typeKind(tt TypeSlot, reads TypeTable, t TypeID) returns TypeKind
 	let h = t as Count
-	if (h and structuralBit) != 0 'shape'
-		return reads.kinds[(h shr shapeKindShift) and shapeKindMask]
-	end 'shape'
+	if (h and structuralBit) != 0 then return reads.kinds[(h shr shapeKindShift) and shapeKindMask]
 	return typeEntry(tt, reads: reads, t: t).kind
 end 'typeKind'
 
@@ -975,18 +929,14 @@ end 'isLiteralCollection'
 // table, reads. Every read of an entry goes through it and funcEntry, so only they know where the entry of a handle is.
 export function typeEntry(tt TypeSlot, reads TypeTable, t TypeID) returns borrowed TypeEntry
 	let h = t as Count
-	if (h and structuralBit) != 0 'shape'
-		return shapeAt(tt, reads: reads, place: shapePlace(tt, reads: reads, word: h))
-	end 'shape'
+	if (h and structuralBit) != 0 then return shapeAt(tt, reads: reads, place: shapePlace(tt, reads: reads, word: h))
 	return entryAt(tt, reads: reads, place: h)
 end 'typeEntry'
 
 // entryAt is the entry at place, its slot, list and position there, as the bits of a nominal handle are.
 function entryAt(tt TypeSlot, reads TypeTable, place Count) returns borrowed TypeEntry
 	let s = handleSlot(place)
-	if s == tt.slot 'held'
-		return tt.entryIn(handleList(place), index: handleIndex(place))
-	end 'held'
+	if s == tt.slot then return tt.entryIn(handleList(place), index: handleIndex(place))
 	if reads.verifies 'verify'
 		requireVisible(reads.visible, slot: s, list: handleList(place), index: handleIndex(place), count: reads.slots[s].listLength(handleList(place)))
 	end 'verify'
@@ -1004,24 +954,16 @@ let leadingReads = 2 as Count
 // readCount is how many slots the stages of the slot tt read shapes from: every slot of the project's table reads for
 // sharedSlot, whose stages are those of the project, and otherwise its own, sharedSlot and the slots it reads.
 function readCount(tt TypeSlot, reads TypeTable) returns Count
-	if tt.slot == sharedSlot 'project'
-		return reads.slots.count()
-	end 'project'
+	if tt.slot == sharedSlot then return reads.slots.count()
 	return try tt.reads.count() + leadingReads otherwise panic("more slots than memory")
 end 'readCount'
 
 // readAt is the slot at k in the order the stages of the slot tt look a shape up in: its own first, then sharedSlot, then
 // the slots it reads.
 function readAt(tt TypeSlot, k Count) returns Count
-	if tt.slot == sharedSlot 'project'
-		return k
-	end 'project'
-	if k == 0 'own'
-		return tt.slot
-	end 'own'
-	if k == 1 'shared'
-		return sharedSlot
-	end 'shared'
+	if tt.slot == sharedSlot then return k
+	if k == 0 then return tt.slot
+	if k == 1 then return sharedSlot
 	return tt.reads[k - leadingReads]
 end 'readAt'
 
@@ -1127,9 +1069,7 @@ end 'allocShape'
 // adoptShape copies the entry of the structure at place, which another slot the running task reads holds, into the
 // task's own shapes, so that its slot holds every structure its stages made or used.
 function adoptShape(mutates tt TypeSlot, reads TypeTable, place Count, word Count)
-	if handleSlot(place) == tt.slot 'held'
-		return
-	end 'held'
+	if handleSlot(place) == tt.slot then return
 	let segment = tt.phase
 	let open = openList(tt, segment: segment, kind: shapeTypes)
 	let own = openHandle(tt, open: open)
@@ -1158,9 +1098,7 @@ function importShapes(mutates tt TypeSlot, reads TypeTable, inputs Inputs)
 	let n = readCount(tt, reads: reads)
 	for k in 1 upto n 'slots'
 		let r = readAt(tt, k: k)
-		if r == tt.slot 'own'
-			continue 'slots'
-		end 'own'
+		if r == tt.slot then continue 'slots'
 		while tt.imported.count() <= r 'mark'
 			tt.imported.push(0 as Count)
 		end 'mark'
@@ -1173,9 +1111,7 @@ function importShapes(mutates tt TypeSlot, reads TypeTable, inputs Inputs)
 				tt.shapeIndex.include(word, place: handleWord(r, list: list, index: i))
 			end 'shapes'
 		end 'segments'
-		if waited > from 'more'
-			tt.imported[r] = waited
-		end 'more'
+		if waited > from then tt.imported[r] = waited
 	end 'slots'
 end 'importShapes'
 
@@ -1257,9 +1193,7 @@ end 'sealTables'
 // a stage it did not wait on made is never seen.
 function typeListsSeen(slot TypeSlot, waited Count) returns Array with frozen with TypeEntryList
 	var segments = waited
-	if segments > slot.segments() 'whole'
-		segments = slot.segments()
-	end 'whole'
+	if segments > slot.segments() then segments = slot.segments()
 	let shared = segmentList(segments, kind: nominalTypes)
 	if shared > slot.sealed.count() 'open'
 		panic("a task waited on {segments} segments of slot {slot.slot}, of which only {slot.sealed.count()} lists are sealed")
@@ -1299,9 +1233,7 @@ end 'latestShell'
 // funcListsSeen are the lists of the function slot that a task that waited on its first waited segments reads, shared.
 function funcListsSeen(slot FuncSlot, waited Count) returns Array with frozen with FuncEntryList
 	var segments = waited
-	if segments > slot.listCount() 'whole'
-		segments = slot.listCount()
-	end 'whole'
+	if segments > slot.listCount() then segments = slot.listCount()
 	if segments > slot.sealed.count() 'open'
 		panic("a task waited on {segments} segments of function slot {slot.slot}, of which only {slot.sealed.count()} are sealed")
 	end 'open'
@@ -1375,12 +1307,8 @@ end 'baseFuncs'
 export function laterSegment(tt TypeTable, ft FuncTable, module diag.ModuleID, from Phase) returns Count
 	let slot = moduleSlot(module)
 	var segment = from.ordinal
-	if tt.slots[slot].segments() > segment 'types'
-		segment = tt.slots[slot].segments()
-	end 'types'
-	if ft.slots[slot].listCount() > segment 'funcs'
-		segment = ft.slots[slot].listCount()
-	end 'funcs'
+	if tt.slots[slot].segments() > segment then segment = tt.slots[slot].segments()
+	if ft.slots[slot].listCount() > segment then segment = ft.slots[slot].listCount()
 	return segment
 end 'laterSegment'
 
@@ -1464,9 +1392,7 @@ export function internConstFloat(mutates tt TypeSlot, reads TypeTable, bits Coun
 end 'internConstFloat'
 
 export function isFloatType(tt TypeSlot, reads TypeTable, t TypeID) returns bool
-	if t == noType 'no'
-		return false
-	end 'no'
+	if t == noType then return false
 	let k = typeKind(tt, reads: reads, t: t)
 	return k == TypeKind.floatRange or k == TypeKind.constFloat
 end 'isFloatType'
@@ -1487,9 +1413,7 @@ end 'isFullFloatRange'
 
 // floatRangeHolds is whether the float range t holds the double of the bits.
 export function floatRangeHolds(tt TypeSlot, reads TypeTable, t TypeID, bits Count) returns bool
-	if isFullFloatRange(tt, reads: reads, t: t) 'all'
-		return true
-	end 'all'
+	if isFullFloatRange(tt, reads: reads, t: t) then return true
 	let low = floatCompare(bits, b: floatLowBits(tt, reads: reads, t: t))
 	let high = floatCompare(bits, b: floatHighBits(tt, reads: reads, t: t))
 	return (low == FloatOrder.greater or low == FloatOrder.equal) and (high == FloatOrder.less or high == FloatOrder.equal)
@@ -1497,20 +1421,14 @@ end 'floatRangeHolds'
 
 // floatRangeCovers is whether the float range dst holds every value of the float range src.
 export function floatRangeCovers(tt TypeSlot, reads TypeTable, dst TypeID, src TypeID) returns bool
-	if isFullFloatRange(tt, reads: reads, t: dst) 'all'
-		return true
-	end 'all'
-	if isFullFloatRange(tt, reads: reads, t: src) 'none'
-		return false
-	end 'none'
+	if isFullFloatRange(tt, reads: reads, t: dst) then return true
+	if isFullFloatRange(tt, reads: reads, t: src) then return false
 	return floatRangeHolds(tt, reads: reads, t: dst, bits: floatLowBits(tt, reads: reads, t: src)) and floatRangeHolds(tt, reads: reads, t: dst, bits: floatHighBits(tt, reads: reads, t: src))
 end 'floatRangeCovers'
 
 // floatSpelling is how a float type's range is written: FullRangeFloat for the whole of it, as maxon names it.
 function floatSpelling(tt TypeSlot, reads TypeTable, t TypeID) returns String
-	if isFullFloatRange(tt, reads: reads, t: t) 'full'
-		return "FullRangeFloat"
-	end 'full'
+	if isFullFloatRange(tt, reads: reads, t: t) then return "FullRangeFloat"
 	return "float({floatDiagnosticText(floatLowBits(tt, reads: reads, t: t))} to {floatDiagnosticText(floatHighBits(tt, reads: reads, t: t))})"
 end 'floatSpelling'
 
@@ -1518,14 +1436,10 @@ end 'floatSpelling'
 // directly or through the interfaces it extends, at the associated types that have binds. The interfaces an interface
 // extends are held in its conforms as declarations, whose associated types are bound by name by the extending one's.
 export function extendsInterface(tt TypeSlot, reads TypeTable, have TypeID, want TypeID) returns bool
-	if have == want 'same'
-		return true
-	end 'same'
+	if have == want then return true
 	let wantOrig = typeEntry(tt, reads: reads, t: want).effectiveOrigin()
 	// The bare declaration of an interface claims nothing of its associated types, so every instance of it is one.
-	if want == wantOrig and typeEntry(tt, reads: reads, t: have).effectiveOrigin() == want 'bare'
-		return true
-	end 'bare'
+	if want == wantOrig and typeEntry(tt, reads: reads, t: have).effectiveOrigin() == want then return true
 	return match consumes ancestorBindings(tt, reads: reads, have: have, want: wantOrig) 'ancestor'
 		some(bindings) gives want == wantOrig or bindings.equals(typeEntry(tt, reads: reads, t: want).typeArgs)
 		none gives false
@@ -1543,9 +1457,7 @@ function ancestorBindingsOf(tt TypeSlot, reads TypeTable, orig TypeID, bindings 
 	for i in 0 upto typeEntry(tt, reads: reads, t: orig).conforms.count() 'parents'
 		let parent = typeEntry(tt, reads: reads, t: orig).conforms[i]
 		let parentBindings = inheritedBindings(tt, reads: reads, child: orig, bindings: bindings, parent: parent)
-		if parent == want 'hit'
-			return table.Option.some(parentBindings)
-		end 'hit'
+		if parent == want then return table.Option.some(parentBindings)
 		match consumes ancestorBindingsOf(tt, reads: reads, orig: parent, bindings: parentBindings, want: want) 'deeper'
 			some(found) then return table.Option.some(found)
 			none then break
@@ -1558,9 +1470,7 @@ end 'ancestorBindingsOf'
 export function isSubtypeOf(tt TypeSlot, reads TypeTable, sub TypeID, sup TypeID) returns bool
 	var t = typeEntry(tt, reads: reads, t: sub).supertype
 	while t != noType 'up'
-		if t == sup 'hit'
-			return true
-		end 'hit'
+		if t == sup then return true
 		t = typeEntry(tt, reads: reads, t: t).supertype
 	end 'up'
 	return false
@@ -1570,9 +1480,7 @@ end 'isSubtypeOf'
 export function commonSupertype(tt TypeSlot, reads TypeTable, a TypeID, b TypeID) returns TypeID
 	var t = a
 	while t != noType 'up'
-		if t == b or isSubtypeOf(tt, reads: reads, sub: b, sup: t) 'hit'
-			return t
-		end 'hit'
+		if t == b or isSubtypeOf(tt, reads: reads, sub: b, sup: t) then return t
 		t = typeEntry(tt, reads: reads, t: t).supertype
 	end 'up'
 	return noType
@@ -1582,9 +1490,7 @@ export function instanceKey(origin TypeID, args TypeIDList) returns String
 	var b = ByteArray.create(0)
 	b.append("{origin}:".toByteArray())
 	for i in 0 upto args.count() 'each'
-		if i > 0 'sep'
-			b.push(44 as Byte)
-		end 'sep'
+		if i > 0 then b.push(44 as Byte)
 		b.append("{args[i]}".toByteArray())
 	end 'each'
 	return String.from(b)
@@ -1601,9 +1507,7 @@ end 'funcInstanceKey'
 
 export function instantiateType(mutates tt TypeSlot, reads TypeTable, origin TypeID, args TypeIDList) returns TypeID
 	let baseOrigin = typeEntry(tt, reads: reads, t: origin).effectiveOrigin()
-	if args.count() == 0 'none'
-		return baseOrigin
-	end 'none'
+	if args.count() == 0 then return baseOrigin
 	let word = instanceWord(tt, reads: reads, origin: baseOrigin, args: args)
 	let found = instanceUnder(tt, reads: reads, word: word, origin: baseOrigin, args: args)
 	match takeShape(tt, reads: reads, hit: found) 'hit'
@@ -1688,9 +1592,7 @@ end 'byteSize'
 function recordByteSize(tt TypeSlot, reads TypeTable, t TypeID) returns Count
 	let origin = typeEntry(tt, reads: reads, t: t).effectiveOrigin()
 	let fields = typeEntry(tt, reads: reads, t: origin).fields.count()
-	if fields == 0 'empty'
-		return sizeofWord
-	end 'empty'
+	if fields == 0 then return sizeofWord
 	return try sizeofWord * fields otherwise panic("a record has fewer fields than a word counts bytes")
 end 'recordByteSize'
 
@@ -1703,18 +1605,14 @@ end 'countedType'
 
 // statesCount is whether t is an instance of a fixed array that states its count, a type argument after its element.
 export function statesCount(tt TypeSlot, reads TypeTable, t TypeID) returns bool
-	if typeKind(tt, reads: reads, t: t) != TypeKind.builtinArray 'notArray'
-		return false
-	end 'notArray'
+	if typeKind(tt, reads: reads, t: t) != TypeKind.builtinArray then return false
 	let origin = typeEntry(tt, reads: reads, t: t).effectiveOrigin()
 	return typeEntry(tt, reads: reads, t: t).typeArgs.count() > typeEntry(tt, reads: reads, t: origin).typeParams.count()
 end 'statesCount'
 
 // statedCount is the count that the type of a fixed array states (statesCount).
 export function statedCount(tt TypeSlot, reads TypeTable, t TypeID) returns Count
-	if not statesCount(tt, reads: reads, t: t) 'none'
-		panic("the type {typeName(tt, reads: reads, t: t)} states no count")
-	end 'none'
+	if not statesCount(tt, reads: reads, t: t) then panic("the type {typeName(tt, reads: reads, t: t)} states no count")
 	let origin = typeEntry(tt, reads: reads, t: t).effectiveOrigin()
 	let arg = typeEntry(tt, reads: reads, t: t).typeArgs[typeEntry(tt, reads: reads, t: origin).typeParams.count()]
 	return typeEntry(tt, reads: reads, t: arg).minVal.lo
@@ -1722,9 +1620,7 @@ end 'statedCount'
 
 // countedSpelling is how an instance of a fixed array that states its count is written: the count before the element.
 export function countedSpelling(base String, count String, element String) returns String
-	if element.contains(" with ") 'nested'
-		return "{base} with {count} ({element})"
-	end 'nested'
+	if element.contains(" with ") then return "{base} with {count} ({element})"
 	return "{base} with {count} {element}"
 end 'countedSpelling'
 
@@ -1792,21 +1688,15 @@ export function originOf(tt TypeSlot, reads TypeTable, t TypeID) returns TypeID
 end 'originOf'
 
 export function substituteType(mutates tt TypeSlot, reads TypeTable, t TypeID, params TypeIDList, args TypeIDList) returns TypeID
-	if t == noType or params.count() == 0 'noop'
-		return t
-	end 'noop'
+	if t == noType or params.count() == 0 then return t
 	let kind = typeKind(tt, reads: reads, t: t)
 	if kind == TypeKind.typeParam 'tp'
 		for i in 0 upto params.count() 'each'
-			if params[i] == t and i < args.count() 'hit'
-				return args[i]
-			end 'hit'
+			if params[i] == t and i < args.count() then return args[i]
 		end 'each'
 		return t
 	end 'tp'
-	if typeEntry(tt, reads: reads, t: t).typeArgs.count() == 0 'nonInst'
-		return t
-	end 'nonInst'
+	if typeEntry(tt, reads: reads, t: t).typeArgs.count() == 0 then return t
 	let origArgs = cloneTypeArgs(typeEntry(tt, reads: reads, t: t).typeArgs)
 	let selfOrigin = typeEntry(tt, reads: reads, t: t).effectiveOrigin()
 	if args.count() > params.count() and origArgs.equals(params) and typeEntry(tt, reads: reads, t: selfOrigin).typeParams.equals(params) 'countedSelf'
@@ -1817,14 +1707,10 @@ export function substituteType(mutates tt TypeSlot, reads TypeTable, t TypeID, p
 	var changed = false
 	for i in 0 upto origArgs.count() 'eachArg'
 		let sub = substituteType(tt, reads: reads, t: origArgs[i], params: params, args: args)
-		if sub != origArgs[i] 'diff'
-			changed = true
-		end 'diff'
+		if sub != origArgs[i] then changed = true
 		nextArgs.push(sub)
 	end 'eachArg'
-	if not changed 'same'
-		return t
-	end 'same'
+	if not changed then return t
 	let orig = typeEntry(tt, reads: reads, t: t).effectiveOrigin()
 	return instantiateType(tt, reads: reads, origin: orig, args: nextArgs)
 end 'substituteType'
@@ -1871,9 +1757,7 @@ export function internFuncType(mutates tt TypeSlot, reads TypeTable, params Type
 	end 'hit'
 	if origin == noType 'new'
 		var name = "function"
-		if shape.brand.key != "" 'branded'
-			name = shape.brand.name.clone()
-		end 'branded'
+		if shape.brand.key != "" then name = shape.brand.name.clone()
 		var e = TypeEntry.make(TypeKind.funcTy, name: name)
 		e.paramConvs = shape.convs.clone()
 		e.mutatesCaptures = shape.mutatesCaptures
@@ -1928,13 +1812,9 @@ export function funcShapeSpelling(tt TypeSlot, reads TypeTable, t TypeID) return
 	var b = ByteArray.create(0)
 	b.append("fn(".toByteArray())
 	for i in 0 upto funcParamCount(tt, reads: reads, t: t) 'params'
-		if i > 0 'sep'
-			b.append(", ".toByteArray())
-		end 'sep'
+		if i > 0 then b.append(", ".toByteArray())
 		let conv = funcParamConv(tt, reads: reads, t: t, index: i)
-		if conv != Convention.convLet 'marked'
-			b.append("{conv.keyword()} ".toByteArray())
-		end 'marked'
+		if conv != Convention.convLet then b.append("{conv.keyword()} ".toByteArray())
 		b.append(typeName(tt, reads: reads, t: funcParamType(tt, reads: reads, t: t, index: i)).toByteArray())
 	end 'params'
 	b.push(41 as Byte)
@@ -1942,17 +1822,13 @@ export function funcShapeSpelling(tt TypeSlot, reads TypeTable, t TypeID) return
 	if typeKind(tt, reads: reads, t: result) != TypeKind.primVoid 'returns'
 		b.append(" returns {typeName(tt, reads: reads, t: result)}".toByteArray())
 	end 'returns'
-	if funcMutatesCaptures(tt, reads: reads, t: t) 'captures'
-		b.append(" mutates captures".toByteArray())
-	end 'captures'
+	if funcMutatesCaptures(tt, reads: reads, t: t) then b.append(" mutates captures".toByteArray())
 	return String.from(b)
 end 'funcShapeSpelling'
 
 // mentionsType is whether the type t is target or an instance with target anywhere in its arguments.
 export function mentionsType(tt TypeSlot, reads TypeTable, t TypeID, target TypeID) returns bool
-	if t == target 'same'
-		return true
-	end 'same'
+	if t == target then return true
 	for i in 0 upto typeEntry(tt, reads: reads, t: t).typeArgs.count() 'each'
 		if mentionsType(tt, reads: reads, t: typeEntry(tt, reads: reads, t: t).typeArgs[i], target: target) 'inside'
 			return true
@@ -1963,13 +1839,9 @@ end 'mentionsType'
 
 // mentionsTypeParam is whether the type is a type parameter or an instance with one anywhere in its arguments.
 export function mentionsTypeParam(tt TypeSlot, reads TypeTable, t TypeID) returns bool
-	if typeKind(tt, reads: reads, t: t) == TypeKind.typeParam 'param'
-		return true
-	end 'param'
+	if typeKind(tt, reads: reads, t: t) == TypeKind.typeParam then return true
 	for i in 0 upto typeEntry(tt, reads: reads, t: t).typeArgs.count() 'each'
-		if mentionsTypeParam(tt, reads: reads, t: typeEntry(tt, reads: reads, t: t).typeArgs[i]) 'inside'
-			return true
-		end 'inside'
+		if mentionsTypeParam(tt, reads: reads, t: typeEntry(tt, reads: reads, t: t).typeArgs[i]) then return true
 	end 'each'
 	return false
 end 'mentionsTypeParam'
@@ -1985,27 +1857,19 @@ export function holdsGrowingInstance(tt TypeSlot, reads TypeTable, t TypeID, ori
 		if isInstanceOfOrigin and typeKind(tt, reads: reads, t: arg) != TypeKind.typeParam and mentionsTypeParam(tt, reads: reads, t: arg) 'grows'
 			return true
 		end 'grows'
-		if holdsGrowingInstance(tt, reads: reads, t: arg, origin: origin) 'inside'
-			return true
-		end 'inside'
+		if holdsGrowingInstance(tt, reads: reads, t: arg, origin: origin) then return true
 	end 'each'
 	return false
 end 'holdsGrowingInstance'
 
 export function hasTypeDepthOverflow(tt TypeSlot, reads TypeTable, t TypeID, depth Count) returns bool
-	if depth > maxTypeDepth 'over'
-		return true
-	end 'over'
+	if depth > maxTypeDepth then return true
 	let n = typeEntry(tt, reads: reads, t: t).typeArgs.count()
-	if n == 0 'leaf'
-		return false
-	end 'leaf'
+	if n == 0 then return false
 	let nextDepth = depth + 1
 	for i in 0 upto n 'each'
 		let child = typeEntry(tt, reads: reads, t: t).typeArgs[i]
-		if hasTypeDepthOverflow(tt, reads: reads, t: child, depth: nextDepth) 'deep'
-			return true
-		end 'deep'
+		if hasTypeDepthOverflow(tt, reads: reads, t: child, depth: nextDepth) then return true
 	end 'each'
 	return false
 end 'hasTypeDepthOverflow'
@@ -2013,68 +1877,50 @@ end 'hasTypeDepthOverflow'
 // familyOfSelf is the primitive family that the type t is the `Self` of in a static function of an extension of it, or none
 // for any other type.
 export function familyOfSelf(tt TypeSlot, reads TypeTable, t TypeID) returns TypeID
-	if t == noType or typeKind(tt, reads: reads, t: t) != TypeKind.typeParam 'other'
-		return noType
-	end 'other'
+	if t == noType or typeKind(tt, reads: reads, t: t) != TypeKind.typeParam then return noType
 	return typeEntry(tt, reads: reads, t: t).family
 end 'familyOfSelf'
 
 export function isIntType(tt TypeSlot, reads TypeTable, t TypeID) returns bool
-	if t == noType 'no'
-		return false
-	end 'no'
+	if t == noType then return false
 	let k = typeKind(tt, reads: reads, t: t)
 	return k == TypeKind.intRange or k == TypeKind.constInt
 end 'isIntType'
 
 // isBitPattern is whether the type is that of a bits(n) typealias, a raw bit pattern.
 export function isBitPattern(tt TypeSlot, reads TypeTable, t TypeID) returns bool
-	if t == noType 'no'
-		return false
-	end 'no'
+	if t == noType then return false
 	return typeEntry(tt, reads: reads, t: t).bitsWidth != 0
 end 'isBitPattern'
 
 // isWordPattern is whether the type is that of a bits(64) typealias: a pattern as wide as the word that arithmetic
 // computes in, so that its operations wrap and every integer converts to it.
 export function isWordPattern(tt TypeSlot, reads TypeTable, t TypeID) returns bool
-	if t == noType 'no'
-		return false
-	end 'no'
+	if t == noType then return false
 	return typeEntry(tt, reads: reads, t: t).bitsWidth == 64
 end 'isWordPattern'
 
 // isErrorType is whether a function can throw the type: an enum, whose case is the error, or a union, whose value is.
 export function isErrorType(tt TypeSlot, reads TypeTable, t TypeID) returns bool
-	if t == noType 'no'
-		return false
-	end 'no'
+	if t == noType then return false
 	return typeKind(tt, reads: reads, t: t) == TypeKind.enumTy or typeKind(tt, reads: reads, t: t) == TypeKind.unionTy
 end 'isErrorType'
 
 // isUnionError is whether the type is an error union: its error is a heap box that the failing function hands to its
 // caller, which owns it, and not a case number.
 export function isUnionError(tt TypeSlot, reads TypeTable, t TypeID) returns bool
-	if t == noType 'no'
-		return false
-	end 'no'
+	if t == noType then return false
 	return typeKind(tt, reads: reads, t: t) == TypeKind.unionTy
 end 'isUnionError'
 
 export function isUnsignedInt(tt TypeSlot, reads TypeTable, t TypeID) returns bool
-	if t == noType 'no'
-		return false
-	end 'no'
-	if typeKind(tt, reads: reads, t: t) != TypeKind.intRange 'notRange'
-		return false
-	end 'notRange'
+	if t == noType then return false
+	if typeKind(tt, reads: reads, t: t) != TypeKind.intRange then return false
 	return not typeEntry(tt, reads: reads, t: t).minVal.isNeg() and not typeEntry(tt, reads: reads, t: t).maxVal.fitsI64()
 end 'isUnsignedInt'
 
 export function isSharedType(tt TypeSlot, reads TypeTable, t TypeID) returns bool
-	if t == noType 'no'
-		return false
-	end 'no'
+	if t == noType then return false
 	let k = typeKind(tt, reads: reads, t: t)
 	return k == TypeKind.builtinFrozen or k == TypeKind.builtinCown or k == TypeKind.builtinService
 end 'isSharedType'
@@ -2098,18 +1944,14 @@ export function tupleConverts(tt TypeSlot, reads TypeTable, src TypeID, target T
 		return false
 	end 'notTuples'
 	let n = typeEntry(tt, reads: reads, t: target).typeArgs.count()
-	if typeEntry(tt, reads: reads, t: src).typeArgs.count() != n 'arity'
-		return false
-	end 'arity'
+	if typeEntry(tt, reads: reads, t: src).typeArgs.count() != n then return false
 	for i in 0 upto n 'each'
 		let a = typeEntry(tt, reads: reads, t: src).typeArgs[i]
 		let b = typeEntry(tt, reads: reads, t: target).typeArgs[i]
 		if a != b and isNumberKind(typeKind(tt, reads: reads, t: a)) and isNumberKind(typeKind(tt, reads: reads, t: b)) 'number'
 			return true
 		end 'number'
-		if tupleConverts(tt, reads: reads, src: a, target: b) 'nested'
-			return true
-		end 'nested'
+		if tupleConverts(tt, reads: reads, src: a, target: b) then return true
 	end 'each'
 	return false
 end 'tupleConverts'
@@ -2140,17 +1982,13 @@ end 'isMutatingFunction'
 // bytes and its word, where every other value is one. A Character is too: its bytes are in the two words, or it is a String
 // of them (runtime/characters.maxon).
 export function isStringType(tt TypeSlot, reads TypeTable, t TypeID) returns bool
-	if t == noType 'none'
-		return false
-	end 'none'
+	if t == noType then return false
 	let k = typeKind(tt, reads: reads, t: t)
 	return k == TypeKind.primString or k == TypeKind.primCharacter or k == TypeKind.primCString
 end 'isStringType'
 
 export function isManagedType(tt TypeSlot, reads TypeTable, t TypeID) returns bool
-	if t == noType 'no'
-		return false
-	end 'no'
+	if t == noType then return false
 	return match typeKind(tt, reads: reads, t: t) 'k'
 		primString gives true
 		primCharacter gives true
@@ -2210,16 +2048,12 @@ export function instanceSpelling(base String, args Array with String) returns St
 				end 'hit'
 			end 'scan'
 		end 'chk'
-		if not hasWith 'plain'
-			return "{base} with {s}"
-		end 'plain'
+		if not hasWith then return "{base} with {s}"
 	end 'one'
 	var b = ByteArray.create(0)
 	b.append("{base} with (".toByteArray())
 	for i in 0 upto args.count() 'each'
-		if i > 0 'sep'
-			b.append(", ".toByteArray())
-		end 'sep'
+		if i > 0 then b.append(", ".toByteArray())
 		b.append(args[i].toByteArray())
 	end 'each'
 	b.push(41 as Byte)
@@ -2232,13 +2066,9 @@ function intSpelling(tt TypeSlot, reads TypeTable, t TypeID) returns String
 end 'intSpelling'
 
 export function typeName(tt TypeSlot, reads TypeTable, t TypeID) returns String
-	if t == noType 'none'
-		return "<invalid>"
-	end 'none'
+	if t == noType then return "<invalid>"
 	let k = typeKind(tt, reads: reads, t: t)
-	if k == TypeKind.funcTy 'function'
-		return funcTypeSpelling(tt, reads: reads, t: t)
-	end 'function'
+	if k == TypeKind.funcTy then return funcTypeSpelling(tt, reads: reads, t: t)
 	if k == TypeKind.builtinService and typeEntry(tt, reads: reads, t: t).typeArgs.count() == 1 'service'
 		return "{typeName(tt, reads: reads, t: typeEntry(tt, reads: reads, t: t).typeArgs[0])}.{serviceHandleMember}"
 	end 'service'
@@ -2246,9 +2076,7 @@ export function typeName(tt TypeSlot, reads TypeTable, t TypeID) returns String
 		return "{typeName(tt, reads: reads, t: typeEntry(tt, reads: reads, t: t).typeArgs[0])}.{serviceOwnerMember}"
 	end 'owner'
 	if k == TypeKind.intRange 'rng'
-		if typeEntry(tt, reads: reads, t: t).name != "" 'named'
-			return typeEntry(tt, reads: reads, t: t).name.clone()
-		end 'named'
+		if typeEntry(tt, reads: reads, t: t).name != "" then return typeEntry(tt, reads: reads, t: t).name.clone()
 		return intSpelling(tt, reads: reads, t: t)
 	end 'rng'
 	if k == TypeKind.floatRange and typeEntry(tt, reads: reads, t: t).name == "" 'anonFloat'
@@ -2258,9 +2086,7 @@ export function typeName(tt TypeSlot, reads TypeTable, t TypeID) returns String
 		var parts = ByteArray.create(0)
 		parts.push(40 as Byte)
 		for i in 0 upto typeEntry(tt, reads: reads, t: t).typeArgs.count() 'each'
-			if i > 0 'sep'
-				parts.append(", ".toByteArray())
-			end 'sep'
+			if i > 0 then parts.append(", ".toByteArray())
 			parts.append(typeName(tt, reads: reads, t: typeEntry(tt, reads: reads, t: t).typeArgs[i]).toByteArray())
 		end 'each'
 		parts.push(41 as Byte)
@@ -2272,9 +2098,7 @@ export function typeName(tt TypeSlot, reads TypeTable, t TypeID) returns String
 	if typeEntry(tt, reads: reads, t: t).typeArgs.count() > 0 'inst'
 		var argNames = StringList.create(0)
 		var spelled = typeEntry(tt, reads: reads, t: t).typeArgs.count()
-		if isPromiseType(tt, reads: reads, t: t) and promiseError(tt, reads: reads, t: t) == noType 'unthrowing'
-			spelled = 1
-		end 'unthrowing'
+		if isPromiseType(tt, reads: reads, t: t) and promiseError(tt, reads: reads, t: t) == noType then spelled = 1
 		for i in 0 upto spelled 'each'
 			argNames.push(typeName(tt, reads: reads, t: typeEntry(tt, reads: reads, t: t).typeArgs[i]))
 		end 'each'
@@ -2326,29 +2150,21 @@ export type FuncSlot
 	// listLength is how many entries the list l holds, none for a list past the slot's.
 	function listLength(l Count) returns Count
 		let n = sealed.count()
-		if l < n 'sealed'
-			return sealed[l].count()
-		end 'sealed'
-		if l >= listCount() 'past'
-			return 0
-		end 'past'
+		if l < n then return sealed[l].count()
+		if l >= listCount() then return 0
 		return lists[l - n].count()
 	end 'listLength'
 
 	// entryIn is the entry at index of the list l.
 	function entryIn(l Count, index Count) returns borrowed FuncEntry
 		let n = sealed.count()
-		if l < n 'sealed'
-			return sealed[l][index]
-		end 'sealed'
+		if l < n then return sealed[l][index]
 		return lists[l - n][index]
 	end 'entryIn'
 
 	// seal freezes the lists before upTo, which are complete, as TypeSlot.seal does.
 	function seal(mutates self, upTo Count)
-		if upTo <= sealed.count() 'sealed'
-			return
-		end 'sealed'
+		if upTo <= sealed.count() then return
 		let n = upTo - sealed.count()
 		var rest = FuncEntryLists.create(0)
 		for i in 0 upto lists.count() 'lists'
@@ -2394,9 +2210,7 @@ end 'FuncTable'
 export function funcEntry(ft FuncSlot, funcReads FuncTable, f FuncID) returns borrowed FuncEntry
 	let h = f as Count
 	let s = handleSlot(h)
-	if s == ft.slot 'held'
-		return ft.entryIn(handleList(h), index: handleIndex(h))
-	end 'held'
+	if s == ft.slot then return ft.entryIn(handleList(h), index: handleIndex(h))
 	if funcReads.verifies 'verify'
 		requireVisible(funcReads.visible, slot: s, list: handleList(h), index: handleIndex(h), count: funcReads.slots[s].listLength(handleList(h)))
 	end 'verify'
@@ -2548,14 +2362,10 @@ end 'funcParamOwnerIn'
 // witnesses for its bounds: one instance for each in the slot of the module whose stage asks for it, since no two
 // modules compare their instances and the link keeps one definition of each link name.
 export function instantiateFunc(mutates ft FuncSlot, funcReads FuncTable, mutates tt TypeSlot, reads TypeTable, origin FuncID, args TypeIDList, witnesses WitnessList) returns FuncID
-	if args.count() == 0 'none'
-		return origin
-	end 'none'
+	if args.count() == 0 then return origin
 	let key = funcInstanceKey(origin, args: args, witnesses: witnesses)
 	var slot as Count
-	if ft.instCache.find(key, slot: slot) 'hit'
-		return ft.instCache.valueAt(slot)
-	end 'hit'
+	if ft.instCache.find(key, slot: slot) then return ft.instCache.valueAt(slot)
 	let origName = funcEntry(ft, funcReads: funcReads, f: origin).name.clone()
 	let origVis = funcEntry(ft, funcReads: funcReads, f: origin).visibility.clone()
 	let origMod = funcEntry(ft, funcReads: funcReads, f: origin).module
@@ -2594,9 +2404,7 @@ end 'instantiateFunc'
 // memberType is the type of a field or a payload that its declaration gives as declared, in the instance owner.
 export function memberType(mutates tt TypeSlot, reads TypeTable, owner TypeID, declared TypeID) returns TypeID
 	let origin = originOf(tt, reads: reads, t: owner)
-	if owner == origin or typeEntry(tt, reads: reads, t: owner).typeArgs.count() == 0 'declared'
-		return declared
-	end 'declared'
+	if owner == origin or typeEntry(tt, reads: reads, t: owner).typeArgs.count() == 0 then return declared
 	let params = cloneTypeArgs(typeEntry(tt, reads: reads, t: origin).typeParams)
 	let args = cloneTypeArgs(typeEntry(tt, reads: reads, t: owner).typeArgs)
 	return substituteType(tt, reads: reads, t: declared, params: params, args: args)
@@ -2618,13 +2426,9 @@ end 'payloadType'
 // maxon fills a zeroed slot with, its case of raw value 0: it has a case, and none writes a raw value or a payload. It is
 // the enum's part of the checker's hasZero and of the lowering's, which agree on what create(n) and resize fill with.
 export function enumZeroIsFirstCase(tt TypeSlot, reads TypeTable, t TypeID) returns bool
-	if typeEntry(tt, reads: reads, t: t).cases.isEmpty() 'noCases'
-		return false
-	end 'noCases'
+	if typeEntry(tt, reads: reads, t: t).cases.isEmpty() then return false
 	for each in typeEntry(tt, reads: reads, t: t).cases 'cases'
-		if each.hasRaw or each.payload.count() > 0 'written'
-			return false
-		end 'written'
+		if each.hasRaw or each.payload.count() > 0 then return false
 	end 'cases'
 	return true
 end 'enumZeroIsFirstCase'
@@ -2634,9 +2438,7 @@ end 'enumZeroIsFirstCase'
 // byteEnumCases cases, so that a table of slot states is an eighth of the memory a probe reads. Every other array holds
 // a word to an element. Every operation on an array asks this, so the two boxes are never mistaken for each other.
 export function packsBytes(tt TypeSlot, reads TypeTable, b Builtins, t TypeID) returns bool
-	if typeKind(tt, reads: reads, t: t) != TypeKind.builtinArray 'notArray'
-		return false
-	end 'notArray'
+	if typeKind(tt, reads: reads, t: t) != TypeKind.builtinArray then return false
 	return packsByte(tt, reads: reads, b: b, elem: typeEntry(tt, reads: reads, t: t).typeArgs[0])
 end 'packsBytes'
 
@@ -2647,9 +2449,7 @@ export function packsByte(tt TypeSlot, reads TypeTable, b Builtins, elem TypeID)
 	if kind == TypeKind.enumTy 'enum'
 		return typeEntry(tt, reads: reads, t: originOf(tt, reads: reads, t: elem)).cases.count() <= byteEnumCases
 	end 'enum'
-	if kind != TypeKind.intRange 'notInt'
-		return false
-	end 'notInt'
+	if kind != TypeKind.intRange then return false
 	let byteTy = b.byteTy
 	return typeEntry(tt, reads: reads, t: elem).minVal.ge(typeEntry(tt, reads: reads, t: byteTy).minVal) and typeEntry(tt, reads: reads, t: elem).maxVal.le(typeEntry(tt, reads: reads, t: byteTy).maxVal)
 end 'packsByte'
@@ -2675,30 +2475,18 @@ export let elementwiseContainsSequence = "containsSequenceByElements"
 // elementwiseMethod is the library's method that a call of the built-in method with the intrinsic op runs where the
 // built-in does not compare the elements in place, or "" for a built-in that compares none.
 export function elementwiseMethod(op Intrinsic) returns String
-	if op == Intrinsic.intrArrayEquals 'equals'
-		return elementwiseEquals
-	end 'equals'
-	if op == Intrinsic.intrArrayContains 'contains'
-		return elementwiseContains
-	end 'contains'
-	if op == Intrinsic.intrArrayContainsSequence 'sequence'
-		return elementwiseContainsSequence
-	end 'sequence'
+	if op == Intrinsic.intrArrayEquals then return elementwiseEquals
+	if op == Intrinsic.intrArrayContains then return elementwiseContains
+	if op == Intrinsic.intrArrayContainsSequence then return elementwiseContainsSequence
 	return ""
 end 'elementwiseMethod'
 
 // builtinOfElementwise is the name of the built-in method that the library's elementwise method stands for, or "" for a
 // name that is no elementwise method. A program never names an elementwise method: it is reached through the built-in.
 export function builtinOfElementwise(name String) returns String
-	if name == elementwiseEquals 'equals'
-		return "equals"
-	end 'equals'
-	if name == elementwiseContains 'contains'
-		return "contains"
-	end 'contains'
-	if name == elementwiseContainsSequence 'sequence'
-		return "containsSequence"
-	end 'sequence'
+	if name == elementwiseEquals then return "equals"
+	if name == elementwiseContains then return "contains"
+	if name == elementwiseContainsSequence then return "containsSequence"
 	return ""
 end 'builtinOfElementwise'
 
@@ -2707,9 +2495,7 @@ end 'builtinOfElementwise'
 // elementwiseMethod, and the equals of an array of bools.
 export function runsBuiltin(p Project, ms ModuleState, t TypeID, fid FuncID) returns bool
 	let op = funcEntry(ms.funcs, funcReads: p.funcs, f: fid).intrinsic
-	if elementwiseMethod(op) == "" 'other'
-		return true
-	end 'other'
+	if elementwiseMethod(op) == "" then return true
 	for elem in typeEntry(ms.types, reads: p.types, t: contentType(ms.types, reads: p.types, t: t)).typeArgs 'element'
 		// A bool is Equatable and not Hashable, so an array of bools meets no condition of the library's conformance and has
 		// no equals, as in maxon, though contains compares its elements in place.
@@ -2735,9 +2521,7 @@ let byteEnumCases = 256 as Count
 // leadingParams is how many words a call of the function passes before its parameters: the receiver of a method, or the
 // closure that a closure's body reads its captures from.
 export function leadingParams(f FuncEntry) returns Count
-	if f.hasReceiver or f.isClosure 'leading'
-		return 1
-	end 'leading'
+	if f.hasReceiver or f.isClosure then return 1
 	return 0
 end 'leadingParams'
 
@@ -2770,9 +2554,7 @@ export let rangeCreateName = "create"
 // parameters, and the function writes the borrows there and returns it (README, "Tuples"). An instance has its types
 // substituted, so every call of it and its own body read the same count.
 export function lentTupleElements(tt TypeSlot, reads TypeTable, f FuncEntry) returns Count
-	if f.result != ResultConv.resultBorrowed or not isTupleType(tt, reads: reads, t: f.retTy) 'none'
-		return 0
-	end 'none'
+	if f.result != ResultConv.resultBorrowed or not isTupleType(tt, reads: reads, t: f.retTy) then return 0
 	return typeEntry(tt, reads: reads, t: f.retTy).typeArgs.count()
 end 'lentTupleElements'
 
@@ -2795,9 +2577,7 @@ export let orderingGreaterThan = "greaterThan"
 
 // isOrdering is whether t is an enum of the three cases of an Ordering, which a 'compare' that an operator calls returns.
 export function isOrdering(tt TypeSlot, reads TypeTable, t TypeID) returns bool
-	if typeKind(tt, reads: reads, t: t) != TypeKind.enumTy 'notEnum'
-		return false
-	end 'notEnum'
+	if typeKind(tt, reads: reads, t: t) != TypeKind.enumTy then return false
 	let entry = typeEntry(tt, reads: reads, t: t)
 	return entry.findCase(orderingLessThan).isSome() and entry.findCase(orderingEqualTo).isSome() and entry.findCase(orderingGreaterThan).isSome()
 end 'isOrdering'
@@ -2813,14 +2593,10 @@ end 'orderingCase'
 // callReceiver is the object a call of a method names before its dot, the left operand of an operator that calls a method
 // (an '==' of a record calls 'equals'), or 0 for a call that has none.
 export function callReceiver(tree Tree, e NodeID, kind CallKind) returns NodeID
-	if tree.kindOf(e) == NodeKind.binaryExpr 'operator'
-		return binaryExprL(tree, id: e)
-	end 'operator'
+	if tree.kindOf(e) == NodeKind.binaryExpr then return binaryExprL(tree, id: e)
 	if kind == CallKind.callMethod or kind == CallKind.callBound or kind == CallKind.callCopy or kind == CallKind.callSend 'member'
 		let callee = callExprCallee(tree, id: e)
-		if tree.kindOf(callee) == NodeKind.memberExpr 'named'
-			return memberExprObj(tree, id: callee)
-		end 'named'
+		if tree.kindOf(callee) == NodeKind.memberExpr then return memberExprObj(tree, id: callee)
 	end 'member'
 	return 0 as NodeID
 end 'callReceiver'
@@ -2834,20 +2610,14 @@ export function isStorage(tree Tree, typing Typing, node NodeID) returns bool
 		let name = typing.names.expect(e as Count, what: "name")
 		return (name.kind == NameKind.nameLocal and name.refit == 0) or name.kind == NameKind.nameSelfField
 	end 'name'
-	if k == NodeKind.selfExpr or k == NodeKind.indexExpr 'place'
-		return true
-	end 'place'
+	if k == NodeKind.selfExpr or k == NodeKind.indexExpr then return true
 	if k == NodeKind.memberExpr 'member'
 		// A view of a value (`xs.managed`) is the value itself, so it is storage where the value is.
 		let kind = typing.members.expect(e as Count, what: "member").kind
 		return kind == MemberKind.memberField or (kind == MemberKind.memberView and isStorage(tree, typing: typing, node: memberExprObj(tree, id: e)))
 	end 'member'
-	if k == NodeKind.callExpr 'call'
-		return isProjectionCall(typing, call: e)
-	end 'call'
-	if k == NodeKind.tryExpr 'try'
-		return isLentTry(typing, e: e)
-	end 'try'
+	if k == NodeKind.callExpr then return isProjectionCall(typing, call: e)
+	if k == NodeKind.tryExpr then return isLentTry(typing, e: e)
 	return false
 end 'isStorage'
 
@@ -2879,25 +2649,15 @@ end 'lendsToChange'
 // nothing else decides how a lent place comes back.
 // typing is the typing of the module module, for the check of that module, whose typing is not the project's yet.
 export function lendsByAddress(p Project, typing Typing, module diag.ModuleID, ft FuncSlot, funcReads FuncTable, f FuncID) returns bool
-	if f == noFunc 'none'
-		return false
-	end 'none'
+	if f == noFunc then return false
 	let entry = funcEntry(ft, funcReads: funcReads, f: f)
-	if entry.result != ResultConv.resultBorrowed 'value'
-		return false
-	end 'value'
-	if lendsToChange(entry.result, selfConv: entry.selfConv) or entry.lendsPlace 'address'
-		return true
-	end 'address'
+	if entry.result != ResultConv.resultBorrowed then return false
+	if lendsToChange(entry.result, selfConv: entry.selfConv) or entry.lendsPlace then return true
 	var origin = f
-	if entry.genericOrigin != noFunc 'instance'
-		origin = entry.genericOrigin
-	end 'instance'
+	if entry.genericOrigin != noFunc then origin = entry.genericOrigin
 	let home = funcEntry(ft, funcReads: funcReads, f: origin).module
 	let node = funcEntry(ft, funcReads: funcReads, f: origin).nodeID
-	if home == module 'own'
-		return typing.lendsPlace.has(node as Count)
-	end 'own'
+	if home == module then return typing.lendsPlace.has(node as Count)
 	// A built-in's module is none (below 0), and its table says what it lends (lendsPlace above).
 	return home >= 0 and modIndex(home) < p.typings.count() and p.typings[modIndex(home)].lendsPlace.has(node as Count)
 end 'lendsByAddress'
@@ -2921,9 +2681,7 @@ end 'promiseResult'
 // `Promise with T`, whose error argument is void.
 export function promiseError(tt TypeSlot, reads TypeTable, t TypeID) returns TypeID
 	let e = typeEntry(tt, reads: reads, t: t).typeArgs[1]
-	if typeKind(tt, reads: reads, t: e) == TypeKind.primVoid 'none'
-		return noType
-	end 'none'
+	if typeKind(tt, reads: reads, t: e) == TypeKind.primVoid then return noType
 	return e
 end 'promiseError'
 
@@ -2975,9 +2733,7 @@ end 'sendStubKey'
 export function sendStub(mutates ft FuncSlot, funcReads FuncTable, module diag.ModuleID, handler FuncID, sendTy TypeID, ifaceHandle TypeID, reply TypeID, sendError TypeID, consumes name String) returns FuncID
 	let key = sendStubKey(handler, ifaceHandle: ifaceHandle, reply: reply)
 	var slot as Count
-	if ft.instCache.find(key, slot: slot) 'hit'
-		return ft.instCache.valueAt(slot)
-	end 'hit'
+	if ft.instCache.find(key, slot: slot) then return ft.instCache.valueAt(slot)
 	var stub = FuncEntry.make(name, visibility: "export", module: module, nodeID: 0 as NodeID)
 	stub.hasReceiver = true
 	stub.selfConv = Convention.convLet
@@ -3003,9 +2759,7 @@ end 'sendStub'
 export function widenStub(mutates ft FuncSlot, funcReads FuncTable, mutates tt TypeSlot, reads TypeTable, module diag.ModuleID, method FuncID, owner TypeID, from TypeID, heldAt TypeID, heldTable String) returns FuncID
 	let key = "widen;{method};{owner};{heldTable}"
 	var slot as Count
-	if ft.instCache.find(key, slot: slot) 'hit'
-		return ft.instCache.valueAt(slot)
-	end 'hit'
+	if ft.instCache.find(key, slot: slot) then return ft.instCache.valueAt(slot)
 	let m = funcEntry(ft, funcReads: funcReads, f: method).clone()
 	var generics = TypeIDList.create(0)
 	if m.genericOrigin != noFunc 'instance'

@@ -195,9 +195,7 @@ function buildImports(rva Count, dll String, imports NameList) returns ImportTab
 		pushZeros(names, n: peHintSize)
 		names.append(imports[i].toByteArray())
 		names.push(0)
-		if (names.count() and 1) != 0 'even'
-			names.push(0)
-		end 'even'
+		if (names.count() and 1) != 0 then names.push(0)
 	end 'entries'
 	let dllRva = sum(sum(rva, b: namesOffset), b: names.count())
 	names.append(dll.toByteArray())
@@ -293,15 +291,11 @@ export function buildPeImage(layout ImageLayout, dll String, imports NameList) r
 	sections.push(Section.make(".rdata", size: constLength, rva: constRva, flags: peConstFlags))
 	sections.push(Section.make(".data", size: dataLength, rva: dataRva, flags: peDataFlags))
 	sections.push(Section.make(".idata", size: idataSize, rva: idataRva, flags: peDataFlags))
-	if relocSize > 0 'reloc'
-		sections.push(Section.make(".reloc", size: relocSize, rva: relocRva, flags: peRelocFlags))
-	end 'reloc'
+	if relocSize > 0 then sections.push(Section.make(".reloc", size: relocSize, rva: relocRva, flags: peRelocFlags))
 	let headerBytes = sum(sum(peDosHeaderSize, b: peSignatureSize), b: sum(peCoffHeaderSize, b: peOptionalSize))
 	let headersSize = alignUp(sum(headerBytes, b: product(peSectionHeaderSize, b: sections.count())), alignment: peFileAlignment)
 	var imageSize = relocRva
-	if relocSize > 0 'relocEnd'
-		imageSize = sum(relocRva, b: alignUp(relocSize, alignment: peSectionAlignment))
-	end 'relocEnd'
+	if relocSize > 0 then imageSize = sum(relocRva, b: alignUp(relocSize, alignment: peSectionAlignment))
 	var fileSize = headersSize
 	var fileOffsets = CountList.create(0)
 	for i in 0 upto sections.count() 'offsets'
@@ -371,9 +365,7 @@ export function buildPeImage(layout ImageLayout, dll String, imports NameList) r
 	var file = ByteArray.create(fileSize)
 	copyInto(file, at: 0, src: w)
 	copyInto(file, at: fileOffsets[peIdataSection], src: table.bytes)
-	if relocSize > 0 'relocBytes'
-		copyInto(file, at: fileOffsets[peRelocSection], src: relocations)
-	end 'relocBytes'
+	if relocSize > 0 then copyInto(file, at: fileOffsets[peRelocSection], src: relocations)
 	return Image.make(file, format: ast.ImageFormat.pe, base: peImageBase, textRva: peTextRva, constRva: constRva, dataRva: dataRva, iatRva: sum(idataRva, b: table.iatOffset), importSlots: imports.count(), codeOffset: fileOffsets[peTextSection], constOffset: fileOffsets[peConstSection], dataOffset: fileOffsets[peDataSection])
 end 'buildPeImage'
 

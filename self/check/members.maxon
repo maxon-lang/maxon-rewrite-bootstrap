@@ -3,9 +3,7 @@
 function declareRecordMembers(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, td ast.TypeDecl, tid ast.TypeID, mutates errs diag.ErrorList)
 	let mark = errs.count()
 	declareConforms(c, p: p, ms: ms, interfaces: td.conforms, nt: tid, decl: td.id, errs: errs)
-	if failedSince(errs, mark: mark) 'conforms'
-		return
-	end 'conforms'
+	if failedSince(errs, mark: mark) then return
 	let selfTy = ast.selfType(ms.types, reads: p.types, declTy: tid)
 	for i in 0 upto td.fields.count() 'each'
 		let f = td.fields[i].clone()
@@ -16,9 +14,7 @@ function declareRecordMembers(mutates c Checker, p ast.Project, mutates ms ast.M
 		var ft = p.builtins.voidTy
 		if f.typeRef != 0 'typed'
 			ft = resolveTypeRef(c, p: p, ms: ms, tr: f.typeRef, selfTy: selfTy, errs: errs)
-			if failedSince(errs, mark: mark) 'badType'
-				return
-			end 'badType'
+			if failedSince(errs, mark: mark) then return
 			if refusesHeldVector(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: f.typeRef), t: ft, place: "a field", errs: errs) 'vector'
 				return
 			end 'vector'
@@ -78,19 +74,11 @@ end 'RawState'
 // rawKindOf is the kind of raw value that a case writes: the literal's kind, an integer for a case that writes none, and a
 // value for any other expression.
 function rawKindOf(p ast.Project, ms ast.ModuleState, raw ast.NodeID) returns ast.RawKind
-	if raw == 0 'none'
-		return ast.RawKind.integer
-	end 'none'
+	if raw == 0 then return ast.RawKind.integer
 	let k = ms.tree().kindOf(raw)
-	if k == ast.NodeKind.intLit 'integer'
-		return ast.RawKind.integer
-	end 'integer'
-	if k == ast.NodeKind.floatLit 'float'
-		return ast.RawKind.float
-	end 'float'
-	if k == ast.NodeKind.strLit 'string'
-		return ast.RawKind.string
-	end 'string'
+	if k == ast.NodeKind.intLit then return ast.RawKind.integer
+	if k == ast.NodeKind.floatLit then return ast.RawKind.float
+	if k == ast.NodeKind.strLit then return ast.RawKind.string
 	return ast.RawKind.value
 end 'rawKindOf'
 
@@ -112,9 +100,7 @@ function readRaw(mutates c Checker, p ast.Project, ms ast.ModuleState, tid ast.T
 	var shown = ""
 	if kind == ast.RawKind.integer 'integer'
 		st.value = st.next.clone()
-		if st.explicit 'written'
-			st.value = ast.intLitValue(ms.tree(), id: raw)
-		end 'written'
+		if st.explicit then st.value = ast.intLitValue(ms.tree(), id: raw)
 		st.next = st.value.add(ast.I128.one())
 		st.text = ""
 		shown = st.value.toString()
@@ -136,9 +122,7 @@ function readRaw(mutates c Checker, p ast.Project, ms ast.ModuleState, tid ast.T
 		st.value = ast.I128.zero()
 		st.text = ""
 	end 'valueKind'
-	if valued 'unordered'
-		return true
-	end 'unordered'
+	if valued then return true
 	for j in 0 upto ast.typeEntry(ms.types, reads: p.types, t: tid).cases.count() 'rawDup'
 		let other = ast.typeEntry(ms.types, reads: p.types, t: tid).cases[j].clone()
 		if other.rawValue.eq(st.value) and other.rawText == st.text 'same'
@@ -166,9 +150,7 @@ end 'pushRawCase'
 function declareEnumMembers(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, ed ast.EnumDecl, tid ast.TypeID, mutates errs diag.ErrorList)
 	let mark = errs.count()
 	declareConforms(c, p: p, ms: ms, interfaces: ed.conforms, nt: tid, decl: ed.id, errs: errs)
-	if failedSince(errs, mark: mark) 'conforms'
-		return
-	end 'conforms'
+	if failedSince(errs, mark: mark) then return
 	var st = RawState.new()
 	for i in 0 upto ed.cases.count() 'each'
 		let cs = ed.cases[i].clone()
@@ -177,9 +159,7 @@ function declareEnumMembers(mutates c Checker, p ast.Project, mutates ms ast.Mod
 			checkFail(c.modID, off: off, code: diag.errEnumDuplicateCase, msg: diag.duplicateEnumCase(cs.name), errs: errs)
 			return
 		end 'dup'
-		if not readRaw(c, p: p, ms: ms, tid: tid, raw: cs.raw, off: off, st: st, errs: errs) 'refused'
-			return
-		end 'refused'
+		if not readRaw(c, p: p, ms: ms, tid: tid, raw: cs.raw, off: off, st: st, errs: errs) then return
 		pushRawCase(p, ms: ms, tid: tid, name: cs.name.clone(), payload: ast.CaseFieldList.create(0), st: st)
 	end 'each'
 end 'declareEnumMembers'
@@ -188,9 +168,7 @@ end 'declareEnumMembers'
 function declareUnionMembers(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, ud ast.UnionDecl, tid ast.TypeID, mutates errs diag.ErrorList)
 	let mark = errs.count()
 	declareConforms(c, p: p, ms: ms, interfaces: ud.conforms, nt: tid, decl: ud.id, errs: errs)
-	if failedSince(errs, mark: mark) 'conforms'
-		return
-	end 'conforms'
+	if failedSince(errs, mark: mark) then return
 	let selfTy = ast.selfType(ms.types, reads: p.types, declTy: tid)
 	var st = RawState.new()
 	for i in 0 upto ud.cases.count() 'each'
@@ -207,9 +185,7 @@ function declareUnionMembers(mutates c Checker, p ast.Project, mutates ms ast.Mo
 				return
 			end 'convention'
 			let t = resolveTypeRef(c, p: p, ms: ms, tr: f.typeRef, selfTy: selfTy, errs: errs)
-			if failedSince(errs, mark: mark) 'badType'
-				return
-			end 'badType'
+			if failedSince(errs, mark: mark) then return
 			if refusesHeldVector(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: f.typeRef), t: t, place: "a union's payload", errs: errs) 'vector'
 				return
 			end 'vector'
@@ -244,9 +220,7 @@ let parentsDeclaring = 1 as Byte
 let parentsDeclared = 2 as Byte
 
 function declareParentsOf(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, ord Count, mutates state ByteArray, mutates errs diag.ErrorList)
-	if state[ord] != parentsUnseen 'seen'
-		return
-	end 'seen'
+	if state[ord] != parentsUnseen then return
 	state[ord] = parentsDeclaring
 	let ref = ast.DeclRef.make(c.modID, ordinal: try ord as ast.DeclOrdinal otherwise panic("too many declarations"))
 	match p.modules[c.modIdx].decls[ord].clone() 'k'

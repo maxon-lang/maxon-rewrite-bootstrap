@@ -252,9 +252,7 @@ end 'markPending'
 
 // dropPendingSince drops the checks left for the verify since c.bodyMarks: those of a body the check found an error in.
 function dropPendingSince(mutates c Checker)
-	if c.reportsAll 'kept'
-		return
-	end 'kept'
+	if c.reportsAll then return
 	c.pendingCalls.truncate(c.bodyMarks.pendingCalls)
 	c.pendingBounds.truncate(c.bodyMarks.pendingBounds)
 	c.pendingBorrowFree.truncate(c.bodyMarks.pendingBorrowFree)
@@ -466,16 +464,12 @@ function nameInfoOf(typing ast.Typing, node ast.NodeID) returns borrowed ast.Nam
 end 'nameInfoOf'
 
 export function typeIsAnonInt(tt ast.TypeSlot, reads ast.TypeTable, t ast.TypeID) returns bool
-	if t == ast.noType 'n'
-		return false
-	end 'n'
+	if t == ast.noType then return false
 	return ast.typeKind(tt, reads: reads, t: t) == ast.TypeKind.intRange and ast.typeEntry(tt, reads: reads, t: t).name == ""
 end 'typeIsAnonInt'
 
 export function typeIsNamedInt(tt ast.TypeSlot, reads ast.TypeTable, t ast.TypeID) returns bool
-	if t == ast.noType 'n'
-		return false
-	end 'n'
+	if t == ast.noType then return false
 	return ast.typeKind(tt, reads: reads, t: t) == ast.TypeKind.intRange and ast.typeEntry(tt, reads: reads, t: t).name != ""
 end 'typeIsNamedInt'
 
@@ -516,17 +510,11 @@ export function rangeHi(tt ast.TypeSlot, reads ast.TypeTable, t ast.TypeID) retu
 end 'rangeHi'
 
 export function sameType(tt ast.TypeSlot, reads ast.TypeTable, a ast.TypeID, b ast.TypeID) returns bool
-	if a == b 'eq'
-		return true
-	end 'eq'
-	if a == ast.noType or b == ast.noType 'n'
-		return false
-	end 'n'
+	if a == b then return true
+	if a == ast.noType or b == ast.noType then return false
 	let ka = ast.typeKind(tt, reads: reads, t: a)
 	let kb = ast.typeKind(tt, reads: reads, t: b)
-	if ka != kb 'diff'
-		return false
-	end 'diff'
+	if ka != kb then return false
 	if ka == ast.TypeKind.intRange 'rng'
 		if ast.typeEntry(tt, reads: reads, t: a).name != "" or ast.typeEntry(tt, reads: reads, t: b).name != "" 'named'
 			return a == b
@@ -541,9 +529,7 @@ end 'sameType'
 // aliases retag when they are declarations of one name with one range and one domain (the alias of a library and the
 // author's own, or one spelled from two modules).
 export function retags(tt ast.TypeSlot, reads ast.TypeTable, a ast.TypeID, b ast.TypeID) returns bool
-	if sameType(tt, reads: reads, a: a, b: b) 'same'
-		return true
-	end 'same'
+	if sameType(tt, reads: reads, a: a, b: b) then return true
 	if a == ast.noType or b == ast.noType or ast.typeKind(tt, reads: reads, t: a) != ast.typeKind(tt, reads: reads, t: b) 'kinds'
 		return false
 	end 'kinds'
@@ -553,13 +539,9 @@ export function retags(tt ast.TypeSlot, reads ast.TypeTable, a ast.TypeID, b ast
 		return named and ranged and ast.typeEntry(tt, reads: reads, t: a).bitsWidth == ast.typeEntry(tt, reads: reads, t: b).bitsWidth
 	end 'range'
 	let origin = ast.typeEntry(tt, reads: reads, t: a).origin
-	if origin == ast.noType or origin != ast.typeEntry(tt, reads: reads, t: b).origin 'origins'
-		return false
-	end 'origins'
+	if origin == ast.noType or origin != ast.typeEntry(tt, reads: reads, t: b).origin then return false
 	let arity = ast.typeEntry(tt, reads: reads, t: a).typeArgs.count()
-	if arity == 0 or arity != ast.typeEntry(tt, reads: reads, t: b).typeArgs.count() 'arity'
-		return false
-	end 'arity'
+	if arity == 0 or arity != ast.typeEntry(tt, reads: reads, t: b).typeArgs.count() then return false
 	for i in 0 upto arity 'args'
 		if not retags(tt, reads: reads, a: ast.typeEntry(tt, reads: reads, t: a).typeArgs[i], b: ast.typeEntry(tt, reads: reads, t: b).typeArgs[i]) 'differs'
 			return false
@@ -569,15 +551,9 @@ export function retags(tt ast.TypeSlot, reads ast.TypeTable, a ast.TypeID, b ast
 end 'retags'
 
 export function assignable(p ast.Project, ms ast.ModuleState, src ast.TypeID, dst ast.TypeID) returns bool
-	if src == ast.noType or dst == ast.noType 'err'
-		return true
-	end 'err'
-	if sameType(ms.types, reads: p.types, a: src, b: dst) or src == p.builtins.neverTy 'sameOrNever'
-		return true
-	end 'sameOrNever'
-	if ast.isSubtypeOf(ms.types, reads: p.types, sub: src, sup: dst) 'subtype'
-		return true
-	end 'subtype'
+	if src == ast.noType or dst == ast.noType then return true
+	if sameType(ms.types, reads: p.types, a: src, b: dst) or src == p.builtins.neverTy then return true
+	if ast.isSubtypeOf(ms.types, reads: p.types, sub: src, sup: dst) then return true
 	let dk = ast.typeKind(ms.types, reads: p.types, t: dst)
 	if dk == ast.TypeKind.intRange 'dstInt'
 		let sk = ast.typeKind(ms.types, reads: p.types, t: src)
@@ -592,9 +568,7 @@ export function assignable(p ast.Project, ms ast.ModuleState, src ast.TypeID, ds
 	if dk == ast.TypeKind.funcTy and ast.typeKind(ms.types, reads: p.types, t: src) == ast.TypeKind.funcTy 'functions'
 		return funcFits(p, ms: ms, src: src, dst: dst)
 	end 'functions'
-	if dk == ast.TypeKind.floatRange 'dstFloat'
-		return floatFits(p, ms: ms, src: src, dst: dst)
-	end 'dstFloat'
+	if dk == ast.TypeKind.floatRange then return floatFits(p, ms: ms, src: src, dst: dst)
 	return false
 end 'assignable'
 
@@ -602,9 +576,7 @@ end 'assignable'
 // which the range analysis accepts when it proves the value fits (the ArithInfo of the return statement records it). A
 // literal is not converted: it fits or is an error, as everywhere.
 export function convertsInteger(p ast.Project, ms ast.ModuleState, src ast.TypeID, dst ast.TypeID) returns bool
-	if src == ast.noType or dst == ast.noType 'err'
-		return false
-	end 'err'
+	if src == ast.noType or dst == ast.noType then return false
 	if ast.typeKind(ms.types, reads: p.types, t: src) != ast.TypeKind.intRange or ast.typeKind(ms.types, reads: p.types, t: dst) != ast.TypeKind.intRange 'notIntegers'
 		return false
 	end 'notIntegers'
@@ -749,9 +721,7 @@ end 'frozenFix'
 // where maxon points for the place that needs the value. An integer of another type is fixed by a cast
 // to the target, which is what the language converts with.
 export function coerce(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, node ast.NodeID, at diag.U32, src ast.TypeID, target ast.TypeID, wrong Mismatch, mutates errs diag.ErrorList) returns bool
-	if src == ast.noType or target == ast.noType 'okErr'
-		return true
-	end 'okErr'
+	if src == ast.noType or target == ast.noType then return true
 	let sk = ast.typeKind(ms.types, reads: p.types, t: src)
 	let dk = ast.typeKind(ms.types, reads: p.types, t: target)
 	if dk == ast.TypeKind.interfaceTy and sk != ast.TypeKind.interfaceTy and ast.holdsReply(ms.types, reads: p.types, t: src) 'reply'
@@ -760,9 +730,7 @@ export function coerce(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		checkFail(c.modID, off: at, code: diag.errReplyDeferralRefused, msg: replyWideningText(wrong.wideningWords(iface, fn: fnName), iface: iface), errs: errs)
 		return false
 	end 'reply'
-	if assignable(p, ms: ms, src: src, dst: target) 'ok'
-		return true
-	end 'ok'
+	if assignable(p, ms: ms, src: src, dst: target) then return true
 	if sk == ast.TypeKind.primCharacter and dk == ast.TypeKind.intRange and wrong.takesCodepoint() 'codepoint'
 		let point = integerized(c, p: p, ms: ms, e: node, t: src, other: target)
 		if point != src 'literal'
@@ -864,9 +832,7 @@ end 'coerce'
 function promiseClaim(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns String
 	let result = "'{ast.typeName(ms.types, reads: p.types, t: ast.promiseResult(ms.types, reads: p.types, t: t))}'"
 	let failure = ast.promiseError(ms.types, reads: p.types, t: t)
-	if failure == ast.noType 'plain'
-		return result
-	end 'plain'
+	if failure == ast.noType then return result
 	return "{result} throwing '{ast.typeName(ms.types, reads: p.types, t: failure)}'"
 end 'promiseClaim'
 
@@ -879,9 +845,7 @@ end 'castNameable'
 // castName is how a cast to the integer type target is written: an anonymous 64-bit signed range, the type of `Self` in an
 // extension of `int`, has no spelling of its own, and its alias is FullRangeInt.
 function castName(p ast.Project, ms ast.ModuleState, target ast.TypeID) returns String
-	if target == p.builtins.anon64Ty 'anonymous'
-		return ast.typeName(ms.types, reads: p.types, t: p.builtins.fullRangeIntTy)
-	end 'anonymous'
+	if target == p.builtins.anon64Ty then return ast.typeName(ms.types, reads: p.types, t: p.builtins.fullRangeIntTy)
 	return ast.typeName(ms.types, reads: p.types, t: target)
 end 'castName'
 
@@ -895,12 +859,8 @@ end 'offendingBound'
 
 // gotName is how a message names the type of the value it refuses: a bare number is an 'int', whatever its value.
 function gotName(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns String
-	if ast.typeKind(ms.types, reads: p.types, t: t) == ast.TypeKind.constInt 'bare'
-		return "int"
-	end 'bare'
-	if ast.typeKind(ms.types, reads: p.types, t: t) == ast.TypeKind.constFloat 'bareFloat'
-		return "float"
-	end 'bareFloat'
+	if ast.typeKind(ms.types, reads: p.types, t: t) == ast.TypeKind.constInt then return "int"
+	if ast.typeKind(ms.types, reads: p.types, t: t) == ast.TypeKind.constFloat then return "float"
 	return ast.typeName(ms.types, reads: p.types, t: t)
 end 'gotName'
 
@@ -939,9 +899,7 @@ function failJoin(c Checker, p ast.Project, ms ast.ModuleState, off diag.U32, cl
 end 'failJoin'
 
 export function requireOneAlias(c Checker, p ast.Project, ms ast.ModuleState, off diag.U32, clash Clash, l ast.TypeID, r ast.TypeID, mutates errs diag.ErrorList) returns bool
-	if l == ast.noType or r == ast.noType 'e'
-		return false
-	end 'e'
+	if l == ast.noType or r == ast.noType then return false
 	if typeIsNamedInt(ms.types, reads: p.types, t: l) and typeIsNamedInt(ms.types, reads: p.types, t: r) and ast.commonSupertype(ms.types, reads: p.types, a: l, b: r) == ast.noType 'diff'
 		failAlias(c, p: p, ms: ms, off: off, clash: clash, l: l, r: r, errs: errs)
 		return false
@@ -983,23 +941,17 @@ export function operandWord(c Checker, p ast.Project, ms ast.ModuleState, off di
 end 'operandWord'
 
 export function exactType(p ast.Project, mutates ms ast.ModuleState, word ast.TypeID, lo ast.I128, hi ast.I128) returns ast.TypeID
-	if word == ast.noType 'n'
-		return ast.noType
-	end 'n'
+	if word == ast.noType then return ast.noType
 	let wLo = rangeLo(ms.types, reads: p.types, t: word)
 	let wHi = rangeHi(ms.types, reads: p.types, t: word)
 	let cLo = ast.maxI128(lo, b: wLo)
 	let cHi = ast.minI128(hi, b: wHi)
-	if cLo.gt(cHi) or (cLo.eq(wLo) and cHi.eq(wHi)) 'word'
-		return word
-	end 'word'
+	if cLo.gt(cHi) or (cLo.eq(wLo) and cHi.eq(wHi)) then return word
 	return ast.internIntRange(ms.types, reads: p.types, aliasName: "", minVal: cLo, maxVal: cHi, inferred: true)
 end 'exactType'
 
 export function unifyInts(c Checker, p ast.Project, ms ast.ModuleState, off diag.U32, clash Clash, l ast.TypeID, r ast.TypeID, mutates errs diag.ErrorList) returns ast.TypeID
-	if not requireOneAlias(c, p: p, ms: ms, off: off, clash: clash, l: l, r: r, errs: errs) 'bad'
-		return ast.noType
-	end 'bad'
+	if not requireOneAlias(c, p: p, ms: ms, off: off, clash: clash, l: l, r: r, errs: errs) then return ast.noType
 	var alias = ast.noType
 	var other = r
 	if typeIsNamedInt(ms.types, reads: p.types, t: l) 'la'
@@ -1009,9 +961,7 @@ export function unifyInts(c Checker, p ast.Project, ms ast.ModuleState, off diag
 		alias = r
 		other = l
 	end 'ra'
-	if alias == ast.noType 'noAlias'
-		return wordOf(c, p: p, ms: ms, off: off, l: l, r: r, errs: errs)
-	end 'noAlias'
+	if alias == ast.noType then return wordOf(c, p: p, ms: ms, off: off, l: l, r: r, errs: errs)
 	if typeIsNamedInt(ms.types, reads: p.types, t: other) 'related'
 		return ast.commonSupertype(ms.types, reads: p.types, a: l, b: r)
 	end 'related'
@@ -1025,23 +975,13 @@ export function unifyInts(c Checker, p ast.Project, ms ast.ModuleState, off diag
 end 'unifyInts'
 
 export function joinTypes(c Checker, p ast.Project, mutates ms ast.ModuleState, off diag.U32, clash Clash, a ast.TypeID, b ast.TypeID, mutates errs diag.ErrorList) returns ast.TypeID
-	if a == ast.noType or b == ast.noType 'e'
-		return ast.noType
-	end 'e'
-	if a == p.builtins.neverTy 'na'
-		return b
-	end 'na'
-	if b == p.builtins.neverTy or sameType(ms.types, reads: p.types, a: a, b: b) 'nbOrEq'
-		return a
-	end 'nbOrEq'
+	if a == ast.noType or b == ast.noType then return ast.noType
+	if a == p.builtins.neverTy then return b
+	if b == p.builtins.neverTy or sameType(ms.types, reads: p.types, a: a, b: b) then return a
 	let common = ast.commonSupertype(ms.types, reads: p.types, a: a, b: b)
-	if common != ast.noType 'ancestor'
-		return common
-	end 'ancestor'
+	if common != ast.noType then return common
 	if ast.isIntType(ms.types, reads: p.types, t: a) and ast.isIntType(ms.types, reads: p.types, t: b) 'ints'
-		if not requireOneAlias(c, p: p, ms: ms, off: off, clash: clash, l: a, r: b, errs: errs) 'bad'
-			return ast.noType
-		end 'bad'
+		if not requireOneAlias(c, p: p, ms: ms, off: off, clash: clash, l: a, r: b, errs: errs) then return ast.noType
 		var alias = ast.noType
 		var other = b
 		if typeIsNamedInt(ms.types, reads: p.types, t: a) 'alA'
@@ -1051,34 +991,22 @@ export function joinTypes(c Checker, p ast.Project, mutates ms ast.ModuleState, 
 			alias = b
 			other = a
 		end 'alB'
-		if alias != ast.noType and assignable(p, ms: ms, src: other, dst: alias) 'useAlias'
-			return alias
-		end 'useAlias'
+		if alias != ast.noType and assignable(p, ms: ms, src: other, dst: alias) then return alias
 		let w = wordOf(c, p: p, ms: ms, off: off, l: a, r: b, errs: errs)
-		if w == ast.noType 'badW'
-			return ast.noType
-		end 'badW'
+		if w == ast.noType then return ast.noType
 		let nLo = ast.minI128(rangeLo(ms.types, reads: p.types, t: a), b: rangeLo(ms.types, reads: p.types, t: b))
 		let nHi = ast.maxI128(rangeHi(ms.types, reads: p.types, t: a), b: rangeHi(ms.types, reads: p.types, t: b))
 		return ast.internIntRange(ms.types, reads: p.types, aliasName: "", minVal: nLo, maxVal: nHi, inferred: true)
 	end 'ints'
 	if (ast.isFloatType(ms.types, reads: p.types, t: a) or ast.isFloatType(ms.types, reads: p.types, t: b)) and isNumberType(p, ms: ms, t: a) and isNumberType(p, ms: ms, t: b) 'floats'
-		if not requireOneFloatAlias(c, p: p, ms: ms, off: off, l: a, r: b, errs: errs) 'bad'
-			return ast.noType
-		end 'bad'
-		if typeIsNamedFloat(ms.types, reads: p.types, t: a) and assignable(p, ms: ms, src: b, dst: a) 'aliasA'
-			return a
-		end 'aliasA'
-		if typeIsNamedFloat(ms.types, reads: p.types, t: b) and assignable(p, ms: ms, src: a, dst: b) 'aliasB'
-			return b
-		end 'aliasB'
+		if not requireOneFloatAlias(c, p: p, ms: ms, off: off, l: a, r: b, errs: errs) then return ast.noType
+		if typeIsNamedFloat(ms.types, reads: p.types, t: a) and assignable(p, ms: ms, src: b, dst: a) then return a
+		if typeIsNamedFloat(ms.types, reads: p.types, t: b) and assignable(p, ms: ms, src: a, dst: b) then return b
 		return p.builtins.anonFloatTy
 	end 'floats'
 	if typeHasKind(p, ms: ms, t: a, kind: ast.TypeKind.funcTy) and typeHasKind(p, ms: ms, t: b, kind: ast.TypeKind.funcTy) 'functions'
 		let joined = joinFunctions(p, ms: ms, a: a, b: b)
-		if joined != ast.noType 'joined'
-			return joined
-		end 'joined'
+		if joined != ast.noType then return joined
 	end 'functions'
 	failJoin(c, p: p, ms: ms, off: off, clash: clash, a: a, b: b, errs: errs)
 	return ast.noType
@@ -1087,9 +1015,7 @@ end 'joinTypes'
 export function boundsOfParam(p ast.Project, ms ast.ModuleState, boundedFn ast.FuncID, paramTy ast.TypeID) returns ast.TypeIDList
 	var out = ast.TypeIDList.create(0)
 	let bi = ast.typeEntry(ms.types, reads: p.types, t: paramTy).boundIface
-	if bi != ast.noType 'std'
-		out.push(bi)
-	end 'std'
+	if bi != ast.noType then out.push(bi)
 	for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: paramTy).bounds.count() 'pb'
 		out.push(ast.typeEntry(ms.types, reads: p.types, t: paramTy).bounds[i].ifaceTy)
 	end 'pb'
@@ -1104,9 +1030,7 @@ export function boundsOfParam(p ast.Project, ms ast.ModuleState, boundedFn ast.F
 end 'boundsOfParam'
 
 export function typeIsNominal(tt ast.TypeSlot, reads ast.TypeTable, t ast.TypeID) returns bool
-	if t == ast.noType 'n'
-		return false
-	end 'n'
+	if t == ast.noType then return false
 	return match ast.typeKind(tt, reads: reads, t: t) 'k'
 		record gives true
 		enumTy gives true
@@ -1160,25 +1084,19 @@ export function typeElemType(p ast.Project, ms ast.ModuleState, ownerTy ast.Type
 	let orig = ast.originOf(ms.types, reads: p.types, t: ownerTy)
 	let k = ast.typeKind(ms.types, reads: p.types, t: orig)
 	let args = ast.typeArgsOf(ms.types, reads: p.types, t: ownerTy)
-	if args.count() >= 1 'one'
-		return args[0]
-	end 'one'
+	if args.count() >= 1 then return args[0]
 	return ast.noType
 end 'typeElemType'
 
 export function typeIndexType(p ast.Project, mutates ms ast.ModuleState, ownerTy ast.TypeID) returns ast.TypeID
 	let orig = ast.originOf(ms.types, reads: p.types, t: ownerTy)
 	let k = ast.typeKind(ms.types, reads: p.types, t: orig)
-	if k == ast.TypeKind.builtinArray 'arr'
-		return p.builtins.countTy
-	end 'arr'
+	if k == ast.TypeKind.builtinArray then return p.builtins.countTy
 	return ast.noType
 end 'typeIndexType'
 
 export function lacksCap(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, wantCopy bool, t ast.TypeID) returns LackInfo
-	if t == ast.noType 'err'
-		return LackInfo.ok()
-	end 'err'
+	if t == ast.noType then return LackInfo.ok()
 	let k = ast.typeKind(ms.types, reads: p.types, t: t)
 	if k == ast.TypeKind.intRange or k == ast.TypeKind.constInt or k == ast.TypeKind.floatRange or k == ast.TypeKind.constFloat or k == ast.TypeKind.primBool or k == ast.TypeKind.primString or k == ast.TypeKind.primCharacter or k == ast.TypeKind.primVoid or k == ast.TypeKind.primNever or k == ast.TypeKind.enumTy 'scalar'
 		return LackInfo.ok()
@@ -1190,27 +1108,17 @@ export function lacksCap(mutates c Checker, p ast.Project, mutates ms ast.Module
 		return LackInfo.ok()
 	end 'function'
 	if k == ast.TypeKind.typeParam 'tp'
-		if ast.familyOfSelf(ms.types, reads: p.types, t: t) != ast.noType 'primitive'
-			return LackInfo.ok()
-		end 'primitive'
-		if hasBoundCap(p, ms: ms, boundedFn: c.boundedFn, paramTy: t, wantCopy: wantCopy) 'ok'
-			return LackInfo.ok()
-		end 'ok'
+		if ast.familyOfSelf(ms.types, reads: p.types, t: t) != ast.noType then return LackInfo.ok()
+		if hasBoundCap(p, ms: ms, boundedFn: c.boundedFn, paramTy: t, wantCopy: wantCopy) then return LackInfo.ok()
 		return LackInfo.fail(LackStep.root(t, reason: LackReason.lackUnbounded))
 	end 'tp'
-	if k == ast.TypeKind.builtinPromise 'promise'
-		return LackInfo.fail(LackStep.root(t, reason: LackReason.lackPromise))
-	end 'promise'
+	if k == ast.TypeKind.builtinPromise then return LackInfo.fail(LackStep.root(t, reason: LackReason.lackPromise))
 	if k == ast.TypeKind.builtinReply 'reply'
-		if wantCopy 'copied'
-			return LackInfo.fail(LackStep.root(t, reason: LackReason.lackReply))
-		end 'copied'
+		if wantCopy then return LackInfo.fail(LackStep.root(t, reason: LackReason.lackReply))
 		return LackInfo.ok()
 	end 'reply'
 	if k == ast.TypeKind.builtinOwner 'owner'
-		if wantCopy or c.ownersLinear 'linear'
-			return LackInfo.fail(LackStep.root(t, reason: LackReason.lackOwner))
-		end 'linear'
+		if wantCopy or c.ownersLinear then return LackInfo.fail(LackStep.root(t, reason: LackReason.lackOwner))
 		return LackInfo.ok()
 	end 'owner'
 	if k == ast.TypeKind.interfaceTy 'interface'
@@ -1230,9 +1138,7 @@ export function lacksCap(mutates c Checker, p ast.Project, mutates ms ast.Module
 		some(l) then return l
 		none then break
 	end 'hit'
-	if c.capVisiting.has(key) 'cyc'
-		return LackInfo.ok()
-	end 'cyc'
+	if c.capVisiting.has(key) then return LackInfo.ok()
 	c.capVisiting.insert(key.clone(), value: true)
 	var res = LackInfo.ok()
 	if k == ast.TypeKind.record 'rec'
@@ -1278,9 +1184,7 @@ export function lacksCap(mutates c Checker, p ast.Project, mutates ms ast.Module
 	end 'uni' else if k == ast.TypeKind.builtinArray 'col'
 		let elTy = typeElemType(p, ms: ms, ownerTy: t)
 		let sub = partLacks(c, p: p, ms: ms, wantCopy: wantCopy, t: elTy)
-		if sub.missing 'elMiss'
-			res = LackInfo.wrap(LackStep.part(t, partTy: elTy, place: "as its elements"), inner: sub)
-		end 'elMiss'
+		if sub.missing then res = LackInfo.wrap(LackStep.part(t, partTy: elTy, place: "as its elements"), inner: sub)
 	end 'col' else if k == ast.TypeKind.builtinGroups 'groups'
 		let halves = ast.typeArgsOf(ms.types, reads: p.types, t: t)
 		for hi in 0 upto halves.count() 'eachHalf'
@@ -1292,18 +1196,14 @@ export function lacksCap(mutates c Checker, p ast.Project, mutates ms ast.Module
 		end 'eachHalf'
 	end 'groups'
 	_ = c.capVisiting.remove(key)
-	if res.missing or c.capVisiting.isEmpty() 'cache'
-		c.capKnown.insert(key, value: res.clone())
-	end 'cache'
+	if res.missing or c.capVisiting.isEmpty() then c.capKnown.insert(key, value: res.clone())
 	return res
 end 'lacksCap'
 
 // partLacks is lacksCap of a part of a value: a promise that a record, a union, a tuple or a collection holds is Droppable,
 // since the drop of its holder cancels it, as maxon's does; a promise of its own, in a local, is must-use (E3213).
 function partLacks(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, wantCopy bool, t ast.TypeID) returns LackInfo
-	if not wantCopy and ast.isPromiseType(ms.types, reads: p.types, t: t) 'promise'
-		return LackInfo.ok()
-	end 'promise'
+	if not wantCopy and ast.isPromiseType(ms.types, reads: p.types, t: t) then return LackInfo.ok()
 	return lacksCap(c, p: p, ms: ms, wantCopy: wantCopy, t: t)
 end 'partLacks'
 
@@ -1311,9 +1211,7 @@ export function lackWhyText(tt ast.TypeSlot, reads ast.TypeTable, info LackInfo,
 	var buf = ByteArray.create(0)
 	let n = info.steps.count()
 	for i in 0 upto n 'each'
-		if i > 0 'sep'
-			buf.append("; ".toByteArray())
-		end 'sep'
+		if i > 0 then buf.append("; ".toByteArray())
 		let oName = ast.typeName(tt, reads: reads, t: info.steps[i].owner)
 		let r = info.steps[i].reason
 		if r == LackReason.lackNone 'part'
@@ -1344,27 +1242,17 @@ export function lackFixText(tt ast.TypeSlot, reads ast.TypeTable, info LackInfo,
 	let lastIdx = try info.steps.count() - 1 otherwise 0 as Count
 	let oName = ast.typeName(tt, reads: reads, t: info.steps[lastIdx].owner)
 	let r = info.steps[lastIdx].reason
-	if r == LackReason.lackDeclared 'dec'
-		return "remove 'is noncopyable' from '{oName}' if its values can be copied"
-	end 'dec'
+	if r == LackReason.lackDeclared then return "remove 'is noncopyable' from '{oName}' if its values can be copied"
 	if r == LackReason.lackDestructor 'dtor'
 		return "a '{oName}' is ended only by calling one of its destructors; remove them if its values may be copied and dropped"
 	end 'dtor'
-	if r == LackReason.lackUnbounded 'unb'
-		return "add the bound 'where {oName} implements {capName}'"
-	end 'unb'
-	if r == LackReason.lackMutatesCaptures 'captures'
-		return "pass it 'mutates' to share its use"
-	end 'captures'
+	if r == LackReason.lackUnbounded then return "add the bound 'where {oName} implements {capName}'"
+	if r == LackReason.lackMutatesCaptures then return "pass it 'mutates' to share its use"
 	if r == LackReason.lackInterface 'interface'
 		return "declare 'interface {oName} extends Copyable', so that only a Copyable type implements it"
 	end 'interface'
-	if r == LackReason.lackPromise 'promise'
-		return "'await' the promise, and copy or drop a value that holds its result"
-	end 'promise'
-	if r == LackReason.lackReply 'reply'
-		return "answer the reply once, where it is held, with 'answer(value)'"
-	end 'reply'
+	if r == LackReason.lackPromise then return "'await' the promise, and copy or drop a value that holds its result"
+	if r == LackReason.lackReply then return "answer the reply once, where it is held, with 'answer(value)'"
 	if r == LackReason.lackOwner 'owner'
 		return "take a handle of the service with '.{ast.serviceHandleMember}' of the owner, which a handle sends to as the owner does"
 	end 'owner'
@@ -1376,13 +1264,9 @@ end 'lackFixText'
 // has no header of its own, and any other lack names another change.
 export function lackBoundFix(p ast.Project, ms ast.ModuleState, fn ast.FuncID, info LackInfo, capName String) returns diag.Fix
 	let n = info.steps.count()
-	if n == 0 'nothing'
-		return diag.Fix.none()
-	end 'nothing'
+	if n == 0 then return diag.Fix.none()
 	let last = info.steps[n - 1].clone()
-	if last.reason != LackReason.lackUnbounded 'otherChange'
-		return diag.Fix.none()
-	end 'otherChange'
+	if last.reason != LackReason.lackUnbounded then return diag.Fix.none()
 	return paramBoundFix(p, ms: ms, fn: fn, param: last.owner, bound: capName)
 end 'lackBoundFix'
 
@@ -1396,15 +1280,11 @@ export function paramBoundFix(p ast.Project, ms ast.ModuleState, fn ast.FuncID, 
 	if fn == ast.noFunc 'outsideFunctions'
 		return boundFix(ms.tree(), decl: declaringTypeNode(p, ms: ms, param: param), param: paramName, bound: bound)
 	end 'outsideFunctions'
-	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).isClosure 'noHeader'
-		return diag.Fix.none()
-	end 'noHeader'
+	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).isClosure then return diag.Fix.none()
 	let owner = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).ownerTy
 	if owner != ast.noType and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).extendedIface == ast.noType and meetsRequirement(p, ms: ms, owner: owner, name: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).name) 'witness'
 		let decl = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: owner)).decl.clone()
-		if decl.module != ms.module 'elsewhere'
-			return diag.Fix.none()
-		end 'elsewhere'
+		if decl.module != ms.module then return diag.Fix.none()
 		return boundFix(ms.tree(), decl: ast.declNodeID(p, ref: decl), param: paramName, bound: bound)
 	end 'witness'
 	return boundFix(ms.tree(), decl: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).nodeID, param: paramName, bound: bound)
@@ -1416,9 +1296,7 @@ function declaringTypeNode(p ast.Project, ms ast.ModuleState, param ast.TypeID) 
 	let count = p.modules[ast.modIndex(ms.module)].decls.count()
 	for i in 0 upto count 'decls'
 		let ref = ast.DeclRef.make(ms.module, ordinal: try i as ast.DeclOrdinal otherwise panic("too many declarations"))
-		if not ast.declIsType(p, ref: ref) 'other'
-			continue 'decls'
-		end 'other'
+		if not ast.declIsType(p, ref: ref) then continue 'decls'
 		let declared = ast.declType(p, ms: ms, ref: ref)
 		if declared.isSome() and ast.typeEntry(ms.types, reads: p.types, t: declared.unwrap()).typeParams.contains(param) 'owns'
 			return ast.declNodeID(p, ref: ref)
@@ -1430,15 +1308,11 @@ end 'declaringTypeNode'
 export function copyAdviceText(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, t ast.TypeID, ifCopyable String, otherwiseText String) returns String
 	let l = lacksCap(c, p: p, ms: ms, wantCopy: true, t: t)
 	if not l.missing 'cp'
-		if otherwiseText == "" 'only'
-			return ifCopyable.clone()
-		end 'only'
+		if otherwiseText == "" then return ifCopyable.clone()
 		return "{ifCopyable}, or {otherwiseText}"
 	end 'cp'
 	var ow = otherwiseText.clone()
-	if ow == "" 'def'
-		ow = "move the whole value instead of copying it"
-	end 'def'
+	if ow == "" then ow = "move the whole value instead of copying it"
 	let why = lackWhyText(ms.types, reads: p.types, info: l, capName: "Copyable")
 	let last = l.steps[try l.steps.count() - 1 otherwise panic("a lack with no step")].reason
 	if last == LackReason.lackUnbounded 'bound'
@@ -1467,9 +1341,7 @@ export function queueBounds(mutates c Checker, p ast.Project, mutates ms ast.Mod
 end 'queueBounds'
 
 export function queueMethodBounds(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, off diag.U32, method ast.FuncID, args ast.TypeIDList)
-	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).bounds.count() == 0 'none'
-		return
-	end 'none'
+	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).bounds.count() == 0 then return
 	let bCount = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).bounds.count()
 	let generics = ast.cloneTypeArgs(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).generics)
 	for bi in 0 upto bCount 'eachB'
@@ -1492,9 +1364,7 @@ end 'queueMethodBounds'
 // receiverOf is the type of the value that the method is called on at the type arguments args: the type that implements
 // the interface whose extension adds it, or the generic type it is a method of.
 function receiverOf(p ast.Project, ms ast.ModuleState, method ast.FuncID, args ast.TypeIDList) returns ast.TypeID
-	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).extendedIface != ast.noType 'ofInterface'
-		return args[0]
-	end 'ofInterface'
+	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).extendedIface != ast.noType then return args[0]
 	return ast.originOf(ms.types, reads: p.types, t: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).ownerTy)
 end 'receiverOf'
 
@@ -1588,9 +1458,7 @@ function verifyInterfaceTarget(mutates c Checker, p ast.Project, mutates ms ast.
 		end 'hasArgs'
 		return tid
 	end 'plain'
-	if argCount == 0 and not isBound 'unbound'
-		return tid
-	end 'unbound'
+	if argCount == 0 and not isBound then return tid
 	if argCount != params.count() 'badCount'
 		var names = ast.StringList.create(0)
 		for i in 0 upto params.count() 'names'
@@ -1602,9 +1470,7 @@ function verifyInterfaceTarget(mutates c Checker, p ast.Project, mutates ms ast.
 	var args = ast.TypeIDList.create(0)
 	for i in 0 upto argCount 'args'
 		let at = resolveTypeArg(c, p: p, ms: ms, tr: ms.tree().listAt(argsRef, index: i) as ast.NodeID, selfTy: selfTy, buffer: false, errs: errs)
-		if at == ast.noType 'failed'
-			return ast.noType
-		end 'failed'
+		if at == ast.noType then return ast.noType
 		args.push(at)
 	end 'args'
 	queueBorrowFree(c, p: p, ms: ms, off: off, params: params, args: args)
@@ -1676,13 +1542,9 @@ end 'resolveTypeArg'
 function bareNumberName(p ast.Project, ms ast.ModuleState, tr ast.NodeID) returns String
 	let qualified = ms.tree().listLen(ast.typeRefQualifierRef(ms.tree(), id: tr)) > 0
 	let applied = ms.tree().listLen(ast.typeRefTypeArgsRef(ms.tree(), id: tr)) > 0
-	if ast.typeRefIsTuple(ms.tree(), id: tr) or qualified or applied 'other'
-		return ""
-	end 'other'
+	if ast.typeRefIsTuple(ms.tree(), id: tr) or qualified or applied then return ""
 	let name = ast.typeRefName(ms.tree(), id: tr)
-	if name == "int" or name == "float" 'bare'
-		return name.clone()
-	end 'bare'
+	if name == "int" or name == "float" then return name.clone()
 	return ""
 end 'bareNumberName'
 
@@ -1698,30 +1560,20 @@ function resolveNamedTypeRef(mutates c Checker, p ast.Project, mutates ms ast.Mo
 	let qualCount = ms.tree().listLen(ast.typeRefQualifierRef(ms.tree(), id: tr))
 	if qualCount == 0 'unqual'
 		if tName == "bool" 'bl'
-			if hasArgs 'badA'
-				failNotGeneric(c, off: off, name: "bool", errs: errs)
-			end 'badA'
+			if hasArgs then failNotGeneric(c, off: off, name: "bool", errs: errs)
 			return p.builtins.boolTy
 		end 'bl'
 		if tName == "String" 'str'
-			if hasArgs 'badA'
-				failNotGeneric(c, off: off, name: "String", errs: errs)
-			end 'badA'
+			if hasArgs then failNotGeneric(c, off: off, name: "String", errs: errs)
 			return p.builtins.stringTy
 		end 'str'
 		if tName == "Character" 'char'
-			if hasArgs 'badA'
-				failNotGeneric(c, off: off, name: "Character", errs: errs)
-			end 'badA'
+			if hasArgs then failNotGeneric(c, off: off, name: "Character", errs: errs)
 			return p.builtins.characterTy
 		end 'char'
 		if tName == "cstring" 'cstring'
-			if hasArgs 'badA'
-				failNotGeneric(c, off: off, name: "cstring", errs: errs)
-			end 'badA'
-			if refusesRawType(c, p: p, ms: ms, off: off, t: p.builtins.cStringTy, errs: errs) 'raw'
-				return ast.noType
-			end 'raw'
+			if hasArgs then failNotGeneric(c, off: off, name: "cstring", errs: errs)
+			if refusesRawType(c, p: p, ms: ms, off: off, t: p.builtins.cStringTy, errs: errs) then return ast.noType
 			return p.builtins.cStringTy
 		end 'cstring'
 		if tName == "Self" 'slf'
@@ -1729,17 +1581,11 @@ function resolveNamedTypeRef(mutates c Checker, p ast.Project, mutates ms ast.Mo
 				checkFail(c.modID, off: off, code: diag.errUnsupportedFeature, msg: diag.selfOutsideType("Self"), errs: errs)
 				return ast.noType
 			end 'noS'
-			if hasArgs 'badA'
-				failNotGeneric(c, off: off, name: "Self", errs: errs)
-			end 'badA'
+			if hasArgs then failNotGeneric(c, off: off, name: "Self", errs: errs)
 			return selfTy
 		end 'slf'
-		if tName == "int" and c.bareNumbers 'fullInt'
-			return p.builtins.fullRangeIntTy
-		end 'fullInt'
-		if tName == "float" and c.bareNumbers 'fullFloat'
-			return p.builtins.fullRangeFloatTy
-		end 'fullFloat'
+		if tName == "int" and c.bareNumbers then return p.builtins.fullRangeIntTy
+		if tName == "float" and c.bareNumbers then return p.builtins.fullRangeFloatTy
 		if tName == "int" 'bareInt'
 			checkFail(c.modID, off: off, code: diag.errTypeMismatch, msg: diag.bareIntType(), errs: errs)
 			return ast.noType
@@ -1770,9 +1616,7 @@ function resolveNamedTypeRef(mutates c Checker, p ast.Project, mutates ms ast.Mo
 end 'resolveNamedTypeRef'
 
 function resolveBoundTP(c Checker, p ast.Project, ms ast.ModuleState, off diag.U32, name String, slot Count, hasArgs bool, mutates errs diag.ErrorList) returns ast.TypeID
-	if hasArgs 'badA'
-		failNotGeneric(c, off: off, name: name, errs: errs)
-	end 'badA'
+	if hasArgs then failNotGeneric(c, off: off, name: name, errs: errs)
 	let tpNode = ast.resolutionOf(p, ms: ms).typeParams[slot].id
 	match ast.paramType(p, ms: ms, module: c.modID, node: tpNode) 'tid'
 		some(id) then return id
@@ -1788,13 +1632,9 @@ end 'resolveBoundTP'
 // the bare base is then refused for its count.
 function boundByName(p ast.Project, ms ast.ModuleState, target ast.TypeID, selfTy ast.TypeID) returns ast.TypeIDList
 	var bound = ast.TypeIDList.create(0)
-	if selfTy == ast.noType 'outside'
-		return bound
-	end 'outside'
+	if selfTy == ast.noType then return bound
 	var scope = ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: selfTy).typeArgs)
-	if scope.count() == 0 'origin'
-		scope = ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: selfTy).typeParams)
-	end 'origin'
+	if scope.count() == 0 then scope = ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: selfTy).typeParams)
 	let wanted = ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: target).typeParams)
 	for i in 0 upto wanted.count() 'params'
 		var found = ast.noType
@@ -1804,9 +1644,7 @@ function boundByName(p ast.Project, ms ast.ModuleState, target ast.TypeID, selfT
 				break 'scope'
 			end 'named'
 		end 'scope'
-		if found == ast.noType 'unbound'
-			return ast.TypeIDList.create(0)
-		end 'unbound'
+		if found == ast.noType then return ast.TypeIDList.create(0)
 		bound.push(found)
 	end 'params'
 	return bound
@@ -1833,15 +1671,11 @@ function applyTypeArgs(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		failUnknownType(c, p: p, ms: ms, tr: tr, errs: errs)
 		return ast.noType
 	end 'unk'
-	if refusesRawType(c, p: p, ms: ms, off: off, t: target, errs: errs) 'raw'
-		return ast.noType
-	end 'raw'
+	if refusesRawType(c, p: p, ms: ms, off: off, t: target, errs: errs) then return ast.noType
 	let argsRef = ast.typeRefTypeArgsRef(ms.tree(), id: tr)
 	let argCount = ms.tree().listLen(argsRef)
 	if ast.typeEntry(ms.types, reads: p.types, t: target).typeParams.count() == 0 'nonGen'
-		if argCount > 0 'badA'
-			failNotGeneric(c, off: off, name: tName, errs: errs)
-		end 'badA'
+		if argCount > 0 then failNotGeneric(c, off: off, name: tName, errs: errs)
 		return target
 	end 'nonGen'
 	var resolvedArgs = ast.TypeIDList.create(0)
@@ -1856,9 +1690,7 @@ function applyTypeArgs(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		let aNode = ms.tree().listAt(argsRef, index: i) as ast.NodeID
 		let origin = ast.originOf(ms.types, reads: p.types, t: target)
 		let at = resolveTypeArg(c, p: p, ms: ms, tr: aNode, selfTy: selfTy, buffer: origin == p.builtins.arrayOrigin or origin == p.builtins.fixedArrayOrigin, errs: errs)
-		if at == ast.noType 'fail'
-			return ast.noType
-		end 'fail'
+		if at == ast.noType then return ast.noType
 		resolvedArgs.push(at)
 	end 'eachA'
 	let count = ast.typeRefCount(ms.tree(), id: tr)
@@ -1866,9 +1698,7 @@ function applyTypeArgs(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		return instantiateGeneric(c, p: p, ms: ms, off: off, orig: target, args: resolvedArgs, errs: errs)
 	end 'uncounted'
 	let unsized = instantiateGeneric(c, p: p, ms: ms, off: off, orig: target, args: resolvedArgs, errs: errs)
-	if unsized == ast.noType 'failed'
-		return ast.noType
-	end 'failed'
+	if unsized == ast.noType then return ast.noType
 	return countedInstance(c, p: p, ms: ms, unsized: unsized, tName: tName, count: count, errs: errs)
 end 'applyTypeArgs'
 
@@ -1887,9 +1717,7 @@ function countedInstance(mutates c Checker, p ast.Project, mutates ms ast.Module
 	let negative = ast.typeCountNegative(ms.tree(), id: count)
 	if negative or value.isZero() or value.gt(ast.I128.fromCount(fixedArrayCountLimit)) 'outside'
 		var written = value.toString()
-		if negative 'minus'
-			written = "-{written}"
-		end 'minus'
+		if negative then written = "-{written}"
 		checkFail(c.modID, off: off, code: diag.errFixedArrayCount, msg: "A `FixedArray` element count runs from 1 to {fixedArrayCountLimit}, and the element count of a `FixedArray` type is an integer literal, not `{written}`", errs: errs)
 		return ast.noType
 	end 'outside'

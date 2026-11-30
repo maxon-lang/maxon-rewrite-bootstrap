@@ -40,13 +40,9 @@ export type Expander
 	export function expandFunction(mutates self, mutates f ir.IrFunction) returns bool
 		var changed = false
 		for i in 0 upto f.bodies.count() 'bodies'
-			if self.expandFunction(f.bodies[i]) 'body'
-				changed = true
-			end 'body'
+			if self.expandFunction(f.bodies[i]) then changed = true
 		end 'bodies'
-		if not hasExpandable(f) 'none'
-			return changed
-		end 'none'
+		if not hasExpandable(f) then return changed
 		self.countReads(f)
 		// The instructions are moved out of f and drained, each written anew into the room of the list held, and nothing
 		// between can fail, so f is never left without its instructions.
@@ -59,9 +55,7 @@ export type Expander
 		var walk = ir.BlockWalk.start(f)
 		var k = 0 as Count
 		for x in old.drain() 'instrs'
-			if walk.endsAt(f, k: k) 'blockEnds'
-				self.flush(f)
-			end 'blockEnds'
+			if walk.endsAt(f, k: k) then self.flush(f)
 			walk.reach(f, k: k, written: f.instrs.count())
 			if self.expandOne(f, x: x, k: k, last: walk.endsAt(f, k: plusOne(k)), own: own) 'kept'
 				f.instrs.push(x)
@@ -75,9 +69,7 @@ export type Expander
 		for t in 0 upto traps.count() 'traps'
 			let first = f.instrs.count()
 			f.instrs.push(traps[t].clone())
-			if f.keepsSpans 'span'
-				spans.push(trapSpans[t])
-			end 'span'
+			if f.keepsSpans then spans.push(trapSpans[t])
 			f.blocks.push(ir.Block.make(first, endAt: f.instrs.count(), params: f.blockParams.count(), paramCount: 0, term: ir.newTrap()))
 		end 'traps'
 		ir.takeSpans(f, laid: spans)
@@ -86,9 +78,7 @@ export type Expander
 
 	// spanned gives what instruction k of f expanded to, and the trap it made, the span of k, when f keeps spans.
 	function spanned(mutates self, f ir.IrFunction, k Count)
-		if not f.keepsSpans 'none'
-			return
-		end 'none'
+		if not f.keepsSpans then return
 		while spans.count() < f.instrs.count() 'out'
 			spans.push(f.spans[k])
 		end 'out'
@@ -107,13 +97,9 @@ export type Expander
 			let at = pendingAt
 			let read = self.fuse(f, next: x)
 			self.spanned(f, k: at)
-			if read 'fused'
-				return false
-			end 'fused'
+			if read then return false
 		end 'waiting'
-		if not expandable(x) 'kept'
-			return true
-		end 'kept'
+		if not expandable(x) then return true
 		let symbol = ir.callRuntimeSymbol(x)
 		let start = ir.callRuntimeArgsStart(x)
 		let src = f.args[start]
@@ -170,9 +156,7 @@ export type Expander
 
 	// flush writes the address of an element that waits for an instruction its block does not have.
 	function flush(mutates self, mutates f ir.IrFunction)
-		if not pending 'none'
-			return
-		end 'none'
+		if not pending then return
 		pending = false
 		f.instrs.push(elementAddress(f, symbol: pendingSymbol, start: pendingArgs, dst: pendingDst))
 		let at = pendingAt
@@ -222,9 +206,7 @@ end 'expandModule'
 // hasExpandable is whether f has a call that the expansion replaces, not counting the bodies it holds.
 function hasExpandable(f ir.IrFunction) returns bool
 	for k in 0 upto f.instrs.count() 'instrs'
-		if expandable(f.instrs[k]) 'found'
-			return true
-		end 'found'
+		if expandable(f.instrs[k]) then return true
 	end 'instrs'
 	return false
 end 'hasExpandable'
@@ -232,9 +214,7 @@ end 'hasExpandable'
 // expandable is whether x is a call that the expansion replaces: of an entry that reads a length, or an element whose value
 // the call gives. A call whose value nothing reads, as a trap block's, stays.
 function expandable(x ir.Instr) returns bool
-	if x.op != ir.Opcode.opCallRuntime or x.dst == ir.noReg 'other'
-		return false
-	end 'other'
+	if x.op != ir.Opcode.opCallRuntime or x.dst == ir.noReg then return false
 	let symbol = ir.callRuntimeSymbol(x)
 	return readsLength(symbol) or readsElement(symbol)
 end 'expandable'
@@ -249,15 +229,9 @@ end 'readsElement'
 
 // elementShift is how far the index of an element that an entry addresses is shifted to its offset in the buffer.
 function elementShift(symbol ir.Rt) returns Count
-	if symbol == ir.Rt.rtArrayElem 'word'
-		return ir.wordElementShift
-	end 'word'
-	if symbol == ir.Rt.rtStrsElem 'string'
-		return ir.stringElementShift
-	end 'string'
-	if symbol == ir.Rt.rtBytesElem 'byte'
-		return ir.byteElementShift
-	end 'byte'
+	if symbol == ir.Rt.rtArrayElem then return ir.wordElementShift
+	if symbol == ir.Rt.rtStrsElem then return ir.stringElementShift
+	if symbol == ir.Rt.rtBytesElem then return ir.byteElementShift
 	panic("opt: {ir.rtSymbol(symbol)} addresses no element the expansion knows")
 end 'elementShift'
 
@@ -266,8 +240,6 @@ function collectionOf(symbol ir.Rt) returns ir.Collection
 	if symbol == ir.Rt.rtArrayLen or symbol == ir.Rt.rtBytesLen or symbol == ir.Rt.rtArrayElem or symbol == ir.Rt.rtStrsElem or symbol == ir.Rt.rtBytesElem or symbol == ir.Rt.rtBytesGet 'array'
 		return ir.Collection.collectionArray
 	end 'array'
-	if symbol == ir.Rt.rtStrLen or symbol == ir.Rt.rtStrByteAt 'string'
-		return ir.Collection.collectionString
-	end 'string'
+	if symbol == ir.Rt.rtStrLen or symbol == ir.Rt.rtStrByteAt then return ir.Collection.collectionString
 	panic("opt: {ir.rtSymbol(symbol)} reads no collection the expansion knows")
 end 'collectionOf'

@@ -108,13 +108,9 @@ export type Unroller
 	// peeled (peels), which is one copy.
 	function decide(mutates self, f ir.IrFunction, l Count, analysis Analysis, facts LoopFacts) returns bool
 		var size as Count
-		if not self.shape(f, l: l, analysis: analysis, facts: facts, size: size) 'shape'
-			return false
-		end 'shape'
+		if not self.shape(f, l: l, analysis: analysis, facts: facts, size: size) then return false
 		if not self.count(f, defs: analysis.flow.defs) or (try size * trips otherwise maxUnrolledInstrs + 1) > maxUnrolledInstrs 'notUnrolled'
-			if not self.peels(f, size: size, defs: analysis.flow.defs) 'kept'
-				return false
-			end 'kept'
+			if not self.peels(f, size: size, defs: analysis.flow.defs) then return false
 			trips = 1
 		end 'notUnrolled'
 		return self.findOutside(f, flow: analysis.flow)
@@ -130,22 +126,16 @@ export type Unroller
 		for m in facts.memberStart[l] upto facts.memberStart[plusOne(l)] 'members'
 			let s = facts.member[m]
 			let inner = facts.headerOf[s]
-			if inner != ir.noLoop and loopIndex(inner) != l 'inner'
-				return false
-			end 'inner'
+			if inner != ir.noLoop and loopIndex(inner) != l then return false
 			let b = analysis.flow.segBlock[s]
 			if not inLoop[b] 'new'
-				if f.blocks[b].term.kind == ir.TermKind.termSwitch 'switch'
-					return false
-				end 'switch'
+				if f.blocks[b].term.kind == ir.TermKind.termSwitch then return false
 				inLoop[b] = true
 				loopBlocks.push(b)
 				size = sum(size, b: plusOne(blockSize(f, b: b)))
 			end 'new'
 		end 'members'
-		if self.failsOut(f) 'fails'
-			return false
-		end 'fails'
+		if self.failsOut(f) then return false
 		let hs = facts.loops.header[l]
 		head = analysis.flow.segBlock[hs]
 		var entries = 0 as Count
@@ -163,9 +153,7 @@ export type Unroller
 				end 'in'
 			end 'reached'
 		end 'preds'
-		if entries != 1 or latches != 1 or f.blocks[latch].term.kind != ir.TermKind.termBranch 'edges'
-			return false
-		end 'edges'
+		if entries != 1 or latches != 1 or f.blocks[latch].term.kind != ir.TermKind.termBranch then return false
 		let yes = ir.blockIndex(ir.branchIfTrue(f.blocks[latch].term))
 		let no = ir.blockIndex(ir.branchIfFalse(f.blocks[latch].term))
 		if yes == head and not inLoop[no] 'onTrue'
@@ -184,18 +172,14 @@ export type Unroller
 	// parameters hold what they may hold on entry. After the copy the entry gives it the copy's value from the way back, so
 	// it fits on every edge.
 	function peels(mutates self, f ir.IrFunction, size Count, defs ir.Defs) returns bool
-		if size > maxPeeledInstrs 'large'
-			return false
-		end 'large'
+		if size > maxPeeledInstrs then return false
 		var shifts = false
 		for j in 0 upto loopBlocks.count() 'blocks'
 			for k in f.blocks[loopBlocks[j]].first upto f.blocks[loopBlocks[j]].endAt 'instrs'
 				shifts = shifts or shiftsRight(f.instrs[k])
 			end 'instrs'
 		end 'blocks'
-		if not shifts 'noShift'
-			return false
-		end 'noShift'
+		if not shifts then return false
 		findLowWordParams(f, defs: defs, params: fits, edges: editor.edges)
 		editor.loadEdges(f, b: entering)
 		var into = 0 as Count
@@ -206,14 +190,10 @@ export type Unroller
 				start = editor.edges.argsStart[i]
 			end 'header'
 		end 'edges'
-		if into != 1 'twice'
-			return false
-		end 'twice'
+		if into != 1 then return false
 		let t = f.blocks[latch].term.clone()
 		var back = ir.branchFalseArgsStart(t)
-		if backOnTrue 'onTrue'
-			back = ir.branchTrueArgsStart(t)
-		end 'onTrue'
+		if backOnTrue then back = ir.branchTrueArgsStart(t)
 		for i in 0 upto f.blocks[head].paramCount 'params'
 			let entry = f.args[sum(start, b: i)]
 			let again = f.args[sum(back, b: i)]
@@ -231,9 +211,7 @@ export type Unroller
 			let b = loopBlocks[j]
 			for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
 				let fail = ir.failTarget(f.instrs[k])
-				if fail != ir.noBlock and not inLoop[ir.blockIndex(fail)] 'out'
-					return true
-				end 'out'
+				if fail != ir.noBlock and not inLoop[ir.blockIndex(fail)] then return true
 			end 'instrs'
 		end 'blocks'
 		return false
@@ -260,9 +238,7 @@ export type Unroller
 				start = editor.edges.argsStart[i]
 			end 'header'
 		end 'edges'
-		if into != 1 'twice'
-			return false
-		end 'twice'
+		if into != 1 then return false
 		for i in 0 upto pc 'entry'
 			var v as ir.Word
 			let arg = f.args[sum(start, b: i)]
@@ -273,22 +249,14 @@ export type Unroller
 		let t = f.blocks[latch].term.clone()
 		let cond = ir.branchCond(t)
 		var back = ir.branchFalseArgsStart(t)
-		if backOnTrue 'onTrue'
-			back = ir.branchTrueArgsStart(t)
-		end 'onTrue'
+		if backOnTrue then back = ir.branchTrueArgsStart(t)
 		trips = 0
 		while true 'runs'
 			trips = plusOne(trips)
-			if trips > maxUnrolledTrips 'many'
-				return false
-			end 'many'
+			if trips > maxUnrolledTrips then return false
 			var c as ir.Word
-			if not self.evaluate(f, defs: defs, r: cond, depth: 0, value: c) 'unknown'
-				return false
-			end 'unknown'
-			if (c != 0) != backOnTrue 'leaves'
-				return true
-			end 'leaves'
+			if not self.evaluate(f, defs: defs, r: cond, depth: 0, value: c) then return false
+			if (c != 0) != backOnTrue then return true
 			for i in 0 upto pc 'next'
 				var v as ir.Word
 				let arg = f.args[sum(back, b: i)]
@@ -312,9 +280,7 @@ export type Unroller
 	// a known parameter, a constant, or an arithmetic operation or a comparison of known values that does not fail.
 	function evaluate(f ir.IrFunction, defs ir.Defs, r ir.Reg, depth Count, sets value ir.Word) returns bool
 		value = 0
-		if depth > maxCounterDepth 'deep'
-			return false
-		end 'deep'
+		if depth > maxCounterDepth then return false
 		for i in 0 upto f.blocks[head].paramCount 'params'
 			if f.blockParam(head, i: i) == r 'param'
 				value = values[i]
@@ -322,9 +288,7 @@ export type Unroller
 			end 'param'
 		end 'params'
 		let at = defs.instr[regIndex(r)]
-		if at == ir.noDef 'param'
-			return false
-		end 'param'
+		if at == ir.noDef then return false
 		let k = at as Count
 		let op = f.instrs[k].op
 		if op == ir.Opcode.opConst 'const'
@@ -354,9 +318,7 @@ export type Unroller
 			if not self.evaluate(f, defs: defs, r: ir.cmpRight(f.instrs[k]), depth: plusOne(depth), value: b) 'unknownRight'
 				return false
 			end 'unknownRight'
-			if ir.evalCmp(ir.cmpOp(f.instrs[k]), a: a, b: b, unsigned: ir.cmpUnsigned(f.instrs[k])) 'holds'
-				value = 1
-			end 'holds'
+			if ir.evalCmp(ir.cmpOp(f.instrs[k]), a: a, b: b, unsigned: ir.cmpUnsigned(f.instrs[k])) then value = 1
 			return true
 		end 'cmp'
 		return false
@@ -373,21 +335,15 @@ export type Unroller
 			definedIn[r] = flow.defs.defined[r] and inLoop[flow.segBlock[flow.defs.seg[r]]]
 		end 'regs'
 		for b in 0 upto f.blocks.count() 'blocks'
-			if inLoop[b] 'inside'
-				continue 'blocks'
-			end 'inside'
+			if inLoop[b] then continue 'blocks'
 			for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
 				reads.clear()
 				ir.instrReads(f, x: f.instrs[k], out: reads)
-				if not self.noteOutside(f, defs: flow.defs) 'refused'
-					return false
-				end 'refused'
+				if not self.noteOutside(f, defs: flow.defs) then return false
 			end 'instrs'
 			reads.clear()
 			ir.termReads(f, t: f.blocks[b].term, out: reads)
-			if not self.noteOutside(f, defs: flow.defs) 'refusedTerm'
-				return false
-			end 'refusedTerm'
+			if not self.noteOutside(f, defs: flow.defs) then return false
 		end 'blocks'
 		return true
 	end 'findOutside'
@@ -398,9 +354,7 @@ export type Unroller
 		for i in 0 upto reads.count() 'reads'
 			let r = regIndex(reads[i])
 			if definedIn[r] and slotOf[r] == noUnrollSlot 'defined'
-				if ir.owning(f.regs[r]) 'carried'
-					return false
-				end 'carried'
+				if ir.owning(f.regs[r]) then return false
 				outside.push(reads[i])
 				slotOf[r] = plusOne(0)
 			end 'defined'
@@ -429,13 +383,9 @@ export type Unroller
 		let perCopy = loopBlocks.count()
 		var headAt = perCopy
 		for j in 0 upto perCopy 'head'
-			if loopBlocks[j] == head 'found'
-				headAt = j
-			end 'found'
+			if loopBlocks[j] == head then headAt = j
 		end 'head'
-		if headAt == perCopy 'lost'
-			panic("opt: an unrolled loop whose header is not among its blocks")
-		end 'lost'
+		if headAt == perCopy then panic("opt: an unrolled loop whose header is not among its blocks")
 		let debugCount = f.debug.count()
 		for c in 0 upto trips 'copies'
 			names.clear()
@@ -456,9 +406,7 @@ export type Unroller
 				blocks[loopBlocks[j]] = ir.blockOf(sum(base, b: j))
 			end 'own'
 			blocks[head] = ir.blockOf(head)
-			if plusOne(c) < trips 'next'
-				blocks[head] = ir.blockOf(sum(sum(base, b: perCopy), b: headAt))
-			end 'next'
+			if plusOne(c) < trips then blocks[head] = ir.blockOf(sum(sum(base, b: perCopy), b: headAt))
 			let at = ir.Relocation.make(names.clone(), blocks: blocks, args: 0, cases: 0, slots: 0, bodies: 0, frameBoxes: 0, strings: 0, types: 0, callees: 0, datums: datums.clone(), tables: tables.clone())
 			for j in 0 upto perCopy 'copy'
 				let b = loopBlocks[j]
@@ -522,9 +470,7 @@ export type Unroller
 	function copyPool(mutates self, mutates f ir.IrFunction, mutates x ir.Instr, at ir.Relocation)
 		var start as Count
 		var count as Count
-		if not ir.instrPool(x, start: start, count: count) 'none'
-			return
-		end 'none'
+		if not ir.instrPool(x, start: start, count: count) then return
 		let placed = f.args.count()
 		for i in 0 upto count 'args'
 			f.args.push(ir.renamedReg(at.names, r: f.args[sum(start, b: i)]))
@@ -560,9 +506,7 @@ export type Unroller
 	// carryOutside stores each value the loop defines that code after it reads into its slot where the loop defines it, and
 	// loads it from there before each such read. regs is how many registers f had before the copies.
 	function carryOutside(mutates self, mutates f ir.IrFunction, regs Count, defs ir.Defs)
-		if outside.count() == 0 'none'
-			return
-		end 'none'
+		if outside.count() == 0 then return
 		opened.clear()
 		for j in 0 upto loopBlocks.count() 'blocks'
 			let b = loopBlocks[j]
@@ -574,9 +518,7 @@ export type Unroller
 						editor.append(b, x: store, span: ir.noSpan)
 					end 'empty' else 'before'
 						editor.replace(f.blocks[b].first, x: store)
-						if not opened.contains(f.blocks[b].first) 'new'
-							opened.push(f.blocks[b].first)
-						end 'new'
+						if not opened.contains(f.blocks[b].first) then opened.push(f.blocks[b].first)
 					end 'before'
 				end 'carried'
 			end 'params'
@@ -587,19 +529,13 @@ export type Unroller
 		end 'reopened'
 		for i in 0 upto outside.count() 'defs'
 			let r = outside[i]
-			if defs.instr[regIndex(r)] == ir.noDef 'parameter'
-				continue 'defs'
-			end 'parameter'
+			if defs.instr[regIndex(r)] == ir.noDef then continue 'defs'
 			let k = try defs.instr[regIndex(r)] as Count otherwise panic("opt: a carried value with no definition")
 			var first = not opened.contains(k)
 			for j in 0 upto i 'earlier'
-				if defs.instr[regIndex(outside[j])] == defs.instr[regIndex(r)] 'same'
-					first = false
-				end 'same'
+				if defs.instr[regIndex(outside[j])] == defs.instr[regIndex(r)] then first = false
 			end 'earlier'
-			if first 'kept'
-				editor.replace(k, x: f.instrs[k].clone())
-			end 'kept'
+			if first then editor.replace(k, x: f.instrs[k].clone())
 			editor.replace(k, x: ir.newStoreSlot(slotIn(slotOf, r: r), src: r, borrow: false))
 		end 'defs'
 		names.clear()
@@ -607,12 +543,8 @@ export type Unroller
 			names.push(ir.regOf(r))
 		end 'names'
 		for b in 0 upto f.blocks.count() 'blocks'
-			if b < inLoop.count() and inLoop[b] 'inside'
-				continue 'blocks'
-			end 'inside'
-			if b >= inLoop.count() 'copies'
-				break 'blocks'
-			end 'copies'
+			if b < inLoop.count() and inLoop[b] then continue 'blocks'
+			if b >= inLoop.count() then break 'blocks'
 			for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
 				reads.clear()
 				ir.instrReads(f, x: f.instrs[k], out: reads)

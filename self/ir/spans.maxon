@@ -48,12 +48,8 @@ export typealias InlineSiteList = Array with InlineSite
 // spanOf is the span of the source at offset in the text of module, in the function's own body; a module of no source (the
 // built-in declarations') has none.
 export function spanOf(module diag.ModuleID, offset diag.U32) returns Word
-	if module < 0 'synthetic'
-		return noSpan
-	end 'synthetic'
-	if module as Count > spanModuleLimit 'wide'
-		panic("ir: module {module} is past the {spanModuleLimit} a span names")
-	end 'wide'
+	if module < 0 then return noSpan
+	if module as Count > spanModuleLimit then panic("ir: module {module} is past the {spanModuleLimit} a span names")
 	let field = try (module as Word) shl spanFieldBits otherwise panic("ir: a module past a span's field")
 	return field or (offset as Word)
 end 'spanOf'
@@ -73,9 +69,7 @@ end 'spanSite'
 
 // withSite is s in the site whose field is site.
 export function withSite(s Word, site Count) returns Word
-	if site > spanSiteLimit 'wide'
-		panic("ir: more inline sites in one function than a span names ({spanSiteLimit})")
-	end 'wide'
+	if site > spanSiteLimit then panic("ir: more inline sites in one function than a span names ({spanSiteLimit})")
 	let cleared = s and spanSiteClear
 	let field = (site as Word) shl spanOffsetBits
 	return cleared or field
@@ -83,48 +77,36 @@ end 'withSite'
 
 // spanAt is the span of instruction k of f, or noSpan when f keeps none.
 export function spanAt(f IrFunction, k Count) returns Word
-	if not f.keepsSpans 'none'
-		return noSpan
-	end 'none'
+	if not f.keepsSpans then return noSpan
 	return f.spans[k]
 end 'spanAt'
 
 // keepSpan puts the span of instruction k of f at the end of out, which a pass lays out beside the instructions it writes
 // again, when f keeps spans.
 export function keepSpan(mutates out SpanList, f IrFunction, k Count)
-	if f.keepsSpans 'kept'
-		out.push(f.spans[k])
-	end 'kept'
+	if f.keepsSpans then out.push(f.spans[k])
 end 'keepSpan'
 
 // addSpan puts the span of an instruction that a pass makes at the end of out, when f keeps spans.
 export function addSpan(mutates out SpanList, f IrFunction, span Word)
-	if f.keepsSpans 'kept'
-		out.push(span)
-	end 'kept'
+	if f.keepsSpans then out.push(span)
 end 'addSpan'
 
 // pushSpan gives the instruction a pass has just put at the end of f's instructions its span, when f keeps spans.
 export function pushSpan(mutates f IrFunction, span Word)
-	if f.keepsSpans 'kept'
-		f.spans.push(span)
-	end 'kept'
+	if f.keepsSpans then f.spans.push(span)
 end 'pushSpan'
 
 // takeSpans makes laid out, which a pass wrote beside the instructions it has just put in place of f's, the spans of f,
 // when f keeps spans.
 export function takeSpans(mutates f IrFunction, laid SpanList)
-	if f.keepsSpans 'kept'
-		f.spans = laid.clone()
-	end 'kept'
+	if f.keepsSpans then f.spans = laid.clone()
 end 'takeSpans'
 
 // inlinedSpan is a span of a callee as its copy at the site whose field is base has it: the callee's own body is that site,
 // and the callee's site s + 1 is base + s + 1, the sites inlineInto appends after it.
 export function inlinedSpan(s Word, base Count) returns Word
-	if s == noSpan 'none'
-		return noSpan
-	end 'none'
+	if s == noSpan then return noSpan
 	return withSite(s, site: try base + spanSite(s) otherwise panic("ir: an inline site past memory"))
 end 'inlinedSpan'
 
@@ -145,9 +127,7 @@ end 'inlineInto'
 export function siteCount(f IrFunction) returns Count
 	var n = 0 as Count
 	for i in 0 upto f.debug.count() 'entries'
-		if f.debug[i].kind == DebugKind.debugSite 'site'
-			n = try n + 1 otherwise panic("ir: an inline site past memory")
-		end 'site'
+		if f.debug[i].kind == DebugKind.debugSite then n = try n + 1 otherwise panic("ir: an inline site past memory")
 	end 'entries'
 	return n
 end 'siteCount'

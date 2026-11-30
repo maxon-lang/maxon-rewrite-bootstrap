@@ -79,18 +79,12 @@ end 'linkOptions'
 // replace, or the witness of an option, whose reach decides the option, and which a copy into its callers would hide.
 export function isLinkReplaced(symbol String) returns bool
 	for swap in schedulerSwaps() 'scheduler'
-		if rtSymbol(swap.replaced) == symbol 'found'
-			return true
-		end 'found'
+		if rtSymbol(swap.replaced) == symbol then return true
 	end 'scheduler'
 	for option in linkOptions() 'options'
-		if rtSymbol(option.witness) == symbol 'witness'
-			return true
-		end 'witness'
+		if rtSymbol(option.witness) == symbol then return true
 		for swap in option.swaps 'swaps'
-			if rtSymbol(swap.replaced) == symbol 'found'
-				return true
-			end 'found'
+			if rtSymbol(swap.replaced) == symbol then return true
 		end 'swaps'
 	end 'options'
 	return false

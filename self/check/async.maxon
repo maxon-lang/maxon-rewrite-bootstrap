@@ -12,9 +12,7 @@ function checkAsync(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 		return ast.noType
 	end 'notCall'
 	let result = typeCall(c, p: p, ms: ms, call: call, errs: errs)
-	if result == ast.noType 'failed'
-		return ast.noType
-	end 'failed'
+	if result == ast.noType then return ast.noType
 	recordType(c, e: call, t: result)
 	let info = match consumes c.typing.calls.get(call as Count) 'info'
 		some(i) gives i
@@ -59,9 +57,7 @@ function requireStartable(mutates c Checker, p ast.Project, mutates ms ast.Modul
 		failAt(c, p: p, ms: ms, node: e, code: diag.errUnsupportedFeature, msg: diag.asyncFloatResult(name), errs: errs)
 		return false
 	end 'float'
-	if not requireAsyncTakesNoReply(c, p: p, ms: ms, node: e, target: info.fn, errs: errs) 'reply'
-		return false
-	end 'reply'
+	if not requireAsyncTakesNoReply(c, p: p, ms: ms, node: e, target: info.fn, errs: errs) then return false
 	for i in 0 upto info.paramSpecs.count() 'owned'
 		let conv = info.paramSpecs[i].conv
 		let promise = ast.isPromiseType(ms.types, reads: p.types, t: info.paramSpecs[i].ty)
@@ -103,9 +99,7 @@ end 'calleeBaseText'
 function checkAwait(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, mutates errs diag.ErrorList) returns ast.TypeID
 	let operand = ast.awaitExprE(ms.tree(), id: e)
 	let t = checkExpr(c, p: p, ms: ms, e: operand, errs: errs)
-	if t == ast.noType 'failed'
-		return ast.noType
-	end 'failed'
+	if t == ast.noType then return ast.noType
 	if not ast.isPromiseType(ms.types, reads: p.types, t: t) 'notPromise'
 		// maxon's library declares Reply, and its message names an instance of a generic type by its kind.
 		let got = "genericInstance" if ast.isReplyType(ms.types, reads: p.types, t: t) else nameOfType(p, ms: ms, t: t)
@@ -114,8 +108,6 @@ function checkAwait(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	end 'notPromise'
 	c.waitNow = true
 	let thrown = ast.promiseError(ms.types, reads: p.types, t: t)
-	if thrown != ast.noType 'throws'
-		recordFailure(c, e: thrown)
-	end 'throws'
+	if thrown != ast.noType then recordFailure(c, e: thrown)
 	return ast.promiseResult(ms.types, reads: p.types, t: t)
 end 'checkAwait'

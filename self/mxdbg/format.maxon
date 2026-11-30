@@ -274,36 +274,16 @@ export let MxdbgTypeKindInPlaceStruct = 11 as MxdbgIndex
 
 // mxdbgTypeKindName is how a dump spells a type kind, maxon's, or the word for one it does not know.
 export function mxdbgTypeKindName(kind MxdbgIndex) returns String
-	if kind == MxdbgTypeKindPrimitive 'primitive'
-		return "Primitive"
-	end 'primitive'
-	if kind == MxdbgTypeKindIntRanged 'intRanged'
-		return "IntRanged"
-	end 'intRanged'
-	if kind == MxdbgTypeKindFloatRanged 'floatRanged'
-		return "FloatRanged"
-	end 'floatRanged'
-	if kind == MxdbgTypeKindStruct or kind == MxdbgTypeKindInPlaceStruct 'struct'
-		return "Struct"
-	end 'struct'
-	if kind == MxdbgTypeKindEnum 'enumeration'
-		return "Enum"
-	end 'enumeration'
-	if kind == MxdbgTypeKindUnion or kind == MxdbgTypeKindUnionWord 'union'
-		return "Union"
-	end 'union'
-	if kind == MxdbgTypeKindString 'string'
-		return "String"
-	end 'string'
-	if kind == MxdbgTypeKindArray 'array'
-		return "Array"
-	end 'array'
-	if kind == MxdbgTypeKindFunction 'functionValue'
-		return "Function"
-	end 'functionValue'
-	if kind == MxdbgTypeKindManagedRecord 'managed'
-		return "ManagedRecord"
-	end 'managed'
+	if kind == MxdbgTypeKindPrimitive then return "Primitive"
+	if kind == MxdbgTypeKindIntRanged then return "IntRanged"
+	if kind == MxdbgTypeKindFloatRanged then return "FloatRanged"
+	if kind == MxdbgTypeKindStruct or kind == MxdbgTypeKindInPlaceStruct then return "Struct"
+	if kind == MxdbgTypeKindEnum then return "Enum"
+	if kind == MxdbgTypeKindUnion or kind == MxdbgTypeKindUnionWord then return "Union"
+	if kind == MxdbgTypeKindString then return "String"
+	if kind == MxdbgTypeKindArray then return "Array"
+	if kind == MxdbgTypeKindFunction then return "Function"
+	if kind == MxdbgTypeKindManagedRecord then return "ManagedRecord"
 	return "{kind}"
 end 'mxdbgTypeKindName'
 
@@ -332,21 +312,11 @@ export let MxdbgLocKindFoldedAggregate = 4 as MxdbgIndex
 
 // mxdbgLocKindName is how a dump spells a location kind.
 export function mxdbgLocKindName(kind MxdbgIndex) returns String
-	if kind == MxdbgLocKindStackSlot 'stack'
-		return "stack"
-	end 'stack'
-	if kind == MxdbgLocKindRegister 'register'
-		return "register"
-	end 'register'
-	if kind == MxdbgLocKindOptimizedOut 'gone'
-		return "optimized-out"
-	end 'gone'
-	if kind == MxdbgLocKindConstant 'constant'
-		return "constant"
-	end 'constant'
-	if kind == MxdbgLocKindFoldedAggregate 'folded'
-		return "folded"
-	end 'folded'
+	if kind == MxdbgLocKindStackSlot then return "stack"
+	if kind == MxdbgLocKindRegister then return "register"
+	if kind == MxdbgLocKindOptimizedOut then return "optimized-out"
+	if kind == MxdbgLocKindConstant then return "constant"
+	if kind == MxdbgLocKindFoldedAggregate then return "folded"
 	return "{kind}"
 end 'mxdbgLocKindName'
 
@@ -414,9 +384,7 @@ end 'mxdbgOriginWord'
 // mxdbgOriginName is how a dump spells the origin whose word is word, or the word for one it does not know.
 export function mxdbgOriginName(word MxdbgIndex) returns String
 	for i in 0 upto MxdbgOrigin.allCases.count() 'origins'
-		if mxdbgOriginWord(MxdbgOrigin.allCases[i]) == word 'known'
-			return MxdbgOrigin.allCases[i].name
-		end 'known'
+		if mxdbgOriginWord(MxdbgOrigin.allCases[i]) == word then return MxdbgOrigin.allCases[i].name
 	end 'origins'
 	return "{word}"
 end 'mxdbgOriginName'
@@ -434,9 +402,7 @@ function writeMxdbgMagic(mutates buf ByteArray)
 end 'writeMxdbgMagic'
 
 function mxdbgMagicMatches(image ByteArray) returns bool
-	if image.count() < MxdbgHeaderSize 'tooShort'
-		return false
-	end 'tooShort'
+	if image.count() < MxdbgHeaderSize then return false
 	return image[0] == MxdbgMagicByte0 and image[1] == MxdbgMagicByte1 and image[2] == MxdbgMagicByte2 and image[3] == MxdbgMagicByte3 and image[4] == MxdbgMagicByte4 and image[5] == 0 and image[6] == 0 and image[7] == 0
 end 'mxdbgMagicMatches'
 
@@ -471,9 +437,7 @@ let MxdbgWordModulus = 4294967296 as Count
 let MxdbgSignedWordMax = 2147483647 as MxdbgIndex
 
 function mxdbgFigureWord(value MxdbgRecordFigure) returns MxdbgIndex
-	if value < 0 'negative'
-		return (MxdbgWordModulus - ((0 - value) as Count)) as MxdbgIndex
-	end 'negative'
+	if value < 0 then return (MxdbgWordModulus - ((0 - value) as Count)) as MxdbgIndex
 	return value as MxdbgIndex
 end 'mxdbgFigureWord'
 

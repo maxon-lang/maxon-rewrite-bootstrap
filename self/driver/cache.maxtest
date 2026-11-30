@@ -27,15 +27,9 @@ end 'a file of the cache unused for five days is trimmed, and nothing else is'
 
 test 'a trim is due once a day'
 	let now = 100 * day
-	if not trimDue(table.Option.none, now: now) 'never'
-		panic("a cache never trimmed is not due")
-	end 'never'
-	if trimDue(table.Option.some(now - 23 * hour), now: now) 'early'
-		panic("a trim is due within a day of the last")
-	end 'early'
-	if not trimDue(table.Option.some(now - day), now: now) 'day'
-		panic("a trim is not due a day after the last")
-	end 'day'
+	if not trimDue(table.Option.none, now: now) then panic("a cache never trimmed is not due")
+	if trimDue(table.Option.some(now - 23 * hour), now: now) then panic("a trim is due within a day of the last")
+	if not trimDue(table.Option.some(now - day), now: now) then panic("a trim is not due a day after the last")
 	if not trimDue(table.Option.some(now + hour), now: now) 'ahead'
 		panic("a trim whose stamp is ahead of the clock is never due")
 	end 'ahead'
@@ -43,15 +37,11 @@ end 'a trim is due once a day'
 
 test 'a use is written down at most once an hour'
 	let now = 100 * day
-	if needsRefresh(now - hour, now: now) 'hour'
-		panic("a use within the hour is written down")
-	end 'hour'
+	if needsRefresh(now - hour, now: now) then panic("a use within the hour is written down")
 	if not needsRefresh(now - hour - 1, now: now) 'later'
 		panic("a use more than an hour after the last is not written down")
 	end 'later'
-	if needsRefresh(now + hour, now: now) 'ahead'
-		panic("a file ahead of the clock is written again")
-	end 'ahead'
+	if needsRefresh(now + hour, now: now) then panic("a file ahead of the clock is written again")
 end 'a use is written down at most once an hour'
 
 // publicOf is the digest of the public text of one file of text, as a module's shown text is made.

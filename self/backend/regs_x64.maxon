@@ -47,9 +47,7 @@ end 'isX64Form'
 // generalRegister is the general register a physical operand names.
 function generalRegister(r MReg) returns X64Register
 	let number = physicalNumber(r)
-	if number >= x64FirstVector 'vector'
-		panic("backend: a general operand in an xmm register")
-	end 'vector'
+	if number >= x64FirstVector then panic("backend: a general operand in an xmm register")
 	return x64RegisterOf(number)
 end 'generalRegister'
 
@@ -57,9 +55,7 @@ end 'generalRegister'
 // which is how an encoder takes an xmm register.
 function vectorRegister(r MReg) returns X64Register
 	let number = physicalNumber(r)
-	if number < x64FirstVector 'general'
-		panic("backend: an xmm operand in a general register")
-	end 'general'
+	if number < x64FirstVector then panic("backend: an xmm operand in a general register")
 	return x64RegisterOf((number - x64FirstVector) as RegNum)
 end 'vectorRegister'
 

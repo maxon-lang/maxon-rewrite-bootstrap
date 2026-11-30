@@ -6,12 +6,8 @@ test 'project'
 		some(pv) then p = pv
 		none then panic("loadProject(\"self\") returned none")
 	end 'pr'
-	if errs.count() > 0 'hasErr'
-		panic("loadProject(\"self\") reported {errs[0].format()}")
-	end 'hasErr'
-	if p.modules.count() < 6 'mods'
-		panic("expected >= 6 modules in self, got {p.modules.count()}")
-	end 'mods'
+	if errs.count() > 0 then panic("loadProject(\"self\") reported {errs[0].format()}")
+	if p.modules.count() < 6 then panic("expected >= 6 modules in self, got {p.modules.count()}")
 	if not p.byPath.has("") or not p.byPath.has("ast") or not p.byPath.has("project") or not p.byPath.has("syntax") 'paths'
 		panic("expected root, ast, project, syntax modules in p.byPath")
 	end 'paths'
@@ -31,9 +27,7 @@ test 'a source file in the root of the library is refused'
 	addLibraryFrom(p, dir: "self/project/library-root-file", errs: errs)
 	var refusals = 0 as Count
 	for e in errs 'errs'
-		if e.code == "E3928" 'refusal'
-			refusals = try refusals + 1 otherwise panic("project: more errors than memory")
-		end 'refusal'
+		if e.code == "E3928" then refusals = try refusals + 1 otherwise panic("project: more errors than memory")
 	end 'errs'
 	if errs.count() != 1 or refusals != 1 'refused'
 		panic("a library whose root holds Stray.maxon: expected one E3928, got {errs.count()} errors")
@@ -88,9 +82,7 @@ test 'a library module is found by the last name of its path, and a group direct
 	modules.push("net.net")
 	modules.push("net.http")
 	let p = libraryOf(groupedLibrary(modules, strays: ast.StringList.create(0)), errs: errs)
-	if errs.count() != 0 'clean'
-		panic("a grouped library reported {errs[0].format()}")
-	end 'clean'
+	if errs.count() != 0 then panic("a grouped library reported {errs[0].format()}")
 	table.assertEqStr(libraryPathNamed(p, name: "chacha"), expected: "stdlib.crypto.chacha", label: "chacha")
 	table.assertEqStr(libraryPathNamed(p, name: "net"), expected: "stdlib.net.net", label: "net")
 	table.assertEqStr(libraryPathNamed(p, name: "core"), expected: "stdlib.core", label: "core")

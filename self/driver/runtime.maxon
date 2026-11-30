@@ -39,25 +39,19 @@ let noDeclaration = 65535 as ast.DeclOrdinal
 
 // runtimeFunctionID is the function that the declaration at ord is, or noFunc when there is none or it is not a function.
 function runtimeFunctionID(p ast.Project, module diag.ModuleID, ord ast.DeclOrdinal) returns ast.FuncID
-	if ord == noDeclaration 'none'
-		return ast.noFunc
-	end 'none'
+	if ord == noDeclaration then return ast.noFunc
 	return ast.declaredFunction(p, ms: ast.ModuleState.ofProject(), module: module, ord: ord)
 end 'runtimeFunctionID'
 
 function matchesSignature(p ast.Project, fid ast.FuncID, want ir.RtFunction) returns bool
 	let f = ast.funcEntry(ast.FuncSlot.none(), funcReads: p.funcs, f: fid).clone()
 	var result = f.retTy
-	if result == ast.noType 'void'
-		result = p.builtins.voidTy
-	end 'void'
+	if result == ast.noType then result = p.builtins.voidTy
 	if f.generics.count() > 0 or f.errTy != ast.noType or f.params.count() != want.params.count() or result != want.result 'shape'
 		return false
 	end 'shape'
 	for i in 0 upto want.params.count() 'params'
-		if f.params[i].ty != want.params[i].ty or f.params[i].conv != want.params[i].conv 'param'
-			return false
-		end 'param'
+		if f.params[i].ty != want.params[i].ty or f.params[i].conv != want.params[i].conv then return false
 	end 'params'
 	return true
 end 'matchesSignature'
@@ -67,9 +61,7 @@ function runtimeSignature(p ast.Project, want ir.RtFunction) returns String
 	var out = ByteArray.create(0)
 	out.append("function {want.name}(".toByteArray())
 	for i in 0 upto want.params.count() 'params'
-		if i > 0 'comma'
-			out.append(", ".toByteArray())
-		end 'comma'
+		if i > 0 then out.append(", ".toByteArray())
 		if want.params[i].conv != ast.Convention.convLet 'conv'
 			out.append("{want.params[i].conv.keyword()} ".toByteArray())
 		end 'conv'

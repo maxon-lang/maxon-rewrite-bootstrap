@@ -78,13 +78,9 @@ end 'runTestExecutable'
 // manualLeftOut is what the summary of a run of tests under dir says of the files of tests that are run by hand and that the
 // run left out, or nothing when it left none.
 function manualLeftOut(dir String, includesManual bool) returns String
-	if includesManual 'included'
-		return ""
-	end 'included'
+	if includesManual then return ""
 	let files = project.manualTestFilesUnder(dir)
-	if files.count() == 0 'none'
-		return ""
-	end 'none'
+	if files.count() == 0 then return ""
 	var names = ast.StringList.create(0)
 	for file in files 'each'
 		names.push(file.sliceBytes(try dir.byteLength() + 1 otherwise 0, endPos: file.byteLength()).clone())

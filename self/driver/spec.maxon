@@ -205,13 +205,9 @@ type SpecOptions
 	// adds is whether a run that records adds a test of the key that the list does not have: any, unless the run names the
 	// files whose tests it adds (recordOnlyFlag), and then those of the named files alone.
 	function adds(key String) returns bool
-		if recordOnly.count() == 0 'all'
-			return true
-		end 'all'
+		if recordOnly.count() == 0 then return true
 		for file in recordOnly 'files'
-			if hasPrefix(key, prefix: "{file}: ") 'named'
-				return true
-			end 'named'
+			if hasPrefix(key, prefix: "{file}: ") then return true
 		end 'files'
 		return false
 	end 'adds'
@@ -311,17 +307,13 @@ function parseSpec(text String) returns SpecTests
 		end 'trim'
 		let isEmpty = contentEnd == lineStart
 		var first = 0 as Byte
-		if not isEmpty 'firstByte'
-			first = text.byteAt(lineStart)
-		end 'firstByte'
+		if not isEmpty then first = text.byteAt(lineStart)
 		if inFence 'fence'
 			if contentEnd == offsetBy(lineStart, by: fenceMark.byteLength()) and matchesAt(text, at: lineStart, needle: fenceMark) 'close'
 				inFence = false
 				if inTests and reading 'keep'
 					var bodyFinish = bodyStart
-					if lineStart > bodyStart 'body'
-						bodyFinish = lineStart - 1
-					end 'body'
+					if lineStart > bodyStart then bodyFinish = lineStart - 1
 					addFence(current, name: fenceName, start: bodyStart, finish: bodyFinish)
 					if fenceName == sourceFence 'source'
 						current.facilities = facilitiesNamed(text.sliceBytes(bodyStart, endPos: bodyFinish))
@@ -337,14 +329,10 @@ function parseSpec(text String) returns SpecTests
 				tests.push(exchange(current, value: SpecTest.make("")))
 				reading = false
 			end 'ends'
-			if text.sliceBytes(lineStart, endPos: contentEnd) == testsHeading 'tests'
-				inTests = true
-			end 'tests'
+			if text.sliceBytes(lineStart, endPos: contentEnd) == testsHeading then inTests = true
 		end 'heading' else if inTests and first == angleByte and matchesAt(text, at: lineStart, needle: commentPrefix) 'comment'
 			if matchesAt(text, at: lineStart, needle: testMarkerPrefix) 'marker'
-				if reading 'previous'
-					tests.push(exchange(current, value: SpecTest.make("")))
-				end 'previous'
+				if reading then tests.push(exchange(current, value: SpecTest.make("")))
 				current = SpecTest.make(commentText(text.sliceBytes(offsetBy(lineStart, by: testMarkerPrefix.byteLength()), endPos: contentEnd)))
 				current.markerEnd = minCount(offsetBy(lineEnd, by: 1), b: n)
 				reading = true
@@ -354,9 +342,7 @@ function parseSpec(text String) returns SpecTests
 		end 'comment'
 		lineStart = offsetBy(lineEnd, by: 1)
 	end 'lines'
-	if reading 'last'
-		tests.push(current)
-	end 'last'
+	if reading then tests.push(current)
 	return tests
 end 'parseSpec'
 
@@ -375,9 +361,7 @@ function facilitiesNamed(source String) returns ast.StringList
 	let names = ast.facilityTypes()
 	var named = ast.StringList.create(0)
 	for i in 0 upto names.count() 'names'
-		if holdsWord(source, word: names[i]) 'named'
-			named.push(names[i].clone())
-		end 'named'
+		if holdsWord(source, word: names[i]) then named.push(names[i].clone())
 	end 'names'
 	return named
 end 'facilitiesNamed'
@@ -386,18 +370,12 @@ end 'facilitiesNamed'
 function holdsWord(text String, word String) returns bool
 	let length = text.byteLength()
 	let width = word.byteLength()
-	if width == 0 or width > length 'short'
-		return false
-	end 'short'
+	if width == 0 or width > length then return false
 	for at in 0 upto increment(length - width) 'starts'
 		let after = try at + width otherwise length
-		if text.sliceBytes(at, endPos: after) != word 'other'
-			continue 'starts'
-		end 'other'
+		if text.sliceBytes(at, endPos: after) != word then continue 'starts'
 		let before = at == 0 or not isWordByte(text.byteAt(at - 1))
-		if before and (after == length or not isWordByte(text.byteAt(after))) 'whole'
-			return true
-		end 'whole'
+		if before and (after == length or not isWordByte(text.byteAt(after))) then return true
 	end 'starts'
 	return false
 end 'holdsWord'
@@ -449,17 +427,13 @@ end 'addComment'
 // directiveKey is the name a directive comment starts with.
 function directiveKey(directive String) returns String
 	let split = findText(directive, needle: directiveSeparator)
-	if not split.isSome() 'bare'
-		return directive.clone()
-	end 'bare'
+	if not split.isSome() then return directive.clone()
 	return trimSpace(directive.sliceBytes(0, endPos: split.unwrap())).clone()
 end 'directiveKey'
 
 function directiveValue(directive String) returns String
 	let split = findText(directive, needle: directiveSeparator)
-	if not split.isSome() 'bare'
-		return ""
-	end 'bare'
+	if not split.isSome() then return ""
 	return trimSpace(directive.sliceBytes(offsetBy(split.unwrap(), by: 1), endPos: directive.byteLength())).clone()
 end 'directiveValue'
 
@@ -469,9 +443,7 @@ function listsTarget(list String, target String) returns bool
 	let n = list.byteLength()
 	for i in 0 upto offsetBy(n, by: 1) 'scan'
 		if i == n or list.byteAt(i) == commaByte 'cut'
-			if trimSpace(list.sliceBytes(start, endPos: i)) == target 'found'
-				return true
-			end 'found'
+			if trimSpace(list.sliceBytes(start, endPos: i)) == target then return true
 			start = i + 1
 		end 'cut'
 	end 'scan'
@@ -494,9 +466,7 @@ let libraryTierPrefix = "stdlib/"
 // stagedInLibrary is whether a case is compiled in the library tier: in its root, or in a module of it.
 function stagedInLibrary(test SpecTest) returns bool
 	for directive in test.directives 'directives'
-		if directiveKey(directive) == tierDirective and isLibraryTier(directiveValue(directive)) 'tier'
-			return true
-		end 'tier'
+		if directiveKey(directive) == tierDirective and isLibraryTier(directiveValue(directive)) then return true
 	end 'directives'
 	return false
 end 'stagedInLibrary'
@@ -504,9 +474,7 @@ end 'stagedInLibrary'
 // stagedModule is the path of the library module a case is staged in (ast.Module.stagedModule), "" for none or the root.
 function stagedModule(test SpecTest) returns String
 	for directive in test.directives 'directives'
-		if directiveKey(directive) == tierDirective 'tier'
-			return tierModulePath(directiveValue(directive))
-		end 'tier'
+		if directiveKey(directive) == tierDirective then return tierModulePath(directiveValue(directive))
 	end 'directives'
 	return ""
 end 'stagedModule'
@@ -520,13 +488,9 @@ end 'isLibraryTier'
 // tierModulePath is the path of the library module (`stdlib.net.tls`) that the tier `stdlib/<maxon's directory>` stages a case in,
 // or "" for any other tier.
 function tierModulePath(tier String) returns String
-	if not tier.startsWith(libraryTierPrefix) 'other'
-		return ""
-	end 'other'
+	if not tier.startsWith(libraryTierPrefix) then return ""
 	let module = libraryModuleOfDirectory(tier.sliceBytes(libraryTierPrefix.byteLength(), endPos: tier.byteLength()))
-	if module == "" 'unmapped'
-		return ""
-	end 'unmapped'
+	if module == "" then return ""
 	return "{ast.stdlibQualifier}.{module.replace("/", with: ".")}"
 end 'tierModulePath'
 
@@ -537,9 +501,7 @@ let debugInfoDirective = "DebugInfo"
 // buildsDebugInfo is whether the test carries the debugInfoDirective.
 function buildsDebugInfo(test SpecTest) returns bool
 	for i in 0 upto test.directives.count() 'directives'
-		if directiveKey(test.directives[i]) == debugInfoDirective 'named'
-			return true
-		end 'named'
+		if directiveKey(test.directives[i]) == debugInfoDirective then return true
 	end 'directives'
 	return false
 end 'buildsDebugInfo'
@@ -570,36 +532,24 @@ let preemptVariable = "MAXON_PREEMPT"
 // feature of maxon's runtime or of its runner that this compiler does not have yet.
 function directiveSkip(directive String, setsEnvironment bool) returns table.Option with String
 	let key = directiveKey(directive)
-	if key == targetsDirective 'targets'
-		return table.Option.none
-	end 'targets'
+	if key == targetsDirective then return table.Option.none
 	if key == tierDirective 'tier'
-		if isLibraryTier(directiveValue(directive)) 'library'
-			return table.Option.none
-		end 'library'
+		if isLibraryTier(directiveValue(directive)) then return table.Option.none
 		return table.Option.some("stages the program in a module of the library (tier)")
 	end 'tier'
 	if key == procsDirective or key == preemptDirective 'environment'
-		if setsEnvironment 'set'
-			return table.Option.none
-		end 'set'
+		if setsEnvironment then return table.Option.none
 		return table.Option.some("needs cmd/envrun to set the program's environment ({envRunnerFlag}) ({key})")
 	end 'environment'
-	if key == processDirective 'process'
-		return table.Option.none
-	end 'process'
-	if key == runsDirective 'runs'
-		return table.Option.some("needs a run with no other test's program beside it (runs)")
-	end 'runs'
+	if key == processDirective then return table.Option.none
+	if key == runsDirective then return table.Option.some("needs a run with no other test's program beside it (runs)")
 	if key == "network" or key == "stdin" or key == "Args" or key == "env" 'environment'
 		return table.Option.some("needs a runner feature that is not written yet ({key})")
 	end 'environment'
 	if key == "MmTrace" or key == "LogTrace" or key == "AsyncTrace" 'trace'
 		return table.Option.some("needs maxon's memory trace ({key})")
 	end 'trace'
-	if key == debugInfoDirective 'debugInfo'
-		return table.Option.none
-	end 'debugInfo'
+	if key == debugInfoDirective then return table.Option.none
 	return table.Option.some("unknown directive {key}")
 end 'directiveSkip'
 
@@ -621,17 +571,13 @@ end 'environmentOf'
 // fenceBase is the name of a result fence without its target, in small letters; fenceTarget is the target or nothing.
 function fenceBase(name String) returns String
 	let split = findText(name, needle: targetSeparator)
-	if not split.isSome() 'plain'
-		return lowerText(name)
-	end 'plain'
+	if not split.isSome() then return lowerText(name)
 	return lowerText(name.sliceBytes(0, endPos: split.unwrap()))
 end 'fenceBase'
 
 function fenceTarget(name String) returns borrowed String
 	let split = findText(name, needle: targetSeparator)
-	if not split.isSome() 'plain'
-		return name.sliceBytes(0, endPos: 0)
-	end 'plain'
+	if not split.isSome() then return name.sliceBytes(0, endPos: 0)
 	return name.sliceBytes(offsetBy(split.unwrap(), by: 1), endPos: name.byteLength())
 end 'fenceTarget'
 
@@ -642,12 +588,8 @@ end 'isKnownFence'
 // fenceSkip is why a block of the test keeps this runner from running it, or nothing.
 function fenceSkip(fence SpecFence) returns table.Option with String
 	let base = fenceBase(fence.name)
-	if endsWith(base, suffix: traceFences) 'trace'
-		return table.Option.some("needs maxon's memory trace ({base})")
-	end 'trace'
-	if not isKnownFence(base) 'unknown'
-		return table.Option.some("unknown result block {fence.name}")
-	end 'unknown'
+	if endsWith(base, suffix: traceFences) then return table.Option.some("needs maxon's memory trace ({base})")
+	if not isKnownFence(base) then return table.Option.some("unknown result block {fence.name}")
 	return table.Option.none
 end 'fenceSkip'
 
@@ -657,9 +599,7 @@ function targetSkip(test SpecTest, target ast.Target) returns table.Option with 
 	let name = target.name()
 	for i in 0 upto test.facilities.count() 'facilities'
 		let why = ast.missingFacility(test.facilities[i].clone(), system: target.system)
-		if not why.isEmpty() 'missing'
-			return table.Option.some("unsupported on {name}: {why}")
-		end 'missing'
+		if not why.isEmpty() then return table.Option.some("unsupported on {name}: {why}")
 	end 'facilities'
 	for i in 0 upto test.directives.count() 'directives'
 		if directiveKey(test.directives[i]) == targetsDirective and listsTarget(directiveValue(test.directives[i]), target: name) 'excluded'
@@ -668,9 +608,7 @@ function targetSkip(test SpecTest, target ast.Target) returns table.Option with 
 	end 'directives'
 	for i in 0 upto test.fences.count() 'fences'
 		let fenced = fenceTarget(test.fences[i].name)
-		if fenced != "" and fenced != name 'other'
-			return table.Option.some("a result block for the target {fenced}")
-		end 'other'
+		if fenced != "" and fenced != name then return table.Option.some("a result block for the target {fenced}")
 	end 'fences'
 	return table.Option.none
 end 'targetSkip'
@@ -681,13 +619,9 @@ function runTargets(test SpecTest) returns ast.TargetList
 	let known = ast.knownTargets()
 	var runs = ast.TargetList.create(0)
 	for i in 0 upto known.count() 'known'
-		if not targetSkip(test, target: known[i]).isSome() 'runs'
-			runs.push(known[i].clone())
-		end 'runs'
+		if not targetSkip(test, target: known[i]).isSome() then runs.push(known[i].clone())
 	end 'known'
-	if runs.count() == 0 'nowhere'
-		runs.push(known[0].clone())
-	end 'nowhere'
+	if runs.count() == 0 then runs.push(known[0].clone())
 	return runs
 end 'runTargets'
 
@@ -695,24 +629,16 @@ end 'runTargets'
 // skip, a directive or a block that needs more than this compiler has yet (or an environment the runner cannot set, unless
 // setsEnvironment), or a source that stages maxon's own library.
 function skipReasonFor(test SpecTest, text String, target ast.Target, setsEnvironment bool) returns table.Option with String
-	if test.skips.count() > 0 'converted'
-		return table.Option.some(test.skips[0].clone())
-	end 'converted'
+	if test.skips.count() > 0 then return table.Option.some(test.skips[0].clone())
 	let onTarget = targetSkip(test, target: target)
-	if onTarget.isSome() 'target'
-		return onTarget
-	end 'target'
+	if onTarget.isSome() then return onTarget
 	for i in 0 upto test.directives.count() 'directives'
 		let reason = directiveSkip(test.directives[i], setsEnvironment: setsEnvironment)
-		if reason.isSome() 'skipped'
-			return reason
-		end 'skipped'
+		if reason.isSome() then return reason
 	end 'directives'
 	for i in 0 upto test.fences.count() 'fences'
 		let reason = fenceSkip(test.fences[i])
-		if reason.isSome() 'skipped'
-			return reason
-		end 'skipped'
+		if reason.isSome() then return reason
 	end 'fences'
 	if test.hasSource and sourceHasOverlay(text.sliceBytes(test.sourceStart, endPos: test.sourceFinish)) 'overlay'
 		return table.Option.some("stages a stdlib or runtime overlay")
@@ -743,27 +669,21 @@ function resultFence(test SpecTest, base String, target ast.Target) returns tabl
 	var found = false
 	for i in 0 upto test.fences.count() 'fences'
 		if fenceBase(test.fences[i].name) == base 'named'
-			if fenceTarget(test.fences[i].name) == target.name() 'qualified'
-				return table.Option.some(test.fences[i].clone())
-			end 'qualified'
+			if fenceTarget(test.fences[i].name) == target.name() then return table.Option.some(test.fences[i].clone())
 			if not found 'first'
 				best = i
 				found = true
 			end 'first'
 		end 'named'
 	end 'fences'
-	if not found 'none'
-		return table.Option.none
-	end 'none'
+	if not found then return table.Option.none
 	return table.Option.some(test.fences[best].clone())
 end 'resultFence'
 
 // fenceText is the text of the test's result block with that name, or nothing when it has none.
 function fenceText(test SpecTest, text String, base String, target ast.Target) returns table.Option with String
 	let fence = resultFence(test, base: base, target: target)
-	if not fence.isSome() 'none'
-		return table.Option.none
-	end 'none'
+	if not fence.isSome() then return table.Option.none
 	let found = fence.unwrap()
 	return table.Option.some(text.sliceBytes(found.start, endPos: found.finish).clone())
 end 'fenceText'
@@ -851,13 +771,9 @@ end 'nativePath'
 // diagnosticText is the line of a diagnostic as the expectations write it: the file becomes `<fragment>` behind its
 // directory in the block, and a line of a file of a multi-file test becomes the line of the merged block.
 function diagnosticText(e diag.CompileError, sections SourceSections) returns String
-	if not e.located or sections.count() == 0 'unchanged'
-		return e.format()
-	end 'unchanged'
+	if not e.located or sections.count() == 0 then return e.format()
 	let prefix = projectPrefix()
-	if not hasPrefix(e.file, prefix: prefix) 'outside'
-		return e.format()
-	end 'outside'
+	if not hasPrefix(e.file, prefix: prefix) then return e.format()
 	let relative = portablePath(e.file.sliceBytes(prefix.byteLength(), endPos: e.file.byteLength()))
 	for i in 0 upto sections.count() 'sections'
 		if sections[i].name == relative 'found'
@@ -949,9 +865,7 @@ function diagnosticPlaces(text String) returns String
 	for i in 0 upto lines.count() 'lines'
 		let line = lines[i].clone()
 		let codeEnd = offsetBy(errorLinePrefix.byteLength(), by: diagnosticCodeWidth)
-		if not hasPrefix(line, prefix: errorLinePrefix) or line.byteLength() < codeEnd 'notError'
-			continue 'lines'
-		end 'notError'
+		if not hasPrefix(line, prefix: errorLinePrefix) or line.byteLength() < codeEnd then continue 'lines'
 		let head = line.sliceBytes(0, endPos: codeEnd)
 		let placeStart = offsetBy(codeEnd, by: placeEnd.byteLength())
 		if not matchesAt(line, at: codeEnd, needle: placeEnd) 'unplaced'
@@ -1028,16 +942,12 @@ function firstDifference(expected String, actual String) returns String
 end 'firstDifference'
 
 function minCount(a Count, b Count) returns Count
-	if a < b 'less'
-		return a
-	end 'less'
+	if a < b then return a
 	return b
 end 'minCount'
 
 function maxCount(a Count, b Count) returns Count
-	if a > b 'more'
-		return a
-	end 'more'
+	if a > b then return a
 	return b
 end 'maxCount'
 
@@ -1085,12 +995,8 @@ type SpecRun
 		var scopes = ScopeIndex.new()
 		for row in before 'rows'
 			listed.insert(row.key.clone(), value: setMember)
-			if holdsRow(row.scope, target: host) 'held'
-				held.insert(row.key.clone(), value: setMember)
-			end 'held'
-			if row.scope != "" 'scoped'
-				scopes.insert(row.key.clone(), value: row.scope.clone())
-			end 'scoped'
+			if holdsRow(row.scope, target: host) then held.insert(row.key.clone(), value: setMember)
+			if row.scope != "" then scopes.insert(row.key.clone(), value: row.scope.clone())
 		end 'rows'
 		let recordsHere = recordsList(host)
 		return SpecRun{options: options, passed: 0, failed: 0, skipped: 0, reasons: ast.StringList.create(0), counts: CountList.create(0), indexes: ReasonIndex.new(), listed: listed, held: held, host: host, recordsHere: recordsHere, scopes: scopes, keptKeys: ast.StringList.create(0), lost: 0, includesManual: includesManual, byHand: ast.StringList.create(0), listPath: listPath, saved: ast.StringList.create(0), slowest: Slowest.make(slowest), toolRuns: ast.StringList.create(0)}
@@ -1142,9 +1048,7 @@ type SpecRun
 
 	// leftOutReason is how the summary counts a test that leavesOutByList.
 	function leftOutReason(key String) returns String
-		if self.passedBefore(key) 'passed'
-			return passedBeforeReason.clone()
-		end 'passed'
+		if self.passedBefore(key) then return passedBeforeReason.clone()
 		return notScopedElsewhereReason.clone()
 	end 'leftOutReason'
 
@@ -1152,9 +1056,7 @@ type SpecRun
 	// the list skipped so was recorded for another target, and is kept in the list rather than lost.
 	function skippedForTarget(test SpecTest) returns table.Option with String
 		let target = targetNamed(host)
-		if not target.isSome() 'unknown'
-			panic("test: the run is for {host}, which is no target of the compiler")
-		end 'unknown'
+		if not target.isSome() then panic("test: the run is for {host}, which is no target of the compiler")
 		return targetSkip(test, target: target.unwrap())
 	end 'skippedForTarget'
 
@@ -1164,25 +1066,19 @@ type SpecRun
 		passed = offsetBy(passed, by: 1)
 		if listed.has(job.key) or options.adds(job.key) 'kept'
 			keptKeys.push(job.key.clone())
-			if options.record 'recorded'
-				self.recordScope(job)
-			end 'recorded'
+			if options.record then self.recordScope(job)
 		end 'kept'
 		if options.reportsNew() and not held.has(job.key) and (recordsHere or not listed.has(job.key)) 'fresh'
 			print("{newPrefix} {job.key}\n")
 		end 'fresh'
-		if options.verbose 'say'
-			print("PASS {job.key}\n")
-		end 'say'
+		if options.verbose then print("PASS {job.key}\n")
 	end 'notePass'
 
 	// recordScope has the next list hold the scope of a test that this host passed: a new pass is scoped to the host, a scoped row
 	// gains it, and either has no scope once the recording hosts that run the test all have it. An unscoped row stays so, and no
 	// host is ever taken out of a scope.
 	function recordScope(mutates self, job SpecJob)
-		if listed.has(job.key) and not scopes.has(job.key) 'everyTarget'
-			return
-		end 'everyTarget'
+		if listed.has(job.key) and not scopes.has(job.key) then return
 		let scope = scopeAfterPass(scopes.getOr(job.key, fallback: ""), host: host, runs: recordingRuns(job.test))
 		scopes.insert(job.key.clone(), value: scope)
 	end 'recordScope'
@@ -1196,22 +1092,16 @@ type SpecRun
 	// take counts the result of the test of job and prints what the run says of it. A test of the list stays in it unless
 	// the conversion now skips it, which is a change of the language or of the conversion, never a regression.
 	function take(mutates self, job SpecJob, result TestResult)
-		if options.saves() 'save'
-			saved.push(resultLine(job.key, result: result))
-		end 'save'
+		if options.saves() then saved.push(resultLine(job.key, result: result))
 		let inList = listed.has(job.key)
 		let holds = held.has(job.key)
 		if job.listed 'known'
 			self.countSkip(self.leftOutReason(job.key))
-			if inList 'kept'
-				keptKeys.push(job.key.clone())
-			end 'kept'
+			if inList then keptKeys.push(job.key.clone())
 		end 'known' else if result.outcome == TestOutcome.testManual 'byHand'
 			// Left out, and named in the summary: a test of the list stays in it and is not lost.
 			byHand.push(job.key.clone())
-			if inList 'kept'
-				keptKeys.push(job.key.clone())
-			end 'kept'
+			if inList then keptKeys.push(job.key.clone())
 		end 'byHand' else if result.outcome == TestOutcome.testFailed 'failed'
 			failed = offsetBy(failed, by: 1)
 			if holds and options.requirePassed 'lost'
@@ -1219,14 +1109,10 @@ type SpecRun
 			end 'lost' else 'new'
 				print("FAIL {job.key}: {result.detail}\n")
 			end 'new'
-			if inList 'kept'
-				keptKeys.push(job.key.clone())
-			end 'kept'
+			if inList then keptKeys.push(job.key.clone())
 		end 'failed' else if result.outcome == TestOutcome.testUnsupported 'unsupported'
 			self.countSkip(result.detail)
-			if options.verbose 'say'
-				print("SKIP {job.key}: {result.detail}\n")
-			end 'say'
+			if options.verbose then print("SKIP {job.key}: {result.detail}\n")
 			if inList and job.test.skips.count() > 0 'converted'
 				if options.record 'dropped'
 					print("{droppedPrefix} {job.key}: {result.detail}\n")
@@ -1256,16 +1142,10 @@ function finishSpecs(tally SpecRun) returns ExitCode
 	removeTree(specRunDirectory(project.parentDir(tally.listPath)))
 	print("\n")
 	printSummary(tally)
-	if tally.toolRuns.count() > 0 'tools'
-		print("{toolRunsPrefix}{joinWith(tally.toolRuns, separator: "; ")}\n")
-	end 'tools'
+	if tally.toolRuns.count() > 0 then print("{toolRunsPrefix}{joinWith(tally.toolRuns, separator: "; ")}\n")
 	tally.slowest.report()
-	if tally.options.record 'record'
-		writePassedList(tally.listPath, tally: tally)
-	end 'record'
-	if tally.options.saves() 'save'
-		writeResults(tally.options.savePath, lines: tally.saved)
-	end 'save'
+	if tally.options.record then writePassedList(tally.listPath, tally: tally)
+	if tally.options.saves() then writeResults(tally.options.savePath, lines: tally.saved)
 	if tally.options.requirePassed 'required'
 		if tally.lost > 0 'lost'
 			print("{tally.lost} tests of {passedListName} did not pass\n")
@@ -1273,9 +1153,7 @@ function finishSpecs(tally SpecRun) returns ExitCode
 		end 'lost'
 		return 0
 	end 'required'
-	if tally.failed == 0 or tally.options.record 'clean'
-		return 0
-	end 'clean'
+	if tally.failed == 0 or tally.options.record then return 0
 	return diagnosticsExitCode
 end 'finishSpecs'
 
@@ -1296,13 +1174,9 @@ let specRunPrefix = ".spec-run-"
 // variant of the library and options the tests have rather than once for each test. It is nothing when MINIMAXON_CACHE turns
 // the cache off.
 function specCacheDirectory(runDirectory String) returns String
-	if (try Process.environmentVariable(cacheVariable) otherwise "") == cacheOff 'off'
-		return ""
-	end 'off'
+	if (try Process.environmentVariable(cacheVariable) otherwise "") == cacheOff then return ""
 	let dir = project.joinPath(runDirectory, name: specCacheName)
-	if not makeDirectories(dir) 'unmade'
-		return ""
-	end 'unmade'
+	if not makeDirectories(dir) then return ""
 	return dir
 end 'specCacheDirectory'
 
@@ -1354,13 +1228,9 @@ function removeFilledDirectory(directory FilePath, restored bool) returns bool
 	end 'unlistable'
 	var emptied = true
 	for entry in entries 'eachEntry'
-		if not removeEntry(entry, restored: false) 'stays'
-			emptied = false
-		end 'stays'
+		if not removeEntry(entry, restored: false) then emptied = false
 	end 'eachEntry'
-	if not emptied 'somethingInsideStays'
-		return false
-	end 'somethingInsideStays'
+	if not emptied then return false
 	try Directory.delete(directory) otherwise (refusal) 'stays'
 		match refusal 'why'
 			notFound then return true
@@ -1374,9 +1244,7 @@ end 'removeFilledDirectory'
 // removeAfterRestoring is removeEntry of an entry that the system refused (action, why), after its access is given back, or
 // stays when it was given back already or cannot be.
 function removeAfterRestoring(entry FilePath, restored bool, action String, why String) returns bool
-	if restored 'tried'
-		return stays(entry, action: action, why: why)
-	end 'tried'
+	if restored then return stays(entry, action: action, why: why)
 	if not restoreAccess(entry) 'unrestored'
 		return stays(entry, action: action, why: "{why}, and its access could not be given back")
 	end 'unrestored'
@@ -1435,18 +1303,14 @@ function printSummary(tally SpecRun)
 		manual = ", {tally.byHand.count()} manual, left out: {joinWith(tally.byHand, separator: ", ")}"
 	end 'byHand'
 	print("{tally.passed} passed, {tally.failed} failed, {tally.skipped} skipped{manual}\n")
-	if tally.skipped == 0 'none'
-		return
-	end 'none'
+	if tally.skipped == 0 then return
 	var order = CountList.create(0)
 	for i in 0 upto tally.reasons.count() 'each'
 		var at = order.count()
 		order.push(i)
 		while at > 0 'sift'
 			let before = at - 1
-			if not skipsBefore(tally, a: order[at], b: order[before]) 'ordered'
-				break 'sift'
-			end 'ordered'
+			if not skipsBefore(tally, a: order[at], b: order[before]) then break 'sift'
 			let moved = order[at]
 			order[at] = order[before]
 			order[before] = moved
@@ -1464,16 +1328,12 @@ function printSummary(tally SpecRun)
 			restReasons = restReasons + 1
 		end 'rest'
 	end 'reasons'
-	if restReasons > 0 'others'
-		print("{rest}  {restReasons} other reasons (--verbose lists them)\n")
-	end 'others'
+	if restReasons > 0 then print("{rest}  {restReasons} other reasons (--verbose lists them)\n")
 end 'printSummary'
 
 // skipsBefore is whether the reason a stands before the reason b: it has more tests, or as many and the lesser name.
 function skipsBefore(tally SpecRun, a Count, b Count) returns bool
-	if tally.counts[a] != tally.counts[b] 'counts'
-		return tally.counts[a] > tally.counts[b]
-	end 'counts'
+	if tally.counts[a] != tally.counts[b] then return tally.counts[a] > tally.counts[b]
 	return diag.stringLess(tally.reasons[a], b: tally.reasons[b])
 end 'skipsBefore'
 
@@ -1484,12 +1344,8 @@ function isSpecPath(path String) returns bool
 		let listed = try Directory.list(try FilePath.from(path) otherwise return false) otherwise return false
 		var holdsSpec = false
 		for i in 0 upto listed.count() 'entries'
-			if endsWith(listed[i].toString(), suffix: sourceExtension) 'source'
-				return false
-			end 'source'
-			if endsWith(listed[i].toString(), suffix: specExtension) 'spec'
-				holdsSpec = true
-			end 'spec'
+			if endsWith(listed[i].toString(), suffix: sourceExtension) then return false
+			if endsWith(listed[i].toString(), suffix: specExtension) then holdsSpec = true
 		end 'entries'
 		return holdsSpec
 	end 'directory'
@@ -1511,9 +1367,7 @@ function specFiles(path String) returns ast.StringList
 	let listed = try Directory.list(try FilePath.from(path) otherwise panic("test: {path} is not a path")) otherwise panic("test: cannot read {path}")
 	for i in 0 upto listed.count() 'entries'
 		let name = project.lastComponent(listed[i].toString()).clone()
-		if endsWith(name, suffix: specExtension) 'spec'
-			files.push(project.joinPath(path, name: name))
-		end 'spec'
+		if endsWith(name, suffix: specExtension) then files.push(project.joinPath(path, name: name))
 	end 'entries'
 	project.sortStrings(files)
 	return files
@@ -1576,12 +1430,8 @@ function runSpecs(path String, options SpecOptions, compiling CorpusOptions, wid
 	end 'files'
 	if options.replays() 'replayed'
 		let refusal = replayRefusal(jobs, kept: kept)
-		if refusal.isSome() 'refused'
-			return refusedReplay(refusal.unwrap())
-		end 'refused'
-		if leavesNoneToRun(jobs) 'replayedAll'
-			return takenWithoutRun(tally, jobs: jobs)
-		end 'replayedAll'
+		if refusal.isSome() then return refusedReplay(refusal.unwrap())
+		if leavesNoneToRun(jobs) then return takenWithoutRun(tally, jobs: jobs)
 	end 'replayed'
 	let directory = specRunDirectory(root)
 	let made = try FilePath.from(directory) otherwise panic("test: the run's directory {directory} is not a path")
@@ -1621,9 +1471,7 @@ end 'refusedReplay'
 // leavesNoneToRun is whether the run gives every test its result without compiling it.
 function leavesNoneToRun(jobs Jobs) returns bool
 	for job in jobs 'each'
-		if not isLeftOut(job) 'runs'
-			return false
-		end 'runs'
+		if not isLeftOut(job) then return false
 	end 'each'
 	return true
 end 'leavesNoneToRun'
@@ -1679,12 +1527,8 @@ end 'fileStem'
 // A run that only compiles stops there (compiledOnly).
 function stageSpecTest(shared SharedRuntime, host SharedRuntime, job SpecJob, file SpecFile, index Count, exe String, options CorpusOptions) returns Staged
 	let reason = skipReasonFor(job.test, text: file.text, target: options.target, setsEnvironment: options.envRunner != "")
-	if reason.isSome() 'skipped'
-		return Staged.done(Finished.make(TestResult.unsupported(reason.unwrap())))
-	end 'skipped'
-	if not job.test.hasSource 'noSource'
-		return Staged.done(Finished.make(TestResult.failed("the test has no maxon block")))
-	end 'noSource'
+	if reason.isSome() then return Staged.done(Finished.make(TestResult.unsupported(reason.unwrap())))
+	if not job.test.hasSource then return Staged.done(Finished.make(TestResult.failed("the test has no maxon block")))
 	let source = file.text.sliceBytes(job.test.sourceStart, endPos: job.test.sourceFinish)
 	let sections = splitSections(source)
 	var errs = diag.ErrorList.create(0)
@@ -1692,28 +1536,20 @@ function stageSpecTest(shared SharedRuntime, host SharedRuntime, job SpecJob, fi
 	let compiled = compileSpecSource(shared, exe: exe, test: job.test, source: source, sections: sections, verifies: options.verifiesIr, keepsLowered: interprets, errs: errs)
 	let checked = checkSpecTest(job.test, text: file.text, stem: file.stem, errs: errs, sections: sections)
 	if options.compilesOnly 'compiledOnly'
-		if buildsDebugInfo(job.test) and errs.count() == 0 'sidecar'
-			discardSidecar(exe)
-		end 'sidecar'
+		if buildsDebugInfo(job.test) and errs.count() == 0 then discardSidecar(exe)
 		let built = errs.count() == 0
-		if not checked.isSome() 'compiled'
-			return doneBuilt(TestResult.passed(), exe: exe, built: built)
-		end 'compiled'
+		if not checked.isSome() then return doneBuilt(TestResult.passed(), exe: exe, built: built)
 		let result = checked.unwrap()
 		if result.outcome == TestOutcome.testFailed 'failed'
 			return compiledOnlyFailure(host, test: job.test, file: file, exe: exe, built: built, source: source, sections: sections, failure: result, options: options)
 		end 'failed'
 		return doneBuilt(result, exe: exe, built: built)
 	end 'compiledOnly'
-	if checked.isSome() 'checked'
-		return doneBuilt(checked.unwrap(), exe: exe, built: errs.count() == 0)
-	end 'checked'
+	if checked.isSome() then return doneBuilt(checked.unwrap(), exe: exe, built: errs.count() == 0)
 	if buildsDebugInfo(job.test) 'sidecar'
 		let fault = sidecarWalkFault(exe)
 		discardSidecar(exe)
-		if fault.isSome() 'unwalkable'
-			return doneBuilt(TestResult.failed(fault.unwrap()), exe: exe, built: true)
-		end 'unwalkable'
+		if fault.isSome() then return doneBuilt(TestResult.failed(fault.unwrap()), exe: exe, built: true)
 	end 'sidecar'
 	return Staged.needsRun(PendingRun.spec(SpecPending.make(index, exe: exe.clone(), test: job.test.clone(), file: job.file, compiled: compiled, interprets: interprets)))
 end 'stageSpecTest'
@@ -1737,9 +1573,7 @@ function compiledOnlyFailure(host SharedRuntime, test SpecTest, file SpecFile, e
 	var errs = diag.ErrorList.create(0)
 	_ = compileSpecSource(host, exe: exe, test: test, source: source, sections: sections, verifies: false, keepsLowered: false, errs: errs)
 	let hostBuilt = errs.count() == 0
-	if buildsDebugInfo(test) and hostBuilt 'sidecar'
-		discardSidecar(exe)
-	end 'sidecar'
+	if buildsDebugInfo(test) and hostBuilt then discardSidecar(exe)
 	let checked = checkSpecTest(test, text: file.text, stem: file.stem, errs: errs, sections: sections)
 	if checked.isSome() and checked.unwrap().outcome == TestOutcome.testFailed 'hostFails'
 		return doneBuilt(TestResult.unsupported(hostFailsReason), exe: exe, built: built or hostBuilt)
@@ -1780,12 +1614,8 @@ function compileSpecSource(shared SharedRuntime, exe String, test SpecTest, sour
 	end 'single' else 'project'
 		compiled = compileFilesWith(shared, path: projectRoot, files: sectionFiles(sections), output: exe, options: options, errs: errs)
 	end 'project'
-	if not keepsLowered 'dropped'
-		return CompiledProgram.nothing()
-	end 'dropped'
-	if options.sharesLibrary 'library'
-		return shared.withLibraryFunctions(compiled)
-	end 'library'
+	if not keepsLowered then return CompiledProgram.nothing()
+	if options.sharesLibrary then return shared.withLibraryFunctions(compiled)
 	return compiled
 end 'compileSpecSource'
 
@@ -1794,9 +1624,7 @@ end 'compileSpecSource'
 function expectedCodes(test SpecTest, text String) returns ast.StringList
 	var codes = ast.StringList.create(0)
 	let expected = fenceText(test, text: text, base: compilerErrorFence, target: hostTarget())
-	if not expected.isSome() 'none'
-		return codes
-	end 'none'
+	if not expected.isSome() then return codes
 	let lines = splitLines(trimSpace(expected.unwrap()))
 	let codeEnd = offsetBy(errorLinePrefix.byteLength(), by: diagnosticCodeWidth)
 	for i in 0 upto lines.count() 'lines'
@@ -1811,9 +1639,7 @@ end 'expectedCodes'
 // expects no compile error.
 function expectedFirstCode(test SpecTest, text String) returns table.Option with String
 	let codes = expectedCodes(test, text: text)
-	if codes.count() == 0 'none'
-		return table.Option.none
-	end 'none'
+	if codes.count() == 0 then return table.Option.none
 	return table.Option.some(codes[0].clone())
 end 'expectedFirstCode'
 
@@ -1848,9 +1674,7 @@ function checkSpecError(test SpecTest, expected String, stem String, errs diag.E
 	end 'moved'
 	actual = diagnosticPlaces(actual)
 	wanted = diagnosticPlaces(wanted)
-	if placesAgree(wanted, actual: actual) 'same'
-		return TestResult.passed()
-	end 'same'
+	if placesAgree(wanted, actual: actual) then return TestResult.passed()
 	return TestResult.failed("wrong compile error: {firstDifference(wanted, actual: actual)}")
 end 'checkSpecError'
 
@@ -1859,13 +1683,9 @@ end 'checkSpecError'
 function placesAgree(wanted String, actual String) returns bool
 	let want = splitLines(wanted)
 	let got = splitLines(actual)
-	if want.count() != got.count() 'count'
-		return false
-	end 'count'
+	if want.count() != got.count() then return false
 	for i in 0 upto want.count() 'each'
-		if want[i] != got[i] and not hasPrefix(got[i], prefix: "{want[i]}{placeEnd}") 'differs'
-			return false
-		end 'differs'
+		if want[i] != got[i] and not hasPrefix(got[i], prefix: "{want[i]}{placeEnd}") then return false
 	end 'each'
 	return true
 end 'placesAgree'
@@ -1879,9 +1699,7 @@ function joinWith(texts ast.StringList, separator String) returns String
 	var out = ByteArray.create(0)
 	var first = true
 	for text in texts 'each'
-		if not first 'separator'
-			out.append(separator.toByteArray())
-		end 'separator'
+		if not first then out.append(separator.toByteArray())
 		first = false
 		out.append(text.toByteArray())
 	end 'each'
@@ -1905,9 +1723,7 @@ end 'startsSlowTool'
 
 // specRunDeadlineMs is how long the executable of the test may run.
 function specRunDeadlineMs(test SpecTest) returns Count
-	if startsSlowTool(test) 'slow'
-		return slowToolDeadlineMs
-	end 'slow'
+	if startsSlowTool(test) then return slowToolDeadlineMs
 	return testRunDeadlineMs
 end 'specRunDeadlineMs'
 
@@ -1927,9 +1743,7 @@ function checkSpecOutput(test SpecTest, text String, out CollectedOutput, target
 	let exitText = fenceText(test, text: text, base: exitFence, target: target)
 	if exitText.isSome() 'pinned'
 		let parsed = parseCount(trimSpace(exitText.unwrap()))
-		if not parsed.isSome() 'malformed'
-			return TestResult.failed("the exitcode block is not a number")
-		end 'malformed'
+		if not parsed.isSome() then return TestResult.failed("the exitcode block is not a number")
 		let want = parsed.unwrap()
 		if want != (code as Count) 'differs'
 			if code >= signBit 'crash'
@@ -1939,9 +1753,7 @@ function checkSpecOutput(test SpecTest, text String, out CollectedOutput, target
 		end 'differs'
 	end 'pinned'
 	let stdoutResult = checkStream(test, text: text, base: stdoutFence, target: target, actual: withoutCarriageReturns(out.stdout, loneToo: false))
-	if stdoutResult.outcome == TestOutcome.testFailed 'stdout'
-		return stdoutResult
-	end 'stdout'
+	if stdoutResult.outcome == TestOutcome.testFailed then return stdoutResult
 	return checkStderr(test, text: text, target: target, actual: withoutCarriageReturns(out.stderr, loneToo: false))
 end 'checkSpecOutput'
 
@@ -1984,16 +1796,12 @@ end 'withoutBacktrace'
 function checkStream(test SpecTest, text String, base String, target ast.Target, actual String) returns TestResult
 	let block = fenceText(test, text: text, base: base, target: target)
 	var wanted = ""
-	if block.isSome() 'pinned'
-		wanted = trimSpace(block.unwrap()).clone()
-	end 'pinned'
+	if block.isSome() then wanted = trimSpace(block.unwrap()).clone()
 	return compareStream(base, wanted: wanted, actual: actual)
 end 'checkStream'
 
 function compareStream(base String, wanted String, actual String) returns TestResult
 	let got = trimSpace(actual)
-	if got == wanted 'same'
-		return TestResult.passed()
-	end 'same'
+	if got == wanted then return TestResult.passed()
 	return TestResult.failed("wrong {base}: {firstDifference(wanted, actual: got)}")
 end 'compareStream'

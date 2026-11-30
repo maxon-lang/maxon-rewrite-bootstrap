@@ -11,9 +11,7 @@ end 'ErrorLocation'
 // findFileIndex is the index of the file that holds offset.
 export function findFileIndex(files FileSpanList, offset diag.U32) returns Count
 	let n = files.count()
-	if n <= 1 'one'
-		return 0 as Count
-	end 'one'
+	if n <= 1 then return 0 as Count
 	var lo = 0 as Count
 	var hi = n
 	while lo < hi 'bs'
@@ -24,9 +22,7 @@ export function findFileIndex(files FileSpanList, offset diag.U32) returns Count
 			hi = mid
 		end 'gt'
 	end 'bs'
-	if lo == 0 'first'
-		return 0 as Count
-	end 'first'
+	if lo == 0 then return 0 as Count
 	return lo - 1
 end 'findFileIndex'
 
@@ -36,9 +32,7 @@ end 'findFileIndex'
 // file of the module has text.
 export function beforeLastNewlineOfFirstFile(p Project, modID diag.ModuleID) returns table.Option with diag.U32
 	for candidate in p.modules 'modules'
-		if candidate.id != modID 'other'
-			continue 'modules'
-		end 'other'
+		if candidate.id != modID then continue 'modules'
 		for file in candidate.files 'files'
 			if file.endOff > file.start 'text'
 				let before = (file.endOff as Count) - 1
@@ -53,17 +47,13 @@ end 'beforeLastNewlineOfFirstFile'
 // declaresName is whether the module of the id declares something under the name, in any of its files.
 export function declaresName(p Project, modID diag.ModuleID, name String) returns bool
 	for candidate in p.modules 'modules'
-		if candidate.id == modID 'hit'
-			return candidate.names.has(name)
-		end 'hit'
+		if candidate.id == modID then return candidate.names.has(name)
 	end 'modules'
 	panic("positions: no module has the id {modID}")
 end 'declaresName'
 
 export function locateTextOffset(text String, files FileSpanList, offset diag.U32) returns ErrorLocation
-	if files.count() == 0 'synth'
-		return ErrorLocation.make("<stdlib>", line: 0 as Count, col: 0 as Count)
-	end 'synth'
+	if files.count() == 0 then return ErrorLocation.make("<stdlib>", line: 0 as Count, col: 0 as Count)
 	return locateInFile(text, files: files, file: findFileIndex(files, offset: offset), offset: offset)
 end 'locateTextOffset'
 
@@ -74,15 +64,9 @@ export function locateInFile(text String, files FileSpanList, file Count, offset
 	let beginPos = files[file].start as Count
 	var endPos = files[file].endOff as Count
 	let textLen = text.byteLength()
-	if endPos > textLen 'clampText'
-		endPos = textLen
-	end 'clampText'
-	if target < beginPos 'clampLo'
-		target = beginPos
-	end 'clampLo'
-	if target > endPos 'clampHi'
-		target = endPos
-	end 'clampHi'
+	if endPos > textLen then endPos = textLen
+	if target < beginPos then target = beginPos
+	if target > endPos then target = endPos
 	// The line is the last whose start is at or before target; the first starts at beginPos.
 	var lo = 0 as Count
 	var hi = files[file].lineStarts.count()
@@ -119,22 +103,16 @@ export function fileNameOf(path String) returns borrowed String
 	while at > 0 'back'
 		let before = at - 1
 		let c = path.byteAt(before)
-		if c == backslashByte or c == slashByte 'separator'
-			break 'back'
-		end 'separator'
+		if c == backslashByte or c == slashByte then break 'back'
 		at = before
 	end 'back'
 	return path.sliceBytes(at, endPos: path.byteLength())
 end 'fileNameOf'
 
 export function locateSite(mods ModuleList, site diag.Site) returns ErrorLocation
-	if site.module < 0 'std'
-		return ErrorLocation.make("<stdlib>", line: 0 as Count, col: 0 as Count)
-	end 'std'
+	if site.module < 0 then return ErrorLocation.make("<stdlib>", line: 0 as Count, col: 0 as Count)
 	let idx = site.module as Count
-	if idx >= mods.count() 'oob'
-		return ErrorLocation.make("<unknown>", line: 0 as Count, col: 0 as Count)
-	end 'oob'
+	if idx >= mods.count() then return ErrorLocation.make("<unknown>", line: 0 as Count, col: 0 as Count)
 	return locateModuleOffset(mods[idx], offset: site.offset)
 end 'locateSite'
 
@@ -143,15 +121,11 @@ end 'locateSite'
 // (`chacha` for stdlib.crypto.chacha) where no other module of the library ends its path so, and by the whole path below the
 // library's root (`crypto.chacha`) where one does (README, "Modules").
 export function qualifierOf(mods ModuleList, m Module) returns String
-	if m.isQualifierRoot() 'root'
-		return rootQualifier
-	end 'root'
+	if m.isQualifierRoot() then return rootQualifier
 	if m.isLibrary 'library'
 		let path = libraryPathOf(m)
 		let leaf = leafOf(path)
-		if libraryClashes(mods, leaf: leaf) 'clash'
-			return path
-		end 'clash'
+		if libraryClashes(mods, leaf: leaf) then return path
 		return leaf
 	end 'library'
 	return m.path.clone()
@@ -160,9 +134,7 @@ end 'qualifierOf'
 // libraryPathOf is the path of a module of the standard library below the library's root: `crypto.chacha` for the module
 // stdlib.crypto.chacha, which names the module wherever a qualified name may. The root's is `export`, as it is named.
 export function libraryPathOf(m Module) returns String
-	if m.isQualifierRoot() 'root'
-		return rootQualifier
-	end 'root'
+	if m.isQualifierRoot() then return rootQualifier
 	let skip = try stdlibQualifier.byteLength() + 1 otherwise panic("positions: a library path past memory")
 	return m.path.sliceBytes(skip, endPos: m.path.byteLength()).clone()
 end 'libraryPathOf'
@@ -172,9 +144,7 @@ export function leafOf(path String) returns String
 	var i = path.byteLength()
 	while i > 0 'back'
 		i = i - 1
-		if path.byteAt(i) == 46 'dot'
-			return path.sliceBytes(i + 1, endPos: path.byteLength()).clone()
-		end 'dot'
+		if path.byteAt(i) == 46 then return path.sliceBytes(i + 1, endPos: path.byteLength()).clone()
 	end 'back'
 	return path.clone()
 end 'leafOf'
@@ -182,9 +152,7 @@ end 'leafOf'
 // libraryClashes is whether more than one module of the library ends its path with the name leaf.
 function libraryClashes(mods ModuleList, leaf String) returns bool
 	for candidate in mods 'modules'
-		if candidate.isLibrary and candidate.isQualifierRoot() 'root'
-			return candidate.leaves.clashes(leaf)
-		end 'root'
+		if candidate.isLibrary and candidate.isQualifierRoot() then return candidate.leaves.clashes(leaf)
 	end 'modules'
 	return false
 end 'libraryClashes'
@@ -204,13 +172,9 @@ end 'libraryPathsEnding'
 // sameTier is whether the module candidate of mods is named from the module m by a qualified name: a module of the standard
 // library names only the library's, and a program's module only the program's.
 function sameTier(mods ModuleList, candidate Module, m diag.ModuleID) returns bool
-	if m == diag.stdlibID or modIndex(m) >= mods.count() 'unplaced'
-		return not candidate.isLibrary
-	end 'unplaced'
+	if m == diag.stdlibID or modIndex(m) >= mods.count() then return not candidate.isLibrary
 	for named in mods 'modules'
-		if named.id == m 'hit'
-			return candidate.isLibrary == named.isLibrary
-		end 'hit'
+		if named.id == m then return candidate.isLibrary == named.isLibrary
 	end 'modules'
 	panic("positions: no module has the id {m}")
 end 'sameTier'
@@ -246,9 +210,7 @@ export function owningModule(mods ModuleList, m diag.ModuleID, name String) retu
 	var qualifier = ""
 	var rootDeclares = false
 	for candidate in mods 'modules'
-		if candidate.id == m or not sameTier(mods, candidate: candidate, m: m) 'self'
-			continue 'modules'
-		end 'self'
+		if candidate.id == m or not sameTier(mods, candidate: candidate, m: m) then continue 'modules'
 		if candidate.isQualifierRoot() 'root'
 			rootDeclares = candidate.names.has(name)
 			continue 'modules'
@@ -258,15 +220,9 @@ export function owningModule(mods ModuleList, m diag.ModuleID, name String) retu
 			qualifier = qualifierOf(mods, m: candidate)
 		end 'other'
 	end 'modules'
-	if rootDeclares 'root'
-		return NameOwner.of(rootQualifier)
-	end 'root'
-	if found == 0 'none'
-		return NameOwner.none()
-	end 'none'
-	if found == 1 'one'
-		return NameOwner.of(qualifier)
-	end 'one'
+	if rootDeclares then return NameOwner.of(rootQualifier)
+	if found == 0 then return NameOwner.none()
+	if found == 1 then return NameOwner.of(qualifier)
 	return NameOwner.ambiguous()
 end 'owningModule'
 
@@ -277,9 +233,7 @@ export let fixKindQualify = "qualify"
 // another module, and is no fix when it could mean more than one or none.
 function qualifyFix(mods ModuleList, e diag.CompileError) returns diag.Fix
 	let owner = owningModule(mods, m: e.site.module, name: e.unqualified)
-	if not owner.declared or owner.qualifier == "" 'unplaced'
-		return diag.Fix.none()
-	end 'unplaced'
+	if not owner.declared or owner.qualifier == "" then return diag.Fix.none()
 	var edits = diag.FixEdits.create(0)
 	edits.push(diag.FixEdit.insert(e.site.module, at: e.unqualifiedAt, text: "{owner.qualifier}."))
 	return diag.Fix.make(fixKindQualify, edits: edits)
@@ -288,23 +242,17 @@ end 'qualifyFix'
 // qualifyHint is how to name the declarations of the bare name that an error did not find that other modules declare, or
 // "" if none does: another module's declarations are always qualified.
 function qualifyHint(mods ModuleList, e diag.CompileError) returns String
-	if e.unqualified == "" 'none'
-		return ""
-	end 'none'
+	if e.unqualified == "" then return ""
 	var spellings = StringList.create(0)
 	for candidate in mods 'each'
 		if candidate.names.has(e.unqualified) and candidate.id != e.site.module and sameTier(mods, candidate: candidate, m: e.site.module) 'declared'
 			spellings.push("'{qualifierOf(mods, m: candidate)}.{e.unqualified}'")
 		end 'declared'
 	end 'each'
-	if spellings.count() == 0 'noOther'
-		return ""
-	end 'noOther'
+	if spellings.count() == 0 then return ""
 	var buf = ByteArray.create(0)
 	for i in 0 upto spellings.count() 'join'
-		if i > 0 'sep'
-			buf.append(" or ".toByteArray())
-		end 'sep'
+		if i > 0 then buf.append(" or ".toByteArray())
 		buf.append(spellings[i].toByteArray())
 	end 'join'
 	return ": a declaration of another module is named with its module, as {String.from(buf)}"
@@ -322,12 +270,8 @@ export function hiddenElsewhere(mods ModuleList, e diag.CompileError) returns St
 	let from = modIndex(m)
 	var why = ""
 	for i in 0 upto mods.count() 'each'
-		if i == from or mods[i].isLibrary 'self'
-			continue 'each'
-		end 'self'
-		if not mods[i].names.has(e.unqualified) 'undeclared'
-			continue 'each'
-		end 'undeclared'
+		if i == from or mods[i].isLibrary then continue 'each'
+		if not mods[i].names.has(e.unqualified) then continue 'each'
 		let level = levelOf(mods[i], name: e.unqualified)
 		if declaresConstant(mods[i], name: e.unqualified) or isVisible(level, owner: mods[i].id, ownerPath: mods[i].path, from: m, fromPath: mods[from].path) 'reached'
 			return ""
@@ -357,9 +301,7 @@ function levelOf(module Module, name String) returns Visibility
 end 'levelOf'
 
 export function locateError(mods ModuleList, mutates e diag.CompileError)
-	if e.located 'already'
-		return
-	end 'already'
+	if e.located then return
 	let hidden = hiddenElsewhere(mods, e: e)
 	if hidden != "" 'hidden'
 		e.code = diag.errNotExported
@@ -368,18 +310,14 @@ export function locateError(mods ModuleList, mutates e diag.CompileError)
 		e.unqualified = ""
 	end 'hidden'
 	e.message = "{e.message}{qualifyHint(mods, e: e)}"
-	if e.unqualified != "" and not e.fix.isSome() 'bare'
-		e.fix = qualifyFix(mods, e: e)
-	end 'bare'
+	if e.unqualified != "" and not e.fix.isSome() then e.fix = qualifyFix(mods, e: e)
 	e.unqualified = ""
 	let loc = locateSite(mods, site: e.site)
 	e.file = loc.file
 	e.line = loc.line
 	e.col = loc.col
 	e.located = true
-	if not locateFix(mods, fix: e.fix) 'unplaced'
-		e.fix = diag.Fix.none()
-	end 'unplaced'
+	if not locateFix(mods, fix: e.fix) then e.fix = diag.Fix.none()
 end 'locateError'
 
 // locateFix places each edit of a fix in its file, and is false when one lies in no file of the program, which a tool cannot
@@ -387,13 +325,9 @@ end 'locateError'
 function locateFix(mods ModuleList, mutates fix diag.Fix) returns bool
 	for i in 0 upto fix.edits.count() 'edits'
 		let module = fix.edits[i].module
-		if module < 0 or module as Count >= mods.count() 'outside'
-			return false
-		end 'outside'
+		if module < 0 or module as Count >= mods.count() then return false
 		let m = module as Count
-		if mods[m].files.count() == 0 'synthetic'
-			return false
-		end 'synthetic'
+		if mods[m].files.count() == 0 then return false
 		let file = findFileIndex(mods[m].files, offset: fix.edits[i].begin)
 		let start = mods[m].files[file].start as Count
 		fix.edits[i].file = mods[m].files[file].path.clone()

@@ -162,9 +162,7 @@ end 'builtinOf'
 // indexType is the type of what goes between the brackets: a position, for an array.
 function indexType(p ast.Project, mutates ms ast.ModuleState, bt ast.TypeID) returns ast.TypeID
 	let kind = ast.typeKind(ms.types, reads: p.types, t: bt)
-	if kind == ast.TypeKind.builtinArray 'array'
-		return p.builtins.countTy
-	end 'array'
+	if kind == ast.TypeKind.builtinArray then return p.builtins.countTy
 	panic("lower: {ast.typeName(ms.types, reads: p.types, t: bt)} has no elements to index")
 end 'indexType'
 
@@ -172,9 +170,7 @@ end 'indexType'
 function elementType(p ast.Project, ms ast.ModuleState, bt ast.TypeID) returns ast.TypeID
 	let kind = ast.typeKind(ms.types, reads: p.types, t: bt)
 	let args = ast.typeArgsOf(ms.types, reads: p.types, t: bt)
-	if kind == ast.TypeKind.builtinArray 'one'
-		return args[0]
-	end 'one'
+	if kind == ast.TypeKind.builtinArray then return args[0]
 	panic("lower: {ast.typeName(ms.types, reads: p.types, t: bt)} has no elements")
 end 'elementType'
 
@@ -299,9 +295,7 @@ function lowerCollectionLit(mutates l Lowerer, p ast.Project, mutates ms ast.Mod
 	let site = siteOf(l, p: p, node: e)
 	let elemsRef = ast.collectionLitExprElemsRef(p.modules[l.mi].tree, id: e)
 	let valuesRef = ast.collectionLitExprValuesRef(p.modules[l.mi].tree, id: e)
-	if p.modules[l.mi].tree.listLen(valuesRef) > 0 'map'
-		return lowerMapLiteral(l, p: p, ms: ms, e: e, ty: ty)
-	end 'map'
+	if p.modules[l.mi].tree.listLen(valuesRef) > 0 then return lowerMapLiteral(l, p: p, ms: ms, e: e, ty: ty)
 	let box = arrayOf(l, p: p, ms: ms, site: site, t: ty)
 	let collection = arrayNew(l, p: p, ms: ms, box: box)
 	reserveLiteral(l, p: p, ms: ms, box: box, arr: collection, count: p.modules[l.mi].tree.listLen(elemsRef))
@@ -335,20 +329,14 @@ end 'visitFromExpr'
 // lowerIntrinsic lowers a call of a built-in method into the runtime entries of its primitive.
 function lowerIntrinsic(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite) returns Reg
 	let op = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.info.fn).intrinsic
-	if ownsOperands(op) 'owns'
-		return intrinsicCall(l, p: p, ms: ms, op: op, c: c, recv: noReg, args: RegList.create(0))
-	end 'owns'
+	if ownsOperands(op) then return intrinsicCall(l, p: p, ms: ms, op: op, c: c, recv: noReg, args: RegList.create(0))
 	let mark = l.pending.count()
 	var recv = noReg
-	if c.receiver != 0 'receiver'
-		recv = lowerRead(l, p: p, ms: ms, e: c.receiver)
-	end 'receiver'
+	if c.receiver != 0 then recv = lowerRead(l, p: p, ms: ms, e: c.receiver)
 	let base = l.args.count()
 	// An array keeps the words of a value held in place that it consumes itself, so its primitives take the words' address.
 	var collection = c.node
-	if c.receiver != 0 'receiver'
-		collection = c.receiver
-	end 'receiver'
+	if c.receiver != 0 then collection = c.receiver
 	let onArray = isArray(l, p: p, ms: ms, collection: exprType(p, module: l.module, node: collection))
 	for i in 0 upto c.ordered.count() 'each'
 		if c.ordered[i] == 0 'defaulted'
@@ -515,12 +503,8 @@ function hasZero(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
 	if kind == ast.TypeKind.intRange 'range'
 		return ast.typeEntry(ms.types, reads: p.types, t: t).minVal.le(ast.I128.zero()) and ast.I128.zero().le(ast.typeEntry(ms.types, reads: p.types, t: t).maxVal)
 	end 'range'
-	if kind == ast.TypeKind.floatRange 'float'
-		return ast.floatRangeHolds(ms.types, reads: p.types, t: t, bits: 0)
-	end 'float'
-	if kind == ast.TypeKind.enumTy 'enum'
-		return ast.enumZeroIsFirstCase(ms.types, reads: p.types, t: t)
-	end 'enum'
+	if kind == ast.TypeKind.floatRange then return ast.floatRangeHolds(ms.types, reads: p.types, t: t, bits: 0)
+	if kind == ast.TypeKind.enumTy then return ast.enumZeroIsFirstCase(ms.types, reads: p.types, t: t)
 	return kind == ast.TypeKind.primBool
 end 'hasZero'
 

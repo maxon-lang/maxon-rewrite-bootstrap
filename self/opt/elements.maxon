@@ -52,9 +52,7 @@ export type ElementSlots
 				any = true
 			end 'kept'
 		end 'loops'
-		if any 'edited'
-			editor.finish(f)
-		end 'edited'
+		if any then editor.finish(f)
 		return any
 	end 'promote'
 
@@ -67,22 +65,16 @@ export type ElementSlots
 		accesses.clear()
 		data = ir.noReg
 		shift = 0
-		if preheaderOf(f, l: l, analysis: analysis, facts: facts) == noPreheader 'entered'
-			return false
-		end 'entered'
+		if preheaderOf(f, l: l, analysis: analysis, facts: facts) == noPreheader then return false
 		ir.resetCounts(noMoves, n: analysis.flow.segCount())
 		let must = mustRunSeg(l, analysis: analysis, facts: facts, movedLoop: noMoves, movedFail: noMoves)
 		for m in facts.memberStart[l] upto facts.memberStart[plusOne(l)] 'members'
 			let s = facts.member[m]
 			let inner = facts.headerOf[s]
-			if inner != ir.noLoop and loopIndex(inner) != l 'inner'
-				return false
-			end 'inner'
+			if inner != ir.noLoop and loopIndex(inner) != l then return false
 			let runs = analysis.flow.dominates(s, b: must)
 			for k in analysis.flow.segFirst[s] upto analysis.flow.segEnd[s] 'instrs'
-				if ir.failTarget(f.instrs[k]) != ir.noBlock 'fails'
-					return false
-				end 'fails'
+				if ir.failTarget(f.instrs[k]) != ir.noBlock then return false
 				let op = f.instrs[k].op
 				if op == ir.Opcode.opElemAt 'read'
 					if not self.access(f, k: k, at: ir.elemAtData(f.instrs[k]), i: ir.elemAtIndex(f.instrs[k]), sh: ir.elemAtShift(f.instrs[k]), value: f.instrs[k].dst, store: false, runs: runs, l: l, analysis: analysis, facts: facts) 'other'
@@ -107,16 +99,12 @@ export type ElementSlots
 					quiet or
 					clobber gives false
 				end 'motion'
-				if not fits 'seen'
-					return false
-				end 'seen'
+				if not fits then return false
 			end 'instrs'
 		end 'members'
 		var stores = false
 		for i in 0 upto index.count() 'elements'
-			if not mustRun[i] 'mayNotRun'
-				return false
-			end 'mayNotRun'
+			if not mustRun[i] then return false
 			stores = stores or written[i]
 		end 'elements'
 		return stores
@@ -144,9 +132,7 @@ export type ElementSlots
 			end 'same'
 		end 'known'
 		if e == index.count() 'new'
-			if index.count() == maxPromotedElements 'many'
-				return false
-			end 'many'
+			if index.count() == maxPromotedElements then return false
 			index.push(n)
 			slot.push(0)
 			written.push(false)
@@ -167,12 +153,8 @@ export type ElementSlots
 		for e in analysis.flow.predStart[head] upto analysis.flow.predStart[plusOne(head)] 'preds'
 			let p = analysis.flow.pred[e]
 			if analysis.flow.reached[p] and not facts.loops.holds(l, node: p) 'entering'
-				if found != noPreheader 'second'
-					return noPreheader
-				end 'second'
-				if f.blocks[analysis.flow.segBlock[p]].term.kind != ir.TermKind.termJump 'branches'
-					return noPreheader
-				end 'branches'
+				if found != noPreheader then return noPreheader
+				if f.blocks[analysis.flow.segBlock[p]].term.kind != ir.TermKind.termJump then return noPreheader
 				found = plusOne(analysis.flow.segBlock[p])
 			end 'entering'
 		end 'preds'
@@ -220,9 +202,7 @@ export type ElementSlots
 		var any = false
 		for i in 0 upto editor.edges.out.count() 'edges'
 			let t = ir.blockIndex(editor.edges.out[i])
-			if facts.loops.holds(l, node: analysis.flow.segBase[t]) 'inside'
-				continue 'edges'
-			end 'inside'
+			if facts.loops.holds(l, node: analysis.flow.segBase[t]) then continue 'edges'
 			params.clear()
 			let out = editor.addBlock(f, before: t, params: params, start: 0, count: 0, t: ir.newJumpWith(editor.edges.out[i], argsStart: ir.indexOf(editor.edges.argsStart[i]), argsCount: ir.indexOf(editor.edges.argsCount[i])))
 			for e in 0 upto index.count() 'elements'
@@ -240,9 +220,7 @@ export type ElementSlots
 			editor.edges.argsCount[i] = 0
 			any = true
 		end 'edges'
-		if any 'exits'
-			editor.storeEdges(f, b: b)
-		end 'exits'
+		if any then editor.storeEdges(f, b: b)
 	end 'writeBackOnExits'
 end 'ElementSlots'
 

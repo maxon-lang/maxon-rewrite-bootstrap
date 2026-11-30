@@ -22,12 +22,8 @@ end 'capped'
 // scaled is a * b for two counts that are not negative, capped. mulWide takes only operands that a word holds, and a
 // count of nested loops can pass that.
 function scaled(a ast.I128, b ast.I128) returns ast.I128
-	if a.isZero() or b.isZero() 'zero'
-		return ast.I128.zero()
-	end 'zero'
-	if a.hi != 0 or b.hi != 0 'wide'
-		return pastEveryWord()
-	end 'wide'
+	if a.isZero() or b.isZero() then return ast.I128.zero()
+	if a.hi != 0 or b.hi != 0 then return pastEveryWord()
 	let product = try a.lo * b.lo otherwise return pastEveryWord()
 	return ast.I128.fromCount(product)
 end 'scaled'
@@ -36,9 +32,7 @@ end 'scaled'
 // the operands where the loop is entered.
 function tripBound(from Span, upper Span, inclusive bool) returns ast.I128
 	var trips = upper.hi.sub(from.lo)
-	if inclusive 'inclusive'
-		trips = trips.add(ast.I128.one())
-	end 'inclusive'
+	if inclusive then trips = trips.add(ast.I128.one())
 	return capped(ast.maxI128(trips, b: ast.I128.zero()))
 end 'tripBound'
 
@@ -61,9 +55,7 @@ function rangeBoundOf(r Ranges, local Count) returns table.Option with Span
 	var i = r.bounds.count()
 	while i > 0 'bounds'
 		i = i - 1
-		if r.bounds[i].local == local 'found'
-			return table.Option.some(r.bounds[i].span.clone())
-		end 'found'
+		if r.bounds[i].local == local then return table.Option.some(r.bounds[i].span.clone())
 	end 'bounds'
 	return table.Option.none
 end 'rangeBoundOf'
@@ -77,9 +69,7 @@ function rangeBind(mutates r Ranges, p ast.Project, ms ast.ModuleState, local Co
 		none then break
 	end 'outer'
 	let t = typeSpan(ms.types, reads: p.types, t: r.typing.locals[localAt(r, slot: local) as Count].ty)
-	if b.lo.lt(t.lo) and b.hi.gt(t.hi) 'noMore'
-		return
-	end 'noMore'
+	if b.lo.lt(t.lo) and b.hi.gt(t.hi) then return
 	r.bounds.push(AccBound.make(local, span: b.clone()))
 	let st = r.st
 	r.states.list[st].spans[local] = b.clamp(t)
@@ -88,9 +78,7 @@ end 'rangeBind'
 // tighterBound is a bound within the one an enclosing loop gave, when the two meet at all.
 function tighterBound(bound Span, outer Span) returns Span
 	let tighter = Span.make(ast.maxI128(bound.lo, b: outer.lo), hi: ast.minI128(bound.hi, b: outer.hi))
-	if tighter.isEmpty() 'apart'
-		return bound.clone()
-	end 'apart'
+	if tighter.isEmpty() then return bound.clone()
 	return tighter
 end 'tighterBound'
 
@@ -126,9 +114,7 @@ function accumulationOf(r Ranges, p ast.Project, ms ast.ModuleState, place Place
 	end 'notLocal'
 	let op = ast.binaryExprOp(ms.tree(), id: sum)
 	let subtract = op == "-"
-	if op != "+" and not subtract 'notSum'
-		return table.Option.none
-	end 'notSum'
+	if op != "+" and not subtract then return table.Option.none
 	if namesPlace(r, p: p, ms: ms, e: ast.binaryExprL(ms.tree(), id: sum), place: place) 'left'
 		return table.Option.some(Accumulation.make(place.clone(), sum: sum, subtract: subtract, eIsLeft: false))
 	end 'left'
@@ -211,9 +197,7 @@ type LoopProbe
 	// record notes an accumulator statement that moves its local by a value of the span e.
 	function record(mutates self, a Accumulation, e Span)
 		var delta = e.clone()
-		if a.subtract 'subtract'
-			delta = Span.make(e.hi.neg(), hi: e.lo.neg())
-		end 'subtract'
+		if a.subtract then delta = Span.make(e.hi.neg(), hi: e.lo.neg())
 		let local = a.place.root
 		accumulated[local].statements = try accumulated[local].statements + 1 otherwise panic("ranges: too many accumulator statements")
 		let raise = capped(accumulated[local].raise.add(scaled(times, b: ast.maxI128(delta.hi, b: ast.I128.zero()))))
@@ -231,18 +215,14 @@ end 'LoopProbe'
 // rangeScaleTimes makes the code of a loop run as often as its trips say inside the probed body, and gives what to
 // restore.
 function rangeScaleTimes(mutates r Ranges, trips ast.I128) returns ast.I128
-	if not r.probing 'real'
-		return ast.I128.zero()
-	end 'real'
+	if not r.probing then return ast.I128.zero()
 	let outer = r.probe.times.clone()
 	r.probe.times = scaled(outer, b: trips)
 	return outer
 end 'rangeScaleTimes'
 
 function rangeRestoreTimes(mutates r Ranges, outer ast.I128)
-	if r.probing 'probed'
-		r.probe.times = outer.clone()
-	end 'probed'
+	if r.probing then r.probe.times = outer.clone()
 end 'rangeRestoreTimes'
 
 // Candidate is an accumulator that a loop may bound, by its slot, with the span it has where the loop is entered.
@@ -329,9 +309,7 @@ end 'scanStmt'
 // noteCandidate lists an accumulator the first time a statement changes it, with its span in the current state.
 function noteCandidate(r Ranges, local Count, mutates found CandidateList)
 	for i in 0 upto found.count() 'seen'
-		if found[i].local == local 'again'
-			return
-		end 'again'
+		if found[i].local == local then return
 	end 'seen'
 	found.push(Candidate.make(local, entry: r.states.list[r.st].spans[local].clone()))
 end 'noteCandidate'
@@ -340,9 +318,7 @@ end 'noteCandidate'
 // inside a probe, which does not bound anything, and none where the code cannot run.
 function rangeCandidates(r Ranges, p ast.Project, ms ast.ModuleState, body diag.U32) returns CandidateList
 	var found = CandidateList.create(0)
-	if r.probing or r.fn == ast.noFunc or isDead(r, s: r.st) 'none'
-		return found
-	end 'none'
+	if r.probing or r.fn == ast.noFunc or isDead(r, s: r.st) then return found
 	scanBlock(r, p: p, ms: ms, body: body, found: found)
 	return found
 end 'rangeCandidates'
@@ -352,19 +328,13 @@ end 'rangeCandidates'
 function rangeLoopHead(mutates r Ranges, p ast.Project, ms ast.ModuleState, s ast.NodeID, from Span, upper Span, trips ast.I128)
 	let cands = rangeCandidates(r, p: p, ms: ms, body: ast.forStmtBodyRef(ms.tree(), id: s))
 	rangeLoopTop(r, p: p, ms: ms, s: s)
-	if cands.count() == 0 'none'
-		return
-	end 'none'
+	if cands.count() == 0 then return
 	rangeProbeLoop(r, p: p, ms: ms, s: s, from: from, upper: upper)
-	if r.probe.opaque 'opaque'
-		return
-	end 'opaque'
+	if r.probe.opaque then return
 	for i in 0 upto cands.count() 'each'
 		let local = cands[i].local
 		let statements = r.probe.accumulated[local].statements
-		if statements == 0 or statements != r.probe.accumulated[local].writes 'other'
-			continue 'each'
-		end 'other'
+		if statements == 0 or statements != r.probe.accumulated[local].writes then continue 'each'
 		let lo = cands[i].entry.lo.sub(scaled(trips, b: r.probe.accumulated[local].lower))
 		let hi = cands[i].entry.hi.add(scaled(trips, b: r.probe.accumulated[local].raise))
 		rangeBind(r, p: p, ms: ms, local: local, bound: Span.make(lo, hi: hi))

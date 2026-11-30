@@ -112,9 +112,7 @@ end 'fuzzFlagValue'
 // fuzzNumber is the number a flag's value writes, or a usage error.
 function fuzzNumber(text String, flag String) returns table.Option with Count
 	let number = parseSeed(text)
-	if not number.isSome() 'invalid'
-		printError("{flag} takes a number\n")
-	end 'invalid'
+	if not number.isSome() then printError("{flag} takes a number\n")
 	return number
 end 'fuzzNumber'
 
@@ -122,34 +120,22 @@ end 'fuzzNumber'
 // of the generator the options choose.
 function libraryText(options FuzzOptions) returns table.Option with String
 	let selfDir = project.nearestDirectory(selfDirName)
-	if not selfDir.isSome() 'missing'
-		return table.Option.none
-	end 'missing'
+	if not selfDir.isSome() then return table.Option.none
 	let fuzzDir = project.joinPath(selfDir.unwrap(), name: fuzzDirName)
 	return project.readTextFile(project.joinPath(fuzzDir, name: libraryFileOf(options)))
 end 'libraryText'
 
 function libraryFileOf(options FuzzOptions) returns String
-	if options.proofs 'proofs'
-		return proofsLibraryFileName.clone()
-	end 'proofs'
-	if options.services 'services'
-		return servicesProgramFileName.clone()
-	end 'services'
-	if options.concurrent 'concurrent'
-		return concurrentLibraryFileName.clone()
-	end 'concurrent'
+	if options.proofs then return proofsLibraryFileName.clone()
+	if options.services then return servicesProgramFileName.clone()
+	if options.concurrent then return concurrentLibraryFileName.clone()
 	return libraryFileName.clone()
 end 'libraryFileOf'
 
 // generatedProgram is the program of a seed, from the generator the options choose.
 function generatedProgram(options FuzzOptions, seed Count, library String) returns fuzz.GeneratedProgram
-	if options.proofs 'proofs'
-		return fuzz.generateProof(seed, library: library)
-	end 'proofs'
-	if options.concurrent 'concurrent'
-		return fuzz.generateConcurrent(seed, library: library)
-	end 'concurrent'
+	if options.proofs then return fuzz.generateProof(seed, library: library)
+	if options.concurrent then return fuzz.generateConcurrent(seed, library: library)
 	return fuzz.generate(seed, library: library)
 end 'generatedProgram'
 
@@ -190,22 +176,16 @@ function readFuzzOptions(args CommandNames) returns table.Option with FuzzOption
 		let keep = fuzzFlagValue(args[i], prefix: fuzzKeepFlag)
 		if seed.isSome() 'seed'
 			let number = fuzzNumber(seed.unwrap(), flag: "--seed")
-			if not number.isSome() 'invalid'
-				return table.Option.none
-			end 'invalid'
+			if not number.isSome() then return table.Option.none
 			options.first = number.unwrap()
 		end 'seed' else if count.isSome() 'count'
 			let number = fuzzNumber(count.unwrap(), flag: "--count")
-			if not number.isSome() 'invalid'
-				return table.Option.none
-			end 'invalid'
+			if not number.isSome() then return table.Option.none
 			options.count = number.unwrap()
 			counted = true
 		end 'count' else if schedules.isSome() 'schedules'
 			let number = fuzzNumber(schedules.unwrap(), flag: "--schedules")
-			if not number.isSome() 'invalid'
-				return table.Option.none
-			end 'invalid'
+			if not number.isSome() then return table.Option.none
 			options.schedules = number.unwrap()
 			scheduled = true
 		end 'schedules' else if keep.isSome() 'keep'
@@ -227,18 +207,10 @@ function readFuzzOptions(args CommandNames) returns table.Option with FuzzOption
 			return table.Option.none
 		end 'unknown'
 	end 'args'
-	if options.services and not counted 'everyGraph'
-		options.count = everyGraph
-	end 'everyGraph'
-	if options.concurrent and not scheduled 'everySchedule'
-		options.schedules = concurrentScheduleSeeds
-	end 'everySchedule'
-	if options.services and not scheduled 'eachTurn'
-		options.schedules = laneScheduleSeeds
-	end 'eachTurn'
-	if options.proofs and options.keep == "" 'kept'
-		options.keep = ast.temporaryPath(proofsKeepDirName)
-	end 'kept'
+	if options.services and not counted then options.count = everyGraph
+	if options.concurrent and not scheduled then options.schedules = concurrentScheduleSeeds
+	if options.services and not scheduled then options.schedules = laneScheduleSeeds
+	if options.proofs and options.keep == "" then options.keep = ast.temporaryPath(proofsKeepDirName)
 	return table.Option.some(options)
 end 'readFuzzOptions'
 
@@ -262,12 +234,8 @@ function fuzzCommand(args CommandNames) returns ExitCode
 		print(generatedProgram(options, seed: options.first, library: library).source)
 		return 0
 	end 'dump'
-	if options.services 'services'
-		return servicesLane(options, program: library)
-	end 'services'
-	if options.worker 'worker'
-		return fuzzWorker(options, library: library)
-	end 'worker'
+	if options.services then return servicesLane(options, program: library)
+	if options.worker then return fuzzWorker(options, library: library)
 	return fuzzSupervisor(options)
 end 'fuzzCommand'
 
@@ -330,9 +298,7 @@ function runLoaded(mutates p ast.Project, schedules Count, mutates outcome Gener
 		outcome.rejectedCode = errs[0].code.clone()
 		outcome.rejectedText = joinErrors(errs)
 		for i in 0 upto errs.count() 'each'
-			if isSyntaxCode(errs[i].code) 'syntax'
-				outcome.syntaxFail = true
-			end 'syntax'
+			if isSyntaxCode(errs[i].code) then outcome.syntaxFail = true
 		end 'each'
 		return
 	end 'rejected'
@@ -378,9 +344,7 @@ end 'NativeCheck'
 // less of main's output first than the interpreter did, since a behaviour runs beside main: one output must be the start
 // of the other.
 function compareNative(shared SharedRuntime, source String, outcome GeneratedRun, scheduleIndependent bool) returns NativeCheck
-	if outcome.behaviours > 0 and not scheduleIndependent 'scheduleDependent'
-		return NativeCheck.agreed(false)
-	end 'scheduleDependent'
+	if outcome.behaviours > 0 and not scheduleIndependent then return NativeCheck.agreed(false)
 	let exe = temporaryExecutable("fuzz.maxon", suffix: executableExtension(hostTarget()))
 	var options = Options.new()
 	options.countAllocations = true
@@ -388,22 +352,16 @@ function compareNative(shared SharedRuntime, source String, outcome GeneratedRun
 	var errs = diag.ErrorList.create(0)
 	_ = compileSourceWith(shared, path: generatedPath, text: source, output: exe, options: options, errs: errs)
 	diag.sortErrors(errs)
-	if errs.count() > 0 'failed'
-		return NativeCheck.differs("the program did not compile: {joinErrors(errs)}", ran: false)
-	end 'failed'
+	if errs.count() > 0 then return NativeCheck.differs("the program did not compile: {joinErrors(errs)}", ran: false)
 	let exePath = try FilePath.from(exe) otherwise return NativeCheck.differs("{exe} is not a path", ran: false)
 	var runs = 1 as Count
-	if outcome.behaviours > 0 or outcome.everySchedule 'scheduled'
-		runs = nativeBehaviourRuns
-	end 'scheduled'
+	if outcome.behaviours > 0 or outcome.everySchedule then runs = nativeBehaviourRuns
 	for run in 0 upto runs 'runs'
 		let out = try Subprocess.run(Executable.path(exePath.clone()), arguments: CommandNames.create(0)) otherwise return NativeCheck.differs("cannot run {exe}", ran: false)
 		let check = compareRun(out, outcome: outcome)
 		if check.mismatch != "" 'mismatch'
 			try File.delete(exePath) otherwise panic("fuzz: cannot delete {exe}")
-			if runs == 1 'once'
-				return check
-			end 'once'
+			if runs == 1 then return check
 			return NativeCheck.differs("run {run + 1} of {runs}, {workerCountText()}: {check.mismatch}", ran: true)
 		end 'mismatch'
 	end 'runs'
@@ -420,9 +378,7 @@ function compareRun(out CollectedOutput, outcome GeneratedRun) returns NativeChe
 	if out.exitCode() != outcome.exitCode 'exit'
 		return NativeCheck.differs("exit code {out.exitCode()} against {outcome.exitCode}, standard error: {out.stderr}", ran: true)
 	end 'exit'
-	if out.stdout == outcome.stdout 'same'
-		return NativeCheck.agreed(true)
-	end 'same'
+	if out.stdout == outcome.stdout then return NativeCheck.agreed(true)
 	let trappedBeside = outcome.behaviours > 0 and outcome.exitCode != 0
 	if trappedBeside and (hasPrefix(out.stdout, prefix: outcome.stdout) or hasPrefix(outcome.stdout, prefix: out.stdout)) 'cutShort'
 		return NativeCheck.agreed(true)
@@ -432,9 +388,7 @@ end 'compareRun'
 
 // keepSource saves a program in the directory, when there is one, to look at it later.
 function keepSource(dir String, name String, source String)
-	if dir == "" 'nowhere'
-		return
-	end 'nowhere'
+	if dir == "" then return
 	let dirPath = try FilePath.from(dir) otherwise return
 	_ = Directory.create(dirPath)
 	let file = try FilePath.from(project.joinPath(dir, name: name)) otherwise return
@@ -519,15 +473,11 @@ type FuzzTally
 	// add takes in the counts of a worker's line, which says whether it was one.
 	function add(mutates self, tallyLine String) returns bool
 		let words = splitWords(tallyLine)
-		if words.count() < tallyWords or words[0] != "tally" 'other'
-			return false
-		end 'other'
+		if words.count() < tallyWords or words[0] != "tally" then return false
 		var numbers = FuzzCounts.create(0)
 		for i in 1 upto tallyWords 'numbers'
 			let n = parseSeed(words[i])
-			if not n.isSome() 'invalid'
-				return false
-			end 'invalid'
+			if not n.isSome() then return false
 			numbers.push(n.unwrap())
 		end 'numbers'
 		// The count of planted shapes is the last number.
@@ -549,9 +499,7 @@ type FuzzTally
 				let at = split.unwrap()
 				let code = words[i].sliceBytes(0, endPos: at)
 				let count = parseSeed(words[i].sliceBytes(try at + 1 otherwise panic("fuzz: a colon past memory"), endPos: words[i].byteLength()))
-				if count.isSome() 'counted'
-					self.reject(code, programs: count.unwrap())
-				end 'counted'
+				if count.isSome() then self.reject(code, programs: count.unwrap())
 			end 'pair'
 		end 'codes'
 		return true
@@ -565,15 +513,11 @@ function splitWords(text String) returns ast.StringList
 	let n = text.byteLength()
 	for i in 0 upto n 'bytes'
 		if text.byteAt(i) == spaceByte 'cut'
-			if i > start 'word'
-				words.push(text.sliceBytes(start, endPos: i).clone())
-			end 'word'
+			if i > start then words.push(text.sliceBytes(start, endPos: i).clone())
 			start = i + 1
 		end 'cut'
 	end 'bytes'
-	if n > start 'last'
-		words.push(text.sliceBytes(start, endPos: n).clone())
-	end 'last'
+	if n > start then words.push(text.sliceBytes(start, endPos: n).clone())
 	return words
 end 'splitWords'
 
@@ -604,9 +548,7 @@ end 'fixedProgram'
 // proofLibraries is the library that the fixes of a --proofs run share, prepared once: the first target's, which is the one a
 // program of one file is checked for. Another run has none to prepare.
 function proofLibraries(options FuzzOptions) returns FixLibraries
-	if not options.proofs 'none'
-		return noFixLibraries()
-	end 'none'
+	if not options.proofs then return noFixLibraries()
 	var needed = Flags.create(0)
 	let known = ast.knownTargets()
 	for i in 0 upto known.count() 'targets'
@@ -618,9 +560,7 @@ end 'proofLibraries'
 // nativeRuntime is the runtime that executables of generated programs link with, which only a run with --native makes, since
 // checking and compiling it is what no other run needs.
 function nativeRuntime(options FuzzOptions) returns SharedRuntime
-	if options.native 'native'
-		return prepareSharedRuntime(hostTarget())
-	end 'native'
+	if options.native then return prepareSharedRuntime(hostTarget())
 	return SharedRuntime.none()
 end 'nativeRuntime'
 
@@ -642,13 +582,9 @@ function plantedRefusal(generated fuzz.GeneratedProgram) returns String
 	_ = checkLoaded(p, goal: Goal.checked, makesProgram: true, errs: errs)
 	ast.locateAllErrors(p.modules, errs: errs)
 	for e in errs 'errors'
-		if isOwnershipCode(e.code) and e.line >= generated.plantFirst and e.line <= generated.plantLast 'refused'
-			return ""
-		end 'refused'
+		if isOwnershipCode(e.code) and e.line >= generated.plantFirst and e.line <= generated.plantLast then return ""
 	end 'errors'
-	if errs.count() == 0 'accepted'
-		return "it accepted it"
-	end 'accepted'
+	if errs.count() == 0 then return "it accepted it"
 	diag.sortErrors(errs)
 	return "it refused it otherwise: {joinErrors(errs)}"
 end 'plantedRefusal'
@@ -666,9 +602,7 @@ function fuzzWorker(options FuzzOptions, library String) returns ExitCode
 		print("{workerMarker}{seed}\n")
 		let generated = generatedProgram(options, seed: seed, library: library)
 		var source = generated.source.clone()
-		if options.proofs 'proofs'
-			source = fixedProgram(source, libraries: libraries, only: table.Option.none)
-		end 'proofs'
+		if options.proofs then source = fixedProgram(source, libraries: libraries, only: table.Option.none)
 		var outcome = runGenerated(source, schedules: options.schedules, everySchedule: options.concurrent)
 		if outcome.rejected and outcome.rejectedCode == diag.errNeedlessTry 'needless'
 			// The generator writes a try on every piece of arithmetic, which the analysis may prove cannot fail; what it is
@@ -697,9 +631,7 @@ function fuzzWorker(options FuzzOptions, library String) returns ExitCode
 			keepSource(options.keep, name: "timeout{seed}.maxon", source: source)
 		end 'timedOut' else 'accepted'
 			tally.accepted = try tally.accepted + 1 otherwise panic("fuzz: more programs than memory")
-			if options.proofs 'counted'
-				tally.countAccesses(fuzz.proofAccessTally(source))
-			end 'counted'
+			if options.proofs then tally.countAccesses(fuzz.proofAccessTally(source))
 			if outcome.exitCode != 0 'trapped'
 				tally.trapped = try tally.trapped + 1 otherwise panic("fuzz: more programs than memory")
 			end 'trapped'
@@ -743,12 +675,8 @@ function fuzzSupervisor(options FuzzOptions) returns ExitCode
 	while first < last 'chunks'
 		let room = last - first
 		var size = programsPerWorker
-		if room < size 'short'
-			size = room
-		end 'short'
-		if not runChunk(options, first: first, count: size, tally: tally) 'aborted'
-			return usageExitCode
-		end 'aborted'
+		if room < size then size = room
+		if not runChunk(options, first: first, count: size, tally: tally) then return usageExitCode
 		first = try first + size otherwise panic("fuzz: the seeds pass the largest number")
 	end 'chunks'
 	return fuzzSummary(tally, options: options)
@@ -762,18 +690,10 @@ function workerArguments(options FuzzOptions, first Count, count Count) returns 
 	args.push("{fuzzSeedFlag}{first}")
 	args.push("{fuzzCountFlag}{count}")
 	args.push("{fuzzSchedulesFlag}{options.schedules}")
-	if options.keep != "" 'keep'
-		args.push("{fuzzKeepFlag}{options.keep}")
-	end 'keep'
-	if options.native 'native'
-		args.push(fuzzNativeFlag)
-	end 'native'
-	if options.proofs 'proofs'
-		args.push(fuzzProofsFlag)
-	end 'proofs'
-	if options.concurrent 'concurrent'
-		args.push(fuzzConcurrentFlag)
-	end 'concurrent'
+	if options.keep != "" then args.push("{fuzzKeepFlag}{options.keep}")
+	if options.native then args.push(fuzzNativeFlag)
+	if options.proofs then args.push(fuzzProofsFlag)
+	if options.concurrent then args.push(fuzzConcurrentFlag)
 	return args
 end 'workerArguments'
 
@@ -781,9 +701,7 @@ end 'workerArguments'
 // internal compiler error in the program of its last marker: that program is a failure, and the seeds before it and after it are run
 // by other workers. It says whether it could go on.
 function runChunk(options FuzzOptions, first Count, count Count, mutates tally FuzzTally) returns bool
-	if count == 0 'none'
-		return true
-	end 'none'
+	if count == 0 then return true
 	let exe = try Process.executablePath() otherwise panic("fuzz: the compiler's own path is unavailable")
 	let result = try Subprocess.run(Executable.path(exe.clone()), arguments: workerArguments(options, first: first, count: count)) otherwise panic("fuzz: cannot start a worker")
 	var counted = false
@@ -809,22 +727,16 @@ function runChunk(options FuzzOptions, first Count, count Count, mutates tally F
 			end 'echo'
 		end 'line'
 	end 'bytes'
-	if counted 'done'
-		return true
-	end 'done'
+	if counted then return true
 	if not started 'unstarted'
 		printError("fuzz: a worker ended before its first program: {result.stderr}")
 		return false
 	end 'unstarted'
 	// The seeds before the one that failed ran with no trouble, and run the same again.
 	let before = try current - first otherwise panic("fuzz: a worker's marker is before its chunk")
-	if not runChunk(options, first: first, count: before, tally: tally) 'beforeAborted'
-		return false
-	end 'beforeAborted'
+	if not runChunk(options, first: first, count: before, tally: tally) then return false
 	let found = libraryText(options)
-	if not found.isSome() 'noLibrary'
-		return false
-	end 'noLibrary'
+	if not found.isSome() then return false
 	let source = generatedProgram(options, seed: current, library: found.unwrap()).source.clone()
 	fail(tally, options: options, seed: current, source: source, message: "internal compiler error: {trimSpace(result.stderr)}")
 	let after = try (first + count) - (current + 1) otherwise panic("fuzz: a worker's marker is after its chunk")

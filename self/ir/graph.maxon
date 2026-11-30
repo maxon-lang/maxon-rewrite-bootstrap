@@ -91,9 +91,7 @@ export function graphDominators(predStart Array with Count, pred Array with Coun
 			var best = 0 as Count
 			for e in predStart[s] upto predStart[plusOne(s)] 'preds'
 				let q = pred[e]
-				if not walk.solved[q] 'unsolved'
-					continue 'preds'
-				end 'unsolved'
+				if not walk.solved[q] then continue 'preds'
 				if not found 'first'
 					best = q
 					found = true
@@ -179,9 +177,7 @@ export type GraphLoops
 		resetCounts(walk.stamp, n: nodes)
 		for i in 0 upto order.count() 'headers'
 			let head = order[i]
-			if not walk.isHeader[head] 'body'
-				continue 'headers'
-			end 'body'
+			if not walk.isHeader[head] then continue 'headers'
 			let loop = header.count()
 			let mark = plusOne(loop)
 			header.push(head)
@@ -220,9 +216,7 @@ export type GraphLoops
 		var l = loopOf[node]
 		while l != noLoop 'up'
 			let at = l as Count
-			if at == loop 'found'
-				return true
-			end 'found'
+			if at == loop then return true
 			l = parent[at]
 		end 'up'
 		return false
