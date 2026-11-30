@@ -1,0 +1,22 @@
+// A typealias of a generic instance in a type's body carries no brand, as in maxon: a value of one fits a place declared
+// through another of the same instance.
+typealias Integer = int(i64.min to i64.max)
+
+type Box
+	typealias Items = Array with Integer
+	typealias Others = Array with Integer
+
+	static function count(xs Others) returns Count
+		return xs.count()
+	end 'count'
+
+	static function countItems() returns Count
+		let items = Items.create(0)
+		return count(items)
+	end 'countItems'
+end 'Box'
+
+function main() returns ExitCode
+	print("{Box.countItems()}\n")
+	return 0
+end 'main'

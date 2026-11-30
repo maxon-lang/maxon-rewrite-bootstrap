@@ -4303,11 +4303,16 @@ What carries one: a parameter, a field, a payload and a result as declared, a lo
 payload, a `Self` result as its receiver (or the typealias of its static call), a `Self` parameter (`equals`' operand, the
 right side of `==`) as its receiver, and a cast as its target. A literal, an instance written out, a call of a function that
 declares no typealias and a merge of values of no brand carry none, and fit any brand; any value fits a place of no brand. A
-`var` of no brand takes the brand of its first branded store and keeps it, and `return` re-brands as it converts. Only the
-check knows brands (`ast.Brand`, the handle of the typealias's declaration): the type table, the IR, the instance table and
-the code see the instance. A typealias in the body of a type or an extension gives no brand, and neither do the elements of
-an instance (`Array with Xs`'s elements, read in a loop or stored by `push`), a buffer view or a function value's parameters:
-not yet.
+`var` of no brand takes the brand of its first branded store and keeps it; where that first store is of another `var` of no
+brand yet, it takes the brand that `var` settles on, settled at the end of the function in the order of the first stores (a
+`var` whose source is the one being settled takes the brand of its own first branded store). `return` re-brands as it
+converts. The elements of a typealias written through another, `typealias Rows = Array with Row`, are `Row`s: a `for`'s
+variable over a `Rows` and what `push` and `set` store into one carry that brand, which the typealias records in declare
+(`ast.ModuleTables.elemBrands`), since brands share the instance. A view of a value (`xs.managed`) carries the view of its
+brand, which only a view through the same typealias meets. A call of a `let` bound to a named function takes that
+function's parameters' brands, and a method meets an interface's requirement only where the brands both declare agree
+(`E3016`). Only the check knows brands (`ast.Brand`, the handle of the typealias's declaration): the type table, the IR, the
+instance table and the code see the instance. A typealias in the body of a type or an extension gives no brand, as in maxon.
 
 **What a closure captures.** A closure's body is a function of its own that sees the variables around it by capturing them when the closure is made. A closure
 never copies what it captures on its own:
