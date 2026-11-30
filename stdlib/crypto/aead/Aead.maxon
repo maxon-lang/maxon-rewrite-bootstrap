@@ -30,6 +30,7 @@ public interface Aead requires service
 	function sealInPlace(mutates buffer ByteArray, from ElementIndex, until ElementIndex, nonce ByteArray, additionalData ByteArray) throws AeadError
 		requires from <= until
 		requires until <= buffer.count() - aeadTagBytes
+
 	/// Takes `buffer`'s bytes from `from` to `until` as a ciphertext followed by its 16-byte tag and
 	/// decrypts the ciphertext where it is, in one pass with the tag's hash: the plaintext is left in the
 	/// bytes from `from` to `until` - 16, and the 16 bytes of the tag are unspecified. A tag that does not
