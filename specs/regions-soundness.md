@@ -833,6 +833,7 @@ error E3200: <fragment>:19:22: 'live.clone()' is used as mutable; freeze a copy:
 ```
 
 <!-- test: a-function-value-clone-of-a-capturing-closure-is-not-a-fresh-copy -->
+<!-- skip: language difference: a function value that borrows does not stand for a type parameter, so a clone of a closure that borrows what it captures, given to a coroutine, is refused for the borrow it holds before the promise it ties (README, Where it differs from Maxon: A function value that borrows does not stand for a type parameter) -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 `measure.clone()` holds the same closure, which captured the caller's `counter`, so the coroutine started over it still holds the caller's data and its promise is tied.

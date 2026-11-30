@@ -2963,6 +2963,8 @@ first-class-functions.md: error.a-static-read-at-module-scope-is-not-a-function-
 first-class-functions.md: error.a-static-requirement-called-as-a-statement-through-a-type-parameter
 first-class-functions.md: error.a-static-requirement-called-as-a-statement-through-a-type-parameter-beside-a-top-level-type-of-that-name
 first-class-functions.md: error.a-static-requirement-through-its-interface-is-not-a-function-value
+first-class-functions.md: error.a-store-to-a-directory-let-through-a-directory-named-like-a-primitive-names-nothing @x64-windows,x64-linux
+first-class-functions.md: error.a-store-to-a-directory-let-through-an-ordinary-directory-names-nothing @x64-windows,x64-linux
 first-class-functions.md: error.a-type-call-through-a-type-parameter-reaches-the-static-requirement
 first-class-functions.md: error.a-type-parameter-outranks-a-container-alias-of-its-name
 first-class-functions.md: error.an-async-spawn-of-a-static-a-container-alias-lacks-is-refused-for-what-it-lacks

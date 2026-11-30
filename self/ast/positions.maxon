@@ -149,6 +149,14 @@ export function leafOf(path String) returns String
 	return path.clone()
 end 'leafOf'
 
+// headOf is the first name of a module path, the one a qualified name starts with.
+export function headOf(path String) returns String
+	for i in 0 upto path.byteLength() 'each'
+		if path.byteAt(i) == 46 then return path.sliceBytes(0 as Count, endPos: i).clone()
+	end 'each'
+	return path.clone()
+end 'headOf'
+
 // libraryClashes is whether more than one module of the library ends its path with the name leaf.
 function libraryClashes(mods ModuleList, leaf String) returns bool
 	for candidate in mods 'modules'

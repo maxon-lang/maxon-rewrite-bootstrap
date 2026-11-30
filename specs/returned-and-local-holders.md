@@ -1448,6 +1448,7 @@ error E3207: <fragment>:23:12: the function value writes data it captured, and t
 ```
 
 <!-- test: a-closure-writing-its-capture-runs-under-a-mutates-captures-type-on-mutable-data -->
+<!-- skip: language difference: a closure mutates its captures only where it is written where a function type that mutates captures is expected, so one bound to a name first has a plain function type and is no argument of a mutates captures parameter, where maxon infers it from the body (README, Where it differs from Maxon: Function values) -->
 M3V: a closure that writes data it captured is inferred `mutates captures`, like one that builds a record from it. `drive` takes mutable data, so `runIt` calls the closure twice and the caller sees both writes.
 
 ```maxon
@@ -1461,19 +1462,19 @@ type Counter
 	end 'create'
 end 'Counter'
 
-function bump(mutates counter Counter) returns Count
-	counter.n = try counter.n + 1 otherwise panic("out of range")
+function bump(counter Counter) returns Count
+	counter.n = counter.n + 1
 	return counter.n
 end 'bump'
 
-function runIt(mutates g Bump) returns Count
+function runIt(g Bump) returns Count
 	return g()
 end 'runIt'
 
 function drive(counter Counter) returns Count
-	var g = function() gives bump(counter)
+	let g = function() gives bump(counter)
 	let first = runIt(g)
-	return try first + runIt(g) otherwise panic("out of range")
+	return first + runIt(g)
 end 'drive'
 
 function main() returns ExitCode

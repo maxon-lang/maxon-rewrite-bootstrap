@@ -1107,7 +1107,12 @@ function checkAssign(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	end 'deferredField' else if k == ast.NodeKind.nameExpr 'name'
 		target = checkNameExpr(c, p: p, ms: ms, e: targetNode, errs: errs)
 		if target != ast.noType and nameInfoOf(c.typing, node: targetNode).kind == ast.NameKind.nameConst 'constant'
-			let constant = ast.declName(p, ref: nameInfoOf(c.typing, node: targetNode).decl)
+			let ref = nameInfoOf(c.typing, node: targetNode).decl.clone()
+			let constant = ast.declName(p, ref: ref)
+			if ast.resolutionOf(p, ms: ms).becomeNames.has(targetNode as Count) and not ast.isNestedAlias(constant) 'qualified'
+				failAt(c, p: p, ms: ms, node: s, code: diag.errExpressionError, msg: diag.undefinedVariable(qualifierHead(p, ref: ref)), errs: errs)
+				return
+			end 'qualified'
 			failAt(c, p: p, ms: ms, node: s, code: diag.errAssignToImmutable, msg: diag.letReassigned(constant), errs: errs)
 			return
 		end 'constant'
@@ -1181,6 +1186,13 @@ function namesAssignable(c Checker, node ast.NodeID) returns bool
 		nameUnresolved gives false
 	end 'k'
 end 'namesAssignable'
+
+// qualifierHead is the first name of the qualified name that reaches a module's constant: a directory is no variable, so an
+// assignment through it names nothing.
+function qualifierHead(p ast.Project, ref ast.DeclRef) returns String
+	if ref.module == diag.stdlibID then return ast.stdlibQualifier.clone()
+	return ast.headOf(ast.qualifierOf(p.modules, m: p.modules[ast.modIndex(ref.module)]))
+end 'qualifierHead'
 
 function memberKindOf(c Checker, node ast.NodeID) returns ast.MemberKind
 	return c.typing.members.expect(node as Count, what: "member").kind
