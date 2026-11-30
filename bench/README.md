@@ -659,3 +659,41 @@ loop names itself `Digest.loadHardwareState` and `shaCompress`'s samples a socke
 the hardware SHA-256 (its disassembly is `sha256h`, `sha256h2`, `sha256su0` and `sha256su1`, 16 of each round pair a block),
 about 20 ns a block. Five handshakes compress 1,610 blocks, one at a time, 322 a handshake, of 64 bytes each but for the
 transcript's (852 at most).
+
+#### Where the TLS 1.3 handshake stands (2026-11-30, main at b86095ae, Go 1.27.4)
+
+The speed work stopped here, the handshake being close to Go's. Measured in one session on this Mac (macOS 26.5, arm64),
+main and Go alternated, µs of CPU (the handshake both sides together, best of 3 of 2,000; the primitives per operation):
+
+| | minimaxon | Go 1.27.4 |
+|---|---|---|
+| TLS 1.3 handshake (X25519, ECDSA P-256 certificate) | 385–390 | 285–290 |
+| X25519, each (four a handshake) | 38 | 31.4 |
+| ECDSA P-256 sign | 41.0 | 17.9 |
+| ECDSA P-256 verify | 95.5 | 42.6 |
+| ECDH P-256 k G, with the affine form | 32.3 | 8.2 |
+| HMAC-SHA-256 of 32 bytes | 0.385 | 0.255 |
+
+The X25519 row is from the session before (B3's, on a busier Mac, Go 31.3 there). From 705 µs that morning, the landings
+were: the running transcript hash (a6b21c60); the carry pairs in either order, a plain sum as their word and chains lifted
+together (06808efb, -70 µs); P-256's field and order multiply and square in fiat's rows (7b1b0ada, its field now faster than
+Go's pure-Go fiat, 16.3 against 18.1 ns a multiplication); arm64's zero register for a carry's word of 0 (899ae8e3); the
+inlining of straight-line hot code (ed117630, X25519 76 to 38 µs, -155 µs); HMAC's keyed states (1e303604, -15 µs); and a
+copy of a module constant that is only lent being the constant (b86095ae, the 96 KB table of the generator copied twice a
+handshake, -196 KB and -10 µs). Go's P-256 on arm64 is assembly (a field multiplication about 10.5 ns), which is most of what
+is left of sign and verify.
+
+Known items not done, by their size a handshake:
+
+- P-256's k G in Go's full table design (43 affine tables of 32 points, signed 6-bit windows, the complete mixed addition of
+  Renes, Costello and Batina for a = -3, a constant-time select reading the frozen table in place): 10 to 15 µs of sign.
+- X25519's loop calls `feSwap` twice a bit, which still calls `feLoad` (a five-word tuple returned through a frame area) and
+  `feStore` out of line, all in one module: about 15 µs, a gap of the compiler's inlining.
+- Three shapes the carry pairs and the selection miss: a carry with no sum (`_, c = Add64(...)`), adds, cset and cmp where
+  one adds feeding the next adcs is due (4 a multiplication); a row's top word, high plus carry, cset and add where an adc of
+  xzr is due (8 a multiplication); and a constant written again before both the mul and the umulh of one product. 2 to 3 µs.
+- Verify's x compared as r Z^2 against X (and r + n), which saves its inversion to affine, and a variable-time inverse of the
+  public s, which costs about what Go's addition chain does: 4 to 5 µs together.
+- The handshake allocates 5,762 times (276 KB) where Go's allocates 830 times (74 KB): of what is avoidable by ownership, the
+  DER and X.509 readers clone the bytes they only read (466 a handshake), `TlsReader` clones its buffer for each sub-vector
+  (161), and the records' constructors clone their parameters (about 100, with Map growth), about 8 µs; the rest is inherent.
