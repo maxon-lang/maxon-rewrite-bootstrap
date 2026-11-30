@@ -594,7 +594,8 @@ end 'resolveOwnSendError'
 function resolveOwnTypeMember(mutates r Resolver, p ast.Project, tr ast.NodeID, owner String, member String, qualCount Count, off diag.U32, mutates errs diag.ErrorList)
 	let lr = bareLookup(r, p: p, name: owner)
 	if qualCount != 1 or not lr.found or not isRefType(p, ref: lr.decl) 'noOwner'
-		pushErr(errs, modID: r.modID, off: off, code: diag.errUnknownType, msg: "no module '{owner}'")
+		// An owner that another module declares is written with its module, which the error's fix writes.
+		diag.pushUnqualifiedErrorAt(errs, code: diag.errUnknownType, message: "no module '{owner}'", module: r.modID, offset: off, name: owner.clone(), at: off)
 		return
 	end 'noOwner'
 	noteDependency(r, ref: lr.decl, off: off)
