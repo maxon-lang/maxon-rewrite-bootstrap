@@ -552,7 +552,7 @@ var layouts = []layoutConst{
 	{"procSyscallTickOffset", 5, false, toRuntime,
 		"where a processor holds how many blocking calls its threads have entered (Go's syscalltick)."},
 	{"procSeenTickOffset", 6, false, toRuntime,
-		"where a processor holds the schedtick the monitor saw last (Go's sysmontick.schedtick), which only the monitor reads and writes."},
+		"where a processor holds the schedtick the monitor saw last (Go's sysmontick.schedtick), noSeenTick until its first look, which only the monitor reads and writes."},
 	{"procSeenWhenOffset", 7, false, toRuntime,
 		"where a processor holds when the monitor first saw that schedtick, in nanoseconds."},
 	{"procSeenSyscallTickOffset", 8, false, toRuntime,

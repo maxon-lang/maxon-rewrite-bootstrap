@@ -597,7 +597,7 @@ let procSchedTickOffset = 32 as Count
 // procSyscallTickOffset is where a processor holds how many blocking calls its threads have entered (Go's syscalltick).
 let procSyscallTickOffset = 40 as Count
 
-// procSeenTickOffset is where a processor holds the schedtick the monitor saw last (Go's sysmontick.schedtick), which only the monitor reads and writes.
+// procSeenTickOffset is where a processor holds the schedtick the monitor saw last (Go's sysmontick.schedtick), noSeenTick until its first look, which only the monitor reads and writes.
 let procSeenTickOffset = 48 as Count
 
 // procSeenWhenOffset is where a processor holds when the monitor first saw that schedtick, in nanoseconds.

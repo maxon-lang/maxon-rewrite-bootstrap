@@ -29,6 +29,12 @@ let reaskFirstNanos = 100000 as Count
 
 let reaskLongestNanos = 1000000 as Count
 
+// noSeenTick is the schedule tick the monitor has seen on a processor before its first look, which no count of slices
+// reaches. A processor's first slice may start on tick 0, as the one that a thread's first green thread inherits from no
+// slice does (runqGet), and a monitor that took 0 for the tick it saw would hold the slice to have begun when the clock read
+// 0, and ask at its first round, a slice's ask spent before the green thread has run for preemptNanos.
+let noSeenTick = 0xFFFFFFFFFFFFFFFF as Count
+
 // eventsStaleNanos is how long the event queue may go untaken before the monitor takes them.
 let eventsStaleNanos = 10000000 as Count
 
