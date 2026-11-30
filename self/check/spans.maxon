@@ -183,17 +183,53 @@ function divisionPart(op String, l Span, part Span) returns Span
 	return remainders(l, d: part)
 end 'divisionPart'
 
-function bitwiseSpan(op String, l Span, r Span, word Span) returns ArithSpan
-	if l.lo.isNeg() or r.lo.isNeg() then return ArithSpan.make(word.clone(), fails: ast.failNone)
+// negativeFloor is the largest -2^k at or below v, for a v below 0: every value from it to -1 has each bit from k up set.
+function negativeFloor(v ast.I128) returns ast.I128
+	return allOnesCovering(v.neg().sub(ast.I128.one())).add(ast.I128.one()).neg()
+end 'negativeFloor'
+
+// bitwiseSpan is the span of 'and', 'or' or 'xor' on operands of spans l and r, which combine the two's complement words
+// bit by bit.
+function bitwiseSpan(op String, l Span, r Span) returns Span
+	let lNonNeg = not l.lo.isNeg()
+	let rNonNeg = not r.lo.isNeg()
+	let lNeg = l.hi.isNeg()
+	let rNeg = r.hi.isNeg()
 	if op == "and" 'and'
-		return ArithSpan.make(Span.make(ast.I128.zero(), hi: ast.minI128(l.hi, b: r.hi)), fails: ast.failNone)
+		// The result's bits are bits of each operand. Clearing bits lowers a value without changing its sign, so one operand
+		// that is not negative bounds the result to 0 through that operand, and the result is negative only where both
+		// operands are, when the bits from k up that both have set are set in it too.
+		if lNonNeg and rNonNeg then return Span.make(ast.I128.zero(), hi: ast.minI128(l.hi, b: r.hi))
+		if lNonNeg then return Span.make(ast.I128.zero(), hi: l.hi.clone())
+		if rNonNeg then return Span.make(ast.I128.zero(), hi: r.hi.clone())
+		var hi = ast.maxI128(l.hi, b: r.hi)
+		if lNeg and rNeg then hi = ast.minI128(l.hi, b: r.hi)
+		return Span.make(ast.minI128(negativeFloor(l.lo), b: negativeFloor(r.lo)), hi: hi)
 	end 'and'
-	return ArithSpan.make(Span.make(ast.I128.zero(), hi: allOnesCovering(ast.maxI128(l.hi, b: r.hi))), fails: ast.failNone)
+	if op == "or" 'or'
+		// Setting bits raises a value without changing its sign: the result is at least the larger operand where neither
+		// is negative and at least the smaller where one is, negative where either is, and with no negative operand it
+		// sets no bit above the highest that either may have.
+		if lNonNeg and rNonNeg then return Span.make(ast.maxI128(l.lo, b: r.lo), hi: allOnesCovering(ast.maxI128(l.hi, b: r.hi)))
+		var hi = allOnesCovering(ast.maxI128(l.hi, b: r.hi))
+		if lNeg or rNeg then hi = ast.I128.fromInt(-1 as FullRangeInt)
+		return Span.make(ast.minI128(l.lo, b: r.lo), hi: hi)
+	end 'or'
+	if op == "xor" 'xor'
+		// Operands within -2^k to 2^k - 1 have each bit from k up equal to their sign, so the result's are equal too: it is
+		// within the same span, not negative where the signs agree and negative where they differ.
+		let cover = allOnesCovering(ast.maxI128(ast.maxI128(l.hi, b: r.hi), b: ast.maxI128(l.lo.neg(), b: r.lo.neg()).sub(ast.I128.one())))
+		if (lNonNeg and rNonNeg) or (lNeg and rNeg) then return Span.make(ast.I128.zero(), hi: cover)
+		let floor = cover.neg().sub(ast.I128.one())
+		if (lNonNeg and rNeg) or (lNeg and rNonNeg) then return Span.make(floor, hi: ast.I128.fromInt(-1 as FullRangeInt))
+		return Span.make(floor, hi: cover)
+	end 'xor'
+	panic("ranges: '{op}' is no bitwise operator")
 end 'bitwiseSpan'
 
 // arithmetic is the span of the exact result of an operator on operands of spans l and r, and how it fails beyond the
-// result's range: a divisor that may be 0, or a shift count that may be negative. word is the word it computes in.
-export function arithmetic(op String, l Span, r Span, word Span) returns ArithSpan
+// result's range: a divisor that may be 0, or a shift count that may be negative.
+export function arithmetic(op String, l Span, r Span) returns ArithSpan
 	if op == "+" then return ArithSpan.make(Span.make(l.lo.add(r.lo), hi: l.hi.add(r.hi)), fails: ast.failNone)
 	if op == "-" then return ArithSpan.make(Span.make(l.lo.sub(r.hi), hi: l.hi.sub(r.lo)), fails: ast.failNone)
 	if op == "*" then return ArithSpan.make(corners(MonotonicOp.multiply, l: l, r: r), fails: ast.failNone)
@@ -203,6 +239,6 @@ export function arithmetic(op String, l Span, r Span, word Span) returns ArithSp
 		if r.lo.isNeg() then fails = ast.failShift
 		return ArithSpan.make(shifted(op == "shl", l: l, count: r), fails: fails)
 	end 'shift'
-	if op == "and" or op == "or" or op == "xor" then return bitwiseSpan(op, l: l, r: r, word: word)
+	if op == "and" or op == "or" or op == "xor" then return ArithSpan.make(bitwiseSpan(op, l: l, r: r), fails: ast.failNone)
 	panic("ranges: unknown operator '{op}'")
 end 'arithmetic'

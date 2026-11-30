@@ -59,12 +59,12 @@ export function spanModule(s Word) returns diag.ModuleID
 end 'spanModule'
 
 export function spanOffset(s Word) returns diag.U32
-	return try (s and spanOffsetMask) as diag.U32 otherwise panic("ir: a span past its offset's field")
+	return try table.masked(s as FullRangeInt, mask: spanOffsetMask as FullRangeInt) as diag.U32 otherwise panic("ir: a span past its offset's field")
 end 'spanOffset'
 
 // spanSite is the site field of a span: ownBody, or s + 1 for the function's site s.
 export function spanSite(s Word) returns Count
-	return try ((s shr spanOffsetBits) and spanSiteMask) as Count otherwise panic("ir: a span past its site's field")
+	return table.masked((s shr spanOffsetBits) as FullRangeInt, mask: spanSiteMask as FullRangeInt)
 end 'spanSite'
 
 // withSite is s in the site whose field is site.

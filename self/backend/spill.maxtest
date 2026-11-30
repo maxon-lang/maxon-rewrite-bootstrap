@@ -23,8 +23,8 @@ function mirReturnMasked(mutates fn MirFunction, value MReg)
 end 'mirReturnMasked'
 
 function exitOf(n FullRangeInt) returns ExitCode
-	let low = try (n and exitMask) as Count otherwise panic("a negative sum")
-	return try low as ExitCode otherwise panic("an exit code past a byte")
+	let low = (n and exitMask) as Count
+	return low as ExitCode
 end 'exitOf'
 
 function wrapAdd(a FullRangeInt, b FullRangeInt) returns FullRangeInt

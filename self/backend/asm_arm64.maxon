@@ -164,7 +164,7 @@ extension Asm
 		let magnitude = value if value >= 0 else arm64Negated(value)
 		if magnitude < arm64WideImmediate 'split'
 			let high = try (magnitude shr arm64Imm12Bits) as Arm64Imm12 otherwise panic("backend: an immediate past 24 bits")
-			let low = try (magnitude and arm64Imm12Max) as Arm64Imm12 otherwise panic("backend: an immediate past 12 bits")
+			let low = try table.masked(magnitude, mask: arm64Imm12Max) as Arm64Imm12 otherwise panic("backend: an immediate past 12 bits")
 			if value >= 0 'up'
 				encodeArm64AddRegImmHigh(code, dest: dst, src: src, imm: high)
 				if low != 0 then encodeArm64AddRegImm(code, dest: dst, src: dst, imm: low)

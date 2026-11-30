@@ -787,12 +787,10 @@ function checkIntegerOp(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 		var shifted = l
 		if lConst 'constLeft'
 			shifted = p.builtins.anon64Ty
-		end 'constLeft' else if not typeIsNamedInt(ms.types, reads: p.types, t: l) and not ast.isWordPattern(ms.types, reads: p.types, t: l) 'anonymousLeft'
+		end 'constLeft' else if anonymousInt(p, ms: ms, t: l) 'anonymousLeft'
 			let word = wordOf(c, p: p, ms: ms, off: off, l: l, r: l, errs: errs)
 			setOperand(c, node: e, operand: word)
-			let computed = arithmetic(op, l: typeSpan(ms.types, reads: p.types, t: l), r: typeSpan(ms.types, reads: p.types, t: r), word: typeSpan(ms.types, reads: p.types, t: word))
-			let exact = computed.span.clone()
-			return exactType(p, ms: ms, word: word, lo: exact.lo, hi: exact.hi)
+			return exactResult(p, ms: ms, op: op, l: l, r: r, word: word)
 		end 'anonymousLeft'
 		setOperand(c, node: e, operand: shifted)
 		return shifted
@@ -804,6 +802,13 @@ function checkIntegerOp(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 			return masked
 		end 'fits'
 	end 'masked'
+	if isLogicalOp(op) and (anonymousInt(p, ms: ms, t: l) and anonymousInt(p, ms: ms, t: r)) 'anonymousBitwise'
+		// With no alias to keep, the result is the span its operands' bits give, as any other operator's is.
+		let word = wordOf(c, p: p, ms: ms, off: off, l: l, r: r, errs: errs)
+		if word == ast.noType then return ast.noType
+		setOperand(c, node: e, operand: word)
+		return exactResult(p, ms: ms, op: op, l: l, r: r, word: word)
+	end 'anonymousBitwise'
 	if isLogicalOp(op) 'bitwise'
 		let t = unifyInts(c, p: p, ms: ms, off: off, clash: Clash.operator(op.clone()), l: l, r: r, errs: errs)
 		if t != ast.noType then setOperand(c, node: e, operand: t)
@@ -819,10 +824,20 @@ function checkIntegerOp(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 	end 'pattern'
 	setOperand(c, node: e, operand: word)
 	if typeHasKind(p, ms: ms, t: want, kind: ast.TypeKind.intRange) then return want
-	let computed = arithmetic(op, l: typeSpan(ms.types, reads: p.types, t: l), r: typeSpan(ms.types, reads: p.types, t: r), word: typeSpan(ms.types, reads: p.types, t: word))
-	let exact = computed.span.clone()
-	return exactType(p, ms: ms, word: word, lo: exact.lo, hi: exact.hi)
+	return exactResult(p, ms: ms, op: op, l: l, r: r, word: word)
 end 'checkIntegerOp'
+
+// anonymousInt is whether t is an integer type of no alias and no bit pattern, whose operations are typed by the span
+// of their result.
+function anonymousInt(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
+	return not typeIsNamedInt(ms.types, reads: p.types, t: t) and not ast.isWordPattern(ms.types, reads: p.types, t: t)
+end 'anonymousInt'
+
+// exactResult is the anonymous range of op's exact result on values of the types l and r, computed in word.
+function exactResult(p ast.Project, mutates ms ast.ModuleState, op String, l ast.TypeID, r ast.TypeID, word ast.TypeID) returns ast.TypeID
+	let computed = arithmetic(op, l: typeSpan(ms.types, reads: p.types, t: l), r: typeSpan(ms.types, reads: p.types, t: r))
+	return exactType(p, ms: ms, word: word, lo: computed.span.lo, hi: computed.span.hi)
+end 'exactResult'
 
 // maskedAlias is the alias of the one named operand of an 'and' whose other operand it does not hold, where it holds the
 // result all the same: the bits of a non-negative operand bound the result to between 0 and that operand, whatever the

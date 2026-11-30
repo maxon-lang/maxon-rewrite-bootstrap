@@ -856,7 +856,7 @@ function rangeOperate(mutates r Ranges, p ast.Project, ms ast.ModuleState, e ast
 	let lt = rangeTightened(r, p: p, ms: ms, e: ast.binaryExprL(ms.tree(), id: e), v: l, since: rightFrom)
 	let rt = rangeTightened(r, p: p, ms: ms, e: ast.binaryExprR(ms.tree(), id: e), v: rs, since: r.written.count())
 	rangeRequireWord(r, p: p, ms: ms, e: e, l: lt, rs: rt)
-	let computed = arithmetic(op, l: lt, r: rt, word: word)
+	let computed = arithmetic(op, l: lt, r: rt)
 	var exact = computed.span.clone()
 	var fails = computed.fails
 	if ast.isWordPattern(ms.types, reads: p.types, t: arithOf(r, e: e).operand) and wraps(op) 'wrapping'

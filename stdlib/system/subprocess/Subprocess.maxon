@@ -884,7 +884,7 @@ function spawnFailure(launchPath String) returns MxSubprocessError
 end 'spawnFailure'
 
 function lastOsErrorCode() returns OsErrorCode
-	return try (__Builtins.subprocessLastErrorCode() and osErrorCodeMask) as OsErrorCode otherwise panic("out of range")
+	return (__Builtins.subprocessLastErrorCode() and osErrorCodeMask) as OsErrorCode
 end 'lastOsErrorCode'
 
 function lastErrorMessage() returns String

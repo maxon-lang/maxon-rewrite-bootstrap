@@ -3847,7 +3847,14 @@ are computed in a 64-bit word that their operands decide:
   operand where that is an alias or a pattern; a shift of an anonymous range is, as `+` is outside a typed context, the exact
   interval of the shifted values, cut to the word, so `((rounds + 1) shl 2) as Count` of an `int(10 to 14)` needs no check. An `and` with a non-negative operand is between 0 and that operand, whatever the other, so it keeps the
   alias of its one named operand wherever that alias holds the interval, though the alias does not hold the other
-  operand: `(index + 1) and mask` of two `int(0 to 2^63)` values is of their alias, as maxon's hash table writes it. `not` keeps its operand's alias where the alias is closed under it (a pattern, or a range that flipping maps
+  operand: `(index + 1) and mask` of two `int(0 to 2^63)` values is of their alias, as maxon's hash table writes it. Of two
+  operands of no alias, `and`, `or` and `xor` are the exact interval their bits allow, both in the typing and in the range
+  analysis: an `and` with a non-negative operand is from 0 to that operand, and of two that may be negative it is from the
+  lower of the powers of two at or below their lows; an `or` is at least the larger operand where neither is negative, at
+  least the smaller where one may be, negative where either is, and otherwise no wider than the bits of the larger; an `xor`
+  is within the power of two that holds both operands, not negative where their signs agree and negative where they differ.
+  So `acc = (acc + 1) and 7` of an `int(0 to 7)` needs no check, and `(a + 0) and (b + 0)` of two `int(-4 to 3)` may be
+  `-4`, which an unsigned alias does not hold (`E3057`). `not` keeps its operand's alias where the alias is closed under it (a pattern, or a range that flipping maps
   onto itself, as `int(i64.min to i64.max)` and `Count`), and is otherwise typed as `-` is: by its context, or else the
   exact range of the flipped bits, so `not b` of an `int(0 to 100)` is `int(-101 to -1)`.
 

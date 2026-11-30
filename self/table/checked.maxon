@@ -1,0 +1,6 @@
+// masked is v and mask as a count, for a mask that is not negative. This compiler's range analysis bounds an 'and' by an
+// operand that is not negative, which the seed's does not yet, so the cast is written as a call the seed accepts; the seed's
+// next renewal replaces each call of it with the cast.
+export function masked(v FullRangeInt, mask FullRangeInt) returns Count
+	return try (v and mask) as Count otherwise panic("table: a mask that may be negative")
+end 'masked'

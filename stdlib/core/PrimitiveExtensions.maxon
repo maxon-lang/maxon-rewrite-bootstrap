@@ -42,7 +42,7 @@ extension float implements Hashable, Equatable, Comparable, Cloneable
 	public function hash() returns HashValue
 		let bits = __Builtins.floatToBits(self)
 		if bits == floatNegativeZeroBits then return 0
-		return try ((bits xor (bits shr hashHalfShift)) and hashLow32Mask) as HashValue otherwise panic("out of range")
+		return ((bits xor (bits shr hashHalfShift)) and hashLow32Mask) as HashValue
 	end 'hash'
 
 	public function equals(other Self) returns bool
