@@ -2147,6 +2147,12 @@ what a later pass such as reference counting or an optimization changes.
     the growth, at most `maxUnrolledInstrs` (384) operations a loop. A value the code after the loop reads goes through a
     slot from each copy's definition, a block parameter's from the top of its block; a loop whose such value owns what it holds (a word or a vector does not), that holds a switch or a loop,
     or that may fail to a block outside it (a failure is the one way into its block), is left as it is. Up to `maxUnrollRounds` (4) loops of a function are unrolled.
+    A loop whose count is known (up to `maxCountedTrips`, 256) but too large to unroll, and whose header parameters move along (each takes
+    the one before it on the way back, as the working words `b = a, c = b, ...` of a hash round do, which moves in registers every trip
+    however they are coloured), has its body repeated in it instead (`splits`): by the least factor of at least the longest such chain
+    (at most `maxSplitFactor`, 8) that divides the count and keeps the copies within `maxUnrolledInstrs`. The copies are chained after
+    the loop's blocks, each test of the latch but the last copy's becomes a jump (the count says it never leaves there), and each copy
+    reads what the one before made, so that the way back moves nothing: SHA-256's 64 rounds are 16 trips of 4.
     A loop it does not unroll, of at most `maxPeeledInstrs` (256) operations and with a logical shift right, has its first iteration peeled (one copy)
     where a parameter of its header that enters with a word not known to fit in 32 bits gets one that fits on the way back:
     after the copy it fits on every edge, which a rule asks of a turn of 32 bits (`fitsLowWord`). That fact of a block
