@@ -819,7 +819,7 @@ atan2.md: atan2.positive-x-axis
 atan2.md: atan2.positive-y-axis
 atan2.md: atan2.signed-zero
 atan2.md: atan2.third-quadrant
-await-any-waits.md: await-any-waits.a-message-body-may-make-an-http-request @arm64-macos
+await-any-waits.md: await-any-waits.a-message-body-may-make-an-http-request
 await-any-waits.md: await-any-waits.a-select-over-coroutines-runs-in-main-and-in-a-plain-coroutine
 await-any-waits.md: await-any-waits.error.a-message-that-selects-over-replies-is-refused
 await-any.md: await-any.leaves-the-others-awaitable
@@ -4123,7 +4123,7 @@ http-client.md: http-client.invalid-url
 http-client.md: http-client.repeated-response-headers-are-combined
 http-client.md: http-client.the-client-deadline-covers-the-whole-exchange
 http-client.md: http-client.the-default-port-follows-the-scheme
-http-tls.md: http-tls.binding-a-taken-port-throws-bindfailed @arm64-macos
+http-tls.md: http-tls.binding-a-taken-port-throws-bindfailed
 if-statements.md: else-if-chain-every-arm
 if-statements.md: error.mismatched-else-end-label
 if-statements.md: error.mismatched-if-end-label
@@ -9334,9 +9334,9 @@ tls-handshake.md: tls-handshake.reference-handshakes-the-canra-vectors-do-not-li
 tls-handshake.md: tls-handshake.reference-refusals-the-canra-vectors-do-not-list
 tls-handshake.md: tls-handshake.replay-rfc8448-and-openssl
 tls-handshake.md: tls-handshake.the-client-hello-the-config-builds
-tls-interop.md: tls-interop.listener-against-openssl-s_client-mutual-tls @arm64-macos
-tls-interop.md: tls-interop.listener-against-openssl-s_client-tls12 @arm64-macos
-tls-interop.md: tls-interop.listener-against-openssl-s_client-tls13 @arm64-macos
+tls-interop.md: tls-interop.listener-against-openssl-s_client-mutual-tls
+tls-interop.md: tls-interop.listener-against-openssl-s_client-tls12
+tls-interop.md: tls-interop.listener-against-openssl-s_client-tls13
 tls-record.md: tls-record.a-tls13-suite-is-refused-by-tls12
 tls-record.md: tls-record.open-tls12
 tls-record.md: tls-record.open-tls13-1
@@ -9353,8 +9353,8 @@ tls-stream.md: tls-stream.echo-tls12-only-client
 tls-stream.md: tls-stream.echo-tls12-only-server
 tls-stream.md: tls-stream.echo-tls13
 tls-stream.md: tls-stream.hostname-mismatch-is-refused
-tls-stream.md: tls-stream.identities-accept-der-and-pem @x64-linux,arm64-macos
-tls-stream.md: tls-stream.identities-refuse-damaged-and-foreign-keys @x64-linux,arm64-macos
+tls-stream.md: tls-stream.identities-accept-der-and-pem
+tls-stream.md: tls-stream.identities-refuse-damaged-and-foreign-keys
 tls-stream.md: tls-stream.input-that-is-not-tls-is-refused-before-its-body
 tls-stream.md: tls-stream.mtls-refuses-an-untrusted-client-certificate
 tls-stream.md: tls-stream.mtls-requested-accepts-anonymous
