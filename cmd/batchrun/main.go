@@ -11,7 +11,8 @@
 //	batchrun record <stage> <exe>       keep <exe> in <stage>/bin and a row in <stage>/rows, and the standard input it is
 //	                                    given, when there is any, in <stage>/stdin, which its runs read
 //	batchrun run [-j N] [-deadline D] [-repeat N] <stage>
-//	                                    run every row, writing <stage>/out/<run>.stdout, .stderr and .status
+//	                                    run every row, each in a new empty working directory of its own, removed after it,
+//	                                    writing <stage>/out/<run>.stdout, .stderr and .status
 //	batchrun replay <stage> <exe>       print what the row of <exe> printed, and exit as it did
 package main
 
@@ -319,6 +320,8 @@ func run(args []string) error {
 	}
 	close(work)
 	wg.Wait()
+	// The directory of the runs, which holds nothing now; one that does stays, to be looked at.
+	_ = os.Remove(filepath.Join(stage, workDir))
 	fmt.Printf("batchrun: ran %d rows\n", len(rows))
 	if len(failures) > 0 {
 		slices.Sort(failures)
@@ -349,6 +352,11 @@ func runRow(stage, row, name string, deadline time.Duration) error {
 		return err
 	}
 	out := filepath.Join(stage, "out", name)
+	dir, err := rowDirectory(stage, name)
+	if err != nil {
+		return err
+	}
+	defer removeDirectory(dir, name)
 	stdout, err := os.Create(out + ".stdout")
 	if err != nil {
 		return err
@@ -360,12 +368,16 @@ func runRow(stage, row, name string, deadline time.Duration) error {
 	}
 	defer stderr.Close()
 	cmd := exec.Command(bin)
+	cmd.Dir = dir
 	cmd.Stdout, cmd.Stderr = stdout, stderr
 	if input, err := os.Open(filepath.Join(stage, stdinDir, row)); err == nil {
 		defer input.Close()
 		cmd.Stdin = input
 	}
 	cmd.Env = os.Environ()
+	for _, variable := range temporaryDirectoryVariables {
+		cmd.Env = append(cmd.Env, variable+"="+dir)
+	}
 	if fields[1] != "" {
 		cmd.Env = append(cmd.Env, workerCountVariable+"="+fields[1])
 	}
@@ -390,6 +402,52 @@ func runRow(stage, row, name string, deadline time.Duration) error {
 		writeSystemLog(out+".log", fields[0])
 	}
 	return os.WriteFile(out+".status", []byte(status), 0o644)
+}
+
+// workDir is the directory of a stage that holds the working directory of each run in progress, under the run's name.
+const workDir = "work"
+
+// temporaryDirectoryVariables name the directory a program keeps its temporary files in, on the systems that batches run on
+// and on the one that tests them: a run's is its working directory, since a program that writes a file of a fixed name there
+// is no more alone than one that writes it beside it.
+var temporaryDirectoryVariables = []string{"TMPDIR", "TEMP", "TMP"}
+
+// rowDirectory makes the directory a run starts in: one of its own, empty, so that two runs of programs that write a file of
+// a fixed name (or one program run twice at once) never share a file. Its path is absolute, as the executable's is, since the
+// run's process does not start where this one stands.
+func rowDirectory(stage, name string) (string, error) {
+	dir, err := filepath.Abs(filepath.Join(stage, workDir, name))
+	if err != nil {
+		return "", err
+	}
+	if err := os.RemoveAll(dir); err != nil {
+		return "", err
+	}
+	return dir, os.MkdirAll(dir, 0o755)
+}
+
+// removeDirectoryTime bounds how long a run's directory is tried for: a system that holds a directory as long as a process of
+// it runs (Windows) refuses to remove it while a child that the run left is still ending.
+const (
+	removeDirectoryTime = 3 * time.Second
+	removeDirectoryWait = 50 * time.Millisecond
+)
+
+// removeDirectory removes the working directory of a run after it. A directory that stays (the run left a process in it) is
+// said on the standard error, and does not fail the run, whose result is what it printed and how it ended.
+func removeDirectory(dir, name string) {
+	end := time.Now().Add(removeDirectoryTime)
+	for {
+		err := os.RemoveAll(dir)
+		if err == nil {
+			return
+		}
+		if time.Now().After(end) {
+			fmt.Fprintf(os.Stderr, "batchrun: %s: the working directory of the run stays: %v\n", name, err)
+			return
+		}
+		time.Sleep(removeDirectoryWait)
+	}
 }
 
 // statusOf is how a finished run ended: its exit code, or the signal that ended it.

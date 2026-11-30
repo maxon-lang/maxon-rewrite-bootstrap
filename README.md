@@ -318,13 +318,21 @@ what macOS's log says of a run that did not exit), and gives each run's result b
 bytes, the signature's size left out, since the signature names the file, and its worker count, which a deterministic
 compile gives again. The gate's step `corpus on arm64-macos` (`cmd/gate`) does it through the folder that Windows and
 the Mac both mount (`M:\agents\minimaxon\`, the Mac's `~/Dev/agents/minimaxon/`): it stages the corpus and its reruns
-under one and two workers, and replays them when `out\gate\` holds the Mac's results of exactly those rows (their
+under one, two and four workers, and replays them when `out\gate\` holds the Mac's results of exactly those rows (their
 stamp), failing on any failure; otherwise it leaves the batch at `in\gate\` with `cmd/batchrun/run.sh` for the Mac
 session to run, and prints a skip line, as it does when the folder is not mounted. The results are keyed by those rows
 alone, so a replayed failure, or a run that the Mac killed at its deadline (it replays as exit 124), would fail every gate
 until `run.sh` ran again: when a replay fails, the gate removes the results' `stamp.txt` and says in the failure to rerun
 `run.sh` on the Mac, so the next gate stages the batch and skips until the Mac has run it. A replay that passes leaves the
-stamp.
+stamp. The staging and the replay are the same runs of the test runner, flag for flag, but that the staging says
+`--runner-records`: a run of a program ends the runs of it that the runner asks for at the first that fails, and every run
+of a recording does (it gives back no output), so without the flag each executable would be kept under its first worker
+count and its first repeat alone, and the replay, whose first run passes, would ask for the runs that were never kept. A
+recording runner asks for every run that a replay of results that pass asks for. `batchrun run` runs each row in a new empty
+working directory of its own, removed after it, so that two runs of programs that write a file of one name do not share it.
+`go run ./cmd/gate mac-loopback` is the step with this machine as the Mac (for the host's own target, whose executables
+it runs): it stages, runs the rows here with `batchrun run` and replays, and fails, with the number, when the replay asks for
+a run that the batch lacks.
 
 The executable is written by `macho.maxon`, after maxon's `MachOWriter.maxon`: a PIE `MH_EXECUTE` for arm64 with 16 KB
 pages, `__PAGEZERO` over the low 4 GB, `__TEXT` from the start of the file at 0x100000000 (the headers, `__text` and `__const`, the read-only data),
@@ -596,7 +604,7 @@ and with `--behaviours` (then it repeats the runs of each program's behaviours, 
 `N runs of each, F failed runs`, and a failed copy's message is listed as any failure's is. A program that says `// runs: alone`
 is not run beside anything: its copies run one after another, so `--repeat` is there for repetition and not for load. The
 25-copy batch of `tests/runtime/green-preempt-runtime.maxon` is what this was made for: it reproduced in minutes a failure of a
-per-processor timer that the gates had seen once. `--compile-only` compiles every program and runs none, for any target (the gate holds `tests/bench/`, the corpus for the targets the host does not run and the spec tests for one of them, to the compiler with it). `--behaviours` runs only those programs, and
+per-processor timer that the gates had seen once. `--compile-only` compiles every program and runs none, for any target (the gate holds `tests/bench/`, the corpus for the targets the host does not run and the spec tests for one of them, to the compiler with it). `--runner-records` (with `--runner=`, for the corpus) says that the runner only keeps each run for another machine to make and gives no result of it, so a run that fails does not end the runs asked for after it. `--behaviours` runs only those programs, and
 only natively, which is how a program meets other worker counts: the gate runs the corpus with the machine's count,
 which holds every program to the interpreter too, and then `test --behaviours --worker-counts=1,2,4 --env-runner=bin/envrun`:
 the programs are compiled once and each executable is run under each count in turn (twice each), with `cmd/envrun` giving the

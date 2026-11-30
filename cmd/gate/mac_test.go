@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -63,6 +64,47 @@ func TestAFailureWhoseStampCannotBeRemovedIsStillTheLanesFailure(t *testing.T) {
 	err := dropFailedResults(results, failure)
 	if !errors.Is(err, failure) || !strings.Contains(err.Error(), "could not be removed") || !strings.Contains(err.Error(), "run.sh") {
 		t.Fatalf("got %v, want the failure, that the stamp stays, and to run run.sh", err)
+	}
+}
+
+// withoutRunner is the arguments of a run of the test runner but for the runner's own and the flag of a recording one.
+func withoutRunner(args []string) []string {
+	return slices.DeleteFunc(slices.Clone(args), func(a string) bool {
+		return strings.HasPrefix(a, "--runner=") || a == runnerRecordsFlag
+	})
+}
+
+// What the Mac's batch holds is what a replay of its results asks for: the staging and the replay are runs of the test runner
+// with the same flags (the same worker counts, the same repeats, the same selection of programs), and only the staging says that
+// its runner keeps the runs and gives no result, so that no run it asks for depends on one before it, as a replay's does.
+func TestTheStagingAndTheReplayOfTheCorpusAreTheSameRunsButForTheRunnersMode(t *testing.T) {
+	behaviours := []string{"--worker-counts=" + behaviourWorkers, "--env-runner=bin/envrun", "--executables=2"}
+	for _, testArgs := range [][]string{nil, {"tests/run"}, {"--repeat=3"}} {
+		record := corpusCommands(macTarget, "batchrun", recordMode, "stage", behaviours, testArgs)
+		replay := corpusCommands(macTarget, "batchrun", replayMode, "stage", behaviours, testArgs)
+		if len(record) != 2 || len(replay) != len(record) {
+			t.Fatalf("%d runs staged and %d replayed, want the corpus and its behaviours both times", len(record), len(replay))
+		}
+		for i := range record {
+			if !slices.Contains(record[i], runnerRecordsFlag) {
+				t.Errorf("run %d of the staging %v does not say that its runner records", i, record[i])
+			}
+			if slices.Contains(replay[i], runnerRecordsFlag) {
+				t.Errorf("run %d of the replay %v says that its runner records", i, replay[i])
+			}
+			if !slices.Equal(withoutRunner(record[i]), withoutRunner(replay[i])) {
+				t.Errorf("run %d is not the same run staged and replayed:\n%v\n%v", i, record[i], replay[i])
+			}
+			if want := "--runner=batchrun," + recordMode + ",stage"; !slices.Contains(record[i], want) {
+				t.Errorf("run %d of the staging %v lacks %s", i, record[i], want)
+			}
+			if want := "--runner=batchrun," + replayMode + ",stage"; !slices.Contains(replay[i], want) {
+				t.Errorf("run %d of the replay %v lacks %s", i, replay[i], want)
+			}
+		}
+		if !slices.Contains(record[1], "--worker-counts="+behaviourWorkers) {
+			t.Errorf("the rerun of the behaviours %v does not run under the worker counts %s", record[1], behaviourWorkers)
+		}
 	}
 }
 

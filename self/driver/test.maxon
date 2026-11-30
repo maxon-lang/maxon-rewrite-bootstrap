@@ -485,6 +485,11 @@ let workerCountsFlag = "--worker-counts="
 
 let envRunnerFlag = "--env-runner="
 
+// runnerRecordsFlag says that the --runner command keeps each run it is asked for for another machine to make, and gives no
+// result of it: the output it gives is not the program's, so a run asked for does not depend on what the runs before it gave,
+// and every run that the same flags ask for in a run of the results is asked for (runNativeRuns).
+let runnerRecordsFlag = "--runner-records"
+
 // behaviourRuns is how many times the corpus runs the executable of a program that schedules behaviours, within its job, unless
 // --repeat is given, which makes each program that many jobs of one run each (CorpusOptions.copies): each run is another
 // schedule, and the gate runs the corpus under three worker counts, so a few runs each are enough there, while a soak asks for
@@ -524,12 +529,14 @@ type CorpusOptions
 	// of them leaves the executables the environment of the runner.
 	var workerCounts as project.CountList
 	var envRunner as String
+	// recordsRuns is whether the runner only keeps the runs for another machine to make (runnerRecordsFlag).
+	var recordsRuns as bool
 	// workingDirectory is where the spec tests' programs run (specRunDirectory); the corpus's run in the runner's own
 	// (inheritedDirectory).
 	var workingDirectory as String
 
 	static function new() returns CorpusOptions
-		return CorpusOptions{verbose: false, updatePositions: false, behavioursOnly: false, includesManual: false, slowest: 0, repeats: behaviourRuns, copies: 1, target: hostTarget(), runner: TargetRunner.native, verifiesIr: false, compilesOnly: false, interprets: false, workerCounts: project.CountList.create(0), envRunner: "", workingDirectory: inheritedDirectory}
+		return CorpusOptions{verbose: false, updatePositions: false, behavioursOnly: false, includesManual: false, slowest: 0, repeats: behaviourRuns, copies: 1, target: hostTarget(), runner: TargetRunner.native, verifiesIr: false, compilesOnly: false, interprets: false, workerCounts: project.CountList.create(0), envRunner: "", recordsRuns: false, workingDirectory: inheritedDirectory}
 	end 'new'
 end 'CorpusOptions'
 
@@ -588,7 +595,10 @@ function testCommand(rest CommandNames, given Options) returns ExitCode
 			corpusFlags = true
 		end 'workerCounts' else if hasPrefix(rest[i], prefix: envRunnerFlag) 'envRunner'
 			corpus.envRunner = afterPrefix(rest[i], prefix: envRunnerFlag).clone()
-		end 'envRunner' else if rest[i] == verboseFlag 'verbose'
+		end 'envRunner' else if rest[i] == runnerRecordsFlag 'runnerRecords'
+			corpus.recordsRuns = true
+			corpusFlags = true
+		end 'runnerRecords' else if rest[i] == verboseFlag 'verbose'
 			options.verbose = true
 		end 'verbose' else if rest[i] == updatePositionsFlag 'positions'
 			corpus.updatePositions = true
@@ -669,7 +679,7 @@ function testCommand(rest CommandNames, given Options) returns ExitCode
 	let runner = commandRunner.clone() if commandRunner.isSome() else runnerFor(given.target)
 	if hasPath and isSpecPath(path) 'specs'
 		if corpusFlags 'corpusFlags'
-			printError("test: {behavioursFlag}, {repeatFlag}N and {workerCountsFlag} are for the corpus, not the spec files\n")
+			printError("test: {behavioursFlag}, {repeatFlag}N, {workerCountsFlag} and {runnerRecordsFlag} are for the corpus, not the spec files\n")
 			return usageExitCode
 		end 'corpusFlags'
 		if corpus.compilesOnly and (options.needsList() or resultsFlagged) 'compileOnlyList'
@@ -935,27 +945,40 @@ end 'checkTest'
 
 // runNativeRuns runs the executable runs times, and each run must give what the program expects; a failure says which run
 // it was and under what worker count, since a program that schedules behaviours runs under another schedule each time. A
-// pass says how long the runs took and how many they were.
+// pass says how long the runs took and how many they were. The first run that fails ends the runs, unless the runner only
+// records them (recordsRuns): what such a runner gives back is no result, so a run of it fails whatever the program does, and
+// every run is asked for, as it is of results that all pass, so that the runs kept are those that the run of the results asks
+// for; the test then ends with the first failure, as any other does.
 function runNativeRuns(exe String, expect Expectation, runs Count, options CorpusOptions) returns TestResult
 	var counts = options.workerCounts.clone()
 	if counts.count() == 0 then counts.push(0)
 	let started = Clock.nowNanos() as Count
+	var firstFailure = TestResult.passed()
 	for at in 0 upto counts.count() 'counts'
 		let workers = counts[at]
 		for run in 0 upto runs 'runs'
 			let result = runNative(exe, expect: expect, runner: options.runner, workers: workers, envRunner: options.envRunner)
 			if result.outcome == TestOutcome.testFailed 'failed'
-				if runs == 1 and workers == 0 then return result
-				let count = "{workerCountVariable}={workers}" if workers > 0 else workerCountText()
-				return TestResult.failed("run {run + 1} of {runs}, {count}: {result.detail}")
+				let failure = failedRun(result, number: run + 1, runs: runs, workers: workers)
+				if not options.recordsRuns then return failure
+				if firstFailure.outcome != TestOutcome.testFailed then firstFailure = failure
 			end 'failed'
 		end 'runs'
 	end 'counts'
+	if firstFailure.outcome == TestOutcome.testFailed then return firstFailure
 	var passed = TestResult.passed()
 	passed.runNanos = elapsedSince(started)
 	passed.runs = try counts.count() * runs otherwise panic("test: more runs than memory")
 	return passed
 end 'runNativeRuns'
+
+// failedRun is the failure of a test whose run number number (from 1) of runs, under workers (0 for the runner's own count), gave
+// result: the result itself for the one run of a program under no count, and else what names the run and the count.
+function failedRun(consumes result TestResult, number Count, runs Count, workers Count) returns TestResult
+	if runs == 1 and workers == 0 then return result
+	let count = "{workerCountVariable}={workers}" if workers > 0 else workerCountText()
+	return TestResult.failed("run {number} of {runs}, {count}: {result.detail}")
+end 'failedRun'
 
 // elapsedSince is the time since started, a reading of the clock.
 function elapsedSince(started Count) returns Count

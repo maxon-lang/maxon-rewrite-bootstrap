@@ -140,7 +140,7 @@ func macRun(compiler string, behavioursArgs, testArgs []string) error {
 		return err
 	}
 	stage := filepath.Join(root, "stage")
-	_, _ = macCorpus(compiler, batchrun, "record", stage, behavioursArgs, testArgs)
+	_, _ = macCorpus(compiler, batchrun, recordMode, stage, behavioursArgs, testArgs)
 	stamp, err := rowStamp(filepath.Join(stage, "rows"))
 	if err != nil {
 		return err
@@ -155,7 +155,7 @@ func macRun(compiler string, behavioursArgs, testArgs []string) error {
 		if err := shareCopy(filepath.Join(results, "out"), filepath.Join(replay, "out"), "/E"); err != nil {
 			return fmt.Errorf("mac lane: cannot copy the Mac's results from %s: %w", results, err)
 		}
-		out, err := macCorpus(compiler, batchrun, "replay", replay, behavioursArgs, testArgs)
+		out, err := macCorpus(compiler, batchrun, replayMode, replay, behavioursArgs, testArgs)
 		for line := range strings.SplitSeq(out, "\n") {
 			if line != "" && !strings.HasPrefix(line, "PASS ") {
 				fmt.Println(line)
@@ -212,13 +212,50 @@ func dropFailedResults(results string, replayed error) error {
 // macCorpus runs the arm64-macos corpus and the reruns of the programs that schedule behaviours through cmd/batchrun in a
 // mode, and gives what they wrote and the first failure.
 func macCorpus(compiler, batchrun, mode, stage string, behavioursArgs, testArgs []string) (string, error) {
-	runner := "--runner=" + batchrun + "," + mode + "," + stage
-	out, first := output(nil, "", compiler, slices.Concat([]string{"test", "--target=arm64-macos", "--verify-ir", runner}, testArgs)...)
-	more, err := output(nil, "", compiler, slices.Concat([]string{"test", "--behaviours", "--target=arm64-macos", runner}, behavioursArgs, testArgs)...)
-	if first == nil {
-		first = err
+	return corpusRuns(compiler, macTarget, batchrun, mode, stage, behavioursArgs, testArgs)
+}
+
+// macTarget is the target whose executables the Mac runs.
+const macTarget = "arm64-macos"
+
+// corpusRuns runs the corpus and the reruns of the programs that schedule behaviours for target through cmd/batchrun in a mode.
+func corpusRuns(compiler, target, batchrun, mode, stage string, behavioursArgs, testArgs []string) (string, error) {
+	var out strings.Builder
+	var first error
+	for _, args := range corpusCommands(target, batchrun, mode, stage, behavioursArgs, testArgs) {
+		more, err := output(nil, "", compiler, args...)
+		out.WriteString(more)
+		if first == nil {
+			first = err
+		}
 	}
-	return out + more, first
+	return out.String(), first
+}
+
+// recordMode and replayMode are the modes of cmd/batchrun that the test runner starts each executable through: the first keeps
+// the run for the Mac to make, the second gives back the result the Mac made of it.
+const (
+	recordMode = "record"
+	replayMode = "replay"
+)
+
+// runnerRecordsFlag is the test runner's flag for a runner that keeps the runs asked for and gives no result of them.
+const runnerRecordsFlag = "--runner-records"
+
+// corpusCommands are the arguments of the runs of the test runner that stage the corpus (mode record) and that replay the Mac's
+// results of it (mode replay), which are the same runs, flag for flag, but for the runner's mode and the flag that has a
+// recording runner ask for every run that a replay asks for. They are made here for both, so that what is staged is what is
+// replayed: a run of a program that fails ends the runs of it that the runner asks for, which every run of a recording does, and
+// a replay of results that pass asks for every worker count and repeat that the flags give (runNativeRuns of self/driver).
+func corpusCommands(target, batchrun, mode, stage string, behavioursArgs, testArgs []string) [][]string {
+	runner := []string{"--runner=" + batchrun + "," + mode + "," + stage}
+	if mode == recordMode {
+		runner = append(runner, runnerRecordsFlag)
+	}
+	return [][]string{
+		slices.Concat([]string{"test", "--target=" + target, "--verify-ir"}, runner, testArgs),
+		slices.Concat([]string{"test", "--behaviours", "--target=" + target}, runner, behavioursArgs, testArgs),
+	}
 }
 
 // rowStamp names the rows of a recorded batch, in order, which the Mac's results carry to say which batch they are of.

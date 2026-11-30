@@ -67,6 +67,9 @@ const usage = `usage:
                                      hash's seed and tier and with the interpreter: the one way to record a spec test that passes
   gate stdlib [--check] <maxon stdlib dir>
                                      regenerate stdlib/ from maxon's library; --check fails when that differs from what is committed
+  gate mac-loopback [test args...]   the Mac lane's corpus step with this machine as the Mac: stage the corpus and its reruns through
+                                     cmd/batchrun, run the staged rows here and replay them, for the host's own target; fails when a
+                                     replay asks for a run the batch lacks
   gate build                         build bin/minimaxon, the day-to-day compiler: the seed builds C1, C1 builds self/
   gate compiler                      build bin/minimaxon from the seed unless it is built from the sources as they are
 `
@@ -183,6 +186,11 @@ func gate() {
 			err = checkStdlib(h, args[0])
 		} else {
 			err = regenerateStdlib(h, args[0])
+		}
+	case macLoopbackCommand:
+		var compiler string
+		if compiler, err = currentCompiler(h); err == nil {
+			err = macLoopback(h, abs(compiler), args)
 		}
 	case "build":
 		err = build(h)
