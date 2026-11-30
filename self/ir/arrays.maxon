@@ -889,16 +889,18 @@ function elementsEqual(mutates l Lowerer, p ast.Project, ms ast.ModuleState, box
 	return compare(l, op: CmpOp.cmpEq, a: a, b: b, unsigned: false)
 end 'elementsEqual'
 
-// storeIf stores value in a slot where cond holds.
-function storeIf(mutates l Lowerer, slot Count, cond Reg, value Word)
-	let set = l.b.newBlock()
-	let join = l.b.newBlock()
-	l.b.terminate(l.cur, t: newBranch(cond, ifTrue: set, ifFalse: join))
-	l.cur = set
+// leaveLoopWhen stores value in a slot and ends the counted loop where cond holds: a search over the elements stops at the
+// first one that decides its answer, and goes on in the loop's next index otherwise.
+function leaveLoopWhen(mutates l Lowerer, loop CountedLoop, slot Count, cond Reg, value Word)
+	let decided = l.b.newBlock()
+	let onward = l.b.newBlock()
+	l.b.terminate(l.cur, t: newBranch(cond, ifTrue: decided, ifFalse: onward))
+	l.cur = decided
 	let v = konst(l, value: value)
 	emit(l, i: newStoreSlot(slot, src: v, borrow: false))
-	goTo(l, target: join)
-end 'storeIf'
+	goTo(l, target: loop.exit)
+	l.cur = onward
+end 'leaveLoopWhen'
 
 // arrayContains is whether some element equals value.
 function arrayContains(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, box ArrayBox, arr Reg, value Reg) returns Reg
@@ -910,7 +912,7 @@ function arrayContains(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 	let i = countedLoopIndex(l, loop: loop)
 	let element = arrayLoad(l, p: p, ms: ms, box: box, arr: arr, index: i)
 	let same = elementsEqual(l, p: p, ms: ms, box: box, a: element, b: value)
-	storeIf(l, slot: result, cond: same, value: 1 as Word)
+	leaveLoopWhen(l, loop: loop, slot: result, cond: same, value: 1 as Word)
 	countedLoopEnd(l, loop: loop)
 	return load(l, slot: result)
 end 'arrayContains'
@@ -929,7 +931,7 @@ function arrayRunMatches(mutates l Lowerer, p ast.Project, mutates ms ast.Module
 	let theirs = arrayLoad(l, p: p, ms: ms, box: box, arr: sequence, index: j)
 	let same = elementsEqual(l, p: p, ms: ms, box: box, a: ours, b: theirs)
 	let differ = isZero(l, v: same)
-	storeIf(l, slot: matched, cond: differ, value: 0 as Word)
+	leaveLoopWhen(l, loop: loop, slot: matched, cond: differ, value: 0 as Word)
 	countedLoopEnd(l, loop: loop)
 	return load(l, slot: matched)
 end 'arrayRunMatches'
@@ -949,7 +951,7 @@ function arrayContainsSequence(mutates l Lowerer, p ast.Project, mutates ms ast.
 	let loop = countedLoopBegin(l, limit: starts)
 	let i = countedLoopIndex(l, loop: loop)
 	let found = arrayRunMatches(l, p: p, ms: ms, box: box, arr: arr, sequence: sequence, index: i, length: wanted)
-	storeIf(l, slot: result, cond: found, value: 1 as Word)
+	leaveLoopWhen(l, loop: loop, slot: result, cond: found, value: 1 as Word)
 	countedLoopEnd(l, loop: loop)
 	return load(l, slot: result)
 end 'arrayContainsSequence'

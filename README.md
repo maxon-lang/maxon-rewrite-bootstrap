@@ -2610,6 +2610,10 @@ runtime each implement the entries. The element is always visible in the call:
 - An entry that is given an index, a key or a slot key that names nothing traps. The queries that cannot miss
   (`rt.<primitive>.len`) are what lowering tests before it calls an entry
   that would trap, failing with the operation's error when the test fails (see "Primitives").
+- A search over an array's elements (`contains`, `containsSequence`, `equals`) is lowered inline as a counted loop that leaves it at
+  the first element that decides the answer (`leaveLoopWhen` in `self/ir/arrays.maxon`, the one place a lowered search stops): the
+  first equal element for `contains` and `containsSequence`, the first unequal one for `equals`. The answer is then no value the
+  loop carries, and a caller that tests it branches from the loop's exit.
 - A slot key is a word, never 0. An entry that returns one returns 0 for none, where the operation fails.
 - **The OS entries** (`rt.os.*`) take and give Strings and arrays, never a record or a union: lowering takes the String out of a
   `FilePath` or an `Executable` and makes the `FilePath`s and the `CollectedOutput` from what the entry gives, so no entry knows
