@@ -335,7 +335,6 @@ error E3016: <fragment>:11:6: Partial interface implementation: type 'Widget' ha
 ```
 
 <!-- test: error.an-interface-requirement-over-another-files-same-instance-alias-is-not-met -->
-<!-- skip: language difference: every typealias of a generic instance is that one type, so a value carries no brand of its own -->
 <!-- positions: moved -->
 The same rule across two files, over a GENERIC alias. `alpha/ifc.maxon` and `beta/impl.maxon` each declare
 `Bag = Array with Integer` — one instance, two declarations — so the requirement's `alpha.Bag` is not met by
@@ -352,27 +351,27 @@ export interface Sink
 end 'Sink'
 
 // --- file: beta/impl.maxon
-export typealias Bag = Array with Integer
+export typealias Bag = Array with alpha.Integer
 
-export type Store implements Sink
-	var total as Integer
+export type Store implements alpha.Sink
+	var total as alpha.Integer
 
 	export static function create() returns Store
 		return Store{total: 0}
 	end 'create'
 
-	export function put(b beta.Bag) returns Integer
-		return self.total + (b.count() as Integer)
+	export function put(b beta.Bag) returns alpha.Integer
+		return try self.total + (b.count() as alpha.Integer) otherwise panic("out of range")
 	end 'put'
 end 'Store'
 
 // --- file: main.maxon
 function main() returns ExitCode
-	let store = Store.create()
+	let store = beta.Store.create()
 	var bag = beta.Bag.create(0)
 	bag.push(3)
 	let spare = alpha.Bag.create(0)
-	return (store.put(bag) + (spare.count() as Integer)) as ExitCode
+	return try (store.put(bag) + (spare.count() as alpha.Integer)) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -1728,7 +1727,6 @@ end 'main'
 ```
 
 <!-- test: error.a-requirement-return-alias-is-not-met-by-another-alias -->
-<!-- skip: language difference: every typealias of a generic instance is that one type, so a value carries no brand of its own -->
 <!-- positions: moved -->
 A requirement's return type is the alias it names, as a parameter's is: `Other` is a second alias of the
 same instance as `IntArray`, so a `make()` returning `Other` does not meet a requirement returning

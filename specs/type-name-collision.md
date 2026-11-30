@@ -450,7 +450,6 @@ b 7 7
 ```
 
 <!-- test: error.a-generic-alias-beside-a-type-of-its-name-refuses-another-alias-of-its-instance -->
-<!-- skip: language difference: every typealias of a generic instance is that one type, so a value carries no brand of its own -->
 <!-- positions: moved -->
 `lib/` names `Array with Integer` as `Xs` while `shapes/` declares `type Xs`, so `lib/` spells its own alias
 `lib.Xs`. `app/` names the same instance `Ys`: two aliases are two types, so a `Ys` does not reach a parameter
@@ -480,7 +479,7 @@ typealias Ys = Array with lib.Integer
 function main() returns ExitCode
 	var ys = Ys.create(0)
 	ys.push(3)
-	return total(ys) + shapes.Xs.make().n
+	return lib.total(ys) + shapes.Xs.make().n
 end 'main'
 ```
 ```maxoncstderr

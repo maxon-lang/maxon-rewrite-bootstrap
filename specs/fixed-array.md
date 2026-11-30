@@ -788,7 +788,6 @@ error E3005: <fragment>:12:9: argument type mismatch for 'v': expected 'Vec4', g
 ```
 
 <!-- test: error.same-size-aliases-are-two-brands -->
-<!-- skip: language difference: every typealias of a generic instance is that one type, so a value carries no brand of its own -->
 <!-- positions: moved -->
 Two names for one size are one INSTANCE under two brands, and the brand is the type: a `Triple` does
 not reach a `Vec3` parameter unasked (`nominal-generic-alias.md`).

@@ -236,14 +236,14 @@ export type Holder
 end 'Holder'
 
 // --- file: app/main.maxon
-typealias Bag = Array with Integer
+typealias Bag = Array with pkg.Integer
 
 function size(b Bag) returns ExitCode
 	return b.count() as ExitCode
 end 'size'
 
 function main() returns ExitCode
-	return size(Holder.make().items)
+	return size(pkg.Holder.make().items)
 end 'main'
 ```
 ```maxoncstderr

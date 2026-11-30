@@ -1062,7 +1062,6 @@ says whether they name the same TYPE, and a conformance compares the brands (`no
 `take(xs IntArray)`, and the diagnostic prints the two spellings rather than the instance mint.
 
 <!-- test: error.two-alias-spellings-of-one-generic-instance-do-not-conform -->
-<!-- skip: language difference: every typealias of a generic instance is that one type, so a value carries no brand of its own -->
 <!-- positions: moved -->
 ```maxon
 
@@ -1080,7 +1079,7 @@ type Sack implements Bag
 	let n as Integer
 
 	function take(xs AlsoIntArray) returns Integer
-		return n + (xs.count() as Integer)
+		return try n + (xs.count() as Integer) otherwise panic("out of range")
 	end 'take'
 
 	static function create() returns Self
