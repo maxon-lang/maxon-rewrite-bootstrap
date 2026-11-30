@@ -772,7 +772,7 @@ typealias Col = Array with Integer
 function sumCol(c Col) returns Integer
 	var t = 0 as Integer
 	for v in c 'each'
-		t = try t + v otherwise panic("out of range")
+		t = t + v
 	end 'each'
 	return t
 end 'sumCol'
@@ -782,7 +782,7 @@ function main() returns ExitCode
 	rows.push([1, 2])
 	var total = 0 as Integer
 	for row in rows 'each'
-		total = try total + sumCol(row) otherwise panic("out of range")
+		total = total + sumCol(row)
 	end 'each'
 	print("{total}")
 	return 0
@@ -1279,8 +1279,8 @@ typealias Other = Array with Byte
 
 function pick(k Integer, bytes Bytes, other Other) returns ExitCode
 	let m = match k 'm'
-		0 gives bytes.managed.clone()
-		default gives other.managed.clone()
+		0 gives bytes.managed
+		default gives other.managed
 	end 'm'
 	return (try m.get(0) otherwise 0) as ExitCode
 end 'pick'

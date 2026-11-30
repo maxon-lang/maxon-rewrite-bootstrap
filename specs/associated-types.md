@@ -1079,7 +1079,7 @@ type Sack implements Bag
 	let n as Integer
 
 	function take(xs AlsoIntArray) returns Integer
-		return try n + (xs.count() as Integer) otherwise panic("out of range")
+		return n + (xs.count() as Integer)
 	end 'take'
 
 	static function create() returns Self

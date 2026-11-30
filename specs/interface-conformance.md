@@ -361,7 +361,7 @@ export type Store implements alpha.Sink
 	end 'create'
 
 	export function put(b beta.Bag) returns alpha.Integer
-		return try self.total + (b.count() as alpha.Integer) otherwise panic("out of range")
+		return self.total + (b.count() as alpha.Integer)
 	end 'put'
 end 'Store'
 
@@ -371,7 +371,7 @@ function main() returns ExitCode
 	var bag = beta.Bag.create(0)
 	bag.push(3)
 	let spare = alpha.Bag.create(0)
-	return try (store.put(bag) + (spare.count() as alpha.Integer)) as ExitCode otherwise panic("out of range")
+	return (store.put(bag) + (spare.count() as alpha.Integer)) as ExitCode
 end 'main'
 ```
 ```maxoncstderr

@@ -332,7 +332,7 @@ function main() returns ExitCode
 	var b = B.create(0)
 	b.push(1)
 	rows.push(b)
-	return try rows.count() as ExitCode otherwise panic("out of range")
+	return rows.count() as ExitCode
 end 'main'
 ```
 ```maxoncstderr
