@@ -19,7 +19,18 @@ end 'TlsVerificationTime'
 public union TlsPeerRefusal
 	none
 	refused(reason x509error.X509VerifyError)
+	// platformUnavailable is minimaxon's: the platform that verifies the system's trust could not be asked, which the
+	// connection fails with as trustStoreUnavailable, never accepting the chain.
+	platformUnavailable
 end 'TlsPeerRefusal'
+
+// TlsAnchorSource is where a TlsX509Peer's trust comes from: its pool, the system's roots on disk (TlsSystemRoots.maxon),
+// or the platform's verification of the chain (TlsPlatformTrust.maxon), Go's systemVerify.
+enum TlsAnchorSource
+	pool
+	systemRoots
+	platform
+end 'TlsAnchorSource'
 
 // TlsX509Peer holds its roots as a pool frozen once, which the options that trust them and every connection they make
 // share: a connection's peer neither parses its roots nor copies the pool, and its verification reads the pool as it is.
@@ -28,25 +39,39 @@ public type TlsX509Peer implements TlsPeerAuthenticator
 	export var now as UnixSeconds
 	export var purpose as x509.X509Purpose
 	public var refusal as TlsPeerRefusal
-	// system is whether the anchors are the system's roots on disk (TlsSystemRoots.maxon), looked up for each chain by the
-	// names its certificates give, in place of the pool, which is then empty.
-	export var system as bool
+	// source is where the trust comes from: the pool, or, with the pool empty, the system's roots on disk looked up for each
+	// chain by the names its certificates give, or the platform's verification of the chain at platformTime (0 for the clock).
+	export var source as TlsAnchorSource
+	export var platformTime as UnixSeconds
 
 	public static function create(roots ByteArrays, now UnixSeconds, purpose x509.X509Purpose) returns TlsX509Peer
-		return Self{anchors: x509.X509RootPool.create(roots), now: now, purpose: purpose, refusal: TlsPeerRefusal.none, system: false}
+		return Self{anchors: x509.X509RootPool.create(roots), now: now, purpose: purpose, refusal: TlsPeerRefusal.none, source: TlsAnchorSource.pool, platformTime: 0}
 	end 'create'
 
 	export static function trusting(anchors frozen with x509.X509RootPool, now UnixSeconds, purpose x509.X509Purpose) returns TlsX509Peer
-		return Self{anchors: anchors.clone(), now: now, purpose: purpose, refusal: TlsPeerRefusal.none, system: false}
+		return Self{anchors: anchors.clone(), now: now, purpose: purpose, refusal: TlsPeerRefusal.none, source: TlsAnchorSource.pool, platformTime: 0}
 	end 'trusting'
 
 	// overSystem is the peer of the system's roots on disk, which the options' load has kept (tlsSystemRootsStatus).
 	export static function overSystem(now UnixSeconds, purpose x509.X509Purpose) returns TlsX509Peer
-		return Self{anchors: x509.X509RootPool.create(ByteArrays.create(0)), now: now, purpose: purpose, refusal: TlsPeerRefusal.none, system: true}
+		return Self{anchors: x509.X509RootPool.create(ByteArrays.create(0)), now: now, purpose: purpose, refusal: TlsPeerRefusal.none, source: TlsAnchorSource.systemRoots, platformTime: 0}
 	end 'overSystem'
 
+	// overPlatform is the peer that the platform's verification of each chain decides, at the time given, 0 for the
+	// platform's clock, then held to Go's checks after it (tlsPlatformVerify).
+	export static function overPlatform(time UnixSeconds, purpose x509.X509Purpose) returns TlsX509Peer
+		return Self{anchors: x509.X509RootPool.create(ByteArrays.create(0)), now: time, purpose: purpose, refusal: TlsPeerRefusal.none, source: TlsAnchorSource.platform, platformTime: time}
+	end 'overPlatform'
+
 	function verifyChain(mutates self, leaf ByteArray, intermediates ByteArrays, host x509.X509VerifyHost) throws TlsHandshakeError
-		if system 'system'
+		if source == TlsAnchorSource.platform 'platform'
+			try tlsPlatformVerify(leaf, intermediates: intermediates, host: host, time: platformTime, purpose: purpose) otherwise (outcome) 'refusedByPlatform'
+				refusal = tlsPlatformRefusal(outcome)
+				throw tlsPlatformHandshakeFailure(outcome)
+			end 'refusedByPlatform'
+			return
+		end 'platform'
+		if source == TlsAnchorSource.systemRoots 'system'
 			// The roots that a certificate of the chain names, as its issuer or as its subject, are the pool of this chain
 			// alone; none at all is an unknown authority.
 			var chain = ByteArrays from [leaf.clone()]

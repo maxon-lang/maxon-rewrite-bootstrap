@@ -1,7 +1,8 @@
 // The platform's verification of a certificate chain, __Builtins.platformVerifyChain, which the library's peer of the
-// system's trust is to call: on macOS Security.framework's trust evaluation, which is to come once the seed knows dlopen and
-// dlsym (the seed compiles every function of the runtime against its own imports), and elsewhere none yet. Until then every
-// system answers trustCannotAsk, so nothing is trusted through the platform. A chain, given and written back, is its certificates in order, the
+// system's trust calls (stdlib/net/tls, TlsX509Peer.overPlatform): on Windows crypt32's chain engine (windows_trust.maxon);
+// on macOS Security.framework's trust evaluation, which is to come once the seed knows dlopen and dlsym (the seed compiles
+// every function of the runtime against its own imports); and elsewhere none. Where there is none every call answers
+// trustCannotAsk, so nothing is trusted through the platform. A chain, given and written back, is its certificates in order, the
 // leaf first, each an 8-byte little-endian length and its DER.
 
 // trustCannotAsk is the status of a verification the platform could not be asked for: its libraries or functions not found,
@@ -13,5 +14,9 @@ let trustCannotAsk = 0x8000000000000000 as Count
 // writes the chain the platform built into output; the platform's code negated when it does not (a negative OSStatus is a
 // positive word); and trustCannotAsk when it cannot be asked.
 function platformVerifyChain(output Count, chain Count, host Count, at Count) returns Count
-	return trustCannotAsk
+	#if os(Windows)
+		return windowsTrustVerify(output, chain: chain, host: host, at: at)
+	#else
+		return trustCannotAsk
+	#endif
 end 'platformVerifyChain'

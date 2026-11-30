@@ -7,9 +7,8 @@
 // the roots that a certificate the peer sent names as its issuer or is the subject of, and verifies over a pool of those
 // alone (TlsX509Peer.overSystem), parsing only them.
 //
-// On Linux that is the system's trust. On macOS and Windows the platform verifies it, unless SSL_CERT_FILE or SSL_CERT_DIR
-// is set, as Go 1.27 overrides the platform with them; the platform's verification is not built yet (stage 2), so there
-// options that trust the system fail the connection with trustStoreUnavailable.
+// On Linux that is the system's trust. On macOS and Windows the platform verifies it (TlsPlatformTrust.maxon), unless
+// SSL_CERT_FILE or SSL_CERT_DIR is set, as Go 1.27 overrides the platform with them.
 
 // The statuses of the roots, the runtime's (trust_roots.maxon): loaded, not loaded yet, a load that found no certificate,
 // one that found none and could not read a file or directory, and one left to the platform.
@@ -139,10 +138,18 @@ function tlsAppendCertificates(mutates bundle ByteArray, text String)
 	end 'eachBlock'
 end 'tlsAppendCertificates'
 
-// tlsSystemAuthenticator is the peer of the system's trust, at the time given, or trustStoreUnavailable.
-function tlsSystemAuthenticator(now UnixSeconds) returns TlsX509Peer throws tlserror.TlsError
-	if tlsSystemRootsStatus() != tlsRootsLoaded then throw tlserror.TlsError.trustStoreUnavailable
-	return TlsX509Peer.overSystem(now, purpose: x509.X509Purpose.serverAuth)
+// tlsSystemAuthenticator is the peer of the system's trust at the time given: the roots on disk where they are the system's
+// trust or override the platform, the platform's verification where it verifies (TlsPlatformTrust.maxon), and otherwise,
+// a load that found no root, trustStoreUnavailable.
+function tlsSystemAuthenticator(time TlsVerificationTime) returns TlsX509Peer throws tlserror.TlsError
+	let status = tlsSystemRootsStatus()
+	if status == tlsRootsLoaded then return TlsX509Peer.overSystem(time.seconds(), purpose: x509.X509Purpose.serverAuth)
+	if status != tlsRootsPlatform then throw tlserror.TlsError.trustStoreUnavailable
+	let at = match time 'time'
+		current gives 0 as UnixSeconds
+		fixed(seconds) gives seconds
+	end 'time'
+	return TlsX509Peer.overPlatform(at, purpose: x509.X509Purpose.serverAuth)
 end 'tlsSystemAuthenticator'
 
 // tlsSystemCandidates are the roots that a certificate of the chain names as its issuer or is the subject of, each once.

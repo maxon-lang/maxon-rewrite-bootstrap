@@ -48,6 +48,7 @@ end 'streamFaultOfTls'
 function tlsPublicFailure(failure TlsHandshakeError, session TlsSession, refusal TlsPeerRefusal) returns tlserror.TlsError
 	match refusal 'refusal'
 		refused(reason) then return tlserror.TlsError.certificateRejected(reason)
+		platformUnavailable then return tlserror.TlsError.trustStoreUnavailable
 		none then return tlsSessionFailure(failure, session: session)
 	end 'refusal'
 end 'tlsPublicFailure'

@@ -98,7 +98,7 @@ public type TlsClientOptions
 	// no root, or a platform that cannot be asked, is trustStoreUnavailable, never an empty pool.
 	function authenticator() returns TlsX509Peer throws tlserror.TlsError
 		match trust 'trust'
-			system then return try tlsSystemAuthenticator(verificationTime.seconds())
+			system then return try tlsSystemAuthenticator(verificationTime)
 			custom(pool) then return TlsX509Peer.trusting(pool, now: verificationTime.seconds(), purpose: x509.X509Purpose.serverAuth)
 		end 'trust'
 	end 'authenticator'

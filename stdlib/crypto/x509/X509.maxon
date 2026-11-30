@@ -1937,6 +1937,13 @@ function x509AreHostLabels(labels ByteArrays) returns bool
 	return true
 end 'x509AreHostLabels'
 
+// x509VerifyHostname refuses a server's certificate that does not name the host it was dialled by (hostnameMismatch), the
+// check a platform's verification is followed by, as Go's macOS verifier runs its own (crypto/x509, root_darwin.go).
+export function x509VerifyHostname(certificate Certificate, host X509VerifyHost) throws x509error.X509VerifyError
+	let target = try x509ServerHost(host)
+	if not x509HostMatches(certificate, host: target) then throw x509error.X509VerifyError.hostnameMismatch
+end 'x509VerifyHostname'
+
 function x509PeerHost(host X509VerifyHost, purpose X509Purpose) returns X509Host throws x509error.X509VerifyError
 	return match purpose 'purpose'
 		serverAuth gives try x509ServerHost(host)
