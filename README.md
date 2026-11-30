@@ -4691,7 +4691,9 @@ can say where it comes from and how to get it back. Every copy decision goes thr
   (`return exchange(listener)`) takes the value into a local first (`let listenerResult = exchange(listener)`), ends the
   value and returns the local, where the return's line holds nothing but that return and the function does not lend
   its result; any other exit that reads the local has no fix, since the call would end the value that the exit then
-  uses. A function whose locals all have
+  uses. An exit that is a match arm's statement (`ended then return v`) has no fix either, since an arm holds one statement,
+  as in maxon: the author sets a result in the arm and leaves after the match, or calls a function that ends the value, as
+  `E3919` there says (the spec conversion does the first for a socket's arms, `cmd/convert`, sockets.go). A function whose locals all have
   `Droppable` does no more than one length check per scope and per join.
 - `match consumes x` moves an owned `x` into the match and each arm owns the payload it binds, where a plain `match`
   borrows the payload from `x`. Lowering moves each payload out of the box with `moveat` and drops the box alone.

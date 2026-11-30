@@ -857,9 +857,20 @@ function requireDroppable(mutates o Ownership, p ast.Project, mutates ms ast.Mod
 		let fix = lackFixText(ms.types, reads: p.types, info: l, capName: "Droppable")
 		var change = lackBoundFix(p, ms: ms, fn: o.fn, info: l, capName: "Droppable")
 		if not change.isSome() then change = endingFixFor(o, p: p, ms: ms, site: site, t: t, d: d)
-		failFixed(o, p: p, site: site, code: diag.errNotDroppable, msg: "{d.text()}, but '{ast.typeName(ms.types, reads: p.types, t: t)}' cannot be dropped ({why}); {fix}, or end it with one of its destructors or move it on", fix: change)
+		var msg = "{d.text()}, but '{ast.typeName(ms.types, reads: p.types, t: t)}' cannot be dropped ({why}); {fix}, or end it with one of its destructors or move it on"
+		if not change.isSome() and exitsInArm(ms.tree(), site: site) then msg = "{msg}; a match arm holds one statement, so set a result in the arm and leave after the match, or call a function that ends the value"
+		failFixed(o, p: p, site: site, code: diag.errNotDroppable, msg: msg, fix: change)
 	end 'lacking'
 end 'requireDroppable'
+
+// exitsInArm is whether the exit at site is the statement of a match arm, after its `then`, where neither fix nor a block can
+// put the call that ends a value before it: an arm holds one statement. A single-line if, which the ending fix makes a block,
+// is no arm.
+function exitsInArm(t ast.Tree, site diag.U32) returns bool
+	let line = ast.lineBegin(t.text, at: site as Count)
+	let before = table.blankTrimmed(t.text.sliceBytes(line, endPos: site as Count), fromStart: true, fromEnd: true)
+	return before.endsWith(" then") and not before.startsWith("if ")
+end 'exitsInArm'
 
 // Ending is how fix ends a value that cannot be dropped: the member path to the call that ends it, and whether that throws.
 type Ending
