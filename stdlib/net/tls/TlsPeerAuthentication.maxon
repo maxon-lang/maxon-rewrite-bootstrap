@@ -18,7 +18,7 @@ end 'TlsVerificationTime'
 
 public union TlsPeerRefusal
 	none
-	refused(reason x509.X509VerifyError)
+	refused(reason x509error.X509VerifyError)
 end 'TlsPeerRefusal'
 
 public type TlsX509Peer implements TlsPeerAuthenticator

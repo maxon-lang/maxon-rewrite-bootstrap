@@ -68,7 +68,7 @@ function tlsRecordFailure(failure TlsRecordError) returns TlsHandshakeError
 	end 'failure'
 end 'tlsRecordFailure'
 
-function tlsVerifyFailure(failure x509.X509VerifyError) returns TlsHandshakeError
+function tlsVerifyFailure(failure x509error.X509VerifyError) returns TlsHandshakeError
 	return match failure 'failure'
 		unknownAuthority gives TlsHandshakeError.unknownCa
 		expired or

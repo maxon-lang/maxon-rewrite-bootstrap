@@ -7610,7 +7610,11 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   where maxon's are files of its library's root and of `helpers/tls`: `StreamError` has maxon's case `secure(error
   TlsError)`, and the stream module is below the tls module, whose streams are its sources. A program names them bare, as any
   public name of the library; the library's other modules write `tlserror.TlsError`. `TlsError`'s `certificateRejected`
-  names the `x509` module's `X509VerifyError`.
+  names `X509VerifyError`, which is a module of its own too.
+- **`X509VerifyError` is a module of its own, `x509error` (`stdlib/crypto/x509error`), which names nothing beyond the
+  core**, where maxon's is in its `X509.maxon`: `TlsError` has a case of it and `StreamError` a case of `TlsError`, so with
+  the enum in `x509` every program that reads or writes a stream reached X.509, the curves and RSA. A program names it bare,
+  as before; the library's modules write `x509error.X509VerifyError`.
 - **TLS is maxon's, but for its sockets, its peer's refusal, its system roots and an HTTPS server's connections.** `stdlib/net/tls` has maxon's
   record layer and codecs, converted from `helpers/tls` (the cipher suites, the record protections and the record layer,
   the handshake wire, extensions and messages, the transcript, the key exchange, the TLS 1.2 PRF and the TLS 1.3 key

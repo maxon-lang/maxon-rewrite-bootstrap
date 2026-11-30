@@ -16,23 +16,6 @@ public enum X509FieldError implements Error
 	absent
 end 'X509FieldError'
 
-/// Why `X509.verify` refused a chain.
-public enum X509VerifyError implements Error
-	invalidCertificate
-	unsupportedAlgorithm
-	expired
-	notYetValid
-	incompatibleKeyUsage
-	hostnameMismatch
-	unknownAuthority
-	notAuthorizedToSign
-	pathLengthExceeded
-	nameConstraintViolation
-	badSignature
-	signatureCheckLimitExceeded
-	invalidArgument
-end 'X509VerifyError'
-
 /// Whom `X509.verify` checks a chain for: a TLS server, `serverAuth`, or a client, `clientAuth`.
 public enum X509Purpose
 	serverAuth
@@ -889,7 +872,7 @@ end 'X509Host'
 
 export union X509SignatureOutcome
 	verified
-	refused(error X509VerifyError)
+	refused(error x509error.X509VerifyError)
 end 'X509SignatureOutcome'
 
 type X509CheckedLink
@@ -932,7 +915,7 @@ type X509PathSearch
 	export var purpose as X509Purpose
 	export var now as UnixSeconds
 	export var accepted = X509Chain.create(0)
-	export var failure = X509VerifyError.unknownAuthority
+	export var failure = x509error.X509VerifyError.unknownAuthority
 	var hasFailure = false
 	var attempts = 0 as X509SignatureAttempts
 	var checkedLinks = X509CheckedLinks.create(0)
@@ -941,7 +924,7 @@ type X509PathSearch
 		return X509PathSearch{roots: roots.clone(), intermediates: intermediates.clone(), host: host.clone(), purpose: purpose, now: now}
 	end 'create'
 
-	export function run(mutates self, leaf X509Candidate) returns ByteArrays throws X509VerifyError
+	export function run(mutates self, leaf X509Candidate) returns ByteArrays throws x509error.X509VerifyError
 		let found = try search(X509Chain from [leaf.clone()])
 		if not found then throw failure
 		var chain = ByteArrays.create(0)
@@ -951,14 +934,14 @@ type X509PathSearch
 		return chain
 	end 'run'
 
-	export function search(mutates self, chain X509Chain) returns bool throws X509VerifyError
+	export function search(mutates self, chain X509Chain) returns bool throws x509error.X509VerifyError
 		if chain.count() == x509MaxChain then return false
 		let viaRoot = try searchAmong(chain, pool: roots.clone())
 		if viaRoot then return true
 		return try searchAmong(chain, pool: intermediates.clone())
 	end 'search'
 
-	function searchAmong(mutates self, chain X509Chain, pool X509Candidates) returns bool throws X509VerifyError
+	function searchAmong(mutates self, chain X509Chain, pool X509Candidates) returns bool throws x509error.X509VerifyError
 		for candidate in pool 'eachCandidate'
 			let found = try extend(chain, candidate: candidate)
 			if found then return true
@@ -966,12 +949,12 @@ type X509PathSearch
 		return false
 	end 'searchAmong'
 
-	function extend(mutates self, chain X509Chain, candidate X509Candidate) returns bool throws X509VerifyError
+	function extend(mutates self, chain X509Chain, candidate X509Candidate) returns bool throws x509error.X509VerifyError
 		let child = try chain.get(chain.count() - 1) otherwise panic("a chain holds at least the leaf")
 		if not x509IssuedBy(child.certificate, issuer: candidate.certificate) or x509Repeats(chain, candidate: candidate) 'skipped'
 			return false
 		end 'skipped'
-		if attempts == x509MaxSignatureChecks then throw X509VerifyError.signatureCheckLimitExceeded
+		if attempts == x509MaxSignatureChecks then throw x509error.X509VerifyError.signatureCheckLimitExceeded
 		attempts = attempts + 1
 		var longer = chain.clone()
 		longer.push(candidate.clone())
@@ -991,7 +974,7 @@ type X509PathSearch
 		return true
 	end 'accept'
 
-	function checkChain(mutates self, chain X509Chain) throws X509VerifyError
+	function checkChain(mutates self, chain X509Chain) throws x509error.X509VerifyError
 		let leaf = try chain.get(0) otherwise panic("a chain holds at least the leaf")
 		for index in 1 upto chain.count() 'eachLink'
 			let child = chain.get(index - 1)
@@ -1001,7 +984,7 @@ type X509PathSearch
 		end 'eachLink'
 	end 'checkChain'
 
-	function checkSignature(mutates self, child X509Candidate, issuer X509Candidate) throws X509VerifyError
+	function checkSignature(mutates self, child X509Candidate, issuer X509Candidate) throws x509error.X509VerifyError
 		let outcome = signatureOutcome(child, issuer: issuer)
 		match outcome 'outcome'
 			verified then return
@@ -1055,20 +1038,20 @@ public type X509
 	/// `host`, `clientAuth` takes `X509VerifyHost.none`, and any other pairing is `invalidArgument`.
 	/// Candidate chains are searched depth first, roots before intermediates, each in the order given; the
 	/// first that passes every check is returned, and when none does, the first candidate's error is thrown.
-	public static function verify(leaf ByteArray, intermediates ByteArrays, roots ByteArrays, host X509VerifyHost, now UnixSeconds, purpose X509Purpose = X509Purpose.serverAuth) returns ByteArrays throws X509VerifyError
+	public static function verify(leaf ByteArray, intermediates ByteArrays, roots ByteArrays, host X509VerifyHost, now UnixSeconds, purpose X509Purpose = X509Purpose.serverAuth) returns ByteArrays throws x509error.X509VerifyError
 		return try verifyUnder(leaf, intermediates: intermediates, anchors: X509RootPool.create(roots), host: host, now: now, purpose: purpose)
 	end 'verify'
 
-	export static function verifyUnder(leaf ByteArray, intermediates ByteArrays, anchors frozen with X509RootPool, host X509VerifyHost, now UnixSeconds, purpose X509Purpose) returns ByteArrays throws X509VerifyError
+	export static function verifyUnder(leaf ByteArray, intermediates ByteArrays, anchors frozen with X509RootPool, host X509VerifyHost, now UnixSeconds, purpose X509Purpose) returns ByteArrays throws x509error.X509VerifyError
 		let target = try x509PeerHost(host, purpose: purpose)
 		let certificate = try X509.parse(leaf) otherwise (error) 'unparsed'
-			if error == X509Error.unsupportedAlgorithm then throw X509VerifyError.unsupportedAlgorithm
-			throw X509VerifyError.invalidCertificate
+			if error == X509Error.unsupportedAlgorithm then throw x509error.X509VerifyError.unsupportedAlgorithm
+			throw x509error.X509VerifyError.invalidCertificate
 		end 'unparsed'
 		try x509CheckValidity(certificate, now: now)
-		if not certificate.allows(purpose) then throw X509VerifyError.incompatibleKeyUsage
+		if not certificate.allows(purpose) then throw x509error.X509VerifyError.incompatibleKeyUsage
 		if purpose == X509Purpose.serverAuth and not x509HostMatches(certificate, host: target) 'otherHost'
-			throw X509VerifyError.hostnameMismatch
+			throw x509error.X509VerifyError.hostnameMismatch
 		end 'otherHost'
 		if anchors.der().contains(leaf) then return ByteArrays from [leaf.clone()]
 		let candidates = x509Pool(intermediates, isRoot: false, excluded: anchors.der())
@@ -1695,28 +1678,28 @@ function x509Repeats(chain X509Chain, candidate X509Candidate) returns bool
 	return false
 end 'x509Repeats'
 
-function x509CheckValidity(certificate Certificate, now UnixSeconds) throws X509VerifyError
-	if now < certificate.notBefore then throw X509VerifyError.notYetValid
-	if now > certificate.notAfter then throw X509VerifyError.expired
+function x509CheckValidity(certificate Certificate, now UnixSeconds) throws x509error.X509VerifyError
+	if now < certificate.notBefore then throw x509error.X509VerifyError.notYetValid
+	if now > certificate.notAfter then throw x509error.X509VerifyError.expired
 end 'x509CheckValidity'
 
-function x509CheckIssuer(issuer Certificate, below Count, leaf Certificate, host X509Host, purpose X509Purpose, now UnixSeconds) throws X509VerifyError
+function x509CheckIssuer(issuer Certificate, below Count, leaf Certificate, host X509Host, purpose X509Purpose, now UnixSeconds) throws x509error.X509VerifyError
 	try x509CheckValidity(issuer, now: now)
-	let constraints = try issuer.basicConstraints() otherwise throw X509VerifyError.notAuthorizedToSign
+	let constraints = try issuer.basicConstraints() otherwise throw x509error.X509VerifyError.notAuthorizedToSign
 	let usages = try issuer.keyUsage() otherwise X509KeyUsages from [X509KeyUsage.keyCertSign]
 	if not constraints.isCertificateAuthority or not usages.contains(X509KeyUsage.keyCertSign) 'notCa'
-		throw X509VerifyError.notAuthorizedToSign
+		throw x509error.X509VerifyError.notAuthorizedToSign
 	end 'notCa'
 	let limit = try constraints.pathLength() otherwise x509MaxChain
 	if (try below as X509PathLength otherwise panic("out of range")) > limit 'tooDeep'
-		throw X509VerifyError.pathLengthExceeded
+		throw x509error.X509VerifyError.pathLengthExceeded
 	end 'tooDeep'
 	let names = try issuer.nameConstraints() otherwise X509NameConstraints.create()
 	try x509CheckNameConstraints(names, leaf: leaf, host: host)
-	if not issuer.allows(purpose) then throw X509VerifyError.incompatibleKeyUsage
+	if not issuer.allows(purpose) then throw x509error.X509VerifyError.incompatibleKeyUsage
 end 'x509CheckIssuer'
 
-function x509CheckSignature(child Certificate, issuer Certificate) throws X509VerifyError
+function x509CheckSignature(child Certificate, issuer Certificate) throws x509error.X509VerifyError
 	let key = issuer.publicKey()
 	let message = child.tbsCertificate.clone()
 	let signature = child.signature.clone()
@@ -1731,26 +1714,26 @@ function x509CheckSignature(child Certificate, issuer Certificate) throws X509Ve
 		rsassaPssSha512 gives try x509VerifyRsa(key, hash: sha2.HashAlgorithm.sha512, isPss: true, message: message, signature: signature)
 		ed25519 gives try x509VerifyEd25519(key, message: message, signature: signature)
 	end 'verify'
-	if not isValid then throw X509VerifyError.badSignature
+	if not isValid then throw x509error.X509VerifyError.badSignature
 end 'x509CheckSignature'
 
-function x509VerifyEcdsa(key X509PublicKey, curve curves.EcdsaCurve, message ByteArray, signature ByteArray) returns bool throws X509VerifyError
+function x509VerifyEcdsa(key X509PublicKey, curve curves.EcdsaCurve, message ByteArray, signature ByteArray) returns bool throws x509error.X509VerifyError
 	let keyCurve = match key.algorithm 'curve'
 		ecP256 gives curves.EcdsaCurve.p256
 		ecP384 gives curves.EcdsaCurve.p384
-		default throws X509VerifyError.badSignature
+		default throws x509error.X509VerifyError.badSignature
 	end 'curve'
-	if keyCurve != curve then throw X509VerifyError.unsupportedAlgorithm
+	if keyCurve != curve then throw x509error.X509VerifyError.unsupportedAlgorithm
 	return try curves.Ecdsa.verify(curve, publicKey: key.keyBytes(), message: message, signature: signature) otherwise false
 end 'x509VerifyEcdsa'
 
-function x509VerifyRsa(key X509PublicKey, hash sha2.HashAlgorithm, isPss bool, message ByteArray, signature ByteArray) returns bool throws X509VerifyError
-	if key.algorithm != X509KeyAlgorithm.rsa then throw X509VerifyError.badSignature
+function x509VerifyRsa(key X509PublicKey, hash sha2.HashAlgorithm, isPss bool, message ByteArray, signature ByteArray) returns bool throws x509error.X509VerifyError
+	if key.algorithm != X509KeyAlgorithm.rsa then throw x509error.X509VerifyError.badSignature
 	var derReader = der.DerReader.create(key.keyBytes())
 	var integers = try derReader.enterSequence() otherwise panic("a parsed RSA key is an RSAPublicKey")
 	let bits = rsa.rsaBitLength(try integers.readInteger() otherwise panic("a parsed RSA key has a positive modulus"))
 	if bits < rsa.rsaMinimumModulusBits or bits > rsa.rsaMaximumModulusBits 'size'
-		throw X509VerifyError.unsupportedAlgorithm
+		throw x509error.X509VerifyError.unsupportedAlgorithm
 	end 'size'
 	if isPss 'pss'
 		return try rsa.Rsa.verifyPss(key.der(), hash: hash, message: message, signature: signature) otherwise false
@@ -1758,16 +1741,16 @@ function x509VerifyRsa(key X509PublicKey, hash sha2.HashAlgorithm, isPss bool, m
 	return try rsa.Rsa.verifyPkcs1v15(key.der(), hash: hash, message: message, signature: signature) otherwise false
 end 'x509VerifyRsa'
 
-function x509VerifyEd25519(key X509PublicKey, message ByteArray, signature ByteArray) returns bool throws X509VerifyError
-	if key.algorithm != X509KeyAlgorithm.ed25519 then throw X509VerifyError.badSignature
+function x509VerifyEd25519(key X509PublicKey, message ByteArray, signature ByteArray) returns bool throws x509error.X509VerifyError
+	if key.algorithm != X509KeyAlgorithm.ed25519 then throw x509error.X509VerifyError.badSignature
 	return try curves.Ed25519.verify(key.keyBytes(), message: message, signature: signature) otherwise false
 end 'x509VerifyEd25519'
 
-function x509CheckNameConstraints(constraints X509NameConstraints, leaf Certificate, host X509Host) throws X509VerifyError
+function x509CheckNameConstraints(constraints X509NameConstraints, leaf Certificate, host X509Host) throws x509error.X509VerifyError
 	let names = try leaf.subjectAltName() otherwise X509SubjectAltName.create()
 	if constraints.constrainsDnsNames() 'dnsNames'
 		for name in names.dnsNames() 'eachDnsName'
-			try x509CheckDnsName(try x509NameLabels(name.toByteArray()) otherwise throw X509VerifyError.nameConstraintViolation, constraints: constraints)
+			try x509CheckDnsName(try x509NameLabels(name.toByteArray()) otherwise throw x509error.X509VerifyError.nameConstraintViolation, constraints: constraints)
 		end 'eachDnsName'
 		if let labels = try x509HostLabels(host) 'dnsHost'
 			try x509CheckDnsName(labels, constraints: constraints)
@@ -1797,18 +1780,18 @@ function x509HostAddress(host X509Host) returns ByteArray throws X509Malformatio
 	end 'address'
 end 'x509HostAddress'
 
-function x509CheckDnsName(labels ByteArrays, constraints X509NameConstraints) throws X509VerifyError
-	if labels.isEmpty() then throw X509VerifyError.nameConstraintViolation
+function x509CheckDnsName(labels ByteArrays, constraints X509NameConstraints) throws x509error.X509VerifyError
+	if labels.isEmpty() then throw x509error.X509VerifyError.nameConstraintViolation
 	for subtree in constraints.excludedDnsNames() 'eachExcluded'
 		if x509DnsSubtreeMatches(labels, subtree: subtree, isExcluded: true) 'excluded'
-			throw X509VerifyError.nameConstraintViolation
+			throw x509error.X509VerifyError.nameConstraintViolation
 		end 'excluded'
 	end 'eachExcluded'
 	if constraints.permittedDnsNames().isEmpty() then return
 	for subtree in constraints.permittedDnsNames() 'eachPermitted'
 		if x509DnsSubtreeMatches(labels, subtree: subtree, isExcluded: false) then return
 	end 'eachPermitted'
-	throw X509VerifyError.nameConstraintViolation
+	throw x509error.X509VerifyError.nameConstraintViolation
 end 'x509CheckDnsName'
 
 function x509DnsSubtreeMatches(labels ByteArrays, subtree String, isExcluded bool) returns bool
@@ -1826,15 +1809,15 @@ function x509DnsSubtreeMatches(labels ByteArrays, subtree String, isExcluded boo
 	return true
 end 'x509DnsSubtreeMatches'
 
-function x509CheckIpAddress(address ByteArray, constraints X509NameConstraints) throws X509VerifyError
+function x509CheckIpAddress(address ByteArray, constraints X509NameConstraints) throws x509error.X509VerifyError
 	for range in constraints.excludedIpRanges() 'eachExcluded'
-		if x509InRange(address, range: range) then throw X509VerifyError.nameConstraintViolation
+		if x509InRange(address, range: range) then throw x509error.X509VerifyError.nameConstraintViolation
 	end 'eachExcluded'
 	if constraints.permittedIpRanges().isEmpty() then return
 	for range in constraints.permittedIpRanges() 'eachPermitted'
 		if x509InRange(address, range: range) then return
 	end 'eachPermitted'
-	throw X509VerifyError.nameConstraintViolation
+	throw x509error.X509VerifyError.nameConstraintViolation
 end 'x509CheckIpAddress'
 
 function x509InRange(address ByteArray, range ByteArray) returns bool
@@ -1922,24 +1905,24 @@ function x509AreHostLabels(labels ByteArrays) returns bool
 	return true
 end 'x509AreHostLabels'
 
-function x509PeerHost(host X509VerifyHost, purpose X509Purpose) returns X509Host throws X509VerifyError
+function x509PeerHost(host X509VerifyHost, purpose X509Purpose) returns X509Host throws x509error.X509VerifyError
 	return match purpose 'purpose'
 		serverAuth gives try x509ServerHost(host)
 		clientAuth gives try x509ClientHost(host)
 	end 'purpose'
 end 'x509PeerHost'
 
-function x509ServerHost(host X509VerifyHost) returns X509Host throws X509VerifyError
+function x509ServerHost(host X509VerifyHost) returns X509Host throws x509error.X509VerifyError
 	return match host 'named'
 		named(name) gives x509Host(name)
-		default throws X509VerifyError.invalidArgument
+		default throws x509error.X509VerifyError.invalidArgument
 	end 'named'
 end 'x509ServerHost'
 
-function x509ClientHost(host X509VerifyHost) returns X509Host throws X509VerifyError
+function x509ClientHost(host X509VerifyHost) returns X509Host throws x509error.X509VerifyError
 	return match host 'unnamed'
 		none gives X509Host.absent
-		default throws X509VerifyError.invalidArgument
+		default throws x509error.X509VerifyError.invalidArgument
 	end 'unnamed'
 end 'x509ClientHost'
 
