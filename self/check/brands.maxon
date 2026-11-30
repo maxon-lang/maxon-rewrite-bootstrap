@@ -103,6 +103,8 @@ function callBrand(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID
 	if not c.typing.calls.find(call as Count, slot: slot) then return ast.noBrand
 	let kind = c.typing.calls.valueAt(slot).kind
 	if kind == ast.CallKind.callCopy then return receiverBrand(c, p: p, ms: ms, call: call)
+	// A call through a requirement gives what the requirement declares, whatever method meets it.
+	if kind == ast.CallKind.callBound then return ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.typing.calls.valueAt(slot).method).retBrand
 	if kind != ast.CallKind.callFunction and kind != ast.CallKind.callStatic and kind != ast.CallKind.callMethod 'notCall'
 		return ast.noBrand
 	end 'notCall'
