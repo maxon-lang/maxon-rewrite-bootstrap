@@ -50,7 +50,7 @@ end 'hasEdge'
 
 // reachesAll is whether every service of n is reached from service 0 along the edges of mask.
 function reachesAll(mask Count, n Count) returns bool
-	var reached = CountList.create(0)
+	var reached = project.CountList.create(0)
 	reached.push(0)
 	var next = 0 as Count
 	while next < reached.count() 'walk'
@@ -66,7 +66,7 @@ end 'reachesAll'
 // renamings are the orders of the services of n that keep service 0 first.
 function renamings(n Count) returns Orders
 	var out = Orders.create(0)
-	var first = CountList.create(0)
+	var first = project.CountList.create(0)
 	first.push(0)
 	out.push(first)
 	for s in 1 upto n 'services'
@@ -83,7 +83,7 @@ function renamings(n Count) returns Orders
 	return out
 end 'renamings'
 
-function renamed(mask Count, order CountList) returns Count
+function renamed(mask Count, order project.CountList) returns Count
 	var out = 0 as Count
 	for a in 0 upto order.count() 'from'
 		for b in 0 upto order.count() 'to'
@@ -119,7 +119,7 @@ end 'SendGraph'
 
 typealias SendGraphs = Array with SendGraph
 
-typealias Orders = Array with CountList
+typealias Orders = Array with project.CountList
 
 // sendGraphs are the graphs of the lane, by number of services and then by mask: each graph on which service 0 reaches every
 // service, if no renaming of the others gives a smaller mask.
@@ -127,7 +127,7 @@ function sendGraphs() returns SendGraphs
 	var out = SendGraphs.create(0)
 	for n in 1 to laneServices 'sizes'
 		let orders = renamings(n)
-		var edges = CountList.create(0)
+		var edges = project.CountList.create(0)
 		for a in 0 upto n 'from'
 			for b in 0 upto n 'to'
 				edges.push(edgeBit(a, b: b))

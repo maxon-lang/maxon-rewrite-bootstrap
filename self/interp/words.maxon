@@ -1,7 +1,5 @@
 // The interpreter's words are ir's (ir.bitsOfWord, ir.wordOfBits and the wrapping arithmetic of self/ir/evaluate.maxon).
 
-typealias CountList = Array with Count
-
 let maxCount = 18446744073709551615 as Count
 
 let mask32 = 4294967295 as Count

@@ -7,7 +7,7 @@ typealias BoolList = Array with bool
 
 typealias ByteArrays = Array with ByteArray
 
-typealias CountLists = Array with CountList
+typealias CountLists = Array with project.CountList
 
 typealias WordLists = Array with ir.WordList
 
@@ -104,10 +104,10 @@ end 'sitePc'
 // finished. holders are the places that hold one.
 type SharedData
 	var count as ir.Word
-	var holders as CountList
+	var holders as project.CountList
 	// queue is the behaviours waiting for a cown, in the order they were scheduled, the first of them being the one that runs
 	// once it has every cown it names; running is the behaviour that has the cown now.
-	var queue as CountList
+	var queue as project.CountList
 	var running as Count
 	// ending is the destructor a cown ends its value with when its count reaches 0, instead of dropping the value: a function
 	// index, or 0 for any other object.
@@ -125,22 +125,22 @@ type SharedData
 	var behind as bool
 	var muted as bool
 	var turn as Count
-	var senders as CountList
-	var marks as CountList
+	var senders as project.CountList
+	var marks as project.CountList
 	var handled as Count
 	var most as Count
 	// listedOn is the service this one is listed on, 0 for none, and kept the behaviour of its message kept while it is muted.
 	var listedOn as Count
 	var kept as Count
 	// pending is, for a service whose type has kinds of a coalescing policy, the box in each kind's pending word, or 0.
-	var pending as CountList
+	var pending as project.CountList
 	// sheds is whether a message of the service has started as one of a type with shedding kinds, whose last pending word is
 	// the horizon of its views (strands.maxon), the behaviour that ends them, or 0.
 	var sheds as bool
 	// stoppedNow is whether the service was stopped at once (strands.maxon, "Stops"): its messages queued are not handled.
 	var stoppedNow as bool
 	// watchers are the promises of the watches of its stop that its end has not finished (strands.maxon, "Watching a stop").
-	var watchers as CountList
+	var watchers as project.CountList
 	// posted is how many posted messages are queued on the service and have not started, which a sender's mark counts as it
 	// counts the gate's; armedEnded is whether its end has taken back the arms of the timers that would post to it, after
 	// which no arm toward it is made (posted.maxon).
@@ -161,7 +161,7 @@ type SharedData
 	var released as bool
 
 	static function new() returns SharedData
-		return SharedData{count: 1, holders: CountList.create(0), queue: CountList.create(0), running: 0, ending: 0, cell: 0, owned: BoolList.create(0), gate: 0, behind: false, muted: false, turn: 0, senders: CountList.create(0), marks: CountList.create(0), handled: 0, most: 0, listedOn: 0, kept: 0, pending: CountList.create(0), sheds: false, stoppedNow: false, watchers: CountList.create(0), posted: 0, armedEnded: false, generation: firstGeneration, ownEnded: false, children: 0, parent: 0, tableIndex: 0, released: false}
+		return SharedData{count: 1, holders: project.CountList.create(0), queue: project.CountList.create(0), running: 0, ending: 0, cell: 0, owned: BoolList.create(0), gate: 0, behind: false, muted: false, turn: 0, senders: project.CountList.create(0), marks: project.CountList.create(0), handled: 0, most: 0, listedOn: 0, kept: 0, pending: project.CountList.create(0), sheds: false, stoppedNow: false, watchers: project.CountList.create(0), posted: 0, armedEnded: false, generation: firstGeneration, ownEnded: false, children: 0, parent: 0, tableIndex: 0, released: false}
 	end 'new'
 end 'SharedData'
 
@@ -181,30 +181,30 @@ type Heap
 	// cellHolder is the object that a cell is a part of, or 0. cellFrame is, for a slot, the frame it belongs to while the frame
 	// runs, and returnedSlot plus the frame's function once it has returned; 0 for any other cell. A frame's slots are a block of
 	// cells that only frames of its function take, one after another.
-	var cellHolder as CountList
-	var cellFrame as CountList
-	var cellIndex as CountList
+	var cellHolder as project.CountList
+	var cellFrame as project.CountList
+	var cellIndex as project.CountList
 	// cellLent is whether a cell lends the object it names rather than owning it: a cursor's word that borrows the buffer
 	// it walks, which the cell's owner neither frees nor copies.
 	var cellLent as BoolList
 	// An object's columns. oData is where its contents are: the first cell of a box, an index into the heap's texts, buffers,
 	// element lists or shared data by its kind.
-	var oKind as CountList
+	var oKind as project.CountList
 	var oFreed as BoolList
 	var oImmortal as BoolList
 	// oFrameArea is whether an object is the frame area of a frame (ir.FrameArea), which the frame keeps and nothing owns.
 	var oFrameArea as BoolList
-	var oOwner as CountList
+	var oOwner as project.CountList
 	// oVersion is the version of an object's structure, drawn with oBorn, the version it was made with, from lastVersion, so that
 	// no two structures share one: an address that a version older than its holder's birth was taken into is into a value
 	// that was freed and whose places another took (freePlaces).
-	var oVersion as CountList
-	var oBorn as CountList
+	var oVersion as project.CountList
+	var oBorn as project.CountList
 	var lastVersion as Count
-	var oData as CountList
-	var oSize as CountList
-	var oAlloc as CountList
-	var oFreedAt as CountList
+	var oData as project.CountList
+	var oSize as project.CountList
+	var oAlloc as project.CountList
+	var oFreedAt as project.CountList
 	var texts as ast.StringList
 	var buffers as ByteArrays
 	// byteCells are, by buffer, the cell of each byte whose address was taken, or 0 (byteCell).
@@ -214,7 +214,7 @@ type Heap
 	// of one is stale already, since giving it up changed the array's structure.
 	var spareCells as CountLists
 	// freePlaces are the places of the elements of arrays that were freed, which any array's next elements take.
-	var freePlaces as CountList
+	var freePlaces as project.CountList
 	var shareds as SharedDatas
 	// literals are the strings that are in the executable, by their text, and constants the constants that are, by their
 	// symbol.
@@ -224,7 +224,7 @@ type Heap
 	var constants as table.StringMap with Count
 
 	static function new() returns Heap
-		var h = Heap{cellN: ir.WordList.create(0), cellR: ir.WordList.create(0), cellHolder: CountList.create(0), cellFrame: CountList.create(0), cellIndex: CountList.create(0), cellLent: BoolList.create(0), oKind: CountList.create(0), oFreed: BoolList.create(0), oImmortal: BoolList.create(0), oFrameArea: BoolList.create(0), oOwner: CountList.create(0), oVersion: CountList.create(0), oBorn: CountList.create(0), lastVersion: 0, oData: CountList.create(0), oSize: CountList.create(0), oAlloc: CountList.create(0), oFreedAt: CountList.create(0), texts: ast.StringList.create(0), buffers: ByteArrays.create(0), byteCells: CountLists.create(0), elements: CountLists.create(0), spareCells: CountLists.create(0), freePlaces: CountList.create(0), shareds: SharedDatas.create(0), literals: table.StringMap.new(), constants: table.StringMap.new(), none: 0}
+		var h = Heap{cellN: ir.WordList.create(0), cellR: ir.WordList.create(0), cellHolder: project.CountList.create(0), cellFrame: project.CountList.create(0), cellIndex: project.CountList.create(0), cellLent: BoolList.create(0), oKind: project.CountList.create(0), oFreed: BoolList.create(0), oImmortal: BoolList.create(0), oFrameArea: BoolList.create(0), oOwner: project.CountList.create(0), oVersion: project.CountList.create(0), oBorn: project.CountList.create(0), lastVersion: 0, oData: project.CountList.create(0), oSize: project.CountList.create(0), oAlloc: project.CountList.create(0), oFreedAt: project.CountList.create(0), texts: ast.StringList.create(0), buffers: ByteArrays.create(0), byteCells: CountLists.create(0), elements: CountLists.create(0), spareCells: CountLists.create(0), freePlaces: project.CountList.create(0), shareds: SharedDatas.create(0), literals: table.StringMap.new(), constants: table.StringMap.new(), none: 0}
 		// Handle 0 names nothing, so every column starts with a row that is never used.
 		_ = h.newCell(0)
 		h.oKind.push(0)
@@ -240,9 +240,9 @@ type Heap
 		h.oFreedAt.push(0)
 		h.texts.push("")
 		h.buffers.push(ByteArray.create(0))
-		h.byteCells.push(CountList.create(0))
-		h.elements.push(CountList.create(0))
-		h.spareCells.push(CountList.create(0))
+		h.byteCells.push(project.CountList.create(0))
+		h.elements.push(project.CountList.create(0))
+		h.spareCells.push(project.CountList.create(0))
 		h.shareds.push(SharedData.new())
 		return h
 	end 'new'
@@ -318,15 +318,15 @@ type Heap
 		let o = self.newObject(kindBytes, site: site)
 		oData[o] = buffers.count()
 		buffers.push(buf)
-		byteCells.push(CountList.create(0))
+		byteCells.push(project.CountList.create(0))
 		return o
 	end 'newBytes'
 
 	function newArray(mutates self, site Count) returns Count
 		let o = self.newObject(kindArray, site: site)
 		oData[o] = elements.count()
-		elements.push(CountList.create(0))
-		spareCells.push(CountList.create(0))
+		elements.push(project.CountList.create(0))
+		spareCells.push(project.CountList.create(0))
 		return o
 	end 'newArray'
 
@@ -362,8 +362,8 @@ type Heap
 		let data = oData[a]
 		freePlaces.append(elements[data])
 		freePlaces.append(spareCells[data])
-		elements[data] = CountList.create(0)
-		spareCells[data] = CountList.create(0)
+		elements[data] = project.CountList.create(0)
+		spareCells[data] = project.CountList.create(0)
 	end 'freeElementPlaces'
 
 	// givePlaceUp takes the place c of an element that the array a no longer has, empty, for its next element.

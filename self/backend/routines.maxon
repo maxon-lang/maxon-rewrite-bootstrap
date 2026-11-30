@@ -712,8 +712,8 @@ end 'wordAddress'
 
 // columnStarts is the word each column of an array box's buffer starts at in its element or group, a String's two words
 // apart, and then the number of words of an element or a group.
-function columnStarts(tt ast.TypeSlot, reads ast.TypeTable, columns ast.TypeIDList) returns CountList
-	var starts = CountList.create(0)
+function columnStarts(tt ast.TypeSlot, reads ast.TypeTable, columns ast.TypeIDList) returns project.CountList
+	var starts = project.CountList.create(0)
 	var word = 0 as Count
 	for j in 0 upto columns.count() 'columns'
 		starts.push(word)
@@ -1017,7 +1017,7 @@ export function emitTable(mutates u CodeUnit, p ast.Project, mutates ms ast.Modu
 	rAddress(u, a: a, dst: rResult, symbol: typeSymbol)
 	rRet(u, a: a)
 	padEntry(u, a: a, start: start)
-	var receivers = CountList.create(0)
+	var receivers = project.CountList.create(0)
 	for i in 0 upto t.methods.count() 'methods'
 		start = u.asm.pos()
 		if takesStringReceiver(p, ms: ms, fid: t.methods[i]) 'string'
@@ -1101,13 +1101,13 @@ function moveReceiverWordThroughFrame(mutates u CodeUnit, p ast.Project, ms ast.
 	for k in 0 upto count 'caller'
 		callerFloats.push(methodFloats[callerArgOf(k, count: count)])
 	end 'caller'
-	var methodPlaces = CountList.create(0)
-	var callerPlaces = CountList.create(0)
+	var methodPlaces = project.CountList.create(0)
+	var callerPlaces = project.CountList.create(0)
 	_ = rPlaceArgs(a, floats: methodFloats, places: methodPlaces)
 	_ = rPlaceArgs(a, floats: callerFloats, places: callerPlaces)
 	let methodWords = wordIndices(methodFloats, places: methodPlaces, a: a)
 	let callerWords = wordIndices(callerFloats, places: callerPlaces, a: a)
-	var moved = CountList.create(0)
+	var moved = project.CountList.create(0)
 	for k in 0 upto count 'moves'
 		let from = callerArgOf(k, count: count)
 		if methodPlaces[k] != callerPlaces[from] 'differs'
@@ -1150,8 +1150,8 @@ end 'callerArgOf'
 
 // wordIndices is, for each argument a word register passes, which of the convention's word registers it is, and 0 for
 // any other.
-function wordIndices(floats Array with bool, places CountList, a ast.TargetArch) returns CountList
-	var indices = CountList.create(0)
+function wordIndices(floats Array with bool, places project.CountList, a ast.TargetArch) returns project.CountList
+	var indices = project.CountList.create(0)
 	var words = 0 as Count
 	for i in 0 upto floats.count() 'args'
 		if floats[i] or rIsStackPlace(a, place: places[i]) 'other'
@@ -1395,7 +1395,7 @@ export function emitAsyncThunk(mutates u CodeUnit, p ast.Project, mutates ms ast
 		floats.push(false)
 	end 'inPlace'
 	let words = floats.count()
-	var places = CountList.create(0)
+	var places = project.CountList.create(0)
 	let stacked = rPlaceArgs(a, floats: floats, places: places)
 	u.beginSection()
 	u.defineFunction(symbol, instance: true)

@@ -741,14 +741,14 @@ type FixTally
 	var codeSkips as Count
 	var broken as Count
 	var kinds as ast.StringList
-	var kindCounts as CountList
+	var kindCounts as project.CountList
 	var codes as ast.StringList
-	var codeCounts as CountList
+	var codeCounts as project.CountList
 	// rounds are the most rounds that made a fix of one program or test.
 	var rounds as Count
 
 	static function new() returns FixTally
-		return FixTally{changed: 0, trapSkips: 0, codeSkips: 0, broken: 0, kinds: ast.StringList.create(0), kindCounts: CountList.create(0), codes: ast.StringList.create(0), codeCounts: CountList.create(0), rounds: 0}
+		return FixTally{changed: 0, trapSkips: 0, codeSkips: 0, broken: 0, kinds: ast.StringList.create(0), kindCounts: project.CountList.create(0), codes: ast.StringList.create(0), codeCounts: project.CountList.create(0), rounds: 0}
 	end 'new'
 
 	function count(mutates self, outcome FixOutcome)
@@ -780,7 +780,7 @@ type FixTally
 	end 'add'
 end 'FixTally'
 
-function countIn(mutates keys ast.StringList, mutates counts CountList, key String, by Count)
+function countIn(mutates keys ast.StringList, mutates counts project.CountList, key String, by Count)
 	for i in 0 upto keys.count() 'known'
 		if keys[i] == key 'same'
 			counts[i] = offsetBy(counts[i], by: by)
@@ -792,8 +792,8 @@ function countIn(mutates keys ast.StringList, mutates counts CountList, key Stri
 end 'countIn'
 
 // countsText is the keys with their counts, the most first and then by key.
-function countsText(keys ast.StringList, counts CountList) returns String
-	var order = CountList.create(0)
+function countsText(keys ast.StringList, counts project.CountList) returns String
+	var order = project.CountList.create(0)
 	for i in 0 upto keys.count() 'each'
 		order.push(i)
 		var at = i

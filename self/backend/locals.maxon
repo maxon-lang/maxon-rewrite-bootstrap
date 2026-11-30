@@ -179,54 +179,54 @@ type LocalHarvest
 	// By virtual register, the value a reload of it reloads, or itself; by spill slot, the value spilled to it, noValue or
 	// mixedSlot; the registers reloads define; and the brackets, a value out of its register from one instruction up to
 	// another of a block.
-	var rootOf as CountList
-	var slotValue as CountList
-	var reloads as CountList
-	var bracketValue as CountList
-	var bracketBlock as CountList
-	var bracketFrom as CountList
-	var bracketTo as CountList
+	var rootOf as project.CountList
+	var slotValue as project.CountList
+	var reloads as project.CountList
+	var bracketValue as project.CountList
+	var bracketBlock as project.CountList
+	var bracketFrom as project.CountList
+	var bracketTo as project.CountList
 	// The pieces of the name being described: the binding, a block, the instructions from lo up to hi, the value whose
 	// register holds it (or noValue for its slot, at disp), and the key of the value it is, where its definition is in the
 	// layout.
-	var pieceBinding as CountList
-	var pieceBlock as CountList
-	var pieceLo as CountList
-	var pieceHi as CountList
-	var pieceMember as CountList
-	var pieceKey as CountList
+	var pieceBinding as project.CountList
+	var pieceBlock as project.CountList
+	var pieceLo as project.CountList
+	var pieceHi as project.CountList
+	var pieceMember as project.CountList
+	var pieceKey as project.CountList
 	var pieceDisp as Array with FullRangeInt
 	// The spill slot and instruction of each spill and of each reload or restore.
-	var storeSlot as CountList
-	var storeAt as CountList
-	var readSlot as CountList
-	var readAt as CountList
+	var storeSlot as project.CountList
+	var storeAt as project.CountList
+	var readSlot as project.CountList
+	var readAt as project.CountList
 	// By block, stamped with mark: whether the walk of a slot passed it (stamp), whether the value being described is live
 	// into it (liveStamp), and where its last use there is (useStamp, lastUse); and the first of its pieces, which pieceNext
 	// chains (blockHead), with the blocks that have one.
-	var blocks as CountList
-	var points as CountList
-	var stamp as CountList
-	var liveStamp as CountList
-	var useStamp as CountList
-	var lastUse as CountList
-	var blockHead as CountList
-	var pieceNext as CountList
-	var scratch as CountList
+	var blocks as project.CountList
+	var points as project.CountList
+	var stamp as project.CountList
+	var liveStamp as project.CountList
+	var useStamp as project.CountList
+	var lastUse as project.CountList
+	var blockHead as project.CountList
+	var pieceNext as project.CountList
+	var scratch as project.CountList
 	var mark as Count
-	var work as CountList
+	var work as project.CountList
 	// The records: the binding, the word, the location's kind and figure, and the code from lo up to hi of block, numbered as
 	// the coloured function's instructions are once harvest ends.
-	var outBinding as CountList
-	var outWord as CountList
+	var outBinding as project.CountList
+	var outWord as project.CountList
 	var outKind as Array with mxdbg.MxdbgIndex
 	var outValue as Array with FullRangeInt
-	var outBlock as CountList
-	var outLo as CountList
-	var outHi as CountList
+	var outBlock as project.CountList
+	var outLo as project.CountList
+	var outHi as project.CountList
 
 	static function new() returns LocalHarvest
-		return LocalHarvest{named: MNamedList.create(0), rootOf: CountList.create(0), slotValue: CountList.create(0), reloads: CountList.create(0), bracketValue: CountList.create(0), bracketBlock: CountList.create(0), bracketFrom: CountList.create(0), bracketTo: CountList.create(0), pieceBinding: CountList.create(0), pieceBlock: CountList.create(0), pieceLo: CountList.create(0), pieceHi: CountList.create(0), pieceMember: CountList.create(0), pieceKey: CountList.create(0), pieceDisp: Array.create(0), storeSlot: CountList.create(0), storeAt: CountList.create(0), readSlot: CountList.create(0), readAt: CountList.create(0), blocks: CountList.create(0), points: CountList.create(0), stamp: CountList.create(0), liveStamp: CountList.create(0), useStamp: CountList.create(0), lastUse: CountList.create(0), blockHead: CountList.create(0), pieceNext: CountList.create(0), scratch: CountList.create(0), mark: 0, work: CountList.create(0), outBinding: CountList.create(0), outWord: CountList.create(0), outKind: Array.create(0), outValue: Array.create(0), outBlock: CountList.create(0), outLo: CountList.create(0), outHi: CountList.create(0)}
+		return LocalHarvest{named: MNamedList.create(0), rootOf: project.CountList.create(0), slotValue: project.CountList.create(0), reloads: project.CountList.create(0), bracketValue: project.CountList.create(0), bracketBlock: project.CountList.create(0), bracketFrom: project.CountList.create(0), bracketTo: project.CountList.create(0), pieceBinding: project.CountList.create(0), pieceBlock: project.CountList.create(0), pieceLo: project.CountList.create(0), pieceHi: project.CountList.create(0), pieceMember: project.CountList.create(0), pieceKey: project.CountList.create(0), pieceDisp: Array.create(0), storeSlot: project.CountList.create(0), storeAt: project.CountList.create(0), readSlot: project.CountList.create(0), readAt: project.CountList.create(0), blocks: project.CountList.create(0), points: project.CountList.create(0), stamp: project.CountList.create(0), liveStamp: project.CountList.create(0), useStamp: project.CountList.create(0), lastUse: project.CountList.create(0), blockHead: project.CountList.create(0), pieceNext: project.CountList.create(0), scratch: project.CountList.create(0), mark: 0, work: project.CountList.create(0), outBinding: project.CountList.create(0), outWord: project.CountList.create(0), outKind: Array.create(0), outValue: Array.create(0), outBlock: project.CountList.create(0), outLo: project.CountList.create(0), outHi: project.CountList.create(0)}
 	end 'new'
 
 	// harvest finds where each named word of fn is, which s spilled and c coloured and rewrote.
@@ -751,7 +751,7 @@ function arm64RegisterName(number Count) returns String
 end 'arm64RegisterName'
 
 // sortCounts sorts the counts from from up to to of list in ascending order, through scratch: a merge sort.
-function sortCounts(mutates list CountList, mutates scratch CountList, from Count, to Count)
+function sortCounts(mutates list project.CountList, mutates scratch project.CountList, from Count, to Count)
 	if from >= to or nextCount(from) >= to then return
 	while scratch.count() < to 'room'
 		scratch.push(0)
@@ -778,7 +778,7 @@ function sortCounts(mutates list CountList, mutates scratch CountList, from Coun
 end 'sortCounts'
 
 // insertSorted puts value in the ascending list, once.
-function insertSorted(mutates list CountList, value Count)
+function insertSorted(mutates list project.CountList, value Count)
 	var at = list.count()
 	while at > 0 and list[prevCount(at)] >= value 'back'
 		at = prevCount(at)

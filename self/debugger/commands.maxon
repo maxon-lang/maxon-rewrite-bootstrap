@@ -247,20 +247,20 @@ function resolveTarget(reader mxdbg.MxdbgReader, spelling String) returns BreakA
 	return functionTarget(reader, spelling: spelling)
 end 'resolveTarget'
 
-function oneOffset(offset Count) returns CountList
-	var offsets = CountList.create(0)
+function oneOffset(offset Count) returns project.CountList
+	var offsets = project.CountList.create(0)
 	offsets.push(offset)
 	return offsets
 end 'oneOffset'
 
 function refusal(action String, spelling String) returns BreakAnswer
-	var answer = BreakAnswer.make(action.clone(), functionName: "", file: "", line: 0, offsets: CountList.create(0))
+	var answer = BreakAnswer.make(action.clone(), functionName: "", file: "", line: 0, offsets: project.CountList.create(0))
 	answer.target = spelling.clone()
 	return answer
 end 'refusal'
 
 // answerAt is the answer for offsets of code: the function and the line of the first.
-function answerAt(reader mxdbg.MxdbgReader, consumes offsets CountList) returns BreakAnswer
+function answerAt(reader mxdbg.MxdbgReader, consumes offsets project.CountList) returns BreakAnswer
 	let p = positionOf(reader, offset: offsets[0])
 	var answer = BreakAnswer.make("", functionName: innermostName(reader, offset: offsets[0]), file: fileLabel(reader, file: p.file), line: p.line, offsets: offsets)
 	return answer
@@ -270,7 +270,7 @@ end 'answerAt'
 // function whose first row it is.
 function lineTarget(reader mxdbg.MxdbgReader, file String, line Count, spelling String) returns BreakAnswer
 	if line == 0 then return refusal("not-set", spelling: spelling)
-	var files = CountList.create(0)
+	var files = project.CountList.create(0)
 	var names = StringArray.create(0)
 	for i in 0 upto reader.fileCount() 'files'
 		if fileMatches(reader.fileName(i), spelling: file) 'match'
@@ -284,7 +284,7 @@ function lineTarget(reader mxdbg.MxdbgReader, file String, line Count, spelling 
 		return answer
 	end 'ambiguous'
 	if files.count() == 0 then return refusal("no-match", spelling: spelling)
-	var offsets = CountList.create(0)
+	var offsets = project.CountList.create(0)
 	for f in 0 upto reader.functionCount() 'functions'
 		let first = reader.funcLineFirst(f)
 		for r in first upto plus(first, by: reader.funcLineCount(f)) 'rows'
@@ -329,7 +329,7 @@ end 'mainFile'
 function functionTarget(reader mxdbg.MxdbgReader, spelling String) returns BreakAnswer
 	for pass in 0 upto 4 'passes'
 		var names = StringArray.create(0)
-		var offsets = CountList.create(0)
+		var offsets = project.CountList.create(0)
 		for f in 0 upto reader.functionCount() 'functions'
 			let name = reader.funcName(f)
 			if nameMatches(name, spelling: spelling, pass: pass) and not isRuntimeCode(reader, f: f) and not names.contains(name) 'match'

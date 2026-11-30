@@ -419,7 +419,7 @@ end 'prepareBlocks'
 function writeLayout(mutates fn MirFunction)
 	if inLayout(fn) then return
 	// order lists the instructions block by block in the layout's order; those of a block it leaves out are dropped.
-	var order = CountList.create(0)
+	var order = project.CountList.create(0)
 	order.reserve(fn.instrs.count())
 	var spans = ir.SpanList.create(0)
 	// placed, by block, has the room of arrange's flags, by instruction, which it then holds.
@@ -524,8 +524,8 @@ function touchValue(mutates touched BoolList, v Count)
 	if v < touched.count() then touched[v] = true
 end 'touchValue'
 
-function swapCountLists(mutates a CountList, mutates b CountList)
-	let x = exchange(a, value: CountList.create(0))
+function swapCountLists(mutates a project.CountList, mutates b project.CountList)
+	let x = exchange(a, value: project.CountList.create(0))
 	a = exchange(b, value: x)
 end 'swapCountLists'
 
@@ -551,16 +551,16 @@ type Liveness
 	var useList as Array with Count
 	// recordAt, recordSlot and recordReg are each use: the instruction at recordAt reads the register recordReg through
 	// recordSlot.
-	var recordAt as CountList
-	var recordSlot as CountList
+	var recordAt as project.CountList
+	var recordSlot as project.CountList
 	var recordReg as MRegList
 	// The operands of each instruction as gathered, which every later walk of the round loads instead of gathering
 	// again: its uses are the records from readFrom to readTo, its definitions writeList from writeFrom to writeTo, and
 	// physIn and physOut the physical registers it reads and writes.
-	var readFrom as CountList
-	var readTo as CountList
-	var writeFrom as CountList
-	var writeTo as CountList
+	var readFrom as project.CountList
+	var readTo as project.CountList
+	var writeFrom as project.CountList
+	var writeTo as project.CountList
 	var writeList as MRegList
 	var physIn as Array with RegMask
 	var physOut as Array with RegMask
@@ -578,19 +578,19 @@ type Liveness
 	// The operands and live blocks of the liveness before, which recompute takes over for the instructions and values
 	// that the edits since left alone.
 	var lastRecordReg as MRegList
-	var lastRecordSlot as CountList
-	var lastReadFrom as CountList
-	var lastReadTo as CountList
-	var lastWriteFrom as CountList
-	var lastWriteTo as CountList
+	var lastRecordSlot as project.CountList
+	var lastReadFrom as project.CountList
+	var lastReadTo as project.CountList
+	var lastWriteFrom as project.CountList
+	var lastWriteTo as project.CountList
 	var lastWriteList as MRegList
 	var lastPhysIn as Array with RegMask
 	var lastPhysOut as Array with RegMask
-	var lastValueLiveStart as CountList
-	var lastValueLive as CountList
+	var lastValueLiveStart as project.CountList
+	var lastValueLive as project.CountList
 
 	static function new() returns Liveness
-		return Liveness{defBlock: Array.create(0), defAt: Array.create(0), useStart: Array.create(0), useList: Array.create(0), recordAt: CountList.create(0), recordSlot: CountList.create(0), recordReg: MRegList.create(0), readFrom: CountList.create(0), readTo: CountList.create(0), writeFrom: CountList.create(0), writeTo: CountList.create(0), writeList: MRegList.create(0), physIn: Array.create(0), physOut: Array.create(0), liveInStart: Array.create(0), liveIn: Array.create(0), valueLiveStart: Array.create(0), valueLive: Array.create(0), pairBlock: Array.create(0), pairReg: Array.create(0), useOwner: Array.create(0), useIndexes: Array.create(0), stamp: Array.create(0), work: Array.create(0), ops: Operands.new(), lastRecordReg: MRegList.create(0), lastRecordSlot: CountList.create(0), lastReadFrom: CountList.create(0), lastReadTo: CountList.create(0), lastWriteFrom: CountList.create(0), lastWriteTo: CountList.create(0), lastWriteList: MRegList.create(0), lastPhysIn: Array.create(0), lastPhysOut: Array.create(0), lastValueLiveStart: CountList.create(0), lastValueLive: CountList.create(0)}
+		return Liveness{defBlock: Array.create(0), defAt: Array.create(0), useStart: Array.create(0), useList: Array.create(0), recordAt: project.CountList.create(0), recordSlot: project.CountList.create(0), recordReg: MRegList.create(0), readFrom: project.CountList.create(0), readTo: project.CountList.create(0), writeFrom: project.CountList.create(0), writeTo: project.CountList.create(0), writeList: MRegList.create(0), physIn: Array.create(0), physOut: Array.create(0), liveInStart: Array.create(0), liveIn: Array.create(0), valueLiveStart: Array.create(0), valueLive: Array.create(0), pairBlock: Array.create(0), pairReg: Array.create(0), useOwner: Array.create(0), useIndexes: Array.create(0), stamp: Array.create(0), work: Array.create(0), ops: Operands.new(), lastRecordReg: MRegList.create(0), lastRecordSlot: project.CountList.create(0), lastReadFrom: project.CountList.create(0), lastReadTo: project.CountList.create(0), lastWriteFrom: project.CountList.create(0), lastWriteTo: project.CountList.create(0), lastWriteList: MRegList.create(0), lastPhysIn: Array.create(0), lastPhysOut: Array.create(0), lastValueLiveStart: project.CountList.create(0), lastValueLive: project.CountList.create(0)}
 	end 'new'
 
 	function vregCount() returns Count

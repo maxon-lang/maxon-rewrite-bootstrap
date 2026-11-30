@@ -392,23 +392,23 @@ export type WordSharing
 	var shared as MRegList
 	// The words due: make dueReg[i] the word dueValue[i] before the instruction dueAt[i] of the block dueBlock[i], or
 	// before its terminator where dueAt[i] is the block's end.
-	var dueBlock as CountList
-	var dueAt as CountList
+	var dueBlock as project.CountList
+	var dueAt as project.CountList
 	var dueReg as MRegList
 	var dueValue as Array with FullRangeInt
 	// The constants that write such a word, by instruction and word, and whether each is placed yet.
-	var siteAt as CountList
+	var siteAt as project.CountList
 	var siteValue as Array with FullRangeInt
 	var placed as Array with bool
-	var siteGroup as CountList
+	var siteGroup as project.CountList
 	// header is the header of the outermost loop that holds each segment, or noLoop; walk is the stack of the walk that
 	// finds a loop's segments.
-	var header as CountList
-	var seen as CountList
-	var walk as CountList
+	var header as project.CountList
+	var seen as project.CountList
+	var walk as project.CountList
 
 	static function new() returns WordSharing
-		return WordSharing{flow: ir.Flow.new(), shared: MRegList.create(0), dueBlock: CountList.create(0), dueAt: CountList.create(0), dueReg: MRegList.create(0), dueValue: Array.create(0), siteAt: CountList.create(0), siteValue: Array.create(0), placed: Array.create(0), siteGroup: CountList.create(0), header: CountList.create(0), seen: CountList.create(0), walk: CountList.create(0)}
+		return WordSharing{flow: ir.Flow.new(), shared: MRegList.create(0), dueBlock: project.CountList.create(0), dueAt: project.CountList.create(0), dueReg: MRegList.create(0), dueValue: Array.create(0), siteAt: project.CountList.create(0), siteValue: Array.create(0), placed: Array.create(0), siteGroup: project.CountList.create(0), header: project.CountList.create(0), seen: project.CountList.create(0), walk: project.CountList.create(0)}
 	end 'new'
 
 	// sharedOf is the register that holds the word of the constant register r, or noMReg where r writes it in place.

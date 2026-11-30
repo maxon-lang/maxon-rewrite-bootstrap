@@ -3,8 +3,6 @@
 
 export typealias NameList = Array with String
 
-export typealias CountList = Array with Count
-
 typealias SectionList = Array with Section
 
 let peFileAlignment = 512 as Count
@@ -189,7 +187,7 @@ function buildImports(rva Count, dll String, imports NameList) returns ImportTab
 	let iatOffset = sum(iltOffset, b: thunks)
 	let namesOffset = sum(iatOffset, b: thunks)
 	var names = ByteArray.create(0)
-	var nameRvas = CountList.create(0)
+	var nameRvas = project.CountList.create(0)
 	for i in 0 upto imports.count() 'entries'
 		nameRvas.push(sum(sum(rva, b: namesOffset), b: names.count()))
 		pushZeros(names, n: peHintSize)
@@ -236,7 +234,7 @@ end 'pushSectionHeader'
 
 // buildRelocations lays out the base relocations of the words at the offsets relocated of the data, at dataRva, which are
 // in increasing order: a block for each page that holds one, its entries in the order of their places, padded to 32 bits.
-function buildRelocations(dataRva Count, relocated CountList) returns ByteArray
+function buildRelocations(dataRva Count, relocated project.CountList) returns ByteArray
 	var w = ByteArray.create(0)
 	var i = 0 as Count
 	while i < relocated.count() 'blocks'
@@ -297,7 +295,7 @@ export function buildPeImage(layout ImageLayout, dll String, imports NameList) r
 	var imageSize = relocRva
 	if relocSize > 0 then imageSize = sum(relocRva, b: alignUp(relocSize, alignment: peSectionAlignment))
 	var fileSize = headersSize
-	var fileOffsets = CountList.create(0)
+	var fileOffsets = project.CountList.create(0)
 	for i in 0 upto sections.count() 'offsets'
 		fileOffsets.push(fileSize)
 		fileSize = sum(fileSize, b: alignUp(sections[i].size, alignment: peFileAlignment))

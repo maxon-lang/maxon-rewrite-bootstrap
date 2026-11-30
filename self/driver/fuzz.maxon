@@ -99,8 +99,6 @@ let selfDirName = "self"
 
 let fuzzDirName = "fuzz"
 
-typealias FuzzCounts = Array with Count
-
 // fuzzFlagValue is what a flag with a value gives, when the argument is that flag.
 function fuzzFlagValue(arg String, prefix String) returns table.Option with String
 	if hasPrefix(arg, prefix: prefix) 'flag'
@@ -454,7 +452,7 @@ type FuzzTally
 	end 'reject'
 
 	// countAccesses adds the accesses of a proof program and the share the analysis proved: proofAccessTally's two numbers.
-	function countAccesses(mutates self, counts FuzzCounts)
+	function countAccesses(mutates self, counts project.CountList)
 		accesses = try accesses + counts[0] otherwise panic("fuzz: more accesses than memory")
 		proven = try proven + counts[1] otherwise panic("fuzz: more accesses than memory")
 	end 'countAccesses'
@@ -473,7 +471,7 @@ type FuzzTally
 	function add(mutates self, tallyLine String) returns bool
 		let words = splitWords(tallyLine)
 		if words.count() < tallyWords or words[0] != "tally" then return false
-		var numbers = FuzzCounts.create(0)
+		var numbers = project.CountList.create(0)
 		for i in 1 upto tallyWords 'numbers'
 			let n = parseSeed(words[i])
 			if not n.isSome() then return false

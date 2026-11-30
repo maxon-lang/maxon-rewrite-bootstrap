@@ -2,14 +2,12 @@ public typealias GraphemeIndex = int(0 to u64.max) implements ElementIndex
 
 // maxon's String.split, written over the built-in String's members, since maxon's slices its own buffer: a String here owns
 // its bytes, so each piece is a copy of a slice, and an array never holds a view of another String.
-typealias SplitPieces = Array with String
-
 extension String
 	/// The pieces of the String between each occurrence of the delimiter, from the first byte on: an empty piece where
 	/// two delimiters meet or one starts or ends the String, and the String alone for an empty delimiter or one longer
 	/// than it.
-	public function split(delimiter String) returns SplitPieces
-		var pieces = SplitPieces.create(0)
+	public function split(delimiter String) returns StringArray
+		var pieces = StringArray.create(0)
 		let delimiterLength = delimiter.byteLength()
 		let length = byteLength()
 		if delimiterLength == 0 or delimiterLength > length 'whole'

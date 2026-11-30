@@ -256,7 +256,7 @@ export function buildMachOImage(layout ImageLayout, imports NameList) returns Im
 	let gotSize = product(imports.count(), b: importSlotBytes)
 	let dataSegmentSize = alignUp(sum(gotOffsetInData, b: gotSize), alignment: machoPageBytes)
 	let linkeditOffset = sum(dataSegmentOffset, b: dataSegmentSize)
-	var binds = CountList.create(0)
+	var binds = project.CountList.create(0)
 	for i in 0 upto imports.count() 'binds'
 		binds.push(sum(gotOffsetInData, b: product(i, b: importSlotBytes)))
 	end 'binds'
@@ -354,7 +354,7 @@ end 'buildMachOImage'
 
 // chainNext is the next field of the fixup at index of the fixups, which are offsets of __DATA in increasing order: the
 // distance to the following one, when it is on the same page, else 0, which ends the page's chain.
-function chainNext(fixups CountList, index Count) returns Count
+function chainNext(fixups project.CountList, index Count) returns Count
 	let at = fixups[index]
 	if at mod dyldChainedNextStride != 0 'aligned'
 		panic("macho: a chained fixup at {at}, which is not a multiple of {dyldChainedNextStride}")
@@ -369,8 +369,8 @@ function chainNext(fixups CountList, index Count) returns Count
 end 'chainNext'
 
 // machoPageStarts is the offset in its page of the first fixup of each of the pages of __DATA, or none.
-function machoPageStarts(fixups CountList, pages Count) returns CountList
-	var starts = CountList.create(0)
+function machoPageStarts(fixups project.CountList, pages Count) returns project.CountList
+	var starts = project.CountList.create(0)
 	var i = 0 as Count
 	for page in 0 upto pages 'pages'
 		let pageBase = product(page, b: machoPageBytes)
@@ -392,7 +392,7 @@ end 'machoPageStarts'
 // buildChainedFixups is the payload of LC_DYLD_CHAINED_FIXUPS: the header, the table of each segment's starts, of which
 // only __DATA has any, the starts of __DATA's pages, and the imports, each its dylib's ordinal and the offset of its name in
 // the pool of names that follows them, which opens with a NUL.
-function buildChainedFixups(dataSegmentOffset Count, pageStarts CountList, imports NameList) returns ByteArray
+function buildChainedFixups(dataSegmentOffset Count, pageStarts project.CountList, imports NameList) returns ByteArray
 	let startsSize = product(sum(machoSegmentCount, b: 1), b: dyldChainedStartsOffsetBytes)
 	let segmentStartsSize = sum(dyldChainedStartsInSegmentSize, b: product(pageStarts.count(), b: dyldChainedPageStartBytes))
 	let importsOffset = alignUp(sum(dyldChainedFixupsHeaderSize, b: sum(startsSize, b: segmentStartsSize)), alignment: dyldChainedAlignment)

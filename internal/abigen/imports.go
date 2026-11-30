@@ -149,7 +149,7 @@ func importsText(macos []libSystemFunction) string {
 		}
 	}
 	b.WriteString("\treturn names\nend 'macosVariadicImports'\n\n")
-	b.WriteString("export function macosVariadicFixedWords() returns CountList\n\tvar words = CountList.create(0)\n")
+	b.WriteString("export function macosVariadicFixedWords() returns project.CountList\n\tvar words = project.CountList.create(0)\n")
 	for _, f := range macos {
 		if f.variadic {
 			b.WriteString("\twords.push(" + strconv.Itoa(f.fixed) + ")\n")

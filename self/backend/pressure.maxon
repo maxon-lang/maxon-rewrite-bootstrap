@@ -31,8 +31,8 @@ type BlockScan
 	// since the scan was reset, and deadValues the value of each of those brackets.
 	var dead as Array with bool
 	var deadOpen as Count
-	var deadCode as CountList
-	var deadValues as CountList
+	var deadCode as project.CountList
+	var deadValues as project.CountList
 	var seen as Array with Count
 	var liveList as MRegList
 	var livePos as Array with Count
@@ -71,7 +71,7 @@ type BlockScan
 	var classMasks as RegMaskList
 
 	static function new() returns BlockScan
-		return BlockScan{liveStamp: Array.create(0), liveMark: 0, out: Array.create(0), dead: Array.create(0), deadOpen: 0, deadCode: CountList.create(0), deadValues: CountList.create(0), seen: Array.create(0), liveList: MRegList.create(0), livePos: Array.create(0), liveCount: Array.create(0), outCount: Array.create(0), readCount: Array.create(0), writeCount: Array.create(0), liveWriteCount: Array.create(0), seenMark: 0, ops: Operands.new(), first: 0, demand: Array.create(0), kept: Array.create(0), physBefore: Array.create(0), physAfter: Array.create(0), written: Array.create(0), opens: Array.create(0), most: Array.create(0), fits: true, logging: false, logBlock: Array.create(0), logClass: Array.create(0), logT: Array.create(0), logD: Array.create(0), logF: Array.create(0), logStart: Array.create(0), logReg: MRegList.create(0), logKind: Array.create(0), webs: Array.create(0), pools: Array.create(0), classMasks: RegMaskList.create(0)}
+		return BlockScan{liveStamp: Array.create(0), liveMark: 0, out: Array.create(0), dead: Array.create(0), deadOpen: 0, deadCode: project.CountList.create(0), deadValues: project.CountList.create(0), seen: Array.create(0), liveList: MRegList.create(0), livePos: Array.create(0), liveCount: Array.create(0), outCount: Array.create(0), readCount: Array.create(0), writeCount: Array.create(0), liveWriteCount: Array.create(0), seenMark: 0, ops: Operands.new(), first: 0, demand: Array.create(0), kept: Array.create(0), physBefore: Array.create(0), physAfter: Array.create(0), written: Array.create(0), opens: Array.create(0), most: Array.create(0), fits: true, logging: false, logBlock: Array.create(0), logClass: Array.create(0), logT: Array.create(0), logD: Array.create(0), logF: Array.create(0), logStart: Array.create(0), logReg: MRegList.create(0), logKind: Array.create(0), webs: Array.create(0), pools: Array.create(0), classMasks: RegMaskList.create(0)}
 	end 'new'
 
 	// reset sizes the scan for a function's registers and empties the log.
@@ -483,10 +483,10 @@ function checkPlacement(fn MirFunction, g MirGraph, convs Conventions, mutates p
 			slotOf[vregIndex(fn.instrs[k].a)] = indexOfCount(spillSlotOf(fn.instrs[k]) as Count)
 		end 'spill'
 	end 'instrs'
-	var touchSlot = CountList.create(0)
-	var touchBlock = CountList.create(0)
-	var codeSlot = CountList.create(0)
-	var codeAt = CountList.create(0)
+	var touchSlot = project.CountList.create(0)
+	var touchBlock = project.CountList.create(0)
+	var codeSlot = project.CountList.create(0)
+	var codeAt = project.CountList.create(0)
 	var ops = Operands.new()
 	for o in 0 upto fn.order.count() 'blocks'
 		let b = fn.order[o] as Count
@@ -509,13 +509,13 @@ function checkPlacement(fn MirFunction, g MirGraph, convs Conventions, mutates p
 		end 'instrs'
 	end 'blocks'
 	let slots = fn.spillSlots
-	var touchStart = CountList.create(0)
-	var touchList = CountList.create(0)
+	var touchStart = project.CountList.create(0)
+	var touchList = project.CountList.create(0)
 	ir.buildCsr(touchSlot, targets: touchBlock, nodes: slots, starts: touchStart, list: touchList)
-	var codeStart = CountList.create(0)
-	var codeList = CountList.create(0)
+	var codeStart = project.CountList.create(0)
+	var codeList = project.CountList.create(0)
 	ir.buildCsr(codeSlot, targets: codeAt, nodes: slots, starts: codeStart, list: codeList)
-	var stamp = CountList.create(0)
+	var stamp = project.CountList.create(0)
 	ir.resetCounts(stamp, n: g.loops.loopCount())
 	for s in 0 upto slots 'slots'
 		let mark = nextCount(s)
@@ -647,7 +647,7 @@ function refuseHotLoops(fn MirFunction, g MirGraph, lv Liveness, mutates scan Bl
 	end 'blocks'
 	let points = scan.logBlock.count()
 	if points == 0 then return refusals
-	var nestOf = CountList.create(0)
+	var nestOf = project.CountList.create(0)
 	for p in 0 upto points 'nests'
 		nestOf.push(outermostLoop(g, b: scan.logBlock[p]))
 	end 'nests'
@@ -655,7 +655,7 @@ function refuseHotLoops(fn MirFunction, g MirGraph, lv Liveness, mutates scan Bl
 	ir.resetFlags(done, n: points)
 	for p in 0 upto points 'groups'
 		if done[p] then continue 'groups'
-		var group = CountList.create(0)
+		var group = project.CountList.create(0)
 		for q in p upto points 'members'
 			if not done[q] and nestOf[q] == nestOf[p] and scan.logClass[q] == scan.logClass[p] 'same'
 				done[q] = true
@@ -697,8 +697,8 @@ end 'anyOver'
 
 // websOf is the variable of each virtual register of fn: the registers that edges join, an argument with the parameter it
 // becomes, are one variable of the source, which the programmer moves out of the loop as a whole.
-function websOf(fn MirFunction) returns CountList
-	var parent = CountList.create(0)
+function websOf(fn MirFunction) returns project.CountList
+	var parent = project.CountList.create(0)
 	for v in 0 upto fn.vregCount() 'own'
 		parent.push(v)
 	end 'own'
@@ -725,7 +725,7 @@ function websOf(fn MirFunction) returns CountList
 	return parent
 end 'websOf'
 
-function webRoot(mutates parent CountList, v Count) returns Count
+function webRoot(mutates parent project.CountList, v Count) returns Count
 	var r = v
 	while parent[r] != r 'up'
 		r = parent[r]
@@ -739,13 +739,13 @@ function webRoot(mutates parent CountList, v Count) returns Count
 	return r
 end 'webRoot'
 
-function refusalOf(fn MirFunction, g MirGraph, lv Liveness, scan BlockScan, group CountList) returns PressureRefusal
+function refusalOf(fn MirFunction, g MirGraph, lv Liveness, scan BlockScan, group project.CountList) returns PressureRefusal
 	let c = scan.logClass[group[0]]
 	let class = classAt(c)
 	let pool = fullPool(fn.arch, class: class)
 	let webs = scan.webs.clone()
-	var t = CountList.create(0)
-	var d = CountList.create(0)
+	var t = project.CountList.create(0)
+	var d = project.CountList.create(0)
 	var worst = group[0]
 	var held = 0 as Count
 	for i in 0 upto group.count() 'points'
@@ -759,13 +759,13 @@ function refusalOf(fn MirFunction, g MirGraph, lv Liveness, scan BlockScan, grou
 		end 'worse'
 	end 'points'
 	let nest = outermostLoop(g, b: scan.logBlock[group[0]])
-	var candidates = CountList.create(0)
-	var reads = CountList.create(0)
+	var candidates = project.CountList.create(0)
+	var reads = project.CountList.create(0)
 	var isCandidate = BoolList.create(0)
 	ir.resetFlags(isCandidate, n: fn.vregCount())
 	var counted = BoolList.create(0)
 	ir.resetFlags(counted, n: fn.vregCount())
-	var readsOfWeb = CountList.create(0)
+	var readsOfWeb = project.CountList.create(0)
 	ir.resetCounts(readsOfWeb, n: fn.vregCount())
 	for i in 0 upto group.count() 'collect'
 		let p = group[i]

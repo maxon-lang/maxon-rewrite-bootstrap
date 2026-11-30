@@ -152,7 +152,7 @@ end 'arm64StackSlotOf'
 // arm64PlaceArgs gives each argument of a call of the internal convention its place, as placeArgs does on x64: each class
 // counts its own arguments into its own registers, and the rest go on the stack in the order of the arguments. It is how
 // many go on the stack.
-function arm64PlaceArgs(floats Array with bool, mutates places CountList) returns Count
+function arm64PlaceArgs(floats Array with bool, mutates places project.CountList) returns Count
 	places.clear()
 	var words = 0 as Count
 	var vectors = 0 as Count

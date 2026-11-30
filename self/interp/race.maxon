@@ -20,21 +20,21 @@ let oracleRace = "data race"
 // Clocks are the vector clocks, by thread: the thread's own clock, and what it has of the others', as a list sorted by
 // thread; the family each thread is of, 0 for a thread that is its own root; and the forks of each family not yet joined.
 type Clocks
-	var clock as CountList
+	var clock as project.CountList
 	var otherT as CountLists
 	var otherC as CountLists
-	var family as CountList
-	var open as CountList
+	var family as project.CountList
+	var open as project.CountList
 
 	static function new() returns Clocks
-		return Clocks{clock: CountList.create(0), otherT: CountLists.create(0), otherC: CountLists.create(0), family: CountList.create(0), open: CountList.create(0)}
+		return Clocks{clock: project.CountList.create(0), otherT: CountLists.create(0), otherC: CountLists.create(0), family: project.CountList.create(0), open: project.CountList.create(0)}
 	end 'new'
 
 	function ensure(mutates self, t Count)
 		while clock.count() <= t 'grow'
 			clock.push(1)
-			otherT.push(CountList.create(0))
-			otherC.push(CountList.create(0))
+			otherT.push(project.CountList.create(0))
+			otherC.push(project.CountList.create(0))
 			family.push(0)
 			open.push(0)
 		end 'grow'
@@ -138,20 +138,20 @@ end 'Clocks'
 // none, and the reads since it: one read's thread and clock, or, where reads that no ordering separates came after it,
 // a list of them (reads, from 1).
 type Shadow
-	var writeT as CountList
-	var writeC as CountList
-	var readT as CountList
-	var readC as CountList
-	var reads as CountList
+	var writeT as project.CountList
+	var writeC as project.CountList
+	var readT as project.CountList
+	var readC as project.CountList
+	var reads as project.CountList
 	var readsT as CountLists
 	var readsC as CountLists
 	// otherWrote is whether the access that the last conflict found was a write.
 	var otherWrote as bool
 
 	static function new() returns Shadow
-		var s = Shadow{writeT: CountList.create(0), writeC: CountList.create(0), readT: CountList.create(0), readC: CountList.create(0), reads: CountList.create(0), readsT: CountLists.create(0), readsC: CountLists.create(0), otherWrote: false}
-		s.readsT.push(CountList.create(0))
-		s.readsC.push(CountList.create(0))
+		var s = Shadow{writeT: project.CountList.create(0), writeC: project.CountList.create(0), readT: project.CountList.create(0), readC: project.CountList.create(0), reads: project.CountList.create(0), readsT: CountLists.create(0), readsC: CountLists.create(0), otherWrote: false}
+		s.readsT.push(project.CountList.create(0))
+		s.readsC.push(project.CountList.create(0))
 		return s
 	end 'new'
 
@@ -256,8 +256,8 @@ type Shadow
 		end 'replaces'
 		if r == 0 'make'
 			r = readsT.count()
-			readsT.push(CountList.create(0))
-			readsC.push(CountList.create(0))
+			readsT.push(project.CountList.create(0))
+			readsC.push(project.CountList.create(0))
 			reads[at] = r
 		end 'make'
 		readsT[r].push(u)

@@ -140,7 +140,7 @@ export type DebugEngine
 
 	// clearEveryBreakpoint lifts every breakpoint, maxon's, before a session lets the program run to its end.
 	export function clearEveryBreakpoint(mutates self)
-		var standing = CountList.create(0)
+		var standing = project.CountList.create(0)
 		for i in 0 upto traps.count() 'traps'
 			if traps[i].user then standing.push(traps[i].offset)
 		end 'traps'

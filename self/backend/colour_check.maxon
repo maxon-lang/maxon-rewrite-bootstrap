@@ -8,17 +8,17 @@
 
 type ColourCheck
 	var problems as NameList
-	var content as CountList
+	var content as project.CountList
 	var hasContent as BoolList
-	var state as CountList
-	var phys as CountList
+	var state as project.CountList
+	var phys as project.CountList
 	var next as Count
 	// reserved are the registers of the function's architecture that hold the stack and the frame, which no value is
 	// given and nothing fixes.
 	var reserved as RegMask
 
 	static function new(regs Count, reserved RegMask) returns ColourCheck
-		var check = ColourCheck{problems: NameList.create(0), content: CountList.create(0), hasContent: BoolList.create(0), state: CountList.create(0), phys: CountList.create(0), next: 0, reserved: reserved}
+		var check = ColourCheck{problems: NameList.create(0), content: project.CountList.create(0), hasContent: BoolList.create(0), state: project.CountList.create(0), phys: project.CountList.create(0), next: 0, reserved: reserved}
 		ir.resetCounts(check.content, n: regs)
 		ir.resetFlags(check.hasContent, n: regs)
 		ir.resetCounts(check.state, n: firstVirtual as Count)
@@ -109,7 +109,7 @@ type ColourCheck
 	end 'assignCopy'
 
 	function parallelCopy(mutates self, fn MirFunction, x MInstr, site String)
-		var tokens = CountList.create(0)
+		var tokens = project.CountList.create(0)
 		let start = refIndex(x)
 		for i in 0 upto copyCount(x) 'read'
 			tokens.push(self.valueOf(fn.copies[addCounts(start, b: i)].src, site: site))

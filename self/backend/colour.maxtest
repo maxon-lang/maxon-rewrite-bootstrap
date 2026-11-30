@@ -41,7 +41,7 @@ type LoopCost
 end 'LoopCost'
 
 // loopCost is the cost of the hot blocks at loop depth `depth` of an allocated function, but those in skip.
-function loopCost(fn MirFunction, depth Count, skip CountList) returns LoopCost
+function loopCost(fn MirFunction, depth Count, skip project.CountList) returns LoopCost
 	var cost = LoopCost.zero()
 	for pos in 0 upto fn.order.count() 'blocks'
 		let b = fn.order[pos] as Count
@@ -71,12 +71,12 @@ function expectCost(label String, cost LoopCost, moves Count, stack Count)
 	expectCount(label, what: "stack operations per iteration", got: cost.stack, want: stack)
 end 'expectCost'
 
-function noBlocks() returns CountList
-	return CountList.create(0)
+function noBlocks() returns project.CountList
+	return project.CountList.create(0)
 end 'noBlocks'
 
-function oneBlock(b Count) returns CountList
-	var list = CountList.create(0)
+function oneBlock(b Count) returns project.CountList
+	var list = project.CountList.create(0)
 	list.push(b)
 	return list
 end 'oneBlock'
@@ -553,7 +553,7 @@ function allocateColoured(mutates fn MirFunction, spilled bool)
 end 'allocateColoured'
 
 // runKernel colours a kernel under calleeSaved, runs it, and gives the cost of its loop at depth.
-function runKernel(mutates p ast.Project, label String, entry ast.FuncID, consumes fn MirFunction, expectedCode ExitCode, calleeSaved RegMask, depth Count, skip CountList) returns LoopCost
+function runKernel(mutates p ast.Project, label String, entry ast.FuncID, consumes fn MirFunction, expectedCode ExitCode, calleeSaved RegMask, depth Count, skip project.CountList) returns LoopCost
 	var kernel = fn
 	_ = colourOf(label, fn: kernel, calleeSaved: calleeSaved)
 	let cost = loopCost(kernel, depth: depth, skip: skip)
@@ -594,12 +594,12 @@ function testColourLoops(mutates p ast.Project)
 end 'testColourLoops'
 
 // callLive are the numbers of values the call kernels keep live across their call, as the study's k05.
-function callLive() returns CountList
+function callLive() returns project.CountList
 	return countsOf(2, b: 4, c: 8)
 end 'callLive'
 
-function countsOf(a Count, b Count, c Count) returns CountList
-	var list = CountList.create(0)
+function countsOf(a Count, b Count, c Count) returns project.CountList
+	var list = project.CountList.create(0)
 	list.push(a)
 	list.push(b)
 	list.push(c)

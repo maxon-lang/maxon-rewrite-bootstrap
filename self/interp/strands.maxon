@@ -20,7 +20,7 @@ function strandOf(mutates vm Vm, t Count) returns Count
 		let s = vm.strands.root.count()
 		vm.strands.root.push(t)
 		vm.strands.holder.push(t)
-		vm.strands.queue.push(CountList.create(0))
+		vm.strands.queue.push(project.CountList.create(0))
 		vm.threads[t].strand = s
 	end 'first'
 	return vm.threads[t].strand
@@ -777,7 +777,7 @@ end 'listSender'
 // markAgain moves the mark of a listed service to what its receiver holds now, in its place on the list.
 function markAgain(mutates d SharedData, entry Count)
 	let mark = try d.handled + countedAhead(d) otherwise panic("interp: a mark past a word")
-	var marks = CountList.create(0)
+	var marks = project.CountList.create(0)
 	for i in 0 upto d.senders.count() 'senders'
 		let e = d.senders.get(i)
 		marks.push(mark if e == entry else try d.marks.get(i) otherwise 0)
@@ -789,14 +789,14 @@ end 'markAgain'
 // ones queued, and the count of those started steps, and the senders whose marks that count has passed are taken off the list,
 // oldest first, to be let go, unless the service is listed on another, whose catching up or the service's own mute lets them
 // go.
-function startTaken(mutates d SharedData, posted bool) returns CountList
+function startTaken(mutates d SharedData, posted bool) returns project.CountList
 	if posted 'posted'
 		d.posted = try d.posted - 1 otherwise panic("interp: a posted message started that was not queued")
 	end 'posted' else 'sent'
 		d.gate = try d.gate - 1 otherwise panic("interp: a message taken that no send reserved")
 	end 'sent'
 	d.handled = try d.handled + 1 otherwise panic("interp: a count of starts past a word")
-	var passed = CountList.create(0)
+	var passed = project.CountList.create(0)
 	if d.listedOn != 0 then return passed
 	while not d.marks.isEmpty() 'marks'
 		let mark = d.marks.first()
@@ -808,9 +808,9 @@ function startTaken(mutates d SharedData, posted bool) returns CountList
 end 'startTaken'
 
 // takeSenders takes every sender off a service's list, with their marks.
-function takeSenders(mutates d SharedData) returns CountList
-	d.marks = CountList.create(0)
-	return exchange(d.senders, value: CountList.create(0))
+function takeSenders(mutates d SharedData) returns project.CountList
+	d.marks = project.CountList.create(0)
+	return exchange(d.senders, value: project.CountList.create(0))
 end 'takeSenders'
 
 // messageOf is the service whose message thread t runs, or 0 for a task.
@@ -898,7 +898,7 @@ function unmuteSenders(mutates vm Vm, svc Count) throws Halt
 end 'unmuteSenders'
 
 // unmuteEntries lets go the senders taken off a list, in order.
-function unmuteEntries(mutates vm Vm, senders CountList) throws Halt
+function unmuteEntries(mutates vm Vm, senders project.CountList) throws Halt
 	for e in senders 'senders'
 		if e mod senderTag == 1 'task'
 			readyThread(vm, t: e / senderTag)
@@ -917,8 +917,8 @@ function unmuteEntries(mutates vm Vm, senders CountList) throws Halt
 end 'unmuteEntries'
 
 // mutedBehaviours are the behaviours that backpressure keeps muted, in the order they were scheduled.
-function mutedBehaviours(vm Vm) returns CountList
-	var kept = CountList.create(0)
+function mutedBehaviours(vm Vm) returns project.CountList
+	var kept = project.CountList.create(0)
 	for b in 1 upto vm.behaviours.mute.count() 'behaviours'
 		if vm.behaviours.mute[b] == muteKept then kept.push(b)
 	end 'behaviours'
@@ -989,7 +989,7 @@ function completed(mutates vm Vm, svc Count)
 	while s != 0 'up'
 		let at = vm.h.oData[s]
 		vm.h.shareds[at].generation = try vm.h.shareds[at].generation + 1 otherwise panic("interp: a generation past a word")
-		let rows = exchange(vm.h.shareds[at].watchers, value: CountList.create(0))
+		let rows = exchange(vm.h.shareds[at].watchers, value: project.CountList.create(0))
 		for i in 0 upto rows.count() 'rows'
 			finishPromise(vm, row: rows[i])
 		end 'rows'
@@ -1030,7 +1030,7 @@ end 'entryServiceFreed'
 // unwatch is the cancel of a watch that its service has not finished: it is taken off and finished.
 function unwatch(mutates vm Vm, row Count)
 	let at = vm.h.oData[vm.promises.watches[row]]
-	var kept = CountList.create(0)
+	var kept = project.CountList.create(0)
 	for i in 0 upto vm.h.shareds[at].watchers.count() 'rows'
 		if vm.h.shareds[at].watchers[i] != row then kept.push(vm.h.shareds[at].watchers[i])
 	end 'rows'
@@ -1399,7 +1399,7 @@ function entryServiceViewOpen(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws
 		vm.h.shareds[at].pending[slot] = queue[try queue.count() - 1 otherwise panic("interp: a view of an empty queue")]
 	end 'tail'
 	let last = vm.h.shareds[at].pending[slot]
-	var held = CountList.create(0)
+	var held = project.CountList.create(0)
 	for i in 0 upto queue.count() 'queue'
 		let b = queue[i]
 		if markOf(vm, b: b) / markPolicyUnit == policy then held.push(b)
@@ -1483,13 +1483,13 @@ end 'capturedWords'
 // the view frees then, as the runtime's does.
 function entryServiceViewClose(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let view = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 0))
-	vm.views[view] = CountList.create(0)
+	vm.views[view] = project.CountList.create(0)
 	if view >= vm.viewArrays.count() or vm.viewArrays[view] == 0 then return
 	let arr = vm.viewArrays[view]
 	vm.viewArrays[view] = 0
 	let data = vm.h.oData[arr]
 	let cells = vm.h.elements[data].clone()
-	vm.h.elements[data] = CountList.create(0)
+	vm.h.elements[data] = project.CountList.create(0)
 	let version = vm.h.nextVersion()
 	vm.h.oVersion[arr] = version
 	for i in 0 upto cells.count() 'messages'

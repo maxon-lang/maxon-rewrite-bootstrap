@@ -33,9 +33,6 @@ public union HttpConnectionSecurity
 	tls(protocol tls.TlsProtocol, cipherSuite tls.TlsCipherSuite, applicationProtocol tls.TlsApplicationProtocol, peerCertificates ByteArrays)
 end 'HttpConnectionSecurity'
 
-/// The certificates of a chain, each its DER bytes.
-public typealias ByteArrays = Array with ByteArray
-
 // timerMsOf is the time a deadline of the limits gives a service's Timer. It names the clock module, whose extension of Clock
 // the client calls too (Clock.nowMs), which a module sees only where it names the module (README, "Modules").
 function timerMsOf(deadline net.SocketDeadlineMs) returns clock.DurationMs

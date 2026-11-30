@@ -49,20 +49,20 @@ export type Colourer
 	var calleeSaved as RegMask
 	// For each virtual register: its register and whether it has one, where it is now in the sweep, what it may not be
 	// in, the fixed registers it is copied to or from, and the fixed registers that values defined in its life want.
-	var reg as CountList
+	var reg as project.CountList
 	var coloured as BoolList
-	var loc as CountList
+	var loc as project.CountList
 	var forbid as Array with RegMask
 	var hint as Array with RegMask
 	var contested as Array with RegMask
 	// partnerStart and partnerList are, for each virtual register, the ones it is copied to or from.
-	var pairFrom as CountList
-	var pairTo as CountList
-	var partnerStart as CountList
-	var partnerList as CountList
+	var pairFrom as project.CountList
+	var pairTo as project.CountList
+	var partnerStart as project.CountList
+	var partnerList as project.CountList
 	// deathAt is the instruction of the block being swept where a value dies, if deathStamp is the block's stamp.
-	var deathAt as CountList
-	var deathStamp as CountList
+	var deathAt as project.CountList
+	var deathStamp as project.CountList
 	var stamp as Count
 	// For each instruction: the physical registers that hold fixed values before and after it and that it writes, the
 	// values that die at it, and for a spill that opens a bracket, the restore that closes it.
@@ -71,33 +71,33 @@ export type Colourer
 	// throughAt is, for a parallel copy, the registers of the values live across it, which its cycles may not use.
 	var throughAt as Array with RegMask
 	var written as Array with RegMask
-	var dieAt as CountList
-	var dieValue as CountList
-	var dieStart as CountList
-	var dieList as CountList
+	var dieAt as project.CountList
+	var dieValue as project.CountList
+	var dieStart as project.CountList
+	var dieList as project.CountList
 	var opens as BoolList
-	var bracketEnd as CountList
+	var bracketEnd as project.CountList
 	// commuted is whether colouring swapped the two uses of a two-address instruction, to reuse the second's register.
 	var commuted as BoolList
 	// The live set of the survey's walk back through a block, and the values a bracket has out of their registers.
 	var live as BoolList
-	var liveList as CountList
-	var livePos as CountList
+	var liveList as project.CountList
+	var livePos as project.CountList
 	var bracketed as BoolList
-	var restoreAt as CountList
+	var restoreAt as project.CountList
 	// The sweep of a block: the value in each busy register, the brackets open, with the register each lends.
-	var holder as CountList
+	var holder as project.CountList
 	var busy as RegMask
-	var openValue as CountList
-	var openReg as CountList
-	var openEnd as CountList
+	var openValue as project.CountList
+	var openReg as project.CountList
+	var openEnd as project.CountList
 	// Windows: value winValue is in winReg, not its own register, from winFrom up to winTo, which it leaves out, of block winBlock. winFirst and
 	// winNext chain each value's windows, the latest first.
-	var winValue as CountList
-	var winBlock as CountList
-	var winFrom as CountList
-	var winTo as CountList
-	var winReg as CountList
+	var winValue as project.CountList
+	var winBlock as project.CountList
+	var winFrom as project.CountList
+	var winTo as project.CountList
+	var winReg as project.CountList
 	var winFirst as IndexList
 	var winNext as IndexList
 	// For each value: its window open in the block being swept, or noDef; and whether it gave its home up to a repair for
@@ -107,36 +107,36 @@ export type Colourer
 	var openWin as IndexList
 	var homeless as BoolList
 	var homes as RegMask
-	var flagged as CountList
+	var flagged as project.CountList
 	// A parallel copy that moves values before one instruction: the values, where they go, and its moves.
-	var moveValue as CountList
-	var moveTo as CountList
-	var moveDsts as CountList
-	var moveSrcs as CountList
+	var moveValue as project.CountList
+	var moveTo as project.CountList
+	var moveDsts as project.CountList
+	var moveSrcs as project.CountList
 	var moveOut as MInstrList
 	// Copies inserted before an instruction: insAt[i] is the instruction insInstr[i] goes before.
-	var insAt as CountList
-	var insIndex as CountList
+	var insAt as project.CountList
+	var insIndex as project.CountList
 	var insInstr as MInstrSlots
-	var insStart as CountList
-	var insList as CountList
+	var insStart as project.CountList
+	var insList as project.CountList
 	// The search of a repair: the register each register on a path was reached from, and which ones start it.
-	var parent as CountList
-	var queue as CountList
+	var parent as project.CountList
+	var queue as project.CountList
 	var ops as Operands
 	// The function before colouring, and for each of its instructions where its output starts and the instruction it
 	// became (noDef where it disappeared).
 	var origInstrs as MInstrList
 	var origBlocks as MBlockList
 	var origEdges as MEdgeList
-	var outStart as CountList
+	var outStart as project.CountList
 	var outSelf as IndexList
-	var outEnd as CountList
+	var outEnd as project.CountList
 	// arch is the architecture of the function being coloured, whose register file it is given.
 	var arch as ast.TargetArch
 
 	export static function new(arch ast.TargetArch) returns Colourer
-		return Colourer{result: ColourResult.new(), callerSaved: 0, calleeSaved: 0, reg: CountList.create(0), coloured: BoolList.create(0), loc: CountList.create(0), forbid: Array.create(0), hint: Array.create(0), contested: Array.create(0), pairFrom: CountList.create(0), pairTo: CountList.create(0), partnerStart: CountList.create(0), partnerList: CountList.create(0), deathAt: CountList.create(0), deathStamp: CountList.create(0), stamp: 0, physBefore: Array.create(0), physAfter: Array.create(0), throughAt: Array.create(0), written: Array.create(0), dieAt: CountList.create(0), dieValue: CountList.create(0), dieStart: CountList.create(0), dieList: CountList.create(0), opens: BoolList.create(0), bracketEnd: CountList.create(0), commuted: BoolList.create(0), live: BoolList.create(0), liveList: CountList.create(0), livePos: CountList.create(0), bracketed: BoolList.create(0), restoreAt: CountList.create(0), holder: CountList.create(0), busy: 0, openValue: CountList.create(0), openReg: CountList.create(0), openEnd: CountList.create(0), winValue: CountList.create(0), winBlock: CountList.create(0), winFrom: CountList.create(0), winTo: CountList.create(0), winReg: CountList.create(0), winFirst: IndexList.create(0), winNext: IndexList.create(0), openWin: IndexList.create(0), homeless: BoolList.create(0), homes: 0, flagged: CountList.create(0), moveValue: CountList.create(0), moveTo: CountList.create(0), moveDsts: CountList.create(0), moveSrcs: CountList.create(0), moveOut: MInstrList.create(0), insAt: CountList.create(0), insIndex: CountList.create(0), insInstr: MInstrSlots.create(0), insStart: CountList.create(0), insList: CountList.create(0), parent: CountList.create(0), queue: CountList.create(0), ops: Operands.new(), origInstrs: MInstrList.create(0), origBlocks: MBlockList.create(0), origEdges: MEdgeList.create(0), outStart: CountList.create(0), outSelf: IndexList.create(0), outEnd: CountList.create(0), arch: arch}
+		return Colourer{result: ColourResult.new(), callerSaved: 0, calleeSaved: 0, reg: project.CountList.create(0), coloured: BoolList.create(0), loc: project.CountList.create(0), forbid: Array.create(0), hint: Array.create(0), contested: Array.create(0), pairFrom: project.CountList.create(0), pairTo: project.CountList.create(0), partnerStart: project.CountList.create(0), partnerList: project.CountList.create(0), deathAt: project.CountList.create(0), deathStamp: project.CountList.create(0), stamp: 0, physBefore: Array.create(0), physAfter: Array.create(0), throughAt: Array.create(0), written: Array.create(0), dieAt: project.CountList.create(0), dieValue: project.CountList.create(0), dieStart: project.CountList.create(0), dieList: project.CountList.create(0), opens: BoolList.create(0), bracketEnd: project.CountList.create(0), commuted: BoolList.create(0), live: BoolList.create(0), liveList: project.CountList.create(0), livePos: project.CountList.create(0), bracketed: BoolList.create(0), restoreAt: project.CountList.create(0), holder: project.CountList.create(0), busy: 0, openValue: project.CountList.create(0), openReg: project.CountList.create(0), openEnd: project.CountList.create(0), winValue: project.CountList.create(0), winBlock: project.CountList.create(0), winFrom: project.CountList.create(0), winTo: project.CountList.create(0), winReg: project.CountList.create(0), winFirst: IndexList.create(0), winNext: IndexList.create(0), openWin: IndexList.create(0), homeless: BoolList.create(0), homes: 0, flagged: project.CountList.create(0), moveValue: project.CountList.create(0), moveTo: project.CountList.create(0), moveDsts: project.CountList.create(0), moveSrcs: project.CountList.create(0), moveOut: MInstrList.create(0), insAt: project.CountList.create(0), insIndex: project.CountList.create(0), insInstr: MInstrSlots.create(0), insStart: project.CountList.create(0), insList: project.CountList.create(0), parent: project.CountList.create(0), queue: project.CountList.create(0), ops: Operands.new(), origInstrs: MInstrList.create(0), origBlocks: MBlockList.create(0), origEdges: MEdgeList.create(0), outStart: project.CountList.create(0), outSelf: IndexList.create(0), outEnd: project.CountList.create(0), arch: arch}
 	end 'new'
 
 	// start sizes the state for fn under the conventions convs.
@@ -1142,8 +1142,8 @@ export type Colourer
 	end 'rewriteCopy'
 
 	function rewriteParallelCopy(mutates self, fn MirFunction, mutates out MInstrList, b Count, k Count)
-		var dsts = CountList.create(0)
-		var srcs = CountList.create(0)
+		var dsts = project.CountList.create(0)
+		var srcs = project.CountList.create(0)
 		let start = refIndex(origInstrs[k])
 		for i in 0 upto copyCount(origInstrs[k]) 'pairs'
 			let at = addCounts(start, b: i)
@@ -1159,8 +1159,8 @@ export type Colourer
 	// edgeCopies writes the parallel copy of an edge's arguments into its target's parameters' registers.
 	function edgeCopies(mutates self, fn MirFunction, mutates out MInstrList, edge Count, b Count, k Count, lv Liveness)
 		let target = fn.edges[edge].target as Count
-		var dsts = CountList.create(0)
-		var srcs = CountList.create(0)
+		var dsts = project.CountList.create(0)
+		var srcs = project.CountList.create(0)
 		for i in 0 upto fn.edges[edge].argCount 'args'
 			let param = vregIndex(fn.blockParams[addCounts(fn.blocks[target].params, b: i)])
 			if not coloured[param] then continue 'args'

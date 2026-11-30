@@ -16,12 +16,12 @@ end 'borrowsStorage'
 // it are evaluated.
 function buildInfo(mutates vm Vm, f ir.IrFunction, fi Count)
 	var info = Info.new(f.instrs.count())
-	var tail = CountList.create(0)
+	var tail = project.CountList.create(0)
 	for _ in 0 upto f.instrs.count() 'tails'
 		tail.push(0)
 	end 'tails'
 	// defOf is 1 more than the instruction that last defines a register, in the order of the blocks.
-	var defOf = CountList.create(0)
+	var defOf = project.CountList.create(0)
 	for _ in 0 upto f.regs.count() 'regs'
 		defOf.push(0)
 	end 'regs'
@@ -124,12 +124,12 @@ function pathEnters(f ir.IrFunction, start Count, goal Count, avoid Count) retur
 	for _ in 0 upto f.blocks.count() 'blocks'
 		reached.push(false)
 	end 'blocks'
-	var work = CountList.create(0)
+	var work = project.CountList.create(0)
 	work.push(start)
 	reached[start] = true
 	while work.count() > 0 'walk'
 		let b = work.pop()
-		var next = CountList.create(0)
+		var next = project.CountList.create(0)
 		for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
 			match consumes ir.instrFail(f.instrs[k]) 'fail'
 				some(target) then next.push(try target as Count otherwise panic("interp: a failure block that does not exist"))

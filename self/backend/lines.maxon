@@ -14,10 +14,10 @@ export type CodeLines
 	// functions are the symbols of the kept functions and routines, each the first its section defines, in the order of the
 	// code, with where each starts and ends.
 	export var functions as ast.StringList
-	export var starts as CountList
-	export var ends as CountList
+	export var starts as project.CountList
+	export var ends as project.CountList
 	// rows are the offset of each row and its span, whose site field names sites + 1 as an IR function's names its own.
-	export var rowOffsets as CountList
+	export var rowOffsets as project.CountList
 	export var rowSpans as ir.SpanList
 	// sites are the inline sites that a row, or a site a row is in, names: the callee's symbol and the call's span.
 	export var siteCallees as ast.StringList
@@ -27,10 +27,10 @@ export type CodeLines
 	// function of each.
 	export var frames as DebugFrameList
 	export var locals as DebugLocalList
-	export var localFunctions as CountList
+	export var localFunctions as project.CountList
 
 	static function new(base Count, textRva Count, codeSize Count, consumes buildId ByteArray) returns CodeLines
-		return CodeLines{base: base, textRva: textRva, codeSize: codeSize, buildId: buildId, functions: ast.StringList.create(0), starts: CountList.create(0), ends: CountList.create(0), rowOffsets: CountList.create(0), rowSpans: ir.SpanList.create(0), siteCallees: ast.StringList.create(0), siteCalls: ir.SpanList.create(0), frames: DebugFrameList.create(0), locals: DebugLocalList.create(0), localFunctions: CountList.create(0)}
+		return CodeLines{base: base, textRva: textRva, codeSize: codeSize, buildId: buildId, functions: ast.StringList.create(0), starts: project.CountList.create(0), ends: project.CountList.create(0), rowOffsets: project.CountList.create(0), rowSpans: ir.SpanList.create(0), siteCallees: ast.StringList.create(0), siteCalls: ir.SpanList.create(0), frames: DebugFrameList.create(0), locals: DebugLocalList.create(0), localFunctions: project.CountList.create(0)}
 	end 'new'
 
 	static function none() returns CodeLines

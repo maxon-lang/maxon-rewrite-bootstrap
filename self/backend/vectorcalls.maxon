@@ -6,7 +6,7 @@
 // VectorCalls is the state of the check, kept from one function to the next: the vector registers by their index among
 // the function's vectors, and for each block which of them are live where it starts.
 type VectorCalls
-	var index as CountList
+	var index as project.CountList
 	var vectors as Count
 	var liveIn as BoolList
 	var live as BoolList
@@ -15,7 +15,7 @@ type VectorCalls
 	var edges as ir.SuccessorVisitor
 
 	static function new() returns VectorCalls
-		return VectorCalls{index: CountList.create(0), vectors: 0, liveIn: BoolList.create(0), live: BoolList.create(0), reads: ir.RegList.create(0), writes: ir.RegList.create(0), edges: ir.SuccessorVisitor.new()}
+		return VectorCalls{index: project.CountList.create(0), vectors: 0, liveIn: BoolList.create(0), live: BoolList.create(0), reads: ir.RegList.create(0), writes: ir.RegList.create(0), edges: ir.SuccessorVisitor.new()}
 	end 'new'
 
 	// crossesCall is whether a vector of f is live after a call that f makes and needed after it returns.

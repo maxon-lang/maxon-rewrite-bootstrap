@@ -206,7 +206,7 @@ function checkMachO(file ByteArray, image Image, code ByteArray, imports NameLis
 	expectValue(readU32(file, at: 12), expected: mhExecute, label: "file type")
 	expectValue(readU32(file, at: 24), expected: mhDyldLink or mhTwoLevel or mhPie, label: "flags")
 	let commands = machoCommandsOf(file)
-	var kinds = CountList.create(0)
+	var kinds = project.CountList.create(0)
 	kinds.push(lcSegment64)
 	kinds.push(lcSegment64)
 	kinds.push(lcSegment64)
@@ -301,7 +301,7 @@ function checkChainedFixups(file ByteArray, commands MachOCommands, dataOffset C
 	expectValue(readU64(file, at: sum(seg, b: 8)), expected: dataOffset, label: "segment offset")
 	let pages = (readU32(file, at: sum(seg, b: 20)) and 0xFFFF)
 	expectValue(pages, expected: dataSize / machoPageBytes, label: "pages")
-	var binds = CountList.create(0)
+	var binds = project.CountList.create(0)
 	var rebases = DataPointerList.create(0)
 	for page in 0 upto pages 'pages'
 		let start = readU32(file, at: sum(seg, b: sum(22, b: product(page, b: 2)))) and 0xFFFF

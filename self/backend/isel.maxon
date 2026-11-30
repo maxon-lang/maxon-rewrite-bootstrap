@@ -77,17 +77,17 @@ export type Selector
 	// which of them are floats; places is where the convention puts them (placeArgs).
 	var callArgs as MRegList
 	var callFloats as Array with bool
-	var places as CountList
+	var places as project.CountList
 	// params are the registers the function's parameters were copied to out of the argument registers, noMReg for one
 	// passed on the stack, and paramPlaces where the convention passes each; paramFloats are which of them are floats, in
 	// the order the convention passes them.
 	var params as MRegList
-	var paramPlaces as CountList
+	var paramPlaces as project.CountList
 	var paramFloats as Array with bool
 	// params and paramPlaces are by word, a String parameter's two in a row: paramWordAt is the first word of each
 	// parameter, and wordPositions where the convention passes each word, as paramFloats has them.
-	var paramWordAt as CountList
-	var wordPositions as CountList
+	var paramWordAt as project.CountList
+	var wordPositions as project.CountList
 	// closureBody is whether the function being selected is the body of a closure, whose first parameter, the closure,
 	// the convention passes last.
 	var closureBody as bool
@@ -115,7 +115,7 @@ export type Selector
 	var datums as TableSet
 	// readCount is how many times the instructions and terminators of the function being selected read each register,
 	// so that a rule fuses an operation only into its one reader; reads is a list the counting reuses.
-	var readCount as CountList
+	var readCount as project.CountList
 	var reads as ir.RegList
 	// irBlock is the IR block being selected, and irAt the instruction being selected.
 	var irBlock as Count
@@ -143,7 +143,7 @@ export type Selector
 	var functionStart as Count
 
 	static function new(verifies bool, target ast.Target) returns Selector
-		return Selector{u: CodeUnit.new(), mir: MirFunction.new("", canThrow: false, arch: target.arch), defs: DefAtList.create(0), second: MRegList.create(0), stringTy: ast.noType, characterTy: ast.noType, args: MRegList.create(0), callArgs: MRegList.create(0), callFloats: Array.create(0), places: CountList.create(0), params: MRegList.create(0), paramPlaces: CountList.create(0), paramFloats: Array.create(0), paramWordAt: CountList.create(0), wordPositions: CountList.create(0), closureBody: false, calleeSymbols: CalleeSymbols.new(), canThrow: false, floatResult: false, fnSymbol: "", tables: TableSet.new(), due: ir.WitnessTableList.create(0), thunks: TableSet.new(), dueThunks: ast.FuncIDList.create(0), typeNames: TableSet.new(), typeSymbols: CalleeSymbols.new(), datums: TableSet.new(), readCount: CountList.create(0), reads: ir.RegList.create(0), irBlock: 0, irAt: 0, dead: DeadCode.new(), layout: BlockLayout.new(), allocator: Allocator.new(verifies, target: target), classes: ClassChoice.new(), arch: target.arch, system: target.system, harvest: LocalHarvest.new(), sharedWords: WordSharing.new(), spareInstrs: MInstrList.create(0), functionStart: functionAlignment}
+		return Selector{u: CodeUnit.new(), mir: MirFunction.new("", canThrow: false, arch: target.arch), defs: DefAtList.create(0), second: MRegList.create(0), stringTy: ast.noType, characterTy: ast.noType, args: MRegList.create(0), callArgs: MRegList.create(0), callFloats: Array.create(0), places: project.CountList.create(0), params: MRegList.create(0), paramPlaces: project.CountList.create(0), paramFloats: Array.create(0), paramWordAt: project.CountList.create(0), wordPositions: project.CountList.create(0), closureBody: false, calleeSymbols: CalleeSymbols.new(), canThrow: false, floatResult: false, fnSymbol: "", tables: TableSet.new(), due: ir.WitnessTableList.create(0), thunks: TableSet.new(), dueThunks: ast.FuncIDList.create(0), typeNames: TableSet.new(), typeSymbols: CalleeSymbols.new(), datums: TableSet.new(), readCount: project.CountList.create(0), reads: ir.RegList.create(0), irBlock: 0, irAt: 0, dead: DeadCode.new(), layout: BlockLayout.new(), allocator: Allocator.new(verifies, target: target), classes: ClassChoice.new(), arch: target.arch, system: target.system, harvest: LocalHarvest.new(), sharedWords: WordSharing.new(), spareInstrs: MInstrList.create(0), functionStart: functionAlignment}
 	end 'new'
 
 	// prepare names what the function's instructions ask for by handle: the symbols of its callees, and the drop and copy
@@ -491,7 +491,7 @@ export type Selector
 		paramFloats.clear()
 		paramWordAt.clear()
 		wordPositions.clear()
-		var starts = CountList.create(0)
+		var starts = project.CountList.create(0)
 		for at in 0 upto f.paramCount 'order'
 			let k = paramAtPosition(at, count: f.paramCount, closure: closureBody)
 			starts.push(paramFloats.count())
@@ -1778,7 +1778,7 @@ end 'Source'
 // same body of it refuses a hot loop too, that is E5001, reported at the function; otherwise f is written with its loops
 // spilled as any other code, which --timings counts. So a program that compiles without the optimizations compiles with
 // them, and a function compiles only as optimized (README, "E5001 and the optimizations").
-function selectOrRefuse(mutates sel Selector, p ast.Project, mutates ms ast.ModuleState, fns ir.IrFunctionList, at Count, f ir.IrFunction, path CountList, mutates source Source, mutates forms F, symbol String, instance bool, closure bool, mutates errs diag.ErrorList) uses F where F implements SourceForms
+function selectOrRefuse(mutates sel Selector, p ast.Project, mutates ms ast.ModuleState, fns ir.IrFunctionList, at Count, f ir.IrFunction, path project.CountList, mutates source Source, mutates forms F, symbol String, instance bool, closure bool, mutates errs diag.ErrorList) uses F where F implements SourceForms
 	if vectorCrossesCall(f) 'vectorAcrossCall'
 		reportVectorAcrossCall(p, ms: ms, f: f, errs: errs)
 		return
@@ -1805,7 +1805,7 @@ end 'selectOrRefuse'
 
 // selectBodyAt gives the hot loops refused in the body of f that path names from depth on, f itself past its end, writing
 // nothing.
-function selectBodyAt(mutates sel Selector, p ast.Project, mutates ms ast.ModuleState, f ir.IrFunction, path CountList, depth Count, symbol String, instance bool, closure bool) returns PressureRefusalList
+function selectBodyAt(mutates sel Selector, p ast.Project, mutates ms ast.ModuleState, f ir.IrFunction, path project.CountList, depth Count, symbol String, instance bool, closure bool) returns PressureRefusalList
 	if depth == path.count() 'here'
 		return selectFunction(sel, p: p, ms: ms, f: f, symbol: symbol, instance: instance, closure: closure, rule: HotLoops.test)
 	end 'here'
@@ -1889,7 +1889,7 @@ end 'ownsCaptures'
 // symbol, and of the bodies of its closures and its behaviours, each closure's with the routine that drops what the closure
 // owns and each behaviour's with its thunk, and the tables that they name and the unit does not have yet. closure says that
 // f is the body of a closure. source is the function's source form as far as one of its bodies asked forms for it.
-function selectFunctionTree(mutates sel Selector, p ast.Project, mutates ms ast.ModuleState, fns ir.IrFunctionList, at Count, f ir.IrFunction, mutates path CountList, mutates source Source, mutates forms F, symbol String, instance bool, closure bool, mutates errs diag.ErrorList) uses F where F implements SourceForms
+function selectFunctionTree(mutates sel Selector, p ast.Project, mutates ms ast.ModuleState, fns ir.IrFunctionList, at Count, f ir.IrFunction, mutates path project.CountList, mutates source Source, mutates forms F, symbol String, instance bool, closure bool, mutates errs diag.ErrorList) uses F where F implements SourceForms
 	selectOrRefuse(sel, p: p, ms: ms, fns: fns, at: at, f: f, path: path, source: source, forms: forms, symbol: symbol, instance: instance, closure: closure, errs: errs)
 	let due = exchange(sel.due, value: ir.WitnessTableList.create(0))
 	for i in 0 upto due.count() 'tables'
@@ -1928,7 +1928,7 @@ export function emitModule(p ast.Project, mutates ms ast.ModuleState, fns ir.IrF
 	sel.allocator.spiller.clock = exchange(clock, value: EmitClock.off())
 	sel.allocator.spiller.clock.restart()
 	sel.functionStart = functionStartOf(p, module: ms.module)
-	var path = CountList.create(0)
+	var path = project.CountList.create(0)
 	var source = Source.new()
 	for i in 0 upto fns.count() 'each'
 		let symbol = ast.funcLinkNameIn(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, fid: fns[i].decl)

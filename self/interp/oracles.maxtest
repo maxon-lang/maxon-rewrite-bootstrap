@@ -9,7 +9,7 @@ function runOracles(p ast.Project, main ir.IrFunction, others ir.IrFunctionList,
 	for i in 0 upto others.count() 'others'
 		fns.push(others[i].clone())
 	end 'others'
-	var modules = ModuleFunctions.create(0)
+	var modules = backend.FunctionLists.create(0)
 	modules.push(fns)
 	return runChecked(p, modules: modules, entry: main.decl, stepLimit: defaultStepLimit, deadlineMs: noDeadlineMs, workingDirectory: "", seed: seed, wantFrees: false, races: true, stdin: "")
 end 'runOracles'

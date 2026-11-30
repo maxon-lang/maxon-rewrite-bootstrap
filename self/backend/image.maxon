@@ -40,13 +40,13 @@ export type ImageLayout
 	end 'make'
 
 	// relocated are the offsets of the words of the data that hold addresses.
-	function relocated() returns CountList
+	function relocated() returns project.CountList
 		return positionsOf(pointers)
 	end 'relocated'
 end 'ImageLayout'
 
-function positionsOf(pointers DataPointerList) returns CountList
-	var out = CountList.create(0)
+function positionsOf(pointers DataPointerList) returns project.CountList
+	var out = project.CountList.create(0)
 	for i in 0 upto pointers.count() 'pointers'
 		out.push(pointers[i].pos)
 	end 'pointers'

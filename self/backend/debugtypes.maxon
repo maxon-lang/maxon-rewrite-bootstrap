@@ -72,24 +72,24 @@ type DebugTypes
 	var found as table.IntMap with Count
 	var names as ast.StringList
 	var kinds as Array with mxdbg.MxdbgIndex
-	var sizes as CountList
-	var aligns as CountList
+	var sizes as project.CountList
+	var aligns as project.CountList
 	var flags as Array with mxdbg.MxdbgIndex
 	var addresses as BoolList
-	var elements as CountList
+	var elements as project.CountList
 	var hasElement as BoolList
-	var fieldFirst as CountList
+	var fieldFirst as project.CountList
 	var fieldNames as ast.StringList
-	var fieldOffsets as CountList
-	var fieldRefs as CountList
+	var fieldOffsets as project.CountList
+	var fieldRefs as project.CountList
 	// pending are the references still to describe; order is the places in the order of their names, and idOf the type id of
 	// each place, once sealed.
-	var pending as CountList
-	var order as CountList
-	var idOf as CountList
+	var pending as project.CountList
+	var order as project.CountList
+	var idOf as project.CountList
 
 	static function new() returns DebugTypes
-		return DebugTypes{keys: ast.TypeIDList.create(0), inPlace: BoolList.create(0), found: table.IntMap.new(), names: ast.StringList.create(0), kinds: Array.create(0), sizes: CountList.create(0), aligns: CountList.create(0), flags: Array.create(0), addresses: BoolList.create(0), elements: CountList.create(0), hasElement: BoolList.create(0), fieldFirst: CountList.create(0), fieldNames: ast.StringList.create(0), fieldOffsets: CountList.create(0), fieldRefs: CountList.create(0), pending: CountList.create(0), order: CountList.create(0), idOf: CountList.create(0)}
+		return DebugTypes{keys: ast.TypeIDList.create(0), inPlace: BoolList.create(0), found: table.IntMap.new(), names: ast.StringList.create(0), kinds: Array.create(0), sizes: project.CountList.create(0), aligns: project.CountList.create(0), flags: Array.create(0), addresses: BoolList.create(0), elements: project.CountList.create(0), hasElement: BoolList.create(0), fieldFirst: project.CountList.create(0), fieldNames: ast.StringList.create(0), fieldOffsets: project.CountList.create(0), fieldRefs: project.CountList.create(0), pending: project.CountList.create(0), order: project.CountList.create(0), idOf: project.CountList.create(0)}
 	end 'new'
 
 	// close describes the type of a variable and every type it refers to.
@@ -232,7 +232,7 @@ type DebugTypes
 		let origin = ast.originOf(ms.types, reads: p.types, t: t)
 		let cases = ast.typeEntry(ms.types, reads: p.types, t: origin).cases.count()
 		var size = wordSize
-		var payloads = CountList.create(0)
+		var payloads = project.CountList.create(0)
 		for c in 0 upto cases 'cases'
 			let count = ast.typeEntry(ms.types, reads: p.types, t: origin).cases[c].payload.count()
 			if kind == mxdbg.MxdbgTypeKindUnion 'box'
@@ -260,9 +260,9 @@ type DebugTypes
 		for i in 0 upto keys.count() 'places'
 			order.push(i)
 		end 'places'
-		var scratch = CountList.filled(order.count(), value: 0)
+		var scratch = project.CountList.filled(order.count(), value: 0)
 		sortByName(order, scratch: scratch, names: names, from: 0, to: order.count())
-		idOf = CountList.filled(keys.count(), value: 0)
+		idOf = project.CountList.filled(keys.count(), value: 0)
 		for id in 0 upto order.count() 'ids'
 			idOf[order[id]] = id
 		end 'ids'
@@ -306,7 +306,7 @@ type DebugTypes
 end 'DebugTypes'
 
 // sortByName sorts the places from up to to of order by their names, stably, through scratch: a merge sort.
-function sortByName(mutates order CountList, mutates scratch CountList, names ast.StringList, from Count, to Count)
+function sortByName(mutates order project.CountList, mutates scratch project.CountList, names ast.StringList, from Count, to Count)
 	if from >= to or nextCount(from) >= to then return
 	let mid = from + (to - from) / 2
 	sortByName(order, scratch: scratch, names: names, from: from, to: mid)

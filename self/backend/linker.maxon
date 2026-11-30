@@ -37,8 +37,8 @@ typealias BoolList = Array with bool
 type LinkUnit
 	// sections and pieces end with one past the last, so part i runs to the start of part i+1.
 	var sections as CodeSectionList
-	var sectionStarts as CountList
-	var pieces as CountList
+	var sectionStarts as project.CountList
+	var pieces as project.CountList
 	var liveCode as BoolList
 	var liveData as BoolList
 	// readOnly says which pieces go in the image's read-only data (DataSection.readOnly) rather than its data.
@@ -48,8 +48,8 @@ type LinkUnit
 	// codeAt and dataAt are where each live section and piece go, counted from codeBase, and from dataBase or constBase by
 	// the piece's part of the image, where the layout puts the unit; codeSize, dataSize and constSize are how much the
 	// unit's live parts take.
-	var codeAt as CountList
-	var dataAt as CountList
+	var codeAt as project.CountList
+	var dataAt as project.CountList
 	var codeBase as Count
 	var dataBase as Count
 	var constBase as Count
@@ -63,10 +63,10 @@ type LinkUnit
 	var firstID as Count
 	// targets is the id of what each symbol fixup names, and dataPieces the piece each data fixup points into. A section
 	// has them once a mark has found it live, and they are used only while it is.
-	var targets as CountList
-	var dataPieces as CountList
+	var targets as project.CountList
+	var dataPieces as project.CountList
 
-	static function make(consumes sections CodeSectionList, consumes sectionStarts CountList, consumes pieces CountList, consumes liveCode BoolList, consumes liveData BoolList, consumes readOnly BoolList, consumes wide BoolList, consumes codeAt CountList, consumes dataAt CountList, consumes targets CountList, consumes dataPieces CountList) returns LinkUnit
+	static function make(consumes sections CodeSectionList, consumes sectionStarts project.CountList, consumes pieces project.CountList, consumes liveCode BoolList, consumes liveData BoolList, consumes readOnly BoolList, consumes wide BoolList, consumes codeAt project.CountList, consumes dataAt project.CountList, consumes targets project.CountList, consumes dataPieces project.CountList) returns LinkUnit
 		return LinkUnit{sections: sections, sectionStarts: sectionStarts, pieces: pieces, liveCode: liveCode, liveData: liveData, readOnly: readOnly, wide: wide, codeAt: codeAt, dataAt: dataAt, codeBase: 0 as Count, dataBase: 0 as Count, constBase: 0 as Count, codeSize: 0 as Count, dataSize: 0 as Count, constSize: 0 as Count, hasCode: false, hasData: false, hasConst: false, firstID: 0 as Count, targets: targets, dataPieces: dataPieces}
 	end 'make'
 end 'LinkUnit'
@@ -86,7 +86,7 @@ end 'LiveSection'
 typealias LiveSectionList = Array with LiveSection
 
 // containing is the index of the part whose start is the last at or before an offset.
-function containing(starts CountList, offset Count) returns Count
+function containing(starts project.CountList, offset Count) returns Count
 	var low = 0 as Count
 	var high = starts.count()
 	while low < high 'search'
@@ -105,8 +105,8 @@ function falses(count Count) returns BoolList
 	return BoolList.filled(count, value: false)
 end 'falses'
 
-function zeros(count Count) returns CountList
-	return CountList.filled(count, value: 0 as Count)
+function zeros(count Count) returns project.CountList
+	return project.CountList.filled(count, value: 0 as Count)
 end 'zeros'
 
 function newLinkUnit(u CodeUnit) returns LinkUnit
@@ -120,11 +120,11 @@ function newLinkUnit(u CodeUnit) returns LinkUnit
 		end 'copy'
 	end 'several'
 	sections.push(CodeSection.make(u.asm.code.count(), symbolFixups: u.asm.symbolFixups.count(), dataFixups: u.asm.dataFixups.count(), importFixups: u.asm.importFixups.count(), alignment: functionAlignment, preemptible: false))
-	var sectionStarts = CountList.create(0)
+	var sectionStarts = project.CountList.create(0)
 	for i in 0 upto sections.count() 'starts'
 		sectionStarts.push(sections[i].code)
 	end 'starts'
-	var pieces = CountList.create(0)
+	var pieces = project.CountList.create(0)
 	var readOnly = BoolList.create(0)
 	var wide = BoolList.create(0)
 	if u.data.pieces.count() == 0 'none'
@@ -749,7 +749,7 @@ type StackDepths
 	end 'below'
 end 'StackDepths'
 
-typealias CountLists = Array with CountList
+typealias CountLists = Array with project.CountList
 
 let stackDepthLooking = 1 as Count
 
@@ -869,7 +869,7 @@ type LinkImports
 	// libSystem is a Mach-O's table: each libSystem function called, in the order of macosImports, under its symbol.
 	static function libSystem(called NameList) returns LinkImports
 		let all = macosImports()
-		var indices = CountList.create(0)
+		var indices = project.CountList.create(0)
 		var ordered = NameList.create(0)
 		for i in 0 upto all.count() 'listed'
 			if containsName(called, name: all[i]) 'calledHere'
@@ -971,12 +971,12 @@ end 'namedByLiveCode'
 type PreemptibleTable
 	var wanted as bool
 	// starts and ends are where each range begins and ends in the image's code.
-	var starts as CountList
-	var ends as CountList
+	var starts as project.CountList
+	var ends as project.CountList
 
 	static function of(links LinkUnitList, wanted bool) returns PreemptibleTable
-		var starts = CountList.create(0)
-		var ends = CountList.create(0)
+		var starts = project.CountList.create(0)
+		var ends = project.CountList.create(0)
 		if wanted 'wanted'
 			var open = false
 			for u in 0 upto links.count() 'units'

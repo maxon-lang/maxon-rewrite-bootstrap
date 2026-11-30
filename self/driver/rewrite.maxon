@@ -472,10 +472,10 @@ function listsFile(files ast.StringList, file String) returns bool
 end 'listsFile'
 
 // orderedCounts is counts in ascending order.
-function orderedCounts(counts CountList) returns CountList
-	var sorted = CountList.create(0)
+function orderedCounts(counts project.CountList) returns project.CountList
+	var sorted = project.CountList.create(0)
 	for count in counts 'each'
-		var merged = CountList.create(0)
+		var merged = project.CountList.create(0)
 		var placed = false
 		for existing in sorted 'merge'
 			if not placed and count < existing 'before'
@@ -491,7 +491,7 @@ function orderedCounts(counts CountList) returns CountList
 end 'orderedCounts'
 
 // writeServices writes `service` for the `type` at each of the offsets of file, and says how many types it did.
-function writeServices(file String, offsets CountList) returns Count
+function writeServices(file String, offsets project.CountList) returns Count
 	let sorted = orderedCounts(offsets)
 	var edits = syntax.Edits.create(0)
 	for offset in sorted 'edits'
@@ -518,9 +518,9 @@ function rewriteServices(roots ast.StringList) returns ExitCode
 	end 'files'
 	project.sortStrings(files)
 	var written = ast.StringList.create(0)
-	var writtenTypes = CountList.create(0)
+	var writtenTypes = project.CountList.create(0)
 	for file in files 'files'
-		var offsets = CountList.create(0)
+		var offsets = project.CountList.create(0)
 		for target in found.targets 'targets'
 			if target.file == file then offsets.push(target.offset)
 		end 'targets'

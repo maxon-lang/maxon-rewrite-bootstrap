@@ -142,7 +142,7 @@ end 'placeRegister'
 // in places, by whether it is a float (floats), as maxon's convention does: each class counts its own arguments into its
 // own registers, so the first float is in the first float register however many words come before it, and the arguments
 // past a class's registers go on the stack in one run, in the order of the arguments. It is how many go on the stack.
-function placeArgs(floats Array with bool, mutates places CountList) returns Count
+function placeArgs(floats Array with bool, mutates places project.CountList) returns Count
 	places.clear()
 	var words = 0 as Count
 	var vectors = 0 as Count

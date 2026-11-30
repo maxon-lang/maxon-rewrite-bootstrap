@@ -180,7 +180,7 @@ end 'macosFixedWords'
 let machoSymbolPrefix = "_"
 
 // machoSymbolsOf are the Mach-O symbols of the libSystem functions of the indices, in their order.
-function machoSymbolsOf(indices CountList) returns NameList
+function machoSymbolsOf(indices project.CountList) returns NameList
 	let names = macosImports()
 	var symbols = NameList.create(0)
 	for i in 0 upto indices.count() 'indices'

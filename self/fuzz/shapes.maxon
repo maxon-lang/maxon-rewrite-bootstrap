@@ -1,6 +1,6 @@
 // The small records, enums and functions the generator's statements and expressions are made of.
 
-typealias CountLists = Array with CountList
+typealias CountLists = Array with project.CountList
 
 // carelessPrograms is the share of programs that break the rules of ownership on purpose.
 let carelessPrograms = 40 as Count

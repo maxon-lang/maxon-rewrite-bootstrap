@@ -6,9 +6,9 @@
 // DeadCode removes the dead instructions of each function; its lists are reused from one function to the next.
 export type DeadCode
 	// readCount counts the reads of each virtual register, from firstVirtual.
-	var readCount as CountList
+	var readCount as project.CountList
 	// defAt is the instruction that defines each virtual register, or noDefinition for a block's parameter.
-	var defAt as CountList
+	var defAt as project.CountList
 	var dead as BoolList
 	// sweepAt is the instruction the sweep is at, and again whether a removal left a register with no reader whose
 	// definition the sweep has passed, which only another sweep removes: a loop's.
@@ -19,7 +19,7 @@ export type DeadCode
 	var flagsLiveIn as BoolList
 	var flagsPass as BoolList
 	var written as BoolList
-	var order as CountList
+	var order as project.CountList
 	var listed as BoolList
 	var outSpans as ir.SpanList
 	// alias is the register each virtual register's reads read once copies are propagated: its own, or the one a copy
@@ -27,7 +27,7 @@ export type DeadCode
 	var alias as MRegList
 
 	static function new() returns DeadCode
-		return DeadCode{readCount: CountList.create(0), defAt: CountList.create(0), dead: BoolList.create(0), sweepAt: 0, again: false, flagsLiveIn: BoolList.create(0), flagsPass: BoolList.create(0), written: BoolList.create(0), order: CountList.create(0), listed: BoolList.create(0), outSpans: ir.SpanList.create(0), alias: MRegList.create(0)}
+		return DeadCode{readCount: project.CountList.create(0), defAt: project.CountList.create(0), dead: BoolList.create(0), sweepAt: 0, again: false, flagsLiveIn: BoolList.create(0), flagsPass: BoolList.create(0), written: BoolList.create(0), order: project.CountList.create(0), listed: BoolList.create(0), outSpans: ir.SpanList.create(0), alias: MRegList.create(0)}
 	end 'new'
 
 	// remove leaves out the dead instructions of fn, until none is left, and writes its blocks in the order of its layout.

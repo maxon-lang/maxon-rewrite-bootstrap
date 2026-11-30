@@ -107,11 +107,11 @@ export type Spiller
 	// For each register made in this round: its block, the register whose uses it took over, its insertion, and whether
 	// it is live out of its block (a reload hoisted to a preheader).
 	var madeBlock as IndexList
-	var madeOwner as CountList
+	var madeOwner as project.CountList
 	var madeInsert as IndexList
 	var madeOut as BoolList
 	// The edits of a round.
-	var insertAt as CountList
+	var insertAt as project.CountList
 	var inserts as MInstrSlots
 	var cancelled as BoolList
 	var deleted as BoolList
@@ -127,20 +127,20 @@ export type Spiller
 	// the values live into it; and whether they differ from the values live into it now.
 	var surveyed as bool
 	var stale as BoolList
-	var lastLiveStart as CountList
-	var lastLive as CountList
+	var lastLiveStart as project.CountList
+	var lastLive as project.CountList
 	var liveChanged as BoolList
 	// The scratch of a split.
 	var mark as Count
-	var liveMark as CountList
-	var visit as CountList
-	var stack as CountList
-	var reach as CountList
-	var reachAnchor as CountList
-	var anchorStamp as CountList
-	var anchorIndex as CountList
-	var anchorBlock as CountList
-	var anchorPos as CountList
+	var liveMark as project.CountList
+	var visit as project.CountList
+	var stack as project.CountList
+	var reach as project.CountList
+	var reachAnchor as project.CountList
+	var anchorStamp as project.CountList
+	var anchorIndex as project.CountList
+	var anchorBlock as project.CountList
+	var anchorPos as project.CountList
 	var anchorEntry as IndexList
 	var anchorHoisted as BoolList
 	var anchorReg as MRegList
@@ -149,39 +149,39 @@ export type Spiller
 	// further down the block.
 	var inS as IndexList
 	var sReg as MRegList
-	var sOwner as CountList
-	var sCursor as CountList
+	var sOwner as project.CountList
+	var sCursor as project.CountList
 	var sOut as BoolList
-	var sCount as CountList
-	var outMark as CountList
+	var sCount as project.CountList
+	var outMark as project.CountList
 	var blockMark as Count
 	var fwdOut as BoolList
-	var outCount as CountList
-	var readStamp as CountList
+	var outCount as project.CountList
+	var readStamp as project.CountList
 	var readMark as Count
-	var pendPos as CountList
+	var pendPos as project.CountList
 	var pendReg as MRegList
-	var pendOwner as CountList
-	var pendCursor as CountList
+	var pendOwner as project.CountList
+	var pendCursor as project.CountList
 	var pendOut as BoolList
-	var loopMax as CountList
+	var loopMax as project.CountList
 	// What the survey found of each block: the most each class needs at one instruction, and whether all fit.
-	var blockMost as CountList
+	var blockMost as project.CountList
 	var blockFits as BoolList
-	var loopEnd as CountList
+	var loopEnd as project.CountList
 	var splitThisRound as MRegList
 	var bracketedNow as MRegList
-	var dyingCount as CountList
-	var writeCount as CountList
+	var dyingCount as project.CountList
+	var writeCount as project.CountList
 	var deadList as MRegList
 	var pickedTier as Count
-	var insertRank as CountList
+	var insertRank as project.CountList
 	// The scratch of apply: the insertions by place, the blocks it placed, and the list of instructions the round before,
 	// whose room the next one takes.
-	var applyIndexes as CountList
-	var applyKeys as CountList
-	var applyStarts as CountList
-	var applyList as CountList
+	var applyIndexes as project.CountList
+	var applyKeys as project.CountList
+	var applyStarts as project.CountList
+	var applyList as project.CountList
 	var placed as BoolList
 	var spareInstrs as MInstrList
 	// What the edits applied since the liveness was computed changed: where each instruction was before them, noDef for
@@ -200,7 +200,7 @@ export type Spiller
 
 	// under is a spiller for functions whose calls follow convs.
 	export static function under(consumes convs Conventions) returns Spiller
-		return Spiller{graph: MirGraph.new(), lv: Liveness.new(), scan: BlockScan.new(), convs: convs, ops: Operands.new(), result: SpillResult.new(), root: MRegList.create(0), slotOf: IndexList.create(0), stored: BoolList.create(0), constAt: IndexList.create(0), consts: MInstrList.create(0), slots: 0, shaped: false, knownRegs: 0, surveyed: false, stale: BoolList.create(0), lastLiveStart: CountList.create(0), lastLive: CountList.create(0), liveChanged: BoolList.create(0), madeBlock: IndexList.create(0), madeOwner: CountList.create(0), madeInsert: IndexList.create(0), madeOut: BoolList.create(0), insertAt: CountList.create(0), inserts: MInstrSlots.create(0), cancelled: BoolList.create(0), deleted: BoolList.create(0), dirty: BoolList.create(0), changed: false, current: false, mark: 0, liveMark: CountList.create(0), visit: CountList.create(0), stack: CountList.create(0), reach: CountList.create(0), reachAnchor: CountList.create(0), anchorStamp: CountList.create(0), anchorIndex: CountList.create(0), anchorBlock: CountList.create(0), anchorPos: CountList.create(0), anchorEntry: IndexList.create(0), anchorHoisted: BoolList.create(0), anchorReg: MRegList.create(0), inS: IndexList.create(0), sReg: MRegList.create(0), sOwner: CountList.create(0), sCursor: CountList.create(0), sOut: BoolList.create(0), sCount: CountList.create(0), outMark: CountList.create(0), blockMark: 0, fwdOut: BoolList.create(0), outCount: CountList.create(0), readStamp: CountList.create(0), readMark: 0, pendPos: CountList.create(0), pendReg: MRegList.create(0), pendOwner: CountList.create(0), pendCursor: CountList.create(0), pendOut: BoolList.create(0), loopMax: CountList.create(0), blockMost: CountList.create(0), blockFits: BoolList.create(0), loopEnd: CountList.create(0), splitThisRound: MRegList.create(0), bracketedNow: MRegList.create(0), dyingCount: CountList.create(0), writeCount: CountList.create(0), deadList: MRegList.create(0), pickedTier: 0, insertRank: CountList.create(0), applyIndexes: CountList.create(0), applyKeys: CountList.create(0), applyStarts: CountList.create(0), applyList: CountList.create(0), placed: BoolList.create(0), spareInstrs: MInstrList.create(0), movedFrom: IndexList.create(0), touched: BoolList.create(0), edited: false, clock: EmitClock.off()}
+		return Spiller{graph: MirGraph.new(), lv: Liveness.new(), scan: BlockScan.new(), convs: convs, ops: Operands.new(), result: SpillResult.new(), root: MRegList.create(0), slotOf: IndexList.create(0), stored: BoolList.create(0), constAt: IndexList.create(0), consts: MInstrList.create(0), slots: 0, shaped: false, knownRegs: 0, surveyed: false, stale: BoolList.create(0), lastLiveStart: project.CountList.create(0), lastLive: project.CountList.create(0), liveChanged: BoolList.create(0), madeBlock: IndexList.create(0), madeOwner: project.CountList.create(0), madeInsert: IndexList.create(0), madeOut: BoolList.create(0), insertAt: project.CountList.create(0), inserts: MInstrSlots.create(0), cancelled: BoolList.create(0), deleted: BoolList.create(0), dirty: BoolList.create(0), changed: false, current: false, mark: 0, liveMark: project.CountList.create(0), visit: project.CountList.create(0), stack: project.CountList.create(0), reach: project.CountList.create(0), reachAnchor: project.CountList.create(0), anchorStamp: project.CountList.create(0), anchorIndex: project.CountList.create(0), anchorBlock: project.CountList.create(0), anchorPos: project.CountList.create(0), anchorEntry: IndexList.create(0), anchorHoisted: BoolList.create(0), anchorReg: MRegList.create(0), inS: IndexList.create(0), sReg: MRegList.create(0), sOwner: project.CountList.create(0), sCursor: project.CountList.create(0), sOut: BoolList.create(0), sCount: project.CountList.create(0), outMark: project.CountList.create(0), blockMark: 0, fwdOut: BoolList.create(0), outCount: project.CountList.create(0), readStamp: project.CountList.create(0), readMark: 0, pendPos: project.CountList.create(0), pendReg: MRegList.create(0), pendOwner: project.CountList.create(0), pendCursor: project.CountList.create(0), pendOut: BoolList.create(0), loopMax: project.CountList.create(0), blockMost: project.CountList.create(0), blockFits: BoolList.create(0), loopEnd: project.CountList.create(0), splitThisRound: MRegList.create(0), bracketedNow: MRegList.create(0), dyingCount: project.CountList.create(0), writeCount: project.CountList.create(0), deadList: MRegList.create(0), pickedTier: 0, insertRank: project.CountList.create(0), applyIndexes: project.CountList.create(0), applyKeys: project.CountList.create(0), applyStarts: project.CountList.create(0), applyList: project.CountList.create(0), placed: BoolList.create(0), spareInstrs: MInstrList.create(0), movedFrom: IndexList.create(0), touched: BoolList.create(0), edited: false, clock: EmitClock.off()}
 	end 'under'
 
 	// adopt takes up fn, which a spiller has spilled already, so that colouring can follow without spilling it again.
@@ -260,9 +260,9 @@ export type Spiller
 		end 'build'
 		clock.lap(EmitPhase.graph)
 		if surveyed 'keep'
-			let starts = exchange(lv.liveInStart, value: CountList.create(0))
+			let starts = exchange(lv.liveInStart, value: project.CountList.create(0))
 			lv.liveInStart = exchange(lastLiveStart, value: starts)
-			let live = exchange(lv.liveIn, value: CountList.create(0))
+			let live = exchange(lv.liveIn, value: project.CountList.create(0))
 			lv.liveIn = exchange(lastLive, value: live)
 		end 'keep'
 		if edited 'edited'
@@ -863,7 +863,7 @@ function runSlots(b Count) returns Count
 	return try b * runsPerBlock otherwise panic("backend: more blocks than memory")
 end 'runSlots'
 
-function swapCounts(mutates a CountList, i Count, j Count)
+function swapCounts(mutates a project.CountList, i Count, j Count)
 	let x = a[i]
 	a[i] = a[j]
 	a[j] = x
@@ -1001,7 +1001,7 @@ function takeIdle(mutates fn MirFunction, mutates s Spiller, loop Count, c Count
 	if need == 0 then return
 	let head = s.graph.loops.header[loop]
 	var candidates = MRegList.create(0)
-	var distance = CountList.create(0)
+	var distance = project.CountList.create(0)
 	for e in s.lv.liveInStart[head] upto s.lv.liveInStart[nextCount(head)] 'live'
 		let v = s.lv.liveIn[e]
 		let r = vregAt(v)

@@ -23,17 +23,17 @@ let oracleBound = "queue bound"
 // Deliveries are the messages sent, by pair of sender and receiver, from 1, 0 being no pair: how many were sent and how many
 // of them have been handled, in order, and the most that one behaviour of the sender sent on the pair.
 type Deliveries
-	var sender as CountList
-	var receiver as CountList
-	var sent as CountList
-	var handled as CountList
+	var sender as project.CountList
+	var receiver as project.CountList
+	var sent as project.CountList
+	var handled as project.CountList
 	// by is the behaviour that sent the pair's last message, 0 for a task's, and run how many in a row it sent.
-	var by as CountList
-	var run as CountList
-	var most as CountList
+	var by as project.CountList
+	var run as project.CountList
+	var most as project.CountList
 
 	static function new() returns Deliveries
-		var d = Deliveries{sender: CountList.create(0), receiver: CountList.create(0), sent: CountList.create(0), handled: CountList.create(0), by: CountList.create(0), run: CountList.create(0), most: CountList.create(0)}
+		var d = Deliveries{sender: project.CountList.create(0), receiver: project.CountList.create(0), sent: project.CountList.create(0), handled: project.CountList.create(0), by: project.CountList.create(0), run: project.CountList.create(0), most: project.CountList.create(0)}
 		d.sender.push(0)
 		d.receiver.push(0)
 		d.sent.push(0)
@@ -90,8 +90,8 @@ type Deliveries
 	end 'handle'
 
 	// sendersOf are the senders that sent to a receiver, in the order they first did.
-	function sendersOf(to Count) returns CountList
-		var out = CountList.create(0)
+	function sendersOf(to Count) returns project.CountList
+		var out = project.CountList.create(0)
 		for i in 1 upto receiver.count() 'pairs'
 			if receiver[i] == to then out.push(sender[i])
 		end 'pairs'
@@ -99,8 +99,8 @@ type Deliveries
 	end 'sendersOf'
 
 	// receiversOf are the receivers a sender sent to, in the order it first did.
-	function receiversOf(from Count) returns CountList
-		var out = CountList.create(0)
+	function receiversOf(from Count) returns project.CountList
+		var out = project.CountList.create(0)
 		for i in 1 upto sender.count() 'pairs'
 			if sender[i] == from then out.push(receiver[i])
 		end 'pairs'
@@ -161,7 +161,7 @@ function isRelay(d Deliveries, svc Count) returns bool
 	return senders.count() == 1 and isTaskSender(senders[0]) and receivers.count() == 1 and receivers[0] != svc
 end 'isRelay'
 
-function onlyTasks(senders CountList) returns bool
+function onlyTasks(senders project.CountList) returns bool
 	for i in 0 upto senders.count() 'senders'
 		if not isTaskSender(senders[i]) then return false
 	end 'senders'
@@ -187,7 +187,7 @@ end 'noteReserved'
 
 // noteMessage tags behaviour b, which the thread that runs schedules, as the message of the send it took a place for, if b is
 // that service's.
-function noteMessage(mutates vm Vm, b Count, cowns CountList)
+function noteMessage(mutates vm Vm, b Count, cowns project.CountList)
 	let to = exchange(vm.threads[vm.cur].sendTo, value: 0)
 	if to == 0 or cowns.count() != 1 or cowns[0] != to then return
 	var from = taskSender(vm.cur)
@@ -244,7 +244,7 @@ function checkEnded(mutates vm Vm)
 			oracleFails(vm, oracle: oracleOnce, found: "message {vm.behaviours.pairSeq[b]} of {senderText(vm, key: vm.deliveries.sender[pair])} to {objectText(vm, o: vm.deliveries.receiver[pair])} (behaviour #{vm.behaviours.seq[b]}) was never handled")
 		end 'lost'
 	end 'behaviours'
-	var seen = CountList.create(0)
+	var seen = project.CountList.create(0)
 	for i in 1 upto vm.deliveries.receiver.count() 'pairs'
 		let svc = vm.deliveries.receiver[i]
 		if seen.contains(svc) then continue 'pairs'

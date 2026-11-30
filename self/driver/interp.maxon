@@ -125,7 +125,7 @@ end 'lowerSource'
 
 // reportRefusals reports what a function's lowering could not make, the first of each function, as the backend's refusals
 // are.
-function reportRefusals(lowered interp.ModuleFunctions, mutates errs diag.ErrorList)
+function reportRefusals(lowered backend.FunctionLists, mutates errs diag.ErrorList)
 	for m in 0 upto lowered.count() 'modules'
 		for f in 0 upto lowered[m].count() 'functions'
 			if lowered[m][f].refusals.count() > 0 'refused'

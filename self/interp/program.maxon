@@ -2,8 +2,8 @@
 // it, a behaviour's body included, by a number from 1, in the order it finds them.
 
 // convsOf are the conventions of the parameters of a declared function, the receiver of a method counting as the first.
-function convsOf(p ast.Project, decl ast.FuncID) returns CountList
-	var convs = CountList.create(0)
+function convsOf(p ast.Project, decl ast.FuncID) returns project.CountList
+	var convs = project.CountList.create(0)
 	if ast.funcEntry(ast.FuncSlot.none(), funcReads: p.funcs, f: decl).hasReceiver 'receiver'
 		convs.push(ast.funcEntry(ast.FuncSlot.none(), funcReads: p.funcs, f: decl).selfConv.ordinal)
 	end 'receiver' else if ast.funcEntry(ast.FuncSlot.none(), funcReads: p.funcs, f: decl).isClosure 'closure'
@@ -24,7 +24,7 @@ function convsOf(p ast.Project, decl ast.FuncID) returns CountList
 end 'convsOf'
 
 // addFunction indexes a function and the bodies of the behaviours and closures it holds.
-function addFunction(mutates prog Program, mutates paths CountLists, p ast.Project, f ir.IrFunction, path CountList, consumes convs CountList)
+function addFunction(mutates prog Program, mutates paths CountLists, p ast.Project, f ir.IrFunction, path project.CountList, consumes convs project.CountList)
 	let fi = prog.symbols.count()
 	prog.add(ir.irSymbol(p, tt: ast.TypeSlot.none(), reads: p.types, ft: ast.FuncSlot.none(), funcReads: p.funcs, f: f), slots: f.slots.count(), regs: f.regs.count(), frameBoxes: f.frameBoxes, convs: convs)
 	prog.fnTakesClosure[fi] = ast.funcEntry(ast.FuncSlot.none(), funcReads: p.funcs, f: f.decl).isClosure
@@ -34,7 +34,7 @@ function addFunction(mutates prog Program, mutates paths CountLists, p ast.Proje
 		var child = path.clone()
 		child.push(b)
 		prog.fnChildren[fi].push(prog.symbols.count())
-		var bodyConvs = CountList.create(0)
+		var bodyConvs = project.CountList.create(0)
 		if ast.funcEntry(ast.FuncSlot.none(), funcReads: p.funcs, f: f.bodies[b].decl).isClosure 'closure'
 			bodyConvs = convsOf(p, decl: f.bodies[b].decl)
 		end 'closure'
@@ -47,7 +47,7 @@ end 'addFunction'
 function addTables(mutates prog Program, f ir.IrFunction)
 	for i in 0 upto f.tables.count() 'tables'
 		if not prog.tables.has(f.tables[i].symbol) 'new'
-			var methods = CountList.create(0)
+			var methods = project.CountList.create(0)
 			for j in 0 upto f.tables[i].methods.count() 'methods'
 				let fi = match consumes prog.fnByFunc.get(f.tables[i].methods[j] as Count) 'fn'
 					some(index) gives index
@@ -67,14 +67,14 @@ end 'addTables'
 
 // prepareProgram indexes the functions of a program by their declarations, the first that the modules lower for each: an
 // instance that several modules need is lowered by each, and the first is the one that runs.
-function prepareProgram(mutates prog Program, mutates paths CountLists, p ast.Project, modules ModuleFunctions, entry ast.FuncID)
-	paths.push(CountList.create(0))
+function prepareProgram(mutates prog Program, mutates paths CountLists, p ast.Project, modules backend.FunctionLists, entry ast.FuncID)
+	paths.push(project.CountList.create(0))
 	for m in 0 upto modules.count() 'modules'
 		for k in 0 upto modules[m].count() 'functions'
 			let decl = modules[m][k].decl
 			if prog.fnByFunc.has(decl as Count) then continue 'functions'
 			let fi = prog.symbols.count()
-			var path = CountList.create(0)
+			var path = project.CountList.create(0)
 			path.push(m)
 			path.push(k)
 			prog.fnByFunc.insert(decl as Count, value: fi)
@@ -163,14 +163,14 @@ type CodeText implements FunctionJob
 	end 'run'
 end 'CodeText'
 
-function codeAt(p ast.Project, modules ModuleFunctions, paths CountLists, fi Count, block Count, pc ir.Word) returns String
+function codeAt(p ast.Project, modules backend.FunctionLists, paths CountLists, fi Count, block Count, pc ir.Word) returns String
 	var job = CodeText.new(block, pc: pc)
 	withFunction(job, p: p, modules: modules, paths: paths, fi: fi)
 	return job.text.clone()
 end 'codeAt'
 
 // violationText is a violation as a report writes it, with the function, the block, the instruction and what happened.
-function violationText(p ast.Project, modules ModuleFunctions, paths CountLists, vm Vm, v Violation) returns String
+function violationText(p ast.Project, modules backend.FunctionLists, paths CountLists, vm Vm, v Violation) returns String
 	var place = "the end of the program"
 	var code = ""
 	if v.fn != 0 'placed'
@@ -193,7 +193,7 @@ end 'violationText'
 
 // run is runChecked's outcome, which an oracle of backpressure or the race oracle (races) that failed makes an internal error: a fault of the model or
 // of the design, which the seed reproduces.
-export function run(p ast.Project, modules ModuleFunctions, entry ast.FuncID, stepLimit Count, deadlineMs Count, workingDirectory String, seed ir.Word, wantFrees bool, races bool, stdin String) returns Outcome
+export function run(p ast.Project, modules backend.FunctionLists, entry ast.FuncID, stepLimit Count, deadlineMs Count, workingDirectory String, seed ir.Word, wantFrees bool, races bool, stdin String) returns Outcome
 	let out = runChecked(p, modules: modules, entry: entry, stepLimit: stepLimit, deadlineMs: deadlineMs, workingDirectory: workingDirectory, seed: seed, wantFrees: wantFrees, races: races, stdin: stdin)
 	if out.oracleFailures.count() > 0 'failed'
 		var input = ""
@@ -209,7 +209,7 @@ end 'run'
 // interleaved with the others where the seed says. The program ends when main has returned and every behaviour has run, with
 // main's exit code, unless a trap or a violation ends it sooner. The program's standard input is stdin, which then ends. races
 // runs the race oracle, which costs a run that forks about a tenth of its time, so only the test lanes and fuzz ask for it.
-function runChecked(p ast.Project, modules ModuleFunctions, entry ast.FuncID, stepLimit Count, deadlineMs Count, workingDirectory String, seed ir.Word, wantFrees bool, races bool, stdin String) returns Outcome
+function runChecked(p ast.Project, modules backend.FunctionLists, entry ast.FuncID, stepLimit Count, deadlineMs Count, workingDirectory String, seed ir.Word, wantFrees bool, races bool, stdin String) returns Outcome
 	var prog = Program.new()
 	var paths = CountLists.create(0)
 	prepareProgram(prog, paths: paths, p: p, modules: modules, entry: entry)

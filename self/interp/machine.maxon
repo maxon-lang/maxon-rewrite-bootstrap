@@ -632,7 +632,7 @@ end 'slotFunction'
 // returned gave back, or new cells.
 function takeSlots(mutates vm Vm, fn Count) returns Count
 	while vm.slotBlocks.count() <= fn 'functions'
-		vm.slotBlocks.push(CountList.create(0))
+		vm.slotBlocks.push(project.CountList.create(0))
 	end 'functions'
 	if vm.slotBlocks[fn].count() > 0 'given'
 		return try vm.slotBlocks[fn].pop() otherwise panic("interp: no block of slots")
@@ -708,7 +708,7 @@ end 'leaveFrame'
 // frees more cowns runs their destructors in its own instructions, so the list is taken before any runs. The frames are made
 // last first, so that the one freed first runs first.
 function runEndings(mutates vm Vm) throws Halt
-	let fns = exchange(vm.endingFn, value: CountList.create(0))
+	let fns = exchange(vm.endingFn, value: project.CountList.create(0))
 	let ns = exchange(vm.endingN, value: ir.WordList.create(0))
 	let rs = exchange(vm.endingR, value: ir.WordList.create(0))
 	var i = fns.count()

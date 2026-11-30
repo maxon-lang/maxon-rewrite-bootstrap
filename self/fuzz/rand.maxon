@@ -1,8 +1,6 @@
 // Go's math/rand generator, with the draws of the methods the program generator uses, so that a seed makes the same program
 // whichever generator draws it. It is an additive lagged Fibonacci generator seeded by a linear congruential one.
 
-typealias CountList = Array with Count
-
 typealias StringList = Array with String
 
 let rngLen = 607 as Count
@@ -62,13 +60,13 @@ function seedStep(x Count) returns Count
 end 'seedStep'
 
 type Rand
-	var vec as CountList
+	var vec as project.CountList
 	var tap as Count
 	var feed as Count
 
 	static function new(seed Count) returns Rand
 		let cooked = cookedWords()
-		var vec = CountList.create(0)
+		var vec = project.CountList.create(0)
 		var x = (seed mod int32Max) as Count
 		if x == 0 then x = emptySeedState
 		for _ in 0 upto seedWarmup 'warm'
@@ -146,8 +144,8 @@ type Rand
 	end 'shuffleN'
 
 	// perm is Go's Perm: a permutation of 0 up to n.
-	function perm(mutates self, n Count) returns CountList
-		var m = CountList.create(0)
+	function perm(mutates self, n Count) returns project.CountList
+		var m = project.CountList.create(0)
 		for i in 0 upto n 'each'
 			let j = self.intn(i + 1)
 			if j < m.count() 'moved'
@@ -163,8 +161,8 @@ type Rand
 
 	// shuffled is the order that Go's Shuffle gives the elements of a list of n: the index at each position. The swaps it makes
 	// depend only on n.
-	function shuffled(mutates self, n Count) returns CountList
-		var order = CountList.create(0)
+	function shuffled(mutates self, n Count) returns project.CountList
+		var order = project.CountList.create(0)
 		for i in 0 upto n 'identity'
 			order.push(i)
 		end 'identity'

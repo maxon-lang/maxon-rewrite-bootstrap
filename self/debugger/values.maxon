@@ -164,14 +164,14 @@ function recordWord(host WindowsHost, record Count, reader mxdbg.MxdbgReader, re
 end 'recordWord'
 
 function missing(mutates tree ValueTree, name String, typeName String, kind String, reason String) returns Count
-	return tree.add(ValueNode.make(name.clone(), typeName: typeName.clone(), kind: kind.clone(), display: "", unavailable: reason.clone(), children: CountList.create(0)))
+	return tree.add(ValueNode.make(name.clone(), typeName: typeName.clone(), kind: kind.clone(), display: "", unavailable: reason.clone(), children: project.CountList.create(0)))
 end 'missing'
 
 function rendered(mutates tree ValueTree, name String, typeName String, kind String, consumes display String) returns Count
-	return tree.add(ValueNode.make(name.clone(), typeName: typeName.clone(), kind: kind.clone(), display: display, unavailable: "", children: CountList.create(0)))
+	return tree.add(ValueNode.make(name.clone(), typeName: typeName.clone(), kind: kind.clone(), display: display, unavailable: "", children: project.CountList.create(0)))
 end 'rendered'
 
-function withChildren(mutates tree ValueTree, name String, typeName String, kind String, consumes display String, consumes children CountList) returns Count
+function withChildren(mutates tree ValueTree, name String, typeName String, kind String, consumes display String, consumes children project.CountList) returns Count
 	return tree.add(ValueNode.make(name.clone(), typeName: typeName.clone(), kind: kind.clone(), display: display, unavailable: "", children: children))
 end 'withChildren'
 
@@ -256,7 +256,7 @@ end 'renderInPlace'
 
 // renderFields is a record whose fields are at the address at, each at its offset.
 function renderFields(mutates tree ValueTree, host WindowsHost, reader mxdbg.MxdbgReader, name String, typeId Count, at Count) returns Count
-	var children = CountList.create(0)
+	var children = project.CountList.create(0)
 	let first = reader.typeFieldFirst(typeId)
 	for k in first upto plus(first, by: reader.typeFieldCount(typeId)) 'fields'
 		children.push(renderTyped(tree, host: host, reader: reader, name: reader.fieldName(k), typeId: reader.fieldType(k) as Count, source: Source.memory(plus(at, by: reader.fieldOffset(k) as Count))))
@@ -335,7 +335,7 @@ function renderUnion(mutates tree ValueTree, host WindowsHost, reader mxdbg.Mxdb
 	let first = reader.typeFieldFirst(typeId)
 	for k in first upto plus(first, by: reader.typeFieldCount(typeId)) 'cases'
 		if reader.fieldOffset(k) as Count == tag 'case'
-			var children = CountList.create(0)
+			var children = project.CountList.create(0)
 			let payload = reader.fieldType(k) as Count
 			if reader.typeName(payload) != voidPayloadName and reader.typeKind(payload) != mxdbg.MxdbgTypeKindManagedRecord 'payload'
 				children.push(renderTyped(tree, host: host, reader: reader, name: reader.fieldName(k), typeId: payload, source: Source.memory(plus(box, by: unionPayloadAt))))
@@ -377,8 +377,8 @@ function renderUnionWord(mutates tree ValueTree, host WindowsHost, reader mxdbg.
 	return withChildren(tree, name: name, typeName: typeName, kind: kind, display: reader.fieldName(k), children: children)
 end 'renderUnionWord'
 
-function payloadChild(mutates tree ValueTree, host WindowsHost, reader mxdbg.MxdbgReader, field Count, raw Count) returns CountList
-	var children = CountList.create(0)
+function payloadChild(mutates tree ValueTree, host WindowsHost, reader mxdbg.MxdbgReader, field Count, raw Count) returns project.CountList
+	var children = project.CountList.create(0)
 	children.push(renderTyped(tree, host: host, reader: reader, name: reader.fieldName(field), typeId: reader.fieldType(field) as Count, source: Source.words(raw, second: 0)))
 	return children
 end 'payloadChild'
@@ -400,7 +400,7 @@ function renderArray(mutates tree ValueTree, host WindowsHost, reader mxdbg.Mxdb
 	let count = length.unwrap()
 	let buffer = data.unwrap()
 	let shown = count if count < mostChildren else mostChildren
-	var children = CountList.create(0)
+	var children = project.CountList.create(0)
 	for i in 0 upto shown 'elements'
 		children.push(renderElement(tree, host: host, reader: reader, element: element, at: plus(buffer, by: i * stride), stride: stride, index: i))
 	end 'elements'

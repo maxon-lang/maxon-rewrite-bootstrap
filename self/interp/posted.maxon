@@ -27,12 +27,12 @@ let postedDroppedWord = 1 as ir.Word
 // PostedRecords are the posted records' columns by the id of their behaviour, rows for the other behaviours being 0: the
 // mark, the service it posts to, and the timer it was armed on.
 type PostedRecords
-	var marks as CountList
-	var services as CountList
-	var timers as CountList
+	var marks as project.CountList
+	var services as project.CountList
+	var timers as project.CountList
 
 	static function new() returns PostedRecords
-		return PostedRecords{marks: CountList.create(0), services: CountList.create(0), timers: CountList.create(0)}
+		return PostedRecords{marks: project.CountList.create(0), services: project.CountList.create(0), timers: project.CountList.create(0)}
 	end 'new'
 
 	// made gives behaviour b its row, a posted record to service.
@@ -85,11 +85,11 @@ end 'PostedRecords'
 // PostedWatches are the watches of a stop that post a message (`h.notifyStopped(w.post(m))`), in the order they were made:
 // the service each watches, which it holds no count on, and its record.
 type PostedWatches
-	var watched as CountList
-	var records as CountList
+	var watched as project.CountList
+	var records as project.CountList
 
 	static function new() returns PostedWatches
-		return PostedWatches{watched: CountList.create(0), records: CountList.create(0)}
+		return PostedWatches{watched: project.CountList.create(0), records: project.CountList.create(0)}
 	end 'new'
 end 'PostedWatches'
 
@@ -100,15 +100,15 @@ end 'PostedWatches'
 type Timers
 	var whens as ir.WordList
 	var periods as ir.WordList
-	var armedRecords as CountList
-	var inFlights as CountList
+	var armedRecords as project.CountList
+	var inFlights as project.CountList
 	var onList as BoolList
-	var list as CountList
+	var list as project.CountList
 	var next as ir.Word
 	var armedCount as Count
 
 	static function new() returns Timers
-		var t = Timers{whens: ir.WordList.create(0), periods: ir.WordList.create(0), armedRecords: CountList.create(0), inFlights: CountList.create(0), onList: BoolList.create(0), list: CountList.create(0), next: noTimer, armedCount: 0}
+		var t = Timers{whens: ir.WordList.create(0), periods: ir.WordList.create(0), armedRecords: project.CountList.create(0), inFlights: project.CountList.create(0), onList: BoolList.create(0), list: project.CountList.create(0), next: noTimer, armedCount: 0}
 		_ = t.add()
 		return t
 	end 'new'
@@ -179,11 +179,11 @@ type Timers
 
 	// takeDue takes the armed timers due at now off the list, in the order they are due, those due at once in the order they
 	// are on it, and sweeps the dead off; next becomes the earliest of those left.
-	function takeDue(mutates self, now ir.Word) returns CountList
-		var due = CountList.create(0)
-		var kept = CountList.create(0)
+	function takeDue(mutates self, now ir.Word) returns project.CountList
+		var due = project.CountList.create(0)
+		var kept = project.CountList.create(0)
 		var earliest = noTimer
-		let current = exchange(list, value: CountList.create(0))
+		let current = exchange(list, value: project.CountList.create(0))
 		for t in current 'timers'
 			let at = self.when(t)
 			if self.armed(t) == 0 or at <= now 'off'
@@ -197,7 +197,7 @@ type Timers
 		list = kept
 		next = earliest
 		// An insertion sort by when, which keeps the order of the list among those due at once.
-		var sorted = CountList.create(0)
+		var sorted = project.CountList.create(0)
 		for t in due 'insert'
 			var at = sorted.count()
 			while at > 0 'back'
@@ -283,7 +283,7 @@ function entryServicePostedHold(mutates vm Vm, f ir.IrFunction, x ir.Instr) thro
 			panic("interp: a posted record made for one service is held through the handle of another")
 		end 'other'
 		try vm.posted.services.set(record, value: svc) otherwise panic("interp: no posted record {record}")
-		var cowns = CountList.create(0)
+		var cowns = project.CountList.create(0)
 		cowns.push(svc)
 		vm.behaviours.cowns[record] = cowns
 	end 'moved'
@@ -351,9 +351,9 @@ end 'entryServiceNotifyStopped'
 // record tells it is dropped, its record cancelled, since nothing is told to a service that has ended.
 function givePostedWatches(mutates vm Vm, svc Count)
 	if vm.postedWatches.records.isEmpty() then return
-	var watched = CountList.create(0)
-	var records = CountList.create(0)
-	var given = CountList.create(0)
+	var watched = project.CountList.create(0)
+	var records = project.CountList.create(0)
+	var given = project.CountList.create(0)
 	for i in 0 upto vm.postedWatches.records.count() 'watches'
 		let w = try vm.postedWatches.watched.get(i) otherwise panic("interp: a watch past the list")
 		let r = vm.postedWatches.records.get(i)
@@ -380,7 +380,7 @@ end 'givePostedWatches'
 function disarmArmed(mutates vm Vm, svc Count)
 	let at = try vm.h.oData.get(svc) otherwise panic("interp: a service past the heap")
 	if not armsEnd(vm.h.shareds[at]) then return
-	var dropped = CountList.create(0)
+	var dropped = project.CountList.create(0)
 	for b in 1 upto vm.posted.marks.count() 'records'
 		if not vm.posted.has(b, bit: postedListedBit) or vm.posted.svc(b) != svc then continue 'records'
 		vm.posted.clear(b, bit: postedListedBit)

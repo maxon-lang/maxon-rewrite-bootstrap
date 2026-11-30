@@ -12,7 +12,7 @@ let noModule = -1 as diag.ModuleID
 // writeSidecar writes the sidecar of the executable at out, whose code lines describes, beside it.
 export function writeSidecar(mutates p ast.Project, lines CodeLines, out FilePath) throws FileWriteError
 	var w = mxdbg.MxdbgWriter.create()
-	var firstFile = CountList.create(0)
+	var firstFile = project.CountList.create(0)
 	for m in 0 upto p.modules.count() 'modules'
 		firstFile.push(w.fileCount())
 		for j in 0 upto p.modules[m].files.count() 'files'
@@ -116,7 +116,7 @@ type SourcePlace
 	var line as mxdbg.MxdbgIndex
 	var column as mxdbg.MxdbgIndex
 
-	static function of(p ast.Project, span ir.Word, firstFile CountList) returns SourcePlace
+	static function of(p ast.Project, span ir.Word, firstFile project.CountList) returns SourcePlace
 		if span == ir.noSpan then return SourcePlace{file: mxdbg.MxdbgNoSourceFile, line: 0, column: 0}
 		let m = ast.modIndex(ir.spanModule(span))
 		if m >= p.modules.count() or p.modules[m].files.count() == 0 'unheld'
@@ -130,7 +130,7 @@ type SourcePlace
 end 'SourcePlace'
 
 // writeRows writes the line table: a row where control enters a line is a line entry, the first of each function's too.
-function writeRows(mutates w mxdbg.MxdbgWriter, p ast.Project, lines CodeLines, firstFile CountList)
+function writeRows(mutates w mxdbg.MxdbgWriter, p ast.Project, lines CodeLines, firstFile project.CountList)
 	var f = 0 as Count
 	var lastFunction = lines.functions.count()
 	var lastFile = mxdbg.MxdbgNoSourceFile

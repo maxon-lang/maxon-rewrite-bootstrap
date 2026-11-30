@@ -512,7 +512,7 @@ end 'arm64CopyBytes'
 // The calls of a thunk, which passes the words of a record as a call's arguments by the internal convention.
 
 // rPlaceArgs gives each argument of a call of the internal convention its place, by whether it is a float.
-function rPlaceArgs(a ast.TargetArch, floats Array with bool, mutates places CountList) returns Count
+function rPlaceArgs(a ast.TargetArch, floats Array with bool, mutates places project.CountList) returns Count
 	return match a 'arch'
 		x64 gives placeArgs(floats, places: places)
 		arm64 gives arm64PlaceArgs(floats, places: places)

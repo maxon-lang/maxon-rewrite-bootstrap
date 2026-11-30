@@ -20,20 +20,20 @@ let noFailedIndex = 0xFFFFFFFFFFFFFFFF as Count
 // part of each worker, the chunk code, the count of indices, the size and the number of the chunks and the next to take,
 // and the lowest index that failed with its error's word, a number and the box of an error union.
 type ParallelJobs
-	var caller as CountList
+	var caller as project.CountList
 	var rows as CountLists
 	var parts as CountLists
-	var code as CountList
-	var count as CountList
-	var size as CountList
-	var chunks as CountList
-	var next as CountList
-	var failIndex as CountList
+	var code as project.CountList
+	var count as project.CountList
+	var size as project.CountList
+	var chunks as project.CountList
+	var next as project.CountList
+	var failIndex as project.CountList
 	var failN as ir.WordList
 	var failR as ir.WordList
 
 	static function new() returns ParallelJobs
-		var j = ParallelJobs{caller: CountList.create(0), rows: CountLists.create(0), parts: CountLists.create(0), code: CountList.create(0), count: CountList.create(0), size: CountList.create(0), chunks: CountList.create(0), next: CountList.create(0), failIndex: CountList.create(0), failN: ir.WordList.create(0), failR: ir.WordList.create(0)}
+		var j = ParallelJobs{caller: project.CountList.create(0), rows: CountLists.create(0), parts: CountLists.create(0), code: project.CountList.create(0), count: project.CountList.create(0), size: project.CountList.create(0), chunks: project.CountList.create(0), next: project.CountList.create(0), failIndex: project.CountList.create(0), failN: ir.WordList.create(0), failR: ir.WordList.create(0)}
 		_ = j.add(0, chunkCode: 0, indices: 0, chunkSize: 0, chunkCount: 0)
 		return j
 	end 'new'
@@ -41,8 +41,8 @@ type ParallelJobs
 	function add(mutates self, t Count, chunkCode Count, indices Count, chunkSize Count, chunkCount Count) returns Count
 		let row = caller.count()
 		caller.push(t)
-		rows.push(CountList.create(0))
-		parts.push(CountList.create(0))
+		rows.push(project.CountList.create(0))
+		parts.push(project.CountList.create(0))
 		code.push(chunkCode)
 		count.push(indices)
 		size.push(chunkSize)

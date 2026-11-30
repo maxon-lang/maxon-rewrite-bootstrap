@@ -12,13 +12,13 @@
 // function's registers, and by root the weight of its set, the reads and writes that want an xmm register less those
 // that want a general one.
 export type ClassChoice
-	var parent as CountList
+	var parent as project.CountList
 	var weight as Array with FullRangeInt
 	var reads as ir.RegList
 	var edges as ir.SuccessorVisitor
 
 	export static function new() returns ClassChoice
-		return ClassChoice{parent: CountList.create(0), weight: Array.create(0), reads: ir.RegList.create(0), edges: ir.SuccessorVisitor.new()}
+		return ClassChoice{parent: project.CountList.create(0), weight: Array.create(0), reads: ir.RegList.create(0), edges: ir.SuccessorVisitor.new()}
 	end 'new'
 
 	// choose gives fn a virtual register for each register of f, of the class f's operations want of it.

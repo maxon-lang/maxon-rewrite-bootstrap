@@ -151,7 +151,7 @@ type ProofGen
 	var loops as StringList
 	// The focus is the facts the guards and loops around the statement being written state: an array and the place that is below
 	// its count, in two lists of one length.
-	var focusArrays as CountList
+	var focusArrays as project.CountList
 	var focusPlaces as StringList
 	// The last condition written, when it was one that gives a focus.
 	var condFocused as bool
@@ -178,7 +178,7 @@ type ProofGen
 		readable.push("c.n")
 		readable.push("m")
 		readable.push("n")
-		return ProofGen{rng: Rand.new(seed), out: StringList.create(0), indent: 0, names: 0, labels: 0, budget: 0, arrays: arrays, cursors: cursors, readable: readable, loops: StringList.create(0), focusArrays: CountList.create(0), focusPlaces: StringList.create(0), condFocused: false, condArray: 0, condPlace: ""}
+		return ProofGen{rng: Rand.new(seed), out: StringList.create(0), indent: 0, names: 0, labels: 0, budget: 0, arrays: arrays, cursors: cursors, readable: readable, loops: StringList.create(0), focusArrays: project.CountList.create(0), focusPlaces: StringList.create(0), condFocused: false, condArray: 0, condPlace: ""}
 	end 'new'
 
 	function pick(mutates self, n Count) returns Count
@@ -1398,11 +1398,11 @@ end 'generateProof'
 // proofAccessTally is how many accesses the scenarios of a proof program have, after the fix, and how many of them have lost
 // their handler because the analysis proves them: the lines of the scenarios that read or store at an index, read an end, pop or
 // remove hold one access each, and the handler is a `try` before it.
-export function proofAccessTally(source String) returns CountList
+export function proofAccessTally(source String) returns project.CountList
 	var accesses = 0 as Count
 	var proven = 0 as Count
 	let marker = textPosition(source, needle: proofScenarioMarker)
-	var tally = CountList.create(0)
+	var tally = project.CountList.create(0)
 	if not marker.isSome() 'none'
 		tally.push(accesses)
 		tally.push(proven)

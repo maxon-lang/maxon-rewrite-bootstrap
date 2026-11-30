@@ -110,8 +110,8 @@ export function macosVariadicImports() returns NameList
 	return names
 end 'macosVariadicImports'
 
-export function macosVariadicFixedWords() returns CountList
-	var words = CountList.create(0)
+export function macosVariadicFixedWords() returns project.CountList
+	var words = project.CountList.create(0)
 	words.push(2)
 	words.push(2)
 	words.push(2)

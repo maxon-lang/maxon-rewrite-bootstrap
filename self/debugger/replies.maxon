@@ -1,8 +1,6 @@
 // The engine's answers, maxon's DebugReply, and the one JSON object per line that `debug --batch` writes for each, maxon's
 // DebugEvents: the keys, their order and the absence of a list (null beside a `<key>Unavailable` reason) are maxon's.
 
-export typealias CountList = Array with Count
-
 export type Frame
 	export var number as Count
 	export var functionName as String
@@ -56,12 +54,12 @@ export type BreakAnswer
 	export var functionName as String
 	export var file as String
 	export var line as Count
-	export var offsets as CountList
+	export var offsets as project.CountList
 	export var candidates as StringArray
 	export var reason as String
 	export var target as String
 
-	export static function make(consumes action String, consumes functionName String, consumes file String, line Count, consumes offsets CountList) returns BreakAnswer
+	export static function make(consumes action String, consumes functionName String, consumes file String, line Count, consumes offsets project.CountList) returns BreakAnswer
 		return BreakAnswer{action: action, functionName: functionName, file: file, line: line, offsets: offsets, candidates: StringArray.create(0), reason: "", target: ""}
 	end 'make'
 end 'BreakAnswer'
@@ -74,19 +72,19 @@ export type ValueNode
 	export var kind as String
 	export var display as String
 	export var unavailable as String
-	export var children as CountList
+	export var children as project.CountList
 
-	export static function make(consumes name String, consumes typeName String, consumes kind String, consumes display String, consumes unavailable String, consumes children CountList) returns ValueNode
+	export static function make(consumes name String, consumes typeName String, consumes kind String, consumes display String, consumes unavailable String, consumes children project.CountList) returns ValueNode
 		return ValueNode{name: name, typeName: typeName, kind: kind, display: display, unavailable: unavailable, children: children}
 	end 'make'
 end 'ValueNode'
 
 export type ValueTree
 	export var nodes as Array with ValueNode
-	export var roots as CountList
+	export var roots as project.CountList
 
 	export static function new() returns ValueTree
-		return ValueTree{nodes: Array.create(0), roots: CountList.create(0)}
+		return ValueTree{nodes: Array.create(0), roots: project.CountList.create(0)}
 	end 'new'
 
 	// add puts a node in the tree and gives its index.
@@ -192,7 +190,7 @@ function sourceArray(lines SourceLines) returns String
 	return String.from(out)
 end 'sourceArray'
 
-function valueArray(tree ValueTree, indices CountList) returns String
+function valueArray(tree ValueTree, indices project.CountList) returns String
 	var out = ByteArray.create(0)
 	out.push(openBracket)
 	for i in 0 upto indices.count() 'values'

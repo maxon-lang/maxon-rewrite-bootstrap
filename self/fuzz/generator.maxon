@@ -44,12 +44,12 @@ let tByte = 3 as Count
 type Ty
 	var kind as Kind
 	var name as String
-	var args as CountList
+	var args as project.CountList
 	var src as String
 	// alias is the name the program gives the instance when it writes it as an expression, or empty until it does.
 	var alias as String
 
-	static function make(kind Kind, consumes name String, consumes args CountList, consumes src String) returns Ty
+	static function make(kind Kind, consumes name String, consumes args project.CountList, consumes src String) returns Ty
 		return Ty{kind: kind, name: name, args: args, src: src, alias: ""}
 	end 'make'
 end 'Ty'
@@ -152,7 +152,7 @@ end 'Variable'
 
 typealias VarList = Array with Variable
 
-typealias Scopes = Array with CountList
+typealias Scopes = Array with project.CountList
 
 // Place is an expression that names storage: a variable, or fields of one.
 type Place
@@ -196,7 +196,7 @@ type Generator
 	var unions as UnionList
 	var fns as FnList
 	// aliases name the instances that the program writes as an expression, in the order it first does.
-	var aliases as CountList
+	var aliases as project.CountList
 	var out as StringList
 	var indent as Count
 	var labels as Count
@@ -210,7 +210,7 @@ type Generator
 	var budget as Count
 	var guards as StringList
 	// pendingInit are variables that the statement being written gives a value, through a sets parameter.
-	var pendingInit as CountList
+	var pendingInit as project.CountList
 	// carelessPercent is how often this program breaks a rule of ownership on purpose.
 	var carelessPercent as Count
 	// arraysOnly keeps a slot map out of the program, so that it also compiles to an executable.
@@ -236,11 +236,11 @@ type Generator
 
 	static function new(seed Count) returns Generator
 		var tys = TyList.create(0)
-		tys.push(Ty.make(Kind.kCount, name: "", args: CountList.create(0), src: "Count"))
-		tys.push(Ty.make(Kind.kBool, name: "", args: CountList.create(0), src: "bool"))
-		tys.push(Ty.make(Kind.kString, name: "", args: CountList.create(0), src: "String"))
-		tys.push(Ty.make(Kind.kByte, name: "", args: CountList.create(0), src: "Small"))
-		return Generator{rng: Rand.new(seed), tys: tys, tyIndex: TyIndex.new(), records: RecordList.create(0), unions: UnionList.create(0), fns: FnList.create(0), aliases: CountList.create(0), out: StringList.create(0), indent: 0, labels: 0, names: 0, scopes: Scopes.create(0), vars: VarList.create(0), store: PlaceList.create(0), hasRet: false, ret: 0, loop: 0, budget: 0, guards: StringList.create(0), pendingInit: CountList.create(0), carelessPercent: 0, arraysOnly: false, sharing: false, sinsLeft: 0, heldSin: false, inMain: false, tries: 0, sinning: false, recent: 0, recentOK: false, mainAt: 0}
+		tys.push(Ty.make(Kind.kCount, name: "", args: project.CountList.create(0), src: "Count"))
+		tys.push(Ty.make(Kind.kBool, name: "", args: project.CountList.create(0), src: "bool"))
+		tys.push(Ty.make(Kind.kString, name: "", args: project.CountList.create(0), src: "String"))
+		tys.push(Ty.make(Kind.kByte, name: "", args: project.CountList.create(0), src: "Small"))
+		return Generator{rng: Rand.new(seed), tys: tys, tyIndex: TyIndex.new(), records: RecordList.create(0), unions: UnionList.create(0), fns: FnList.create(0), aliases: project.CountList.create(0), out: StringList.create(0), indent: 0, labels: 0, names: 0, scopes: Scopes.create(0), vars: VarList.create(0), store: PlaceList.create(0), hasRet: false, ret: 0, loop: 0, budget: 0, guards: StringList.create(0), pendingInit: project.CountList.create(0), carelessPercent: 0, arraysOnly: false, sharing: false, sinsLeft: 0, heldSin: false, inMain: false, tries: 0, sinning: false, recent: 0, recentOK: false, mainAt: 0}
 	end 'new'
 
 	// kindOf is the kind of a type.
@@ -294,7 +294,7 @@ type Generator
 
 	// instanceSrc is how a type writes a generic type given its arguments, with an argument that is an instance itself in
 	// parentheses.
-	function instanceSrc(base String, args CountList) returns String
+	function instanceSrc(base String, args project.CountList) returns String
 		var parts = StringList.create(0)
 		for i in 0 upto args.count() 'each'
 			parts.push(tys[args[i]].src.clone())
@@ -306,7 +306,7 @@ type Generator
 	end 'instanceSrc'
 
 	// intern is the one type that has the given source, which is made from the pieces when there is none yet.
-	function intern(mutates self, kind Kind, consumes name String, consumes args CountList, consumes src String) returns Count
+	function intern(mutates self, kind Kind, consumes name String, consumes args project.CountList, consumes src String) returns Count
 		let found = tyIndex.get(src)
 		if found.isSome() then return found.unwrap()
 		let id = tys.count()
@@ -315,41 +315,41 @@ type Generator
 		return id
 	end 'intern'
 
-	function internInstance(mutates self, kind Kind, base String, consumes args CountList) returns Count
+	function internInstance(mutates self, kind Kind, base String, consumes args project.CountList) returns Count
 		let src = self.instanceSrc(base, args: args)
 		return self.intern(kind, name: "", args: args, src: src)
 	end 'internInstance'
 
 	function internNamed(mutates self, kind Kind, name String) returns Count
-		return self.intern(kind, name: name.clone(), args: CountList.create(0), src: name.clone())
+		return self.intern(kind, name: name.clone(), args: project.CountList.create(0), src: name.clone())
 	end 'internNamed'
 
 	function arrayOf(mutates self, e Count) returns Count
-		var args = CountList.create(0)
+		var args = project.CountList.create(0)
 		args.push(e)
 		return self.internInstance(Kind.kArray, base: "Array", args: args)
 	end 'arrayOf'
 
 	function slotMapOf(mutates self, e Count) returns Count
-		var args = CountList.create(0)
+		var args = project.CountList.create(0)
 		args.push(e)
 		return self.internInstance(Kind.kSlotMap, base: "SlotMap", args: args)
 	end 'slotMapOf'
 
 	function listOf(mutates self, e Count) returns Count
-		var args = CountList.create(0)
+		var args = project.CountList.create(0)
 		args.push(e)
 		return self.internInstance(Kind.kList, base: "List", args: args)
 	end 'listOf'
 
 	function slotKeyOf(mutates self, e Count) returns Count
-		var args = CountList.create(0)
+		var args = project.CountList.create(0)
 		args.push(e)
 		return self.internInstance(Kind.kSlotKey, base: "SlotKey", args: args)
 	end 'slotKeyOf'
 
 	function optionOf(mutates self, e Count) returns Count
-		var args = CountList.create(0)
+		var args = project.CountList.create(0)
 		args.push(e)
 		return self.internInstance(Kind.kOption, base: "Option", args: args)
 	end 'optionOf'
@@ -395,8 +395,8 @@ type Generator
 
 	// Types
 	// managedTypes is every type the program's declarations name, so a value of any of them can be made.
-	function managedTypes() returns CountList
-		var found = CountList.create(0)
+	function managedTypes() returns project.CountList
+		var found = project.CountList.create(0)
 		found.push(tString)
 		for i in 0 upto records.count() 'records'
 			found.push(records[i].t)
@@ -566,7 +566,7 @@ type Generator
 		let n = self.pick(10)
 		if n < 4 then return tCount
 		if n < 6 then return tString
-		var declared = CountList.create(0)
+		var declared = project.CountList.create(0)
 		for i in 0 upto records.count() 'each'
 			if not self.isBox(records[i].t) then declared.push(records[i].t)
 		end 'each'
@@ -741,7 +741,7 @@ type Generator
 
 	// Scopes and places
 	function push(mutates self)
-		scopes.push(CountList.create(0))
+		scopes.push(project.CountList.create(0))
 	end 'push'
 
 	function pop(mutates self)
@@ -756,8 +756,8 @@ type Generator
 		return v
 	end 'declare'
 
-	function visible() returns CountList
-		var found = CountList.create(0)
+	function visible() returns project.CountList
+		var found = project.CountList.create(0)
 		for s in 0 upto scopes.count() 'scopes'
 			found.append(scopes[s])
 		end 'scopes'
@@ -847,7 +847,7 @@ type Generator
 	end 'isCollection'
 
 	// walk is the places in and under p whose type accept takes.
-	function walk(mutates self, mutates found CountList, p Count, accept Accept, depth Count)
+	function walk(mutates self, mutates found project.CountList, p Count, accept Accept, depth Count)
 		let pt = store[p].t
 		if self.accepts(accept, t: pt) then found.push(p)
 		if depth == 0 then return
@@ -871,8 +871,8 @@ type Generator
 	end 'walk'
 
 	// placesWhere are the places whose type accept takes that can be read, or changed when mutable is set.
-	function placesWhere(mutates self, accept Accept, mutable bool) returns CountList
-		var found = CountList.create(0)
+	function placesWhere(mutates self, accept Accept, mutable bool) returns project.CountList
+		var found = project.CountList.create(0)
 		// Now and then a variable that was moved is read again, to see that the checker notices.
 		let careless = self.careless()
 		let seen = self.visible()
@@ -882,7 +882,7 @@ type Generator
 			if mutable and (not vars[v].mutable or (vars[v].frozen > 0 and not careless)) then continue 'each'
 			let rootMutable = vars[v].mutable and (vars[v].frozen == 0 or careless)
 			let root = self.wholeOf(v, mutable: rootMutable)
-			var walked = CountList.create(0)
+			var walked = project.CountList.create(0)
 			self.walk(walked, p: root, accept: accept, depth: 3)
 			for k in 0 upto walked.count() 'walked'
 				if mutable and not store[walked[k]].mutable then continue 'walked'
@@ -893,7 +893,7 @@ type Generator
 	end 'placesWhere'
 
 	// places are the places of type want that can be read, or changed when mutable is set.
-	function places(mutates self, want Count, mutable bool) returns CountList
+	function places(mutates self, want Count, mutable bool) returns project.CountList
 		return self.placesWhere(Accept.of(want), mutable: mutable)
 	end 'places'
 
@@ -904,8 +904,8 @@ type Generator
 	end 'place'
 
 	// movable are the variables that own a value of type want and may give it away here.
-	function movable(mutates self, want Count) returns CountList
-		var found = CountList.create(0)
+	function movable(mutates self, want Count) returns project.CountList
+		var found = project.CountList.create(0)
 		let seen = self.visible()
 		for i in 0 upto seen.count() 'each'
 			let v = seen[i]
@@ -1406,7 +1406,7 @@ type Generator
 	// Calls
 	// callReturning is a call of a function that returns t, or a method; its arguments follow the parameters' conventions.
 	function callReturning(mutates self, t Count, depth Depth) returns table.Option with String
-		var candidates = CountList.create(0)
+		var candidates = project.CountList.create(0)
 		for i in 0 upto fns.count() 'each'
 			if fns[i].hasRet and fns[i].ret == t then candidates.push(i)
 		end 'each'
@@ -1427,11 +1427,11 @@ type Generator
 
 	// callText writes a call with an argument for each parameter, following its convention.
 	function callText(mutates self, callee String, params ParamList, depth Depth) returns table.Option with String
-		return self.callTextRoots(callee, params: params, depth: depth, earlier: CountList.create(0))
+		return self.callTextRoots(callee, params: params, depth: depth, earlier: project.CountList.create(0))
 	end 'callText'
 
 	// callTextRoots is a call whose arguments may reuse the variables of earlier ones, such as the receiver.
-	function callTextRoots(mutates self, callee String, params ParamList, depth Depth, earlier CountList) returns table.Option with String
+	function callTextRoots(mutates self, callee String, params ParamList, depth Depth, earlier project.CountList) returns table.Option with String
 		var parts = StringList.create(0)
 		var roots = earlier.clone()
 		for i in 0 upto params.count() 'each'
@@ -1454,7 +1454,7 @@ type Generator
 		let params = fns[fi].params.clone()
 		let name = fns[fi].name.clone()
 		for i in 1 upto params.count() 'each'
-			let arg = self.argument(params[i].clone(), depth: depth, earlier: CountList.create(0))
+			let arg = self.argument(params[i].clone(), depth: depth, earlier: project.CountList.create(0))
 			if not arg.isSome() then return table.Option.none
 			parts.push("{params[i].name}: {arg.unwrap()}")
 		end 'each'
@@ -1463,7 +1463,7 @@ type Generator
 
 	// pickOverlapping is a place among ps that lies in a variable an earlier argument used, in the way an adversarial program
 	// writes arguments that overlap, or the place already picked.
-	function pickOverlapping(mutates self, ps CountList, picked Count, earlier CountList) returns Count
+	function pickOverlapping(mutates self, ps project.CountList, picked Count, earlier project.CountList) returns Count
 		for i in 0 upto ps.count() 'each'
 			let want = earlier[self.pick(earlier.count())]
 			if store[ps[i]].root == want then return ps[i]
@@ -1473,7 +1473,7 @@ type Generator
 
 	// argument is an argument for a parameter: a read for a let, a place that can change for mutates, an owned value for consumes.
 	// Sometimes it is a place the arguments before it already used, to try the exclusivity rule.
-	function argument(mutates self, p Param, depth Depth, earlier CountList) returns table.Option with String
+	function argument(mutates self, p Param, depth Depth, earlier project.CountList) returns table.Option with String
 		recentOK = false
 		if p.conv == kwMutates 'mutates'
 			let candidates = self.places(p.t, mutable: true)
@@ -1514,7 +1514,7 @@ type Generator
 
 	// methodCall calls a method of a record that returns a Count: one that reads, one that changes, one that consumes.
 	function methodCall(mutates self, t Count, depth Depth) returns table.Option with String
-		var recs = CountList.create(0)
+		var recs = project.CountList.create(0)
 		for i in 0 upto records.count() 'each'
 			if records[i].methods.count() > 0 then recs.push(i)
 		end 'each'
@@ -1616,7 +1616,7 @@ type Generator
 
 	// collectionOf is a collection in scope whose elements are of type t.
 	function collectionOf(mutates self, t Count) returns table.Option with Count
-		var found = CountList.create(0)
+		var found = project.CountList.create(0)
 		let seen = self.visible()
 		for i in 0 upto seen.count() 'each'
 			let v = seen[i]
@@ -1631,9 +1631,9 @@ type Generator
 	end 'collectionOf'
 
 	// notSelf leaves out 'self' itself: a method's receiver cannot be passed as a mutates argument, and a field of it can.
-	function notSelf(mutates self, ps CountList) returns CountList
+	function notSelf(mutates self, ps project.CountList) returns project.CountList
 		if self.careless() then return ps.clone()
-		var found = CountList.create(0)
+		var found = project.CountList.create(0)
 		for i in 0 upto ps.count() 'each'
 			if store[ps[i]].src != kwSelf then found.push(ps[i])
 		end 'each'
@@ -1775,12 +1775,12 @@ type Generator
 		let state = self.moveState()
 		let top = try scopes.count() - 1 otherwise panic("fuzz: a statement with no scope")
 		let declared = scopes[top].count()
-		pendingInit = CountList.create(0)
+		pendingInit = project.CountList.create(0)
 		if self.runAction(a, depth: depth) 'written'
 			for i in 0 upto pendingInit.count() 'init'
 				vars[pendingInit[i]].moved = false
 			end 'init'
-			pendingInit = CountList.create(0)
+			pendingInit = project.CountList.create(0)
 			return true
 		end 'written'
 		truncate(out, keep: mark)
@@ -1910,7 +1910,7 @@ type Generator
 	end 'actAssign'
 
 	function actFieldAssign(mutates self, depth Depth) returns bool
-		var recs = CountList.create(0)
+		var recs = project.CountList.create(0)
 		for i in 0 upto records.count() 'records'
 			if records[i].fields.count() > 0 'fields'
 				let rt = records[i].t
@@ -1921,7 +1921,7 @@ type Generator
 		if recs.count() == 0 then return false
 		let p = recs[self.pick(recs.count())]
 		let ri = self.recordIndex(store[p].t).unwrap()
-		var assignable = CountList.create(0)
+		var assignable = project.CountList.create(0)
 		for k in 0 upto records[ri].fields.count() 'fields'
 			if records[ri].fields[k].isVar then assignable.push(k)
 		end 'fields'
@@ -1935,7 +1935,7 @@ type Generator
 	end 'actFieldAssign'
 
 	function actMove(mutates self, depth Depth) returns bool
-		var movable = CountList.create(0)
+		var movable = project.CountList.create(0)
 		let seen = self.visible()
 		for i in 0 upto seen.count() 'each'
 			let v = seen[i]
@@ -2021,7 +2021,7 @@ type Generator
 	end 'actMatchLet'
 
 	function actMethod(mutates self, depth Depth) returns bool
-		var recs = CountList.create(0)
+		var recs = project.CountList.create(0)
 		for i in 0 upto records.count() 'records'
 			if records[i].methods.count() > 0 then recs.push(i)
 		end 'records'
@@ -2052,7 +2052,7 @@ type Generator
 			receiver = store[p].src.clone()
 			root = store[p].root
 		end 'reads'
-		var earlier = CountList.create(0)
+		var earlier = project.CountList.create(0)
 		earlier.push(root)
 		let text = self.callTextRoots("{receiver}.{m.name}", params: m.params.clone(), depth: 2, earlier: earlier)
 		if not text.isSome() then return false
@@ -2261,7 +2261,7 @@ type Generator
 
 	// Collections
 	function collectionVar(mutates self, kinds KindList) returns table.Option with Count
-		var found = CountList.create(0)
+		var found = project.CountList.create(0)
 		let seen = self.visible()
 		for i in 0 upto seen.count() 'each'
 			let v = seen[i]
@@ -2526,8 +2526,8 @@ type Generator
 		let ri = self.recordIndex(elem)
 		if not ri.isSome() then return false
 		let r = ri.unwrap()
-		var assignable = CountList.create(0)
-		var smalls = CountList.create(0)
+		var assignable = project.CountList.create(0)
+		var smalls = project.CountList.create(0)
 		for k in 0 upto records[r].fields.count() 'fields'
 			if records[r].fields[k].isVar 'var'
 				assignable.push(k)
@@ -2610,7 +2610,7 @@ type Generator
 	end 'readField'
 
 	function actBox(mutates self, depth Depth) returns bool
-		var boxes = CountList.create(0)
+		var boxes = project.CountList.create(0)
 		for i in 0 upto records.count() 'records'
 			if self.isBox(records[i].t) 'box'
 				let rt = records[i].t
@@ -2702,7 +2702,7 @@ type Generator
 			self.line("{kwLet} {f} = dup({kwFunction}() {kwGives} {k})")
 			self.line("{kwLet} {name} = {f}()")
 		end 'scalar' else 'lent'
-			var borrowed = CountList.create(0)
+			var borrowed = project.CountList.create(0)
 			let seen = self.visible()
 			for i in 0 upto seen.count() 'each'
 				let v = seen[i]
@@ -2735,7 +2735,7 @@ type Generator
 		var params = ParamList.create(0)
 		scopes = Scopes.create(0)
 		self.push()
-		var setParams = CountList.create(0)
+		var setParams = project.CountList.create(0)
 		let first = self.anyType()
 		let second = self.anyType()
 		for i in 0 upto paramCount 'params'
@@ -2867,8 +2867,8 @@ type Generator
 	// writableRecord is a record with a field to assign, for a list whose elements lentWrite writes: one with a Small field
 	// where there is one, more often than not.
 	function writableRecord(mutates self) returns table.Option with Count
-		var found = CountList.create(0)
-		var smalls = CountList.create(0)
+		var found = project.CountList.create(0)
+		var smalls = project.CountList.create(0)
 		for i in 0 upto records.count() 'records'
 			var assignable = false
 			var small = false
@@ -2888,7 +2888,7 @@ type Generator
 
 	// anyPlace is a place of any managed type that is in scope, to be borrowed.
 	function anyPlace(mutates self, mutable bool) returns table.Option with Count
-		var found = CountList.create(0)
+		var found = project.CountList.create(0)
 		let seen = self.visible()
 		for i in 0 upto seen.count() 'each'
 			let v = seen[i]
@@ -3078,7 +3078,7 @@ type Generator
 
 	// pathPlaces are the places whose type accept takes in variables, in their fields and, when elements is set, in the first
 	// element of a collection variable, so that a place can lie behind a subscript.
-	function pathPlaces(mutates self, accept Accept, mutable bool, elements bool) returns CountList
+	function pathPlaces(mutates self, accept Accept, mutable bool, elements bool) returns project.CountList
 		var found = self.placesWhere(accept, mutable: mutable)
 		if not elements then return found
 		let seen = self.visible()
@@ -3087,7 +3087,7 @@ type Generator
 			let changeable = vars[v].mutable
 			let first = self.elementPlace(v, mutable: changeable)
 			if not first.isSome() then continue 'each'
-			var walked = CountList.create(0)
+			var walked = project.CountList.create(0)
 			self.walk(walked, p: first.unwrap(), accept: accept, depth: 2)
 			for k in 0 upto walked.count() 'walked'
 				if not mutable or store[walked[k]].mutable then found.push(walked[k])
@@ -3097,15 +3097,15 @@ type Generator
 	end 'pathPlaces'
 
 	// around is the places a path goes through, from the variable inwards, ending with the place itself.
-	function around(p Count) returns CountList
-		var chain = CountList.create(0)
+	function around(p Count) returns project.CountList
+		var chain = project.CountList.create(0)
 		var at = p
 		chain.push(at)
 		while store[at].hasParent 'up'
 			at = store[at].parent
 			chain.push(at)
 		end 'up'
-		var ordered = CountList.create(0)
+		var ordered = project.CountList.create(0)
 		var i = chain.count()
 		while i > 0 'reverse'
 			i = i - 1
@@ -3373,20 +3373,20 @@ type Generator
 		let all = self.pathPlaces(Accept.collections(), mutable: use == useAssign or use == useMutate, elements: true)
 		var byKind = CountLists.create(0)
 		for _ in 0 upto collectionKinds 'kinds'
-			byKind.push(CountList.create(0))
+			byKind.push(project.CountList.create(0))
 		end 'kinds'
 		for i in 0 upto all.count() 'each'
 			let p = all[i]
 			if use == useMatch and not self.isUnion(self.elementTypeOf(store[p].t)) then continue 'each'
 			byKind[collectionSlot(tys[store[p].t].kind)].push(p)
 		end 'each'
-		var kinds = CountList.create(0)
+		var kinds = project.CountList.create(0)
 		for k in 0 upto collectionKinds 'present'
 			if byKind[k].count() > 0 then kinds.push(k)
 		end 'present'
 		if kinds.count() == 0 then return false
 		var bases = byKind[kinds[self.pick(kinds.count())]].clone()
-		var nested = CountList.create(0)
+		var nested = project.CountList.create(0)
 		for i in 0 upto bases.count() 'each'
 			if store[bases[i]].hasParent then nested.push(bases[i])
 		end 'each'
@@ -3492,7 +3492,7 @@ type Generator
 	// The part of the generator that writes frozen values. A program that is careless changes the contents of a frozen value, to see
 	// that the checker refuses it.
 	function frozenOf(mutates self, inner Count) returns Count
-		var args = CountList.create(0)
+		var args = project.CountList.create(0)
 		args.push(inner)
 		return self.internInstance(Kind.kFrozen, base: "frozen", args: args)
 	end 'frozenOf'
@@ -3533,7 +3533,7 @@ type Generator
 
 	// walkFrozen is the places inside a frozen value: its fields, which are immutable. A program that is careless tries to change
 	// one.
-	function walkFrozen(mutates self, mutates found CountList, p Count, accept Accept, depth Count)
+	function walkFrozen(mutates self, mutates found project.CountList, p Count, accept Accept, depth Count)
 		let ri = self.recordIndex(tys[store[p].t].args[0])
 		if not ri.isSome() then return
 		let r = ri.unwrap()
@@ -3563,7 +3563,7 @@ type Generator
 		end 'frozen'
 		if self.sinful() 'sinful'
 			// A frozen record gives the careless statements something to change.
-			var candidates = CountList.create(0)
+			var candidates = project.CountList.create(0)
 			for i in 0 upto records.count() 'records'
 				if records[i].fields.count() > 0 and not self.isBox(records[i].t) then candidates.push(records[i].t)
 			end 'records'
@@ -3577,8 +3577,8 @@ type Generator
 	end 'sharingPreamble'
 
 	// varsOf are the variables in scope of the kind, that still hold a value.
-	function varsOf(mutates self, k Kind) returns CountList
-		var found = CountList.create(0)
+	function varsOf(mutates self, k Kind) returns project.CountList
+		var found = project.CountList.create(0)
 		let seen = self.visible()
 		for i in 0 upto seen.count() 'each'
 			let v = seen[i]
@@ -3644,7 +3644,7 @@ type Generator
 			var abuse = self.sinful()
 			if abuse then abuse = self.chance(60)
 			if (m.recv != "" or m.params.count() > 0) and not abuse then continue 'each'
-			var earlier = CountList.create(0)
+			var earlier = project.CountList.create(0)
 			earlier.push(v)
 			let text = self.callTextRoots("{vars[v].name}.{m.name}", params: m.params.clone(), depth: 2, earlier: earlier)
 			if not text.isSome() then continue 'each'

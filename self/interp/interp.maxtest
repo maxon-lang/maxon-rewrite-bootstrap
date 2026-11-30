@@ -146,7 +146,7 @@ function runWith(p ast.Project, main ir.IrFunction, others ir.IrFunctionList, se
 	for i in 0 upto others.count() 'others'
 		fns.push(others[i].clone())
 	end 'others'
-	var modules = ModuleFunctions.create(0)
+	var modules = backend.FunctionLists.create(0)
 	modules.push(fns)
 	return run(p, modules: modules, entry: main.decl, stepLimit: defaultStepLimit, deadlineMs: noDeadlineMs, workingDirectory: "", seed: seed, wantFrees: false, races: true, stdin: "")
 end 'runWith'
@@ -723,7 +723,7 @@ test 'a frozen value is freed with its last owner'
 	let zero = b.konst(0)
 	var fns = ir.IrFunctionList.create(0)
 	fns.push(b.ret(zero))
-	var modules = ModuleFunctions.create(0)
+	var modules = backend.FunctionLists.create(0)
 	modules.push(fns)
 	let out = run(p, modules: modules, entry: modules[0][0].decl, stepLimit: defaultStepLimit, deadlineMs: noDeadlineMs, workingDirectory: "", seed: 0, wantFrees: true, races: true, stdin: "")
 	if out.violations.count() != 0 then panic("{out.violations[0]}")
@@ -916,7 +916,7 @@ test 'a run past its deadline in real time is a timeout'
 	let zero = b.konst(0)
 	var fns = ir.IrFunctionList.create(0)
 	fns.push(b.ret(zero))
-	var modules = ModuleFunctions.create(0)
+	var modules = backend.FunctionLists.create(0)
 	modules.push(fns)
 	let late = run(p, modules: modules, entry: modules[0][0].decl, stepLimit: defaultStepLimit, deadlineMs: 0, workingDirectory: "", seed: 0, wantFrees: false, races: true, stdin: "")
 	if not late.timedOut then panic("a run past its deadline ended after {late.steps} steps")

@@ -388,8 +388,8 @@ function skipPrimary(src String, at Count) returns Count
 end 'skipPrimary'
 
 // chainNames are the offsets of the names after each '.' of the postfix chain that starts at start.
-function chainNames(src String, start Count) returns CountList
-	var names = CountList.create(0)
+function chainNames(src String, start Count) returns project.CountList
+	var names = project.CountList.create(0)
 	var at = skipPrimary(src, at: start)
 	while at < src.byteLength() 'chain'
 		let c = src.byteAt(at)
@@ -636,8 +636,8 @@ function builtinMethod(p ast.Project, owner String, name String) returns table.O
 end 'builtinMethod'
 
 // rulesFor are the rules that rename a call of the method name, as the checker resolved the call.
-function rulesFor(p ast.Project, s Scan, info ast.CallInfo, name String) returns CountList
-	var found = CountList.create(0)
+function rulesFor(p ast.Project, s Scan, info ast.CallInfo, name String) returns project.CountList
+	var found = project.CountList.create(0)
 	for r in 0 upto s.rules.count() 'rules'
 		if s.rules[r].isType or s.rules[r].free or s.rules[r].old != name then continue 'rules'
 		if s.rules[r].owner == "" 'copy'
@@ -790,7 +790,7 @@ end 'hasPrefixAt'
 // the rule's suffix names.
 function freeCallSites(p ast.Project, s Scan, id ast.NodeID, info ast.CallInfo, callee ast.NodeID) returns RenameSites
 	let name = ast.nameExprName(p.modules[s.module].tree, id: callee)
-	var candidates = CountList.create(0)
+	var candidates = project.CountList.create(0)
 	for r in 0 upto s.rules.count() 'rules'
 		if s.rules[r].free and s.rules[r].old == name then candidates.push(r)
 	end 'rules'
@@ -1053,7 +1053,7 @@ end 'checkProgram'
 // splitCases is where each case of a file of cases is in its text, as the offsets of its first and its end, or the whole text
 // for a file of one program.
 function splitCases(text String) returns SpanList
-	var starts = CountList.create(0)
+	var starts = project.CountList.create(0)
 	var at = 0 as Count
 	while at < text.byteLength() 'lines'
 		if matchesAt(text, at: at, needle: caseMarker) then starts.push(at)

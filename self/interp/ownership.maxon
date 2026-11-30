@@ -152,7 +152,7 @@ function constantObject(mutates vm Vm, d ir.Datum) returns Count
 		some(o) then return o
 		none then break
 	end 'known'
-	var objects = CountList.create(0)
+	var objects = project.CountList.create(0)
 	for i in 0 upto d.boxes.count() 'make'
 		let o = match d.boxes[i].shape 'shape'
 			words gives newBox(vm, words: ir.datumWordsOf(d.words, first: d.boxes[i].first, count: d.boxes[i].count))
@@ -200,7 +200,7 @@ end 'constantWordNum'
 
 // constantWordRef is the object a cell of a constant holds: a string literal, another box of the constant, or 0 for a
 // scalar.
-function constantWordRef(mutates vm Vm, d ir.Datum, word ir.DatumWord, objects CountList) returns ir.Word
+function constantWordRef(mutates vm Vm, d ir.Datum, word ir.DatumWord, objects project.CountList) returns ir.Word
 	let o = match word.part 'part'
 		scalar gives 0 as Count
 		text gives literal(vm, text: d.texts[try word.value as Count otherwise panic("interp: a string of a constant that is not one")])

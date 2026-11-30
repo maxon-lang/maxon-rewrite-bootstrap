@@ -1,8 +1,8 @@
 // The state Go's math/rand starts a seeded generator from: rngCooked of math/rand/rng.go, the state of the generator
 // after 780e10 iterations, as 64-bit words. The program generator draws from Go's generator, so that a seed makes the same
 // program in both compilers.
-function cookedWords() returns CountList
-	var words = CountList.create(0)
+function cookedWords() returns project.CountList
+	var words = project.CountList.create(0)
 	words.push(0xc5f74a33eb98ffea)
 	words.push(0xc07b4a41ba965f5b)
 	words.push(0x135ec513cb81af0f)

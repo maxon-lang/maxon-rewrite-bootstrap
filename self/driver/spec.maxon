@@ -151,8 +151,6 @@ let detailLimit = 220
 // A line of a failure, as many as the detail shows of the first line that differs.
 let shownLineLimit = 100
 
-typealias CountList = Array with Count
-
 typealias ReasonIndex = table.StringMap with Count
 
 typealias TestSet = table.StringMap with Count
@@ -958,7 +956,7 @@ type SpecRun
 	var failed as Count
 	var skipped as Count
 	var reasons as ast.StringList
-	var counts as CountList
+	var counts as project.CountList
 	var indexes as ReasonIndex
 	// listed is the keys of the list that was read, and held those of them that this host is held to: the unscoped rows and the
 	// scoped ones that name it. A row outside the host's scope is kept in the list and never lost, and a test that passes under
@@ -999,7 +997,7 @@ type SpecRun
 			if row.scope != "" then scopes.insert(row.key.clone(), value: row.scope.clone())
 		end 'rows'
 		let recordsHere = recordsList(host)
-		return SpecRun{options: options, passed: 0, failed: 0, skipped: 0, reasons: ast.StringList.create(0), counts: CountList.create(0), indexes: ReasonIndex.new(), listed: listed, held: held, host: host, recordsHere: recordsHere, scopes: scopes, keptKeys: ast.StringList.create(0), lost: 0, includesManual: includesManual, byHand: ast.StringList.create(0), listPath: listPath, saved: ast.StringList.create(0), slowest: Slowest.make(slowest), toolRuns: ast.StringList.create(0)}
+		return SpecRun{options: options, passed: 0, failed: 0, skipped: 0, reasons: ast.StringList.create(0), counts: project.CountList.create(0), indexes: ReasonIndex.new(), listed: listed, held: held, host: host, recordsHere: recordsHere, scopes: scopes, keptKeys: ast.StringList.create(0), lost: 0, includesManual: includesManual, byHand: ast.StringList.create(0), listPath: listPath, saved: ast.StringList.create(0), slowest: Slowest.make(slowest), toolRuns: ast.StringList.create(0)}
 	end 'make'
 
 	// countSkip counts a skipped test under its reason.
@@ -1304,7 +1302,7 @@ function printSummary(tally SpecRun)
 	end 'byHand'
 	print("{tally.passed} passed, {tally.failed} failed, {tally.skipped} skipped{manual}\n")
 	if tally.skipped == 0 then return
-	var order = CountList.create(0)
+	var order = project.CountList.create(0)
 	for i in 0 upto tally.reasons.count() 'each'
 		var at = order.count()
 		order.push(i)
