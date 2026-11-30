@@ -297,11 +297,14 @@ function serviceCompleted(first Count)
 	var svc = first
 	while svc != noServiceRecord 'up'
 		let handle = __Raw.loadWord(svc, offset: serviceHandleOffset)
+		var next = __Raw.wrappingAdd(handle, right: serviceGenerationUnit)
 		if handle >= lastServiceGeneration 'last'
-			__Raw.storeRelease(svc, offset: serviceHandleOffset, value: handle and serviceIndexMask)
-		end 'last' else 'step'
-			__Raw.storeRelease(svc, offset: serviceHandleOffset, value: __Raw.wrappingAdd(handle, right: serviceGenerationUnit))
-		end 'step'
+			next = handle and serviceIndexMask
+		end 'last'
+		// An exchange, not a release-store: giveEndWatches then reads the watchers' head with no lock, and a watch stores that
+		// head and then reads this word (serviceStopped), so each side's load must follow its own store (Dekker's), which a
+		// store and a later load to another word do not on x64.
+		_ = __Raw.atomicExchange(svc, offset: serviceHandleOffset, value: next)
 		giveEndWatches(svc)
 		var parent = noServiceRecord
 		if (__Raw.loadAcquire(svc, offset: serviceChildrenOffset) and serviceParented) != 0 'parented'
