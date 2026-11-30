@@ -251,3 +251,37 @@ func TestConvertSpecHoistsAGroupedTryWhoseFailureReturnsPastAStream(t *testing.T
 		t.Errorf("the grouped try is not hoisted:\n%s", res.Text)
 	}
 }
+
+func TestConvertSpecHoistsTheExitsOfMatchArmsPastAStream(t *testing.T) {
+	in := "---\nfeature: demo\n---\n\n## Tests\n\n<!-- test: tls -->\n```maxon\nfunction reads(n Count) returns String\n\tvar stream = try TlsClient.connect(\"127.0.0.1\", port: 443) otherwise return \"refused\"\n\tfor i in 0 upto n 'rounds'\n\t\tmatch i 'i'\n\t\t\t0 then continue 'rounds'\n\t\t\t1 then return \"one {i}\"\n\t\t\tdefault then print(\"{i}\")\n\t\tend 'i'\n\tend 'rounds'\n\tstream.close()\n\treturn \"done\"\nend 'reads'\n\nfunction main() returns ExitCode\n\tprint(reads(3))\n\treturn 0\nend 'main'\n```\n```exitcode\n0\n```\n"
+	res := ConvertSpec("demo.md", in)
+	for _, want := range []string{
+		"\t\tvar armLeaves1 = false\n\t\tvar armLeaves2 = false\n\t\tvar armResult2 = \"\"\n\t\tmatch i 'i'\n",
+		"\t\t\t0 then armLeaves1 = true\n",
+		"\t\t\t1 then (armLeaves2, armResult2) = (true, \"one {i}\")\n",
+		"\t\tend 'i'\n\t\tif armLeaves1 then continue 'rounds'\n\t\tif armLeaves2 then return armResult2\n",
+	} {
+		if !strings.Contains(res.Text, want) {
+			t.Errorf("missing %q:\n%s", want, res.Text)
+		}
+	}
+	if strings.Contains(res.Text, "default then armLeaves") {
+		t.Errorf("an arm that does not leave was hoisted:\n%s", res.Text)
+	}
+}
+
+func TestConvertSpecLeavesTheArmsOfAFunctionWithoutASocket(t *testing.T) {
+	in := "---\nfeature: demo\n---\n\n## Tests\n\n<!-- test: tls -->\n```maxon\nfunction pick(n Count) returns String\n\tmatch n 'n'\n\t\t1 then return \"one\"\n\t\tdefault then return \"other\"\n\tend 'n'\nend 'pick'\n\nfunction main() returns ExitCode\n\t_ = try TlsClient.connect(\"127.0.0.1\", port: 443) otherwise return 2\n\tprint(pick(1))\n\treturn 0\nend 'main'\n```\n```exitcode\n0\n```\n"
+	res := ConvertSpec("demo.md", in)
+	if strings.Contains(res.Text, "armLeaves") {
+		t.Errorf("a match of a function that holds no socket was hoisted:\n%s", res.Text)
+	}
+}
+
+func TestConvertSpecLeavesTheArmsOfAnElseWhereTheIfLetsSocketIsNotHeld(t *testing.T) {
+	in := "---\nfeature: demo\n---\n\n## Tests\n\n<!-- test: tls -->\n```maxon\nfunction main() returns ExitCode\n\tif let client = try TcpClient.connect(\"nowhere.invalid\", port: 1) 'ok'\n\t\tclient.close()\n\t\treturn 1\n\tend 'ok' else (e) 'err'\n\t\tmatch e 'check'\n\t\t\tresolveFailed then return 0\n\t\t\tdefault panic(\"other\")\n\t\tend 'check'\n\tend 'err'\nend 'main'\n```\n```exitcode\n0\n```\n"
+	res := ConvertSpec("demo.md", in)
+	if strings.Contains(res.Text, "armLeaves") {
+		t.Errorf("the arms of an else where the if let's socket is not held were hoisted:\n%s", res.Text)
+	}
+}

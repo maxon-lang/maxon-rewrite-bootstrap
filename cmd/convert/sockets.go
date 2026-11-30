@@ -182,6 +182,7 @@ func rewriteSocketEndings(lines []sourceLine, expectsError bool) []sourceLine {
 			}
 		}
 	}
+	lines = hoistArmExits(lines, names)
 	tryBareCloses(lines, names)
 	lines = mutateSocketParameters(lines)
 	lines = cancelBeforeLentExits(lines, names)
@@ -731,4 +732,174 @@ func hoistInlineExits(lines []sourceLine) []sourceLine {
 		out = append(out, l)
 	}
 	return out
+}
+
+// hoistArmExits takes the exits out of the arms of a match in a function that holds a socket, so that the compiler's ending
+// fix can close the socket before each: an arm holds one statement, so a close cannot go before an arm's `return v`,
+// `continue` or `break` (README, "Linear values"). Each such arm sets a flag of its own instead, a return with a value
+// setting the flag and a result together, `(armLeaves1, armResult1) = (true, v)`, the flags declared before the match; after
+// the match, a single-line if for each leaves as the arm would have, `if armLeaves1 then return armResult1`, which the fix
+// makes a block that closes the socket first. Nothing between the match and those ifs runs, so the exits keep maxon's order.
+// A match whose function returns a type with no plain zero value here (String, a count, a bool) is left as it is.
+func hoistArmExits(lines []sourceLine, names []string) []sourceLine {
+	if len(names) == 0 {
+		return lines
+	}
+	var out []sourceLine
+	serial := 0
+	header := -1
+	for i := 0; i < len(lines); i++ {
+		l := lines[i]
+		if isCode(l) && funcKeywordIndex(l.code) >= 0 {
+			header = i
+		}
+		if !isCode(l) || len(l.code) < 3 || l.code[0].text != "match" || header < 0 || !holdsSocketBefore(lines, header, i, names) {
+			out = append(out, l)
+			continue
+		}
+		end := matchEndLine(lines, i)
+		if end < 0 {
+			out = append(out, l)
+			continue
+		}
+		zero, typed := zeroOfResult(lines[header].code)
+		type armExit struct {
+			flag, result string
+			exit         []token
+		}
+		var hoisted []armExit
+		arms := make([]sourceLine, 0, end-i-1)
+		for _, arm := range lines[i+1 : end] {
+			then := slices.IndexFunc(arm.code, func(t token) bool { return t.kind == tokIdent && t.text == "then" })
+			if !isCode(arm) || arm.indent != l.indent+"\t" || then < 0 || then+1 >= len(arm.code) {
+				arms = append(arms, arm)
+				continue
+			}
+			word := arm.code[then+1].text
+			valued := word == "return" && then+2 < len(arm.code)
+			if (word != "return" && word != "continue" && word != "break") || (valued && !typed) {
+				arms = append(arms, arm)
+				continue
+			}
+			serial++
+			e := armExit{flag: "armLeaves" + strconv.Itoa(serial), exit: arm.code[then+1:]}
+			lead := renderCode(arm.code[:then+1]) + " "
+			if valued {
+				e.result = "armResult" + strconv.Itoa(serial)
+				e.exit = []token{arm.code[then+1], {kind: tokIdent, text: e.result}}
+				arms = append(arms, written(arm.indent+lead+"("+e.flag+", "+e.result+") = (true, "+renderCode(arm.code[then+2:])+")", arm.origLine)...)
+			} else {
+				arms = append(arms, written(arm.indent+lead+e.flag+" = true", arm.origLine)...)
+			}
+			hoisted = append(hoisted, e)
+		}
+		if len(hoisted) == 0 {
+			out = append(out, l)
+			continue
+		}
+		for _, e := range hoisted {
+			out = append(out, written(l.indent+"var "+e.flag+" = false", l.origLine)...)
+			if e.result != "" {
+				out = append(out, written(l.indent+"var "+e.result+" = "+zero, l.origLine)...)
+			}
+		}
+		out = append(out, l)
+		out = append(out, arms...)
+		out = append(out, lines[end])
+		for _, e := range hoisted {
+			out = append(out, written(l.indent+"if "+e.flag+" then "+renderCode(e.exit), lines[end].origLine)...)
+		}
+		if leavesEveryWay(arms) {
+			out = append(out, written(l.indent+`panic("unreachable: every arm of the match leaves")`, lines[end].origLine)...)
+		}
+		i = end
+	}
+	return out
+}
+
+// holdsSocketBefore is whether the function whose header is at header holds a socket at line at: a parameter of a socket type,
+// or a socket bound between the header and the line.
+func holdsSocketBefore(lines []sourceLine, header, at int, names []string) bool {
+	for _, p := range socketParameters(lines[header]) {
+		if slices.Contains(names, p) {
+			return true
+		}
+	}
+	depth := indentDepth(lines[at])
+	for k := header + 1; k < at; k++ {
+		l := lines[k]
+		if !isCode(l) {
+			continue
+		}
+		name, ifLet := socketDeclaration(l)
+		if name == "" || !slices.Contains(names, name) || indentDepth(l) > depth {
+			continue
+		}
+		// An if let binds its socket for its then block alone, which the match must be inside.
+		if ifLet && (indentDepth(l) == depth || slices.ContainsFunc(lines[k+1:at], func(m sourceLine) bool {
+			return isCode(m) && indentDepth(m) == indentDepth(l) && m.code[0].text == "end"
+		})) {
+			continue
+		}
+		// A socket bound in a block that ended before the match is not held there.
+		if slices.ContainsFunc(lines[k+1:at], func(m sourceLine) bool { return isCode(m) && indentDepth(m) < indentDepth(l) }) {
+			continue
+		}
+		return true
+	}
+	return false
+}
+
+// matchEndLine is the line of the `end` of the match at line at, at the match's indentation, or -1.
+func matchEndLine(lines []sourceLine, at int) int {
+	for k := at + 1; k < len(lines); k++ {
+		l := lines[k]
+		if !isCode(l) {
+			continue
+		}
+		if len(l.indent) <= len(lines[at].indent) {
+			if l.indent == lines[at].indent && l.code[0].text == "end" {
+				return k
+			}
+			return -1
+		}
+	}
+	return -1
+}
+
+// zeroOfResult is a value of the type a function header returns, which a result set in an arm starts at, and whether the
+// type has one: "" for a String, `0 as Count` for a count or an exit code (a var may not start from a bare number), false for
+// a bool.
+func zeroOfResult(code []token) (string, bool) {
+	texts := codeTexts(code)
+	r := slices.Index(texts, "returns")
+	if r < 0 || r+1 >= len(texts) || (r+2 < len(texts) && texts[r+2] != "throws") {
+		return "", false
+	}
+	switch texts[r+1] {
+	case "String":
+		return `""`, true
+	case "Count", "ExitCode", "Int":
+		return "0 as " + texts[r+1], true
+	case "bool":
+		return "false", true
+	}
+	return "", false
+}
+
+// leavesEveryWay is whether every arm of a match, after hoistArmExits, sets a flag of a hoisted exit or ends in a panic or a
+// throw, so that the code after the match's ifs is reached by none, as the end of a match whose arms all leave is not.
+func leavesEveryWay(arms []sourceLine) bool {
+	for _, arm := range arms {
+		if !isCode(arm) {
+			continue
+		}
+		texts := codeTexts(arm.code)
+		then := slices.Index(texts, "then")
+		hoisted := then >= 0 && then+1 < len(texts) && (strings.HasPrefix(texts[then+1], "armLeaves") || (texts[then+1] == "(" && then+2 < len(texts) && strings.HasPrefix(texts[then+2], "armLeaves")))
+		if !hoisted && !slices.Contains(texts, "panic") && !slices.Contains(texts, "throws") && !(then >= 0 && then+1 < len(texts) && (texts[then+1] == "throw" || texts[then+1] == "return" || texts[then+1] == "continue" || texts[then+1] == "break")) {
+			return false
+		}
+	}
+	return true
 }
