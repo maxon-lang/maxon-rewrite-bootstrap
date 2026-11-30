@@ -1455,6 +1455,9 @@ let macosModeSocket = 49152 as Count
 // macosModeCharacter is S_IFCHR: a character device, a terminal among them.
 let macosModeCharacter = 8192 as Count
 
+// macosModeFifo is S_IFIFO: a FIFO, whose reads do not wait on the event queue and are made non-blocking.
+let macosModeFifo = 4096 as Count
+
 // macosModeOwnerWrite is S_IWUSR: a file without it is the read-only one of FileInfo.
 let macosModeOwnerWrite = 128 as Count
 
@@ -1478,6 +1481,15 @@ let macosFdCloexec = 1 as Count
 
 // macosOpenNonblock is O_NONBLOCK: a write that would wait writes what fits, or fails with EAGAIN.
 let macosOpenNonblock = 4 as Count
+
+// macosOpenAccessMask is O_ACCMODE: the bits of an fd's status flags that say whether it reads, writes or both.
+let macosOpenAccessMask = 3 as Count
+
+// macosOpenReadAccess is O_RDONLY: the access of an fd opened only to read.
+let macosOpenReadAccess = 0 as Count
+
+// macosPollIn is POLLIN: a struct pollfd's event of data to read.
+let macosPollIn = 1 as Count
 
 // macosFcntlSetNoSigpipe is F_SETNOSIGPIPE: a write to the fd whose reader has closed it fails with EPIPE and sends no SIGPIPE.
 let macosFcntlSetNoSigpipe = 73 as Count

@@ -1,7 +1,7 @@
 // A read of a FIFO that waits while its writer is still open, and whose writer then closes with nothing more written, ends
 // with 0. The writer writes, sleeps a fifth of a second and closes, so the second read waits every time before the close.
 // macOS gives a FIFO's reader no event for that close, of kqueue or of poll, so a read parked on the event queue waited for
-// good; there a FIFO's read blocks instead, and the close ends it.
+// good; there a FIFO's read waits in a bounded poll instead, and reads the end of the file within one of its timeouts.
 // unsupported-targets: x64-windows
 // native-only
 //> read: 4 then 0: ping
