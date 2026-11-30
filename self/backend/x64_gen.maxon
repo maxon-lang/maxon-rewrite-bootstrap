@@ -109,21 +109,11 @@ end 'conditionBits'
 
 function emitRex(mutates code ByteArray, wide bool, regField X64Register, indexField X64Register, rmField X64Register, force bool)
 	var rex = rexBase as Byte
-	if wide 'wide'
-		rex = rex or rexWide
-	end 'wide'
-	if isExtended(regField) 'reg'
-		rex = rex or rexReg
-	end 'reg'
-	if isExtended(indexField) 'index'
-		rex = rex or rexIndex
-	end 'index'
-	if isExtended(rmField) 'rm'
-		rex = rex or rexRm
-	end 'rm'
-	if force or rex != rexBase 'needed'
-		code.push(rex)
-	end 'needed'
+	if wide then rex = rex or rexWide
+	if isExtended(regField) then rex = rex or rexReg
+	if isExtended(indexField) then rex = rex or rexIndex
+	if isExtended(rmField) then rex = rex or rexRm
+	if force or rex != rexBase then code.push(rex)
 end 'emitRex'
 
 function writeModRmReg(mutates code ByteArray, regBits Low3, rm X64Register)
@@ -136,9 +126,7 @@ end 'writeModRmRip'
 
 // A base whose low bits are those of rsp is written with a SIB byte that names no index.
 function writeSib(mutates code ByteArray, rm Low3)
-	if rm == rspLowBits 'sib'
-		code.push(sibRsp)
-	end 'sib'
+	if rm == rspLowBits then code.push(sibRsp)
 end 'writeSib'
 
 // The displacement is the shortest of none, a byte and a doubleword, and a base whose low bits are those of rbp has
@@ -164,9 +152,7 @@ end 'writeMem'
 // shortest writeMem would give the base. An index with the number of rsp means none, and rsp holds the stack, so it is
 // never an index.
 function writeMemIndex(mutates code ByteArray, regBits Low3, base X64Register, index X64Register, scaleBits ScaleBits, disp Imm32)
-	if index == X64Register.rsp 'stack'
-		panic("backend: rsp is the index of a memory operand")
-	end 'stack'
+	if index == X64Register.rsp then panic("backend: rsp is the index of a memory operand")
 	let rm = regLow3(base)
 	let regField = regBits * regFieldScale
 	let sib = scaleBits * sibScaleField + regLow3(index) * sibIndexField + rm
@@ -229,9 +215,7 @@ end 'lastField32'
 // The relative target of a branch whose 32-bit field is at offset at, which counts from the end of the field.
 export function rel32To(at Count, target Count) returns Imm32
 	let after = try at + rel32Bytes otherwise panic("a field is past the end of memory")
-	if target >= after 'forward'
-		return try target - after otherwise panic("a branch reaches past 2 GiB")
-	end 'forward'
+	if target >= after then return try target - after otherwise panic("a branch reaches past 2 GiB")
 	let back = try (after - target) as FullRangeInt otherwise panic("a branch reaches past 2 GiB")
 	return try 0 - back otherwise panic("a branch reaches past 2 GiB")
 end 'rel32To'
@@ -1781,44 +1765,32 @@ end 'x64RegisterOf'
 
 // chooseAddRegImm is the first of AddRegImm8, AddRegImm32 whose immediate holds the value.
 export function chooseAddRegImm(imm Imm32) returns X64Form
-	if imm >= imm8Min and imm <= imm8Max 'addRegImm8'
-		return X64Form.addRegImm8
-	end 'addRegImm8'
+	if imm >= imm8Min and imm <= imm8Max then return X64Form.addRegImm8
 	return X64Form.addRegImm32
 end 'chooseAddRegImm'
 
 // chooseAndRegImm is the first of AndRegImm8, AndRegImm32 whose immediate holds the value.
 export function chooseAndRegImm(imm Imm32) returns X64Form
-	if imm >= imm8Min and imm <= imm8Max 'andRegImm8'
-		return X64Form.andRegImm8
-	end 'andRegImm8'
+	if imm >= imm8Min and imm <= imm8Max then return X64Form.andRegImm8
 	return X64Form.andRegImm32
 end 'chooseAndRegImm'
 
 // chooseSubRegImm is the first of SubRegImm8, SubRegImm32 whose immediate holds the value.
 export function chooseSubRegImm(imm Imm32) returns X64Form
-	if imm >= imm8Min and imm <= imm8Max 'subRegImm8'
-		return X64Form.subRegImm8
-	end 'subRegImm8'
+	if imm >= imm8Min and imm <= imm8Max then return X64Form.subRegImm8
 	return X64Form.subRegImm32
 end 'chooseSubRegImm'
 
 // chooseCmpRegImm is the first of CmpRegImm8, CmpRegImm32 whose immediate holds the value.
 export function chooseCmpRegImm(imm Imm32) returns X64Form
-	if imm >= imm8Min and imm <= imm8Max 'cmpRegImm8'
-		return X64Form.cmpRegImm8
-	end 'cmpRegImm8'
+	if imm >= imm8Min and imm <= imm8Max then return X64Form.cmpRegImm8
 	return X64Form.cmpRegImm32
 end 'chooseCmpRegImm'
 
 // chooseMovRegImm is the first of MovRegImm32, MovRegImm32Signed, MovRegImm64 whose immediate holds the value.
 export function chooseMovRegImm(imm FullRangeInt) returns X64Form
-	if imm >= 0 and imm <= imm32UMax 'movRegImm32'
-		return X64Form.movRegImm32
-	end 'movRegImm32'
-	if imm >= imm32Min and imm <= imm32Max 'movRegImm32Signed'
-		return X64Form.movRegImm32Signed
-	end 'movRegImm32Signed'
+	if imm >= 0 and imm <= imm32UMax then return X64Form.movRegImm32
+	if imm >= imm32Min and imm <= imm32Max then return X64Form.movRegImm32Signed
 	return X64Form.movRegImm64
 end 'chooseMovRegImm'
 

@@ -749,267 +749,93 @@ end 'Intrinsic'
 
 // intrinsicRuntimeOnly is whether only the runtime module may call the intrinsic (E3152).
 export function intrinsicRuntimeOnly(op Intrinsic) returns bool
-	if op == Intrinsic.intrRawLoad8 'intrRawLoad8'
-		return true
-	end 'intrRawLoad8'
-	if op == Intrinsic.intrRawLoad16 'intrRawLoad16'
-		return true
-	end 'intrRawLoad16'
-	if op == Intrinsic.intrRawLoad32 'intrRawLoad32'
-		return true
-	end 'intrRawLoad32'
-	if op == Intrinsic.intrRawLoad64 'intrRawLoad64'
-		return true
-	end 'intrRawLoad64'
-	if op == Intrinsic.intrRawStore8 'intrRawStore8'
-		return true
-	end 'intrRawStore8'
-	if op == Intrinsic.intrRawStore16 'intrRawStore16'
-		return true
-	end 'intrRawStore16'
-	if op == Intrinsic.intrRawStore32 'intrRawStore32'
-		return true
-	end 'intrRawStore32'
-	if op == Intrinsic.intrRawStore64 'intrRawStore64'
-		return true
-	end 'intrRawStore64'
-	if op == Intrinsic.intrRawLoadAcquire 'intrRawLoadAcquire'
-		return true
-	end 'intrRawLoadAcquire'
-	if op == Intrinsic.intrRawStoreRelease 'intrRawStoreRelease'
-		return true
-	end 'intrRawStoreRelease'
-	if op == Intrinsic.intrRawWrappingAdd 'intrRawWrappingAdd'
-		return true
-	end 'intrRawWrappingAdd'
-	if op == Intrinsic.intrRawWrappingSub 'intrRawWrappingSub'
-		return true
-	end 'intrRawWrappingSub'
-	if op == Intrinsic.intrRawMulHigh 'intrRawMulHigh'
-		return true
-	end 'intrRawMulHigh'
-	if op == Intrinsic.intrRawAddressOf 'intrRawAddressOf'
-		return true
-	end 'intrRawAddressOf'
-	if op == Intrinsic.intrRawStringBytes 'intrRawStringBytes'
-		return true
-	end 'intrRawStringBytes'
-	if op == Intrinsic.intrRawStringLength 'intrRawStringLength'
-		return true
-	end 'intrRawStringLength'
-	if op == Intrinsic.intrRawStringAscii 'intrRawStringAscii'
-		return true
-	end 'intrRawStringAscii'
-	if op == Intrinsic.intrRawStringRoom 'intrRawStringRoom'
-		return true
-	end 'intrRawStringRoom'
-	if op == Intrinsic.intrRawFreeStringRoom 'intrRawFreeStringRoom'
-		return true
-	end 'intrRawFreeStringRoom'
-	if op == Intrinsic.intrRawStringOf 'intrRawStringOf'
-		return true
-	end 'intrRawStringOf'
-	if op == Intrinsic.intrRawStringSize 'intrRawStringSize'
-		return true
-	end 'intrRawStringSize'
-	if op == Intrinsic.intrRawStoreString 'intrRawStoreString'
-		return true
-	end 'intrRawStoreString'
-	if op == Intrinsic.intrRawStringBytesAt 'intrRawStringBytesAt'
-		return true
-	end 'intrRawStringBytesAt'
-	if op == Intrinsic.intrRawStringLengthAt 'intrRawStringLengthAt'
-		return true
-	end 'intrRawStringLengthAt'
-	if op == Intrinsic.intrRawStringFirstWord 'intrRawStringFirstWord'
-		return true
-	end 'intrRawStringFirstWord'
-	if op == Intrinsic.intrRawStringSecondWord 'intrRawStringSecondWord'
-		return true
-	end 'intrRawStringSecondWord'
-	if op == Intrinsic.intrRawStringOfWords 'intrRawStringOfWords'
-		return true
-	end 'intrRawStringOfWords'
-	if op == Intrinsic.intrRawVectorLoad 'intrRawVectorLoad'
-		return true
-	end 'intrRawVectorLoad'
-	if op == Intrinsic.intrRawVectorStore 'intrRawVectorStore'
-		return true
-	end 'intrRawVectorStore'
-	if op == Intrinsic.intrRawVectorZero 'intrRawVectorZero'
-		return true
-	end 'intrRawVectorZero'
-	if op == Intrinsic.intrRawVectorOfWords 'intrRawVectorOfWords'
-		return true
-	end 'intrRawVectorOfWords'
-	if op == Intrinsic.intrRawVectorWord 'intrRawVectorWord'
-		return true
-	end 'intrRawVectorWord'
-	if op == Intrinsic.intrRawVectorXor 'intrRawVectorXor'
-		return true
-	end 'intrRawVectorXor'
-	if op == Intrinsic.intrRawVectorAnd 'intrRawVectorAnd'
-		return true
-	end 'intrRawVectorAnd'
-	if op == Intrinsic.intrRawVectorOr 'intrRawVectorOr'
-		return true
-	end 'intrRawVectorOr'
-	if op == Intrinsic.intrRawVectorAddLanes32 'intrRawVectorAddLanes32'
-		return true
-	end 'intrRawVectorAddLanes32'
-	if op == Intrinsic.intrRawVectorShuffleBytes 'intrRawVectorShuffleBytes'
-		return true
-	end 'intrRawVectorShuffleBytes'
-	if op == Intrinsic.intrRawVectorShiftBytesUp 'intrRawVectorShiftBytesUp'
-		return true
-	end 'intrRawVectorShiftBytesUp'
-	if op == Intrinsic.intrRawVectorShiftBytesDown 'intrRawVectorShiftBytesDown'
-		return true
-	end 'intrRawVectorShiftBytesDown'
-	if op == Intrinsic.intrRawVectorShiftLanesLeft 'intrRawVectorShiftLanesLeft'
-		return true
-	end 'intrRawVectorShiftLanesLeft'
-	if op == Intrinsic.intrRawVectorShiftLanesRight 'intrRawVectorShiftLanesRight'
-		return true
-	end 'intrRawVectorShiftLanesRight'
-	if op == Intrinsic.intrRawVectorShuffleDwords 'intrRawVectorShuffleDwords'
-		return true
-	end 'intrRawVectorShuffleDwords'
-	if op == Intrinsic.intrRawVectorAlignBytes 'intrRawVectorAlignBytes'
-		return true
-	end 'intrRawVectorAlignBytes'
-	if op == Intrinsic.intrRawVectorBlendWords 'intrRawVectorBlendWords'
-		return true
-	end 'intrRawVectorBlendWords'
-	if op == Intrinsic.intrRawVectorAesEncrypt 'intrRawVectorAesEncrypt'
-		return true
-	end 'intrRawVectorAesEncrypt'
-	if op == Intrinsic.intrRawVectorAesEncryptLast 'intrRawVectorAesEncryptLast'
-		return true
-	end 'intrRawVectorAesEncryptLast'
-	if op == Intrinsic.intrRawVectorAesDecrypt 'intrRawVectorAesDecrypt'
-		return true
-	end 'intrRawVectorAesDecrypt'
-	if op == Intrinsic.intrRawVectorAesDecryptLast 'intrRawVectorAesDecryptLast'
-		return true
-	end 'intrRawVectorAesDecryptLast'
-	if op == Intrinsic.intrRawVectorAesInverseMix 'intrRawVectorAesInverseMix'
-		return true
-	end 'intrRawVectorAesInverseMix'
-	if op == Intrinsic.intrRawVectorClmul 'intrRawVectorClmul'
-		return true
-	end 'intrRawVectorClmul'
-	if op == Intrinsic.intrRawVectorAese 'intrRawVectorAese'
-		return true
-	end 'intrRawVectorAese'
-	if op == Intrinsic.intrRawVectorAesd 'intrRawVectorAesd'
-		return true
-	end 'intrRawVectorAesd'
-	if op == Intrinsic.intrRawVectorAesmc 'intrRawVectorAesmc'
-		return true
-	end 'intrRawVectorAesmc'
-	if op == Intrinsic.intrRawVectorSha256Rounds2 'intrRawVectorSha256Rounds2'
-		return true
-	end 'intrRawVectorSha256Rounds2'
-	if op == Intrinsic.intrRawVectorSha256Message1 'intrRawVectorSha256Message1'
-		return true
-	end 'intrRawVectorSha256Message1'
-	if op == Intrinsic.intrRawVectorSha256Message2 'intrRawVectorSha256Message2'
-		return true
-	end 'intrRawVectorSha256Message2'
-	if op == Intrinsic.intrRawVectorSha256H 'intrRawVectorSha256H'
-		return true
-	end 'intrRawVectorSha256H'
-	if op == Intrinsic.intrRawVectorSha256H2 'intrRawVectorSha256H2'
-		return true
-	end 'intrRawVectorSha256H2'
-	if op == Intrinsic.intrRawVectorSha256Su0 'intrRawVectorSha256Su0'
-		return true
-	end 'intrRawVectorSha256Su0'
-	if op == Intrinsic.intrRawVectorSha256Su1 'intrRawVectorSha256Su1'
-		return true
-	end 'intrRawVectorSha256Su1'
-	if op == Intrinsic.intrRawCpuid 'intrRawCpuid'
-		return true
-	end 'intrRawCpuid'
-	if op == Intrinsic.intrRawCpuFeaturesAddress 'intrRawCpuFeaturesAddress'
-		return true
-	end 'intrRawCpuFeaturesAddress'
-	if op == Intrinsic.intrRawHeapAddress 'intrRawHeapAddress'
-		return true
-	end 'intrRawHeapAddress'
-	if op == Intrinsic.intrRawStdoutAddress 'intrRawStdoutAddress'
-		return true
-	end 'intrRawStdoutAddress'
-	if op == Intrinsic.intrRawStderrAddress 'intrRawStderrAddress'
-		return true
-	end 'intrRawStderrAddress'
-	if op == Intrinsic.intrRawAtomicAdd 'intrRawAtomicAdd'
-		return true
-	end 'intrRawAtomicAdd'
-	if op == Intrinsic.intrRawAtomicExchange 'intrRawAtomicExchange'
-		return true
-	end 'intrRawAtomicExchange'
-	if op == Intrinsic.intrRawCompareExchange 'intrRawCompareExchange'
-		return true
-	end 'intrRawCompareExchange'
-	if op == Intrinsic.intrRawSpinPause 'intrRawSpinPause'
-		return true
-	end 'intrRawSpinPause'
-	if op == Intrinsic.intrRawCopyBytes 'intrRawCopyBytes'
-		return true
-	end 'intrRawCopyBytes'
-	if op == Intrinsic.intrRawThreadContext 'intrRawThreadContext'
-		return true
-	end 'intrRawThreadContext'
-	if op == Intrinsic.intrRawCallCode 'intrRawCallCode'
-		return true
-	end 'intrRawCallCode'
-	if op == Intrinsic.intrRawThreadStartAddress 'intrRawThreadStartAddress'
-		return true
-	end 'intrRawThreadStartAddress'
-	if op == Intrinsic.intrRawStackSwitchAddress 'intrRawStackSwitchAddress'
-		return true
-	end 'intrRawStackSwitchAddress'
-	if op == Intrinsic.intrRawGreenStartAddress 'intrRawGreenStartAddress'
-		return true
-	end 'intrRawGreenStartAddress'
-	if op == Intrinsic.intrRawAsyncPreemptAddress 'intrRawAsyncPreemptAddress'
-		return true
-	end 'intrRawAsyncPreemptAddress'
-	if op == Intrinsic.intrRawPreemptibleCodeAddress 'intrRawPreemptibleCodeAddress'
-		return true
-	end 'intrRawPreemptibleCodeAddress'
-	if op == Intrinsic.intrRawCalleeStackDepth 'intrRawCalleeStackDepth'
-		return true
-	end 'intrRawCalleeStackDepth'
-	if op == Intrinsic.intrRawWipeStack 'intrRawWipeStack'
-		return true
-	end 'intrRawWipeStack'
-	if op == Intrinsic.intrRawStoreVectorRegisters 'intrRawStoreVectorRegisters'
-		return true
-	end 'intrRawStoreVectorRegisters'
-	if op == Intrinsic.intrRawCodeAddress 'intrRawCodeAddress'
-		return true
-	end 'intrRawCodeAddress'
-	if op == Intrinsic.intrRawCallHost 'intrRawCallHost'
-		return true
-	end 'intrRawCallHost'
-	if op == Intrinsic.intrRawCallImport 'intrRawCallImport'
-		return true
-	end 'intrRawCallImport'
-	if op == Intrinsic.intrRawSyscall 'intrRawSyscall'
-		return true
-	end 'intrRawSyscall'
-	if op == Intrinsic.intrRawProcessStartAddress 'intrRawProcessStartAddress'
-		return true
-	end 'intrRawProcessStartAddress'
-	if op == Intrinsic.intrRawPreemptHandlerAddress 'intrRawPreemptHandlerAddress'
-		return true
-	end 'intrRawPreemptHandlerAddress'
-	if op == Intrinsic.intrRawSignalReturnAddress 'intrRawSignalReturnAddress'
-		return true
-	end 'intrRawSignalReturnAddress'
+	if op == Intrinsic.intrRawLoad8 then return true
+	if op == Intrinsic.intrRawLoad16 then return true
+	if op == Intrinsic.intrRawLoad32 then return true
+	if op == Intrinsic.intrRawLoad64 then return true
+	if op == Intrinsic.intrRawStore8 then return true
+	if op == Intrinsic.intrRawStore16 then return true
+	if op == Intrinsic.intrRawStore32 then return true
+	if op == Intrinsic.intrRawStore64 then return true
+	if op == Intrinsic.intrRawLoadAcquire then return true
+	if op == Intrinsic.intrRawStoreRelease then return true
+	if op == Intrinsic.intrRawWrappingAdd then return true
+	if op == Intrinsic.intrRawWrappingSub then return true
+	if op == Intrinsic.intrRawMulHigh then return true
+	if op == Intrinsic.intrRawAddressOf then return true
+	if op == Intrinsic.intrRawStringBytes then return true
+	if op == Intrinsic.intrRawStringLength then return true
+	if op == Intrinsic.intrRawStringAscii then return true
+	if op == Intrinsic.intrRawStringRoom then return true
+	if op == Intrinsic.intrRawFreeStringRoom then return true
+	if op == Intrinsic.intrRawStringOf then return true
+	if op == Intrinsic.intrRawStringSize then return true
+	if op == Intrinsic.intrRawStoreString then return true
+	if op == Intrinsic.intrRawStringBytesAt then return true
+	if op == Intrinsic.intrRawStringLengthAt then return true
+	if op == Intrinsic.intrRawStringFirstWord then return true
+	if op == Intrinsic.intrRawStringSecondWord then return true
+	if op == Intrinsic.intrRawStringOfWords then return true
+	if op == Intrinsic.intrRawVectorLoad then return true
+	if op == Intrinsic.intrRawVectorStore then return true
+	if op == Intrinsic.intrRawVectorZero then return true
+	if op == Intrinsic.intrRawVectorOfWords then return true
+	if op == Intrinsic.intrRawVectorWord then return true
+	if op == Intrinsic.intrRawVectorXor then return true
+	if op == Intrinsic.intrRawVectorAnd then return true
+	if op == Intrinsic.intrRawVectorOr then return true
+	if op == Intrinsic.intrRawVectorAddLanes32 then return true
+	if op == Intrinsic.intrRawVectorShuffleBytes then return true
+	if op == Intrinsic.intrRawVectorShiftBytesUp then return true
+	if op == Intrinsic.intrRawVectorShiftBytesDown then return true
+	if op == Intrinsic.intrRawVectorShiftLanesLeft then return true
+	if op == Intrinsic.intrRawVectorShiftLanesRight then return true
+	if op == Intrinsic.intrRawVectorShuffleDwords then return true
+	if op == Intrinsic.intrRawVectorAlignBytes then return true
+	if op == Intrinsic.intrRawVectorBlendWords then return true
+	if op == Intrinsic.intrRawVectorAesEncrypt then return true
+	if op == Intrinsic.intrRawVectorAesEncryptLast then return true
+	if op == Intrinsic.intrRawVectorAesDecrypt then return true
+	if op == Intrinsic.intrRawVectorAesDecryptLast then return true
+	if op == Intrinsic.intrRawVectorAesInverseMix then return true
+	if op == Intrinsic.intrRawVectorClmul then return true
+	if op == Intrinsic.intrRawVectorAese then return true
+	if op == Intrinsic.intrRawVectorAesd then return true
+	if op == Intrinsic.intrRawVectorAesmc then return true
+	if op == Intrinsic.intrRawVectorSha256Rounds2 then return true
+	if op == Intrinsic.intrRawVectorSha256Message1 then return true
+	if op == Intrinsic.intrRawVectorSha256Message2 then return true
+	if op == Intrinsic.intrRawVectorSha256H then return true
+	if op == Intrinsic.intrRawVectorSha256H2 then return true
+	if op == Intrinsic.intrRawVectorSha256Su0 then return true
+	if op == Intrinsic.intrRawVectorSha256Su1 then return true
+	if op == Intrinsic.intrRawCpuid then return true
+	if op == Intrinsic.intrRawCpuFeaturesAddress then return true
+	if op == Intrinsic.intrRawHeapAddress then return true
+	if op == Intrinsic.intrRawStdoutAddress then return true
+	if op == Intrinsic.intrRawStderrAddress then return true
+	if op == Intrinsic.intrRawAtomicAdd then return true
+	if op == Intrinsic.intrRawAtomicExchange then return true
+	if op == Intrinsic.intrRawCompareExchange then return true
+	if op == Intrinsic.intrRawSpinPause then return true
+	if op == Intrinsic.intrRawCopyBytes then return true
+	if op == Intrinsic.intrRawThreadContext then return true
+	if op == Intrinsic.intrRawCallCode then return true
+	if op == Intrinsic.intrRawThreadStartAddress then return true
+	if op == Intrinsic.intrRawStackSwitchAddress then return true
+	if op == Intrinsic.intrRawGreenStartAddress then return true
+	if op == Intrinsic.intrRawAsyncPreemptAddress then return true
+	if op == Intrinsic.intrRawPreemptibleCodeAddress then return true
+	if op == Intrinsic.intrRawCalleeStackDepth then return true
+	if op == Intrinsic.intrRawWipeStack then return true
+	if op == Intrinsic.intrRawStoreVectorRegisters then return true
+	if op == Intrinsic.intrRawCodeAddress then return true
+	if op == Intrinsic.intrRawCallHost then return true
+	if op == Intrinsic.intrRawCallImport then return true
+	if op == Intrinsic.intrRawSyscall then return true
+	if op == Intrinsic.intrRawProcessStartAddress then return true
+	if op == Intrinsic.intrRawPreemptHandlerAddress then return true
+	if op == Intrinsic.intrRawSignalReturnAddress then return true
 	return false
 end 'intrinsicRuntimeOnly'
 
@@ -2329,30 +2155,14 @@ end 'intrinsicMeasure'
 // provenTwin is the row that does what a built-in row does where the checker proved what the row requires, with no failure
 // exit, or none for a row that has no such twin.
 export function provenTwin(b Builtins, f FuncID) returns table.Option with FuncID
-	if f == b.arrayGetFunc 'arrayGet'
-		return table.Option.some(b.arrayGetProvenFunc)
-	end 'arrayGet'
-	if f == b.arraySetFunc 'arraySet'
-		return table.Option.some(b.arraySetProvenFunc)
-	end 'arraySet'
-	if f == b.arrayRemoveFunc 'arrayRemove'
-		return table.Option.some(b.arrayRemoveProvenFunc)
-	end 'arrayRemove'
-	if f == b.arrayPopFunc 'arrayPop'
-		return table.Option.some(b.arrayPopProvenFunc)
-	end 'arrayPop'
-	if f == b.arrayFirstFunc 'arrayFirst'
-		return table.Option.some(b.arrayFirstProvenFunc)
-	end 'arrayFirst'
-	if f == b.arrayLastFunc 'arrayLast'
-		return table.Option.some(b.arrayLastProvenFunc)
-	end 'arrayLast'
-	if f == b.fixedArrayGetFunc 'fixedArrayGet'
-		return table.Option.some(b.fixedArrayGetProvenFunc)
-	end 'fixedArrayGet'
-	if f == b.fixedArraySetFunc 'fixedArraySet'
-		return table.Option.some(b.fixedArraySetProvenFunc)
-	end 'fixedArraySet'
+	if f == b.arrayGetFunc then return table.Option.some(b.arrayGetProvenFunc)
+	if f == b.arraySetFunc then return table.Option.some(b.arraySetProvenFunc)
+	if f == b.arrayRemoveFunc then return table.Option.some(b.arrayRemoveProvenFunc)
+	if f == b.arrayPopFunc then return table.Option.some(b.arrayPopProvenFunc)
+	if f == b.arrayFirstFunc then return table.Option.some(b.arrayFirstProvenFunc)
+	if f == b.arrayLastFunc then return table.Option.some(b.arrayLastProvenFunc)
+	if f == b.fixedArrayGetFunc then return table.Option.some(b.fixedArrayGetProvenFunc)
+	if f == b.fixedArraySetFunc then return table.Option.some(b.fixedArraySetProvenFunc)
 	return table.Option.none
 end 'provenTwin'
 
@@ -2447,402 +2257,160 @@ end 'rawLibraryTypeSurface'
 // none for a function of any other owner.
 export function rawCallInstead(b Builtins, owner TypeID, name String) returns table.Option with String
 	if owner == b.builtinsTy 'rawBuiltins'
-		if name == "sleep" 'sleep'
-			return table.Option.some("sleep(milliseconds)")
-		end 'sleep'
-		if name == "serviceUnderLoad" 'serviceUnderLoad'
-			return table.Option.some("underLoad()")
-		end 'serviceUnderLoad'
-		if name == "serviceStop" 'serviceStop'
-			return table.Option.some("self.stop()")
-		end 'serviceStop'
-		if name == "serviceStopNow" 'serviceStopNow'
-			return table.Option.some("self.stopNow()")
-		end 'serviceStopNow'
-		if name == "serviceViewMark" 'serviceViewMark'
-			return table.Option.some("pending.shed(i) or pending.keep(i)")
-		end 'serviceViewMark'
-		if name == "serviceViewMarked" 'serviceViewMarked'
-			return table.Option.some("pending.isShed(i)")
-		end 'serviceViewMarked'
-		if name == "cpuCount" 'cpuCount'
-			return table.Option.some("Scheduler.machineCpuCount()")
-		end 'cpuCount'
-		if name == "currentProcessId" 'currentProcessId'
-			return table.Option.some("Process.id()")
-		end 'currentProcessId'
-		if name == "currentTimeNanos" 'currentTimeNanos'
-			return table.Option.some("Clock.nowNanos()")
-		end 'currentTimeNanos'
-		if name == "currentTimeMs" 'currentTimeMs'
-			return table.Option.some("Clock.nowMs()")
-		end 'currentTimeMs'
-		if name == "tickCountMs" 'tickCountMs'
-			return table.Option.some("Clock.osTickMs()")
-		end 'tickCountMs'
-		if name == "threadCpuTicks" 'threadCpuTicks'
-			return table.Option.some("Clock.threadCpuTicks()")
-		end 'threadCpuTicks'
-		if name == "currentUnixTimeSeconds" 'currentUnixTimeSeconds'
-			return table.Option.some("WallClock.nowUnixSeconds()")
-		end 'currentUnixTimeSeconds'
-		if name == "currentUnixTimeNanos" 'currentUnixTimeNanos'
-			return table.Option.some("WallClock.nowUnixNanos()")
-		end 'currentUnixTimeNanos'
-		if name == "httpDateInto" 'httpDateInto'
-			return table.Option.some("the Date field HttpServer states")
-		end 'httpDateInto'
-		if name == "readStdin" 'readStdin'
-			return table.Option.some("Console.stdin().readBytes(n)")
-		end 'readStdin'
-		if name == "osEnvironmentEntry" 'osEnvironmentEntry'
-			return table.Option.some("Process.currentEnvironmentEntries()")
-		end 'osEnvironmentEntry'
-		if name == "runProcess" 'runProcess'
-			return table.Option.some("Subprocess.run(executable, arguments: arguments)")
-		end 'runProcess'
-		if name == "processIsAlive" 'processIsAlive'
-			return table.Option.some("Process.isAlive(pid)")
-		end 'processIsAlive'
-		if name == "processNamespace" 'processNamespace'
-			return table.Option.some("Process.namespace()")
-		end 'processNamespace'
-		if name == "processEndDescendants" 'processEndDescendants'
-			return table.Option.some("Process.endDescendants()")
-		end 'processEndDescendants'
-		if name == "executablePath" 'executablePath'
-			return table.Option.some("Process.executablePath()")
-		end 'executablePath'
-		if name == "subprocessSpawn" 'subprocessSpawn'
-			return table.Option.some("Subprocess.run or a Configuration's run()")
-		end 'subprocessSpawn'
-		if name == "subprocessDetach" 'subprocessDetach'
-			return table.Option.some("Subprocess.run or a Configuration's run()")
-		end 'subprocessDetach'
-		if name == "subprocessGetPid" 'subprocessGetPid'
-			return table.Option.some("Subprocess.run or a Configuration's run()")
-		end 'subprocessGetPid'
-		if name == "subprocessWaitCollect" 'subprocessWaitCollect'
-			return table.Option.some("Subprocess.run or a Configuration's run()")
-		end 'subprocessWaitCollect'
+		if name == "sleep" then return table.Option.some("sleep(milliseconds)")
+		if name == "serviceUnderLoad" then return table.Option.some("underLoad()")
+		if name == "serviceStop" then return table.Option.some("self.stop()")
+		if name == "serviceStopNow" then return table.Option.some("self.stopNow()")
+		if name == "serviceViewMark" then return table.Option.some("pending.shed(i) or pending.keep(i)")
+		if name == "serviceViewMarked" then return table.Option.some("pending.isShed(i)")
+		if name == "cpuCount" then return table.Option.some("Scheduler.machineCpuCount()")
+		if name == "currentProcessId" then return table.Option.some("Process.id()")
+		if name == "currentTimeNanos" then return table.Option.some("Clock.nowNanos()")
+		if name == "currentTimeMs" then return table.Option.some("Clock.nowMs()")
+		if name == "tickCountMs" then return table.Option.some("Clock.osTickMs()")
+		if name == "threadCpuTicks" then return table.Option.some("Clock.threadCpuTicks()")
+		if name == "currentUnixTimeSeconds" then return table.Option.some("WallClock.nowUnixSeconds()")
+		if name == "currentUnixTimeNanos" then return table.Option.some("WallClock.nowUnixNanos()")
+		if name == "httpDateInto" then return table.Option.some("the Date field HttpServer states")
+		if name == "readStdin" then return table.Option.some("Console.stdin().readBytes(n)")
+		if name == "osEnvironmentEntry" then return table.Option.some("Process.currentEnvironmentEntries()")
+		if name == "runProcess" then return table.Option.some("Subprocess.run(executable, arguments: arguments)")
+		if name == "processIsAlive" then return table.Option.some("Process.isAlive(pid)")
+		if name == "processNamespace" then return table.Option.some("Process.namespace()")
+		if name == "processEndDescendants" then return table.Option.some("Process.endDescendants()")
+		if name == "executablePath" then return table.Option.some("Process.executablePath()")
+		if name == "subprocessSpawn" then return table.Option.some("Subprocess.run or a Configuration's run()")
+		if name == "subprocessDetach" then return table.Option.some("Subprocess.run or a Configuration's run()")
+		if name == "subprocessGetPid" then return table.Option.some("Subprocess.run or a Configuration's run()")
+		if name == "subprocessWaitCollect" then return table.Option.some("Subprocess.run or a Configuration's run()")
 		if name == "subprocessResultStatusKind" 'subprocessResultStatusKind'
 			return table.Option.some("Subprocess.run or a Configuration's run()")
 		end 'subprocessResultStatusKind'
 		if name == "subprocessResultStatusCode" 'subprocessResultStatusCode'
 			return table.Option.some("Subprocess.run or a Configuration's run()")
 		end 'subprocessResultStatusCode'
-		if name == "subprocessResultStdout" 'subprocessResultStdout'
-			return table.Option.some("Subprocess.run or a Configuration's run()")
-		end 'subprocessResultStdout'
-		if name == "subprocessResultStderr" 'subprocessResultStderr'
-			return table.Option.some("Subprocess.run or a Configuration's run()")
-		end 'subprocessResultStderr'
+		if name == "subprocessResultStdout" then return table.Option.some("Subprocess.run or a Configuration's run()")
+		if name == "subprocessResultStderr" then return table.Option.some("Subprocess.run or a Configuration's run()")
 		if name == "subprocessResultDurationMs" 'subprocessResultDurationMs'
 			return table.Option.some("Subprocess.run or a Configuration's run()")
 		end 'subprocessResultDurationMs'
-		if name == "subprocessResultRelease" 'subprocessResultRelease'
-			return table.Option.some("Subprocess.run or a Configuration's run()")
-		end 'subprocessResultRelease'
-		if name == "subprocessReleaseHandle" 'subprocessReleaseHandle'
-			return table.Option.some("Subprocess.run or a Configuration's run()")
-		end 'subprocessReleaseHandle'
-		if name == "subprocessEndTree" 'subprocessEndTree'
-			return table.Option.some("Subprocess.run or a Configuration's run()")
-		end 'subprocessEndTree'
-		if name == "subprocessSpawnStreaming" 'subprocessSpawnStreaming'
-			return table.Option.some("StreamingSubprocess")
-		end 'subprocessSpawnStreaming'
-		if name == "subprocessReadAvailable" 'subprocessReadAvailable'
-			return table.Option.some("StreamingSubprocess")
-		end 'subprocessReadAvailable'
-		if name == "subprocessStdoutState" 'subprocessStdoutState'
-			return table.Option.some("StreamingSubprocess")
-		end 'subprocessStdoutState'
-		if name == "subprocessStderrState" 'subprocessStderrState'
-			return table.Option.some("StreamingSubprocess")
-		end 'subprocessStderrState'
-		if name == "subprocessWriteStdinAll" 'subprocessWriteStdinAll'
-			return table.Option.some("StreamingSubprocess")
-		end 'subprocessWriteStdinAll'
-		if name == "subprocessWriteStdinBytes" 'subprocessWriteStdinBytes'
-			return table.Option.some("StreamingSubprocess")
-		end 'subprocessWriteStdinBytes'
-		if name == "subprocessQueueStdin" 'subprocessQueueStdin'
-			return table.Option.some("StreamingSubprocess")
-		end 'subprocessQueueStdin'
-		if name == "subprocessPushStdin" 'subprocessPushStdin'
-			return table.Option.some("StreamingSubprocess")
-		end 'subprocessPushStdin'
-		if name == "subprocessAwaitStdinWritable" 'subprocessAwaitStdinWritable'
-			return table.Option.some("StreamingSubprocess")
-		end 'subprocessAwaitStdinWritable'
-		if name == "subprocessCloseStdin" 'subprocessCloseStdin'
-			return table.Option.some("StreamingSubprocess")
-		end 'subprocessCloseStdin'
-		if name == "subprocessWaitExit" 'subprocessWaitExit'
-			return table.Option.some("StreamingSubprocess")
-		end 'subprocessWaitExit'
-		if name == "subprocessPollExit" 'subprocessPollExit'
-			return table.Option.some("StreamingSubprocess")
-		end 'subprocessPollExit'
-		if name == "subprocessExitSignal" 'subprocessExitSignal'
-			return table.Option.some("StreamingSubprocess")
-		end 'subprocessExitSignal'
-		if name == "subprocessLastErrorCode" 'subprocessLastErrorCode'
-			return table.Option.some("Subprocess.run or a Configuration's run()")
-		end 'subprocessLastErrorCode'
+		if name == "subprocessResultRelease" then return table.Option.some("Subprocess.run or a Configuration's run()")
+		if name == "subprocessReleaseHandle" then return table.Option.some("Subprocess.run or a Configuration's run()")
+		if name == "subprocessEndTree" then return table.Option.some("Subprocess.run or a Configuration's run()")
+		if name == "subprocessSpawnStreaming" then return table.Option.some("StreamingSubprocess")
+		if name == "subprocessReadAvailable" then return table.Option.some("StreamingSubprocess")
+		if name == "subprocessStdoutState" then return table.Option.some("StreamingSubprocess")
+		if name == "subprocessStderrState" then return table.Option.some("StreamingSubprocess")
+		if name == "subprocessWriteStdinAll" then return table.Option.some("StreamingSubprocess")
+		if name == "subprocessWriteStdinBytes" then return table.Option.some("StreamingSubprocess")
+		if name == "subprocessQueueStdin" then return table.Option.some("StreamingSubprocess")
+		if name == "subprocessPushStdin" then return table.Option.some("StreamingSubprocess")
+		if name == "subprocessAwaitStdinWritable" then return table.Option.some("StreamingSubprocess")
+		if name == "subprocessCloseStdin" then return table.Option.some("StreamingSubprocess")
+		if name == "subprocessWaitExit" then return table.Option.some("StreamingSubprocess")
+		if name == "subprocessPollExit" then return table.Option.some("StreamingSubprocess")
+		if name == "subprocessExitSignal" then return table.Option.some("StreamingSubprocess")
+		if name == "subprocessLastErrorCode" then return table.Option.some("Subprocess.run or a Configuration's run()")
 		if name == "subprocessLastErrorMessage" 'subprocessLastErrorMessage'
 			return table.Option.some("Subprocess.run or a Configuration's run()")
 		end 'subprocessLastErrorMessage'
-		if name == "subprocessResolveOnPath" 'subprocessResolveOnPath'
-			return table.Option.some("Subprocess.run or a Configuration's run()")
-		end 'subprocessResolveOnPath'
+		if name == "subprocessResolveOnPath" then return table.Option.some("Subprocess.run or a Configuration's run()")
 		if name == "runWithInput" 'runWithInput'
 			return table.Option.some("a Configuration whose standardInput is InputSource.bytes(text)")
 		end 'runWithInput'
-		if name == "stdoutWantsAnsiColor" 'stdoutWantsAnsiColor'
-			return table.Option.some("Console.stdoutWantsColor()")
-		end 'stdoutWantsAnsiColor'
-		if name == "endChildrenWithProcess" 'endChildrenWithProcess'
-			return table.Option.some("a deadline on the child's Subprocess.run")
-		end 'endChildrenWithProcess'
-		if name == "floatToBits" 'floatToBits'
-			return table.Option.some("the float's own operations")
-		end 'floatToBits'
-		if name == "fillRandom" 'fillRandom'
-			return table.Option.some("Random.bytes(count)")
-		end 'fillRandom'
-		if name == "bitsToFloat" 'bitsToFloat'
-			return table.Option.some("the float's own operations")
-		end 'bitsToFloat'
-		if name == "ucdByteAt" 'ucdByteAt'
-			return table.Option.some("unicodeGeneralCategory(cp)")
-		end 'ucdByteAt'
-		if name == "ucdI64At" 'ucdI64At'
-			return table.Option.some("unicodeGeneralCategory(cp)")
-		end 'ucdI64At'
-		if name == "trailingZeros" 'trailingZeros'
-			return table.Option.some("a loop over the word's bits")
-		end 'trailingZeros'
-		if name == "mulHigh" 'mulHigh'
-			return table.Option.some("a product of the words' 32-bit halves")
-		end 'mulHigh'
+		if name == "stdoutWantsAnsiColor" then return table.Option.some("Console.stdoutWantsColor()")
+		if name == "endChildrenWithProcess" then return table.Option.some("a deadline on the child's Subprocess.run")
+		if name == "floatToBits" then return table.Option.some("the float's own operations")
+		if name == "fillRandom" then return table.Option.some("Random.bytes(count)")
+		if name == "bitsToFloat" then return table.Option.some("the float's own operations")
+		if name == "ucdByteAt" then return table.Option.some("unicodeGeneralCategory(cp)")
+		if name == "ucdI64At" then return table.Option.some("unicodeGeneralCategory(cp)")
+		if name == "trailingZeros" then return table.Option.some("a loop over the word's bits")
+		if name == "mulHigh" then return table.Option.some("a product of the words' 32-bit halves")
 		if name == "addWithCarry" 'addWithCarry'
 			return table.Option.some("a sum of the words and its carry by the bits of the operands")
 		end 'addWithCarry'
-		if name == "addCarryOut" 'addCarryOut'
-			return table.Option.some("the carry of a sum by the bits of the operands")
-		end 'addCarryOut'
+		if name == "addCarryOut" then return table.Option.some("the carry of a sum by the bits of the operands")
 		if name == "subtractWithBorrow" 'subtractWithBorrow'
 			return table.Option.some("a difference of the words and its borrow by the bits of the operands")
 		end 'subtractWithBorrow'
 		if name == "subtractBorrowOut" 'subtractBorrowOut'
 			return table.Option.some("the borrow of a difference by the bits of the operands")
 		end 'subtractBorrowOut'
-		if name == "cpuHasAes" 'cpuHasAes'
-			return table.Option.some("Aes.create(key)")
-		end 'cpuHasAes'
-		if name == "aesExpandKey" 'aesExpandKey'
-			return table.Option.some("Aes.create(key)")
-		end 'aesExpandKey'
-		if name == "aesEncryptBlock" 'aesEncryptBlock'
-			return table.Option.some("an Aes's encryptBlock(block)")
-		end 'aesEncryptBlock'
-		if name == "aesDecryptBlock" 'aesDecryptBlock'
-			return table.Option.some("an Aes's decryptBlock(block)")
-		end 'aesDecryptBlock'
-		if name == "aesCtrXor" 'aesCtrXor'
-			return table.Option.some("an Aes's xorKeyStream(nonce, counter, data)")
-		end 'aesCtrXor'
-		if name == "aesGcmInit" 'aesGcmInit'
-			return table.Option.some("AesGcm.create(key)")
-		end 'aesGcmInit'
-		if name == "aesGcmSeal" 'aesGcmSeal'
-			return table.Option.some("an AesGcm's seal(nonce, plaintext, additionalData)")
-		end 'aesGcmSeal'
-		if name == "aesGcmOpen" 'aesGcmOpen'
-			return table.Option.some("an AesGcm's open(nonce, sealed, additionalData)")
-		end 'aesGcmOpen'
-		if name == "cpuHasSha" 'cpuHasSha'
-			return table.Option.some("Digest.create(algorithm)")
-		end 'cpuHasSha'
-		if name == "sha256Blocks" 'sha256Blocks'
-			return table.Option.some("a Digest's update(bytes)")
-		end 'sha256Blocks'
-		if name == "mmAllocTotal" 'mmAllocTotal'
-			return table.Option.some("HeapStats.allocationsMade()")
-		end 'mmAllocTotal'
-		if name == "mmAllocLive" 'mmAllocLive'
-			return table.Option.some("HeapStats.allocationsLive()")
-		end 'mmAllocLive'
-		if name == "mmAllocBytes" 'mmAllocBytes'
-			return table.Option.some("HeapStats.bytesAllocated()")
-		end 'mmAllocBytes'
-		if name == "mmAllocTotalByTag" 'mmAllocTotalByTag'
-			return table.Option.some("HeapStats.allocationsTagged(tag)")
-		end 'mmAllocTotalByTag'
-		if name == "mmAllocBytesByTag" 'mmAllocBytesByTag'
-			return table.Option.some("HeapStats.bytesTagged(tag)")
-		end 'mmAllocBytesByTag'
-		if name == "threadAllocTotal" 'threadAllocTotal'
-			return table.Option.some("HeapStats.threadAllocations()")
-		end 'threadAllocTotal'
-		if name == "threadFreeTotal" 'threadFreeTotal'
-			return table.Option.some("HeapStats.threadFrees()")
-		end 'threadFreeTotal'
-		if name == "threadAllocBytes" 'threadAllocBytes'
-			return table.Option.some("HeapStats.threadBytes()")
-		end 'threadAllocBytes'
-		if name == "processAllocTotal" 'processAllocTotal'
-			return table.Option.some("HeapStats.processAllocations()")
-		end 'processAllocTotal'
-		if name == "processFreeTotal" 'processFreeTotal'
-			return table.Option.some("HeapStats.processFrees()")
-		end 'processFreeTotal'
-		if name == "processAllocBytes" 'processAllocBytes'
-			return table.Option.some("HeapStats.processBytes()")
-		end 'processAllocBytes'
-		if name == "scavengeMemory" 'scavengeMemory'
-			return table.Option.some("HeapStats.scavenge()")
-		end 'scavengeMemory'
-		if name == "hashSeed" 'hashSeed'
-			return table.Option.some("Hasher.create()")
-		end 'hashSeed'
-		if name == "drawHashSeed" 'drawHashSeed'
-			return table.Option.some("HashSeed.random()")
-		end 'drawHashSeed'
-		if name == "hashWord" 'hashWord'
-			return table.Option.some("a Hasher's combine(value)")
-		end 'hashWord'
-		if name == "hashBytes" 'hashBytes'
-			return table.Option.some("a Hasher's combineBytes(bytes)")
-		end 'hashBytes'
-		if name == "hashBytes" 'hashBytes'
-			return table.Option.some("a Hasher's combineBytes(bytes)")
-		end 'hashBytes'
-		if name == "hashCharacter" 'hashCharacter'
-			return table.Option.some("the character's hash()")
-		end 'hashCharacter'
-		if name == "readBigEndian" 'readBigEndian'
-			return table.Option.some("readOrderedWord")
-		end 'readBigEndian'
-		if name == "readLittleEndian" 'readLittleEndian'
-			return table.Option.some("readOrderedWord")
-		end 'readLittleEndian'
-		if name == "appendBigEndian" 'appendBigEndian'
-			return table.Option.some("appendOrderedWord")
-		end 'appendBigEndian'
-		if name == "appendLittleEndian" 'appendLittleEndian'
-			return table.Option.some("appendOrderedWord")
-		end 'appendLittleEndian'
-		if name == "fileOpenRead" 'fileOpenRead'
-			return table.Option.some("File")
-		end 'fileOpenRead'
-		if name == "fileOpenWrite" 'fileOpenWrite'
-			return table.Option.some("File")
-		end 'fileOpenWrite'
-		if name == "fileOpenWriteExecutable" 'fileOpenWriteExecutable'
-			return table.Option.some("File")
-		end 'fileOpenWriteExecutable'
-		if name == "fileOpenCreateNew" 'fileOpenCreateNew'
-			return table.Option.some("File")
-		end 'fileOpenCreateNew'
-		if name == "fileReadAppending" 'fileReadAppending'
-			return table.Option.some("File")
-		end 'fileReadAppending'
-		if name == "fileWrite" 'fileWrite'
-			return table.Option.some("File")
-		end 'fileWrite'
-		if name == "fileSync" 'fileSync'
-			return table.Option.some("File")
-		end 'fileSync'
-		if name == "fileSize" 'fileSize'
-			return table.Option.some("File")
-		end 'fileSize'
-		if name == "filePosition" 'filePosition'
-			return table.Option.some("File")
-		end 'filePosition'
-		if name == "fileClose" 'fileClose'
-			return table.Option.some("File")
-		end 'fileClose'
-		if name == "directoryResolve" 'directoryResolve'
-			return table.Option.some("FilePath")
-		end 'directoryResolve'
-		if name == "socketListen" 'socketListen'
-			return table.Option.some("TcpListener.bind(host, port)")
-		end 'socketListen'
-		if name == "socketBoundPort" 'socketBoundPort'
-			return table.Option.some("a TcpListener's port()")
-		end 'socketBoundPort'
-		if name == "socketAccept" 'socketAccept'
-			return table.Option.some("a TcpListener's accept()")
-		end 'socketAccept'
-		if name == "socketConnect" 'socketConnect'
-			return table.Option.some("TcpClient.connect(host, port)")
-		end 'socketConnect'
-		if name == "socketReadAppending" 'socketReadAppending'
-			return table.Option.some("a TcpClient's readSome(most)")
-		end 'socketReadAppending'
-		if name == "socketSendFrom" 'socketSendFrom'
-			return table.Option.some("a TcpClient's send(data)")
-		end 'socketSendFrom'
-		if name == "socketSendPair" 'socketSendPair'
-			return table.Option.some("a TcpClient's sendPair(head, body)")
-		end 'socketSendPair'
-		if name == "socketSendFile" 'socketSendFile'
-			return table.Option.some("a TcpClient's sendFile(file)")
-		end 'socketSendFile'
-		if name == "socketSetReadDeadline" 'socketSetReadDeadline'
-			return table.Option.some("a TcpClient's setReadDeadline(milliseconds)")
-		end 'socketSetReadDeadline'
+		if name == "cpuHasAes" then return table.Option.some("Aes.create(key)")
+		if name == "aesExpandKey" then return table.Option.some("Aes.create(key)")
+		if name == "aesEncryptBlock" then return table.Option.some("an Aes's encryptBlock(block)")
+		if name == "aesDecryptBlock" then return table.Option.some("an Aes's decryptBlock(block)")
+		if name == "aesCtrXor" then return table.Option.some("an Aes's xorKeyStream(nonce, counter, data)")
+		if name == "aesGcmInit" then return table.Option.some("AesGcm.create(key)")
+		if name == "aesGcmSeal" then return table.Option.some("an AesGcm's seal(nonce, plaintext, additionalData)")
+		if name == "aesGcmOpen" then return table.Option.some("an AesGcm's open(nonce, sealed, additionalData)")
+		if name == "cpuHasSha" then return table.Option.some("Digest.create(algorithm)")
+		if name == "sha256Blocks" then return table.Option.some("a Digest's update(bytes)")
+		if name == "mmAllocTotal" then return table.Option.some("HeapStats.allocationsMade()")
+		if name == "mmAllocLive" then return table.Option.some("HeapStats.allocationsLive()")
+		if name == "mmAllocBytes" then return table.Option.some("HeapStats.bytesAllocated()")
+		if name == "mmAllocTotalByTag" then return table.Option.some("HeapStats.allocationsTagged(tag)")
+		if name == "mmAllocBytesByTag" then return table.Option.some("HeapStats.bytesTagged(tag)")
+		if name == "threadAllocTotal" then return table.Option.some("HeapStats.threadAllocations()")
+		if name == "threadFreeTotal" then return table.Option.some("HeapStats.threadFrees()")
+		if name == "threadAllocBytes" then return table.Option.some("HeapStats.threadBytes()")
+		if name == "processAllocTotal" then return table.Option.some("HeapStats.processAllocations()")
+		if name == "processFreeTotal" then return table.Option.some("HeapStats.processFrees()")
+		if name == "processAllocBytes" then return table.Option.some("HeapStats.processBytes()")
+		if name == "scavengeMemory" then return table.Option.some("HeapStats.scavenge()")
+		if name == "hashSeed" then return table.Option.some("Hasher.create()")
+		if name == "drawHashSeed" then return table.Option.some("HashSeed.random()")
+		if name == "hashWord" then return table.Option.some("a Hasher's combine(value)")
+		if name == "hashBytes" then return table.Option.some("a Hasher's combineBytes(bytes)")
+		if name == "hashBytes" then return table.Option.some("a Hasher's combineBytes(bytes)")
+		if name == "hashCharacter" then return table.Option.some("the character's hash()")
+		if name == "readBigEndian" then return table.Option.some("readOrderedWord")
+		if name == "readLittleEndian" then return table.Option.some("readOrderedWord")
+		if name == "appendBigEndian" then return table.Option.some("appendOrderedWord")
+		if name == "appendLittleEndian" then return table.Option.some("appendOrderedWord")
+		if name == "fileOpenRead" then return table.Option.some("File")
+		if name == "fileOpenWrite" then return table.Option.some("File")
+		if name == "fileOpenWriteExecutable" then return table.Option.some("File")
+		if name == "fileOpenCreateNew" then return table.Option.some("File")
+		if name == "fileReadAppending" then return table.Option.some("File")
+		if name == "fileWrite" then return table.Option.some("File")
+		if name == "fileSync" then return table.Option.some("File")
+		if name == "fileSize" then return table.Option.some("File")
+		if name == "filePosition" then return table.Option.some("File")
+		if name == "fileClose" then return table.Option.some("File")
+		if name == "directoryResolve" then return table.Option.some("FilePath")
+		if name == "socketListen" then return table.Option.some("TcpListener.bind(host, port)")
+		if name == "socketBoundPort" then return table.Option.some("a TcpListener's port()")
+		if name == "socketAccept" then return table.Option.some("a TcpListener's accept()")
+		if name == "socketConnect" then return table.Option.some("TcpClient.connect(host, port)")
+		if name == "socketReadAppending" then return table.Option.some("a TcpClient's readSome(most)")
+		if name == "socketSendFrom" then return table.Option.some("a TcpClient's send(data)")
+		if name == "socketSendPair" then return table.Option.some("a TcpClient's sendPair(head, body)")
+		if name == "socketSendFile" then return table.Option.some("a TcpClient's sendFile(file)")
+		if name == "socketSetReadDeadline" then return table.Option.some("a TcpClient's setReadDeadline(milliseconds)")
 		if name == "socketSetWriteDeadline" 'socketSetWriteDeadline'
 			return table.Option.some("a TcpClient's setWriteDeadline(milliseconds)")
 		end 'socketSetWriteDeadline'
-		if name == "socketSetKeepAlive" 'socketSetKeepAlive'
-			return table.Option.some("a TcpClient's setKeepAlivePeriod(milliseconds)")
-		end 'socketSetKeepAlive'
-		if name == "socketTimedOut" 'socketTimedOut'
-			return table.Option.some("the NetworkError a TcpClient throws")
-		end 'socketTimedOut'
-		if name == "socketShutdownWrite" 'socketShutdownWrite'
-			return table.Option.some("a TcpClient's shutdownWrite()")
-		end 'socketShutdownWrite'
-		if name == "socketClose" 'socketClose'
-			return table.Option.some("a TcpClient's close()")
-		end 'socketClose'
-		if name == "postedCancel" 'postedCancel'
-			return table.Option.some("a PostedMessage's cancel()")
-		end 'postedCancel'
-		if name == "timerNew" 'timerNew'
-			return table.Option.some("services.Timer.notifyAfter(ms, message: m)")
-		end 'timerNew'
+		if name == "socketSetKeepAlive" then return table.Option.some("a TcpClient's setKeepAlivePeriod(milliseconds)")
+		if name == "socketTimedOut" then return table.Option.some("the NetworkError a TcpClient throws")
+		if name == "socketShutdownWrite" then return table.Option.some("a TcpClient's shutdownWrite()")
+		if name == "socketClose" then return table.Option.some("a TcpClient's close()")
+		if name == "postedCancel" then return table.Option.some("a PostedMessage's cancel()")
+		if name == "timerNew" then return table.Option.some("services.Timer.notifyAfter(ms, message: m)")
 		if name == "timerRearm" 'timerRearm'
 			return table.Option.some("a Timer's rearm(ms, message: m) or a Ticker's reset(period, message: m)")
 		end 'timerRearm'
-		if name == "timerNext" 'timerNext'
-			return table.Option.some("a Ticker's next(message: m)")
-		end 'timerNext'
-		if name == "timerReset" 'timerReset'
-			return table.Option.some("a Timer's reset(ms)")
-		end 'timerReset'
-		if name == "timerCancel" 'timerCancel'
-			return table.Option.some("a Timer's or a Ticker's cancel()")
-		end 'timerCancel'
+		if name == "timerNext" then return table.Option.some("a Ticker's next(message: m)")
+		if name == "timerReset" then return table.Option.some("a Timer's reset(ms)")
+		if name == "timerCancel" then return table.Option.some("a Timer's or a Ticker's cancel()")
 		if name == "socketNotify" 'socketNotify'
 			return table.Option.some("a TcpClient's notifyReadable(message) or a TcpListener's notifyAcceptable(message)")
 		end 'socketNotify'
-		if name == "socketTryRead" 'socketTryRead'
-			return table.Option.some("a TcpClient's readAvailable(most)")
-		end 'socketTryRead'
-		if name == "socketTrySend" 'socketTrySend'
-			return table.Option.some("a TcpClient's trySend(data)")
-		end 'socketTrySend'
-		if name == "socketTryAccept" 'socketTryAccept'
-			return table.Option.some("a TcpListener's tryAccept()")
-		end 'socketTryAccept'
-		if name == "socketResolve" 'socketResolve'
-			return table.Option.some("TcpClient.connect(host, port)")
-		end 'socketResolve'
+		if name == "socketTryRead" then return table.Option.some("a TcpClient's readAvailable(most)")
+		if name == "socketTrySend" then return table.Option.some("a TcpClient's trySend(data)")
+		if name == "socketTryAccept" then return table.Option.some("a TcpListener's tryAccept()")
+		if name == "socketResolve" then return table.Option.some("TcpClient.connect(host, port)")
 		panic("'{name}' is no static function of __Builtins")
 	end 'rawBuiltins'
 	return table.Option.none

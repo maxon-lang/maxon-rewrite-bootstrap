@@ -1,13 +1,12 @@
-package main
+// Package lineif writes Maxon's block ifs that the single-line form says the same in that form (README, "The subset"), by
+// the rule that `minimaxon rewrite --single-line-if` follows (self/syntax/lineif.maxon), over text in fmt's layout, where
+// an if is three lines of a known shape. cmd/convert and the generators that write Maxon put their output through it.
+package lineif
 
 import (
 	"strings"
 	"unicode/utf8"
 )
-
-// The single-line if (README, "The subset"): a converted source file writes in that form every block if that says the same
-// in it, by the rule that `minimaxon rewrite --single-line-if` follows (self/syntax/lineif.maxon), here over the text that
-// fmt laid out, where an if is three lines of a known shape.
 
 const (
 	// lineIfWidth and tabColumns are lineif.maxon's: the widest a single-line if is written, with a tab of its indent
@@ -20,10 +19,10 @@ const (
 // block try is `try` and its label, which an expression's `try` never has after it.
 var lineIfRefused = []string{"let ", "var ", "@", "if ", "while ", "for ", "parallel ", "match ", "when ", "try '"}
 
-// writeLineIfs is text with every block if that the single-line form says the same written in it: an if with no else whose
+// Write is text with every block if that the single-line form says the same written in it: an if with no else whose
 // block is one statement that the form takes, laid out as its header, the statement on one line and its end, with no
 // comment on those lines, no break or continue in it that names its label, and a single-line form at most lineIfWidth wide.
-func writeLineIfs(text string) string {
+func Write(text string) string {
 	lines := strings.SplitAfter(text, "\n")
 	out := make([]string, 0, len(lines))
 	for i := 0; i < len(lines); i++ {
@@ -112,4 +111,12 @@ func hasComment(code string) bool {
 		}
 	}
 	return false
+}
+
+// Code is a generated file's code as Write leaves it when the file at path is Maxon, and as it is otherwise.
+func Code(path string, code []byte) []byte {
+	if !strings.HasSuffix(path, ".maxon") {
+		return code
+	}
+	return []byte(Write(string(code)))
 }

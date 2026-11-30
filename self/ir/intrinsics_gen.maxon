@@ -2,84 +2,52 @@
 
 // intrinsicCall lowers a call of a built-in whose receiver and arguments are lowered.
 export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, op ast.Intrinsic, c CallSite, recv Reg, args RegList) returns Reg
-	if op == ast.Intrinsic.intrArrayCreate 'intrArrayCreate'
-		return lowerArrayCreate(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrArrayCreate'
+	if op == ast.Intrinsic.intrArrayCreate then return lowerArrayCreate(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrArrayCreateZeroed 'intrArrayCreateZeroed'
 		return lowerArrayCreateZeroed(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayCreateZeroed'
 	if op == ast.Intrinsic.intrArrayFromMemory 'intrArrayFromMemory'
 		return lowerArrayFromMemory(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayFromMemory'
-	if op == ast.Intrinsic.intrArrayFilled 'intrArrayFilled'
-		return lowerArrayFilled(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrArrayFilled'
-	if op == ast.Intrinsic.intrArrayCount 'intrArrayCount'
-		return lowerArrayCount(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrArrayCount'
-	if op == ast.Intrinsic.intrArrayIsEmpty 'intrArrayIsEmpty'
-		return lowerArrayIsEmpty(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrArrayIsEmpty'
+	if op == ast.Intrinsic.intrArrayFilled then return lowerArrayFilled(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrArrayCount then return lowerArrayCount(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrArrayIsEmpty then return lowerArrayIsEmpty(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrArrayCapacity 'intrArrayCapacity'
 		return lowerArrayCapacity(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayCapacity'
-	if op == ast.Intrinsic.intrArrayGet 'intrArrayGet'
-		return lowerArrayGet(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrArrayGet'
+	if op == ast.Intrinsic.intrArrayGet then return lowerArrayGet(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrArrayGetProven 'intrArrayGetProven'
 		return lowerArrayGetProven(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayGetProven'
-	if op == ast.Intrinsic.intrArraySet 'intrArraySet'
-		return lowerArraySet(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrArraySet'
+	if op == ast.Intrinsic.intrArraySet then return lowerArraySet(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrArraySetProven 'intrArraySetProven'
 		return lowerArraySetProven(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArraySetProven'
-	if op == ast.Intrinsic.intrArrayPush 'intrArrayPush'
-		return lowerArrayPush(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrArrayPush'
-	if op == ast.Intrinsic.intrArrayAppend 'intrArrayAppend'
-		return lowerArrayAppend(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrArrayAppend'
-	if op == ast.Intrinsic.intrArrayInsert 'intrArrayInsert'
-		return lowerArrayInsert(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrArrayInsert'
-	if op == ast.Intrinsic.intrArrayRemove 'intrArrayRemove'
-		return lowerArrayRemove(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrArrayRemove'
+	if op == ast.Intrinsic.intrArrayPush then return lowerArrayPush(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrArrayAppend then return lowerArrayAppend(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrArrayInsert then return lowerArrayInsert(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrArrayRemove then return lowerArrayRemove(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrArrayRemoveProven 'intrArrayRemoveProven'
 		return lowerArrayRemoveProven(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayRemoveProven'
-	if op == ast.Intrinsic.intrArrayPop 'intrArrayPop'
-		return lowerArrayPop(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrArrayPop'
+	if op == ast.Intrinsic.intrArrayPop then return lowerArrayPop(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrArrayPopProven 'intrArrayPopProven'
 		return lowerArrayPopProven(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayPopProven'
 	if op == ast.Intrinsic.intrArrayDropEmpty 'intrArrayDropEmpty'
 		return lowerArrayDropEmpty(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayDropEmpty'
-	if op == ast.Intrinsic.intrArrayClear 'intrArrayClear'
-		return lowerArrayClear(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrArrayClear'
+	if op == ast.Intrinsic.intrArrayClear then return lowerArrayClear(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrArrayTruncate 'intrArrayTruncate'
 		return lowerArrayTruncate(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayTruncate'
-	if op == ast.Intrinsic.intrArrayReserve 'intrArrayReserve'
-		return lowerArrayReserve(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrArrayReserve'
-	if op == ast.Intrinsic.intrArrayResize 'intrArrayResize'
-		return lowerArrayResize(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrArrayResize'
-	if op == ast.Intrinsic.intrArraySlice 'intrArraySlice'
-		return lowerArraySlice(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrArraySlice'
+	if op == ast.Intrinsic.intrArrayReserve then return lowerArrayReserve(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrArrayResize then return lowerArrayResize(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrArraySlice then return lowerArraySlice(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrArrayGrowFilled 'intrArrayGrowFilled'
 		return lowerArrayGrowFilled(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayGrowFilled'
-	if op == ast.Intrinsic.intrArrayRefill 'intrArrayRefill'
-		return lowerArrayRefill(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrArrayRefill'
+	if op == ast.Intrinsic.intrArrayRefill then return lowerArrayRefill(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrArrayHashesAsStorage 'intrArrayHashesAsStorage'
 		return lowerArrayHashesAsStorage(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayHashesAsStorage'
@@ -92,18 +60,12 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrArrayContainsSequence 'intrArrayContainsSequence'
 		return lowerArrayContainsSequence(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayContainsSequence'
-	if op == ast.Intrinsic.intrArrayEquals 'intrArrayEquals'
-		return lowerArrayEquals(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrArrayEquals'
-	if op == ast.Intrinsic.intrArrayFirst 'intrArrayFirst'
-		return lowerArrayFirst(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrArrayFirst'
+	if op == ast.Intrinsic.intrArrayEquals then return lowerArrayEquals(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrArrayFirst then return lowerArrayFirst(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrArrayFirstProven 'intrArrayFirstProven'
 		return lowerArrayFirstProven(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayFirstProven'
-	if op == ast.Intrinsic.intrArrayLast 'intrArrayLast'
-		return lowerArrayLast(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrArrayLast'
+	if op == ast.Intrinsic.intrArrayLast then return lowerArrayLast(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrArrayLastProven 'intrArrayLastProven'
 		return lowerArrayLastProven(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayLastProven'
@@ -125,9 +87,7 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrArrayLendSlot 'intrArrayLendSlot'
 		return lowerArrayLendSlot(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayLendSlot'
-	if op == ast.Intrinsic.intrCursorCreate 'intrCursorCreate'
-		return lowerCursorCreate(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrCursorCreate'
+	if op == ast.Intrinsic.intrCursorCreate then return lowerCursorCreate(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrSlotArrayDropEmpty 'intrSlotArrayDropEmpty'
 		return lowerSlotArrayDropEmpty(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrSlotArrayDropEmpty'
@@ -155,27 +115,19 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrManagedMemoryCreate 'intrManagedMemoryCreate'
 		return lowerManagedMemoryCreate(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrManagedMemoryCreate'
-	if op == ast.Intrinsic.intrArraySwap 'intrArraySwap'
-		return lowerArraySwap(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrArraySwap'
+	if op == ast.Intrinsic.intrArraySwap then return lowerArraySwap(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrCursorCurrent 'intrCursorCurrent'
 		return lowerCursorCurrent(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrCursorCurrent'
-	if op == ast.Intrinsic.intrCursorIndex 'intrCursorIndex'
-		return lowerCursorIndex(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrCursorIndex'
+	if op == ast.Intrinsic.intrCursorIndex then return lowerCursorIndex(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrCursorAdvance 'intrCursorAdvance'
 		return lowerCursorAdvance(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrCursorAdvance'
 	if op == ast.Intrinsic.intrCursorRetreat 'intrCursorRetreat'
 		return lowerCursorRetreat(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrCursorRetreat'
-	if op == ast.Intrinsic.intrCursorSeek 'intrCursorSeek'
-		return lowerCursorSeek(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrCursorSeek'
-	if op == ast.Intrinsic.intrCursorPeek 'intrCursorPeek'
-		return lowerCursorPeek(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrCursorPeek'
+	if op == ast.Intrinsic.intrCursorSeek then return lowerCursorSeek(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrCursorPeek then return lowerCursorPeek(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrStringCursorCreate 'intrStringCursorCreate'
 		return lowerStringCursorCreate(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrStringCursorCreate'
@@ -185,27 +137,17 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrStringCursorAdvance 'intrStringCursorAdvance'
 		return lowerStringCursorAdvance(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrStringCursorAdvance'
-	if op == ast.Intrinsic.intrGroupsCreate 'intrGroupsCreate'
-		return lowerGroupsCreate(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrGroupsCreate'
-	if op == ast.Intrinsic.intrGroupsCount 'intrGroupsCount'
-		return lowerGroupsCount(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrGroupsCount'
+	if op == ast.Intrinsic.intrGroupsCreate then return lowerGroupsCreate(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrGroupsCount then return lowerGroupsCount(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrGroupsControl 'intrGroupsControl'
 		return lowerGroupsControl(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrGroupsControl'
 	if op == ast.Intrinsic.intrGroupsSetControl 'intrGroupsSetControl'
 		return lowerGroupsSetControl(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrGroupsSetControl'
-	if op == ast.Intrinsic.intrGroupsFirst 'intrGroupsFirst'
-		return lowerGroupsFirst(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrGroupsFirst'
-	if op == ast.Intrinsic.intrGroupsSecond 'intrGroupsSecond'
-		return lowerGroupsSecond(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrGroupsSecond'
-	if op == ast.Intrinsic.intrGroupsPut 'intrGroupsPut'
-		return lowerGroupsPut(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrGroupsPut'
+	if op == ast.Intrinsic.intrGroupsFirst then return lowerGroupsFirst(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrGroupsSecond then return lowerGroupsSecond(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrGroupsPut then return lowerGroupsPut(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrGroupsSetSecond 'intrGroupsSetSecond'
 		return lowerGroupsSetSecond(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrGroupsSetSecond'
@@ -215,45 +157,31 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrGroupsTakeSecond 'intrGroupsTakeSecond'
 		return lowerGroupsTakeSecond(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrGroupsTakeSecond'
-	if op == ast.Intrinsic.intrGroupsClear 'intrGroupsClear'
-		return lowerGroupsClear(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrGroupsClear'
+	if op == ast.Intrinsic.intrGroupsClear then return lowerGroupsClear(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrSlotKeyFromWord 'intrSlotKeyFromWord'
 		return lowerSlotKeyFromWord(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrSlotKeyFromWord'
-	if op == ast.Intrinsic.intrSlotKeyWord 'intrSlotKeyWord'
-		return lowerSlotKeyWord(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrSlotKeyWord'
+	if op == ast.Intrinsic.intrSlotKeyWord then return lowerSlotKeyWord(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrStringByteLength 'intrStringByteLength'
 		return lowerStringByteLength(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrStringByteLength'
-	if op == ast.Intrinsic.intrStringByteAt 'intrStringByteAt'
-		return lowerStringByteAt(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrStringByteAt'
+	if op == ast.Intrinsic.intrStringByteAt then return lowerStringByteAt(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrStringSliceBytes 'intrStringSliceBytes'
 		return lowerStringSliceBytes(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrStringSliceBytes'
 	if op == ast.Intrinsic.intrStringToByteArray 'intrStringToByteArray'
 		return lowerStringToByteArray(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrStringToByteArray'
-	if op == ast.Intrinsic.intrStringFrom 'intrStringFrom'
-		return lowerStringFrom(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrStringFrom'
-	if op == ast.Intrinsic.intrStringCStr 'intrStringCStr'
-		return lowerStringCStr(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrStringCStr'
+	if op == ast.Intrinsic.intrStringFrom then return lowerStringFrom(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrStringCStr then return lowerStringCStr(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrStringFromCString 'intrStringFromCString'
 		return lowerStringFromCString(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrStringFromCString'
-	if op == ast.Intrinsic.intrStringBytes 'intrStringBytes'
-		return lowerStringBytes(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrStringBytes'
+	if op == ast.Intrinsic.intrStringBytes then return lowerStringBytes(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrStringCodepoints 'intrStringCodepoints'
 		return lowerStringCodepoints(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrStringCodepoints'
-	if op == ast.Intrinsic.intrStringUtf16 'intrStringUtf16'
-		return lowerStringUtf16(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrStringUtf16'
+	if op == ast.Intrinsic.intrStringUtf16 then return lowerStringUtf16(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrByteViewCreateIterator 'intrByteViewCreateIterator'
 		return lowerByteViewCreateIterator(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrByteViewCreateIterator'
@@ -299,12 +227,8 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrStringHasSingleByteGraphemes 'intrStringHasSingleByteGraphemes'
 		return lowerStringHasSingleByteGraphemes(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrStringHasSingleByteGraphemes'
-	if op == ast.Intrinsic.intrStringEquals 'intrStringEquals'
-		return lowerStringEquals(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrStringEquals'
-	if op == ast.Intrinsic.intrStringCount 'intrStringCount'
-		return lowerStringCount(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrStringCount'
+	if op == ast.Intrinsic.intrStringEquals then return lowerStringEquals(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrStringCount then return lowerStringCount(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrStringContains 'intrStringContains'
 		return lowerStringContains(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrStringContains'
@@ -329,9 +253,7 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrStringEndIndex 'intrStringEndIndex'
 		return lowerStringEndIndex(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrStringEndIndex'
-	if op == ast.Intrinsic.intrStringSlice 'intrStringSlice'
-		return lowerStringSlice(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrStringSlice'
+	if op == ast.Intrinsic.intrStringSlice then return lowerStringSlice(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrStringSliceLength 'intrStringSliceLength'
 		return lowerStringSliceLength(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrStringSliceLength'
@@ -371,9 +293,7 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrCharacterFromCodepoint 'intrCharacterFromCodepoint'
 		return lowerCharacterFromCodepoint(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrCharacterFromCodepoint'
-	if op == ast.Intrinsic.intrStringCharAt 'intrStringCharAt'
-		return lowerStringCharAt(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrStringCharAt'
+	if op == ast.Intrinsic.intrStringCharAt then return lowerStringCharAt(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrStringContainsCharacter 'intrStringContainsCharacter'
 		return lowerStringContainsCharacter(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrStringContainsCharacter'
@@ -383,45 +303,19 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrStringIndexBytePos 'intrStringIndexBytePos'
 		return lowerStringIndexBytePos(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrStringIndexBytePos'
-	if op == ast.Intrinsic.intrFreeze 'intrFreeze'
-		return lowerFreeze(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrFreeze'
-	if op == ast.Intrinsic.intrShare 'intrShare'
-		return lowerShare(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrShare'
-	if op == ast.Intrinsic.intrThaw 'intrThaw'
-		return lowerThaw(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrThaw'
-	if op == ast.Intrinsic.intrCown 'intrCown'
-		return lowerCown(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrCown'
-	if op == ast.Intrinsic.intrFloatTrunc 'intrFloatTrunc'
-		return lowerFloatTrunc(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrFloatTrunc'
-	if op == ast.Intrinsic.intrFloatRound 'intrFloatRound'
-		return lowerFloatRound(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrFloatRound'
-	if op == ast.Intrinsic.intrFloatFloor 'intrFloatFloor'
-		return lowerFloatFloor(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrFloatFloor'
-	if op == ast.Intrinsic.intrFloatCeil 'intrFloatCeil'
-		return lowerFloatCeil(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrFloatCeil'
-	if op == ast.Intrinsic.intrFloatSqrt 'intrFloatSqrt'
-		return lowerFloatSqrt(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrFloatSqrt'
-	if op == ast.Intrinsic.intrFloatAbs 'intrFloatAbs'
-		return lowerFloatAbs(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrFloatAbs'
-	if op == ast.Intrinsic.intrFloatMin 'intrFloatMin'
-		return lowerFloatMin(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrFloatMin'
-	if op == ast.Intrinsic.intrFloatMax 'intrFloatMax'
-		return lowerFloatMax(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrFloatMax'
-	if op == ast.Intrinsic.intrExchange 'intrExchange'
-		return lowerExchange(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrExchange'
+	if op == ast.Intrinsic.intrFreeze then return lowerFreeze(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrShare then return lowerShare(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrThaw then return lowerThaw(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrCown then return lowerCown(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrFloatTrunc then return lowerFloatTrunc(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrFloatRound then return lowerFloatRound(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrFloatFloor then return lowerFloatFloor(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrFloatCeil then return lowerFloatCeil(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrFloatSqrt then return lowerFloatSqrt(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrFloatAbs then return lowerFloatAbs(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrFloatMin then return lowerFloatMin(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrFloatMax then return lowerFloatMax(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrExchange then return lowerExchange(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrCommandLineArgs 'intrCommandLineArgs'
 		return lowerCommandLineArgs(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrCommandLineArgs'
@@ -431,9 +325,7 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrProcessExecutablePath 'intrProcessExecutablePath'
 		return lowerProcessExecutablePath(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrProcessExecutablePath'
-	if op == ast.Intrinsic.intrProcessId 'intrProcessId'
-		return lowerProcessId(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrProcessId'
+	if op == ast.Intrinsic.intrProcessId then return lowerProcessId(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrProcessSetExitCode 'intrProcessSetExitCode'
 		return lowerProcessSetExitCode(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrProcessSetExitCode'
@@ -479,9 +371,7 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrServiceStopped 'intrServiceStopped'
 		return lowerServiceStopped(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrServiceStopped'
-	if op == ast.Intrinsic.intrServicePost 'intrServicePost'
-		return lowerServicePost(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrServicePost'
+	if op == ast.Intrinsic.intrServicePost then return lowerServicePost(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrServiceNotifyStopped 'intrServiceNotifyStopped'
 		return lowerServiceNotifyStopped(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrServiceNotifyStopped'
@@ -500,30 +390,20 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrPromiseCancel 'intrPromiseCancel'
 		return lowerPromiseCancel(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrPromiseCancel'
-	if op == ast.Intrinsic.intrReplyAnswer 'intrReplyAnswer'
-		return lowerReplyAnswer(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrReplyAnswer'
-	if op == ast.Intrinsic.intrReplyLater 'intrReplyLater'
-		return lowerReplyLater(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrReplyLater'
+	if op == ast.Intrinsic.intrReplyAnswer then return lowerReplyAnswer(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrReplyLater then return lowerReplyLater(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrArrayAwaitAny 'intrArrayAwaitAny'
 		return lowerArrayAwaitAny(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayAwaitAny'
 	if op == ast.Intrinsic.intrPromiseIsComplete 'intrPromiseIsComplete'
 		return lowerPromiseIsComplete(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrPromiseIsComplete'
-	if op == ast.Intrinsic.intrFilePathFrom 'intrFilePathFrom'
-		return lowerFilePathFrom(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrFilePathFrom'
-	if op == ast.Intrinsic.intrFilePathInit 'intrFilePathInit'
-		return lowerFilePathInit(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrFilePathInit'
+	if op == ast.Intrinsic.intrFilePathFrom then return lowerFilePathFrom(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrFilePathInit then return lowerFilePathInit(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrFilePathToString 'intrFilePathToString'
 		return lowerFilePathToString(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrFilePathToString'
-	if op == ast.Intrinsic.intrFileReadText 'intrFileReadText'
-		return lowerFileReadText(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrFileReadText'
+	if op == ast.Intrinsic.intrFileReadText then return lowerFileReadText(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrFileReadBinary 'intrFileReadBinary'
 		return lowerFileReadBinary(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrFileReadBinary'
@@ -533,21 +413,13 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrFileWriteBinary 'intrFileWriteBinary'
 		return lowerFileWriteBinary(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrFileWriteBinary'
-	if op == ast.Intrinsic.intrFileRename 'intrFileRename'
-		return lowerFileRename(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrFileRename'
+	if op == ast.Intrinsic.intrFileRename then return lowerFileRename(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrFileRenameNew 'intrFileRenameNew'
 		return lowerFileRenameNew(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrFileRenameNew'
-	if op == ast.Intrinsic.intrFileDelete 'intrFileDelete'
-		return lowerFileDelete(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrFileDelete'
-	if op == ast.Intrinsic.intrFileExists 'intrFileExists'
-		return lowerFileExists(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrFileExists'
-	if op == ast.Intrinsic.intrFileInfo 'intrFileInfo'
-		return lowerFileInfo(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrFileInfo'
+	if op == ast.Intrinsic.intrFileDelete then return lowerFileDelete(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrFileExists then return lowerFileExists(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrFileInfo then return lowerFileInfo(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrDirectoryIsDirectory 'intrDirectoryIsDirectory'
 		return lowerDirectoryIsDirectory(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrDirectoryIsDirectory'
@@ -617,9 +489,7 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrCollectedOutputSucceeded 'intrCollectedOutputSucceeded'
 		return lowerCollectedOutputSucceeded(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrCollectedOutputSucceeded'
-	if op == ast.Intrinsic.intrSleep 'intrSleep'
-		return lowerSleep(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrSleep'
+	if op == ast.Intrinsic.intrSleep then return lowerSleep(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrServiceUnderLoad 'intrServiceUnderLoad'
 		return lowerServiceUnderLoad(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrServiceUnderLoad'
@@ -653,9 +523,7 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrClockHttpDateInto 'intrClockHttpDateInto'
 		return lowerClockHttpDateInto(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrClockHttpDateInto'
-	if op == ast.Intrinsic.intrReadStdin 'intrReadStdin'
-		return lowerReadStdin(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrReadStdin'
+	if op == ast.Intrinsic.intrReadStdin then return lowerReadStdin(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrOsEnvironmentEntry 'intrOsEnvironmentEntry'
 		return lowerOsEnvironmentEntry(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrOsEnvironmentEntry'
@@ -764,69 +632,37 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrEndChildrenWithProcess 'intrEndChildrenWithProcess'
 		return lowerEndChildrenWithProcess(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrEndChildrenWithProcess'
-	if op == ast.Intrinsic.intrFloatToBits 'intrFloatToBits'
-		return lowerFloatToBits(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrFloatToBits'
-	if op == ast.Intrinsic.intrRandomFill 'intrRandomFill'
-		return lowerRandomFill(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrRandomFill'
-	if op == ast.Intrinsic.intrBitsToFloat 'intrBitsToFloat'
-		return lowerBitsToFloat(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrBitsToFloat'
-	if op == ast.Intrinsic.intrUcdByteAt 'intrUcdByteAt'
-		return lowerUcdByteAt(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrUcdByteAt'
-	if op == ast.Intrinsic.intrUcdI64At 'intrUcdI64At'
-		return lowerUcdI64At(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrUcdI64At'
+	if op == ast.Intrinsic.intrFloatToBits then return lowerFloatToBits(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrRandomFill then return lowerRandomFill(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrBitsToFloat then return lowerBitsToFloat(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrUcdByteAt then return lowerUcdByteAt(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrUcdI64At then return lowerUcdI64At(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrTrailingZeros 'intrTrailingZeros'
 		return lowerTrailingZeros(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrTrailingZeros'
-	if op == ast.Intrinsic.intrMulHigh 'intrMulHigh'
-		return lowerMulHigh(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrMulHigh'
-	if op == ast.Intrinsic.intrAddWithCarry 'intrAddWithCarry'
-		return lowerAddWithCarry(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrAddWithCarry'
-	if op == ast.Intrinsic.intrAddCarryOut 'intrAddCarryOut'
-		return lowerAddCarryOut(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrAddCarryOut'
+	if op == ast.Intrinsic.intrMulHigh then return lowerMulHigh(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrAddWithCarry then return lowerAddWithCarry(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrAddCarryOut then return lowerAddCarryOut(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrSubtractWithBorrow 'intrSubtractWithBorrow'
 		return lowerSubtractWithBorrow(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrSubtractWithBorrow'
 	if op == ast.Intrinsic.intrSubtractBorrowOut 'intrSubtractBorrowOut'
 		return lowerSubtractBorrowOut(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrSubtractBorrowOut'
-	if op == ast.Intrinsic.intrCpuHasAes 'intrCpuHasAes'
-		return lowerCpuHasAes(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrCpuHasAes'
-	if op == ast.Intrinsic.intrAesExpandKey 'intrAesExpandKey'
-		return lowerAesExpandKey(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrAesExpandKey'
+	if op == ast.Intrinsic.intrCpuHasAes then return lowerCpuHasAes(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrAesExpandKey then return lowerAesExpandKey(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrAesEncryptBlock 'intrAesEncryptBlock'
 		return lowerAesEncryptBlock(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrAesEncryptBlock'
 	if op == ast.Intrinsic.intrAesDecryptBlock 'intrAesDecryptBlock'
 		return lowerAesDecryptBlock(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrAesDecryptBlock'
-	if op == ast.Intrinsic.intrAesCtrXor 'intrAesCtrXor'
-		return lowerAesCtrXor(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrAesCtrXor'
-	if op == ast.Intrinsic.intrAesGcmInit 'intrAesGcmInit'
-		return lowerAesGcmInit(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrAesGcmInit'
-	if op == ast.Intrinsic.intrAesGcmSeal 'intrAesGcmSeal'
-		return lowerAesGcmSeal(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrAesGcmSeal'
-	if op == ast.Intrinsic.intrAesGcmOpen 'intrAesGcmOpen'
-		return lowerAesGcmOpen(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrAesGcmOpen'
-	if op == ast.Intrinsic.intrCpuHasSha 'intrCpuHasSha'
-		return lowerCpuHasSha(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrCpuHasSha'
-	if op == ast.Intrinsic.intrSha256Blocks 'intrSha256Blocks'
-		return lowerSha256Blocks(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrSha256Blocks'
+	if op == ast.Intrinsic.intrAesCtrXor then return lowerAesCtrXor(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrAesGcmInit then return lowerAesGcmInit(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrAesGcmSeal then return lowerAesGcmSeal(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrAesGcmOpen then return lowerAesGcmOpen(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrCpuHasSha then return lowerCpuHasSha(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrSha256Blocks then return lowerSha256Blocks(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrHeapProcessAllocs 'intrHeapProcessAllocs'
 		return lowerHeapProcessAllocs(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrHeapProcessAllocs'
@@ -836,9 +672,7 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrHeapProcessBytes 'intrHeapProcessBytes'
 		return lowerHeapProcessBytes(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrHeapProcessBytes'
-	if op == ast.Intrinsic.intrHeapByTag 'intrHeapByTag'
-		return lowerHeapByTag(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrHeapByTag'
+	if op == ast.Intrinsic.intrHeapByTag then return lowerHeapByTag(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrHeapThreadAllocs 'intrHeapThreadAllocs'
 		return lowerHeapThreadAllocs(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrHeapThreadAllocs'
@@ -851,21 +685,11 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrHeapProcessFrees 'intrHeapProcessFrees'
 		return lowerHeapProcessFrees(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrHeapProcessFrees'
-	if op == ast.Intrinsic.intrHeapScavenge 'intrHeapScavenge'
-		return lowerHeapScavenge(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrHeapScavenge'
-	if op == ast.Intrinsic.intrHashSeed 'intrHashSeed'
-		return lowerHashSeed(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrHashSeed'
-	if op == ast.Intrinsic.intrHashSeedDraw 'intrHashSeedDraw'
-		return lowerHashSeedDraw(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrHashSeedDraw'
-	if op == ast.Intrinsic.intrHashWord 'intrHashWord'
-		return lowerHashWord(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrHashWord'
-	if op == ast.Intrinsic.intrHashBytes 'intrHashBytes'
-		return lowerHashBytes(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrHashBytes'
+	if op == ast.Intrinsic.intrHeapScavenge then return lowerHeapScavenge(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrHashSeed then return lowerHashSeed(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrHashSeedDraw then return lowerHashSeedDraw(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrHashWord then return lowerHashWord(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrHashBytes then return lowerHashBytes(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrHashStringBytes 'intrHashStringBytes'
 		return lowerHashStringBytes(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrHashStringBytes'
@@ -992,30 +816,14 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrManagedSocketResolve 'intrManagedSocketResolve'
 		return lowerManagedSocketResolve(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrManagedSocketResolve'
-	if op == ast.Intrinsic.intrRawLoad8 'intrRawLoad8'
-		return lowerRawLoad8(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrRawLoad8'
-	if op == ast.Intrinsic.intrRawLoad16 'intrRawLoad16'
-		return lowerRawLoad16(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrRawLoad16'
-	if op == ast.Intrinsic.intrRawLoad32 'intrRawLoad32'
-		return lowerRawLoad32(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrRawLoad32'
-	if op == ast.Intrinsic.intrRawLoad64 'intrRawLoad64'
-		return lowerRawLoad64(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrRawLoad64'
-	if op == ast.Intrinsic.intrRawStore8 'intrRawStore8'
-		return lowerRawStore8(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrRawStore8'
-	if op == ast.Intrinsic.intrRawStore16 'intrRawStore16'
-		return lowerRawStore16(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrRawStore16'
-	if op == ast.Intrinsic.intrRawStore32 'intrRawStore32'
-		return lowerRawStore32(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrRawStore32'
-	if op == ast.Intrinsic.intrRawStore64 'intrRawStore64'
-		return lowerRawStore64(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrRawStore64'
+	if op == ast.Intrinsic.intrRawLoad8 then return lowerRawLoad8(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrRawLoad16 then return lowerRawLoad16(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrRawLoad32 then return lowerRawLoad32(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrRawLoad64 then return lowerRawLoad64(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrRawStore8 then return lowerRawStore8(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrRawStore16 then return lowerRawStore16(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrRawStore32 then return lowerRawStore32(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrRawStore64 then return lowerRawStore64(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrRawLoadAcquire 'intrRawLoadAcquire'
 		return lowerRawLoadAcquire(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrRawLoadAcquire'
@@ -1028,12 +836,8 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrRawWrappingSub 'intrRawWrappingSub'
 		return lowerRawWrappingSub(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrRawWrappingSub'
-	if op == ast.Intrinsic.intrRawMulHigh 'intrRawMulHigh'
-		return lowerRawMulHigh(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrRawMulHigh'
-	if op == ast.Intrinsic.intrRawAddressOf 'intrRawAddressOf'
-		return lowerRawAddressOf(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrRawAddressOf'
+	if op == ast.Intrinsic.intrRawMulHigh then return lowerRawMulHigh(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrRawAddressOf then return lowerRawAddressOf(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrRawStringBytes 'intrRawStringBytes'
 		return lowerRawStringBytes(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrRawStringBytes'
@@ -1049,9 +853,7 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrRawFreeStringRoom 'intrRawFreeStringRoom'
 		return lowerRawFreeStringRoom(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrRawFreeStringRoom'
-	if op == ast.Intrinsic.intrRawStringOf 'intrRawStringOf'
-		return lowerRawStringOf(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrRawStringOf'
+	if op == ast.Intrinsic.intrRawStringOf then return lowerRawStringOf(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrRawStringSize 'intrRawStringSize'
 		return lowerRawStringSize(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrRawStringSize'
@@ -1088,15 +890,9 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrRawVectorWord 'intrRawVectorWord'
 		return lowerRawVectorWord(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrRawVectorWord'
-	if op == ast.Intrinsic.intrRawVectorXor 'intrRawVectorXor'
-		return lowerRawVectorXor(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrRawVectorXor'
-	if op == ast.Intrinsic.intrRawVectorAnd 'intrRawVectorAnd'
-		return lowerRawVectorAnd(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrRawVectorAnd'
-	if op == ast.Intrinsic.intrRawVectorOr 'intrRawVectorOr'
-		return lowerRawVectorOr(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrRawVectorOr'
+	if op == ast.Intrinsic.intrRawVectorXor then return lowerRawVectorXor(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrRawVectorAnd then return lowerRawVectorAnd(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrRawVectorOr then return lowerRawVectorOr(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrRawVectorAddLanes32 'intrRawVectorAddLanes32'
 		return lowerRawVectorAddLanes32(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrRawVectorAddLanes32'
@@ -1172,9 +968,7 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrRawVectorSha256Su1 'intrRawVectorSha256Su1'
 		return lowerRawVectorSha256Su1(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrRawVectorSha256Su1'
-	if op == ast.Intrinsic.intrRawCpuid 'intrRawCpuid'
-		return lowerRawCpuid(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrRawCpuid'
+	if op == ast.Intrinsic.intrRawCpuid then return lowerRawCpuid(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrRawCpuFeaturesAddress 'intrRawCpuFeaturesAddress'
 		return lowerRawCpuFeaturesAddress(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrRawCpuFeaturesAddress'
@@ -1187,27 +981,19 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrRawStderrAddress 'intrRawStderrAddress'
 		return lowerRawStderrAddress(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrRawStderrAddress'
-	if op == ast.Intrinsic.intrRawAtomicAdd 'intrRawAtomicAdd'
-		return lowerRawAtomicAdd(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrRawAtomicAdd'
+	if op == ast.Intrinsic.intrRawAtomicAdd then return lowerRawAtomicAdd(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrRawAtomicExchange 'intrRawAtomicExchange'
 		return lowerRawAtomicExchange(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrRawAtomicExchange'
 	if op == ast.Intrinsic.intrRawCompareExchange 'intrRawCompareExchange'
 		return lowerRawCompareExchange(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrRawCompareExchange'
-	if op == ast.Intrinsic.intrRawSpinPause 'intrRawSpinPause'
-		return lowerRawSpinPause(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrRawSpinPause'
-	if op == ast.Intrinsic.intrRawCopyBytes 'intrRawCopyBytes'
-		return lowerRawCopyBytes(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrRawCopyBytes'
+	if op == ast.Intrinsic.intrRawSpinPause then return lowerRawSpinPause(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrRawCopyBytes then return lowerRawCopyBytes(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrRawThreadContext 'intrRawThreadContext'
 		return lowerRawThreadContext(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrRawThreadContext'
-	if op == ast.Intrinsic.intrRawCallCode 'intrRawCallCode'
-		return lowerRawCallCode(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrRawCallCode'
+	if op == ast.Intrinsic.intrRawCallCode then return lowerRawCallCode(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrRawThreadStartAddress 'intrRawThreadStartAddress'
 		return lowerRawThreadStartAddress(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrRawThreadStartAddress'
@@ -1226,24 +1012,18 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrRawCalleeStackDepth 'intrRawCalleeStackDepth'
 		return lowerRawCalleeStackDepth(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrRawCalleeStackDepth'
-	if op == ast.Intrinsic.intrRawWipeStack 'intrRawWipeStack'
-		return lowerRawWipeStack(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrRawWipeStack'
+	if op == ast.Intrinsic.intrRawWipeStack then return lowerRawWipeStack(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrRawStoreVectorRegisters 'intrRawStoreVectorRegisters'
 		return lowerRawStoreVectorRegisters(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrRawStoreVectorRegisters'
 	if op == ast.Intrinsic.intrRawCodeAddress 'intrRawCodeAddress'
 		return lowerRawCodeAddress(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrRawCodeAddress'
-	if op == ast.Intrinsic.intrRawCallHost 'intrRawCallHost'
-		return lowerRawCallHost(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrRawCallHost'
+	if op == ast.Intrinsic.intrRawCallHost then return lowerRawCallHost(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrRawCallImport 'intrRawCallImport'
 		return lowerRawCallImport(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrRawCallImport'
-	if op == ast.Intrinsic.intrRawSyscall 'intrRawSyscall'
-		return lowerRawSyscall(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrRawSyscall'
+	if op == ast.Intrinsic.intrRawSyscall then return lowerRawSyscall(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrRawProcessStartAddress 'intrRawProcessStartAddress'
 		return lowerRawProcessStartAddress(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrRawProcessStartAddress'
@@ -1253,1285 +1033,437 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrRawSignalReturnAddress 'intrRawSignalReturnAddress'
 		return lowerRawSignalReturnAddress(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrRawSignalReturnAddress'
-	if op == ast.Intrinsic.intrEnumHash 'intrEnumHash'
-		return lowerEnumHash(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrEnumHash'
-	if op == ast.Intrinsic.intrEnumEquals 'intrEnumEquals'
-		return lowerEnumEquals(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrEnumEquals'
+	if op == ast.Intrinsic.intrEnumHash then return lowerEnumHash(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrEnumEquals then return lowerEnumEquals(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrEnumFromRawValue 'intrEnumFromRawValue'
 		return lowerEnumFromRawValue(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrEnumFromRawValue'
-	if op == ast.Intrinsic.intrEnumFromName 'intrEnumFromName'
-		return lowerEnumFromName(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrEnumFromName'
+	if op == ast.Intrinsic.intrEnumFromName then return lowerEnumFromName(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	panic("lower: a call names no intrinsic")
 end 'intrinsicCall'
 
 // ownsOperands is whether the lowering of an intrinsic evaluates its receiver and arguments itself.
 export function ownsOperands(op ast.Intrinsic) returns bool
-	if op == ast.Intrinsic.intrArrayCreate 'intrArrayCreate'
-		return false
-	end 'intrArrayCreate'
-	if op == ast.Intrinsic.intrArrayCreateZeroed 'intrArrayCreateZeroed'
-		return false
-	end 'intrArrayCreateZeroed'
-	if op == ast.Intrinsic.intrArrayFromMemory 'intrArrayFromMemory'
-		return false
-	end 'intrArrayFromMemory'
-	if op == ast.Intrinsic.intrArrayFilled 'intrArrayFilled'
-		return false
-	end 'intrArrayFilled'
-	if op == ast.Intrinsic.intrArrayCount 'intrArrayCount'
-		return false
-	end 'intrArrayCount'
-	if op == ast.Intrinsic.intrArrayIsEmpty 'intrArrayIsEmpty'
-		return false
-	end 'intrArrayIsEmpty'
-	if op == ast.Intrinsic.intrArrayCapacity 'intrArrayCapacity'
-		return false
-	end 'intrArrayCapacity'
-	if op == ast.Intrinsic.intrArrayGet 'intrArrayGet'
-		return false
-	end 'intrArrayGet'
-	if op == ast.Intrinsic.intrArrayGetProven 'intrArrayGetProven'
-		return false
-	end 'intrArrayGetProven'
-	if op == ast.Intrinsic.intrArraySet 'intrArraySet'
-		return false
-	end 'intrArraySet'
-	if op == ast.Intrinsic.intrArraySetProven 'intrArraySetProven'
-		return false
-	end 'intrArraySetProven'
-	if op == ast.Intrinsic.intrArrayPush 'intrArrayPush'
-		return false
-	end 'intrArrayPush'
-	if op == ast.Intrinsic.intrArrayAppend 'intrArrayAppend'
-		return false
-	end 'intrArrayAppend'
-	if op == ast.Intrinsic.intrArrayInsert 'intrArrayInsert'
-		return false
-	end 'intrArrayInsert'
-	if op == ast.Intrinsic.intrArrayRemove 'intrArrayRemove'
-		return false
-	end 'intrArrayRemove'
-	if op == ast.Intrinsic.intrArrayRemoveProven 'intrArrayRemoveProven'
-		return false
-	end 'intrArrayRemoveProven'
-	if op == ast.Intrinsic.intrArrayPop 'intrArrayPop'
-		return false
-	end 'intrArrayPop'
-	if op == ast.Intrinsic.intrArrayPopProven 'intrArrayPopProven'
-		return false
-	end 'intrArrayPopProven'
-	if op == ast.Intrinsic.intrArrayDropEmpty 'intrArrayDropEmpty'
-		return false
-	end 'intrArrayDropEmpty'
-	if op == ast.Intrinsic.intrArrayClear 'intrArrayClear'
-		return false
-	end 'intrArrayClear'
-	if op == ast.Intrinsic.intrArrayTruncate 'intrArrayTruncate'
-		return false
-	end 'intrArrayTruncate'
-	if op == ast.Intrinsic.intrArrayReserve 'intrArrayReserve'
-		return false
-	end 'intrArrayReserve'
-	if op == ast.Intrinsic.intrArrayResize 'intrArrayResize'
-		return false
-	end 'intrArrayResize'
-	if op == ast.Intrinsic.intrArraySlice 'intrArraySlice'
-		return false
-	end 'intrArraySlice'
-	if op == ast.Intrinsic.intrArrayGrowFilled 'intrArrayGrowFilled'
-		return false
-	end 'intrArrayGrowFilled'
-	if op == ast.Intrinsic.intrArrayRefill 'intrArrayRefill'
-		return false
-	end 'intrArrayRefill'
-	if op == ast.Intrinsic.intrArrayHashesAsStorage 'intrArrayHashesAsStorage'
-		return false
-	end 'intrArrayHashesAsStorage'
-	if op == ast.Intrinsic.intrArrayStorageHash 'intrArrayStorageHash'
-		return false
-	end 'intrArrayStorageHash'
-	if op == ast.Intrinsic.intrArrayContains 'intrArrayContains'
-		return false
-	end 'intrArrayContains'
-	if op == ast.Intrinsic.intrArrayContainsSequence 'intrArrayContainsSequence'
-		return false
-	end 'intrArrayContainsSequence'
-	if op == ast.Intrinsic.intrArrayEquals 'intrArrayEquals'
-		return false
-	end 'intrArrayEquals'
-	if op == ast.Intrinsic.intrArrayFirst 'intrArrayFirst'
-		return false
-	end 'intrArrayFirst'
-	if op == ast.Intrinsic.intrArrayFirstProven 'intrArrayFirstProven'
-		return false
-	end 'intrArrayFirstProven'
-	if op == ast.Intrinsic.intrArrayLast 'intrArrayLast'
-		return false
-	end 'intrArrayLast'
-	if op == ast.Intrinsic.intrArrayLastProven 'intrArrayLastProven'
-		return false
-	end 'intrArrayLastProven'
-	if op == ast.Intrinsic.intrArrayEmptySlots 'intrArrayEmptySlots'
-		return false
-	end 'intrArrayEmptySlots'
-	if op == ast.Intrinsic.intrArrayIsFilled 'intrArrayIsFilled'
-		return false
-	end 'intrArrayIsFilled'
-	if op == ast.Intrinsic.intrArrayClearSlot 'intrArrayClearSlot'
-		return false
-	end 'intrArrayClearSlot'
-	if op == ast.Intrinsic.intrArrayFillSlot 'intrArrayFillSlot'
-		return false
-	end 'intrArrayFillSlot'
-	if op == ast.Intrinsic.intrArrayTakeSlot 'intrArrayTakeSlot'
-		return false
-	end 'intrArrayTakeSlot'
-	if op == ast.Intrinsic.intrArrayLendSlot 'intrArrayLendSlot'
-		return false
-	end 'intrArrayLendSlot'
-	if op == ast.Intrinsic.intrCursorCreate 'intrCursorCreate'
-		return false
-	end 'intrCursorCreate'
-	if op == ast.Intrinsic.intrSlotArrayDropEmpty 'intrSlotArrayDropEmpty'
-		return false
-	end 'intrSlotArrayDropEmpty'
-	if op == ast.Intrinsic.intrFixedArrayCreate 'intrFixedArrayCreate'
-		return false
-	end 'intrFixedArrayCreate'
-	if op == ast.Intrinsic.intrFixedArrayFilled 'intrFixedArrayFilled'
-		return false
-	end 'intrFixedArrayFilled'
-	if op == ast.Intrinsic.intrFixedArrayCreateCounted 'intrFixedArrayCreateCounted'
-		return false
-	end 'intrFixedArrayCreateCounted'
-	if op == ast.Intrinsic.intrFixedArrayCount 'intrFixedArrayCount'
-		return false
-	end 'intrFixedArrayCount'
-	if op == ast.Intrinsic.intrFixedArrayRefill 'intrFixedArrayRefill'
-		return false
-	end 'intrFixedArrayRefill'
-	if op == ast.Intrinsic.intrManagedByteAt 'intrManagedByteAt'
-		return false
-	end 'intrManagedByteAt'
-	if op == ast.Intrinsic.intrArrayElementSize 'intrArrayElementSize'
-		return false
-	end 'intrArrayElementSize'
-	if op == ast.Intrinsic.intrManagedMemoryCreate 'intrManagedMemoryCreate'
-		return false
-	end 'intrManagedMemoryCreate'
-	if op == ast.Intrinsic.intrArraySwap 'intrArraySwap'
-		return false
-	end 'intrArraySwap'
-	if op == ast.Intrinsic.intrCursorCurrent 'intrCursorCurrent'
-		return false
-	end 'intrCursorCurrent'
-	if op == ast.Intrinsic.intrCursorIndex 'intrCursorIndex'
-		return false
-	end 'intrCursorIndex'
-	if op == ast.Intrinsic.intrCursorAdvance 'intrCursorAdvance'
-		return false
-	end 'intrCursorAdvance'
-	if op == ast.Intrinsic.intrCursorRetreat 'intrCursorRetreat'
-		return false
-	end 'intrCursorRetreat'
-	if op == ast.Intrinsic.intrCursorSeek 'intrCursorSeek'
-		return false
-	end 'intrCursorSeek'
-	if op == ast.Intrinsic.intrCursorPeek 'intrCursorPeek'
-		return false
-	end 'intrCursorPeek'
-	if op == ast.Intrinsic.intrStringCursorCreate 'intrStringCursorCreate'
-		return false
-	end 'intrStringCursorCreate'
-	if op == ast.Intrinsic.intrStringCursorCurrent 'intrStringCursorCurrent'
-		return false
-	end 'intrStringCursorCurrent'
-	if op == ast.Intrinsic.intrStringCursorAdvance 'intrStringCursorAdvance'
-		return false
-	end 'intrStringCursorAdvance'
-	if op == ast.Intrinsic.intrGroupsCreate 'intrGroupsCreate'
-		return false
-	end 'intrGroupsCreate'
-	if op == ast.Intrinsic.intrGroupsCount 'intrGroupsCount'
-		return false
-	end 'intrGroupsCount'
-	if op == ast.Intrinsic.intrGroupsControl 'intrGroupsControl'
-		return false
-	end 'intrGroupsControl'
-	if op == ast.Intrinsic.intrGroupsSetControl 'intrGroupsSetControl'
-		return false
-	end 'intrGroupsSetControl'
-	if op == ast.Intrinsic.intrGroupsFirst 'intrGroupsFirst'
-		return false
-	end 'intrGroupsFirst'
-	if op == ast.Intrinsic.intrGroupsSecond 'intrGroupsSecond'
-		return false
-	end 'intrGroupsSecond'
-	if op == ast.Intrinsic.intrGroupsPut 'intrGroupsPut'
-		return false
-	end 'intrGroupsPut'
-	if op == ast.Intrinsic.intrGroupsSetSecond 'intrGroupsSetSecond'
-		return false
-	end 'intrGroupsSetSecond'
-	if op == ast.Intrinsic.intrGroupsTakeFirst 'intrGroupsTakeFirst'
-		return false
-	end 'intrGroupsTakeFirst'
-	if op == ast.Intrinsic.intrGroupsTakeSecond 'intrGroupsTakeSecond'
-		return false
-	end 'intrGroupsTakeSecond'
-	if op == ast.Intrinsic.intrGroupsClear 'intrGroupsClear'
-		return false
-	end 'intrGroupsClear'
-	if op == ast.Intrinsic.intrSlotKeyFromWord 'intrSlotKeyFromWord'
-		return false
-	end 'intrSlotKeyFromWord'
-	if op == ast.Intrinsic.intrSlotKeyWord 'intrSlotKeyWord'
-		return false
-	end 'intrSlotKeyWord'
-	if op == ast.Intrinsic.intrStringByteLength 'intrStringByteLength'
-		return false
-	end 'intrStringByteLength'
-	if op == ast.Intrinsic.intrStringByteAt 'intrStringByteAt'
-		return false
-	end 'intrStringByteAt'
-	if op == ast.Intrinsic.intrStringSliceBytes 'intrStringSliceBytes'
-		return false
-	end 'intrStringSliceBytes'
-	if op == ast.Intrinsic.intrStringToByteArray 'intrStringToByteArray'
-		return false
-	end 'intrStringToByteArray'
-	if op == ast.Intrinsic.intrStringFrom 'intrStringFrom'
-		return false
-	end 'intrStringFrom'
-	if op == ast.Intrinsic.intrStringCStr 'intrStringCStr'
-		return false
-	end 'intrStringCStr'
-	if op == ast.Intrinsic.intrStringFromCString 'intrStringFromCString'
-		return false
-	end 'intrStringFromCString'
-	if op == ast.Intrinsic.intrStringBytes 'intrStringBytes'
-		return false
-	end 'intrStringBytes'
-	if op == ast.Intrinsic.intrStringCodepoints 'intrStringCodepoints'
-		return false
-	end 'intrStringCodepoints'
-	if op == ast.Intrinsic.intrStringUtf16 'intrStringUtf16'
-		return false
-	end 'intrStringUtf16'
-	if op == ast.Intrinsic.intrByteViewCreateIterator 'intrByteViewCreateIterator'
-		return false
-	end 'intrByteViewCreateIterator'
-	if op == ast.Intrinsic.intrByteViewCount 'intrByteViewCount'
-		return false
-	end 'intrByteViewCount'
-	if op == ast.Intrinsic.intrByteIteratorCurrent 'intrByteIteratorCurrent'
-		return false
-	end 'intrByteIteratorCurrent'
-	if op == ast.Intrinsic.intrByteIteratorAdvance 'intrByteIteratorAdvance'
-		return false
-	end 'intrByteIteratorAdvance'
-	if op == ast.Intrinsic.intrCodepointViewCreateIterator 'intrCodepointViewCreateIterator'
-		return false
-	end 'intrCodepointViewCreateIterator'
-	if op == ast.Intrinsic.intrCodepointViewCount 'intrCodepointViewCount'
-		return false
-	end 'intrCodepointViewCount'
-	if op == ast.Intrinsic.intrCodepointIteratorCurrent 'intrCodepointIteratorCurrent'
-		return false
-	end 'intrCodepointIteratorCurrent'
-	if op == ast.Intrinsic.intrCodepointIteratorAdvance 'intrCodepointIteratorAdvance'
-		return false
-	end 'intrCodepointIteratorAdvance'
-	if op == ast.Intrinsic.intrUtf16ViewCreateIterator 'intrUtf16ViewCreateIterator'
-		return false
-	end 'intrUtf16ViewCreateIterator'
-	if op == ast.Intrinsic.intrUtf16ViewCount 'intrUtf16ViewCount'
-		return false
-	end 'intrUtf16ViewCount'
-	if op == ast.Intrinsic.intrUtf16IteratorCurrent 'intrUtf16IteratorCurrent'
-		return false
-	end 'intrUtf16IteratorCurrent'
-	if op == ast.Intrinsic.intrUtf16IteratorAdvance 'intrUtf16IteratorAdvance'
-		return false
-	end 'intrUtf16IteratorAdvance'
-	if op == ast.Intrinsic.intrStringIsEmpty 'intrStringIsEmpty'
-		return false
-	end 'intrStringIsEmpty'
-	if op == ast.Intrinsic.intrStringIsAscii 'intrStringIsAscii'
-		return false
-	end 'intrStringIsAscii'
-	if op == ast.Intrinsic.intrStringHasSingleByteGraphemes 'intrStringHasSingleByteGraphemes'
-		return false
-	end 'intrStringHasSingleByteGraphemes'
-	if op == ast.Intrinsic.intrStringEquals 'intrStringEquals'
-		return false
-	end 'intrStringEquals'
-	if op == ast.Intrinsic.intrStringCount 'intrStringCount'
-		return false
-	end 'intrStringCount'
-	if op == ast.Intrinsic.intrStringContains 'intrStringContains'
-		return false
-	end 'intrStringContains'
-	if op == ast.Intrinsic.intrStringStartsWith 'intrStringStartsWith'
-		return false
-	end 'intrStringStartsWith'
-	if op == ast.Intrinsic.intrStringEndsWith 'intrStringEndsWith'
-		return false
-	end 'intrStringEndsWith'
-	if op == ast.Intrinsic.intrStringFindFirst 'intrStringFindFirst'
-		return false
-	end 'intrStringFindFirst'
-	if op == ast.Intrinsic.intrStringFindLast 'intrStringFindLast'
-		return false
-	end 'intrStringFindLast'
-	if op == ast.Intrinsic.intrStringIndexAfter 'intrStringIndexAfter'
-		return false
-	end 'intrStringIndexAfter'
-	if op == ast.Intrinsic.intrStringStartIndex 'intrStringStartIndex'
-		return false
-	end 'intrStringStartIndex'
-	if op == ast.Intrinsic.intrStringEndIndex 'intrStringEndIndex'
-		return false
-	end 'intrStringEndIndex'
-	if op == ast.Intrinsic.intrStringSlice 'intrStringSlice'
-		return false
-	end 'intrStringSlice'
-	if op == ast.Intrinsic.intrStringSliceLength 'intrStringSliceLength'
-		return false
-	end 'intrStringSliceLength'
-	if op == ast.Intrinsic.intrStringReplace 'intrStringReplace'
-		return false
-	end 'intrStringReplace'
-	if op == ast.Intrinsic.intrStringReplaceFirst 'intrStringReplaceFirst'
-		return false
-	end 'intrStringReplaceFirst'
-	if op == ast.Intrinsic.intrStringToLower 'intrStringToLower'
-		return false
-	end 'intrStringToLower'
-	if op == ast.Intrinsic.intrStringToUpper 'intrStringToUpper'
-		return false
-	end 'intrStringToUpper'
-	if op == ast.Intrinsic.intrCharacterByteLength 'intrCharacterByteLength'
-		return false
-	end 'intrCharacterByteLength'
-	if op == ast.Intrinsic.intrCharacterBytes 'intrCharacterBytes'
-		return false
-	end 'intrCharacterBytes'
-	if op == ast.Intrinsic.intrCharacterCodepoints 'intrCharacterCodepoints'
-		return false
-	end 'intrCharacterCodepoints'
-	if op == ast.Intrinsic.intrCharacterCodepoint 'intrCharacterCodepoint'
-		return false
-	end 'intrCharacterCodepoint'
-	if op == ast.Intrinsic.intrCharacterAsciiValue 'intrCharacterAsciiValue'
-		return false
-	end 'intrCharacterAsciiValue'
-	if op == ast.Intrinsic.intrCharacterEquals 'intrCharacterEquals'
-		return false
-	end 'intrCharacterEquals'
-	if op == ast.Intrinsic.intrCharacterAdvanceBy 'intrCharacterAdvanceBy'
-		return false
-	end 'intrCharacterAdvanceBy'
-	if op == ast.Intrinsic.intrCharacterFromCodepoint 'intrCharacterFromCodepoint'
-		return false
-	end 'intrCharacterFromCodepoint'
-	if op == ast.Intrinsic.intrStringCharAt 'intrStringCharAt'
-		return false
-	end 'intrStringCharAt'
-	if op == ast.Intrinsic.intrStringContainsCharacter 'intrStringContainsCharacter'
-		return false
-	end 'intrStringContainsCharacter'
-	if op == ast.Intrinsic.intrStringIndexCharIndex 'intrStringIndexCharIndex'
-		return false
-	end 'intrStringIndexCharIndex'
-	if op == ast.Intrinsic.intrStringIndexBytePos 'intrStringIndexBytePos'
-		return false
-	end 'intrStringIndexBytePos'
-	if op == ast.Intrinsic.intrFreeze 'intrFreeze'
-		return false
-	end 'intrFreeze'
-	if op == ast.Intrinsic.intrShare 'intrShare'
-		return false
-	end 'intrShare'
-	if op == ast.Intrinsic.intrThaw 'intrThaw'
-		return false
-	end 'intrThaw'
-	if op == ast.Intrinsic.intrCown 'intrCown'
-		return false
-	end 'intrCown'
-	if op == ast.Intrinsic.intrFloatTrunc 'intrFloatTrunc'
-		return false
-	end 'intrFloatTrunc'
-	if op == ast.Intrinsic.intrFloatRound 'intrFloatRound'
-		return false
-	end 'intrFloatRound'
-	if op == ast.Intrinsic.intrFloatFloor 'intrFloatFloor'
-		return false
-	end 'intrFloatFloor'
-	if op == ast.Intrinsic.intrFloatCeil 'intrFloatCeil'
-		return false
-	end 'intrFloatCeil'
-	if op == ast.Intrinsic.intrFloatSqrt 'intrFloatSqrt'
-		return false
-	end 'intrFloatSqrt'
-	if op == ast.Intrinsic.intrFloatAbs 'intrFloatAbs'
-		return false
-	end 'intrFloatAbs'
-	if op == ast.Intrinsic.intrFloatMin 'intrFloatMin'
-		return false
-	end 'intrFloatMin'
-	if op == ast.Intrinsic.intrFloatMax 'intrFloatMax'
-		return false
-	end 'intrFloatMax'
-	if op == ast.Intrinsic.intrExchange 'intrExchange'
-		return true
-	end 'intrExchange'
-	if op == ast.Intrinsic.intrCommandLineArgs 'intrCommandLineArgs'
-		return false
-	end 'intrCommandLineArgs'
-	if op == ast.Intrinsic.intrProcessEnvironmentVariable 'intrProcessEnvironmentVariable'
-		return false
-	end 'intrProcessEnvironmentVariable'
-	if op == ast.Intrinsic.intrProcessExecutablePath 'intrProcessExecutablePath'
-		return false
-	end 'intrProcessExecutablePath'
-	if op == ast.Intrinsic.intrProcessId 'intrProcessId'
-		return false
-	end 'intrProcessId'
-	if op == ast.Intrinsic.intrProcessSetExitCode 'intrProcessSetExitCode'
-		return false
-	end 'intrProcessSetExitCode'
-	if op == ast.Intrinsic.intrProcessExitAtOnce 'intrProcessExitAtOnce'
-		return false
-	end 'intrProcessExitAtOnce'
-	if op == ast.Intrinsic.intrProcessEnterBackgroundPriority 'intrProcessEnterBackgroundPriority'
-		return false
-	end 'intrProcessEnterBackgroundPriority'
-	if op == ast.Intrinsic.intrClockNowNanos 'intrClockNowNanos'
-		return false
-	end 'intrClockNowNanos'
-	if op == ast.Intrinsic.intrSchedulerProcessorCount 'intrSchedulerProcessorCount'
-		return false
-	end 'intrSchedulerProcessorCount'
-	if op == ast.Intrinsic.intrSchedulerYield 'intrSchedulerYield'
-		return false
-	end 'intrSchedulerYield'
-	if op == ast.Intrinsic.intrSchedulerPinToMachine 'intrSchedulerPinToMachine'
-		return false
-	end 'intrSchedulerPinToMachine'
-	if op == ast.Intrinsic.intrSchedulerUnpinFromMachine 'intrSchedulerUnpinFromMachine'
-		return false
-	end 'intrSchedulerUnpinFromMachine'
-	if op == ast.Intrinsic.intrSchedulerPinDepth 'intrSchedulerPinDepth'
-		return false
-	end 'intrSchedulerPinDepth'
-	if op == ast.Intrinsic.intrSchedulerCurrentMachine 'intrSchedulerCurrentMachine'
-		return false
-	end 'intrSchedulerCurrentMachine'
-	if op == ast.Intrinsic.intrSchedulerMachineCpuCount 'intrSchedulerMachineCpuCount'
-		return false
-	end 'intrSchedulerMachineCpuCount'
-	if op == ast.Intrinsic.intrSchedulerCounters 'intrSchedulerCounters'
-		return false
-	end 'intrSchedulerCounters'
-	if op == ast.Intrinsic.intrServiceShutdown 'intrServiceShutdown'
-		return false
-	end 'intrServiceShutdown'
-	if op == ast.Intrinsic.intrServiceStopNow 'intrServiceStopNow'
-		return false
-	end 'intrServiceStopNow'
-	if op == ast.Intrinsic.intrServiceStopped 'intrServiceStopped'
-		return false
-	end 'intrServiceStopped'
-	if op == ast.Intrinsic.intrServicePost 'intrServicePost'
-		return false
-	end 'intrServicePost'
-	if op == ast.Intrinsic.intrServiceNotifyStopped 'intrServiceNotifyStopped'
-		return false
-	end 'intrServiceNotifyStopped'
-	if op == ast.Intrinsic.intrServiceMostQueued 'intrServiceMostQueued'
-		return false
-	end 'intrServiceMostQueued'
-	if op == ast.Intrinsic.intrServiceOwnerWait 'intrServiceOwnerWait'
-		return false
-	end 'intrServiceOwnerWait'
-	if op == ast.Intrinsic.intrServiceOwnerShutdown 'intrServiceOwnerShutdown'
-		return false
-	end 'intrServiceOwnerShutdown'
-	if op == ast.Intrinsic.intrServiceOwnerStopNow 'intrServiceOwnerStopNow'
-		return false
-	end 'intrServiceOwnerStopNow'
-	if op == ast.Intrinsic.intrPromiseCancel 'intrPromiseCancel'
-		return false
-	end 'intrPromiseCancel'
-	if op == ast.Intrinsic.intrReplyAnswer 'intrReplyAnswer'
-		return false
-	end 'intrReplyAnswer'
-	if op == ast.Intrinsic.intrReplyLater 'intrReplyLater'
-		return false
-	end 'intrReplyLater'
-	if op == ast.Intrinsic.intrArrayAwaitAny 'intrArrayAwaitAny'
-		return false
-	end 'intrArrayAwaitAny'
-	if op == ast.Intrinsic.intrPromiseIsComplete 'intrPromiseIsComplete'
-		return false
-	end 'intrPromiseIsComplete'
-	if op == ast.Intrinsic.intrFilePathFrom 'intrFilePathFrom'
-		return false
-	end 'intrFilePathFrom'
-	if op == ast.Intrinsic.intrFilePathInit 'intrFilePathInit'
-		return false
-	end 'intrFilePathInit'
-	if op == ast.Intrinsic.intrFilePathToString 'intrFilePathToString'
-		return false
-	end 'intrFilePathToString'
-	if op == ast.Intrinsic.intrFileReadText 'intrFileReadText'
-		return false
-	end 'intrFileReadText'
-	if op == ast.Intrinsic.intrFileReadBinary 'intrFileReadBinary'
-		return false
-	end 'intrFileReadBinary'
-	if op == ast.Intrinsic.intrFileWriteText 'intrFileWriteText'
-		return false
-	end 'intrFileWriteText'
-	if op == ast.Intrinsic.intrFileWriteBinary 'intrFileWriteBinary'
-		return false
-	end 'intrFileWriteBinary'
-	if op == ast.Intrinsic.intrFileRename 'intrFileRename'
-		return false
-	end 'intrFileRename'
-	if op == ast.Intrinsic.intrFileRenameNew 'intrFileRenameNew'
-		return false
-	end 'intrFileRenameNew'
-	if op == ast.Intrinsic.intrFileDelete 'intrFileDelete'
-		return false
-	end 'intrFileDelete'
-	if op == ast.Intrinsic.intrFileExists 'intrFileExists'
-		return false
-	end 'intrFileExists'
-	if op == ast.Intrinsic.intrFileInfo 'intrFileInfo'
-		return false
-	end 'intrFileInfo'
-	if op == ast.Intrinsic.intrDirectoryIsDirectory 'intrDirectoryIsDirectory'
-		return false
-	end 'intrDirectoryIsDirectory'
-	if op == ast.Intrinsic.intrDirectoryCreate 'intrDirectoryCreate'
-		return false
-	end 'intrDirectoryCreate'
-	if op == ast.Intrinsic.intrDirectoryCurrentPath 'intrDirectoryCurrentPath'
-		return false
-	end 'intrDirectoryCurrentPath'
-	if op == ast.Intrinsic.intrDirectoryDelete 'intrDirectoryDelete'
-		return false
-	end 'intrDirectoryDelete'
-	if op == ast.Intrinsic.intrDirectoryList 'intrDirectoryList'
-		return false
-	end 'intrDirectoryList'
-	if op == ast.Intrinsic.intrSubprocessRun 'intrSubprocessRun'
-		return false
-	end 'intrSubprocessRun'
-	if op == ast.Intrinsic.intrSubprocessRunWithDeadline 'intrSubprocessRunWithDeadline'
-		return false
-	end 'intrSubprocessRunWithDeadline'
-	if op == ast.Intrinsic.intrSubprocessRunInDirectory 'intrSubprocessRunInDirectory'
-		return false
-	end 'intrSubprocessRunInDirectory'
-	if op == ast.Intrinsic.intrCollectedOutputExitCode 'intrCollectedOutputExitCode'
-		return false
-	end 'intrCollectedOutputExitCode'
-	if op == ast.Intrinsic.intrDebuggeeLaunch 'intrDebuggeeLaunch'
-		return false
-	end 'intrDebuggeeLaunch'
-	if op == ast.Intrinsic.intrDebuggeeWaitEvent 'intrDebuggeeWaitEvent'
-		return false
-	end 'intrDebuggeeWaitEvent'
-	if op == ast.Intrinsic.intrDebuggeeContinueEvent 'intrDebuggeeContinueEvent'
-		return false
-	end 'intrDebuggeeContinueEvent'
-	if op == ast.Intrinsic.intrDebuggeeReadMemory 'intrDebuggeeReadMemory'
-		return false
-	end 'intrDebuggeeReadMemory'
-	if op == ast.Intrinsic.intrDebuggeeWriteCode 'intrDebuggeeWriteCode'
-		return false
-	end 'intrDebuggeeWriteCode'
-	if op == ast.Intrinsic.intrDebuggeeReadContext 'intrDebuggeeReadContext'
-		return false
-	end 'intrDebuggeeReadContext'
-	if op == ast.Intrinsic.intrDebuggeeWriteContext 'intrDebuggeeWriteContext'
-		return false
-	end 'intrDebuggeeWriteContext'
-	if op == ast.Intrinsic.intrDebuggeeSuspend 'intrDebuggeeSuspend'
-		return false
-	end 'intrDebuggeeSuspend'
-	if op == ast.Intrinsic.intrDebuggeeResume 'intrDebuggeeResume'
-		return false
-	end 'intrDebuggeeResume'
-	if op == ast.Intrinsic.intrDebuggeeBreakIn 'intrDebuggeeBreakIn'
-		return false
-	end 'intrDebuggeeBreakIn'
-	if op == ast.Intrinsic.intrDebuggeeDetach 'intrDebuggeeDetach'
-		return false
-	end 'intrDebuggeeDetach'
-	if op == ast.Intrinsic.intrDebuggeeCloseHandle 'intrDebuggeeCloseHandle'
-		return false
-	end 'intrDebuggeeCloseHandle'
-	if op == ast.Intrinsic.intrDebuggeeTerminate 'intrDebuggeeTerminate'
-		return false
-	end 'intrDebuggeeTerminate'
-	if op == ast.Intrinsic.intrCollectedOutputSucceeded 'intrCollectedOutputSucceeded'
-		return false
-	end 'intrCollectedOutputSucceeded'
-	if op == ast.Intrinsic.intrSleep 'intrSleep'
-		return false
-	end 'intrSleep'
-	if op == ast.Intrinsic.intrServiceUnderLoad 'intrServiceUnderLoad'
-		return false
-	end 'intrServiceUnderLoad'
-	if op == ast.Intrinsic.intrServiceStopSelf 'intrServiceStopSelf'
-		return false
-	end 'intrServiceStopSelf'
-	if op == ast.Intrinsic.intrServiceStopNowSelf 'intrServiceStopNowSelf'
-		return false
-	end 'intrServiceStopNowSelf'
-	if op == ast.Intrinsic.intrServiceViewMark 'intrServiceViewMark'
-		return false
-	end 'intrServiceViewMark'
-	if op == ast.Intrinsic.intrServiceViewMarked 'intrServiceViewMarked'
-		return false
-	end 'intrServiceViewMarked'
-	if op == ast.Intrinsic.intrClockNowMillis 'intrClockNowMillis'
-		return false
-	end 'intrClockNowMillis'
-	if op == ast.Intrinsic.intrClockTickMillis 'intrClockTickMillis'
-		return false
-	end 'intrClockTickMillis'
-	if op == ast.Intrinsic.intrClockThreadCpuTicks 'intrClockThreadCpuTicks'
-		return false
-	end 'intrClockThreadCpuTicks'
-	if op == ast.Intrinsic.intrClockUnixSeconds 'intrClockUnixSeconds'
-		return false
-	end 'intrClockUnixSeconds'
-	if op == ast.Intrinsic.intrClockUnixNanos 'intrClockUnixNanos'
-		return false
-	end 'intrClockUnixNanos'
-	if op == ast.Intrinsic.intrClockHttpDateInto 'intrClockHttpDateInto'
-		return false
-	end 'intrClockHttpDateInto'
-	if op == ast.Intrinsic.intrReadStdin 'intrReadStdin'
-		return false
-	end 'intrReadStdin'
-	if op == ast.Intrinsic.intrOsEnvironmentEntry 'intrOsEnvironmentEntry'
-		return false
-	end 'intrOsEnvironmentEntry'
-	if op == ast.Intrinsic.intrBuiltinsRunProcess 'intrBuiltinsRunProcess'
-		return false
-	end 'intrBuiltinsRunProcess'
-	if op == ast.Intrinsic.intrProcessIsAlive 'intrProcessIsAlive'
-		return false
-	end 'intrProcessIsAlive'
-	if op == ast.Intrinsic.intrProcessNamespace 'intrProcessNamespace'
-		return false
-	end 'intrProcessNamespace'
-	if op == ast.Intrinsic.intrProcessEndDescendants 'intrProcessEndDescendants'
-		return false
-	end 'intrProcessEndDescendants'
-	if op == ast.Intrinsic.intrProcessExecutablePathBytes 'intrProcessExecutablePathBytes'
-		return false
-	end 'intrProcessExecutablePathBytes'
-	if op == ast.Intrinsic.intrSubprocessSpawn 'intrSubprocessSpawn'
-		return false
-	end 'intrSubprocessSpawn'
-	if op == ast.Intrinsic.intrSubprocessGetPid 'intrSubprocessGetPid'
-		return false
-	end 'intrSubprocessGetPid'
-	if op == ast.Intrinsic.intrSubprocessWaitCollect 'intrSubprocessWaitCollect'
-		return false
-	end 'intrSubprocessWaitCollect'
-	if op == ast.Intrinsic.intrSubprocessResultStatusKind 'intrSubprocessResultStatusKind'
-		return false
-	end 'intrSubprocessResultStatusKind'
-	if op == ast.Intrinsic.intrSubprocessResultStatusCode 'intrSubprocessResultStatusCode'
-		return false
-	end 'intrSubprocessResultStatusCode'
-	if op == ast.Intrinsic.intrSubprocessResultStdout 'intrSubprocessResultStdout'
-		return false
-	end 'intrSubprocessResultStdout'
-	if op == ast.Intrinsic.intrSubprocessResultStderr 'intrSubprocessResultStderr'
-		return false
-	end 'intrSubprocessResultStderr'
-	if op == ast.Intrinsic.intrSubprocessResultDurationMs 'intrSubprocessResultDurationMs'
-		return false
-	end 'intrSubprocessResultDurationMs'
-	if op == ast.Intrinsic.intrSubprocessResultRelease 'intrSubprocessResultRelease'
-		return false
-	end 'intrSubprocessResultRelease'
-	if op == ast.Intrinsic.intrSubprocessReleaseHandle 'intrSubprocessReleaseHandle'
-		return false
-	end 'intrSubprocessReleaseHandle'
-	if op == ast.Intrinsic.intrSubprocessEndTree 'intrSubprocessEndTree'
-		return false
-	end 'intrSubprocessEndTree'
-	if op == ast.Intrinsic.intrSubprocessSpawnStreaming 'intrSubprocessSpawnStreaming'
-		return false
-	end 'intrSubprocessSpawnStreaming'
-	if op == ast.Intrinsic.intrSubprocessReadAvailable 'intrSubprocessReadAvailable'
-		return false
-	end 'intrSubprocessReadAvailable'
-	if op == ast.Intrinsic.intrSubprocessStdoutState 'intrSubprocessStdoutState'
-		return false
-	end 'intrSubprocessStdoutState'
-	if op == ast.Intrinsic.intrSubprocessStderrState 'intrSubprocessStderrState'
-		return false
-	end 'intrSubprocessStderrState'
-	if op == ast.Intrinsic.intrSubprocessWriteStdinAll 'intrSubprocessWriteStdinAll'
-		return false
-	end 'intrSubprocessWriteStdinAll'
-	if op == ast.Intrinsic.intrSubprocessWriteStdinBytes 'intrSubprocessWriteStdinBytes'
-		return false
-	end 'intrSubprocessWriteStdinBytes'
-	if op == ast.Intrinsic.intrSubprocessQueueStdin 'intrSubprocessQueueStdin'
-		return false
-	end 'intrSubprocessQueueStdin'
-	if op == ast.Intrinsic.intrSubprocessPushStdin 'intrSubprocessPushStdin'
-		return false
-	end 'intrSubprocessPushStdin'
-	if op == ast.Intrinsic.intrSubprocessAwaitStdinWritable 'intrSubprocessAwaitStdinWritable'
-		return false
-	end 'intrSubprocessAwaitStdinWritable'
-	if op == ast.Intrinsic.intrSubprocessCloseStdin 'intrSubprocessCloseStdin'
-		return false
-	end 'intrSubprocessCloseStdin'
-	if op == ast.Intrinsic.intrSubprocessWaitExit 'intrSubprocessWaitExit'
-		return false
-	end 'intrSubprocessWaitExit'
-	if op == ast.Intrinsic.intrSubprocessPollExit 'intrSubprocessPollExit'
-		return false
-	end 'intrSubprocessPollExit'
-	if op == ast.Intrinsic.intrSubprocessExitSignal 'intrSubprocessExitSignal'
-		return false
-	end 'intrSubprocessExitSignal'
-	if op == ast.Intrinsic.intrSubprocessLastErrorCode 'intrSubprocessLastErrorCode'
-		return false
-	end 'intrSubprocessLastErrorCode'
-	if op == ast.Intrinsic.intrSubprocessLastErrorMessage 'intrSubprocessLastErrorMessage'
-		return false
-	end 'intrSubprocessLastErrorMessage'
-	if op == ast.Intrinsic.intrSubprocessResolveOnPath 'intrSubprocessResolveOnPath'
-		return false
-	end 'intrSubprocessResolveOnPath'
-	if op == ast.Intrinsic.intrSubprocessRunWithInput 'intrSubprocessRunWithInput'
-		return false
-	end 'intrSubprocessRunWithInput'
-	if op == ast.Intrinsic.intrStdoutWantsColor 'intrStdoutWantsColor'
-		return false
-	end 'intrStdoutWantsColor'
-	if op == ast.Intrinsic.intrEndChildrenWithProcess 'intrEndChildrenWithProcess'
-		return false
-	end 'intrEndChildrenWithProcess'
-	if op == ast.Intrinsic.intrFloatToBits 'intrFloatToBits'
-		return false
-	end 'intrFloatToBits'
-	if op == ast.Intrinsic.intrRandomFill 'intrRandomFill'
-		return false
-	end 'intrRandomFill'
-	if op == ast.Intrinsic.intrBitsToFloat 'intrBitsToFloat'
-		return false
-	end 'intrBitsToFloat'
-	if op == ast.Intrinsic.intrUcdByteAt 'intrUcdByteAt'
-		return true
-	end 'intrUcdByteAt'
-	if op == ast.Intrinsic.intrUcdI64At 'intrUcdI64At'
-		return true
-	end 'intrUcdI64At'
-	if op == ast.Intrinsic.intrTrailingZeros 'intrTrailingZeros'
-		return false
-	end 'intrTrailingZeros'
-	if op == ast.Intrinsic.intrMulHigh 'intrMulHigh'
-		return false
-	end 'intrMulHigh'
-	if op == ast.Intrinsic.intrAddWithCarry 'intrAddWithCarry'
-		return false
-	end 'intrAddWithCarry'
-	if op == ast.Intrinsic.intrAddCarryOut 'intrAddCarryOut'
-		return false
-	end 'intrAddCarryOut'
-	if op == ast.Intrinsic.intrSubtractWithBorrow 'intrSubtractWithBorrow'
-		return false
-	end 'intrSubtractWithBorrow'
-	if op == ast.Intrinsic.intrSubtractBorrowOut 'intrSubtractBorrowOut'
-		return false
-	end 'intrSubtractBorrowOut'
-	if op == ast.Intrinsic.intrCpuHasAes 'intrCpuHasAes'
-		return false
-	end 'intrCpuHasAes'
-	if op == ast.Intrinsic.intrAesExpandKey 'intrAesExpandKey'
-		return false
-	end 'intrAesExpandKey'
-	if op == ast.Intrinsic.intrAesEncryptBlock 'intrAesEncryptBlock'
-		return false
-	end 'intrAesEncryptBlock'
-	if op == ast.Intrinsic.intrAesDecryptBlock 'intrAesDecryptBlock'
-		return false
-	end 'intrAesDecryptBlock'
-	if op == ast.Intrinsic.intrAesCtrXor 'intrAesCtrXor'
-		return false
-	end 'intrAesCtrXor'
-	if op == ast.Intrinsic.intrAesGcmInit 'intrAesGcmInit'
-		return false
-	end 'intrAesGcmInit'
-	if op == ast.Intrinsic.intrAesGcmSeal 'intrAesGcmSeal'
-		return false
-	end 'intrAesGcmSeal'
-	if op == ast.Intrinsic.intrAesGcmOpen 'intrAesGcmOpen'
-		return false
-	end 'intrAesGcmOpen'
-	if op == ast.Intrinsic.intrCpuHasSha 'intrCpuHasSha'
-		return false
-	end 'intrCpuHasSha'
-	if op == ast.Intrinsic.intrSha256Blocks 'intrSha256Blocks'
-		return false
-	end 'intrSha256Blocks'
-	if op == ast.Intrinsic.intrHeapProcessAllocs 'intrHeapProcessAllocs'
-		return false
-	end 'intrHeapProcessAllocs'
-	if op == ast.Intrinsic.intrHeapProcessLive 'intrHeapProcessLive'
-		return false
-	end 'intrHeapProcessLive'
-	if op == ast.Intrinsic.intrHeapProcessBytes 'intrHeapProcessBytes'
-		return false
-	end 'intrHeapProcessBytes'
-	if op == ast.Intrinsic.intrHeapByTag 'intrHeapByTag'
-		return false
-	end 'intrHeapByTag'
-	if op == ast.Intrinsic.intrHeapThreadAllocs 'intrHeapThreadAllocs'
-		return false
-	end 'intrHeapThreadAllocs'
-	if op == ast.Intrinsic.intrHeapThreadFrees 'intrHeapThreadFrees'
-		return false
-	end 'intrHeapThreadFrees'
-	if op == ast.Intrinsic.intrHeapThreadBytes 'intrHeapThreadBytes'
-		return false
-	end 'intrHeapThreadBytes'
-	if op == ast.Intrinsic.intrHeapProcessFrees 'intrHeapProcessFrees'
-		return false
-	end 'intrHeapProcessFrees'
-	if op == ast.Intrinsic.intrHeapScavenge 'intrHeapScavenge'
-		return false
-	end 'intrHeapScavenge'
-	if op == ast.Intrinsic.intrHashSeed 'intrHashSeed'
-		return false
-	end 'intrHashSeed'
-	if op == ast.Intrinsic.intrHashSeedDraw 'intrHashSeedDraw'
-		return false
-	end 'intrHashSeedDraw'
-	if op == ast.Intrinsic.intrHashWord 'intrHashWord'
-		return false
-	end 'intrHashWord'
-	if op == ast.Intrinsic.intrHashBytes 'intrHashBytes'
-		return false
-	end 'intrHashBytes'
-	if op == ast.Intrinsic.intrHashStringBytes 'intrHashStringBytes'
-		return false
-	end 'intrHashStringBytes'
-	if op == ast.Intrinsic.intrHashCharacter 'intrHashCharacter'
-		return false
-	end 'intrHashCharacter'
-	if op == ast.Intrinsic.intrReadBigEndian 'intrReadBigEndian'
-		return false
-	end 'intrReadBigEndian'
-	if op == ast.Intrinsic.intrReadLittleEndian 'intrReadLittleEndian'
-		return false
-	end 'intrReadLittleEndian'
-	if op == ast.Intrinsic.intrAppendBigEndian 'intrAppendBigEndian'
-		return false
-	end 'intrAppendBigEndian'
-	if op == ast.Intrinsic.intrAppendLittleEndian 'intrAppendLittleEndian'
-		return false
-	end 'intrAppendLittleEndian'
-	if op == ast.Intrinsic.intrManagedFileOpenRead 'intrManagedFileOpenRead'
-		return false
-	end 'intrManagedFileOpenRead'
-	if op == ast.Intrinsic.intrManagedFileOpenWrite 'intrManagedFileOpenWrite'
-		return false
-	end 'intrManagedFileOpenWrite'
-	if op == ast.Intrinsic.intrManagedFileOpenWriteExecutable 'intrManagedFileOpenWriteExecutable'
-		return false
-	end 'intrManagedFileOpenWriteExecutable'
-	if op == ast.Intrinsic.intrManagedFileOpenCreateNew 'intrManagedFileOpenCreateNew'
-		return false
-	end 'intrManagedFileOpenCreateNew'
-	if op == ast.Intrinsic.intrManagedFileReadAppending 'intrManagedFileReadAppending'
-		return false
-	end 'intrManagedFileReadAppending'
-	if op == ast.Intrinsic.intrManagedFileWrite 'intrManagedFileWrite'
-		return false
-	end 'intrManagedFileWrite'
-	if op == ast.Intrinsic.intrManagedFileSync 'intrManagedFileSync'
-		return false
-	end 'intrManagedFileSync'
-	if op == ast.Intrinsic.intrManagedFileSize 'intrManagedFileSize'
-		return false
-	end 'intrManagedFileSize'
-	if op == ast.Intrinsic.intrManagedFilePosition 'intrManagedFilePosition'
-		return false
-	end 'intrManagedFilePosition'
-	if op == ast.Intrinsic.intrManagedFileClose 'intrManagedFileClose'
-		return false
-	end 'intrManagedFileClose'
-	if op == ast.Intrinsic.intrManagedDirectoryResolve 'intrManagedDirectoryResolve'
-		return false
-	end 'intrManagedDirectoryResolve'
-	if op == ast.Intrinsic.intrManagedSocketListen 'intrManagedSocketListen'
-		return false
-	end 'intrManagedSocketListen'
-	if op == ast.Intrinsic.intrManagedSocketBoundPort 'intrManagedSocketBoundPort'
-		return false
-	end 'intrManagedSocketBoundPort'
-	if op == ast.Intrinsic.intrManagedSocketAccept 'intrManagedSocketAccept'
-		return false
-	end 'intrManagedSocketAccept'
-	if op == ast.Intrinsic.intrManagedSocketConnect 'intrManagedSocketConnect'
-		return false
-	end 'intrManagedSocketConnect'
-	if op == ast.Intrinsic.intrManagedSocketReadAppending 'intrManagedSocketReadAppending'
-		return false
-	end 'intrManagedSocketReadAppending'
-	if op == ast.Intrinsic.intrManagedSocketSendFrom 'intrManagedSocketSendFrom'
-		return false
-	end 'intrManagedSocketSendFrom'
-	if op == ast.Intrinsic.intrManagedSocketSendPair 'intrManagedSocketSendPair'
-		return false
-	end 'intrManagedSocketSendPair'
-	if op == ast.Intrinsic.intrManagedSocketSendFile 'intrManagedSocketSendFile'
-		return false
-	end 'intrManagedSocketSendFile'
-	if op == ast.Intrinsic.intrManagedSocketSetReadDeadline 'intrManagedSocketSetReadDeadline'
-		return false
-	end 'intrManagedSocketSetReadDeadline'
-	if op == ast.Intrinsic.intrManagedSocketSetWriteDeadline 'intrManagedSocketSetWriteDeadline'
-		return false
-	end 'intrManagedSocketSetWriteDeadline'
-	if op == ast.Intrinsic.intrManagedSocketSetKeepAlive 'intrManagedSocketSetKeepAlive'
-		return false
-	end 'intrManagedSocketSetKeepAlive'
-	if op == ast.Intrinsic.intrManagedSocketTimedOut 'intrManagedSocketTimedOut'
-		return false
-	end 'intrManagedSocketTimedOut'
-	if op == ast.Intrinsic.intrManagedSocketShutdownWrite 'intrManagedSocketShutdownWrite'
-		return false
-	end 'intrManagedSocketShutdownWrite'
-	if op == ast.Intrinsic.intrManagedSocketClose 'intrManagedSocketClose'
-		return false
-	end 'intrManagedSocketClose'
-	if op == ast.Intrinsic.intrServicePostedCancel 'intrServicePostedCancel'
-		return false
-	end 'intrServicePostedCancel'
-	if op == ast.Intrinsic.intrServiceTimerNew 'intrServiceTimerNew'
-		return false
-	end 'intrServiceTimerNew'
-	if op == ast.Intrinsic.intrServiceTimerRearm 'intrServiceTimerRearm'
-		return false
-	end 'intrServiceTimerRearm'
-	if op == ast.Intrinsic.intrServiceTimerNext 'intrServiceTimerNext'
-		return false
-	end 'intrServiceTimerNext'
-	if op == ast.Intrinsic.intrServiceTimerReset 'intrServiceTimerReset'
-		return false
-	end 'intrServiceTimerReset'
-	if op == ast.Intrinsic.intrServiceTimerCancel 'intrServiceTimerCancel'
-		return false
-	end 'intrServiceTimerCancel'
-	if op == ast.Intrinsic.intrManagedSocketNotify 'intrManagedSocketNotify'
-		return false
-	end 'intrManagedSocketNotify'
-	if op == ast.Intrinsic.intrManagedSocketTryRead 'intrManagedSocketTryRead'
-		return false
-	end 'intrManagedSocketTryRead'
-	if op == ast.Intrinsic.intrManagedSocketTrySend 'intrManagedSocketTrySend'
-		return false
-	end 'intrManagedSocketTrySend'
-	if op == ast.Intrinsic.intrManagedSocketTryAccept 'intrManagedSocketTryAccept'
-		return false
-	end 'intrManagedSocketTryAccept'
-	if op == ast.Intrinsic.intrManagedSocketResolve 'intrManagedSocketResolve'
-		return false
-	end 'intrManagedSocketResolve'
-	if op == ast.Intrinsic.intrRawLoad8 'intrRawLoad8'
-		return false
-	end 'intrRawLoad8'
-	if op == ast.Intrinsic.intrRawLoad16 'intrRawLoad16'
-		return false
-	end 'intrRawLoad16'
-	if op == ast.Intrinsic.intrRawLoad32 'intrRawLoad32'
-		return false
-	end 'intrRawLoad32'
-	if op == ast.Intrinsic.intrRawLoad64 'intrRawLoad64'
-		return false
-	end 'intrRawLoad64'
-	if op == ast.Intrinsic.intrRawStore8 'intrRawStore8'
-		return false
-	end 'intrRawStore8'
-	if op == ast.Intrinsic.intrRawStore16 'intrRawStore16'
-		return false
-	end 'intrRawStore16'
-	if op == ast.Intrinsic.intrRawStore32 'intrRawStore32'
-		return false
-	end 'intrRawStore32'
-	if op == ast.Intrinsic.intrRawStore64 'intrRawStore64'
-		return false
-	end 'intrRawStore64'
-	if op == ast.Intrinsic.intrRawLoadAcquire 'intrRawLoadAcquire'
-		return false
-	end 'intrRawLoadAcquire'
-	if op == ast.Intrinsic.intrRawStoreRelease 'intrRawStoreRelease'
-		return false
-	end 'intrRawStoreRelease'
-	if op == ast.Intrinsic.intrRawWrappingAdd 'intrRawWrappingAdd'
-		return false
-	end 'intrRawWrappingAdd'
-	if op == ast.Intrinsic.intrRawWrappingSub 'intrRawWrappingSub'
-		return false
-	end 'intrRawWrappingSub'
-	if op == ast.Intrinsic.intrRawMulHigh 'intrRawMulHigh'
-		return false
-	end 'intrRawMulHigh'
-	if op == ast.Intrinsic.intrRawAddressOf 'intrRawAddressOf'
-		return true
-	end 'intrRawAddressOf'
-	if op == ast.Intrinsic.intrRawStringBytes 'intrRawStringBytes'
-		return false
-	end 'intrRawStringBytes'
-	if op == ast.Intrinsic.intrRawStringLength 'intrRawStringLength'
-		return false
-	end 'intrRawStringLength'
-	if op == ast.Intrinsic.intrRawStringAscii 'intrRawStringAscii'
-		return false
-	end 'intrRawStringAscii'
-	if op == ast.Intrinsic.intrRawStringRoom 'intrRawStringRoom'
-		return false
-	end 'intrRawStringRoom'
-	if op == ast.Intrinsic.intrRawFreeStringRoom 'intrRawFreeStringRoom'
-		return false
-	end 'intrRawFreeStringRoom'
-	if op == ast.Intrinsic.intrRawStringOf 'intrRawStringOf'
-		return false
-	end 'intrRawStringOf'
-	if op == ast.Intrinsic.intrRawStringSize 'intrRawStringSize'
-		return false
-	end 'intrRawStringSize'
-	if op == ast.Intrinsic.intrRawStoreString 'intrRawStoreString'
-		return false
-	end 'intrRawStoreString'
-	if op == ast.Intrinsic.intrRawStringBytesAt 'intrRawStringBytesAt'
-		return false
-	end 'intrRawStringBytesAt'
-	if op == ast.Intrinsic.intrRawStringLengthAt 'intrRawStringLengthAt'
-		return false
-	end 'intrRawStringLengthAt'
-	if op == ast.Intrinsic.intrRawStringFirstWord 'intrRawStringFirstWord'
-		return false
-	end 'intrRawStringFirstWord'
-	if op == ast.Intrinsic.intrRawStringSecondWord 'intrRawStringSecondWord'
-		return false
-	end 'intrRawStringSecondWord'
-	if op == ast.Intrinsic.intrRawStringOfWords 'intrRawStringOfWords'
-		return false
-	end 'intrRawStringOfWords'
-	if op == ast.Intrinsic.intrRawVectorLoad 'intrRawVectorLoad'
-		return false
-	end 'intrRawVectorLoad'
-	if op == ast.Intrinsic.intrRawVectorStore 'intrRawVectorStore'
-		return false
-	end 'intrRawVectorStore'
-	if op == ast.Intrinsic.intrRawVectorZero 'intrRawVectorZero'
-		return false
-	end 'intrRawVectorZero'
-	if op == ast.Intrinsic.intrRawVectorOfWords 'intrRawVectorOfWords'
-		return false
-	end 'intrRawVectorOfWords'
-	if op == ast.Intrinsic.intrRawVectorWord 'intrRawVectorWord'
-		return false
-	end 'intrRawVectorWord'
-	if op == ast.Intrinsic.intrRawVectorXor 'intrRawVectorXor'
-		return false
-	end 'intrRawVectorXor'
-	if op == ast.Intrinsic.intrRawVectorAnd 'intrRawVectorAnd'
-		return false
-	end 'intrRawVectorAnd'
-	if op == ast.Intrinsic.intrRawVectorOr 'intrRawVectorOr'
-		return false
-	end 'intrRawVectorOr'
-	if op == ast.Intrinsic.intrRawVectorAddLanes32 'intrRawVectorAddLanes32'
-		return false
-	end 'intrRawVectorAddLanes32'
-	if op == ast.Intrinsic.intrRawVectorShuffleBytes 'intrRawVectorShuffleBytes'
-		return false
-	end 'intrRawVectorShuffleBytes'
-	if op == ast.Intrinsic.intrRawVectorShiftBytesUp 'intrRawVectorShiftBytesUp'
-		return false
-	end 'intrRawVectorShiftBytesUp'
-	if op == ast.Intrinsic.intrRawVectorShiftBytesDown 'intrRawVectorShiftBytesDown'
-		return false
-	end 'intrRawVectorShiftBytesDown'
-	if op == ast.Intrinsic.intrRawVectorShiftLanesLeft 'intrRawVectorShiftLanesLeft'
-		return false
-	end 'intrRawVectorShiftLanesLeft'
-	if op == ast.Intrinsic.intrRawVectorShiftLanesRight 'intrRawVectorShiftLanesRight'
-		return false
-	end 'intrRawVectorShiftLanesRight'
-	if op == ast.Intrinsic.intrRawVectorShuffleDwords 'intrRawVectorShuffleDwords'
-		return false
-	end 'intrRawVectorShuffleDwords'
-	if op == ast.Intrinsic.intrRawVectorAlignBytes 'intrRawVectorAlignBytes'
-		return false
-	end 'intrRawVectorAlignBytes'
-	if op == ast.Intrinsic.intrRawVectorBlendWords 'intrRawVectorBlendWords'
-		return false
-	end 'intrRawVectorBlendWords'
-	if op == ast.Intrinsic.intrRawVectorAesEncrypt 'intrRawVectorAesEncrypt'
-		return false
-	end 'intrRawVectorAesEncrypt'
-	if op == ast.Intrinsic.intrRawVectorAesEncryptLast 'intrRawVectorAesEncryptLast'
-		return false
-	end 'intrRawVectorAesEncryptLast'
-	if op == ast.Intrinsic.intrRawVectorAesDecrypt 'intrRawVectorAesDecrypt'
-		return false
-	end 'intrRawVectorAesDecrypt'
-	if op == ast.Intrinsic.intrRawVectorAesDecryptLast 'intrRawVectorAesDecryptLast'
-		return false
-	end 'intrRawVectorAesDecryptLast'
-	if op == ast.Intrinsic.intrRawVectorAesInverseMix 'intrRawVectorAesInverseMix'
-		return false
-	end 'intrRawVectorAesInverseMix'
-	if op == ast.Intrinsic.intrRawVectorClmul 'intrRawVectorClmul'
-		return false
-	end 'intrRawVectorClmul'
-	if op == ast.Intrinsic.intrRawVectorAese 'intrRawVectorAese'
-		return false
-	end 'intrRawVectorAese'
-	if op == ast.Intrinsic.intrRawVectorAesd 'intrRawVectorAesd'
-		return false
-	end 'intrRawVectorAesd'
-	if op == ast.Intrinsic.intrRawVectorAesmc 'intrRawVectorAesmc'
-		return false
-	end 'intrRawVectorAesmc'
-	if op == ast.Intrinsic.intrRawVectorSha256Rounds2 'intrRawVectorSha256Rounds2'
-		return false
-	end 'intrRawVectorSha256Rounds2'
-	if op == ast.Intrinsic.intrRawVectorSha256Message1 'intrRawVectorSha256Message1'
-		return false
-	end 'intrRawVectorSha256Message1'
-	if op == ast.Intrinsic.intrRawVectorSha256Message2 'intrRawVectorSha256Message2'
-		return false
-	end 'intrRawVectorSha256Message2'
-	if op == ast.Intrinsic.intrRawVectorSha256H 'intrRawVectorSha256H'
-		return false
-	end 'intrRawVectorSha256H'
-	if op == ast.Intrinsic.intrRawVectorSha256H2 'intrRawVectorSha256H2'
-		return false
-	end 'intrRawVectorSha256H2'
-	if op == ast.Intrinsic.intrRawVectorSha256Su0 'intrRawVectorSha256Su0'
-		return false
-	end 'intrRawVectorSha256Su0'
-	if op == ast.Intrinsic.intrRawVectorSha256Su1 'intrRawVectorSha256Su1'
-		return false
-	end 'intrRawVectorSha256Su1'
-	if op == ast.Intrinsic.intrRawCpuid 'intrRawCpuid'
-		return false
-	end 'intrRawCpuid'
-	if op == ast.Intrinsic.intrRawCpuFeaturesAddress 'intrRawCpuFeaturesAddress'
-		return false
-	end 'intrRawCpuFeaturesAddress'
-	if op == ast.Intrinsic.intrRawHeapAddress 'intrRawHeapAddress'
-		return false
-	end 'intrRawHeapAddress'
-	if op == ast.Intrinsic.intrRawStdoutAddress 'intrRawStdoutAddress'
-		return false
-	end 'intrRawStdoutAddress'
-	if op == ast.Intrinsic.intrRawStderrAddress 'intrRawStderrAddress'
-		return false
-	end 'intrRawStderrAddress'
-	if op == ast.Intrinsic.intrRawAtomicAdd 'intrRawAtomicAdd'
-		return false
-	end 'intrRawAtomicAdd'
-	if op == ast.Intrinsic.intrRawAtomicExchange 'intrRawAtomicExchange'
-		return false
-	end 'intrRawAtomicExchange'
-	if op == ast.Intrinsic.intrRawCompareExchange 'intrRawCompareExchange'
-		return false
-	end 'intrRawCompareExchange'
-	if op == ast.Intrinsic.intrRawSpinPause 'intrRawSpinPause'
-		return false
-	end 'intrRawSpinPause'
-	if op == ast.Intrinsic.intrRawCopyBytes 'intrRawCopyBytes'
-		return false
-	end 'intrRawCopyBytes'
-	if op == ast.Intrinsic.intrRawThreadContext 'intrRawThreadContext'
-		return false
-	end 'intrRawThreadContext'
-	if op == ast.Intrinsic.intrRawCallCode 'intrRawCallCode'
-		return false
-	end 'intrRawCallCode'
-	if op == ast.Intrinsic.intrRawThreadStartAddress 'intrRawThreadStartAddress'
-		return false
-	end 'intrRawThreadStartAddress'
-	if op == ast.Intrinsic.intrRawStackSwitchAddress 'intrRawStackSwitchAddress'
-		return false
-	end 'intrRawStackSwitchAddress'
-	if op == ast.Intrinsic.intrRawGreenStartAddress 'intrRawGreenStartAddress'
-		return false
-	end 'intrRawGreenStartAddress'
-	if op == ast.Intrinsic.intrRawAsyncPreemptAddress 'intrRawAsyncPreemptAddress'
-		return false
-	end 'intrRawAsyncPreemptAddress'
-	if op == ast.Intrinsic.intrRawPreemptibleCodeAddress 'intrRawPreemptibleCodeAddress'
-		return false
-	end 'intrRawPreemptibleCodeAddress'
-	if op == ast.Intrinsic.intrRawCalleeStackDepth 'intrRawCalleeStackDepth'
-		return false
-	end 'intrRawCalleeStackDepth'
-	if op == ast.Intrinsic.intrRawWipeStack 'intrRawWipeStack'
-		return false
-	end 'intrRawWipeStack'
-	if op == ast.Intrinsic.intrRawStoreVectorRegisters 'intrRawStoreVectorRegisters'
-		return false
-	end 'intrRawStoreVectorRegisters'
-	if op == ast.Intrinsic.intrRawCodeAddress 'intrRawCodeAddress'
-		return true
-	end 'intrRawCodeAddress'
-	if op == ast.Intrinsic.intrRawCallHost 'intrRawCallHost'
-		return false
-	end 'intrRawCallHost'
-	if op == ast.Intrinsic.intrRawCallImport 'intrRawCallImport'
-		return true
-	end 'intrRawCallImport'
-	if op == ast.Intrinsic.intrRawSyscall 'intrRawSyscall'
-		return false
-	end 'intrRawSyscall'
-	if op == ast.Intrinsic.intrRawProcessStartAddress 'intrRawProcessStartAddress'
-		return false
-	end 'intrRawProcessStartAddress'
-	if op == ast.Intrinsic.intrRawPreemptHandlerAddress 'intrRawPreemptHandlerAddress'
-		return false
-	end 'intrRawPreemptHandlerAddress'
-	if op == ast.Intrinsic.intrRawSignalReturnAddress 'intrRawSignalReturnAddress'
-		return false
-	end 'intrRawSignalReturnAddress'
-	if op == ast.Intrinsic.intrEnumHash 'intrEnumHash'
-		return false
-	end 'intrEnumHash'
-	if op == ast.Intrinsic.intrEnumEquals 'intrEnumEquals'
-		return false
-	end 'intrEnumEquals'
-	if op == ast.Intrinsic.intrEnumFromRawValue 'intrEnumFromRawValue'
-		return false
-	end 'intrEnumFromRawValue'
-	if op == ast.Intrinsic.intrEnumFromName 'intrEnumFromName'
-		return false
-	end 'intrEnumFromName'
+	if op == ast.Intrinsic.intrArrayCreate then return false
+	if op == ast.Intrinsic.intrArrayCreateZeroed then return false
+	if op == ast.Intrinsic.intrArrayFromMemory then return false
+	if op == ast.Intrinsic.intrArrayFilled then return false
+	if op == ast.Intrinsic.intrArrayCount then return false
+	if op == ast.Intrinsic.intrArrayIsEmpty then return false
+	if op == ast.Intrinsic.intrArrayCapacity then return false
+	if op == ast.Intrinsic.intrArrayGet then return false
+	if op == ast.Intrinsic.intrArrayGetProven then return false
+	if op == ast.Intrinsic.intrArraySet then return false
+	if op == ast.Intrinsic.intrArraySetProven then return false
+	if op == ast.Intrinsic.intrArrayPush then return false
+	if op == ast.Intrinsic.intrArrayAppend then return false
+	if op == ast.Intrinsic.intrArrayInsert then return false
+	if op == ast.Intrinsic.intrArrayRemove then return false
+	if op == ast.Intrinsic.intrArrayRemoveProven then return false
+	if op == ast.Intrinsic.intrArrayPop then return false
+	if op == ast.Intrinsic.intrArrayPopProven then return false
+	if op == ast.Intrinsic.intrArrayDropEmpty then return false
+	if op == ast.Intrinsic.intrArrayClear then return false
+	if op == ast.Intrinsic.intrArrayTruncate then return false
+	if op == ast.Intrinsic.intrArrayReserve then return false
+	if op == ast.Intrinsic.intrArrayResize then return false
+	if op == ast.Intrinsic.intrArraySlice then return false
+	if op == ast.Intrinsic.intrArrayGrowFilled then return false
+	if op == ast.Intrinsic.intrArrayRefill then return false
+	if op == ast.Intrinsic.intrArrayHashesAsStorage then return false
+	if op == ast.Intrinsic.intrArrayStorageHash then return false
+	if op == ast.Intrinsic.intrArrayContains then return false
+	if op == ast.Intrinsic.intrArrayContainsSequence then return false
+	if op == ast.Intrinsic.intrArrayEquals then return false
+	if op == ast.Intrinsic.intrArrayFirst then return false
+	if op == ast.Intrinsic.intrArrayFirstProven then return false
+	if op == ast.Intrinsic.intrArrayLast then return false
+	if op == ast.Intrinsic.intrArrayLastProven then return false
+	if op == ast.Intrinsic.intrArrayEmptySlots then return false
+	if op == ast.Intrinsic.intrArrayIsFilled then return false
+	if op == ast.Intrinsic.intrArrayClearSlot then return false
+	if op == ast.Intrinsic.intrArrayFillSlot then return false
+	if op == ast.Intrinsic.intrArrayTakeSlot then return false
+	if op == ast.Intrinsic.intrArrayLendSlot then return false
+	if op == ast.Intrinsic.intrCursorCreate then return false
+	if op == ast.Intrinsic.intrSlotArrayDropEmpty then return false
+	if op == ast.Intrinsic.intrFixedArrayCreate then return false
+	if op == ast.Intrinsic.intrFixedArrayFilled then return false
+	if op == ast.Intrinsic.intrFixedArrayCreateCounted then return false
+	if op == ast.Intrinsic.intrFixedArrayCount then return false
+	if op == ast.Intrinsic.intrFixedArrayRefill then return false
+	if op == ast.Intrinsic.intrManagedByteAt then return false
+	if op == ast.Intrinsic.intrArrayElementSize then return false
+	if op == ast.Intrinsic.intrManagedMemoryCreate then return false
+	if op == ast.Intrinsic.intrArraySwap then return false
+	if op == ast.Intrinsic.intrCursorCurrent then return false
+	if op == ast.Intrinsic.intrCursorIndex then return false
+	if op == ast.Intrinsic.intrCursorAdvance then return false
+	if op == ast.Intrinsic.intrCursorRetreat then return false
+	if op == ast.Intrinsic.intrCursorSeek then return false
+	if op == ast.Intrinsic.intrCursorPeek then return false
+	if op == ast.Intrinsic.intrStringCursorCreate then return false
+	if op == ast.Intrinsic.intrStringCursorCurrent then return false
+	if op == ast.Intrinsic.intrStringCursorAdvance then return false
+	if op == ast.Intrinsic.intrGroupsCreate then return false
+	if op == ast.Intrinsic.intrGroupsCount then return false
+	if op == ast.Intrinsic.intrGroupsControl then return false
+	if op == ast.Intrinsic.intrGroupsSetControl then return false
+	if op == ast.Intrinsic.intrGroupsFirst then return false
+	if op == ast.Intrinsic.intrGroupsSecond then return false
+	if op == ast.Intrinsic.intrGroupsPut then return false
+	if op == ast.Intrinsic.intrGroupsSetSecond then return false
+	if op == ast.Intrinsic.intrGroupsTakeFirst then return false
+	if op == ast.Intrinsic.intrGroupsTakeSecond then return false
+	if op == ast.Intrinsic.intrGroupsClear then return false
+	if op == ast.Intrinsic.intrSlotKeyFromWord then return false
+	if op == ast.Intrinsic.intrSlotKeyWord then return false
+	if op == ast.Intrinsic.intrStringByteLength then return false
+	if op == ast.Intrinsic.intrStringByteAt then return false
+	if op == ast.Intrinsic.intrStringSliceBytes then return false
+	if op == ast.Intrinsic.intrStringToByteArray then return false
+	if op == ast.Intrinsic.intrStringFrom then return false
+	if op == ast.Intrinsic.intrStringCStr then return false
+	if op == ast.Intrinsic.intrStringFromCString then return false
+	if op == ast.Intrinsic.intrStringBytes then return false
+	if op == ast.Intrinsic.intrStringCodepoints then return false
+	if op == ast.Intrinsic.intrStringUtf16 then return false
+	if op == ast.Intrinsic.intrByteViewCreateIterator then return false
+	if op == ast.Intrinsic.intrByteViewCount then return false
+	if op == ast.Intrinsic.intrByteIteratorCurrent then return false
+	if op == ast.Intrinsic.intrByteIteratorAdvance then return false
+	if op == ast.Intrinsic.intrCodepointViewCreateIterator then return false
+	if op == ast.Intrinsic.intrCodepointViewCount then return false
+	if op == ast.Intrinsic.intrCodepointIteratorCurrent then return false
+	if op == ast.Intrinsic.intrCodepointIteratorAdvance then return false
+	if op == ast.Intrinsic.intrUtf16ViewCreateIterator then return false
+	if op == ast.Intrinsic.intrUtf16ViewCount then return false
+	if op == ast.Intrinsic.intrUtf16IteratorCurrent then return false
+	if op == ast.Intrinsic.intrUtf16IteratorAdvance then return false
+	if op == ast.Intrinsic.intrStringIsEmpty then return false
+	if op == ast.Intrinsic.intrStringIsAscii then return false
+	if op == ast.Intrinsic.intrStringHasSingleByteGraphemes then return false
+	if op == ast.Intrinsic.intrStringEquals then return false
+	if op == ast.Intrinsic.intrStringCount then return false
+	if op == ast.Intrinsic.intrStringContains then return false
+	if op == ast.Intrinsic.intrStringStartsWith then return false
+	if op == ast.Intrinsic.intrStringEndsWith then return false
+	if op == ast.Intrinsic.intrStringFindFirst then return false
+	if op == ast.Intrinsic.intrStringFindLast then return false
+	if op == ast.Intrinsic.intrStringIndexAfter then return false
+	if op == ast.Intrinsic.intrStringStartIndex then return false
+	if op == ast.Intrinsic.intrStringEndIndex then return false
+	if op == ast.Intrinsic.intrStringSlice then return false
+	if op == ast.Intrinsic.intrStringSliceLength then return false
+	if op == ast.Intrinsic.intrStringReplace then return false
+	if op == ast.Intrinsic.intrStringReplaceFirst then return false
+	if op == ast.Intrinsic.intrStringToLower then return false
+	if op == ast.Intrinsic.intrStringToUpper then return false
+	if op == ast.Intrinsic.intrCharacterByteLength then return false
+	if op == ast.Intrinsic.intrCharacterBytes then return false
+	if op == ast.Intrinsic.intrCharacterCodepoints then return false
+	if op == ast.Intrinsic.intrCharacterCodepoint then return false
+	if op == ast.Intrinsic.intrCharacterAsciiValue then return false
+	if op == ast.Intrinsic.intrCharacterEquals then return false
+	if op == ast.Intrinsic.intrCharacterAdvanceBy then return false
+	if op == ast.Intrinsic.intrCharacterFromCodepoint then return false
+	if op == ast.Intrinsic.intrStringCharAt then return false
+	if op == ast.Intrinsic.intrStringContainsCharacter then return false
+	if op == ast.Intrinsic.intrStringIndexCharIndex then return false
+	if op == ast.Intrinsic.intrStringIndexBytePos then return false
+	if op == ast.Intrinsic.intrFreeze then return false
+	if op == ast.Intrinsic.intrShare then return false
+	if op == ast.Intrinsic.intrThaw then return false
+	if op == ast.Intrinsic.intrCown then return false
+	if op == ast.Intrinsic.intrFloatTrunc then return false
+	if op == ast.Intrinsic.intrFloatRound then return false
+	if op == ast.Intrinsic.intrFloatFloor then return false
+	if op == ast.Intrinsic.intrFloatCeil then return false
+	if op == ast.Intrinsic.intrFloatSqrt then return false
+	if op == ast.Intrinsic.intrFloatAbs then return false
+	if op == ast.Intrinsic.intrFloatMin then return false
+	if op == ast.Intrinsic.intrFloatMax then return false
+	if op == ast.Intrinsic.intrExchange then return true
+	if op == ast.Intrinsic.intrCommandLineArgs then return false
+	if op == ast.Intrinsic.intrProcessEnvironmentVariable then return false
+	if op == ast.Intrinsic.intrProcessExecutablePath then return false
+	if op == ast.Intrinsic.intrProcessId then return false
+	if op == ast.Intrinsic.intrProcessSetExitCode then return false
+	if op == ast.Intrinsic.intrProcessExitAtOnce then return false
+	if op == ast.Intrinsic.intrProcessEnterBackgroundPriority then return false
+	if op == ast.Intrinsic.intrClockNowNanos then return false
+	if op == ast.Intrinsic.intrSchedulerProcessorCount then return false
+	if op == ast.Intrinsic.intrSchedulerYield then return false
+	if op == ast.Intrinsic.intrSchedulerPinToMachine then return false
+	if op == ast.Intrinsic.intrSchedulerUnpinFromMachine then return false
+	if op == ast.Intrinsic.intrSchedulerPinDepth then return false
+	if op == ast.Intrinsic.intrSchedulerCurrentMachine then return false
+	if op == ast.Intrinsic.intrSchedulerMachineCpuCount then return false
+	if op == ast.Intrinsic.intrSchedulerCounters then return false
+	if op == ast.Intrinsic.intrServiceShutdown then return false
+	if op == ast.Intrinsic.intrServiceStopNow then return false
+	if op == ast.Intrinsic.intrServiceStopped then return false
+	if op == ast.Intrinsic.intrServicePost then return false
+	if op == ast.Intrinsic.intrServiceNotifyStopped then return false
+	if op == ast.Intrinsic.intrServiceMostQueued then return false
+	if op == ast.Intrinsic.intrServiceOwnerWait then return false
+	if op == ast.Intrinsic.intrServiceOwnerShutdown then return false
+	if op == ast.Intrinsic.intrServiceOwnerStopNow then return false
+	if op == ast.Intrinsic.intrPromiseCancel then return false
+	if op == ast.Intrinsic.intrReplyAnswer then return false
+	if op == ast.Intrinsic.intrReplyLater then return false
+	if op == ast.Intrinsic.intrArrayAwaitAny then return false
+	if op == ast.Intrinsic.intrPromiseIsComplete then return false
+	if op == ast.Intrinsic.intrFilePathFrom then return false
+	if op == ast.Intrinsic.intrFilePathInit then return false
+	if op == ast.Intrinsic.intrFilePathToString then return false
+	if op == ast.Intrinsic.intrFileReadText then return false
+	if op == ast.Intrinsic.intrFileReadBinary then return false
+	if op == ast.Intrinsic.intrFileWriteText then return false
+	if op == ast.Intrinsic.intrFileWriteBinary then return false
+	if op == ast.Intrinsic.intrFileRename then return false
+	if op == ast.Intrinsic.intrFileRenameNew then return false
+	if op == ast.Intrinsic.intrFileDelete then return false
+	if op == ast.Intrinsic.intrFileExists then return false
+	if op == ast.Intrinsic.intrFileInfo then return false
+	if op == ast.Intrinsic.intrDirectoryIsDirectory then return false
+	if op == ast.Intrinsic.intrDirectoryCreate then return false
+	if op == ast.Intrinsic.intrDirectoryCurrentPath then return false
+	if op == ast.Intrinsic.intrDirectoryDelete then return false
+	if op == ast.Intrinsic.intrDirectoryList then return false
+	if op == ast.Intrinsic.intrSubprocessRun then return false
+	if op == ast.Intrinsic.intrSubprocessRunWithDeadline then return false
+	if op == ast.Intrinsic.intrSubprocessRunInDirectory then return false
+	if op == ast.Intrinsic.intrCollectedOutputExitCode then return false
+	if op == ast.Intrinsic.intrDebuggeeLaunch then return false
+	if op == ast.Intrinsic.intrDebuggeeWaitEvent then return false
+	if op == ast.Intrinsic.intrDebuggeeContinueEvent then return false
+	if op == ast.Intrinsic.intrDebuggeeReadMemory then return false
+	if op == ast.Intrinsic.intrDebuggeeWriteCode then return false
+	if op == ast.Intrinsic.intrDebuggeeReadContext then return false
+	if op == ast.Intrinsic.intrDebuggeeWriteContext then return false
+	if op == ast.Intrinsic.intrDebuggeeSuspend then return false
+	if op == ast.Intrinsic.intrDebuggeeResume then return false
+	if op == ast.Intrinsic.intrDebuggeeBreakIn then return false
+	if op == ast.Intrinsic.intrDebuggeeDetach then return false
+	if op == ast.Intrinsic.intrDebuggeeCloseHandle then return false
+	if op == ast.Intrinsic.intrDebuggeeTerminate then return false
+	if op == ast.Intrinsic.intrCollectedOutputSucceeded then return false
+	if op == ast.Intrinsic.intrSleep then return false
+	if op == ast.Intrinsic.intrServiceUnderLoad then return false
+	if op == ast.Intrinsic.intrServiceStopSelf then return false
+	if op == ast.Intrinsic.intrServiceStopNowSelf then return false
+	if op == ast.Intrinsic.intrServiceViewMark then return false
+	if op == ast.Intrinsic.intrServiceViewMarked then return false
+	if op == ast.Intrinsic.intrClockNowMillis then return false
+	if op == ast.Intrinsic.intrClockTickMillis then return false
+	if op == ast.Intrinsic.intrClockThreadCpuTicks then return false
+	if op == ast.Intrinsic.intrClockUnixSeconds then return false
+	if op == ast.Intrinsic.intrClockUnixNanos then return false
+	if op == ast.Intrinsic.intrClockHttpDateInto then return false
+	if op == ast.Intrinsic.intrReadStdin then return false
+	if op == ast.Intrinsic.intrOsEnvironmentEntry then return false
+	if op == ast.Intrinsic.intrBuiltinsRunProcess then return false
+	if op == ast.Intrinsic.intrProcessIsAlive then return false
+	if op == ast.Intrinsic.intrProcessNamespace then return false
+	if op == ast.Intrinsic.intrProcessEndDescendants then return false
+	if op == ast.Intrinsic.intrProcessExecutablePathBytes then return false
+	if op == ast.Intrinsic.intrSubprocessSpawn then return false
+	if op == ast.Intrinsic.intrSubprocessGetPid then return false
+	if op == ast.Intrinsic.intrSubprocessWaitCollect then return false
+	if op == ast.Intrinsic.intrSubprocessResultStatusKind then return false
+	if op == ast.Intrinsic.intrSubprocessResultStatusCode then return false
+	if op == ast.Intrinsic.intrSubprocessResultStdout then return false
+	if op == ast.Intrinsic.intrSubprocessResultStderr then return false
+	if op == ast.Intrinsic.intrSubprocessResultDurationMs then return false
+	if op == ast.Intrinsic.intrSubprocessResultRelease then return false
+	if op == ast.Intrinsic.intrSubprocessReleaseHandle then return false
+	if op == ast.Intrinsic.intrSubprocessEndTree then return false
+	if op == ast.Intrinsic.intrSubprocessSpawnStreaming then return false
+	if op == ast.Intrinsic.intrSubprocessReadAvailable then return false
+	if op == ast.Intrinsic.intrSubprocessStdoutState then return false
+	if op == ast.Intrinsic.intrSubprocessStderrState then return false
+	if op == ast.Intrinsic.intrSubprocessWriteStdinAll then return false
+	if op == ast.Intrinsic.intrSubprocessWriteStdinBytes then return false
+	if op == ast.Intrinsic.intrSubprocessQueueStdin then return false
+	if op == ast.Intrinsic.intrSubprocessPushStdin then return false
+	if op == ast.Intrinsic.intrSubprocessAwaitStdinWritable then return false
+	if op == ast.Intrinsic.intrSubprocessCloseStdin then return false
+	if op == ast.Intrinsic.intrSubprocessWaitExit then return false
+	if op == ast.Intrinsic.intrSubprocessPollExit then return false
+	if op == ast.Intrinsic.intrSubprocessExitSignal then return false
+	if op == ast.Intrinsic.intrSubprocessLastErrorCode then return false
+	if op == ast.Intrinsic.intrSubprocessLastErrorMessage then return false
+	if op == ast.Intrinsic.intrSubprocessResolveOnPath then return false
+	if op == ast.Intrinsic.intrSubprocessRunWithInput then return false
+	if op == ast.Intrinsic.intrStdoutWantsColor then return false
+	if op == ast.Intrinsic.intrEndChildrenWithProcess then return false
+	if op == ast.Intrinsic.intrFloatToBits then return false
+	if op == ast.Intrinsic.intrRandomFill then return false
+	if op == ast.Intrinsic.intrBitsToFloat then return false
+	if op == ast.Intrinsic.intrUcdByteAt then return true
+	if op == ast.Intrinsic.intrUcdI64At then return true
+	if op == ast.Intrinsic.intrTrailingZeros then return false
+	if op == ast.Intrinsic.intrMulHigh then return false
+	if op == ast.Intrinsic.intrAddWithCarry then return false
+	if op == ast.Intrinsic.intrAddCarryOut then return false
+	if op == ast.Intrinsic.intrSubtractWithBorrow then return false
+	if op == ast.Intrinsic.intrSubtractBorrowOut then return false
+	if op == ast.Intrinsic.intrCpuHasAes then return false
+	if op == ast.Intrinsic.intrAesExpandKey then return false
+	if op == ast.Intrinsic.intrAesEncryptBlock then return false
+	if op == ast.Intrinsic.intrAesDecryptBlock then return false
+	if op == ast.Intrinsic.intrAesCtrXor then return false
+	if op == ast.Intrinsic.intrAesGcmInit then return false
+	if op == ast.Intrinsic.intrAesGcmSeal then return false
+	if op == ast.Intrinsic.intrAesGcmOpen then return false
+	if op == ast.Intrinsic.intrCpuHasSha then return false
+	if op == ast.Intrinsic.intrSha256Blocks then return false
+	if op == ast.Intrinsic.intrHeapProcessAllocs then return false
+	if op == ast.Intrinsic.intrHeapProcessLive then return false
+	if op == ast.Intrinsic.intrHeapProcessBytes then return false
+	if op == ast.Intrinsic.intrHeapByTag then return false
+	if op == ast.Intrinsic.intrHeapThreadAllocs then return false
+	if op == ast.Intrinsic.intrHeapThreadFrees then return false
+	if op == ast.Intrinsic.intrHeapThreadBytes then return false
+	if op == ast.Intrinsic.intrHeapProcessFrees then return false
+	if op == ast.Intrinsic.intrHeapScavenge then return false
+	if op == ast.Intrinsic.intrHashSeed then return false
+	if op == ast.Intrinsic.intrHashSeedDraw then return false
+	if op == ast.Intrinsic.intrHashWord then return false
+	if op == ast.Intrinsic.intrHashBytes then return false
+	if op == ast.Intrinsic.intrHashStringBytes then return false
+	if op == ast.Intrinsic.intrHashCharacter then return false
+	if op == ast.Intrinsic.intrReadBigEndian then return false
+	if op == ast.Intrinsic.intrReadLittleEndian then return false
+	if op == ast.Intrinsic.intrAppendBigEndian then return false
+	if op == ast.Intrinsic.intrAppendLittleEndian then return false
+	if op == ast.Intrinsic.intrManagedFileOpenRead then return false
+	if op == ast.Intrinsic.intrManagedFileOpenWrite then return false
+	if op == ast.Intrinsic.intrManagedFileOpenWriteExecutable then return false
+	if op == ast.Intrinsic.intrManagedFileOpenCreateNew then return false
+	if op == ast.Intrinsic.intrManagedFileReadAppending then return false
+	if op == ast.Intrinsic.intrManagedFileWrite then return false
+	if op == ast.Intrinsic.intrManagedFileSync then return false
+	if op == ast.Intrinsic.intrManagedFileSize then return false
+	if op == ast.Intrinsic.intrManagedFilePosition then return false
+	if op == ast.Intrinsic.intrManagedFileClose then return false
+	if op == ast.Intrinsic.intrManagedDirectoryResolve then return false
+	if op == ast.Intrinsic.intrManagedSocketListen then return false
+	if op == ast.Intrinsic.intrManagedSocketBoundPort then return false
+	if op == ast.Intrinsic.intrManagedSocketAccept then return false
+	if op == ast.Intrinsic.intrManagedSocketConnect then return false
+	if op == ast.Intrinsic.intrManagedSocketReadAppending then return false
+	if op == ast.Intrinsic.intrManagedSocketSendFrom then return false
+	if op == ast.Intrinsic.intrManagedSocketSendPair then return false
+	if op == ast.Intrinsic.intrManagedSocketSendFile then return false
+	if op == ast.Intrinsic.intrManagedSocketSetReadDeadline then return false
+	if op == ast.Intrinsic.intrManagedSocketSetWriteDeadline then return false
+	if op == ast.Intrinsic.intrManagedSocketSetKeepAlive then return false
+	if op == ast.Intrinsic.intrManagedSocketTimedOut then return false
+	if op == ast.Intrinsic.intrManagedSocketShutdownWrite then return false
+	if op == ast.Intrinsic.intrManagedSocketClose then return false
+	if op == ast.Intrinsic.intrServicePostedCancel then return false
+	if op == ast.Intrinsic.intrServiceTimerNew then return false
+	if op == ast.Intrinsic.intrServiceTimerRearm then return false
+	if op == ast.Intrinsic.intrServiceTimerNext then return false
+	if op == ast.Intrinsic.intrServiceTimerReset then return false
+	if op == ast.Intrinsic.intrServiceTimerCancel then return false
+	if op == ast.Intrinsic.intrManagedSocketNotify then return false
+	if op == ast.Intrinsic.intrManagedSocketTryRead then return false
+	if op == ast.Intrinsic.intrManagedSocketTrySend then return false
+	if op == ast.Intrinsic.intrManagedSocketTryAccept then return false
+	if op == ast.Intrinsic.intrManagedSocketResolve then return false
+	if op == ast.Intrinsic.intrRawLoad8 then return false
+	if op == ast.Intrinsic.intrRawLoad16 then return false
+	if op == ast.Intrinsic.intrRawLoad32 then return false
+	if op == ast.Intrinsic.intrRawLoad64 then return false
+	if op == ast.Intrinsic.intrRawStore8 then return false
+	if op == ast.Intrinsic.intrRawStore16 then return false
+	if op == ast.Intrinsic.intrRawStore32 then return false
+	if op == ast.Intrinsic.intrRawStore64 then return false
+	if op == ast.Intrinsic.intrRawLoadAcquire then return false
+	if op == ast.Intrinsic.intrRawStoreRelease then return false
+	if op == ast.Intrinsic.intrRawWrappingAdd then return false
+	if op == ast.Intrinsic.intrRawWrappingSub then return false
+	if op == ast.Intrinsic.intrRawMulHigh then return false
+	if op == ast.Intrinsic.intrRawAddressOf then return true
+	if op == ast.Intrinsic.intrRawStringBytes then return false
+	if op == ast.Intrinsic.intrRawStringLength then return false
+	if op == ast.Intrinsic.intrRawStringAscii then return false
+	if op == ast.Intrinsic.intrRawStringRoom then return false
+	if op == ast.Intrinsic.intrRawFreeStringRoom then return false
+	if op == ast.Intrinsic.intrRawStringOf then return false
+	if op == ast.Intrinsic.intrRawStringSize then return false
+	if op == ast.Intrinsic.intrRawStoreString then return false
+	if op == ast.Intrinsic.intrRawStringBytesAt then return false
+	if op == ast.Intrinsic.intrRawStringLengthAt then return false
+	if op == ast.Intrinsic.intrRawStringFirstWord then return false
+	if op == ast.Intrinsic.intrRawStringSecondWord then return false
+	if op == ast.Intrinsic.intrRawStringOfWords then return false
+	if op == ast.Intrinsic.intrRawVectorLoad then return false
+	if op == ast.Intrinsic.intrRawVectorStore then return false
+	if op == ast.Intrinsic.intrRawVectorZero then return false
+	if op == ast.Intrinsic.intrRawVectorOfWords then return false
+	if op == ast.Intrinsic.intrRawVectorWord then return false
+	if op == ast.Intrinsic.intrRawVectorXor then return false
+	if op == ast.Intrinsic.intrRawVectorAnd then return false
+	if op == ast.Intrinsic.intrRawVectorOr then return false
+	if op == ast.Intrinsic.intrRawVectorAddLanes32 then return false
+	if op == ast.Intrinsic.intrRawVectorShuffleBytes then return false
+	if op == ast.Intrinsic.intrRawVectorShiftBytesUp then return false
+	if op == ast.Intrinsic.intrRawVectorShiftBytesDown then return false
+	if op == ast.Intrinsic.intrRawVectorShiftLanesLeft then return false
+	if op == ast.Intrinsic.intrRawVectorShiftLanesRight then return false
+	if op == ast.Intrinsic.intrRawVectorShuffleDwords then return false
+	if op == ast.Intrinsic.intrRawVectorAlignBytes then return false
+	if op == ast.Intrinsic.intrRawVectorBlendWords then return false
+	if op == ast.Intrinsic.intrRawVectorAesEncrypt then return false
+	if op == ast.Intrinsic.intrRawVectorAesEncryptLast then return false
+	if op == ast.Intrinsic.intrRawVectorAesDecrypt then return false
+	if op == ast.Intrinsic.intrRawVectorAesDecryptLast then return false
+	if op == ast.Intrinsic.intrRawVectorAesInverseMix then return false
+	if op == ast.Intrinsic.intrRawVectorClmul then return false
+	if op == ast.Intrinsic.intrRawVectorAese then return false
+	if op == ast.Intrinsic.intrRawVectorAesd then return false
+	if op == ast.Intrinsic.intrRawVectorAesmc then return false
+	if op == ast.Intrinsic.intrRawVectorSha256Rounds2 then return false
+	if op == ast.Intrinsic.intrRawVectorSha256Message1 then return false
+	if op == ast.Intrinsic.intrRawVectorSha256Message2 then return false
+	if op == ast.Intrinsic.intrRawVectorSha256H then return false
+	if op == ast.Intrinsic.intrRawVectorSha256H2 then return false
+	if op == ast.Intrinsic.intrRawVectorSha256Su0 then return false
+	if op == ast.Intrinsic.intrRawVectorSha256Su1 then return false
+	if op == ast.Intrinsic.intrRawCpuid then return false
+	if op == ast.Intrinsic.intrRawCpuFeaturesAddress then return false
+	if op == ast.Intrinsic.intrRawHeapAddress then return false
+	if op == ast.Intrinsic.intrRawStdoutAddress then return false
+	if op == ast.Intrinsic.intrRawStderrAddress then return false
+	if op == ast.Intrinsic.intrRawAtomicAdd then return false
+	if op == ast.Intrinsic.intrRawAtomicExchange then return false
+	if op == ast.Intrinsic.intrRawCompareExchange then return false
+	if op == ast.Intrinsic.intrRawSpinPause then return false
+	if op == ast.Intrinsic.intrRawCopyBytes then return false
+	if op == ast.Intrinsic.intrRawThreadContext then return false
+	if op == ast.Intrinsic.intrRawCallCode then return false
+	if op == ast.Intrinsic.intrRawThreadStartAddress then return false
+	if op == ast.Intrinsic.intrRawStackSwitchAddress then return false
+	if op == ast.Intrinsic.intrRawGreenStartAddress then return false
+	if op == ast.Intrinsic.intrRawAsyncPreemptAddress then return false
+	if op == ast.Intrinsic.intrRawPreemptibleCodeAddress then return false
+	if op == ast.Intrinsic.intrRawCalleeStackDepth then return false
+	if op == ast.Intrinsic.intrRawWipeStack then return false
+	if op == ast.Intrinsic.intrRawStoreVectorRegisters then return false
+	if op == ast.Intrinsic.intrRawCodeAddress then return true
+	if op == ast.Intrinsic.intrRawCallHost then return false
+	if op == ast.Intrinsic.intrRawCallImport then return true
+	if op == ast.Intrinsic.intrRawSyscall then return false
+	if op == ast.Intrinsic.intrRawProcessStartAddress then return false
+	if op == ast.Intrinsic.intrRawPreemptHandlerAddress then return false
+	if op == ast.Intrinsic.intrRawSignalReturnAddress then return false
+	if op == ast.Intrinsic.intrEnumHash then return false
+	if op == ast.Intrinsic.intrEnumEquals then return false
+	if op == ast.Intrinsic.intrEnumFromRawValue then return false
+	if op == ast.Intrinsic.intrEnumFromName then return false
 	panic("lower: a call names no intrinsic")
 end 'ownsOperands'

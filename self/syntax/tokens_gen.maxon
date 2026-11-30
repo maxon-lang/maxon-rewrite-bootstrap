@@ -311,45 +311,19 @@ end 'dfaIncomplete'
 
 // tokenDescription is each described token's description, for a syntax error to name a token with no text.
 export function tokenDescription(kind TokenKind) returns String
-	if kind == TokenKind.indent 'indent'
-		return "an indented line"
-	end 'indent'
-	if kind == TokenKind.dedent 'dedent'
-		return "the end of the indented lines"
-	end 'dedent'
-	if kind == TokenKind.name 'name'
-		return "a name"
-	end 'name'
-	if kind == TokenKind.integer 'integer'
-		return "an integer"
-	end 'integer'
-	if kind == TokenKind.floatNumber 'floatNumber'
-		return "a float"
-	end 'floatNumber'
-	if kind == TokenKind.string 'string'
-		return "a string"
-	end 'string'
-	if kind == TokenKind.byteString 'byteString'
-		return "a byte string"
-	end 'byteString'
-	if kind == TokenKind.label 'label'
-		return "a label"
-	end 'label'
-	if kind == TokenKind.testName 'testName'
-		return "a test name"
-	end 'testName'
-	if kind == TokenKind.hashIf 'hashIf'
-		return "a directive"
-	end 'hashIf'
-	if kind == TokenKind.hashElse 'hashElse'
-		return "a directive"
-	end 'hashElse'
-	if kind == TokenKind.hashEndif 'hashEndif'
-		return "a directive"
-	end 'hashEndif'
-	if kind == TokenKind.newline 'newline'
-		return "the end of the line"
-	end 'newline'
+	if kind == TokenKind.indent then return "an indented line"
+	if kind == TokenKind.dedent then return "the end of the indented lines"
+	if kind == TokenKind.name then return "a name"
+	if kind == TokenKind.integer then return "an integer"
+	if kind == TokenKind.floatNumber then return "a float"
+	if kind == TokenKind.string then return "a string"
+	if kind == TokenKind.byteString then return "a byte string"
+	if kind == TokenKind.label then return "a label"
+	if kind == TokenKind.testName then return "a test name"
+	if kind == TokenKind.hashIf then return "a directive"
+	if kind == TokenKind.hashElse then return "a directive"
+	if kind == TokenKind.hashEndif then return "a directive"
+	if kind == TokenKind.newline then return "the end of the line"
 	return ""
 end 'tokenDescription'
 
@@ -362,11 +336,7 @@ export let tokenNoSpaceAfter = "000000000000001101000110000000000000000000000000
 export let tokenScanned = "000000110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
 
 function scanRest(src Source, mutates errs diag.ErrorList, file Count, kind TokenKind, start Count) returns Count throws SyntaxError
-	if kind == TokenKind.string 'string'
-		return try scanString(src, errs: errs, file: file, start: start)
-	end 'string'
-	if kind == TokenKind.byteString 'byteString'
-		return try scanByteString(src, errs: errs, file: file, start: start)
-	end 'byteString'
+	if kind == TokenKind.string then return try scanString(src, errs: errs, file: file, start: start)
+	if kind == TokenKind.byteString then return try scanByteString(src, errs: errs, file: file, start: start)
 	panic("the token is not scanned")
 end 'scanRest'

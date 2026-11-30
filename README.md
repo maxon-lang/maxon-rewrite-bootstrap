@@ -3566,7 +3566,8 @@ edit to `runtime/` rebuilds everything.
   (`syntax.singleLineIfEdits`, `lineIfWidth`); it leaves every other if as it is, so a second run changes nothing.
   The single-line form is the one to write for such an if, by hand as by the rewrite: the code of `self/`, `runtime/` and
   `stdlib/` keeps the block form only where the rewrite would.
-  `cmd/convert` writes a converted source file's ifs by the same rule (`writeLineIfs`, over the text `fmt` laid out); a
+  `cmd/convert` writes a converted source file's ifs by the same rule (`internal/lineif`, over the text `fmt` laid out), as
+  every generator of `internal/` writes the Maxon it generates, so the rewrite finds nothing to do in a generated file; a
   converted spec test's program keeps maxon's block ifs, since the places its test compares are on maxon's lines.
 - A `default` arm is the last arm of its match (`E2029`, at the first arm after it), the action of an arm is one statement, so
   a block-form `try` or a `try` with a block handler there is `E2049` as an `if` is, and the operand of a cast is no cast, with

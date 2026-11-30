@@ -22,48 +22,20 @@ end 'StrGraphemeClass'
 
 // strGraphemeClassOfNumber is the class that a number of the table stands for.
 function strGraphemeClassOfNumber(number Count) returns StrGraphemeClass
-	if number == 0 'classOther'
-		return StrGraphemeClass.classOther
-	end 'classOther'
-	if number == 1 'classCarriageReturn'
-		return StrGraphemeClass.classCarriageReturn
-	end 'classCarriageReturn'
-	if number == 2 'classLineFeed'
-		return StrGraphemeClass.classLineFeed
-	end 'classLineFeed'
-	if number == 3 'classControl'
-		return StrGraphemeClass.classControl
-	end 'classControl'
-	if number == 4 'classExtend'
-		return StrGraphemeClass.classExtend
-	end 'classExtend'
-	if number == 5 'classZeroWidthJoiner'
-		return StrGraphemeClass.classZeroWidthJoiner
-	end 'classZeroWidthJoiner'
-	if number == 6 'classRegionalIndicator'
-		return StrGraphemeClass.classRegionalIndicator
-	end 'classRegionalIndicator'
-	if number == 7 'classSpacingMark'
-		return StrGraphemeClass.classSpacingMark
-	end 'classSpacingMark'
-	if number == 8 'classHangulL'
-		return StrGraphemeClass.classHangulL
-	end 'classHangulL'
-	if number == 9 'classHangulV'
-		return StrGraphemeClass.classHangulV
-	end 'classHangulV'
-	if number == 10 'classHangulT'
-		return StrGraphemeClass.classHangulT
-	end 'classHangulT'
-	if number == 11 'classHangulLV'
-		return StrGraphemeClass.classHangulLV
-	end 'classHangulLV'
-	if number == 12 'classHangulLVT'
-		return StrGraphemeClass.classHangulLVT
-	end 'classHangulLVT'
-	if number == 13 'classPrepend'
-		return StrGraphemeClass.classPrepend
-	end 'classPrepend'
+	if number == 0 then return StrGraphemeClass.classOther
+	if number == 1 then return StrGraphemeClass.classCarriageReturn
+	if number == 2 then return StrGraphemeClass.classLineFeed
+	if number == 3 then return StrGraphemeClass.classControl
+	if number == 4 then return StrGraphemeClass.classExtend
+	if number == 5 then return StrGraphemeClass.classZeroWidthJoiner
+	if number == 6 then return StrGraphemeClass.classRegionalIndicator
+	if number == 7 then return StrGraphemeClass.classSpacingMark
+	if number == 8 then return StrGraphemeClass.classHangulL
+	if number == 9 then return StrGraphemeClass.classHangulV
+	if number == 10 then return StrGraphemeClass.classHangulT
+	if number == 11 then return StrGraphemeClass.classHangulLV
+	if number == 12 then return StrGraphemeClass.classHangulLVT
+	if number == 13 then return StrGraphemeClass.classPrepend
 	return StrGraphemeClass.classPictographic
 end 'strGraphemeClassOfNumber'
 

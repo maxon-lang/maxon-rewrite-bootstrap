@@ -14,6 +14,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"minimaxon/internal/lineif"
 )
 
 const (
@@ -223,7 +225,16 @@ func templateParams(template string) ([]string, error) {
 	return params, nil
 }
 
+// generate is every output, its Maxon with its ifs in the single-line form where that says the same (lineif).
 func generate(rows []row, messages []message, skips []skipRow) []output {
+	outs := generateText(rows, messages, skips)
+	for i := range outs {
+		outs[i].code = lineif.Code(outs[i].path, outs[i].code)
+	}
+	return outs
+}
+
+func generateText(rows []row, messages []message, skips []skipRow) []output {
 	return []output{
 		{maxonFile, []byte(emitMaxon(rows))},
 		{messageMaxonFile, []byte(emitMaxonMessages(messages))},

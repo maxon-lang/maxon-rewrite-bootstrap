@@ -12,6 +12,8 @@ import (
 	"os"
 	"slices"
 	"strings"
+
+	"minimaxon/internal/lineif"
 )
 
 const (
@@ -49,7 +51,16 @@ func fail(format string, args ...any) {
 	panic(&tableError{fmt.Sprintf(format, args...)})
 }
 
-func generate() (outs []output, err error) {
+// generate is every output, its Maxon with its ifs in the single-line form where that says the same (lineif).
+func generate() ([]output, error) {
+	outs, err := generateText()
+	for i := range outs {
+		outs[i].code = lineif.Code(outs[i].path, outs[i].code)
+	}
+	return outs, err
+}
+
+func generateText() (outs []output, err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			te, ok := r.(*tableError)

@@ -1,8 +1,8 @@
-package main
+package lineif
 
 import "testing"
 
-func TestWriteLineIfs(t *testing.T) {
+func TestWrite(t *testing.T) {
 	long := "\tif a == 0 'zero'\n\t\tn = aVeryLongFunctionName(withAnArgument: a, andAnother: b, andAThird: a, andAFourth: b, andAFifth: a)\n\tend 'zero'\n"
 	cases := []struct{ name, in, want string }{
 		{"return", "\tif a == 0 'zero'\n\t\treturn 1\n\tend 'zero'\n", "\tif a == 0 then return 1\n"},
@@ -26,10 +26,10 @@ func TestWriteLineIfs(t *testing.T) {
 		if want == "" {
 			want = c.in
 		}
-		if got := writeLineIfs(c.in); got != want {
+		if got := Write(c.in); got != want {
 			t.Errorf("%s: got %q, want %q", c.name, got, want)
 		}
-		if again := writeLineIfs(want); again != want {
+		if again := Write(want); again != want {
 			t.Errorf("%s: a second pass wrote %q", c.name, again)
 		}
 	}

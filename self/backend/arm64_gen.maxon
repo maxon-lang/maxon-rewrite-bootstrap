@@ -153,9 +153,7 @@ end 'arm64RegisterField'
 // arm64HoldsUnits is whether a value is a whole number of units of scale, from low to high units, which is what the
 // field of an offset or a distance holds.
 export function arm64HoldsUnits(value FullRangeInt, scale FullRangeInt, low FullRangeInt, high FullRangeInt) returns bool
-	if (try value mod scale otherwise panic("backend: a field of no unit")) != 0 'part'
-		return false
-	end 'part'
+	if (try value mod scale otherwise panic("backend: a field of no unit")) != 0 then return false
 	let units = try value / scale otherwise panic("backend: a field of no unit")
 	return units >= low and units <= high
 end 'arm64HoldsUnits'
@@ -186,9 +184,7 @@ end 'Arm64LogicalImmediate'
 // arm64TrailingOnes is how many of the low bits of a word are set before the first clear one.
 function arm64TrailingOnes(value Arm64Bits) returns Count
 	for i in 0 upto arm64WordBits 'bits'
-		if ((value shr i) and arm64LowBit) == 0 'clear'
-			return i
-		end 'clear'
+		if ((value shr i) and arm64LowBit) == 0 then return i
 	end 'bits'
 	return arm64WordBits
 end 'arm64TrailingOnes'
@@ -196,9 +192,7 @@ end 'arm64TrailingOnes'
 // arm64TrailingZeros is how many of the low bits of a word are clear before the first set one.
 function arm64TrailingZeros(value Arm64Bits) returns Count
 	for i in 0 upto arm64WordBits 'bits'
-		if ((value shr i) and arm64LowBit) != 0 'set'
-			return i
-		end 'set'
+		if ((value shr i) and arm64LowBit) != 0 then return i
 	end 'bits'
 	return arm64WordBits
 end 'arm64TrailingZeros'
@@ -206,9 +200,7 @@ end 'arm64TrailingZeros'
 // arm64LeadingOnes is how many of the high bits of a word are set before the first clear one.
 function arm64LeadingOnes(value Arm64Bits) returns Count
 	for i in 0 upto arm64WordBits 'bits'
-		if ((value shl i) and arm64SignBit) == 0 'clear'
-			return i
-		end 'clear'
+		if ((value shl i) and arm64SignBit) == 0 then return i
 	end 'bits'
 	return arm64WordBits
 end 'arm64LeadingOnes'
@@ -216,9 +208,7 @@ end 'arm64LeadingOnes'
 // arm64IsShiftedMask is whether the set bits of a word are one run that does not wrap: the bits below the run filled
 // in make a run from bit 0.
 function arm64IsShiftedMask(value Arm64Bits) returns bool
-	if value == 0 'zero'
-		return false
-	end 'zero'
+	if value == 0 then return false
 	let filled = (value - 1) or value
 	return (filled and (filled + 1)) == 0
 end 'arm64IsShiftedMask'
@@ -228,22 +218,16 @@ end 'arm64IsShiftedMask'
 // imms is the run's length less 1 under a prefix that says the element's size, and N is set for an element of 64 bits.
 function arm64LogicalImmediate(value FullRangeInt) returns Arm64LogicalImmediate
 	let word = value as Arm64Bits
-	if word == 0 or word == arm64AllOnes 'degenerate'
-		return Arm64LogicalImmediate.notEncodable
-	end 'degenerate'
+	if word == 0 or word == arm64AllOnes then return Arm64LogicalImmediate.notEncodable
 	var size = arm64WordBits as Count
 	while size > arm64SmallestElement 'shrink'
 		let half = size / 2
 		let halfMask = ((1 as Arm64Bits) shl half) - 1
-		if (word and halfMask) != ((word shr half) and halfMask) 'differ'
-			break
-		end 'differ'
+		if (word and halfMask) != ((word shr half) and halfMask) then break
 		size = half
 	end 'shrink'
 	var elementMask = arm64AllOnes
-	if size < arm64WordBits 'narrow'
-		elementMask = ((1 as Arm64Bits) shl size) - 1
-	end 'narrow'
+	if size < arm64WordBits then elementMask = ((1 as Arm64Bits) shl size) - 1
 	var element = word and elementMask
 	var rotation = 0 as Count
 	var run = 0 as Count
@@ -252,9 +236,7 @@ function arm64LogicalImmediate(value FullRangeInt) returns Arm64LogicalImmediate
 		run = arm64TrailingOnes(element shr rotation)
 	end 'direct' else 'wrapped'
 		element = element or (not elementMask)
-		if not arm64IsShiftedMask(not element) 'none'
-			return Arm64LogicalImmediate.notEncodable
-		end 'none'
+		if not arm64IsShiftedMask(not element) then return Arm64LogicalImmediate.notEncodable
 		let leading = arm64LeadingOnes(element)
 		rotation = try arm64WordBits - leading otherwise panic("backend: a run longer than a word")
 		run = try leading + arm64TrailingOnes(element) - (arm64WordBits - size) otherwise panic("backend: a run longer than a word")
@@ -1235,9 +1217,7 @@ end 'arm64LadderHalfword'
 // the word has it, 0 after a movz and all ones after a movn.
 export function arm64LadderSkips(value FullRangeInt, hw Count) returns bool
 	let chunk = arm64LadderHalfword(value, hw: hw) as Arm64Bits
-	if arm64LadderInverted(value) 'inverted'
-		return chunk == arm64HalfwordMask
-	end 'inverted'
+	if arm64LadderInverted(value) then return chunk == arm64HalfwordMask
 	return chunk == 0
 end 'arm64LadderSkips'
 
@@ -1245,9 +1225,7 @@ end 'arm64LadderSkips'
 // its complement for a movn.
 export function arm64LadderFirst(value FullRangeInt, hw Count) returns Arm64Imm16
 	let chunk = arm64LadderHalfword(value, hw: hw)
-	if arm64LadderInverted(value) 'inverted'
-		return ((chunk as Arm64Bits) xor arm64HalfwordMask) as Arm64Imm16
-	end 'inverted'
+	if arm64LadderInverted(value) then return ((chunk as Arm64Bits) xor arm64HalfwordMask) as Arm64Imm16
 	return chunk
 end 'arm64LadderFirst'
 

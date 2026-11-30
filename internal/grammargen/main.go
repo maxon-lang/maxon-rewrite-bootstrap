@@ -9,6 +9,8 @@ import (
 	"go/format"
 	"os"
 	"path/filepath"
+
+	"minimaxon/internal/lineif"
 )
 
 const grammarFile = "../../self/syntax/Maxon.g4"
@@ -42,7 +44,16 @@ func fail(err error) {
 	os.Exit(1)
 }
 
-func generate(file string, src []byte) (outs []output, err error) {
+// generate is every output, its Maxon with its ifs in the single-line form where that says the same (lineif).
+func generate(file string, src []byte) ([]output, error) {
+	outs, err := generateText(file, src)
+	for i := range outs {
+		outs[i].code = lineif.Code(outs[i].path, outs[i].code)
+	}
+	return outs, err
+}
+
+func generateText(file string, src []byte) (outs []output, err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			ge, ok := r.(*grammarError)

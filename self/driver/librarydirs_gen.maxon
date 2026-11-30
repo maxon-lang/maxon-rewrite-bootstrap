@@ -3,23 +3,11 @@
 // libraryModuleOfDirectory is the module of the library, its directory under stdlib/, that the files of maxon's library
 // directory dir go to, or "" where they go to several or none is listed.
 export function libraryModuleOfDirectory(dir String) returns String
-	if dir == "helpers/hash" 'helpershash'
-		return "core"
-	end 'helpershash'
-	if dir == "helpers/hashtable" 'helpershashtable'
-		return "_helpers"
-	end 'helpershashtable'
-	if dir == "helpers/http" 'helpershttp'
-		return "net/http"
-	end 'helpershttp'
-	if dir == "helpers/sort" 'helperssort'
-		return "collections/array"
-	end 'helperssort'
-	if dir == "helpers/tls" 'helperstls'
-		return "net/tls"
-	end 'helperstls'
-	if dir == "helpers/url" 'helpersurl'
-		return "net/url"
-	end 'helpersurl'
+	if dir == "helpers/hash" then return "core"
+	if dir == "helpers/hashtable" then return "_helpers"
+	if dir == "helpers/http" then return "net/http"
+	if dir == "helpers/sort" then return "collections/array"
+	if dir == "helpers/tls" then return "net/tls"
+	if dir == "helpers/url" then return "net/url"
 	return ""
 end 'libraryModuleOfDirectory'

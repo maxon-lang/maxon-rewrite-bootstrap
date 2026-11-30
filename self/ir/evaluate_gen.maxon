@@ -9,9 +9,7 @@ export function evalBin(op BinOp, a Word, b Word, unsigned bool, checked bool, s
 		value = wordOfBits(wrapAdd(bitsOfWord(a), b: bitsOfWord(b)))
 		if checked 'checked'
 			let fits = addFitsUnsigned(a, b: b, result: value) if unsigned else addFitsSigned(a, b: b, result: value)
-			if not fits 'failed'
-				return Outcome.outcomeFails
-			end 'failed'
+			if not fits then return Outcome.outcomeFails
 		end 'checked'
 		return Outcome.outcomeValue
 	end 'add'
@@ -19,9 +17,7 @@ export function evalBin(op BinOp, a Word, b Word, unsigned bool, checked bool, s
 		value = wordOfBits(wrapSub(bitsOfWord(a), b: bitsOfWord(b)))
 		if checked 'checked'
 			let fits = subFitsUnsigned(a, b: b, result: value) if unsigned else subFitsSigned(a, b: b, result: value)
-			if not fits 'failed'
-				return Outcome.outcomeFails
-			end 'failed'
+			if not fits then return Outcome.outcomeFails
 		end 'checked'
 		return Outcome.outcomeValue
 	end 'sub'
@@ -29,26 +25,20 @@ export function evalBin(op BinOp, a Word, b Word, unsigned bool, checked bool, s
 		value = wordOfBits(wrapMul(bitsOfWord(a), b: bitsOfWord(b)))
 		if checked 'checked'
 			let fits = mulFitsUnsigned(a, b: b, result: value) if unsigned else mulFitsSigned(a, b: b, result: value)
-			if not fits 'failed'
-				return Outcome.outcomeFails
-			end 'failed'
+			if not fits then return Outcome.outcomeFails
 		end 'checked'
 		return Outcome.outcomeValue
 	end 'mul'
 	if op == BinOp.binDiv 'div'
 		value = 0
-		if b == 0 'zero'
-			return Outcome.outcomeUndefined
-		end 'zero'
+		if b == 0 then return Outcome.outcomeUndefined
 		if unsigned 'unsigned'
 			value = wordOfBits(try bitsOfWord(a) / bitsOfWord(b) otherwise panic("ir: a division by 0 past its test"))
 			return Outcome.outcomeValue
 		end 'unsigned'
 		if b == -1 'minusOne'
 			if a == minWord 'overflow'
-				if not checked 'unchecked'
-					return Outcome.outcomeUndefined
-				end 'unchecked'
+				if not checked then return Outcome.outcomeUndefined
 				return Outcome.outcomeFails
 			end 'overflow'
 			value = 0 - a
@@ -59,16 +49,12 @@ export function evalBin(op BinOp, a Word, b Word, unsigned bool, checked bool, s
 	end 'div'
 	if op == BinOp.binMod 'mod'
 		value = 0
-		if b == 0 'zero'
-			return Outcome.outcomeUndefined
-		end 'zero'
+		if b == 0 then return Outcome.outcomeUndefined
 		if unsigned 'unsigned'
 			value = wordOfBits(try bitsOfWord(a) mod bitsOfWord(b) otherwise panic("ir: a division by 0 past its test"))
 			return Outcome.outcomeValue
 		end 'unsigned'
-		if b == -1 'minusOne'
-			return Outcome.outcomeValue
-		end 'minusOne'
+		if b == -1 then return Outcome.outcomeValue
 		value = a mod b
 		return Outcome.outcomeValue
 	end 'mod'
@@ -92,9 +78,7 @@ export function evalBin(op BinOp, a Word, b Word, unsigned bool, checked bool, s
 		value = shiftWord(true, unsigned: unsigned, x: a, count: b)
 		if checked 'checked'
 			let fits = a == 0 if b >= wordBits else shiftWord(false, unsigned: unsigned, x: value, count: b) == a
-			if not fits 'failed'
-				return Outcome.outcomeFails
-			end 'failed'
+			if not fits then return Outcome.outcomeFails
 		end 'checked'
 		return Outcome.outcomeValue
 	end 'shl'
@@ -188,9 +172,7 @@ end 'evalFloatToInt'
 // evalNeg is what the operation Neg computes, by negateWord.
 export function evalNeg(a Word, checked bool, sets value Word) returns Outcome
 	value = negateWord(a)
-	if checked and not negateFits(a) 'failed'
-		return Outcome.outcomeFails
-	end 'failed'
+	if checked and not negateFits(a) then return Outcome.outcomeFails
 	return Outcome.outcomeValue
 end 'evalNeg'
 

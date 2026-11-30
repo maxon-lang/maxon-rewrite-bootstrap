@@ -3,6 +3,8 @@ package main
 import (
 	"strconv"
 	"strings"
+
+	"minimaxon/internal/lineif"
 )
 
 // The libraries an executable imports from. A PE imports the DLL functions its live code calls, which the link collects
@@ -123,7 +125,12 @@ var macosImports = []libSystemFunction{
 
 // importsMaxon is self/backend/imports_gen.maxon: the library a PE imports from, and the libSystem functions a macOS
 // executable may call, with the variadic ones and the words of each that are fixed.
+// importsMaxon is the generated Maxon with its ifs in the single-line form where that says the same (lineif).
 func importsMaxon(macos []libSystemFunction) string {
+	return lineif.Write(importsText(macos))
+}
+
+func importsText(macos []libSystemFunction) string {
 	var b strings.Builder
 	b.WriteString("// " + header + "\n\n")
 	b.WriteString("// rtDll is the one library a PE imports from.\n")

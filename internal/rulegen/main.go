@@ -18,6 +18,8 @@ import (
 
 	"minimaxon/internal/isa"
 	"minimaxon/internal/machines"
+
+	"minimaxon/internal/lineif"
 )
 
 const (
@@ -50,7 +52,16 @@ func main() {
 	}
 }
 
+// generate is every output, its Maxon with its ifs in the single-line form where that says the same (lineif).
 func generate() ([]output, error) {
+	outs, err := generateText()
+	for i := range outs {
+		outs[i].code = lineif.Code(outs[i].path, outs[i].code)
+	}
+	return outs, err
+}
+
+func generateText() ([]output, error) {
 	var sources []ruleSource
 	for _, s := range []struct {
 		file   string

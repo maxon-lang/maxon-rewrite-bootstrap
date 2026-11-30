@@ -289,9 +289,7 @@ function parseTestDecl(mutates p Parser) returns ast.FuncDecl throws SyntaxError
 	let t = p.curStart()
 	var n = ast.newFuncDecl(p.tree, start: t)
 	try p.pass(TokenKind.name, what: "a name")
-	if not p.inSet(lookahead6) 'b1'
-		throw p.expected("a label or a test name")
-	end 'b1'
+	if not p.inSet(lookahead6) then throw p.expected("a label or a test name")
 	let v1 = try p.next()
 	n.testName = p.text(v1)
 	let v2 = try parseFuncBody(p)
@@ -331,9 +329,7 @@ function parseFuncDecl(mutates p Parser) returns ast.FuncDecl throws SyntaxError
 		try p.pass(TokenKind.rParen, what: "')'")
 	end 'b1'
 	if p.inSet(lookahead8) 'b5'
-		if not p.inSet(lookahead8) 'b6'
-			throw p.expected("'export' or 'public'")
-		end 'b6'
+		if not p.inSet(lookahead8) then throw p.expected("'export' or 'public'")
 		let v4 = try p.next()
 		n.visibility = p.text(v4)
 	end 'b5'
@@ -342,9 +338,7 @@ function parseFuncDecl(mutates p Parser) returns ast.FuncDecl throws SyntaxError
 		n.isStatic = true
 	end 'b7'
 	try p.pass(TokenKind.kw_function, what: "'function'")
-	if not p.inSet(lookahead9) 'b8'
-		throw p.expected("a name")
-	end 'b8'
+	if not p.inSet(lookahead9) then throw p.expected("a name")
 	let v5 = try p.next()
 	p.nameWord(v5, keywords: lookahead10)
 	try p.declares(v5)
@@ -353,9 +347,7 @@ function parseFuncDecl(mutates p Parser) returns ast.FuncDecl throws SyntaxError
 	try p.pass(TokenKind.lParen, what: "'('")
 	if p.inSet(lookahead9) 'b9'
 		if (p.at(TokenKind.kw_consumes) and p.peekIs(TokenKind.kw_self)) or (p.at(TokenKind.kw_destructs) and p.peekIs(TokenKind.kw_self)) or (p.at(TokenKind.kw_mutates) and p.peekIs(TokenKind.kw_self)) 'b10'
-			if not p.inSet(lookahead11) 'b11'
-				throw p.expected("'consumes', 'destructs' or 'mutates'")
-			end 'b11'
+			if not p.inSet(lookahead11) then throw p.expected("'consumes', 'destructs' or 'mutates'")
 			let v6 = try p.next()
 			n.receiver = p.text(v6)
 			try p.pass(TokenKind.kw_self, what: "'self'")
@@ -415,15 +407,11 @@ function parseParam(mutates p Parser) returns ast.Param throws SyntaxError
 	let t = p.curStart()
 	var n = ast.newParam(p.tree, start: t)
 	if (p.at(TokenKind.kw_consumes) and p.peekIn(lookahead9)) or (p.at(TokenKind.kw_mutates) and p.peekIn(lookahead9)) or (p.at(TokenKind.kw_sets) and p.peekIn(lookahead9)) 'b1'
-		if not p.inSet(lookahead12) 'b2'
-			throw p.expected("'consumes', 'mutates' or 'sets'")
-		end 'b2'
+		if not p.inSet(lookahead12) then throw p.expected("'consumes', 'mutates' or 'sets'")
 		let v1 = try p.next()
 		n.convention = p.text(v1)
 	end 'b1'
-	if not p.inSet(lookahead9) 'b3'
-		throw p.expected("'_' or a name")
-	end 'b3'
+	if not p.inSet(lookahead9) then throw p.expected("'_' or a name")
 	let v2 = try p.next()
 	p.nameWord(v2, keywords: lookahead13)
 	try p.declares(v2)
@@ -444,15 +432,11 @@ function parsePayload(mutates p Parser) returns ast.Param throws SyntaxError
 	let t = p.curStart()
 	var n = ast.newParam(p.tree, start: t)
 	if (p.at(TokenKind.kw_consumes) and p.peekIn(lookahead14)) or (p.at(TokenKind.kw_mutates) and p.peekIn(lookahead14)) or (p.at(TokenKind.kw_sets) and p.peekIn(lookahead14)) 'b1'
-		if not p.inSet(lookahead12) 'b2'
-			throw p.expected("'consumes', 'mutates' or 'sets'")
-		end 'b2'
+		if not p.inSet(lookahead12) then throw p.expected("'consumes', 'mutates' or 'sets'")
 		let v1 = try p.next()
 		n.convention = p.text(v1)
 	end 'b1'
-	if not p.inSet(lookahead14) 'b3'
-		throw p.expected("'_' or a name")
-	end 'b3'
+	if not p.inSet(lookahead14) then throw p.expected("'_' or a name")
 	let v2 = try p.next()
 	p.nameWord(v2, keywords: lookahead15)
 	try p.declares(v2)
@@ -473,16 +457,12 @@ function parseConstDecl(mutates p Parser) returns ast.ConstDecl throws SyntaxErr
 	let t = p.curStart()
 	var n = ast.newConstDecl(p.tree, start: t)
 	if p.inSet(lookahead8) 'b1'
-		if not p.inSet(lookahead8) 'b2'
-			throw p.expected("'export' or 'public'")
-		end 'b2'
+		if not p.inSet(lookahead8) then throw p.expected("'export' or 'public'")
 		let v1 = try p.next()
 		n.visibility = p.text(v1)
 	end 'b1'
 	try p.pass(TokenKind.kw_let, what: "'let'")
-	if not p.inSet(lookahead16) 'b3'
-		throw p.expected("a name")
-	end 'b3'
+	if not p.inSet(lookahead16) then throw p.expected("a name")
 	let v2 = try p.next()
 	p.nameWord(v2, keywords: lookahead17)
 	try p.initializes(v2)
@@ -502,9 +482,7 @@ function parseTypeDecl(mutates p Parser) returns ast.TypeDecl throws SyntaxError
 	let mark_n_Statics = p.lists.ptr_ConstDecl.mark()
 	let mark_n_Methods = p.lists.ptr_FuncDecl.mark()
 	if p.inSet(lookahead8) 'b1'
-		if not p.inSet(lookahead8) 'b2'
-			throw p.expected("'export' or 'public'")
-		end 'b2'
+		if not p.inSet(lookahead8) then throw p.expected("'export' or 'public'")
 		let v1 = try p.next()
 		n.visibility = p.text(v1)
 	end 'b1'
@@ -595,17 +573,13 @@ function parseStaticLetDecl(mutates p Parser) returns ast.ConstDecl throws Synta
 	let t = p.curStart()
 	var n = ast.newConstDecl(p.tree, start: t)
 	if p.inSet(lookahead8) 'b1'
-		if not p.inSet(lookahead8) 'b2'
-			throw p.expected("'export' or 'public'")
-		end 'b2'
+		if not p.inSet(lookahead8) then throw p.expected("'export' or 'public'")
 		let v1 = try p.next()
 		n.visibility = p.text(v1)
 	end 'b1'
 	try p.pass(TokenKind.kw_static, what: "'static'")
 	try p.pass(TokenKind.kw_let, what: "'let'")
-	if not p.inSet(lookahead16) 'b3'
-		throw p.expected("a name")
-	end 'b3'
+	if not p.inSet(lookahead16) then throw p.expected("a name")
 	let v2 = try p.next()
 	p.nameWord(v2, keywords: lookahead17)
 	try p.initializes(v2)
@@ -621,9 +595,7 @@ function parseFieldDecl(mutates p Parser) returns ast.FieldDecl throws SyntaxErr
 	let t = p.curStart()
 	var n = ast.newFieldDecl(p.tree, start: t)
 	if p.inSet(lookahead8) 'b1'
-		if not p.inSet(lookahead8) 'b2'
-			throw p.expected("'export' or 'public'")
-		end 'b2'
+		if not p.inSet(lookahead8) then throw p.expected("'export' or 'public'")
 		let v1 = try p.next()
 		n.visibility = p.text(v1)
 	end 'b1'
@@ -635,9 +607,7 @@ function parseFieldDecl(mutates p Parser) returns ast.FieldDecl throws SyntaxErr
 	end 'b4' else 'b5'
 		throw p.expected("'let' or 'var'")
 	end 'b5'
-	if not p.inSet(lookahead16) 'b6'
-		throw p.expected("a name")
-	end 'b6'
+	if not p.inSet(lookahead16) then throw p.expected("a name")
 	let v2 = try p.next()
 	p.nameWord(v2, keywords: lookahead17)
 	try p.declares(v2)
@@ -663,9 +633,7 @@ function parseExtensionDecl(mutates p Parser) returns ast.ExtensionDecl throws S
 	let mark_n_Statics = p.lists.ptr_ConstDecl.mark()
 	let mark_n_Methods = p.lists.ptr_FuncDecl.mark()
 	if p.inSet(lookahead8) 'b1'
-		if not p.inSet(lookahead8) 'b2'
-			throw p.expected("'export' or 'public'")
-		end 'b2'
+		if not p.inSet(lookahead8) then throw p.expected("'export' or 'public'")
 		let v1 = try p.next()
 		n.visibility = p.text(v1)
 	end 'b1'
@@ -741,9 +709,7 @@ function parseEnumDecl(mutates p Parser) returns ast.EnumDecl throws SyntaxError
 	let mark_n_Statics = p.lists.ptr_ConstDecl.mark()
 	let mark_n_Methods = p.lists.ptr_FuncDecl.mark()
 	if p.inSet(lookahead8) 'b1'
-		if not p.inSet(lookahead8) 'b2'
-			throw p.expected("'export' or 'public'")
-		end 'b2'
+		if not p.inSet(lookahead8) then throw p.expected("'export' or 'public'")
 		let v1 = try p.next()
 		n.visibility = p.text(v1)
 	end 'b1'
@@ -805,9 +771,7 @@ end 'parseEnumDecl'
 function parseEnumCaseDecl(mutates p Parser) returns ast.EnumCaseDecl throws SyntaxError
 	let t = p.curStart()
 	var n = ast.newEnumCaseDecl(p.tree, start: t)
-	if not p.inSet(lookahead9) 'b1'
-		throw p.expected("a name")
-	end 'b1'
+	if not p.inSet(lookahead9) then throw p.expected("a name")
 	let v1 = try p.next()
 	p.nameWord(v1, keywords: lookahead10)
 	try p.declares(v1)
@@ -827,9 +791,7 @@ function parseUnionDecl(mutates p Parser) returns ast.UnionDecl throws SyntaxErr
 	let mark_n_Statics = p.lists.ptr_ConstDecl.mark()
 	let mark_n_Methods = p.lists.ptr_FuncDecl.mark()
 	if p.inSet(lookahead8) 'b1'
-		if not p.inSet(lookahead8) 'b2'
-			throw p.expected("'export' or 'public'")
-		end 'b2'
+		if not p.inSet(lookahead8) then throw p.expected("'export' or 'public'")
 		let v1 = try p.next()
 		n.visibility = p.text(v1)
 	end 'b1'
@@ -905,9 +867,7 @@ function parseUnionCaseDecl(mutates p Parser) returns ast.UnionCaseDecl throws S
 	let t = p.curStart()
 	var n = ast.newUnionCaseDecl(p.tree, start: t)
 	let mark_n_Fields = p.lists.ptr_Param.mark()
-	if not p.inSet(lookahead9) 'b1'
-		throw p.expected("a name")
-	end 'b1'
+	if not p.inSet(lookahead9) then throw p.expected("a name")
 	let v1 = try p.next()
 	p.nameWord(v1, keywords: lookahead10)
 	try p.declares(v1)
@@ -940,9 +900,7 @@ function parseAliasDecl(mutates p Parser) returns ast.AliasDecl throws SyntaxErr
 	let t = p.curStart()
 	var n = ast.newAliasDecl(p.tree, start: t)
 	if p.inSet(lookahead8) 'b1'
-		if not p.inSet(lookahead8) 'b2'
-			throw p.expected("'export' or 'public'")
-		end 'b2'
+		if not p.inSet(lookahead8) then throw p.expected("'export' or 'public'")
 		let v1 = try p.next()
 		n.visibility = p.text(v1)
 	end 'b1'
@@ -1033,9 +991,7 @@ function parseFuncTypeParam(mutates p Parser) returns ast.NodeID throws SyntaxEr
 	let t = p.curStart()
 	let n = ast.newFuncTypeParam(p.tree, start: t)
 	if p.inSet(lookahead12) 'b1'
-		if not p.inSet(lookahead12) 'b2'
-			throw p.expected("'consumes', 'mutates' or 'sets'")
-		end 'b2'
+		if not p.inSet(lookahead12) then throw p.expected("'consumes', 'mutates' or 'sets'")
 		let v1 = try p.next()
 		let v2 = p.text(v1)
 		ast.setFuncTypeParamConvention(p.tree, id: n, text: v2)
@@ -1052,17 +1008,13 @@ function parseAliasInstance(mutates p Parser) returns ast.NodeID throws SyntaxEr
 	let mark_n_Elems = p.lists.ids_TypeRef_Elems.mark()
 	if p.inSet(lookahead30) 'b1'
 		while p.at(TokenKind.kw_export) or (p.at(TokenKind.name) and p.peekIs(TokenKind.dot)) 'b2'
-			if not p.inSet(lookahead31) 'b3'
-				throw p.expected("'export' or a name")
-			end 'b3'
+			if not p.inSet(lookahead31) then throw p.expected("'export' or a name")
 			let v1 = try p.next()
 			let v2 = p.textRef(v1)
 			p.lists.ids_TypeRef_Qualifier.push(v2)
 			try p.pass(TokenKind.dot, what: "'.'")
 		end 'b2'
-		if not p.inSet(lookahead32) 'b4'
-			throw p.expected("'Self' or a name")
-		end 'b4'
+		if not p.inSet(lookahead32) then throw p.expected("'Self' or a name")
 		let v3 = try p.next()
 		let v4 = p.textRef(v3)
 		ast.setTypeRefNameRef(p.tree, id: n, ref: v4)
@@ -1170,17 +1122,13 @@ function parseTypeRef(mutates p Parser) returns ast.NodeID throws SyntaxError
 	let mark_n_Elems = p.lists.ids_TypeRef_Elems.mark()
 	if p.inSet(lookahead34) and p.atTypeName() 'b1'
 		while p.at(TokenKind.kw_export) or (p.at(TokenKind.name) and p.peekIs(TokenKind.dot)) 'b2'
-			if not p.inSet(lookahead31) 'b3'
-				throw p.expected("'export' or a name")
-			end 'b3'
+			if not p.inSet(lookahead31) then throw p.expected("'export' or a name")
 			let v1 = try p.next()
 			let v2 = p.textRef(v1)
 			p.lists.ids_TypeRef_Qualifier.push(v2)
 			try p.pass(TokenKind.dot, what: "'.'")
 		end 'b2'
-		if not p.inSet(lookahead35) 'b4'
-			throw p.expected("'Self', 'int' or a name")
-		end 'b4'
+		if not p.inSet(lookahead35) then throw p.expected("'Self', 'int' or a name")
 		let v3 = try p.next()
 		let v4 = p.textRef(v3)
 		ast.setTypeRefNameRef(p.tree, id: n, ref: v4)
@@ -1365,9 +1313,7 @@ function parseInterfaceDecl(mutates p Parser) returns ast.InterfaceDecl throws S
 	let mark_n_Aliases = p.lists.ptr_AliasDecl.mark()
 	let mark_n_Methods = p.lists.ptr_FuncSig.mark()
 	if p.inSet(lookahead8) 'b1'
-		if not p.inSet(lookahead8) 'b2'
-			throw p.expected("'export' or 'public'")
-		end 'b2'
+		if not p.inSet(lookahead8) then throw p.expected("'export' or 'public'")
 		let v1 = try p.next()
 		n.visibility = p.text(v1)
 	end 'b1'
@@ -1451,9 +1397,7 @@ function parseFuncSig(mutates p Parser) returns ast.FuncSig throws SyntaxError
 		n.isStatic = true
 	end 'b1'
 	try p.pass(TokenKind.kw_function, what: "'function'")
-	if not p.inSet(lookahead9) 'b2'
-		throw p.expected("a name")
-	end 'b2'
+	if not p.inSet(lookahead9) then throw p.expected("a name")
 	let v1 = try p.next()
 	p.nameWord(v1, keywords: lookahead10)
 	try p.declares(v1)
@@ -1462,9 +1406,7 @@ function parseFuncSig(mutates p Parser) returns ast.FuncSig throws SyntaxError
 	try p.pass(TokenKind.lParen, what: "'('")
 	if p.inSet(lookahead9) 'b3'
 		if (p.at(TokenKind.kw_consumes) and p.peekIs(TokenKind.kw_self)) or (p.at(TokenKind.kw_destructs) and p.peekIs(TokenKind.kw_self)) or (p.at(TokenKind.kw_mutates) and p.peekIs(TokenKind.kw_self)) 'b4'
-			if not p.inSet(lookahead11) 'b5'
-				throw p.expected("'consumes', 'destructs' or 'mutates'")
-			end 'b5'
+			if not p.inSet(lookahead11) then throw p.expected("'consumes', 'destructs' or 'mutates'")
 			let v2 = try p.next()
 			n.receiver = p.text(v2)
 			try p.pass(TokenKind.kw_self, what: "'self'")
@@ -1508,9 +1450,7 @@ end 'parseFuncSig'
 function parseEndLabel(mutates p Parser) returns ast.NodeID throws SyntaxError
 	let t = p.curStart()
 	let n = ast.newEndLabel(p.tree, start: t)
-	if not p.inSet(lookahead6) 'b1'
-		throw p.expected("a label or a test name")
-	end 'b1'
+	if not p.inSet(lookahead6) then throw p.expected("a label or a test name")
 	let v1 = try p.next()
 	let v2 = p.textRef(v1)
 	ast.setEndLabelNameRef(p.tree, id: n, ref: v2)
@@ -1645,9 +1585,7 @@ function parseLetStmt(mutates p Parser) returns ast.NodeID throws SyntaxError
 	end 'b1'
 	if p.at(TokenKind.kw_let) 'b2'
 		try p.pass(TokenKind.kw_let, what: "'let'")
-		if not p.inSet(lookahead16) 'b3'
-			throw p.expected("a name")
-		end 'b3'
+		if not p.inSet(lookahead16) then throw p.expected("a name")
 		let v3 = try p.next()
 		p.nameWord(v3, keywords: lookahead17)
 		try p.declares(v3)
@@ -1659,9 +1597,7 @@ function parseLetStmt(mutates p Parser) returns ast.NodeID throws SyntaxError
 	end 'b2' else if p.at(TokenKind.kw_var) 'b4'
 		try p.pass(TokenKind.kw_var, what: "'var'")
 		ast.setLetStmtIsVar(p.tree, id: n)
-		if not p.inSet(lookahead16) 'b5'
-			throw p.expected("a name")
-		end 'b5'
+		if not p.inSet(lookahead16) then throw p.expected("a name")
 		let v6 = try p.next()
 		p.nameWord(v6, keywords: lookahead17)
 		try p.declares(v6)
@@ -1722,9 +1658,7 @@ end 'parseDestructStmt'
 function parseBindName(mutates p Parser) returns ast.NodeID throws SyntaxError
 	let t = p.curStart()
 	let n = ast.newBindName(p.tree, start: t)
-	if not p.inSet(lookahead46) 'b1'
-		throw p.expected("'_' or a name")
-	end 'b1'
+	if not p.inSet(lookahead46) then throw p.expected("'_' or a name")
 	let v1 = try p.next()
 	try p.declares(v1)
 	let v2 = p.textRef(v1)
@@ -1773,9 +1707,7 @@ function parseAssignTarget(mutates p Parser) returns ast.NodeID throws SyntaxErr
 			throw p.expected("'let' or 'var'")
 		end 'b4'
 	end 'b1'
-	if not p.inSet(lookahead46) 'b5'
-		throw p.expected("'_' or a name")
-	end 'b5'
+	if not p.inSet(lookahead46) then throw p.expected("'_' or a name")
 	let v1 = try p.next()
 	let v2 = p.textRef(v1)
 	ast.setAssignTargetNameRef(p.tree, id: n, ref: v2)
@@ -2028,9 +1960,7 @@ function parseForStmt(mutates p Parser) returns ast.NodeID throws SyntaxError
 	end 'b1'
 	try p.pass(TokenKind.kw_for, what: "'for'")
 	if p.inSet(lookahead52) 'b2'
-		if not p.inSet(lookahead52) 'b3'
-			throw p.expected("'_' or a name")
-		end 'b3'
+		if not p.inSet(lookahead52) then throw p.expected("'_' or a name")
 		let v1 = try p.next()
 		p.nameWord(v1, keywords: lookahead17)
 		let v2 = p.textRef(v1)
@@ -2103,9 +2033,7 @@ function parseTryStmt(mutates p Parser) returns ast.NodeID throws SyntaxError
 		ast.setTryStmtHasOtherwise(p.tree, id: n)
 		if p.at(TokenKind.lParen) 'b3'
 			try p.pass(TokenKind.lParen, what: "'('")
-			if not p.inSet(lookahead16) 'b4'
-				throw p.expected("a name")
-			end 'b4'
+			if not p.inSet(lookahead16) then throw p.expected("a name")
 			let v5 = try p.next()
 			p.nameWord(v5, keywords: lookahead17)
 			let v6 = p.textRef(v5)
@@ -2339,18 +2267,14 @@ function parsePattern(mutates p Parser) returns ast.NodeID throws SyntaxError
 	let n = ast.newPattern(p.tree, start: t)
 	let mark_n_Bindings = p.lists.ids_Pattern_Bindings.mark()
 	if p.inSet(lookahead59) and p.atPatternCase() 'b1'
-		if not p.inSet(lookahead59) 'b2'
-			throw p.expected("a name")
-		end 'b2'
+		if not p.inSet(lookahead59) then throw p.expected("a name")
 		let v1 = try p.next()
 		p.nameWord(v1, keywords: lookahead60)
 		let v2 = p.textRef(v1)
 		ast.setPatternCaseNameRef(p.tree, id: n, ref: v2)
 		if p.at(TokenKind.dot) 'b3'
 			try p.pass(TokenKind.dot, what: "'.'")
-			if not p.inSet(lookahead9) 'b4'
-				throw p.expected("a name")
-			end 'b4'
+			if not p.inSet(lookahead9) then throw p.expected("a name")
 			let v3 = try p.next()
 			p.nameWord(v3, keywords: lookahead10)
 			let v4 = p.textRef(v3)
@@ -2361,18 +2285,14 @@ function parsePattern(mutates p Parser) returns ast.NodeID throws SyntaxError
 			try p.pass(TokenKind.lParen, what: "'('")
 			ast.setPatternHasBindings(p.tree, id: n)
 			if p.inSet(lookahead52) 'b6'
-				if not p.inSet(lookahead52) 'b7'
-					throw p.expected("'_' or a name")
-				end 'b7'
+				if not p.inSet(lookahead52) then throw p.expected("'_' or a name")
 				let v5 = try p.next()
 				p.nameWord(v5, keywords: lookahead17)
 				let v6 = p.textRef(v5)
 				p.lists.ids_Pattern_Bindings.push(v6)
 				while p.at(TokenKind.comma) 'b8'
 					try p.pass(TokenKind.comma, what: "','")
-					if not p.inSet(lookahead52) 'b9'
-						throw p.expected("'_' or a name")
-					end 'b9'
+					if not p.inSet(lookahead52) then throw p.expected("'_' or a name")
 					let v7 = try p.next()
 					p.nameWord(v7, keywords: lookahead17)
 					let v8 = p.textRef(v7)
@@ -2486,9 +2406,7 @@ function parseExprPrec(mutates p Parser, minPrec Count) returns ast.NodeID throw
 		try p.pass(TokenKind.rParen, what: "')'")
 	end 'b17' else if p.inSet(lookahead65) and p.notNegated() 'b18'
 		let n = ast.newUnaryExpr(p.tree, start: t)
-		if not p.inSet(lookahead65) 'b19'
-			throw p.expected("'not' or '-'")
-		end 'b19'
+		if not p.inSet(lookahead65) then throw p.expected("'not' or '-'")
 		let joins18 = p.at(TokenKind.minus)
 		let v19 = try p.next()
 		let v20 = p.text(v19)
@@ -2551,25 +2469,19 @@ function parseExprPrec(mutates p Parser, minPrec Count) returns ast.NodeID throw
 	end 'b33'
 	while p.inSet(lookahead71) or (p.at(TokenKind.kw_and) and p.notFallthrough()) or (p.inSet(lookahead27) and p.rangeIsValue()) 'b34'
 		if p.at(TokenKind.dot) 'b35'
-			if 17 < minPrec 'b36'
-				return left
-			end 'b36'
+			if 17 < minPrec then return left
 			let v32 = p.curStart()
 			let n = ast.newMemberExpr(p.tree, start: v32)
 			ast.setMemberExprObj(p.tree, id: n, value: left)
 			try p.pass(TokenKind.dot, what: "'.'")
-			if not p.inSet(lookahead72) 'b37'
-				throw p.expected("an integer or a name")
-			end 'b37'
+			if not p.inSet(lookahead72) then throw p.expected("an integer or a name")
 			let v33 = try p.next()
 			p.nameWord(v33, keywords: lookahead10)
 			let v34 = p.textRef(v33)
 			ast.setMemberExprNameRef(p.tree, id: n, ref: v34)
 			left = n
 		end 'b35' else if p.at(TokenKind.lBracket) 'b38'
-			if 16 < minPrec 'b39'
-				return left
-			end 'b39'
+			if 16 < minPrec then return left
 			let v35 = p.curStart()
 			let n = ast.newIndexExpr(p.tree, start: v35)
 			let mark_n_Args = p.lists.ids_IndexExpr_Args.mark()
@@ -2590,9 +2502,7 @@ function parseExprPrec(mutates p Parser, minPrec Count) returns ast.NodeID throw
 			ast.setIndexExprArgsRef(p.tree, id: n, ref: v40)
 			left = n
 		end 'b38' else if p.at(TokenKind.lParen) 'b41'
-			if 15 < minPrec 'b42'
-				return left
-			end 'b42'
+			if 15 < minPrec then return left
 			let v41 = p.curStart()
 			let n = ast.newCallExpr(p.tree, start: v41)
 			let mark_n_Args = p.lists.ids_CallExpr_Args.mark()
@@ -2615,9 +2525,7 @@ function parseExprPrec(mutates p Parser, minPrec Count) returns ast.NodeID throw
 			ast.setCallExprArgsRef(p.tree, id: n, ref: v46)
 			left = n
 		end 'b41' else if p.at(TokenKind.kw_from) 'b45'
-			if 14 < minPrec 'b46'
-				return left
-			end 'b46'
+			if 14 < minPrec then return left
 			let v47 = p.curStart()
 			let n = ast.newFromExpr(p.tree, start: v47)
 			ast.setFromExprHead(p.tree, id: n, value: left)
@@ -2626,9 +2534,7 @@ function parseExprPrec(mutates p Parser, minPrec Count) returns ast.NodeID throw
 			ast.setFromExprValue(p.tree, id: n, value: v48)
 			left = n
 		end 'b45' else if p.at(TokenKind.kw_as) 'b47'
-			if 10 < minPrec 'b48'
-				return left
-			end 'b48'
+			if 10 < minPrec then return left
 			let v49 = p.curStart()
 			let n = ast.newCastExpr(p.tree, start: v49)
 			ast.setCastExprE(p.tree, id: n, value: left)
@@ -2637,15 +2543,11 @@ function parseExprPrec(mutates p Parser, minPrec Count) returns ast.NodeID throw
 			ast.setCastExprTarget(p.tree, id: n, value: v50)
 			left = n
 		end 'b47' else if p.inSet(lookahead67) 'b49'
-			if 9 < minPrec 'b50'
-				return left
-			end 'b50'
+			if 9 < minPrec then return left
 			let v51 = p.curStart()
 			let n = ast.newBinaryExpr(p.tree, start: v51)
 			ast.setBinaryExprL(p.tree, id: n, value: left)
-			if not p.inSet(lookahead67) 'b51'
-				throw p.expected("'mod', '/' or '*'")
-			end 'b51'
+			if not p.inSet(lookahead67) then throw p.expected("'mod', '/' or '*'")
 			let v52 = try p.next()
 			let v53 = p.text(v52)
 			ast.setBinaryExprOp(p.tree, id: n, text: v53)
@@ -2653,15 +2555,11 @@ function parseExprPrec(mutates p Parser, minPrec Count) returns ast.NodeID throw
 			ast.setBinaryExprR(p.tree, id: n, value: v54)
 			left = n
 		end 'b49' else if p.inSet(lookahead68) 'b52'
-			if 8 < minPrec 'b53'
-				return left
-			end 'b53'
+			if 8 < minPrec then return left
 			let v55 = p.curStart()
 			let n = ast.newBinaryExpr(p.tree, start: v55)
 			ast.setBinaryExprL(p.tree, id: n, value: left)
-			if not p.inSet(lookahead68) 'b54'
-				throw p.expected("'-' or '+'")
-			end 'b54'
+			if not p.inSet(lookahead68) then throw p.expected("'-' or '+'")
 			let v56 = try p.next()
 			let v57 = p.text(v56)
 			ast.setBinaryExprOp(p.tree, id: n, text: v57)
@@ -2669,15 +2567,11 @@ function parseExprPrec(mutates p Parser, minPrec Count) returns ast.NodeID throw
 			ast.setBinaryExprR(p.tree, id: n, value: v58)
 			left = n
 		end 'b52' else if p.inSet(lookahead69) 'b55'
-			if 7 < minPrec 'b56'
-				return left
-			end 'b56'
+			if 7 < minPrec then return left
 			let v59 = p.curStart()
 			let n = ast.newBinaryExpr(p.tree, start: v59)
 			ast.setBinaryExprL(p.tree, id: n, value: left)
-			if not p.inSet(lookahead69) 'b57'
-				throw p.expected("'shl' or 'shr'")
-			end 'b57'
+			if not p.inSet(lookahead69) then throw p.expected("'shl' or 'shr'")
 			let v60 = try p.next()
 			let v61 = p.text(v60)
 			ast.setBinaryExprOp(p.tree, id: n, text: v61)
@@ -2685,15 +2579,11 @@ function parseExprPrec(mutates p Parser, minPrec Count) returns ast.NodeID throw
 			ast.setBinaryExprR(p.tree, id: n, value: v62)
 			left = n
 		end 'b55' else if p.inSet(lookahead70) 'b58'
-			if 6 < minPrec 'b59'
-				return left
-			end 'b59'
+			if 6 < minPrec then return left
 			let v63 = p.curStart()
 			let n = ast.newBinaryExpr(p.tree, start: v63)
 			ast.setBinaryExprL(p.tree, id: n, value: left)
-			if not p.inSet(lookahead70) 'b60'
-				throw p.expected("'==', '>=', '>', '<=', '<' or '!='")
-			end 'b60'
+			if not p.inSet(lookahead70) then throw p.expected("'==', '>=', '>', '<=', '<' or '!='")
 			let v64 = try p.next()
 			let v65 = p.text(v64)
 			ast.setBinaryExprOp(p.tree, id: n, text: v65)
@@ -2701,9 +2591,7 @@ function parseExprPrec(mutates p Parser, minPrec Count) returns ast.NodeID throw
 			ast.setBinaryExprR(p.tree, id: n, value: v66)
 			left = n
 		end 'b58' else if p.at(TokenKind.kw_and) and p.notFallthrough() 'b61'
-			if 5 < minPrec 'b62'
-				return left
-			end 'b62'
+			if 5 < minPrec then return left
 			let v67 = p.curStart()
 			let n = ast.newBinaryExpr(p.tree, start: v67)
 			ast.setBinaryExprL(p.tree, id: n, value: left)
@@ -2714,9 +2602,7 @@ function parseExprPrec(mutates p Parser, minPrec Count) returns ast.NodeID throw
 			ast.setBinaryExprR(p.tree, id: n, value: v70)
 			left = n
 		end 'b61' else if p.at(TokenKind.kw_xor) 'b63'
-			if 4 < minPrec 'b64'
-				return left
-			end 'b64'
+			if 4 < minPrec then return left
 			let v71 = p.curStart()
 			let n = ast.newBinaryExpr(p.tree, start: v71)
 			ast.setBinaryExprL(p.tree, id: n, value: left)
@@ -2727,9 +2613,7 @@ function parseExprPrec(mutates p Parser, minPrec Count) returns ast.NodeID throw
 			ast.setBinaryExprR(p.tree, id: n, value: v74)
 			left = n
 		end 'b63' else if p.at(TokenKind.kw_or) 'b65'
-			if 3 < minPrec 'b66'
-				return left
-			end 'b66'
+			if 3 < minPrec then return left
 			let v75 = p.curStart()
 			let n = ast.newBinaryExpr(p.tree, start: v75)
 			ast.setBinaryExprL(p.tree, id: n, value: left)
@@ -2740,9 +2624,7 @@ function parseExprPrec(mutates p Parser, minPrec Count) returns ast.NodeID throw
 			ast.setBinaryExprR(p.tree, id: n, value: v78)
 			left = n
 		end 'b65' else if p.inSet(lookahead27) and p.rangeIsValue() 'b67'
-			if 2 < minPrec 'b68'
-				return left
-			end 'b68'
+			if 2 < minPrec then return left
 			let v79 = p.curStart()
 			let n = ast.newRangeExpr(p.tree, start: v79)
 			ast.setRangeExprLow(p.tree, id: n, value: left)
@@ -2758,9 +2640,7 @@ function parseExprPrec(mutates p Parser, minPrec Count) returns ast.NodeID throw
 			ast.setRangeExprHigh(p.tree, id: n, value: v80)
 			left = n
 		end 'b67' else if p.at(TokenKind.kw_if) 'b72'
-			if 1 < minPrec 'b73'
-				return left
-			end 'b73'
+			if 1 < minPrec then return left
 			let v81 = p.curStart()
 			let n = ast.newCondExpr(p.tree, start: v81)
 			ast.setCondExprThen(p.tree, id: n, value: left)
@@ -2839,9 +2719,7 @@ end 'parseBoolLit'
 function parseCharLit(mutates p Parser) returns ast.NodeID throws SyntaxError
 	let t = p.curStart()
 	let n = ast.newCharLit(p.tree, start: t)
-	if not p.inSet(lookahead6) 'b1'
-		throw p.expected("a label or a test name")
-	end 'b1'
+	if not p.inSet(lookahead6) then throw p.expected("a label or a test name")
 	let v1 = try p.next()
 	let v2 = try charLitParts(p, t: v1)
 	ast.setCharLitPartsRef(p.tree, id: n, ref: v2)
@@ -2851,9 +2729,7 @@ end 'parseCharLit'
 function parseNameExpr(mutates p Parser) returns ast.NodeID throws SyntaxError
 	let t = p.curStart()
 	let n = ast.newNameExpr(p.tree, start: t)
-	if not p.inSet(lookahead63) 'b1'
-		throw p.expected("'Self', 'export', 'int' or a name")
-	end 'b1'
+	if not p.inSet(lookahead63) then throw p.expected("'Self', 'export', 'int' or a name")
 	let v1 = try p.next()
 	p.nameWord(v1, keywords: lookahead74)
 	let v2 = p.textRef(v1)
@@ -2896,9 +2772,7 @@ function parseStructLitExpr(mutates p Parser) returns ast.NodeID throws SyntaxEr
 	let t = p.curStart()
 	let n = ast.newStructLitExpr(p.tree, start: t)
 	let mark_n_Fields = p.lists.ids_StructLitExpr_Fields.mark()
-	if not p.inSet(lookahead32) 'b1'
-		throw p.expected("'Self' or a name")
-	end 'b1'
+	if not p.inSet(lookahead32) then throw p.expected("'Self' or a name")
 	let v1 = try p.next()
 	let v2 = p.textRef(v1)
 	ast.setStructLitExprTypeNameRef(p.tree, id: n, ref: v2)
@@ -2923,9 +2797,7 @@ end 'parseStructLitExpr'
 function parseStructField(mutates p Parser) returns ast.NodeID throws SyntaxError
 	let t = p.curStart()
 	let n = ast.newStructField(p.tree, start: t)
-	if not p.inSet(lookahead16) 'b1'
-		throw p.expected("a name")
-	end 'b1'
+	if not p.inSet(lookahead16) then throw p.expected("a name")
 	let v1 = try p.next()
 	p.nameWord(v1, keywords: lookahead17)
 	let v2 = p.textRef(v1)
@@ -2984,9 +2856,7 @@ function parseArg(mutates p Parser) returns ast.NodeID throws SyntaxError
 	let t = p.curStart()
 	let n = ast.newArg(p.tree, start: t)
 	if p.inSet(lookahead76) or (p.at(TokenKind.kw_Self) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_and) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_as) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_async) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_await) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_consumes) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_countof) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_default) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_destructs) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_else) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_enum) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_export) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_extends) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_extension) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_fallthrough) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_false) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_from) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_function) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_gives) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_ignore) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_implements) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_in) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_int) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_interface) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_is) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_match) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_mod) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_mutates) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_noncopyable) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_not) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_or) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_otherwise) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_panic) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_public) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_requires) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_returns) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_self) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_service) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_sets) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_shl) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_shr) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_sizeof) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_static) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_then) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_throws) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_to) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_true) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_try) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_type) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_typealias) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_union) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_upto) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_uses) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_where) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_with) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_xor) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.name) and p.peekIs(TokenKind.colon)) 'b1'
-		if not p.inSet(lookahead9) 'b2'
-			throw p.expected("a name")
-		end 'b2'
+		if not p.inSet(lookahead9) then throw p.expected("a name")
 		let v1 = try p.next()
 		p.nameWord(v1, keywords: lookahead10)
 		let v2 = p.textRef(v1)
@@ -3032,9 +2902,7 @@ end 'parseMatchExpr'
 function parseTypeQueryExpr(mutates p Parser) returns ast.NodeID throws SyntaxError
 	let t = p.curStart()
 	let n = ast.newTypeQueryExpr(p.tree, start: t)
-	if not p.inSet(lookahead64) 'b1'
-		throw p.expected("'countof' or 'sizeof'")
-	end 'b1'
+	if not p.inSet(lookahead64) then throw p.expected("'countof' or 'sizeof'")
 	let v1 = try p.next()
 	let v2 = p.text(v1)
 	ast.setTypeQueryExprOp(p.tree, id: n, text: v2)
@@ -3086,16 +2954,12 @@ function parseClosureParam(mutates p Parser) returns ast.NodeID throws SyntaxErr
 	let t = p.curStart()
 	let n = ast.newClosureParam(p.tree, start: t)
 	if p.inSet(lookahead12) 'b1'
-		if not p.inSet(lookahead12) 'b2'
-			throw p.expected("'consumes', 'mutates' or 'sets'")
-		end 'b2'
+		if not p.inSet(lookahead12) then throw p.expected("'consumes', 'mutates' or 'sets'")
 		let v1 = try p.next()
 		let v2 = p.text(v1)
 		ast.setClosureParamConvention(p.tree, id: n, text: v2)
 	end 'b1'
-	if not p.inSet(lookahead46) 'b3'
-		throw p.expected("'_' or a name")
-	end 'b3'
+	if not p.inSet(lookahead46) then throw p.expected("'_' or a name")
 	let v3 = try p.next()
 	try p.declares(v3)
 	let v4 = p.textRef(v3)
