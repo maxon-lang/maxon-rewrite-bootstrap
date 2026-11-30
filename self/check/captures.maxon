@@ -2,7 +2,7 @@
 // which is checked as a function of its own, and the checks that 'freeze', 'share' and 'thaw' make of their argument.
 
 // useLocal is the variable that a name stands for, for code that uses it. A variable of the enclosing function is
-// captured: the behaviour's body gets a parameter of its own that holds the value. It gives none after reporting why a
+// captured: the closure's body gets a local of its own that holds the value. It gives none after reporting why a
 // variable cannot be captured.
 function useLocal(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, use ast.NodeID, name String, mutates errs diag.ErrorList) returns ast.LocalID
 	let own = lookupScopes(c.scopes, name: name)
@@ -11,23 +11,23 @@ function useLocal(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 		return own
 	end 'own'
 	if not c.inClosure then return ast.noLocal
-	let level = try c.outers.count() - 1 otherwise panic("a behaviour is checked with no function around it")
-	let behaviour = c.activeBehIdx
-	return captureFrom(c, p: p, ms: ms, behaviour: behaviour, level: level, use: use, name: name, errs: errs)
+	let level = try c.outers.count() - 1 otherwise panic("a closure is checked with no function around it")
+	let frame = c.activeClosure
+	return captureFrom(c, p: p, ms: ms, frame: frame, level: level, use: use, name: name, errs: errs)
 end 'useLocal'
 
-// captureFrom finds the name in the function that encloses the behaviour b, which may itself be the body of a behaviour
-// that captures it from the one around it, and captures it into b.
-function captureFrom(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, behaviour Count, level Count, use ast.NodeID, name String, mutates errs diag.ErrorList) returns ast.LocalID
+// captureFrom finds the name in the function that encloses the closure of frame, which may itself be the body of a closure
+// that captures it from the one around it, and captures it into that closure.
+function captureFrom(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, frame Count, level Count, use ast.NodeID, name String, mutates errs diag.ErrorList) returns ast.LocalID
 	var outer = lookupScopes(c.outers[level].scopes, name: name)
 	if outer == ast.noLocal and c.outers[level].closure 'enclosing'
-		let enclosingLevel = try level - 1 otherwise panic("the outermost function is the body of a behaviour")
-		let enclosingBehaviour = c.outers[level].behIdx
-		outer = captureFrom(c, p: p, ms: ms, behaviour: enclosingBehaviour, level: enclosingLevel, use: use, name: name, errs: errs)
+		let enclosingLevel = try level - 1 otherwise panic("the outermost function is the body of a closure")
+		let enclosingFrame = c.outers[level].closureIdx
+		outer = captureFrom(c, p: p, ms: ms, frame: enclosingFrame, level: enclosingLevel, use: use, name: name, errs: errs)
 	end 'enclosing'
 	if outer == ast.noLocal then return ast.noLocal
-	for i in 0 upto c.bFrames[behaviour].capturedOuter.count() 'taken'
-		if c.bFrames[behaviour].capturedOuter[i] == outer then return c.bFrames[behaviour].capturedInner[i]
+	for i in 0 upto c.closureFrames[frame].capturedOuter.count() 'taken'
+		if c.closureFrames[frame].capturedOuter[i] == outer then return c.closureFrames[frame].capturedInner[i]
 	end 'taken'
 	if ast.holdsReply(ms.types, reads: p.types, t: c.typing.locals[outer as Count].ty) 'reply'
 		refuseReplyCapture(c, p: p, ms: ms, node: use, name: name, errs: errs)
@@ -35,7 +35,7 @@ function captureFrom(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	end 'reply'
 	let ref = ms.tree().captureRef(use, depth: level)
 	c.typing.names.insert(ref as Count, value: ast.NameInfo.localName(outer))
-	return captureLocal(c, p: p, ms: ms, behaviour: behaviour, outer: outer, ref: ref, use: use)
+	return captureLocal(c, p: p, ms: ms, frame: frame, outer: outer, ref: ref, use: use)
 end 'captureFrom'
 
 // captureLocal gives the closure's body b a local of its own for the variable outer of the function around it, which ref
@@ -45,7 +45,7 @@ end 'captureFrom'
 // borrows a mutable variable to change it instead: the closure holds its address, and its 'self' the receiver itself,
 // which a method cannot replace. What a mutating closure owns, it changes in place: the value lives in the closure, so
 // each call sees the writes of the one before.
-function captureLocal(mutates c Checker, p ast.Project, ms ast.ModuleState, behaviour Count, outer ast.LocalID, ref ast.NodeID, use ast.NodeID) returns ast.LocalID
+function captureLocal(mutates c Checker, p ast.Project, ms ast.ModuleState, frame Count, outer ast.LocalID, ref ast.NodeID, use ast.NodeID) returns ast.LocalID
 	let source = c.typing.locals[outer as Count].clone()
 	ast.setNodeType(c.typing, node: ref, ty: source.ty)
 	var conv = ast.Convention.convConsumes
@@ -53,22 +53,22 @@ function captureLocal(mutates c Checker, p ast.Project, ms ast.ModuleState, beha
 	carryConstant(c, p: p, ms: ms, ref: ref, outer: outer)
 	inner.conv = ast.Convention.convLet
 	inner.isCapture = true
-	inner.paramIndex = c.bFrames[behaviour].captures.count()
-	if c.bFrames[behaviour].mutatesCaptures and isMutableLocal(source) 'mutable'
+	inner.paramIndex = c.closureFrames[frame].captures.count()
+	if c.closureFrames[frame].mutatesCaptures and isMutableLocal(source) 'mutable'
 		conv = ast.Convention.convMutates
 		inner.conv = ast.Convention.convMutates
 		inner.isSelf = source.isSelf
 		if not source.isSelf then inner.captureConv = ast.Convention.convMutates
 	end 'mutable' else if ast.isManagedType(ms.types, reads: p.types, t: source.ty) and borrowsValue(source) 'borrowed'
 		conv = ast.Convention.convLet
-	end 'borrowed' else if c.bFrames[behaviour].mutatesCaptures 'owned'
+	end 'borrowed' else if c.closureFrames[frame].mutatesCaptures 'owned'
 		inner.conv = ast.Convention.convMutates
 		inner.captureConv = ast.Convention.convConsumes
 	end 'owned'
 	let innerLocal = c.typing.allocLocal(inner)
-	c.bFrames[behaviour].captures.push(ast.Capture.make(source.name.clone(), refNode: ref, outerLocal: outer, innerLocal: innerLocal, conv: conv))
-	c.bFrames[behaviour].capturedOuter.push(outer)
-	c.bFrames[behaviour].capturedInner.push(innerLocal)
+	c.closureFrames[frame].captures.push(ast.Capture.make(source.name.clone(), refNode: ref, outerLocal: outer, innerLocal: innerLocal, conv: conv))
+	c.closureFrames[frame].capturedOuter.push(outer)
+	c.closureFrames[frame].capturedInner.push(innerLocal)
 	return innerLocal
 end 'captureLocal'
 
@@ -79,28 +79,28 @@ function borrowsValue(source ast.LocalEntry) returns bool
 	return source.projected or (source.isParam and not owns)
 end 'borrowsValue'
 
-// enterNested starts checking the body fid of a behaviour or a closure as a function of its own, inside the one being
+// enterNested starts checking the body fid of a closure as a function of its own, inside the one being
 // checked, and gives the index of its frame.
 function enterNested(mutates c Checker, fid ast.FuncID) returns Count
 	let scopes = exchange(c.scopes, value: ScopeList.create(0))
 	let blocks = exchange(c.blocks, value: BlockFrameList.create(0))
 	let locals = exchange(c.fnLocals, value: ast.LocalIDList.create(0))
 	let tries = exchange(c.tries, value: TryFrameList.create(0))
-	var level = OuterLevel.make(c.fn, scopes: scopes, blocks: blocks, nextSlot: c.nextSlot, whens: c.whens, closure: c.inClosure, behIdx: c.activeBehIdx, fnLocals: locals, tries: tries)
+	var level = OuterLevel.make(c.fn, scopes: scopes, blocks: blocks, nextSlot: c.nextSlot, bodiesMade: c.bodiesMade, closure: c.inClosure, closureIdx: c.activeClosure, fnLocals: locals, tries: tries)
 	c.outers.push(level)
-	var frame = BehaviourFrame.make(fid)
-	c.bFrames.push(frame)
-	let bi = try c.bFrames.count() - 1 otherwise panic("a body is entered without its frame")
-	c.activeBehIdx = bi
+	var frame = ClosureFrame.make(fid)
+	c.closureFrames.push(frame)
+	let bi = try c.closureFrames.count() - 1 otherwise panic("a body is entered without its frame")
+	c.activeClosure = bi
 	c.inClosure = true
 	c.fn = fid
 	c.scopes.push(LocalScope.new())
 	c.nextSlot = 0 as Count
-	c.whens = 0 as Count
+	c.bodiesMade = 0 as Count
 	return bi
 end 'enterNested'
 
-// restoreOuter goes back to checking the function around a behaviour's or a closure's body.
+// restoreOuter goes back to checking the function around a closure's body.
 function restoreOuter(mutates c Checker, consumes outer OuterLevel)
 	var o = outer
 	c.fn = o.fn
@@ -109,9 +109,9 @@ function restoreOuter(mutates c Checker, consumes outer OuterLevel)
 	c.fnLocals = exchange(o.fnLocals, value: ast.LocalIDList.create(0))
 	c.tries = exchange(o.tries, value: TryFrameList.create(0))
 	c.nextSlot = o.nextSlot
-	c.whens = o.whens
+	c.bodiesMade = o.bodiesMade
 	c.inClosure = o.closure
-	c.activeBehIdx = o.behIdx
+	c.activeClosure = o.closureIdx
 end 'restoreOuter'
 
 function describeType(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns String

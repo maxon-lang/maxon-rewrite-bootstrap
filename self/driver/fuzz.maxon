@@ -275,7 +275,7 @@ end 'isSyntaxCode'
 
 // runGenerated checks a program and runs it under the interpreter, under as many schedules as the program's behaviours want,
 // or under every one of them with everySchedule, whose outputs must then agree.
-// A generated program is staged in the library tier, as every check of one is: it tests the rules of cowns and behaviours,
+// A generated program is staged in the library tier, as every check of one is: it tests the rules of services and their messages,
 // which only the library tiers write (E3185 elsewhere).
 function runGenerated(source String, schedules Count, everySchedule bool) returns GeneratedRun
 	var outcome = GeneratedRun.new()

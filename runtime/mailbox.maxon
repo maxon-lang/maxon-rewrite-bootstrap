@@ -1,11 +1,11 @@
 // A service's messages as behaviours on its record: the acquire that a compiled message calls and the release that a
 // behaviour's thunk calls after its body. The protocol is Verona's behaviour-oriented concurrency, Cheeseman et al., "When
-// Concurrency Matters: Behaviour-Oriented Concurrency" (OOPSLA 2023), section 5, for a behaviour of one cown, with no lock
+// Concurrency Matters: Behaviour-Oriented Concurrency" (OOPSLA 2023), section 5, for a behaviour of one service, with no lock
 // word: the behaviours waiting on a service are a chain of their request slots (an MCS queue), the newest at the service's
 // tail. A behaviour runs when it is at the head of the chain, and it holds the service until its thunk releases it.
 //
 // The record the compiled code makes (layout rows in internal/abigen): pending, run, the count of cowns (always 1), one
-// request slot {cown, next, blocked, owner}, the service, then the captures. The compiled code fills in run, the count, the
+// request slot {service, next, blocked, owner}, the service, then the captures. The compiled code fills in run, the count, the
 // service and the captures; the acquire fills in the slot, so the protocol does not depend on the allocator giving zeroed
 // memory.
 
@@ -16,7 +16,7 @@ let notQueued = 0 as Count
 let behaviourHold = 1 as Count
 
 // cownAcquire queues a message's behaviour on its service. It is runnable at once when the service was idle, and else when
-// the release of the behaviour ahead finds it linked, which only that release does (releaseCowns).
+// the release of the behaviour ahead finds it linked, which only that release does (releaseService).
 //
 // Its hold on the service is taken by whoever makes it runnable: here when the service was idle, and else by that
 // release, on the thread that runs the service's behaviours, beside its own drop, so a send to a busy service steps no
@@ -27,7 +27,7 @@ function cownAcquire(record Count)
 	let svc = __Raw.loadWord(record, offset: recordWordOffset(0))
 	let prev = queueOn(record, svc: svc)
 	if prev == notQueued 'idle'
-		_ = __Raw.atomicAdd(svc, offset: cownCountOffset, value: behaviourHold)
+		_ = __Raw.atomicAdd(svc, offset: serviceCountOffset, value: behaviourHold)
 		schedPush(record)
 		return
 	end 'idle'
@@ -39,10 +39,10 @@ end 'cownAcquire'
 // slot's words before a successor's exchange of the same tail reads them.
 function queueOn(record Count, svc Count) returns Count
 	let slot = requestSlot(record)
-	__Raw.storeWord(slot, offset: requestCownOffset, value: svc)
+	__Raw.storeWord(slot, offset: requestServiceOffset, value: svc)
 	__Raw.storeWord(slot, offset: requestOwnerOffset, value: record)
 	__Raw.storeWord(slot, offset: requestNextOffset, value: notQueued)
-	return __Raw.atomicExchange(svc, offset: cownTailOffset, value: slot)
+	return __Raw.atomicExchange(svc, offset: serviceTailOffset, value: slot)
 end 'queueOn'
 
 // linkBehind links a record's slot after prev, the slot it found in its service's tail, as a release, which the releaser
@@ -51,7 +51,7 @@ function linkBehind(prev Count, record Count)
 	__Raw.storeRelease(prev, offset: requestNextOffset, value: requestSlot(record))
 end 'linkBehind'
 
-// releaseCowns hands the service of a behaviour that has run to the behaviour queued after it, for the releases of
+// releaseService hands the service of a behaviour that has run to the behaviour queued after it, for the releases of
 // service.maxon (behaviourRelease, behaviourResumed). service is the service whose message the behaviour is, or noService:
 // the release that empties its queue makes it catch up (caughtUpIfSlowing).
 //
@@ -67,13 +67,13 @@ end 'linkBehind'
 // Once this returns no other behaviour reads or writes the record's slot: a later behaviour writes a slot's next only
 // before the wait above ends. The behaviour's hold on its service is the thunk's to drop, after this, so the drop that ends
 // a service is the one after the last behaviour that names it.
-function releaseCowns(record Count, svc Count)
+function releaseService(record Count, svc Count)
 	let slot = requestSlot(record)
 	var next = __Raw.loadAcquire(slot, offset: requestNextOffset)
 	if next == notQueued 'last'
-		let cown = __Raw.loadWord(slot, offset: requestCownOffset)
-		if __Raw.compareExchange(cown, offset: cownTailOffset, expected: slot, desired: notQueued) == slot 'idle'
-			if cown == svc then releasedIdle(svc)
+		let held = __Raw.loadWord(slot, offset: requestServiceOffset)
+		if __Raw.compareExchange(held, offset: serviceTailOffset, expected: slot, desired: notQueued) == slot 'idle'
+			if held == svc then releasedIdle(svc)
 			return
 		end 'idle'
 		while next == notQueued 'link'
@@ -81,9 +81,9 @@ function releaseCowns(record Count, svc Count)
 			next = __Raw.loadAcquire(slot, offset: requestNextOffset)
 		end 'link'
 	end 'last'
-	_ = __Raw.atomicAdd(__Raw.loadWord(slot, offset: requestCownOffset), offset: cownCountOffset, value: behaviourHold)
+	_ = __Raw.atomicAdd(__Raw.loadWord(slot, offset: requestServiceOffset), offset: serviceCountOffset, value: behaviourHold)
 	handOn(__Raw.loadWord(next, offset: requestOwnerOffset))
-end 'releaseCowns'
+end 'releaseService'
 
 // handOn gives a behaviour that a release made runnable to the green thread that runs the released one, which runs it
 // next in the same turn (runTurn), as maxon's runner goes on to a service's next message: the service passes from one

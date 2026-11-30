@@ -105,17 +105,17 @@ export let frozenValueOffset = 8
 // frozenBoxBytes is the size of the box of a frozen value.
 export let frozenBoxBytes = 24
 
-// cownCountOffset is where a cown holds how many owners share it, stepped atomically.
-export let cownCountOffset = 0
+// serviceCountOffset is where a service's record holds how many holds keep it, stepped atomically.
+export let serviceCountOffset = 0
 
-// cownTailOffset is where a cown holds the address of the newest request slot queued on it, or 0 when no behaviour holds or waits for it.
-export let cownTailOffset = 8
+// serviceTailOffset is where a service's record holds the address of the newest request slot queued on it, its mailbox's tail, or 0 when no message holds or waits for it.
+export let serviceTailOffset = 8
 
-// cownEndingOffset is where a cown holds the address of the code that ends its value in place of a drop (`dropWith:`), or 0.
-export let cownEndingOffset = 16
+// serviceEndingOffset is where a service's record holds the address of the code that ends its state in place of a drop (its `Ends` finish), or 0.
+export let serviceEndingOffset = 16
 
-// cownValueOffset is where a cown holds its value, a word or a String's two: a behaviour that mutates it is given this field's address.
-export let cownValueOffset = 24
+// serviceStateOffset is where a service's record holds its state, a word or a String's two: a message is given this field's address.
+export let serviceStateOffset = 24
 
 // cownBytes is the size of a cown.
 export let cownBytes = 40
@@ -135,8 +135,8 @@ export let behaviourCownCountOffset = 16
 // behaviourSlotsOffset is where a behaviour's request slots begin, one for each cown; its cowns follow them, and its captures, a word each, follow those.
 export let behaviourSlotsOffset = 24
 
-// requestCownOffset is where a request slot holds the cown it asks for.
-export let requestCownOffset = 0
+// requestServiceOffset is where a request slot holds the service it asks for.
+export let requestServiceOffset = 0
 
 // requestNextOffset is where a request slot holds the address of the slot queued on the same cown after it, or 0.
 export let requestNextOffset = 8

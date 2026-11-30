@@ -1,7 +1,7 @@
 // The scheduler runs the threads of a program the way Verona's behaviour-oriented concurrency describes it, and decides by a
 // seeded random choice which of them takes the next step. main is the first thread. A `when` makes a behaviour: it is queued
-// on every cown it names, in the order the behaviours were scheduled, and it runs once it is first in all of those queues.
-// Behaviours on disjoint cowns can run at once and in any order, and several that run at once are interleaved a few
+// on its service, in the order the behaviours were scheduled, and it runs once it is first in all of those queues.
+// Behaviours on disjoint services can run at once and in any order, and several that run at once are interleaved a few
 // instructions at a time. Only one thread executes at any moment, so the run is deterministic for a seed; what is simulated
 // is the interleaving, which is where a data race would show.
 //
@@ -43,54 +43,54 @@ function runnable(vm Vm, b Count) returns bool
 	return vm.h.shareds[vm.h.oData[vm.behaviours.services[b]]].queue[0] == b
 end 'runnable'
 
-// A value belongs to the thread, the cown or the frozen value that owns it, found by following its owners up to a frame's
-// slot, the value of a cown, or the contents of a frozen value. A value that nothing owns yet, such as the result of a call,
+// A value belongs to the thread, the service or the frozen value that owns it, found by following its owners up to a frame's
+// slot, the state of a service, or the contents of a frozen value. A value that nothing owns yet, such as the result of a call,
 // belongs to whoever holds it.
 let domainNone = 0 as Count
 
 let domainThread = 1 as Count
 
-let domainCown = 2 as Count
+let domainService = 2 as Count
 
 let domainFrozen = 3 as Count
 
 type Domain
 	var kind as Count
 	var thread as Count
-	var cown as Count
+	var svc as Count
 	// settled is whether the place alone decided the domain, so that what holds it need not be asked.
 	var settled as bool
 
-	static function make(kind Count, thread Count, cown Count, settled bool) returns Domain
-		return Domain{kind: kind, thread: thread, cown: cown, settled: settled}
+	static function make(kind Count, thread Count, svc Count, settled bool) returns Domain
+		return Domain{kind: kind, thread: thread, svc: svc, settled: settled}
 	end 'make'
 end 'Domain'
 
 // domainOfCell is where a place belongs, when that is settled by the place alone: a slot of a frame, or a place in a frozen
-// value or a cown. A place in any other object belongs wherever that object does, which is for the caller to ask.
+// value or a service. A place in any other object belongs wherever that object does, which is for the caller to ask.
 function domainOfCell(vm Vm, c Count) returns Domain
 	if vm.h.cellFrame[c] != 0 'slot'
 		let frame = slotFrame(vm, c: c)
 		// A slot of a frame that has returned belongs to no thread: nothing owns through it, since the frame dropped what its
 		// slots owned to return, and an address of it is stale (slotHolds).
-		if frame == 0 then return Domain.make(domainNone, thread: 0, cown: 0, settled: true)
-		return Domain.make(domainThread, thread: vm.fr.thread[frame], cown: 0, settled: true)
+		if frame == 0 then return Domain.make(domainNone, thread: 0, svc: 0, settled: true)
+		return Domain.make(domainThread, thread: vm.fr.thread[frame], svc: 0, settled: true)
 	end 'slot'
 	let holder = vm.h.cellHolder[c]
-	if holder == 0 then return Domain.make(domainNone, thread: 0, cown: 0, settled: true)
-	if vm.h.oKind[holder] == kindFrozen then return Domain.make(domainFrozen, thread: 0, cown: 0, settled: true)
-	if vm.h.oKind[holder] == kindCown then return Domain.make(domainCown, thread: 0, cown: holder, settled: true)
-	return Domain.make(domainNone, thread: 0, cown: 0, settled: false)
+	if holder == 0 then return Domain.make(domainNone, thread: 0, svc: 0, settled: true)
+	if vm.h.oKind[holder] == kindFrozen then return Domain.make(domainFrozen, thread: 0, svc: 0, settled: true)
+	if vm.h.oKind[holder] == kindService then return Domain.make(domainService, thread: 0, svc: holder, settled: true)
+	return Domain.make(domainNone, thread: 0, svc: 0, settled: false)
 end 'domainOfCell'
 
-// domainOfObject is where an object belongs. A frozen value or a cown, which any thread may hold a reference to, belongs to no
+// domainOfObject is where an object belongs. A frozen value or a service, which any thread may hold a reference to, belongs to no
 // one: it is what is inside that belongs to it.
 function domainOfObject(vm Vm, o Count) returns Domain
-	if vm.h.oImmortal[o] or vm.h.isShared(o) then return Domain.make(domainNone, thread: 0, cown: 0, settled: true)
+	if vm.h.oImmortal[o] or vm.h.isShared(o) then return Domain.make(domainNone, thread: 0, svc: 0, settled: true)
 	var at = o
 	while true 'owners'
 		let c = vm.h.oOwner[at]
-		if c == 0 then return Domain.make(domainNone, thread: 0, cown: 0, settled: true)
+		if c == 0 then return Domain.make(domainNone, thread: 0, svc: 0, settled: true)
 		let d = domainOfCell(vm, c: c)
 		if d.settled then return d
 		at = vm.h.cellHolder[c]
@@ -104,8 +104,8 @@ function domainOfPlace(vm Vm, c Count) returns Domain
 	return domainOfObject(vm, o: vm.h.cellHolder[c])
 end 'domainOfPlace'
 
-// requireReachable is the rule against a data race: a thread touches only what it owns, the value of a cown while its own
-// behaviour holds the cown, and what is frozen.
+// requireReachable is the rule against a data race: a thread touches only what it owns, the state of a service while its own
+// behaviour holds the service, and what is frozen.
 function requireReachable(mutates vm Vm, o Count, what String) throws Halt
 	let d = domainOfObject(vm, o: o)
 	try requireDomain(vm, d: d, what: objectText(vm, o: o), use: what)
@@ -123,13 +123,13 @@ function requireDomain(mutates vm Vm, d Domain, what String, use String) throws 
 			throw violation(vm, kind: race, message: message)
 		end 'foreign'
 	end 'thread'
-	if d.kind == domainCown 'cown'
-		let running = vm.h.shareds[vm.h.oData[d.cown]].running
+	if d.kind == domainService 'service'
+		let running = vm.h.shareds[vm.h.oData[d.svc]].running
 		if running == 0 or running != behaviourOf(vm, t: vm.cur) 'unheld'
-			let message = "{use} uses {what}, the value of {objectText(vm, o: d.cown)}, but the thread {describeThread(vm, t: vm.cur)} holds no behaviour that has the cown: a data race"
+			let message = "{use} uses {what}, the state of {objectText(vm, o: d.svc)}, but the thread {describeThread(vm, t: vm.cur)} runs no message of that service: a data race"
 			throw violation(vm, kind: race, message: message)
 		end 'unheld'
-	end 'cown'
+	end 'service'
 end 'requireDomain'
 
 // requireMutable refuses a change to what is frozen.
@@ -156,7 +156,7 @@ function behaviourService(mutates vm Vm, f ir.IrFunction, x ir.Instr) returns Co
 	vm.tracking = true
 	vm.concurrent = true
 	let o = try live(vm, o: vm.ref(ir.whenServiceRecord(f, x: x)), what: "a behaviour's service")
-	if vm.h.oKind[o] != kindCown then panic("interp: a behaviour names {objectText(vm, o: o)}, which is not a service")
+	if vm.h.oKind[o] != kindService then panic("interp: a behaviour names {objectText(vm, o: o)}, which is not a service")
 	return o
 end 'behaviourService'
 
@@ -333,7 +333,7 @@ function restoreThread(mutates vm Vm, t Count)
 	end 'frames'
 end 'restoreThread'
 
-// beginFrame makes the first frame of a thread: main, or the body of a behaviour, which takes access to each cown's value and
+// beginFrame makes the first frame of a thread: main, or the body of a behaviour, which takes access to each service's state and
 // then what was captured.
 function beginFrame(mutates vm Vm, t Count) throws Halt
 	vm.threads[t].begun = true
@@ -363,7 +363,7 @@ function beginFrame(mutates vm Vm, t Count) throws Halt
 end 'beginFrame'
 
 // endThread ends the thread that has the turn when its last frame has returned, and gives whether it has more to run: a behaviour
-// that has run gives back its cowns, which may free a cown whose destructor then runs in the thread, and a coroutine keeps what
+// that has run gives back its services, which may free a service whose destructor then runs in the thread, and a coroutine keeps what
 // its function gave for its promise, which it finishes once the drops it made are done, which it may wait for.
 function endThread(mutates vm Vm) returns bool
 	let t = vm.cur
@@ -428,7 +428,7 @@ function runScheduler(mutates job Interp, p ast.Project, modules backend.Functio
 	while job.m.vm.fatal == fatalNone 'turns'
 		if timersSet(job.m.vm) then wakeDue(job.m.vm)
 		// The threads that can take the next step: every one that has not finished and waits for nothing and holds its strand,
-		// and every behaviour that has not started and holds the front of the queue of each cown it names.
+		// and every behaviour that has not started and holds the front of the queue of its service.
 		var threadIds = project.CountList.create(0)
 		for t in 1 upto job.m.vm.threads.count() 'threads'
 			if not job.m.vm.threads[t].done and not job.m.vm.threads[t].parked and holdsTurn(job.m.vm, t: t) 'running'

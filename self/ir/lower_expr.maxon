@@ -320,7 +320,7 @@ function lowerConverted(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleS
 	return v
 end 'lowerConverted'
 
-// heldType is the type of the value a frozen value or a cown holds.
+// heldType is the type of the value a frozen value or a service holds.
 function heldType(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns ast.TypeID
 	return ast.typeArgAt(ms.types, reads: p.types, t: t, index: 0)
 end 'heldType'

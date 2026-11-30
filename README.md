@@ -2547,7 +2547,8 @@ owner that found 1 there frees the box and then drops the value with the drop ro
 nothing inside a frozen value either, since dropping it is the string's drop.
 
 **The engine under services.** A service's message runs as a **behaviour** of Verona's behaviour-oriented concurrency
-(Cheeseman et al., OOPSLA 2023) on the service's record, the runtime's cown, whose value is the state (see "Services").
+(Cheeseman et al., OOPSLA 2023) on the service's record, which holds the state (see "Services"): Verona's cown, of
+which a service is the only kind.
 Every send, reply, factory run, stop and posted message lowers to one instruction, `when body service [%record]
 captures [%a, %b]` (`self/ir/services.maxon`), which a program does not write. Each capture is a value that moves in: a managed one
 was moved out of its owner by the instruction before, so it is in flight. **The body is a function of its own**, in
@@ -2560,7 +2561,7 @@ The instruction allocates the behaviour's **record** (`backend.emitWhen`; layout
 of `internal/abigen`): `pending`, `run` (the address of the body's thunk), a count word that is always 1 and a request
 slot `{cown, next, blocked, owner}` (of which the runtime fills in the cown, the next and the owner: the count and the
 blocked word go with the next renewal of the seeds, whose code writes them), then the service's record and the captures,
-a word each, which move into the record. It hands the record to `rt.cown.acquire` (`runtime/cown.maxon`): the slot is
+a word each, which move into the record. It hands the record to `rt.cown.acquire` (`runtime/mailbox.maxon`): the slot is
 exchanged into the service's `tail`, and the behaviour is runnable at once when the service was idle, or else
 when the release of the behaviour ahead of it finds it linked. There is no lock word: a service's mailbox is the chain of
 request slots. The **thunk** (`run <body>`, `backend.emitBehaviourThunk`, written with each behaviour body) calls the body
@@ -5760,7 +5761,7 @@ Not yet: parallel fors in the programs `fuzz` writes.
 
 ### Services
 
-maxon's surface, on cowns, behaviours and green threads (`self/check/services.maxon`, `self/ir/services.maxon`,
+maxon's surface, on the records of the service table, behaviours and green threads (`self/check/services.maxon`, `self/ir/services.maxon`,
 `runtime/service.maxon`):
 
 - `service Name ... end 'Name'` declares a service: it has the body of a `type` (its fields, `static function`s and methods;
@@ -5815,7 +5816,7 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   handle's: the task waits with `o.wait()`, and only ownership is a tree. The one-shot `_ = spawn W.f()` is the spawn and a
   shutdown: a factory that runs on the service shuts it down as it ends, so the messages it sent run, and one that runs
   where the spawn is has the service shut down there (`lowerOneShot` in `self/ir/services.maxon`).
-- **A handle is an index and a generation** (`runtime/servicetable.maxon`): every service's record (its cown, its gate and
+- **A handle is an index and a generation** (`runtime/servicetable.maxon`): every service's record (its count, mailbox tail, ending and state, its gate and
   the words of its backpressure, 168 bytes) comes from the service table, whose segments are carved from the page heap
   and never go back to it, and a `T.handle` is one word, the record's index in the table and the record's generation above
   it, never the record's address. Each entry that is given a handle finds its record by one load of the table's directory
@@ -5891,7 +5892,7 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   of its messages ends at 64 with more queued, until a turn empties its queue; and while it is muted. The count and the
   flags are in the gate that every send compare-exchanges already, so one comparison of it decides, and a send to a
   service that is not behind costs what it did. A service that sends to one that is behind is listed on it and muted at
-  the end of a handler: it keeps its cown and runs no next message until the receiver lets it go, and nothing waits
+  the end of a handler: it keeps its record and runs no next message until the receiver lets it go, and nothing waits
   inside a handler or holds a green thread meanwhile. A listed service that is behind itself, or has senders waiting on
   it, drains on until it holds no message and is muted then, so it is not stopped while overloaded but cannot pass on
   a refill; one that drains on by holding 64 is made behind, so its senders stay slowed through the drain. A task (main, a coroutine, a `when` that is no message) parks at the send instead, and a service's sends to
@@ -6076,7 +6077,7 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   line that ends each such field where its type has one way to end it that takes nothing (`try self.out.close() otherwise
   ignore`); the body of `finish` ends each field that cannot be dropped, as any `consumes self` must (`E3919`), and what it
   leaves is dropped where it returns, a Reply failing its sender's await then. The interpreter runs the same IR, and a
-  service's ending is its cown's (`entryServiceEnding`).
+  service's ending is its record's (`entryServiceEnding`).
   **A message's own handle** is `self.handle`, the `T.handle` of the service whose message runs, the record's word as it is
   (`rt.service.selfHandle`), so a message can pass it to another service that answers by a message of its own
   (`peer.ask(n, back: self.handle)`). It is only in an export instance method of the type and in a static factory of
@@ -6168,7 +6169,7 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   state, never a green thread or a timer, its answer is `rt.reply.answer` (where `rt.reply.held` says a sender waits, and the
   value is dropped otherwise), and its drop routine calls `rt.reply.drop` (`rt.reply.dropString` for a String, whose await
   takes its words out of a box). A stop of a service whose state can hold a Reply, `shutdown()`, `stopNow()` or a message's
-  `self.stop()` or `self.stopNow()`, queues a behaviour on its cown after the queued messages that drops the state, so the
+  `self.stop()` or `self.stopNow()`, queues a behaviour on its record after the queued messages that drops the state, so the
   Replies it holds fail their awaits then, as maxon's do when the service finishes.
   Of a type that implements `Ends` (see "Stops"), the behaviour gives the state to its `finish` instead, and what finish
   leaves, a Reply among it, is dropped where finish returns, so a Reply fails its await after finish has run.
@@ -6234,7 +6235,7 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   The state holds no promise (`E3216`).
 - A message is as visible as its service and no more (`E3167`), as maxon holds it: an unexported type that its module
   spawns may name unexported types in its messages. A spawn in another module does not narrow them.
-- An idle service holds its state, its cown and its gate (48 bytes), and no green thread or stack: each message is a
+- An idle service holds its state, its record's words and its gate (48 bytes), and no green thread or stack: each message is a
   behaviour whose record, once it is runnable, is an entry of a run queue, and which takes a green thread's record and a
   stack from its processor's pools only when a processor starts it, and gives them back when it ends, so a handler that
   sleeps or awaits holds one of each for that long and a burst of runnable messages holds their records alone. Measured
@@ -6258,22 +6259,22 @@ maxon's surface, on cowns, behaviours and green threads (`self/check/services.ma
   any other origin (a field, a variable, a call's result) is one the check cannot see, which may wait on another party. So
   `sort`, `sortBy`, `map` and `filter` with a closure are a message's to call, and `sortBy(self.order)` is `E3221`. A
   function judged on its own, as a message is, that calls a function value it is given calls what the check cannot see.
-- **In the IR** a spawn is `rt.service.new` (a cown whose value is the state, with the mailbox's gate after the cown's
-  words) and, for a factory that cannot throw, a `when` on it whose body calls the factory and stores the state. A send
+- **In the IR** a spawn is `rt.service.new` (a record of the service table that holds the state, with the mailbox's gate
+  after the record's words) and, for a factory that cannot throw, a `when` on it whose body calls the factory and stores the state. A send
   reads the handle, lowers the arguments as a `consumes` call's, takes a place in the mailbox (`rt.service.reserve`, which
   fails as a call fails, dropping the arguments in flight), makes the reply's cell where the sender keeps one
-  (`rt.reply.new`) and queues a `when` on the service's cown whose body (`<f>$when<n>`, made in `ir/services.maxon`) gives
+  (`rt.reply.new`) and queues a `when` on the service's record whose body (`<f>$when<n>`, made in `ir/services.maxon`) gives
   the place back (`rt.service.start`), calls the handler with the state and the arguments, drops what a `let` parameter
   only borrowed, and gives the cell what the handler returned and threw (`rt.reply.give`), or drops it. The cell is a
   green thread's record that never runs, so `rt.async.await` awaits it as a coroutine. A behaviour's thunk ends with
-  `rt.behaviour.release`, which hands the cowns on or keeps them while the behaviour is muted; then the runtime runs the
+  `rt.behaviour.release`, which hands the service on or keeps it while the behaviour is muted; then the runtime runs the
   thunk's finish (`finish run <body>`) once the behaviour is unmuted, which hands them on through
   `rt.behaviour.resumed` and drops the holds and the record as the thunk would have. `runtime/service.maxon` keeps the
   entries the seed's code calls (`serviceNew` with a capacity it ignores, `serviceTaken`, `cownRelease`), whose messages
   are never muted, until the seed is renewed.
-- The interpreter runs services as the runtime does: a service is a cown with its gate, each message a behaviour on it
-  whose thread may sleep or await while it holds the cown, and a reply a promise that the message's behaviour finishes. Its
-  handle is the cown itself, and the service's generation steps once at its end, after which a send through it fails as
+- The interpreter runs services as the runtime does: a service is a record with its gate, each message a behaviour on it
+  whose thread may sleep or await while it holds the service, and a reply a promise that the message's behaviour finishes. Its
+  handle is the record itself, and the service's generation steps once at its end, after which a send through it fails as
   one to a stopped service (`stale` in `self/interp/strands.maxon`).
 - Not yet: see "Where it differs from Maxon".
 

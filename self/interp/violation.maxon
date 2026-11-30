@@ -32,14 +32,14 @@ let staleBorrow = 5 as Count
 // ownership is a value with two owners, or one that is freed or returned while another owner holds it.
 let ownership = 6 as Count
 
-// race is a thread that touches a value another thread owns, or the value of a cown while no behaviour of its own holds
-// the cown: a data race.
+// race is a thread that touches a value another thread owns, or the state of a service while no behaviour of its own holds
+// the service: a data race.
 let race = 7 as Count
 
 // immutability is a change to a value that is part of a frozen value.
 let immutability = 8 as Count
 
-// count is a frozen value or a cown whose count of owners is wrong: freed while a place still holds it, or lowered past 0.
+// count is a frozen value or a service whose count of owners is wrong: freed while a place still holds it, or lowered past 0.
 let countWrong = 9 as Count
 
 // deadlock is a run in which no thread can run and no timer is set, while a thread waits or a behaviour is queued.

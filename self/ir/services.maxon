@@ -1,6 +1,6 @@
-// Services. A service is a cown whose value is its state (rt.service.new), and each message is a behaviour on it, so a send
-// is a `when` on the one cown whose body calls the handler with the state: the cown's queue is the mailbox, and a
-// behaviour holds its cown until it ends, so two messages of one service never run at once. Before it queues the
+// Services. A service is a service whose value is its state (rt.service.new), and each message is a behaviour on it, so a send
+// is a `when` on the one service whose body calls the handler with the state: the service's queue is the mailbox, and a
+// behaviour holds its service until it ends, so two messages of one service never run at once. Before it queues the
 // behaviour, a send takes a place in the mailbox (rt.service.reserve), which fails with SendError where a call fails only
 // once the service is shut down, dropping the arguments that were to move in, and slows the sender when the service is
 // behind; the behaviour gives the place back as it starts (rt.service.start). A reply
@@ -117,8 +117,7 @@ function reserveFailed(mutates l Lowerer, status Reg) returns Reg
 	return compare(l, op: CmpOp.cmpLt, a: status, b: floor, unsigned: true)
 end 'reserveFailed'
 
-// recordOf is the record of the service table a handle names (rt.service.record), which a when on the service names as its
-// cown.
+// recordOf is the record of the service table a handle names (rt.service.record), which a when on the service names.
 function recordOf(mutates l Lowerer, p ast.Project, site diag.Site, handle Reg) returns Reg
 	return entry(l, p: p, site: site, symbol: Rt.rtServiceRecord, kind: IrKind.kindScalar, args: argsOf1(handle))
 end 'recordOf'
@@ -716,7 +715,7 @@ function stateFinish(p ast.Project, mutates ms ast.ModuleState, stateTy ast.Type
 end 'stateFinish'
 
 // endStateOf queues, after the stop of a service that closed its mailbox (closed), the behaviour whose place the close took
-// in its gate (check.noteStateEnd): a behaviour on the service's cown, which runs after the messages queued before it and
+// in its gate (check.noteStateEnd): a behaviour on the service's record, which runs after the messages queued before it and
 // holds the service alone, so no message reads the state after it. It ends the state of a service whose state can hold a
 // Reply or whose type implements Ends, by its finish where it has one and else by its drop, and of any other it is the
 // service's last behaviour, whose release ends the service, so the service's end comes only after the stop's.
@@ -1118,7 +1117,7 @@ end 'lowerServiceViewMarked'
 // and else moves the arguments of the union's case out of its box and calls the case's handler with the state, as a
 // message's behaviour calls its handler: the checker refuses a kind with a reply (E3955), so nothing is answered.
 
-// The captures of a posted record, after its cown: its mark, the words a registration links it by, and the union.
+// The captures of a posted record, after its service: its mark, the words a registration links it by, and the union.
 let postedLinkWords = 4 as Count
 
 // postedRecord makes the record of a posted message to the service of the handle watcher, of type watcherTy, carrying the

@@ -32,7 +32,7 @@ let routineLocal4 = -48
 
 let routineLocal5 = -56
 
-// A count of owners (of a closure, a frozen value or a cown) is stepped by one locked add, since the owners may be on
+// A count of owners (of a closure, a frozen value or a service) is stepped by one locked add, since the owners may be on
 // other threads: a new owner adds ownerJoins, one let go of adds ownerLeaves, and the one that found lastOwner there
 // ends the box.
 let ownerJoins = 1 as FullRangeInt
@@ -831,7 +831,7 @@ function leaveUnlessLast(mutates u CodeUnit, a ast.TargetArch, countOffset Count
 	rBranch(u, a: a, cond: MCond.notEqual, label: done)
 end 'leaveUnlessLast'
 
-// heldType is the type of what a frozen value or a cown holds.
+// heldType is the type of what a frozen value or a service holds.
 function heldType(tt ast.TypeSlot, reads ast.TypeTable, owner ast.TypeID) returns ast.TypeID
 	return ast.typeEntry(tt, reads: reads, t: owner).typeArgs[0]
 end 'heldType'
@@ -876,8 +876,8 @@ function dropServiceRecord(mutates u CodeUnit, a ast.TargetArch, p ast.Project, 
 	let done = u.asm.newLabel()
 	routinePrologue(u, a: a, locals: 3)
 	rLoad(u, a: a, dst: rSecond, base: rFrame, disp: routineArg)
-	keepHeld(u, a: a, offset: cownValueOffset)
-	rLoad(u, a: a, dst: rWork, base: rSecond, disp: imm32Of(cownEndingOffset))
+	keepHeld(u, a: a, offset: serviceStateOffset)
+	rLoad(u, a: a, dst: rWork, base: rSecond, disp: imm32Of(serviceEndingOffset))
 	rStore(u, a: a, base: rFrame, disp: routineLocal2, src: rWork)
 	rLoad(u, a: a, dst: rWork, base: rFrame, disp: routineArg)
 	callRuntimeWithWork(u, a: a, entry: ir.Rt.rtServiceFreed)
@@ -1183,7 +1183,7 @@ function padEntry(mutates u CodeUnit, a ast.TargetArch, start Count)
 	end 'pad'
 end 'padEntry'
 
-// copyShared is another owner of a box that its owners share, a closure, a frozen value or a cown: the same box, with its
+// copyShared is another owner of a box that its owners share, a closure, a frozen value or a service: the same box, with its
 // count raised by 1.
 function copyShared(mutates u CodeUnit, a ast.TargetArch, countOffset Count)
 	routinePrologue(u, a: a, locals: 0)
@@ -1310,7 +1310,7 @@ function dropServiceHold(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mu
 	let done = u.asm.newLabel()
 	rMov(u, a: a, dst: rSecond, src: rWork)
 	rMovImm(u, a: a, dst: rWork, imm: ownerLeaves)
-	rLockAdd(u, a: a, base: rSecond, disp: imm32Of(cownCountOffset), src: rWork)
+	rLockAdd(u, a: a, base: rSecond, disp: imm32Of(serviceCountOffset), src: rWork)
 	rCmpImm(u, a: a, left: rWork, imm: lastOwner)
 	rBranch(u, a: a, cond: MCond.notEqual, label: done)
 	rMov(u, a: a, dst: rWork, src: rSecond)
@@ -1465,14 +1465,14 @@ end 'coroutineWordDisp'
 // argument at index, which the body takes on the stack: the address of the service's state, and then each capture.
 function loadBehaviourWord(mutates u CodeUnit, a ast.TargetArch, start Count, index Count)
 	rLoad(u, a: a, dst: rThunkWord, base: rThunkBase, disp: behaviourWordDisp(start, index: index))
-	if index == 0 then rAddImm(u, a: a, dst: rThunkWord, imm: imm32Of(cownValueOffset))
+	if index == 0 then rAddImm(u, a: a, dst: rThunkWord, imm: imm32Of(serviceStateOffset))
 end 'loadBehaviourWord'
 
 // loadBehaviourArg loads the word of a behaviour's record at index into the register the body takes it in, its word
 // argument of the same index.
 function loadBehaviourArg(mutates u CodeUnit, a ast.TargetArch, start Count, index Count)
 	rLoadArgWord(u, a: a, index: index, base: rThunkBase, disp: behaviourWordDisp(start, index: index))
-	if index == 0 then rAddImmArg(u, a: a, index: index, imm: imm32Of(cownValueOffset))
+	if index == 0 then rAddImmArg(u, a: a, index: index, imm: imm32Of(serviceStateOffset))
 end 'loadBehaviourArg'
 
 // behaviourWordDisp is where a behaviour's record holds the word of its body's argument at index.

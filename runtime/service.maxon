@@ -1,7 +1,7 @@
-// Services: what `spawn`, a send, a reply and `shutdown` lower to. A service is a cown whose value is its state, with its
-// mailbox's gate after the cown's words (serviceGateOffset), and each message is a behaviour on that one cown, so the
-// cown's queue is the mailbox and two messages of one service never run at once, preempted or not: a behaviour holds its
-// cown until its thunk releases it. The release hands the next message to the green thread that ran the last, which runs
+// Services: what `spawn`, a send, a reply and `shutdown` lower to. A service is a record of the service table whose words hold a
+// count of holds, its mailbox's tail, its ending and its state, with its mailbox's gate after them (serviceGateOffset), and each message is a behaviour on that one service, so the
+// service's queue is the mailbox and two messages of one service never run at once, preempted or not: a behaviour holds its
+// service until its thunk releases it. The release hands the next message to the green thread that ran the last, which runs
 // up to a turn of them (runTurn), so an idle service holds no green thread and a busy one one. The gate counts the
 // messages a send has queued and the service has not started, as maxon's does, and holds the service's flags above them.
 // A mailbox has no capacity: a send fails only once the service is shut down.
@@ -32,7 +32,7 @@
 //   send to the receiver it is listed on moves its mark to that send's (markAgain), so it is let go only once the
 //   receiver has started every message it sent while listed.
 // - A service that sends to one that is behind is listed on it and muted at the end of a handler: the behaviour's release
-//   is kept, so the service holds its cown and runs no next message, nothing waits inside a handler, and no green thread
+//   is kept, so the service holds its record and runs no next message, nothing waits inside a handler, and no green thread
 //   is held, only the behaviour's record (behaviourRelease). A task, a green thread that runs no message (main, a
 //   coroutine, a `when` that is no message of a service), parks at the send instead, even where nothing is counted ahead
 //   of it, so that a listed receiver's task waits for its mute and cannot refill a drain one message at a time.
@@ -165,7 +165,7 @@ let waitNone = 0 as Count
 
 let waitListed = 1 as Count
 
-// behaviourRelease's answers to a behaviour's thunk: the cowns are handed on, or kept while the behaviour is muted.
+// behaviourRelease's answers to a behaviour's thunk: the service is handed on, or kept while the behaviour is muted.
 let releaseHandedOn = 0 as Count
 
 let releaseHeld = 1 as Count
@@ -186,11 +186,11 @@ end 'newServiceRecord'
 // initServiceRecord writes every word of a service's record but its handle: one owner, the life hold, no message, and its
 // own end to come.
 function initServiceRecord(svc Count, state Count, pending Count)
-	__Raw.storeWord(svc, offset: cownCountOffset, value: firstOwner)
-	__Raw.storeWord(svc, offset: cownTailOffset, value: notQueued)
-	__Raw.storeWord(svc, offset: cownEndingOffset, value: 0)
-	__Raw.storeWord(svc, offset: cownValueOffset, value: state)
-	__Raw.storeWord(svc, offset: __Raw.wrappingAdd(cownValueOffset, right: wordBytes), value: 0)
+	__Raw.storeWord(svc, offset: serviceCountOffset, value: firstOwner)
+	__Raw.storeWord(svc, offset: serviceTailOffset, value: notQueued)
+	__Raw.storeWord(svc, offset: serviceEndingOffset, value: 0)
+	__Raw.storeWord(svc, offset: serviceStateOffset, value: state)
+	__Raw.storeWord(svc, offset: __Raw.wrappingAdd(serviceStateOffset, right: wordBytes), value: 0)
 	__Raw.storeWord(svc, offset: serviceGateOffset, value: 0)
 	__Raw.storeWord(svc, offset: serviceHandledOffset, value: 0)
 	__Raw.storeWord(svc, offset: serviceReleaseAtOffset, value: noMark)
@@ -359,7 +359,7 @@ function servicePutPending(given Count, slot Count, box Count) returns Count
 end 'servicePutPending'
 
 function serviceTakePending(state Count, slot Count) returns Count
-	let handle = __Raw.wrappingSub(state, right: cownValueOffset)
+	let handle = __Raw.wrappingSub(state, right: serviceStateOffset)
 	let box = __Raw.atomicExchange(pendingBox(handle), offset: pendingOffset(slot), value: 0)
 	if box == 0 then panic("a pending message's behaviour found its word empty")
 	return box
@@ -423,7 +423,7 @@ end 'markedShed'
 // service's holder reads and writes the horizon.
 function serviceShedStart(state Count, slot Count) returns Count
 	serviceStart(state)
-	let handle = __Raw.wrappingSub(state, right: cownValueOffset)
+	let handle = __Raw.wrappingSub(state, right: serviceStateOffset)
 	if stoppedNow(handle) 'stopped'
 		// A service stopped at once never sheds again, so its horizon is never read.
 		return shedStopped
@@ -449,11 +449,11 @@ end 'serviceShedMarked'
 // the words of its behaviour from its case on, which the array lends. A message behind the tail that has exchanged itself
 // into it may not have linked yet, so the walk waits for each link, as a release does.
 function serviceViewOpen(state Count, slot Count, policy Count) returns Count
-	let handle = __Raw.wrappingSub(state, right: cownValueOffset)
+	let handle = __Raw.wrappingSub(state, right: serviceStateOffset)
 	let first = runningRecord()
 	var last = __Raw.loadWord(pendingBox(handle), offset: pendingOffset(slot))
 	if last == noHorizon 'tail'
-		last = __Raw.loadWord(__Raw.loadAcquire(handle, offset: cownTailOffset), offset: requestOwnerOffset)
+		last = __Raw.loadWord(__Raw.loadAcquire(handle, offset: serviceTailOffset), offset: requestOwnerOffset)
 		__Raw.storeWord(pendingBox(handle), offset: pendingOffset(slot), value: last)
 	end 'tail'
 	var n = 0 as Count
@@ -548,9 +548,9 @@ end 'serviceMostQueued'
 
 // serviceStart gives a message's place in the mailbox back as its behaviour starts, counting it among the started ones
 // (startCounted), and names the service as the one the green thread runs a message of, and honours a stop the monitor
-// asked for (honourAsk). state is the address of the cown's value, which the behaviour is given.
+// asked for (honourAsk). state is the address of the service's state, which the behaviour is given.
 function serviceStart(state Count)
-	let handle = __Raw.wrappingSub(state, right: cownValueOffset)
+	let handle = __Raw.wrappingSub(state, right: serviceStateOffset)
 	startCounted(handle, offset: serviceGateOffset)
 	let context = __Raw.threadContext()
 	let g = __Raw.loadWord(context, offset: contextGreenOffset)
@@ -566,7 +566,7 @@ function serviceNew(state Count, capacity Count) returns Count
 end 'serviceNew'
 
 function serviceTaken(state Count)
-	startCounted(__Raw.wrappingSub(state, right: cownValueOffset), offset: serviceGateOffset)
+	startCounted(__Raw.wrappingSub(state, right: serviceStateOffset), offset: serviceGateOffset)
 end 'serviceTaken'
 
 // startCounted is what the holder of a service does as one of its messages starts: the count of started messages steps,
@@ -585,7 +585,7 @@ function startCounted(handle Count, offset Count)
 end 'startCounted'
 
 function cownRelease(record Count)
-	releaseCowns(record, svc: noService)
+	releaseService(record, svc: noService)
 end 'cownRelease'
 
 // shutdownCloses closes the mailbox once: the bit stays set, and the messages queued before it still run. It answers whether
@@ -679,7 +679,7 @@ end 'serviceStateHeld'
 // queue of a closed service ends it, even on a green thread that started no message of the service before it.
 function serviceBehaviourStart(state Count)
 	let g = __Raw.loadWord(__Raw.threadContext(), offset: contextGreenOffset)
-	__Raw.storeWord(g, offset: greenServiceOffset, value: __Raw.wrappingSub(state, right: cownValueOffset))
+	__Raw.storeWord(g, offset: greenServiceOffset, value: __Raw.wrappingSub(state, right: serviceStateOffset))
 end 'serviceBehaviourStart'
 
 // serviceStateEnds is whether the behaviour that runs, holding the service, is its last, which drops the state of a service
@@ -687,7 +687,7 @@ end 'serviceBehaviourStart'
 // after it. The gate counts a message from its send's reservation, before it is queued, so a send that reserved before the
 // stop and queues its message after the behaviour the stop queued keeps the state for that message, whose end drops it.
 function serviceStateEnds(state Count) returns bool
-	let gate = __Raw.loadAcquire(__Raw.wrappingSub(state, right: cownValueOffset), offset: serviceGateOffset)
+	let gate = __Raw.loadAcquire(__Raw.wrappingSub(state, right: serviceStateOffset), offset: serviceGateOffset)
 	return gate >= serviceClosed and (gate and serviceQueued) == 0 and serviceStateHeld(state)
 end 'serviceStateEnds'
 
@@ -699,11 +699,11 @@ function serviceCurrent() returns Count
 end 'serviceCurrent'
 
 // serviceEnding gives a service whose state type implements Ends the address of its finish, which the record's last drop
-// calls with the state in place of the state's drop, as a cown's dropWith: destructor ends its value, where no stop's
+// calls with the state in place of the state's drop, where no stop's
 // behaviour took the state first.
 function serviceEnding(given Count, ending Count)
 	let handle = serviceRecord(given)
-	__Raw.storeWord(handle, offset: cownEndingOffset, value: ending)
+	__Raw.storeWord(handle, offset: serviceEndingOffset, value: ending)
 end 'serviceEnding'
 
 function stopSelfCloses() returns bool
@@ -779,7 +779,7 @@ end 'registerWatch'
 
 // Posted messages (README, "Stops"; out/dev/step3-readiness-design.md): a behaviour of a service that no send queued and no
 // sender awaits, which the runtime queues once something it waits for comes: a watched service's end (notifyStopped). Its
-// record is a message's, of one cown, made by the compiled code with no acquire (rt.service.postedNew), and holds a hold on its
+// record is a message's, of one service, made by the compiled code with no acquire (rt.service.postedNew), and holds a hold on its
 // service from then on, so a service that a posted message waits to tell lives on. Its captures are its mark, its links, the
 // place a registration knows it by, and the value of the message union it carries, which its thunk dispatches on. It takes no
 // place in the mailbox's gate: there is at most one for each registration, and whatever queues it is never slowed. Its start
@@ -836,9 +836,9 @@ end 'servicePostedHold'
 
 // holdTaken takes a hold on a service's record unless its last hold is gone, after which its free has begun.
 function holdTaken(svc Count) returns bool
-	var count = __Raw.loadAcquire(svc, offset: cownCountOffset)
+	var count = __Raw.loadAcquire(svc, offset: serviceCountOffset)
 	while count != 0 'count'
-		let seen = __Raw.compareExchange(svc, offset: cownCountOffset, expected: count, desired: __Raw.wrappingAdd(count, right: firstOwner))
+		let seen = __Raw.compareExchange(svc, offset: serviceCountOffset, expected: count, desired: __Raw.wrappingAdd(count, right: firstOwner))
 		if seen == count then return true
 		count = seen
 	end 'count'
@@ -850,17 +850,17 @@ function postedQueue(record Count)
 	if postedEnqueue(record) then schedPush(record)
 end 'postedQueue'
 
-// postedEnqueue links a posted record on its service, and says whether the cown was idle, so that the caller makes it runnable.
-// Its hold is the one it took when it was made: the cown was idle, so the behaviour runs at once with it; or a behaviour is
-// ahead, whose release takes a hold for this one as it hands the cown on, so this one's is given back first, before the link,
+// postedEnqueue links a posted record on its service, and says whether the service was idle, so that the caller makes it runnable.
+// Its hold is the one it took when it was made: the service was idle, so the behaviour runs at once with it; or a behaviour is
+// ahead, whose release takes a hold for this one as it hands the service on, so this one's is given back first, before the link,
 // while the behaviour ahead still holds one, so the count never reaches 0 here.
 function postedEnqueue(record Count) returns bool
-	let cown = __Raw.loadWord(record, offset: recordWordOffset(0))
+	let target = __Raw.loadWord(record, offset: recordWordOffset(0))
 	// Counted before it is linked, as a send's place is, so a mark read meanwhile counts it (slowedMark).
-	_ = __Raw.atomicAdd(cown, offset: servicePostedOffset, value: 1)
-	let prev = queueOn(record, svc: cown)
+	_ = __Raw.atomicAdd(target, offset: servicePostedOffset, value: 1)
+	let prev = queueOn(record, svc: target)
 	if prev == notQueued then return true
-	_ = __Raw.atomicAdd(cown, offset: cownCountOffset, value: stepDown)
+	_ = __Raw.atomicAdd(target, offset: serviceCountOffset, value: stepDown)
 	linkBehind(prev, record: record)
 	return false
 end 'postedEnqueue'
@@ -882,7 +882,7 @@ end 'servicePostedCancel'
 // Reply is dropped by the service's last behaviour, which a posted message takes no place in the gate behind), is dropped,
 // its captures dropped by its thunk and its handler never run.
 function servicePostedStart(state Count, horizon Count) returns Count
-	let handle = __Raw.wrappingSub(state, right: cownValueOffset)
+	let handle = __Raw.wrappingSub(state, right: serviceStateOffset)
 	startCounted(handle, offset: servicePostedOffset)
 	let context = __Raw.threadContext()
 	let g = __Raw.loadWord(context, offset: contextGreenOffset)
@@ -1057,7 +1057,7 @@ function clearPostedMark(record Count, bit Count)
 end 'clearPostedMark'
 
 // armedDelivered is what an event does to the record armed in its mode, on the thread that took it, which may hold no
-// processor: the record is queued on its service. The cown was idle: the record joins the take's list as a run queue's entry,
+// processor: the record is queued on its service. The service was idle: the record joins the take's list as a run queue's entry,
 // its hold and its count among the live ones the arm's. A behaviour was ahead: the record is linked behind it, whose release
 // takes a hold for it, so the arm's is given back first, and its mark says that the arm's count is the one too many, which its
 // start gives back on the processor that runs it (servicePostedStart). It lies here, by the posted records' other code, and
@@ -1066,15 +1066,15 @@ end 'clearPostedMark'
 // on an Apple M3, with the same instructions run.
 function armedDelivered(record Count, list Count) returns Count
 	_ = __Raw.atomicAdd(schedulerOf(__Raw.threadContext()), offset: schedEventWaitersOffset, value: stepDown)
-	let cown = __Raw.loadWord(record, offset: recordWordOffset(0))
-	let prev = queueOn(record, svc: cown)
+	let target = __Raw.loadWord(record, offset: recordWordOffset(0))
+	let prev = queueOn(record, svc: target)
 	if prev == notQueued 'idle'
 		let entry = behaviourEntry(record)
 		setEntryLink(entry, next: list)
 		return entry
 	end 'idle'
 	setPostedMark(record, bit: postedExcessLive)
-	_ = __Raw.atomicAdd(cown, offset: cownCountOffset, value: stepDown)
+	_ = __Raw.atomicAdd(target, offset: serviceCountOffset, value: stepDown)
 	linkBehind(prev, record: record)
 	return list
 end 'armedDelivered'
@@ -1082,7 +1082,7 @@ end 'armedDelivered'
 // hasEnded is whether a service is closed and holds no message: none queued or being queued, and none that runs.
 function hasEnded(handle Count) returns bool
 	let gate = __Raw.loadAcquire(handle, offset: serviceGateOffset)
-	return gate >= serviceClosed and (gate and serviceQueued) == 0 and __Raw.loadAcquire(handle, offset: cownTailOffset) == notQueued
+	return gate >= serviceClosed and (gate and serviceQueued) == 0 and __Raw.loadAcquire(handle, offset: serviceTailOffset) == notQueued
 end 'hasEnded'
 
 // endedIfClosed is what the release that leaves a closed service with no message does: the service has ended itself.
@@ -1140,7 +1140,7 @@ function giveWatches(first Count)
 	end 'given'
 end 'giveWatches'
 
-// watchedBy is whether a watch is a posted one that tells the service: a record whose cown it is.
+// watchedBy is whether a watch is a posted one that tells the service: a record whose service it is.
 function watchedBy(watch Count, svc Count) returns bool
 	let cell = __Raw.loadWord(watch, offset: watchCellOffset)
 	return (cell and postedTag) != 0 and __Raw.loadWord(__Raw.wrappingSub(cell, right: postedTag), offset: recordWordOffset(0)) == svc
@@ -1166,7 +1166,7 @@ end 'stoppedNow'
 // was stopped at once.
 function serviceStopStart(state Count) returns Count
 	serviceStart(state)
-	if stoppedNow(__Raw.wrappingSub(state, right: cownValueOffset)) then return stopStopped
+	if stoppedNow(__Raw.wrappingSub(state, right: serviceStateOffset)) then return stopStopped
 	return stopRun
 end 'serviceStopStart'
 
@@ -1342,18 +1342,18 @@ end 'drainsOn'
 // queueEmpty is whether no message is queued, or being queued, after a behaviour.
 function queueEmpty(record Count) returns bool
 	let slot = requestSlot(record)
-	return __Raw.loadAcquire(slot, offset: requestNextOffset) == notQueued and __Raw.loadAcquire(__Raw.loadWord(slot, offset: requestCownOffset), offset: cownTailOffset) == slot
+	return __Raw.loadAcquire(slot, offset: requestNextOffset) == notQueued and __Raw.loadAcquire(__Raw.loadWord(slot, offset: requestServiceOffset), offset: serviceTailOffset) == slot
 end 'queueEmpty'
 
 // behaviourRelease is what a behaviour's thunk calls after its body. A message of a service listed on one that is behind is
-// muted here unless the service drains on, or the receiver caught up while it ran: its cowns, holds and record are kept,
+// muted here unless the service drains on, or the receiver caught up while it ran: its service, hold and record are kept,
 // the thunk's finish runs with the record once it is unmuted, and the answer is releaseHeld. Any other behaviour hands its
-// cowns on (releaseCowns).
+// service on (releaseService).
 function behaviourRelease(record Count, finish Count) returns Count
 	let context = __Raw.threadContext()
 	let g = __Raw.loadWord(context, offset: contextGreenOffset)
 	if g == noGreen 'off'
-		releaseCowns(record, svc: noService)
+		releaseService(record, svc: noService)
 		return releaseHandedOn
 	end 'off'
 	let svc = __Raw.loadWord(g, offset: greenServiceOffset)
@@ -1364,7 +1364,7 @@ function behaviourRelease(record Count, finish Count) returns Count
 			return releaseHeld
 		end 'kept'
 	end 'listed'
-	releaseCowns(record, svc: svc)
+	releaseService(record, svc: svc)
 	return releaseHandedOn
 end 'behaviourRelease'
 
@@ -1403,14 +1403,14 @@ function muteService(svc Count)
 	unmuteRing(newest)
 end 'muteService'
 
-// behaviourResumed is what the finish of a behaviour's thunk calls once its service is unmuted: its cowns are handed on, its
+// behaviourResumed is what the finish of a behaviour's thunk calls once its service is unmuted: its service is handed on, its
 // release counting as its service's own messages' do, so one that empties the queue makes the service catch up, which a
 // task parked on the service while it was muted waits for; and the rest of the list its unmute was handed is unmuted.
 function behaviourResumed(record Count)
 	let svc = __Raw.loadWord(record, offset: recordWordOffset(0))
 	let rest = __Raw.loadWord(svc, offset: serviceLinkOffset)
 	__Raw.storeWord(svc, offset: serviceLinkOffset, value: noSender)
-	releaseCowns(record, svc: svc)
+	releaseService(record, svc: svc)
 	if rest != noSender then unmuteFrom(rest)
 end 'behaviourResumed'
 
@@ -1436,7 +1436,7 @@ end 'releasedIdle'
 function caughtUpIfSlowing(svc Count)
 	if (__Raw.loadAcquire(svc, offset: serviceGateOffset) and serviceBehind) != 0 or __Raw.loadAcquire(svc, offset: serviceMutedOffset) != noSender 'slowing'
 		let newest = lockMuted(svc)
-		if __Raw.loadAcquire(svc, offset: cownTailOffset) != notQueued 'refilled'
+		if __Raw.loadAcquire(svc, offset: serviceTailOffset) != notQueued 'refilled'
 			unlockMuted(svc, newest: newest)
 			return
 		end 'refilled'

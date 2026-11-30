@@ -4,7 +4,7 @@ function enterContext(mutates c Checker, p ast.Project, ms ast.ModuleState, f as
 	c.rootFn = f
 	c.boundedFn = ast.noFunc
 	if f != ast.noFunc and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: f).bounds.count() > 0 then c.boundedFn = f
-	c.whens = 0 as Count
+	c.bodiesMade = 0 as Count
 	c.halted = false
 	c.inClosure = false
 	c.outers = Array.create(0)

@@ -419,7 +419,7 @@ function argumentCell(vm Vm, i Count) returns Count
 end 'argumentCell'
 
 // argumentObject is the object that an argument holds when it is storage of the program's: not a string in the executable and
-// not a frozen value or a cown, which every thread reaches the same way.
+// not a frozen value or a service, which every thread reaches the same way.
 function argumentObject(vm Vm, i Count) returns Count
 	let word = vm.argR[i]
 	if word > 0 'object'

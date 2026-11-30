@@ -283,7 +283,7 @@ export type Builder
 	end 'throwingCall'
 
 	// callRuntime calls a runtime entry. routine is the function the entry stores to call later, noFunc for every entry
-	// but the one that makes a cown and the one that gives a service its ending; proven is the flag of an element's entry whose index is proved in range.
+	// but the one that makes a service and the one that gives a service its ending; proven is the flag of an element's entry whose index is proved in range.
 	export function callRuntime(mutates self, dst Reg, symbol Rt, args RegList, routine ast.FuncID, proven bool) returns Instr
 		let start = self.arguments(args)
 		var stored = noRoutine
@@ -403,7 +403,7 @@ export type Builder
 
 	// copy is a deep copy of the owned value in src, which is left as it is: a new box for each record, union and array
 	// inside it, and a new string for each string that is not in the executable, so every part of the copy has an owner
-	// of its own to free it. A frozen value or a cown reference copies as another owner of the same box. ty is the type of
+	// of its own to free it. A frozen value or a service reference copies as another owner of the same box. ty is the type of
 	// the value, with an instance's type arguments applied, which is what tells the copy where the managed words of each
 	// box are.
 	export function copy(mutates self, dst Reg, src Reg, ty ast.TypeID) returns Instr

@@ -334,7 +334,7 @@ function drop(mutates vm Vm, o Count) throws Halt
 	try free(vm, o: o)
 end 'drop'
 
-// unref is one owner of a frozen value or a cown letting go: the value is freed when the last one does.
+// unref is one owner of a frozen value or a service letting go: the value is freed when the last one does.
 function unref(mutates vm Vm, o Count) throws Halt
 	if vm.h.oFreed[o] 'twice'
 		let message = "{objectText(vm, o: o)} was already freed at {siteText(vm, site: vm.h.oFreedAt[o])}"
@@ -380,14 +380,14 @@ function free(mutates vm Vm, o Count) throws Halt
 		try freeCell(vm, c: contents)
 		return
 	end 'frozen'
-	if kind == kindCown 'cown'
+	if kind == kindService 'service'
 		let first = vm.h.field(o, i: 0)
 		let ending = vm.h.shareds[data].ending
 		if ending == 0 'plain'
 			try freeCell(vm, c: first)
 			return
 		end 'plain'
-		// The value leaves the cown and is in flight until its destructor takes it.
+		// The value leaves the service and is in flight until its destructor takes it.
 		let n = vm.h.cellN[first]
 		let r = vm.h.cellR[first]
 		if vm.h.refOf(first) != 0 'holds'
@@ -397,7 +397,7 @@ function free(mutates vm Vm, o Count) throws Halt
 			vm.endingR.push(r)
 		end 'holds'
 		return
-	end 'cown'
+	end 'service'
 	if kind == kindClosure 'closure'
 		for i in 0 upto vm.h.shareds[data].owned.count() 'captures'
 			let c = vm.h.field(o, i: captureWord(i))

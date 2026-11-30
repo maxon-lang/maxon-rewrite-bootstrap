@@ -447,8 +447,8 @@ type Vm
 	var workingDirectory as String
 	// frees are the objects that were freed, in the order they were.
 	var frees as project.CountList
-	// endings are the destructors of cowns that were freed and still have to run, with the values they end, in the order the
-	// cowns were freed. A cown can be freed deep inside the free of a record or an array, where a call cannot be made, so the
+	// endings are the destructors of services that were freed and still have to run, with the values they end, in the order the
+	// services were freed. A service can be freed deep inside the free of a record or an array, where a call cannot be made, so the
 	// thread that dropped runs them once the instruction that dropped has finished.
 	var endingFn as project.CountList
 	var endingN as ir.WordList
@@ -463,7 +463,7 @@ type Vm
 	var scheduled as Count
 	// concurrent is whether a behaviour has ever been scheduled: until then there is one thread and nothing to interleave.
 	var concurrent as bool
-	// tracking is whether the heap has anything that only some threads may touch: a frozen value or a cown has been made.
+	// tracking is whether the heap has anything that only some threads may touch: a frozen value or a service has been made.
 	var tracking as bool
 	var mainExit as ir.Word
 	// setExit is whether the program called Process.setExitCode, whose last code, setExitValue, it then ends with in
@@ -560,7 +560,7 @@ type Vm
 	end 'setNum'
 
 	// setRecord gives a register a service's record, as rt.service.record and a reserve give it (strands.maxon): the object
-	// of the service as its ref, which a when names as its cown, and recordWord as its number, which a reserve's caller
+	// of the service as its ref, which a when names as its service, and recordWord as its number, which a reserve's caller
 	// compares with the least record.
 	function setRecord(mutates self, r ir.Reg, o Count)
 		let at = self.regAt(r)

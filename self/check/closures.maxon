@@ -211,14 +211,14 @@ end 'checkClosure'
 // parameters. A mutating closure, one written for a type that mutates its captures, borrows the mutable variables it
 // captures to change them. It gives none when a parameter cannot be bound, after reporting why.
 function enterClosure(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, types ast.TypeIDList, convs ast.ConventionList, result ast.TypeID, mutating bool, mutates errs diag.ErrorList) returns ast.FuncID
-	var entry = ast.FuncEntry.make(ast.closureName(funcSymbol(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, f: c.fn), index: c.whens), visibility: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.fn).visibility.clone(), module: c.modID, nodeID: e)
+	var entry = ast.FuncEntry.make(ast.closureName(funcSymbol(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, f: c.fn), index: c.bodiesMade), visibility: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.fn).visibility.clone(), module: c.modID, nodeID: e)
 	entry.bodyRef = ast.closureExprBodyRef(ms.tree(), id: e)
 	entry.retTy = result
 	entry.isClosure = true
 	let fid = ast.allocFunc(ms.funcs, module: c.modID, f: entry)
-	c.whens = try c.whens + 1 otherwise panic("too many closures in one function")
+	c.bodiesMade = try c.bodiesMade + 1 otherwise panic("too many closures in one function")
 	let frame = enterNested(c, fid: fid)
-	c.bFrames[frame].mutatesCaptures = mutating
+	c.closureFrames[frame].mutatesCaptures = mutating
 	let paramsRef = ast.closureExprParamsRef(ms.tree(), id: e)
 	var failedParam = false
 	for i in 0 upto types.count() 'params'
@@ -244,7 +244,7 @@ end 'enterClosure'
 // leaveClosure finishes the function of a closure's body and gives it. What the body captured is kept for the closure, and
 // read from it, never passed.
 function leaveClosure(mutates c Checker, p ast.Project, e ast.NodeID) returns ast.FuncID
-	let frame = try c.bFrames.pop() otherwise panic("a closure ended that was never begun")
+	let frame = try c.closureFrames.pop() otherwise panic("a closure ended that was never begun")
 	c.fnLocals.append(frame.capturedInner)
 	c.typing.closures.insert(e as Count, value: ast.ClosureInfo.make(frame.fn, ty: ast.noType, captures: frame.captures.clone()))
 	if c.fnLocals.count() > 0 then c.typing.funcLocals.insert(e as Count, value: c.fnLocals.clone())

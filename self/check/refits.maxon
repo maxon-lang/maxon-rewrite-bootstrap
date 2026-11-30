@@ -58,7 +58,7 @@ end 'carryConstant'
 
 // capturedFrom is the variable of an enclosing function that the closure's capture inner holds, or noLocal.
 function capturedFrom(c Checker, inner ast.LocalID) returns ast.LocalID
-	for frame in c.bFrames 'frames'
+	for frame in c.closureFrames 'frames'
 		for capture in frame.captures 'captures'
 			if capture.innerLocal == inner then return capture.outerLocal
 		end 'captures'

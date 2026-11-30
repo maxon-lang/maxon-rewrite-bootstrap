@@ -349,8 +349,8 @@ function closureSelfField(mutates c Checker, p ast.Project, mutates ms ast.Modul
 		none then return ast.noType
 	end 'field'
 	let level = try c.outers.count() - 1 otherwise panic("a closure is checked with no function around it")
-	let behaviour = c.activeBehIdx
-	let holder = captureFrom(c, p: p, ms: ms, behaviour: behaviour, level: level, use: e, name: ast.receiverName, errs: errs)
+	let frame = c.activeClosure
+	let holder = captureFrom(c, p: p, ms: ms, frame: frame, level: level, use: e, name: ast.receiverName, errs: errs)
 	if holder == ast.noLocal then return ast.noType
 	c.typing.names.insert(e as Count, value: ast.NameInfo.selfFieldName(name.clone(), fieldIndex: index, holder: holder))
 	return ast.fieldType(ms.types, reads: p.types, owner: rt, index: index)
@@ -450,8 +450,8 @@ function closureReceiver(mutates c Checker, p ast.Project, mutates ms ast.Module
 	end 'noReceiver'
 	ms.ownTree.appendCaptureRefs(e, depth: c.outers.count())
 	let level = try c.outers.count() - 1 otherwise panic("a closure is checked with no function around it")
-	let behaviour = c.activeBehIdx
-	let holder = captureFrom(c, p: p, ms: ms, behaviour: behaviour, level: level, use: e, name: ast.receiverName, errs: errs)
+	let frame = c.activeClosure
+	let holder = captureFrom(c, p: p, ms: ms, frame: frame, level: level, use: e, name: ast.receiverName, errs: errs)
 	if holder == ast.noLocal then return ast.noType
 	ms.ownTree.becomeCapturedReceiver(e)
 	c.typing.names.insert(e as Count, value: ast.NameInfo.localName(holder))

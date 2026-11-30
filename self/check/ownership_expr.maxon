@@ -169,7 +169,7 @@ function consume(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState,
 end 'consume'
 
 // copiedOnConsume is whether consuming a value of type t copies it, leaving the place it was read from as it was: a
-// scalar, or a frozen value or a cown, whose copy is another owner.
+// scalar, or a frozen value or a service, whose copy is another owner.
 function copiedOnConsume(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
 	return not isManagedOwn(p, ms: ms, t: t) or ast.sharesOnCopy(ms.types, reads: p.types, t: t)
 end 'copiedOnConsume'

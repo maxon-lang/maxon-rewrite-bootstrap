@@ -135,7 +135,7 @@ extension Selector
 	end 'storeString'
 
 	// storeSecondWord stores the word of a String value in the box that holder holds, whose entry stored its first word at
-	// offset: the entries that make a frozen value and a cown take a word, and their boxes have room for two.
+	// offset: the entries that make a frozen value and a service take a word, and their boxes have room for two.
 	function storeSecondWord(mutates self, f ir.IrFunction, value ir.Reg, holder ir.Reg, offset Count)
 		if isStringReg(f, r: value) 'string'
 			self.store(vregOf(holder), disp: secondWordDisp(imm32Of(offset)), src: self.secondOf(value))

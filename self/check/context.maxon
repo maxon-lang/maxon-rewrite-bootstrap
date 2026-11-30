@@ -110,30 +110,30 @@ export type OuterLevel
 	export var scopes as ScopeList
 	export var blocks as BlockFrameList
 	export var nextSlot as Count
-	export var whens as Count
+	export var bodiesMade as Count
 	export var closure as bool
-	export var behIdx as Count
+	export var closureIdx as Count
 	export var fnLocals as ast.LocalIDList
 	export var tries as TryFrameList
 
-	export static function make(fn ast.FuncID, consumes scopes ScopeList, consumes blocks BlockFrameList, nextSlot Count, whens Count, closure bool, behIdx Count, consumes fnLocals ast.LocalIDList, consumes tries TryFrameList) returns OuterLevel
-		return OuterLevel{fn: fn, scopes: scopes, blocks: blocks, nextSlot: nextSlot, whens: whens, closure: closure, behIdx: behIdx, fnLocals: fnLocals, tries: tries}
+	export static function make(fn ast.FuncID, consumes scopes ScopeList, consumes blocks BlockFrameList, nextSlot Count, bodiesMade Count, closure bool, closureIdx Count, consumes fnLocals ast.LocalIDList, consumes tries TryFrameList) returns OuterLevel
+		return OuterLevel{fn: fn, scopes: scopes, blocks: blocks, nextSlot: nextSlot, bodiesMade: bodiesMade, closure: closure, closureIdx: closureIdx, fnLocals: fnLocals, tries: tries}
 	end 'make'
 end 'OuterLevel'
 
-// BehaviourFrame is the body of a closure being checked, and what it captured; mutatesCaptures is whether it is written
+// ClosureFrame is the body of a closure being checked, and what it captured; mutatesCaptures is whether it is written
 // for a function type that mutates its captures.
-export type BehaviourFrame
+export type ClosureFrame
 	export var fn as ast.FuncID
 	export var mutatesCaptures as bool
 	export var capturedOuter as ast.LocalIDList
 	export var capturedInner as ast.LocalIDList
 	export var captures as ast.CaptureList
 
-	export static function make(fn ast.FuncID) returns BehaviourFrame
-		return BehaviourFrame{fn: fn, mutatesCaptures: false, capturedOuter: ast.LocalIDList.create(0), capturedInner: ast.LocalIDList.create(0), captures: ast.CaptureList.create(0)}
+	export static function make(fn ast.FuncID) returns ClosureFrame
+		return ClosureFrame{fn: fn, mutatesCaptures: false, capturedOuter: ast.LocalIDList.create(0), capturedInner: ast.LocalIDList.create(0), captures: ast.CaptureList.create(0)}
 	end 'make'
-end 'BehaviourFrame'
+end 'ClosureFrame'
 
 // A TryFrame is a try whose covered code is being checked, which collects the errors of what can fail in it: the handler
 // of a try block names that error.
@@ -317,9 +317,9 @@ export type Checker
 	export var scopes as ScopeList
 	export var blocks as BlockFrameList
 	export var nextSlot as Count
-	export var whens as Count
+	export var bodiesMade as Count
 	export var outers as Array with OuterLevel
-	export var bFrames as Array with BehaviourFrame
+	export var closureFrames as Array with ClosureFrame
 	// bareNumbers is whether a bare 'int' or 'float' is the full range of its kind, which only the right side of a typealias says.
 	export var bareNumbers as bool
 	// declaringAlias is whether the right side of a typealias is being resolved, and aliasAt the alias's name: a type argument
@@ -328,7 +328,7 @@ export type Checker
 	export var aliasAt as diag.U32
 	// inClosure is whether the innermost body being checked is a closure's.
 	export var inClosure as bool
-	export var activeBehIdx as Count
+	export var activeClosure as Count
 	// defaultNode is the default of the field that checkFieldDefaults checks, and none outside it: defaultAt is the name of that field,
 	// and defaultOwner and defaultField say which field it is. A default that is a cast is refused at the name, as maxon places it, or
 	// where a record literal takes it (pendingDefaults).
@@ -430,7 +430,7 @@ export type Checker
 	export static function make(modID diag.ModuleID, consumes typing ast.Typing) returns Checker
 		let mIdx = ast.modIndex(modID)
 		let csMap = BoolIntMap.new()
-		return Checker{modID: modID, modIdx: mIdx, failedBefore: false, halted: false, reportsAll: false, reportsOwners: false, ownersLinear: false, bodyMarks: PendingMarks.new(), typing: typing, pendingCalls: PendingCallList.create(0), pendingBounds: PendingBoundList.create(0), pendingBorrowFree: PendingBorrowFreeList.create(0), pendingBoxes: PendingBoxList.create(0), pendingHandles: PendingHandleList.create(0), pendingValueTypes: PendingValueTypeList.create(0), callers: ast.FuncIDList.create(0), callersSeen: csMap, fn: ast.noFunc, rootFn: ast.noFunc, boundedFn: ast.noFunc, owner: ast.noType, allowCalls: false, constName: "", constNamesParams: false, deferredNames: ast.NodeIDList.create(0), deferredHeads: ast.NodeIDList.create(0), inRawValue: false, rawCase: 0 as ast.NodeID, rawOwner: ast.noType, dead: false, expect: ast.noType, literalWide: false, scopes: ScopeList.create(0), blocks: BlockFrameList.create(0), nextSlot: 0 as Count, whens: 0 as Count, outers: Array.create(0), bFrames: Array.create(0), bareNumbers: false, declaringAlias: false, aliasAt: 0 as diag.U32, inClosure: false, activeBehIdx: 0 as Count, defaultNode: 0 as ast.NodeID, defaultAt: 0 as diag.U32, defaultOwner: ast.noType, defaultField: 0 as Count, pendingDefaults: PendingDefaultList.create(0), brandLinks: BrandLinkList.create(0), brandStores: BrandStoreList.create(0), argNode: 0 as ast.NodeID, argCall: 0 as ast.NodeID, chainCall: 0 as ast.NodeID, capKnown: LackMap.new(), capVisiting: VisitMap.new(), tries: Array.create(0), bindings: Array.create(0), statement: 0 as ast.NodeID, assigned: 0 as ast.NodeID, usesNode: 0 as ast.NodeID, usesField: false, hasUses: false, recorded: ast.NodeIDList.create(0), fnLocals: ast.LocalIDList.create(0), deferred: DeferredFieldList.create(0), waitNow: false, waitCalls: WaitCallList.create(0), waitBounds: ast.BoundCallList.create(0), waitParams: ast.ParamIndexList.create(0), waitPasses: PassedValues.create(0), waitNamed: ast.FuncIDList.create(0), paramsCalled: ast.FuncParamsMap.new(), instanceWaits: InstanceWaits.new(), waits: WaitFacts.new(), waitSends: UnpolicedSends.create(0), sendsUnpoliced: false, posted: PostedKindList.create(0), pendingPolicies: PendingPolicyList.create(0), pendingSendErrors: PendingSendErrorList.create(0), sendErrorsMade: false, partyWaitNow: false, blindNow: false, blindViaNow: ast.noType, partyWhy: PartyWhy.none(), pendingRequirements: PendingRequirementList.create(0), services: ast.TypeIDList.create(0), discardedSend: 0 as ast.NodeID, acts: 0 as Count, functionBody: 0 as diag.U32, soleStatement: false, armAction: 0 as ast.NodeID, cycled: BoolIntMap.new()}
+		return Checker{modID: modID, modIdx: mIdx, failedBefore: false, halted: false, reportsAll: false, reportsOwners: false, ownersLinear: false, bodyMarks: PendingMarks.new(), typing: typing, pendingCalls: PendingCallList.create(0), pendingBounds: PendingBoundList.create(0), pendingBorrowFree: PendingBorrowFreeList.create(0), pendingBoxes: PendingBoxList.create(0), pendingHandles: PendingHandleList.create(0), pendingValueTypes: PendingValueTypeList.create(0), callers: ast.FuncIDList.create(0), callersSeen: csMap, fn: ast.noFunc, rootFn: ast.noFunc, boundedFn: ast.noFunc, owner: ast.noType, allowCalls: false, constName: "", constNamesParams: false, deferredNames: ast.NodeIDList.create(0), deferredHeads: ast.NodeIDList.create(0), inRawValue: false, rawCase: 0 as ast.NodeID, rawOwner: ast.noType, dead: false, expect: ast.noType, literalWide: false, scopes: ScopeList.create(0), blocks: BlockFrameList.create(0), nextSlot: 0 as Count, bodiesMade: 0 as Count, outers: Array.create(0), closureFrames: Array.create(0), bareNumbers: false, declaringAlias: false, aliasAt: 0 as diag.U32, inClosure: false, activeClosure: 0 as Count, defaultNode: 0 as ast.NodeID, defaultAt: 0 as diag.U32, defaultOwner: ast.noType, defaultField: 0 as Count, pendingDefaults: PendingDefaultList.create(0), brandLinks: BrandLinkList.create(0), brandStores: BrandStoreList.create(0), argNode: 0 as ast.NodeID, argCall: 0 as ast.NodeID, chainCall: 0 as ast.NodeID, capKnown: LackMap.new(), capVisiting: VisitMap.new(), tries: Array.create(0), bindings: Array.create(0), statement: 0 as ast.NodeID, assigned: 0 as ast.NodeID, usesNode: 0 as ast.NodeID, usesField: false, hasUses: false, recorded: ast.NodeIDList.create(0), fnLocals: ast.LocalIDList.create(0), deferred: DeferredFieldList.create(0), waitNow: false, waitCalls: WaitCallList.create(0), waitBounds: ast.BoundCallList.create(0), waitParams: ast.ParamIndexList.create(0), waitPasses: PassedValues.create(0), waitNamed: ast.FuncIDList.create(0), paramsCalled: ast.FuncParamsMap.new(), instanceWaits: InstanceWaits.new(), waits: WaitFacts.new(), waitSends: UnpolicedSends.create(0), sendsUnpoliced: false, posted: PostedKindList.create(0), pendingPolicies: PendingPolicyList.create(0), pendingSendErrors: PendingSendErrorList.create(0), sendErrorsMade: false, partyWaitNow: false, blindNow: false, blindViaNow: ast.noType, partyWhy: PartyWhy.none(), pendingRequirements: PendingRequirementList.create(0), services: ast.TypeIDList.create(0), discardedSend: 0 as ast.NodeID, acts: 0 as Count, functionBody: 0 as diag.U32, soleStatement: false, armAction: 0 as ast.NodeID, cycled: BoolIntMap.new()}
 	end 'make'
 end 'Checker'
 

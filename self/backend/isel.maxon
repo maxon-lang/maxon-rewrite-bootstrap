@@ -1382,8 +1382,8 @@ function emitBox(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	sel.fillBox(fn, box: box, table: ir.boxTable(fn, x: ins), value: ir.boxValue(ins))
 end 'emitBox'
 
-// emitWhen makes a message's behaviour record and hands it to the runtime's acquire: the thunk of its body, the count of
-// cowns the record's layout holds (one), and then, after the request slot that the acquire fills in, the record of the
+// emitWhen makes a message's behaviour record and hands it to the runtime's acquire: the thunk of its body, the count word of
+// the record's layout (1), and then, after the request slot that the acquire fills in, the record of the
 // service and the captures, a word each. The record holds the behaviour's captures from here on, and the runtime adds the
 // behaviour's own hold on the service.
 function emitWhen(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)

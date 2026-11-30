@@ -29,8 +29,8 @@ end 'share'
 // declare every entry of its table, so it stays until the seeds are renewed (seed/README.md).
 function cownNew(value Count, ending Count) returns Count
 	let cown = alloc(cownBytes)
-	__Raw.storeWord(cown, offset: cownCountOffset, value: firstOwner)
-	__Raw.storeWord(cown, offset: cownEndingOffset, value: ending)
-	__Raw.storeWord(cown, offset: cownValueOffset, value: value)
+	__Raw.storeWord(cown, offset: serviceCountOffset, value: firstOwner)
+	__Raw.storeWord(cown, offset: serviceEndingOffset, value: ending)
+	__Raw.storeWord(cown, offset: serviceStateOffset, value: value)
 	return cown
 end 'cownNew'

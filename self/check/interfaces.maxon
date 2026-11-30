@@ -88,7 +88,7 @@ end 'boxable'
 // boxInto puts the value of node, of the type src, in a value of the interface iface, where a value of iface is expected.
 // Whether src implements iface is checked in the verify stage. The box drops what it holds, so the value must be
 // Droppable, and Copyable for an interface that says every value of it is. An interface value crosses between threads, so
-// the value must cross (ast.unsendable), as what a freeze or a cown is given must: a value of a type that mentions a type
+// the value must cross (ast.unsendable), as what a freeze or a service is given must: a value of a type that mentions a type
 // parameter is judged at each instance of the generic code (ir.requireBoxCrossing), which the box is recorded for.
 function boxInto(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, node ast.NodeID, at diag.U32, src ast.TypeID, iface ast.TypeID, wrong Mismatch, mutates errs diag.ErrorList) returns bool
 	let ifaceName = nameOfType(p, ms: ms, t: iface)

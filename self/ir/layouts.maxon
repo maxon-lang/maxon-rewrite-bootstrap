@@ -62,7 +62,7 @@ end 'valueForm'
 // Its value in a register is the address of its words, which drops nothing: a frame area of the function that made it, the
 // caller's place for a parameter, an element's room in an array's buffer, or the words of a part. A local holds it in a
 // frame area of its own, a result is written to an area the caller passes, a record holds its words among its own, and any
-// other holder (a payload, a capture, the contents of an interface value, a frozen value or a cown) holds it as a managed
+// other holder (a payload, a capture, the contents of an interface value, a frozen value or a service) holds it as a managed
 // word, the address of a box of its words, which the holder owns. Only holding asks it: every other question of the way a
 // value is held matches on what holding answers.
 function heldInPlace(tt ast.TypeSlot, reads ast.TypeTable, t ast.TypeID) returns bool

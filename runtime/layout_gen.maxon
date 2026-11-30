@@ -51,17 +51,17 @@ let frozenValueOffset = 8 as Count
 // frozenBoxBytes is the size of the box of a frozen value.
 let frozenBoxBytes = 24 as Count
 
-// cownCountOffset is where a cown holds how many owners share it, stepped atomically.
-let cownCountOffset = 0 as Count
+// serviceCountOffset is where a service's record holds how many holds keep it, stepped atomically.
+let serviceCountOffset = 0 as Count
 
-// cownTailOffset is where a cown holds the address of the newest request slot queued on it, or 0 when no behaviour holds or waits for it.
-let cownTailOffset = 8 as Count
+// serviceTailOffset is where a service's record holds the address of the newest request slot queued on it, its mailbox's tail, or 0 when no message holds or waits for it.
+let serviceTailOffset = 8 as Count
 
-// cownEndingOffset is where a cown holds the address of the code that ends its value in place of a drop (`dropWith:`), or 0.
-let cownEndingOffset = 16 as Count
+// serviceEndingOffset is where a service's record holds the address of the code that ends its state in place of a drop (its `Ends` finish), or 0.
+let serviceEndingOffset = 16 as Count
 
-// cownValueOffset is where a cown holds its value, a word or a String's two: a behaviour that mutates it is given this field's address.
-let cownValueOffset = 24 as Count
+// serviceStateOffset is where a service's record holds its state, a word or a String's two: a message is given this field's address.
+let serviceStateOffset = 24 as Count
 
 // cownBytes is the size of a cown.
 let cownBytes = 40 as Count
@@ -132,8 +132,8 @@ let behaviourCownCountOffset = 16 as Count
 // behaviourSlotsOffset is where a behaviour's request slots begin, one for each cown; its cowns follow them, and its captures, a word each, follow those.
 let behaviourSlotsOffset = 24 as Count
 
-// requestCownOffset is where a request slot holds the cown it asks for.
-let requestCownOffset = 0 as Count
+// requestServiceOffset is where a request slot holds the service it asks for.
+let requestServiceOffset = 0 as Count
 
 // requestNextOffset is where a request slot holds the address of the slot queued on the same cown after it, or 0.
 let requestNextOffset = 8 as Count

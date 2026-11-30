@@ -340,7 +340,7 @@ function park(context Count)
 end 'park'
 
 // parkGreen parks the running green thread g of a thread's context until a ready, unless one came already. A behaviour
-// handed on to g (handOn) is made runnable first: the code after a release, a drop that ends a cown's value, may wait,
+// handed on to g (handOn) is made runnable first: the code after a release, a drop that ends a service's state, may wait,
 // and what it waits for may be that behaviour's to do.
 function parkGreen(context Count, g Count)
 	if __Raw.compareExchange(g, offset: greenStatusOffset, expected: greenNotified, desired: greenRunning) == greenNotified 'permit'
@@ -616,7 +616,7 @@ end 'greenMain'
 // behaviour handed on then goes to the tail of the processor's run queue, behind what waited meanwhile, as maxon's
 // runner yields after its 64, and the green thread finishes. A turn that ends at turnBehaviours with the service's next
 // message handed on leaves the service behind (markBehind). A behaviour of the turn may be preempted, or park, as the
-// first may; the green thread holds only the cowns of the behaviour it runs, and the thread it runs on is read again after
+// first may; the green thread holds only the service of the behaviour it runs, and the thread it runs on is read again after
 // each.
 function runTurn(g Count)
 	var ran = 1 as Count

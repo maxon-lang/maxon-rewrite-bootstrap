@@ -10,7 +10,7 @@
 // what it did. The handing over of the strand is no ordering: members of a strand never run at once, but a coroutine that a
 // value was lent to and the caller that uses the value before the await are unordered all the same, as the checker's rule
 // says. A thread, its coroutines and its loops' workers are one family, from the thread no one forked, and the oracle
-// orders only accesses of one family: what threads of different families share, the value of a cown or a message's
+// orders only accesses of one family: what threads of different families share, the state of a service or a message's
 // payload, is the domain rule's (sched.maxon), which refuses a touch from outside the owner's family at the touch, so an
 // access from another family starts the place's history again. A family whose forks have all been joined has one thread
 // left, which every earlier access of the family comes before, so it records nothing: a program with no async call and no

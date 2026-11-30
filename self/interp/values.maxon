@@ -21,10 +21,10 @@ let kindArray = 2 as Count
 // object that no one owns and nothing frees, so a managed register that holds it holds a value, where 0 says it holds none.
 let kindNone = 3 as Count
 
-// kindFrozen and kindCown are boxes with many owners: a count of them, not one owner, decides when the box is freed.
+// kindFrozen and kindService are boxes with many owners: a count of them, not one owner, decides when the box is freed.
 let kindFrozen = 6 as Count
 
-let kindCown = 7 as Count
+let kindService = 7 as Count
 
 let kindBytes = 8 as Count
 
@@ -99,17 +99,17 @@ function sitePc(site Count) returns ir.Word
 	return ((site and sitePcMask) as ir.Word) - 1
 end 'sitePc'
 
-// SharedData is what a frozen value or a cown has besides its contents: how many owners it has, which are the references
-// that places hold or that are in flight, and for a cown the behaviours that have been scheduled on it and have not
+// SharedData is what a frozen value or a service has besides its contents: how many owners it has, which are the references
+// that places hold or that are in flight, and for a service the behaviours that have been scheduled on it and have not
 // finished. holders are the places that hold one.
 type SharedData
 	var count as ir.Word
 	var holders as project.CountList
-	// queue is the behaviours waiting for a cown, in the order they were scheduled, the first of them being the one that runs
-	// once it has every cown it names; running is the behaviour that has the cown now.
+	// queue is the behaviours waiting for a service, in the order they were scheduled, the first of them being the one that runs
+	// once it has its service; running is the behaviour that has the service now.
 	var queue as project.CountList
 	var running as Count
-	// ending is the destructor a cown ends its value with when its count reaches 0, instead of dropping the value: a function
+	// ending is the destructor a service ends its value with when its count reaches 0, instead of dropping the value: a function
 	// index, or 0 for any other object.
 	var ending as Count
 	// cell is the place that holds the value.
@@ -273,7 +273,7 @@ type Heap
 		oSize.push(0)
 		oAlloc.push(site)
 		oFreedAt.push(0)
-		if kind == kindFrozen or kind == kindCown or kind == kindClosure 'shared'
+		if kind == kindFrozen or kind == kindService or kind == kindClosure 'shared'
 			oData[o] = shareds.count()
 			shareds.push(SharedData.new())
 		end 'shared'
@@ -371,7 +371,7 @@ type Heap
 		spareCells[oData[a]].push(c)
 	end 'givePlaceUp'
 
-	// newSharedBox makes a frozen value or a cown with one place for the value it holds.
+	// newSharedBox makes a frozen value or a service with one place for the value it holds.
 	function newSharedBox(mutates self, kind Count, site Count) returns Count
 		let o = self.newObject(kind, site: site)
 		let cell = self.newCell(o)
@@ -381,13 +381,13 @@ type Heap
 	end 'newSharedBox'
 
 	function isShared(o Count) returns bool
-		return oKind[o] == kindFrozen or oKind[o] == kindCown or oKind[o] == kindClosure
+		return oKind[o] == kindFrozen or oKind[o] == kindService or oKind[o] == kindClosure
 	end 'isShared'
 
-	// field is the cell of a box that an index names: a frozen value and a cown have the one, which holds their value, and a
+	// field is the cell of a box that an index names: a frozen value and a service have the one, which holds their value, and a
 	// closure's words follow the first.
 	function field(o Count, i Count) returns Count
-		if oKind[o] == kindFrozen or oKind[o] == kindCown then return shareds[oData[o]].cell
+		if oKind[o] == kindFrozen or oKind[o] == kindService then return shareds[oData[o]].cell
 		if oKind[o] == kindClosure 'closure'
 			return try shareds[oData[o]].cell + i otherwise panic("interp: a word past memory")
 		end 'closure'

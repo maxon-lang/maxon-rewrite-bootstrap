@@ -1,5 +1,5 @@
 // The entries are the primitives that the backend has no code for, and the ones it has, which the interpreter gives their meaning:
-// an array, strings, byte arrays, a frozen value and a cown, and standard output. builtins_gen.maxon dispatches a call of an
+// an array, strings, byte arrays, a frozen value and a service, and standard output. builtins_gen.maxon dispatches a call of an
 // entry to the function of its name here.
 
 let indexOutOfRangeMessage = "index out of range"
@@ -265,9 +265,9 @@ end 'entryFrozenFreeze'
 
 // giveEnding gives a service the function of the instruction's Routine, where it has one, which ends its state in place of
 // its drop when the service's record is freed.
-function giveEnding(mutates vm Vm, f ir.IrFunction, x ir.Instr, cown Count)
+function giveEnding(mutates vm Vm, f ir.IrFunction, x ir.Instr, svc Count)
 	match consumes ir.callRuntimeRoutine(f, x: x) 'routine'
-		some(routine) then vm.h.shareds[vm.h.oData[cown]].ending = functionOf(vm, id: routine)
+		some(routine) then vm.h.shareds[vm.h.oData[svc]].ending = functionOf(vm, id: routine)
 		none then break
 	end 'routine'
 end 'giveEnding'

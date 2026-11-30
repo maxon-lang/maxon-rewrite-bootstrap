@@ -448,11 +448,11 @@ function entryYield(mutates vm Vm, f ir.IrFunction, x ir.Instr)
 	_ = yieldStrand(vm)
 end 'entryYield'
 
-// entryServiceNew makes a service: a cown that holds its state, or nothing until its factory's behaviour stores it, with an
+// entryServiceNew makes a service: a service that holds its state, or nothing until its factory's behaviour stores it, with an
 // empty mailbox, and gives its handle.
 function entryServiceNew(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	vm.tracking = true
-	let svc = try newShared(vm, f: f, kind: kindCown, src: argAt(f, x: x, i: 0), what: "the new service")
+	let svc = try newShared(vm, f: f, kind: kindService, src: argAt(f, x: x, i: 0), what: "the new service")
 	let handle = tableService(vm, svc: svc)
 	giveNum(vm, x: x, n: handle)
 end 'entryServiceNew'
@@ -480,7 +480,7 @@ end 'handleOf'
 // drop (servicetable.maxon, serviceFreed and serviceCompleted), so that a handle still live, an owner's wait among them, finds
 // it until its completion (completed) frees it.
 function keepsRecord(vm Vm, o Count) returns bool
-	if vm.h.oKind[o] != kindCown then return false
+	if vm.h.oKind[o] != kindService then return false
 	let at = vm.h.oData[o]
 	let index = vm.h.shareds[at].tableIndex
 	return index < vm.services.count() and vm.services[index] == o and vm.h.shareds[at].generation == firstGeneration
@@ -505,7 +505,7 @@ end 'serviceAt'
 function handleService(mutates vm Vm, f ir.IrFunction, x ir.Instr, i Count, what String) returns Count throws Halt
 	let svc = serviceAt(vm, f: f, x: x, i: i)
 	if argNum(vm, f: f, x: x, i: i) != handleOf(vm, svc: svc) then return endedRecord(vm)
-	return try shared(vm, o: svc, kind: kindCown, what: what)
+	return try shared(vm, o: svc, kind: kindService, what: what)
 end 'handleService'
 
 // endedRecord is the interpreter's counterpart of the table's ended record (runtime/servicetable.maxon, newEndedRecord): a
@@ -514,7 +514,7 @@ end 'handleService'
 // the leak check.
 function endedRecord(mutates vm Vm) returns Count
 	if vm.endedService == 0 'make'
-		let o = newSharedBox(vm, kind: kindCown)
+		let o = newSharedBox(vm, kind: kindService)
 		vm.h.oImmortal[o] = true
 		let at = vm.h.oData[o]
 		vm.h.shareds[at].gate = serviceClosed
@@ -578,7 +578,7 @@ let sendBehind = 3 as ir.Word
 // entryServiceNewPending makes a service whose type has kinds of a coalescing policy, each with its pending word, empty.
 function entryServiceNewPending(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	vm.tracking = true
-	let svc = try newShared(vm, f: f, kind: kindCown, src: argAt(f, x: x, i: 0), what: "the new service")
+	let svc = try newShared(vm, f: f, kind: kindService, src: argAt(f, x: x, i: 0), what: "the new service")
 	let words = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
 	let at = vm.h.oData[svc]
 	for i in 0 upto words 'words'
@@ -644,7 +644,7 @@ end 'entryServicePutPending'
 function entryServiceTakePending(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let c = vm.address(argAt(f, x: x, i: 0))
 	let svc = vm.h.cellHolder[c]
-	if c == 0 or vm.h.oKind[svc] != kindCown then panic("interp: rt.service.takePending is given no service's state")
+	if c == 0 or vm.h.oKind[svc] != kindService then panic("interp: rt.service.takePending is given no service's state")
 	let slot = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
 	let at = vm.h.oData[svc]
 	let box = exchange(vm.h.shareds[at].pending[slot], value: 0)
@@ -701,7 +701,7 @@ end 'startMessage'
 // Backpressure, as the runtime's (runtime/service.maxon), with vm.turnLimit for its turn: a service is behind when a send
 // finds a turn's worth of its messages queued, counting its own; once a turn of its messages has run with more queued, until
 // its queue empties; and while it is muted. Another service whose message sends to it is listed on it, with a mark, and
-// muted at the end of a handler unless it drains on (drainsOn): its behaviour keeps its cowns until it is let go, and a
+// muted at the end of a handler unless it drains on (drainsOn): its behaviour keeps its services until it is let go, and a
 // service that is muted lets go the senders listed on it. A task, a thread that runs no message, parks at the send, with a
 // mark. A sender's mark is how many of the receiver's messages will have started once those counted ahead of it have: the
 // places of the gate, less those of the tasks parked on it, which are queued only once they are let go (listSender); a
@@ -850,7 +850,7 @@ end 'drainsBehind'
 
 // keepMuted mutes a service as its message's handler ends, and says whether it did: it lets go the senders listed on it so
 // far (the progress argument), which may make the receiver it waits on catch up first. Muted, its behaviour keeps its
-// cowns and its service runs no message.
+// services and its service runs no message.
 function keepMuted(mutates vm Vm, b Count, svc Count) returns bool throws Halt
 	let at = vm.h.oData[svc]
 	vm.h.shareds[at].muted = true
@@ -888,7 +888,7 @@ function caughtUp(mutates vm Vm, svc Count) throws Halt
 	try unmuteSenders(vm, svc: svc)
 end 'caughtUp'
 
-// unmuteSenders unmutes the senders listed on a service, in order: a muted one's kept behaviour releases its cowns, a running
+// unmuteSenders unmutes the senders listed on a service, in order: a muted one's kept behaviour releases its services, a running
 // one is no longer listed, and a parked task is readied. A kept message's release counts as its service's own messages' do:
 // one that empties the queue makes the service catch up, which a task parked on it while it was muted waits for.
 function unmuteSenders(mutates vm Vm, svc Count) throws Halt
@@ -1022,7 +1022,7 @@ function entryServiceAdopt(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Ha
 end 'entryServiceAdopt'
 
 // entryServiceFreed is the call of the native drop routine of a service's handle type, which the IR never makes: the
-// interpreter ends the state where it frees the cown (unref).
+// interpreter ends the state where it frees the service (unref).
 function entryServiceFreed(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	panic("interp: rt.service.freed is called by a drop routine, which the IR never calls")
 end 'entryServiceFreed'
@@ -1138,20 +1138,20 @@ function entryReplyGive(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	finishPromise(vm, row: row)
 end 'entryReplyGive'
 
-// entryServiceStateHeld is whether a service still holds its state, given the address of the state: the cown's place.
+// entryServiceStateHeld is whether a service still holds its state, given the address of the state: the service's place.
 function entryServiceStateHeld(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let c = vm.address(argAt(f, x: x, i: 0))
-	if c == 0 or vm.h.oKind[vm.h.cellHolder[c]] != kindCown 'notState'
+	if c == 0 or vm.h.oKind[vm.h.cellHolder[c]] != kindService 'notState'
 		panic("interp: rt.service.stateHeld is given no service's state")
 	end 'notState'
 	giveFlag(vm, x: x, b: vm.h.refOf(c) != 0)
 end 'entryServiceStateHeld'
 
 // entryServiceEnding gives a service whose state type implements Ends its finish, which ends the state in place of its drop
-// where the service is freed with the state still in it, as a cown's dropWith: destructor ends its value.
+// where the service is freed with the state still in it, as its finish ends it.
 function entryServiceEnding(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let svc = try handleService(vm, f: f, x: x, i: 0, what: "the ending of a service")
-	giveEnding(vm, f: f, x: x, cown: svc)
+	giveEnding(vm, f: f, x: x, svc: svc)
 end 'entryServiceEnding'
 
 // entryServiceBehaviourStart makes the service of a behaviour that is no message, its factory's or the one a stop queues to
@@ -1290,7 +1290,7 @@ function reportDeadlock(mutates vm Vm)
 		end 'place'
 	end 'threads'
 	if vm.pending.count() > 0 'queued'
-		text = "{text}; {vm.pending.count()} behaviour(s) wait for cowns that never come free"
+		text = "{text}; {vm.pending.count()} behaviour(s) wait for services that never come free"
 	end 'queued'
 	let muted = mutedBehaviours(vm)
 	for i in 0 upto muted.count() 'muted'
@@ -1332,7 +1332,7 @@ end 'markOf'
 function stateService(mutates vm Vm, f ir.IrFunction, x ir.Instr, what String) returns Count
 	let c = vm.address(argAt(f, x: x, i: 0))
 	let svc = vm.h.cellHolder[c]
-	if c == 0 or vm.h.oKind[svc] != kindCown then panic("interp: {what} is given no service's state")
+	if c == 0 or vm.h.oKind[svc] != kindService then panic("interp: {what} is given no service's state")
 	return svc
 end 'stateService'
 

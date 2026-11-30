@@ -13,7 +13,7 @@
 //   whose generation would pass the largest is retired, never reused, so a generation never comes round to one a handle
 //   holds.
 //
-// A handle counts nothing. The record's cownCountOffset counts the service's life hold, which newServiceRecord gives it
+// A handle counts nothing. The record's serviceCountOffset counts the service's life hold, which newServiceRecord gives it
 // and its own end drops (serviceOwnEnded), and a hold for each behaviour queued on it and each posted record made for it.
 // The own end is always in the release of the service's last behaviour, before its thunk drops that behaviour's hold, so
 // the drop that frees the record is always a behaviour's, in compiled code that knows the state's type (the drop routine of
@@ -281,7 +281,7 @@ function serviceOwnEnded(svc Count)
 		if seen == word 'taken'
 			disarmArmed(svc)
 			if (left and serviceUnfinished) == 0 then serviceCompleted(svc)
-			_ = __Raw.atomicAdd(svc, offset: cownCountOffset, value: stepDown)
+			_ = __Raw.atomicAdd(svc, offset: serviceCountOffset, value: stepDown)
 			return
 		end 'taken'
 		word = seen

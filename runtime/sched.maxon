@@ -127,10 +127,10 @@ function behaviourYields(record Count, preempted bool)
 	if preempted then wakeProc(__Raw.loadWord(context, offset: contextSchedulerOffset))
 end 'behaviourYields'
 
-// behaviourQueued queues a behaviour that holds every cown it names on the processor of the running thread, whose context
+// behaviourQueued queues a behaviour that holds its service on the processor of the running thread, whose context
 // is context, next or at the tail, and counts it among the live ones (stepLive). A behaviour counts from when it is
-// runnable, not from its `when`: one queued behind another on a cown is kept by the one ahead, which counts until it has
-// handed the cown on, so the count is above 0 while anything is left, and a send to a busy service counts nothing.
+// runnable, not from its `when`: one queued behind another on a service is kept by the one ahead, which counts until it has
+// handed the service on, so the count is above 0 while anything is left, and a send to a busy service counts nothing.
 function behaviourQueued(context Count, record Count, next bool)
 	stepLive(context, change: 1)
 	runqPut(__Raw.loadWord(context, offset: contextProcOffset), g: behaviourEntry(record), next: next)
@@ -147,7 +147,7 @@ function stepLive(context Count, change Count)
 end 'stepLive'
 
 // A run queue's entry is a green thread's record, or a runnable behaviour's record with behaviourEntryTag added: a
-// behaviour that has not started holds no green thread and no stack, as a message in maxon's cown queue holds no runner,
+// behaviour that has not started holds no green thread and no stack, as a message in maxon's service queue holds no runner,
 // so a burst of them costs their records only. A record's address is a box's, a multiple of a word, so the tag's bit is
 // free. Go has no such entry, since a goroutine is made with its g; a behaviour is made by `when` before it can run.
 let behaviourEntryTag = 1 as Count

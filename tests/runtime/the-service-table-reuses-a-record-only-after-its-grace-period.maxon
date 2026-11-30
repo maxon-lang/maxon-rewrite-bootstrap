@@ -99,7 +99,7 @@ end 'testSpinner'
 function startRecord(record Count)
 	__Raw.storeWord(record, offset: serviceChildrenOffset, value: serviceOwnEnd)
 	__Raw.storeWord(record, offset: serviceArmedOffset, value: 0)
-	__Raw.storeWord(record, offset: cownCountOffset, value: 2)
+	__Raw.storeWord(record, offset: serviceCountOffset, value: 2)
 end 'startRecord'
 
 function sendWord(status Count) returns String

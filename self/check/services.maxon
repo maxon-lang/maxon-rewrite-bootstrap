@@ -2,7 +2,7 @@
 // its handle, a `T.handle`; a call of an export instance method of T through the handle is a message, which the service
 // handles one at a time on its own green thread. What crosses into a service is decided in one place, unsendable: a
 // value moves in, or is frozen and shared, and nothing borrowed crosses, so no part of a value is reachable from two
-// threads and no count but the atomic ones of frozen values, cowns and handles is stepped by two. A send fails at once
+// threads and no count but the atomic ones of frozen values, services and handles is stepped by two. A send fails at once
 // with SendError only when the service is shut down; a mailbox has no capacity, the runtime slows a sender of a service
 // that is behind instead (runtime/service.maxon). A message whose handler returns or throws replies, and the reply is a
 // promise the sender awaits, as an async call's is. A handler never waits on another party (E3221), so services never wait
@@ -75,10 +75,10 @@ end 'movesEveryArgument'
 // serviceBody is the function of the behaviour that runs a factory or a message on the service, numbered with the bodies of
 // the behaviours of the function being checked.
 function serviceBody(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, node ast.NodeID) returns ast.FuncID
-	var entry = ast.FuncEntry.make(ast.behaviourName(funcSymbol(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, f: c.fn), index: c.whens), visibility: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.fn).visibility.clone(), module: c.modID, nodeID: node)
+	var entry = ast.FuncEntry.make(ast.behaviourName(funcSymbol(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, f: c.fn), index: c.bodiesMade), visibility: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.fn).visibility.clone(), module: c.modID, nodeID: node)
 	entry.retTy = p.builtins.voidTy
 	let fid = ast.allocFunc(ms.funcs, module: c.modID, f: entry)
-	c.whens = try c.whens + 1 otherwise panic("too many behaviours in one function")
+	c.bodiesMade = try c.bodiesMade + 1 otherwise panic("too many behaviours in one function")
 	return fid
 end 'serviceBody'
 
@@ -740,7 +740,7 @@ export function unsendable(p ast.Project, mutates ms ast.ModuleState, t ast.Type
 	return ast.unsendableToService(ms.types, reads: p.types, t: t)
 end 'unsendable'
 
-// holdsPromise is whether a value of type t is or holds a promise, at any depth but through a cown or a handle, whose
+// holdsPromise is whether a value of type t is or holds a promise, at any depth but through a service or a handle, whose
 // value is another service's or another behaviour's.
 function holdsPromise(p ast.Project, mutates ms ast.ModuleState, t ast.TypeID, mutates visiting ast.TypeIDList) returns bool
 	let kind = ast.typeKind(ms.types, reads: p.types, t: t)
